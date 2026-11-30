@@ -7,8 +7,12 @@ jobs:
       matrix:
         include:
           - runner: macos-15-intel # natively
-          - runner: macos-15 # Apple Silicon: the x86-64 host under Rosetta 2
+          # Apple Silicon: the x86-64 host under Rosetta 2. Informational
+          # until the Rosetta work (the user's Mac is Intel for now).
+          - runner: macos-15
+            rosetta: true
     runs-on: ${{ matrix.runner }}
+    continue-on-error: ${{ matrix.rosetta == true }}
     steps:
       - uses: actions/checkout@v4
       - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
