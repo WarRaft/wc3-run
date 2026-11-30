@@ -144,8 +144,23 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    the main thread (at most every 4 ms), an `NSOpenGLContext` of the
    legacy profile (glutin makes only core ones), `opengl32` passed to
    `OpenGL.framework` by each function's signature (the guest's pointers
-   are host pointers), the viewport scaled for Retina. No Direct3D 8
-   (`Direct3DCreate8` gives NULL, the game takes OpenGL), no network
+   are host pointers), the viewport scaled for Retina. **Direct3D 8**
+   (the game's default, no `-opengl`; `win/d3d8`): on the same GL, as
+   Wine's wined3d does. COM objects in guest memory (a vtable of thunks,
+   `this` the first argument; a method not written says so and stops);
+   the fixed-function state kept as D3D has it and put into GL before
+   each draw: transforms (D3D's row-major matrices are GL's column-major
+   ones; the projection's z fixed from 0..1 to -1..1), render states,
+   texture stages as GL's combiners, lights and material, the FVF's
+   arrays read in guest memory, textures uploaded when unlocked (16-bit
+   packed formats, A8R8G8B8, DXT). Caps: a fixed-function device with no
+   shaders, so the game skins on the CPU. Winding is the same to both
+   (what's clockwise on the screen), not flipped. The minimap stays black
+   on D3D8 (not found yet); the game reads nothing back from the back
+   buffer. Debugging: `WC3RUN_GLCHECK=1` (GL errors after draws),
+   `WC3RUN_TEXLOG=1` (texture uploads), `WC3RUN_DRAWLOG=<texture>` (the
+   whole state when that texture is drawn).
+   no network
    (Winsock starts, sockets fail). **Sound**: DirectSound says there's
    none, so Miles plays through waveOut (`win/sound.rs`): its PCM buffers
    (44.1 kHz) queued and read where they are by the host's audio output

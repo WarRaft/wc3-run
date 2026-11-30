@@ -5,6 +5,7 @@
 //! `WC3RUN_TRACE=1` logs every call to ours.
 
 mod advapi32;
+pub mod d3d8;
 mod gdi32;
 pub mod host;
 mod imm32;
@@ -62,8 +63,7 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
         "opengl32" => opengl32::get(name),
         "wsock32" | "ws2_32" => wsock32::get(name),
         "imm32" => imm32::get(name),
-        // No Direct3D 8 (yet): the game takes OpenGL (-opengl).
-        "d3d8" if name == "Direct3DCreate8" => stdcall(1, |_| 0),
+        "d3d8" => d3d8::get(name),
         // No sound yet: DSERR_NODRIVER.
         "dsound" if name == "DirectSoundCreate" => stdcall(3, |_| 0x8878_0078),
         _ => None,

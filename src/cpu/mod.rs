@@ -43,6 +43,11 @@ impl Call<'_> {
     pub fn arg(&self, i: u32) -> u32 {
         unsafe { mem::read_u32(self.esp + 4 + 4 * i) }
     }
+
+    /// The first 12 arguments at once (to pass with `cpu` borrowed).
+    pub fn args(&self) -> [u32; 12] {
+        std::array::from_fn(|i| self.arg(i as u32))
+    }
 }
 
 pub trait Cpu {

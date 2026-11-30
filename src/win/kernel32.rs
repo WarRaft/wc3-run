@@ -375,7 +375,13 @@ pub fn get(name: &str) -> Imp {
                 // Committing what was reserved: it's all mapped.
                 return (at & !0xFFF) as u64;
             }
-            mem::map(at, size, true).map(|a| a as u64).unwrap_or(0)
+            match mem::map(at, size, true) {
+                Ok(a) => a as u64,
+                Err(e) => {
+                    log::warn!("VirtualAlloc({at:#x}, {size:#x}, {kind:#x}): {e}");
+                    0
+                }
+            }
         }),
         "VirtualFree" => stdcall(3, |c| {
             if c.arg(2) & 0x8000 != 0 {

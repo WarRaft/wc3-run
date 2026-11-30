@@ -75,16 +75,9 @@ fn free(used: &BTreeMap<u32, u32>, at: u32, len: u32) -> bool {
         && used.range(..at + len).next_back().is_none_or(|(_, &e)| e <= at)
 }
 
-/// Maps `len` bytes (zeroed) for the guest at `at` exactly; an error if
-/// any of it is taken.
-pub fn map_at(at: u32, len: u32, exec: bool) -> io::Result<()> {
-    reserve()?;
-    let mut used = USED.lock().unwrap();
-    let used = used.as_mut().unwrap();
-    let (at, len) = (at / PAGE * PAGE, round_up(len + at % PAGE, PAGE));
-    if !free(used, at, len) {
-        return Err(io::Error::other(format!("{at:#x}..{:#x} is taken", at as u64 + len as u64)));
-    }
+/// Maps a free region (the lock held: finding a place and taking it is
+/// one step, or two threads could pick the same place).
+fn take(used: &mut BTreeMap<u32, u32>, at: u32, len: u32, exec: bool) -> io::Result<()> {
     let p = unsafe {
         libc::mmap(at as usize as *mut _, len as usize, prot(exec), libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_FIXED, -1, 0)
     };
@@ -95,31 +88,42 @@ pub fn map_at(at: u32, len: u32, exec: bool) -> io::Result<()> {
     Ok(())
 }
 
+/// Maps `len` bytes (zeroed) for the guest at `at` exactly; an error if
+/// any of it is taken.
+pub fn map_at(at: u32, len: u32, exec: bool) -> io::Result<()> {
+    reserve()?;
+    let mut used = USED.lock().unwrap();
+    let used = used.as_mut().unwrap();
+    let (at, len) = (at / PAGE * PAGE, round_up(len + at % PAGE, PAGE));
+    if !free(used, at, len) {
+        return Err(io::Error::other(format!("{at:#x}..{:#x} is taken", at as u64 + len as u64)));
+    }
+    take(used, at, len, exec)
+}
+
 /// Maps `len` bytes (zeroed) for the guest at `at` if it's free, else
 /// wherever there's room (`at` 0: anywhere); where.
 pub fn map(at: u32, len: u32, exec: bool) -> io::Result<u32> {
     reserve()?;
     let len = round_up(len, PAGE);
-    let at = {
-        let used = USED.lock().unwrap();
-        let used = used.as_ref().unwrap();
-        if at != 0 && free(used, at, len) {
-            at
-        } else {
-            let mut a = LOW;
-            for (&s, &e) in used.iter() {
-                if a + len <= s {
-                    break;
-                }
-                a = a.max(round_up(e, GRANULE));
+    let mut used = USED.lock().unwrap();
+    let used = used.as_mut().unwrap();
+    let at = if at != 0 && free(used, at, len) {
+        at
+    } else {
+        let mut a = LOW;
+        for (&s, &e) in used.iter() {
+            if a + len <= s {
+                break;
             }
-            if !free(used, a, len) {
-                return Err(io::Error::other(format!("no room for {len:#x} bytes")));
-            }
-            a
+            a = a.max(round_up(e, GRANULE));
         }
+        if !free(used, a, len) {
+            return Err(io::Error::other(format!("no room for {len:#x} bytes")));
+        }
+        a
     };
-    map_at(at, len, exec)?;
+    take(used, at, len, exec)?;
     Ok(at)
 }
 
