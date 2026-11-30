@@ -169,16 +169,75 @@ pub fn gl_proc(name: &str) -> usize {
     unsafe { libc::dlsym(framework() as *mut _, n.as_ptr()) as usize }
 }
 
-/// `WC3RUN_SHOT=<file.bmp>`: frame 100 written there (debugging); and
-/// every 100th frame counted in the log.
+/// `WC3RUN_SCRIPT=<frame>:<action>;...`: input as the host window's events
+/// give it, at those frames (debugging, tests). Actions (logical pixels of
+/// the client area): `move x y`, `click x y`, `rclick x y`, `drag x0 y0 x1
+/// y1`, `key <VK hex>`, `shot <file.bmp>`.
+fn script(frame: u64) {
+    static STEPS: OnceLock<Vec<(u64, Vec<String>)>> = OnceLock::new();
+    let steps = STEPS.get_or_init(|| {
+        std::env::var("WC3RUN_SCRIPT")
+            .unwrap_or_default()
+            .split(';')
+            .filter_map(|s| {
+                let (f, a) = s.trim().split_once(':')?;
+                Some((f.trim().parse().ok()?, a.split_whitespace().map(String::from).collect()))
+            })
+            .collect()
+    });
+    for (_, a) in steps.iter().filter(|(f, _)| *f == frame) {
+        let Some(hwnd) = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied())) else { return };
+        let n = |i: usize| a.get(i).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+        let mv = |x: i32, y: i32, buttons: u32| {
+            CURSOR.0.store(x, Ordering::Relaxed);
+            CURSOR.1.store(y, Ordering::Relaxed);
+            window::post(Msg { hwnd, msg: 0x200, wparam: buttons, lparam: (y as u32) << 16 | x as u32 & 0xFFFF }, None);
+        };
+        let at = |x: i32, y: i32| (y as u32) << 16 | x as u32 & 0xFFFF;
+        log::info!("script at frame {frame}: {}", a.join(" "));
+        match a.first().map(|s| s.as_str()) {
+            Some("move") => mv(n(1), n(2), 0),
+            Some("click") | Some("rclick") => {
+                let (down, up, bit) = if a[0] == "click" { (0x201, 0x202, 1) } else { (0x204, 0x205, 2) };
+                mv(n(1), n(2), 0);
+                window::post(Msg { hwnd, msg: down, wparam: bit, lparam: at(n(1), n(2)) }, None);
+                window::post(Msg { hwnd, msg: up, wparam: 0, lparam: at(n(1), n(2)) }, None);
+            }
+            Some("drag") => {
+                mv(n(1), n(2), 0);
+                window::post(Msg { hwnd, msg: 0x201, wparam: 1, lparam: at(n(1), n(2)) }, None);
+                for k in 1..=8 {
+                    mv(n(1) + (n(3) - n(1)) * k / 8, n(2) + (n(4) - n(2)) * k / 8, 1);
+                }
+                window::post(Msg { hwnd, msg: 0x202, wparam: 0, lparam: at(n(3), n(4)) }, None);
+            }
+            Some("key") => {
+                let vk = a.get(1).and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
+                window::post(Msg { hwnd, msg: 0x100, wparam: vk, lparam: 1 }, None);
+                window::post(Msg { hwnd, msg: 0x101, wparam: vk, lparam: 0xC000_0001 }, None);
+            }
+            Some("shot") => write_shot(frame, std::path::Path::new(a.get(1).map(|s| s.as_str()).unwrap_or("shot.bmp"))),
+            _ => log::warn!("script: {:?}?", a),
+        }
+    }
+}
+
+/// `WC3RUN_SHOT=<file.bmp>`: frame 100 (or `WC3RUN_SHOT_FRAME`) written
+/// there (debugging); and every 100th frame counted in the log.
 fn shot(frame: u64) {
     if frame % 100 == 0 {
         log::info!("frame {frame}");
     }
+    script(frame);
     let Some(path) = std::env::var_os("WC3RUN_SHOT") else { return };
-    if frame != 100 {
-        return;
+    let at = std::env::var("WC3RUN_SHOT_FRAME").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
+    if frame == at {
+        write_shot(frame, std::path::Path::new(&path));
     }
+}
+
+/// The current frame written as a BMP.
+fn write_shot(frame: u64, path: &std::path::Path) {
     let read = gl_proc("glReadPixels");
     let vp = gl_proc("glGetIntegerv");
     if read == 0 || vp == 0 {
@@ -204,7 +263,7 @@ fn shot(frame: u64) {
     b.extend([0u8; 24]);
     b.extend(&px);
     match std::fs::write(&path, b) {
-        Ok(()) => log::info!("frame {frame} written to {}", std::path::Path::new(&path).display()),
+        Ok(()) => log::info!("frame {frame} written to {}", path.display()),
         Err(e) => log::error!("WC3RUN_SHOT: {e}"),
     }
 }
@@ -253,6 +312,16 @@ impl ApplicationHandler for App {
                 Ok(win) => {
                     *SCALE.lock().unwrap() = win.scale_factor();
                     log::info!("host window for {hwnd:#x}: {w}x{h}, scale {}", win.scale_factor());
+                    // A process's new window comes to the front on Windows,
+                    // and is told so (the game sleeps 50 ms a frame while
+                    // it thinks it's in the background).
+                    win.focus_window();
+                    // The cursor where it can't scroll the camera until the
+                    // mouse comes (the game scrolls at the window's edges).
+                    CURSOR.0.store(w as i32 / 2, Ordering::Relaxed);
+                    CURSOR.1.store(h as i32 / 2, Ordering::Relaxed);
+                    window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
+                    window::post(Msg { hwnd, msg: 0x06, wparam: 1, lparam: 0 }, None);
                     self.ids.insert(win.id(), hwnd);
                     self.windows.insert(hwnd, win);
                 }
@@ -272,7 +341,18 @@ impl ApplicationHandler for App {
         };
         match event {
             WindowEvent::CloseRequested => post(0x10, 0, 0),
+            // Out of the window: a place outside it, as Windows gives one.
+            WindowEvent::CursorLeft { .. } => {
+                CURSOR.0.store(-10000, Ordering::Relaxed);
+                CURSOR.1.store(-10000, Ordering::Relaxed);
+            }
             WindowEvent::Focused(f) => {
+                log::debug!("host window {hwnd:#x} focused: {f}");
+                // WC3RUN_ACTIVE=1: the game never told it's in the background
+                // (runs started from a terminal that keeps the focus: tests).
+                if !f && std::env::var_os("WC3RUN_ACTIVE").is_some() {
+                    return;
+                }
                 post(0x1C, f as u32, 0);
                 post(0x06, f as u32, 0);
             }

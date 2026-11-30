@@ -148,6 +148,12 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    (`Direct3DCreate8` gives NULL, the game takes OpenGL), no sound
    (DirectSound and waveOut say there's no device), no network (Winsock
    starts, sockets fail). Inactive, the game sleeps 50 ms a frame.
+   **A map runs** (`-loadfile "Maps\\Melee\\(2)BootyBay.w3m"`):
+   units selected with a box and sent to mine by the scripted input, the
+   gold counting up. A new host window is brought to the front and the
+   game told it's active (`WM_ACTIVATEAPP`, as Windows does); the cursor
+   starts in the window's middle (at 0,0 the game scrolls the camera to
+   the map's corner) and is put far outside when the mouse leaves.
 
    Found on the way: Storm's `DllMain` looks at `lpReserved`; NULL
    (loaded by `LoadLibrary`) makes it build its MPQ crypt table from
@@ -159,7 +165,11 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    on (the `len` bytes of whole, non-relative instructions moved out);
    `WC3RUN_DUMP=<ptr>:<n>` with a probe, the words a pointer points to;
    `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack;
-   `WC3RUN_SHOT=<file.bmp>`, frame 100 written there.
+   `WC3RUN_SHOT=<file.bmp>`, frame 100 (`WC3RUN_SHOT_FRAME`) written
+   there; `WC3RUN_SCRIPT=<frame>:<action>;...` input as the host window
+   gives it (`move`, `click`, `rclick`, `drag`, `key`, `shot`; logical
+   pixels of the client area); `WC3RUN_ACTIVE=1` never tells the game
+   it's in the background (runs from a terminal that keeps the focus).
 6. **Replays** — a `.w3g` played to the end; the state at each tick
    recorded; the harness for every replaced function.
 7. **The game** — its functions replaced in Rust, one at a time.

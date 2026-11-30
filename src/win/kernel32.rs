@@ -462,6 +462,10 @@ pub fn get(name: &str) -> Imp {
         }),
         "Sleep" => stdcall(1, |c| {
             let ms = c.arg(0);
+            if ms >= 20 {
+                let up = unsafe { mem::read_u32(c.esp + 8) };
+                log::trace!("Sleep({ms}) from {}, {}", super::caller(c), loader::describe(up));
+            }
             if ms == 0 { std::thread::yield_now() } else { std::thread::sleep(std::time::Duration::from_millis(ms as u64)) }
             0
         }),
