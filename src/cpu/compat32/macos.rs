@@ -7,7 +7,6 @@
 //! The program must leave the low 4 GB free: built with a small
 //! `__PAGEZERO`, its image above 4 GB and not position independent (build.rs).
 
-use super::descriptor;
 use std::io;
 use std::sync::atomic::{AtomicI32, Ordering};
 
@@ -19,7 +18,7 @@ unsafe extern "C" {
 static NEXT: AtomicI32 = AtomicI32::new(16);
 
 /// Sets an LDT entry of ours; its selector (LDT, ring 3).
-fn ldt(d: u64) -> io::Result<u16> {
+pub fn ldt(d: u64) -> io::Result<u16> {
     let i = NEXT.fetch_add(1, Ordering::Relaxed);
     let i = unsafe { i386_set_ldt(i, &d, 1) };
     if i < 0 {
@@ -28,10 +27,3 @@ fn ldt(d: u64) -> io::Result<u16> {
     Ok((i as u16) << 3 | 7)
 }
 
-pub fn code_selector() -> io::Result<u16> {
-    ldt(descriptor(0, 0xFB))
-}
-
-pub fn data_selector(base: u32) -> io::Result<u16> {
-    ldt(descriptor(base, 0xF3))
-}

@@ -79,7 +79,7 @@ impl Compat32 {
         c[BACK as usize + 2..][..8].copy_from_slice(&(back64 as *const () as u64).to_le_bytes());
         c[BACK as usize + 10..][..2].copy_from_slice(&[0xFF, 0xE1]); // jmp rcx
         unsafe { mem::write(stubs, &c) };
-        Ok(Self { stubs, stack_top: stack + STACK - 16, cs32: os::code_selector()?, fs: 0 })
+        Ok(Self { stubs, stack_top: stack + STACK - 16, cs32: os::ldt(code_descriptor())?, fs: 0 })
     }
 }
 
@@ -92,13 +92,25 @@ impl Cpu for Compat32 {
     }
 
     fn set_teb(&mut self, teb: u32) -> io::Result<()> {
-        self.fs = os::data_selector(teb)?;
+        self.fs = os::ldt(teb_descriptor(teb))?;
         Ok(())
     }
 }
 
-/// A flat 4 GB descriptor with a base; `access` 0xFB code, 0xF3 data (ring 3).
-fn descriptor(base: u32, access: u8) -> u64 {
-    let b = base as u64;
-    0xFFFF | (b & 0xFF_FFFF) << 16 | (access as u64) << 40 | 0xCF << 48 | (b >> 24) << 56
+/// A 32-bit segment descriptor, ring 3; `access` 0xFB code, 0xF3 data.
+/// `pages`: the limit in 4 KB pages, else in bytes.
+fn descriptor(base: u32, limit: u32, pages: bool, access: u8) -> u64 {
+    let (b, l) = (base as u64, limit as u64);
+    let flags = if pages { 0xC } else { 0x4 };
+    (l & 0xFFFF) | (b & 0xFF_FFFF) << 16 | (access as u64) << 40 | (l >> 16 & 0xF) << 48 | flags << 52 | (b >> 24) << 56
+}
+
+/// The flat 4 GB code segment.
+fn code_descriptor() -> u64 {
+    descriptor(0, 0xFFFFF, true, 0xFB)
+}
+
+/// FS: the TEB's page, as Windows has it (and Rosetta 2 takes no other).
+fn teb_descriptor(teb: u32) -> u64 {
+    descriptor(teb, 0xFFF, false, 0xF3)
 }
