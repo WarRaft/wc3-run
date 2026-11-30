@@ -238,4 +238,13 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    runtime) played back here: every turn checked the same (1500+ in the
    time the run had). Next: replays recorded on Windows (and, once there's
    an Apple Silicon Mac, under Rosetta 2).
-7. **The game** — its functions replaced in Rust, one at a time.
+7. **The game** — under way (`src/game`): Game.dll's functions in Rust,
+   one at a time. Each replaces the original at its address (a jump to a
+   thunk) only if the bytes there are the ones known (another build is
+   left alone); `WC3RUN_SELFTEST=1` first runs it against the original
+   on the same inputs (a differential check), `WC3RUN_ORIGINAL=1` keeps the
+   original, and a replay with `WC3RUN_DESYNC=1` checks the whole game.
+
+   | Function | At (1.26a) | Checked |
+   |---|---|---|
+   | The random numbers (a generator's step: everything the game and its simulation draw) | +0x11390 | 100,000 states the same as the original; the Wine replay's 1500+ turns the same |

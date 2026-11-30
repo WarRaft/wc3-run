@@ -2,6 +2,7 @@
 //! host, replacing it a function at a time. See the README.
 
 pub mod cpu;
+pub mod game;
 pub mod gl;
 pub mod hook;
 pub mod loader;

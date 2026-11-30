@@ -66,6 +66,7 @@ pub fn load(cpu: &mut dyn Cpu, name: &str, at_start: bool) -> Result<Option<u32>
     crate::hook::stops_from_env_once(cpu);
     crate::hook::probes_from_env_once(cpu);
     crate::hook::desync_check_once(cpu);
+    crate::game::install_once(cpu);
     for (entry, base, name) in inits {
         log::debug!("DllMain {name}");
         if cpu.call(entry, &[base, 1, at_start as u32]) == 0 {
