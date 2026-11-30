@@ -10,6 +10,7 @@
 pub mod natives;
 pub mod random;
 pub mod softfloat;
+pub mod softmath;
 
 use crate::cpu::Cpu;
 use crate::{hook, loader, mem};
@@ -52,12 +53,49 @@ fn all() -> Vec<Replacement> {
         natives::I2R_N,
         natives::R2I_N,
         natives::GET_RANDOM_REAL_N,
+        softmath::TRUNC,
+        softmath::POWI,
+        softmath::LN,
+        softmath::EXP,
+        softmath::POW,
+        softmath::ATAN,
+        softmath::ATAN2,
+        softmath::ACOS,
+        softmath::ASIN,
+        softmath::ATAN_N,
+        softmath::ATAN2_N,
+        softmath::ASIN_N,
+        softmath::ACOS_N,
+        softmath::POW_N,
     ]
 }
 
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {
     all().iter().map(|r| (r.at, r.name)).collect()
+}
+
+/// How many times each replacement has been called (`WC3RUN_COUNTS=<s>`:
+/// logged every that many seconds).
+static COUNTS: std::sync::Mutex<Vec<(&'static str, &'static std::sync::atomic::AtomicU64)>> = std::sync::Mutex::new(Vec::new());
+
+fn counter(name: &'static str) -> &'static std::sync::atomic::AtomicU64 {
+    let c: &'static std::sync::atomic::AtomicU64 = Box::leak(Box::new(std::sync::atomic::AtomicU64::new(0)));
+    COUNTS.lock().unwrap().push((name, c));
+    c
+}
+
+/// The calls so far: (name, count), the replacements in their order.
+pub fn counts() -> Vec<(&'static str, u64)> {
+    COUNTS.lock().unwrap().iter().map(|(n, c)| (*n, c.load(std::sync::atomic::Ordering::Relaxed))).collect()
+}
+
+fn log_counts_every(secs: u64) {
+    std::thread::spawn(move || loop {
+        std::thread::sleep(std::time::Duration::from_secs(secs));
+        let line: Vec<String> = counts().iter().map(|(n, c)| format!("{n} {c}")).collect();
+        log::info!("calls: {}", line.join(", "));
+    });
 }
 
 /// The replacements put in once Game.dll is loaded (called after loads).
@@ -68,9 +106,15 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         return;
     }
     DONE.store(true, Ordering::Relaxed);
+    if let Some(secs) = std::env::var("WC3RUN_COUNTS").ok().and_then(|v| v.parse().ok()) {
+        log_counts_every(secs);
+    }
     if std::env::var_os("WC3RUN_ORIGINAL").is_some() {
         log::info!("Game.dll as it is (WC3RUN_ORIGINAL)");
         return;
+    }
+    if std::env::var_os("WC3RUN_SELFTEST").is_some() {
+        log::info!("values: {}", softmath::samples());
     }
     for r in all() {
         let here = unsafe { mem::slice(r.at, r.starts.len() as u32) };
@@ -90,9 +134,18 @@ pub fn install_once(cpu: &mut dyn Cpu) {
             }
         }
         let h = r.handler;
-        match hook::replace(cpu, r.at, r.pop, std::sync::Arc::new(move |c| h(c))) {
+        let count = counter(r.name);
+        let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
+            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            h(c)
+        });
+        match hook::replace(cpu, r.at, r.pop, handler) {
             Ok(()) => log::info!("{} replaced ({})", r.name, loader::describe(r.at)),
             Err(e) => log::error!("{}: {e}", r.name),
         }
+    }
+    // The checks call through the replacements too: the game's calls from here.
+    for (_, c) in COUNTS.lock().unwrap().iter() {
+        c.store(0, std::sync::atomic::Ordering::Relaxed);
     }
 }

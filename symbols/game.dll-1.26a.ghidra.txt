@@ -1309,6 +1309,7 @@ SoftFloat_Mul 0x6f6eee20 f
 SoftFloat_Sub 0x6f6eeef0 f
 SoftFloat_Add 0x6f6ef000 f
 SoftFloat_Reciprocal 0x6f6ef100 f
+SoftFloat_Trunc 0x6f6ef290 f
 SoftFloat_FromInt 0x6f6ef350 f
 SoftFloat_Sqrt 0x6f6ef750 f
 SoftFloat_InvSqrt 0x6f6ef800 f
@@ -1318,14 +1319,22 @@ SoftFloat_SinCos 0x6f6ef990 f
 SoftFloat_Acos 0x6f6efb00 f
 SoftFloat_Asin 0x6f6efc70 f
 SoftFloat_Div 0x6f6efe10 f
+SoftFloat_LogSeries 0x6f6eff20 f
+SoftFloat_LogMantissa 0x6f6effe0 f
+SoftFloat_Ln 0x6f6f0060 f
+SoftFloat_PowInt 0x6f6f00e0 f
 SoftFloat_Tan 0x6f6f0140 f
 SoftFloat_Atan 0x6f6f0170 f
 SoftFloat_Atan2 0x6f6f02d0 f
+SoftFloat_ExpPositive 0x6f6f0690 f
+SoftFloat_Exp 0x6f6f07b0 f
 SoftFloat_Pow 0x6f6f0810 f
 Jass_NativeStub 0x6f71d9d0 f
 Random_Table 0x6f953650 l
 SoftFloat_ReciprocalTable 0x6f9774c8 l
 SoftFloat_SineTable 0x6f9784d0 l
+SoftFloat_ArcTable 0x6f9794d8 l
+SoftFloat_ArcEdgeTable 0x6f97a4e0 l
 __security_cookie 0x6faae140 l
 g_RealMinusOne 0x6faae464 l
 g_RealZero 0x6faae470 l
@@ -1334,4 +1343,5 @@ g_Deg2Rad 0x6faae5e8 l
 g_Rad2Deg 0x6faae60c l
 g_RandomEpsilon 0x6faae614 l
 g_Random 0x6fab73d8 l
+SoftFloat_MathConstants 0x6fada8bc l
 SoftFloat_SineScale 0x6fada910 l

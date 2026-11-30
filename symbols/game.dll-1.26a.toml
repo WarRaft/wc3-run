@@ -74,6 +74,12 @@ conv = "fastcall"
 about = "*out = 1 / *a: SoftFloat_ReciprocalTable by the mantissa's top 10 bits, a linear step between two entries by the rest. Pops nothing."
 
 [[function]]
+at = 0x6F6EF290
+name = "SoftFloat_Trunc"
+conv = "fastcall"
+about = "*out = the integer part of *a, as a float (the mantissa's fraction bits cleared)."
+
+[[function]]
 at = 0x6F6EF350
 name = "SoftFloat_FromInt"
 conv = "fastcall"
@@ -110,6 +116,39 @@ conv = "fastcall"
 about = "(ECX the angle, EDX sin's out, stack cos's out): both, as SoftFloat_Sin and SoftFloat_Cos (the products by __allmul). Pops 4."
 
 [[function]]
+at = 0x6F6EFF20
+name = "SoftFloat_LogSeries"
+about = "(ESI u, EDI out): ln u near 1: t = (u - 1) / (u + 1), 2t (1 + c t^2) / (1 + d t^2) (c, d at 0x6fada8d4, 0x6fada8d8)."
+
+[[function]]
+at = 0x6F6EFFE0
+name = "SoftFloat_LogMantissa"
+about = "(EDX m in [1, 2), EBX out): SoftFloat_LogSeries of m, or of m times a factor with its log added (below 0x6fada8bc, 0x6fada8c4)."
+
+[[function]]
+at = 0x6F6F0060
+name = "SoftFloat_Ln"
+conv = "fastcall"
+about = "*out = ln *a: ln 2 * (the exponent + SoftFloat_LogMantissa * 1/ln 2)."
+
+[[function]]
+at = 0x6F6F00E0
+name = "SoftFloat_PowInt"
+conv = "fastcall"
+about = "(out, base, stack n): base^n by squaring (n >= 0; a negative n never ends: sar stays -1). Pops 4."
+
+[[function]]
+at = 0x6F6F0690
+name = "SoftFloat_ExpPositive"
+about = "(EAX x, ESI out): e^x for x >= 0: (e^(1/4))^int(4x) by SoftFloat_PowInt times a degree 5 polynomial of the rest's quarter (0x6fada8e0...)."
+
+[[function]]
+at = 0x6F6F07B0
+name = "SoftFloat_Exp"
+conv = "fastcall"
+about = "*out = e^*a: SoftFloat_ExpPositive, its reciprocal for a negative a."
+
+[[function]]
 at = 0x6F6F0140
 name = "SoftFloat_Tan"
 conv = "fastcall"
@@ -119,31 +158,31 @@ about = "*out = SoftFloat_Div(sin, cos) of *a (so 1.0 where their bits are the s
 at = 0x6F6F0170
 name = "SoftFloat_Atan"
 conv = "fastcall"
-about = "*out = atan(*a): a polynomial of SoftFloat_Add, Mul, Div (not yet read through)."
+about = "*out = atan(*a): |a| over 1 taken as 1/|a| (then pi/2 less), over 0.2679 (tan pi/12) moved by (a - tan pi/6) / (1 + a tan pi/6) (then pi/6 more); a (c0 + c1 a^2) / (1 + c2 a^2) with the constants at 0x6fada8f0...; the sign of *a (read again after the result is written: in place, the result's)."
 
 [[function]]
 at = 0x6F6F02D0
 name = "SoftFloat_Atan2"
 conv = "fastcall"
-about = "(out, y, x): by SoftFloat_Atan of a quotient (not yet read through)."
+about = "(out, y, stack x): atan(|y / x|), or pi/2 for x of a zero exponent; pi less for a negative x, negated for a negative y (both read after the result is written). Pops 4."
 
 [[function]]
 at = 0x6F6EFB00
 name = "SoftFloat_Acos"
 conv = "fastcall"
-about = "Acos's (not yet read through)."
+about = "*out = acos(*a): to |a| 0x3f7e8000 by a table (0x6f9794d8, after the quarter sine) indexed by a * 2^30; nearer 1 by a table (0x6f97a4e0) indexed by the leading zeros of 1 - |a|, pi less for a negative a."
 
 [[function]]
 at = 0x6F6EFC70
 name = "SoftFloat_Asin"
 conv = "fastcall"
-about = "Asin's (not yet read through)."
+about = "*out = asin(*a): SoftFloat_Acos's tables, the index negated less pi/2; nearer 1: pi/2 less the edge table's value (-pi/2 plus it for a negative a)."
 
 [[function]]
 at = 0x6F6F0810
 name = "SoftFloat_Pow"
 conv = "fastcall"
-about = "Pow's (not yet read through)."
+about = "(out, base, stack y): an integer y >= 0 by SoftFloat_PowInt; a base of a zero exponent 0; else SoftFloat_Exp(y * SoftFloat_Ln(base)). Pops 4."
 
 [[function]]
 at = 0x6F6EFE10
@@ -244,6 +283,21 @@ about = "SoftFloat_Reciprocal's 1025 words."
 at = 0x6F9784D0
 name = "SoftFloat_SineTable"
 about = "A quarter of a sine: 1025 words, sin as a fraction of 2^31."
+
+[[global]]
+at = 0x6F9794D8
+name = "SoftFloat_ArcTable"
+about = "Acos's and Asin's table (1025 words) by a * 2^30's top bits."
+
+[[global]]
+at = 0x6F97A4E0
+name = "SoftFloat_ArcEdgeTable"
+about = "Acos's and Asin's table near |a| = 1, by the leading zeros of 1 - |a| (8 a count) and 3 bits more."
+
+[[global]]
+at = 0x6FADA8BC
+name = "SoftFloat_MathConstants"
+about = "0x6fada8bc ... 0x6fada904: the logarithm's, exponent's and arc tangent's constants, written by static initializers at +0x863af0 ... (after DllMain): 0x3f612ad1, 0x3fa8e5a3, 0x3f28e5a3, 0x3fdedc67, 0xbe8df4e0, 0xbf0df4e0, 0xbe88d424, 0xbf19bf59, 0x3fa45af2 (e^(1/4)), 0x3effffbd, 0x3e2ab479, 0x3d296ec9, 0x3c1a534c, 0x3f7ffff0, 0x3e8415a6, 0x3f17592e, 0x3e8930a3, 0x3f13cd3a, 0xbf13cd3a."
 
 [[global]]
 at = 0x6FADA910

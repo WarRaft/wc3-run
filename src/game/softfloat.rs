@@ -139,7 +139,7 @@ pub fn to_int(f: u32) -> u32 {
     (m ^ sg).wrapping_sub(sg)
 }
 
-fn rd(p: u32) -> u32 {
+pub(super) fn rd(p: u32) -> u32 {
     unsafe { mem::read_u32(p) }
 }
 
@@ -178,16 +178,16 @@ fn to_int_h(c: &mut Call) -> u64 {
 
 /// Floats to try: any bits, and ones near each other (exponents within
 /// the 23 the sums shift through), zeros, small integers.
-struct Floats(u64);
+pub(super) struct Floats(pub u64);
 
 impl Floats {
-    fn bits(&mut self) -> u32 {
+    pub fn bits(&mut self) -> u32 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
         self.0 as u32
     }
-    fn near(&mut self, e: u32) -> u32 {
+    pub fn near(&mut self, e: u32) -> u32 {
         let r = self.bits();
         let e = (e as i32 + (r % 61) as i32 - 30).clamp(0, 255) as u32;
         (r & 0x8000_0000) | e << 23 | (self.bits() & 0x7F_FFFF) >> (r >> 8 & 0x1F).min(23) * (r >> 13 & 1)
@@ -209,11 +209,11 @@ impl Floats {
     }
 }
 
-const N: usize = 1_000_000;
+pub(super) const N: usize = 1_000_000;
 
 /// The original and ours on the same pairs: `call` runs the original
 /// (out, a, b in a page of the guest's), `ours` the Rust one.
-fn check_with(cpu: &mut dyn Cpu, at: u32, ours: impl Fn(u32, u32) -> u32, two: bool, by_value: bool) -> Result<usize, String> {
+pub(super) fn check_with(cpu: &mut dyn Cpu, at: u32, ours: impl Fn(u32, u32) -> u32, two: bool, by_value: bool) -> Result<usize, String> {
     let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
     let (out, pa, pb) = (page, page + 4, page + 8);
     let mut fl = Floats(0x2545_F491_4F6C_DD1D ^ at as u64);
@@ -475,15 +475,46 @@ fn to_int_saturated_h(c: &mut Call) -> u64 {
 fn check_unary(c: &mut dyn Cpu, at: u32, op: fn(u32) -> u32) -> Result<usize, String> {
     check_with(c, at, move |a, _| op(a), false, false)
 }
-/// The scale is computed later than Game.dll's start: for the checks, a
-/// turn's 2^20 over 2pi put there meanwhile (both sides read it).
+/// Constants of the trigonometry, logarithms and powers, as Game.dll's
+/// static initializers (+0x863af0 ...) write them: they run later than
+/// its DllMain, so for the checks they're put there meanwhile (both sides
+/// read them) and given back after.
+const LATE_CONSTANTS: [(u32, u32); 22] = [
+    (0x6FAD_A8BC, 0x3F61_2AD1),
+    (0x6FAD_A8C0, 0x3FA8_E5A3),
+    (0x6FAD_A8C4, 0x3F28_E5A3),
+    (0x6FAD_A8C8, 0x3FDE_DC67),
+    (0x6FAD_A8CC, 0xBE8D_F4E0),
+    (0x6FAD_A8D0, 0xBF0D_F4E0),
+    (0x6FAD_A8D4, 0xBE88_D424),
+    (0x6FAD_A8D8, 0xBF19_BF59),
+    (0x6FAD_A8DC, 0x3FA4_5AF2),
+    (0x6FAD_A8E0, 0x3EFF_FFBD),
+    (0x6FAD_A8E4, 0x3E2A_B479),
+    (0x6FAD_A8E8, 0x3D29_6EC9),
+    (0x6FAD_A8EC, 0x3C1A_534C),
+    (0x6FAD_A8F0, 0x3F7F_FFF0),
+    (0x6FAD_A8F4, 0x3E84_15A6),
+    (0x6FAD_A8F8, 0x3F17_592E),
+    (0x6FAD_A8FC, 0x3E89_30A3),
+    (0x6FAD_A900, 0x3F13_CD3A),
+    (0x6FAD_A904, 0xBF13_CD3A),
+    (SINE_SCALE, 0x4822_F983),
+    (0, 0),
+    (0, 0),
+];
+
 pub fn with_sine_scale<T>(f: impl FnOnce() -> T) -> T {
-    let old = rd(SINE_SCALE);
-    if old == 0 {
-        unsafe { mem::write_u32(SINE_SCALE, ((1048576.0 / std::f64::consts::TAU) as f32).to_bits()) };
+    let old: Vec<(u32, u32)> = LATE_CONSTANTS.iter().filter(|c| c.0 != 0).map(|&(at, _)| (at, rd(at))).collect();
+    for &(at, v) in LATE_CONSTANTS.iter().filter(|c| c.0 != 0) {
+        if rd(at) == 0 {
+            unsafe { mem::write_u32(at, v) };
+        }
     }
     let r = f();
-    unsafe { mem::write_u32(SINE_SCALE, old) };
+    for (at, v) in old {
+        unsafe { mem::write_u32(at, v) };
+    }
     r
 }
 fn check_sin(c: &mut dyn Cpu) -> Result<usize, String> {

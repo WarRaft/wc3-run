@@ -258,8 +258,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    Constants Game.dll computes as it starts (pi / 180, the epsilons) are
    read where it keeps them, so the replacements are put in after its
    DllMain; the sine's scale comes later still, so its checks put the value
-   there meanwhile. Next: `Atan`, `Atan2`, `Asin`, `Acos`, `Pow` (longer:
-   polynomials over the same arithmetic).
+   there meanwhile.
+
+   | Inverse trigonometry, logarithm, exponent, powers (`SoftFloat_Atan`, `Atan2`, `Asin`, `Acos`, `Ln`, `Exp`, `Pow`, `PowInt`, `Trunc`) and the natives `Atan`, `Atan2`, `Asin`, `Acos`, `Pow` | +0x6efb00 … +0x6f0810, +0x3b2a70 … +0x3b2c00 | 250,000 inputs each (in place too: the result over the argument, which some read again), 100,000 native calls; the replay |
+
+   `WC3RUN_COUNTS=<s>` logs each replacement's calls every that many
+   seconds (from the game, not the checks; a replacement calling another
+   in Rust doesn't count it). The Wine replay's 1500 turns: Mul 4.2
+   million, Add 4.8, Sub 3.4, ToInt 2.4; Acos 38,000, Pow 3,200; the
+   natives Sin, Cos, Atan2 5 each.
 
    The simulation's floats are software floats: IEEE single bits computed
    with integers (the same on any CPU, how the game played between PC and
