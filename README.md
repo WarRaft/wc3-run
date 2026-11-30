@@ -409,7 +409,25 @@ original doesn't, where no caller reads it: Grid_CellOf leaves b's clamped
 cell, SinCos the cosine's bits; ours do too now.) Unlike a replay's
 checksum, a difference here is the call that made it.
 
-Not built yet: the map's feature file, the features in saves and replays.
+**A map's features** (`src/game/features.rs`): the map's own file
+`war3map.wc3run` (BNI, `[features]`, `name=1` a line), read with storm-rs
+when the game opens the map's file (our CreateFileA, a `.w3x`/`.w3m` read:
+the menus open maps to list them and run no script; a game opens its map as
+it starts, the last opened); its features' replacements switched on (on
+top of `WC3RUN_REPLACE`, the rest reset), the game's feature set kept
+(`features::has`). Natives can't wait for a map: the game registers them
+once, as it starts (common.j's at +0x3d4020, hooked: the original's, then
+every feature's through Jass_RegisterNative, +0x455110: fastcall, ECX the
+function, EDX the name, the stack its signature); a feature's native in a
+game whose map didn't ask does nothing (0, null). A map declares one in
+its script (`native WC3RunVersion takes nothing returns integer`); on an
+original client its script doesn't load (no such native). Features now:
+`wc3run` (`WC3RunVersion`: 1), `replacements` (every faithful replacement
+on). Tested by `tests/maps/features` (`features.sh`).
+
+Not built yet: the features in saves, replays and the lobby (a replay
+opens its map, so has its features; a client without one isn't refused
+yet).
 
 ## Saving and loading
 
@@ -424,6 +442,12 @@ ours and Wine's game give the same files. What the game itself does (Wine
 too): the random numbers after a load are a new seed's, a run's not the
 next's; a walking unit is a ten-thousandth off where it was; `LoadGame` from
 a map started by `-loadfile`, and `-loadfile` of a save, don't load.
+
+The game's `S2I` is MSVCR80's `atoi`: Visual C++ 2005's CRT saturates
+(`2147483648`, `99999999999` are 2147483647; `-2147483649` is
+-2147483648; `\v` is a space), checked by `tests/wine/atoi.c` built with
+VC8's static CRT (`/MT`: the same CRT code as MSVCR80, Wine's own msvcr80
+not in the way) and run under Wine; our MSVCR80 does the same.
 
 What it found in our Windows: ReadFile and WriteFile with an OVERLAPPED
 (the save is written by overlapped writes on a completion port) read and

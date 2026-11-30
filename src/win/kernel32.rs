@@ -651,6 +651,10 @@ pub fn get(name: &str) -> Imp {
             match o.open(&path) {
                 Ok(f) => {
                     log::debug!("CreateFile({name}) → {}", path.display());
+                    let lower = name.to_ascii_lowercase();
+                    if !write && (lower.ends_with(".w3x") || lower.ends_with(".w3m")) {
+                        crate::game::features::map_opened(&path);
+                    }
                     set_last_error(0);
                     sync::add(Obj::File(Arc::new(Mutex::new(fs::File { f, name: name.clone() })))) as u64
                 }

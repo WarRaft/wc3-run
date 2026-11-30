@@ -1,0 +1,4 @@
+// What this map asks of wc3-run: features beyond the original game's.
+[features]
+wc3run=1
+replacements=1

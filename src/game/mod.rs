@@ -8,6 +8,7 @@
 //! inputs, compared. A replay with `WC3RUN_DESYNC=1` checks them in a
 //! whole game.
 
+pub mod features;
 pub mod natives;
 pub mod random;
 pub mod softfloat;
@@ -245,10 +246,13 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         let asked = want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name);
         if asked && !original && !failed.contains(name) {
             hook::set_switch(sw, true);
+            BASE_ON.lock().unwrap().push(name);
             on += 1;
             log::info!("{name} replaced ({})", loader::describe(*at));
         }
     }
+    *FAILED.lock().unwrap() = failed;
+    features::install(cpu);
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE)", SWITCHES.lock().unwrap().len());
     // The checks call through the replacements too: the game's calls from here.
     for (_, c) in COUNTS.lock().unwrap().iter() {
@@ -328,6 +332,31 @@ type CheckFn = Option<fn(&mut dyn Cpu) -> Result<usize, String>>;
 
 /// The switchable functions: name, address, switch, check.
 static SWITCHES: std::sync::Mutex<Vec<(&'static str, u32, hook::Switch, CheckFn)>> = std::sync::Mutex::new(Vec::new());
+
+/// What's on outside a game's features (WC3RUN_REPLACE), and what failed
+/// its check (never on).
+static BASE_ON: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+static FAILED: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
+
+/// Every switch as WC3RUN_REPLACE has it (a game starting, before its
+/// features).
+pub fn reset_switches() {
+    let base = BASE_ON.lock().unwrap().clone();
+    for (name, _, sw, _) in SWITCHES.lock().unwrap().iter() {
+        hook::set_switch(sw, base.contains(name));
+    }
+}
+
+/// A replacement on for the game (a feature's; `*` every one), unless its
+/// check failed.
+pub fn enable_for_game(name: &str) {
+    let failed = FAILED.lock().unwrap().clone();
+    for (n, _, sw, _) in SWITCHES.lock().unwrap().iter() {
+        if (name == "*" || name == *n) && !failed.contains(n) {
+            hook::set_switch(sw, true);
+        }
+    }
+}
 
 /// A replacement on or off while the game runs (a map's features, a test):
 /// false when there's none of that name.

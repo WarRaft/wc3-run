@@ -1,0 +1,173 @@
+//! Features a map asks for: what a game has beyond the original's
+//! behaviour, per game, from its map.
+//!
+//! A map asks in a file of its own, `war3map.wc3run` (BNI: `[features]`,
+//! a feature a line, `name=1`), read when the game opens the map's file
+//! (our CreateFileA: a `.w3x`, `.w3m`): the last opened is the game's (the
+//! menus open maps to show them, and run no script; a game opens its map
+//! as it starts, and its features are set then). Every client of a game
+//! reads the same map, so has the same features; a map without the file is
+//! the original's game. What a feature is: replacements switched on, and
+//! natives: registered once, as the game starts (after common.j's: Game.dll
+//! +0x3d4020), for every map; in a game whose map didn't ask for their
+//! feature they do nothing (0, null).
+
+use crate::cpu::{Call, Cpu};
+use crate::{hook, loader, mem};
+
+/// A native a feature adds: its name, its signature (common.j's: `(II)I`),
+/// its handler (cdecl: integers and handles words, reals pointers to
+/// floats, a real returned as its bits).
+pub struct Native {
+    pub name: &'static str,
+    pub signature: &'static str,
+    pub handler: fn(&mut Call) -> u64,
+}
+
+pub struct Feature {
+    pub name: &'static str,
+    pub about: &'static str,
+    /// Replacements (by name) on for a game with the feature.
+    pub replacements: &'static [&'static str],
+    pub natives: &'static [Native],
+}
+
+/// wc3-run's version: what `WC3RunVersion` returns.
+pub const VERSION: u32 = 1;
+
+fn version(_: &mut Call) -> u64 {
+    if has("wc3run") { VERSION as u64 } else { 0 }
+}
+
+pub const FEATURES: &[Feature] = &[
+    Feature {
+        name: "wc3run",
+        about: "WC3RunVersion takes nothing returns integer: a map can tell it runs in wc3-run",
+        replacements: &[],
+        natives: &[Native { name: "WC3RunVersion", signature: "()I", handler: version }],
+    },
+    Feature {
+        name: "replacements",
+        about: "every faithful replacement on (the original's behaviour: for speed, and to try them)",
+        replacements: &["*"],
+        natives: &[],
+    },
+];
+
+/// Game.dll's: common.j's natives registered (called at a game's start).
+const REGISTER_COMMON: u32 = 0x6F3D_4020;
+/// Game.dll's: a native registered (fastcall: ECX the function, EDX the
+/// name, the stack its signature; pops 4).
+const REGISTER_NATIVE: u32 = 0x6F45_5110;
+
+/// The features in a map's `war3map.wc3run`.
+pub fn parse(text: &str) -> Vec<String> {
+    let mut on = Vec::new();
+    let mut section = String::new();
+    for line in text.lines() {
+        let l = line.split("//").next().unwrap_or("").trim();
+        if let Some(s) = l.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+            section = s.trim().to_ascii_lowercase();
+        } else if section == "features"
+            && let Some((k, v)) = l.split_once('=')
+            && v.trim() == "1"
+        {
+            on.push(k.trim().to_string());
+        }
+    }
+    on
+}
+
+fn map_features(path: &std::path::Path) -> Vec<String> {
+    let Ok(archive) = storm_rs::MpqArchive::open(path) else { return Vec::new() };
+    match archive.read_file("war3map.wc3run") {
+        Ok(b) => parse(&String::from_utf8_lossy(&b)),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// The features of the game being played (what the last start set).
+static CURRENT: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+pub fn current() -> Vec<String> {
+    CURRENT.lock().unwrap().clone()
+}
+
+fn guest_str(s: &str) -> u32 {
+    let a = crate::win::heap::alloc(s.len() as u32 + 1);
+    unsafe {
+        mem::write(a, s.as_bytes());
+        mem::write(a + s.len() as u32, &[0]);
+    }
+    a
+}
+
+/// A map's file opened (kernel32's CreateFileA): its features the game's.
+pub fn map_opened(path: &std::path::Path) {
+    let asked = map_features(path);
+    let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
+    for a in &asked {
+        if !FEATURES.iter().any(|f| f.name == a) {
+            log::warn!("{}: feature {a} unknown to this wc3-run (version {VERSION})", path.display());
+        }
+    }
+    let names: Vec<String> = known.iter().map(|f| f.name.to_string()).collect();
+    let mut cur = CURRENT.lock().unwrap();
+    if *cur == names {
+        return;
+    }
+    if !names.is_empty() {
+        log::info!("{} asks for {}", path.display(), names.join(", "));
+    }
+    super::reset_switches();
+    for f in &known {
+        for name in f.replacements {
+            super::enable_for_game(name);
+        }
+    }
+    *cur = names;
+}
+
+/// Whether the game being played has a feature.
+pub fn has(name: &str) -> bool {
+    CURRENT.lock().unwrap().iter().any(|f| f == name)
+}
+
+/// common.j's natives registered (the original's), then every feature's.
+fn on_register_common(c: &mut Call, original: u32) -> u64 {
+    let r = hook::call_regs(c.cpu, original, hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi }, &[]);
+    for f in FEATURES {
+        for n in f.natives {
+            register_native(c.cpu, n);
+        }
+    }
+    r as u64
+}
+
+fn register_native(cpu: &mut dyn Cpu, n: &Native) {
+    static THUNKS: std::sync::Mutex<Vec<(&'static str, u32, u32, u32)>> = std::sync::Mutex::new(Vec::new());
+    let found = THUNKS.lock().unwrap().iter().find(|t| t.0 == n.name).map(|t| (t.1, t.2, t.3));
+    let (f, name, sig) = match found {
+        Some(x) => x,
+        None => {
+            let h = n.handler;
+            let Ok(f) = cpu.thunk(0, std::sync::Arc::new(move |c| h(c))) else { return };
+            let x = (f, guest_str(n.name), guest_str(n.signature));
+            THUNKS.lock().unwrap().push((n.name, x.0, x.1, x.2));
+            x
+        }
+    };
+    hook::call_fast(cpu, REGISTER_NATIVE, f, name, &[sig]);
+    log::debug!("native {} registered ({})", n.name, n.signature);
+}
+
+/// Hooks the game's start (once Game.dll is loaded).
+pub fn install(cpu: &mut dyn Cpu) {
+    let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let o = original.clone();
+    let handler = std::sync::Arc::new(move |c: &mut Call| on_register_common(c, o.load(std::sync::atomic::Ordering::Relaxed)));
+    match hook::switchable(cpu, REGISTER_COMMON, 0, handler, true) {
+        Ok(sw) => original.store(sw.original, std::sync::atomic::Ordering::Relaxed),
+        Err(e) => log::error!("features: the game's start at {}: {e}", loader::describe(REGISTER_COMMON)),
+    }
+}

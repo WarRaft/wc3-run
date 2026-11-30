@@ -70,6 +70,11 @@ pub fn close(h: u32) -> bool {
     with(|t| t.objs.remove(&h).is_some())
 }
 
+/// The files open now: their handle, the name the guest opened them by.
+pub fn open_files() -> Vec<(u32, String)> {
+    with(|t| t.objs.iter().filter_map(|(h, o)| if let Obj::File(f) = o { Some((*h, f.lock().unwrap().name.clone())) } else { None }).collect())
+}
+
 pub fn file(h: u32) -> Option<Arc<Mutex<fs::File>>> {
     with(|t| match t.objs.get(&h) {
         Some(Obj::File(f)) => Some(f.clone()),
