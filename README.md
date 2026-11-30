@@ -274,6 +274,23 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
 
    | Vectors: a point along a ray, a position's grid cell, a 4-vector's product, a 2D vector's length (made at most 1) | +0x38b0b0, +0x192620, +0x47d5d0, +0x49b050 | 100,000 states of memory each (results over operands too; registers of the game's own choosing: `hook::call_regs`); the replay (they're called 240,000, 164,000, 47,000, 3,900 times in it) |
 
+   **Contracts.** A function promises more than its arguments: the
+   compiler (link-time code generation) jumps into a function's middle
+   (shared tails, a switch's cases), leaves one by a jump (a tail call), and
+   keeps a value in ECX or EDX across a call to a function it knows leaves
+   them alone. `wc3-run contract <game.dll>` decodes the whole code and
+   gathers every reference (direct jumps and calls, and every address the
+   relocations name: function pointers, vtables, switch tables), and for
+   each replaced function says: entries other than its start, exits from
+   its body, and the registers its callers read after the call before
+   writing them (MSVC's idioms that read nothing aside: `or ecx, -1`, `push
+   ecx` making room). `contract <game.dll> all` does it for every function:
+   of 15,664, 116 are entered in their middle, 674 leave by a jump, the
+   callers of 163 read a register the function leaves alone (a loop's
+   counter kept in ECX across the call), of 221 one it writes. With
+   `WC3RUN_SELFTEST=1` a replacement whose contract has a problem isn't
+   put in; the 58 have none.
+
    `WC3RUN_CALLERS=SoftFloat_Mul,...` logs where those are called from,
    the most first: how the vector functions were found (the most called
    callers of the arithmetic).

@@ -17,9 +17,11 @@ fn main() {
         Some("map-script") if args.len() == 5 || args.len() == 6 && args[5] == "all" => {
             map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4]), args.len() == 6)
         }
+        Some("contract") if args.len() == 2 => contract(Path::new(&args[1]), false),
+        Some("contract") if args.len() == 3 && args[2] == "all" => contract(Path::new(&args[1]), true),
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" && exe != "contract" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <War3.exe> [the game's arguments]
@@ -27,6 +29,7 @@ fn main() {
        wc3-run storm-diff <Storm.dll or the game's folder> <archive>...
        wc3-run replay <file.w3g>
        wc3-run map-script <map.w3x> <text> <instead> <out.w3x> [all]   (a copy, its war3map.j's text replaced: once, or everywhere)
+       wc3-run contract <game.dll>   (what each replaced function promises beyond its arguments: hidden entries, exits, registers its callers read)
        wc3-run symbols <game.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
             std::process::exit(2);
@@ -253,4 +256,62 @@ fn map_script(map: &Path, text: &str, instead: &str, out: &Path, all: bool) -> R
     let mut w = storm_rs::MpqArchiveWriter::open(out).map_err(|e| e.to_string())?;
     w.add_file("war3map.j", &new, &storm_rs::AddFileOptions::default()).map_err(|e| e.to_string())?;
     w.finish().map_err(|e| e.to_string())
+}
+
+/// Each replaced function's contract with the rest of the code
+/// (`contract`): its problems, then the counts.
+/// `all`: every function the code calls, not only the replaced ones (how
+/// many of the game's have each kind of problem: what the check finds).
+fn contract(dll: &Path, all: bool) -> Result<(), String> {
+    let bytes = std::fs::read(dll).map_err(|e| format!("{}: {e}", dll.display()))?;
+    let pe = wc3_run::pe::parse(&bytes)?;
+    let code = wc3_run::contract::decode(&bytes, &pe)?;
+    if all {
+        // Called at least twice, inside the code, an instruction there: a
+        // function (a call decoded from data lands anywhere, once).
+        let mut starts: Vec<u32> = code
+            .refs
+            .iter()
+            .filter(|(t, v)| (code.text.0..code.text.1).contains(*t) && v.iter().filter(|(_, k)| *k == "call").count() >= 2 && code.ins.contains_key(*t))
+            .map(|(t, _)| *t)
+            .collect();
+        starts.sort();
+        let names: Vec<(u32, &'static str)> = starts.iter().map(|&a| (a, "")).collect();
+        let reports = wc3_run::contract::check(&code, &names);
+        let count = |p: &str| reports.iter().filter(|r| r.lines.iter().any(|l| l.starts_with(p))).count();
+        println!(
+            "{} functions called: {} entered in the middle, {} leaving by a jump, {} whose callers read a register they leave alone, {} whose callers read one they write",
+            reports.len(),
+            count("ENTRY"),
+            count("EXIT"),
+            count("REGISTER"),
+            reports.iter().filter(|r| r.lines.iter().any(|l| l.contains("the original writes it"))).count()
+        );
+        for kind in ["ENTRY", "EXIT", "REGISTER"] {
+            for r in reports.iter().filter(|r| r.lines.iter().any(|l| l.starts_with(kind))).take(3) {
+                println!("{kind} {:#x}", r.at);
+                for l in r.lines.iter().filter(|l| l.starts_with(kind)).take(2) {
+                    println!("    {l}");
+                }
+            }
+        }
+        for r in reports.iter().filter(|r| r.problems > 0).take(0) {
+            println!("{:#x}", r.at);
+            for l in r.lines.iter().filter(|l| l.starts_with("ENTRY") || l.starts_with("EXIT") || l.contains(" read after")).take(3) {
+                println!("    {l}");
+            }
+        }
+        return Ok(());
+    }
+    let reports = wc3_run::contract::check(&code, &wc3_run::game::replaced());
+    let mut bad = 0;
+    for r in &reports {
+        println!("{} {:#x}{}", r.name, r.at, if r.problems > 0 { format!(": {} to look at", r.problems) } else { String::new() });
+        for l in &r.lines {
+            println!("    {l}");
+        }
+        bad += (r.problems > 0) as usize;
+    }
+    println!("{} functions, {bad} with something to look at", reports.len());
+    Ok(())
 }

@@ -141,6 +141,22 @@ fn log_callers() {
     }
 }
 
+/// The replaced functions whose contract (`contract`) has problems.
+fn contracts_broken() -> Vec<u32> {
+    let Some(path) = loader::find("game.dll").and_then(loader::path) else { return Vec::new() };
+    let Ok(bytes) = std::fs::read(&path) else { return Vec::new() };
+    let Ok(pe) = crate::pe::parse(&bytes) else { return Vec::new() };
+    let Ok(code) = crate::contract::decode(&bytes, &pe) else { return Vec::new() };
+    let reports = crate::contract::check(&code, &replaced());
+    for r in &reports {
+        for l in r.lines.iter().filter(|_| r.problems > 0) {
+            log::warn!("{} contract: {l}", r.name);
+        }
+    }
+    log::info!("contracts: {} functions, {} with problems", reports.len(), reports.iter().filter(|r| r.problems > 0).count());
+    reports.iter().filter(|r| r.problems > 0).map(|r| r.at).collect()
+}
+
 /// The replacements put in once Game.dll is loaded (called after loads).
 pub fn install_once(cpu: &mut dyn Cpu) {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -159,7 +175,19 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     if std::env::var_os("WC3RUN_SELFTEST").is_some() {
         log::info!("values: {}", softmath::samples());
     }
+    // The contracts (WC3RUN_SELFTEST): a replacement whose function is
+    // entered in its middle, leaves by a jump, or whose callers read a
+    // register its original leaves alone or writes, isn't put in.
+    let broken: Vec<u32> = if std::env::var_os("WC3RUN_SELFTEST").is_some() {
+        contracts_broken()
+    } else {
+        Vec::new()
+    };
     for r in all() {
+        if broken.contains(&r.at) {
+            log::error!("{}: its contract with the rest of the code isn't kept (wc3-run contract): left as it is", r.name);
+            continue;
+        }
         let here = unsafe { mem::slice(r.at, r.starts.len() as u32) };
         if here != r.starts {
             log::warn!("{}: not the bytes known at {} (another build?): left as it is", r.name, loader::describe(r.at));

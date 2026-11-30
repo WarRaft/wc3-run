@@ -10,6 +10,7 @@ cpal = "0.15"
 crc32fast = "1.5.6"
 env_logger = "0.11"
 flate2 = "1.1.11"
+iced-x86 = { version = "1", default-features = false, features = ["std", "decoder", "instr_info", "intel"] }
 libc = "0.2"
 log = "0.4"
 objc2 = "0.5"
