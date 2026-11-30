@@ -73,6 +73,72 @@ fn fd(s: u32) -> i32 {
     s.wrapping_sub(BASE) as i32
 }
 
+/// Sockets with overlapped operations pending (their host threads): how
+/// many, and whether `closesocket` has been called. On Windows closing a
+/// socket cancels what's pending on it, each completing with
+/// WSA_OPERATION_ABORTED; here a thread blocked in poll isn't woken by a
+/// close (macOS), so the threads poll a while at a time and look, and the
+/// socket's descriptor is closed when the last of them has ended (not
+/// before: its number could be another socket's by then).
+static PENDING: std::sync::Mutex<Option<std::collections::HashMap<u32, (u32, bool)>>> = std::sync::Mutex::new(None);
+
+const WSA_OPERATION_ABORTED: u32 = 995;
+
+fn op_begin(s: u32) {
+    PENDING.lock().unwrap().get_or_insert_default().entry(s).or_insert((0, false)).0 += 1;
+}
+
+fn op_end(s: u32) {
+    let mut g = PENDING.lock().unwrap();
+    let m = g.get_or_insert_default();
+    if let Some(e) = m.get_mut(&s) {
+        e.0 -= 1;
+        if e.0 == 0 {
+            let closing = e.1;
+            m.remove(&s);
+            if closing {
+                unsafe { libc::close(fd(s)) };
+            }
+        }
+    }
+}
+
+fn closing(s: u32) -> bool {
+    PENDING.lock().unwrap().as_ref().and_then(|m| m.get(&s)).is_some_and(|e| e.1)
+}
+
+/// `closesocket`: at once, or (operations pending) shut down, their
+/// threads told, closed by the last.
+fn close_socket(s: u32) -> u64 {
+    {
+        let mut g = PENDING.lock().unwrap();
+        if let Some(e) = g.get_or_insert_default().get_mut(&s) {
+            e.1 = true;
+            unsafe { libc::shutdown(fd(s), libc::SHUT_RDWR) };
+            return 0;
+        }
+    }
+    check(unsafe { libc::close(fd(s)) } as isize)
+}
+
+/// Waits until `f` is ready for `events`, a while at a time, while `s`
+/// isn't being closed: false when it is (or the wait fails).
+fn wait_ready(s: u32, f: i32, events: i16) -> bool {
+    loop {
+        if closing(s) {
+            return false;
+        }
+        let mut p = libc::pollfd { fd: f, events, revents: 0 };
+        let r = unsafe { libc::poll(&mut p, 1, 100) };
+        if r < 0 || p.revents & (libc::POLLNVAL | libc::POLLERR) != 0 {
+            return !closing(s) && r >= 0 && p.revents & libc::POLLNVAL == 0;
+        }
+        if r > 0 {
+            return !closing(s);
+        }
+    }
+}
+
 /// A guest sockaddr_in (family, port, address in network order) to the
 /// host's.
 fn addr_in(at: u32, len: u32) -> Option<libc::sockaddr_in> {
@@ -324,7 +390,7 @@ fn imp(name: &str) -> Imp {
             log::debug!("socket({}, {}) = {f}", c.arg(0), c.arg(1));
             (BASE + f as u32) as u64
         }),
-        "closesocket" => stdcall(1, |c| check(unsafe { libc::close(fd(c.arg(0))) } as isize)),
+        "closesocket" => stdcall(1, |c| close_socket(c.arg(0))),
         "shutdown" => stdcall(2, |c| check(unsafe { libc::shutdown(fd(c.arg(0)), c.arg(1) as i32) } as isize)),
         "bind" | "connect" => {
             let bind = name == "bind";
@@ -537,17 +603,15 @@ fn imp(name: &str) -> Imp {
         "AcceptEx" => stdcall(8, |c| {
             let (l, s, buf, recv_len, local_len, ov) = (fd(c.arg(0)), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(7));
             let accept = s;
+            let lh = c.arg(0);
+            op_begin(lh);
             std::thread::spawn(move || {
                 let mut a: libc::sockaddr_in = unsafe { std::mem::zeroed() };
                 let mut len = std::mem::size_of::<libc::sockaddr_in>() as libc::socklen_t;
                 // The listening socket may be non-blocking (AcceptEx doesn't
                 // care on Windows): wait for a connection, then take it.
                 let f = loop {
-                    let mut p = libc::pollfd { fd: l, events: libc::POLLIN, revents: 0 };
-                    if unsafe { libc::poll(&mut p, 1, -1) } < 0 {
-                        break -1;
-                    }
-                    if p.revents & (libc::POLLNVAL | libc::POLLERR) != 0 {
+                    if !wait_ready(lh, l, libc::POLLIN) {
                         break -1;
                     }
                     let f = unsafe { libc::accept(l, &mut a as *mut _ as *mut _, &mut len) };
@@ -556,9 +620,10 @@ fn imp(name: &str) -> Imp {
                     }
                 };
                 if f < 0 {
-                    let e = wsa_errno();
+                    let e = if closing(lh) { WSA_OPERATION_ABORTED } else { wsa_errno() };
                     log::debug!("AcceptEx on {}: error {e}", l);
                     super::sync::complete(BASE + l as u32, 0, ov, e);
+                    op_end(lh);
                     return;
                 }
                 // The accepted connection takes the socket the game gave.
@@ -578,6 +643,7 @@ fn imp(name: &str) -> Imp {
                 let ip = std::net::Ipv4Addr::from(a.sin_addr.s_addr.to_ne_bytes());
                 log::debug!("AcceptEx: {ip}:{} on {accept:#x}", u16::from_be(a.sin_port));
                 super::sync::complete(BASE + l as u32, 0, ov, 0);
+                op_end(lh);
             });
             set_error(997); // ERROR_IO_PENDING
             0
@@ -614,8 +680,7 @@ fn imp(name: &str) -> Imp {
                             if r >= 0 || std::io::Error::last_os_error().raw_os_error() != Some(libc::EWOULDBLOCK) || ov == 0 {
                                 break r;
                             }
-                            let mut pf = libc::pollfd { fd: fd(s), events: if recv { libc::POLLIN } else { libc::POLLOUT }, revents: 0 };
-                            if unsafe { libc::poll(&mut pf, 1, -1) } < 0 || pf.revents & libc::POLLNVAL != 0 {
+                            if !wait_ready(s, fd(s), if recv { libc::POLLIN } else { libc::POLLOUT }) {
                                 break -1;
                             }
                         };
@@ -640,10 +705,14 @@ fn imp(name: &str) -> Imp {
                     }
                     return 0;
                 }
+                op_begin(s);
                 std::thread::spawn(move || {
                     let (b, e) = io();
+                    // Closed meanwhile: cancelled, as Windows reports it.
+                    let (b, e) = if closing(s) { (0, WSA_OPERATION_ABORTED) } else { (b, e) };
                     log::trace!("{} on {s:#x} done: {b} bytes, error {e}", if recv { "WSARecv" } else { "WSASend" });
                     super::sync::complete(s, b, ov, e);
+                    op_end(s);
                 });
                 set_error(997);
                 SOCKET_ERROR

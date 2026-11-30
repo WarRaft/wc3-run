@@ -147,6 +147,11 @@ fn next_find(h: u32, at: u32) -> bool {
 
 static TLS_USED: Mutex<u64> = Mutex::new(0);
 
+/// An OVERLAPPED's offset (Offset, OffsetHigh at +8, +12).
+fn overlapped_offset(ov: u32) -> u64 {
+    unsafe { (mem::read_u32(ov + 12) as u64) << 32 | mem::read_u32(ov + 8) as u64 }
+}
+
 pub fn get(name: &str) -> Imp {
     match name {
         // Critical sections
@@ -662,9 +667,31 @@ pub fn get(name: &str) -> Imp {
                 return 0;
             };
             let buf = unsafe { std::slice::from_raw_parts_mut(c.arg(1) as usize as *mut u8, c.arg(2) as usize) };
-            let n = f.lock().unwrap().read(buf).unwrap_or(0);
+            let ov = c.arg(4);
+            let n = {
+                let mut f = f.lock().unwrap();
+                // With an OVERLAPPED: at its offset (overlapped I/O has no
+                // file pointer).
+                if ov != 0 {
+                    let _ = f.seek(std::io::SeekFrom::Start(overlapped_offset(ov)));
+                }
+                f.read(buf).unwrap_or(0)
+            };
+            log::trace!("ReadFile({:#x}, {} bytes, overlapped {ov:#x} at {}) = {n}", c.arg(0), c.arg(2), if ov != 0 { overlapped_offset(ov) } else { 0 });
             if c.arg(3) != 0 {
                 unsafe { mem::write_u32(c.arg(3), n as u32) };
+            }
+            if ov != 0 {
+                // Done at once, told as Windows tells an overlapped
+                // operation's end: the OVERLAPPED's results, its event, and
+                // the file's completion port (a packet even when it
+                // completes at once).
+                let status = if n == 0 && !buf.is_empty() { 38 } else { 0 }; // ERROR_HANDLE_EOF
+                sync::complete(c.arg(0), n as u32, ov, status);
+                if status != 0 {
+                    set_last_error(status);
+                    return 0;
+                }
             }
             1
         }),
@@ -677,8 +704,15 @@ pub fn get(name: &str) -> Imp {
                     log::info!("WriteFile {} bytes to {}: {}", data.len(), f.lock().unwrap().name, super::guest_stack(c.esp, 200).join(" "));
                 }
             }
+            let ov = c.arg(4);
             let n = match sync::file(c.arg(0)) {
-                Some(f) => f.lock().unwrap().write(data).unwrap_or(0),
+                Some(f) => {
+                    let mut f = f.lock().unwrap();
+                    if ov != 0 {
+                        let _ = f.seek(std::io::SeekFrom::Start(overlapped_offset(ov)));
+                    }
+                    f.write(data).unwrap_or(0)
+                }
                 None if sync::is(c.arg(0), "stdout") || sync::is(c.arg(0), "stderr") => {
                     log::info!("guest: {}", String::from_utf8_lossy(data).trim_end());
                     data.len()
@@ -688,8 +722,12 @@ pub fn get(name: &str) -> Imp {
                     return 0;
                 }
             };
+            log::trace!("WriteFile({:#x}, {} bytes, overlapped {ov:#x} at {}) = {n}", c.arg(0), c.arg(2), if ov != 0 { overlapped_offset(ov) as i64 } else { -1 });
             if c.arg(3) != 0 {
                 unsafe { mem::write_u32(c.arg(3), n as u32) };
+            }
+            if ov != 0 {
+                sync::complete(c.arg(0), n as u32, ov, 0);
             }
             1
         }),

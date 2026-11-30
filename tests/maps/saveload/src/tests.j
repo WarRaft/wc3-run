@@ -2,9 +2,9 @@
 // map saves itself; at 3 it writes what it has (globals, a hashtable, a
 // unit walking since the start, a timer, a thread asleep across the save,
 // the random generator's next numbers) to Logs\wc3run-saveload-saved.txt.
-// Loaded from that save, the same second writes the same to
-// Logs\wc3run-saveload-loaded.txt: wc3-run's tests/maps/saveload.sh runs
-// both, with Game.dll's own functions and with ours, and compares them.
+// Then it loads that save (LoadGame), and the same second writes the same
+// to Logs\wc3run-saveload-loaded.txt: wc3-run's tests/maps/saveload.sh runs
+// it with Game.dll's own functions and with ours, and compares them.
 library SaveLoadTests initializer Init
 
     globals
@@ -50,6 +50,8 @@ library SaveLoadTests initializer Init
             call PreloadGenEnd("Logs\\wc3run-saveload-loaded.txt")
         else
             call PreloadGenEnd("Logs\\wc3run-saveload-saved.txt")
+            // The save loaded: its 3 seconds come again and write the same.
+            call LoadGame("wc3run-saveload.w3z", false)
         endif
     endfunction
 
@@ -60,7 +62,7 @@ library SaveLoadTests initializer Init
     endfunction
 
     private function Save takes nothing returns nothing
-        call SaveGame("wc3run-saveload")
+        call SaveGame("wc3run-saveload.w3z")
     endfunction
 
     private function Sleeper takes nothing returns nothing
