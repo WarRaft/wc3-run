@@ -9,6 +9,7 @@
 
 pub mod natives;
 pub mod random;
+pub mod softfloat;
 
 use crate::cpu::Cpu;
 use crate::{hook, loader, mem};
@@ -25,7 +26,17 @@ pub struct Replacement {
 }
 
 fn all() -> Vec<Replacement> {
-    vec![random::NEXT, natives::GET_RANDOM_INT]
+    vec![
+        random::NEXT,
+        natives::GET_RANDOM_INT,
+        softfloat::ADD,
+        softfloat::SUB,
+        softfloat::MUL,
+        softfloat::DIV,
+        softfloat::RECIPROCAL,
+        softfloat::FROM_INT,
+        softfloat::TO_INT,
+    ]
 }
 
 /// What's replaced (where, the name): the coverage in `symbols`.

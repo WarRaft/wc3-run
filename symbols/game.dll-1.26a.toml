@@ -20,11 +20,64 @@ name = "Random_Next"
 conv = "thiscall"
 about = "A random generator's step: [this] the value, [this+4] four byte offsets into Random_Table moved back by 4, 12, 24, 28 (wrapping at 0xbc, 0xd4, 0xec, 0xf4); the words there rotated by 1, 2, 3 (one not) and xored, added to the value: returned. Everything the game and its simulation draw."
 
+# Software floats: IEEE single bits computed with integers (the same on any
+# CPU: how the game played between PC and PowerPC Macs). Truncated, not
+# rounded; a zero exponent is zero; no infinities or NaNs. Pointers: ECX the
+# result, EDX a, the stack b (popped); the result's pointer returned.
+
+[[function]]
+at = 0x6F6EEC00
+name = "SoftFloat_Clz"
+conv = "fastcall"
+about = "Leading zero bits of ECX (32 for 0), by bsr."
+
+[[function]]
+at = 0x6F6EEC20
+name = "SoftFloat_ToInt"
+conv = "thiscall"
+about = "*ECX as an integer, towards zero; past 2^31 the shift count wraps (x86's mod 32). 642 callers."
+
+[[function]]
+at = 0x6F6EEC70
+name = "SoftFloat_ToIntSaturated"
+conv = "thiscall"
+about = "As SoftFloat_ToInt, but exponents from 0x9e give 0x7fffffff / 0x80000000."
+
+[[function]]
+at = 0x6F6EEE20
+name = "SoftFloat_Mul"
+conv = "fastcall"
+about = "*out = *a * *b: the mantissas as Q1.31, the high word of their product; exponents added (an exponent below 1 gives 0). 1378 callers."
+
 [[function]]
 at = 0x6F6EEEF0
 name = "SoftFloat_Sub"
-conv = "thiscall"
-about = "Floats in integer arithmetic (the same on any CPU: how the game played between PC and PowerPC Macs): out = *a - *b (ECX the result, EDX a, stack b). One of the software float functions the simulation uses."
+conv = "fastcall"
+about = "*out = *a - *b: SoftFloat_Add with b's sign flipped. 1074 callers."
+
+[[function]]
+at = 0x6F6EF000
+name = "SoftFloat_Add"
+conv = "fastcall"
+about = "*out = *a + *b: a zero exponent gives the other; exponents 23 or more apart give the larger; the mantissas (doubled, signed) aligned by an arithmetic shift, added, normalised by SoftFloat_Clz. 1243 callers."
+
+[[function]]
+at = 0x6F6EF100
+name = "SoftFloat_Reciprocal"
+conv = "fastcall"
+about = "*out = 1 / *a: SoftFloat_ReciprocalTable by the mantissa's top 10 bits, a linear step between two entries by the rest. Pops nothing."
+
+[[function]]
+at = 0x6F6EF350
+name = "SoftFloat_FromInt"
+conv = "fastcall"
+about = "*out = EDX (an integer, by value) as a float, truncated. 951 callers."
+
+[[function]]
+at = 0x6F6EFE10
+name = "SoftFloat_Div"
+conv = "fastcall"
+about = "*out = *a / *b: 1.0 if their bits are the same, else a times SoftFloat_Reciprocal(b) (written over its argument's slot). 403 callers."
 
 [[function]]
 at = 0x6F545840
@@ -109,6 +162,11 @@ about = "The game's random generator (Random_Next's this): GetRandomInt, GetRand
 at = 0x6F953650
 name = "Random_Table"
 about = "Random_Next's table of words (four parts)."
+
+[[global]]
+at = 0x6F9774C8
+name = "SoftFloat_ReciprocalTable"
+about = "SoftFloat_Reciprocal's 1025 words."
 
 [[global]]
 at = 0x6FAAE140

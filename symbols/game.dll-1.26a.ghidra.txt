@@ -1301,8 +1301,17 @@ MapList_AddEntry 0x6f56d320 f
 MapCache_ScanEntry 0x6f57b610 f
 Sleep_ECX 0x6f6cdea0 f
 Files_Enumerate 0x6f6d7880 f
+SoftFloat_Clz 0x6f6eec00 f
+SoftFloat_ToInt 0x6f6eec20 f
+SoftFloat_ToIntSaturated 0x6f6eec70 f
+SoftFloat_Mul 0x6f6eee20 f
 SoftFloat_Sub 0x6f6eeef0 f
+SoftFloat_Add 0x6f6ef000 f
+SoftFloat_Reciprocal 0x6f6ef100 f
+SoftFloat_FromInt 0x6f6ef350 f
+SoftFloat_Div 0x6f6efe10 f
 Jass_NativeStub 0x6f71d9d0 f
 Random_Table 0x6f953650 l
+SoftFloat_ReciprocalTable 0x6f9774c8 l
 __security_cookie 0x6faae140 l
 g_Random 0x6fab73d8 l

@@ -250,7 +250,11 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    | The random numbers (a generator's step: everything the game and its simulation draw) | +0x11390 | 100,000 states the same as the original; the Wine replay's 1500+ turns the same |
    | `GetRandomInt` (natives: cdecl, reals as pointers to floats, a real back as its bits in EAX) | +0x3b3560 | 20,000 calls (ranges either way, equal) from the same generator state; the replay |
 
-   The simulation's floats are software floats (integer arithmetic,
-   `SoftFloat_Sub` and the rest): the same on any CPU, how the game played
-   between PC and PowerPC Macs. They're the next to do: the simulation
-   rests on them, and checking them on millions of pairs is easy.
+   | The software floats (`SoftFloat_*`: add, sub, mul, div, reciprocal, from and to integers; ~5000 callers) | +0x6eec20 … +0x6efe10 | 1,000,000 pairs each (any bits, and near ones) the same as the original; the replay |
+
+   The simulation's floats are software floats: IEEE single bits computed
+   with integers (the same on any CPU, how the game played between PC and
+   PowerPC Macs), truncated rather than rounded, with no subnormals,
+   infinities or NaNs. In Rust they're written word for word as the
+   original computes them (`src/game/softfloat.rs`), which is what a
+   replacement of the simulation will build on.

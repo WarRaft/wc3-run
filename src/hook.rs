@@ -115,6 +115,30 @@ pub fn call_this(cpu: &mut dyn Cpu, func: u32, this: u32) -> u32 {
     cpu.call(at, &[])
 }
 
+/// A `fastcall` (or `thiscall`) guest function: ECX, EDX, then the stack;
+/// whether it pops its arguments or not (the stack is put back either way).
+pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32]) -> u32 {
+    use std::sync::OnceLock;
+    static STUB: OnceLock<u32> = OnceLock::new();
+    let at = *STUB.get_or_init(|| mem::map(0, 0x1000, true).expect("a page"));
+    // push esi; mov esi, esp; push args...; mov ecx; mov edx; mov eax, func;
+    // call eax; mov esp, esi; pop esi; ret (one guest thread at a time).
+    let mut c = vec![0x56, 0x8B, 0xF4];
+    for a in args.iter().rev() {
+        c.push(0x68);
+        c.extend(a.to_le_bytes());
+    }
+    c.push(0xB9);
+    c.extend(ecx.to_le_bytes());
+    c.push(0xBA);
+    c.extend(edx.to_le_bytes());
+    c.push(0xB8);
+    c.extend(func.to_le_bytes());
+    c.extend([0xFF, 0xD0, 0x8B, 0xE6, 0x5E, 0xC3]);
+    unsafe { mem::write(at, &c) };
+    cpu.call(at, &[])
+}
+
 /// A string a register points to, if it looks like one (debugging).
 pub fn text_at(p: u32) -> Option<String> {
     if !mem::readable(p, 64) {
