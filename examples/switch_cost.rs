@@ -8,9 +8,10 @@ use wc3_run::mem;
 
 fn main() {
     let mut cpu = cpu::new().unwrap();
+    wc3_run::win::thread::main_thread(&mut cpu).unwrap();
     let n: u32 = 1_000_000;
     let empty = cpu.thunk(0, Arc::new(|_| 0)).unwrap();
-    let code = mem::map(0x2000_0000, 0x1000, true).unwrap();
+    let code = mem::map(0, 0x1000, true).unwrap();
     unsafe { mem::write(code + 0x100, &[0xC3]) }; // ret
     for (name, f) in [("guest function", code + 0x100), ("host thunk", empty)] {
         // push esi; mov esi, n; l: mov eax, f; call eax; dec esi; jnz l; pop esi; ret

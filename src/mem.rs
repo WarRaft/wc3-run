@@ -113,6 +113,25 @@ pub fn unmap(at: u32) {
     }
 }
 
+/// Whether `at..at + len` (up to 4 KB) can be read: the system copies it
+/// through a pipe of ours and says EFAULT if not (debugging).
+pub fn readable(at: u32, len: u32) -> bool {
+    static PIPE: Mutex<Option<[i32; 2]>> = Mutex::new(None);
+    let mut p = PIPE.lock().unwrap();
+    let fds = *p.get_or_insert_with(|| {
+        let mut f = [0; 2];
+        unsafe { libc::pipe(f.as_mut_ptr()) };
+        f
+    });
+    let len = len.min(4096) as usize;
+    if at < LOW || unsafe { libc::write(fds[1], at as usize as *const _, len) } != len as isize {
+        return false;
+    }
+    let mut buf = [0u8; 4096];
+    unsafe { libc::read(fds[0], buf.as_mut_ptr() as *mut _, len) };
+    true
+}
+
 /// Copies `bytes` into the guest's memory at `at`.
 ///
 /// # Safety

@@ -2,20 +2,24 @@
 //! (a far return to an LDT selector of its own) and back (a far jump to the
 //! 64-bit one). The system's part, making the selectors, is per OS.
 //!
-//! - Host to guest ([`Cpu::call`]): [`enter32`] saves the host's registers,
-//!   loads the guest's segments and far returns to the stub `ENTRY32`
-//!   (`call ecx`), which far jumps back to [`back64`].
-//! - Guest to host (a thunk): the thunk's stub puts its number in EAX and
-//!   far jumps to [`thunk64`], which runs the handler on the host's stack
-//!   with the guest's ESP, ECX, EDX, then pops the return address and the
-//!   arguments `stdcall` pops and far returns to the guest with EDX:EAX.
+//! - Host to guest ([`Cpu::call`]): [`enter32`] saves the host's registers
+//!   and stack, loads the guest's segments and far returns to the stub
+//!   `ENTRY32` (`call ecx`), which far jumps back to [`back64`].
+//! - Guest to host (a thunk): the thunk's stub pushes its number, puts the
+//!   TEB in EAX and far jumps to [`thunk64`], which runs the handler on the
+//!   host's stack with the guest's ESP, ECX, EDX, then pops the return
+//!   address and the arguments `stdcall` pops and far returns to the guest
+//!   with EDX:EAX.
 //! - Nested: a handler may call guest code again (callbacks); each
 //!   [`enter32`] keeps the one before it, and the guest's stack goes on
 //!   below where the guest called the thunk.
+//! - Threads: each guest thread is a host thread with a TEB of its own
+//!   ([`Cpu::thread`]). The host's stack while it runs guest code is kept
+//!   in the page after the TEB (`HOST`: past FS's limit, out of the
+//!   guest's sight), found from the guest's side through `fs:[0x18]`.
 //!
-//! One guest thread for now: the host's stack pointer is kept in one place
-//! while the guest runs. One guest per process (its memory is the
-//! process's low 4 GB), so the state is global and [`Compat32`] a handle.
+//! One guest per process (its memory is the process's low 4 GB), so the
+//! thunks are global and [`Compat32`] a handle.
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -32,23 +36,24 @@ const CS64: u16 = 0x2B;
 /// The user data selector (also SS), valid in both modes.
 const DS: u16 = 0x23;
 
-/// The host's stack while the guest runs (the innermost [`enter32`]).
-static mut SAVED_RSP: u64 = 0;
 /// The guest's code selector.
 static mut CS32: u64 = 0;
+
+/// Where the host's stack is kept: past the TEB's page.
+const HOST: u32 = 0x1000;
 
 /// Saves the host's registers, the outer call's saved stack and FS; loads
 /// the guest's segments and far returns to `entry32` in the 32-bit segment
 /// `cs32`, with `func` in ECX and `stack32` as ESP. Comes back through
 /// [`back64`] with EAX.
 #[unsafe(naked)]
-unsafe extern "C" fn enter32(entry32: u64, func: u64, stack32: u64, cs32: u64, fs: u64) -> u32 {
+unsafe extern "C" fn enter32(entry32: u64, func: u64, stack32: u64, cs32: u64, fs: u64, teb: u64) -> u32 {
     std::arch::naked_asm!(
         "push rbx", "push rbp", "push r12", "push r13", "push r14", "push r15",
-        "push qword ptr [rip + {saved}]",
-        "mov r9d, fs",
-        "push r9",
-        "mov [rip + {saved}], rsp",
+        "push qword ptr [r9 + {host}]",
+        "mov eax, fs",
+        "push rax",
+        "mov [r9 + {host}], rsp",
         "mov rax, rcx",
         "mov rcx, rsi",
         "mov r9d, {ds}", "mov ds, r9d", "mov es, r9d",
@@ -57,22 +62,24 @@ unsafe extern "C" fn enter32(entry32: u64, func: u64, stack32: u64, cs32: u64, f
         "push rax",
         "push rdi",
         "retfq",
-        saved = sym SAVED_RSP,
+        host = const HOST,
         ds = const DS,
     )
 }
 
-/// Where the guest's code comes back to (from the stub at `BACK`).
+/// Where the guest's code comes back to (from the stub at `BACK`), the
+/// TEB in ECX.
 #[unsafe(naked)]
 unsafe extern "C" fn back64() {
     std::arch::naked_asm!(
-        "mov rsp, [rip + {saved}]",
-        "pop rcx",
-        "mov fs, ecx",
-        "pop qword ptr [rip + {saved}]",
+        "mov ecx, ecx",
+        "mov rsp, [rcx + {host}]",
+        "pop r8",
+        "mov fs, r8d",
+        "pop qword ptr [rcx + {host}]",
         "pop r15", "pop r14", "pop r13", "pop r12", "pop rbp", "pop rbx",
         "ret",
-        saved = sym SAVED_RSP,
+        host = const HOST,
     )
 }
 
@@ -84,23 +91,25 @@ struct Ret {
     pop: u64,
 }
 
-/// Where a thunk's stub comes to (from the stub at `THUNK`), the thunk's
-/// number in EAX. The guest's EBX, ESI, EDI, EBP are kept for it.
+/// Where a thunk's stub comes to (from the stub at `THUNK`): the thunk's
+/// number pushed, the TEB in EAX. The guest's EBX, ESI, EDI, EBP are kept.
 #[unsafe(naked)]
 unsafe extern "C" fn thunk64() {
     std::arch::naked_asm!(
         "mov r12d, esp",
-        "mov rsp, [rip + {saved}]",
+        "mov r13d, eax",
+        "mov rsp, [r13 + {host}]",
         "and rsp, -16",
         "push rsi", "push rdi", "push rbx", "push rbp",
-        "mov edi, eax",
-        "mov rsi, r12",
+        "mov edi, [r12]",
+        "lea rsi, [r12 + 4]",
         "mov edx, edx",
         "mov ecx, ecx",
+        "mov r8, rsp",
         "call {dispatch}",
         "pop rbp", "pop rbx", "pop rdi", "pop rsi",
-        "mov r9d, [r12]",
-        "lea r10, [r12 + rdx + 4]",
+        "mov r9d, [r12 + 4]",
+        "lea r10, [r12 + rdx + 8]",
         "lea rsp, [r10 - 16]",
         "mov [rsp], r9",
         "mov r9, [rip + {cs32}]",
@@ -108,46 +117,48 @@ unsafe extern "C" fn thunk64() {
         "mov rdx, rax",
         "shr rdx, 32",
         "retfq",
-        saved = sym SAVED_RSP,
+        host = const HOST,
         cs32 = sym CS32,
         dispatch = sym dispatch,
     )
 }
 
-extern "C" fn dispatch(index: u32, esp: u32, edx: u32, ecx: u32) -> Ret {
-    let (handler, pop) = {
-        let mut s = STATE.lock().unwrap();
-        let s = s.as_mut().expect("compat32 not made");
-        s.sps.push(esp);
-        s.thunks[index as usize].clone()
-    };
+/// `saved`: the guest's EBP, EBX, EDI, ESI as [`thunk64`] pushed them.
+extern "C" fn dispatch(index: u32, esp: u32, edx: u32, ecx: u32, saved: *const u64) -> Ret {
+    let r = |i: usize| unsafe { *saved.add(i) } as u32;
+    let (ebp, ebx, edi, esi) = (r(0), r(1), r(2), r(3));
+    let (handler, pop) = THUNKS.lock().unwrap()[index as usize].clone();
+    THREAD.with_borrow_mut(|t| t.sps.push(esp));
     let mut cpu = Compat32(());
-    let value = handler(&mut Call { esp, ecx, edx, cpu: &mut cpu });
-    STATE.lock().unwrap().as_mut().unwrap().sps.pop();
+    let value = handler(&mut Call { esp, ecx, edx, ebx, esi, edi, ebp, cpu: &mut cpu });
+    THREAD.with_borrow_mut(|t| t.sps.pop());
     Ret { value, pop: pop as u64 }
 }
 
 /// Stubs in the guest's memory (they must be below 4 GB).
-const ENTRY32: u32 = 0x00; // 32-bit: call ecx; jmp far CS64:BACK
+const ENTRY32: u32 = 0x00; // 32-bit: call ecx; mov ecx, fs:[0x18]; jmp far CS64:BACK
 const BACK: u32 = 0x40; // 64-bit: jump to back64
 const THUNK: u32 = 0x80; // 64-bit: jump to thunk64
-/// A thunk's stub (32-bit): mov eax, index; jmp far CS64:THUNK.
-const THUNK_SIZE: u32 = 16;
-const THUNKS: u32 = 0x10000;
-const STACK: u32 = 1 << 20;
+/// A thunk's stub (32-bit): push index; mov eax, fs:[0x18]; jmp far CS64:THUNK.
+const THUNK_SIZE: u32 = 32;
+const THUNKS_SIZE: u32 = 0x10_0000;
 
-struct State {
-    stubs: u32,
-    thunks_at: u32,
-    stack_top: u32,
+static STUBS: std::sync::OnceLock<(u32, u32)> = std::sync::OnceLock::new();
+static THUNKS: Mutex<Vec<(Handler, u16)>> = Mutex::new(Vec::new());
+
+/// The host thread's guest thread.
+#[derive(Default)]
+struct Thread {
+    teb: u32,
     fs: u16,
-    thunks: Vec<(Handler, u16)>,
+    stack_top: u32,
     /// The guest's ESP at each thunk being handled (innermost last).
     sps: Vec<u32>,
 }
 
-static STATE: Mutex<Option<State>> = Mutex::new(None);
-static STACK_LIMIT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+thread_local! {
+    static THREAD: std::cell::RefCell<Thread> = std::cell::RefCell::default();
+}
 
 /// A handle on the process's guest.
 pub struct Compat32(());
@@ -163,25 +174,23 @@ fn jump64(target: u64) -> [u8; 13] {
 impl Compat32 {
     /// The process's guest, made the first time.
     pub fn new() -> io::Result<Self> {
-        let mut s = STATE.lock().unwrap();
-        if s.is_none() {
+        if STUBS.get().is_none() {
             let stubs = mem::map(0x1000_0000, 0x1000, true)?;
-            let thunks_at = mem::map(0x1001_0000, THUNKS, true)?;
-            let stack = mem::map(0x1010_0000, STACK, false)?;
-            // The stack's lowest page a guard: overflowing faults.
-            unsafe { libc::mprotect(stack as usize as *mut _, 0x1000, libc::PROT_NONE) };
-            STACK_LIMIT.store(stack + 0x1000, std::sync::atomic::Ordering::Relaxed);
+            let thunks = mem::map(0x1001_0000, THUNKS_SIZE, true)?;
             let mut c = vec![0xCC; 0x100];
-            c[ENTRY32 as usize..][..3].copy_from_slice(&[0xFF, 0xD1, 0xEA]);
-            c[ENTRY32 as usize + 3..][..4].copy_from_slice(&(stubs + BACK).to_le_bytes());
-            c[ENTRY32 as usize + 7..][..2].copy_from_slice(&CS64.to_le_bytes());
+            let e = ENTRY32 as usize;
+            c[e..e + 2].copy_from_slice(&[0xFF, 0xD1]); // call ecx
+            c[e + 2..e + 9].copy_from_slice(&[0x64, 0x8B, 0x0D, 0x18, 0, 0, 0]); // mov ecx, fs:[0x18]
+            c[e + 9] = 0xEA;
+            c[e + 10..e + 14].copy_from_slice(&(stubs + BACK).to_le_bytes());
+            c[e + 14..e + 16].copy_from_slice(&CS64.to_le_bytes());
             c[BACK as usize..][..13].copy_from_slice(&jump64(back64 as *const () as u64));
             c[THUNK as usize..][..13].copy_from_slice(&jump64(thunk64 as *const () as u64));
             unsafe {
                 mem::write(stubs, &c);
                 CS32 = os::ldt(code_descriptor())? as u64;
             }
-            *s = Some(State { stubs, thunks_at, stack_top: stack + STACK - 16, fs: 0, thunks: Vec::new(), sps: Vec::new() });
+            let _ = STUBS.set((stubs, thunks));
         }
         Ok(Self(()))
     }
@@ -189,46 +198,40 @@ impl Compat32 {
 
 impl Cpu for Compat32 {
     fn call(&mut self, addr: u32, args: &[u32]) -> u32 {
-        let (stubs, top, fs) = {
-            let s = STATE.lock().unwrap();
-            let s = s.as_ref().unwrap();
-            (s.stubs, s.sps.last().copied().unwrap_or(s.stack_top), s.fs)
-        };
+        let (teb, fs, top) = THREAD.with_borrow(|t| (t.teb, t.fs, t.sps.last().copied().unwrap_or(t.stack_top)));
+        assert!(teb != 0, "no guest thread on this host thread (Cpu::thread)");
         let sp = top - 4 * args.len() as u32;
         let bytes: Vec<u8> = args.iter().flat_map(|a| a.to_le_bytes()).collect();
+        let stubs = STUBS.get().unwrap().0;
         unsafe {
             mem::write(sp, &bytes);
-            enter32((stubs + ENTRY32) as u64, addr as u64, sp as u64, CS32, fs as u64)
+            enter32((stubs + ENTRY32) as u64, addr as u64, sp as u64, CS32, fs as u64, teb as u64)
         }
     }
 
-    fn set_teb(&mut self, teb: u32) -> io::Result<()> {
+    fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
         let fs = os::ldt(teb_descriptor(teb))?;
-        STATE.lock().unwrap().as_mut().unwrap().fs = fs;
+        THREAD.with_borrow_mut(|t| *t = Thread { teb, fs, stack_top, sps: Vec::new() });
         Ok(())
     }
 
-    fn stack(&self) -> (u32, u32) {
-        let top = STATE.lock().unwrap().as_ref().unwrap().stack_top + 16;
-        (STACK_LIMIT.load(std::sync::atomic::Ordering::Relaxed), top)
-    }
-
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32> {
-        let mut s = STATE.lock().unwrap();
-        let s = s.as_mut().unwrap();
-        let index = s.thunks.len() as u32;
-        if (index + 1) * THUNK_SIZE > THUNKS {
+        let mut thunks = THUNKS.lock().unwrap();
+        let index = thunks.len() as u32;
+        if (index + 1) * THUNK_SIZE > THUNKS_SIZE {
             return Err(io::Error::other("no room for more thunks"));
         }
-        let at = s.thunks_at + index * THUNK_SIZE;
+        let (stubs, base) = *STUBS.get().unwrap();
+        let at = base + index * THUNK_SIZE;
         let mut c = [0xCC; THUNK_SIZE as usize];
-        c[0] = 0xB8;
+        c[0] = 0x68; // push index
         c[1..5].copy_from_slice(&index.to_le_bytes());
-        c[5] = 0xEA;
-        c[6..10].copy_from_slice(&(s.stubs + THUNK).to_le_bytes());
-        c[10..12].copy_from_slice(&CS64.to_le_bytes());
+        c[5..11].copy_from_slice(&[0x64, 0xA1, 0x18, 0, 0, 0]); // mov eax, fs:[0x18]
+        c[11] = 0xEA;
+        c[12..16].copy_from_slice(&(stubs + THUNK).to_le_bytes());
+        c[16..18].copy_from_slice(&CS64.to_le_bytes());
         unsafe { mem::write(at, &c) };
-        s.thunks.push((handler, pop));
+        thunks.push((handler, pop));
         Ok(at)
     }
 }

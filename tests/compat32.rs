@@ -4,15 +4,24 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use wc3_run::cpu::{self, Cpu};
 use wc3_run::mem;
 
-/// One guest thread: the tests take turns.
+/// The tests take turns (each is a guest thread of its own anyway).
 fn turn() -> MutexGuard<'static, ()> {
     static TURN: Mutex<()> = Mutex::new(());
     TURN.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// A guest thread on this host thread (a TEB of two pages, a stack); the TEB.
+fn thread(cpu: &mut impl Cpu) -> u32 {
+    let teb = mem::map(0, 0x2000, false).unwrap();
+    let stack = mem::map(0, 0x10000, false).unwrap();
+    unsafe { mem::write(teb + 0x18, &teb.to_le_bytes()) };
+    cpu.thread(teb, stack + 0x10000 - 16).unwrap();
+    teb
+}
+
 /// Guest code in a page of its own.
 fn code(bytes: &[u8]) -> u32 {
-    let at = mem::map(0x2000_0000, 0x1000, true).unwrap();
+    let at = mem::map(0, 0x1000, true).unwrap();
     unsafe { mem::write(at, bytes) };
     at
 }
@@ -35,6 +44,7 @@ fn guest_code_runs() {
     let _t = turn();
     eprintln!("translated (Rosetta): {}", cpu::translated());
     let mut cpu = cpu::new().unwrap();
+    thread(&mut cpu);
     // mov eax, 0x1234; ret
     assert_eq!(cpu.call(code(&[0xB8, 0x34, 0x12, 0, 0, 0xC3]), &[]), 0x1234);
     // mov eax, [esp+4]; add eax, [esp+8]; ret 8
@@ -46,9 +56,7 @@ fn guest_code_runs() {
 fn fs_is_the_teb() {
     let _t = turn();
     let mut cpu = cpu::new().unwrap();
-    let teb = mem::map(0x2100_0000, 0x1000, false).unwrap();
-    unsafe { mem::write(teb + 0x18, &teb.to_le_bytes()) };
-    cpu.set_teb(teb).unwrap();
+    let teb = thread(&mut cpu);
     // mov eax, fs:[0x18]; ret
     assert_eq!(cpu.call(code(&[0x64, 0xA1, 0x18, 0, 0, 0, 0xC3]), &[]), teb);
 }
@@ -57,6 +65,7 @@ fn fs_is_the_teb() {
 fn guest_calls_host() {
     let _t = turn();
     let mut cpu = cpu::new().unwrap();
+    thread(&mut cpu);
     let sub = cpu.thunk(8, Arc::new(|c| (c.arg(0) - c.arg(1)) as u64)).unwrap();
     // stdcall: the thunk pops its arguments; the guest's registers kept.
     let mut c = vec![0x53, 0x56, 0x57, 0x55]; // push ebx, esi, edi, ebp
@@ -87,9 +96,7 @@ fn guest_calls_host() {
 fn host_calls_guest_back() {
     let _t = turn();
     let mut cpu = cpu::new().unwrap();
-    let teb = mem::map(0x2200_0000, 0x1000, false).unwrap();
-    unsafe { mem::write(teb + 0x18, &teb.to_le_bytes()) };
-    cpu.set_teb(teb).unwrap();
+    let teb = thread(&mut cpu);
     // mov eax, [esp+4]; add eax, eax; ret
     let double = code(&[0x8B, 0x44, 0x24, 0x04, 0x01, 0xC0, 0xC3]);
     // A callback: the host calls the guest while handling the guest's call.

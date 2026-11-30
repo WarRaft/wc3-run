@@ -1,8 +1,22 @@
 //! The Windows API the game calls (`inventory/imports.tsv`), in Rust.
 //!
 //! Each system function the game imports is a thunk: ours when it's
-//! written ([`implemented`]), else one that says it was called and stops.
+//! written (each DLL's `get`), else one that says it was called and stops.
 //! `WC3RUN_TRACE=1` logs every call to ours.
+
+mod advapi32;
+mod gdi32;
+pub mod host;
+mod imm32;
+pub mod window;
+pub mod fs;
+pub mod heap;
+mod kernel32;
+pub mod msvcr80;
+pub mod sync;
+pub mod thread;
+pub mod user32;
+mod winmm;
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::{loader, mem};
@@ -10,28 +24,46 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::{Arc, Mutex};
 
+/// A function of ours: the bytes of arguments it pops (`stdcall`; 0 for
+/// `cdecl`) and its handler.
+pub type Imp = Option<(u16, Handler)>;
+
+/// A `stdcall` function of `n` arguments.
+pub fn stdcall(n: u16, f: impl Fn(&mut Call) -> u64 + Send + Sync + 'static) -> Imp {
+    Some((4 * n, Arc::new(f)))
+}
+
+/// A `cdecl` function.
+pub fn cdecl(f: impl Fn(&mut Call) -> u64 + Send + Sync + 'static) -> Imp {
+    Some((0, Arc::new(f)))
+}
+
 /// Thunks made: `kernel32.dll!GetVersion` → its address.
 static IMPORTS: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
 
 /// The guest address the game calls for `dll!name` (`name` may be
 /// `#ordinal`).
 pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
+    let dll = dll.to_ascii_lowercase();
     let key = format!("{dll}!{name}");
     if let Some(&a) = IMPORTS.lock().unwrap().get_or_insert_default().get(&key) {
         return Ok(a);
     }
-    let (pop, handler) = implemented(dll, name).unwrap_or_else(|| (0, missing(key.clone())));
+    let found = match dll.trim_end_matches(".dll") {
+        "kernel32" | "ntdll" => kernel32::get(name),
+        "msvcr80" => msvcr80::get(name),
+        "advapi32" => advapi32::get(name),
+        "winmm" => winmm::get(name),
+        "user32" => user32::get(name),
+        "gdi32" => gdi32::get(name),
+        "imm32" => imm32::get(name),
+        _ => None,
+    };
+    let (pop, handler) = found.unwrap_or_else(|| (0, missing(key.clone())));
     let handler = if std::env::var_os("WC3RUN_TRACE").is_some() { traced(key.clone(), handler) } else { handler };
     let a = cpu.thunk(pop, handler)?;
     IMPORTS.lock().unwrap().get_or_insert_default().insert(key, a);
     Ok(a)
-}
-
-/// The functions written so far: the bytes of arguments each pops
-/// (`stdcall`; the C runtime's are `cdecl`, 0) and the handler.
-fn implemented(dll: &str, name: &str) -> Option<(u16, Handler)> {
-    let _ = (dll, name);
-    None
 }
 
 fn caller(c: &Call) -> String {
@@ -52,29 +84,78 @@ fn traced(key: String, h: Handler) -> Handler {
         let args: Vec<String> = (0..4).map(|i| format!("{:#x}", c.arg(i))).collect();
         let r = h(c);
         eprintln!("{key}({}, ...) = {r:#x} from {from}", args.join(", "));
+        if std::env::var_os("WC3RUN_STRINGS").is_some() {
+            for s in stack_strings(c.esp, 48) {
+                eprintln!("    {s:?}");
+            }
+        }
         r
     })
 }
 
-/// The main thread's TEB and the PEB, FS set to the TEB; the TEB's address.
-pub fn main_thread(cpu: &mut dyn Cpu) -> io::Result<u32> {
-    let teb = mem::map(0x7FFD_E000, 0x1000, false)?;
-    let peb = mem::map(0x7FFD_F000, 0x1000, false)?;
-    let (limit, top) = cpu.stack();
-    unsafe {
-        mem::write_u32(teb, 0xFFFF_FFFF); // no SEH frame
-        mem::write_u32(teb + 0x04, top);
-        mem::write_u32(teb + 0x08, limit);
-        mem::write_u32(teb + 0x18, teb);
-        mem::write_u32(teb + 0x20, std::process::id());
-        mem::write_u32(teb + 0x24, 1); // thread id
-        mem::write_u32(teb + 0x30, peb);
+/// The strings the guest's stack points to (debugging).
+fn stack_strings(esp: u32, words: u32) -> Vec<String> {
+    let mut out = Vec::new();
+    for i in 0..words {
+        let p = unsafe { mem::read_u32(esp + 4 * i) };
+        if !mem::readable(p, 64) {
+            continue;
+        }
+        let b = unsafe { mem::slice(p, 64) };
+        let n = b.iter().position(|&x| x == 0).unwrap_or(64);
+        if n >= 2 && b[..n].iter().all(|&x| (0x20..0x7F).contains(&x)) {
+            let s = String::from_utf8_lossy(&b[..n]).to_string();
+            if !out.contains(&s) {
+                out.push(s);
+            }
+        }
     }
-    cpu.set_teb(teb)?;
-    Ok(teb)
+    out
 }
 
-/// The PEB's image base (once the program is loaded).
-pub fn set_image_base(teb: u32, base: u32) {
-    unsafe { mem::write_u32(mem::read_u32(teb + 0x30) + 0x08, base) }
+/// A guest C string (Latin-1); "" for NULL.
+pub fn cstr(at: u32) -> String {
+    if at == 0 { String::new() } else { unsafe { mem::read_cstr(at) } }
 }
+
+/// Writes `s` and a NUL to a guest buffer of `size` bytes, cut to fit;
+/// the length written without the NUL.
+pub fn put_cstr(at: u32, size: u32, s: &str) -> u32 {
+    if at == 0 || size == 0 {
+        return 0;
+    }
+    let b: Vec<u8> = s.chars().map(|c| if (c as u32) < 256 { c as u8 } else { b'?' }).collect();
+    let n = b.len().min(size as usize - 1);
+    unsafe {
+        mem::write(at, &b[..n]);
+        mem::write(at + n as u32, &[0]);
+    }
+    n as u32
+}
+
+/// Copies a host string into guest memory of its own (the heap); where.
+pub fn new_cstr(s: &str) -> u32 {
+    let at = heap::alloc(s.len() as u32 + 1);
+    put_cstr(at, s.len() as u32 + 1, s);
+    at
+}
+
+pub fn set_last_error(e: u32) {
+    let teb = thread::teb();
+    if teb != 0 {
+        unsafe { mem::write_u32(teb + 0x34, e) }
+    }
+}
+
+pub fn last_error() -> u32 {
+    unsafe { mem::read_u32(thread::teb() + 0x34) }
+}
+
+pub use kernel32::set_command_line;
+
+pub const ERROR_FILE_NOT_FOUND: u32 = 2;
+pub const ERROR_PATH_NOT_FOUND: u32 = 3;
+pub const ERROR_INVALID_HANDLE: u32 = 6;
+pub const ERROR_NO_MORE_FILES: u32 = 18;
+pub const ERROR_ALREADY_EXISTS: u32 = 183;
+pub const INVALID: u64 = 0xFFFF_FFFF;

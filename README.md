@@ -101,9 +101,29 @@ sets the FPU's precision) to be saved and restored on each switch.
    storm.dll+0x23823` (War3.exe, Storm.dll, mss32.dll at their bases;
    Storm's `DllMain` the first guest code to run). `WC3RUN_TRACE=1` logs
    every call to the ones written.
-5. **The API** — files, time, threads, window and input, then D3D8 (to
-   wgpu) or the OpenGL path (`-opengl`), sound (`mss32`), `Storm.dll`
-   (storm-rs), network — until the main menu, then a map.
+5. **The API** — under way (`win`, a module per DLL). Threads are host
+   threads with a TEB of their own (`compat32` keeps the host's stack in
+   the page past the TEB); events, mutexes, semaphores, critical sections
+   and waits over one lock; files (the game's folder is
+   `C:\Warcraft III`, other paths under `~/.wc3-run/c`, names without
+   case); the heap; the registry in memory; windows and messages as
+   user32 has them (classes, the game's window procedures, a queue per
+   thread, timers), no host window yet; multimedia timers on threads of
+   their own; the C runtime (`printf`'s formatting, `qsort` with the
+   guest's comparison, the `_CI*` functions through the x87's stack).
+   Now: the game runs its start-up (Storm, Miles, the four MPQs, the
+   product check) to `Direct3DCreate8`.
+
+   Found on the way: Storm's `DllMain` looks at `lpReserved`; NULL
+   (loaded by `LoadLibrary`) makes it build its MPQ crypt table from
+   another seed, and no file is found in any archive ("Warcraft III was
+   unable to initialize"). The loader passes it as Windows does.
+
+   Debugging (`hook.rs`): `WC3RUN_STOP=<addr>` stops there with the
+   registers; `WC3RUN_PROBE=<addr>:<len>` prints them each time and goes
+   on (the `len` bytes of whole, non-relative instructions moved out);
+   `WC3RUN_DUMP=<ptr>:<n>` with a probe, the words a pointer points to;
+   `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack.
 6. **Replays** — a `.w3g` played to the end; the state at each tick
    recorded; the harness for every replaced function.
 7. **The game** — its functions replaced in Rust, one at a time.

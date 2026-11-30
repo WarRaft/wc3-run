@@ -28,6 +28,12 @@ pub struct Call<'a> {
     pub ecx: u32,
     /// `fastcall`'s second argument.
     pub edx: u32,
+    /// The rest of the guest's registers when it called (kept for it: a
+    /// handler's changes to these don't go back).
+    pub ebx: u32,
+    pub esi: u32,
+    pub edi: u32,
+    pub ebp: u32,
     /// To call guest code back (a callback) while handling this.
     pub cpu: &'a mut dyn Cpu,
 }
@@ -44,12 +50,10 @@ pub trait Cpu {
     /// `stdcall`/`cdecl` do (the last one first); what it leaves in EAX.
     fn call(&mut self, addr: u32, args: &[u32]) -> u32;
 
-    /// The guest thread's TEB (what FS points to while the guest runs).
-    fn set_teb(&mut self, teb: u32) -> io::Result<()>;
-
-    /// The guest thread's stack: its limit (lowest) and base (top), for
-    /// the TEB.
-    fn stack(&self) -> (u32, u32);
+    /// Makes this host thread run the guest thread whose TEB is `teb`
+    /// (what FS points to while the guest runs; two pages: the TEB's and
+    /// one for the backend) on the stack whose top is `stack_top`.
+    fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()>;
 
     /// Guest code that calls `handler`: its address. `pop`: the bytes of
     /// arguments it pops on return (`stdcall`), 0 for `cdecl`.

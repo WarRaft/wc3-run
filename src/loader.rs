@@ -41,15 +41,22 @@ fn file_name(name: &str) -> String {
 /// The module of the game's named `name` (a path or a name), loaded with
 /// what it imports and initialized (`DllMain`) if it wasn't; its base.
 /// `Ok(None)`: no such file of the game's.
-pub fn load(cpu: &mut dyn Cpu, name: &str) -> Result<Option<u32>, String> {
+///
+/// `at_start`: the program and what it imports, loaded as the process
+/// starts. `DllMain` is told so as Windows tells it (`lpReserved` not
+/// NULL); Storm checks: loaded later (`LoadLibrary`) it builds its MPQ
+/// crypt table from another seed, and finds no file in any archive.
+pub fn load(cpu: &mut dyn Cpu, name: &str, at_start: bool) -> Result<Option<u32>, String> {
     let mut inits = Vec::new();
     let base = {
         let mut l = LOADER.lock().unwrap();
         l.load(cpu, &file_name(name), &mut inits)?
     };
+    crate::hook::stops_from_env_once(cpu);
+    crate::hook::probes_from_env_once(cpu);
     for (entry, base, name) in inits {
         log::debug!("DllMain {name}");
-        if cpu.call(entry, &[base, 1, 0]) == 0 {
+        if cpu.call(entry, &[base, 1, at_start as u32]) == 0 {
             return Err(format!("{name}: DllMain failed"));
         }
     }
