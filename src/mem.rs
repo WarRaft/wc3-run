@@ -22,12 +22,15 @@ const GRANULE: u32 = 0x1_0000;
 /// Regions handed out: start → end.
 static USED: Mutex<Option<BTreeMap<u32, u32>>> = Mutex::new(None);
 
-/// Reserves the guest's range (once; later calls do nothing).
+/// Reserves the guest's range (once; later calls do nothing). What's
+/// already taken in it (by the system, a test harness ...) is left alone
+/// and never handed out: the range is then reserved 64 KB at a time.
 pub fn reserve() -> io::Result<()> {
     let mut used = USED.lock().unwrap();
     if used.is_some() {
         return Ok(());
     }
+    let mut taken = BTreeMap::new();
     let len = (HIGH - LOW) as usize;
     let p = unsafe { libc::mmap(LOW as usize as *mut _, len, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
     if p == libc::MAP_FAILED {
@@ -35,9 +38,26 @@ pub fn reserve() -> io::Result<()> {
     }
     if p as usize != LOW as usize {
         unsafe { libc::munmap(p, len) };
-        return Err(io::Error::other(format!("the guest's range {LOW:#x}..{HIGH:#x} is taken (got {p:?})")));
+        let mut at = LOW;
+        while at < HIGH {
+            let q = unsafe { libc::mmap(at as usize as *mut _, GRANULE as usize, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
+            if q != libc::MAP_FAILED && q as usize != at as usize {
+                unsafe { libc::munmap(q, GRANULE as usize) };
+            }
+            if q == libc::MAP_FAILED || q as usize != at as usize {
+                // Taken: joined to the region before it if they touch.
+                match taken.iter_mut().next_back() {
+                    Some((_, e)) if *e == at => *e = at + GRANULE,
+                    _ => {
+                        taken.insert(at, at + GRANULE);
+                    }
+                }
+            }
+            at += GRANULE;
+        }
+        log::debug!("the guest's range: {} regions already taken", taken.len());
     }
-    *used = Some(BTreeMap::new());
+    *used = Some(taken);
     Ok(())
 }
 
