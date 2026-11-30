@@ -41,7 +41,13 @@ about = "*ECX as an integer, towards zero; past 2^31 the shift count wraps (x86'
 at = 0x6F6EEC70
 name = "SoftFloat_ToIntSaturated"
 conv = "thiscall"
-about = "As SoftFloat_ToInt, but exponents from 0x9e give 0x7fffffff / 0x80000000."
+about = "As SoftFloat_ToInt, but exponents from 0x9e give 0x7fffffff / 0x80000000. R2I jumps to it."
+
+[[function]]
+at = 0x6F6EED10
+name = "SoftFloat_Isqrt"
+conv = "fastcall"
+about = "The integer square root of EDX (16 steps of two bits): a 16-bit root in EAX."
 
 [[function]]
 at = 0x6F6EEE20
@@ -72,6 +78,72 @@ at = 0x6F6EF350
 name = "SoftFloat_FromInt"
 conv = "fastcall"
 about = "*out = EDX (an integer, by value) as a float, truncated. 951 callers."
+
+[[function]]
+at = 0x6F6EF750
+name = "SoftFloat_Sqrt"
+conv = "fastcall"
+about = "*out = sqrt(*a): 0 for zero and the negative; the mantissa's root by SoftFloat_Isqrt ((r - 0xb504) * 0xb505 >> 8), the exponent halved towards zero, an odd one times sqrt 2 (0x3504f3), joined by SoftFloat_Mul."
+
+[[function]]
+at = 0x6F6EF800
+name = "SoftFloat_InvSqrt"
+conv = "fastcall"
+about = "*out = 1 / sqrt(*a): SoftFloat_Reciprocal of SoftFloat_Sqrt."
+
+[[function]]
+at = 0x6F6EF820
+name = "SoftFloat_Sin"
+conv = "fastcall"
+about = "*out = sin(*a): the angle times SoftFloat_SineScale (a turn is 2^20) truncated; its bits 18-19 the quadrant, 8-17 an entry of SoftFloat_SineTable (read backwards in odd quadrants), 0-7 (repeated in each byte) a step towards the next; negated in quadrants 2, 3; as a float over 2^31."
+
+[[function]]
+at = 0x6F6EF8D0
+name = "SoftFloat_Cos"
+conv = "fastcall"
+about = "*out = cos(*a): SoftFloat_Sin a quadrant on."
+
+[[function]]
+at = 0x6F6EF990
+name = "SoftFloat_SinCos"
+conv = "fastcall"
+about = "(ECX the angle, EDX sin's out, stack cos's out): both, as SoftFloat_Sin and SoftFloat_Cos (the products by __allmul). Pops 4."
+
+[[function]]
+at = 0x6F6F0140
+name = "SoftFloat_Tan"
+conv = "fastcall"
+about = "*out = SoftFloat_Div(sin, cos) of *a (so 1.0 where their bits are the same)."
+
+[[function]]
+at = 0x6F6F0170
+name = "SoftFloat_Atan"
+conv = "fastcall"
+about = "*out = atan(*a): a polynomial of SoftFloat_Add, Mul, Div (not yet read through)."
+
+[[function]]
+at = 0x6F6F02D0
+name = "SoftFloat_Atan2"
+conv = "fastcall"
+about = "(out, y, x): by SoftFloat_Atan of a quotient (not yet read through)."
+
+[[function]]
+at = 0x6F6EFB00
+name = "SoftFloat_Acos"
+conv = "fastcall"
+about = "Acos's (not yet read through)."
+
+[[function]]
+at = 0x6F6EFC70
+name = "SoftFloat_Asin"
+conv = "fastcall"
+about = "Asin's (not yet read through)."
+
+[[function]]
+at = 0x6F6F0810
+name = "SoftFloat_Pow"
+conv = "fastcall"
+about = "Pow's (not yet read through)."
 
 [[function]]
 at = 0x6F6EFE10
@@ -167,6 +239,46 @@ about = "Random_Next's table of words (four parts)."
 at = 0x6F9774C8
 name = "SoftFloat_ReciprocalTable"
 about = "SoftFloat_Reciprocal's 1025 words."
+
+[[global]]
+at = 0x6F9784D0
+name = "SoftFloat_SineTable"
+about = "A quarter of a sine: 1025 words, sin as a fraction of 2^31."
+
+[[global]]
+at = 0x6FADA910
+name = "SoftFloat_SineScale"
+about = "2^20 / 2pi as a float: an angle in a turn of 2^20. Set after DllMain (zero until then)."
+
+[[global]]
+at = 0x6FAAE464
+name = "g_RealMinusOne"
+about = "-1.0 (GetRandomReal: [1, 2) to [0, 1)). Set by an initializer."
+
+[[global]]
+at = 0x6FAAE470
+name = "g_RealZero"
+about = "0.0, the natives' zero."
+
+[[global]]
+at = 0x6FAAE47C
+name = "g_SqrtEpsilon"
+about = "0.001: SquareRoot's argument nearer zero than this is zero (Atan2, Pow use it too)."
+
+[[global]]
+at = 0x6FAAE5E8
+name = "g_Deg2Rad"
+about = "pi / 180 (Deg2Rad)."
+
+[[global]]
+at = 0x6FAAE60C
+name = "g_Rad2Deg"
+about = "180 / pi (Rad2Deg)."
+
+[[global]]
+at = 0x6FAAE614
+name = "g_RandomEpsilon"
+about = "2e-7: GetRandomReal's bounds nearer than this give the low one."
 
 [[global]]
 at = 0x6FAAE140

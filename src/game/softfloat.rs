@@ -348,3 +348,270 @@ pub const TO_INT: Replacement = Replacement {
     handler: to_int_h,
     check: Some(check_to_int),
 };
+
+/// A float as an integer, towards zero, saturated from 2^31 (R2I's).
+pub fn to_int_saturated(f: u32) -> u32 {
+    let e = f >> 23 & 0xFF;
+    if e < 0x7F {
+        return 0;
+    }
+    if e >= 0x9E {
+        return 0x8000_0000u32.wrapping_sub(!f >> 31);
+    }
+    to_int(f)
+}
+
+// Trigonometry: an angle times SINE_SCALE (2^20 / 2pi: a turn is 2^20)
+// as an integer: its top two bits of the 20 the quadrant, the next 10 an
+// entry of a quarter sine's table, the low 8 a step to the next entry.
+
+/// The angle's scale (computed as Game.dll starts).
+const SINE_SCALE: u32 = 0x6FAD_A910;
+/// The quarter sine: 1025 words, sin as a fraction of 2^31.
+const SINE_TABLE: u32 = 0x6F97_84D0;
+
+fn sine_of_turn(n: u32, quarter: u32) -> u32 {
+    let q = ((n as i32 >> 18) as u32).wrapping_add(quarter) & 3;
+    let i = (n as i32 >> 8) as u32 & 0x3FF;
+    let step = (n & 0xFF).wrapping_mul(0x0101_0101);
+    let t = |k: u32| rd(SINE_TABLE + 4 * k);
+    let hi = |d: u32| (d as u64 * step as u64 >> 32) as u32;
+    let v = if q & 1 != 0 {
+        let e = t(1024 - i);
+        e.wrapping_sub(hi(e.wrapping_sub(t(1023 - i))))
+    } else {
+        let e = t(i);
+        e.wrapping_add(hi(t(i + 1).wrapping_sub(e)))
+    };
+    let s = if q & 2 != 0 { u32::MAX } else { 0 };
+    let f = from_int((v ^ s).wrapping_sub(s));
+    // / 2^31: the exponent less 31 (a zero stays zero).
+    if f & 0x7F80_0000 != 0 { f.wrapping_sub(0x0F80_0000) } else { f }
+}
+
+fn turn(x: u32) -> u32 {
+    to_int(mul(x, rd(SINE_SCALE)))
+}
+
+pub fn sin(x: u32) -> u32 {
+    sine_of_turn(turn(x), 0)
+}
+
+pub fn cos(x: u32) -> u32 {
+    sine_of_turn(turn(x), 1)
+}
+
+/// sin / cos, by SoftFloat_Div (1.0 when their bits are the same).
+pub fn tan(x: u32) -> u32 {
+    div(sin(x), cos(x))
+}
+
+/// The integer square root of a 32-bit word, as a 16-bit root (two bits a
+/// step).
+pub fn isqrt(mut v: u32) -> u32 {
+    let (mut rem, mut root) = (0u32, 0u32);
+    for _ in 0..16 {
+        rem = rem << 2 | v >> 30;
+        v <<= 2;
+        root <<= 1;
+        if root < rem {
+            rem = rem.wrapping_sub(root).wrapping_sub(1);
+            root += 2;
+        }
+    }
+    root >> 1
+}
+
+/// The square root: 0 for zero and the negative; the mantissa's root by
+/// isqrt, the exponent halved (an odd one times sqrt 2).
+pub fn sqrt(x: u32) -> u32 {
+    if (x << 1) & !sar(x, 31) == 0 {
+        return 0;
+    }
+    let f = x & 0x7F_FFFF;
+    let e = (x >> 23 & 0xFF) as i32 - 0x7F;
+    let r = isqrt((f | 0xFF80_0000) << 8 | f >> 15);
+    let m = (r.wrapping_sub(0xB504).wrapping_mul(0xB505) >> 8) | 0x3F80_0000;
+    let odd = (e << 31) >> 31;
+    let half = (odd + e) / 2;
+    let scale = ((half + 0x7F) as u32) << 23 | (odd as u32 & 0x35_04F3);
+    mul(scale, m)
+}
+
+fn unary_h(c: &Call, op: fn(u32) -> u32) -> u64 {
+    unsafe { mem::write_u32(c.ecx, op(rd(c.edx))) };
+    c.ecx as u64
+}
+fn sin_h(c: &mut Call) -> u64 {
+    unary_h(c, sin)
+}
+fn cos_h(c: &mut Call) -> u64 {
+    unary_h(c, cos)
+}
+fn tan_h(c: &mut Call) -> u64 {
+    unary_h(c, tan)
+}
+fn sqrt_h(c: &mut Call) -> u64 {
+    unary_h(c, sqrt)
+}
+/// (x, sin out, cos out).
+fn sin_cos_h(c: &mut Call) -> u64 {
+    let x = rd(c.ecx);
+    let n = turn(x);
+    let (s, co) = (sine_of_turn(n, 0), sine_of_turn(n, 1));
+    unsafe {
+        mem::write_u32(c.edx, s);
+        mem::write_u32(c.arg(0), co);
+    }
+    c.arg(0) as u64
+}
+fn isqrt_h(c: &mut Call) -> u64 {
+    isqrt(c.edx) as u64
+}
+fn to_int_saturated_h(c: &mut Call) -> u64 {
+    to_int_saturated(rd(c.ecx)) as u64
+}
+
+fn check_unary(c: &mut dyn Cpu, at: u32, op: fn(u32) -> u32) -> Result<usize, String> {
+    check_with(c, at, move |a, _| op(a), false, false)
+}
+/// The scale is computed later than Game.dll's start: for the checks, a
+/// turn's 2^20 over 2pi put there meanwhile (both sides read it).
+pub fn with_sine_scale<T>(f: impl FnOnce() -> T) -> T {
+    let old = rd(SINE_SCALE);
+    if old == 0 {
+        unsafe { mem::write_u32(SINE_SCALE, ((1048576.0 / std::f64::consts::TAU) as f32).to_bits()) };
+    }
+    let r = f();
+    unsafe { mem::write_u32(SINE_SCALE, old) };
+    r
+}
+fn check_sin(c: &mut dyn Cpu) -> Result<usize, String> {
+    with_sine_scale(|| check_unary(c, SIN.at, sin))
+}
+fn check_cos(c: &mut dyn Cpu) -> Result<usize, String> {
+    with_sine_scale(|| check_unary(c, COS.at, cos))
+}
+fn check_tan(c: &mut dyn Cpu) -> Result<usize, String> {
+    with_sine_scale(|| check_unary(c, TAN.at, tan))
+}
+fn check_sqrt(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_unary(c, SQRT.at, sqrt)
+}
+fn check_sin_cos(c: &mut dyn Cpu) -> Result<usize, String> {
+    with_sine_scale(|| check_sin_cos_(c))
+}
+fn check_sin_cos_(c: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x0BAD_5EED_1234_4321);
+    let mut r = Ok(N);
+    for i in 0..N {
+        let x = if i % 2 == 0 { fl.bits() } else { fl.near(0x7F) };
+        unsafe { mem::write_u32(page, x) };
+        hook::call_fast(c, SIN_COS.at, page, page + 4, &[page + 8]);
+        let theirs = (rd(page + 4), rd(page + 8));
+        let ours = (sin(x), cos(x));
+        if theirs != ours {
+            r = Err(format!("{x:#010x}: the original {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+fn check_isqrt(c: &mut dyn Cpu) -> Result<usize, String> {
+    let mut fl = Floats(0x5151_7777_0000_1111);
+    for i in 0..N {
+        let v = if i % 2 == 0 { fl.bits() } else { fl.bits() >> (fl.bits() % 32) };
+        let theirs = hook::call_fast(c, ISQRT.at, 0, v, &[]);
+        if theirs != isqrt(v) {
+            return Err(format!("{v:#x}: the original {theirs:#x}, ours {:#x}", isqrt(v)));
+        }
+    }
+    Ok(N)
+}
+fn check_to_int_saturated(c: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x7777_1357_2468_0000);
+    let mut r = Ok(N);
+    for i in 0..N {
+        let f = if i % 2 == 0 { fl.bits() } else { fl.near(0x9A) };
+        unsafe { mem::write_u32(page, f) };
+        let theirs = hook::call_fast(c, TO_INT_SATURATED.at, page, 0, &[]);
+        if theirs != to_int_saturated(f) {
+            r = Err(format!("{f:#010x}: the original {theirs:#x}, ours {:#x}", to_int_saturated(f)));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const TO_INT_SATURATED: Replacement = Replacement {
+    name: "SoftFloat_ToIntSaturated",
+    at: 0x6F6E_EC70,
+    // push esi; mov esi, [ecx]; mov edx, esi; shr edx, 0x17
+    starts: &[0x56, 0x8B, 0x31, 0x8B, 0xD6, 0xC1, 0xEA, 0x17],
+    pop: 0,
+    handler: to_int_saturated_h,
+    check: Some(check_to_int_saturated),
+};
+
+pub const ISQRT: Replacement = Replacement {
+    name: "SoftFloat_Isqrt",
+    at: 0x6F6E_ED10,
+    // push esi; xor ecx, ecx; push edi; xor eax, eax
+    starts: &[0x56, 0x33, 0xC9, 0x57, 0x33, 0xC0],
+    pop: 0,
+    handler: isqrt_h,
+    check: Some(check_isqrt),
+};
+
+pub const SQRT: Replacement = Replacement {
+    name: "SoftFloat_Sqrt",
+    at: 0x6F6E_F750,
+    // mov eax, [edx]; sub esp, 0xc; push edi; mov edi, ecx
+    starts: &[0x8B, 0x02, 0x83, 0xEC, 0x0C, 0x57, 0x8B, 0xF9],
+    pop: 0,
+    handler: sqrt_h,
+    check: Some(check_sqrt),
+};
+
+pub const SIN: Replacement = Replacement {
+    name: "SoftFloat_Sin",
+    at: 0x6F6E_F820,
+    // push ecx; push ebx; push esi; push edi; mov esi, ecx; push SINE_SCALE
+    starts: &[0x51, 0x53, 0x56, 0x57, 0x8B, 0xF1, 0x68, 0x10, 0xA9, 0xAD, 0x6F],
+    pop: 0,
+    handler: sin_h,
+    check: Some(check_sin),
+};
+
+pub const COS: Replacement = Replacement {
+    name: "SoftFloat_Cos",
+    at: 0x6F6E_F8D0,
+    starts: &[0x51, 0x53, 0x56, 0x57, 0x8B, 0xF1, 0x68, 0x10, 0xA9, 0xAD, 0x6F],
+    pop: 0,
+    handler: cos_h,
+    check: Some(check_cos),
+};
+
+pub const SIN_COS: Replacement = Replacement {
+    name: "SoftFloat_SinCos",
+    at: 0x6F6E_F990,
+    // sub esp, 0xc; push ebx; push ebp; push esi; push edi; mov [esp+0x14], edx
+    starts: &[0x83, 0xEC, 0x0C, 0x53, 0x55, 0x56, 0x57, 0x89, 0x54, 0x24, 0x14],
+    pop: 4,
+    handler: sin_cos_h,
+    check: Some(check_sin_cos),
+};
+
+pub const TAN: Replacement = Replacement {
+    name: "SoftFloat_Tan",
+    at: 0x6F6F_0140,
+    // sub esp, 8; push esi; mov esi, ecx; mov eax, edx
+    starts: &[0x83, 0xEC, 0x08, 0x56, 0x8B, 0xF1, 0x8B, 0xC2],
+    pop: 0,
+    handler: tan_h,
+    check: Some(check_tan),
+};

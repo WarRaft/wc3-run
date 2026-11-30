@@ -252,6 +252,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
 
    | The software floats (`SoftFloat_*`: add, sub, mul, div, reciprocal, from and to integers; ~5000 callers) | +0x6eec20 … +0x6efe10 | 1,000,000 pairs each (any bits, and near ones) the same as the original; the replay |
 
+   | Trigonometry and roots (`SoftFloat_Sin`, `Cos`, `SinCos`, `Tan`, `Sqrt`, `Isqrt`, `ToIntSaturated`) | +0x6eec70 … +0x6f0140 | 1,000,000 inputs each; the replay |
+   | Natives of reals: `Deg2Rad`, `Rad2Deg`, `Sin`, `Cos`, `Tan`, `SquareRoot`, `I2R`, `R2I`, `GetRandomReal` | +0x3b29d0 … +0x3b35a0 | 200,000 calls each (GetRandomReal from the same generator state); the replay |
+
+   Constants Game.dll computes as it starts (pi / 180, the epsilons) are
+   read where it keeps them, so the replacements are put in after its
+   DllMain; the sine's scale comes later still, so its checks put the value
+   there meanwhile. Next: `Atan`, `Atan2`, `Asin`, `Acos`, `Pow` (longer:
+   polynomials over the same arithmetic).
+
    The simulation's floats are software floats: IEEE single bits computed
    with integers (the same on any CPU, how the game played between PC and
    PowerPC Macs), truncated rather than rounded, with no subnormals,

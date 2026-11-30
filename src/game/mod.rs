@@ -36,6 +36,22 @@ fn all() -> Vec<Replacement> {
         softfloat::RECIPROCAL,
         softfloat::FROM_INT,
         softfloat::TO_INT,
+        softfloat::TO_INT_SATURATED,
+        softfloat::ISQRT,
+        softfloat::SQRT,
+        softfloat::SIN,
+        softfloat::COS,
+        softfloat::SIN_COS,
+        softfloat::TAN,
+        natives::DEG2RAD_N,
+        natives::RAD2DEG_N,
+        natives::SIN_N,
+        natives::COS_N,
+        natives::TAN_N,
+        natives::SQUARE_ROOT_N,
+        natives::I2R_N,
+        natives::R2I_N,
+        natives::GET_RANDOM_REAL_N,
     ]
 }
 
