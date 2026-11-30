@@ -118,6 +118,8 @@ pub fn probes_from_env_once(cpu: &mut dyn Cpu) {
         let at = loader::describe(a);
         let r = probe(cpu, a, l, move |r| {
             let mut s = format!("probe {at}: eax={:x} ecx={:x} edx={:x} ebx={:x} esp={:x} ebp={:x} esi={:x} edi={:x}", r.eax, r.ecx, r.edx, r.ebx, r.esp, r.ebp, r.esi, r.edi);
+            let top: Vec<String> = (0..4).map(|i| format!("{:x}", unsafe { mem::read_u32(r.esp + 4 * i) })).collect();
+            s += &format!(" [esp]={}", top.join(" "));
             for (n, v) in [("eax", r.eax), ("ecx", r.ecx), ("edx", r.edx), ("ebx", r.ebx), ("esi", r.esi), ("edi", r.edi), ("ebp", r.ebp)] {
                 if let Some(t) = text_at(v) {
                     s += &format!(" {n}={t:?}");

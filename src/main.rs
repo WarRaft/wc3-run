@@ -1,27 +1,41 @@
 //! `wc3-run <War3.exe> [args]`: the game run in the host.
+//! `wc3-run storm <Storm.dll> <archive> [names]`: files read by the game's Storm.
+//! `wc3-run storm-diff <Storm.dll> <archive>...`: Storm against storm-rs.
 
-use wc3_run::cpu;
+use std::path::Path;
+use wc3_run::cpu::{self, Cpu};
+use wc3_run::storm::{self, Storm};
 use wc3_run::{loader, win};
 
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let Some(exe) = args.first() else {
-        eprintln!("usage: wc3-run <path to War3.exe> [the game's arguments]");
-        std::process::exit(2);
+    let r = match args.first().map(|s| s.as_str()) {
+        Some("storm") if args.len() >= 3 => storm_read(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
+        Some("storm-diff") if args.len() >= 3 => storm_diff(Path::new(&args[1]), &args[2..]),
+        Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
+        Some(exe) if !exe.starts_with("storm") => run(Path::new(exe), &args[1..]),
+        _ => {
+            eprintln!(
+                "usage: wc3-run <War3.exe> [the game's arguments]
+       wc3-run storm <Storm.dll or the game's folder> <archive> [<name>...]
+       wc3-run storm-diff <Storm.dll or the game's folder> <archive>..."
+            );
+            std::process::exit(2);
+        }
     };
-    if let Err(e) = run(std::path::Path::new(exe), &args[1..]) {
+    if let Err(e) = r {
         eprintln!("error: {e}");
         std::process::exit(1);
     }
 }
 
-fn run(exe: &std::path::Path, args: &[String]) -> Result<(), String> {
+fn run(exe: &Path, args: &[String]) -> Result<(), String> {
     // The guest's memory first: AppKit (winit) maps into the low 4 GB.
     let mut cpu = cpu::new().map_err(|e| e.to_string())?;
     win::host::init()?;
     win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
-    let dir = exe.parent().unwrap_or(std::path::Path::new("."));
+    let dir = exe.parent().unwrap_or(Path::new("."));
     win::fs::set_game(dir);
     win::set_command_line(args);
     loader::add_dir(dir);
@@ -30,7 +44,131 @@ fn run(exe: &std::path::Path, args: &[String]) -> Result<(), String> {
     win::thread::set_image_base(base);
     let entry = loader::entry(base).filter(|&e| e != 0).ok_or("no entry point")?;
     log::info!("running {name} from {}", loader::describe(entry));
-    let code = wc3_run::cpu::Cpu::call(&mut cpu, entry, &[]);
+    let code = cpu.call(entry, &[]);
     log::info!("{name} returned {code:#x}");
+    Ok(())
+}
+
+fn storm_read(dll: &Path, archive: &Path, names: &[String]) -> Result<(), String> {
+    let mut cpu = cpu::new().map_err(|e| e.to_string())?;
+    let s = Storm::load(&mut cpu, dll)?;
+    let a = s.open(&mut cpu, archive)?;
+    let names: Vec<String> = if names.is_empty() { storm::MAP_NAMES.iter().map(|s| s.to_string()).collect() } else { names.to_vec() };
+    for n in &names {
+        match s.read(&mut cpu, &a, n) {
+            Some(d) => {
+                println!("{n}\t{}\t{:08x}", d.len(), crc32fast::hash(&d));
+                // WC3RUN_SAVE=<dir>: the bytes there too, by name.
+                if let Some(dir) = std::env::var_os("WC3RUN_SAVE") {
+                    let to = Path::new(&dir).join(n.replace('\\', "/"));
+                    let _ = std::fs::create_dir_all(to.parent().unwrap());
+                    let _ = std::fs::write(to, &d);
+                }
+            }
+            None => println!("{n}\t-"),
+        }
+    }
+    s.close(&mut cpu, a);
+    Ok(())
+}
+
+/// What storm-rs reads of a file: its bytes, None if it finds none, or
+/// the error it gives.
+fn storm_rs(a: &storm_rs::MpqArchive, name: &str) -> Result<Option<Vec<u8>>, String> {
+    if !a.has_file(name) {
+        return Ok(None);
+    }
+    a.read_file(name).map(Some).map_err(|e| e.to_string())
+}
+
+/// Each archive in a process of its own: Storm stops the process on what
+/// it takes for a fatal error (a protected map's broken file), and that
+/// is a finding too.
+fn storm_diff(dll: &Path, archives: &[String]) -> Result<(), String> {
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let (mut files, mut diffs, mut fatal) = (0u32, 0u32, 0u32);
+    for path in archives {
+        println!("== {path}");
+        let out = std::process::Command::new(&exe)
+            .args(["storm-diff-one", &dll.to_string_lossy(), path])
+            .env("RUST_LOG", "off")
+            .output()
+            .map_err(|e| e.to_string())?;
+        let text = String::from_utf8_lossy(&out.stdout);
+        let mut reading = None;
+        for line in text.lines() {
+            if let Some(n) = line.strip_prefix("reading ") {
+                reading = Some(n.to_string());
+            } else if let Some(r) = line.strip_prefix("done ") {
+                let mut it = r.split(' ').filter_map(|x| x.parse::<u32>().ok());
+                files += it.next().unwrap_or(0);
+                diffs += it.next().unwrap_or(0);
+                reading = None;
+            } else {
+                println!("{line}");
+            }
+        }
+        if !out.status.success() {
+            fatal += 1;
+            println!("  the game's Storm stopped ({}) reading {}", out.status, reading.unwrap_or_else(|| "the archive".into()));
+        }
+    }
+    println!("{files} files read by the game's Storm, {diffs} differences, {fatal} archives Storm stopped on");
+    Ok(())
+}
+
+fn storm_diff_one(dll: &Path, path: &Path) -> Result<(), String> {
+    use std::io::Write;
+    let mut cpu = cpu::new().map_err(|e| e.to_string())?;
+    let s = Storm::load(&mut cpu, dll)?;
+    let (mut files, mut diffs) = (0, 0);
+    let ours = match storm_rs::MpqArchive::open(path) {
+        Ok(mut a) => {
+            let _ = a.read_listfile();
+            Some(a)
+        }
+        Err(e) => {
+            println!("  storm-rs can't open it: {e}");
+            None
+        }
+    };
+    let a = match s.open(&mut cpu, path) {
+        Ok(a) => a,
+        Err(e) => {
+            println!("  {e}");
+            println!("done 0 1");
+            return Ok(());
+        }
+    };
+    let mut names: Vec<String> = storm::MAP_NAMES.iter().map(|s| s.to_string()).collect();
+    if let Some(o) = &ours {
+        for n in o.list_files() {
+            if !names.iter().any(|x| x.eq_ignore_ascii_case(&n)) {
+                names.push(n);
+            }
+        }
+    }
+    for n in &names {
+        println!("reading {n}");
+        let _ = std::io::stdout().flush();
+        let game = s.read(&mut cpu, &a, n);
+        let rs = ours.as_ref().map(|o| storm_rs(o, n)).unwrap_or(Ok(None));
+        let same = matches!((&game, &rs), (Some(g), Ok(Some(r))) if g == r) || matches!((&game, &rs), (None, Ok(None)));
+        if game.is_some() {
+            files += 1;
+        }
+        if !same {
+            diffs += 1;
+            let g = game.as_ref().map(|d| format!("{} bytes {:08x}", d.len(), crc32fast::hash(d))).unwrap_or("none".into());
+            let r = match &rs {
+                Ok(Some(d)) => format!("{} bytes {:08x}", d.len(), crc32fast::hash(d)),
+                Ok(None) => "none".into(),
+                Err(e) => format!("error: {e}"),
+            };
+            println!("  {n}: the game's Storm {g}, storm-rs {r}");
+        }
+    }
+    s.close(&mut cpu, a);
+    println!("done {files} {diffs}");
     Ok(())
 }

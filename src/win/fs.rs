@@ -2,7 +2,9 @@
 //!
 //! The game's folder is `C:\Warcraft III` (`ROOT`), also the current one;
 //! other absolute paths go under a folder of the host's for drive C
-//! (`~/.wc3-run/c`). Names are matched without case, as on Windows.
+//! (`~/.wc3-run/c`); drive Z is the host's whole file system (as Wine
+//! has it: `Z:\Users\...`). Names are matched without case, as on
+//! Windows.
 
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -61,6 +63,9 @@ pub fn full(path: &str) -> String {
 /// exist.
 pub fn host(path: &str) -> PathBuf {
     let f = full(path);
+    if f.len() >= 2 && f[..2].eq_ignore_ascii_case("Z:") {
+        return PathBuf::from(format!("/{}", f[2..].trim_start_matches('\\').replace('\\', "/")));
+    }
     let (mut at, rest) = match f.get(..ROOT.len()) {
         Some(r) if r.eq_ignore_ascii_case(ROOT) && matches!(f.as_bytes().get(ROOT.len()), None | Some(b'\\')) => (game(), &f[ROOT.len()..]),
         _ => (drive_c(), f.get(2..).unwrap_or("")),
@@ -152,4 +157,10 @@ pub fn attributes(m: &fs::Metadata) -> u32 {
     } else {
         0x80
     }
+}
+
+/// A host path as the guest names it (`Z:\Users\...`).
+pub fn guest(path: &Path) -> String {
+    let abs = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    format!("Z:{}", abs.to_string_lossy().replace('/', "\\"))
 }

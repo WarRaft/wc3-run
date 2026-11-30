@@ -811,6 +811,9 @@ pub fn get(name: &str) -> Imp {
             }
             n.min(cap) as u64
         }),
+        "IsBadReadPtr" | "IsBadWritePtr" | "IsBadCodePtr" | "IsBadStringPtr" => stdcall(if name == "IsBadCodePtr" { 1 } else { 2 }, |c| {
+            (c.arg(0) != 0 && !mem::readable(c.arg(0), c.arg(1).clamp(1, 4096))) as u64
+        }),
         "lstrlenA" => stdcall(1, |c| cstr(c.arg(0)).len() as u64),
 
         "RaiseException" => stdcall(4, |c| {

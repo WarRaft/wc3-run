@@ -64,7 +64,35 @@ Known for later in `compat32`: one guest thread (the host's stack pointer is
 kept in one place); the x87 control word and MXCSR the guest changes (D3D
 sets the FPU's precision) to be saved and restored on each switch.
 
-## Steps
+## Storm as the reference MPQ reader
+
+`wc3-run storm <Storm.dll or the game's folder> <archive> [names]` reads
+files with the game's own `Storm.dll`, run alone (no game, no window):
+exactly as the game reads them, protected maps included (size and CRC32
+of each; `WC3RUN_SAVE=<dir>` writes the bytes). `wc3-run storm-diff
+<Storm.dll> <archive>...` checks storm-rs against it, file by file: the
+names every map has and those storm-rs knows; each archive in a process
+of its own, as Storm stops the process on what it takes for a fatal
+error. Host paths reach the guest as drive Z (`Z:\Users\...`).
+
+Storm is told what the game tells it: loaded at the process's start
+(`lpReserved`), and the locale the game sets (0x409, `WC3RUN_LOCALE`).
+The locale decides which of a name's entries Storm takes: one of that
+locale at once, else the *last* neutral one; with locale 0 a neutral one
+is an exact match and the *first* is taken. Protected maps add a name
+twice; read with locale 0, two BLPs of LastGuards came out other than
+the game's.
+
+First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
+11,225 files the same. Found:
+- storm-rs's PKWARE explode wrong when a repetition 4097 bytes back (one
+  more than a 4 KB dictionary) crosses an output flush: a protected map's
+  `(attributes)` (GodWorld, Diablo Tristram) wrong from byte 4106 on.
+  Fixed in storm-rs, that sector its test.
+- The game's Storm stops on Castle Revival's `(listfile)` (error 131, a
+  negative seek): the game never reads it; storm-rs does.
+
+
 
 1. **CPU layer** — done: guest code called with arguments, FS at a TEB.
    Both on Intel and under Rosetta 2 (CI).

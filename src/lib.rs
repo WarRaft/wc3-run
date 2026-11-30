@@ -6,4 +6,5 @@ pub mod hook;
 pub mod loader;
 pub mod mem;
 pub mod pe;
+pub mod storm;
 pub mod win;
