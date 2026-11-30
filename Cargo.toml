@@ -1,0 +1,9 @@
+[package]
+name = "wc3-run"
+version = "0.0.0"
+edition = "2024"
+description = "Runs the original Warcraft III 1.26 (Game.dll) in a Rust host, replacing it a function at a time."
+license = "CC0-1.0"
+
+[dependencies]
+libc = "0.2"

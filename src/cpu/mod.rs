@@ -1,0 +1,44 @@
+//! What runs the guest's 32-bit x86 code.
+//!
+//! The rest of wc3-run sees the processor only through [`Cpu`]: it never
+//! jumps into guest code itself or assumes the guest's stack is its own, so
+//! a backend can be swapped for another (see the README, "The CPU layer").
+//!
+//! - [`compat32`]: an x86-64 host runs the guest natively in a 32-bit code
+//!   segment of its own (an LDT entry). Intel Macs natively; Apple Silicon
+//!   under Rosetta 2 (the host is an x86-64 program).
+//! - Later, if Rosetta goes: an emulator of 32-bit x86 in a native arm64
+//!   host, behind the same trait.
+
+pub mod compat32;
+
+use std::io;
+
+pub trait Cpu {
+    /// Calls guest code at `addr`, `args` pushed on the guest's stack as
+    /// `stdcall`/`cdecl` do (the last one first); what it leaves in EAX.
+    fn call(&mut self, addr: u32, args: &[u32]) -> u32;
+
+    /// The guest thread's TEB (what FS points to while the guest runs).
+    fn set_teb(&mut self, teb: u32) -> io::Result<()>;
+}
+
+/// The backend for this machine.
+pub fn new() -> io::Result<impl Cpu> {
+    compat32::Compat32::new()
+}
+
+/// Whether this process runs translated (Rosetta 2 on Apple Silicon).
+pub fn translated() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        let mut v: libc::c_int = 0;
+        let mut len = std::mem::size_of_val(&v);
+        let r = unsafe {
+            libc::sysctlbyname(c"sysctl.proc_translated".as_ptr(), &mut v as *mut _ as *mut _, &mut len, std::ptr::null_mut(), 0)
+        };
+        r == 0 && v == 1
+    }
+    #[cfg(not(target_os = "macos"))]
+    false
+}

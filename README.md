@@ -1,0 +1,79 @@
+# wc3-run
+
+Runs the original Warcraft III 1.26a (`Game.dll`, 32-bit x86 Windows code)
+in a Rust host, and replaces it a function at a time, until nothing of the
+original is left. The way OpenRCT2 went, except the host is ours from the
+start: no Wine, and cross-platform as soon as the game runs in it.
+
+The game's files come from the user's own install; nothing of Blizzard's is
+in this repository.
+
+## How it works
+
+The host is a native program. It loads `Game.dll` itself (a PE loader: its
+sections at their addresses in the low 4 GB, relocations, imports) and runs
+its code as the **guest**:
+
+- **Imports** (`kernel32`, `user32`, `gdi32`, `d3d8`, `ws2_32`, `winmm`,
+  `Storm.dll`, `mss32.dll` ...) are thunks into Rust: only the API this one
+  game calls, not Windows.
+- **Hooks** are the same thunks put at the start of the game's own
+  functions: a function replaced in Rust.
+- **Verification**: the game is deterministic (lockstep), so a replay
+  (`.w3g`) played with the original function and with ours must give the
+  same state at every tick.
+
+## Layers
+
+| Layer | What | Sees the guest through |
+|---|---|---|
+| `cpu` | runs the guest's x86 code | the trait `Cpu` |
+| `mem` | the guest's memory: guest address `a` is host address `a` | `u32` addresses |
+| `loader` | `Game.dll`, `war3.exe` mapped, relocated, imports bound | `mem` |
+| `win` | the Windows API the game imports, in Rust | thunks |
+| `game` | the game's functions replaced | hooks |
+
+### The CPU layer
+
+Everything above `cpu` talks to the processor only through `Cpu`: it never
+jumps into guest code itself, never assumes the guest's stack is its own,
+and reads guest memory through `mem`. So the backend can be changed
+without touching the rest.
+
+- **`compat32`** (now): an x86-64 host switches to a 32-bit code segment
+  of its own, an LDT entry (`i386_set_ldt` on macOS, which allows it for a
+  64-bit process; the GDT's 32-bit selector 0x1B faults), and the guest
+  runs natively. FS is a data segment based at the guest thread's TEB.
+  - Intel Mac: natively (tested: macOS 26, Intel i7).
+  - Apple Silicon: the same x86-64 program under Rosetta 2, which emulates
+    32-bit segments for Wine/CrossOver. CI runs the tests there
+    (`.github/workflows/test.yml`).
+  - The program leaves the low 4 GB free: a small `__PAGEZERO`, the image
+    at 0x200000000, not position independent (`build.rs`).
+- **Emulator** (later, if needed): Apple announced (WWDC 2025) that full
+  Rosetta 2 ends after macOS 27, kept only for a subset of old games. If it
+  goes, a native arm64 host with an emulator (or JIT) of 32-bit x86 behind
+  the same trait. Guest memory stays at the same addresses (a 4 GB region),
+  so `mem` and everything above it don't change.
+
+Known for later in `compat32`: one guest thread (the host's stack pointer is
+kept in one place); the x87 control word and MXCSR the guest changes (D3D
+sets the FPU's precision) to be saved and restored on each switch.
+
+## Steps
+
+1. **CPU layer** — done: guest code called with arguments, FS at a TEB.
+   Apple Silicon: through CI until the user's Mac changes.
+2. **Inventory** — the game under Wine with `WINEDEBUG=+relay`: every
+   import call at start-up, the menu, loading a map, playing. The list is
+   the API the host has to have.
+3. **Guest to host** — thunks: the guest calls an import, the host's Rust
+   function gets its arguments and returns to it.
+4. **Loader** — `war3.exe` and `Game.dll` mapped, relocated, imports bound
+   to thunks; the entry point run until the first missing import.
+5. **The API** — files, time, threads, window and input, then D3D8 (to
+   wgpu) or the OpenGL path (`-opengl`), sound (`mss32`), `Storm.dll`
+   (storm-rs), network — until the main menu, then a map.
+6. **Replays** — a `.w3g` played to the end; the state at each tick
+   recorded; the harness for every replaced function.
+7. **The game** — its functions replaced in Rust, one at a time.

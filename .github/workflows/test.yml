@@ -1,0 +1,17 @@
+name: test
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel # natively
+          - runner: macos-15 # Apple Silicon: the x86-64 host under Rosetta 2
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
+        if: runner.arch == 'ARM64'
+      - run: rustup target add x86_64-apple-darwin
+      - run: cargo test --target x86_64-apple-darwin -- --nocapture
