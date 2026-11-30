@@ -13,13 +13,15 @@ fn main() {
     let r = match args.first().map(|s| s.as_str()) {
         Some("storm") if args.len() >= 3 => storm_read(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
         Some("storm-diff") if args.len() >= 3 => storm_diff(Path::new(&args[1]), &args[2..]),
+        Some("replay") if args.len() == 2 => replay_info(Path::new(&args[1])),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "replay" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <War3.exe> [the game's arguments]
        wc3-run storm <Storm.dll or the game's folder> <archive> [<name>...]
-       wc3-run storm-diff <Storm.dll or the game's folder> <archive>..."
+       wc3-run storm-diff <Storm.dll or the game's folder> <archive>...
+       wc3-run replay <file.w3g>"
             );
             std::process::exit(2);
         }
@@ -170,5 +172,28 @@ fn storm_diff_one(dll: &Path, path: &Path) -> Result<(), String> {
     }
     s.close(&mut cpu, a);
     println!("done {files} {diffs}");
+    Ok(())
+}
+
+fn replay_info(path: &Path) -> Result<(), String> {
+    let b = std::fs::read(path).map_err(|e| e.to_string())?;
+    let r = wc3_run::replay::parse(&b)?;
+    let sums = r.turns.iter().filter(|t| t.checksum.is_some()).count();
+    println!(
+        "{} 1.{} build {}, {} ms; game {:?} hosted by {}; players {:?}; seed {:#x}; {} turns, {} checksums",
+        if r.expansion { "TFT" } else { "RoC" },
+        r.version,
+        r.build,
+        r.length_ms,
+        r.game_name,
+        r.host,
+        r.players,
+        r.seed,
+        r.turns.len(),
+        sums
+    );
+    for t in r.turns.iter().filter(|t| t.checksum.is_some()).take(5) {
+        println!("  {} ms: {} bytes of actions, checksum {:#010x}", t.time_ms, t.actions, t.checksum.unwrap());
+    }
     Ok(())
 }

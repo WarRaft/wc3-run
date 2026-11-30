@@ -156,6 +156,11 @@ pub fn readable(at: u32, len: u32) -> bool {
     true
 }
 
+/// The regions handed out (start, end), for scanning (debugging).
+pub fn regions() -> Vec<(u32, u32)> {
+    USED.lock().unwrap().as_ref().map(|u| u.iter().map(|(&s, &e)| (s, e)).collect()).unwrap_or_default()
+}
+
 /// Copies `bytes` into the guest's memory at `at`.
 ///
 /// # Safety

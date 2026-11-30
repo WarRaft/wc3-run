@@ -103,6 +103,19 @@ fn traced(key: String, h: Handler) -> Handler {
     })
 }
 
+/// What on the guest's stack looks like return addresses into the game's
+/// modules (debugging): a call's chain, roughly.
+pub fn guest_stack(esp: u32, words: u32) -> Vec<String> {
+    (0..words)
+        .filter_map(|i| {
+            let v = unsafe { mem::read_u32(esp + 4 * i) };
+            let d = loader::describe(v);
+            // Just past a call (E8 rel32 five bytes back).
+            (!d.starts_with("0x") && mem::readable(v.wrapping_sub(5), 5) && unsafe { *((v - 5) as usize as *const u8) } == 0xE8).then_some(d)
+        })
+        .collect()
+}
+
 /// The strings the guest's stack points to (debugging).
 fn stack_strings(esp: u32, words: u32) -> Vec<String> {
     let mut out = Vec::new();

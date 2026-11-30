@@ -86,6 +86,8 @@ pub fn host(path: &str) -> PathBuf {
 
 pub struct File {
     pub f: fs::File,
+    /// The name the guest opened it by.
+    pub name: String,
 }
 
 impl File {

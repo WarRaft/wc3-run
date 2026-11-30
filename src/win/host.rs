@@ -191,6 +191,58 @@ pub fn gl_proc(name: &str) -> usize {
     unsafe { libc::dlsym(framework() as *mut _, n.as_ptr()) as usize }
 }
 
+/// Where the next replay block goes, for a debugger's watchpoint
+/// (`WC3RUN_FINDREPLAY=<frame>`: found then, and SIGTRAP raised).
+#[unsafe(no_mangle)]
+pub static mut WC3RUN_WATCH: u64 = 0;
+
+/// The replay being recorded in the guest's memory: its turns are blocks
+/// 0x1F (or 0x1E) then `22 04` and a checksum. The last of the longest
+/// run of them is where the game writes next.
+fn find_replay(frame: u64) {
+    let Some(at) = std::env::var("WC3RUN_FINDREPLAY").ok().and_then(|v| v.parse::<u64>().ok()) else { return };
+    if frame != at {
+        return;
+    }
+    let mut best: Option<(u32, u32)> = None; // (count, end)
+    for (s, e) in crate::mem::regions() {
+        if !crate::mem::readable(s, 1) {
+            continue;
+        }
+        let b = unsafe { crate::mem::slice(s, e - s) };
+        let (mut i, mut run, mut end) = (0usize, 0u32, 0usize);
+        while i + 7 < b.len() {
+            if b[i] == 0x22 && b[i + 1] == 4 && matches!(b[i + 6], 0x1E | 0x1F) {
+                let n = u16::from_le_bytes([b[i + 7], *b.get(i + 8).unwrap_or(&0)]) as usize;
+                // The turn after it, and its own checksum after that.
+                let next = i + 6 + 3 + n;
+                if b.get(next) == Some(&0x22) && b.get(next + 1) == Some(&4) {
+                    run += 1;
+                    end = next + 6;
+                    i = next;
+                    continue;
+                }
+            }
+            if run > best.map_or(0, |b| b.0) {
+                best = Some((run, s + end as u32));
+            }
+            run = 0;
+            i += 1;
+        }
+        if run > best.map_or(0, |b| b.0) {
+            best = Some((run, s + end as u32));
+        }
+    }
+    match best {
+        Some((n, end)) if n > 10 => {
+            log::info!("replay in memory: {n} turns, the next block at {end:#x}");
+            unsafe { WC3RUN_WATCH = end as u64 };
+            unsafe { libc::raise(libc::SIGTRAP) };
+        }
+        _ => log::warn!("no replay in memory"),
+    }
+}
+
 /// `WC3RUN_SCRIPT=<frame>:<action>;...`: input as the host window's events
 /// give it, at those frames (debugging, tests). Actions (logical pixels of
 /// the client area): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
@@ -272,6 +324,7 @@ fn shot(frame: u64) {
         log::info!("frame {frame}");
     }
     script(frame);
+    find_replay(frame);
     let Some(path) = std::env::var_os("WC3RUN_SHOT") else { return };
     let at = std::env::var("WC3RUN_SHOT_FRAME").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
     if frame == at {

@@ -632,7 +632,7 @@ pub fn get(name: &str) -> Imp {
                 Ok(f) => {
                     log::debug!("CreateFile({name}) → {}", path.display());
                     set_last_error(0);
-                    sync::add(Obj::File(Arc::new(Mutex::new(fs::File { f })))) as u64
+                    sync::add(Obj::File(Arc::new(Mutex::new(fs::File { f, name: name.clone() })))) as u64
                 }
                 Err(e) => {
                     log::debug!("CreateFile({name}) → {}: {e}", path.display());
@@ -655,6 +655,13 @@ pub fn get(name: &str) -> Imp {
         }),
         "WriteFile" => stdcall(5, |c| {
             let data = unsafe { mem::slice(c.arg(1), c.arg(2)) };
+            // WC3RUN_STACK_ON=<part of a name>: who writes it (the return
+            // addresses in the game's code on the guest's stack).
+            if let (Ok(want), Some(f)) = (std::env::var("WC3RUN_STACK_ON"), sync::file(c.arg(0))) {
+                if f.lock().unwrap().name.to_ascii_lowercase().contains(&want.to_ascii_lowercase()) {
+                    log::info!("WriteFile {} bytes to {}: {}", data.len(), f.lock().unwrap().name, super::guest_stack(c.esp, 200).join(" "));
+                }
+            }
             let n = match sync::file(c.arg(0)) {
                 Some(f) => f.lock().unwrap().write(data).unwrap_or(0),
                 None if sync::is(c.arg(0), "stdout") || sync::is(c.arg(0), "stderr") => {
