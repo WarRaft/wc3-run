@@ -147,6 +147,7 @@ struct State {
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
+static STACK_LIMIT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 /// A handle on the process's guest.
 pub struct Compat32(());
@@ -167,6 +168,9 @@ impl Compat32 {
             let stubs = mem::map(0x1000_0000, 0x1000, true)?;
             let thunks_at = mem::map(0x1001_0000, THUNKS, true)?;
             let stack = mem::map(0x1010_0000, STACK, false)?;
+            // The stack's lowest page a guard: overflowing faults.
+            unsafe { libc::mprotect(stack as usize as *mut _, 0x1000, libc::PROT_NONE) };
+            STACK_LIMIT.store(stack + 0x1000, std::sync::atomic::Ordering::Relaxed);
             let mut c = vec![0xCC; 0x100];
             c[ENTRY32 as usize..][..3].copy_from_slice(&[0xFF, 0xD1, 0xEA]);
             c[ENTRY32 as usize + 3..][..4].copy_from_slice(&(stubs + BACK).to_le_bytes());
@@ -202,6 +206,11 @@ impl Cpu for Compat32 {
         let fs = os::ldt(teb_descriptor(teb))?;
         STATE.lock().unwrap().as_mut().unwrap().fs = fs;
         Ok(())
+    }
+
+    fn stack(&self) -> (u32, u32) {
+        let top = STATE.lock().unwrap().as_ref().unwrap().stack_top + 16;
+        (STACK_LIMIT.load(std::sync::atomic::Ordering::Relaxed), top)
     }
 
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32> {

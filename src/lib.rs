@@ -2,4 +2,7 @@
 //! host, replacing it a function at a time. See the README.
 
 pub mod cpu;
+pub mod loader;
 pub mod mem;
+pub mod pe;
+pub mod win;

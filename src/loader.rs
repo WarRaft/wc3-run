@@ -1,0 +1,238 @@
+//! Loads PE modules into the guest: the game's own (`War3.exe`, `Game.dll`,
+//! `Storm.dll` ... found in the game's folders) mapped at their bases,
+//! relocated, their imports bound; the system's DLLs are ours (`win`).
+
+use crate::cpu::Cpu;
+use crate::{mem, pe, win};
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Mutex;
+
+pub struct Module {
+    /// The file's name, lowercase (`game.dll`).
+    pub name: String,
+    pub path: PathBuf,
+    pub base: u32,
+    pub size: u32,
+    pub entry: u32,
+    pub dll: bool,
+    exports: HashMap<String, u32>,
+    ordinals: HashMap<u32, u32>,
+}
+
+struct Loader {
+    dirs: Vec<PathBuf>,
+    modules: Vec<Module>,
+}
+
+static LOADER: Mutex<Loader> = Mutex::new(Loader { dirs: Vec::new(), modules: Vec::new() });
+
+/// A folder the game's modules are looked for in.
+pub fn add_dir(dir: impl Into<PathBuf>) {
+    LOADER.lock().unwrap().dirs.push(dir.into());
+}
+
+/// A module's file name from a path as the guest gives it, lowercase.
+fn file_name(name: &str) -> String {
+    let n = name.rsplit(['\\', '/']).next().unwrap_or(name).to_ascii_lowercase();
+    if n.contains('.') { n } else { n + ".dll" }
+}
+
+/// The module of the game's named `name` (a path or a name), loaded with
+/// what it imports and initialized (`DllMain`) if it wasn't; its base.
+/// `Ok(None)`: no such file of the game's.
+pub fn load(cpu: &mut dyn Cpu, name: &str) -> Result<Option<u32>, String> {
+    let mut inits = Vec::new();
+    let base = {
+        let mut l = LOADER.lock().unwrap();
+        l.load(cpu, &file_name(name), &mut inits)?
+    };
+    for (entry, base, name) in inits {
+        log::debug!("DllMain {name}");
+        if cpu.call(entry, &[base, 1, 0]) == 0 {
+            return Err(format!("{name}: DllMain failed"));
+        }
+    }
+    Ok(base)
+}
+
+/// A loaded module's base by its name (`GetModuleHandle`).
+pub fn find(name: &str) -> Option<u32> {
+    let n = file_name(name);
+    LOADER.lock().unwrap().modules.iter().find(|m| m.name == n).map(|m| m.base)
+}
+
+/// A loaded module's entry point (0: none).
+pub fn entry(base: u32) -> Option<u32> {
+    LOADER.lock().unwrap().modules.iter().find(|m| m.base == base).map(|m| m.entry)
+}
+
+/// A loaded module's path.
+pub fn path(base: u32) -> Option<PathBuf> {
+    LOADER.lock().unwrap().modules.iter().find(|m| m.base == base).map(|m| m.path.clone())
+}
+
+/// A loaded module's export, by name or `#ordinal` (`GetProcAddress`).
+pub fn export(base: u32, name: &str) -> Option<u32> {
+    let l = LOADER.lock().unwrap();
+    let m = l.modules.iter().find(|m| m.base == base)?;
+    match name.strip_prefix('#') {
+        Some(o) => m.ordinals.get(&o.parse().ok()?).copied(),
+        None => m.exports.get(name).copied(),
+    }
+}
+
+/// `Game.dll+0x1234` for a guest address in a module of the game's.
+pub fn describe(addr: u32) -> String {
+    let l = LOADER.lock().unwrap();
+    match l.modules.iter().find(|m| addr >= m.base && addr - m.base < m.size) {
+        Some(m) => format!("{}+{:#x}", m.name, addr - m.base),
+        None => format!("{addr:#x}"),
+    }
+}
+
+impl Loader {
+    fn find_file(&self, name: &str) -> Option<PathBuf> {
+        self.dirs.iter().find_map(|d| {
+            std::fs::read_dir(d).ok()?.flatten().find(|e| e.file_name().to_string_lossy().to_ascii_lowercase() == name).map(|e| e.path())
+        })
+    }
+
+    fn load(&mut self, cpu: &mut dyn Cpu, name: &str, inits: &mut Vec<(u32, u32, String)>) -> Result<Option<u32>, String> {
+        if let Some(m) = self.modules.iter().find(|m| m.name == name) {
+            return Ok(Some(m.base));
+        }
+        let Some(path) = self.find_file(name) else { return Ok(None) };
+        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let pe = pe::parse(&bytes).map_err(|e| format!("{name}: {e}"))?;
+
+        let base = match mem::map_at(pe.image_base, pe.image_size, true) {
+            Ok(()) => pe.image_base,
+            Err(_) => mem::map(0, pe.image_size, true).map_err(|e| format!("{name}: {e}"))?,
+        };
+        unsafe {
+            mem::write(base, &bytes[..pe.headers_size as usize]);
+            for s in &pe.sections {
+                let raw = &bytes[s.raw as usize..][..s.raw_size.min(s.virtual_size.max(s.raw_size)) as usize];
+                mem::write(base + s.va, raw);
+            }
+        }
+        log::info!("{name} at {base:#x}{}", if base != pe.image_base { " (relocated)" } else { "" });
+        if base != pe.image_base {
+            relocate(&pe, base, base.wrapping_sub(pe.image_base)).map_err(|e| format!("{name}: {e}"))?;
+        }
+        if pe.dirs.get(pe::DIR_TLS).is_some_and(|d| d.0 != 0) {
+            log::warn!("{name} has TLS data (not set up yet)");
+        }
+        let (exports, ordinals) = exports(&pe, base);
+        self.modules.push(Module {
+            name: name.to_string(),
+            path,
+            base,
+            size: pe.image_size,
+            entry: if pe.entry != 0 { base + pe.entry } else { 0 },
+            dll: pe.dll,
+            exports,
+            ordinals,
+        });
+        self.bind(cpu, &pe, base, name, inits)?;
+        if pe.dll && pe.entry != 0 {
+            inits.push((base + pe.entry, base, name.to_string()));
+        }
+        Ok(Some(base))
+    }
+
+    /// Fills the import address tables: the game's modules loaded (their
+    /// exports), the system's functions ours.
+    fn bind(&mut self, cpu: &mut dyn Cpu, pe: &pe::Pe, base: u32, name: &str, inits: &mut Vec<(u32, u32, String)>) -> Result<(), String> {
+        let Some(&(rva, _)) = pe.dirs.get(pe::DIR_IMPORT) else { return Ok(()) };
+        if rva == 0 {
+            return Ok(());
+        }
+        let mut d = base + rva;
+        loop {
+            let (oft, dll_rva, ft) = unsafe { (mem::read_u32(d), mem::read_u32(d + 12), mem::read_u32(d + 16)) };
+            if dll_rva == 0 && ft == 0 {
+                break;
+            }
+            let dll = file_name(&unsafe { mem::read_cstr(base + dll_rva) });
+            let game = self.load(cpu, &dll, inits)?;
+            let (mut lookup, mut iat) = (base + if oft != 0 { oft } else { ft }, base + ft);
+            loop {
+                let e = unsafe { mem::read_u32(lookup) };
+                if e == 0 {
+                    break;
+                }
+                let sym = if e & 0x8000_0000 != 0 { format!("#{}", e & 0xFFFF) } else { unsafe { mem::read_cstr(base + e + 2) } };
+                let addr = match game {
+                    Some(m) => {
+                        let m = self.modules.iter().find(|x| x.base == m).unwrap();
+                        let found = match sym.strip_prefix('#') {
+                            Some(o) => m.ordinals.get(&o.parse().unwrap()).copied(),
+                            None => m.exports.get(&sym).copied(),
+                        };
+                        found.ok_or_else(|| format!("{name}: {dll} has no {sym}"))?
+                    }
+                    None => win::import(cpu, &dll, &sym).map_err(|e| format!("{name}: {dll}!{sym}: {e}"))?,
+                };
+                unsafe { mem::write_u32(iat, addr) };
+                lookup += 4;
+                iat += 4;
+            }
+            d += 20;
+        }
+        Ok(())
+    }
+}
+
+fn relocate(pe: &pe::Pe, base: u32, delta: u32) -> Result<(), String> {
+    let Some(&(rva, size)) = pe.dirs.get(pe::DIR_RELOC) else { return Err("not at its base and no relocations".into()) };
+    if rva == 0 {
+        return Err("not at its base and no relocations".into());
+    }
+    let (mut b, end) = (base + rva, base + rva + size);
+    while b < end {
+        let (page, len) = unsafe { (mem::read_u32(b), mem::read_u32(b + 4)) };
+        if len < 8 {
+            break;
+        }
+        for i in 0..(len - 8) / 2 {
+            let e = unsafe { mem::read_u16(b + 8 + 2 * i) };
+            match e >> 12 {
+                0 => {}
+                3 => unsafe {
+                    let at = base + page + (e & 0xFFF) as u32;
+                    mem::write_u32(at, mem::read_u32(at).wrapping_add(delta));
+                },
+                t => return Err(format!("relocation type {t}")),
+            }
+        }
+        b += len;
+    }
+    Ok(())
+}
+
+fn exports(pe: &pe::Pe, base: u32) -> (HashMap<String, u32>, HashMap<u32, u32>) {
+    let (mut names, mut ordinals) = (HashMap::new(), HashMap::new());
+    let Some(&(rva, _)) = pe.dirs.get(pe::DIR_EXPORT) else { return (names, ordinals) };
+    if rva == 0 {
+        return (names, ordinals);
+    }
+    let d = base + rva;
+    unsafe {
+        let (ord_base, nfuncs, nnames) = (mem::read_u32(d + 16), mem::read_u32(d + 20), mem::read_u32(d + 24));
+        let (funcs, name_ptrs, name_ords) = (base + mem::read_u32(d + 28), base + mem::read_u32(d + 32), base + mem::read_u32(d + 36));
+        for i in 0..nfuncs {
+            let f = mem::read_u32(funcs + 4 * i);
+            if f != 0 {
+                ordinals.insert(ord_base + i, base + f);
+            }
+        }
+        for i in 0..nnames {
+            let n = mem::read_cstr(base + mem::read_u32(name_ptrs + 4 * i));
+            let o = mem::read_u16(name_ords + 2 * i) as u32;
+            names.insert(n, base + mem::read_u32(funcs + 4 * o));
+        }
+    }
+    (names, ordinals)
+}

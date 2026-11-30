@@ -47,6 +47,10 @@ pub trait Cpu {
     /// The guest thread's TEB (what FS points to while the guest runs).
     fn set_teb(&mut self, teb: u32) -> io::Result<()>;
 
+    /// The guest thread's stack: its limit (lowest) and base (top), for
+    /// the TEB.
+    fn stack(&self) -> (u32, u32);
+
     /// Guest code that calls `handler`: its address. `pop`: the bytes of
     /// arguments it pops on return (`stdcall`), 0 for `cdecl`.
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32>;
@@ -54,6 +58,7 @@ pub trait Cpu {
 
 /// The process's guest, on the backend for this machine.
 pub fn new() -> io::Result<impl Cpu> {
+    mem::reserve()?;
     compat32::Compat32::new()
 }
 

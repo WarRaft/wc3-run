@@ -29,6 +29,7 @@ its code as the **guest**:
 |---|---|---|
 | `cpu` | runs the guest's x86 code | the trait `Cpu` |
 | `mem` | the guest's memory: guest address `a` is host address `a` | `u32` addresses |
+| `pe` | a PE image's headers | bytes |
 | `loader` | `Game.dll`, `war3.exe` mapped, relocated, imports bound | `mem` |
 | `win` | the Windows API the game imports, in Rust | thunks |
 | `game` | the game's functions replaced | hooks |
@@ -88,8 +89,18 @@ sets the FPU's precision) to be saved and restored on each switch.
    a window procedure, `qsort`'s comparison), nested as deep as needed.
    A call to the host costs ~90 ns on the Intel i7 (an empty guest function
    ~1 ns; `examples/switch_cost.rs`, also run in CI under Rosetta 2).
-4. **Loader** — `war3.exe` and `Game.dll` mapped, relocated, imports bound
-   to thunks; the entry point run until the first missing import.
+4. **Loader** — done: `wc3-run <War3.exe>`. The guest's range
+   (0x100000..0xFFF00000) is reserved at start, before the host's malloc
+   can land in it, and handed out by `mem` as `VirtualAlloc` does. The
+   game's modules (`loader`, found in the exe's folder) are mapped at their
+   bases (relocated if taken), their imports bound: the game's to each
+   other's exports, the system's to `win`'s thunks; `DllMain`s run, then
+   the entry point, on a TEB/PEB of ours. A system function not written
+   yet says so and stops:
+   `missing: kernel32.dll!InitializeCriticalSection(...) called from
+   storm.dll+0x23823` (War3.exe, Storm.dll, mss32.dll at their bases;
+   Storm's `DllMain` the first guest code to run). `WC3RUN_TRACE=1` logs
+   every call to the ones written.
 5. **The API** — files, time, threads, window and input, then D3D8 (to
    wgpu) or the OpenGL path (`-opengl`), sound (`mss32`), `Storm.dll`
    (storm-rs), network — until the main menu, then a map.

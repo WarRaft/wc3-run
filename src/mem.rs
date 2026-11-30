@@ -3,24 +3,114 @@
 //! Every backend keeps the guest's memory at the same host addresses as the
 //! guest sees (guest address `a` is host address `a`), so a host pointer to
 //! guest memory is `a as *mut T` whatever runs the guest's code.
+//!
+//! The guest's range is reserved at once ([`reserve`], before anything of
+//! the host's can land in it) and handed out from here, as `VirtualAlloc`
+//! does: pages, regions 64 KB aligned when the place is ours to choose.
 
+use std::collections::BTreeMap;
 use std::io;
+use std::sync::Mutex;
 
-/// Maps `len` bytes for the guest at `at` (a hint: the system may move it,
-/// but never above 4 GB); readable, writable and, if `exec`, executable.
-pub fn map(at: u32, len: u32, exec: bool) -> io::Result<u32> {
-    let prot = libc::PROT_READ | libc::PROT_WRITE | if exec { libc::PROT_EXEC } else { 0 };
+/// The guest's range (below: the system's malloc metadata; the first
+/// 64 KB stay unmapped as on Windows).
+pub const LOW: u32 = 0x0010_0000;
+pub const HIGH: u32 = 0xFFF0_0000;
+const PAGE: u32 = 0x1000;
+const GRANULE: u32 = 0x1_0000;
+
+/// Regions handed out: start → end.
+static USED: Mutex<Option<BTreeMap<u32, u32>>> = Mutex::new(None);
+
+/// Reserves the guest's range (once; later calls do nothing).
+pub fn reserve() -> io::Result<()> {
+    let mut used = USED.lock().unwrap();
+    if used.is_some() {
+        return Ok(());
+    }
+    let len = (HIGH - LOW) as usize;
+    let p = unsafe { libc::mmap(LOW as usize as *mut _, len, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
+    if p == libc::MAP_FAILED {
+        return Err(io::Error::last_os_error());
+    }
+    if p as usize != LOW as usize {
+        unsafe { libc::munmap(p, len) };
+        return Err(io::Error::other(format!("the guest's range {LOW:#x}..{HIGH:#x} is taken (got {p:?})")));
+    }
+    *used = Some(BTreeMap::new());
+    Ok(())
+}
+
+fn prot(exec: bool) -> i32 {
+    libc::PROT_READ | libc::PROT_WRITE | if exec { libc::PROT_EXEC } else { 0 }
+}
+
+fn round_up(x: u32, to: u32) -> u32 {
+    x.div_ceil(to) * to
+}
+
+fn free(used: &BTreeMap<u32, u32>, at: u32, len: u32) -> bool {
+    at >= LOW
+        && at.checked_add(len).is_some_and(|end| end <= HIGH)
+        && used.range(..at + len).next_back().is_none_or(|(_, &e)| e <= at)
+}
+
+/// Maps `len` bytes (zeroed) for the guest at `at` exactly; an error if
+/// any of it is taken.
+pub fn map_at(at: u32, len: u32, exec: bool) -> io::Result<()> {
+    reserve()?;
+    let mut used = USED.lock().unwrap();
+    let used = used.as_mut().unwrap();
+    let (at, len) = (at / PAGE * PAGE, round_up(len + at % PAGE, PAGE));
+    if !free(used, at, len) {
+        return Err(io::Error::other(format!("{at:#x}..{:#x} is taken", at as u64 + len as u64)));
+    }
     let p = unsafe {
-        libc::mmap(at as usize as *mut _, len as usize, prot, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0)
+        libc::mmap(at as usize as *mut _, len as usize, prot(exec), libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_FIXED, -1, 0)
     };
     if p == libc::MAP_FAILED {
         return Err(io::Error::last_os_error());
     }
-    if p as usize + len as usize > 1 << 32 {
-        unsafe { libc::munmap(p, len as usize) };
-        return Err(io::Error::other(format!("mapped above 4 GB at {p:?}")));
+    used.insert(at, at + len);
+    Ok(())
+}
+
+/// Maps `len` bytes (zeroed) for the guest at `at` if it's free, else
+/// wherever there's room (`at` 0: anywhere); where.
+pub fn map(at: u32, len: u32, exec: bool) -> io::Result<u32> {
+    reserve()?;
+    let len = round_up(len, PAGE);
+    let at = {
+        let used = USED.lock().unwrap();
+        let used = used.as_ref().unwrap();
+        if at != 0 && free(used, at, len) {
+            at
+        } else {
+            let mut a = LOW;
+            for (&s, &e) in used.iter() {
+                if a + len <= s {
+                    break;
+                }
+                a = a.max(round_up(e, GRANULE));
+            }
+            if !free(used, a, len) {
+                return Err(io::Error::other(format!("no room for {len:#x} bytes")));
+            }
+            a
+        }
+    };
+    map_at(at, len, exec)?;
+    Ok(at)
+}
+
+/// Gives back a region from [`map`] or [`map_at`] (the reservation kept).
+pub fn unmap(at: u32) {
+    let mut used = USED.lock().unwrap();
+    if let Some(end) = used.as_mut().and_then(|u| u.remove(&at)) {
+        unsafe {
+            libc::mmap(at as usize as *mut _, (end - at) as usize, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_FIXED, -1, 0)
+        };
     }
-    Ok(p as usize as u32)
 }
 
 /// Copies `bytes` into the guest's memory at `at`.
@@ -31,10 +121,37 @@ pub unsafe fn write(at: u32, bytes: &[u8]) {
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), at as usize as *mut u8, bytes.len()) }
 }
 
-/// Reads a `u32` from the guest's memory.
-///
+/// # Safety
+/// `at..at + 4` must be mapped and writable.
+pub unsafe fn write_u32(at: u32, v: u32) {
+    unsafe { (at as usize as *mut u32).write_unaligned(v) }
+}
+
 /// # Safety
 /// `at..at + 4` must be mapped.
 pub unsafe fn read_u32(at: u32) -> u32 {
     unsafe { (at as usize as *const u32).read_unaligned() }
+}
+
+/// # Safety
+/// `at..at + 2` must be mapped.
+pub unsafe fn read_u16(at: u32) -> u16 {
+    unsafe { (at as usize as *const u16).read_unaligned() }
+}
+
+/// A NUL-terminated byte string at `at` (Latin-1 to `String`).
+///
+/// # Safety
+/// The string must be mapped up to its NUL.
+pub unsafe fn read_cstr(at: u32) -> String {
+    let s = unsafe { std::ffi::CStr::from_ptr(at as usize as *const libc::c_char) };
+    s.to_bytes().iter().map(|&b| b as char).collect()
+}
+
+/// A guest slice.
+///
+/// # Safety
+/// `at..at + len` must be mapped, and not changed while the slice lives.
+pub unsafe fn slice<'a>(at: u32, len: u32) -> &'a [u8] {
+    unsafe { std::slice::from_raw_parts(at as usize as *const u8, len as usize) }
 }
