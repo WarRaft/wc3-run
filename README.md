@@ -156,8 +156,7 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    packed formats, A8R8G8B8, DXT). Caps: a fixed-function device with no
    shaders, so the game skins on the CPU. Winding is the same to both
    (what's clockwise on the screen), not flipped. The minimap stays black
-   on D3D8 (not found yet); the game reads nothing back from the back
-   buffer. Debugging: `WC3RUN_GLCHECK=1` (GL errors after draws),
+   on D3D8 (not found yet). Debugging: `WC3RUN_GLCHECK=1` (GL errors after draws),
    `WC3RUN_TEXLOG=1` (texture uploads), `WC3RUN_DRAWLOG=<texture>` (the
    whole state when that texture is drawn).
    no network
