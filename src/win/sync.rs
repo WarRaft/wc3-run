@@ -153,7 +153,6 @@ fn signaled(o: &mut Obj, me: u32, take: bool) -> bool {
 pub const WAIT_TIMEOUT: u32 = 0x102;
 pub const WAIT_FAILED: u32 = 0xFFFF_FFFF;
 
-/// `WaitForMultipleObjects`: `WAIT_OBJECT_0 + i`, `WAIT_TIMEOUT`.
 /// The guest's return address of the wait being made (for the log of one
 /// that waits long).
 thread_local! {
@@ -181,6 +180,7 @@ pub fn tracing() -> bool {
     *ON.get_or_init(|| std::env::var_os("WC3RUN_TRACE_SYNC").is_some())
 }
 
+/// `WaitForMultipleObjects`: `WAIT_OBJECT_0 + i`, `WAIT_TIMEOUT`.
 pub fn wait(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
     let r = wait_(handles, all, timeout_ms);
     if tracing() {
