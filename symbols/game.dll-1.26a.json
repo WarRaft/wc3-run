@@ -36,6 +36,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F192620",
+      "name": "Grid_CellOf",
+      "conv": "thiscall",
+      "about": "(this, &a, &b, out a, out b): ((a - this+0x48) * this+0x70, (b - this+0x44) * this+0x74) as integers (SoftFloat_ToInt), each written, then clamped to [0, this+0x60 - 1], [0, this+0x6c - 1] (a negative 0). Pops 16.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2DC050",
       "name": "DebugBreak",
       "conv": "(I)V",
@@ -902,6 +910,14 @@
       "conv": "(IIB)Hunit;",
       "status": "known",
       "source": "native"
+    },
+    {
+      "at": "0x6F38B0B0",
+      "name": "Ray_PointAt",
+      "conv": "thiscall",
+      "about": "(this, out, &s): out = this's origin (+0x78, +0x7c) + this's direction (+0x80, +0x84) * s. Pops 8. The most called of the simulation's vector work (900,000 SoftFloat_Mul calls in a game of 1500 turns).",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F3B2600",
@@ -9094,6 +9110,83 @@
       "conv": "fastcall",
       "about": "(ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub).",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F463E20",
+      "name": "String_Unescape",
+      "about": "A string's escapes (\\ ' \" r n b f t) made characters; any other escape loops forever (the lexer refuses them first).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F466330",
+      "name": "JassLex_Decimal",
+      "conv": "thiscall",
+      "about": "An integer literal: digits into 32 bits, wrapping (2147483648 is -2147483648, 12345678901234567890 -350287150).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F466370",
+      "name": "JassLex_Octal",
+      "conv": "thiscall",
+      "about": "A literal with a leading 0: from the second character, v * 8 + digit, wrapping (the token's pattern refuses 8 and 9).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4663B0",
+      "name": "JassLex_Hex",
+      "conv": "thiscall",
+      "about": "(the first digit's index: 2 for 0x, 1 for $): v * 16 + digit, wrapping. Pops 4.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F466450",
+      "name": "JassLex_Rawcode",
+      "conv": "thiscall",
+      "about": "'...': an escape (\\ then b t n f r \" ' \\ ; \\u and four hex digits, though the token's pattern refuses it) its character; one character its byte (signed); else four bytes, each signed, added shifted (a byte past 0x7f borrows from the one before).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F466690",
+      "name": "JassLex_Real",
+      "conv": "thiscall",
+      "about": "A real literal: the integer part's digits and the fraction's into 32-bit integers, and 10 to the fraction's length, each wrapping; int + frac / 10^n in software floats (2147483648.0 is -2147483648, 3.14159265358979 -1.492).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F466770",
+      "name": "JassLex_String",
+      "conv": "thiscall",
+      "about": "A string literal: its quotes cut, the text kept (0x6f454930).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47D5D0",
+      "name": "Vec4_Mul",
+      "conv": "fastcall",
+      "about": "(out, a, stack b): out = a * b componentwise, four floats, all read first (the fourth computed first). Pops 4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F493D90",
+      "name": "Vec2_Length",
+      "about": "(EAX out, ESI a 2D vector, stack): its length by SoftFloat_Sqrt, then 0x6f493d20 (not yet read through).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49B050",
+      "name": "Vec2_LengthClamped",
+      "about": "(ESI a 2D vector, EBX its length's out): the length sqrt(x*x + y*y) written; past 1.0 (x87 compare) the vector times SoftFloat_Reciprocal of it. EAX = EBX.",
+      "status": "replaced",
       "source": "manual"
     },
     {

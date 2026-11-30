@@ -1,0 +1,25 @@
+# One literal in place of `risky`'s 0 a line: what Game.dll 1.26 made of
+# it (its value, or `refused`: the script didn't load), as run by
+# tests/maps/literals.sh. The editor's lexer (jass-rs) reads them alike.
+7	7
+08	refused
+09	refused
+0189	refused
+'ab'	refused
+'abc'	refused
+'abcde'	refused
+''	refused
+'\n'	10
+'\t'	9
+'\\'	92
+'\''	39
+'\q'	refused
+'A'	refused
+'ab\'	refused
+StringLength("a\'b")	3
+StringLength("a\qb")	refused
+12345678901234567890	-350287150
+R2I(1e5)	refused
+0x	refused
+$	refused
+"x\"	refused

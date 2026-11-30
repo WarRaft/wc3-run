@@ -12,6 +12,7 @@ pub mod random;
 pub mod softfloat;
 pub mod softmath;
 pub mod strings;
+pub mod vectors;
 
 use crate::cpu::Cpu;
 use crate::{hook, loader, mem};
@@ -83,6 +84,10 @@ fn all() -> Vec<Replacement> {
         strings::SUB_STRING_N,
         strings::STRING_LENGTH_N,
         strings::STRING_CASE_N,
+        vectors::RAY_POINT,
+        vectors::GRID_CELL,
+        vectors::VEC4_MUL,
+        vectors::LENGTH_CLAMPED,
     ]
 }
 
@@ -111,7 +116,29 @@ fn log_counts_every(secs: u64) {
         std::thread::sleep(std::time::Duration::from_secs(secs));
         let line: Vec<String> = counts().iter().map(|(n, c)| format!("{n} {c}")).collect();
         log::info!("calls: {}", line.join(", "));
+        log_callers();
     });
+}
+
+/// `WC3RUN_CALLERS=SoftFloat_Sqrt,...`: where those are called from, the
+/// most first, logged with the counts (finding what to replace next).
+fn callers_traced(name: &str) -> bool {
+    std::env::var("WC3RUN_CALLERS").is_ok_and(|v| v.split(',').any(|n| n == name))
+}
+
+static CALLERS: std::sync::Mutex<Option<std::collections::HashMap<(&'static str, u32), u64>>> = std::sync::Mutex::new(None);
+
+fn note_caller(name: &'static str, ret: u32) {
+    *CALLERS.lock().unwrap().get_or_insert_with(Default::default).entry((name, ret)).or_default() += 1;
+}
+
+fn log_callers() {
+    let map = CALLERS.lock().unwrap().clone().unwrap_or_default();
+    let mut v: Vec<_> = map.into_iter().collect();
+    v.sort_by(|a, b| b.1.cmp(&a.1));
+    for ((name, ret), n) in v.into_iter().take(40) {
+        log::info!("caller of {name}: {} {n}", loader::describe(ret));
+    }
 }
 
 /// The replacements put in once Game.dll is loaded (called after loads).
@@ -151,8 +178,12 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         }
         let h = r.handler;
         let count = counter(r.name);
+        let traced = callers_traced(r.name);
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if traced {
+                note_caller(r.name, unsafe { mem::read_u32(c.esp) });
+            }
             h(c)
         });
         match hook::replace(cpu, r.at, r.pop, handler) {

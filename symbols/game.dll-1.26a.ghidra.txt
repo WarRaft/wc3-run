@@ -2,6 +2,7 @@ ShowStartupError 0x6f0068c0 f
 Product_Detect 0x6f009920 f
 Product_ReadKeys 0x6f009950 f
 Random_Next 0x6f011390 f
+Grid_CellOf 0x6f192620 f
 jass_DebugBreak 0x6f2dc050 f
 jass_DisplayText 0x6f2dc060 f
 jass_DisplayTextI 0x6f2dc070 f
@@ -126,6 +127,7 @@ jass_SetUnitsFlee 0x6f2e3260 f
 jass_SetGroupsFlee 0x6f2e32a0 f
 jass_SetSlowChopping 0x6f2e32e0 f
 jass_GetCreepCamp 0x6f2e3d50 f
+Ray_PointAt 0x6f38b0b0 f
 jass_ConvertRace 0x6f3b2600 f
 jass_ConvertAllianceType 0x6f3b2610 f
 jass_ConvertRacePref 0x6f3b2620 f
@@ -1296,6 +1298,16 @@ jass_GetCameraEyePositionLoc 0x6f3d3ee0 f
 jass_ExecuteFunc 0x6f3d3f30 f
 jass_SetTeams 0x6f3d4000 f
 Jass_RegisterNative 0x6f455110 f
+String_Unescape 0x6f463e20 f
+JassLex_Decimal 0x6f466330 f
+JassLex_Octal 0x6f466370 f
+JassLex_Hex 0x6f4663b0 f
+JassLex_Rawcode 0x6f466450 f
+JassLex_Real 0x6f466690 f
+JassLex_String 0x6f466770 f
+Vec4_Mul 0x6f47d5d0 f
+Vec2_Length 0x6f493d90 f
+Vec2_LengthClamped 0x6f49b050 f
 String_Chars 0x6f4c4630 f
 String_Sub 0x6f4c60b0 f
 Replay_RecordMessage 0x6f537aa0 f

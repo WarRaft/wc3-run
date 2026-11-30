@@ -131,6 +131,36 @@ pub fn call_this(cpu: &mut dyn Cpu, func: u32, this: u32) -> u32 {
     call_fast(cpu, func, this, 0, &[])
 }
 
+/// Registers a guest function is called with (besides the stack).
+#[derive(Default, Clone, Copy)]
+pub struct Regs32 {
+    pub ecx: u32,
+    pub edx: u32,
+    pub ebx: u32,
+    pub esi: u32,
+    pub edi: u32,
+}
+
+/// A guest function of registers of its own choosing (the game's own
+/// conventions: ESI a vector, EBX the result ...), then the stack; the
+/// caller's EBX, ESI, EDI, EBP kept.
+pub fn call_regs(cpu: &mut dyn Cpu, func: u32, r: Regs32, args: &[u32]) -> u32 {
+    // push ebx; push esi; push edi; push ebp; mov ebp, esp; push args...;
+    // mov ebx/esi/edi/ecx/edx; mov eax, func; call eax; mov esp, ebp;
+    // pop ebp; pop edi; pop esi; pop ebx; ret
+    let mut c = vec![0x53, 0x56, 0x57, 0x55, 0x8B, 0xEC];
+    for a in args.iter().rev() {
+        c.push(0x68);
+        c.extend(a.to_le_bytes());
+    }
+    for (op, v) in [(0xBB, r.ebx), (0xBE, r.esi), (0xBF, r.edi), (0xB9, r.ecx), (0xBA, r.edx), (0xB8, func)] {
+        c.push(op);
+        c.extend(v.to_le_bytes());
+    }
+    c.extend([0xFF, 0xD0, 0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
+    run_stub(cpu, &c)
+}
+
 /// A `fastcall` (or `thiscall`) guest function: ECX, EDX, then the stack;
 /// whether it pops its arguments or not (the stack is put back either way).
 pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32]) -> u32 {

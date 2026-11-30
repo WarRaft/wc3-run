@@ -272,6 +272,24 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    Preload file, and `tests/maps/compare.sh` runs it with Game.dll's own
    functions and with ours and compares the files.
 
+   | Vectors: a point along a ray, a position's grid cell, a 4-vector's product, a 2D vector's length (made at most 1) | +0x38b0b0, +0x192620, +0x47d5d0, +0x49b050 | 100,000 states of memory each (results over operands too; registers of the game's own choosing: `hook::call_regs`); the replay (they're called 240,000, 164,000, 47,000, 3,900 times in it) |
+
+   `WC3RUN_CALLERS=SoftFloat_Mul,...` logs where those are called from,
+   the most first: how the vector functions were found (the most called
+   callers of the arithmetic).
+
+   The game's own reading of scripts is checked the same way, for the
+   editor's lexer and linter (jass-rs, parser-rs) to read them as it does:
+   `tests/maps/literals` prints what the game made of every kind of
+   literal, and `tests/maps/literals.sh` puts one literal at a time in its
+   script (`wc3-run map-script`), the ones the editor may call errors,
+   and says whether the game reads it and as what
+   (`tests/maps/literals/variants.txt`). What it found: integers wrap at
+   32 bits (`2147483648` is -2147483648); a real's integer part, its
+   fraction's digits and 10 to their count wrap too (`3.14159265358979` is
+   -1.492); `'\n'`, `'\''`, `'\\'` are rawcodes of one character, and a
+   string's `\'` a quote; `08`, `'ab'`, `'\u0041'`, `"\q"`, `1e5` are refused.
+
    `WC3RUN_COUNTS=<s>` logs each replacement's calls every that many
    seconds (from the game, not the checks; a replacement calling another
    in Rust doesn't count it). The Wine replay's 1500 turns: Mul 4.2
