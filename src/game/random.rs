@@ -16,6 +16,13 @@ const TABLE: u32 = 0x6F95_3650;
 
 /// One step on a generator's state (value, offsets); the new state.
 pub fn step(value: u32, offsets: u32) -> (u32, u32) {
+    step_with(value, offsets, |o| unsafe { mem::read_u32(TABLE + o) })
+}
+
+/// The step with the table's words from `t` (a byte offset into it): the
+/// guest's, or a test's (tests/matching.rs: against the byte-matched
+/// original, matching/src/random.cpp).
+pub fn step_with(value: u32, offsets: u32, t: impl Fn(u32) -> u32) -> (u32, u32) {
     let back = |o: u32, by: i32, wrap: i32| {
         let v = o as i32 - by;
         (if v < 0 { v + wrap } else { v }) as u32
@@ -24,7 +31,6 @@ pub fn step(value: u32, offsets: u32) -> (u32, u32) {
     let c = back(offsets >> 16 & 0xFF, 0xC, 0xD4);
     let p = back(offsets >> 8 & 0xFF, 0x18, 0xEC);
     let q = back(offsets & 0xFF, 0x1C, 0xF4);
-    let t = |o: u32| unsafe { mem::read_u32(TABLE + o) };
     let mix = t(p).rotate_left(3) ^ t(c).rotate_left(2) ^ t(q) ^ t(d).rotate_left(1);
     (value.wrapping_add(mix), d << 24 | c << 16 | p << 8 | q)
 }

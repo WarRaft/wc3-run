@@ -1,4 +1,9 @@
 fn main() {
+    // Game.dll's functions matched byte for byte (matching/src), built for
+    // the host: the Rust replacements are checked against them
+    // (tests/matching.rs).
+    println!("cargo:rerun-if-changed=matching/src");
+    cc::Build::new().cpp(true).file("matching/src/host.cpp").flag_if_supported("-w").compile("matched");
     // The guest (Game.dll, 32-bit) needs the low 4 GB. macOS gives a
     // 64-bit program a 4 GB __PAGEZERO there; shrink it and put the
     // image above 4 GB (as Wine does).

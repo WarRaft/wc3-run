@@ -2332,6 +2332,7 @@ dependencies = [
 name = "wc3-run"
 version = "0.0.0"
 dependencies = [
+ "cc",
  "cpal",
  "crc32fast",
  "env_logger",

@@ -17,11 +17,12 @@ fn main() {
         Some("map-script") if args.len() == 5 || args.len() == 6 && args[5] == "all" => {
             map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4]), args.len() == 6)
         }
+        Some("dis") if args.len() == 2 => dis(Path::new(&args[1])),
         Some("contract") if args.len() == 2 => contract(Path::new(&args[1]), false),
         Some("contract") if args.len() == 3 && args[2] == "all" => contract(Path::new(&args[1]), true),
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" && exe != "contract" => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" && exe != "contract" && exe != "dis" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <War3.exe> [the game's arguments]
@@ -313,5 +314,21 @@ fn contract(dll: &Path, all: bool) -> Result<(), String> {
         bad += (r.problems > 0) as usize;
     }
     println!("{} functions, {bad} with something to look at", reports.len());
+    Ok(())
+}
+
+/// A file of 32-bit x86 code, an instruction a line (Intel syntax, its
+/// addresses from 0): for the matching scripts.
+fn dis(file: &Path) -> Result<(), String> {
+    use iced_x86::{Decoder, DecoderOptions, Formatter, IntelFormatter};
+    let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let mut d = Decoder::with_ip(32, &bytes, 0, DecoderOptions::NONE);
+    let mut f = IntelFormatter::new();
+    let mut s = String::new();
+    for i in d.iter() {
+        s.clear();
+        f.format(&i, &mut s);
+        println!("{s}");
+    }
     Ok(())
 }

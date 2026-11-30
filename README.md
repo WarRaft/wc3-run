@@ -335,6 +335,52 @@ drawn at 800x600 and stretched. The window is 4:3, three quarters of the
 display's height; `WC3RUN_SIZE=WxH` sets it in points. The mouse comes in
 the game's pixels.
 
+## The original's behaviour and extensions
+
+The game will be extended (new natives, fixes, features), and the
+original's behaviour must stay: for every map that doesn't ask for more,
+for replays, for playing with original clients. Two kinds of replacement,
+kept apart:
+
+- **Faithful** (`src/game` today): the original's behaviour exactly, never
+  more. Each is proved: its bytes matched (`matching/`), its Rust checked
+  against the matched source on the host (`tests/matching.rs`), its
+  contract with the rest of the code (`wc3-run contract`), the game's tests
+  (replays, `tests/maps/*`, against Wine). They're there for speed and to
+  leave Game.dll behind one function at a time; turning one on changes
+  nothing a game can see.
+- **Extensions**: what the original never did. Each is a feature with a
+  name; a game has the features its map asks for, and none other.
+
+The switch is per game, at its start, from the map:
+
+- A map asks in its own files (a file of the map's archive, read when the
+  game loads it, e.g. `war3map.wc3run`: the features, a version each), so
+  every client of the game reads the same, before the game's first turn.
+- A game's features are part of its state: written into its saves and its
+  replays (a replay plays with the features it was recorded with), and
+  into what the clients agree on in a lobby (the map's checksum already
+  is; the features with it). A client that hasn't a feature can't join a
+  game that uses it; a game whose map asks for none is the original's, and
+  plays with original clients.
+- In the code, a hook point has its handlers by mode: the original (the
+  guest's own code, called through a trampoline: the bytes the jump
+  overwrote, moved and their relative jumps fixed, iced-x86), the faithful
+  replacement, an extension's. Which runs is read from the game's features
+  at each call (an atomic word: nothing a call notices), set when a game
+  starts and cleared when it ends. An extension's handler can call the
+  original or the faithful one for what it doesn't change.
+- New natives (an extension's JASS API) are registered only for a game
+  that has the feature (Jass_RegisterNative, +0x455110, called with the
+  game's natives before its script is compiled), so a map using one without
+  asking fails to load, as with any unknown native.
+- Determinism is an extension's duty too: what it computes goes into the
+  game's checksum like anything else; it must give the same on every
+  client (no host floats where the game uses its software ones).
+
+Not built yet: the trampolines to the original (needed by the shadow
+checks too), the map's feature file, the features in saves and replays.
+
 ## Saving and loading
 
 Saving and loading a game is checked against the game under Wine

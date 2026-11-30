@@ -1,0 +1,15 @@
+# Game.dll 1.26a's functions matched byte for byte: the symbol the sources
+# in src/ give it, its address, its name in symbols/.
+?Next@CRandom@@QAEIXZ 6f011390 Random_Next
+@SoftFloat_Clz@4 6f6eec00 SoftFloat_Clz
+@SoftFloat_ToInt@4 6f6eec20 SoftFloat_ToInt
+@SoftFloat_ToIntSaturated@4 6f6eec70 SoftFloat_ToIntSaturated
+@SoftFloat_IntPow@8 6f6eece0 SoftFloat_IntPow
+@SoftFloat_FromInt@8 6f6ef350 SoftFloat_FromInt
+@SoftFloat_Trunc@8 6f6ef290 SoftFloat_Trunc
+@SoftFloat_Floor@8 6f6ef170 SoftFloat_Floor
+@SoftFloat_Mul@12 6f6eee20 SoftFloat_Mul
+@SoftFloat_Add@12 6f6ef000 SoftFloat_Add
+@SoftFloat_Reciprocal@8 6f6ef100 SoftFloat_Reciprocal
+@SoftFloat_Isqrt@8 6f6eed10 SoftFloat_Isqrt
+@SoftFloat_Div@12 6f6efe10 SoftFloat_Div
