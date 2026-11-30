@@ -145,9 +145,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    legacy profile (glutin makes only core ones), `opengl32` passed to
    `OpenGL.framework` by each function's signature (the guest's pointers
    are host pointers), the viewport scaled for Retina. No Direct3D 8
-   (`Direct3DCreate8` gives NULL, the game takes OpenGL), no sound
-   (DirectSound and waveOut say there's no device), no network (Winsock
-   starts, sockets fail). Inactive, the game sleeps 50 ms a frame.
+   (`Direct3DCreate8` gives NULL, the game takes OpenGL), no network
+   (Winsock starts, sockets fail). **Sound**: DirectSound says there's
+   none, so Miles plays through waveOut (`win/sound.rs`): its PCM buffers
+   (44.1 kHz) queued and read where they are by the host's audio output
+   (cpal, CoreAudio), resampled to the device's rate, handed back as
+   Windows does (WHDR_DONE, then `WOM_DONE` from a guest thread of its
+   own). Miles names its threads with MSVC's debugger exception
+   (`RaiseException(0x406D1388)`): with no debugger the raiser's own
+   `__except` takes it, so it just returns. Inactive, the game sleeps 50 ms a frame.
    **A map runs** (`-loadfile "Maps\\Melee\\(2)BootyBay.w3m"`):
    units selected with a box and sent to mine by the scripted input, the
    gold counting up. A new host window is brought to the front and the

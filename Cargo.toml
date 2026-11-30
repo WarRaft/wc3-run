@@ -6,6 +6,7 @@ description = "Runs the original Warcraft III 1.26 (Game.dll) in a Rust host, re
 license = "CC0-1.0"
 
 [dependencies]
+cpal = "0.15"
 crc32fast = "1.5.6"
 env_logger = "0.11"
 libc = "0.2"

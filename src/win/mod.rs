@@ -15,6 +15,7 @@ mod kernel32;
 pub mod msvcr80;
 pub mod opengl32;
 pub mod sync;
+pub mod sound;
 pub mod thread;
 pub mod user32;
 mod winmm;

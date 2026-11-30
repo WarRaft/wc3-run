@@ -1,5 +1,5 @@
-//! winmm: time, and the multimedia timers Miles runs its service on. No
-//! wave devices yet (sound comes later).
+//! winmm: time, the multimedia timers Miles runs its service on, and
+//! waveOut (`sound`).
 
 use super::*;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -64,10 +64,9 @@ pub fn get(name: &str) -> Imp {
                 None => 97,
             }
         }),
-        "waveOutGetNumDevs" | "waveInGetNumDevs" | "midiOutGetNumDevs" | "mixerGetNumDevs" => stdcall(0, |_| 0),
-        // MMSYSERR_NODRIVER
-        "waveOutOpen" => stdcall(6, |_| 6),
-        "waveOutGetDevCapsA" => stdcall(3, |_| 6),
+        n if n.starts_with("waveOut") => super::sound::get(n),
+        // No MIDI, mixer, aux or wave input devices.
+        "waveInGetNumDevs" | "midiOutGetNumDevs" | "mixerGetNumDevs" | "auxGetNumDevs" => stdcall(0, |_| 0),
         _ => None,
     }
 }

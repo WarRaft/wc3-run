@@ -821,6 +821,15 @@ pub fn get(name: &str) -> Imp {
         "lstrlenA" => stdcall(1, |c| cstr(c.arg(0)).len() as u64),
 
         "RaiseException" => stdcall(4, |c| {
+            // MSVC's "set thread name" for a debugger: with none, the
+            // raiser's own __except takes it at once and goes on.
+            if c.arg(0) == 0x406D_1388 {
+                let info = c.arg(3);
+                if info != 0 && unsafe { mem::read_u32(info) } == 0x1000 {
+                    log::debug!("thread named {:?}", cstr(unsafe { mem::read_u32(info + 4) }));
+                }
+                return 0;
+            }
             eprintln!("RaiseException({:#x}) from {}", c.arg(0), super::caller(c));
             std::process::exit(4)
         }),
