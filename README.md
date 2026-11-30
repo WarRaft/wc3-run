@@ -67,9 +67,20 @@ sets the FPU's precision) to be saved and restored on each switch.
 
 1. **CPU layer** — done: guest code called with arguments, FS at a TEB.
    Both on Intel and under Rosetta 2 (CI).
-2. **Inventory** — the game under Wine with `WINEDEBUG=+relay`: every
-   import call at start-up, the menu, loading a map, playing. The list is
-   the API the host has to have.
+2. **Inventory** — done (`inventory/imports.tsv`): 1.26a under Wine with
+   `WINEDEBUG=+relay` (menu, a melee map played, quit), each function of
+   the system with the module that called it and how often. 210 distinct
+   functions: kernel32 89, msvcr80 58, user32 38, advapi32 10, ntdll 4,
+   ws2_32 4, imm32 2, gdi32 2, winmm, dsound, d3d8 one each. Of ~900 in
+   the import tables (comctl32, shell32, wsock32 ... never called) the rest
+   can stay stubs that say they were called. Not in it: D3D8 and
+   DirectSound are COM (methods through vtables, unseen by relay), to be
+   listed when the host has them; the calls between the game's own modules
+   (Game.dll → Storm.dll, mss32.dll), which go with those modules.
+   The hottest are the C runtime's: `toupper` 6.4 M (Storm), `GetLastError`
+   1.5 M, `atoi` 1 M, `memmove`, `_strnicmp`, `memcpy`, `_CIsqrt`. A switch
+   to the host on each would cost; so the C runtime (msvcr80) is guest code
+   of ours: Rust built for i686 as a PE DLL the loader maps like the game's.
 3. **Guest to host** — thunks: the guest calls an import, the host's Rust
    function gets its arguments and returns to it.
 4. **Loader** — `war3.exe` and `Game.dll` mapped, relocated, imports bound
