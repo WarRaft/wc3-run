@@ -335,4 +335,23 @@ drawn at 800x600 and stretched. The window is 4:3, three quarters of the
 display's height; `WC3RUN_SIZE=WxH` sets it in points. The mouse comes in
 the game's pixels.
 
+## Saving and loading
+
+Saving and loading a game is checked against the game under Wine
+(`tests/maps/saveload.sh`): the map `tests/maps/saveload` saves itself and
+writes its state at 3 s (globals, a hashtable, an array, a unit walking, a
+timer, a thread asleep across the save, the generator's next numbers);
+its save loaded from the menu (Single Player, Load Saved Game, Load Game:
+the keys S, L, L; under Wine sent by `tests/wine/keys.exe`, built with
+Game.dll's compiler), the same 3 s write it again. Game.dll's own functions,
+ours and Wine's game give the same files. What the game itself does (Wine
+too): the random numbers after a load are a new seed's, a run's not the
+next's; a walking unit is a ten-thousandth off where it was; `LoadGame` from
+a map started by `-loadfile`, and `-loadfile` of a save, don't load.
+
+What it found in our Windows: ReadFile and WriteFile with an OVERLAPPED
+(the save is written by overlapped writes on a completion port) read and
+wrote at the file pointer and told no one they were done; the game hung
+after saving.
+
 
