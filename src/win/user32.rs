@@ -48,7 +48,18 @@ pub fn get(name: &str) -> Imp {
             19 => 1, // mouse present
             _ => 0,
         }),
-        "GetKeyState" | "GetAsyncKeyState" => stdcall(1, |_| 0),
+        "GetKeyState" | "GetAsyncKeyState" => stdcall(1, |c| if super::host::key_down(c.arg(0) & 0xFF) { 0x8000 } else { 0 }),
+        "EnumDisplayDevicesA" => stdcall(4, |c| {
+            if c.arg(1) != 0 {
+                return 0;
+            }
+            let d = c.arg(2);
+            unsafe { mem::write(d + 4, &[0u8; 420]) };
+            put_cstr(d + 4, 32, "\\\\.\\DISPLAY1");
+            put_cstr(d + 36, 128, "wc3-run");
+            unsafe { mem::write_u32(d + 164, 0x5) };
+            1
+        }),
         "ShowCursor" => stdcall(1, |c| if c.arg(0) != 0 { 1 } else { 0 }),
         "SystemParametersInfoA" => stdcall(4, |_| 0),
         "LoadStringA" => stdcall(4, |c| {
@@ -98,6 +109,11 @@ pub fn get(name: &str) -> Imp {
                 title: cstr(c.arg(2)),
             });
             log::info!("CreateWindowEx({cname}, {:?}) {w}x{h} → {hwnd:#x}", cstr(c.arg(2)));
+            // A host window for each top-level window but the one the game
+            // covers the screen with while it starts (`BlockingWindow`).
+            if c.arg(8) == 0 && style & 0x4000_0000 == 0 && cname != "blockingwindow" {
+                super::host::create_window(hwnd, w as u32, h as u32, &cstr(c.arg(2)));
+            }
             let cs = heap::alloc(48);
             let v = [c.arg(11), c.arg(10), c.arg(9), c.arg(8), h as u32, w as u32, y as u32, x as u32, style, c.arg(2), c.arg(1), c.arg(0)];
             let b: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
@@ -127,6 +143,7 @@ pub fn get(name: &str) -> Imp {
             c.send(h, 0x02, 0, 0);
             c.send(h, 0x82, 0, 0);
             window::remove(h);
+            super::host::destroy_window(h);
             1
         }),
         "DefWindowProcA" | "NtdllDefWindowProc_A" => stdcall(4, |c| {
@@ -311,6 +328,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "SetWindowTextA" => stdcall(2, |c| {
             let t = cstr(c.arg(1));
+            super::host::set_title(c.arg(0), &t);
             window::change(c.arg(0), |w| w.title = t) as u64
         }),
         "GetWindowTextA" => stdcall(3, |c| put_cstr(c.arg(1), c.arg(2), &window::window(c.arg(0)).map(|w| w.title).unwrap_or_default()) as u64),
@@ -363,13 +381,13 @@ pub fn get(name: &str) -> Imp {
         // Painting (the game draws with Direct3D: these do nothing)
         "BeginPaint" => stdcall(2, |c| {
             unsafe { mem::write(c.arg(1), &[0u8; 64]) };
-            unsafe { mem::write_u32(c.arg(1), DC) };
-            DC as u64
+            unsafe { mem::write_u32(c.arg(1), DC + c.arg(0)) };
+            (DC + c.arg(0)) as u64
         }),
         "EndPaint" => stdcall(2, |_| 1),
         "FillRect" => stdcall(3, |_| 1),
-        "GetDC" | "GetWindowDC" => stdcall(1, |_| DC as u64),
-        "GetDCEx" => stdcall(3, |_| DC as u64),
+        "GetDC" | "GetWindowDC" => stdcall(1, |c| (DC + c.arg(0)) as u64),
+        "GetDCEx" => stdcall(3, |c| (DC + c.arg(0)) as u64),
         "ReleaseDC" => stdcall(2, |_| 1),
 
         // Display
@@ -394,5 +412,6 @@ pub fn get(name: &str) -> Imp {
 }
 
 const DESKTOP: u32 = 0x10000;
-const DC: u32 = 0x5000;
+/// A window's DC: this plus its HWND.
+const DC: u32 = super::opengl32::DC_BASE;
 

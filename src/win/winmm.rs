@@ -65,6 +65,9 @@ pub fn get(name: &str) -> Imp {
             }
         }),
         "waveOutGetNumDevs" | "waveInGetNumDevs" | "midiOutGetNumDevs" | "mixerGetNumDevs" => stdcall(0, |_| 0),
+        // MMSYSERR_NODRIVER
+        "waveOutOpen" => stdcall(6, |_| 6),
+        "waveOutGetDevCapsA" => stdcall(3, |_| 6),
         _ => None,
     }
 }

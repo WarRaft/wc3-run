@@ -561,6 +561,26 @@ pub fn get(name: &str) -> Imp {
                 _ => false,
             }) as u64
         }),
+        "CreateIoCompletionPort" => stdcall(4, |c| {
+            // A new port (no file handle), or a file joined to one: the port.
+            if c.arg(0) == 0xFFFF_FFFF { sync::add(Obj::Port(Default::default())) as u64 } else { c.arg(1) as u64 }
+        }),
+        "PostQueuedCompletionStatus" => stdcall(4, |c| sync::port_post(c.arg(0), (c.arg(1), c.arg(2), c.arg(3))) as u64),
+        "GetQueuedCompletionStatus" => stdcall(5, |c| match sync::port_get(c.arg(0), c.arg(4)) {
+            Some((bytes, key, ov)) => {
+                unsafe {
+                    mem::write_u32(c.arg(1), bytes);
+                    mem::write_u32(c.arg(2), key);
+                    mem::write_u32(c.arg(3), ov);
+                }
+                1
+            }
+            None => {
+                unsafe { mem::write_u32(c.arg(3), 0) };
+                set_last_error(sync::WAIT_TIMEOUT);
+                0
+            }
+        }),
         "WaitForSingleObject" => stdcall(2, |c| sync::wait(&[c.arg(0)], false, c.arg(1)) as u64),
         "WaitForSingleObjectEx" => stdcall(3, |c| sync::wait(&[c.arg(0)], false, c.arg(1)) as u64),
         "WaitForMultipleObjects" => stdcall(4, |c| {

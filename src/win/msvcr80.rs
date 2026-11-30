@@ -394,6 +394,141 @@ pub fn format(fmt: &[u8], args: u32) -> Vec<u8> {
     out
 }
 
+/// `sscanf`: reads `s` by `fmt`, storing through the pointers from
+/// `args`; the fields stored (-1 if the input ended before the first).
+pub fn scan(s: &[u8], fmt: &[u8], args: u32) -> i32 {
+    let mut a = Args(args);
+    let (mut i, mut k, mut n) = (0usize, 0usize, 0i32);
+    let ws = |b: u8| b.is_ascii_whitespace();
+    while k < fmt.len() {
+        let f = fmt[k];
+        if ws(f) {
+            while i < s.len() && ws(s[i]) {
+                i += 1;
+            }
+            k += 1;
+            continue;
+        }
+        if f != b'%' {
+            if s.get(i) != Some(&f) {
+                break;
+            }
+            i += 1;
+            k += 1;
+            continue;
+        }
+        k += 1;
+        let skip = fmt.get(k) == Some(&b'*');
+        if skip {
+            k += 1;
+        }
+        let mut width = 0usize;
+        while let Some(d) = fmt.get(k).filter(|c| c.is_ascii_digit()) {
+            width = width * 10 + (d - b'0') as usize;
+            k += 1;
+        }
+        let width = if width == 0 { usize::MAX } else { width };
+        let mut long = false;
+        while let Some(&m) = fmt.get(k).filter(|c| matches!(c, b'h' | b'l' | b'L' | b'I')) {
+            if m == b'l' || m == b'L' {
+                long = true;
+            }
+            k += 1;
+        }
+        let Some(&conv) = fmt.get(k) else { break };
+        k += 1;
+        if conv != b'c' && conv != b'[' && conv != b'n' {
+            while i < s.len() && ws(s[i]) {
+                i += 1;
+            }
+        }
+        if i >= s.len() && conv != b'n' {
+            return if n == 0 { -1 } else { n };
+        }
+        let rest = &s[i..s.len().min(i.saturating_add(width))];
+        match conv {
+            b'd' | b'i' | b'u' | b'x' | b'X' | b'o' => {
+                let base = match conv {
+                    b'x' | b'X' => 16,
+                    b'o' => 8,
+                    b'i' => 0,
+                    _ => 10,
+                };
+                let (v, used) = strtol(rest, base, conv != b'd' && conv != b'i');
+                if used == 0 {
+                    break;
+                }
+                i += used;
+                if !skip {
+                    unsafe { mem::write_u32(a.u32(), v as u32) };
+                    n += 1;
+                }
+            }
+            b'f' | b'e' | b'g' | b'E' | b'G' => {
+                let (v, used) = strtod(rest);
+                if used == 0 {
+                    break;
+                }
+                i += used;
+                if !skip {
+                    let p = a.u32();
+                    unsafe {
+                        if long { mem::write(p, &v.to_le_bytes()) } else { mem::write(p, &(v as f32).to_le_bytes()) }
+                    }
+                    n += 1;
+                }
+            }
+            b's' => {
+                let len = rest.iter().position(|&b| ws(b)).unwrap_or(rest.len());
+                if !skip {
+                    put_bytes(a.u32(), &rest[..len]);
+                    n += 1;
+                }
+                i += len;
+            }
+            b'c' => {
+                let len = if width == usize::MAX { 1 } else { width }.min(rest.len());
+                if !skip {
+                    unsafe { mem::write(a.u32(), &rest[..len]) };
+                    n += 1;
+                }
+                i += len;
+            }
+            b'[' => {
+                let neg = fmt.get(k) == Some(&b'^');
+                if neg {
+                    k += 1;
+                }
+                let start = k;
+                if fmt.get(k) == Some(&b']') {
+                    k += 1;
+                }
+                while k < fmt.len() && fmt[k] != b']' {
+                    k += 1;
+                }
+                let set = &fmt[start..k];
+                k += 1;
+                let len = rest.iter().position(|b| set.contains(b) == neg).unwrap_or(rest.len());
+                if len == 0 {
+                    break;
+                }
+                if !skip {
+                    put_bytes(a.u32(), &rest[..len]);
+                    n += 1;
+                }
+                i += len;
+            }
+            b'n' => {
+                if !skip {
+                    unsafe { mem::write_u32(a.u32(), i as u32) };
+                }
+            }
+            _ => break,
+        }
+    }
+    n
+}
+
 fn pad_digits(d: Vec<u8>, prec: Option<usize>) -> Vec<u8> {
     match prec {
         Some(0) if d == b"0" => Vec::new(),
@@ -730,6 +865,7 @@ pub fn get(name: &str) -> Imp {
         "_snprintf" => cdecl(|c| snprintf(c.arg(0), c.arg(1), &format(&bytes(c.arg(2)), c.esp + 16))),
         "_vsnprintf" => cdecl(|c| snprintf(c.arg(0), c.arg(1), &format(&bytes(c.arg(2)), c.arg(3)))),
         "sprintf_s" => cdecl(|c| snprintf(c.arg(0), c.arg(1), &format(&bytes(c.arg(2)), c.esp + 16))),
+        "sscanf" => cdecl(|c| scan(&bytes(c.arg(0)), &bytes(c.arg(1)), c.esp + 12) as u32 as u64),
         "printf" => cdecl(|c| {
             let s = format(&bytes(c.arg(0)), c.esp + 8);
             log::info!("guest: {}", String::from_utf8_lossy(&s).trim_end());

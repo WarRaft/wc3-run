@@ -172,5 +172,8 @@ pub unsafe fn read_cstr(at: u32) -> String {
 /// # Safety
 /// `at..at + len` must be mapped, and not changed while the slice lives.
 pub unsafe fn slice<'a>(at: u32, len: u32) -> &'a [u8] {
+    if at == 0 || len == 0 {
+        return &[];
+    }
     unsafe { std::slice::from_raw_parts(at as usize as *const u8, len as usize) }
 }

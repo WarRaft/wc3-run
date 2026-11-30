@@ -14,6 +14,8 @@ pub enum Obj {
     Mutex { owner: u32, count: u32 },
     Semaphore { count: u32, max: u32 },
     Thread { id: u32, resumed: bool, code: Option<u32> },
+    /// An I/O completion port: completions (bytes, key, OVERLAPPED*).
+    Port(std::collections::VecDeque<(u32, u32, u32)>),
     /// A handle that does nothing (stdin, a port not used yet ...).
     Other(&'static str),
 }
@@ -209,4 +211,39 @@ pub fn leave(cs: u32) {
 
 pub fn delete_section(cs: u32) {
     with(|t| t.sections.remove(&cs));
+}
+
+/// `PostQueuedCompletionStatus`.
+pub fn port_post(h: u32, item: (u32, u32, u32)) -> bool {
+    change(h, |o| match o {
+        Obj::Port(q) => {
+            q.push_back(item);
+            true
+        }
+        _ => false,
+    })
+}
+
+/// `GetQueuedCompletionStatus`: the next completion, waiting up to
+/// `timeout_ms`; None on timeout (or if `h` isn't a port).
+pub fn port_get(h: u32, timeout_ms: u32) -> Option<(u32, u32, u32)> {
+    let deadline = (timeout_ms != 0xFFFF_FFFF).then(|| Instant::now() + Duration::from_millis(timeout_ms as u64));
+    let mut g = table();
+    loop {
+        let t = g.get_or_insert_with(Default::default);
+        match t.objs.get_mut(&h) {
+            Some(Obj::Port(q)) => {
+                if let Some(x) = q.pop_front() {
+                    return Some(x);
+                }
+            }
+            _ => return None,
+        }
+        let now = Instant::now();
+        match deadline {
+            Some(d) if now >= d => return None,
+            Some(d) => g = CHANGED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
+            None => g = CHANGED.wait(g).unwrap_or_else(|e| e.into_inner()),
+        }
+    }
 }

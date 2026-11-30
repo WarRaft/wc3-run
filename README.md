@@ -111,8 +111,15 @@ sets the FPU's precision) to be saved and restored on each switch.
    thread, timers), no host window yet; multimedia timers on threads of
    their own; the C runtime (`printf`'s formatting, `qsort` with the
    guest's comparison, the `_CI*` functions through the x87's stack).
-   Now: the game runs its start-up (Storm, Miles, the four MPQs, the
-   product check) to `Direct3DCreate8`.
+   Now: **the main menu is drawn** (`-window -opengl`): a host window
+   (winit) for the game's, its events pumped into the guest's queues on
+   the main thread (at most every 4 ms), an `NSOpenGLContext` of the
+   legacy profile (glutin makes only core ones), `opengl32` passed to
+   `OpenGL.framework` by each function's signature (the guest's pointers
+   are host pointers), the viewport scaled for Retina. No Direct3D 8
+   (`Direct3DCreate8` gives NULL, the game takes OpenGL), no sound
+   (DirectSound and waveOut say there's no device), no network (Winsock
+   starts, sockets fail). Inactive, the game sleeps 50 ms a frame.
 
    Found on the way: Storm's `DllMain` looks at `lpReserved`; NULL
    (loaded by `LoadLibrary`) makes it build its MPQ crypt table from
@@ -123,7 +130,8 @@ sets the FPU's precision) to be saved and restored on each switch.
    registers; `WC3RUN_PROBE=<addr>:<len>` prints them each time and goes
    on (the `len` bytes of whole, non-relative instructions moved out);
    `WC3RUN_DUMP=<ptr>:<n>` with a probe, the words a pointer points to;
-   `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack.
+   `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack;
+   `WC3RUN_SHOT=<file.bmp>`, frame 100 written there.
 6. **Replays** — a `.w3g` played to the end; the state at each tick
    recorded; the harness for every replaced function.
 7. **The game** — its functions replaced in Rust, one at a time.

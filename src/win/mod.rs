@@ -13,10 +13,12 @@ pub mod fs;
 pub mod heap;
 mod kernel32;
 pub mod msvcr80;
+pub mod opengl32;
 pub mod sync;
 pub mod thread;
 pub mod user32;
 mod winmm;
+mod wsock32;
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::{loader, mem};
@@ -56,7 +58,13 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
         "winmm" => winmm::get(name),
         "user32" => user32::get(name),
         "gdi32" => gdi32::get(name),
+        "opengl32" => opengl32::get(name),
+        "wsock32" | "ws2_32" => wsock32::get(name),
         "imm32" => imm32::get(name),
+        // No Direct3D 8 (yet): the game takes OpenGL (-opengl).
+        "d3d8" if name == "Direct3DCreate8" => stdcall(1, |_| 0),
+        // No sound yet: DSERR_NODRIVER.
+        "dsound" if name == "DirectSoundCreate" => stdcall(3, |_| 0x8878_0078),
         _ => None,
     };
     let (pop, handler) = found.unwrap_or_else(|| (0, missing(key.clone())));

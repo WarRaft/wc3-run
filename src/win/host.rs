@@ -1,8 +1,27 @@
-//! The host's side of the windows: events of the host's window pumped
-//! into the guest's queues (later), the clock.
+//! The host's side of the windows: a window of winit's for each top-level
+//! window of the game's, their events pumped into the guest's queues (on
+//! the main thread, in `PeekMessage`/`GetMessage`, as macOS wants), and
+//! OpenGL: an `NSOpenGLContext` of the legacy profile (2.1: the
+//! fixed-function pipeline the game's OpenGL path draws with; glutin only
+//! makes core ones), its functions from `OpenGL.framework`.
 
-use std::sync::OnceLock;
-use std::time::Instant;
+use super::window::{self, Msg};
+use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
+use objc2::{class, msg_send, msg_send_id};
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+use winit::application::ApplicationHandler;
+use winit::dpi::LogicalSize;
+use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::keyboard::{KeyCode, PhysicalKey};
+use winit::platform::pump_events::EventLoopExtPumpEvents;
+use winit::window::{Window, WindowId};
 
 static START: OnceLock<Instant> = OnceLock::new();
 
@@ -10,10 +29,303 @@ pub fn ticks() -> u64 {
     START.get_or_init(Instant::now).elapsed().as_millis() as u64
 }
 
-/// Takes the host window's events (none yet).
-pub fn pump() {}
+static CURSOR: (AtomicI32, AtomicI32) = (AtomicI32::new(0), AtomicI32::new(0));
+static KEYS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
+static BUTTONS: AtomicI32 = AtomicI32::new(0);
+/// Physical pixels a logical one (Retina: 2).
+static SCALE: Mutex<f64> = Mutex::new(1.0);
 
-/// The cursor on the screen.
+/// The cursor in the game's window (logical pixels).
 pub fn cursor() -> (i32, i32) {
-    (0, 0)
+    (CURSOR.0.load(Ordering::Relaxed), CURSOR.1.load(Ordering::Relaxed))
+}
+
+/// Whether a virtual key is down.
+pub fn key_down(vk: u32) -> bool {
+    KEYS.get(vk as usize).is_some_and(|k| k.load(Ordering::Relaxed))
+}
+
+pub fn scale() -> f64 {
+    *SCALE.lock().unwrap()
+}
+
+struct Gl {
+    context: Retained<AnyObject>,
+}
+
+/// `OpenGL.framework`, for the functions' addresses.
+fn framework() -> usize {
+    static H: OnceLock<usize> = OnceLock::new();
+    *H.get_or_init(|| unsafe { libc::dlopen(c"/System/Library/Frameworks/OpenGL.framework/OpenGL".as_ptr(), libc::RTLD_LAZY) as usize })
+}
+
+#[derive(Default)]
+struct App {
+    windows: HashMap<u32, Window>,
+    ids: HashMap<WindowId, u32>,
+    pending: Vec<(u32, u32, u32, String)>,
+    gl: Option<Gl>,
+}
+
+struct Host {
+    el: EventLoop<()>,
+    app: App,
+}
+
+thread_local! {
+    static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
+}
+
+/// The host's event loop, on the main thread (before the game runs).
+pub fn init() -> Result<(), String> {
+    let el = EventLoop::new().map_err(|e| e.to_string())?;
+    HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
+    Ok(())
+}
+
+/// Takes the host's events (on the main thread; elsewhere nothing). At
+/// most every 4 ms: the game asks `PeekMessage` many times a frame, and a
+/// turn of AppKit's loop costs.
+pub fn pump() {
+    thread_local! {
+        static LAST: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+    }
+    let now = Instant::now();
+    if LAST.get().is_some_and(|t| now - t < Duration::from_millis(4)) {
+        return;
+    }
+    LAST.set(Some(now));
+    HOST.with_borrow_mut(|h| {
+        if let Some(h) = h {
+            let _ = h.el.pump_app_events(Some(Duration::ZERO), &mut h.app);
+        }
+    });
+}
+
+/// A host window for a top-level window of the game's.
+pub fn create_window(hwnd: u32, w: u32, h: u32, title: &str) {
+    HOST.with_borrow_mut(|x| {
+        if let Some(x) = x {
+            x.app.pending.push((hwnd, w, h, title.to_string()));
+        }
+    });
+    pump();
+}
+
+pub fn destroy_window(hwnd: u32) {
+    HOST.with_borrow_mut(|x| {
+        if let Some(x) = x {
+            if let Some(w) = x.app.windows.remove(&hwnd) {
+                x.app.ids.remove(&w.id());
+            }
+        }
+    });
+}
+
+pub fn set_title(hwnd: u32, title: &str) {
+    HOST.with_borrow(|x| {
+        if let Some(w) = x.as_ref().and_then(|x| x.app.windows.get(&hwnd)) {
+            w.set_title(title);
+        }
+    });
+}
+
+/// `wglCreateContext` and `wglMakeCurrent` on a window's DC: a context on
+/// its host window, made current.
+pub fn gl_create(hwnd: u32) -> Result<(), String> {
+    HOST.with_borrow_mut(|x| {
+        let x = x.as_mut().ok_or("no host")?;
+        if x.app.gl.is_some() {
+            return Ok(());
+        }
+        let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
+        let RawWindowHandle::AppKit(h) = w.window_handle().map_err(|e| e.to_string())?.as_raw() else {
+            return Err("not an AppKit window".into());
+        };
+        let view = h.ns_view.as_ptr() as *mut AnyObject;
+        // NSOpenGLPFA: double buffer, colour 24, alpha 8, depth 24, stencil 8,
+        // accelerated, profile legacy.
+        let attrs: [u32; 14] = [5, 8, 24, 11, 8, 12, 24, 13, 8, 73, 99, 0x1000, 0, 0];
+        unsafe {
+            let pf: Option<Retained<AnyObject>> = msg_send_id![msg_send_id![class!(NSOpenGLPixelFormat), alloc], initWithAttributes: attrs.as_ptr()];
+            let pf = pf.ok_or("no legacy OpenGL pixel format")?;
+            let nil: *mut AnyObject = std::ptr::null_mut();
+            let ctx: Option<Retained<AnyObject>> = msg_send_id![msg_send_id![class!(NSOpenGLContext), alloc], initWithFormat: &*pf, shareContext: nil];
+            let ctx = ctx.ok_or("no OpenGL context")?;
+            let _: () = msg_send![view, setWantsBestResolutionOpenGLSurface: true];
+            let _: () = msg_send![&*ctx, setView: view];
+            let _: () = msg_send![&*ctx, makeCurrentContext];
+            x.app.gl = Some(Gl { context: ctx });
+        }
+        let size = w.inner_size();
+        log::info!("OpenGL context on {hwnd:#x}: {}x{} pixels", size.width, size.height);
+        Ok(())
+    })
+}
+
+/// A GL function's address (0: none).
+pub fn gl_proc(name: &str) -> usize {
+    let n = std::ffi::CString::new(name).unwrap();
+    unsafe { libc::dlsym(framework() as *mut _, n.as_ptr()) as usize }
+}
+
+/// `WC3RUN_SHOT=<file.bmp>`: frame 100 written there (debugging); and
+/// every 100th frame counted in the log.
+fn shot(frame: u64) {
+    if frame % 100 == 0 {
+        log::info!("frame {frame}");
+    }
+    let Some(path) = std::env::var_os("WC3RUN_SHOT") else { return };
+    if frame != 100 {
+        return;
+    }
+    let read = gl_proc("glReadPixels");
+    let vp = gl_proc("glGetIntegerv");
+    if read == 0 || vp == 0 {
+        return;
+    }
+    let mut v = [0i32; 4];
+    let get: extern "C" fn(u32, *mut i32) = unsafe { std::mem::transmute(vp) };
+    get(0x0BA2, v.as_mut_ptr()); // GL_VIEWPORT
+    let (w, h) = (v[2].max(1) as usize, v[3].max(1) as usize);
+    let mut px = vec![0u8; w * h * 4];
+    let f: extern "C" fn(i32, i32, i32, i32, u32, u32, *mut u8) = unsafe { std::mem::transmute(read) };
+    f(0, 0, w as i32, h as i32, 0x80E1, 0x1401, px.as_mut_ptr()); // BGRA, unsigned byte
+    let mut b = Vec::with_capacity(54 + px.len());
+    b.extend(b"BM");
+    b.extend(((54 + px.len()) as u32).to_le_bytes());
+    b.extend([0u8; 4]);
+    b.extend(54u32.to_le_bytes());
+    b.extend(40u32.to_le_bytes());
+    b.extend((w as i32).to_le_bytes());
+    b.extend((h as i32).to_le_bytes());
+    b.extend(1u16.to_le_bytes());
+    b.extend(32u16.to_le_bytes());
+    b.extend([0u8; 24]);
+    b.extend(&px);
+    match std::fs::write(&path, b) {
+        Ok(()) => log::info!("frame {frame} written to {}", std::path::Path::new(&path).display()),
+        Err(e) => log::error!("WC3RUN_SHOT: {e}"),
+    }
+}
+
+pub fn gl_swap() {
+    static FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    shot(FRAMES.fetch_add(1, Ordering::Relaxed) + 1);
+    HOST.with_borrow(|x| {
+        if let Some(gl) = x.as_ref().and_then(|x| x.app.gl.as_ref()) {
+            let _: () = unsafe { msg_send![&*gl.context, flushBuffer] };
+        }
+    });
+}
+
+fn vk(code: KeyCode) -> Option<u32> {
+    use KeyCode::*;
+    Some(match code {
+        KeyA => 0x41, KeyB => 0x42, KeyC => 0x43, KeyD => 0x44, KeyE => 0x45, KeyF => 0x46, KeyG => 0x47, KeyH => 0x48,
+        KeyI => 0x49, KeyJ => 0x4A, KeyK => 0x4B, KeyL => 0x4C, KeyM => 0x4D, KeyN => 0x4E, KeyO => 0x4F, KeyP => 0x50,
+        KeyQ => 0x51, KeyR => 0x52, KeyS => 0x53, KeyT => 0x54, KeyU => 0x55, KeyV => 0x56, KeyW => 0x57, KeyX => 0x58,
+        KeyY => 0x59, KeyZ => 0x5A,
+        Digit0 => 0x30, Digit1 => 0x31, Digit2 => 0x32, Digit3 => 0x33, Digit4 => 0x34, Digit5 => 0x35, Digit6 => 0x36,
+        Digit7 => 0x37, Digit8 => 0x38, Digit9 => 0x39,
+        F1 => 0x70, F2 => 0x71, F3 => 0x72, F4 => 0x73, F5 => 0x74, F6 => 0x75, F7 => 0x76, F8 => 0x77, F9 => 0x78,
+        F10 => 0x79, F11 => 0x7A, F12 => 0x7B,
+        Escape => 0x1B, Enter | NumpadEnter => 0x0D, Space => 0x20, Tab => 0x09, Backspace => 0x08,
+        ArrowLeft => 0x25, ArrowUp => 0x26, ArrowRight => 0x27, ArrowDown => 0x28,
+        ShiftLeft | ShiftRight => 0x10, ControlLeft | ControlRight | SuperLeft | SuperRight => 0x11, AltLeft | AltRight => 0x12,
+        Insert => 0x2D, Delete => 0x2E, Home => 0x24, End => 0x23, PageUp => 0x21, PageDown => 0x22,
+        Numpad0 => 0x60, Numpad1 => 0x61, Numpad2 => 0x62, Numpad3 => 0x63, Numpad4 => 0x64, Numpad5 => 0x65,
+        Numpad6 => 0x66, Numpad7 => 0x67, Numpad8 => 0x68, Numpad9 => 0x69,
+        NumpadMultiply => 0x6A, NumpadAdd => 0x6B, NumpadSubtract => 0x6D, NumpadDecimal => 0x6E, NumpadDivide => 0x6F,
+        Minus => 0xBD, Equal => 0xBB, BracketLeft => 0xDB, BracketRight => 0xDD, Backslash => 0xDC, Semicolon => 0xBA,
+        Quote => 0xDE, Comma => 0xBC, Period => 0xBE, Slash => 0xBF, Backquote => 0xC0,
+        _ => return None,
+    })
+}
+
+impl ApplicationHandler for App {
+    fn resumed(&mut self, _: &ActiveEventLoop) {}
+
+    fn new_events(&mut self, el: &ActiveEventLoop, _: winit::event::StartCause) {
+        for (hwnd, w, h, title) in std::mem::take(&mut self.pending) {
+            let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w, h)).with_resizable(false);
+            match el.create_window(attrs) {
+                Ok(win) => {
+                    *SCALE.lock().unwrap() = win.scale_factor();
+                    log::info!("host window for {hwnd:#x}: {w}x{h}, scale {}", win.scale_factor());
+                    self.ids.insert(win.id(), hwnd);
+                    self.windows.insert(hwnd, win);
+                }
+                Err(e) => log::error!("host window: {e}"),
+            }
+        }
+    }
+
+    fn window_event(&mut self, _: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        let Some(&hwnd) = self.ids.get(&id) else { return };
+        let post = |msg: u32, wparam: u32, lparam: u32| {
+            window::post(Msg { hwnd, msg, wparam, lparam }, None);
+        };
+        let at = || {
+            let (x, y) = cursor();
+            (y as u32 & 0xFFFF) << 16 | (x as u32 & 0xFFFF)
+        };
+        match event {
+            WindowEvent::CloseRequested => post(0x10, 0, 0),
+            WindowEvent::Focused(f) => {
+                post(0x1C, f as u32, 0);
+                post(0x06, f as u32, 0);
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                let s = scale();
+                CURSOR.0.store((position.x / s) as i32, Ordering::Relaxed);
+                CURSOR.1.store((position.y / s) as i32, Ordering::Relaxed);
+                post(0x200, BUTTONS.load(Ordering::Relaxed) as u32, at());
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                let (down, up, bit, vk) = match button {
+                    MouseButton::Left => (0x201, 0x202, 1, 1),
+                    MouseButton::Right => (0x204, 0x205, 2, 2),
+                    MouseButton::Middle => (0x207, 0x208, 0x10, 4),
+                    _ => return,
+                };
+                let pressed = state == ElementState::Pressed;
+                KEYS[vk].store(pressed, Ordering::Relaxed);
+                let b = if pressed { BUTTONS.fetch_or(bit, Ordering::Relaxed) | bit } else { BUTTONS.fetch_and(!bit, Ordering::Relaxed) & !bit };
+                post(if pressed { down } else { up }, b as u32, at());
+            }
+            WindowEvent::MouseWheel { delta, .. } => {
+                let d = match delta {
+                    MouseScrollDelta::LineDelta(_, y) => (y * 120.0) as i32,
+                    MouseScrollDelta::PixelDelta(p) => (p.y * 4.0) as i32,
+                };
+                if d != 0 {
+                    post(0x20A, (d as u32) << 16 | BUTTONS.load(Ordering::Relaxed) as u32, at());
+                }
+            }
+            WindowEvent::KeyboardInput { event, .. } => {
+                let PhysicalKey::Code(code) = event.physical_key else { return };
+                let Some(k) = vk(code) else { return };
+                let pressed = event.state == ElementState::Pressed;
+                let was = KEYS[k as usize].swap(pressed, Ordering::Relaxed);
+                let lparam = 1 | if pressed { if was { 0x4000_0000 } else { 0 } } else { 0xC000_0000 };
+                let alt = key_down(0x12);
+                let msg = match (pressed, alt || k == 0x12 || k == 0x79) {
+                    (true, false) => 0x100,
+                    (false, false) => 0x101,
+                    (true, true) => 0x104,
+                    (false, true) => 0x105,
+                };
+                post(msg, k, lparam);
+                if pressed {
+                    if let Some(t) = event.text {
+                        for ch in t.chars().filter(|c| (*c as u32) < 256) {
+                            post(if alt { 0x106 } else { 0x102 }, ch as u32, lparam);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }

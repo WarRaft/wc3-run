@@ -17,7 +17,9 @@ fn main() {
 }
 
 fn run(exe: &std::path::Path, args: &[String]) -> Result<(), String> {
+    // The guest's memory first: AppKit (winit) maps into the low 4 GB.
     let mut cpu = cpu::new().map_err(|e| e.to_string())?;
+    win::host::init()?;
     win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
     let dir = exe.parent().unwrap_or(std::path::Path::new("."));
     win::fs::set_game(dir);
