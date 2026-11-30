@@ -219,6 +219,23 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    but a reply to that port reaches one of them: `WC3RUN_UDP_PORT=6113`
    puts the second client's elsewhere. Next: against a client on Windows
    (or Wine) on another machine.
-6. **Replays** — a `.w3g` played to the end; the state at each tick
-   recorded; the harness for every replaced function.
+6. **Replays** — done: the desync check. A replay (`.w3g`, `wc3-run
+   replay <file>` reads it: `replay.rs`) holds each turn's actions and the
+   checksum of the game's state its recorder computed after it (block
+   0x22). Played back here with `WC3RUN_DESYNC=1` (`-loadfile
+   Replay\\X.w3g`), the game's own checksum is computed each turn and
+   compared: the first turn that differs is where this game went another
+   way than the recorder's. In game.dll 1.26a: the checksum is the game's
+   method at +0x545840 (state mixed with xor and `rol 3`, into
+   [game+0x1c64]); the turn computes it at +0x551818 only when time went
+   by in it (a turn of actions only keeps the last one), and not at all
+   viewing a replay, so the check computes it there itself (a probe just
+   after, `hook::call_this`); the handler of message 0x22 (+0x552c9b) has
+   the replay's (`[esp+0x51]`). The game compares them only in some modes,
+   and does nothing on a mismatch.
+
+   First run: a game of 1591 turns recorded under Wine (Intel, Wine's C
+   runtime) played back here: every turn checked the same (1500+ in the
+   time the run had). Next: replays recorded on Windows (and, once there's
+   an Apple Silicon Mac, under Rosetta 2).
 7. **The game** — its functions replaced in Rust, one at a time.

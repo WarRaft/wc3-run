@@ -192,8 +192,10 @@ fn replay_info(path: &Path) -> Result<(), String> {
         r.turns.len(),
         sums
     );
-    for t in r.turns.iter().filter(|t| t.checksum.is_some()).take(5) {
-        println!("  {} ms: {} bytes of actions, checksum {:#010x}", t.time_ms, t.actions, t.checksum.unwrap());
+    // WC3RUN_TURNS=a..b: those turns (from 1).
+    let (a, b) = std::env::var("WC3RUN_TURNS").ok().and_then(|v| v.split_once("..").and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))).unwrap_or((1, 5));
+    for (i, t) in r.turns.iter().enumerate().skip(a - 1).take(b + 1 - a) {
+        println!("  turn {}: {} ms, {} bytes of actions, checksum {:#010x}", i + 1, t.time_ms, t.actions, t.checksum.unwrap_or(0));
     }
     Ok(())
 }

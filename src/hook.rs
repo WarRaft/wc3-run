@@ -71,11 +71,17 @@ pub struct Regs {
 /// instructions at `addr` (at least 5, none relative: no call, jmp, jcc),
 /// moved to the probe's own code.
 pub fn probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs) + Send + Sync + 'static) -> io::Result<()> {
+    probe_cpu(cpu, addr, len, move |r, _| handler(r))
+}
+
+/// A probe whose handler may call guest code itself.
+pub fn probe_cpu(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs, &mut dyn Cpu) + Send + Sync + 'static) -> io::Result<()> {
     assert!(len >= 5);
     let t = cpu.thunk(0, Arc::new(move |c| {
         // [esp]: the return into the probe; [esp+4]: flags; then pushad.
         let r = |i: u32| unsafe { mem::read_u32(c.esp + 8 + 4 * i) };
-        handler(&Regs { edi: r(0), esi: r(1), ebp: r(2), esp: r(3), ebx: r(4), edx: r(5), ecx: r(6), eax: r(7) });
+        let regs = Regs { edi: r(0), esi: r(1), ebp: r(2), esp: r(3), ebx: r(4), edx: r(5), ecx: r(6), eax: r(7) };
+        handler(&regs, c.cpu);
         0
     }))?;
     let code = mem::map(0, 0x1000, true)?;
@@ -91,6 +97,22 @@ pub fn probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs) + S
     j[1..5].copy_from_slice(&code.wrapping_sub(addr + 5).to_le_bytes());
     unsafe { mem::write(addr, &j) };
     Ok(())
+}
+
+/// Calls a `thiscall` method of the guest's with no arguments (a stub that
+/// loads ECX); what it leaves in EAX.
+pub fn call_this(cpu: &mut dyn Cpu, func: u32, this: u32) -> u32 {
+    use std::sync::OnceLock;
+    static STUB: OnceLock<u32> = OnceLock::new();
+    let at = *STUB.get_or_init(|| mem::map(0, 0x1000, true).expect("a page"));
+    // mov ecx, this; mov eax, func; call eax; ret (one guest thread at a time).
+    let mut c = vec![0xB9];
+    c.extend(this.to_le_bytes());
+    c.push(0xB8);
+    c.extend(func.to_le_bytes());
+    c.extend([0xFF, 0xD0, 0xC3]);
+    unsafe { mem::write(at, &c) };
+    cpu.call(at, &[])
 }
 
 /// A string a register points to, if it looks like one (debugging).
@@ -140,4 +162,69 @@ pub fn probes_from_env_once(cpu: &mut dyn Cpu) {
             eprintln!("WC3RUN_PROBE {a:#x}: {e}");
         }
     }
+}
+
+/// `WC3RUN_DESYNC=1`: each turn's checksum of the game's state against
+/// the one the replay's recorder wrote (block 0x22), as the game compares
+/// them (game.dll 1.26a: the handler of message 0x22, once it's read:
+/// the replay's checksum at [esp+0x51] (its length at [esp+0x50]), the
+/// game's own at [game+0x1c64]; the game compares them only in some
+/// modes, and a mismatch does nothing there). The first that differs is the turn where this
+/// game went another way than the recorder's: a desync.
+pub fn desync_check_once(cpu: &mut dyn Cpu) {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+    static SET: AtomicBool = AtomicBool::new(false);
+    const AT: u32 = 0x6F55_2C9B; // cmp dword ptr [esi+0x610], ebx
+    if std::env::var_os("WC3RUN_DESYNC").is_none() || SET.load(Ordering::Relaxed) || loader::describe(AT) != "game.dll+0x552c9b" {
+        return;
+    }
+    SET.store(true, Ordering::Relaxed);
+    static SAME: AtomicU64 = AtomicU64::new(0);
+    static DIFF: AtomicU64 = AtomicU64::new(0);
+    let r = probe(cpu, AT, 6, |r| {
+        if unsafe { *((r.esp + 0x50) as usize as *const u8) } != 4 {
+            return;
+        }
+        let (theirs, ours) = unsafe { (mem::read_u32(r.esp + 0x51), mem::read_u32(r.esi + 0x1c64)) };
+        static SEEN: AtomicU64 = AtomicU64::new(0);
+        if SEEN.fetch_add(1, Ordering::Relaxed) < 10 {
+            log::debug!("desync check: the replay's {theirs:#010x}, ours {ours:#010x}");
+        }
+        if SAME.load(Ordering::Relaxed) + DIFF.load(Ordering::Relaxed) == 0 {
+            let f = |o: u32| unsafe { mem::read_u32(r.esi + o) };
+            log::debug!("desync check: the game's flags 0x610={:#x} 0x2270={:#x} 0x226c={:#x}, turn {:#x}", f(0x610), f(0x2270), f(0x226c), f(0x1c68));
+        }
+        let n = SAME.load(Ordering::Relaxed) + DIFF.load(Ordering::Relaxed) + 1;
+        if theirs == ours {
+            let s = SAME.fetch_add(1, Ordering::Relaxed) + 1;
+            if s == 1 || s % 100 == 0 {
+                log::info!("desync check: {s} turns the same");
+            }
+        } else if DIFF.fetch_add(1, Ordering::Relaxed) < 10 {
+            log::warn!("desync check: turn {n} differs: the replay's checksum {theirs:#010x}, ours {ours:#010x}");
+        }
+    });
+    if let Err(e) = r {
+        log::error!("WC3RUN_DESYNC: {e}");
+    }
+    // Viewing a replay the game doesn't compute its checksum: computed here
+    // where the turn's code would (just after it doesn't), the game's own
+    // function (game+0x545840, a method of the game, writing [+0x1c64]).
+    const TURN: u32 = 0x6F55_181D; // cmp ebx, dword ptr [esi+0x610]
+    const CHECKSUM: u32 = 0x6F54_5840;
+    if let Err(e) = probe_cpu(cpu, TURN, 6, |r, cpu| {
+        // As the game: only on a turn some time went by in (EBP) with EBX 0
+        // (a turn of actions only keeps the last checksum).
+        if r.ebx == 0 && r.ebp != 0 {
+            call_this(cpu, CHECKSUM, r.esi);
+        }
+    }) {
+        log::error!("WC3RUN_DESYNC: {e}");
+    }
+    // The count at the end.
+    extern "C" fn at_exit() {
+        let (s, d) = (SAME.load(Ordering::Relaxed), DIFF.load(Ordering::Relaxed));
+        eprintln!("desync check: {s} turns the same, {d} different");
+    }
+    unsafe { libc::atexit(at_exit) };
 }
