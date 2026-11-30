@@ -7,7 +7,8 @@
 //! inputs, compared. A replay with `WC3RUN_DESYNC=1` checks them in a
 //! whole game.
 
-mod random;
+pub mod natives;
+pub mod random;
 
 use crate::cpu::Cpu;
 use crate::{hook, loader, mem};
@@ -24,7 +25,12 @@ pub struct Replacement {
 }
 
 fn all() -> Vec<Replacement> {
-    vec![random::NEXT]
+    vec![random::NEXT, natives::GET_RANDOM_INT]
+}
+
+/// What's replaced (where, the name): the coverage in `symbols`.
+pub fn replaced() -> Vec<(u32, &'static str)> {
+    all().iter().map(|r| (r.at, r.name)).collect()
 }
 
 /// The replacements put in once Game.dll is loaded (called after loads).

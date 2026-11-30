@@ -10,4 +10,5 @@ pub mod mem;
 pub mod pe;
 pub mod replay;
 pub mod storm;
+pub mod symbols;
 pub mod win;

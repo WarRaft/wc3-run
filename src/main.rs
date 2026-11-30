@@ -14,14 +14,16 @@ fn main() {
         Some("storm") if args.len() >= 3 => storm_read(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
         Some("storm-diff") if args.len() >= 3 => storm_diff(Path::new(&args[1]), &args[2..]),
         Some("replay") if args.len() == 2 => replay_info(Path::new(&args[1])),
+        Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") && exe != "replay" => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <War3.exe> [the game's arguments]
        wc3-run storm <Storm.dll or the game's folder> <archive> [<name>...]
        wc3-run storm-diff <Storm.dll or the game's folder> <archive>...
-       wc3-run replay <file.w3g>"
+       wc3-run replay <file.w3g>
+       wc3-run symbols <game.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
             std::process::exit(2);
         }
@@ -197,5 +199,21 @@ fn replay_info(path: &Path) -> Result<(), String> {
     for (i, t) in r.turns.iter().enumerate().skip(a - 1).take(b + 1 - a) {
         println!("  turn {}: {} ms, {} bytes of actions, checksum {:#010x}", i + 1, t.time_ms, t.actions, t.checksum.unwrap_or(0));
     }
+    Ok(())
+}
+
+/// symbols/<file>-<version>.toml and the natives read from the binary,
+/// written as .json, .idc (IDA) and .ghidra.txt; the coverage shown.
+fn symbols(dll: &Path, out: Option<&Path>) -> Result<(), String> {
+    let out = out.map(Path::to_path_buf).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("symbols"));
+    let bytes = std::fs::read(dll).map_err(|e| format!("{}: {e}", dll.display()))?;
+    let manual = out.join("game.dll-1.26a.toml");
+    let text = std::fs::read_to_string(&manual).map_err(|e| format!("{}: {e}", manual.display()))?;
+    let s = wc3_run::symbols::gather(&text, &bytes, &wc3_run::game::replaced())?;
+    let w = |ext: &str, data: String| std::fs::write(out.join(format!("game.dll-1.26a.{ext}")), data).map_err(|e| e.to_string());
+    w("json", serde_json::to_string_pretty(&s).map_err(|e| e.to_string())?)?;
+    w("idc", wc3_run::symbols::idc(&s))?;
+    w("ghidra.txt", wc3_run::symbols::ghidra(&s))?;
+    println!("{}", wc3_run::symbols::coverage(&s));
     Ok(())
 }

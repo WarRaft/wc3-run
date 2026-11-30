@@ -1,0 +1,115 @@
+# Game.dll 1.26a (1.26.0.6401): what's known, by hand. Addresses as the
+# file loads (base 0x6F000000). `wc3-run symbols <game.dll>` adds the JASS
+# natives read from the binary and writes .json, .idc (IDA) and
+# .ghidra.txt (Ghidra's ImportSymbolsScript) next to this file.
+#
+# conv: thiscall (this in ECX), fastcall (ECX, EDX, then the stack),
+# stdcall, cdecl. status: known, or replaced (in Rust, checked against the
+# original: src/game).
+
+[module]
+file = "game.dll"
+version = "1.26.0.6401"
+base = 0x6F000000
+
+# The simulation
+
+[[function]]
+at = 0x6F011390
+name = "Random_Next"
+conv = "thiscall"
+about = "A random generator's step: [this] the value, [this+4] four byte offsets into Random_Table moved back by 4, 12, 24, 28 (wrapping at 0xbc, 0xd4, 0xec, 0xf4); the words there rotated by 1, 2, 3 (one not) and xored, added to the value: returned. Everything the game and its simulation draw."
+
+[[function]]
+at = 0x6F6EEEF0
+name = "SoftFloat_Sub"
+conv = "thiscall"
+about = "Floats in integer arithmetic (the same on any CPU: how the game played between PC and PowerPC Macs): out = *a - *b (ECX the result, EDX a, stack b). One of the software float functions the simulation uses."
+
+[[function]]
+at = 0x6F545840
+name = "Game_StateChecksum"
+conv = "thiscall"
+about = "The checksum of the game's state after a turn (Random_Next's state xor 0x17ab, counters, objects' fields, mixed with xor and rol 3) into [game+0x1c64]: what replays (block 0x22) and the network compare. Called from the turn at +0x551818 only when time went by in it, not when viewing a replay."
+
+[[function]]
+at = 0x6F552C69
+name = "Game_OnChecksumMessage"
+about = "The handler of message 0x22 (a checksum) in the game's message dispatcher: the message's 4 bytes at [esp+0x51] once read; compared with [game+0x1c64] only in some modes, and a mismatch does nothing."
+
+[[function]]
+at = 0x6F537AA0
+name = "Replay_RecordMessage"
+conv = "thiscall"
+about = "(this the game, message id, the message): a message of the game's dispatcher written to the replay being recorded (the replay's blocks are these messages)."
+
+# The start
+
+[[function]]
+at = 0x6F0068C0
+name = "ShowStartupError"
+conv = "fastcall"
+about = "A message box of the error ECX (from ui\\startupstrings.txt; 4: no product, i.e. no CD key read from the MPQs), then the game ends."
+
+[[function]]
+at = 0x6F009950
+name = "Product_ReadKeys"
+about = "Reads the CD keys (font\\font.gid ... in War3.mpq, War3X.mpq) and sets which products are installed."
+
+[[function]]
+at = 0x6F009920
+name = "Product_Detect"
+about = "-1 if neither Reign of Chaos nor The Frozen Throne is installed."
+
+[[function]]
+at = 0x6F455110
+name = "Jass_RegisterNative"
+conv = "fastcall"
+about = "(ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub)."
+
+[[function]]
+at = 0x6F71D9D0
+name = "Jass_NativeStub"
+about = "What every native of the script checking table points to."
+
+# Files and the interface
+
+[[function]]
+at = 0x6F6D7880
+name = "Files_Enumerate"
+conv = "fastcall"
+about = "(ECX a folder, EDX a pattern, stack: callback, context, skip hidden, skip system): FindFirstFile over a folder, the callback (fastcall: ECX an entry, EDX the context) for each; the callback's nonzero stops it."
+
+[[function]]
+at = 0x6F57B610
+name = "MapCache_ScanEntry"
+conv = "fastcall"
+about = "Files_Enumerate's callback scanning Maps\\ (to 3 folders deep, 255 maps): a map file's header read."
+
+[[function]]
+at = 0x6F56D320
+name = "MapList_AddEntry"
+conv = "fastcall"
+about = "Files_Enumerate's callback filling the map list of the create-game dialogs."
+
+[[function]]
+at = 0x6F6CDEA0
+name = "Sleep_ECX"
+conv = "fastcall"
+about = "Sleep(ECX); the main loop sleeps 50 ms a frame with it while the game isn't the active application."
+
+# Data
+
+[[global]]
+at = 0x6FAB73D8
+name = "g_Random"
+about = "The game's random generator (Random_Next's this): GetRandomInt, GetRandomReal."
+
+[[global]]
+at = 0x6F953650
+name = "Random_Table"
+about = "Random_Next's table of words (four parts)."
+
+[[global]]
+at = 0x6FAAE140
+name = "__security_cookie"
