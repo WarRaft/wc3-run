@@ -1626,7 +1626,7 @@ dependencies = [
 [[package]]
 name = "storm-rs"
 version = "0.1.0"
-source = "git+https://github.com/WarRaft/storm-rs#4c1b7ebb568f8369a5e8f622c6909400d88cf0f2"
+source = "git+https://github.com/WarRaft/storm-rs#1668726608a6f4f2f63167ac6745e5d4404fd88f"
 dependencies = [
  "byteorder",
  "bzip2",
