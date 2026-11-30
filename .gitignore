@@ -1,3 +1,8 @@
 .idea/
 /target/
 .[Dd][Ss]_[Ss][Tt][Oo][Rr][Ee]
+matching/src/*.obj
+matching/src/*.dll
+matching/src/*.lib
+matching/src/*.exp
+matching/src/*.map
