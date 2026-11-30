@@ -58,6 +58,20 @@ fn press(hwnd: u32, down: u32) -> u32 {
 static SCALE: Mutex<f64> = Mutex::new(1.0);
 
 /// The cursor in the game's window (logical pixels).
+/// The guest's window the host shows (the game's): where its client area
+/// is on the screen, for the cursor's screen position.
+static SHOWN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn shown_window() -> u32 {
+    SHOWN.load(Ordering::Relaxed)
+}
+
+/// The cursor where the game's window puts it: in its client area's pixels.
+pub fn set_cursor(x: i32, y: i32) {
+    CURSOR.0.store(x, Ordering::Relaxed);
+    CURSOR.1.store(y, Ordering::Relaxed);
+}
+
 pub fn cursor() -> (i32, i32) {
     (CURSOR.0.load(Ordering::Relaxed), CURSOR.1.load(Ordering::Relaxed))
 }
@@ -174,15 +188,27 @@ pub fn init() -> Result<(), String> {
     Ok(())
 }
 
-/// Takes the host's events (on the main thread; elsewhere nothing). At
-/// most every 4 ms: the game asks `PeekMessage` many times a frame, and a
-/// turn of AppKit's loop costs.
+/// Takes the host's events (on the main thread; elsewhere nothing), when
+/// no frame has for 50 ms (see [`pump_frame`]).
 pub fn pump() {
+    pump_after(Duration::from_millis(50));
+}
+
+/// At a frame's end (Present, SwapBuffers): the host's events taken each
+/// frame. A turn of AppKit's loop lasts a display refresh (macOS ties it to
+/// the screen's update cycle), so it's done once a frame, not at each of
+/// the game's PeekMessage calls; those take them only when no frame has
+/// for 50 ms (a loading screen, a dialog).
+pub fn pump_frame() {
+    pump_after(Duration::ZERO);
+}
+
+fn pump_after(gap: Duration) {
     thread_local! {
         static LAST: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
     }
     let now = Instant::now();
-    if LAST.get().is_some_and(|t| now - t < Duration::from_millis(4)) {
+    if LAST.get().is_some_and(|t| now - t < gap) {
         return;
     }
     LAST.set(Some(now));
@@ -191,6 +217,19 @@ pub fn pump() {
             let _ = h.el.pump_app_events(Some(Duration::ZERO), &mut h.app);
         }
     });
+    if std::env::var_os("WC3RUN_FPS").is_some() {
+        thread_local! {
+            static SPENT: std::cell::Cell<(Duration, u32)> = const { std::cell::Cell::new((Duration::ZERO, 0)) };
+        }
+        let (t, n) = SPENT.get();
+        let (t, n) = (t + now.elapsed(), n + 1);
+        if n == 200 {
+            log::info!("pumping the host's events: {:.2} ms a time", t.as_secs_f64() * 1000.0 / n as f64);
+            SPENT.set((Duration::ZERO, 0));
+        } else {
+            SPENT.set((t, n));
+        }
+    }
 }
 
 /// A host window for a top-level window of the game's.
@@ -246,6 +285,11 @@ pub fn gl_create(hwnd: u32) -> Result<(), String> {
             let _: () = msg_send![view, setWantsBestResolutionOpenGLSurface: true];
             let _: () = msg_send![&*ctx, setView: view];
             let _: () = msg_send![&*ctx, makeCurrentContext];
+            // No waiting for the display's refresh at a flush: the game
+            // paces itself; a flush that waits makes each turn of AppKit's
+            // loop (the host's events, several a frame) last a refresh.
+            let interval: i32 = 0;
+            let _: () = msg_send![&*ctx, setValues: &interval as *const i32, forParameter: 222isize];
             x.app.gl = Some(Gl { context: ctx });
         }
         let size = w.inner_size();
@@ -386,6 +430,26 @@ fn script(frame: u64) {
     }
 }
 
+/// Frames a second, logged every 5 seconds (`WC3RUN_FPS=1`).
+fn fps(frame: u64) {
+    thread_local! {
+        static LAST: std::cell::Cell<Option<(Instant, u64)>> = const { std::cell::Cell::new(None) };
+    }
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if !*ON.get_or_init(|| std::env::var_os("WC3RUN_FPS").is_some()) {
+        return;
+    }
+    let now = Instant::now();
+    match LAST.get() {
+        None => LAST.set(Some((now, frame))),
+        Some((t, f)) if now - t >= Duration::from_secs(5) => {
+            log::info!("{:.1} frames a second", (frame - f) as f64 / (now - t).as_secs_f64());
+            LAST.set(Some((now, frame)));
+        }
+        _ => {}
+    }
+}
+
 /// `WC3RUN_SHOT=<file.bmp>`: frame 100 (or `WC3RUN_SHOT_FRAME`) written
 /// there (debugging); and every 100th frame counted in the log.
 fn shot(frame: u64) {
@@ -435,7 +499,9 @@ fn write_shot(frame: u64, path: &std::path::Path) {
 
 pub fn gl_swap() {
     static FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
-    shot(FRAMES.fetch_add(1, Ordering::Relaxed) + 1);
+    let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
+    shot(frame);
+    fps(frame);
     HOST.with_borrow(|x| {
         if let Some(gl) = x.as_ref().and_then(|x| x.app.gl.as_ref()) {
             let _: () = unsafe { msg_send![&*gl.context, flushBuffer] };
@@ -499,6 +565,7 @@ impl ApplicationHandler for App {
                     window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
                     window::post(Msg { hwnd, msg: 0x06, wparam: 1, lparam: 0 }, None);
                     self.ids.insert(win.id(), hwnd);
+                    SHOWN.store(hwnd, Ordering::Relaxed);
                     self.windows.insert(hwnd, win);
                 }
                 Err(e) => log::error!("host window: {e}"),

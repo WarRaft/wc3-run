@@ -268,15 +268,26 @@ pub fn get(name: &str) -> Imp {
                 1
             })
         }
+        // The screen's: the game's window's client area where Windows has it
+        // (the game centres its window and takes it away again).
         "GetCursorPos" => stdcall(1, |c| {
             let (x, y) = super::host::cursor();
+            let (l, t) = window::window(super::host::shown_window()).map(|w| (w.rect.0, w.rect.1)).unwrap_or((0, 0));
+            let (x, y) = (x + l, y + t);
+            log::trace!("GetCursorPos = {x}, {y}");
             unsafe {
                 mem::write_u32(c.arg(0), x as u32);
                 mem::write_u32(c.arg(0) + 4, y as u32);
             }
             1
         }),
-        "SetCursorPos" | "ClipCursor" => stdcall(if name == "SetCursorPos" { 2 } else { 1 }, |_| 1),
+        "SetCursorPos" => stdcall(2, |c| {
+            let (l, t) = window::window(super::host::shown_window()).map(|w| (w.rect.0, w.rect.1)).unwrap_or((0, 0));
+            log::debug!("SetCursorPos({}, {}), the window at {l}, {t}", c.arg(0) as i32, c.arg(1) as i32);
+            super::host::set_cursor(c.arg(0) as i32 - l, c.arg(1) as i32 - t);
+            1
+        }),
+        "ClipCursor" => stdcall(1, |_| 1),
         "SetCursor" | "DestroyCursor" | "DestroyIcon" => stdcall(1, |_| 0),
         "LoadCursorA" | "LoadIconA" => stdcall(2, |c| 0x6000 + (c.arg(1) & 0xFFF) as u64),
         "LoadImageA" => stdcall(6, |c| 0x6000 + (c.arg(1) & 0xFFF) as u64),

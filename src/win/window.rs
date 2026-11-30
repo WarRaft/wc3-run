@@ -176,7 +176,20 @@ impl Send_ for Call<'_> {
 pub fn post(m: Msg, thread_id: Option<u32>) -> bool {
     let t = thread_id.or_else(|| if m.hwnd == 0 { Some(thread::id()) } else { window(m.hwnd).map(|w| w.thread) });
     let Some(t) = t else { return false };
-    with(|s| s.queues.entry(t).or_default().push_back(m));
+    with(|s| {
+        let q = s.queues.entry(t).or_default();
+        // WM_MOUSEMOVE isn't queued on Windows: one is made from where the
+        // mouse is when the queue is read, so a pending one is the latest
+        // position (a mouse sends hundreds a second; each handled, the game
+        // falls behind and the cursor jumps).
+        if m.msg == 0x200
+            && let Some(old) = q.iter_mut().rev().find(|o| o.msg == 0x200 && o.hwnd == m.hwnd)
+        {
+            *old = m;
+            return;
+        }
+        q.push_back(m)
+    });
     POSTED.notify_all();
     true
 }

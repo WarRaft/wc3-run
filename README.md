@@ -244,6 +244,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    left alone); `WC3RUN_SELFTEST=1` first runs it against the original
    on the same inputs (a differential check), `WC3RUN_ORIGINAL=1` keeps the
    original, and a replay with `WC3RUN_DESYNC=1` checks the whole game.
+   They're off unless `WC3RUN_REPLACE=1`: each call of one is a switch out
+   of the guest and back (millions a game for the software floats), slower
+   than the original's code; they're for checking and porting.
 
    | Function | At (1.26a) | Checked |
    |---|---|---|

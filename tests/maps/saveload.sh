@@ -23,7 +23,7 @@ run() { # <args> <log>
     sed -n 's/.*Preload( "\(.*\)" ).*/\1/p' "$game/Logs/$2" 2>/dev/null
 }
 for mode in ours original; do
-    if [ $mode = original ]; then export WC3RUN_ORIGINAL=1; else unset WC3RUN_ORIGINAL; fi
+    if [ $mode = original ]; then unset WC3RUN_REPLACE; else export WC3RUN_REPLACE=1; fi
     run "Maps\\Test\\saveload.w3x" wc3run-saveload-saved.txt > /tmp/wc3run-saved.txt
     run "$save" wc3run-saveload-loaded.txt > /tmp/wc3run-loaded.txt
     if [ ! -s /tmp/wc3run-saved.txt ]; then

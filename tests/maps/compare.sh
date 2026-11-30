@@ -15,8 +15,8 @@ out=$(mktemp -d)
 logfile="$game/$(printf '%s' "$log" | tr '\\' /)"
 for mode in original ours; do
     rm -f "$logfile"
-    if [ $mode = original ]; then o=1; else o=; fi
-    WC3RUN_ORIGINAL=$o WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window -loadfile "Maps\\Test\\$name" > "$out/$mode.log" 2>&1 &
+    if [ $mode = original ]; then o=; else o=1; fi
+    WC3RUN_REPLACE=$o WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window -loadfile "Maps\\Test\\$name" > "$out/$mode.log" 2>&1 &
     pid=$!
     i=0
     while [ ! -f "$logfile" ] && [ $i -lt 120 ]; do sleep 1; i=$((i + 1)); done

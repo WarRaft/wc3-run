@@ -168,7 +168,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "wglSwapLayerBuffers" | "wglSwapBuffers" => stdcall(if name == "wglSwapBuffers" { 1 } else { 2 }, |_| {
             host::gl_swap();
-            host::pump();
+            host::pump_frame();
             1
         }),
         _ => None,

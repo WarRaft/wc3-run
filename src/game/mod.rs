@@ -2,7 +2,8 @@
 //!
 //! Each replaces the original at its address (a jump to a thunk), only if
 //! the bytes there are the ones known (game.dll 1.26a; another build is left
-//! alone). `WC3RUN_ORIGINAL=1` runs the original. `WC3RUN_SELFTEST=1` runs
+//! alone). `WC3RUN_REPLACE=1` puts them in (off by default: slower than the
+//! original's code); `WC3RUN_ORIGINAL=1` keeps them out all the same. `WC3RUN_SELFTEST=1` runs
 //! each one's differential check first: the original and ours on the same
 //! inputs, compared. A replay with `WC3RUN_DESYNC=1` checks them in a
 //! whole game.
@@ -168,8 +169,12 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     if let Some(secs) = std::env::var("WC3RUN_COUNTS").ok().and_then(|v| v.parse().ok()) {
         log_counts_every(secs);
     }
-    if std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty()) {
-        log::info!("Game.dll as it is (WC3RUN_ORIGINAL)");
+    // Off unless asked (WC3RUN_REPLACE=1): each call of a replacement is a
+    // switch out of the guest and back, millions a game (the software
+    // floats) slower than the original's code; they're for checking and
+    // porting, a player gains nothing yet.
+    if !std::env::var("WC3RUN_REPLACE").is_ok_and(|v| !v.is_empty()) || std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty()) {
+        log::info!("Game.dll as it is (WC3RUN_REPLACE=1 puts the replacements in)");
         return;
     }
     if std::env::var_os("WC3RUN_SELFTEST").is_some() {

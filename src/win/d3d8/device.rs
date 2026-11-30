@@ -726,7 +726,7 @@ fn methods() -> Vec<Method> {
         })),
         ("Present", 5, m(|_| {
             host::gl_swap();
-            host::pump();
+            host::pump_frame();
             D3D_OK
         })),
         ("GetBackBuffer", 4, m(|c| {

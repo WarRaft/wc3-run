@@ -35,7 +35,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "SwapBuffers" => stdcall(1, |_| {
             host::gl_swap();
-            host::pump();
+            host::pump_frame();
             1
         }),
         "GetDeviceGammaRamp" => stdcall(2, |c| {
