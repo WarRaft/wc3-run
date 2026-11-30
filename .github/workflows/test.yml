@@ -19,3 +19,4 @@ jobs:
         if: runner.arch == 'ARM64'
       - run: rustup target add x86_64-apple-darwin
       - run: cargo test --target x86_64-apple-darwin -- --nocapture
+      - run: cargo run --release --target x86_64-apple-darwin --example switch_cost

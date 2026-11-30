@@ -81,8 +81,13 @@ sets the FPU's precision) to be saved and restored on each switch.
    1.5 M, `atoi` 1 M, `memmove`, `_strnicmp`, `memcpy`, `_CIsqrt`. A switch
    to the host on each would cost; so the C runtime (msvcr80) is guest code
    of ours: Rust built for i686 as a PE DLL the loader maps like the game's.
-3. **Guest to host** — thunks: the guest calls an import, the host's Rust
-   function gets its arguments and returns to it.
+3. **Guest to host** — done: a thunk (`Cpu::thunk`) is guest code that
+   calls a Rust handler with the guest's ESP (the arguments), ECX and EDX
+   (`thiscall`, `fastcall`); EDX:EAX back, `stdcall`'s arguments popped,
+   EBX, ESI, EDI, EBP kept. A handler may call guest code back (callbacks:
+   a window procedure, `qsort`'s comparison), nested as deep as needed.
+   A call to the host costs ~90 ns on the Intel i7 (an empty guest function
+   ~1 ns; `examples/switch_cost.rs`, also run in CI under Rosetta 2).
 4. **Loader** — `war3.exe` and `Game.dll` mapped, relocated, imports bound
    to thunks; the entry point run until the first missing import.
 5. **The API** — files, time, threads, window and input, then D3D8 (to

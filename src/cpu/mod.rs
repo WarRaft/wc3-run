@@ -12,7 +12,32 @@
 
 pub mod compat32;
 
+use crate::mem;
 use std::io;
+use std::sync::Arc;
+
+/// A host function the guest calls (an import, a hook): what it returns
+/// goes to EDX:EAX.
+pub type Handler = Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>;
+
+/// A call from the guest to a [`Handler`].
+pub struct Call<'a> {
+    /// The guest's ESP: the return address, the arguments above it.
+    pub esp: u32,
+    /// `thiscall`'s `this`, `fastcall`'s first argument.
+    pub ecx: u32,
+    /// `fastcall`'s second argument.
+    pub edx: u32,
+    /// To call guest code back (a callback) while handling this.
+    pub cpu: &'a mut dyn Cpu,
+}
+
+impl Call<'_> {
+    /// The `i`th argument on the stack (from 0).
+    pub fn arg(&self, i: u32) -> u32 {
+        unsafe { mem::read_u32(self.esp + 4 + 4 * i) }
+    }
+}
 
 pub trait Cpu {
     /// Calls guest code at `addr`, `args` pushed on the guest's stack as
@@ -21,9 +46,13 @@ pub trait Cpu {
 
     /// The guest thread's TEB (what FS points to while the guest runs).
     fn set_teb(&mut self, teb: u32) -> io::Result<()>;
+
+    /// Guest code that calls `handler`: its address. `pop`: the bytes of
+    /// arguments it pops on return (`stdcall`), 0 for `cdecl`.
+    fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32>;
 }
 
-/// The backend for this machine.
+/// The process's guest, on the backend for this machine.
 pub fn new() -> io::Result<impl Cpu> {
     compat32::Compat32::new()
 }
