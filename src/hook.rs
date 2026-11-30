@@ -18,6 +18,107 @@ pub fn replace(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler) -> io::
     Ok(())
 }
 
+/// A function's original code still callable after its start is
+/// overwritten: its first instructions (whole ones, at least the 5 bytes a
+/// jump takes) moved, their relative jumps and calls fixed for where they
+/// are now, then a jump back to the instruction after them.
+pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
+    use iced_x86::{BlockEncoder, BlockEncoderOptions, Decoder, DecoderOptions, FlowControl, Instruction, InstructionBlock};
+    let code = unsafe { mem::slice(addr, 32) }.to_vec();
+    let mut d = Decoder::with_ip(32, &code, addr as u64, DecoderOptions::NONE);
+    let mut moved: Vec<Instruction> = Vec::new();
+    let mut len = 0u32;
+    while len < 5 {
+        let i = d.decode();
+        if i.is_invalid() {
+            return Err(io::Error::other(format!("{addr:#x}: no instruction decodes at +{len}")));
+        }
+        // A return or a jump among them: the function ends (or leaves)
+        // before 5 bytes, and the jump back would land past its end.
+        if matches!(i.flow_control(), FlowControl::Return | FlowControl::UnconditionalBranch | FlowControl::IndirectBranch) && len + (i.len() as u32) < 5 {
+            return Err(io::Error::other(format!("{addr:#x}: leaves within its first 5 bytes")));
+        }
+        len += i.len() as u32;
+        moved.push(i);
+    }
+    // A jump among them into the bytes overwritten: moved, it would go to
+    // the jump that's there now.
+    for i in &moved {
+        let t = i.near_branch_target() as u32;
+        if t > addr && t < addr + len {
+            return Err(io::Error::other(format!("{addr:#x}: a jump within its first {len} bytes")));
+        }
+    }
+    // A slot of 64 bytes in a page of them (moved instructions grow: a
+    // short jump becomes a long one).
+    static POOL: std::sync::Mutex<(u32, u32)> = std::sync::Mutex::new((0, 0x1000));
+    let at = {
+        let mut p = POOL.lock().unwrap();
+        if p.1 + 64 > 0x1000 {
+            *p = (mem::map(0, 0x1000, true)?, 0);
+        }
+        p.1 += 64;
+        p.0 + p.1 - 64
+    };
+    let mut back = Instruction::with_branch(iced_x86::Code::Jmp_rel32_32, (addr + len) as u64).map_err(|e| io::Error::other(e.to_string()))?;
+    back.set_ip(0);
+    moved.push(back);
+    let block = InstructionBlock::new(&moved, at as u64);
+    let r = BlockEncoder::encode(32, block, BlockEncoderOptions::NONE).map_err(|e| io::Error::other(e.to_string()))?;
+    if r.code_buffer.len() > 64 {
+        return Err(io::Error::other(format!("{addr:#x}: its moved start is {} bytes", r.code_buffer.len())));
+    }
+    unsafe { mem::write(at, &r.code_buffer) };
+    Ok((at, len))
+}
+
+/// A function made switchable: its start jumps to a stub that reads a
+/// byte (`flag`): 0 the original's code (through its trampoline: nothing
+/// of the call touched), else `handler` (a thunk). Switched at any time by
+/// writing the byte (`set_switch`), from any thread; the cost of the
+/// original's way a compare and two jumps.
+pub struct Switch {
+    pub flag: u32,
+    pub original: u32,
+}
+
+pub fn switchable(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: bool) -> io::Result<Switch> {
+    use std::sync::Mutex;
+    // Stubs and flags: a page at a time.
+    static PAGE: Mutex<(u32, u32)> = Mutex::new((0, 0x1000));
+    let (original, _) = trampoline(addr)?;
+    let t = cpu.thunk(pop, handler)?;
+    let (stub, flag) = {
+        let mut p = PAGE.lock().unwrap();
+        if p.1 + 32 > 0x1000 {
+            *p = (mem::map(0, 0x1000, true)?, 0);
+        }
+        let stub = p.0 + p.1;
+        p.1 += 32;
+        (stub, stub + 24)
+    };
+    // cmp byte [flag], 0; je original; jmp thunk
+    let mut c = vec![0x80, 0x3D];
+    c.extend(flag.to_le_bytes());
+    c.push(0);
+    c.extend([0x0F, 0x84]);
+    c.extend(original.wrapping_sub(stub + c.len() as u32 + 4).to_le_bytes());
+    c.push(0xE9);
+    c.extend(t.wrapping_sub(stub + c.len() as u32 + 4).to_le_bytes());
+    unsafe {
+        mem::write(stub, &c);
+        mem::write(flag, &[on as u8]);
+    }
+    let mut j = [0xE9, 0, 0, 0, 0];
+    j[1..].copy_from_slice(&stub.wrapping_sub(addr + 5).to_le_bytes());
+    unsafe { mem::write(addr, &j) };
+    Ok(Switch { flag, original })
+}
+
+pub fn set_switch(s: &Switch, on: bool) {
+    unsafe { mem::write(s.flag, &[on as u8]) };
+}
+
 /// `WC3RUN_STOP=0x6f0068c0,...`: the game stops when it gets to one of
 /// these, saying from where and with what.
 /// Each is set once its module is loaded (called after every load).

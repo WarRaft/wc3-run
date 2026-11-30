@@ -169,25 +169,16 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     if let Some(secs) = std::env::var("WC3RUN_COUNTS").ok().and_then(|v| v.parse().ok()) {
         log_counts_every(secs);
     }
-    // Off unless asked (WC3RUN_REPLACE=1): each call of a replacement is a
-    // switch out of the guest and back, millions a game (the software
-    // floats) slower than the original's code; they're for checking and
-    // porting, a player gains nothing yet.
-    if !std::env::var("WC3RUN_REPLACE").is_ok_and(|v| !v.is_empty()) || std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty()) {
-        log::info!("Game.dll as it is (WC3RUN_REPLACE=1 puts the replacements in)");
-        return;
-    }
-    if std::env::var_os("WC3RUN_SELFTEST").is_some() {
+    let selftest = std::env::var_os("WC3RUN_SELFTEST").is_some();
+    if selftest {
         log::info!("values: {}", softmath::samples());
     }
     // The contracts (WC3RUN_SELFTEST): a replacement whose function is
     // entered in its middle, leaves by a jump, or whose callers read a
     // register its original leaves alone or writes, isn't put in.
-    let broken: Vec<u32> = if std::env::var_os("WC3RUN_SELFTEST").is_some() {
-        contracts_broken()
-    } else {
-        Vec::new()
-    };
+    let broken: Vec<u32> = if selftest { contracts_broken() } else { Vec::new() };
+    // Every replacement's function made switchable, the original's way on
+    // (its code through a trampoline: a compare and two jumps more).
     for r in all() {
         if broken.contains(&r.at) {
             log::error!("{}: its contract with the rest of the code isn't kept (wc3-run contract): left as it is", r.name);
@@ -197,17 +188,6 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         if here != r.starts {
             log::warn!("{}: not the bytes known at {} (another build?): left as it is", r.name, loader::describe(r.at));
             continue;
-        }
-        if std::env::var_os("WC3RUN_SELFTEST").is_some() {
-            if let Some(check) = r.check {
-                match check(cpu) {
-                    Ok(n) => log::info!("{}: the same as the original on {n} inputs", r.name),
-                    Err(e) => {
-                        log::error!("{}: differs from the original: {e}; left as it is", r.name);
-                        continue;
-                    }
-                }
-            }
         }
         let h = r.handler;
         let count = counter(r.name);
@@ -219,13 +199,66 @@ pub fn install_once(cpu: &mut dyn Cpu) {
             }
             h(c)
         });
-        match hook::replace(cpu, r.at, r.pop, handler) {
-            Ok(()) => log::info!("{} replaced ({})", r.name, loader::describe(r.at)),
+        match hook::switchable(cpu, r.at, r.pop, handler, false) {
+            Ok(sw) => SWITCHES.lock().unwrap().push((r.name, r.at, sw, r.check)),
             Err(e) => log::error!("{}: {e}", r.name),
         }
     }
+    // The checks (WC3RUN_SELFTEST): each replacement against its original,
+    // the original reached through its switch's trampoline (all off): the
+    // trampolines checked too. One that differs stays off.
+    let mut failed = Vec::new();
+    if selftest {
+        let list: Vec<_> = SWITCHES.lock().unwrap().iter().map(|(n, _, _, c)| (*n, *c)).collect();
+        for (name, check) in list {
+            let Some(check) = check else { continue };
+            match check(cpu) {
+                Ok(n) => log::info!("{name}: the same as the original on {n} inputs"),
+                Err(e) => {
+                    log::error!("{name}: differs from the original: {e}; left off");
+                    failed.push(name);
+                }
+            }
+        }
+    }
+    // On: WC3RUN_REPLACE=1 (or all) every one, or names (a comma between);
+    // WC3RUN_ORIGINAL=1 none. Off by default: a call of a replacement is a
+    // switch out of the guest and back, slower than the original's code;
+    // they're for checking and porting, a player gains nothing yet.
+    let want = std::env::var("WC3RUN_REPLACE").unwrap_or_default();
+    let original = std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty());
+    let mut on = 0;
+    for (name, at, sw, _) in SWITCHES.lock().unwrap().iter() {
+        let asked = want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name);
+        if asked && !original && !failed.contains(name) {
+            hook::set_switch(sw, true);
+            on += 1;
+            log::info!("{name} replaced ({})", loader::describe(*at));
+        }
+    }
+    log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE)", SWITCHES.lock().unwrap().len());
     // The checks call through the replacements too: the game's calls from here.
     for (_, c) in COUNTS.lock().unwrap().iter() {
         c.store(0, std::sync::atomic::Ordering::Relaxed);
     }
+}
+
+type CheckFn = Option<fn(&mut dyn Cpu) -> Result<usize, String>>;
+
+/// The switchable functions: name, address, switch, check.
+static SWITCHES: std::sync::Mutex<Vec<(&'static str, u32, hook::Switch, CheckFn)>> = std::sync::Mutex::new(Vec::new());
+
+/// A replacement on or off while the game runs (a map's features, a test):
+/// false when there's none of that name.
+pub fn set_enabled(name: &str, on: bool) -> bool {
+    let g = SWITCHES.lock().unwrap();
+    let Some((_, _, sw, _)) = g.iter().find(|(n, ..)| *n == name) else { return false };
+    hook::set_switch(sw, on);
+    true
+}
+
+/// The original code of a switchable function (its trampoline): callable
+/// whatever the switch says.
+pub fn original_of(name: &str) -> Option<u32> {
+    SWITCHES.lock().unwrap().iter().find(|(n, ..)| *n == name).map(|(_, _, sw, _)| sw.original)
 }

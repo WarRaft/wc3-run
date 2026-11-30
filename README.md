@@ -378,8 +378,26 @@ The switch is per game, at its start, from the map:
   game's checksum like anything else; it must give the same on every
   client (no host floats where the game uses its software ones).
 
-Not built yet: the trampolines to the original (needed by the shadow
-checks too), the map's feature file, the features in saves and replays.
+Built: **switches**. Every replaced function's start jumps to a stub of
+guest code, `cmp byte [flag], 0; je original; jmp thunk`: the flag 0 runs
+the original's own code through its **trampoline** (its first
+instructions, at least the 5 bytes the jump overwrote, moved by iced-x86's
+BlockEncoder, their relative jumps and calls fixed, then a jump back:
+nothing of the call touched, a compare and two jumps the cost), 1 runs the
+replacement. A flag is a byte of guest memory, written at any time from any
+thread (`game::set_enabled(name, on)`); `game::original_of(name)` is the
+trampoline, callable whatever the flag says. All 58 are switchable, off by
+default (`WC3RUN_REPLACE=1` or `all`, or names with commas, turns them on;
+`WC3RUN_ORIGINAL=1` none). The self-test (`WC3RUN_SELFTEST=1`) checks each
+replacement against its original reached through its trampoline (50 with
+checks: the same), so the trampolines are checked with them; the replay's
+1500 turns are the same with every switch off and with every one on. A
+trampoline is refused (the function left as it is) when the function
+returns or jumps away within its first 5 bytes, or jumps back into them.
+
+Not built yet: the map's feature file, the features in saves and replays,
+the shadow checks (the original through its trampoline and the
+replacement on the same live state, compared).
 
 ## Saving and loading
 
