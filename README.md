@@ -46,8 +46,11 @@ without touching the rest.
   runs natively. FS is a data segment based at the guest thread's TEB.
   - Intel Mac: natively (tested: macOS 26, Intel i7).
   - Apple Silicon: the same x86-64 program under Rosetta 2, which emulates
-    32-bit segments for Wine/CrossOver. CI runs the tests there
-    (`.github/workflows/test.yml`).
+    32-bit segments for Wine/CrossOver (tested in CI, macOS 15 on Apple
+    Silicon: `.github/workflows/test.yml`; the job informational while the
+    work is done on Intel). Rosetta takes less than the kernel: no
+    automatic LDT entries (`kLdtAutoAlloc`), so their numbers are ours; FS
+    only as Windows has it, the TEB's page with a byte limit.
   - The program leaves the low 4 GB free: a small `__PAGEZERO`, the image
     at 0x200000000, not position independent (`build.rs`).
 - **Emulator** (later, if needed): Apple announced (WWDC 2025) that full
@@ -63,7 +66,7 @@ sets the FPU's precision) to be saved and restored on each switch.
 ## Steps
 
 1. **CPU layer** — done: guest code called with arguments, FS at a TEB.
-   Apple Silicon: through CI until the user's Mac changes.
+   Both on Intel and under Rosetta 2 (CI).
 2. **Inventory** — the game under Wine with `WINEDEBUG=+relay`: every
    import call at start-up, the menu, loading a map, playing. The list is
    the API the host has to have.
