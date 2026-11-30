@@ -159,6 +159,7 @@ pub fn get(name: &str) -> Imp {
             1
         }),
         "EnterCriticalSection" | "RtlEnterCriticalSection" => stdcall(1, |c| {
+            sync::CALLER.with(|x| x.set(unsafe { mem::read_u32(c.esp) }));
             sync::enter(c.arg(0), false);
             0
         }),
@@ -519,12 +520,20 @@ pub fn get(name: &str) -> Imp {
                 return h as u64;
             }
             set_last_error(0);
-            sync::add_named(&name, Obj::Event { manual: c.arg(1) != 0, set: c.arg(2) != 0 }) as u64
+            let h = sync::add_named(&name, Obj::Event { manual: c.arg(1) != 0, set: c.arg(2) != 0 });
+            if sync::tracing() {
+                log::info!("sync: CreateEvent(manual {}, set {}) = {h:#x} from {}", c.arg(1), c.arg(2), crate::loader::describe(unsafe { mem::read_u32(c.esp) }));
+            }
+            h as u64
         }),
         "OpenEventA" => stdcall(3, |c| sync::named(&cstr(c.arg(2))).unwrap_or(0) as u64),
         "SetEvent" | "ResetEvent" | "PulseEvent" => {
             let to = name == "SetEvent";
+            let api: &'static str = if to { "SetEvent" } else if name == "ResetEvent" { "ResetEvent" } else { "PulseEvent" };
             stdcall(1, move |c| {
+                if sync::tracing() {
+                    log::info!("sync: {api}({:#x}) from {} thread {:#x}", c.arg(0), crate::loader::describe(unsafe { mem::read_u32(c.esp) }), super::thread::id());
+                }
                 sync::change(c.arg(0), |o| match o {
                     Obj::Event { set, .. } => {
                         *set = to;
@@ -601,10 +610,16 @@ pub fn get(name: &str) -> Imp {
                 0
             }
         }),
-        "WaitForSingleObject" => stdcall(2, |c| sync::wait(&[c.arg(0)], false, c.arg(1)) as u64),
+        "WaitForSingleObject" => stdcall(2, |c| {
+            sync::CALLER.with(|x| x.set(unsafe { mem::read_u32(c.esp) }));
+            sync::CALLER_SP.with(|x| x.set(c.esp));
+            sync::wait(&[c.arg(0)], false, c.arg(1)) as u64
+        }),
         "WaitForSingleObjectEx" => stdcall(3, |c| sync::wait(&[c.arg(0)], false, c.arg(1)) as u64),
         "WaitForMultipleObjects" => stdcall(4, |c| {
             let hs: Vec<u32> = (0..c.arg(0)).map(|i| unsafe { mem::read_u32(c.arg(1) + 4 * i) }).collect();
+            sync::CALLER.with(|x| x.set(unsafe { mem::read_u32(c.esp) }));
+            sync::CALLER_SP.with(|x| x.set(c.esp));
             sync::wait(&hs, c.arg(2) != 0, c.arg(3)) as u64
         }),
 

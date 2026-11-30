@@ -154,9 +154,46 @@ pub const WAIT_TIMEOUT: u32 = 0x102;
 pub const WAIT_FAILED: u32 = 0xFFFF_FFFF;
 
 /// `WaitForMultipleObjects`: `WAIT_OBJECT_0 + i`, `WAIT_TIMEOUT`.
+/// The guest's return address of the wait being made (for the log of one
+/// that waits long).
+thread_local! {
+    pub static CALLER: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// And its stack pointer then (the return addresses above it logged).
+    pub static CALLER_SP: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn kind(o: &Obj) -> String {
+    match o {
+        Obj::File(_) => "a file".into(),
+        Obj::Find(_) => "a search".into(),
+        Obj::Event { manual, set } => format!("an event (manual {manual}, set {set})"),
+        Obj::Mutex { owner, count } => format!("a mutex (owner {owner:#x}, count {count})"),
+        Obj::Semaphore { count, max } => format!("a semaphore ({count} of {max})"),
+        Obj::Thread { id, resumed, code } => format!("a thread ({id:#x}, resumed {resumed}, ended {code:?})"),
+        Obj::Port(q) => format!("a completion port ({} queued)", q.len()),
+        Obj::Other(n) => (*n).to_string(),
+    }
+}
+
+/// `WC3RUN_TRACE_SYNC=1`: events made, set, reset, and every wait.
+pub fn tracing() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("WC3RUN_TRACE_SYNC").is_some())
+}
+
 pub fn wait(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
+    let r = wait_(handles, all, timeout_ms);
+    if tracing() {
+        log::info!("sync: wait {handles:x?} ({timeout_ms}) = {r:#x} thread {:#x} from {}", thread::id(), crate::loader::describe(CALLER.with(|c| c.get())));
+    }
+    r
+}
+
+fn wait_(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
     let me = thread::id();
     let deadline = (timeout_ms != 0xFFFF_FFFF).then(|| Instant::now() + Duration::from_millis(timeout_ms as u64));
+    let started = Instant::now();
+    let mut told = false;
     let mut g = table();
     loop {
         let t = g.get_or_insert_with(Default::default);
@@ -177,7 +214,31 @@ pub fn wait(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
         match deadline {
             Some(d) if now >= d => return WAIT_TIMEOUT,
             Some(d) => g = CHANGED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
-            None => g = CHANGED.wait(g).unwrap_or_else(|e| e.into_inner()),
+            None => {
+                if !told && now - started > Duration::from_secs(5) {
+                    told = true;
+                    let t = g.get_or_insert_with(Default::default);
+                    let what: Vec<String> = handles.iter().map(|h| format!("{h:#x}: {}", t.objs.get(h).map(kind).unwrap_or_default())).collect();
+                    // Words on the stack that are code's addresses: the
+                    // callers, most likely.
+                    let sp = CALLER_SP.with(|c| c.get());
+                    let game = crate::loader::find("game.dll").unwrap_or(0);
+                    let stack: Vec<String> = (0..96)
+                        .map(|i| unsafe { crate::mem::read_u32(sp + 4 * i) })
+                        .filter(|&v| game != 0 && (game + 0x1000..game + 0x86c000).contains(&v))
+                        .take(10)
+                        .map(crate::loader::describe)
+                        .collect();
+                    log::warn!(
+                        "thread {me:#x} has waited 5 s (from {}) for {}{}; the stack: {}",
+                        crate::loader::describe(CALLER.with(|c| c.get())),
+                        if all { "all of " } else { "" },
+                        what.join(", "),
+                        stack.join(" ")
+                    );
+                }
+                g = CHANGED.wait_timeout(g, Duration::from_secs(1)).unwrap_or_else(|e| e.into_inner()).0;
+            }
         }
     }
 }
@@ -185,6 +246,8 @@ pub fn wait(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
 /// `EnterCriticalSection` (`try_only`: `TryEnterCriticalSection`).
 pub fn enter(cs: u32, try_only: bool) -> bool {
     let me = thread::id();
+    let started = Instant::now();
+    let mut told = false;
     let mut g = table();
     loop {
         let t = g.get_or_insert_with(Default::default);
@@ -196,7 +259,12 @@ pub fn enter(cs: u32, try_only: bool) -> bool {
         if try_only {
             return false;
         }
-        g = CHANGED.wait(g).unwrap_or_else(|e| e.into_inner());
+        if !told && started.elapsed() > Duration::from_secs(5) {
+            told = true;
+            let owner = s.0;
+            log::warn!("thread {me:#x} has waited 5 s for the critical section {cs:#x}, held by thread {owner:#x} (from {})", crate::loader::describe(CALLER.with(|c| c.get())));
+        }
+        g = CHANGED.wait_timeout(g, Duration::from_secs(1)).unwrap_or_else(|e| e.into_inner()).0;
     }
 }
 
