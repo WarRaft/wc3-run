@@ -21,6 +21,7 @@ pub mod thread;
 pub mod user32;
 mod winmm;
 mod wsock32;
+pub mod x87;
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::{loader, mem};

@@ -61,6 +61,9 @@ fn new(stack: u32) -> io::Result<(u32, u32)> {
 
 fn enter(cpu: &mut dyn Cpu, teb: u32, top: u32) -> io::Result<()> {
     cpu.thread(teb, top)?;
+    // The FPU as Windows starts a thread (53-bit precision, not the
+    // host's 64): the game's arithmetic as Windows players get it.
+    super::x87::windows_defaults();
     TEB.set(teb);
     Ok(())
 }

@@ -157,6 +157,12 @@ pub fn create(c: &mut Call) -> u64 {
             (w, h) = ((win.rect.2 - win.rect.0) as u32, (win.rect.3 - win.rect.1) as u32);
         }
     }
+    // Direct3D's single precision on the calling thread, unless
+    // D3DCREATE_FPU_PRESERVE: Windows players simulate in it.
+    if c.arg(4) & 2 == 0 {
+        super::super::x87::direct3d();
+    }
+    log::info!("CreateDevice: behavior {:#x}, FPU control word now {:#x}", c.arg(4), super::super::x87::cw());
     if let Err(e) = host::gl_create(hwnd) {
         log::error!("CreateDevice: {e}");
         return D3DERR_NOTAVAILABLE;

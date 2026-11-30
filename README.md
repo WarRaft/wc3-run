@@ -173,7 +173,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    gold counting up. A new host window is brought to the front and the
    game told it's active (`WM_ACTIVATEAPP`, as Windows does); the cursor
    starts in the window's middle (at 0,0 the game scrolls the camera to
-   the map's corner) and is put far outside when the mouse leaves.
+   the map's corner) and is kept 32 pixels off the edges when the mouse
+   leaves (outside or at an edge, the game scrolls toward it).
 
    Found on the way: Storm's `DllMain` looks at `lpReserved`; NULL
    (loaded by `LoadLibrary`) makes it build its MPQ crypt table from
@@ -190,6 +191,18 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    gives it (`move`, `click`, `rclick`, `drag`, `key`, `shot`; logical
    pixels of the client area); `WC3RUN_ACTIVE=1` never tells the game
    it's in the background (runs from a terminal that keeps the focus).
+   **The FPU as Windows players have it** (`win/x87.rs`): a guest thread
+   starts with the control word 0x27F (53-bit precision; a host thread
+   has 0x37F, 64-bit), `_controlfp`/`_control87` set the real one (MSVC's
+   abstract word), the C runtime's math is the x87's own instructions on
+   the guest's stack in its precision (`fsin` with msvcr80's 2π reduction,
+   `fyl2x`/`f2xm1` for log, exp and pow, `fprem` for fmod, `fisttp` for
+   `_ftol`), `rand` per thread. Direct3D's single precision would be set
+   making a device, but the game asks to keep its own
+   (`D3DCREATE_FPU_PRESERVE`). Not bit-exact with msvcr80 where Windows
+   uses its SSE2 math instead; classic Warcraft III played between PC and
+   Mac (PowerPC), so its simulation doesn't rest on those bits: to be
+   checked with replays (step 6).
 6. **Replays** — a `.w3g` played to the end; the state at each tick
    recorded; the harness for every replaced function.
 7. **The game** — its functions replaced in Rust, one at a time.

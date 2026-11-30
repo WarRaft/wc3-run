@@ -341,10 +341,15 @@ impl ApplicationHandler for App {
         };
         match event {
             WindowEvent::CloseRequested => post(0x10, 0, 0),
-            // Out of the window: a place outside it, as Windows gives one.
+            // Out of the window: where it was, kept off the edges (outside,
+            // or at an edge, the game scrolls the camera toward it).
             WindowEvent::CursorLeft { .. } => {
-                CURSOR.0.store(-10000, Ordering::Relaxed);
-                CURSOR.1.store(-10000, Ordering::Relaxed);
+                if let Some(w) = self.windows.get(&hwnd) {
+                    let s = w.inner_size().to_logical::<i32>(w.scale_factor());
+                    let (x, y) = cursor();
+                    CURSOR.0.store(x.clamp(32, (s.width - 32).max(32)), Ordering::Relaxed);
+                    CURSOR.1.store(y.clamp(32, (s.height - 32).max(32)), Ordering::Relaxed);
+                }
             }
             WindowEvent::Focused(f) => {
                 log::debug!("host window {hwnd:#x} focused: {f}");

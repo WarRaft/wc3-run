@@ -3,44 +3,34 @@
 //!
 //! Floating point: a `double` comes on the stack (two words) and goes back
 //! in the x87's ST(0); the `_CI*` functions take theirs in ST(0) (and
-//! ST(1)). The x87 stack is the same in both modes and the host's Rust
-//! doesn't use it, so the handlers pop and push it themselves.
+//! ST(1)). The math is the x87's own instructions on the guest's stack, in
+//! its precision (`x87`).
 
 use super::*;
 use super::kernel32;
+use super::x87;
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU32, Ordering};
-
-fn push_st0(v: f64) {
-    unsafe { std::arch::asm!("fld qword ptr [{}]", in(reg) &v, options(nostack)) }
-}
-
-fn pop_st0() -> f64 {
-    let mut v = 0.0f64;
-    unsafe { std::arch::asm!("fstp qword ptr [{}]", in(reg) &mut v, options(nostack)) };
-    v
-}
 
 fn arg_f64(c: &Call, i: u32) -> f64 {
     f64::from_bits(c.arg(i) as u64 | (c.arg(i + 1) as u64) << 32)
 }
 
-/// A `double` function of `n` stack doubles, its result in ST(0).
-fn math(n: u32, f: fn(&[f64]) -> f64) -> Imp {
+/// A `double` function of `n` stack doubles (pushed in order), its result
+/// in ST(0): the x87's operation, as msvcr80's.
+fn math(n: u32, op: &'static str) -> Imp {
     cdecl(move |c| {
-        let a: Vec<f64> = (0..n).map(|i| arg_f64(c, 2 * i)).collect();
-        push_st0(f(&a));
+        for i in 0..n {
+            x87::push(arg_f64(c, 2 * i));
+        }
+        if op == "pow" { x87::pow() } else { x87::op(op) }
         0
     })
 }
 
-/// An `_CI*` function: its arguments in ST(0) (one) or ST(1), ST(0) (two:
-/// the first deeper); its result in ST(0).
-fn ci(n: u32, f: fn(&[f64]) -> f64) -> Imp {
+/// An `_CI*` function: its arguments already on the guest's x87 stack.
+fn ci(op: &'static str) -> Imp {
     cdecl(move |_| {
-        let mut a: Vec<f64> = (0..n).map(|_| pop_st0()).collect();
-        a.reverse();
-        push_st0(f(&a));
+        if op == "pow" { x87::pow() } else { x87::op(op) }
         0
     })
 }
@@ -549,7 +539,9 @@ fn snprintf(dst: u32, cap: u32, s: &[u8]) -> u64 {
     }
 }
 
-static SEED: AtomicU32 = AtomicU32::new(1);
+thread_local! {
+    static SEED: std::cell::Cell<u32> = const { std::cell::Cell::new(1) };
+}
 
 /// A stable merge sort of indices with the guest's comparison.
 fn merge_sort(idx: &mut Vec<u32>, less_eq: &mut dyn FnMut(u32, u32) -> bool) {
@@ -625,14 +617,23 @@ pub fn get(name: &str) -> Imp {
             static C: OnceLock<u32> = OnceLock::new();
             global(&C, 3 * 32) as u64
         }),
+        // The x87's control word itself (the abstract _MCW_* bits); denormal
+        // control only through _control87, as MSVC's.
+        "_control87" => cdecl(|c| x87::control87(c.arg(0), c.arg(1)) as u64),
+        "_controlfp" => cdecl(|c| x87::control87(c.arg(0), c.arg(1) & !0x80000) as u64),
         "_controlfp_s" => cdecl(|c| {
+            let v = x87::control87(c.arg(1), c.arg(2) & !0x80000);
             if c.arg(0) != 0 {
-                unsafe { mem::write_u32(c.arg(0), 0x9001F) };
+                unsafe { mem::write_u32(c.arg(0), v) };
             }
             0
         }),
-        "_control87" | "_controlfp" => cdecl(|_| 0x9001F),
-        "_clearfp" | "_statusfp" | "_fpreset" => cdecl(|_| 0),
+        "_clearfp" => cdecl(|_| x87::clear() as u64),
+        "_statusfp" => cdecl(|_| x87::status() as u64),
+        "_fpreset" => cdecl(|_| {
+            x87::windows_defaults();
+            0
+        }),
         "__dllonexit" | "_onexit" => cdecl(|c| c.arg(0) as u64),
         "atexit" => cdecl(|_| 0),
         "_lock" => cdecl(|c| {
@@ -831,7 +832,7 @@ pub fn get(name: &str) -> Imp {
             })
         }
         "atof" => cdecl(|c| {
-            push_st0(strtod(&bytes(c.arg(0))).0);
+            x87::push(strtod(&bytes(c.arg(0))).0);
             0
         }),
         "strtod" => cdecl(|c| {
@@ -839,7 +840,7 @@ pub fn get(name: &str) -> Imp {
             if c.arg(1) != 0 {
                 unsafe { mem::write_u32(c.arg(1), c.arg(0) + n as u32) };
             }
-            push_st0(v);
+            x87::push(v);
             0
         }),
         "_itoa" | "_ltoa" | "_ultoa" => {
@@ -872,42 +873,43 @@ pub fn get(name: &str) -> Imp {
             s.len() as u64
         }),
 
-        // Math
-        "floor" => math(1, |a| a[0].floor()),
-        "ceil" => math(1, |a| a[0].ceil()),
-        "fabs" => math(1, |a| a[0].abs()),
-        "sqrt" => math(1, |a| a[0].sqrt()),
-        "sin" => math(1, |a| a[0].sin()),
-        "cos" => math(1, |a| a[0].cos()),
-        "tan" => math(1, |a| a[0].tan()),
-        "atan" => math(1, |a| a[0].atan()),
-        "exp" => math(1, |a| a[0].exp()),
-        "log" => math(1, |a| a[0].ln()),
-        "log10" => math(1, |a| a[0].log10()),
-        "atan2" => math(2, |a| a[0].atan2(a[1])),
-        "pow" => math(2, |a| a[0].powf(a[1])),
-        "fmod" => math(2, |a| a[0] % a[1]),
-        "_CIsqrt" => ci(1, |a| a[0].sqrt()),
-        "_CIsin" => ci(1, |a| a[0].sin()),
-        "_CIcos" => ci(1, |a| a[0].cos()),
-        "_CItan" => ci(1, |a| a[0].tan()),
-        "_CIasin" => ci(1, |a| a[0].asin()),
-        "_CIacos" => ci(1, |a| a[0].acos()),
-        "_CIatan" => ci(1, |a| a[0].atan()),
-        "_CIexp" => ci(1, |a| a[0].exp()),
-        "_CIlog" => ci(1, |a| a[0].ln()),
-        "_CIlog10" => ci(1, |a| a[0].log10()),
-        "_CIatan2" => ci(2, |a| a[0].atan2(a[1])),
-        "_CIpow" => ci(2, |a| a[0].powf(a[1])),
-        "_CIfmod" => ci(2, |a| a[0] % a[1]),
-        "_ftol" | "_ftol2" | "_ftol2_sse" => cdecl(|_| pop_st0().trunc() as i64 as u64),
+        // Math: the x87's instructions in the guest's precision.
+        "floor" => math(1, "floor"),
+        "ceil" => math(1, "ceil"),
+        "fabs" => math(1, "abs"),
+        "sqrt" => math(1, "sqrt"),
+        "sin" => math(1, "sin"),
+        "cos" => math(1, "cos"),
+        "tan" => math(1, "tan"),
+        "atan" => math(1, "atan"),
+        "exp" => math(1, "exp"),
+        "log" => math(1, "log"),
+        "log10" => math(1, "log10"),
+        "atan2" => math(2, "atan2"),
+        "pow" => math(2, "pow"),
+        "fmod" => math(2, "fmod"),
+        "_CIsqrt" => ci("sqrt"),
+        "_CIsin" => ci("sin"),
+        "_CIcos" => ci("cos"),
+        "_CItan" => ci("tan"),
+        "_CIasin" => ci("asin"),
+        "_CIacos" => ci("acos"),
+        "_CIatan" => ci("atan"),
+        "_CIexp" => ci("exp"),
+        "_CIlog" => ci("log"),
+        "_CIlog10" => ci("log10"),
+        "_CIatan2" => ci("atan2"),
+        "_CIpow" => ci("pow"),
+        "_CIfmod" => ci("fmod"),
+        "_ftol" | "_ftol2" | "_ftol2_sse" => cdecl(|_| x87::ftol()),
+        // Per thread, as msvcr80's (its _tiddata), from 1.
         "rand" => cdecl(|_| {
-            let s = SEED.load(Ordering::Relaxed).wrapping_mul(214_013).wrapping_add(2_531_011);
-            SEED.store(s, Ordering::Relaxed);
+            let s = SEED.get().wrapping_mul(214_013).wrapping_add(2_531_011);
+            SEED.set(s);
             (s >> 16 & 0x7FFF) as u64
         }),
         "srand" => cdecl(|c| {
-            SEED.store(c.arg(0), Ordering::Relaxed);
+            SEED.set(c.arg(0));
             0
         }),
         "_time64" | "_time32" | "time" => {
