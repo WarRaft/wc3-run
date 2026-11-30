@@ -1,5 +1,7 @@
 # One literal in place of `risky`'s 0 a line: what Game.dll 1.26 made of
-# it (its value, or `refused`: the script didn't load), as run by
+# it (its value, or `refused`: the script didn't load; `<CR>` a carriage
+# return, `<LF>` a line feed: a lone carriage return breaks a line but not
+# a `//` comment, which goes on to a line feed), as run by
 # tests/maps/literals.sh. The editor's lexer (jass-rs) reads them alike.
 7	7
 08	refused
@@ -23,3 +25,11 @@ R2I(1e5)	refused
 0x	refused
 $	refused
 "x\"	refused
+0<CR>set risky = 5	5
+0 // a comment<CR>set risky = 5	0
+0<CR><CR>set risky = 7	7
+0<LF><CR>set risky = 8	8
+0<CR><LF>set risky = 6	6
+StringLength("a<CR>b")	3
+StringLength("a<LF>b")	3
+'ab<CR>c'	1633815907

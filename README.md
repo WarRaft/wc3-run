@@ -288,7 +288,10 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    32 bits (`2147483648` is -2147483648); a real's integer part, its
    fraction's digits and 10 to their count wrap too (`3.14159265358979` is
    -1.492); `'\n'`, `'\''`, `'\\'` are rawcodes of one character, and a
-   string's `\'` a quote; `08`, `'ab'`, `'\u0041'`, `"\q"`, `1e5` are refused.
+   string's `\'` a quote; `08`, `'ab'`, `'\u0041'`, `"\q"`, `1e5` are refused;
+   a lone carriage return breaks a line between statements (a whole
+   script of them loads) but not a `//` comment, which goes on to a line
+   feed (as pjass reads it), and in a string or a rawcode it's a byte.
 
    `WC3RUN_COUNTS=<s>` logs each replacement's calls every that many
    seconds (from the game, not the checks; a replacement calling another

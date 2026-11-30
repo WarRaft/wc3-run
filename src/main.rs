@@ -14,7 +14,9 @@ fn main() {
         Some("storm") if args.len() >= 3 => storm_read(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
         Some("storm-diff") if args.len() >= 3 => storm_diff(Path::new(&args[1]), &args[2..]),
         Some("replay") if args.len() == 2 => replay_info(Path::new(&args[1])),
-        Some("map-script") if args.len() == 5 => map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4])),
+        Some("map-script") if args.len() == 5 || args.len() == 6 && args[5] == "all" => {
+            map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4]), args.len() == 6)
+        }
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
         Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" => run(Path::new(exe), &args[1..]),
@@ -24,7 +26,7 @@ fn main() {
        wc3-run storm <Storm.dll or the game's folder> <archive> [<name>...]
        wc3-run storm-diff <Storm.dll or the game's folder> <archive>...
        wc3-run replay <file.w3g>
-       wc3-run map-script <map.w3x> <text> <instead> <out.w3x>   (a copy, its war3map.j's text replaced: one line of a test map's)
+       wc3-run map-script <map.w3x> <text> <instead> <out.w3x> [all]   (a copy, its war3map.j's text replaced: once, or everywhere)
        wc3-run symbols <game.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
             std::process::exit(2);
@@ -221,16 +223,32 @@ fn symbols(dll: &Path, out: Option<&Path>) -> Result<(), String> {
 }
 
 /// A copy of a map with `text` in its war3map.j replaced by `instead`
-/// (once; it must be there): a test map's line swapped for another.
-fn map_script(map: &Path, text: &str, instead: &str, out: &Path) -> Result<(), String> {
+/// (once, or `all` everywhere; it must be there): a test map's line
+/// swapped for another, its line breaks for others.
+/// `<CR>` and `<LF>` in `text` and `instead` stand for the line breaks.
+fn map_script(map: &Path, text: &str, instead: &str, out: &Path, all: bool) -> Result<(), String> {
+    let breaks = |s: &str| s.replace("<CR>", "\r").replace("<LF>", "\n");
+    let (text, instead) = (&breaks(text), &breaks(instead));
     let archive = storm_rs::MpqArchive::open(map).map_err(|e| format!("{}: {e}", map.display()))?;
     let script = archive.read_file("war3map.j").map_err(|e| format!("war3map.j: {e}"))?;
     drop(archive);
     let find = text.as_bytes();
-    let at = script.windows(find.len()).position(|w| w == find).ok_or_else(|| format!("{text:?} isn't in war3map.j"))?;
-    let mut new = script[..at].to_vec();
-    new.extend_from_slice(instead.as_bytes());
-    new.extend_from_slice(&script[at + find.len()..]);
+    let mut new = Vec::new();
+    let mut rest = &script[..];
+    let mut found = false;
+    while let Some(at) = rest.windows(find.len()).position(|w| w == find) {
+        new.extend_from_slice(&rest[..at]);
+        new.extend_from_slice(instead.as_bytes());
+        rest = &rest[at + find.len()..];
+        found = true;
+        if !all {
+            break;
+        }
+    }
+    if !found {
+        return Err(format!("{text:?} isn't in war3map.j"));
+    }
+    new.extend_from_slice(rest);
     std::fs::copy(map, out).map_err(|e| format!("{}: {e}", out.display()))?;
     let mut w = storm_rs::MpqArchiveWriter::open(out).map_err(|e| e.to_string())?;
     w.add_file("war3map.j", &new, &storm_rs::AddFileOptions::default()).map_err(|e| e.to_string())?;
