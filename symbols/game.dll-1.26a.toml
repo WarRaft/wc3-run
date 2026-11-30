@@ -50,6 +50,12 @@ conv = "fastcall"
 about = "The integer square root of EDX (16 steps of two bits): a 16-bit root in EAX."
 
 [[function]]
+at = 0x6F6EECE0
+name = "SoftFloat_IntPow"
+conv = "fastcall"
+about = "ECX to the power EDX, integers, wrapping (10^precision for SoftFloat_Format)."
+
+[[function]]
 at = 0x6F6EEE20
 name = "SoftFloat_Mul"
 conv = "fastcall"
@@ -74,10 +80,34 @@ conv = "fastcall"
 about = "*out = 1 / *a: SoftFloat_ReciprocalTable by the mantissa's top 10 bits, a linear step between two entries by the rest. Pops nothing."
 
 [[function]]
+at = 0x6F6EF170
+name = "SoftFloat_Floor"
+conv = "fastcall"
+about = "*out = floor(*a): below 1, 0 or -1.0; a negative one's fraction bits carried up."
+
+[[function]]
+at = 0x6F6EF200
+name = "SoftFloat_Ceil"
+conv = "fastcall"
+about = "*out = ceil(*a), SoftFloat_Floor's mirror."
+
+[[function]]
 at = 0x6F6EF290
 name = "SoftFloat_Trunc"
 conv = "fastcall"
 about = "*out = the integer part of *a, as a float (the mantissa's fraction bits cleared)."
+
+[[function]]
+at = 0x6F6EF2D0
+name = "SoftFloat_Frac"
+conv = "fastcall"
+about = "*out = *a less its integer part (0 from 2^23). Plain ret, though its caller pushes one more word."
+
+[[function]]
+at = 0x6F6EF330
+name = "SoftFloat_Round"
+conv = "fastcall"
+about = "*out = SoftFloat_Floor(*a + 0.5)."
 
 [[function]]
 at = 0x6F6EF350
@@ -185,6 +215,42 @@ conv = "fastcall"
 about = "(out, base, stack y): an integer y >= 0 by SoftFloat_PowInt; a base of a zero exponent 0; else SoftFloat_Exp(y * SoftFloat_Ln(base)). Pops 4."
 
 [[function]]
+at = 0x6F6F0360
+name = "SoftFloat_Format"
+conv = "fastcall"
+about = "(ECX the real, EDX the buffer, stack width, precision): R2S's and R2SW's writing: '-' for a negative; from 2^31 divided by ten until it fits, the divisions written as zeros, a fraction of zeros; past 0x6faae624 'inf'; else sprintf('%*d.%0*d', max(width - p, 1), integer, p, round(fraction * 10^p)), p at most 9, a negative precision six places less the trailing zeros. Pops 8."
+
+[[function]]
+at = 0x6F6F0520
+name = "SoftFloat_Parse"
+conv = "fastcall"
+about = "(ECX out, EDX the characters): S2R's and the game's data's reading: a sign, digits (the first nine significant ones kept, the rest only scale), one point; a space, ';', a tab or anything else ends it (so ' 3' is 0); the mantissa as an integer divided or multiplied by SoftFloat_PowInt(10, n). 152 callers."
+
+[[function]]
+at = 0x6F3BAA20
+name = "Jass_MakeString"
+conv = "fastcall"
+about = "ECX characters: their string's number in the JASS machine's table (0 for none); what string natives return."
+
+[[function]]
+at = 0x6F3BAA40
+name = "Jass_StringChars"
+conv = "stdcall"
+about = "A string object's characters, a TRIGSTR_n one looked up in the map's strings (StringLength and StringCase use it; S2I, S2R, SubString, StringHash read the object directly: [obj+8] the body, +0x1c the characters)."
+
+[[function]]
+at = 0x6F4C4630
+name = "String_Chars"
+conv = "thiscall"
+about = "A string object's characters: [this+8] ? [[this+8]+0x1c] : 0."
+
+[[function]]
+at = 0x6F4C60B0
+name = "String_Sub"
+conv = "thiscall"
+about = "SubString's: start and end as 16-bit numbers; start past the length, or an empty string: empty; the end at most the length; a 0 put at the end for the copy and taken back (a negative start reads before the characters)."
+
+[[function]]
 at = 0x6F6EFE10
 name = "SoftFloat_Div"
 conv = "fastcall"
@@ -263,6 +329,11 @@ conv = "fastcall"
 about = "Sleep(ECX); the main loop sleeps 50 ms a frame with it while the game isn't the active application."
 
 # Data
+
+[[global]]
+at = 0x6FAB65F4
+name = "g_JassVM"
+about = "The JASS machine (strings are made in its table); 0 until a map's script runs."
 
 [[global]]
 at = 0x6FAB73D8

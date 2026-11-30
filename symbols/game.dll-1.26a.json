@@ -1313,21 +1313,21 @@
       "at": "0x6F3B2D10",
       "name": "S2I",
       "conv": "(S)I",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3B2D30",
       "name": "StringHash",
       "conv": "(S)I",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3B2D50",
       "name": "S2R",
       "conv": "(S)R",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -2542,45 +2542,61 @@
       "source": "native"
     },
     {
+      "at": "0x6F3BAA20",
+      "name": "Jass_MakeString",
+      "conv": "fastcall",
+      "about": "ECX characters: their string's number in the JASS machine's table (0 for none); what string natives return.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3BAA40",
+      "name": "Jass_StringChars",
+      "conv": "stdcall",
+      "about": "A string object's characters, a TRIGSTR_n one looked up in the map's strings (StringLength and StringCase use it; S2I, S2R, SubString, StringHash read the object directly: [obj+8] the body, +0x1c the characters).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3BAAA0",
       "name": "I2S",
       "conv": "(I)S",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3BAAF0",
       "name": "R2S",
       "conv": "(R)S",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3BAB40",
       "name": "R2SW",
       "conv": "(RII)S",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3BABA0",
       "name": "SubString",
       "conv": "(SII)S",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3BAC20",
       "name": "StringLength",
       "conv": "(S)I",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3BAC40",
       "name": "StringCase",
       "conv": "(SB)S",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -9081,6 +9097,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4C4630",
+      "name": "String_Chars",
+      "conv": "thiscall",
+      "about": "A string object's characters: [this+8] ? [[this+8]+0x1c] : 0.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4C60B0",
+      "name": "String_Sub",
+      "conv": "thiscall",
+      "about": "SubString's: start and end as 16-bit numbers; start past the length, or an empty string: empty; the end at most the length; a 0 put at the end for the copy and taken back (a negative start reads before the characters).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F537AA0",
       "name": "Replay_RecordMessage",
       "conv": "thiscall",
@@ -9160,6 +9192,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F6EECE0",
+      "name": "SoftFloat_IntPow",
+      "conv": "fastcall",
+      "about": "ECX to the power EDX, integers, wrapping (10^precision for SoftFloat_Format).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F6EED10",
       "name": "SoftFloat_Isqrt",
       "conv": "fastcall",
@@ -9200,10 +9240,42 @@
       "source": "manual"
     },
     {
+      "at": "0x6F6EF170",
+      "name": "SoftFloat_Floor",
+      "conv": "fastcall",
+      "about": "*out = floor(*a): below 1, 0 or -1.0; a negative one's fraction bits carried up.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6EF200",
+      "name": "SoftFloat_Ceil",
+      "conv": "fastcall",
+      "about": "*out = ceil(*a), SoftFloat_Floor's mirror.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F6EF290",
       "name": "SoftFloat_Trunc",
       "conv": "fastcall",
       "about": "*out = the integer part of *a, as a float (the mantissa's fraction bits cleared).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6EF2D0",
+      "name": "SoftFloat_Frac",
+      "conv": "fastcall",
+      "about": "*out = *a less its integer part (0 from 2^23). Plain ret, though its caller pushes one more word.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6EF330",
+      "name": "SoftFloat_Round",
+      "conv": "fastcall",
+      "about": "*out = SoftFloat_Floor(*a + 0.5).",
       "status": "replaced",
       "source": "manual"
     },
@@ -9334,6 +9406,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F6F0360",
+      "name": "SoftFloat_Format",
+      "conv": "fastcall",
+      "about": "(ECX the real, EDX the buffer, stack width, precision): R2S's and R2SW's writing: '-' for a negative; from 2^31 divided by ten until it fits, the divisions written as zeros, a fraction of zeros; past 0x6faae624 'inf'; else sprintf('%*d.%0*d', max(width - p, 1), integer, p, round(fraction * 10^p)), p at most 9, a negative precision six places less the trailing zeros. Pops 8.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6F0520",
+      "name": "SoftFloat_Parse",
+      "conv": "fastcall",
+      "about": "(ECX out, EDX the characters): S2R's and the game's data's reading: a sign, digits (the first nine significant ones kept, the rest only scale), one point; a space, ';', a tab or anything else ends it (so ' 3' is 0); the mantissa as an integer divided or multiplied by SoftFloat_PowInt(10, n). 152 callers.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F6F0690",
       "name": "SoftFloat_ExpPositive",
       "about": "(EAX x, ESI out): e^x for x >= 0: (e^(1/4))^int(4x) by SoftFloat_PowInt times a degree 5 polynomial of the rest's quarter (0x6fada8e0...).",
@@ -9445,6 +9533,13 @@
       "at": "0x6FAAE614",
       "name": "g_RandomEpsilon",
       "about": "2e-7: GetRandomReal's bounds nearer than this give the low one.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6FAB65F4",
+      "name": "g_JassVM",
+      "about": "The JASS machine (strings are made in its table); 0 until a map's script runs.",
       "status": "known",
       "source": "manual"
     },

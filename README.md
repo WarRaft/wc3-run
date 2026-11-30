@@ -262,6 +262,16 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
 
    | Inverse trigonometry, logarithm, exponent, powers (`SoftFloat_Atan`, `Atan2`, `Asin`, `Acos`, `Ln`, `Exp`, `Pow`, `PowInt`, `Trunc`) and the natives `Atan`, `Atan2`, `Asin`, `Acos`, `Pow` | +0x6efb00 … +0x6f0810, +0x3b2a70 … +0x3b2c00 | 250,000 inputs each (in place too: the result over the argument, which some read again), 100,000 native calls; the replay |
 
+   | Strings: `S2I`, `S2R`, `I2S`, `R2S`, `R2SW`, `SubString`, `StringLength`, `StringCase`, `StringHash`; the software floats' `Parse`, `Format`, `Floor`, `Frac`, `Round`, `IntPow` | +0x3b2d10 … +0x3bac40, +0x6eece0 … +0x6f0520 | the floats' 200,000 inputs each; Storm.dll's SStrHashHT (Bob Jenkins' lookup2 of the upper-cased string), SStrLen, SStrUpper, SStrLower against ours on 100,000 strings; the natives by a map: 6,270 results the same; the replay |
+
+   The string natives make strings in the JASS machine, which isn't there
+   when Game.dll starts, so they're checked by a map instead
+   (`tests/maps/strings`, made with the editor's MCP tools): it writes each
+   native's results on hundreds of inputs (edge numbers, signs, spaces,
+   TRIGSTR_, null, slashes, cuts past the ends; and the math natives) to a
+   Preload file, and `tests/maps/compare.sh` runs it with Game.dll's own
+   functions and with ours and compares the files.
+
    `WC3RUN_COUNTS=<s>` logs each replacement's calls every that many
    seconds (from the game, not the checks; a replacement calling another
    in Rust doesn't count it). The Wine replay's 1500 turns: Mul 4.2

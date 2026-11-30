@@ -360,6 +360,8 @@ jass_SetImageColor 0x6f3b85b0 f
 jass_CreateUbersplat 0x6f3b85f0 f
 jass_PingMinimapEx 0x6f3b8660 f
 jass_SetCameraBounds 0x6f3b86f0 f
+Jass_MakeString 0x6f3baa20 f
+Jass_StringChars 0x6f3baa40 f
 jass_I2S 0x6f3baaa0 f
 jass_R2S 0x6f3baaf0 f
 jass_R2SW 0x6f3bab40 f
@@ -1294,6 +1296,8 @@ jass_GetCameraEyePositionLoc 0x6f3d3ee0 f
 jass_ExecuteFunc 0x6f3d3f30 f
 jass_SetTeams 0x6f3d4000 f
 Jass_RegisterNative 0x6f455110 f
+String_Chars 0x6f4c4630 f
+String_Sub 0x6f4c60b0 f
 Replay_RecordMessage 0x6f537aa0 f
 Game_StateChecksum 0x6f545840 f
 Game_OnChecksumMessage 0x6f552c69 f
@@ -1304,12 +1308,17 @@ Files_Enumerate 0x6f6d7880 f
 SoftFloat_Clz 0x6f6eec00 f
 SoftFloat_ToInt 0x6f6eec20 f
 SoftFloat_ToIntSaturated 0x6f6eec70 f
+SoftFloat_IntPow 0x6f6eece0 f
 SoftFloat_Isqrt 0x6f6eed10 f
 SoftFloat_Mul 0x6f6eee20 f
 SoftFloat_Sub 0x6f6eeef0 f
 SoftFloat_Add 0x6f6ef000 f
 SoftFloat_Reciprocal 0x6f6ef100 f
+SoftFloat_Floor 0x6f6ef170 f
+SoftFloat_Ceil 0x6f6ef200 f
 SoftFloat_Trunc 0x6f6ef290 f
+SoftFloat_Frac 0x6f6ef2d0 f
+SoftFloat_Round 0x6f6ef330 f
 SoftFloat_FromInt 0x6f6ef350 f
 SoftFloat_Sqrt 0x6f6ef750 f
 SoftFloat_InvSqrt 0x6f6ef800 f
@@ -1326,6 +1335,8 @@ SoftFloat_PowInt 0x6f6f00e0 f
 SoftFloat_Tan 0x6f6f0140 f
 SoftFloat_Atan 0x6f6f0170 f
 SoftFloat_Atan2 0x6f6f02d0 f
+SoftFloat_Format 0x6f6f0360 f
+SoftFloat_Parse 0x6f6f0520 f
 SoftFloat_ExpPositive 0x6f6f0690 f
 SoftFloat_Exp 0x6f6f07b0 f
 SoftFloat_Pow 0x6f6f0810 f
@@ -1342,6 +1353,7 @@ g_SqrtEpsilon 0x6faae47c l
 g_Deg2Rad 0x6faae5e8 l
 g_Rad2Deg 0x6faae60c l
 g_RandomEpsilon 0x6faae614 l
+g_JassVM 0x6fab65f4 l
 g_Random 0x6fab73d8 l
 SoftFloat_MathConstants 0x6fada8bc l
 SoftFloat_SineScale 0x6fada910 l

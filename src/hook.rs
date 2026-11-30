@@ -99,30 +99,43 @@ pub fn probe_cpu(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs,
     Ok(())
 }
 
+/// Runs a stub of guest code (it ends with `ret`): each thread has a page
+/// of them, a slot a nesting level (a handler may call the guest, which may
+/// call a handler doing the same).
+fn run_stub(cpu: &mut dyn Cpu, code: &[u8]) -> u32 {
+    use std::cell::Cell;
+    const SLOT: u32 = 0x80;
+    thread_local! {
+        static PAGE: Cell<u32> = const { Cell::new(0) };
+        static DEPTH: Cell<u32> = const { Cell::new(0) };
+    }
+    assert!(code.len() as u32 <= SLOT, "a stub too long");
+    let page = PAGE.with(|p| {
+        if p.get() == 0 {
+            p.set(mem::map(0, 0x1000, true).expect("a page"));
+        }
+        p.get()
+    });
+    let depth = DEPTH.with(|d| d.replace(d.get() + 1));
+    assert!(depth < 0x1000 / SLOT, "stubs nested too deep");
+    let at = page + depth * SLOT;
+    unsafe { mem::write(at, code) };
+    let r = cpu.call(at, &[]);
+    DEPTH.with(|d| d.set(depth));
+    r
+}
+
 /// Calls a `thiscall` method of the guest's with no arguments (a stub that
 /// loads ECX); what it leaves in EAX.
 pub fn call_this(cpu: &mut dyn Cpu, func: u32, this: u32) -> u32 {
-    use std::sync::OnceLock;
-    static STUB: OnceLock<u32> = OnceLock::new();
-    let at = *STUB.get_or_init(|| mem::map(0, 0x1000, true).expect("a page"));
-    // mov ecx, this; mov eax, func; call eax; ret (one guest thread at a time).
-    let mut c = vec![0xB9];
-    c.extend(this.to_le_bytes());
-    c.push(0xB8);
-    c.extend(func.to_le_bytes());
-    c.extend([0xFF, 0xD0, 0xC3]);
-    unsafe { mem::write(at, &c) };
-    cpu.call(at, &[])
+    call_fast(cpu, func, this, 0, &[])
 }
 
 /// A `fastcall` (or `thiscall`) guest function: ECX, EDX, then the stack;
 /// whether it pops its arguments or not (the stack is put back either way).
 pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32]) -> u32 {
-    use std::sync::OnceLock;
-    static STUB: OnceLock<u32> = OnceLock::new();
-    let at = *STUB.get_or_init(|| mem::map(0, 0x1000, true).expect("a page"));
     // push esi; mov esi, esp; push args...; mov ecx; mov edx; mov eax, func;
-    // call eax; mov esp, esi; pop esi; ret (one guest thread at a time).
+    // call eax; mov esp, esi; pop esi; ret
     let mut c = vec![0x56, 0x8B, 0xF4];
     for a in args.iter().rev() {
         c.push(0x68);
@@ -135,8 +148,7 @@ pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32])
     c.push(0xB8);
     c.extend(func.to_le_bytes());
     c.extend([0xFF, 0xD0, 0x8B, 0xE6, 0x5E, 0xC3]);
-    unsafe { mem::write(at, &c) };
-    cpu.call(at, &[])
+    run_stub(cpu, &c)
 }
 
 /// A string a register points to, if it looks like one (debugging).

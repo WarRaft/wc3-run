@@ -85,9 +85,17 @@ fn cmp(a: &[u8], b: &[u8], n: usize) -> i32 {
 }
 
 /// `strtol`/`strtoul`: the value and the bytes read (0: none).
-fn strtol(s: &[u8], base: u32, unsigned: bool) -> (i64, usize) {
+/// The C locale's isspace: \t \n \v \f \r and the space (Rust's
+/// is_ascii_whitespace leaves out \v).
+fn crt_space(c: u8) -> bool {
+    matches!(c, 9..=13 | 32)
+}
+
+/// `strtol`: the value (clamped, as MSVCR80's) and the bytes read. `atoi`
+/// is it in base 10 (VC8's atox calls strtol: clamped, not wrapped).
+pub fn strtol(s: &[u8], base: u32, unsigned: bool) -> (i64, usize) {
     let mut i = 0;
-    while i < s.len() && s[i].is_ascii_whitespace() {
+    while i < s.len() && crt_space(s[i]) {
         i += 1;
     }
     let neg = match s.get(i) {
@@ -125,7 +133,7 @@ fn strtol(s: &[u8], base: u32, unsigned: bool) -> (i64, usize) {
 /// `strtod`: the value and the bytes read.
 fn strtod(s: &[u8]) -> (f64, usize) {
     let mut i = 0;
-    while i < s.len() && s[i].is_ascii_whitespace() {
+    while i < s.len() && crt_space(s[i]) {
         i += 1;
     }
     let start = i;

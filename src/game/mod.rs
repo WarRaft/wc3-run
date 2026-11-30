@@ -11,6 +11,7 @@ pub mod natives;
 pub mod random;
 pub mod softfloat;
 pub mod softmath;
+pub mod strings;
 
 use crate::cpu::Cpu;
 use crate::{hook, loader, mem};
@@ -67,6 +68,21 @@ fn all() -> Vec<Replacement> {
         softmath::ASIN_N,
         softmath::ACOS_N,
         softmath::POW_N,
+        strings::IPOW,
+        strings::FLOOR,
+        strings::FRAC,
+        strings::ROUND,
+        strings::FORMAT,
+        strings::PARSE,
+        strings::S2I_N,
+        strings::STRING_HASH_N,
+        strings::S2R_N,
+        strings::I2S_N,
+        strings::R2S_N,
+        strings::R2SW_N,
+        strings::SUB_STRING_N,
+        strings::STRING_LENGTH_N,
+        strings::STRING_CASE_N,
     ]
 }
 
@@ -109,7 +125,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     if let Some(secs) = std::env::var("WC3RUN_COUNTS").ok().and_then(|v| v.parse().ok()) {
         log_counts_every(secs);
     }
-    if std::env::var_os("WC3RUN_ORIGINAL").is_some() {
+    if std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty()) {
         log::info!("Game.dll as it is (WC3RUN_ORIGINAL)");
         return;
     }

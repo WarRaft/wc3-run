@@ -31,7 +31,7 @@ fn k(at: u32) -> u32 {
 
 /// `fld b; fld a; fcompp` (a in ST0): the status word's high byte's C0
 /// (0x01), C2 (0x04), C3 (0x40).
-fn fcom(st0: u32, st1: u32) -> u32 {
+pub(super) fn fcom(st0: u32, st1: u32) -> u32 {
     let (a, b) = (f32::from_bits(st0), f32::from_bits(st1));
     if a.is_nan() || b.is_nan() {
         0x45
@@ -45,11 +45,11 @@ fn fcom(st0: u32, st1: u32) -> u32 {
 }
 
 /// `jp`: the bits tested even.
-fn parity_even(v: u32) -> bool {
+pub(super) fn parity_even(v: u32) -> bool {
     v.count_ones() % 2 == 0
 }
 
-fn negative_nonzero(v: u32) -> bool {
+pub(super) fn negative_nonzero(v: u32) -> bool {
     (v << 1) & ((v as i32 >> 31) as u32) != 0
 }
 

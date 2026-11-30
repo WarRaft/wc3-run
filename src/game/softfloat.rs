@@ -16,7 +16,7 @@ use crate::{hook, mem};
 /// mantissa) in Game.dll's data.
 const RECIPROCAL_TABLE: u32 = 0x6F97_74C8;
 
-fn sar(v: u32, n: u32) -> u32 {
+pub(super) fn sar(v: u32, n: u32) -> u32 {
     (v as i32).wrapping_shr(n) as u32
 }
 
