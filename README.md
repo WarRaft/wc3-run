@@ -304,4 +304,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    PowerPC Macs), truncated rather than rounded, with no subnormals,
    infinities or NaNs. In Rust they're written word for word as the
    original computes them (`src/game/softfloat.rs`), which is what a
-   replacement of the simulation will build on.
+   replacement of the simulation will build on.## The display
+
+The game draws the display's own pixels: on a Retina display (scale 2) a
+window of 1440x1080 points is 2880x2160 pixels, and the game is told that
+size (the registry's `Video\\reswidth`, `resheight`, its display modes, the
+size Windows gives a window made with `CW_USEDEFAULT`, which is what it
+renders at in a window), so its text is drawn at that size, sharp, not
+drawn at 800x600 and stretched. The window is 4:3, three quarters of the
+display's height; `WC3RUN_SIZE=WxH` sets it in points. The mouse comes in
+the game's pixels.
+
+

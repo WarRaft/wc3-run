@@ -16,8 +16,11 @@ fn put(at: u32, b: &[u8]) -> u64 {
     b.len() as u64
 }
 
-/// What `GetSystemMetrics` says of the screen.
-pub const SCREEN: (u32, u32) = (1920, 1080);
+/// What `GetSystemMetrics` says of the screen: the display's pixels.
+pub fn screen() -> (u32, u32) {
+    let d = super::host::display();
+    (d.width, d.height)
+}
 
 pub fn get(name: &str) -> Imp {
     match name {
@@ -42,8 +45,8 @@ pub fn get(name: &str) -> Imp {
             })
         }
         "GetSystemMetrics" => stdcall(1, |c| match c.arg(0) {
-            0 | 16 | 78 => SCREEN.0 as u64,
-            1 | 17 | 79 => SCREEN.1 as u64,
+            0 | 16 | 78 => screen().0 as u64,
+            1 | 17 | 79 => screen().1 as u64,
             43 => 3, // mouse buttons
             36 | 37 | 68 | 69 => 4, // SM_CX/CYDOUBLECLK, SM_CX/CYDRAG: Windows' 4
             19 => 1, // mouse present
@@ -92,7 +95,10 @@ pub fn get(name: &str) -> Imp {
                 return 0;
             };
             let d = |v: u32, def: i32| if v == 0x8000_0000 { def } else { v as i32 };
-            let (x, y, w, h) = (d(c.arg(4), 0), d(c.arg(5), 0), d(c.arg(6), 800), d(c.arg(7), 600));
+            // CW_USEDEFAULT's size: the game's (host::display: the display's
+            // pixels; the game takes its size from its window's).
+            let (gw, gh) = super::host::display().game;
+            let (x, y, w, h) = (d(c.arg(4), 0), d(c.arg(5), 0), d(c.arg(6), gw as i32), d(c.arg(7), gh as i32));
             let style = c.arg(3);
             let hwnd = window::add(window::Window {
                 class: cname.clone(),
@@ -210,7 +216,7 @@ pub fn get(name: &str) -> Imp {
             1
         }),
         "GetWindowRect" => stdcall(2, |c| {
-            let r = window::window(c.arg(0)).map(|w| w.rect).unwrap_or((0, 0, SCREEN.0 as i32, SCREEN.1 as i32));
+            let r = window::window(c.arg(0)).map(|w| w.rect).unwrap_or((0, 0, screen().0 as i32, screen().1 as i32));
             let v = [r.0, r.1, r.2, r.3];
             let b: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
             unsafe { mem::write(c.arg(1), &b) };
@@ -401,8 +407,8 @@ pub fn get(name: &str) -> Imp {
                 mem::write(d + 36, &156u16.to_le_bytes());
                 mem::write_u32(d + 40, 0x5C_0000);
                 mem::write_u32(d + 104, 32);
-                mem::write_u32(d + 108, SCREEN.0);
-                mem::write_u32(d + 112, SCREEN.1);
+                mem::write_u32(d + 108, screen().0);
+                mem::write_u32(d + 112, screen().1);
                 mem::write_u32(d + 120, 60);
             }
             1

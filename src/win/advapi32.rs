@@ -43,6 +43,12 @@ fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool) -> u64 {
     0
 }
 
+/// A DWORD put in a key (made if missing) before the game runs: what it
+/// finds there as if a user had set it (`path` lowercase, as kept).
+pub fn set_dword(path: &str, name: &str, v: u32) {
+    KEYS.lock().unwrap().get_or_insert_default().entry(path.to_string()).or_default().insert(name.to_ascii_lowercase(), (4, v.to_le_bytes().to_vec()));
+}
+
 pub fn get(name: &str) -> Imp {
     match name {
         "RegOpenKeyExA" => stdcall(5, |c| open(c, c.arg(0), c.arg(1), c.arg(4), false)),

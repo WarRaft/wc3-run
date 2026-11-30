@@ -90,7 +90,15 @@ pub fn get(name: &str) -> Imp {
 }
 
 /// The modes the adapter lists (32-bit).
-const MODES: [(u32, u32); 6] = [(640, 480), (800, 600), (1024, 768), (1280, 960), (1600, 1200), (1920, 1080)];
+/// The display modes: the usual ones, the display's own, and the game's
+/// (its size in the display's pixels).
+fn modes() -> Vec<(u32, u32)> {
+    let d = super::host::display();
+    let mut m = vec![(640, 480), (800, 600), (1024, 768), (1280, 960), (1600, 1200), (1920, 1080), (d.width, d.height), d.game];
+    m.sort();
+    m.dedup();
+    m
+}
 const FMT_X8R8G8B8: u32 = 22;
 
 fn direct3d8() -> Vec<Method> {
@@ -111,16 +119,16 @@ fn direct3d8() -> Vec<Method> {
             }
             D3D_OK
         })),
-        ("GetAdapterModeCount", 2, m(|_| MODES.len() as u64)),
+        ("GetAdapterModeCount", 2, m(|_| modes().len() as u64)),
         ("EnumAdapterModes", 4, m(|c| {
-            let Some(&(w, h)) = MODES.get(c.arg(2) as usize) else { return D3DERR_INVALIDCALL };
+            let Some(&(w, h)) = modes().get(c.arg(2) as usize) else { return D3DERR_INVALIDCALL };
             for (i, v) in [w, h, 60, FMT_X8R8G8B8].into_iter().enumerate() {
                 unsafe { mem::write_u32(c.arg(3) + 4 * i as u32, v) };
             }
             D3D_OK
         })),
         ("GetAdapterDisplayMode", 3, m(|c| {
-            let (w, h) = user32::SCREEN;
+            let (w, h) = user32::screen();
             for (i, v) in [w, h, 60, FMT_X8R8G8B8].into_iter().enumerate() {
                 unsafe { mem::write_u32(c.arg(2) + 4 * i as u32, v) };
             }

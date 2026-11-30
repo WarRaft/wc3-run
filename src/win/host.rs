@@ -98,9 +98,78 @@ thread_local! {
     static HOST: RefCell<Option<Host>> = const { RefCell::new(None) };
 }
 
+/// The display: its size in pixels and its points' scale (a Retina one's
+/// 2), and the size the game renders at, in pixels (`WC3RUN_SIZE=WxH`
+/// the window in points; else 4:3, three quarters of the display's
+/// height): what it's told (the registry's resolution, the display modes)
+/// so that it draws the display's own pixels, its text sharp.
+#[derive(Clone, Copy, Debug)]
+pub struct Display {
+    pub width: u32,
+    pub height: u32,
+    pub scale: f64,
+    pub game: (u32, u32),
+}
+
+static DISPLAY: std::sync::OnceLock<Display> = std::sync::OnceLock::new();
+
+pub fn display() -> Display {
+    *DISPLAY.get().unwrap_or(&Display { width: 1920, height: 1080, scale: 1.0, game: (800, 600) })
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Pair(f64, f64);
+#[repr(C)]
+#[derive(Clone, Copy)]
+struct Rect(Pair, Pair);
+unsafe impl objc2::Encode for Pair {
+    const ENCODING: objc2::Encoding = objc2::Encoding::Struct("CGPoint", &[f64::ENCODING, f64::ENCODING]);
+}
+unsafe impl objc2::Encode for Rect {
+    const ENCODING: objc2::Encoding = objc2::Encoding::Struct("CGRect", &[Pair::ENCODING, objc2::Encoding::Struct("CGSize", &[f64::ENCODING, f64::ENCODING])]);
+}
+
+/// The main screen (AppKit's): its size in pixels and its scale.
+fn main_screen() -> Option<(u32, u32, f64)> {
+    use objc2::Encode;
+    let _ = f64::ENCODING;
+    unsafe {
+        let screen: *mut AnyObject = msg_send![class!(NSScreen), mainScreen];
+        if screen.is_null() {
+            return None;
+        }
+        let scale: f64 = msg_send![screen, backingScaleFactor];
+        let frame: Rect = msg_send![screen, frame];
+        Some(((frame.1 .0 * scale).round() as u32, (frame.1 .1 * scale).round() as u32, scale))
+    }
+}
+
+fn find_display(_el: &EventLoop<()>) -> Display {
+    let (width, height, scale) = main_screen().unwrap_or((1920, 1080, 1.0));
+    let points = std::env::var("WC3RUN_SIZE").ok().and_then(|v| {
+        let (w, h) = v.split_once('x')?;
+        Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
+    });
+    let (pw, ph) = points.unwrap_or_else(|| {
+        let h = (height as f64 / scale * 0.75 / 8.0).round() * 8.0;
+        (h * 4.0 / 3.0, h)
+    });
+    let game = ((pw * scale).round() as u32, (ph * scale).round() as u32);
+    Display { width, height, scale, game }
+}
+
 /// The host's event loop, on the main thread (before the game runs).
 pub fn init() -> Result<(), String> {
     let el = EventLoop::new().map_err(|e| e.to_string())?;
+    let d = find_display(&el);
+    log::info!("display {}x{} pixels, scale {}; the game at {}x{}", d.width, d.height, d.scale, d.game.0, d.game.1);
+    let _ = DISPLAY.set(d);
+    let video = "hkcu\\software\\blizzard entertainment\\warcraft iii\\video";
+    super::advapi32::set_dword(video, "reswidth", d.game.0);
+    super::advapi32::set_dword(video, "resheight", d.game.1);
+    super::advapi32::set_dword(video, "colordepth", 32);
+    super::advapi32::set_dword(video, "refreshrate", 60);
     HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
     Ok(())
 }
@@ -244,8 +313,8 @@ fn find_replay(frame: u64) {
 }
 
 /// `WC3RUN_SCRIPT=<frame>:<action>;...`: input as the host window's events
-/// give it, at those frames (debugging, tests). Actions (logical pixels of
-/// the client area): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
+/// give it, at those frames (debugging, tests). Actions (the game's pixels:
+/// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
 /// y1`, `key <VK hex>`, `type <text>`, `shot <file.bmp>`.
 fn script(frame: u64) {
     static STEPS: OnceLock<Vec<(u64, Vec<String>)>> = OnceLock::new();
@@ -398,16 +467,27 @@ fn vk(code: KeyCode) -> Option<u32> {
     })
 }
 
+/// The display's scale for a new window: the primary monitor's.
+fn win_scale_for(el: &ActiveEventLoop) -> f64 {
+    el.primary_monitor().map(|m| m.scale_factor()).unwrap_or(display().scale)
+}
+
 impl ApplicationHandler for App {
     fn resumed(&mut self, _: &ActiveEventLoop) {}
 
     fn new_events(&mut self, el: &ActiveEventLoop, _: winit::event::StartCause) {
         for (hwnd, w, h, title) in std::mem::take(&mut self.pending) {
-            let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w, h)).with_resizable(false);
+            // The game's size is in the display's pixels: the window that
+            // many pixels (points times the display's scale).
+            let s = win_scale_for(el);
+            let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w as f64 / s, h as f64 / s)).with_resizable(false);
             match el.create_window(attrs) {
                 Ok(win) => {
-                    *SCALE.lock().unwrap() = win.scale_factor();
-                    log::info!("host window for {hwnd:#x}: {w}x{h}, scale {}", win.scale_factor());
+                    // The window's pixels to a game's pixel (1 when it got
+                    // the size asked).
+                    let px = win.inner_size().width as f64 / w.max(1) as f64;
+                    *SCALE.lock().unwrap() = px;
+                    log::info!("host window for {hwnd:#x}: {w}x{h}, {}x{} pixels", win.inner_size().width, win.inner_size().height);
                     // A process's new window comes to the front on Windows,
                     // and is told so (the game sleeps 50 ms a frame while
                     // it thinks it's in the background).
@@ -441,10 +521,10 @@ impl ApplicationHandler for App {
             // or at an edge, the game scrolls the camera toward it).
             WindowEvent::CursorLeft { .. } => {
                 if let Some(w) = self.windows.get(&hwnd) {
-                    let s = w.inner_size().to_logical::<i32>(w.scale_factor());
+                    let (sw, sh) = (w.inner_size().width as f64 / scale(), w.inner_size().height as f64 / scale());
                     let (x, y) = cursor();
-                    CURSOR.0.store(x.clamp(32, (s.width - 32).max(32)), Ordering::Relaxed);
-                    CURSOR.1.store(y.clamp(32, (s.height - 32).max(32)), Ordering::Relaxed);
+                    CURSOR.0.store(x.clamp(32, (sw as i32 - 32).max(32)), Ordering::Relaxed);
+                    CURSOR.1.store(y.clamp(32, (sh as i32 - 32).max(32)), Ordering::Relaxed);
                 }
             }
             WindowEvent::Focused(f) => {

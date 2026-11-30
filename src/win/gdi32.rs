@@ -10,8 +10,8 @@ pub fn get(name: &str) -> Imp {
         "DeleteObject" => stdcall(1, |_| 1),
         "SelectObject" => stdcall(2, |_| 0x4000),
         "GetDeviceCaps" => stdcall(2, |c| match c.arg(1) {
-            8 => user32::SCREEN.0 as u64,
-            10 => user32::SCREEN.1 as u64,
+            8 => user32::screen().0 as u64,
+            10 => user32::screen().1 as u64,
             12 => 32,
             14 => 1,
             116 => 60,
