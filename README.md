@@ -395,9 +395,21 @@ checks: the same), so the trampolines are checked with them; the replay's
 trampoline is refused (the function left as it is) when the function
 returns or jumps away within its first 5 bytes, or jumps back into them.
 
-Not built yet: the map's feature file, the features in saves and replays,
-the shadow checks (the original through its trampoline and the
-replacement on the same live state, compared).
+**Shadow checks** (`WC3RUN_SHADOW=1`, with `WC3RUN_REPLACE`): on the live
+game, every call of a pure replacement (one with a check: 50; not the
+string natives, which make strings in the JASS machine) runs ours with its
+writes to the guest's memory journaled (`mem::journal_begin`/`end`: what
+each write overwrote, frames nesting) and undone, then the original
+through its trampoline on the same registers and stack, whose result the
+game keeps; the value returned and every byte ours wrote are compared, a
+difference logged with the call's registers, arguments and caller, counted
+by function. The Wine replay: 30,000,000 calls, none different, its 1500
+turns the same. (It found two replacements returning in EAX what the
+original doesn't, where no caller reads it: Grid_CellOf leaves b's clamped
+cell, SinCos the cosine's bits; ours do too now.) Unlike a replay's
+checksum, a difference here is the call that made it.
+
+Not built yet: the map's feature file, the features in saves and replays.
 
 ## Saving and loading
 

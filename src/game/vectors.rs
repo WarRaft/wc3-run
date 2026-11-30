@@ -42,17 +42,19 @@ fn clamp(v: u32, max: u32) -> u32 {
 /// (this, &a, &b, out a, out b): a's and b's cells, (v - this's origin) *
 /// this's scale as integers, clamped to the grid (a negative one 0, past
 /// the last the last).
-pub fn grid_cell(this: u32, pa: u32, pb: u32, oa: u32, ob: u32) {
+/// What it leaves in EAX: b's cell, clamped (the last it wrote).
+pub fn grid_cell(this: u32, pa: u32, pb: u32, oa: u32, ob: u32) -> u32 {
     wr(oa, to_int(mul(sub(rd(pa), rd(this + 0x48)), rd(this + 0x70))));
     wr(ob, to_int(mul(sub(rd(pb), rd(this + 0x44)), rd(this + 0x74))));
     wr(oa, clamp(rd(oa), rd(this + 0x60).wrapping_sub(1)));
-    wr(ob, clamp(rd(ob), rd(this + 0x6C).wrapping_sub(1)));
+    let b = clamp(rd(ob), rd(this + 0x6C).wrapping_sub(1));
+    wr(ob, b);
+    b
 }
 
 fn grid_cell_h(c: &mut Call) -> u64 {
     let a = c.args();
-    grid_cell(c.ecx, a[0], a[1], a[2], a[3]);
-    a[3] as u64
+    grid_cell(c.ecx, a[0], a[1], a[2], a[3]) as u64
 }
 
 /// (out, a, b): out = a * b, each of four (all read before any written).

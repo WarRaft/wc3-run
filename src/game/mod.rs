@@ -192,15 +192,28 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         let h = r.handler;
         let count = counter(r.name);
         let traced = callers_traced(r.name);
+        let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let orig = original.clone();
+        // Shadowed (WC3RUN_SHADOW=1, the pure ones: those with a check):
+        // ours run and undone, the original run (what the game gets), the
+        // two compared.
+        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some();
+        let name = r.name;
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             if traced {
-                note_caller(r.name, unsafe { mem::read_u32(c.esp) });
+                note_caller(name, unsafe { mem::read_u32(c.esp) });
+            }
+            if shadow {
+                return shadowed(name, h, orig.load(std::sync::atomic::Ordering::Relaxed), c);
             }
             h(c)
         });
         match hook::switchable(cpu, r.at, r.pop, handler, false) {
-            Ok(sw) => SWITCHES.lock().unwrap().push((r.name, r.at, sw, r.check)),
+            Ok(sw) => {
+                original.store(sw.original, std::sync::atomic::Ordering::Relaxed);
+                SWITCHES.lock().unwrap().push((r.name, r.at, sw, r.check))
+            }
             Err(e) => log::error!("{}: {e}", r.name),
         }
     }
@@ -242,6 +255,74 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         c.store(0, std::sync::atomic::Ordering::Relaxed);
     }
 }
+
+/// A call shadowed: ours run with its writes noted, undone; the original
+/// run through its trampoline on the same registers and stack (its writes
+/// stay: the game is the original's); its result and the memory ours wrote
+/// compared. A difference logged (the first 20 of each), counted.
+fn shadowed(name: &'static str, ours: fn(&mut crate::cpu::Call) -> u64, original: u32, c: &mut crate::cpu::Call) -> u64 {
+    mem::journal_begin();
+    let r = ours(c) as u32;
+    let wrote = mem::journal_end();
+    let ours_bytes: Vec<(u32, Vec<u8>)> = wrote.iter().map(|(a, old)| (*a, unsafe { mem::slice(*a, old.len() as u32) }.to_vec())).collect();
+    for (a, old) in wrote.iter().rev() {
+        unsafe { mem::write(*a, old) };
+    }
+    let args = c.args();
+    let regs = hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
+    let theirs = hook::call_regs(c.cpu, original, regs, &args);
+    let mut diffs = Vec::new();
+    let (mut ret, mut memory) = (false, false);
+    if theirs != r {
+        ret = true;
+        diffs.push(format!("returned {theirs:#x}, ours {r:#x}"));
+    }
+    for (a, b) in &ours_bytes {
+        let now = unsafe { mem::slice(*a, b.len() as u32) };
+        if now != b.as_slice() {
+            memory = true;
+            diffs.push(format!("[{a:#x}] the original {}, ours {}", hex(now), hex(b)));
+        }
+    }
+    if ret || memory {
+        let mut g = SHADOW_BY.lock().unwrap();
+        let e = g.get_or_insert_default().entry(name).or_insert((0, 0, 0));
+        e.0 += ret as u64;
+        e.1 += memory as u64;
+    }
+    SHADOW_BY.lock().unwrap().get_or_insert_default().entry(name).or_insert((0, 0, 0)).2 += 1;
+    let n = SHADOW_CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    if !diffs.is_empty() {
+        let k = SHADOW_DIFFS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if k < 20 || memory && k < 200 {
+            log::error!(
+                "shadow {name}: {} (ecx {:#x} edx {:#x} esi {:#x} ebx {:#x}, args {:x?}, from {})",
+                diffs.join("; "),
+                c.ecx,
+                c.edx,
+                c.esi,
+                c.ebx,
+                &args[..4],
+                loader::describe(unsafe { mem::read_u32(c.esp) })
+            );
+        }
+    }
+    if n % 5_000_000 == 0 {
+        let g = SHADOW_BY.lock().unwrap();
+        let by: Vec<String> = g.iter().flatten().filter(|(_, v)| v.0 + v.1 > 0).map(|(k, v)| format!("{k} {}/{} returned, {} memory", v.0, v.2, v.1)).collect();
+        log::info!("shadow: {n} calls; differing: {}", if by.is_empty() { "none".into() } else { by.join(", ") });
+    }
+    theirs as u64
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+static SHADOW_CALLS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// By function: calls whose result differed, whose memory did, all calls.
+static SHADOW_BY: std::sync::Mutex<Option<std::collections::BTreeMap<&'static str, (u64, u64, u64)>>> = std::sync::Mutex::new(None);
+static SHADOW_DIFFS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 type CheckFn = Option<fn(&mut dyn Cpu) -> Result<usize, String>>;
 

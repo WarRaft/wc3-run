@@ -166,12 +166,48 @@ pub fn regions() -> Vec<(u32, u32)> {
 /// # Safety
 /// `at..at + bytes.len()` must be mapped and writable.
 pub unsafe fn write(at: u32, bytes: &[u8]) {
+    journal(at, bytes.len());
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), at as usize as *mut u8, bytes.len()) }
+}
+
+// A journal of this thread's writes to the guest's memory (the shadow
+// checks: a replacement run, what it wrote noted and undone, the original
+// run, the two compared). Frames nest: a write goes to the innermost.
+thread_local! {
+    static JOURNALS: std::cell::RefCell<Vec<Vec<(u32, Vec<u8>)>>> = const { std::cell::RefCell::new(Vec::new()) };
+    static JOURNALING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn journal(at: u32, len: usize) {
+    if !JOURNALING.get() {
+        return;
+    }
+    let old = unsafe { std::slice::from_raw_parts(at as usize as *const u8, len) }.to_vec();
+    JOURNALS.with_borrow_mut(|j| {
+        if let Some(top) = j.last_mut() {
+            top.push((at, old));
+        }
+    });
+}
+
+/// Writes from here noted (with what they overwrote) till [`journal_end`].
+pub fn journal_begin() {
+    JOURNALS.with_borrow_mut(|j| j.push(Vec::new()));
+    JOURNALING.set(true);
+}
+
+/// The writes since the matching [`journal_begin`]: (where, what was there
+/// before), in order.
+pub fn journal_end() -> Vec<(u32, Vec<u8>)> {
+    let (top, more) = JOURNALS.with_borrow_mut(|j| (j.pop().unwrap_or_default(), !j.is_empty()));
+    JOURNALING.set(more);
+    top
 }
 
 /// # Safety
 /// `at..at + 4` must be mapped and writable.
 pub unsafe fn write_u32(at: u32, v: u32) {
+    journal(at, 4);
     unsafe { (at as usize as *mut u32).write_unaligned(v) }
 }
 

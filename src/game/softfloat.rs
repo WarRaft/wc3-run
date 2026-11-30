@@ -463,7 +463,8 @@ fn sin_cos_h(c: &mut Call) -> u64 {
         mem::write_u32(c.edx, s);
         mem::write_u32(c.arg(0), co);
     }
-    c.arg(0) as u64
+    // EAX as the original leaves it: the cosine's bits.
+    co as u64
 }
 fn isqrt_h(c: &mut Call) -> u64 {
     isqrt(c.edx) as u64
