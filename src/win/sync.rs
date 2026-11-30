@@ -153,8 +153,8 @@ fn signaled(o: &mut Obj, me: u32, take: bool) -> bool {
 pub const WAIT_TIMEOUT: u32 = 0x102;
 pub const WAIT_FAILED: u32 = 0xFFFF_FFFF;
 
-/// The guest's return address of the wait being made (for the log of one
-/// that waits long).
+// The guest's return address of the wait being made (for the log of one
+// that waits long).
 thread_local! {
     pub static CALLER: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// And its stack pointer then (the return addresses above it logged).
