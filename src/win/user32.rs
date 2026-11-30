@@ -45,6 +45,7 @@ pub fn get(name: &str) -> Imp {
             0 | 16 | 78 => SCREEN.0 as u64,
             1 | 17 | 79 => SCREEN.1 as u64,
             43 => 3, // mouse buttons
+            36 | 37 | 68 | 69 => 4, // SM_CX/CYDOUBLECLK, SM_CX/CYDRAG: Windows' 4
             19 => 1, // mouse present
             _ => 0,
         }),
@@ -78,7 +79,7 @@ pub fn get(name: &str) -> Imp {
                 let r = |i: u32| unsafe { mem::read_u32(a + o + 4 * i) };
                 let class = window::Class { style: r(0), proc_: r(1), extra: r(3), instance: r(4), cursor: r(6) };
                 let n = window::class_name(r(9));
-                log::debug!("RegisterClass({n}) proc {}", loader::describe(class.proc_));
+                log::debug!("RegisterClass({n}) style {:#x} proc {}", class.style, loader::describe(class.proc_));
                 window::register(n, class) as u64
             })
         }

@@ -139,7 +139,22 @@ pub fn find(pattern: &str) -> Find {
                 .collect()
         })
         .unwrap_or_default();
+    // Windows lists a folder's "." and ".." first (a folder in a drive's
+    // root too, but for the root itself), when the pattern takes them.
+    let dir_host = host(dir);
+    if dir.len() > 3 {
+        if let Ok(m) = fs::metadata(&dir_host) {
+            for dot in ["..", "."] {
+                if glob(pat.as_bytes(), dot.as_bytes()) {
+                    left.push((dot.to_string(), m.clone()));
+                }
+            }
+        }
+    }
+    let n = left.len();
+    let dots = left.split_off(n - left.iter().rev().take_while(|e| e.0.starts_with('.') && e.0.len() <= 2).count());
     left.sort_by(|a, b| b.0.to_ascii_lowercase().cmp(&a.0.to_ascii_lowercase()));
+    left.extend(dots);
     Find { left }
 }
 
@@ -153,9 +168,9 @@ pub fn attributes(m: &fs::Metadata) -> u32 {
     if m.is_dir() {
         0x10
     } else if m.permissions().readonly() {
-        0x01
+        0x21
     } else {
-        0x80
+        0x20 // FILE_ATTRIBUTE_ARCHIVE: what files on NTFS have
     }
 }
 

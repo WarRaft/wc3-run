@@ -54,7 +54,7 @@ fn is_system(name: &str) -> bool {
     matches!(
         n,
         "kernel32" | "user32" | "gdi32" | "advapi32" | "ntdll" | "msvcr80" | "ws2_32" | "wsock32" | "winmm" | "imm32" | "dsound" | "d3d8"
-            | "opengl32" | "ole32" | "shell32" | "comctl32" | "comdlg32" | "version" | "wininet"
+            | "opengl32" | "ole32" | "shell32" | "comctl32" | "comdlg32" | "version" | "wininet" | "mswsock"
     )
 }
 
@@ -571,17 +571,27 @@ pub fn get(name: &str) -> Imp {
                 _ => false,
             }) as u64
         }),
+        // (file, existing port, key, threads): a new port, and/or the file
+        // joined to it with the key.
         "CreateIoCompletionPort" => stdcall(4, |c| {
-            // A new port (no file handle), or a file joined to one: the port.
-            if c.arg(0) == 0xFFFF_FFFF { sync::add(Obj::Port(Default::default())) as u64 } else { c.arg(1) as u64 }
+            let port = if c.arg(1) != 0 { c.arg(1) } else { sync::add(Obj::Port(Default::default())) };
+            if c.arg(0) != 0xFFFF_FFFF {
+                sync::join(c.arg(0), port, c.arg(2));
+            }
+            port as u64
         }),
         "PostQueuedCompletionStatus" => stdcall(4, |c| sync::port_post(c.arg(0), (c.arg(1), c.arg(2), c.arg(3))) as u64),
         "GetQueuedCompletionStatus" => stdcall(5, |c| match sync::port_get(c.arg(0), c.arg(4)) {
-            Some((bytes, key, ov)) => {
+            Some((bytes, key, ov, status)) => {
                 unsafe {
                     mem::write_u32(c.arg(1), bytes);
                     mem::write_u32(c.arg(2), key);
                     mem::write_u32(c.arg(3), ov);
+                }
+                if status != 0 {
+                    // A failed operation: FALSE with the OVERLAPPED given.
+                    set_last_error(status);
+                    return 0;
                 }
                 1
             }
@@ -740,7 +750,9 @@ pub fn get(name: &str) -> Imp {
             n as u64
         }),
         "FindFirstFileA" => stdcall(2, |c| {
-            let h = sync::add(Obj::Find(fs::find(&cstr(c.arg(0)))));
+            let f = fs::find(&cstr(c.arg(0)));
+            log::debug!("FindFirstFile({}) → {} under {}: {} names", cstr(c.arg(0)), fs::full(&cstr(c.arg(0))), fs::host(&cstr(c.arg(0))).display(), f.left.len());
+            let h = sync::add(Obj::Find(f));
             if next_find(h, c.arg(1)) {
                 h as u64
             } else {

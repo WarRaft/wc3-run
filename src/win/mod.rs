@@ -62,7 +62,7 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
         "user32" => user32::get(name),
         "gdi32" => gdi32::get(name),
         "opengl32" => opengl32::get(name),
-        "wsock32" | "ws2_32" => wsock32::get(name),
+        "wsock32" | "ws2_32" | "mswsock" => wsock32::get(name),
         "imm32" => imm32::get(name),
         "d3d8" => d3d8::get(name),
         // No sound yet: DSERR_NODRIVER.

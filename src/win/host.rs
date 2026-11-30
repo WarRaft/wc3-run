@@ -32,6 +32,28 @@ pub fn ticks() -> u64 {
 static CURSOR: (AtomicI32, AtomicI32) = (AtomicI32::new(0), AtomicI32::new(0));
 static KEYS: [AtomicBool; 256] = [const { AtomicBool::new(false) }; 256];
 static BUTTONS: AtomicI32 = AtomicI32::new(0);
+
+/// The last button press (message, when, where) for double clicks.
+static LAST_DOWN: Mutex<Option<(u32, Instant, (i32, i32))>> = Mutex::new(None);
+
+/// A press's message: the double click's (WM_xBUTTONDBLCLK, one more than
+/// the up's) if the same button was pressed close by within the double
+/// click time, and the window's class asks for them (CS_DBLCLKS).
+fn press(hwnd: u32, down: u32) -> u32 {
+    let at = cursor();
+    let now = Instant::now();
+    let mut last = LAST_DOWN.lock().unwrap();
+    let dbl = matches!(*last, Some((m, t, p)) if m == down && now - t < Duration::from_millis(500) && (p.0 - at.0).abs() <= 4 && (p.1 - at.1).abs() <= 4);
+    let wants = window::window(hwnd).and_then(|w| window::class(&w.class)).is_some_and(|c| c.style & 8 != 0);
+    log::debug!("press {down:#x} at {at:?}: double {dbl}, class wants them {wants}");
+    if dbl && wants {
+        *last = None;
+        down + 2
+    } else {
+        *last = Some((down, now, at));
+        down
+    }
+}
 /// Physical pixels a logical one (Retina: 2).
 static SCALE: Mutex<f64> = Mutex::new(1.0);
 
@@ -171,8 +193,8 @@ pub fn gl_proc(name: &str) -> usize {
 
 /// `WC3RUN_SCRIPT=<frame>:<action>;...`: input as the host window's events
 /// give it, at those frames (debugging, tests). Actions (logical pixels of
-/// the client area): `move x y`, `click x y`, `rclick x y`, `drag x0 y0 x1
-/// y1`, `key <VK hex>`, `shot <file.bmp>`.
+/// the client area): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
+/// y1`, `key <VK hex>`, `type <text>`, `shot <file.bmp>`.
 fn script(frame: u64) {
     static STEPS: OnceLock<Vec<(u64, Vec<String>)>> = OnceLock::new();
     let steps = STEPS.get_or_init(|| {
@@ -184,6 +206,17 @@ fn script(frame: u64) {
                 Some((f.trim().parse().ok()?, a.split_whitespace().map(String::from).collect()))
             })
             .collect()
+    });
+    // Releases due (a press's button goes up some frames later, as a
+    // hand's does: a press and release in one frame may count as none).
+    static UPS: Mutex<Vec<(u64, u32, Msg)>> = Mutex::new(Vec::new());
+    UPS.lock().unwrap().retain(|(f, _, m)| {
+        if *f <= frame {
+            window::post(*m, None);
+            false
+        } else {
+            true
+        }
     });
     for (_, a) in steps.iter().filter(|(f, _)| *f == frame) {
         let Some(hwnd) = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied())) else { return };
@@ -197,11 +230,16 @@ fn script(frame: u64) {
         log::info!("script at frame {frame}: {}", a.join(" "));
         match a.first().map(|s| s.as_str()) {
             Some("move") => mv(n(1), n(2), 0),
-            Some("click") | Some("rclick") => {
-                let (down, up, bit) = if a[0] == "click" { (0x201, 0x202, 1) } else { (0x204, 0x205, 2) };
+            Some("click") | Some("rclick") | Some("dclick") => {
+                let (down, up, bit) = if a[0] == "rclick" { (0x204, 0x205, 2) } else { (0x201, 0x202, 1) };
                 mv(n(1), n(2), 0);
-                window::post(Msg { hwnd, msg: down, wparam: bit, lparam: at(n(1), n(2)) }, None);
-                window::post(Msg { hwnd, msg: up, wparam: 0, lparam: at(n(1), n(2)) }, None);
+                window::post(Msg { hwnd, msg: press(hwnd, down), wparam: bit, lparam: at(n(1), n(2)) }, None);
+                let mut ups = UPS.lock().unwrap();
+                ups.push((frame + 3, hwnd, Msg { hwnd, msg: up, wparam: 0, lparam: at(n(1), n(2)) }));
+                if a[0] == "dclick" {
+                    ups.push((frame + 6, hwnd, Msg { hwnd, msg: down, wparam: bit, lparam: at(n(1), n(2)) }));
+                    ups.push((frame + 9, hwnd, Msg { hwnd, msg: up, wparam: 0, lparam: at(n(1), n(2)) }));
+                }
             }
             Some("drag") => {
                 mv(n(1), n(2), 0);
@@ -215,6 +253,11 @@ fn script(frame: u64) {
                 let vk = a.get(1).and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
                 window::post(Msg { hwnd, msg: 0x100, wparam: vk, lparam: 1 }, None);
                 window::post(Msg { hwnd, msg: 0x101, wparam: vk, lparam: 0xC000_0001 }, None);
+            }
+            Some("type") => {
+                for ch in a[1..].join(" ").chars().filter(|c| (*c as u32) < 256) {
+                    window::post(Msg { hwnd, msg: 0x102, wparam: ch as u32, lparam: 1 }, None);
+                }
             }
             Some("shot") => write_shot(frame, std::path::Path::new(a.get(1).map(|s| s.as_str()).unwrap_or("shot.bmp"))),
             _ => log::warn!("script: {:?}?", a),
@@ -377,7 +420,7 @@ impl ApplicationHandler for App {
                 let pressed = state == ElementState::Pressed;
                 KEYS[vk].store(pressed, Ordering::Relaxed);
                 let b = if pressed { BUTTONS.fetch_or(bit, Ordering::Relaxed) | bit } else { BUTTONS.fetch_and(!bit, Ordering::Relaxed) & !bit };
-                post(if pressed { down } else { up }, b as u32, at());
+                post(if pressed { press(hwnd, down) } else { up }, b as u32, at());
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 let d = match delta {

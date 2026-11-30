@@ -158,8 +158,7 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    (what's clockwise on the screen), not flipped. Debugging: `WC3RUN_GLCHECK=1` (GL errors after draws),
    `WC3RUN_TEXLOG=1` (texture uploads), `WC3RUN_DRAWLOG=<texture>` (the
    whole state when that texture is drawn).
-   no network
-   (Winsock starts, sockets fail). **Sound**: DirectSound says there's
+   **Sound**: DirectSound says there's
    none, so Miles plays through waveOut (`win/sound.rs`): its PCM buffers
    (44.1 kHz) queued and read where they are by the host's audio output
    (cpal, CoreAudio), resampled to the device's rate, handed back as
@@ -188,7 +187,10 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `WC3RUN_SHOT=<file.bmp>`, frame 100 (`WC3RUN_SHOT_FRAME`) written
    there; `WC3RUN_SCRIPT=<frame>:<action>;...` input as the host window
    gives it (`move`, `click`, `rclick`, `drag`, `key`, `shot`; logical
-   pixels of the client area); `WC3RUN_ACTIVE=1` never tells the game
+   pixels of the client area; a press's release comes 3 frames later,
+   as a hand's; the game's list rows want the cursor there first, a
+   `move` before the `click`; `type <text>`, `dclick`); `WC3RUN_ACTIVE=1`
+   never tells the game
    it's in the background (runs from a terminal that keeps the focus).
    **The FPU as Windows players have it** (`win/x87.rs`): a guest thread
    starts with the control word 0x27F (53-bit precision; a host thread
@@ -202,6 +204,21 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    uses its SSE2 math instead; classic Warcraft III played between PC and
    Mac (PowerPC), so its simulation doesn't rest on those bits: to be
    checked with replays (step 6).
+   **The network** (`win/wsock32.rs`): Winsock 1.1 on the host's
+   sockets (`sockaddr_in` without BSD's length byte, Windows' `fd_set` of
+   a count and an array, `WSAE*` errors, a non-blocking connect saying
+   WSAEWOULDBLOCK as Windows does), and the host's side the way the game
+   does it: `AcceptEx` (mswsock), `WSARecv`/`WSASend` with OVERLAPPED and
+   an I/O completion port, each pending operation a host thread waiting
+   for its socket (non-blocking or not, as Windows' overlapped I/O),
+   its end in the OVERLAPPED and on the port with the socket's key.
+   Windows-only options (`SO_UPDATE_ACCEPT_CONTEXT`, `SIO_UDP_CONNRESET`)
+   are nothing to do here. Tested: two clients on one Mac, one hosting a
+   LAN game, the other finding it, joining, and both playing it. On one
+   machine they share UDP 6112 (`SO_REUSEPORT`, set on every UDP socket),
+   but a reply to that port reaches one of them: `WC3RUN_UDP_PORT=6113`
+   puts the second client's elsewhere. Next: against a client on Windows
+   (or Wine) on another machine.
 6. **Replays** — a `.w3g` played to the end; the state at each tick
    recorded; the harness for every replaced function.
 7. **The game** — its functions replaced in Rust, one at a time.
