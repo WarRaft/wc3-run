@@ -12,7 +12,6 @@ extern unsigned int SoftFloat_ReciprocalTable[];
 // softfloat_int.cpp
 unsigned int __fastcall SoftFloat_ShiftBy(unsigned int m, int s);
 int __fastcall SoftFloat_WithSign(int x, unsigned int v);
-int __fastcall SoftFloat_SignOf(unsigned int v, int x);
 
 // SoftFloat_Clz: leading zero bits (32 for 0), by bsr.
 int __fastcall SoftFloat_Clz(unsigned int x) {
@@ -32,15 +31,24 @@ int __fastcall SoftFloat_Clz(unsigned int x) {
 #endif
 }
 
-// SoftFloat_ToInt: towards zero.
+// SoftFloat_ToInt: towards zero. The bits copied into a second local (`w`)
+// for the sign, written as one expression: MSVC then takes the sign from
+// a copy (`mov ecx, esi; sar ecx, 31`) and the value in EDX, as the
+// original (ToIntSaturated's helpers give other registers here).
 int __fastcall SoftFloat_ToInt(const CFloat *f) {
     unsigned int v = f->bits;
+    unsigned int w = v;
     unsigned int e = (v >> 23) & 0xff;
     if (e < 0x7f)
         return 0;
     unsigned int m = (v & 0x7fffff) | 0x800000;
     int s = 0x96 - (int)e;
-    return SoftFloat_SignOf(v, SoftFloat_ShiftBy(m, s));
+    int r;
+    if (s >= 0)
+        r = m >> s;
+    else
+        r = m << -s;
+    return ((int)w >> 31 ^ r) - ((int)w >> 31);
 }
 
 // SoftFloat_ToIntSaturated: from 2^31 the largest of its sign.
@@ -225,13 +233,17 @@ CFloat *__fastcall SoftFloat_Reciprocal(CFloat *out, const CFloat *a) {
     return out;
 }
 
-// SoftFloat_Isqrt: two bits a step, 16 steps.
+// SoftFloat_Isqrt: two bits a step, 16 steps. The argument copied into a
+// local first (`x`): MSVC then takes x's top bits before shifting rem, as
+// the original (used in place, the other order).
 unsigned int __fastcall SoftFloat_Isqrt(unsigned int unused, unsigned int v) {
-    unsigned int rem = 0, root = 0;
+    unsigned int rem = 0;
+    unsigned int root = 0;
+    unsigned int x = v;
     int i = 16;
     do {
-        rem = (rem << 2) | (v >> 30);
-        v <<= 2;
+        rem = (rem << 2) | (x >> 30);
+        x <<= 2;
         root <<= 1;
         if (root < rem) {
             rem -= root + 1;

@@ -11,6 +11,8 @@ unsafe extern "C" {
     fn matched_int_pow(b: i32, e: u32) -> i32;
     fn matched_clz(x: u32) -> i32;
     fn matched_to_int_saturated(a: u32) -> i32;
+    fn matched_to_int(a: u32) -> i32;
+    fn matched_isqrt(v: u32) -> u32;
 }
 
 /// Game.dll's reciprocal table (1025 entries at +0x9774c8), when the game
@@ -52,6 +54,8 @@ fn software_floats_are_the_matched_ones() {
         let e = a >> 27;
         assert_eq!(strings::ipow(a, e) as i32, unsafe { matched_int_pow(a as i32, e) }, "ipow {a:#x} {e}");
         assert_eq!(a.leading_zeros() as i32, unsafe { matched_clz(a) }, "clz {a:#x}");
+        assert_eq!(softfloat::to_int(a) as i32, unsafe { matched_to_int(a) }, "to_int {a:#x}");
+        assert_eq!(softfloat::isqrt(a), unsafe { matched_isqrt(a) }, "isqrt {a:#x}");
         assert_eq!(softfloat::to_int_saturated(a) as i32, unsafe { matched_to_int_saturated(a) }, "to_int_saturated {a:#x}");
     }
 }

@@ -30,3 +30,8 @@ extern "C" int matched_to_int_saturated(unsigned int a) {
     CFloat in = {a};
     return SoftFloat_ToIntSaturated(&in);
 }
+extern "C" int matched_to_int(unsigned int a) {
+    CFloat in = {a};
+    return SoftFloat_ToInt(&in);
+}
+extern "C" unsigned int matched_isqrt(unsigned int v) { return SoftFloat_Isqrt(0, v); }

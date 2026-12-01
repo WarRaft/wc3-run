@@ -84,15 +84,15 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_Reciprocal | +0x6ef100 | **the same** (98): the step between two entries an inlined helper (`Lerp`) |
 | SoftFloat_Div | +0x6efe10 | **the same** (55): b a pointer, its reciprocal made in b's own argument slot |
 | SoftFloat_ToIntSaturated | +0x6eec70 | **the same** (98): the shift and the sign `__fastcall` helpers of another file (`softfloat_int.cpp`) |
-| SoftFloat_ToInt | +0x6eec20 | near (35 of 80): its sign's registers (`mov ecx, esi; sar ecx, 31; mov edx, eax`) not found |
-| SoftFloat_Isqrt | +0x6eed10 | near (9 of 57 bytes with SP1, 18 with the RTM): the loop's first two instructions in the other order |
+| SoftFloat_ToInt | +0x6eec20 | **the same** (80, SP1): the bits copied into a second local for the sign, one expression |
+| SoftFloat_Isqrt | +0x6eed10 | **the same** (57, SP1 only): the argument copied into a local |
 | SoftFloat_Floor, Mul, Add | | drafts |
 
 `tests/matching.rs` checks the Rust against the matched ones built for the
 host (`host.cpp`: `__fastcall`, `__int64`, the `bsr` asm made portable by
 `host.h`): Random_Next on 2,000,000 states; Reciprocal (Game.dll's own
 table, read from the game's `game.dll` when it's there), FromInt, Trunc,
-IntPow, Clz on 4,000,000 values and the edges (a constant changed in the
+IntPow, Clz, ToInt, ToIntSaturated, Isqrt on 4,000,000 values and the edges (a constant changed in the
 Rust fails it).
 
 ## What makes the bytes the same (learnt)
@@ -128,11 +128,14 @@ Rust fails it).
   `CFloat r` doesn't).
 - **What's returned decides the registers**: Div returns `out` itself
   after Mul (`mov eax, esi`), not Mul's result: `Mul(...); return out;`.
-- **Isqrt**: SP1 gives its counter and alignment; the loop still starts
-  `add ecx, ecx; mov edi, edx` where the original has `mov edi, edx; add
-  ecx, ecx` (v's top bits taken first). Forms tried (the top bits in a
-  variable first, `|` or `+`, statements apart, `* 4`, rem as the unused
-  first argument, counters up and down, declaration orders): not it.
+- **A copy into a local changes the schedule and the registers** (SP1):
+  Isqrt's argument used in place shifts rem first (`add ecx, ecx; mov
+  edi, edx`); copied first (`unsigned int x = v;`) it takes x's top bits
+  first, as the original. ToInt's sign from a second copy of the bits
+  (`unsigned int w = v;`, `((int)w >> 31 ^ r) - ((int)w >> 31)`) gives
+  the original's `mov ecx, esi; sar ecx, 31; mov edx, eax` (the helpers
+  that matched ToIntSaturated don't, here). Found by sweeping grids of
+  forms (types, copies, helpers) with `variants.py`.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
