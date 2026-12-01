@@ -413,7 +413,8 @@ checksum, a difference here is the call that made it.
 original game over SSH (its desktop session through scheduled tasks); a
 game of computers (a `.wgc`) recorded there, its replay played here turn
 by turn with every replacement on and shadowed: `(2)HillsOfGlory` 698
-turns, `(2)PlunderIsle` 1101, the same, no call different. A `.wgc`'s
+turns, `(2)PlunderIsle` 1101, and six more maps of 2, 3 and 4 computers
+of every race (2147 to 2169 turns each), the same, no call different. A `.wgc`'s
 speed above 100% makes a replay that doesn't play back (in the game's
 own code too): recorded at 1.
 

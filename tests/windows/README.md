@@ -40,5 +40,22 @@ Found (2026-12-01):
   shadowed (65,000,000 calls, none different). `(2)PlunderIsle` the
   same way (`record.sh`, 2 minutes): 1101 turns the same, 80,000,000
   shadowed calls, none different.
+- Six more, 4 minutes each at 100% (`record.sh`, `check.sh` three at a
+  time), every turn the same in wc3-run with every replacement on and
+  shadowed, no call different:
+
+  | Map | Computers | Turns |
+  |---|---|---|
+  | (2)BootyBay | undead, night elf | 2147 |
+  | (2)Harrow | human, undead | 2159 |
+  | (2)OgreMound | night elf, orc | 2167 |
+  | (3)Nighthaven | human, orc, night elf | 2169 |
+  | (4)LostTemple | human, orc, undead, night elf | 2151 |
+  | (4)Duskwood | undead, night elf, human, orc | 2150 |
+
+  The shadow checks caught a replacement built wrong at once (a constant
+  changed to see a test fail, and the binary rebuilt with it by `cargo
+  test`): `SoftFloat_Reciprocal`, `SoftFloat_Div` differing, the call and
+  its caller logged.
 - Replays are kept out of the repository (the game's data): in
   `../tools/replays` (`win-*.w3g` recorded on Windows).
