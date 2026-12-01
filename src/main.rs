@@ -45,6 +45,7 @@ fn main() {
 fn run(exe: &Path, args: &[String]) -> Result<(), String> {
     // The guest's memory first: AppKit (winit) maps into the low 4 GB.
     let mut cpu = cpu::new().map_err(|e| e.to_string())?;
+    wc3_run::crash::install();
     win::host::init()?;
     win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
     let dir = exe.parent().unwrap_or(Path::new("."));

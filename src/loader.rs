@@ -105,6 +105,15 @@ pub fn export(base: u32, name: &str) -> Option<u32> {
 }
 
 /// `Game.dll+0x1234` for a guest address in a module of the game's.
+/// [`describe`], unless the loader is busy (a fault's handler: `crate::crash`).
+pub fn try_describe(addr: u32) -> Option<String> {
+    let l = LOADER.try_lock().ok()?;
+    Some(match l.modules.iter().find(|m| addr >= m.base && addr - m.base < m.size) {
+        Some(m) => format!("{}+{:#x}", m.name, addr - m.base),
+        None => format!("{addr:#x}"),
+    })
+}
+
 pub fn describe(addr: u32) -> String {
     let l = LOADER.lock().unwrap();
     match l.modules.iter().find(|m| addr >= m.base && addr - m.base < m.size) {

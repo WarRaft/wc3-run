@@ -128,7 +128,18 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `missing: kernel32.dll!InitializeCriticalSection(...) called from
    storm.dll+0x23823` (War3.exe, Storm.dll, mss32.dll at their bases;
    Storm's `DllMain` the first guest code to run). `WC3RUN_TRACE=1` logs
-   every call to the ones written.
+   every call to the ones written; `WC3RUN_TRACE=CreateFile,_fullpath`
+   only those whose names have one of these.
+   **A fault in guest code** (a null pointer read ...) stops the process
+   with SIGSEGV, and macOS's report has the registers alone: `crash.rs`
+   says first where (`game.dll+0x4de1e0`), the guest's registers and the
+   places on its stack (return addresses, mostly: scanned, the game keeps
+   no frame pointers), then the process stops as it would. Found so (the
+   e2e tests' Diablo map, 2026-12-01): a texture loader returning NULL
+   for `ReplaceableTextures\\CameraMasks\\White_mask.blp`, two
+   backslashes, which the map built by wc3-rs had and World Editor's
+   doesn't: wtg-rs escaped TriggerData's backquoted presets, already
+   JASS, again (fixed there). The game on Windows runs it.
 5. **The API** — under way (`win`, a module per DLL). Threads are host
    threads with a TEB of their own (`compat32` keeps the host's stack in
    the page past the TEB); events, mutexes, semaphores, critical sections

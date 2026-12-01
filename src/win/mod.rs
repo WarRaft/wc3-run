@@ -70,7 +70,9 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
         _ => None,
     };
     let (pop, handler) = found.unwrap_or_else(|| (0, missing(key.clone())));
-    let handler = if std::env::var_os("WC3RUN_TRACE").is_some() { traced(key.clone(), handler) } else { handler };
+    // WC3RUN_TRACE=1: every import's calls; =CreateFile,GetFull: those whose name has one of these.
+    let trace = std::env::var("WC3RUN_TRACE").ok().is_some_and(|t| t == "1" || t.split(',').any(|p| !p.is_empty() && key.contains(p)));
+    let handler = if trace { traced(key.clone(), handler) } else { handler };
     let a = cpu.thunk(pop, handler)?;
     IMPORTS.lock().unwrap().get_or_insert_default().insert(key, a);
     Ok(a)
