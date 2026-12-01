@@ -549,6 +549,17 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   texel the fog's black plus the shadows' blue-black, 0x0C0C18 at 0x82
   alpha where whole; the alpha that goes with its blue removed). ~8% of
   the frame rate (Lost Temple: 144 to 133).
+- **Sharper** (`WC3RUN_SHARPEN`, 0 to 1, 0.5 by default; 0 off): the
+  frame copied to the window through AMD's contrast adaptive sharpening
+  (FidelityFX CAS): the game's textures are small (a ground tile 128
+  pixels) and drawn at the window's pixels, each texel over several,
+  filtered smooth; CAS gives the low-contrast edges back and leaves the
+  high ones (no rings). Not in `WC3RUN_SHOT` (the back buffer's).
+- **Textures in 32 bits** (`texcolordepth` 32 in the registry): left to
+  itself the game uploads most in 16 (R5G6B5, A1R5G5B5, A4R4G4B4),
+  their sizes the same either way (`WC3RUN_TEXLOG=1`: each upload).
+  `WC3RUN_VIDEO=texquality=2,miplevel=0`: any of the game's video options
+  as if the user had set them.
 - **D3D's pixel centres**: on integers, wgpu's on halves: pretransformed
   vertices half a pixel right and down, transformed ones too (by their
   clip position, Wine's `posFixup`), so text and the UI fall on pixels

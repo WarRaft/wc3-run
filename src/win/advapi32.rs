@@ -93,6 +93,7 @@ pub fn get(name: &str) -> Imp {
             let Some(p) = path_of(c.arg(0)) else { return 6 };
             let v = cstr(c.arg(1)).to_ascii_lowercase();
             let data = unsafe { mem::slice(c.arg(4), c.arg(5)) }.to_vec();
+            log::debug!("RegSetValue({p}\\{v}) = {data:02x?}");
             KEYS.lock().unwrap().get_or_insert_default().entry(p).or_default().insert(v, (c.arg(3), data));
             0
         }),

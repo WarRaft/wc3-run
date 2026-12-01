@@ -184,9 +184,18 @@ pub fn init() -> Result<(), String> {
     super::advapi32::set_dword(video, "resheight", d.game.1);
     super::advapi32::set_dword(video, "colordepth", 32);
     super::advapi32::set_dword(video, "refreshrate", 60);
+    // Textures in 32 bits: left to itself the game takes 16 (R5G6B5,
+    // A1R5G5B5, A4R4G4B4: gradients and alpha in steps).
+    super::advapi32::set_dword(video, "texcolordepth", 32);
     if super::d3d8::own_shadows() {
         // The units' round shadows (the game's option): the sun's are ours.
         super::advapi32::set_dword(video, "unitshadows", 0);
+    }
+    // WC3RUN_VIDEO=texquality=2,miplevel=0: the game's video options as if set.
+    for (k, v) in std::env::var("WC3RUN_VIDEO").unwrap_or_default().split(',').filter_map(|kv| kv.split_once('=')) {
+        if let Ok(v) = v.trim().parse() {
+            super::advapi32::set_dword(video, k.trim(), v);
+        }
     }
     HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
     Ok(())

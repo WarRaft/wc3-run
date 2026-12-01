@@ -388,7 +388,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         }],
     });
     let blit_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("blit"), bind_group_layouts: &[Some(&blit_bgl)], immediate_size: 0 });
-    let blit_shader = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("blit"), source: w::ShaderSource::Wgsl(BLIT_WGSL.into()) });
+    let blit_shader = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("blit"), source: w::ShaderSource::Wgsl(blit_wgsl(sharpen()).into()) });
     let blit = device.create_render_pipeline(&w::RenderPipelineDescriptor {
         label: Some("blit"),
         layout: Some(&blit_layout),
@@ -1041,6 +1041,9 @@ fn is_dxt(fmt: u32) -> bool {
 /// and format (None returned), else into a new one (its view).
 fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, fog: bool, into: Option<&GTex>) -> Option<w::TextureView> {
     let l0 = &t.levels[0];
+    if into.is_none() && std::env::var_os("WC3RUN_TEXLOG").is_some() {
+        log::info!("upload: format {:#x} {}x{} {} levels", t.fmt, l0.w, l0.h, t.levels.len());
+    }
     let format = match (native, t.fmt) {
         (true, 0x3154_5844) => w::TextureFormat::Bc1RgbaUnorm,
         (true, 0x3354_5844) => w::TextureFormat::Bc2RgbaUnorm,
@@ -1666,18 +1669,55 @@ fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
 fn fs() -> @location(0) vec4f { return c.color; }
 "#;
 
-const BLIT_WGSL: &str = r#"
+/// The frame copied to the window, sharpened by AMD's contrast adaptive
+/// sharpening (FidelityFX CAS, its one-pass form): the game's textures are
+/// small (a ground tile 128 pixels) and drawn at the window's pixels
+/// (Retina's), each texel over several pixels, filtered smooth: CAS takes
+/// back the edges' contrast where it's low and leaves it where it's high
+/// (no rings). `sharpness` 0 to 1 (`WC3RUN_SHARPEN`; 0: copied as it is).
+fn blit_wgsl(sharpness: f32) -> String {
+    format!(r#"
 @group(0) @binding(0) var t: texture_2d<f32>;
 @vertex
-fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {{
     let p = vec2f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0);
     return vec4f(p, 0.0, 1.0);
-}
+}}
+fn px(p: vec2i, dx: i32, dy: i32) -> vec3f {{
+    let size = vec2i(textureDimensions(t));
+    return textureLoad(t, clamp(p + vec2i(dx, dy), vec2i(0), size - 1), 0).rgb;
+}}
 @fragment
-fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {
-    return vec4f(textureLoad(t, vec2i(p.xy), 0).rgb, 1.0);
+fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {{
+    let p = vec2i(pos.xy);
+    let e = px(p, 0, 0);
+    let sharpness = {sharpness:?};
+    if (sharpness <= 0.0) {{
+        return vec4f(e, 1.0);
+    }}
+    let a = px(p, -1, -1); let b = px(p, 0, -1); let c = px(p, 1, -1);
+    let d = px(p, -1, 0);                        let f = px(p, 1, 0);
+    let g = px(p, -1, 1);  let h = px(p, 0, 1);  let i = px(p, 1, 1);
+    // The neighbourhood's soft minimum and maximum (cross plus corners).
+    var mn = min(min(min(d, e), min(f, b)), h);
+    mn = mn + min(mn, min(min(a, c), min(g, i)));
+    var mx = max(max(max(d, e), max(f, b)), h);
+    mx = mx + max(mx, max(max(a, c), max(g, i)));
+    // How much to sharpen: less where the contrast is high already.
+    let amp = sqrt(clamp(min(mn, 2.0 - mx) / max(mx, vec3f(1e-4)), vec3f(0.0), vec3f(1.0)));
+    let w = amp * (-1.0 / mix(8.0, 5.0, sharpness));
+    let o = (b * w + d * w + f * w + h * w + e) / (1.0 + 4.0 * w);
+    return vec4f(clamp(o, vec3f(0.0), vec3f(1.0)), 1.0);
+}}
+"#)
 }
-"#;
+
+/// How sharp the frame is made (`WC3RUN_SHARPEN`, 0 to 1; 0.5 by default).
+fn sharpen() -> f32 {
+    static S: OnceLock<f32> = OnceLock::new();
+    *S.get_or_init(|| std::env::var("WC3RUN_SHARPEN").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5f32).clamp(0.0, 1.0))
+}
+
 
 /// Where a draw's vertices (and indices) come from.
 pub enum Src {
