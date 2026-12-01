@@ -9616,6 +9616,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6FAAE4F4",
+      "name": "g_RealOne",
+      "about": "1.0 (SoftFloat_Ceil below 1).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6FAAE5E8",
       "name": "g_Deg2Rad",
       "about": "pi / 180 (Deg2Rad).",

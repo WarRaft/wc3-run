@@ -8,7 +8,7 @@ extern "C" unsigned int matched_random_next(unsigned int *state, const unsigned 
 }
 
 #include "softfloat.cpp"
-CFloat g_RealZero = {0}, g_RealMinusOne = {0xbf800000}, g_RealHalf = {0x3f000000};
+CFloat g_RealZero = {0}, g_RealMinusOne = {0xbf800000}, g_RealHalf = {0x3f000000}, g_RealOne = {0x3f800000};
 unsigned int SoftFloat_ReciprocalTable[1025];
 extern "C" unsigned int matched_reciprocal(unsigned int a, const unsigned int *table) {
     for (int i = 0; i < 1025; i++) SoftFloat_ReciprocalTable[i] = table[i];

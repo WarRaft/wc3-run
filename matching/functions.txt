@@ -16,3 +16,4 @@
 @SoftFloat_Sub@12 6f6eeef0 SoftFloat_Sub
 @SoftFloat_Frac@8 6f6ef2d0 SoftFloat_Frac
 @SoftFloat_Round@8 6f6ef330 SoftFloat_Round
+@SoftFloat_Ceil@8 6f6ef200 SoftFloat_Ceil

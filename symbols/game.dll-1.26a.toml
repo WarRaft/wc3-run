@@ -462,6 +462,11 @@ name = "g_RealZero"
 about = "0.0, the natives' zero."
 
 [[global]]
+at = 0x6FAAE4F4
+name = "g_RealOne"
+about = "1.0 (SoftFloat_Ceil below 1)."
+
+[[global]]
 at = 0x6FAAE4D0
 name = "g_RealHalf"
 about = "0.5 (SoftFloat_Round adds it). Set by an initializer."

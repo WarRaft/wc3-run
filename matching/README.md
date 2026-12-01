@@ -111,6 +111,7 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_Sub | +0x6eeef0 | near (6 of 262): Add's code with b's sign flipped as it's read (an inlined Add gives the same); left: a's and b's mantissas computed in the other order (their registers the original's only so) |
 | SoftFloat_Frac | +0x6ef2d0 | **the same** (81): Sub of the integer part |
 | SoftFloat_Round | +0x6ef330 | **the same** (32): Floor of Add's result, `out` returned |
+| SoftFloat_Ceil | +0x6ef200 | the first 0x34 bytes (130): Floor's mirror (+0 gives 1); every path's result through `v` and one store gives the original's registers and pushes; left, as Floor's: the positive path's result in `e`'s register (ours in `v`'s), about 70 forms |
 
 `tests/matching.rs` checks the Rust against the matched ones built for the
 host (`host.cpp`: `__fastcall`, `__int64`, the `bsr` asm made portable by

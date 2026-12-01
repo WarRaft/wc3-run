@@ -1363,6 +1363,7 @@ g_RealMinusOne 0x6faae464 l
 g_RealZero 0x6faae470 l
 g_SqrtEpsilon 0x6faae47c l
 g_RealHalf 0x6faae4d0 l
+g_RealOne 0x6faae4f4 l
 g_Deg2Rad 0x6faae5e8 l
 g_Rad2Deg 0x6faae60c l
 g_RandomEpsilon 0x6faae614 l

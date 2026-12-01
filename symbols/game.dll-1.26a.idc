@@ -2730,6 +2730,8 @@ static main() {
   set_cmt(0x6faae47c, "0.001: SquareRoot's argument nearer zero than this is zero (Atan2, Pow use it too).", 1);
   set_name(0x6faae4d0, "g_RealHalf", SN_NOWARN | SN_FORCE);
   set_cmt(0x6faae4d0, "0.5 (SoftFloat_Round adds it). Set by an initializer.", 1);
+  set_name(0x6faae4f4, "g_RealOne", SN_NOWARN | SN_FORCE);
+  set_cmt(0x6faae4f4, "1.0 (SoftFloat_Ceil below 1).", 1);
   set_name(0x6faae5e8, "g_Deg2Rad", SN_NOWARN | SN_FORCE);
   set_cmt(0x6faae5e8, "pi / 180 (Deg2Rad).", 1);
   set_name(0x6faae60c, "g_Rad2Deg", SN_NOWARN | SN_FORCE);

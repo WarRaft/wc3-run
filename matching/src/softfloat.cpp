@@ -11,7 +11,7 @@ struct CFloat {
 
 extern "C" {
 
-extern CFloat g_RealZero, g_RealMinusOne, g_RealHalf;
+extern CFloat g_RealZero, g_RealMinusOne, g_RealHalf, g_RealOne;
 extern unsigned int SoftFloat_ReciprocalTable[];
 // SoftFloat_ToIntSaturated's helpers, inlined: they keep the registers
 // their __fastcall arguments had (the mantissa shifted in EAX, then into
@@ -147,6 +147,32 @@ CFloat *__fastcall SoftFloat_Floor(CFloat *out, const CFloat *a) {
         e += m >> 23;
         out->bits = ((e + 0x7f) << 23) | (m & 0x7fffff) | 0x80000000;
         return out;
+    }
+    out->bits = v;
+    return out;
+}
+
+// SoftFloat_Ceil: towards plus infinity, Floor's mirror (+0 gives 1, as
+// the original). Every path's result through v and one store (MSVC copies
+// it back into each): the registers and the pushes the original's up to
+// the positive path's tail, whose result the original builds in e's
+// register (ours in v's, as Floor's).
+CFloat *__fastcall SoftFloat_Ceil(CFloat *out, const CFloat *a) {
+    unsigned int v = a->bits;
+    int e = (int)((v >> 23) & 0xff) - 0x7f;
+    if (e < 0) {
+        *out = ((v + v) & ((int)v >> 31)) ? g_RealZero : g_RealOne;
+        return out;
+    }
+    if (e < 23) {
+        unsigned int mask = (int)0x80000000 >> (e + 8);
+        if ((v + v) & ((int)v >> 31)) {
+            v &= mask;
+        } else {
+            unsigned int m = ((v & 0x7fffff) + ~mask) & mask;
+            e += m >> 23;
+            v = ((e + 0x7f) << 23) | (m & 0x7fffff);
+        }
     }
     out->bits = v;
     return out;

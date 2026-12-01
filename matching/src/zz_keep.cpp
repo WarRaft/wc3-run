@@ -27,7 +27,8 @@ CFloat *__fastcall SoftFloat_Div(CFloat *, const CFloat *, const CFloat *);
 CFloat *__fastcall SoftFloat_Sub(CFloat *, const CFloat *, const CFloat *);
 CFloat *__fastcall SoftFloat_Frac(CFloat *, const CFloat *);
 CFloat *__fastcall SoftFloat_Round(CFloat *, const CFloat *);
-CFloat g_RealZero, g_RealMinusOne, g_RealHalf;
+CFloat *__fastcall SoftFloat_Ceil(CFloat *, const CFloat *);
+CFloat g_RealZero, g_RealMinusOne, g_RealHalf, g_RealOne;
 unsigned int SoftFloat_ReciprocalTable[1025];
-__declspec(dllexport) void *KeepSoftFloat[] = {(void *)SoftFloat_Floor, (void *)SoftFloat_Mul, (void *)SoftFloat_Add, (void *)SoftFloat_Reciprocal, (void *)SoftFloat_Isqrt, (void *)SoftFloat_Div, (void *)SoftFloat_Clz, (void *)SoftFloat_ToInt, (void *)SoftFloat_ToIntSaturated, (void *)SoftFloat_IntPow, (void *)SoftFloat_FromInt, (void *)SoftFloat_Trunc, (void *)SoftFloat_Sub, (void *)SoftFloat_Frac, (void *)SoftFloat_Round};
+__declspec(dllexport) void *KeepSoftFloat[] = {(void *)SoftFloat_Floor, (void *)SoftFloat_Mul, (void *)SoftFloat_Add, (void *)SoftFloat_Reciprocal, (void *)SoftFloat_Isqrt, (void *)SoftFloat_Div, (void *)SoftFloat_Clz, (void *)SoftFloat_ToInt, (void *)SoftFloat_ToIntSaturated, (void *)SoftFloat_IntPow, (void *)SoftFloat_FromInt, (void *)SoftFloat_Trunc, (void *)SoftFloat_Sub, (void *)SoftFloat_Frac, (void *)SoftFloat_Round, (void *)SoftFloat_Ceil};
 }
