@@ -141,10 +141,12 @@ CFloat *__fastcall SoftFloat_Mul(CFloat *out, const CFloat *a, const CFloat *b) 
     unsigned int av = a->bits;
     unsigned int bv = b->bits;
     unsigned int sign = (bv ^ av) & 0x80000000;
-    unsigned int fa = av & 0x7fffff;
-    unsigned int fb = bv & 0x7fffff;
+    // The exponents declared before the mantissas: MSVC then keeps copies
+    // of a's and b's bits for them (EDI, EBX), as the original.
     unsigned int ea = av & 0x7f800000;
     unsigned int eb = bv & 0x7f800000;
+    unsigned int fa = av & 0x7fffff;
+    unsigned int fb = bv & 0x7fffff;
     if (fa && fb) {
         unsigned int hi = (unsigned int)(((unsigned __int64)((fb | 0xff800000) << 8) * ((fa | 0xff800000) << 8)) >> 32);
         unsigned int top = hi >> 31;
