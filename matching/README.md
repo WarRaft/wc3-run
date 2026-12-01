@@ -65,9 +65,18 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_IntPow | +0x6eece0 | **the same** (35) |
 | SoftFloat_FromInt | +0x6ef350 | **the same** (85) |
 | SoftFloat_Trunc | +0x6ef290 | **the same** (52) |
+| SoftFloat_Reciprocal | +0x6ef100 | **the same** (98): the step between two entries an inlined helper (`Lerp`) |
+| SoftFloat_Div | +0x6efe10 | **the same** (55): b a pointer, its reciprocal made in b's own argument slot |
 | SoftFloat_ToInt, ToIntSaturated | +0x6eec20, +0x6eec70 | the shape; not the registers of the end (see below) |
-| SoftFloat_Isqrt | +0x6eed10 | near (18 of 57 bytes) |
-| SoftFloat_Floor, Mul, Add, Reciprocal, Div | | drafts |
+| SoftFloat_Isqrt | +0x6eed10 | near (18 of 57 bytes): `lea esi, [ecx+10h]` for the counter (see below) |
+| SoftFloat_Floor, Mul, Add | | drafts |
+
+`tests/matching.rs` checks the Rust against the matched ones built for the
+host (`host.cpp`: `__fastcall`, `__int64`, the `bsr` asm made portable by
+`host.h`): Random_Next on 2,000,000 states; Reciprocal (Game.dll's own
+table, read from the game's `game.dll` when it's there), FromInt, Trunc,
+IntPow, Clz on 4,000,000 values and the edges (a constant changed in the
+Rust fails it).
 
 ## What makes the bytes the same (learnt)
 
@@ -90,6 +99,27 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
   sub eax, ecx`) is a sign applied by an inlined function whose arguments
   came in ECX, EDX — the form not found yet (a `static __fastcall`, a
   `__forceinline`, another file: not it).
+- **A helper of its own stops the reassociation**: Reciprocal's
+  `t0 - step - exponent + 0x7e800000` written in one function, MSVC folds
+  the constants (`0x7e800000 - step - exponent`, then added) and computes
+  the mantissa's spread before reading the table; the step as a small
+  `static` function returning `t0 - step` (inlined) gives the original's
+  order exactly.
+- **A dead argument's slot is a local**: Div's reciprocal is written into
+  b's own argument slot (`lea ecx, [esp+0Ch]`), b being a pointer that's
+  dead by then: `SoftFloat_Reciprocal((CFloat *)&b, b)` gives it (a local
+  `CFloat r` doesn't).
+- **What's returned decides the registers**: Div returns `out` itself
+  after Mul (`mov eax, esi`), not Mul's result: `Mul(...); return out;`.
+- **Not found yet**: Isqrt's loop counter is `lea esi, [ecx+10h]` (16 from
+  ECX, zeroed just before for rem; 3 bytes, the loop head aligned by a
+  7-byte `lea esp, [esp]`) where ours is `mov esi, 10h`; and the loop's
+  instructions are scheduled differently. No form tried (counters up,
+  down, unsigned, declaration orders) nor option (/O1, /Os, /Ox, /Oy-,
+  /arch:SSE, /fp:fast, /Gr, /EHsc, /Zi) gives it. Possibly Visual C++ 2005
+  SP1 (14.00.50727.762, the same build number 50727 in the Rich header):
+  its code generator isn't widberg's RTM; it ships in the Windows SDK
+  Update for Windows Vista.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes

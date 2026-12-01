@@ -6,3 +6,22 @@ extern "C" unsigned int matched_random_next(unsigned int *state, const unsigned 
     for (int i = 0; i < 0x400; i++) RandomTable[i] = table[i];
     return ((CRandom *)state)->Next();
 }
+
+#include "softfloat.cpp"
+CFloat g_RealZero = {0}, g_RealMinusOne = {0xbf800000};
+unsigned int SoftFloat_ReciprocalTable[1025];
+extern "C" unsigned int matched_reciprocal(unsigned int a, const unsigned int *table) {
+    for (int i = 0; i < 1025; i++) SoftFloat_ReciprocalTable[i] = table[i];
+    CFloat in = {a}, out;
+    return SoftFloat_Reciprocal(&out, &in)->bits;
+}
+extern "C" unsigned int matched_from_int(int v) {
+    CFloat out;
+    return SoftFloat_FromInt(&out, v)->bits;
+}
+extern "C" unsigned int matched_trunc(unsigned int a) {
+    CFloat in = {a}, out;
+    return SoftFloat_Trunc(&out, &in)->bits;
+}
+extern "C" int matched_int_pow(int b, unsigned int e) { return SoftFloat_IntPow(b, e); }
+extern "C" int matched_clz(unsigned int x) { return SoftFloat_Clz(x); }

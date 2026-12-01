@@ -1,3 +1,3 @@
 #!/bin/sh
 # Keys to the game in the VM (its desktop session): keys.sh <delay ms> <key>...
-ssh -o BatchMode=yes -o LogLevel=ERROR wc3vm "schtasks /create /tn wc3keys /tr \"C:\\Games\\keys.exe $*\" /sc once /st 00:00 /it /f >nul 2>&1 & schtasks /run /tn wc3keys >nul"
+ssh -n -o BatchMode=yes -o LogLevel=ERROR wc3vm "schtasks /create /tn wc3keys /tr \"C:\\Games\\keys.exe $*\" /sc once /st 00:00 /it /f >nul 2>&1 & schtasks /run /tn wc3keys >nul"

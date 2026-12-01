@@ -92,9 +92,14 @@ pub fn mul(a: u32, b: u32) -> u32 {
 
 /// 1 / a, from a table and one correction.
 pub fn reciprocal(a: u32) -> u32 {
+    reciprocal_with(a, |k| unsafe { mem::read_u32(RECIPROCAL_TABLE + 4 * k) })
+}
+
+/// [`reciprocal`] with the table's entries from `t` (its index): the game's
+/// table, or another (tests/matching.rs).
+pub fn reciprocal_with(a: u32, t: impl Fn(u32) -> u32) -> u32 {
     let f = a & 0x7F_FFFF;
     let i = f >> 13;
-    let t = |k: u32| unsafe { mem::read_u32(RECIPROCAL_TABLE + 4 * k) };
     let (t0, t1) = (t(i), t(i + 1));
     let low = f << 19;
     let x = ((low >> 13 | low) >> 13) | low;

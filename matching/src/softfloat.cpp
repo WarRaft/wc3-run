@@ -12,6 +12,9 @@ extern unsigned int SoftFloat_ReciprocalTable[];
 
 // SoftFloat_Clz: leading zero bits (32 for 0), by bsr.
 int __fastcall SoftFloat_Clz(unsigned int x) {
+#ifdef WC3RUN_HOST
+    return x ? __builtin_clz(x) : 32;
+#else
     __asm {
         bsr edx, x
         je zero
@@ -22,6 +25,7 @@ int __fastcall SoftFloat_Clz(unsigned int x) {
         mov eax, 32
     done:
     }
+#endif
 }
 
 // SoftFloat_ToInt: towards zero.
@@ -206,16 +210,23 @@ CFloat *__fastcall SoftFloat_Add(CFloat *out, const CFloat *a, const CFloat *b) 
     return out;
 }
 
+// A table's entry t0 stepped toward the next, t1, by the mantissa's low 13
+// bits (spread over 32): an inlined helper of its own (written in the
+// function, MSVC computes the step in another order and folds the
+// constants together).
+static unsigned int Lerp(unsigned int t0, unsigned int t1, unsigned int f) {
+    unsigned int low = f << 19;
+    unsigned int x = (((low >> 13) | low) >> 13) | low;
+    return t0 - (unsigned int)(((unsigned __int64)(t0 - t1) * x) >> 32);
+}
+
 // SoftFloat_Reciprocal: a table by the mantissa's top 10 bits, a step between two entries.
 CFloat *__fastcall SoftFloat_Reciprocal(CFloat *out, const CFloat *a) {
     unsigned int v = a->bits;
     unsigned int f = v & 0x7fffff;
     unsigned int i = f >> 13;
-    unsigned int t = SoftFloat_ReciprocalTable[i];
-    unsigned int low = f << 19;
-    unsigned int x = (((low >> 13) | low) >> 13) | low;
-    unsigned int hi = (unsigned int)(((unsigned __int64)(t - SoftFloat_ReciprocalTable[i + 1]) * x) >> 32);
-    t = t - hi - (v & 0x7f800000) + 0x7e800000;
+    unsigned int t = Lerp(SoftFloat_ReciprocalTable[i], SoftFloat_ReciprocalTable[i + 1], f);
+    t = t - (v & 0x7f800000) + 0x7e800000;
     out->bits = ((v & 0x80000000) | t) & ~((int)(t - 0x800000) >> 31);
     return out;
 }
@@ -236,13 +247,17 @@ unsigned int __fastcall SoftFloat_Isqrt(unsigned int unused, unsigned int v) {
     return root >> 1;
 }
 
-// SoftFloat_Div: 1.0 for the same bits, else a times b's reciprocal.
-CFloat *__fastcall SoftFloat_Div(CFloat *out, const CFloat *a, CFloat b) {
-    if (a->bits == b.bits) {
-        out->bits = 0x3f800000;
+// SoftFloat_Div: 1.0 for the same bits, else a times b's reciprocal; the
+// reciprocal made in b's own argument slot (the pointer dead by then: the
+// original's `lea ecx, [esp+0Ch]`), the different case first, `out`
+// returned itself (not Mul's).
+CFloat *__fastcall SoftFloat_Div(CFloat *out, const CFloat *a, const CFloat *b) {
+    if (a->bits != b->bits) {
+        SoftFloat_Mul(out, a, SoftFloat_Reciprocal((CFloat *)&b, b));
         return out;
     }
-    return SoftFloat_Mul(out, a, SoftFloat_Reciprocal(&b, &b));
+    out->bits = 0x3f800000;
+    return out;
 }
 
 }
