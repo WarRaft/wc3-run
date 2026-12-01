@@ -46,7 +46,7 @@ for v in sorted(glob.glob(os.path.join(vdir, '*', ''))):
     for fl in flagsets:
         for f in glob.glob(os.path.join(v, '*.obj')) + glob.glob(os.path.join(v, 'm.*')):
             os.remove(f)
-        srcs = [os.path.basename(s) for s in glob.glob(os.path.join(v, '*.cpp'))]
+        srcs = [os.path.basename(s) for s in glob.glob(os.path.join(v, '*.cpp')) + glob.glob(os.path.join(v, '*.c'))]
         subprocess.run(['sh', '-c', f'cd "{v}" && "{here}/cl.sh" /c {fl} {" ".join(srcs)} > cl.log 2>&1 && "{here}/link.sh" /DLL /LTCG /NOENTRY /NODEFAULTLIB /MAP:m.map /OUT:m.dll *.obj > link.log 2>&1'])
         if not os.path.exists(os.path.join(v, 'm.map')):
             results.append((0, name, fl, 'build failed: ' + open(os.path.join(v, 'cl.log')).read()[-300:]))

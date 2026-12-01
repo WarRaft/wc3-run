@@ -65,8 +65,12 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
   linked with `/LTCG` into a test DLL), each against the original: `THE
   SAME`, or how many bytes differ (`-v`: the two disassemblies side by
   side).
+- `forms.py <dir> <Name> <forms.json>`: forms of a software float written
+  as folders for `variants.py`, each with the real sources around it
+  (what `/LTCG` sees in `match.py`'s build), only `SoftFloat_<Name>`
+  replaced.
 - `variants.py <game.dll> <address> <dir> [flags;...] [length]`: forms of
-  one function (each a folder: its `.cpp`, a `stub.cpp`, its `SYMBOL`) under
+  one function (each a folder: its `.cpp` or `.c`, a `stub.cpp`, its `SYMBOL`) under
   sets of options, ranked by how near their instructions are (registers
   and all) — for finding a form; `EXACT` when the instructions are.
 - `compare.py`, `compare_dll.py`: one function of an `.obj` or a test DLL.
@@ -87,7 +91,7 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_ToInt | +0x6eec20 | **the same** (80, SP1): the bits copied into a second local for the sign, one expression |
 | SoftFloat_Isqrt | +0x6eed10 | **the same** (57, SP1 only): the argument copied into a local |
 | SoftFloat_Mul | +0x6eee20 | **the same** (203, SP1): the exponents declared before the mantissas, the result's exponent computed first in the branch |
-| SoftFloat_Floor | +0x6ef170 | the shape; ESI and EDI swapped throughout |
+| SoftFloat_Floor | +0x6ef170 | the first 0x34 bytes (the positive path and the copy sharing one store of `v`); left: the negative path's result in `v`'s register, not `e`'s |
 | SoftFloat_Add | +0x6ef000 | near (7 of 256 bytes, SP1): shared exits by `goto`, the exponents' difference first, the mantissas' signs in one expression, `ea = eb` before the shift; left: one instruction scheduled one place off (`mov ecx, ebp`), and EAX/EDX swapped on the exit giving b |
 
 `tests/matching.rs` checks the Rust against the matched ones built for the
@@ -159,6 +163,35 @@ Rust fails it).
   another file (mask, exponent, positive test, the step up, the result),
   tails in place or in one expression, `v &= mask`, `mask & v`, the types
   of v, mask and e (int, unsigned), how e is written.
+- **Paths sharing a store decide the registers** (Floor): written with a
+  return each, `e` gets EDI and the mask ESI (swapped throughout); the
+  positive path as `v &= mask;` joining the copy's `out->bits = v;` (the
+  compiler duplicates the store back into each) gives `e` ESI, the mask
+  EDI, `v & mask` in `v`'s register and `push ebx` where the original
+  has them: the first 0x34 bytes the same. Left: the original's negative
+  path builds its result in `e`'s register (`add esi, ecx; add esi, 7Fh;
+  shl esi, 17h`) with its own store, and the copy has an exit of its own;
+  joined through `v` too, the result is `v`'s (EDX, the mantissa in ECX)
+  and the copy shares its exit; with a return of its own, `ebx` is saved
+  only around the test (the save region follows the if/else that joins).
+  Tried with it (about 140 forms): the mantissa in `v` or apart, the
+  result through `e`, a `CFloat` local or `out`, the store inside each
+  branch with one `return`, the copy first or through a `goto`, the
+  declarations' order and names, the options (`/Ox`, `/Og`, `/Oy-`,
+  `/Ob0`, `/Ob1`, `/G6`, `/G7`, `/GA`, `/fp:strict`...): none moves it.
+- **Floor is C++, not C**: compiled as C (the Rich header has 53 C
+  objects), the struct ternary loads from the chosen global directly
+  (`mov ecx, [g]`); the original selects the address, then loads, as C++
+  does.
+- **Add's two differences don't move** (about 80 more forms): `take_b`'s
+  reload (the original's pointer in EDX, the value in EAX; ours the other
+  way) and `xor eax, esi` before the exponents' difference: `take_b`
+  written as `*out = *b`, a copy, a struct, an inlined `__fastcall`
+  helper (same file or another, returning `out`, the bits, a `CFloat` or
+  nothing), each exit as a `goto` or a return (16 mixes), the labels'
+  order, `bv` declared or loaded at the top, the declarations at the top,
+  the types, the signs subtracted as statements of their own around `d`,
+  the same options: the same code, or further.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
