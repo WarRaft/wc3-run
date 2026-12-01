@@ -192,6 +192,14 @@ Rust fails it).
   order, `bv` declared or loaded at the top, the declarations at the top,
   the types, the signs subtracted as statements of their own around `d`,
   the same options: the same code, or further.
+- **The callers don't decide it** (Floor, Add): Game.dll calls Add 1243
+  times and Floor 74 (every one reads Floor's `out` back in EAX, mostly
+  for ToInt; Round at +0x6ef330 is `Floor(out, Add(&t, x, &half))`), all
+  as plain `__fastcall` (ECX, EDX, the third pushed), and nothing takes
+  their addresses. Given callers in the `/GL` build instead of the
+  addresses, `/LTCG` gives both its own convention (arguments in EAX and
+  ECX) and inlines ToInt: the game's callers were outside `/LTCG`. Callers
+  in an object without `/GL` give the same bytes as the taken addresses.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
