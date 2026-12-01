@@ -151,9 +151,14 @@ Rust fails it).
   computed first in its branch (before the product) lands in ea's
   register as the original's; after the product, MSVC gives it EAX. Add's
   exponents' difference likewise first.
-- **Not found yet**: Floor's ESI and EDI are swapped against ours
-  throughout (scoring with them swapped: 0.88); copies, helpers of another
-  file, Trunc called, tails in place, operand orders: not it.
+- **Not found yet**: Floor. Its shape is 0.879 (registers aside): left,
+  `v & mask` written into v's register (ours into mask's) and the tail
+  `add; add; shl` on e's register (ours one `lea`), and ESI/EDI swapped
+  throughout. Tried (about 200 forms): copies of v, e from a copy,
+  `twice = v + v`, Trunc called (same file, another file), helpers of
+  another file (mask, exponent, positive test, the step up, the result),
+  tails in place or in one expression, `v &= mask`, `mask & v`, the types
+  of v, mask and e (int, unsigned), how e is written.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
