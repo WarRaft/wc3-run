@@ -32,6 +32,12 @@ struct Table {
 
 static TABLE: Mutex<Option<Table>> = Mutex::new(None);
 static CHANGED: Condvar = Condvar::new();
+/// A completion queued (or a port closed): what `port_get` waits on, one
+/// waiter woken a completion, as Windows does. Apart from `CHANGED`, which
+/// every event set and reset wakes: a pool of 16 port threads woken by
+/// each of those, all after the one lock, took a third of the main
+/// thread's time in a busy map (Diablo).
+static QUEUED: Condvar = Condvar::new();
 
 fn table() -> MutexGuard<'static, Option<Table>> {
     TABLE.lock().unwrap_or_else(|e| e.into_inner())
@@ -65,7 +71,11 @@ pub fn add_named(name: &str, obj: Obj) -> u32 {
 }
 
 pub fn close(h: u32) -> bool {
-    with(|t| t.objs.remove(&h).is_some())
+    let r = with(|t| t.objs.remove(&h).map(|o| matches!(o, Obj::Port(_))));
+    if r == Some(true) {
+        QUEUED.notify_all();
+    }
+    r.is_some()
 }
 
 /// The files open now: their handle, the name the guest opened them by.
@@ -251,9 +261,10 @@ fn wait_(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
 // (+8) the owner's count, LockCount (+4) -1 when free (0 held), and our
 // count of the threads asleep on it in LockSemaphore (+16, the event
 // Windows would make). Uncontended, no lock of ours at all; contended, a
-// thread sleeps on one of 64 condvars chosen by the section's address and
-// is woken by its section's leave only (not every waiting thread of the
-// process, as one table and one condvar did: 3 s of a 9 s load in them).
+// thread sleeps on its section's own condvar, and a leave wakes one of them
+// (as Windows' does), not every waiting thread of the process (one table
+// and one condvar: 3 s of a 9 s load in them), nor every one of the
+// section's (each woken took the lock again to find it taken).
 const CS_LOCK_COUNT: u32 = 4;
 const CS_RECURSION: u32 = 8;
 const CS_OWNER: u32 = 12;
@@ -263,10 +274,13 @@ fn cs_field(cs: u32, off: u32) -> &'static std::sync::atomic::AtomicU32 {
     unsafe { &*((cs + off) as usize as *const std::sync::atomic::AtomicU32) }
 }
 
-static PARKING: [(Mutex<()>, Condvar); 64] = [const { (Mutex::new(()), Condvar::new()) }; 64];
+type Parking = Arc<(Mutex<()>, Condvar)>;
 
-fn parking(cs: u32) -> &'static (Mutex<()>, Condvar) {
-    &PARKING[(cs as usize >> 3) % PARKING.len()]
+/// A section's place to sleep, made the first time it's contended (kept:
+/// the guest's sections live as long as their memory).
+fn parking(cs: u32) -> Parking {
+    static ALL: Mutex<Option<HashMap<u32, Parking>>> = Mutex::new(None);
+    ALL.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).entry(cs).or_default().clone()
 }
 
 /// `InitializeCriticalSection(AndSpinCount)`: free, no one asleep.
@@ -307,7 +321,8 @@ pub fn enter(cs: u32, try_only: bool) -> bool {
     }
     let started = Instant::now();
     let mut told = false;
-    let (m, c) = parking(cs);
+    let p = parking(cs);
+    let (m, c) = &*p;
     let sleepers = cs_field(cs, CS_SLEEPERS);
     loop {
         let g = m.lock().unwrap_or_else(|e| e.into_inner());
@@ -344,9 +359,9 @@ pub fn leave(cs: u32) {
     cs_field(cs, CS_LOCK_COUNT).store(u32::MAX, Relaxed);
     cs_field(cs, CS_OWNER).store(0, SeqCst);
     if cs_field(cs, CS_SLEEPERS).load(SeqCst) != 0 {
-        let (m, c) = parking(cs);
-        let _g = m.lock().unwrap_or_else(|e| e.into_inner());
-        c.notify_all();
+        let p = parking(cs);
+        let _g = p.0.lock().unwrap_or_else(|e| e.into_inner());
+        p.1.notify_one();
     }
 }
 
@@ -357,13 +372,15 @@ pub fn join(handle: u32, port: u32, key: u32) {
 
 /// `PostQueuedCompletionStatus`.
 pub fn port_post(h: u32, item: (u32, u32, u32)) -> bool {
-    change(h, |o| match o {
-        Obj::Port(q) => {
+    let r = with(|t| match t.objs.get_mut(&h) {
+        Some(Obj::Port(q)) => {
             q.push_back((item.0, item.1, item.2, 0));
             true
         }
         _ => false,
-    })
+    });
+    QUEUED.notify_one();
+    r
 }
 
 /// An overlapped operation on `handle` done: the OVERLAPPED's status and
@@ -388,13 +405,12 @@ pub fn complete(handle: u32, bytes: u32, ov: u32, status: u32) {
         return;
     }
     let Some((port, key)) = with(|t| t.joined.get(&handle).copied()) else { return };
-    change(port, |o| match o {
-        Obj::Port(q) => {
+    with(|t| {
+        if let Some(Obj::Port(q)) = t.objs.get_mut(&port) {
             q.push_back((bytes, key, ov, status));
-            true
         }
-        _ => false,
     });
+    QUEUED.notify_one();
 }
 
 /// `GetQueuedCompletionStatus`: the next completion, waiting up to
@@ -414,8 +430,8 @@ pub fn port_get(h: u32, timeout_ms: u32) -> Option<(u32, u32, u32, u32)> {    le
         let now = Instant::now();
         match deadline {
             Some(d) if now >= d => return None,
-            Some(d) => g = CHANGED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
-            None => g = CHANGED.wait(g).unwrap_or_else(|e| e.into_inner()),
+            Some(d) => g = QUEUED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
+            None => g = QUEUED.wait(g).unwrap_or_else(|e| e.into_inner()),
         }
     }
 }

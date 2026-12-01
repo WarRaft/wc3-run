@@ -180,9 +180,13 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    RTL_CRITICAL_SECTION as Windows keeps them (OwningThread taken by a
    compare-and-swap, RecursionCount, LockCount -1 when free, our sleepers'
    count in LockSemaphore), uncontended without any lock of ours, a
-   contended one sleeping on one of 64 condvars by its address, woken
-   by its section's leave only; the C runtime's `_lock`s are such
-   sections too. And AppKit's loop pumped at every frame blocks till the
+   contended one sleeping on its section's own condvar, one sleeper woken
+   by a leave (as Windows' does); the C runtime's `_lock`s are such
+   sections too. The completion ports (Storm's pool of 16 threads in
+   `GetQueuedCompletionStatus`) wait on a condvar of their own, one woken
+   a completion: on the one every event's set woke, the pool and the
+   leaves' wake-ups took half of the main thread in a busy map (Diablo, 12
+   frames a second; two Windows replays play the same after). And AppKit's loop pumped at every frame blocks till the
    display's next refresh (12 ms a turn): a loading screen presents after
    each step, each step waited for it. Pumped at most every 16 ms from the
    last turn's end, a turn costs 0.4 ms and the game runs at what the
@@ -196,7 +200,13 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    Windows does (WHDR_DONE, then `WOM_DONE` from a guest thread of its
    own). Miles names its threads with MSVC's debugger exception
    (`RaiseException(0x406D1388)`): with no debugger the raiser's own
-   `__except` takes it, so it just returns. Inactive, the game sleeps 50 ms a frame.
+   `__except` takes it, so it just returns. Inactive, the game sleeps 50 ms a frame
+   (`Sleep(50)`: 12 to 19 frames a second); macOS may say a new window
+   lost the focus as it got it, so a click or a key in a window the game
+   thinks is in the background makes it active (WM_ACTIVATEAPP), as on
+   Windows. The system's cursor is hidden over the window (the game
+   draws its own; its class's, BlizzardCursor.cur, shows nothing).
+   `WC3RUN_FPS=1` also logs the main thread's `Sleep`s (asked, slept).
    **A map runs** (`-loadfile "Maps\\Melee\\(2)BootyBay.w3m"`):
    units selected with a box and sent to mine by the scripted input, the
    gold counting up. A new host window is brought to the front and the
@@ -557,6 +567,15 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   at Present (no vsync, as before). A texture or buffer written again
   after a draw used it ends the pass first (writes are done before the
   pass's commands). Clear is a draw over its rectangles.
+- **Uploads through a staging belt** (`wgpu::util::StagingBelt`): the
+  stream, the uniforms and the textures' levels copied by an encoder
+  submitted before the batch, from staging buffers used again;
+  `queue.write_buffer`/`write_texture` made a Metal buffer a call and
+  freed it (a sixth of a busy frame, with the copies into fresh pages).
+  `WC3RUN_FPS=1` logs the bytes sent a present. Diablo's fights: 12 to
+  30-50 frames a second with the synchronization above; what's left is
+  the game's own code (a third), encoding ~1500 draws (a third) and our
+  Direct3D layer (a fifth).
 - **Better than the game asked**: the back buffer multisampled
   (`WC3RUN_MSAA`, 4 by default; resolved at each pass's end), textures
   filtered linearly anisotropic (`WC3RUN_ANISO`, 16 by default; their

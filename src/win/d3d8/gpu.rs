@@ -242,11 +242,22 @@ struct Gpu {
     stream_buf: w::Buffer,
     uni: Vec<u8>,
     uni_buf: w::Buffer,
+    /// What carries the stream and the uniforms to the GPU each batch: its
+    /// staging buffers kept and used again (`queue.write_buffer` made a
+    /// Metal buffer a call and freed it: a sixth of a busy frame went to
+    /// that and to copying into its fresh pages).
+    belt: w::util::StagingBelt,
+    /// The copies into textures since the last batch (through the belt
+    /// too), submitted before it.
+    up: Option<w::CommandEncoder>,
     last_u: (Vec<u8>, u32),
     last_l: (Vec<u8>, u32),
     cmds: Vec<Cmd>,
     batch: u64,
     batches: u32,
+    /// Bytes written to the GPU this frame: streamed vertices and indices,
+    /// uniforms, static buffers (`WC3RUN_FPS`).
+    sent: [u64; 3],
     draws: u32,
     shot: Option<std::path::PathBuf>,
 }
@@ -442,6 +453,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     queue.write_texture(w::TexelCopyTextureInfo { texture: &white_tex, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All }, &[255; 4], w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4), rows_per_image: None }, w::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 });
     let white = GTex { view: white_tex.create_view(&Default::default()), id: 0, size: (1, 1, 1, 0), batch: 0 };
 
+    let belt = w::util::StagingBelt::new(device.clone(), 8 << 20);
     *GPU.lock().unwrap() = Some(Gpu {
         bc: features.contains(w::Features::TEXTURE_COMPRESSION_BC),
         wire: features.contains(w::Features::POLYGON_MODE_LINE),
@@ -483,11 +495,14 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         stream_buf,
         uni: Vec::with_capacity(UNIFORMS as usize),
         uni_buf,
+        belt,
+        up: None,
         last_u: (Vec::new(), 0),
         last_l: (Vec::new(), 0),
         cmds: Vec::new(),
         batch: 1,
         batches: 0,
+        sent: [0; 3],
         draws: 0,
         shot: None,
     });
@@ -593,14 +608,22 @@ impl Gpu {
             }
         }
         more(self, &mut enc);
-        if !self.stream.is_empty() {
-            pad4(&mut self.stream);
-            self.queue.write_buffer(&self.stream_buf, 0, &self.stream);
+        // The data copied in before the batch's commands (an encoder of
+        // its own, submitted first).
+        let mut up = self.up.take().unwrap_or_else(|| self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("upload") }));
+        pad4(&mut self.stream);
+        pad4(&mut self.uni);
+        for (data, buf, k) in [(&self.stream, &self.stream_buf, 0), (&self.uni, &self.uni_buf, 1)] {
+            if let Some(size) = w::BufferSize::new(data.len() as u64) {
+                self.belt.write_buffer(&mut up, buf, 0, size).copy_from_slice(data);
+                self.sent[k] += data.len() as u64;
+            }
         }
-        if !self.uni.is_empty() {
-            self.queue.write_buffer(&self.uni_buf, 0, &self.uni);
-        }
-        self.queue.submit([enc.finish()]);
+        self.belt.finish();
+        self.queue.submit([up.finish(), enc.finish()]);
+        self.belt.recall();
+        // Its buffers mapped again as the GPU is done with them.
+        let _ = self.device.poll(w::PollType::Poll);
         self.stream.clear();
         self.uni.clear();
         self.last_u = (Vec::new(), 0);
@@ -664,14 +687,16 @@ impl Gpu {
         if dirty {
             let bc = self.bc;
             let fog = self.fog.contains(&at);
-            let (device, queue) = (&self.device, &self.queue);
+            let device = &self.device;
+            let up = self.up.get_or_insert_with(|| device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("upload") }));
+            let (belt, texs) = (&mut self.belt, &self.texs);
             let made = res::with(at, |o| {
                 let Obj::Texture(t) = o else { return None };
                 t.dirty = false;
                 let l0 = &t.levels[0];
                 let native = bc && is_dxt(t.fmt) && l0.w % 4 == 0 && l0.h % 4 == 0;
                 let size = (l0.w, l0.h, t.levels.len() as u32, t.fmt);
-                Some((size, upload(device, queue, t, native && !fog, fog, self.texs.get(&at).filter(|g| g.size == size))))
+                Some((size, upload(device, belt, up, t, native && !fog, fog, texs.get(&at).filter(|g| g.size == size))))
             })
             .flatten();
             if let Some((size, Some(view))) = made {
@@ -1066,7 +1091,10 @@ fn is_dxt(fmt: u32) -> bool {
 
 /// A texture's levels uploaded: into `into` when it has the same size
 /// and format (None returned), else into a new one (its view).
-fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, fog: bool, into: Option<&GTex>) -> Option<w::TextureView> {
+/// A texture's levels copied in (a new texture, or `into`'s), through the
+/// staging belt and `up` (submitted before the next batch, as
+/// `queue.write_texture` would, without its staging buffer a call).
+fn upload(device: &w::Device, belt: &mut w::util::StagingBelt, up: &mut w::CommandEncoder, t: &res::Texture, native: bool, fog: bool, into: Option<&GTex>) -> Option<w::TextureView> {
     let l0 = &t.levels[0];
     if into.is_none() && std::env::var_os("WC3RUN_TEXLOG").is_some() {
         log::info!("upload: format {:#x} {}x{} {} levels", t.fmt, l0.w, l0.h, t.levels.len());
@@ -1107,10 +1135,21 @@ fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, 
             (std::borrow::Cow::Owned(px), l.w * 4, (l.w, l.h))
         };
         let rows = if native { l.h.div_ceil(4) } else { l.h };
-        queue.write_texture(
+        // A copy's rows 256-aligned (`COPY_BYTES_PER_ROW_ALIGNMENT`).
+        let used = if native { l.w.div_ceil(4) * if t.fmt == 0x3154_5844 { 8 } else { 16 } } else { l.w * 4 };
+        let pitch = used.div_ceil(w::COPY_BYTES_PER_ROW_ALIGNMENT) * w::COPY_BYTES_PER_ROW_ALIGNMENT;
+        let Some(size) = w::BufferSize::new(pitch as u64 * rows as u64) else { continue };
+        let slice = belt.allocate(size, w::BufferSize::new(w::COPY_BYTES_PER_ROW_ALIGNMENT as u64).unwrap());
+        {
+            let mut view = slice.get_mapped_range_mut().expect("the staging belt's slice mapped");
+            for y in 0..rows as usize {
+                let from = &bytes[y * row as usize..][..used as usize];
+                view.slice(y * pitch as usize..y * pitch as usize + used as usize).copy_from_slice(from);
+            }
+        }
+        up.copy_buffer_to_texture(
+            w::TexelCopyBufferInfo { buffer: slice.buffer(), layout: w::TexelCopyBufferLayout { offset: slice.offset(), bytes_per_row: Some(pitch), rows_per_image: Some(rows) } },
             w::TexelCopyTextureInfo { texture: &tex, mip_level: i as u32, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
-            &bytes,
-            w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(rows) },
             w::Extent3d { width: extent.0, height: extent.1, depth_or_array_layers: 1 },
         );
     }
@@ -2308,6 +2347,7 @@ impl Gpu {
             pad4(&mut data);
             let b = &self.bufs[&at];
             self.queue.write_buffer(&b.buf, 0, &data);
+            self.sent[2] += data.len() as u64;
         }
         let batch = self.batch;
         self.bufs.get_mut(&at).unwrap().batch = batch;
@@ -2406,13 +2446,24 @@ pub fn present() {
         }
     }
     if std::env::var_os("WC3RUN_FPS").is_some() {
+        // Over 300 presents: the most draws in one, the bytes on average.
         static N: AtomicU64 = AtomicU64::new(0);
-        if N.fetch_add(1, Ordering::Relaxed) % 300 == 0 {
-            log::info!("wgpu: {} draws, {} batches a frame; {} pipelines, {} textures, {} static buffers", g.draws, g.batches, g.pipes.len(), g.texs.len(), g.bufs.len());
+        static SUM: std::sync::Mutex<(u64, u64, [u64; 3], u64)> = std::sync::Mutex::new((0, 0, [0; 3], 0));
+        let mut a = SUM.lock().unwrap();
+        a.0 = a.0.max(g.draws as u64);
+        a.1 += g.batches as u64;
+        for k in 0..3 {
+            a.2[k] += g.sent[k];
+            a.3 = a.3.max(g.sent[0] + g.sent[1] + g.sent[2]);
+        }
+        if N.fetch_add(1, Ordering::Relaxed) % 300 == 299 {
+            log::info!("wgpu over 300 presents: at most {} draws, {} batches; {} pipelines, {} textures, {} static buffers; sent a present {} KB streamed, {} KB uniforms, {} KB static (at most {} KB)", a.0, a.1 / 300, g.pipes.len(), g.texs.len(), g.bufs.len(), a.2[0] / 300 / 1024, a.2[1] / 300 / 1024, a.2[2] / 300 / 1024, a.3 / 1024);
+            *a = (0, 0, [0; 3], 0);
         }
     }
     g.draws = 0;
     g.batches = 0;
+    g.sent = [0; 3];
     drop(guard);
     host::pump_frame();
 }

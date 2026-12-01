@@ -471,6 +471,20 @@ fn script(frame: u64) {
     }
 }
 
+/// Whether the game was last told its window is active.
+static ACTIVE: AtomicBool = AtomicBool::new(true);
+
+/// The main thread's `Sleep`s since the last log: how many, the
+/// milliseconds asked for, those slept (`WC3RUN_FPS`).
+static SLEPT: std::sync::Mutex<(u64, u64, f64)> = std::sync::Mutex::new((0, 0, 0.0));
+
+pub fn slept(ms: u32, took: Duration) {
+    let mut s = SLEPT.lock().unwrap();
+    s.0 += 1;
+    s.1 += ms as u64;
+    s.2 += took.as_secs_f64() * 1000.0;
+}
+
 /// Frames a second, logged every 5 seconds (`WC3RUN_FPS=1`).
 fn fps(frame: u64) {
     thread_local! {
@@ -484,7 +498,8 @@ fn fps(frame: u64) {
     match LAST.get() {
         None => LAST.set(Some((now, frame))),
         Some((t, f)) if now - t >= Duration::from_secs(5) => {
-            log::info!("{:.1} frames a second", (frame - f) as f64 / (now - t).as_secs_f64());
+            let sl = std::mem::take(&mut *SLEPT.lock().unwrap());
+            log::info!("{:.1} frames a second; the main thread's Sleep: {} calls, {} ms asked, {:.0} ms slept", (frame - f) as f64 / (now - t).as_secs_f64(), sl.0, sl.1, sl.2);
             LAST.set(Some((now, frame)));
         }
         _ => {}
@@ -623,6 +638,10 @@ impl ApplicationHandler for App {
                     // and is told so (the game sleeps 50 ms a frame while
                     // it thinks it's in the background).
                     win.focus_window();
+                    // The game draws its own cursor (its window class's,
+                    // BlizzardCursor.cur, shows nothing): the system's
+                    // hidden while it's over the window.
+                    win.set_cursor_visible(false);
                     // The cursor where it can't scroll the camera until the
                     // mouse comes (the game scrolls at the window's edges).
                     CURSOR.0.store(w as i32 / 2, Ordering::Relaxed);
@@ -638,7 +657,7 @@ impl ApplicationHandler for App {
         }
     }
 
-    fn window_event(&mut self, _: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         let Some(&hwnd) = self.ids.get(&id) else { return };
         let post = |msg: u32, wparam: u32, lparam: u32| {
             window::post(Msg { hwnd, msg, wparam, lparam }, None);
@@ -660,14 +679,25 @@ impl ApplicationHandler for App {
                 }
             }
             WindowEvent::Focused(f) => {
-                log::debug!("host window {hwnd:#x} focused: {f}");
+                log::info!("host window {hwnd:#x} focused: {f}");
                 // WC3RUN_ACTIVE=1: the game never told it's in the background
                 // (runs started from a terminal that keeps the focus: tests).
                 if !f && std::env::var_os("WC3RUN_ACTIVE").is_some() {
                     return;
                 }
+                ACTIVE.store(f, Ordering::Relaxed);
                 post(0x1C, f as u32, 0);
                 post(0x06, f as u32, 0);
+            }
+            // A click or a key in a window the game thinks is in the
+            // background: on Windows it would be active by then (macOS
+            // doesn't always say so: the game slept 50 ms a frame, 12 frames
+            // a second, while played).
+            WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } | WindowEvent::KeyboardInput { .. } if !ACTIVE.swap(true, Ordering::Relaxed) => {
+                log::info!("host window {hwnd:#x}: input while in the background, made active");
+                post(0x1C, 1, 0);
+                post(0x06, 1, 0);
+                self.window_event(el, id, event);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let s = scale();
