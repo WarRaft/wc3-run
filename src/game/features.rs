@@ -104,7 +104,9 @@ fn guest_str(s: &str) -> u32 {
 
 /// A map's file opened (kernel32's CreateFileA): its features the game's.
 pub fn map_opened(path: &std::path::Path) {
+    let t = std::time::Instant::now();
     let asked = map_features(path);
+    log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {

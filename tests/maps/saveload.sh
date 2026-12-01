@@ -33,7 +33,7 @@ run() {
             WINEDEBUG=-all "$wine" "$here/tests/wine/keys.exe" 6000 S L L
         fi
     else
-        if [ $# -eq 0 ]; then keys="400:key 53;650:key 4C;900:key 4C"; else keys=; fi
+        if [ $# -eq 0 ]; then keys="7000ms:key 53;11000ms:key 4C;15000ms:key 4C"; else keys=; fi
         if [ "$mode" = ours ]; then r=1; else r=; fi
         WC3RUN_REPLACE=$r WC3RUN_SCRIPT="$keys" WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window "$@" > "$out/$mode.log" 2>&1 &
         pid=$!

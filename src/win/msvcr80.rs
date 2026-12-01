@@ -645,11 +645,11 @@ pub fn get(name: &str) -> Imp {
         "__dllonexit" | "_onexit" => cdecl(|c| c.arg(0) as u64),
         "atexit" => cdecl(|_| 0),
         "_lock" => cdecl(|c| {
-            sync::enter(0xFFFF_0000 | c.arg(0), false);
+            sync::enter(crt_lock(c.arg(0)), false);
             0
         }),
         "_unlock" => cdecl(|c| {
-            sync::leave(0xFFFF_0000 | c.arg(0));
+            sync::leave(crt_lock(c.arg(0)));
             0
         }),
         "_encode_pointer" | "_decode_pointer" => cdecl(|c| c.arg(0) as u64),
@@ -953,3 +953,18 @@ pub fn get(name: &str) -> Imp {
     }
 }
 
+
+/// The C runtime's own locks (`_lock(n)`, n below 64; MSVCR80 has 36):
+/// critical sections of ours in guest memory, made on first use.
+fn crt_lock(n: u32) -> u32 {
+    static BASE: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    const SIZE: u32 = 24;
+    let base = *BASE.get_or_init(|| {
+        let b = super::heap::alloc(64 * SIZE);
+        for i in 0..64 {
+            sync::init_section(b + i * SIZE, 0);
+        }
+        b
+    });
+    base + (n % 64) * SIZE
+}

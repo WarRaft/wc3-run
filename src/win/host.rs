@@ -200,7 +200,7 @@ pub fn pump() {
 /// the game's PeekMessage calls; those take them only when no frame has
 /// for 50 ms (a loading screen, a dialog).
 pub fn pump_frame() {
-    pump_after(Duration::ZERO);
+    pump_after(Duration::from_millis(16));
 }
 
 fn pump_after(gap: Duration) {
@@ -211,12 +211,14 @@ fn pump_after(gap: Duration) {
     if LAST.get().is_some_and(|t| now - t < gap) {
         return;
     }
-    LAST.set(Some(now));
     HOST.with_borrow_mut(|h| {
         if let Some(h) = h {
             let _ = h.el.pump_app_events(Some(Duration::ZERO), &mut h.app);
         }
     });
+    // From the turn's end: the game's own time between frames counts, not
+    // the turn's (a display refresh).
+    LAST.set(Some(Instant::now()));
     if std::env::var_os("WC3RUN_FPS").is_some() {
         thread_local! {
             static SPENT: std::cell::Cell<(Duration, u32)> = const { std::cell::Cell::new((Duration::ZERO, 0)) };
@@ -357,21 +359,32 @@ fn find_replay(frame: u64) {
 }
 
 /// `WC3RUN_SCRIPT=<frame>:<action>;...`: input as the host window's events
-/// give it, at those frames (debugging, tests). Actions (the game's pixels:
+/// give it, at those frames (debugging, tests); `<n>ms:<action>` at the
+/// first frame n milliseconds after the first (the frame rate is the
+/// machine's, uncapped: times, not frames, for menus). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
 /// y1`, `key <VK hex>`, `type <text>`, `shot <file.bmp>`.
 fn script(frame: u64) {
-    static STEPS: OnceLock<Vec<(u64, Vec<String>)>> = OnceLock::new();
+    // (frame or milliseconds, in ms, the action, done)
+    static STEPS: OnceLock<Vec<(u64, bool, Vec<String>, std::sync::atomic::AtomicBool)>> = OnceLock::new();
+    static START: OnceLock<Instant> = OnceLock::new();
+    let start = *START.get_or_init(Instant::now);
     let steps = STEPS.get_or_init(|| {
         std::env::var("WC3RUN_SCRIPT")
             .unwrap_or_default()
             .split(';')
             .filter_map(|s| {
                 let (f, a) = s.trim().split_once(':')?;
-                Some((f.trim().parse().ok()?, a.split_whitespace().map(String::from).collect()))
+                let f = f.trim();
+                let (n, ms) = match f.strip_suffix("ms") {
+                    Some(m) => (m.trim().parse().ok()?, true),
+                    None => (f.parse().ok()?, false),
+                };
+                Some((n, ms, a.split_whitespace().map(String::from).collect(), std::sync::atomic::AtomicBool::new(false)))
             })
             .collect()
     });
+    let elapsed = start.elapsed().as_millis() as u64;
     // Releases due (a press's button goes up some frames later, as a
     // hand's does: a press and release in one frame may count as none).
     static UPS: Mutex<Vec<(u64, u32, Msg)>> = Mutex::new(Vec::new());
@@ -383,7 +396,10 @@ fn script(frame: u64) {
             true
         }
     });
-    for (_, a) in steps.iter().filter(|(f, _)| *f == frame) {
+    for (_, _, a, _) in steps.iter().filter(|(n, ms, _, done)| {
+        let due = if *ms { *n <= elapsed } else { *n == frame };
+        due && !done.swap(true, Ordering::Relaxed)
+    }) {
         let Some(hwnd) = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied())) else { return };
         let n = |i: usize| a.get(i).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
         let mv = |x: i32, y: i32, buttons: u32| {

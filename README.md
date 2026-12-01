@@ -158,6 +158,24 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    (what's clockwise on the screen), not flipped. Debugging: `WC3RUN_GLCHECK=1` (GL errors after draws),
    `WC3RUN_TEXLOG=1` (texture uploads), `WC3RUN_DRAWLOG=<texture>` (the
    whole state when that texture is drawn).
+   **Loading speed** (a melee map from a `.wgc`, sampled with macOS's
+   `sample`): 16 s to the game, then 4 s. Two causes. Critical sections
+   were one table under one lock, every leave waking every waiting
+   thread of the process through one condvar (about 15 threads, woken
+   thousands of times a second): the main thread spent a third of the
+   load in Enter/LeaveCriticalSection. Now they're in the guest's own
+   RTL_CRITICAL_SECTION as Windows keeps them (OwningThread taken by a
+   compare-and-swap, RecursionCount, LockCount -1 when free, our sleepers'
+   count in LockSemaphore), uncontended without any lock of ours, a
+   contended one sleeping on one of 64 condvars by its address, woken
+   by its section's leave only; the C runtime's `_lock`s are such
+   sections too. And AppKit's loop pumped at every frame blocks till the
+   display's next refresh (12 ms a turn): a loading screen presents after
+   each step, each step waited for it. Pumped at most every 16 ms from the
+   last turn's end, a turn costs 0.4 ms and the game runs at what the
+   machine gives (190 frames a second here, uncapped as the game is on
+   Windows). Scripts (`WC3RUN_SCRIPT`) take times as well as frames
+   (`7000ms:key 53`): menus come after seconds, not after a frame count.
    **Sound**: DirectSound says there's
    none, so Miles plays through waveOut (`win/sound.rs`): its PCM buffers
    (44.1 kHz) queued and read where they are by the host's audio output

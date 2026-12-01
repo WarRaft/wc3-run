@@ -155,12 +155,13 @@ fn overlapped_offset(ov: u32) -> u64 {
 pub fn get(name: &str) -> Imp {
     match name {
         // Critical sections
-        "InitializeCriticalSection" | "RtlInitializeCriticalSection" | "DeleteCriticalSection" | "RtlDeleteCriticalSection" => stdcall(1, |c| {
-            sync::delete_section(c.arg(0));
+        "InitializeCriticalSection" | "RtlInitializeCriticalSection" => stdcall(1, |c| {
+            sync::init_section(c.arg(0), 0);
             0
         }),
+        "DeleteCriticalSection" | "RtlDeleteCriticalSection" => stdcall(1, |_| 0),
         "InitializeCriticalSectionAndSpinCount" => stdcall(2, |c| {
-            sync::delete_section(c.arg(0));
+            sync::init_section(c.arg(0), c.arg(1));
             1
         }),
         "EnterCriticalSection" | "RtlEnterCriticalSection" => stdcall(1, |c| {

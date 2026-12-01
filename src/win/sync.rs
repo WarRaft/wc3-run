@@ -1,6 +1,6 @@
 //! Handles and what waits on them: events, mutexes, semaphores, threads,
-//! critical sections. One lock over all of them and one condition that
-//! wakes the waiters when anything changes (simple; enough for one game).
+//! critical sections (these in the guest's own memory, below). One lock over
+//! the rest and one condition that wakes their waiters when anything changes.
 
 use super::{fs, thread};
 use std::collections::HashMap;
@@ -26,8 +26,6 @@ struct Table {
     next: u32,
     objs: HashMap<u32, Obj>,
     names: HashMap<String, u32>,
-    /// Critical sections by address: owner thread, depth.
-    sections: HashMap<u32, (u32, u32)>,
     /// Handles joined to a completion port: the port, the key.
     joined: HashMap<u32, (u32, u32)>,
 }
@@ -248,45 +246,108 @@ fn wait_(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
     }
 }
 
+// Critical sections in the guest's own RTL_CRITICAL_SECTION, as Windows
+// keeps them: OwningThread (+12) taken by a compare-and-swap, RecursionCount
+// (+8) the owner's count, LockCount (+4) -1 when free (0 held), and our
+// count of the threads asleep on it in LockSemaphore (+16, the event
+// Windows would make). Uncontended, no lock of ours at all; contended, a
+// thread sleeps on one of 64 condvars chosen by the section's address and
+// is woken by its section's leave only (not every waiting thread of the
+// process, as one table and one condvar did: 3 s of a 9 s load in them).
+const CS_LOCK_COUNT: u32 = 4;
+const CS_RECURSION: u32 = 8;
+const CS_OWNER: u32 = 12;
+const CS_SLEEPERS: u32 = 16;
+
+fn cs_field(cs: u32, off: u32) -> &'static std::sync::atomic::AtomicU32 {
+    unsafe { &*((cs + off) as usize as *const std::sync::atomic::AtomicU32) }
+}
+
+static PARKING: [(Mutex<()>, Condvar); 64] = [const { (Mutex::new(()), Condvar::new()) }; 64];
+
+fn parking(cs: u32) -> &'static (Mutex<()>, Condvar) {
+    &PARKING[(cs as usize >> 3) % PARKING.len()]
+}
+
+/// `InitializeCriticalSection(AndSpinCount)`: free, no one asleep.
+pub fn init_section(cs: u32, spin: u32) {
+    use std::sync::atomic::Ordering::SeqCst;
+    unsafe { crate::mem::write_u32(cs, 0) };
+    cs_field(cs, CS_LOCK_COUNT).store(u32::MAX, SeqCst);
+    cs_field(cs, CS_RECURSION).store(0, SeqCst);
+    cs_field(cs, CS_OWNER).store(0, SeqCst);
+    cs_field(cs, CS_SLEEPERS).store(0, SeqCst);
+    unsafe { crate::mem::write_u32(cs + 20, spin) };
+}
+
+fn try_take(cs: u32, me: u32) -> bool {
+    use std::sync::atomic::Ordering::*;
+    let owner = cs_field(cs, CS_OWNER);
+    let got = match owner.compare_exchange(0, me, SeqCst, SeqCst) {
+        Ok(_) => true,
+        Err(o) => o == me,
+    };
+    if got {
+        let r = cs_field(cs, CS_RECURSION);
+        r.store(r.load(Relaxed) + 1, Relaxed);
+        cs_field(cs, CS_LOCK_COUNT).store(0, Relaxed);
+    }
+    got
+}
+
 /// `EnterCriticalSection` (`try_only`: `TryEnterCriticalSection`).
 pub fn enter(cs: u32, try_only: bool) -> bool {
+    use std::sync::atomic::Ordering::SeqCst;
     let me = thread::id();
+    if try_take(cs, me) {
+        return true;
+    }
+    if try_only {
+        return false;
+    }
     let started = Instant::now();
     let mut told = false;
-    let mut g = table();
+    let (m, c) = parking(cs);
+    let sleepers = cs_field(cs, CS_SLEEPERS);
     loop {
-        let t = g.get_or_insert_with(Default::default);
-        let s = t.sections.entry(cs).or_insert((0, 0));
-        if s.0 == 0 || s.0 == me {
-            *s = (me, s.1 + 1);
+        let g = m.lock().unwrap_or_else(|e| e.into_inner());
+        sleepers.fetch_add(1, SeqCst);
+        // Taken again under the parking lock: a leave after this sees the
+        // sleeper and wakes it (it notifies under the same lock).
+        if try_take(cs, me) {
+            sleepers.fetch_sub(1, SeqCst);
             return true;
         }
-        if try_only {
-            return false;
+        let _ = c.wait_timeout(g, Duration::from_secs(1)).unwrap_or_else(|e| e.into_inner());
+        sleepers.fetch_sub(1, SeqCst);
+        if try_take(cs, me) {
+            return true;
         }
         if !told && started.elapsed() > Duration::from_secs(5) {
             told = true;
-            let owner = s.0;
+            let owner = cs_field(cs, CS_OWNER).load(SeqCst);
             log::warn!("thread {me:#x} has waited 5 s for the critical section {cs:#x}, held by thread {owner:#x} (from {})", crate::loader::describe(CALLER.with(|c| c.get())));
         }
-        g = CHANGED.wait_timeout(g, Duration::from_secs(1)).unwrap_or_else(|e| e.into_inner()).0;
     }
 }
 
+/// `LeaveCriticalSection`.
 pub fn leave(cs: u32) {
-    with(|t| {
-        if let Some(s) = t.sections.get_mut(&cs) {
-            s.1 = s.1.saturating_sub(1);
-            if s.1 == 0 {
-                s.0 = 0;
-            }
-        }
-    });
-    CHANGED.notify_all();
-}
-
-pub fn delete_section(cs: u32) {
-    with(|t| t.sections.remove(&cs));
+    use std::sync::atomic::Ordering::*;
+    let r = cs_field(cs, CS_RECURSION);
+    let n = r.load(Relaxed);
+    if n > 1 {
+        r.store(n - 1, Relaxed);
+        return;
+    }
+    r.store(0, Relaxed);
+    cs_field(cs, CS_LOCK_COUNT).store(u32::MAX, Relaxed);
+    cs_field(cs, CS_OWNER).store(0, SeqCst);
+    if cs_field(cs, CS_SLEEPERS).load(SeqCst) != 0 {
+        let (m, c) = parking(cs);
+        let _g = m.lock().unwrap_or_else(|e| e.into_inner());
+        c.notify_all();
+    }
 }
 
 /// `CreateIoCompletionPort` of a handle: joined to `port` with `key`.
