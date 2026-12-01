@@ -300,6 +300,18 @@ pub fn gl_create(hwnd: u32) -> Result<(), String> {
     })
 }
 
+/// A window's handle for a GPU surface, and its size in pixels.
+pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, (u32, u32)), String> {
+    HOST.with_borrow(|x| {
+        let x = x.as_ref().ok_or("no host")?;
+        let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
+        let h = w.window_handle().map_err(|e| e.to_string())?.as_raw();
+        let size = w.inner_size();
+        log::info!("GPU surface on {hwnd:#x}: {}x{} pixels", size.width, size.height);
+        Ok((h, (size.width.max(1), size.height.max(1))))
+    })
+}
+
 /// A GL function's address (0: none).
 pub fn gl_proc(name: &str) -> usize {
     let n = std::ffi::CString::new(name).unwrap();
@@ -481,8 +493,20 @@ fn shot(frame: u64) {
     }
 }
 
+/// Who writes a shot instead of OpenGL's back buffer (the GPU renderer:
+/// it reads its back buffer at the frame's end).
+static SHOT_HOOK: OnceLock<fn(&std::path::Path)> = OnceLock::new();
+
+pub fn set_shot_hook(f: fn(&std::path::Path)) {
+    let _ = SHOT_HOOK.set(f);
+}
+
 /// The current frame written as a BMP.
 fn write_shot(frame: u64, path: &std::path::Path) {
+    if let Some(h) = SHOT_HOOK.get() {
+        log::info!("frame {frame}: a shot to {}", path.display());
+        return h(path);
+    }
     let read = gl_proc("glReadPixels");
     let vp = gl_proc("glGetIntegerv");
     if read == 0 || vp == 0 {
@@ -495,6 +519,12 @@ fn write_shot(frame: u64, path: &std::path::Path) {
     let mut px = vec![0u8; w * h * 4];
     let f: extern "C" fn(i32, i32, i32, i32, u32, u32, *mut u8) = unsafe { std::mem::transmute(read) };
     f(0, 0, w as i32, h as i32, 0x80E1, 0x1401, px.as_mut_ptr()); // BGRA, unsigned byte
+    write_bmp(path, w as u32, h as u32, &px, false);
+}
+
+/// BGRA pixels written as a 32-bit BMP (`top_down`: the first row the
+/// top one, else the bottom one, as GL reads them).
+pub fn write_bmp(path: &std::path::Path, w: u32, h: u32, px: &[u8], top_down: bool) {
     let mut b = Vec::with_capacity(54 + px.len());
     b.extend(b"BM");
     b.extend(((54 + px.len()) as u32).to_le_bytes());
@@ -502,22 +532,28 @@ fn write_shot(frame: u64, path: &std::path::Path) {
     b.extend(54u32.to_le_bytes());
     b.extend(40u32.to_le_bytes());
     b.extend((w as i32).to_le_bytes());
-    b.extend((h as i32).to_le_bytes());
+    b.extend((if top_down { -(h as i32) } else { h as i32 }).to_le_bytes());
     b.extend(1u16.to_le_bytes());
     b.extend(32u16.to_le_bytes());
     b.extend([0u8; 24]);
-    b.extend(&px);
-    match std::fs::write(&path, b) {
-        Ok(()) => log::info!("frame {frame} written to {}", path.display()),
+    b.extend(px);
+    match std::fs::write(path, b) {
+        Ok(()) => log::info!("a frame written to {}", path.display()),
         Err(e) => log::error!("WC3RUN_SHOT: {e}"),
     }
 }
 
-pub fn gl_swap() {
+/// A frame's end, before it's shown: counted, the script's and the
+/// shot's steps, the frame rate.
+pub fn frame_tick() {
     static FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
     shot(frame);
     fps(frame);
+}
+
+pub fn gl_swap() {
+    frame_tick();
     HOST.with_borrow(|x| {
         if let Some(gl) = x.as_ref().and_then(|x| x.app.gl.as_ref()) {
             let _: () = unsafe { msg_send![&*gl.context, flushBuffer] };

@@ -157,7 +157,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    shaders, so the game skins on the CPU. Winding is the same to both
    (what's clockwise on the screen), not flipped. Debugging: `WC3RUN_GLCHECK=1` (GL errors after draws),
    `WC3RUN_TEXLOG=1` (texture uploads), `WC3RUN_DRAWLOG=<texture>` (the
-   whole state when that texture is drawn).
+   whole state when that texture is drawn). Now the reference only
+   (`WC3RUN_RENDERER=gl`): Direct3D 8 is drawn with wgpu (see
+   "Rendering").
    **Loading speed** (a melee map from a `.wgc`, sampled with macOS's
    `sample`): 16 s to the game, then 4 s. Two causes. Critical sections
    were one table under one lock, every leave waking every waiting
@@ -482,3 +484,48 @@ wrote at the file pointer and told no one they were done; the game hung
 after saving.
 
 
+
+## Rendering
+
+Direct3D 8 is drawn with **wgpu** (Metal on macOS; `win/d3d8/gpu.rs`), the
+OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
+
+- **The fixed-function pipeline as shaders** (WGSL): one per vertex
+  format (pretransformed or not, normal, colours, texture coordinate
+  sets: its inputs and vertex stage generated), the states uniforms they
+  branch on: D3D's lighting in view space (directional, point and spot
+  lights, attenuation, range, the material's colours or the vertex's by
+  `*MATERIALSOURCE`, specular with or without a local viewer), the
+  texture stages' operations and arguments (the 26 of D3D8: modulate,
+  blends by an alpha, dot3, multiply-add, lerp; complement and alpha
+  replicate), texture transforms and coordinate generation, fog (table
+  and vertex: linear, exp, exp2; else the specular's alpha), the alpha
+  test as D3D's (on the 8-bit alpha).
+- **Pipelines**: what wgpu fixes in one (blending, depth test and write,
+  culling, colour mask, depth bias, topology, the vertex layout and
+  stride) made the first time a draw needs it, then kept (18 by a game's
+  first minute). Fans become lists (wgpu has none).
+- **Resources on the GPU**: textures uploaded at the first draw after an
+  unlock (DXT as BC, the rest as BGRA8: 16-bit, A8, L8, A8L8 converted;
+  DXT decoded when the size isn't of whole blocks); static vertex and
+  index buffers copied after a Lock; dynamic ones' vertices a draw uses
+  streamed (the game's buffers are all dynamic: it skins on the CPU).
+- **A frame is one render pass** into a texture of the window's pixels
+  (the back buffer; read back for `WC3RUN_SHOT`), copied to the window
+  at Present (no vsync, as before). A texture or buffer written again
+  after a draw used it ends the pass first (writes are done before the
+  pass's commands). Clear is a draw over its rectangles.
+- **D3D's pixel centres**: on integers, wgpu's on halves: pretransformed
+  vertices half a pixel right and down, transformed ones too (by their
+  clip position, Wine's `posFixup`), so text and the UI fall on pixels
+  as on Windows.
+
+Checked: the menus, a game's loading screen and a replay look the same
+as with OpenGL (a building's crop the same to the eye; frames a second
+the same, ~185); a Windows replay plays the same turn by turn with every
+replacement shadowed. `WC3RUN_FPS=1` also logs draws and batches a frame,
+`WC3RUN_WGSL=1` the shaders.
+
+Next: MSAA and anisotropic filtering (the back buffer multisampled,
+resolved at Present), then real shadows (a shadow map from the sun: the
+game's directional light; the blob and `.shd` shadows off).

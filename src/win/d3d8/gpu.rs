@@ -1,0 +1,1745 @@
+//! Direct3D 8 on wgpu (Metal on macOS): the fixed-function pipeline as
+//! shaders, the game's buffers and textures kept on the GPU.
+//!
+//! - **Shaders**: one per vertex format (its inputs: pretransformed or
+//!   not, normal, colours, texture coordinate sets), the states (texture
+//!   stages, lights, material, fog, alpha test) uniforms they branch on.
+//!   D3D's lighting (in view space, its attenuation, spots, material
+//!   sources), its texture stage operations, its fog.
+//! - **Pipelines**: what wgpu fixes in one (blending, depth, culling, the
+//!   colour mask, the depth bias, the topology, the vertex layout), made
+//!   the first time a draw needs it, kept.
+//! - **Buffers**: a static one (not `D3DUSAGE_DYNAMIC`) copied to the GPU
+//!   at its first draw after a Lock, then drawn from there; a dynamic one's
+//!   vertices and indices a draw uses copied into a per-batch stream (as
+//!   the UP draws' and a fan's indices, made a list: wgpu has no fans).
+//! - **Textures**: uploaded at the first draw after an unlock (DXT as BC
+//!   when the GPU has it, the rest as BGRA8).
+//! - **A batch**: draws recorded into one render pass, submitted at
+//!   Present (or before a resource the batch used is written again: a
+//!   write is done before the batch's commands run).
+//! - **The picture**: drawn into a texture of the window's pixels (the
+//!   back buffer), copied to the window at Present (and read back for
+//!   `WC3RUN_SHOT`).
+//!
+//! D3D's pixel centres are on integers, wgpu's on halves: pretransformed
+//! vertices are put half a pixel right and down, transformed ones too (by
+//! their clip position, as Wine's `posFixup`).
+
+use super::device::{self, Dev};
+use super::res::{self, Obj};
+use super::*;
+use std::sync::atomic::{AtomicBool, AtomicU64};
+use wgpu as w;
+
+/// The renderer: wgpu unless `WC3RUN_RENDERER=gl` (the OpenGL one, kept
+/// as the reference).
+pub fn on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WC3RUN_RENDERER").map(|v| v != "gl").unwrap_or(true))
+}
+
+use std::sync::OnceLock;
+
+const U_SIZE: u64 = 768;
+const L_SIZE: u64 = 1024;
+const STREAM: u64 = 32 << 20;
+const UNIFORMS: u64 = 8 << 20;
+const COLOR: w::TextureFormat = w::TextureFormat::Bgra8Unorm;
+const DEPTH: w::TextureFormat = w::TextureFormat::Depth24PlusStencil8;
+
+struct GTex {
+    view: w::TextureView,
+    /// Its creation's number (bind groups by it).
+    id: u64,
+    size: (u32, u32, u32, u32),
+    batch: u64,
+}
+
+struct GBuf {
+    buf: w::Buffer,
+    size: u64,
+    batch: u64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct PipeKey {
+    fvf: u32,
+    stride: u32,
+    flat: bool,
+    topology: u8,
+    strip: u8,
+    blend: [u8; 4],
+    zfunc: u8,
+    zwrite: bool,
+    bias: i8,
+    cull: u8,
+    mask: u8,
+    wire: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct SamplerKey {
+    mag: u8,
+    min: u8,
+    mip: u8,
+    u: u8,
+    v: u8,
+    aniso: u8,
+}
+
+struct Gpu {
+    device: w::Device,
+    queue: w::Queue,
+    surface: w::Surface<'static>,
+    config: w::SurfaceConfiguration,
+    color: w::Texture,
+    color_view: w::TextureView,
+    depth_view: w::TextureView,
+    size: (u32, u32),
+    bc: bool,
+    wire: bool,
+    layout: w::PipelineLayout,
+    bgl1: w::BindGroupLayout,
+    group0: w::BindGroup,
+    clear_layout: w::PipelineLayout,
+    clear_group: w::BindGroup,
+    clear_shader: w::ShaderModule,
+    clears: HashMap<(bool, bool), w::RenderPipeline>,
+    blit: w::RenderPipeline,
+    blit_group: w::BindGroup,
+    shaders: HashMap<(u32, bool), w::ShaderModule>,
+    pipes: HashMap<PipeKey, w::RenderPipeline>,
+    samplers: HashMap<SamplerKey, w::Sampler>,
+    groups: HashMap<([u64; 4], [SamplerKey; 4]), w::BindGroup>,
+    texs: HashMap<u32, GTex>,
+    bufs: HashMap<u32, GBuf>,
+    white: GTex,
+    stream: Vec<u8>,
+    stream_buf: w::Buffer,
+    uni: Vec<u8>,
+    uni_buf: w::Buffer,
+    last_u: (Vec<u8>, u32),
+    last_l: (Vec<u8>, u32),
+    encoder: Option<w::CommandEncoder>,
+    pass: Option<w::RenderPass<'static>>,
+    batch: u64,
+    batches: u32,
+    draws: u32,
+    shot: Option<std::path::PathBuf>,
+}
+
+static GPU: Mutex<Option<Gpu>> = Mutex::new(None);
+static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
+
+fn with<R>(f: impl FnOnce(&mut Gpu) -> R) -> Option<R> {
+    GPU.lock().unwrap().as_mut().map(f)
+}
+
+/// A device on a window: its surface, the back buffer's textures.
+pub fn create(hwnd: u32) -> Result<(), String> {
+    if GPU.lock().unwrap().is_some() {
+        return Ok(());
+    }
+    let (handle, (pw, ph)) = host::window_handle(hwnd)?;
+    let instance = w::Instance::new(w::InstanceDescriptor { backends: w::Backends::METAL | w::Backends::VULKAN | w::Backends::DX12, ..w::InstanceDescriptor::new_without_display_handle() });
+    let surface = unsafe { instance.create_surface_unsafe(w::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(raw_window_handle::RawDisplayHandle::AppKit(raw_window_handle::AppKitDisplayHandle::new())), raw_window_handle: handle }) }.map_err(|e| e.to_string())?;
+    let adapter = pollster::block_on(instance.request_adapter(&w::RequestAdapterOptions { power_preference: w::PowerPreference::HighPerformance, compatible_surface: Some(&surface), force_fallback_adapter: false, apply_limit_buckets: false })).map_err(|e| e.to_string())?;
+    let want = w::Features::TEXTURE_COMPRESSION_BC | w::Features::POLYGON_MODE_LINE;
+    let features = adapter.features() & want;
+    let (device, queue) = pollster::block_on(adapter.request_device(&w::DeviceDescriptor { label: Some("d3d8"), required_features: features, required_limits: adapter.limits(), ..Default::default() })).map_err(|e| e.to_string())?;
+    device.on_uncaptured_error(std::sync::Arc::new(|e| log::error!("wgpu: {e}")));
+    let caps = surface.get_capabilities(&adapter);
+    let format = caps.formats.iter().copied().find(|f| !f.is_srgb()).unwrap_or(caps.formats[0]);
+    let present_mode = if caps.present_modes.contains(&w::PresentMode::Immediate) { w::PresentMode::Immediate } else { w::PresentMode::AutoNoVsync };
+    let config = w::SurfaceConfiguration {
+        usage: w::TextureUsages::RENDER_ATTACHMENT,
+        format,
+        width: pw,
+        height: ph,
+        present_mode,
+        desired_maximum_frame_latency: 2,
+        alpha_mode: caps.alpha_modes[0],
+        view_formats: vec![],
+        ..surface.get_default_config(&adapter, pw, ph).ok_or("no surface configuration")?
+    };
+    surface.configure(&device, &config);
+    log::info!("wgpu: {} ({:?}), surface {pw}x{ph} {format:?} {present_mode:?}, BC {}", adapter.get_info().name, adapter.get_info().backend, features.contains(w::Features::TEXTURE_COMPRESSION_BC));
+
+    let color = device.create_texture(&w::TextureDescriptor {
+        label: Some("back buffer"),
+        size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: w::TextureDimension::D2,
+        format: COLOR,
+        usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_SRC,
+        view_formats: &[],
+    });
+    let depth = device.create_texture(&w::TextureDescriptor {
+        label: Some("depth"),
+        size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: w::TextureDimension::D2,
+        format: DEPTH,
+        usage: w::TextureUsages::RENDER_ATTACHMENT,
+        view_formats: &[],
+    });
+    let color_view = color.create_view(&Default::default());
+    let depth_view = depth.create_view(&Default::default());
+
+    let uniform = |binding: u32, size: u64| w::BindGroupLayoutEntry {
+        binding,
+        visibility: w::ShaderStages::VERTEX_FRAGMENT,
+        ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: true, min_binding_size: std::num::NonZeroU64::new(size) },
+        count: None,
+    };
+    let bgl0 = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("uniforms"), entries: &[uniform(0, U_SIZE), uniform(1, L_SIZE)] });
+    let mut e1 = Vec::new();
+    for i in 0..4 {
+        e1.push(w::BindGroupLayoutEntry {
+            binding: i,
+            visibility: w::ShaderStages::FRAGMENT,
+            ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false },
+            count: None,
+        });
+        e1.push(w::BindGroupLayoutEntry { binding: 4 + i, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None });
+    }
+    let bgl1 = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("textures"), entries: &e1 });
+    let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1)], immediate_size: 0 });
+    let uni_buf = device.create_buffer(&w::BufferDescriptor { label: Some("uniforms"), size: UNIFORMS, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let stream_buf = device.create_buffer(&w::BufferDescriptor { label: Some("stream"), size: STREAM, usage: w::BufferUsages::VERTEX | w::BufferUsages::INDEX | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let binding = |b: u32, size: u64| w::BindGroupEntry { binding: b, resource: w::BindingResource::Buffer(w::BufferBinding { buffer: &uni_buf, offset: 0, size: std::num::NonZeroU64::new(size) }) };
+    let group0 = device.create_bind_group(&w::BindGroupDescriptor { label: Some("uniforms"), layout: &bgl0, entries: &[binding(0, U_SIZE), binding(1, L_SIZE)] });
+
+    let clear_bgl = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("clear"), entries: &[uniform(0, 32)] });
+    let clear_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("clear"), bind_group_layouts: &[Some(&clear_bgl)], immediate_size: 0 });
+    let clear_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("clear"), layout: &clear_bgl, entries: &[binding(0, 32)] });
+    let clear_shader = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("clear"), source: w::ShaderSource::Wgsl(CLEAR_WGSL.into()) });
+
+    let blit_bgl = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+        label: Some("blit"),
+        entries: &[w::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: w::ShaderStages::FRAGMENT,
+            ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false },
+            count: None,
+        }],
+    });
+    let blit_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("blit"), bind_group_layouts: &[Some(&blit_bgl)], immediate_size: 0 });
+    let blit_shader = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("blit"), source: w::ShaderSource::Wgsl(BLIT_WGSL.into()) });
+    let blit = device.create_render_pipeline(&w::RenderPipelineDescriptor {
+        label: Some("blit"),
+        layout: Some(&blit_layout),
+        vertex: w::VertexState { module: &blit_shader, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+        primitive: Default::default(),
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(w::FragmentState { module: &blit_shader, entry_point: Some("fs"), compilation_options: Default::default(), targets: &[Some(format.into())] }),
+        multiview_mask: None,
+        cache: None,
+    });
+    let blit_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("blit"), layout: &blit_bgl, entries: &[w::BindGroupEntry { binding: 0, resource: w::BindingResource::TextureView(&color_view) }] });
+
+    let white_tex = device.create_texture(&w::TextureDescriptor {
+        label: Some("white"),
+        size: w::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: w::TextureDimension::D2,
+        format: w::TextureFormat::Bgra8Unorm,
+        usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    queue.write_texture(w::TexelCopyTextureInfo { texture: &white_tex, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All }, &[255; 4], w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(4), rows_per_image: None }, w::Extent3d { width: 1, height: 1, depth_or_array_layers: 1 });
+    let white = GTex { view: white_tex.create_view(&Default::default()), id: 0, size: (1, 1, 1, 0), batch: 0 };
+
+    *GPU.lock().unwrap() = Some(Gpu {
+        bc: features.contains(w::Features::TEXTURE_COMPRESSION_BC),
+        wire: features.contains(w::Features::POLYGON_MODE_LINE),
+        device,
+        queue,
+        surface,
+        config,
+        color,
+        color_view,
+        depth_view,
+        size: (pw, ph),
+        layout,
+        bgl1,
+        group0,
+        clear_layout,
+        clear_group,
+        clear_shader,
+        clears: HashMap::new(),
+        blit,
+        blit_group,
+        shaders: HashMap::new(),
+        pipes: HashMap::new(),
+        samplers: HashMap::new(),
+        groups: HashMap::new(),
+        texs: HashMap::new(),
+        bufs: HashMap::new(),
+        white,
+        stream: Vec::with_capacity(STREAM as usize),
+        stream_buf,
+        uni: Vec::with_capacity(UNIFORMS as usize),
+        uni_buf,
+        last_u: (Vec::new(), 0),
+        last_l: (Vec::new(), 0),
+        encoder: None,
+        pass: None,
+        batch: 1,
+        batches: 0,
+        draws: 0,
+        shot: None,
+    });
+    host::set_shot_hook(|path| {
+        with(|g| g.shot = Some(path.to_path_buf()));
+    });
+    Ok(())
+}
+
+/// A texture's or a buffer's GPU copy dropped (the object released: its
+/// address may be another's next).
+pub fn forget(at: u32) {
+    with(|g| {
+        g.texs.remove(&at);
+        g.bufs.remove(&at);
+    });
+}
+
+impl Gpu {
+    /// The render pass of this batch (begun if not yet).
+    fn pass(&mut self) -> &mut w::RenderPass<'static> {
+        if self.pass.is_none() {
+            let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
+            let pass = enc
+                .begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some("batch"),
+                    color_attachments: &[Some(w::RenderPassColorAttachment { view: &self.color_view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store } })],
+                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
+                        view: &self.depth_view,
+                        depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                        stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                    }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                })
+                .forget_lifetime();
+            self.encoder = Some(enc);
+            self.pass = Some(pass);
+        }
+        self.pass.as_mut().unwrap()
+    }
+
+    /// The batch's pass ended, its data written, its commands submitted
+    /// (with `more` encoded after the pass first).
+    fn submit(&mut self, more: impl FnOnce(&mut Gpu, &mut w::CommandEncoder)) {
+        self.pass = None;
+        let mut enc = self.encoder.take().unwrap_or_else(|| self.device.create_command_encoder(&Default::default()));
+        more(self, &mut enc);
+        if !self.stream.is_empty() {
+            pad4(&mut self.stream);
+            self.queue.write_buffer(&self.stream_buf, 0, &self.stream);
+        }
+        if !self.uni.is_empty() {
+            self.queue.write_buffer(&self.uni_buf, 0, &self.uni);
+        }
+        self.queue.submit([enc.finish()]);
+        self.stream.clear();
+        self.uni.clear();
+        self.last_u = (Vec::new(), 0);
+        self.last_l = (Vec::new(), 0);
+        self.batch += 1;
+        self.batches += 1;
+    }
+
+    fn flush(&mut self) {
+        if self.pass.is_some() {
+            self.submit(|_, _| {});
+        }
+    }
+
+    /// Bytes put in the stream (4-aligned): their offset.
+    fn put(&mut self, bytes: &[u8]) -> u64 {
+        if self.stream.len() + bytes.len() + 4 > STREAM as usize {
+            self.flush();
+        }
+        pad4(&mut self.stream);
+        let at = self.stream.len() as u64;
+        self.stream.extend_from_slice(bytes);
+        at
+    }
+
+    /// A uniform block put (the previous one again if the same): its
+    /// offset.
+    fn uniform(&mut self, b: &[u8], lights: bool) -> u32 {
+        let last = if lights { &self.last_l } else { &self.last_u };
+        if !last.0.is_empty() && last.0 == b {
+            return last.1;
+        }
+        let at = self.uni.len() as u32;
+        self.uni.extend_from_slice(b);
+        let size = if lights { L_SIZE } else { U_SIZE };
+        self.uni.resize(at as usize + size as usize, 0);
+        let last = if lights { &mut self.last_l } else { &mut self.last_u };
+        *last = (b.to_vec(), at);
+        at
+    }
+
+    fn room_stream(&mut self, bytes: u64) {
+        if self.stream.len() as u64 + bytes + 8 > STREAM {
+            self.flush();
+        }
+    }
+
+    fn room(&mut self, uniforms: u64) {
+        if self.uni.len() as u64 + uniforms > UNIFORMS {
+            self.flush();
+        }
+    }
+
+    /// A texture's view, uploaded first if it changed.
+    fn texture(&mut self, at: u32) -> Option<(u64, w::TextureView)> {
+        let used = self.texs.get(&at).map(|t| t.batch == self.batch).unwrap_or(false);
+        let dirty = res::with(at, |o| if let Obj::Texture(t) = o { Some(t.dirty) } else { None }).flatten()?;
+        if dirty && used {
+            self.flush();
+        }
+        if dirty {
+            let bc = self.bc;
+            let (device, queue) = (&self.device, &self.queue);
+            let made = res::with(at, |o| {
+                let Obj::Texture(t) = o else { return None };
+                t.dirty = false;
+                let l0 = &t.levels[0];
+                let native = bc && is_dxt(t.fmt) && l0.w % 4 == 0 && l0.h % 4 == 0;
+                let size = (l0.w, l0.h, t.levels.len() as u32, t.fmt);
+                Some((size, upload(device, queue, t, native, self.texs.get(&at).filter(|g| g.size == size))))
+            })
+            .flatten();
+            if let Some((size, Some(view))) = made {
+                let id = NEXT_TEX.fetch_add(1, Ordering::Relaxed);
+                self.texs.insert(at, GTex { view, id, size, batch: 0 });
+            } else if let Some((_, None)) = made {
+                // Uploaded into the one there.
+            }
+        }
+        let b = self.batch;
+        let t = self.texs.get_mut(&at)?;
+        t.batch = b;
+        Some((t.id, t.view.clone()))
+    }
+
+    fn sampler(&mut self, k: SamplerKey) -> w::Sampler {
+        if let Some(s) = self.samplers.get(&k) {
+            return s.clone();
+        }
+        let f = |x: u8| if x >= 2 { w::FilterMode::Linear } else { w::FilterMode::Nearest };
+        let a = |x: u8| match x {
+            2 => w::AddressMode::MirrorRepeat,
+            3 | 4 => w::AddressMode::ClampToEdge,
+            _ => w::AddressMode::Repeat,
+        };
+        let linear = k.mag >= 2 && k.min >= 2 && k.mip != 1;
+        let s = self.device.create_sampler(&w::SamplerDescriptor {
+            label: None,
+            address_mode_u: a(k.u),
+            address_mode_v: a(k.v),
+            address_mode_w: w::AddressMode::Repeat,
+            mag_filter: f(k.mag),
+            min_filter: f(k.min),
+            mipmap_filter: if k.mip >= 2 { w::MipmapFilterMode::Linear } else { w::MipmapFilterMode::Nearest },
+            lod_min_clamp: 0.0,
+            lod_max_clamp: if k.mip == 0 { 0.0 } else { 32.0 },
+            compare: None,
+            anisotropy_clamp: if linear && k.mip >= 2 { (k.aniso as u16).clamp(1, 16) } else { 1 },
+            border_color: None,
+        });
+        self.samplers.insert(k, s.clone());
+        s
+    }
+
+    fn shader(&mut self, fvf: u32, flat: bool) -> w::ShaderModule {
+        if let Some(s) = self.shaders.get(&(fvf, flat)) {
+            return s.clone();
+        }
+        let src = shader_source(fvf, flat);
+        if std::env::var_os("WC3RUN_WGSL").is_some() {
+            log::info!("shader for fvf {fvf:#x}:\n{src}");
+        }
+        let s = self.device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ffp"), source: w::ShaderSource::Wgsl(src.into()) });
+        self.shaders.insert((fvf, flat), s.clone());
+        s
+    }
+
+    fn pipeline(&mut self, k: PipeKey) -> w::RenderPipeline {
+        if let Some(p) = self.pipes.get(&k) {
+            return p.clone();
+        }
+        let module = self.shader(k.fvf, k.flat);
+        let l = Layout::of(k.fvf);
+        let attrs = l.attributes();
+        let factor = |b: u8| match b {
+            1 => w::BlendFactor::Zero,
+            2 => w::BlendFactor::One,
+            3 => w::BlendFactor::Src,
+            4 => w::BlendFactor::OneMinusSrc,
+            5 | 12 => w::BlendFactor::SrcAlpha,
+            6 | 13 => w::BlendFactor::OneMinusSrcAlpha,
+            7 => w::BlendFactor::DstAlpha,
+            8 => w::BlendFactor::OneMinusDstAlpha,
+            9 => w::BlendFactor::Dst,
+            10 => w::BlendFactor::OneMinusDst,
+            11 => w::BlendFactor::SrcAlphaSaturated,
+            _ => w::BlendFactor::One,
+        };
+        let blend = (k.blend[0] != 0).then(|| {
+            let (mut src, mut dst) = (factor(k.blend[1]), factor(k.blend[2]));
+            if k.blend[1] == 12 {
+                (src, dst) = (w::BlendFactor::SrcAlpha, w::BlendFactor::OneMinusSrcAlpha);
+            } else if k.blend[1] == 13 {
+                (src, dst) = (w::BlendFactor::OneMinusSrcAlpha, w::BlendFactor::SrcAlpha);
+            }
+            let operation = match k.blend[3] {
+                2 => w::BlendOperation::Subtract,
+                3 => w::BlendOperation::ReverseSubtract,
+                4 => w::BlendOperation::Min,
+                5 => w::BlendOperation::Max,
+                _ => w::BlendOperation::Add,
+            };
+            if matches!(operation, w::BlendOperation::Min | w::BlendOperation::Max) {
+                (src, dst) = (w::BlendFactor::One, w::BlendFactor::One);
+            }
+            let c = w::BlendComponent { src_factor: src, dst_factor: dst, operation };
+            w::BlendState { color: c, alpha: c }
+        });
+        let topology = match k.topology {
+            1 => w::PrimitiveTopology::PointList,
+            2 => w::PrimitiveTopology::LineList,
+            3 => w::PrimitiveTopology::LineStrip,
+            5 => w::PrimitiveTopology::TriangleStrip,
+            _ => w::PrimitiveTopology::TriangleList,
+        };
+        let strip = topology.is_strip().then_some(()).and(match k.strip {
+            1 => Some(w::IndexFormat::Uint16),
+            2 => Some(w::IndexFormat::Uint32),
+            _ => None,
+        });
+        let p = self.device.create_render_pipeline(&w::RenderPipelineDescriptor {
+            label: Some("ffp"),
+            layout: Some(&self.layout),
+            vertex: w::VertexState {
+                module: &module,
+                entry_point: Some("vs"),
+                compilation_options: Default::default(),
+                buffers: &[Some(w::VertexBufferLayout { array_stride: k.stride as u64, step_mode: w::VertexStepMode::Vertex, attributes: &attrs })],
+            },
+            primitive: w::PrimitiveState {
+                topology,
+                strip_index_format: strip,
+                front_face: w::FrontFace::Cw,
+                cull_mode: match k.cull {
+                    2 => Some(w::Face::Front),
+                    3 => Some(w::Face::Back),
+                    _ => None,
+                },
+                unclipped_depth: false,
+                polygon_mode: if k.wire && self.wire { w::PolygonMode::Line } else { w::PolygonMode::Fill },
+                conservative: false,
+            },
+            depth_stencil: Some(w::DepthStencilState {
+                format: DEPTH,
+                depth_write_enabled: Some(k.zwrite),
+                depth_compare: Some(compare(k.zfunc)),
+                stencil: Default::default(),
+                bias: w::DepthBiasState { constant: -(k.bias as i32), slope_scale: 0.0, clamp: 0.0 },
+            }),
+            multisample: Default::default(),
+            fragment: Some(w::FragmentState {
+                module: &module,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(w::ColorTargetState { format: COLOR, blend, write_mask: w::ColorWrites::from_bits_truncate(mask_bits(k.mask)) })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
+        self.pipes.insert(k, p.clone());
+        p
+    }
+
+    fn clear_pipeline(&mut self, color: bool, depth: bool) -> w::RenderPipeline {
+        if let Some(p) = self.clears.get(&(color, depth)) {
+            return p.clone();
+        }
+        let p = self.device.create_render_pipeline(&w::RenderPipelineDescriptor {
+            label: Some("clear"),
+            layout: Some(&self.clear_layout),
+            vertex: w::VertexState { module: &self.clear_shader, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+            primitive: Default::default(),
+            depth_stencil: Some(w::DepthStencilState {
+                format: DEPTH,
+                depth_write_enabled: Some(depth),
+                depth_compare: Some(w::CompareFunction::Always),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            fragment: Some(w::FragmentState {
+                module: &self.clear_shader,
+                entry_point: Some("fs"),
+                compilation_options: Default::default(),
+                targets: &[Some(w::ColorTargetState { format: COLOR, blend: None, write_mask: if color { w::ColorWrites::ALL } else { w::ColorWrites::empty() } })],
+            }),
+            multiview_mask: None,
+            cache: None,
+        });
+        self.clears.insert((color, depth), p.clone());
+        p
+    }
+
+    /// A rectangle of the back buffer's pixels in the target's, inside it.
+    fn rect(&self, x: f32, y: f32, wd: f32, ht: f32) -> (f32, f32, f32, f32) {
+        let s = host::scale() as f32;
+        let (tw, th) = (self.size.0 as f32, self.size.1 as f32);
+        let x0 = (x * s).clamp(0.0, tw);
+        let y0 = (y * s).clamp(0.0, th);
+        let x1 = ((x + wd) * s).clamp(x0, tw);
+        let y1 = ((y + ht) * s).clamp(y0, th);
+        (x0, y0, x1 - x0, y1 - y0)
+    }
+}
+
+fn pad4(v: &mut Vec<u8>) {
+    while v.len() % 4 != 0 {
+        v.push(0);
+    }
+}
+
+fn mask_bits(m: u8) -> u32 {
+    // D3D: 1 red, 2 green, 4 blue, 8 alpha; wgpu the same order.
+    m as u32 & 0xF
+}
+
+fn compare(f: u8) -> w::CompareFunction {
+    match f {
+        1 => w::CompareFunction::Never,
+        2 => w::CompareFunction::Less,
+        3 => w::CompareFunction::Equal,
+        4 => w::CompareFunction::LessEqual,
+        5 => w::CompareFunction::Greater,
+        6 => w::CompareFunction::NotEqual,
+        7 => w::CompareFunction::GreaterEqual,
+        _ => w::CompareFunction::Always,
+    }
+}
+
+fn is_dxt(fmt: u32) -> bool {
+    matches!(fmt, 0x3154_5844 | 0x3354_5844 | 0x3554_5844)
+}
+
+/// A texture's levels uploaded: into `into` when it has the same size
+/// and format (None returned), else into a new one (its view).
+fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, into: Option<&GTex>) -> Option<w::TextureView> {
+    let l0 = &t.levels[0];
+    let format = match (native, t.fmt) {
+        (true, 0x3154_5844) => w::TextureFormat::Bc1RgbaUnorm,
+        (true, 0x3354_5844) => w::TextureFormat::Bc2RgbaUnorm,
+        (true, _) => w::TextureFormat::Bc3RgbaUnorm,
+        _ => w::TextureFormat::Bgra8Unorm,
+    };
+    let fresh = into.is_none().then(|| {
+        device.create_texture(&w::TextureDescriptor {
+            label: None,
+            size: w::Extent3d { width: l0.w, height: l0.h, depth_or_array_layers: 1 },
+            mip_level_count: t.levels.len() as u32,
+            sample_count: 1,
+            dimension: w::TextureDimension::D2,
+            format,
+            usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST,
+            view_formats: &[],
+        })
+    });
+    let tex = match (&fresh, into) {
+        (Some(t), _) => t.clone(),
+        (None, Some(g)) => g.view.texture().clone(),
+        _ => return None,
+    };
+    for (i, l) in t.levels.iter().enumerate() {
+        let data = unsafe { mem::slice(l.mem, l.size) };
+        let (bytes, row, extent) = if native {
+            let (bw, bh) = (l.w.div_ceil(4), l.h.div_ceil(4));
+            (std::borrow::Cow::Borrowed(data), l.pitch, (bw * 4, bh * 4))
+        } else {
+            (std::borrow::Cow::Owned(to_bgra(t.fmt, l.w, l.h, l.pitch, data)), l.w * 4, (l.w, l.h))
+        };
+        let rows = if native { l.h.div_ceil(4) } else { l.h };
+        queue.write_texture(
+            w::TexelCopyTextureInfo { texture: &tex, mip_level: i as u32, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
+            &bytes,
+            w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(rows) },
+            w::Extent3d { width: extent.0, height: extent.1, depth_or_array_layers: 1 },
+        );
+    }
+    fresh.map(|t| t.create_view(&Default::default()))
+}
+
+/// A level's pixels as BGRA8 (D3D's channels: A8 black with its alpha,
+/// L8 grey, X8 and X1 opaque).
+fn to_bgra(fmt: u32, wd: u32, ht: u32, pitch: u32, d: &[u8]) -> Vec<u8> {
+    let (wd, ht) = (wd as usize, ht as usize);
+    if is_dxt(fmt) {
+        return decode_dxt(fmt, wd, ht, d);
+    }
+    let mut out = vec![0u8; wd * ht * 4];
+    let e5 = |x: u16| ((x << 3) | (x >> 2)) as u8;
+    let e6 = |x: u16| ((x << 2) | (x >> 4)) as u8;
+    for y in 0..ht {
+        let row = &d[y * pitch as usize..];
+        for x in 0..wd {
+            let o = &mut out[(y * wd + x) * 4..][..4];
+            let p16 = || u16::from_le_bytes([row[2 * x], row[2 * x + 1]]);
+            let px: [u8; 4] = match fmt {
+                21 => [row[4 * x], row[4 * x + 1], row[4 * x + 2], row[4 * x + 3]],
+                22 => [row[4 * x], row[4 * x + 1], row[4 * x + 2], 255],
+                23 => {
+                    let v = p16();
+                    [e5(v & 31), e6(v >> 5 & 63), e5(v >> 11 & 31), 255]
+                }
+                24 | 25 => {
+                    let v = p16();
+                    let a = if fmt == 24 || v & 0x8000 != 0 { 255 } else { 0 };
+                    [e5(v & 31), e5(v >> 5 & 31), e5(v >> 10 & 31), a]
+                }
+                26 => {
+                    let v = p16();
+                    let n = |s: u16| ((v >> s) & 15) as u8 * 17;
+                    [n(0), n(4), n(8), n(12)]
+                }
+                28 => [0, 0, 0, row[x]],
+                50 => [row[x], row[x], row[x], 255],
+                51 => [row[2 * x], row[2 * x], row[2 * x], row[2 * x + 1]],
+                _ => [255, 0, 255, 255],
+            };
+            o.copy_from_slice(&px);
+        }
+    }
+    out
+}
+
+/// DXT1/3/5 decoded to BGRA8 (a GPU without BC, a size not of whole
+/// blocks).
+fn decode_dxt(fmt: u32, wd: usize, ht: usize, d: &[u8]) -> Vec<u8> {
+    let block = if fmt == 0x3154_5844 { 8 } else { 16 };
+    let (bw, bh) = (wd.div_ceil(4), ht.div_ceil(4));
+    let mut out = vec![0u8; wd * ht * 4];
+    let rgb = |c: u16| -> [i32; 3] {
+        let (r, g, b) = ((c >> 11 & 31) as i32, (c >> 5 & 63) as i32, (c & 31) as i32);
+        [(b << 3) | (b >> 2), (g << 2) | (g >> 4), (r << 3) | (r >> 2)]
+    };
+    for by in 0..bh {
+        for bx in 0..bw {
+            let b = &d[(by * bw + bx) * block..][..block];
+            let c = &b[block - 8..];
+            let (c0, c1) = (u16::from_le_bytes([c[0], c[1]]), u16::from_le_bytes([c[2], c[3]]));
+            let (p0, p1) = (rgb(c0), rgb(c1));
+            let mix = |a: i32, b: i32, n: i32, m: i32| (a * n + b * m) / (n + m);
+            let four = fmt != 0x3154_5844 || c0 > c1;
+            let pal: [[i32; 4]; 4] = [
+                [p0[0], p0[1], p0[2], 255],
+                [p1[0], p1[1], p1[2], 255],
+                if four { [mix(p0[0], p1[0], 2, 1), mix(p0[1], p1[1], 2, 1), mix(p0[2], p1[2], 2, 1), 255] } else { [mix(p0[0], p1[0], 1, 1), mix(p0[1], p1[1], 1, 1), mix(p0[2], p1[2], 1, 1), 255] },
+                if four { [mix(p0[0], p1[0], 1, 2), mix(p0[1], p1[1], 1, 2), mix(p0[2], p1[2], 1, 2), 255] } else { [0, 0, 0, 0] },
+            ];
+            let idx = u32::from_le_bytes([c[4], c[5], c[6], c[7]]);
+            let alpha = |i: usize| -> Option<u8> {
+                match fmt {
+                    0x3354_5844 => Some(((b[i / 2] >> (4 * (i % 2))) & 15) * 17),
+                    0x3554_5844 => {
+                        let (a0, a1) = (b[0] as i32, b[1] as i32);
+                        let bits = u64::from_le_bytes([b[2], b[3], b[4], b[5], b[6], b[7], 0, 0]);
+                        let k = (bits >> (3 * i) & 7) as i32;
+                        Some(match k {
+                            0 => a0,
+                            1 => a1,
+                            _ if a0 > a1 => ((8 - k) * a0 + (k - 1) * a1) / 7,
+                            6 => 0,
+                            7 => 255,
+                            _ => ((6 - k) * a0 + (k - 1) * a1) / 5,
+                        } as u8)
+                    }
+                    _ => None,
+                }
+            };
+            for i in 0..16 {
+                let (x, y) = (bx * 4 + i % 4, by * 4 + i / 4);
+                if x >= wd || y >= ht {
+                    continue;
+                }
+                let p = pal[(idx >> (2 * i) & 3) as usize];
+                let o = &mut out[(y * wd + x) * 4..][..4];
+                o[0] = p[0] as u8;
+                o[1] = p[1] as u8;
+                o[2] = p[2] as u8;
+                o[3] = alpha(i).unwrap_or(p[3] as u8);
+            }
+        }
+    }
+    out
+}
+
+/// A vertex format's layout (its offsets; texture sets' sizes).
+struct Layout {
+    rhw: bool,
+    normal: Option<u32>,
+    diffuse: Option<u32>,
+    specular: Option<u32>,
+    tex: Vec<(u32, u32)>,
+    stride: u32,
+}
+
+impl Layout {
+    fn of(fvf: u32) -> Layout {
+        let mut o = match fvf & 0xE {
+            4 | 6 => 16,
+            8 => 20,
+            0xA => 24,
+            0xC => 28,
+            0xE => 32,
+            _ => 12,
+        };
+        let rhw = fvf & 0xE == 4;
+        let mut take = |n: u32, b: bool| {
+            b.then(|| {
+                let at = o;
+                o += n;
+                at
+            })
+        };
+        let normal = take(12, fvf & 0x10 != 0);
+        take(4, fvf & 0x20 != 0);
+        let diffuse = take(4, fvf & 0x40 != 0);
+        let specular = take(4, fvf & 0x80 != 0);
+        let mut tex = Vec::new();
+        for i in 0..(fvf >> 8 & 0xF).min(8) {
+            let n = match fvf >> (16 + 2 * i) & 3 {
+                0 => 2,
+                1 => 3,
+                2 => 4,
+                _ => 1,
+            };
+            tex.push((o, n));
+            o += 4 * n;
+        }
+        Layout { rhw, normal, diffuse, specular, tex, stride: o }
+    }
+
+    fn attributes(&self) -> Vec<w::VertexAttribute> {
+        let mut a = vec![w::VertexAttribute { format: if self.rhw { w::VertexFormat::Float32x4 } else { w::VertexFormat::Float32x3 }, offset: 0, shader_location: 0 }];
+        if let (Some(o), false) = (self.normal, self.rhw) {
+            a.push(w::VertexAttribute { format: w::VertexFormat::Float32x3, offset: o as u64, shader_location: 1 });
+        }
+        if let Some(o) = self.diffuse {
+            a.push(w::VertexAttribute { format: w::VertexFormat::Unorm8x4, offset: o as u64, shader_location: 2 });
+        }
+        if let Some(o) = self.specular {
+            a.push(w::VertexAttribute { format: w::VertexFormat::Unorm8x4, offset: o as u64, shader_location: 3 });
+        }
+        for (i, &(o, n)) in self.tex.iter().enumerate() {
+            let format = match n {
+                1 => w::VertexFormat::Float32,
+                2 => w::VertexFormat::Float32x2,
+                3 => w::VertexFormat::Float32x3,
+                _ => w::VertexFormat::Float32x4,
+            };
+            a.push(w::VertexAttribute { format, offset: o as u64, shader_location: 4 + i as u32 });
+        }
+        a
+    }
+}
+
+const COMMON_WGSL: &str = r#"
+struct U {
+    wvp: mat4x4f,
+    wv: mat4x4f,
+    tex: array<mat4x4f, 4>,
+    viewport: vec4f,
+    mat_d: vec4f,
+    mat_a: vec4f,
+    mat_s: vec4f,
+    mat_e: vec4f,
+    ambient: vec4f,
+    fog_color: vec4f,
+    fog: vec4f,
+    tfactor: vec4f,
+    sa: array<vec4u, 4>,
+    sb: array<vec4u, 4>,
+    flags: vec4u,
+    src: vec4u,
+    sc: array<vec4u, 4>,
+}
+struct Light { d: vec4f, s: vec4f, a: vec4f, p: vec4f, dir: vec4f, att: vec4f, spot: vec4f }
+struct L { l: array<Light, 8> }
+@group(0) @binding(0) var<uniform> u: U;
+@group(0) @binding(1) var<uniform> lt: L;
+@group(1) @binding(0) var t0: texture_2d<f32>;
+@group(1) @binding(1) var t1: texture_2d<f32>;
+@group(1) @binding(2) var t2: texture_2d<f32>;
+@group(1) @binding(3) var t3: texture_2d<f32>;
+@group(1) @binding(4) var s0: sampler;
+@group(1) @binding(5) var s1: sampler;
+@group(1) @binding(6) var s2: sampler;
+@group(1) @binding(7) var s3: sampler;
+
+fn expand(v: vec4f, n: u32) -> vec4f {
+    switch n {
+        case 1u: { return vec4f(v.x, 1.0, 0.0, 0.0); }
+        case 2u: { return vec4f(v.xy, 1.0, 0.0); }
+        case 3u: { return vec4f(v.xyz, 1.0); }
+        default: { return v; }
+    }
+}
+
+fn msrc(s: u32, m: vec4f, d: vec4f, sp: vec4f) -> vec4f {
+    switch s {
+        case 1u: { return d; }
+        case 2u: { return sp; }
+        default: { return m; }
+    }
+}
+
+fn arg(a: u32, cur: vec4f, t: vec4f, d: vec4f, s: vec4f, tmp: vec4f) -> vec4f {
+    var v: vec4f;
+    switch a & 15u {
+        case 0u: { v = d; }
+        case 2u: { v = t; }
+        case 3u: { v = u.tfactor; }
+        case 4u: { v = s; }
+        case 5u: { v = tmp; }
+        default: { v = cur; }
+    }
+    if ((a & 0x20u) != 0u) { v = vec4f(v.a); }
+    if ((a & 0x10u) != 0u) { v = 1.0 - v; }
+    return v;
+}
+
+fn op(o: u32, a1: vec4f, a2: vec4f, a0: vec4f, cur: vec4f, t: vec4f, d: vec4f) -> vec4f {
+    switch o {
+        case 2u: { return a1; }
+        case 3u: { return a2; }
+        case 4u: { return a1 * a2; }
+        case 5u: { return a1 * a2 * 2.0; }
+        case 6u: { return a1 * a2 * 4.0; }
+        case 7u: { return a1 + a2; }
+        case 8u: { return a1 + a2 - 0.5; }
+        case 9u: { return (a1 + a2 - 0.5) * 2.0; }
+        case 10u: { return a1 - a2; }
+        case 11u: { return a1 + a2 - a1 * a2; }
+        case 12u: { return mix(a2, a1, d.a); }
+        case 13u: { return mix(a2, a1, t.a); }
+        case 14u: { return mix(a2, a1, u.tfactor.a); }
+        case 15u: { return a1 + a2 * (1.0 - t.a); }
+        case 16u: { return mix(a2, a1, cur.a); }
+        case 18u: { return vec4f(a1.rgb + a1.a * a2.rgb, a1.a); }
+        case 19u: { return vec4f(a1.rgb * a2.rgb + a1.a, a1.a); }
+        case 20u: { return vec4f((1.0 - a1.a) * a2.rgb + a1.rgb, a1.a); }
+        case 21u: { return vec4f((1.0 - a1.rgb) * a2.rgb + a1.a, a1.a); }
+        case 24u: { return vec4f(clamp(4.0 * dot(a1.rgb - 0.5, a2.rgb - 0.5), 0.0, 1.0)); }
+        case 25u: { return a0 + a1 * a2; }
+        case 26u: { return mix(a2, a1, a0); }
+        default: { return a1; }
+    }
+}
+
+fn fog_factor(z: f32) -> f32 {
+    let d = abs(z);
+    switch u.flags.z & 255u {
+        case 1u: { return exp(-u.fog.z * d); }
+        case 2u: { let x = u.fog.z * d; return exp(-x * x); }
+        case 3u: {
+            if (u.fog.y == u.fog.x) { return select(1.0, 0.0, d >= u.fog.y); }
+            return (u.fog.y - d) / (u.fog.y - u.fog.x);
+        }
+        default: { return 1.0; }
+    }
+}
+
+@fragment
+fn fs(i: Out) -> @location(0) vec4f {
+    var tx = array<vec4f, 4>(
+        textureSample(t0, s0, i.c0.xy),
+        textureSample(t1, s1, i.c1.xy),
+        textureSample(t2, s2, i.c2.xy),
+        textureSample(t3, s3, i.c3.xy),
+    );
+    var cur = i.d;
+    var tmp = vec4f(0.0);
+    for (var s = 0u; s < 4u; s++) {
+        let a = u.sa[s];
+        let b = u.sb[s];
+        let c = u.sc[s];
+        if (a.x == 1u) { break; }
+        if ((b.w & 1u) == 0u) { continue; }
+        let t = tx[s];
+        let rgb = op(a.x, arg(a.y, cur, t, i.d, i.s, tmp), arg(a.z, cur, t, i.d, i.s, tmp), arg(c.x, cur, t, i.d, i.s, tmp), cur, t, i.d).rgb;
+        var al = cur.a;
+        if (a.w != 1u) {
+            al = op(a.w, arg(b.x, cur, t, i.d, i.s, tmp), arg(b.y, cur, t, i.d, i.s, tmp), arg(c.y, cur, t, i.d, i.s, tmp), cur, t, i.d).a;
+        }
+        cur = clamp(vec4f(rgb, al), vec4f(0.0), vec4f(1.0));
+    }
+    if ((u.flags.x & 4u) != 0u) {
+        cur = vec4f(min(cur.rgb + i.s.rgb, vec3f(1.0)), cur.a);
+    }
+    if ((u.flags.x & 2u) != 0u) {
+        var f = i.s.a;
+        if ((u.flags.z & 255u) != 0u) { f = fog_factor(i.fog); }
+        f = clamp(f, 0.0, 1.0);
+        cur = vec4f(mix(u.fog_color.rgb, cur.rgb, f), cur.a);
+    }
+    if ((u.flags.x & 32u) != 0u) {
+        let av = u32(round(clamp(cur.a, 0.0, 1.0) * 255.0));
+        let r = (u.flags.y >> 8u) & 255u;
+        var ok = true;
+        switch u.flags.y & 255u {
+            case 1u: { ok = false; }
+            case 2u: { ok = av < r; }
+            case 3u: { ok = av == r; }
+            case 4u: { ok = av <= r; }
+            case 5u: { ok = av > r; }
+            case 6u: { ok = av != r; }
+            case 7u: { ok = av >= r; }
+            default: { ok = true; }
+        }
+        if (!ok) { discard; }
+    }
+    return cur;
+}
+"#;
+
+/// The shader of a vertex format: its inputs, the vertex stage for them
+/// (generated), the fragment stage (common).
+fn shader_source(fvf: u32, flat: bool) -> String {
+    use std::fmt::Write;
+    let l = Layout::of(fvf);
+    let fl = if flat { "@interpolate(flat) " } else { "" };
+    let mut s = String::new();
+    s.push_str("struct In {\n");
+    s.push_str(if l.rhw { "    @location(0) p: vec4f,\n" } else { "    @location(0) p: vec3f,\n" });
+    if l.normal.is_some() && !l.rhw {
+        s.push_str("    @location(1) n: vec3f,\n");
+    }
+    if l.diffuse.is_some() {
+        s.push_str("    @location(2) d: vec4f,\n");
+    }
+    if l.specular.is_some() {
+        s.push_str("    @location(3) s: vec4f,\n");
+    }
+    let ty = |n: u32| match n {
+        1 => "f32",
+        2 => "vec2f",
+        3 => "vec3f",
+        _ => "vec4f",
+    };
+    for (i, &(_, n)) in l.tex.iter().enumerate() {
+        let _ = writeln!(s, "    @location({}) t{i}: {},", 4 + i, ty(n));
+    }
+    s.push_str("}\n");
+    let _ = write!(
+        s,
+        "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n}}\n"
+    );
+    s.push_str(COMMON_WGSL);
+    // A texture set by its number, as 4 components.
+    s.push_str("fn tset(i: In, k: u32) -> vec4f {\n    switch k {\n");
+    for (k, &(_, n)) in l.tex.iter().enumerate() {
+        let v = match n {
+            1 => format!("vec4f(i.t{k}, 0.0, 0.0, 0.0)"),
+            2 => format!("vec4f(i.t{k}, 0.0, 0.0)"),
+            3 => format!("vec4f(i.t{k}, 0.0)"),
+            _ => format!("i.t{k}"),
+        };
+        let _ = writeln!(s, "        case {k}u: {{ return expand({v}, {n}u); }}");
+    }
+    s.push_str("        default: { return vec4f(0.0, 0.0, 1.0, 0.0); }\n    }\n}\n");
+    s.push_str("fn coords(i: In, st: u32, pe: vec3f, n: vec3f) -> vec4f {\n    let b = u.sb[st];\n    var c: vec4f;\n    switch b.z >> 16u {\n");
+    s.push_str("        case 1u: { c = vec4f(n, 1.0); }\n        case 2u: { c = vec4f(pe, 1.0); }\n");
+    s.push_str("        case 3u: { let e = normalize(pe); c = vec4f(e - 2.0 * dot(n, e) * n, 1.0); }\n");
+    s.push_str("        default: { c = tset(i, b.z & 0xffffu); }\n    }\n");
+    s.push_str("    let cnt = (b.w >> 8u) & 255u;\n    if (cnt != 0u) {\n        c = u.tex[st] * c;\n        if ((b.w & 0x10000u) != 0u) {\n            let q = c[cnt - 1u];\n            if (q != 0.0) { c = vec4f(c.xy / q, c.zw); }\n        }\n    }\n    return c;\n}\n");
+    s.push_str("@vertex\nfn vs(i: In) -> Out {\n    var o: Out;\n");
+    let _ = writeln!(s, "    var dif = {};", if l.diffuse.is_some() { "i.d.zyxw" } else { "vec4f(1.0)" });
+    let _ = writeln!(s, "    var spe = {};", if l.specular.is_some() { "i.s.zyxw" } else { "vec4f(0.0)" });
+    if l.rhw {
+        s.push_str(
+            "    let wq = select(1.0 / i.p.w, 1.0, i.p.w == 0.0);
+    let x = (i.p.x + 0.5 - u.viewport.x) / u.viewport.z * 2.0 - 1.0;
+    let y = 1.0 - (i.p.y + 0.5 - u.viewport.y) / u.viewport.w * 2.0;
+    o.pos = vec4f(x * wq, y * wq, i.p.z * wq, wq);
+    let pe = vec3f(0.0, 0.0, i.p.z);
+    let n = vec3f(0.0);
+",
+        );
+    } else {
+        s.push_str(
+            "    let p4 = vec4f(i.p, 1.0);
+    var c = u.wvp * p4;
+    c.x += c.w / u.viewport.z;
+    c.y -= c.w / u.viewport.w;
+    o.pos = c;
+    let pe = (u.wv * p4).xyz;
+",
+        );
+        if l.normal.is_some() {
+            s.push_str("    var n = (u.wv * vec4f(i.n, 0.0)).xyz;\n    if ((u.flags.x & 8u) != 0u && dot(n, n) > 0.0) { n = normalize(n); }\n");
+        } else {
+            s.push_str("    let n = vec3f(0.0);\n");
+        }
+        s.push_str(
+            "    if ((u.flags.x & 1u) != 0u) {
+        let md = msrc(u.src.x, u.mat_d, dif, spe);
+        let ms = msrc(u.src.y, u.mat_s, dif, spe);
+        let ma = msrc(u.src.z, u.mat_a, dif, spe);
+        let me = msrc(u.src.w, u.mat_e, dif, spe);
+        var ad = vec3f(0.0);
+        var aa = vec3f(0.0);
+        var asp = vec3f(0.0);
+        for (var k = 0u; k < u.flags.w; k++) {
+            let l = lt.l[k];
+            var ld: vec3f;
+            var att = 1.0;
+            if (l.p.w == 3.0) {
+                ld = -l.dir.xyz;
+            } else {
+                let v = l.p.xyz - pe;
+                let dist = length(v);
+                ld = v / max(dist, 1e-20);
+                if (dist > l.dir.w) {
+                    att = 0.0;
+                } else {
+                    att = 1.0 / max(l.att.x + l.att.y * dist + l.att.z * dist * dist, 1e-20);
+                }
+                if (l.p.w == 2.0) {
+                    let rho = dot(-ld, l.dir.xyz);
+                    if (rho <= l.spot.y) {
+                        att = 0.0;
+                    } else if (rho < l.spot.x) {
+                        att *= pow((rho - l.spot.y) / max(l.spot.x - l.spot.y, 1e-20), l.att.w);
+                    }
+                }
+            }
+            aa += att * l.a.rgb;
+            let ndl = dot(n, ld);
+            if (ndl > 0.0) {
+                ad += att * ndl * l.d.rgb;
+                if ((u.flags.x & 4u) != 0u) {
+                    var eye = vec3f(0.0, 0.0, -1.0);
+                    if ((u.flags.x & 16u) != 0u) { eye = -normalize(pe); }
+                    let h = normalize(ld + eye);
+                    let ndh = max(dot(n, h), 0.0);
+                    if (ndh > 0.0) { asp += att * pow(ndh, u.fog.w) * l.s.rgb; }
+                }
+            }
+        }
+        dif = clamp(vec4f(me.rgb + ma.rgb * (u.ambient.rgb + aa) + md.rgb * ad, md.a), vec4f(0.0), vec4f(1.0));
+        spe = clamp(vec4f(ms.rgb * asp, spe.a), vec4f(0.0), vec4f(1.0));
+    }
+",
+        );
+    }
+    s.push_str(
+        "    o.d = dif;
+    o.s = spe;
+    o.c0 = coords(i, 0u, pe, n);
+    o.c1 = coords(i, 1u, pe, n);
+    o.c2 = coords(i, 2u, pe, n);
+    o.c3 = coords(i, 3u, pe, n);
+    o.fog = select(pe.z, length(pe), (u.flags.z & 256u) != 0u);
+    return o;
+}
+",
+    );
+    s
+}
+
+const CLEAR_WGSL: &str = r#"
+struct C { color: vec4f, z: vec4f }
+@group(0) @binding(0) var<uniform> c: C;
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+    let p = vec2f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0);
+    return vec4f(p, c.z.x, 1.0);
+}
+@fragment
+fn fs() -> @location(0) vec4f { return c.color; }
+"#;
+
+const BLIT_WGSL: &str = r#"
+@group(0) @binding(0) var t: texture_2d<f32>;
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+    let p = vec2f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0);
+    return vec4f(p, 0.0, 1.0);
+}
+@fragment
+fn fs(@builtin(position) p: vec4f) -> @location(0) vec4f {
+    return vec4f(textureLoad(t, vec2i(p.xy), 0).rgb, 1.0);
+}
+"#;
+
+/// Where a draw's vertices (and indices) come from.
+pub enum Src {
+    /// The stream source from `start`.
+    Stream { start: u32 },
+    /// The stream source and the indices set, `num` vertices from `min`
+    /// (above the base), the indices from `start`.
+    Indexed { min: u32, num: u32, start: u32 },
+    /// The caller's vertices.
+    Up { data: u32, stride: u32 },
+    /// The caller's vertices and indices.
+    IndexedUp { min: u32, num: u32, indices: u32, wide: bool, data: u32, stride: u32 },
+}
+
+fn words(v: &mut Vec<u8>, w: &[u32]) {
+    for x in w {
+        v.extend_from_slice(&x.to_le_bytes());
+    }
+}
+
+fn floats(v: &mut Vec<u8>, f: &[f32]) {
+    for x in f {
+        v.extend_from_slice(&x.to_le_bytes());
+    }
+}
+
+/// What a draw takes from the device's state.
+struct Snap {
+    key: PipeKey,
+    u: Vec<u8>,
+    l: Vec<u8>,
+    textures: [u32; 4],
+    samplers: [SamplerKey; 4],
+    viewport: [u32; 6],
+    stream: (u32, u32),
+    indices: (u32, u32),
+}
+
+fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
+    let rs = |s: u32| device::rs(d, s);
+    let l = Layout::of(d.fvf);
+    let stride = if d.stream.1 != 0 { d.stream.1 } else { l.stride };
+    let key = PipeKey {
+        fvf: d.fvf,
+        stride,
+        flat: rs(9) == 1,
+        topology,
+        strip,
+        blend: [(rs(27) != 0) as u8, rs(19) as u8, rs(20) as u8, rs(171).max(1) as u8],
+        zfunc: if rs(7) != 0 { rs(23) as u8 } else { 8 },
+        zwrite: rs(7) != 0 && rs(14) != 0,
+        bias: rs(47).min(16) as i8,
+        cull: rs(22) as u8,
+        mask: rs(168) as u8,
+        wire: rs(8) == 2,
+    };
+    let wv = device::mul(&d.world, &d.view);
+    let wvp = device::mul(&wv, &d.proj);
+    let mut u = Vec::with_capacity(U_SIZE as usize);
+    floats(&mut u, &wvp);
+    floats(&mut u, &wv);
+    for s in 0..4 {
+        floats(&mut u, &d.tex_m[s]);
+    }
+    let [vx, vy, vw, vh, ..] = d.viewport;
+    floats(&mut u, &[vx as f32, vy as f32, vw.max(1) as f32, vh.max(1) as f32]);
+    let m = |i: usize| f32::from_bits(d.material[i]);
+    for i in 0..4 {
+        floats(&mut u, &[m(4 * i), m(4 * i + 1), m(4 * i + 2), m(4 * i + 3)]);
+    }
+    let c = |v: u32| device::color(v);
+    // D3DMATERIAL8 is diffuse, ambient, specular, emissive: U has them in
+    // that order.
+    floats(&mut u, &c(rs(139)));
+    floats(&mut u, &c(rs(34)));
+    floats(&mut u, &[f32::from_bits(rs(36)), f32::from_bits(rs(37)), f32::from_bits(rs(38)), m(16)]);
+    floats(&mut u, &c(rs(60)));
+    let mut textures = [0u32; 4];
+    let mut samplers = [SamplerKey { mag: 1, min: 1, mip: 0, u: 1, v: 1, aniso: 1 }; 4];
+    let mut sa = [[1u32, 2, 1, 1]; 4];
+    let mut sb = [[2u32, 1, 0, 0]; 4];
+    let mut sc = [[0u32; 4]; 4];
+    for s in 0..4 {
+        let t = &d.tss[s];
+        sa[s] = [t[1], t[2], t[3], t[4]];
+        let bound = d.textures[s] != 0;
+        textures[s] = d.textures[s];
+        sb[s] = [t[5], t[6], t[11], bound as u32 | (t[24] & 0xFF) << 8 | (t[24] & 0x100) << 8];
+        sc[s] = [t[26], t[27], 0, 0];
+        samplers[s] = SamplerKey { mag: t[16] as u8, min: t[17] as u8, mip: t[18] as u8, u: t[13] as u8, v: t[14] as u8, aniso: t[21] as u8 };
+        if t[1] == 1 {
+            break;
+        }
+    }
+    for x in sa.iter().chain(&sb) {
+        words(&mut u, x);
+    }
+    let lit = rs(137) != 0 && !l.rhw;
+    let fog_on = rs(28) != 0;
+    let mode = if rs(35) != 0 {
+        rs(35)
+    } else if l.rhw {
+        0
+    } else {
+        rs(140)
+    };
+    let fog_mode = match mode {
+        1 => 1,
+        2 => 2,
+        3 => 3,
+        _ => 0,
+    };
+    let lights: Vec<_> = {
+        let mut on: Vec<_> = d.lights.iter().filter(|(_, l)| l.on).collect();
+        on.sort_by_key(|(k, _)| **k);
+        on.into_iter().take(8).map(|(_, l)| l.raw).collect()
+    };
+    let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5;
+    words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, if lit { lights.len() as u32 } else { 0 }]);
+    let source = |s: u32| -> u32 {
+        let has = match s {
+            1 => l.diffuse.is_some(),
+            2 => l.specular.is_some(),
+            _ => false,
+        };
+        if rs(141) != 0 && has { s } else { 0 }
+    };
+    words(&mut u, &[source(rs(145)), source(rs(146)), source(rs(147)), source(rs(148))]);
+    for x in &sc {
+        words(&mut u, x);
+    }
+    let mut lb = Vec::new();
+    if lit {
+        for raw in &lights {
+            let r = |i: usize| f32::from_bits(raw[i]);
+            let view = &d.view;
+            let pos = [r(13), r(14), r(15)];
+            let p = [0, 1, 2].map(|j| pos[0] * view[j] + pos[1] * view[4 + j] + pos[2] * view[8 + j] + view[12 + j]);
+            let dir = [r(16), r(17), r(18)];
+            let mut dv = [0, 1, 2].map(|j| dir[0] * view[j] + dir[1] * view[4 + j] + dir[2] * view[8 + j]);
+            let len = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
+            if len > 0.0 {
+                dv = dv.map(|x| x / len);
+            }
+            floats(&mut lb, &[r(1), r(2), r(3), r(4), r(5), r(6), r(7), r(8), r(9), r(10), r(11), r(12)]);
+            floats(&mut lb, &[p[0], p[1], p[2], raw[0] as f32]);
+            floats(&mut lb, &[dv[0], dv[1], dv[2], r(19)]);
+            floats(&mut lb, &[r(21), r(22), r(23), r(20)]);
+            floats(&mut lb, &[(r(24) / 2.0).cos(), (r(25) / 2.0).cos(), 0.0, 0.0]);
+        }
+    }
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices }
+}
+
+/// D3D's primitive type and count: the topology and the vertices (or
+/// indices) drawn.
+fn prim(kind: u32, count: u32) -> (u8, u32) {
+    match kind {
+        1 => (1, count),
+        2 => (2, 2 * count),
+        3 => (3, count + 1),
+        5 => (5, count + 2),
+        6 => (6, count + 2),
+        _ => (4, 3 * count),
+    }
+}
+
+fn read_index(at: u32, wide: bool, i: u32) -> u32 {
+    unsafe {
+        if wide {
+            mem::read_u32(at + 4 * i)
+        } else {
+            let b = mem::slice(at + 2 * i, 2);
+            u16::from_le_bytes([b[0], b[1]]) as u32
+        }
+    }
+}
+
+pub fn draw(kind: u32, count: u32, src: Src) {
+    let (topology, n) = prim(kind, count);
+    if n == 0 {
+        return;
+    }
+    let indexed = matches!(src, Src::Indexed { .. } | Src::IndexedUp { .. });
+    let wide_ib = match &src {
+        Src::Indexed { .. } => {
+            let ib = device::with_dev(|d| d.indices.0);
+            res::with(ib, |o| if let Obj::Indices(b) = o { b.fvf_or_format == 102 } else { false }).unwrap_or(false)
+        }
+        Src::IndexedUp { wide, .. } => *wide,
+        _ => false,
+    };
+    // Fans become lists (of 32-bit indices); strips keep their indices' size.
+    let (topo, strip) = if topology == 6 {
+        (4, 0)
+    } else if topology == 5 || topology == 3 {
+        (topology, if indexed { if wide_ib { 2 } else { 1 } } else { 0 })
+    } else {
+        (topology, 0)
+    };
+    let Some(s) = device::try_with_dev(|d| snap(d, topo, strip)) else { return };
+    let mut g = GPU.lock().unwrap();
+    let Some(g) = g.as_mut() else { return };
+    g.draws += 1;
+    let stride = s.key.stride;
+
+    // What may end the batch first (an upload of what it used, no room
+    // left), then what's put in it.
+    let mut ids = [0u64; 4];
+    let mut views: Vec<w::TextureView> = Vec::with_capacity(4);
+    for i in 0..4 {
+        let v = if s.textures[i] != 0 { g.texture(s.textures[i]) } else { None };
+        match v {
+            Some((id, v)) => {
+                ids[i] = id;
+                views.push(v);
+            }
+            None => views.push(g.white.view.clone()),
+        }
+    }
+    let vertex_mem = |vb: u32| res::with(vb, |o| if let Obj::Vertices(b) = o { Some((b.mem, b.size, b.usage)) } else { None }).flatten();
+    let index_mem = |ib: u32| res::with(ib, |o| if let Obj::Indices(b) = o { Some((b.mem, b.size, b.usage, b.fvf_or_format == 102)) } else { None }).flatten();
+    let fan = topology == 6;
+    let (vstatic, istatic) = match src {
+        Src::Stream { .. } => {
+            let Some((m, size, usage)) = vertex_mem(s.stream.0) else { return };
+            (g.static_buffer(s.stream.0, m, size, usage), None)
+        }
+        Src::Indexed { .. } => {
+            let Some((m, size, usage)) = vertex_mem(s.stream.0) else { return };
+            let Some((im, isize, iusage, _)) = index_mem(s.indices.0) else { return };
+            let v = g.static_buffer(s.stream.0, m, size, usage);
+            (v, if fan { None } else { g.static_buffer(s.indices.0, im, isize, iusage) })
+        }
+        _ => (None, None),
+    };
+    let need = match src {
+        Src::Stream { .. } | Src::Up { .. } => n as u64 * stride.max(64) as u64,
+        Src::Indexed { num, .. } | Src::IndexedUp { num, .. } => num as u64 * stride.max(64) as u64,
+    } + 12 * n as u64 + 64;
+    g.room(U_SIZE + L_SIZE);
+    g.room_stream(need);
+    let batch = g.batch;
+    for at in s.textures {
+        if let Some(t) = g.texs.get_mut(&at) {
+            t.batch = batch;
+        }
+    }
+    for at in [vstatic, istatic].into_iter().flatten() {
+        if let Some(b) = g.bufs.get_mut(&at) {
+            b.batch = batch;
+        }
+    }
+
+    // The vertices and indices: (buffer, offset) each, the base vertex.
+    enum At {
+        Stream(u64),
+        Own(u32),
+    }
+    let (vat, iat, first, count_n, base, wide): (At, Option<At>, u32, u32, i32, bool);
+    let fan_list = |n: u32| -> Vec<u32> { (1..n - 1).flat_map(|i| [0, i, i + 1]).collect() };
+    match src {
+        Src::Stream { start } => {
+            let Some((mem, _, _)) = vertex_mem(s.stream.0) else { return };
+            let from = if let Some(b) = vstatic {
+                vat = At::Own(b);
+                start
+            } else {
+                let bytes = unsafe { mem::slice(mem + start * stride, n * stride) };
+                vat = At::Stream(g.put(bytes));
+                0
+            };
+            if fan {
+                let idx: Vec<u32> = fan_list(n).into_iter().map(|k| from + k).collect();
+                iat = Some(At::Stream(g.put(&u32s(&idx))));
+                (first, count_n, base, wide) = (0, idx.len() as u32, 0, true);
+            } else {
+                iat = None;
+                (first, count_n, base, wide) = (from, n, 0, false);
+            }
+        }
+        Src::Indexed { min, num, start } => {
+            let Some((vmem, vsize, _)) = vertex_mem(s.stream.0) else { return };
+            let Some((imem, _, _, iwide)) = index_mem(s.indices.0) else { return };
+            let basev = s.indices.1;
+            if let Some(b) = vstatic {
+                vat = At::Own(b);
+                base = basev as i32;
+            } else {
+                let from = (basev + min) * stride;
+                let bytes = unsafe { mem::slice(vmem + from, (num * stride).min(vsize.saturating_sub(from))) };
+                vat = At::Stream(g.put(bytes));
+                base = -(min as i32);
+            }
+            if fan {
+                let idx: Vec<u32> = fan_list(n).into_iter().map(|k| read_index(imem, iwide, start + k)).collect();
+                iat = Some(At::Stream(g.put(&u32s(&idx))));
+                (first, count_n, wide) = (0, idx.len() as u32, true);
+            } else if let Some(b) = istatic {
+                iat = Some(At::Own(b));
+                (first, count_n, wide) = (start, n, iwide);
+            } else {
+                let sz = if iwide { 4 } else { 2 };
+                let mut v = unsafe { mem::slice(imem + start * sz, n * sz) }.to_vec();
+                pad4(&mut v);
+                iat = Some(At::Stream(g.put(&v)));
+                (first, count_n, wide) = (0, n, iwide);
+            }
+        }
+        Src::Up { data, stride: st } => {
+            let bytes = unsafe { mem::slice(data, n * st) };
+            vat = At::Stream(g.put(bytes));
+            if fan {
+                let idx = fan_list(n);
+                iat = Some(At::Stream(g.put(&u32s(&idx))));
+                (first, count_n, base, wide) = (0, idx.len() as u32, 0, true);
+            } else {
+                iat = None;
+                (first, count_n, base, wide) = (0, n, 0, false);
+            }
+        }
+        Src::IndexedUp { min, num, indices, wide: iw, data, stride: st } => {
+            let bytes = unsafe { mem::slice(data + min * st, num * st) };
+            vat = At::Stream(g.put(bytes));
+            base = -(min as i32);
+            if fan {
+                let idx: Vec<u32> = fan_list(n).into_iter().map(|k| read_index(indices, iw, k)).collect();
+                iat = Some(At::Stream(g.put(&u32s(&idx))));
+                (first, count_n, wide) = (0, idx.len() as u32, true);
+            } else {
+                let sz = if iw { 4 } else { 2 };
+                let mut v = unsafe { mem::slice(indices, n * sz) }.to_vec();
+                pad4(&mut v);
+                iat = Some(At::Stream(g.put(&v)));
+                (first, count_n, wide) = (0, n, iw);
+            }
+        }
+    }
+    let mut key = s.key;
+    if topology == 6 {
+        key.strip = 0;
+    }
+    if let Src::Up { stride: st, .. } | Src::IndexedUp { stride: st, .. } = src {
+        key.stride = st;
+    }
+    let pipe = g.pipeline(key);
+    let uo = g.uniform(&s.u, false);
+    let lo = g.uniform(&s.l, true);
+    let group = {
+        let k = (ids, s.samplers);
+        if let Some(b) = g.groups.get(&k) {
+            b.clone()
+        } else {
+            if g.groups.len() > 4096 {
+                g.groups.clear();
+            }
+            let smp: Vec<w::Sampler> = s.samplers.iter().map(|&k| g.sampler(k)).collect();
+            let mut e = Vec::new();
+            for i in 0..4 {
+                e.push(w::BindGroupEntry { binding: i as u32, resource: w::BindingResource::TextureView(&views[i]) });
+            }
+            for i in 0..4 {
+                e.push(w::BindGroupEntry { binding: 4 + i as u32, resource: w::BindingResource::Sampler(&smp[i]) });
+            }
+            let b = g.device.create_bind_group(&w::BindGroupDescriptor { label: None, layout: &g.bgl1, entries: &e });
+            // Groups of the white texture only (id 0) aren't kept by an
+            // id another texture could take: ids are never reused.
+            g.groups.insert(k, b.clone());
+            b
+        }
+    };
+    let [vx, vy, vw, vh, zn, zf] = s.viewport;
+    let (x, y, wd, ht) = g.rect(vx as f32, vy as f32, vw as f32, vh as f32);
+    if wd <= 0.0 || ht <= 0.0 {
+        return;
+    }
+    let (zn, zf) = (f32::from_bits(zn).clamp(0.0, 1.0), f32::from_bits(zf).clamp(0.0, 1.0));
+    let (sw, sh) = g.size;
+    let stream_buf = g.stream_buf.clone();
+    let own = |g: &Gpu, a: u32| g.bufs.get(&a).map(|b| b.buf.clone());
+    let vbuf = match vat {
+        At::Stream(o) => (stream_buf.clone(), o),
+        At::Own(a) => match own(g, a) {
+            Some(b) => (b, 0),
+            None => return,
+        },
+    };
+    let ibuf = match iat {
+        Some(At::Stream(o)) => Some((stream_buf.clone(), o)),
+        Some(At::Own(a)) => match own(g, a) {
+            Some(b) => Some((b, 0)),
+            None => return,
+        },
+        None => None,
+    };
+    let group0 = g.group0.clone();
+    let p = g.pass();
+    p.set_viewport(x, y, wd, ht, zn.min(zf), zf.max(zn));
+    p.set_scissor_rect(0, 0, sw, sh);
+    p.set_pipeline(&pipe);
+    p.set_bind_group(0, &group0, &[uo, lo]);
+    p.set_bind_group(1, &group, &[]);
+    p.set_vertex_buffer(0, vbuf.0.slice(vbuf.1..));
+    match ibuf {
+        Some((b, o)) => {
+            let fmt = if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 };
+            p.set_index_buffer(b.slice(o..), fmt);
+            p.draw_indexed(first..first + count_n, base, 0..1);
+        }
+        None => p.draw(first..first + count_n, 0..1),
+    }
+}
+
+fn u32s(v: &[u32]) -> Vec<u8> {
+    v.iter().flat_map(|x| x.to_le_bytes()).collect()
+}
+
+impl Gpu {
+    /// A static buffer's GPU copy (uploaded if it changed): None for a
+    /// dynamic one (its data streamed).
+    fn static_buffer(&mut self, at: u32, mem: u32, size: u32, usage: u32) -> Option<u32> {
+        if usage & 0x200 != 0 {
+            return None;
+        }
+        let dirty = res::with(at, |o| match o {
+            Obj::Vertices(b) | Obj::Indices(b) => std::mem::replace(&mut b.dirty, false),
+            _ => false,
+        })
+        .unwrap_or(false);
+        let have = self.bufs.get(&at).is_some_and(|b| b.size >= size as u64);
+        if dirty || !have {
+            if self.bufs.get(&at).is_some_and(|b| b.batch == self.batch) {
+                self.flush();
+            }
+            let size4 = (size as u64 + 3) & !3;
+            if !have {
+                let buf = self.device.create_buffer(&w::BufferDescriptor { label: None, size: size4.max(4), usage: w::BufferUsages::VERTEX | w::BufferUsages::INDEX | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+                self.bufs.insert(at, GBuf { buf, size: size4, batch: 0 });
+            }
+            let mut data = unsafe { mem::slice(mem, size) }.to_vec();
+            pad4(&mut data);
+            let b = &self.bufs[&at];
+            self.queue.write_buffer(&b.buf, 0, &data);
+        }
+        let batch = self.batch;
+        self.bufs.get_mut(&at).unwrap().batch = batch;
+        Some(at)
+    }
+}
+
+/// Clear: each rectangle (the viewport's if none) drawn over with the
+/// colour and the depth.
+pub fn clear(rects: &[(i32, i32, i32, i32)], flags: u32, argb: u32, z: f32) {
+    let (color, depth) = (flags & 1 != 0, flags & 2 != 0);
+    if !color && !depth {
+        return;
+    }
+    let mut g = GPU.lock().unwrap();
+    let Some(g) = g.as_mut() else { return };
+    g.room(256 * rects.len() as u64 + 256);
+    let c = device::color(argb);
+    let pipe = g.clear_pipeline(color, depth);
+    let mut b = Vec::new();
+    floats(&mut b, &c);
+    floats(&mut b, &[z.clamp(0.0, 1.0), 0.0, 0.0, 0.0]);
+    let at = g.uni.len() as u32;
+    g.uni.extend_from_slice(&b);
+    g.uni.resize(at as usize + 256, 0);
+    let group = g.clear_group.clone();
+    let rs: Vec<_> = rects.iter().map(|&(x0, y0, x1, y1)| g.rect(x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32)).collect();
+    let p = g.pass();
+    p.set_pipeline(&pipe);
+    p.set_bind_group(0, &group, &[at]);
+    for (x, y, wd, ht) in rs {
+        if wd < 1.0 || ht < 1.0 {
+            continue;
+        }
+        p.set_viewport(x, y, wd, ht, 0.0, 1.0);
+        p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
+        p.draw(0..3, 0..1);
+    }
+}
+
+/// Present: the batch submitted with the back buffer copied to the
+/// window (and read back for a shot).
+pub fn present() {
+    host::frame_tick();
+    let mut guard = GPU.lock().unwrap();
+    let Some(g) = guard.as_mut() else { return };
+    let frame = match g.surface.get_current_texture() {
+        w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
+        w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {
+            let (surface, device, config) = (&g.surface, &g.device, &g.config);
+            surface.configure(device, config);
+            None
+        }
+        _ => None,
+    };
+    let shot = g.shot.take();
+    let (pw, ph) = g.size;
+    let row = (pw * 4).div_ceil(256) * 256;
+    let readback = shot.as_ref().map(|_| g.device.create_buffer(&w::BufferDescriptor { label: Some("shot"), size: (row * ph) as u64, usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ, mapped_at_creation: false }));
+    let view = frame.as_ref().map(|f| f.texture.create_view(&Default::default()));
+    g.submit(|g, enc| {
+        if let Some(view) = &view {
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("present"),
+                color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::BLACK), store: w::StoreOp::Store } })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            p.set_pipeline(&g.blit);
+            p.set_bind_group(0, &g.blit_group, &[]);
+            p.draw(0..3, 0..1);
+        }
+        if let Some(b) = &readback {
+            enc.copy_texture_to_buffer(
+                w::TexelCopyTextureInfo { texture: &g.color, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
+                w::TexelCopyBufferInfo { buffer: b, layout: w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(ph) } },
+                w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+            );
+        }
+    });
+    if let Some(f) = frame {
+        g.queue.present(f);
+    }
+    if let (Some(path), Some(b)) = (shot, readback) {
+        let done = std::sync::Arc::new(AtomicBool::new(false));
+        let d2 = done.clone();
+        b.slice(..).map_async(w::MapMode::Read, move |_| d2.store(true, Ordering::SeqCst));
+        let _ = g.device.poll(w::PollType::wait_indefinitely());
+        if let (true, Ok(data)) = (done.load(Ordering::SeqCst), b.slice(..).get_mapped_range()) {
+            let mut px = Vec::with_capacity((pw * ph * 4) as usize);
+            for y in 0..ph {
+                px.extend_from_slice(&data[(y * row) as usize..][..(pw * 4) as usize]);
+            }
+            drop(data);
+            host::write_bmp(&path, pw, ph, &px, true);
+        }
+    }
+    if std::env::var_os("WC3RUN_FPS").is_some() {
+        static N: AtomicU64 = AtomicU64::new(0);
+        if N.fetch_add(1, Ordering::Relaxed) % 300 == 0 {
+            log::info!("wgpu: {} draws, {} batches a frame; {} pipelines, {} textures, {} static buffers", g.draws, g.batches, g.pipes.len(), g.texs.len(), g.bufs.len());
+        }
+    }
+    g.draws = 0;
+    g.batches = 0;
+    drop(guard);
+    host::pump_frame();
+}

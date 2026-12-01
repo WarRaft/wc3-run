@@ -16,37 +16,45 @@ use crate::gl;
 const IDENTITY: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
 
 #[derive(Clone, Copy, Default)]
-struct Light {
-    raw: [u32; 26],
-    on: bool,
+pub(super) struct Light {
+    pub(super) raw: [u32; 26],
+    pub(super) on: bool,
 }
 
-struct Dev {
-    at: u32,
-    width: u32,
-    height: u32,
-    world: [f32; 16],
-    view: [f32; 16],
-    proj: [f32; 16],
-    tex_m: [[f32; 16]; 8],
-    viewport: [u32; 6],
-    rs: HashMap<u32, u32>,
-    tss: [[u32; 32]; 8],
-    textures: [u32; 8],
-    lights: HashMap<u32, Light>,
-    material: [u32; 17],
-    fvf: u32,
-    stream: (u32, u32),
-    indices: (u32, u32),
-    back: u32,
-    depth: u32,
-    state_blocks: u32,
+pub(super) struct Dev {
+    pub(super) at: u32,
+    pub(super) width: u32,
+    pub(super) height: u32,
+    pub(super) world: [f32; 16],
+    pub(super) view: [f32; 16],
+    pub(super) proj: [f32; 16],
+    pub(super) tex_m: [[f32; 16]; 8],
+    pub(super) viewport: [u32; 6],
+    pub(super) rs: HashMap<u32, u32>,
+    pub(super) tss: [[u32; 32]; 8],
+    pub(super) textures: [u32; 8],
+    pub(super) lights: HashMap<u32, Light>,
+    pub(super) material: [u32; 17],
+    pub(super) fvf: u32,
+    pub(super) stream: (u32, u32),
+    pub(super) indices: (u32, u32),
+    pub(super) back: u32,
+    pub(super) depth: u32,
+    pub(super) state_blocks: u32,
 }
 
 static DEV: Mutex<Option<Dev>> = Mutex::new(None);
 
 fn with<R>(f: impl FnOnce(&mut Dev) -> R) -> R {
     f(DEV.lock().unwrap().as_mut().expect("a device"))
+}
+
+pub(super) fn with_dev<R>(f: impl FnOnce(&Dev) -> R) -> R {
+    f(DEV.lock().unwrap().as_ref().expect("a device"))
+}
+
+pub(super) fn try_with_dev<R>(f: impl FnOnce(&Dev) -> R) -> Option<R> {
+    DEV.lock().unwrap().as_ref().map(f)
 }
 
 /// The device object's address (one device).
@@ -95,7 +103,7 @@ fn tss_default(stage: usize, t: usize) -> u32 {
     }
 }
 
-fn rs(d: &Dev, s: u32) -> u32 {
+pub(super) fn rs(d: &Dev, s: u32) -> u32 {
     d.rs.get(&s).copied().unwrap_or_else(|| rs_default(s))
 }
 
@@ -117,7 +125,7 @@ fn write_m(at: u32, m: &[f32; 16]) {
     }
 }
 
-fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+pub(super) fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
     // Row-major a * b (D3D's order).
     let mut r = [0f32; 16];
     for i in 0..4 {
@@ -128,7 +136,7 @@ fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
     r
 }
 
-fn color(argb: u32) -> [f32; 4] {
+pub(super) fn color(argb: u32) -> [f32; 4] {
     [(argb >> 16 & 0xFF) as f32 / 255.0, (argb >> 8 & 0xFF) as f32 / 255.0, (argb & 0xFF) as f32 / 255.0, (argb >> 24) as f32 / 255.0]
 }
 
@@ -163,7 +171,8 @@ pub fn create(c: &mut Call) -> u64 {
         super::super::x87::direct3d();
     }
     log::info!("CreateDevice: behavior {:#x}, FPU control word now {:#x}", c.arg(4), super::super::x87::cw());
-    if let Err(e) = host::gl_create(hwnd) {
+    let made = if super::gpu::on() { super::gpu::create(hwnd) } else { host::gl_create(hwnd) };
+    if let Err(e) = made {
         log::error!("CreateDevice: {e}");
         return D3DERR_NOTAVAILABLE;
     }
@@ -610,6 +619,9 @@ fn prepare(base: u32, stride: u32) {
 }
 
 fn draw(kind: u32, start: u32, count: u32) {
+    if super::gpu::on() {
+        return super::gpu::draw(kind, count, super::gpu::Src::Stream { start });
+    }
     let (vb, stride) = with(|d| d.stream);
     let base = res::with(vb, |o| if let Obj::Vertices(b) = o { b.mem } else { 0 }).unwrap_or(0);
     if base == 0 {
@@ -620,7 +632,10 @@ fn draw(kind: u32, start: u32, count: u32) {
     gl::DrawArrays(mode, start as i32, n);
 }
 
-fn draw_indexed(kind: u32, start_index: u32, count: u32) {
+fn draw_indexed(kind: u32, min: u32, num: u32, start_index: u32, count: u32) {
+    if super::gpu::on() {
+        return super::gpu::draw(kind, count, super::gpu::Src::Indexed { min, num, start: start_index });
+    }
     let ((vb, stride), (ib, basev)) = with(|d| (d.stream, d.indices));
     let vbase = res::with(vb, |o| if let Obj::Vertices(b) = o { b.mem } else { 0 }).unwrap_or(0);
     let ibuf = res::with(ib, |o| if let Obj::Indices(b) = o { Some((b.mem, b.fvf_or_format)) } else { None }).flatten();
@@ -652,6 +667,19 @@ fn gl_check(at: &str) {
 fn clear(c: &mut Call) -> u64 {
     // (count, rects, flags, color, z, stencil)
     let (n, rects, flags, argb, z, stencil) = (c.arg(1), c.arg(2), c.arg(3), c.arg(4), f32_of(c.arg(5)), c.arg(6));
+    if super::gpu::on() {
+        let rects: Vec<(i32, i32, i32, i32)> = if n == 0 || rects == 0 {
+            let v = with(|d| d.viewport);
+            vec![(v[0] as i32, v[1] as i32, (v[0] + v[2]) as i32, (v[1] + v[3]) as i32)]
+        } else {
+            (0..n).map(|i| {
+                let r = |k: u32| unsafe { mem::read_u32(rects + 16 * i + 4 * k) } as i32;
+                (r(0), r(1), r(2), r(3))
+            }).collect()
+        };
+        super::gpu::clear(&rects, flags, argb, z);
+        return D3D_OK;
+    }
     let (h, s) = (with(|d| d.height), host::scale());
     let col = color(argb);
     gl::ClearColor(col[0], col[1], col[2], col[3]);
@@ -725,6 +753,10 @@ fn methods() -> Vec<Method> {
             D3D_OK
         })),
         ("Present", 5, m(|_| {
+            if super::gpu::on() {
+                super::gpu::present();
+                return D3D_OK;
+            }
             host::gl_swap();
             host::pump_frame();
             D3D_OK
@@ -947,11 +979,15 @@ fn methods() -> Vec<Method> {
             D3D_OK
         })),
         ("DrawIndexedPrimitive", 6, m(|c| {
-            draw_indexed(c.arg(1), c.arg(4), c.arg(5));
+            draw_indexed(c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5));
             D3D_OK
         })),
         ("DrawPrimitiveUP", 5, m(|c| {
             // (type, count, data, stride)
+            if super::gpu::on() {
+                super::gpu::draw(c.arg(1), c.arg(2), super::gpu::Src::Up { data: c.arg(3), stride: c.arg(4) });
+                return D3D_OK;
+            }
             prepare(c.arg(3), c.arg(4));
             let (mode, n) = prim(c.arg(1), c.arg(2));
             gl::DrawArrays(mode, 0, n);
@@ -959,6 +995,11 @@ fn methods() -> Vec<Method> {
         })),
         ("DrawIndexedPrimitiveUP", 9, m(|c| {
             // (type, min index, vertices, count, indices, index format, data, stride)
+            if super::gpu::on() {
+                let a = c.args();
+                super::gpu::draw(a[1], a[4], super::gpu::Src::IndexedUp { min: a[2], num: a[3], indices: a[5], wide: a[6] == 102, data: a[7], stride: a[8] });
+                return D3D_OK;
+            }
             prepare(c.arg(7), c.arg(8));
             let (mode, n) = prim(c.arg(1), c.arg(4));
             let kind = if c.arg(6) == 102 { 0x1405 } else { 0x1403 };

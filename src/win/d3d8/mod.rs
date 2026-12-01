@@ -8,6 +8,7 @@
 //! memory: GL reads them where they are.
 
 mod device;
+mod gpu;
 mod res;
 
 use super::*;

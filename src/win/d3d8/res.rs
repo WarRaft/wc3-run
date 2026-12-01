@@ -79,6 +79,8 @@ pub struct Buffer {
     pub fvf_or_format: u32,
     pub usage: u32,
     pub refs: u32,
+    /// Locked since the GPU's copy was made.
+    pub dirty: bool,
 }
 
 pub enum Obj {
@@ -127,12 +129,15 @@ fn release(at: u32) -> u64 {
         }
         objs.remove(&at)
     };
+    if matches!(gone, Some(Obj::Texture(_) | Obj::Vertices(_) | Obj::Indices(_))) {
+        super::gpu::forget(at);
+    }
     match gone {
         Some(Obj::Texture(t)) => {
             for l in t.levels {
                 heap::free(l.mem);
             }
-            if t.gl != 0 {
+            if t.gl != 0 && !super::gpu::on() {
                 crate::gl::DeleteTextures(1, &t.gl);
             }
         }
@@ -342,12 +347,16 @@ pub fn own_surface(cpu: &mut dyn Cpu, w: u32, h: u32, fmt: u32, usage: u32) -> u
 }
 
 pub fn create_buffer(cpu: &mut dyn Cpu, index: bool, size: u32, usage: u32, fvf_or_format: u32) -> u32 {
+    log::debug!("{} buffer: {size} bytes, usage {usage:#x}, {fvf_or_format:#x}", if index { "index" } else { "vertex" });
     let mut methods = resource(if index { 6 } else { 5 });
     methods.extend(vec![
         ("Lock", 5, m(|c| {
             // (offset, size, BYTE** data, flags)
             let p = with(c.arg(0), |o| match o {
-                Obj::Vertices(b) | Obj::Indices(b) => b.mem + c.arg(1),
+                Obj::Vertices(b) | Obj::Indices(b) => {
+                    b.dirty = true;
+                    b.mem + c.arg(1)
+                }
                 _ => 0,
             })
             .unwrap_or(0);
@@ -369,7 +378,7 @@ pub fn create_buffer(cpu: &mut dyn Cpu, index: bool, size: u32, usage: u32, fvf_
     ]);
     let v = vtable(cpu, if index { "IDirect3DIndexBuffer8" } else { "IDirect3DVertexBuffer8" }, methods);
     let (at, _) = object(v);
-    let b = Buffer { mem: heap::alloc(size.max(4)), size, fvf_or_format, usage, refs: 1 };
+    let b = Buffer { mem: heap::alloc(size.max(4)), size, fvf_or_format, usage, refs: 1, dirty: true };
     add(at, if index { Obj::Indices(b) } else { Obj::Vertices(b) });
     at
 }
