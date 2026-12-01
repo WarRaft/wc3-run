@@ -194,6 +194,9 @@ struct DrawCmd {
     count: u32,
     base: i32,
     viewport: [f32; 6],
+    /// Our water: the picture before it copied first (`scene`), for it to
+    /// see through.
+    water: bool,
 }
 
 enum Cmd {
@@ -243,6 +246,8 @@ struct Gpu {
     clear_shader: w::ShaderModule,
     clears: HashMap<(bool, bool), w::RenderPipeline>,
     shadow_view: w::TextureView,
+    /// The picture as it was before our water (what it sees through).
+    scene: w::Texture,
     shadow_layout: w::PipelineLayout,
     shadow_group: w::BindGroup,
     shadow_pass_group: w::BindGroup,
@@ -391,6 +396,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             },
             w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 2, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Comparison), count: None },
+            w::BindGroupLayoutEntry { binding: 3, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 4, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
         ],
     });
     let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
@@ -420,6 +427,18 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let s_buf = device.create_buffer(&w::BufferDescriptor { label: Some("shadow"), size: S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let compare_sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("shadow"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, compare: Some(w::CompareFunction::LessEqual), ..Default::default() });
     let shadow_pass_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("shadow pass"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() }] });
+    let scene = device.create_texture(&w::TextureDescriptor {
+        label: Some("scene under the water"),
+        size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: w::TextureDimension::D2,
+        format: COLOR,
+        usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    let scene_view = scene.create_view(&Default::default());
+    let scene_sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("scene"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, ..Default::default() });
     let shadow_group = device.create_bind_group(&w::BindGroupDescriptor {
         label: Some("shadow"),
         layout: &bgl2,
@@ -427,6 +446,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() },
             w::BindGroupEntry { binding: 1, resource: w::BindingResource::TextureView(&shadow_view) },
             w::BindGroupEntry { binding: 2, resource: w::BindingResource::Sampler(&compare_sampler) },
+            w::BindGroupEntry { binding: 3, resource: w::BindingResource::TextureView(&scene_view) },
+            w::BindGroupEntry { binding: 4, resource: w::BindingResource::Sampler(&scene_sampler) },
         ],
     });
     let uni_buf = device.create_buffer(&w::BufferDescriptor { label: Some("uniforms"), size: UNIFORMS, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
@@ -498,6 +519,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         clear_shader,
         clears: HashMap::new(),
         shadow_view,
+        scene,
         shadow_layout,
         shadow_group,
         shadow_pass_group,
@@ -588,7 +610,7 @@ impl Gpu {
                     }
                 }
             }
-            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+            let begin = |enc: &mut w::CommandEncoder| enc.begin_render_pass(&w::RenderPassDescriptor {
                 label: Some("batch"),
                 color_attachments: &[Some(w::RenderPassColorAttachment {
                     view: self.ms_view.as_ref().unwrap_or(&self.color_view),
@@ -604,9 +626,20 @@ impl Gpu {
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
-            });
+            }).forget_lifetime();
+            let mut p = begin(&mut enc);
             let (sw, sh) = self.size;
+            let mut was_water = false;
             for c in &cmds {
+                let water = matches!(c, Cmd::Draw(d) if d.water);
+                if water && !was_water {
+                    // The picture so far (resolved as its pass ends) is what
+                    // the water sees through.
+                    drop(p);
+                    enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
+                    p = begin(&mut enc);
+                }
+                was_water = water;
                 match c {
                     Cmd::Draw(d) => {
                         let [x, y, wd, ht, zn, zf] = d.viewport;
@@ -1402,6 +1435,8 @@ struct L { l: array<Light, 8> }
 @group(2) @binding(0) var<uniform> sh: S;
 @group(2) @binding(1) var smap: texture_depth_2d;
 @group(2) @binding(2) var scmp: sampler_comparison;
+@group(2) @binding(3) var scene: texture_2d<f32>;
+@group(2) @binding(4) var scene_s: sampler;
 
 // How much of the sun reaches a point (1 all): the shadow map compared
 // at 9 places around it, each filtered (a soft edge).
@@ -1492,84 +1527,121 @@ fn fog_factor(z: f32) -> f32 {
     }
 }
 
-// Our water (u.ex.x & 4): its surface's ripples of its own (waves summed
-// with moving noise, in the world: x, y the ground, z up; a tile is 128),
-// Fresnel (clear from above, a mirror at a grazing angle), the sun's
-// highlight (the first directional light, its shadow), the game's colour
-// of the water (shallow to deep, by the vertex) as its body.
+// Our water (u.ex.x & 4), seen through: the picture under it (copied as
+// its first draw came, `scene`) bent by its waves and darkened by its depth
+// (the game's: the vertices' alpha, shallow to deep), the map's colour of
+// the water (its texture's average by the vertices' colour) filling the
+// depth, the sky mirrored by Fresnel, the sun's glints, foam at the shore.
+// The waves: sharp ones (exp(sin - 1): narrow crests, wide troughs) in many
+// directions, each pushing the next; in the world (x, y the ground, z up; a
+// tile is 128).
+// An integer hash (sin's loses its bits at the world's thousands).
 fn whash(p: vec2f) -> f32 {
-    return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+    var h = bitcast<u32>(vec2i(p).x) * 1597334677u ^ bitcast<u32>(vec2i(p).y) * 3812015801u;
+    h = (h ^ (h >> 16u)) * 2246822519u;
+    h = h ^ (h >> 13u);
+    return f32(h) / 4294967295.0;
 }
 fn wnoise(p: vec2f) -> f32 {
     let i = floor(p);
     let f = fract(p);
-    // Quintic: no kink at the cells' edges (the slopes are what's seen).
     let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
     return mix(mix(whash(i), whash(i + vec2f(1.0, 0.0)), w.x), mix(whash(i + vec2f(0.0, 1.0)), whash(i + vec2f(1.0, 1.0)), w.x), w.y);
 }
-// The surface's height: noise at four scales (60 to 8 units), each drifting
-// its own way; a tile is 128.
-fn wheight(p: vec2f, t: f32) -> f32 {
-    // Each scale turned its own way (no grid lines up).
-    let r1 = mat2x2f(0.80, 0.60, -0.60, 0.80);
-    let r2 = mat2x2f(0.28, 0.96, -0.96, 0.28);
-    let r3 = mat2x2f(-0.50, 0.87, -0.87, -0.50);
+// The surface's slope (dh/dx, dh/dy) at p, and its height (0 to 1: the
+// crests near 1).
+fn wslope(p0: vec2f, t: f32) -> vec3f {
+    var p = p0;
+    var g = vec2f(0.0);
+    var angle = 0.0;
+    var freq = 6.2831853 / 90.0;
+    var speed = 1.6;
+    var weight = 1.0;
+    var total = 0.0;
     var h = 0.0;
-    h += 1.00 * wnoise(p / 70.0 + vec2f(t * 0.10, t * 0.06));
-    h += 0.45 * wnoise(r1 * p / 37.0 - vec2f(t * 0.17, -t * 0.12));
-    h += 0.22 * wnoise(r2 * p / 19.0 + vec2f(-t * 0.26, t * 0.21));
-    h += 0.08 * wnoise(r3 * p / 10.0 + vec2f(t * 0.37, t * 0.33));
-    return h;
+    for (var k = 0; k < 14; k++) {
+        let d = vec2f(sin(angle), cos(angle));
+        let x = dot(d, p) * freq + t * speed;
+        let wv = exp(sin(x) - 1.0);
+        let dx = wv * cos(x);
+        g += d * dx * freq * weight;
+        h += wv * weight;
+        total += weight;
+        // Each wave pushes the next (the crests gather).
+        p -= d * dx * weight * 6.0;
+        angle += 1232.399963;
+        freq *= 1.19;
+        speed *= 1.07;
+        weight *= 0.80;
+    }
+    return vec3f(g / total, h / total);
+}
+fn water_fog(i: Out) -> f32 {
+    if ((u.flags.x & 2u) == 0u) { return 1.0; }
+    var f = i.s.a;
+    if ((u.flags.z & 255u) != 0u) { f = fog_factor(i.fog); }
+    return clamp(f, 0.0, 1.0);
 }
 fn water(i: Out, vert: vec4f) -> vec4f {
-    // The water's colour: the game's texture's average (its smallest mip:
-    // the map's tint, none of its pattern) by the vertex's colour and alpha
-    // (shallow to deep).
-    let avg = textureSampleLevel(t0, s0, i.c0.xy, 16.0);
-    let base = vec4f(avg.rgb * vert.rgb, vert.a * avg.a);
     let t = f32(u.ex.y) / 1000.0;
-    let p = i.wpos.xy;
-    let e = 1.0;
-    let gx = (wheight(p + vec2f(e, 0.0), t) - wheight(p - vec2f(e, 0.0), t)) / (2.0 * e);
-    let gy = (wheight(p + vec2f(0.0, e), t) - wheight(p - vec2f(0.0, e), t)) / (2.0 * e);
-    // Slopes of a few tenths: the ripples catch the sky and the sun.
-    let nw = normalize(vec3f(-gx * 10.0, -gy * 10.0, 1.0));
-    // In the view's space, as the lights are.
+    // Waves of 4 units: slopes of a few tenths at the crests.
+    let wave = wslope(i.wpos.xy, t);
+    let g = wave.xy * 4.0;
+    // The crests: thin lines (where the waves meet and rise).
+    // Stronger here, weaker there (no scales repeating).
+    let patch = wnoise(i.wpos.xy / 260.0 + vec2f(t * 0.015, -t * 0.01)) * 0.6 + wnoise(i.wpos.xy / 110.0 - vec2f(t * 0.02, 0.0)) * 0.4;
+    let crest = smoothstep(0.42, 0.75, wave.z) * smoothstep(0.2, 0.8, patch);
+    // Light focused under them on the bottom (caustics): a second set,
+    // finer and slower.
+    let caus = smoothstep(0.45, 0.8, wslope(i.wpos.xy * 1.7 + vec2f(37.0, 11.0), t * 0.7).z) * smoothstep(0.15, 0.85, 1.0 - patch * 0.5);
+    let nw = normalize(vec3f(-g, 1.0));
     let pe = (u.wv * vec4f(i.wpos, 1.0)).xyz;
     let n = normalize((u.wv * vec4f(nw, 0.0)).xyz);
     let up = normalize((u.wv * vec4f(0.0, 0.0, 1.0, 0.0)).xyz);
     let v = normalize(-pe);
     let ndv = max(dot(n, v), 0.0);
     let fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
-    // The sky it mirrors: lighter to the horizon, tinted by the light.
-    let r = reflect(-v, n);
-    // The sky's light: the sun's colour and the ambient's (night dark).
+    // The light: the sun's colour and the ambient's (night dark).
     var light = vec3f(0.35);
     var sun = 99u;
     for (var k = 0u; k < 8u; k++) {
         if (lt.l[k].p.w == 3.0) { sun = k; light = lt.l[k].a.rgb + 0.6 * lt.l[k].d.rgb; break; }
     }
+    let avg4 = textureSampleLevel(t0, s0, i.c0.xy, 16.0);
+    // As much as the game lets through: its alpha by its texture's.
+    let depth = clamp(vert.a * avg4.a, 0.0, 1.0);
+    // Under it: the picture bent by the waves, more where deeper.
+    let size = vec2f(textureDimensions(scene));
+    let bend = (n.xy - up.xy * dot(n, up)) * vec2f(1.0, -1.0) * (0.004 + 0.03 * depth);
+    let under = textureSampleLevel(scene, scene_s, clamp(i.pos.xy / size + bend, vec2f(0.0), vec2f(1.0)), 0.0).rgb * (1.0 + caus * 0.5 * (1.0 - depth));
+    // The map's water colour fills the depth; the light it lets through.
+    // As the game's (it lets 1 - alpha through, unlit), red lost first.
+    let body = avg4.rgb * vert.rgb * (1.0 + crest * 0.45);
+    let through = clamp(vec3f(1.0) - depth * vec3f(1.15, 1.0, 0.9), vec3f(0.0), vec3f(1.0));
+    // The sky it mirrors.
+    let r = reflect(-v, n);
     let sky = mix(vec3f(0.80, 0.86, 0.92), vec3f(0.45, 0.58, 0.78), clamp(dot(r, up), 0.0, 1.0)) * light;
-    var col = mix(base.rgb, sky, fres);
-    var alpha = clamp(base.a + fres * 0.4, 0.0, 1.0);
-    for (var k = sun; k < 8u; k++) {
-        let l = lt.l[k];
+    var own = body * (1.0 - through) * (1.0 - fres) + sky * fres;
+    var cover = 1.0 - dot(through, vec3f(1.0 / 3.0)) * (1.0 - fres);
+    if (sun != 99u) {
+        let l = lt.l[sun];
         let ld = -l.dir.xyz;
         var lit = 1.0;
         if (sh.on.x != 0u) { lit = sunlit(i.wpos); }
         let h = normalize(ld + v);
-        // A sharp glint and a broad sheen; the ripples' sides facing the
-        // light lighter than the rest (seen from above, where Fresnel is
-        // little).
-        let ndh = max(dot(n, h), 0.0);
-        let spec = (pow(ndh, 400.0) * 3.0 + pow(ndh, 24.0) * 0.18) * lit;
-        let side = dot(n.xy - up.xy * dot(n, up), ld.xy);
-        col *= 1.0 + clamp(side, -0.3, 0.3) * 0.9;
-        col += spec * l.d.rgb;
-        alpha = clamp(alpha + spec, 0.0, 1.0);
-        break;
+        let spec = pow(max(dot(n, h), 0.0), 600.0) * 4.0 * lit;
+        own += spec * l.d.rgb;
     }
-    return vec4f(min(col, vec3f(1.0)), alpha);
+    // Foam where it's shallowest, broken by the waves and noise.
+    let shore = 1.0 - smoothstep(0.03, 0.22, depth);
+    let froth = smoothstep(0.45, 0.8, wnoise(i.wpos.xy / 9.0 + vec2f(t * 0.3, -t * 0.2)) * 0.7 + length(g) * 1.5);
+    let foam = shore * froth * step(0.002, depth);
+    own = mix(own, vec3f(0.85) * light, foam);
+    cover = max(cover, foam);
+    // Fog on its own light only: the picture under it has had its fog.
+    let f = water_fog(i);
+    let col = under * through * (1.0 - fres) * (1.0 - foam) + f * own + (1.0 - f) * u.fog_color.rgb * cover;
+    return vec4f(min(col, vec3f(1.0)), 1.0);
 }
 
 @fragment
@@ -1589,9 +1661,8 @@ fn fs(i: Out) -> @location(0) vec4f {
     }
     var cur = dd;
     var tmp = vec4f(0.0);
-    let ours = (u.ex.x & 4u) != 0u;
-    if (ours) { cur = water(i, dd); }
-    for (var s = 0u; s < 4u && !ours; s++) {
+    if ((u.ex.x & 4u) != 0u) { return water(i, dd); }
+    for (var s = 0u; s < 4u; s++) {
         let a = u.sa[s];
         let b = u.sb[s];
         let c = u.sc[s];
@@ -1936,6 +2007,8 @@ struct Snap {
     camera: [f32; 16],
     /// The first directional light's direction (in the world).
     sun: Option<[f32; 3]>,
+    /// Drawn as our water.
+    water: bool,
 }
 
 fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
@@ -2063,7 +2136,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         }
     }
     const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun }
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun, water }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -2422,7 +2495,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let caster = (shadows() && s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then_some(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip });
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)] }));
+    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water }));
 }
 
 /// The ground's bounds grown by vertices (their positions first).

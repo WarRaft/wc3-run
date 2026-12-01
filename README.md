@@ -638,6 +638,8 @@ textures, lights).
      as one, each's matrices in an array its instance index picks. Only
      neighbours, so the order (alpha blending) and the picture stay the
      game's.
+- **Cmd+Q in a game crashed** (SIGSEGV at 0x6bf on the main thread,
+  in the guest; crash.rs printed nothing): the quit should be clean.
 - **Water of our own** (not the game's picture: its water drawn by a
   shader of ours instead; `WC3RUN_WATER=0` and the map's `[graphics]
   water=0` give the game's back). The game's (1.26a;
@@ -653,25 +655,27 @@ textures, lights).
   texture. In order:
   1. (done) its draws known by their place (+0x75b31c among the return
      addresses on the guest's stack, `device::water_on_stack`; only if
-     the bytes before it are 1.26a's call), drawn by our water shader
-     (`gpu.rs`, `water()` in the common WGSL, `u.ex.x & 4`, the time in
-     `u.ex.y`; the lights given to it though the game draws it unlit):
-     ripples' normals of its own (waves summed with noise at a few
-     scales, moving), Fresnel (clear from above, a mirror at a grazing
-     angle), the sun's highlight (the shadows' sun, the first
-     directional light), the game's colours from the vertices by its
-     texture's average (its smallest mip: the map's tint, none of its
-     pattern). The ripples: noise of four scales (70 to 10 units, a
-     tile 128), quintic (no kinks at its cells), each scale turned and
-     drifting its own way; seen from above (little Fresnel) by a broad
-     sheen and their sides toward the light lighter;
-  2. the scene under it: the frame's colour and depth copied (resolved)
-     as the first water draw comes, so the water refracts the bottom
-     (moved by the ripples), takes its colour by the real depth under
-     it (light absorbed: clear shallows, deep blue), and foams where it
-     meets the shore and what stands in it;
-  3. reflections (the frame's recorded draws drawn again mirrored at
-     the water's height, half size, as the shadows' casters) and
-     caustics on the ground under the water.
+     the bytes before it are 1.26a's call), drawn by our shader
+     (`water()` in the common WGSL, `u.ex.x & 4`, the time in `u.ex.y`;
+     the lights given to it though the game draws it unlit).
+  2. (done) seen through: the batch's pass ends at the first water draw
+     of a run, the picture so far (resolved) copied to `scene`, the pass
+     begun again; the water reads it bent by its waves. The depth is the
+     game's own: its vertices' alpha by its texture's (what the game
+     lets through, `1 - alpha`), red lost first; the map's colour (the
+     texture's average, its smallest mip, by the vertices' colour) fills
+     it. Its waves: 14 sharp ones (`exp(sin - 1)`: narrow crests, wide
+     troughs) in turned directions, each pushing the next; seen from
+     above (Fresnel little) by their crests lighter and caustics on the
+     bottom under them, both broken up by slow large noise (else the
+     pattern repeats like scales). Fresnel to a sky tinted by the light,
+     the sun's glint (its shadow), foam where the game's depth is
+     least. Fog on its own light only (the picture under it has its
+     fog). Soft noise for ripples looked like mist: what tells water
+     from above is sharp lines and the bottom moving.
+  3. next: the depth under it for real (the depth buffer copied too) for
+     the shore's foam and colour; reflections (the frame's recorded
+     draws mirrored at the water's height, half size, as the shadows'
+     casters).
   Maps to try it on: `maps/WildForest` (a landscape with a lake), the
   melee maps' coasts.
