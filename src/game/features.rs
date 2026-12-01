@@ -4,9 +4,10 @@
 //! A map asks in a file of its own, `war3map.bni` (wc3-rs's build writes it
 //! from the project's `wc3.bni`), read as the game reads its `.txt` tables
 //! (`bni_rs::game`, the same reading as Game.dll's): `[features]`, a
-//! feature a line, `name=1`; `[graphics]`, `shadows=1|0` and
-//! `shadow_strength=` (0.2 to 0.8). It's read when the game opens the map's file
-//! (our CreateFileA: a `.w3x`, `.w3m`): the last opened is the game's (the
+//! feature a line, `name=1`; `[graphics]`, `shadows=1|0`,
+//! `shadow_strength=` (0.2 to 0.8) and `water=1|0` (ours or the game's).
+//! It's read when the game opens the map's file (our CreateFileA: a
+//! `.w3x`, `.w3m`): the last opened is the game's (the
 //! menus open maps to show them, and run no script; a game opens its map
 //! as it starts, and its features are set then). Every client of a game
 //! reads the same map, so has the same features; a map without the file is
@@ -69,6 +70,7 @@ pub struct Asked {
     pub features: Vec<String>,
     pub shadows: Option<bool>,
     pub shadow_strength: Option<f32>,
+    pub water: Option<bool>,
 }
 
 /// A map's `war3map.bni` read (as the game reads its tables).
@@ -81,7 +83,12 @@ pub fn parse(text: &[u8]) -> Asked {
         _ => None,
     });
     let shadow_strength = t.get("graphics", "shadow_strength", 0).and_then(|v| v.parse().ok());
-    Asked { features, shadows, shadow_strength }
+    let water = t.get("graphics", "water", 0).and_then(|v| match v {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
+    });
+    Asked { features, shadows, shadow_strength, water }
 }
 
 fn map_asks(path: &std::path::Path) -> Asked {
@@ -111,14 +118,14 @@ fn guest_str(s: &str) -> u32 {
 /// A map's file opened (kernel32's CreateFileA): its features the game's.
 pub fn map_opened(path: &std::path::Path) {
     let t = std::time::Instant::now();
-    let Asked { features: asked, shadows, shadow_strength } = map_asks(path);
+    let Asked { features: asked, shadows, shadow_strength, water } = map_asks(path);
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
-    crate::win::d3d8::set_map_graphics(shadows, shadow_strength);
-    static GRAPHICS: std::sync::Mutex<(Option<bool>, Option<f32>)> = std::sync::Mutex::new((None, None));
+    crate::win::d3d8::set_map_graphics(shadows, shadow_strength, water);
+    static GRAPHICS: std::sync::Mutex<(Option<bool>, Option<f32>, Option<bool>)> = std::sync::Mutex::new((None, None, None));
     let mut g = GRAPHICS.lock().unwrap();
-    if *g != (shadows, shadow_strength) {
-        *g = (shadows, shadow_strength);
-        log::info!("{}: its graphics: shadows {shadows:?}, strength {shadow_strength:?}", path.display());
+    if *g != (shadows, shadow_strength, water) {
+        *g = (shadows, shadow_strength, water);
+        log::info!("{}: its graphics: shadows {shadows:?}, strength {shadow_strength:?}, water {water:?}", path.display());
     }
     drop(g);
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();

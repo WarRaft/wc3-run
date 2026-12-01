@@ -83,6 +83,29 @@ pub fn set_map_graphics(shadows: Option<bool>, strength: Option<f32>) {
     MAP_STRENGTH.store(strength.map_or(0, |v| v.clamp(0.2, 0.8).to_bits()), Ordering::Relaxed);
 }
 
+/// The map's water of ours allowed (`[graphics] water`; 1 by default).
+static MAP_WATER: AtomicU32 = AtomicU32::new(1);
+
+/// The map's `[graphics] water` (`None`: allowed).
+pub fn set_map_water(on: Option<bool>) {
+    MAP_WATER.store(u32::from(on.unwrap_or(true)), Ordering::Relaxed);
+}
+
+/// Water of our own, now (`WC3RUN_WATER=0`: the game's, as the map's
+/// `[graphics] water=0`): its draws (`device`: the game's water renderer
+/// on the guest's stack) drawn by our shader, not the game's texture.
+pub fn water_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    on() && *ON.get_or_init(|| std::env::var("WC3RUN_WATER").map(|v| v != "0").unwrap_or(true)) && MAP_WATER.load(Ordering::Relaxed) != 0
+}
+
+/// The draw being made is the game's water (set by `device` before it).
+static WATER_DRAW: AtomicBool = AtomicBool::new(false);
+
+pub fn set_water_draw(on: bool) {
+    WATER_DRAW.store(on, Ordering::Relaxed);
+}
+
 /// Shadows of our own, now: possible, and the map's on.
 pub fn shadows() -> bool {
     shadows_on() && MAP_SHADOWS.load(Ordering::Relaxed) != 0
@@ -1469,6 +1492,86 @@ fn fog_factor(z: f32) -> f32 {
     }
 }
 
+// Our water (u.ex.x & 4): its surface's ripples of its own (waves summed
+// with moving noise, in the world: x, y the ground, z up; a tile is 128),
+// Fresnel (clear from above, a mirror at a grazing angle), the sun's
+// highlight (the first directional light, its shadow), the game's colour
+// of the water (shallow to deep, by the vertex) as its body.
+fn whash(p: vec2f) -> f32 {
+    return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
+}
+fn wnoise(p: vec2f) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    // Quintic: no kink at the cells' edges (the slopes are what's seen).
+    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    return mix(mix(whash(i), whash(i + vec2f(1.0, 0.0)), w.x), mix(whash(i + vec2f(0.0, 1.0)), whash(i + vec2f(1.0, 1.0)), w.x), w.y);
+}
+// The surface's height: noise at four scales (60 to 8 units), each drifting
+// its own way; a tile is 128.
+fn wheight(p: vec2f, t: f32) -> f32 {
+    // Each scale turned its own way (no grid lines up).
+    let r1 = mat2x2f(0.80, 0.60, -0.60, 0.80);
+    let r2 = mat2x2f(0.28, 0.96, -0.96, 0.28);
+    let r3 = mat2x2f(-0.50, 0.87, -0.87, -0.50);
+    var h = 0.0;
+    h += 1.00 * wnoise(p / 70.0 + vec2f(t * 0.10, t * 0.06));
+    h += 0.45 * wnoise(r1 * p / 37.0 - vec2f(t * 0.17, -t * 0.12));
+    h += 0.22 * wnoise(r2 * p / 19.0 + vec2f(-t * 0.26, t * 0.21));
+    h += 0.08 * wnoise(r3 * p / 10.0 + vec2f(t * 0.37, t * 0.33));
+    return h;
+}
+fn water(i: Out, vert: vec4f) -> vec4f {
+    // The water's colour: the game's texture's average (its smallest mip:
+    // the map's tint, none of its pattern) by the vertex's colour and alpha
+    // (shallow to deep).
+    let avg = textureSampleLevel(t0, s0, i.c0.xy, 16.0);
+    let base = vec4f(avg.rgb * vert.rgb, vert.a * avg.a);
+    let t = f32(u.ex.y) / 1000.0;
+    let p = i.wpos.xy;
+    let e = 1.0;
+    let gx = (wheight(p + vec2f(e, 0.0), t) - wheight(p - vec2f(e, 0.0), t)) / (2.0 * e);
+    let gy = (wheight(p + vec2f(0.0, e), t) - wheight(p - vec2f(0.0, e), t)) / (2.0 * e);
+    // Slopes of a few tenths: the ripples catch the sky and the sun.
+    let nw = normalize(vec3f(-gx * 10.0, -gy * 10.0, 1.0));
+    // In the view's space, as the lights are.
+    let pe = (u.wv * vec4f(i.wpos, 1.0)).xyz;
+    let n = normalize((u.wv * vec4f(nw, 0.0)).xyz);
+    let up = normalize((u.wv * vec4f(0.0, 0.0, 1.0, 0.0)).xyz);
+    let v = normalize(-pe);
+    let ndv = max(dot(n, v), 0.0);
+    let fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
+    // The sky it mirrors: lighter to the horizon, tinted by the light.
+    let r = reflect(-v, n);
+    // The sky's light: the sun's colour and the ambient's (night dark).
+    var light = vec3f(0.35);
+    var sun = 99u;
+    for (var k = 0u; k < 8u; k++) {
+        if (lt.l[k].p.w == 3.0) { sun = k; light = lt.l[k].a.rgb + 0.6 * lt.l[k].d.rgb; break; }
+    }
+    let sky = mix(vec3f(0.80, 0.86, 0.92), vec3f(0.45, 0.58, 0.78), clamp(dot(r, up), 0.0, 1.0)) * light;
+    var col = mix(base.rgb, sky, fres);
+    var alpha = clamp(base.a + fres * 0.4, 0.0, 1.0);
+    for (var k = sun; k < 8u; k++) {
+        let l = lt.l[k];
+        let ld = -l.dir.xyz;
+        var lit = 1.0;
+        if (sh.on.x != 0u) { lit = sunlit(i.wpos); }
+        let h = normalize(ld + v);
+        // A sharp glint and a broad sheen; the ripples' sides facing the
+        // light lighter than the rest (seen from above, where Fresnel is
+        // little).
+        let ndh = max(dot(n, h), 0.0);
+        let spec = (pow(ndh, 400.0) * 3.0 + pow(ndh, 24.0) * 0.18) * lit;
+        let side = dot(n.xy - up.xy * dot(n, up), ld.xy);
+        col *= 1.0 + clamp(side, -0.3, 0.3) * 0.9;
+        col += spec * l.d.rgb;
+        alpha = clamp(alpha + spec, 0.0, 1.0);
+        break;
+    }
+    return vec4f(min(col, vec3f(1.0)), alpha);
+}
+
 @fragment
 fn fs(i: Out) -> @location(0) vec4f {
     var tx = array<vec4f, 4>(
@@ -1486,7 +1589,9 @@ fn fs(i: Out) -> @location(0) vec4f {
     }
     var cur = dd;
     var tmp = vec4f(0.0);
-    for (var s = 0u; s < 4u; s++) {
+    let ours = (u.ex.x & 4u) != 0u;
+    if (ours) { cur = water(i, dd); }
+    for (var s = 0u; s < 4u && !ours; s++) {
         let a = u.sa[s];
         let b = u.sb[s];
         let c = u.sc[s];
@@ -1927,11 +2032,18 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         words(&mut u, x);
     }
     let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
+    // Our water: drawn unlit by the game, it still needs the lights (its
+    // sun's highlight, the sky's light).
+    let water = world && WATER_DRAW.load(Ordering::Relaxed);
     floats(&mut u, &d.world);
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1, 0, 0, 0]);
+    // ex: receives the sun's shadow (1), blended (2), our water (4); the
+    // time in ms (the water's waves).
+    static START: OnceLock<std::time::Instant> = OnceLock::new();
+    let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2, if water { ms } else { 0 }, 0, 0]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::new();
-    if lit {
+    if lit || water {
         for raw in &lights {
             let r = |i: usize| f32::from_bits(raw[i]);
             let view = &d.view;

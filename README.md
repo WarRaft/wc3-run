@@ -638,26 +638,40 @@ textures, lights).
      as one, each's matrices in an array its instance index picks. Only
      neighbours, so the order (alpha blending) and the picture stay the
      game's.
-- **Water** (wc3-run's own, as the sun's shadows; the map's
-  `[graphics]` to allow it, `water=` and how much it reflects). The
-  game's (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place, the
-  game's return addresses on the stack): a run of draws of one 128x128
-  texture (`Water00` to `44`, a frame of its animation a game frame),
-  FVF 0x152 (position, diffuse, one texture: the shallow-to-deep colour
-  and alpha by depth in the diffuse), blended, no depth written, after
-  the ground and most models; drawn from game.dll+0x75b31c through
-  +0x72f5ff (the terrain's draws: the ground from +0x748ea3, the fog of
-  war from +0x75edea) and +0x52643f (every model's draw). The game's
-  picture stays under ours; in order:
-  1. the draws known by their place (a probe at +0x75b31c marking the
-     calls it makes), not by their textures;
-  2. Fresnel and the sun's highlight: more mirror at a grazing angle,
-     ripples' normals from the animated texture's light (or noise), the
-     sun the shadows' (the first directional light);
-  3. reflections: the frame's recorded draws (as the shadows' casters)
-     drawn again mirrored at the water's height into a half-size
-     texture, read by the water at its pixel, moved by the ripples;
-  4. the shore: the water's alpha faded by the depth under it (the
-     depth buffer resolved from its samples).
+- **Water of our own** (not the game's picture: its water drawn by a
+  shader of ours instead; `WC3RUN_WATER=0` and the map's `[graphics]
+  water=0` give the game's back). The game's (1.26a;
+  `WC3RUN_DRAWDUMP=<frame>` names each draw's place, the game's return
+  addresses on the stack): a run of draws of one 128x128 texture
+  (`Water00` to `44`, a frame of its animation a game frame), FVF 0x152
+  (position, diffuse, one texture: the shallow-to-deep colour and alpha
+  by depth in the diffuse), blended, no depth written, after the ground
+  and most models; drawn from game.dll+0x75b31c through +0x72f5ff (the
+  terrain's draws: the ground from +0x748ea3, the fog of war from
+  +0x75edea) and +0x52643f (every model's draw). Ours keeps the game's
+  surface (where water is, its height) and its colours, and none of its
+  texture. In order:
+  1. (done) its draws known by their place (+0x75b31c among the return
+     addresses on the guest's stack, `device::water_on_stack`; only if
+     the bytes before it are 1.26a's call), drawn by our water shader
+     (`gpu.rs`, `water()` in the common WGSL, `u.ex.x & 4`, the time in
+     `u.ex.y`; the lights given to it though the game draws it unlit):
+     ripples' normals of its own (waves summed with noise at a few
+     scales, moving), Fresnel (clear from above, a mirror at a grazing
+     angle), the sun's highlight (the shadows' sun, the first
+     directional light), the game's colours from the vertices by its
+     texture's average (its smallest mip: the map's tint, none of its
+     pattern). The ripples: noise of four scales (70 to 10 units, a
+     tile 128), quintic (no kinks at its cells), each scale turned and
+     drifting its own way; seen from above (little Fresnel) by a broad
+     sheen and their sides toward the light lighter;
+  2. the scene under it: the frame's colour and depth copied (resolved)
+     as the first water draw comes, so the water refracts the bottom
+     (moved by the ripples), takes its colour by the real depth under
+     it (light absorbed: clear shallows, deep blue), and foams where it
+     meets the shore and what stands in it;
+  3. reflections (the frame's recorded draws drawn again mirrored at
+     the water's height, half size, as the shadows' casters) and
+     caustics on the ground under the water.
   Maps to try it on: `maps/WildForest` (a landscape with a lake), the
   melee maps' coasts.

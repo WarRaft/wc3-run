@@ -975,6 +975,7 @@ fn methods() -> Vec<Method> {
         ("SetCurrentTexturePalette", 2, m(|_| D3D_OK)),
         ("GetCurrentTexturePalette", 2, None),
         ("DrawPrimitive", 4, m(|c| {
+            super::gpu::set_water_draw(super::gpu::water_on() && water_on_stack(c.esp));
             if super::gpu::dumping() {
                 super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
             }
@@ -982,6 +983,7 @@ fn methods() -> Vec<Method> {
             D3D_OK
         })),
         ("DrawIndexedPrimitive", 6, m(|c| {
+            super::gpu::set_water_draw(super::gpu::water_on() && water_on_stack(c.esp));
             if super::gpu::dumping() {
                 super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
             }
@@ -989,6 +991,7 @@ fn methods() -> Vec<Method> {
             D3D_OK
         })),
         ("DrawPrimitiveUP", 5, m(|c| {
+            super::gpu::set_water_draw(super::gpu::water_on() && water_on_stack(c.esp));
             if super::gpu::dumping() {
                 super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
             }
@@ -1003,6 +1006,7 @@ fn methods() -> Vec<Method> {
             D3D_OK
         })),
         ("DrawIndexedPrimitiveUP", 9, m(|c| {
+            super::gpu::set_water_draw(super::gpu::water_on() && water_on_stack(c.esp));
             if super::gpu::dumping() {
                 super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
             }
@@ -1071,4 +1075,18 @@ fn methods() -> Vec<Method> {
         ("DrawTriPatch", 4, None),
         ("DeletePatch", 2, None),
     ]
+}
+
+/// Whether the game's water renderer is drawing (1.26a: its return
+/// address, game.dll+0x75b31c, on the guest's stack within 48 words):
+/// our water's draws (`gpu::water_on`).
+fn water_on_stack(esp: u32) -> bool {
+    static AT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    let at = *AT.get_or_init(|| {
+        // Only where the bytes before it are the call 1.26a has.
+        let Some(base) = crate::loader::find("game.dll") else { return 0 };
+        let a = base + 0x75_b31c;
+        if crate::mem::readable(a - 5, 5) && unsafe { *((a - 5) as usize as *const u8) } == 0xE8 { a } else { 0 }
+    });
+    at != 0 && (0..48).any(|k| unsafe { crate::mem::read_u32(esp + 4 * k) } == at)
 }
