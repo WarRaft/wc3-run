@@ -23,7 +23,7 @@ LEGO Island, FUEL, Touhou decompilations; their tool:
   own (Floor's and Add's arguments in EAX, ECX) where the game's 1,300
   callers pass plain `__fastcall`. What `wc3-run contract` finds across
   functions (conventions of their own, ECX kept across a call) is then the
-  compiler's within one file (not checked yet).
+  compiler's within one file: see "One file is seen whole" below.
 - The options found (Random_Next, the software floats): **`/O2 /GS-`** (no
   security cookie in these; others in Game.dll have `/GS`'s cookie, so it
   differs by file). Everything matched with `/GL` matches without it, and
@@ -39,6 +39,16 @@ register known to be 0) and the loop head's 7-byte `lea esp, [esp]` are
 SP1's code generator, the RTM's (14.00.50727.42) gives `mov esi, 10h`
 and `jmp short` + `lea ecx, [ecx]` for every form and option. Everything
 matched with the RTM matches with SP1 too.
+
+Builds after SP1 can't be had. The public updates of VS2005 SP1 (Microsoft
+Update Catalog: KB937061, KB947738, KB971090, KB971023, KB2538218,
+KB2548826, KB2938803, and the Vista update KB932232) change ATL, MFC, the
+CRT, `pgort.lib` and the IDE; none has c1, c1xx, c2 or cl. The compiler's
+hotfixes were given only through Microsoft's support: c2.dll
+14.0.50727.881 (May 2007), .3080 (November 2008, `/Ot`: a compare after
+`xor` dropped), .4025 (March 2009, C1063), .4029 (April 2009, LNK1103,
+c1 and c1xx too); none found on archive.org or in archaic-msvc. The Rich
+header's build (50727) can't tell them from SP1's .762.
 
 [Drahsid/ffxiv_msvc8.0sp1](https://github.com/Drahsid/ffxiv_msvc8.0sp1)
 (VC++ 2005 SP1 extracted unchanged from VS2005 Professional's discs and
@@ -216,6 +226,22 @@ Rust fails it).
   computes a's mantissa first into EDX, b's into EAX; written a's first,
   MSVC gives a's EAX; written b's first, the registers are the original's,
   the order not (6 bytes). The same with `/GL` and without.
+- **One file is seen whole** (without `/GL`): a call to a function defined
+  in the same file, before or after the caller, knows which registers the
+  callee touches. A callee leaving EDX alone gets the caller's value kept
+  in EDX across the call (`call Leaf; mov ecx, edx`), where an external one
+  makes it saved in ESI. A function of only `__asm` is looked into too
+  (`mov eax, 1` alone: EDX kept). A `static` callee gets a convention of
+  its own (its argument in EAX). So a caller matches only with its callees
+  where the original's were: in its own file or in another.
+- **The neighbours don't change a function's own code**: Add, Sub, Floor
+  and Frac give the same bytes alone in the file (their callees, Clz and
+  Sub, in another file) as with everything, and the file in Game.dll's
+  order (Clz, ToInt, ToIntSaturated, IntPow, Isqrt, Mul, Sub, Add,
+  Reciprocal, Floor, Trunc, Frac, Round, FromInt, ..., Div) gives the same
+  bytes as ours. Add's and Sub's only callee, Clz, is `__asm` in the
+  original too (its frame `push ebp; mov ebp, esp`, `bsr edx, [ebp-4]`);
+  `_BitScanReverse` gives other code (and is inlined).
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
