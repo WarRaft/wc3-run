@@ -1,5 +1,6 @@
 // Random_Next (game.dll 1.26a +0x11390): the same bytes as the original
-// (cl.exe 14.00.50727.42 /O2 /GL /GS-, link /LTCG; relocations aside).
+// (cl.exe 14.00.50727.762, VC2005 SP1, /O2 /GL /GS-, link /LTCG; the RTM
+// .42 gives the same; relocations aside).
 // The declarations in the order b, a, d, c and the subtractions of b and a
 // as statements of their own are what made the registers the same.
 // Built for the host too (host.h): the Rust replacement checked against it.

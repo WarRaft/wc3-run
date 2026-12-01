@@ -27,9 +27,25 @@ LEGO Island, FUEL, Touhou decompilations; their tool:
 
 ## The compiler
 
-[widberg/msvc8.0](https://github.com/widberg/msvc8.0): Visual Studio 2005
-Professional's VC, portable (cl.exe **14.00.50727.42**, the RTM build),
-cloned at `$MSVC8` (default `/Volumes/TrascendSSD/Work/tools/msvc8.0`).
+**Visual C++ 2005 SP1** (cl.exe **14.00.50727.762**): Game.dll's. The Rich
+header gives only the build, 50727, the RTM's and SP1's both; Isqrt told
+them apart: its loop counter `lea esi, [ecx+10h]` (a constant from a
+register known to be 0) and the loop head's 7-byte `lea esp, [esp]` are
+SP1's code generator, the RTM's (14.00.50727.42) gives `mov esi, 10h`
+and `jmp short` + `lea ecx, [ecx]` for every form and option. Everything
+matched with the RTM matches with SP1 too.
+
+[Drahsid/ffxiv_msvc8.0sp1](https://github.com/Drahsid/ffxiv_msvc8.0sp1)
+(VC++ 2005 SP1 extracted unchanged from VS2005 Professional's discs and
+KB926601, for the FFXIV 1.23b matching decompilation), cloned at `$MSVC8`
+(default `/Volumes/TrascendSSD/Work/tools/msvc8.0sp1`). c1, c1xx and c2
+carry no signature (VS2005 signed them only through its MSI): they're the
+same bytes as an independent copy's,
+[archaic-msvc/msvc800_sp1](https://github.com/archaic-msvc/msvc800_sp1)
+(all 12 common binaries, SHA-256; the cross-check OpenSro's toolchain
+script makes). cl.exe and link.exe are signed. The RTM,
+[widberg/msvc8.0](https://github.com/widberg/msvc8.0) (`MSVC8=.../msvc8.0`),
+was used first.
 Run under Wine (`Wine Devel.app`): its **real** binary is
 `Contents/Resources/wine/bin/wine` (`Contents/MacOS/wine` is a launcher that
 can't open a relative path), and `WINEDLLOVERRIDES="mscoree,mshtml="` (else
@@ -69,7 +85,7 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_Div | +0x6efe10 | **the same** (55): b a pointer, its reciprocal made in b's own argument slot |
 | SoftFloat_ToIntSaturated | +0x6eec70 | **the same** (98): the shift and the sign `__fastcall` helpers of another file (`softfloat_int.cpp`) |
 | SoftFloat_ToInt | +0x6eec20 | near (35 of 80): its sign's registers (`mov ecx, esi; sar ecx, 31; mov edx, eax`) not found |
-| SoftFloat_Isqrt | +0x6eed10 | near (18 of 57 bytes): `lea esi, [ecx+10h]` for the counter (see below) |
+| SoftFloat_Isqrt | +0x6eed10 | near (9 of 57 bytes with SP1, 18 with the RTM): the loop's first two instructions in the other order |
 | SoftFloat_Floor, Mul, Add | | drafts |
 
 `tests/matching.rs` checks the Rust against the matched ones built for the
@@ -112,15 +128,11 @@ Rust fails it).
   `CFloat r` doesn't).
 - **What's returned decides the registers**: Div returns `out` itself
   after Mul (`mov eax, esi`), not Mul's result: `Mul(...); return out;`.
-- **Not found yet**: Isqrt's loop counter is `lea esi, [ecx+10h]` (16 from
-  ECX, zeroed just before for rem; 3 bytes, the loop head aligned by a
-  7-byte `lea esp, [esp]`) where ours is `mov esi, 10h`; and the loop's
-  instructions are scheduled differently. No form tried (counters up,
-  down, unsigned, declaration orders) nor option (/O1, /Os, /Ox, /Oy-,
-  /arch:SSE, /fp:fast, /Gr, /EHsc, /Zi) gives it. Possibly Visual C++ 2005
-  SP1 (14.00.50727.762, the same build number 50727 in the Rich header):
-  its code generator isn't widberg's RTM; it ships in the Windows SDK
-  Update for Windows Vista.
+- **Isqrt**: SP1 gives its counter and alignment; the loop still starts
+  `add ecx, ecx; mov edi, edx` where the original has `mov edi, edx; add
+  ecx, ecx` (v's top bits taken first). Forms tried (the top bits in a
+  variable first, `|` or `+`, statements apart, `* 4`, rem as the unused
+  first argument, counters up and down, declaration orders): not it.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
