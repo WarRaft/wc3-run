@@ -13,3 +13,6 @@
 @SoftFloat_Reciprocal@8 6f6ef100 SoftFloat_Reciprocal
 @SoftFloat_Isqrt@8 6f6eed10 SoftFloat_Isqrt
 @SoftFloat_Div@12 6f6efe10 SoftFloat_Div
+@SoftFloat_Sub@12 6f6eeef0 SoftFloat_Sub
+@SoftFloat_Frac@8 6f6ef2d0 SoftFloat_Frac
+@SoftFloat_Round@8 6f6ef330 SoftFloat_Round

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Every matched function at once: matching/src/*.cpp (but host.cpp)
-# compiled with /GL and linked with /LTCG into a test DLL, each line of
+# compiled (/O2 /GS-, no /GL: Game.dll's) and linked into a test DLL, each line of
 # matching/functions.txt (symbol, Game.dll address, name) compared with the
 # original: the same bytes (relocations aside, a call's target the same
 # function: the test DLL's symbol at that address the one listed for the
@@ -10,14 +10,14 @@ import os, re, struct, subprocess, sys, difflib
 here = os.path.dirname(os.path.abspath(__file__))
 src = os.path.join(here, 'src')
 dll = sys.argv[1]
-flags = next((a for a in sys.argv[2:] if a != '-v'), '/O2 /GL /GS-')
+flags = next((a for a in sys.argv[2:] if a != '-v'), '/O2 /GS-')
 funcs = [l.split() for l in open(os.path.join(here, 'functions.txt')) if l.strip() and not l.startswith('#')]
 build = os.path.join(here, 'build')
 os.makedirs(build, exist_ok=True)
 for f in os.listdir(build):
     os.remove(os.path.join(build, f))
 srcs = [f for f in sorted(os.listdir(src)) if f.endswith('.cpp') and f != 'host.cpp']
-cmd = f'cd "{build}" && "{here}/cl.sh" /c {flags} /I "Z:{src}" ' + ' '.join(f'"Z:{src}/{s}"' for s in srcs) + f' && "{here}/link.sh" /DLL /LTCG /NOENTRY /NODEFAULTLIB /MAP:m.map /OUT:m.dll *.obj'
+cmd = f'cd "{build}" && "{here}/cl.sh" /c {flags} /I "Z:{src}" ' + ' '.join(f'"Z:{src}/{s}"' for s in srcs) + f' && "{here}/link.sh" /DLL /NOENTRY /NODEFAULTLIB /MAP:m.map /OUT:m.dll *.obj'
 r = subprocess.run(['sh', '-c', cmd], capture_output=True, text=True)
 if not os.path.exists(os.path.join(build, 'm.dll')):
     sys.exit(r.stdout[-2000:] + r.stderr[-2000:])

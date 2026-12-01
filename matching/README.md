@@ -15,15 +15,20 @@ LEGO Island, FUEL, Touhou decompilations; their tool:
 - Its Rich header: **Visual C++ 2005**, cl.exe and link.exe build 50727
   (`8.0.50727`), 450 C++ objects, 53 C ones, MASM 8 objects, and some
   Visual C++ 6 objects (build 9044, 8447: third-party libraries).
-- **Link-time code generation** (`/GL` at compile, `/LTCG` at link): the
-  linker, seeing every caller, gives functions conventions of its own
-  (Game.dll's vectors in ESI and EBX, a loop's counter kept in ECX across a
-  call it knows leaves ECX alone: `wc3-run contract`). A function whose
-  address is taken (a native's, a vtable's, an exported table's) keeps its
-  declared convention.
-- The options found (Random_Next, the software floats): **`/O2 /GL /GS-`**
-  (no security cookie in these; others in Game.dll have `/GS`'s cookie, so
-  it differs by file).
+- **No link-time code generation**: an object compiled with `/GL` is
+  listed in the Rich header as `Utc1400_LTCG_CPP` (id `0x72`; the test
+  DLL's are), a plain one as `Utc1400_CPP` (`0x6e`): Game.dll lists 450 of
+  `0x6e`, none of `0x71`-`0x76` (LTCG, profile-guided). Built with `/GL`,
+  the linker sees every caller and gives a function a convention of its
+  own (Floor's and Add's arguments in EAX, ECX) where the game's 1,300
+  callers pass plain `__fastcall`. What `wc3-run contract` finds across
+  functions (conventions of their own, ECX kept across a call) is then the
+  compiler's within one file (not checked yet).
+- The options found (Random_Next, the software floats): **`/O2 /GS-`** (no
+  security cookie in these; others in Game.dll have `/GS`'s cookie, so it
+  differs by file). Everything matched with `/GL` matches without it, and
+  ToIntSaturated's helpers inline from the same file in any form (with
+  `/GL` only from another file).
 
 ## The compiler
 
@@ -55,19 +60,19 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 ## The files
 
 - `src/*.cpp`: functions written again; `src/zz_keep.cpp`: their addresses
-  taken in an exported table (so `/LTCG` keeps the conventions the game's
-  callers have) and the data they read; `src/host.h`, `src/host.cpp`: the
+  taken in an exported table (so the linker keeps them) and the data they
+  read; `src/host.h`, `src/host.cpp`: the
   same sources built for the host by `build.rs` (`WC3RUN_HOST`: what MSVC
   has and clang hasn't, `_rotl`), called by `tests/matching.rs`.
 - `functions.txt`: each function matched or being matched: the symbol the
   sources give it, its Game.dll address, its name in `symbols/`.
-- `match.py <game.dll> [-v]`: every function at once (compiled with `/GL`,
-  linked with `/LTCG` into a test DLL), each against the original: `THE
+- `match.py <game.dll> [-v]`: every function at once (compiled, linked
+  into a test DLL), each against the original: `THE
   SAME`, or how many bytes differ (`-v`: the two disassemblies side by
   side).
 - `forms.py <dir> <Name> <forms.json>`: forms of a software float written
   as folders for `variants.py`, each with the real sources around it
-  (what `/LTCG` sees in `match.py`'s build), only `SoftFloat_<Name>`
+  (as `match.py`'s build has them), only `SoftFloat_<Name>`
   replaced.
 - `variants.py <game.dll> <address> <dir> [flags;...] [length]`: forms of
   one function (each a folder: its `.cpp` or `.c`, a `stub.cpp`, its `SYMBOL`) under
@@ -87,18 +92,21 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_Trunc | +0x6ef290 | **the same** (52) |
 | SoftFloat_Reciprocal | +0x6ef100 | **the same** (98): the step between two entries an inlined helper (`Lerp`) |
 | SoftFloat_Div | +0x6efe10 | **the same** (55): b a pointer, its reciprocal made in b's own argument slot |
-| SoftFloat_ToIntSaturated | +0x6eec70 | **the same** (98): the shift and the sign `__fastcall` helpers of another file (`softfloat_int.cpp`) |
+| SoftFloat_ToIntSaturated | +0x6eec70 | **the same** (98): the shift and the sign `__fastcall` helpers, inlined |
 | SoftFloat_ToInt | +0x6eec20 | **the same** (80, SP1): the bits copied into a second local for the sign, one expression |
 | SoftFloat_Isqrt | +0x6eed10 | **the same** (57, SP1 only): the argument copied into a local |
 | SoftFloat_Mul | +0x6eee20 | **the same** (203, SP1): the exponents declared before the mantissas, the result's exponent computed first in the branch |
 | SoftFloat_Floor | +0x6ef170 | the first 0x34 bytes (the positive path and the copy sharing one store of `v`); left: the negative path's result in `v`'s register, not `e`'s |
 | SoftFloat_Add | +0x6ef000 | near (7 of 256 bytes, SP1): shared exits by `goto`, the exponents' difference first, the mantissas' signs in one expression, `ea = eb` before the shift; left: one instruction scheduled one place off (`mov ecx, ebp`), and EAX/EDX swapped on the exit giving b |
+| SoftFloat_Sub | +0x6eeef0 | near (6 of 262): Add's code with b's sign flipped as it's read (an inlined Add gives the same); left: a's and b's mantissas computed in the other order (their registers the original's only so) |
+| SoftFloat_Frac | +0x6ef2d0 | **the same** (81): Sub of the integer part |
+| SoftFloat_Round | +0x6ef330 | **the same** (32): Floor of Add's result, `out` returned |
 
 `tests/matching.rs` checks the Rust against the matched ones built for the
 host (`host.cpp`: `__fastcall`, `__int64`, the `bsr` asm made portable by
 `host.h`): Random_Next on 2,000,000 states; Reciprocal (Game.dll's own
 table, read from the game's `game.dll` when it's there), FromInt, Trunc,
-IntPow, Clz, ToInt, ToIntSaturated, Isqrt, Mul, Div on 4,000,000 values and the edges (a constant changed in the
+IntPow, Clz, ToInt, ToIntSaturated, Isqrt, Mul, Div, Add, Sub, Frac on 4,000,000 values and the edges (a constant changed in the
 Rust fails it).
 
 ## What makes the bytes the same (learnt)
@@ -114,9 +122,9 @@ Rust fails it).
   0x7e800000` as one expression in that order, not split.
 - **Loops**: `do { } while (--i)` gives `sub; jne` at the end; MSVC aligns
   a loop's head with filler (`lea esp, [esp]`, `lea ecx, [ecx]`).
-- **`/LTCG` renames conventions** of what it sees whole: a function with
-  one caller got `this` in EBX. Take the address (`zz_keep.cpp`) to keep
-  the declared one.
+- **`/LTCG` renames conventions** of what it sees whole (with `/GL`, not
+  Game.dll's): a function with one caller got `this` in EBX. Taking the
+  address (`zz_keep.cpp`) kept the declared one.
 - **A `__fastcall` helper inlined** keeps its argument registers: ToInt's
   end (`mov ecx, esi; sar ecx, 31; mov edx, eax; mov eax, ecx; xor eax, edx;
   sub eax, ecx`) is a sign applied by an inlined function whose arguments
@@ -200,6 +208,14 @@ Rust fails it).
   addresses, `/LTCG` gives both its own convention (arguments in EAX and
   ECX) and inlines ToInt: the game's callers were outside `/LTCG`. Callers
   in an object without `/GL` give the same bytes as the taken addresses.
+- **Sub is Add with b negated** (+0x6eeef0, 1074 callers): both read at
+  the top, b's bits flipped (`xor esi, 80000000h`) and kept for the exits,
+  which are shared (`goto`, as Add's). `static __forceinline` Add called
+  with a negated copy of b gives the very same code as Add's body written
+  in place. Left, as in Add, EAX and EDX the other way: the original
+  computes a's mantissa first into EDX, b's into EAX; written a's first,
+  MSVC gives a's EAX; written b's first, the registers are the original's,
+  the order not (6 bytes). The same with `/GL` and without.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes

@@ -462,6 +462,11 @@ name = "g_RealZero"
 about = "0.0, the natives' zero."
 
 [[global]]
+at = 0x6FAAE4D0
+name = "g_RealHalf"
+about = "0.5 (SoftFloat_Round adds it). Set by an initializer."
+
+[[global]]
 at = 0x6FAAE47C
 name = "g_SqrtEpsilon"
 about = "0.001: SquareRoot's argument nearer zero than this is zero (Atan2, Pow use it too)."

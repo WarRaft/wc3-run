@@ -15,6 +15,9 @@ unsafe extern "C" {
     fn matched_isqrt(v: u32) -> u32;
     fn matched_mul(a: u32, b: u32) -> u32;
     fn matched_div(a: u32, b: u32, table: *const u32) -> u32;
+    fn matched_add(a: u32, b: u32) -> u32;
+    fn matched_sub(a: u32, b: u32) -> u32;
+    fn matched_frac(a: u32) -> u32;
 }
 
 /// Game.dll's reciprocal table (1025 entries at +0x9774c8), when the game
@@ -64,6 +67,11 @@ fn software_floats_are_the_matched_ones() {
         let ours_div = if a == b { 0x3F80_0000 } else { softfloat::mul(a, r(b)) };
         assert_eq!(ours_div, unsafe { matched_div(a, b, table.as_ptr()) }, "div {a:#x} {b:#x}");
         assert_eq!(softfloat::to_int_saturated(a) as i32, unsafe { matched_to_int_saturated(a) }, "to_int_saturated {a:#x}");
+        // b's exponent near a's too, so the mantissas meet.
+        let c = if i % 3 == 0 { b } else { (a & 0x7F80_0000) ^ (b & 0x807F_FFFF) ^ (b & 0x0180_0000) };
+        assert_eq!(softfloat::add(a, c), unsafe { matched_add(a, c) }, "add {a:#x} {c:#x}");
+        assert_eq!(softfloat::sub(a, c), unsafe { matched_sub(a, c) }, "sub {a:#x} {c:#x}");
+        assert_eq!(strings::frac(a), unsafe { matched_frac(a) }, "frac {a:#x}");
     }
 }
 

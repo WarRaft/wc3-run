@@ -1,17 +1,33 @@
 // The software floats (game.dll 1.26a +0x6eec00 ...): IEEE single bits
 // computed with integers, the same on any CPU. Written again to match the
 // original byte for byte (see functions.txt for which do).
+#ifdef WC3RUN_HOST
+#include "host.h"
+#endif
+
 struct CFloat {
     unsigned int bits;
 };
 
 extern "C" {
 
-extern CFloat g_RealZero, g_RealMinusOne;
+extern CFloat g_RealZero, g_RealMinusOne, g_RealHalf;
 extern unsigned int SoftFloat_ReciprocalTable[];
-// softfloat_int.cpp
-unsigned int __fastcall SoftFloat_ShiftBy(unsigned int m, int s);
-int __fastcall SoftFloat_WithSign(int x, unsigned int v);
+// SoftFloat_ToIntSaturated's helpers, inlined: they keep the registers
+// their __fastcall arguments had (the mantissa shifted in EAX, then into
+// ECX for the sign: `mov ecx, eax; mov eax, esi; xor eax, ecx; sub eax,
+// esi`). The mantissa m shifted right by s, or left by -s.
+static unsigned int __fastcall SoftFloat_ShiftBy(unsigned int m, int s) {
+    if (s >= 0)
+        return m >> s;
+    return m << -s;
+}
+
+// x with the sign of the float v.
+static int __fastcall SoftFloat_WithSign(int x, unsigned int v) {
+    int s = (int)v >> 31;
+    return (s ^ x) - s;
+}
 
 // SoftFloat_Clz: leading zero bits (32 for 0), by bsr.
 int __fastcall SoftFloat_Clz(unsigned int x) {
@@ -214,6 +230,81 @@ take_a:
     return out;
 take_b:
     out->bits = b->bits;
+    return out;
+}
+
+// SoftFloat_Sub: Add's own code with b's sign flipped as it's read (b's
+// bits kept, not read again at the exits); b's mantissa computed before
+// a's: the registers as the original's (a's in EDX), but for the order.
+CFloat *__fastcall SoftFloat_Sub(CFloat *out, const CFloat *a, const CFloat *b) {
+    unsigned int av = a->bits;
+    unsigned int bv = b->bits ^ 0x80000000;
+    unsigned int ea = av & 0x7f800000;
+    if (!ea)
+        goto take_b;
+    {
+        unsigned int eb = bv & 0x7f800000;
+        if (!eb)
+            goto take_a;
+        int d = eb - ea;
+        int mb = ((((bv & 0x7fffff) | 0x800000) * 2) ^ ((int)bv >> 31)) - ((int)bv >> 31);
+        int ma = ((((av & 0x7fffff) | 0x800000) * 2) ^ ((int)av >> 31)) - ((int)av >> 31);
+        if (d > 0) {
+            if (d >= 0xb800000)
+                goto take_b;
+            ea = eb;
+            ma >>= (unsigned int)d >> 23;
+        } else {
+            if (d <= (int)0xf4800000)
+                goto take_a;
+            mb >>= (ea - eb) >> 23;
+        }
+        int sum = mb + ma;
+        if (!sum) {
+            out->bits = sum;
+            return out;
+        }
+        unsigned int sign = sum & 0x80000000;
+        if (sum < 0)
+            sum = -sum;
+        int k = 8 - SoftFloat_Clz(sum);
+        if (k >= 0)
+            sum >>= k;
+        else
+            sum <<= -k;
+        out->bits = ((k - 1) << 23) + ea | (sum & 0x7fffff) | sign;
+        return out;
+    }
+take_a:
+    out->bits = av;
+    return out;
+take_b:
+    out->bits = bv;
+    return out;
+}
+
+// SoftFloat_Frac: less the integer part (SoftFloat_Sub of the integer part).
+CFloat *__fastcall SoftFloat_Frac(CFloat *out, const CFloat *a) {
+    unsigned int v = a->bits;
+    int e = (int)((v >> 23) & 0xff) - 0x7f;
+    if (e < 0) {
+        out->bits = v;
+        return out;
+    }
+    if (e < 23) {
+        CFloat t;
+        t.bits = v & ((int)0x80000000 >> (e + 8));
+        SoftFloat_Sub(out, a, &t);
+        return out;
+    }
+    out->bits = 0;
+    return out;
+}
+
+// SoftFloat_Round: floor(a + 0.5), out returned (not Floor's).
+CFloat *__fastcall SoftFloat_Round(CFloat *out, const CFloat *a) {
+    CFloat t;
+    SoftFloat_Floor(out, SoftFloat_Add(&t, a, &g_RealHalf));
     return out;
 }
 

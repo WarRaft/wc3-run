@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Tries forms of one function at once: each variant (a .cpp body in
 # variants/<name>/*.cpp, its method's mangled name in variants/<name>/SYMBOL)
-# compiled and linked with /LTCG under each set of flags, its bytes against
+# compiled and linked under each set of flags, its bytes against
 # Game.dll's, and how near its instructions are (difflib over the
 # disassembly's mnemonics and operands, registers kept).
 #   matching/variants.py <game.dll> <address> <dir> [flags;flags...] [length]
@@ -11,7 +11,7 @@
 import os, re, struct, subprocess, sys, difflib, glob
 here = os.path.dirname(os.path.abspath(__file__))
 dll, at, vdir = sys.argv[1], int(sys.argv[2], 16), sys.argv[3]
-flagsets = (sys.argv[4] if len(sys.argv) > 4 else '/O2 /GL /GS-').split(';')
+flagsets = (sys.argv[4] if len(sys.argv) > 4 else '/O2 /GS-').split(';')
 def dis(code, base):
     open('/tmp/wc3run-fn.bin', 'wb').write(code)
     p = subprocess.run([os.path.join(here, '..', 'target', 'release', 'wc3-run'), 'dis', '/tmp/wc3run-fn.bin'], capture_output=True, text=True)
@@ -47,7 +47,7 @@ for v in sorted(glob.glob(os.path.join(vdir, '*', ''))):
         for f in glob.glob(os.path.join(v, '*.obj')) + glob.glob(os.path.join(v, 'm.*')):
             os.remove(f)
         srcs = [os.path.basename(s) for s in glob.glob(os.path.join(v, '*.cpp')) + glob.glob(os.path.join(v, '*.c'))]
-        subprocess.run(['sh', '-c', f'cd "{v}" && "{here}/cl.sh" /c {fl} {" ".join(srcs)} > cl.log 2>&1 && "{here}/link.sh" /DLL /LTCG /NOENTRY /NODEFAULTLIB /MAP:m.map /OUT:m.dll *.obj > link.log 2>&1'])
+        subprocess.run(['sh', '-c', f'cd "{v}" && "{here}/cl.sh" /c {fl} {" ".join(srcs)} > cl.log 2>&1 && "{here}/link.sh" /DLL /NOENTRY /NODEFAULTLIB /MAP:m.map /OUT:m.dll *.obj > link.log 2>&1'])
         if not os.path.exists(os.path.join(v, 'm.map')):
             results.append((0, name, fl, 'build failed: ' + open(os.path.join(v, 'cl.log')).read()[-300:]))
             continue

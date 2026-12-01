@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Forms of one software-float function for variants.py, built with the real
-# sources around them (the other functions, softfloat_int.cpp's helpers,
-# zz_keep.cpp's table: what /LTCG sees in match.py's build):
+# sources around them (the other functions, zz_keep.cpp's table: as
+# match.py's build has them):
 #   matching/forms.py <out dir> <Name> <forms.json>
 # forms.json: {"form name": "CFloat *__fastcall SoftFloat_<Name>(...) {...}"};
 # each a folder of <out dir> with softfloat.cpp's SoftFloat_<Name> replaced.
@@ -17,6 +17,6 @@ shutil.rmtree(out, ignore_errors=True)
 for name, body in vs.items():
     d = os.path.join(out, name); os.makedirs(d)
     open(f'{d}/softfloat.cpp', 'w').write(src[:start] + body.strip() + '\n' + src[end:])
-    for f in ['softfloat_int.cpp', 'zz_keep.cpp', 'random.cpp', 'host.h']:
+    for f in ['zz_keep.cpp', 'random.cpp', 'host.h']:
         shutil.copy(f'{here}/src/{f}', d)
-    open(f'{d}/SYMBOL', 'w').write(f'@SoftFloat_{fn}@' + ('12' if fn in ('Add', 'Mul', 'Div') else '8'))
+    open(f'{d}/SYMBOL', 'w').write(f'@SoftFloat_{fn}@' + ('12' if fn in ('Add', 'Sub', 'Mul', 'Div') else '8'))

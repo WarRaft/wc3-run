@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# A function linked into a test DLL (link /LTCG) against Game.dll's at its
+# A function linked into a test DLL against Game.dll's at its
 # address: the original's length (to its int3 padding), the test DLL's
 # relocations taken as the same.
 #   matching/compare_dll.py <game.dll> <test.dll> <test.map> <symbol> <address>

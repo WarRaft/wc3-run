@@ -7,9 +7,8 @@ extern "C" unsigned int matched_random_next(unsigned int *state, const unsigned 
     return ((CRandom *)state)->Next();
 }
 
-#include "softfloat_int.cpp"
 #include "softfloat.cpp"
-CFloat g_RealZero = {0}, g_RealMinusOne = {0xbf800000};
+CFloat g_RealZero = {0}, g_RealMinusOne = {0xbf800000}, g_RealHalf = {0x3f000000};
 unsigned int SoftFloat_ReciprocalTable[1025];
 extern "C" unsigned int matched_reciprocal(unsigned int a, const unsigned int *table) {
     for (int i = 0; i < 1025; i++) SoftFloat_ReciprocalTable[i] = table[i];
@@ -43,4 +42,16 @@ extern "C" unsigned int matched_div(unsigned int a, unsigned int b, const unsign
     for (int i = 0; i < 1025; i++) SoftFloat_ReciprocalTable[i] = table[i];
     CFloat x = {a}, y = {b}, out;
     return SoftFloat_Div(&out, &x, &y)->bits;
+}
+extern "C" unsigned int matched_add(unsigned int a, unsigned int b) {
+    CFloat x = {a}, y = {b}, out;
+    return SoftFloat_Add(&out, &x, &y)->bits;
+}
+extern "C" unsigned int matched_sub(unsigned int a, unsigned int b) {
+    CFloat x = {a}, y = {b}, out;
+    return SoftFloat_Sub(&out, &x, &y)->bits;
+}
+extern "C" unsigned int matched_frac(unsigned int a) {
+    CFloat in = {a}, out;
+    return SoftFloat_Frac(&out, &in)->bits;
 }

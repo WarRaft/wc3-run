@@ -9609,6 +9609,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6FAAE4D0",
+      "name": "g_RealHalf",
+      "about": "0.5 (SoftFloat_Round adds it). Set by an initializer.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6FAAE5E8",
       "name": "g_Deg2Rad",
       "about": "pi / 180 (Deg2Rad).",
