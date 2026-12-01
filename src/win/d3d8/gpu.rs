@@ -15,9 +15,18 @@
 //!   the UP draws' and a fan's indices, made a list: wgpu has no fans).
 //! - **Textures**: uploaded at the first draw after an unlock (DXT as BC
 //!   when the GPU has it, the rest as BGRA8).
-//! - **A batch**: draws recorded into one render pass, submitted at
-//!   Present (or before a resource the batch used is written again: a
-//!   write is done before the batch's commands run).
+//! - **A batch**: draws recorded, encoded and submitted at Present (or
+//!   before a resource the batch used is written again: a write is done
+//!   before the batch's commands run): the sun's shadow map from its
+//!   casters first, then the picture in one render pass.
+//! - **Shadows** (`WC3RUN_SHADOWS=0`: the game's): the sun is the first
+//!   directional light of what the world's camera draws; its shadow map
+//!   covers what the camera sees of the ground. A lit draw of the world
+//!   receives (the sun's part of its vertex lighting kept apart, taken
+//!   away where the map says so); one writing depth casts (its alpha
+//!   test's holes kept). The game's own: the units' round ones off (its
+//!   option, `unitshadows`), the rest (buildings', trees', the map's
+//!   `.shd`) taken out of its fog of war's textures, which hold both.
 //! - **The picture**: drawn into a texture of the window's pixels (the
 //!   back buffer), copied to the window at Present (and read back for
 //!   `WC3RUN_SHOT`).
@@ -41,12 +50,32 @@ pub fn on() -> bool {
 
 use std::sync::OnceLock;
 
-const U_SIZE: u64 = 768;
+const U_SIZE: u64 = 1024;
 const L_SIZE: u64 = 1024;
 const STREAM: u64 = 32 << 20;
 const UNIFORMS: u64 = 8 << 20;
 const COLOR: w::TextureFormat = w::TextureFormat::Bgra8Unorm;
 const DEPTH: w::TextureFormat = w::TextureFormat::Depth24PlusStencil8;
+
+/// The sun's shadow map: its side, its format.
+const SHADOW: u32 = 4096;
+const SHADOW_FORMAT: w::TextureFormat = w::TextureFormat::Depth32Float;
+const S_SIZE: u64 = 256;
+
+/// Shadows of our own (`WC3RUN_SHADOWS=0`: the game's).
+pub fn shadows() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| on() && std::env::var("WC3RUN_SHADOWS").map(|v| v != "0").unwrap_or(true))
+}
+
+/// How much of the sun a shadow takes (`WC3RUN_SHADOW_STRENGTH`, 0 to 1;
+/// 0.5 by default: the ground in a shadow about 60% as bright as in the
+/// sun, as the game's own shadows make it; all of it, 1, makes them near
+/// black, the game's ambient light being weak).
+fn shadow_strength() -> f32 {
+    static S: OnceLock<f32> = OnceLock::new();
+    *S.get_or_init(|| std::env::var("WC3RUN_SHADOW_STRENGTH").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5f32).clamp(0.0, 1.0))
+}
 
 /// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
 /// the GPU hasn't them).
@@ -91,6 +120,47 @@ struct PipeKey {
     wire: bool,
 }
 
+/// What a caster's pipeline in the shadow pass fixes.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct ShadowKey {
+    fvf: u32,
+    stride: u32,
+    topology: u8,
+    strip: u8,
+}
+
+/// A draw recorded (the batch's commands are encoded at its submit: the
+/// shadow pass needs the batch's casters before its first draw).
+struct DrawCmd {
+    pipe: w::RenderPipeline,
+    /// A caster: its shadow pipeline's key.
+    caster: Option<ShadowKey>,
+    uo: u32,
+    lo: u32,
+    group: w::BindGroup,
+    vbuf: (w::Buffer, u64),
+    ibuf: Option<(w::Buffer, u64, w::IndexFormat)>,
+    first: u32,
+    count: u32,
+    base: i32,
+    viewport: [f32; 6],
+}
+
+enum Cmd {
+    Draw(DrawCmd),
+    Clear { pipe: w::RenderPipeline, at: u32, rects: Vec<(f32, f32, f32, f32)> },
+}
+
+/// What a batch tells of the world it draws: the camera (view by
+/// projection), the sun's direction, the ground's bounds.
+#[derive(Default)]
+struct World {
+    camera: Option<[f32; 16]>,
+    sun: Option<[f32; 3]>,
+    lo: Option<[f32; 3]>,
+    hi: Option<[f32; 3]>,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct SamplerKey {
     mag: u8,
@@ -122,6 +192,16 @@ struct Gpu {
     clear_group: w::BindGroup,
     clear_shader: w::ShaderModule,
     clears: HashMap<(bool, bool), w::RenderPipeline>,
+    shadow_view: w::TextureView,
+    shadow_layout: w::PipelineLayout,
+    shadow_group: w::BindGroup,
+    shadow_pass_group: w::BindGroup,
+    s_buf: w::Buffer,
+    shadow_pipes: HashMap<ShadowKey, w::RenderPipeline>,
+    world: World,
+    /// The fog's textures (the game's fog of war and its shadows in one:
+    /// the shadows taken out).
+    fog: std::collections::HashSet<u32>,
     blit: w::RenderPipeline,
     blit_group: w::BindGroup,
     shaders: HashMap<(u32, bool), w::ShaderModule>,
@@ -137,8 +217,7 @@ struct Gpu {
     uni_buf: w::Buffer,
     last_u: (Vec<u8>, u32),
     last_l: (Vec<u8>, u32),
-    encoder: Option<w::CommandEncoder>,
-    pass: Option<w::RenderPass<'static>>,
+    cmds: Vec<Cmd>,
     batch: u64,
     batches: u32,
     draws: u32,
@@ -147,6 +226,7 @@ struct Gpu {
 
 static GPU: Mutex<Option<Gpu>> = Mutex::new(None);
 static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
+static DUMP: AtomicBool = AtomicBool::new(false);
 
 fn with<R>(f: impl FnOnce(&mut Gpu) -> R) -> Option<R> {
     GPU.lock().unwrap().as_mut().map(f)
@@ -239,7 +319,55 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         e1.push(w::BindGroupLayoutEntry { binding: 4 + i, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None });
     }
     let bgl1 = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("textures"), entries: &e1 });
-    let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1)], immediate_size: 0 });
+    let bgl2 = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+        label: Some("shadow"),
+        entries: &[
+            w::BindGroupLayoutEntry {
+                binding: 0,
+                visibility: w::ShaderStages::VERTEX_FRAGMENT,
+                ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: std::num::NonZeroU64::new(S_SIZE) },
+                count: None,
+            },
+            w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 2, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Comparison), count: None },
+        ],
+    });
+    let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
+    let bgl_s = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+        label: Some("shadow pass"),
+        entries: &[w::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: w::ShaderStages::VERTEX_FRAGMENT,
+            ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: std::num::NonZeroU64::new(S_SIZE) },
+            count: None,
+        }],
+    });
+    let shadow_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("shadow"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl_s)], immediate_size: 0 });
+    let side = if shadows() { SHADOW } else { 1 };
+    let shadow_view = device
+        .create_texture(&w::TextureDescriptor {
+            label: Some("shadow map"),
+            size: w::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: w::TextureDimension::D2,
+            format: SHADOW_FORMAT,
+            usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        })
+        .create_view(&Default::default());
+    let s_buf = device.create_buffer(&w::BufferDescriptor { label: Some("shadow"), size: S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let compare_sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("shadow"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, compare: Some(w::CompareFunction::LessEqual), ..Default::default() });
+    let shadow_pass_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("shadow pass"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() }] });
+    let shadow_group = device.create_bind_group(&w::BindGroupDescriptor {
+        label: Some("shadow"),
+        layout: &bgl2,
+        entries: &[
+            w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() },
+            w::BindGroupEntry { binding: 1, resource: w::BindingResource::TextureView(&shadow_view) },
+            w::BindGroupEntry { binding: 2, resource: w::BindingResource::Sampler(&compare_sampler) },
+        ],
+    });
     let uni_buf = device.create_buffer(&w::BufferDescriptor { label: Some("uniforms"), size: UNIFORMS, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let stream_buf = device.create_buffer(&w::BufferDescriptor { label: Some("stream"), size: STREAM, usage: w::BufferUsages::VERTEX | w::BufferUsages::INDEX | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let binding = |b: u32, size: u64| w::BindGroupEntry { binding: b, resource: w::BindingResource::Buffer(w::BufferBinding { buffer: &uni_buf, offset: 0, size: std::num::NonZeroU64::new(size) }) };
@@ -307,6 +435,14 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         clear_group,
         clear_shader,
         clears: HashMap::new(),
+        shadow_view,
+        shadow_layout,
+        shadow_group,
+        shadow_pass_group,
+        s_buf,
+        shadow_pipes: HashMap::new(),
+        world: World::default(),
+        fog: Default::default(),
         blit,
         blit_group,
         shaders: HashMap::new(),
@@ -322,8 +458,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         uni_buf,
         last_u: (Vec::new(), 0),
         last_l: (Vec::new(), 0),
-        encoder: None,
-        pass: None,
+        cmds: Vec::new(),
         batch: 1,
         batches: 0,
         draws: 0,
@@ -341,44 +476,95 @@ pub fn forget(at: u32) {
     with(|g| {
         g.texs.remove(&at);
         g.bufs.remove(&at);
+        g.fog.remove(&at);
     });
 }
 
 impl Gpu {
-    /// The render pass of this batch (begun if not yet).
-    fn pass(&mut self) -> &mut w::RenderPass<'static> {
-        if self.pass.is_none() {
-            let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
-            let pass = enc
-                .begin_render_pass(&w::RenderPassDescriptor {
-                    label: Some("batch"),
-                    color_attachments: &[Some(w::RenderPassColorAttachment {
-                        view: self.ms_view.as_ref().unwrap_or(&self.color_view),
-                        depth_slice: None,
-                        resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
-                        ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
-                    })],
-                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
-                        view: &self.depth_view,
-                        depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
-                        stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
-                    }),
+    /// The batch's commands encoded (the sun's shadow map first, from its
+    /// casters, then the picture), its data written, its commands
+    /// submitted (with `more` encoded after them).
+    fn submit(&mut self, more: impl FnOnce(&mut Gpu, &mut w::CommandEncoder)) {
+        let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
+        let cmds = std::mem::take(&mut self.cmds);
+        let world = std::mem::take(&mut self.world);
+        if !cmds.is_empty() {
+            let light = if shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
+            let mut sb = Vec::with_capacity(S_SIZE as usize);
+            match &light {
+                Some((m, depth)) => {
+                    floats(&mut sb, m);
+                    floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
+                    words(&mut sb, &[1, 0, 0, 0]);
+                }
+                None => {
+                    floats(&mut sb, &[0.0; 20]);
+                    words(&mut sb, &[0; 4]);
+                }
+            }
+            self.queue.write_buffer(&self.s_buf, 0, &sb);
+            if light.is_some() {
+                let pipes: Vec<Option<w::RenderPipeline>> = cmds.iter().map(|c| if let Cmd::Draw(DrawCmd { caster: Some(k), .. }) = c { Some(self.shadow_pipeline(*k)) } else { None }).collect();
+                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some("shadow"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
                     timestamp_writes: None,
                     occlusion_query_set: None,
                     multiview_mask: None,
-                })
-                .forget_lifetime();
-            self.encoder = Some(enc);
-            self.pass = Some(pass);
+                });
+                for (c, pipe) in cmds.iter().zip(&pipes) {
+                    if let (Cmd::Draw(d), Some(pipe)) = (c, pipe) {
+                        p.set_pipeline(pipe);
+                        p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
+                        p.set_bind_group(1, &d.group, &[]);
+                        p.set_bind_group(2, &self.shadow_pass_group, &[]);
+                        encode_draw(&mut p, d);
+                    }
+                }
+            }
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("batch"),
+                color_attachments: &[Some(w::RenderPassColorAttachment {
+                    view: self.ms_view.as_ref().unwrap_or(&self.color_view),
+                    depth_slice: None,
+                    resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
+                    ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
+                })],
+                depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
+                    view: &self.depth_view,
+                    depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                    stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            let (sw, sh) = self.size;
+            for c in &cmds {
+                match c {
+                    Cmd::Draw(d) => {
+                        let [x, y, wd, ht, zn, zf] = d.viewport;
+                        p.set_viewport(x, y, wd, ht, zn, zf);
+                        p.set_scissor_rect(0, 0, sw, sh);
+                        p.set_pipeline(&d.pipe);
+                        p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
+                        p.set_bind_group(1, &d.group, &[]);
+                        p.set_bind_group(2, &self.shadow_group, &[]);
+                        encode_draw(&mut p, d);
+                    }
+                    Cmd::Clear { pipe, at, rects } => {
+                        p.set_pipeline(pipe);
+                        p.set_bind_group(0, &self.clear_group, &[*at]);
+                        for &(x, y, wd, ht) in rects {
+                            p.set_viewport(x, y, wd, ht, 0.0, 1.0);
+                            p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
+                            p.draw(0..3, 0..1);
+                        }
+                    }
+                }
+            }
         }
-        self.pass.as_mut().unwrap()
-    }
-
-    /// The batch's pass ended, its data written, its commands submitted
-    /// (with `more` encoded after the pass first).
-    fn submit(&mut self, more: impl FnOnce(&mut Gpu, &mut w::CommandEncoder)) {
-        self.pass = None;
-        let mut enc = self.encoder.take().unwrap_or_else(|| self.device.create_command_encoder(&Default::default()));
         more(self, &mut enc);
         if !self.stream.is_empty() {
             pad4(&mut self.stream);
@@ -397,7 +583,7 @@ impl Gpu {
     }
 
     fn flush(&mut self) {
-        if self.pass.is_some() {
+        if !self.cmds.is_empty() {
             self.submit(|_, _| {});
         }
     }
@@ -450,6 +636,7 @@ impl Gpu {
         }
         if dirty {
             let bc = self.bc;
+            let fog = self.fog.contains(&at);
             let (device, queue) = (&self.device, &self.queue);
             let made = res::with(at, |o| {
                 let Obj::Texture(t) = o else { return None };
@@ -457,7 +644,7 @@ impl Gpu {
                 let l0 = &t.levels[0];
                 let native = bc && is_dxt(t.fmt) && l0.w % 4 == 0 && l0.h % 4 == 0;
                 let size = (l0.w, l0.h, t.levels.len() as u32, t.fmt);
-                Some((size, upload(device, queue, t, native, self.texs.get(&at).filter(|g| g.size == size))))
+                Some((size, upload(device, queue, t, native && !fog, fog, self.texs.get(&at).filter(|g| g.size == size))))
             })
             .flatten();
             if let Some((size, Some(view))) = made {
@@ -477,7 +664,13 @@ impl Gpu {
         if let Some(s) = self.samplers.get(&k) {
             return s.clone();
         }
-        let f = |x: u8| if x >= 2 { w::FilterMode::Linear } else { w::FilterMode::Nearest };
+        let f = |x: u8| {
+            if x >= 2 {
+                w::FilterMode::Linear
+            } else {
+                w::FilterMode::Nearest
+            }
+        };
         let a = |x: u8| match x {
             2 => w::AddressMode::MirrorRepeat,
             3 | 4 => w::AddressMode::ClampToEdge,
@@ -644,6 +837,50 @@ impl Gpu {
         p
     }
 
+    /// A caster's pipeline in the shadow pass: its vertices as the
+    /// picture's, depth only (biased by its slope), both faces, the alpha
+    /// test's holes kept (leaves).
+    fn shadow_pipeline(&mut self, k: ShadowKey) -> w::RenderPipeline {
+        if let Some(p) = self.shadow_pipes.get(&k) {
+            return p.clone();
+        }
+        let module = self.shader(k.fvf, false);
+        let attrs = Layout::of(k.fvf).attributes();
+        let topology = match k.topology {
+            5 => w::PrimitiveTopology::TriangleStrip,
+            _ => w::PrimitiveTopology::TriangleList,
+        };
+        let strip = (topology == w::PrimitiveTopology::TriangleStrip).then_some(()).and(match k.strip {
+            1 => Some(w::IndexFormat::Uint16),
+            2 => Some(w::IndexFormat::Uint32),
+            _ => None,
+        });
+        let p = self.device.create_render_pipeline(&w::RenderPipelineDescriptor {
+            label: Some("shadow"),
+            layout: Some(&self.shadow_layout),
+            vertex: w::VertexState {
+                module: &module,
+                entry_point: Some("vs_shadow"),
+                compilation_options: Default::default(),
+                buffers: &[Some(w::VertexBufferLayout { array_stride: k.stride as u64, step_mode: w::VertexStepMode::Vertex, attributes: &attrs })],
+            },
+            primitive: w::PrimitiveState { topology, strip_index_format: strip, front_face: w::FrontFace::Cw, cull_mode: None, unclipped_depth: false, polygon_mode: w::PolygonMode::Fill, conservative: false },
+            depth_stencil: Some(w::DepthStencilState {
+                format: SHADOW_FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(w::CompareFunction::LessEqual),
+                stencil: Default::default(),
+                bias: w::DepthBiasState { constant: 0, slope_scale: 1.5, clamp: 0.0 },
+            }),
+            multisample: Default::default(),
+            fragment: Some(w::FragmentState { module: &module, entry_point: Some("fs_shadow"), compilation_options: Default::default(), targets: &[] }),
+            multiview_mask: None,
+            cache: None,
+        });
+        self.shadow_pipes.insert(k, p.clone());
+        p
+    }
+
     /// A rectangle of the back buffer's pixels in the target's, inside it.
     fn rect(&self, x: f32, y: f32, wd: f32, ht: f32) -> (f32, f32, f32, f32) {
         let s = host::scale() as f32;
@@ -654,6 +891,122 @@ impl Gpu {
         let y1 = ((y + ht) * s).clamp(y0, th);
         (x0, y0, x1 - x0, y1 - y0)
     }
+}
+
+fn encode_draw(p: &mut w::RenderPass<'_>, d: &DrawCmd) {
+    p.set_vertex_buffer(0, d.vbuf.0.slice(d.vbuf.1..));
+    match &d.ibuf {
+        Some((b, o, fmt)) => {
+            p.set_index_buffer(b.slice(*o..), *fmt);
+            p.draw_indexed(d.first..d.first + d.count, d.base, 0..1);
+        }
+        None => p.draw(d.first..d.first + d.count, 0..1),
+    }
+}
+
+/// A 4x4 matrix (D3D's: row vectors, rows stored first) inverted.
+fn invert(m: &[f32; 16]) -> Option<[f32; 16]> {
+    let m: [f64; 16] = m.map(|x| x as f64);
+    let mut inv = [0f64; 16];
+    inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+    inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+    inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+    inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+    inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+    inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+    inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+    inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+    inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+    inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+    inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+    inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+    inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+    inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+    inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
+    inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
+    let det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+    if det.abs() < 1e-30 {
+        return None;
+    }
+    Some(inv.map(|x| (x / det) as f32))
+}
+
+/// Above the ground's highest point, how far a caster may stand and still
+/// shadow it (a tree's top, a building's).
+const CASTERS_ABOVE: f32 = 3000.0;
+
+/// The sun's view of what the camera sees of the ground: an orthographic
+/// projection along the sun (D3D's matrix: x, y to -1..1, depth to 0..1),
+/// and its depth's length. What the camera sees: its frustum's corner
+/// rays cut at the ground's lowest and highest heights, inside the
+/// ground's bounds; the depth from the casters above it. Its pixels on a
+/// grid of their own size (still while the camera moves).
+fn light_space(w: &World) -> Option<([f32; 16], f32)> {
+    let (cam, sun, lo, hi) = (w.camera?, w.sun?, w.lo?, w.hi?);
+    let inv = invert(&cam)?;
+    let at = |x: f32, y: f32, z: f32| -> [f32; 3] {
+        let v = [x, y, z, 1.0];
+        let r: [f32; 4] = std::array::from_fn(|j| (0..4).map(|i| v[i] * inv[i * 4 + j]).sum());
+        [r[0] / r[3], r[1] / r[3], r[2] / r[3]]
+    };
+    let mut pts = Vec::with_capacity(8);
+    for (x, y) in [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)] {
+        let (n, f) = (at(x, y, 0.0), at(x, y, 1.0));
+        for z in [lo[2], hi[2]] {
+            let dz = f[2] - n[2];
+            let t = if dz.abs() > 1e-6 { ((z - n[2]) / dz).clamp(0.0, 1.0) } else { 1.0 };
+            let p: [f32; 3] = std::array::from_fn(|i| n[i] + t * (f[i] - n[i]));
+            pts.push([p[0].clamp(lo[0], hi[0]), p[1].clamp(lo[1], hi[1]), p[2]]);
+        }
+    }
+    let len = (sun[0] * sun[0] + sun[1] * sun[1] + sun[2] * sun[2]).sqrt();
+    if len < 1e-6 {
+        return None;
+    }
+    let f = sun.map(|x| x / len);
+    let up = if f[2].abs() > 0.99 { [0.0, 1.0, 0.0] } else { [0.0, 0.0, 1.0] };
+    let cross = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let norm = |a: [f32; 3]| {
+        let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt();
+        a.map(|x| x / l)
+    };
+    let r = norm(cross(up, f));
+    let u = cross(f, r);
+    let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let (mut x0, mut x1, mut y0, mut y1, mut z0, mut z1) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN, f32::MAX, f32::MIN);
+    for p in &pts {
+        let (x, y, z) = (dot(*p, r), dot(*p, u), dot(*p, f));
+        (x0, x1, y0, y1, z0, z1) = (x0.min(x), x1.max(x), y0.min(y), y1.max(y), z0.min(z), z1.max(z));
+    }
+    // Casters above the ground stand toward the sun (a smaller depth).
+    z0 -= CASTERS_ABOVE;
+    z1 += 64.0;
+    let side = ((x1 - x0).max(y1 - y0) / 256.0).ceil().max(1.0) * 256.0;
+    let texel = side / SHADOW as f32;
+    let snap = |c: f32| ((c - side / 2.0) / texel).floor() * texel;
+    let (ox, oy) = (snap((x0 + x1) / 2.0), snap((y0 + y1) / 2.0));
+    let depth = z1 - z0;
+    let (sx, sz) = (2.0 / side, 1.0 / depth);
+    // p * M: X = (p.r - ox) * sx - 1, Y = (p.u - oy) * sx - 1, Z = (p.f - z0) * sz.
+    let m = [
+        r[0] * sx,
+        u[0] * sx,
+        f[0] * sz,
+        0.0, //
+        r[1] * sx,
+        u[1] * sx,
+        f[1] * sz,
+        0.0, //
+        r[2] * sx,
+        u[2] * sx,
+        f[2] * sz,
+        0.0, //
+        -ox * sx - 1.0,
+        -oy * sx - 1.0,
+        -z0 * sz,
+        1.0,
+    ];
+    Some((m, depth))
 }
 
 fn pad4(v: &mut Vec<u8>) {
@@ -686,7 +1039,7 @@ fn is_dxt(fmt: u32) -> bool {
 
 /// A texture's levels uploaded: into `into` when it has the same size
 /// and format (None returned), else into a new one (its view).
-fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, into: Option<&GTex>) -> Option<w::TextureView> {
+fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, fog: bool, into: Option<&GTex>) -> Option<w::TextureView> {
     let l0 = &t.levels[0];
     let format = match (native, t.fmt) {
         (true, 0x3154_5844) => w::TextureFormat::Bc1RgbaUnorm,
@@ -717,7 +1070,11 @@ fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, 
             let (bw, bh) = (l.w.div_ceil(4), l.h.div_ceil(4));
             (std::borrow::Cow::Borrowed(data), l.pitch, (bw * 4, bh * 4))
         } else {
-            (std::borrow::Cow::Owned(to_bgra(t.fmt, l.w, l.h, l.pitch, data)), l.w * 4, (l.w, l.h))
+            let mut px = to_bgra(t.fmt, l.w, l.h, l.pitch, data);
+            if fog {
+                fog_only(&mut px);
+            }
+            (std::borrow::Cow::Owned(px), l.w * 4, (l.w, l.h))
         };
         let rows = if native { l.h.div_ceil(4) } else { l.h };
         queue.write_texture(
@@ -728,6 +1085,17 @@ fn upload(device: &w::Device, queue: &w::Queue, t: &res::Texture, native: bool, 
         );
     }
     fresh.map(|t| t.create_view(&Default::default()))
+}
+
+/// The game's fog texture without its shadows. A texel is the fog's
+/// black (alpha to 0xE6) and the shadows' blue-black (0x0C0C18, alpha
+/// 0x82 where whole) added: a shadow's alpha goes with its blue (130 to
+/// 24), the rest is the fog's.
+fn fog_only(px: &mut [u8]) {
+    for p in px.chunks_exact_mut(4) {
+        let a = p[3] as f32 - p[0] as f32 * (130.0 / 24.0);
+        p.copy_from_slice(&[0, 0, 0, a.round().clamp(0.0, 255.0) as u8]);
+    }
 }
 
 /// A level's pixels as BGRA8 (D3D's channels: A8 black with its alpha,
@@ -923,7 +1291,10 @@ struct U {
     flags: vec4u,
     src: vec4u,
     sc: array<vec4u, 4>,
+    world: mat4x4f,
+    ex: vec4u,
 }
+struct S { light: mat4x4f, params: vec4f, on: vec4u }
 struct Light { d: vec4f, s: vec4f, a: vec4f, p: vec4f, dir: vec4f, att: vec4f, spot: vec4f }
 struct L { l: array<Light, 8> }
 @group(0) @binding(0) var<uniform> u: U;
@@ -936,6 +1307,25 @@ struct L { l: array<Light, 8> }
 @group(1) @binding(5) var s1: sampler;
 @group(1) @binding(6) var s2: sampler;
 @group(1) @binding(7) var s3: sampler;
+@group(2) @binding(0) var<uniform> sh: S;
+@group(2) @binding(1) var smap: texture_depth_2d;
+@group(2) @binding(2) var scmp: sampler_comparison;
+
+// How much of the sun reaches a point (1 all): the shadow map compared
+// at 9 places around it, each filtered (a soft edge).
+fn sunlit(wp: vec3f) -> f32 {
+    let lp = sh.light * vec4f(wp, 1.0);
+    let uv = vec2f(lp.x * 0.5 + 0.5, 0.5 - lp.y * 0.5);
+    if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0)) || lp.z > 1.0) { return 1.0; }
+    let d = lp.z - sh.params.y;
+    var sum = 0.0;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            sum += textureSampleCompareLevel(smap, scmp, uv + vec2f(f32(x), f32(y)) * sh.params.x * 1.5, d);
+        }
+    }
+    return 1.0 - sh.params.z * (1.0 - sum / 9.0);
+}
 
 fn expand(v: vec4f, n: u32) -> vec4f {
     switch n {
@@ -1018,7 +1408,14 @@ fn fs(i: Out) -> @location(0) vec4f {
         textureSample(t2, s2, i.c2.xy),
         textureSample(t3, s3, i.c3.xy),
     );
-    var cur = i.d;
+    var dd = i.d;
+    var ss = i.s;
+    if ((u.ex.x & 1u) != 0u && sh.on.x != 0u) {
+        let f = sunlit(i.wpos);
+        dd = mix(i.dn, i.d, f);
+        ss = vec4f(mix(i.sn.rgb, i.s.rgb, f), i.s.a);
+    }
+    var cur = dd;
     var tmp = vec4f(0.0);
     for (var s = 0u; s < 4u; s++) {
         let a = u.sa[s];
@@ -1027,15 +1424,15 @@ fn fs(i: Out) -> @location(0) vec4f {
         if (a.x == 1u) { break; }
         if ((b.w & 1u) == 0u) { continue; }
         let t = tx[s];
-        let rgb = op(a.x, arg(a.y, cur, t, i.d, i.s, tmp), arg(a.z, cur, t, i.d, i.s, tmp), arg(c.x, cur, t, i.d, i.s, tmp), cur, t, i.d).rgb;
+        let rgb = op(a.x, arg(a.y, cur, t, dd, ss, tmp), arg(a.z, cur, t, dd, ss, tmp), arg(c.x, cur, t, dd, ss, tmp), cur, t, dd).rgb;
         var al = cur.a;
         if (a.w != 1u) {
-            al = op(a.w, arg(b.x, cur, t, i.d, i.s, tmp), arg(b.y, cur, t, i.d, i.s, tmp), arg(c.y, cur, t, i.d, i.s, tmp), cur, t, i.d).a;
+            al = op(a.w, arg(b.x, cur, t, dd, ss, tmp), arg(b.y, cur, t, dd, ss, tmp), arg(c.y, cur, t, dd, ss, tmp), cur, t, dd).a;
         }
         cur = clamp(vec4f(rgb, al), vec4f(0.0), vec4f(1.0));
     }
     if ((u.flags.x & 4u) != 0u) {
-        cur = vec4f(min(cur.rgb + i.s.rgb, vec3f(1.0)), cur.a);
+        cur = vec4f(min(cur.rgb + ss.rgb, vec3f(1.0)), cur.a);
     }
     if ((u.flags.x & 2u) != 0u) {
         var f = i.s.a;
@@ -1093,7 +1490,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     s.push_str("}\n");
     let _ = write!(
         s,
-        "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n}}\n"
+        "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n}}\n"
     );
     s.push_str(COMMON_WGSL);
     // A texture set by its number, as 4 components.
@@ -1124,6 +1521,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     o.pos = vec4f(x * wq, y * wq, i.p.z * wq, wq);
     let pe = vec3f(0.0, 0.0, i.p.z);
     let n = vec3f(0.0);
+    o.wpos = vec3f(0.0);
 ",
         );
     } else {
@@ -1134,6 +1532,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     c.y -= c.w / u.viewport.w;
     o.pos = c;
     let pe = (u.wv * p4).xyz;
+    o.wpos = (u.world * p4).xyz;
 ",
         );
         if l.normal.is_some() {
@@ -1142,7 +1541,9 @@ fn shader_source(fvf: u32, flat: bool) -> String {
             s.push_str("    let n = vec3f(0.0);\n");
         }
         s.push_str(
-            "    if ((u.flags.x & 1u) != 0u) {
+            "    var dn = dif;
+    var sn = spe;
+    if ((u.flags.x & 1u) != 0u) {
         let md = msrc(u.src.x, u.mat_d, dif, spe);
         let ms = msrc(u.src.y, u.mat_s, dif, spe);
         let ma = msrc(u.src.z, u.mat_a, dif, spe);
@@ -1150,12 +1551,18 @@ fn shader_source(fvf: u32, flat: bool) -> String {
         var ad = vec3f(0.0);
         var aa = vec3f(0.0);
         var asp = vec3f(0.0);
+        // The sun (the first directional light): its part apart, for the
+        // shadow.
+        var sunk = 99u;
+        var ads = vec3f(0.0);
+        var asps = vec3f(0.0);
         for (var k = 0u; k < u.flags.w; k++) {
             let l = lt.l[k];
             var ld: vec3f;
             var att = 1.0;
             if (l.p.w == 3.0) {
                 ld = -l.dir.xyz;
+                if (sunk == 99u) { sunk = k; }
             } else {
                 let v = l.p.xyz - pe;
                 let dist = length(v);
@@ -1178,15 +1585,21 @@ fn shader_source(fvf: u32, flat: bool) -> String {
             let ndl = dot(n, ld);
             if (ndl > 0.0) {
                 ad += att * ndl * l.d.rgb;
+                if (k == sunk) { ads = att * ndl * l.d.rgb; }
                 if ((u.flags.x & 4u) != 0u) {
                     var eye = vec3f(0.0, 0.0, -1.0);
                     if ((u.flags.x & 16u) != 0u) { eye = -normalize(pe); }
                     let h = normalize(ld + eye);
                     let ndh = max(dot(n, h), 0.0);
-                    if (ndh > 0.0) { asp += att * pow(ndh, u.fog.w) * l.s.rgb; }
+                    if (ndh > 0.0) {
+                        asp += att * pow(ndh, u.fog.w) * l.s.rgb;
+                        if (k == sunk) { asps = att * pow(ndh, u.fog.w) * l.s.rgb; }
+                    }
                 }
             }
         }
+        dn = clamp(vec4f(me.rgb + ma.rgb * (u.ambient.rgb + aa) + md.rgb * (ad - ads), md.a), vec4f(0.0), vec4f(1.0));
+        sn = clamp(vec4f(ms.rgb * (asp - asps), spe.a), vec4f(0.0), vec4f(1.0));
         dif = clamp(vec4f(me.rgb + ma.rgb * (u.ambient.rgb + aa) + md.rgb * ad, md.a), vec4f(0.0), vec4f(1.0));
         spe = clamp(vec4f(ms.rgb * asp, spe.a), vec4f(0.0), vec4f(1.0));
     }
@@ -1205,6 +1618,39 @@ fn shader_source(fvf: u32, flat: bool) -> String {
 }
 ",
     );
+    // dn, sn: the colours without the sun (lit: computed; else the same).
+    let at = s.rfind("    o.d = dif;").unwrap();
+    s.insert_str(at, if l.rhw { "    o.dn = dif;\n    o.sn = spe;\n" } else { "    o.dn = dn;\n    o.sn = sn;\n" });
+    if !l.rhw {
+        // The shadow pass: the vertex where the sun sees it, the first
+        // stage's coordinates for its alpha.
+        s.push_str(
+            "struct SOut {
+    @builtin(position) pos: vec4f,
+    @location(0) c0: vec4f,
+}
+@vertex
+fn vs_shadow(i: In) -> SOut {
+    var o: SOut;
+    let p4 = vec4f(i.p, 1.0);
+    o.pos = sh.light * (u.world * p4);
+    o.c0 = coords(i, 0u, (u.wv * p4).xyz, vec3f(0.0, 0.0, 1.0));
+    return o;
+}
+@fragment
+fn fs_shadow(i: SOut) {
+    let a = textureSample(t0, s0, i.c0.xy).a;
+    if ((u.sb[0].w & 1u) != 0u) {
+        if ((u.flags.x & 32u) != 0u) {
+            if (a * 255.0 < f32((u.flags.y >> 8u) & 255u)) { discard; }
+        } else if ((u.ex.x & 2u) != 0u && a < 0.5) {
+            discard;
+        }
+    }
+}
+",
+        );
+    }
     s
 }
 
@@ -1268,6 +1714,17 @@ struct Snap {
     viewport: [u32; 6],
     stream: (u32, u32),
     indices: (u32, u32),
+    /// Drawn by the world's camera (a perspective one over most of the
+    /// back buffer: not the interface, not a portrait).
+    world: bool,
+    lit: bool,
+    zwrite: bool,
+    /// Its world matrix the identity (the ground; what's skinned on the
+    /// CPU).
+    identity: bool,
+    camera: [f32; 16],
+    /// The first directional light's direction (in the world).
+    sun: Option<[f32; 3]>,
 }
 
 fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
@@ -1363,6 +1820,10 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     for x in &sc {
         words(&mut u, x);
     }
+    let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
+    floats(&mut u, &d.world);
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1, 0, 0, 0]);
+    let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::new();
     if lit {
         for raw in &lights {
@@ -1383,7 +1844,8 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
             floats(&mut lb, &[(r(24) / 2.0).cos(), (r(25) / 2.0).cos(), 0.0, 0.0]);
         }
     }
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices }
+    const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -1432,11 +1894,83 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     } else {
         (topology, 0)
     };
-    let Some(s) = device::try_with_dev(|d| snap(d, topo, strip)) else { return };
+    let Some(s) = device::try_with_dev(|d| snap(d, topo, strip)) else {
+        return;
+    };
+    if DUMP.load(Ordering::Relaxed) {
+        device::with_dev(|d| {
+            let rs = |x: u32| device::rs(d, x);
+            let lights: Vec<String> = d
+                .lights
+                .iter()
+                .filter(|(_, l)| l.on)
+                .map(|(k, l)| {
+                    format!(
+                        "{k}:t{} dir({:.2},{:.2},{:.2}) d({:.2},{:.2},{:.2})",
+                        l.raw[0],
+                        f32::from_bits(l.raw[16]),
+                        f32::from_bits(l.raw[17]),
+                        f32::from_bits(l.raw[18]),
+                        f32::from_bits(l.raw[1]),
+                        f32::from_bits(l.raw[2]),
+                        f32::from_bits(l.raw[3])
+                    )
+                })
+                .collect();
+            let tex: Vec<String> = (0..2)
+                .map(|i| {
+                    let t = d.textures[i];
+                    let sz = res::with(t, |o| if let Obj::Texture(t) = o { Some((t.levels[0].w, t.levels[0].h, t.fmt)) } else { None }).flatten();
+                    format!("{t:x}{sz:?}")
+                })
+                .collect();
+            let wid = d.world == [1.0, 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
+            log::info!(
+                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?}",
+                d.fvf,
+                s.key.stride,
+                rs(137),
+                lights.join(" "),
+                tex,
+                rs(27),
+                rs(19),
+                rs(20),
+                rs(7),
+                rs(14),
+                rs(15),
+                rs(24),
+                rs(22),
+                &d.viewport[..4],
+                d.proj[11],
+                wid,
+                d.world[12],
+                d.world[13],
+                d.world[14],
+                &d.tss[0][1..5]
+            );
+        });
+    }
     let mut g = GPU.lock().unwrap();
     let Some(g) = g.as_mut() else { return };
     g.draws += 1;
     let stride = s.key.stride;
+    // The game's fog of war (16x16 textures over the ground, its shadows
+    // in them too): uploaded without the shadows when we make our own.
+    let fog = shadows() && s.world && s.identity && s.key.fvf == 0x112 && s.textures[0] != 0 && res::with(s.textures[0], |o| matches!(o, Obj::Texture(t) if t.fmt == 21 && t.levels[0].w == 16 && t.levels[0].h == 16)).unwrap_or(false);
+    if fog && g.fog.insert(s.textures[0]) {
+        res::with(s.textures[0], |o| {
+            if let Obj::Texture(t) = o {
+                t.dirty = true;
+            }
+        });
+    }
+    if s.world {
+        g.world.camera.get_or_insert(s.camera);
+        if s.lit && g.world.sun.is_none() {
+            g.world.sun = s.sun;
+        }
+    }
+    let ground = shadows() && s.world && s.lit && s.identity && !fog;
 
     // What may end the batch first (an upload of what it used, no room
     // left), then what's put in it.
@@ -1457,12 +1991,18 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let fan = topology == 6;
     let (vstatic, istatic) = match src {
         Src::Stream { .. } => {
-            let Some((m, size, usage)) = vertex_mem(s.stream.0) else { return };
+            let Some((m, size, usage)) = vertex_mem(s.stream.0) else {
+                return;
+            };
             (g.static_buffer(s.stream.0, m, size, usage), None)
         }
         Src::Indexed { .. } => {
-            let Some((m, size, usage)) = vertex_mem(s.stream.0) else { return };
-            let Some((im, isize, iusage, _)) = index_mem(s.indices.0) else { return };
+            let Some((m, size, usage)) = vertex_mem(s.stream.0) else {
+                return;
+            };
+            let Some((im, isize, iusage, _)) = index_mem(s.indices.0) else {
+                return;
+            };
             let v = g.static_buffer(s.stream.0, m, size, usage);
             (v, if fan { None } else { g.static_buffer(s.indices.0, im, isize, iusage) })
         }
@@ -1495,12 +2035,17 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let fan_list = |n: u32| -> Vec<u32> { (1..n - 1).flat_map(|i| [0, i, i + 1]).collect() };
     match src {
         Src::Stream { start } => {
-            let Some((mem, _, _)) = vertex_mem(s.stream.0) else { return };
+            let Some((mem, _, _)) = vertex_mem(s.stream.0) else {
+                return;
+            };
             let from = if let Some(b) = vstatic {
                 vat = At::Own(b);
                 start
             } else {
                 let bytes = unsafe { mem::slice(mem + start * stride, n * stride) };
+                if ground {
+                    grow(&mut g.world, bytes, stride);
+                }
                 vat = At::Stream(g.put(bytes));
                 0
             };
@@ -1514,8 +2059,12 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             }
         }
         Src::Indexed { min, num, start } => {
-            let Some((vmem, vsize, _)) = vertex_mem(s.stream.0) else { return };
-            let Some((imem, _, _, iwide)) = index_mem(s.indices.0) else { return };
+            let Some((vmem, vsize, _)) = vertex_mem(s.stream.0) else {
+                return;
+            };
+            let Some((imem, _, _, iwide)) = index_mem(s.indices.0) else {
+                return;
+            };
             let basev = s.indices.1;
             if let Some(b) = vstatic {
                 vat = At::Own(b);
@@ -1523,6 +2072,9 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             } else {
                 let from = (basev + min) * stride;
                 let bytes = unsafe { mem::slice(vmem + from, (num * stride).min(vsize.saturating_sub(from))) };
+                if ground {
+                    grow(&mut g.world, bytes, stride);
+                }
                 vat = At::Stream(g.put(bytes));
                 base = -(min as i32);
             }
@@ -1543,6 +2095,9 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         }
         Src::Up { data, stride: st } => {
             let bytes = unsafe { mem::slice(data, n * st) };
+            if ground {
+                grow(&mut g.world, bytes, st);
+            }
             vat = At::Stream(g.put(bytes));
             if fan {
                 let idx = fan_list(n);
@@ -1555,6 +2110,9 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         }
         Src::IndexedUp { min, num, indices, wide: iw, data, stride: st } => {
             let bytes = unsafe { mem::slice(data + min * st, num * st) };
+            if ground {
+                grow(&mut g.world, bytes, st);
+            }
             vat = At::Stream(g.put(bytes));
             base = -(min as i32);
             if fan {
@@ -1627,21 +2185,29 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         },
         None => None,
     };
-    let group0 = g.group0.clone();
-    let p = g.pass();
-    p.set_viewport(x, y, wd, ht, zn.min(zf), zf.max(zn));
-    p.set_scissor_rect(0, 0, sw, sh);
-    p.set_pipeline(&pipe);
-    p.set_bind_group(0, &group0, &[uo, lo]);
-    p.set_bind_group(1, &group, &[]);
-    p.set_vertex_buffer(0, vbuf.0.slice(vbuf.1..));
-    match ibuf {
-        Some((b, o)) => {
-            let fmt = if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 };
-            p.set_index_buffer(b.slice(o..), fmt);
-            p.draw_indexed(first..first + count_n, base, 0..1);
+    let caster = (shadows() && s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then_some(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip });
+    let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
+    let _ = (sw, sh);
+    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)] }));
+}
+
+/// The ground's bounds grown by vertices (their positions first).
+fn grow(w: &mut World, bytes: &[u8], stride: u32) {
+    if stride < 12 {
+        return;
+    }
+    let (mut lo, mut hi) = (w.lo.unwrap_or([f32::MAX; 3]), w.hi.unwrap_or([f32::MIN; 3]));
+    for v in bytes.chunks_exact(stride as usize) {
+        for k in 0..3 {
+            let c = f32::from_le_bytes(v[4 * k..4 * k + 4].try_into().unwrap());
+            if c.is_finite() {
+                lo[k] = lo[k].min(c);
+                hi[k] = hi[k].max(c);
+            }
         }
-        None => p.draw(first..first + count_n, 0..1),
+    }
+    if lo[0] <= hi[0] {
+        (w.lo, w.hi) = (Some(lo), Some(hi));
     }
 }
 
@@ -1700,25 +2266,23 @@ pub fn clear(rects: &[(i32, i32, i32, i32)], flags: u32, argb: u32, z: f32) {
     let at = g.uni.len() as u32;
     g.uni.extend_from_slice(&b);
     g.uni.resize(at as usize + 256, 0);
-    let group = g.clear_group.clone();
-    let rs: Vec<_> = rects.iter().map(|&(x0, y0, x1, y1)| g.rect(x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32)).collect();
-    let p = g.pass();
-    p.set_pipeline(&pipe);
-    p.set_bind_group(0, &group, &[at]);
-    for (x, y, wd, ht) in rs {
-        if wd < 1.0 || ht < 1.0 {
-            continue;
-        }
-        p.set_viewport(x, y, wd, ht, 0.0, 1.0);
-        p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
-        p.draw(0..3, 0..1);
-    }
+    let rects: Vec<_> = rects.iter().map(|&(x0, y0, x1, y1)| g.rect(x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32)).filter(|r| r.2 >= 1.0 && r.3 >= 1.0).collect();
+    g.cmds.push(Cmd::Clear { pipe, at, rects });
 }
 
 /// Present: the batch submitted with the back buffer copied to the
 /// window (and read back for a shot).
 pub fn present() {
     host::frame_tick();
+    {
+        static F: AtomicU64 = AtomicU64::new(0);
+        let f = F.fetch_add(1, Ordering::Relaxed);
+        let at: u64 = std::env::var("WC3RUN_DRAWDUMP").ok().and_then(|v| v.parse().ok()).unwrap_or(u64::MAX);
+        DUMP.store(f == at, Ordering::Relaxed);
+        if f == at {
+            log::info!("DRAW frame {f} begins");
+        }
+    }
     let mut guard = GPU.lock().unwrap();
     let Some(g) = guard.as_mut() else { return };
     let frame = match g.surface.get_current_texture() {

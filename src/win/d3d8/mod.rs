@@ -14,6 +14,11 @@ mod res;
 use super::*;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+/// Shadows of our own (the sun's shadow map): the game's then off.
+pub fn own_shadows() -> bool {
+    gpu::shadows()
+}
+
 pub const D3D_OK: u64 = 0;
 pub const D3DERR_INVALIDCALL: u64 = 0x8876_086C;
 pub const D3DERR_NOTAVAILABLE: u64 = 0x8876_086A;

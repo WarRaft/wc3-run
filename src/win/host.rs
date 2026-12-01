@@ -184,6 +184,10 @@ pub fn init() -> Result<(), String> {
     super::advapi32::set_dword(video, "resheight", d.game.1);
     super::advapi32::set_dword(video, "colordepth", 32);
     super::advapi32::set_dword(video, "refreshrate", 60);
+    if super::d3d8::own_shadows() {
+        // The units' round shadows (the game's option): the sun's are ours.
+        super::advapi32::set_dword(video, "unitshadows", 0);
+    }
     HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
     Ok(())
 }

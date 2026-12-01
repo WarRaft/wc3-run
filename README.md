@@ -520,6 +520,24 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   filtered linearly anisotropic (`WC3RUN_ANISO`, 16 by default; their
   mipmaps linear then). The picture is the window's pixels (Retina's
   2880x2160 for 1440x1080 points), not the game's.
+- **Shadows of the sun** (`WC3RUN_SHADOWS=0`: the game's): a frame's
+  draws are recorded, then a shadow map (4096x4096) drawn first from the
+  sun, the game's first directional light, over what the world's camera
+  sees of the ground (its frustum cut at the ground's lowest and highest
+  heights, the casters up to 3000 above; its pixels on a grid so it stays
+  still as the camera moves). What the world's camera draws lit receives
+  (the sun's part of its vertex lighting kept apart and taken away where
+  the map, compared at 9 filtered places, says so), what writes depth
+  casts (leaves' alpha test kept): buildings, trees, units, the ground's
+  hills. `WC3RUN_SHADOW_STRENGTH` (0.5 by default) is how much of the
+  sun a shadow takes: the game's ambient light is weak, all of it makes
+  them near black; half makes the ground about 60% as bright, as the
+  game's own. Those are off: the units' round ones by the game's option
+  (`unitshadows` 0), the buildings', trees' and the map's `.shd` taken
+  out of the fog of war's textures (16x16 over the ground, both in one: a
+  texel the fog's black plus the shadows' blue-black, 0x0C0C18 at 0x82
+  alpha where whole; the alpha that goes with its blue removed). ~8% of
+  the frame rate (Lost Temple: 144 to 133).
 - **D3D's pixel centres**: on integers, wgpu's on halves: pretransformed
   vertices half a pixel right and down, transformed ones too (by their
   clip position, Wine's `posFixup`), so text and the UI fall on pixels
@@ -531,5 +549,5 @@ the same, ~185); a Windows replay plays the same turn by turn with every
 replacement shadowed. `WC3RUN_FPS=1` also logs draws and batches a frame,
 `WC3RUN_WGSL=1` the shaders.
 
-Next: real shadows (a shadow map from the sun: the
-game's directional light; the blob and `.shd` shadows off).
+`WC3RUN_DRAWDUMP=<frame>` logs that frame's draws (their states,
+textures, lights).
