@@ -623,3 +623,20 @@ replacement shadowed. `WC3RUN_FPS=1` also logs draws and batches a frame,
 
 `WC3RUN_DRAWDUMP=<frame>` logs that frame's draws (their states,
 textures, lights).
+
+### Next
+
+- **Fewer state changes a draw** (a third of a busy frame is encoding
+  ~1500 draws: Diablo's fights). In order, measured on the same fight
+  after each:
+  1. nothing set again that's set already: a draw whose pipeline, bind
+     groups and dynamic offsets are the last one's sets none of them;
+  2. bind groups kept (a texture, its sampler, the uniforms' layout:
+     made once, found by key), not made or hashed again a draw;
+  3. draws merged: neighbours of the same pipeline and textures (the
+     game draws a model's every copy in a row: 50 skeletons, 50 draws)
+     as one, each's matrices in an array its instance index picks. Only
+     neighbours, so the order (alpha blending) and the picture stay the
+     game's.
+- **Water** (wc3-run's own, as the sun's shadows; the map's
+  `[graphics]` to allow it): see below once designed.
