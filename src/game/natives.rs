@@ -80,7 +80,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
-pub const GET_RANDOM_INT: Replacement = Replacement {
+pub const GET_RANDOM_INT: Replacement = Replacement { eax: false,
     name: "GetRandomInt",
     at: 0x6F3B_3560,
     // mov eax, [esp+8]; push edi; mov edi, [esp+8]; cmp edi, eax
@@ -215,7 +215,7 @@ macro_rules! real_native {
         fn $check(c: &mut dyn Cpu) -> Result<usize, String> {
             sf::with_sine_scale(|| check_one(c, $konst.at, $int, $ours))
         }
-        pub const $konst: Replacement = Replacement {
+        pub const $konst: Replacement = Replacement { eax: false,
             name: $name,
             at: $at,
             starts: $starts,
@@ -282,7 +282,7 @@ fn check_get_random_real(cpu: &mut dyn Cpu) -> Result<usize, String> {
     res
 }
 
-pub const GET_RANDOM_REAL_N: Replacement = Replacement {
+pub const GET_RANDOM_REAL_N: Replacement = Replacement { eax: false,
     name: "GetRandomReal",
     at: 0x6F3B_35A0,
     // sub esp, 0x14; push esi; mov esi, [esp+0x1c]; push edi

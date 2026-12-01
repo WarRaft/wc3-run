@@ -14,6 +14,7 @@ pub mod random;
 pub mod softfloat;
 pub mod softmath;
 pub mod strings;
+pub mod tables;
 pub mod vectors;
 
 use crate::cpu::Cpu;
@@ -28,7 +29,20 @@ pub struct Replacement {
     pub pop: u16,
     pub handler: fn(&mut crate::cpu::Call) -> u64,
     pub check: Option<fn(&mut dyn Cpu) -> Result<usize, String>>,
+    /// The original takes a value in EAX: the handler has it as `arg(0)`
+    /// (`hook::switchable_eax`), `pop` the original's.
+    pub eax: bool,
 }
+
+/// On unless `WC3RUN_ORIGINAL=1`, whatever `WC3RUN_REPLACE` says: the
+/// game's reading of BNI is ours (`tables`).
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse"];
+
+/// Not pure: they change the game's state (a table filled, its memory
+/// allocated), so not shadowed (ours run and undone, then the original:
+/// the undoing knows writes, not a heap's state). Their checks and the
+/// replays check them.
+const NOT_PURE: &[&str] = &["Table_Parse"];
 
 fn all() -> Vec<Replacement> {
     vec![
@@ -90,6 +104,7 @@ fn all() -> Vec<Replacement> {
         vectors::GRID_CELL,
         vectors::VEC4_MUL,
         vectors::LENGTH_CLAMPED,
+        tables::PARSE,
     ]
 }
 
@@ -198,7 +213,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         // Shadowed (WC3RUN_SHADOW=1, the pure ones: those with a check):
         // ours run and undone, the original run (what the game gets), the
         // two compared.
-        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some();
+        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some() && !NOT_PURE.contains(&r.name);
         let name = r.name;
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
             count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -210,7 +225,8 @@ pub fn install_once(cpu: &mut dyn Cpu) {
             }
             h(c)
         });
-        match hook::switchable(cpu, r.at, r.pop, handler, false) {
+        let made = if r.eax { hook::switchable_eax(cpu, r.at, r.pop, handler, false) } else { hook::switchable(cpu, r.at, r.pop, handler, false) };
+        match made {
             Ok(sw) => {
                 original.store(sw.original, std::sync::atomic::Ordering::Relaxed);
                 SWITCHES.lock().unwrap().push((r.name, r.at, sw, r.check))
@@ -243,7 +259,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     let original = std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty());
     let mut on = 0;
     for (name, at, sw, _) in SWITCHES.lock().unwrap().iter() {
-        let asked = want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name);
+        let asked = want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name) || ON_BY_DEFAULT.contains(name);
         if asked && !original && !failed.contains(name) {
             hook::set_switch(sw, true);
             BASE_ON.lock().unwrap().push(name);
@@ -253,7 +269,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }
     *FAILED.lock().unwrap() = failed;
     features::install(cpu);
-    log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE)", SWITCHES.lock().unwrap().len());
+    log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
     // The checks call through the replacements too: the game's calls from here.
     for (_, c) in COUNTS.lock().unwrap().iter() {
         c.store(0, std::sync::atomic::Ordering::Relaxed);

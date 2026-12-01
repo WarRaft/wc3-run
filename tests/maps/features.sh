@@ -1,6 +1,6 @@
 #!/bin/sh
-# A map's features (tests/maps/features: map/war3map.wc3run asks for
-# wc3run and replacements): its script calls WC3RunVersion (1 when the
+# A map's features (tests/maps/features: its wc3.bni's [features] asks
+# for wc3run and replacements, war3map.bni in the map built): its script calls WC3RunVersion (1 when the
 # feature is the game's) and a few math natives (the replacements on).
 #   tests/maps/features.sh <the game's folder>
 game=$1

@@ -83,6 +83,17 @@ pub struct Switch {
 }
 
 pub fn switchable(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: bool) -> io::Result<Switch> {
+    switchable_with(cpu, addr, pop, handler, on, &[])
+}
+
+/// [`switchable`] for a function that takes a value in EAX: on, EAX goes
+/// on the stack as the first argument (`pop ecx; push eax; push ecx`), so
+/// the handler has it as `arg(0)` and pops 4 bytes more than the original.
+pub fn switchable_eax(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: bool) -> io::Result<Switch> {
+    switchable_with(cpu, addr, pop + 4, handler, on, &[0x59, 0x50, 0x51])
+}
+
+fn switchable_with(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: bool, pre: &[u8]) -> io::Result<Switch> {
     use std::sync::Mutex;
     // Stubs and flags: a page at a time.
     static PAGE: Mutex<(u32, u32)> = Mutex::new((0, 0x1000));
@@ -97,12 +108,13 @@ pub fn switchable(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: 
         p.1 += 32;
         (stub, stub + 24)
     };
-    // cmp byte [flag], 0; je original; jmp thunk
+    // cmp byte [flag], 0; je original; (pre); jmp thunk
     let mut c = vec![0x80, 0x3D];
     c.extend(flag.to_le_bytes());
     c.push(0);
     c.extend([0x0F, 0x84]);
     c.extend(original.wrapping_sub(stub + c.len() as u32 + 4).to_le_bytes());
+    c.extend(pre);
     c.push(0xE9);
     c.extend(t.wrapping_sub(stub + c.len() as u32 + 4).to_le_bytes());
     unsafe {
@@ -259,6 +271,26 @@ pub fn call_regs(cpu: &mut dyn Cpu, func: u32, r: Regs32, args: &[u32]) -> u32 {
         c.extend(v.to_le_bytes());
     }
     c.extend([0xFF, 0xD0, 0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
+    run_stub(cpu, &c)
+}
+
+/// [`call_regs`] with EAX given too (the game's conventions that pass a
+/// value in it): the function's address pushed before the arguments and
+/// called through the stack (`call [esp+4n]`).
+pub fn call_regs_eax(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> u32 {
+    let mut c = vec![0x53, 0x56, 0x57, 0x55, 0x8B, 0xEC, 0x68];
+    c.extend(func.to_le_bytes());
+    for a in args.iter().rev() {
+        c.push(0x68);
+        c.extend(a.to_le_bytes());
+    }
+    for (op, v) in [(0xBB, r.ebx), (0xBE, r.esi), (0xBF, r.edi), (0xB9, r.ecx), (0xBA, r.edx), (0xB8, eax)] {
+        c.push(op);
+        c.extend(v.to_le_bytes());
+    }
+    c.extend([0xFF, 0x94, 0x24]);
+    c.extend((4 * args.len() as u32).to_le_bytes());
+    c.extend([0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
     run_stub(cpu, &c)
 }
 

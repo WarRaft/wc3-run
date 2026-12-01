@@ -29,3 +29,8 @@ source=icons
 // Test Map: how the game is run with the build.
 // [test]
 // window=1
+
+// What the map asks of wc3-run (war3map.bni in the map built).
+[features]
+wc3run=1
+replacements=1

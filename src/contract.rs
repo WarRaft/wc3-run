@@ -116,6 +116,8 @@ pub fn decode(bytes: &[u8], pe: &Pe) -> Result<Code, String> {
 /// followed), and how it leaves.
 pub struct Body {
     pub at: BTreeSet<u32>,
+    /// Its switches' tables: where each starts and ends.
+    pub tables: Vec<(u32, u32)>,
     pub exits: Vec<String>,
     pub writes: BTreeSet<&'static str>,
     pub calls: usize,
@@ -132,6 +134,7 @@ fn reg_name(r: Register) -> Option<&'static str> {
 pub fn body(code: &Code, entry: u32, starts: &BTreeSet<u32>) -> Body {
     let mut at = BTreeSet::new();
     let mut exits = Vec::new();
+    let mut tables = Vec::new();
     let mut writes = BTreeSet::new();
     let mut calls = 0;
     let mut todo = vec![entry];
@@ -181,13 +184,31 @@ pub fn body(code: &Code, entry: u32, starts: &BTreeSet<u32>) -> Body {
             FlowControl::IndirectBranch if i.is_ip_rel_memory_operand() || (i.memory_base() == Register::None && i.memory_index() == Register::None) => {
                 calls += 1;
             }
+            // `jmp [reg*4 + table]`, the table in the code just after the
+            // function's (MSVC's switch): its targets the table's words
+            // while they're between the function's start and the table
+            // (they look like functions' starts, pointers being to them).
+            FlowControl::IndirectBranch if i.memory_base() == Register::None && i.memory_index_scale() == 4 && (entry..code.text.1).contains(&i.memory_displacement32()) => {
+                let table = i.memory_displacement32();
+                let end = table;
+                let word = |at: u32| -> Option<u32> {
+                    let off = at.checked_sub(code.text.0)? as usize;
+                    code.bytes.get(off..off + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()))
+                };
+                let targets: Vec<u32> = (0..256).map_while(|k| word(table + 4 * k).filter(|t| (entry..end).contains(t))).collect();
+                if targets.is_empty() {
+                    exits.push(format!("{a:#x}: an indirect jump ({i}): a jump through memory"));
+                }
+                tables.push((table, table + 4 * targets.len() as u32));
+                todo.extend(targets);
+            }
             FlowControl::IndirectBranch => exits.push(format!("{a:#x}: an indirect jump ({i}): a switch's table, or a jump through memory")),
             FlowControl::Return => {}
             FlowControl::Interrupt if i.mnemonic() == Mnemonic::Int3 => exits.push(format!("{a:#x}: falls into int3 padding")),
             _ => exits.push(format!("{a:#x}: {i}")),
         }
     }
-    Body { at, exits, writes, calls }
+    Body { at, tables, exits, writes, calls }
 }
 
 /// The registers read after the call at `site` before being written (its
@@ -329,6 +350,10 @@ pub fn check(code: &Code, replaced: &[(u32, &'static str)]) -> Vec<Report> {
             for &(from, kind) in code.refs.get(&a).into_iter().flatten() {
                 if (span.0..=span.1).contains(&from) && !b.at.contains(&from) {
                     lines.push(format!("{a:#x} from {from:#x} ({kind}): code inside the function nothing reaches (padding)"));
+                    continue;
+                }
+                // From its own switch's table: its own.
+                if b.tables.iter().any(|&(s, e)| (s..e).contains(&from)) {
                     continue;
                 }
                 if !b.at.contains(&from) {

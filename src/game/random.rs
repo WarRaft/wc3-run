@@ -76,7 +76,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     Ok(n)
 }
 
-pub const NEXT: Replacement = Replacement {
+pub const NEXT: Replacement = Replacement { eax: false,
     name: "random number",
     at: 0x6F01_1390,
     // sub esp, 8; mov eax, [ecx]; push ebx; mov ebx, [ecx+4]

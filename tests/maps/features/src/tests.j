@@ -1,4 +1,4 @@
-// A map asking for features (map/war3map.wc3run): wc3run's native, and the
+// A map asking for features (wc3.bni's [features], war3map.bni in the map built): wc3run's native, and the
 // faithful replacements. It writes WC3RunVersion() and a few reals to
 // Logs\wc3run-features.txt (tests/maps/features.sh). Without the file its
 // script wouldn't load (WC3RunVersion is no native of the game's).

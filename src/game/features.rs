@@ -1,8 +1,11 @@
-//! Features a map asks for: what a game has beyond the original's
-//! behaviour, per game, from its map.
+//! What a map asks of wc3-run: features (what a game has beyond the
+//! original's behaviour) and its drawing, per game, from its map.
 //!
-//! A map asks in a file of its own, `war3map.wc3run` (BNI: `[features]`,
-//! a feature a line, `name=1`), read when the game opens the map's file
+//! A map asks in a file of its own, `war3map.bni` (wc3-rs's build writes it
+//! from the project's `wc3.bni`), read as the game reads its `.txt` tables
+//! (`bni_rs::game`, the same reading as Game.dll's): `[features]`, a
+//! feature a line, `name=1`; `[graphics]`, `shadows=1|0` and
+//! `shadow_strength=` (0.2 to 0.8). It's read when the game opens the map's file
 //! (our CreateFileA: a `.w3x`, `.w3m`): the last opened is the game's (the
 //! menus open maps to show them, and run no script; a game opens its map
 //! as it starts, and its features are set then). Every client of a game
@@ -60,29 +63,32 @@ const REGISTER_COMMON: u32 = 0x6F3D_4020;
 /// name, the stack its signature; pops 4).
 const REGISTER_NATIVE: u32 = 0x6F45_5110;
 
-/// The features in a map's `war3map.wc3run`.
-pub fn parse(text: &str) -> Vec<String> {
-    let mut on = Vec::new();
-    let mut section = String::new();
-    for line in text.lines() {
-        let l = line.split("//").next().unwrap_or("").trim();
-        if let Some(s) = l.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
-            section = s.trim().to_ascii_lowercase();
-        } else if section == "features"
-            && let Some((k, v)) = l.split_once('=')
-            && v.trim() == "1"
-        {
-            on.push(k.trim().to_string());
-        }
-    }
-    on
+/// What a map's `war3map.bni` says: its features, its graphics.
+#[derive(Debug, Default, PartialEq)]
+pub struct Asked {
+    pub features: Vec<String>,
+    pub shadows: Option<bool>,
+    pub shadow_strength: Option<f32>,
 }
 
-fn map_features(path: &std::path::Path) -> Vec<String> {
-    let Ok(archive) = storm_rs::MpqArchive::open(path) else { return Vec::new() };
-    match archive.read_file("war3map.wc3run") {
-        Ok(b) => parse(&String::from_utf8_lossy(&b)),
-        Err(_) => Vec::new(),
+/// A map's `war3map.bni` read (as the game reads its tables).
+pub fn parse(text: &[u8]) -> Asked {
+    let t = bni_rs::game::read(text);
+    let features = t.section("features").map(|s| s.keys.iter().filter(|k| k.values.first().is_some_and(|v| v == "1")).map(|k| k.name.clone()).collect()).unwrap_or_default();
+    let shadows = t.get("graphics", "shadows", 0).and_then(|v| match v {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
+    });
+    let shadow_strength = t.get("graphics", "shadow_strength", 0).and_then(|v| v.parse().ok());
+    Asked { features, shadows, shadow_strength }
+}
+
+fn map_asks(path: &std::path::Path) -> Asked {
+    let Ok(archive) = storm_rs::MpqArchive::open(path) else { return Asked::default() };
+    match archive.read_file("war3map.bni") {
+        Ok(b) => parse(&b),
+        Err(_) => Asked::default(),
     }
 }
 
@@ -105,8 +111,16 @@ fn guest_str(s: &str) -> u32 {
 /// A map's file opened (kernel32's CreateFileA): its features the game's.
 pub fn map_opened(path: &std::path::Path) {
     let t = std::time::Instant::now();
-    let asked = map_features(path);
+    let Asked { features: asked, shadows, shadow_strength } = map_asks(path);
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
+    crate::win::d3d8::set_map_graphics(shadows, shadow_strength);
+    static GRAPHICS: std::sync::Mutex<(Option<bool>, Option<f32>)> = std::sync::Mutex::new((None, None));
+    let mut g = GRAPHICS.lock().unwrap();
+    if *g != (shadows, shadow_strength) {
+        *g = (shadows, shadow_strength);
+        log::info!("{}: its graphics: shadows {shadows:?}, strength {shadow_strength:?}", path.display());
+    }
+    drop(g);
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {

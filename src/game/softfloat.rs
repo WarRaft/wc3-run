@@ -284,7 +284,7 @@ fn check_to_int(c: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
-pub const ADD: Replacement = Replacement {
+pub const ADD: Replacement = Replacement { eax: false,
     name: "SoftFloat_Add",
     at: 0x6F6E_F000,
     // push ecx; push ebx; push ebp; push esi; push edi; mov edi, [edx]
@@ -294,7 +294,7 @@ pub const ADD: Replacement = Replacement {
     check: Some(check_add),
 };
 
-pub const SUB: Replacement = Replacement {
+pub const SUB: Replacement = Replacement { eax: false,
     name: "SoftFloat_Sub",
     at: 0x6F6E_EEF0,
     // push ecx; push ebx; mov ebx, [edx]; push ebp; mov eax, ecx
@@ -304,7 +304,7 @@ pub const SUB: Replacement = Replacement {
     check: Some(check_sub),
 };
 
-pub const MUL: Replacement = Replacement {
+pub const MUL: Replacement = Replacement { eax: false,
     name: "SoftFloat_Mul",
     at: 0x6F6E_EE20,
     // mov eax, [edx]; push ebx; push ebp; mov ebp, ecx
@@ -314,7 +314,7 @@ pub const MUL: Replacement = Replacement {
     check: Some(check_mul),
 };
 
-pub const DIV: Replacement = Replacement {
+pub const DIV: Replacement = Replacement { eax: false,
     name: "SoftFloat_Div",
     at: 0x6F6E_FE10,
     // push esi; push edi; mov edi, edx; mov eax, [edi]
@@ -324,7 +324,7 @@ pub const DIV: Replacement = Replacement {
     check: Some(check_div),
 };
 
-pub const RECIPROCAL: Replacement = Replacement {
+pub const RECIPROCAL: Replacement = Replacement { eax: false,
     name: "SoftFloat_Reciprocal",
     at: 0x6F6E_F100,
     // push ebx; push esi; mov esi, [edx]; mov eax, esi
@@ -334,7 +334,7 @@ pub const RECIPROCAL: Replacement = Replacement {
     check: Some(check_reciprocal),
 };
 
-pub const FROM_INT: Replacement = Replacement {
+pub const FROM_INT: Replacement = Replacement { eax: false,
     name: "SoftFloat_FromInt",
     at: 0x6F6E_F350,
     // push esi; mov esi, edx; test esi, esi; push edi; mov edi, ecx
@@ -344,7 +344,7 @@ pub const FROM_INT: Replacement = Replacement {
     check: Some(check_from_int),
 };
 
-pub const TO_INT: Replacement = Replacement {
+pub const TO_INT: Replacement = Replacement { eax: false,
     name: "SoftFloat_ToInt",
     at: 0x6F6E_EC20,
     // push esi; mov esi, [ecx]; mov edx, esi; shr edx, 0x17
@@ -584,7 +584,7 @@ fn check_to_int_saturated(c: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
-pub const TO_INT_SATURATED: Replacement = Replacement {
+pub const TO_INT_SATURATED: Replacement = Replacement { eax: false,
     name: "SoftFloat_ToIntSaturated",
     at: 0x6F6E_EC70,
     // push esi; mov esi, [ecx]; mov edx, esi; shr edx, 0x17
@@ -594,7 +594,7 @@ pub const TO_INT_SATURATED: Replacement = Replacement {
     check: Some(check_to_int_saturated),
 };
 
-pub const ISQRT: Replacement = Replacement {
+pub const ISQRT: Replacement = Replacement { eax: false,
     name: "SoftFloat_Isqrt",
     at: 0x6F6E_ED10,
     // push esi; xor ecx, ecx; push edi; xor eax, eax
@@ -604,7 +604,7 @@ pub const ISQRT: Replacement = Replacement {
     check: Some(check_isqrt),
 };
 
-pub const SQRT: Replacement = Replacement {
+pub const SQRT: Replacement = Replacement { eax: false,
     name: "SoftFloat_Sqrt",
     at: 0x6F6E_F750,
     // mov eax, [edx]; sub esp, 0xc; push edi; mov edi, ecx
@@ -614,7 +614,7 @@ pub const SQRT: Replacement = Replacement {
     check: Some(check_sqrt),
 };
 
-pub const SIN: Replacement = Replacement {
+pub const SIN: Replacement = Replacement { eax: false,
     name: "SoftFloat_Sin",
     at: 0x6F6E_F820,
     // push ecx; push ebx; push esi; push edi; mov esi, ecx; push SINE_SCALE
@@ -624,7 +624,7 @@ pub const SIN: Replacement = Replacement {
     check: Some(check_sin),
 };
 
-pub const COS: Replacement = Replacement {
+pub const COS: Replacement = Replacement { eax: false,
     name: "SoftFloat_Cos",
     at: 0x6F6E_F8D0,
     starts: &[0x51, 0x53, 0x56, 0x57, 0x8B, 0xF1, 0x68, 0x10, 0xA9, 0xAD, 0x6F],
@@ -633,7 +633,7 @@ pub const COS: Replacement = Replacement {
     check: Some(check_cos),
 };
 
-pub const SIN_COS: Replacement = Replacement {
+pub const SIN_COS: Replacement = Replacement { eax: false,
     name: "SoftFloat_SinCos",
     at: 0x6F6E_F990,
     // sub esp, 0xc; push ebx; push ebp; push esi; push edi; mov [esp+0x14], edx
@@ -643,7 +643,7 @@ pub const SIN_COS: Replacement = Replacement {
     check: Some(check_sin_cos),
 };
 
-pub const TAN: Replacement = Replacement {
+pub const TAN: Replacement = Replacement { eax: false,
     name: "SoftFloat_Tan",
     at: 0x6F6F_0140,
     // sub esp, 8; push esi; mov esi, ecx; mov eax, edx

@@ -260,6 +260,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "bni-rs"
+version = "0.1.0"
+dependencies = [
+ "parser-rs",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1680,6 +1687,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "parser-rs"
+version = "0.1.0"
+
+[[package]]
 name = "pem-rfc7468"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2650,6 +2661,7 @@ dependencies = [
 name = "wc3-run"
 version = "0.0.0"
 dependencies = [
+ "bni-rs",
  "cc",
  "cpal",
  "crc32fast",

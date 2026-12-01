@@ -210,7 +210,7 @@ fn check_length_clamped(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
-pub const RAY_POINT: Replacement = Replacement {
+pub const RAY_POINT: Replacement = Replacement { eax: false,
     name: "Ray_PointAt",
     at: 0x6F38_B0B0,
     // sub esp, 0x1c; mov eax, [esp+0x24]; mov eax, [eax]
@@ -220,7 +220,7 @@ pub const RAY_POINT: Replacement = Replacement {
     check: Some(check_ray_point),
 };
 
-pub const GRID_CELL: Replacement = Replacement {
+pub const GRID_CELL: Replacement = Replacement { eax: false,
     name: "Grid_CellOf",
     at: 0x6F19_2620,
     // sub esp, 8; mov edx, [esp+0xc]; push esi; mov esi, ecx
@@ -230,7 +230,7 @@ pub const GRID_CELL: Replacement = Replacement {
     check: Some(check_grid_cell),
 };
 
-pub const VEC4_MUL: Replacement = Replacement {
+pub const VEC4_MUL: Replacement = Replacement { eax: false,
     name: "Vec4_Mul",
     at: 0x6F47_D5D0,
     // sub esp, 0x14; push ebx; mov ebx, [esp+0x1c]; push ebp
@@ -240,7 +240,7 @@ pub const VEC4_MUL: Replacement = Replacement {
     check: Some(check_vec4_mul),
 };
 
-pub const LENGTH_CLAMPED: Replacement = Replacement {
+pub const LENGTH_CLAMPED: Replacement = Replacement { eax: false,
     name: "Vec2_LengthClamped",
     at: 0x6F49_B050,
     // sub esp, 0xc; push edi; lea edi, [esi+4]

@@ -62,19 +62,46 @@ const SHADOW: u32 = 4096;
 const SHADOW_FORMAT: w::TextureFormat = w::TextureFormat::Depth32Float;
 const S_SIZE: u64 = 256;
 
-/// Shadows of our own (`WC3RUN_SHADOWS=0`: the game's).
-pub fn shadows() -> bool {
+/// Shadows of our own possible at all (`WC3RUN_SHADOWS=0`: the game's):
+/// the shadow map made at the start.
+pub fn shadows_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     *ON.get_or_init(|| on() && std::env::var("WC3RUN_SHADOWS").map(|v| v != "0").unwrap_or(true))
 }
 
-/// How much of the sun a shadow takes (`WC3RUN_SHADOW_STRENGTH`, 0 to 1;
-/// 0.5 by default: the ground in a shadow about 60% as bright as in the
-/// sun, as the game's own shadows make it; all of it, 1, makes them near
-/// black, the game's ambient light being weak).
+/// The map's `[graphics]` (`war3map.bni`, `crate::game::features`):
+/// shadows off (0) or on (1, the default), and how strong, as `f32` bits
+/// (0: wc3-run's own).
+static MAP_SHADOWS: AtomicU32 = AtomicU32::new(1);
+static MAP_STRENGTH: AtomicU32 = AtomicU32::new(0);
+
+/// What the map being played allows: its shadows on or off, their
+/// strength (within 0.2 to 0.8, as wc3.bni's `[graphics]` checks); `None`
+/// wc3-run's own.
+pub fn set_map_graphics(shadows: Option<bool>, strength: Option<f32>) {
+    MAP_SHADOWS.store(u32::from(shadows.unwrap_or(true)), Ordering::Relaxed);
+    MAP_STRENGTH.store(strength.map_or(0, |v| v.clamp(0.2, 0.8).to_bits()), Ordering::Relaxed);
+}
+
+/// Shadows of our own, now: possible, and the map's on.
+pub fn shadows() -> bool {
+    shadows_on() && MAP_SHADOWS.load(Ordering::Relaxed) != 0
+}
+
+/// How much of the sun a shadow takes (0 to 1): `WC3RUN_SHADOW_STRENGTH`,
+/// else the map's (`[graphics] shadow_strength`), else 0.5 (the ground in
+/// a shadow about 60% as bright as in the sun, as the game's own shadows
+/// make it; all of it, 1, makes them near black, the game's ambient light
+/// being weak).
 fn shadow_strength() -> f32 {
-    static S: OnceLock<f32> = OnceLock::new();
-    *S.get_or_init(|| std::env::var("WC3RUN_SHADOW_STRENGTH").ok().and_then(|v| v.parse().ok()).unwrap_or(0.5f32).clamp(0.0, 1.0))
+    static ENV: OnceLock<Option<f32>> = OnceLock::new();
+    if let Some(v) = *ENV.get_or_init(|| std::env::var("WC3RUN_SHADOW_STRENGTH").ok().and_then(|v| v.parse::<f32>().ok()).map(|v| v.clamp(0.0, 1.0))) {
+        return v;
+    }
+    match MAP_STRENGTH.load(Ordering::Relaxed) {
+        0 => 0.5,
+        bits => f32::from_bits(bits),
+    }
 }
 
 /// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
@@ -343,7 +370,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         }],
     });
     let shadow_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("shadow"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl_s)], immediate_size: 0 });
-    let side = if shadows() { SHADOW } else { 1 };
+    let side = if shadows_on() { SHADOW } else { 1 };
     let shadow_view = device
         .create_texture(&w::TextureDescriptor {
             label: Some("shadow map"),

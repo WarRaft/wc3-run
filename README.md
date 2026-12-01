@@ -386,7 +386,7 @@ kept apart:
 The switch is per game, at its start, from the map:
 
 - A map asks in its own files (a file of the map's archive, read when the
-  game loads it, e.g. `war3map.wc3run`: the features, a version each), so
+  game loads it, `war3map.bni`: the features, a version each), so
   every client of the game reads the same, before the game's first turn.
 - A game's features are part of its state: written into its saves and its
   replays (a replay plays with the features it was recorded with), and
@@ -449,9 +449,14 @@ of every race (2147 to 2169 turns each), the same, no call different. A `.wgc`'s
 speed above 100% makes a replay that doesn't play back (in the game's
 own code too): recorded at 1.
 
-**A map's features** (`src/game/features.rs`): the map's own file
-`war3map.wc3run` (BNI, `[features]`, `name=1` a line), read with storm-rs
-when the game opens the map's file (our CreateFileA, a `.w3x`/`.w3m` read:
+**What a map asks** (`src/game/features.rs`): the map's own file
+`war3map.bni`, which wc3-rs's build writes from the project's `wc3.bni`
+(`[features]`, `name=1` a line; `[graphics]`: `shadows=1|0`,
+`shadow_strength` 0.2 to 0.8, the sun's shadows of "Rendering" as the
+map allows them, `WC3RUN_SHADOW_STRENGTH` over it), read as the game reads
+its `.txt` tables (`bni_rs::game`: the one reading, checked against
+Game.dll's own parser by `wc3-run ini`, below), with storm-rs, when the
+game opens the map's file (our CreateFileA, a `.w3x`/`.w3m` read:
 the menus open maps to list them and run no script; a game opens its map as
 it starts, the last opened); its features' replacements switched on (on
 top of `WC3RUN_REPLACE`, the rest reset), the game's feature set kept
@@ -463,7 +468,33 @@ game whose map didn't ask does nothing (0, null). A map declares one in
 its script (`native WC3RunVersion takes nothing returns integer`); on an
 original client its script doesn't load (no such native). Features now:
 `wc3run` (`WC3RunVersion`: 1), `replacements` (every faithful replacement
-on). Tested by `tests/maps/features` (`features.sh`).
+on). Tested by `tests/maps/features` (`features.sh`). A map that turns
+the shadows off gets back the game's of buildings and trees (`.shd`), not
+the units' round ones (an option read at the start).
+
+**The game's reading of `.txt` tables** (`wc3-run ini <game> <file>
+[section:key ...]`): Game.dll alone, a table made (+0x4d18d0), the file
+parsed into it (+0x4d26d0 → +0x4d23e0, a state machine of six states;
+its values split by +0x4d2360), each key asked for read back (+0x4d1eb0:
+ECX the table, EAX the key, ESI the index, the stack the section). What
+it gives is bni-rs's reference (`bni-rs/test/game`, `make.py`): the line's
+first character decides (no indentation), `//` only starts a line, nothing
+trimmed, `[` without `]` no header, a key's first character never its `=`,
+names in any case, a repeated key's fields added (the first wins), an
+empty value no setting.
+
+**The game reads its tables with ours** (`src/game/tables.rs`,
+`Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's): the
+parser at +0x4d23e0 replaced (it takes the text's length in EAX:
+`hook::switchable_eax` puts it on the stack first), the text read by
+bni-rs (`bni_rs::game`) and each field put in the game's table by the
+game's own +0x4d2230, in the order its parser would (a text not UTF-8 is
+left to the original). Its check (`WC3RUN_SELFTEST`): both on texts of
+every rule, every key in either case, the same (74); not shadowed (it
+fills a table: the undoing of `WC3RUN_SHADOW` knows writes, not a heap).
+A Windows replay (`win-harrow-ai`, 2159 turns) plays the same with it.
+`wc3-run contract` follows a switch's table now (MSVC's `jmp
+[reg*4+table]`, the table after the function's code).
 
 Not built yet: the features in saves, replays and the lobby (a replay
 opens its map, so has its features; a client without one isn't refused

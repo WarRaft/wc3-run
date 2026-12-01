@@ -18,11 +18,12 @@ fn main() {
             map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4]), args.len() == 6)
         }
         Some("dis") if args.len() == 2 => dis(Path::new(&args[1])),
+        Some("ini") if args.len() >= 3 => ini(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
         Some("contract") if args.len() == 2 => contract(Path::new(&args[1]), false),
         Some("contract") if args.len() == 3 && args[2] == "all" => contract(Path::new(&args[1]), true),
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" && exe != "contract" && exe != "dis" => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <War3.exe> [the game's arguments]
@@ -31,6 +32,7 @@ fn main() {
        wc3-run replay <file.w3g>
        wc3-run map-script <map.w3x> <text> <instead> <out.w3x> [all]   (a copy, its war3map.j's text replaced: once, or everywhere)
        wc3-run contract <game.dll>   (what each replaced function promises beyond its arguments: hidden entries, exits, registers its callers read)
+       wc3-run ini <the game's folder> <file.txt> [<section>:<key>...]   (the file read by Game.dll's own parser of .txt tables: each key's values as the game gets them)
        wc3-run symbols <game.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
             std::process::exit(2);
@@ -59,6 +61,54 @@ fn run(exe: &Path, args: &[String]) -> Result<(), String> {
     log::info!("running {name} from {}", loader::describe(entry));
     let code = cpu.call(entry, &[]);
     log::info!("{name} returned {code:#x}");
+    Ok(())
+}
+
+/// `wc3-run ini <game> <file> [section:key ...]`: a `.txt` table (the
+/// game's UI\\*.txt, war3mapMisc.txt ...) read by Game.dll's own parser,
+/// alone (no game run): each key asked for, its values as the game's
+/// getter gives them (index 0, 1 ... till none). The reference for bni-rs's
+/// reading of such files. Game.dll 1.26a's functions: a table made
+/// (+0x4d18d0), a buffer parsed into it (+0x4d26d0: ECX the table, EDX the
+/// text, the stack its length), a value got (+0x4d1eb0: ECX the table,
+/// EAX the key, ESI the index, the stack the section).
+fn ini(game: &Path, file: &Path, queries: &[String]) -> Result<(), String> {
+    use wc3_run::{hook, mem};
+    let mut cpu = cpu::new().map_err(|e| e.to_string())?;
+    win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
+    win::fs::set_game(game);
+    loader::add_dir(game);
+    let base = loader::load(&mut cpu, "game.dll", true)?.ok_or_else(|| format!("no game.dll in {}", game.display()))?;
+    let at = |rva: u32| base + rva;
+    let text = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let guest = |b: &[u8]| {
+        let a = win::heap::alloc(b.len() as u32 + 1);
+        unsafe {
+            mem::write(a, b);
+            mem::write(a + b.len() as u32, &[0]);
+        }
+        a
+    };
+    let table = cpu.call(at(0x4d_18d0), &[]) as u32;
+    let buf = guest(&text);
+    hook::call_fast(&mut cpu, at(0x4d_26d0), table, buf, &[text.len() as u32]);
+    for q in queries {
+        let (section, key) = q.split_once(':').ok_or_else(|| format!("{q}: <section>:<key>"))?;
+        let (s, k) = (guest(section.as_bytes()), guest(key.as_bytes()));
+        let mut values = Vec::new();
+        for i in 0..256 {
+            let v = hook::call_regs_eax(&mut cpu, at(0x4d_1eb0), k, hook::Regs32 { ecx: table, edx: 0, ebx: 0, esi: i, edi: 0 }, &[s]);
+            if v == 0 {
+                break;
+            }
+            let mut n = 0;
+            while unsafe { *((v + n) as usize as *const u8) } != 0 {
+                n += 1;
+            }
+            values.push(String::from_utf8_lossy(unsafe { mem::slice(v, n) }).into_owned());
+        }
+        println!("{q}\t{}", if values.is_empty() { "-".to_string() } else { format!("{values:?}") });
+    }
     Ok(())
 }
 

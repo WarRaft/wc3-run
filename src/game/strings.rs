@@ -601,7 +601,7 @@ pub fn check_storm(cpu: &mut dyn Cpu) -> Result<usize, String> {
 
 macro_rules! replacement {
     ($konst:ident, $name:literal, $at:literal, $starts:expr, $pop:literal, $handler:ident, $check:expr) => {
-        pub const $konst: Replacement = Replacement { name: $name, at: $at, starts: $starts, pop: $pop, handler: $handler, check: $check };
+        pub const $konst: Replacement = Replacement { name: $name, at: $at, starts: $starts, pop: $pop, handler: $handler, check: $check, eax: false };
     };
 }
 
