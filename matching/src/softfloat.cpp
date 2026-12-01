@@ -148,10 +148,11 @@ CFloat *__fastcall SoftFloat_Mul(CFloat *out, const CFloat *a, const CFloat *b) 
     unsigned int fa = av & 0x7fffff;
     unsigned int fb = bv & 0x7fffff;
     if (fa && fb) {
+        // The exponents' sum first (in ea's register, as the original).
+        int e = eb + ea - 0x3f800000;
         unsigned int hi = (unsigned int)(((unsigned __int64)((fb | 0xff800000) << 8) * ((fa | 0xff800000) << 8)) >> 32);
         unsigned int top = hi >> 31;
         hi >>= top;
-        int e = eb + ea - 0x3f800000;
         out->bits = (((hi >> 7) & 0x7fffff) | ((top << 23) + e) | sign) & ~((e - 0x800000) >> 31);
         return out;
     }

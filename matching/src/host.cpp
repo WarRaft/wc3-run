@@ -35,3 +35,12 @@ extern "C" int matched_to_int(unsigned int a) {
     return SoftFloat_ToInt(&in);
 }
 extern "C" unsigned int matched_isqrt(unsigned int v) { return SoftFloat_Isqrt(0, v); }
+extern "C" unsigned int matched_mul(unsigned int a, unsigned int b) {
+    CFloat x = {a}, y = {b}, out;
+    return SoftFloat_Mul(&out, &x, &y)->bits;
+}
+extern "C" unsigned int matched_div(unsigned int a, unsigned int b, const unsigned int *table) {
+    for (int i = 0; i < 1025; i++) SoftFloat_ReciprocalTable[i] = table[i];
+    CFloat x = {a}, y = {b}, out;
+    return SoftFloat_Div(&out, &x, &y)->bits;
+}

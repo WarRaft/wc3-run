@@ -13,6 +13,8 @@ unsafe extern "C" {
     fn matched_to_int_saturated(a: u32) -> i32;
     fn matched_to_int(a: u32) -> i32;
     fn matched_isqrt(v: u32) -> u32;
+    fn matched_mul(a: u32, b: u32) -> u32;
+    fn matched_div(a: u32, b: u32, table: *const u32) -> u32;
 }
 
 /// Game.dll's reciprocal table (1025 entries at +0x9774c8), when the game
@@ -56,6 +58,11 @@ fn software_floats_are_the_matched_ones() {
         assert_eq!(a.leading_zeros() as i32, unsafe { matched_clz(a) }, "clz {a:#x}");
         assert_eq!(softfloat::to_int(a) as i32, unsafe { matched_to_int(a) }, "to_int {a:#x}");
         assert_eq!(softfloat::isqrt(a), unsafe { matched_isqrt(a) }, "isqrt {a:#x}");
+        let b = if i % 7 == 0 { a } else { xorshift(&mut seed) as u32 };
+        assert_eq!(softfloat::mul(a, b), unsafe { matched_mul(a, b) }, "mul {a:#x} {b:#x}");
+        let r = |x: u32| softfloat::reciprocal_with(x, |k| table[k as usize]);
+        let ours_div = if a == b { 0x3F80_0000 } else { softfloat::mul(a, r(b)) };
+        assert_eq!(ours_div, unsafe { matched_div(a, b, table.as_ptr()) }, "div {a:#x} {b:#x}");
         assert_eq!(softfloat::to_int_saturated(a) as i32, unsafe { matched_to_int_saturated(a) }, "to_int_saturated {a:#x}");
     }
 }

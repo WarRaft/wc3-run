@@ -86,7 +86,7 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_ToIntSaturated | +0x6eec70 | **the same** (98): the shift and the sign `__fastcall` helpers of another file (`softfloat_int.cpp`) |
 | SoftFloat_ToInt | +0x6eec20 | **the same** (80, SP1): the bits copied into a second local for the sign, one expression |
 | SoftFloat_Isqrt | +0x6eed10 | **the same** (57, SP1 only): the argument copied into a local |
-| SoftFloat_Mul | +0x6eee20 | near (76 instructions, two places off; 108 of 203 bytes by the shift): the exponents declared before the mantissas (was 192) |
+| SoftFloat_Mul | +0x6eee20 | **the same** (203, SP1): the exponents declared before the mantissas, the result's exponent computed first in the branch |
 | SoftFloat_Floor | +0x6ef170 | the shape; ESI and EDI swapped throughout |
 | SoftFloat_Add | +0x6ef000 | near (7 of 256 bytes, SP1): shared exits by `goto`, the exponents' difference first, the mantissas' signs in one expression, `ea = eb` before the shift; left: one instruction scheduled one place off (`mov ecx, ebp`), and EAX/EDX swapped on the exit giving b |
 
@@ -94,7 +94,7 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 host (`host.cpp`: `__fastcall`, `__int64`, the `bsr` asm made portable by
 `host.h`): Random_Next on 2,000,000 states; Reciprocal (Game.dll's own
 table, read from the game's `game.dll` when it's there), FromInt, Trunc,
-IntPow, Clz, ToInt, ToIntSaturated, Isqrt on 4,000,000 values and the edges (a constant changed in the
+IntPow, Clz, ToInt, ToIntSaturated, Isqrt, Mul, Div on 4,000,000 values and the edges (a constant changed in the
 Rust fails it).
 
 ## What makes the bytes the same (learnt)
@@ -147,14 +147,13 @@ Rust fails it).
   registers named by first appearance, the allocation aside: a form can
   be right in shape and wrong in registers, which the plain ranking
   hides.
-- **Not found yet**: Mul prepares a's mantissa whole before b's (`or
-  edx; shl edx, 8; or eax; shl eax, 8`, ours interleaved) and computes
-  the exponent sum in ea's register (EDI); named mantissas, in-place
-  ones, products either way, ea reused, `+=`, helpers of another file
-  (Q31, MulHi, ExpSum, KeepIf; 32 combinations): not it. Floor's ESI and
-  EDI are swapped against ours throughout (scoring with them swapped:
-  0.88); copies, helpers of another file, Trunc called, tails in place,
-  operand orders: not it.
+- **Where a value is computed decides its register**: Mul's exponent sum
+  computed first in its branch (before the product) lands in ea's
+  register as the original's; after the product, MSVC gives it EAX. Add's
+  exponents' difference likewise first.
+- **Not found yet**: Floor's ESI and EDI are swapped against ours
+  throughout (scoring with them swapped: 0.88); copies, helpers of another
+  file, Trunc called, tails in place, operand orders: not it.
 - A function's length: to its `int3` padding, else to the next known
   function (ToInt and ToIntSaturated touch).
 - The test DLL's functions aren't padded with `int3`; compare as many bytes
