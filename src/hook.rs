@@ -388,7 +388,24 @@ pub fn desync_check_once(cpu: &mut dyn Cpu) {
     }) {
         log::error!("WC3RUN_DESYNC: {e}");
     }
-    // The count at the end.
+    // The count when the turns stop (a replay's end: the game stays on it)
+    // and at the end.
+    std::thread::spawn(|| {
+        let mut last = (0, 0);
+        let mut still = 0;
+        loop {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            let now = (SAME.load(Ordering::Relaxed), DIFF.load(Ordering::Relaxed));
+            if now != last {
+                (last, still) = (now, 0);
+                continue;
+            }
+            still += 1;
+            if still == 5 && now != (0, 0) {
+                log::info!("desync check: {} turns the same, {} different (no turn for 5 s)", now.0, now.1);
+            }
+        }
+    });
     extern "C" fn at_exit() {
         let (s, d) = (SAME.load(Ordering::Relaxed), DIFF.load(Ordering::Relaxed));
         eprintln!("desync check: {s} turns the same, {d} different");

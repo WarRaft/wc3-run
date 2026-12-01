@@ -13,12 +13,12 @@ WC3RUN_REPLACE=1 WC3RUN_SHADOW=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=400x300 WC3RUN_ACTI
 pid=$!
 i=0
 while kill -0 $pid 2>/dev/null && [ $i -lt 7200 ]; do
-    grep -qE "$turns turns the same|differs|shadow [A-Z]" "$log" && break
+    grep -qE "turns the same, [0-9]+ different|differs|shadow [A-Z]" "$log" && break
     sleep 2; i=$((i + 2))
 done
 sleep 1
 kill $pid 2>/dev/null; wait $pid 2>/dev/null
-d=$(grep "desync check" "$log" | tail -1 | sed -E 's/^\[[^]]*\] *//')
+d=$(grep "desync check" "$log" | grep -v "^ *$" | tail -1 | sed -E 's/^\[[^]]*\] *//; s/ \(no turn for 5 s\)//')
 s=$(grep "shadow: " "$log" | tail -1 | sed -E 's/^\[[^]]*\] *//')
 echo "$(basename "$2"): $turns turns; $d; $s"
 grep -E "differs|shadow [A-Z]" "$log" | head -3 | sed -E 's/^\[[^]]*\] *//'
