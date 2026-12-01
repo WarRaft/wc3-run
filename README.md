@@ -409,6 +409,14 @@ original doesn't, where no caller reads it: Grid_CellOf leaves b's clamped
 cell, SinCos the cosine's bits; ours do too now.) Unlike a replay's
 checksum, a difference here is the call that made it.
 
+**The reference on Windows** (`tests/windows/`): a Windows VM runs the
+original game over SSH (its desktop session through scheduled tasks); a
+game of computers (a `.wgc`) recorded there, its replay played here turn
+by turn with every replacement on and shadowed: `(2)HillsOfGlory` 698
+turns, `(2)PlunderIsle` 1101, the same, no call different. A `.wgc`'s
+speed above 100% makes a replay that doesn't play back (in the game's
+own code too): recorded at 1.
+
 **A map's features** (`src/game/features.rs`): the map's own file
 `war3map.wc3run` (BNI, `[features]`, `name=1` a line), read with storm-rs
 when the game opens the map's file (our CreateFileA, a `.w3x`/`.w3m` read:
