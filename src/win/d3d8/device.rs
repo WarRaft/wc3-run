@@ -975,14 +975,23 @@ fn methods() -> Vec<Method> {
         ("SetCurrentTexturePalette", 2, m(|_| D3D_OK)),
         ("GetCurrentTexturePalette", 2, None),
         ("DrawPrimitive", 4, m(|c| {
+            if super::gpu::dumping() {
+                super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
+            }
             draw(c.arg(1), c.arg(2), c.arg(3));
             D3D_OK
         })),
         ("DrawIndexedPrimitive", 6, m(|c| {
+            if super::gpu::dumping() {
+                super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
+            }
             draw_indexed(c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5));
             D3D_OK
         })),
         ("DrawPrimitiveUP", 5, m(|c| {
+            if super::gpu::dumping() {
+                super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
+            }
             // (type, count, data, stride)
             if super::gpu::on() {
                 super::gpu::draw(c.arg(1), c.arg(2), super::gpu::Src::Up { data: c.arg(3), stride: c.arg(4) });
@@ -994,6 +1003,9 @@ fn methods() -> Vec<Method> {
             D3D_OK
         })),
         ("DrawIndexedPrimitiveUP", 9, m(|c| {
+            if super::gpu::dumping() {
+                super::gpu::note_site(crate::win::guest_stack(c.esp, 64).into_iter().take(5).collect::<Vec<_>>().join(" "));
+            }
             // (type, min index, vertices, count, indices, index format, data, stride)
             if super::gpu::on() {
                 let a = c.args();

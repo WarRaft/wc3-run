@@ -1978,6 +1978,21 @@ fn read_index(at: u32, wide: bool, i: u32) -> u32 {
     }
 }
 
+/// Where the game drew from (its return addresses on the stack, the
+/// nearest first), for `WC3RUN_DRAWDUMP`.
+static SITE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Whether a frame's draws are dumped (`WC3RUN_DRAWDUMP`).
+pub fn dumping() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("WC3RUN_DRAWDUMP").is_some())
+}
+
+/// The draw's place in the game (`dumping` only).
+pub fn note_site(site: String) {
+    *SITE.lock().unwrap() = site;
+}
+
 pub fn draw(kind: u32, count: u32, src: Src) {
     let (topology, n) = prim(kind, count);
     if n == 0 {
@@ -2032,7 +2047,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 .collect();
             let wid = d.world == [1.0, 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
             log::info!(
-                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?}",
+                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?} from {}",
                 d.fvf,
                 s.key.stride,
                 rs(137),
@@ -2052,7 +2067,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 d.world[12],
                 d.world[13],
                 d.world[14],
-                &d.tss[0][1..5]
+                &d.tss[0][1..5],
+                SITE.lock().unwrap()
             );
         });
     }

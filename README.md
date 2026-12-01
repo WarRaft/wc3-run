@@ -639,4 +639,25 @@ textures, lights).
      neighbours, so the order (alpha blending) and the picture stay the
      game's.
 - **Water** (wc3-run's own, as the sun's shadows; the map's
-  `[graphics]` to allow it): see below once designed.
+  `[graphics]` to allow it, `water=` and how much it reflects). The
+  game's (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place, the
+  game's return addresses on the stack): a run of draws of one 128x128
+  texture (`Water00` to `44`, a frame of its animation a game frame),
+  FVF 0x152 (position, diffuse, one texture: the shallow-to-deep colour
+  and alpha by depth in the diffuse), blended, no depth written, after
+  the ground and most models; drawn from game.dll+0x75b31c through
+  +0x72f5ff (the terrain's draws: the ground from +0x748ea3, the fog of
+  war from +0x75edea) and +0x52643f (every model's draw). The game's
+  picture stays under ours; in order:
+  1. the draws known by their place (a probe at +0x75b31c marking the
+     calls it makes), not by their textures;
+  2. Fresnel and the sun's highlight: more mirror at a grazing angle,
+     ripples' normals from the animated texture's light (or noise), the
+     sun the shadows' (the first directional light);
+  3. reflections: the frame's recorded draws (as the shadows' casters)
+     drawn again mirrored at the water's height into a half-size
+     texture, read by the water at its pixel, moved by the ripples;
+  4. the shore: the water's alpha faded by the depth under it (the
+     depth buffer resolved from its samples).
+  Maps to try it on: `maps/WildForest` (a landscape with a lake), the
+  melee maps' coasts.
