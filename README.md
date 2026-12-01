@@ -515,6 +515,11 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   at Present (no vsync, as before). A texture or buffer written again
   after a draw used it ends the pass first (writes are done before the
   pass's commands). Clear is a draw over its rectangles.
+- **Better than the game asked**: the back buffer multisampled
+  (`WC3RUN_MSAA`, 4 by default; resolved at each pass's end), textures
+  filtered linearly anisotropic (`WC3RUN_ANISO`, 16 by default; their
+  mipmaps linear then). The picture is the window's pixels (Retina's
+  2880x2160 for 1440x1080 points), not the game's.
 - **D3D's pixel centres**: on integers, wgpu's on halves: pretransformed
   vertices half a pixel right and down, transformed ones too (by their
   clip position, Wine's `posFixup`), so text and the UI fall on pixels
@@ -526,6 +531,5 @@ the same, ~185); a Windows replay plays the same turn by turn with every
 replacement shadowed. `WC3RUN_FPS=1` also logs draws and batches a frame,
 `WC3RUN_WGSL=1` the shaders.
 
-Next: MSAA and anisotropic filtering (the back buffer multisampled,
-resolved at Present), then real shadows (a shadow map from the sun: the
+Next: real shadows (a shadow map from the sun: the
 game's directional light; the blob and `.shd` shadows off).

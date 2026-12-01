@@ -48,6 +48,19 @@ const UNIFORMS: u64 = 8 << 20;
 const COLOR: w::TextureFormat = w::TextureFormat::Bgra8Unorm;
 const DEPTH: w::TextureFormat = w::TextureFormat::Depth24PlusStencil8;
 
+/// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
+/// the GPU hasn't them).
+fn msaa_wanted() -> u32 {
+    std::env::var("WC3RUN_MSAA").ok().and_then(|v| v.parse().ok()).unwrap_or(4)
+}
+
+/// The anisotropy of a texture filtered linearly (`WC3RUN_ANISO`: 1 to
+/// 16; 16 by default, 1 as the game asks).
+fn aniso() -> u16 {
+    static A: OnceLock<u16> = OnceLock::new();
+    *A.get_or_init(|| std::env::var("WC3RUN_ANISO").ok().and_then(|v| v.parse().ok()).unwrap_or(16u16).clamp(1, 16))
+}
+
 struct GTex {
     view: w::TextureView,
     /// Its creation's number (bind groups by it).
@@ -95,6 +108,9 @@ struct Gpu {
     config: w::SurfaceConfiguration,
     color: w::Texture,
     color_view: w::TextureView,
+    /// The multisampled picture (resolved into `color` at each pass's end).
+    ms_view: Option<w::TextureView>,
+    samples: u32,
     depth_view: w::TextureView,
     size: (u32, u32),
     bc: bool,
@@ -164,7 +180,9 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         ..surface.get_default_config(&adapter, pw, ph).ok_or("no surface configuration")?
     };
     surface.configure(&device, &config);
-    log::info!("wgpu: {} ({:?}), surface {pw}x{ph} {format:?} {present_mode:?}, BC {}", adapter.get_info().name, adapter.get_info().backend, features.contains(w::Features::TEXTURE_COMPRESSION_BC));
+    let can = |f: w::TextureFormat, n: u32| adapter.get_texture_format_features(f).flags.sample_count_supported(n);
+    let samples = [8, 4, 2, 1].into_iter().find(|&n| n <= msaa_wanted().max(1) && can(COLOR, n) && can(DEPTH, n)).unwrap_or(1);
+    log::info!("wgpu: {} ({:?}), surface {pw}x{ph} {format:?} {present_mode:?}, BC {}, MSAA {samples}, anisotropy {}", adapter.get_info().name, adapter.get_info().backend, features.contains(w::Features::TEXTURE_COMPRESSION_BC), aniso());
 
     let color = device.create_texture(&w::TextureDescriptor {
         label: Some("back buffer"),
@@ -176,11 +194,25 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_SRC,
         view_formats: &[],
     });
+    let ms_view = (samples > 1).then(|| {
+        device
+            .create_texture(&w::TextureDescriptor {
+                label: Some("back buffer, multisampled"),
+                size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: samples,
+                dimension: w::TextureDimension::D2,
+                format: COLOR,
+                usage: w::TextureUsages::RENDER_ATTACHMENT,
+                view_formats: &[],
+            })
+            .create_view(&Default::default())
+    });
     let depth = device.create_texture(&w::TextureDescriptor {
         label: Some("depth"),
         size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
         mip_level_count: 1,
-        sample_count: 1,
+        sample_count: samples,
         dimension: w::TextureDimension::D2,
         format: DEPTH,
         usage: w::TextureUsages::RENDER_ATTACHMENT,
@@ -264,6 +296,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         config,
         color,
         color_view,
+        ms_view,
+        samples,
         depth_view,
         size: (pw, ph),
         layout,
@@ -318,7 +352,12 @@ impl Gpu {
             let pass = enc
                 .begin_render_pass(&w::RenderPassDescriptor {
                     label: Some("batch"),
-                    color_attachments: &[Some(w::RenderPassColorAttachment { view: &self.color_view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store } })],
+                    color_attachments: &[Some(w::RenderPassColorAttachment {
+                        view: self.ms_view.as_ref().unwrap_or(&self.color_view),
+                        depth_slice: None,
+                        resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
+                        ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
+                    })],
                     depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
                         view: &self.depth_view,
                         depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
@@ -444,7 +483,10 @@ impl Gpu {
             3 | 4 => w::AddressMode::ClampToEdge,
             _ => w::AddressMode::Repeat,
         };
-        let linear = k.mag >= 2 && k.min >= 2 && k.mip != 1;
+        // Linear both ways: anisotropic (as much as asked, at least
+        // WC3RUN_ANISO), its mipmaps linear too (wgpu's condition).
+        let linear = k.mag >= 2 && k.min >= 2;
+        let an = if linear { (k.aniso as u16).clamp(1, 16).max(aniso()) } else { 1 };
         let s = self.device.create_sampler(&w::SamplerDescriptor {
             label: None,
             address_mode_u: a(k.u),
@@ -452,11 +494,11 @@ impl Gpu {
             address_mode_w: w::AddressMode::Repeat,
             mag_filter: f(k.mag),
             min_filter: f(k.min),
-            mipmap_filter: if k.mip >= 2 { w::MipmapFilterMode::Linear } else { w::MipmapFilterMode::Nearest },
+            mipmap_filter: if k.mip >= 2 || an > 1 { w::MipmapFilterMode::Linear } else { w::MipmapFilterMode::Nearest },
             lod_min_clamp: 0.0,
             lod_max_clamp: if k.mip == 0 { 0.0 } else { 32.0 },
             compare: None,
-            anisotropy_clamp: if linear && k.mip >= 2 { (k.aniso as u16).clamp(1, 16) } else { 1 },
+            anisotropy_clamp: an,
             border_color: None,
         });
         self.samplers.insert(k, s.clone());
@@ -558,7 +600,7 @@ impl Gpu {
                 stencil: Default::default(),
                 bias: w::DepthBiasState { constant: -(k.bias as i32), slope_scale: 0.0, clamp: 0.0 },
             }),
-            multisample: Default::default(),
+            multisample: w::MultisampleState { count: self.samples, ..Default::default() },
             fragment: Some(w::FragmentState {
                 module: &module,
                 entry_point: Some("fs"),
@@ -588,7 +630,7 @@ impl Gpu {
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
-            multisample: Default::default(),
+            multisample: w::MultisampleState { count: self.samples, ..Default::default() },
             fragment: Some(w::FragmentState {
                 module: &self.clear_shader,
                 entry_point: Some("fs"),
