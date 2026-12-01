@@ -164,53 +164,55 @@ CFloat *__fastcall SoftFloat_Mul(CFloat *out, const CFloat *a, const CFloat *b) 
     return out;
 }
 
-// SoftFloat_Add: aligned by an arithmetic shift, normalised by the leading zeros.
+// SoftFloat_Add: aligned by an arithmetic shift, normalised by the leading
+// zeros. The exits shared (a zero exponent and too far apart both give
+// b's bits, read again; both other way a's: gotos, as MSVC's tail
+// merging leaves them), the exponents' difference before the mantissas,
+// each mantissa's sign in one expression.
 CFloat *__fastcall SoftFloat_Add(CFloat *out, const CFloat *a, const CFloat *b) {
     unsigned int av = a->bits;
     unsigned int ea = av & 0x7f800000;
-    if (!ea) {
-        *out = *b;
-        return out;
-    }
-    unsigned int bv = b->bits;
-    unsigned int eb = bv & 0x7f800000;
-    if (!eb) {
-        out->bits = av;
-        return out;
-    }
-    int sa = (int)av >> 31;
-    int ma = ((((av & 0x7fffff) | 0x800000) * 2) ^ sa) - sa;
-    int sb = (int)bv >> 31;
-    int mb = ((((bv & 0x7fffff) | 0x800000) * 2) ^ sb) - sb;
-    int d = eb - ea;
-    if (d > 0) {
-        if (d >= 0xb800000) {
-            *out = *b;
+    if (!ea)
+        goto take_b;
+    {
+        unsigned int bv = b->bits;
+        unsigned int eb = bv & 0x7f800000;
+        if (!eb)
+            goto take_a;
+        int d = eb - ea;
+        int ma = ((((av & 0x7fffff) | 0x800000) * 2) ^ ((int)av >> 31)) - ((int)av >> 31);
+        int mb = ((((bv & 0x7fffff) | 0x800000) * 2) ^ ((int)bv >> 31)) - ((int)bv >> 31);
+        if ((int)d > 0) {
+            if ((int)d >= 0xb800000)
+                goto take_b;
+            ea = eb;
+            ma >>= (unsigned int)d >> 23;
+        } else {
+            if ((int)d <= (int)0xf4800000)
+                goto take_a;
+            mb >>= (ea - eb) >> 23;
+        }
+        int sum = mb + ma;
+        if (!sum) {
+            out->bits = sum;
             return out;
         }
-        ma >>= d >> 23;
-        ea = eb;
-    } else {
-        if (d <= (int)0xf4800000) {
-            out->bits = av;
-            return out;
-        }
-        mb >>= (ea - eb) >> 23;
-    }
-    int sum = mb + ma;
-    if (!sum) {
-        out->bits = sum;
+        unsigned int sign = sum & 0x80000000;
+        if (sum < 0)
+            sum = -sum;
+        int k = 8 - SoftFloat_Clz(sum);
+        if (k >= 0)
+            sum >>= k;
+        else
+            sum <<= -k;
+        out->bits = ((k - 1) << 23) + ea | (sum & 0x7fffff) | sign;
         return out;
     }
-    unsigned int sign = sum & 0x80000000;
-    if (sum < 0)
-        sum = -sum;
-    int k = 8 - SoftFloat_Clz(sum);
-    if (k >= 0)
-        sum >>= k;
-    else
-        sum <<= -k;
-    out->bits = ((k - 1) << 23) + ea | (sum & 0x7fffff) | sign;
+take_a:
+    out->bits = av;
+    return out;
+take_b:
+    out->bits = b->bits;
     return out;
 }
 

@@ -88,7 +88,7 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_Isqrt | +0x6eed10 | **the same** (57, SP1 only): the argument copied into a local |
 | SoftFloat_Mul | +0x6eee20 | near (76 instructions, two places off; 108 of 203 bytes by the shift): the exponents declared before the mantissas (was 192) |
 | SoftFloat_Floor | +0x6ef170 | the shape; ESI and EDI swapped throughout |
-| SoftFloat_Add | +0x6ef000 | draft |
+| SoftFloat_Add | +0x6ef000 | near (7 of 256 bytes, SP1): shared exits by `goto`, the exponents' difference first, the mantissas' signs in one expression, `ea = eb` before the shift; left: one instruction scheduled one place off (`mov ecx, ebp`), and EAX/EDX swapped on the exit giving b |
 
 `tests/matching.rs` checks the Rust against the matched ones built for the
 host (`host.cpp`: `__fastcall`, `__int64`, the `bsr` asm made portable by
@@ -138,6 +138,15 @@ Rust fails it).
   the original's `mov ecx, esi; sar ecx, 31; mov edx, eax` (the helpers
   that matched ToIntSaturated don't, here). Found by sweeping grids of
   forms (types, copies, helpers) with `variants.py`.
+- **Shared exits are gotos** (Add): the original's early returns of b's
+  and a's bits are two blocks every path to them jumps to, registers
+  pushed first; written as returns where they happen, MSVC shrink-wraps
+  them (pushes after) and the registers all change. Two labels with
+  `goto` give the original's layout.
+- **Scoring by shape**: `variants.py` also ranks by the instructions with
+  registers named by first appearance, the allocation aside: a form can
+  be right in shape and wrong in registers, which the plain ranking
+  hides.
 - **Not found yet**: Mul prepares a's mantissa whole before b's (`or
   edx; shl edx, 8; or eax; shl eax, 8`, ours interleaved) and computes
   the exponent sum in ea's register (EDI); named mantissas, in-place
