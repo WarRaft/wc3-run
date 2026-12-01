@@ -10,6 +10,7 @@ unsafe extern "C" {
     fn matched_trunc(a: u32) -> u32;
     fn matched_int_pow(b: i32, e: u32) -> i32;
     fn matched_clz(x: u32) -> i32;
+    fn matched_to_int_saturated(a: u32) -> i32;
 }
 
 /// Game.dll's reciprocal table (1025 entries at +0x9774c8), when the game
@@ -41,7 +42,7 @@ fn software_floats_are_the_matched_ones() {
     let mut seed = 0x0F1E_2D3C_4B5A_6978u64;
     let table = reciprocal_table(&mut seed);
     // Edges too: zero, signs, the exponent's ends, the mantissa's.
-    let edges = [0u32, 1, 0x7F_FFFF, 0x80_0000, 0x3F80_0000, 0x7F7F_FFFF, 0x7F80_0000, 0x8000_0000, 0xFFFF_FFFF, 0x4B00_0000, 0x4AFF_FFFF];
+    let edges = [0u32, 1, 0x4EFF_FFFF, 0x4F00_0000, 0xCF00_0000, 0xCF00_0001, 0x3F7F_FFFF, 0x7F_FFFF, 0x80_0000, 0x3F80_0000, 0x7F7F_FFFF, 0x7F80_0000, 0x8000_0000, 0xFFFF_FFFF, 0x4B00_0000, 0x4AFF_FFFF];
     for i in 0..4_000_000u32 {
         let a = if (i as usize) < edges.len() { edges[i as usize] } else { xorshift(&mut seed) as u32 };
         let theirs = unsafe { matched_reciprocal(a, table.as_ptr()) };
@@ -51,6 +52,7 @@ fn software_floats_are_the_matched_ones() {
         let e = a >> 27;
         assert_eq!(strings::ipow(a, e) as i32, unsafe { matched_int_pow(a as i32, e) }, "ipow {a:#x} {e}");
         assert_eq!(a.leading_zeros() as i32, unsafe { matched_clz(a) }, "clz {a:#x}");
+        assert_eq!(softfloat::to_int_saturated(a) as i32, unsafe { matched_to_int_saturated(a) }, "to_int_saturated {a:#x}");
     }
 }
 

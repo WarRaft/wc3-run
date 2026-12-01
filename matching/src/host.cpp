@@ -7,6 +7,7 @@ extern "C" unsigned int matched_random_next(unsigned int *state, const unsigned 
     return ((CRandom *)state)->Next();
 }
 
+#include "softfloat_int.cpp"
 #include "softfloat.cpp"
 CFloat g_RealZero = {0}, g_RealMinusOne = {0xbf800000};
 unsigned int SoftFloat_ReciprocalTable[1025];
@@ -25,3 +26,7 @@ extern "C" unsigned int matched_trunc(unsigned int a) {
 }
 extern "C" int matched_int_pow(int b, unsigned int e) { return SoftFloat_IntPow(b, e); }
 extern "C" int matched_clz(unsigned int x) { return SoftFloat_Clz(x); }
+extern "C" int matched_to_int_saturated(unsigned int a) {
+    CFloat in = {a};
+    return SoftFloat_ToIntSaturated(&in);
+}

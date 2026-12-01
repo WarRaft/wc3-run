@@ -67,7 +67,8 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
 | SoftFloat_Trunc | +0x6ef290 | **the same** (52) |
 | SoftFloat_Reciprocal | +0x6ef100 | **the same** (98): the step between two entries an inlined helper (`Lerp`) |
 | SoftFloat_Div | +0x6efe10 | **the same** (55): b a pointer, its reciprocal made in b's own argument slot |
-| SoftFloat_ToInt, ToIntSaturated | +0x6eec20, +0x6eec70 | the shape; not the registers of the end (see below) |
+| SoftFloat_ToIntSaturated | +0x6eec70 | **the same** (98): the shift and the sign `__fastcall` helpers of another file (`softfloat_int.cpp`) |
+| SoftFloat_ToInt | +0x6eec20 | near (35 of 80): its sign's registers (`mov ecx, esi; sar ecx, 31; mov edx, eax`) not found |
 | SoftFloat_Isqrt | +0x6eed10 | near (18 of 57 bytes): `lea esi, [ecx+10h]` for the counter (see below) |
 | SoftFloat_Floor, Mul, Add | | drafts |
 

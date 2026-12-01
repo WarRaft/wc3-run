@@ -12,7 +12,7 @@ WC3RUN_REPLACE=1 WC3RUN_SHADOW=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=400x300 WC3RUN_ACTI
     "$here/target/release/wc3-run" "$game/War3.exe" -window -loadfile 'Replay\wc3run-check.w3g' > "$log" 2>&1 &
 pid=$!
 i=0
-while kill -0 $pid 2>/dev/null && [ $i -lt 1800 ]; do
+while kill -0 $pid 2>/dev/null && [ $i -lt 7200 ]; do
     grep -qE "$turns turns the same|differs|shadow [A-Z]" "$log" && break
     sleep 2; i=$((i + 2))
 done

@@ -9,6 +9,10 @@ extern "C" {
 
 extern CFloat g_RealZero, g_RealMinusOne;
 extern unsigned int SoftFloat_ReciprocalTable[];
+// softfloat_int.cpp
+unsigned int __fastcall SoftFloat_ShiftBy(unsigned int m, int s);
+int __fastcall SoftFloat_WithSign(int x, unsigned int v);
+int __fastcall SoftFloat_SignOf(unsigned int v, int x);
 
 // SoftFloat_Clz: leading zero bits (32 for 0), by bsr.
 int __fastcall SoftFloat_Clz(unsigned int x) {
@@ -36,12 +40,7 @@ int __fastcall SoftFloat_ToInt(const CFloat *f) {
         return 0;
     unsigned int m = (v & 0x7fffff) | 0x800000;
     int s = 0x96 - (int)e;
-    if (s >= 0)
-        m >>= s;
-    else
-        m <<= -s;
-    int sign = (int)v >> 31;
-    return (int)(sign ^ m) - sign;
+    return SoftFloat_SignOf(v, SoftFloat_ShiftBy(m, s));
 }
 
 // SoftFloat_ToIntSaturated: from 2^31 the largest of its sign.
@@ -54,12 +53,7 @@ int __fastcall SoftFloat_ToIntSaturated(const CFloat *f) {
         return 0x80000000 - (~v >> 31);
     unsigned int m = (v & 0x7fffff) | 0x800000;
     int s = 0x96 - (int)e;
-    if (s >= 0)
-        m >>= s;
-    else
-        m <<= -s;
-    int sign = (int)v >> 31;
-    return (int)(sign ^ m) - sign;
+    return SoftFloat_WithSign(SoftFloat_ShiftBy(m, s), v);
 }
 
 // SoftFloat_IntPow: b^e, wrapping.
