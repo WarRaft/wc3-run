@@ -475,6 +475,20 @@ fn script(frame: u64) {
 /// Whether the game was last told its window is active.
 static ACTIVE: AtomicBool = AtomicBool::new(true);
 
+/// A map loading: from its file opened (`game::features::map_opened`) to
+/// the first frame drawing a world in perspective (a menu's 3D scene too:
+/// a map only shown in a menu loads nothing). Meanwhile the game's sleep
+/// in the background isn't slept (`kernel32`'s Sleep).
+static LOADING: AtomicBool = AtomicBool::new(false);
+
+pub fn loading(on: bool) {
+    LOADING.store(on, Ordering::Relaxed);
+}
+
+pub fn is_loading() -> bool {
+    LOADING.load(Ordering::Relaxed)
+}
+
 /// The main thread's `Sleep`s since the last log: how many, the
 /// milliseconds asked for, those slept (`WC3RUN_FPS`).
 static SLEPT: std::sync::Mutex<(u64, u64, f64)> = std::sync::Mutex::new((0, 0, 0.0));

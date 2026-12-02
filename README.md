@@ -201,7 +201,10 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    own). Miles names its threads with MSVC's debugger exception
    (`RaiseException(0x406D1388)`): with no debugger the raiser's own
    `__except` takes it, so it just returns. Inactive, the game sleeps 50 ms a frame
-   (`Sleep(50)`: 12 to 19 frames a second); macOS may say a new window
+   (`Sleep(50)`: 12 to 19 frames a second; its message pump's, back at
+   Game.dll +0x6c68e8), but not while a map loads (from its file opened to
+   the first frame drawing a world in perspective): a melee map took 12 s
+   in the background, 4 to 6 s in front, and does now either way; macOS may say a new window
    lost the focus as it got it, so a click or a key in a window the game
    thinks is in the background makes it active (WM_ACTIVATEAPP), as on
    Windows. The system's cursor is hidden over the window (the game

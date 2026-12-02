@@ -7,6 +7,9 @@ use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Instant, SystemTime};
 
+/// Game.dll's message pump's sleep in the background: where it returns to.
+const BACKGROUND_SLEEP: u32 = 0x6F6C_68E8;
+
 static CMDLINE: OnceLock<String> = OnceLock::new();
 static START: OnceLock<Instant> = OnceLock::new();
 
@@ -475,10 +478,16 @@ pub fn get(name: &str) -> Imp {
         }),
         "Sleep" => stdcall(1, |c| {
             let ms = c.arg(0);
+            // Who called the caller: Game.dll's message pump, after its
+            // messages, sleeps (+0x6cdea0) while the game is in the
+            // background (50 ms a time).
+            let up = unsafe { mem::read_u32(c.esp + 8) };
             if ms >= 20 {
-                let up = unsafe { mem::read_u32(c.esp + 8) };
                 log::trace!("Sleep({ms}) from {}, {}", super::caller(c), loader::describe(up));
             }
+            // Not while a map loads: it would take three times as long in
+            // the background (macOS may take the focus from a new window).
+            let ms = if up == BACKGROUND_SLEEP && super::host::is_loading() { 0 } else { ms };
             let t = std::time::Instant::now();
             if ms == 0 { std::thread::yield_now() } else { std::thread::sleep(std::time::Duration::from_millis(ms as u64)) }
             if std::thread::current().name() == Some("main") {

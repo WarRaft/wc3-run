@@ -2689,6 +2689,9 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         words(&mut u, x);
     }
     let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
+    if world {
+        host::loading(false);
+    }
     // Reflections over it: blended as the game's water is (its alpha over
     // what's there), no depth written.
     let water = world && water_on() && crate::game::stages::is(crate::game::stages::Stage::Water) && !key.zwrite && key.blend[..3] == [1, 5, 6];

@@ -122,6 +122,7 @@ fn guest_str(s: &str) -> u32 {
 
 /// A map's file opened (kernel32's CreateFileA): its features the game's.
 pub fn map_opened(path: &std::path::Path) {
+    crate::win::host::loading(true);
     let t = std::time::Instant::now();
     let Asked { features: asked, graphics } = map_asks(path);
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
