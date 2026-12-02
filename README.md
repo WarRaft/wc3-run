@@ -255,9 +255,11 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    game's PCM, volume by distance and pan by direction from the listener,
    mixed to the host's output (cpal) with the ends' callbacks from a guest
    thread of ours. Decoding is symphonia's (mp3, wav with IMA ADPCM, ogg
-   vorbis, flac). Not yet: MIDI, which is the tilesets' ambient day and
-   night sounds (`UI\SoundInfo\MIDISounds.slk`: MIDI over DLS banks; said
-   as an error the first time), EAX, Doppler. Under the emulator the
+   vorbis, flac). Sequences are MIDI played by DLS banks (`win/midi.rs`):
+   the tilesets' ambient day and night sounds (`UI\SoundInfo\MIDISounds.slk`),
+   by a sampler of DLS level 1 (a region's sample by key and velocity, its
+   loop, EG1, pitch bend, volume, expression, pan; 40 s rendered in
+   0.2 s). Not yet: EAX, Doppler. Under the emulator the
    menu runs a fifth faster without Miles' mixing and mp3 decoding.
    `WC3RUN_MILES=1` loads the real one, which plays through waveOut
    (`win/sound.rs`, DirectSound saying there's none): its PCM buffers
