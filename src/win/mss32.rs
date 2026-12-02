@@ -17,13 +17,15 @@
 //! - The end of a sample or stream (its loops done) calls its callback
 //!   from a guest thread of ours, as Miles' timer thread did; ending one
 //!   (`AIL_end_*`) calls it on the caller's.
-//! - MIDI (the tilesets' ambient day and night sounds: MIDI with DLS
-//!   banks, `UI\SoundInfo\MIDISounds.slk`) not yet: the calls answer as if
-//!   it played, and the first of each kind is said as an error.
+//! - Sequences: MIDI played by DLS banks (`win/midi.rs`): the tilesets'
+//!   ambient day and night sounds (`UI\SoundInfo\MIDISounds.slk`). The
+//!   game converts a MIDI file to XMIDI first (`AIL_MIDI_to_XMI`): here the
+//!   MIDI file is kept as it is, and that's what a sequence plays.
 
+use super::midi;
 use super::*;
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
-use std::collections::{HashSet, VecDeque};
+use std::collections::VecDeque;
 use std::io::Cursor;
 use std::sync::{mpsc, OnceLock};
 use symphonia::core::codecs::audio::AudioDecoderOptions;
@@ -184,6 +186,8 @@ struct Voice {
     up: [f32; 3],
     min: f32,
     max: f32,
+    /// A sequence's song as it plays.
+    player: Option<midi::Player>,
     /// The PCM's bytes a frame and in all (3D samples' offsets).
     frame_bytes: u32,
     bytes: u32,
@@ -208,6 +212,7 @@ impl Voice {
             up: [0.0, 1.0, 0.0],
             min: 1.0,
             max: 1e9,
+            player: None,
             frame_bytes: 4,
             bytes: 0,
         }
@@ -228,13 +233,17 @@ struct Miles {
     /// Ends to tell: callback, handle, serial.
     ends: Option<mpsc::Sender<(u32, u32, u32)>>,
     out_rate: f64,
+    /// DLS banks loaded, by handle, the last loaded last.
+    banks: Vec<(u32, Arc<midi::Bank>)>,
+    /// The XMIDI driver's master volume, 0..127.
+    midi_volume: u32,
 }
 
 static MILES: Mutex<Option<Miles>> = Mutex::new(None);
 
 fn with<R>(f: impl FnOnce(&mut Miles) -> R) -> R {
     let mut m = MILES.lock().unwrap();
-    f(m.get_or_insert_with(|| Miles { voices: HashMap::new(), listener: 0, files: [0; 4], ends: None, out_rate: 48000.0 }))
+    f(m.get_or_insert_with(|| Miles { voices: HashMap::new(), listener: 0, files: [0; 4], ends: None, out_rate: 48000.0, banks: Vec::new(), midi_volume: 127 }))
 }
 
 fn voice<R>(h: u32, f: impl FnOnce(&mut Voice) -> R) -> Option<R> {
@@ -302,8 +311,29 @@ fn mix(m: &mut Miles, out: &mut [f32], channels: usize) {
     let listener = m.voices.get(&m.listener).map(|l| Voice { kind: Kind::Listener, at: l.at, forward: l.forward, up: l.up, ..Voice::new(Kind::Listener) });
     let out_rate = m.out_rate;
     let mut ends = Vec::new();
+    // The banks a program is looked for in: the last loaded first.
+    let banks: Vec<Arc<midi::Bank>> = m.banks.iter().rev().map(|b| b.1.clone()).collect();
+    let midi_gain = m.midi_volume.min(127) as f32 / 127.0;
     for (&h, v) in m.voices.iter_mut() {
-        if v.status != SMP_PLAYING || v.source.is_none() {
+        if v.status != SMP_PLAYING {
+            continue;
+        }
+        if let Some(p) = v.player.as_mut() {
+            let gain = v.volume.min(127) as f32 / 127.0 * midi_gain;
+            if p.render(out, channels, out_rate, gain, &banks) {
+                if v.loops == 1 {
+                    v.status = SMP_DONE;
+                    ends.push((v.eos, h, v.serial));
+                } else {
+                    if v.loops > 1 {
+                        v.loops -= 1;
+                    }
+                    p.restart();
+                }
+            }
+            continue;
+        }
+        if v.source.is_none() {
             continue;
         }
         let (gl, gr) = gains(v, listener.as_ref());
@@ -575,14 +605,6 @@ fn sound_info(b: &[u8], base: u32) -> Option<[u32; 9]> {
     };
     let ptr = base + off as u32;
     Some([format, ptr, len as u32, rate, bits, channels, samples, block, ptr])
-}
-
-/// MIDI isn't played yet: said once a function.
-fn midi(name: &'static str) {
-    static SAID: Mutex<Option<HashSet<&'static str>>> = Mutex::new(None);
-    if SAID.lock().unwrap().get_or_insert_default().insert(name) {
-        log::error!("mss32: {name}: MIDI isn't played (the tilesets' ambient day and night sounds are MIDI with DLS banks): silent");
-    }
 }
 
 /// A guest string made once.
@@ -928,21 +950,45 @@ pub fn get(decorated: &str) -> Imp {
             0
         }),
 
-        // MIDI: answered, not played
+        // Sequences: MIDI by DLS banks
         "AIL_open_XMIDI_driver" => f(|_| handle(Kind::Sequence) as u64),
         "AIL_close_XMIDI_driver" => f(|c| release(c.arg(0))),
-        "AIL_set_XMIDI_master_volume" => f(|_| 0),
+        "AIL_set_XMIDI_master_volume" => f(|c| {
+            let v = c.arg(1);
+            with(|m| m.midi_volume = v);
+            0
+        }),
         "AIL_DLS_open" => f(|_| handle(Kind::Sequence) as u64),
         "AIL_DLS_close" => f(|c| release(c.arg(0))),
-        "AIL_DLS_load_memory" => f(|_| handle(Kind::Sequence) as u64),
-        "AIL_DLS_unload" => f(|c| release(c.arg(1))),
+        "AIL_DLS_load_memory" => f(|c| {
+            let data = unsafe { std::slice::from_raw_parts(c.arg(1) as usize as *const u8, c.arg(2) as usize) };
+            match midi::Bank::parse(data) {
+                Ok(bank) => {
+                    let h = heap::alloc(0x10);
+                    with(|m| m.banks.push((h, Arc::new(bank))));
+                    h as u64
+                }
+                Err(e) => {
+                    log::warn!("mss32: AIL_DLS_load_memory: {e}");
+                    0
+                }
+            }
+        }),
+        "AIL_DLS_unload" => f(|c| {
+            let h = c.arg(1);
+            with(|m| m.banks.retain(|b| b.0 != h));
+            heap::free(h);
+            0
+        }),
         "AIL_DLS_compact" => f(|_| 0),
+        // Banks from inside other files: Game.dll imports them, never
+        // seen called.
         "AIL_find_DLS" | "AIL_extract_DLS" => f(|_| {
-            midi("AIL_find_DLS/AIL_extract_DLS");
+            log::error!("mss32: AIL_find_DLS/AIL_extract_DLS called: not made");
             0
         }),
         "AIL_MIDI_to_XMI" => f(|c| {
-            // The MIDI's bytes kept as they are: nothing reads them.
+            // The MIDI file kept as it is (what `AIL_init_sequence` reads).
             let size = c.arg(1);
             let a = heap::alloc(size.max(1));
             unsafe {
@@ -954,29 +1000,70 @@ pub fn get(decorated: &str) -> Imp {
         }),
         "AIL_allocate_sequence_handle" => f(|_| handle(Kind::Sequence) as u64),
         "AIL_release_sequence_handle" => f(|c| release(c.arg(0))),
-        "AIL_init_sequence" => f(|_| 1),
-        "AIL_start_sequence" | "AIL_resume_sequence" => f(|c| {
-            midi("AIL_start_sequence");
-            voice(c.arg(0), |v| v.status = SMP_PLAYING);
+        "AIL_init_sequence" => f(|c| {
+            // Its size: the MIDI's own (`AIL_MIDI_to_XMI` made the block).
+            let data = c.arg(1);
+            let size = heap::size(data).unwrap_or(0);
+            let bytes = unsafe { std::slice::from_raw_parts(data as usize as *const u8, size as usize) };
+            match midi::Song::parse(bytes) {
+                Ok(song) => {
+                    voice(c.arg(0), |v| {
+                        v.player = Some(midi::Player::new(Arc::new(song)));
+                        v.status = SMP_DONE;
+                        v.serial += 1;
+                    });
+                    1
+                }
+                Err(e) => {
+                    log::warn!("mss32: AIL_init_sequence: {e}");
+                    0
+                }
+            }
+        }),
+        "AIL_start_sequence" => f(|c| {
+            voice(c.arg(0), |v| {
+                if let Some(p) = v.player.as_mut() {
+                    p.restart();
+                    v.status = SMP_PLAYING;
+                }
+            });
+            0
+        }),
+        "AIL_resume_sequence" => f(|c| {
+            voice(c.arg(0), |v| {
+                if v.player.is_some() {
+                    v.status = SMP_PLAYING;
+                }
+            });
             0
         }),
         "AIL_end_sequence" => f(|c| {
-            voice(c.arg(0), |v| v.status = SMP_DONE);
-            0
+            let h = c.arg(0);
+            end(c, h)
         }),
         "AIL_sequence_status" => f(|c| voice(c.arg(0), |v| v.status).unwrap_or(SMP_DONE) as u64),
         "AIL_sequence_ms_position" => f(|c| {
+            let (total, now) = voice(c.arg(0), |v| v.player.as_ref().map_or((0, 0), |p| (p.length_ms(), p.position_ms()))).unwrap_or((0, 0));
             unsafe {
                 if c.arg(1) != 0 {
-                    mem::write_u32(c.arg(1), 60_000);
+                    mem::write_u32(c.arg(1), total);
                 }
                 if c.arg(2) != 0 {
-                    mem::write_u32(c.arg(2), 0);
+                    mem::write_u32(c.arg(2), now);
                 }
             }
             0
         }),
-        "AIL_set_sequence_volume" | "AIL_set_sequence_loop_count" => f(|_| 0),
+        "AIL_set_sequence_volume" => f(|c| {
+            let vol = c.arg(1);
+            voice(c.arg(0), |v| v.volume = vol);
+            0
+        }),
+        "AIL_set_sequence_loop_count" => f(|c| {
+            let n = c.arg(1);
+            voice(c.arg(0), |v| v.loops = n);
+            0
+        }),
         _ => None,
     }
 }
