@@ -465,6 +465,7 @@ fn script(frame: u64) {
                     window::post(Msg { hwnd, msg: 0x102, wparam: ch as u32, lparam: 1 }, None);
                 }
             }
+            Some("dump") => crate::win::d3d8::dump_next(),
             Some("shot") => write_shot(frame, std::path::Path::new(a.get(1).map(|s| s.as_str()).unwrap_or("shot.bmp"))),
             _ => log::warn!("script: {:?}?", a),
         }

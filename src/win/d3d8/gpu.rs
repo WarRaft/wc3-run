@@ -383,6 +383,13 @@ struct Gpu {
 static GPU: Mutex<Option<Gpu>> = Mutex::new(None);
 static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
 static DUMP: AtomicBool = AtomicBool::new(false);
+/// The next frame's draws dumped (`WC3RUN_SCRIPT`'s `dump`).
+static DUMP_NEXT: AtomicBool = AtomicBool::new(false);
+
+/// The next frame's draws written to the log, as `WC3RUN_DRAWDUMP`'s.
+pub fn dump_next() {
+    DUMP_NEXT.store(true, Ordering::Relaxed);
+}
 
 fn with<R>(f: impl FnOnce(&mut Gpu) -> R) -> Option<R> {
     GPU.lock().unwrap().as_mut().map(f)
@@ -2765,7 +2772,7 @@ static SITE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 /// Whether a frame's draws are dumped (`WC3RUN_DRAWDUMP`).
 pub fn dumping() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("WC3RUN_DRAWDUMP").is_some())
+    *ON.get_or_init(|| std::env::var_os("WC3RUN_DRAWDUMP").is_some() || std::env::var("WC3RUN_SCRIPT").is_ok_and(|s| s.split(';').any(|x| x.split_once(':').is_some_and(|(_, a)| a.trim() == "dump"))))
 }
 
 /// The draw's place in the game (`dumping` only).
@@ -3182,8 +3189,9 @@ pub fn present() {
         static F: AtomicU64 = AtomicU64::new(0);
         let f = F.fetch_add(1, Ordering::Relaxed);
         let at: u64 = std::env::var("WC3RUN_DRAWDUMP").ok().and_then(|v| v.parse().ok()).unwrap_or(u64::MAX);
-        DUMP.store(f == at, Ordering::Relaxed);
-        if f == at {
+        let on = f == at || DUMP_NEXT.swap(false, Ordering::Relaxed);
+        DUMP.store(on, Ordering::Relaxed);
+        if on {
             log::info!("DRAW frame {f} begins");
         }
     }
