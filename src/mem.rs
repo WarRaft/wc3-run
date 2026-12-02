@@ -84,6 +84,7 @@ fn take(used: &mut BTreeMap<u32, u32>, at: u32, len: u32, exec: bool) -> io::Res
     if p == libc::MAP_FAILED {
         return Err(io::Error::last_os_error());
     }
+    crate::cpu::emu::written(at, len);
     used.insert(at, at + len);
     Ok(())
 }
@@ -131,6 +132,7 @@ pub fn map(at: u32, len: u32, exec: bool) -> io::Result<u32> {
 pub fn unmap(at: u32) {
     let mut used = USED.lock().unwrap();
     if let Some(end) = used.as_mut().and_then(|u| u.remove(&at)) {
+        crate::cpu::emu::written(at, end - at);
         unsafe {
             libc::mmap(at as usize as *mut _, (end - at) as usize, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_FIXED, -1, 0)
         };
@@ -167,6 +169,7 @@ pub fn regions() -> Vec<(u32, u32)> {
 /// `at..at + bytes.len()` must be mapped and writable.
 pub unsafe fn write(at: u32, bytes: &[u8]) {
     journal(at, bytes.len());
+    crate::cpu::emu::written(at, bytes.len() as u32);
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), at as usize as *mut u8, bytes.len()) }
 }
 
@@ -208,6 +211,7 @@ pub fn journal_end() -> Vec<(u32, Vec<u8>)> {
 /// `at..at + 4` must be mapped and writable.
 pub unsafe fn write_u32(at: u32, v: u32) {
     journal(at, 4);
+    crate::cpu::emu::written(at, 4);
     unsafe { (at as usize as *mut u32).write_unaligned(v) }
 }
 

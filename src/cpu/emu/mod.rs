@@ -3,8 +3,12 @@
 //! backend for every system (README, "The CPU layer"); compat32 the
 //! reference it's checked against.
 //!
-//! - Instructions are decoded by iced-x86 and kept (a table by address,
-//!   each entry with its bytes: code written again is decoded again).
+//! - Instructions are decoded by iced-x86 into blocks (from an address to
+//!   the first jump, call or return, at most [`BLOCK`] instructions), kept
+//!   by each thread by their start. A page code was decoded from is marked;
+//!   a write to a marked page (the guest's, by `exec::write`; the host's, by
+//!   `mem::write`, `map`, `unmap`) makes its generation the next one, and a
+//!   block of a page whose generation isn't its own is decoded again.
 //! - The integer instructions with their flags exact (`exec`), the x87 in
 //!   software (`fpu`): the precision and rounding its control word says.
 //! - Guest memory is the host's at the same addresses (`mem`): the guest's
@@ -26,8 +30,10 @@ pub mod mmx;
 use super::{Call, Cpu, Handler};
 use crate::mem;
 use iced_x86::{Decoder, DecoderOptions, Instruction};
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::io;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::Mutex;
 
 /// Where a call from the host returns to: nothing is there, the
@@ -51,6 +57,100 @@ pub const EBP: usize = 5;
 pub const ESI: usize = 6;
 pub const EDI: usize = 7;
 
+/// The most instructions a block has.
+const BLOCK: usize = 64;
+
+/// The pages code was decoded from (a bit each, of the 2^20) and each
+/// page's generation (written since: the next one).
+static CODE: [AtomicU64; 1 << 14] = [const { AtomicU64::new(0) }; 1 << 14];
+static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
+
+/// `len` bytes at `at` written: their pages' code (if any) is old.
+#[inline]
+pub fn written(at: u32, len: u32) {
+    let (first, last) = (at >> 12, at.wrapping_add(len.max(1) - 1) >> 12);
+    let marked = |p: u32| CODE[(p >> 6) as usize].load(Ordering::Relaxed) & 1 << (p & 63) != 0;
+    if !marked(first) && (first == last || !marked(last)) {
+        return;
+    }
+    let mut p = first;
+    loop {
+        if marked(p) {
+            CODE[(p >> 6) as usize].fetch_and(!(1 << (p & 63)), Ordering::Relaxed);
+            GENERATION[p as usize].fetch_add(1, Ordering::Release);
+        }
+        if p == last {
+            break;
+        }
+        p = (p + 1) & 0xF_FFFF;
+    }
+}
+
+/// A page's generation, the page marked as code from here on.
+fn mark(page: u32) -> u32 {
+    CODE[(page >> 6) as usize].fetch_or(1 << (page & 63), Ordering::Relaxed);
+    GENERATION[page as usize].load(Ordering::Acquire)
+}
+
+/// Instructions decoded from one address on, run one after another.
+struct Block {
+    ins: std::rc::Rc<[Instruction]>,
+    /// Its first and last pages and their generations when it was decoded.
+    pages: [(u32, u32); 2],
+}
+
+impl Block {
+    fn current(&self) -> bool {
+        self.pages.iter().all(|&(p, g)| GENERATION[p as usize].load(Ordering::Relaxed) == g)
+    }
+
+    fn decode(eip: u32) -> Block {
+        let first = eip >> 12;
+        let mut pages = [(first, mark(first)); 2];
+        let mut ins = Vec::new();
+        let mut at = eip;
+        loop {
+            let page = at.wrapping_add(14) >> 12;
+            if page != pages[1].0 {
+                pages[1] = (page, mark(page));
+            }
+            let bytes = unsafe { std::slice::from_raw_parts(at as usize as *const u8, 15) };
+            let i = Decoder::with_ip(32, bytes, at as u64, DecoderOptions::NONE).decode();
+            if i.is_invalid() {
+                // Run up to it, then said where it is.
+                if ins.is_empty() {
+                    panic!("emu: no instruction decodes at {at:#x}: {:02x?}", &bytes[..8]);
+                }
+                break;
+            }
+            at = at.wrapping_add(i.len() as u32);
+            ins.push(i);
+            if i.flow_control() != iced_x86::FlowControl::Next || ins.len() == BLOCK || at.wrapping_sub(THUNKS) < THUNKS_SIZE {
+                break;
+            }
+        }
+        Block { ins: ins.into(), pages }
+    }
+}
+
+/// A multiplicative hash of a block's address.
+#[derive(Default)]
+struct AddressHash(u64);
+
+impl std::hash::Hasher for AddressHash {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, _: &[u8]) {
+        unreachable!("only u32 addresses are hashed")
+    }
+    fn write_u32(&mut self, v: u32) {
+        self.0 = (v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 20;
+    }
+}
+
+type Blocks = HashMap<u32, Block, std::hash::BuildHasherDefault<AddressHash>>;
+
 /// A guest thread's processor.
 pub struct State {
     pub r: [u32; 8],
@@ -63,6 +163,8 @@ pub struct State {
     /// The guest's ESP at each thunk being handled (innermost last).
     sps: Vec<u32>,
     cache: Vec<Slot>,
+    /// The blocks decoded on this thread, by their start.
+    blocks: RefCell<Blocks>,
     /// The last instructions' addresses (`trail`), for a crash's report.
     recent: [u32; 16],
     next: usize,
@@ -81,6 +183,7 @@ impl State {
             stack_top,
             sps: Vec::new(),
             cache: vec![empty; CACHE],
+            blocks: RefCell::new(Blocks::default()),
             recent: [0; 16],
             next: 0,
         })
@@ -167,10 +270,12 @@ impl Cpu for Emu {
     }
 }
 
-/// Runs the host thread's guest until it returns to [`RETURN`].
+/// Runs the host thread's guest until it returns to [`RETURN`]: block by
+/// block, a block left where an instruction went elsewhere than the next.
 fn run() {
+    let sp = STATE.with(Cell::get);
     loop {
-        let s = state().unwrap();
+        let s = unsafe { &mut *sp };
         let eip = s.eip;
         if eip == RETURN {
             return;
@@ -179,7 +284,31 @@ fn run() {
             thunk((eip - THUNKS) / THUNK_SIZE);
             continue;
         }
-        step(s);
+        // The block's instructions held apart from the table (a thunk's
+        // handler may call back into the guest and decode again).
+        let ins = {
+            let mut blocks = s.blocks.borrow_mut();
+            match blocks.get(&eip) {
+                Some(b) if b.current() => b.ins.clone(),
+                _ => {
+                    let b = Block::decode(eip);
+                    let ins = b.ins.clone();
+                    blocks.insert(eip, b);
+                    ins
+                }
+            }
+        };
+        for i in ins.iter() {
+            let s = unsafe { &mut *sp };
+            let next = i.next_ip32();
+            s.recent[s.next] = i.ip32();
+            s.next = (s.next + 1) & 15;
+            s.eip = next;
+            exec::exec(s, i);
+            if s.eip != next {
+                break;
+            }
+        }
     }
 }
 

@@ -58,6 +58,7 @@ pub fn read(a: u32, size: u32) -> u32 {
 }
 
 pub fn write(a: u32, size: u32, v: u32) {
+    super::written(a, size);
     let p = a as usize;
     unsafe {
         match size {

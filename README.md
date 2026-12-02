@@ -117,7 +117,10 @@ without touching the rest.
      (five in the code, read from data: not run); a value past a double's
      range (the x87's is wider) isn't checked. The chat replay under the
      emulator after it: 169 turns the same.
-  3. **Fast**: decoded blocks kept, then compiled for the host
+  3. **Fast**: decoded blocks kept (done: `cpu/emu/mod.rs`; a block from
+     an address to its first jump, call or return; a page code was
+     decoded from is marked, a write to it, the guest's or the host's,
+     makes its blocks old; the menu 11 → 15 frames a second), then compiled for the host
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
