@@ -510,6 +510,12 @@ Not built yet: the features in saves, replays and the lobby (a replay
 opens its map, so has its features; a client without one isn't refused
 yet).
 
+Planned, a feature a map asks for: **the script run by a VM of ours**
+(JASS first, proven by replays keeping their checksums; then vJASS and
+Zinc as they are, structs real objects; its state in saves), later a
+language of our own on it. The plan and what's decided: wc3-rs's README,
+"Running the script ourselves".
+
 ## Saving and loading
 
 Saving and loading a game is checked against the game under Wine
