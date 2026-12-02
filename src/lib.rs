@@ -4,6 +4,7 @@
 pub mod contract;
 pub mod cpu;
 pub mod crash;
+pub mod fonts;
 pub mod game;
 pub mod gl;
 pub mod hook;

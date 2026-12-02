@@ -9,6 +9,7 @@
 //! whole game.
 
 pub mod features;
+pub mod glyphs;
 pub mod natives;
 pub mod random;
 pub mod softfloat;
@@ -275,6 +276,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     stages::install(cpu);
     view::install(cpu);
     typing::install(cpu);
+    glyphs::install(cpu);
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
     // The checks call through the replacements too: the game's calls from here.
     for (_, c) in COUNTS.lock().unwrap().iter() {

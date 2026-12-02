@@ -29,11 +29,11 @@ const MADE_BYTES: [u8; 5] = [0x0F, 0xBF, 0x4C, 0x24, 0x20];
 /// The character of the `WM_CHAR` being handled, when above 0xFF; 0 none.
 static WIDE: AtomicU32 = AtomicU32::new(0);
 
-/// The `WM_CHAR` the host sends for `c`: its code (a byte of 1252 for
-/// Latin-1 and the control characters, the same); none beyond 16 bits.
-pub fn wparam(c: char) -> Option<u32> {
-    let n = c as u32;
-    (n <= 0xFFFF).then_some(n)
+/// The `WM_CHAR` the host sends for `c`: its code, whole (a byte of 1252
+/// for Latin-1 and the control characters, the same; past 16 bits too,
+/// an emoji: the game makes UTF-8 of any code).
+pub fn wparam(c: char) -> u32 {
+    c as u32
 }
 
 pub fn install(cpu: &mut dyn Cpu) {

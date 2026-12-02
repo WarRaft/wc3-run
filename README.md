@@ -213,12 +213,22 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    is ANSI, and its procedure (+0x6c6aa0) makes a `WM_CHAR`'s byte a
    character itself (above 0x7F by `GetACP` and its own tables of 874,
    1250, 1251, 1252, 1254); ours says 1252, which has no Cyrillic. So the
-   host sends the character's code (above 0xFF where it isn't Latin-1),
-   and two probes in that procedure hand it on as it is. A message typed
-   in Russian is in the replay as typed (UTF-8, `../tools/replays/
-   ours-harrow-chat-cyrillic.w3g`); what the interface's font
-   (`Fonts\FRIZQT__.TTF`, 277 characters) has no glyph for (Ё, ё, ґ, і,
-   ї, €) is kept but not drawn, as on Windows.
+   host sends the character's code, whole (an emoji past 16 bits too), and
+   two probes in that procedure hand it on as it is; the game makes UTF-8
+   of any code. A message typed in Russian or with emoji is in the replay
+   as typed (`../tools/replays/ours-harrow-chat-cyrillic.w3g`).
+   **Any character is drawn** (`game/glyphs.rs`, `fonts.rs`): the game's
+   FreeType drew nothing, not even a gap, for what the text's font
+   (`Fonts\FRIZQT__.TTF`, 277 characters: no Ё, ґ, і, €) has no glyph
+   for. Now the game's other fonts are tried (`Fonts\*.ttf` in its
+   archives, the smallest first: NIM has Ё, ґ, €; DFHei and the others
+   CJK), rendered by the game's own FreeType at the same size, then the
+   system's (Core Text's fallback: Korean, Hebrew, Arabic, Thai, symbols,
+   Apple Color Emoji), its bitmap and metrics put in FreeType's slot so
+   the game lays it on the baseline as its own; an emoji's colors are
+   written onto the font's page (A8R8G8B8, a glyph white with its alpha).
+   No shaping or direction: Arabic letters stand alone, Hebrew goes left
+   to right.
    `WC3RUN_FPS=1` also logs the main thread's `Sleep`s (asked, slept).
    **A map runs** (`-loadfile "Maps\\Melee\\(2)BootyBay.w3m"`):
    units selected with a box and sent to mine by the scripted input, the
