@@ -189,12 +189,27 @@ pub fn probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs) + S
 
 /// A probe whose handler may call guest code itself.
 pub fn probe_cpu(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs, &mut dyn Cpu) + Send + Sync + 'static) -> io::Result<()> {
+    install_probe(cpu, addr, len, move |r, c| handler(r, c))
+}
+
+/// A probe whose handler may change the registers the guest goes on with
+/// (all but ESP).
+pub fn probe_mut(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut Regs) + Send + Sync + 'static) -> io::Result<()> {
+    install_probe(cpu, addr, len, move |r, _| handler(r))
+}
+
+fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut Regs, &mut dyn Cpu) + Send + Sync + 'static) -> io::Result<()> {
     assert!(len >= 5);
     let t = cpu.thunk(0, Arc::new(move |c| {
-        // [esp]: the return into the probe; [esp+4]: flags; then pushad.
-        let r = |i: u32| unsafe { mem::read_u32(c.esp + 8 + 4 * i) };
-        let regs = Regs { edi: r(0), esi: r(1), ebp: r(2), esp: r(3), ebx: r(4), edx: r(5), ecx: r(6), eax: r(7) };
-        handler(&regs, c.cpu);
+        // [esp]: the return into the probe; [esp+4]: flags; then pushad,
+        // which popad gives back.
+        let at = |i: u32| c.esp + 8 + 4 * i;
+        let r = |i: u32| unsafe { mem::read_u32(at(i)) };
+        let mut regs = Regs { edi: r(0), esi: r(1), ebp: r(2), esp: r(3), ebx: r(4), edx: r(5), ecx: r(6), eax: r(7) };
+        handler(&mut regs, c.cpu);
+        for (i, v) in [(0, regs.edi), (1, regs.esi), (2, regs.ebp), (4, regs.ebx), (5, regs.edx), (6, regs.ecx), (7, regs.eax)] {
+            unsafe { mem::write_u32(at(i), v) };
+        }
         0
     }))?;
     let code = mem::map(0, 0x1000, true)?;

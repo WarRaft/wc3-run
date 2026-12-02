@@ -209,6 +209,16 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    thinks is in the background makes it active (WM_ACTIVATEAPP), as on
    Windows. The system's cursor is hidden over the window (the game
    draws its own; its class's, BlizzardCursor.cur, shows nothing).
+   Text is typed in any language (`game/typing.rs`): the game's window
+   is ANSI, and its procedure (+0x6c6aa0) makes a `WM_CHAR`'s byte a
+   character itself (above 0x7F by `GetACP` and its own tables of 874,
+   1250, 1251, 1252, 1254); ours says 1252, which has no Cyrillic. So the
+   host sends the character's code (above 0xFF where it isn't Latin-1),
+   and two probes in that procedure hand it on as it is. A message typed
+   in Russian is in the replay as typed (UTF-8, `../tools/replays/
+   ours-harrow-chat-cyrillic.w3g`); what the interface's font
+   (`Fonts\FRIZQT__.TTF`, 277 characters) has no glyph for (Ё, ё, ґ, і,
+   ї, €) is kept but not drawn, as on Windows.
    `WC3RUN_FPS=1` also logs the main thread's `Sleep`s (asked, slept).
    **A map runs** (`-loadfile "Maps\\Melee\\(2)BootyBay.w3m"`):
    units selected with a box and sent to mine by the scripted input, the

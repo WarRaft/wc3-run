@@ -461,8 +461,8 @@ fn script(frame: u64) {
                 window::post(Msg { hwnd, msg: 0x101, wparam: vk, lparam: 0xC000_0001 }, None);
             }
             Some("type") => {
-                for ch in a[1..].join(" ").chars().filter(|c| (*c as u32) < 256) {
-                    window::post(Msg { hwnd, msg: 0x102, wparam: ch as u32, lparam: 1 }, None);
+                for w in a[1..].join(" ").chars().filter_map(crate::game::typing::wparam) {
+                    window::post(Msg { hwnd, msg: 0x102, wparam: w, lparam: 1 }, None);
                 }
             }
             Some("dump") => crate::win::d3d8::dump_next(),
@@ -757,8 +757,8 @@ impl ApplicationHandler for App {
                 post(msg, k, lparam);
                 if pressed {
                     if let Some(t) = event.text {
-                        for ch in t.chars().filter(|c| (*c as u32) < 256) {
-                            post(if alt { 0x106 } else { 0x102 }, ch as u32, lparam);
+                        for w in t.chars().filter_map(crate::game::typing::wparam) {
+                            post(if alt { 0x106 } else { 0x102 }, w, lparam);
                         }
                     }
                 }
