@@ -121,6 +121,15 @@ without touching the rest.
      an address to its first jump, call or return; a page code was
      decoded from is marked, a write to it, the guest's or the host's,
      makes its blocks old; the menu 11 → 15 frames a second), then compiled for the host
+     (begun: `cpu/emu/jit.rs`, Cranelift; a block run 32 times compiled:
+     the usual integer instructions translated with their flags, a flag
+     computed only where it's read before written again, registers in
+     variables while the block runs; any other instruction the
+     interpreter's, the x87's and MMX's called directly; compiled blocks
+     found first by a table by address; every translated form checked
+     against the processor, `WC3_FORMS_JIT=1`; the menu 15 → 47 frames a
+     second, the chat replay 169 turns the same; `WC3RUN_JIT=0` interprets
+     only). Next: the x87 translated, blocks chained
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.

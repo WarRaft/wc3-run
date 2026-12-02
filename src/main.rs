@@ -8,7 +8,7 @@ use wc3_run::storm::{self, Storm};
 use wc3_run::{loader, win};
 
 fn main() {
-    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
+    env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info,cranelift_jit=warn,cranelift_codegen=warn")).init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let r = match args.first().map(|s| s.as_str()) {
         Some("storm") if args.len() >= 3 => storm_read(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),

@@ -1,0 +1,955 @@
+//! Blocks compiled for the host by Cranelift (x86-64 and arm64 from one
+//! translation). A block run [`HOT`] times is compiled to a function of
+//! the thread's [`State`]; the interpreter's blocks are the same blocks.
+//!
+//! - The usual integer instructions are translated (`mov`, `lea`, `push`,
+//!   `pop`, arithmetic and logic with their flags, shifts by a constant,
+//!   `imul`, `setcc`, `cmovcc`, jumps, calls, returns); any other is the
+//!   interpreter's (a call of [`exec_one`] with the instruction), after
+//!   which the block is left if EIP isn't the next instruction's.
+//! - The registers and the flags are variables while the block runs:
+//!   loaded where first used, stored where the block is left or before
+//!   the interpreter is called. A flag is computed only if it's read
+//!   before it's written again: at the block's end and around the
+//!   interpreter every flag is.
+//! - Guest memory is the host's at the same address; a store's page is
+//!   looked up in the code pages ([`super::written`]) inline, the call made
+//!   only for a page with code.
+//!
+//! The results are the interpreter's, flag for flag (`tests/forms.rs` with
+//! `WC3_FORMS_JIT=1` checks every form compiled against the processor).
+
+use super::exec::{self, AF, CF, DF, OF, PF, SF, ZF};
+use super::{State, CODE};
+use cranelift_codegen::ir::condcodes::IntCC;
+use cranelift_codegen::ir::{types, AbiParam, InstBuilder, MemFlagsData, Signature, Value};
+use cranelift_codegen::settings::{self, Configurable};
+use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext, Variable};
+use cranelift_jit::{JITBuilder, JITModule};
+use cranelift_module::{default_libcall_names, Module};
+use iced_x86::{ConditionCode, FlowControl, Instruction, Mnemonic, OpKind, Register};
+use std::sync::Mutex;
+
+/// The runs after which a block is compiled.
+pub const HOT: u32 = 32;
+
+/// A compiled block.
+pub type Code = unsafe extern "C" fn(*mut State);
+
+const ARITH: u32 = CF | PF | AF | ZF | SF | OF;
+const ALL: u32 = ARITH | DF;
+
+struct Jit {
+    module: JITModule,
+    fctx: FunctionBuilderContext,
+}
+
+static JIT: Mutex<Option<Jit>> = Mutex::new(None);
+
+/// Whether blocks are compiled (`WC3RUN_JIT=0`: never).
+pub fn enabled() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WC3RUN_JIT").map_or(true, |v| v != "0"))
+}
+
+/// The interpreter's one instruction, for compiled code.
+unsafe extern "C" fn exec_one(s: *mut State, ins: *const Instruction) {
+    unsafe { exec::exec(&mut *s, &*ins) }
+}
+
+/// The interpreter's x87 instruction (what `exec` would hand on to it).
+unsafe extern "C" fn fpu_one(s: *mut State, ins: *const Instruction) {
+    unsafe { super::fpu::exec(&mut *s, &*ins) }
+}
+
+/// The interpreter's MMX instruction.
+unsafe extern "C" fn mmx_one(s: *mut State, ins: *const Instruction) {
+    unsafe { super::mmx::exec(&mut *s, &*ins) }
+}
+
+/// The interpreter's function for an instruction `exec` would hand on:
+/// the x87's, MMX's, else `exec` itself.
+fn interpreter(ins: &Instruction) -> unsafe extern "C" fn(*mut State, *const Instruction) {
+    if super::mmx::is_mmx(ins) {
+        mmx_one
+    } else if format!("{:?}", ins.mnemonic()).starts_with('F') {
+        fpu_one
+    } else {
+        exec_one
+    }
+}
+
+/// A store to a code page, for compiled code.
+extern "C" fn written(at: u32, len: u32) {
+    super::written(at, len);
+}
+
+/// `ins` compiled (a block's instructions, in order).
+pub fn compile(ins: &[Instruction]) -> Code {
+    // The instructions live as long as the code (the interpreter's are
+    // pointed at).
+    let ins: &'static [Instruction] = Box::leak(ins.to_vec().into_boxed_slice());
+    let mut g = JIT.lock().unwrap();
+    let jit = g.get_or_insert_with(|| {
+        let mut flags = settings::builder();
+        flags.set("opt_level", "speed").unwrap();
+        flags.set("use_colocated_libcalls", "false").unwrap();
+        flags.set("is_pic", "false").unwrap();
+        let isa = cranelift_native::builder().expect("a host Cranelift compiles for").finish(settings::Flags::new(flags)).expect("the host's ISA");
+        Jit { module: JITModule::new(JITBuilder::with_isa(isa, default_libcall_names())), fctx: FunctionBuilderContext::new() }
+    });
+    let config = jit.module.target_config();
+    let ptr = config.pointer_type();
+    let mut ctx = jit.module.make_context();
+    ctx.func.signature.params.push(AbiParam::new(ptr));
+    {
+        let mut b = FunctionBuilder::new(&mut ctx.func, &mut jit.fctx);
+        let entry = b.create_block();
+        b.append_block_params_for_function_params(entry);
+        b.switch_to_block(entry);
+        let st = b.block_params(entry)[0];
+        let mut t = Translator::new(b, st, ptr);
+        t.block(ins);
+        t.b.seal_all_blocks();
+        t.b.finalize(config);
+    }
+    let id = jit.module.declare_anonymous_function(&ctx.func.signature).expect("a function declared");
+    jit.module.define_function(id, &mut ctx).unwrap_or_else(|e| panic!("jit: {e:?} compiling {:#x}", ins[0].ip32()));
+    jit.module.clear_context(&mut ctx);
+    jit.module.finalize_definitions().expect("the code finalized");
+    unsafe { std::mem::transmute::<*const u8, Code>(jit.module.get_finalized_function(id)) }
+}
+
+/// Where a value is: a register (its number and part: 4, 2, 1 low, 0
+/// high byte), memory (the address), an immediate.
+#[derive(Clone, Copy)]
+enum Opnd {
+    Reg(usize, u8),
+    Mem(Value),
+    Imm(u32),
+}
+
+struct Translator<'a> {
+    b: FunctionBuilder<'a>,
+    st: Value,
+    ptr: types::Type,
+    regs: [Variable; 8],
+    flags: Variable,
+    /// Loaded into its variable in this stretch, written since.
+    loaded: [bool; 9],
+    dirty: [bool; 9],
+}
+
+const FLAGS: usize = 8;
+
+fn off_r(n: usize) -> i32 {
+    (std::mem::offset_of!(State, r) + 4 * n) as i32
+}
+fn off_eip() -> i32 {
+    std::mem::offset_of!(State, eip) as i32
+}
+fn off_flags() -> i32 {
+    std::mem::offset_of!(State, flags) as i32
+}
+fn off_fs() -> i32 {
+    std::mem::offset_of!(State, fs) as i32
+}
+
+fn mask(size: u32) -> u32 {
+    match size {
+        1 => 0xFF,
+        2 => 0xFFFF,
+        _ => u32::MAX,
+    }
+}
+
+fn reg(r: Register) -> Option<(usize, u8)> {
+    use Register::*;
+    Some(match r {
+        EAX => (0, 4), ECX => (1, 4), EDX => (2, 4), EBX => (3, 4), ESP => (4, 4), EBP => (5, 4), ESI => (6, 4), EDI => (7, 4),
+        AX => (0, 2), CX => (1, 2), DX => (2, 2), BX => (3, 2), SP => (4, 2), BP => (5, 2), SI => (6, 2), DI => (7, 2),
+        AL => (0, 1), CL => (1, 1), DL => (2, 1), BL => (3, 1),
+        AH => (0, 0), CH => (1, 0), DH => (2, 0), BH => (3, 0),
+        _ => return Option::None,
+    })
+}
+
+/// The flags a condition reads.
+fn cond_reads(c: ConditionCode) -> u32 {
+    use ConditionCode as C;
+    match c {
+        C::o | C::no => OF,
+        C::b | C::ae => CF,
+        C::e | C::ne => ZF,
+        C::be | C::a => CF | ZF,
+        C::s | C::ns => SF,
+        C::p | C::np => PF,
+        C::l | C::ge => SF | OF,
+        C::le | C::g => ZF | SF | OF,
+        C::None => 0,
+    }
+}
+
+/// What a translated instruction does to the flags: (reads, writes);
+/// `None` for one the interpreter runs.
+fn flags_of(ins: &Instruction) -> Option<(u32, u32)> {
+    use Mnemonic as M;
+    if !translated(ins) {
+        return None;
+    }
+    Some(match ins.mnemonic() {
+        M::Add | M::Sub | M::Cmp | M::Neg | M::And | M::Or | M::Xor | M::Test | M::Imul => (0, ARITH),
+        M::Adc | M::Sbb => (CF, ARITH),
+        M::Inc | M::Dec => (0, ARITH & !CF),
+        M::Shl | M::Sal | M::Shr | M::Sar => (0, ARITH),
+        M::Clc | M::Stc => (0, CF),
+        M::Cmc => (CF, CF),
+        M::Cld | M::Std => (0, DF),
+        _ if ins.condition_code() != ConditionCode::None => (cond_reads(ins.condition_code()), 0),
+        _ => (0, 0),
+    })
+}
+
+/// Whether an operand is one the translation knows: a general register,
+/// memory (no 16-bit addressing, no segment but FS), an immediate.
+fn plain(ins: &Instruction, i: u32) -> bool {
+    match ins.op_kind(i) {
+        OpKind::Register => reg(ins.op_register(i)).is_some(),
+        OpKind::Memory => {
+            ins.memory_base().size() != 2 && ins.memory_index().size() != 2 && !matches!(ins.memory_segment(), Register::GS)
+        }
+        OpKind::Immediate8 | OpKind::Immediate16 | OpKind::Immediate32 | OpKind::Immediate8to16 | OpKind::Immediate8to32 => true,
+        _ => false,
+    }
+}
+
+/// Whether the translation knows the instruction (else the interpreter runs it).
+pub fn translated(ins: &Instruction) -> bool {
+    use Mnemonic as M;
+    if ins.has_lock_prefix() || ins.has_rep_prefix() || ins.has_repne_prefix() {
+        return false;
+    }
+    let all = (0..ins.op_count()).all(|i| plain(ins, i));
+    let size = |i: u32| match ins.op_kind(i) {
+        OpKind::Register => ins.op_register(i).size() as u32,
+        OpKind::Memory => ins.memory_size().size() as u32,
+        _ => 4,
+    };
+    match ins.mnemonic() {
+        M::Mov | M::Movzx | M::Movsx | M::Add | M::Adc | M::Sub | M::Sbb | M::Cmp | M::And | M::Or | M::Xor | M::Test | M::Inc | M::Dec | M::Neg | M::Not => all,
+        M::Lea => all && size(0) == 4,
+        M::Push => all && size(0) == 4,
+        M::Pop => ins.op_kind(0) == OpKind::Register && all && size(0) == 4,
+        M::Xchg => ins.op_kind(0) == OpKind::Register && ins.op_kind(1) == OpKind::Register && all,
+        M::Shl | M::Sal | M::Shr | M::Sar => {
+            all && size(0) == 4 && (ins.op_count() == 1 || matches!(ins.op_kind(1), OpKind::Immediate8)) && {
+                let n = if ins.op_count() == 1 { 1 } else { ins.immediate8() as u32 & 0x1F };
+                n != 0
+            }
+        }
+        M::Imul => all && ins.op_count() >= 2 && size(0) == 4,
+        M::Cdq | M::Nop | M::Leave | M::Clc | M::Stc | M::Cmc | M::Cld | M::Std => true,
+        M::Jmp | M::Call => matches!(ins.op_kind(0), OpKind::NearBranch32) || all && size(0) == 4,
+        M::Ret => true,
+        _ if ins.is_jcc_short_or_near() => true,
+        M::Seto | M::Setno | M::Setb | M::Setae | M::Sete | M::Setne | M::Setbe | M::Seta | M::Sets | M::Setns | M::Setp | M::Setnp | M::Setl | M::Setge | M::Setle | M::Setg => all,
+        M::Cmovo | M::Cmovno | M::Cmovb | M::Cmovae | M::Cmove | M::Cmovne | M::Cmovbe | M::Cmova | M::Cmovs | M::Cmovns | M::Cmovp | M::Cmovnp | M::Cmovl | M::Cmovge | M::Cmovle | M::Cmovg => all,
+        _ => false,
+    }
+}
+
+impl<'a> Translator<'a> {
+    fn new(mut b: FunctionBuilder<'a>, st: Value, ptr: types::Type) -> Self {
+        let regs = std::array::from_fn(|_| b.declare_var(types::I32));
+        let flags = b.declare_var(types::I32);
+        Translator { b, st, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9] }
+    }
+
+    fn var(&self, n: usize) -> Variable {
+        if n == FLAGS { self.flags } else { self.regs[n] }
+    }
+
+    fn off(n: usize) -> i32 {
+        if n == FLAGS { off_flags() } else { off_r(n) }
+    }
+
+    fn load(&mut self, n: usize) -> Value {
+        if !self.loaded[n] {
+            let v = self.b.ins().load(types::I32, MemFlagsData::trusted(), self.st, Self::off(n));
+            let var = self.var(n);
+            self.b.def_var(var, v);
+            self.loaded[n] = true;
+        }
+        let var = self.var(n);
+        self.b.use_var(var)
+    }
+
+    fn store(&mut self, n: usize, v: Value) {
+        let var = self.var(n);
+        self.b.def_var(var, v);
+        self.loaded[n] = true;
+        self.dirty[n] = true;
+    }
+
+    /// The variables written put back in the state.
+    fn spill(&mut self) {
+        for n in 0..9 {
+            if self.dirty[n] {
+                let var = self.var(n);
+                let v = self.b.use_var(var);
+                self.b.ins().store(MemFlagsData::trusted(), v, self.st, Self::off(n));
+            }
+        }
+    }
+
+    fn iconst(&mut self, v: u32) -> Value {
+        self.b.ins().iconst(types::I32, v as i32 as i64)
+    }
+
+    fn set_eip(&mut self, v: Value) {
+        self.b.ins().store(MemFlagsData::trusted(), v, self.st, off_eip());
+    }
+
+    /// The block left: what's written stored, EIP `eip`.
+    fn exit(&mut self, eip: Value) {
+        self.spill();
+        self.set_eip(eip);
+        self.b.ins().return_(&[]);
+    }
+
+    // Operands.
+
+    fn reg_value(&mut self, r: Register) -> Value {
+        let (n, _) = reg(r).expect("a 32-bit register");
+        self.load(n)
+    }
+
+    fn address(&mut self, ins: &Instruction) -> Value {
+        let mut a = self.iconst(ins.memory_displacement32());
+        if ins.memory_base() != Register::None {
+            let v = self.reg_value(ins.memory_base());
+            a = self.b.ins().iadd(a, v);
+        }
+        if ins.memory_index() != Register::None {
+            let v = self.reg_value(ins.memory_index());
+            let v = self.b.ins().imul_imm_s(v, ins.memory_index_scale() as i64);
+            a = self.b.ins().iadd(a, v);
+        }
+        if ins.memory_segment() == Register::FS {
+            let fs = self.b.ins().load(types::I32, MemFlagsData::trusted(), self.st, off_fs());
+            a = self.b.ins().iadd(a, fs);
+        }
+        a
+    }
+
+    fn opnd(&mut self, ins: &Instruction, i: u32) -> Opnd {
+        match ins.op_kind(i) {
+            OpKind::Register => {
+                let (n, p) = reg(ins.op_register(i)).unwrap();
+                Opnd::Reg(n, p)
+            }
+            OpKind::Memory => Opnd::Mem(self.address(ins)),
+            _ => Opnd::Imm(ins.immediate(i) as u32),
+        }
+    }
+
+    fn size(ins: &Instruction, i: u32) -> u32 {
+        match ins.op_kind(i) {
+            OpKind::Register => ins.op_register(i).size() as u32,
+            OpKind::Memory => ins.memory_size().size() as u32,
+            _ => 4,
+        }
+    }
+
+    fn host(&mut self, a: Value) -> Value {
+        self.b.ins().uextend(self.ptr, a)
+    }
+
+    fn read(&mut self, a: Value, size: u32) -> Value {
+        let p = self.host(a);
+        match size {
+            1 => self.b.ins().uload8(types::I32, MemFlagsData::new(), p, 0),
+            2 => self.b.ins().uload16(types::I32, MemFlagsData::new(), p, 0),
+            _ => self.b.ins().load(types::I32, MemFlagsData::new(), p, 0),
+        }
+    }
+
+    fn write(&mut self, a: Value, size: u32, v: Value) {
+        // The page's code bit (and the last byte's page's): the call only for code.
+        let last = self.b.ins().iadd_imm_s(a, size as i64 - 1);
+        let bits = [a, last].map(|x| {
+            let page = self.b.ins().ushr_imm_u(x, 12);
+            let word = self.b.ins().ushr_imm_u(page, 6);
+            let word = self.b.ins().uextend(types::I64, word);
+            let word = self.b.ins().ishl_imm_u(word, 3);
+            let base = self.b.ins().iconst(types::I64, CODE.as_ptr() as i64);
+            let at = self.b.ins().iadd(base, word);
+            let at = if self.ptr == types::I64 { at } else { self.b.ins().ireduce(self.ptr, at) };
+            let w = self.b.ins().load(types::I64, MemFlagsData::trusted(), at, 0);
+            let bit = self.b.ins().band_imm_s(page, 63);
+            let bit = self.b.ins().uextend(types::I64, bit);
+            let w = self.b.ins().ushr(w, bit);
+            self.b.ins().band_imm_s(w, 1)
+        });
+        let any = self.b.ins().bor(bits[0], bits[1]);
+        let (slow, cont) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(any, slow, &[], cont, &[]);
+        self.b.switch_to_block(slow);
+        let mut sig = Signature::new(self.b.func.signature.call_conv);
+        sig.params.push(AbiParam::new(types::I32));
+        sig.params.push(AbiParam::new(types::I32));
+        let sig = self.b.import_signature(sig);
+        let f = self.b.ins().iconst(self.ptr, written as *const () as usize as i64);
+        let len = self.iconst(size);
+        self.b.ins().call_indirect(sig, f, &[a, len]);
+        self.b.ins().jump(cont, &[]);
+        self.b.switch_to_block(cont);
+        let p = self.host(a);
+        match size {
+            1 => self.b.ins().istore8(MemFlagsData::new(), v, p, 0),
+            2 => self.b.ins().istore16(MemFlagsData::new(), v, p, 0),
+            _ => self.b.ins().store(MemFlagsData::new(), v, p, 0),
+        };
+    }
+
+    fn get(&mut self, o: Opnd, size: u32) -> Value {
+        match o {
+            Opnd::Reg(n, 4) => self.load(n),
+            Opnd::Reg(n, 2) => {
+                let v = self.load(n);
+                self.b.ins().band_imm_s(v, 0xFFFF)
+            }
+            Opnd::Reg(n, 1) => {
+                let v = self.load(n);
+                self.b.ins().band_imm_s(v, 0xFF)
+            }
+            Opnd::Reg(n, _) => {
+                let v = self.load(n);
+                let v = self.b.ins().ushr_imm_u(v, 8);
+                self.b.ins().band_imm_s(v, 0xFF)
+            }
+            Opnd::Mem(a) => self.read(a, size),
+            Opnd::Imm(v) => self.iconst(v & mask(size)),
+        }
+    }
+
+    fn put(&mut self, o: Opnd, size: u32, v: Value) {
+        match o {
+            Opnd::Reg(n, 4) => self.store(n, v),
+            Opnd::Reg(n, p) => {
+                let old = self.load(n);
+                let (keep, shift, m) = match p {
+                    2 => (!0xFFFFu32, 0, 0xFFFF),
+                    1 => (!0xFFu32, 0, 0xFF),
+                    _ => (!0xFF00u32, 8, 0xFF),
+                };
+                let old = self.b.ins().band_imm_s(old, keep as i32 as i64);
+                let v = self.b.ins().band_imm_s(v, m);
+                let v = if shift != 0 { self.b.ins().ishl_imm_u(v, shift) } else { v };
+                let r = self.b.ins().bor(old, v);
+                self.store(n, r);
+            }
+            Opnd::Mem(a) => self.write(a, size, v),
+            Opnd::Imm(_) => panic!("jit: writing an immediate"),
+        }
+    }
+
+    fn push(&mut self, v: Value) {
+        let sp = self.load(4);
+        let sp = self.b.ins().iadd_imm_s(sp, -4);
+        self.store(4, sp);
+        self.write(sp, 4, v);
+    }
+
+    fn pop(&mut self) -> Value {
+        let sp = self.load(4);
+        let v = self.read(sp, 4);
+        let sp = self.b.ins().iadd_imm_s(sp, 4);
+        self.store(4, sp);
+        v
+    }
+
+    // Flags.
+
+    fn bit(&mut self, c: Value, flag: u32) -> Value {
+        let v = self.b.ins().uextend(types::I32, c);
+        if flag == 1 { v } else { self.b.ins().ishl_imm_u(v, flag.trailing_zeros() as i64) }
+    }
+
+    /// ZF, SF, PF of `r` (`size` bytes), those of `need`.
+    fn szp(&mut self, r: Value, size: u32, need: u32) -> Value {
+        let mut f = self.iconst(0);
+        let r = if size == 4 { r } else { self.b.ins().band_imm_s(r, mask(size) as i64) };
+        if need & ZF != 0 {
+            let z = self.b.ins().icmp_imm_s(IntCC::Equal, r, 0);
+            let z = self.bit(z, ZF);
+            f = self.b.ins().bor(f, z);
+        }
+        if need & SF != 0 {
+            let s = self.b.ins().ushr_imm_u(r, (size * 8 - 1) as i64);
+            let s = self.b.ins().band_imm_s(s, 1);
+            let s = self.b.ins().ishl_imm_u(s, 7);
+            f = self.b.ins().bor(f, s);
+        }
+        if need & PF != 0 {
+            let low = self.b.ins().band_imm_s(r, 0xFF);
+            let n = self.b.ins().popcnt(low);
+            let n = self.b.ins().band_imm_s(n, 1);
+            let p = self.b.ins().bxor_imm_s(n, 1);
+            let p = self.b.ins().ishl_imm_u(p, 2);
+            f = self.b.ins().bor(f, p);
+        }
+        f
+    }
+
+    /// The flags of `need` set to `f`'s (the others kept).
+    fn set_flags(&mut self, need: u32, f: Value) {
+        if need == 0 {
+            return;
+        }
+        let old = self.load(FLAGS);
+        let old = self.b.ins().band_imm_s(old, !need as i32 as i64);
+        let f = self.b.ins().band_imm_s(f, need as i64);
+        let v = self.b.ins().bor(old, f);
+        self.store(FLAGS, v);
+    }
+
+    fn flag(&mut self, flag: u32) -> Value {
+        let f = self.load(FLAGS);
+        let v = self.b.ins().ushr_imm_u(f, flag.trailing_zeros() as i64);
+        self.b.ins().band_imm_s(v, 1)
+    }
+
+    /// A condition as 0 or 1.
+    fn cond(&mut self, c: ConditionCode) -> Value {
+        use ConditionCode as C;
+        let (v, negate) = match c {
+            C::o | C::no => (self.flag(OF), c == C::no),
+            C::b | C::ae => (self.flag(CF), c == C::ae),
+            C::e | C::ne => (self.flag(ZF), c == C::ne),
+            C::s | C::ns => (self.flag(SF), c == C::ns),
+            C::p | C::np => (self.flag(PF), c == C::np),
+            C::be | C::a => {
+                let (x, y) = (self.flag(CF), self.flag(ZF));
+                (self.b.ins().bor(x, y), c == C::a)
+            }
+            C::l | C::ge => {
+                let (x, y) = (self.flag(SF), self.flag(OF));
+                (self.b.ins().bxor(x, y), c == C::ge)
+            }
+            C::le | C::g => {
+                let (x, y, z) = (self.flag(SF), self.flag(OF), self.flag(ZF));
+                let l = self.b.ins().bxor(x, y);
+                (self.b.ins().bor(l, z), c == C::g)
+            }
+            C::None => panic!("jit: no condition"),
+        };
+        if negate { self.b.ins().bxor_imm_s(v, 1) } else { v }
+    }
+
+    /// `a + b + carry` (`size` bytes; `carry` 0 or 1), the flags of `need` set.
+    fn add(&mut self, a: Value, b: Value, carry: Option<Value>, size: u32, need: u32) -> Value {
+        let mut r = self.b.ins().iadd(a, b);
+        if let Some(c) = carry {
+            r = self.b.ins().iadd(r, c);
+        }
+        let r = if size == 4 { r } else { self.b.ins().band_imm_s(r, mask(size) as i64) };
+        if need != 0 {
+            let mut f = self.szp(r, size, need);
+            if need & CF != 0 {
+                let wide = |t: &mut Self, v: Value| t.b.ins().uextend(types::I64, v);
+                let (wa, wb) = (wide(self, a), wide(self, b));
+                let mut w = self.b.ins().iadd(wa, wb);
+                if let Some(c) = carry {
+                    let wc = wide(self, c);
+                    w = self.b.ins().iadd(w, wc);
+                }
+                let c = self.b.ins().icmp_imm_s(IntCC::UnsignedGreaterThan, w, mask(size) as i64);
+                let c = self.bit(c, CF);
+                f = self.b.ins().bor(f, c);
+            }
+            if need & OF != 0 {
+                let x = self.b.ins().bxor(a, r);
+                let y = self.b.ins().bxor(b, r);
+                let o = self.b.ins().band(x, y);
+                let o = self.b.ins().ushr_imm_u(o, (size * 8 - 1) as i64);
+                let o = self.b.ins().band_imm_s(o, 1);
+                let o = self.b.ins().ishl_imm_u(o, 11);
+                f = self.b.ins().bor(f, o);
+            }
+            if need & AF != 0 {
+                let x = self.b.ins().bxor(a, b);
+                let x = self.b.ins().bxor(x, r);
+                let x = self.b.ins().band_imm_s(x, AF as i64);
+                f = self.b.ins().bor(f, x);
+            }
+            self.set_flags(need, f);
+        }
+        r
+    }
+
+    /// `a - b - borrow`, the flags of `need` set.
+    fn sub(&mut self, a: Value, b: Value, borrow: Option<Value>, size: u32, need: u32) -> Value {
+        let mut r = self.b.ins().isub(a, b);
+        if let Some(c) = borrow {
+            r = self.b.ins().isub(r, c);
+        }
+        let r = if size == 4 { r } else { self.b.ins().band_imm_s(r, mask(size) as i64) };
+        if need != 0 {
+            let mut f = self.szp(r, size, need);
+            if need & CF != 0 {
+                let c = match borrow {
+                    None => self.b.ins().icmp(IntCC::UnsignedLessThan, a, b),
+                    Some(c) => {
+                        let wa = self.b.ins().uextend(types::I64, a);
+                        let wb = self.b.ins().uextend(types::I64, b);
+                        let wc = self.b.ins().uextend(types::I64, c);
+                        let wbc = self.b.ins().iadd(wb, wc);
+                        self.b.ins().icmp(IntCC::UnsignedLessThan, wa, wbc)
+                    }
+                };
+                let c = self.bit(c, CF);
+                f = self.b.ins().bor(f, c);
+            }
+            if need & OF != 0 {
+                let x = self.b.ins().bxor(a, b);
+                let y = self.b.ins().bxor(a, r);
+                let o = self.b.ins().band(x, y);
+                let o = self.b.ins().ushr_imm_u(o, (size * 8 - 1) as i64);
+                let o = self.b.ins().band_imm_s(o, 1);
+                let o = self.b.ins().ishl_imm_u(o, 11);
+                f = self.b.ins().bor(f, o);
+            }
+            if need & AF != 0 {
+                let x = self.b.ins().bxor(a, b);
+                let x = self.b.ins().bxor(x, r);
+                let x = self.b.ins().band_imm_s(x, AF as i64);
+                f = self.b.ins().bor(f, x);
+            }
+            self.set_flags(need, f);
+        }
+        r
+    }
+
+    // The block.
+
+    fn block(&mut self, ins: &'static [Instruction]) {
+        // The flags each instruction must compute: read later before written.
+        let mut need = vec![0u32; ins.len()];
+        let mut live = ALL;
+        for (k, i) in ins.iter().enumerate().rev() {
+            match flags_of(i) {
+                Some((r, w)) => {
+                    need[k] = live & w;
+                    live = live & !w | r;
+                }
+                None => live = ALL,
+            }
+        }
+        for (k, i) in ins.iter().enumerate() {
+            let next = i.next_ip32();
+            if !translated(i) {
+                self.interpret(i, i.flow_control() != FlowControl::Next || k + 1 == ins.len());
+                continue;
+            }
+            if self.one(i, need[k]) {
+                return;
+            }
+            if k + 1 == ins.len() {
+                let n = self.iconst(next);
+                self.exit(n);
+            }
+        }
+    }
+
+    /// The interpreter's instruction; then the block left if it went
+    /// elsewhere (or always, `last`).
+    fn interpret(&mut self, i: &'static Instruction, last: bool) {
+        self.spill();
+        let next = self.iconst(i.next_ip32());
+        self.set_eip(next);
+        let mut sig = Signature::new(self.b.func.signature.call_conv);
+        sig.params.push(AbiParam::new(self.ptr));
+        sig.params.push(AbiParam::new(self.ptr));
+        let sig = self.b.import_signature(sig);
+        let f = self.b.ins().iconst(self.ptr, interpreter(i) as *const () as usize as i64);
+        let p = self.b.ins().iconst(self.ptr, i as *const Instruction as i64);
+        self.b.ins().call_indirect(sig, f, &[self.st, p]);
+        self.loaded = [false; 9];
+        self.dirty = [false; 9];
+        if last {
+            self.b.ins().return_(&[]);
+            return;
+        }
+        let eip = self.b.ins().load(types::I32, MemFlagsData::trusted(), self.st, off_eip());
+        let away = self.b.ins().icmp(IntCC::NotEqual, eip, next);
+        let (leave, cont) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(away, leave, &[], cont, &[]);
+        self.b.switch_to_block(leave);
+        self.b.ins().return_(&[]);
+        self.b.switch_to_block(cont);
+    }
+
+    /// A translated instruction (its flags of `need` computed); whether it
+    /// left the block.
+    fn one(&mut self, ins: &Instruction, need: u32) -> bool {
+        use Mnemonic as M;
+        let m = ins.mnemonic();
+        let next = ins.next_ip32();
+        match m {
+            M::Mov => {
+                let size = Self::size(ins, 0);
+                let src = self.opnd(ins, 1);
+                let v = self.get(src, size);
+                let dst = self.opnd(ins, 0);
+                self.put(dst, size, v);
+            }
+            M::Movzx | M::Movsx => {
+                let ss = Self::size(ins, 1);
+                let src = self.opnd(ins, 1);
+                let v = self.get(src, ss);
+                let v = if m == M::Movsx {
+                    let sh = (32 - 8 * ss) as i64;
+                    let v = self.b.ins().ishl_imm_u(v, sh);
+                    self.b.ins().sshr_imm_u(v, sh)
+                } else {
+                    v
+                };
+                let (size, dst) = (Self::size(ins, 0), self.opnd(ins, 0));
+                self.put(dst, size, v);
+            }
+            M::Lea => {
+                let a = {
+                    let mut a = self.iconst(ins.memory_displacement32());
+                    if ins.memory_base() != Register::None {
+                        let v = self.reg_value(ins.memory_base());
+                        a = self.b.ins().iadd(a, v);
+                    }
+                    if ins.memory_index() != Register::None {
+                        let v = self.reg_value(ins.memory_index());
+                        let v = self.b.ins().imul_imm_s(v, ins.memory_index_scale() as i64);
+                        a = self.b.ins().iadd(a, v);
+                    }
+                    a
+                };
+                let dst = self.opnd(ins, 0);
+                self.put(dst, 4, a);
+            }
+            M::Push => {
+                let src = self.opnd(ins, 0);
+                let v = self.get(src, 4);
+                self.push(v);
+            }
+            M::Pop => {
+                let v = self.pop();
+                let dst = self.opnd(ins, 0);
+                self.put(dst, 4, v);
+            }
+            M::Xchg => {
+                let size = Self::size(ins, 0);
+                let (a, b) = (self.opnd(ins, 0), self.opnd(ins, 1));
+                let (va, vb) = (self.get(a, size), self.get(b, size));
+                self.put(a, size, vb);
+                self.put(b, size, va);
+            }
+            M::Add | M::Adc | M::Sub | M::Sbb | M::Cmp => {
+                let size = Self::size(ins, 0);
+                let dst = self.opnd(ins, 0);
+                let src = self.opnd(ins, 1);
+                let b = self.get(src, size);
+                let a = self.get(dst, size);
+                let carry = matches!(m, M::Adc | M::Sbb).then(|| self.flag(CF));
+                let r = if matches!(m, M::Add | M::Adc) { self.add(a, b, carry, size, need) } else { self.sub(a, b, carry, size, need) };
+                if m != M::Cmp {
+                    self.put(dst, size, r);
+                }
+            }
+            M::And | M::Or | M::Xor | M::Test => {
+                let size = Self::size(ins, 0);
+                let dst = self.opnd(ins, 0);
+                let src = self.opnd(ins, 1);
+                let b = self.get(src, size);
+                let a = self.get(dst, size);
+                let r = match m {
+                    M::And | M::Test => self.b.ins().band(a, b),
+                    M::Or => self.b.ins().bor(a, b),
+                    _ => self.b.ins().bxor(a, b),
+                };
+                let f = self.szp(r, size, need);
+                self.set_flags(need, f);
+                if m != M::Test {
+                    self.put(dst, size, r);
+                }
+            }
+            M::Inc | M::Dec => {
+                let size = Self::size(ins, 0);
+                let dst = self.opnd(ins, 0);
+                let a = self.get(dst, size);
+                let one = self.iconst(1);
+                let r = if m == M::Inc { self.add(a, one, None, size, need) } else { self.sub(a, one, None, size, need) };
+                self.put(dst, size, r);
+            }
+            M::Neg => {
+                let size = Self::size(ins, 0);
+                let dst = self.opnd(ins, 0);
+                let a = self.get(dst, size);
+                let zero = self.iconst(0);
+                let r = self.sub(zero, a, None, size, need);
+                self.put(dst, size, r);
+            }
+            M::Not => {
+                let size = Self::size(ins, 0);
+                let dst = self.opnd(ins, 0);
+                let a = self.get(dst, size);
+                let r = self.b.ins().bnot(a);
+                self.put(dst, size, r);
+            }
+            M::Shl | M::Sal | M::Shr | M::Sar => {
+                let n = if ins.op_count() == 1 { 1 } else { ins.immediate8() as i64 & 0x1F };
+                let dst = self.opnd(ins, 0);
+                let a = self.get(dst, 4);
+                let (r, cf, of) = match m {
+                    M::Shr => {
+                        let r = self.b.ins().ushr_imm_u(a, n);
+                        let c = self.b.ins().ushr_imm_u(a, n - 1);
+                        let o = self.b.ins().ushr_imm_u(a, 31);
+                        (r, c, Some(o))
+                    }
+                    M::Sar => {
+                        let r = self.b.ins().sshr_imm_u(a, n);
+                        let c = self.b.ins().sshr_imm_u(a, n - 1);
+                        (r, c, None)
+                    }
+                    _ => {
+                        let r = self.b.ins().ishl_imm_u(a, n);
+                        let c = self.b.ins().ushr_imm_u(a, 32 - n);
+                        let msb = self.b.ins().ushr_imm_u(r, 31);
+                        let c1 = self.b.ins().band_imm_s(c, 1);
+                        let o = self.b.ins().bxor(msb, c1);
+                        (r, c, Some(o))
+                    }
+                };
+                if need != 0 {
+                    let mut f = self.szp(r, 4, need);
+                    let c = self.b.ins().band_imm_s(cf, 1);
+                    f = self.b.ins().bor(f, c);
+                    if let Some(o) = of {
+                        let o = self.b.ins().band_imm_s(o, 1);
+                        let o = self.b.ins().ishl_imm_u(o, 11);
+                        f = self.b.ins().bor(f, o);
+                    }
+                    self.set_flags(need, f);
+                }
+                self.put(dst, 4, r);
+            }
+            M::Imul => {
+                let (x, y) = if ins.op_count() == 3 { (self.opnd(ins, 1), self.opnd(ins, 2)) } else { (self.opnd(ins, 0), self.opnd(ins, 1)) };
+                let a = self.get(x, 4);
+                let b = self.get(y, 4);
+                let lo = self.b.ins().imul(a, b);
+                if need != 0 {
+                    let mut f = self.szp(lo, 4, need);
+                    if need & (CF | OF) != 0 {
+                        let wa = self.b.ins().sextend(types::I64, a);
+                        let wb = self.b.ins().sextend(types::I64, b);
+                        let w = self.b.ins().imul(wa, wb);
+                        let wl = self.b.ins().sextend(types::I64, lo);
+                        let over = self.b.ins().icmp(IntCC::NotEqual, w, wl);
+                        let over = self.b.ins().uextend(types::I32, over);
+                        let o = self.b.ins().imul_imm_s(over, (CF | OF) as i64);
+                        f = self.b.ins().bor(f, o);
+                    }
+                    self.set_flags(need, f);
+                }
+                let dst = self.opnd(ins, 0);
+                self.put(dst, 4, lo);
+            }
+            M::Cdq => {
+                let a = self.load(0);
+                let d = self.b.ins().sshr_imm_u(a, 31);
+                self.store(2, d);
+            }
+            M::Nop => {}
+            M::Leave => {
+                let bp = self.load(5);
+                self.store(4, bp);
+                let v = self.pop();
+                self.store(5, v);
+            }
+            M::Clc | M::Stc | M::Cmc | M::Cld | M::Std => {
+                let f = self.load(FLAGS);
+                let v = match m {
+                    M::Clc => self.b.ins().band_imm_s(f, !CF as i32 as i64),
+                    M::Stc => self.b.ins().bor_imm_s(f, CF as i64),
+                    M::Cmc => self.b.ins().bxor_imm_s(f, CF as i64),
+                    M::Cld => self.b.ins().band_imm_s(f, !DF as i32 as i64),
+                    _ => self.b.ins().bor_imm_s(f, DF as i64),
+                };
+                self.store(FLAGS, v);
+            }
+            M::Jmp => {
+                let t = self.target(ins);
+                self.exit(t);
+                return true;
+            }
+            M::Call => {
+                let t = self.target(ins);
+                let n = self.iconst(next);
+                self.push(n);
+                self.exit(t);
+                return true;
+            }
+            M::Ret => {
+                let t = self.pop();
+                if ins.op_count() == 1 {
+                    let sp = self.load(4);
+                    let sp = self.b.ins().iadd_imm_s(sp, ins.immediate(0) as i64);
+                    self.store(4, sp);
+                }
+                self.exit(t);
+                return true;
+            }
+            _ if ins.is_jcc_short_or_near() => {
+                let c = self.cond(ins.condition_code());
+                let (t, n) = (self.iconst(ins.near_branch32()), self.iconst(next));
+                let to = self.b.ins().select(c, t, n);
+                self.exit(to);
+                return true;
+            }
+            _ if ins.op_count() == 1 => {
+                // setcc
+                let c = self.cond(ins.condition_code());
+                let dst = self.opnd(ins, 0);
+                self.put(dst, 1, c);
+            }
+            _ => {
+                // cmovcc: the source read whatever the condition.
+                let size = Self::size(ins, 0);
+                let c = self.cond(ins.condition_code());
+                let src = self.opnd(ins, 1);
+                let v = self.get(src, size);
+                let dst = self.opnd(ins, 0);
+                let old = self.get(dst, size);
+                let r = self.b.ins().select(c, v, old);
+                self.put(dst, size, r);
+            }
+        }
+        false
+    }
+
+    fn target(&mut self, ins: &Instruction) -> Value {
+        match ins.op_kind(0) {
+            OpKind::NearBranch32 => self.iconst(ins.near_branch32()),
+            _ => {
+                let o = self.opnd(ins, 0);
+                self.get(o, 4)
+            }
+        }
+    }
+}
+
+/// A block's instructions compiled and run once (the forms' check).
+pub fn run_compiled(s: &mut State, ins: &[Instruction]) {
+    let code = compile(ins);
+    unsafe { code(s) };
+}

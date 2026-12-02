@@ -24,6 +24,11 @@ toml = "0.8"
 wgpu = { version = "30", default-features = false, features = ["metal", "wgsl"] }
 winit = "0.30"
 symphonia = { version = "0.6.1", default-features = false, features = ["mp3", "wav", "pcm", "adpcm", "ogg", "vorbis", "flac"] }
+cranelift-codegen = "0.136.7"
+cranelift-frontend = "0.136.7"
+cranelift-jit = "0.136.7"
+cranelift-module = "0.136.7"
+cranelift-native = "0.136.7"
 
 [build-dependencies]
 cc = "1"

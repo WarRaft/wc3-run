@@ -5,7 +5,8 @@
 //! reads) by the processor (compat32) and by the emulator, the results
 //! compared as `diff.rs` compares them, the memory too. Where `diff.rs`
 //! sees what the game happens to run, this sees every form, on inputs the
-//! game may never give (`tests/forms.rs`).
+//! game may never give (`tests/forms.rs`). With `WC3_FORMS_JIT=1` an
+//! instruction the JIT translates is compiled alone and run so.
 //!
 //! An instruction runs natively in a stub: the host's registers kept, the
 //! x87 loaded by `frstor`, the flags by `popfd`, the registers by `mov`s,
@@ -100,6 +101,13 @@ pub fn check(cpu: &mut dyn Cpu, code: &[(u32, &[u8])], cases: u32, seed: u64) ->
         out.push(f);
     }
     out
+}
+
+/// Whether the emulator's side is the JIT's (`WC3_FORMS_JIT=1`) where it
+/// translates the instruction.
+fn jit() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("WC3_FORMS_JIT").is_some())
 }
 
 fn same_operands(a: &Instruction, b: &Instruction) -> bool {
@@ -308,7 +316,17 @@ impl Tester {
         e.fpu.mm = x87.mm;
         let hook = std::panic::take_hook();
         std::panic::set_hook(Box::new(|_| {}));
-        let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| emu::step(e))).is_ok();
+        // The instruction compiled (`WC3_FORMS_JIT`) if the JIT translates it.
+        let compiled = jit() && emu::jit::translated(&ins);
+        let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if compiled {
+                let i = Decoder::with_ip(32, &bytes, at as u64, DecoderOptions::NONE).decode();
+                emu::jit::run_compiled(e, &[i]);
+            } else {
+                emu::step(e)
+            }
+        }))
+        .is_ok();
         std::panic::set_hook(hook);
         if !ok {
             return Outcome::Panicked;

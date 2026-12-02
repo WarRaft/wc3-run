@@ -25,6 +25,7 @@
 
 pub mod exec;
 pub mod fpu;
+pub mod jit;
 pub mod mmx;
 
 use super::{Call, Cpu, Handler};
@@ -62,7 +63,7 @@ const BLOCK: usize = 64;
 
 /// The pages code was decoded from (a bit each, of the 2^20) and each
 /// page's generation (written since: the next one).
-static CODE: [AtomicU64; 1 << 14] = [const { AtomicU64::new(0) }; 1 << 14];
+pub(crate) static CODE: [AtomicU64; 1 << 14] = [const { AtomicU64::new(0) }; 1 << 14];
 static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
 
 /// `len` bytes at `at` written: their pages' code (if any) is old.
@@ -95,6 +96,9 @@ fn mark(page: u32) -> u32 {
 /// Instructions decoded from one address on, run one after another.
 struct Block {
     ins: std::rc::Rc<[Instruction]>,
+    /// Its runs till it's compiled, then its code.
+    runs: Cell<u32>,
+    code: Cell<Option<jit::Code>>,
     /// Its first and last pages and their generations when it was decoded.
     pages: [(u32, u32); 2],
 }
@@ -129,8 +133,22 @@ impl Block {
                 break;
             }
         }
-        Block { ins: ins.into(), pages }
+        Block { ins: ins.into(), pages, runs: Cell::new(0), code: Cell::new(None) }
     }
+}
+
+/// A compiled block where the run loop finds it first.
+#[derive(Clone, Copy)]
+struct Fast {
+    eip: u32,
+    code: Option<jit::Code>,
+    pages: [(u32, u32); 2],
+}
+
+const FAST: usize = 1 << 14;
+
+fn fast_slot(eip: u32) -> usize {
+    (eip as usize ^ (eip as usize >> 14)) & (FAST - 1)
 }
 
 /// A multiplicative hash of a block's address.
@@ -165,6 +183,8 @@ pub struct State {
     cache: Vec<Slot>,
     /// The blocks decoded on this thread, by their start.
     blocks: RefCell<Blocks>,
+    /// The compiled ones last run, by their start's hash: looked up first.
+    fast: Vec<Fast>,
     /// The last instructions' addresses (`trail`), for a crash's report.
     recent: [u32; 16],
     next: usize,
@@ -184,6 +204,7 @@ impl State {
             sps: Vec::new(),
             cache: vec![empty; CACHE],
             blocks: RefCell::new(Blocks::default()),
+            fast: vec![Fast { eip: 0, code: None, pages: [(0, 0); 2] }; FAST],
             recent: [0; 16],
             next: 0,
         })
@@ -284,20 +305,44 @@ fn run() {
             thunk((eip - THUNKS) / THUNK_SIZE);
             continue;
         }
-        // The block's instructions held apart from the table (a thunk's
-        // handler may call back into the guest and decode again).
-        let ins = {
+        let f = s.fast[fast_slot(eip)];
+        if f.eip == eip
+            && let Some(code) = f.code
+            && f.pages.iter().all(|&(p, g)| GENERATION[p as usize].load(Ordering::Relaxed) == g)
+        {
+            unsafe { code(sp) };
+            continue;
+        }
+        // The block's instructions (or code) held apart from the table (a
+        // thunk's handler may call back into the guest and decode again).
+        let (ins, code) = {
             let mut blocks = s.blocks.borrow_mut();
-            match blocks.get(&eip) {
-                Some(b) if b.current() => b.ins.clone(),
+            let b = match blocks.get(&eip) {
+                Some(b) if b.current() => b,
                 _ => {
-                    let b = Block::decode(eip);
-                    let ins = b.ins.clone();
-                    blocks.insert(eip, b);
-                    ins
+                    blocks.insert(eip, Block::decode(eip));
+                    &blocks[&eip]
+                }
+            };
+            if b.code.get().is_none() && jit::enabled() {
+                let runs = b.runs.get() + 1;
+                b.runs.set(runs);
+                if runs == jit::HOT {
+                    b.code.set(Some(jit::compile(&b.ins)));
                 }
             }
+            if let Some(code) = b.code.get() {
+                let pages = b.pages;
+                s.fast[fast_slot(eip)] = Fast { eip, code: Some(code), pages };
+            }
+            (b.ins.clone(), b.code.get())
         };
+        if let Some(code) = code {
+            s.recent[s.next] = eip;
+            s.next = (s.next + 1) & 15;
+            unsafe { code(sp) };
+            continue;
+        }
         for i in ins.iter() {
             let s = unsafe { &mut *sp };
             let next = i.next_ip32();
