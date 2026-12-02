@@ -651,7 +651,12 @@ textures, lights).
   what was drawn (the depth from the camera: the frame's casters drawn
   again, half size, with the shadows' pipelines, before the batch), its
   colour from the last batch with water (`scene`, copied at its end: one
-  frame late, unseen). Ripples bend the ray (a seamless tile of sharp
+  frame late, unseen; the world's place in it the draw's viewport, above
+  the interface's bar, not the whole window: without it the reflections
+  slid down from what they mirror and took the bar's text). A hit is no
+  further behind what was drawn than a thing's thickness (else the ray
+  passed behind it, a ship smeared down the water, and goes on).
+  Ripples bend the ray (a seamless tile of sharp
   waves made once, two layers moving apart); Fresnel says how much.
   About 2 ms a frame at Retina (Wild Forest: 95 FPS without, 75 to 82
   with). The game's camera looks down at 56 degrees: the reflected rays
@@ -663,3 +668,11 @@ textures, lights).
   ~6 ms with 4x MSAA (the multisampled picture stored and loaded again);
   reading the multisampled depth costs a third of the frame (Metal
   unpacks it), hence the casters drawn again for the depth.
+  Next: the draws' kind from the game itself, not its return addresses:
+  RenderEdge (a D3D8-to-9 renderer for 1.26a: PBR, cascaded shadows,
+  SSAO, SSR, TAA, bloom) hooks the world's draw of a stage (+0x395620,
+  `this`, the stage: 0 sky, 1 ground, 2 fog of war, 3 and 4 the ground's
+  and water's shadows, 6 weather, 7 selection circles, 10 doodads, 11
+  units, 13 destructibles, 14 water, 18 buildings, 19 ubersplats, 20
+  lightning, 21 floating text) and the opaque and translucent halves
+  (+0x50b1a0, +0x50b3a0).

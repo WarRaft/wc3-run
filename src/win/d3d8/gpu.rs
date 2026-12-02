@@ -1637,16 +1637,18 @@ fn wproject(wp: vec3f) -> vec3f {
 // What's mirrored from `p` along `r` (the world's); `.a`: how sure (0:
 // nothing found).
 fn wreflect(p: vec3f, r: vec3f) -> vec4f {
-    var step = 10.0;
+    var step = 8.0;
     var prev = 0.0;
     var t = 6.0;
-    for (var k = 0; k < 14; k++) {
+    for (var k = 0; k < 24; k++) {
         let q = wproject(p + r * t);
         if (any(q.xy < vec2f(0.0)) || any(q.xy > vec2f(1.0)) || q.z <= 0.0 || q.z >= 1.0) { break; }
         let z = wdepth_at(q.xy);
         if (z < 1.0 && q.z > z) {
-            // Behind it: thin enough to be what's seen there?
-            if (wdist(q.z) - wdist(z) < step * 2.0 + 40.0) {
+            // Behind it, little enough to be what's seen there (no more
+            // than a thing's thickness: further, the ray passed behind
+            // it, and goes on).
+            if (wdist(q.z) - wdist(z) < min(step, 48.0) + 24.0) {
                 var lo = prev;
                 var hi = t;
                 for (var j = 0; j < 4; j++) {
@@ -1655,17 +1657,18 @@ fn wreflect(p: vec3f, r: vec3f) -> vec4f {
                     if (m.z > wdepth_at(m.xy)) { hi = mid; } else { lo = mid; }
                 }
                 let h = wproject(p + r * hi);
-                // Faded at the picture's edges (the top more: the
-                // interface's bar).
-                let edge = smoothstep(0.0, 0.06, min(min(h.x, 1.0 - h.x), 1.0 - h.y)) * smoothstep(0.06, 0.14, h.y);
-                let far = 1.0 - smoothstep(0.6, 1.0, f32(k) / 14.0);
-                return vec4f(textureSampleLevel(scene, scene_s, h.xy, 0.0).rgb, edge * far);
+                // Faded at the world's edges.
+                let edge = smoothstep(0.0, 0.06, min(min(h.x, 1.0 - h.x), min(h.y, 1.0 - h.y)));
+                let far = 1.0 - smoothstep(0.6, 1.0, f32(k) / 24.0);
+                // The picture's place: the world's is the draw's viewport
+                // (above the interface's bar), the depth's all its texture.
+                let at = (u.viewport.xy + h.xy * u.viewport.zw) / vec2f(textureDimensions(scene));
+                return vec4f(textureSampleLevel(scene, scene_s, at, 0.0).rgb, edge * far);
             }
-            break;
         }
         prev = t;
         t += step;
-        step *= 1.38;
+        step *= 1.22;
     }
     return vec4f(0.0);
 }
