@@ -54,6 +54,16 @@ without touching the rest.
     only as Windows has it, the TEB's page with a byte limit.
   - The program leaves the low 4 GB free: a small `__PAGEZERO`, the image
     at 0x200000000, not position independent (`build.rs`).
+- **Linux x86-64**: the same as macOS by its own calls (`modify_ldt` for
+  the LDT entries, as Wine does); not tested (nothing to test it on).
+- **Windows x64 can't** (tested: Windows 11 in Parallels, a 64-bit
+  program of mingw's): 32-bit code runs (a far jump to the GDT's 0x23 and
+  back), but FS can't be had. No LDT (`NtSetLdtEntries`:
+  `STATUS_NOT_IMPLEMENTED`); a 64-bit thread's FS (0x53) has its base at
+  0, so `fs:[0]` kills the process (no exception reaches a handler); user
+  mode may set the base (`wrfsbase`: CR4.FSGSBASE is on), but the kernel
+  puts it back to 0 at a switch of threads (75 times in 3 s, and at every
+  `Sleep`). The game reads FS in every function with an exception frame.
 - **Emulator** (later, if needed): Apple announced (WWDC 2025) that full
   Rosetta 2 ends after macOS 27, kept only for a subset of old games. If it
   goes, a native arm64 host with an emulator (or JIT) of 32-bit x86 behind
