@@ -674,6 +674,15 @@ textures, lights).
   frame at Retina (Wild Forest's lake: 77 FPS without, 69 with; at half
   the picture it was 3.4 ms). RenderEdge's (a D3D8-to-9 renderer for
   1.26a) is the same idea.
+- **The game's lights are directional only** (checked 2026-12-02, so
+  per-pixel lighting of point lights isn't worth making): every draw's
+  `SetLight` in a frame (`WC3RUN_DRAWDUMP`) is the sun or moon of the
+  day-night model (directional, with its ambient), and the portrait's
+  own; the omni lights of buildings' models (193 of the game's models
+  have `LITE`: the orcs' halls, gnoll and furbolg huts) are never set
+  (Waric too reads the day-night model's directional and ambient lights
+  only). Lighting by them would be ours: their nodes found in what the
+  game draws, a light of our own each.
 - **Alpha to coverage** (done; `WC3RUN_A2C=0` cuts as the game does,
   off without MSAA). The alpha test cuts leaves, grass, fences, a
   unit's cape at a pixel's centre, and MSAA, which smooths a triangle's
