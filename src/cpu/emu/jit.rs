@@ -20,6 +20,7 @@
 //! `WC3_FORMS_JIT=1` checks every form compiled against the processor).
 
 use super::exec::{self, AF, CF, DF, OF, PF, SF, ZF};
+use super::fpu;
 use super::{State, CODE};
 use cranelift_codegen::ir::condcodes::IntCC;
 use cranelift_codegen::ir::{types, AbiParam, InstBuilder, MemFlagsData, Signature, Value};
@@ -65,6 +66,120 @@ unsafe extern "C" fn fpu_one(s: *mut State, ins: *const Instruction) {
 /// The interpreter's MMX instruction.
 unsafe extern "C" fn mmx_one(s: *mut State, ins: *const Instruction) {
     unsafe { super::mmx::exec(&mut *s, &*ins) }
+}
+
+// The x87's usual operations (`fpu.rs`), their operands made ready by the
+// compiled code.
+unsafe extern "C" fn x87_push(s: *mut State, v: f64) {
+    unsafe { (*s).fpu.push(v) }
+}
+unsafe extern "C" fn x87_load_st(s: *mut State, i: u32) {
+    unsafe { fpu::load_st(&mut (*s).fpu, i) }
+}
+unsafe extern "C" fn x87_store_f32(s: *mut State, a: u32, pop: u32) {
+    unsafe { fpu::store_f32(&mut *s, a, pop != 0) }
+}
+unsafe extern "C" fn x87_store_f64(s: *mut State, a: u32, pop: u32) {
+    unsafe { fpu::store_f64(&mut *s, a, pop != 0) }
+}
+unsafe extern "C" fn x87_store_st(s: *mut State, i: u32, pop: u32) {
+    unsafe { fpu::store_st(&mut (*s).fpu, i, pop != 0) }
+}
+unsafe extern "C" fn x87_arith(s: *mut State, op: u32, dst: u32, b: f64, pop: u32) {
+    unsafe { fpu::arith_with(&mut (*s).fpu, op, dst, b, pop != 0) }
+}
+unsafe extern "C" fn x87_arith_st(s: *mut State, op: u32, dst: u32, i: u32, pop: u32) {
+    let f = unsafe { &mut (*s).fpu };
+    let b = f.get(i);
+    fpu::arith_with(f, op, dst, b, pop != 0)
+}
+unsafe extern "C" fn x87_compare(s: *mut State, b: f64, pops: u32) {
+    unsafe { fpu::compare_with(&mut (*s).fpu, b, pops) }
+}
+unsafe extern "C" fn x87_compare_st(s: *mut State, i: u32, pops: u32) {
+    let f = unsafe { &mut (*s).fpu };
+    let b = f.get(i);
+    fpu::compare_with(f, b, pops)
+}
+unsafe extern "C" fn x87_exchange(s: *mut State, i: u32) {
+    unsafe { fpu::exchange(&mut (*s).fpu, i) }
+}
+unsafe extern "C" fn x87_sign(s: *mut State, abs: u32) {
+    unsafe { fpu::sign(&mut (*s).fpu, abs != 0) }
+}
+unsafe extern "C" fn x87_status(s: *mut State) -> u32 {
+    unsafe { (*s).fpu.sw() as u32 }
+}
+
+/// A memory operand of the x87's: a float, a double, a 16- or 32-bit integer.
+#[derive(Clone, Copy)]
+enum Real {
+    F32,
+    F64,
+    I16,
+    I32,
+}
+
+/// An x87 instruction the compiled code makes its operands ready for.
+#[derive(Clone, Copy)]
+enum X87 {
+    Load(Real),
+    LoadSt(u32),
+    LoadConst(f64),
+    Store(Real, bool),
+    StoreSt(u32, bool),
+    Arith(u32, Real),
+    ArithSt(u32, u32, u32, bool),
+    Compare(Real, u32),
+    CompareSt(u32, u32),
+    CompareZero,
+    Exchange(u32),
+    Sign(bool),
+    Status,
+}
+
+fn x87(ins: &Instruction) -> Option<X87> {
+    use Mnemonic as M;
+    let m = ins.mnemonic();
+    let n = ins.op_count();
+    let mem = n >= 1 && ins.op_kind(0) == OpKind::Memory;
+    if mem && (!plain(ins, 0) || ins.memory_segment() == Register::FS) {
+        return None;
+    }
+    let real = |int: bool| match (int, ins.memory_size().size()) {
+        (false, 4) => Some(Real::F32),
+        (false, 8) => Some(Real::F64),
+        (true, 2) => Some(Real::I16),
+        (true, 4) => Some(Real::I32),
+        _ => None,
+    };
+    let st = |k: u32| fpu::sti(ins.op_register(k));
+    Some(match m {
+        M::Fld if mem => X87::Load(real(false)?),
+        M::Fld => X87::LoadSt(st(0)),
+        M::Fild if mem => X87::Load(real(true)?),
+        M::Fld1 => X87::LoadConst(1.0),
+        M::Fldz => X87::LoadConst(0.0),
+        M::Fst | M::Fstp if mem => X87::Store(real(false)?, m == M::Fstp),
+        M::Fst | M::Fstp => X87::StoreSt(st(0), m == M::Fstp),
+        _ if fpu::arith_number(m).is_some() => {
+            let op = fpu::arith_number(m).unwrap();
+            let int = matches!(m, M::Fiadd | M::Fisub | M::Fisubr | M::Fimul | M::Fidiv | M::Fidivr);
+            if mem {
+                X87::Arith(op, real(int)?)
+            } else {
+                X87::ArithSt(op, st(0), st(1), matches!(m, M::Faddp | M::Fsubp | M::Fsubrp | M::Fmulp | M::Fdivp | M::Fdivrp))
+            }
+        }
+        M::Fcom | M::Fcomp | M::Fucom | M::Fucomp | M::Ficom | M::Ficomp if mem => X87::Compare(real(matches!(m, M::Ficom | M::Ficomp))?, fpu::compare_pops(m)),
+        M::Fcompp | M::Fucompp => X87::CompareSt(1, 2),
+        M::Fcom | M::Fcomp | M::Fucom | M::Fucomp => X87::CompareSt(if n == 0 { 1 } else { st(n - 1) }, fpu::compare_pops(m)),
+        M::Ftst => X87::CompareZero,
+        M::Fxch => X87::Exchange(st(n - 1)),
+        M::Fchs | M::Fabs => X87::Sign(m == M::Fabs),
+        M::Fnstsw | M::Fstsw if !mem && ins.op_register(0) == Register::AX => X87::Status,
+        _ => return None,
+    })
 }
 
 /// The interpreter's function for an instruction `exec` would hand on:
@@ -226,6 +341,9 @@ fn plain(ins: &Instruction, i: u32) -> bool {
 /// Whether the translation knows the instruction (else the interpreter runs it).
 pub fn translated(ins: &Instruction) -> bool {
     use Mnemonic as M;
+    if x87(ins).is_some() {
+        return true;
+    }
     if ins.has_lock_prefix() || ins.has_rep_prefix() || ins.has_repne_prefix() {
         return false;
     }
@@ -648,6 +766,14 @@ impl<'a> Translator<'a> {
         }
         for (k, i) in ins.iter().enumerate() {
             let next = i.next_ip32();
+            if let Some(x) = x87(i) {
+                self.x87(i, x);
+                if k + 1 == ins.len() {
+                    let n = self.iconst(next);
+                    self.exit(n);
+                }
+                continue;
+            }
             if !translated(i) {
                 self.interpret(i, i.flow_control() != FlowControl::Next || k + 1 == ins.len());
                 continue;
@@ -688,6 +814,110 @@ impl<'a> Translator<'a> {
         self.b.switch_to_block(leave);
         self.b.ins().return_(&[]);
         self.b.switch_to_block(cont);
+    }
+
+    /// A call of an x87 operation (`f`) with the state and `args` (their
+    /// types as given); its result if `ret`.
+    fn call(&mut self, f: *const (), args: &[Value], ret: bool) -> Option<Value> {
+        let mut sig = Signature::new(self.b.func.signature.call_conv);
+        sig.params.push(AbiParam::new(self.ptr));
+        for &a in args {
+            let t = self.b.func.dfg.value_type(a);
+            sig.params.push(AbiParam::new(t));
+        }
+        if ret {
+            sig.returns.push(AbiParam::new(types::I32));
+        }
+        let sig = self.b.import_signature(sig);
+        let f = self.b.ins().iconst(self.ptr, f as usize as i64);
+        let mut all = vec![self.st];
+        all.extend_from_slice(args);
+        let call = self.b.ins().call_indirect(sig, f, &all);
+        ret.then(|| self.b.inst_results(call)[0])
+    }
+
+    fn real(&mut self, ins: &Instruction, r: Real) -> Value {
+        let a = self.address(ins);
+        let p = self.host(a);
+        match r {
+            Real::F32 => {
+                let v = self.b.ins().load(types::F32, MemFlagsData::new(), p, 0);
+                self.b.ins().fpromote(types::F64, v)
+            }
+            Real::F64 => self.b.ins().load(types::F64, MemFlagsData::new(), p, 0),
+            Real::I16 => {
+                let v = self.b.ins().sload16(types::I32, MemFlagsData::new(), p, 0);
+                self.b.ins().fcvt_from_sint(types::F64, v)
+            }
+            Real::I32 => {
+                let v = self.b.ins().load(types::I32, MemFlagsData::new(), p, 0);
+                self.b.ins().fcvt_from_sint(types::F64, v)
+            }
+        }
+    }
+
+    /// An x87 instruction: its operands made ready, its operation called
+    /// (the general registers aren't the x87's: they stay in variables).
+    fn x87(&mut self, ins: &Instruction, x: X87) {
+        let c = |t: &mut Self, v: u32| t.iconst(v);
+        match x {
+            X87::Load(r) => {
+                let v = self.real(ins, r);
+                self.call(x87_push as *const (), &[v], false);
+            }
+            X87::LoadSt(i) => {
+                let i = c(self, i);
+                self.call(x87_load_st as *const (), &[i], false);
+            }
+            X87::LoadConst(v) => {
+                let v = self.b.ins().f64const(v);
+                self.call(x87_push as *const (), &[v], false);
+            }
+            X87::Store(r, pop) => {
+                let a = self.address(ins);
+                let pop = c(self, pop as u32);
+                let f = if matches!(r, Real::F32) { x87_store_f32 as *const () } else { x87_store_f64 as *const () };
+                self.call(f, &[a, pop], false);
+            }
+            X87::StoreSt(i, pop) => {
+                let (i, pop) = (c(self, i), c(self, pop as u32));
+                self.call(x87_store_st as *const (), &[i, pop], false);
+            }
+            X87::Arith(op, r) => {
+                let b = self.real(ins, r);
+                let (op, zero) = (c(self, op), c(self, 0));
+                self.call(x87_arith as *const (), &[op, zero, b, zero], false);
+            }
+            X87::ArithSt(op, d, i, pop) => {
+                let (op, d, i, pop) = (c(self, op), c(self, d), c(self, i), c(self, pop as u32));
+                self.call(x87_arith_st as *const (), &[op, d, i, pop], false);
+            }
+            X87::Compare(r, pops) => {
+                let b = self.real(ins, r);
+                let pops = c(self, pops);
+                self.call(x87_compare as *const (), &[b, pops], false);
+            }
+            X87::CompareSt(i, pops) => {
+                let (i, pops) = (c(self, i), c(self, pops));
+                self.call(x87_compare_st as *const (), &[i, pops], false);
+            }
+            X87::CompareZero => {
+                let (b, pops) = (self.b.ins().f64const(0.0), c(self, 0));
+                self.call(x87_compare as *const (), &[b, pops], false);
+            }
+            X87::Exchange(i) => {
+                let i = c(self, i);
+                self.call(x87_exchange as *const (), &[i], false);
+            }
+            X87::Sign(abs) => {
+                let abs = c(self, abs as u32);
+                self.call(x87_sign as *const (), &[abs], false);
+            }
+            X87::Status => {
+                let v = self.call(x87_status as *const (), &[], true).unwrap();
+                self.put(Opnd::Reg(0, 2), 2, v);
+            }
+        }
     }
 
     /// A translated instruction (its flags of `need` computed); whether it

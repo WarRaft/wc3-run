@@ -125,11 +125,14 @@ without touching the rest.
      the usual integer instructions translated with their flags, a flag
      computed only where it's read before written again, registers in
      variables while the block runs; any other instruction the
-     interpreter's, the x87's and MMX's called directly; compiled blocks
-     found first by a table by address; every translated form checked
-     against the processor, `WC3_FORMS_JIT=1`; the menu 15 → 47 frames a
-     second, the chat replay 169 turns the same; `WC3RUN_JIT=0` interprets
-     only). Next: the x87 translated, blocks chained
+     interpreter's, the x87's and MMX's called directly; the usual x87
+     instructions (loads, stores, arithmetic, comparisons, `fxch`,
+     `fnstsw ax`) their operands read by the compiled code and their
+     operation called (`fpu.rs`'s, the interpreter's too); compiled
+     blocks found first by a table by address; every translated form
+     checked against the processor, `WC3_FORMS_JIT=1`; the menu 15 → 72
+     frames a second, the chat replay 169 turns the same; `WC3RUN_JIT=0`
+     interprets only). Next: blocks chained, the x87's stack in variables
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.

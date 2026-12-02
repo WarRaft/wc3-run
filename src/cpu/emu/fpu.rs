@@ -348,7 +348,7 @@ fn scale(mut v: f64, mut e: i32) -> f64 {
     v * 2f64.powi(e)
 }
 
-fn sti(r: Register) -> u32 {
+pub fn sti(r: Register) -> u32 {
     r.number() as u32 - Register::ST0.number() as u32
 }
 
@@ -376,16 +376,115 @@ fn write_u64(a: u32, v: u64) {
     write(a + 4, 4, (v >> 32) as u32);
 }
 
+// The usual operations, `exec`'s and the JIT's (called with their
+// operands made ready).
+
+/// An arithmetic operation's number: add, sub, subr, mul, div, divr.
+pub fn arith_number(m: Mnemonic) -> Option<u32> {
+    use Mnemonic as M;
+    Some(match m {
+        M::Fadd | M::Faddp | M::Fiadd => 0,
+        M::Fsub | M::Fsubp | M::Fisub => 1,
+        M::Fsubr | M::Fsubrp | M::Fisubr => 2,
+        M::Fmul | M::Fmulp | M::Fimul => 3,
+        M::Fdiv | M::Fdivp | M::Fidiv => 4,
+        M::Fdivr | M::Fdivrp | M::Fidivr => 5,
+        _ => return None,
+    })
+}
+
+/// ST(dst) = ST(dst) op `b` (operation `op`, [`arith_number`]), then a pop.
+pub fn arith_with(f: &mut Fpu, op: u32, dst: u32, b: f64, pop: bool) {
+    let a = f.get(dst);
+    let r = match op {
+        0 => f.arith(Op::Add, a, b),
+        1 => f.arith(Op::Sub, a, b),
+        2 => f.arith(Op::Sub, b, a),
+        3 => f.arith(Op::Mul, a, b),
+        4 => f.arith(Op::Div, a, b),
+        _ => f.arith(Op::Div, b, a),
+    };
+    f.set(dst, r);
+    if pop {
+        f.pop();
+    }
+}
+
+/// `fld st(i)`.
+pub fn load_st(f: &mut Fpu, i: u32) {
+    let v = f.get(i);
+    f.push(v);
+}
+
+/// `fst` (`pop`: `fstp`) to a float, a double.
+pub fn store_f32(s: &mut State, a: u32, pop: bool) {
+    let v = s.fpu.get(0);
+    write(a, 4, s.fpu.to_f32(v));
+    if pop {
+        s.fpu.pop();
+    }
+}
+
+pub fn store_f64(s: &mut State, a: u32, pop: bool) {
+    let v = s.fpu.get(0);
+    // A signaling NaN stored quiet (as to a float).
+    write_u64(a, if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() });
+    if pop {
+        s.fpu.pop();
+    }
+}
+
+/// `fst st(i)` (`pop`: `fstp st(i)`).
+pub fn store_st(f: &mut Fpu, i: u32, pop: bool) {
+    let v = f.get(0);
+    f.set(i, v);
+    if pop {
+        f.pop();
+    }
+}
+
+/// ST(0) compared with `b`, then `pops` pops.
+pub fn compare_with(f: &mut Fpu, b: f64, pops: u32) {
+    let a = f.get(0);
+    f.compare(a, b);
+    for _ in 0..pops {
+        f.pop();
+    }
+}
+
+pub fn exchange(f: &mut Fpu, i: u32) {
+    let (a, b) = (f.get(0), f.get(i));
+    f.set(0, b);
+    f.set(i, a);
+}
+
+/// `fchs` (`abs`: `fabs`).
+pub fn sign(f: &mut Fpu, abs: bool) {
+    let v = f.get(0);
+    f.set(0, if abs { v.abs() } else { -v });
+}
+
+/// The pops of a comparison.
+pub fn compare_pops(m: Mnemonic) -> u32 {
+    use Mnemonic as M;
+    match m {
+        M::Fcomp | M::Fucomp | M::Ficomp => 1,
+        M::Fcompp | M::Fucompp => 2,
+        _ => 0,
+    }
+}
+
 pub fn exec(s: &mut State, ins: &Instruction) {
     use Mnemonic as M;
     let m = ins.mnemonic();
     let n = ins.op_count();
     let mem = n >= 1 && ins.op_kind(0) == OpKind::Memory;
     match m {
-        M::Fld => {
-            let v = if mem { mem_value(s, ins, false) } else { s.fpu.get(sti(ins.op_register(0))) };
+        M::Fld if mem => {
+            let v = mem_value(s, ins, false);
             s.fpu.push(v);
         }
+        M::Fld => load_st(&mut s.fpu, sti(ins.op_register(0))),
         M::Fild => {
             let v = mem_value(s, ins, true);
             s.fpu.push(v);
@@ -398,20 +497,22 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Fldlg2 => s.fpu.push(std::f64::consts::LOG10_2),
         M::Fldln2 => s.fpu.push(std::f64::consts::LN_2),
         M::Fst | M::Fstp => {
-            let v = s.fpu.get(0);
+            let pop = m == M::Fstp;
             if mem {
                 let a = s.addr(ins);
                 match ins.memory_size().size() {
-                    4 => write(a, 4, s.fpu.to_f32(v)),
-                    // A signaling NaN stored quiet (as to a float).
-                    8 => write_u64(a, if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() }),
-                    _ => unsafe { crate::mem::write(a, &to_ext(v)) },
+                    4 => store_f32(s, a, pop),
+                    8 => store_f64(s, a, pop),
+                    _ => {
+                        let v = s.fpu.get(0);
+                        unsafe { crate::mem::write(a, &to_ext(v)) };
+                        if pop {
+                            s.fpu.pop();
+                        }
+                    }
                 }
             } else {
-                s.fpu.set(sti(ins.op_register(0)), v);
-            }
-            if m == M::Fstp {
-                s.fpu.pop();
+                store_st(&mut s.fpu, sti(ins.op_register(0)), pop);
             }
         }
         M::Fist | M::Fistp | M::Fisttp => {
@@ -431,24 +532,14 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Fadd | M::Faddp | M::Fiadd | M::Fsub | M::Fsubp | M::Fisub | M::Fsubr | M::Fsubrp | M::Fisubr | M::Fmul | M::Fmulp | M::Fimul | M::Fdiv
         | M::Fdivp | M::Fidiv | M::Fdivr | M::Fdivrp | M::Fidivr => {
             let int = matches!(m, M::Fiadd | M::Fisub | M::Fisubr | M::Fimul | M::Fidiv | M::Fidivr);
-            let (dst, a, b) = if mem {
-                (0, s.fpu.get(0), mem_value(s, ins, int))
+            let pop = matches!(m, M::Faddp | M::Fsubp | M::Fsubrp | M::Fmulp | M::Fdivp | M::Fdivrp);
+            let op = arith_number(m).unwrap();
+            if mem {
+                let b = mem_value(s, ins, int);
+                arith_with(&mut s.fpu, op, 0, b, pop);
             } else {
-                let d = sti(ins.op_register(0));
-                (d, s.fpu.get(d), s.fpu.get(sti(ins.op_register(1))))
-            };
-            let f = &s.fpu;
-            let r = match m {
-                M::Fadd | M::Faddp | M::Fiadd => f.arith(Op::Add, a, b),
-                M::Fsub | M::Fsubp | M::Fisub => f.arith(Op::Sub, a, b),
-                M::Fsubr | M::Fsubrp | M::Fisubr => f.arith(Op::Sub, b, a),
-                M::Fmul | M::Fmulp | M::Fimul => f.arith(Op::Mul, a, b),
-                M::Fdiv | M::Fdivp | M::Fidiv => f.arith(Op::Div, a, b),
-                _ => f.arith(Op::Div, b, a),
-            };
-            s.fpu.set(dst, r);
-            if matches!(m, M::Faddp | M::Fsubp | M::Fsubrp | M::Fmulp | M::Fdivp | M::Fdivrp) {
-                s.fpu.pop();
+                let b = s.fpu.get(sti(ins.op_register(1)));
+                arith_with(&mut s.fpu, op, sti(ins.op_register(0)), b, pop);
             }
         }
         M::Fcom | M::Fcomp | M::Fcompp | M::Fucom | M::Fucomp | M::Fucompp | M::Ficom | M::Ficomp | M::Ftst => {
@@ -459,18 +550,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
                 _ if n == 0 => s.fpu.get(1),
                 _ => s.fpu.get(sti(ins.op_register(n - 1))),
             };
-            let a = s.fpu.get(0);
-            s.fpu.compare(a, b);
-            match m {
-                M::Fcomp | M::Fucomp | M::Ficomp => {
-                    s.fpu.pop();
-                }
-                M::Fcompp | M::Fucompp => {
-                    s.fpu.pop();
-                    s.fpu.pop();
-                }
-                _ => {}
-            }
+            compare_with(&mut s.fpu, b, compare_pops(m));
         }
         M::Fcomi | M::Fcomip | M::Fucomi | M::Fucomip => {
             let (a, b) = (s.fpu.get(0), s.fpu.get(sti(ins.op_register(1))));
@@ -506,20 +586,8 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             let c1 = if v.is_sign_negative() { C1 } else { 0 };
             s.fpu.sw = s.fpu.sw & !(C3 | C2 | C1 | C0) | c | c1;
         }
-        M::Fxch => {
-            let i = sti(ins.op_register(n - 1));
-            let (a, b) = (s.fpu.get(0), s.fpu.get(i));
-            s.fpu.set(0, b);
-            s.fpu.set(i, a);
-        }
-        M::Fchs => {
-            let v = -s.fpu.get(0);
-            s.fpu.set(0, v);
-        }
-        M::Fabs => {
-            let v = s.fpu.get(0).abs();
-            s.fpu.set(0, v);
-        }
+        M::Fxch => exchange(&mut s.fpu, sti(ins.op_register(n - 1))),
+        M::Fchs | M::Fabs => sign(&mut s.fpu, m == M::Fabs),
         M::Fsqrt => {
             let v = s.fpu.get(0);
             let v = s.fpu.arith(Op::Sqrt, v, 0.0);
