@@ -94,7 +94,7 @@ without touching the rest.
      x87 and the memory written compared. Found so far: `emms` (the tags);
      `f2xm1` of -0; macOS gives a thread with LDT segments the full thread
      state (the float state 32 bytes on). Three replays (two AI games, a
-     chat one), about 50 million instructions at 70,000 addresses:
+     chat one), about 50 million instructions, up to 33,000 addresses a run:
      nothing differs but Miles' mp3 decoder's thread, which runs the x87
      with 64-bit precision (its last bits: doubles hold 53; sound only,
      no lockstep). It checks the paths the game takes while sampled, not
