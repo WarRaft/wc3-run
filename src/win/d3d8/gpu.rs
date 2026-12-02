@@ -166,6 +166,15 @@ pub fn shadows() -> bool {
     shadows_on() && MAP_SHADOWS.load(Ordering::Relaxed) != 0
 }
 
+/// The sun's way (its light's, world space) the last frame drew by.
+static LAST_SUN: std::sync::Mutex<Option<[f32; 3]>> = std::sync::Mutex::new(None);
+
+/// Which way our shadows fall, if we draw them: the last frame's sun (the
+/// game culls its models before this frame's light is set).
+pub fn shadows_fall() -> Option<[f32; 3]> {
+    if shadows() { *LAST_SUN.lock().unwrap() } else { None }
+}
+
 /// How much of the sun a shadow takes (0 to 1): `WC3RUN_SHADOW_STRENGTH`,
 /// else the map's (`[graphics] shadow_strength`), else 0.5 (the ground in
 /// a shadow about 60% as bright as in the sun, as the game's own shadows
@@ -2880,6 +2889,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         g.world.camera.get_or_insert(s.camera);
         if s.lit && g.world.sun.is_none() {
             g.world.sun = s.sun;
+            *LAST_SUN.lock().unwrap() = s.sun;
         }
     }
     let ground = shadows() && s.world && s.lit && s.identity && !fog;

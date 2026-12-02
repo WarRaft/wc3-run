@@ -678,20 +678,19 @@ textures, lights).
   frame at Retina (Wild Forest's lake: 77 FPS without, 69 with; at half
   the picture it was 3.4 ms). RenderEdge's (a D3D8-to-9 renderer for
   1.26a) is the same idea.
-- **Models at the screen's edges** (planned): the game drops a model
-  (and its shadow) whose bounds leave the view, by the extents of its
-  model and sequence (Hive's answer: recalculate the model's extents;
-  ours: never change models), so pieces pop at the edges. Found in
-  Game.dll 1.26a: a sequence is 0x8c bytes, its extents' minimum at
-  +0x20, maximum +0x2c, radius +0x38; a model put in the scene at
-  +0x50b9c0; the camera's setup +0x4e6c80 (its projection by
-  +0x7b66f0); the Gx device `[0x6facbd40]`, projection at +0xfc, view
-  at +0x13c. Not the projection widened: picking and the health bars
-  use it. Not found yet: the test itself. Next: a unit stepped out of
-  view (`WC3RUN_SCRIPT`'s `dump` says when its draws go), probes on the
-  way to +0x50b9c0 in the frames either side; the test then given a
-  margin (for shadows, towards the sun), the models' data untouched.
-  RenderEdge doesn't touch culling.
+- **Models at the screen's edges** (done; `src/game/view.rs`): the game
+  drops a model, and its shadow, by its sphere against the picture's six
+  planes (+0x7b7510, the sphere +0x509260: its current sequence's, from
+  the model's extents). So the shadows of trees beside the picture weren't
+  in it (seen on HillsOfGlory's start: the left edge's), and a model whose
+  sequence's extents are too small popped (Hive's answer: recalculate the
+  model's extents; ours: never change models). Ours: the sphere of every
+  sequence's and the model's together, and with our shadows a capsule
+  from it along the sun (the last frame's) as far as a shadow its height
+  reaches the ground. The same picture as nothing culled, the same frames
+  a second. The widgets' rectangle of the ground seen (+0x38e920) is wide:
+  widened by 2000, nothing more drawn. The camera is each player's own:
+  nothing of the game's state.
 - **Point and spot lights by the pixel** (done; `WC3RUN_PIXEL_LIGHTS=0`
   lights them by the vertex, as the game does). The game lights by the
   vertex (D3D8's fixed function): a light near big triangles (a floor, a
