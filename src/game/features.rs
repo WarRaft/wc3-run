@@ -5,7 +5,8 @@
 //! from the project's `wc3.bni`), read as the game reads its `.txt` tables
 //! (`bni_rs::game`, the same reading as Game.dll's): `[features]`, a
 //! feature a line, `name=1`; `[graphics]`, `shadows=1|0`,
-//! `shadow_strength=` (0.2 to 0.8) and `reflections=1|0` (on its water).
+//! `shadow_strength=` (0.2 to 0.8), `reflections=1|0` (on its water) and
+//! `ssao=1|0` (ambient occlusion).
 //! It's read when the game opens the map's file (our CreateFileA: a
 //! `.w3x`, `.w3m`): the last opened is the game's (the
 //! menus open maps to show them, and run no script; a game opens its map
@@ -71,6 +72,7 @@ pub struct Asked {
     pub shadows: Option<bool>,
     pub shadow_strength: Option<f32>,
     pub reflections: Option<bool>,
+    pub ssao: Option<bool>,
 }
 
 /// A map's `war3map.bni` read (as the game reads its tables).
@@ -83,12 +85,14 @@ pub fn parse(text: &[u8]) -> Asked {
         _ => None,
     });
     let shadow_strength = t.get("graphics", "shadow_strength", 0).and_then(|v| v.parse().ok());
-    let reflections = t.get("graphics", "reflections", 0).and_then(|v| match v {
-        "1" => Some(true),
-        "0" => Some(false),
-        _ => None,
-    });
-    Asked { features, shadows, shadow_strength, reflections }
+    let flag = |key: &str| {
+        t.get("graphics", key, 0).and_then(|v| match v {
+            "1" => Some(true),
+            "0" => Some(false),
+            _ => None,
+        })
+    };
+    Asked { features, shadows, shadow_strength, reflections: flag("reflections"), ssao: flag("ssao") }
 }
 
 fn map_asks(path: &std::path::Path) -> Asked {
@@ -118,14 +122,14 @@ fn guest_str(s: &str) -> u32 {
 /// A map's file opened (kernel32's CreateFileA): its features the game's.
 pub fn map_opened(path: &std::path::Path) {
     let t = std::time::Instant::now();
-    let Asked { features: asked, shadows, shadow_strength, reflections } = map_asks(path);
+    let Asked { features: asked, shadows, shadow_strength, reflections, ssao } = map_asks(path);
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
-    crate::win::d3d8::set_map_graphics(shadows, shadow_strength, reflections);
-    static GRAPHICS: std::sync::Mutex<(Option<bool>, Option<f32>, Option<bool>)> = std::sync::Mutex::new((None, None, None));
+    crate::win::d3d8::set_map_graphics(shadows, shadow_strength, reflections, ssao);
+    static GRAPHICS: std::sync::Mutex<(Option<bool>, Option<f32>, Option<bool>, Option<bool>)> = std::sync::Mutex::new((None, None, None, None));
     let mut g = GRAPHICS.lock().unwrap();
-    if *g != (shadows, shadow_strength, reflections) {
-        *g = (shadows, shadow_strength, reflections);
-        log::info!("{}: its graphics: shadows {shadows:?}, strength {shadow_strength:?}, reflections {reflections:?}", path.display());
+    if *g != (shadows, shadow_strength, reflections, ssao) {
+        *g = (shadows, shadow_strength, reflections, ssao);
+        log::info!("{}: its graphics: shadows {shadows:?}, strength {shadow_strength:?}, reflections {reflections:?}, ssao {ssao:?}", path.display());
     }
     drop(g);
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();

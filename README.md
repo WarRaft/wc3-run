@@ -652,6 +652,24 @@ textures, lights).
   rest). Each stage's entries are known by their places in the lists
   (what it added), the flush's two loops probed for the entry they draw.
   Outside the stages: the interface, the portrait.
+- **Ambient occlusion** (done; `WC3RUN_SSAO=0` or the map's `[graphics]
+  ssao=0` off; `WC3RUN_SSAO_RADIUS`, 96 world units, and
+  `WC3RUN_SSAO_STRENGTH`, 3, to try others). The sky's light (all but
+  the sun's: the colour the shadows already have without it, `dn`)
+  taken from where the world's things close a place in: the ground, the
+  doodads, units, destructibles and buildings (their stages, opaque)
+  read it. Made from the camera's depth the reflections have (the frame's
+  casters drawn again, half size, before the batch; now also when no
+  water is there), each place in the world again by the camera's inverse,
+  its normal from its nearer neighbours, 12 samples on a disc of the
+  reach around it turned by a noise, how much of the half space over it
+  they close; at a quarter of the picture, then blurred 3x3 up to half
+  weighted by the distance from the camera (edges kept). About 1.5 ms a
+  frame at Retina (Wild Forest's lake: 77 FPS without, 69 with; at half
+  the picture it was 3.4 ms). RenderEdge's (a D3D8-to-9 renderer for
+  1.26a) is the same idea; so is its next one, contact shadows (a short
+  ray to the sun in the same depth: what the shadow map is too coarse
+  for, feet, grass).
 - **Reflections on the game's water** (done; `WC3RUN_REFLECTIONS=0` or
   the map's `[graphics] reflections=0` turn them off). The game's water
   (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place): a run of

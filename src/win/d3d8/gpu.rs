@@ -61,6 +61,9 @@ const DEPTH: w::TextureFormat = w::TextureFormat::Depth24PlusStencil8;
 const SHADOW: u32 = 4096;
 const SHADOW_FORMAT: w::TextureFormat = w::TextureFormat::Depth32Float;
 const S_SIZE: u64 = 256;
+/// The ambient occlusion's uniforms: the camera's inverse, the camera,
+/// the reach and strength.
+const AO_SIZE: u64 = 144;
 
 /// Shadows of our own possible at all (`WC3RUN_SHADOWS=0`: the game's):
 /// the shadow map made at the start.
@@ -97,6 +100,28 @@ pub fn set_map_reflections(on: Option<bool>) {
 pub fn water_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     on() && *ON.get_or_init(|| std::env::var("WC3RUN_REFLECTIONS").map(|v| v != "0").unwrap_or(true)) && MAP_REFLECTIONS.load(Ordering::Relaxed) != 0
+}
+
+/// The map's ambient occlusion allowed (`[graphics] ssao`; 1 by default).
+static MAP_SSAO: AtomicU32 = AtomicU32::new(1);
+
+/// The map's `[graphics] ssao` (`None`: allowed).
+pub fn set_map_ssao(on: Option<bool>) {
+    MAP_SSAO.store(u32::from(on.unwrap_or(true)), Ordering::Relaxed);
+}
+
+/// Ambient occlusion, now (`WC3RUN_SSAO=0` or the map's `[graphics]
+/// ssao=0`: none): the light from the sky taken from where the world's
+/// things close it in (corners, under trees, around feet).
+pub fn ssao_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    on() && *ON.get_or_init(|| std::env::var("WC3RUN_SSAO").map(|v| v != "0").unwrap_or(true)) && MAP_SSAO.load(Ordering::Relaxed) != 0
+}
+
+/// The ambient occlusion's reach (world units) and strength.
+fn ssao_params() -> (f32, f32) {
+    let f = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    (f("WC3RUN_SSAO_RADIUS", 96.0), f("WC3RUN_SSAO_STRENGTH", 3.0))
 }
 
 /// Shadows of our own, now: possible, and the map's on.
@@ -192,6 +217,8 @@ struct DrawCmd {
     /// The game's water (its reflections: a batch with it copies its
     /// picture and depth at its end, for the next).
     water: bool,
+    /// Its sky light occluded (the world's opaque things).
+    ao: bool,
 }
 
 enum Cmd {
@@ -248,6 +275,15 @@ struct Gpu {
     /// `shadow_group` with the last picture's depth (the water's draws).
     water_group: w::BindGroup,
     depth_half: w::TextureView,
+    /// The ambient occlusion (a quarter of the picture's size), then
+    /// blurred to half (`depth_half`'s; what the world's draws read).
+    ao_view: w::TextureView,
+    ao_blur_view: w::TextureView,
+    ao_buf: w::Buffer,
+    /// The occlusion's pass (reads the blurred: unused there) and the
+    /// blur's (reads the occlusion).
+    ao_groups: [w::BindGroup; 2],
+    ao_pipes: [w::RenderPipeline; 2],
     cam_buf: w::Buffer,
     cam_pass_group: w::BindGroup,
     shadow_pass_group: w::BindGroup,
@@ -422,6 +458,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupLayoutEntry { binding: 5, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 6, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 7, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
+            w::BindGroupLayoutEntry { binding: 8, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
         ],
     });
     let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
@@ -477,6 +514,61 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         anisotropy_clamp: 8,
         ..Default::default()
     });
+    // The ambient occlusion: from the camera's depth (`depth_half`), at
+    // half its size; blurred into one of its size, which the world's
+    // draws read.
+    let ao_tex = |label: &str, k: u32| {
+        device
+            .create_texture(&w::TextureDescriptor {
+                label: Some(label),
+                size: w::Extent3d { width: (pw / k).max(1), height: (ph / k).max(1), depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: w::TextureDimension::D2,
+                format: w::TextureFormat::R8Unorm,
+                usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&Default::default())
+    };
+    let ao_view = ao_tex("ambient occlusion", 4);
+    let ao_blur_view = ao_tex("ambient occlusion blurred", 2);
+    let ao_buf = device.create_buffer(&w::BufferDescriptor { label: Some("ambient occlusion"), size: AO_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let bgl_ao = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+        label: Some("ambient occlusion"),
+        entries: &[
+            w::BindGroupLayoutEntry { binding: 0, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: std::num::NonZeroU64::new(AO_SIZE) }, count: None },
+            w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 2, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+        ],
+    });
+    let ao_group = |label: &str, src: &w::TextureView| {
+        device.create_bind_group(&w::BindGroupDescriptor {
+            label: Some(label),
+            layout: &bgl_ao,
+            entries: &[
+                w::BindGroupEntry { binding: 0, resource: ao_buf.as_entire_binding() },
+                w::BindGroupEntry { binding: 1, resource: w::BindingResource::TextureView(&depth_half) },
+                w::BindGroupEntry { binding: 2, resource: w::BindingResource::TextureView(src) },
+            ],
+        })
+    };
+    let ao_groups = [ao_group("ambient occlusion", &ao_blur_view), ao_group("ambient occlusion's blur", &ao_view)];
+    let ao_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("ambient occlusion"), bind_group_layouts: &[Some(&bgl_ao)], immediate_size: 0 });
+    let ao_module = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ambient occlusion"), source: w::ShaderSource::Wgsl(AO_WGSL.into()) });
+    let ao_pipes = ["fs_ao", "fs_blur"].map(|entry| {
+        device.create_render_pipeline(&w::RenderPipelineDescriptor {
+            label: Some(entry),
+            layout: Some(&ao_layout),
+            vertex: w::VertexState { module: &ao_module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+            primitive: Default::default(),
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(w::FragmentState { module: &ao_module, entry_point: Some(entry), compilation_options: Default::default(), targets: &[Some(w::TextureFormat::R8Unorm.into())] }),
+            multiview_mask: None,
+            cache: None,
+        })
+    });
     let group2 = |label: &str, depth: &w::TextureView| {
         device.create_bind_group(&w::BindGroupDescriptor {
             label: Some(label),
@@ -490,6 +582,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
                 w::BindGroupEntry { binding: 5, resource: w::BindingResource::TextureView(depth) },
                 w::BindGroupEntry { binding: 6, resource: w::BindingResource::TextureView(&waves) },
                 w::BindGroupEntry { binding: 7, resource: w::BindingResource::Sampler(&waves_sampler) },
+                w::BindGroupEntry { binding: 8, resource: w::BindingResource::TextureView(&ao_blur_view) },
             ],
         })
     };
@@ -569,6 +662,11 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         shadow_group,
         water_group,
         depth_half,
+        ao_view,
+        ao_blur_view,
+        ao_buf,
+        ao_groups,
+        ao_pipes,
         cam_buf,
         cam_pass_group,
         shadow_pass_group,
@@ -626,21 +724,23 @@ impl Gpu {
         let world = std::mem::take(&mut self.world);
         if !cmds.is_empty() {
             let light = if shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
+            // The occlusion made this batch (its world's camera known).
+            let ao_inv = world.camera.filter(|_| ssao_on() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
             let mut sb = Vec::with_capacity(S_SIZE as usize);
             match &light {
                 Some((m, depth)) => {
                     floats(&mut sb, m);
                     floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
-                    words(&mut sb, &[1, 0, 0, 0]);
+                    words(&mut sb, &[1, ao_inv.is_some() as u32, 0, 0]);
                 }
                 None => {
                     floats(&mut sb, &[0.0; 20]);
-                    words(&mut sb, &[0; 4]);
+                    words(&mut sb, &[0, ao_inv.is_some() as u32, 0, 0]);
                 }
             }
             self.queue.write_buffer(&self.s_buf, 0, &sb);
             // The water's reflections: the casters' depth from the camera.
-            if let (true, Some(camera)) = (cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)), world.camera) {
+            if let (true, Some(camera)) = (ao_inv.is_some() || cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)), world.camera) {
                 let mut cb = Vec::with_capacity(S_SIZE as usize);
                 floats(&mut cb, &camera);
                 floats(&mut cb, &[0.0; 4]);
@@ -663,6 +763,27 @@ impl Gpu {
                         p.set_bind_group(2, &self.cam_pass_group, &[]);
                         encode_draw(&mut p, d);
                     }
+                }
+            }
+            if let Some((camera, inv)) = ao_inv {
+                let (radius, strength) = ssao_params();
+                let mut ab = Vec::with_capacity(AO_SIZE as usize);
+                floats(&mut ab, &inv);
+                floats(&mut ab, &camera);
+                floats(&mut ab, &[radius, strength, 0.0, 0.0]);
+                self.queue.write_buffer(&self.ao_buf, 0, &ab);
+                for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
+                    let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                        label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
+                        color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
+                        depth_stencil_attachment: None,
+                        timestamp_writes: None,
+                        occlusion_query_set: None,
+                        multiview_mask: None,
+                    });
+                    p.set_pipeline(&self.ao_pipes[k]);
+                    p.set_bind_group(0, &self.ao_groups[k], &[]);
+                    p.draw(0..3, 0..1);
                 }
             }
             if light.is_some() {
@@ -1470,6 +1591,125 @@ impl Layout {
     }
 }
 
+/// The ambient occlusion: from the camera's depth (the world's positions
+/// again by the camera's inverse), each texel's normal from its nearer
+/// neighbours, 12 samples on a disc of the reach's size around it (turned
+/// by a noise each texel): how much of the half space over it they close
+/// (each that's above its surface and near, by its angle), at half the
+/// depth's size; then blurred 3x3 up to its size, weighted by the distance
+/// from the camera (edges kept).
+const AO_WGSL: &str = r#"
+struct A { inv: mat4x4f, cam: mat4x4f, p: vec4f }
+@group(0) @binding(0) var<uniform> a: A;
+@group(0) @binding(1) var dep: texture_depth_2d;
+@group(0) @binding(2) var src: texture_2d<f32>;
+
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+    let x = f32((i << 1u) & 2u);
+    let y = f32(i & 2u);
+    return vec4f(x * 2.0 - 1.0, 1.0 - y * 2.0, 0.0, 1.0);
+}
+
+fn size() -> vec2i {
+    return vec2i(textureDimensions(dep));
+}
+
+// The world's position at a texel; .w 0: nothing there (the sky).
+fn world_at(t: vec2i) -> vec4f {
+    let s = size();
+    let q = clamp(t, vec2i(0), s - 1);
+    let z = textureLoad(dep, q, 0);
+    if (z >= 1.0) { return vec4f(0.0); }
+    let uv = (vec2f(q) + 0.5) / vec2f(s);
+    let h = a.inv * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, z, 1.0);
+    return vec4f(h.xyz / h.w, 1.0);
+}
+
+// The camera's place: what the projection takes to (0, 0, _43, 0).
+fn eye() -> vec3f {
+    let h = a.inv * vec4f(0.0, 0.0, 1.0, 0.0);
+    return h.xyz / h.w;
+}
+
+fn ndc(p: vec3f) -> vec2f {
+    let c = a.cam * vec4f(p, 1.0);
+    return c.xy / c.w;
+}
+
+// How far from the camera (in proportion) the depth at a texel is: the
+// inverse's w row (1 / the clip's w); 0: nothing there.
+fn far_at(t: vec2i) -> f32 {
+    let s = size();
+    let q = clamp(t, vec2i(0), s - 1);
+    let z = textureLoad(dep, q, 0);
+    if (z >= 1.0) { return 0.0; }
+    let uv = (vec2f(q) + 0.5) / vec2f(s);
+    let row = vec4f(a.inv[0].w, a.inv[1].w, a.inv[2].w, a.inv[3].w);
+    return 1.0 / dot(row, vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, z, 1.0));
+}
+
+@fragment
+fn fs_ao(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+    let t = vec2i(fp.xy) * 2;
+    let p = world_at(t);
+    if (p.w == 0.0) { return vec4f(1.0); }
+    let l = world_at(t - vec2i(1, 0));
+    let r = world_at(t + vec2i(1, 0));
+    let d = world_at(t - vec2i(0, 1));
+    let up = world_at(t + vec2i(0, 1));
+    let use_l = l.w != 0.0 && (r.w == 0.0 || distance(l.xyz, p.xyz) < distance(r.xyz, p.xyz));
+    let use_d = d.w != 0.0 && (up.w == 0.0 || distance(d.xyz, p.xyz) < distance(up.xyz, p.xyz));
+    let dx = select(r.xyz - p.xyz, p.xyz - l.xyz, use_l);
+    let dy = select(up.xyz - p.xyz, p.xyz - d.xyz, use_d);
+    var n = normalize(cross(dx, dy));
+    if (dot(n, eye() - p.xyz) < 0.0) { n = -n; }
+    let radius = a.p.x;
+    // The reach on the picture, in texels.
+    let c = ndc(p.xyz);
+    let half = vec2f(size()) * 0.5;
+    let rx = length((ndc(p.xyz + vec3f(radius, 0.0, 0.0)) - c) * half);
+    let ry = length((ndc(p.xyz + vec3f(0.0, radius, 0.0)) - c) * half);
+    let rpx = clamp(max(rx, ry), 2.0, 64.0);
+    let noise = fract(52.9829189 * fract(dot(fp.xy, vec2f(0.06711056, 0.00583715))));
+    var occ = 0.0;
+    for (var k = 0; k < 12; k++) {
+        let f = (f32(k) + noise) / 12.0;
+        let ang = f32(k) * 2.39996 + noise * 6.2832;
+        let o = vec2f(cos(ang), sin(ang)) * rpx * sqrt(f);
+        let q = world_at(t + vec2i(round(o)));
+        if (q.w == 0.0) { continue; }
+        let v = q.xyz - p.xyz;
+        let len = length(v);
+        occ += max(dot(v / max(len, 1e-3), n) - 0.15, 0.0) * (1.0 - smoothstep(radius * 0.5, radius, len));
+    }
+    return vec4f(clamp(1.0 - a.p.y * occ / 12.0 * 1.7, 0.0, 1.0), 0.0, 0.0, 1.0);
+}
+
+@fragment
+fn fs_blur(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+    let t = vec2i(fp.xy);
+    let d0 = far_at(t);
+    if (d0 == 0.0) { return vec4f(1.0); }
+    let s = vec2i(textureDimensions(src));
+    let c = t / 2;
+    var sum = 0.0;
+    var wsum = 0.0;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            let q = clamp(c + vec2i(x, y), vec2i(0), s - 1);
+            let d = far_at(q * 2);
+            if (d == 0.0) { continue; }
+            let wt = 1.0 / (1.0 + abs(d - d0) / (abs(d0) * 0.02));
+            sum += textureLoad(src, q, 0).r * wt;
+            wsum += wt;
+        }
+    }
+    if (wsum == 0.0) { return vec4f(1.0); }
+    return vec4f(sum / wsum, 0.0, 0.0, 1.0);
+}
+"#;
+
 const COMMON_WGSL: &str = r#"
 struct U {
     wvp: mat4x4f,
@@ -1513,6 +1753,7 @@ struct L { l: array<Light, 8> }
 @group(2) @binding(5) var sdepth: texture_depth_2d;
 @group(2) @binding(6) var wtex: texture_2d<f32>;
 @group(2) @binding(7) var wsamp: sampler;
+@group(2) @binding(8) var aot: texture_2d<f32>;
 
 // How much of the sun reaches a point (1 all): the shadow map compared
 // at 9 places around it, each filtered (a soft edge).
@@ -1713,6 +1954,14 @@ fn ffp(i: Out) -> vec4f {
         let f = sunlit(i.wpos);
         dd = mix(i.dn, i.d, f);
         ss = vec4f(mix(i.sn.rgb, i.s.rgb, f), i.s.a);
+    }
+    if ((u.ex.x & 8u) != 0u && sh.on.y != 0u) {
+        // The sky's light (all but the sun's) as much as gets here: the
+        // occlusion's place the world's (the draw's viewport).
+        let size = vec2i(textureDimensions(aot));
+        let at = vec2i((i.pos.xy - u.viewport.xy) / u.viewport.zw * vec2f(size));
+        let ao = textureLoad(aot, clamp(at, vec2i(0), size - 1), 0).r;
+        dd = vec4f(max(dd.rgb - i.dn.rgb * (1.0 - ao), vec3f(0.0)), dd.a);
     }
     var cur = dd;
     var tmp = vec4f(0.0);
@@ -2158,6 +2407,8 @@ struct Snap {
     sun: Option<[f32; 3]>,
     /// The game's water (reflections over it).
     water: bool,
+    /// Its sky light occluded.
+    ao: bool,
 }
 
 fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
@@ -2259,15 +2510,18 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // what's there), no depth written.
     let water = world && water_on() && crate::game::stages::is(crate::game::stages::Stage::Water) && !key.zwrite && key.blend[..3] == [1, 5, 6];
     let key = PipeKey { water, ..key };
+    // Ambient occlusion on the world's opaque things: the ground, doodads,
+    // units, destructibles, buildings.
+    let ao = world && lit && key.zwrite && ssao_on() && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's
-    // reflections (4); the time in ms (its ripples).
+    // reflections (4), ambient occlusion (8); the time in ms (its ripples).
     static START: OnceLock<std::time::Instant> = OnceLock::new();
     let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
     // The water: the projection's _33 and _43 (the depth buffer's values to
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2, if water { ms } else { 0 }, a, b]);
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3, if water { ms } else { 0 }, a, b]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::new();
     if lit {
@@ -2290,7 +2544,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         }
     }
     const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun, water }
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun, water, ao }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -2650,7 +2904,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then_some(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip });
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water }));
+    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao }));
 }
 
 /// The ground's bounds grown by vertices (their positions first).
