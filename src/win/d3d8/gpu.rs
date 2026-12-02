@@ -83,20 +83,20 @@ pub fn set_map_graphics(shadows: Option<bool>, strength: Option<f32>) {
     MAP_STRENGTH.store(strength.map_or(0, |v| v.clamp(0.2, 0.8).to_bits()), Ordering::Relaxed);
 }
 
-/// The map's water of ours allowed (`[graphics] water`; 1 by default).
-static MAP_WATER: AtomicU32 = AtomicU32::new(1);
+/// The map's reflections allowed (`[graphics] reflections`; 1 by default).
+static MAP_REFLECTIONS: AtomicU32 = AtomicU32::new(1);
 
-/// The map's `[graphics] water` (`None`: allowed).
-pub fn set_map_water(on: Option<bool>) {
-    MAP_WATER.store(u32::from(on.unwrap_or(true)), Ordering::Relaxed);
+/// The map's `[graphics] reflections` (`None`: allowed).
+pub fn set_map_reflections(on: Option<bool>) {
+    MAP_REFLECTIONS.store(u32::from(on.unwrap_or(true)), Ordering::Relaxed);
 }
 
-/// Water of our own, now (`WC3RUN_WATER=0`: the game's, as the map's
-/// `[graphics] water=0`): its draws (`device`: the game's water renderer
-/// on the guest's stack) drawn by our shader, not the game's texture.
+/// Reflections on the game's water, now (`WC3RUN_REFLECTIONS=0` or the
+/// map's `[graphics] reflections=0`: none): its draws (`device`: the
+/// game's water renderer on the guest's stack) mirror what's around.
 pub fn water_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    on() && *ON.get_or_init(|| std::env::var("WC3RUN_WATER").map(|v| v != "0").unwrap_or(true)) && MAP_WATER.load(Ordering::Relaxed) != 0
+    on() && *ON.get_or_init(|| std::env::var("WC3RUN_REFLECTIONS").map(|v| v != "0").unwrap_or(true)) && MAP_REFLECTIONS.load(Ordering::Relaxed) != 0
 }
 
 /// The draw being made is the game's water (set by `device` before it).
@@ -168,6 +168,8 @@ struct PipeKey {
     cull: u8,
     mask: u8,
     wire: bool,
+    /// The water's fragment shader (`fs_water`: its reflections).
+    water: bool,
 }
 
 /// What a caster's pipeline in the shadow pass fixes.
@@ -194,8 +196,8 @@ struct DrawCmd {
     count: u32,
     base: i32,
     viewport: [f32; 6],
-    /// Our water: the picture before it copied first (`scene`), for it to
-    /// see through.
+    /// The game's water (its reflections: a batch with it copies its
+    /// picture and depth at its end, for the next).
     water: bool,
 }
 
@@ -246,10 +248,15 @@ struct Gpu {
     clear_shader: w::ShaderModule,
     clears: HashMap<(bool, bool), w::RenderPipeline>,
     shadow_view: w::TextureView,
-    /// The picture as it was before our water (what it sees through).
+    /// The last batch's picture with water (what its reflections find).
     scene: w::Texture,
     shadow_layout: w::PipelineLayout,
     shadow_group: w::BindGroup,
+    /// `shadow_group` with the last picture's depth (the water's draws).
+    water_group: w::BindGroup,
+    depth_half: w::TextureView,
+    cam_buf: w::Buffer,
+    cam_pass_group: w::BindGroup,
     shadow_pass_group: w::BindGroup,
     s_buf: w::Buffer,
     shadow_pipes: HashMap<ShadowKey, w::RenderPipeline>,
@@ -366,6 +373,27 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     });
     let color_view = color.create_view(&Default::default());
     let depth_view = depth.create_view(&Default::default());
+    // What the water's reflections read: the depth from the camera, half
+    // size, drawn by the frame's casters (the shadows' pipelines) as a
+    // batch with water comes (reading the multisampled depth cost a
+    // third of the frame: Metal unpacking it); every other draw a 1x1
+    // stand-in.
+    let half_depth = |label: &str, w: u32, h: u32| {
+        device
+            .create_texture(&w::TextureDescriptor {
+                label: Some(label),
+                size: w::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: w::TextureDimension::D2,
+                format: SHADOW_FORMAT,
+                usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING,
+                view_formats: &[],
+            })
+            .create_view(&Default::default())
+    };
+    let depth_half = half_depth("depth for the reflections", (pw / 2).max(1), (ph / 2).max(1));
+    let no_depth = half_depth("no depth", 1, 1);
 
     let uniform = |binding: u32, size: u64| w::BindGroupLayoutEntry {
         binding,
@@ -398,6 +426,9 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupLayoutEntry { binding: 2, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Comparison), count: None },
             w::BindGroupLayoutEntry { binding: 3, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 4, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
+            w::BindGroupLayoutEntry { binding: 5, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 6, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 7, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
         ],
     });
     let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
@@ -427,8 +458,11 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let s_buf = device.create_buffer(&w::BufferDescriptor { label: Some("shadow"), size: S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let compare_sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("shadow"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, compare: Some(w::CompareFunction::LessEqual), ..Default::default() });
     let shadow_pass_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("shadow pass"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() }] });
+    // The casters drawn from the camera (the reflections' depth).
+    let cam_buf = device.create_buffer(&w::BufferDescriptor { label: Some("camera depth"), size: S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let cam_pass_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("camera depth"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource: cam_buf.as_entire_binding() }] });
     let scene = device.create_texture(&w::TextureDescriptor {
-        label: Some("scene under the water"),
+        label: Some("the last picture with water"),
         size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
         mip_level_count: 1,
         sample_count: 1,
@@ -439,17 +473,35 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     });
     let scene_view = scene.create_view(&Default::default());
     let scene_sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("scene"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, ..Default::default() });
-    let shadow_group = device.create_bind_group(&w::BindGroupDescriptor {
-        label: Some("shadow"),
-        layout: &bgl2,
-        entries: &[
-            w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() },
-            w::BindGroupEntry { binding: 1, resource: w::BindingResource::TextureView(&shadow_view) },
-            w::BindGroupEntry { binding: 2, resource: w::BindingResource::Sampler(&compare_sampler) },
-            w::BindGroupEntry { binding: 3, resource: w::BindingResource::TextureView(&scene_view) },
-            w::BindGroupEntry { binding: 4, resource: w::BindingResource::Sampler(&scene_sampler) },
-        ],
+    let waves = waves_texture(&device, &queue);
+    let waves_sampler = device.create_sampler(&w::SamplerDescriptor {
+        label: Some("waves"),
+        address_mode_u: w::AddressMode::Repeat,
+        address_mode_v: w::AddressMode::Repeat,
+        mag_filter: w::FilterMode::Linear,
+        min_filter: w::FilterMode::Linear,
+        mipmap_filter: w::MipmapFilterMode::Linear,
+        anisotropy_clamp: 8,
+        ..Default::default()
     });
+    let group2 = |label: &str, depth: &w::TextureView| {
+        device.create_bind_group(&w::BindGroupDescriptor {
+            label: Some(label),
+            layout: &bgl2,
+            entries: &[
+                w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() },
+                w::BindGroupEntry { binding: 1, resource: w::BindingResource::TextureView(&shadow_view) },
+                w::BindGroupEntry { binding: 2, resource: w::BindingResource::Sampler(&compare_sampler) },
+                w::BindGroupEntry { binding: 3, resource: w::BindingResource::TextureView(&scene_view) },
+                w::BindGroupEntry { binding: 4, resource: w::BindingResource::Sampler(&scene_sampler) },
+                w::BindGroupEntry { binding: 5, resource: w::BindingResource::TextureView(depth) },
+                w::BindGroupEntry { binding: 6, resource: w::BindingResource::TextureView(&waves) },
+                w::BindGroupEntry { binding: 7, resource: w::BindingResource::Sampler(&waves_sampler) },
+            ],
+        })
+    };
+    let shadow_group = group2("shadow", &no_depth);
+    let water_group = group2("water", &depth_half);
     let uni_buf = device.create_buffer(&w::BufferDescriptor { label: Some("uniforms"), size: UNIFORMS, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let stream_buf = device.create_buffer(&w::BufferDescriptor { label: Some("stream"), size: STREAM, usage: w::BufferUsages::VERTEX | w::BufferUsages::INDEX | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let binding = |b: u32, size: u64| w::BindGroupEntry { binding: b, resource: w::BindingResource::Buffer(w::BufferBinding { buffer: &uni_buf, offset: 0, size: std::num::NonZeroU64::new(size) }) };
@@ -522,6 +574,10 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         scene,
         shadow_layout,
         shadow_group,
+        water_group,
+        depth_half,
+        cam_buf,
+        cam_pass_group,
         shadow_pass_group,
         s_buf,
         shadow_pipes: HashMap::new(),
@@ -590,6 +646,32 @@ impl Gpu {
                 }
             }
             self.queue.write_buffer(&self.s_buf, 0, &sb);
+            // The water's reflections: the casters' depth from the camera.
+            if let (true, Some(camera)) = (cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)), world.camera) {
+                let mut cb = Vec::with_capacity(S_SIZE as usize);
+                floats(&mut cb, &camera);
+                floats(&mut cb, &[0.0; 4]);
+                words(&mut cb, &[0; 4]);
+                self.queue.write_buffer(&self.cam_buf, 0, &cb);
+                let pipes: Vec<Option<w::RenderPipeline>> = cmds.iter().map(|c| if let Cmd::Draw(DrawCmd { caster: Some(k), .. }) = c { Some(self.shadow_pipeline(*k)) } else { None }).collect();
+                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some("camera depth"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.depth_half, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                for (c, pipe) in cmds.iter().zip(&pipes) {
+                    if let (Cmd::Draw(d), Some(pipe)) = (c, pipe) {
+                        p.set_pipeline(pipe);
+                        p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
+                        p.set_bind_group(1, &d.group, &[]);
+                        p.set_bind_group(2, &self.cam_pass_group, &[]);
+                        encode_draw(&mut p, d);
+                    }
+                }
+            }
             if light.is_some() {
                 let pipes: Vec<Option<w::RenderPipeline>> = cmds.iter().map(|c| if let Cmd::Draw(DrawCmd { caster: Some(k), .. }) = c { Some(self.shadow_pipeline(*k)) } else { None }).collect();
                 let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
@@ -610,7 +692,7 @@ impl Gpu {
                     }
                 }
             }
-            let begin = |enc: &mut w::CommandEncoder| enc.begin_render_pass(&w::RenderPassDescriptor {
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
                 label: Some("batch"),
                 color_attachments: &[Some(w::RenderPassColorAttachment {
                     view: self.ms_view.as_ref().unwrap_or(&self.color_view),
@@ -626,20 +708,12 @@ impl Gpu {
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
-            }).forget_lifetime();
-            let mut p = begin(&mut enc);
+            });
             let (sw, sh) = self.size;
             let mut was_water = false;
             for c in &cmds {
                 let water = matches!(c, Cmd::Draw(d) if d.water);
-                if water && !was_water {
-                    // The picture so far (resolved as its pass ends) is what
-                    // the water sees through.
-                    drop(p);
-                    enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
-                    p = begin(&mut enc);
-                }
-                was_water = water;
+                was_water |= water;
                 match c {
                     Cmd::Draw(d) => {
                         let [x, y, wd, ht, zn, zf] = d.viewport;
@@ -648,7 +722,7 @@ impl Gpu {
                         p.set_pipeline(&d.pipe);
                         p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
                         p.set_bind_group(1, &d.group, &[]);
-                        p.set_bind_group(2, &self.shadow_group, &[]);
+                        p.set_bind_group(2, if d.water { &self.water_group } else { &self.shadow_group }, &[]);
                         encode_draw(&mut p, d);
                     }
                     Cmd::Clear { pipe, at, rects } => {
@@ -661,6 +735,12 @@ impl Gpu {
                         }
                     }
                 }
+            }
+            drop(p);
+            if was_water {
+                // The picture the water's reflections take their colours
+                // from, the next frame.
+                enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
             }
         }
         more(self, &mut enc);
@@ -904,7 +984,7 @@ impl Gpu {
             multisample: w::MultisampleState { count: self.samples, ..Default::default() },
             fragment: Some(w::FragmentState {
                 module: &module,
-                entry_point: Some("fs"),
+                entry_point: Some(if k.water { "fs_water" } else { "fs" }),
                 compilation_options: Default::default(),
                 targets: &[Some(w::ColorTargetState { format: COLOR, blend, write_mask: w::ColorWrites::from_bits_truncate(mask_bits(k.mask)) })],
             }),
@@ -1437,6 +1517,9 @@ struct L { l: array<Light, 8> }
 @group(2) @binding(2) var scmp: sampler_comparison;
 @group(2) @binding(3) var scene: texture_2d<f32>;
 @group(2) @binding(4) var scene_s: sampler;
+@group(2) @binding(5) var sdepth: texture_depth_2d;
+@group(2) @binding(6) var wtex: texture_2d<f32>;
+@group(2) @binding(7) var wsamp: sampler;
 
 // How much of the sun reaches a point (1 all): the shadow map compared
 // at 9 places around it, each filtered (a soft edge).
@@ -1527,125 +1610,101 @@ fn fog_factor(z: f32) -> f32 {
     }
 }
 
-// Our water (u.ex.x & 4), seen through: the picture under it (copied as
-// its first draw came, `scene`) bent by its waves and darkened by its depth
-// (the game's: the vertices' alpha, shallow to deep), the map's colour of
-// the water (its texture's average by the vertices' colour) filling the
-// depth, the sky mirrored by Fresnel, the sun's glints, foam at the shore.
-// The waves: sharp ones (exp(sin - 1): narrow crests, wide troughs) in many
-// directions, each pushing the next; in the world (x, y the ground, z up; a
-// tile is 128).
-// An integer hash (sin's loses its bits at the world's thousands).
-fn whash(p: vec2f) -> f32 {
-    var h = bitcast<u32>(vec2i(p).x) * 1597334677u ^ bitcast<u32>(vec2i(p).y) * 3812015801u;
-    h = (h ^ (h >> 16u)) * 2246822519u;
-    h = h ^ (h >> 13u);
-    return f32(h) / 4294967295.0;
+// Reflections on the game's water (u.ex.x & 4): the game draws it as it
+// does (`ffp`), and over it what it mirrors, found on the last frame's
+// picture (`scene`, copied as a batch with water ends) where the depth
+// from the camera (`sdepth`, half size, this frame's casters) says: from the water along the reflected ray, steps growing, the
+// first place behind what was drawn there. Ripples (the waves' tile, two
+// layers moving apart) bend the ray; Fresnel decides how much.
+
+// The depth buffer's value as a distance from the eye (D3D's projection:
+// z = _33 + _43 / distance).
+fn wdist(z: f32) -> f32 {
+    let a = bitcast<f32>(u.ex.z);
+    let b = bitcast<f32>(u.ex.w);
+    return b / min(z - a, -1e-7);
 }
-fn wnoise(p: vec2f) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    return mix(mix(whash(i), whash(i + vec2f(1.0, 0.0)), w.x), mix(whash(i + vec2f(0.0, 1.0)), whash(i + vec2f(1.0, 1.0)), w.x), w.y);
+fn wdepth_at(uv: vec2f) -> f32 {
+    let size = vec2i(textureDimensions(sdepth));
+    return textureLoad(sdepth, clamp(vec2i(uv * vec2f(size)), vec2i(0), size - 1), 0);
 }
-// The surface's slope (dh/dx, dh/dy) at p, and its height (0 to 1: the
-// crests near 1).
-fn wslope(p0: vec2f, t: f32) -> vec3f {
-    var p = p0;
-    var g = vec2f(0.0);
-    var angle = 0.0;
-    var freq = 6.2831853 / 90.0;
-    var speed = 1.6;
-    var weight = 1.0;
-    var total = 0.0;
-    var h = 0.0;
+// A point of the world on the picture: its place (0 to 1) and depth.
+fn wproject(wp: vec3f) -> vec3f {
+    let c = u.wvp * vec4f(wp, 1.0);
+    let n = c.xyz / c.w;
+    return vec3f(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5, n.z);
+}
+// What's mirrored from `p` along `r` (the world's); `.a`: how sure (0:
+// nothing found).
+fn wreflect(p: vec3f, r: vec3f) -> vec4f {
+    var step = 10.0;
+    var prev = 0.0;
+    var t = 6.0;
     for (var k = 0; k < 14; k++) {
-        let d = vec2f(sin(angle), cos(angle));
-        let x = dot(d, p) * freq + t * speed;
-        let wv = exp(sin(x) - 1.0);
-        let dx = wv * cos(x);
-        g += d * dx * freq * weight;
-        h += wv * weight;
-        total += weight;
-        // Each wave pushes the next (the crests gather).
-        p -= d * dx * weight * 6.0;
-        angle += 1232.399963;
-        freq *= 1.19;
-        speed *= 1.07;
-        weight *= 0.80;
+        let q = wproject(p + r * t);
+        if (any(q.xy < vec2f(0.0)) || any(q.xy > vec2f(1.0)) || q.z <= 0.0 || q.z >= 1.0) { break; }
+        let z = wdepth_at(q.xy);
+        if (z < 1.0 && q.z > z) {
+            // Behind it: thin enough to be what's seen there?
+            if (wdist(q.z) - wdist(z) < step * 2.0 + 40.0) {
+                var lo = prev;
+                var hi = t;
+                for (var j = 0; j < 4; j++) {
+                    let mid = (lo + hi) * 0.5;
+                    let m = wproject(p + r * mid);
+                    if (m.z > wdepth_at(m.xy)) { hi = mid; } else { lo = mid; }
+                }
+                let h = wproject(p + r * hi);
+                // Faded at the picture's edges (the top more: the
+                // interface's bar).
+                let edge = smoothstep(0.0, 0.06, min(min(h.x, 1.0 - h.x), 1.0 - h.y)) * smoothstep(0.06, 0.14, h.y);
+                let far = 1.0 - smoothstep(0.6, 1.0, f32(k) / 14.0);
+                return vec4f(textureSampleLevel(scene, scene_s, h.xy, 0.0).rgb, edge * far);
+            }
+            break;
+        }
+        prev = t;
+        t += step;
+        step *= 1.38;
     }
-    return vec3f(g / total, h / total);
+    return vec4f(0.0);
 }
-fn water_fog(i: Out) -> f32 {
-    if ((u.flags.x & 2u) == 0u) { return 1.0; }
-    var f = i.s.a;
-    if ((u.flags.z & 255u) != 0u) { f = fog_factor(i.fog); }
-    return clamp(f, 0.0, 1.0);
-}
-fn water(i: Out, vert: vec4f) -> vec4f {
+fn water(i: Out) -> vec4f {
+    let base = ffp(i);
     let t = f32(u.ex.y) / 1000.0;
-    // Waves of 4 units: slopes of a few tenths at the crests.
-    let wave = wslope(i.wpos.xy, t);
-    let g = wave.xy * 4.0;
-    // The crests: thin lines (where the waves meet and rise).
-    // Stronger here, weaker there (no scales repeating).
-    let patch = wnoise(i.wpos.xy / 260.0 + vec2f(t * 0.015, -t * 0.01)) * 0.6 + wnoise(i.wpos.xy / 110.0 - vec2f(t * 0.02, 0.0)) * 0.4;
-    let crest = smoothstep(0.42, 0.75, wave.z) * smoothstep(0.2, 0.8, patch);
-    // Light focused under them on the bottom (caustics): a second set,
-    // finer and slower.
-    let caus = smoothstep(0.45, 0.8, wslope(i.wpos.xy * 1.7 + vec2f(37.0, 11.0), t * 0.7).z) * smoothstep(0.15, 0.85, 1.0 - patch * 0.5);
-    let nw = normalize(vec3f(-g, 1.0));
+    let p = i.wpos.xy;
+    let l1 = textureSampleLevel(wtex, wsamp, p / 512.0 + vec2f(t * 0.016, t * 0.009), 0.0);
+    let l2 = textureSampleLevel(wtex, wsamp, mat2x2f(0.8, 0.6, -0.6, 0.8) * p / 290.0 - vec2f(t * 0.011, -t * 0.021), 0.0);
+    let g = ((l1.xy - 0.5) + (l2.xy - 0.5) * 0.6) * 0.5;
+    let n = normalize((u.wv * vec4f(normalize(vec3f(-g, 1.0)), 0.0)).xyz);
     let pe = (u.wv * vec4f(i.wpos, 1.0)).xyz;
-    let n = normalize((u.wv * vec4f(nw, 0.0)).xyz);
-    let up = normalize((u.wv * vec4f(0.0, 0.0, 1.0, 0.0)).xyz);
     let v = normalize(-pe);
-    let ndv = max(dot(n, v), 0.0);
-    let fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
-    // The light: the sun's colour and the ambient's (night dark).
-    var light = vec3f(0.35);
-    var sun = 99u;
-    for (var k = 0u; k < 8u; k++) {
-        if (lt.l[k].p.w == 3.0) { sun = k; light = lt.l[k].a.rgb + 0.6 * lt.l[k].d.rgb; break; }
-    }
-    let avg4 = textureSampleLevel(t0, s0, i.c0.xy, 16.0);
-    // As much as the game lets through: its alpha by its texture's.
-    let depth = clamp(vert.a * avg4.a, 0.0, 1.0);
-    // Under it: the picture bent by the waves, more where deeper.
-    let size = vec2f(textureDimensions(scene));
-    let bend = (n.xy - up.xy * dot(n, up)) * vec2f(1.0, -1.0) * (0.004 + 0.03 * depth);
-    let under = textureSampleLevel(scene, scene_s, clamp(i.pos.xy / size + bend, vec2f(0.0), vec2f(1.0)), 0.0).rgb * (1.0 + caus * 0.5 * (1.0 - depth));
-    // The map's water colour fills the depth; the light it lets through.
-    // As the game's (it lets 1 - alpha through, unlit), red lost first.
-    let body = avg4.rgb * vert.rgb * (1.0 + crest * 0.45);
-    let through = clamp(vec3f(1.0) - depth * vec3f(1.15, 1.0, 0.9), vec3f(0.0), vec3f(1.0));
-    // The sky it mirrors.
-    let r = reflect(-v, n);
-    let sky = mix(vec3f(0.80, 0.86, 0.92), vec3f(0.45, 0.58, 0.78), clamp(dot(r, up), 0.0, 1.0)) * light;
-    var own = body * (1.0 - through) * (1.0 - fres) + sky * fres;
-    var cover = 1.0 - dot(through, vec3f(1.0 / 3.0)) * (1.0 - fres);
-    if (sun != 99u) {
-        let l = lt.l[sun];
-        let ld = -l.dir.xyz;
-        var lit = 1.0;
-        if (sh.on.x != 0u) { lit = sunlit(i.wpos); }
-        let h = normalize(ld + v);
-        let spec = pow(max(dot(n, h), 0.0), 600.0) * 4.0 * lit;
-        own += spec * l.d.rgb;
-    }
-    // Foam where it's shallowest, broken by the waves and noise.
-    let shore = 1.0 - smoothstep(0.03, 0.22, depth);
-    let froth = smoothstep(0.45, 0.8, wnoise(i.wpos.xy / 9.0 + vec2f(t * 0.3, -t * 0.2)) * 0.7 + length(g) * 1.5);
-    let foam = shore * froth * step(0.002, depth);
-    own = mix(own, vec3f(0.85) * light, foam);
-    cover = max(cover, foam);
-    // Fog on its own light only: the picture under it has had its fog.
-    let f = water_fog(i);
-    let col = under * through * (1.0 - fres) * (1.0 - foam) + f * own + (1.0 - f) * u.fog_color.rgb * cover;
-    return vec4f(min(col, vec3f(1.0)), 1.0);
+    let inv = transpose(mat3x3f(u.wv[0].xyz, u.wv[1].xyz, u.wv[2].xyz));
+    let rw = normalize(inv * reflect(-v, n));
+    if (rw.z <= 0.0) { return base; }
+    let hit = wreflect(i.wpos + vec3f(0.0, 0.0, 1.0), rw);
+    let fres = 0.25 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+    let k = clamp(fres * hit.a, 0.0, 1.0);
+    if (k <= 0.001) { return base; }
+    // Blended as the game's (its alpha over what's there) with the
+    // mirrored over it: the same picture as the game's, k of it the
+    // reflection.
+    let a = 1.0 - (1.0 - k) * (1.0 - base.a);
+    return vec4f(((1.0 - k) * base.rgb * base.a + k * hit.rgb) / max(a, 1e-4), a);
+}
+
+@fragment
+fn fs_water(i: Out) -> @location(0) vec4f {
+    return water(i);
 }
 
 @fragment
 fn fs(i: Out) -> @location(0) vec4f {
+    return ffp(i);
+}
+
+// The game's fixed-function pipeline's colour.
+fn ffp(i: Out) -> vec4f {
     var tx = array<vec4f, 4>(
         textureSample(t0, s0, i.c0.xy),
         textureSample(t1, s1, i.c1.xy),
@@ -1661,7 +1720,6 @@ fn fs(i: Out) -> @location(0) vec4f {
     }
     var cur = dd;
     var tmp = vec4f(0.0);
-    if ((u.ex.x & 4u) != 0u) { return water(i, dd); }
     for (var s = 0u; s < 4u; s++) {
         let a = u.sa[s];
         let b = u.sb[s];
@@ -1911,6 +1969,101 @@ fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
 fn fs() -> @location(0) vec4f { return c.color; }
 "#;
 
+/// The ripples on the water (bending its reflections): one tile of `WAVES_TILE`
+/// world units, `WAVES` texels a side, seamless (each wave a whole number
+/// of times across it), made once. A texel: its slopes (x, y; 0.5 is flat,
+/// a slope of 1 at 0 and 1) and its height (0 to 1, the crests near 1).
+/// Sharp waves (`exp(sin - 1)`: narrow crests, wide troughs), each pushing
+/// the next (still seamless: the push is the waves'). The shader takes two
+/// layers of it, scaled and moving apart: two samples, not the waves'
+/// sum at every pixel.
+const WAVES: usize = 256;
+const WAVES_TILE: f32 = 512.0;
+
+fn waves_texture(device: &w::Device, queue: &w::Queue) -> w::TextureView {
+    use std::f32::consts::TAU;
+    let n = WAVES;
+    // Whole numbers of waves across the tile (512 / |k| units long: 85 to
+    // 12), turned every way.
+    let ks: [(f32, f32); 14] = [(6.0, 1.0), (-2.0, 5.0), (4.0, -5.0), (-7.0, -3.0), (3.0, 8.0), (9.0, -2.0), (-5.0, 9.0), (11.0, 5.0), (-12.0, 4.0), (7.0, -13.0), (15.0, 9.0), (-4.0, -18.0), (21.0, -6.0), (-17.0, 19.0)];
+    let height = |x: f32, y: f32| -> f32 {
+        let (mut px, mut py) = (x, y);
+        let (mut h, mut total, mut weight) = (0.0, 0.0, 1.0);
+        for (i, &(kx, ky)) in ks.iter().enumerate() {
+            let phase = i as f32 * 1.7;
+            let a = TAU * (kx * px + ky * py) + phase;
+            let wv = (a.sin() - 1.0).exp();
+            let dx = wv * a.cos();
+            h += wv * weight;
+            total += weight;
+            // The push, in the tile's units (seamless: the waves repeat).
+            let len = (kx * kx + ky * ky).sqrt();
+            px -= kx / len * dx * weight * 0.012;
+            py -= ky / len * dx * weight * 0.012;
+            weight *= 0.82;
+        }
+        h / total
+    };
+    let mut hs = vec![0f32; n * n];
+    for y in 0..n {
+        for x in 0..n {
+            hs[y * n + x] = height(x as f32 / n as f32, y as f32 / n as f32);
+        }
+    }
+    // Slopes of a surface whose waves rise 6 units, per world unit.
+    let rise = 6.0;
+    let unit = WAVES_TILE / n as f32;
+    let mut base = vec![0u8; n * n * 4];
+    for y in 0..n {
+        for x in 0..n {
+            let at = |dx: isize, dy: isize| hs[((y as isize + dy).rem_euclid(n as isize) as usize) * n + (x as isize + dx).rem_euclid(n as isize) as usize];
+            let sx = (at(1, 0) - at(-1, 0)) * rise / (2.0 * unit);
+            let sy = (at(0, 1) - at(0, -1)) * rise / (2.0 * unit);
+            let o = (y * n + x) * 4;
+            base[o] = ((sx * 0.5 + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8;
+            base[o + 1] = ((sy * 0.5 + 0.5).clamp(0.0, 1.0) * 255.0).round() as u8;
+            base[o + 2] = (hs[y * n + x].clamp(0.0, 1.0) * 255.0).round() as u8;
+            base[o + 3] = 255;
+        }
+    }
+    let levels = n.trailing_zeros() + 1;
+    let tex = device.create_texture(&w::TextureDescriptor {
+        label: Some("waves"),
+        size: w::Extent3d { width: n as u32, height: n as u32, depth_or_array_layers: 1 },
+        mip_level_count: levels,
+        sample_count: 1,
+        dimension: w::TextureDimension::D2,
+        format: w::TextureFormat::Rgba8Unorm,
+        usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    let (mut data, mut side) = (base, n);
+    for level in 0..levels {
+        queue.write_texture(
+            w::TexelCopyTextureInfo { texture: &tex, mip_level: level, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
+            &data,
+            w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(side as u32 * 4), rows_per_image: None },
+            w::Extent3d { width: side as u32, height: side as u32, depth_or_array_layers: 1 },
+        );
+        if side == 1 {
+            break;
+        }
+        // The next level: each texel four's average.
+        let half = side / 2;
+        let mut next = vec![0u8; half * half * 4];
+        for y in 0..half {
+            for x in 0..half {
+                for c in 0..4 {
+                    let p = |dx: usize, dy: usize| data[((2 * y + dy) * side + 2 * x + dx) * 4 + c] as u32;
+                    next[(y * half + x) * 4 + c] = ((p(0, 0) + p(1, 0) + p(0, 1) + p(1, 1) + 2) / 4) as u8;
+                }
+            }
+        }
+        (data, side) = (next, half);
+    }
+    tex.create_view(&Default::default())
+}
+
 /// The frame copied to the window, sharpened by AMD's contrast adaptive
 /// sharpening (FidelityFX CAS, its one-pass form): the game's textures are
 /// small (a ground tile 128 pixels) and drawn at the window's pixels
@@ -2007,7 +2160,7 @@ struct Snap {
     camera: [f32; 16],
     /// The first directional light's direction (in the world).
     sun: Option<[f32; 3]>,
-    /// Drawn as our water.
+    /// The game's water (reflections over it).
     water: bool,
 }
 
@@ -2028,6 +2181,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         cull: rs(22) as u8,
         mask: rs(168) as u8,
         wire: rs(8) == 2,
+        water: false,
     };
     let wv = device::mul(&d.world, &d.view);
     let wvp = device::mul(&wv, &d.proj);
@@ -2105,18 +2259,22 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         words(&mut u, x);
     }
     let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
-    // Our water: drawn unlit by the game, it still needs the lights (its
-    // sun's highlight, the sky's light).
-    let water = world && WATER_DRAW.load(Ordering::Relaxed);
+    // Reflections over it: blended as the game's water is (its alpha over
+    // what's there), no depth written.
+    let water = world && WATER_DRAW.load(Ordering::Relaxed) && !key.zwrite && key.blend[..3] == [1, 5, 6];
+    let key = PipeKey { water, ..key };
     floats(&mut u, &d.world);
-    // ex: receives the sun's shadow (1), blended (2), our water (4); the
-    // time in ms (the water's waves).
+    // ex: receives the sun's shadow (1), blended (2), the water's
+    // reflections (4); the time in ms (its ripples).
     static START: OnceLock<std::time::Instant> = OnceLock::new();
     let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2, if water { ms } else { 0 }, 0, 0]);
+    // The water: the projection's _33 and _43 (the depth buffer's values to
+    // distances).
+    let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2, if water { ms } else { 0 }, a, b]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::new();
-    if lit || water {
+    if lit {
         for raw in &lights {
             let r = |i: usize| f32::from_bits(raw[i]);
             let view = &d.view;
@@ -2492,7 +2650,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         },
         None => None,
     };
-    let caster = (shadows() && s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then_some(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip });
+    // Casters: the shadows' and the reflections' depth.
+    let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then_some(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip });
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
     g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water }));

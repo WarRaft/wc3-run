@@ -1079,7 +1079,7 @@ fn methods() -> Vec<Method> {
 
 /// Whether the game's water renderer is drawing (1.26a: its return
 /// address, game.dll+0x75b31c, on the guest's stack within 48 words):
-/// our water's draws (`gpu::water_on`).
+/// the draws its reflections go over (`gpu::water_on`).
 fn water_on_stack(esp: u32) -> bool {
     static AT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
     let at = *AT.get_or_init(|| {

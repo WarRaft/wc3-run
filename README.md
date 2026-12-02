@@ -640,42 +640,26 @@ textures, lights).
      game's.
 - **Cmd+Q in a game crashed** (SIGSEGV at 0x6bf on the main thread,
   in the guest; crash.rs printed nothing): the quit should be clean.
-- **Water of our own** (not the game's picture: its water drawn by a
-  shader of ours instead; `WC3RUN_WATER=0` and the map's `[graphics]
-  water=0` give the game's back). The game's (1.26a;
-  `WC3RUN_DRAWDUMP=<frame>` names each draw's place, the game's return
-  addresses on the stack): a run of draws of one 128x128 texture
-  (`Water00` to `44`, a frame of its animation a game frame), FVF 0x152
-  (position, diffuse, one texture: the shallow-to-deep colour and alpha
-  by depth in the diffuse), blended, no depth written, after the ground
-  and most models; drawn from game.dll+0x75b31c through +0x72f5ff (the
-  terrain's draws: the ground from +0x748ea3, the fog of war from
-  +0x75edea) and +0x52643f (every model's draw). Ours keeps the game's
-  surface (where water is, its height) and its colours, and none of its
-  texture. In order:
-  1. (done) its draws known by their place (+0x75b31c among the return
-     addresses on the guest's stack, `device::water_on_stack`; only if
-     the bytes before it are 1.26a's call), drawn by our shader
-     (`water()` in the common WGSL, `u.ex.x & 4`, the time in `u.ex.y`;
-     the lights given to it though the game draws it unlit).
-  2. (done) seen through: the batch's pass ends at the first water draw
-     of a run, the picture so far (resolved) copied to `scene`, the pass
-     begun again; the water reads it bent by its waves. The depth is the
-     game's own: its vertices' alpha by its texture's (what the game
-     lets through, `1 - alpha`), red lost first; the map's colour (the
-     texture's average, its smallest mip, by the vertices' colour) fills
-     it. Its waves: 14 sharp ones (`exp(sin - 1)`: narrow crests, wide
-     troughs) in turned directions, each pushing the next; seen from
-     above (Fresnel little) by their crests lighter and caustics on the
-     bottom under them, both broken up by slow large noise (else the
-     pattern repeats like scales). Fresnel to a sky tinted by the light,
-     the sun's glint (its shadow), foam where the game's depth is
-     least. Fog on its own light only (the picture under it has its
-     fog). Soft noise for ripples looked like mist: what tells water
-     from above is sharp lines and the bottom moving.
-  3. next: the depth under it for real (the depth buffer copied too) for
-     the shore's foam and colour; reflections (the frame's recorded
-     draws mirrored at the water's height, half size, as the shadows'
-     casters).
-  Maps to try it on: `maps/WildForest` (a landscape with a lake), the
-  melee maps' coasts.
+- **Reflections on the game's water** (done; `WC3RUN_REFLECTIONS=0` or
+  the map's `[graphics] reflections=0` turn them off). The game's water
+  (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place): a run of
+  draws of one 128x128 texture (`Water00` to `44`), FVF 0x152, blended
+  (its alpha over what's there), no depth written, from game.dll+0x75b31c
+  (`device::water_on_stack`). It's drawn as the game draws it (`ffp`),
+  and over it (`fs_water`) what it mirrors, found on the screen: from the
+  water along the reflected ray, steps growing, the first place behind
+  what was drawn (the depth from the camera: the frame's casters drawn
+  again, half size, with the shadows' pipelines, before the batch), its
+  colour from the last batch with water (`scene`, copied at its end: one
+  frame late, unseen). Ripples bend the ray (a seamless tile of sharp
+  waves made once, two layers moving apart); Fresnel says how much.
+  About 2 ms a frame at Retina (Wild Forest: 95 FPS without, 75 to 82
+  with). The game's camera looks down at 56 degrees: the reflected rays
+  rise as steeply, and the water mirrors only what's tall and near its
+  edge; a low camera (cinematics) shows them whole.
+  Tried and dropped (a water of our own instead of the game's): soft
+  noise for ripples reads as mist; clear water shows the maps' bottoms,
+  never made to be seen; refraction needs the frame split at the water,
+  ~6 ms with 4x MSAA (the multisampled picture stored and loaded again);
+  reading the multisampled depth costs a third of the frame (Metal
+  unpacks it), hence the casters drawn again for the depth.
