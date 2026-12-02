@@ -21,6 +21,7 @@
 
 pub mod exec;
 pub mod fpu;
+pub mod mmx;
 
 use super::{Call, Cpu, Handler};
 use crate::mem;

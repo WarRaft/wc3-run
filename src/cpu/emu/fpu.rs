@@ -24,18 +24,21 @@ pub struct Fpu {
     pub cw: u16,
     /// The status word's condition and exception bits (TOP is `top`).
     sw: u16,
+    /// The MMX registers (`mmx`).
+    pub mm: [u64; 8],
 }
 
 impl Default for Fpu {
     /// As `fninit` leaves it.
     fn default() -> Self {
-        Self { st: [0.0; 8], top: 0, empty: 0xFF, cw: 0x37F, sw: 0 }
+        Self { st: [0.0; 8], top: 0, empty: 0xFF, cw: 0x37F, sw: 0, mm: [0; 8] }
     }
 }
 
 impl Fpu {
+    /// `fninit` (the MMX registers, the x87's bits, stay).
     pub fn init(&mut self) {
-        *self = Self::default();
+        *self = Self { mm: self.mm, ..Self::default() };
     }
 
     /// The state as the processor has it: ST(0)..ST(7) `st`, `valid` the
@@ -50,6 +53,12 @@ impl Fpu {
             let p = self.phys(i as u32);
             self.st[p] = v;
         }
+    }
+
+    /// An MMX instruction: TOP 0, every register full.
+    pub fn mmx(&mut self) {
+        self.top = 0;
+        self.empty = 0;
     }
 
     /// `emms`: every register empty.

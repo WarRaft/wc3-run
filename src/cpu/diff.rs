@@ -9,7 +9,8 @@
 //! stays (the memory as it made it), a difference is said once a place.
 //! An instruction whose input another thread wrote meanwhile isn't checked.
 //!
-//! Not compared: MMX and SSE (the processor's `cpuid` has them, so the
+//! MMX compared as the MMX registers (the x87's mantissas), not as x87
+//! values. Not compared: SSE (the processor's `cpuid` has it, so the
 //! game takes those paths here; the emulator's hasn't, and it doesn't take
 //! them), `cpuid` and `rdtsc` (the emulator's own answers), a
 //! `rep` string instruction (the processor traps each repetition), segment
@@ -60,6 +61,8 @@ struct X87 {
     sw: u16,
     valid: u8,
     st: [f64; 8],
+    /// The MMX registers: the physical registers' mantissas.
+    mm: [u64; 8],
 }
 
 /// A thread's state before an instruction.
@@ -192,7 +195,9 @@ fn x87(fs: &Fs) -> X87 {
     let (cw, sw) = unsafe { ((p.add(8) as *const u16).read_unaligned(), (p.add(10) as *const u16).read_unaligned()) };
     let regs = [&fs.__fpu_stmm0, &fs.__fpu_stmm1, &fs.__fpu_stmm2, &fs.__fpu_stmm3, &fs.__fpu_stmm4, &fs.__fpu_stmm5, &fs.__fpu_stmm6, &fs.__fpu_stmm7];
     let st = regs.map(|r| emu::fpu::from_ext(&r.__mmst_reg.map(|b| b as u8)));
-    X87 { cw, sw, valid: fs.__fpu_ftw, st }
+    let top = (sw >> 11 & 7) as usize;
+    let mm = std::array::from_fn(|p| u64::from_le_bytes(regs[(p + 8 - top) & 7].__mmst_reg.map(|b| b as u8)[..8].try_into().unwrap()));
+    X87 { cw, sw, valid: fs.__fpu_ftw, st, mm }
 }
 
 fn string(ins: &Instruction) -> bool {
@@ -215,7 +220,7 @@ fn before(t: &mut Tracer, ss: &Ss, fs: &Fs) -> Option<Before> {
     let segment = (0..ins.op_count()).any(|i| ins.op_kind(i) == OpKind::Register && ins.op_register(i).is_segment_register());
     let simd = ins.cpuid_features().iter().any(|f| {
         let f = format!("{f:?}");
-        ["MMX", "SSE", "SSSE", "AVX", "D3NOW", "_3DNOW"].iter().any(|p| f.starts_with(p))
+        ["SSE", "SSSE", "AVX", "D3NOW", "_3DNOW"].iter().any(|p| f.starts_with(p))
     });
     let check = match ins.mnemonic() {
         _ if simd => Check::No,
@@ -322,6 +327,7 @@ fn check(t: &mut Tracer, b: Before, ss: &Ss, fs: &Fs) {
     e.flags = b.flags;
     e.fs = t.teb;
     e.fpu.load(b.x87.cw, b.x87.sw, b.x87.valid, b.x87.st);
+    e.fpu.mm = b.x87.mm;
     let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| emu::step(e))).is_ok();
     let emulated = read(&b.memory);
     put(&b.memory, &native);
@@ -353,11 +359,17 @@ fn check(t: &mut Tracer, b: Before, ss: &Ss, fs: &Fs) {
             d.push(format!("x87 control {:#x}, emulated {:#x}", nx.cw, f.cw));
         }
         let top = (nx.sw >> 11 & 7) as u32;
+        let mmx = emu::mmx::is_mmx(&b.ins);
+        for p in 0..8 {
+            if mmx && f.mm[p] != nx.mm[p] {
+                d.push(format!("mm{p} {:#018x}, emulated {:#018x}", nx.mm[p], f.mm[p]));
+            }
+        }
         for i in 0..8u32 {
             let empty = nx.valid & 1 << ((top + i) & 7) == 0;
             if empty != f.is_empty(i) {
                 d.push(format!("st({i}) {}, emulated {}", if empty { "empty" } else { "full" }, if f.is_empty(i) { "empty" } else { "full" }));
-            } else if !empty && !same(nx.st[i as usize], f.st(i)) {
+            } else if !empty && !mmx && !same(nx.st[i as usize], f.st(i)) {
                 d.push(format!("st({i}) {:e}, emulated {:e}", nx.st[i as usize], f.st(i)));
             }
         }
