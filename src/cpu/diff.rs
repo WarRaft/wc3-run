@@ -56,13 +56,15 @@ enum Check {
 
 /// The x87 as the processor has it.
 #[derive(Clone, Copy)]
-struct X87 {
-    cw: u16,
-    sw: u16,
-    valid: u8,
-    st: [f64; 8],
+pub(super) struct X87 {
+    pub cw: u16,
+    pub sw: u16,
+    /// A bit a physical register: full.
+    pub valid: u8,
+    /// ST(0) to ST(7).
+    pub st: [f64; 8],
     /// The MMX registers: the physical registers' mantissas.
-    mm: [u64; 8],
+    pub mm: [u64; 8],
 }
 
 /// A thread's state before an instruction.
@@ -256,14 +258,13 @@ fn before(t: &mut Tracer, ss: &Ss, fs: &Fs) -> Option<Before> {
     Some(Before { eip, r, flags: ss.__rflags as u32, x87: x87(fs), ins, check, memory, read_only })
 }
 
-/// The flags the instruction leaves undefined (not compared).
-fn undefined(b: &Before) -> u32 {
+/// The flags the instruction leaves undefined (not compared); `ecx` before it.
+pub(super) fn undefined(ins: &Instruction, ecx: u32) -> u32 {
     use exec::*;
     use Mnemonic as M;
-    let ins = &b.ins;
     let count = || {
         let c = match ins.op_count() {
-            n if n >= 2 && ins.op_kind(n - 1) == OpKind::Register => b.r[1] & 0xFF,
+            n if n >= 2 && ins.op_register(n - 1) == Register::CL => ecx & 0xFF,
             n if n >= 2 => ins.immediate(n - 1) as u32,
             _ => 1,
         };
@@ -295,8 +296,64 @@ fn undefined(b: &Before) -> u32 {
         M::Div | M::Idiv => FLAGS,
         M::Bsf | M::Bsr => CF | OF | SF | AF | PF,
         M::Bt | M::Bts | M::Btr | M::Btc => OF | SF | AF | PF,
+        M::Daa | M::Das => OF,
+        M::Aaa | M::Aas => OF | SF | ZF | PF,
+        M::Aam | M::Aad => OF | AF | CF,
         _ => 0,
     }
+}
+
+/// The processor's registers after an instruction.
+pub(super) struct Native {
+    pub eip: u32,
+    pub r: [u32; 8],
+    pub flags: u32,
+    pub x87: X87,
+}
+
+/// Where the emulator's registers, flags and x87 after an instruction
+/// aren't the processor's (`ecx` before it: a shift's count).
+pub(super) fn differences(ins: &Instruction, ecx: u32, n: &Native, e: &State) -> Vec<String> {
+    let mut d = Vec::new();
+    let (nr, neip, nflags, nx) = (n.r, n.eip, n.flags, n.x87);
+    if e.eip != neip {
+        d.push(format!("eip {neip:#x}, emulated {:#x}", e.eip));
+    }
+    const NAMES: [&str; 8] = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"];
+    for i in 0..8 {
+        if e.r[i] != nr[i] {
+            d.push(format!("{} {:#x}, emulated {:#x}", NAMES[i], nr[i], e.r[i]));
+        }
+    }
+    let m = FLAGS & !undefined(ins, ecx);
+    if (e.flags ^ nflags) & m != 0 {
+        d.push(format!("flags {:#x}, emulated {:#x} (compared {m:#x})", nflags & m, e.flags & m));
+    }
+    let f = &e.fpu;
+    let c1 = matches!(ins.mnemonic(), Mnemonic::Fxam | Mnemonic::Fprem | Mnemonic::Fprem1);
+    let sm = 0x7D00 | if c1 { 0x200 } else { 0 };
+    if (f.sw() ^ nx.sw) & sm != 0 {
+        d.push(format!("x87 status {:#x}, emulated {:#x}", nx.sw & sm, f.sw() & sm));
+    }
+    if f.cw != nx.cw {
+        d.push(format!("x87 control {:#x}, emulated {:#x}", nx.cw, f.cw));
+    }
+    let top = (nx.sw >> 11 & 7) as u32;
+    let mmx = emu::mmx::is_mmx(ins);
+    for p in 0..8 {
+        if mmx && f.mm[p] != nx.mm[p] {
+            d.push(format!("mm{p} {:#018x}, emulated {:#018x}", nx.mm[p], f.mm[p]));
+        }
+    }
+    for i in 0..8u32 {
+        let empty = nx.valid & 1 << ((top + i) & 7) == 0;
+        if empty != f.is_empty(i) {
+            d.push(format!("st({i}) {}, emulated {}", if empty { "empty" } else { "full" }, if f.is_empty(i) { "empty" } else { "full" }));
+        } else if !empty && !mmx && !same(nx.st[i as usize], f.st(i)) {
+            d.push(format!("st({i}) {:e}, emulated {:e}", nx.st[i as usize], f.st(i)));
+        }
+    }
+    d
 }
 
 fn read(memory: &[(u32, Vec<u8>)]) -> Vec<Vec<u8>> {
@@ -336,43 +393,7 @@ fn check(t: &mut Tracer, b: Before, ss: &Ss, fs: &Fs) {
     if !ok {
         d.push("the emulator panicked".to_string());
     } else {
-        if e.eip != neip {
-            d.push(format!("eip {neip:#x}, emulated {:#x}", e.eip));
-        }
-        const NAMES: [&str; 8] = ["eax", "ecx", "edx", "ebx", "esp", "ebp", "esi", "edi"];
-        for i in 0..8 {
-            if e.r[i] != nr[i] {
-                d.push(format!("{} {:#x}, emulated {:#x}", NAMES[i], nr[i], e.r[i]));
-            }
-        }
-        let m = FLAGS & !undefined(&b);
-        if (e.flags ^ nflags) & m != 0 {
-            d.push(format!("flags {:#x}, emulated {:#x} (compared {m:#x})", nflags & m, e.flags & m));
-        }
-        let f = &e.fpu;
-        let c1 = matches!(b.ins.mnemonic(), Mnemonic::Fxam | Mnemonic::Fprem | Mnemonic::Fprem1);
-        let sm = 0x7D00 | if c1 { 0x200 } else { 0 };
-        if (f.sw() ^ nx.sw) & sm != 0 {
-            d.push(format!("x87 status {:#x}, emulated {:#x}", nx.sw & sm, f.sw() & sm));
-        }
-        if f.cw != nx.cw {
-            d.push(format!("x87 control {:#x}, emulated {:#x}", nx.cw, f.cw));
-        }
-        let top = (nx.sw >> 11 & 7) as u32;
-        let mmx = emu::mmx::is_mmx(&b.ins);
-        for p in 0..8 {
-            if mmx && f.mm[p] != nx.mm[p] {
-                d.push(format!("mm{p} {:#018x}, emulated {:#018x}", nx.mm[p], f.mm[p]));
-            }
-        }
-        for i in 0..8u32 {
-            let empty = nx.valid & 1 << ((top + i) & 7) == 0;
-            if empty != f.is_empty(i) {
-                d.push(format!("st({i}) {}, emulated {}", if empty { "empty" } else { "full" }, if f.is_empty(i) { "empty" } else { "full" }));
-            } else if !empty && !mmx && !same(nx.st[i as usize], f.st(i)) {
-                d.push(format!("st({i}) {:e}, emulated {:e}", nx.st[i as usize], f.st(i)));
-            }
-        }
+        d = differences(&b.ins, b.r[1], &Native { eip: neip, r: nr, flags: nflags, x87: nx }, e);
         if b.check == Check::All {
             for (((a, _), n), em) in b.memory.iter().zip(&native).zip(&emulated) {
                 if n != em {

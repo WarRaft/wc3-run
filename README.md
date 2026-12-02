@@ -99,11 +99,24 @@ without touching the rest.
      emulated), which ran the x87
      with 64-bit precision (its last bits: doubles hold 53; sound only,
      no lockstep). It checks the paths the game takes while sampled, not
-     every branch: the next part is every instruction form Game.dll has
-     run by both on made-up operands (edge values: 0, -1, signs, carries,
-     shifts by 0, 1, 31, NaN, infinities, denormals), the emulator's
-     every branch whatever the game takes. Then the replays' desync check
-     under the emulator itself.
+     every branch; `tests/forms.rs` (`cpu/forms.rs`) checks every form of
+     instruction Game.dll's and Storm.dll's code has (392; iced's `Code`),
+     a few of its instructions as the code has them, each on random inputs
+     (registers and memory with edge values, flags, the x87's values with
+     NaNs, infinities, denormals, empty registers, any rounding, 24 or 53
+     bits; MMX), run natively in a stub and by the emulator: 2.28 million
+     cases the same (`WC3_FORMS_CASES=2048`, 46 s). Found and fixed by it:
+     the x87's rounding control (down, up, to zero) in arithmetic and in
+     stores to floats (the double's result and its exact error, TwoSum and
+     `fma`, give the x87's rounding; no double rounding at 24 bits, the
+     exponent's range kept), the stack's faults (an empty register read, a
+     full one pushed to: the indefinite NaN; `fcmov` whatever its
+     condition), `fldcw`'s reserved bits, `emms` leaving TOP 0, NaN
+     payloads kept, a signaling NaN stored quiet, the decimal adjustments
+     (`daa`, `das`, `aaa`, `aas`, `aam`, `aad`). Not done: `fbld`, `fbstp`
+     (five in the code, read from data: not run); a value past a double's
+     range (the x87's is wider) isn't checked. The chat replay under the
+     emulator after it: 169 turns the same.
   3. **Fast**: decoded blocks kept, then compiled for the host
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until

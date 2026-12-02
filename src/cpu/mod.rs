@@ -14,6 +14,8 @@ pub mod compat32;
 #[cfg(target_os = "macos")]
 mod diff;
 pub mod emu;
+#[cfg(target_os = "macos")]
+pub mod forms;
 
 use crate::mem;
 use std::io;

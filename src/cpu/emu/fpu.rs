@@ -1,10 +1,14 @@
 //! The x87 in software. A register is a double: in the precisions the game
 //! runs in (24 bits, which Direct3D sets, and Windows' 53) a double holds
-//! the x87's register exactly, and an addition, subtraction,
-//! multiplication, division or square root done in doubles then rounded to
-//! 24 bits is the x87's (53 ≥ 2·24 + 2: no double rounding). With 64-bit
-//! precision (the control word's 3, which the game doesn't set) the extra
-//! bits are lost. The transcendental instructions (`fsin` ...) are the
+//! the x87's register exactly (but for the exponent's range: the x87's is
+//! wider). An addition, subtraction, multiplication, division or square
+//! root is done in doubles and its error found exactly (`TwoSum`, `fma`):
+//! the two give the result rounded as the control word says, its
+//! precision and its rounding (to nearest, down, up, to zero), and a
+//! store to a float likewise. With 64-bit precision (the control word's
+//! 3, which the game doesn't set) the extra bits are lost. An empty
+//! register read or a full one pushed to is the stack's fault: the
+//! "indefinite" NaN. The transcendental instructions (`fsin` ...) are the
 //! host's functions on doubles, not the x87's own bits.
 
 use super::exec::{read, write, CF, OF, PF, ZF};
@@ -15,6 +19,16 @@ const C0: u16 = 0x100;
 const C1: u16 = 0x200;
 const C2: u16 = 0x400;
 const C3: u16 = 0x4000;
+/// The invalid operation's and the stack fault's exception bits.
+const IE: u16 = 0x1;
+const SF: u16 = 0x40;
+/// What an invalid operation gives (masked): the "real indefinite".
+pub const INDEFINITE: f64 = f64::from_bits(0xFFF8_0000_0000_0000);
+
+/// A control word as the x87 keeps it: bit 6 set, 13 to 15 clear.
+pub fn control(v: u16) -> u16 {
+    v & 0x1F7F | 0x40
+}
 
 pub struct Fpu {
     st: [f64; 8],
@@ -61,9 +75,10 @@ impl Fpu {
         self.empty = 0;
     }
 
-    /// `emms`: every register empty.
+    /// `emms`: every register empty, TOP 0 (as the processor leaves it).
     pub fn free_all(&mut self) {
         self.empty = 0xFF;
+        self.top = 0;
     }
 
     /// Whether ST(i) is empty.
@@ -93,9 +108,26 @@ impl Fpu {
         self.empty &= !(1 << p);
     }
 
+    /// ST(i) as an operand: an empty one underflows the stack (the
+    /// indefinite).
+    pub fn get(&mut self, i: u32) -> f64 {
+        if self.is_empty(i) {
+            self.sw = self.sw & !C1 | IE | SF;
+            INDEFINITE
+        } else {
+            self.st(i)
+        }
+    }
+
+    /// A push: onto a full register it overflows the stack (the indefinite).
     pub fn push(&mut self, v: f64) {
         self.top = (self.top + 7) & 7;
-        self.set(0, v);
+        if self.is_empty(0) {
+            self.set(0, v);
+        } else {
+            self.sw |= IE | SF | C1;
+            self.set(0, INDEFINITE);
+        }
     }
 
     pub fn pop(&mut self) -> f64 {
@@ -105,12 +137,69 @@ impl Fpu {
         v
     }
 
-    /// `v` rounded to the precision the control word says.
-    fn round(&self, v: f64) -> f64 {
-        match self.cw >> 8 & 3 {
-            0 => v as f32 as f64,
-            _ => v,
+    /// A result as the control word says (its precision and rounding):
+    /// `r` the double nearest to it, `e` the rest (the result `r + e`
+    /// exactly; only its sign is used).
+    fn round(&self, r: f64, e: f64) -> f64 {
+        round_bits(r, e, if self.cw >> 8 & 3 == 0 { 29 } else { 0 }, self.cw >> 10 & 3)
+    }
+
+    /// `a op b` (or `a`'s square root) as the x87 gives it.
+    fn arith(&self, op: Op, a: f64, b: f64) -> f64 {
+        let (r, e) = match op {
+            Op::Add => two_sum(a, b),
+            Op::Sub => two_sum(a, -b),
+            // A rest that would be below a double's range is found scaled
+            // by 2^600 (exact: only its sign is used).
+            Op::Mul => {
+                let r = a * b;
+                let (a, r2) = if r.abs() < TINY { (a * BIG, r * BIG) } else { (a, r) };
+                (r, a.mul_add(b, -r2))
+            }
+            Op::Div => {
+                let r = a / b;
+                let (a, r2) = if a.abs() < TINY { (a * BIG, r * BIG) } else { (a, r) };
+                // a − r·b exactly: the rest's sign over b's.
+                let rest = (-r2).mul_add(b, a);
+                (r, if rest == 0.0 || !rest.is_finite() { 0.0 } else { rest * b.signum() })
+            }
+            Op::Sqrt => {
+                let r = a.sqrt();
+                let (a, r2) = if a.abs() < TINY { (a * BIG, r * BIG_ROOT) } else { (a, r) };
+                (r, (-r2).mul_add(r2, a))
+            }
+        };
+        // An exact zero of opposite signs' sum: −0 rounding down, else +0.
+        if r == 0.0 && e == 0.0 && matches!(op, Op::Add | Op::Sub) {
+            let b = if op == Op::Sub { -b } else { b };
+            if a.is_sign_negative() != b.is_sign_negative() || a != 0.0 {
+                return if self.cw >> 10 & 3 == 1 { -0.0 } else { 0.0 };
+            }
         }
+        self.round(r, if e.is_finite() { e } else { 0.0 })
+    }
+
+    /// A store to a float: rounded as the control word's rounding says
+    /// (not its precision), to the float's range.
+    fn to_f32(&self, v: f64) -> u32 {
+        let rc = self.cw >> 10 & 3;
+        if !v.is_finite() || v == 0.0 {
+            return (v as f32).to_bits();
+        }
+        let a = v.abs();
+        let r = if a < f32::MIN_POSITIVE as f64 {
+            // Subnormal: a multiple of 2^-149.
+            self.rint(v * 2f64.powi(149)) * 2f64.powi(-149)
+        } else {
+            round_bits(v, 0.0, 29, rc)
+        };
+        if r.abs() > f32::MAX as f64 {
+            // Overflow: infinity, or the largest float rounding toward zero.
+            let toward_zero = rc == 3 || (rc == 1 && v > 0.0) || (rc == 2 && v < 0.0);
+            let m = if toward_zero { f32::MAX } else { f32::INFINITY };
+            return (if v < 0.0 { -m } else { m }).to_bits();
+        }
+        (r as f32).to_bits()
     }
 
     /// `v` rounded to an integer as the control word says.
@@ -137,6 +226,61 @@ impl Fpu {
     }
 }
 
+/// 2^-900: below it a rest is found scaled by [`BIG`].
+const TINY: f64 = f64::from_bits((1023 - 900) << 52);
+/// 2^600, and its square root.
+const BIG: f64 = f64::from_bits((1023 + 600) << 52);
+const BIG_ROOT: f64 = f64::from_bits((1023 + 300) << 52);
+
+#[derive(Clone, Copy, PartialEq)]
+enum Op {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Sqrt,
+}
+
+/// `a + b`: the double nearest and the rest (Knuth's TwoSum).
+fn two_sum(a: f64, b: f64) -> (f64, f64) {
+    let r = a + b;
+    if !r.is_finite() {
+        return (r, 0.0);
+    }
+    let bb = r - a;
+    (r, (a - (r - bb)) + (b - bb))
+}
+
+/// `r + e` (`r` nearest to it, `e` the rest, only its sign used) rounded
+/// to 53 − `drop` bits of mantissa, `rc` the control word's rounding.
+fn round_bits(r: f64, e: f64, drop: u32, rc: u16) -> f64 {
+    if !r.is_finite() || r == 0.0 || (drop == 0 && (rc == 0 || e == 0.0)) {
+        return r;
+    }
+    let neg = r < 0.0;
+    let bits = r.abs().to_bits();
+    // The rest's sign on the magnitude: above (1), below (−1).
+    let s = if e == 0.0 { 0 } else if (e > 0.0) != neg { 1 } else { -1 };
+    let step = 1u64 << drop;
+    let mut t = bits & !(step - 1);
+    let mut low = bits - t;
+    if low == 0 && s < 0 {
+        // Just below t: the step below and all of it but a little.
+        t -= step;
+        low = step;
+    }
+    let inexact = low != 0 || s != 0;
+    let half = step / 2;
+    let up = match rc {
+        0 => low > half || low == half && (s > 0 || s == 0 && t & step != 0),
+        1 => neg && inexact,
+        2 => !neg && inexact,
+        _ => false,
+    };
+    let v = f64::from_bits(if up { t + step } else { t });
+    if neg { -v } else { v }
+}
+
 fn to_int(f: &Fpu, v: f64, bits: u32, trunc: bool) -> u64 {
     let r = if trunc { v.trunc() } else { f.rint(v) };
     let lim = (1u64 << (bits - 1)) as f64;
@@ -154,7 +298,13 @@ pub fn from_ext(b: &[u8]) -> f64 {
     let neg = se & 0x8000 != 0;
     let e = (se & 0x7FFF) as i32;
     let v = if e == 0x7FFF {
-        if mant << 1 == 0 { f64::INFINITY } else { f64::NAN }
+        if mant << 1 == 0 {
+            f64::INFINITY
+        } else {
+            // A NaN keeps its payload's top bits (quiet if they're all 0).
+            let frac = mant << 1 >> 12;
+            return f64::from_bits((neg as u64) << 63 | 0x7FF << 52 | if frac == 0 { 1 << 51 } else { frac });
+        }
     } else if mant == 0 {
         0.0
     } else {
@@ -164,13 +314,13 @@ pub fn from_ext(b: &[u8]) -> f64 {
 }
 
 /// A double as an 80-bit extended real.
-fn to_ext(v: f64) -> [u8; 10] {
+pub fn to_ext(v: f64) -> [u8; 10] {
     let bits = v.to_bits();
     let neg = (bits >> 63) as u16;
     let e = (bits >> 52 & 0x7FF) as i32;
     let frac = bits & ((1 << 52) - 1);
     let (se, mant) = if e == 0x7FF {
-        (0x7FFF, if frac == 0 { 1 << 63 } else { 0xC000_0000_0000_0000 })
+        (0x7FFF, 1 << 63 | frac << 11)
     } else if e == 0 && frac == 0 {
         (0, 0)
     } else if e == 0 {
@@ -233,7 +383,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
     let mem = n >= 1 && ins.op_kind(0) == OpKind::Memory;
     match m {
         M::Fld => {
-            let v = if mem { mem_value(s, ins, false) } else { s.fpu.st(sti(ins.op_register(0))) };
+            let v = if mem { mem_value(s, ins, false) } else { s.fpu.get(sti(ins.op_register(0))) };
             s.fpu.push(v);
         }
         M::Fild => {
@@ -248,12 +398,13 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Fldlg2 => s.fpu.push(std::f64::consts::LOG10_2),
         M::Fldln2 => s.fpu.push(std::f64::consts::LN_2),
         M::Fst | M::Fstp => {
-            let v = s.fpu.st(0);
+            let v = s.fpu.get(0);
             if mem {
                 let a = s.addr(ins);
                 match ins.memory_size().size() {
-                    4 => write(a, 4, (v as f32).to_bits()),
-                    8 => write_u64(a, v.to_bits()),
+                    4 => write(a, 4, s.fpu.to_f32(v)),
+                    // A signaling NaN stored quiet (as to a float).
+                    8 => write_u64(a, if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() }),
                     _ => unsafe { crate::mem::write(a, &to_ext(v)) },
                 }
             } else {
@@ -264,7 +415,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             }
         }
         M::Fist | M::Fistp | M::Fisttp => {
-            let v = s.fpu.st(0);
+            let v = s.fpu.get(0);
             let a = s.addr(ins);
             let size = ins.memory_size().size() as u32;
             let i = to_int(&s.fpu, v, size * 8, m == M::Fisttp);
@@ -281,20 +432,20 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         | M::Fdivp | M::Fidiv | M::Fdivr | M::Fdivrp | M::Fidivr => {
             let int = matches!(m, M::Fiadd | M::Fisub | M::Fisubr | M::Fimul | M::Fidiv | M::Fidivr);
             let (dst, a, b) = if mem {
-                (0, s.fpu.st(0), mem_value(s, ins, int))
+                (0, s.fpu.get(0), mem_value(s, ins, int))
             } else {
                 let d = sti(ins.op_register(0));
-                (d, s.fpu.st(d), s.fpu.st(sti(ins.op_register(1))))
+                (d, s.fpu.get(d), s.fpu.get(sti(ins.op_register(1))))
             };
+            let f = &s.fpu;
             let r = match m {
-                M::Fadd | M::Faddp | M::Fiadd => a + b,
-                M::Fsub | M::Fsubp | M::Fisub => a - b,
-                M::Fsubr | M::Fsubrp | M::Fisubr => b - a,
-                M::Fmul | M::Fmulp | M::Fimul => a * b,
-                M::Fdiv | M::Fdivp | M::Fidiv => a / b,
-                _ => b / a,
+                M::Fadd | M::Faddp | M::Fiadd => f.arith(Op::Add, a, b),
+                M::Fsub | M::Fsubp | M::Fisub => f.arith(Op::Sub, a, b),
+                M::Fsubr | M::Fsubrp | M::Fisubr => f.arith(Op::Sub, b, a),
+                M::Fmul | M::Fmulp | M::Fimul => f.arith(Op::Mul, a, b),
+                M::Fdiv | M::Fdivp | M::Fidiv => f.arith(Op::Div, a, b),
+                _ => f.arith(Op::Div, b, a),
             };
-            let r = s.fpu.round(r);
             s.fpu.set(dst, r);
             if matches!(m, M::Faddp | M::Fsubp | M::Fsubrp | M::Fmulp | M::Fdivp | M::Fdivrp) {
                 s.fpu.pop();
@@ -303,12 +454,12 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Fcom | M::Fcomp | M::Fcompp | M::Fucom | M::Fucomp | M::Fucompp | M::Ficom | M::Ficomp | M::Ftst => {
             let b = match m {
                 M::Ftst => 0.0,
-                M::Fcompp | M::Fucompp => s.fpu.st(1),
+                M::Fcompp | M::Fucompp => s.fpu.get(1),
                 _ if mem => mem_value(s, ins, matches!(m, M::Ficom | M::Ficomp)),
-                _ if n == 0 => s.fpu.st(1),
-                _ => s.fpu.st(sti(ins.op_register(n - 1))),
+                _ if n == 0 => s.fpu.get(1),
+                _ => s.fpu.get(sti(ins.op_register(n - 1))),
             };
-            let a = s.fpu.st(0);
+            let a = s.fpu.get(0);
             s.fpu.compare(a, b);
             match m {
                 M::Fcomp | M::Fucomp | M::Ficomp => {
@@ -322,7 +473,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             }
         }
         M::Fcomi | M::Fcomip | M::Fucomi | M::Fucomip => {
-            let (a, b) = (s.fpu.st(0), s.fpu.st(sti(ins.op_register(1))));
+            let (a, b) = (s.fpu.get(0), s.fpu.get(sti(ins.op_register(1))));
             let f = if a.is_nan() || b.is_nan() {
                 ZF | PF | CF
             } else if a > b {
@@ -357,32 +508,34 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         }
         M::Fxch => {
             let i = sti(ins.op_register(n - 1));
-            let (a, b) = (s.fpu.st(0), s.fpu.st(i));
+            let (a, b) = (s.fpu.get(0), s.fpu.get(i));
             s.fpu.set(0, b);
             s.fpu.set(i, a);
         }
         M::Fchs => {
-            let v = -s.fpu.st(0);
+            let v = -s.fpu.get(0);
             s.fpu.set(0, v);
         }
         M::Fabs => {
-            let v = s.fpu.st(0).abs();
+            let v = s.fpu.get(0).abs();
             s.fpu.set(0, v);
         }
         M::Fsqrt => {
-            let v = s.fpu.round(s.fpu.st(0).sqrt());
+            let v = s.fpu.get(0);
+            let v = s.fpu.arith(Op::Sqrt, v, 0.0);
             s.fpu.set(0, v);
         }
         M::Frndint => {
-            let v = s.fpu.rint(s.fpu.st(0));
+            let v = s.fpu.get(0);
+            let v = s.fpu.rint(v);
             s.fpu.set(0, v);
         }
         M::Fscale => {
-            let v = scale(s.fpu.st(0), s.fpu.st(1).trunc().clamp(-100000.0, 100000.0) as i32);
+            let v = scale(s.fpu.get(0), s.fpu.get(1).trunc().clamp(-100000.0, 100000.0) as i32);
             s.fpu.set(0, v);
         }
         M::Fprem | M::Fprem1 => {
-            let (a, b) = (s.fpu.st(0), s.fpu.st(1));
+            let (a, b) = (s.fpu.get(0), s.fpu.get(1));
             let q = if m == M::Fprem { (a / b).trunc() } else { (a / b).round_ties_even() };
             let r = a - q * b;
             let q = q.abs() as u64;
@@ -391,34 +544,34 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             s.fpu.sw = s.fpu.sw & !(C3 | C2 | C1 | C0) | c;
         }
         M::Fsin | M::Fcos => {
-            let v = s.fpu.st(0);
+            let v = s.fpu.get(0);
             s.fpu.set(0, if m == M::Fsin { v.sin() } else { v.cos() });
             s.fpu.sw &= !C2;
         }
         M::Fsincos => {
-            let v = s.fpu.st(0);
+            let v = s.fpu.get(0);
             s.fpu.set(0, v.sin());
             s.fpu.push(v.cos());
             s.fpu.sw &= !C2;
         }
         M::Fptan => {
-            let v = s.fpu.st(0);
+            let v = s.fpu.get(0);
             s.fpu.set(0, v.tan());
             s.fpu.push(1.0);
             s.fpu.sw &= !C2;
         }
         M::Fpatan => {
-            let (x, y) = (s.fpu.st(0), s.fpu.st(1));
+            let (x, y) = (s.fpu.get(0), s.fpu.get(1));
             s.fpu.set(1, y.atan2(x));
             s.fpu.pop();
         }
         M::Fyl2x => {
-            let (x, y) = (s.fpu.st(0), s.fpu.st(1));
+            let (x, y) = (s.fpu.get(0), s.fpu.get(1));
             s.fpu.set(1, y * x.log2());
             s.fpu.pop();
         }
         M::F2xm1 => {
-            let v = s.fpu.st(0);
+            let v = s.fpu.get(0);
             // exp_m1: -0 stays -0, exact near 0 as the x87 is.
             s.fpu.set(0, (v * std::f64::consts::LN_2).exp_m1());
         }
@@ -431,7 +584,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             }
         }
         M::Fnstcw | M::Fstcw => write(s.addr(ins), 2, s.fpu.cw as u32),
-        M::Fldcw => s.fpu.cw = read(s.addr(ins), 2) as u16,
+        M::Fldcw => s.fpu.cw = control(read(s.addr(ins), 2) as u16),
         M::Fninit | M::Finit => s.fpu.init(),
         M::Fnclex | M::Fclex => s.fpu.clear_exceptions(),
         M::Ffree => {
@@ -452,8 +605,13 @@ pub fn exec(s: &mut State, ins: &Instruction) {
                 M::Fcmovnbe => !f(CF) && !f(ZF),
                 _ => !f(PF),
             };
-            if c {
-                let v = s.fpu.st(sti(ins.op_register(1)));
+            // An empty register is the stack's fault whatever the condition.
+            let i = sti(ins.op_register(1));
+            if s.fpu.is_empty(0) || s.fpu.is_empty(i) {
+                s.fpu.sw = s.fpu.sw & !C1 | IE | SF;
+                s.fpu.set(0, INDEFINITE);
+            } else if c {
+                let v = s.fpu.st(i);
                 s.fpu.set(0, v);
             }
         }
@@ -469,7 +627,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         }
         M::Fldenv | M::Frstor => {
             let a = s.addr(ins);
-            s.fpu.cw = read(a, 2) as u16;
+            s.fpu.cw = control(read(a, 2) as u16);
             let sw = read(a + 4, 2) as u16;
             s.fpu.sw = sw & !0x3800;
             s.fpu.top = (sw >> 11 & 7) as u32;

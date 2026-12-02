@@ -601,6 +601,51 @@ pub fn exec(s: &mut State, ins: &Instruction) {
                 s.eip = ins.near_branch32();
             }
         }
+        // Decimal adjustments of AL (and AH).
+        M::Daa | M::Das => {
+            let (al, cf) = (s.r[EAX] & 0xFF, s.flags & CF != 0);
+            let mut v = al;
+            let mut f = 0;
+            if al & 0xF > 9 || s.flags & AF != 0 {
+                let borrow = m == M::Das && v < 6;
+                v = if m == M::Daa { v + 6 } else { v.wrapping_sub(6) } & 0xFF;
+                f |= AF;
+                if cf || borrow || m == M::Daa && al + 6 > 0xFF {
+                    f |= CF;
+                }
+            }
+            if al > 0x99 || cf {
+                v = if m == M::Daa { v + 0x60 } else { v.wrapping_sub(0x60) } & 0xFF;
+                f |= CF;
+            } else if m == M::Daa {
+                f &= !CF;
+            }
+            s.r[EAX] = s.r[EAX] & !0xFF | v;
+            s.set_flags(CF | AF | SF | ZF | PF, f | szp(v, 1));
+        }
+        M::Aaa | M::Aas => {
+            let mut ax = s.r[EAX] & 0xFFFF;
+            let f = if ax & 0xF > 9 || s.flags & AF != 0 {
+                ax = if m == M::Aaa { ax + 0x106 } else { ax.wrapping_sub(6).wrapping_sub(0x100) } & 0xFFFF;
+                AF | CF
+            } else {
+                0
+            };
+            s.r[EAX] = s.r[EAX] & !0xFFFF | ax & 0xFF0F;
+            s.set_flags(CF | AF, f);
+        }
+        M::Aam => {
+            let (al, base) = (s.r[EAX] & 0xFF, ins.immediate8() as u32);
+            let v = al % base;
+            s.r[EAX] = s.r[EAX] & !0xFFFF | (al / base) << 8 | v;
+            s.set_flags(SF | ZF | PF, szp(v, 1));
+        }
+        M::Aad => {
+            let (al, ah) = (s.r[EAX] & 0xFF, s.r[EAX] >> 8 & 0xFF);
+            let v = (al + ah * ins.immediate8() as u32) & 0xFF;
+            s.r[EAX] = s.r[EAX] & !0xFFFF | v;
+            s.set_flags(SF | ZF | PF, szp(v, 1));
+        }
         M::Xlatb => {
             let a = s.r[EBX].wrapping_add(s.r[EAX] & 0xFF);
             s.r[EAX] = s.r[EAX] & !0xFF | read(a, 1);
