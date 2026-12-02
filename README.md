@@ -259,7 +259,13 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    the tilesets' ambient day and night sounds (`UI\SoundInfo\MIDISounds.slk`),
    by a sampler of DLS level 1 (a region's sample by key and velocity, its
    loop, EG1, pitch bend, volume, expression, pan; 40 s rendered in
-   0.2 s). Not yet: EAX, Doppler. Under the emulator the
+   0.2 s). A map's sounds and music may be any of these, not only the
+   game's `.wav` and `.mp3` (`game/sounds.rs`): `.ogg` and `.flac` made
+   the mp3's kind by name, WAVs the game's Miles refused (24 or 32 bits,
+   float, extensible) Miles' compressed kind by `AIL_file_type`, their
+   durations right (the duration's MPEG header read only from MPEG
+   files); tested by `tests/maps/sounds` (`sounds.sh`, its audio made by
+   afconvert). Not yet: EAX, Doppler. Under the emulator the
    menu runs a fifth faster without Miles' mixing and mp3 decoding.
    `WC3RUN_MILES=1` loads the real one, which plays through waveOut
    (`win/sound.rs`, DirectSound saying there's none): its PCM buffers

@@ -491,20 +491,25 @@ fn wave(b: &[u8]) -> Option<(&[u8], usize, usize)> {
     Some((fmt?, off, len))
 }
 
-/// `AIL_file_type`'s kinds.
+/// `AIL_file_type`'s kinds: 1 a WAV of 8- or 16-bit PCM, 2 of IMA ADPCM
+/// (what the game reads itself, `AIL_WAV_info`), 5 MIDI, 6 XMIDI, 9 DLS;
+/// 13 (Miles' "MPEG layer 3", which the game has decoded by
+/// `AIL_decompress_ASI` or `AIL_set_named_sample_file`) whatever else
+/// symphonia decodes: mp3, Ogg, FLAC, other WAVs (`game/sounds.rs`).
 fn file_type(b: &[u8]) -> u32 {
     if let Some((fmt, ..)) = wave(b) {
-        return match u16::from_le_bytes([fmt[0], fmt[1]]) {
-            1 => 1,
-            0x11 => 2,
-            _ => 3,
+        let bits = if fmt.len() >= 16 { u16::from_le_bytes([fmt[14], fmt[15]]) } else { 0 };
+        return match (u16::from_le_bytes([fmt[0], fmt[1]]), bits) {
+            (1, 8 | 16) => 1,
+            (0x11, 4) => 2,
+            _ => 13,
         };
     }
     match b.get(..4) {
         Some(b"MThd") => 5,
         Some(b"FORM") => 6,
         Some(b"RIFF") if b.get(8..12) == Some(b"DLS ") => 9,
-        Some(b"ID3\x03" | b"ID3\x04" | b"ID3\x02") => 13,
+        Some(b"ID3\x03" | b"ID3\x04" | b"ID3\x02" | b"OggS" | b"fLaC") => 13,
         Some(&[0xFF, x, ..]) if x & 0xE0 == 0xE0 => 13,
         _ => 0,
     }
