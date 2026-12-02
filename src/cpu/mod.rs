@@ -11,6 +11,8 @@
 //!   host, behind the same trait.
 
 pub mod compat32;
+#[cfg(target_os = "macos")]
+mod diff;
 pub mod emu;
 
 use crate::mem;
@@ -111,6 +113,8 @@ pub fn new() -> io::Result<Backend> {
     if emulated() {
         Ok(Backend::Emu(emu::Emu::new()?))
     } else {
+        #[cfg(target_os = "macos")]
+        diff::install();
         Ok(Backend::Compat32(compat32::Compat32::new()?))
     }
 }

@@ -86,10 +86,23 @@ without touching the rest.
      instructions as the host's atomics. Guest memory where it is now
      (guest address `a` the host's `a`, the low 4 GB reserved at start on
      every system), so `mem`, `hook` and everything above don't change.
-  2. **Checked against compat32** (Intel Mac): both run the same code from
-     the same state, their registers and the memory written compared
-     instruction by instruction (compat32 single-stepped); then the
-     replays' desync check (every turn's checksum) and the shadow checks.
+  2. **Checked against compat32** (Intel Mac; `WC3RUN_DIFF=<n>`,
+     `cpu/diff.rs`): the game runs natively, and on a profiling tick that
+     lands in guest code that thread is single-stepped (the trap flag)
+     for `n` instructions, each run again by the emulator from the same
+     registers, x87 and memory, the registers, the flags it defines, the
+     x87 and the memory written compared. Found so far: `emms` (the tags);
+     `f2xm1` of -0; macOS gives a thread with LDT segments the full thread
+     state (the float state 32 bytes on). Three replays (two AI games, a
+     chat one), about 50 million instructions at 70,000 addresses:
+     nothing differs but Miles' mp3 decoder's thread, which runs the x87
+     with 64-bit precision (its last bits: doubles hold 53; sound only,
+     no lockstep). It checks the paths the game takes while sampled, not
+     every branch: the next part is every instruction form Game.dll has
+     run by both on made-up operands (edge values: 0, -1, signs, carries,
+     shifts by 0, 1, 31, NaN, infinities, denormals), the emulator's
+     every branch whatever the game takes. Then the replays' desync check
+     under the emulator itself.
   3. **Fast**: decoded blocks kept, then compiled for the host
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until

@@ -212,6 +212,8 @@ impl Cpu for Compat32 {
     fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
         let fs = os::ldt(teb_descriptor(teb))?;
         THREAD.with_borrow_mut(|t| *t = Thread { teb, fs, stack_top, sps: Vec::new() });
+        #[cfg(target_os = "macos")]
+        super::diff::thread(teb);
         Ok(())
     }
 

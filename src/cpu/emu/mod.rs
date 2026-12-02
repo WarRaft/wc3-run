@@ -19,7 +19,7 @@
 //!   and a table of decoded instructions of its own; FS's base its TEB.
 //!   `lock`ed instructions (and `xchg` with memory) under one lock.
 
-mod exec;
+pub mod exec;
 pub mod fpu;
 
 use super::{Call, Cpu, Handler};
@@ -68,6 +68,23 @@ pub struct State {
 }
 
 impl State {
+    /// A thread's processor as it starts: FS's base `teb`, ESP `stack_top`.
+    pub fn new(teb: u32, stack_top: u32) -> Box<Self> {
+        let empty = Slot { eip: 0, len: 0, bytes: [0; 15], ins: Instruction::default() };
+        Box::new(State {
+            r: [0, 0, 0, 0, stack_top, 0, 0, 0],
+            eip: 0,
+            flags: 0x202,
+            fs: teb,
+            fpu: fpu::Fpu::default(),
+            stack_top,
+            sps: Vec::new(),
+            cache: vec![empty; CACHE],
+            recent: [0; 16],
+            next: 0,
+        })
+    }
+
     /// The last instructions run, the oldest first.
     pub fn trail(&self) -> Vec<u32> {
         (0..16).map(|i| self.recent[(self.next + i) % 16]).filter(|&a| a != 0).collect()
@@ -130,19 +147,7 @@ impl Cpu for Emu {
     }
 
     fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
-        let empty = Slot { eip: 0, len: 0, bytes: [0; 15], ins: Instruction::default() };
-        let s = Box::new(State {
-            r: [0, 0, 0, 0, stack_top, 0, 0, 0],
-            eip: 0,
-            flags: 0x202,
-            fs: teb,
-            fpu: fpu::Fpu::default(),
-            stack_top,
-            sps: Vec::new(),
-            cache: vec![empty; CACHE],
-            recent: [0; 16],
-            next: 0,
-        });
+        let s = State::new(teb, stack_top);
         let old = STATE.with(|c| c.replace(Box::into_raw(s)));
         if !old.is_null() {
             drop(unsafe { Box::from_raw(old) });
@@ -173,12 +178,18 @@ fn run() {
             thunk((eip - THUNKS) / THUNK_SIZE);
             continue;
         }
-        s.recent[s.next] = eip;
-        s.next = (s.next + 1) % 16;
-        let ins = fetch(s, eip);
-        s.eip = eip.wrapping_add(ins.len() as u32);
-        exec::exec(s, &ins);
+        step(s);
     }
+}
+
+/// Runs the instruction at EIP.
+pub fn step(s: &mut State) {
+    let eip = s.eip;
+    s.recent[s.next] = eip;
+    s.next = (s.next + 1) % 16;
+    let ins = fetch(s, eip);
+    s.eip = eip.wrapping_add(ins.len() as u32);
+    exec::exec(s, &ins);
 }
 
 /// The instruction at `eip`, decoded once while its bytes stay the same.

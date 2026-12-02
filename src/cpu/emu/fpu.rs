@@ -38,6 +38,30 @@ impl Fpu {
         *self = Self::default();
     }
 
+    /// The state as the processor has it: ST(0)..ST(7) `st`, `valid` the
+    /// physical registers not empty (bit `i` register `i`, FXSAVE's
+    /// abridged tag word).
+    pub fn load(&mut self, cw: u16, sw: u16, valid: u8, st: [f64; 8]) {
+        self.cw = cw;
+        self.sw = sw & !0x3800;
+        self.top = (sw >> 11 & 7) as u32;
+        self.empty = !valid;
+        for (i, v) in st.into_iter().enumerate() {
+            let p = self.phys(i as u32);
+            self.st[p] = v;
+        }
+    }
+
+    /// `emms`: every register empty.
+    pub fn free_all(&mut self) {
+        self.empty = 0xFF;
+    }
+
+    /// Whether ST(i) is empty.
+    pub fn is_empty(&self, i: u32) -> bool {
+        self.empty & 1 << self.phys(i) != 0
+    }
+
     pub fn sw(&self) -> u16 {
         self.sw & !0x3800 | (self.top as u16) << 11
     }
@@ -115,7 +139,7 @@ fn to_int(f: &Fpu, v: f64, bits: u32, trunc: bool) -> u64 {
 }
 
 /// An 80-bit extended real as a double.
-fn from_ext(b: &[u8]) -> f64 {
+pub fn from_ext(b: &[u8]) -> f64 {
     let mant = u64::from_le_bytes(b[..8].try_into().unwrap());
     let se = u16::from_le_bytes([b[8], b[9]]);
     let neg = se & 0x8000 != 0;
@@ -386,7 +410,8 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         }
         M::F2xm1 => {
             let v = s.fpu.st(0);
-            s.fpu.set(0, v.exp2() - 1.0);
+            // exp_m1: -0 stays -0, exact near 0 as the x87 is.
+            s.fpu.set(0, (v * std::f64::consts::LN_2).exp_m1());
         }
         M::Fnstsw | M::Fstsw => {
             let v = s.fpu.sw() as u32;

@@ -611,7 +611,8 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Clc => s.flags &= !CF,
         M::Stc => s.flags |= CF,
         M::Cmc => s.flags ^= CF,
-        M::Nop | M::Wait | M::Pause | M::Lfence | M::Sfence | M::Mfence | M::Prefetchnta | M::Prefetcht0 | M::Prefetcht1 | M::Prefetcht2 | M::Emms => {}
+        M::Nop | M::Wait | M::Pause | M::Lfence | M::Sfence | M::Mfence | M::Prefetchnta | M::Prefetcht0 | M::Prefetcht1 | M::Prefetcht2 => {}
+        M::Emms => s.fpu.free_all(),
         M::Cpuid => cpuid(s),
         M::Rdtsc => {
             let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos() as u64;
