@@ -640,12 +640,24 @@ textures, lights).
      game's.
 - **Cmd+Q in a game crashed** (SIGSEGV at 0x6bf on the main thread,
   in the guest; crash.rs printed nothing): the quit should be clean.
+- **Each draw's stage** (done; `game::stages`, `WC3RUN_DRAWDUMP` says
+  it): the game draws the world a stage at a time (+0x395620, the stage
+  its first argument, as RenderEdge found: 0 sky, 1 ground, 2 fog of war,
+  3 and 4 the ground's and water's shadows, 6 weather, 7 selection
+  circles, 9 footprints, 10 doodads, 11 units, 13 destructibles, 14
+  water, 18 buildings, 19 ubersplats, 20 lightning, 21 floating text).
+  Only the sky, the ground and the fog of war are drawn there; the rest
+  put models in the scene's two lists (opaque, translucent), drawn when
+  it's flushed (+0x50b570, twice a frame: after 0, 1, 13 and after the
+  rest). Each stage's entries are known by their places in the lists
+  (what it added), the flush's two loops probed for the entry they draw.
+  Outside the stages: the interface, the portrait.
 - **Reflections on the game's water** (done; `WC3RUN_REFLECTIONS=0` or
   the map's `[graphics] reflections=0` turn them off). The game's water
   (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place): a run of
   draws of one 128x128 texture (`Water00` to `44`), FVF 0x152, blended
-  (its alpha over what's there), no depth written, from game.dll+0x75b31c
-  (`device::water_on_stack`). It's drawn as the game draws it (`ffp`),
+  (its alpha over what's there), no depth written, the water stage's
+  (`game::stages`). It's drawn as the game draws it (`ffp`),
   and over it (`fs_water`) what it mirrors, found on the screen: from the
   water along the reflected ray, steps growing, the first place behind
   what was drawn (the depth from the camera: the frame's casters drawn
@@ -668,11 +680,3 @@ textures, lights).
   ~6 ms with 4x MSAA (the multisampled picture stored and loaded again);
   reading the multisampled depth costs a third of the frame (Metal
   unpacks it), hence the casters drawn again for the depth.
-  Next: the draws' kind from the game itself, not its return addresses:
-  RenderEdge (a D3D8-to-9 renderer for 1.26a: PBR, cascaded shadows,
-  SSAO, SSR, TAA, bloom) hooks the world's draw of a stage (+0x395620,
-  `this`, the stage: 0 sky, 1 ground, 2 fog of war, 3 and 4 the ground's
-  and water's shadows, 6 weather, 7 selection circles, 10 doodads, 11
-  units, 13 destructibles, 14 water, 18 buildings, 19 ubersplats, 20
-  lightning, 21 floating text) and the opaque and translucent halves
-  (+0x50b1a0, +0x50b3a0).

@@ -92,18 +92,11 @@ pub fn set_map_reflections(on: Option<bool>) {
 }
 
 /// Reflections on the game's water, now (`WC3RUN_REFLECTIONS=0` or the
-/// map's `[graphics] reflections=0`: none): its draws (`device`: the
-/// game's water renderer on the guest's stack) mirror what's around.
+/// map's `[graphics] reflections=0`: none): the draws of the game's water
+/// stage (`game::stages`) mirror what's around.
 pub fn water_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     on() && *ON.get_or_init(|| std::env::var("WC3RUN_REFLECTIONS").map(|v| v != "0").unwrap_or(true)) && MAP_REFLECTIONS.load(Ordering::Relaxed) != 0
-}
-
-/// The draw being made is the game's water (set by `device` before it).
-static WATER_DRAW: AtomicBool = AtomicBool::new(false);
-
-pub fn set_water_draw(on: bool) {
-    WATER_DRAW.store(on, Ordering::Relaxed);
 }
 
 /// Shadows of our own, now: possible, and the map's on.
@@ -2264,7 +2257,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
     // Reflections over it: blended as the game's water is (its alpha over
     // what's there), no depth written.
-    let water = world && WATER_DRAW.load(Ordering::Relaxed) && !key.zwrite && key.blend[..3] == [1, 5, 6];
+    let water = world && water_on() && crate::game::stages::is(crate::game::stages::Stage::Water) && !key.zwrite && key.blend[..3] == [1, 5, 6];
     let key = PipeKey { water, ..key };
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's

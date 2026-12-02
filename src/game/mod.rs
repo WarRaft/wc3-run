@@ -13,6 +13,7 @@ pub mod natives;
 pub mod random;
 pub mod softfloat;
 pub mod softmath;
+pub mod stages;
 pub mod strings;
 pub mod tables;
 pub mod vectors;
@@ -269,6 +270,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }
     *FAILED.lock().unwrap() = failed;
     features::install(cpu);
+    stages::install(cpu);
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
     // The checks call through the replacements too: the game's calls from here.
     for (_, c) in COUNTS.lock().unwrap().iter() {
