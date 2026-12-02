@@ -11,6 +11,7 @@
 //!   host, behind the same trait.
 
 pub mod compat32;
+pub mod emu;
 
 use crate::mem;
 use std::io;
@@ -65,10 +66,53 @@ pub trait Cpu {
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32>;
 }
 
-/// The process's guest, on the backend for this machine.
-pub fn new() -> io::Result<impl Cpu> {
+/// The backend: `WC3RUN_CPU=emu` the emulator (to be the only one),
+/// else compat32.
+static EMULATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+
+/// Whether the guest is emulated (the FPU then the emulator's, not the
+/// host's own: `win/x87.rs`).
+pub fn emulated() -> bool {
+    *EMULATED.get_or_init(|| std::env::var("WC3RUN_CPU").is_ok_and(|v| v == "emu"))
+}
+
+/// The process's guest on its backend.
+pub enum Backend {
+    Compat32(compat32::Compat32),
+    Emu(emu::Emu),
+}
+
+impl Cpu for Backend {
+    fn call(&mut self, addr: u32, args: &[u32]) -> u32 {
+        match self {
+            Backend::Compat32(c) => c.call(addr, args),
+            Backend::Emu(c) => c.call(addr, args),
+        }
+    }
+
+    fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
+        match self {
+            Backend::Compat32(c) => c.thread(teb, stack_top),
+            Backend::Emu(c) => c.thread(teb, stack_top),
+        }
+    }
+
+    fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32> {
+        match self {
+            Backend::Compat32(c) => c.thunk(pop, handler),
+            Backend::Emu(c) => c.thunk(pop, handler),
+        }
+    }
+}
+
+/// The process's guest, on its backend.
+pub fn new() -> io::Result<Backend> {
     mem::reserve()?;
-    compat32::Compat32::new()
+    if emulated() {
+        Ok(Backend::Emu(emu::Emu::new()?))
+    } else {
+        Ok(Backend::Compat32(compat32::Compat32::new()?))
+    }
 }
 
 /// Whether this process runs translated (Rosetta 2 on Apple Silicon).

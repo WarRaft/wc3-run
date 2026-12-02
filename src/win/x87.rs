@@ -11,21 +11,83 @@
 //! round to nearest, exceptions masked); a host thread has 0x37F. Direct3D
 //! sets single precision when it makes a device (unless told to keep it).
 
+use crate::cpu::emu::fpu::Fpu;
 use std::arch::asm;
+
+/// The emulated FPU of this thread's guest, when the guest is emulated.
+fn emu() -> Option<&'static mut Fpu> {
+    if crate::cpu::emulated() { crate::cpu::emu::state().map(|s| &mut s.fpu) } else { None }
+}
+
+/// The C runtime's operations on the emulated FPU's ST(0) (and ST(1)):
+/// the host's functions on doubles; `sqrt` rounded to the precision set,
+/// as `fsqrt`.
+fn emu_op(f: &mut Fpu, name: &str) {
+    let x = f.pop();
+    let r = match name {
+        "sqrt" => {
+            let v = x.sqrt();
+            if f.cw >> 8 & 3 == 0 { v as f32 as f64 } else { v }
+        }
+        "abs" => x.abs(),
+        "sin" => x.sin(),
+        "cos" => x.cos(),
+        "tan" => x.tan(),
+        "atan" => x.atan(),
+        // ST(1) y, ST(0) x.
+        "atan2" => f.pop().atan2(x),
+        "asin" => x.asin(),
+        "acos" => x.acos(),
+        "log" => x.ln(),
+        "log10" => x.log10(),
+        "exp" => x.exp(),
+        // ST(1) x, ST(0) y.
+        "fmod" => f.pop() % x,
+        "floor" => x.floor(),
+        "ceil" => x.ceil(),
+        _ => panic!("x87 op {name}"),
+    };
+    f.push(r);
+}
+
+/// The C runtime's `pow`: its own cases, else 2^(y·log2 x).
+fn crt_pow(x: f64, y: f64) -> f64 {
+    if y == 0.0 {
+        return 1.0;
+    }
+    if x == 0.0 {
+        return if y < 0.0 { f64::INFINITY } else { 0.0 };
+    }
+    if x < 0.0 && y.fract() != 0.0 {
+        return f64::NAN;
+    }
+    let v = (y * x.abs().log2()).exp2();
+    if x < 0.0 && (y % 2.0).abs() == 1.0 { -v } else { v }
+}
 
 pub const WINDOWS_CW: u16 = 0x27F;
 
 pub fn cw() -> u16 {
+    if let Some(f) = emu() {
+        return f.cw;
+    }
     let mut v = 0u16;
     unsafe { asm!("fnstcw [{}]", in(reg) &mut v, options(nostack)) };
     v
 }
 
 pub fn set_cw(v: u16) {
+    if let Some(f) = emu() {
+        f.cw = v;
+        return;
+    }
     unsafe { asm!("fldcw [{}]", in(reg) &v, options(nostack)) };
 }
 
 pub fn sw() -> u16 {
+    if let Some(f) = emu() {
+        return f.sw();
+    }
     let s: u16;
     unsafe { asm!("fnstsw ax", out("ax") s, options(nomem, nostack)) };
     s
@@ -33,6 +95,11 @@ pub fn sw() -> u16 {
 
 /// A thread's FPU as Windows starts it.
 pub fn windows_defaults() {
+    if let Some(f) = emu() {
+        f.init();
+        f.cw = WINDOWS_CW;
+        return;
+    }
     unsafe { asm!("fninit", options(nomem, nostack)) };
     set_cw(WINDOWS_CW);
 }
@@ -117,6 +184,11 @@ pub fn status() -> u32 {
 }
 
 pub fn clear() -> u32 {
+    if let Some(f) = emu() {
+        let s = status();
+        f.clear_exceptions();
+        return s;
+    }
     let s = status();
     unsafe { asm!("fnclex", options(nomem, nostack)) };
     s
@@ -124,23 +196,37 @@ pub fn clear() -> u32 {
 
 /// Pushes a double on the guest's stack.
 pub fn push(v: f64) {
+    if let Some(f) = emu() {
+        f.push(v);
+        return;
+    }
     unsafe { asm!("fld qword ptr [{}]", in(reg) &v, options(nostack)) }
 }
 
 /// ST(0) without popping it, as a double (for looking at it).
 pub fn peek() -> f64 {
+    if let Some(f) = emu() {
+        return f.st(0);
+    }
     let mut v = 0f64;
     unsafe { asm!("fst qword ptr [{}]", in(reg) &mut v, options(nostack)) };
     v
 }
 
 pub fn pop() {
+    if let Some(f) = emu() {
+        f.pop();
+        return;
+    }
     unsafe { asm!("fstp st(0)", options(nomem, nostack)) }
 }
 
 /// The C runtime's x87 operations on ST(0) (and ST(1)), in place: the
 /// result left in ST(0), the arguments popped.
 pub fn op(name: &str) {
+    if let Some(f) = emu() {
+        return emu_op(f, name);
+    }
     unsafe {
         match name {
             "sqrt" => asm!("fsqrt", options(nomem, nostack)),
@@ -215,6 +301,14 @@ fn round(rc: u16) {
 /// with the cases it handles itself (y 0, x 0, x negative with an integer
 /// y; a NaN otherwise).
 pub fn pow() {
+    if emu().is_some() {
+        let y = peek();
+        pop();
+        let x = peek();
+        pop();
+        push(crt_pow(x, y));
+        return;
+    }
     let y = peek();
     unsafe { asm!("fxch st(1)", options(nomem, nostack)) };
     let x = peek();
@@ -253,6 +347,10 @@ pub fn pow() {
 
 /// `_ftol`: ST(0) truncated to a 64-bit integer, popped.
 pub fn ftol() -> u64 {
+    if let Some(f) = emu() {
+        let v = f.pop().trunc();
+        return if v.is_nan() || v.abs() >= 9.223_372_036_854_776e18 { 1 << 63 } else { v as i64 as u64 };
+    }
     let mut v = 0i64;
     unsafe { asm!("fisttp qword ptr [{}]", in(reg) &mut v, options(nostack)) };
     v as u64

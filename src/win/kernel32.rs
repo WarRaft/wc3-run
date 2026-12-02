@@ -155,6 +155,12 @@ fn overlapped_offset(ov: u32) -> u64 {
     unsafe { (mem::read_u32(ov + 12) as u64) << 32 | mem::read_u32(ov + 8) as u64 }
 }
 
+/// The command line as `GetCommandLineA` gives it (made once).
+pub fn command_line_a() -> u32 {
+    static AT: OnceLock<u32> = OnceLock::new();
+    *AT.get_or_init(|| new_cstr(command_line()))
+}
+
 pub fn get(name: &str) -> Imp {
     match name {
         // Critical sections
@@ -275,10 +281,7 @@ pub fn get(name: &str) -> Imp {
         "GetProfileStringA" => stdcall(5, |c| put_cstr(c.arg(3), c.arg(4), &cstr(c.arg(2))) as u64),
 
         // The process
-        "GetCommandLineA" => stdcall(0, |_| {
-            static AT: OnceLock<u32> = OnceLock::new();
-            *AT.get_or_init(|| new_cstr(command_line())) as u64
-        }),
+        "GetCommandLineA" => stdcall(0, |_| command_line_a() as u64),
         "GetStartupInfoA" => stdcall(1, |c| {
             let mut b = [0u8; 68];
             b[0] = 68;

@@ -70,7 +70,12 @@ without touching the rest.
   host that is 64-bit throughout, the same as the game will be when it's
   all Rust. compat32 stays, on Intel Macs, as the reference the emulator
   is checked against, not a way to play. In stages:
-  1. **An interpreter** (`cpu::emu`): instructions decoded by iced-x86
+  1. **An interpreter** (`cpu::emu`; `WC3RUN_CPU=emu` while compat32 is
+     the default): the main menu runs, drawn as with compat32, about 10
+     frames a second (a crash says the guest's place and the last 16
+     instructions run). The C runtime's variables (`_acmdln`,
+     `_adjust_fdiv`, `_HUGE`) are memory now, not thunks (whose bytes
+     compat32's `_acmdln` was read as by luck). The rest of this stage: instructions decoded by iced-x86
      (already a dependency), the integer ones with their flags exact, the
      x87 in software (80 bits, the precision and rounding the control word
      says: D3D sets 24 bits, the lockstep depends on it), the 224 kinds of

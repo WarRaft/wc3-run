@@ -574,6 +574,23 @@ fn merge_sort(idx: &mut Vec<u32>, less_eq: &mut dyn FnMut(u32, u32) -> bool) {
     idx.extend(&right[j..]);
 }
 
+/// The C runtime's variables (exported as data, not functions): where
+/// each is, made the first time.
+pub fn variable(name: &str) -> Option<u32> {
+    let (size, value): (u32, Vec<u8>) = match name {
+        // char *_acmdln: the command line.
+        "_acmdln" => (4, super::kernel32::command_line_a().to_le_bytes().to_vec()),
+        // int _adjust_fdiv: 0, no Pentium FDIV bug to work around.
+        "_adjust_fdiv" => (4, vec![0; 4]),
+        // double _HUGE: HUGE_VAL.
+        "_HUGE" => (8, f64::INFINITY.to_le_bytes().to_vec()),
+        _ => return None,
+    };
+    let a = super::heap::alloc(size);
+    unsafe { mem::write(a, &value) };
+    Some(a)
+}
+
 pub fn get(name: &str) -> Imp {
     match name {
         // Start-up

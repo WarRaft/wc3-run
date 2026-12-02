@@ -57,8 +57,16 @@ extern "C" fn on_fault(sig: i32, info: *mut libc::siginfo_t, uc: *mut libc::c_vo
             "  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}",
             ss.__rax as u32, ss.__rbx as u32, ss.__rcx as u32, ss.__rdx as u32, ss.__rsi as u32, ss.__rdi as u32, ss.__rbp as u32, ss.__rsp as u32
         );
-        if guest {
-            let esp = ss.__rsp as u32;
+        if let Some(e) = crate::cpu::emulated().then(crate::cpu::emu::state).flatten() {
+            let r = e.r;
+            eprintln!("  the emulated guest at {} (from {})", place(e.eip).unwrap_or_else(|| format!("{:#x}", e.eip)), e.trail().iter().map(|&a| place(a).unwrap_or_else(|| format!("{a:#x}"))).collect::<Vec<_>>().join(", "));
+            eprintln!(
+                "  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}",
+                r[0], r[3], r[1], r[2], r[6], r[7], r[5], r[4]
+            );
+        }
+        let esp = crate::cpu::emulated().then(crate::cpu::emu::state).flatten().map(|e| e.r[4]).or(guest.then_some(ss.__rsp as u32));
+        if let Some(esp) = esp {
             eprintln!("  the stack's places (most likely return addresses):");
             let mut shown = 0;
             for k in 0..SCAN {

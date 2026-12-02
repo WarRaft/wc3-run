@@ -54,6 +54,12 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
     if let Some(&a) = IMPORTS.lock().unwrap().get_or_insert_default().get(&key) {
         return Ok(a);
     }
+    if dll.trim_end_matches(".dll") == "msvcr80" {
+        if let Some(a) = msvcr80::variable(name) {
+            IMPORTS.lock().unwrap().get_or_insert_default().insert(key, a);
+            return Ok(a);
+        }
+    }
     let found = match dll.trim_end_matches(".dll") {
         "kernel32" | "ntdll" => kernel32::get(name),
         "msvcr80" => msvcr80::get(name),
