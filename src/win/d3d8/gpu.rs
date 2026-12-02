@@ -184,6 +184,13 @@ fn shadow_strength() -> f32 {
 
 /// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
 /// the GPU hasn't them).
+/// The point and spot lights lit by the pixel on the world's lit things
+/// (`WC3RUN_PIXEL_LIGHTS=0`: by the vertex, as the game does).
+fn pixel_lights_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| env_on("WC3RUN_PIXEL_LIGHTS"))
+}
+
 /// Alpha to coverage on the alpha-tested (`WC3RUN_A2C=0`: cut as the game
 /// does), with more than one sample.
 fn a2c_on() -> bool {
@@ -2047,6 +2054,32 @@ fn fs(i: Out) -> @location(0) vec4f {
     return ffp(i);
 }
 
+// The diffuse and ambient light of the point and spot lights at a pixel
+// (D3D8's per-vertex terms, by the pixel's place and normal).
+fn pixel_lights(i: Out) -> vec3f {
+    var n = i.pn;
+    if (dot(n, n) > 0.0) { n = normalize(n); }
+    var ad = vec3f(0.0);
+    var aa = vec3f(0.0);
+    for (var k = 0u; k < u.flags.w; k++) {
+        let l = lt.l[k];
+        if (l.p.w == 3.0) { continue; }
+        let v = l.p.xyz - i.pe;
+        let dist = length(v);
+        if (dist > l.dir.w) { continue; }
+        let ld = v / max(dist, 1e-20);
+        var att = 1.0 / max(l.att.x + l.att.y * dist + l.att.z * dist * dist, 1e-20);
+        if (l.p.w == 2.0) {
+            let rho = dot(-ld, l.dir.xyz);
+            if (rho <= l.spot.y) { continue; }
+            if (rho < l.spot.x) { att *= pow((rho - l.spot.y) / max(l.spot.x - l.spot.y, 1e-20), l.att.w); }
+        }
+        aa += att * l.a.rgb;
+        ad += att * max(dot(n, ld), 0.0) * l.d.rgb;
+    }
+    return i.ma * aa + i.md * ad;
+}
+
 // The game's fixed-function pipeline's colour.
 fn ffp(i: Out) -> vec4f {
     var tx = array<vec4f, 4>(
@@ -2055,11 +2088,20 @@ fn ffp(i: Out) -> vec4f {
         textureSample(t2, s2, i.c2.xy),
         textureSample(t3, s3, i.c3.xy),
     );
-    var dd = i.d;
+    // The point and spot lights lit by the pixel (as the vertex would,
+    // where the pixel is): added to the colours with and without the sun.
+    var id = i.d;
+    var idn = i.dn;
+    if ((u.ex.x & 32u) != 0u) {
+        let pl = pixel_lights(i);
+        id = vec4f(min(i.d.rgb + pl, vec3f(1.0)), i.d.a);
+        idn = vec4f(min(idn.rgb + pl, vec3f(1.0)), i.dn.a);
+    }
+    var dd = id;
     var ss = i.s;
     if ((u.ex.x & 1u) != 0u && sh.on.x != 0u) {
         let f = sunlit(i.wpos);
-        dd = mix(i.dn, i.d, f);
+        dd = mix(idn, id, f);
         ss = vec4f(mix(i.sn.rgb, i.s.rgb, f), i.s.a);
     }
     if ((u.ex.x & 8u) != 0u && sh.on.y != 0u) {
@@ -2070,12 +2112,12 @@ fn ffp(i: Out) -> vec4f {
             // The sun's light (what the shadow map left) as much as a
             // short way towards it is open, by the shadows' strength.
             let c = 1.0 - (1.0 - o.g) * sh.params.z;
-            dd = vec4f(i.dn.rgb + (dd.rgb - i.dn.rgb) * c, dd.a);
+            dd = vec4f(idn.rgb + (dd.rgb - idn.rgb) * c, dd.a);
             ss = vec4f(i.sn.rgb + (ss.rgb - i.sn.rgb) * c, ss.a);
         }
         if ((sh.on.y & 1u) != 0u) {
             // The sky's light (all but the sun's) as much as gets here.
-            dd = vec4f(max(dd.rgb - i.dn.rgb * (1.0 - o.r), vec3f(0.0)), dd.a);
+            dd = vec4f(max(dd.rgb - idn.rgb * (1.0 - o.r), vec3f(0.0)), dd.a);
         }
     }
     var cur = dd;
@@ -2161,7 +2203,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     s.push_str("}\n");
     let _ = write!(
         s,
-        "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n}}\n"
+        "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n    @location(10) pe: vec3f,\n    @location(11) pn: vec3f,\n    @location(12) md: vec3f,\n    @location(13) ma: vec3f,\n}}\n"
     );
     s.push_str(COMMON_WGSL);
     // A texture set by its number, as 4 components.
@@ -2184,6 +2226,9 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     s.push_str("@vertex\nfn vs(i: In) -> Out {\n    var o: Out;\n");
     let _ = writeln!(s, "    var dif = {};", if l.diffuse.is_some() { "i.d.zyxw" } else { "vec4f(1.0)" });
     let _ = writeln!(s, "    var spe = {};", if l.specular.is_some() { "i.s.zyxw" } else { "vec4f(0.0)" });
+    // The material's diffuse and ambient colours, for the lights lit by the
+    // pixel (`ffp`'s `pixel_lights`).
+    s.push_str("    var pmd = vec3f(0.0);\n    var pma = vec3f(0.0);\n");
     if l.rhw {
         s.push_str(
             "    let wq = select(1.0 / i.p.w, 1.0, i.p.w == 0.0);
@@ -2219,6 +2264,8 @@ fn shader_source(fvf: u32, flat: bool) -> String {
         let ms = msrc(u.src.y, u.mat_s, dif, spe);
         let ma = msrc(u.src.z, u.mat_a, dif, spe);
         let me = msrc(u.src.w, u.mat_e, dif, spe);
+        pmd = md.rgb;
+        pma = ma.rgb;
         var ad = vec3f(0.0);
         var aa = vec3f(0.0);
         var asp = vec3f(0.0);
@@ -2252,10 +2299,13 @@ fn shader_source(fvf: u32, flat: bool) -> String {
                     }
                 }
             }
-            aa += att * l.a.rgb;
+            // Lit by the pixel (the point and spot lights of the world's
+            // lit things): only their specular here.
+            let px = (u.ex.x & 32u) != 0u && l.p.w != 3.0;
+            if (!px) { aa += att * l.a.rgb; }
             let ndl = dot(n, ld);
             if (ndl > 0.0) {
-                ad += att * ndl * l.d.rgb;
+                if (!px) { ad += att * ndl * l.d.rgb; }
                 if (k == sunk) { ads = att * ndl * l.d.rgb; }
                 if ((u.flags.x & 4u) != 0u) {
                     var eye = vec3f(0.0, 0.0, -1.0);
@@ -2292,6 +2342,8 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     // dn, sn: the colours without the sun (lit: computed; else the same).
     let at = s.rfind("    o.d = dif;").unwrap();
     s.insert_str(at, if l.rhw { "    o.dn = dif;\n    o.sn = spe;\n" } else { "    o.dn = dn;\n    o.sn = sn;\n" });
+    let at = s.rfind("    o.d = dif;").unwrap();
+    s.insert_str(at, "    o.pe = pe;\n    o.pn = n;\n    o.md = pmd;\n    o.ma = pma;\n");
     if !l.rhw {
         // The shadow pass: the vertex where the sun sees it, the first
         // stage's coordinates for its alpha.
@@ -2648,14 +2700,15 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     let ao = world && lit && key.zwrite && (ssao_on() || contact_on()) && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's
-    // reflections (4), ambient occlusion (8), alpha to coverage (16); the
-    // time in ms (its ripples).
+    // reflections (4), ambient occlusion (8), alpha to coverage (16), the
+    // point and spot lights by the pixel (32); the time in ms (its ripples).
+    let px = world && lit && pixel_lights_on() && lights.iter().any(|raw| raw[0] != 3);
     static START: OnceLock<std::time::Instant> = OnceLock::new();
     let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
     // The water: the projection's _33 and _43 (the depth buffer's values to
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4, if water { ms } else { 0 }, a, b]);
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5, if water { ms } else { 0 }, a, b]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::new();
     if lit {
