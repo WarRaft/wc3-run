@@ -64,11 +64,37 @@ without touching the rest.
   mode may set the base (`wrfsbase`: CR4.FSGSBASE is on), but the kernel
   puts it back to 0 at a switch of threads (75 times in 3 s, and at every
   `Sleep`). The game reads FS in every function with an exception frame.
-- **Emulator** (later, if needed): Apple announced (WWDC 2025) that full
-  Rosetta 2 ends after macOS 27, kept only for a subset of old games. If it
-  goes, a native arm64 host with an emulator (or JIT) of 32-bit x86 behind
-  the same trait. Guest memory stays at the same addresses (a 4 GB region),
-  so `mem` and everything above it don't change.
+- **Emulator: the backend everywhere** (decided; under way). One way on
+  macOS, Windows and Linux, x86-64 and arm64 hosts alike (compat32 isn't
+  possible on Windows x64, above; Rosetta 2 goes after macOS 27), and a
+  host that is 64-bit throughout, the same as the game will be when it's
+  all Rust. compat32 stays, on Intel Macs, as the reference the emulator
+  is checked against, not a way to play. In stages:
+  1. **An interpreter** (`cpu::emu`): instructions decoded by iced-x86
+     (already a dependency), the integer ones with their flags exact, the
+     x87 in software (80 bits, the precision and rounding the control word
+     says: D3D sets 24 bits, the lockstep depends on it), the 224 kinds of
+     instruction Game.dll has. CPUID says no MMX, no SSE: the game's few
+     (about 300, behind its CPUID checks) aren't taken. A thunk is an
+     address the interpreter knows: it calls the handler instead. A guest
+     thread is a host thread with registers of its own; `lock`ed
+     instructions as the host's atomics. Guest memory where it is now
+     (guest address `a` the host's `a`, the low 4 GB reserved at start on
+     every system), so `mem`, `hook` and everything above don't change.
+  2. **Checked against compat32** (Intel Mac): both run the same code from
+     the same state, their registers and the memory written compared
+     instruction by instruction (compat32 single-stepped); then the
+     replays' desync check (every turn's checksum) and the shadow checks.
+  3. **Fast**: decoded blocks kept, then compiled for the host
+     (Cranelift: x86-64 and arm64 from one translation); the functions
+     replaced in Rust run natively and leave the guest's hot paths, until
+     there is no guest.
+  4. **Windows and Linux builds**: wgpu by Vulkan or DirectX 12; the
+     window by winit alone (AppKit's calls of `win/host.rs` replaced);
+     `mem`, `crash`, `wsock32` by each system's calls; the system's fonts
+     in Rust, one way for all (their folders read, cmaps for the fallback,
+     a rasterizer with color: COLR, CBDT, sbix), not Core Text. Linux
+     isn't tested (nothing to test it on); Windows in Parallels.
 
 Known for later in `compat32`: one guest thread (the host's stack pointer is
 kept in one place); the x87 control word and MXCSR the guest changes (D3D
