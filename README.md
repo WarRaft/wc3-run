@@ -667,9 +667,23 @@ textures, lights).
   weighted by the distance from the camera (edges kept). About 1.5 ms a
   frame at Retina (Wild Forest's lake: 77 FPS without, 69 with; at half
   the picture it was 3.4 ms). RenderEdge's (a D3D8-to-9 renderer for
-  1.26a) is the same idea; so is its next one, contact shadows (a short
-  ray to the sun in the same depth: what the shadow map is too coarse
-  for, feet, grass).
+  1.26a) is the same idea.
+- **Contact shadows** (done; with our shadows; `WC3RUN_CONTACT=0` or the
+  map's `[graphics] contact_shadows=0` off; how far they look,
+  `contact_shadow_length=`, 8 to 64 world units, 32 by default,
+  `WC3RUN_CONTACT_LENGTH` to try): the sun's light (what the shadow map
+  left) taken where a short way towards the sun is closed: a unit's feet,
+  the grass, the stones' bases, what the shadow map is too coarse for. In
+  the occlusion's blur pass (half the picture: its green): from the place
+  lifted 3 units off its surface (its normal from its neighbours; faces
+  turned from the sun skipped), 8 steps towards the sun begun at a noise,
+  the clip's coordinates interpolated between the ray's projected ends
+  (no matrix a step); the first point behind what's drawn by more than
+  two of the depth's texels and less than 32 units shades it, less the
+  further; by the shadows' strength. The world's draws read both
+  channels in one bilinear sample (four loads a fragment cost 1 ms: the
+  trees' leaves are many layers). About 0.9 ms a frame at Retina; little
+  at night (the moon's light is little of it), most around a day's units.
 - **Reflections on the game's water** (done; `WC3RUN_REFLECTIONS=0` or
   the map's `[graphics] reflections=0` turn them off). The game's water
   (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place): a run of

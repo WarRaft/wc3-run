@@ -62,8 +62,9 @@ const SHADOW: u32 = 4096;
 const SHADOW_FORMAT: w::TextureFormat = w::TextureFormat::Depth32Float;
 const S_SIZE: u64 = 256;
 /// The ambient occlusion's uniforms: the camera's inverse, the camera,
-/// the reach and strength.
-const AO_SIZE: u64 = 144;
+/// the reach and strength; towards the sun and the contact shadows'
+/// length (0: none).
+const AO_SIZE: u64 = 176;
 
 /// Shadows of our own possible at all (`WC3RUN_SHADOWS=0`: the game's):
 /// the shadow map made at the start.
@@ -72,26 +73,46 @@ pub fn shadows_on() -> bool {
     *ON.get_or_init(|| on() && std::env::var("WC3RUN_SHADOWS").map(|v| v != "0").unwrap_or(true))
 }
 
-/// The map's `[graphics]` (`war3map.bni`, `crate::game::features`):
-/// shadows off (0) or on (1, the default), and how strong, as `f32` bits
-/// (0: wc3-run's own).
-static MAP_SHADOWS: AtomicU32 = AtomicU32::new(1);
-static MAP_STRENGTH: AtomicU32 = AtomicU32::new(0);
-
-/// What the map being played allows: its shadows on or off, their
-/// strength (within 0.2 to 0.8, as wc3.bni's `[graphics]` checks); `None`
-/// wc3-run's own.
-pub fn set_map_graphics(shadows: Option<bool>, strength: Option<f32>) {
-    MAP_SHADOWS.store(u32::from(shadows.unwrap_or(true)), Ordering::Relaxed);
-    MAP_STRENGTH.store(strength.map_or(0, |v| v.clamp(0.2, 0.8).to_bits()), Ordering::Relaxed);
+/// What a map's `[graphics]` says (`war3map.bni`, `crate::game::features`);
+/// `None`: not said (wc3-run's own). Numbers within the limits wc3.bni's
+/// `[graphics]` checks.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct MapGraphics {
+    pub shadows: Option<bool>,
+    /// 0.2 to 0.8.
+    pub shadow_strength: Option<f32>,
+    pub reflections: Option<bool>,
+    pub ssao: Option<bool>,
+    pub contact_shadows: Option<bool>,
+    /// World units, 8 to 64.
+    pub contact_shadow_length: Option<f32>,
 }
 
-/// The map's reflections allowed (`[graphics] reflections`; 1 by default).
+/// The map's: each on (1, the default) or off; numbers as `f32` bits (0:
+/// wc3-run's own).
+static MAP_SHADOWS: AtomicU32 = AtomicU32::new(1);
+static MAP_STRENGTH: AtomicU32 = AtomicU32::new(0);
 static MAP_REFLECTIONS: AtomicU32 = AtomicU32::new(1);
+static MAP_SSAO: AtomicU32 = AtomicU32::new(1);
+static MAP_CONTACT: AtomicU32 = AtomicU32::new(1);
+static MAP_CONTACT_LENGTH: AtomicU32 = AtomicU32::new(0);
 
-/// The map's `[graphics] reflections` (`None`: allowed).
-pub fn set_map_reflections(on: Option<bool>) {
-    MAP_REFLECTIONS.store(u32::from(on.unwrap_or(true)), Ordering::Relaxed);
+/// The contact shadows' length: its limits, wc3-run's own.
+pub const CONTACT_LENGTH: (f32, f32, f32) = (8.0, 64.0, 32.0);
+
+/// What the map being played allows.
+pub fn set_map_graphics(g: &MapGraphics) {
+    let flag = |a: &AtomicU32, v: Option<bool>| a.store(u32::from(v.unwrap_or(true)), Ordering::Relaxed);
+    flag(&MAP_SHADOWS, g.shadows);
+    flag(&MAP_REFLECTIONS, g.reflections);
+    flag(&MAP_SSAO, g.ssao);
+    flag(&MAP_CONTACT, g.contact_shadows);
+    MAP_STRENGTH.store(g.shadow_strength.map_or(0, |v| v.clamp(0.2, 0.8).to_bits()), Ordering::Relaxed);
+    MAP_CONTACT_LENGTH.store(g.contact_shadow_length.map_or(0, |v| v.clamp(CONTACT_LENGTH.0, CONTACT_LENGTH.1).to_bits()), Ordering::Relaxed);
+}
+
+fn env_on(key: &str) -> bool {
+    std::env::var(key).map(|v| v != "0").unwrap_or(true)
 }
 
 /// Reflections on the game's water, now (`WC3RUN_REFLECTIONS=0` or the
@@ -99,15 +120,7 @@ pub fn set_map_reflections(on: Option<bool>) {
 /// stage (`game::stages`) mirror what's around.
 pub fn water_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    on() && *ON.get_or_init(|| std::env::var("WC3RUN_REFLECTIONS").map(|v| v != "0").unwrap_or(true)) && MAP_REFLECTIONS.load(Ordering::Relaxed) != 0
-}
-
-/// The map's ambient occlusion allowed (`[graphics] ssao`; 1 by default).
-static MAP_SSAO: AtomicU32 = AtomicU32::new(1);
-
-/// The map's `[graphics] ssao` (`None`: allowed).
-pub fn set_map_ssao(on: Option<bool>) {
-    MAP_SSAO.store(u32::from(on.unwrap_or(true)), Ordering::Relaxed);
+    on() && *ON.get_or_init(|| env_on("WC3RUN_REFLECTIONS")) && MAP_REFLECTIONS.load(Ordering::Relaxed) != 0
 }
 
 /// Ambient occlusion, now (`WC3RUN_SSAO=0` or the map's `[graphics]
@@ -115,13 +128,37 @@ pub fn set_map_ssao(on: Option<bool>) {
 /// things close it in (corners, under trees, around feet).
 pub fn ssao_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    on() && *ON.get_or_init(|| std::env::var("WC3RUN_SSAO").map(|v| v != "0").unwrap_or(true)) && MAP_SSAO.load(Ordering::Relaxed) != 0
+    on() && *ON.get_or_init(|| env_on("WC3RUN_SSAO")) && MAP_SSAO.load(Ordering::Relaxed) != 0
 }
 
 /// The ambient occlusion's reach (world units) and strength.
 fn ssao_params() -> (f32, f32) {
     let f = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
     (f("WC3RUN_SSAO_RADIUS", 96.0), f("WC3RUN_SSAO_STRENGTH", 3.0))
+}
+
+/// Contact shadows, now (with our shadows; `WC3RUN_CONTACT=0` or the
+/// map's `[graphics] contact_shadows=0`: none): the sun's light taken
+/// where a short way towards it is closed (feet, grass, the stones'
+/// bases: what the shadow map is too coarse for).
+pub fn contact_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    shadows() && *ON.get_or_init(|| env_on("WC3RUN_CONTACT")) && MAP_CONTACT.load(Ordering::Relaxed) != 0
+}
+
+/// How far towards the sun the contact shadows look (world units):
+/// `WC3RUN_CONTACT_LENGTH`, else the map's, else wc3-run's; within the
+/// limits.
+fn contact_length() -> f32 {
+    static ENV: OnceLock<Option<f32>> = OnceLock::new();
+    let (lo, hi, own) = CONTACT_LENGTH;
+    if let Some(v) = *ENV.get_or_init(|| std::env::var("WC3RUN_CONTACT_LENGTH").ok().and_then(|v| v.parse::<f32>().ok())) {
+        return v.clamp(lo, hi);
+    }
+    match MAP_CONTACT_LENGTH.load(Ordering::Relaxed) {
+        0 => own,
+        bits => f32::from_bits(bits),
+    }
 }
 
 /// Shadows of our own, now: possible, and the map's on.
@@ -458,7 +495,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupLayoutEntry { binding: 5, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 6, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 7, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
-            w::BindGroupLayoutEntry { binding: 8, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 8, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 9, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
         ],
     });
     let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
@@ -517,7 +555,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     // The ambient occlusion: from the camera's depth (`depth_half`), at
     // half its size; blurred into one of its size, which the world's
     // draws read.
-    let ao_tex = |label: &str, k: u32| {
+    let ao_tex = |label: &str, k: u32, format: w::TextureFormat| {
         device
             .create_texture(&w::TextureDescriptor {
                 label: Some(label),
@@ -525,14 +563,15 @@ pub fn create(hwnd: u32) -> Result<(), String> {
                 mip_level_count: 1,
                 sample_count: 1,
                 dimension: w::TextureDimension::D2,
-                format: w::TextureFormat::R8Unorm,
+                format,
                 usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
             })
             .create_view(&Default::default())
     };
-    let ao_view = ao_tex("ambient occlusion", 4);
-    let ao_blur_view = ao_tex("ambient occlusion blurred", 2);
+    let ao_view = ao_tex("ambient occlusion", 4, w::TextureFormat::R8Unorm);
+    // Its red the occlusion, its green the contact shadows.
+    let ao_blur_view = ao_tex("ambient occlusion blurred", 2, w::TextureFormat::Rg8Unorm);
     let ao_buf = device.create_buffer(&w::BufferDescriptor { label: Some("ambient occlusion"), size: AO_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let bgl_ao = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
         label: Some("ambient occlusion"),
@@ -556,7 +595,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let ao_groups = [ao_group("ambient occlusion", &ao_blur_view), ao_group("ambient occlusion's blur", &ao_view)];
     let ao_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("ambient occlusion"), bind_group_layouts: &[Some(&bgl_ao)], immediate_size: 0 });
     let ao_module = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ambient occlusion"), source: w::ShaderSource::Wgsl(AO_WGSL.into()) });
-    let ao_pipes = ["fs_ao", "fs_blur"].map(|entry| {
+    let ao_pipes = [("fs_ao", w::TextureFormat::R8Unorm), ("fs_blur", w::TextureFormat::Rg8Unorm)].map(|(entry, format)| {
         device.create_render_pipeline(&w::RenderPipelineDescriptor {
             label: Some(entry),
             layout: Some(&ao_layout),
@@ -564,7 +603,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             primitive: Default::default(),
             depth_stencil: None,
             multisample: Default::default(),
-            fragment: Some(w::FragmentState { module: &ao_module, entry_point: Some(entry), compilation_options: Default::default(), targets: &[Some(w::TextureFormat::R8Unorm.into())] }),
+            fragment: Some(w::FragmentState { module: &ao_module, entry_point: Some(entry), compilation_options: Default::default(), targets: &[Some(format.into())] }),
             multiview_mask: None,
             cache: None,
         })
@@ -583,6 +622,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
                 w::BindGroupEntry { binding: 6, resource: w::BindingResource::TextureView(&waves) },
                 w::BindGroupEntry { binding: 7, resource: w::BindingResource::Sampler(&waves_sampler) },
                 w::BindGroupEntry { binding: 8, resource: w::BindingResource::TextureView(&ao_blur_view) },
+                w::BindGroupEntry { binding: 9, resource: w::BindingResource::Sampler(&scene_sampler) },
             ],
         })
     };
@@ -725,17 +765,17 @@ impl Gpu {
         if !cmds.is_empty() {
             let light = if shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
             // The occlusion made this batch (its world's camera known).
-            let ao_inv = world.camera.filter(|_| ssao_on() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
+            let ao_inv = world.camera.filter(|_| (ssao_on() || contact_on()) && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
             let mut sb = Vec::with_capacity(S_SIZE as usize);
             match &light {
                 Some((m, depth)) => {
                     floats(&mut sb, m);
                     floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
-                    words(&mut sb, &[1, ao_inv.is_some() as u32, 0, 0]);
+                    words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, 0]);
                 }
                 None => {
                     floats(&mut sb, &[0.0; 20]);
-                    words(&mut sb, &[0, ao_inv.is_some() as u32, 0, 0]);
+                    words(&mut sb, &[0, ao_inv.is_some() as u32 * ssao_on() as u32, 0, 0]);
                 }
             }
             self.queue.write_buffer(&self.s_buf, 0, &sb);
@@ -770,7 +810,13 @@ impl Gpu {
                 let mut ab = Vec::with_capacity(AO_SIZE as usize);
                 floats(&mut ab, &inv);
                 floats(&mut ab, &camera);
-                floats(&mut ab, &[radius, strength, 0.0, 0.0]);
+                floats(&mut ab, &[radius, if ssao_on() { strength } else { 0.0 }, 0.0, 0.0]);
+                // Towards the sun (the light's way turned), how far.
+                let to_sun = world.sun.map(|d| d.map(|x| -x)).filter(|d| d.iter().map(|x| x * x).sum::<f32>() > 1e-12).filter(|_| contact_on() && light.is_some());
+                let n = to_sun.map(|d| d.iter().map(|x| x * x).sum::<f32>().sqrt()).unwrap_or(1.0);
+                let d = to_sun.unwrap_or([0.0; 3]);
+                floats(&mut ab, &[d[0] / n, d[1] / n, d[2] / n, if to_sun.is_some() { contact_length() } else { 0.0 }]);
+                floats(&mut ab, &[0.0; 4]);
                 self.queue.write_buffer(&self.ao_buf, 0, &ab);
                 for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
                     let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
@@ -1599,7 +1645,7 @@ impl Layout {
 /// depth's size; then blurred 3x3 up to its size, weighted by the distance
 /// from the camera (edges kept).
 const AO_WGSL: &str = r#"
-struct A { inv: mat4x4f, cam: mat4x4f, p: vec4f }
+struct A { inv: mat4x4f, cam: mat4x4f, p: vec4f, sun: vec4f, pad: vec4f }
 @group(0) @binding(0) var<uniform> a: A;
 @group(0) @binding(1) var dep: texture_depth_2d;
 @group(0) @binding(2) var src: texture_2d<f32>;
@@ -1651,6 +1697,7 @@ fn far_at(t: vec2i) -> f32 {
 
 @fragment
 fn fs_ao(@builtin(position) fp: vec4f) -> @location(0) vec4f {
+    if (a.p.y == 0.0) { return vec4f(1.0); }
     let t = vec2i(fp.xy) * 2;
     let p = world_at(t);
     if (p.w == 0.0) { return vec4f(1.0); }
@@ -1686,11 +1733,60 @@ fn fs_ao(@builtin(position) fp: vec4f) -> @location(0) vec4f {
     return vec4f(clamp(1.0 - a.p.y * occ / 12.0 * 1.7, 0.0, 1.0), 0.0, 0.0, 1.0);
 }
 
+// A place's normal from its nearer neighbours (towards the camera).
+fn normal_at(t: vec2i, p: vec3f) -> vec3f {
+    let l = world_at(t - vec2i(1, 0));
+    let r = world_at(t + vec2i(1, 0));
+    let d = world_at(t - vec2i(0, 1));
+    let up = world_at(t + vec2i(0, 1));
+    let use_l = l.w != 0.0 && (r.w == 0.0 || distance(l.xyz, p) < distance(r.xyz, p));
+    let use_d = d.w != 0.0 && (up.w == 0.0 || distance(d.xyz, p) < distance(up.xyz, p));
+    let dx = select(r.xyz - p, p - l.xyz, use_l);
+    let dy = select(up.xyz - p, p - d.xyz, use_d);
+    var n = normalize(cross(dx, dy));
+    if (dot(n, eye() - p) < 0.0) { n = -n; }
+    return n;
+}
+
+// How much of the sun gets to a place past what's near it: from it
+// (lifted off its surface) towards the sun, 8 steps begun at a noise, the
+// first point behind what's drawn there (closer to the camera by more than
+// two of the depth's texels, by less than a thing's thickness) shades it,
+// less the further. Faces turned from the sun are the sun's own business.
+fn contact(t: vec2i, fp: vec2f) -> f32 {
+    let len = a.sun.w;
+    if (len == 0.0) { return 1.0; }
+    let p = world_at(t);
+    if (p.w == 0.0) { return 1.0; }
+    let n = normal_at(t, p.xyz);
+    if (dot(n, a.sun.xyz) <= 0.05) { return 1.0; }
+    let noise = fract(52.9829189 * fract(dot(fp, vec2f(0.06711056, 0.00583715))));
+    let s = vec2f(size());
+    let start = p.xyz + n * 3.0;
+    // The clip's coordinates are linear along the ray: its ends projected.
+    let c0 = a.cam * vec4f(start, 1.0);
+    let c1 = a.cam * vec4f(start + a.sun.xyz * len, 1.0);
+    for (var k = 0; k < 8; k++) {
+        let f = (f32(k) + noise) / 8.0;
+        let c = mix(c0, c1, f);
+        let nd = c.xy / c.w;
+        let uv = vec2f(nd.x * 0.5 + 0.5, 0.5 - nd.y * 0.5);
+        if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0))) { break; }
+        let d = far_at(vec2i(uv * s));
+        if (d == 0.0) { continue; }
+        let behind = c.w - d;
+        let bias = c.w * 2.5 / s.y;
+        if (behind > bias && behind < 32.0) { return mix(0.0, 1.0, f * f); }
+    }
+    return 1.0;
+}
+
 @fragment
 fn fs_blur(@builtin(position) fp: vec4f) -> @location(0) vec4f {
     let t = vec2i(fp.xy);
     let d0 = far_at(t);
     if (d0 == 0.0) { return vec4f(1.0); }
+    let cs = contact(t, fp.xy);
     let s = vec2i(textureDimensions(src));
     let c = t / 2;
     var sum = 0.0;
@@ -1705,8 +1801,8 @@ fn fs_blur(@builtin(position) fp: vec4f) -> @location(0) vec4f {
             wsum += wt;
         }
     }
-    if (wsum == 0.0) { return vec4f(1.0); }
-    return vec4f(sum / wsum, 0.0, 0.0, 1.0);
+    if (wsum == 0.0) { return vec4f(1.0, cs, 0.0, 1.0); }
+    return vec4f(sum / wsum, cs, 0.0, 1.0);
 }
 "#;
 
@@ -1754,6 +1850,7 @@ struct L { l: array<Light, 8> }
 @group(2) @binding(6) var wtex: texture_2d<f32>;
 @group(2) @binding(7) var wsamp: sampler;
 @group(2) @binding(8) var aot: texture_2d<f32>;
+@group(2) @binding(9) var aos: sampler;
 
 // How much of the sun reaches a point (1 all): the shadow map compared
 // at 9 places around it, each filtered (a soft edge).
@@ -1956,12 +2053,20 @@ fn ffp(i: Out) -> vec4f {
         ss = vec4f(mix(i.sn.rgb, i.s.rgb, f), i.s.a);
     }
     if ((u.ex.x & 8u) != 0u && sh.on.y != 0u) {
-        // The sky's light (all but the sun's) as much as gets here: the
-        // occlusion's place the world's (the draw's viewport).
-        let size = vec2i(textureDimensions(aot));
-        let at = vec2i((i.pos.xy - u.viewport.xy) / u.viewport.zw * vec2f(size));
-        let ao = textureLoad(aot, clamp(at, vec2i(0), size - 1), 0).r;
-        dd = vec4f(max(dd.rgb - i.dn.rgb * (1.0 - ao), vec3f(0.0)), dd.a);
+        // The occlusion's place the world's (the draw's viewport); read
+        // between its texels (softer).
+        let o = textureSampleLevel(aot, aos, (i.pos.xy - u.viewport.xy) / u.viewport.zw, 0.0);
+        if ((sh.on.y & 2u) != 0u && (u.ex.x & 1u) != 0u) {
+            // The sun's light (what the shadow map left) as much as a
+            // short way towards it is open, by the shadows' strength.
+            let c = 1.0 - (1.0 - o.g) * sh.params.z;
+            dd = vec4f(i.dn.rgb + (dd.rgb - i.dn.rgb) * c, dd.a);
+            ss = vec4f(i.sn.rgb + (ss.rgb - i.sn.rgb) * c, ss.a);
+        }
+        if ((sh.on.y & 1u) != 0u) {
+            // The sky's light (all but the sun's) as much as gets here.
+            dd = vec4f(max(dd.rgb - i.dn.rgb * (1.0 - o.r), vec3f(0.0)), dd.a);
+        }
     }
     var cur = dd;
     var tmp = vec4f(0.0);
@@ -2512,7 +2617,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     let key = PipeKey { water, ..key };
     // Ambient occlusion on the world's opaque things: the ground, doodads,
     // units, destructibles, buildings.
-    let ao = world && lit && key.zwrite && ssao_on() && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
+    let ao = world && lit && key.zwrite && (ssao_on() || contact_on()) && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's
     // reflections (4), ambient occlusion (8); the time in ms (its ripples).

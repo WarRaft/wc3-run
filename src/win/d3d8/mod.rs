@@ -16,10 +16,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Shadows of our own (the sun's shadow map): the game's then off.
 /// The map's `[graphics]` (`war3map.bni`): its shadows, their strength.
-pub fn set_map_graphics(shadows: Option<bool>, strength: Option<f32>, reflections: Option<bool>, ssao: Option<bool>) {
-    gpu::set_map_graphics(shadows, strength);
-    gpu::set_map_reflections(reflections);
-    gpu::set_map_ssao(ssao);
+pub use gpu::{MapGraphics, CONTACT_LENGTH};
+
+pub fn set_map_graphics(g: &MapGraphics) {
+    gpu::set_map_graphics(g);
 }
 
 pub fn own_shadows() -> bool {
