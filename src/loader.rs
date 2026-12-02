@@ -133,6 +133,10 @@ impl Loader {
         if let Some(m) = self.modules.iter().find(|m| m.name == name) {
             return Ok(Some(m.base));
         }
+        // Miles is ours (win/mss32.rs) unless WC3RUN_MILES=1.
+        if name.eq_ignore_ascii_case("mss32.dll") && !std::env::var("WC3RUN_MILES").is_ok_and(|v| v == "1") {
+            return Ok(None);
+        }
         let Some(path) = self.find_file(name) else { return Ok(None) };
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let pe = pe::parse(&bytes).map_err(|e| format!("{name}: {e}"))?;

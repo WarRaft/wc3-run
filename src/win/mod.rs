@@ -13,6 +13,7 @@ pub mod window;
 pub mod fs;
 pub mod heap;
 mod kernel32;
+mod mss32;
 pub mod msvcr80;
 pub mod opengl32;
 pub mod sync;
@@ -70,6 +71,7 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
         "opengl32" => opengl32::get(name),
         "wsock32" | "ws2_32" | "mswsock" => wsock32::get(name),
         "imm32" => imm32::get(name),
+        "mss32" => mss32::get(name),
         "d3d8" => d3d8::get(name),
         // No sound yet: DSERR_NODRIVER.
         "dsound" if name == "DirectSoundCreate" => stdcall(3, |_| 0x8878_0078),

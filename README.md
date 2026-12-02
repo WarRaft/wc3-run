@@ -95,7 +95,8 @@ without touching the rest.
      `f2xm1` of -0; macOS gives a thread with LDT segments the full thread
      state (the float state 32 bytes on). Three replays (two AI games, a
      chat one), about 50 million instructions, up to 33,000 addresses a run:
-     nothing differs but Miles' mp3 decoder's thread, which runs the x87
+     nothing differs but Miles' mp3 decoder's thread (Miles now ours, not
+     emulated), which ran the x87
      with 64-bit precision (its last bits: doubles hold 53; sound only,
      no lockstep). It checks the paths the game takes while sampled, not
      every branch: the next part is every instruction form Game.dll has
@@ -247,14 +248,24 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    machine gives (190 frames a second here, uncapped as the game is on
    Windows). Scripts (`WC3RUN_SCRIPT`) take times as well as frames
    (`7000ms:key 53`): menus come after seconds, not after a frame count.
-   **Sound**: DirectSound says there's
-   none, so Miles plays through waveOut (`win/sound.rs`): its PCM buffers
-   (44.1 kHz) queued and read where they are by the host's audio output
-   (cpal, CoreAudio), resampled to the device's rate, handed back as
-   Windows does (WHDR_DONE, then `WOM_DONE` from a guest thread of its
-   own). Miles names its threads with MSVC's debugger exception
-   (`RaiseException(0x406D1388)`): with no debugger the raiser's own
-   `__except` takes it, so it just returns. Inactive, the game sleeps 50 ms a frame
+   **Sound**: Miles (6.1d) is ours (`win/mss32.rs`): the 110 functions
+   Game.dll imports, as it uses them (traced through the real one): music
+   and ambient loops as streams read by the game's file callbacks (Storm's)
+   and decoded as they play, 2D samples as file images, 3D samples as the
+   game's PCM, volume by distance and pan by direction from the listener,
+   mixed to the host's output (cpal) with the ends' callbacks from a guest
+   thread of ours. Decoding is symphonia's (mp3, wav with IMA ADPCM, ogg
+   vorbis, flac). Not yet: MIDI, which is the tilesets' ambient day and
+   night sounds (`UI\SoundInfo\MIDISounds.slk`: MIDI over DLS banks; said
+   as an error the first time), EAX, Doppler. Under the emulator the
+   menu runs a fifth faster without Miles' mixing and mp3 decoding.
+   `WC3RUN_MILES=1` loads the real one, which plays through waveOut
+   (`win/sound.rs`, DirectSound saying there's none): its PCM buffers
+   queued and read where they are by cpal, handed back as Windows does
+   (WHDR_DONE, then `WOM_DONE` from a guest thread of its own); it names
+   its threads with MSVC's debugger exception (`RaiseException(0x406D1388)`):
+   with no debugger the raiser's own `__except` takes it, so it just
+   returns. Inactive, the game sleeps 50 ms a frame
    (`Sleep(50)`: 12 to 19 frames a second; its message pump's, back at
    Game.dll +0x6c68e8), but not while a map loads (from its file opened to
    the first frame drawing a world in perspective): a melee map took 12 s
