@@ -674,6 +674,17 @@ textures, lights).
   frame at Retina (Wild Forest's lake: 77 FPS without, 69 with; at half
   the picture it was 3.4 ms). RenderEdge's (a D3D8-to-9 renderer for
   1.26a) is the same idea.
+- **Alpha to coverage** (done; `WC3RUN_A2C=0` cuts as the game does,
+  off without MSAA). The alpha test cuts leaves, grass, fences, a
+  unit's cape at a pixel's centre, and MSAA, which smooths a triangle's
+  edges, can't smooth that cut: trees had stairs where they meet the
+  ground. A world draw tested to pass alpha at or above a high
+  reference (the models' layers: 192; the ground's 4 are left), not
+  blended or blended by its alpha with depth written, gets its alpha as
+  the pixel's coverage instead (`alpha_to_coverage`, its blending off):
+  the shader makes it `(a - ref) / fwidth(a) + 0.5`, the edge a pixel
+  wide, so the inside stays solid and the edge covers 0 to 4 samples.
+  No pass of its own; the pipeline key has it (`a2c`, `u.ex.x & 16`).
 - **Contact shadows** (done; with our shadows; `WC3RUN_CONTACT=0` or the
   map's `[graphics] contact_shadows=0` off; how far they look,
   `contact_shadow_length=`, 8 to 64 world units, 32 by default,

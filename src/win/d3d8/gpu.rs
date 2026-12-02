@@ -184,6 +184,13 @@ fn shadow_strength() -> f32 {
 
 /// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
 /// the GPU hasn't them).
+/// Alpha to coverage on the alpha-tested (`WC3RUN_A2C=0`: cut as the game
+/// does), with more than one sample.
+fn a2c_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WC3RUN_A2C").map(|v| v != "0").unwrap_or(true)) && msaa_wanted() > 1
+}
+
 fn msaa_wanted() -> u32 {
     std::env::var("WC3RUN_MSAA").ok().and_then(|v| v.parse().ok()).unwrap_or(4)
 }
@@ -225,6 +232,9 @@ struct PipeKey {
     wire: bool,
     /// The water's fragment shader (`fs_water`: its reflections).
     water: bool,
+    /// Alpha to coverage: the alpha test's edge spread over the pixel's
+    /// samples (`ffp`, `u.ex.x & 16`).
+    a2c: bool,
 }
 
 /// What a caster's pipeline in the shadow pass fixes.
@@ -1141,7 +1151,7 @@ impl Gpu {
                 stencil: Default::default(),
                 bias: w::DepthBiasState { constant: -(k.bias as i32), slope_scale: 0.0, clamp: 0.0 },
             }),
-            multisample: w::MultisampleState { count: self.samples, ..Default::default() },
+            multisample: w::MultisampleState { count: self.samples, alpha_to_coverage_enabled: k.a2c && self.samples > 1, ..Default::default() },
             fragment: Some(w::FragmentState {
                 module: &module,
                 entry_point: Some(if k.water { "fs_water" } else { "fs" }),
@@ -2093,6 +2103,14 @@ fn ffp(i: Out) -> vec4f {
         f = clamp(f, 0.0, 1.0);
         cur = vec4f(mix(u.fog_color.rgb, cur.rgb, f), cur.a);
     }
+    if ((u.flags.x & 32u) != 0u && (u.ex.x & 16u) != 0u) {
+        // Alpha to coverage: the alpha around the reference spread over
+        // a pixel's width (the edge where the test would cut it, the
+        // samples covered by how far in).
+        let r = f32((u.flags.y >> 8u) & 255u) / 255.0;
+        let w = max(fwidth(cur.a), 1e-4);
+        return vec4f(cur.rgb, clamp((cur.a - r) / w + 0.5, 0.0, 1.0));
+    }
     if ((u.flags.x & 32u) != 0u) {
         let av = u32(round(clamp(cur.a, 0.0, 1.0) * 255.0));
         let r = (u.flags.y >> 8u) & 255u;
@@ -2534,6 +2552,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         mask: rs(168) as u8,
         wire: rs(8) == 2,
         water: false,
+        a2c: false,
     };
     let wv = device::mul(&d.world, &d.view);
     let wvp = device::mul(&wv, &d.proj);
@@ -2614,19 +2633,29 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // Reflections over it: blended as the game's water is (its alpha over
     // what's there), no depth written.
     let water = world && water_on() && crate::game::stages::is(crate::game::stages::Stage::Water) && !key.zwrite && key.blend[..3] == [1, 5, 6];
-    let key = PipeKey { water, ..key };
+    // Leaves, grass, fences: the world's alpha-tested (passing what's at
+    // least as opaque as a high reference: the models' "transparent"
+    // layers, 192), not blended or blended over what's there by their
+    // alpha with depth written (those layers too), on a multisampled
+    // picture: their edges by coverage, not cut, unblended (the alpha
+    // once, as coverage). The ground's layers (a reference of 4, blended)
+    // aren't.
+    let a2c = world && a2c_on() && rs(15) != 0 && matches!(rs(25), 5 | 7) && rs(24) >= 128 && (rs(27) == 0 || (key.zwrite && rs(19) == 5 && rs(20) == 6)) && !water;
+    let blend = if a2c { [0, key.blend[1], key.blend[2], key.blend[3]] } else { key.blend };
+    let key = PipeKey { water, a2c, blend, ..key };
     // Ambient occlusion on the world's opaque things: the ground, doodads,
     // units, destructibles, buildings.
     let ao = world && lit && key.zwrite && (ssao_on() || contact_on()) && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's
-    // reflections (4), ambient occlusion (8); the time in ms (its ripples).
+    // reflections (4), ambient occlusion (8), alpha to coverage (16); the
+    // time in ms (its ripples).
     static START: OnceLock<std::time::Instant> = OnceLock::new();
     let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
     // The water: the projection's _33 and _43 (the depth buffer's values to
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3, if water { ms } else { 0 }, a, b]);
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4, if water { ms } else { 0 }, a, b]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::new();
     if lit {
