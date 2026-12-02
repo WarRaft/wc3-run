@@ -238,25 +238,44 @@ fn storm_diff_one(dll: &Path, path: &Path) -> Result<(), String> {
 
 fn replay_info(path: &Path) -> Result<(), String> {
     let b = std::fs::read(path).map_err(|e| e.to_string())?;
-    let r = wc3_run::replay::parse(&b)?;
-    let sums = r.turns.iter().filter(|t| t.checksum.is_some()).count();
+    let r = w3g_rs::parse(&b).map_err(|e| e.to_string())?;
+    // Each turn: its time from the start, its actions' bytes, the checksum
+    // recorded after it.
+    let mut turns: Vec<(u64, usize, Option<u32>)> = Vec::new();
+    let mut time = 0u64;
+    for rec in &r.records {
+        match rec {
+            w3g_rs::Record::Turn { time: t, commands, .. } => {
+                time += *t as u64;
+                let actions = commands.iter().map(|c| w3g_rs::actions::write(&c.actions).map_or(0, |a| a.len())).sum();
+                turns.push((time, actions, None));
+            }
+            w3g_rs::Record::Checksum(c) => {
+                if let Some(t) = turns.last_mut() {
+                    t.2 = Some(*c);
+                }
+            }
+            _ => {}
+        }
+    }
+    let players: Vec<(u8, &str)> = r.players.iter().map(|p| (p.id, p.name.as_str())).collect();
     println!(
         "{} 1.{} build {}, {} ms; game {:?} hosted by {}; players {:?}; seed {:#x}; {} turns, {} checksums",
-        if r.expansion { "TFT" } else { "RoC" },
+        if r.product.0 == *b"W3XP" { "TFT" } else { "RoC" },
         r.version,
         r.build,
-        r.length_ms,
-        r.game_name,
-        r.host,
-        r.players,
+        r.length,
+        r.game,
+        players[0].1,
+        players,
         r.seed,
-        r.turns.len(),
-        sums
+        turns.len(),
+        turns.iter().filter(|t| t.2.is_some()).count()
     );
     // WC3RUN_TURNS=a..b: those turns (from 1).
     let (a, b) = std::env::var("WC3RUN_TURNS").ok().and_then(|v| v.split_once("..").and_then(|(a, b)| Some((a.parse().ok()?, b.parse().ok()?)))).unwrap_or((1, 5));
-    for (i, t) in r.turns.iter().enumerate().skip(a - 1).take(b + 1 - a) {
-        println!("  turn {}: {} ms, {} bytes of actions, checksum {:#010x}", i + 1, t.time_ms, t.actions, t.checksum.unwrap_or(0));
+    for (i, t) in turns.iter().enumerate().skip(a - 1).take(b + 1 - a) {
+        println!("  turn {}: {} ms, {} bytes of actions, checksum {:#010x}", i + 1, t.0, t.1, t.2.unwrap_or(0));
     }
     Ok(())
 }

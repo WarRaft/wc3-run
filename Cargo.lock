@@ -2484,6 +2484,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "w3g-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "flate2",
+ "parser-rs",
+]
+
+[[package]]
 name = "walkdir"
 version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2666,7 +2675,6 @@ dependencies = [
  "cpal",
  "crc32fast",
  "env_logger",
- "flate2",
  "iced-x86",
  "libc",
  "log",
@@ -2677,6 +2685,7 @@ dependencies = [
  "serde_json",
  "storm-rs",
  "toml",
+ "w3g-rs",
  "wgpu",
  "winit",
 ]

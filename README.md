@@ -265,7 +265,7 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    puts the second client's elsewhere. Next: against a client on Windows
    (or Wine) on another machine.
 6. **Replays** — done: the desync check. A replay (`.w3g`, `wc3-run
-   replay <file>` reads it: `replay.rs`) holds each turn's actions and the
+   replay <file>` reads it with [w3g-rs](../w3g-rs)) holds each turn's actions and the
    checksum of the game's state its recorder computed after it (block
    0x22). Played back here with `WC3RUN_DESYNC=1` (`-loadfile
    Replay\\X.w3g`), the game's own checksum is computed each turn and
