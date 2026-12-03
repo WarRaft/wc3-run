@@ -15,10 +15,10 @@ use super::exec::{read, write, CF, OF, PF, ZF};
 use super::{State, EAX};
 use iced_x86::{Instruction, Mnemonic, OpKind, Register};
 
-const C0: u16 = 0x100;
-const C1: u16 = 0x200;
-const C2: u16 = 0x400;
-const C3: u16 = 0x4000;
+pub(super) const C0: u16 = 0x100;
+pub(super) const C1: u16 = 0x200;
+pub(super) const C2: u16 = 0x400;
+pub(super) const C3: u16 = 0x4000;
 /// The invalid operation's and the stack fault's exception bits.
 const IE: u16 = 0x1;
 const SF: u16 = 0x40;
@@ -41,6 +41,13 @@ pub struct Fpu {
     /// The MMX registers (`mmx`).
     pub mm: [u64; 8],
 }
+
+/// Where the x87's registers are, for compiled code.
+pub const OFF_ST: usize = std::mem::offset_of!(Fpu, st);
+pub const OFF_TOP: usize = std::mem::offset_of!(Fpu, top);
+pub const OFF_EMPTY: usize = std::mem::offset_of!(Fpu, empty);
+pub const OFF_CW: usize = std::mem::offset_of!(Fpu, cw);
+pub const OFF_SW: usize = std::mem::offset_of!(Fpu, sw);
 
 impl Default for Fpu {
     /// As `fninit` leaves it.

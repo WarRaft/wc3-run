@@ -24,7 +24,7 @@
 use super::exec::{self, AF, CF, DF, OF, PF, SF, ZF};
 use super::fpu;
 use super::{State, CODE};
-use cranelift_codegen::ir::condcodes::IntCC;
+use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::{types, AbiParam, InstBuilder, MemFlagsData, Signature, Value};
 use cranelift_codegen::settings::{self, Configurable};
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext, Variable};
@@ -144,8 +144,12 @@ unsafe extern "C" fn x87_exchange(s: *mut State, i: u32) {
 unsafe extern "C" fn x87_sign(s: *mut State, abs: u32) {
     unsafe { fpu::sign(&mut (*s).fpu, abs != 0) }
 }
-unsafe extern "C" fn x87_status(s: *mut State) -> u32 {
-    unsafe { (*s).fpu.sw() as u32 }
+
+/// An argument of the interpreter's x87 function: a value, a number.
+#[derive(Clone, Copy)]
+enum Arg {
+    V(Value),
+    K(u32),
 }
 
 /// A memory operand of the x87's: a float, a double, a 16- or 32-bit integer.
@@ -169,7 +173,7 @@ enum X87 {
     ArithSt(u32, u32, u32, bool),
     Compare(Real, u32),
     CompareSt(u32, u32),
-    CompareZero,
+    CompareZero(u32),
     Exchange(u32),
     Sign(bool),
     Status,
@@ -211,7 +215,7 @@ fn x87(ins: &Instruction) -> Option<X87> {
         M::Fcom | M::Fcomp | M::Fucom | M::Fucomp | M::Ficom | M::Ficomp if mem => X87::Compare(real(matches!(m, M::Ficom | M::Ficomp))?, fpu::compare_pops(m)),
         M::Fcompp | M::Fucompp => X87::CompareSt(1, 2),
         M::Fcom | M::Fcomp | M::Fucom | M::Fucomp => X87::CompareSt(if n == 0 { 1 } else { st(n - 1) }, fpu::compare_pops(m)),
-        M::Ftst => X87::CompareZero,
+        M::Ftst => X87::CompareZero(0),
         M::Fxch => X87::Exchange(st(n - 1)),
         M::Fchs | M::Fabs => X87::Sign(m == M::Fabs),
         M::Fnstsw | M::Fstsw if !mem && ins.op_register(0) == Register::AX => X87::Status,
@@ -855,23 +859,19 @@ impl<'a> Translator<'a> {
     }
 
     /// A call of an x87 operation (`f`) with the state and `args` (their
-    /// types as given); its result if `ret`.
-    fn call(&mut self, f: *const (), args: &[Value], ret: bool) -> Option<Value> {
+    /// types as given).
+    fn call(&mut self, f: *const (), args: &[Value]) {
         let mut sig = Signature::new(self.b.func.signature.call_conv);
         sig.params.push(AbiParam::new(self.ptr));
         for &a in args {
             let t = self.b.func.dfg.value_type(a);
             sig.params.push(AbiParam::new(t));
         }
-        if ret {
-            sig.returns.push(AbiParam::new(types::I32));
-        }
         let sig = self.b.import_signature(sig);
         let f = self.b.ins().iconst(self.ptr, f as usize as i64);
         let mut all = vec![self.st];
         all.extend_from_slice(args);
-        let call = self.b.ins().call_indirect(sig, f, &all);
-        ret.then(|| self.b.inst_results(call)[0])
+        self.b.ins().call_indirect(sig, f, &all);
     }
 
     fn real(&mut self, ins: &Instruction, r: Real) -> Value {
@@ -894,65 +894,338 @@ impl<'a> Translator<'a> {
         }
     }
 
-    /// An x87 instruction: its operands made ready, its operation called
-    /// (the general registers aren't the x87's: they stay in variables).
+    // The x87 in compiled code: its registers read and written where they
+    // are (the state), each instruction done in place when it can't fault
+    // and rounds to nearest (the usual), else by the interpreter's function.
+
+    fn fpu_at(&self, off: usize) -> i32 {
+        (std::mem::offset_of!(State, fpu) + off) as i32
+    }
+
+    fn fpu_load(&mut self, t: types::Type, off: usize) -> Value {
+        let off = self.fpu_at(off);
+        self.b.ins().load(t, MemFlagsData::trusted(), self.st, off)
+    }
+
+    /// TOP and the empty registers' bits.
+    fn x87_stack(&mut self) -> (Value, Value) {
+        let top = self.fpu_load(types::I32, fpu::OFF_TOP);
+        let off = self.fpu_at(fpu::OFF_EMPTY);
+        let empty = self.b.ins().uload8(types::I32, MemFlagsData::trusted(), self.st, off);
+        (top, empty)
+    }
+
+    /// ST(i)'s physical register.
+    fn phys(&mut self, top: Value, i: u32) -> Value {
+        let p = self.b.ins().iadd_imm_s(top, i as i64);
+        self.b.ins().band_imm_s(p, 7)
+    }
+
+    /// Whether physical register `p` is empty (1) or not (0).
+    fn empty_bit(&mut self, empty: Value, p: Value) -> Value {
+        let e = self.b.ins().ushr(empty, p);
+        self.b.ins().band_imm_s(e, 1)
+    }
+
+    fn full(&mut self, empty: Value, p: Value) -> Value {
+        let e = self.empty_bit(empty, p);
+        self.b.ins().icmp_imm_s(IntCC::Equal, e, 0)
+    }
+
+    fn st_addr(&mut self, p: Value) -> Value {
+        let p = self.b.ins().uextend(self.ptr, p);
+        let p = self.b.ins().ishl_imm_u(p, 3);
+        self.b.ins().iadd(self.st, p)
+    }
+
+    fn st_load(&mut self, p: Value) -> Value {
+        let a = self.st_addr(p);
+        let off = self.fpu_at(fpu::OFF_ST);
+        self.b.ins().load(types::F64, MemFlagsData::trusted(), a, off)
+    }
+
+    /// Physical register `p` set to `v`, made not empty (`empty` updated).
+    fn st_store(&mut self, p: Value, v: Value, empty: Value) -> Value {
+        let a = self.st_addr(p);
+        let off = self.fpu_at(fpu::OFF_ST);
+        self.b.ins().store(MemFlagsData::trusted(), v, a, off);
+        let one = self.iconst(1);
+        let bit = self.b.ins().ishl(one, p);
+        let bit = self.b.ins().bnot(bit);
+        self.b.ins().band(empty, bit)
+    }
+
+    /// `n` pops: their registers made empty, TOP moved; both stored.
+    fn x87_put(&mut self, top: Value, empty: Value, pops: u32) {
+        let mut empty = empty;
+        for k in 0..pops {
+            let p = self.phys(top, k);
+            let one = self.iconst(1);
+            let bit = self.b.ins().ishl(one, p);
+            empty = self.b.ins().bor(empty, bit);
+        }
+        let top = self.phys(top, pops);
+        let off = self.fpu_at(fpu::OFF_TOP);
+        self.b.ins().store(MemFlagsData::trusted(), top, self.st, off);
+        let off = self.fpu_at(fpu::OFF_EMPTY);
+        self.b.ins().istore8(MemFlagsData::trusted(), empty, self.st, off);
+    }
+
+    fn and(&mut self, a: Value, b: Value) -> Value {
+        self.b.ins().band(a, b)
+    }
+
+    /// The control word rounding to nearest; its precision 24 bits.
+    fn x87_control(&mut self) -> (Value, Value) {
+        let cw = self.fpu_load(types::I16, fpu::OFF_CW);
+        let cw = self.b.ins().uextend(types::I32, cw);
+        let rc = self.b.ins().band_imm_s(cw, 0xC00);
+        let nearest = self.b.ins().icmp_imm_s(IntCC::Equal, rc, 0);
+        let pc = self.b.ins().band_imm_s(cw, 0x300);
+        let single = self.b.ins().icmp_imm_s(IntCC::Equal, pc, 0);
+        (nearest, single)
+    }
+
+    /// Whether a double's mantissa fits in 24 bits.
+    fn fits(&mut self, v: Value) -> Value {
+        let bits = self.b.ins().bitcast(types::I64, MemFlagsData::new(), v);
+        let low = self.b.ins().band_imm_s(bits, (1 << 29) - 1);
+        self.b.ins().icmp_imm_s(IntCC::Equal, low, 0)
+    }
+
+    /// `a op b` ([`fpu::arith_number`]) as the x87 gives it, rounding to
+    /// nearest (`fpu.rs`'s `arith`'s short way): the result and whether
+    /// it's that (else the interpreter's function is called).
+    fn x87_arith(&mut self, op: u32, a: Value, b: Value) -> (Value, Value) {
+        let (nearest, single) = self.x87_control();
+        let (x, y) = if op == 2 || op == 5 { (b, a) } else { (a, b) };
+        let r = match op {
+            0 => self.b.ins().fadd(x, y),
+            1 | 2 => self.b.ins().fsub(x, y),
+            3 => self.b.ins().fmul(x, y),
+            _ => self.b.ins().fdiv(x, y),
+        };
+        // At 24 bits: the operands of 24 bits, the result a float's normal
+        // range (or 0) as the float rounding gives it.
+        let (fa, fb) = (self.fits(a), self.fits(b));
+        let both = self.and(fa, fb);
+        let f = self.b.ins().fdemote(types::F32, r);
+        let r24 = self.b.ins().fpromote(types::F64, f);
+        let m = self.b.ins().fabs(r24);
+        let low = self.b.ins().f64const(f32::MIN_POSITIVE as f64);
+        let high = self.b.ins().f64const(f32::MAX as f64);
+        let above = self.b.ins().fcmp(FloatCC::GreaterThanOrEqual, m, low);
+        let below = self.b.ins().fcmp(FloatCC::LessThanOrEqual, m, high);
+        let normal = self.and(above, below);
+        let zero = self.b.ins().f64const(0.0);
+        let zero = self.b.ins().fcmp(FloatCC::Equal, r, zero);
+        let range = self.b.ins().bor(normal, zero);
+        let ok24 = self.and(both, range);
+        let one = self.b.ins().iconst(types::I8, 1);
+        let ok = self.b.ins().select(single, ok24, one);
+        let ok = self.and(ok, nearest);
+        let r = self.b.ins().select(single, r24, r);
+        (r, ok)
+    }
+
+    /// The condition bits of ST(0) compared with `b`, in the status word.
+    fn x87_compare(&mut self, a: Value, b: Value) {
+        let uno = self.b.ins().fcmp(FloatCC::Unordered, a, b);
+        let gt = self.b.ins().fcmp(FloatCC::GreaterThan, a, b);
+        let lt = self.b.ins().fcmp(FloatCC::LessThan, a, b);
+        let (c0, c3, c320) = (self.iconst(fpu::C0 as u32), self.iconst(fpu::C3 as u32), self.iconst((fpu::C3 | fpu::C2 | fpu::C0) as u32));
+        let zero = self.iconst(0);
+        let c = self.b.ins().select(lt, c0, c3);
+        let c = self.b.ins().select(gt, zero, c);
+        let c = self.b.ins().select(uno, c320, c);
+        let sw = self.fpu_load(types::I16, fpu::OFF_SW);
+        let sw = self.b.ins().uextend(types::I32, sw);
+        let sw = self.b.ins().band_imm_s(sw, !((fpu::C3 | fpu::C2 | fpu::C1 | fpu::C0) as i64));
+        let sw = self.b.ins().bor(sw, c);
+        let off = self.fpu_at(fpu::OFF_SW);
+        self.b.ins().istore16(MemFlagsData::trusted(), sw, self.st, off);
+    }
+
+    /// Two ways on `ok`: the first switched to, the second (the
+    /// interpreter's function) and the join given.
+    fn guarded(&mut self, ok: Value) -> (cranelift_codegen::ir::Block, cranelift_codegen::ir::Block) {
+        let (fast, slow, done) = (self.b.create_block(), self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(ok, fast, &[], slow, &[]);
+        self.b.switch_to_block(fast);
+        (slow, done)
+    }
+
+    /// The slow way (`call` of `f` with `args`, values made before the
+    /// two ways or numbers), then the join.
+    fn slow(&mut self, (slow, done): (cranelift_codegen::ir::Block, cranelift_codegen::ir::Block), f: *const (), args: &[Arg]) {
+        self.b.ins().jump(done, &[]);
+        self.b.switch_to_block(slow);
+        let args: Vec<Value> = args
+            .iter()
+            .map(|&a| match a {
+                Arg::V(v) => v,
+                Arg::K(k) => self.iconst(k),
+            })
+            .collect();
+        self.call(f, &args);
+        self.b.ins().jump(done, &[]);
+        self.b.switch_to_block(done);
+    }
+
+    /// A push of `v` (the register below TOP empty), or `f` called.
+    fn x87_push(&mut self, v: Value, f: *const (), args: &[Arg], also: Option<Value>) {
+        let (top, empty) = self.x87_stack();
+        let p = self.phys(top, 7);
+        let free = self.empty_bit(empty, p);
+        let free = self.b.ins().icmp_imm_s(IntCC::NotEqual, free, 0);
+        let ok = if let Some(o) = also { self.and(free, o) } else { free };
+        let ways = self.guarded(ok);
+        let empty = self.st_store(p, v, empty);
+        self.x87_put(p, empty, 0);
+        self.slow(ways, f, args);
+    }
+
+    /// An x87 instruction: done in place, else its operands made ready and
+    /// its operation called (the general registers aren't the x87's: they
+    /// stay in variables).
     fn x87(&mut self, ins: &Instruction, x: X87) {
-        let c = |t: &mut Self, v: u32| t.iconst(v);
         match x {
             X87::Load(r) => {
                 let v = self.real(ins, r);
-                self.call(x87_push as *const (), &[v], false);
+                self.x87_push(v, x87_push as *const (), &[Arg::V(v)], None);
             }
             X87::LoadSt(i) => {
-                let i = c(self, i);
-                self.call(x87_load_st as *const (), &[i], false);
+                let (top, empty) = self.x87_stack();
+                let p = self.phys(top, i);
+                let ok = self.full(empty, p);
+                let v = self.st_load(p);
+                self.x87_push(v, x87_load_st as *const (), &[Arg::K(i)], Some(ok));
             }
             X87::LoadConst(v) => {
                 let v = self.b.ins().f64const(v);
-                self.call(x87_push as *const (), &[v], false);
+                self.x87_push(v, x87_push as *const (), &[Arg::V(v)], None);
             }
             X87::Store(r, pop) => {
                 let a = self.address(ins);
-                let pop = c(self, pop as u32);
-                let f = if matches!(r, Real::F32) { x87_store_f32 as *const () } else { x87_store_f64 as *const () };
-                self.call(f, &[a, pop], false);
+                let (top, empty) = self.x87_stack();
+                let p = self.phys(top, 0);
+                let mut ok = self.full(empty, p);
+                let f32 = matches!(r, Real::F32);
+                if f32 {
+                    let (nearest, _) = self.x87_control();
+                    ok = self.and(ok, nearest);
+                }
+                let ways = self.guarded(ok);
+                let v = self.st_load(p);
+                if f32 {
+                    let f = self.b.ins().fdemote(types::F32, v);
+                    let bits = self.b.ins().bitcast(types::I32, MemFlagsData::new(), f);
+                    self.write(a, 4, bits);
+                } else {
+                    // A signaling NaN stored quiet.
+                    let bits = self.b.ins().bitcast(types::I64, MemFlagsData::new(), v);
+                    let quiet = self.b.ins().bor_imm_s(bits, 1 << 51);
+                    let nan = self.b.ins().fcmp(FloatCC::Unordered, v, v);
+                    let bits = self.b.ins().select(nan, quiet, bits);
+                    self.write(a, 8, bits);
+                }
+                if pop {
+                    self.x87_put(top, empty, 1);
+                }
+                let f = if f32 { x87_store_f32 as *const () } else { x87_store_f64 as *const () };
+                self.slow(ways, f, &[Arg::V(a), Arg::K(pop as u32)]);
             }
             X87::StoreSt(i, pop) => {
-                let (i, pop) = (c(self, i), c(self, pop as u32));
-                self.call(x87_store_st as *const (), &[i, pop], false);
+                let (top, empty) = self.x87_stack();
+                let p0 = self.phys(top, 0);
+                let ok = self.full(empty, p0);
+                let ways = self.guarded(ok);
+                let v = self.st_load(p0);
+                let p = self.phys(top, i);
+                let empty2 = self.st_store(p, v, empty);
+                self.x87_put(top, empty2, pop as u32);
+                self.slow(ways, x87_store_st as *const (), &[Arg::K(i), Arg::K(pop as u32)]);
             }
             X87::Arith(op, r) => {
                 let b = self.real(ins, r);
-                let (op, zero) = (c(self, op), c(self, 0));
-                self.call(x87_arith as *const (), &[op, zero, b, zero], false);
+                let (top, empty) = self.x87_stack();
+                let p = self.phys(top, 0);
+                let full = self.full(empty, p);
+                let a = self.st_load(p);
+                let (v, ok) = self.x87_arith(op, a, b);
+                let ok = self.and(ok, full);
+                let ways = self.guarded(ok);
+                self.st_store(p, v, empty);
+                self.slow(ways, x87_arith as *const (), &[Arg::K(op), Arg::K(0), Arg::V(b), Arg::K(0)]);
             }
             X87::ArithSt(op, d, i, pop) => {
-                let (op, d, i, pop) = (c(self, op), c(self, d), c(self, i), c(self, pop as u32));
-                self.call(x87_arith_st as *const (), &[op, d, i, pop], false);
+                let (top, empty) = self.x87_stack();
+                let (pd, pi) = (self.phys(top, d), self.phys(top, i));
+                let (fd, fi) = (self.full(empty, pd), self.full(empty, pi));
+                let (a, b) = (self.st_load(pd), self.st_load(pi));
+                let (v, ok) = self.x87_arith(op, a, b);
+                let ok = self.and(ok, fd);
+                let ok = self.and(ok, fi);
+                let ways = self.guarded(ok);
+                let empty2 = self.st_store(pd, v, empty);
+                if pop {
+                    self.x87_put(top, empty2, 1);
+                }
+                self.slow(ways, x87_arith_st as *const (), &[Arg::K(op), Arg::K(d), Arg::K(i), Arg::K(pop as u32)]);
             }
-            X87::Compare(r, pops) => {
-                let b = self.real(ins, r);
-                let pops = c(self, pops);
-                self.call(x87_compare as *const (), &[b, pops], false);
-            }
-            X87::CompareSt(i, pops) => {
-                let (i, pops) = (c(self, i), c(self, pops));
-                self.call(x87_compare_st as *const (), &[i, pops], false);
-            }
-            X87::CompareZero => {
-                let (b, pops) = (self.b.ins().f64const(0.0), c(self, 0));
-                self.call(x87_compare as *const (), &[b, pops], false);
+            X87::Compare(_, pops) | X87::CompareSt(_, pops) | X87::CompareZero(pops) => {
+                let (top, empty) = self.x87_stack();
+                let p = self.phys(top, 0);
+                let mut ok = self.full(empty, p);
+                let a = self.st_load(p);
+                let b = match x {
+                    X87::Compare(r, _) => self.real(ins, r),
+                    X87::CompareSt(i, _) => {
+                        let pi = self.phys(top, i);
+                        let fi = self.full(empty, pi);
+                        ok = self.and(ok, fi);
+                        self.st_load(pi)
+                    }
+                    _ => self.b.ins().f64const(0.0),
+                };
+                let ways = self.guarded(ok);
+                self.x87_compare(a, b);
+                if pops > 0 {
+                    self.x87_put(top, empty, pops);
+                }
+                match x {
+                    X87::CompareSt(i, _) => self.slow(ways, x87_compare_st as *const (), &[Arg::K(i), Arg::K(pops)]),
+                    _ => self.slow(ways, x87_compare as *const (), &[Arg::V(b), Arg::K(pops)]),
+                }
             }
             X87::Exchange(i) => {
-                let i = c(self, i);
-                self.call(x87_exchange as *const (), &[i], false);
+                let (top, empty) = self.x87_stack();
+                let (p0, pi) = (self.phys(top, 0), self.phys(top, i));
+                let (f0, fi) = (self.full(empty, p0), self.full(empty, pi));
+                let ok = self.and(f0, fi);
+                let (a, b) = (self.st_load(p0), self.st_load(pi));
+                let ways = self.guarded(ok);
+                self.st_store(p0, b, empty);
+                self.st_store(pi, a, empty);
+                self.slow(ways, x87_exchange as *const (), &[Arg::K(i)]);
             }
             X87::Sign(abs) => {
-                let abs = c(self, abs as u32);
-                self.call(x87_sign as *const (), &[abs], false);
+                let (top, empty) = self.x87_stack();
+                let p = self.phys(top, 0);
+                let ok = self.full(empty, p);
+                let v = self.st_load(p);
+                let ways = self.guarded(ok);
+                let v = if abs { self.b.ins().fabs(v) } else { self.b.ins().fneg(v) };
+                self.st_store(p, v, empty);
+                self.slow(ways, x87_sign as *const (), &[Arg::K(abs as u32)]);
             }
             X87::Status => {
-                let v = self.call(x87_status as *const (), &[], true).unwrap();
+                let (top, _) = self.x87_stack();
+                let sw = self.fpu_load(types::I16, fpu::OFF_SW);
+                let sw = self.b.ins().uextend(types::I32, sw);
+                let sw = self.b.ins().band_imm_s(sw, !0x3800);
+                let top = self.b.ins().ishl_imm_u(top, 11);
+                let v = self.b.ins().bor(sw, top);
                 self.put(Opnd::Reg(0, 2), 2, v);
             }
         }

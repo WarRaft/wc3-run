@@ -325,10 +325,14 @@ impl Tester {
             } else {
                 emu::step(e)
             }
-        }))
-        .is_ok();
+        }));
         std::panic::set_hook(hook);
-        if !ok {
+        if let Err(e) = ok {
+            // A form the interpreter knows the JIT must too.
+            if compiled {
+                let m = e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string()));
+                return Outcome::Differs(format!("compiled, it panicked: {}", m.unwrap_or_default()));
+            }
             return Outcome::Panicked;
         }
         // The x87's exponent's range is wider than a double's: a value past

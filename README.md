@@ -129,14 +129,17 @@ without touching the rest.
      variables while the block runs; any other instruction the
      interpreter's, the x87's and MMX's called directly; the usual x87
      instructions (loads, stores, arithmetic, comparisons, `fxch`,
-     `fnstsw ax`) their operands read by the compiled code and their
-     operation called (`fpu.rs`'s, the interpreter's too); compiled
-     blocks found first by a table by address; every translated form
-     checked against the processor, `WC3_FORMS_JIT=1`; rounding to
-     nearest, the x87's arithmetic without its exact error where it
-     isn't needed (53 bits; 24 with operands of 24 bits); the menu 15 → 87
-     frames a second, the chat replay 169 turns the same; `WC3RUN_JIT=0`
-     interprets only). Next: blocks chained, the x87's stack in variables
+     `fnstsw ax`) done by the compiled code on the x87's registers in the
+     state when they can't fault and round to nearest, else `fpu.rs`'s
+     operation called (the interpreter's too); compiled blocks found
+     first by a table by address; every translated form checked against
+     the processor, `WC3_FORMS_JIT=1` (the compiled code panicking a
+     difference); rounding to nearest, the x87's arithmetic without its
+     exact error where it isn't needed (53 bits; 24 with operands of 24
+     bits); the menu 15 → 92 frames a second, a game's replay 60 (the
+     processor's 65), the chat replay 169 turns the same; `WC3RUN_JIT=0`
+     interprets only. Tried and left: blocks chained by tail calls, no
+     faster). Next: the x87's registers in variables within a block
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
