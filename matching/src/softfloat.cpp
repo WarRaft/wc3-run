@@ -32,7 +32,7 @@ static int __fastcall SoftFloat_WithSign(int x, unsigned int v) {
 // SoftFloat_Clz: leading zero bits (32 for 0), by bsr.
 int __fastcall SoftFloat_Clz(unsigned int x) {
 #ifdef WC3RUN_HOST
-    return x ? __builtin_clz(x) : 32;
+    return host_clz(x);
 #else
     __asm {
         bsr edx, x
