@@ -319,6 +319,37 @@ fn to_int(f: &Fpu, v: f64, bits: u32, trunc: bool) -> u64 {
     }
 }
 
+/// A packed BCD (`fbld`): 18 digits two a byte, the lowest first, the
+/// sign the last byte's top bit. A digit above 9 counts as its value, as
+/// the processor takes it.
+pub fn from_bcd(b: &[u8]) -> f64 {
+    let mut v: u128 = 0;
+    for &d in b[..9].iter().rev() {
+        v = v * 100 + (d >> 4) as u128 * 10 + (d & 0xF) as u128;
+    }
+    let v = v as f64;
+    if b[9] & 0x80 != 0 { -v } else { v }
+}
+
+/// An integral value as a packed BCD (`fbstp`); past 18 digits (or a NaN)
+/// the BCD indefinite.
+pub fn to_bcd(r: f64) -> [u8; 10] {
+    let mut b = [0u8; 10];
+    if !(r.abs() < 1e18) {
+        b[7] = 0xC0;
+        b[8] = 0xFF;
+        b[9] = 0xFF;
+        return b;
+    }
+    let mut v = r.abs() as u64;
+    for d in &mut b[..9] {
+        *d = (v % 10) as u8 | ((v / 10 % 10) as u8) << 4;
+        v /= 100;
+    }
+    b[9] = if r.is_sign_negative() { 0x80 } else { 0 };
+    b
+}
+
 /// An 80-bit extended real as a double.
 pub fn from_ext(b: &[u8]) -> f64 {
     let mant = u64::from_le_bytes(b[..8].try_into().unwrap());
@@ -516,6 +547,18 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Fild => {
             let v = mem_value(s, ins, true);
             s.fpu.push(v);
+        }
+        M::Fbld => {
+            let a = s.addr(ins);
+            let b = unsafe { std::slice::from_raw_parts(a as usize as *const u8, 10) };
+            s.fpu.push(from_bcd(b));
+        }
+        M::Fbstp => {
+            let a = s.addr(ins);
+            let v = s.fpu.get(0);
+            let r = s.fpu.rint(v);
+            unsafe { crate::mem::write(a, &to_bcd(r)) };
+            s.fpu.pop();
         }
         M::Fld1 => s.fpu.push(1.0),
         M::Fldz => s.fpu.push(0.0),

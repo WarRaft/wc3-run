@@ -42,7 +42,12 @@ fn forms_as_the_processor() {
         }
     }
     let cases = std::env::var("WC3_FORMS_CASES").ok().and_then(|v| v.parse().ok()).unwrap_or(64);
+    // The processor's side natively (compat32): the default backend is the
+    // emulator, which would be checked against itself. Its own process: no
+    // thread reads the environment yet.
+    unsafe { std::env::set_var("WC3RUN_CPU", "compat32") };
     let mut cpu = cpu::new().unwrap();
+    assert!(!cpu::emulated());
     win::thread::main_thread(&mut cpu).unwrap();
     let code: Vec<(u32, &[u8])> = pieces.iter().map(|(a, b)| (*a, b.as_slice())).collect();
     let result = forms::check(&mut cpu, &code, cases, 0x9E37_79B9_7F4A_7C15);
