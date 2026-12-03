@@ -146,6 +146,23 @@ impl Fpu {
 
     /// `a op b` (or `a`'s square root) as the x87 gives it.
     fn arith(&self, op: Op, a: f64, b: f64) -> f64 {
+        // Rounding to nearest, the rest isn't needed: at 53 bits the
+        // double is the x87's result; at 24, with operands of 24 bits,
+        // the double rounded again is (53 ≥ 2·24 + 2: no double rounding).
+        if self.cw >> 10 & 3 == 0 {
+            let fits = |v: f64| v.to_bits() & ((1 << 29) - 1) == 0;
+            let precision = self.cw >> 8 & 3;
+            if precision != 0 || fits(a) && (op == Op::Sqrt || fits(b)) {
+                let r = match op {
+                    Op::Add => a + b,
+                    Op::Sub => a - b,
+                    Op::Mul => a * b,
+                    Op::Div => a / b,
+                    Op::Sqrt => a.sqrt(),
+                };
+                return if precision == 0 { round_bits(r, 0.0, 29, 0) } else { r };
+            }
+        }
         let (r, e) = match op {
             Op::Add => two_sum(a, b),
             Op::Sub => two_sum(a, -b),
@@ -183,6 +200,10 @@ impl Fpu {
     /// (not its precision), to the float's range.
     fn to_f32(&self, v: f64) -> u32 {
         let rc = self.cw >> 10 & 3;
+        // To nearest: the host's conversion is the x87's.
+        if rc == 0 {
+            return (v as f32).to_bits();
+        }
         if !v.is_finite() || v == 0.0 {
             return (v as f32).to_bits();
         }

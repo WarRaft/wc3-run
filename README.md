@@ -130,7 +130,9 @@ without touching the rest.
      `fnstsw ax`) their operands read by the compiled code and their
      operation called (`fpu.rs`'s, the interpreter's too); compiled
      blocks found first by a table by address; every translated form
-     checked against the processor, `WC3_FORMS_JIT=1`; the menu 15 → 72
+     checked against the processor, `WC3_FORMS_JIT=1`; rounding to
+     nearest, the x87's arithmetic without its exact error where it
+     isn't needed (53 bits; 24 with operands of 24 bits); the menu 15 → 87
      frames a second, the chat replay 169 turns the same; `WC3RUN_JIT=0`
      interprets only). Next: blocks chained, the x87's stack in variables
      (Cranelift: x86-64 and arm64 from one translation); the functions
