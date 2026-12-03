@@ -28,6 +28,9 @@ In order:
    on the WarRaft site (website-rs) listed and joined, a game hosted
    there. The lobby is the site's; the launcher shows it and starts the
    game for it.
+   Under way ([WarRaft/wc3-launcher](https://github.com/WarRaft/wc3-launcher)):
+   the game's folder chosen and checked (1.26a), Play starting wc3-run,
+   AppKit, Win32 and GTK 4; the lobby comes with the host bot (wc3-host).
 5. **Fewer state changes a draw** (Rendering, Next): busy fights.
 6. Then the JASS VM in wc3-run (a sandbox against memory hacks) and our
    own host bot; later our own language on it.
