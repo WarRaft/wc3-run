@@ -8,6 +8,27 @@ start: no Wine, and cross-platform as soon as the game runs in it.
 The game's files come from the user's own install; nothing of Blizzard's is
 in this repository.
 
+## Plan
+
+In order:
+
+1. **Replays recorded on Windows** under the emulator: every one of
+   `tools/replays` turn for turn the same (one so far: an AI game's 2151
+   turns).
+2. **The emulator by default** (no `WC3RUN_CPU=emu`): it's near the game's
+   own speed now (the menu 112 frames a second).
+3. **Windows and Linux builds** (the CPU layer's stage 4): what the
+   emulator was made for; Windows tested in the VM.
+4. **wc3-launcher** (a repository of its own): a program with each
+   system's own interface (AppKit, Win32, GTK) where the game's folder
+   is set, wc3-run started, and the game's lobby is: the games hosted
+   on the WarRaft site (website-rs) listed and joined, a game hosted
+   there. The lobby is the site's; the launcher shows it and starts the
+   game for it.
+5. **Fewer state changes a draw** (Rendering, Next): busy fights.
+6. Then the JASS VM in wc3-run (a sandbox against memory hacks) and our
+   own host bot; later our own language on it.
+
 ## How it works
 
 The host is a native program. It loads `Game.dll` itself (a PE loader: its
