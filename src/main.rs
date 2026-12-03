@@ -50,7 +50,8 @@ fn run(exe: &Path, args: &[String]) -> Result<(), String> {
     wc3_run::crash::install();
     win::host::init()?;
     win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
-    let dir = exe.parent().unwrap_or(Path::new("."));
+    // A bare `War3.exe`: its parent is "", the current folder.
+    let dir = exe.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     win::fs::set_game(dir);
     win::set_command_line(args);
     loader::add_dir(dir);
