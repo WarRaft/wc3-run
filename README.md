@@ -646,7 +646,8 @@ A Windows replay (`win-harrow-ai`, 2159 turns) plays the same with it.
 ijl15.dll's `ijlRead` (ordinal 4, `stdcall`) replaced. The game asks it
 the same each time (a BLP1 mip: the shared header and the mip's data,
 `IJL_JBUFF_READWHOLEIMAGE`, four channels, `IJL_OTHER` both sides, no
-padding); ours decodes such a baseline JPEG as the library does: the
+padding); blp-rs's `ijl` decodes such a baseline JPEG as the library does
+(blp-rs reads BLPs so too): the
 Huffman codes, its dequantization (16-bit products), its integer IDCT
 (+0x27900, the one it picks on every processor: rows at 12 bits, columns
 at 21, plus 128, held to 0..255; Chen–Wang's constants at 15 bits), the

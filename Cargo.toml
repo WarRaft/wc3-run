@@ -18,6 +18,8 @@ raw-window-handle = "0.6"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 bni-rs = { path = "../bni-rs" }
+# BLP textures; its `ijl` decodes the game's JPEG mips as ijl15.dll does.
+blp = { path = "../blp-rs", default-features = false }
 w3g-rs = { path = "../w3g-rs" }
 storm-rs = { git = "https://github.com/WarRaft/storm-rs", version = "0.1.0" }
 toml = "0.8"
