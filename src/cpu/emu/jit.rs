@@ -1,6 +1,8 @@
 //! Blocks compiled for the host by Cranelift (x86-64 and arm64 from one
-//! translation). A block run [`HOT`] times is compiled to a function of
-//! the thread's [`State`]; the interpreter's blocks are the same blocks.
+//! translation). A block run [`HOT`] times is sent to the compiler's
+//! thread ([`request`]) and interpreted till its code (a function of the
+//! thread's [`State`]) is in its [`Slot`]; the interpreter's blocks are the
+//! same blocks.
 //!
 //! - The usual integer instructions are translated (`mov`, `lea`, `push`,
 //!   `pop`, arithmetic and logic with their flags, shifts by a constant,
@@ -36,6 +38,41 @@ pub const HOT: u32 = 32;
 
 /// A compiled block.
 pub type Code = unsafe extern "C" fn(*mut State);
+
+/// Where a block's code is put when it's made (0: not yet).
+#[derive(Default)]
+pub struct Slot(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+impl Slot {
+    pub fn get(&self) -> Option<Code> {
+        match self.0.load(std::sync::atomic::Ordering::Acquire) {
+            0 => None,
+            p => Some(unsafe { std::mem::transmute::<usize, Code>(p) }),
+        }
+    }
+}
+
+type Request = (Vec<Instruction>, std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+/// A block's instructions sent to be compiled, its code put in `slot` then
+/// (a block made old meanwhile: its slot isn't looked at again).
+pub fn request(ins: &[Instruction], slot: &Slot) {
+    static QUEUE: std::sync::OnceLock<Mutex<std::sync::mpsc::Sender<Request>>> = std::sync::OnceLock::new();
+    let q = QUEUE.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<Request>();
+        std::thread::Builder::new()
+            .name("jit".into())
+            .spawn(move || {
+                for (ins, slot) in rx {
+                    let code = compile(&ins);
+                    slot.store(code as usize, std::sync::atomic::Ordering::Release);
+                }
+            })
+            .expect("the compiler's thread");
+        Mutex::new(tx)
+    });
+    let _ = q.lock().unwrap().send((ins.to_vec(), slot.0.clone()));
+}
 
 const ARITH: u32 = CF | PF | AF | ZF | SF | OF;
 const ALL: u32 = ARITH | DF;
@@ -210,6 +247,7 @@ pub fn compile(ins: &[Instruction]) -> Code {
         flags.set("opt_level", "speed").unwrap();
         flags.set("use_colocated_libcalls", "false").unwrap();
         flags.set("is_pic", "false").unwrap();
+        flags.set("enable_verifier", "false").unwrap();
         let isa = cranelift_native::builder().expect("a host Cranelift compiles for").finish(settings::Flags::new(flags)).expect("the host's ISA");
         Jit { module: JITModule::new(JITBuilder::with_isa(isa, default_libcall_names())), fctx: FunctionBuilderContext::new() }
     });

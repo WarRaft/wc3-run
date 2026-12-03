@@ -96,9 +96,10 @@ fn mark(page: u32) -> u32 {
 /// Instructions decoded from one address on, run one after another.
 struct Block {
     ins: std::rc::Rc<[Instruction]>,
-    /// Its runs till it's compiled, then its code.
+    /// Its runs till it's sent to be compiled, then its code (when the
+    /// compiler's thread has made it).
     runs: Cell<u32>,
-    code: Cell<Option<jit::Code>>,
+    code: jit::Slot,
     /// Its first and last pages and their generations when it was decoded.
     pages: [(u32, u32); 2],
 }
@@ -133,7 +134,7 @@ impl Block {
                 break;
             }
         }
-        Block { ins: ins.into(), pages, runs: Cell::new(0), code: Cell::new(None) }
+        Block { ins: ins.into(), pages, runs: Cell::new(0), code: jit::Slot::default() }
     }
 }
 
@@ -324,18 +325,19 @@ fn run() {
                     &blocks[&eip]
                 }
             };
-            if b.code.get().is_none() && jit::enabled() {
+            let code = b.code.get();
+            if code.is_none() && jit::enabled() {
                 let runs = b.runs.get() + 1;
                 b.runs.set(runs);
                 if runs == jit::HOT {
-                    b.code.set(Some(jit::compile(&b.ins)));
+                    jit::request(&b.ins, &b.code);
                 }
             }
-            if let Some(code) = b.code.get() {
+            if let Some(code) = code {
                 let pages = b.pages;
                 s.fast[fast_slot(eip)] = Fast { eip, code: Some(code), pages };
             }
-            (b.ins.clone(), b.code.get())
+            (b.ins.clone(), code)
         };
         if let Some(code) = code {
             s.recent[s.next] = eip;

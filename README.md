@@ -121,7 +121,9 @@ without touching the rest.
      an address to its first jump, call or return; a page code was
      decoded from is marked, a write to it, the guest's or the host's,
      makes its blocks old; the menu 11 → 15 frames a second), then compiled for the host
-     (begun: `cpu/emu/jit.rs`, Cranelift; a block run 32 times compiled:
+     (begun: `cpu/emu/jit.rs`, Cranelift; a block run 32 times compiled
+     on the compiler's own thread, interpreted till its code is made
+     (a game's start: its first seconds 1 → 30 frames a second sooner):
      the usual integer instructions translated with their flags, a flag
      computed only where it's read before written again, registers in
      variables while the block runs; any other instruction the
