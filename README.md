@@ -140,8 +140,15 @@ without touching the rest.
      processor's 65), the chat replay 169 turns the same; `WC3RUN_JIT=0`
      interprets only; shifts by CL, `shld`/`shrd`, `rol`/`ror`, `mul`,
      `bsf`/`bsr`, `rep ret` translated too, the loading's decompression:
-     a replay's first turn 23 → 19 s (the processor's 5). Tried and
-     left: blocks chained by tail calls, no faster). Next: the x87's registers in variables within a block
+     a replay's first turn 23 → 19 s (the processor's 5); compiled on
+     four threads, of the blocks waiting the one run most first (a
+     loading's queue was thousands, its hot loops interpreted the while:
+     15.5 → 12.5 s); the code packed block after block on x86-64 (the
+     system's provider gave each a page: thousands of hot pages), blocks
+     chained (a known jump's cell given its block's code by the run loop,
+     gone on to by a tail call; each block's code checking its pages
+     first, 1 returned if old), a block jumping to its start looping in
+     its code: 12.5 → 10 s). Next: the x87's registers in variables within a block
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.

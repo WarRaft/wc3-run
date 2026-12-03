@@ -39,11 +39,11 @@ use std::sync::Mutex;
 
 /// Where a call from the host returns to: nothing is there, the
 /// interpreter stops.
-const RETURN: u32 = 0x1000_0000;
+pub(super) const RETURN: u32 = 0x1000_0000;
 /// The thunks' addresses: `THUNK_SIZE` bytes each (`int3`s, never run).
-const THUNKS: u32 = 0x1001_0000;
+pub(super) const THUNKS: u32 = 0x1001_0000;
 const THUNK_SIZE: u32 = 16;
-const THUNKS_SIZE: u32 = 0x10_0000;
+pub(super) const THUNKS_SIZE: u32 = 0x10_0000;
 
 static HANDLERS: Mutex<Vec<(Handler, u16)>> = Mutex::new(Vec::new());
 static MAPPED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
@@ -64,7 +64,7 @@ const BLOCK: usize = 64;
 /// The pages code was decoded from (a byte each, of the 2^20: 1) and each
 /// page's generation (written since: the next one).
 pub(crate) static CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
-static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
+pub(super) static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
 
 /// `len` bytes at `at` written: their pages' code (if any) is old.
 #[inline]
@@ -96,8 +96,8 @@ fn mark(page: u32) -> u32 {
 /// Instructions decoded from one address on, run one after another.
 struct Block {
     ins: std::rc::Rc<[Instruction]>,
-    /// Its runs till it's sent to be compiled, then its code (when the
-    /// compiler's thread has made it).
+    /// Its runs till its code is made, then its code (when a compiler's
+    /// thread has made it).
     runs: Cell<u32>,
     code: jit::Slot,
     /// Its first and last pages and their generations when it was decoded.
@@ -138,12 +138,12 @@ impl Block {
     }
 }
 
-/// A compiled block where the run loop finds it first.
+/// A compiled block where the run loop finds it first (its code checks
+/// its pages itself).
 #[derive(Clone, Copy)]
 struct Fast {
     eip: u32,
     code: Option<jit::Code>,
-    pages: [(u32, u32); 2],
 }
 
 const FAST: usize = 1 << 14;
@@ -186,6 +186,9 @@ pub struct State {
     blocks: RefCell<Blocks>,
     /// The compiled ones last run, by their start's hash: looked up first.
     fast: Vec<Fast>,
+    /// The cell of the jump compiled code last left by, for the code at
+    /// EIP (0: none).
+    pub(super) link: usize,
     /// The last instructions' addresses (`trail`), for a crash's report.
     recent: [u32; 16],
     next: usize,
@@ -205,7 +208,8 @@ impl State {
             sps: Vec::new(),
             cache: vec![empty; CACHE],
             blocks: RefCell::new(Blocks::default()),
-            fast: vec![Fast { eip: 0, code: None, pages: [(0, 0); 2] }; FAST],
+            fast: vec![Fast { eip: 0, code: None }; FAST],
+            link: 0,
             recent: [0; 16],
             next: 0,
         })
@@ -306,14 +310,21 @@ fn run() {
             thunk((eip - THUNKS) / THUNK_SIZE);
             continue;
         }
-        let f = s.fast[fast_slot(eip)];
+        let link = std::mem::take(&mut s.link);
+        let slot = fast_slot(eip);
+        let f = s.fast[slot];
         if f.eip == eip
             && let Some(code) = f.code
-            && f.pages.iter().all(|&(p, g)| GENERATION[p as usize].load(Ordering::Relaxed) == g)
         {
-            unsafe { code(sp) };
-            continue;
+            fill(link, code);
+            if unsafe { code.enter(sp) } == 0 {
+                continue;
+            }
+            // Old: decoded again.
+            let s = unsafe { &mut *sp };
+            s.fast[slot].code = None;
         }
+        let s = unsafe { &mut *sp };
         // The block's instructions (or code) held apart from the table (a
         // thunk's handler may call back into the guest and decode again).
         let (ins, code) = {
@@ -330,19 +341,21 @@ fn run() {
                 let runs = b.runs.get() + 1;
                 b.runs.set(runs);
                 if runs == jit::HOT {
-                    jit::request(&b.ins, &b.code);
+                    jit::request(&b.ins, b.pages, &b.code);
+                } else if runs > jit::HOT {
+                    b.code.ran();
                 }
             }
             if let Some(code) = code {
-                let pages = b.pages;
-                s.fast[fast_slot(eip)] = Fast { eip, code: Some(code), pages };
+                s.fast[slot] = Fast { eip, code: Some(code) };
             }
             (b.ins.clone(), code)
         };
         if let Some(code) = code {
             s.recent[s.next] = eip;
             s.next = (s.next + 1) & 15;
-            unsafe { code(sp) };
+            fill(link, code);
+            unsafe { code.enter(sp) };
             continue;
         }
         for i in ins.iter() {
@@ -356,6 +369,13 @@ fn run() {
                 break;
             }
         }
+    }
+}
+
+/// A jump's cell (`link`, 0: none) given the code it goes to.
+fn fill(link: usize, code: jit::Code) {
+    if link != 0 {
+        unsafe { (*(link as *const jit::Cell)).store(code) };
     }
 }
 

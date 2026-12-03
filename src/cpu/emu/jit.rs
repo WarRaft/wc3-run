@@ -1,8 +1,10 @@
 //! Blocks compiled for the host by Cranelift (x86-64 and arm64 from one
-//! translation). A block run [`HOT`] times is sent to the compiler's
-//! thread ([`request`]) and interpreted till its code (a function of the
+//! translation). A block run [`HOT`] times is sent to the compilers'
+//! threads ([`request`]) and interpreted till its code (a function of the
 //! thread's [`State`]) is in its [`Slot`]; the interpreter's blocks are the
-//! same blocks.
+//! same blocks. Of the blocks waiting, the one run most since it was sent
+//! is compiled first (a loading's thousands at once: its hot loops not
+//! left to the interpreter behind them), one no longer used not at all.
 //!
 //! - The usual integer instructions are translated (`mov`, `lea`, `push`,
 //!   `pop`, arithmetic and logic with their flags, shifts by a constant,
@@ -17,6 +19,12 @@
 //! - Guest memory is the host's at the same address; a store's page is
 //!   looked up in the code pages ([`super::written`]) inline, the call made
 //!   only for a page with code.
+//! - A block's code checks its pages first (old: 1 returned, the run loop
+//!   decodes it again); a jump to a known address goes on to its block's
+//!   code by a tail call once the run loop has put it in the jump's
+//!   [`Cell`]; a block jumping to its own start loops in its code.
+//! - On x86-64 the code is packed block after block ([`Packed`]), not a
+//!   page or more each.
 //!
 //! The results are the interpreter's, flag for flag (`tests/forms.rs` with
 //! `WC3_FORMS_JIT=1` checks every form compiled against the processor).
@@ -26,52 +34,227 @@ use super::fpu;
 use super::{State, CODE};
 use cranelift_codegen::ir::condcodes::{FloatCC, IntCC};
 use cranelift_codegen::ir::{types, AbiParam, InstBuilder, MemFlagsData, Signature, Value};
+use cranelift_codegen::isa::CallConv;
 use cranelift_codegen::settings::{self, Configurable};
 use cranelift_frontend::{FunctionBuilder, FunctionBuilderContext, Variable};
 use cranelift_jit::{JITBuilder, JITModule};
 use cranelift_module::{default_libcall_names, Module};
 use iced_x86::{ConditionCode, FlowControl, Instruction, Mnemonic, OpKind, Register};
-use std::sync::Mutex;
+use std::cell::RefCell;
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::{Arc, Condvar, Mutex};
 
 /// The runs after which a block is compiled.
 pub const HOT: u32 = 32;
 
-/// A compiled block.
-pub type Code = unsafe extern "C" fn(*mut State);
+/// A compiled block: a function of the thread's state in Cranelift's
+/// `tail` convention (run by [`Code::enter`]), 0 returned, or 1 if its code
+/// is old (a page it was decoded from written since).
+#[derive(Clone, Copy)]
+pub struct Code(std::ptr::NonNull<u8>);
 
-/// Where a block's code is put when it's made (0: not yet).
-#[derive(Default)]
-pub struct Slot(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+impl Code {
+    /// The block run on the state `s` (and the blocks it goes on to).
+    ///
+    /// # Safety
+    /// `s` is the running thread's state.
+    pub unsafe fn enter(self, s: *mut State) -> u32 {
+        let enter: unsafe extern "C" fn(*mut State, *const u8) -> u32 = unsafe { std::mem::transmute(entry()) };
+        unsafe { enter(s, self.0.as_ptr()) }
+    }
 
-impl Slot {
-    pub fn get(&self) -> Option<Code> {
-        match self.0.load(std::sync::atomic::Ordering::Acquire) {
-            0 => None,
-            p => Some(unsafe { std::mem::transmute::<usize, Code>(p) }),
-        }
+    fn addr(self) -> usize {
+        self.0.as_ptr() as usize
+    }
+
+    fn at(p: usize) -> Option<Code> {
+        std::ptr::NonNull::new(p as *mut u8).map(Code)
     }
 }
 
-type Request = (Vec<Instruction>, std::sync::Arc<std::sync::atomic::AtomicUsize>);
+/// A jump's cell: the code at its address once the run loop has found it.
+#[repr(transparent)]
+pub struct Cell(AtomicUsize);
+
+impl Cell {
+    pub fn store(&self, code: Code) {
+        self.0.store(code.addr(), Ordering::Release);
+    }
+}
+
+/// Code packed block after block in memory always readable, writable and
+/// executable (x86-64: no instruction cache to clear). The system's
+/// provider gives each block's code pages of its own (made executable
+/// when it's finished): a loading's hot code on thousands of pages.
+#[cfg(target_arch = "x86_64")]
+struct Packed {
+    at: usize,
+    left: usize,
+}
+
+#[cfg(target_arch = "x86_64")]
+impl cranelift_jit::JITMemoryProvider for Packed {
+    fn allocate(&mut self, size: usize, align: u64, _: cranelift_jit::JITMemoryKind) -> std::io::Result<*mut u8> {
+        let pad = self.at.next_multiple_of(align as usize) - self.at;
+        if self.left < pad + size {
+            const CHUNK: usize = 16 << 20;
+            let len = CHUNK.max(size.next_multiple_of(4096));
+            let p = unsafe { libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE | libc::PROT_EXEC, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
+            if p == libc::MAP_FAILED {
+                return Err(std::io::Error::last_os_error());
+            }
+            (self.at, self.left) = (p as usize, len);
+            return Ok(self.take(size));
+        }
+        self.at += pad;
+        self.left -= pad;
+        Ok(self.take(size))
+    }
+
+    unsafe fn free_memory(&mut self) {}
+
+    fn finalize(&mut self, _: cranelift_jit::BranchProtection) -> cranelift_module::ModuleResult<()> {
+        Ok(())
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+impl Packed {
+    fn take(&mut self, size: usize) -> *mut u8 {
+        let p = self.at;
+        self.at += size;
+        self.left -= size;
+        p as *mut u8
+    }
+}
+
+/// A module for compiled code (on x86-64 packed, see [`Packed`]).
+fn module() -> JITModule {
+    #[allow(unused_mut)]
+    let mut b = JITBuilder::with_isa(isa(), default_libcall_names());
+    #[cfg(target_arch = "x86_64")]
+    b.memory_provider(Box::new(Packed { at: 0, left: 0 }));
+    JITModule::new(b)
+}
+
+/// The host's settings for Cranelift (frame pointers kept: tail calls).
+fn isa() -> std::sync::Arc<dyn cranelift_codegen::isa::TargetIsa> {
+    let mut flags = settings::builder();
+    flags.set("opt_level", "speed").unwrap();
+    flags.set("use_colocated_libcalls", "false").unwrap();
+    flags.set("is_pic", "false").unwrap();
+    flags.set("enable_verifier", "false").unwrap();
+    flags.set("preserve_frame_pointers", "true").unwrap();
+    cranelift_native::builder().expect("a host Cranelift compiles for").finish(settings::Flags::new(flags)).expect("the host's ISA")
+}
+
+/// A block's signature: the state in, 0 or 1 (old) out, `tail`.
+fn block_signature(ptr: types::Type) -> Signature {
+    let mut sig = Signature::new(CallConv::Tail);
+    sig.params.push(AbiParam::new(ptr));
+    sig.returns.push(AbiParam::new(types::I32));
+    sig
+}
+
+/// The host's way into a block: a function of the host's convention
+/// calling a block's code (`tail`) with the state.
+fn entry() -> usize {
+    static ENTRY: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *ENTRY.get_or_init(|| {
+        let mut module = module();
+        let config = module.target_config();
+        let ptr = config.pointer_type();
+        let mut ctx = module.make_context();
+        ctx.func.signature.params.extend([AbiParam::new(ptr), AbiParam::new(ptr)]);
+        ctx.func.signature.returns.push(AbiParam::new(types::I32));
+        let mut fctx = FunctionBuilderContext::new();
+        {
+            let mut b = FunctionBuilder::new(&mut ctx.func, &mut fctx);
+            let e = b.create_block();
+            b.append_block_params_for_function_params(e);
+            b.switch_to_block(e);
+            let (st, code) = (b.block_params(e)[0], b.block_params(e)[1]);
+            let sig = b.import_signature(block_signature(ptr));
+            let call = b.ins().call_indirect(sig, code, &[st]);
+            let r = b.inst_results(call)[0];
+            b.ins().return_(&[r]);
+            b.seal_all_blocks();
+            b.finalize(config);
+        }
+        let id = module.declare_anonymous_function(&ctx.func.signature).expect("the entry declared");
+        module.define_function(id, &mut ctx).expect("the entry compiled");
+        module.finalize_definitions().expect("the entry finalized");
+        let f = module.get_finalized_function(id) as usize;
+        Box::leak(Box::new(module));
+        f
+    })
+}
+
+/// A block's code when it's made (0: not yet) and its runs since it was
+/// sent to be compiled (which waiting block goes first).
+#[derive(Default)]
+struct Made {
+    code: AtomicUsize,
+    runs: AtomicU32,
+}
+
+/// Where a block's code is put when it's made.
+#[derive(Default)]
+pub struct Slot(Arc<Made>);
+
+impl Slot {
+    pub fn get(&self) -> Option<Code> {
+        Code::at(self.0.code.load(Ordering::Acquire))
+    }
+
+    /// Run again while it waits to be compiled.
+    pub fn ran(&self) {
+        let r = &self.0.runs;
+        r.store(r.load(Ordering::Relaxed).wrapping_add(1), Ordering::Relaxed);
+    }
+}
+
+/// A block's first and last pages and their generations when it was decoded.
+pub type Pages = [(u32, u32); 2];
+
+/// A block waiting to be compiled: its instructions, pages and slot.
+type Waiting = (Vec<Instruction>, Pages, Arc<Made>);
+
+/// The blocks waiting to be compiled.
+static WAITING: Mutex<Vec<Waiting>> = Mutex::new(Vec::new());
+static READY: Condvar = Condvar::new();
 
 /// A block's instructions sent to be compiled, its code put in `slot` then
-/// (a block made old meanwhile: its slot isn't looked at again).
-pub fn request(ins: &[Instruction], slot: &Slot) {
-    static QUEUE: std::sync::OnceLock<Mutex<std::sync::mpsc::Sender<Request>>> = std::sync::OnceLock::new();
-    let q = QUEUE.get_or_init(|| {
-        let (tx, rx) = std::sync::mpsc::channel::<Request>();
-        std::thread::Builder::new()
-            .name("jit".into())
-            .spawn(move || {
-                for (ins, slot) in rx {
-                    let code = compile(&ins);
-                    slot.store(code as usize, std::sync::atomic::Ordering::Release);
-                }
-            })
-            .expect("the compiler's thread");
-        Mutex::new(tx)
+/// (a block made old meanwhile: not compiled).
+pub fn request(ins: &[Instruction], pages: Pages, slot: &Slot) {
+    static THREADS: std::sync::Once = std::sync::Once::new();
+    THREADS.call_once(|| {
+        let n = std::thread::available_parallelism().map_or(1, |n| n.get() / 4).clamp(1, 4);
+        for i in 0..n {
+            std::thread::Builder::new().name(format!("jit {i}")).spawn(compiler).expect("a compiler's thread");
+        }
     });
-    let _ = q.lock().unwrap().send((ins.to_vec(), slot.0.clone()));
+    WAITING.lock().unwrap().push((ins.to_vec(), pages, slot.0.clone()));
+    READY.notify_one();
+}
+
+/// A compiler's thread: the waiting block run most, compiled.
+fn compiler() {
+    loop {
+        let (ins, pages, made) = {
+            let mut w = WAITING.lock().unwrap();
+            loop {
+                // A block made old is held by nothing else.
+                w.retain(|(_, _, m)| Arc::strong_count(m) > 1);
+                if let Some(i) = (0..w.len()).max_by_key(|&i| w[i].2.runs.load(Ordering::Relaxed)) {
+                    break w.swap_remove(i);
+                }
+                w = READY.wait(w).unwrap();
+            }
+        };
+        let code = compile(&ins, Some(pages));
+        made.code.store(code.addr(), Ordering::Release);
+    }
 }
 
 const ARITH: u32 = CF | PF | AF | ZF | SF | OF;
@@ -82,7 +265,10 @@ struct Jit {
     fctx: FunctionBuilderContext,
 }
 
-static JIT: Mutex<Option<Jit>> = Mutex::new(None);
+thread_local! {
+    /// Each compiler's thread its own module.
+    static JIT: RefCell<Option<Jit>> = const { RefCell::new(None) };
+}
 
 /// Whether blocks are compiled (`WC3RUN_JIT=0`: never).
 pub fn enabled() -> bool {
@@ -240,32 +426,65 @@ extern "C" fn written(at: u32, len: u32) {
     super::written(at, len);
 }
 
-/// `ins` compiled (a block's instructions, in order).
-pub fn compile(ins: &[Instruction]) -> Code {
+/// `ins` compiled (a block's instructions, in order). Given its `pages`,
+/// the code first checks they're as they were (else returns 1: old), and
+/// a block whose last instruction jumps to its start loops in its code
+/// (that check made again; its registers stored in the state and read
+/// again at each turn). A jump to a known address goes straight on to its
+/// block's code once the run loop has put it in the jump's cell (a tail
+/// call); the run loop is left only where a cell is empty or the address
+/// isn't known.
+pub fn compile(ins: &[Instruction], pages: Option<Pages>) -> Code {
     // The instructions live as long as the code (the interpreter's are
     // pointed at).
     let ins: &'static [Instruction] = Box::leak(ins.to_vec().into_boxed_slice());
-    let mut g = JIT.lock().unwrap();
-    let jit = g.get_or_insert_with(|| {
-        let mut flags = settings::builder();
-        flags.set("opt_level", "speed").unwrap();
-        flags.set("use_colocated_libcalls", "false").unwrap();
-        flags.set("is_pic", "false").unwrap();
-        flags.set("enable_verifier", "false").unwrap();
-        let isa = cranelift_native::builder().expect("a host Cranelift compiles for").finish(settings::Flags::new(flags)).expect("the host's ISA");
-        Jit { module: JITModule::new(JITBuilder::with_isa(isa, default_libcall_names())), fctx: FunctionBuilderContext::new() }
-    });
+    JIT.with_borrow_mut(|g| compile_in(g, ins, pages))
+}
+
+fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pages>) -> Code {
+    let jit = g.get_or_insert_with(|| Jit { module: module(), fctx: FunctionBuilderContext::new() });
     let config = jit.module.target_config();
     let ptr = config.pointer_type();
+    let host = config.default_call_conv;
     let mut ctx = jit.module.make_context();
-    ctx.func.signature.params.push(AbiParam::new(ptr));
+    ctx.func.signature = block_signature(ptr);
     {
         let mut b = FunctionBuilder::new(&mut ctx.func, &mut jit.fctx);
         let entry = b.create_block();
         b.append_block_params_for_function_params(entry);
         b.switch_to_block(entry);
         let st = b.block_params(entry)[0];
-        let mut t = Translator::new(b, st, ptr);
+        let last = ins[ins.len() - 1];
+        let start = ins[0].ip32();
+        let looped = (last.mnemonic() == Mnemonic::Jmp || last.is_jcc_short_or_near()) && last.op_kind(0) == OpKind::NearBranch32 && last.near_branch32() == start;
+        // The pages checked: the code old if one was written since.
+        let check = pages.map(|pages| {
+            let check = b.create_block();
+            b.ins().jump(check, &[]);
+            b.switch_to_block(check);
+            let generations = b.ins().iconst(ptr, super::GENERATION.as_ptr() as i64);
+            let mut same = None;
+            for (k, &(p, g)) in pages.iter().enumerate() {
+                if k == 1 && p == pages[0].0 {
+                    break;
+                }
+                let now = b.ins().load(types::I32, MemFlagsData::trusted(), generations, 4 * p as i32);
+                let s = b.ins().icmp_imm_u(IntCC::Equal, now, g as i64);
+                same = Some(match same {
+                    Some(t) => b.ins().band(t, s),
+                    None => s,
+                });
+            }
+            let (old, top) = (b.create_block(), b.create_block());
+            b.ins().brif(same.unwrap(), top, &[], old, &[]);
+            b.switch_to_block(old);
+            let one = b.ins().iconst(types::I32, 1);
+            b.ins().return_(&[one]);
+            b.switch_to_block(top);
+            check
+        });
+        let again = if looped { check.map(|c| (c, start)) } else { None };
+        let mut t = Translator::new(b, st, ptr, host, again);
         t.block(ins);
         t.b.seal_all_blocks();
         t.b.finalize(config);
@@ -274,7 +493,7 @@ pub fn compile(ins: &[Instruction]) -> Code {
     jit.module.define_function(id, &mut ctx).unwrap_or_else(|e| panic!("jit: {e:?} compiling {:#x}", ins[0].ip32()));
     jit.module.clear_context(&mut ctx);
     jit.module.finalize_definitions().expect("the code finalized");
-    unsafe { std::mem::transmute::<*const u8, Code>(jit.module.get_finalized_function(id)) }
+    Code::at(jit.module.get_finalized_function(id) as usize).expect("the code's address")
 }
 
 /// Where a value is: a register (its number and part: 4, 2, 1 low, 0
@@ -295,6 +514,11 @@ struct Translator<'a> {
     /// Loaded into its variable in this stretch, written since.
     loaded: [bool; 9],
     dirty: [bool; 9],
+    /// The host's calling convention (the interpreter's functions).
+    host: CallConv,
+    /// A block that loops: where its code starts again (its pages
+    /// checked), its start.
+    again: Option<(cranelift_codegen::ir::Block, u32)>,
 }
 
 const FLAGS: usize = 8;
@@ -307,6 +531,9 @@ fn off_eip() -> i32 {
 }
 fn off_flags() -> i32 {
     std::mem::offset_of!(State, flags) as i32
+}
+fn off_link() -> i32 {
+    std::mem::offset_of!(State, link) as i32
 }
 fn off_fs() -> i32 {
     std::mem::offset_of!(State, fs) as i32
@@ -448,10 +675,10 @@ pub fn translated(ins: &Instruction) -> bool {
 }
 
 impl<'a> Translator<'a> {
-    fn new(mut b: FunctionBuilder<'a>, st: Value, ptr: types::Type) -> Self {
+    fn new(mut b: FunctionBuilder<'a>, st: Value, ptr: types::Type, host: CallConv, again: Option<(cranelift_codegen::ir::Block, u32)>) -> Self {
         let regs = std::array::from_fn(|_| b.declare_var(types::I32));
         let flags = b.declare_var(types::I32);
-        Translator { b, st, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9] }
+        Translator { b, st, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9], host, again }
     }
 
     fn var(&self, n: usize) -> Variable {
@@ -499,11 +726,51 @@ impl<'a> Translator<'a> {
         self.b.ins().store(MemFlagsData::trusted(), v, self.st, off_eip());
     }
 
-    /// The block left: what's written stored, EIP `eip`.
-    fn exit(&mut self, eip: Value) {
+    /// The block left: what's written stored, EIP `eip`; a looping block
+    /// run again (its pages checked) if that's its start; else the code of
+    /// `cell` (the jump's, see [`Translator::cell`]) gone on to if it's
+    /// there, the run loop returned to if not.
+    fn exit(&mut self, eip: Value, cell: Option<Value>) {
         self.spill();
         self.set_eip(eip);
-        self.b.ins().return_(&[]);
+        if let Some((check, start)) = self.again {
+            let same = self.b.ins().icmp_imm_u(IntCC::Equal, eip, start as i64);
+            let on = self.b.create_block();
+            self.b.ins().brif(same, check, &[], on, &[]);
+            self.b.switch_to_block(on);
+        }
+        let Some(cell) = cell else {
+            return self.leave();
+        };
+        // The cell said to the run loop: it puts the code it finds there.
+        self.b.ins().store(MemFlagsData::trusted(), cell, self.st, off_link());
+        let code = self.b.ins().load(self.ptr, MemFlagsData::trusted(), cell, 0);
+        let (go, back) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(code, go, &[], back, &[]);
+        self.b.switch_to_block(go);
+        let sig = self.b.import_signature(block_signature(self.ptr));
+        self.b.ins().return_call_indirect(sig, code, &[self.st]);
+        self.b.switch_to_block(back);
+        let zero = self.b.ins().iconst(types::I32, 0);
+        self.b.ins().return_(&[zero]);
+    }
+
+    /// Back to the run loop, no cell to fill.
+    fn leave(&mut self) {
+        let zero = self.b.ins().iconst(self.ptr, 0);
+        self.b.ins().store(MemFlagsData::trusted(), zero, self.st, off_link());
+        let zero = self.b.ins().iconst(types::I32, 0);
+        self.b.ins().return_(&[zero]);
+    }
+
+    /// A jump's cell for the code at `to` (none for the run loop's own
+    /// addresses: a thunk's, the host's return).
+    fn cell(&mut self, to: u32) -> Option<Value> {
+        if to == super::RETURN || to.wrapping_sub(super::THUNKS) < super::THUNKS_SIZE {
+            return None;
+        }
+        let cell: &'static Cell = Box::leak(Box::new(Cell(AtomicUsize::new(0))));
+        Some(self.b.ins().iconst(self.ptr, cell as *const Cell as i64))
     }
 
     // Operands.
@@ -577,7 +844,7 @@ impl<'a> Translator<'a> {
         let (slow, cont) = (self.b.create_block(), self.b.create_block());
         self.b.ins().brif(any, slow, &[], cont, &[]);
         self.b.switch_to_block(slow);
-        let mut sig = Signature::new(self.b.func.signature.call_conv);
+        let mut sig = Signature::new(self.host);
         sig.params.push(AbiParam::new(types::I32));
         sig.params.push(AbiParam::new(types::I32));
         let sig = self.b.import_signature(sig);
@@ -834,7 +1101,8 @@ impl<'a> Translator<'a> {
                 self.x87(i, x);
                 if k + 1 == ins.len() {
                     let n = self.iconst(next);
-                    self.exit(n);
+                    let c = self.cell(next);
+                    self.exit(n, c);
                 }
                 continue;
             }
@@ -847,7 +1115,8 @@ impl<'a> Translator<'a> {
             }
             if k + 1 == ins.len() {
                 let n = self.iconst(next);
-                self.exit(n);
+                let c = self.cell(next);
+                self.exit(n, c);
             }
         }
     }
@@ -858,7 +1127,7 @@ impl<'a> Translator<'a> {
         self.spill();
         let next = self.iconst(i.next_ip32());
         self.set_eip(next);
-        let mut sig = Signature::new(self.b.func.signature.call_conv);
+        let mut sig = Signature::new(self.host);
         sig.params.push(AbiParam::new(self.ptr));
         sig.params.push(AbiParam::new(self.ptr));
         let sig = self.b.import_signature(sig);
@@ -868,22 +1137,21 @@ impl<'a> Translator<'a> {
         self.loaded = [false; 9];
         self.dirty = [false; 9];
         if last {
-            self.b.ins().return_(&[]);
-            return;
+            return self.leave();
         }
         let eip = self.b.ins().load(types::I32, MemFlagsData::trusted(), self.st, off_eip());
         let away = self.b.ins().icmp(IntCC::NotEqual, eip, next);
         let (leave, cont) = (self.b.create_block(), self.b.create_block());
         self.b.ins().brif(away, leave, &[], cont, &[]);
         self.b.switch_to_block(leave);
-        self.b.ins().return_(&[]);
+        self.leave();
         self.b.switch_to_block(cont);
     }
 
     /// A call of an x87 operation (`f`) with the state and `args` (their
     /// types as given).
     fn call(&mut self, f: *const (), args: &[Value]) {
-        let mut sig = Signature::new(self.b.func.signature.call_conv);
+        let mut sig = Signature::new(self.host);
         sig.params.push(AbiParam::new(self.ptr));
         for &a in args {
             let t = self.b.func.dfg.value_type(a);
@@ -1542,14 +1810,16 @@ impl<'a> Translator<'a> {
             }
             M::Jmp => {
                 let t = self.target(ins);
-                self.exit(t);
+                let c = self.target_cell(ins);
+                self.exit(t, c);
                 return true;
             }
             M::Call => {
                 let t = self.target(ins);
                 let n = self.iconst(next);
                 self.push(n);
-                self.exit(t);
+                let c = self.target_cell(ins);
+                self.exit(t, c);
                 return true;
             }
             M::Ret => {
@@ -1559,14 +1829,18 @@ impl<'a> Translator<'a> {
                     let sp = self.b.ins().iadd_imm_s(sp, ins.immediate(0) as i64);
                     self.store(4, sp);
                 }
-                self.exit(t);
+                self.exit(t, None);
                 return true;
             }
             _ if ins.is_jcc_short_or_near() => {
                 let c = self.cond(ins.condition_code());
                 let (t, n) = (self.iconst(ins.near_branch32()), self.iconst(next));
                 let to = self.b.ins().select(c, t, n);
-                self.exit(to);
+                let cell = match (self.cell(ins.near_branch32()), self.cell(next)) {
+                    (Some(a), Some(b)) => Some(self.b.ins().select(c, a, b)),
+                    _ => None,
+                };
+                self.exit(to, cell);
                 return true;
             }
             _ if ins.op_count() == 1 => {
@@ -1590,6 +1864,14 @@ impl<'a> Translator<'a> {
         false
     }
 
+    /// A jump's or call's cell, if its address is known.
+    fn target_cell(&mut self, ins: &Instruction) -> Option<Value> {
+        match ins.op_kind(0) {
+            OpKind::NearBranch32 => self.cell(ins.near_branch32()),
+            _ => None,
+        }
+    }
+
     fn target(&mut self, ins: &Instruction) -> Value {
         match ins.op_kind(0) {
             OpKind::NearBranch32 => self.iconst(ins.near_branch32()),
@@ -1603,6 +1885,6 @@ impl<'a> Translator<'a> {
 
 /// A block's instructions compiled and run once (the forms' check).
 pub fn run_compiled(s: &mut State, ins: &[Instruction]) {
-    let code = compile(ins);
-    unsafe { code(s) };
+    let code = compile(ins, None);
+    unsafe { code.enter(s) };
 }
