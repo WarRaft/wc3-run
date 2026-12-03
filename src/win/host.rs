@@ -700,6 +700,14 @@ impl ApplicationHandler for App {
             // many pixels (points times the display's scale).
             let s = win_scale_for(el);
             let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w as f64 / s, h as f64 / s)).with_resizable(false);
+            // Linux: the window is the game's (`org.warraft.Game`, the
+            // launcher's desktop entry names it), not "Unknown".
+            #[cfg(target_os = "linux")]
+            let attrs = {
+                use winit::platform::{wayland::WindowAttributesExtWayland, x11::WindowAttributesExtX11};
+                let attrs = WindowAttributesExtWayland::with_name(attrs, "org.warraft.Game", "");
+                WindowAttributesExtX11::with_name(attrs, "org.warraft.Game", "Warcraft III")
+            };
             match el.create_window(attrs) {
                 Ok(win) => {
                     // The window's pixels to a game's pixel (1 when it got
