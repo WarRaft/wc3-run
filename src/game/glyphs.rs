@@ -1,6 +1,6 @@
 //! Characters drawn whatever font has them: the text's font first, then
-//! the game's other fonts, then the system's (`fonts.rs`: Core Text, its
-//! own fallback, color emoji).
+//! the game's other fonts, then the system's (`fonts.rs`: its font
+//! folders, color emoji).
 //!
 //! The game draws text with FreeType, inside Game.dll: a glyph not yet in
 //! a font's cache (+0x7c5aa0) is rendered (+0x7c7cc0: `FT_Get_Char_Index`,
