@@ -20,8 +20,8 @@ In order:
    own speed now (the menu 112 frames a second).
 3. **Windows and Linux builds** (the CPU layer's stage 4): what the
    emulator was made for; Windows tested in the VM. Under way: both
-   build, and a Windows replay plays turn for turn the same on Windows;
-   next the system's fonts in Rust, then CI.
+   build, a Windows replay plays turn for turn the same on Windows, the
+   system's fonts are read in Rust on every system; next CI.
 4. **wc3-launcher** (a repository of its own): a program with each
    system's own interface (AppKit, Win32, GTK) where the game's folder
    is set, wc3-run started, and the game's lobby is: the games hosted
@@ -204,8 +204,17 @@ without touching the rest.
      Driver): `win-harrow-ai` played in the window, 2159 turns the same,
      none different. The game must run in the user's session (a task,
      `schtasks /it`): over SSH (session 0) DXGI makes no swap chain.
-     Next: the system's fonts (text with characters outside the game's
-     fonts shows nothing elsewhere than macOS now), CI for the three.
+
+     The system's fonts (`fonts.rs`), one way on all three, Core Text
+     gone: the system's font folders read once (each file mapped, 788
+     faces on macOS, 166 on Windows, in 0.2 s), the font for a character
+     the first with it in the cmap, the system's own text and fallback
+     fonts first (SF, PingFang ...; Segoe UI, Microsoft YaHei ...; Noto,
+     DejaVu ...) and the color ones first for an emoji; drawn by swash
+     (outlines; COLR, CBDT, sbix). `tests/fonts.rs` (Cyrillic, CJK,
+     Korean, emoji in colour; `WC3RUN_FONTS_TGA` to look); in the game's
+     chat on macOS (Apple Color Emoji) and Windows (Segoe UI Emoji).
+     Next: CI for the three.
 
 Known for later in `compat32`: one guest thread (the host's stack pointer is
 kept in one place); the x87 control word and MXCSR the guest changes (D3D
@@ -388,8 +397,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    for. Now the game's other fonts are tried (`Fonts\*.ttf` in its
    archives, the smallest first: NIM has Ё, ґ, €; DFHei and the others
    CJK), rendered by the game's own FreeType at the same size, then the
-   system's (Core Text's fallback: Korean, Hebrew, Arabic, Thai, symbols,
-   Apple Color Emoji), its bitmap and metrics put in FreeType's slot so
+   system's (`fonts.rs`: Korean, Hebrew, Arabic, Thai, symbols, the
+   system's color emoji), its bitmap and metrics put in FreeType's slot so
    the game lays it on the baseline as its own; an emoji's colors are
    written onto the font's page (A8R8G8B8, a glyph white with its alpha).
    No shaping or direction: Arabic letters stand alone, Hebrew goes left

@@ -30,6 +30,8 @@ cranelift-frontend = "0.136.7"
 cranelift-jit = "0.136.7"
 cranelift-module = "0.136.7"
 cranelift-native = "0.136.7"
+swash = "0.2.10"
+memmap2 = "0.9.12"
 
 # Each system's own: the window's and fonts' AppKit and Core Text, the
 # game's OpenGL (macOS only); wgpu by Metal, DirectX 12 or Vulkan.
