@@ -25,6 +25,15 @@
 //!   [`Cell`]; a block jumping to its own start loops in its code.
 //! - On x86-64 the code is packed block after block ([`Packed`]), not a
 //!   page or more each.
+//! - The flags live where a block is left are those the blocks it goes on
+//!   to read before writing (decoded two deep; their pages checked too).
+//! - A stretch of x87 instructions (to the interpreter's next or the
+//!   block's end) is done on variables: what its registers must be
+//!   (relative to TOP) and the rounding checked once at its start (else
+//!   2 returned: the run loop interprets from there), the registers put
+//!   back in the state at its end; the interpreter's function called (the
+//!   stretch put in the state first) only where an operation at 24 bits
+//!   isn't the double's rounded.
 //!
 //! The results are the interpreter's, flag for flag (`tests/forms.rs` with
 //! `WC3_FORMS_JIT=1` checks every form compiled against the processor).
@@ -409,6 +418,129 @@ fn x87(ins: &Instruction) -> Option<X87> {
     })
 }
 
+/// An x87 register in a stretch (relative to TOP at its start): as it was
+/// (not known), full, empty.
+#[derive(Clone, Copy, PartialEq)]
+enum Reg87 {
+    Same,
+    Full,
+    Empty,
+}
+
+/// A stretch of x87 instructions done on variables (from one to the
+/// first instruction the interpreter runs or the block's end): the
+/// registers (relative to TOP at its start) it needs full and empty, and
+/// whether it rounds (needs rounding to nearest).
+#[derive(Clone, Copy)]
+struct Plan {
+    full: u8,
+    empty: u8,
+    rounds: bool,
+}
+
+/// The plan of the stretch starting at `ins[0]`; none if it would fault
+/// whatever the registers (a push onto a register it filled, a read of
+/// one it emptied: the instructions done one by one).
+fn plan(ins: &[Instruction]) -> Option<Plan> {
+    let mut kind = [Reg87::Same; 8];
+    let (mut full, mut empty, mut rounds, mut d) = (0u8, 0u8, false, 0i32);
+    let slot = |d: i32, i: u32| ((d + i as i32) & 7) as usize;
+    for i in ins {
+        let Some(x) = x87(i) else {
+            if translated(i) {
+                continue;
+            }
+            break;
+        };
+        let mut need = |q: usize, kind: &mut [Reg87; 8]| match kind[q] {
+            Reg87::Same => {
+                full |= 1 << q;
+                kind[q] = Reg87::Full;
+                true
+            }
+            Reg87::Full => true,
+            Reg87::Empty => false,
+        };
+        let mut pushes = 0;
+        let mut pops = 0;
+        let ok = match x {
+            X87::Load(_) | X87::LoadConst(_) => {
+                pushes = 1;
+                true
+            }
+            X87::LoadSt(k) => {
+                pushes = 1;
+                need(slot(d, k), &mut kind)
+            }
+            X87::Store(r, pop) => {
+                rounds |= matches!(r, Real::F32);
+                pops = pop as u32;
+                need(slot(d, 0), &mut kind)
+            }
+            X87::StoreSt(k, pop) => {
+                let ok = need(slot(d, 0), &mut kind);
+                kind[slot(d, k)] = Reg87::Full;
+                pops = pop as u32;
+                ok
+            }
+            X87::Arith(..) => {
+                rounds = true;
+                need(slot(d, 0), &mut kind)
+            }
+            X87::ArithSt(_, a, b, pop) => {
+                rounds = true;
+                pops = pop as u32;
+                need(slot(d, a), &mut kind) && need(slot(d, b), &mut kind)
+            }
+            X87::Compare(_, n) | X87::CompareZero(n) => {
+                pops = n;
+                need(slot(d, 0), &mut kind)
+            }
+            X87::CompareSt(k, n) => {
+                pops = n;
+                need(slot(d, 0), &mut kind) && need(slot(d, k), &mut kind)
+            }
+            X87::Exchange(k) => need(slot(d, 0), &mut kind) && need(slot(d, k), &mut kind),
+            X87::Sign(_) => need(slot(d, 0), &mut kind),
+            X87::Status => true,
+        };
+        if !ok {
+            return None;
+        }
+        for _ in 0..pushes {
+            d -= 1;
+            let q = slot(d, 0);
+            match kind[q] {
+                Reg87::Same => empty |= 1 << q,
+                Reg87::Empty => {}
+                Reg87::Full => return None,
+            }
+            kind[q] = Reg87::Full;
+        }
+        for _ in 0..pops {
+            kind[slot(d, 0)] = Reg87::Empty;
+            d += 1;
+        }
+    }
+    Some(Plan { full, empty, rounds })
+}
+
+/// A stretch being done: TOP and the empty bits at its start, the
+/// control's rounding to nearest and 24-bit precision, TOP's move, each
+/// register's state, its variable, whether it's read (or set) and
+/// whether set since read.
+struct Virt {
+    top: Value,
+    empty: Value,
+    control: Option<(Value, Value)>,
+    d: i32,
+    plan: Plan,
+    kind: [Reg87; 8],
+    vars: [Variable; 8],
+    loaded: [bool; 8],
+    dirty: [bool; 8],
+}
+
 /// The interpreter's function for an instruction `exec` would hand on:
 /// the x87's, MMX's, else `exec` itself.
 fn interpreter(ins: &Instruction) -> unsafe extern "C" fn(*mut State, *const Instruction) {
@@ -458,16 +590,28 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
         let start = ins[0].ip32();
         let looped = (last.mnemonic() == Mnemonic::Jmp || last.is_jcc_short_or_near()) && last.op_kind(0) == OpKind::NearBranch32 && last.near_branch32() == start;
         // The pages checked: the code old if one was written since.
+        // The flags live where the block is left (those of the blocks it
+        // goes on to; their pages checked too).
+        let (pages, out) = match pages {
+            Some(own) => {
+                let mut pages: Vec<(u32, u32)> = Vec::new();
+                for (p, g) in own {
+                    if !pages.iter().any(|&(q, _)| q == p) {
+                        pages.push((p, g));
+                    }
+                }
+                let out = live_out(&last, 2, &mut pages);
+                (Some(pages), out)
+            }
+            None => (None, ARITH),
+        };
         let check = pages.map(|pages| {
             let check = b.create_block();
             b.ins().jump(check, &[]);
             b.switch_to_block(check);
             let generations = b.ins().iconst(ptr, super::GENERATION.as_ptr() as i64);
             let mut same = None;
-            for (k, &(p, g)) in pages.iter().enumerate() {
-                if k == 1 && p == pages[0].0 {
-                    break;
-                }
+            for &(p, g) in &pages {
                 let now = b.ins().load(types::I32, MemFlagsData::trusted(), generations, 4 * p as i32);
                 let s = b.ins().icmp_imm_u(IntCC::Equal, now, g as i64);
                 same = Some(match same {
@@ -485,7 +629,7 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
         });
         let again = if looped { check.map(|c| (c, start)) } else { None };
         let mut t = Translator::new(b, st, ptr, host, again);
-        t.block(ins);
+        t.block(ins, out);
         t.b.seal_all_blocks();
         t.b.finalize(config);
     }
@@ -519,6 +663,8 @@ struct Translator<'a> {
     /// A block that loops: where its code starts again (its pages
     /// checked), its start.
     again: Option<(cranelift_codegen::ir::Block, u32)>,
+    /// The x87 stretch being done on variables.
+    fpu: Option<Virt>,
 }
 
 const FLAGS: usize = 8;
@@ -597,6 +743,63 @@ fn flags_of(ins: &Instruction) -> Option<(u32, u32)> {
         _ if ins.condition_code() != ConditionCode::None => (cond_reads(ins.condition_code()), 0),
         _ => (0, 0),
     })
+}
+
+/// The arithmetic flags live where a block ending with `last` is left:
+/// those the blocks it can go on to (decoded, `depth` deep) read before
+/// writing; all of them where that isn't known (a return, an indirect
+/// jump, a thunk). The pages decoded are added to `pages` (and marked as
+/// code): the block's code is old if they're written.
+fn live_out(last: &Instruction, depth: u32, pages: &mut Vec<(u32, u32)>) -> u32 {
+    use Mnemonic as M;
+    let next = last.next_ip32();
+    let known = last.op_kind(0) == OpKind::NearBranch32;
+    let to: &[u32] = if last.is_jcc_short_or_near() {
+        &[last.near_branch32(), next]
+    } else if matches!(last.mnemonic(), M::Jmp | M::Call) && known {
+        &[last.near_branch32()]
+    } else if last.flow_control() == FlowControl::Next {
+        &[next]
+    } else {
+        return ARITH;
+    };
+    to.iter().fold(0, |live, &at| live | live_in(at, depth, pages))
+}
+
+/// The arithmetic flags the code at `eip` reads before writing (to its
+/// block's end, then the blocks after it `depth - 1` deep).
+fn live_in(eip: u32, depth: u32, pages: &mut Vec<(u32, u32)>) -> u32 {
+    if eip == super::RETURN || eip.wrapping_sub(super::THUNKS) < super::THUNKS_SIZE {
+        return ARITH;
+    }
+    let (mut live, mut written) = (0, 0);
+    let mut at = eip;
+    for _ in 0..super::BLOCK {
+        for page in [at >> 12, at.wrapping_add(14) >> 12] {
+            if !pages.iter().any(|&(p, _)| p == page) {
+                if !crate::mem::readable(page << 12, 4096) {
+                    return live | ARITH & !written;
+                }
+                pages.push((page, super::mark(page)));
+            }
+        }
+        let bytes = unsafe { std::slice::from_raw_parts(at as usize as *const u8, 15) };
+        let i = iced_x86::Decoder::with_ip(32, bytes, at as u64, iced_x86::DecoderOptions::NONE).decode();
+        let Some((r, w)) = (!i.is_invalid()).then(|| flags_of(&i)).flatten() else {
+            return live | ARITH & !written;
+        };
+        live |= r & !written;
+        written |= w & ARITH;
+        if written == ARITH {
+            return live;
+        }
+        if i.flow_control() != FlowControl::Next {
+            let after = if depth > 1 { live_out(&i, depth - 1, pages) } else { ARITH };
+            return live | after & !written;
+        }
+        at = i.next_ip32();
+    }
+    live | ARITH & !written
 }
 
 /// A shift's or rotation's count: its operand's index.
@@ -678,7 +881,7 @@ impl<'a> Translator<'a> {
     fn new(mut b: FunctionBuilder<'a>, st: Value, ptr: types::Type, host: CallConv, again: Option<(cranelift_codegen::ir::Block, u32)>) -> Self {
         let regs = std::array::from_fn(|_| b.declare_var(types::I32));
         let flags = b.declare_var(types::I32);
-        Translator { b, st, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9], host, again }
+        Translator { b, st, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9], host, again, fpu: None }
     }
 
     fn var(&self, n: usize) -> Variable {
@@ -707,8 +910,13 @@ impl<'a> Translator<'a> {
         self.dirty[n] = true;
     }
 
-    /// The variables written put back in the state.
+    /// The variables written put back in the state (an x87 stretch's too,
+    /// the stretch ended).
     fn spill(&mut self) {
+        if self.fpu.is_some() {
+            self.x87_flush();
+            self.fpu = None;
+        }
         for n in 0..9 {
             if self.dirty[n] {
                 let var = self.var(n);
@@ -1082,10 +1290,24 @@ impl<'a> Translator<'a> {
 
     // The block.
 
-    fn block(&mut self, ins: &'static [Instruction]) {
+    fn block(&mut self, ins: &'static [Instruction], out: u32) {
         // The flags each instruction must compute: read later before written.
         let mut need = vec![0u32; ins.len()];
-        let mut live = ALL;
+        let mut live = out | (ALL & !ARITH);
+        // The x87 stretches' plans (where they start); one's start may
+        // leave the block for the interpreter: every flag computed there.
+        let mut plans = vec![None; ins.len()];
+        let mut stretch = false;
+        for (k, i) in ins.iter().enumerate() {
+            if x87(i).is_some() {
+                if !stretch {
+                    plans[k] = plan(&ins[k..]);
+                    stretch = true;
+                }
+            } else if !translated(i) {
+                stretch = false;
+            }
+        }
         for (k, i) in ins.iter().enumerate().rev() {
             match flags_of(i) {
                 Some((r, w)) => {
@@ -1094,11 +1316,21 @@ impl<'a> Translator<'a> {
                 }
                 None => live = ALL,
             }
+            if plans[k].is_some() {
+                live = ALL;
+            }
         }
         for (k, i) in ins.iter().enumerate() {
             let next = i.next_ip32();
             if let Some(x) = x87(i) {
-                self.x87(i, x);
+                if let Some(plan) = plans[k] {
+                    self.x87_begin(plan, i.ip32());
+                }
+                if self.fpu.is_some() {
+                    self.x87_virtual(i, x);
+                } else {
+                    self.x87(i, x);
+                }
                 if k + 1 == ins.len() {
                     let n = self.iconst(next);
                     let c = self.cell(next);
@@ -1286,8 +1518,11 @@ impl<'a> Translator<'a> {
     /// `a op b` ([`fpu::arith_number`]) as the x87 gives it, rounding to
     /// nearest (`fpu.rs`'s `arith`'s short way): the result and whether
     /// it's that (else the interpreter's function is called).
-    fn x87_arith(&mut self, op: u32, a: Value, b: Value) -> (Value, Value) {
-        let (nearest, single) = self.x87_control();
+    fn x87_arith(&mut self, op: u32, a: Value, b: Value, control: Option<(Value, Value)>) -> (Value, Value) {
+        let (nearest, single) = match control {
+            Some(c) => c,
+            None => self.x87_control(),
+        };
         let (x, y) = if op == 2 || op == 5 { (b, a) } else { (a, b) };
         let r = match op {
             0 => self.b.ins().fadd(x, y),
@@ -1375,6 +1610,272 @@ impl<'a> Translator<'a> {
         self.slow(ways, f, args);
     }
 
+    /// `m`'s bits (registers relative to TOP) made physical: rotated left
+    /// by `top` in a byte.
+    fn rot8(&mut self, m: u8, top: Value) -> Value {
+        let k = self.iconst(m as u32);
+        let left = self.b.ins().ishl(k, top);
+        let eight = self.iconst(8);
+        let back = self.b.ins().isub(eight, top);
+        let right = self.b.ins().ushr(k, back);
+        let v = self.b.ins().bor(left, right);
+        self.b.ins().band_imm_s(v, 0xFF)
+    }
+
+    /// An x87 stretch begun (at `eip`): its registers checked as its plan
+    /// needs them and the control as it rounds, else the block left for
+    /// the interpreter (2 returned: the run loop interprets from there).
+    fn x87_begin(&mut self, plan: Plan, eip: u32) {
+        let (top, empty) = self.x87_stack();
+        let full = self.rot8(plan.full, top);
+        let free = self.rot8(plan.empty, top);
+        let a = self.b.ins().band(empty, full);
+        let ok = self.b.ins().icmp_imm_s(IntCC::Equal, a, 0);
+        let b = self.b.ins().band(empty, free);
+        let ok2 = self.b.ins().icmp(IntCC::Equal, b, free);
+        let mut ok = self.and(ok, ok2);
+        let control = plan.rounds.then(|| self.x87_control());
+        if let Some((nearest, _)) = control {
+            ok = self.and(ok, nearest);
+        }
+        let (go, back) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(ok, go, &[], back, &[]);
+        self.b.switch_to_block(back);
+        self.spill();
+        let at = self.iconst(eip);
+        self.set_eip(at);
+        let zero = self.b.ins().iconst(self.ptr, 0);
+        self.b.ins().store(MemFlagsData::trusted(), zero, self.st, off_link());
+        let two = self.b.ins().iconst(types::I32, 2);
+        self.b.ins().return_(&[two]);
+        self.b.switch_to_block(go);
+        let vars = std::array::from_fn(|_| self.b.declare_var(types::F64));
+        self.fpu = Some(Virt { top, empty, control, d: 0, plan, kind: [Reg87::Same; 8], vars, loaded: [false; 8], dirty: [false; 8] });
+    }
+
+    fn virt(&mut self) -> &mut Virt {
+        self.fpu.as_mut().expect("an x87 stretch")
+    }
+
+    /// ST(i)'s register in the stretch (relative to its start's TOP).
+    fn slot(&mut self, i: u32) -> usize {
+        ((self.virt().d + i as i32) & 7) as usize
+    }
+
+    /// Relative register `q`'s physical one.
+    fn phys_of(&mut self, q: usize) -> Value {
+        let top = self.virt().top;
+        self.phys(top, q as u32)
+    }
+
+    /// Relative register `q`'s value (read from the state the first time).
+    fn get87(&mut self, q: usize) -> Value {
+        if !self.virt().loaded[q] {
+            let p = self.phys_of(q);
+            let v = self.st_load(p);
+            let var = self.virt().vars[q];
+            self.b.def_var(var, v);
+            self.virt().loaded[q] = true;
+        }
+        let var = self.virt().vars[q];
+        self.b.use_var(var)
+    }
+
+    /// Relative register `q` set to `v`.
+    fn put87(&mut self, q: usize, v: Value) {
+        let var = self.virt().vars[q];
+        self.b.def_var(var, v);
+        let f = self.virt();
+        f.loaded[q] = true;
+        f.dirty[q] = true;
+        f.kind[q] = Reg87::Full;
+    }
+
+    fn push87(&mut self, v: Value) {
+        self.virt().d -= 1;
+        let q = self.slot(0);
+        self.put87(q, v);
+    }
+
+    /// A pop: ST(0) empty (its value stays, as the x87's does).
+    fn pop87(&mut self, n: u32) {
+        for _ in 0..n {
+            let q = self.slot(0);
+            let f = self.virt();
+            f.kind[q] = Reg87::Empty;
+            f.d += 1;
+        }
+    }
+
+    /// The stretch's registers put in the state as they are now: the
+    /// values set, TOP, the empty bits.
+    fn x87_flush(&mut self) {
+        for q in 0..8 {
+            if self.virt().dirty[q] {
+                let var = self.virt().vars[q];
+                let v = self.b.use_var(var);
+                let p = self.phys_of(q);
+                let a = self.st_addr(p);
+                let off = self.fpu_at(fpu::OFF_ST);
+                self.b.ins().store(MemFlagsData::trusted(), v, a, off);
+            }
+        }
+        let f = self.fpu.as_ref().unwrap();
+        let (top, empty, d, plan, kind) = (f.top, f.empty, f.d, f.plan, f.kind);
+        if d & 7 != 0 {
+            let t = self.b.ins().iadd_imm_s(top, d as i64);
+            let t = self.b.ins().band_imm_s(t, 7);
+            let off = self.fpu_at(fpu::OFF_TOP);
+            self.b.ins().store(MemFlagsData::trusted(), t, self.st, off);
+        }
+        let (mut set, mut clear) = (0u8, 0u8);
+        for (q, k) in kind.iter().enumerate() {
+            match k {
+                Reg87::Full if plan.full & (1 << q) == 0 => clear |= 1 << q,
+                Reg87::Empty if plan.empty & (1 << q) == 0 => set |= 1 << q,
+                _ => {}
+            }
+        }
+        if set | clear != 0 {
+            let c = self.rot8(clear, top);
+            let c = self.b.ins().bnot(c);
+            let e = self.b.ins().band(empty, c);
+            let st = self.rot8(set, top);
+            let e = self.b.ins().bor(e, st);
+            let off = self.fpu_at(fpu::OFF_EMPTY);
+            self.b.ins().istore8(MemFlagsData::trusted(), e, self.st, off);
+        }
+    }
+
+    /// An x87 arithmetic's result put in relative register `q`, or (not
+    /// `ok`) the interpreter's function `f` called on the state (the
+    /// stretch put there first) and `q` read again.
+    fn arith87(&mut self, q: usize, v: Value, ok: Value, f: *const (), args: &[Arg]) {
+        let (fast, slow, done) = (self.b.create_block(), self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(ok, fast, &[], slow, &[]);
+        self.b.switch_to_block(fast);
+        let var = self.virt().vars[q];
+        self.b.def_var(var, v);
+        self.b.ins().jump(done, &[]);
+        self.b.switch_to_block(slow);
+        self.x87_flush();
+        let args: Vec<Value> = args
+            .iter()
+            .map(|&a| match a {
+                Arg::V(v) => v,
+                Arg::K(k) => self.iconst(k),
+            })
+            .collect();
+        self.call(f, &args);
+        let p = self.phys_of(q);
+        let r = self.st_load(p);
+        self.b.def_var(var, r);
+        self.b.ins().jump(done, &[]);
+        self.b.switch_to_block(done);
+        let f = self.virt();
+        f.loaded[q] = true;
+        f.dirty[q] = true;
+        f.kind[q] = Reg87::Full;
+    }
+
+    /// An x87 instruction of a stretch, on its variables.
+    fn x87_virtual(&mut self, ins: &Instruction, x: X87) {
+        match x {
+            X87::Load(r) => {
+                let v = self.real(ins, r);
+                self.push87(v);
+            }
+            X87::LoadSt(i) => {
+                let q = self.slot(i);
+                let v = self.get87(q);
+                self.push87(v);
+            }
+            X87::LoadConst(v) => {
+                let v = self.b.ins().f64const(v);
+                self.push87(v);
+            }
+            X87::Store(r, pop) => {
+                let a = self.address(ins);
+                let q = self.slot(0);
+                let v = self.get87(q);
+                if matches!(r, Real::F32) {
+                    let f = self.b.ins().fdemote(types::F32, v);
+                    let bits = self.b.ins().bitcast(types::I32, MemFlagsData::new(), f);
+                    self.write(a, 4, bits);
+                } else {
+                    // A signaling NaN stored quiet.
+                    let bits = self.b.ins().bitcast(types::I64, MemFlagsData::new(), v);
+                    let quiet = self.b.ins().bor_imm_s(bits, 1 << 51);
+                    let nan = self.b.ins().fcmp(FloatCC::Unordered, v, v);
+                    let bits = self.b.ins().select(nan, quiet, bits);
+                    self.write(a, 8, bits);
+                }
+                self.pop87(pop as u32);
+            }
+            X87::StoreSt(i, pop) => {
+                let q = self.slot(0);
+                let v = self.get87(q);
+                let qi = self.slot(i);
+                self.put87(qi, v);
+                self.pop87(pop as u32);
+            }
+            X87::Arith(op, r) => {
+                let b = self.real(ins, r);
+                let q = self.slot(0);
+                let a = self.get87(q);
+                let control = self.virt().control;
+                let (v, ok) = self.x87_arith(op, a, b, control);
+                self.arith87(q, v, ok, x87_arith as *const (), &[Arg::K(op), Arg::K(0), Arg::V(b), Arg::K(0)]);
+            }
+            X87::ArithSt(op, d, i, pop) => {
+                let (qd, qi) = (self.slot(d), self.slot(i));
+                let (a, b) = (self.get87(qd), self.get87(qi));
+                let control = self.virt().control;
+                let (v, ok) = self.x87_arith(op, a, b, control);
+                self.arith87(qd, v, ok, x87_arith_st as *const (), &[Arg::K(op), Arg::K(d), Arg::K(i), Arg::K(0)]);
+                self.pop87(pop as u32);
+            }
+            X87::Compare(_, pops) | X87::CompareSt(_, pops) | X87::CompareZero(pops) => {
+                let q = self.slot(0);
+                let a = self.get87(q);
+                let b = match x {
+                    X87::Compare(r, _) => self.real(ins, r),
+                    X87::CompareSt(i, _) => {
+                        let qi = self.slot(i);
+                        self.get87(qi)
+                    }
+                    _ => self.b.ins().f64const(0.0),
+                };
+                self.x87_compare(a, b);
+                self.pop87(pops);
+            }
+            X87::Exchange(i) => {
+                let (q0, qi) = (self.slot(0), self.slot(i));
+                let (a, b) = (self.get87(q0), self.get87(qi));
+                self.put87(q0, b);
+                self.put87(qi, a);
+            }
+            X87::Sign(abs) => {
+                let q = self.slot(0);
+                let v = self.get87(q);
+                let v = if abs { self.b.ins().fabs(v) } else { self.b.ins().fneg(v) };
+                self.put87(q, v);
+            }
+            X87::Status => {
+                let f = self.virt();
+                let (top, d) = (f.top, f.d);
+                let t = self.b.ins().iadd_imm_s(top, d as i64);
+                let t = self.b.ins().band_imm_s(t, 7);
+                let sw = self.fpu_load(types::I16, fpu::OFF_SW);
+                let sw = self.b.ins().uextend(types::I32, sw);
+                let sw = self.b.ins().band_imm_s(sw, !0x3800);
+                let t = self.b.ins().ishl_imm_u(t, 11);
+                let v = self.b.ins().bor(sw, t);
+                self.put(Opnd::Reg(0, 2), 2, v);
+            }
+        }
+    }
+
     /// An x87 instruction: done in place, else its operands made ready and
     /// its operation called (the general registers aren't the x87's: they
     /// stay in variables).
@@ -1442,7 +1943,7 @@ impl<'a> Translator<'a> {
                 let p = self.phys(top, 0);
                 let full = self.full(empty, p);
                 let a = self.st_load(p);
-                let (v, ok) = self.x87_arith(op, a, b);
+                let (v, ok) = self.x87_arith(op, a, b, None);
                 let ok = self.and(ok, full);
                 let ways = self.guarded(ok);
                 self.st_store(p, v, empty);
@@ -1453,7 +1954,7 @@ impl<'a> Translator<'a> {
                 let (pd, pi) = (self.phys(top, d), self.phys(top, i));
                 let (fd, fi) = (self.full(empty, pd), self.full(empty, pi));
                 let (a, b) = (self.st_load(pd), self.st_load(pi));
-                let (v, ok) = self.x87_arith(op, a, b);
+                let (v, ok) = self.x87_arith(op, a, b, None);
                 let ok = self.and(ok, fd);
                 let ok = self.and(ok, fi);
                 let ways = self.guarded(ok);
@@ -1886,5 +2387,16 @@ impl<'a> Translator<'a> {
 /// A block's instructions compiled and run once (the forms' check).
 pub fn run_compiled(s: &mut State, ins: &[Instruction]) {
     let code = compile(ins, None);
-    unsafe { code.enter(s) };
+    if unsafe { code.enter(s) } == 2 {
+        // Left for the interpreter: the rest of the block interpreted.
+        let from = ins.iter().position(|i| i.ip32() == s.eip).expect("where the code left");
+        for i in &ins[from..] {
+            let next = i.next_ip32();
+            s.eip = next;
+            exec::exec(s, i);
+            if s.eip != next {
+                break;
+            }
+        }
+    }
 }

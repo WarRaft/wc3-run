@@ -59,7 +59,7 @@ pub const ESI: usize = 6;
 pub const EDI: usize = 7;
 
 /// The most instructions a block has.
-const BLOCK: usize = 64;
+pub(super) const BLOCK: usize = 64;
 
 /// The pages code was decoded from (a byte each, of the 2^20: 1) and each
 /// page's generation (written since: the next one).
@@ -88,7 +88,7 @@ pub fn written(at: u32, len: u32) {
 }
 
 /// A page's generation, the page marked as code from here on.
-fn mark(page: u32) -> u32 {
+pub(super) fn mark(page: u32) -> u32 {
     CODE[page as usize].store(1, Ordering::Relaxed);
     GENERATION[page as usize].load(Ordering::Acquire)
 }
@@ -298,8 +298,11 @@ impl Cpu for Emu {
 
 /// Runs the host thread's guest until it returns to [`RETURN`]: block by
 /// block, a block left where an instruction went elsewhere than the next.
+/// Compiled code returning 2 (its x87 registers not as it does them) has
+/// the interpreter run the block from where it left.
 fn run() {
     let sp = STATE.with(Cell::get);
+    let mut interpret = false;
     loop {
         let s = unsafe { &mut *sp };
         let eip = s.eip;
@@ -314,15 +317,19 @@ fn run() {
         let slot = fast_slot(eip);
         let f = s.fast[slot];
         if f.eip == eip
+            && !interpret
             && let Some(code) = f.code
         {
             fill(link, code);
-            if unsafe { code.enter(sp) } == 0 {
-                continue;
+            match unsafe { code.enter(sp) } {
+                0 => continue,
+                2 => {
+                    interpret = true;
+                    continue;
+                }
+                // Old: decoded again.
+                _ => unsafe { &mut *sp }.fast[slot].code = None,
             }
-            // Old: decoded again.
-            let s = unsafe { &mut *sp };
-            s.fast[slot].code = None;
         }
         let s = unsafe { &mut *sp };
         // The block's instructions (or code) held apart from the table (a
@@ -351,13 +358,16 @@ fn run() {
             }
             (b.ins.clone(), code)
         };
-        if let Some(code) = code {
+        if let Some(code) = code
+            && !interpret
+        {
             s.recent[s.next] = eip;
             s.next = (s.next + 1) & 15;
             fill(link, code);
-            unsafe { code.enter(sp) };
+            interpret = unsafe { code.enter(sp) } == 2;
             continue;
         }
+        interpret = false;
         for i in ins.iter() {
             let s = unsafe { &mut *sp };
             let next = i.next_ip32();

@@ -148,8 +148,13 @@ without touching the rest.
      chained (a known jump's cell given its block's code by the run loop,
      gone on to by a tail call; each block's code checking its pages
      first, 1 returned if old), a block jumping to its start looping in
-     its code: 12.5 → 10 s). Next: the x87's registers in variables within a block
-     (Cranelift: x86-64 and arm64 from one translation); the functions
+     its code: 12.5 → 10 s); the flags computed where a block is left
+     only those the blocks after it read (decoded two deep, their pages
+     checked too): 10 → 9.2 s; the x87's registers in variables through
+     a stretch of a block (its registers' fullness and the rounding
+     checked once at its start, else the interpreter from there; the
+     state written at its end): the menu 103 → 112 frames a second (Cranelift:
+     x86-64 and arm64 from one translation). Next: the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
   4. **Windows and Linux builds**: wgpu by Vulkan or DirectX 12; the
