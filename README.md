@@ -12,9 +12,10 @@ in this repository.
 
 In order:
 
-1. **Replays recorded on Windows** under the emulator: every one of
-   `tools/replays` turn for turn the same (one so far: an AI game's 2151
-   turns).
+1. **Replays recorded on Windows** under the emulator — done: every one
+   of `tools/replays` turn for turn the same (eight Windows AI games of
+   698 to 2169 turns, the Wine game's 1591, ours 169; 16,502 turns, none
+   different).
 2. **The emulator by default** (no `WC3RUN_CPU=emu`): it's near the game's
    own speed now (the menu 112 frames a second).
 3. **Windows and Linux builds** (the CPU layer's stage 4): what the
@@ -91,8 +92,8 @@ without touching the rest.
   host that is 64-bit throughout, the same as the game will be when it's
   all Rust. compat32 stays, on Intel Macs, as the reference the emulator
   is checked against, not a way to play. In stages:
-  1. **An interpreter** (`cpu::emu`; `WC3RUN_CPU=emu` while compat32 is
-     the default): the main menu runs, drawn as with compat32, about 10
+  1. **An interpreter** (`cpu::emu`; the default now, compat32 by
+     `WC3RUN_CPU=compat32`): the main menu runs, drawn as with compat32, about 10
      frames a second (a crash says the guest's place and the last 16
      instructions run). The C runtime's variables (`_acmdln`,
      `_adjust_fdiv`, `_HUGE`) are memory now, not thunks (whose bytes
@@ -107,7 +108,7 @@ without touching the rest.
      instructions as the host's atomics. Guest memory where it is now
      (guest address `a` the host's `a`, the low 4 GB reserved at start on
      every system), so `mem`, `hook` and everything above don't change.
-  2. **Checked against compat32** (Intel Mac; `WC3RUN_DIFF=<n>`,
+  2. **Checked against compat32** (Intel Mac; `WC3RUN_CPU=compat32 WC3RUN_DIFF=<n>`,
      `cpu/diff.rs`): the game runs natively, and on a profiling tick that
      lands in guest code that thread is single-stepped (the trap flag)
      for `n` instructions, each run again by the emulator from the same

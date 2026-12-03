@@ -70,14 +70,14 @@ pub trait Cpu {
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32>;
 }
 
-/// The backend: `WC3RUN_CPU=emu` the emulator (to be the only one),
-/// else compat32.
+/// The backend: the emulator (to be the only one); `WC3RUN_CPU=compat32`
+/// compat32 (Intel Macs: the reference the emulator is checked against).
 static EMULATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
 /// Whether the guest is emulated (the FPU then the emulator's, not the
 /// host's own: `win/x87.rs`).
 pub fn emulated() -> bool {
-    *EMULATED.get_or_init(|| std::env::var("WC3RUN_CPU").is_ok_and(|v| v == "emu"))
+    *EMULATED.get_or_init(|| !std::env::var("WC3RUN_CPU").is_ok_and(|v| v == "compat32"))
 }
 
 /// The process's guest on its backend.

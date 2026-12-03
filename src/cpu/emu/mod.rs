@@ -93,6 +93,16 @@ pub(super) fn mark(page: u32) -> u32 {
     GENERATION[page as usize].load(Ordering::Acquire)
 }
 
+/// A page's generation if it's marked as code (else None), read with
+/// what was written before it was marked: for reading its bytes after.
+pub(super) fn known_code(page: u32) -> Option<u32> {
+    if CODE[page as usize].load(Ordering::Acquire) == 0 {
+        return None;
+    }
+    std::sync::atomic::fence(Ordering::SeqCst);
+    Some(GENERATION[page as usize].load(Ordering::Acquire))
+}
+
 /// Instructions decoded from one address on, run one after another.
 struct Block {
     ins: std::rc::Rc<[Instruction]>,
@@ -327,8 +337,12 @@ fn run() {
                     interpret = true;
                     continue;
                 }
-                // Old: decoded again.
-                _ => unsafe { &mut *sp }.fast[slot].code = None,
+                // EIP the old block's (gone on to through cells, maybe
+                // not this one): the loop again from there.
+                _ => {
+                    old(sp, code);
+                    continue;
+                }
             }
         }
         let s = unsafe { &mut *sp };
@@ -364,7 +378,11 @@ fn run() {
             s.recent[s.next] = eip;
             s.next = (s.next + 1) & 15;
             fill(link, code);
-            interpret = unsafe { code.enter(sp) } == 2;
+            match unsafe { code.enter(sp) } {
+                2 => interpret = true,
+                1 => old(sp, code),
+                _ => {}
+            }
             continue;
         }
         interpret = false;
@@ -386,6 +404,31 @@ fn run() {
 fn fill(link: usize, code: jit::Code) {
     if link != 0 {
         unsafe { (*(link as *const jit::Cell)).store(code) };
+    }
+}
+
+/// Code that found a page it was made from written (it returned 1, EIP
+/// its block's start; `entered` the code the run loop called, which may
+/// have gone on to it): no jump goes to it, and its block is decoded
+/// again (made again), not only when the block's own pages were written:
+/// the code watches the pages of the blocks after it too (its flags).
+fn old(sp: *mut State, entered: jit::Code) {
+    let s = unsafe { &mut *sp };
+    let eip = s.eip;
+    // Gone on to through a jump's cell: that one's code; else the one
+    // entered.
+    let link = std::mem::take(&mut s.link);
+    let code = match link {
+        0 => entered.addr(),
+        cell => unsafe { (*(cell as *const jit::Cell)).clear() },
+    };
+    let slot = fast_slot(eip);
+    if s.fast[slot].code.is_some_and(|c| c.addr() == code) {
+        s.fast[slot].code = None;
+    }
+    let mut blocks = s.blocks.borrow_mut();
+    if blocks.get(&eip).and_then(|b| b.code.get()).is_some_and(|c| c.addr() == code) {
+        blocks.remove(&eip);
     }
 }
 

@@ -1,5 +1,5 @@
 //! The emulator checked against the processor (`WC3RUN_DIFF=<n>`, with
-//! compat32 on an Intel Mac): the guest runs natively, and from time to
+//! compat32 on an Intel Mac: `WC3RUN_CPU=compat32`): the guest runs natively, and from time to
 //! time (a profiling timer's tick that lands in guest code) a thread is
 //! single-stepped for `n` instructions (the trap flag). Before each, its
 //! registers, x87 and the memory it will write (iced's operands, the stack

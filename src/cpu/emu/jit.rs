@@ -72,7 +72,7 @@ impl Code {
         unsafe { enter(s, self.0.as_ptr()) }
     }
 
-    fn addr(self) -> usize {
+    pub fn addr(self) -> usize {
         self.0.as_ptr() as usize
     }
 
@@ -88,6 +88,12 @@ pub struct Cell(AtomicUsize);
 impl Cell {
     pub fn store(&self, code: Code) {
         self.0.store(code.addr(), Ordering::Release);
+    }
+
+    /// Its code taken out (its jump goes back to the run loop): the code's
+    /// address, 0 if none.
+    pub fn clear(&self) -> usize {
+        self.0.swap(0, Ordering::AcqRel)
     }
 }
 
@@ -748,8 +754,8 @@ fn flags_of(ins: &Instruction) -> Option<(u32, u32)> {
 /// The arithmetic flags live where a block ending with `last` is left:
 /// those the blocks it can go on to (decoded, `depth` deep) read before
 /// writing; all of them where that isn't known (a return, an indirect
-/// jump, a thunk). The pages decoded are added to `pages` (and marked as
-/// code): the block's code is old if they're written.
+/// jump, a thunk, code not known as code yet). The pages decoded are
+/// added to `pages`: the block's code is old if they're written.
 fn live_out(last: &Instruction, depth: u32, pages: &mut Vec<(u32, u32)>) -> u32 {
     use Mnemonic as M;
     let next = last.next_ip32();
@@ -775,12 +781,17 @@ fn live_in(eip: u32, depth: u32, pages: &mut Vec<(u32, u32)>) -> u32 {
     let (mut live, mut written) = (0, 0);
     let mut at = eip;
     for _ in 0..super::BLOCK {
+        // Only code known as code (its blocks decoded where the guest
+        // runs): this runs on a compiler's thread, beside the guest
+        // writing memory; a page it marked itself could be data, or
+        // written as it was read. Its generation read before its bytes:
+        // a write since makes the block old.
         for page in [at >> 12, at.wrapping_add(14) >> 12] {
             if !pages.iter().any(|&(p, _)| p == page) {
-                if !crate::mem::readable(page << 12, 4096) {
+                let Some(g) = super::known_code(page) else {
                     return live | ARITH & !written;
-                }
-                pages.push((page, super::mark(page)));
+                };
+                pages.push((page, g));
             }
         }
         let bytes = unsafe { std::slice::from_raw_parts(at as usize as *const u8, 15) };
