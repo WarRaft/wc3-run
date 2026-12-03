@@ -7,16 +7,42 @@ jobs:
       matrix:
         include:
           - runner: macos-15-intel # natively
+            target: x86_64-apple-darwin
           # Apple Silicon: the x86-64 host under Rosetta 2. Informational
           # until the Rosetta work (the user's Mac is Intel for now).
           - runner: macos-15
+            target: x86_64-apple-darwin
             rosetta: true
+          - runner: windows-latest
+            target: x86_64-pc-windows-msvc
+          - runner: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
     runs-on: ${{ matrix.runner }}
     continue-on-error: ${{ matrix.rosetta == true }}
+    defaults:
+      run:
+        working-directory: wc3-run
     steps:
+      # The crates it uses by path, side by side as in the developer's
+      # folder.
       - uses: actions/checkout@v4
+        with: { path: wc3-run }
+      - uses: actions/checkout@v4
+        with: { repository: WarRaft/parser-rs, path: parser-rs }
+      - uses: actions/checkout@v4
+        with: { repository: WarRaft/bni-rs, path: bni-rs }
+      - uses: actions/checkout@v4
+        with: { repository: WarRaft/blp-rs, path: blp-rs }
+      - uses: actions/checkout@v4
+        with: { repository: WarRaft/w3g-rs, path: w3g-rs }
       - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
         if: runner.arch == 'ARM64'
-      - run: rustup target add x86_64-apple-darwin
-      - run: cargo test --target x86_64-apple-darwin -- --nocapture
-      - run: cargo run --release --target x86_64-apple-darwin --example switch_cost
+      # Linux: ALSA for the sound; fonts for the system's fonts test (CJK,
+      # a color emoji font: the runner has neither).
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev fonts-noto-cjk fonts-noto-color-emoji
+        if: runner.os == 'Linux'
+      - run: rustup target add ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: "wc3-run -> target", key: "${{ matrix.target }}" }
+      - run: cargo test --target ${{ matrix.target }} -- --nocapture
+      - run: cargo run --release --target ${{ matrix.target }} --example switch_cost
