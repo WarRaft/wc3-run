@@ -537,19 +537,12 @@ impl<'a> Translator<'a> {
     fn write(&mut self, a: Value, size: u32, v: Value) {
         // The page's code bit (and the last byte's page's): the call only for code.
         let last = self.b.ins().iadd_imm_s(a, size as i64 - 1);
+        let base = self.b.ins().iconst(self.ptr, CODE.as_ptr() as usize as i64);
         let bits = [a, last].map(|x| {
             let page = self.b.ins().ushr_imm_u(x, 12);
-            let word = self.b.ins().ushr_imm_u(page, 6);
-            let word = self.b.ins().uextend(types::I64, word);
-            let word = self.b.ins().ishl_imm_u(word, 3);
-            let base = self.b.ins().iconst(types::I64, CODE.as_ptr() as i64);
-            let at = self.b.ins().iadd(base, word);
-            let at = if self.ptr == types::I64 { at } else { self.b.ins().ireduce(self.ptr, at) };
-            let w = self.b.ins().load(types::I64, MemFlagsData::trusted(), at, 0);
-            let bit = self.b.ins().band_imm_s(page, 63);
-            let bit = self.b.ins().uextend(types::I64, bit);
-            let w = self.b.ins().ushr(w, bit);
-            self.b.ins().band_imm_s(w, 1)
+            let page = self.b.ins().uextend(self.ptr, page);
+            let at = self.b.ins().iadd(base, page);
+            self.b.ins().uload8(types::I32, MemFlagsData::trusted(), at, 0)
         });
         let any = self.b.ins().bor(bits[0], bits[1]);
         let (slow, cont) = (self.b.create_block(), self.b.create_block());

@@ -34,7 +34,7 @@ use iced_x86::{Decoder, DecoderOptions, Instruction};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::io;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU8, Ordering};
 use std::sync::Mutex;
 
 /// Where a call from the host returns to: nothing is there, the
@@ -61,23 +61,23 @@ pub const EDI: usize = 7;
 /// The most instructions a block has.
 const BLOCK: usize = 64;
 
-/// The pages code was decoded from (a bit each, of the 2^20) and each
+/// The pages code was decoded from (a byte each, of the 2^20: 1) and each
 /// page's generation (written since: the next one).
-pub(crate) static CODE: [AtomicU64; 1 << 14] = [const { AtomicU64::new(0) }; 1 << 14];
+pub(crate) static CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
 
 /// `len` bytes at `at` written: their pages' code (if any) is old.
 #[inline]
 pub fn written(at: u32, len: u32) {
     let (first, last) = (at >> 12, at.wrapping_add(len.max(1) - 1) >> 12);
-    let marked = |p: u32| CODE[(p >> 6) as usize].load(Ordering::Relaxed) & 1 << (p & 63) != 0;
+    let marked = |p: u32| CODE[p as usize].load(Ordering::Relaxed) != 0;
     if !marked(first) && (first == last || !marked(last)) {
         return;
     }
     let mut p = first;
     loop {
         if marked(p) {
-            CODE[(p >> 6) as usize].fetch_and(!(1 << (p & 63)), Ordering::Relaxed);
+            CODE[p as usize].store(0, Ordering::Relaxed);
             GENERATION[p as usize].fetch_add(1, Ordering::Release);
         }
         if p == last {
@@ -89,7 +89,7 @@ pub fn written(at: u32, len: u32) {
 
 /// A page's generation, the page marked as code from here on.
 fn mark(page: u32) -> u32 {
-    CODE[(page >> 6) as usize].fetch_or(1 << (page & 63), Ordering::Relaxed);
+    CODE[page as usize].store(1, Ordering::Relaxed);
     GENERATION[page as usize].load(Ordering::Acquire)
 }
 
