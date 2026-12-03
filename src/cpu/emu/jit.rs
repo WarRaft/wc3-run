@@ -358,13 +358,35 @@ fn flags_of(ins: &Instruction) -> Option<(u32, u32)> {
         M::Add | M::Sub | M::Cmp | M::Neg | M::And | M::Or | M::Xor | M::Test | M::Imul => (0, ARITH),
         M::Adc | M::Sbb => (CF, ARITH),
         M::Inc | M::Dec => (0, ARITH & !CF),
-        M::Shl | M::Sal | M::Shr | M::Sar => (0, ARITH),
+        // A count in CL may be 0: then nothing changes (as if read).
+        M::Shl | M::Sal | M::Shr | M::Sar | M::Shld | M::Shrd => (if constant_count(ins).is_some() { 0 } else { ARITH }, ARITH),
+        M::Rol | M::Ror => (if constant_count(ins).is_some() { 0 } else { CF | OF }, CF | OF),
+        M::Mul => (0, ARITH),
+        // ZF; the others undefined (as they were).
+        M::Bsf | M::Bsr => (0, ZF),
         M::Clc | M::Stc => (0, CF),
         M::Cmc => (CF, CF),
         M::Cld | M::Std => (0, DF),
         _ if ins.condition_code() != ConditionCode::None => (cond_reads(ins.condition_code()), 0),
         _ => (0, 0),
     })
+}
+
+/// A shift's or rotation's count: its operand's index.
+fn count_operand(ins: &Instruction) -> Option<u32> {
+    match ins.op_count() {
+        1 => None,
+        n => Some(n - 1),
+    }
+}
+
+/// A count that's an immediate (or the one of `shl r, 1`), masked.
+fn constant_count(ins: &Instruction) -> Option<u32> {
+    match count_operand(ins) {
+        None => Some(1),
+        Some(k) if ins.op_kind(k) == OpKind::Immediate8 => Some(ins.immediate8() as u32 & 0x1F),
+        _ => None,
+    }
 }
 
 /// Whether an operand is one the translation knows: a general register,
@@ -386,6 +408,10 @@ pub fn translated(ins: &Instruction) -> bool {
     if x87(ins).is_some() {
         return true;
     }
+    // `rep ret`: a return (the prefix does nothing).
+    if ins.mnemonic() == Mnemonic::Ret {
+        return true;
+    }
     if ins.has_lock_prefix() || ins.has_rep_prefix() || ins.has_repne_prefix() {
         return false;
     }
@@ -401,13 +427,16 @@ pub fn translated(ins: &Instruction) -> bool {
         M::Push => all && size(0) == 4,
         M::Pop => ins.op_kind(0) == OpKind::Register && all && size(0) == 4,
         M::Xchg => ins.op_kind(0) == OpKind::Register && ins.op_kind(1) == OpKind::Register && all,
-        M::Shl | M::Sal | M::Shr | M::Sar => {
-            all && size(0) == 4 && (ins.op_count() == 1 || matches!(ins.op_kind(1), OpKind::Immediate8)) && {
-                let n = if ins.op_count() == 1 { 1 } else { ins.immediate8() as u32 & 0x1F };
-                n != 0
-            }
+        // 32 bits; a count of an immediate (not 0: nothing done) or CL.
+        M::Shl | M::Sal | M::Shr | M::Sar | M::Shld | M::Shrd | M::Rol | M::Ror => {
+            all && size(0) == 4
+                && match constant_count(ins) {
+                    Some(n) => n != 0,
+                    None => ins.op_register(count_operand(ins).unwrap()) == Register::CL,
+                }
         }
         M::Imul => all && ins.op_count() >= 2 && size(0) == 4,
+        M::Mul | M::Bsf | M::Bsr => all && size(0) == 4,
         M::Cdq | M::Nop | M::Leave | M::Clc | M::Stc | M::Cmc | M::Cld | M::Std => true,
         M::Jmp | M::Call => matches!(ins.op_kind(0), OpKind::NearBranch32) || all && size(0) == 4,
         M::Ret => true,
@@ -1338,33 +1367,76 @@ impl<'a> Translator<'a> {
                 let r = self.b.ins().bnot(a);
                 self.put(dst, size, r);
             }
-            M::Shl | M::Sal | M::Shr | M::Sar => {
-                let n = if ins.op_count() == 1 { 1 } else { ins.immediate8() as i64 & 0x1F };
-                let dst = self.opnd(ins, 0);
-                let a = self.get(dst, 4);
-                let (r, cf, of) = match m {
-                    M::Shr => {
-                        let r = self.b.ins().ushr_imm_u(a, n);
-                        let c = self.b.ins().ushr_imm_u(a, n - 1);
-                        let o = self.b.ins().ushr_imm_u(a, 31);
-                        (r, c, Some(o))
-                    }
-                    M::Sar => {
-                        let r = self.b.ins().sshr_imm_u(a, n);
-                        let c = self.b.ins().sshr_imm_u(a, n - 1);
-                        (r, c, None)
-                    }
-                    _ => {
-                        let r = self.b.ins().ishl_imm_u(a, n);
-                        let c = self.b.ins().ushr_imm_u(a, 32 - n);
-                        let msb = self.b.ins().ushr_imm_u(r, 31);
-                        let c1 = self.b.ins().band_imm_s(c, 1);
-                        let o = self.b.ins().bxor(msb, c1);
-                        (r, c, Some(o))
+            M::Shl | M::Sal | M::Shr | M::Sar | M::Shld | M::Shrd | M::Rol | M::Ror => {
+                // The count: 1..31, or CL's (0: nothing changes, selected).
+                let n = match constant_count(ins) {
+                    Some(n) => self.iconst(n),
+                    None => {
+                        let c = self.opnd(ins, count_operand(ins).unwrap());
+                        let c = self.get(c, 1);
+                        self.b.ins().band_imm_s(c, 0x1F)
                     }
                 };
+                let dst = self.opnd(ins, 0);
+                let a = self.get(dst, 4);
+                let one = self.iconst(1);
+                let thirty_two = self.iconst(32);
+                let n1 = self.b.ins().isub(n, one);
+                let back = self.b.ins().isub(thirty_two, n);
+                let msb = |t: &mut Self, v: Value| t.b.ins().ushr_imm_u(v, 31);
+                let (r, cf, of, written) = match m {
+                    M::Shr => {
+                        let r = self.b.ins().ushr(a, n);
+                        let c = self.b.ins().ushr(a, n1);
+                        (r, c, Some(msb(self, a)), ARITH)
+                    }
+                    M::Sar => {
+                        let r = self.b.ins().sshr(a, n);
+                        let c = self.b.ins().sshr(a, n1);
+                        (r, c, None, ARITH)
+                    }
+                    M::Shl | M::Sal => {
+                        let r = self.b.ins().ishl(a, n);
+                        let c = self.b.ins().ushr(a, back);
+                        let c1 = self.b.ins().band_imm_s(c, 1);
+                        let m = msb(self, r);
+                        (r, c, Some(self.b.ins().bxor(m, c1)), ARITH)
+                    }
+                    M::Shld | M::Shrd => {
+                        let o = self.opnd(ins, 1);
+                        let b = self.get(o, 4);
+                        let (r, c) = if m == M::Shld {
+                            let hi = self.b.ins().ishl(a, n);
+                            let lo = self.b.ins().ushr(b, back);
+                            (self.b.ins().bor(hi, lo), self.b.ins().ushr(a, back))
+                        } else {
+                            let lo = self.b.ins().ushr(a, n);
+                            let hi = self.b.ins().ishl(b, back);
+                            (self.b.ins().bor(lo, hi), self.b.ins().ushr(a, n1))
+                        };
+                        let x = self.b.ins().bxor(r, a);
+                        (r, c, Some(msb(self, x)), ARITH)
+                    }
+                    M::Rol => {
+                        let r = self.b.ins().rotl(a, n);
+                        let m = msb(self, r);
+                        let c = self.b.ins().band_imm_s(r, 1);
+                        (r, c, Some(self.b.ins().bxor(m, c)), CF | OF)
+                    }
+                    _ => {
+                        let r = self.b.ins().rotr(a, n);
+                        let m = msb(self, r);
+                        let below = self.b.ins().ushr_imm_u(r, 30);
+                        let below = self.b.ins().band_imm_s(below, 1);
+                        (r, m, Some(self.b.ins().bxor(m, below)), CF | OF)
+                    }
+                };
+                // With a count of CL: 0 leaves the value and flags as they were.
+                let zero = constant_count(ins).is_none().then(|| self.b.ins().icmp_imm_s(IntCC::Equal, n, 0));
+                let need = need & written;
                 if need != 0 {
-                    let mut f = self.szp(r, 4, need);
+                    let old = self.load(FLAGS);
+                    let mut f = if written == ARITH { self.szp(r, 4, need) } else { self.iconst(0) };
                     let c = self.b.ins().band_imm_s(cf, 1);
                     f = self.b.ins().bor(f, c);
                     if let Some(o) = of {
@@ -1373,7 +1445,54 @@ impl<'a> Translator<'a> {
                         f = self.b.ins().bor(f, o);
                     }
                     self.set_flags(need, f);
+                    if let Some(z) = zero {
+                        let new = self.load(FLAGS);
+                        let v = self.b.ins().select(z, old, new);
+                        self.store(FLAGS, v);
+                    }
                 }
+                let r = match zero {
+                    Some(z) => self.b.ins().select(z, a, r),
+                    None => r,
+                };
+                self.put(dst, 4, r);
+            }
+            M::Mul => {
+                let o = self.opnd(ins, 0);
+                let b = self.get(o, 4);
+                let a = self.load(0);
+                let lo = self.b.ins().imul(a, b);
+                let hi = self.b.ins().umulhi(a, b);
+                if need != 0 {
+                    let f = self.szp(lo, 4, need);
+                    let over = self.b.ins().icmp_imm_s(IntCC::NotEqual, hi, 0);
+                    let (c, o) = (self.bit(over, CF), self.bit(over, OF));
+                    let f = self.b.ins().bor(f, c);
+                    let f = self.b.ins().bor(f, o);
+                    self.set_flags(need, f);
+                }
+                self.store(0, lo);
+                self.store(2, hi);
+            }
+            M::Bsf | M::Bsr => {
+                let o = self.opnd(ins, 1);
+                let v = self.get(o, 4);
+                let dst = self.opnd(ins, 0);
+                let old = self.get(dst, 4);
+                let r = if m == M::Bsf {
+                    self.b.ins().ctz(v)
+                } else {
+                    let z = self.b.ins().clz(v);
+                    let k = self.iconst(31);
+                    self.b.ins().isub(k, z)
+                };
+                // 0: ZF, the destination as it was.
+                let zero = self.b.ins().icmp_imm_s(IntCC::Equal, v, 0);
+                if need != 0 {
+                    let z = self.bit(zero, ZF);
+                    self.set_flags(ZF, z);
+                }
+                let r = self.b.ins().select(zero, old, r);
                 self.put(dst, 4, r);
             }
             M::Imul => {

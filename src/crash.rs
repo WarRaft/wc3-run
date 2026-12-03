@@ -57,6 +57,15 @@ extern "C" fn on_fault(sig: i32, info: *mut libc::siginfo_t, uc: *mut libc::c_vo
             "  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}",
             ss.__rax as u32, ss.__rbx as u32, ss.__rcx as u32, ss.__rdx as u32, ss.__rsi as u32, ss.__rdi as u32, ss.__rbp as u32, ss.__rsp as u32
         );
+        // The host's own fault: where in it (the image's offset, for atos)
+        // and its stack.
+        if !guest {
+            let mut d: libc::Dl_info = std::mem::zeroed();
+            if libc::dladdr(ss.__rip as *const libc::c_void, &mut d) != 0 {
+                eprintln!("  the host's image +{:#x}", ss.__rip as usize - d.dli_fbase as usize);
+            }
+            eprintln!("{}", std::backtrace::Backtrace::force_capture());
+        }
         if let Some(e) = crate::cpu::emulated().then(crate::cpu::emu::state).flatten() {
             let r = e.r;
             eprintln!("  the emulated guest at {} (from {})", place(e.eip).unwrap_or_else(|| format!("{:#x}", e.eip)), e.trail().iter().map(|&a| place(a).unwrap_or_else(|| format!("{a:#x}"))).collect::<Vec<_>>().join(", "));

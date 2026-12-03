@@ -138,8 +138,10 @@ without touching the rest.
      exact error where it isn't needed (53 bits; 24 with operands of 24
      bits); the menu 15 → 92 frames a second, a game's replay 60 (the
      processor's 65), the chat replay 169 turns the same; `WC3RUN_JIT=0`
-     interprets only. Tried and left: blocks chained by tail calls, no
-     faster). Next: the x87's registers in variables within a block
+     interprets only; shifts by CL, `shld`/`shrd`, `rol`/`ror`, `mul`,
+     `bsf`/`bsr`, `rep ret` translated too, the loading's decompression:
+     a replay's first turn 23 → 19 s (the processor's 5). Tried and
+     left: blocks chained by tail calls, no faster). Next: the x87's registers in variables within a block
      (Cranelift: x86-64 and arm64 from one translation); the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
@@ -398,7 +400,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    0x22). Played back here with `WC3RUN_DESYNC=1` (`-loadfile
    Replay\\X.w3g`), the game's own checksum is computed each turn and
    compared: the first turn that differs is where this game went another
-   way than the recorder's. In game.dll 1.26a: the checksum is the game's
+   way than the recorder's; 5 s without a turn (the replay's end) and
+   the game is left, status 1 if a turn differed. In game.dll 1.26a: the checksum is the game's
    method at +0x545840 (state mixed with xor and `rol 3`, into
    [game+0x1c64]); the turn computes it at +0x551818 only when time went
    by in it (a turn of actions only keeps the last one), and not at all
