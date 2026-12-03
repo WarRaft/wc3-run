@@ -19,7 +19,9 @@ In order:
 2. **The emulator by default** (no `WC3RUN_CPU=emu`): it's near the game's
    own speed now (the menu 112 frames a second).
 3. **Windows and Linux builds** (the CPU layer's stage 4): what the
-   emulator was made for; Windows tested in the VM.
+   emulator was made for; Windows tested in the VM. Under way: both
+   build, and a Windows replay plays turn for turn the same on Windows;
+   next the system's fonts in Rust, then CI.
 4. **wc3-launcher** (a repository of its own): a program with each
    system's own interface (AppKit, Win32, GTK) where the game's folder
    is set, wc3-run started, and the game's lobby is: the games hosted
@@ -185,6 +187,25 @@ without touching the rest.
      in Rust, one way for all (their folders read, cmaps for the fallback,
      a rasterizer with color: COLR, CBDT, sbix), not Core Text. Linux
      isn't tested (nothing to test it on); Windows in Parallels.
+
+     Done (2026-12-03): every system builds (Linux checked only);
+     `compat32` and the game's OpenGL are macOS's alone (elsewhere the
+     emulator and Direct3D 8 on wgpu). `src/os.rs`: memory by `mmap` or
+     `VirtualAlloc` (on Windows committed 64 KB at a time: the guest's
+     range is reserved in pieces there, below it the system's, and no
+     call crosses a reservation). `crash.rs`: one report, the fault taken
+     by signals or the unhandled exceptions' filter. `win/net.rs`: the
+     host's sockets (BSD's or Winsock's) behind one face; a guest SOCKET
+     is a number of ours, `select` is poll, Windows' socket options
+     turned into Linux's. The screen by winit outside macOS (one turn of
+     its loop), the surface on the window's own display handle.
+
+     Tested in the VM (Windows 11, no GPU: wgpu on the Basic Render
+     Driver): `win-harrow-ai` played in the window, 2159 turns the same,
+     none different. The game must run in the user's session (a task,
+     `schtasks /it`): over SSH (session 0) DXGI makes no swap chain.
+     Next: the system's fonts (text with characters outside the game's
+     fonts shows nothing elsewhere than macOS now), CI for the three.
 
 Known for later in `compat32`: one guest thread (the host's stack pointer is
 kept in one place); the x87 control word and MXCSR the guest changes (D3D

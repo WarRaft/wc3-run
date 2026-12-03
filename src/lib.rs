@@ -10,6 +10,7 @@ pub mod gl;
 pub mod hook;
 pub mod loader;
 pub mod mem;
+pub mod os;
 pub mod pe;
 pub mod storm;
 pub mod symbols;

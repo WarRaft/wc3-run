@@ -19,8 +19,11 @@ pub const HIGH: u32 = 0xFFF0_0000;
 const PAGE: u32 = 0x1000;
 const GRANULE: u32 = 0x1_0000;
 
-/// Regions handed out: start → end.
+/// Regions handed out: start → end (the system's too, never handed out).
 static USED: Mutex<Option<BTreeMap<u32, u32>>> = Mutex::new(None);
+
+/// The regions in the guest's range the system had taken (not ours).
+static SYSTEM: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
 
 /// Reserves the guest's range (once; later calls do nothing). What's
 /// already taken in it (by the system, a test harness ...) is left alone
@@ -31,20 +34,10 @@ pub fn reserve() -> io::Result<()> {
         return Ok(());
     }
     let mut taken = BTreeMap::new();
-    let len = (HIGH - LOW) as usize;
-    let p = unsafe { libc::mmap(LOW as usize as *mut _, len, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
-    if p == libc::MAP_FAILED {
-        return Err(io::Error::last_os_error());
-    }
-    if p as usize != LOW as usize {
-        unsafe { libc::munmap(p, len) };
+    if !crate::os::reserve(LOW as usize, (HIGH - LOW) as usize) {
         let mut at = LOW;
         while at < HIGH {
-            let q = unsafe { libc::mmap(at as usize as *mut _, GRANULE as usize, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
-            if q != libc::MAP_FAILED && q as usize != at as usize {
-                unsafe { libc::munmap(q, GRANULE as usize) };
-            }
-            if q == libc::MAP_FAILED || q as usize != at as usize {
+            if !crate::os::reserve(at as usize, GRANULE as usize) {
                 // Taken: joined to the region before it if they touch.
                 match taken.iter_mut().next_back() {
                     Some((_, e)) if *e == at => *e = at + GRANULE,
@@ -57,12 +50,9 @@ pub fn reserve() -> io::Result<()> {
         }
         log::debug!("the guest's range: {} regions already taken", taken.len());
     }
+    *SYSTEM.lock().unwrap() = taken.iter().map(|(&s, &e)| (s, e)).collect();
     *used = Some(taken);
     Ok(())
-}
-
-fn prot(exec: bool) -> i32 {
-    libc::PROT_READ | libc::PROT_WRITE | if exec { libc::PROT_EXEC } else { 0 }
 }
 
 fn round_up(x: u32, to: u32) -> u32 {
@@ -78,12 +68,7 @@ fn free(used: &BTreeMap<u32, u32>, at: u32, len: u32) -> bool {
 /// Maps a free region (the lock held: finding a place and taking it is
 /// one step, or two threads could pick the same place).
 fn take(used: &mut BTreeMap<u32, u32>, at: u32, len: u32, exec: bool) -> io::Result<()> {
-    let p = unsafe {
-        libc::mmap(at as usize as *mut _, len as usize, prot(exec), libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_FIXED, -1, 0)
-    };
-    if p == libc::MAP_FAILED {
-        return Err(io::Error::last_os_error());
-    }
+    crate::os::commit(at as usize, len as usize, exec)?;
     crate::cpu::emu::written(at, len);
     used.insert(at, at + len);
     Ok(())
@@ -133,28 +118,28 @@ pub fn unmap(at: u32) {
     let mut used = USED.lock().unwrap();
     if let Some(end) = used.as_mut().and_then(|u| u.remove(&at)) {
         crate::cpu::emu::written(at, end - at);
-        unsafe {
-            libc::mmap(at as usize as *mut _, (end - at) as usize, libc::PROT_NONE, libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_FIXED, -1, 0)
-        };
+        crate::os::decommit(at as usize, (end - at) as usize);
     }
 }
 
-/// Whether `at..at + len` (up to 4 KB) can be read: the system copies it
-/// through a pipe of ours and says EFAULT if not (debugging).
+/// Whether `at..at + len` can be read: in regions handed out (ours: the
+/// system's in the range aren't), each system alike (debugging). A
+/// stack's guard page counts as readable.
 pub fn readable(at: u32, len: u32) -> bool {
-    static PIPE: Mutex<Option<[i32; 2]>> = Mutex::new(None);
-    let mut p = PIPE.lock().unwrap();
-    let fds = *p.get_or_insert_with(|| {
-        let mut f = [0; 2];
-        unsafe { libc::pipe(f.as_mut_ptr()) };
-        f
-    });
-    let len = len.min(4096) as usize;
-    if at < LOW || unsafe { libc::write(fds[1], at as usize as *const _, len) } != len as isize {
+    let Some(end) = at.checked_add(len.max(1)) else { return false };
+    if SYSTEM.lock().unwrap().iter().any(|&(s, e)| at < e && s < end) {
         return false;
     }
-    let mut buf = [0u8; 4096];
-    unsafe { libc::read(fds[0], buf.as_mut_ptr() as *mut _, len) };
+    let used = USED.lock().unwrap();
+    let Some(used) = used.as_ref() else { return false };
+    // Regions may touch: walk them from the one `at` is in.
+    let mut from = at;
+    while from < end {
+        match used.range(..=from).next_back() {
+            Some((_, &e)) if e > from => from = e,
+            _ => return false,
+        }
+    }
     true
 }
 

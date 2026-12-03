@@ -114,11 +114,7 @@ impl cranelift_jit::JITMemoryProvider for Packed {
         if self.left < pad + size {
             const CHUNK: usize = 16 << 20;
             let len = CHUNK.max(size.next_multiple_of(4096));
-            let p = unsafe { libc::mmap(std::ptr::null_mut(), len, libc::PROT_READ | libc::PROT_WRITE | libc::PROT_EXEC, libc::MAP_PRIVATE | libc::MAP_ANON, -1, 0) };
-            if p == libc::MAP_FAILED {
-                return Err(std::io::Error::last_os_error());
-            }
-            (self.at, self.left) = (p as usize, len);
+            (self.at, self.left) = (crate::os::code(len)?, len);
             return Ok(self.take(size));
         }
         self.at += pad;

@@ -43,7 +43,7 @@ fn peb() -> io::Result<u32> {
 fn new(stack: u32) -> io::Result<(u32, u32)> {
     let stack = stack.max(0x10000);
     let s = mem::map(0, stack, false)?;
-    unsafe { libc::mprotect(s as usize as *mut _, 0x1000, libc::PROT_NONE) };
+    crate::os::guard(s as usize, 0x1000);
     let teb = mem::map(0, 0x2000, false)?;
     let top = s + stack;
     unsafe {

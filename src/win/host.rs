@@ -1,15 +1,19 @@
 //! The host's side of the windows: a window of winit's for each top-level
 //! window of the game's, their events pumped into the guest's queues (on
 //! the main thread, in `PeekMessage`/`GetMessage`, as macOS wants), and
-//! OpenGL: an `NSOpenGLContext` of the legacy profile (2.1: the
-//! fixed-function pipeline the game's OpenGL path draws with; glutin only
-//! makes core ones), its functions from `OpenGL.framework`.
+//! OpenGL (macOS only): an `NSOpenGLContext` of the legacy profile (2.1:
+//! the fixed-function pipeline the game's OpenGL path draws with; glutin
+//! only makes core ones), its functions from `OpenGL.framework`. Elsewhere
+//! the game draws by Direct3D 8 on wgpu alone.
 
 use super::window::{self, Msg};
+#[cfg(target_os = "macos")]
 use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
 use objc2::runtime::AnyObject;
+#[cfg(target_os = "macos")]
 use objc2::{class, msg_send, msg_send_id};
-use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
@@ -85,11 +89,13 @@ pub fn scale() -> f64 {
     *SCALE.lock().unwrap()
 }
 
+#[cfg(target_os = "macos")]
 struct Gl {
     context: Retained<AnyObject>,
 }
 
 /// `OpenGL.framework`, for the functions' addresses.
+#[cfg(target_os = "macos")]
 fn framework() -> usize {
     static H: OnceLock<usize> = OnceLock::new();
     *H.get_or_init(|| unsafe { libc::dlopen(c"/System/Library/Frameworks/OpenGL.framework/OpenGL".as_ptr(), libc::RTLD_LAZY) as usize })
@@ -100,6 +106,7 @@ struct App {
     windows: HashMap<u32, Window>,
     ids: HashMap<WindowId, u32>,
     pending: Vec<(u32, u32, u32, String)>,
+    #[cfg(target_os = "macos")]
     gl: Option<Gl>,
 }
 
@@ -131,21 +138,26 @@ pub fn display() -> Display {
     *DISPLAY.get().unwrap_or(&Display { width: 1920, height: 1080, scale: 1.0, game: (800, 600) })
 }
 
+#[cfg(target_os = "macos")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Pair(f64, f64);
+#[cfg(target_os = "macos")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Rect(Pair, Pair);
+#[cfg(target_os = "macos")]
 unsafe impl objc2::Encode for Pair {
     const ENCODING: objc2::Encoding = objc2::Encoding::Struct("CGPoint", &[f64::ENCODING, f64::ENCODING]);
 }
+#[cfg(target_os = "macos")]
 unsafe impl objc2::Encode for Rect {
     const ENCODING: objc2::Encoding = objc2::Encoding::Struct("CGRect", &[Pair::ENCODING, objc2::Encoding::Struct("CGSize", &[f64::ENCODING, f64::ENCODING])]);
 }
 
 /// The main screen (AppKit's): its size in pixels and its scale.
-fn main_screen() -> Option<(u32, u32, f64)> {
+#[cfg(target_os = "macos")]
+fn main_screen(_el: &mut EventLoop<()>) -> Option<(u32, u32, f64)> {
     use objc2::Encode;
     let _ = f64::ENCODING;
     unsafe {
@@ -159,8 +171,28 @@ fn main_screen() -> Option<(u32, u32, f64)> {
     }
 }
 
-fn find_display(_el: &EventLoop<()>) -> Display {
-    let (width, height, scale) = main_screen().unwrap_or((1920, 1080, 1.0));
+/// The main screen (winit's): its size in pixels and its scale. Monitors
+/// are seen from inside the loop only: one turn of it, nothing else done.
+#[cfg(not(target_os = "macos"))]
+fn main_screen(el: &mut EventLoop<()>) -> Option<(u32, u32, f64)> {
+    #[derive(Default)]
+    struct Screen(Option<(u32, u32, f64)>);
+    impl ApplicationHandler for Screen {
+        fn resumed(&mut self, el: &ActiveEventLoop) {
+            if let Some(m) = el.primary_monitor().or_else(|| el.available_monitors().next()) {
+                let size = m.size();
+                self.0 = Some((size.width, size.height, m.scale_factor()));
+            }
+        }
+        fn window_event(&mut self, _: &ActiveEventLoop, _: WindowId, _: WindowEvent) {}
+    }
+    let mut s = Screen::default();
+    let _ = el.pump_app_events(Some(Duration::ZERO), &mut s);
+    s.0
+}
+
+fn find_display(el: &mut EventLoop<()>) -> Display {
+    let (width, height, scale) = main_screen(el).unwrap_or((1920, 1080, 1.0));
     let points = std::env::var("WC3RUN_SIZE").ok().and_then(|v| {
         let (w, h) = v.split_once('x')?;
         Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
@@ -175,8 +207,8 @@ fn find_display(_el: &EventLoop<()>) -> Display {
 
 /// The host's event loop, on the main thread (before the game runs).
 pub fn init() -> Result<(), String> {
-    let el = EventLoop::new().map_err(|e| e.to_string())?;
-    let d = find_display(&el);
+    let mut el = EventLoop::new().map_err(|e| e.to_string())?;
+    let d = find_display(&mut el);
     log::info!("display {}x{} pixels, scale {}; the game at {}x{}", d.width, d.height, d.scale, d.game.0, d.game.1);
     let _ = DISPLAY.set(d);
     let video = "hkcu\\software\\blizzard entertainment\\warcraft iii\\video";
@@ -275,8 +307,15 @@ pub fn set_title(hwnd: u32, title: &str) {
     });
 }
 
+/// `wglCreateContext` and `wglMakeCurrent`: none but on macOS.
+#[cfg(not(target_os = "macos"))]
+pub fn gl_create(_hwnd: u32) -> Result<(), String> {
+    Err("no OpenGL on this system: the game draws by Direct3D 8".into())
+}
+
 /// `wglCreateContext` and `wglMakeCurrent` on a window's DC: a context on
 /// its host window, made current.
+#[cfg(target_os = "macos")]
 pub fn gl_create(hwnd: u32) -> Result<(), String> {
     HOST.with_borrow_mut(|x| {
         let x = x.as_mut().ok_or("no host")?;
@@ -313,22 +352,32 @@ pub fn gl_create(hwnd: u32) -> Result<(), String> {
     })
 }
 
-/// A window's handle for a GPU surface, and its size in pixels.
-pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, (u32, u32)), String> {
+/// A window's handle and its display's (the system's) for a GPU surface,
+/// and its size in pixels.
+pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, RawDisplayHandle, (u32, u32)), String> {
     HOST.with_borrow(|x| {
         let x = x.as_ref().ok_or("no host")?;
         let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
         let h = w.window_handle().map_err(|e| e.to_string())?.as_raw();
+        let d = w.display_handle().map_err(|e| e.to_string())?.as_raw();
         let size = w.inner_size();
         log::info!("GPU surface on {hwnd:#x}: {}x{} pixels", size.width, size.height);
-        Ok((h, (size.width.max(1), size.height.max(1))))
+        Ok((h, d, (size.width.max(1), size.height.max(1))))
     })
 }
 
-/// A GL function's address (0: none).
+/// A GL function's address (0: none; none but on macOS).
 pub fn gl_proc(name: &str) -> usize {
-    let n = std::ffi::CString::new(name).unwrap();
-    unsafe { libc::dlsym(framework() as *mut _, n.as_ptr()) as usize }
+    #[cfg(target_os = "macos")]
+    {
+        let n = std::ffi::CString::new(name).unwrap();
+        unsafe { libc::dlsym(framework() as *mut _, n.as_ptr()) as usize }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = name;
+        0
+    }
 }
 
 /// Where the next replay block goes, for a debugger's watchpoint
@@ -377,7 +426,15 @@ fn find_replay(frame: u64) {
         Some((n, end)) if n > 10 => {
             log::info!("replay in memory: {n} turns, the next block at {end:#x}");
             unsafe { WC3RUN_WATCH = end as u64 };
-            unsafe { libc::raise(libc::SIGTRAP) };
+            // The debugger's stop.
+            #[cfg(unix)]
+            unsafe {
+                libc::raise(libc::SIGTRAP)
+            };
+            #[cfg(windows)]
+            unsafe {
+                windows_sys::Win32::System::Diagnostics::Debug::DebugBreak()
+            };
         }
         _ => log::warn!("no replay in memory"),
     }
@@ -597,6 +654,7 @@ pub fn frame_tick() {
 
 pub fn gl_swap() {
     frame_tick();
+    #[cfg(target_os = "macos")]
     HOST.with_borrow(|x| {
         if let Some(gl) = x.as_ref().and_then(|x| x.app.gl.as_ref()) {
             let _: () = unsafe { msg_send![&*gl.context, flushBuffer] };

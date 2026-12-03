@@ -4,12 +4,12 @@
 //! jumps into guest code itself or assumes the guest's stack is its own, so
 //! a backend can be swapped for another (see the README, "The CPU layer").
 //!
-//! - [`compat32`]: an x86-64 host runs the guest natively in a 32-bit code
-//!   segment of its own (an LDT entry). Intel Macs natively; Apple Silicon
-//!   under Rosetta 2 (the host is an x86-64 program).
-//! - Later, if Rosetta goes: an emulator of 32-bit x86 in a native arm64
-//!   host, behind the same trait.
+//! - [`emu`]: the emulator (interpreted, then compiled): every system.
+//! - `compat32` (macOS only): an x86-64 host runs the guest natively in a
+//!   32-bit code segment of its own (an LDT entry); the reference the
+//!   emulator is checked against (`WC3RUN_CPU=compat32`).
 
+#[cfg(target_os = "macos")]
 pub mod compat32;
 #[cfg(target_os = "macos")]
 mod diff;
@@ -77,11 +77,12 @@ static EMULATED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 /// Whether the guest is emulated (the FPU then the emulator's, not the
 /// host's own: `win/x87.rs`).
 pub fn emulated() -> bool {
-    *EMULATED.get_or_init(|| !std::env::var("WC3RUN_CPU").is_ok_and(|v| v == "compat32"))
+    *EMULATED.get_or_init(|| !cfg!(target_os = "macos") || !std::env::var("WC3RUN_CPU").is_ok_and(|v| v == "compat32"))
 }
 
 /// The process's guest on its backend.
 pub enum Backend {
+    #[cfg(target_os = "macos")]
     Compat32(compat32::Compat32),
     Emu(emu::Emu),
 }
@@ -89,6 +90,7 @@ pub enum Backend {
 impl Cpu for Backend {
     fn call(&mut self, addr: u32, args: &[u32]) -> u32 {
         match self {
+            #[cfg(target_os = "macos")]
             Backend::Compat32(c) => c.call(addr, args),
             Backend::Emu(c) => c.call(addr, args),
         }
@@ -96,6 +98,7 @@ impl Cpu for Backend {
 
     fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
         match self {
+            #[cfg(target_os = "macos")]
             Backend::Compat32(c) => c.thread(teb, stack_top),
             Backend::Emu(c) => c.thread(teb, stack_top),
         }
@@ -103,6 +106,7 @@ impl Cpu for Backend {
 
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32> {
         match self {
+            #[cfg(target_os = "macos")]
             Backend::Compat32(c) => c.thunk(pop, handler),
             Backend::Emu(c) => c.thunk(pop, handler),
         }
@@ -112,13 +116,12 @@ impl Cpu for Backend {
 /// The process's guest, on its backend.
 pub fn new() -> io::Result<Backend> {
     mem::reserve()?;
-    if emulated() {
-        Ok(Backend::Emu(emu::Emu::new()?))
-    } else {
-        #[cfg(target_os = "macos")]
+    #[cfg(target_os = "macos")]
+    if !emulated() {
         diff::install();
-        Ok(Backend::Compat32(compat32::Compat32::new()?))
+        return Ok(Backend::Compat32(compat32::Compat32::new()?));
     }
+    Ok(Backend::Emu(emu::Emu::new()?))
 }
 
 /// Whether this process runs translated (Rosetta 2 on Apple Silicon).

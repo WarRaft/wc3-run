@@ -14,6 +14,7 @@ pub mod fs;
 pub mod heap;
 mod kernel32;
 mod midi;
+mod net;
 mod mss32;
 pub mod msvcr80;
 pub mod opengl32;

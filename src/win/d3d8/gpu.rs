@@ -409,9 +409,9 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     if GPU.lock().unwrap().is_some() {
         return Ok(());
     }
-    let (handle, (pw, ph)) = host::window_handle(hwnd)?;
+    let (handle, display, (pw, ph)) = host::window_handle(hwnd)?;
     let instance = w::Instance::new(w::InstanceDescriptor { backends: w::Backends::METAL | w::Backends::VULKAN | w::Backends::DX12, ..w::InstanceDescriptor::new_without_display_handle() });
-    let surface = unsafe { instance.create_surface_unsafe(w::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(raw_window_handle::RawDisplayHandle::AppKit(raw_window_handle::AppKitDisplayHandle::new())), raw_window_handle: handle }) }.map_err(|e| e.to_string())?;
+    let surface = unsafe { instance.create_surface_unsafe(w::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(display), raw_window_handle: handle }) }.map_err(|e| e.to_string())?;
     let adapter = pollster::block_on(instance.request_adapter(&w::RequestAdapterOptions { power_preference: w::PowerPreference::HighPerformance, compatible_surface: Some(&surface), force_fallback_adapter: false, apply_limit_buckets: false })).map_err(|e| e.to_string())?;
     let want = w::Features::TEXTURE_COMPRESSION_BC | w::Features::POLYGON_MODE_LINE;
     let features = adapter.features() & want;
