@@ -641,6 +641,22 @@ A Windows replay (`win-harrow-ai`, 2159 turns) plays the same with it.
 `wc3-run contract` follows a switch's table now (MSVC's `jmp
 [reg*4+table]`, the table after the function's code).
 
+**The game's JPEG textures decoded by ours** (`src/game/jpeg.rs`,
+`ijlRead`, on by default; `WC3RUN_ORIGINAL=1` keeps the library's):
+ijl15.dll's `ijlRead` (ordinal 4, `stdcall`) replaced. The game asks it
+the same each time (a BLP1 mip: the shared header and the mip's data,
+`IJL_JBUFF_READWHOLEIMAGE`, four channels, `IJL_OTHER` both sides, no
+padding); ours decodes such a baseline JPEG as the library does: the
+Huffman codes, its dequantization (16-bit products), its integer IDCT
+(+0x27900, the one it picks on every processor: rows at 12 bits, columns
+at 21, plus 128, held to 0..255; Chen–Wang's constants at 15 bits), the
+channels stored as they are, rows from the top. Anything else (another
+mode, subsampling, restarts, progressive) goes to the library.
+`WC3RUN_SHADOW=1`: the library decodes, ours too, compared: every image
+of the menu and the chat replay (1024+) the same to the byte. Under the
+emulator it was most of a map's loading: the replay's first turn
+18.7 → 14.4 s.
+
 Not built yet: the features in saves, replays and the lobby (a replay
 opens its map, so has its features; a client without one isn't refused
 yet).
