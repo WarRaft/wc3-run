@@ -41,6 +41,20 @@ const START_SEARCH: u32 = 0x10;
 /// flags wanted of +0x2c's) (0 till the LAN screen sets it: no game kept).
 const LIST_SIZE: u32 = 0x18;
 
+/// The loading screen made (its frames found: LoadingBackground,
+/// LoadingBar ...; ECX the screen).
+const LOADING_SCREEN: u32 = 0x6F5A_38F0;
+
+/// The frame the loading screen was made at (0: not yet).
+static LOADING_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Whether the loading screen is on the screen (made, two frames shown
+/// since): a host hiding the game till then.
+pub fn loading_shown() -> bool {
+    let at = LOADING_AT.load(Ordering::Relaxed);
+    at != 0 && crate::win::host::frames() >= at + 2
+}
+
 /// 0 before the menu, 1 the menu shown, 2 the provider on, 3 joined.
 static STATE: AtomicU32 = AtomicU32::new(0);
 
@@ -76,6 +90,11 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         log::info!("join: the main menu not shown");
         1
     });
+    if let Err(e) = hook::probe(cpu, LOADING_SCREEN, 5, |_| {
+        let _ = LOADING_AT.compare_exchange(0, crate::win::host::frames().max(1), Ordering::Relaxed, Ordering::Relaxed);
+    }) {
+        log::error!("WC3RUN_JOIN: {e}");
+    }
     match hook::switchable(cpu, MENU_SHOWN, 0, handler, true) {
         Ok(s) => {
             let _ = SWITCH.set(s);

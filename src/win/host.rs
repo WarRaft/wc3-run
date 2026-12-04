@@ -665,17 +665,6 @@ static LOADING: AtomicBool = AtomicBool::new(false);
 
 pub fn loading(on: bool) {
     LOADING.store(on, Ordering::Relaxed);
-    if on {
-        MAP_OPENS.fetch_add(1, Ordering::Relaxed);
-    }
-}
-
-static MAP_OPENS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-
-/// How many times a map was opened (its loading begun, or read for a
-/// game's list): a host waiting for the loading screen.
-pub fn map_opens() -> u32 {
-    MAP_OPENS.load(Ordering::Relaxed)
 }
 
 pub fn is_loading() -> bool {
@@ -781,8 +770,14 @@ pub fn write_bmp(path: &std::path::Path, w: u32, h: u32, px: &[u8], top_down: bo
 
 /// A frame's end, before it's shown: counted, the script's and the
 /// shot's steps, the frame rate.
+static FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// The frames shown so far.
+pub fn frames() -> u64 {
+    FRAMES.load(Ordering::Relaxed)
+}
+
 pub fn frame_tick() {
-    static FRAMES: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
     shot(frame);
     fps(frame);
