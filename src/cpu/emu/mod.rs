@@ -150,15 +150,19 @@ impl Block {
 
 /// A compiled block where the run loop finds it first (its code checks
 /// its pages itself).
+/// Laid out as compiled code reads it (`jit`: a return's or an indirect
+/// jump's code looked up there, the run loop not returned to): EIP at 0,
+/// the code's address at 8 (0: none).
 #[derive(Clone, Copy)]
-struct Fast {
+#[repr(C)]
+pub(super) struct Fast {
     eip: u32,
     code: Option<jit::Code>,
 }
 
-const FAST: usize = 1 << 14;
+pub(super) const FAST: usize = 1 << 14;
 
-fn fast_slot(eip: u32) -> usize {
+pub(super) fn fast_slot(eip: u32) -> usize {
     (eip as usize ^ (eip as usize >> 14)) & (FAST - 1)
 }
 
@@ -196,6 +200,8 @@ pub struct State {
     blocks: RefCell<Blocks>,
     /// The compiled ones last run, by their start's hash: looked up first.
     fast: Vec<Fast>,
+    /// `fast`'s entries (made once, never moved): for compiled code.
+    pub(super) fast_at: usize,
     /// The cell of the jump compiled code last left by, for the code at
     /// EIP (0: none).
     pub(super) link: usize,
@@ -208,7 +214,7 @@ impl State {
     /// A thread's processor as it starts: FS's base `teb`, ESP `stack_top`.
     pub fn new(teb: u32, stack_top: u32) -> Box<Self> {
         let empty = Slot { eip: 0, len: 0, bytes: [0; 15], ins: Instruction::default() };
-        Box::new(State {
+        let mut s = Box::new(State {
             r: [0, 0, 0, 0, stack_top, 0, 0, 0],
             eip: 0,
             flags: 0x202,
@@ -219,10 +225,13 @@ impl State {
             cache: vec![empty; CACHE],
             blocks: RefCell::new(Blocks::default()),
             fast: vec![Fast { eip: 0, code: None }; FAST],
+            fast_at: 0,
             link: 0,
             recent: [0; 16],
             next: 0,
-        })
+        });
+        s.fast_at = s.fast.as_ptr() as usize;
+        s
     }
 
     /// The last instructions run, the oldest first.

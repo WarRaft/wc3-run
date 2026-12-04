@@ -695,6 +695,9 @@ fn off_eip() -> i32 {
 fn off_flags() -> i32 {
     std::mem::offset_of!(State, flags) as i32
 }
+fn off_fast_at() -> i32 {
+    std::mem::offset_of!(State, fast_at) as i32
+}
 fn off_link() -> i32 {
     std::mem::offset_of!(State, link) as i32
 }
@@ -970,7 +973,7 @@ impl<'a> Translator<'a> {
             self.b.switch_to_block(on);
         }
         let Some(cell) = cell else {
-            return self.leave();
+            return self.lookup(eip);
         };
         // The cell said to the run loop: it puts the code it finds there.
         self.b.ins().store(MemFlagsData::trusted(), cell, self.st, off_link());
@@ -983,6 +986,35 @@ impl<'a> Translator<'a> {
         self.b.switch_to_block(back);
         let zero = self.b.ins().iconst(types::I32, 0);
         self.b.ins().return_(&[zero]);
+    }
+
+    /// A return's or an indirect jump's way on (EIP `eip`, not known when
+    /// compiled): the code the run loop found there last (its fast table,
+    /// [`super::fast_slot`]) gone on to at once; the run loop if none.
+    /// Without it every function's return went back to the run loop.
+    fn lookup(&mut self, eip: Value) {
+        const _: () = assert!(std::mem::size_of::<super::Fast>() == 16);
+        let hi = self.b.ins().ushr_imm_u(eip, 14);
+        let h = self.b.ins().bxor(eip, hi);
+        let h = self.b.ins().band_imm_u(h, (super::FAST - 1) as i64);
+        let h = self.b.ins().uextend(self.ptr, h);
+        let off = self.b.ins().ishl_imm_u(h, 4);
+        let base = self.b.ins().load(self.ptr, MemFlagsData::trusted(), self.st, off_fast_at());
+        let e = self.b.ins().iadd(base, off);
+        let at = self.b.ins().load(types::I32, MemFlagsData::trusted(), e, 0);
+        let code = self.b.ins().load(self.ptr, MemFlagsData::trusted(), e, 8);
+        let same = self.b.ins().icmp(IntCC::Equal, at, eip);
+        let (found, go, back) = (self.b.create_block(), self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(same, found, &[], back, &[]);
+        self.b.switch_to_block(found);
+        self.b.ins().brif(code, go, &[], back, &[]);
+        self.b.switch_to_block(go);
+        let zero = self.b.ins().iconst(self.ptr, 0);
+        self.b.ins().store(MemFlagsData::trusted(), zero, self.st, off_link());
+        let sig = self.b.import_signature(block_signature(self.ptr));
+        self.b.ins().return_call_indirect(sig, code, &[self.st]);
+        self.b.switch_to_block(back);
+        self.leave();
     }
 
     /// Back to the run loop, no cell to fill.

@@ -203,7 +203,10 @@ without touching the rest.
      checked too): 10 → 9.2 s; the x87's registers in variables through
      a stretch of a block (its registers' fullness and the rounding
      checked once at its start, else the interpreter from there; the
-     state written at its end): the menu 103 → 112 frames a second (Cranelift:
+     state written at its end): the menu 103 → 112 frames a second; a
+     return's or an indirect jump's code looked up by the compiled code
+     itself in the run loop's table (the run loop returned to only if it
+     isn't there): a loading 26 → 24 s (Cranelift:
      x86-64 and arm64 from one translation). Next: the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
