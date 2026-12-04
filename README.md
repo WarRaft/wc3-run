@@ -129,7 +129,11 @@ without touching the rest.
      (about 300, behind its CPUID checks) aren't taken. A thunk is an
      address the interpreter knows: it calls the handler instead. A guest
      thread is a host thread with registers of its own; `lock`ed
-     instructions as the host's atomics. Guest memory where it is now
+     instructions as the host's atomics (a compare-and-swap on the guest's
+     word itself: a global lock around a read and a write lost the plain
+     stores other threads made meanwhile, and Game.dll's locks, which wake
+     their waiters by such words, hung both threads for good; `xchg` with
+     memory locked as on x86, said or not). Guest memory where it is now
      (guest address `a` the host's `a`, the low 4 GB reserved at start on
      every system), so `mem`, `hook` and everything above don't change.
   2. **Checked against compat32** (Intel Mac; `WC3RUN_CPU=compat32 WC3RUN_DIFF=<n>`,

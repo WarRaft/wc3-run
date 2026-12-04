@@ -57,6 +57,45 @@ pub fn read(a: u32, size: u32) -> u32 {
     }
 }
 
+/// A locked read-modify-write of the guest's memory, atomic as on x86:
+/// against every other access, the plain stores of other threads included
+/// (a lock released by `mov [x], 0` while another thread's `lock cmpxchg`
+/// is under way must not be lost: Game.dll's locks wake their waiters by
+/// such words). `f` makes the new value of the old (and may set flags);
+/// done again if another thread changed it meanwhile. Unaligned: the
+/// global lock (as good as it gets).
+fn atomic(a: u32, size: u32, mut f: impl FnMut(u32) -> u32) -> (u32, u32) {
+    use std::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, Ordering::SeqCst};
+    super::written(a, size);
+    let p = a as usize;
+    macro_rules! cas {
+        ($t:ty, $n:ty) => {{
+            // SAFETY: the guest's memory, mapped, aligned for the type.
+            let at = unsafe { <$t>::from_ptr(p as *mut $n) };
+            let mut old = at.load(SeqCst);
+            loop {
+                let new = f(old as u32) & mask(size);
+                match at.compare_exchange(old, new as $n, SeqCst, SeqCst) {
+                    Ok(_) => return (old as u32, new),
+                    Err(o) => old = o,
+                }
+            }
+        }};
+    }
+    if p % size as usize == 0 {
+        match size {
+            1 => cas!(AtomicU8, u8),
+            2 => cas!(AtomicU16, u16),
+            _ => cas!(AtomicU32, u32),
+        }
+    }
+    let _g = LOCK.lock().unwrap();
+    let old = read(a, size);
+    let new = f(old) & mask(size);
+    write(a, size, new);
+    (old, new)
+}
+
 pub fn write(a: u32, size: u32, v: u32) {
     super::written(a, size);
     let p = a as usize;
@@ -336,44 +375,67 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Add | M::Adc | M::Sub | M::Sbb | M::Cmp => {
             let size = s.size(ins, 0);
             let (l, b) = (s.loc(ins, 0), s.get(s.loc(ins, 1), size));
-            let _g = ins.has_lock_prefix().then(|| LOCK.lock().unwrap());
-            let a = s.get(l, size);
             let c = s.flags & CF;
-            let r = match m {
+            let op = |s: &mut State, a: u32| match m {
                 M::Add => s.add(a, b, 0, size),
                 M::Adc => s.add(a, b, c, size),
                 M::Sub | M::Cmp => s.sub(a, b, 0, size),
                 _ => s.sub(a, b, c, size),
             };
-            if m != M::Cmp {
-                s.put(l, size, r);
+            match l {
+                Loc::Mem(at) if ins.has_lock_prefix() && m != M::Cmp => {
+                    atomic(at, size, |a| op(s, a));
+                }
+                _ => {
+                    let a = s.get(l, size);
+                    let r = op(s, a);
+                    if m != M::Cmp {
+                        s.put(l, size, r);
+                    }
+                }
             }
         }
         M::And | M::Or | M::Xor | M::Test => {
             let size = s.size(ins, 0);
             let (l, b) = (s.loc(ins, 0), s.get(s.loc(ins, 1), size));
-            let _g = ins.has_lock_prefix().then(|| LOCK.lock().unwrap());
-            let a = s.get(l, size);
-            let r = s.logic(
-                match m {
-                    M::And | M::Test => a & b,
-                    M::Or => a | b,
-                    _ => a ^ b,
-                },
-                size,
-            );
-            if m != M::Test {
-                s.put(l, size, r);
+            let op = |s: &mut State, a: u32| {
+                s.logic(
+                    match m {
+                        M::And | M::Test => a & b,
+                        M::Or => a | b,
+                        _ => a ^ b,
+                    },
+                    size,
+                )
+            };
+            match l {
+                Loc::Mem(at) if ins.has_lock_prefix() && m != M::Test => {
+                    atomic(at, size, |a| op(s, a));
+                }
+                _ => {
+                    let a = s.get(l, size);
+                    let r = op(s, a);
+                    if m != M::Test {
+                        s.put(l, size, r);
+                    }
+                }
             }
         }
         M::Inc | M::Dec => {
             let (size, l) = (s.size(ins, 0), s.loc(ins, 0));
-            let _g = ins.has_lock_prefix().then(|| LOCK.lock().unwrap());
-            let a = s.get(l, size);
             let cf = s.flags & CF;
-            let r = if m == M::Inc { s.add(a, 1, 0, size) } else { s.sub(a, 1, 0, size) };
+            let op = |s: &mut State, a: u32| if m == M::Inc { s.add(a, 1, 0, size) } else { s.sub(a, 1, 0, size) };
+            match l {
+                Loc::Mem(at) if ins.has_lock_prefix() => {
+                    atomic(at, size, |a| op(s, a));
+                }
+                _ => {
+                    let a = s.get(l, size);
+                    let r = op(s, a);
+                    s.put(l, size, r);
+                }
+            }
             s.set_flags(CF, cf);
-            s.put(l, size, r);
         }
         M::Neg => {
             let (size, l) = (s.size(ins, 0), s.loc(ins, 0));
@@ -489,46 +551,82 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Xchg => {
             let size = s.size(ins, 0);
             let (a, b) = (s.loc(ins, 0), s.loc(ins, 1));
-            let _g = matches!(a, Loc::Mem(_)).then(|| LOCK.lock().unwrap());
-            let (va, vb) = (s.get(a, size), s.get(b, size));
-            s.put(a, size, vb);
-            s.put(b, size, va);
+            // With memory: locked whether said or not (x86's own).
+            match (a, b) {
+                (Loc::Mem(at), r) | (r, Loc::Mem(at)) => {
+                    let v = s.get(r, size);
+                    let (old, _) = atomic(at, size, |_| v);
+                    s.put(r, size, old);
+                }
+                _ => {
+                    let (va, vb) = (s.get(a, size), s.get(b, size));
+                    s.put(a, size, vb);
+                    s.put(b, size, va);
+                }
+            }
         }
         M::Xadd => {
             let size = s.size(ins, 0);
             let (a, b) = (s.loc(ins, 0), s.loc(ins, 1));
-            let _g = LOCK.lock().unwrap();
-            let (va, vb) = (s.get(a, size), s.get(b, size));
-            let r = s.add(va, vb, 0, size);
-            s.put(b, size, va);
-            s.put(a, size, r);
+            let vb = s.get(b, size);
+            match a {
+                Loc::Mem(at) => {
+                    let (old, _) = atomic(at, size, |va| s.add(va, vb, 0, size));
+                    s.put(b, size, old);
+                }
+                _ => {
+                    let va = s.get(a, size);
+                    let r = s.add(va, vb, 0, size);
+                    s.put(b, size, va);
+                    s.put(a, size, r);
+                }
+            }
         }
         M::Cmpxchg => {
             let size = s.size(ins, 0);
             let (a, b) = (s.loc(ins, 0), s.loc(ins, 1));
-            let _g = LOCK.lock().unwrap();
-            let acc = s.get(Loc::Reg(EAX, if size == 4 { 4 } else if size == 2 { 2 } else { 1 }), size);
-            let va = s.get(a, size);
+            let eax = Loc::Reg(EAX, if size == 4 { 4 } else if size == 2 { 2 } else { 1 });
+            let (acc, vb) = (s.get(eax, size), s.get(b, size));
+            // The memory written either way (its old value back if unequal),
+            // as one atomic step.
+            let va = match a {
+                Loc::Mem(at) => atomic(at, size, |va| if va == acc { vb } else { va }).0,
+                _ => {
+                    let va = s.get(a, size);
+                    s.put(a, size, if va == acc { vb } else { va });
+                    va
+                }
+            };
             s.sub(acc, va, 0, size);
-            if acc == va {
-                let vb = s.get(b, size);
-                s.put(a, size, vb);
-            } else {
-                s.put(a, size, va);
-                s.put(Loc::Reg(EAX, if size == 4 { 4 } else if size == 2 { 2 } else { 1 }), size, va);
+            if acc != va {
+                s.put(eax, size, va);
             }
         }
         M::Cmpxchg8b => {
             let a = s.addr(ins);
-            let _g = LOCK.lock().unwrap();
-            let (lo, hi) = (read(a, 4), read(a + 4, 4));
-            if lo == s.r[EAX] && hi == s.r[EDX] {
-                write(a, 4, s.r[EBX]);
-                write(a + 4, 4, s.r[ECX]);
+            let want = (s.r[EDX] as u64) << 32 | s.r[EAX] as u64;
+            let new = (s.r[ECX] as u64) << 32 | s.r[EBX] as u64;
+            let old = if a % 8 == 0 {
+                super::written(a, 8);
+                // SAFETY: the guest's memory, mapped, 8-aligned.
+                let at = unsafe { std::sync::atomic::AtomicU64::from_ptr(a as usize as *mut u64) };
+                match at.compare_exchange(want, new, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst) {
+                    Ok(o) | Err(o) => o,
+                }
+            } else {
+                let _g = LOCK.lock().unwrap();
+                let old = (read(a + 4, 4) as u64) << 32 | read(a, 4) as u64;
+                if old == want {
+                    write(a, 4, s.r[EBX]);
+                    write(a + 4, 4, s.r[ECX]);
+                }
+                old
+            };
+            if old == want {
                 s.flags |= ZF;
             } else {
-                s.r[EAX] = lo;
-                s.r[EDX] = hi;
+                s.r[EAX] = old as u32;
+                s.r[EDX] = (old >> 32) as u32;
                 s.flags &= !ZF;
             }
         }
@@ -541,15 +639,25 @@ pub fn exec(s: &mut State, ins: &Instruction) {
                 (l, _) => l,
             };
             let n = bit & (size * 8 - 1);
-            let v = s.get(l, size);
-            s.set_flags(CF, v >> n & 1);
-            let r = match m {
+            let op = |v: u32| match m {
                 M::Bts => v | 1 << n,
                 M::Btr => v & !(1 << n),
                 M::Btc => v ^ 1 << n,
-                _ => return,
+                _ => v,
             };
-            s.put(l, size, r);
+            match l {
+                Loc::Mem(at) if ins.has_lock_prefix() && m != M::Bt => {
+                    let (old, _) = atomic(at, size, op);
+                    s.set_flags(CF, old >> n & 1);
+                }
+                _ => {
+                    let v = s.get(l, size);
+                    s.set_flags(CF, v >> n & 1);
+                    if m != M::Bt {
+                        s.put(l, size, op(v));
+                    }
+                }
+            }
         }
         M::Bsf | M::Bsr => {
             let size = s.size(ins, 0);
