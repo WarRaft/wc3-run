@@ -33,8 +33,8 @@ In order:
    AppKit, Win32 and GTK 4; the lobby: the site's games listed, joined
    and hosted, the host bot ([wc3-host](https://github.com/WarRaft/wc3-host))
    in the site's binary, the game's TCP carried by the launcher over a
-   WebSocket. Two games of wc3-run played one through the site here;
-   next on warraft.org, and between machines.
+   WebSocket. Two games of wc3-run played one through warraft.org;
+   next between machines.
 5. **Fewer state changes a draw** (Rendering, Next): busy fights.
 6. Then the JASS VM in wc3-run (a sandbox against memory hacks) and our
    own host bot; later our own language on it.
