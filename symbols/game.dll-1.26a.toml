@@ -538,3 +538,102 @@ at = 0x6F5C5130
 name = "Net_JoinGame"
 conv = "fastcall"
 about = "ECX the game's id in the provider's list; stack: password, player's name (16 bytes), a byte (0x6f5bd1b0's +0x404). Registers 0x6f5c4ee0 for the answer (event 0x40090078) and calls the provider's join (vtable +0x6c, 0x6f65d580). The LAN screen's Join Game button (0x6f5941ff)."
+
+# Game.dll's own reader/writer lock (from the disassembly): a word whose
+# low bits count readers and writers and whose bits from 21 up are a
+# generation; waiters take an event by the generation (readers 0x6FAD5D8C,
+# manual reset; writers 0x6FAD6D8C), releasers SetEvent it. A wait times
+# out every 60 s with "[%u] Suspected deadlock, thread %u" (0x6F9754B0) and
+# waits again. Built on lock xadd/xchg/cmpxchg: an emulator must make them
+# atomic against plain stores too, or a wake-up is lost and both wait for
+# good.
+
+[[function]]
+at = 0x6F6C4060
+name = "Atomic_Increment"
+conv = "fastcall"
+about = "lock xadd [ECX], 1: the new value."
+
+[[function]]
+at = 0x6F6C4070
+name = "Atomic_Decrement"
+conv = "fastcall"
+about = "lock xadd [ECX], -1: the new value."
+
+[[function]]
+at = 0x6F6C4080
+name = "Atomic_Add"
+conv = "fastcall"
+about = "lock xadd [ECX], EDX: the old value."
+
+[[function]]
+at = 0x6F6C4090
+name = "Atomic_Sub"
+conv = "fastcall"
+about = "lock xadd [ECX], -EDX: the old value."
+
+[[function]]
+at = 0x6F6C40A0
+name = "Atomic_Exchange"
+conv = "fastcall"
+about = "lock xchg [ECX], EDX: the old value."
+
+[[function]]
+at = 0x6F6C40B0
+name = "Atomic_CompareExchange"
+conv = "fastcall"
+about = "lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value."
+
+[[function]]
+at = 0x6F6CDEF0
+name = "Thread_Yield"
+conv = "stdcall"
+about = "Gives the processor up while a lock is spun on (the spins: [0x6FA9FF04])."
+
+[[function]]
+at = 0x6F6D81E0
+name = "RWLock_AddCount"
+conv = "stdcall"
+about = "EBX the lock word: adds the second argument by a compare-exchange loop (0x6F6D8080 the value to start from); the word before. The generation (>> 21) picks the event to wait on."
+
+[[function]]
+at = 0x6F6D8240
+name = "RWLock_SubCount"
+conv = "stdcall"
+about = "EBX the lock word: takes the second argument off by a compare-exchange loop; 1 if it was the last (0x6F6D80F0 then wakes the waiters)."
+
+[[function]]
+at = 0x6F6D95D0
+name = "RWLock_AcquireShared"
+conv = "stdcall"
+about = "The lock (the stack): spun on (Atomic_Exchange, Thread_Yield), then counted in (RWLock_AddCount 0, 1) and waited for on the readers' event of its generation (0x6FAD5D8C), 60 s at a time."
+
+[[function]]
+at = 0x6F6D96B0
+name = "RWLock_Acquire"
+conv = "stdcall"
+about = "EAX the lock; the stack nonzero: shared (RWLock_AcquireShared), else exclusive: counted in as a writer (RWLock_AddCount 1, 2), waited for on the writers' event of its generation (0x6FAD6D8C), 60 s at a time."
+
+[[function]]
+at = 0x6F6D9820
+name = "RWLock_Enter"
+conv = "thiscall"
+about = "ECX the lock, the stack shared or not: RWLock_Acquire."
+
+[[function]]
+at = 0x6F62AF10
+name = "HandleTable_Find"
+conv = "thiscall"
+about = "ECX a table (0x6FACEA68): the object of a key, its bucket (key & 7, a lock each at +0x20 + 12 * bucket) locked while looked in. Hung both of a game's threads under the emulator's old locked instructions."
+
+[[function]]
+at = 0x6F62B170
+name = "HandleTable_Use"
+conv = "thiscall"
+about = "ESI the key: HandleTable_Find in 0x6FACEA68 (after Net_Global 0), then 0x6F6323E0 on what it found. The main thread's way into the lock when it hung."
+
+[[function]]
+at = 0x6F62B250
+name = "HandleTable_UseOther"
+conv = "fastcall"
+about = "ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung."

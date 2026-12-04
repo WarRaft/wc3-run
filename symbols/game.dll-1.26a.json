@@ -6,6 +6,14 @@
   },
   "function": [
     {
+      "at": "0x6F006840",
+      "name": "CommandLine_LoadFile",
+      "conv": "cdecl",
+      "about": "-gametype (id 6, strtol, 1 if none) and -loadfile (id 5) kept for the main menu (0x6f57da00: path to 0x6faccd70, type to 0x6fa8b104). The options' table at 0x6f954558 (Storm's SCmd: d3d opengl swtnl classic datadir loadfile gametype fullscreen window).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0068C0",
       "name": "ShowStartupError",
       "conv": "fastcall",
@@ -9190,6 +9198,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4C34D0",
+      "name": "Net_Global",
+      "conv": "fastcall",
+      "about": "ECX an index: the object there (0xE the net provider in use, 0 if none).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4C4630",
       "name": "String_Chars",
       "conv": "thiscall",
@@ -9222,6 +9238,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F54F1B0",
+      "name": "Net_SelectProvider",
+      "conv": "fastcall",
+      "about": "ECX the provider's name ('TCPN' LAN, 'LOOP', 'BNET'), EDX 0: makes and sets it (0x6f6532e0); the main menu's LAN button (0x6f57db80) calls it.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F552C69",
       "name": "Game_OnChecksumMessage",
       "about": "The handler of message 0x22 (a checksum) in the game's message dispatcher: the message's 4 bytes at [esp+0x51] once read; compared with [game+0x1c64] only in some modes, and a mismatch does nothing.",
@@ -9245,6 +9269,110 @@
       "source": "manual"
     },
     {
+      "at": "0x6F5A3EF0",
+      "name": "MainMenu_OnShow",
+      "conv": "thiscall",
+      "about": "The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5C5130",
+      "name": "Net_JoinGame",
+      "conv": "fastcall",
+      "about": "ECX the game's id in the provider's list; stack: password, player's name (16 bytes), a byte (0x6f5bd1b0's +0x404). Registers 0x6f5c4ee0 for the answer (event 0x40090078) and calls the provider's join (vtable +0x6c, 0x6f65d580). The LAN screen's Join Game button (0x6f5941ff).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F62AF10",
+      "name": "HandleTable_Find",
+      "conv": "thiscall",
+      "about": "ECX a table (0x6FACEA68): the object of a key, its bucket (key & 7, a lock each at +0x20 + 12 * bucket) locked while looked in. Hung both of a game's threads under the emulator's old locked instructions.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F62B170",
+      "name": "HandleTable_Use",
+      "conv": "thiscall",
+      "about": "ESI the key: HandleTable_Find in 0x6FACEA68 (after Net_Global 0), then 0x6F6323E0 on what it found. The main thread's way into the lock when it hung.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F62B250",
+      "name": "HandleTable_UseOther",
+      "conv": "fastcall",
+      "about": "ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F65CE60",
+      "name": "NetProvider_SetGameList",
+      "conv": "thiscall",
+      "about": "vtable +0x18 (max games, filter): the filter's 0x30 bytes copied (+0x20, +0x24 players from, to; +0x28 flags wanted of +0x2c's); the list (+0x60c, a node: +4 next, +8 id, +0x28 the address, +0x4c the game's record) keeps none till it's set.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F662E10",
+      "name": "NetLan_StartSearch",
+      "conv": "thiscall",
+      "about": "The LAN provider's vtable (0x6f9713bc) +0x10: sets +0x6a8, without which GAMEINFO (0x6f6625e0) is dropped; +0x14 (0x6f661a20) stops it.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C4060",
+      "name": "Atomic_Increment",
+      "conv": "fastcall",
+      "about": "lock xadd [ECX], 1: the new value.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C4070",
+      "name": "Atomic_Decrement",
+      "conv": "fastcall",
+      "about": "lock xadd [ECX], -1: the new value.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C4080",
+      "name": "Atomic_Add",
+      "conv": "fastcall",
+      "about": "lock xadd [ECX], EDX: the old value.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C4090",
+      "name": "Atomic_Sub",
+      "conv": "fastcall",
+      "about": "lock xadd [ECX], -EDX: the old value.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C40A0",
+      "name": "Atomic_Exchange",
+      "conv": "fastcall",
+      "about": "lock xchg [ECX], EDX: the old value.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C40B0",
+      "name": "Atomic_CompareExchange",
+      "conv": "fastcall",
+      "about": "lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F6CDEA0",
       "name": "Sleep_ECX",
       "conv": "fastcall",
@@ -9253,10 +9381,58 @@
       "source": "manual"
     },
     {
+      "at": "0x6F6CDEF0",
+      "name": "Thread_Yield",
+      "conv": "stdcall",
+      "about": "Gives the processor up while a lock is spun on (the spins: [0x6FA9FF04]).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F6D7880",
       "name": "Files_Enumerate",
       "conv": "fastcall",
       "about": "(ECX a folder, EDX a pattern, stack: callback, context, skip hidden, skip system): FindFirstFile over a folder, the callback (fastcall: ECX an entry, EDX the context) for each; the callback's nonzero stops it.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6D81E0",
+      "name": "RWLock_AddCount",
+      "conv": "stdcall",
+      "about": "EBX the lock word: adds the second argument by a compare-exchange loop (0x6F6D8080 the value to start from); the word before. The generation (>> 21) picks the event to wait on.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6D8240",
+      "name": "RWLock_SubCount",
+      "conv": "stdcall",
+      "about": "EBX the lock word: takes the second argument off by a compare-exchange loop; 1 if it was the last (0x6F6D80F0 then wakes the waiters).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6D95D0",
+      "name": "RWLock_AcquireShared",
+      "conv": "stdcall",
+      "about": "The lock (the stack): spun on (Atomic_Exchange, Thread_Yield), then counted in (RWLock_AddCount 0, 1) and waited for on the readers' event of its generation (0x6FAD5D8C), 60 s at a time.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6D96B0",
+      "name": "RWLock_Acquire",
+      "conv": "stdcall",
+      "about": "EAX the lock; the stack nonzero: shared (RWLock_AcquireShared), else exclusive: counted in as a writer (RWLock_AddCount 1, 2), waited for on the writers' event of its generation (0x6FAD6D8C), 60 s at a time.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6D9820",
+      "name": "RWLock_Enter",
+      "conv": "thiscall",
+      "about": "ECX the lock, the stack shared or not: RWLock_Acquire.",
       "status": "known",
       "source": "manual"
     },
