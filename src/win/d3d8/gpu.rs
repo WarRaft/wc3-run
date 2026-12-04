@@ -133,8 +133,11 @@ pub fn ssao_on() -> bool {
 
 /// The ambient occlusion's reach (world units) and strength.
 fn ssao_params() -> (f32, f32) {
-    let f = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
-    (f("WC3RUN_SSAO_RADIUS", 96.0), f("WC3RUN_SSAO_STRENGTH", 3.0))
+    static P: OnceLock<(f32, f32)> = OnceLock::new();
+    *P.get_or_init(|| {
+        let f = |k: &str, d: f32| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+        (f("WC3RUN_SSAO_RADIUS", 96.0), f("WC3RUN_SSAO_STRENGTH", 3.0))
+    })
 }
 
 /// Contact shadows, now (with our shadows; `WC3RUN_CONTACT=0` or the
@@ -191,8 +194,6 @@ fn shadow_strength() -> f32 {
     }
 }
 
-/// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
-/// the GPU hasn't them).
 /// The point and spot lights lit by the pixel on the world's lit things
 /// (`WC3RUN_PIXEL_LIGHTS=0`: by the vertex, as the game does).
 fn pixel_lights_on() -> bool {
@@ -207,8 +208,11 @@ fn a2c_on() -> bool {
     *ON.get_or_init(|| std::env::var("WC3RUN_A2C").map(|v| v != "0").unwrap_or(true)) && msaa_wanted() > 1
 }
 
+/// Samples a pixel (`WC3RUN_MSAA`: 1, 2, 4, 8; 4 by default, fewer when
+/// the GPU hasn't them). Read once: asked a draw (`a2c_on`).
 fn msaa_wanted() -> u32 {
-    std::env::var("WC3RUN_MSAA").ok().and_then(|v| v.parse().ok()).unwrap_or(4)
+    static N: OnceLock<u32> = OnceLock::new();
+    *N.get_or_init(|| std::env::var("WC3RUN_MSAA").ok().and_then(|v| v.parse().ok()).unwrap_or(4))
 }
 
 /// The anisotropy of a texture filtered linearly (`WC3RUN_ANISO`: 1 to
@@ -377,8 +381,10 @@ struct Gpu {
     /// The copies into textures since the last batch (through the belt
     /// too), submitted before it.
     up: Option<w::CommandEncoder>,
-    last_u: (Vec<u8>, u32),
-    last_l: (Vec<u8>, u32),
+    /// The last uniform block of each kind put this batch: its offset in
+    /// `uni` and length (compared there: no copy kept).
+    last_u: Option<(u32, usize)>,
+    last_l: Option<(u32, usize)>,
     cmds: Vec<Cmd>,
     batch: u64,
     batches: u32,
@@ -774,8 +780,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         uni_buf,
         belt,
         up: None,
-        last_u: (Vec::new(), 0),
-        last_l: (Vec::new(), 0),
+        last_u: None,
+        last_l: None,
         cmds: Vec::new(),
         batch: 1,
         batches: 0,
@@ -964,8 +970,8 @@ impl Gpu {
         let _ = self.device.poll(w::PollType::Poll);
         self.stream.clear();
         self.uni.clear();
-        self.last_u = (Vec::new(), 0);
-        self.last_l = (Vec::new(), 0);
+        self.last_u = None;
+        self.last_l = None;
         self.batch += 1;
         self.batches += 1;
     }
@@ -1006,16 +1012,17 @@ impl Gpu {
     /// A uniform block put (the previous one again if the same): its
     /// offset.
     fn uniform(&mut self, b: &[u8], lights: bool) -> u32 {
-        let last = if lights { &self.last_l } else { &self.last_u };
-        if !last.0.is_empty() && last.0 == b {
-            return last.1;
+        let last = if lights { self.last_l } else { self.last_u };
+        if let Some((at, len)) = last {
+            if len == b.len() && &self.uni[at as usize..at as usize + len] == b {
+                return at;
+            }
         }
         let at = self.uni.len() as u32;
         self.uni.extend_from_slice(b);
         let size = if lights { L_SIZE } else { U_SIZE };
         self.uni.resize(at as usize + size as usize, 0);
-        let last = if lights { &mut self.last_l } else { &mut self.last_u };
-        *last = (b.to_vec(), at);
+        *(if lights { &mut self.last_l } else { &mut self.last_u }) = Some((at, b.len()));
         at
     }
 
@@ -1691,7 +1698,10 @@ struct Layout {
     normal: Option<u32>,
     diffuse: Option<u32>,
     specular: Option<u32>,
-    tex: Vec<(u32, u32)>,
+    /// The texture sets' offsets and sizes: the first `sets` (at most 8;
+    /// no allocation: a draw reads its layout).
+    tex_at: [(u32, u32); 8],
+    sets: usize,
     stride: u32,
 }
 
@@ -1717,18 +1727,23 @@ impl Layout {
         take(4, fvf & 0x20 != 0);
         let diffuse = take(4, fvf & 0x40 != 0);
         let specular = take(4, fvf & 0x80 != 0);
-        let mut tex = Vec::new();
-        for i in 0..(fvf >> 8 & 0xF).min(8) {
+        let mut tex_at = [(0, 0); 8];
+        let sets = (fvf >> 8 & 0xF).min(8) as usize;
+        for (i, t) in tex_at.iter_mut().enumerate().take(sets) {
             let n = match fvf >> (16 + 2 * i) & 3 {
                 0 => 2,
                 1 => 3,
                 2 => 4,
                 _ => 1,
             };
-            tex.push((o, n));
+            *t = (o, n);
             o += 4 * n;
         }
-        Layout { rhw, normal, diffuse, specular, tex, stride: o }
+        Layout { rhw, normal, diffuse, specular, tex_at, sets, stride: o }
+    }
+
+    fn tex(&self) -> &[(u32, u32)] {
+        &self.tex_at[..self.sets]
     }
 
     fn attributes(&self) -> Vec<w::VertexAttribute> {
@@ -1742,7 +1757,7 @@ impl Layout {
         if let Some(o) = self.specular {
             a.push(w::VertexAttribute { format: w::VertexFormat::Unorm8x4, offset: o as u64, shader_location: 3 });
         }
-        for (i, &(o, n)) in self.tex.iter().enumerate() {
+        for (i, &(o, n)) in self.tex().iter().enumerate() {
             let format = match n {
                 1 => w::VertexFormat::Float32,
                 2 => w::VertexFormat::Float32x2,
@@ -2298,7 +2313,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
         3 => "vec3f",
         _ => "vec4f",
     };
-    for (i, &(_, n)) in l.tex.iter().enumerate() {
+    for (i, &(_, n)) in l.tex().iter().enumerate() {
         let _ = writeln!(s, "    @location({}) t{i}: {},", 4 + i, ty(n));
     }
     s.push_str("}\n");
@@ -2309,7 +2324,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     s.push_str(COMMON_WGSL);
     // A texture set by its number, as 4 components.
     s.push_str("fn tset(i: In, k: u32) -> vec4f {\n    switch k {\n");
-    for (k, &(_, n)) in l.tex.iter().enumerate() {
+    for (k, &(_, n)) in l.tex().iter().enumerate() {
         let v = match n {
             1 => format!("vec4f(i.t{k}, 0.0, 0.0, 0.0)"),
             2 => format!("vec4f(i.t{k}, 0.0, 0.0)"),
@@ -2812,7 +2827,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
     words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5, if water { ms } else { 0 }, a, b]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
-    let mut lb = Vec::new();
+    let mut lb = Vec::with_capacity(if lit { lights.len() * 80 } else { 0 });
     if lit {
         for raw in &lights {
             let r = |i: usize| f32::from_bits(raw[i]);

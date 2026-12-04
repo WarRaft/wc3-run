@@ -879,11 +879,19 @@ textures, lights).
      of 256 with their defaults, the lights ordered (no sort a draw):
      recording 3.53 to 2.36 µs a draw. Together 7.7 to 6.0 µs a draw, 61
      to 64 frames a second, every turn the same;
-  3. draws merged: neighbours of the same pipeline and textures (the
-     game draws a model's every copy in a row: 50 skeletons, 50 draws)
-     as one, each's matrices in an array its instance index picks. Only
-     neighbours, so the order (alpha blending) and the picture stay the
-     game's.
+  3. tried, not kept: draws merged. The game skins its models on the
+     CPU, so a model's copies in a row have the same state, uniforms
+     too (the world matrix: identity); a quarter of the bench's draws
+     (~100 of ~420) could join the one before. But each copy's vertices
+     are its own, streamed apart: one draw of two needs the second's
+     indices rebased (read, the base added, written 32-bit), and that
+     costs more than the draw it saves: 5.6 to 5.9 µs a draw. Merged
+     without rebasing (vertices or indices that simply follow): none.
+     After the steps: 5.5 µs a draw (recording 1.9, encoding 3.6; no
+     allocation a draw: the vertex layout an array, the last uniform
+     block compared where it was put, the settings read once), 61 to 66
+     frames a second. Most of what's left is wgpu's own (`finish`,
+     `submit`: its validation, Metal's encoding).
 - **Cmd+Q in a game crashed** (SIGSEGV at 0x6bf on the main thread,
   in the guest; crash.rs printed nothing): the quit should be clean.
 - **Each draw's stage** (done; `game::stages`, `WC3RUN_DRAWDUMP` says
