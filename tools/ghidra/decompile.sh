@@ -1,0 +1,21 @@
+#!/bin/bash
+# decompile.sh <game folder>/<dll> <addr>...: Ghidra's C of those functions.
+# The DLL is imported and analysed once (a project per DLL in
+# ~/Library/Caches/wc3-ghidra, Game.dll's names from symbols/*.ghidra.txt put in).
+# GHIDRA (the unpacked release) and JAVA_HOME (a JDK 25) from the
+# environment, else ~/Tools.
+set -e
+DLL=$1; shift
+HERE=$(cd "$(dirname "$0")" && pwd)
+GHIDRA=${GHIDRA:-$(ls -d ~/Tools/ghidra_*_PUBLIC | tail -1)}
+export JAVA_HOME=${JAVA_HOME:-$(ls -d ~/Tools/jdk-*/Contents/Home | tail -1)}
+NAME=$(basename "$DLL" | tr 'A-Z' 'a-z')
+PROJ=~/Library/Caches/wc3-ghidra; mkdir -p "$PROJ"
+H="$GHIDRA/support/analyzeHeadless"
+if [ ! -d "$PROJ/$NAME.rep" ]; then
+    SYMS=$(ls "$HERE"/../../symbols/${NAME%.dll}.dll-*.ghidra.txt 2>/dev/null | head -1)
+    POST=(); [ -n "$SYMS" ] && POST=(-postScript ImportSymbolsScript.py "$SYMS")
+    "$H" "$PROJ" "$NAME" -import "$DLL" "${POST[@]}" >&2
+fi
+"$H" "$PROJ" "$NAME" -process "$(basename "$DLL")" -noanalysis -readOnly -scriptPath "$HERE" -postScript Decompile.java "$@" 2>&1 \
+    | sed -n 's/^INFO  Decompile.java> //p; /^\/\/\|^[^I]/p' | grep -v "^INFO\|^WARN\|^ERROR\|^openjdk\|^Picked"

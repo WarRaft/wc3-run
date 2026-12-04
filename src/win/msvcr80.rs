@@ -40,14 +40,27 @@ fn global(cell: &'static OnceLock<u32>, size: u32) -> u32 {
     *cell.get_or_init(|| heap::alloc(size))
 }
 
-fn bytes(at: u32) -> Vec<u8> {
+/// A guest's C string, where it is (not copied: the string functions are
+/// called millions of times as a map loads, and a copy each was most of
+/// their time). Empty for a null pointer.
+fn bytes(at: u32) -> &'static [u8] {
     if at == 0 {
-        return Vec::new();
+        return &[];
     }
-    unsafe { std::ffi::CStr::from_ptr(at as usize as *const libc::c_char) }.to_bytes().to_vec()
+    unsafe { std::ffi::CStr::from_ptr(at as usize as *const libc::c_char) }.to_bytes()
 }
 
 fn put_bytes(at: u32, b: &[u8]) {
+    // From where it goes to (a string moved within its buffer): copied first.
+    let (src, dst) = (b.as_ptr() as usize, at as usize);
+    if src <= dst + b.len() && dst <= src + b.len() {
+        let b = b.to_vec();
+        return put_bytes_apart(at, &b);
+    }
+    put_bytes_apart(at, b)
+}
+
+fn put_bytes_apart(at: u32, b: &[u8]) {
     unsafe {
         mem::write(at, b);
         mem::write(at + b.len() as u32, &[0]);
@@ -339,7 +352,7 @@ pub fn format(fmt: &[u8], args: u32) -> Vec<u8> {
             b'c' => vec![a.u32() as u8],
             b's' | b'S' => {
                 let p = a.u32();
-                let mut s = if p == 0 { b"(null)".to_vec() } else { bytes(p) };
+                let mut s = if p == 0 { b"(null)".to_vec() } else { bytes(p).to_vec() };
                 if let Some(n) = prec {
                     s.truncate(n);
                 }
@@ -746,7 +759,7 @@ pub fn get(name: &str) -> Imp {
             0
         }),
         "strncpy" => cdecl(|c| {
-            let mut s = bytes(c.arg(1));
+            let mut s = bytes(c.arg(1)).to_vec();
             s.resize(c.arg(2) as usize, 0);
             unsafe { mem::write(c.arg(0), &s) };
             c.arg(0) as u64
@@ -767,7 +780,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "strncat" => cdecl(|c| {
             let d = bytes(c.arg(0)).len() as u32;
-            let mut s = bytes(c.arg(1));
+            let mut s = bytes(c.arg(1)).to_vec();
             s.truncate(c.arg(2) as usize);
             put_bytes(c.arg(0) + d, &s);
             c.arg(0) as u64
@@ -813,7 +826,7 @@ pub fn get(name: &str) -> Imp {
         "_strupr" | "_strlwr" | "_mbsupr" | "_mbslwr" => {
             let up = name.ends_with("upr");
             cdecl(move |c| {
-                let mut s = bytes(c.arg(0));
+                let mut s = bytes(c.arg(0)).to_vec();
                 if up { s.make_ascii_uppercase() } else { s.make_ascii_lowercase() }
                 put_bytes(c.arg(0), &s);
                 c.arg(0) as u64

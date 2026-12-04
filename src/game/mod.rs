@@ -46,8 +46,10 @@ pub struct Replacement {
 /// game's reading of BNI is ours (`tables`), its JPEG textures' decoding
 /// (`jpeg`: the library's code emulated was most of a map's loading), its
 /// object fields' lookup (`fields`: a third of a big map's loading, Last
-/// Guards 40 → 30 s).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find"];
+/// Guards 40 → 30 s), Storm's hash of names (`strings`, SStrHashHT). Each
+/// checked call by call against the original over a whole loading
+/// (WC3RUN_SHADOW=1: none differed).
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -59,6 +61,7 @@ fn all() -> Vec<Replacement> {
     vec![
         jpeg::READ,
         fields::FIND,
+        strings::STORM_HASH,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,
