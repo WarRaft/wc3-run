@@ -14,8 +14,9 @@ PROJ=~/Library/Caches/wc3-ghidra; mkdir -p "$PROJ"
 H="$GHIDRA/support/analyzeHeadless"
 if [ ! -d "$PROJ/$NAME.rep" ]; then
     SYMS=$(ls "$HERE"/../../symbols/${NAME%.dll}.dll-*.ghidra.txt 2>/dev/null | head -1)
-    POST=(); [ -n "$SYMS" ] && POST=(-postScript ImportSymbolsScript.py "$SYMS")
+    POST=(); [ -n "$SYMS" ] && POST=(-scriptPath "$HERE" -postScript ImportNames.java "$SYMS")
     "$H" "$PROJ" "$NAME" -import "$DLL" "${POST[@]}" >&2
 fi
-"$H" "$PROJ" "$NAME" -process "$(basename "$DLL")" -noanalysis -readOnly -scriptPath "$HERE" -postScript Decompile.java "$@" 2>&1 \
-    | sed -n 's/^INFO  Decompile.java> //p; /^\/\/\|^[^I]/p' | grep -v "^INFO\|^WARN\|^ERROR\|^openjdk\|^Picked"
+"$H" "$PROJ" "$NAME" -process -noanalysis -readOnly -scriptPath "$HERE" -postScript Decompile.java "$@" 2>&1 \
+    | awk '/^INFO  Decompile.java> /{on=1; sub(/^INFO  Decompile.java> /,"")} /^(INFO|WARN|ERROR) /{if(!/Decompile.java>/)on=0} on' \
+    | sed 's/ (GhidraScript) *$//; /^(GhidraScript) *$/d'

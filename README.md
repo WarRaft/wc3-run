@@ -602,7 +602,30 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    PowerPC Macs), truncated rather than rounded, with no subnormals,
    infinities or NaNs. In Rust they're written word for word as the
    original computes them (`src/game/softfloat.rs`), which is what a
-   replacement of the simulation will build on.## The display
+   replacement of the simulation will build on.
+
+   **A map's loading** is made faster the same way: what a profile of it
+   finds, one function at a time, checked over a whole loading with
+   `WC3RUN_SHADOW=1`. The host's profiler (`sample <pid>`, perf) sees
+   compiled guest code as bare addresses: `WC3RUN_JITMAP=<file>` writes
+   each block's code as it's made (`<host address> <size> <guest
+   address>`), so a sample is told by the guest's. Last Guards (the
+   `-loadfile` to the game's first frames): 40 s; Fields_Find (Game.dll's
+   linear lookup of an object's field by id, a million calls) 30 s; Storm's
+   SStrHashHT and msvcr80's string functions reading strings in place (a
+   heap copy each call was most of the host's malloc/free) 24 s. What's
+   left is the guest's code itself, spread thin (no one place), and the
+   run loop between blocks.
+
+   **Ghidra** (`tools/ghidra/decompile.sh <dll> <address>...`) gives a
+   function's C: the DLL imported and analysed once into
+   `~/Library/Caches/wc3-ghidra` with `symbols/*.ghidra.txt`'s names
+   (`ImportNames.java`). Ghidra's release from GitHub unpacked in
+   `~/Tools` with a JDK 25 (Homebrew's formula doesn't build on an Intel
+   Mac with this macOS); on a Mac its decompiler is built once
+   (`support/gradle/gradlew buildNatives`).
+
+## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a
 window of 1440x1080 points is 2880x2160 pixels, and the game is told that
