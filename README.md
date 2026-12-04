@@ -206,7 +206,13 @@ without touching the rest.
      state written at its end): the menu 103 → 112 frames a second; a
      return's or an indirect jump's code looked up by the compiled code
      itself in the run loop's table (the run loop returned to only if it
-     isn't there): a loading 26 → 24 s (Cranelift:
+     isn't there): a loading 26 → 24 s; a thunk (the C library's,
+     Windows' functions in Rust) called by compiled code itself, its
+     handlers' table read with no lock (a loading calls them millions of
+     times a second: strncmp, _vsnprintf, _strnicmp, strstr; each was two
+     turns of the run loop): 25 → 22 s; `WC3RUN_JITSTATS=1` logs what
+     still goes to the run loop and the interpreter, and the thunks by
+     import (Cranelift:
      x86-64 and arm64 from one translation). Next: the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.

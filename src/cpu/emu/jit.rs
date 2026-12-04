@@ -287,18 +287,37 @@ pub fn enabled() -> bool {
     *ON.get_or_init(|| std::env::var("WC3RUN_JIT").map_or(true, |v| v != "0"))
 }
 
+/// A thunk's handler, for compiled code (the run loop's way: EIP where it
+/// returns to).
+unsafe extern "C" fn thunk_one(_: *mut State, index: u32) {
+    if super::stats::on() {
+        super::stats::THUNK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        super::stats::THUNKS[index as usize & 65535].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+    super::thunk(index)
+}
+
 /// The interpreter's one instruction, for compiled code.
 unsafe extern "C" fn exec_one(s: *mut State, ins: *const Instruction) {
+    if super::stats::on() {
+        super::stats::CALLED[unsafe { (*ins).mnemonic() } as usize & 4095].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     unsafe { exec::exec(&mut *s, &*ins) }
 }
 
 /// The interpreter's x87 instruction (what `exec` would hand on to it).
 unsafe extern "C" fn fpu_one(s: *mut State, ins: *const Instruction) {
+    if super::stats::on() {
+        super::stats::CALLED[unsafe { (*ins).mnemonic() } as usize & 4095].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     unsafe { super::fpu::exec(&mut *s, &*ins) }
 }
 
 /// The interpreter's MMX instruction.
 unsafe extern "C" fn mmx_one(s: *mut State, ins: *const Instruction) {
+    if super::stats::on() {
+        super::stats::CALLED[unsafe { (*ins).mnemonic() } as usize & 4095].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
     unsafe { super::mmx::exec(&mut *s, &*ins) }
 }
 
@@ -993,6 +1012,30 @@ impl<'a> Translator<'a> {
     /// [`super::fast_slot`]) gone on to at once; the run loop if none.
     /// Without it every function's return went back to the run loop.
     fn lookup(&mut self, eip: Value) {
+        // A thunk (a function of the host's: the C library's, Windows'):
+        // its handler called from here, then on to where it returns to,
+        // not through the run loop twice. (Its handler may run the guest
+        // again: the state is all in memory here.)
+        let off = self.b.ins().iadd_imm_s(eip, -(super::THUNKS as i64));
+        let is = self.b.ins().icmp_imm_u(IntCC::UnsignedLessThan, off, super::THUNKS_SIZE as i64);
+        let (host, guest) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(is, host, &[], guest, &[]);
+        self.b.switch_to_block(host);
+        let index = self.b.ins().ushr_imm_u(off, super::THUNK_SIZE.trailing_zeros() as i64);
+        // No jump's cell to fill: a run loop the handler starts (calling
+        // the guest back) would put its first code in the last one.
+        let zero = self.b.ins().iconst(self.ptr, 0);
+        self.b.ins().store(MemFlagsData::trusted(), zero, self.st, off_link());
+        self.call(thunk_one as *const (), &[index]);
+        let back = self.b.ins().load(types::I32, MemFlagsData::trusted(), self.st, off_eip());
+        self.table(back);
+        self.b.switch_to_block(guest);
+        self.table(eip);
+    }
+
+    /// The code at `eip` from the run loop's table, gone on to; the run
+    /// loop if it isn't there.
+    fn table(&mut self, eip: Value) {
         const _: () = assert!(std::mem::size_of::<super::Fast>() == 16);
         let hi = self.b.ins().ushr_imm_u(eip, 14);
         let h = self.b.ins().bxor(eip, hi);

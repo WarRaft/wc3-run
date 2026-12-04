@@ -49,6 +49,11 @@ pub fn cdecl(f: impl Fn(&mut Call) -> u64 + Send + Sync + 'static) -> Imp {
 /// Thunks made: `kernel32.dll!GetVersion` → its address.
 static IMPORTS: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
 
+/// The import whose thunk is at `a` (`dll!name`), if one is.
+pub fn import_at(a: u32) -> Option<String> {
+    IMPORTS.lock().unwrap().as_ref()?.iter().find(|e| *e.1 == a).map(|e| e.0.clone())
+}
+
 /// The guest address the game calls for `dll!name` (`name` may be
 /// `#ordinal`).
 pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {

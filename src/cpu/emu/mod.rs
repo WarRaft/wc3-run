@@ -42,10 +42,28 @@ use std::sync::Mutex;
 pub(super) const RETURN: u32 = 0x1000_0000;
 /// The thunks' addresses: `THUNK_SIZE` bytes each (`int3`s, never run).
 pub(super) const THUNKS: u32 = 0x1001_0000;
-const THUNK_SIZE: u32 = 16;
+pub(super) const THUNK_SIZE: u32 = 16;
 pub(super) const THUNKS_SIZE: u32 = 0x10_0000;
 
-static HANDLERS: Mutex<Vec<(Handler, u16)>> = Mutex::new(Vec::new());
+/// The thunks' handlers and what they pop (made once, kept for good:
+/// each thread reads its own copy of the list, no lock per call).
+static HANDLERS: Mutex<Vec<&'static (Handler, u16)>> = Mutex::new(Vec::new());
+
+thread_local! {
+    static HANDLERS_HERE: RefCell<Vec<&'static (Handler, u16)>> = const { RefCell::new(Vec::new()) };
+}
+
+fn handler(index: u32) -> &'static (Handler, u16) {
+    HANDLERS_HERE.with(|h| {
+        if let Some(&e) = h.borrow().get(index as usize) {
+            return e;
+        }
+        let all = HANDLERS.lock().unwrap().clone();
+        let e = all[index as usize];
+        *h.borrow_mut() = all;
+        e
+    })
+}
 static MAPPED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
 
 /// The registers in the order of their numbers in instructions.
@@ -265,6 +283,7 @@ pub struct Emu(());
 
 impl Emu {
     pub fn new() -> io::Result<Self> {
+        stats::start();
         if MAPPED.get().is_none() {
             mem::map(RETURN, 0x1000, false)?;
             let t = mem::map(THUNKS, THUNKS_SIZE, false)?;
@@ -310,7 +329,7 @@ impl Cpu for Emu {
         if (index + 1) * THUNK_SIZE > THUNKS_SIZE {
             return Err(io::Error::other("no room for more thunks"));
         }
-        h.push((handler, pop));
+        h.push(Box::leak(Box::new((handler, pop))));
         Ok(THUNKS + index * THUNK_SIZE)
     }
 }
@@ -329,6 +348,10 @@ fn run() {
             return;
         }
         if eip.wrapping_sub(THUNKS) < THUNKS_SIZE {
+            if stats::on() {
+                stats::THUNK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                stats::THUNKS[((eip - THUNKS) / THUNK_SIZE) as usize & 65535].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
             thunk((eip - THUNKS) / THUNK_SIZE);
             continue;
         }
@@ -339,6 +362,9 @@ fn run() {
             && !interpret
             && let Some(code) = f.code
         {
+            if stats::on() {
+                stats::FAST.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
             fill(link, code);
             match unsafe { code.enter(sp) } {
                 0 => continue,
@@ -386,6 +412,9 @@ fn run() {
         {
             s.recent[s.next] = eip;
             s.next = (s.next + 1) & 15;
+            if stats::on() {
+                stats::DECODED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
             fill(link, code);
             match unsafe { code.enter(sp) } {
                 2 => interpret = true,
@@ -395,6 +424,9 @@ fn run() {
             continue;
         }
         interpret = false;
+        if stats::on() {
+            stats::INTERPRETED.fetch_add(ins.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        }
         for i in ins.iter() {
             let s = unsafe { &mut *sp };
             let next = i.next_ip32();
@@ -471,8 +503,8 @@ fn fetch(s: &mut State, eip: u32) -> Instruction {
 }
 
 /// A thunk reached: its handler called as the guest called it.
-fn thunk(index: u32) {
-    let (handler, pop) = HANDLERS.lock().unwrap()[index as usize].clone();
+pub(super) fn thunk(index: u32) {
+    let (handler, pop) = handler(index);
     let s = state().unwrap();
     let esp = s.r[ESP];
     let saved = s.r;
@@ -483,10 +515,66 @@ fn thunk(index: u32) {
     s.sps.pop();
     s.r = saved;
     s.eip = unsafe { mem::read_u32(esp) };
-    s.r[ESP] = esp + 4 + pop as u32;
+    s.r[ESP] = esp + 4 + *pop as u32;
     s.r[EAX] = value as u32;
     s.r[EDX] = (value >> 32) as u32;
 }
 
 /// The lock `lock`ed instructions take.
 pub(crate) static LOCK: Mutex<()> = Mutex::new(());
+
+/// `WC3RUN_JITSTATS=1`: what the run loop and compiled code hand to the
+/// interpreter, logged every 5 s (the counts since the last): the run
+/// loop's turns (a block entered from the fast table, from the decoded
+/// blocks, a thunk), instructions interpreted in the loop, and those
+/// compiled code called the interpreter for, by mnemonic.
+pub mod stats {
+    use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+    pub static ON: AtomicBool = AtomicBool::new(false);
+    pub static FAST: AtomicU64 = AtomicU64::new(0);
+    pub static DECODED: AtomicU64 = AtomicU64::new(0);
+    pub static THUNK: AtomicU64 = AtomicU64::new(0);
+    pub static INTERPRETED: AtomicU64 = AtomicU64::new(0);
+    pub static CALLED: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
+    pub static THUNKS: [AtomicU64; 65536] = [const { AtomicU64::new(0) }; 65536];
+
+    #[inline]
+    pub fn on() -> bool {
+        ON.load(Relaxed)
+    }
+
+    pub fn start() {
+        if std::env::var("WC3RUN_JITSTATS").map_or(true, |v| v.is_empty() || v == "0") || ON.swap(true, Relaxed) {
+            return;
+        }
+        std::thread::spawn(|| loop {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            let mut by: Vec<(u64, usize)> = CALLED.iter().enumerate().map(|(i, c)| (c.swap(0, Relaxed), i)).filter(|c| c.0 > 0).collect();
+            by.sort_unstable_by(|a, b| b.cmp(a));
+            let named: Vec<String> = by
+                .iter()
+                .take(15)
+                .map(|&(n, i)| format!("{:?} {n}", iced_x86::Mnemonic::values().nth(i).unwrap_or_default()))
+                .collect();
+            let mut t: Vec<(u64, usize)> = THUNKS.iter().enumerate().map(|(i, c)| (c.swap(0, Relaxed), i)).filter(|c| c.0 > 0).collect();
+            t.sort_unstable_by(|a, b| b.cmp(a));
+            let t: Vec<String> = t
+                .iter()
+                .take(12)
+                .map(|&(n, i)| {
+                    let a = super::THUNKS + i as u32 * super::THUNK_SIZE;
+                    format!("{} {n}", crate::win::import_at(a).unwrap_or_else(|| format!("{a:#x}")))
+                })
+                .collect();
+            log::info!("jit stats: thunks by import: {}", t.join(", "));
+            log::info!(
+                "jit stats: fast {} decoded {} thunks {} interpreted {}; compiled code's calls: {}",
+                FAST.swap(0, Relaxed),
+                DECODED.swap(0, Relaxed),
+                THUNK.swap(0, Relaxed),
+                INTERPRETED.swap(0, Relaxed),
+                named.join(", ")
+            );
+        });
+    }
+}
