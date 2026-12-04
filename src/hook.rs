@@ -362,6 +362,29 @@ pub fn probes_from_env_once(cpu: &mut dyn Cpu) {
                 }
             }
             eprintln!("{s}");
+            // WC3RUN_PROBE_MEM=ebx+c:200,ecx+0:40 → the bytes there (hex).
+            if let Ok(spec) = std::env::var("WC3RUN_PROBE_MEM") {
+                for item in spec.split(',') {
+                    let Some((at, n)) = item.split_once(':') else { continue };
+                    let (reg, off) = at.split_once('+').unwrap_or((at, "0"));
+                    let base = match reg {
+                        "eax" => r.eax, "ecx" => r.ecx, "edx" => r.edx, "ebx" => r.ebx,
+                        "esp" => r.esp, "ebp" => r.ebp, "esi" => r.esi, "edi" => r.edi,
+                        _ => continue,
+                    };
+                    let (Ok(off), Ok(n)) = (u32::from_str_radix(off, 16), u32::from_str_radix(n, 16)) else { continue };
+                    let a = base.wrapping_add(off);
+                    if !mem::readable(a, n) {
+                        continue;
+                    }
+                    let b = unsafe { mem::slice(a, n) };
+                    for (i, row) in b.chunks(16).enumerate() {
+                        let hex: Vec<String> = row.iter().map(|x| format!("{x:02x}")).collect();
+                        let txt: String = row.iter().map(|&x| if (0x20..0x7f).contains(&x) { x as char } else { '.' }).collect();
+                        eprintln!("  {item} {:08x}: {} {txt}", a + 16 * i as u32, hex.join(" "));
+                    }
+                }
+            }
             // WC3RUN_DUMP=1504c2e4:8 → the words at *0x1504c2e4.
             if let Some((p, n)) = std::env::var("WC3RUN_DUMP").ok().and_then(|v| {
                 let (p, n) = v.split_once(':')?;

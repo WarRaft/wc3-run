@@ -494,3 +494,47 @@ about = "2e-7: GetRandomReal's bounds nearer than this give the low one."
 [[global]]
 at = 0x6FAAE140
 name = "__security_cookie"
+
+# The menus and the network (src/game/join.rs)
+
+[[function]]
+at = 0x6F5A3EF0
+name = "MainMenu_OnShow"
+conv = "thiscall"
+about = "The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype)."
+
+[[function]]
+at = 0x6F006840
+name = "CommandLine_LoadFile"
+conv = "cdecl"
+about = "-gametype (id 6, strtol, 1 if none) and -loadfile (id 5) kept for the main menu (0x6f57da00: path to 0x6faccd70, type to 0x6fa8b104). The options' table at 0x6f954558 (Storm's SCmd: d3d opengl swtnl classic datadir loadfile gametype fullscreen window)."
+
+[[function]]
+at = 0x6F54F1B0
+name = "Net_SelectProvider"
+conv = "fastcall"
+about = "ECX the provider's name ('TCPN' LAN, 'LOOP', 'BNET'), EDX 0: makes and sets it (0x6f6532e0); the main menu's LAN button (0x6f57db80) calls it."
+
+[[function]]
+at = 0x6F4C34D0
+name = "Net_Global"
+conv = "fastcall"
+about = "ECX an index: the object there (0xE the net provider in use, 0 if none)."
+
+[[function]]
+at = 0x6F662E10
+name = "NetLan_StartSearch"
+conv = "thiscall"
+about = "The LAN provider's vtable (0x6f9713bc) +0x10: sets +0x6a8, without which GAMEINFO (0x6f6625e0) is dropped; +0x14 (0x6f661a20) stops it."
+
+[[function]]
+at = 0x6F65CE60
+name = "NetProvider_SetGameList"
+conv = "thiscall"
+about = "vtable +0x18 (max games, filter): the filter's 0x30 bytes copied (+0x20, +0x24 players from, to; +0x28 flags wanted of +0x2c's); the list (+0x60c, a node: +4 next, +8 id, +0x28 the address, +0x4c the game's record) keeps none till it's set."
+
+[[function]]
+at = 0x6F5C5130
+name = "Net_JoinGame"
+conv = "fastcall"
+about = "ECX the game's id in the provider's list; stack: password, player's name (16 bytes), a byte (0x6f5bd1b0's +0x404). Registers 0x6f5c4ee0 for the answer (event 0x40090078) and calls the provider's join (vtable +0x6c, 0x6f65d580). The LAN screen's Join Game button (0x6f5941ff)."

@@ -428,6 +428,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    registers; `WC3RUN_PROBE=<addr>:<len>` prints them each time and goes
    on (the `len` bytes of whole, non-relative instructions moved out);
    `WC3RUN_DUMP=<ptr>:<n>` with a probe, the words a pointer points to;
+   `WC3RUN_PROBE_MEM=ebx+c:180,esp+0:20` with a probe, the bytes at a
+   register plus an offset (hex);
    `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack;
    `WC3RUN_SHOT=<file.bmp>`, frame 100 (`WC3RUN_SHOT_FRAME`) written
    there; `WC3RUN_SCRIPT=<frame>:<action>;...` input as the host window
@@ -466,6 +468,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    but a reply to that port reaches one of them: `WC3RUN_UDP_PORT=6113`
    puts the second client's elsewhere. Next: against a client on Windows
    (or Wine) on another machine.
+   **Joining with no menu** (`game/join.rs`, `WC3RUN_JOIN=<player name>`):
+   the lobby is the launcher's, the game is only started to play. As
+   `-loadfile` starts a map from the main menu's code as it shows, the
+   main menu, once shown, turns the LAN provider on (as its button),
+   sizes the provider's list of games and starts its search (as the LAN
+   screen), and joins the first game the launcher announces (as the Join
+   Game button). The menu stays drawn; the host's countdown then takes
+   the game to loading and play, as from the chat room. Tried with
+   `wc3-host` (`WC3HOST_AUTOSTART=1`): no click from start to the map.
 6. **Replays** — done: the desync check. A replay (`.w3g`, `wc3-run
    replay <file>` reads it with [w3g-rs](../w3g-rs)) holds each turn's actions and the
    checksum of the game's state its recorder computed after it (block

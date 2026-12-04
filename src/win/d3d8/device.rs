@@ -754,7 +754,8 @@ fn methods() -> Vec<Method> {
             log::info!("Reset: {w}x{h}");
             D3D_OK
         })),
-        ("Present", 5, m(|_| {
+        ("Present", 5, m(|c| {
+            crate::game::join::frame(c.cpu);
             if super::gpu::on() {
                 super::gpu::present();
                 return D3D_OK;

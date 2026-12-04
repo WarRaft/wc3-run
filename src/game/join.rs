@@ -1,0 +1,121 @@
+//! Joining a game hosted elsewhere with no menu shown (`WC3RUN_JOIN=<name>`,
+//! the player's name): as `-loadfile` starts a map from the main menu's
+//! code (game.dll 1.26a: the main menu, as it shows, finds the path the
+//! command line left, 0x6faccd70, and starts the game itself, 0x6f5a3ef0),
+//! the main menu, once shown, turns the LAN provider on as its button would
+//! (0x6f54f1b0 with 'TCPN'), gives its list of games a size and starts its
+//! search as the LAN screen does, and when a game is in the provider's list (the
+//! GAMEINFO the launcher sends to UDP 6112), joins it as the LAN screen's
+//! Join Game button does (0x6f5c5130). The game's own handler of the
+//! answer (registered by that call) goes on to the chat room, and the host
+//! (the launcher's lobby done) starts the countdown at once.
+//!
+//! Tried: the main menu stays drawn till the countdown; the game then loads
+//! and plays as if it had come from the chat room.
+
+use crate::cpu::Cpu;
+use crate::{hook, mem};
+use std::sync::atomic::{AtomicU32, Ordering};
+
+/// The main menu as it shows (ECX the menu).
+const MENU_SHOWN: u32 = 0x6F5A_3EF0;
+/// fastcall (ECX: the provider's name, 'TCPN' LAN; EDX 0).
+const SELECT_PROVIDER: u32 = 0x6F54_F1B0;
+/// fastcall (ECX: 0xE): the net provider in use, 0 if none.
+const NET_PROVIDER: u32 = 0x6F4C_34D0;
+/// The LAN provider: its list of games found (a node: +4 the next, +8 the
+/// game's id, +0x4c its name), the first at +0x610.
+const GAMES: u32 = 0x610;
+/// fastcall (ECX: the game's id) with the password, the player's name and
+/// a byte of the settings (0x6f5bd1b0's +0x404) on the stack.
+const JOIN: u32 = 0x6F5C_5130;
+const SETTINGS: u32 = 0x6F5B_D1B0;
+
+/// The provider's method that starts a search (its +0x6a8 set: GAMEINFO
+/// is taken in only then; the LAN screen's, as it shows).
+const START_SEARCH: u32 = 0x10;
+
+/// The provider's method that sets how many games its list takes and a
+/// filter (0x30 bytes, copied: +0x20, +0x24 the players from, to; +0x28 the
+/// flags wanted of +0x2c's) (0 till the LAN screen sets it: no game kept).
+const LIST_SIZE: u32 = 0x18;
+
+/// 0 before the menu, 1 the menu shown, 2 the provider on, 3 joined.
+static STATE: AtomicU32 = AtomicU32::new(0);
+
+fn name() -> Option<String> {
+    std::env::var("WC3RUN_JOIN").ok().filter(|n| !n.is_empty())
+}
+
+/// A page of the guest's for what's passed to the game.
+fn page() -> u32 {
+    static PAGE: AtomicU32 = AtomicU32::new(0);
+    if PAGE.load(Ordering::Relaxed) == 0 {
+        PAGE.store(mem::map(0, 0x1000, true).expect("a page"), Ordering::Relaxed);
+    }
+    PAGE.load(Ordering::Relaxed)
+}
+
+/// Hooks the main menu (once game.dll is loaded).
+pub fn install_once(cpu: &mut dyn Cpu) {
+    static DONE: AtomicU32 = AtomicU32::new(0);
+    if name().is_none() || crate::loader::describe(MENU_SHOWN).starts_with("0x") || DONE.swap(1, Ordering::Relaxed) == 1 {
+        return;
+    }
+    if let Err(e) = hook::probe(cpu, MENU_SHOWN, 6, |_| {
+        let _ = STATE.compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed);
+    }) {
+        log::error!("WC3RUN_JOIN: {e}");
+    }
+}
+
+/// Each frame (the game's thread).
+pub fn frame(cpu: &mut dyn Cpu) {
+    match STATE.load(Ordering::Relaxed) {
+        1 => {
+            let r = hook::call_fast(cpu, SELECT_PROVIDER, u32::from_be_bytes(*b"TCPN"), 0, &[]);
+            let p = hook::call_fast(cpu, NET_PROVIDER, 0xE, 0, &[]);
+            if p != 0 {
+                let vt = unsafe { mem::read_u32(p) };
+                let filter = page();
+                let mut any = [0u8; 0x30];
+                any[0x24..0x28].copy_from_slice(&u32::MAX.to_le_bytes());
+                unsafe { mem::write(filter, &any) };
+                hook::call_fast(cpu, unsafe { mem::read_u32(vt + LIST_SIZE) }, p, 0, &[64, filter]);
+                hook::call_this(cpu, unsafe { mem::read_u32(vt + START_SEARCH) }, p);
+            }
+            log::info!("join: LAN provider on ({r}), searching");
+            STATE.store(2, Ordering::Relaxed);
+        }
+        2 => {
+            let p = hook::call_fast(cpu, NET_PROVIDER, 0xE, 0, &[]);
+            if p == 0 {
+                return;
+            }
+            let mut node = unsafe { mem::read_u32(p + GAMES) };
+            let mut found = None;
+            while (node as i32) > 0 && mem::readable(node, 0x60) {
+                let id = unsafe { mem::read_u32(node + 8) };
+                let b = unsafe { mem::slice(node + 0x4c, 32) };
+                let game = String::from_utf8_lossy(&b[..b.iter().position(|&c| c == 0).unwrap_or(32)]).into_owned();
+                found = Some((id, game));
+                node = unsafe { mem::read_u32(node + 4) };
+            }
+            let Some((id, game)) = found else { return };
+            let page = page() + 0x40;
+            let mut n = name().unwrap_or_default().into_bytes();
+            n.truncate(15);
+            n.push(0);
+            unsafe {
+                mem::write(page, &[0]);
+                mem::write(page + 0x10, &n);
+            }
+            let s = hook::call_fast(cpu, SETTINGS, 0, 0, &[]);
+            let flag = if s != 0 { unsafe { *((s + 0x404) as usize as *const u8) } } else { 0 } as u32;
+            log::info!("join: game {id} {game:?}");
+            hook::call_fast(cpu, JOIN, id, 0, &[page, page + 0x10, flag]);
+            STATE.store(3, Ordering::Relaxed);
+        }
+        _ => {}
+    }
+}

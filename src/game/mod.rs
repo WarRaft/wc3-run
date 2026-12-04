@@ -10,6 +10,7 @@
 
 pub mod features;
 pub mod glyphs;
+pub mod join;
 pub mod jpeg;
 pub mod natives;
 pub mod random;
