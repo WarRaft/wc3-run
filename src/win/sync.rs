@@ -266,8 +266,10 @@ fn wait_(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
                 stalled(handles, &t.objs);
                 return WAIT_TIMEOUT;
             }
-            Some(d) => g = CHANGED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
-            None => {
+            Some(d) if d - now <= Duration::from_secs(1) => g = CHANGED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
+            // A long one (or none): said once after 5 s, waited in steps of
+            // a second.
+            _ => {
                 if !told && now - started > Duration::from_secs(5) {
                     told = true;
                     let t = g.get_or_insert_with(Default::default);
@@ -283,14 +285,15 @@ fn wait_(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
                         .map(crate::loader::describe)
                         .collect();
                     log::warn!(
-                        "thread {me:#x} has waited 5 s (from {}) for {}{}; the stack: {}",
+                        "thread {me:#x} has waited 5 s (from {}, timeout {timeout_ms:#x}) for {}{}; the stack: {}",
                         crate::loader::describe(CALLER.with(|c| c.get())),
                         if all { "all of " } else { "" },
                         what.join(", "),
                         stack.join(" ")
                     );
                 }
-                g = CHANGED.wait_timeout(g, Duration::from_secs(1)).unwrap_or_else(|e| e.into_inner()).0;
+                let step = deadline.map(|d| d.saturating_duration_since(now)).unwrap_or(Duration::MAX).min(Duration::from_secs(1));
+                g = CHANGED.wait_timeout(g, step).unwrap_or_else(|e| e.into_inner()).0;
             }
         }
     }
