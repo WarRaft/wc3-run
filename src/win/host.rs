@@ -777,7 +777,15 @@ pub fn frames() -> u64 {
     FRAMES.load(Ordering::Relaxed)
 }
 
+/// The thread that shows the frames (the game's main one).
+static RENDER_THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+pub fn render_thread() -> Option<u32> {
+    Some(RENDER_THREAD.load(Ordering::Relaxed)).filter(|&t| t != 0)
+}
+
 pub fn frame_tick() {
+    RENDER_THREAD.store(super::thread::id(), Ordering::Relaxed);
     let frame = FRAMES.fetch_add(1, Ordering::Relaxed) + 1;
     shot(frame);
     fps(frame);

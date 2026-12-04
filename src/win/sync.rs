@@ -193,6 +193,43 @@ pub fn tracing() -> bool {
     *ON.get_or_init(|| std::env::var_os("WC3RUN_TRACE_SYNC").is_some())
 }
 
+/// The thread that draws, timing out its waits with no frame shown for 5
+/// s: said once (what it waits for, from where), a hang's trace. Waits that
+/// never time out say so themselves.
+fn stalled(handles: &[u32], objs: &HashMap<u32, Obj>) {
+    thread_local! {
+        static SINCE: std::cell::Cell<Option<(u64, Instant, bool)>> = const { std::cell::Cell::new(None) };
+    }
+    if crate::win::host::render_thread() != Some(thread::id()) {
+        return;
+    }
+    let frames = crate::win::host::frames();
+    match SINCE.get() {
+        Some((f, at, told)) if f == frames => {
+            if !told && at.elapsed() > Duration::from_secs(5) {
+                SINCE.set(Some((f, at, true)));
+                let what: Vec<String> = handles.iter().map(|h| format!("{h:#x}: {}", objs.get(h).map(kind).unwrap_or_default())).collect();
+                log::warn!("the drawing thread has shown no frame for 5 s, waiting (timing out) from {} for {}; the stack: {}", crate::loader::describe(CALLER.with(|c| c.get())), what.join(", "), guest_stack());
+            }
+        }
+        _ => SINCE.set(Some((frames, Instant::now(), false))),
+    }
+}
+
+/// Words on the guest's stack that are game.dll's code: its callers, most
+/// likely.
+fn guest_stack() -> String {
+    let sp = CALLER_SP.with(|c| c.get());
+    let game = crate::loader::find("game.dll").unwrap_or(0);
+    (0..96)
+        .map(|i| unsafe { crate::mem::read_u32(sp + 4 * i) })
+        .filter(|&v| game != 0 && (game + 0x1000..game + 0x86c000).contains(&v))
+        .take(10)
+        .map(crate::loader::describe)
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
 /// `WaitForMultipleObjects`: `WAIT_OBJECT_0 + i`, `WAIT_TIMEOUT`.
 pub fn wait(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
     let r = wait_(handles, all, timeout_ms);
@@ -225,7 +262,10 @@ fn wait_(handles: &[u32], all: bool, timeout_ms: u32) -> u32 {
         }
         let now = Instant::now();
         match deadline {
-            Some(d) if now >= d => return WAIT_TIMEOUT,
+            Some(d) if now >= d => {
+                stalled(handles, &t.objs);
+                return WAIT_TIMEOUT;
+            }
             Some(d) => g = CHANGED.wait_timeout(g, d - now).unwrap_or_else(|e| e.into_inner()).0,
             None => {
                 if !told && now - started > Duration::from_secs(5) {
