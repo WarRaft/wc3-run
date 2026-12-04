@@ -637,3 +637,10 @@ at = 0x6F62B250
 name = "HandleTable_UseOther"
 conv = "fastcall"
 about = "ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung."
+
+[[function]]
+at = 0x6F6FA2D0
+name = "Fields_Find"
+conv = "thiscall"
+status = "replaced"
+about = "ECX a list of fields (count +0x18, entries +0x1C of 0x18 bytes, the id at +4); the stack: the id, by id or not (else by name, as text); pops 8. The first entry's index, -1 if none: a linear search, about a million calls in a big map's loading (src/game/fields.rs)."

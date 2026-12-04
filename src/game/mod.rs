@@ -9,6 +9,7 @@
 //! whole game.
 
 pub mod features;
+mod fields;
 pub mod glyphs;
 pub mod join;
 pub mod jpeg;
@@ -43,8 +44,10 @@ pub struct Replacement {
 
 /// On unless `WC3RUN_ORIGINAL=1`, whatever `WC3RUN_REPLACE` says: the
 /// game's reading of BNI is ours (`tables`), its JPEG textures' decoding
-/// (`jpeg`: the library's code emulated was most of a map's loading).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead"];
+/// (`jpeg`: the library's code emulated was most of a map's loading), its
+/// object fields' lookup (`fields`: a third of a big map's loading, Last
+/// Guards 40 → 30 s).
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -55,6 +58,7 @@ const NOT_PURE: &[&str] = &["Table_Parse"];
 fn all() -> Vec<Replacement> {
     vec![
         jpeg::READ,
+        fields::FIND,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,

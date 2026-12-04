@@ -1374,6 +1374,7 @@ SoftFloat_Parse 0x6f6f0520 f
 SoftFloat_ExpPositive 0x6f6f0690 f
 SoftFloat_Exp 0x6f6f07b0 f
 SoftFloat_Pow 0x6f6f0810 f
+Fields_Find 0x6f6fa2d0 f
 Jass_NativeStub 0x6f71d9d0 f
 Random_Table 0x6f953650 l
 SoftFloat_ReciprocalTable 0x6f9774c8 l

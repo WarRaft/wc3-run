@@ -637,9 +637,24 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
     }
     let id = jit.module.declare_anonymous_function(&ctx.func.signature).expect("a function declared");
     jit.module.define_function(id, &mut ctx).unwrap_or_else(|e| panic!("jit: {e:?} compiling {:#x}", ins[0].ip32()));
+    let size = ctx.compiled_code().map_or(0, |c| c.code_info().total_size);
     jit.module.clear_context(&mut ctx);
     jit.module.finalize_definitions().expect("the code finalized");
-    Code::at(jit.module.get_finalized_function(id) as usize).expect("the code's address")
+    let at = jit.module.get_finalized_function(id) as usize;
+    code_map(at, size, ins[0].ip32());
+    Code::at(at).expect("the code's address")
+}
+
+/// `WC3RUN_JITMAP=<file>`: each block's code written down as it's made
+/// (`<host address> <size> <guest address>`, hex): a host profiler's
+/// samples in compiled code (`sample`, perf) told by the guest's address.
+fn code_map(at: usize, size: u32, eip: u32) {
+    use std::io::Write;
+    static FILE: std::sync::OnceLock<Option<std::sync::Mutex<std::fs::File>>> = std::sync::OnceLock::new();
+    let f = FILE.get_or_init(|| std::env::var_os("WC3RUN_JITMAP").and_then(|p| std::fs::File::create(p).ok()).map(std::sync::Mutex::new));
+    if let Some(f) = f {
+        let _ = writeln!(f.lock().unwrap(), "{at:x} {size:x} {eip:x}");
+    }
 }
 
 /// Where a value is: a register (its number and part: 4, 2, 1 low, 0

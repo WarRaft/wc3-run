@@ -9714,6 +9714,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F6FA2D0",
+      "name": "Fields_Find",
+      "conv": "thiscall",
+      "about": "ECX a list of fields (count +0x18, entries +0x1C of 0x18 bytes, the id at +4); the stack: the id, by id or not (else by name, as text); pops 8. The first entry's index, -1 if none: a linear search, about a million calls in a big map's loading (src/game/fields.rs).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F71D9D0",
       "name": "Jass_NativeStub",
       "about": "What every native of the script checking table points to.",

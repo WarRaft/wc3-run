@@ -2753,6 +2753,8 @@ static main() {
   set_func_cmt(0x6f6f07b0, "fastcall: *out = e^*a: SoftFloat_ExpPositive, its reciprocal for a negative a. [replaced in wc3-run]", 1);
   set_name(0x6f6f0810, "SoftFloat_Pow", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6f0810, "fastcall: (out, base, stack y): an integer y >= 0 by SoftFloat_PowInt; a base of a zero exponent 0; else SoftFloat_Exp(y * SoftFloat_Ln(base)). Pops 4. [replaced in wc3-run]", 1);
+  set_name(0x6f6fa2d0, "Fields_Find", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6fa2d0, "thiscall: ECX a list of fields (count +0x18, entries +0x1C of 0x18 bytes, the id at +4); the stack: the id, by id or not (else by name, as text); pops 8. The first entry's index, -1 if none: a linear search, about a million calls in a big map's loading (src/game/fields.rs). [replaced in wc3-run]", 1);
   set_name(0x6f71d9d0, "Jass_NativeStub", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f71d9d0, "What every native of the script checking table points to.", 1);
   set_name(0x6f953650, "Random_Table", SN_NOWARN | SN_FORCE);
