@@ -222,6 +222,17 @@ pub fn get(name: &str) -> Imp {
             unsafe { mem::write(c.arg(1), &b) };
             1
         }),
+        // WINDOWPLACEMENT (44 bytes): shown normally (SW_SHOWNORMAL), no
+        // min or max position (-1), the normal rectangle its window's. The
+        // game asks it as it leaves a game by its window closed (to save
+        // the window's place).
+        "GetWindowPlacement" => stdcall(2, |c| {
+            let r = window::window(c.arg(0)).map(|w| w.rect).unwrap_or((0, 0, screen().0 as i32, screen().1 as i32));
+            let v: [i32; 11] = [44, 0, 1, -1, -1, -1, -1, r.0, r.1, r.2, r.3];
+            let b: Vec<u8> = v.iter().flat_map(|x| x.to_le_bytes()).collect();
+            unsafe { mem::write(c.arg(1), &b) };
+            1
+        }),
         "AdjustWindowRect" | "AdjustWindowRectEx" => stdcall(if name == "AdjustWindowRect" { 3 } else { 4 }, |_| 1),
         "SetWindowPos" => stdcall(7, |c| {
             let (h, x, y, cx, cy, f) = (c.arg(0), c.arg(2) as i32, c.arg(3) as i32, c.arg(4) as i32, c.arg(5) as i32, c.arg(6));

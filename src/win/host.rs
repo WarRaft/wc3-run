@@ -229,8 +229,39 @@ pub fn init() -> Result<(), String> {
             super::advapi32::set_dword(video, k.trim(), v);
         }
     }
+    #[cfg(target_os = "macos")]
+    quit_as_close();
     HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
     Ok(())
+}
+
+/// Quit asked of the app (Cmd+Q, the Dock's Quit, a quit Apple event), not
+/// yet told the game.
+static QUIT: AtomicBool = AtomicBool::new(false);
+
+/// Quitting the app closes the game's window: the game asks as it does on
+/// Windows (in a game: "Are you sure you want to exit?") and leaves by
+/// itself. AppKit's own quit (`terminate:`) would `exit` the process at
+/// once, mid-frame, its threads running. winit's application delegate
+/// (set by `EventLoop::new`) is given `applicationShouldTerminate:`: it
+/// cancels, and the next pump posts WM_CLOSE.
+#[cfg(target_os = "macos")]
+fn quit_as_close() {
+    extern "C" fn should_terminate(_: *mut AnyObject, _: objc2::runtime::Sel, _: *mut AnyObject) -> usize {
+        QUIT.store(true, Ordering::Relaxed);
+        0 // NSTerminateCancel
+    }
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let delegate: *mut AnyObject = msg_send![app, delegate];
+        if delegate.is_null() {
+            log::warn!("no application delegate: Cmd+Q quits at once");
+            return;
+        }
+        let cls = objc2::ffi::object_getClass(delegate as *const _) as *mut objc2::ffi::objc_class;
+        let imp: unsafe extern "C" fn() = std::mem::transmute(should_terminate as extern "C" fn(*mut AnyObject, objc2::runtime::Sel, *mut AnyObject) -> usize);
+        objc2::ffi::class_replaceMethod(cls, objc2::sel!(applicationShouldTerminate:).as_ptr(), Some(imp), c"Q@:@".as_ptr());
+    }
 }
 
 /// Takes the host's events (on the main thread; elsewhere nothing), when
@@ -259,6 +290,12 @@ fn pump_after(gap: Duration) {
     HOST.with_borrow_mut(|h| {
         if let Some(h) = h {
             let _ = h.el.pump_app_events(Some(Duration::ZERO), &mut h.app);
+            if QUIT.swap(false, Ordering::Relaxed) {
+                if let Some(&hwnd) = h.app.windows.keys().min() {
+                    log::info!("quit asked: the game's window closed");
+                    window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
+                }
+            }
         }
     });
     // From the turn's end: the game's own time between frames counts, not
@@ -445,7 +482,8 @@ fn find_replay(frame: u64) {
 /// first frame n milliseconds after the first (the frame rate is the
 /// machine's, uncapped: times, not frames, for menus). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
-/// y1`, `key <VK hex>`, `type <text>`, `shot <file.bmp>`.
+/// y1`, `key <VK hex>`, `type <text>`, `shot <file.bmp>`, `close` (the
+/// window's close button).
 fn script(frame: u64) {
     // (frame or milliseconds, in ms, the action, done)
     static STEPS: OnceLock<Vec<(u64, bool, Vec<String>, std::sync::atomic::AtomicBool)>> = OnceLock::new();
@@ -521,6 +559,9 @@ fn script(frame: u64) {
                 for w in a[1..].join(" ").chars().map(crate::game::typing::wparam) {
                     window::post(Msg { hwnd, msg: 0x102, wparam: w, lparam: 1 }, None);
                 }
+            }
+            Some("close") => {
+                window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
             }
             Some("dump") => crate::win::d3d8::dump_next(),
             Some("shot") => write_shot(frame, std::path::Path::new(a.get(1).map(|s| s.as_str()).unwrap_or("shot.bmp"))),

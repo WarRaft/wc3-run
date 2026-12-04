@@ -892,8 +892,17 @@ textures, lights).
      block compared where it was put, the settings read once), 61 to 66
      frames a second. Most of what's left is wgpu's own (`finish`,
      `submit`: its validation, Metal's encoding).
-- **Cmd+Q in a game crashed** (SIGSEGV at 0x6bf on the main thread,
-  in the guest; crash.rs printed nothing): the quit should be clean.
+- **Cmd+Q in a game crashed** (done; SIGSEGV at 0x6bf on the main
+  thread, in the guest; crash.rs printed nothing). AppKit's quit
+  (`terminate:`, winit's default menu) `exit`s the process at once,
+  mid-frame, the game's threads running: not seen again in 4 tries, but
+  never clean. Now quitting the app (Cmd+Q, the Dock's Quit, a quit Apple
+  event) closes the game's window instead (winit's delegate given
+  `applicationShouldTerminate:`, cancelling; WM_CLOSE posted): the game
+  does as on Windows, in a game asking "Are you sure you want to exit?",
+  in the menus leaving (`exit(0)`). Closing the window in a game had
+  stopped the run: `GetWindowPlacement` (asked as it leaves) was
+  missing. `WC3RUN_SCRIPT`'s `close` closes the window.
 - **Each draw's stage** (done; `game::stages`, `WC3RUN_DRAWDUMP` says
   it): the game draws the world a stage at a time (+0x395620, the stage
   its first argument, as RenderEdge found: 0 sky, 1 ground, 2 fog of war,
