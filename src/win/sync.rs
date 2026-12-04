@@ -387,6 +387,12 @@ pub fn port_post(h: u32, item: (u32, u32, u32)) -> bool {
 /// bytes set, its event set, the completion queued on the handle's port
 /// (unless the event's low bit says not to), as Windows does.
 pub fn complete(handle: u32, bytes: u32, ov: u32, status: u32) {
+    // Its OVERLAPPED freed already (the game leaving: sockets closed, their
+    // reads ended, the memory given back): nothing to tell.
+    if !crate::mem::readable(ov, 20) {
+        log::debug!("a completion for {handle:#x}: its OVERLAPPED {ov:#x} is gone");
+        return;
+    }
     let event = unsafe {
         crate::mem::write_u32(ov, status);
         crate::mem::write_u32(ov + 4, bytes);

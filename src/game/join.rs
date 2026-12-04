@@ -10,8 +10,9 @@
 //! answer (registered by that call) goes on to the chat room, and the host
 //! (the launcher's lobby done) starts the countdown at once.
 //!
-//! Tried: the main menu stays drawn till the countdown; the game then loads
-//! and plays as if it had come from the chat room.
+//! The main menu isn't shown at all (its check answers as `-loadfile`'s
+//! does, see `install_once`): nothing drawn or heard till the countdown;
+//! the game then loads and plays as if it had come from the chat room.
 
 use crate::cpu::Cpu;
 use crate::{hook, mem};
@@ -62,10 +63,24 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     if name().is_none() || crate::loader::describe(MENU_SHOWN).starts_with("0x") || DONE.swap(1, Ordering::Relaxed) == 1 {
         return;
     }
-    if let Err(e) = hook::probe(cpu, MENU_SHOWN, 6, |_| {
+    // As `-loadfile` does: the menu's check says the command line was
+    // handled (1), and the menu, its +0x5d0 set, never shows (0x6f5a76d0
+    // and 0x6f5a09f0 skip its showing: no menu drawn, no music). Once: the
+    // main menu made again later (after the game) is the game's own.
+    static SWITCH: std::sync::OnceLock<hook::Switch> = std::sync::OnceLock::new();
+    let handler: crate::cpu::Handler = std::sync::Arc::new(|_| {
         let _ = STATE.compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed);
-    }) {
-        log::error!("WC3RUN_JOIN: {e}");
+        if let Some(s) = SWITCH.get() {
+            hook::set_switch(s, false);
+        }
+        log::info!("join: the main menu not shown");
+        1
+    });
+    match hook::switchable(cpu, MENU_SHOWN, 0, handler, true) {
+        Ok(s) => {
+            let _ = SWITCH.set(s);
+        }
+        Err(e) => log::error!("WC3RUN_JOIN: {e}"),
     }
 }
 

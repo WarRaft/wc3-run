@@ -665,6 +665,17 @@ static LOADING: AtomicBool = AtomicBool::new(false);
 
 pub fn loading(on: bool) {
     LOADING.store(on, Ordering::Relaxed);
+    if on {
+        MAP_OPENS.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+static MAP_OPENS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// How many times a map was opened (its loading begun, or read for a
+/// game's list): a host waiting for the loading screen.
+pub fn map_opens() -> u32 {
+    MAP_OPENS.load(Ordering::Relaxed)
 }
 
 pub fn is_loading() -> bool {
