@@ -43,14 +43,14 @@ fn global(cell: &'static OnceLock<u32>, size: u32) -> u32 {
 /// A guest's C string, where it is (not copied: the string functions are
 /// called millions of times as a map loads, and a copy each was most of
 /// their time). Empty for a null pointer.
-fn bytes(at: u32) -> &'static [u8] {
+pub(crate) fn bytes(at: u32) -> &'static [u8] {
     if at == 0 {
         return &[];
     }
     unsafe { std::ffi::CStr::from_ptr(at as usize as *const libc::c_char) }.to_bytes()
 }
 
-fn put_bytes(at: u32, b: &[u8]) {
+pub(crate) fn put_bytes(at: u32, b: &[u8]) {
     // From where it goes to (a string moved within its buffer): copied first.
     let (src, dst) = (b.as_ptr() as usize, at as usize);
     if src <= dst + b.len() && dst <= src + b.len() {
@@ -71,22 +71,17 @@ fn upper(b: u8) -> u8 {
     b.to_ascii_uppercase()
 }
 
-fn icmp(a: &[u8], b: &[u8], n: usize) -> i32 {
+/// `strncmp` (or `_strnicmp`, `fold`) on the guest's strings where they
+/// are: no more read than compared (a length each first was most of their
+/// time: they're called millions of times as a map loads). A null pointer
+/// as an empty string.
+pub(crate) fn cmp_at(a: u32, b: u32, n: usize, fold: bool) -> i32 {
+    let at = |p: u32, i: usize| if p == 0 { 0 } else { unsafe { *((p as usize + i) as *const u8) } };
     for i in 0..n {
-        let (x, y) = (a.get(i).map_or(0, |&c| c.to_ascii_lowercase()), b.get(i).map_or(0, |&c| c.to_ascii_lowercase()));
-        if x != y {
-            return x as i32 - y as i32;
+        let (mut x, mut y) = (at(a, i), at(b, i));
+        if fold {
+            (x, y) = (x.to_ascii_lowercase(), y.to_ascii_lowercase());
         }
-        if x == 0 {
-            break;
-        }
-    }
-    0
-}
-
-fn cmp(a: &[u8], b: &[u8], n: usize) -> i32 {
-    for i in 0..n {
-        let (x, y) = (a.get(i).copied().unwrap_or(0), b.get(i).copied().unwrap_or(0));
         if x != y {
             return x as i32 - y as i32;
         }
@@ -785,10 +780,10 @@ pub fn get(name: &str) -> Imp {
             put_bytes(c.arg(0) + d, &s);
             c.arg(0) as u64
         }),
-        "strcmp" => cdecl(|c| cmp(&bytes(c.arg(0)), &bytes(c.arg(1)), usize::MAX) as u32 as u64),
-        "strncmp" => cdecl(|c| cmp(&bytes(c.arg(0)), &bytes(c.arg(1)), c.arg(2) as usize) as u32 as u64),
-        "_stricmp" | "_strcmpi" | "_mbsicmp" => cdecl(|c| icmp(&bytes(c.arg(0)), &bytes(c.arg(1)), usize::MAX) as u32 as u64),
-        "_strnicmp" | "_mbsnicmp" => cdecl(|c| icmp(&bytes(c.arg(0)), &bytes(c.arg(1)), c.arg(2) as usize) as u32 as u64),
+        "strcmp" => cdecl(|c| cmp_at(c.arg(0), c.arg(1), usize::MAX, false) as u32 as u64),
+        "strncmp" => cdecl(|c| cmp_at(c.arg(0), c.arg(1), c.arg(2) as usize, false) as u32 as u64),
+        "_stricmp" | "_strcmpi" | "_mbsicmp" => cdecl(|c| cmp_at(c.arg(0), c.arg(1), usize::MAX, true) as u32 as u64),
+        "_strnicmp" | "_mbsnicmp" => cdecl(|c| cmp_at(c.arg(0), c.arg(1), c.arg(2) as usize, true) as u32 as u64),
         "strchr" | "_mbschr" => cdecl(|c| {
             let s = bytes(c.arg(0));
             let ch = c.arg(1) as u8;

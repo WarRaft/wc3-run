@@ -212,7 +212,12 @@ without touching the rest.
      times a second: strncmp, _vsnprintf, _strnicmp, strstr; each was two
      turns of the run loop): 25 → 22 s; `WC3RUN_JITSTATS=1` logs what
      still goes to the run loop and the interpreter, and the thunks by
-     import (Cranelift:
+     import, and the compiled blocks run; regions: a block's code goes on
+     into the blocks its direct jumps lead to (known code, a tree of 160
+     instructions at most, 8 deep; their pages checked once at its start;
+     a jump to its start anywhere in it runs it again), the compiled code
+     entered half as often: 22.6 → 22 s (the transitions between blocks
+     weren't most of it: the code inside them is) (Cranelift:
      x86-64 and arm64 from one translation). Next: the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
@@ -622,7 +627,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `-loadfile` to the game's first frames): 40 s; Fields_Find (Game.dll's
    linear lookup of an object's field by id, a million calls) 30 s; Storm's
    SStrHashHT and msvcr80's string functions reading strings in place (a
-   heap copy each call was most of the host's malloc/free) 24 s. What's
+   heap copy each call was most of the host's malloc/free) 24 s; the
+   compiled code calling thunks itself, regions (above) 22 s; Storm's
+   SStrCmp, SStrCmpI, SStrCopy, SStrLen, SStrPrintf in Rust (`game/storm.rs`:
+   checks of their pointers around the C library's, the null ones left to
+   Storm; 30 million calls shadowed, none differing), strncmp's kind
+   comparing no more than they must 20.3 s. `WC3RUN_SKIP=<names>` leaves
+   replacements off, the default ones too. A replay checked in a window
+   the user hides or minimizes stops (the game pauses its single-player
+   games then): not a desync. What's
    left is the guest's code itself, spread thin (no one place), and the
    run loop between blocks.
 

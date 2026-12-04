@@ -10,6 +10,7 @@
 
 pub mod features;
 mod fields;
+mod storm;
 pub mod glyphs;
 pub mod join;
 pub mod jpeg;
@@ -49,7 +50,7 @@ pub struct Replacement {
 /// Guards 40 → 30 s), Storm's hash of names (`strings`, SStrHashHT). Each
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -62,6 +63,11 @@ fn all() -> Vec<Replacement> {
         jpeg::READ,
         fields::FIND,
         strings::STORM_HASH,
+        storm::CMP,
+        storm::CMP_I,
+        storm::COPY,
+        storm::LEN,
+        storm::PRINTF,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,
@@ -275,7 +281,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     let original = std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty());
     let mut on = 0;
     for (name, at, sw, _) in SWITCHES.lock().unwrap().iter() {
-        let asked = want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name) || ON_BY_DEFAULT.contains(name);
+        // WC3RUN_SKIP=<names>: those left off (the defaults too).
+        let skipped = std::env::var("WC3RUN_SKIP").is_ok_and(|v| v.split(',').any(|n| n.trim() == *name));
+        let asked = !skipped && (want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name) || ON_BY_DEFAULT.contains(name));
         if asked && !original && !failed.contains(name) {
             hook::set_switch(sw, true);
             BASE_ON.lock().unwrap().push(name);

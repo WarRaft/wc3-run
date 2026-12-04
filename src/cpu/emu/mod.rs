@@ -535,6 +535,7 @@ pub mod stats {
     pub static DECODED: AtomicU64 = AtomicU64::new(0);
     pub static THUNK: AtomicU64 = AtomicU64::new(0);
     pub static INTERPRETED: AtomicU64 = AtomicU64::new(0);
+    pub static BLOCKS: AtomicU64 = AtomicU64::new(0);
     pub static CALLED: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
     pub static THUNKS: [AtomicU64; 65536] = [const { AtomicU64::new(0) }; 65536];
 
@@ -568,7 +569,8 @@ pub mod stats {
                 .collect();
             log::info!("jit stats: thunks by import: {}", t.join(", "));
             log::info!(
-                "jit stats: fast {} decoded {} thunks {} interpreted {}; compiled code's calls: {}",
+                "jit stats: compiled blocks run {} fast {} decoded {} thunks {} interpreted {}; compiled code's calls: {}",
+                BLOCKS.swap(0, Relaxed),
                 FAST.swap(0, Relaxed),
                 DECODED.swap(0, Relaxed),
                 THUNK.swap(0, Relaxed),

@@ -609,11 +609,18 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
         let st = b.block_params(entry)[0];
         let last = ins[ins.len() - 1];
         let start = ins[0].ip32();
+        if super::stats::on() {
+            // Blocks run (not atomic: an estimate, the threads apart).
+            let at = b.ins().iconst(ptr, super::stats::BLOCKS.as_ptr() as i64);
+            let n = b.ins().load(types::I64, MemFlagsData::trusted(), at, 0);
+            let n = b.ins().iadd_imm_s(n, 1);
+            b.ins().store(MemFlagsData::trusted(), n, at, 0);
+        }
         let looped = (last.mnemonic() == Mnemonic::Jmp || last.is_jcc_short_or_near()) && last.op_kind(0) == OpKind::NearBranch32 && last.near_branch32() == start;
         // The pages checked: the code old if one was written since.
         // The flags live where the block is left (those of the blocks it
         // goes on to; their pages checked too).
-        let (pages, out) = match pages {
+        let (pages, node) = match pages {
             Some(own) => {
                 let mut pages: Vec<(u32, u32)> = Vec::new();
                 for (p, g) in own {
@@ -621,10 +628,11 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
                         pages.push((p, g));
                     }
                 }
-                let out = live_out(&last, 2, &mut pages);
-                (Some(pages), out)
+                let mut budget = REGION;
+                let node = region(ins, start, &mut pages, &mut budget, 0);
+                (Some(pages), node)
             }
-            None => (None, ARITH),
+            None => (None, Node { ins, out: ARITH, next: [None, None] }),
         };
         let check = pages.map(|pages| {
             let check = b.create_block();
@@ -648,9 +656,12 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
             b.switch_to_block(top);
             check
         });
-        let again = if looped { check.map(|c| (c, start)) } else { None };
+        // A jump to the start from anywhere in it runs it again (its pages
+        // checked).
+        let _ = looped;
+        let again = check.map(|c| (c, start));
         let mut t = Translator::new(b, st, ptr, host, again);
-        t.block(ins, out);
+        t.block(&node);
         t.b.seal_all_blocks();
         t.b.finalize(config);
     }
@@ -662,6 +673,90 @@ fn compile_in(g: &mut Option<Jit>, ins: &'static [Instruction], pages: Option<Pa
     let at = jit.module.get_finalized_function(id) as usize;
     code_map(at, size, ins[0].ip32());
     Code::at(at).expect("the code's address")
+}
+
+/// The most instructions compiled into one block's code (the blocks after
+/// it its jumps go to: [`region`]).
+const REGION: usize = 160;
+/// How many blocks deep a region goes.
+const REGION_DEPTH: u32 = 8;
+
+/// A block of a region: its instructions, the flags live where it's left,
+/// and the blocks after it compiled in with it: `[taken, next]` (a jump's
+/// target; a conditional jump's target and the instruction after it; the
+/// next instruction where a block was cut at its length).
+struct Node {
+    ins: &'static [Instruction],
+    out: u32,
+    next: [Option<Box<Node>>; 2],
+}
+
+/// A region from the block `ins` (`start` the region's start): the blocks
+/// its direct jumps go to compiled in with it, a tree (a block reached two
+/// ways twice), while the instructions last (`budget`); known code only,
+/// its pages added to `pages` (the code old if one is written). Where it
+/// goes on inside, nothing is spilled, no page checked, no code looked
+/// up: a jump of the guest's a jump of the host's. A jump back to `start`
+/// isn't followed (the code runs again from its start).
+fn region(ins: &'static [Instruction], start: u32, pages: &mut Vec<(u32, u32)>, budget: &mut usize, depth: u32) -> Node {
+    let last = ins[ins.len() - 1];
+    let out = live_out(&last, 2, pages);
+    let mut node = Node { ins, out, next: [None, None] };
+    let next = last.next_ip32();
+    let near = last.op_kind(0) == OpKind::NearBranch32;
+    let to: [Option<u32>; 2] = if last.is_jcc_short_or_near() {
+        [Some(last.near_branch32()), Some(next)]
+    } else if last.mnemonic() == Mnemonic::Jmp && near {
+        [Some(last.near_branch32()), None]
+    } else if last.flow_control() == FlowControl::Next && translated(&last) && x87(&last).is_none() {
+        [None, Some(next)]
+    } else {
+        [None, None]
+    };
+    for (k, t) in to.into_iter().enumerate() {
+        let Some(t) = t else { continue };
+        if t == start || depth >= REGION_DEPTH || *budget == 0 || t == super::RETURN || t.wrapping_sub(super::THUNKS) < super::THUNKS_SIZE {
+            continue;
+        }
+        let Some(child) = decode_known(t, pages) else { continue };
+        if child.len() > *budget {
+            continue;
+        }
+        *budget -= child.len();
+        node.next[k] = Some(Box::new(region(child, start, pages, budget, depth + 1)));
+    }
+    node
+}
+
+/// The block at `eip` decoded as the run loop does (to its first jump,
+/// call or return, [`super::BLOCK`] at most), from code known as code
+/// only (its pages added to `pages`, their generation read before their
+/// bytes); kept for good (the interpreter's are pointed at).
+fn decode_known(eip: u32, pages: &mut Vec<(u32, u32)>) -> Option<&'static [Instruction]> {
+    let mut ins = Vec::new();
+    let mut at = eip;
+    loop {
+        for page in [at >> 12, at.wrapping_add(14) >> 12] {
+            if !pages.iter().any(|&(p, _)| p == page) {
+                let g = super::known_code(page)?;
+                pages.push((page, g));
+            }
+        }
+        let bytes = unsafe { std::slice::from_raw_parts(at as usize as *const u8, 15) };
+        let i = iced_x86::Decoder::with_ip(32, bytes, at as u64, iced_x86::DecoderOptions::NONE).decode();
+        if i.is_invalid() {
+            if ins.is_empty() {
+                return None;
+            }
+            break;
+        }
+        at = at.wrapping_add(i.len() as u32);
+        ins.push(i);
+        if i.flow_control() != FlowControl::Next || ins.len() == super::BLOCK || at.wrapping_sub(super::THUNKS) < super::THUNKS_SIZE {
+            break;
+        }
+    }
+    Some(Box::leak(ins.into_boxed_slice()))
 }
 
 /// `WC3RUN_JITMAP=<file>`: each block's code written down as it's made
@@ -1387,7 +1482,8 @@ impl<'a> Translator<'a> {
 
     // The block.
 
-    fn block(&mut self, ins: &'static [Instruction], out: u32) {
+    fn block(&mut self, node: &Node) {
+        let (ins, out) = (node.ins, node.out);
         // The flags each instruction must compute: read later before written.
         let mut need = vec![0u32; ins.len()];
         let mut live = out | (ALL & !ARITH);
@@ -1439,15 +1535,67 @@ impl<'a> Translator<'a> {
                 self.interpret(i, i.flow_control() != FlowControl::Next || k + 1 == ins.len());
                 continue;
             }
+            if k + 1 == ins.len() && node.next.iter().any(Option::is_some) && (i.is_jcc_short_or_near() || i.mnemonic() == Mnemonic::Jmp) {
+                return self.branch(i, node);
+            }
             if self.one(i, need[k]) {
                 return;
             }
             if k + 1 == ins.len() {
+                if let Some(child) = &node.next[1] {
+                    return self.go_on(child);
+                }
                 let n = self.iconst(next);
                 let c = self.cell(next);
                 self.exit(n, c);
             }
         }
+    }
+
+    /// A region's jump (the last instruction of `node`'s block) to the
+    /// blocks compiled in after it; where one isn't, the block left there.
+    fn branch(&mut self, i: &Instruction, node: &Node) {
+        if i.mnemonic() == Mnemonic::Jmp {
+            return self.go_on(node.next[0].as_deref().expect("a jump's block"));
+        }
+        // An x87 stretch written back first: the two ways can't share its
+        // variables' state as this translation keeps it.
+        if self.fpu.is_some() {
+            self.x87_flush();
+            self.fpu = None;
+        }
+        let c = self.cond(i.condition_code());
+        let (taken, not) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(c, taken, &[], not, &[]);
+        let state = (self.loaded, self.dirty);
+        for (k, (blk, to)) in [(taken, i.near_branch32()), (not, i.next_ip32())].into_iter().enumerate() {
+            self.b.switch_to_block(blk);
+            (self.loaded, self.dirty) = state;
+            match &node.next[k] {
+                Some(child) => {
+                    let child: &Node = child;
+                    self.block(child);
+                }
+                None => {
+                    let n = self.iconst(to);
+                    let cell = self.cell(to);
+                    self.exit(n, cell);
+                }
+            }
+        }
+    }
+
+    /// On to a block compiled in after this one: a jump of the host's (the
+    /// registers where they are; an x87 stretch's written back).
+    fn go_on(&mut self, child: &Node) {
+        if self.fpu.is_some() {
+            self.x87_flush();
+            self.fpu = None;
+        }
+        let blk = self.b.create_block();
+        self.b.ins().jump(blk, &[]);
+        self.b.switch_to_block(blk);
+        self.block(child);
     }
 
     /// The interpreter's instruction; then the block left if it went

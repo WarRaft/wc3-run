@@ -622,16 +622,17 @@ fn storm_hash_h(c: &mut Call) -> u64 {
     // In place and on the stack (no heap: called for every name looked up).
     let p = c.arg(0);
     let s = if p == 0 { &[][..] } else { unsafe { std::ffi::CStr::from_ptr(p as usize as *const std::ffi::c_char) }.to_bytes() };
-    let mut k = [0u8; 0x3FF];
+    let mut k = [std::mem::MaybeUninit::<u8>::uninit(); 0x3FF];
     let n = s.len().min(0x3FF);
     for (d, &c) in k.iter_mut().zip(&s[..n]) {
-        *d = match c {
+        d.write(match c {
             b'a'..=b'z' => c - 0x20,
             b'/' => b'\\',
             _ => c,
-        };
+        });
     }
-    lookup2(&k[..n], 0) as u64
+    // SAFETY: the first n written.
+    lookup2(unsafe { std::slice::from_raw_parts(k.as_ptr() as *const u8, n) }, 0) as u64
 }
 replacement!(STORM_HASH, "SStrHashHT", 0x1503_48A0, &[0x81, 0xEC, 0x04, 0x04, 0x00, 0x00, 0xA1, 0xF8], 4, storm_hash_h, Some(check_storm));
 replacement!(STRING_HASH_N, "StringHash", 0x6F3B_2D30, &[0x8B, 0x4C, 0x24, 0x04, 0xE8, 0xF7, 0x18, 0x11, 0x00], 0, string_hash_n, Some(check_storm));
