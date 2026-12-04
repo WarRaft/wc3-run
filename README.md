@@ -427,8 +427,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack;
    `WC3RUN_SHOT=<file.bmp>`, frame 100 (`WC3RUN_SHOT_FRAME`) written
    there; `WC3RUN_SCRIPT=<frame>:<action>;...` input as the host window
-   gives it (`move`, `click`, `rclick`, `drag`, `key`, `shot`, `dump`:
-   the next frame's draws as `WC3RUN_DRAWDUMP`'s; logical
+   gives it (`move`, `click`, `rclick`, `drag`, `key`, `shot`, `close`:
+   the window's close button; `dump`: the next frame's draws as
+   `WC3RUN_DRAWDUMP`'s; logical
    pixels of the client area; a press's release comes 3 frames later,
    as a hand's; the game's list rows want the cursor there first, a
    `move` before the `click`; `type <text>`, `dclick`); `WC3RUN_ACTIVE=1`
