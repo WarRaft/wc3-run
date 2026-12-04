@@ -11,8 +11,10 @@
 //! (the launcher's lobby done) starts the countdown at once.
 //!
 //! The main menu isn't shown at all (its check answers as `-loadfile`'s
-//! does, see `install_once`): nothing drawn or heard till the countdown;
-//! the game then loads and plays as if it had come from the chat room.
+//! does, see `install_once`), and till the loading screen nothing is drawn
+//! (black) or heard (`hiding`): the menu's scene would be, the join taking
+//! a while; the game then loads and plays as if it had come from the chat
+//! room.
 
 use crate::cpu::Cpu;
 use crate::{hook, mem};
@@ -59,7 +61,16 @@ pub fn loading_shown() -> bool {
 static STATE: AtomicU32 = AtomicU32::new(0);
 
 fn name() -> Option<String> {
-    std::env::var("WC3RUN_JOIN").ok().filter(|n| !n.is_empty())
+    static NAME: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    NAME.get_or_init(|| std::env::var("WC3RUN_JOIN").ok().filter(|n| !n.is_empty())).clone()
+}
+
+/// Joining and the loading screen not shown yet: nothing drawn (black)
+/// and nothing heard, as with `-loadfile`, which starts its map from the
+/// menu's check at once, its scene never shown. Joining takes a while (the
+/// search, the host's countdown): its scene would be.
+pub fn hiding() -> bool {
+    name().is_some() && !loading_shown()
 }
 
 /// A page of the guest's for what's passed to the game.
@@ -105,6 +116,14 @@ pub fn install_once(cpu: &mut dyn Cpu) {
 
 /// Each frame (the game's thread).
 pub fn frame(cpu: &mut dyn Cpu) {
+    // Silent till the loading screen (then the game's own sound).
+    static HEARD: AtomicU32 = AtomicU32::new(0);
+    if name().is_some() && HEARD.load(Ordering::Relaxed) < 2 {
+        let shown = loading_shown();
+        if HEARD.swap(if shown { 2 } else { 1 }, Ordering::Relaxed) != if shown { 2 } else { 1 } {
+            crate::win::host::set_muted(!shown);
+        }
+    }
     match STATE.load(Ordering::Relaxed) {
         1 => {
             let r = hook::call_fast(cpu, SELECT_PROVIDER, u32::from_be_bytes(*b"TCPN"), 0, &[]);

@@ -3339,9 +3339,12 @@ pub fn present() {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            p.set_pipeline(&g.blit);
-            p.set_bind_group(0, &g.blit_group, &[]);
-            p.draw(0..3, 0..1);
+            // Joining: black till the loading screen (`join::hiding`).
+            if !crate::game::join::hiding() {
+                p.set_pipeline(&g.blit);
+                p.set_bind_group(0, &g.blit_group, &[]);
+                p.draw(0..3, 0..1);
+            }
         }
         if let Some(b) = &readback {
             enc.copy_texture_to_buffer(
