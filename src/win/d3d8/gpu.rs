@@ -390,6 +390,18 @@ struct Gpu {
 }
 
 static GPU: Mutex<Option<Gpu>> = Mutex::new(None);
+/// Nanoseconds this frame in `draw` (recording) and `submit` (encoding,
+/// submitting), `WC3RUN_FPS`'s.
+static SPENT: [AtomicU64; 2] = [AtomicU64::new(0), AtomicU64::new(0)];
+
+/// Adds the time from its making to its drop to `SPENT[k]`.
+struct Spent(usize, std::time::Instant);
+
+impl Drop for Spent {
+    fn drop(&mut self) {
+        SPENT[self.0].fetch_add(self.1.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    }
+}
 static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
 static DUMP: AtomicBool = AtomicBool::new(false);
 /// The next frame's draws dumped (`WC3RUN_SCRIPT`'s `dump`).
@@ -792,6 +804,7 @@ impl Gpu {
     /// casters, then the picture), its data written, its commands
     /// submitted (with `more` encoded after them).
     fn submit(&mut self, more: impl FnOnce(&mut Gpu, &mut w::CommandEncoder)) {
+        let _spent = Spent(1, std::time::Instant::now());
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
         let cmds = std::mem::take(&mut self.cmds);
         let world = std::mem::take(&mut self.world);
@@ -2793,6 +2806,7 @@ pub fn note_site(site: String) {
 }
 
 pub fn draw(kind: u32, count: u32, src: Src) {
+    let _spent = Spent(0, std::time::Instant::now());
     let (topology, n) = prim(kind, count);
     if n == 0 {
         return;
@@ -3266,17 +3280,20 @@ pub fn present() {
     if std::env::var_os("WC3RUN_FPS").is_some() {
         // Over 300 presents: the most draws in one, the bytes on average.
         static N: AtomicU64 = AtomicU64::new(0);
-        static SUM: std::sync::Mutex<(u64, u64, [u64; 3], u64)> = std::sync::Mutex::new((0, 0, [0; 3], 0));
+        static SUM: std::sync::Mutex<(u64, u64, [u64; 3], u64, [u64; 2])> = std::sync::Mutex::new((0, 0, [0; 3], 0, [0; 2]));
         let mut a = SUM.lock().unwrap();
         a.0 = a.0.max(g.draws as u64);
         a.1 += g.batches as u64;
+        for (k, s) in SPENT.iter().enumerate() {
+            a.4[k] += s.swap(0, Ordering::Relaxed);
+        }
         for k in 0..3 {
             a.2[k] += g.sent[k];
             a.3 = a.3.max(g.sent[0] + g.sent[1] + g.sent[2]);
         }
         if N.fetch_add(1, Ordering::Relaxed) % 300 == 299 {
-            log::info!("wgpu over 300 presents: at most {} draws, {} batches; {} pipelines, {} textures, {} static buffers; sent a present {} KB streamed, {} KB uniforms, {} KB static (at most {} KB)", a.0, a.1 / 300, g.pipes.len(), g.texs.len(), g.bufs.len(), a.2[0] / 300 / 1024, a.2[1] / 300 / 1024, a.2[2] / 300 / 1024, a.3 / 1024);
-            *a = (0, 0, [0; 3], 0);
+            log::info!("wgpu over 300 presents: {:.2} ms a present recording draws, {:.2} ms encoding and submitting; at most {} draws, {} batches; {} pipelines, {} textures, {} static buffers; sent a present {} KB streamed, {} KB uniforms, {} KB static (at most {} KB)", a.4[0] as f64 / 300e6, a.4[1] as f64 / 300e6, a.0, a.1 / 300, g.pipes.len(), g.texs.len(), g.bufs.len(), a.2[0] / 300 / 1024, a.2[1] / 300 / 1024, a.2[2] / 300 / 1024, a.3 / 1024);
+            *a = (0, 0, [0; 3], 0, [0; 2]);
         }
     }
     g.draws = 0;
