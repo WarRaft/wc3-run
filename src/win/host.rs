@@ -7,6 +7,32 @@
 //! the game draws by Direct3D 8 on wgpu alone.
 
 use super::window::{self, Msg};
+
+#[cfg(target_os = "macos")]
+mod embed;
+
+/// The game shown in a view of the host's (`NSView`, macOS), not a window
+/// of its own: set before [`crate::play`]. See `host/embed.rs`.
+#[cfg(target_os = "macos")]
+pub fn embed(view: *mut std::ffi::c_void) {
+    embed::set(view);
+}
+
+#[cfg(target_os = "macos")]
+fn embedded() -> Option<*mut AnyObject> {
+    embed::view()
+}
+
+#[cfg(not(target_os = "macos"))]
+fn embedded() -> Option<usize> {
+    None
+}
+
+/// The host asks the game to close (its window's close button, Quit): as
+/// the game's window's own close (in a game: "Are you sure ...").
+pub fn ask_close() {
+    QUIT.store(true, Ordering::Relaxed);
+}
 #[cfg(target_os = "macos")]
 use objc2::rc::Retained;
 #[cfg(target_os = "macos")]
@@ -111,7 +137,8 @@ struct App {
 }
 
 struct Host {
-    el: EventLoop<()>,
+    /// None: the game in the host's view (`embed`).
+    el: Option<EventLoop<()>>,
     app: App,
 }
 
@@ -158,6 +185,11 @@ unsafe impl objc2::Encode for Rect {
 /// The main screen (AppKit's): its size in pixels and its scale.
 #[cfg(target_os = "macos")]
 fn main_screen(_el: &mut EventLoop<()>) -> Option<(u32, u32, f64)> {
+    screen()
+}
+
+#[cfg(target_os = "macos")]
+fn screen() -> Option<(u32, u32, f64)> {
     use objc2::Encode;
     let _ = f64::ENCODING;
     unsafe {
@@ -191,8 +223,14 @@ fn main_screen(el: &mut EventLoop<()>) -> Option<(u32, u32, f64)> {
     s.0
 }
 
-fn find_display(el: &mut EventLoop<()>) -> Display {
-    let (width, height, scale) = main_screen(el).unwrap_or((1920, 1080, 1.0));
+fn find_display(el: Option<&mut EventLoop<()>>) -> Display {
+    #[cfg(target_os = "macos")]
+    if let Some(v) = embedded() {
+        // In the host's view: its pixels.
+        let (width, height, scale) = screen().unwrap_or((1920, 1080, 1.0));
+        return Display { width, height, scale, game: embed::size(v).1 };
+    }
+    let (width, height, scale) = el.and_then(main_screen).unwrap_or((1920, 1080, 1.0));
     let points = std::env::var("WC3RUN_SIZE").ok().and_then(|v| {
         let (w, h) = v.split_once('x')?;
         Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
@@ -207,8 +245,11 @@ fn find_display(el: &mut EventLoop<()>) -> Display {
 
 /// The host's event loop, on the main thread (before the game runs).
 pub fn init() -> Result<(), String> {
-    let mut el = EventLoop::new().map_err(|e| e.to_string())?;
-    let d = find_display(&mut el);
+    let mut el = match embedded() {
+        Some(_) => None,
+        None => Some(EventLoop::new().map_err(|e| e.to_string())?),
+    };
+    let d = find_display(el.as_mut());
     log::info!("display {}x{} pixels, scale {}; the game at {}x{}", d.width, d.height, d.scale, d.game.0, d.game.1);
     let _ = DISPLAY.set(d);
     let video = "hkcu\\software\\blizzard entertainment\\warcraft iii\\video";
@@ -230,7 +271,9 @@ pub fn init() -> Result<(), String> {
         }
     }
     #[cfg(target_os = "macos")]
-    quit_as_close();
+    if el.is_some() {
+        quit_as_close();
+    }
     HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
     Ok(())
 }
@@ -289,9 +332,17 @@ fn pump_after(gap: Duration) {
     }
     HOST.with_borrow_mut(|h| {
         if let Some(h) = h {
-            let _ = h.el.pump_app_events(Some(Duration::ZERO), &mut h.app);
+            match h.el.as_mut() {
+                Some(el) => {
+                    let _ = el.pump_app_events(Some(Duration::ZERO), &mut h.app);
+                }
+                #[cfg(target_os = "macos")]
+                None => embed::pump(SHOWN.load(Ordering::Relaxed)),
+                #[cfg(not(target_os = "macos"))]
+                None => {}
+            }
             if QUIT.swap(false, Ordering::Relaxed) {
-                if let Some(&hwnd) = h.app.windows.keys().min() {
+                if let Some(hwnd) = h.app.windows.keys().min().copied().or(Some(SHOWN.load(Ordering::Relaxed)).filter(|&w| w != 0)) {
                     log::info!("quit asked: the game's window closed");
                     window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
                 }
@@ -318,6 +369,21 @@ fn pump_after(gap: Duration) {
 
 /// A host window for a top-level window of the game's.
 pub fn create_window(hwnd: u32, w: u32, h: u32, title: &str) {
+    #[cfg(target_os = "macos")]
+    if let Some(v) = embedded() {
+        // The host's view is the game's window.
+        if SHOWN.load(Ordering::Relaxed) == 0 {
+            log::info!("the game's window {hwnd:#x} ({w}x{h}) in the host's view, {:?} pixels", embed::size(v).1);
+            embed::created(v);
+            CURSOR.0.store(w as i32 / 2, Ordering::Relaxed);
+            CURSOR.1.store(h as i32 / 2, Ordering::Relaxed);
+            window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
+            window::post(Msg { hwnd, msg: 0x06, wparam: 1, lparam: 0 }, None);
+            SHOWN.store(hwnd, Ordering::Relaxed);
+        }
+        let _ = title;
+        return;
+    }
     HOST.with_borrow_mut(|x| {
         if let Some(x) = x {
             x.app.pending.push((hwnd, w, h, title.to_string()));
@@ -359,11 +425,16 @@ pub fn gl_create(hwnd: u32) -> Result<(), String> {
         if x.app.gl.is_some() {
             return Ok(());
         }
-        let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
-        let RawWindowHandle::AppKit(h) = w.window_handle().map_err(|e| e.to_string())?.as_raw() else {
-            return Err("not an AppKit window".into());
+        let (view, size) = match embedded() {
+            Some(v) => (v, embed::size(v).1),
+            None => {
+                let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
+                let RawWindowHandle::AppKit(h) = w.window_handle().map_err(|e| e.to_string())?.as_raw() else {
+                    return Err("not an AppKit window".into());
+                };
+                (h.ns_view.as_ptr() as *mut AnyObject, (w.inner_size().width, w.inner_size().height))
+            }
         };
-        let view = h.ns_view.as_ptr() as *mut AnyObject;
         // NSOpenGLPFA: double buffer, colour 24, alpha 8, depth 24, stencil 8,
         // accelerated, profile legacy.
         let attrs: [u32; 14] = [5, 8, 24, 11, 8, 12, 24, 13, 8, 73, 99, 0x1000, 0, 0];
@@ -383,8 +454,7 @@ pub fn gl_create(hwnd: u32) -> Result<(), String> {
             let _: () = msg_send![&*ctx, setValues: &interval as *const i32, forParameter: 222isize];
             x.app.gl = Some(Gl { context: ctx });
         }
-        let size = w.inner_size();
-        log::info!("OpenGL context on {hwnd:#x}: {}x{} pixels", size.width, size.height);
+        log::info!("OpenGL context on {hwnd:#x}: {}x{} pixels", size.0, size.1);
         Ok(())
     })
 }
@@ -392,6 +462,14 @@ pub fn gl_create(hwnd: u32) -> Result<(), String> {
 /// A window's handle and its display's (the system's) for a GPU surface,
 /// and its size in pixels.
 pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, RawDisplayHandle, (u32, u32)), String> {
+    #[cfg(target_os = "macos")]
+    if let Some(v) = embedded() {
+        use raw_window_handle::{AppKitDisplayHandle, AppKitWindowHandle};
+        let px = embed::size(v).1;
+        log::info!("GPU surface on {hwnd:#x}: the host's view, {}x{} pixels", px.0, px.1);
+        let h = AppKitWindowHandle::new(std::ptr::NonNull::new(v as *mut std::ffi::c_void).ok_or("no view")?);
+        return Ok((RawWindowHandle::AppKit(h), RawDisplayHandle::AppKit(AppKitDisplayHandle::new()), px));
+    }
     HOST.with_borrow(|x| {
         let x = x.as_ref().ok_or("no host")?;
         let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
@@ -703,6 +781,84 @@ pub fn gl_swap() {
     });
 }
 
+/// The cursor moved to `(x, y)`, the game's pixels.
+fn mouse_moved(hwnd: u32, x: i32, y: i32) {
+    CURSOR.0.store(x, Ordering::Relaxed);
+    CURSOR.1.store(y, Ordering::Relaxed);
+    window::post(Msg { hwnd, msg: 0x200, wparam: BUTTONS.load(Ordering::Relaxed) as u32, lparam: cursor_lparam() }, None);
+}
+
+fn cursor_lparam() -> u32 {
+    let (x, y) = cursor();
+    (y as u32 & 0xFFFF) << 16 | (x as u32 & 0xFFFF)
+}
+
+/// A mouse button (0 left, 1 right, 2 middle) pressed or let go.
+fn mouse_button(hwnd: u32, button: u8, pressed: bool) {
+    let (down, up, bit, vk) = match button {
+        0 => (0x201, 0x202, 1, 1),
+        1 => (0x204, 0x205, 2, 2),
+        2 => (0x207, 0x208, 0x10, 4),
+        _ => return,
+    };
+    KEYS[vk].store(pressed, Ordering::Relaxed);
+    let b = if pressed { BUTTONS.fetch_or(bit, Ordering::Relaxed) | bit } else { BUTTONS.fetch_and(!bit, Ordering::Relaxed) & !bit };
+    window::post(Msg { hwnd, msg: if pressed { press(hwnd, down) } else { up }, wparam: b as u32, lparam: cursor_lparam() }, None);
+}
+
+/// The wheel turned (120 a notch, up positive).
+fn mouse_wheel(hwnd: u32, d: i32) {
+    if d != 0 {
+        window::post(Msg { hwnd, msg: 0x20A, wparam: (d as u32) << 16 | BUTTONS.load(Ordering::Relaxed) as u32, lparam: cursor_lparam() }, None);
+    }
+}
+
+/// A virtual key pressed or let go, with the text it typed.
+fn key(hwnd: u32, k: u32, pressed: bool, text: Option<&str>) {
+    let post = |msg: u32, wparam: u32, lparam: u32| window::post(Msg { hwnd, msg, wparam, lparam }, None);
+    let was = KEYS[k as usize].swap(pressed, Ordering::Relaxed);
+    let lparam = 1 | if pressed { if was { 0x4000_0000 } else { 0 } } else { 0xC000_0000 };
+    let alt = key_down(0x12);
+    let msg = match (pressed, alt || k == 0x12 || k == 0x79) {
+        (true, false) => 0x100,
+        (false, false) => 0x101,
+        (true, true) => 0x104,
+        (false, true) => 0x105,
+    };
+    post(msg, k, lparam);
+    if pressed {
+        if let Some(t) = text {
+            for w in t.chars().map(crate::game::typing::wparam) {
+                post(if alt { 0x106 } else { 0x102 }, w, lparam);
+            }
+        }
+    }
+}
+
+/// The window came to the front or left it.
+fn focused(hwnd: u32, f: bool) {
+    log::info!("host window {hwnd:#x} focused: {f}");
+    // WC3RUN_ACTIVE=1: the game never told it's in the background
+    // (runs started from a terminal that keeps the focus: tests).
+    if !f && std::env::var_os("WC3RUN_ACTIVE").is_some() {
+        return;
+    }
+    ACTIVE.store(f, Ordering::Relaxed);
+    window::post(Msg { hwnd, msg: 0x1C, wparam: f as u32, lparam: 0 }, None);
+    window::post(Msg { hwnd, msg: 0x06, wparam: f as u32, lparam: 0 }, None);
+}
+
+/// A click or a key in a window the game thinks is in the background: on
+/// Windows it would be active by then (macOS doesn't always say so: the
+/// game slept 50 ms a frame, 12 frames a second, while played).
+fn input_activates(hwnd: u32) {
+    if !ACTIVE.swap(true, Ordering::Relaxed) {
+        log::info!("host window {hwnd:#x}: input while in the background, made active");
+        window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
+        window::post(Msg { hwnd, msg: 0x06, wparam: 1, lparam: 0 }, None);
+    }
+}
+
 fn vk(code: KeyCode) -> Option<u32> {
     use KeyCode::*;
     Some(match code {
@@ -781,15 +937,10 @@ impl ApplicationHandler for App {
 
     fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         let Some(&hwnd) = self.ids.get(&id) else { return };
-        let post = |msg: u32, wparam: u32, lparam: u32| {
-            window::post(Msg { hwnd, msg, wparam, lparam }, None);
-        };
-        let at = || {
-            let (x, y) = cursor();
-            (y as u32 & 0xFFFF) << 16 | (x as u32 & 0xFFFF)
-        };
         match event {
-            WindowEvent::CloseRequested => post(0x10, 0, 0),
+            WindowEvent::CloseRequested => {
+                window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
+            }
             // Out of the window: where it was, kept off the edges (outside,
             // or at an edge, the game scrolls the camera toward it).
             WindowEvent::CursorLeft { .. } => {
@@ -800,75 +951,35 @@ impl ApplicationHandler for App {
                     CURSOR.1.store(y.clamp(32, (sh as i32 - 32).max(32)), Ordering::Relaxed);
                 }
             }
-            WindowEvent::Focused(f) => {
-                log::info!("host window {hwnd:#x} focused: {f}");
-                // WC3RUN_ACTIVE=1: the game never told it's in the background
-                // (runs started from a terminal that keeps the focus: tests).
-                if !f && std::env::var_os("WC3RUN_ACTIVE").is_some() {
-                    return;
-                }
-                ACTIVE.store(f, Ordering::Relaxed);
-                post(0x1C, f as u32, 0);
-                post(0x06, f as u32, 0);
-            }
-            // A click or a key in a window the game thinks is in the
-            // background: on Windows it would be active by then (macOS
-            // doesn't always say so: the game slept 50 ms a frame, 12 frames
-            // a second, while played).
-            WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } | WindowEvent::KeyboardInput { .. } if !ACTIVE.swap(true, Ordering::Relaxed) => {
-                log::info!("host window {hwnd:#x}: input while in the background, made active");
-                post(0x1C, 1, 0);
-                post(0x06, 1, 0);
+            WindowEvent::Focused(f) => focused(hwnd, f),
+            WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } | WindowEvent::KeyboardInput { .. } if !ACTIVE.load(Ordering::Relaxed) => {
+                input_activates(hwnd);
                 self.window_event(el, id, event);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let s = scale();
-                CURSOR.0.store((position.x / s) as i32, Ordering::Relaxed);
-                CURSOR.1.store((position.y / s) as i32, Ordering::Relaxed);
-                post(0x200, BUTTONS.load(Ordering::Relaxed) as u32, at());
+                mouse_moved(hwnd, (position.x / s) as i32, (position.y / s) as i32);
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                let (down, up, bit, vk) = match button {
-                    MouseButton::Left => (0x201, 0x202, 1, 1),
-                    MouseButton::Right => (0x204, 0x205, 2, 2),
-                    MouseButton::Middle => (0x207, 0x208, 0x10, 4),
+                let b = match button {
+                    MouseButton::Left => 0,
+                    MouseButton::Right => 1,
+                    MouseButton::Middle => 2,
                     _ => return,
                 };
-                let pressed = state == ElementState::Pressed;
-                KEYS[vk].store(pressed, Ordering::Relaxed);
-                let b = if pressed { BUTTONS.fetch_or(bit, Ordering::Relaxed) | bit } else { BUTTONS.fetch_and(!bit, Ordering::Relaxed) & !bit };
-                post(if pressed { press(hwnd, down) } else { up }, b as u32, at());
+                mouse_button(hwnd, b, state == ElementState::Pressed);
             }
             WindowEvent::MouseWheel { delta, .. } => {
                 let d = match delta {
                     MouseScrollDelta::LineDelta(_, y) => (y * 120.0) as i32,
                     MouseScrollDelta::PixelDelta(p) => (p.y * 4.0) as i32,
                 };
-                if d != 0 {
-                    post(0x20A, (d as u32) << 16 | BUTTONS.load(Ordering::Relaxed) as u32, at());
-                }
+                mouse_wheel(hwnd, d);
             }
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(code) = event.physical_key else { return };
                 let Some(k) = vk(code) else { return };
-                let pressed = event.state == ElementState::Pressed;
-                let was = KEYS[k as usize].swap(pressed, Ordering::Relaxed);
-                let lparam = 1 | if pressed { if was { 0x4000_0000 } else { 0 } } else { 0xC000_0000 };
-                let alt = key_down(0x12);
-                let msg = match (pressed, alt || k == 0x12 || k == 0x79) {
-                    (true, false) => 0x100,
-                    (false, false) => 0x101,
-                    (true, true) => 0x104,
-                    (false, true) => 0x105,
-                };
-                post(msg, k, lparam);
-                if pressed {
-                    if let Some(t) = event.text {
-                        for w in t.chars().map(crate::game::typing::wparam) {
-                            post(if alt { 0x106 } else { 0x102 }, w, lparam);
-                        }
-                    }
-                }
+                key(hwnd, k, event.state == ElementState::Pressed, event.text.as_deref());
             }
             _ => {}
         }

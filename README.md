@@ -54,6 +54,20 @@ its code as the **guest**:
   (`.w3g`) played with the original function and with ours must give the
   same state at every tick.
 
+### In a host's window
+
+A program may run the game in its own process (the launcher, macOS):
+`wc3_run::play` (what `wc3-run <War3.exe>` does) on its main thread,
+`cpu::new()` called before AppKit maps into the low 4 GB and the binary
+linked as wc3-run is (`build.rs`). `win::host::embed(view)` before it: the
+game draws in the host's `NSView` (its pixels: the game's resolution),
+no window of winit's; at each pump the events of AppKit's queue are taken
+(`host/embed.rs`), those over the view given to the game as winit's are
+(the same input functions), the others passed on, so the host's window
+and the views it lays over the game's work on. `win::host::ask_close()`
+is the window's close; `win::on_exit(f)` what the game's `ExitProcess`
+does instead of ending the process.
+
 ## Layers
 
 | Layer | What | Sees the guest through |

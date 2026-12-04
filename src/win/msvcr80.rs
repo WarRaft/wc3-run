@@ -674,7 +674,7 @@ pub fn get(name: &str) -> Imp {
         "__clean_type_info_names_internal" => cdecl(|_| 0),
         "exit" | "_exit" => cdecl(|c| {
             log::info!("exit({:#x})", c.arg(0));
-            std::process::exit(c.arg(0) as i32)
+            super::exit(c.arg(0) as i32)
         }),
         "_cexit" | "_c_exit" => cdecl(|_| 0),
         "_amsg_exit" | "abort" | "_purecall" => {

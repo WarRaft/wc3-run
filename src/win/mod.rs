@@ -30,7 +30,7 @@ use crate::cpu::{Call, Cpu, Handler};
 use crate::{loader, mem};
 use std::collections::HashMap;
 use std::io;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// A function of ours: the bytes of arguments it pops (`stdcall`; 0 for
 /// `cdecl`) and its handler.
@@ -173,6 +173,23 @@ pub fn new_cstr(s: &str) -> u32 {
     let at = heap::alloc(s.len() as u32 + 1);
     put_cstr(at, s.len() as u32 + 1, s);
     at
+}
+
+/// What leaving the game does instead of ending the process (a host that
+/// runs the game in its own process: the launcher), set once.
+static ON_EXIT: OnceLock<fn(i32)> = OnceLock::new();
+
+pub fn on_exit(f: fn(i32)) {
+    let _ = ON_EXIT.set(f);
+}
+
+/// The game leaves (`ExitProcess`, `exit`): the host's way, else the
+/// process ends.
+pub fn exit(code: i32) -> ! {
+    if let Some(f) = ON_EXIT.get() {
+        f(code);
+    }
+    std::process::exit(code)
 }
 
 pub fn set_last_error(e: u32) {

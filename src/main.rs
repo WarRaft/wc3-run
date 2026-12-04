@@ -48,21 +48,7 @@ fn run(exe: &Path, args: &[String]) -> Result<(), String> {
     // The guest's memory first: AppKit (winit) maps into the low 4 GB.
     let mut cpu = cpu::new().map_err(|e| e.to_string())?;
     wc3_run::crash::install();
-    win::host::init()?;
-    win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
-    // A bare `War3.exe`: its parent is "", the current folder.
-    let dir = exe.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
-    win::fs::set_game(dir);
-    win::set_command_line(args);
-    loader::add_dir(dir);
-    let name = exe.file_name().ok_or("no file name")?.to_string_lossy();
-    let base = loader::load(&mut cpu, &name, true)?.ok_or(format!("{} not found", exe.display()))?;
-    win::thread::set_image_base(base);
-    let entry = loader::entry(base).filter(|&e| e != 0).ok_or("no entry point")?;
-    log::info!("running {name} from {}", loader::describe(entry));
-    let code = cpu.call(entry, &[]);
-    log::info!("{name} returned {code:#x}");
-    Ok(())
+    wc3_run::play(&mut cpu, exe, args)
 }
 
 /// `wc3-run ini <game> <file> [section:key ...]`: a `.txt` table (the

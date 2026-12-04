@@ -302,7 +302,7 @@ pub fn get(name: &str) -> Imp {
         "GetCurrentThreadId" => stdcall(0, |_| thread::id() as u64),
         "ExitProcess" | "TerminateProcess" => stdcall(1, |c| {
             log::info!("ExitProcess({:#x})", c.arg(0));
-            std::process::exit(c.arg(0) as i32)
+            super::exit(c.arg(0) as i32)
         }),
         "GetStdHandle" => stdcall(1, |c| {
             static STD: OnceLock<[u32; 3]> = OnceLock::new();
