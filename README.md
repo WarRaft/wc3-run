@@ -65,7 +65,8 @@ no window of winit's; at each pump the events of AppKit's queue are taken
 (`host/embed.rs`), those over the view given to the game as winit's are
 (the same input functions), the others passed on, so the host's window
 and the views it lays over the game's work on. `win::host::ask_close()`
-is the window's close; `win::on_exit(f)` what the game's `ExitProcess`
+is the window's close; `win::host::set_muted(true)` the game unheard (it
+plays on: a host hiding it till its map loads); `win::on_exit(f)` what the game's `ExitProcess`
 does instead of ending the process.
 
 ## Layers

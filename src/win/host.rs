@@ -28,6 +28,12 @@ fn embedded() -> Option<usize> {
     None
 }
 
+/// The game's sound off or on again (the host's: a launcher hiding the
+/// game till its map loads), the game playing it on unheard.
+pub fn set_muted(m: bool) {
+    super::mss32::MUTED.store(m, Ordering::Relaxed);
+}
+
 /// The host asks the game to close (its window's close button, Quit): as
 /// the game's window's own close (in a game: "Are you sure ...").
 pub fn ask_close() {

@@ -305,6 +305,9 @@ fn gains(v: &Voice, listener: Option<&Voice>) -> (f32, f32) {
     }
 }
 
+/// Nothing heard (the game mixes on): a host's (`host::set_muted`).
+pub static MUTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// Fills `out` (`channels` interleaved): every voice playing, mixed.
 fn mix(m: &mut Miles, out: &mut [f32], channels: usize) {
     out.fill(0.0);
@@ -415,7 +418,12 @@ fn open_output() -> bool {
                 with(|m| m.out_rate = cfg.sample_rate().0 as f64);
                 log::info!("mss32: mixing to {} Hz, {channels} channels", cfg.sample_rate().0);
                 let stream = out
-                    .build_output_stream(&cfg.config(), move |buf: &mut [f32], _| with(|m| mix(m, buf, channels)), |e| log::warn!("mss32: {e}"), None)
+                    .build_output_stream(&cfg.config(), move |buf: &mut [f32], _| {
+                        with(|m| mix(m, buf, channels));
+                        if MUTED.load(std::sync::atomic::Ordering::Relaxed) {
+                            buf.fill(0.0);
+                        }
+                    }, |e| log::warn!("mss32: {e}"), None)
                     .map_err(|e| e.to_string())?;
                 stream.play().map_err(|e| e.to_string())?;
                 Ok(stream)
