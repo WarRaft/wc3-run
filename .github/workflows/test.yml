@@ -25,15 +25,15 @@ jobs:
     steps:
       # The crates it uses by path, side by side as in the developer's
       # folder.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { path: wc3-run }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: WarRaft/parser-rs, path: parser-rs }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: WarRaft/bni-rs, path: bni-rs }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: WarRaft/blp-rs, path: blp-rs }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: WarRaft/w3g-rs, path: w3g-rs }
       - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
         if: runner.arch == 'ARM64'
