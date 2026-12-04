@@ -30,10 +30,13 @@ pub(super) struct Dev {
     pub(super) proj: [f32; 16],
     pub(super) tex_m: [[f32; 16]; 8],
     pub(super) viewport: [u32; 6],
-    pub(super) rs: HashMap<u32, u32>,
+    /// Render states by number (D3D8's are below 256), their defaults
+    /// till set: read ~60 times a draw.
+    pub(super) rs: [u32; 256],
     pub(super) tss: [[u32; 32]; 8],
     pub(super) textures: [u32; 8],
-    pub(super) lights: HashMap<u32, Light>,
+    /// By index: in order (the first eight on are lit).
+    pub(super) lights: std::collections::BTreeMap<u32, Light>,
     pub(super) material: [u32; 17],
     pub(super) fvf: u32,
     pub(super) stream: (u32, u32),
@@ -104,7 +107,7 @@ fn tss_default(stage: usize, t: usize) -> u32 {
 }
 
 pub(super) fn rs(d: &Dev, s: u32) -> u32 {
-    d.rs.get(&s).copied().unwrap_or_else(|| rs_default(s))
+    d.rs.get(s as usize).copied().unwrap_or_else(|| rs_default(s))
 }
 
 fn f32_of(v: u32) -> f32 {
@@ -190,10 +193,10 @@ pub fn create(c: &mut Call) -> u64 {
         proj: IDENTITY,
         tex_m: [IDENTITY; 8],
         viewport: [0, 0, w, h, 0, 1f32.to_bits()],
-        rs: HashMap::new(),
+        rs: std::array::from_fn(|s| rs_default(s as u32)),
         tss: std::array::from_fn(|s| std::array::from_fn(|t| tss_default(s, t))),
         textures: [0; 8],
-        lights: HashMap::new(),
+        lights: std::collections::BTreeMap::new(),
         material: [0; 17],
         fvf: 0,
         stream: (0, 0),
@@ -563,8 +566,7 @@ fn prepare(base: u32, stride: u32) {
     let stride = if stride == 0 { l.stride } else { stride };
     if let Some(t) = std::env::var("WC3RUN_DRAWLOG").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()) {
         if d.textures[0] == t {
-            let mut st: Vec<_> = d.rs.iter().map(|(k, v)| format!("{k}={v:#x}")).collect();
-            st.sort();
+            let st: Vec<_> = d.rs.iter().enumerate().filter(|&(k, v)| *v != rs_default(k as u32)).map(|(k, v)| format!("{k}={v:#x}")).collect();
             let m: Vec<String> = d.material.iter().map(|x| format!("{:.2}", f32::from_bits(*x))).collect();
             let v: Vec<String> = (0..16).map(|i| format!("{:.2}", f32::from_bits(unsafe { mem::read_u32(base + 4 * i) }))).collect();
             log::info!("draw tex {t:#x} fvf {:#x} stride {stride} vp {:?} rs [{}] material [{}] tss0 {:?} first vertex {:?} proj {:?} view {:?} world {:?} tex {:?}", d.fvf, d.viewport, st.join(" "), m.join(" "), &d.tss[0][..25], v, d.proj, d.view, d.world, d.tex_m[0]);
@@ -908,7 +910,11 @@ fn methods() -> Vec<Method> {
         ("SetClipPlane", 3, m(|_| D3D_OK)),
         ("GetClipPlane", 3, None),
         ("SetRenderState", 3, m(|c| {
-            with(|d| d.rs.insert(c.arg(1), c.arg(2)));
+            with(|d| {
+                if let Some(v) = d.rs.get_mut(c.arg(1) as usize) {
+                    *v = c.arg(2);
+                }
+            });
             D3D_OK
         })),
         ("GetRenderState", 3, m(|c| {

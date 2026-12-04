@@ -853,11 +853,32 @@ textures, lights).
 
 - **Fewer state changes a draw** (a third of a busy frame is encoding
   ~1500 draws: Diablo's fights). In order, measured on the same fight
-  after each:
-  1. nothing set again that's set already: a draw whose pipeline, bind
-     groups and dynamic offsets are the last one's sets none of them;
-  2. bind groups kept (a texture, its sampler, the uniforms' layout:
-     made once, found by key), not made or hashed again a draw;
+  after each. The bench: the Lost Temple replay
+  (`tools/replays/win-losttemple-ai.w3g`) with Auto Camera on and the
+  speed at 3X by `WC3RUN_SCRIPT` (`2000:move 2563 1973;2002:click 2563
+  1973;2010:move 2405 2074;2012:click 2405 2074;2020:click 2405 2074`:
+  back buffer pixels at Retina), `WC3RUN_FPS=1 WC3RUN_DESYNC=1`, 160 s:
+  the fights at the middle, 300 to 520 draws a frame; `WC3RUN_FPS` logs
+  the milliseconds a present spends recording draws (`draw`) and
+  encoding and submitting them (`submit`). Before: 3.09 µs a draw
+  recording, 4.60 encoding (61 frames a second). Where it goes (macOS's
+  `sample`): wgpu's `CommandEncoder::finish` and `Queue::submit` (its
+  validation and the Metal encoding are there, not in `set_*`), and in
+  recording the device's state taken (`snap`: render states read ~60
+  times a draw) and the objects found by their address.
+  1. done: nothing set again that's set already (`Bound`: a pass's
+     pipeline, bind groups and their offsets, vertex and index buffers,
+     viewport set only when they change); the stream bound once at 0, a
+     draw's vertices put at a multiple of their stride (`put_vertices`)
+     and found by its first or base vertex, its streamed indices by its
+     first index: encoding 4.60 to 3.68 µs a draw;
+  2. done: bind groups kept (a texture, its sampler, the uniforms'
+     layout: made once, found by key), not made again a draw; nothing
+     hashed by SipHash a draw: the objects, textures, buffers, pipelines
+     and bind groups by FxHash (`FastMap`), the render states an array
+     of 256 with their defaults, the lights ordered (no sort a draw):
+     recording 3.53 to 2.36 µs a draw. Together 7.7 to 6.0 µs a draw, 61
+     to 64 frames a second, every turn the same;
   3. draws merged: neighbours of the same pipeline and textures (the
      game draws a model's every copy in a row: 50 skeletons, 50 draws)
      as one, each's matrices in an array its instance index picks. Only

@@ -14,6 +14,11 @@ mod res;
 use super::*;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+/// A map hashed by FxHash: the per-draw maps (objects by address, the
+/// GPU's textures, buffers, pipelines, bind groups), SipHash's cost a
+/// lookup there being most of a draw's.
+pub(super) type FastMap<K, V> = std::collections::HashMap<K, V, rustc_hash::FxBuildHasher>;
+
 /// Shadows of our own (the sun's shadow map): the game's then off.
 /// The map's `[graphics]` (`war3map.bni`): its shadows, their strength.
 pub use gpu::{dump_next, shadows_fall, MapGraphics, CONTACT_LENGTH};

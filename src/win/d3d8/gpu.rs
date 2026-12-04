@@ -351,7 +351,7 @@ struct Gpu {
     cam_pass_group: w::BindGroup,
     shadow_pass_group: w::BindGroup,
     s_buf: w::Buffer,
-    shadow_pipes: HashMap<ShadowKey, w::RenderPipeline>,
+    shadow_pipes: FastMap<ShadowKey, w::RenderPipeline>,
     world: World,
     /// The fog's textures (the game's fog of war and its shadows in one:
     /// the shadows taken out).
@@ -359,11 +359,11 @@ struct Gpu {
     blit: w::RenderPipeline,
     blit_group: w::BindGroup,
     shaders: HashMap<(u32, bool), w::ShaderModule>,
-    pipes: HashMap<PipeKey, w::RenderPipeline>,
-    samplers: HashMap<SamplerKey, w::Sampler>,
-    groups: HashMap<([u64; 4], [SamplerKey; 4]), w::BindGroup>,
-    texs: HashMap<u32, GTex>,
-    bufs: HashMap<u32, GBuf>,
+    pipes: FastMap<PipeKey, w::RenderPipeline>,
+    samplers: FastMap<SamplerKey, w::Sampler>,
+    groups: FastMap<([u64; 4], [SamplerKey; 4]), w::BindGroup>,
+    texs: FastMap<u32, GTex>,
+    bufs: FastMap<u32, GBuf>,
     white: GTex,
     stream: Vec<u8>,
     stream_buf: w::Buffer,
@@ -756,17 +756,17 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         cam_pass_group,
         shadow_pass_group,
         s_buf,
-        shadow_pipes: HashMap::new(),
+        shadow_pipes: FastMap::default(),
         world: World::default(),
         fog: Default::default(),
         blit,
         blit_group,
         shaders: HashMap::new(),
-        pipes: HashMap::new(),
-        samplers: HashMap::new(),
-        groups: HashMap::new(),
-        texs: HashMap::new(),
-        bufs: HashMap::new(),
+        pipes: FastMap::default(),
+        samplers: FastMap::default(),
+        groups: FastMap::default(),
+        texs: FastMap::default(),
+        bufs: FastMap::default(),
         white,
         stream: Vec::with_capacity(STREAM as usize),
         stream_buf,
@@ -841,13 +841,12 @@ impl Gpu {
                     occlusion_query_set: None,
                     multiview_mask: None,
                 });
+                let mut bound = Bound::default();
                 for (c, pipe) in cmds.iter().zip(&pipes) {
                     if let (Cmd::Draw(d), Some(pipe)) = (c, pipe) {
-                        p.set_pipeline(pipe);
-                        p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
-                        p.set_bind_group(1, &d.group, &[]);
-                        p.set_bind_group(2, &self.cam_pass_group, &[]);
-                        encode_draw(&mut p, d);
+                        bound.pipeline(&mut p, pipe);
+                        bound.groups(&mut p, &self.group0, d, &self.cam_pass_group);
+                        bound.draw(&mut p, d);
                     }
                 }
             }
@@ -888,13 +887,12 @@ impl Gpu {
                     occlusion_query_set: None,
                     multiview_mask: None,
                 });
+                let mut bound = Bound::default();
                 for (c, pipe) in cmds.iter().zip(&pipes) {
                     if let (Cmd::Draw(d), Some(pipe)) = (c, pipe) {
-                        p.set_pipeline(pipe);
-                        p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
-                        p.set_bind_group(1, &d.group, &[]);
-                        p.set_bind_group(2, &self.shadow_pass_group, &[]);
-                        encode_draw(&mut p, d);
+                        bound.pipeline(&mut p, pipe);
+                        bound.groups(&mut p, &self.group0, d, &self.shadow_pass_group);
+                        bound.draw(&mut p, d);
                     }
                 }
             }
@@ -917,19 +915,16 @@ impl Gpu {
             });
             let (sw, sh) = self.size;
             let mut was_water = false;
+            let mut bound = Bound::default();
             for c in &cmds {
                 let water = matches!(c, Cmd::Draw(d) if d.water);
                 was_water |= water;
                 match c {
                     Cmd::Draw(d) => {
-                        let [x, y, wd, ht, zn, zf] = d.viewport;
-                        p.set_viewport(x, y, wd, ht, zn, zf);
-                        p.set_scissor_rect(0, 0, sw, sh);
-                        p.set_pipeline(&d.pipe);
-                        p.set_bind_group(0, &self.group0, &[d.uo, d.lo]);
-                        p.set_bind_group(1, &d.group, &[]);
-                        p.set_bind_group(2, if d.water { &self.water_group } else { &self.shadow_group }, &[]);
-                        encode_draw(&mut p, d);
+                        bound.viewport(&mut p, d.viewport, (sw, sh));
+                        bound.pipeline(&mut p, &d.pipe);
+                        bound.groups(&mut p, &self.group0, d, if d.water { &self.water_group } else { &self.shadow_group });
+                        bound.draw(&mut p, d);
                     }
                     Cmd::Clear { pipe, at, rects } => {
                         p.set_pipeline(pipe);
@@ -939,6 +934,7 @@ impl Gpu {
                             p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
                             p.draw(0..3, 0..1);
                         }
+                        bound.forget();
                     }
                 }
             }
@@ -989,6 +985,22 @@ impl Gpu {
         let at = self.stream.len() as u64;
         self.stream.extend_from_slice(bytes);
         at
+    }
+
+    /// Vertices put in the stream at a multiple of their stride: the first's
+    /// number there. The stream is bound once at 0 (a draw says where its
+    /// vertices are by its first or base vertex, not by the binding's
+    /// offset: one binding for every draw of the batch).
+    fn put_vertices(&mut self, bytes: &[u8], stride: u32) -> u32 {
+        let stride = stride.max(4) as usize;
+        if self.stream.len() + bytes.len() + stride + 4 > STREAM as usize {
+            self.flush();
+        }
+        let pad = (stride - self.stream.len() % stride) % stride;
+        self.stream.resize(self.stream.len() + pad, 0);
+        let at = self.stream.len();
+        self.stream.extend_from_slice(bytes);
+        (at / stride) as u32
     }
 
     /// A uniform block put (the previous one again if the same): its
@@ -1287,14 +1299,74 @@ impl Gpu {
     }
 }
 
-fn encode_draw(p: &mut w::RenderPass<'_>, d: &DrawCmd) {
-    p.set_vertex_buffer(0, d.vbuf.0.slice(d.vbuf.1..));
-    match &d.ibuf {
-        Some((b, o, fmt)) => {
-            p.set_index_buffer(b.slice(*o..), *fmt);
-            p.draw_indexed(d.first..d.first + d.count, d.base, 0..1);
+/// What a render pass has set: each set again only when it changes (a
+/// busy frame's ~1500 draws mostly share their pipeline, textures,
+/// buffers and viewport with the one before).
+#[derive(Default)]
+struct Bound {
+    pipe: Option<w::RenderPipeline>,
+    g0: Option<(u32, u32)>,
+    g1: Option<w::BindGroup>,
+    g2: Option<w::BindGroup>,
+    vb: Option<(w::Buffer, u64)>,
+    ib: Option<(w::Buffer, u64, w::IndexFormat)>,
+    viewport: Option<[f32; 6]>,
+}
+
+impl Bound {
+    fn pipeline(&mut self, p: &mut w::RenderPass<'_>, pipe: &w::RenderPipeline) {
+        if self.pipe.as_ref() != Some(pipe) {
+            p.set_pipeline(pipe);
+            self.pipe = Some(pipe.clone());
         }
-        None => p.draw(d.first..d.first + d.count, 0..1),
+    }
+
+    /// The draw's bind groups: its uniforms' offsets in `group0`, its
+    /// textures, the pass's own third.
+    fn groups(&mut self, p: &mut w::RenderPass<'_>, group0: &w::BindGroup, d: &DrawCmd, third: &w::BindGroup) {
+        if self.g0 != Some((d.uo, d.lo)) {
+            p.set_bind_group(0, group0, &[d.uo, d.lo]);
+            self.g0 = Some((d.uo, d.lo));
+        }
+        if self.g1.as_ref() != Some(&d.group) {
+            p.set_bind_group(1, &d.group, &[]);
+            self.g1 = Some(d.group.clone());
+        }
+        if self.g2.as_ref() != Some(third) {
+            p.set_bind_group(2, third, &[]);
+            self.g2 = Some(third.clone());
+        }
+    }
+
+    fn viewport(&mut self, p: &mut w::RenderPass<'_>, v: [f32; 6], (sw, sh): (u32, u32)) {
+        if self.viewport != Some(v) {
+            let [x, y, wd, ht, zn, zf] = v;
+            p.set_viewport(x, y, wd, ht, zn, zf);
+            p.set_scissor_rect(0, 0, sw, sh);
+            self.viewport = Some(v);
+        }
+    }
+
+    /// Something else set them (a clear's draws): set again next.
+    fn forget(&mut self) {
+        *self = Bound::default();
+    }
+
+    fn draw(&mut self, p: &mut w::RenderPass<'_>, d: &DrawCmd) {
+        if self.vb.as_ref() != Some(&d.vbuf) {
+            p.set_vertex_buffer(0, d.vbuf.0.slice(d.vbuf.1..));
+            self.vb = Some(d.vbuf.clone());
+        }
+        match &d.ibuf {
+            Some(ib) => {
+                if self.ib.as_ref() != Some(ib) {
+                    p.set_index_buffer(ib.0.slice(ib.1..), ib.2);
+                    self.ib = Some(ib.clone());
+                }
+                p.draw_indexed(d.first..d.first + d.count, d.base, 0..1);
+            }
+            None => p.draw(d.first..d.first + d.count, 0..1),
+        }
     }
 }
 
@@ -2692,9 +2764,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         _ => 0,
     };
     let lights: Vec<_> = {
-        let mut on: Vec<_> = d.lights.iter().filter(|(_, l)| l.on).collect();
-        on.sort_by_key(|(k, _)| **k);
-        on.into_iter().take(8).map(|(_, l)| l.raw).collect()
+        d.lights.values().filter(|l| l.on).take(8).map(|l| l.raw).collect()
     };
     let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5;
     words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, if lit { lights.len() as u32 } else { 0 }]);
@@ -2947,7 +3017,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let need = match src {
         Src::Stream { .. } | Src::Up { .. } => n as u64 * stride.max(64) as u64,
         Src::Indexed { num, .. } | Src::IndexedUp { num, .. } => num as u64 * stride.max(64) as u64,
-    } + 12 * n as u64 + 64;
+    } + 12 * n as u64 + 64 + stride as u64;
     g.room(U_SIZE + L_SIZE);
     g.room_stream(need);
     let batch = g.batch;
@@ -2982,8 +3052,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 if ground {
                     grow(&mut g.world, bytes, stride);
                 }
-                vat = At::Stream(g.put(bytes));
-                0
+                vat = At::Stream(0);
+                g.put_vertices(bytes, stride)
             };
             if fan {
                 let idx: Vec<u32> = fan_list(n).into_iter().map(|k| from + k).collect();
@@ -3011,8 +3081,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 if ground {
                     grow(&mut g.world, bytes, stride);
                 }
-                vat = At::Stream(g.put(bytes));
-                base = -(min as i32);
+                vat = At::Stream(0);
+                base = g.put_vertices(bytes, stride) as i32 - min as i32;
             }
             if fan {
                 let idx: Vec<u32> = fan_list(n).into_iter().map(|k| read_index(imem, iwide, start + k)).collect();
@@ -3034,14 +3104,15 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             if ground {
                 grow(&mut g.world, bytes, st);
             }
-            vat = At::Stream(g.put(bytes));
+            vat = At::Stream(0);
+            let at = g.put_vertices(bytes, st);
             if fan {
                 let idx = fan_list(n);
                 iat = Some(At::Stream(g.put(&u32s(&idx))));
-                (first, count_n, base, wide) = (0, idx.len() as u32, 0, true);
+                (first, count_n, base, wide) = (0, idx.len() as u32, at as i32, true);
             } else {
                 iat = None;
-                (first, count_n, base, wide) = (0, n, 0, false);
+                (first, count_n, base, wide) = (at, n, 0, false);
             }
         }
         Src::IndexedUp { min, num, indices, wide: iw, data, stride: st } => {
@@ -3049,8 +3120,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             if ground {
                 grow(&mut g.world, bytes, st);
             }
-            vat = At::Stream(g.put(bytes));
-            base = -(min as i32);
+            vat = At::Stream(0);
+            base = g.put_vertices(bytes, st) as i32 - min as i32;
             if fan {
                 let idx: Vec<u32> = fan_list(n).into_iter().map(|k| read_index(indices, iw, k)).collect();
                 iat = Some(At::Stream(g.put(&u32s(&idx))));
@@ -3113,8 +3184,13 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             None => return,
         },
     };
+    // Streamed indices bound at 0 too: their offset the first index.
+    let mut first = first;
     let ibuf = match iat {
-        Some(At::Stream(o)) => Some((stream_buf.clone(), o)),
+        Some(At::Stream(o)) => {
+            first += (o / if wide { 4 } else { 2 }) as u32;
+            Some((stream_buf.clone(), 0))
+        }
         Some(At::Own(a)) => match own(g, a) {
             Some(b) => Some((b, 0)),
             None => return,

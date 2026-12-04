@@ -90,7 +90,7 @@ pub enum Obj {
     Indices(Buffer),
 }
 
-pub static OBJS: Mutex<Option<HashMap<u32, Obj>>> = Mutex::new(None);
+pub static OBJS: Mutex<Option<FastMap<u32, Obj>>> = Mutex::new(None);
 
 pub fn with<R>(at: u32, f: impl FnOnce(&mut Obj) -> R) -> Option<R> {
     OBJS.lock().unwrap().get_or_insert_default().get_mut(&at).map(f)
