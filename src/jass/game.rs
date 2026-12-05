@@ -6,10 +6,12 @@
 //!   `common.j`, `Blizzard.j` and the map's `war3map.j` texts): we take
 //!   the texts and compile them too. What we can't compile (vJASS left in,
 //!   a memory hack) is run by the game's VM, as before, and said.
-//! - A VM made of that program (0x6F455760, giving the VM's id, kept at
-//!   `[vm+0x2850]`, its threads' `[t+0x2854]`) is ours: found on its first
-//!   run by that id, then by its globals table (`[t+0x285C]`, shared by
-//!   its threads).
+//! - A VM made of that program (0x6F455760, giving the VM's id: its
+//!   thread's number among the game's) is ours, known by its globals
+//!   table (`[t+0x285C]`, shared by its threads).
+//! - A player's AI (0x6F2DB0F0: `common.j`, `common.ai` and its script
+//!   compiled, a VM made of them) is ours too when the map's is: compiled
+//!   by us the same way.
 //! - Every run of the script goes through the game's `Interpret`
 //!   (0x6F45E9D0: a thread, a bytecode address, where its value goes, the
 //!   operations' limit): a function's start runs that function in ours,
@@ -104,8 +106,6 @@ type Texts = Rc<Vec<(String, Vec<u8>)>>;
 
 /// A program of ours and what it is in the game.
 struct Game {
-    /// The game's VM's id.
-    id: u32,
     texts: Texts,
     vm: Vm,
     /// Threads waiting, by their number (the address they were given to
@@ -125,8 +125,6 @@ struct Game {
 thread_local! {
     /// Programs compiled, by the game's program.
     static PROGRAMS: RefCell<HashMap<u32, (Rc<Program>, Texts)>> = RefCell::new(HashMap::new());
-    /// Ours not run yet: the program, by the VM's id.
-    static NEW: RefCell<HashMap<u32, (Rc<Program>, Texts)>> = RefCell::new(HashMap::new());
     /// Ours, by their globals table.
     static GAMES: RefCell<HashMap<u32, Rc<Game>>> = RefCell::new(HashMap::new());
 }
@@ -134,7 +132,6 @@ thread_local! {
 /// What was ours of the map before goes.
 fn forget() {
     PROGRAMS.with(|p| p.borrow_mut().clear());
-    NEW.with(|p| p.borrow_mut().clear());
     GAMES.with(|g| g.borrow_mut().clear());
 }
 
@@ -200,23 +197,37 @@ fn on_compile(c: &mut Call) -> u64 {
     let args = [c.arg(0), c.arg(1)];
     let r = hook::call_fast(c.cpu, ORIGINAL_COMPILE.load(Ordering::Relaxed), c.ecx, c.edx, &args);
     log::debug!("jass: the game compiled {:?}: {r:#x}", pairs.iter().map(|p| &p.0).collect::<Vec<_>>());
-    if !pairs.iter().any(|(n, _)| n.to_ascii_lowercase().ends_with("war3map.j")) {
+    // A program's id may be one let go before.
+    PROGRAMS.with(|p| p.borrow_mut().remove(&r));
+    let names: Vec<String> = pairs.iter().map(|(n, _)| n.to_ascii_lowercase()).collect();
+    let what = if names.iter().any(|n| n.ends_with("war3map.j")) {
+        // A map's script: what was ours of the one before goes.
+        forget();
+        let on = active();
+        switch(on);
+        if !on {
+            return r as u64;
+        }
+        "the map's script"
+    } else if names.iter().any(|n| n.ends_with(".ai")) && active() {
+        // A player's AI (common.j, common.ai, its script), of a map whose
+        // script is ours.
+        "an AI script"
+    } else {
+        // Preload files ...: the game's.
         return r as u64;
-    }
-    // A map's script.
-    forget();
-    let on = active();
-    switch(on);
-    if !on || r == 0 {
+    };
+    if r == 0 {
         return r as u64;
     }
     let texts: Texts = Rc::new(pairs.iter().map(|(n, t)| (n.clone(), cbytes(*t))).collect());
+    let name = &pairs.last().unwrap().0;
     match compiled(&texts) {
         Ok(p) => {
-            log::info!("jass: the map's script compiled by wc3-run ({} functions): its VM ours", p.functions.len());
+            log::info!("jass: {what} ({name}) compiled by wc3-run ({} functions): its VMs ours", p.functions.len());
             PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (p, texts)));
         }
-        Err(e) => log::warn!("jass: the map's script isn't ours, the game's VM runs it: {e}"),
+        Err(e) => log::warn!("jass: {what} ({name}) isn't ours, the game's VM runs it: {e}"),
     }
     r as u64
 }
@@ -229,10 +240,9 @@ fn compiled(texts: &[(String, Vec<u8>)]) -> Result<Rc<Program>, String> {
     Ok(Rc::new(p))
 }
 
-fn new_game(id: u32, program: Rc<Program>, texts: Texts) -> Game {
+fn new_game(program: Rc<Program>, texts: Texts) -> Game {
     let n = program.natives.len();
     Game {
-        id,
         texts,
         vm: Vm::new(program, REALS),
         waiting: RefCell::new(HashMap::new()),
@@ -245,31 +255,35 @@ fn new_game(id: u32, program: Rc<Program>, texts: Texts) -> Game {
     }
 }
 
+/// A VM made: its thread (the VM's id its number among the game's
+/// threads) gives its globals table, which all its threads share. Ours
+/// if its program is; a VM of ours let go before at that table goes.
 fn on_new_vm(c: &mut Call) -> u64 {
     let program = c.ecx;
     let id = hook::call_fast(c.cpu, ORIGINAL_NEW_VM.load(Ordering::Relaxed), program, 0, &[]);
-    if let Some(p) = PROGRAMS.with(|ps| ps.borrow().get(&program).cloned()) {
-        NEW.with(|n| n.borrow_mut().insert(id, p));
-        log::debug!("jass: VM {id} ours");
+    if id == 0 {
+        return 0;
     }
+    let t = hook::call_fast(c.cpu, THREAD, id, 0, &[]);
+    if t == 0 {
+        return id as u64;
+    }
+    let key = rd(t + 0x285C);
+    let ours = PROGRAMS.with(|ps| ps.borrow().get(&program).cloned());
+    GAMES.with(|g| {
+        let mut g = g.borrow_mut();
+        g.remove(&key);
+        if let Some((p, texts)) = ours {
+            g.insert(key, Rc::new(new_game(p, texts)));
+            log::debug!("jass: VM {id} ours");
+        }
+    });
     id as u64
 }
 
 /// Thread `t`'s VM if it's ours.
 fn game_of(t: u32) -> Option<Rc<Game>> {
-    let key = rd(t + 0x285C);
-    if let Some(g) = GAMES.with(|g| g.borrow().get(&key).cloned()) {
-        return Some(g);
-    }
-    let id = match rd(t + 0x2850) {
-        0 => rd(t + 0x2854),
-        id => id,
-    };
-    let (p, texts) = NEW.with(|n| n.borrow_mut().remove(&id))?;
-    let game = Rc::new(new_game(id, p, texts));
-    GAMES.with(|g| g.borrow_mut().insert(key, game.clone()));
-    log::info!("jass: VM {id} run by wc3-run");
-    Some(game)
+    GAMES.with(|g| g.borrow().get(&rd(t + 0x285C)).cloned())
 }
 
 /// The game's thread running our code.
@@ -568,16 +582,32 @@ fn waiting_number(t: u32) -> Option<u32> {
 fn on_save(c: &mut Call) -> u64 {
     let stream = c.ecx;
     let r = hook::call_fast(c.cpu, ORIGINAL_SAVE.load(Ordering::Relaxed), stream, c.edx, &[]);
-    let games: Vec<(u32, Rc<Game>)> = GAMES.with(|g| g.borrow().iter().map(|(k, g)| (*k, g.clone())).collect());
+    // The VMs the game still has, each by a thread's id (its own if it's
+    // there: a load finds the VM by it), and their threads waiting.
+    let all = threads(c.cpu);
+    let mut ids: HashMap<u32, u32> = HashMap::new();
+    for &t in &all {
+        let id = rd(t + 0x2850);
+        if rd(t + 0x18) == 0 {
+            ids.insert(rd(t + 0x285C), id);
+        } else {
+            ids.entry(rd(t + 0x285C)).or_insert(id);
+        }
+    }
+    let live: HashSet<(u32, u32)> = all.iter().filter_map(|&t| Some((rd(t + 0x285C), waiting_number(t)?))).collect();
+    let games: Vec<(u32, Rc<Game>)> = GAMES.with(|g| {
+        let mut g = g.borrow_mut();
+        g.retain(|k, _| ids.contains_key(k));
+        g.iter().map(|(k, g)| (*k, g.clone())).collect()
+    });
     if games.is_empty() {
         return r as u64;
     }
-    let live: HashSet<(u32, u32)> = threads(c.cpu).into_iter().filter_map(|t| Some((rd(t + 0x285C), waiting_number(t)?))).collect();
     let mut w = Vec::new();
     saved::u32(&mut w, games.len() as u32);
     let mut kept = 0;
     for (key, g) in &games {
-        saved::u32(&mut w, g.id);
+        saved::u32(&mut w, ids[key]);
         saved::u32(&mut w, g.texts.len() as u32);
         for (name, text) in g.texts.iter() {
             saved::bytes(&mut w, name.as_bytes());
@@ -663,7 +693,7 @@ fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
         }
         let texts = Rc::new(texts);
         let program = compiled(&texts)?;
-        let game = new_game(id, program.clone(), texts);
+        let game = new_game(program.clone(), texts);
         game.vm.load(&mut r)?;
         game.next.set(r.u32()?);
         for _ in 0..r.u32()? {

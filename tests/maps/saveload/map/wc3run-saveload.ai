@@ -1,0 +1,14 @@
+// The AI of Player 1 (tests/maps/saveload): a thread that sleeps and
+// counts, its count the player's gold; across a save, its local kept.
+globals
+    integer ticks = 0
+endglobals
+
+function main takes nothing returns nothing
+    local integer step = 3
+    loop
+        call Sleep(0.25)
+        set ticks = ticks + step
+        call SetPlayerState(Player(GetAiPlayer()), PLAYER_STATE_RESOURCE_GOLD, ticks)
+    endloop
+endfunction

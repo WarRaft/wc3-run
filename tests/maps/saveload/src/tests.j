@@ -1,7 +1,8 @@
 // Saving and loading: the game's state carried over whole. At 1 second the
 // map saves itself; at 3 it writes what it has (globals, a hashtable, a
 // unit walking since the start, a timer, a thread asleep across the save,
-// the random generator's next numbers) to Logs\wc3run-saveload-saved.txt.
+// the random generator's next numbers, Player 1's AI counting into its
+// gold: map/wc3run-saveload.ai) to Logs\wc3run-saveload-saved.txt.
 // The save loaded (from the menu: Single Player, Load Saved Game, Load
 // Game; LoadGame from a map started by -loadfile, and -loadfile of a save,
 // don't load in the game itself), the same second writes the same to
@@ -40,6 +41,7 @@ library SaveLoadTests initializer Init
         call Out("walker life", R2SW(GetWidgetLife(walker), 1, 4))
         call Out("clock", R2SW(TimerGetRemaining(clock), 1, 4))
         call Out("asleep", I2S(asleep))
+        call Out("ai gold", I2S(GetPlayerState(Player(1), PLAYER_STATE_RESOURCE_GOLD)))
         call Out("array", I2S(numbers[0]) + " " + I2S(numbers[7]) + " " + I2S(numbers[8190]))
         loop
             exitwhen i >= 20
@@ -95,6 +97,7 @@ library SaveLoadTests initializer Init
         call TimerStart(CreateTimer(), 1.0, false, function Save)
         call TimerStart(CreateTimer(), 3.0, false, function Dump)
         call ExecuteFunc("SaveLoadTests__Sleeper")
+        call StartMeleeAI(Player(1), "wc3run-saveload.ai")
     endfunction
 
 endlibrary

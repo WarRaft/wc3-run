@@ -852,7 +852,10 @@ against replays (never in a game played: its players would desync).
   script; its compiler (0x6F458900: `common.j`, `Blizzard.j`, the map's
   `war3map.j` as name and text pairs) is hooked to compile the texts
   ourselves too (jass-rs's strict JASS, `src/jass/compile.rs`). A VM the
-  game makes of that program (0x6F455760, giving its id) is ours. Every
+  game makes of that program (0x6F455760, giving its id) is ours. A
+  computer player's AI is compiled by the game of `common.j`,
+  `common.ai` and its script (0x6F2DB0F0, a VM each): when the map's
+  script is ours, so is the AI's, compiled by us the same way. Every
   run of the script goes through `Interpret` (0x6F45E9D0, thiscall: the
   thread, a bytecode address, where the value goes, the operations'
   limit): run by name (`config`, `main`, `ExecuteFunc`), a `code` value
@@ -903,30 +906,39 @@ against replays (never in a game played: its players would desync).
   a function ending without `return` gives its type's zero (the game's
   what was last computed); a script we can't compile (vJASS left in, a
   memory hack: an array as a value, a function's name as one) runs on
-  the game's VM, said in the log; `.ai` scripts run on the game's.
+  the game's VM, said in the log (an AI script too); Preload files
+  (`common.j` and a `.pld`, 0x6F3B5310) run on the game's.
 - **Checked**: `cargo test jass::` (the VM on its own, a mock of the
   game); `JASS_SCRIPTS=<common.j and Blizzard.j's folder>
   JASS_MAPS=<war3map.j or maps, :-separated> cargo test --release
   real_scripts -- --nocapture` (183 maps' scripts compile: the game's
-  108 and `../maps`; Edemium's memory hack and NewKa's build refused);
+  108 and `../maps`; Edemium's memory hack and NewKa's build refused;
+  `.ai` files among them compiled after `common.ai`: 199 of the game's
+  206, the 7 left old campaign and demo scripts (unchecked whether the game's compiler
+  takes them): a call with too few arguments, a variable or native that
+  isn't there);
   `tests/maps/jass.sh <game>` (a map's script on ours and the game's
   writes the same: calls, reals, `ForGroup`, `TriggerEvaluate`,
   `ExecuteFunc`, a sleep); the replay `../tools/replays/win-losttemple-ai.w3g`
-  with `WC3RUN_JASS=1 WC3RUN_DESYNC=1`: 2151 turns, every checksum the
-  recorder's; `MODES="original jass" tests/maps/saveload.sh <game>`
-  (the saveload map below on ours: saved with a thread asleep, loaded
-  from the menu, the same as the game's VM before and after).
+  with `WC3RUN_JASS=1 WC3RUN_DESYNC=1` (the map's script and four
+  computers' AI, `human.ai`, `orc.ai`, `elf.ai`, `undead.ai`, on ours):
+  2151 turns, every checksum the recorder's; `MODES="original jass" tests/maps/saveload.sh <game>`
+  (the saveload map below on ours: saved with a thread asleep and an
+  AI's, loaded from the menu, the same as the game's VM before and
+  after).
 
 ## Saving and loading
 
 Saving and loading a game is checked against the game under Wine
 (`tests/maps/saveload.sh`): the map `tests/maps/saveload` saves itself and
 writes its state at 3 s (globals, a hashtable, an array, a unit walking, a
-timer, a thread asleep across the save, the generator's next numbers);
+timer, a thread asleep across the save, the generator's next numbers,
+Player 2's AI counting into its gold: `map/wc3run-saveload.ai`, the map
+melee in `war3map.w3i` so a computer gets an AI);
 its save loaded from the menu (Single Player, Load Saved Game, Load Game:
 the keys S, L, L; under Wine sent by `tests/wine/keys.exe`, built with
 Game.dll's compiler), the same 3 s write it again. Game.dll's own functions,
-ours and Wine's game give the same files. What the game itself does (Wine
+ours, our JASS VM (`WC3RUN_JASS=1`) and Wine's game give the same files. What the game itself does (Wine
 too): the random numbers after a load are a new seed's, a run's not the
 next's; a walking unit is a ten-thousandth off where it was; `LoadGame` from
 a map started by `-loadfile`, and `-loadfile` of a save, don't load.

@@ -303,6 +303,8 @@ fn vjass_refused() {
 
 /// `JASS_SCRIPTS` (a folder with the game's `common.j` and `Blizzard.j`)
 /// and `JASS_MAPS` (`war3map.j` files, `:` between them): each compiled.
+/// An `.ai` among them is compiled as the game compiles AI scripts: after
+/// `common.j` and the folder's `common.ai`.
 #[test]
 fn real_scripts_compile() {
     let (Ok(dir), Ok(maps)) = (std::env::var("JASS_SCRIPTS"), std::env::var("JASS_MAPS")) else { return };
@@ -310,7 +312,7 @@ fn real_scripts_compile() {
     let blizzard = std::fs::read(format!("{dir}/Blizzard.j")).unwrap();
     let (mut ok, mut failed) = (0, Vec::new());
     for map in maps.split(':') {
-        let text = if map.ends_with(".j") {
+        let text = if map.ends_with(".j") || map.to_ascii_lowercase().ends_with(".ai") {
             std::fs::read(map).unwrap()
         } else {
             let Ok(a) = storm_rs::MpqArchive::open(map) else { continue };
@@ -320,7 +322,12 @@ fn real_scripts_compile() {
             }
         };
         let t = std::time::Instant::now();
-        let p = compile(&[Source { name: "common.j", text: &common }, Source { name: "Blizzard.j", text: &blizzard }, Source { name: map, text: &text }]);
+        let p = if map.to_ascii_lowercase().ends_with(".ai") {
+            let ai = std::fs::read(format!("{dir}/common.ai")).unwrap();
+            compile(&[Source { name: "common.j", text: &common }, Source { name: "common.ai", text: &ai }, Source { name: map, text: &text }])
+        } else {
+            compile(&[Source { name: "common.j", text: &common }, Source { name: "Blizzard.j", text: &blizzard }, Source { name: map, text: &text }])
+        };
         match p {
             Ok(p) => {
                 ok += 1;
