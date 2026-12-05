@@ -851,7 +851,9 @@ against replays (never in a game played: its players would desync).
 - **Where it goes in** (Game.dll 1.26a). The game still compiles the
   script; its compiler (0x6F458900: `common.j`, `Blizzard.j`, the map's
   `war3map.j` as name and text pairs) is hooked to compile the texts
-  ourselves too (jass-rs's strict JASS, `src/jass/compile.rs`). A VM the
+  ourselves too (wc3-build's `bytecode::strict`, the one compiler to
+  jass-vm's register bytecode, then jass-vm's verifier: a program that
+  doesn't pass is the game's VM's). A VM the
   game makes of that program (0x6F455760, giving its id) is ours. A
   computer player's AI is compiled by the game of `common.j`,
   `common.ai` and its script (0x6F2DB0F0, a VM each): when the map's
@@ -884,8 +886,8 @@ against replays (never in a game played: its players would desync).
   bytecode's base (in 4-byte steps). After the game's state ours is
   written, in the same stream: `WC3J`, a version, a length, then each VM
   of ours (its id, the script's texts, the globals and arrays, the
-  threads waiting that the game still has: frames with their locals,
-  the stack). A load reads it after the game's (no `WC3J` there: a save
+  threads waiting that the game still has: frames with their
+  registers). A load reads it after the game's (no `WC3J` there: a save
   without ours, run by the game's VM), compiles the texts again and
   finds each VM by its id. A save with ours is run by ours even under
   `WC3RUN_JASS=0` (the game's VM can't go on with our threads); the
@@ -908,10 +910,11 @@ against replays (never in a game played: its players would desync).
   memory hack: an array as a value, a function's name as one) runs on
   the game's VM, said in the log (an AI script too); Preload files
   (`common.j` and a `.pld`, 0x6F3B5310) run on the game's.
-- **Checked**: `cargo test jass::` (the VM on its own, a mock of the
-  game); `JASS_SCRIPTS=<common.j and Blizzard.j's folder>
-  JASS_MAPS=<war3map.j or maps, :-separated> cargo test --release
-  real_scripts -- --nocapture` (183 maps' scripts compile: the game's
+- **Checked**: jass-vm's tests (the VM and its verifier on programs
+  made by hand) and wc3-build's (`bytecode::tests::strict`: JASS
+  compiled and run, a mock of the game); in wc3-build `JASS_SCRIPTS=<common.j,
+  Blizzard.j and common.ai's folder> JASS_MAPS=<war3map.j or .ai files,
+  :-separated> cargo test --release real_scripts -- --nocapture` (183 maps' scripts compile: the game's
   108 and `../maps`; Edemium's memory hack and NewKa's build refused;
   `.ai` files among them compiled after `common.ai`: 199 of the game's
   206, the 7 left old campaign and demo scripts (unchecked whether the game's compiler

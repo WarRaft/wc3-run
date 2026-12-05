@@ -37,7 +37,6 @@
 //!   with ours is run by ours whatever `WC3RUN_JASS` says (the game's VM
 //!   can't go on with our threads); one without by the game's.
 
-use jass_vm::compile::{compile, Source};
 use jass_vm::vm::{Fault, Host, Outcome, Program, Reals, Stop, Thread, Ty, Value, Vm};
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
@@ -91,7 +90,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);
@@ -233,9 +232,12 @@ fn on_compile(c: &mut Call) -> u64 {
 }
 
 fn compiled(texts: &[(String, Vec<u8>)]) -> Result<Rc<Program>, String> {
-    let sources: Vec<Source> = texts.iter().map(|(n, t)| Source { name: n, text: t }).collect();
+    let sources: Vec<(&str, &[u8])> = texts.iter().map(|(n, t)| (n.as_str(), t.as_slice())).collect();
     let t = std::time::Instant::now();
-    let p = compile(&sources)?;
+    // wc3-build's compiler (the one), then the verifier, as a map's
+    // program is.
+    let p = wc3_build::bytecode::strict(&sources)?;
+    jass_vm::verify::program(&p).map_err(|e| format!("not verified: {e}"))?;
     log::debug!("jass: compiled in {:?}", t.elapsed());
     Ok(Rc::new(p))
 }
@@ -365,7 +367,7 @@ impl GameHost<'_> {
             Ty::Str => self.string_of(raw),
             Ty::Handle => Value::Handle(raw),
             Ty::Code => Value::Code(self.game.by_ip.borrow().get(&raw).copied()),
-            Ty::Object => Value::Object(None),
+            Ty::Object(_) => Value::Object(None),
             Ty::Nothing => Value::Unset,
         }
     }
@@ -538,7 +540,9 @@ fn on_interpret(c: &mut Call) -> u64 {
             let code = match &r {
                 Outcome::Limit => 2,
                 Outcome::Aborted => 4,
-                Outcome::Fault(Fault::Unset { .. } | Fault::Null { .. }) => 6,
+                // A value of another kind than its register's (a native
+                // giving one): as a variable read before it's set.
+                Outcome::Fault(Fault::Unset { .. } | Fault::Null { .. } | Fault::Kind { .. }) => 6,
                 _ => 7,
             };
             if code >= 6 {

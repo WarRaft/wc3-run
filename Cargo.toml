@@ -23,6 +23,8 @@ blp = { path = "../blp-rs", default-features = false }
 w3g-rs = { path = "../w3g-rs" }
 # Our JASS VM (src/jass runs it in the game).
 jass-vm = { path = "../jass-vm" }
+# The one JASS compiler (strict JASS of a map, an AI: to jass-vm's bytecode).
+wc3-build = { path = "../wc3-build" }
 storm-rs = { git = "https://github.com/WarRaft/storm-rs", version = "0.1.0" }
 toml = "0.8"
 wgpu = { version = "30", default-features = false, features = ["wgsl"] }

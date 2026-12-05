@@ -901,6 +901,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "doo-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "parser-rs",
+]
+
+[[package]]
 name = "downcast-rs"
 version = "1.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1257,9 +1265,6 @@ dependencies = [
 [[package]]
 name = "jass-vm"
 version = "0.1.0"
-dependencies = [
- "jass-rs",
-]
 
 [[package]]
 name = "jiff"
@@ -2656,6 +2661,13 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
+name = "slk-rs"
+version = "0.1.0"
+dependencies = [
+ "parser-rs",
+]
+
+[[package]]
 name = "smallvec"
 version = "1.16.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3125,11 +3137,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "w3abdhqtu-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "parser-rs",
+ "slk-rs",
+]
+
+[[package]]
+name = "w3c-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "parser-rs",
+]
+
+[[package]]
 name = "w3g-rs"
 version = "0.1.0"
 dependencies = [
  "bni-rs",
  "flate2",
+ "parser-rs",
+]
+
+[[package]]
+name = "w3i-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "parser-rs",
+]
+
+[[package]]
+name = "w3r-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "parser-rs",
+]
+
+[[package]]
+name = "w3s-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
  "parser-rs",
 ]
 
@@ -3329,6 +3382,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "wc3-build"
+version = "0.1.0"
+dependencies = [
+ "doo-rs",
+ "jass-rs",
+ "jass-vm",
+ "parser-rs",
+ "slk-rs",
+ "w3abdhqtu-rs",
+ "w3c-rs",
+ "w3i-rs",
+ "w3r-rs",
+ "w3s-rs",
+ "wtg-rs",
+ "zinc-rs",
+]
+
+[[package]]
 name = "wc3-run"
 version = "0.0.0"
 dependencies = [
@@ -3359,6 +3430,7 @@ dependencies = [
  "symphonia",
  "toml",
  "w3g-rs",
+ "wc3-build",
  "wgpu",
  "windows-sys 0.61.2",
  "winit",
@@ -3909,6 +3981,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "wtg-rs"
+version = "0.1.0"
+dependencies = [
+ "bni-rs",
+ "parser-rs",
 ]
 
 [[package]]

@@ -41,6 +41,28 @@ jobs:
         with: { repository: WarRaft/jass-vm, path: jass-vm }
       - uses: actions/checkout@v7
         with: { repository: WarRaft/zinc-rs, path: zinc-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/wc3-build, path: wc3-build }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/as-rs, path: as-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/doo-rs, path: doo-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/lua-rs, path: lua-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/slk-rs, path: slk-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/w3abdhqtu-rs, path: w3abdhqtu-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/w3c-rs, path: w3c-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/w3i-rs, path: w3i-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/w3r-rs, path: w3r-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/w3s-rs, path: w3s-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/wtg-rs, path: wtg-rs }
       - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
         if: runner.arch == 'ARM64'
       # Linux: ALSA for the sound; fonts for the system's fonts test (CJK,
