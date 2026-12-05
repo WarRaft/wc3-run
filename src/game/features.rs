@@ -72,11 +72,14 @@ const REGISTER_COMMON: u32 = 0x6F3D_4020;
 /// name, the stack its signature; pops 4).
 const REGISTER_NATIVE: u32 = 0x6F45_5110;
 
-/// What a map's `war3map.bni` says: its features, its graphics.
+/// What a map's `war3map.bni` says: its features, its graphics; and its
+/// program for our VM (`war3map.jvm`, wc3-build's of the map's code:
+/// `jass` runs it).
 #[derive(Debug, Default, PartialEq)]
 pub struct Asked {
     pub features: Vec<String>,
     pub graphics: crate::win::d3d8::MapGraphics,
+    pub program: Option<std::sync::Arc<Vec<u8>>>,
 }
 
 /// A map's `war3map.bni` read (as the game reads its tables).
@@ -99,15 +102,27 @@ pub fn parse(text: &[u8]) -> Asked {
         contact_shadows: flag("contact_shadows"),
         contact_shadow_length: number("contact_shadow_length"),
     };
-    Asked { features, graphics }
+    Asked { features, graphics, program: None }
 }
 
 fn map_asks(path: &std::path::Path) -> Asked {
     let Ok(archive) = storm_rs::MpqArchive::open(path) else { return Asked::default() };
-    match archive.read_file("war3map.bni") {
+    let mut asked = match archive.read_file("war3map.bni") {
         Ok(b) => parse(&b),
         Err(_) => Asked::default(),
+    };
+    if asked.features.iter().any(|f| f == "jass") {
+        asked.program = archive.read_file("war3map.jvm").ok().map(std::sync::Arc::new);
     }
+    asked
+}
+
+/// The program of the map being played (`war3map.jvm`), if it has one
+/// and asks for `jass`.
+static PROGRAM: std::sync::Mutex<Option<std::sync::Arc<Vec<u8>>>> = std::sync::Mutex::new(None);
+
+pub fn program() -> Option<std::sync::Arc<Vec<u8>>> {
+    PROGRAM.lock().unwrap().clone()
 }
 
 /// The features of the game being played (what the last start set).
@@ -130,7 +145,8 @@ fn guest_str(s: &str) -> u32 {
 pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
-    let Asked { features: asked, graphics } = map_asks(path);
+    let Asked { features: asked, graphics, program } = map_asks(path);
+    *PROGRAM.lock().unwrap() = program;
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
     crate::win::d3d8::set_map_graphics(&graphics);
     static GRAPHICS: std::sync::Mutex<Option<crate::win::d3d8::MapGraphics>> = std::sync::Mutex::new(None);

@@ -848,10 +848,20 @@ interpreter's hook switched off). `WC3RUN_JASS=0` turns ours off whatever
 the map says; `WC3RUN_JASS=1` turns it on for any map, to check it
 against replays (never in a game played: its players would desync).
 
+- **The map's program.** A map built with `[features] jass=1` (wc3-rs's
+  build) has `war3map.jvm`: its code (jass-vm, vJASS, Zinc ...) compiled
+  by wc3-build to jass-vm's register bytecode, beside the `war3map.j` the
+  game compiles of the same code (its `main` and `config`). Read with
+  the map's `war3map.bni` when the game opens the map, and verified as
+  it's taken (jass-vm's `Program::read`): one that doesn't verify is
+  refused, said in the log, and the map runs on the game's VM. A map
+  asking for `jass` without one (built otherwise) has its `war3map.j`
+  compiled by us, as below.
 - **Where it goes in** (Game.dll 1.26a). The game still compiles the
   script; its compiler (0x6F458900: `common.j`, `Blizzard.j`, the map's
-  `war3map.j` as name and text pairs) is hooked to compile the texts
-  ourselves too (wc3-build's `bytecode::strict`, the one compiler to
+  `war3map.j` as name and text pairs) is hooked: the map's program is
+  `war3map.jvm` if it has one, else the texts are compiled by us too
+  (wc3-build's `bytecode::strict`, the one compiler to
   jass-vm's register bytecode, then jass-vm's verifier: a program that
   doesn't pass is the game's VM's). A VM the
   game makes of that program (0x6F455760, giving its id) is ours. A
@@ -864,12 +874,21 @@ against replays (never in a game played: its players would desync).
   (timers, trigger actions, conditions, `ForGroup`), a global's
   initializer, a sleeping thread going on. Ours takes the address as the
   function whose bytecode starts there (the game's own table of
-  functions, 0x6F45AE80), runs it, and does around it what the game's
+  functions, 0x6F45AE80; a function the game's program hasn't, by its
+  name, as `war3map.jvm`'s with `war3map.j` uglified or a class's
+  method, has an address of ours: the bytecode's base less
+  4 × (2^24 + its index), never run by the game, kept by its saves as
+  any), runs it, and does around it what the game's
   does: the thread current (TLS slot 5) and not, the caller's frame
   let go (or, from a run with arguments, the value written), the codes
   (1 done, 2 limit, 3 slept, 4 aborted, 6 a variable unset, 7 division
   by zero). Arguments come from the frame before the caller's, as the
   game's `FUNCARG` takes them.
+- **`Execute`** (`war3map.jvm`'s `ExecuteFunc("F")` and UjAPI's
+  `ExecuteCode`) is the game's own `ExecuteFunc` (0x6F3D3F30) of the
+  function's name: its lookup by name (0x6F45E8C0, a thread's table)
+  finds a VM of ours' function first, so the function runs as the game
+  runs one, a thread of its own with what the game gives it.
 - **Natives** are called as `CALLNATIVE` calls them: the function the
   game registered (0x6F44EA00), cdecl, a real a pointer to it, a string
   its object in the thread's table (interned once, held), `code` made by
@@ -885,11 +904,11 @@ against replays (never in a game played: its players would desync).
   the script again; a thread's address is saved as its distance from the
   bytecode's base (in 4-byte steps). After the game's state ours is
   written, in the same stream: `WC3J`, a version, a length, then each VM
-  of ours (its id, the script's texts, the globals and arrays, the
+  of ours (its id, its program's `war3map.jvm` or the script's texts, the globals and arrays, the
   threads waiting that the game still has: frames with their
   registers). A load reads it after the game's (no `WC3J` there: a save
   without ours, run by the game's VM), compiles the texts again and
-  finds each VM by its id. A save with ours is run by ours even under
+  finds each VM by its id (`war3map.jvm` read and verified again). A save with ours is run by ours even under
   `WC3RUN_JASS=0` (the game's VM can't go on with our threads); the
   game itself can't load one.
 - **What the game's interpreter does, kept** (its handlers read one by
@@ -934,8 +953,12 @@ against replays (never in a game played: its players would desync).
   its caller goes on; it may wait wherever it's called from, `main`, a
   trigger's action, a timer's callback, though a timer's callback can't
   itself (`TriggerSleepAction` ends it); it has its caller's event
-  responses, after its wait too. What wc3-build's programs do with
-  their `ExecuteFunc`s, jass-vm's `Execute`).
+  responses, after its wait too. Its map has `[features] jass=1` and
+  `uglify=1`: ours runs its `war3map.jvm`, whose functions' names aren't
+  the uglified `war3map.j`'s: `Execute`, code given to the game and run
+  by it, on addresses of ours). `tests/maps/jass` and
+  `tests/maps/saveload` ask for `jass` too: their `war3map.jvm` run, and
+  saved and loaded.
 
 ## Saving and loading
 

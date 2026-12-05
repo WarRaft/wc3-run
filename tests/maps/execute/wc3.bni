@@ -20,6 +20,7 @@ sources=src
 // Another [build] with a name= is another build: debug, release ...
 [build]
 out=build/map.w3x
+uglify=1
 
 // Icons made from pictures (the image viewer's As Icon): their sources' folder,
 // never built into the map; BTN, DISBTN ... made when the map names them.
@@ -31,3 +32,5 @@ source=icons
 // window=1
 
 // What the map asks of wc3-run (war3map.bni in the map built).
+[features]
+jass=1
