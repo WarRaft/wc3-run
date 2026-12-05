@@ -632,10 +632,16 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    SStrCmp, SStrCmpI, SStrCopy, SStrLen, SStrPrintf in Rust (`game/storm.rs`:
    checks of their pointers around the C library's, the null ones left to
    Storm; 30 million calls shadowed, none differing), strncmp's kind
-   comparing no more than they must 20.3 s. `WC3RUN_SKIP=<names>` leaves
-   replacements off, the default ones too. A replay checked in a window
-   the user hides or minimizes stops (the game pauses its single-player
-   games then): not a desync. What's
+   comparing no more than they must 20.3 s; printf's formatting into a
+   buffer of the thread's (no heap: hundreds of thousands of names a
+   second), Game.dll's lookup of a name in its hash tables and its reading
+   of an SLK cell as a value in Rust (`game/names.rs`: around Storm's hash
+   and comparison, now calls between Rust functions; 30 million calls
+   shadowed, none differing) 17.9 s. `WC3RUN_SKIP=<names>` leaves
+   replacements off, the default ones too. A replay checked with
+   `WC3RUN_DESYNC=1` is run with `WC3RUN_ACTIVE=1`: the game pauses its
+   single-player games and replays when its window loses the focus, and a
+   paused replay looks like a stall. What's
    left is the guest's code itself, spread thin (no one place), and the
    run loop between blocks.
 

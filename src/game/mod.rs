@@ -10,6 +10,7 @@
 
 pub mod features;
 mod fields;
+mod names;
 mod storm;
 pub mod glyphs;
 pub mod join;
@@ -47,10 +48,12 @@ pub struct Replacement {
 /// game's reading of BNI is ours (`tables`), its JPEG textures' decoding
 /// (`jpeg`: the library's code emulated was most of a map's loading), its
 /// object fields' lookup (`fields`: a third of a big map's loading, Last
-/// Guards 40 → 30 s), Storm's hash of names (`strings`, SStrHashHT). Each
+/// Guards 40 → 30 s), Storm's hash of names (`strings`, SStrHashHT),
+/// Storm's string functions (`storm`), Game.dll's name lookup and SLK
+/// cell reading (`names`). Each
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -68,6 +71,8 @@ fn all() -> Vec<Replacement> {
         storm::COPY,
         storm::LEN,
         storm::PRINTF,
+        names::FIND,
+        names::VALUE,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,

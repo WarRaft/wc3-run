@@ -9,7 +9,7 @@
 
 use super::Replacement;
 use crate::cpu::{Call, Cpu};
-use crate::win::msvcr80::{bytes, cmp_at, format, put_bytes};
+use crate::win::msvcr80::{bytes, cmp_at, put_bytes, with_format};
 use crate::mem;
 
 fn original(c: &mut Call, name: &str, args: &[u32]) -> u64 {
@@ -73,10 +73,11 @@ fn printf(c: &mut Call) -> u64 {
     if max == 0 {
         return 0;
     }
-    let s = format(bytes(fmt), c.esp + 16);
-    let n = if max == 0x7FFF_FFFF { s.len() } else { s.len().min(max as usize - 1) };
-    put_bytes(dst, &s[..n]);
-    n as u64
+    with_format(bytes(fmt), c.esp + 16, |s| {
+        let n = if max == 0x7FFF_FFFF { s.len() } else { s.len().min(max as usize - 1) };
+        put_bytes(dst, &s[..n]);
+        n as u64
+    })
 }
 
 /// Ours and Storm's on the same strings (sizes, cases, lengths cut).

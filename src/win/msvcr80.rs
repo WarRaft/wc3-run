@@ -198,6 +198,11 @@ fn itoa(v: u64, neg: bool, radix: u32) -> Vec<u8> {
     d
 }
 
+/// `atoi`.
+pub(crate) fn atoi(s: &[u8]) -> u32 {
+    strtol(s, 10, false).0 as u32
+}
+
 /// Reads `printf`'s arguments one after another from guest memory.
 struct Args(u32);
 
@@ -242,8 +247,62 @@ fn fmt_g(v: f64, prec: usize, alt: bool, upper: bool) -> String {
 
 /// `printf`'s formatting, the arguments from `args`.
 pub fn format(fmt: &[u8], args: u32) -> Vec<u8> {
-    let mut a = Args(args);
     let mut out = Vec::new();
+    format_into(fmt, args, &mut out);
+    out
+}
+
+/// [`format`] into this thread's buffer, `f` given the result: no heap
+/// (the game formats hundreds of thousands of names a second as a map
+/// loads).
+pub fn with_format<R>(fmt: &[u8], args: u32, f: impl FnOnce(&[u8]) -> R) -> R {
+    thread_local! {
+        static OUT: std::cell::RefCell<Vec<u8>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    OUT.with(|o| match o.try_borrow_mut() {
+        Ok(mut out) => {
+            out.clear();
+            format_into(fmt, args, &mut out);
+            f(&out)
+        }
+        // Formatting while formatting (a handler calling back): a buffer
+        // of its own.
+        Err(_) => f(&format(fmt, args)),
+    })
+}
+
+/// An integer's digits in `radix` (upper case hex if `upper`), at least
+/// `prec` of them (none for 0 at precision 0): written at the end of
+/// `buf`, the part written returned.
+fn digits(v: u64, radix: u64, upper: bool, prec: Option<usize>, buf: &mut [u8; 96]) -> &[u8] {
+    let mut at = buf.len();
+    if !(v == 0 && prec == Some(0)) {
+        let mut v = v;
+        loop {
+            let d = (v % radix) as u8;
+            at -= 1;
+            buf[at] = match d {
+                0..=9 => b'0' + d,
+                _ if upper => b'A' + d - 10,
+                _ => b'a' + d - 10,
+            };
+            v /= radix;
+            if v == 0 {
+                break;
+            }
+        }
+    }
+    let want = prec.unwrap_or(0).min(buf.len());
+    while buf.len() - at < want {
+        at -= 1;
+        buf[at] = b'0';
+    }
+    &buf[at..]
+}
+
+fn format_into(fmt: &[u8], args: u32, out: &mut Vec<u8>) {
+    let mut a = Args(args);
+    let mut num = [0u8; 96];
     let mut i = 0;
     while i < fmt.len() {
         let c = fmt[i];
@@ -313,19 +372,21 @@ pub fn format(fmt: &[u8], args: u32) -> Vec<u8> {
         }
         let Some(&conv) = fmt.get(i) else { break };
         i += 1;
-        let mut sign = String::new();
-        let body: Vec<u8> = match conv {
+        let mut sign: &[u8] = b"";
+        let one = [0u8; 2];
+        let mut pair = one;
+        let float: String;
+        let body: &[u8] = match conv {
             b'd' | b'i' => {
                 let v = if wide { a.u64() as i64 } else { a.u32() as i32 as i64 };
                 if v < 0 {
-                    sign = "-".into();
+                    sign = b"-";
                 } else if plus {
-                    sign = "+".into();
+                    sign = b"+";
                 } else if space {
-                    sign = " ".into();
+                    sign = b" ";
                 }
-                let d = itoa(v.unsigned_abs(), false, 10);
-                pad_digits(d, prec)
+                digits(v.unsigned_abs(), 10, false, prec, &mut num)
             }
             b'u' | b'x' | b'X' | b'o' => {
                 let v = if wide { a.u64() } else { a.u32() as u64 };
@@ -334,70 +395,74 @@ pub fn format(fmt: &[u8], args: u32) -> Vec<u8> {
                     b'o' => 8,
                     _ => 16,
                 };
-                let mut d = itoa(v, false, radix);
-                if conv == b'X' {
-                    d.make_ascii_uppercase();
-                }
                 if alt && v != 0 && radix == 16 {
-                    sign = if conv == b'X' { "0X".into() } else { "0x".into() };
+                    sign = if conv == b'X' { b"0X" } else { b"0x" };
                 }
-                pad_digits(d, prec)
+                digits(v, radix, conv == b'X', prec, &mut num)
             }
-            b'p' => format!("{:08X}", a.u32()).into_bytes(),
-            b'c' => vec![a.u32() as u8],
+            b'p' => {
+                let d = digits(a.u32() as u64, 16, true, Some(8), &mut num);
+                d
+            }
+            b'c' => {
+                pair[0] = a.u32() as u8;
+                &pair[..1]
+            }
             b's' | b'S' => {
                 let p = a.u32();
-                let mut s = if p == 0 { b"(null)".to_vec() } else { bytes(p).to_vec() };
-                if let Some(n) = prec {
-                    s.truncate(n);
+                let s = if p == 0 { &b"(null)"[..] } else { bytes(p) };
+                match prec {
+                    Some(n) if n < s.len() => &s[..n],
+                    _ => s,
                 }
-                s
             }
             b'f' | b'F' | b'e' | b'E' | b'g' | b'G' => {
                 let v = f64::from_bits(a.u64());
                 let p = prec.unwrap_or(6);
                 if v.is_sign_negative() && !(v == 0.0 && !v.is_sign_negative()) {
-                    sign = "-".into();
+                    sign = b"-";
                 } else if plus {
-                    sign = "+".into();
+                    sign = b"+";
                 } else if space {
-                    sign = " ".into();
+                    sign = b" ";
                 }
                 let v = v.abs();
-                match conv {
+                float = match conv {
                     b'f' | b'F' => format!("{v:.p$}"),
                     b'e' | b'E' => fmt_e(v, p, conv == b'E'),
                     _ => fmt_g(v, p, alt, conv == b'G'),
-                }
-                .into_bytes()
+                };
+                float.as_bytes()
             }
             b'n' => {
                 let p = a.u32();
                 unsafe { mem::write_u32(p, out.len() as u32) };
                 continue;
             }
-            b'%' => vec![b'%'],
-            other => vec![b'%', other],
+            b'%' => b"%",
+            other => {
+                pair = [b'%', other];
+                &pair[..]
+            }
         };
         let len = sign.len() + body.len();
         let numeric = !matches!(conv, b's' | b'S' | b'c' | b'%');
         if len < width && !left {
             if zero && numeric && prec.is_none_or(|_| matches!(conv, b'f' | b'F' | b'e' | b'E' | b'g' | b'G')) {
-                out.extend(sign.bytes());
+                out.extend_from_slice(sign);
                 out.extend(std::iter::repeat_n(b'0', width - len));
             } else {
                 out.extend(std::iter::repeat_n(b' ', width - len));
-                out.extend(sign.bytes());
+                out.extend_from_slice(sign);
             }
         } else {
-            out.extend(sign.bytes());
+            out.extend_from_slice(sign);
         }
-        out.extend(&body);
+        out.extend_from_slice(body);
         if len < width && left {
             out.extend(std::iter::repeat_n(b' ', width - len));
         }
     }
-    out
 }
 
 /// `sscanf`: reads `s` by `fmt`, storing through the pointers from
@@ -535,13 +600,6 @@ pub fn scan(s: &[u8], fmt: &[u8], args: u32) -> i32 {
     n
 }
 
-fn pad_digits(d: Vec<u8>, prec: Option<usize>) -> Vec<u8> {
-    match prec {
-        Some(0) if d == b"0" => Vec::new(),
-        Some(p) if d.len() < p => std::iter::repeat_n(b'0', p - d.len()).chain(d).collect(),
-        _ => d,
-    }
-}
 
 /// Writes a formatted result to a buffer of `cap` bytes as `_snprintf`
 /// does: -1 if it doesn't fit (then no NUL).
@@ -852,7 +910,7 @@ pub fn get(name: &str) -> Imp {
         "isprint" => cdecl(|c| (0x20..0x7F).contains(&c.arg(0)) as u64),
         "iscntrl" => cdecl(|c| (c.arg(0) < 0x20 || c.arg(0) == 0x7F) as u64 * 0x20),
         "_ismbblead" | "_ismbslead" => cdecl(|_| 0),
-        "atoi" | "atol" => cdecl(|c| strtol(&bytes(c.arg(0)), 10, false).0 as u32 as u64),
+        "atoi" | "atol" => cdecl(|c| atoi(bytes(c.arg(0))) as u64),
         "strtol" | "strtoul" => {
             let unsigned = name == "strtoul";
             cdecl(move |c| {
@@ -887,18 +945,20 @@ pub fn get(name: &str) -> Imp {
             })
         }
         "sprintf" => cdecl(|c| {
-            let s = format(&bytes(c.arg(1)), c.esp + 12);
-            put_bytes(c.arg(0), &s);
-            s.len() as u64
+            with_format(bytes(c.arg(1)), c.esp + 12, |s| {
+                put_bytes(c.arg(0), s);
+                s.len() as u64
+            })
         }),
         "vsprintf" => cdecl(|c| {
-            let s = format(&bytes(c.arg(1)), c.arg(2));
-            put_bytes(c.arg(0), &s);
-            s.len() as u64
+            with_format(bytes(c.arg(1)), c.arg(2), |s| {
+                put_bytes(c.arg(0), s);
+                s.len() as u64
+            })
         }),
-        "_snprintf" => cdecl(|c| snprintf(c.arg(0), c.arg(1), &format(&bytes(c.arg(2)), c.esp + 16))),
-        "_vsnprintf" => cdecl(|c| snprintf(c.arg(0), c.arg(1), &format(&bytes(c.arg(2)), c.arg(3)))),
-        "sprintf_s" => cdecl(|c| snprintf(c.arg(0), c.arg(1), &format(&bytes(c.arg(2)), c.esp + 16))),
+        "_snprintf" => cdecl(|c| with_format(bytes(c.arg(2)), c.esp + 16, |s| snprintf(c.arg(0), c.arg(1), s))),
+        "_vsnprintf" => cdecl(|c| with_format(bytes(c.arg(2)), c.arg(3), |s| snprintf(c.arg(0), c.arg(1), s))),
+        "sprintf_s" => cdecl(|c| with_format(bytes(c.arg(2)), c.esp + 16, |s| snprintf(c.arg(0), c.arg(1), s))),
         "sscanf" => cdecl(|c| scan(&bytes(c.arg(0)), &bytes(c.arg(1)), c.esp + 12) as u32 as u64),
         "printf" => cdecl(|c| {
             let s = format(&bytes(c.arg(0)), c.esp + 8);
