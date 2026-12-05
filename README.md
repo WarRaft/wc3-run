@@ -64,7 +64,10 @@ game draws in the host's `NSView` (its pixels: the game's resolution),
 no window of winit's; at each pump the events of AppKit's queue are taken
 (`host/embed.rs`), those over the view given to the game as winit's are
 (the same input functions), the others passed on, so the host's window
-and the views it lays over the game's work on. `win::host::ask_close()`
+and the views it lays over the game's (or beside it) work on. Keys are the
+game's while its view is the window's first responder: a text field of
+the host's clicked takes them (the launcher's chat beside the game), the
+game clicked takes them back. `win::host::ask_close()`
 is the window's close; `win::host::set_muted(true)` the game unheard (it
 plays on: a host hiding it till its map loads); `win::on_exit(f)` what the game's `ExitProcess`
 does instead of ending the process.

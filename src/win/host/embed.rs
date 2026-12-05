@@ -5,7 +5,10 @@
 //! pump (on the main thread, the game's), those over the view given to
 //! the game, the others passed on (the host's window and its other views
 //! work on). Views the host puts above the game's (an overlay: a chat) are
-//! the host's: drawn by AppKit over the game, their events theirs.
+//! the host's: drawn by AppKit over the game, their events theirs. Keys
+//! are the game's while its view is the window's first responder: a field
+//! of the host's (the chat beside the game) clicked takes them, the game
+//! clicked takes them back.
 
 use super::{Pair, Rect, display, focused, input_activates, key, mouse_button, mouse_moved, mouse_wheel};
 use objc2::rc::autoreleasepool;
@@ -129,6 +132,8 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                 match ty {
                     5 | 6 | 7 | 27 if inside || super::BUTTONS.load(Ordering::Relaxed) != 0 => mouse_moved(hwnd, x, y),
                     1 | 3 | 25 if inside => {
+                        // The keys the game's again.
+                        let _: bool = msg_send![vw, makeFirstResponder: v];
                         input_activates(hwnd);
                         super::set_cursor(x, y);
                         mouse_button(hwnd, button, true);
@@ -145,7 +150,10 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                 // bar is dragged.
                 false
             }
-            // Keys: down 10, up 11.
+            // Keys: down 10, up 11 (a key up the game's always: one
+            // pressed in it and let go in a field isn't kept down).
+            10 if !first(vw, v) => false,
+            12 if !first(vw, v) => false,
             10 | 11 => {
                 let flags: usize = msg_send![ev, modifierFlags];
                 let code: u16 = msg_send![ev, keyCode];
@@ -175,6 +183,14 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
             }
             _ => false,
         }
+    }
+}
+
+/// Whether the game's view is its window's first responder.
+unsafe fn first(win: *mut AnyObject, v: *mut AnyObject) -> bool {
+    unsafe {
+        let fr: *mut AnyObject = msg_send![win, firstResponder];
+        fr == v
     }
 }
 
