@@ -1255,6 +1255,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "jass-vm"
+version = "0.1.0"
+dependencies = [
+ "jass-rs",
+]
+
+[[package]]
 name = "jiff"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3337,7 +3344,7 @@ dependencies = [
  "crc32fast",
  "env_logger",
  "iced-x86",
- "jass-rs",
+ "jass-vm",
  "libc",
  "log",
  "memmap2",

@@ -38,6 +38,8 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: WarRaft/jass-rs, path: jass-rs }
       - uses: actions/checkout@v7
+        with: { repository: WarRaft/jass-vm, path: jass-vm }
+      - uses: actions/checkout@v7
         with: { repository: WarRaft/zinc-rs, path: zinc-rs }
       - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
         if: runner.arch == 'ARM64'

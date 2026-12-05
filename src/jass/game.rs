@@ -37,11 +37,11 @@
 //!   with ours is run by ours whatever `WC3RUN_JASS` says (the game's VM
 //!   can't go on with our threads); one without by the game's.
 
-use super::compile::{compile, Source};
-use super::vm::{Fault, Host, Outcome, Program, Reals, Stop, Thread, Ty, Value, Vm};
+use jass_vm::compile::{compile, Source};
+use jass_vm::vm::{Fault, Host, Outcome, Program, Reals, Stop, Thread, Ty, Value, Vm};
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
-use super::vm::saved::{self, Reader};
+use jass_vm::vm::saved::{self, Reader};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -91,7 +91,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);
@@ -350,6 +350,9 @@ impl GameHost<'_> {
             Value::Str(s) => self.string_id(s),
             Value::Handle(h) => *h,
             Value::Code(Some(f)) => self.game.ip.borrow().get(*f as usize).copied().unwrap_or(0),
+            // An object never goes to the game (the compiler gives its
+            // number where an integer goes): its number all the same.
+            Value::Object(o) => o.as_ref().map_or(0, |o| o.number()),
             Value::Code(None) | Value::Unset => 0,
         }
     }
@@ -362,6 +365,7 @@ impl GameHost<'_> {
             Ty::Str => self.string_of(raw),
             Ty::Handle => Value::Handle(raw),
             Ty::Code => Value::Code(self.game.by_ip.borrow().get(&raw).copied()),
+            Ty::Object => Value::Object(None),
             Ty::Nothing => Value::Unset,
         }
     }
@@ -527,7 +531,7 @@ fn on_interpret(c: &mut Call) -> u64 {
             let code = match &r {
                 Outcome::Limit => 2,
                 Outcome::Aborted => 4,
-                Outcome::Fault(Fault::Unset { .. }) => 6,
+                Outcome::Fault(Fault::Unset { .. } | Fault::Null { .. }) => 6,
                 _ => 7,
             };
             if code >= 6 {
@@ -613,16 +617,14 @@ fn on_save(c: &mut Call) -> u64 {
             saved::bytes(&mut w, name.as_bytes());
             saved::bytes(&mut w, text);
         }
-        g.vm.save(&mut w);
         saved::u32(&mut w, g.next.get());
         let mut waiting = g.waiting.borrow_mut();
         // Those the game let go (a thread made again) go too.
         waiting.retain(|n, _| live.contains(&(*key, *n)));
-        saved::u32(&mut w, waiting.len() as u32);
-        for (n, th) in waiting.iter() {
-            saved::u32(&mut w, *n);
-            th.save(&mut w);
-        }
+        let (numbers, threads): (Vec<u32>, Vec<&Thread>) = waiting.iter().map(|(n, t)| (*n, t)).unzip();
+        saved::u32(&mut w, numbers.len() as u32);
+        numbers.iter().for_each(|&n| saved::u32(&mut w, n));
+        g.vm.save(&threads, &mut w);
         kept += waiting.len();
     }
     let len = w.len() as u32;
@@ -694,14 +696,14 @@ fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
         let texts = Rc::new(texts);
         let program = compiled(&texts)?;
         let game = new_game(program.clone(), texts);
-        game.vm.load(&mut r)?;
         game.next.set(r.u32()?);
-        for _ in 0..r.u32()? {
-            let n = r.u32()?;
-            let th = Thread::load(&mut r, &program)?;
-            game.waiting.borrow_mut().insert(n, th);
-            waiting += 1;
+        let numbers = (0..r.u32()?).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;
+        let threads = game.vm.load(&mut r)?;
+        if threads.len() != numbers.len() {
+            return Err("the threads waiting aren't those saved".into());
         }
+        waiting += threads.len();
+        game.waiting.borrow_mut().extend(numbers.into_iter().zip(threads));
         let key = *ids.get(&id).ok_or(format!("the game has no VM {id}"))?;
         GAMES.with(|g| g.borrow_mut().insert(key, Rc::new(game)));
     }
