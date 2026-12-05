@@ -1247,6 +1247,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jass-rs"
+version = "0.1.0"
+dependencies = [
+ "parser-rs",
+ "zinc-rs",
+]
+
+[[package]]
 name = "jiff"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3329,6 +3337,7 @@ dependencies = [
  "crc32fast",
  "env_logger",
  "iced-x86",
+ "jass-rs",
  "libc",
  "log",
  "memmap2",
@@ -3989,6 +3998,13 @@ name = "zeroize"
 version = "1.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+
+[[package]]
+name = "zinc-rs"
+version = "0.1.0"
+dependencies = [
+ "parser-rs",
+]
 
 [[package]]
 name = "zlib-rs"

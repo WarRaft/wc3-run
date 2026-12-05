@@ -839,6 +839,68 @@ Zinc as they are, structs real objects; its state in saves), later a
 language of our own on it. The plan and what's decided: wc3-rs's README,
 "Running the script ourselves".
 
+## Our JASS VM
+
+A map asking for it (`jass=1` in its project's `[features]`, built into
+`war3map.bni`) has its script run by our VM (`src/jass`), not the
+game's; a map that doesn't ask is run by the game's, untouched (the
+interpreter's hook switched off). `WC3RUN_JASS=0` turns ours off whatever
+the map says; `WC3RUN_JASS=1` turns it on for any map, to check it
+against replays (never in a game played: its players would desync).
+
+- **Where it goes in** (Game.dll 1.26a). The game still compiles the
+  script; its compiler (0x6F458900: `common.j`, `Blizzard.j`, the map's
+  `war3map.j` as name and text pairs) is hooked to compile the texts
+  ourselves too (jass-rs's strict JASS, `src/jass/compile.rs`). A VM the
+  game makes of that program (0x6F455760, giving its id) is ours. Every
+  run of the script goes through `Interpret` (0x6F45E9D0, thiscall: the
+  thread, a bytecode address, where the value goes, the operations'
+  limit): run by name (`config`, `main`, `ExecuteFunc`), a `code` value
+  (timers, trigger actions, conditions, `ForGroup`), a global's
+  initializer, a sleeping thread going on. Ours takes the address as the
+  function whose bytecode starts there (the game's own table of
+  functions, 0x6F45AE80), runs it, and does around it what the game's
+  does: the thread current (TLS slot 5) and not, the caller's frame
+  let go (or, from a run with arguments, the value written), the codes
+  (1 done, 2 limit, 3 slept, 4 aborted, 6 a variable unset, 7 division
+  by zero). Arguments come from the frame before the caller's, as the
+  game's `FUNCARG` takes them.
+- **Natives** are called as `CALLNATIVE` calls them: the function the
+  game registered (0x6F44EA00), cdecl, a real a pointer to it, a string
+  its object in the thread's table (interned once, held), `code` made by
+  the game's own of the function's bytecode address; a real back as its
+  bits in EAX. After a native the thread's sleep (+0x34) and abort
+  (+0x3C) flags decide: a thread that sleeps is kept whole (its frames,
+  its stack) and goes on when the game runs it again.
+- **What the game's interpreter does, kept** (its handlers read one by
+  one): integers wrap; reals the game's softfloat; `==` of reals a
+  difference under 0.001, `!=` their bits; a division by zero (an integer
+  or a real) ends the thread; a variable read before it's set ends it;
+  `not` is "not above zero"; `and`/`or` stop early; arrays of 8192, past
+  them read as zero and not set; handles held by variables (set: the old
+  let go, the new held, when they differ) and parameters let go when a
+  function returns, locals not (the game's leak). A global's change is
+  told on (TriggerRegisterVariableEvent's callback). `debug` statements
+  aren't run.
+- **Not the game's, on purpose or not yet**: the operations' limit
+  counts our operations (close to the game's: one a value moved or
+  computed); `i32::MIN / -1` wraps (the game's `idiv` faults);
+  a function ending without `return` gives its type's zero (the game's
+  what was last computed); a script we can't compile (vJASS left in, a
+  memory hack: an array as a value, a function's name as one) runs on
+  the game's VM, said in the log; `.ai` scripts run on the game's; a
+  save with one of our threads waiting can't be loaded.
+- **Checked**: `cargo test jass::` (the VM on its own, a mock of the
+  game); `JASS_SCRIPTS=<common.j and Blizzard.j's folder>
+  JASS_MAPS=<war3map.j or maps, :-separated> cargo test --release
+  real_scripts -- --nocapture` (183 maps' scripts compile: the game's
+  108 and `../maps`; Edemium's memory hack and NewKa's build refused);
+  `tests/maps/jass.sh <game>` (a map's script on ours and the game's
+  writes the same: calls, reals, `ForGroup`, `TriggerEvaluate`,
+  `ExecuteFunc`, a sleep); the replay `../tools/replays/win-losttemple-ai.w3g`
+  with `WC3RUN_JASS=1 WC3RUN_DESYNC=1`: 2151 turns, every checksum the
+  recorder's.
+
 ## Saving and loading
 
 Saving and loading a game is checked against the game under Wine

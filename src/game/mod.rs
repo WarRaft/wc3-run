@@ -302,6 +302,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }
     *FAILED.lock().unwrap() = failed;
     features::install(cpu);
+    crate::jass::game::install(cpu);
     stages::install(cpu);
     view::install(cpu);
     typing::install(cpu);

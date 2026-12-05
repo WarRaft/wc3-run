@@ -21,6 +21,8 @@ bni-rs = { path = "../bni-rs" }
 # BLP textures; its `ijl` decodes the game's JPEG mips as ijl15.dll does.
 blp = { path = "../blp-rs", default-features = false }
 w3g-rs = { path = "../w3g-rs" }
+# The map's script read (strict JASS) for our VM (src/jass).
+jass-rs = { path = "../jass-rs" }
 storm-rs = { git = "https://github.com/WarRaft/storm-rs", version = "0.1.0" }
 toml = "0.8"
 wgpu = { version = "30", default-features = false, features = ["wgsl"] }

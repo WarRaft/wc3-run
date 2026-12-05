@@ -53,6 +53,12 @@ pub const FEATURES: &[Feature] = &[
         natives: &[Native { name: "WC3RunVersion", signature: "()I", handler: version }],
     },
     Feature {
+        name: "jass",
+        about: "the map's script run by wc3-run's VM, not the game's (src/jass; WC3RUN_JASS=0 turns it off)",
+        replacements: &[],
+        natives: &[],
+    },
+    Feature {
         name: "replacements",
         about: "every faithful replacement on (the original's behaviour: for speed, and to try them)",
         replacements: &["*"],
