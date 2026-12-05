@@ -925,7 +925,14 @@ against replays (never in a game played: its players would desync).
   2151 turns, every checksum the recorder's; `MODES="original jass" tests/maps/saveload.sh <game>`
   (the saveload map below on ours: saved with a thread asleep and an
   AI's, loaded from the menu, the same as the game's VM before and
-  after).
+  after);
+  `tests/maps/execute.sh <game>` (how the game runs `ExecuteFunc`, the
+  same on ours: a thread of its own, synchronous till it waits, then
+  its caller goes on; it may wait wherever it's called from, `main`, a
+  trigger's action, a timer's callback, though a timer's callback can't
+  itself (`TriggerSleepAction` ends it); it has its caller's event
+  responses, after its wait too. What wc3-build's programs do with
+  their `ExecuteFunc`s, jass-vm's `Execute`).
 
 ## Saving and loading
 

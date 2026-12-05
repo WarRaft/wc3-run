@@ -372,6 +372,13 @@ impl GameHost<'_> {
 }
 
 impl Host for GameHost<'_> {
+    /// Only a program of wc3-build's has `Execute` (a map's `war3map.jvm`),
+    /// which isn't run yet: the game's `war3map.j` compiled here has none.
+    fn execute(&mut self, vm: &Vm, f: u32) -> Result<(), Stop> {
+        log::error!("jass: Execute of {} in a program compiled of JASS, which has none", vm.program.functions[f as usize].name);
+        Err(Stop::Abort)
+    }
+
     fn native(&mut self, vm: &Vm, n: u32, args: Vec<Value>) -> Result<Value, Stop> {
         let native = &vm.program.natives[n as usize];
         let found = self.game.natives.borrow()[n as usize];
