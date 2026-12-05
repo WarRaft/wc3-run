@@ -398,11 +398,10 @@ fn imp(name: &str) -> Imp {
                     // WC3RUN_UDP_PORT=6113: this client's UDP 6112 elsewhere, so
                     // a second client on the same machine gets the replies to it
                     // (on one port, a reply goes to one of the two).
-                    if bind && u16::from_be(a.port) == 6112 && net::get_int(f, SOL_SOCKET, SO_TYPE).is_ok_and(|t| t == SOCK_DGRAM) {
-                        if let Some(p) = std::env::var("WC3RUN_UDP_PORT").ok().and_then(|v| v.parse::<u16>().ok()) {
+                    if bind && u16::from_be(a.port) == 6112 && net::get_int(f, SOL_SOCKET, SO_TYPE).is_ok_and(|t| t == SOCK_DGRAM)
+                        && let Some(p) = std::env::var("WC3RUN_UDP_PORT").ok().and_then(|v| v.parse::<u16>().ok()) {
                             a.port = p.to_be();
                         }
-                    }
                     let r = if bind { net::bind(f, &a) } else { net::connect(f, &a) };
                     log::debug!("{} {} = {}", if bind { "bind" } else { "connect" }, a.show(), r.is_ok());
                     r.map(|_| 0u64)

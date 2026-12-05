@@ -401,8 +401,8 @@ fn format_into(fmt: &[u8], args: u32, out: &mut Vec<u8>) {
                 digits(v, radix, conv == b'X', prec, &mut num)
             }
             b'p' => {
-                let d = digits(a.u32() as u64, 16, true, Some(8), &mut num);
-                d
+                
+                (digits(a.u32() as u64, 16, true, Some(8), &mut num)) as _
             }
             b'c' => {
                 pair[0] = a.u32() as u8;
@@ -419,7 +419,7 @@ fn format_into(fmt: &[u8], args: u32, out: &mut Vec<u8>) {
             b'f' | b'F' | b'e' | b'E' | b'g' | b'G' => {
                 let v = f64::from_bits(a.u64());
                 let p = prec.unwrap_or(6);
-                if v.is_sign_negative() && !(v == 0.0 && !v.is_sign_negative()) {
+                if v.is_sign_negative() {
                     sign = b"-";
                 } else if plus {
                     sign = b"+";
@@ -797,7 +797,7 @@ pub fn get(name: &str) -> Imp {
         // Strings
         "strlen" => cdecl(|c| bytes(c.arg(0)).len() as u64),
         "strcpy" => cdecl(|c| {
-            put_bytes(c.arg(0), &bytes(c.arg(1)));
+            put_bytes(c.arg(0), bytes(c.arg(1)));
             c.arg(0) as u64
         }),
         "strcpy_s" => cdecl(|c| {
@@ -808,7 +808,7 @@ pub fn get(name: &str) -> Imp {
                 }
                 return 34;
             }
-            put_bytes(c.arg(0), &s);
+            put_bytes(c.arg(0), s);
             0
         }),
         "strncpy" => cdecl(|c| {
@@ -819,7 +819,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "strcat" => cdecl(|c| {
             let d = bytes(c.arg(0)).len() as u32;
-            put_bytes(c.arg(0) + d, &bytes(c.arg(1)));
+            put_bytes(c.arg(0) + d, bytes(c.arg(1)));
             c.arg(0) as u64
         }),
         "strcat_s" => cdecl(|c| {
@@ -828,7 +828,7 @@ pub fn get(name: &str) -> Imp {
             if d + s.len() as u32 >= c.arg(1) {
                 return 34;
             }
-            put_bytes(c.arg(0) + d, &s);
+            put_bytes(c.arg(0) + d, s);
             0
         }),
         "strncat" => cdecl(|c| {
@@ -888,7 +888,7 @@ pub fn get(name: &str) -> Imp {
         "_strdup" => cdecl(|c| {
             let s = bytes(c.arg(0));
             let a = heap::alloc(s.len() as u32 + 1);
-            put_bytes(a, &s);
+            put_bytes(a, s);
             a as u64
         }),
         "toupper" | "_toupper" => cdecl(|c| {
@@ -915,7 +915,7 @@ pub fn get(name: &str) -> Imp {
             let unsigned = name == "strtoul";
             cdecl(move |c| {
                 let s = bytes(c.arg(0));
-                let (v, n) = strtol(&s, c.arg(2), unsigned);
+                let (v, n) = strtol(s, c.arg(2), unsigned);
                 if c.arg(1) != 0 {
                     unsafe { mem::write_u32(c.arg(1), c.arg(0) + n as u32) };
                 }
@@ -923,11 +923,11 @@ pub fn get(name: &str) -> Imp {
             })
         }
         "atof" => cdecl(|c| {
-            x87::push(strtod(&bytes(c.arg(0))).0);
+            x87::push(strtod(bytes(c.arg(0))).0);
             0
         }),
         "strtod" => cdecl(|c| {
-            let (v, n) = strtod(&bytes(c.arg(0)));
+            let (v, n) = strtod(bytes(c.arg(0)));
             if c.arg(1) != 0 {
                 unsafe { mem::write_u32(c.arg(1), c.arg(0) + n as u32) };
             }
@@ -959,9 +959,9 @@ pub fn get(name: &str) -> Imp {
         "_snprintf" => cdecl(|c| with_format(bytes(c.arg(2)), c.esp + 16, |s| snprintf(c.arg(0), c.arg(1), s))),
         "_vsnprintf" => cdecl(|c| with_format(bytes(c.arg(2)), c.arg(3), |s| snprintf(c.arg(0), c.arg(1), s))),
         "sprintf_s" => cdecl(|c| with_format(bytes(c.arg(2)), c.esp + 16, |s| snprintf(c.arg(0), c.arg(1), s))),
-        "sscanf" => cdecl(|c| scan(&bytes(c.arg(0)), &bytes(c.arg(1)), c.esp + 12) as u32 as u64),
+        "sscanf" => cdecl(|c| scan(bytes(c.arg(0)), bytes(c.arg(1)), c.esp + 12) as u32 as u64),
         "printf" => cdecl(|c| {
-            let s = format(&bytes(c.arg(0)), c.esp + 8);
+            let s = format(bytes(c.arg(0)), c.esp + 8);
             log::info!("guest: {}", String::from_utf8_lossy(&s).trim_end());
             s.len() as u64
         }),

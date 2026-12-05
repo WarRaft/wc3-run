@@ -186,7 +186,7 @@ fn register_native(cpu: &mut dyn Cpu, n: &Native) {
         Some(x) => x,
         None => {
             let h = n.handler;
-            let Ok(f) = cpu.thunk(0, std::sync::Arc::new(move |c| h(c))) else { return };
+            let Ok(f) = cpu.thunk(0, std::sync::Arc::new(h)) else { return };
             let x = (f, guest_str(n.name), guest_str(n.signature));
             THUNKS.lock().unwrap().push((n.name, x.0, x.1, x.2));
             x

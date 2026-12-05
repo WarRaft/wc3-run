@@ -144,18 +144,17 @@ pub fn find(pattern: &str) -> Find {
     // Windows lists a folder's "." and ".." first (a folder in a drive's
     // root too, but for the root itself), when the pattern takes them.
     let dir_host = host(dir);
-    if dir.len() > 3 {
-        if let Ok(m) = fs::metadata(&dir_host) {
+    if dir.len() > 3
+        && let Ok(m) = fs::metadata(&dir_host) {
             for dot in ["..", "."] {
                 if glob(pat.as_bytes(), dot.as_bytes()) {
                     left.push((dot.to_string(), m.clone()));
                 }
             }
         }
-    }
     let n = left.len();
     let dots = left.split_off(n - left.iter().rev().take_while(|e| e.0.starts_with('.') && e.0.len() <= 2).count());
-    left.sort_by(|a, b| b.0.to_ascii_lowercase().cmp(&a.0.to_ascii_lowercase()));
+    left.sort_by_key(|e| std::cmp::Reverse(e.0.to_ascii_lowercase()));
     left.extend(dots);
     Find { left }
 }

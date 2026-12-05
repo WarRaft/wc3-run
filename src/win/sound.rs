@@ -78,9 +78,9 @@ fn frame(d: &mut Device, done: &mpsc::Sender<Option<u32>>, out: &mut [f32; 2]) -
             continue;
         }
         let p = data as usize + d.at;
-        for c in 0..2 {
+        for (c, o) in out.iter_mut().enumerate().take(2) {
             let ch = c.min(d.format.channels as usize - 1);
-            out[c] = unsafe {
+            *o = unsafe {
                 if bytes == 1 {
                     (*((p + ch) as *const u8) as f32 - 128.0) / 128.0
                 } else {
@@ -223,7 +223,7 @@ pub fn get(name: &str) -> Imp {
                 let mut n = 0u64;
                 while let Ok(Some(hdr)) = done_rx.recv() {
                     n += 1;
-                    if n % 200 == 0 {
+                    if n.is_multiple_of(200) {
                         log::debug!("waveOut {hwo:#x}: {n} buffers played");
                     }
                     set_flags(hdr, flags(hdr) & !WHDR_INQUEUE | WHDR_DONE);

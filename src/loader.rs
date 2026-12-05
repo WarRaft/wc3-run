@@ -53,13 +53,11 @@ pub fn load(cpu: &mut dyn Cpu, name: &str, at_start: bool) -> Result<Option<u32>
         // A path (`C:\Warcraft III\redist\miles\Mp3dec.asi`): that file.
         if name.contains(['\\', '/']) {
             let p = crate::win::fs::host(name);
-            if p.is_file() {
-                if let Some(d) = p.parent() {
-                    if !l.dirs.iter().any(|x| x == d) {
+            if p.is_file()
+                && let Some(d) = p.parent()
+                    && !l.dirs.iter().any(|x| x == d) {
                         l.dirs.push(d.to_path_buf());
                     }
-                }
-            }
         }
         l.load(cpu, &file_name(name), &mut inits)?
     };

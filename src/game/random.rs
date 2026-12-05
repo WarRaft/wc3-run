@@ -60,7 +60,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     for i in 0..n {
         let (v, o) = (rand(), rand());
         // Offsets the game can have: multiples of 4 within each part.
-        let o = ((o >> 24) % 47 * 4) << 24 | ((o >> 16 & 0xFF) % 53 * 4) << 16 | ((o >> 8 & 0xFF) % 59 * 4) << 8 | (o & 0xFF) % 61 * 4;
+        let o = ((o >> 24) % 47 * 4) << 24 | ((o >> 16 & 0xFF) % 53 * 4) << 16 | ((o >> 8 & 0xFF) % 59 * 4) << 8 | ((o & 0xFF) % 61 * 4);
         unsafe {
             mem::write_u32(state, v);
             mem::write_u32(state + 4, o);

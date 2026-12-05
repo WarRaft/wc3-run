@@ -95,7 +95,7 @@ fn random_next_is_the_matched_one() {
         // Offsets the game keeps (each a multiple of 4 below its part's
         // length) and any (the arithmetic of the corrections either way).
         let o = if i % 2 == 0 {
-            ((r >> 32) as u32 >> 24) % 47 * 4 << 24 | ((r >> 40) as u32 & 0xFF) % 53 * 4 << 16 | ((r >> 48) as u32 & 0xFF) % 59 * 4 << 8 | ((r >> 56) as u32) % 61 * 4
+            (((r >> 32) as u32 >> 24) % 47 * 4) << 24 | (((r >> 40) as u32 & 0xFF) % 53 * 4) << 16 | (((r >> 48) as u32 & 0xFF) % 59 * 4) << 8 | (((r >> 56) as u32) % 61 * 4)
         } else {
             (r >> 32) as u32 & 0xFCFC_FCFC & 0xBCD4_ECF4
         };

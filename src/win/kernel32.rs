@@ -660,11 +660,10 @@ pub fn get(name: &str) -> Imp {
                 5 => o.truncate(true),                 // TRUNCATE_EXISTING
                 _ => &mut o,                           // OPEN_EXISTING
             };
-            if write && disposition != 3 {
-                if let Some(p) = path.parent() {
+            if write && disposition != 3
+                && let Some(p) = path.parent() {
                     let _ = std::fs::create_dir_all(p);
                 }
-            }
             match o.open(&path) {
                 Ok(f) => {
                     log::debug!("CreateFile({name}) → {}", path.display());
@@ -720,11 +719,10 @@ pub fn get(name: &str) -> Imp {
             let data = unsafe { mem::slice(c.arg(1), c.arg(2)) };
             // WC3RUN_STACK_ON=<part of a name>: who writes it (the return
             // addresses in the game's code on the guest's stack).
-            if let (Ok(want), Some(f)) = (std::env::var("WC3RUN_STACK_ON"), sync::file(c.arg(0))) {
-                if f.lock().unwrap().name.to_ascii_lowercase().contains(&want.to_ascii_lowercase()) {
+            if let (Ok(want), Some(f)) = (std::env::var("WC3RUN_STACK_ON"), sync::file(c.arg(0)))
+                && f.lock().unwrap().name.to_ascii_lowercase().contains(&want.to_ascii_lowercase()) {
                     log::info!("WriteFile {} bytes to {}: {}", data.len(), f.lock().unwrap().name, super::guest_stack(c.esp, 200).join(" "));
                 }
-            }
             let ov = c.arg(4);
             let n = match sync::file(c.arg(0)) {
                 Some(f) => {

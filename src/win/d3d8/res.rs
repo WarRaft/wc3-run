@@ -314,11 +314,10 @@ pub fn surface(cpu: &mut dyn Cpu, s: Surface) -> u32 {
             .flatten();
             if let Some(((t, lv), fmt)) = r {
                 with(t, |o| {
-                    if let Obj::Texture(t) = o {
-                        if let Some(l) = t.levels.get(lv) {
+                    if let Obj::Texture(t) = o
+                        && let Some(l) = t.levels.get(lv) {
                             lock_rect(l, fmt, c.arg(1), c.arg(2));
                         }
-                    }
                 });
             }
             D3D_OK

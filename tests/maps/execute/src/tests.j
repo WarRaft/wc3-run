@@ -14,9 +14,9 @@ library ExecuteTests initializer Init
     endfunction
 
     function Execute_Main takes nothing returns nothing
-        call Line("main: executed, before its wait")
+        call Line("main: executed, before its wait, trigger " + I2S(GetHandleId(GetTriggeringTrigger())))
         call TriggerSleepAction(0.5)
-        call Line("main: executed, after its wait")
+        call Line("main: executed, after its wait, trigger " + I2S(GetHandleId(GetTriggeringTrigger())))
     endfunction
 
     function Execute_Action takes nothing returns nothing
@@ -26,17 +26,17 @@ library ExecuteTests initializer Init
     endfunction
 
     function Execute_Timer takes nothing returns nothing
-        call Line("timer: executed, expired timer " + I2S(GetHandleId(GetExpiredTimer())))
+        call Line("timer: executed, expired timer " + I2S(GetHandleId(GetExpiredTimer())) + " trigger " + I2S(GetHandleId(GetTriggeringTrigger())))
         call TriggerSleepAction(0.5)
         call Line("timer: executed, after its wait, expired timer " + I2S(GetHandleId(GetExpiredTimer())))
     endfunction
 
     function Execute_Nested takes nothing returns nothing
-        call Line("nested: inner")
+        call Line("nested: inner, trigger " + I2S(GetHandleId(GetTriggeringTrigger())))
     endfunction
 
     function Execute_Outer takes nothing returns nothing
-        call Line("nested: outer, before")
+        call Line("nested: outer, before, trigger " + I2S(GetHandleId(GetTriggeringTrigger())))
         call ExecuteFunc("Execute_Nested")
         call Line("nested: outer, after")
     endfunction
@@ -50,7 +50,7 @@ library ExecuteTests initializer Init
     endfunction
 
     private function OnTimer takes nothing returns nothing
-        call Line("timer: expired timer " + I2S(GetHandleId(GetExpiredTimer())))
+        call Line("timer: expired timer " + I2S(GetHandleId(GetExpiredTimer())) + " trigger " + I2S(GetHandleId(GetTriggeringTrigger())))
         call ExecuteFunc("Execute_Timer")
         call Line("timer: after ExecuteFunc")
         call TriggerSleepAction(0.2)

@@ -87,12 +87,11 @@ pub fn natives(pe_bytes: &[u8], pe: &crate::pe::Pe) -> Vec<Symbol> {
     let u = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
     let mut i = 0;
     while i + 20 <= b.len() {
-        if b[i] == 0x68 && b[i + 5] == 0xBA && b[i + 10] == 0xB9 && b[i + 15] == 0xE8 {
-            if let Some(site) = va_of(i) {
+        if b[i] == 0x68 && b[i + 5] == 0xBA && b[i + 10] == 0xB9 && b[i + 15] == 0xE8
+            && let Some(site) = va_of(i) {
                 let target = site.wrapping_add(20).wrapping_add(u(i + 16));
                 hits.push((site, u(i + 1), u(i + 6), u(i + 11), target));
             }
-        }
         i += 1;
     }
     // The register function: the call the most of these go to.

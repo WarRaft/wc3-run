@@ -167,6 +167,6 @@ fn direct3d8() -> Vec<Method> {
             D3D_OK
         })),
         ("GetAdapterMonitor", 2, m(|_| 0x1)),
-        ("CreateDevice", 7, m(|c| device::create(c))),
+        ("CreateDevice", 7, m(device::create)),
     ]
 }

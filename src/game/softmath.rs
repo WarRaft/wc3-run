@@ -46,7 +46,7 @@ pub(super) fn fcom(st0: u32, st1: u32) -> u32 {
 
 /// `jp`: the bits tested even.
 pub(super) fn parity_even(v: u32) -> bool {
-    v.count_ones() % 2 == 0
+    v.count_ones().is_multiple_of(2)
 }
 
 pub(super) fn negative_nonzero(v: u32) -> bool {
@@ -147,7 +147,7 @@ fn arc_middle(xv: u32, negate: bool, offset: u32) -> u32 {
         let e = arc_table(1024 - i);
         (arc_table(1023 - i).wrapping_sub(e), 0x6487_ED51u32.wrapping_sub(e))
     };
-    let hi = (d as u64 * step as u64 >> 32) as u32;
+    let hi = ((d as u64 * step as u64) >> 32) as u32;
     let f = from_int(base.wrapping_sub(hi).wrapping_sub(offset));
     if f & 0x7F80_0000 != 0 { f.wrapping_sub(0x0E80_0000) } else { f }
 }
@@ -161,7 +161,7 @@ fn arc_edge(a: u32) -> u32 {
     let i = (8 * z).wrapping_sub(0x78) | m >> 28;
     let t0 = rd(ARC_EDGE_TABLE + 4 * i);
     let d = t0.wrapping_sub(rd(ARC_EDGE_TABLE + 4 * i + 4));
-    let hi = (d as u64 * (m << 4) as u64 >> 32) as u32;
+    let hi = ((d as u64 * (m << 4) as u64) >> 32) as u32;
     let f = from_int(t0.wrapping_sub(hi));
     if f & 0x7F80_0000 != 0 { f.wrapping_sub(0x1100_0000) } else { f }
 }

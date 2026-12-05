@@ -333,6 +333,8 @@ pub fn from_bcd(b: &[u8]) -> f64 {
 
 /// An integral value as a packed BCD (`fbstp`); past 18 digits (or a NaN)
 /// the BCD indefinite.
+// `!(x < y)`: a NaN too (the x87 stores the indefinite).
+#[allow(clippy::neg_cmp_op_on_partial_ord)]
 pub fn to_bcd(r: f64) -> [u8; 10] {
     let mut b = [0u8; 10];
     if !(r.abs() < 1e18) {

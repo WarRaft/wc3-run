@@ -347,12 +347,11 @@ fn pump_after(gap: Duration) {
                 #[cfg(not(target_os = "macos"))]
                 None => {}
             }
-            if QUIT.swap(false, Ordering::Relaxed) {
-                if let Some(hwnd) = h.app.windows.keys().min().copied().or(Some(SHOWN.load(Ordering::Relaxed)).filter(|&w| w != 0)) {
+            if QUIT.swap(false, Ordering::Relaxed)
+                && let Some(hwnd) = h.app.windows.keys().min().copied().or(Some(SHOWN.load(Ordering::Relaxed)).filter(|&w| w != 0)) {
                     log::info!("quit asked: the game's window closed");
                     window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
                 }
-            }
         }
     });
     // From the turn's end: the game's own time between frames counts, not
@@ -400,11 +399,10 @@ pub fn create_window(hwnd: u32, w: u32, h: u32, title: &str) {
 
 pub fn destroy_window(hwnd: u32) {
     HOST.with_borrow_mut(|x| {
-        if let Some(x) = x {
-            if let Some(w) = x.app.windows.remove(&hwnd) {
+        if let Some(x) = x
+            && let Some(w) = x.app.windows.remove(&hwnd) {
                 x.app.ids.remove(&w.id());
             }
-        }
     });
 }
 
@@ -706,7 +704,7 @@ fn fps(frame: u64) {
 /// `WC3RUN_SHOT=<file.bmp>`: frame 100 (or `WC3RUN_SHOT_FRAME`) written
 /// there (debugging); and every 100th frame counted in the log.
 fn shot(frame: u64) {
-    if frame % 100 == 0 {
+    if frame.is_multiple_of(100) {
         log::info!("frame {frame}");
     }
     script(frame);
@@ -846,13 +844,12 @@ fn key(hwnd: u32, k: u32, pressed: bool, text: Option<&str>) {
         (false, true) => 0x105,
     };
     post(msg, k, lparam);
-    if pressed {
-        if let Some(t) = text {
+    if pressed
+        && let Some(t) = text {
             for w in t.chars().map(crate::game::typing::wparam) {
                 post(if alt { 0x106 } else { 0x102 }, w, lparam);
             }
         }
-    }
 }
 
 /// The window came to the front or left it.
@@ -955,7 +952,7 @@ impl ApplicationHandler for App {
         }
     }
 
-    fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+    fn window_event(&mut self, _el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
         let Some(&hwnd) = self.ids.get(&id) else { return };
         match event {
             WindowEvent::CloseRequested => {
@@ -974,7 +971,7 @@ impl ApplicationHandler for App {
             WindowEvent::Focused(f) => focused(hwnd, f),
             WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } | WindowEvent::KeyboardInput { .. } if !ACTIVE.load(Ordering::Relaxed) => {
                 input_activates(hwnd);
-                self.window_event(el, id, event);
+                self.window_event(_el, id, event);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let s = scale();

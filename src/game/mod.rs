@@ -179,7 +179,7 @@ fn note_caller(name: &'static str, ret: u32) {
 fn log_callers() {
     let map = CALLERS.lock().unwrap().clone().unwrap_or_default();
     let mut v: Vec<_> = map.into_iter().collect();
-    v.sort_by(|a, b| b.1.cmp(&a.1));
+    v.sort_by_key(|e| std::cmp::Reverse(e.1));
     for ((name, ret), n) in v.into_iter().take(40) {
         log::info!("caller of {name}: {} {n}", loader::describe(ret));
     }
@@ -366,7 +366,7 @@ fn shadowed(name: &'static str, ours: fn(&mut crate::cpu::Call) -> u64, original
             );
         }
     }
-    if n % 5_000_000 == 0 {
+    if n.is_multiple_of(5_000_000) {
         let g = SHADOW_BY.lock().unwrap();
         let by: Vec<String> = g.iter().flatten().filter(|(_, v)| v.0 + v.1 > 0).map(|(k, v)| format!("{k} {}/{} returned, {} memory", v.0, v.2, v.1)).collect();
         log::info!("shadow: {n} calls; differing: {}", if by.is_empty() { "none".into() } else { by.join(", ") });

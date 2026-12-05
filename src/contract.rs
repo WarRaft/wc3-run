@@ -235,11 +235,10 @@ pub fn read_after(code: &Code, site: u32) -> BTreeSet<&'static str> {
             && (i.mnemonic() == Mnemonic::Or && imm(i) == Some(u32::MAX) || i.mnemonic() == Mnemonic::And && imm(i) == Some(0));
         let room = i.mnemonic() == Mnemonic::Push && i.op0_kind() == iced_x86::OpKind::Register && slot_written_next(code, i.next_ip32());
         if write_only || room {
-            if let Some(n) = reg_name(i.op0_register()) {
-                if write_only {
+            if let Some(n) = reg_name(i.op0_register())
+                && write_only {
                     written.insert(n);
                 }
-            }
             if let FlowControl::Next = i.flow_control() {
                 todo.push((i.next_ip32(), written, steps + 1));
             }
@@ -265,12 +264,11 @@ pub fn read_after(code: &Code, site: u32) -> BTreeSet<&'static str> {
             }
         }
         // xor r, r and sub r, r read nothing.
-        if matches!(i.mnemonic(), Mnemonic::Xor | Mnemonic::Sub) && i.op_count() == 2 && i.op0_register() == i.op1_register() {
-            if let Some(n) = reg_name(i.op0_register()) {
+        if matches!(i.mnemonic(), Mnemonic::Xor | Mnemonic::Sub) && i.op_count() == 2 && i.op0_register() == i.op1_register()
+            && let Some(n) = reg_name(i.op0_register()) {
                 out.remove(n);
                 written.insert(n);
             }
-        }
         match i.flow_control() {
             FlowControl::Next => todo.push((i.next_ip32(), written, steps + 1)),
             FlowControl::ConditionalBranch => {

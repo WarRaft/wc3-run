@@ -82,7 +82,7 @@ fn atomic(a: u32, size: u32, mut f: impl FnMut(u32) -> u32) -> (u32, u32) {
             }
         }};
     }
-    if p % size as usize == 0 {
+    if p.is_multiple_of(size as usize) {
         match size {
             1 => cas!(AtomicU8, u8),
             2 => cas!(AtomicU16, u16),
@@ -606,7 +606,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             let a = s.addr(ins);
             let want = (s.r[EDX] as u64) << 32 | s.r[EAX] as u64;
             let new = (s.r[ECX] as u64) << 32 | s.r[EBX] as u64;
-            let old = if a % 8 == 0 {
+            let old = if a.is_multiple_of(8) {
                 super::written(a, 8);
                 // SAFETY: the guest's memory, mapped, 8-aligned.
                 let at = unsafe { std::sync::atomic::AtomicU64::from_ptr(a as usize as *mut u64) };

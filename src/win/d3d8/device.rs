@@ -163,11 +163,10 @@ pub fn create(c: &mut Call) -> u64 {
     let r = |i: u32| unsafe { mem::read_u32(pp + 4 * i) };
     let hwnd = if r(6) != 0 { r(6) } else { c.arg(3) };
     let (mut w, mut h) = (r(0), r(1));
-    if w == 0 || h == 0 {
-        if let Some(win) = window::window(hwnd) {
+    if (w == 0 || h == 0)
+        && let Some(win) = window::window(hwnd) {
             (w, h) = ((win.rect.2 - win.rect.0) as u32, (win.rect.3 - win.rect.1) as u32);
         }
-    }
     // Direct3D's single precision on the calling thread, unless
     // D3DCREATE_FPU_PRESERVE: Windows players simulate in it.
     if c.arg(4) & 2 == 0 {
@@ -285,7 +284,7 @@ fn states(d: &Dev, rhw: bool) {
             1 => 0x0800,
             2 => 0x0801,
             _ => 0x2601,
-        } as i32);
+        });
         gl::Fogf(0x0B63, f32_of(rs(d, 36)));
         gl::Fogf(0x0B64, f32_of(rs(d, 37)));
         gl::Fogf(0x0B62, f32_of(rs(d, 38)));
@@ -564,14 +563,13 @@ fn prepare(base: u32, stride: u32) {
     let d = d.as_ref().unwrap();
     let l = layout(d.fvf);
     let stride = if stride == 0 { l.stride } else { stride };
-    if let Some(t) = std::env::var("WC3RUN_DRAWLOG").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()) {
-        if d.textures[0] == t {
+    if let Some(t) = std::env::var("WC3RUN_DRAWLOG").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok())
+        && d.textures[0] == t {
             let st: Vec<_> = d.rs.iter().enumerate().filter(|&(k, v)| *v != rs_default(k as u32)).map(|(k, v)| format!("{k}={v:#x}")).collect();
             let m: Vec<String> = d.material.iter().map(|x| format!("{:.2}", f32::from_bits(*x))).collect();
             let v: Vec<String> = (0..16).map(|i| format!("{:.2}", f32::from_bits(unsafe { mem::read_u32(base + 4 * i) }))).collect();
             log::info!("draw tex {t:#x} fvf {:#x} stride {stride} vp {:?} rs [{}] material [{}] tss0 {:?} first vertex {:?} proj {:?} view {:?} world {:?} tex {:?}", d.fvf, d.viewport, st.join(" "), m.join(" "), &d.tss[0][..25], v, d.proj, d.view, d.world, d.tex_m[0]);
         }
-    }
     viewport(d);
     states(d, l.rhw);
     transforms(d, l.rhw);

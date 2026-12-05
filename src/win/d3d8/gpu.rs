@@ -1013,11 +1013,10 @@ impl Gpu {
     /// offset.
     fn uniform(&mut self, b: &[u8], lights: bool) -> u32 {
         let last = if lights { self.last_l } else { self.last_u };
-        if let Some((at, len)) = last {
-            if len == b.len() && &self.uni[at as usize..at as usize + len] == b {
+        if let Some((at, len)) = last
+            && len == b.len() && &self.uni[at as usize..at as usize + len] == b {
                 return at;
             }
-        }
         let at = self.uni.len() as u32;
         self.uni.extend_from_slice(b);
         let size = if lights { L_SIZE } else { U_SIZE };
@@ -1483,7 +1482,7 @@ fn light_space(w: &World) -> Option<([f32; 16], f32)> {
 }
 
 fn pad4(v: &mut Vec<u8>) {
-    while v.len() % 4 != 0 {
+    while !v.len().is_multiple_of(4) {
         v.push(0);
     }
 }
@@ -2997,11 +2996,11 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     // left), then what's put in it.
     let mut ids = [0u64; 4];
     let mut views: Vec<w::TextureView> = Vec::with_capacity(4);
-    for i in 0..4 {
-        let v = if s.textures[i] != 0 { g.texture(s.textures[i]) } else { None };
+    for (id_of, &t) in ids.iter_mut().zip(&s.textures) {
+        let v = if t != 0 { g.texture(t) } else { None };
         match v {
             Some((id, v)) => {
-                ids[i] = id;
+                *id_of = id;
                 views.push(v);
             }
             None => views.push(g.white.view.clone()),
@@ -3170,11 +3169,11 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             }
             let smp: Vec<w::Sampler> = s.samplers.iter().map(|&k| g.sampler(k)).collect();
             let mut e = Vec::new();
-            for i in 0..4 {
-                e.push(w::BindGroupEntry { binding: i as u32, resource: w::BindingResource::TextureView(&views[i]) });
+            for (i, v) in views.iter().enumerate().take(4) {
+                e.push(w::BindGroupEntry { binding: i as u32, resource: w::BindingResource::TextureView(v) });
             }
-            for i in 0..4 {
-                e.push(w::BindGroupEntry { binding: 4 + i as u32, resource: w::BindingResource::Sampler(&smp[i]) });
+            for (i, s) in smp.iter().enumerate().take(4) {
+                e.push(w::BindGroupEntry { binding: 4 + i as u32, resource: w::BindingResource::Sampler(s) });
             }
             let b = g.device.create_bind_group(&w::BindGroupDescriptor { label: None, layout: &g.bgl1, entries: &e });
             // Groups of the white texture only (id 0) aren't kept by an

@@ -1,6 +1,10 @@
 //! Runs the original Warcraft III 1.26 (`Game.dll`, 32-bit x86) in a Rust
 //! host, replacing it a function at a time. See the README.
 
+// The emulator's state is tuples of the game's own (statistics, a hook's
+// address, bytes and function): named once each, they read best as they are.
+#![allow(clippy::type_complexity)]
+
 pub mod contract;
 pub mod cpu;
 pub mod crash;

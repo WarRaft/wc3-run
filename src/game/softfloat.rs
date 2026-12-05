@@ -82,7 +82,7 @@ pub fn mul(a: u32, b: u32) -> u32 {
         let keep = !sar(e.wrapping_add(0xFF80_0000), 31);
         return (e | fb | fa | sign) & keep;
     }
-    let p = (((fa | 0xFF80_0000) << 8) as u64 * ((fb | 0xFF80_0000) << 8) as u64 >> 32) as u32;
+    let p = ((((fa | 0xFF80_0000) << 8) as u64 * ((fb | 0xFF80_0000) << 8) as u64) >> 32) as u32;
     let top = p >> 31;
     let e = eb.wrapping_add(ea).wrapping_sub(0x3F80_0000);
     let m = (p >> top) >> 7 & 0x7F_FFFF;
@@ -103,7 +103,7 @@ pub fn reciprocal_with(a: u32, t: impl Fn(u32) -> u32) -> u32 {
     let (t0, t1) = (t(i), t(i + 1));
     let low = f << 19;
     let x = ((low >> 13 | low) >> 13) | low;
-    let step = (t0.wrapping_sub(t1) as u64 * x as u64 >> 32) as u32;
+    let step = ((t0.wrapping_sub(t1) as u64 * x as u64) >> 32) as u32;
     let e = t0.wrapping_sub(step).wrapping_sub(a & 0x7F80_0000).wrapping_add(0x7E80_0000);
     let keep = !sar(e.wrapping_sub(0x80_0000), 31);
     ((a & 0x8000_0000) | e) & keep
@@ -195,7 +195,7 @@ impl Floats {
     pub fn near(&mut self, e: u32) -> u32 {
         let r = self.bits();
         let e = (e as i32 + (r % 61) as i32 - 30).clamp(0, 255) as u32;
-        (r & 0x8000_0000) | e << 23 | (self.bits() & 0x7F_FFFF) >> (r >> 8 & 0x1F).min(23) * (r >> 13 & 1)
+        (r & 0x8000_0000) | e << 23 | (self.bits() & 0x7F_FFFF) >> ((r >> 8 & 0x1F).min(23) * (r >> 13 & 1))
     }
     fn pair(&mut self, i: usize) -> (u32, u32) {
         match i % 8 {
@@ -380,7 +380,7 @@ fn sine_of_turn(n: u32, quarter: u32) -> u32 {
     let i = (n as i32 >> 8) as u32 & 0x3FF;
     let step = (n & 0xFF).wrapping_mul(0x0101_0101);
     let t = |k: u32| rd(SINE_TABLE + 4 * k);
-    let hi = |d: u32| (d as u64 * step as u64 >> 32) as u32;
+    let hi = |d: u32| ((d as u64 * step as u64) >> 32) as u32;
     let v = if q & 1 != 0 {
         let e = t(1024 - i);
         e.wrapping_sub(hi(e.wrapping_sub(t(1023 - i))))

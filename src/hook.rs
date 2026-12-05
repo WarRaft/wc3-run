@@ -434,7 +434,7 @@ pub fn desync_check_once(cpu: &mut dyn Cpu) {
         let n = SAME.load(Ordering::Relaxed) + DIFF.load(Ordering::Relaxed) + 1;
         if theirs == ours {
             let s = SAME.fetch_add(1, Ordering::Relaxed) + 1;
-            if s == 1 || s % 100 == 0 {
+            if s == 1 || s.is_multiple_of(100) {
                 log::info!("desync check: {s} turns the same");
             }
         } else if DIFF.fetch_add(1, Ordering::Relaxed) < 10 {
