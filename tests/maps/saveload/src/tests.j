@@ -3,9 +3,10 @@
 // unit walking since the start, a timer, a thread asleep across the save,
 // the random generator's next numbers, Player 1's AI counting into its
 // gold: map/wc3run-saveload.ai) to Logs\wc3run-saveload-saved.txt.
-// The save loaded (from the menu: Single Player, Load Saved Game, Load
-// Game; LoadGame from a map started by -loadfile, and -loadfile of a save,
-// don't load in the game itself), the same second writes the same to
+// The save loaded (wc3-run: -loadfile of it; Wine: from the menu, Single
+// Player, Load Saved Game, Load Game; LoadGame from a map started by
+// -loadfile, and -loadfile of a save, don't load in the game itself), the
+// same second writes the same to
 // Logs\wc3run-saveload-loaded.txt: wc3-run's tests/maps/saveload.sh.
 library SaveLoadTests initializer Init
 

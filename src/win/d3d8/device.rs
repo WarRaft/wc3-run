@@ -754,6 +754,7 @@ fn methods() -> Vec<Method> {
         })),
         ("Present", 5, m(|c| {
             crate::game::join::frame(c.cpu);
+            crate::game::load_save::frame(c.cpu);
             if super::gpu::on() {
                 super::gpu::present();
                 return D3D_OK;

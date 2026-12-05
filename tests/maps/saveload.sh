@@ -1,9 +1,11 @@
 #!/bin/sh
 # Saving and loading (tests/maps/saveload), checked against the game under
 # Wine. The map saves itself and writes its state at 3 s
-# (Logs\wc3run-saveload-saved.txt); the save loaded from the menu (S, L, L:
-# Single Player, Load Saved Game, Load Game, its first save), the same 3 s
-# write it again (...-loaded.txt). Run with Game.dll's own functions, with
+# (Logs\wc3run-saveload-saved.txt); the save loaded (wc3-run: `-loadfile
+# Save\Profile1\wc3run-saveload.w3z`, src/game/load_save.rs; Wine, the
+# game itself not loading a save so: from the menu, S, L, L: Single
+# Player, Load Saved Game, Load Game, its first save), the same 3 s write
+# it again (...-loaded.txt). Run with Game.dll's own functions, with
 # ours (WC3RUN_REPLACE=1), with our JASS VM (WC3RUN_JASS=1), and under Wine (`Wine Devel.app`; keys sent by
 # tests/wine/keys.exe): each file the same in the three, the random numbers
 # after a load aside (the game draws a new seed when it loads: under Wine
@@ -33,10 +35,11 @@ run() {
             WINEDEBUG=-all "$wine" "$here/tests/wine/keys.exe" 6000 S L L
         fi
     else
-        if [ $# -eq 0 ]; then keys="7000ms:key 53;11000ms:key 4C;15000ms:key 4C"; else keys=; fi
+        # The save: -loadfile (no menu gone through).
+        [ $# -eq 0 ] && set -- -loadfile "Save\\Profile1\\wc3run-saveload.w3z"
         if [ "$mode" = ours ]; then r=1; else r=; fi
         if [ "$mode" = jass ]; then j=1; else j=0; fi
-        WC3RUN_JASS=$j WC3RUN_REPLACE=$r WC3RUN_SCRIPT="$keys" WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window "$@" > "$out/$mode.log" 2>&1 &
+        WC3RUN_JASS=$j WC3RUN_REPLACE=$r WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window "$@" > "$out/$mode.log" 2>&1 &
         pid=$!
     fi
     i=0

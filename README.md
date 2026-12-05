@@ -968,13 +968,25 @@ writes its state at 3 s (globals, a hashtable, an array, a unit walking, a
 timer, a thread asleep across the save, the generator's next numbers,
 Player 2's AI counting into its gold: `map/wc3run-saveload.ai`, the map
 melee in `war3map.w3i` so a computer gets an AI);
-its save loaded from the menu (Single Player, Load Saved Game, Load Game:
-the keys S, L, L; under Wine sent by `tests/wine/keys.exe`, built with
-Game.dll's compiler), the same 3 s write it again. Game.dll's own functions,
+its save loaded (in wc3-run by `-loadfile Save\\Profile1\\X.w3z`, below;
+under Wine from the menu: Single Player, Load Saved Game, Load Game, the
+keys S, L, L sent by `tests/wine/keys.exe`, built with Game.dll's
+compiler), the same 3 s write it again. Game.dll's own functions,
 ours, our JASS VM (`WC3RUN_JASS=1`) and Wine's game give the same files. What the game itself does (Wine
 too): the random numbers after a load are a new seed's, a run's not the
 next's; a walking unit is a ten-thousandth off where it was; `LoadGame` from
 a map started by `-loadfile`, and `-loadfile` of a save, don't load.
+
+**`-loadfile` of a save** (`src/game/load_save.rs`): the game itself
+starts maps and replays (`.w3g`) from `-loadfile`, a save (`.w3z`) it
+takes for a map. In wc3-run a save given so loads as from the menu,
+nothing clicked: the main menu not shown (as for a map), its screens
+switched to Load Saved Game (0x6f5934f0, its row 0xe), and that screen's
+Load Game asked as its button asks it (its request at +0x1bc, 0x6f580d00,
+a saved game, 0x200, by the path); the local provider's answer starts the
+game, the screen goes on to the loading. A save of the menu's list
+(`Save\\Profile1\\X.w3z`); one in `CustomSaves` (a map's `SaveGame`) didn't
+load so in a try. Tests load saves this way (`saveload.sh`), not by keys.
 
 The game's `S2I` is MSVCR80's `atoi`: Visual C++ 2005's CRT saturates
 (`2147483648`, `99999999999` are 2147483647; `-2147483649` is
