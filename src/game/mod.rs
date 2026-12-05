@@ -233,7 +233,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
             continue;
         }
         let h = r.handler;
-        let count = counter(r.name);
+        // Counted only when they're logged (WC3RUN_COUNTS): an atomic add
+        // a call was a cost of its own (millions a second as a map loads).
+        let count = std::env::var_os("WC3RUN_COUNTS").is_some().then(|| counter(r.name));
         let traced = callers_traced(r.name);
         let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let orig = original.clone();
@@ -243,7 +245,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some() && !NOT_PURE.contains(&r.name);
         let name = r.name;
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
-            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if let Some(count) = count {
+                count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
             if traced {
                 note_caller(name, unsafe { mem::read_u32(c.esp) });
             }

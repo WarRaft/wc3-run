@@ -213,11 +213,25 @@ without touching the rest.
      turns of the run loop): 25 → 22 s; `WC3RUN_JITSTATS=1` logs what
      still goes to the run loop and the interpreter, and the thunks by
      import, and the compiled blocks run; regions: a block's code goes on
-     into the blocks its direct jumps lead to (known code, a tree of 160
+     into the blocks its direct jumps lead to (known code, a tree of 32
      instructions at most, 8 deep; their pages checked once at its start;
-     a jump to its start anywhere in it runs it again), the compiled code
-     entered half as often: 22.6 → 22 s (the transitions between blocks
-     weren't most of it: the code inside them is) (Cranelift:
+     a jump to its start anywhere in it runs it again), and into the
+     functions its direct calls call, a return there compared with the
+     address expected (the same: on after the call; else a return as
+     always), the compiled code entered half as often: 22.6 → 22 s (the
+     transitions between blocks weren't most of it: the code inside them
+     is; regions of 160 instructions were slower than 32: long to compile,
+     more spilled). The state's pointer in a register of its own
+     (Cranelift's pinned register: r15, x21), never spilled; one-operand
+     `imul` (MSVC's division by a constant), `div`, `idiv` compiled (a
+     divisor of 0 or a quotient too big: the interpreter's, its error);
+     a compiled store looks at one byte (its page holds code or the next
+     does: `NEAR_CODE`, never cleared, `written` then telling) not two,
+     and its rare call takes no length (a function a size: the length was
+     kept at hand, spilled, around every store); the thunks' handlers in
+     a table of atomic pointers (no thread-local copy), the replacements
+     counted only for `WC3RUN_COUNTS`: 17.9 → 14.8 s. `WC3RUN_JITDUMP=<hex
+     address>` prints a block's IR and host code (Cranelift:
      x86-64 and arm64 from one translation). Next: the functions
      replaced in Rust run natively and leave the guest's hot paths, until
      there is no guest.
@@ -637,7 +651,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    second), Game.dll's lookup of a name in its hash tables and its reading
    of an SLK cell as a value in Rust (`game/names.rs`: around Storm's hash
    and comparison, now calls between Rust functions; 30 million calls
-   shadowed, none differing) 17.9 s. `WC3RUN_SKIP=<names>` leaves
+   shadowed, none differing) 17.9 s; the JIT's code (above) 14.8 s.
+   `WC3RUN_SKIP=<names>` leaves
    replacements off, the default ones too. A replay checked with
    `WC3RUN_DESYNC=1` is run with `WC3RUN_ACTIVE=1`: the game pauses its
    single-player games and replays when its window loses the focus, and a

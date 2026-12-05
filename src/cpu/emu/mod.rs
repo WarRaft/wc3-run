@@ -47,22 +47,15 @@ pub(super) const THUNKS_SIZE: u32 = 0x10_0000;
 
 /// The thunks' handlers and what they pop (made once, kept for good:
 /// each thread reads its own copy of the list, no lock per call).
-static HANDLERS: Mutex<Vec<&'static (Handler, u16)>> = Mutex::new(Vec::new());
-
-thread_local! {
-    static HANDLERS_HERE: RefCell<Vec<&'static (Handler, u16)>> = const { RefCell::new(Vec::new()) };
-}
+/// The thunks' handlers by index (and their bytes popped): one load a
+/// call, no lock, no thread's own copy; the lock only to add one.
+static HANDLERS: [std::sync::atomic::AtomicPtr<(Handler, u16)>; (THUNKS_SIZE / THUNK_SIZE) as usize] =
+    [const { std::sync::atomic::AtomicPtr::new(std::ptr::null_mut()) }; (THUNKS_SIZE / THUNK_SIZE) as usize];
+static HANDLERS_ADDED: Mutex<u32> = Mutex::new(0);
 
 fn handler(index: u32) -> &'static (Handler, u16) {
-    HANDLERS_HERE.with(|h| {
-        if let Some(&e) = h.borrow().get(index as usize) {
-            return e;
-        }
-        let all = HANDLERS.lock().unwrap().clone();
-        let e = all[index as usize];
-        *h.borrow_mut() = all;
-        e
-    })
+    let p = HANDLERS[index as usize].load(std::sync::atomic::Ordering::Acquire);
+    unsafe { p.as_ref() }.expect("a thunk's handler")
 }
 static MAPPED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
 
@@ -83,6 +76,10 @@ pub(super) const BLOCK: usize = 64;
 /// page's generation (written since: the next one).
 pub(crate) static CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 pub(super) static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
+/// A page that's code or before one (1; never cleared): compiled code's
+/// stores (8 bytes at most: in their first byte's page or the next) look
+/// at their first byte's page here only, [`written`] then telling.
+pub(super) static NEAR_CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 
 /// `len` bytes at `at` written: their pages' code (if any) is old.
 #[inline]
@@ -107,6 +104,8 @@ pub fn written(at: u32, len: u32) {
 
 /// A page's generation, the page marked as code from here on.
 pub(super) fn mark(page: u32) -> u32 {
+    NEAR_CODE[page as usize].store(1, Ordering::Relaxed);
+    NEAR_CODE[(page.wrapping_sub(1) & 0xF_FFFF) as usize].store(1, Ordering::Relaxed);
     CODE[page as usize].store(1, Ordering::Relaxed);
     GENERATION[page as usize].load(Ordering::Acquire)
 }
@@ -324,12 +323,13 @@ impl Cpu for Emu {
     }
 
     fn thunk(&mut self, pop: u16, handler: Handler) -> io::Result<u32> {
-        let mut h = HANDLERS.lock().unwrap();
-        let index = h.len() as u32;
+        let mut n = HANDLERS_ADDED.lock().unwrap();
+        let index = *n;
         if (index + 1) * THUNK_SIZE > THUNKS_SIZE {
             return Err(io::Error::other("no room for more thunks"));
         }
-        h.push(Box::leak(Box::new((handler, pop))));
+        HANDLERS[index as usize].store(Box::leak(Box::new((handler, pop))), std::sync::atomic::Ordering::Release);
+        *n += 1;
         Ok(THUNKS + index * THUNK_SIZE)
     }
 }
@@ -352,7 +352,7 @@ fn run() {
                 stats::THUNK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 stats::THUNKS[((eip - THUNKS) / THUNK_SIZE) as usize & 65535].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
-            thunk((eip - THUNKS) / THUNK_SIZE);
+            thunk(sp, (eip - THUNKS) / THUNK_SIZE);
             continue;
         }
         let link = std::mem::take(&mut s.link);
@@ -503,15 +503,15 @@ fn fetch(s: &mut State, eip: u32) -> Instruction {
 }
 
 /// A thunk reached: its handler called as the guest called it.
-pub(super) fn thunk(index: u32) {
+pub(super) fn thunk(sp: *mut State, index: u32) {
     let (handler, pop) = handler(index);
-    let s = state().unwrap();
+    let s = unsafe { &mut *sp };
     let esp = s.r[ESP];
     let saved = s.r;
     s.sps.push(esp);
     let mut cpu = Emu(());
     let value = handler(&mut Call { esp, ecx: s.r[ECX], edx: s.r[EDX], ebx: s.r[EBX], esi: s.r[ESI], edi: s.r[EDI], ebp: s.r[EBP], cpu: &mut cpu });
-    let s = state().unwrap();
+    let s = unsafe { &mut *sp };
     s.sps.pop();
     s.r = saved;
     s.eip = unsafe { mem::read_u32(esp) };
