@@ -24,15 +24,24 @@
 //!   pointer to it, a string its object, code made by the game's own of
 //!   the function's bytecode address), cdecl; then the thread's sleep and
 //!   abort flags read.
-//! - Saving a game with a thread of ours waiting isn't done yet: the
-//!   save's bytecode address for it means nothing to the game.
+//! - A thread of ours waiting is given an address before the program's
+//!   bytecode (its base less 4 × a number of ours) to go on from: the
+//!   game's save keeps it as its distance from the base, so it's the same
+//!   number after a load.
+//! - A saved game: the game's JASS state (0x6F44B400; its program's
+//!   bytecode too: a load doesn't compile the script) followed by ours
+//!   (the script's texts, the globals, the threads waiting), read back
+//!   after the game's (0x6F455250) and the script compiled again. A save
+//!   with ours is run by ours whatever `WC3RUN_JASS` says (the game's VM
+//!   can't go on with our threads); one without by the game's.
 
 use super::compile::{compile, Source};
 use super::vm::{Fault, Host, Outcome, Program, Reals, Stop, Thread, Ty, Value, Vm};
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
-use std::cell::RefCell;
-use std::collections::HashMap;
+use super::vm::saved::{self, Reader};
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
@@ -61,15 +70,48 @@ const CODE_ARG: u32 = 0x6F45_CE50;
 const FRAME_RELEASE: u32 = 0x6F45_B720;
 const FRAME_FREE: u32 = 0x6F45_AD70;
 const FRAMES: u32 = 0x6FAB_728C;
+/// The game's JASS state saved: thiscall (the save's stream).
+const SAVE: u32 = 0x6F44_B400;
+/// And loaded: fastcall (the stream, the save's version), 4 more; true if
+/// it was.
+const LOAD: u32 = 0x6F45_5250;
+/// A save's stream: a number written (thiscall, the number), numbers
+/// (thiscall, where they are, how many); read: a number (thiscall, where
+/// it goes), and whether bytes are there (thiscall, where, how many):
+/// then at `[s+4] - [s+8] + where`. Where reading is: `[s+0x14]`.
+const WRITE_U32: u32 = 0x6F4C_2360;
+const WRITE_U32S: u32 = 0x6F4C_2760;
+const READ_U32: u32 = 0x6F4C_2D30;
+const READABLE: u32 = 0x6F4C_2B30;
+/// The game's threads (ECX 5 the table: `+0x8C` how many), one by its
+/// number (ECX).
+const TABLES: u32 = 0x6F4C_34D0;
+const THREAD: u32 = 0x6F44_9D10;
+/// Ours after the game's in a save: "WC3J", then the bytes' count.
+const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
+const VERSION: u32 = 1;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_NEW_VM: AtomicU32 = AtomicU32::new(0);
+static ORIGINAL_SAVE: AtomicU32 = AtomicU32::new(0);
+static ORIGINAL_LOAD: AtomicU32 = AtomicU32::new(0);
 static SWITCH: std::sync::Mutex<Option<hook::Switch>> = std::sync::Mutex::new(None);
+
+/// The texts a program was compiled of (kept for a save: a load compiles
+/// them again).
+type Texts = Rc<Vec<(String, Vec<u8>)>>;
 
 /// A program of ours and what it is in the game.
 struct Game {
+    /// The game's VM's id.
+    id: u32,
+    texts: Texts,
     vm: Vm,
+    /// Threads waiting, by their number (the address they were given to
+    /// go on from: the bytecode's base less 4 × it).
+    waiting: RefCell<HashMap<u32, Thread>>,
+    next: Cell<u32>,
     /// Function → its bytecode address in the game's (0 none), and back.
     ip: RefCell<Vec<u32>>,
     by_ip: RefCell<HashMap<u32, u32>>,
@@ -82,14 +124,24 @@ struct Game {
 
 thread_local! {
     /// Programs compiled, by the game's program.
-    static PROGRAMS: RefCell<HashMap<u32, Rc<Program>>> = RefCell::new(HashMap::new());
+    static PROGRAMS: RefCell<HashMap<u32, (Rc<Program>, Texts)>> = RefCell::new(HashMap::new());
     /// Ours not run yet: the program, by the VM's id.
-    static NEW: RefCell<HashMap<u32, Rc<Program>>> = RefCell::new(HashMap::new());
+    static NEW: RefCell<HashMap<u32, (Rc<Program>, Texts)>> = RefCell::new(HashMap::new());
     /// Ours, by their globals table.
     static GAMES: RefCell<HashMap<u32, Rc<Game>>> = RefCell::new(HashMap::new());
-    /// Threads waiting, by the game's thread: the address it was given to
-    /// go on from, the thread.
-    static WAITING: RefCell<HashMap<u32, (u32, Thread)>> = RefCell::new(HashMap::new());
+}
+
+/// What was ours of the map before goes.
+fn forget() {
+    PROGRAMS.with(|p| p.borrow_mut().clear());
+    NEW.with(|p| p.borrow_mut().clear());
+    GAMES.with(|g| g.borrow_mut().clear());
+}
+
+fn switch(on: bool) {
+    if let Some(sw) = SWITCH.lock().unwrap().as_ref() {
+        hook::set_switch(sw, on);
+    }
 }
 
 /// The map's feature; `WC3RUN_JASS=0` off, `=1` on for any map (checking
@@ -151,29 +203,46 @@ fn on_compile(c: &mut Call) -> u64 {
     if !pairs.iter().any(|(n, _)| n.to_ascii_lowercase().ends_with("war3map.j")) {
         return r as u64;
     }
-    // A map's script: what was ours of the one before goes.
-    PROGRAMS.with(|p| p.borrow_mut().clear());
-    NEW.with(|p| p.borrow_mut().clear());
-    GAMES.with(|g| g.borrow_mut().clear());
-    WAITING.with(|w| w.borrow_mut().clear());
+    // A map's script.
+    forget();
     let on = active();
-    if let Some(sw) = SWITCH.lock().unwrap().as_ref() {
-        hook::set_switch(sw, on);
-    }
+    switch(on);
     if !on || r == 0 {
         return r as u64;
     }
-    let texts: Vec<(String, Vec<u8>)> = pairs.iter().map(|(n, t)| (n.clone(), cbytes(*t))).collect();
-    let sources: Vec<Source> = texts.iter().map(|(n, t)| Source { name: n, text: t }).collect();
-    let t = std::time::Instant::now();
-    match compile(&sources) {
+    let texts: Texts = Rc::new(pairs.iter().map(|(n, t)| (n.clone(), cbytes(*t))).collect());
+    match compiled(&texts) {
         Ok(p) => {
-            log::info!("jass: the map's script compiled by wc3-run ({} functions in {:?}): its VM ours", p.functions.len(), t.elapsed());
-            PROGRAMS.with(|ps| ps.borrow_mut().insert(r, Rc::new(p)));
+            log::info!("jass: the map's script compiled by wc3-run ({} functions): its VM ours", p.functions.len());
+            PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (p, texts)));
         }
         Err(e) => log::warn!("jass: the map's script isn't ours, the game's VM runs it: {e}"),
     }
     r as u64
+}
+
+fn compiled(texts: &[(String, Vec<u8>)]) -> Result<Rc<Program>, String> {
+    let sources: Vec<Source> = texts.iter().map(|(n, t)| Source { name: n, text: t }).collect();
+    let t = std::time::Instant::now();
+    let p = compile(&sources)?;
+    log::debug!("jass: compiled in {:?}", t.elapsed());
+    Ok(Rc::new(p))
+}
+
+fn new_game(id: u32, program: Rc<Program>, texts: Texts) -> Game {
+    let n = program.natives.len();
+    Game {
+        id,
+        texts,
+        vm: Vm::new(program, REALS),
+        waiting: RefCell::new(HashMap::new()),
+        next: Cell::new(0),
+        ip: RefCell::new(Vec::new()),
+        by_ip: RefCell::new(HashMap::new()),
+        natives: RefCell::new(vec![None; n]),
+        strings: RefCell::new(HashMap::new()),
+        names: RefCell::new(HashMap::new()),
+    }
 }
 
 fn on_new_vm(c: &mut Call) -> u64 {
@@ -196,16 +265,8 @@ fn game_of(t: u32) -> Option<Rc<Game>> {
         0 => rd(t + 0x2854),
         id => id,
     };
-    let p = NEW.with(|n| n.borrow_mut().remove(&id))?;
-    let n = p.natives.len();
-    let game = Rc::new(Game {
-        vm: Vm::new(p, REALS),
-        ip: RefCell::new(Vec::new()),
-        by_ip: RefCell::new(HashMap::new()),
-        natives: RefCell::new(vec![None; n]),
-        strings: RefCell::new(HashMap::new()),
-        names: RefCell::new(HashMap::new()),
-    });
+    let (p, texts) = NEW.with(|n| n.borrow_mut().remove(&id))?;
+    let game = Rc::new(new_game(id, p, texts));
     GAMES.with(|g| g.borrow_mut().insert(key, game.clone()));
     log::info!("jass: VM {id} run by wc3-run");
     Some(game)
@@ -398,14 +459,18 @@ fn on_interpret(c: &mut Call) -> u64 {
             log::warn!("jass: the globals' values: {r:?}");
         }
     }
-    let waiting = WAITING.with(|w| w.borrow_mut().remove(&t));
-    let waiting = match waiting {
-        Some((at, th)) => {
-            crate::win::heap::free(at);
-            // Else the game's thread was made again: the one waiting gone.
-            (at == ip).then_some(th)
+    // Before the bytecode: a thread waiting.
+    let before = ip.wrapping_sub(rd(rd(t + 0x2858))) as i32 >> 2;
+    let waiting = if before < 0 {
+        let th = game.waiting.borrow_mut().remove(&before.unsigned_abs());
+        if th.is_none() {
+            log::warn!("jass: thread {} waiting isn't known: it ends", before.unsigned_abs());
+            pop_thread(host.cpu);
+            return 4;
         }
-        None => None,
+        th
+    } else {
+        None
     };
     let start = game.by_ip.borrow().get(&ip).copied();
     let mut th = match waiting {
@@ -437,9 +502,10 @@ fn on_interpret(c: &mut Call) -> u64 {
     match vm.run(&mut th, &mut host, limit) {
         Outcome::Done(v) => finish(&mut host, out, v),
         Outcome::Slept => {
-            let at = crate::win::heap::alloc(4);
-            unsafe { mem::write_u32(t + 0x20, at) };
-            WAITING.with(|w| w.borrow_mut().insert(t, (at, th)));
+            let n = game.next.get() + 1;
+            game.next.set(n);
+            unsafe { mem::write_u32(t + 0x20, rd(rd(t + 0x2858)).wrapping_sub(4 * n)) };
+            game.waiting.borrow_mut().insert(n, th);
             pop_thread(host.cpu);
             3
         }
@@ -477,11 +543,184 @@ fn finish(host: &mut GameHost, out: u32, v: Value) -> u64 {
     1
 }
 
-/// Hooks the game's compiler, its VMs' making and its interpreter (once
+/// The game's threads (each JASS VM's and their threads').
+fn threads(cpu: &mut dyn Cpu) -> Vec<u32> {
+    let table = hook::call_fast(cpu, TABLES, 5, 0, &[]);
+    if table == 0 {
+        return Vec::new();
+    }
+    (0..rd(table + 0x8C)).map(|i| hook::call_fast(cpu, THREAD, i, 0, &[])).filter(|&t| t != 0).collect()
+}
+
+/// Thread `t`'s number if it's one of ours waiting.
+fn waiting_number(t: u32) -> Option<u32> {
+    let code = rd(t + 0x2858);
+    if code == 0 {
+        return None;
+    }
+    let before = rd(t + 0x20).wrapping_sub(rd(code)) as i32 >> 2;
+    (before < 0).then_some(before.unsigned_abs())
+}
+
+/// The game's state saved, then ours: each VM of ours (its id, the
+/// script's texts, the globals, the threads waiting that the game still
+/// has).
+fn on_save(c: &mut Call) -> u64 {
+    let stream = c.ecx;
+    let r = hook::call_fast(c.cpu, ORIGINAL_SAVE.load(Ordering::Relaxed), stream, c.edx, &[]);
+    let games: Vec<(u32, Rc<Game>)> = GAMES.with(|g| g.borrow().iter().map(|(k, g)| (*k, g.clone())).collect());
+    if games.is_empty() {
+        return r as u64;
+    }
+    let live: HashSet<(u32, u32)> = threads(c.cpu).into_iter().filter_map(|t| Some((rd(t + 0x285C), waiting_number(t)?))).collect();
+    let mut w = Vec::new();
+    saved::u32(&mut w, games.len() as u32);
+    let mut kept = 0;
+    for (key, g) in &games {
+        saved::u32(&mut w, g.id);
+        saved::u32(&mut w, g.texts.len() as u32);
+        for (name, text) in g.texts.iter() {
+            saved::bytes(&mut w, name.as_bytes());
+            saved::bytes(&mut w, text);
+        }
+        g.vm.save(&mut w);
+        saved::u32(&mut w, g.next.get());
+        let mut waiting = g.waiting.borrow_mut();
+        // Those the game let go (a thread made again) go too.
+        waiting.retain(|n, _| live.contains(&(*key, *n)));
+        saved::u32(&mut w, waiting.len() as u32);
+        for (n, th) in waiting.iter() {
+            saved::u32(&mut w, *n);
+            th.save(&mut w);
+        }
+        kept += waiting.len();
+    }
+    let len = w.len() as u32;
+    w.resize(w.len().next_multiple_of(4), 0);
+    for v in [MAGIC, VERSION, len] {
+        hook::call_fast(c.cpu, WRITE_U32, stream, 0, &[v]);
+    }
+    let block = crate::win::heap::alloc(w.len() as u32);
+    unsafe { mem::write(block, &w) };
+    hook::call_fast(c.cpu, WRITE_U32S, stream, 0, &[block, w.len() as u32 / 4]);
+    crate::win::heap::free(block);
+    log::info!("jass: saved with the game's: {} bytes of ours, {kept} threads waiting", len);
+    r as u64
+}
+
+/// A number of the save, if it's there.
+fn read_u32(cpu: &mut dyn Cpu, stream: u32) -> Option<u32> {
+    let at = rd(stream + 0x14);
+    let out = crate::win::heap::alloc(4);
+    hook::call_fast(cpu, READ_U32, stream, 0, &[out]);
+    let v = rd(out);
+    crate::win::heap::free(out);
+    (rd(stream + 0x14) == at + 4).then_some(v)
+}
+
+/// Ours after the game's in a save (else nothing read).
+fn read_ours(cpu: &mut dyn Cpu, stream: u32) -> Option<Result<Vec<u8>, String>> {
+    let at = rd(stream + 0x14);
+    if read_u32(cpu, stream) != Some(MAGIC) {
+        unsafe { mem::write_u32(stream + 0x14, at) };
+        return None;
+    }
+    Some((|| {
+        let version = read_u32(cpu, stream).ok_or("no version")?;
+        if version != VERSION {
+            return Err(format!("its version {version}, not {VERSION}"));
+        }
+        let len = read_u32(cpu, stream).ok_or("no length")?;
+        // In parts: the stream holds a window of the save.
+        let padded = len.next_multiple_of(4);
+        let mut bytes = Vec::with_capacity(padded as usize);
+        while (bytes.len() as u32) < padded {
+            let at = rd(stream + 0x14);
+            let n = (padded - bytes.len() as u32).min(0x1000);
+            if hook::call_fast(cpu, READABLE, stream, 0, &[at, n]) == 0 {
+                return Err(format!("{len} bytes not there (from {at:#x}, the save's {:#x})", rd(stream + 0x10)));
+            }
+            bytes.extend_from_slice(unsafe { mem::slice(rd(stream + 4).wrapping_sub(rd(stream + 8)).wrapping_add(at), n) });
+            unsafe { mem::write_u32(stream + 0x14, at + n) };
+        }
+        bytes.truncate(len as usize);
+        Ok(bytes)
+    })())
+}
+
+/// Ours made again of what a save had: the script compiled, the globals
+/// and threads waiting set; each VM found by its id.
+fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
+    let ids: HashMap<u32, u32> = threads(cpu).into_iter().map(|t| (rd(t + 0x2850), rd(t + 0x285C))).collect();
+    let mut r = Reader(bytes);
+    let mut waiting = 0;
+    for _ in 0..r.u32()? {
+        let id = r.u32()?;
+        let mut texts = Vec::new();
+        for _ in 0..r.u32()? {
+            let name = String::from_utf8_lossy(r.bytes()?).into_owned();
+            texts.push((name, r.bytes()?.to_vec()));
+        }
+        let texts = Rc::new(texts);
+        let program = compiled(&texts)?;
+        let game = new_game(id, program.clone(), texts);
+        game.vm.load(&mut r)?;
+        game.next.set(r.u32()?);
+        for _ in 0..r.u32()? {
+            let n = r.u32()?;
+            let th = Thread::load(&mut r, &program)?;
+            game.waiting.borrow_mut().insert(n, th);
+            waiting += 1;
+        }
+        let key = *ids.get(&id).ok_or(format!("the game has no VM {id}"))?;
+        GAMES.with(|g| g.borrow_mut().insert(key, Rc::new(game)));
+    }
+    Ok(waiting)
+}
+
+/// The game's state loaded, then ours if the save has it: then ours runs
+/// the script, else the game's.
+fn on_load(c: &mut Call) -> u64 {
+    let stream = c.ecx;
+    let args = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    forget();
+    let r = hook::call_fast(c.cpu, ORIGINAL_LOAD.load(Ordering::Relaxed), stream, c.edx, &args);
+    let mut on = false;
+    if r != 0 {
+        match read_ours(c.cpu, stream) {
+            None => log::debug!("jass: the save has no VM of ours"),
+            Some(Err(e)) => log::error!("jass: the save's VM of ours not read: {e}"),
+            Some(Ok(bytes)) => match restore(c.cpu, &bytes) {
+                Ok(n) => {
+                    on = true;
+                    log::info!("jass: the save's VM ours ({n} threads waiting)");
+                    if !active() {
+                        log::warn!("jass: WC3RUN_JASS=0, but the save was made by ours: run by ours");
+                    }
+                }
+                Err(e) => {
+                    forget();
+                    log::error!("jass: the save's VM of ours not made again: {e}");
+                }
+            },
+        }
+    }
+    switch(on);
+    r as u64
+}
+
+/// Hooks the game's compiler, its VMs' making, its JASS state's saving
+/// and loading, and its interpreter (once
 /// Game.dll is loaded). The interpreter's switch is on only while a map
 /// asking for the feature is played.
 pub fn install(cpu: &mut dyn Cpu) {
-    let hooks: [(u32, u16, &AtomicU32, fn(&mut Call) -> u64); 2] = [(COMPILE, 8, &ORIGINAL_COMPILE, on_compile), (NEW_VM, 0, &ORIGINAL_NEW_VM, on_new_vm)];
+    type Hook = (u32, u16, &'static AtomicU32, fn(&mut Call) -> u64);
+    let hooks: [Hook; 4] = [
+        (COMPILE, 8, &ORIGINAL_COMPILE, on_compile),
+        (NEW_VM, 0, &ORIGINAL_NEW_VM, on_new_vm),
+        (SAVE, 0, &ORIGINAL_SAVE, on_save),
+        (LOAD, 16, &ORIGINAL_LOAD, on_load),
+    ];
     for (at, pop, original, f) in hooks {
         match hook::switchable(cpu, at, pop, Arc::new(f), true) {
             Ok(sw) => original.store(sw.original, Ordering::Relaxed),

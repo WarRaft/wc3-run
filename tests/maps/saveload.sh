@@ -4,11 +4,11 @@
 # (Logs\wc3run-saveload-saved.txt); the save loaded from the menu (S, L, L:
 # Single Player, Load Saved Game, Load Game, its first save), the same 3 s
 # write it again (...-loaded.txt). Run with Game.dll's own functions, with
-# ours (WC3RUN_REPLACE=1), and under Wine (`Wine Devel.app`; keys sent by
+# ours (WC3RUN_REPLACE=1), with our JASS VM (WC3RUN_JASS=1), and under Wine (`Wine Devel.app`; keys sent by
 # tests/wine/keys.exe): each file the same in the three, the random numbers
 # after a load aside (the game draws a new seed when it loads: under Wine
 # too, a run's differ from the next's).
-#   tests/maps/saveload.sh <the game's folder>
+#   [MODES="original jass"] tests/maps/saveload.sh <the game's folder>
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
 bin=$here/target/release/wc3-run
@@ -35,7 +35,8 @@ run() {
     else
         if [ $# -eq 0 ]; then keys="7000ms:key 53;11000ms:key 4C;15000ms:key 4C"; else keys=; fi
         if [ "$mode" = ours ]; then r=1; else r=; fi
-        WC3RUN_REPLACE=$r WC3RUN_SCRIPT="$keys" WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window "$@" > "$out/$mode.log" 2>&1 &
+        if [ "$mode" = jass ]; then j=1; else j=0; fi
+        WC3RUN_JASS=$j WC3RUN_REPLACE=$r WC3RUN_SCRIPT="$keys" WC3RUN_ACTIVE=1 "$bin" "$game/War3.exe" -window "$@" > "$out/$mode.log" 2>&1 &
         pid=$!
     fi
     i=0
@@ -55,8 +56,9 @@ run() {
 }
 
 [ -f "$here/tests/wine/keys.exe" ] || "$here/tests/wine/build.sh" > /dev/null
-modes="original ours"
+modes="original ours jass"
 [ -x "$wine" ] && [ -f "$here/tests/wine/keys.exe" ] && modes="$modes wine"
+[ -n "$MODES" ] && modes=$MODES
 for mode in $modes; do
     rm -f "$save"
     run $mode wc3run-saveload-saved.txt -loadfile "Maps\\Test\\saveload.w3x" > "$out/$mode-saved.txt"

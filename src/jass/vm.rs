@@ -636,3 +636,145 @@ impl Vm {
         }
     }
 }
+
+/// A run's state as bytes (a saved game), read back by a VM of the same
+/// program: values, arrays, threads, globals. Handles are kept as their
+/// ids (the game's save keeps its handles, and what they're held by).
+pub mod saved {
+    use super::*;
+
+    pub fn u32(w: &mut Vec<u8>, v: u32) {
+        w.extend(v.to_le_bytes());
+    }
+
+    pub fn bytes(w: &mut Vec<u8>, b: &[u8]) {
+        u32(w, b.len() as u32);
+        w.extend(b);
+    }
+
+    /// What's read: a part of the bytes, gone through.
+    pub struct Reader<'a>(pub &'a [u8]);
+
+    impl<'a> Reader<'a> {
+        pub fn u32(&mut self) -> Result<u32, String> {
+            let (h, t) = self.0.split_at_checked(4).ok_or("the saved state ends early")?;
+            self.0 = t;
+            Ok(u32::from_le_bytes(h.try_into().unwrap()))
+        }
+
+        pub fn bytes(&mut self) -> Result<&'a [u8], String> {
+            let n = self.u32()? as usize;
+            let (h, t) = self.0.split_at_checked(n).ok_or("the saved state ends early")?;
+            self.0 = t;
+            Ok(h)
+        }
+
+        fn value(&mut self) -> Result<Value, String> {
+            Ok(match self.u32()? {
+                0 => Value::Unset,
+                1 => Value::Int(self.u32()? as i32),
+                2 => Value::Real(self.u32()?),
+                3 => Value::Bool(self.u32()? != 0),
+                4 => Value::Str(None),
+                5 => Value::Str(Some(self.bytes()?.into())),
+                6 => Value::Handle(self.u32()?),
+                7 => Value::Code(None),
+                8 => Value::Code(Some(self.u32()?)),
+                t => return Err(format!("a value of kind {t}")),
+            })
+        }
+
+        fn values(&mut self) -> Result<Vec<Value>, String> {
+            (0..self.u32()?).map(|_| self.value()).collect()
+        }
+
+        fn array(&mut self, ty: Ty) -> Result<Array, String> {
+            Ok(Array { elems: self.values()?, ty })
+        }
+    }
+
+    fn value(w: &mut Vec<u8>, v: &Value) {
+        match v {
+            Value::Unset => u32(w, 0),
+            Value::Int(i) => [1, *i as u32].iter().for_each(|&x| u32(w, x)),
+            Value::Real(r) => [2, *r].iter().for_each(|&x| u32(w, x)),
+            Value::Bool(b) => [3, *b as u32].iter().for_each(|&x| u32(w, x)),
+            Value::Str(None) => u32(w, 4),
+            Value::Str(Some(s)) => {
+                u32(w, 5);
+                bytes(w, s);
+            }
+            Value::Handle(h) => [6, *h].iter().for_each(|&x| u32(w, x)),
+            Value::Code(None) => u32(w, 7),
+            Value::Code(Some(f)) => [8, *f].iter().for_each(|&x| u32(w, x)),
+        }
+    }
+
+    fn values(w: &mut Vec<u8>, vs: &[Value]) {
+        u32(w, vs.len() as u32);
+        vs.iter().for_each(|v| value(w, v));
+    }
+
+    impl Thread {
+        pub fn save(&self, w: &mut Vec<u8>) {
+            u32(w, self.frames.len() as u32);
+            for f in &self.frames {
+                u32(w, f.function);
+                u32(w, f.pc);
+                values(w, &f.locals);
+                u32(w, f.arrays.len() as u32);
+                f.arrays.iter().for_each(|a| values(w, &a.elems));
+            }
+            values(w, &self.stack);
+        }
+
+        pub fn load(r: &mut Reader, program: &Program) -> Result<Thread, String> {
+            let mut frames = Vec::new();
+            for _ in 0..r.u32()? {
+                let function = r.u32()?;
+                let func = program.functions.get(function as usize).ok_or("a function the program hasn't")?;
+                let pc = r.u32()?;
+                if pc as usize >= func.code.len() {
+                    return Err(format!("{} has no operation {pc}", func.name));
+                }
+                let locals = r.values()?;
+                let n = r.u32()? as usize;
+                if n != func.arrays.len() || locals.len() != func.locals.len() {
+                    return Err(format!("{}'s locals aren't those saved", func.name));
+                }
+                let arrays = func.arrays.iter().map(|&ty| r.array(ty)).collect::<Result<_, _>>()?;
+                frames.push(Frame { function, pc, locals, arrays });
+            }
+            Ok(Thread { frames, stack: r.values()? })
+        }
+    }
+
+    impl Vm {
+        /// Its globals (set or not) and arrays.
+        pub fn save(&self, w: &mut Vec<u8>) {
+            u32(w, self.initialized.get() as u32);
+            values(w, &self.globals.borrow());
+            let arrays = self.arrays.borrow();
+            u32(w, arrays.len() as u32);
+            arrays.iter().for_each(|a| values(w, &a.elems));
+        }
+
+        pub fn load(&self, r: &mut Reader) -> Result<(), String> {
+            self.initialized.set(r.u32()? != 0);
+            let globals = r.values()?;
+            if globals.len() != self.globals.borrow().len() {
+                return Err("the globals aren't those saved".into());
+            }
+            *self.globals.borrow_mut() = globals;
+            let n = r.u32()? as usize;
+            let mut arrays = self.arrays.borrow_mut();
+            if n != arrays.len() {
+                return Err("the global arrays aren't those saved".into());
+            }
+            for a in arrays.iter_mut() {
+                a.elems = r.values()?;
+            }
+            Ok(())
+        }
+    }
+}

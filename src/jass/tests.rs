@@ -199,6 +199,46 @@ endfunction
 }
 
 #[test]
+fn saved_and_loaded_threads_go_on() {
+    let script = r#"
+globals
+    integer g = 1
+    string array names
+endglobals
+function Inner takes integer n returns integer
+    local string s = "x" + I2S(n)
+    call Sleep(1.0)
+    set g = g + n
+    return n * 2
+endfunction
+function main takes nothing returns nothing
+    set names[5] = "five"
+    call Print(I2S(10 + Inner(21)) + " " + I2S(g) + " " + names[5])
+endfunction
+"#;
+    let vm1 = vm(script);
+    let mut host = Mock::default();
+    let mut t = vm1.thread(vm1.program.init, Vec::new(), &mut host);
+    assert_eq!(vm1.run(&mut t, &mut host, 1000), Outcome::Done(Value::Unset));
+    vm1.initialized.set(true);
+    let mut t = vm1.thread(vm1.program.function("main").unwrap(), Vec::new(), &mut host);
+    assert_eq!(vm1.run(&mut t, &mut host, 1000), Outcome::Slept);
+    // Saved as it waits (`10` on the stack, `Inner`'s frame on `main`'s),
+    // loaded into another VM of the same script.
+    let mut w = Vec::new();
+    vm1.save(&mut w);
+    t.save(&mut w);
+    let vm2 = vm(script);
+    let mut r = saved::Reader(&w);
+    vm2.load(&mut r).unwrap();
+    let mut t = Thread::load(&mut r, &vm2.program).unwrap();
+    assert!(r.0.is_empty() && vm2.initialized.get());
+    let mut host = Mock::default();
+    assert_eq!(vm2.run(&mut t, &mut host, 1000), Outcome::Done(Value::Unset));
+    assert_eq!(host.printed, ["52 22 five"]);
+}
+
+#[test]
 fn handles_held_as_the_game_holds_them() {
     let (h, _) = run(r#"
 globals

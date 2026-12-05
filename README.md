@@ -871,7 +871,22 @@ against replays (never in a game played: its players would desync).
   the game's own of the function's bytecode address; a real back as its
   bits in EAX. After a native the thread's sleep (+0x34) and abort
   (+0x3C) flags decide: a thread that sleeps is kept whole (its frames,
-  its stack) and goes on when the game runs it again.
+  its stack) and goes on when the game runs it again. Its game thread is
+  given an address before the program's bytecode to go on from (the
+  base less 4 × the thread's number of ours), so no function starts
+  there and a save keeps it.
+- **Saving and loading.** The game saves its JASS state (0x6F44B400)
+  with the program's bytecode, and a load (0x6F455250) doesn't compile
+  the script again; a thread's address is saved as its distance from the
+  bytecode's base (in 4-byte steps). After the game's state ours is
+  written, in the same stream: `WC3J`, a version, a length, then each VM
+  of ours (its id, the script's texts, the globals and arrays, the
+  threads waiting that the game still has: frames with their locals,
+  the stack). A load reads it after the game's (no `WC3J` there: a save
+  without ours, run by the game's VM), compiles the texts again and
+  finds each VM by its id. A save with ours is run by ours even under
+  `WC3RUN_JASS=0` (the game's VM can't go on with our threads); the
+  game itself can't load one.
 - **What the game's interpreter does, kept** (its handlers read one by
   one): integers wrap; reals the game's softfloat; `==` of reals a
   difference under 0.001, `!=` their bits; a division by zero (an integer
@@ -888,8 +903,7 @@ against replays (never in a game played: its players would desync).
   a function ending without `return` gives its type's zero (the game's
   what was last computed); a script we can't compile (vJASS left in, a
   memory hack: an array as a value, a function's name as one) runs on
-  the game's VM, said in the log; `.ai` scripts run on the game's; a
-  save with one of our threads waiting can't be loaded.
+  the game's VM, said in the log; `.ai` scripts run on the game's.
 - **Checked**: `cargo test jass::` (the VM on its own, a mock of the
   game); `JASS_SCRIPTS=<common.j and Blizzard.j's folder>
   JASS_MAPS=<war3map.j or maps, :-separated> cargo test --release
@@ -899,7 +913,9 @@ against replays (never in a game played: its players would desync).
   writes the same: calls, reals, `ForGroup`, `TriggerEvaluate`,
   `ExecuteFunc`, a sleep); the replay `../tools/replays/win-losttemple-ai.w3g`
   with `WC3RUN_JASS=1 WC3RUN_DESYNC=1`: 2151 turns, every checksum the
-  recorder's.
+  recorder's; `MODES="original jass" tests/maps/saveload.sh <game>`
+  (the saveload map below on ours: saved with a thread asleep, loaded
+  from the menu, the same as the game's VM before and after).
 
 ## Saving and loading
 
