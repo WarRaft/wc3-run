@@ -4,7 +4,8 @@
 //! A map asks in a file of its own, `war3map.bni` (wc3-rs's build writes it
 //! from the project's `wc3.bni`), read as the game reads its `.txt` tables
 //! (`bni_rs::game`, the same reading as Game.dll's): `[features]`, a
-//! feature a line, `name=1`; `[graphics]`, `shadows=1|0`,
+//! feature a line, `name=1`; `[jass]`, `vm=1` (its JASS run by our VM,
+//! `src/jass`, its program `war3map.jvm`); `[graphics]`, `shadows=1|0`,
 //! `shadow_strength=` (0.2 to 0.8), `reflections=1|0` (on its water),
 //! `ssao=1|0` (ambient occlusion), `contact_shadows=1|0` and
 //! `contact_shadow_length=` (8 to 64).
@@ -53,12 +54,6 @@ pub const FEATURES: &[Feature] = &[
         natives: &[Native { name: "WC3RunVersion", signature: "()I", handler: version }],
     },
     Feature {
-        name: "jass",
-        about: "the map's script run by wc3-run's VM, not the game's (src/jass; WC3RUN_JASS=0 turns it off)",
-        replacements: &[],
-        natives: &[],
-    },
-    Feature {
         name: "replacements",
         about: "every faithful replacement on (the original's behaviour: for speed, and to try them)",
         replacements: &["*"],
@@ -72,13 +67,14 @@ const REGISTER_COMMON: u32 = 0x6F3D_4020;
 /// name, the stack its signature; pops 4).
 const REGISTER_NATIVE: u32 = 0x6F45_5110;
 
-/// What a map's `war3map.bni` says: its features, its graphics; and its
-/// program for our VM (`war3map.jvm`, wc3-build's of the map's code:
-/// `jass` runs it).
+/// What a map's `war3map.bni` says: its features, its graphics, whether
+/// our VM runs its JASS (`[jass] vm=1`); and its program for our VM
+/// (`war3map.jvm`, wc3-build's of the map's code).
 #[derive(Debug, Default, PartialEq)]
 pub struct Asked {
     pub features: Vec<String>,
     pub graphics: crate::win::d3d8::MapGraphics,
+    pub vm: bool,
     pub program: Option<std::sync::Arc<Vec<u8>>>,
 }
 
@@ -102,7 +98,15 @@ pub fn parse(text: &[u8]) -> Asked {
         contact_shadows: flag("contact_shadows"),
         contact_shadow_length: number("contact_shadow_length"),
     };
-    Asked { features, graphics, program: None }
+    Asked { features, graphics, vm: flag_of(&t, "jass", "vm") == Some(true), program: None }
+}
+
+fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
+    match t.get(section, key, 0)? {
+        "1" => Some(true),
+        "0" => Some(false),
+        _ => None,
+    }
 }
 
 fn map_asks(path: &std::path::Path) -> Asked {
@@ -111,18 +115,24 @@ fn map_asks(path: &std::path::Path) -> Asked {
         Ok(b) => parse(&b),
         Err(_) => Asked::default(),
     };
-    if asked.features.iter().any(|f| f == "jass") {
+    if asked.vm {
         asked.program = archive.read_file("war3map.jvm").ok().map(std::sync::Arc::new);
     }
     asked
 }
 
 /// The program of the map being played (`war3map.jvm`), if it has one
-/// and asks for `jass`.
+/// and asks for our VM.
 static PROGRAM: std::sync::Mutex<Option<std::sync::Arc<Vec<u8>>>> = std::sync::Mutex::new(None);
+/// Whether the map being played asks for our VM (`[jass] vm=1`).
+static VM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn program() -> Option<std::sync::Arc<Vec<u8>>> {
     PROGRAM.lock().unwrap().clone()
+}
+
+pub fn vm() -> bool {
+    VM.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// The features of the game being played (what the last start set).
@@ -145,7 +155,10 @@ fn guest_str(s: &str) -> u32 {
 pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
-    let Asked { features: asked, graphics, program } = map_asks(path);
+    let Asked { features: asked, graphics, vm, program } = map_asks(path);
+    if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) && vm {
+        log::info!("{} asks for jass-vm{}", path.display(), if program.is_some() { " (its war3map.jvm)" } else { "" });
+    }
     *PROGRAM.lock().unwrap() = program;
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
     crate::win::d3d8::set_map_graphics(&graphics);

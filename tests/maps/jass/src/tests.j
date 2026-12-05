@@ -1,4 +1,4 @@
-// A map asking for wc3-run's JASS VM (wc3.bni's [features] jass=1): its
+// A map asking for wc3-run's JASS VM (wc3.bni's [jass] vm=1): its
 // script, run by ours, writes what it computed to Logs\wc3run-jass.txt
 // (tests/maps/jass.sh), each line as the game's VM gives it.
 

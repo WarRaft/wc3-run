@@ -841,21 +841,21 @@ language of our own on it. The plan and what's decided: wc3-rs's README,
 
 ## Our JASS VM
 
-A map asking for it (`jass=1` in its project's `[features]`, built into
+A map asking for it (`vm=1` in its project's `[jass]`, built into
 `war3map.bni`) has its script run by our VM (`src/jass`), not the
 game's; a map that doesn't ask is run by the game's, untouched (the
 interpreter's hook switched off). `WC3RUN_JASS=0` turns ours off whatever
 the map says; `WC3RUN_JASS=1` turns it on for any map, to check it
 against replays (never in a game played: its players would desync).
 
-- **The map's program.** A map built with `[features] jass=1` (wc3-rs's
+- **The map's program.** A map built with `[jass] vm=1` (wc3-rs's
   build) has `war3map.jvm`: its code (jass-vm, vJASS, Zinc ...) compiled
   by wc3-build to jass-vm's register bytecode, beside the `war3map.j` the
   game compiles of the same code (its `main` and `config`). Read with
   the map's `war3map.bni` when the game opens the map, and verified as
   it's taken (jass-vm's `Program::read`): one that doesn't verify is
   refused, said in the log, and the map runs on the game's VM. A map
-  asking for `jass` without one (built otherwise) has its `war3map.j`
+  asking for our VM without one (built otherwise) has its `war3map.j`
   compiled by us, as below.
 - **Where it goes in** (Game.dll 1.26a). The game still compiles the
   script; its compiler (0x6F458900: `common.j`, `Blizzard.j`, the map's
@@ -953,11 +953,11 @@ against replays (never in a game played: its players would desync).
   its caller goes on; it may wait wherever it's called from, `main`, a
   trigger's action, a timer's callback, though a timer's callback can't
   itself (`TriggerSleepAction` ends it); it has its caller's event
-  responses, after its wait too. Its map has `[features] jass=1` and
+  responses, after its wait too. Its map has `[jass] vm=1` and
   `uglify=1`: ours runs its `war3map.jvm`, whose functions' names aren't
   the uglified `war3map.j`'s: `Execute`, code given to the game and run
   by it, on addresses of ours). `tests/maps/jass` and
-  `tests/maps/saveload` ask for `jass` too: their `war3map.jvm` run, and
+  `tests/maps/saveload` ask for it too: their `war3map.jvm` run, and
   saved and loaded.
 
 ## Saving and loading

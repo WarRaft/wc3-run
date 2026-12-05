@@ -30,5 +30,5 @@ source=icons
 // [test]
 // window=1
 
-[features]
-jass=1
+[jass]
+vm=1

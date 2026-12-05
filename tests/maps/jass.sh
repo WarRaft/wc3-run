@@ -1,6 +1,6 @@
 #!/bin/sh
 # The map's script run by wc3-run's JASS VM (tests/maps/jass: wc3.bni's
-# [features] jass=1), then by the game's (WC3RUN_JASS=0): the two write
+# [jass] vm=1), then by the game's (WC3RUN_JASS=0): the two write
 # the same lines to Logs\wc3run-jass.txt.
 #   tests/maps/jass.sh <the game's folder>
 game=$1

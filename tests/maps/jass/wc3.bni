@@ -31,5 +31,5 @@ source=icons
 // window=1
 
 // What the map asks of wc3-run (war3map.bni in the map built).
-[features]
-jass=1
+[jass]
+vm=1

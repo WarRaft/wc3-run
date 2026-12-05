@@ -1,5 +1,5 @@
 //! Our VM in place of the game's (Game.dll 1.26a), for a map asking for
-//! it (`jass=1` in its `war3map.bni`'s `[features]`; `WC3RUN_JASS=0`
+//! it (`vm=1` in its `war3map.bni`'s `[jass]`; `WC3RUN_JASS=0`
 //! turns it off whatever the map says, `=1` on, for checking).
 //!
 //! - The game still compiles the script (its compiler, 0x6F458900, given
@@ -184,7 +184,7 @@ fn active() -> bool {
     match std::env::var("WC3RUN_JASS").as_deref() {
         Ok("0") => false,
         Ok("1") => true,
-        _ => crate::game::features::has("jass"),
+        _ => crate::game::features::vm(),
     }
 }
 
