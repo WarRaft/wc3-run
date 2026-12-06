@@ -21,6 +21,10 @@
 //!   buffer, its size); whether there was a text.
 //! - `Object_Int` (+0x7117d0, `thiscall`: the object; the id, the field,
 //!   the level; pops 0xc): the row's integer.
+//! - `Object_TextAt` (+0x711890; the id, a field's index, a buffer, its
+//!   size; pops 0x10) and `Object_IntAt` (+0x7118c0; the id, the index;
+//!   pops 8): the field and level at that index of the object's list
+//!   (+0x190, 0x6c bytes each) given to `Object_Text`, `Object_Int`.
 //!
 //! The object's row released after (+0x6f1a00) when it keeps none
 //! (+0x1a0 0): left to the original, as a row not kept yet, one that's 0,
@@ -86,8 +90,13 @@ fn kept_index_row(this: u32, index: u32) -> Option<u32> {
     if rd(this + 0x1A0) == 0 {
         return None;
     }
-    let name = format!("INDEX_{:04}", index as i32);
-    let e = find_name(this + 0x1A4, name.as_bytes());
+    // (On the stack: a `format!` was an allocation a call, millions.)
+    use std::io::Write;
+    let mut name = [0u8; 24];
+    let mut w = &mut name[..];
+    write!(w, "INDEX_{:04}", index as i32).unwrap();
+    let n = 24 - w.len();
+    let e = find_name(this + 0x1A4, &name[..n]);
     if e == 0 {
         return None;
     }
@@ -105,7 +114,7 @@ fn id_of(p: u32) -> u32 {
 /// `Object_IndexId` (+0x711720, `thiscall`: the object; an index; pops 4):
 /// the id its row at the index has in the object's id field (+0x11c), 0 if
 /// none.
-fn index_id(this: u32, index: u32) -> Option<u32> {
+pub(super) fn index_id(this: u32, index: u32) -> Option<u32> {
     let row = kept_index_row(this, index)?;
     let v = row_cell(row, rd(this + 0x11C))?;
     let t = if v != 0 && unsafe { *(v as usize as *const u8) } == b'S' { rd(v + 4) } else { 0 };
@@ -176,18 +185,60 @@ fn object_text_h(c: &mut Call) -> u64 {
     }
 }
 
-fn object_int_h(c: &mut Call) -> u64 {
-    let args: Vec<u32> = (0..3).map(|i| c.arg(i)).collect();
-    let got = kept_row(c.ecx, args[0], args[2]).and_then(|row| row_cell(row, args[1]));
-    let Some(v) = got else { return decline_or(c, &OBJECT_INT, &args) };
+/// `Object_Int` done (None: the original's).
+fn object_int(this: u32, id: u32, field: u32, level: u32) -> Option<u32> {
+    let v = row_cell(kept_row(this, id, level)?, field)?;
     if v == 0 {
-        return 0;
+        return Some(0);
     }
-    (match unsafe { *(v as usize as *const u8) } {
+    Some(match unsafe { *(v as usize as *const u8) } {
         b'I' => rd(v + 4),
         b'F' => ftol(rd(v + 4)),
         _ => 0,
-    }) as u64
+    })
+}
+
+fn object_int_h(c: &mut Call) -> u64 {
+    let args: Vec<u32> = (0..3).map(|i| c.arg(i)).collect();
+    match object_int(c.ecx, args[0], args[1], args[2]) {
+        Some(v) => v as u64,
+        None => decline_or(c, &OBJECT_INT, &args),
+    }
+}
+
+/// An object's field by its index in the object's list (+0x190, 0x6c
+/// bytes each: the field, the level).
+fn field_at(this: u32, index: u32) -> (u32, u32) {
+    let e = rd(this + 0x190).wrapping_add(index.wrapping_mul(0x6C));
+    (rd(e), rd(e + 4))
+}
+
+/// Shadowed: the original's (`decline_or`'s way); else `Object_Text` or
+/// `Object_Int` called as the original does (ours or theirs, as switched).
+fn or_call(c: &mut Call, func: u32, args: &[u32]) -> u64 {
+    if super::shadowing() {
+        super::decline();
+        return 0;
+    }
+    hook::call_fast(c.cpu, func, c.ecx, 0, args) as u64
+}
+
+fn text_at_h(c: &mut Call) -> u64 {
+    let (id, index, buf, size) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
+    let (field, level) = field_at(c.ecx, index);
+    match object_text(c.cpu, c.ecx, id, field, level, buf, size) {
+        Some(r) => r as u64,
+        None => or_call(c, OBJECT_TEXT.at, &[id, field, level, buf, size]),
+    }
+}
+
+fn int_at_h(c: &mut Call) -> u64 {
+    let (id, index) = (c.arg(0), c.arg(1));
+    let (field, level) = field_at(c.ecx, index);
+    match object_int(c.ecx, id, field, level) {
+        Some(v) => v as u64,
+        None => or_call(c, OBJECT_INT.at, &[id, field, level]),
+    }
 }
 
 /// The twelve tables a field's metadata can name (Game.dll's list at
@@ -200,13 +251,30 @@ thread_local! {
     static NAME_BUF: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
+/// `Object_TextAt` with the layers of a map's changes (+0x714840): with
+/// none (+0x1cc 0) `Object_TextAt` itself.
+const TEXT_AT_LAYERED: u32 = 0x6F71_4840;
+
 /// `Profile_Index` (+0x6f3ab0, `thiscall`: a field's metadata; its key;
 /// pops 4): the name of the table it's in (its +0x14: the key, 1, a
-/// buffer, 0x400) the first of `PROFILES` it is (SStrCmp), else 0. The
-/// name got by the guest's own, compared here (twelve calls of SStrCmp
-/// were each a jump into ours).
-fn profile_index_h(c: &mut Call) -> u64 {
-    let key = c.arg(0);
+/// buffer, 0x400) the first of `PROFILES` it is (SStrCmp), else 0. Its
+/// +0x14 `Object_TextAt` (or the layered one with no layers): the text
+/// read here, else got by the guest's own and compared here (twelve
+/// calls of SStrCmp were each a jump into ours).
+pub(super) fn profile_index(cpu: &mut dyn Cpu, this: u32, key: u32) -> u32 {
+    let get = rd(rd(this) + 0x14);
+    if get == TEXT_AT.at || get == TEXT_AT_LAYERED && rd(this + 0x1CC) == 0 {
+        let (field, level) = field_at(this, 1);
+        if let Some(t) = text(this, key, field, level) {
+            let s = if t == 0 { &[][..] } else { bytes(t) };
+            // (What a buffer of 0x400 would have; one `WESTRING_` made
+            // another text: the original's way.)
+            let s = &s[..s.len().min(0x3FF)];
+            if !(s.len() >= 9 && s[..9].eq_ignore_ascii_case(b"WESTRING_")) {
+                return PROFILES.iter().position(|p| *p == s).unwrap_or(0) as u32;
+            }
+        }
+    }
     let buf = NAME_BUF.get();
     let buf = if buf != 0 {
         buf
@@ -218,9 +286,14 @@ fn profile_index_h(c: &mut Call) -> u64 {
     // (Straight, not through `mem::write`: a buffer of ours, not the game's
     // state for a shadowed call to see.)
     unsafe { *(buf as usize as *mut u8) = 0 };
-    hook::call_fast(c.cpu, rd(rd(c.ecx) + 0x14), c.ecx, 0, &[key, 1, buf, 0x400]);
+    hook::call_fast(cpu, get, this, 0, &[key, 1, buf, 0x400]);
     let name = bytes(buf);
-    PROFILES.iter().position(|p| *p == name).unwrap_or(0) as u64
+    PROFILES.iter().position(|p| *p == name).unwrap_or(0) as u32
+}
+
+fn profile_index_h(c: &mut Call) -> u64 {
+    let key = c.arg(0);
+    profile_index(c.cpu, c.ecx, key) as u64
 }
 
 /// An object of our making (its kept rows' table, rows of an SLK table of
@@ -250,7 +323,7 @@ fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
     w(reader + 0x14, rows);
     w(reader + 0x28, cols);
     w(reader + 0x24, nrows);
-    let texts: &[&[u8]] = &[b"", b"12", b"-7", b"1.5", b"-2.75", b"3e9", b"abc", b"Hero", b"westring_x", b"1e40", b"-0.5", b"text with spaces"];
+    let texts: &[&[u8]] = &[b"", b"12", b"-7", b"1.5", b"-2.75", b"3e9", b"abc", b"Hero", b"westring_x", b"1e40", b"-0.5", b"text with spaces", b"UnitBalance", b"abilitydata", b"DoodadData", b"unitdata"];
     for r in 0..nrows {
         for col in 0..cols {
             let i = (r * cols + col) as usize % texts.len();
@@ -365,6 +438,60 @@ fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
             n += 1;
         }
     }
+    // By an index in the object's list of fields (+0x190): each field at
+    // each level (one not kept the original's to work out, from tables
+    // this object hasn't: not asked).
+    let list = page + 0x1B000;
+    let mut k = 0u32;
+    for level in 0..ridx.len() as u32 {
+        for f in 0..fcols.len() as u32 {
+            w(list + k * 0x6C, fields + f * 0x30);
+            w(list + k * 0x6C + 4, level);
+            k += 1;
+        }
+    }
+    w(obj + 0x190, list);
+    for index in 0..k {
+        for size in [0x100u32, 4] {
+            unsafe { mem::write(buf, &[0xAA; 0x110]) };
+            let theirs = hook::call_fast(cpu, TEXT_AT.at, obj, 0, &[id, index, buf, size]);
+            let tb = unsafe { mem::slice(buf, 0x110).to_vec() };
+            unsafe { mem::write(buf, &[0xAA; 0x110]) };
+            let (field, level) = field_at(obj, index);
+            let ours = object_text(cpu, obj, id, field, level, buf, size);
+            let ob = unsafe { mem::slice(buf, 0x110).to_vec() };
+            if ours != Some(theirs) || ob != tb {
+                return Err(format!("Object_TextAt {index} size {size}: the original {theirs}, ours {ours:x?}"));
+            }
+            n += 1;
+        }
+        let theirs = hook::call_fast(cpu, INT_AT.at, obj, 0, &[id, index]);
+        let (field, level) = field_at(obj, index);
+        let ours = object_int(obj, id, field, level);
+        if ours != Some(theirs) {
+            return Err(format!("Object_IntAt {index}: the original {theirs:#x}, ours {ours:x?}"));
+        }
+        n += 1;
+    }
+    // Which table a field is in, its name read by `Object_TextAt` (the
+    // object's +0x14) from the field at index 1, at each level: ours read
+    // straight.
+    let vt = page + 0x1C000;
+    w(obj, vt);
+    w(vt + 0x14, TEXT_AT.at);
+    w(obj + 0x1CC, 0);
+    for level in 0..ridx.len() as u32 {
+        for f in 0..fcols.len() as u32 {
+            w(list + 0x6C, fields + f * 0x30);
+            w(list + 0x6C + 4, level);
+            let theirs = hook::call_fast(cpu, PROFILE_INDEX.at, obj, 0, &[id]);
+            let ours = profile_index(cpu, obj, id);
+            if ours != theirs {
+                return Err(format!("Profile_Index level {level} field {f}: the original {theirs}, ours {ours}"));
+            }
+            n += 1;
+        }
+    }
     Ok(n)
 }
 
@@ -375,8 +502,14 @@ pub const PROFILE_INDEX: Replacement = Replacement {
     starts: &[0x81, 0xEC, 0x04, 0x04, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F],
     pop: 4,
     handler: profile_index_h,
-    check: Some(check_profiles),
+    check: Some(check_profiles_both),
 };
+
+/// Both ways ours has: the name got by the guest's (`check_profiles`), read
+/// straight (`check`'s object).
+fn check_profiles_both(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    Ok(check_profiles(cpu)? + check(cpu)?)
+}
 
 /// A field's metadata of our making (its +0x14 a function that gives a
 /// name) with each of the twelve names, others, in another case, empty.
@@ -421,6 +554,26 @@ pub const INDEX_ID: Replacement = Replacement {
     starts: &[0x8B, 0x44, 0x24, 0x04, 0x56, 0x57, 0x50, 0x8B, 0xF1],
     pop: 4,
     handler: index_id_h,
+    check: Some(check),
+};
+
+pub const TEXT_AT: Replacement = Replacement {
+    eax: false,
+    name: "Object_TextAt",
+    at: 0x6F71_1890,
+    starts: &[0x8B, 0x44, 0x24, 0x08, 0x8B, 0x91, 0x90, 0x01, 0x00, 0x00, 0x6B, 0xC0, 0x6C],
+    pop: 0x10,
+    handler: text_at_h,
+    check: Some(check),
+};
+
+pub const INT_AT: Replacement = Replacement {
+    eax: false,
+    name: "Object_IntAt",
+    at: 0x6F71_18C0,
+    starts: &[0x8B, 0x44, 0x24, 0x08, 0x8B, 0x91, 0x90, 0x01, 0x00, 0x00, 0x6B, 0xC0, 0x6C],
+    pop: 8,
+    handler: int_at_h,
     check: Some(check),
 };
 
