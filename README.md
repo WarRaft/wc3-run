@@ -952,12 +952,25 @@ language of our own on it. The plan and what's decided: wc3-rs's README,
 
 ## Our JASS VM
 
-A map asking for it (`vm=1` in its project's `[jass]`, built into
-`war3map.bni`) has its script run by our VM (`src/jass`), not the
-game's; a map that doesn't ask is run by the game's, untouched (the
-interpreter's hook switched off). `WC3RUN_JASS=0` turns ours off whatever
-the map says; `WC3RUN_JASS=1` turns it on for any map, to check it
-against replays (never in a game played: its players would desync).
+Every map's script is run by our VM (`src/jass`), not the game's,
+unless the map says `vm=0` in its project's `[jass]` (built into
+`war3map.bni`): then the game's, untouched (the interpreter's hook
+switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
+`WC3RUN_JASS=1` on.
+
+- **No leak of locals' handles.** The game's VM lets go of a function's
+  parameters' handles at its return, not its locals' (a local left set
+  keeps its handle's id from ever being given again: the leak maps null
+  their locals against). Ours lets go of every variable's, the local
+  arrays' too, and of a thread's that won't go on (aborted, a fault, its
+  operations' limit: jass-vm's `Vm::end`). `WC3RUN_JASS_LEAK=1` keeps the
+  game's leak (a map's handle ids as the game's VM gives them). Checked:
+  `tests/maps/leak.sh` (a location's id, its local left set, given again
+  later on ours, not on the game's VM nor with the leak kept; a nulled
+  local's on all three); the replay `win-losttemple-ai.w3g` on ours
+  without the leak 2151 turns, every checksum the recorder's (the
+  game's checksum hasn't its handles' references; a script whose logic
+  reads handle ids would go another way than on the game's VM).
 
 - **The map's program.** A map built with `[jass] vm=1` (wc3-rs's
   build) has `war3map.jvm`: its code (jass-vm, vJASS, Zinc ...) compiled

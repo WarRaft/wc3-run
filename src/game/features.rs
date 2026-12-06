@@ -98,7 +98,8 @@ pub fn parse(text: &[u8]) -> Asked {
         contact_shadows: flag("contact_shadows"),
         contact_shadow_length: number("contact_shadow_length"),
     };
-    Asked { features, graphics, vm: flag_of(&t, "jass", "vm") == Some(true), program: None }
+    // Our VM unless the map says `vm=0`.
+    Asked { features, graphics, vm: flag_of(&t, "jass", "vm") != Some(false), program: None }
 }
 
 fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
@@ -110,10 +111,11 @@ fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
 }
 
 fn map_asks(path: &std::path::Path) -> Asked {
-    let Ok(archive) = storm_rs::MpqArchive::open(path) else { return Asked::default() };
+    let none = || Asked { vm: true, ..Asked::default() };
+    let Ok(archive) = storm_rs::MpqArchive::open(path) else { return none() };
     let mut asked = match archive.read_file("war3map.bni") {
         Ok(b) => parse(&b),
-        Err(_) => Asked::default(),
+        Err(_) => none(),
     };
     if asked.vm {
         asked.program = archive.read_file("war3map.jvm").ok().map(std::sync::Arc::new);
@@ -124,7 +126,8 @@ fn map_asks(path: &std::path::Path) -> Asked {
 /// The program of the map being played (`war3map.jvm`), if it has one
 /// and asks for our VM.
 static PROGRAM: std::sync::Mutex<Option<std::sync::Arc<Vec<u8>>>> = std::sync::Mutex::new(None);
-/// Whether the map being played asks for our VM (`[jass] vm=1`).
+/// Whether the map being played is run by our VM (unless it says
+/// `[jass] vm=0`).
 static VM: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub fn program() -> Option<std::sync::Arc<Vec<u8>>> {
@@ -156,8 +159,8 @@ pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
     let Asked { features: asked, graphics, vm, program } = map_asks(path);
-    if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) && vm {
-        log::info!("{} asks for jass-vm{}", path.display(), if program.is_some() { " (its war3map.jvm)" } else { "" });
+    if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) {
+        log::info!("{}: {}", path.display(), if !vm { "the game's VM (vm=0)" } else if program.is_some() { "jass-vm (its war3map.jvm)" } else { "jass-vm" });
     }
     *PROGRAM.lock().unwrap() = program;
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());

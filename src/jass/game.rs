@@ -367,11 +367,20 @@ fn compiled(texts: &[(String, Vec<u8>)]) -> Result<Rc<Program>, String> {
     Ok(Rc::new(p))
 }
 
+/// `WC3RUN_JASS_LEAK=1`: the game's leak of locals' handles kept (a
+/// replay recorded on the game's VM, a map's handle ids as the game gives
+/// them); else a function's return lets go of all its variables hold.
+fn leak_locals() -> bool {
+    std::env::var("WC3RUN_JASS_LEAK").is_ok_and(|v| v == "1")
+}
+
 fn new_game(program: Rc<Program>, texts: Texts) -> Game {
     let n = program.natives.len();
+    let vm = Vm::new(program, REALS);
+    vm.leak_locals.set(leak_locals());
     Game {
         texts,
-        vm: Vm::new(program, REALS),
+        vm,
         waiting: RefCell::new(HashMap::new()),
         next: Cell::new(0),
         ip: RefCell::new(Vec::new()),
@@ -706,6 +715,7 @@ fn on_interpret(c: &mut Call) -> u64 {
             if code >= 6 {
                 log::warn!("jass: a thread ended: {r:?}");
             }
+            vm.end(th, &mut host);
             pop_thread(host.cpu);
             code
         }
