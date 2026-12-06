@@ -1,43 +1,59 @@
 # wc3-run
 
-Runs the original Warcraft III 1.26a (`Game.dll`, 32-bit x86 Windows code)
-in a Rust host, and replaces it a function at a time, until nothing of the
-original is left. The way OpenRCT2 went, except the host is ours from the
-start: no Wine, and cross-platform as soon as the game runs in it.
+Runs the original Warcraft III 1.26a (`Game.dll`, 32-bit x86 Windows
+code) in a Rust host — its own x86 emulator, PE loader and the Windows API
+the game calls — and replaces it a function at a time until nothing of the
+original is left (as OpenRCT2 went, but the host is ours from the start).
+No Wine; macOS, Windows and Linux. The game's files come from the user's
+install; nothing of Blizzard's is in this repository. wc3-launcher runs it
+in its own window (macOS) or as a process.
 
-The game's files come from the user's own install; nothing of Blizzard's is
-in this repository.
+## At a glance
 
-## Plan
+- **Code (`src/`):** `cpu/` (`emu`: the x86 emulator; `compat32`: native
+  32-bit as a test reference only; `diff.rs`, `forms.rs`), `mem.rs`,
+  `pe.rs`, `loader.rs`, `win/` (the Windows API in Rust: `kernel32`,
+  `user32`, `gdi32`, `d3d8/` on wgpu, `opengl32`, `mss32`, `wsock32`,
+  `net`, `sound`, `midi`, `x87` …; `host/`: running in a host's window),
+  `game/` (replaced functions: `softfloat`, `softmath`, `view`, `glyphs`,
+  `stages`, `load_save`, `join` …), `jass/` (our JASS VM's host), `hook.rs`,
+  `storm.rs`, `contract.rs`, `symbols.rs`, `fonts.rs`, `crash.rs`.
+  `matching/` (byte-matched sources), `symbols/`, `inventory/`,
+  `tools/` (replays, ghidra), `examples/`.
+- **Run:** `wc3-run <War3.exe> [args]`; maps, saves and replays by
+  `-loadfile` (never menu clicks in tests). Other commands: `storm`,
+  `storm-diff`, `storm-diff-one` (Storm.dll as the reference MPQ reader),
+  `replay`, `map-script`, `dis`, `ini` (the game's BNI parser on a file),
+  `contract [all]`, `symbols`. Env: `WC3RUN_*` (CPU, JASS, SHADOW,
+  DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
+  explained where it's used below.
+- **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
+  `forms.rs`, `winsock.rs`, `compat32.rs`); in-game maps
+  `tests/maps/*.sh` (`literals`, `jass`, `execute`, `features`, `leak`,
+  `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
+  VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
+  reference `tests/wine/`; replays `tools/replays`.
+- **Related:** jass-vm (the VM), bni-rs (the game's BNI reading), blp-rs
+  (ijl JPEG), w3g-rs (replays), storm-rs, wc3-launcher, wc3-host,
+  ujapi-cpp (ports of this renderer), Waric (`../Waric`: the same game
+  reversed; check how it uses data).
 
-In order:
+## Rules
 
-1. **Replays recorded on Windows** under the emulator — done: every one
-   of `tools/replays` turn for turn the same (eight Windows AI games of
-   698 to 2169 turns, the Wine game's 1591, ours 169; 16,502 turns, none
-   different).
-2. **The emulator by default** (no `WC3RUN_CPU=emu`): it's near the game's
-   own speed now (the menu 112 frames a second).
-3. **Windows and Linux builds** (the CPU layer's stage 4): what the
-   emulator was made for; Windows tested in the VM. Under way: both
-   build, a Windows replay plays turn for turn the same on Windows, the
-   system's fonts are read in Rust on every system; next CI.
-4. **wc3-launcher** (a repository of its own): a program with each
-   system's own interface (AppKit, Win32, GTK) where the game's folder
-   is set, wc3-run started, and the game's lobby is: the games hosted
-   on the WarRaft site (website-rs) listed and joined, a game hosted
-   there. The lobby is the site's; the launcher shows it and starts the
-   game for it.
-   Under way ([WarRaft/wc3-launcher](https://github.com/WarRaft/wc3-launcher)):
-   the game's folder chosen and checked (1.26a), Play starting wc3-run,
-   AppKit, Win32 and GTK 4; the lobby: the site's games listed, joined
-   and hosted, the host bot ([wc3-host](https://github.com/WarRaft/wc3-host))
-   in the site's binary, the game's TCP carried by the launcher over a
-   WebSocket. Two games of wc3-run played one through warraft.org;
-   next between machines.
-5. **Fewer state changes a draw** (Rendering, Next): busy fights.
-6. Then the JASS VM in wc3-run (a sandbox against memory hacks) and our
-   own host bot; later our own language on it.
+- **Verification by determinism:** the game is lockstep, so a replay
+  played with the original function and with ours must give the same
+  state every tick (`WC3RUN_DESYNC`); every recorded replay turn for turn
+  the same.
+- **Faithful vs extensions, kept apart** (below, "The original's behaviour
+  and extensions"): a faithful replacement changes nothing a game can see
+  and is proved (bytes matched, Rust checked against the matched source,
+  its contract, the game's tests); an extension is a feature a map asks
+  for.
+- **The emulator everywhere,** the same choices on every OS; native 32-bit
+  (`compat32`) only as a test reference.
+- **Claims about the game are checked in the game** (test maps, Windows
+  VM, Wine as a reference), not taken from docs.
+- **Only 1.26a.**
 
 ## How it works
 
@@ -1385,3 +1401,35 @@ textures, lights).
   ~6 ms with 4x MSAA (the multisampled picture stored and loaded again);
   reading the multisampled depth costs a third of the frame (Metal
   unpacks it), hence the casters drawn again for the depth.
+
+## Status: plan
+
+In order:
+
+1. **Replays recorded on Windows** under the emulator — done: every one
+   of `tools/replays` turn for turn the same (eight Windows AI games of
+   698 to 2169 turns, the Wine game's 1591, ours 169; 16,502 turns, none
+   different).
+2. **The emulator by default** (no `WC3RUN_CPU=emu`): it's near the game's
+   own speed now (the menu 112 frames a second).
+3. **Windows and Linux builds** (the CPU layer's stage 4): what the
+   emulator was made for; Windows tested in the VM. Under way: both
+   build, a Windows replay plays turn for turn the same on Windows, the
+   system's fonts are read in Rust on every system; next CI.
+4. **wc3-launcher** (a repository of its own): a program with each
+   system's own interface (AppKit, Win32, GTK) where the game's folder
+   is set, wc3-run started, and the game's lobby is: the games hosted
+   on the WarRaft site (website-rs) listed and joined, a game hosted
+   there. The lobby is the site's; the launcher shows it and starts the
+   game for it.
+   Under way ([WarRaft/wc3-launcher](https://github.com/WarRaft/wc3-launcher)):
+   the game's folder chosen and checked (1.26a), Play starting wc3-run,
+   AppKit, Win32 and GTK 4; the lobby: the site's games listed, joined
+   and hosted, the host bot ([wc3-host](https://github.com/WarRaft/wc3-host))
+   in the site's binary, the game's TCP carried by the launcher over a
+   WebSocket. Two games of wc3-run played one through warraft.org;
+   next between machines.
+5. **Fewer state changes a draw** (Rendering, Next): busy fights.
+6. Then the JASS VM in wc3-run (a sandbox against memory hacks) and our
+   own host bot; later our own language on it.
+
