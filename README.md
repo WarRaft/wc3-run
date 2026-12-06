@@ -719,7 +719,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    (+0x6f3ab0): which of the twelve tables (`Profile`, `UnitData` ...
    `UpgradeData`) a field's metadata names, its name got by the game's own
    and compared here (twelve SStrCmp calls were twelve jumps): 11.9 →
-   11.2 s. Found on the way: a call back into the guest from ours
+   11.2 s. `Object_IndexId` (+0x711720): the id a row kept by index
+   (`"INDEX_%04d"`) has in the object's id field: 11.2 → 10.9 s. Found on
+   the way: a call back into the guest from ours
    (`hook::call_fast`) wrote its stub anew each time, the values in its
    code: code changed under the JIT, compiled again for each call, slower
    than the guest's own; now one stub for each depth, written once, the

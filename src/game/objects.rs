@@ -80,6 +80,46 @@ fn kept_row(this: u32, id: u32, level: u32) -> Option<u32> {
     Some(rd(e + 0x18)).filter(|&r| r != 0)
 }
 
+/// The object's kept row by an index (+0x711630: `"INDEX_%04d"`): None
+/// if it's the original's to give.
+fn kept_index_row(this: u32, index: u32) -> Option<u32> {
+    if rd(this + 0x1A0) == 0 {
+        return None;
+    }
+    let name = format!("INDEX_{:04}", index as i32);
+    let e = find_name(this + 0x1A4, name.as_bytes());
+    if e == 0 {
+        return None;
+    }
+    Some(rd(e + 0x18)).filter(|&r| r != 0)
+}
+
+/// Four characters made an id as Game.dll's +0x6f19e0 does (each byte
+/// sign-extended, the first the lowest).
+fn id_of(p: u32) -> u32 {
+    let b = unsafe { mem::slice(p, 4) };
+    let sx = |i: usize| b[i] as i8 as i32 as u32;
+    (((sx(3) << 8 | sx(2)) << 8 | sx(1)) << 8) | sx(0)
+}
+
+/// `Object_IndexId` (+0x711720, `thiscall`: the object; an index; pops 4):
+/// the id its row at the index has in the object's id field (+0x11c), 0 if
+/// none.
+fn index_id(this: u32, index: u32) -> Option<u32> {
+    let row = kept_index_row(this, index)?;
+    let v = row_cell(row, rd(this + 0x11C))?;
+    let t = if v != 0 && unsafe { *(v as usize as *const u8) } == b'S' { rd(v + 4) } else { 0 };
+    Some(if t == 0 { 0 } else { id_of(t) })
+}
+
+fn index_id_h(c: &mut Call) -> u64 {
+    let index = c.arg(0);
+    match index_id(c.ecx, index) {
+        Some(v) => v as u64,
+        None => decline_or(c, &INDEX_ID, &[index]),
+    }
+}
+
 /// `_ftol2` of a float: toward 0, 0x80000000 when it doesn't fit.
 fn ftol(bits: u32) -> u32 {
     let f = f32::from_bits(bits) as f64;
@@ -253,7 +293,35 @@ fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
         w(e + 8 + 4, rd(b + 8));
         w(b + 8, e);
     }
+    // Rows by index too ("INDEX_0000" ...), the id field the first column.
+    w(obj + 0x11C, fields);
+    for (i, _) in ridx.iter().enumerate() {
+        let name = format!("INDEX_{:04}", i as i32);
+        let s = strs + 0x800 + i as u32 * 0x20;
+        put(s, name.as_bytes());
+        let e = entries + 0x800 + i as u32 * 0x20;
+        let h = super::strings::storm_hash_at(s);
+        w(e, h);
+        w(e + 0x14, s);
+        w(e + 0x18, rowobjs + i as u32 * 0x30);
+        let b = buckets + (h & 7) * 12;
+        w(e + 8 + 4, rd(b + 8));
+        w(b + 8, e);
+    }
     let mut n = 0;
+    // (An index not kept is the original's to work out, from tables this
+    // object hasn't: not asked.)
+    for index in 0..ridx.len() as u32 {
+        let theirs = hook::call_fast(cpu, INDEX_ID.at, obj, 0, &[index]);
+        let ours = index_id(obj, index);
+        if ours != Some(theirs) {
+            return Err(format!("Object_IndexId {index}: the original {theirs:#x}, ours {ours:x?}"));
+        }
+        n += 1;
+    }
+    if index_id(obj, ridx.len() as u32).is_some() {
+        return Err("Object_IndexId: an index not kept read by ours".into());
+    }
     let reader_state = || unsafe { mem::slice(reader + 0x2C, 8).to_vec() };
     for level in 0..ridx.len() as u32 {
         for f in 0..fcols.len() as u32 {
@@ -345,6 +413,16 @@ fn check_profiles(cpu: &mut dyn Cpu) -> Result<usize, String> {
     mem::unmap(page);
     result.map(|_| n)
 }
+
+pub const INDEX_ID: Replacement = Replacement {
+    eax: false,
+    name: "Object_IndexId",
+    at: 0x6F71_1720,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x56, 0x57, 0x50, 0x8B, 0xF1],
+    pop: 4,
+    handler: index_id_h,
+    check: Some(check),
+};
 
 pub const SLK_CELL: Replacement = Replacement {
     eax: false,
