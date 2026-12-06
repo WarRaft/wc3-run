@@ -656,7 +656,26 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    and comparison, now calls between Rust functions; 30 million calls
    shadowed, none differing) 17.9 s; the JIT's code (above) 14.8 s.
    `WC3RUN_SKIP=<names>` leaves
-   replacements off, the default ones too. A replay checked with
+   replacements off, the default ones too.
+
+   **Our own loading** (under way): the loading's functions replaced one
+   by one with our crates' (storm-rs, slk-rs, w3abdhqtu-rs, jass-vm),
+   each optional as every replacement is (`WC3RUN_REPLACE`,
+   `WC3RUN_SKIP`, a map's `[features]`) and checked with `WC3RUN_SHADOW`
+   (the game's memory after ours the same as after the original's). Where
+   its time goes (Last Guards, the main thread sampled 16 s from the
+   start, `sample` and `WC3RUN_JITMAP`, summed by function with
+   `tools/ghidra/functions.sh`): the guest's code half of it; Storm.dll
+   (the map's files read and unpacked) 15% of that; the data's lookups
+   (a field by name and level, `"%s_%d"`: Game.dll 0x6f711520, its text
+   0x6f711770, a section's twelve `Profile` names 0x6f6f3ab0, an SLK
+   cell checked 0x6f4cb3f0 around Slk_Value) about a quarter; war3map.j
+   parsed (`Jass2/Nodes.h`: 0x6f464460, 0x6f45ff30) 7%. In that order:
+   the map's files read by storm-rs, the data's tables ours (the game's
+   SLKs and profiles with the map's object data over them, as wc3-rs's
+   `obj_values` has them), the script compiled (jass-vm's program, no
+   parse). The log says how long a map took (`map loaded in`: its file
+   opened to its first frame of a world). A replay checked with
    `WC3RUN_DESYNC=1` is run with `WC3RUN_ACTIVE=1`: the game pauses its
    single-player games and replays when its window loses the focus, and a
    paused replay looks like a stall. What's

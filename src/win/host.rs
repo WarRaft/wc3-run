@@ -661,8 +661,17 @@ static ACTIVE: AtomicBool = AtomicBool::new(true);
 /// in the background isn't slept (`kernel32`'s Sleep).
 static LOADING: AtomicBool = AtomicBool::new(false);
 
+/// When the loading began (logged as it ends: how long a map took).
+static LOADING_SINCE: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+
 pub fn loading(on: bool) {
-    LOADING.store(on, Ordering::Relaxed);
+    let was = LOADING.swap(on, Ordering::Relaxed);
+    let mut since = LOADING_SINCE.lock().unwrap();
+    if on && !was {
+        *since = Some(std::time::Instant::now());
+    } else if !on && was && let Some(t) = since.take() {
+        log::info!("map loaded in {:.1} s", t.elapsed().as_secs_f64());
+    }
 }
 
 pub fn is_loading() -> bool {
