@@ -727,7 +727,28 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    than the guest's own; now one stub for each depth, written once, the
    registers and the function in a page of data. Under `WC3RUN_SHADOW` the
    writes of ours' own (stubs, a stack below the caller's) aren't compared
-   as the game's. In that order:
+   as the game's. `Object_TextAt` (+0x711890), `Object_IntAt`
+   (+0x7118c0): a field by its index in the object's list given to those
+   (3.4 and 1.1 million calls), and `Profile_Index` reading its field's
+   text itself when the object's +0x14 is `Object_TextAt` (no call back
+   into the guest): 10.9 → 10.3 s. **A field's metadata by a name**
+   (`game/meta.rs`: `Meta_Data` +0x7127a0, an SLK column's; `Meta_Profile`
+   +0x712430, a profile key's; on by default): the answer kept in the
+   object's table under `"%c_%s_%d_%d"`; one not kept yet looked for
+   through every field the object has, each `Object_IndexId` and
+   `Profile_Index` (2.4 million of each, two jumps into ours each) now
+   in Rust, the game's small functions (a field's name, type, the table's
+   new entry) called as they were. Not pure (the answer kept), so checked
+   by a trace instead: each call's arguments and answer under the original
+   and under ours over a whole loading, the two the same (132 thousand
+   calls). 10.0 → 9.8 s. `Object_ListHas` (+0x6fec10): whether a field's
+   list (at 0x17) has an id's four characters (or one of the two it is
+   through a layer of ids, +0x6fdc80, the game's own called): 1.3
+   million calls, 87% not there, so the whole of it ours (only the empty
+   and found cases ours at first was slower: the original redid them);
+   shadowed, the layer's way the original's; traced the same as the
+   original's: 9.7 → 9.6 s. Last Guards now 9.6 s to its first frames
+   (15 s before our own loading). In that order:
    the map's files read by storm-rs, the data's tables ours (the game's
    SLKs and profiles with the map's object data over them, as wc3-rs's
    `obj_values` has them), the script compiled (jass-vm's program, no

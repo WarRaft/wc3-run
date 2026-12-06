@@ -255,23 +255,22 @@ thread_local! {
 /// none (+0x1cc 0) `Object_TextAt` itself.
 const TEXT_AT_LAYERED: u32 = 0x6F71_4840;
 
-/// `Profile_Index` (+0x6f3ab0, `thiscall`: a field's metadata; its key;
-/// pops 4): the name of the table it's in (its +0x14: the key, 1, a
-/// buffer, 0x400) the first of `PROFILES` it is (SStrCmp), else 0. Its
-/// +0x14 `Object_TextAt` (or the layered one with no layers): the text
-/// read here, else got by the guest's own and compared here (twelve
-/// calls of SStrCmp were each a jump into ours).
-pub(super) fn profile_index(cpu: &mut dyn Cpu, this: u32, key: u32) -> u32 {
+/// The text of the field at `index` of the object's list for an id, as
+/// its +0x14 gives it (the id, the index, a buffer of 0x400, its size):
+/// read here when that's `Object_TextAt` (or the layered one with no
+/// layers) and the row is kept, else the guest's own into a buffer of
+/// ours (good until the next call).
+fn field_text(cpu: &mut dyn Cpu, this: u32, id: u32, index: u32) -> &'static [u8] {
     let get = rd(rd(this) + 0x14);
     if get == TEXT_AT.at || get == TEXT_AT_LAYERED && rd(this + 0x1CC) == 0 {
-        let (field, level) = field_at(this, 1);
-        if let Some(t) = text(this, key, field, level) {
+        let (field, level) = field_at(this, index);
+        if let Some(t) = text(this, id, field, level) {
             let s = if t == 0 { &[][..] } else { bytes(t) };
             // (What a buffer of 0x400 would have; one `WESTRING_` made
             // another text: the original's way.)
             let s = &s[..s.len().min(0x3FF)];
             if !(s.len() >= 9 && s[..9].eq_ignore_ascii_case(b"WESTRING_")) {
-                return PROFILES.iter().position(|p| *p == s).unwrap_or(0) as u32;
+                return s;
             }
         }
     }
@@ -286,14 +285,77 @@ pub(super) fn profile_index(cpu: &mut dyn Cpu, this: u32, key: u32) -> u32 {
     // (Straight, not through `mem::write`: a buffer of ours, not the game's
     // state for a shadowed call to see.)
     unsafe { *(buf as usize as *mut u8) = 0 };
-    hook::call_fast(cpu, get, this, 0, &[key, 1, buf, 0x400]);
-    let name = bytes(buf);
+    hook::call_fast(cpu, get, this, 0, &[id, index, buf, 0x400]);
+    bytes(buf)
+}
+
+/// `Profile_Index` (+0x6f3ab0, `thiscall`: a field's metadata; its key;
+/// pops 4): the name of the table it's in (`field_text` at 1) the first
+/// of `PROFILES` it is (SStrCmp), else 0.
+pub(super) fn profile_index(cpu: &mut dyn Cpu, this: u32, key: u32) -> u32 {
+    let name = field_text(cpu, this, key, 1);
     PROFILES.iter().position(|p| *p == name).unwrap_or(0) as u32
 }
 
 fn profile_index_h(c: &mut Call) -> u64 {
     let key = c.arg(0);
     profile_index(c.cpu, c.ecx, key) as u64
+}
+
+/// `Object_ListHas` (+0x6fec10, `thiscall`: the object; an id, another,
+/// what an empty list gives, a layer; pops 0x10): whether the list in the
+/// id's field at 0x17 (`field_text`) has the other id's four characters
+/// (+0x6f43f0: strstr; 0 an empty string, in any list); else whether it
+/// has either id the other is through the layer (or the game's,
+/// +0x71c410): +0x6fdc80 (`thiscall`: the layer; the id, where the other
+/// goes; pops 8) gives one and writes the other. Shadowed, that last way
+/// the original's (the game's own made if it wasn't yet: not undone).
+fn list_has(cpu: &mut dyn Cpu, this: u32, id: u32, other: u32, empty: u32, layer: u32) -> Option<u32> {
+    let has = |list: &[u8], id: u32| {
+        let b = id.to_le_bytes();
+        let needle = &b[..b.iter().position(|&c| c == 0).unwrap_or(4)];
+        needle.is_empty() || list.windows(needle.len()).any(|w| w == needle)
+    };
+    let list = field_text(cpu, this, id, 0x17);
+    if list.is_empty() {
+        return Some(empty);
+    }
+    if has(list, other) {
+        return Some(1);
+    }
+    if super::shadowing() {
+        return None;
+    }
+    // (A copy: the calls below may read another field into the buffer.)
+    let list = list.to_vec();
+    let layer = if layer != 0 { layer } else { hook::call_fast(cpu, GAME_LAYER, 0, 0, &[]) };
+    let tmp = LAYER_TMP.with(|t| {
+        if t.get() == 0 {
+            t.set(crate::win::heap::alloc(4));
+        }
+        t.get()
+    });
+    unsafe { *(tmp as usize as *mut u32) = u32::MAX };
+    let one = hook::call_fast(cpu, LAYER_ID, layer, 0, &[other, tmp]);
+    let two = rd(tmp);
+    Some((has(&list, one) || has(&list, two)) as u32)
+}
+
+/// The game's layer of ids (no arguments), an id through a layer.
+const GAME_LAYER: u32 = 0x6F71_C410;
+const LAYER_ID: u32 = 0x6F6F_DC80;
+
+thread_local! {
+    /// Where +0x6fdc80 writes its other id (the original's on its stack).
+    static LAYER_TMP: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn list_has_h(c: &mut Call) -> u64 {
+    let args: Vec<u32> = (0..4).map(|i| c.arg(i)).collect();
+    match list_has(c.cpu, c.ecx, args[0], args[1], args[2], args[3]) {
+        Some(v) => v as u64,
+        None => decline_or(c, &LIST_HAS, &args),
+    }
 }
 
 /// An object of our making (its kept rows' table, rows of an SLK table of
@@ -492,6 +554,32 @@ fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
             n += 1;
         }
     }
+    // Whether the list at 0x17 has an id: found, an empty list, an empty
+    // id (one not found the original's, through the game's own tables:
+    // not asked).
+    for level in 0..ridx.len() as u32 {
+        for f in 0..fcols.len() as u32 {
+            w(list + 0x17 * 0x6C, fields + f * 0x30);
+            w(list + 0x17 * 0x6C + 4, level);
+            for other in [b"Hero", b"abc\0", b"ext ", b"12\0\0", b"\0\0\0\0", b"zzzz", b"unit"] {
+                let other = u32::from_le_bytes(*other);
+                // (Not found: the game's own layer, made at a check's time:
+                // not asked.)
+                let list = field_text(cpu, obj, id, 0x17).to_vec();
+                let b = other.to_le_bytes();
+                let needle = &b[..b.iter().position(|&c| c == 0).unwrap_or(4)];
+                if !list.is_empty() && !needle.is_empty() && !list.windows(needle.len()).any(|w| w == needle) {
+                    continue;
+                }
+                let Some(ours) = list_has(cpu, obj, id, other, 7, 0) else { continue };
+                let theirs = hook::call_fast(cpu, LIST_HAS.at, obj, 0, &[id, other, 7, 0]);
+                if ours != theirs {
+                    return Err(format!("Object_ListHas level {level} field {f} {other:#x}: the original {theirs}, ours {ours}"));
+                }
+                n += 1;
+            }
+        }
+    }
     Ok(n)
 }
 
@@ -574,6 +662,16 @@ pub const INT_AT: Replacement = Replacement {
     starts: &[0x8B, 0x44, 0x24, 0x08, 0x8B, 0x91, 0x90, 0x01, 0x00, 0x00, 0x6B, 0xC0, 0x6C],
     pop: 8,
     handler: int_at_h,
+    check: Some(check),
+};
+
+pub const LIST_HAS: Replacement = Replacement {
+    eax: false,
+    name: "Object_ListHas",
+    at: 0x6F6F_EC10,
+    starts: &[0x81, 0xEC, 0x08, 0x04, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F],
+    pop: 0x10,
+    handler: list_has_h,
     check: Some(check),
 };
 

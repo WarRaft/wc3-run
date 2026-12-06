@@ -12,6 +12,7 @@ pub mod features;
 mod fields;
 mod mpq;
 mod names;
+mod meta;
 mod objects;
 mod storm;
 pub mod glyphs;
@@ -57,7 +58,7 @@ pub struct Replacement {
 /// storm-rs (`mpq`: our own loading's first, Last Guards 15 → 13 s). Each
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -86,6 +87,9 @@ fn all() -> Vec<Replacement> {
         objects::INDEX_ID,
         objects::TEXT_AT,
         objects::INT_AT,
+        objects::LIST_HAS,
+        meta::DATA,
+        meta::PROFILE,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,
