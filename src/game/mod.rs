@@ -57,7 +57,7 @@ pub struct Replacement {
 /// storm-rs (`mpq`: our own loading's first, Last Guards 15 → 13 s). Each
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -82,6 +82,7 @@ fn all() -> Vec<Replacement> {
         objects::SLK_CELL,
         objects::OBJECT_TEXT,
         objects::OBJECT_INT,
+        objects::PROFILE_INDEX,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,
@@ -384,7 +385,10 @@ fn shadowed(name: &'static str, ours: fn(&mut crate::cpu::Call) -> u64, original
         ret = true;
         diffs.push(format!("returned {theirs:#x}, ours {r:#x}"));
     }
-    for (a, b) in &ours_bytes {
+    // (Below the caller's stack pointer: a stack no one's using, the
+    // arguments of ours' calls back into the guest left there.)
+    let dead = |a: u32| a < c.esp && c.esp - a <= 0x10_0000;
+    for (a, b) in ours_bytes.iter().filter(|(a, _)| !dead(*a)) {
         let now = unsafe { mem::slice(*a, b.len() as u32) };
         if now != b.as_slice() {
             memory = true;

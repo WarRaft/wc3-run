@@ -247,7 +247,12 @@ fn run_stub(cpu: &mut dyn Cpu, code: &[u8]) -> u32 {
     let depth = DEPTH.with(|d| d.replace(d.get() + 1));
     assert!(depth < 0x1000 / SLOT, "stubs nested too deep");
     let at = page + depth * SLOT;
-    unsafe { mem::write(at, code) };
+    // (Not journaled: code of ours, not the game's state for a shadowed
+    // call to compare; the JIT told.)
+    unsafe { std::ptr::copy_nonoverlapping(code.as_ptr(), at as usize as *mut u8, code.len()) };
+    if crate::cpu::emulated() {
+        crate::cpu::emu::written(at, code.len() as u32);
+    }
     let r = cpu.call(at, &[]);
     DEPTH.with(|d| d.set(depth));
     r
@@ -310,23 +315,55 @@ pub fn call_regs_eax(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[
 }
 
 /// A `fastcall` (or `thiscall`) guest function: ECX, EDX, then the stack;
-/// whether it pops its arguments or not (the stack is put back either way).
+/// whether it pops its arguments or not (the stack is put back either way:
+/// `Cpu::call` keeps the caller's registers).
+///
+/// Through a stub written once (one for each depth of calls within calls):
+/// `mov ecx, [d]; mov edx, [d+4]; jmp [d+8]`, the registers and the
+/// function in a page of data. A stub written anew for each call (the
+/// values in its code) was code changed under the JIT each time: each call
+/// compiled again, a replacement calling back into the guest slower than
+/// the guest's own.
 pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32]) -> u32 {
-    // push esi; mov esi, esp; push args...; mov ecx; mov edx; mov eax, func;
-    // call eax; mov esp, esi; pop esi; ret
-    let mut c = vec![0x56, 0x8B, 0xF4];
-    for a in args.iter().rev() {
-        c.push(0x68);
-        c.extend(a.to_le_bytes());
+    use std::cell::Cell;
+    const DEPTHS: u32 = 64;
+    thread_local! {
+        /// The stubs' page, then their data's.
+        static PAGES: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
+        static DEPTH: Cell<u32> = const { Cell::new(0) };
     }
-    c.push(0xB9);
-    c.extend(ecx.to_le_bytes());
-    c.push(0xBA);
-    c.extend(edx.to_le_bytes());
-    c.push(0xB8);
-    c.extend(func.to_le_bytes());
-    c.extend([0xFF, 0xD0, 0x8B, 0xE6, 0x5E, 0xC3]);
-    run_stub(cpu, &c)
+    let (code, data) = PAGES.with(|p| {
+        if p.get().0 == 0 {
+            let code = mem::map(0, 0x1000, true).expect("a page");
+            let data = mem::map(0, 0x1000, false).expect("a page");
+            for d in 0..DEPTHS {
+                let at = data + d * 16;
+                let mut c = vec![0x8B, 0x0D];
+                c.extend(at.to_le_bytes());
+                c.extend([0x8B, 0x15]);
+                c.extend((at + 4).to_le_bytes());
+                c.extend([0xFF, 0x25]);
+                c.extend((at + 8).to_le_bytes());
+                unsafe { mem::write(code + d * 32, &c) };
+            }
+            p.set((code, data));
+        }
+        p.get()
+    });
+    let depth = DEPTH.with(|d| d.replace(d.get() + 1));
+    assert!(depth < DEPTHS, "calls nested too deep");
+    let at = data + depth * 16;
+    // (Straight: data of ours, not code, nothing for a shadowed call's
+    // journal.)
+    let p = at as usize as *mut u32;
+    unsafe {
+        p.write_unaligned(ecx);
+        p.add(1).write_unaligned(edx);
+        p.add(2).write_unaligned(func);
+    }
+    let r = cpu.call(code + depth * 32, args);
+    DEPTH.with(|d| d.set(depth));
+    r
 }
 
 /// A string a register points to, if it looks like one (debugging).

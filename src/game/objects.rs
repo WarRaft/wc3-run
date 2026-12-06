@@ -150,6 +150,39 @@ fn object_int_h(c: &mut Call) -> u64 {
     }) as u64
 }
 
+/// The twelve tables a field's metadata can name (Game.dll's list at
+/// 0x6f97b634).
+const PROFILES: [&[u8]; 12] = [b"Profile", b"UnitData", b"UnitUI", b"UnitBalance", b"UnitAbilities", b"UnitWeapons", b"ItemData", b"AbilityData", b"AbilityBuffData", b"DestructableData", b"DoodadData", b"UpgradeData"];
+
+thread_local! {
+    /// A buffer in the guest for a field's table's name (0x400 bytes, the
+    /// original's on its stack).
+    static NAME_BUF: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// `Profile_Index` (+0x6f3ab0, `thiscall`: a field's metadata; its key;
+/// pops 4): the name of the table it's in (its +0x14: the key, 1, a
+/// buffer, 0x400) the first of `PROFILES` it is (SStrCmp), else 0. The
+/// name got by the guest's own, compared here (twelve calls of SStrCmp
+/// were each a jump into ours).
+fn profile_index_h(c: &mut Call) -> u64 {
+    let key = c.arg(0);
+    let buf = NAME_BUF.get();
+    let buf = if buf != 0 {
+        buf
+    } else {
+        let b = crate::win::heap::alloc(0x400);
+        NAME_BUF.set(b);
+        b
+    };
+    // (Straight, not through `mem::write`: a buffer of ours, not the game's
+    // state for a shadowed call to see.)
+    unsafe { *(buf as usize as *mut u8) = 0 };
+    hook::call_fast(c.cpu, rd(rd(c.ecx) + 0x14), c.ecx, 0, &[key, 1, buf, 0x400]);
+    let name = bytes(buf);
+    PROFILES.iter().position(|p| *p == name).unwrap_or(0) as u64
+}
+
 /// An object of our making (its kept rows' table, rows of an SLK table of
 /// the game's own kind, cells of every kind) read by the originals and by
 /// ours: the cells in and out of bounds, texts (one `WESTRING_`-less in
@@ -265,6 +298,52 @@ fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
         }
     }
     Ok(n)
+}
+
+pub const PROFILE_INDEX: Replacement = Replacement {
+    eax: false,
+    name: "Profile_Index",
+    at: 0x6F6F_3AB0,
+    starts: &[0x81, 0xEC, 0x04, 0x04, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F],
+    pop: 4,
+    handler: profile_index_h,
+    check: Some(check_profiles),
+};
+
+/// A field's metadata of our making (its +0x14 a function that gives a
+/// name) with each of the twelve names, others, in another case, empty.
+fn check_profiles(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x2000, true).map_err(|e| e.to_string())?;
+    let (obj, vt, code, src) = (page, page + 0x100, page + 0x200, page + 0x400);
+    unsafe {
+        mem::write_u32(obj, vt);
+        mem::write_u32(vt + 0x14, code);
+        // push esi; push edi; mov esi, src; mov edi, [esp+0x14]; copy to
+        // the NUL; pop edi; pop esi; ret 0x10
+        let mut k = vec![0x56, 0x57, 0xBE];
+        k.extend(src.to_le_bytes());
+        k.extend([0x8B, 0x7C, 0x24, 0x14, 0xAC, 0xAA, 0x84, 0xC0, 0x75, 0xFA, 0x5F, 0x5E, 0xC2, 0x10, 0x00]);
+        mem::write(code, &k);
+    }
+    let mut names: Vec<Vec<u8>> = PROFILES.iter().map(|p| p.to_vec()).collect();
+    names.extend([b"unitdata".to_vec(), b"".to_vec(), b"UnitDataX".to_vec(), b"Unit".to_vec(), b"AbilityBuffDat".to_vec()]);
+    let mut n = 0;
+    let mut result = Ok(0);
+    for name in &names {
+        unsafe {
+            mem::write(src, name);
+            mem::write(src + name.len() as u32, &[0]);
+        }
+        let theirs = hook::call_fast(cpu, PROFILE_INDEX.at, obj, 0, &[7]);
+        let ours = PROFILES.iter().position(|p| *p == name.as_slice()).unwrap_or(0) as u32;
+        if theirs != ours {
+            result = Err(format!("Profile_Index {:?}: the original {theirs}, ours {ours}", String::from_utf8_lossy(name)));
+            break;
+        }
+        n += 1;
+    }
+    mem::unmap(page);
+    result.map(|_| n)
 }
 
 pub const SLK_CELL: Replacement = Replacement {

@@ -715,7 +715,17 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    each a jump between the guest and us; `WESTRING_` texts still made the
    editor's by the game's own. Checked on an object of our making (rows
    of the game's SLK kind, cells of every kind, in and out of bounds) and
-   a loading shadowed. Last Guards 12.7 → 11.6 s. In that order:
+   a loading shadowed. Last Guards 12.7 → 11.6 s. `Profile_Index`
+   (+0x6f3ab0): which of the twelve tables (`Profile`, `UnitData` ...
+   `UpgradeData`) a field's metadata names, its name got by the game's own
+   and compared here (twelve SStrCmp calls were twelve jumps): 11.9 →
+   11.2 s. Found on the way: a call back into the guest from ours
+   (`hook::call_fast`) wrote its stub anew each time, the values in its
+   code: code changed under the JIT, compiled again for each call, slower
+   than the guest's own; now one stub for each depth, written once, the
+   registers and the function in a page of data. Under `WC3RUN_SHADOW` the
+   writes of ours' own (stubs, a stack below the caller's) aren't compared
+   as the game's. In that order:
    the map's files read by storm-rs, the data's tables ours (the game's
    SLKs and profiles with the map's object data over them, as wc3-rs's
    `obj_values` has them), the script compiled (jass-vm's program, no
