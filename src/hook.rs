@@ -227,33 +227,55 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
     Ok(())
 }
 
-/// Runs a stub of guest code (it ends with `ret`): each thread has a page
-/// of them, a slot a nesting level (a handler may call the guest, which may
-/// call a handler doing the same).
-fn run_stub(cpu: &mut dyn Cpu, code: &[u8]) -> u32 {
+/// Calls `func` with these registers (EAX too) and stack arguments through
+/// a stub written once (one for each depth of calls within calls), the
+/// values in a page of data: `push ebx; push esi; push edi; push ebp; mov
+/// ebp, esp`, the arguments pushed again from the stub's own (`Cpu::call`
+/// gave them it), the registers loaded, `call [func]`, the stack and the
+/// caller's EBX, ESI, EDI, EBP put back. (A stub written for each call with
+/// the values in its code was code changed under the JIT: compiled again
+/// each time.)
+fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> u32 {
     use std::cell::Cell;
-    const SLOT: u32 = 0x80;
+    const DEPTHS: u32 = 32;
+    const DATA: u32 = 32;
+    const CODE: u32 = 0x80;
     thread_local! {
-        static PAGE: Cell<u32> = const { Cell::new(0) };
+        static PAGES: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
         static DEPTH: Cell<u32> = const { Cell::new(0) };
     }
-    assert!(code.len() as u32 <= SLOT, "a stub too long");
-    let page = PAGE.with(|p| {
-        if p.get() == 0 {
-            p.set(mem::map(0, 0x1000, true).expect("a page"));
+    let (code, data) = PAGES.with(|p| {
+        if p.get().0 == 0 {
+            let code = mem::map(0, DEPTHS * CODE, true).expect("a page");
+            let data = mem::map(0, DEPTHS * DATA, false).expect("a page");
+            for k in 0..DEPTHS {
+                let d = data + k * DATA;
+                let at = |o: u32| (d + o).to_le_bytes();
+                let mut c = vec![0x53, 0x56, 0x57, 0x55, 0x8B, 0xEC, 0x8B, 0x0D];
+                c.extend(at(28));
+                // L: test ecx, ecx; jz done; push [ebp+ecx*4+0x10]; dec ecx; jmp L
+                c.extend([0x85, 0xC9, 0x74, 0x07, 0xFF, 0x74, 0x8D, 0x10, 0x49, 0xEB, 0xF5]);
+                for (op, o) in [(&[0x8B, 0x1D][..], 0), (&[0x8B, 0x35], 4), (&[0x8B, 0x3D], 8), (&[0x8B, 0x0D], 12), (&[0x8B, 0x15], 16), (&[0xA1], 20), (&[0xFF, 0x15], 24)] {
+                    c.extend(op);
+                    c.extend(at(o));
+                }
+                c.extend([0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
+                assert!(c.len() as u32 <= CODE);
+                unsafe { mem::write(code + k * CODE, &c) };
+            }
+            p.set((code, data));
         }
         p.get()
     });
     let depth = DEPTH.with(|d| d.replace(d.get() + 1));
-    assert!(depth < 0x1000 / SLOT, "stubs nested too deep");
-    let at = page + depth * SLOT;
-    // (Not journaled: code of ours, not the game's state for a shadowed
-    // call to compare; the JIT told.)
-    unsafe { std::ptr::copy_nonoverlapping(code.as_ptr(), at as usize as *mut u8, code.len()) };
-    if crate::cpu::emulated() {
-        crate::cpu::emu::written(at, code.len() as u32);
+    assert!(depth < DEPTHS, "calls nested too deep");
+    let d = data + depth * DATA;
+    // (Straight: data of ours, nothing for a shadowed call's journal.)
+    let p = d as usize as *mut u32;
+    for (i, v) in [r.ebx, r.esi, r.edi, r.ecx, r.edx, eax, func, args.len() as u32].into_iter().enumerate() {
+        unsafe { p.add(i).write_unaligned(v) };
     }
-    let r = cpu.call(at, &[]);
+    let r = cpu.call(code + depth * CODE, args);
     DEPTH.with(|d| d.set(depth));
     r
 }
@@ -278,40 +300,13 @@ pub struct Regs32 {
 /// conventions: ESI a vector, EBX the result ...), then the stack; the
 /// caller's EBX, ESI, EDI, EBP kept.
 pub fn call_regs(cpu: &mut dyn Cpu, func: u32, r: Regs32, args: &[u32]) -> u32 {
-    // push ebx; push esi; push edi; push ebp; mov ebp, esp; push args...;
-    // mov ebx/esi/edi/ecx/edx; mov eax, func; call eax; mov esp, ebp;
-    // pop ebp; pop edi; pop esi; pop ebx; ret
-    let mut c = vec![0x53, 0x56, 0x57, 0x55, 0x8B, 0xEC];
-    for a in args.iter().rev() {
-        c.push(0x68);
-        c.extend(a.to_le_bytes());
-    }
-    for (op, v) in [(0xBB, r.ebx), (0xBE, r.esi), (0xBF, r.edi), (0xB9, r.ecx), (0xBA, r.edx), (0xB8, func)] {
-        c.push(op);
-        c.extend(v.to_le_bytes());
-    }
-    c.extend([0xFF, 0xD0, 0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
-    run_stub(cpu, &c)
+    call_stub(cpu, func, 0, r, args)
 }
 
 /// [`call_regs`] with EAX given too (the game's conventions that pass a
-/// value in it): the function's address pushed before the arguments and
-/// called through the stack (`call [esp+4n]`).
+/// value in it).
 pub fn call_regs_eax(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> u32 {
-    let mut c = vec![0x53, 0x56, 0x57, 0x55, 0x8B, 0xEC, 0x68];
-    c.extend(func.to_le_bytes());
-    for a in args.iter().rev() {
-        c.push(0x68);
-        c.extend(a.to_le_bytes());
-    }
-    for (op, v) in [(0xBB, r.ebx), (0xBE, r.esi), (0xBF, r.edi), (0xB9, r.ecx), (0xBA, r.edx), (0xB8, eax)] {
-        c.push(op);
-        c.extend(v.to_le_bytes());
-    }
-    c.extend([0xFF, 0x94, 0x24]);
-    c.extend((4 * args.len() as u32).to_le_bytes());
-    c.extend([0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
-    run_stub(cpu, &c)
+    call_stub(cpu, func, eax, r, args)
 }
 
 /// A `fastcall` (or `thiscall`) guest function: ECX, EDX, then the stack;
