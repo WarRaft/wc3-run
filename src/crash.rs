@@ -14,8 +14,10 @@ const SCAN: u32 = 1024;
 
 /// The registers of the faulting thread, as each system gives them.
 struct Regs {
+    /// The instruction's place (an ARM64 host's pc).
     rip: u64,
-    /// eax, ebx, ecx, edx, esi, edi, ebp, esp (their low halves the guest's).
+    /// eax, ebx, ecx, edx, esi, edi, ebp, esp (their low halves the guest's);
+    /// none on an ARM64 host (the guest there always emulated).
     r: [u64; 8],
 }
 
@@ -46,17 +48,27 @@ mod sys {
         }
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
     unsafe fn regs(uc: *mut libc::c_void) -> Regs {
         let ss = unsafe { &(*(*(uc as *mut libc::ucontext_t)).uc_mcontext).__ss };
         Regs { rip: ss.__rip, r: [ss.__rax, ss.__rbx, ss.__rcx, ss.__rdx, ss.__rsi, ss.__rdi, ss.__rbp, ss.__rsp] }
     }
 
-    #[cfg(target_os = "linux")]
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
     unsafe fn regs(uc: *mut libc::c_void) -> Regs {
         let g = unsafe { &(*(uc as *mut libc::ucontext_t)).uc_mcontext.gregs };
         let r = |i: i32| g[i as usize] as u64;
         Regs { rip: r(libc::REG_RIP), r: [r(libc::REG_RAX), r(libc::REG_RBX), r(libc::REG_RCX), r(libc::REG_RDX), r(libc::REG_RSI), r(libc::REG_RDI), r(libc::REG_RBP), r(libc::REG_RSP)] }
+    }
+
+    #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+    unsafe fn regs(uc: *mut libc::c_void) -> Regs {
+        Regs { rip: unsafe { (*(*(uc as *mut libc::ucontext_t)).uc_mcontext).__ss.__pc }, r: [0; 8] }
+    }
+
+    #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+    unsafe fn regs(uc: *mut libc::c_void) -> Regs {
+        Regs { rip: unsafe { (*(uc as *mut libc::ucontext_t)).uc_mcontext.pc }, r: [0; 8] }
     }
 
     /// The host image's offset of a place in it (for atos, addr2line).
@@ -128,10 +140,12 @@ unsafe fn report(kind: &str, at: u64, regs: &Regs) {
         if guest { place(ip).unwrap_or_else(|| format!("{ip:#x}")) } else { format!("the host's {:#x}", regs.rip) },
         if guest { "" } else { " (not guest code)" }
     );
-    eprintln!(
-        "  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}",
-        r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32, r[4] as u32, r[5] as u32, r[6] as u32, r[7] as u32
-    );
+    if cfg!(target_arch = "x86_64") {
+        eprintln!(
+            "  eax {:08x} ebx {:08x} ecx {:08x} edx {:08x} esi {:08x} edi {:08x} ebp {:08x} esp {:08x}",
+            r[0] as u32, r[1] as u32, r[2] as u32, r[3] as u32, r[4] as u32, r[5] as u32, r[6] as u32, r[7] as u32
+        );
+    }
     // The host's own fault: where in it (the image's offset) and its stack.
     if !guest {
         if let Some(o) = sys::image_offset(regs.rip) {

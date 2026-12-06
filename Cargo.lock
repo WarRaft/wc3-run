@@ -2741,7 +2741,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "storm-rs"
 version = "0.1.0"
-source = "git+https://github.com/WarRaft/storm-rs#785c74519d29fac49f273ba9efa2abe9bde85c55"
+source = "git+https://github.com/WarRaft/storm-rs#bf710586f2f3e91192aa178c696e1ece79a3e758"
 dependencies = [
  "byteorder",
  "bzip2",

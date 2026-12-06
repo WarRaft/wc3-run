@@ -11,8 +11,21 @@
 //! round to nearest, exceptions masked); a host thread has 0x37F. Direct3D
 //! sets single precision when it makes a device (unless told to keep it).
 
+#![cfg_attr(not(all(target_os = "macos", target_arch = "x86_64")), allow(unreachable_code, unused_mut, unused_variables, unused_unsafe))]
+
 use crate::cpu::emu::fpu::Fpu;
+#[cfg(all(target_os = "macos", target_arch = "x86_64"))]
 use std::arch::asm;
+
+// The host's own x87 is the guest's only with compat32 (an Intel Mac);
+// everywhere else the guest is always emulated (`emu()` is always some),
+// so the host's instructions are never reached: they're left out.
+#[cfg(not(all(target_os = "macos", target_arch = "x86_64")))]
+macro_rules! asm {
+    ($($t:tt)*) => {
+        unreachable!("the guest's FPU is emulated here")
+    };
+}
 
 /// The emulated FPU of this thread's guest, when the guest is emulated.
 fn emu() -> Option<&'static mut Fpu> {
