@@ -59,10 +59,22 @@ pub fn full(path: &str) -> String {
     s
 }
 
+/// Guest paths that are other files' (full, upper case → the host's).
+static ALIASES: std::sync::Mutex<Vec<(String, PathBuf)>> = std::sync::Mutex::new(Vec::new());
+
+/// From now on the guest's `guest` is the host's `host` (a short name for
+/// a file whose path the game can't hold: `game::load_save`).
+pub fn alias(guest: &str, host: PathBuf) {
+    ALIASES.lock().unwrap().push((full(guest).to_ascii_uppercase(), host));
+}
+
 /// A guest path's host path; its parts matched without case where they
 /// exist.
 pub fn host(path: &str) -> PathBuf {
     let f = full(path);
+    if let Some((_, h)) = ALIASES.lock().unwrap().iter().find(|(g, _)| g.eq_ignore_ascii_case(&f)) {
+        return h.clone();
+    }
     if f.len() >= 2 && f[..2].eq_ignore_ascii_case("Z:") {
         return PathBuf::from(format!("/{}", f[2..].trim_start_matches('\\').replace('\\', "/")));
     }

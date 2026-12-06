@@ -16,6 +16,13 @@
 //!   request waits for the local provider (`LOOP`); its answer starts a
 //!   local game of the save (0x6f59da60, 0x6f5c5040 "Local Game"), and the
 //!   screen, told the game is made, goes on to the loading as for a click.
+//!
+//! The game's description of a game (what its host announces) holds 53
+//! characters of the path: a longer one, as a map's own saves have
+//! (`Save\Profile1\CustomSaves\<map>\X.w3z`), is cut and not found
+//! (the menu lists only `Save\Profile1\X.w3z`). Such a save is given the
+//! game by a short name, `Save\wc3run-loadfile.w3z`, that our files
+//! (`win::fs::alias`) take for it.
 
 use crate::cpu::Cpu;
 use crate::{hook, mem};
@@ -41,6 +48,10 @@ const REQUEST_START: u32 = 0x6F58_0D00;
 const REQUEST: u32 = 0x1BC;
 /// A request's kind: a saved game.
 const SAVED_GAME: u32 = 0x200;
+/// The characters of a game's path its description holds.
+const MAX_PATH_HELD: usize = 53;
+/// The name a save with a longer path is given (`win::fs::alias`).
+const SHORT_NAME: &str = "Save\\wc3run-loadfile.w3z";
 
 /// The save's path, if `-loadfile` gives one (the game's own command line).
 fn save() -> Option<&'static str> {
@@ -108,11 +119,22 @@ pub fn frame(cpu: &mut dyn Cpu) {
 /// The screen's Load Game, its save `save()`.
 fn load(cpu: &mut dyn Cpu, screen: u32) {
     let Some(path) = save() else { return };
+    // The game's description of a game holds 53 characters of its path
+    // (0x36 bytes): a longer one (a map's `CustomSaves\<map>\X.w3z`) would
+    // be cut there and not found. It's given a short name instead.
+    let given = path.replace('/', "\\");
+    let path = if given.len() > MAX_PATH_HELD {
+        crate::win::fs::alias(SHORT_NAME, crate::win::fs::host(&given));
+        log::info!("load save: {given} as {SHORT_NAME}");
+        SHORT_NAME.to_string()
+    } else {
+        given
+    };
     let page = match mem::map(0, 0x1000, true) {
         Ok(p) => p,
         Err(e) => return log::error!("-loadfile of a save: {e}"),
     };
-    let mut p = path.replace('/', "\\").into_bytes();
+    let mut p = path.as_bytes().to_vec();
     p.truncate(0x103);
     p.push(0);
     unsafe { mem::write(page, &p) };

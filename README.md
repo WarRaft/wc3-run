@@ -984,9 +984,14 @@ nothing clicked: the main menu not shown (as for a map), its screens
 switched to Load Saved Game (0x6f5934f0, its row 0xe), and that screen's
 Load Game asked as its button asks it (its request at +0x1bc, 0x6f580d00,
 a saved game, 0x200, by the path); the local provider's answer starts the
-game, the screen goes on to the loading. A save of the menu's list
-(`Save\\Profile1\\X.w3z`); one in `CustomSaves` (a map's `SaveGame`) didn't
-load so in a try. Tests load saves this way (`saveload.sh`), not by keys.
+game, the screen goes on to the loading. Any save, a map's own too
+(`Save\\Profile1\\CustomSaves\\<map>\\X.w3z`, its `SaveGame`'s): the game's
+description of a game holds 53 characters of the path (0x36 bytes), and
+a longer one is cut and not found (the menu lists only
+`Save\\Profile1\\X.w3z`); such a save is given the game by a short name,
+`Save\\wc3run-loadfile.w3z`, that our files take for it
+(`win::fs::alias`), nothing copied. Tests load saves this way
+(`saveload.sh`: where the map made it), not by keys.
 
 The game's `S2I` is MSVCR80's `atoi`: Visual C++ 2005's CRT saturates
 (`2147483648`, `99999999999` are 2147483647; `-2147483649` is
