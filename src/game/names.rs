@@ -54,6 +54,70 @@ fn find(table: u32, name: u32) -> Option<u32> {
     Some(0)
 }
 
+/// `find` of a name not in the guest's memory (not null, no NUL in it).
+fn find_name(table: u32, name: &[u8]) -> u32 {
+    let mask = rd(table + 0x24);
+    if mask == u32::MAX {
+        return 0;
+    }
+    let h = super::strings::storm_hash(name);
+    let bucket = rd(table + 0x1C) + (h & mask) * 12;
+    let first = rd(bucket + 8) as i32;
+    let mut e = if first < 1 { 0 } else { first };
+    while e > 0 {
+        let at = e as u32;
+        if rd(at) == h {
+            let n = rd(at + 0x14);
+            // (A null name: Storm's error's way, the original's: as not found.)
+            if n != 0 && same_folded(n, name) {
+                return at;
+            }
+        }
+        e = rd(at.wrapping_add(rd(bucket)) + 4) as i32;
+    }
+    0
+}
+
+/// The C string at `p` is `name`, case aside (SStrCmpI's 0).
+fn same_folded(p: u32, name: &[u8]) -> bool {
+    let s = unsafe { std::ffi::CStr::from_ptr(p as usize as *const std::ffi::c_char) }.to_bytes();
+    s.eq_ignore_ascii_case(name)
+}
+
+/// `"%s_%d"` of an id (its four bytes, to the first 0) and a level.
+fn level_name(id: u32, level: u32, out: &mut [u8; 32]) -> usize {
+    use std::io::Write;
+    let b = id.to_le_bytes();
+    let n = b.iter().position(|&c| c == 0).unwrap_or(4);
+    out[..n].copy_from_slice(&b[..n]);
+    let mut w = &mut out[n..];
+    write!(w, "_{}", level as i32).unwrap();
+    32 - w.len()
+}
+
+/// An object's value of a field at a level, kept (Game.dll +0x711520,
+/// `thiscall`: the object; the field's id, the level; pops 8): with its
+/// keeping on (+0x1a0) the name `"%s_%d"` of the id and level (SStrPrintf)
+/// looked up in its table (+0x1a4, `Names_Find`): found, its value (+0x18
+/// of the entry). Not found (worked out and kept) or keeping off: the
+/// original's.
+fn level_value_h(c: &mut Call) -> u64 {
+    let (this, id, level) = (c.ecx, c.arg(0), c.arg(1));
+    if rd(this + 0x1A0) != 0 {
+        let mut name = [0u8; 32];
+        let n = level_name(id, level, &mut name);
+        let e = find_name(this + 0x1A4, &name[..n]);
+        if e != 0 {
+            return rd(e + 0x18) as u64;
+        }
+    }
+    if super::shadowing() {
+        super::decline();
+        return 0;
+    }
+    hook::call_fast(c.cpu, super::original_of(LEVEL_VALUE.name).expect("the original's way"), this, 0, &[id, level]) as u64
+}
+
 fn find_h(c: &mut Call) -> u64 {
     let name = c.arg(0);
     match find(c.ecx, name) {
@@ -141,6 +205,43 @@ fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
     if hook::call_fast(cpu, FIND.at, table, 0, &[q]) != 0 || find(table, q) != Some(0) {
         return Err("Names_Find on an empty table".into());
     }
+    // Kept values: an object whose table (the one above) has "<id>_<level>"
+    // names; found (a value, 0) and, keeping on, by ours and the original
+    // alike (a name not there is the original's either way).
+    let obj = page + 0x38000;
+    let kept: Vec<(u32, i32, u32)> = vec![(u32::from_le_bytes(*b"AHbz"), 1, 0x1234), (u32::from_le_bytes(*b"AHbz"), 2, 0), (u32::from_le_bytes(*b"hfoo"), -1, 0xDEAD), (u32::from_le_bytes(*b"A0\0\0"), 10, 7), (u32::from_le_bytes(*b"x\0yz"), 3, 9)];
+    unsafe {
+        mem::write_u32(obj + 0x1A0, 1);
+        mem::write(obj + 0x1A4, &mem::slice(table, 0x28).to_vec());
+        mem::write_u32(obj + 0x1A4 + 0x24, 7);
+    }
+    for (i, &(id, level, v)) in kept.iter().enumerate() {
+        let mut name = [0u8; 32];
+        let k = level_name(id, level as u32, &mut name);
+        let s = strs + 0x7800 + i as u32 * 0x20;
+        put(s, &name[..k]);
+        let e = entries + (150 + i as u32) * 0x20;
+        let h = super::strings::storm_hash_at(s);
+        unsafe {
+            mem::write_u32(e, h);
+            mem::write_u32(e + 0x14, s);
+            mem::write_u32(e + 0x18, v);
+            let b = buckets + (h & 7) * 12;
+            mem::write_u32(e + 8 + 4, mem::read_u32(b + 8));
+            mem::write_u32(b + 8, e);
+        }
+    }
+    for &(id, level, v) in &kept {
+        let theirs = hook::call_fast(cpu, LEVEL_VALUE.at, obj, 0, &[id, level as u32]);
+        let mut name = [0u8; 32];
+        let k = level_name(id, level as u32, &mut name);
+        let e = find_name(obj + 0x1A4, &name[..k]);
+        let ours = if e == 0 { None } else { Some(rd(e + 0x18)) };
+        if ours != Some(theirs) || theirs != v {
+            return Err(format!("LevelValue {:?}: the original {theirs:#x}, ours {ours:x?}", String::from_utf8_lossy(&name[..k])));
+        }
+        n += 1;
+    }
     // Cells.
     let (this, rows, texts) = (page + 0x20000, page + 0x21000, page + 0x30000);
     let cells: &[&[u8]] = &[b"", b"0", b"12", b"-7", b"1.5", b".5", b"-", b"-.25", b"3e2", b"7d", b"1D", b"2E1", b"abc", b"_x", b"+1", b" 1", b"99999999999", b"12abc", b"1.2.3", b"0.000001", b"-0", b"123456789.987"];
@@ -171,6 +272,16 @@ pub const FIND: Replacement = Replacement {
     starts: &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF],
     pop: 4,
     handler: find_h,
+    check: Some(check),
+};
+
+pub const LEVEL_VALUE: Replacement = Replacement {
+    eax: false,
+    name: "LevelValue",
+    at: 0x6F71_1520,
+    starts: &[0x81, 0xEC, 0x10, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F],
+    pop: 8,
+    handler: level_value_h,
     check: Some(check),
 };
 

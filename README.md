@@ -699,7 +699,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    shadowed replacement that leaves a call to the original says so
    (`game::decline`) rather than calling it (the original's writes aren't
    undone: a read's place moved twice). `tools/ghidra/refs.sh`: what
-   refers to an address. In that order:
+   refers to an address.
+   **Done: an object's kept values** (`game/names.rs`, `LevelValue`,
+   Game.dll +0x711520, on by default): a field's value at a level, kept
+   in the object's table by the name `"<id>_<level>"`: found, ours (the
+   name made in Rust, looked up as `Names_Find` does, nothing written in
+   the guest); not found, the original's (it works it out and keeps it).
+   8.3 million calls in Last Guards' loading; its first frames 13.3 →
+   12.6 s (three runs each; the log's times are in milliseconds now). In
+   that order:
    the map's files read by storm-rs, the data's tables ours (the game's
    SLKs and profiles with the map's object data over them, as wc3-rs's
    `obj_values` has them), the script compiled (jass-vm's program, no

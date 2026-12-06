@@ -626,6 +626,11 @@ fn storm_hash_h(c: &mut Call) -> u64 {
 /// on the stack (no heap: called for every name looked up).
 pub fn storm_hash_at(p: u32) -> u32 {
     let s = if p == 0 { &[][..] } else { unsafe { std::ffi::CStr::from_ptr(p as usize as *const std::ffi::c_char) }.to_bytes() };
+    storm_hash(s)
+}
+
+/// SStrHashHT of `s` (its first 0x3ff bytes).
+pub fn storm_hash(s: &[u8]) -> u32 {
     let mut k = [std::mem::MaybeUninit::<u8>::uninit(); 0x3FF];
     let n = s.len().min(0x3FF);
     for (d, &c) in k.iter_mut().zip(&s[..n]) {
