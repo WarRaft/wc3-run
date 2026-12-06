@@ -12,6 +12,7 @@ pub mod features;
 mod fields;
 mod mpq;
 mod names;
+mod objects;
 mod storm;
 pub mod glyphs;
 pub mod join;
@@ -56,7 +57,7 @@ pub struct Replacement {
 /// storm-rs (`mpq`: our own loading's first, Last Guards 15 → 13 s). Each
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -78,6 +79,9 @@ fn all() -> Vec<Replacement> {
         names::FIND,
         names::VALUE,
         names::LEVEL_VALUE,
+        objects::SLK_CELL,
+        objects::OBJECT_TEXT,
+        objects::OBJECT_INT,
         random::NEXT,
         natives::GET_RANDOM_INT,
         softfloat::ADD,

@@ -1,0 +1,298 @@
+//! An object's fields read from its SLK rows (Game.dll 1.26a), each a
+//! chain of small functions the loading calls millions of times (a
+//! unit's, an ability's text, number at a level): done in one here, the
+//! guest's calls into ours (`LevelValue`, `Slk_Value`, SStrCopy) and the
+//! virtual calls between gone.
+//!
+//! - `Slk_Cell` (+0x4cb3f0, `thiscall`: an SLK table, vtable 0x6f954a08;
+//!   the column, the row; pops 8): the cell's value (`Slk_Value` of its
+//!   reader, +0x60) if the column is below the reader's columns (+0x28,
+//!   the vtable's +0xc) and the row below its rows (+0x24, +0x10), else 0.
+//! - A row's cell (+0x4c8820 its text, +0x4c8790 its integer; `fastcall`:
+//!   the row, the field): the row's table at +0x20 and its index at +0x24,
+//!   the field's column at +0x24, the cell got by the table's +0x14
+//!   (`Slk_Cell`); a text its 'S' value, an integer its 'I' value or its
+//!   'F' value made an integer (`_ftol2`: toward 0, 0x80000000 out of
+//!   range), else 0.
+//! - `Object_Text` (+0x711770, `thiscall`: the object; the field's id, the
+//!   field, the level, a buffer, its size; pops 0x14): the buffer emptied,
+//!   the row (`LevelValue`) its text copied in (SStrCopy) and, starting
+//!   `WESTRING_`, made the editor's string (+0x71a610, `fastcall`: the
+//!   buffer, its size); whether there was a text.
+//! - `Object_Int` (+0x7117d0, `thiscall`: the object; the id, the field,
+//!   the level; pops 0xc): the row's integer.
+//!
+//! The object's row released after (+0x6f1a00) when it keeps none
+//! (+0x1a0 0): left to the original, as a row not kept yet, one that's 0,
+//! a table of another kind.
+
+use super::Replacement;
+use super::names::{find_name, level_name, value};
+use crate::cpu::{Call, Cpu};
+use crate::win::msvcr80::{bytes, put_bytes};
+use crate::{hook, mem};
+
+/// The SLK table's vtable, and what it has at +0xc, +0x10, +0x14.
+const SLK_VTABLE: u32 = 0x6F95_4A08;
+const COLUMNS: u32 = 0x6F4C_B300;
+const ROWS: u32 = 0x6F4C_B310;
+/// The editor's strings (`WESTRING_...`) made the text they stand for.
+const WESTRING: u32 = 0x6F71_A610;
+
+fn rd(a: u32) -> u32 {
+    unsafe { mem::read_u32(a) }
+}
+
+/// `Slk_Cell` of `table`: None if it isn't the SLK table we know.
+fn cell(table: u32, col: u32, row: u32) -> Option<u32> {
+    let vt = rd(table);
+    if rd(vt + 0xC) != COLUMNS || rd(vt + 0x10) != ROWS {
+        return None;
+    }
+    let reader = rd(table + 0x60);
+    if (col as i32) < 0 || col as i32 >= rd(reader + 0x28) as i32 || (row as i32) < 0 || row as i32 >= rd(reader + 0x24) as i32 {
+        return Some(0);
+    }
+    Some(value(reader, col, row))
+}
+
+/// A row's cell for a field (its table's +0x14 `Slk_Cell`): None if not.
+fn row_cell(row: u32, field: u32) -> Option<u32> {
+    let table = rd(row + 0x20);
+    if rd(rd(table) + 0x14) != SLK_CELL.at {
+        return None;
+    }
+    cell(table, rd(field + 0x24), rd(row + 0x24))
+}
+
+/// The object's kept row for an id at a level: None if it's the
+/// original's to give (not kept, keeping off, 0).
+fn kept_row(this: u32, id: u32, level: u32) -> Option<u32> {
+    if rd(this + 0x1A0) == 0 {
+        return None;
+    }
+    let mut name = [0u8; 32];
+    let n = level_name(id, level, &mut name);
+    let e = find_name(this + 0x1A4, &name[..n]);
+    if e == 0 {
+        return None;
+    }
+    Some(rd(e + 0x18)).filter(|&r| r != 0)
+}
+
+/// `_ftol2` of a float: toward 0, 0x80000000 when it doesn't fit.
+fn ftol(bits: u32) -> u32 {
+    let f = f32::from_bits(bits) as f64;
+    if f.is_finite() && f > -2_147_483_649.0 && f < 2_147_483_648.0 { f.trunc() as i32 as u32 } else { 0x8000_0000 }
+}
+
+fn decline_or(c: &mut Call, r: &Replacement, args: &[u32]) -> u64 {
+    if super::shadowing() {
+        super::decline();
+        return 0;
+    }
+    hook::call_fast(c.cpu, super::original_of(r.name).expect("the original's way"), c.ecx, c.edx, args) as u64
+}
+
+fn slk_cell_h(c: &mut Call) -> u64 {
+    let (col, row) = (c.arg(0), c.arg(1));
+    match cell(c.ecx, col, row) {
+        Some(v) => v as u64,
+        None => decline_or(c, &SLK_CELL, &[col, row]),
+    }
+}
+
+/// The text of a field at a level, worked out (None: the original's).
+fn text(this: u32, id: u32, field: u32, level: u32) -> Option<u32> {
+    let row = kept_row(this, id, level)?;
+    let v = row_cell(row, field)?;
+    Some(if v != 0 && unsafe { *(v as usize as *const u8) } == b'S' { rd(v + 4) } else { 0 })
+}
+
+/// `Object_Text` done (None: the original's).
+fn object_text(cpu: &mut dyn Cpu, this: u32, id: u32, field: u32, level: u32, buf: u32, size: u32) -> Option<u32> {
+    let t = text(this, id, field, level)?;
+    unsafe { mem::write(buf, &[0]) };
+    if t == 0 {
+        return Some(0);
+    }
+    if size != 0 {
+        let s = bytes(t);
+        put_bytes(buf, &s[..s.len().min(size as usize - 1)]);
+    }
+    // (Its own check of the prefix decides; one not there in any case
+    // isn't worth the call.)
+    if bytes(buf).len() >= 9 && bytes(buf)[..9].eq_ignore_ascii_case(b"WESTRING_") {
+        hook::call_fast(cpu, WESTRING, buf, size, &[]);
+    }
+    Some(1)
+}
+
+fn object_text_h(c: &mut Call) -> u64 {
+    let args: Vec<u32> = (0..5).map(|i| c.arg(i)).collect();
+    match object_text(c.cpu, c.ecx, args[0], args[1], args[2], args[3], args[4]) {
+        Some(r) => r as u64,
+        None => decline_or(c, &OBJECT_TEXT, &args),
+    }
+}
+
+fn object_int_h(c: &mut Call) -> u64 {
+    let args: Vec<u32> = (0..3).map(|i| c.arg(i)).collect();
+    let got = kept_row(c.ecx, args[0], args[2]).and_then(|row| row_cell(row, args[1]));
+    let Some(v) = got else { return decline_or(c, &OBJECT_INT, &args) };
+    if v == 0 {
+        return 0;
+    }
+    (match unsafe { *(v as usize as *const u8) } {
+        b'I' => rd(v + 4),
+        b'F' => ftol(rd(v + 4)),
+        _ => 0,
+    }) as u64
+}
+
+/// An object of our making (its kept rows' table, rows of an SLK table of
+/// the game's own kind, cells of every kind) read by the originals and by
+/// ours: the cells in and out of bounds, texts (one `WESTRING_`-less in
+/// another case), integers, floats made integers.
+fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x40000, false).map_err(|e| e.to_string())?;
+    let r = check_in(cpu, page);
+    mem::unmap(page);
+    r
+}
+
+fn check_in(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
+    let w = |a: u32, v: u32| unsafe { mem::write_u32(a, v) };
+    let put = |at: u32, s: &[u8]| unsafe {
+        mem::write(at, s);
+        mem::write(at + s.len() as u32, &[0]);
+    };
+    let (obj, buckets, entries, strs, table, reader, rows, cells, fields, rowobjs, buf) =
+        (page, page + 0x1000, page + 0x2000, page + 0x4000, page + 0x8000, page + 0x8100, page + 0x9000, page + 0x10000, page + 0x18000, page + 0x19000, page + 0x1A000);
+    // The SLK table: the game's vtable, its reader 4 columns by 6 rows.
+    let cols = 4u32;
+    let nrows = 6u32;
+    w(table, SLK_VTABLE);
+    w(table + 0x60, reader);
+    w(reader + 0x14, rows);
+    w(reader + 0x28, cols);
+    w(reader + 0x24, nrows);
+    let texts: &[&[u8]] = &[b"", b"12", b"-7", b"1.5", b"-2.75", b"3e9", b"abc", b"Hero", b"westring_x", b"1e40", b"-0.5", b"text with spaces"];
+    for r in 0..nrows {
+        for col in 0..cols {
+            let i = (r * cols + col) as usize % texts.len();
+            let s = cells + (r * cols + col) * 0x20;
+            put(s, texts[(i + r as usize) % texts.len()]);
+            w(rows + 4 + (r * 0x61 + col) * 4, s);
+        }
+    }
+    // Fields: their columns (one past the end, one negative).
+    let fcols: Vec<u32> = vec![0, 1, 2, 3, 4, u32::MAX];
+    for (i, &col) in fcols.iter().enumerate() {
+        w(fields + i as u32 * 0x30 + 0x24, col);
+    }
+    // Row objects: the table and an index (one past the rows).
+    let ridx: Vec<u32> = vec![0, 1, 2, 3, 4, 5, 6];
+    for (i, &r) in ridx.iter().enumerate() {
+        w(rowobjs + i as u32 * 0x30 + 0x20, table);
+        w(rowobjs + i as u32 * 0x30 + 0x24, r);
+    }
+    // The object: keeping on, its table of "<id>_<level>" → a row object.
+    w(obj + 0x1A0, 1);
+    w(obj + 0x1A4 + 0x24, 7);
+    w(obj + 0x1A4 + 0x1C, buckets);
+    for b in 0..8 {
+        w(buckets + b * 12, 8);
+        w(buckets + b * 12 + 8, 0);
+    }
+    let id = u32::from_le_bytes(*b"AHbz");
+    for (i, _) in ridx.iter().enumerate() {
+        let mut name = [0u8; 32];
+        let k = level_name(id, i as u32, &mut name);
+        let s = strs + i as u32 * 0x20;
+        put(s, &name[..k]);
+        let e = entries + i as u32 * 0x20;
+        let h = super::strings::storm_hash_at(s);
+        w(e, h);
+        w(e + 0x14, s);
+        w(e + 0x18, rowobjs + i as u32 * 0x30);
+        let b = buckets + (h & 7) * 12;
+        w(e + 8 + 4, rd(b + 8));
+        w(b + 8, e);
+    }
+    let mut n = 0;
+    let reader_state = || unsafe { mem::slice(reader + 0x2C, 8).to_vec() };
+    for level in 0..ridx.len() as u32 {
+        for f in 0..fcols.len() as u32 {
+            let field = fields + f * 0x30;
+            // Cells.
+            let (col, row) = (rd(field + 0x24), level);
+            let theirs = hook::call_fast(cpu, SLK_CELL.at, table, 0, &[col, row]);
+            let st = reader_state();
+            let ours = cell(table, col, row);
+            if ours != Some(theirs) || st != reader_state() {
+                return Err(format!("Slk_Cell {col} {row}: the original {theirs:#x}, ours {ours:x?}"));
+            }
+            // Texts, into a big buffer and a small one.
+            for size in [0x100u32, 4] {
+                unsafe { mem::write(buf, &[0xAA; 0x110]) };
+                let theirs = hook::call_fast(cpu, OBJECT_TEXT.at, obj, 0, &[id, field, level, buf, size]);
+                let tb = unsafe { mem::slice(buf, 0x110).to_vec() };
+                unsafe { mem::write(buf, &[0xAA; 0x110]) };
+                let ours = object_text(cpu, obj, id, field, level, buf, size);
+                let ob = unsafe { mem::slice(buf, 0x110).to_vec() };
+                if ours != Some(theirs) || ob != tb {
+                    return Err(format!("Object_Text level {level} field {f} size {size}: the original {theirs} {:?}, ours {ours:x?} {:?}", String::from_utf8_lossy(&tb[..16]), String::from_utf8_lossy(&ob[..ob.len().min(16)])));
+                }
+                n += 1;
+            }
+            let theirs = hook::call_fast(cpu, OBJECT_INT.at, obj, 0, &[id, field, level]);
+            let ours = kept_row(obj, id, level).and_then(|r| row_cell(r, field)).map(|v| {
+                if v == 0 {
+                    0
+                } else {
+                    match unsafe { *(v as usize as *const u8) } {
+                        b'I' => rd(v + 4),
+                        b'F' => ftol(rd(v + 4)),
+                        _ => 0,
+                    }
+                }
+            });
+            if ours != Some(theirs) {
+                return Err(format!("Object_Int level {level} field {f}: the original {theirs:#x}, ours {ours:x?}"));
+            }
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+pub const SLK_CELL: Replacement = Replacement {
+    eax: false,
+    name: "Slk_Cell",
+    at: 0x6F4C_B3F0,
+    starts: &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x56, 0x57],
+    pop: 8,
+    handler: slk_cell_h,
+    check: Some(check),
+};
+
+pub const OBJECT_TEXT: Replacement = Replacement {
+    eax: false,
+    name: "Object_Text",
+    at: 0x6F71_1770,
+    starts: &[0x8B, 0x44, 0x24, 0x0C, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x18],
+    pop: 0x14,
+    handler: object_text_h,
+    check: Some(check),
+};
+
+pub const OBJECT_INT: Replacement = Replacement {
+    eax: false,
+    name: "Object_Int",
+    at: 0x6F71_17D0,
+    starts: &[0x8B, 0x44, 0x24, 0x0C, 0x53, 0x56, 0x57, 0x8B, 0xF1],
+    pop: 0xC,
+    handler: object_int_h,
+    check: Some(check),
+};

@@ -55,7 +55,7 @@ fn find(table: u32, name: u32) -> Option<u32> {
 }
 
 /// `find` of a name not in the guest's memory (not null, no NUL in it).
-fn find_name(table: u32, name: &[u8]) -> u32 {
+pub(super) fn find_name(table: u32, name: &[u8]) -> u32 {
     let mask = rd(table + 0x24);
     if mask == u32::MAX {
         return 0;
@@ -85,7 +85,7 @@ fn same_folded(p: u32, name: &[u8]) -> bool {
 }
 
 /// `"%s_%d"` of an id (its four bytes, to the first 0) and a level.
-fn level_name(id: u32, level: u32, out: &mut [u8; 32]) -> usize {
+pub(super) fn level_name(id: u32, level: u32, out: &mut [u8; 32]) -> usize {
     use std::io::Write;
     let b = id.to_le_bytes();
     let n = b.iter().position(|&c| c == 0).unwrap_or(4);
@@ -127,7 +127,7 @@ fn find_h(c: &mut Call) -> u64 {
 }
 
 /// The value read into `this` (+0x2c): +0x2c.
-fn value(this: u32, col: u32, row: u32) -> u32 {
+pub(super) fn value(this: u32, col: u32, row: u32) -> u32 {
     let s = rd(rd(this + 0x14) + 4 + row.wrapping_mul(0x61).wrapping_add(col).wrapping_mul(4));
     let text = crate::win::msvcr80::bytes(s);
     let (kind, v) = match text.first() {

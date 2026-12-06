@@ -706,8 +706,16 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    name made in Rust, looked up as `Names_Find` does, nothing written in
    the guest); not found, the original's (it works it out and keeps it).
    8.3 million calls in Last Guards' loading; its first frames 13.3 →
-   12.6 s (three runs each; the log's times are in milliseconds now). In
-   that order:
+   12.6 s (three runs each; the log's times are in milliseconds now).
+   **Done: an object's fields** (`game/objects.rs`: `Slk_Cell` +0x4cb3f0,
+   `Object_Text` +0x711770, `Object_Int` +0x7117d0, on by default): a
+   field's text or integer at a level read from the object's SLK row in
+   one call of ours, where the guest went through five (`LevelValue`, a
+   virtual `Slk_Cell` and its two virtual counts, `Slk_Value`, SStrCopy),
+   each a jump between the guest and us; `WESTRING_` texts still made the
+   editor's by the game's own. Checked on an object of our making (rows
+   of the game's SLK kind, cells of every kind, in and out of bounds) and
+   a loading shadowed. Last Guards 12.7 → 11.6 s. In that order:
    the map's files read by storm-rs, the data's tables ours (the game's
    SLKs and profiles with the map's object data over them, as wc3-rs's
    `obj_values` has them), the script compiled (jass-vm's program, no
