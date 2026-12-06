@@ -974,10 +974,12 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
   game's checksum hasn't its handles' references; a script whose logic
   reads handle ids would go another way than on the game's VM).
 
-- **The map's program.** A map built with `[jass] vm=1` (wc3-rs's
-  build) has `war3map.jvm`: its code (jass-vm, vJASS, Zinc ...) compiled
+- **The map's program.** A map built by wc3-rs (unless `[jass] vm=0`)
+  has `war3map.jvm`: its code (jass-vm, vJASS, Zinc ...) compiled
   by wc3-build to jass-vm's register bytecode, beside the `war3map.j` the
-  game compiles of the same code (its `main` and `config`). Read with
+  game compiles of the same code (its `main` and `config`); a map whose
+  own script is kept, that script's as the game reads it. Last Guards
+  built so: its program read and verified in 7 ms, not compiled in 214. Read with
   the map's `war3map.bni` when the game opens the map, and verified as
   it's taken (jass-vm's `Program::read`): one that doesn't verify is
   refused, said in the log, and the map runs on the game's VM. A map
