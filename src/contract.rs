@@ -234,6 +234,19 @@ pub fn read_after(code: &Code, site: u32) -> BTreeSet<&'static str> {
         let write_only = i.op0_kind() == iced_x86::OpKind::Register
             && (i.mnemonic() == Mnemonic::Or && imm(i) == Some(u32::MAX) || i.mnemonic() == Mnemonic::And && imm(i) == Some(0));
         let room = i.mnemonic() == Mnemonic::Push && i.op0_kind() == iced_x86::OpKind::Register && slot_written_next(code, i.next_ip32());
+        // Padding that changes nothing (`lea ecx, [ecx]`, `mov edi, edi`:
+        // a compiler's alignment before a loop): neither read nor written.
+        let padding = i.op_count() == 2
+            && i.op0_kind() == iced_x86::OpKind::Register
+            && (i.mnemonic() == Mnemonic::Lea
+                && i.memory_base() == i.op0_register()
+                && i.memory_index() == Register::None
+                && i.memory_displacement32() == 0
+                || i.mnemonic() == Mnemonic::Mov && i.op1_kind() == iced_x86::OpKind::Register && i.op1_register() == i.op0_register());
+        if padding {
+            todo.push((i.next_ip32(), written, steps + 1));
+            continue;
+        }
         if write_only || room {
             if let Some(n) = reg_name(i.op0_register())
                 && write_only {

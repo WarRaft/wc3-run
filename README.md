@@ -670,7 +670,30 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    (a field by name and level, `"%s_%d"`: Game.dll 0x6f711520, its text
    0x6f711770, a section's twelve `Profile` names 0x6f6f3ab0, an SLK
    cell checked 0x6f4cb3f0 around Slk_Value) about a quarter; war3map.j
-   parsed (`Jass2/Nodes.h`: 0x6f464460, 0x6f45ff30) 7%. In that order:
+   parsed (`Jass2/Nodes.h`: 0x6f464460, 0x6f45ff30) 7%.
+   **Done: the files' reading** (`game/mpq.rs`, `SFileReadFileEx`, on by
+   default, `WC3RUN_SKIP=SFileReadFileEx` the original's): Storm's
+   reading under SFileReadFile and SFileLoadFile (#291) by storm-rs. Storm
+   still finds the file (its archives' priorities, the locale) and keeps
+   its handle; its block's bytes are storm-rs's (`read_block_keyed`: the
+   block by its entry, the key the handle has), the archive opened once, a
+   file unpacked once while it's read. An overlapped read, which Storm
+   queues for its own thread (`AUREQUEST`), is done at once and its event
+   set. Left to Storm: a file on disk, one checked against `(attributes)`
+   as it's read (next), one whose bytes are in Storm's buffer, flags
+   1.26a's Storm doesn't read (in one unit: it reads none). Checked: its
+   selftest (an archive of every kind made by storm-rs, read whole, in
+   parts and overlapped by Storm and by ours: 73 the same), a whole
+   loading shadowed (none differing). Last Guards: 2043 reads of 2718
+   ours; to its first frames 15 → 13 s. Found on the way: storm-rs's
+   builder wrote a file asked in one unit in sectors (fixed there); the
+   contracts' check read only Game.dll's code (Storm's and ijl15's
+   replacements all taken as broken under `WC3RUN_SELFTEST`: each module's
+   own code now), and took a padding `lea ecx, [ecx]` for a read of ECX; a
+   shadowed replacement that leaves a call to the original says so
+   (`game::decline`) rather than calling it (the original's writes aren't
+   undone: a read's place moved twice). `tools/ghidra/refs.sh`: what
+   refers to an address. In that order:
    the map's files read by storm-rs, the data's tables ours (the game's
    SLKs and profiles with the map's object data over them, as wc3-rs's
    `obj_values` has them), the script compiled (jass-vm's program, no

@@ -10,6 +10,7 @@
 
 pub mod features;
 mod fields;
+mod mpq;
 mod names;
 mod storm;
 pub mod glyphs;
@@ -51,10 +52,11 @@ pub struct Replacement {
 /// object fields' lookup (`fields`: a third of a big map's loading, Last
 /// Guards 40 → 30 s), Storm's hash of names (`strings`, SStrHashHT),
 /// Storm's string functions (`storm`), Game.dll's name lookup and SLK
-/// cell reading (`names`). Each
+/// cell reading (`names`), Storm's reading of a file in an MPQ by
+/// storm-rs (`mpq`: our own loading's first, Last Guards 15 → 13 s). Each
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
@@ -72,6 +74,7 @@ fn all() -> Vec<Replacement> {
         storm::COPY,
         storm::LEN,
         storm::PRINTF,
+        mpq::READ,
         names::FIND,
         names::VALUE,
         random::NEXT,
@@ -188,18 +191,32 @@ fn log_callers() {
 
 /// The replaced functions whose contract (`contract`) has problems.
 fn contracts_broken() -> Vec<u32> {
-    let Some(path) = loader::find("game.dll").and_then(loader::path) else { return Vec::new() };
-    let Ok(bytes) = std::fs::read(&path) else { return Vec::new() };
-    let Ok(pe) = crate::pe::parse(&bytes) else { return Vec::new() };
-    let Ok(code) = crate::contract::decode(&bytes, &pe) else { return Vec::new() };
-    let reports = crate::contract::check(&code, &replaced());
-    for r in &reports {
-        for l in r.lines.iter().filter(|_| r.problems > 0) {
-            log::warn!("{} contract: {l}", r.name);
+    // Each module's replacements checked against its own code (Game.dll's,
+    // Storm.dll's, ijl15.dll's).
+    let mut broken = Vec::new();
+    let (mut checked, mut problems) = (0, 0);
+    let all = replaced();
+    let mut modules: Vec<String> = all.iter().filter_map(|(at, _)| loader::try_describe(*at)).filter_map(|d| d.split('+').next().map(str::to_string)).collect();
+    modules.sort();
+    modules.dedup();
+    for module in modules {
+        let mine: Vec<(u32, &'static str)> = all.iter().filter(|(at, _)| loader::try_describe(*at).is_some_and(|d| d.split('+').next() == Some(module.as_str()))).copied().collect();
+        let Some(path) = loader::find(&module).and_then(loader::path) else { continue };
+        let Ok(bytes) = std::fs::read(&path) else { continue };
+        let Ok(pe) = crate::pe::parse(&bytes) else { continue };
+        let Ok(code) = crate::contract::decode(&bytes, &pe) else { continue };
+        let reports = crate::contract::check(&code, &mine);
+        for r in &reports {
+            for l in r.lines.iter().filter(|_| r.problems > 0) {
+                log::warn!("{} contract: {l}", r.name);
+            }
         }
+        checked += reports.len();
+        problems += reports.iter().filter(|r| r.problems > 0).count();
+        broken.extend(reports.iter().filter(|r| r.problems > 0).map(|r| r.at));
     }
-    log::info!("contracts: {} functions, {} with problems", reports.len(), reports.iter().filter(|r| r.problems > 0).count());
-    reports.iter().filter(|r| r.problems > 0).map(|r| r.at).collect()
+    log::info!("contracts: {checked} functions, {problems} with problems");
+    broken
 }
 
 /// The replacements put in once Game.dll is loaded (called after loads).
@@ -316,19 +333,44 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }
 }
 
+thread_local! {
+    /// In a shadowed call (ours run first, its writes undone).
+    static SHADOWING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Ours left the call to the original (`decline`).
+    static DECLINED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a replacement runs shadowed: one that leaves a call to the
+/// original says so (`decline`) rather than calling it, as the original's
+/// own writes aren't undone (a read's place in its file moved twice).
+pub fn shadowing() -> bool {
+    SHADOWING.get()
+}
+
+/// The call left to the original: run once, nothing compared.
+pub fn decline() {
+    DECLINED.set(true);
+}
+
 /// A call shadowed: ours run with its writes noted, undone; the original
 /// run through its trampoline on the same registers and stack (its writes
 /// stay: the game is the original's); its result and the memory ours wrote
 /// compared. A difference logged (the first 20 of each), counted.
 fn shadowed(name: &'static str, ours: fn(&mut crate::cpu::Call) -> u64, original: u32, c: &mut crate::cpu::Call) -> u64 {
     mem::journal_begin();
+    SHADOWING.set(true);
     let r = ours(c) as u32;
+    SHADOWING.set(false);
     let wrote = mem::journal_end();
     let ours_bytes: Vec<(u32, Vec<u8>)> = wrote.iter().map(|(a, old)| (*a, unsafe { mem::slice(*a, old.len() as u32) }.to_vec())).collect();
     for (a, old) in wrote.iter().rev() {
         unsafe { mem::write(*a, old) };
     }
     let args = c.args();
+    if DECLINED.replace(false) {
+        let regs = hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
+        return hook::call_regs(c.cpu, original, regs, &args) as u64;
+    }
     let regs = hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
     let theirs = hook::call_regs(c.cpu, original, regs, &args);
     let mut diffs = Vec::new();
