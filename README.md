@@ -748,7 +748,21 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    and found cases ours at first was slower: the original redid them);
    shadowed, the layer's way the original's; traced the same as the
    original's: 9.7 → 9.6 s. Last Guards now 9.6 s to its first frames
-   (15 s before our own loading). In that order:
+   (15 s before our own loading). **The script not parsed by the game**
+   where ours runs it (`src/jass`, `[jass] vm=1` or `WC3RUN_JASS=1`):
+   ours compiled first (once for the same texts: the game compiles a
+   map's twice as it loads), then the game's compiler given each text's
+   declarations only (wc3-build's `bytecode::declarations`: types,
+   natives, globals' names, functions with no bodies; its program's names
+   and addresses are what the game uses). Last Guards (now ours: a
+   literal in parentheses, `("1|r")`, was typed by its text with them,
+   an integer: fixed in wc3-build): the game's compiling 525 + 410 →
+   184 + 67 ms, ours 2 × 220 → 214 ms; its first frames 10.3 → 9.7 s
+   on ours. Checked: `tests/maps/jass.sh`, `execute.sh`, `saveload.sh`
+   (`MODES="original jass"`) the same; the replay
+   `win-losttemple-ai.w3g` (the map's script and four AIs on ours, each
+   compiled by the game as declarations) 2151 turns, every checksum the
+   recorder's. In that order:
    the map's files read by storm-rs, the data's tables ours (the game's
    SLKs and profiles with the map's object data over them, as wc3-rs's
    `obj_values` has them), the script compiled (jass-vm's program, no

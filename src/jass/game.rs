@@ -2,12 +2,17 @@
 //! it (`vm=1` in its `war3map.bni`'s `[jass]`; `WC3RUN_JASS=0`
 //! turns it off whatever the map says, `=1` on, for checking).
 //!
-//! - The game still compiles the script (its compiler, 0x6F458900, given
-//!   `common.j`, `Blizzard.j` and the map's `war3map.j` texts). Ours is
-//!   the map's program (`war3map.jvm`, made by wc3-build of the map's
-//!   code: read and verified), else we compile the texts too. What we
-//!   can't take (a program that doesn't verify; vJASS left in, a memory
-//!   hack) is run by the game's VM, as before, and said.
+//! - Ours is the map's program (`war3map.jvm`, made by wc3-build of the
+//!   map's code: read and verified), else the texts (`common.j`,
+//!   `Blizzard.j`, `war3map.j`) compiled by wc3-build, once for the same
+//!   texts (the game compiles a map's twice as it loads). The game's
+//!   compiler (0x6F458900) is then given each text's declarations only
+//!   (wc3-build's `declarations`: types, natives, globals' names,
+//!   functions with no bodies): the game needs its program's names and
+//!   addresses, not its code, and its parse of the texts was most of a
+//!   map's compiling. What we can't take (a program that doesn't verify;
+//!   vJASS left in, a memory hack) is run by the game's VM, compiled by
+//!   it whole, as before, and said.
 //! - A function of ours has its bytecode address in the game's: the one
 //!   of the game's function of its name, else one of our own before the
 //!   program's bytecode (its base less 4 × (`OWN` + the function's
@@ -231,18 +236,16 @@ fn on_compile(c: &mut Call) -> u64 {
         pairs.push((String::from_utf8_lossy(&cbytes(name)).into_owned(), text));
     }
     let args = [c.arg(0), c.arg(1)];
-    let r = hook::call_fast(c.cpu, ORIGINAL_COMPILE.load(Ordering::Relaxed), c.ecx, c.edx, &args);
-    log::debug!("jass: the game compiled {:?}: {r:#x}", pairs.iter().map(|p| &p.0).collect::<Vec<_>>());
-    // A program's id may be one let go before.
-    PROGRAMS.with(|p| p.borrow_mut().remove(&r));
+    let original = |c: &mut Call| hook::call_fast(c.cpu, ORIGINAL_COMPILE.load(Ordering::Relaxed), c.ecx, c.edx, &args);
     let names: Vec<String> = pairs.iter().map(|(n, _)| n.to_ascii_lowercase()).collect();
-    let what = if names.iter().any(|n| n.ends_with("war3map.j")) {
+    let script = names.iter().position(|n| n.ends_with("war3map.j"));
+    let what = if script.is_some() {
         // A map's script: what was ours of the one before goes.
         forget();
         let on = active();
         switch(on);
         if !on {
-            return r as u64;
+            return original(c) as u64;
         }
         MAP_SCRIPT
     } else if names.iter().any(|n| n.ends_with(".ai")) && active() {
@@ -251,26 +254,103 @@ fn on_compile(c: &mut Call) -> u64 {
         "an AI script"
     } else {
         // Preload files ...: the game's.
-        return r as u64;
+        return original(c) as u64;
     };
-    if r == 0 {
-        return r as u64;
-    }
-    let name = &pairs.last().unwrap().0;
-    // The map's program, if it has one: then the texts aren't ours.
+    let name = pairs.last().unwrap().0.clone();
+    // Ours first: the map's program, if it has one (then the texts aren't
+    // ours), else the texts compiled.
     let jvm = if what == MAP_SCRIPT { crate::game::features::program() } else { None };
     let (texts, how) = match jvm {
         Some(b) => (Rc::new(Source::Jvm(b)), "its war3map.jvm"),
         None => (Rc::new(Source::Texts(pairs.iter().map(|(n, t)| (n.clone(), cbytes(*t))).collect())), "compiled by wc3-run"),
     };
-    match texts.program() {
-        Ok(p) => {
-            log::info!("jass: {what} ({name}) {how} ({} functions): its VMs ours", p.functions.len());
-            PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (p, texts)));
+    let program = match cached(&texts) {
+        Ok(p) => p,
+        Err(e) => {
+            log::warn!("jass: {what} ({name}) isn't ours, the game's VM runs it: {e}");
+            return original(c) as u64;
         }
-        Err(e) => log::warn!("jass: {what} ({name}) isn't ours, the game's VM runs it: {e}"),
+    };
+    // The game's compiler given each text's declarations only (types,
+    // natives, the names of globals and functions: what the game needs of
+    // a program ours runs): its parse of the texts was most of a map's
+    // compiling. The texts put back after.
+    let decls: Vec<Option<u32>> = pairs.iter().map(|(n, t)| declarations(n, *t)).collect();
+    let r = if decls.iter().all(Option::is_some) {
+        for (k, d) in decls.iter().enumerate() {
+            unsafe { mem::write_u32(c.ecx + 8 * k as u32 + 4, d.unwrap()) };
+        }
+        let t = std::time::Instant::now();
+        let r = original(c);
+        for (k, (_, text)) in pairs.iter().enumerate() {
+            unsafe { mem::write_u32(c.ecx + 8 * k as u32 + 4, *text) };
+        }
+        if r != 0 {
+            log::debug!("jass: the game compiled the declarations in {:?}", t.elapsed());
+            r
+        } else {
+            log::warn!("jass: the game didn't compile the declarations: the texts themselves");
+            original(c)
+        }
+    } else {
+        original(c)
+    };
+    // A program's id may be one let go before.
+    PROGRAMS.with(|p| p.borrow_mut().remove(&r));
+    if r != 0 {
+        log::info!("jass: {what} ({name}) {how} ({} functions): its VMs ours", program.functions.len());
+        PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (program, texts)));
     }
     r as u64
+}
+
+thread_local! {
+    /// The last texts' program (the game compiles a map's script twice as
+    /// it loads), by their hash; texts' declarations, by theirs (in guest
+    /// memory: the game may keep what it compiled; `common.j` and
+    /// `Blizzard.j` the same for every map).
+    static PROGRAM: RefCell<Option<(u64, Rc<Program>)>> = const { RefCell::new(None) };
+    static DECLARATIONS: RefCell<HashMap<u64, Option<u32>>> = RefCell::new(HashMap::new());
+}
+
+fn hash_of(b: &impl std::hash::Hash) -> u64 {
+    use std::hash::Hasher;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    b.hash(&mut h);
+    h.finish()
+}
+
+/// `Source::program`, once for the same texts.
+fn cached(texts: &Source) -> Result<Rc<Program>, String> {
+    let key = match texts {
+        Source::Texts(t) => hash_of(t),
+        Source::Jvm(b) => hash_of(b),
+    };
+    if let Some(p) = PROGRAM.with(|c| c.borrow().as_ref().filter(|(k, _)| *k == key).map(|(_, p)| p.clone())) {
+        return Ok(p);
+    }
+    let p = texts.program()?;
+    PROGRAM.with(|c| *c.borrow_mut() = Some((key, p.clone())));
+    Ok(p)
+}
+
+/// A text's declarations (wc3-build's) in guest memory, once for the same
+/// text; None if they aren't to be had.
+fn declarations(name: &str, text: u32) -> Option<u32> {
+    let t = cbytes(text);
+    let key = hash_of(&t);
+    if let Some(d) = DECLARATIONS.with(|m| m.borrow().get(&key).copied()) {
+        return d;
+    }
+    let d = match wc3_build::bytecode::declarations(&t) {
+        Ok(d) => Some(guest_bytes(d.as_bytes())),
+        Err(e) => {
+            log::warn!("jass: {name}'s declarations not made ({e}): the game compiles the texts themselves");
+            None
+        }
+    };
+    DECLARATIONS.with(|m| m.borrow_mut().insert(key, d));
+    d
 }
 
 const MAP_SCRIPT: &str = "the map's script";
