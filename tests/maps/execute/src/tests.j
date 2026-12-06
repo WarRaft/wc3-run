@@ -69,7 +69,9 @@ library ExecuteTests initializer Init
         call ExecuteFunc("Execute_Main")
         call Line("main: after ExecuteFunc")
         call ExecuteFunc("Execute_Outer")
-        call TriggerRegisterTimerEvent(t, 0.5, false)
+        // At 1 s, not main's wait's 0.5: the two at one time, the game
+        // runs them in either order (as its frames fall).
+        call TriggerRegisterTimerEvent(t, 1.0, false)
         call TriggerAddAction(t, function Action)
         call TimerStart(CreateTimer(), 3.0, false, function OnTimer)
         call TimerStart(CreateTimer(), 6.0, false, function Done)
