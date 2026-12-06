@@ -679,13 +679,19 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    block by its entry, the key the handle has), the archive opened once, a
    file unpacked once while it's read. An overlapped read, which Storm
    queues for its own thread (`AUREQUEST`), is done at once and its event
-   set. Left to Storm: a file on disk, one checked against `(attributes)`
-   as it's read (next), one whose bytes are in Storm's buffer, flags
+   set. Read as Storm does to the byte: its buffer (a small read fills it
+   with the rest of the sector, at most 0x1000) and its check against
+   `(attributes)` as it reads (the CRC so far, given up on a read out of
+   order, compared at the end) kept as Storm keeps them. Archives in
+   another's file (War3.mpq's War3_low.mpq, War3X.mpq's War3X_low.mpq and
+   C.mpq) opened where Storm found them (storm-rs `open_at`). Left to
+   Storm: a file on disk, one whose CRC isn't `(attributes)`'s (its error
+   to give: War3X.mpq's has 27 sounds' wrong, the bytes the same), flags
    1.26a's Storm doesn't read (in one unit: it reads none). Checked: its
    selftest (an archive of every kind made by storm-rs, read whole, in
-   parts and overlapped by Storm and by ours: 73 the same), a whole
-   loading shadowed (none differing). Last Guards: 2043 reads of 2718
-   ours; to its first frames 15 → 13 s. Found on the way: storm-rs's
+   parts and overlapped by Storm and by ours, a CRC made wrong: 77 the
+   same), a whole loading shadowed (none differing). Last Guards: 2519
+   reads of 2723 ours; to its first frames 15 → 13 s. Found on the way: storm-rs's
    builder wrote a file asked in one unit in sectors (fixed there); the
    contracts' check read only Game.dll's code (Storm's and ijl15's
    replacements all taken as broken under `WC3RUN_SELFTEST`: each module's

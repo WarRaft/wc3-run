@@ -9,8 +9,19 @@
 //! A file's handle (Storm's, from SFileOpenFileEx): +0x110 its own disk
 //! file (-1 for one in an archive), +0x114 the archive, +0x118 its block's
 //! entry, +0x11c its key (adjusted by its place when the block says so),
-//! +0x120 where it's read to, +0x14c its check against `(attributes)` on.
-//! An archive: +8 its path, +0x130 where the MPQ starts in its file,
+//! +0x120 where it's read to, +0x14c its check against `(attributes)` on
+//! (its block's CRC, entry +0x18, not 0 and Storm's checking on), +0x148
+//! the CRC so far, +0x150 the check's state, +0x154 how much it has seen.
+//!
+//! The check, as Storm does it under each read (#291 and its thread's): a
+//! read from 0 starts it (CRC ~0, seen 0, state 2); one from elsewhere
+//! than where it has seen to gives it up (state 1); in state 2 what's read
+//! goes into the CRC (the reflected one, table at 0x15049000, its register
+//! kept as is) and into seen; seen the whole file, the register inverted,
+//! state 4; in state 4 a CRC not the block's is Storm's error 0x85100083.
+//! Done here the same, a read that would end in that error left to Storm.
+//! An archive: +8 its path, +0x10c its file's handle, +0x130 where the
+//! MPQ starts in its file,
 //! +0x13c its blocks (0x2c bytes each: where, packed size, size, flags,
 //! as the file has them, the place from the file's start).
 //!
@@ -18,10 +29,9 @@
 //! (`AUREQUEST`) to read and set its event, is done at once, the event set.
 //!
 //! What it doesn't do is the original's: a file on disk, a read with a
-//! completion's callback, a read past the end, a file checked as it's read, one whose bytes are
-//! in Storm's buffer (+0x138, +0x13c to +0x140: a small read fills it with
-//! more than it asked), an archive or block storm-rs sees otherwise than
-//! Storm, a flag this Storm doesn't know.
+//! completion's callback, a read past the end, one whose CRC isn't
+//! (attributes)'s, an archive or block storm-rs sees otherwise than Storm,
+//! a flag this Storm doesn't know.
 
 use super::Replacement;
 use crate::cpu::{Call, Cpu};
@@ -50,18 +60,19 @@ fn archive(a: u32) -> Option<Arc<MpqArchive>> {
     let all = all.get_or_insert_with(HashMap::new);
     all.entry((a, path.clone()))
         .or_insert_with(|| {
-            let host = crate::win::fs::host(&path);
-            match MpqArchive::open(&host) {
-                Ok(m) if m.mpq_offset == unsafe { mem::read_u32(a + 0x130) } as u64 => {
-                    log::info!("{path}: read by storm-rs");
+            // Its file: the one Storm has open for it (+0x10c), its name
+            // (+8) another's for an archive in another's file (War3.mpq's
+            // War3_low.mpq, C.mpq ...); the MPQ where Storm found it.
+            let disk = crate::win::sync::file(unsafe { mem::read_u32(a + 0x10c) }).map(|f| f.lock().unwrap().name.clone());
+            let host = crate::win::fs::host(disk.as_deref().unwrap_or(&path));
+            let at = unsafe { mem::read_u32(a + 0x130) } as u64;
+            match MpqArchive::open_at(&host, at) {
+                Ok(m) => {
+                    log::info!("{path}: read by storm-rs ({} at {at:#x})", host.display());
                     Some(Arc::new(m))
                 }
-                Ok(m) => {
-                    log::warn!("{path}: storm-rs finds its MPQ at {:#x}, Storm at {:#x}: read by Storm", m.mpq_offset, unsafe { mem::read_u32(a + 0x130) });
-                    None
-                }
                 Err(e) => {
-                    log::warn!("{path}: storm-rs can't open it ({e}): read by Storm");
+                    log::warn!("{path}: storm-rs can't open it ({} at {at:#x}: {e}): read by Storm", host.display());
                     None
                 }
             }
@@ -122,7 +133,15 @@ fn read_into(f: u32, buf: u32, size: u32, read: u32) -> Option<u64> {
 /// from, +0x10 an event) as Storm reads asynchronously: its requests
 /// queued for its thread, which reads them, adds what it read to `read`
 /// (0 first) and sets the event (the file's place not moved, nothing of
-/// the OVERLAPPED written); done at once here, the event set.
+/// the OVERLAPPED written, its buffer not used); done at once here, the
+/// event set.
+///
+/// Read as Storm does (#291): first what its buffer (+0x138, from +0x13c
+/// to +0x140) has; then, the rest less than what's left of the sector (at
+/// most 0x1000), that much into its buffer, the rest given from it; else
+/// straight in. Each piece read goes into the check against (attributes).
+/// All worked out before anything is written: a read that's Storm's (past
+/// the end, its CRC not (attributes)'s) leaves the handle as it was.
 fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u64> {
     let why = |w: &str| {
         log::debug!("read of {size} bytes left to Storm: {w}");
@@ -131,40 +150,101 @@ fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u6
     if f == 0 || buf == 0 || size == 0 {
         return why("no file, buffer or size");
     }
-    let (disk, checked, at) = unsafe { (mem::read_u32(f + 0x110), mem::read_u32(f + 0x14c), mem::read_u32(f + 0x120)) };
-    if disk != u32::MAX {
+    let field = |k: u32| unsafe { mem::read_u32(f + k) };
+    if field(0x110) != u32::MAX {
         return why("a file on disk");
     }
-    if checked != 0 {
-        return why("checked as it's read");
-    }
-    // Bytes in Storm's own buffer not read yet (+0x138, from +0x13c to
-    // +0x140): its to give, or its next read would give them after ours.
-    let (buffer, from, to) = unsafe { (mem::read_u32(f + 0x138), mem::read_u32(f + 0x13c), mem::read_u32(f + 0x140)) };
+    let Some(data) = file_bytes(f) else { return why("its block") };
+    let len = data.len() as u32;
+    let (mut pos, buffer, mut from, mut to) = (field(0x120), field(0x138), field(0x13c), field(0x140));
+    let mut out: Vec<u8> = Vec::with_capacity(size as usize);
+    let mut rest = size;
     if overlapped == 0 && buffer != 0 && from < to {
-        return why("Storm's buffer has bytes");
+        let n = (to - from).min(rest);
+        out.extend_from_slice(unsafe { mem::slice(buffer + from, n) });
+        (pos, from, rest) = (pos + n, from + n, rest - n);
     }
     let at = if overlapped == 0 {
-        at
+        pos
     } else {
         if unsafe { mem::read_u32(overlapped + 12) } != 0 {
             return why("past 4 GB");
         }
         unsafe { mem::read_u32(overlapped + 8) }
     };
-    let Some(data) = file_bytes(f) else { return why("its block") };
-    let end = at.checked_add(size)?;
-    if end as usize > data.len() {
-        return why("past its end");
+    // What's read from the archive this time: into Storm's buffer, or straight.
+    let mut fill: Option<&[u8]> = None;
+    let mut piece: &[u8] = &[];
+    if rest > 0 {
+        let sector = unsafe { mem::read_u32(field(0x114) + 0x124) };
+        let left = sector - (at & (sector - 1));
+        let chunk = left.min(0x1000);
+        let ahead = overlapped == 0 && rest < chunk;
+        if ahead && buffer == 0 {
+            return why("no buffer of Storm's");
+        }
+        let want = if ahead { chunk } else { rest };
+        if at >= len {
+            return why("past its end");
+        }
+        piece = &data[at as usize..(at as usize + want as usize).min(data.len())];
+        if (piece.len() as u32) < rest {
+            return why("past its end");
+        }
+        if ahead {
+            fill = Some(piece);
+        }
+        out.extend_from_slice(&piece[..rest as usize]);
+    }
+    // The check against (attributes): its state after this read.
+    let crc = (field(0x14c) != 0).then(|| {
+        let (mut reg, mut state, mut seen) = (field(0x148), field(0x150), field(0x154));
+        if !piece.is_empty() {
+            if at == 0 {
+                (reg, seen, state) = (u32::MAX, 0, 2);
+            }
+            if state != 1 && seen != at {
+                state = 1;
+            }
+            if state == 2 {
+                let mut h = crc32fast::Hasher::new_with_initial(!reg);
+                h.update(piece);
+                reg = !h.finalize();
+                seen = seen.wrapping_add(piece.len() as u32);
+            }
+        }
+        if state == 2 && seen == len {
+            (reg, state) = (!reg, 4);
+        }
+        (reg, state, seen)
+    });
+    if let Some((reg, 4, _)) = crc
+        && reg != unsafe { mem::read_u32(field(0x118) + 0x18) }
+    {
+        // (War3X.mpq's (attributes) has 27 of its sounds' wrong, the bytes
+        // Storm's and storm-rs's the same: Storm's error to give.)
+        log::debug!("{}: its CRC isn't (attributes)'s", String::from_utf8_lossy(&bytes(f + 8)));
+        return why("its CRC isn't (attributes)'s");
     }
     log::trace!("read of {size} bytes by storm-rs");
     unsafe {
-        mem::write(buf, &data[at as usize..end as usize]);
+        mem::write(buf, &out);
+        if let Some(fill) = fill {
+            mem::write(buffer, fill);
+            (from, to) = (rest, fill.len() as u32);
+        }
         if overlapped == 0 {
-            mem::write(f + 0x120, &end.to_le_bytes());
+            mem::write(f + 0x120, &(pos + rest).to_le_bytes());
+            mem::write(f + 0x13c, &from.to_le_bytes());
+            mem::write(f + 0x140, &to.to_le_bytes());
         }
         if read != 0 {
             mem::write(read, &size.to_le_bytes());
+        }
+        if let Some((reg, state, seen)) = crc {
+            mem::write(f + 0x148, &reg.to_le_bytes());
+            mem::write(f + 0x150, &state.to_le_bytes());
+            mem::write(f + 0x154, &seen.to_le_bytes());
         }
     }
     if overlapped != 0 {
@@ -225,7 +305,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
         ("fixed.w3e", big.clone(), MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS | MPQ_FILE_ENCRYPTED | MPQ_FILE_KEY_V2),
         ("one.blp", big[..5000].to_vec(), MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS | MPQ_FILE_SINGLE_UNIT),
     ];
-    let mut b = archive::MpqArchiveBuilder::new(&path);
+    let mut b = archive::MpqArchiveBuilder::new(&path).options(archive::create::MpqCreateOptions::v1().create_attributes(true));
     for (name, data, flags) in &files {
         b = b.add_file_with_flags(*name, data.clone(), *flags);
     }
@@ -237,6 +317,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     }
     let h = unsafe { mem::read_u32(out) };
     let mut n = 0;
+    let mut checked = 0;
     let result = (|| -> Result<(), String> {
         for (fname, data, flags) in &files {
             let len = data.len() as u32;
@@ -257,6 +338,14 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                     let (pa, pb) = unsafe { (mem::read_u32(a + 0x120), mem::read_u32(b + 0x120)) };
                     let (ga, gb) = unsafe { (mem::read_u32(ra), mem::read_u32(rb)) };
                     let (da, db) = unsafe { (mem::slice(ba, ga).to_vec(), mem::slice(bb, gb).to_vec()) };
+                    // Its buffer's place and the check's state (on, CRC, state, seen).
+                    let (ca, cb) = unsafe { ([0x13c, 0x140, 0x14c, 0x148, 0x150, 0x154].map(|k| mem::read_u32(a + k)), [0x13c, 0x140, 0x14c, 0x148, 0x150, 0x154].map(|k| mem::read_u32(b + k))) };
+                    if ours.is_some() && ca != cb {
+                        return Err(format!("{fname}: {part} bytes at {pb}: buffer and check {ca:x?}, ours {cb:x?}"));
+                    }
+                    if ca[2] != 0 {
+                        checked += 1;
+                    }
                     match ours {
                         // Ours declined: the original's then (past the end,
                         // a flag this Storm reads otherwise).
@@ -315,6 +404,32 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                     crate::win::heap::free(p);
                 }
             }
+            // A CRC not (attributes)'s: the read is Storm's, the handle untouched.
+            if *flags & !KNOWN == 0 {
+                let (fs, fh, bb) = (crate::win::new_cstr(fname), crate::win::heap::alloc(4), crate::win::heap::alloc(len + 4));
+                cpu.call(open_file, &[h, fs, 0, fh]);
+                let f = unsafe { mem::read_u32(fh) };
+                if f != 0 && unsafe { mem::read_u32(f + 0x14c) } != 0 {
+                    let entry = unsafe { mem::read_u32(f + 0x118) };
+                    let right = unsafe { mem::read_u32(entry + 0x18) };
+                    let before = unsafe { mem::slice(f, 0x158).to_vec() };
+                    unsafe { mem::write(entry + 0x18, &(!right).to_le_bytes()) };
+                    let ours = read_into(f, bb, len, 0);
+                    let after = unsafe { mem::slice(f, 0x158).to_vec() };
+                    unsafe { mem::write(entry + 0x18, &right.to_le_bytes()) };
+                    if ours.is_some() || before != after {
+                        return Err(format!("{fname}: its CRC wrong, ours read it ({ours:?}) or changed its handle"));
+                    }
+                    n += 1;
+                }
+                cpu.call(close_file, &[f]);
+                for p in [fs, fh, bb] {
+                    crate::win::heap::free(p);
+                }
+            }
+        }
+        if checked == 0 {
+            log::warn!("SFileReadFileEx: Storm checked no file against (attributes) here (its checking off): that read untested");
         }
         Ok(())
     })();
