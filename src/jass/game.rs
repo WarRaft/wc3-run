@@ -275,7 +275,10 @@ fn on_compile(c: &mut Call) -> u64 {
     // natives, the names of globals and functions: what the game needs of
     // a program ours runs): its parse of the texts was most of a map's
     // compiling. The texts put back after.
-    let decls: Vec<Option<u32>> = pairs.iter().map(|(n, t)| declarations(n, *t)).collect();
+    // Blizzard.j's: those of what the program has of it (the functions and
+    // globals the map uses).
+    let has: HashSet<&str> = program.functions.iter().map(|f| f.name.as_str()).chain(program.globals.iter().map(|g| g.name.as_str())).collect();
+    let decls: Vec<Option<u32>> = names.iter().zip(&pairs).map(|(lower, (n, t))| declarations(n, *t, (lower.as_str() == "blizzard.j" || lower.ends_with("\\blizzard.j")).then_some(&has))).collect();
     let r = if decls.iter().all(Option::is_some) {
         for (k, d) in decls.iter().enumerate() {
             unsafe { mem::write_u32(c.ecx + 8 * k as u32 + 4, d.unwrap()) };
@@ -334,15 +337,24 @@ fn cached(texts: &Source) -> Result<Rc<Program>, String> {
     Ok(p)
 }
 
-/// A text's declarations (wc3-build's) in guest memory, once for the same
-/// text; None if they aren't to be had.
-fn declarations(name: &str, text: u32) -> Option<u32> {
+/// A text's declarations (wc3-build's; only those `kept` has, if it's
+/// given) in guest memory, once for the same; None if they aren't to be
+/// had.
+fn declarations(name: &str, text: u32, kept: Option<&HashSet<&str>>) -> Option<u32> {
     let t = cbytes(text);
-    let key = hash_of(&t);
+    let mut names: Option<Vec<&str>> = kept.map(|k| k.iter().copied().collect());
+    if let Some(n) = &mut names {
+        n.sort_unstable();
+    }
+    let key = hash_of(&(&t, &names));
     if let Some(d) = DECLARATIONS.with(|m| m.borrow().get(&key).copied()) {
         return d;
     }
-    let d = match wc3_build::bytecode::declarations(&t) {
+    let made = match kept {
+        Some(k) => wc3_build::bytecode::declarations_kept(&t, &|n| k.contains(n)),
+        None => wc3_build::bytecode::declarations(&t),
+    };
+    let d = match made {
         Ok(d) => Some(guest_bytes(d.as_bytes())),
         Err(e) => {
             log::warn!("jass: {name}'s declarations not made ({e}): the game compiles the texts themselves");

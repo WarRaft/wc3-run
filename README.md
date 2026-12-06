@@ -754,7 +754,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    map's twice as it loads), then the game's compiler given each text's
    declarations only (wc3-build's `bytecode::declarations`: types,
    natives, globals' names, functions with no bodies; its program's names
-   and addresses are what the game uses). Last Guards (now ours: a
+   and addresses are what the game uses; of `Blizzard.j` only those the
+   program has: wc3-build leaves out what the map doesn't use, the
+   game's compiling 184 + 67 → 149 + 51 ms). Last Guards (now ours: a
    literal in parentheses, `("1|r")`, was typed by its text with them,
    an integer: fixed in wc3-build): the game's compiling 525 + 410 →
    184 + 67 ms, ours 2 × 220 → 214 ms; its first frames 10.3 → 9.7 s
