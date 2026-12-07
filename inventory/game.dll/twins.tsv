@@ -4,40 +4,40 @@
 6f0045d0	155	238	runtime-tree	310	
 6f051000	359	101	runtime-tree	359	
 6f003c20	473	60	pure-tree	303	TSList_Clear
-6f001c20	1075	25	runtime-tree	0	
-6f005210	155	147	runtime-tree	157	
+6f001c20	1075	25	runtime-tree	0	Wrap_StaticMethod
+6f005210	155	147	runtime-tree	157	TSHashTable_MonitorFullness
 6f7e8df0	1166	17	pure-tree	0	Unwind@6f7e8df0,Unwind@6f7e8e42,Unwind@6f7eb480,Unwind@6f7eb4b0
-6f001e30	1075	18	runtime-tree	0	
-6f0043f0	157	117	runtime-tree	785	
-6f003ff0	160	93	runtime-tree	0	
-6f006f10	98	129	runtime-tree	369	
-6f00bff0	334	37	runtime-tree	0	
+6f001e30	1075	18	runtime-tree	0	Wrap_StaticMethod
+6f0043f0	157	117	runtime-tree	785	TSList_ArrayFree
+6f003ff0	160	93	runtime-tree	0	TSList_Delete
+6f006f10	98	129	runtime-tree	369	TSGrowableArray_Reallocate4
+6f00bff0	334	37	runtime-tree	0	Frees_Deleting
 6f003990	185	66	pure-leaf	1839	TSList_UnlinkAll
 6f0047b0	127	89	pure-tree	118	TSHashTable_New
-6f007b90	78	134	runtime-tree	201	
-6f0051b0	126	78	runtime-tree	128	
+6f007b90	78	134	runtime-tree	201	Frees_Fields
+6f0051b0	126	78	runtime-tree	128	TSHashTable_InitBuckets
 6f003200	167	53	pure-leaf	175	Pow2Capped21
-6f006fa0	163	53	runtime-tree	0	
+6f006fa0	163	53	runtime-tree	0	Frees_Deleting
 6f003ab0	77	106	pure-leaf	185	TSLink_UnlinkTwo
 6f328030	17	462	runtime-tree	17	
-6f0075c0	152	47	runtime-tree	2	
+6f0075c0	152	47	runtime-tree	2	Frees_Fields
 6f014bb0	60	118	pure-leaf	93	TSLink_UnlinkTwoIf
 6f002050	387	18	runtime-tree	7	
-6f008250	52	130	runtime-tree	103	Names_Find
+6f008250	52	130	runtime-tree	103	TSHashTable_PtrName
 6f7e8e20	373	17	pure-tree	0	Unwind@6f7e8e20,Unwind@6f7e8f20,Unwind@6f7e8f50,Unwind@6f7e8f80
 6f00a6e0	108	53	pure-leaf	293	Pow2Capped64
 6f01b6b0	12	462	runtime-tree	12	
 6f012fe0	31	168	pure-leaf	31	TSList_LinkNode
 6f25daa0	33	156	runtime-tree	33	
-6f0e0f00	36	136	runtime-tree	86	
-6f09ea40	64	73	runtime-tree	51	
-6f0049b0	229	20	runtime-tree	2	
-6f0071b0	195	23	runtime-tree	617	
+6f0e0f00	36	136	runtime-tree	86	TSGrowableArray_Reallocate8
+6f09ea40	64	73	runtime-tree	51	TSGrowableArray_New4
+6f0049b0	229	20	runtime-tree	2	Frees_Calling
+6f0071b0	195	23	runtime-tree	617	Frees_Fields
 6f0107b0	81	53	pure-leaf	110	Pow2Capped8
 6f007c20	68	61	pure-leaf	142	TSList_UnlinkAll0
 6f0088e0	24	170	runtime-tree	0	
 6f32bb50	17	218	runtime-tree	21	
-6f0048b0	114	31	runtime-tree	0	
+6f0048b0	114	31	runtime-tree	0	Frees_Calling
 6f2d39f0	22	158	pure-leaf	23	TSList_LinkNode0
 6f4d5c80	36	89	runtime-tree	0	
 6f013b10	73	38	runtime-tree	0	
@@ -46,7 +46,7 @@
 6f3fc7c0	14	173	runtime-tree	0	
 6f004330	28	86	pure-leaf	65	TSHashTable_Ptr
 6f818160	213	11	runtime-tree	0	Unwind@6f818160,Unwind@6f8181a0,Unwind@6f8181e0,Unwind@6f818220
-6f00aae0	33	70	runtime-tree	64	
+6f00aae0	33	70	runtime-tree	64	TSGrowableArray_SetCountPod
 6f36ca10	29	78	runtime-tree	0	
 6f2903a0	16	137	runtime-tree	16	
 6f7e8e70	193	11	pure-tree	0	Unwind@6f7e8e70,Unwind@6f7e8eb0,Unwind@6f7e9110,Unwind@6f7e93a0
@@ -55,10 +55,10 @@
 6f2596b0	33	60	tree	0	
 6f264d50	20	99	pure-leaf	224	TSHashTable_PtrKey
 6f7e93d0	234	8	runtime-tree	0	Unwind@6f7e93d0,Unwind@6f7e9400,Unwind@6f7e9c70,Unwind@6f7ead20
-6f581790	13	143	runtime-tree	25	
+6f581790	13	143	runtime-tree	25	TSGrowableArray_Reallocate16
 6f479b20	31	59	tree	0	
 6f012aa0	18	99	runtime-tree	99	
-6f02c5f0	11	152	runtime-tree	17	
+6f02c5f0	11	152	runtime-tree	17	TSGrowableArray_Reallocate20
 6f0e0ea0	30	53	pure-leaf	55	Pow2Capped32
 6f4ee6d0	6	256	runtime-tree	7	
 6f322920	17	89	pure-tree	21	TSHashTable_New10
@@ -75,12 +75,12 @@
 6f28f370	10	130	runtime-tree	10	
 6f525180	4	320	tree	4	
 6f473330	10	125	runtime-tree	10	
-6f303580	9	138	runtime-tree	22	
+6f303580	9	138	runtime-tree	22	TSGrowableArray_Reallocate12
 6f3aa040	8	155	runtime-tree	0	
 6f393b00	12	102	runtime-tree	16	
 6f31a180	5	235	runtime-tree	5	
-6f0f5bb0	16	73	runtime-tree	6	
-6f508c90	7	161	runtime-tree	14	
+6f0f5bb0	16	73	runtime-tree	6	TSGrowableArray_New8
+6f508c90	7	161	runtime-tree	14	TSGrowableArray_Reallocate24
 6f417bb0	8	140	runtime-tree	8	
 6f255dd0	24	46	pure-leaf	31	Pow2Capped8NoWrite
 6f019f50	12	89	pure-tree	8	
@@ -153,7 +153,7 @@
 6f28f1d0	4	130	runtime-tree	4	
 6f477ef0	4	130	runtime-tree	8	
 6f84e650	11	47	tree	0	
-6f007610	9	57	runtime-tree	0	
+6f007610	9	57	runtime-tree	0	Frees_Deleting
 6f4f22e0	4	128	runtime-tree	7	
 6f4865b0	4	126	runtime-tree	9	
 6f4998f0	2	252	runtime-tree	4	
@@ -232,11 +232,11 @@
 6f6d8df0	2	157	tree	4	
 6f498e80	4	78	pure-leaf	4	
 6f498f90	4	78	pure-leaf	4	
-6f4fb700	3	104	runtime-tree	0	
+6f4fb700	3	104	runtime-tree	0	Frees_Deleting
 6f788af0	2	153	runtime-tree	0	
 6f1b8670	4	76	runtime-tree	1	
 6f37ca80	3	100	runtime-tree	19	
-6f056d70	13	23	runtime-tree	19	
+6f056d70	13	23	runtime-tree	19	Frees_Fields
 6f4147e0	5	59	tree	0	
 6f72c560	2	147	runtime-tree	2	
 6f4184e0	2	146	runtime-tree	2	
@@ -246,7 +246,7 @@
 6f46b2d0	3	94	runtime-tree	3	
 6f469c60	4	70	pure-tree	4	
 6f082730	2	139	tree	4	
-6f176a10	12	23	runtime-tree	16	
+6f176a10	12	23	runtime-tree	16	Frees_Fields
 6f668820	4	69	pure-leaf	4	
 6f525400	2	137	pure-leaf	3	
 6f0734a0	34	8	pure-leaf	2	Tiny_Const
@@ -256,7 +256,7 @@
 6f5d02e0	2	133	runtime-tree	2	
 6f689020	2	133	runtime-tree	2	
 6f6f5530	2	133	runtime-tree	2	
-6f4c72e0	3	88	runtime-tree	0	
+6f4c72e0	3	88	runtime-tree	0	Frees_Deleting
 6f319c20	3	87	pure-leaf	4	
 6f46d4d0	4	65	runtime-tree	4	
 6f689220	2	130	runtime-tree	2	
@@ -297,7 +297,7 @@
 6f47dad0	3	75	runtime-tree	12	
 6f513cc0	3	75	runtime-tree	0	
 6f261eb0	3	74	runtime-tree	1	
-6f4fb3e0	3	74	runtime-tree	4	
+6f4fb3e0	3	74	runtime-tree	4	Frees_Fields
 6f510710	2	111	runtime-tree	10	
 6f477cf0	4	54	runtime-tree	0	
 6f4997a0	3	72	runtime-tree	3	
@@ -324,7 +324,7 @@
 6f598020	5	40	runtime-tree	1	
 6f7e4b20	5	40	runtime-tree	94	
 6f4a71f0	6	33	leaf	6	
-6f4fbb80	2	99	runtime-tree	2	
+6f4fbb80	2	99	runtime-tree	2	Frees_Fields
 6f506630	2	99	runtime-tree	2	
 6f5101b0	2	99	runtime-tree	2	
 6f38d790	2	98	pure-leaf	2	
@@ -353,10 +353,10 @@
 6f38f6a0	2	89	runtime-tree	3	
 6f5e7040	2	89	runtime-tree	3	
 6f6eb030	2	89	runtime-tree	2	
-6f548780	3	59	runtime-tree	0	
+6f548780	3	59	runtime-tree	0	Frees_Deleting
 6f26fc10	8	22	tree	30	
 6f511820	2	88	pure-leaf	2	
-6f78c9e0	2	88	runtime-tree	0	
+6f78c9e0	2	88	runtime-tree	0	Frees_Deleting
 6f288d20	5	35	tree	0	
 6f2dd1e0	2	87	tree	0	GetUnitGoldCost,GetUnitWoodCost
 6f4079c0	2	87	runtime-tree	16	
@@ -387,7 +387,7 @@
 6f310a80	4	40	runtime-tree	4	
 6f64f780	2	80	pure-leaf	0	
 6f7e4890	4	40	runtime-tree	1	
-6f3a6080	2	79	runtime-tree	0	
+6f3a6080	2	79	runtime-tree	0	Frees_Deleting
 6f6ff010	2	78	runtime-tree	2	
 6f26fc30	7	22	tree	18	
 6f48f680	2	77	pure-leaf	2	
@@ -400,7 +400,7 @@
 6f6ff680	2	75	runtime-tree	0	
 6f6ff710	2	75	runtime-tree	2	
 6f26ce30	2	74	pure-leaf	4	
-6f3a3e30	3	49	runtime-tree	1	
+6f3a3e30	3	49	runtime-tree	1	Frees_Fields
 6f47d9a0	3	49	runtime-tree	0	
 6f750290	2	73	runtime-tree	0	
 6f01fe80	2	72	tree	4	
@@ -446,11 +446,11 @@
 6f7e4d40	2	60	runtime-tree	9	
 6f81cfb1	7	17	pure-tree	0	Unwind@6f81cfb1,Unwind@6f81e4c1,Unwind@6f81e4d2,Unwind@6f81e4e3
 6f82f531	7	17	pure-tree	0	Unwind@6f82f531,Unwind@6f8378f0,Unwind@6f837950,Unwind@6f8379c0
-6f2cc6a0	2	59	runtime-tree	0	
+6f2cc6a0	2	59	runtime-tree	0	Frees_Deleting
 6f302a30	2	59	pure-tree	4	
 6f414a70	2	59	tree	0	
-6f5485a0	2	59	runtime-tree	0	
-6f548710	2	59	runtime-tree	0	
+6f5485a0	2	59	runtime-tree	0	Frees_Deleting
+6f548710	2	59	runtime-tree	0	Frees_Deleting
 6f7cd290	2	59	pure-leaf	5	
 6f268830	3	39	tree	3	Data4218_Field,UnitData_Field,ItemData_Field
 6f268890	3	39	tree	7	Data4218_Field,UnitData_Field,ItemData_Field
@@ -465,7 +465,7 @@
 6f32a570	4	29	pure-tree	0	
 6f3b2a70	2	58	tree	0	Asin,Acos
 6f68e350	2	58	runtime-tree	4	
-6f548d90	2	57	runtime-tree	0	
+6f548d90	2	57	runtime-tree	0	Frees_Deleting
 6f036800	7	16	pure-tree	0	Class_Number
 6f066d00	7	16	pure-tree	0	Class_Number
 6f0a5d90	7	16	pure-tree	0	Class_Number
@@ -496,7 +496,7 @@
 6f0e4390	2	50	tree	0	
 6f4a7800	3	33	leaf	3	
 6f4a9560	3	33	leaf	3	
-6f544370	3	33	runtime-tree	3	
+6f544370	3	33	runtime-tree	3	Frees_Fields
 6f7fa070	9	11	runtime-tree	0	Unwind@6f7fa070,Unwind@6f7fe570,Unwind@6f816f7a,Unwind@6f82326b
 6f817138	9	11	pure-tree	0	Unwind@6f817138,Unwind@6f817178,Unwind@6f81eb6c,Unwind@6f8217b4
 6f0d3350	2	49	pure-tree	1	
@@ -505,9 +505,9 @@
 6f52de90	2	49	pure-tree	2	
 6f55c450	2	49	runtime-tree	2	
 6f5c93a0	2	49	runtime-tree	2	
-6f62ec00	2	49	runtime-tree	2	
+6f62ec00	2	49	runtime-tree	2	Frees_Fields
 6f645530	2	49	runtime-tree	0	
-6f69bee0	2	49	runtime-tree	2	
+6f69bee0	2	49	runtime-tree	2	Frees_Fields
 6f78f130	2	49	pure-tree	2	
 6f7a2b40	2	49	pure-tree	2	
 6f813db6	7	14	pure-tree	0	Unwind@6f813db6,Unwind@6f813eb6,Unwind@6f81b752,Unwind@6f81da98
@@ -518,7 +518,7 @@
 6f50cbd0	2	47	runtime-tree	4	
 6f853210	2	47	tree	0	
 6f85ba30	2	47	tree	0	
-6f544e60	4	23	runtime-tree	5	
+6f544e60	4	23	runtime-tree	5	Frees_Fields
 6f81fc27	4	23	pure-tree	0	Unwind@6f81fc27,Unwind@6f81fc3e,Unwind@6f81fc55,Unwind@6f837d20
 6f820d92	4	23	pure-tree	0	Unwind@6f820d92,Unwind@6f820da9,Unwind@6f820dc0,Unwind@6f820dd7
 6f407280	2	45	runtime-tree	0	
@@ -590,21 +590,21 @@
 6f81bebd	5	14	pure-tree	0	Unwind@6f81bebd,Unwind@6f81da1a,Unwind@6f81dbda,Unwind@6f81de0a
 6f81c53a	5	14	runtime-tree	0	Unwind@6f81c53a,Unwind@6f829af9,Unwind@6f8399fa,Unwind@6f839b7a
 6f820992	5	14	runtime-tree	0	Unwind@6f820992,Unwind@6f820a82,Unwind@6f829b15,Unwind@6f839a16
-6f1b6cf0	3	23	runtime-tree	5	
-6f543f50	3	23	runtime-tree	4	
-6f5921b0	3	23	runtime-tree	7	
+6f1b6cf0	3	23	runtime-tree	5	Frees_Fields
+6f543f50	3	23	runtime-tree	4	Frees_Fields
+6f5921b0	3	23	runtime-tree	7	Frees_Fields
 6f29d2f0	2	34	tree	101	
 6f4776b0	2	34	leaf	2	
 6f525aa0	2	34	pure-tree	2	
 6f73f950	2	34	pure-tree	3	
 6f822928	4	17	pure-tree	0	Unwind@6f822928,Unwind@6f830864,Unwind@6f840e40,Unwind@6f84ad10
 6f28b0f0	6	11	tree	0	
-6f2ca510	2	33	runtime-tree	5	
+6f2ca510	2	33	runtime-tree	5	Frees_Fields
 6f3886b0	6	11	pure-tree	13	
 6f4410f0	3	22	runtime-tree	6	
 6f462850	2	33	pure-leaf	2	
-6f543f70	2	33	runtime-tree	2	
-6f5442b0	2	33	runtime-tree	2	
+6f543f70	2	33	runtime-tree	2	Frees_Fields
+6f5442b0	2	33	runtime-tree	2	Frees_Fields
 6f81c3ad	6	11	runtime-tree	0	Unwind@6f81c3ad,Unwind@6f82b61e,Unwind@6f82b75e,Unwind@6f82f2e8
 6f82d6b0	6	11	runtime-tree	0	Unwind@6f82d6b0,Unwind@6f82d6f0,Unwind@6f82d730,Unwind@6f836b10
 6f0a3000	4	16	pure-tree	0	Class_Number
@@ -675,7 +675,7 @@
 6f7e47b0	3	16	pure-leaf	92	
 6f07f1e0	2	23	pure-leaf	0	
 6f28b080	2	23	tree	0	
-6f69c900	2	23	runtime-tree	2	
+6f69c900	2	23	runtime-tree	2	Frees_Fields
 6f743a10	2	23	pure-tree	2	
 6f81f090	2	23	pure-tree	0	Unwind@6f81f090,Unwind@6f81f0a7
 6f81fba7	2	23	pure-tree	0	Unwind@6f81fba7,Unwind@6f81fbbe
@@ -865,7 +865,7 @@
 6f8323f2	2	8	runtime-tree	0	Unwind@6f8323f2,Unwind@6f8332e0
 6f010420	1009	92	open	3192	
 6f06ea40	448	207	open	495	
-6f0018a0	2239	40	open	170	
+6f0018a0	2239	40	open	170	Frees_Calling
 6f012cf0	1010	85	open	2071	
 6f0638e0	555	121	open	79	
 6f063980	424	120	open	40	
@@ -887,7 +887,7 @@
 6f051e10	24	190	open	51	
 6f0bbe90	33	135	open	33	
 6f53a380	71	60	open	71	
-6f001b30	98	42	open	4	
+6f001b30	98	42	open	4	Frees_Calling
 6f694310	18	201	open	20	
 6f05f2b0	33	108	open	80	
 6f7ead10	409	8	open	0	Unwind@6f7ead10,Unwind@6f7eb2f8,Unwind@6f7ebc30,Unwind@6f7ee350
@@ -1189,7 +1189,7 @@
 6f064ab0	3	127	open	3	
 6f0bb510	3	127	open	3	
 6f0ba520	2	190	open	0	
-6f4e1bc0	4	95	open	0	
+6f4e1bc0	4	95	open	0	Frees_Calling
 6f0bdad0	2	188	open	2	
 6f0bcfa0	5	75	open	0	
 6f10cd30	3	125	open	3	
