@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1088 JASS natives, and Call_Chain, 52892 other functions not taken by an
+1088 JASS natives, and Call_Chain, 53043 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1110,7 +1110,11 @@ them (`n | KEEP`, popping none) when its taking them won't decode (a
 later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
 `add esp, 4n` of words calls left pushed (`Drop`: cdecl calls popped
 together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
-an argument's word (its address in register 4); `jmp [g]` of a pointer in a global (`TailGlobal`, the check's object
+an argument's word (its address in register 4); `mov eax, n; call __alloca_probe` first as the locals (`Frame(n)`, up
+to 0x3000: the check fills 0x4000 below; EAX not known after); a
+method leaving its pushes for the call right after it (`[mov ecx, eax;]
+call T`, T popping some of them) chosen for that call alone (the try
+giving every method of the function that broke the others); `jmp [g]` of a pointer in a global (`TailGlobal`, the check's object
 there) and `jmp [slot]` of an import (`TailImport`, popping as the
 import does; not a function that is only that, an import's thunk: the
 families' checks and hooks find Storm's functions by those, and
@@ -1263,8 +1267,8 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4801 | 320 |
 | `tree` | 1591 | 1366 | 225 |
 | `runtime-tree` | 9850 | 9083 | 767 |
-| `open` | 44748 | 39672 | 5076 |
-| all | 72247 | 65346 | 6901 |
+| `open` | 44748 | 39822 | 4926 |
+| all | 72247 | 65496 | 6751 |
 | JASS natives (`natives.tsv`) | 1291 | 1172 | 119 |
 
 The next families: what stops `native_calls.py` on the functions with a

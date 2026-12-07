@@ -462,6 +462,19 @@ def under(st, p, t=None):
         raise No('a call over the locals')
 
 
+def later_takes(at, b, j, n):
+    """After a method's call (b[j] the instruction after it): `[mov ecx,
+    eax;] call T` with T popping more than none of the n pushed: the n are
+    T's, the method's none."""
+    if b[j:j + 2] == b'\x8B\xC8':
+        j += 2
+    if j + 5 > len(b) or b[j] != 0xE8:
+        return False
+    t = (at + j + 5 + s32(b, j + 1)) & 0xFFFFFFFF
+    p = pops(t) if t in fn else None
+    return p is not None and 0 < p and p % 4 == 0 and p // 4 <= n
+
+
 def take(st, p, b, j, t=None):
     """A call (b[j] the instruction after it) of a callee popping p:
     its pushes (n), the bytes it pops, the length of an `add esp` after
@@ -1271,6 +1284,20 @@ def step(at, b, k, st, nargs, size):
             wrote(r)
             return go(1, None)
         raise No
+    # mov eax, n; call __alloca_probe first: the locals, n bytes (its
+    # pages touched; EAX left not known). Up to 0x3000: the check's fill
+    # of the stack below is 0x4000.
+    if o == 0xE8 and k == 5 and b[0] == 0xB8 and st.depth == 0 and not st.frame and not st.saved and not st.cookie:
+        t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
+        if t in fn and fn[t][14].startswith('__alloca_probe'):
+            v = u32(b, 1)
+            if v % 4 or not 0 < v <= 0x3000:
+                raise No('locals too many')
+            st.frame += v
+            st.depth += v // 4
+            st.known = st.known - {0}
+            ops.append(('Frame', st.frame))
+            return go(5, None)
     # call T
     if o == 0xE8:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
@@ -1320,7 +1347,7 @@ def step(at, b, k, st, nargs, size):
                 raise No
             ln += 3
             pop = 0
-        elif REG_KEEP and n and n < KEEP:
+        elif n and n < KEEP and (REG_KEEP or later_takes(at, b, k + ln, n)):
             # A method given the words pushed and leaving them (it reads
             # none, or as cdecl): a later call pops them (`push p; call
             # [vt+o]; mov ecx, eax; call f`).
