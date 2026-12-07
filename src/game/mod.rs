@@ -23,6 +23,8 @@ pub mod natives;
 pub mod random;
 pub mod softfloat;
 pub mod softmath;
+pub mod stpl;
+mod stpl_sites;
 pub mod sounds;
 pub mod stages;
 pub mod strings;
@@ -67,7 +69,7 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 const NOT_PURE: &[&str] = &["Table_Parse"];
 
 fn all() -> Vec<Replacement> {
-    vec![
+    let mut v = vec![
         jpeg::READ,
         fields::FIND,
         strings::STORM_HASH,
@@ -149,7 +151,9 @@ fn all() -> Vec<Replacement> {
         vectors::VEC4_MUL,
         vectors::LENGTH_CLAMPED,
         tables::PARSE,
-    ]
+    ];
+    v.extend(stpl::all());
+    v
 }
 
 /// What's replaced (where, the name): the coverage in `symbols`.
@@ -302,8 +306,14 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     let mut failed = Vec::new();
     if selftest {
         let list: Vec<_> = SWITCHES.lock().unwrap().iter().map(|(n, _, _, c)| (*n, *c)).collect();
+        let mut done: Vec<&str> = Vec::new();
         for (name, check) in list {
             let Some(check) = check else { continue };
+            // A family's sites (`stpl`): one name, checked once.
+            if done.contains(&name) {
+                continue;
+            }
+            done.push(name);
             match check(cpu) {
                 Ok(n) => log::info!("{name}: the same as the original on {n} inputs"),
                 Err(e) => {

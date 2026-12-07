@@ -49,6 +49,13 @@ pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
             return Err(io::Error::other(format!("{addr:#x}: a jump within its first {len} bytes")));
         }
     }
+    // A jump from further on in the function back into them (a loop to its
+    // start, `jmp +2`): it would land in the middle of the jump put there.
+    // The function's body read on (linearly) till it ends: a return or a
+    // jump with no branch seen past it, at most 4 KiB.
+    if let Some(from) = jumps_into(addr, len) {
+        return Err(io::Error::other(format!("{addr:#x}: {from:#x} jumps into its first {len} bytes")));
+    }
     // A slot of 64 bytes in a page of them (moved instructions grow: a
     // short jump becomes a long one).
     static POOL: std::sync::Mutex<(u32, u32)> = std::sync::Mutex::new((0, 0x1000));
@@ -70,6 +77,35 @@ pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
     }
     unsafe { mem::write(at, &r.code_buffer) };
     Ok((at, len))
+}
+
+/// The first branch of the function at `addr` (read on from its start till
+/// it ends) that goes into (addr, addr + len).
+fn jumps_into(addr: u32, len: u32) -> Option<u32> {
+    use iced_x86::{Decoder, DecoderOptions, FlowControl};
+    let code = unsafe { mem::slice(addr, 0x1000) }.to_vec();
+    let mut d = Decoder::with_ip(32, &code, addr as u64, DecoderOptions::NONE);
+    let mut reach = addr;
+    while d.can_decode() {
+        let i = d.decode();
+        if i.is_invalid() {
+            return None;
+        }
+        let end = i.next_ip32();
+        if matches!(i.flow_control(), FlowControl::ConditionalBranch | FlowControl::UnconditionalBranch) {
+            let t = i.near_branch_target() as u32;
+            if t > addr && t < addr + len && i.ip32() >= addr + len {
+                return Some(i.ip32());
+            }
+            if t > reach {
+                reach = t;
+            }
+        }
+        if matches!(i.flow_control(), FlowControl::Return | FlowControl::UnconditionalBranch | FlowControl::IndirectBranch) && end > reach {
+            return None;
+        }
+    }
+    None
 }
 
 /// A function made switchable: its start jumps to a stub that reads a

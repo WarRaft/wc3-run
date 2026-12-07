@@ -16,7 +16,7 @@ in its own window (macOS) or as a process.
   `user32`, `gdi32`, `d3d8/` on wgpu, `opengl32`, `mss32`, `wsock32`,
   `net`, `sound`, `midi`, `x87` …; `host/`: running in a host's window),
   `game/` (replaced functions: `softfloat`, `softmath`, `view`, `glyphs`,
-  `stages`, `load_save`, `join` …), `jass/` (our JASS VM's host), `hook.rs`,
+  `stages`, `load_save`, `join`, `stpl` …), `inventory.rs`, `jass/` (our JASS VM's host), `hook.rs`,
   `storm.rs`, `contract.rs`, `symbols.rs`, `fonts.rs`, `crash.rs`.
   `matching/` (byte-matched sources), `symbols/`, `inventory/`,
   `tools/` (replays, ghidra), `examples/`.
@@ -24,7 +24,7 @@ in its own window (macOS) or as a process.
   `-loadfile` (never menu clicks in tests). Other commands: `storm`,
   `storm-diff`, `storm-diff-one` (Storm.dll as the reference MPQ reader),
   `replay`, `map-script`, `dis`, `ini` (the game's BNI parser on a file),
-  `contract [all]`, `symbols`. Env: `WC3RUN_*` (CPU, JASS, SHADOW,
+  `contract [all]`, `symbols`, `inventory` (Game.dll marked: below). Env: `WC3RUN_*` (CPU, JASS, SHADOW,
   DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
@@ -822,6 +822,60 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `~/Tools` with a JDK 25 (Homebrew's formula doesn't build on an Intel
    Mac with this macOS); on a Mac its decompiler is built once
    (`support/gradle/gradlew buildNatives`).
+
+## Game.dll marked: what can be rewritten whole
+
+`wc3-run inventory <listing.tsv>` (`src/inventory.rs`) marks every
+function of Game.dll by what it reaches, so whole pieces can be picked to
+write in Rust. The listing is Ghidra's (`tools/ghidra/inventory.sh
+<game.dll> <out.tsv>`, `Inventory.java`: each function's size, direct
+callees (tail jumps too), indirect calls and jumps, imports, reads and
+writes of writable memory, x87 instructions, the source files its strings
+name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
+`inventory/game.dll/`:
+
+- `functions.tsv`: each function's **kind**, what it reaches (functions,
+  bytes), callers, source file (`~`: between two of the same file),
+  status (native, replaced, matched), what blocks it, its twins' group.
+- `files.tsv`: by source file, how much of each kind; `natives.tsv`: the
+  JASS natives so; `twins.tsv`: the twins' groups; `summary.txt`.
+
+Kinds, of a function and all it calls:
+
+| kind | means |
+|---|---|
+| `pure-leaf` | no calls, no globals: arguments and the memory they point to |
+| `leaf` | no calls, globals read or written |
+| `pure-tree` / `tree` | only calls inside Game.dll, closed (without / with globals) |
+| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) |
+| `open` | reaches an indirect call, another import, or a jump into a middle (`blocks` names them) |
+
+1.26a: 9502 pure leaves, 1435 leaves, 5121 pure trees, 1591 trees, 9850
+runtime trees, 44748 open (the most by indirect calls: virtual methods,
+41503). **Twins**: functions of the same instructions but for the globals
+and the functions they name (masked in a hash of each one's code), the
+compiler's copies of a template in each object: 2799 groups of 37465
+functions, 1008 groups (19279) closed. One Rust function replaces a group.
+
+**Families** (`src/game/stpl.rs`, Storm's `stpl.h` templates): a
+replacement listed at each site (`src/game/stpl_sites.rs`, made by
+`tools/twins.py` from `functions.tsv`; a family whose code calls another
+keeps the sites whose call goes to that one's twins), one name for all,
+its check run once (each site shadowed). In now (735 sites):
+
+| name | sites | what |
+|---|---|---|
+| TSList_Clear | 384 | an intrusive list's every link unlinked, then its terminator |
+| TSLink_UnlinkTwo | 76 | an object's two links (+0xc, +4) unlinked |
+| Pow2Capped21 / Pow2Capped64 | 167 / 108 | a size's highest power of two, capped (0x15, 0x40) |
+
+Each the same as the original on 100,000 lists or sizes built in guest
+memory (memory and EAX compared); shadowed on a map's load, about 68,000
+calls, none different. `TSList_UnlinkAll` (185 sites) can't be: its loop
+jumps back to +2, into the jump a switch puts there, so `hook::trampoline`
+refuses any function jumped into within its first instructions from
+further on (a linear read of its body). The contract (`WC3RUN_SELFTEST`)
+leaves out a site entered in its middle (one TSLink_UnlinkTwo).
 
 ## The display
 

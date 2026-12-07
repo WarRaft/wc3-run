@@ -1,0 +1,2800 @@
+# first	count	size	kind	callers	names
+6f004e10	126	461	runtime-tree	128	
+6f0040b0	156	318	runtime-tree	158	
+6f0045d0	155	238	runtime-tree	310	
+6f051000	359	101	runtime-tree	359	
+6f003c20	473	60	pure-tree	303	TSList_Clear
+6f001c20	1075	25	runtime-tree	0	
+6f005210	155	147	runtime-tree	157	
+6f7e8df0	1166	17	pure-tree	0	Unwind@6f7e8df0,Unwind@6f7e8e42,Unwind@6f7eb480,Unwind@6f7eb4b0
+6f001e30	1075	18	runtime-tree	0	
+6f0043f0	157	117	runtime-tree	785	
+6f003ff0	160	93	runtime-tree	0	
+6f006f10	98	129	runtime-tree	369	
+6f00bff0	334	37	runtime-tree	0	
+6f003990	185	66	pure-leaf	1839	
+6f0047b0	127	89	pure-tree	118	
+6f007b90	78	134	runtime-tree	201	
+6f0051b0	126	78	runtime-tree	128	
+6f003200	167	53	pure-leaf	175	Pow2Capped21
+6f006fa0	163	53	runtime-tree	0	
+6f003ab0	77	106	pure-leaf	185	TSLink_UnlinkTwo
+6f328030	17	462	runtime-tree	17	
+6f0075c0	152	47	runtime-tree	2	
+6f014bb0	60	118	pure-leaf	93	
+6f002050	387	18	runtime-tree	7	
+6f008250	52	130	runtime-tree	103	Names_Find
+6f7e8e20	373	17	pure-tree	0	Unwind@6f7e8e20,Unwind@6f7e8f20,Unwind@6f7e8f50,Unwind@6f7e8f80
+6f00a6e0	108	53	pure-leaf	293	Pow2Capped64
+6f01b6b0	12	462	runtime-tree	12	
+6f012fe0	31	168	pure-leaf	31	
+6f25daa0	33	156	runtime-tree	33	
+6f0e0f00	36	136	runtime-tree	86	
+6f09ea40	64	73	runtime-tree	51	
+6f0049b0	229	20	runtime-tree	2	
+6f0071b0	195	23	runtime-tree	617	
+6f0107b0	81	53	pure-leaf	110	
+6f007c20	68	61	pure-leaf	142	
+6f0088e0	24	170	runtime-tree	0	
+6f32bb50	17	218	runtime-tree	21	
+6f0048b0	114	31	runtime-tree	0	
+6f2d39f0	22	158	pure-leaf	23	
+6f4d5c80	36	89	runtime-tree	0	
+6f013b10	73	38	runtime-tree	0	
+6f0150e0	58	46	runtime-tree	1	
+6f2d66a0	49	50	pure-leaf	85	
+6f3fc7c0	14	173	runtime-tree	0	
+6f004330	28	86	pure-leaf	65	
+6f818160	213	11	runtime-tree	0	Unwind@6f818160,Unwind@6f8181a0,Unwind@6f8181e0,Unwind@6f818220
+6f00aae0	33	70	runtime-tree	64	
+6f36ca10	29	78	runtime-tree	0	
+6f2903a0	16	137	runtime-tree	16	
+6f7e8e70	193	11	pure-tree	0	Unwind@6f7e8e70,Unwind@6f7e8eb0,Unwind@6f7e9110,Unwind@6f7e93a0
+6f1b8590	27	77	runtime-tree	52	
+6f7e8e7b	185	11	runtime-tree	0	Unwind@6f7e8e7b,Unwind@6f7e8ebb,Unwind@6f7e911b,Unwind@6f7e971b
+6f2596b0	33	60	tree	0	
+6f264d50	20	99	pure-leaf	224	
+6f7e93d0	234	8	runtime-tree	0	Unwind@6f7e93d0,Unwind@6f7e9400,Unwind@6f7e9c70,Unwind@6f7ead20
+6f581790	13	143	runtime-tree	25	
+6f479b20	31	59	tree	0	
+6f012aa0	18	99	runtime-tree	99	
+6f02c5f0	11	152	runtime-tree	17	
+6f0e0ea0	30	53	pure-leaf	55	
+6f4ee6d0	6	256	runtime-tree	7	
+6f322920	17	89	pure-tree	21	
+6f36ff20	19	78	runtime-tree	27	
+6f0033c0	14	99	runtime-tree	304	
+6f379810	11	124	runtime-tree	30	
+6f46c700	4	337	runtime-tree	9	
+6f469df0	11	122	runtime-tree	23	
+6f44cbc0	10	134	runtime-tree	25	
+6f326ef0	8	167	runtime-tree	0	
+6f327d90	17	78	runtime-tree	17	
+6f3a0420	25	53	pure-leaf	36	
+6f015c90	10	131	runtime-tree	12	
+6f28f370	10	130	runtime-tree	10	
+6f525180	4	320	tree	4	
+6f473330	10	125	runtime-tree	10	
+6f303580	9	138	runtime-tree	22	
+6f3aa040	8	155	runtime-tree	0	
+6f393b00	12	102	runtime-tree	16	
+6f31a180	5	235	runtime-tree	5	
+6f0f5bb0	16	73	runtime-tree	6	
+6f508c90	7	161	runtime-tree	14	
+6f417bb0	8	140	runtime-tree	8	
+6f255dd0	24	46	pure-leaf	31	
+6f019f50	12	89	pure-tree	8	
+6f3e3260	10	104	runtime-tree	46	
+6f36ff70	10	103	runtime-tree	18	
+6f28fcd0	8	128	runtime-tree	8	
+6f4d5ce0	17	59	pure-leaf	66	
+6f51c590	4	248	runtime-tree	23	
+6f796290	4	243	runtime-tree	14	
+6f379760	11	86	runtime-tree	14	
+6f311e50	8	118	pure-leaf	13	
+6f01b2a0	12	78	runtime-tree	12	
+6f7942f0	16	58	runtime-tree	0	
+6f469d90	11	84	runtime-tree	12	
+6f319890	7	131	runtime-tree	16	
+6f51d370	2	458	runtime-tree	0	
+6f469eb0	11	83	runtime-tree	14	
+6f561e00	8	112	runtime-tree	36	
+6f010610	19	47	runtime-tree	0	
+6f3adfd0	5	170	runtime-tree	0	
+6f7e9750	50	17	pure-tree	0	Unwind@6f7e9750,Unwind@6f7e98c0,Unwind@6f8129d0,Unwind@6f815f20
+6f02c590	16	53	pure-leaf	21	
+6f5fd5b0	13	65	pure-leaf	20	
+6f02df30	52	16	pure-tree	0	
+6f796080	3	275	runtime-tree	3	
+6f2c95b0	6	135	runtime-tree	475	
+6f28a310	16	50	tree	0	
+6f25a760	4	199	runtime-tree	15	
+6f47a9c0	11	71	runtime-tree	0	
+6f28fb50	6	128	runtime-tree	6	
+6f38f940	9	85	runtime-tree	46	
+6f46a030	4	190	runtime-tree	8	
+6f791070	2	380	runtime-tree	2	
+6f4ece60	4	187	runtime-tree	0	
+6f4e29b0	4	186	pure-leaf	0	
+6f51c290	3	248	runtime-tree	9	
+6f28f750	6	122	runtime-tree	6	
+6f418300	5	146	runtime-tree	5	
+6f791c40	3	243	runtime-tree	8	
+6f46f8a0	4	176	runtime-tree	0	
+6f612d70	4	176	runtime-tree	6	
+6f758d20	2	342	runtime-tree	2	
+6f4bfea0	4	170	runtime-tree	0	
+6f7e8e31	39	17	pure-tree	0	Unwind@6f7e8e31,Unwind@6f811e61,Unwind@6f811e72,Unwind@6f811e83
+6f378720	11	60	pure-leaf	11	
+6f05db30	41	16	pure-tree	0	
+6f16ce80	4	162	runtime-tree	4	
+6f324ec0	4	160	runtime-tree	0	
+6f46c590	4	160	runtime-tree	4	
+6f4dbe60	12	53	pure-leaf	19	
+6f2c9290	5	125	tree	214	
+6f28f260	5	122	runtime-tree	5	
+6f407b60	5	122	runtime-tree	7	
+6f42fb70	4	152	runtime-tree	0	
+6f115ad0	13	46	pure-leaf	31	
+6f81b495	26	23	pure-tree	0	Unwind@6f81b495,Unwind@6f81b4ac,Unwind@6f81b4c3,Unwind@6f81b4da
+6f795650	4	148	runtime-tree	14	
+6f468490	11	53	pure-leaf	11	
+6f514100	18	32	runtime-tree	6	
+6f006bd0	4	143	runtime-tree	7	
+6f47da10	3	188	runtime-tree	3	
+6f015520	7	80	runtime-tree	38	
+6f03a790	35	16	pure-tree	0	
+6f417b20	4	140	runtime-tree	4	
+6f7047c0	2	273	runtime-tree	6	
+6f512650	2	270	tree	2	
+6f050f60	7	76	runtime-tree	9	
+6f32f130	6	88	runtime-tree	6	
+6f51b440	9	58	runtime-tree	0	
+6f28f1d0	4	130	runtime-tree	4	
+6f477ef0	4	130	runtime-tree	8	
+6f84e650	11	47	tree	0	
+6f007610	9	57	runtime-tree	0	
+6f4f22e0	4	128	runtime-tree	7	
+6f4865b0	4	126	runtime-tree	9	
+6f4998f0	2	252	runtime-tree	4	
+6f4999f0	2	251	runtime-tree	4	
+6f001ec0	5	100	pure-leaf	1933	
+6f799150	3	166	runtime-tree	3	
+6f48af30	3	165	pure-tree	0	
+6f7ec160	19	26	pure-tree	0	Unwind@6f7ec160,Unwind@6f7f0810,Unwind@6f7f0850,Unwind@6f7f4890
+6f833a90	26	19	runtime-tree	0	Unwind@6f833a90,Unwind@6f833c70,Unwind@6f833ca0,Unwind@6f833cd0
+6f3dd6d0	10	49	runtime-tree	0	
+6f46e3d0	4	121	runtime-tree	17	
+6f160310	3	161	tree	0	
+6f001ae0	30	16	pure-tree	0	
+6f2c93f0	5	96	runtime-tree	5	
+6f006b70	9	53	pure-leaf	12	
+6f458240	3	158	runtime-tree	0	
+6f00a9e0	3	150	runtime-tree	4	
+6f01ff20	37	12	pure-tree	21	
+6f790750	3	148	runtime-tree	8	
+6f050df0	4	110	runtime-tree	11	
+6f043940	3	146	tree	0	
+6f414230	8	53	tree	0	
+6f0517b0	26	16	pure-tree	0	
+6f7e92e0	52	8	runtime-tree	0	Unwind@6f7e92e0,Unwind@6f7e9310,Unwind@6f7e9370,Unwind@6f7eb290
+6f4c6e00	6	69	pure-leaf	7	
+6f2901f0	3	137	runtime-tree	3	
+6f4e6330	2	201	runtime-tree	2	
+6f315100	5	80	runtime-tree	28	
+6f477f80	4	100	runtime-tree	10	
+6f4d3ae0	2	199	runtime-tree	8	
+6f60af30	2	199	runtime-tree	6	
+6f4f8000	3	132	runtime-tree	7	
+6f75efe0	2	198	runtime-tree	6	
+6f503530	3	130	runtime-tree	5	
+6f30ce90	3	129	runtime-tree	5	
+6f495b00	2	193	runtime-tree	2	
+6f03e310	24	16	pure-tree	0	
+6f4e25a0	4	96	pure-tree	4	
+6f6f5630	3	128	runtime-tree	5	
+6f6f6ab0	3	128	runtime-tree	6	
+6f3af6f0	2	191	runtime-tree	0	
+6f706d80	2	188	runtime-tree	5	
+6f74a450	4	93	runtime-tree	1	
+6f0511a0	23	16	pure-tree	0	
+6f498060	4	92	runtime-tree	8	
+6f2fe5a0	2	182	runtime-tree	0	
+6f3efeb0	2	182	runtime-tree	2	
+6f0231e0	24	15	leaf	0	
+6f467fa0	4	90	pure-leaf	0	
+6f469800	3	120	runtime-tree	46	
+6f4c5380	2	179	runtime-tree	0	
+6f251280	3	119	runtime-tree	3	
+6f46d730	6	59	runtime-tree	0	
+6f088350	22	16	pure-tree	0	
+6f81c618	32	11	runtime-tree	0	Unwind@6f81c618,Unwind@6f81e5be,Unwind@6f81ec4e,Unwind@6f81ecae
+6f81c370	9	39	pure-tree	0	Unwind@6f81c370,Unwind@6f81cd70,Unwind@6f828280,Unwind@6f828300
+6f38f540	4	87	runtime-tree	5	
+6f3efe00	2	174	runtime-tree	2	
+6f3af640	2	172	runtime-tree	0	
+6f3b9c60	3	114	runtime-tree	3	
+6f450ca0	2	170	runtime-tree	0	
+6f2f1160	6	56	pure-leaf	8	
+6f4845c0	2	168	runtime-tree	3	
+6f3277b0	2	167	runtime-tree	0	
+6f483ff0	4	83	pure-leaf	4	
+6f289ac0	8	41	tree	0	
+6f470920	2	163	runtime-tree	0	
+6f3e33b0	3	108	runtime-tree	20	
+6f0e0fa0	7	46	pure-leaf	7	
+6f81c476	23	14	runtime-tree	0	Unwind@6f81c476,Unwind@6f820cc1,Unwind@6f822778,Unwind@6f822878
+6f798a70	3	107	runtime-tree	3	
+6f288f80	10	32	tree	0	
+6f641eb0	2	158	pure-leaf	1	
+6f641f50	2	158	pure-leaf	2	
+6f499cf0	3	105	runtime-tree	3	
+6f6d8df0	2	157	tree	4	
+6f498e80	4	78	pure-leaf	4	
+6f498f90	4	78	pure-leaf	4	
+6f4fb700	3	104	runtime-tree	0	
+6f788af0	2	153	runtime-tree	0	
+6f1b8670	4	76	runtime-tree	1	
+6f37ca80	3	100	runtime-tree	19	
+6f056d70	13	23	runtime-tree	19	
+6f4147e0	5	59	tree	0	
+6f72c560	2	147	runtime-tree	2	
+6f4184e0	2	146	runtime-tree	2	
+6f795ff0	3	97	runtime-tree	3	
+6f31d110	3	96	runtime-tree	3	
+6f491d20	5	57	tree	0	
+6f46b2d0	3	94	runtime-tree	3	
+6f469c60	4	70	pure-tree	4	
+6f082730	2	139	tree	4	
+6f176a10	12	23	runtime-tree	16	
+6f668820	4	69	pure-leaf	4	
+6f525400	2	137	pure-leaf	3	
+6f0734a0	34	8	pure-leaf	2	
+6f480550	2	135	runtime-tree	2	
+6f32f040	3	89	runtime-tree	5	
+6f4c9c00	2	133	runtime-tree	3	
+6f5d02e0	2	133	runtime-tree	2	
+6f689020	2	133	runtime-tree	2	
+6f6f5530	2	133	runtime-tree	2	
+6f4c72e0	3	88	runtime-tree	0	
+6f319c20	3	87	pure-leaf	4	
+6f46d4d0	4	65	runtime-tree	4	
+6f689220	2	130	runtime-tree	2	
+6f4dbce0	2	129	runtime-tree	2	
+6f4f8110	2	129	runtime-tree	4	
+6f5149e0	3	86	runtime-tree	5	
+6f693790	2	129	runtime-tree	3	
+6f28edd0	2	128	runtime-tree	2	
+6f38f440	2	128	runtime-tree	8	
+6f6f6b90	2	128	runtime-tree	2	
+6f4fd700	2	127	runtime-tree	5	
+6f56b1d0	2	127	runtime-tree	8	
+6f34c1e0	2	126	runtime-tree	39	
+6f47ba20	2	125	tree	22	
+6f823f60	10	25	runtime-tree	0	Unwind@6f823f60,Unwind@6f827340,Unwind@6f827380,Unwind@6f827be0
+6f477710	2	124	tree	0	
+6f289760	6	41	tree	0	
+6f5a2c10	3	82	runtime-tree	16	
+6f46cc80	4	61	runtime-tree	4	
+6f483e70	2	122	tree	2	
+6f4915b0	2	121	runtime-tree	6	
+6f0b0ed0	15	16	pure-tree	0	
+6f82f7e0	12	20	pure-tree	0	Unwind@6f82f7e0,Unwind@6f82fba0,Unwind@6f82fbd0,Unwind@6f82fc00
+6f4842e0	3	79	runtime-tree	9	
+6f5037a0	3	79	runtime-tree	15	
+6f4c46b0	2	118	pure-leaf	3	
+6f790fd0	2	118	runtime-tree	2	
+6f51c210	2	117	runtime-tree	2	
+6f7e9430	6	39	runtime-tree	0	Unwind@6f7e9430,Unwind@6f7e9510,Unwind@6f81b240,Unwind@6f8315b8
+6f081df0	2	116	tree	0	
+6f46c630	4	58	runtime-tree	4	
+6f641e30	2	116	pure-leaf	2	
+6f68be60	2	116	runtime-tree	3	
+6f001c70	2	114	runtime-tree	2	
+6f4f97e0	3	76	runtime-tree	8	
+6f50a4e0	3	76	runtime-tree	0	
+6f68c110	2	113	runtime-tree	4	
+6f47dad0	3	75	runtime-tree	12	
+6f513cc0	3	75	runtime-tree	0	
+6f261eb0	3	74	runtime-tree	1	
+6f4fb3e0	3	74	runtime-tree	4	
+6f510710	2	111	runtime-tree	10	
+6f477cf0	4	54	runtime-tree	0	
+6f4997a0	3	72	runtime-tree	3	
+6f59e8b0	2	107	runtime-tree	2	
+6f6bf580	2	107	runtime-tree	2	
+6f7b0a50	2	107	pure-leaf	4	
+6f414180	4	53	tree	0	
+6f2892b0	6	35	tree	0	
+6f821788	19	11	runtime-tree	0	Unwind@6f821788,Unwind@6f821ac8,Unwind@6f827828,Unwind@6f827878
+6f474bd0	8	26	tree	18	
+6f1926d0	2	103	pure-tree	4	
+6f503c10	2	103	runtime-tree	7	
+6f50fb50	2	103	runtime-tree	4	
+6f524e90	2	103	tree	2	
+6f6096c0	2	103	tree	4	
+6f792bd0	2	103	runtime-tree	14	
+6f171140	4	51	tree	0	
+6f3ae720	2	102	pure-tree	2	
+6f706d10	2	102	runtime-tree	3	
+6f797bf0	2	102	runtime-tree	2	
+6f82ab70	12	17	pure-tree	0	Unwind@6f82ab70,Unwind@6f837961,Unwind@6f837972,Unwind@6f837983
+6f25a940	3	67	runtime-tree	8	
+6f35c530	10	20	pure-leaf	23	
+6f598020	5	40	runtime-tree	1	
+6f7e4b20	5	40	runtime-tree	94	
+6f4a71f0	6	33	leaf	6	
+6f4fbb80	2	99	runtime-tree	2	
+6f506630	2	99	runtime-tree	2	
+6f5101b0	2	99	runtime-tree	2	
+6f38d790	2	98	pure-leaf	2	
+6f81be47	14	14	pure-tree	0	Unwind@6f81be47,Unwind@6f81c484,Unwind@6f81dcc8,Unwind@6f81f3b8
+6f255ed0	2	97	runtime-tree	2	
+6f020210	2	96	pure-tree	26	
+6f46d630	6	32	runtime-tree	4	
+6f192490	2	95	pure-tree	2	
+6f39e530	3	63	runtime-tree	0	
+6f00cb50	2	94	pure-tree	4	
+6f38f700	2	94	runtime-tree	6	
+6f525a40	4	47	tree	6	
+6f7e9e88	17	11	pure-tree	0	Unwind@6f7e9e88,Unwind@6f801728,Unwind@6f801758,Unwind@6f808533
+6f817410	11	17	pure-tree	0	Unwind@6f817410,Unwind@6f81e9a2,Unwind@6f81e9b3,Unwind@6f81f8b8
+6f3962a0	6	31	runtime-tree	1	
+6f4e5ef0	2	93	runtime-tree	2	
+6f5154c0	3	62	runtime-tree	1	
+6f5385a0	5	37	runtime-tree	1	
+6f7d1960	2	92	pure-leaf	2	
+6f4ecab0	3	61	runtime-tree	0	
+6f7ef4c8	13	14	pure-tree	0	Unwind@6f7ef4c8,Unwind@6f7f05e8,Unwind@6f7f0648,Unwind@6f7f5be8
+6f7f0c28	13	14	pure-tree	0	Unwind@6f7f0c28,Unwind@6f7f15e8,Unwind@6f7f4a08,Unwind@6f7f4a48
+6f00c3f0	3	60	tree	17	
+6f017060	4	45	runtime-tree	0	
+6f3b2ce0	20	9	pure-tree	0	R2I,IsItemIdPowerup,IsItemIdSellable,IsItemIdPawnable
+6f38f6a0	2	89	runtime-tree	3	
+6f5e7040	2	89	runtime-tree	3	
+6f6eb030	2	89	runtime-tree	2	
+6f548780	3	59	runtime-tree	0	
+6f26fc10	8	22	tree	30	
+6f511820	2	88	pure-leaf	2	
+6f78c9e0	2	88	runtime-tree	0	
+6f288d20	5	35	tree	0	
+6f2dd1e0	2	87	tree	0	GetUnitGoldCost,GetUnitWoodCost
+6f4079c0	2	87	runtime-tree	16	
+6f48e610	6	29	pure-leaf	14	
+6f497d30	2	87	tree	5	
+6f51b1e0	2	87	pure-tree	3	
+6f604620	2	87	runtime-tree	2	
+6f794750	2	87	runtime-tree	0	
+6f46abe0	2	86	runtime-tree	4	
+6f499660	2	86	runtime-tree	2	
+6f81e2c1	10	17	pure-tree	0	Unwind@6f81e2c1,Unwind@6f8377e1,Unwind@6f8377f2,Unwind@6f837831
+6f4c7690	2	84	runtime-tree	2	
+6f78cde0	2	84	runtime-tree	2	
+6f81c4ae	12	14	runtime-tree	0	Unwind@6f81c4ae,Unwind@6f81d864,Unwind@6f81d8b4,Unwind@6f81ddc4
+6f3018b0	2	83	pure-leaf	4	
+6f482f90	2	83	runtime-tree	2	
+6f4a83f0	2	83	runtime-tree	4	
+6f74fc50	2	83	runtime-tree	2	
+6f2dde60	3	55	tree	0	SetTargetHeroes,SetSmartArtillery,Sleep
+6f467a50	3	55	pure-leaf	33	
+6f54afa0	2	82	runtime-tree	18	
+6f7b8b70	2	82	tree	11	
+6f47b400	2	81	tree	1	
+6f02e390	10	16	pure-tree	217	
+6f09f020	10	16	pure-tree	0	
+6f0fe880	10	16	pure-tree	0	
+6f2d4510	2	80	tree	2	
+6f310a80	4	40	runtime-tree	4	
+6f64f780	2	80	pure-leaf	0	
+6f7e4890	4	40	runtime-tree	1	
+6f3a6080	2	79	runtime-tree	0	
+6f6ff010	2	78	runtime-tree	2	
+6f26fc30	7	22	tree	18	
+6f48f680	2	77	pure-leaf	2	
+6f8400c0	9	17	pure-tree	0	Unwind@6f8400c0,Unwind@6f8400d1,Unwind@6f8400e2,Unwind@6f8400f3
+6f289f90	3	50	tree	0	
+6f449be0	6	25	pure-tree	6	
+6f4ece20	3	50	runtime-tree	0	
+6f66b0d0	2	75	runtime-tree	0	
+6f6ff070	2	75	runtime-tree	1	
+6f6ff680	2	75	runtime-tree	0	
+6f6ff710	2	75	runtime-tree	2	
+6f26ce30	2	74	pure-leaf	4	
+6f3a3e30	3	49	runtime-tree	1	
+6f47d9a0	3	49	runtime-tree	0	
+6f750290	2	73	runtime-tree	0	
+6f01fe80	2	72	tree	4	
+6f0f2c10	4	36	pure-leaf	14	
+6f10b300	9	16	pure-tree	0	
+6f441260	3	48	runtime-tree	0	
+6f797b00	2	72	pure-tree	2	
+6f7e9af0	18	8	runtime-tree	0	Unwind@6f7e9af0,Unwind@6f7f10d0,Unwind@6f7f55c0,Unwind@6f7f55c8
+6f800a48	13	11	pure-tree	0	Unwind@6f800a48,Unwind@6f81eb4b,Unwind@6f82783e,Unwind@6f82788e
+6f84e830	3	47	tree	0	
+6f00c2b0	2	70	pure-leaf	10	
+6f3da440	2	70	runtime-tree	0	
+6f81c4d8	10	14	runtime-tree	0	Unwind@6f81c4d8,Unwind@6f81dec0,Unwind@6f820e52,Unwind@6f837c86
+6f086280	3	46	pure-leaf	4	
+6f0e2530	2	69	pure-tree	5	
+6f2ddfd0	3	46	tree	0	GetMinesOwned,GetGoldOwned,TownWithMine
+6f38cf40	3	46	pure-leaf	4	
+6f621da0	2	69	runtime-tree	0	
+6f5e6fd0	2	68	runtime-tree	4	
+6f5f6ac0	2	68	runtime-tree	2	
+6f7e9340	17	8	runtime-tree	0	Unwind@6f7e9340,Unwind@6f7eb120,Unwind@6f7f3370,Unwind@6f7fc5f0
+6f749620	3	45	pure-tree	3	
+6f7e4df0	3	45	runtime-tree	10	
+6f5c92a0	2	67	runtime-tree	3	
+6f081f90	6	22	runtime-tree	0	
+6f271770	6	22	tree	16	
+6f4ec9c0	3	44	runtime-tree	0	
+6f753100	2	66	runtime-tree	9	
+6f4e8680	5	26	pure-tree	76	
+6f38b660	3	43	pure-leaf	3	
+6f502810	3	43	runtime-tree	0	
+6f288c70	4	32	tree	0	
+6f621ca0	2	64	runtime-tree	0	
+6f0200c0	2	63	pure-tree	6	
+6f599680	2	63	runtime-tree	0	
+6f7e4a90	3	42	runtime-tree	0	
+6f005e80	2	61	runtime-tree	0	
+6f268c20	2	61	tree	6	
+6f268c90	2	61	tree	8	
+6f28b190	2	61	tree	0	
+6f40b230	11	11	pure-tree	52	
+6f47b760	4	30	tree	25	
+6f7e4d40	2	60	runtime-tree	9	
+6f81cfb1	7	17	pure-tree	0	Unwind@6f81cfb1,Unwind@6f81e4c1,Unwind@6f81e4d2,Unwind@6f81e4e3
+6f82f531	7	17	pure-tree	0	Unwind@6f82f531,Unwind@6f8378f0,Unwind@6f837950,Unwind@6f8379c0
+6f2cc6a0	2	59	runtime-tree	0	
+6f302a30	2	59	pure-tree	4	
+6f414a70	2	59	tree	0	
+6f5485a0	2	59	runtime-tree	0	
+6f548710	2	59	runtime-tree	0	
+6f7cd290	2	59	pure-leaf	5	
+6f268830	3	39	tree	3	
+6f268890	3	39	tree	7	
+6f2688c0	3	39	tree	4	
+6f2688f0	3	39	tree	40	
+6f268920	3	39	tree	17	
+6f268950	3	39	tree	7	
+6f268bf0	3	39	tree	5	
+6f468c50	9	13	tree	33	
+6f268a50	2	58	tree	4	
+6f2de060	2	58	tree	0	TownHasMine,TownHasHall
+6f32a570	4	29	pure-tree	0	
+6f3b2a70	2	58	tree	0	Asin,Acos
+6f68e350	2	58	runtime-tree	4	
+6f548d90	2	57	runtime-tree	0	
+6f036800	7	16	pure-tree	0	
+6f066d00	7	16	pure-tree	0	
+6f0a5d90	7	16	pure-tree	0	
+6f0f6de0	7	16	pure-tree	1	
+6f5297a0	2	56	runtime-tree	2	
+6f804bd0	8	14	leaf	0	Unwind@6f804bd0,Unwind@6f821060,Unwind@6f821b30,Unwind@6f822fc0
+6f81be6d	8	14	pure-tree	0	Unwind@6f81be6d,Unwind@6f81c492,Unwind@6f81d964,Unwind@6f81db24
+6f81bea1	8	14	pure-tree	0	Unwind@6f81bea1,Unwind@6f81dda8,Unwind@6f820876,Unwind@6f821234
+6f81c4bc	8	14	runtime-tree	0	Unwind@6f81c4bc,Unwind@6f81da28,Unwind@6f81dbe8,Unwind@6f81de18
+6f556de0	2	55	runtime-tree	3	
+6f82d390	10	11	pure-tree	0	Unwind@6f82d390,Unwind@6f82d3d0,Unwind@6f82d410,Unwind@6f82d450
+6f081fb0	6	18	runtime-tree	0	
+6f1659b0	2	54	tree	7	
+6f47bd60	2	54	runtime-tree	0	
+6f49eab0	3	36	runtime-tree	3	
+6f51dda0	4	27	runtime-tree	4	
+6f51ddc0	4	27	runtime-tree	4	
+6f07bb40	2	53	pure-tree	7	
+6f6d8b30	2	53	pure-tree	7	
+6f0524d0	7	15	leaf	0	
+6f269640	5	21	tree	15	
+6f201040	13	8	pure-leaf	0	
+6f2b7fe0	2	52	pure-leaf	2	
+6f7e4c40	2	52	runtime-tree	1	
+6f81e780	4	26	pure-tree	0	Unwind@6f81e780,Unwind@6f81e7d0,Unwind@6f823d10,Unwind@6f83f1e0
+6f4c6d90	2	51	pure-leaf	4	
+6f7a3600	3	34	runtime-tree	3	
+6f0e4390	2	50	tree	0	
+6f4a7800	3	33	leaf	3	
+6f4a9560	3	33	leaf	3	
+6f544370	3	33	runtime-tree	3	
+6f7fa070	9	11	runtime-tree	0	Unwind@6f7fa070,Unwind@6f7fe570,Unwind@6f816f7a,Unwind@6f82326b
+6f817138	9	11	pure-tree	0	Unwind@6f817138,Unwind@6f817178,Unwind@6f81eb6c,Unwind@6f8217b4
+6f0d3350	2	49	pure-tree	1	
+6f334670	2	49	pure-leaf	0	
+6f51ccd0	2	49	runtime-tree	0	
+6f52de90	2	49	pure-tree	2	
+6f55c450	2	49	runtime-tree	2	
+6f5c93a0	2	49	runtime-tree	2	
+6f62ec00	2	49	runtime-tree	2	
+6f645530	2	49	runtime-tree	0	
+6f69bee0	2	49	runtime-tree	2	
+6f78f130	2	49	pure-tree	2	
+6f7a2b40	2	49	pure-tree	2	
+6f813db6	7	14	pure-tree	0	Unwind@6f813db6,Unwind@6f813eb6,Unwind@6f81b752,Unwind@6f81da98
+6f250ea0	3	32	tree	0	
+6f47c080	2	48	runtime-tree	0	
+6f4b7f00	2	48	tree	0	
+6f4885a0	2	47	tree	2	
+6f50cbd0	2	47	runtime-tree	4	
+6f853210	2	47	tree	0	
+6f85ba30	2	47	tree	0	
+6f544e60	4	23	runtime-tree	5	
+6f81fc27	4	23	pure-tree	0	Unwind@6f81fc27,Unwind@6f81fc3e,Unwind@6f81fc55,Unwind@6f837d20
+6f820d92	4	23	pure-tree	0	Unwind@6f820d92,Unwind@6f820da9,Unwind@6f820dc0,Unwind@6f820dd7
+6f407280	2	45	runtime-tree	0	
+6f474890	2	45	tree	6	
+6f4de200	2	45	pure-leaf	6	
+6f519830	2	45	runtime-tree	6	
+6f519870	2	45	runtime-tree	3	
+6f51b1b0	2	45	pure-tree	3	
+6f5250a0	2	45	tree	2	
+6f00e0c0	4	22	runtime-tree	21	
+6f022190	2	44	pure-tree	5	
+6f0224d0	2	44	pure-tree	3	
+6f028a20	4	22	tree	0	
+6f499890	2	44	runtime-tree	2	
+6f742d80	2	44	pure-tree	3	
+6f7e90a0	11	8	runtime-tree	0	Unwind@6f7e90a0,Unwind@6f7e9190,Unwind@6f7fe3f0,Unwind@6f7fe610
+6f7e91c0	8	11	runtime-tree	0	Unwind@6f7e91c0,Unwind@6f7e91f0,Unwind@6f7e9250,Unwind@6f7e9b80
+6f821884	8	11	runtime-tree	0	Unwind@6f821884,Unwind@6f821cd4,Unwind@6f82e3ec,Unwind@6f832a2e
+6f00c0f0	3	29	pure-tree	11	
+6f3ae7c0	2	43	pure-tree	1	
+6f5aa3b0	2	43	runtime-tree	0	
+6f81e2b0	5	17	pure-tree	0	Unwind@6f81e2b0,Unwind@6f8377d0,Unwind@6f837820,Unwind@6f837a30
+6f4ac8a0	2	42	pure-tree	0	
+6f4ac8d0	2	42	pure-tree	0	
+6f7439b0	3	28	pure-tree	4	
+6f819271	6	14	pure-tree	0	Unwind@6f819271,Unwind@6f819311,Unwind@6f839ca4,Unwind@6f83b29e
+6f287f20	2	41	tree	0	
+6f511b10	2	41	pure-tree	2	
+6f426d90	3	27	pure-tree	3	
+6f51dde0	3	27	runtime-tree	3	
+6f51de00	3	27	runtime-tree	3	
+6f51dec0	3	27	runtime-tree	3	
+6f51dee0	3	27	runtime-tree	3	
+6f600850	10	8	pure-leaf	0	
+6f268800	2	39	tree	11	
+6f2689e0	2	39	tree	6	
+6f268a90	2	39	tree	4	
+6f268b30	2	39	tree	5	
+6f29b800	2	39	tree	37	
+6f29b830	2	39	tree	37	
+6f29b860	2	39	tree	3	
+6f29b8f0	2	39	tree	5	
+6f29b920	2	39	tree	6	
+6f29b980	2	39	tree	3	
+6f29ba90	2	39	tree	4	
+6f3bb000	2	39	tree	0	GetStartLocPrioSlot,GetStartLocPrio
+6f823fa0	3	26	pure-tree	0	Unwind@6f823fa0,Unwind@6f82ded0,Unwind@6f82df20
+6f8323d8	3	26	pure-tree	0	Unwind@6f8323d8,Unwind@6f833060,Unwind@6f8335b0
+6f7e9a86	7	11	runtime-tree	0	Unwind@6f7e9a86,Unwind@6f7e9b40,Unwind@6f7f23d0,Unwind@6f82e51b
+6f7e9af8	7	11	runtime-tree	0	Unwind@6f7e9af8,Unwind@6f7f21e0,Unwind@6f802550,Unwind@6f816f90
+6f82e780	7	11	pure-tree	0	Unwind@6f82e780,Unwind@6f82e796,Unwind@6f82e7a1,Unwind@6f82e7b7
+6f0e2b60	2	38	pure-leaf	0	
+6f4847e0	2	38	runtime-tree	2	
+6f7d4700	2	38	pure-leaf	1	
+6f005da0	5	15	runtime-tree	12	
+6f005e60	3	25	runtime-tree	21	
+6f3b8840	3	25	tree	0	
+6f144b20	2	37	pure-leaf	2	
+6f3184d0	2	37	tree	0	
+6f0b0e70	6	12	pure-leaf	0	
+6f38b140	2	36	tree	4	
+6f3b2a10	4	18	tree	0	Sin,Cos,Tan,Atan
+6f4ac0c0	3	24	runtime-tree	1	
+6f65e210	2	36	runtime-tree	4	
+6f7007e0	2	36	runtime-tree	0	
+6f0724a0	7	10	pure-leaf	3	
+6f5260b0	5	14	tree	10	
+6f813d70	5	14	pure-tree	0	Unwind@6f813d70,Unwind@6f813e70,Unwind@6f83f49e,Unwind@6f84c276
+6f81bebd	5	14	pure-tree	0	Unwind@6f81bebd,Unwind@6f81da1a,Unwind@6f81dbda,Unwind@6f81de0a
+6f81c53a	5	14	runtime-tree	0	Unwind@6f81c53a,Unwind@6f829af9,Unwind@6f8399fa,Unwind@6f839b7a
+6f820992	5	14	runtime-tree	0	Unwind@6f820992,Unwind@6f820a82,Unwind@6f829b15,Unwind@6f839a16
+6f1b6cf0	3	23	runtime-tree	5	
+6f543f50	3	23	runtime-tree	4	
+6f5921b0	3	23	runtime-tree	7	
+6f29d2f0	2	34	tree	101	
+6f4776b0	2	34	leaf	2	
+6f525aa0	2	34	pure-tree	2	
+6f73f950	2	34	pure-tree	3	
+6f822928	4	17	pure-tree	0	Unwind@6f822928,Unwind@6f830864,Unwind@6f840e40,Unwind@6f84ad10
+6f28b0f0	6	11	tree	0	
+6f2ca510	2	33	runtime-tree	5	
+6f3886b0	6	11	pure-tree	13	
+6f4410f0	3	22	runtime-tree	6	
+6f462850	2	33	pure-leaf	2	
+6f543f70	2	33	runtime-tree	2	
+6f5442b0	2	33	runtime-tree	2	
+6f81c3ad	6	11	runtime-tree	0	Unwind@6f81c3ad,Unwind@6f82b61e,Unwind@6f82b75e,Unwind@6f82f2e8
+6f82d6b0	6	11	runtime-tree	0	Unwind@6f82d6b0,Unwind@6f82d6f0,Unwind@6f82d730,Unwind@6f836b10
+6f0a3000	4	16	pure-tree	0	
+6f0a6270	4	16	pure-tree	0	
+6f0a6b20	4	16	pure-tree	0	
+6f301ac0	2	32	pure-tree	0	
+6f3159e0	4	16	pure-leaf	8	
+6f31d2c0	2	32	pure-leaf	0	
+6f65de50	3	21	pure-tree	0	
+6f069030	2	31	tree	28	
+6f3db8f0	2	31	pure-leaf	5	
+6f483430	2	31	pure-tree	3	
+6f5f6b80	2	31	leaf	2	
+6f649480	2	31	pure-leaf	16	
+6f6d0a20	2	31	leaf	3	
+6f11a4a0	2	30	tree	1	
+6f11a4c0	2	30	tree	1	
+6f4626c0	2	30	pure-leaf	0	
+6f0252d0	2	29	pure-leaf	0	
+6f26bf70	2	29	pure-leaf	2	
+6f511b40	2	29	pure-tree	2	
+6f833840	2	29	pure-tree	0	Unwind@6f833840,Unwind@6f8338b0
+6f84c8c0	2	29	pure-tree	0	Unwind@6f84c8c0,Unwind@6f84cc40
+6f6dad10	3	19	runtime-tree	12	
+6f08bb60	2	28	tree	0	
+6f269620	7	8	tree	0	
+6f459160	2	28	runtime-tree	2	
+6f4d8460	2	28	pure-tree	0	
+6f6108a0	2	28	pure-tree	1	
+6f6c5cb0	2	28	runtime-tree	5	
+6f743910	2	28	pure-tree	2	
+6f81927f	4	14	pure-tree	0	Unwind@6f81927f,Unwind@6f81931f,Unwind@6f837166,Unwind@6f8371b6
+6f81c556	4	14	runtime-tree	0	Unwind@6f81c556,Unwind@6f829b5b,Unwind@6f839aa2,Unwind@6f839c22
+6f81c580	4	14	runtime-tree	0	Unwind@6f81c580,Unwind@6f837174,Unwind@6f8371c4,Unwind@6f83b2ba
+6f8209a0	4	14	runtime-tree	0	Unwind@6f8209a0,Unwind@6f820a90,Unwind@6f839abe,Unwind@6f839c3e
+6f8497a0	4	14	runtime-tree	0	Unwind@6f8497a0,Unwind@6f8497f0,Unwind@6f84b569,Unwind@6f84b849
+6f3385e0	5	11	pure-tree	7	
+6f33a350	5	11	pure-tree	12	
+6f7e9ac0	5	11	runtime-tree	0	Unwind@6f7e9ac0,Unwind@6f8027db,Unwind@6f806420,Unwind@6f817d9b
+6f501cf0	3	18	pure-tree	14	
+6f501d50	3	18	pure-tree	4	
+6f533650	2	27	pure-tree	0	
+6f4d30b0	4	13	runtime-tree	11	
+6f822e80	2	26	pure-tree	0	Unwind@6f822e80,Unwind@6f8332e8
+6f8232f0	2	26	pure-tree	0	Unwind@6f8232f0,Unwind@6f823410
+6f833450	2	26	pure-tree	0	Unwind@6f833450,Unwind@6f84ad40
+6f833930	2	26	pure-tree	0	Unwind@6f833930,Unwind@6f833970
+6f8339e0	2	26	pure-tree	0	Unwind@6f8339e0,Unwind@6f83e950
+6f81c6a0	3	17	pure-tree	0	Unwind@6f81c6a0,Unwind@6f81faa4,Unwind@6f823488
+6f81cfa0	3	17	pure-tree	0	Unwind@6f81cfa0,Unwind@6f81e4b0,Unwind@6f8487e0
+6f831130	3	17	pure-tree	0	Unwind@6f831130,Unwind@6f83e620,Unwind@6f83e660
+6f839940	3	17	pure-tree	0	Unwind@6f839940,Unwind@6f839951,Unwind@6f839962
+6f001960	2	25	tree	0	
+6f30a870	2	25	leaf	5	
+6f001000	2	24	runtime-tree	18	
+6f028a40	4	12	tree	0	
+6f08cf90	3	16	pure-tree	0	
+6f0a23b0	3	16	pure-tree	0	
+6f0a2710	3	16	pure-tree	0	
+6f0a6ef0	3	16	pure-tree	0	
+6f0f66f0	3	16	pure-tree	0	
+6f286030	6	8	tree	18	
+6f3dbf90	2	24	pure-tree	2	
+6f3e2720	2	24	runtime-tree	7	
+6f4e8490	2	24	pure-leaf	13	
+6f52de70	2	24	pure-leaf	4	
+6f601dc0	2	24	pure-leaf	18	
+6f7e47b0	3	16	pure-leaf	92	
+6f07f1e0	2	23	pure-leaf	0	
+6f28b080	2	23	tree	0	
+6f69c900	2	23	runtime-tree	2	
+6f743a10	2	23	pure-tree	2	
+6f81f090	2	23	pure-tree	0	Unwind@6f81f090,Unwind@6f81f0a7
+6f81fba7	2	23	pure-tree	0	Unwind@6f81fba7,Unwind@6f81fbbe
+6f81fc10	2	23	pure-tree	0	Unwind@6f81fc10,Unwind@6f841050
+6f838c47	2	23	pure-tree	0	Unwind@6f838c47,Unwind@6f838c5e
+6f83918b	2	23	pure-tree	0	Unwind@6f83918b,Unwind@6f8391a2
+6f83e6e0	2	23	pure-tree	0	Unwind@6f83e6e0,Unwind@6f83e6f7
+6f83e740	2	23	pure-tree	0	Unwind@6f83e740,Unwind@6f83e757
+6f026b30	2	22	pure-leaf	0	
+6f07c2c0	2	22	tree	12	
+6f1bf450	2	22	pure-leaf	0	
+6f2d08e0	2	22	tree	2	
+6f7e9930	4	11	runtime-tree	0	Unwind@6f7e9930,Unwind@6f7e9980,Unwind@6f83b500,Unwind@6f83b540
+6f7fdca0	4	11	runtime-tree	0	Unwind@6f7fdca0,Unwind@6f805e30,Unwind@6f805e90,Unwind@6f8063bb
+6f82d130	4	11	pure-tree	0	Unwind@6f82d130,Unwind@6f8357f0,Unwind@6f836240,Unwind@6f84ab70
+6f82f378	4	11	runtime-tree	0	Unwind@6f82f378,Unwind@6f830388,Unwind@6f8303b8,Unwind@6f8303e8
+6f8364d0	4	11	pure-tree	0	Unwind@6f8364d0,Unwind@6f836d00,Unwind@6f849300,Unwind@6f849ee0
+6f836cbb	4	11	pure-tree	0	Unwind@6f836cbb,Unwind@6f84b730,Unwind@6f84b770,Unwind@6f84bda0
+6f83b0d0	4	11	runtime-tree	0	Unwind@6f83b0d0,Unwind@6f83b110,Unwind@6f847c9b,Unwind@6f847cbc
+6f849f20	4	11	runtime-tree	0	Unwind@6f849f20,Unwind@6f84a740,Unwind@6f84a770,Unwind@6f84a7b0
+6f4c6540	2	21	pure-leaf	3	
+6f81c510	3	14	runtime-tree	0	Unwind@6f81c510,Unwind@6f82b6d3,Unwind@6f82b813
+6f81c51e	3	14	runtime-tree	0	Unwind@6f81c51e,Unwind@6f83a5ee,Unwind@6f844bdb
+6f81c564	3	14	runtime-tree	0	Unwind@6f81c564,Unwind@6f84b665,Unwind@6f84b945
+6f81c572	3	14	runtime-tree	0	Unwind@6f81c572,Unwind@6f8209ae,Unwind@6f820a9e
+6f822fce	3	14	leaf	0	Unwind@6f822fce,Unwind@6f84cfc0,Unwind@6f84d210
+6f8231c8	3	14	runtime-tree	0	Unwind@6f8231c8,Unwind@6f842051,Unwind@6f8420d1
+6f837bc2	3	14	runtime-tree	0	Unwind@6f837bc2,Unwind@6f83b402,Unwind@6f83b7d2
+6f842109	3	14	pure-tree	0	Unwind@6f842109,Unwind@6f8483b8,Unwind@6f84849c
+6f065780	4	10	pure-leaf	1	
+6f0ae2e0	2	20	pure-leaf	0	
+6f3daef0	5	8	tree	5	
+6f4628c0	2	20	pure-leaf	2	
+6f47cf90	2	20	runtime-tree	1	
+6f4c3e80	5	8	runtime-tree	8	
+6f49a5e0	2	19	runtime-tree	2	
+6f4fe510	2	19	runtime-tree	4	
+6f6d85e0	2	19	leaf	4	
+6f26ec00	2	18	tree	8	
+6f519980	3	12	pure-leaf	3	
+6f78f3a0	2	18	pure-leaf	10	
+6f33daa0	2	17	pure-leaf	6	
+6f4d7b90	2	17	pure-leaf	0	
+6f8165e0	2	17	pure-tree	0	Unwind@6f8165e0,Unwind@6f8165f1
+6f81fe68	2	17	pure-tree	0	Unwind@6f81fe68,Unwind@6f8479d0
+6f820b40	2	17	pure-tree	0	Unwind@6f820b40,Unwind@6f820b51
+6f823499	2	17	pure-tree	0	Unwind@6f823499,Unwind@6f8234aa
+6f8243f0	2	17	pure-tree	0	Unwind@6f8243f0,Unwind@6f824401
+6f83e631	2	17	pure-tree	0	Unwind@6f83e631,Unwind@6f83e671
+6f84100b	2	17	pure-tree	0	Unwind@6f84100b,Unwind@6f848c00
+6f33c8e0	3	11	pure-tree	5	
+6f421e20	3	11	tree	43	
+6f82d770	3	11	runtime-tree	0	Unwind@6f82d770,Unwind@6f836bd0,Unwind@6f8490e6
+6f82d950	3	11	runtime-tree	0	Unwind@6f82d950,Unwind@6f836340,Unwind@6f83d510
+6f82e730	3	11	pure-tree	0	Unwind@6f82e730,Unwind@6f82e746,Unwind@6f82e7ee
+6f836380	3	11	pure-tree	0	Unwind@6f836380,Unwind@6f83acab,Unwind@6f83fa10
+6f839db4	3	11	runtime-tree	0	Unwind@6f839db4,Unwind@6f839dbf,Unwind@6f839dca
+6f83a920	3	11	runtime-tree	0	Unwind@6f83a920,Unwind@6f8493b0,Unwind@6f84c890
+6f009910	4	8	leaf	21	
+6f0a5b10	2	16	pure-tree	0	
+6f0a6730	2	16	pure-tree	0	
+6f12c160	2	16	pure-tree	0	
+6f160d10	2	16	pure-tree	0	
+6f1613a0	2	16	pure-tree	0	
+6f501d40	2	16	pure-tree	5	
+6f7e4670	2	16	pure-leaf	2	
+6f005d30	3	10	pure-leaf	6	
+6f0524b0	2	15	leaf	0	
+6f0a3c10	3	10	pure-leaf	0	
+6f0e3980	2	15	tree	0	
+6f1f61b0	2	15	pure-leaf	0	
+6f34a020	2	15	pure-leaf	9	
+6f4937b0	2	15	pure-leaf	6	
+6f4d2fc0	2	15	pure-tree	2	
+6f4d3510	2	15	pure-tree	9	
+6f519990	2	15	pure-leaf	2	
+6f0158c0	2	14	runtime-tree	5	
+6f2555e0	2	14	leaf	12	
+6f33a410	2	14	runtime-tree	2	
+6f81606b	2	14	runtime-tree	0	Unwind@6f81606b,Unwind@6f832b38
+6f81c52c	2	14	runtime-tree	0	Unwind@6f81c52c,Unwind@6f83a5fc
+6f81e8e8	2	14	runtime-tree	0	Unwind@6f81e8e8,Unwind@6f81f6f8
+6f820336	2	14	pure-tree	0	Unwind@6f820336,Unwind@6f822718
+6f8209bc	2	14	runtime-tree	0	Unwind@6f8209bc,Unwind@6f820aac
+6f8209fa	2	14	runtime-tree	0	Unwind@6f8209fa,Unwind@6f820aea
+6f820a24	2	14	runtime-tree	0	Unwind@6f820a24,Unwind@6f820b14
+6f823166	2	14	runtime-tree	0	Unwind@6f823166,Unwind@6f8342e8
+6f829b69	2	14	runtime-tree	0	Unwind@6f829b69,Unwind@6f839ada
+6f829b77	2	14	runtime-tree	0	Unwind@6f829b77,Unwind@6f83b2ac
+6f82df7e	2	14	pure-tree	0	Unwind@6f82df7e,Unwind@6f82e32e
+6f830ff3	2	14	runtime-tree	0	Unwind@6f830ff3,Unwind@6f832ef1
+6f8336d4	2	14	runtime-tree	0	Unwind@6f8336d4,Unwind@6f84c9d6
+6f838030	2	14	runtime-tree	0	Unwind@6f838030,Unwind@6f83803e
+6f83abe8	2	14	runtime-tree	0	Unwind@6f83abe8,Unwind@6f83ac28
+6f83b098	2	14	pure-tree	0	Unwind@6f83b098,Unwind@6f83b5d8
+6f83b983	2	14	pure-tree	0	Unwind@6f83b983,Unwind@6f83b9f3
+6f83b991	2	14	runtime-tree	0	Unwind@6f83b991,Unwind@6f83ba01
+6f83b99f	2	14	runtime-tree	0	Unwind@6f83b99f,Unwind@6f83ba0f
+6f83b9ad	2	14	runtime-tree	0	Unwind@6f83b9ad,Unwind@6f83ba1d
+6f83f884	2	14	runtime-tree	0	Unwind@6f83f884,Unwind@6f83f934
+6f84205f	2	14	pure-tree	0	Unwind@6f84205f,Unwind@6f8420df
+6f84207b	2	14	pure-tree	0	Unwind@6f84207b,Unwind@6f8420fb
+6f84833a	2	14	runtime-tree	0	Unwind@6f84833a,Unwind@6f84841e
+6f848356	2	14	pure-tree	0	Unwind@6f848356,Unwind@6f84843a
+6f848380	2	14	runtime-tree	0	Unwind@6f848380,Unwind@6f848464
+6f84839c	2	14	pure-tree	0	Unwind@6f84839c,Unwind@6f848480
+6f8483aa	2	14	runtime-tree	0	Unwind@6f8483aa,Unwind@6f84848e
+6f8483c6	2	14	pure-tree	0	Unwind@6f8483c6,Unwind@6f8484aa
+6f8483d4	2	14	pure-tree	0	Unwind@6f8483d4,Unwind@6f8484b8
+6f84b62d	2	14	runtime-tree	0	Unwind@6f84b62d,Unwind@6f84b90d
+6f84b68f	2	14	runtime-tree	0	Unwind@6f84b68f,Unwind@6f84b96f
+6f84b69d	2	14	runtime-tree	0	Unwind@6f84b69d,Unwind@6f84b97d
+6f84b6ab	2	14	runtime-tree	0	Unwind@6f84b6ab,Unwind@6f84b98b
+6f84b6b9	2	14	runtime-tree	0	Unwind@6f84b6b9,Unwind@6f84b999
+6f84b6c7	2	14	runtime-tree	0	Unwind@6f84b6c7,Unwind@6f84b9a7
+6f84b6d5	2	14	runtime-tree	0	Unwind@6f84b6d5,Unwind@6f84b9b5
+6f84b6e3	2	14	runtime-tree	0	Unwind@6f84b6e3,Unwind@6f84b9c3
+6f84b6f1	2	14	runtime-tree	0	Unwind@6f84b6f1,Unwind@6f84b9d1
+6f84b6ff	2	14	runtime-tree	0	Unwind@6f84b6ff,Unwind@6f84b9df
+6f0e4bb0	2	13	pure-leaf	2	
+6f267270	2	13	pure-leaf	1	
+6f335d20	2	13	leaf	3	
+6f4f1f00	2	13	pure-leaf	5	
+6f4f1f10	2	13	pure-leaf	4	
+6f524ce0	2	13	pure-leaf	18	
+6f5bd320	2	13	pure-tree	14	
+6f631290	2	13	leaf	4	
+6f0527e0	3	8	pure-leaf	0	
+6f052820	3	8	pure-leaf	0	
+6f05f8a0	3	8	pure-leaf	0	
+6f0db860	2	12	tree	0	
+6f4a8a70	2	12	pure-leaf	2	
+6f519970	2	12	pure-leaf	2	
+6f6571b0	3	8	pure-leaf	0	
+6f7711d0	2	12	pure-leaf	0	
+6f069180	2	11	tree	1	
+6f128fc0	2	11	tree	4	
+6f2d64f0	2	11	tree	2	
+6f481580	2	11	pure-tree	5	
+6f4a8960	2	11	pure-leaf	2	
+6f4a8a90	2	11	pure-leaf	2	
+6f50c2b0	2	11	leaf	1	
+6f6f4ad0	2	11	pure-leaf	8	
+6f7e9a70	2	11	runtime-tree	0	Unwind@6f7e9a70,Unwind@6f7e9a7b
+6f7f0de0	2	11	runtime-tree	0	Unwind@6f7f0de0,Unwind@6f816ef3
+6f7f2240	2	11	runtime-tree	0	Unwind@6f7f2240,Unwind@6f7fb390
+6f7f44b0	2	11	pure-tree	0	Unwind@6f7f44b0,Unwind@6f80637b
+6f7f6360	2	11	runtime-tree	0	Unwind@6f7f6360,Unwind@6f818a30
+6f815ff1	2	11	runtime-tree	0	Unwind@6f815ff1,Unwind@6f815ffc
+6f81ce2b	2	11	pure-tree	0	Unwind@6f81ce2b,Unwind@6f81ce41
+6f82ba00	2	11	pure-tree	0	Unwind@6f82ba00,Unwind@6f82ba16
+6f82d2c0	2	11	pure-tree	0	Unwind@6f82d2c0,Unwind@6f83c6c0
+6f82d95b	2	11	runtime-tree	0	Unwind@6f82d95b,Unwind@6f83c490
+6f82e7e3	2	11	pure-tree	0	Unwind@6f82e7e3,Unwind@6f82e7f9
+6f830423	2	11	runtime-tree	0	Unwind@6f830423,Unwind@6f830498
+6f83089b	2	11	runtime-tree	0	Unwind@6f83089b,Unwind@6f832edb
+6f831190	2	11	runtime-tree	0	Unwind@6f831190,Unwind@6f83be8b
+6f8327d8	2	11	pure-tree	0	Unwind@6f8327d8,Unwind@6f832948
+6f8327e3	2	11	pure-tree	0	Unwind@6f8327e3,Unwind@6f832953
+6f832a83	2	11	pure-tree	0	Unwind@6f832a83,Unwind@6f848e61
+6f832d28	2	11	runtime-tree	0	Unwind@6f832d28,Unwind@6f832d58
+6f833410	2	11	runtime-tree	0	Unwind@6f833410,Unwind@6f84c7e0
+6f8360d0	2	11	pure-tree	0	Unwind@6f8360d0,Unwind@6f83ab90
+6f837090	2	11	runtime-tree	0	Unwind@6f837090,Unwind@6f84c300
+6f8373a6	2	11	pure-tree	0	Unwind@6f8373a6,Unwind@6f8373b1
+6f83747b	2	11	runtime-tree	0	Unwind@6f83747b,Unwind@6f837491
+6f83bac0	2	11	pure-tree	0	Unwind@6f83bac0,Unwind@6f83bb30
+6f83bcd0	2	11	pure-tree	0	Unwind@6f83bcd0,Unwind@6f84c30b
+6f8424d0	2	11	runtime-tree	0	Unwind@6f8424d0,Unwind@6f842520
+6f849f90	2	11	runtime-tree	0	Unwind@6f849f90,Unwind@6f849f9b
+6f021900	2	10	pure-leaf	1	
+6f064fa0	2	10	pure-leaf	0	
+6f06d530	2	10	pure-leaf	0	
+6f0f7660	2	10	pure-leaf	1	
+6f2672d0	2	10	pure-leaf	0	
+6f2b76d0	2	10	pure-leaf	1	
+6f4f4a70	2	10	pure-leaf	3	
+6f052230	2	8	pure-leaf	0	
+6f052810	2	8	pure-leaf	0	
+6f0701b0	2	8	pure-leaf	0	
+6f09a910	2	8	pure-leaf	4	
+6f110340	2	8	pure-leaf	0	
+6f28b2d0	2	8	pure-tree	1	
+6f4c4060	2	8	pure-leaf	3	
+6f657090	2	8	pure-leaf	0	
+6f821bf8	2	8	pure-tree	0	Unwind@6f821bf8,Unwind@6f821c00
+6f8323f2	2	8	runtime-tree	0	Unwind@6f8323f2,Unwind@6f8332e0
+6f010420	1009	92	open	3192	
+6f06ea40	448	207	open	495	
+6f0018a0	2239	40	open	170	
+6f012cf0	1010	85	open	2071	
+6f0638e0	555	121	open	79	
+6f063980	424	120	open	40	
+6f06aef0	218	198	open	236	
+6f001bf0	1075	40	open	0	
+6f0101c0	2065	19	open	3859	
+6f05cad0	320	107	open	320	
+6f0049d0	156	147	open	383	
+6f005500	139	155	open	163	
+6f003b90	156	135	open	495	
+6f7e8d90	2226	8	open	0	Unwind@6f7e8d90,Unwind@6f7e8dc0,Unwind@6f7e8ef0,Unwind@6f7e9220
+6f6965b0	61	209	open	61	
+6f2c97d0	65	182	open	80	
+6f65efe0	69	171	open	80	
+6f3bd3b0	38	280	open	854	
+6f658030	44	237	open	43	
+6f004a70	156	56	open	0	
+6f7ea9a0	723	8	open	0	Unwind@6f7ea9a0,Unwind@6f7ece80,Unwind@6f7eceb0,Unwind@6f7ecee0
+6f051e10	24	190	open	51	
+6f0bbe90	33	135	open	33	
+6f53a380	71	60	open	71	
+6f001b30	98	42	open	4	
+6f694310	18	201	open	20	
+6f05f2b0	33	108	open	80	
+6f7ead10	409	8	open	0	Unwind@6f7ead10,Unwind@6f7eb2f8,Unwind@6f7ebc30,Unwind@6f7ee350
+6f05f410	16	201	open	36	
+6f06cd70	25	128	open	25	
+6f051cd0	72	43	open	0	
+6f0bc100	23	134	open	23	
+6f46a6e0	36	85	open	74	
+6f54db90	15	197	open	16	
+6f291a60	45	61	open	2	
+6f695a70	15	171	open	15	
+6f467c50	36	69	open	36	
+6f7e96e0	308	8	open	0	Unwind@6f7e96e0,Unwind@6f7e9ca0,Unwind@6f7e9d00,Unwind@6f7e9d08
+6f3beeb0	34	68	open	34	
+6f7e9cd0	288	8	open	0	Unwind@6f7e9cd0,Unwind@6f7eaa30,Unwind@6f7eaa60,Unwind@6f7eaa90
+6f696210	9	252	open	9	
+6f3bf540	33	68	open	33	
+6f064120	13	170	open	50	
+6f6943e0	8	253	open	8	
+6f652f80	8	248	open	12	
+6f02c920	33	60	open	93	
+6f6a0030	7	266	open	6	
+6f050eb0	25	71	open	161	
+6f0439e0	34	51	open	125	
+6f1039f0	3	577	open	0	
+6f0aab90	3	573	open	0	
+6f300210	156	11	open	0	
+6f3a84a0	6	274	open	42	
+6f1037c0	3	546	open	0	
+6f2d93a0	12	131	open	63	
+6f020840	96	16	open	68	
+6f0adfa0	33	45	open	0	
+6f0c2780	12	117	open	12	
+6f694800	6	232	open	6	
+6f7eba40	172	8	open	0	Unwind@6f7eba40,Unwind@6f7ed0c0,Unwind@6f7edaa0,Unwind@6f7f0ec0
+6f0f38c0	4	340	open	0	
+6f796490	4	338	open	16	
+6f6897c0	13	103	open	16	
+6f03e170	27	49	open	0	
+6f4e2c00	4	327	open	0	
+6f035390	4	326	open	14	
+6f474220	28	46	open	43	
+6f0744f0	11	117	open	11	
+6f2afa20	10	128	open	8	
+6f0f34a0	3	420	open	0	
+6f0f3650	3	420	open	0	
+6f2cc720	3	420	open	0	
+6f59d7e0	2	628	open	2	
+6f78f730	8	157	open	8	
+6f01f7d0	14	88	open	58	
+6f2faf90	6	204	open	7	
+6f689760	13	94	open	15	
+6f695b20	7	172	open	7	
+6f3c2de0	4	295	open	0	GetOrderTarget,GetOrderTargetDestructable,GetOrderTargetItem,GetOrderTargetUnit
+6f7e9c40	146	8	open	0	Unwind@6f7e9c40,Unwind@6f7eabb0,Unwind@6f7ead60,Unwind@6f7eb0c0
+6f3c3760	3	388	open	0	GetSpellTargetDestructable,GetSpellTargetItem,GetSpellTargetUnit
+6f6898a0	14	83	open	16	
+6f3d11f0	5	232	open	0	CreateTrigger,CreateGroup,CreateForce,CreateUnitPool
+6f78fa30	10	114	open	10	
+6f0d8450	8	142	open	8	
+6f071bf0	8	140	open	8	
+6f2dafc0	7	160	open	9	
+6f2d99a0	8	138	open	18	
+6f3af7e0	6	184	open	20	
+6f0f3330	3	365	open	0	
+6f067df0	9	120	open	12	
+6f2dae30	28	38	open	5	
+6f06d4e0	23	46	open	0	
+6f1093e0	2	522	open	0	
+6f2be4c0	3	347	open	3	
+6f6ab6f0	4	260	open	4	
+6f150400	2	518	open	0	
+6f067330	25	41	open	0	
+6f791820	3	338	open	9	
+6f798f00	3	336	open	3	
+6f6535d0	8	123	open	4	
+6f036890	2	488	open	2	
+6f1837c0	4	243	open	0	
+6f6538d0	8	121	open	0	
+6f655380	4	242	open	2	
+6f795350	4	241	open	11	
+6f2d9350	12	79	open	12	
+6f55b7f0	4	235	open	0	
+6f696cb0	5	185	open	5	
+6f109970	2	462	open	0	
+6f7e9c78	115	8	open	0	Unwind@6f7e9c78,Unwind@6f7e9d30,Unwind@6f7eab80,Unwind@6f7eabe0
+6f0a3d90	9	102	open	12	
+6f2655d0	29	31	open	0	
+6f13ebb0	2	449	open	0	
+6f13ed80	2	449	open	0	
+6f7eb319	111	8	open	0	Unwind@6f7eb319,Unwind@6f7eb390,Unwind@6f7ebbf8,Unwind@6f7ebc20
+6f543980	5	177	open	5	
+6f019fb0	26	34	open	0	
+6f460a60	6	143	open	23	
+6f653080	8	107	open	41	
+6f1c5bb0	6	142	open	6	
+6f3ca300	35	24	open	1	SavePlayerHandle,SaveWidgetHandle,SaveDestructableHandle,SaveItemHandle
+6f695660	3	274	open	3	
+6f05f160	9	91	open	53	
+6f072270	39	21	open	2	
+6f1c29f0	2	409	open	0	
+6f269dd0	6	136	open	0	
+6f109e60	10	79	open	0	
+6f102e10	2	390	open	0	
+6f55c2d0	10	78	open	0	
+6f0d84e0	6	129	open	6	
+6f46e520	4	193	open	4	
+6f25aa40	6	128	open	6	
+6f03edd0	11	68	open	17	
+6f1839c0	2	374	open	0	
+6f385bf0	19	39	open	19	
+6f042860	16	46	open	0	
+6f1eebf0	2	368	open	0	
+6f2625f0	2	363	open	30	
+6f102ca0	2	362	open	0	
+6f1c99f0	3	241	open	0	
+6f3d35b0	3	241	open	0	CreateLeaderboard,CreateMultiboard,CreateCameraSetup
+6f7902d0	3	241	open	6	
+6f2d6970	8	90	open	10	
+6f0723d0	8	89	open	76	
+6f286de0	9	79	open	10	
+6f655ae0	4	175	open	2	
+6f4e3610	3	233	open	3	
+6f05b170	2	344	open	0	
+6f05fbc0	8	86	open	4	
+6f2c42d0	2	344	open	0	
+6f0316d0	14	49	open	17	
+6f18a930	2	342	open	0	
+6f056d90	3	227	open	0	
+6f0bae90	5	136	open	10	
+6f5de3b0	2	336	open	0	
+6f64dc40	10	67	open	0	
+6f6d3da0	3	223	open	3	
+6f3b3270	35	19	open	0	AddItemToAllStock,AddUnitToAllStock,LoadPlayerHandle,LoadWidgetHandle
+6f455d50	6	110	open	8	
+6f002700	8	82	open	0	
+6f043a20	2	328	open	6	
+6f102a00	2	326	open	0	
+6f32ed40	2	324	open	10	
+6f7eb358	81	8	open	0	Unwind@6f7eb358,Unwind@6f7eb398,Unwind@6f7ebb98,Unwind@6f7ebc28
+6f420ce0	3	214	open	3	
+6f66b270	5	128	open	5	
+6f3d1550	3	213	open	0	TriggerRegisterTimerExpireEvent,TriggerRegisterDialogEvent,TriggerRegisterDialogButtonEvent
+6f178bb0	2	314	open	0	
+6f0bafc0	4	154	open	0	
+6f5bd190	22	28	open	26	
+6f4030c0	15	41	open	15	
+6f4030f0	18	34	open	18	
+6f0a0210	10	61	open	1	
+6f13b7c0	3	203	open	0	
+6f332aa0	16	38	open	112	
+6f7ead18	76	8	open	0	Unwind@6f7ead18,Unwind@6f7eb321,Unwind@6f7eb620,Unwind@6f7eb838
+6f271ff0	14	43	open	21	
+6f2fbc80	7	86	open	3	
+6f69ac60	7	86	open	0	
+6f054550	12	50	open	0	
+6f118550	10	60	open	0	
+6f7ea970	75	8	open	0	Unwind@6f7ea970,Unwind@6f7eff40,Unwind@6f7f0390,Unwind@6f7f4278
+6f332700	23	26	open	91	
+6f420c10	3	198	open	5	
+6f62e880	2	297	open	6	
+6f3383e0	15	39	open	21	
+6f0a47e0	3	194	open	5	
+6f3b03d0	3	194	open	3	
+6f51b960	3	193	open	6	
+6f25be10	4	144	open	47	
+6f3d38d0	2	288	open	0	CreateSound,CreateSoundFilenameWithLabel
+6f1ad2f0	3	191	open	0	
+6f320070	2	281	open	4	
+6f071b60	4	140	open	4	
+6f065980	13	43	open	0	
+6f3d05f0	2	279	open	0	And,Or
+6f01a070	23	24	open	0	
+6f031c40	23	24	open	13	
+6f2d9dc0	4	138	open	6	
+6f3a96f0	4	138	open	4	
+6f3ecf00	2	275	open	4	
+6f537830	42	13	open	66	
+6f651420	14	39	open	14	
+6f0b6320	5	109	open	0	
+6f0fec30	4	136	open	7	
+6f0f3800	3	180	open	0	
+6f1f2a80	2	270	open	0	
+6f4053f0	15	36	open	15	
+6f800768	49	11	open	0	Unwind@6f800768,Unwind@6f8016b8,Unwind@6f805808,Unwind@6f805838
+6f10ed90	6	89	open	0	
+6f294e40	2	267	open	6	
+6f6944e0	2	266	open	2	
+6f69f860	2	265	open	2	
+6f001a10	48	11	open	171	
+6f3b9e10	6	88	open	6	
+6f5482a0	3	176	open	3	
+6f69fb80	2	264	open	2	
+6f1c2650	2	263	open	0	
+6f03e370	5	105	open	8	
+6f6946f0	2	261	open	2	
+6f02fde0	8	65	open	3	
+6f2c1230	2	259	open	0	
+6f440840	2	259	open	0	
+6f3c5590	2	256	open	0	GetUnitRallyUnit,GetUnitRallyDestructable
+6f3ca870	7	73	open	0	GetStoredInteger,GetStoredBoolean,HaveStoredInteger,HaveStoredReal
+6f32c4c0	6	85	open	5	
+6f5bd170	17	30	open	20	
+6f119f60	2	253	open	8	
+6f403000	14	36	open	14	
+6f69fa80	2	251	open	2	
+6f03f180	10	50	open	1	
+6f4778f0	2	250	open	327	
+6f294d40	2	249	open	79	
+6f07bc80	16	31	open	0	
+6f4d7080	4	124	open	16	
+6f3c12f0	19	26	open	0	SetPlayerUnitsOwner,ForGroup,ForForce,SetUnitMoveSpeed
+6f0658b0	6	82	open	4	
+6f25bc70	3	164	open	16	
+6f2dce00	12	41	open	0	StopGathering,FillGuardPosts,ReturnGuardPosts,ClearHarvestAI
+6f6513f0	12	41	open	16	
+6f25f040	5	98	open	5	
+6f580bc0	2	245	open	2	
+6f2db060	8	61	open	9	
+6f3c67e0	5	97	open	0	GetHeroStr,GetHeroAgi,GetHeroInt,UnitStripHeroLevel
+6f817dd0	44	11	open	0	Unwind@6f817dd0,Unwind@6f817e10,Unwind@6f8185eb,Unwind@6f81862b
+6f3a6490	3	160	open	3	
+6f3cebe0	2	235	open	0	SetCineFilterStartColor,SetCineFilterEndColor
+6f098400	15	31	open	1	
+6f7eb2f0	58	8	open	0	Unwind@6f7eb2f0,Unwind@6f7eb388,Unwind@6f7eba10,Unwind@6f7ec210
+6f2fbce0	3	154	open	5	
+6f335c40	22	21	open	23	
+6f5e1440	7	66	open	0	
+6f051b00	5	91	open	9	
+6f0968e0	5	91	open	11	
+6f0a3cf0	5	91	open	7	
+6f3f18f0	5	91	open	10	
+6f714950	2	227	open	0	
+6f34abc0	2	225	open	4	
+6f30f0b0	16	28	open	4	
+6f035190	3	149	open	3	
+6f4782e0	3	149	open	4	
+6f33a1a0	4	111	open	4	
+6f4141f0	9	49	open	0	
+6f003300	5	88	open	14	
+6f793bc0	4	110	open	4	
+6f81e420	55	8	open	0	Unwind@6f81e420,Unwind@6f81e9e0,Unwind@6f81f4f0,Unwind@6f81f7d0
+6f0643d0	3	146	open	3	
+6f065d40	3	146	open	3	
+6f147c60	2	219	open	0	
+6f537820	29	15	open	356	
+6f036ae0	2	217	open	2	
+6f03edb0	14	31	open	37	
+6f0bcdf0	14	31	open	0	
+6f3fff00	2	217	open	2	
+6f3468f0	4	108	open	4	
+6f6d1820	3	144	open	5	
+6f404730	5	86	open	5	
+6f0d7800	7	61	open	0	
+6f0fc120	3	142	open	3	
+6f104a10	3	142	open	3	
+6f143dc0	3	142	open	3	
+6f3b4f40	2	212	open	0	SetCineFilterStartUV,SetCineFilterEndUV
+6f7145a0	2	212	open	0	
+6f06f310	3	141	open	0	
+6f1c9960	3	141	open	0	
+6f51f900	2	211	open	2	
+6f51fd60	2	211	open	2	
+6f1864b0	3	140	open	3	
+6f3ba1a0	4	105	open	4	
+6f420e90	2	209	open	7	
+6f06d6e0	8	52	open	0	
+6f053510	2	206	open	0	
+6f437e00	4	103	open	4	
+6f0998d0	2	205	open	0	
+6f0b04b0	6	68	open	6	
+6f2906c0	6	68	open	0	
+6f714150	2	204	open	4	
+6f7e96ba	51	8	open	0	Unwind@6f7e96ba,Unwind@6f7ec17a,Unwind@6f7f082a,Unwind@6f7f086a
+6f7e9228	37	11	open	0	Unwind@6f7e9228,Unwind@6f7e9490,Unwind@6f7e94d0,Unwind@6f7e9570
+6f14b4c0	2	203	open	1	
+6f557be0	2	203	open	0	
+6f0be4c0	5	81	open	0	
+6f64dab0	6	67	open	0	
+6f64db50	6	67	open	0	
+6f7100c0	6	67	open	0	
+6f3ca6e0	5	80	open	0	SyncStoredInteger,SyncStoredReal,SyncStoredBoolean,SyncStoredUnit
+6f6a2550	2	200	open	2	
+6f065930	6	66	open	0	
+6f319240	3	131	open	2	
+6f51ac10	2	196	open	3	
+6f696140	2	196	open	2	
+6f7ecc80	49	8	open	0	Unwind@6f7ecc80,Unwind@6f7ee088,Unwind@6f7efe30,Unwind@6f7efe60
+6f0a59f0	3	130	open	3	
+6f14f350	2	195	open	0	
+6f405300	10	39	open	10	
+6f04ba90	3	129	open	6	
+6f2f9e30	3	129	open	3	
+6f403d00	2	193	open	2	
+6f420dc0	2	193	open	14	
+6f51aa70	2	193	open	4	
+6f2dd410	7	55	open	0	PurchaseZeppelin,GetEnemyExpansion,GetExpansionPeon,GetAllianceTarget
+6f715660	5	77	open	7	
+6f064ab0	3	127	open	3	
+6f0bb510	3	127	open	3	
+6f0ba520	2	190	open	0	
+6f4e1bc0	4	95	open	0	
+6f0bdad0	2	188	open	2	
+6f0bcfa0	5	75	open	0	
+6f10cd30	3	125	open	3	
+6f19f970	3	125	open	0	
+6f146910	2	187	open	0	
+6f1cad10	2	187	open	0	
+6f4c3120	2	187	open	6	
+6f674f70	2	187	open	2	
+6f14beb0	2	186	open	0	
+6f1c9d80	4	93	open	0	
+6f288da0	12	31	open	0	
+6f402a80	12	31	open	12	
+6f402670	2	185	open	4	
+6f053e20	3	123	open	0	
+6f6964f0	2	184	open	2	
+6f7f10d8	46	8	open	0	Unwind@6f7f10d8,Unwind@6f7f55b0,Unwind@6f7f55b8,Unwind@6f7f5690
+6f0650d0	4	91	open	4	
+6f0fc9c0	4	91	open	8	
+6f3caa90	7	52	open	0	LoadInteger,LoadBoolean,HaveSavedInteger,HaveSavedReal
+6f7eded8	26	14	open	0	Unwind@6f7eded8,Unwind@6f7edf18,Unwind@6f7edf58,Unwind@6f7edf98
+6f7faab8	26	14	open	0	Unwind@6f7faab8,Unwind@6f7faaf8,Unwind@6f81d848,Unwind@6f81d898
+6f42a3c0	3	121	open	5	
+6f0be440	5	72	open	0	
+6f3102b0	3	120	open	7	
+6f72d520	2	179	open	2	
+6f0881a0	7	51	open	0	
+6f0b1310	4	89	open	6	
+6f1047f0	2	178	open	0	
+6f3a9690	4	89	open	6	
+6f3cb280	5	71	open	0	FlushStoredInteger,FlushStoredReal,FlushStoredBoolean,FlushStoredUnit
+6f034ec0	3	118	open	2	
+6f065e40	3	118	open	3	
+6f6f48d0	2	177	open	2	
+6f05d1a0	4	88	open	7	
+6f6ad620	2	176	open	2	
+6f8411c8	16	22	open	0	Unwind@6f8411c8,Unwind@6f841208,Unwind@6f843708,Unwind@6f843838
+6f33c340	2	174	open	0	
+6f5e1e30	4	87	open	0	
+6f5fa830	2	173	open	4	
+6f3c0dd0	15	23	open	0	RemoveLocation,DestroyTimer,DestroyBoolExpr,RemoveRegion
+6f02df40	6	57	open	0	
+6f2e0630	2	171	open	0	SetAllianceTarget,Unsummon
+6f43e2c0	2	171	open	2	
+6f5e6f20	2	171	open	2	
+6f0adf00	4	85	open	6	
+6f25f640	2	170	open	95	
+6f5cb490	2	170	open	3	
+6f68a9c0	3	113	open	9	
+6f009d80	2	168	open	157	
+6f033b10	12	28	open	0	
+6f0be520	12	28	open	0	
+6f64ddd0	5	67	open	0	
+6f25bf40	2	167	open	8	
+6f43f100	5	66	open	0	
+6f4616b0	3	110	open	3	
+6f0bce50	8	41	open	0	
+6f0d7750	8	41	open	0	
+6f1009b0	4	82	open	7	
+6f4051d0	8	41	open	41	
+6f0b6160	3	109	open	0	
+6f3a2b80	5	65	open	0	
+6f6a55f0	5	65	open	0	
+6f100190	2	162	open	5	
+6f2619f0	2	162	open	6	
+6f46e370	4	81	open	8	
+6f689830	3	108	open	3	
+6f6903a0	18	18	open	0	
+6f0be2c0	3	107	open	3	
+6f3a60e0	4	80	open	11	
+6f4c2270	4	80	open	1313	
+6f7e94a3	29	11	open	0	Unwind@6f7e94a3,Unwind@6f7e94e3,Unwind@6f7e953f,Unwind@6f800773
+6f0302b0	2	159	open	4	
+6f0b60f0	3	106	open	6	
+6f3ae370	2	159	open	4	
+6f582690	3	106	open	3	
+6f6a1f70	2	158	open	2	
+6f002690	15	21	open	0	
+6f3bb0a0	2	157	open	0	Condition,Filter
+6f4c7200	2	157	open	3	
+6f0a3bb0	6	52	open	0	
+6f170120	2	156	open	1	
+6f287ac0	6	52	open	0	
+6f7158b0	4	78	open	3	
+6f140130	2	155	open	2	
+6f332720	10	31	open	32	
+6f073440	11	28	open	0	
+6f798620	7	44	open	13	
+6f300fd0	2	153	open	2	
+6f1c60d0	2	152	open	2	
+6f3bcc20	2	152	open	0	AddLightning,MoveLightning
+6f4c1ec0	4	76	open	43	
+6f7eb380	38	8	open	0	Unwind@6f7eb380,Unwind@6f7f6a18,Unwind@6f7f6a50,Unwind@6f7f7778
+6f1ecd00	2	151	open	2	
+6f6de4e0	2	151	open	14	
+6f02ffc0	3	100	open	0	
+6f0a6b70	2	150	open	0	
+6f6d8cc0	2	150	open	8	
+6f6dcd90	3	100	open	0	
+6f0d82b0	2	149	open	2	
+6f044190	8	37	open	0	
+6f1dce70	2	148	open	0	
+6f25bea0	2	148	open	7	
+6f339e60	2	148	open	5	
+6f43f290	5	59	open	0	
+6f3c6630	3	98	open	0	SetHeroStr,SetHeroAgi,SetHeroInt
+6f4d1860	3	98	open	7	
+6f773c20	6	49	open	0	
+6f081180	2	146	open	0	
+6f03e660	10	29	open	0	
+6f497d90	2	145	open	2	
+6f497e30	2	145	open	2	
+6f503700	2	145	open	5	
+6f05dc70	3	96	open	11	
+6f1caff0	2	144	open	0	
+6f339dd0	2	143	open	6	
+6f40fd30	5	57	open	34	
+6f0fa860	4	71	open	0	
+6f104910	2	142	open	2	
+6f1c4f30	2	142	open	2	
+6f0bae00	2	141	open	0	
+6f2c0ef0	3	94	open	3	
+6f05cfe0	4	70	open	0	
+6f088170	7	40	open	0	
+6f1cd6e0	2	140	open	2	
+6f2862a0	4	70	open	37	
+6f497ed0	2	140	open	2	
+6f557bc0	9	31	open	0	
+6f1a2fd0	2	139	open	5	
+6f25bd80	2	139	open	8	
+6f055050	12	23	open	3	
+6f36c810	2	138	open	3	
+6f58aab0	2	138	open	2	
+6f5e52b0	3	92	open	0	
+6f63cd50	4	69	open	4	
+6f6d8d60	2	138	open	4	
+6f3c92d0	5	55	open	0	WaygateActivate,RemoveItemFromStock,RemoveUnitFromStock,SetItemTypeSlots
+6f0a3280	3	91	open	4	
+6f0a7ec0	3	91	open	21	
+6f138650	3	91	open	4	
+6f1bcb70	3	91	open	3	
+6f2acc40	3	91	open	3	
+6f3c3e40	7	39	open	0	TriggerRemoveCondition,TriggerRemoveAction,GroupAddUnit,GroupRemoveUnit
+6f3c6780	3	91	open	0	GetHeroSkillPoints,GetHeroXP,GetHeroLevel
+6f4e20e0	3	91	open	13	
+6f053d50	8	34	open	7	
+6f1bd5b0	4	68	open	4	
+6f422060	2	136	open	48	
+6f6ddc30	2	136	open	4	
+6f1fd740	2	135	open	2	
+6f2dd680	5	54	open	0	TeleportCaptain,CaptainAttack,SetStagePoint,AttackMoveXY
+6f4ef810	2	135	open	2	
+6f0be8a0	2	134	open	2	
+6f0c6210	2	134	open	0	
+6f64dba0	4	67	open	0	
+6f64dce0	4	67	open	0	
+6f64dd30	4	67	open	0	
+6f6c2b10	2	134	open	0	
+6f6d8c30	2	134	open	2	
+6f477830	3	89	open	3	
+6f02f280	2	133	open	0	
+6f1d4d10	2	133	open	0	
+6f6e2c60	2	133	open	1	
+6f415940	5	53	open	0	
+6f03e890	3	88	open	7	
+6f09f3e0	3	88	open	3	
+6f0bce20	8	33	open	0	
+6f250ec0	3	88	open	5	
+6f042540	2	131	open	2	
+6f3a43a0	2	131	open	2	
+6f043b70	3	87	open	11	
+6f690a90	3	87	open	0	
+6f0addf0	2	130	open	25	
+6f1bcee0	2	130	open	0	
+6f2c7a60	10	26	open	12	
+6f3ef3c0	2	130	open	2	
+6f048c60	6	43	open	7	
+6f05d0e0	3	86	open	4	
+6f09ced0	2	129	open	0	
+6f0fc000	2	129	open	2	
+6f0fc090	2	129	open	2	
+6f3c6bd0	2	129	open	0	UnitAddIndicator,AddIndicator
+6f42e2a0	3	86	open	4	
+6f62af10	2	129	open	18	HandleTable_Find
+6f0a3ff0	8	32	open	0	
+6f3c7d00	2	128	open	0	IsUnitFogged,IsUnitMasked
+6f66f360	2	128	open	4	
+6f2f8160	3	85	open	11	
+6f4154f0	5	51	open	2	
+6f143fb0	2	127	open	2	
+6f202040	2	127	open	0	
+6f818580	23	11	open	0	Unwind@6f818580,Unwind@6f8185b0,Unwind@6f8185e0,Unwind@6f818620
+6f81cd97	23	11	open	0	Unwind@6f81cd97,Unwind@6f81e5c9,Unwind@6f81ec59,Unwind@6f81ecb9
+6f053d20	6	42	open	0	
+6f1caf70	2	126	open	4	
+6f2dd2e0	4	63	open	0	ConvertUnits,ShiftTownSpot,AddAssault,AddDefenders
+6f3ccd30	3	84	open	0	SetSoundConeOrientation,SetSoundPosition,SetSoundVelocity
+6f449d30	9	28	open	4	
+6f62b9f0	2	126	open	1	
+6f055420	2	125	open	0	
+6f208170	2	125	open	4	
+6f3309d0	25	10	open	92	Unwind@6f811d90,Unwind@6f8173e0,Unwind@6f8173ea,Unwind@6f821d50
+6f3cb410	5	50	open	0	RemoveSavedInteger,RemoveSavedReal,RemoveSavedBoolean,RemoveSavedString
+6f415790	4	62	open	0	
+6f62b970	2	124	open	0	
+6f63c930	2	124	open	2	
+6f708470	2	124	open	3	
+6f043710	3	82	open	3	
+6f08ade0	3	82	open	6	
+6f1beec0	6	41	open	0	
+6f767c40	3	82	open	3	
+6f2c8270	7	35	open	45	
+6f0adec0	4	61	open	0	
+6f10b310	4	61	open	0	
+6f8599e0	4	61	open	0	
+6f0bad50	2	121	open	0	
+6f183190	2	121	open	1	
+6f56e770	2	121	open	2	
+6f05d070	4	60	open	0	
+6f0aef80	2	120	open	0	
+6f1198d0	3	80	open	0	
+6f126940	10	24	open	4	
+6f25b2a0	3	80	open	14	
+6f3ed840	2	120	open	12	
+6f5731c0	2	120	open	2	
+6f6d0930	3	80	open	5	
+6f0c81e0	2	119	open	0	
+6f1424b0	2	119	open	0	
+6f1fb1f0	2	119	open	0	
+6f463440	2	119	open	4	
+6f6c3a80	2	119	open	0	
+6f7ec124	17	14	open	0	Unwind@6f7ec124,Unwind@6f7edff4,Unwind@6f806498,Unwind@6f8064d8
+6f81d980	17	14	open	0	Unwind@6f81d980,Unwind@6f81db40,Unwind@6f81dd38,Unwind@6f8237f8
+6f2f81c0	3	79	open	0	
+6f030860	2	118	open	8	
+6f0bacd0	2	118	open	4	
+6f1ce070	2	118	open	2	
+6f2f83d0	2	118	open	6	
+6f3148b0	2	118	open	2	
+6f3a5d40	2	118	open	3	
+6f68a2b0	2	118	open	2	
+6f68a330	2	118	open	2	
+6f029530	5	47	open	16	
+6f0adf60	6	39	open	0	
+6f339d50	2	117	open	5	
+6f1a31b0	2	116	open	4	
+6f5e6480	2	116	open	0	
+6f289820	7	33	open	0	
+6f3c1400	11	21	open	0	PauseTimer,ResumeTimer,TriggerClearConditions,TriggerClearActions
+6f582640	3	77	open	3	
+6f61c680	3	77	open	3	
+6f0faa20	2	115	open	1	
+6f288ca0	5	46	open	0	
+6f3a2350	2	115	open	2	
+6f6e0db0	2	115	open	5	
+6f043120	2	114	open	0	
+6f064350	2	114	open	2	
+6f142530	2	114	open	0	
+6f1bd0c0	2	114	open	0	
+6f3fffe0	2	114	open	4	
+6f5dabd0	2	114	open	0	
+6f138fb0	2	113	open	2	
+6f1dcd70	2	113	open	0	
+6f03f0a0	5	45	open	0	
+6f0893d0	3	75	open	3	
+6f2adde0	3	75	open	12	
+6f0d38b0	2	112	open	0	
+6f11b6a0	2	112	open	0	
+6f68b9c0	2	112	open	4	
+6f68baa0	2	112	open	3	
+6f7eb5e8	16	14	open	0	Unwind@6f7eb5e8,Unwind@6f7f0148,Unwind@6f7f0188,Unwind@6f7fdb28
+6f7ec116	16	14	open	0	Unwind@6f7ec116,Unwind@6f7edfe6,Unwind@6f81d972,Unwind@6f81db32
+6f08b970	2	111	open	0	
+6f0a6c10	2	111	open	0	
+6f39ec00	2	111	open	2	
+6f3c98f0	3	74	open	3	IsVisibleToPlayer,IsFoggedToPlayer,IsMaskedToPlayer
+6f5e6e30	2	111	open	0	
+6f034560	2	110	open	2	
+6f0b8c20	11	20	open	11	
+6f0c7b80	4	55	open	4	
+6f18b560	2	110	open	0	
+6f2f40f0	20	11	open	22	
+6f4059f0	5	44	open	5	
+6f798050	2	110	open	2	
+6f7f9958	20	11	open	0	Unwind@6f7f9958,Unwind@6f7f9988,Unwind@6f806118,Unwind@6f806148
+6f254b50	3	73	open	0	
+6f32a590	3	73	open	4	
+6f69b360	2	109	open	2	
+6f06d600	7	31	open	0	
+6f07f0d0	12	18	open	2	
+6f082020	6	36	open	13	
+6f100340	2	108	open	0	
+6f138480	2	108	open	2	
+6f3da070	2	108	open	3	
+6f70f620	6	36	open	7	
+6f06e320	2	107	open	2	
+6f12b900	2	107	open	2	
+6f55e740	2	107	open	0	
+6f56da40	2	107	open	3	
+6f573240	2	107	open	2	
+6f58ab50	2	107	open	2	
+6f627580	2	107	open	2	
+6f061940	3	71	open	0	
+6f3cbe80	3	71	open	0	TimerDialogSetTitleColor,TimerDialogSetTimeColor,MultiboardSetItemsValueColor
+6f6dcd00	3	71	open	1	
+6f081770	4	53	open	0	
+6f3852a0	2	106	open	0	
+6f6beea0	2	106	open	0	
+6f755650	2	106	open	3	
+6f0417d0	3	70	open	9	
+6f148490	6	35	open	1	
+6f251b70	7	30	open	0	
+6f2802c0	2	105	open	8	
+6f288dd0	5	42	open	0	
+6f3328c0	7	30	open	15	
+6f3e6ee0	2	105	open	2	
+6f433ff0	2	105	open	7	
+6f66f2f0	2	105	open	2	
+6f7ffe56	15	14	open	0	Unwind@6f7ffe56,Unwind@6f7ffe96,Unwind@6f81fcb6,Unwind@6f81fcf6
+6f7ffea4	15	14	open	0	Unwind@6f7ffea4,Unwind@6f81b728,Unwind@6f81dd00,Unwind@6f82b671
+6f81da60	15	14	open	0	Unwind@6f81da60,Unwind@6f81dc20,Unwind@6f81de88,Unwind@6f82b6a9
+6f7f0e80	19	11	open	0	Unwind@6f7f0e80,Unwind@6f7f0f2b,Unwind@6f7f0f6b,Unwind@6f7f0fab
+6f06d570	4	52	open	0	
+6f070930	4	52	open	7	
+6f1b4c10	2	104	open	2	
+6f1cdf00	2	104	open	2	
+6f254690	2	104	open	0	
+6f686ad0	4	52	open	4	
+6f715c20	2	104	open	2	
+6f254ec0	2	103	open	0	
+6f5bc9e0	2	103	open	3	
+6f81c268	5	41	open	0	Unwind@6f81c268,Unwind@6f81d498,Unwind@6f81d648,Unwind@6f81d7b8
+6f0ff070	3	68	open	3	
+6f1d4140	2	102	open	0	
+6f287be0	3	68	open	0	
+6f558620	4	51	open	4	
+6f57a630	4	51	open	4	
+6f05cf80	7	29	open	0	
+6f4c5fd0	2	101	open	0	
+6f684ef0	2	101	open	2	
+6f64dc90	3	67	open	0	
+6f04af90	2	100	open	4	
+6f068950	10	20	open	4	
+6f1cadd0	2	100	open	0	
+6f289e10	5	40	open	0	
+6f4c7600	2	100	open	3	
+6f554430	2	100	open	2	
+6f002220	2	99	open	8	
+6f05cee0	2	99	open	2	
+6f1ce120	2	99	open	0	
+6f250170	2	99	open	2	
+6f7a2af0	3	66	open	5	
+6f81e5d4	18	11	open	0	Unwind@6f81e5d4,Unwind@6f82186e,Unwind@6f821cbe,Unwind@6f826868
+6f05eba0	2	98	open	2	
+6f10f8d0	2	98	open	3	
+6f14bf70	2	98	open	0	
+6f254e50	2	98	open	0	
+6f339440	2	98	open	2	
+6f355960	2	98	open	2	
+6f3c2a60	2	98	open	0	GetManipulatingUnit,GetManipulatedItem
+6f64d250	2	98	open	0	
+6f7f0c6e	14	14	open	0	Unwind@6f7f0c6e,Unwind@6f7f162e,Unwind@6f7f3096,Unwind@6f7f30d6
+6f819255	14	14	open	0	Unwind@6f819255,Unwind@6f8192f5,Unwind@6f81d856,Unwind@6f81d8a6
+6f81dcd6	14	14	open	0	Unwind@6f81dcd6,Unwind@6f837568,Unwind@6f838b36,Unwind@6f838b96
+6f134da0	3	65	open	0	
+6f3c4390	3	65	open	0	GroupPointOrderByIdLoc,IssuePointOrderByIdLoc,AddSpellEffectByIdLoc
+6f560920	5	39	open	0	
+6f69acc0	2	97	open	2	
+6f10a0e0	2	96	open	0	
+6f467740	3	64	open	0	
+6f043910	5	38	open	0	
+6f0e69e0	2	95	open	8	
+6f17bc40	2	95	open	1	
+6f1d4740	2	95	open	0	
+6f281630	2	95	open	18	
+6f32f100	5	38	open	5	
+6f4d5eb0	5	38	open	8	
+6f144e20	7	27	open	0	
+6f3a7190	3	63	open	11	
+6f011300	2	94	open	135	
+6f03aa20	2	94	open	9	
+6f03e800	2	94	open	107	
+6f053dc0	2	94	open	0	
+6f460c40	4	47	open	0	
+6f5c17a0	4	47	open	0	
+6f7e945f	17	11	open	0	Unwind@6f7e945f,Unwind@6f7e95e3,Unwind@6f7e9633,Unwind@6f81c3a2
+6f7f00c8	17	11	open	0	Unwind@6f7f00c8,Unwind@6f7f0108,Unwind@6f7f9538,Unwind@6f7f9568
+6f036a80	2	93	open	2	
+6f0bd5c0	2	93	open	6	
+6f1c6be0	2	93	open	2	
+6f3c4a40	6	31	open	0	SetDestructableAnimationSpeed,SetUnitTimeScale,SetUnitBlendTime,MultiboardSetItemWidth
+6f3c6e10	2	93	open	0	SuspendHeroXP,SelectHeroSkill
+6f467780	3	62	open	0	
+6f4c5980	2	93	open	2	
+6f554410	6	31	open	6	
+6f5faa10	2	93	open	2	
+6f792370	3	62	open	42	
+6f030800	5	37	open	0	
+6f066bd0	5	37	open	0	
+6f066c00	5	37	open	0	
+6f3cc030	5	37	open	0	LeaderboardSetSizeByItemCount,LeaderboardRemoveItem,LeaderboardSortItemsByValue,LeaderboardSortItemsByPlayer
+6f4c2ca0	4	46	open	875	
+6f4fe530	2	92	open	3	
+6f0f7000	3	61	open	0	
+6f771350	3	61	open	0	
+6f00bf80	13	14	open	36	
+6f018590	14	13	open	14	
+6f05ef90	2	91	open	183	
+6f096950	2	91	open	5	
+6f0a7c20	2	91	open	35	
+6f0a8020	2	91	open	5	
+6f0ae190	2	91	open	4	
+6f0becc0	2	91	open	2	
+6f1002e0	2	91	open	0	
+6f12ecd0	2	91	open	4	
+6f130fd0	2	91	open	2	
+6f176640	2	91	open	3	
+6f188180	2	91	open	2	
+6f1eba30	2	91	open	3	
+6f477e90	2	91	open	14	FID_conflict:~CProgressCtrl
+6f689640	2	91	open	2	
+6f7eb958	13	14	open	0	Unwind@6f7eb958,Unwind@6f7edb38,Unwind@6f8067e8,Unwind@6f806828
+6f7ebe48	13	14	open	0	Unwind@6f7ebe48,Unwind@6f7ebe88,Unwind@6f7ed6f8,Unwind@6f7ed738
+6f7f06a8	13	14	open	0	Unwind@6f7f06a8,Unwind@6f7f06e8,Unwind@6f806998,Unwind@6f8069d8
+6f7f4302	13	14	open	0	Unwind@6f7f4302,Unwind@6f7f43a2,Unwind@6f81da6e,Unwind@6f81dc2e
+6f7f94b8	13	14	open	0	Unwind@6f7f94b8,Unwind@6f7f94f8,Unwind@6f806898,Unwind@6f8068d8
+6f05f5a0	2	90	open	3	
+6f1182a0	2	90	open	0	
+6f281690	2	90	open	28	
+6f2ddda0	2	90	open	0	RemoveInjuries,RemoveSiege
+6f3c9940	3	60	open	0	IsLocationVisibleToPlayer,IsLocationFoggedToPlayer,IsLocationMaskedToPlayer
+6f3c9f60	5	36	open	0	DialogSetMessage,LeaderboardSetLabel,MultiboardSetTitleText,MultiboardSetItemValue
+6f47faf0	2	90	open	4	
+6f2548a0	2	89	open	0	
+6f314980	2	89	open	0	
+6f4deab0	2	89	open	5	
+6f08ddf0	2	88	open	0	
+6f2808e0	2	88	open	2	
+6f3534d0	4	44	open	4	
+6f3e63c0	2	88	open	3	
+6f3eae80	2	88	open	2	
+6f4288f0	2	88	open	2	
+6f4743e0	2	88	open	0	
+6f4c23b0	2	88	open	3	
+6f68b3e0	2	88	open	2	
+6f7e946a	16	11	open	0	Unwind@6f7e946a,Unwind@6f7e95ee,Unwind@6f7e963e,Unwind@6f81c9a3
+6f7f11c0	22	8	open	0	Unwind@6f7f11c0,Unwind@6f7f11c8,Unwind@6f7f11d0,Unwind@6f7f11d8
+6f812918	16	11	open	0	Unwind@6f812918,Unwind@6f812978,Unwind@6f81c998,Unwind@6f81ec64
+6f3392f0	7	25	open	11	
+6f0279a0	2	87	open	3	
+6f161220	2	87	open	0	
+6f2fc020	6	29	open	8	
+6f554160	2	87	open	2	
+6f09f370	2	86	open	2	
+6f0bebc0	4	43	open	0	
+6f0bed50	2	86	open	0	
+6f1386e0	2	86	open	0	
+6f141f10	2	86	open	0	
+6f19fd00	2	86	open	0	
+6f1c6dc0	2	86	open	0	
+6f1ceb30	2	86	open	0	
+6f1e7d80	2	86	open	0	
+6f28a060	4	43	open	0	
+6f3c29a0	2	86	open	0	GetTransportUnit,GetLoadedUnit
+6f593ba0	2	86	open	2	
+6f593d00	2	86	open	2	
+6f6904f0	2	86	open	0	
+6f04e230	2	85	open	0	
+6f0fe430	2	85	open	0	
+6f32a280	5	34	open	0	
+6f3a3430	5	34	open	14	
+6f52d600	2	85	open	0	
+6f5f0bc0	2	85	open	58	
+6f684e90	2	85	open	4	
+6f69a960	2	85	open	0	
+6f02c7b0	4	42	open	138	
+6f0d94b0	2	84	open	0	
+6f3bb7e0	2	84	open	2	CreateDestructableZ,CreateDeadDestructableZ
+6f3c46f0	3	56	open	0	GetWidgetY,GetItemY,GetUnitY
+6f4c2000	2	84	open	0	
+6f5182b0	2	84	open	4	
+6f69aa70	2	84	open	0	
+6f7f42d8	12	14	open	0	Unwind@6f7f42d8,Unwind@6f7f4378,Unwind@6f81beaf,Unwind@6f81d9f0
+6f813da8	12	14	open	0	Unwind@6f813da8,Unwind@6f813ea8,Unwind@6f81d956,Unwind@6f81db16
+6f127090	2	83	open	0	
+6f3c77f0	2	83	open	0	SetResourceAmount,AddResourceAmount
+6f08c020	3	55	open	3	
+6f0a6b30	3	55	open	0	
+6f0af0a0	3	55	open	0	
+6f331cd0	15	11	open	34	
+6f3c15b0	3	55	open	0	RegionAddCellAtLoc,RegionClearCellAtLoc,SetUnitPositionLoc
+6f3c46b0	3	55	open	0	GetWidgetX,GetItemX,GetUnitX
+6f812e40	15	11	open	0	Unwind@6f812e40,Unwind@6f81eb56,Unwind@6f82179e,Unwind@6f821ade
+6f0263f0	4	41	open	4	
+6f1000e0	2	82	open	5	
+6f14bdf0	2	82	open	0	
+6f1ce010	2	82	open	0	
+6f2806e0	2	82	open	0	
+6f32c880	2	82	open	209	
+6f4c21b0	2	82	open	269	
+6f5e70a0	2	82	open	1	
+6f0bd010	3	54	open	0	
+6f130660	2	81	open	4	
+6f742910	3	54	open	2	
+6f85b8a0	2	81	open	0	
+6f063450	2	80	open	0	
+6f4c2110	2	80	open	438	
+6f4d5500	4	40	open	6	
+6f5543f0	5	32	open	5	
+6f5e6de0	2	80	open	2	
+6f171180	3	53	open	0	
+6f17f690	3	53	open	0	
+6f2dce80	3	53	open	0	IgnoredUnits,CaptainInCombat,StartThread
+6f55b640	3	53	open	3	
+6f100140	2	79	open	5	
+6f263480	2	79	open	0	
+6f286490	2	79	open	3	
+6f3bb790	2	79	open	2	CreateDestructable,CreateDeadDestructable
+6f5b4ca0	2	79	open	2	
+6f030830	4	39	open	1	
+6f289fe0	3	52	open	0	
+6f337fb0	4	39	open	3	
+6f3b9fd0	4	39	open	0	
+6f3cbb20	2	78	open	0	DestroyQuest,DestroyDefeatCondition
+6f4c1e20	2	78	open	214	
+6f4e8160	6	26	open	6	
+6f57c980	2	78	open	5	
+6f585640	2	78	open	0	
+6f6d8a70	2	78	open	12	
+6f767ca0	3	52	open	18	
+6f0ae290	5	31	open	0	
+6f0f6df0	5	31	open	0	
+6f3c4870	5	31	open	0	DestructableRestoreLife,UnitPoolAddUnitType,ItemPoolAddItemType,MultiboardSetItemStyle
+6f404910	5	31	open	5	
+6f10ec90	2	77	open	0	
+6f337c20	2	77	open	2	
+6f3a2250	2	77	open	2	
+6f78cd00	2	77	open	2	
+6f7e954a	14	11	open	0	Unwind@6f7e954a,Unwind@6f819218,Unwind@6f8192b8,Unwind@6f81a0d8
+6f7e9e93	11	14	open	0	Unwind@6f7e9e93,Unwind@6f7ec058,Unwind@6f7f00d3,Unwind@6f7f0113
+6f7eb158	11	14	open	0	Unwind@6f7eb158,Unwind@6f7ebf48,Unwind@6f7ec098,Unwind@6f7ec908
+6f7f05f6	11	14	open	0	Unwind@6f7f05f6,Unwind@6f7f0656,Unwind@6f7f52d6,Unwind@6f7f61b6
+6f7f42e6	11	14	open	0	Unwind@6f7f42e6,Unwind@6f7f4386,Unwind@6f81da36,Unwind@6f81dbf6
+6f7f4310	11	14	open	0	Unwind@6f7f4310,Unwind@6f7f43b0,Unwind@6f814058,Unwind@6f815ec8
+6f819223	14	11	open	0	Unwind@6f819223,Unwind@6f8192c3,Unwind@6f81eb61,Unwind@6f8217a9
+6f81d99c	11	14	open	0	Unwind@6f81d99c,Unwind@6f81db5c,Unwind@6f81dd54,Unwind@6f820968
+6f81d9e2	11	14	open	0	Unwind@6f81d9e2,Unwind@6f81dba2,Unwind@6f81dd9a,Unwind@6f820868
+6f81da52	11	14	open	0	Unwind@6f81da52,Unwind@6f81dc12,Unwind@6f81de7a,Unwind@6f8399b4
+6f81de50	11	14	open	0	Unwind@6f81de50,Unwind@6f81f886,Unwind@6f820be8,Unwind@6f82ae0a
+6f827a53	14	11	open	0	Unwind@6f827a53,Unwind@6f828243,Unwind@6f830458,Unwind@6f831a53
+6f020ca0	19	8	open	114	
+6f07f5c0	8	19	open	20	
+6f08e9d0	2	76	open	0	
+6f100020	2	76	open	2	
+6f1423e0	2	76	open	2	
+6f314930	2	76	open	4	
+6f3ca0a0	2	76	open	0	StoreInteger,StoreReal
+6f3cc5b0	2	76	open	0	LeaderboardSetItemLabelColor,LeaderboardSetItemValueColor
+6f3e6520	2	76	open	2	
+6f4c1d80	2	76	open	0	
+6f53f7a0	4	38	open	4	
+6f7f4708	19	8	open	0	Unwind@6f7f4708,Unwind@6f7f4730,Unwind@6f7f5d70,Unwind@6f7fa040
+6f053d80	3	50	open	0	
+6f09a9e0	2	75	open	0	
+6f0a4010	3	50	open	0	
+6f0b1740	2	75	open	0	
+6f113460	3	50	open	0	
+6f1420b0	2	75	open	0	
+6f145420	2	75	open	0	
+6f146610	2	75	open	0	
+6f2bd010	5	30	open	6	
+6f6515b0	3	50	open	5	
+6f053ea0	4	37	open	0	
+6f0b24e0	4	37	open	0	
+6f0ddcc0	4	37	open	1	
+6f3c5dc0	4	37	open	0	GetUnitDefaultAcquireRange,GetUnitDefaultTurnSpeed,GetUnitDefaultPropWindow,GetUnitDefaultFlyHeight
+6f46e480	2	74	open	2	
+6f287d30	3	49	open	0	
+6f5f0880	3	49	open	5	
+6f2dce30	2	73	open	0	AddGuardPost,SetCaptainHome
+6f30b250	2	73	open	2	
+6f335f80	2	73	open	5	
+6f65ded0	2	73	open	0	
+6f02f360	2	72	open	0	
+6f0e32f0	2	72	open	0	
+6f12e420	3	48	open	0	
+6f314370	3	48	open	28	
+6f3bc7f0	3	48	open	0	SetTextTagAge,SetTextTagLifespan,SetTextTagFadepoint
+6f3c2d00	2	72	open	0	GetOrderPointX,GetOrderPointY
+6f4a9470	2	72	open	0	
+6f554770	9	16	open	9	
+6f5f5830	2	72	open	2	
+6f620f90	2	72	open	2	
+6f700e40	2	72	open	0	
+6f7b65e0	2	72	open	2	
+6f7ecd28	18	8	open	0	Unwind@6f7ecd28,Unwind@6f7eff70,Unwind@6f7f8eb0,Unwind@6f817f40
+6f023270	13	11	open	0	
+6f0cbae0	2	71	open	12	
+6f1b1a40	2	71	open	0	
+6f1b5df0	2	71	open	0	
+6f3c32a0	2	71	open	8	GetSpellAbilityId
+6f3cc400	2	71	open	0	LeaderboardSetLabelColor,LeaderboardSetValueColor
+6f416d90	2	71	open	0	
+6f60fdb0	2	71	open	0	
+6f05cfa0	3	47	open	0	
+6f072f50	3	47	open	0	
+6f1107a0	3	47	open	0	
+6f3cbe50	3	47	open	0	TimerDialogSetTitle,MultiboardSetItemsValue,MultiboardSetItemsIcon
+6f460d90	3	47	open	0	
+6f053f50	4	35	open	0	
+6f0ed770	2	70	open	3	
+6f110c10	2	70	open	0	
+6f208270	2	70	open	4	
+6f3c8450	2	70	open	0	UnitAddSleep,UnitAddSleepPerm
+6f4e3700	4	35	open	0	
+6f651330	5	28	open	8	
+6f7ec108	10	14	open	0	Unwind@6f7ec108,Unwind@6f7edfd8,Unwind@6f81d948,Unwind@6f81db08
+6f7f431e	10	14	open	0	Unwind@6f7f431e,Unwind@6f7f43be,Unwind@6f814074,Unwind@6f815ee4
+6f813dc4	10	14	open	0	Unwind@6f813dc4,Unwind@6f813ec4,Unwind@6f81b76e,Unwind@6f81dab4
+6f81b760	10	14	open	0	Unwind@6f81b760,Unwind@6f81c4e6,Unwind@6f81daa6,Unwind@6f81dc66
+6f81b77c	10	14	open	0	Unwind@6f81b77c,Unwind@6f81dac2,Unwind@6f81dc82,Unwind@6f81df3e
+6f81d9c6	10	14	open	0	Unwind@6f81d9c6,Unwind@6f81db86,Unwind@6f81dd7e,Unwind@6f82ac84
+6f81d9fe	10	14	open	0	Unwind@6f81d9fe,Unwind@6f81dbbe,Unwind@6f81ddee,Unwind@6f823104
+6f81da0c	10	14	open	0	Unwind@6f81da0c,Unwind@6f81dbcc,Unwind@6f81ddfc,Unwind@6f82b69b
+6f0376a0	2	69	open	1	
+6f05ce90	2	69	open	0	
+6f0a6ad0	2	69	open	2	
+6f15bef0	2	69	open	0	
+6f285ac0	6	23	open	121	
+6f32a170	2	69	open	4	
+6f3e71b0	2	69	open	0	
+6f487f70	2	69	open	1	
+6f5f0c20	2	69	open	47	
+6f02f880	2	68	open	24	
+6f110310	4	34	open	1	
+6f1b6520	2	68	open	0	
+6f2e2da0	2	68	open	0	GetExpansionX,GetExpansionY
+6f3a2d10	2	68	open	0	
+6f4ace10	2	68	open	0	
+6f53f440	4	34	open	13	
+6f57d740	2	68	open	1	
+6f00d990	9	15	open	53	
+6f014520	3	45	open	3	
+6f288ce0	9	15	open	0	
+6f33bc20	3	45	open	3	
+6f652300	5	27	open	7	
+6f0aeee0	2	67	open	0	
+6f0afda0	2	67	open	0	
+6f138870	2	67	open	0	
+6f1b63b0	2	67	open	0	
+6f1bce40	2	67	open	0	
+6f1fbdb0	2	67	open	0	
+6f2cfe10	2	67	open	13	
+6f5f0c70	2	67	open	25	
+6f64e050	2	67	open	0	
+6f3b43c0	7	19	open	0	ShowImage,SetImageRender,SetImageRenderAlways,SetImageType
+6f0803c0	2	66	open	5	
+6f176a90	2	66	open	0	
+6f1b19f0	2	66	open	0	
+6f1fcd80	2	66	open	0	
+6f3c4e50	6	22	open	0	GetItemLevel,IsItemSellable,GetUnitFoodUsed,GetUnitFoodMade
+6f3c6b80	2	66	open	0	ReviveHeroLoc,IsUnitInRangeLoc
+6f5fa790	2	66	open	6	
+6f6df910	3	44	open	0	
+6f7ea5c3	12	11	open	0	Unwind@6f7ea5c3,Unwind@6f7ebed3,Unwind@6f7ef568,Unwind@6f800a18
+6f812923	12	11	open	0	Unwind@6f812923,Unwind@6f812983,Unwind@6f817ddb,Unwind@6f817e1b
+6f07e470	2	65	open	0	
+6f08bda0	2	65	open	0	
+6f160f40	2	65	open	0	
+6f3c9350	2	65	open	0	AddItemToStock,AddUnitToStock
+6f3d3e90	2	65	open	0	GetCameraTargetPositionLoc,GetCameraEyePositionLoc
+6f55fa70	10	13	open	13	
+6f652510	2	65	open	4	
+6f0bcf60	3	43	open	0	
+6f1064b0	3	43	open	0	
+6f142030	3	43	open	0	
+6f14d7e0	3	43	open	0	
+6f332d80	3	43	open	6	
+6f3bc760	3	43	open	0	SetTextTagVisibility,SetTextTagSuspended,SetTextTagPermanent
+6f5fb8b0	3	43	open	0	
+6f7ac1e0	3	43	open	65	
+6f036850	2	64	open	0	
+6f081360	2	64	open	0	
+6f1bd070	2	64	open	0	
+6f3eeb20	2	64	open	0	
+6f7f1130	16	8	open	0	Unwind@6f7f1130,Unwind@6f814e48,Unwind@6f816ed8,Unwind@6f8187b0
+6f08b080	2	63	open	0	
+6f08d8e0	2	63	open	0	
+6f161360	2	63	open	0	
+6f18f4d0	2	63	open	0	
+6f3407d0	2	63	open	8	
+6f34f630	2	63	open	5	
+6f3cbf20	3	42	open	0	TimerDialogSetSpeed,TimerDialogSetRealTimeRemaining,MultiboardSetItemsWidth
+6f5542a0	3	42	open	3	
+6f607d60	2	63	open	5	
+6f607fe0	2	63	open	4	
+6f653950	6	21	open	0	
+6f687600	2	63	open	2	
+6f7ea668	9	14	open	0	Unwind@6f7ea668,Unwind@6f7ebfb8,Unwind@6f81ddd2,Unwind@6f8208a0
+6f7ec132	9	14	open	0	Unwind@6f7ec132,Unwind@6f81b736,Unwind@6f81ddb6,Unwind@6f820884
+6f7f0612	9	14	open	0	Unwind@6f7f0612,Unwind@6f7f0672,Unwind@6f7f0c36,Unwind@6f7f15f6
+6f7f0c44	9	14	open	0	Unwind@6f7f0c44,Unwind@6f7f1604,Unwind@6f7f62a6,Unwind@6f7f6446
+6f7f2ec8	9	14	open	0	Unwind@6f7f2ec8,Unwind@6f7f2f08,Unwind@6f7f31f8,Unwind@6f81c236
+6f819263	9	14	open	0	Unwind@6f819263,Unwind@6f819303,Unwind@6f81d9aa,Unwind@6f81db6a
+6f81becb	9	14	open	0	Unwind@6f81becb,Unwind@6f81de42,Unwind@6f81f878,Unwind@6f82acbc
+6f81d9d4	9	14	open	0	Unwind@6f81d9d4,Unwind@6f81db94,Unwind@6f81dd8c,Unwind@6f820976
+6f81de5e	9	14	open	0	Unwind@6f81de5e,Unwind@6f8202ef,Unwind@6f82ae18,Unwind@6f837c78
+6f653970	5	25	open	0	
+6f02df80	4	31	open	0	
+6f4acdd0	2	62	open	0	
+6f5543b0	4	31	open	4	
+6f556da0	2	62	open	2	
+6f592030	4	31	open	0	
+6f652560	2	62	open	5	
+6f0f6f80	3	41	open	0	
+6f0fe530	3	41	open	0	
+6f1425f0	3	41	open	0	
+6f04b8a0	2	61	open	6	
+6f053ce0	2	61	open	0	
+6f0d6930	2	61	open	0	
+6f0fe4a0	2	61	open	0	
+6f1385c0	2	61	open	0	
+6f1bcea0	2	61	open	0	
+6f287c60	2	61	open	0	
+6f3c8360	2	61	open	0	UnitHasBuffsEx,UnitCountBuffsEx
+6f3e2840	2	61	open	0	
+6f4e8010	2	61	open	2	
+6f520260	2	61	open	2	
+6f5203a0	2	61	open	2	
+6f688360	2	61	open	2	
+6f6883e0	2	61	open	2	
+6f7ea5b8	11	11	open	0	Unwind@6f7ea5b8,Unwind@6f7ebd88,Unwind@6f7ebec8,Unwind@6f808528
+6f7f44c6	11	11	open	0	Unwind@6f7f44c6,Unwind@6f7f44dc,Unwind@6f7f44f2,Unwind@6f7f4508
+6f813cf8	11	11	open	0	Unwind@6f813cf8,Unwind@6f813df8,Unwind@6f81c3b8,Unwind@6f832e8b
+6f036810	2	60	open	0	
+6f3cc770	2	60	open	0	MultiboardSetTitleTextColor,MultiboardSetItemValueColor
+6f405200	2	60	open	2	
+6f4141d0	4	30	open	0	
+6f5cfd90	2	60	open	0	
+6f5f0d00	2	60	open	1	
+6f6ede80	2	60	open	2	
+6f7eccb0	15	8	open	0	Unwind@6f7eccb0,Unwind@6f7f6720,Unwind@6f7fb2e0,Unwind@6f800490
+6f277a40	2	59	open	4	
+6f2b9b60	2	59	open	4	
+6f3c16b0	2	59	open	0	IsLocationInRegion,AddSpecialEffectLoc
+6f027960	3	39	open	0	
+6f653f00	3	39	open	3	
+6f6841b0	3	39	open	3	
+6f0ffe40	2	58	open	0	
+6f332a10	2	58	open	26	
+6f34f5f0	2	58	open	6	
+6f438d00	2	58	open	0	
+6f4d6b30	2	58	open	0	
+6f5543d0	4	29	open	4	
+6f6525a0	4	29	open	4	
+6f449cf0	5	23	open	24	
+6f05f800	3	38	open	0	
+6f081f40	3	38	open	0	
+6f10b3e0	3	38	open	0	
+6f1621b0	2	57	open	0	
+6f25bd20	2	57	open	15	
+6f3b3370	3	38	open	0	SetCampaignAvailable,SetOpCinematicAvailable,SetEdCinematicAvailable
+6f4e8090	2	57	open	2	
+6f585e10	2	57	open	2	
+6f0ddfa0	2	56	open	0	
+6f198e20	2	56	open	0	
+6f4acd90	2	56	open	0	
+6f4e3490	4	28	open	0	
+6f55e7e0	2	56	open	0	
+6f6103f0	2	56	open	8	
+6f6515f0	7	16	open	13	
+6f6bad10	14	8	open	639	Sleep_ECX
+6f70e730	4	28	open	4	
+6f797770	2	56	open	6	
+6f7ea5ce	8	14	open	0	Unwind@6f7ea5ce,Unwind@6f7ebede,Unwind@6f7f52c8,Unwind@6f7f61a8
+6f7eacd8	8	14	open	0	Unwind@6f7eacd8,Unwind@6f7ecce8,Unwind@6f7f0b48,Unwind@6f7f52e4
+6f7ec978	8	14	open	0	Unwind@6f7ec978,Unwind@6f7ec9b8,Unwind@6f7ec9f8,Unwind@6f7eca38
+6f7f0c52	8	14	open	0	Unwind@6f7f0c52,Unwind@6f7f1612,Unwind@6f7f9a48,Unwind@6f81c43e
+6f7f432c	8	14	open	0	Unwind@6f7f432c,Unwind@6f7f43cc,Unwind@6f81c548,Unwind@6f829b4d
+6f7f6228	8	14	open	0	Unwind@6f7f6228,Unwind@6f813d46,Unwind@6f813e46,Unwind@6f817738
+6f7f9a88	8	14	open	0	Unwind@6f7f9a88,Unwind@6f7f9cd8,Unwind@6f802308,Unwind@6f802348
+6f801db8	8	14	open	0	Unwind@6f801db8,Unwind@6f806926,Unwind@6f806966,Unwind@6f81bdfb
+6f804a76	8	14	open	0	Unwind@6f804a76,Unwind@6f804ab6,Unwind@6f83da22,Unwind@6f83daa2
+6f812939	8	14	open	0	Unwind@6f812939,Unwind@6f812999,Unwind@6f813d1c,Unwind@6f813e1c
+6f81b744	8	14	open	0	Unwind@6f81b744,Unwind@6f81da8a,Unwind@6f81dc4a,Unwind@6f81deea
+6f81b78a	8	14	open	0	Unwind@6f81b78a,Unwind@6f81dad0,Unwind@6f81dc90,Unwind@6f81df4c
+6f81b7de	8	14	open	0	Unwind@6f81b7de,Unwind@6f81c502,Unwind@6f823112,Unwind@6f82b6c5
+6f81dea4	8	14	open	0	Unwind@6f81dea4,Unwind@6f820e36,Unwind@6f820e96,Unwind@6f822a48
+6f81df14	8	14	open	0	Unwind@6f81df14,Unwind@6f820c04,Unwind@6f82b6b7,Unwind@6f82b7f7
+6f829b23	8	14	open	0	Unwind@6f829b23,Unwind@6f837158,Unwind@6f8371a8,Unwind@6f8394ee
+6f82a850	14	8	open	0	Unwind@6f82a850,Unwind@6f82a880,Unwind@6f82a8b0,Unwind@6f82a8e0
+6f0a1fc0	3	37	open	0	
+6f12e3f0	3	37	open	0	
+6f139090	3	37	open	0	
+6f1390c0	3	37	open	0	
+6f277950	3	37	open	3	
+6f3bb590	3	37	open	4	OrderId,AbilityId,UnitId
+6f4eba10	3	37	open	10	
+6f089580	2	55	open	0	
+6f099f30	2	55	open	2	
+6f0adcb0	2	55	open	0	
+6f0adcf0	2	55	open	0	
+6f0b18d0	2	55	open	0	
+6f0b2cf0	2	55	open	0	
+6f0e6830	2	55	open	0	
+6f0ffee0	2	55	open	0	
+6f0fff90	2	55	open	0	
+6f110e30	2	55	open	0	
+6f142460	2	55	open	0	
+6f19fff0	2	55	open	0	
+6f1a1e30	2	55	open	0	
+6f1cefb0	2	55	open	0	
+6f1cf8b0	2	55	open	0	
+6f3ca200	2	55	open	0	SaveInteger,SaveReal
+6f403120	2	55	open	2	
+6f416d50	2	55	open	8	
+6f4c2d60	2	55	open	1	
+6f52df50	2	55	open	4	
+6f554e50	2	55	open	2	
+6f591980	5	22	open	9	
+6f5be680	2	55	open	8	
+6f6bc930	2	55	open	0	
+6f7e9b4b	10	11	open	0	Unwind@6f7e9b4b,Unwind@6f7f0f20,Unwind@6f7f0f60,Unwind@6f7f0fa0
+6f7ecde0	10	11	open	0	Unwind@6f7ecde0,Unwind@6f7f0da0,Unwind@6f7f1200,Unwind@6f8027d0
+6f7f0e8b	10	11	open	0	Unwind@6f7f0e8b,Unwind@6f812710,Unwind@6f812750,Unwind@6f812790
+6f814e50	10	11	open	0	Unwind@6f814e50,Unwind@6f814e5b,Unwind@6f816f19,Unwind@6f82070b
+6f816f5c	10	11	open	0	Unwind@6f816f5c,Unwind@6f81c640,Unwind@6f827ac0,Unwind@6f836050
+6f00da30	9	12	open	9	
+6f0aef40	2	54	open	0	
+6f0b1700	2	54	open	0	
+6f0bec50	2	54	open	0	
+6f1107f0	2	54	open	0	
+6f142070	2	54	open	0	
+6f28e220	2	54	open	0	
+6f393700	2	54	open	0	
+6f3b48b0	2	54	open	0	SetCameraField,AdjustCameraField
+6f3e45c0	2	54	open	0	
+6f3e7ee0	3	36	open	3	
+6f4c1510	2	54	open	3	
+6f561ab0	2	54	open	0	
+6f584dd0	2	54	open	0	
+6f6525c0	4	27	open	4	
+6f07fde0	2	53	open	0	
+6f0d73d0	2	53	open	0	
+6f1bf570	2	53	open	0	
+6f332ad0	2	53	open	4	
+6f3c45c0	2	53	open	0	ForceEnumAllies,ForceEnumEnemies
+6f3efbe0	2	53	open	2	
+6f4a7850	2	53	open	0	
+6f53f350	2	53	open	113	
+6f554e10	2	53	open	2	
+6f556bc0	2	53	open	2	
+6f557070	2	53	open	4	
+6f5570b0	2	53	open	5	
+6f5571c0	2	53	open	22	
+6f557200	2	53	open	6	
+6f557240	2	53	open	18	
+6f557b30	2	53	open	2	
+6f5732f0	2	53	open	2	
+6f6d8bf0	2	53	open	2	
+6f324e60	3	35	open	0	
+6f3bb5c0	3	35	open	0	OrderId2String,AbilityId2String,UnitId2String
+6f56dca0	3	35	open	3	
+6f6527b0	3	35	open	7	
+6f0ff6c0	2	52	open	0	
+6f1a1d40	2	52	open	0	
+6f1c6950	2	52	open	0	
+6f285910	2	52	open	7	
+6f34acb0	8	13	open	7	
+6f651210	2	52	open	8	
+6f652490	2	52	open	2	
+6f7f1160	13	8	open	0	Unwind@6f7f1160,Unwind@6f7f6940,Unwind@6f7f9f40,Unwind@6f7fa0f0
+6f0f6e50	2	51	open	0	
+6f0f6f40	2	51	open	0	
+6f1efdd0	2	51	open	0	
+6f317c80	2	51	open	2	
+6f3e4730	2	51	open	0	
+6f554750	6	17	open	6	
+6f572ae0	2	51	open	2	
+6f579510	2	51	open	2	
+6f57b2a0	2	51	open	2	
+6f09b0f0	2	50	open	0	
+6f24f150	4	25	open	6	
+6f3a3530	2	50	open	43	
+6f40fad0	4	25	open	7	
+6f5b9500	4	25	open	4	
+6f5fa970	4	25	open	134	
+6f60cf70	2	50	open	0	
+6f653a70	2	50	open	2	
+6f6c5b30	2	50	open	2	
+6f07c9b0	3	33	open	0	
+6f1bed90	3	33	open	0	
+6f7e9649	9	11	open	0	Unwind@6f7e9649,Unwind@6f823eb1,Unwind@6f824386,Unwind@6f82dc3e
+6f03a850	2	49	open	0	
+6f040a60	2	49	open	2	
+6f07d3d0	2	49	open	0	
+6f0de1c0	2	49	open	0	
+6f1185b0	2	49	open	0	
+6f198e60	2	49	open	0	
+6f1a1910	2	49	open	0	
+6f3eaab0	2	49	open	0	
+6f446960	2	49	open	0	
+6f556d60	2	49	open	2	
+6f651250	2	49	open	7	
+6f70ce20	2	49	open	0	
+6f7f02f8	7	14	open	0	Unwind@6f7f02f8,Unwind@6f7f16c8,Unwind@6f802078,Unwind@6f8020b8
+6f7f42f4	7	14	open	0	Unwind@6f7f42f4,Unwind@6f7f4394,Unwind@6f81c4ca,Unwind@6f81da44
+6f7fb8c8	7	14	open	0	Unwind@6f7fb8c8,Unwind@6f7fb908,Unwind@6f831d39,Unwind@6f83da30
+6f7fe1e8	7	14	open	0	Unwind@6f7fe1e8,Unwind@6f7fe228,Unwind@6f82189a,Unwind@6f821cea
+6f7ffe48	7	14	open	0	Unwind@6f7ffe48,Unwind@6f7ffe88,Unwind@6f81be21,Unwind@6f81c468
+6f7fff74	7	14	open	0	Unwind@6f7fff74,Unwind@6f7fffc4,Unwind@6f804a68,Unwind@6f804aa8
+6f81da7c	7	14	open	0	Unwind@6f81da7c,Unwind@6f81dc3c,Unwind@6f81dedc,Unwind@6f83a152
+6f05e7b0	3	32	open	0	
+6f09dd80	3	32	open	0	
+6f0a39d0	3	32	open	0	
+6f0a3b70	3	32	open	0	
+6f0adb10	3	32	open	0	
+6f0ddf70	2	48	open	0	
+6f0de2f0	2	48	open	0	
+6f0f7040	3	32	open	0	
+6f141e60	3	32	open	0	
+6f25bd60	3	32	open	5	
+6f263820	3	32	open	3	
+6f30f750	8	12	open	8	
+6f3b3b30	3	32	open	0	EnableDragSelect,EnablePreSelect,EnableSelect
+6f3c4eb0	2	48	open	0	SetItemPlayer,UnitShareVision
+6f3ccf80	2	48	open	0	RegisterStackedSound,UnregisterStackedSound
+6f4c2c40	2	48	open	55	
+6f53f390	2	48	open	125	
+6f5f0a90	2	48	open	4	
+6f5f0ac0	2	48	open	0	
+6f6522d0	2	48	open	4	
+6f7f0d70	12	8	open	0	Unwind@6f7f0d70,Unwind@6f7f1100,Unwind@6f802580,Unwind@6f815098
+6f7f3dc0	12	8	open	0	Unwind@6f7f3dc0,Unwind@6f7f9fd0,Unwind@6f801e80,Unwind@6f805a30
+6f01fcb0	5	19	open	12	
+6f035230	2	47	open	0	
+6f07c1b0	2	47	open	4	
+6f0e5780	2	47	open	8	
+6f2becb0	2	47	open	6	
+6f3c84a0	2	47	open	0	UnitCanSleep,UnitCanSleepPerm
+6f460b00	2	47	open	0	
+6f601770	2	47	open	0	
+6f65dea0	2	47	open	0	
+6f6738c0	2	47	open	0	
+6f6c7bc0	2	47	open	0	
+6f05d160	3	31	open	0	
+6f05d180	3	31	open	0	
+6f081f70	3	31	open	0	
+6f0f6ee0	3	31	open	0	
+6f2b0260	3	31	open	18	
+6f3c13a0	3	31	open	0	TimerGetElapsed,TimerGetRemaining,TimerGetTimeout
+6f3e0a90	3	31	open	0	
+6f652970	3	31	open	4	
+6f683f20	3	31	open	6	
+6f03ee20	2	46	open	0	
+6f0fba20	2	46	open	0	
+6f1333e0	2	46	open	0	
+6f271340	4	23	open	4	
+6f3b4d00	2	46	open	0	GetCameraTargetPositionX,GetCameraEyePositionX
+6f3b4d30	2	46	open	0	GetCameraTargetPositionY,GetCameraEyePositionY
+6f3b4d60	2	46	open	0	GetCameraTargetPositionZ,GetCameraEyePositionZ
+6f445050	2	46	open	3	
+6f4c2be0	2	46	open	176	
+6f593c00	2	46	open	2	
+6f593d60	2	46	open	2	
+6f5f0b90	2	46	open	47	
+6f55fa90	7	13	open	9	
+6f05f7c0	3	30	open	0	
+6f05fcf0	2	45	open	0	
+6f0ae010	5	18	open	0	
+6f1f4b70	2	45	open	0	
+6f24f190	6	15	open	8	
+6f3149e0	2	45	open	3	
+6f58abd0	2	45	open	0	
+6f58aff0	2	45	open	0	
+6f59a1f0	2	45	open	0	
+6f65de80	3	30	open	0	
+6f667ff0	3	30	open	0	
+6f6df290	2	45	open	2	
+6f7ae650	2	45	open	2	
+6f00f480	4	22	open	3	
+6f3096d0	4	22	open	4	
+6f333420	2	44	open	2	
+6f33baf0	2	44	open	2	
+6f3c86f0	2	44	open	0	UnitSetConstructionProgress,UnitSetUpgradeProgress
+6f4d6b70	2	44	open	0	
+6f6502f0	4	22	open	4	
+6f6c88f0	2	44	open	3	
+6f8061eb	8	11	open	0	Unwind@6f8061eb,Unwind@6f8063b0,Unwind@6f816f9b,Unwind@6f817260
+6f81ff00	8	11	open	0	Unwind@6f81ff00,Unwind@6f83a9b0,Unwind@6f83a9f0,Unwind@6f83aa30
+6f840ae8	4	22	open	0	Unwind@6f840ae8,Unwind@6f840b28,Unwind@6f844998,Unwind@6f844a58
+6f848b90	4	22	open	0	Unwind@6f848b90,Unwind@6f848d00,Unwind@6f848d40,Unwind@6f848d80
+6f5f09e0	3	29	open	5	
+6f652ae0	3	29	open	4	
+6f335fd0	2	43	open	5	
+6f346960	2	43	open	0	
+6f3c7a00	2	43	open	0	IsUnitInGroup,IsPlayerInForce
+6f3e1510	2	43	open	0	
+6f4a8ec0	2	43	open	0	
+6f5542f0	2	43	open	2	
+6f6d73e0	2	43	open	10	
+6f6df8c0	2	43	open	0	
+6f3c1f60	4	21	open	0	GetTournamentScore,TriggerEvaluate,IsMultiboardDisplayed,IsMultiboardMinimized
+6f4207d0	6	14	open	11	
+6f4f6e90	2	42	open	0	
+6f560e00	3	28	open	3	
+6f5f0b60	2	42	open	172	
+6f684180	2	42	open	4	
+6f71a920	2	42	open	27	
+6f7eace6	6	14	open	0	Unwind@6f7eace6,Unwind@6f7eccf6,Unwind@6f81bd2f,Unwind@6f84be5e
+6f7edee6	6	14	open	0	Unwind@6f7edee6,Unwind@6f7edf26,Unwind@6f7fff66,Unwind@6f7fffb6
+6f7f02b8	6	14	open	0	Unwind@6f7f02b8,Unwind@6f7f0ad8,Unwind@6f8399ec,Unwind@6f839b6c
+6f806768	6	14	open	0	Unwind@6f806768,Unwind@6f8067a8,Unwind@6f817746,Unwind@6f8178a6
+6f813d62	6	14	open	0	Unwind@6f813d62,Unwind@6f813e62,Unwind@6f817704,Unwind@6f817864
+6f814082	6	14	open	0	Unwind@6f814082,Unwind@6f815ef2,Unwind@6f839a6a,Unwind@6f839bea
+6f81b7b4	6	14	open	0	Unwind@6f81b7b4,Unwind@6f81c4f4,Unwind@6f83a1d0,Unwind@6f83aee0
+6f81b7d0	6	14	open	0	Unwind@6f81b7d0,Unwind@6f83a1ec,Unwind@6f83a5e0,Unwind@6f83aefc
+6f81b7fa	6	14	open	0	Unwind@6f81b7fa,Unwind@6f82b6fd,Unwind@6f82b83d,Unwind@6f839a94
+6f81df06	6	14	open	0	Unwind@6f81df06,Unwind@6f83a56e,Unwind@6f83b182,Unwind@6f83b1f2
+6f81f4f8	6	14	open	0	Unwind@6f81f4f8,Unwind@6f81f7d8,Unwind@6f81fa88,Unwind@6f820048
+6f0fe400	2	41	open	0	
+6f1bd000	2	41	open	0	
+6f1c6cb0	2	41	open	0	
+6f287970	2	41	open	0	
+6f34edf0	2	41	open	2	
+6f3c5d40	2	41	open	0	GetUnitTurnSpeed,GetUnitPropWindow
+6f5e1220	2	41	open	2	
+6f5e1280	2	41	open	3	
+6f5fc630	2	41	open	0	
+6f676f90	2	41	open	1	
+6f6869e0	2	41	open	2	
+6f010120	3	27	open	13	
+6f1450d0	3	27	open	0	
+6f53e720	3	27	open	7	
+6f6f1170	3	27	open	3	
+6f001b20	10	8	open	101	
+6f0c68c0	2	40	open	0	
+6f0d5de0	2	40	open	1	
+6f0f6e20	2	40	open	0	
+6f0f6f10	2	40	open	0	
+6f287c30	2	40	open	0	
+6f5dd890	2	40	open	2	
+6f820b80	10	8	open	0	Unwind@6f820b80,Unwind@6f82ab11,Unwind@6f82ab81,Unwind@6f82b3aa
+6f00e920	2	39	open	0	
+6f021cb0	2	39	open	3	
+6f051780	2	39	open	0	
+6f0881f0	3	26	open	2	
+6f0a3920	2	39	open	0	
+6f0f6da0	2	39	open	0	
+6f0f6e90	2	39	open	0	
+6f3ba840	2	39	open	2	
+6f3f27e0	2	39	open	0	
+6f4f49e0	3	26	open	0	
+6f554f50	2	39	open	2	
+6f844b28	2	39	open	0	Unwind@6f844b28,Unwind@6f848308
+6f7f0feb	7	11	open	0	Unwind@6f7f0feb,Unwind@6f7fb3b4,Unwind@6f836c10,Unwind@6f837c30
+6f800a53	7	11	open	0	Unwind@6f800a53,Unwind@6f82e3e1,Unwind@6f830463,Unwind@6f8304c8
+6f84bfd0	7	11	open	0	Unwind@6f84bfd0,Unwind@6f84c000,Unwind@6f84c030,Unwind@6f84c070
+6f3c9660	2	38	open	0	SetPlayerTechMaxAllowed,SetPlayerAbilityAvailable
+6f6e2a60	2	38	open	3	
+6f67b640	3	25	open	0	
+6f0227b0	2	37	open	0	
+6f0227e0	2	37	open	0	
+6f047c10	2	37	open	2	
+6f050820	2	37	open	2	
+6f098980	2	37	open	0	
+6f09bd40	2	37	open	0	
+6f0afac0	2	37	open	0	
+6f0afb50	2	37	open	0	
+6f0bec90	2	37	open	0	
+6f132280	2	37	open	0	
+6f138620	2	37	open	0	
+6f141e30	2	37	open	0	
+6f188150	2	37	open	0	
+6f1c6d00	2	37	open	0	
+6f282bd0	2	37	open	2	
+6f33af70	2	37	open	0	
+6f3c1440	2	37	open	0	DestroyCondition,DestroyFilter
+6f3c9820	2	37	open	0	GetPlayerUnitCount,GetPlayerStructureCount
+6f3cbd40	2	37	open	0	QuestItemSetDescription,DefeatConditionSetDescription
+6f3e0570	2	37	open	0	
+6f52ef90	2	37	open	5	
+6f554650	2	37	open	2	
+6f6da650	2	37	open	0	
+6f07e510	2	36	open	0	
+6f0aeb80	4	18	open	0	
+6f3c1370	2	36	open	0	TimerStart,CameraSetupSetField
+6f3e6d20	4	18	open	7	
+6f472010	2	36	open	2	
+6f4761e0	4	18	open	13	
+6f553f30	2	36	open	6	
+6f6d89b0	2	36	open	14	
+6f6df8f0	3	24	open	0	
+6f7f6910	9	8	open	0	Unwind@6f7f6910,Unwind@6f7fa0c0,Unwind@6f7fa120,Unwind@6f7fa180
+6f816ed0	9	8	open	0	Unwind@6f816ed0,Unwind@6f819eb0,Unwind@6f81b8f0,Unwind@6f822d58
+6f018700	7	10	open	7	
+6f031210	2	35	open	0	
+6f068850	7	10	open	0	
+6f1114b0	2	35	open	0	
+6f1432f0	2	35	open	0	
+6f1a21e0	2	35	open	0	
+6f3026e0	2	35	open	13	
+6f322980	2	35	open	0	
+6f3928f0	5	14	open	5	
+6f3b46b0	2	35	open	0	ResetToGameCamera,CameraSetSmoothingFactor
+6f3e4700	2	35	open	0	
+6f652f10	5	14	open	6	
+6f65de70	5	14	open	0	
+6f6738f0	2	35	open	0	
+6f7118c0	2	35	open	2	Object_IntAt
+6f7eb5a8	5	14	open	0	Unwind@6f7eb5a8,Unwind@6f7ecbe8,Unwind@6f81de34,Unwind@6f838b52
+6f7f0306	5	14	open	0	Unwind@6f7f0306,Unwind@6f7f16d6,Unwind@6f817754,Unwind@6f8178b4
+6f7f0d46	5	14	open	0	Unwind@6f7f0d46,Unwind@6f81bdaf,Unwind@6f81c430,Unwind@6f844aa3
+6f804188	5	14	open	0	Unwind@6f804188,Unwind@6f813d9a,Unwind@6f813e9a,Unwind@6f83eb70
+6f81d98e	5	14	open	0	Unwind@6f81d98e,Unwind@6f81db4e,Unwind@6f81dd46,Unwind@6f823806
+6f81de96	5	14	open	0	Unwind@6f81de96,Unwind@6f820e28,Unwind@6f820e88,Unwind@6f83b3a0
+6f81e032	5	14	open	0	Unwind@6f81e032,Unwind@6f81e162,Unwind@6f820a08,Unwind@6f820af8
+6f33e430	3	23	open	3	
+6f3ccf20	3	23	open	0	GetSoundDuration,GetSoundIsPlaying,GetSoundIsLoading
+6f6f1650	3	23	open	3	
+6f6f2db0	3	23	open	2	
+6f0563a0	2	34	open	4	
+6f07e820	4	17	open	7	
+6f02e000	2	33	open	18	
+6f0321f0	3	22	open	1	
+6f10fb10	2	33	open	0	
+6f1c6c80	2	33	open	0	
+6f252c10	2	33	open	7	
+6f2e47e0	2	33	open	2	
+6f30ec00	6	11	open	0	
+6f3b33d0	2	33	open	0	SetDefaultDifficulty,SetTutorialCleared
+6f3eea70	2	33	open	0	
+6f426cd0	6	11	open	6	
+6f5649c0	2	33	open	0	
+6f673940	2	33	open	0	
+6f6d7590	3	22	open	19	
+6f7e8970	2	33	open	3	
+6f7e9150	6	11	open	0	Unwind@6f7e9150,Unwind@6f816ee0,Unwind@6f81f606,Unwind@6f839180
+6f7f1060	6	11	open	0	Unwind@6f7f1060,Unwind@6f816f85,Unwind@6f81f5fb,Unwind@6f827acb
+6f7f2256	6	11	open	0	Unwind@6f7f2256,Unwind@6f7f2261,Unwind@6f82e510,Unwind@6f83b050
+6f805ecb	6	11	open	0	Unwind@6f805ecb,Unwind@6f82d966,Unwind@6f82d971,Unwind@6f83c640
+6f823d50	6	11	open	0	Unwind@6f823d50,Unwind@6f8284f0,Unwind@6f82876b,Unwind@6f83a4a0
+6f0c4410	5	13	open	0	
+6f00f8a0	2	32	open	2	
+6f0bedb0	2	32	open	0	
+6f0d7110	2	32	open	0	
+6f0d9eb0	4	16	open	0	
+6f0f7780	4	16	open	4	
+6f0fe4e0	2	32	open	0	
+6f138600	2	32	open	0	
+6f1bd140	2	32	open	0	
+6f25c250	2	32	open	2	
+6f2d96d0	2	32	open	2	
+6f30a790	4	16	open	6	
+6f3d9c60	2	32	open	0	
+6f651310	2	32	open	3	
+6f6516b0	4	16	open	5	
+6f68bd10	2	32	open	3	
+6f023bd0	2	31	open	1	
+6f051590	2	31	open	8	
+6f0517f0	2	31	open	0	
+6f063720	2	31	open	38	
+6f099510	2	31	open	1	
+6f1002c0	2	31	open	0	
+6f106660	2	31	open	0	
+6f11ba10	2	31	open	0	
+6f17a6c0	2	31	open	0	
+6f17a6e0	2	31	open	0	
+6f1f4a10	2	31	open	0	
+6f3c4690	2	31	open	1	SetWidgetLife,SetDestructableLife
+6f3c4750	2	31	open	0	KillDestructable,KillUnit
+6f3c4770	2	31	open	0	SetDestructableInvulnerable,SetItemInvulnerable
+6f3c4e90	2	31	open	0	GetItemName,GetUnitName
+6f3dc020	2	31	open	3	
+6f3e04b0	2	31	open	4	
+6f5e1fa0	2	31	open	1	
+6f5e56d0	2	31	open	2	
+6f6841e0	2	31	open	3	
+6f6e6bf0	2	31	open	0	
+6f021300	2	30	open	0	
+6f07f5a0	2	30	open	1	
+6f089cb0	2	30	open	0	
+6f0c1740	4	15	open	0	
+6f1103f0	2	30	open	1	
+6f119ce0	2	30	open	0	
+6f11c3a0	2	30	open	1	
+6f1579f0	3	20	open	0	
+6f1d5340	3	20	open	0	
+6f285b00	2	30	open	70	
+6f3328e0	2	30	open	2	
+6f364460	2	30	open	1	
+6f3b43b0	4	15	open	0	DestroyImage,DestroyUbersplat,ResetUbersplat,FinishUbersplat
+6f3b8950	2	30	open	0	
+6f3b8970	2	30	open	0	
+6f3cbc20	2	30	open	0	QuestSetCompleted,QuestItemSetCompleted
+6f554680	4	15	open	4	
+6f5550f0	2	30	open	2	
+6f555110	2	30	open	2	
+6f5d0010	2	30	open	0	
+6f6b9850	2	30	open	0	
+6f6b9870	2	30	open	0	
+6f054840	2	29	open	17	
+6f15c350	2	29	open	0	
+6f18f680	2	29	open	3	
+6f288230	2	29	open	0	
+6f555130	2	29	open	2	
+6f61d970	2	29	open	0	
+6f3dbe10	3	19	open	3	
+6f2682c0	2	28	open	2	
+6f2dc6b0	7	8	open	6	
+6f34fd90	7	8	open	9	
+6f657010	2	28	open	48	
+6f7e9b56	7	8	open	0	Unwind@6f7e9b56,Unwind@6f802840,Unwind@6f816fb6,Unwind@6f81b8e8
+6f7f04f6	4	14	open	0	Unwind@6f7f04f6,Unwind@6f7f0546,Unwind@6f848348,Unwind@6f84842c
+6f7f6298	4	14	open	0	Unwind@6f7f6298,Unwind@6f7f6438,Unwind@6f81c422,Unwind@6f833728
+6f7fb916	4	14	open	0	Unwind@6f7fb916,Unwind@6f81c45a,Unwind@6f83f332,Unwind@6f83f3ad
+6f7ffff8	4	14	open	0	Unwind@6f7ffff8,Unwind@6f800038,Unwind@6f84b5a1,Unwind@6f84b881
+6f808268	4	14	open	0	Unwind@6f808268,Unwind@6f8082a8,Unwind@6f82b663,Unwind@6f82b7a3
+6f814066	4	14	open	0	Unwind@6f814066,Unwind@6f815ed6,Unwind@6f839c88,Unwind@6f839cd8
+6f817143	4	14	open	0	Unwind@6f817143,Unwind@6f817183,Unwind@6f81c3dc,Unwind@6f83f478
+6f81b798	4	14	open	0	Unwind@6f81b798,Unwind@6f81df5a,Unwind@6f83a1b4,Unwind@6f83aec4
+6f81b7c2	4	14	open	0	Unwind@6f81b7c2,Unwind@6f837ca2,Unwind@6f83a1de,Unwind@6f83aeee
+6f81e078	4	14	open	0	Unwind@6f81e078,Unwind@6f81e1a8,Unwind@6f820a16,Unwind@6f820b06
+6f839acc	4	14	open	0	Unwind@6f839acc,Unwind@6f839c4c,Unwind@6f839c96,Unwind@6f839ce6
+6f83da3e	4	14	open	0	Unwind@6f83da3e,Unwind@6f83dabe,Unwind@6f83eb62,Unwind@6f83ebe2
+6f1450f0	5	11	open	4	
+6f5768c0	5	11	open	7	
+6f7f1090	5	11	open	0	Unwind@6f7f1090,Unwind@6f7fe340,Unwind@6f7fe57b,Unwind@6f806370
+6f7f44bb	5	11	open	0	Unwind@6f7f44bb,Unwind@6f82d0f0,Unwind@6f836090,Unwind@6f8361c0
+6f805ec0	5	11	open	0	Unwind@6f805ec0,Unwind@6f831b10,Unwind@6f831b50,Unwind@6f831b90
+6f818a9b	5	11	open	0	Unwind@6f818a9b,Unwind@6f818b7b,Unwind@6f818beb,Unwind@6f821a0b
+6f037880	2	27	open	1	
+6f05b5e0	2	27	open	0	
+6f0ae0b0	2	27	open	0	
+6f0b14b0	3	18	open	0	
+6f166320	2	27	open	0	
+6f1a1c00	2	27	open	0	
+6f3b28c0	2	27	open	8	
+6f3b38c0	2	27	open	0	DisableRestartMission,MultiboardSuppressDisplay
+6f3c47b0	3	18	open	0	GetDestructableTypeId,GetItemTypeId,GetUnitTypeId
+6f3cbcc0	2	27	open	0	IsQuestCompleted,IsQuestItemCompleted
+6f4356c0	2	27	open	2	
+6f4d2e40	2	27	open	5	
+6f55f4c0	2	27	open	0	
+6f5d91e0	2	27	open	2	
+6f650220	2	27	open	3	
+6f6bec90	2	27	open	2	
+6f6c4ef0	2	27	open	7	
+6f6f1290	2	27	open	4	
+6f6f1690	2	27	open	2	
+6f6f1cc0	2	27	open	3	
+6f0100a0	2	26	open	5	
+6f028240	4	13	open	0	
+6f044820	2	26	open	3	
+6f0e4480	2	26	open	2	
+6f145e70	2	26	open	0	
+6f14b370	2	26	open	0	
+6f14d970	2	26	open	0	
+6f251d30	2	26	open	2	
+6f25c080	2	26	open	3	
+6f25c0c0	2	26	open	2	
+6f25c100	2	26	open	3	
+6f25c150	2	26	open	2	
+6f25c170	2	26	open	2	
+6f25c190	2	26	open	2	
+6f25c1b0	2	26	open	2	
+6f25c1d0	2	26	open	2	
+6f25c1f0	2	26	open	2	
+6f25c210	2	26	open	2	
+6f25c230	2	26	open	6	
+6f347c60	2	26	open	0	
+6f53e760	2	26	open	5	
+6f652620	2	26	open	2	
+6f664990	2	26	open	0	
+6f778fe0	2	26	open	0	
+6f068930	3	17	open	0	
+6f251a60	3	17	open	6	
+6f3b3be0	3	17	open	0	ForceQuestDialogUpdate,EndCinematicScene,ClearTextMessages
+6f6f0db0	3	17	open	8	
+6f6f0e90	3	17	open	3	
+6f6f0eb0	3	17	open	3	
+6f6f0ed0	3	17	open	4	
+6f6f2bf0	3	17	open	3	
+6f6f4350	3	17	open	3	
+6f00d9a0	2	25	open	12	
+6f05ce60	2	25	open	0	
+6f0656a0	2	25	open	0	
+6f0754e0	2	25	open	24	
+6f075520	2	25	open	11	
+6f144b50	2	25	open	5	
+6f2dd2a0	2	25	open	0	GetUpgradeGoldCost,GetUpgradeWoodCost
+6f2e5410	2	25	open	1	
+6f30ad00	2	25	open	6	
+6f449c20	2	25	open	2	
+6f4a59f0	2	25	open	2	
+6f4b4110	2	25	open	4	
+6f5875b0	2	25	open	2	
+6f6c5020	2	25	open	8	
+6f7eb198	2	25	open	0	Unwind@6f7eb198,Unwind@6f801520
+6f81d730	2	25	open	0	Unwind@6f81d730,Unwind@6f81d770
+6f82f899	2	25	open	0	Unwind@6f82f899,Unwind@6f82f8e9
+6f00f770	2	24	open	2	
+6f021b90	2	24	open	4	
+6f0228f0	2	24	open	0	
+6f03e880	4	12	open	10	
+6f118590	2	24	open	0	
+6f1b80c0	2	24	open	5	
+6f26fe10	4	12	open	41	
+6f350570	2	24	open	3	
+6f3c4790	2	24	open	0	IsDestructableInvulnerable,IsItemInvulnerable
+6f4e8240	3	16	open	13	
+6f5f0a70	2	24	open	64	
+6f6ba140	2	24	open	0	
+6f6bac90	3	16	open	5	
+6f7a3dd0	2	24	open	2	
+6f802670	6	8	open	0	Unwind@6f802670,Unwind@6f81ba40,Unwind@6f81ba70,Unwind@6f82bde0
+6f8209ca	2	24	open	0	Unwind@6f8209ca,Unwind@6f820aba
+6f8209e2	2	24	open	0	Unwind@6f8209e2,Unwind@6f820ad2
+6f82ac5e	2	24	open	0	Unwind@6f82ac5e,Unwind@6f82ad9e
+6f83d7a3	2	24	open	0	Unwind@6f83d7a3,Unwind@6f83d7f3
+6f83f854	2	24	open	0	Unwind@6f83f854,Unwind@6f83f904
+6f83f86c	2	24	open	0	Unwind@6f83f86c,Unwind@6f83f91c
+6f00e090	2	23	open	2	
+6f1fbe00	2	23	open	0	
+6f271f10	2	23	open	6	
+6f337220	2	23	open	6	
+6f33c200	2	23	open	0	
+6f53f1a0	2	23	open	4	
+6f6f0f50	2	23	open	4	
+6f6f1350	2	23	open	3	
+6f6f1370	2	23	open	4	
+6f6f13b0	2	23	open	2	
+6f6f1e70	2	23	open	2	
+6f6f21c0	2	23	open	3	
+6f6f2dd0	2	23	open	2	
+6f6f2e50	2	23	open	2	
+6f716950	2	23	open	2	
+6f042ea0	3	15	open	1	
+6f4484e0	3	15	open	2	
+6f6b22c0	3	15	open	8	
+6f07beb0	2	22	open	2	
+6f0b8f20	2	22	open	0	
+6f0d3720	2	22	open	1	
+6f0d7250	2	22	open	0	
+6f157c80	2	22	open	1	
+6f15c140	4	11	open	1	
+6f24f240	2	22	open	2	
+6f3da040	4	11	open	7	
+6f56d9b0	2	22	open	0	
+6f7f102b	4	11	open	0	Unwind@6f7f102b,Unwind@6f81c790,Unwind@6f835ba0,Unwind@6f8405a0
+6f7f109b	4	11	open	0	Unwind@6f7f109b,Unwind@6f7fe30b,Unwind@6f8024bb,Unwind@6f8236c0
+6f7f120b	4	11	open	0	Unwind@6f7f120b,Unwind@6f7f6750,Unwind@6f817cc6,Unwind@6f827ad6
+6f7f224b	4	11	open	0	Unwind@6f7f224b,Unwind@6f8160d0,Unwind@6f81cf26,Unwind@6f83bc90
+6f7f675b	4	11	open	0	Unwind@6f7f675b,Unwind@6f827b0d,Unwind@6f827b18,Unwind@6f841440
+6f7fa00b	4	11	open	0	Unwind@6f7fa00b,Unwind@6f80642b,Unwind@6f835fe0,Unwind@6f8367c0
+6f7fb360	4	11	open	0	Unwind@6f7fb360,Unwind@6f806ef0,Unwind@6f816f6f,Unwind@6f81f5f0
+6f7fb3bf	4	11	open	0	Unwind@6f7fb3bf,Unwind@6f7fb3ca,Unwind@6f805b06,Unwind@6f84b416
+6f815d9b	4	11	open	0	Unwind@6f815d9b,Unwind@6f818a46,Unwind@6f818b9c,Unwind@6f818c0c
+6f817cbb	4	11	open	0	Unwind@6f817cbb,Unwind@6f827ae1,Unwind@6f827aec,Unwind@6f833a20
+6f818a3b	4	11	open	0	Unwind@6f818a3b,Unwind@6f818bb2,Unwind@6f818c22,Unwind@6f821a4d
+6f818aa6	4	11	open	0	Unwind@6f818aa6,Unwind@6f818b91,Unwind@6f818bf6,Unwind@6f84bbab
+6f818b86	4	11	open	0	Unwind@6f818b86,Unwind@6f831320,Unwind@6f83ab9b,Unwind@6f83be3b
+6f820100	4	11	open	0	Unwind@6f820100,Unwind@6f820500,Unwind@6f8393d0,Unwind@6f83a0b0
+6f823258	4	11	open	0	Unwind@6f823258,Unwind@6f835f30,Unwind@6f836890,Unwind@6f842570
+6f82ac48	2	22	open	0	Unwind@6f82ac48,Unwind@6f82ad88
+6f840f2e	2	22	open	0	Unwind@6f840f2e,Unwind@6f8410be
+6f844e58	2	22	open	0	Unwind@6f844e58,Unwind@6f844e98
+6f8475b8	2	22	open	0	Unwind@6f8475b8,Unwind@6f847638
+6f848b50	2	22	open	0	Unwind@6f848b50,Unwind@6f848cc0
+6f849060	4	11	open	0	Unwind@6f849060,Unwind@6f8490a0,Unwind@6f8490d0,Unwind@6f849130
+6f07e230	2	21	open	0	
+6f124120	2	21	open	0	
+6f145e90	2	21	open	0	
+6f15a000	2	21	open	0	
+6f3327f0	2	21	open	5	
+6f4743c0	2	21	open	21	
+6f5cfff0	2	21	open	0	
+6f5ea730	2	21	open	17	
+6f6d74c0	2	21	open	5	
+6f7ebe96	3	14	open	0	Unwind@6f7ebe96,Unwind@6f831f7a,Unwind@6f831fea
+6f7f0604	3	14	open	0	Unwind@6f7f0604,Unwind@6f7f0664,Unwind@6f83d915
+6f7f0bb8	3	14	open	0	Unwind@6f7f0bb8,Unwind@6f7f15a8,Unwind@6f7f49c8
+6f7f0d38	3	14	open	0	Unwind@6f7f0d38,Unwind@6f8176f6,Unwind@6f817856
+6f7f9a96	3	14	open	0	Unwind@6f7f9a96,Unwind@6f7f9ce6,Unwind@6f8243b8
+6f7fb7c8	3	14	open	0	Unwind@6f7fb7c8,Unwind@6f7fb808,Unwind@6f823f02
+6f806153	3	14	open	0	Unwind@6f806153,Unwind@6f82e3f7,Unwind@6f83423b
+6f806918	3	14	open	0	Unwind@6f806918,Unwind@6f806958,Unwind@6f81c291
+6f81b7ec	3	14	open	0	Unwind@6f81b7ec,Unwind@6f823120,Unwind@6f844bcd
+6f81b878	3	14	open	0	Unwind@6f81b878,Unwind@6f83abf6,Unwind@6f83ac36
+6f81dfa6	3	14	open	0	Unwind@6f81dfa6,Unwind@6f81e0d6,Unwind@6f823182
+6f81dfde	3	14	open	0	Unwind@6f81dfde,Unwind@6f81e10e,Unwind@6f823190
+6f81dffa	3	14	open	0	Unwind@6f81dffa,Unwind@6f81e12a,Unwind@6f82319e
+6f81e06a	3	14	open	0	Unwind@6f81e06a,Unwind@6f81e19a,Unwind@6f8231ba
+6f823ef4	3	14	open	0	Unwind@6f823ef4,Unwind@6f84b681,Unwind@6f84b961
+6f829b31	3	14	open	0	Unwind@6f829b31,Unwind@6f839a32,Unwind@6f839bb2
+6f829b3f	3	14	open	0	Unwind@6f829b3f,Unwind@6f839a40,Unwind@6f839bc0
+6f8371fb	3	14	open	0	Unwind@6f8371fb,Unwind@6f84838e,Unwind@6f848472
+6f837608	3	14	open	0	Unwind@6f837608,Unwind@6f8399d0,Unwind@6f839b50
+6f8399de	3	14	open	0	Unwind@6f8399de,Unwind@6f839b5e,Unwind@6f83b7e0
+6f839a5c	3	14	open	0	Unwind@6f839a5c,Unwind@6f839bdc,Unwind@6f83b282
+6f83af26	3	14	open	0	Unwind@6f83af26,Unwind@6f840758,Unwind@6f840798
+6f83d430	3	14	open	0	Unwind@6f83d430,Unwind@6f83d46e,Unwind@6f83d4a0
+6f0688e0	4	10	open	0	
+6f081320	2	20	open	0	
+6f10c130	4	10	open	0	
+6f145790	2	20	open	1	
+6f157a10	2	20	open	0	
+6f16ff90	2	20	open	0	
+6f1ac890	5	8	open	4	
+6f201de0	2	20	open	2	
+6f26ec20	2	20	open	15	
+6f2cb6d0	2	20	open	2	
+6f471a40	5	8	open	10	
+6f6271d0	2	20	open	2	
+6f6d86b0	2	20	open	0	
+6f816f4c	5	8	open	0	Unwind@6f816f4c,Unwind@6f821b3e,Unwind@6f823060,Unwind@6f823068
+6f26d590	2	19	open	43	
+6f2b34a0	2	19	open	17	
+6f32cfd0	2	19	open	35	
+6f32d0f0	2	19	open	5	
+6f3da3b0	2	19	open	1	
+6f6d8820	2	19	open	0	
+6f6dad30	2	19	open	19	
+6f072460	2	18	open	0	
+6f075560	2	18	open	3	
+6f1ff8a0	2	18	open	1	
+6f44b620	2	18	open	2	
+6f47c900	2	18	open	2	
+6f501cd0	2	18	open	7	
+6f5d0030	2	18	open	0	
+6f7159b0	2	18	open	2	
+6f0de450	2	17	open	4	
+6f192570	2	17	open	0	
+6f30ab80	2	17	open	0	
+6f3c4a00	2	17	open	0	QueueDestructableAnimation,QueueUnitAnimation
+6f3c4a20	2	17	open	0	SetDestructableAnimation,SetUnitAnimation
+6f3dff80	2	17	open	2	
+6f585e50	2	17	open	2	
+6f6f0b80	2	17	open	3	
+6f6f0d90	2	17	open	2	
+6f6f0df0	2	17	open	4	
+6f6f0ef0	2	17	open	3	
+6f6f12b0	2	17	open	3	
+6f6f12d0	2	17	open	2	
+6f6f12f0	2	17	open	2	
+6f6f14f0	2	17	open	3	
+6f6f1670	2	17	open	5	
+6f14dcd0	3	11	open	0	
+6f24f1e0	3	11	open	4	
+6f26eac0	3	11	open	19	
+6f341430	3	11	open	4	
+6f5864e0	3	11	open	3	
+6f6b8150	3	11	open	6	
+6f7e99db	3	11	open	0	Unwind@6f7e99db,Unwind@6f805af0,Unwind@6f84b421
+6f7ecdeb	3	11	open	0	Unwind@6f7ecdeb,Unwind@6f80629b,Unwind@6f841fe0
+6f7f0dab	3	11	open	0	Unwind@6f7f0dab,Unwind@6f81726b,Unwind@6f84c380
+6f7f0e04	3	11	open	0	Unwind@6f7f0e04,Unwind@6f80633b,Unwind@6f836430
+6f7f0e0f	3	11	open	0	Unwind@6f7f0e0f,Unwind@6f7f0e1a,Unwind@6f8189f0
+6f7f236b	3	11	open	0	Unwind@6f7f236b,Unwind@6f7fe356,Unwind@6f8424db
+6f80247b	3	11	open	0	Unwind@6f80247b,Unwind@6f81ee00,Unwind@6f839880
+6f8061e0	3	11	open	0	Unwind@6f8061e0,Unwind@6f835ca0,Unwind@6f836180
+6f814e66	3	11	open	0	Unwind@6f814e66,Unwind@6f816f06,Unwind@6f84ba40
+6f818a90	3	11	open	0	Unwind@6f818a90,Unwind@6f81b150,Unwind@6f821a58
+6f818ab1	3	11	open	0	Unwind@6f818ab1,Unwind@6f818b16,Unwind@6f83a4e0
+6f818b21	3	11	open	0	Unwind@6f818b21,Unwind@6f818c01,Unwind@6f83749c
+6f81ce20	3	11	open	0	Unwind@6f81ce20,Unwind@6f82ba21,Unwind@6f82ba2c
+6f81ce36	3	11	open	0	Unwind@6f81ce36,Unwind@6f82ba37,Unwind@6f82ba42
+6f820cf0	3	11	open	0	Unwind@6f820cf0,Unwind@6f821a21,Unwind@6f83a290
+6f821a2c	3	11	open	0	Unwind@6f821a2c,Unwind@6f836200,Unwind@6f84bbb6
+6f821a37	3	11	open	0	Unwind@6f821a37,Unwind@6f839540,Unwind@6f83be30
+6f823276	3	11	open	0	Unwind@6f823276,Unwind@6f827af7,Unwind@6f8369d0
+6f82e5d0	3	11	open	0	Unwind@6f82e5d0,Unwind@6f836110,Unwind@6f84252b
+6f82e78b	3	11	open	0	Unwind@6f82e78b,Unwind@6f82e7ac,Unwind@6f82e7cd
+6f832020	3	11	open	0	Unwind@6f832020,Unwind@6f832130,Unwind@6f84a66b
+6f001af0	2	16	open	0	
+6f0373f0	4	8	open	4	
+6f381d40	2	16	open	3	
+6f3b3e20	2	16	open	0	GetSoundFileDuration,NewSoundEnvironment
+6f7fe390	4	8	open	0	Unwind@6f7fe390,Unwind@6f8028a0,Unwind@6f816f2c,Unwind@6f819c30
+6f069170	3	10	open	0	
+6f39f5b0	2	15	open	2	
+6f4e8370	2	15	open	44	
+6f60c8f0	2	15	open	0	
+6f650740	2	15	open	3	
+6f6508b0	2	15	open	19	
+6f6b2300	2	15	open	6	
+6f6ede70	2	15	open	2	
+6f06a720	2	14	open	0	
+6f2bb960	2	14	open	4	
+6f6c7940	2	14	open	4	
+6f6d8380	2	14	open	25	
+6f7f04e8	2	14	open	0	Unwind@6f7f04e8,Unwind@6f7f0538
+6f7f0504	2	14	open	0	Unwind@6f7f0504,Unwind@6f7f0554
+6f7f433a	2	14	open	0	Unwind@6f7f433a,Unwind@6f7f43da
+6f7fb848	2	14	open	0	Unwind@6f7fb848,Unwind@6f7fb888
+6f805928	2	14	open	0	Unwind@6f805928,Unwind@6f805968
+6f81d7e1	2	14	open	0	Unwind@6f81d7e1,Unwind@6f81e986
+6f81df98	2	14	open	0	Unwind@6f81df98,Unwind@6f81e0c8
+6f81dfb4	2	14	open	0	Unwind@6f81dfb4,Unwind@6f81e0e4
+6f81dfc2	2	14	open	0	Unwind@6f81dfc2,Unwind@6f81e0f2
+6f81dfd0	2	14	open	0	Unwind@6f81dfd0,Unwind@6f81e100
+6f81dfec	2	14	open	0	Unwind@6f81dfec,Unwind@6f81e11c
+6f81e008	2	14	open	0	Unwind@6f81e008,Unwind@6f81e138
+6f81e016	2	14	open	0	Unwind@6f81e016,Unwind@6f81e146
+6f81e024	2	14	open	0	Unwind@6f81e024,Unwind@6f81e154
+6f81e040	2	14	open	0	Unwind@6f81e040,Unwind@6f81e170
+6f81e04e	2	14	open	0	Unwind@6f81e04e,Unwind@6f81e17e
+6f81e05c	2	14	open	0	Unwind@6f81e05c,Unwind@6f81e18c
+6f81e086	2	14	open	0	Unwind@6f81e086,Unwind@6f81e1b6
+6f81e094	2	14	open	0	Unwind@6f81e094,Unwind@6f81e1c4
+6f81e478	2	14	open	0	Unwind@6f81e478,Unwind@6f821218
+6f81e8f6	2	14	open	0	Unwind@6f81e8f6,Unwind@6f81f706
+6f81e904	2	14	open	0	Unwind@6f81e904,Unwind@6f81f714
+6f81f438	2	14	open	0	Unwind@6f81f438,Unwind@6f842976
+6f820246	2	14	open	0	Unwind@6f820246,Unwind@6f83a464
+6f823ee6	2	14	open	0	Unwind@6f823ee6,Unwind@6f829b85
+6f823f2c	2	14	open	0	Unwind@6f823f2c,Unwind@6f83950a
+6f824486	2	14	open	0	Unwind@6f824486,Unwind@6f829ca7
+6f829b93	2	14	open	0	Unwind@6f829b93,Unwind@6f849030
+6f838e38	2	14	open	0	Unwind@6f838e38,Unwind@6f839d98
+6f838e46	2	14	open	0	Unwind@6f838e46,Unwind@6f839da6
+6f839a78	2	14	open	0	Unwind@6f839a78,Unwind@6f839bf8
+6f839a86	2	14	open	0	Unwind@6f839a86,Unwind@6f839c06
+6f839ab0	2	14	open	0	Unwind@6f839ab0,Unwind@6f839c30
+6f83a208	2	14	open	0	Unwind@6f83a208,Unwind@6f83af18
+6f83ddb8	2	14	open	0	Unwind@6f83ddb8,Unwind@6f83ddf8
+6f842043	2	14	open	0	Unwind@6f842043,Unwind@6f8420c3
+6f84206d	2	14	open	0	Unwind@6f84206d,Unwind@6f8420ed
+6f848364	2	14	open	0	Unwind@6f848364,Unwind@6f848448
+6f848372	2	14	open	0	Unwind@6f848372,Unwind@6f848456
+6f022980	2	13	open	0	
+6f042ec0	2	13	open	0	
+6f067860	2	13	open	0	
+6f3b3e80	2	13	open	0	EnableWeatherEffect,TerrainDeformStop
+6f4c34b0	2	13	open	13	
+6f574400	2	13	open	2	
+6f6b7f10	2	13	open	10	
+6f6d8ac0	2	13	open	12	
+6f6e3ec0	2	13	open	0	
+6f005db0	2	12	open	16	
+6f071560	2	12	open	4	
+6f09bd30	2	12	open	0	
+6f0d4ff0	2	12	open	25	
+6f1584c0	3	8	open	0	
+6f24fb20	2	12	open	5	
+6f336e00	3	8	open	3	
+6f34fd80	3	8	open	4	
+6f3f8870	3	8	open	4	
+6f602660	3	8	open	4	
+6f818520	3	8	open	0	Unwind@6f818520,Unwind@6f81d570,Unwind@6f81d5a0
+6f0812c0	2	11	open	0	
+6f0daf40	2	11	open	1	
+6f113370	2	11	open	0	
+6f144f20	2	11	open	0	
+6f145120	2	11	open	0	
+6f1456c0	2	11	open	3	
+6f145af0	2	11	open	0	
+6f145c20	2	11	open	0	
+6f28b0c0	2	11	open	0	
+6f2f3270	2	11	open	2	
+6f2f4930	2	11	open	2	
+6f34a8e0	2	11	open	1	
+6f57f630	2	11	open	2	
+6f6b8e70	2	11	open	7	
+6f7e99d0	2	11	open	0	Unwind@6f7e99d0,Unwind@6f83c170
+6f805b11	2	11	open	0	Unwind@6f805b11,Unwind@6f815d90
+6f805b1c	2	11	open	0	Unwind@6f805b1c,Unwind@6f8189fb
+6f812acb	2	11	open	0	Unwind@6f812acb,Unwind@6f818c17
+6f815fd0	2	11	open	0	Unwind@6f815fd0,Unwind@6f836140
+6f815fdb	2	11	open	0	Unwind@6f815fdb,Unwind@6f815fe6
+6f817220	2	11	open	0	Unwind@6f817220,Unwind@6f83bba0
+6f818a5c	2	11	open	0	Unwind@6f818a5c,Unwind@6f818b70
+6f818abc	2	11	open	0	Unwind@6f818abc,Unwind@6f818b2c
+6f818ad2	2	11	open	0	Unwind@6f818ad2,Unwind@6f818b00
+6f818ba7	2	11	open	0	Unwind@6f818ba7,Unwind@6f818be0
+6f819dbc	2	11	open	0	Unwind@6f819dbc,Unwind@6f819dc7
+6f819e30	2	11	open	0	Unwind@6f819e30,Unwind@6f819e46
+6f81ce4c	2	11	open	0	Unwind@6f81ce4c,Unwind@6f81ce57
+6f821a00	2	11	open	0	Unwind@6f821a00,Unwind@6f84bba0
+6f823620	2	11	open	0	Unwind@6f823620,Unwind@6f83d4d0
+6f824446	2	11	open	0	Unwind@6f824446,Unwind@6f829bf4
+6f826db9	2	11	open	0	Unwind@6f826db9,Unwind@6f84bbc1
+6f829bd8	2	11	open	0	Unwind@6f829bd8,Unwind@6f831058
+6f829bff	2	11	open	0	Unwind@6f829bff,Unwind@6f832ed0
+6f832090	2	11	open	0	Unwind@6f832090,Unwind@6f836cb0
+6f0232b0	2	10	open	2	
+6f062e50	2	10	open	0	
+6f072330	2	10	open	0	
+6f072340	2	10	open	0	
+6f0ae000	2	10	open	0	
+6f0db700	2	10	open	0	
+6f10f940	2	10	open	0	
+6f2852c0	2	10	open	2	
+6f2f3210	2	10	open	2	
+6f338960	2	10	open	4	
+6f455dd0	2	10	open	0	
+6f6b9820	2	10	open	0	
+6f6d8520	2	10	open	36	
+6f650760	2	9	open	16	
+6f6ce050	2	9	open	5	
+6f02e220	2	8	open	2	
+6f0cb7d0	2	8	open	1	
+6f34b720	2	8	open	4	
+6f3737c0	2	8	open	2	
+6f39f5c0	2	8	open	3	
+6f67db20	2	8	open	0	
+6f7f9598	2	8	open	0	Unwind@6f7f9598,Unwind@6f7f95c0
+6f81baa0	2	8	open	0	Unwind@6f81baa0,Unwind@6f832c40
+6f82ab89	2	8	open	0	Unwind@6f82ab89,Unwind@6f83f980
