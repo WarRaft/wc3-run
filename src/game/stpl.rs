@@ -107,6 +107,23 @@ pub fn clear(list: u32) -> (u32, u32) {
     (term, edx)
 }
 
+/// `clear` of a list whose links are at their objects' start
+/// (`unlink_all_0`).
+pub fn clear_0(list: u32, edx_in: u32) -> (u32, u32) {
+    let (_, mut edx) = unlink_all_0(list, edx_in);
+    let term = list + 4;
+    let prev = rd(term);
+    if prev != 0 {
+        edx = unlink_known(term, prev).1;
+    }
+    (term, edx)
+}
+
+fn clear_0_h(c: &mut Call) -> u64 {
+    let (eax, edx) = clear_0(c.ecx, c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
 fn clear_h(c: &mut Call) -> u64 {
     let (eax, edx) = clear(c.ecx);
     eax as u64 | (edx as u64) << 32
@@ -639,6 +656,23 @@ fn check_unlink_all_0(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_unlink_all_at(cpu, sites::UNLINK_ALL_0[0], true, 0x5EED_0004_2345_6789)
 }
 
+fn check_clear_0(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::CLEAR_0[0];
+    check_with(
+        cpu,
+        0x5EED_0005_2345_6789,
+        100_000,
+        |rng, base| {
+            let n = rng.next() % 9;
+            let objs = objects(rng, n);
+            build_list(base, 0x40, 0, &objs);
+            vec![base + 0x40]
+        },
+        |cpu, _, args| hook::call_this(cpu, at, args[0]),
+        |_, args| clear_0(args[0], 0).0,
+    )
+}
+
 fn check_unlink_two(cpu: &mut dyn Cpu) -> Result<usize, String> {
     let at = sites::UNLINK_TWO[0];
     check_with(
@@ -1001,6 +1035,7 @@ pub fn all() -> Vec<Replacement> {
     // push esi; push edi; mov eax, [ecx+8]
     v.extend(family("TSList_UnlinkAll0", sites::UNLINK_ALL_0, &[0x56, 0x57, 0x8B, 0x41, 0x08], 0, unlink_all_0_h, check_unlink_all_0));
     // push esi; mov esi, ecx; call (an UnlinkAll's copy: the sites checked)
+    v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]
     v.extend(family("TSLink_UnlinkTwo", sites::UNLINK_TWO, &[0x56, 0x8D, 0x41, 0x0C, 0x57, 0x8B, 0x38], 0, unlink_two_h, check_unlink_two));

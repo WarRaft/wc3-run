@@ -205,11 +205,11 @@
 6f007c60	135	open	-	-	3	1	0	1	0	0	0			FUN_6f007c60	indirect	6f003b90x156		
 6f007cf0	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f007d90	89	runtime-tree	1	129	1	1	1	0	0	0	0			FUN_6f007d90				
-6f007df0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f007df0		6f003c20x473		
+6f007df0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f007e40	60	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f007eb0	93	runtime-tree	1	66	0	1	1	0	0	0	0			FUN_6f007eb0		6f003ff0x160		
 6f007f10	318	runtime-tree	1	66	1	1	3	0	0	0	0			FUN_6f007f10		6f0040b0x156		
-6f008070	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f008070		6f003c20x473		
+6f008070	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f0080b0	40	runtime-tree	1	134	0	1	1	0	0	0	0			FUN_6f0080b0		6f0018a0x2239		
 6f008130	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f008130		6f0043f0x157		
 6f008220	40	runtime-tree	5	324	0	1	1	0	0	0	0			FUN_6f008220		6f0018a0x2239		
@@ -28906,7 +28906,7 @@
 6f2d8e50	201	open	-	-	1	4	0	1	2	1	0			FUN_6f2d8e50	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2d8f20	634	open	-	-	1	24	0	3	3	1	0			FUN_6f2d8f20	indirect,Storm#504,Storm#575,MSVCR80!atol			
 6f2d91a0	129	open	-	-	1	2	0	0	0	0	0			FUN_6f2d91a0	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f2d9250	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f2d9250		6f003c20x473		
+6f2d9250	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f2d9290	18	runtime-tree	6	491	0	2	0	0	0	0	0			FUN_6f2d9290		6f001e30x1075		
 6f2d92b0	135	open	-	-	1	4	0	2	0	0	0			FUN_6f2d92b0	indirect			
 6f2d9350	79	open	-	-	1	1	0	0	2	1	0			FUN_6f2d9350	indirect	6f2d9350x12		
@@ -28922,7 +28922,7 @@
 6f2d9710	159	open	-	-	2	6	0	0	0	0	0			FUN_6f2d9710	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2d97b0	209	open	-	-	1	4	0	1	0	0	0			FUN_6f2d97b0	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2d9890	204	open	-	-	2	5	0	0	0	0	0			FUN_6f2d9890	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f2d9960	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f2d9960		6f003c20x473		
+6f2d9960	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f2d99a0	138	open	-	-	2	2	1	0	2	1	0			FUN_6f2d99a0	indirect	6f2d99a0x8		
 6f2d9a30	18	runtime-tree	6	459	0	2	0	0	0	0	0			FUN_6f2d9a30		6f001e30x1075		
 6f2d9a50	120	open	-	-	0	6	0	0	1	0	0			FUN_6f2d9a50	indirect	6f063980x424		
@@ -28967,17 +28967,17 @@
 6f2dbee0	124	open	-	-	0	7	0	0	0	0	0			FUN_6f2dbee0	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2dc000	5	runtime-tree	4	86	1	1	0	0	0	0	0			thunk_FUN_6f4b3770			EXIT	
 6f2dc040	8	leaf	0	0	2	0	0	0	0	1	0			FUN_6f2dc040				mov eax,[ecx];mov [#],eax;ret
-6f2dc050	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DebugBreak				ret
-6f2dc060	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DisplayText				ret
-6f2dc070	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DisplayTextI				ret
-6f2dc080	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DisplayTextII				ret
-6f2dc090	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DisplayTextIII				ret
-6f2dc0a0	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DebugS				ret
-6f2dc0b0	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DebugFI				ret
-6f2dc0c0	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	DebugUnitID				ret
-6f2dc0d0	3	pure-leaf	0	0	0	0	0	0	0	0	0		native	DoAiScriptDebug				xor eax,eax;ret
+6f2dc050	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DebugBreak				ret
+6f2dc060	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DisplayText				ret
+6f2dc070	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DisplayTextI				ret
+6f2dc080	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DisplayTextII				ret
+6f2dc090	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DisplayTextIII				ret
+6f2dc0a0	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DebugS				ret
+6f2dc0b0	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DebugFI				ret
+6f2dc0c0	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DebugUnitID				ret
+6f2dc0d0	3	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DoAiScriptDebug				xor eax,eax;ret
 6f2dc0f0	37	open	-	-	0	1	0	0	1	1	0		native	CreepsOnMap	indirect			
-6f2dc150	3	pure-leaf	0	0	0	0	0	0	0	0	0		native	GetEnemyPower				xor eax,eax;ret
+6f2dc150	3	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	GetEnemyPower				xor eax,eax;ret
 6f2dc160	51	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f2dc160			REGISTER	
 6f2dc1f0	29	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f2dc1f0				
 6f2dc210	1003	pure-tree	1	29	3	1	0	0	0	0	0			FUN_6f2dc210				
@@ -29356,7 +29356,7 @@
 6f2ec120	193	open	-	-	1	6	0	0	1	0	0			FUN_6f2ec120	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574			
 6f2ec1f0	79	open	-	-	1	1	0	0	2	1	0			FUN_6f2ec1f0	indirect	6f2d9350x12		
 6f2ec240	131	open	-	-	5	0	0	1	2	1	0			FUN_6f2ec240	indirect	6f2d93a0x12		
-6f2ec2d0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f2ec2d0		6f003c20x473		
+6f2ec2d0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f2ec310	244	open	-	-	9	6	0	5	0	0	0			FUN_6f2ec310	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2ec410	265	open	-	-	11	6	0	1	2	0	0			FUN_6f2ec410	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2ec520	325	open	-	-	1	11	0	3	1	0	0			FUN_6f2ec520	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -30320,7 +30320,7 @@
 6f319c80	87	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f319c80		6f319c20x3		
 6f319ce0	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f319d20	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
-6f319d60	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f319d60		6f003c20x473		
+6f319d60	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f319e70	60	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f319eb0	79	open	-	-	1	1	0	0	2	1	0			FUN_6f319eb0	indirect	6f2d9350x12		
 6f319f40	131	open	-	-	4	0	0	1	2	1	0			FUN_6f319f40	indirect	6f2d93a0x12		
@@ -32223,9 +32223,9 @@
 6f366940	110	runtime-tree	1	136	2	1	1	0	0	0	4			FUN_6f366940				
 6f3669d0	20	open	-	-	0	1	0	0	0	0	0			FUN_6f3669d0	indirect	6f0049b0x229		
 6f3669f0	173	open	-	-	3	3	0	0	2	1	0			FUN_6f3669f0	indirect			
-6f366ae0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f366ae0		6f003c20x473		
+6f366ae0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f366b20	628	open	-	-	1	14	0	0	2	1	0			FUN_6f366b20	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError			
-6f366da0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f366da0		6f003c20x473		
+6f366da0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f366df0	86	open	-	-	0	2	0	0	0	0	0			FUN_6f366df0	indirect	6f2fbc80x7		
 6f366e50	86	open	-	-	1	2	0	0	0	0	0			FUN_6f366e50	indirect	6f2fbc80x7		
 6f366eb0	86	open	-	-	2	2	0	0	0	0	0			FUN_6f366eb0	indirect	6f2fbc80x7		
@@ -33864,8 +33864,8 @@
 6f3b3790	50	open	-	-	0	3	0	0	0	0	0		native	SetDayNightModels	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3b37d0	60	open	-	-	0	3	0	0	0	0	0		native	SetSkyModel	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3b3810	37	open	-	-	0	2	0	0	0	0	2		native	ShowInterface	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f3b3840	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	SetTerrainFog				ret
-6f3b3850	1	pure-leaf	0	0	0	0	0	0	0	0	0		native	SetUnitFog				ret
+6f3b3840	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	SetTerrainFog				ret
+6f3b3850	1	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	SetUnitFog				ret
 6f3b3860	26	open	-	-	0	2	0	0	0	0	0		native	ResetTerrainFog	indirect,MSVCR80!atol,Storm#574,Storm#252		EXIT	
 6f3b3880	31	open	-	-	0	2	0	0	0	0	0		native	EnableUserControl	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3b38a0	25	open	-	-	0	1	0	0	0	0	0		native	EnableUserUI	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -34260,9 +34260,9 @@
 6f3baf60	13	leaf	0	0	0	0	0	0	1	0	0		native,replaced	GetCreatureDensity				mov eax,[#];mov ecx,[eax+#];movzx eax,byte ptr [ecx+#];ret
 6f3baf70	27	tree	1	41	0	1	0	0	1	0	0		native	DefineStartLocation				
 6f3baf90	36	runtime-tree	4	323	0	1	0	0	1	0	0		native	SetStartLocPrioCount				
-6f3bafc0	60	tree	1	37	0	1	0	0	1	0	0		native	SetStartLocPrio				
-6f3bb000	39	tree	1	24	0	1	0	0	1	0	0		native	GetStartLocPrioSlot		6f3bb000x2		
-6f3bb030	39	tree	1	25	0	1	0	0	1	0	0		native	GetStartLocPrio		6f3bb000x2		
+6f3bafc0	60	tree	1	37	0	1	0	0	1	0	0		native,replaced	SetStartLocPrio				
+6f3bb000	39	tree	1	24	0	1	0	0	1	0	0		native,replaced	GetStartLocPrioSlot		6f3bb000x2		
+6f3bb030	39	tree	1	25	0	1	0	0	1	0	0		native,replaced	GetStartLocPrio		6f3bb000x2		
 6f3bb060	31	leaf	0	0	0	0	0	0	1	0	0		native,replaced	GetStartLocationX				
 6f3bb080	28	leaf	0	0	0	0	0	0	1	0	0		native,replaced	GetStartLocationY				
 6f3bb0a0	157	open	-	-	0	4	0	1	3	1	0		native	Condition	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f3bb0a0x2		
@@ -36034,7 +36034,7 @@
 6f3ed4e0	70	runtime-tree	2	189	1	2	0	0	0	0	0			FUN_6f3ed4e0		6f00aae0x33		
 6f3ed530	20	open	-	-	0	1	0	0	0	0	0			FUN_6f3ed530	indirect	6f0049b0x229		
 6f3ed550	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3ed550	indirect	6f001e30x1075		
-6f3ed5b0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f3ed5b0		6f003c20x473		
+6f3ed5b0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f3ed5f0	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3ed5f0	indirect	6f001e30x1075		
 6f3ed620	20	open	-	-	0	1	0	0	0	0	0			FUN_6f3ed620	indirect	6f0049b0x229		
 6f3ed640	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3ed640	indirect	6f001e30x1075		
@@ -36080,8 +36080,8 @@
 6f3eeaf0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f3eeaf0	indirect	6f0018a0x2239		
 6f3eeb20	64	open	-	-	0	1	1	0	0	0	0			FUN_6f3eeb20	indirect	6f3eeb20x2		
 6f3eeb60	64	open	-	-	0	1	1	0	0	0	0			FUN_6f3eeb60	indirect	6f3eeb20x2		
-6f3eeba0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f3eeba0		6f003c20x473		
-6f3eebe0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f3eebe0		6f003c20x473		
+6f3eeba0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
+6f3eebe0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f3eec20	126	runtime-tree	1	107	2	1	3	0	0	0	0			FUN_6f3eec20				
 6f3ef000	160	open	-	-	1	4	1	0	1	0	0			FUN_6f3ef000	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f3a6490x3		
 6f3ef0a0	159	open	-	-	1	5	1	0	1	0	0			FUN_6f3ef0a0	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -36122,7 +36122,7 @@
 6f3f0160	243	open	-	-	0	7	1	0	2	1	0	War3/Source/Game/CMultiboardWar3.cpp		FUN_6f3f0160	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f3f0260	381	open	-	-	0	17	0	1	0	0	4			FUN_6f3f0260	indirect,MSVCR80!atol,Storm#574,Storm#252		EXIT	
 6f3f03e0	40	runtime-tree	1	86	0	1	1	0	0	0	0			FUN_6f3f03e0		6f0018a0x2239		
-6f3f0430	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f3f0430		6f003c20x473		
+6f3f0430	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f3f0470	12	open	-	-	0	2	0	0	0	0	0			FUN_6f3f0470	indirect	6f00da30x9	EXIT	call #;mov ecx,eax;jmp #
 6f3f0480	44	tree	2	120	0	1	0	0	0	0	0			FUN_6f3f0480				
 6f3f04c0	60	open	-	-	3	1	0	0	0	0	0			FUN_6f3f04c0	indirect	6f02c920x33		
@@ -36154,7 +36154,7 @@
 6f3f1040	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3f1040	indirect	6f001e30x1075		
 6f3f1060	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3f1060	indirect	6f001e30x1075		
 6f3f1080	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3f1080	indirect	6f001e30x1075		
-6f3f10a0	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f3f10a0		6f003c20x473		
+6f3f10a0	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f3f10f0	61	open	-	-	0	1	0	1	0	0	0			FUN_6f3f10f0	indirect	6f291a60x45		
 6f3f1130	138	open	-	-	2	2	1	0	2	1	0			FUN_6f3f1130	indirect	6f2d9dc0x4		
 6f3f11c0	120	open	-	-	0	6	0	0	1	0	0			FUN_6f3f11c0	indirect	6f063980x424		
@@ -37855,7 +37855,7 @@
 6f4201d0	420	open	-	-	0	1	0	7	2	1	0	~CSelectionWar3.cpp		FUN_6f4201d0	indirect	6f2cc720x3		
 6f420380	186	open	-	-	3	7	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420380	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f420440	126	open	-	-	4	4	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420440	indirect			
-6f4204c0	60	pure-tree	1	61	3	1	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f4204c0		6f003c20x473		
+6f4204c0	60	pure-tree	1	61	3	1	0	0	0	0	0	~CSelectionWar3.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f420500	73	runtime-tree	2	182	0	2	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420500		6f09ea40x64		
 6f420570	47	runtime-tree	0	0	0	0	1	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420570		6f0075c0x152		
 6f4205a0	79	open	-	-	1	1	0	0	2	1	0	~CSelectionWar3.cpp		FUN_6f4205a0	indirect	6f2d9350x12		
@@ -38674,7 +38674,7 @@
 6f439010	130	open	-	-	0	3	0	1	0	0	0			FUN_6f439010	indirect			
 6f4390a0	190	open	-	-	0	2	1	1	1	1	0			FUN_6f4390a0	indirect			
 6f439160	40	open	-	-	0	1	1	0	0	0	0			FUN_6f439160	indirect	6f0018a0x2239		
-6f439190	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f439190		6f003c20x473		
+6f439190	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f4391d0	108	open	-	-	1	3	0	1	0	0	0			FUN_6f4391d0	indirect	6f05f2b0x33		
 6f439240	108	open	-	-	1	3	0	1	0	0	0			FUN_6f439240	indirect	6f05f2b0x33		
 6f4392b0	108	open	-	-	1	3	0	1	0	0	0			FUN_6f4392b0	indirect	6f05f2b0x33		
@@ -39052,7 +39052,7 @@
 6f4459f0	329	open	-	-	0	6	1	3	1	1	0			FUN_6f4459f0	indirect			
 6f445b40	20	open	-	-	0	1	0	0	0	0	0			FUN_6f445b40	indirect	6f0049b0x229		
 6f445b60	18	open	-	-	0	2	0	0	0	0	0			FUN_6f445b60	indirect	6f001e30x1075		
-6f445b80	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f445b80		6f003c20x473		
+6f445b80	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f445bc0	18	open	-	-	0	2	0	0	0	0	0			FUN_6f445bc0	indirect	6f001e30x1075		
 6f445be0	79	open	-	-	1	1	0	0	2	1	0			FUN_6f445be0	indirect	6f2d9350x12		
 6f445c30	79	open	-	-	1	1	0	0	2	1	0			FUN_6f445c30	indirect	6f2d9350x12		
@@ -39060,8 +39060,8 @@
 6f445cd0	131	open	-	-	8	0	0	1	2	1	0			FUN_6f445cd0	indirect	6f2d93a0x12		
 6f445d60	131	open	-	-	3	0	0	1	2	1	0			FUN_6f445d60	indirect	6f2d93a0x12		
 6f445df0	131	open	-	-	4	0	0	1	2	1	0			FUN_6f445df0	indirect	6f2d93a0x12		
-6f445e80	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f445e80		6f003c20x473		
-6f445ec0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f445ec0		6f003c20x473		
+6f445e80	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
+6f445ec0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f445f00	108	open	-	-	2	3	0	1	0	0	0			FUN_6f445f00	indirect	6f05f2b0x33		
 6f445f70	108	open	-	-	1	3	0	1	0	0	0			FUN_6f445f70	indirect	6f05f2b0x33		
 6f445fe0	29	open	-	-	0	2	0	0	0	0	0			FUN_6f445fe0	indirect	6f03e660x10		
@@ -39247,8 +39247,8 @@
 6f44d9b0	32	open	-	-	4	3	0	0	0	0	0			FUN_6f44d9b0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			
 6f44da70	40	open	-	-	0	1	1	0	0	0	0			FUN_6f44da70	indirect	6f0018a0x2239		
 6f44daa0	97	runtime-tree	2	182	1	2	0	0	0	0	0			FUN_6f44daa0				
-6f44db40	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f44db40		6f003c20x473		
-6f44db80	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f44db80		6f003c20x473		
+6f44db40	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
+6f44db80	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f44dbe0	228	open	-	-	2	4	0	0	2	1	0			FUN_6f44dbe0	indirect			
 6f44dd00	40	runtime-tree	1	134	0	1	1	0	0	0	0			FUN_6f44dd00		6f0018a0x2239		
 6f44dd30	60	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
@@ -42679,7 +42679,7 @@
 6f4cb930	28	leaf	0	0	1	0	0	0	0	2	0	~SysMessage.cpp		FUN_6f4cb930				
 6f4cb950	31	leaf	0	0	1	0	0	0	0	3	0	~SysMessage.cpp		FUN_6f4cb950				
 6f4cbc60	61	pure-leaf	0	0	1	0	0	0	0	0	0	~SysMessage.cpp	replaced	TSList_UnlinkAll0		6f007c20x68		
-6f4cbcf0	60	pure-tree	1	61	0	1	0	0	0	0	0	~SysMessage.cpp		FUN_6f4cbcf0		6f003c20x473		
+6f4cbcf0	60	pure-tree	1	61	0	1	0	0	0	0	0	~SysMessage.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f4cbd50	74	runtime-tree	0	0	0	0	1	0	0	0	0	SysMessage.cpp		FUN_6f4cbd50				
 6f4cbe00	100	runtime-tree	0	0	0	0	1	0	0	0	0	SysMessage.cpp		FUN_6f4cbe00				
 6f4cbe70	100	runtime-tree	0	0	4	0	1	0	0	0	0	SysMessage.cpp		FUN_6f4cbe70				
@@ -42762,7 +42762,7 @@
 6f4cf430	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f4cf4d0	84	open	-	-	2	1	1	0	1	1	0			FUN_6f4cf4d0	MSVCR80!_vsnprintf			
 6f4cf530	410	open	-	-	1	2	1	0	0	0	0			FUN_6f4cf530	Storm#569,MSVCR80!_vsnprintf			
-6f4cf750	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f4cf750		6f003c20x473		
+6f4cf750	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f4cf7b0	78	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4cf7b0		6f36ca10x29		
 6f4cf800	135	open	-	-	3	1	0	1	0	0	0			FUN_6f4cf800	indirect	6f003b90x156		
 6f4cf8d0	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
@@ -42987,7 +42987,7 @@
 6f4d6570	419	runtime-tree	6	661	4	6	0	0	0	0	0			FUN_6f4d6570				
 6f4d6720	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
 6f4d6760	86	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f4d6760				
-6f4d67c0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f4d67c0		6f003c20x473		
+6f4d67c0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f4d6830	72	pure-leaf	0	0	0	0	0	0	0	0	12			FUN_6f4d6830				
 6f4d6880	76	open	-	-	0	0	0	2	0	0	2			FUN_6f4d6880	indirect			
 6f4d68d0	62	open	-	-	0	0	0	1	0	0	2			FUN_6f4d68d0	indirect			
@@ -43013,7 +43013,7 @@
 6f4d7020	89	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4d7020		6f4d5c80x36		
 6f4d7080	124	open	-	-	3	1	0	0	2	1	0			FUN_6f4d7080	indirect	6f4d7080x4		
 6f4d7120	8	runtime-tree	1	86	1	1	0	0	0	0	0			FUN_6f4d7120		6f4c3e80x5	EXIT	add ecx,#;jmp #
-6f4d7150	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f4d7150		6f003c20x473		
+6f4d7150	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f4d7190	171	open	-	-	2	2	1	0	1	0	0			FUN_6f4d7190	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f4d7240	301	open	-	-	1	5	1	0	2	1	0			FUN_6f4d7240	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f4d7370	272	open	-	-	5	4	1	1	2	1	0			FUN_6f4d7370	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -43988,7 +43988,7 @@
 6f4fd010	104	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4fd010		6f4fb700x3		
 6f4fd080	40	runtime-tree	1	224	0	1	1	0	0	0	0			FUN_6f4fd080		6f0018a0x2239		
 6f4fd0b0	99	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f4fd0b0		6f4fbb80x2		
-6f4fd120	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f4fd120		6f003c20x473		
+6f4fd120	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f4fd160	399	runtime-tree	4	557	2	2	0	0	0	0	41			FUN_6f4fd160				
 6f4fd310	187	runtime-tree	4	448	2	3	0	0	0	0	9			FUN_6f4fd310				
 6f4fd3d0	71	open	-	-	1	4	0	0	1	0	0			FUN_6f4fd3d0	indirect			
@@ -45376,7 +45376,7 @@
 6f534fd0	61	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
 6f535050	954	open	-	-	2	7	1	3	2	1	0			FUN_6f535050	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f535410	165	open	-	-	2	3	1	2	2	1	0			FUN_6f535410	indirect,KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!InterlockedCompareExchange			
-6f5354e0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f5354e0		6f003c20x473		
+6f5354e0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f5355a0	78	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5355a0		6f36ca10x29		
 6f535660	371	open	-	-	2	6	1	0	2	1	0	NetGameStore.cpp		FUN_6f535660	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f5357f0	28	open	-	-	3	2	0	0	0	0	0	~NetGameStore.cpp		FUN_6f5357f0	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
@@ -46064,7 +46064,7 @@
 6f5496f0	155	open	-	-	5	3	0	0	0	0	0			FUN_6f5496f0	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f549790	826	open	-	-	1	24	1	1	3	1	7			FUN_6f549790	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f549af0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f549af0		6f0075c0x152		
-6f549b20	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f549b20		6f003c20x473		
+6f549b20	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f549b80	103	open	-	-	1	1	0	1	0	0	0			FUN_6f549b80	indirect,KERNEL32!InterlockedCompareExchange			
 6f549bf0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f549bf0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!InterlockedCompareExchange	6f0018a0x2239		
 6f549c20	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
@@ -46092,7 +46092,7 @@
 6f54af70	40	runtime-tree	1	77	0	1	1	0	0	0	0			FUN_6f54af70		6f0018a0x2239		
 6f54afa0	82	runtime-tree	0	0	12	0	1	0	0	0	0			FUN_6f54afa0		6f54afa0x2		
 6f54b000	55	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f54b000				
-6f54b040	60	pure-tree	1	61	3	1	0	0	0	0	0			FUN_6f54b040		6f003c20x473		
+6f54b040	60	pure-tree	1	61	3	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f54b080	160	open	-	-	2	3	1	0	1	0	0			FUN_6f54b080	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f54b1a0	135	open	-	-	4	1	0	1	0	0	0			FUN_6f54b1a0	indirect	6f003b90x156		
 6f54b230	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
@@ -46842,7 +46842,7 @@
 6f569450	26	open	-	-	0	1	0	0	0	0	0			FUN_6f569450	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f347c60x2		
 6f569630	36	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f569630				
 6f5696b0	62	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5696b0				
-6f5696f0	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f5696f0		6f003c20x473		
+6f5696f0	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f569730	73	runtime-tree	2	182	0	2	0	0	0	0	0			FUN_6f569730		6f09ea40x64		
 6f5697a0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5697a0		6f0075c0x152		
 6f5697d0	73	runtime-tree	2	182	0	2	0	0	0	0	0			FUN_6f5697d0		6f09ea40x64		
@@ -48264,17 +48264,17 @@
 6f59ca50	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f595b80	indirect,Storm#574,Storm#252,Storm#266			
 6f59ca60	582	open	-	-	1	25	1	1	1	0	12			FUN_6f59ca60	indirect,Storm#252,Storm#293,Storm#574			
 6f59ccb0	340	open	-	-	0	10	1	0	0	0	15			FUN_6f59ccb0	KERNEL32!GetTickCount,indirect,MSS32!_AIL_set_3D_position@16,MSS32!_AIL_set_3D_orientation@28			
-6f59cf10	60	pure-tree	1	61	8	1	0	0	0	0	0			FUN_6f59cf10		6f003c20x473		
-6f59cf50	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f59cf50		6f003c20x473		
+6f59cf10	60	pure-tree	1	61	8	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
+6f59cf50	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f59cf90	63	runtime-tree	1	80	6	1	1	0	0	0	0			FUN_6f59cf90				
-6f59cfd0	60	pure-tree	1	61	4	1	0	0	0	0	0			FUN_6f59cfd0		6f003c20x473		
+6f59cfd0	60	pure-tree	1	61	4	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f59d060	628	open	-	-	1	14	0	0	2	1	0			FUN_6f59d060	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!DeleteFileA			
 6f59d2e0	628	open	-	-	1	14	0	0	2	1	0			FUN_6f59d2e0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!DeleteFileA			
 6f59d560	628	open	-	-	1	14	0	0	2	1	0			FUN_6f59d560	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!DeleteFileA			
 6f59d7e0	628	open	-	-	1	14	0	0	2	1	0			FUN_6f59d7e0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!DeleteFileA	6f59d7e0x2		
 6f59da60	628	open	-	-	1	14	0	0	2	1	0			FUN_6f59da60	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!DeleteFileA	6f59d7e0x2		
 6f59dce0	628	open	-	-	1	14	0	0	2	1	0			FUN_6f59dce0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!DeleteFileA			
-6f59dfb0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f59dfb0		6f003c20x473		
+6f59dfb0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f59e020	40	open	-	-	0	1	1	0	0	0	0			FUN_6f59e020	indirect	6f0018a0x2239		
 6f59e160	134	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f59e160		6f007b90x78		
 6f59e1f0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f59e1f0		6f0075c0x152		
@@ -49009,7 +49009,7 @@
 6f5c8230	93	runtime-tree	1	66	0	1	1	0	0	0	0	~FrameDef.cpp		FUN_6f5c8230		6f003ff0x160		
 6f5c8320	40	runtime-tree	1	134	0	1	1	0	0	0	0	~FrameDef.cpp		FUN_6f5c8320			EXIT	
 6f5c8350	96	runtime-tree	0	0	1	0	1	0	0	0	0	~FrameDef.cpp		FUN_6f5c8350				
-6f5c83b0	60	pure-tree	1	61	0	1	0	0	0	0	0	~FrameDef.cpp		FUN_6f5c83b0		6f003c20x473		
+6f5c83b0	60	pure-tree	1	61	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f5c83f0	67	runtime-tree	1	134	0	1	1	0	0	0	0	~FrameDef.cpp		FUN_6f5c83f0				
 6f5c8440	60	pure-tree	1	66	1	1	0	0	0	0	0	~FrameDef.cpp	replaced	TSList_Clear		6f003c20x473		
 6f5c8480	40	runtime-tree	1	96	0	1	1	0	0	0	0	~FrameDef.cpp		FUN_6f5c8480		6f0018a0x2239		
@@ -49473,7 +49473,7 @@
 6f5dc870	77	open	-	-	2	3	0	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dc870	MSVCR80!_vsnprintf,Storm#503,indirect,KERNEL32!GetCurrentProcess			
 6f5dc8c0	911	open	-	-	0	7	0	0	0	0	54	~Handlers/FrameHandlers.cpp		FUN_6f5dc8c0	indirect,MSVCR80!strtol,Storm#574,Storm#575			
 6f5dccc0	174	open	-	-	1	5	0	0	0	0	10	~Handlers/FrameHandlers.cpp		FUN_6f5dccc0	Storm#503,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f5dcdb0	60	pure-tree	1	61	1	1	0	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dcdb0		6f003c20x473		
+6f5dcdb0	60	pure-tree	1	61	1	1	0	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f5dcea0	73	runtime-tree	2	182	0	2	0	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dcea0		6f09ea40x64		
 6f5dcef0	47	runtime-tree	0	0	0	0	1	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dcef0		6f0075c0x152		
 6f5dcf30	73	runtime-tree	2	182	0	2	0	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dcf30		6f09ea40x64		
@@ -50254,7 +50254,7 @@
 6f5fde70	74	open	-	-	0	1	0	1	1	0	0	~CLayer.cpp		FUN_6f5fde70	indirect			
 6f5fdec0	87	open	-	-	37	1	0	1	0	0	0	~CLayer.cpp		FUN_6f5fdec0	indirect			
 6f5fdf20	49	open	-	-	2	1	0	1	0	0	0	~CLayer.cpp		FUN_6f5fdf20	indirect			
-6f5fdf60	60	pure-tree	1	61	0	1	0	0	0	0	0	~CLayer.cpp		FUN_6f5fdf60		6f003c20x473		
+6f5fdf60	60	pure-tree	1	61	0	1	0	0	0	0	0	~CLayer.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f5fdfa0	61	open	-	-	0	1	0	1	0	0	0	~CLayer.cpp		FUN_6f5fdfa0	indirect	6f291a60x45		
 6f5fdfe0	78	runtime-tree	0	0	0	0	1	0	0	0	0	~CLayer.cpp		FUN_6f5fdfe0		6f36ca10x29		
 6f5fe030	60	pure-tree	1	66	1	1	0	0	0	0	0	~CLayer.cpp	replaced	TSList_Clear		6f003c20x473		
@@ -50546,8 +50546,8 @@
 6f607830	124	open	-	-	4	1	0	0	2	1	0	~CFrame.cpp		FUN_6f607830	indirect	6f4d7080x4		
 6f6078b0	124	open	-	-	3	1	0	0	2	1	0	~CFrame.cpp		FUN_6f6078b0	indirect	6f4d7080x4		
 6f607930	124	open	-	-	3	1	0	1	0	0	14	~CFrame.cpp		FUN_6f607930	indirect			
-6f6079b0	60	pure-tree	1	61	2	1	0	0	0	0	0	~CFrame.cpp		FUN_6f6079b0		6f003c20x473		
-6f6079f0	60	pure-tree	1	61	2	1	0	0	0	0	0	~CFrame.cpp		FUN_6f6079f0		6f003c20x473		
+6f6079b0	60	pure-tree	1	61	2	1	0	0	0	0	0	~CFrame.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f6079f0	60	pure-tree	1	61	2	1	0	0	0	0	0	~CFrame.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f607a30	40	open	-	-	0	1	1	0	0	0	0	~CFrame.cpp		FUN_6f607a30	indirect	6f0018a0x2239		
 6f607a60	40	open	-	-	0	1	1	0	0	0	0	~CFrame.cpp		FUN_6f607a60	indirect	6f0018a0x2239		
 6f607ab0	38	open	-	-	0	1	1	0	0	0	0	~CFrame.cpp		FUN_6f607ab0	indirect	6f2dae30x28		
@@ -50589,10 +50589,10 @@
 6f608c50	24	pure-tree	1	45	5	1	0	0	0	0	0	~CSimpleFrame.cpp		FUN_6f608c50			EXIT	
 6f608fb0	61	pure-leaf	0	0	4	0	0	0	0	0	0	~CSimpleFrame.cpp	replaced	TSList_UnlinkAll0		6f007c20x68		
 6f608ff0	61	pure-leaf	0	0	3	0	0	0	0	0	0	~CSimpleFrame.cpp	replaced	TSList_UnlinkAll0		6f007c20x68		
-6f6090d0	60	pure-tree	1	61	0	1	0	0	0	0	0	~CSimpleFrame.cpp		FUN_6f6090d0		6f003c20x473		
-6f609110	60	pure-tree	1	61	0	1	0	0	0	0	0	~CSimpleFrame.cpp		FUN_6f609110		6f003c20x473		
-6f609210	60	pure-tree	1	61	2	1	0	0	0	0	0	~CSimpleFrame.cpp		FUN_6f609210		6f003c20x473		
-6f609270	60	pure-tree	1	61	6	1	0	0	0	0	0	~CSimpleFrame.cpp		FUN_6f609270		6f003c20x473		
+6f6090d0	60	pure-tree	1	61	0	1	0	0	0	0	0	~CSimpleFrame.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f609110	60	pure-tree	1	61	0	1	0	0	0	0	0	~CSimpleFrame.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f609210	60	pure-tree	1	61	2	1	0	0	0	0	0	~CSimpleFrame.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f609270	60	pure-tree	1	61	6	1	0	0	0	0	0	~CSimpleFrame.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f609310	78	runtime-tree	0	0	0	0	1	0	0	0	0	~CSimpleFrame.cpp		FUN_6f609310		6f36ca10x29		
 6f609360	78	runtime-tree	0	0	0	0	1	0	0	0	0	~CSimpleFrame.cpp		FUN_6f609360		6f36ca10x29		
 6f6094f0	134	runtime-tree	1	155	1	1	0	0	1	0	0	~CSimpleFrame.cpp		FUN_6f6094f0				
@@ -50999,7 +50999,7 @@
 6f616e30	19	open	-	-	1	0	0	1	0	0	0		replaced	TRefCnt_Release	indirect	6f0101c0x2065		
 6f617100	61	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
 6f617150	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
-6f617190	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f617190		6f003c20x473		
+6f617190	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f6171d0	128	tree	1	24	1	1	0	0	2	1	0			FUN_6f6171d0				
 6f617250	162	open	-	-	3	0	0	2	2	1	0			FUN_6f617250	indirect			
 6f617300	32	pure-leaf	0	0	25	0	0	0	0	0	0		replaced	TSList_Init				
@@ -51331,7 +51331,7 @@
 6f6259e0	43	open	-	-	0	2	0	0	0	0	0			FUN_6f6259e0	indirect		EXIT	
 6f625a60	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
 6f625aa0	61	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
-6f625ae0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f625ae0		6f003c20x473		
+6f625ae0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f625b30	131	open	-	-	4	0	0	1	2	1	0			FUN_6f625b30	indirect	6f2d93a0x12		
 6f625c10	40	open	-	-	0	1	1	0	0	0	0			FUN_6f625c10	indirect	6f0018a0x2239		
 6f625c40	38	open	-	-	0	1	1	0	0	0	0			FUN_6f625c40	indirect	6f2dae30x28		
@@ -51612,7 +51612,7 @@
 6f62e4b0	69	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f62e4b0		6f4c6e00x6		
 6f62e5b0	709	open	-	-	1	11	2	0	8	7	0	EvtSched.cpp		FUN_6f62e5b0	KERNEL32!GetSystemInfo,KERNEL32!WaitForMultipleObjects,KERNEL32!SetEvent,MSVCR80!_beginthreadex			
 6f62e880	297	open	-	-	1	4	0	0	0	0	0	~EvtSched.cpp		FUN_6f62e880	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ResetEvent,KERNEL32!Sleep	6f62e880x2		
-6f62e9b0	60	pure-tree	1	61	0	1	0	0	0	0	0	~EvtSched.cpp		FUN_6f62e9b0		6f003c20x473		
+6f62e9b0	60	pure-tree	1	61	0	1	0	0	0	0	0	~EvtSched.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f62ea20	156	open	-	-	4	2	0	1	0	0	0	~EvtSched.cpp		FUN_6f62ea20	indirect			
 6f62eac0	275	open	-	-	11	2	0	2	0	0	0	~EvtSched.cpp		FUN_6f62eac0	indirect			
 6f62ec00	49	runtime-tree	0	0	2	0	1	0	0	0	0	~EvtSched.cpp		FUN_6f62ec00		6f62ec00x2		
@@ -52460,9 +52460,9 @@
 6f65bf00	185	open	-	-	1	2	1	0	2	1	0	~NetProvider.cpp		FUN_6f65bf00	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f65bfc0	185	open	-	-	1	2	1	0	2	1	0	~NetProvider.cpp		FUN_6f65bfc0	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f65c080	225	open	-	-	1	3	2	0	2	1	0	~NetProvider.cpp		FUN_6f65c080	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f65c190	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetProvider.cpp		FUN_6f65c190		6f003c20x473		
-6f65c1d0	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetProvider.cpp		FUN_6f65c1d0		6f003c20x473		
-6f65c210	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetProvider.cpp		FUN_6f65c210		6f003c20x473		
+6f65c190	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetProvider.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f65c1d0	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetProvider.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f65c210	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetProvider.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f65c2f0	89	runtime-tree	0	0	0	0	1	0	0	0	0	~NetProvider.cpp		FUN_6f65c2f0		6f4d5c80x36		
 6f65c390	78	runtime-tree	0	0	0	0	1	0	0	0	0	~NetProvider.cpp		FUN_6f65c390		6f36ca10x29		
 6f65c3e0	100	runtime-tree	0	0	0	0	1	0	0	0	0	~NetProvider.cpp		FUN_6f65c3e0				
@@ -52594,7 +52594,7 @@
 6f661060	100	open	-	-	0	5	0	0	2	1	0			FUN_6f661060	indirect,KERNEL32!WaitForSingleObject,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount			
 6f6610d0	51	open	-	-	0	2	0	0	0	0	0			FUN_6f6610d0	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f661370	61	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
-6f6613b0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f6613b0		6f003c20x473		
+6f6613b0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f661440	191	open	-	-	1	3	1	0	2	1	0	NetProviderLOOP.cpp		FUN_6f661440	KERNEL32!InitializeCriticalSection			
 6f661500	199	open	-	-	1	4	1	0	2	1	0	~NetProviderLOOP.cpp		FUN_6f661500	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedCompareExchange			
 6f661630	78	runtime-tree	0	0	0	0	1	0	0	0	0	~NetProviderLOOP.cpp		FUN_6f661630		6f36ca10x29		
@@ -52630,7 +52630,7 @@
 6f662590	71	open	-	-	0	4	0	0	0	0	0			FUN_6f662590	indirect			
 6f6625e0	206	open	-	-	1	4	0	1	1	0	0			FUN_6f6625e0	indirect,KERNEL32!GetTickCount,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError			
 6f6626b0	46	open	-	-	1	2	0	0	0	0	0			FUN_6f6626b0	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f6626e0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f6626e0		6f003c20x473		
+6f6626e0	60	pure-tree	1	61	2	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f662780	280	open	-	-	3	10	0	0	2	1	0			FUN_6f662780	indirect,WSOCK32!Ordinal_9,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f6628a0	280	open	-	-	2	10	0	0	2	1	0			FUN_6f6628a0	indirect,WSOCK32!Ordinal_9,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f6629c0	280	open	-	-	1	10	0	0	2	1	0			FUN_6f6629c0	indirect,WSOCK32!Ordinal_9,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -52833,7 +52833,7 @@
 6f66b040	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f66b0d0	75	runtime-tree	2	196	0	2	0	0	0	0	0			FUN_6f66b0d0		6f66b0d0x2		
 6f66b170	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f66b170		6f0075c0x152		
-6f66b230	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f66b230		6f003c20x473		
+6f66b230	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f66b270	128	open	-	-	1	2	0	0	0	0	0			FUN_6f66b270	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f66b270x5		
 6f66b2f0	128	open	-	-	1	2	0	0	0	0	0			FUN_6f66b2f0	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f66b270x5		
 6f66b370	128	open	-	-	1	2	0	0	0	0	0			FUN_6f66b370	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f66b270x5		
@@ -52866,8 +52866,8 @@
 6f66cd30	107	open	-	-	1	2	0	0	0	0	0	~NetRouter.cpp		FUN_6f66cd30	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f653080x8		
 6f66cda0	248	open	-	-	2	4	0	0	0	0	0	~NetRouter.cpp		FUN_6f66cda0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ResetEvent,KERNEL32!Sleep	6f652f80x8		
 6f66cea0	107	open	-	-	20	2	0	0	0	0	0	~NetRouter.cpp		FUN_6f66cea0	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f653080x8		
-6f66cf10	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetRouter.cpp		FUN_6f66cf10		6f003c20x473		
-6f66cf50	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetRouter.cpp		FUN_6f66cf50		6f003c20x473		
+6f66cf10	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetRouter.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f66cf50	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetRouter.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f66cf90	90	runtime-tree	1	158	1	1	1	0	0	0	0	~NetRouter.cpp		FUN_6f66cf90				
 6f66cff0	248	open	-	-	2	4	0	0	0	0	0	~NetRouter.cpp		FUN_6f66cff0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ResetEvent,KERNEL32!Sleep	6f652f80x8		
 6f66d0f0	78	runtime-tree	0	0	0	0	1	0	0	0	0	~NetRouter.cpp		FUN_6f66d0f0		6f36ca10x29		
@@ -53104,9 +53104,9 @@
 6f679a30	77	runtime-tree	1	140	1	1	1	0	0	0	0	~NetClient.cpp		FUN_6f679a30		6f1b8590x27		
 6f679a80	248	open	-	-	3	4	0	0	0	0	0	~NetClient.cpp		FUN_6f679a80	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ResetEvent,KERNEL32!Sleep	6f652f80x8		
 6f679b80	107	open	-	-	16	2	0	0	0	0	0	~NetClient.cpp		FUN_6f679b80	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f653080x8		
-6f679bf0	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetClient.cpp		FUN_6f679bf0		6f003c20x473		
-6f679cb0	60	pure-tree	1	61	1	1	0	0	0	0	0	~NetClient.cpp		FUN_6f679cb0		6f003c20x473		
-6f679cf0	60	pure-tree	1	61	1	1	0	0	0	0	0	~NetClient.cpp		FUN_6f679cf0		6f003c20x473		
+6f679bf0	60	pure-tree	1	61	2	1	0	0	0	0	0	~NetClient.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f679cb0	60	pure-tree	1	61	1	1	0	0	0	0	0	~NetClient.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f679cf0	60	pure-tree	1	61	1	1	0	0	0	0	0	~NetClient.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f679d30	91	open	-	-	2	3	0	0	0	0	0	~NetClient.cpp		FUN_6f679d30	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId			
 6f679d90	137	open	-	-	9	4	0	1	0	0	0	~NetClient.cpp		FUN_6f679d90	indirect,KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent			
 6f679e20	297	open	-	-	5	4	0	0	0	0	0	~NetClient.cpp		FUN_6f679e20	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ResetEvent,KERNEL32!Sleep	6f62e880x2		
@@ -54245,11 +54245,11 @@
 6f6a6480	87	runtime-tree	2	186	1	2	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a6480				
 6f6a6500	110	runtime-tree	2	186	2	2	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a6500				
 6f6a6570	47	runtime-tree	0	0	0	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a6570		6f0075c0x152		
-6f6a65a0	60	pure-tree	1	61	2	1	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a65a0		6f003c20x473		
+6f6a65a0	60	pure-tree	1	61	2	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6a65e0	60	pure-tree	1	66	0	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	TSList_Clear		6f003c20x473		
 6f6a6620	60	pure-tree	1	66	0	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	TSList_Clear		6f003c20x473		
-6f6a6660	60	pure-tree	1	61	2	1	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a6660		6f003c20x473		
-6f6a66a0	60	pure-tree	1	61	2	1	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a66a0		6f003c20x473		
+6f6a6660	60	pure-tree	1	61	2	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f6a66a0	60	pure-tree	1	61	2	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6a66e0	128	open	-	-	1	2	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a66e0	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f66b270x5		
 6f6a6760	128	open	-	-	1	2	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a6760	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f66b270x5		
 6f6a67f0	88	runtime-tree	0	0	0	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f6a67f0		6f4c72e0x3		
@@ -55297,7 +55297,7 @@
 6f6d1bf0	41	open	-	-	1	1	0	0	0	0	0			FUN_6f6d1bf0	MSS32!_AIL_end_sequence@4,MSS32!_AIL_register_sequence_callback@8,MSS32!_AIL_set_sequence_user_data@12			
 6f6d1c20	97	open	-	-	2	2	0	0	2	0	0			FUN_6f6d1c20	MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4,MSS32!_AIL_stream_status@4			
 6f6d1c90	70	open	-	-	2	2	0	0	2	0	0			FUN_6f6d1c90	MSS32!_AIL_set_3D_sample_effects_level@8,MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4			
-6f6d1ce0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f6d1ce0		6f003c20x473		
+6f6d1ce0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f6d1d80	134	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f6d1d80		6f007b90x78		
 6f6d1e30	135	open	-	-	3	1	0	1	0	0	0			FUN_6f6d1e30	indirect	6f003b90x156		
 6f6d1ec0	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
@@ -55684,10 +55684,10 @@
 6f6df230	86	open	-	-	1	1	2	1	0	0	0	~W32/OsTcp.cpp		FUN_6f6df230	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f6df290	45	open	-	-	1	1	1	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df290	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection	6f6df290x2		
 6f6df2c0	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear		6f003c20x473		
-6f6df300	60	pure-tree	1	61	0	1	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df300		6f003c20x473		
+6f6df300	60	pure-tree	1	61	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6df340	109	runtime-tree	0	0	2	0	1	0	0	0	0	W32/OsTcp.cpp		FUN_6f6df340				
-6f6df3f0	60	pure-tree	1	61	0	1	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df3f0		6f003c20x473		
-6f6df430	60	pure-tree	1	61	1	1	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df430		6f003c20x473		
+6f6df3f0	60	pure-tree	1	61	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f6df430	60	pure-tree	1	61	1	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6df490	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear		6f003c20x473		
 6f6df4d0	106	open	-	-	1	0	4	1	0	0	0	~W32/OsTcp.cpp		FUN_6f6df4d0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!LeaveCriticalSection			
 6f6df540	172	open	-	-	1	0	3	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df540	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection			
@@ -55696,7 +55696,7 @@
 6f6df730	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear		6f003c20x473		
 6f6df770	136	open	-	-	1	0	3	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df770	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection	6f6ddc30x2		
 6f6df800	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear		6f003c20x473		
-6f6df840	60	pure-tree	1	61	3	1	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df840		6f003c20x473		
+6f6df840	60	pure-tree	1	61	3	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6df8c0	43	open	-	-	0	1	1	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df8c0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection	6f6df8c0x2		
 6f6df8f0	24	open	-	-	0	1	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df8f0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection	6f6df8f0x3		
 6f6df910	44	open	-	-	0	1	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df910	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection	6f6df910x3		
@@ -55887,8 +55887,8 @@
 6f6e7c50	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
 6f6e7e70	61	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
 6f6e7eb0	61	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
-6f6e7f90	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f6e7f90		6f003c20x473		
-6f6e7fd0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f6e7fd0		6f003c20x473		
+6f6e7f90	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
+6f6e7fd0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f6e8010	78	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f6e8010		6f36ca10x29		
 6f6e8060	170	open	-	-	1	4	3	0	4	1	0			FUN_6f6e8060	KERNEL32!CloseHandle,KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection			
 6f6e8160	133	open	-	-	2	1	0	0	2	1	0			FUN_6f6e8160	indirect			
@@ -55923,7 +55923,7 @@
 6f6e9820	440	open	-	-	2	4	5	0	0	0	0	~W32/OsISndCache.cpp		FUN_6f6e9820	MSS32!_AIL_MIDI_to_XMI@20,MSS32!_AIL_WAV_info@8,MSS32!_AIL_extract_DLS@28,MSS32!_AIL_file_type@8,MSS32!_AIL_find_DLS@24			
 6f6e9a30	131	runtime-tree	0	0	2	0	2	0	0	0	0	~W32/OsISndCache.cpp		FUN_6f6e9a30		6f015c90x10		
 6f6e9b00	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsISndCache.cpp	replaced	TSList_Clear		6f003c20x473		
-6f6e9b60	60	pure-tree	1	61	0	1	0	0	0	0	0	~W32/OsISndCache.cpp		FUN_6f6e9b60		6f003c20x473		
+6f6e9b60	60	pure-tree	1	61	0	1	0	0	0	0	0	~W32/OsISndCache.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6e9ba0	110	open	-	-	1	1	1	0	0	0	0	W32/OsISndCache.cpp		FUN_6f6e9ba0	MSS32!_AIL_mem_free_lock@4			
 6f6e9c50	60	pure-tree	1	66	1	1	0	0	0	0	0	~W32/OsISndCache.cpp	replaced	TSList_Clear		6f003c20x473		
 6f6e9c90	135	open	-	-	2	1	0	1	0	0	0	~W32/OsISndCache.cpp		FUN_6f6e9c90	indirect	6f003b90x156		
@@ -58247,7 +58247,7 @@
 6f751c70	176	runtime-tree	10	809	1	3	0	0	0	0	0			FUN_6f751c70				
 6f751d20	214	open	-	-	1	8	0	0	1	0	0			FUN_6f751d20	indirect,MSVCR80!_CIsqrt,MSVCR80!floor			
 6f751e00	159	open	-	-	1	4	0	0	0	0	0			FUN_6f751e00	indirect			
-6f751ea0	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f751ea0		6f003c20x473		
+6f751ea0	60	pure-tree	1	61	1	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f751ee0	548	runtime-tree	5	463	0	3	0	0	0	0	0			FUN_6f751ee0				
 6f752120	107	runtime-tree	1	134	0	1	1	0	0	0	0			FUN_6f752120				
 6f752190	40	open	-	-	0	1	1	0	0	0	0			FUN_6f752190	indirect	6f0018a0x2239		
@@ -60079,7 +60079,7 @@
 6f7b0160	61	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68		
 6f7b0250	77	runtime-tree	1	106	2	1	1	0	0	0	0			FUN_6f7b0250				
 6f7b02c0	61	open	-	-	0	1	0	1	0	0	0			FUN_6f7b02c0	indirect	6f291a60x45		
-6f7b0310	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f7b0310		6f003c20x473		
+6f7b0310	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f7b0350	40	runtime-tree	1	106	0	1	1	0	0	0	0			FUN_6f7b0350		6f0018a0x2239		
 6f7b0380	60	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f7b03c0	40	runtime-tree	2	183	0	1	1	0	0	0	0			FUN_6f7b03c0		6f0018a0x2239		
@@ -60303,8 +60303,8 @@
 6f7ba4c0	41	open	-	-	2	1	1	0	0	0	0			FUN_6f7ba4c0	indirect			
 6f7ba4f0	73	runtime-tree	16	1852	5	1	0	0	0	0	0			FUN_6f7ba4f0				
 6f7ba540	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
-6f7ba580	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f7ba580		6f003c20x473		
-6f7ba5c0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f7ba5c0		6f003c20x473		
+6f7ba580	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
+6f7ba5c0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f7ba600	135	open	-	-	4	1	0	1	0	0	0			FUN_6f7ba600	indirect	6f003b90x156		
 6f7ba690	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f7ba700	139	runtime-tree	2	489	3	1	1	0	2	1	0			FUN_6f7ba700				
@@ -60407,9 +60407,9 @@
 6f7bfbd0	37	runtime-tree	1	108	1	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfbd0				
 6f7bfc20	60	pure-tree	1	66	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear		6f003c20x473		
 6f7bfca0	50	pure-leaf	0	0	2	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSLink_Unlink		6f2d66a0x49		
-6f7bfd50	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfd50		6f003c20x473		
-6f7bfd90	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfd90		6f003c20x473		
-6f7bfdd0	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfdd0		6f003c20x473		
+6f7bfd50	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f7bfd90	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear0		6f003c20x473		
+6f7bfdd0	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f7bfe10	60	pure-tree	1	66	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear		6f003c20x473		
 6f7bfe70	40	runtime-tree	1	216	0	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfe70		6f0018a0x2239		
 6f7bfea0	60	pure-tree	1	66	1	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear		6f003c20x473		

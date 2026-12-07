@@ -44,7 +44,7 @@ fn set_byte(off: u32, v: u32) -> u32 {
 
 /// (bits, on): the info's word at `off` with them set or cleared; EAX left
 /// the info.
-fn set_bits(off: u32, a: [u32; 2]) -> u32 {
+fn set_bits(off: u32, a: [u32; 4]) -> u32 {
     let i = info();
     if a[1] != 0 { wr(i + off, rd(i + off) | a[0]) } else { wr(i + off, rd(i + off) & !a[0]) }
     i
@@ -61,8 +61,8 @@ fn check_identity(cpu: &mut dyn Cpu) -> Result<usize, String> {
 macro_rules! simple {
     ($h:ident, $c:ident, $at:expr, $f:expr) => {
         fn $h(c: &mut Call) -> u64 {
-            let f: fn([u32; 2]) -> u32 = $f;
-            f([c.arg(0), c.arg(1)]) as u64
+            let f: fn([u32; 4]) -> u32 = $f;
+            f([c.arg(0), c.arg(1), c.arg(2), c.arg(3)]) as u64
         }
         fn $c(cpu: &mut dyn Cpu) -> Result<usize, String> {
             check(cpu, $at, $f)
@@ -95,6 +95,28 @@ simple!(set_creature_density_h, set_creature_density_c, 0x6F3B_AF50, |a| set_byt
 simple!(get_creature_density_h, get_creature_density_c, 0x6F3B_AF60, |_| byte(0x49));
 simple!(get_start_locationx_h, get_start_locationx_c, 0x6F3B_B060, |a| if a[0] < 12 { rd(rd(G_SETUP) + 0xAC + 0x2C * a[0]) } else { 0 });
 simple!(get_start_locationy_h, get_start_locationy_c, 0x6F3B_B080, |a| if a[0] < 12 { rd(rd(G_SETUP) + 0xB0 + 0x2C * a[0]) } else { 0 });
+/// A start location's priorities: `[setup + 0xbc + 0x2c * loc]`, (slot,
+/// priority) pairs.
+fn prio(loc: u32, idx: u32) -> u32 {
+    rd(rd(G_SETUP) + 0xBC + 0x2C * loc) + 8 * idx
+}
+simple!(get_start_loc_prio_slot_h, get_start_loc_prio_slot_c, 0x6F3B_B000, |a| if rd(G_SETUP) != 0 && a[0] < 12 && a[1] < 12 { rd(prio(a[0], a[1])) } else { 0 });
+simple!(get_start_loc_prio_h, get_start_loc_prio_c, 0x6F3B_B030, |a| if rd(G_SETUP) != 0 && a[0] < 12 && a[1] < 12 { rd(prio(a[0], a[1]) + 4) } else { 0 });
+// (loc, idx, slot, priority): set when each is in range; EAX the pair's
+// address, or what the original leaves (the slot when it's the one out:
+// it was read; else the caller's, 0 here).
+simple!(set_start_loc_prio_h, set_start_loc_prio_c, 0x6F3B_AFC0, |a| {
+    if rd(G_SETUP) == 0 || a[0] >= 12 || a[1] >= 12 {
+        return 0;
+    }
+    if a[2] >= 12 || a[3] >= 3 {
+        return a[2];
+    }
+    let p = prio(a[0], a[1]);
+    wr(p, a[2]);
+    wr(p + 4, a[3]);
+    p
+});
 simple!(is_fog_enabled_h, is_fog_enabled_c, 0x6F3B_B200, |_| rd(rd(rd(G_SETUP) + 0x34) + 0x14));
 simple!(is_fog_mask_enabled_h, is_fog_mask_enabled_c, 0x6F3B_B230, |_| rd(rd(rd(G_SETUP) + 0x34) + 0x10));
 
@@ -113,7 +135,7 @@ impl Rng {
 /// pointed at each in turn, put back after): its words random, its info
 /// and fog pointers into it; the arguments small, bits or any. Memory and
 /// EAX compared (a copy's pointers as the other's).
-fn check(cpu: &mut dyn Cpu, at: u32, f: fn([u32; 2]) -> u32) -> Result<usize, String> {
+fn check(cpu: &mut dyn Cpu, at: u32, f: fn([u32; 4]) -> u32) -> Result<usize, String> {
     const WORDS: u32 = 0x100;
     let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
     let (a, b) = (page, page + 0x1000);
@@ -131,6 +153,10 @@ fn check(cpu: &mut dyn Cpu, at: u32, f: fn([u32; 2]) -> u32) -> Result<usize, St
         for (base, _) in [(a, 0), (b, 0)] {
             wr(base + 0x30, base + 0x100);
             wr(base + 0x34, base + 0x200);
+            // Every start location's priorities: one array (12 pairs).
+            for k in 0..12 {
+                wr(base + 0xBC + 0x2C * k, base + 0x300);
+            }
         }
         let pick = |rng: &mut Rng| match rng.next() % 4 {
             0 => rng.next() % 16,
@@ -138,16 +164,18 @@ fn check(cpu: &mut dyn Cpu, at: u32, f: fn([u32; 2]) -> u32) -> Result<usize, St
             2 => rng.next() % 2,
             _ => rng.next(),
         };
-        let args = [pick(&mut rng), pick(&mut rng)];
+        let args = [pick(&mut rng), pick(&mut rng), pick(&mut rng), pick(&mut rng)];
         wr(G_SETUP, a);
-        let t = hook::call_fast(cpu, at, 0, 0, &args);
+        // EAX 0 when called (a setter's left as it came where it gives up:
+        // the caller's, 0 for ours).
+        let t = hook::call_regs(cpu, at, hook::Regs32::default(), &args);
         wr(G_SETUP, b);
         let o = back(f(args));
         wr(G_SETUP, old);
         let tw: Vec<u32> = (0..WORDS).map(|w| rd(a + 4 * w)).collect();
         // Pointers only at +0x30 and +0x34 (set above): the rest compared
         // as they are (an and with an argument can make a word like one).
-        let ow: Vec<u32> = (0..WORDS).map(|w| if w == 0xC || w == 0xD { back(rd(b + 4 * w)) } else { rd(b + 4 * w) }).collect();
+        let ow: Vec<u32> = (0..WORDS).map(|w| if w == 0xC || w == 0xD || (w >= 0x2F && (w - 0x2F) % 11 == 0 && w < 0x2F + 11 * 12) { back(rd(b + 4 * w)) } else { rd(b + 4 * w) }).collect();
         if tw != ow || t != o {
             r = Err(match (0..WORDS as usize).find(|&w| tw[w] != ow[w]) {
                 Some(w) => format!("input {i} {args:x?}: word {w:#x} the original {:#010x}, ours {:#010x}", tw[w], ow[w]),
@@ -228,6 +256,9 @@ pub fn all() -> Vec<Replacement> {
     Replacement { name: "SetCreatureDensity", at: 0x6F3B_AF50, starts: &[0xA1, 0xF4, 0x65, 0xAB, 0x6F, 0x8B, 0x48, 0x30], pop: 0, handler: set_creature_density_h, check: Some(set_creature_density_c), eax: false },
     Replacement { name: "GetCreatureDensity", at: 0x6F3B_AF60, starts: &[0xA1, 0xF4, 0x65, 0xAB, 0x6F, 0x8B, 0x48, 0x30], pop: 0, handler: get_creature_density_h, check: Some(get_creature_density_c), eax: false },
     Replacement { name: "GetStartLocationX", at: 0x6F3B_B060, starts: &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0C, 0x72], pop: 0, handler: get_start_locationx_h, check: Some(get_start_locationx_c), eax: false },
+    Replacement { name: "GetStartLocPrioSlot", at: 0x6F3B_B000, starts: &[0x8B, 0x0D, 0xF4, 0x65, 0xAB, 0x6F, 0x85, 0xC9], pop: 0, handler: get_start_loc_prio_slot_h, check: Some(get_start_loc_prio_slot_c), eax: false },
+    Replacement { name: "GetStartLocPrio", at: 0x6F3B_B030, starts: &[0x8B, 0x0D, 0xF4, 0x65, 0xAB, 0x6F, 0x85, 0xC9], pop: 0, handler: get_start_loc_prio_h, check: Some(get_start_loc_prio_c), eax: false },
+    Replacement { name: "SetStartLocPrio", at: 0x6F3B_AFC0, starts: &[0x8B, 0x0D, 0xF4, 0x65, 0xAB, 0x6F, 0x85, 0xC9], pop: 0, handler: set_start_loc_prio_h, check: Some(set_start_loc_prio_c), eax: false },
     Replacement { name: "GetStartLocationY", at: 0x6F3B_B080, starts: &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0C, 0x72], pop: 0, handler: get_start_locationy_h, check: Some(get_start_locationy_c), eax: false },
     Replacement { name: "IsFogEnabled", at: 0x6F3B_B200, starts: &[0xA1, 0xF4, 0x65, 0xAB, 0x6F, 0x8B, 0x48, 0x34], pop: 0, handler: is_fog_enabled_h, check: Some(is_fog_enabled_c), eax: false },
     Replacement { name: "IsFogMaskEnabled", at: 0x6F3B_B230, starts: &[0xA1, 0xF4, 0x65, 0xAB, 0x6F, 0x8B, 0x48, 0x34], pop: 0, handler: is_fog_mask_enabled_h, check: Some(is_fog_mask_enabled_c), eax: false },

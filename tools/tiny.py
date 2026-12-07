@@ -42,7 +42,7 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
     if l.startswith('#'):
         continue
     r = l.rstrip('\n').split('\t')
-    if len(r) < 19 or r[2] not in ('pure-leaf', 'leaf') or r[17] != '' or r[13] not in ('', 'replaced'):
+    if len(r) < 19 or r[2] not in ('pure-leaf', 'leaf') or r[17] != '' or r[13] not in ('', 'replaced', 'native', 'native,replaced'):
         continue
     leaf = r[2] == 'leaf'
     at, shape, b = int(r[0], 16), r[18], code(int(r[0], 16), 16)

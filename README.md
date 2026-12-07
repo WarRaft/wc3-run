@@ -872,6 +872,7 @@ replaced function being run. In now (3398 sites):
 | TSList_Clear | 384 | an intrusive list's every link unlinked, then its terminator |
 | TSList_UnlinkAll | 185 | an intrusive list's every link unlinked (its offset read) |
 | TSList_UnlinkAll0 | 68 | the same, the link at an object's start |
+| TSList_Clear0 | 74 | `TSList_Clear` over `UnlinkAll0` |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |
@@ -897,12 +898,13 @@ whole (`moved_whole`: its body read linearly, re-encoded elsewhere, its
 branches within it following; none with an indirect jump). The contract (`WC3RUN_SELFTEST`)
 leaves out a site entered in its middle (one TSLink_UnlinkTwo).
 
-**Natives of a line or two** (`src/game/natives_simple.rs`, 68): the
+**Natives of a line or two** (`src/game/natives_simple.rs`, 71): the
 44 `Convert*` (`mov eax, [esp+4]; ret`, the whole function their
 `starts`: one check), `GetHandleId`, `IsHeroUnitId`, `VersionGet`, and the
 game setup's getters and setters through `[0x6FAB65F4]` (players, teams,
 game types, map flags, speed, placement, difficulty, densities, start
-locations, fog). Checked on two copies of a made-up setup the global
+locations and their priorities, fog). The empty natives (`DebugBreak`,
+`DisplayText*`, `SetTerrainFog`, ...) are among the tiny functions. Checked on two copies of a made-up setup the global
 pointed at in turn (memory and EAX), 20,000 inputs each; shadowed, and
 `tests/maps/jass.sh`, `execute.sh` the same with every replacement on.
 
