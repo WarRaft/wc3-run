@@ -12,8 +12,8 @@ use super::native_calls_sites::SITES;
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
 
-/// An op (r, s: registers by number: EAX 0, ECX 1, EDX 2, EBX 3, ESI 6,
-/// EDI 7). An operand is three words (kind, x, y): 0 register x, 1 the
+/// An op (r, s: registers by number: EAX 0, ECX 1, EDX 2, EBX 3, EBP 5,
+/// ESI 6, EDI 7; 4 a scaled index's address, ours only). An operand is three words (kind, x, y): 0 register x, 1 the
 /// constant x, 2 the dword at register x + y, 3 the byte there, 4 the
 /// local at y, 5 the argument y, 6 the dword at x. A jump's target is an
 /// op's index (always further on).
@@ -21,6 +21,22 @@ use crate::{hook, mem};
 pub enum Op {
     /// `mov r, [esp+k]`: the argument i.
     Arg(u32, u32),
+    /// `lea r, [esp+k]`: the argument i's address.
+    ArgAddr(u32, u32),
+    /// `mov [esp+k], s`: into the argument i.
+    StoreArg(u32, u32),
+    /// `mov dword [esp+k], c`: into the argument i.
+    StoreArgImm(u32, u32),
+    /// A scaled index's address into r: base (8: none) + index (8: none)
+    /// << scale.
+    Scaled(u32, u32, u32, u32),
+    /// `mov r, operand` (an `imul`'s source)
+    #[allow(dead_code)]
+    Load(u32, u32, u32, u32),
+    /// `mov r8, operand`: r's low byte.
+    SetLow(u32, u32, u32, u32),
+    /// `op [s+o], r` (add 0, or 1, and 4, sub 5, xor 6).
+    AluMemReg(u32, u32, u32, u32),
     /// `mov r, c` / `xor r, r`
     Imm(u32, u32),
     /// `mov r, [g]`
@@ -46,8 +62,8 @@ pub enum Op {
     /// `mov r, s`
     Move(u32, u32),
     /// `op r, operand`: kind add 0, or 1, and 4, sub 5, xor 6, shl 10, shr
-    /// 11, sar 12, inc 13, dec 14, neg 15, not 16 (the flags of the result;
-    /// `not` none).
+    /// 11, sar 12, inc 13, dec 14, neg 15, not 16, imul 17, `sbb r, r` 18
+    /// (the flags of the result; `not` none; `imul`'s not known).
     Alu(u32, u32, u32, u32, u32),
     /// `op dword [s+o], c` (add 0, or 1, and 4, sub 5, xor 6).
     AluMem(u32, u32, u32, u32),
@@ -146,24 +162,50 @@ fn wr8(a: u32, v: u32) {
     }
 }
 
-/// The flags of the last op setting them: (a, b, the result, a `cmp`'s
-/// or `sub`'s, 8 bits wide).
+/// What set the flags: `cmp`/`sub`, `add`, the rest (the logic ops:
+/// carry and overflow 0; `inc`, `dec`, `neg`, shifts: those not asked).
+#[derive(Clone, Copy, Default, PartialEq)]
+enum By {
+    Sub,
+    Add,
+    #[default]
+    Other,
+}
+
+/// The flags of the last op setting them: (a, b, the result, what set
+/// them, 8 bits wide).
 #[derive(Clone, Copy, Default)]
 struct Flags {
     a: u32,
     b: u32,
     res: u32,
-    sub: bool,
+    by: By,
     byte: bool,
 }
 
+fn by(kind: u32) -> By {
+    match kind {
+        0 => By::Add,
+        5 => By::Sub,
+        _ => By::Other,
+    }
+}
+
 impl Flags {
+    fn carry(&self) -> bool {
+        self.cc(2)
+    }
+
     fn cc(&self, cc: u32) -> bool {
         let (sign, mask) = if self.byte { (0x80, 0xFF) } else { (0x8000_0000, u32::MAX) };
         let (a, b, res) = (self.a & mask, self.b & mask, self.res & mask);
         let z = res == 0;
         let s = res & sign != 0;
-        let (c, o) = if self.sub { (a < b, (a ^ b) & (a ^ res) & sign != 0) } else { (false, false) };
+        let (c, o) = match self.by {
+            By::Sub => (a < b, (a ^ b) & (a ^ res) & sign != 0),
+            By::Add => (res < a, !(a ^ b) & (a ^ res) & sign != 0),
+            By::Other => (false, false),
+        };
         let v = match cc >> 1 {
             0 => o,
             1 => c,
@@ -178,14 +220,18 @@ impl Flags {
     }
 }
 
-/// The ops on the function's arguments, the registers as they came (EAX
-/// not known: 0), the locals at `frame`; `call(f, registers, args)` a
-/// call (EAX, ECX, EDX back; EBX, ESI, EDI kept). (EAX, EDX) at the end.
-pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
+/// The ops of a function of n stack words called with ESP `esp` (its
+/// return address; the arguments above, read where they are each time),
+/// the registers as they came (EAX not known: 0), the locals at `frame`;
+/// `call(f, registers, args)` a call (EAX, ECX, EDX back; EBX, ESI, EDI
+/// kept). (EAX, EDX) at the end.
+pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
     let mut r = regs;
     let kept = regs;
     let mut pushed: Vec<u32> = Vec::new();
     let mut fl = Flags::default();
+    let arg = |i: u32| esp + 4 + 4 * i;
+    let args = || (0..n).map(|i| rd(arg(i))).collect::<Vec<u32>>();
     let val = |r: &[u32; 8], k: u32, x: u32, y: u32| -> u32 {
         match k {
             0 => r[x as usize],
@@ -193,7 +239,7 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl 
             2 => rd(r[x as usize].wrapping_add(y)),
             3 => rd8(r[x as usize].wrapping_add(y)),
             4 => rd(frame + y),
-            5 => args[y as usize],
+            5 => rd(arg(y)),
             _ => rd(x),
         }
     };
@@ -202,7 +248,24 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl 
         let op = ops[pc];
         pc += 1;
         match op {
-            Op::Arg(d, i) => r[d as usize] = args[i as usize],
+            Op::Arg(d, i) => r[d as usize] = rd(arg(i)),
+            Op::ArgAddr(d, i) => r[d as usize] = arg(i),
+            Op::StoreArg(i, s) => wr(arg(i), r[s as usize]),
+            Op::StoreArgImm(i, c) => wr(arg(i), c),
+            Op::Scaled(d, b, i, sc) => {
+                let base = if b == 8 { 0 } else { r[b as usize] };
+                let index = if i == 8 { 0 } else { r[i as usize] << sc };
+                r[d as usize] = base.wrapping_add(index);
+            }
+            Op::Load(d, k, x, y) => r[d as usize] = val(&r, k, x, y),
+            Op::SetLow(d, k, x, y) => r[d as usize] = r[d as usize] & !0xFF | val(&r, k, x, y) & 0xFF,
+            Op::AluMemReg(kind, s, o, v) => {
+                let at = r[s as usize].wrapping_add(o);
+                let (a, b) = (rd(at), r[v as usize]);
+                let res = alu(kind, a, b);
+                wr(at, res);
+                fl = Flags { a, b, res, by: by(kind), byte: false };
+            }
             Op::Imm(d, c) => r[d as usize] = c,
             Op::Global(d, g) => r[d as usize] = rd(g),
             Op::StoreGlobal(g, s) => wr(g, r[s as usize]),
@@ -218,10 +281,10 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl 
             Op::Alu(kind, d, k, x, y) => {
                 let a = r[d as usize];
                 let b = val(&r, k, x, y);
-                let res = alu(kind, a, b);
+                let res = if kind == 18 { if fl.carry() { u32::MAX } else { 0 } } else { alu(kind, a, b) };
                 r[d as usize] = res;
                 if kind != 16 {
-                    fl = Flags { a, b, res, sub: kind == 5, byte: false };
+                    fl = Flags { a, b, res, by: by(kind), byte: false };
                 }
             }
             Op::AluMem(kind, s, o, c) => {
@@ -229,15 +292,15 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl 
                 let a = rd(at);
                 let res = alu(kind, a, c);
                 wr(at, res);
-                fl = Flags { a, b: c, res, sub: kind == 5, byte: false };
+                fl = Flags { a, b: c, res, by: by(kind), byte: false };
             }
             Op::Cmp(k, x, y, k2, x2, y2) | Op::CmpB(k, x, y, k2, x2, y2) => {
                 let (a, b) = (val(&r, k, x, y), val(&r, k2, x2, y2));
-                fl = Flags { a, b, res: a.wrapping_sub(b), sub: true, byte: matches!(op, Op::CmpB(..)) };
+                fl = Flags { a, b, res: a.wrapping_sub(b), by: By::Sub, byte: matches!(op, Op::CmpB(..)) };
             }
             Op::Test(k, x, y, k2, x2, y2) | Op::TestB(k, x, y, k2, x2, y2) => {
                 let (a, b) = (val(&r, k, x, y), val(&r, k2, x2, y2));
-                fl = Flags { a, b, res: a & b, sub: false, byte: matches!(op, Op::TestB(..)) };
+                fl = Flags { a, b, res: a & b, by: By::Other, byte: matches!(op, Op::TestB(..)) };
             }
             Op::SetCC(d, cc) => r[d as usize] = r[d as usize] & !0xFF | fl.cc(cc) as u32,
             Op::Jcc(cc, to) => {
@@ -270,7 +333,7 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl 
                 (r[0], r[1], r[2]) = call(f, r, &a);
             }
             Op::Tail(f, _) => {
-                let (eax, _, edx) = call(f, r, args);
+                let (eax, _, edx) = call(f, r, &args());
                 return (eax, edx);
             }
             Op::TailReg(s) => {
@@ -278,7 +341,7 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl 
                     FAULTED.set(true);
                     return (0, 0);
                 }
-                let (eax, _, edx) = call(r[s as usize], r, args);
+                let (eax, _, edx) = call(r[s as usize], r, &args());
                 return (eax, edx);
             }
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
@@ -306,6 +369,7 @@ fn alu(kind: u32, a: u32, b: u32) -> u32 {
         13 => a.wrapping_add(1),
         14 => a.wrapping_sub(1),
         15 => a.wrapping_neg(),
+        17 => a.wrapping_mul(b),
         _ => !a,
     }
 }
@@ -333,14 +397,13 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
         Some(&Op::Frame(k)) => k,
         _ => 0,
     };
-    let args: Vec<u32> = (0..n).map(|i| c.arg(i)).collect();
-    let regs = [0, c.ecx, c.edx, c.ebx, 0, 0, c.esi, c.edi];
+    let regs = [0, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
     let frame = c.esp - size;
     let cpu = &mut *c.cpu;
     if size > 0 {
         cpu.reserve(size);
     }
-    let (eax, edx) = run(ops, &args, regs, frame, |f, r, a| hook::call_regs_out(&mut *cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
+    let (eax, edx) = run(ops, n, c.esp, regs, frame, |f, r, a| hook::call_regs_out(&mut *cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
     if size > 0 {
         cpu.release();
     }
@@ -355,6 +418,8 @@ thread_local! {
     /// object).
     static CALLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static ZERO_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(u32::MAX) };
+    /// The check's: the function each stand-in stands for now.
+    static SLOTS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The check's: the ops' calls made (their indices), noted when on.
     static RECORD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The check's: ours's reads and writes looked at first, and whether
@@ -376,7 +441,8 @@ fn derefs(op: Op) -> u32 {
     match op {
         Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::AluMem(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
-        Op::Alu(_, _, k, x, _) | Op::PushVal(k, x, _) => m(k, x),
+        Op::Alu(_, _, k, x, _) | Op::PushVal(k, x, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
+        Op::AluMemReg(_, s, ..) => 1 << s,
         Op::Cmp(k, x, _, k2, x2, _) | Op::CmpB(k, x, _, k2, x2, _) | Op::Test(k, x, _, k2, x2, _) | Op::TestB(k, x, _, k2, x2, _) => m(k, x) | m(k2, x2),
         _ => 0,
     }
@@ -385,7 +451,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }
@@ -440,7 +506,7 @@ fn answer() -> u32 {
 fn global(op: Op) -> Option<u32> {
     match op {
         Op::Global(_, g) | Op::StoreGlobal(g, _) => Some(g),
-        Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) => Some(g),
+        Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),
         _ => None,
@@ -466,15 +532,24 @@ fn check_chains(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
+    // A stand-in for each (the site's k-th function, pop, count): the
+    // function it notes the site's (`SLOTS`), so few thunks for all.
     let mut stands = std::collections::HashMap::new();
-    let mut stand = |cpu: &mut dyn Cpu, f: u32, pop: u32, n: u32| -> Result<u32, String> {
-        if let Some(&t) = stands.get(&(f, pop, n)) {
+    let mut stand = |cpu: &mut dyn Cpu, slot: usize, f: u32, pop: u32, n: u32| -> Result<u32, String> {
+        SLOTS.with_borrow_mut(|s| {
+            if s.len() <= slot {
+                s.resize(slot + 1, 0);
+            }
+            s[slot] = f;
+        });
+        if let Some(&t) = stands.get(&(slot, pop, n)) {
             return Ok(t);
         }
         let t = cpu
             .thunk(
                 pop as u16,
                 std::sync::Arc::new(move |c: &mut Call| {
+                    let f = SLOTS.with_borrow(|s| s[slot]);
                     let mut v = vec![f, c.ecx, c.edx, c.ebx, c.esi, c.edi];
                     v.extend((0..n).map(|i| c.arg(i)));
                     SEEN.with(|s| s.borrow_mut().push(v));
@@ -483,7 +558,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }),
             )
             .map_err(|e| e.to_string())?;
-        stands.insert((f, pop, n), t);
+        stands.insert((slot, pop, n), t);
         Ok(t)
     };
     // The object: 0x90909090, in 128 KB of 0x90 bytes. Every word of it
@@ -552,7 +627,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             _ => None,
         });
         let (vpop, vn) = virt.unwrap_or((0, n));
-        let v = stand(cpu, code, vpop, vn)?;
+        let v = stand(cpu, 0, code, vpop, vn)?;
         let mut jump = [0xE9, 0, 0, 0, 0];
         jump[1..].copy_from_slice(&v.wrapping_sub(code + 5).to_le_bytes());
         // Each function's argument count: the fewest it's given here (a
@@ -580,7 +655,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 })
                 .max()
                 .unwrap_or(0);
-            let t = stand(cpu, f, pop, most)?;
+            let t = stand(cpu, kept.len() + 1, f, pop, most)?;
             let mut j = [0xE9, 0, 0, 0, 0];
             j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
             let mut k5 = [0u8; 5];

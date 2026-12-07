@@ -1058,10 +1058,13 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-654 JASS natives, and Call_Chain, 24425 other functions not taken by an
+687 JASS natives, and Call_Chain, 27528 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
-`call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, ESI, EDI. The
+`call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
+register like EBX: the callees ours calls get the caller's, as no
+function reads it as it came; a scaled index's address into register 4
+first, ours only). The
 decoder follows every way from the start (within the function's size,
 forward only: no loops yet), each instruction's state (the stack's
 depth, the pushes not yet a call's, the locals, the kept registers, the
@@ -1069,12 +1072,16 @@ cookie) the same however it's reached, a register read only where every
 way there wrote it (EAX not at all at the start); the ops in address
 order, a jump an op's index. What it reads: `mov`/`movzx`/`lea` of
 registers, constants, globals, fields, the arguments (`[esp+k]`, the
-depth followed) and locals; stores of them (fields, bytes, globals,
-locals); `add`/`or`/`and`/`sub`/`xor`, shifts, `inc`/`dec`/`neg`/`not`
-of a register, `add`/`or`/... of a constant into memory; `cmp`/`test`
-(dwords, bytes) and the branches and `setcc` on them (the conditions the
-flags say: `cmp`/`sub` all but overflow and parity, the rest zero and
-sign); `push` and `call T`/`call r`/`call [s+o]`; `jmp T`/`jmp r` tail
+depth followed: read where they are each time, written to, their
+addresses taken) and locals; stores of them (fields, bytes, globals,
+locals, arguments); a byte into a register's low byte;
+`add`/`or`/`and`/`sub`/`xor`, shifts, `inc`/`dec`/`neg`/`not`, `imul`
+of a register, `sbb r, r` (the carry), `add`/`or`/... of a constant or
+a register into memory; `cmp`/`test` (dwords, bytes) and the branches
+and `setcc` on them (the conditions the flags say: after `cmp`, `sub`,
+`add` and the logic ops all but parity, ours working carry and overflow
+out as x86 does; after `inc`, `dec`, `neg` and shifts zero and sign);
+`push` and `call T`/`call r`/`call [s+o]`; `jmp T`/`jmp r` tail
 calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
 pushed before they're written are kept (popped before each way out:
 RestoreReg). Locals: `sub esp, n` (first): Frame, below the return
@@ -1092,7 +1099,8 @@ early), all taken by each way out; a method (`call r`) all of them. A
 call to a function that reads EAX as it came (the inventory's REGISTER,
 and those calling one before writing EAX, to a fixed point) on a way
 where EAX isn't written: not this family (ours doesn't have the
-caller's EAX). ECX and EDX after a call are the callee's
+caller's EAX); nor a call to itself (the check's stand-in would be its
+own start). ECX and EDX after a call are the callee's
 (`hook::call_regs_out`), as the original reads them. Natives: the
 argument count from the registration's signature, cdecl. The others:
 the stack words as far as `[esp+k]` reaches (a cdecl tail call's: 8);
@@ -1101,7 +1109,9 @@ left out.
 
 Checked on every site, each function it calls a stand-in popping what
 that one pops (leaving ECX and EDX as they came) that notes what it's
-given and answers a pointer into the object. The object: 128 KB at
+given and answers a pointer into the object (a thunk for each place in a
+site's list of functions, pop and count: the function it stands for the
+site's, `SLOTS`; 65536 thunks at most). The object: 128 KB at
 0x90900000 of 0x90 bytes, so every field read is 0x90909090, every
 vtable word too; a method called at 0x90909090 goes on to its stand-in
 at once (the emulator's `trap`: the object's bytes are written to and
@@ -1132,20 +1142,20 @@ guest and host threads are given 8 MB too.
 
 ### What's left, and the next families
 
-`inventory/game.dll/summary.txt` after the straight x86 functions'
-branches, stores and SEH frames (1.26a; replaced
+`inventory/game.dll/summary.txt` after the straight x86 functions' EBP,
+scaled indexes, argument addresses and exact flags (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 7971 | 1531 |
-| `leaf` | 1435 | 1281 | 154 |
-| `pure-tree` | 5121 | 4408 | 713 |
-| `tree` | 1591 | 753 | 838 |
-| `runtime-tree` | 9850 | 7015 | 2835 |
-| `open` | 44748 | 26372 | 18376 |
-| all | 72247 | 47800 | 24447 |
-| JASS natives (`natives.tsv`) | 1291 | 755 | 536 |
+| `pure-leaf` | 9502 | 8175 | 1327 |
+| `leaf` | 1435 | 1301 | 134 |
+| `pure-tree` | 5121 | 4511 | 610 |
+| `tree` | 1591 | 822 | 769 |
+| `runtime-tree` | 9850 | 7182 | 2668 |
+| `open` | 44748 | 28327 | 16421 |
+| all | 72247 | 50318 | 21929 |
+| JASS natives (`natives.tsv`) | 1291 | 788 | 503 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1153,19 +1163,15 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| a register read where not every way wrote it (mostly EAX as it came) | 2782 | EAX in `Call` (the emulator has it; compat32's thunk loses it), or left |
-| `call T` whose pops aren't known or more than pushed (args stored with `mov [esp+k]`, a callee's `ret`s differing) | 2185 | stores into the pushed words; pops per call site from the callee's own family |
-| a branch on flags not known: `test`/`and` then `jl`/`jle`/`jg` (CF = OF = 0 there), after `add` (CF, OF of an add) | 2168 | flag kinds: logic all but parity, add exactly, inc/dec/shifts zero and sign |
-| EBP as a register (`mov ebp, [esp+k]`, `push ebp`, `xor ebp, ebp` ...) | ~3000 | EBP among the registers (kept like EBX), EBP in `Regs32` |
-| `lea r, [esp+k]` of an argument, `lea r, [g]`; `mov [esp+k], r` into one | 1216 + 383 | ArgAddr / StoreArg (the arguments read from the stack each time) |
-| a scaled index `[r + r*s + d]` | 1040 | an operand kind with base, index and scale |
-| `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words) | 851 | the pushed words as places too |
-| x87 (`fld`, `fstp`, `fldz` ...) | ~2000 | ST0..7 in the ops; ST0 out of a replacement |
-| `call [import]` | 587 | the IAT's functions' pops (the host's thunks') |
-| `add esp, n` other than the frame's end (a deferred cdecl cleanup) | 384 | a call's pushes left on the stack till then |
-| `op [s+o], r` (`add`/`or`/`and` a register into memory) | 380 | AluMem of a register |
-| loops (a jump back) | 579 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
-| `divl`, `sbbl`, `imull`, `rep movsl`, `movb` to a register (partial) | 284 + 338 + 137 + 89 + 133 | their ops |
+| a register read where not every way wrote it (mostly EAX as it came) | 3624 | EAX in `Call` (the emulator has it; compat32's thunk loses it), or left |
+| `call T` whose pops aren't known or more than pushed (args stored with `mov [esp+k]`, a callee's `ret`s differing); `add esp` not right after a cdecl call | 3040 + 298 + 402 | stores into the pushed words; a call's pushes left on the stack till the `add esp` |
+| a branch on flags not known (after a call or `imul`, flags differing where ways meet) | 2414 | which ones: look first |
+| loops (a jump back) | 1704 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
+| x87 (`fld`, `fstp`, `fldz` ...) | ~1500 | ST0..7 in the ops; ST0 out of a replacement |
+| `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words) | 948 | the pushed words as places too |
+| `call [import]` | 683 | the IAT's functions' pops (the host's thunks') |
+| methods of different pops or counts in one function | 306 | a stand-in each in the check |
+| `sbb` after flags not known; `divl`; `rep movsl`; `nop` | 382 + 365 + 130 + 135 | their ops |
 
 How a stage is checked (all of these, then commit and push): build;
 `selftest.sh` (`WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1` on

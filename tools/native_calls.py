@@ -107,7 +107,7 @@ class No(Exception):
     pass
 
 
-REGS = {0, 1, 2, 3, 6, 7}
+REGS = {0, 1, 2, 3, 5, 6, 7}
 
 asm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('asm=')]
 if not asm:
@@ -201,10 +201,16 @@ for i, a in enumerate(order):
         COOKIE_CHECK = a
         break
 
-# The conditions a flag state allows (x86's cc numbers): `cmp`/`sub` all
-# but overflow and parity; the rest zero and sign.
-CMP_CCS = {2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15}
-LOGIC_CCS = {4, 5, 8, 9}
+# The conditions a flag state allows (x86's cc numbers): after `cmp`,
+# `sub`, `add` and the logic ops (`and`, `or`, `xor`, `test`: carry and
+# overflow 0) all but parity; after `inc`, `dec`, `neg`, shifts zero and
+# sign.
+ALL_CCS = set(range(16)) - {10, 11}
+CCS = {'cmp': ALL_CCS, 'add': ALL_CCS, 'logic': ALL_CCS, 'zs': {4, 5, 8, 9}}
+
+
+def alu_flags(kind):
+    return {0: 'add', 5: 'cmp', 1: 'logic', 4: 'logic', 6: 'logic'}.get(kind, 'zs')
 
 
 def s8(b, k):
@@ -332,17 +338,38 @@ def step(at, b, k, st, nargs, size):
 
     def mem_at(j):
         """The memory at ModRM b[j]: ((kind, x, y), its length); kinds 2
-        ([r+d]), 4/5 ([esp+d]), 6 ([g])."""
+        ([r+d]), 4/5 ([esp+d]), 6 ([g]). A scaled index: its address's
+        register part into register 4 first (Scaled), then [4+d]."""
         mm = b[j]
         md, rm = mm >> 6, mm & 7
         if md == 3:
             raise No
         if rm == 4:
             e = esp_at(j)
-            if e is None:
-                raise No
-            (kind, y), ln = e
-            return (kind, 0, y), ln
+            if e is not None:
+                (kind, y), ln = e
+                return (kind, 0, y), ln
+            sib = b[j + 1]
+            sc, ix, bs = sib >> 6, (sib >> 3) & 7, sib & 7
+            if bs == 4:
+                raise No('[esp+r*s]')
+            if md == 0 and bs == 5:
+                bs, dd, ln = 8, u32(b, j + 2), 6
+            elif md == 0:
+                dd, ln = 0, 2
+            elif md == 1:
+                dd, ln = s8(b, j + 2) & 0xFFFFFFFF, 3
+            else:
+                dd, ln = u32(b, j + 2), 6
+            if ix == 4:
+                ix = 8
+            for x in (bs, ix):
+                if x != 8:
+                    if x not in REGS:
+                        raise No
+                    need(x)
+            ops.append(('Scaled', 4, bs, ix, sc))
+            return (2, 4, dd), ln
         if md == 0 and rm == 5:
             return (6, u32(b, j + 1), 0), 5
         if rm not in REGS:
@@ -456,8 +483,10 @@ def step(at, b, k, st, nargs, size):
             ops.append(('Local', r, y))
         elif kind == 2:
             ops.append(('Lea', r, x, y))
+        elif kind == 5:
+            ops.append(('ArgAddr', r, y))
         else:
-            raise No
+            ops.append(('Imm', r, x))
         wrote(r)
         return go(1 + ln)
     # mov r/m, r
@@ -475,12 +504,12 @@ def step(at, b, k, st, nargs, size):
             raise No
         if kind == 4:
             ops.append(('StoreLocal', y, r))
+        elif kind == 5:
+            ops.append(('StoreArg', y, r))
         elif kind == 6:
             ops.append(('StoreGlobal', x, r))
-        elif kind == 2:
-            ops.append(('StoreByte' if o == 0x88 else 'StoreField', x, y, r))
         else:
-            raise No
+            ops.append(('StoreByte' if o == 0x88 else 'StoreField', x, y, r))
         return go(1 + ln)
     # mov r/m, imm
     if o in (0xC7, 0xC6) and (m >> 3) & 7 == 0 and m >> 6 != 3:
@@ -493,6 +522,8 @@ def step(at, b, k, st, nargs, size):
         v = u32(b, k + 1 + ln)
         if kind == 4:
             ops.append(('StoreLocalImm', y, v))
+        elif kind == 5:
+            ops.append(('StoreArgImm', y, v))
         elif kind == 2:
             ops.append(('StoreFieldImm', x, y, v))
         else:
@@ -519,14 +550,19 @@ def step(at, b, k, st, nargs, size):
             src, ln = operand(k + 1)
             ops.append(('Alu', kind, r) + src)
             wrote(r)
+        elif m >> 6 != 3:
+            dst, ln = mem_at(k + 1)
+            if dst[0] != 2:
+                raise No
+            ops.append(('AluMemReg', kind, dst[1], dst[2], r))
         else:
-            if m >> 6 != 3 or m & 7 not in REGS:
+            if m & 7 not in REGS:
                 raise No
             need(m & 7)
             ops.append(('Alu', kind, m & 7, 0, r, 0))
             wrote(m & 7)
             ln = 1
-        return go(1 + ln, 'cmp' if kind == 5 else 'logic')
+        return go(1 + ln, alu_flags(kind))
     # ALU/cmp r/m, imm (81 imm32, 83 imm8, 80 byte: cmp only)
     if o in (0x81, 0x83, 0x80) and (m >> 3) & 7 in (0, 1, 4, 5, 6, 7):
         sub = (m >> 3) & 7
@@ -553,7 +589,7 @@ def step(at, b, k, st, nargs, size):
                 return go(ln, 'cmp')
             ops.append(('Alu', sub, r, 1, v, 0))
             wrote(r)
-            return go(ln, 'cmp' if sub == 5 else 'logic')
+            return go(ln, alu_flags(sub))
         dst, ln = mem_at(k + 1)
         if o == 0x80:
             if dst[0] != 2:
@@ -570,7 +606,7 @@ def step(at, b, k, st, nargs, size):
         if dst[0] != 2:
             raise No
         ops.append(('AluMem', sub, dst[1], dst[2], v))
-        return go(1 + ln + il, 'cmp' if sub == 5 else 'logic')
+        return go(1 + ln + il, alu_flags(sub))
     # cmp r, r/m (3B) / r/m, r (39)
     if o in (0x3B, 0x39) and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
@@ -618,31 +654,74 @@ def step(at, b, k, st, nargs, size):
             raise No
         ops.append(('Alu', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], m & 7, 1, v, 0))
         wrote(m & 7)
-        return go(ln, 'logic')
+        return go(ln, 'zs')
     # inc/dec r
     if 0x40 <= o <= 0x4F and (o & 7) in REGS:
         need(o & 7)
         ops.append(('Alu', 13 if o < 0x48 else 14, o & 7, 1, 1, 0))
         wrote(o & 7)
-        return go(1, 'logic')
+        return go(1, 'zs')
     # neg/not r
     if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (2, 3) and m & 7 in REGS:
         need(m & 7)
         neg = (m >> 3) & 7 == 3
         ops.append(('Alu', 15 if neg else 16, m & 7, 1, 0, 0))
         wrote(m & 7)
-        return go(2, 'logic' if neg else 'keep')
+        return go(2, 'zs' if neg else 'keep')
     # inc/dec [s+o]
     if o == 0xFF and (m >> 3) & 7 in (0, 1) and m >> 6 != 3:
         dst, ln = mem_at(k + 1)
         if dst[0] != 2:
             raise No
         ops.append(('AluMem', 0, dst[1], dst[2], 1 if (m >> 3) & 7 == 0 else 0xFFFFFFFF))
-        return go(1 + ln, 'logic')
+        return go(1 + ln, 'zs')
+    # imul r, r/m, imm (69 imm32, 6B imm8); imul r, r/m (0F AF)
+    if o in (0x69, 0x6B) and (m >> 3) & 7 in REGS:
+        r = (m >> 3) & 7
+        src, ln = operand(k + 1)
+        v, il = (u32(b, k + 1 + ln), 4) if o == 0x69 else (s8(b, k + 1 + ln) & 0xFFFFFFFF, 1)
+        if src[0] == 0:
+            ops.append(('Move', r, src[1]))
+        else:
+            ops.append(('Load', r) + src)
+        ops.append(('Alu', 17, r, 1, v, 0))
+        wrote(r)
+        return go(1 + ln + il, None)
+    if o == 0x0F and m == 0xAF and (b[k + 2] >> 3) & 7 in REGS:
+        r = (b[k + 2] >> 3) & 7
+        need(r)
+        src, ln = operand(k + 2)
+        ops.append(('Alu', 17, r) + src)
+        wrote(r)
+        return go(2 + ln, None)
+    # sbb r, r: 0 or -1 by the carry
+    if o in (0x1B, 0x19) and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS:
+        if st.flags not in ('cmp', 'add', 'logic'):
+            raise No('sbb on flags not known')
+        ops.append(('Alu', 18, m & 7, 0, m & 7, 0))
+        wrote(m & 7)
+        return go(2, 'zs')
+    # mov r8, r/m8 (8A) / mov r8, imm8 (B0+r): the low byte only
+    if o == 0x8A and (m >> 3) & 7 in (0, 1, 2, 3):
+        r = (m >> 3) & 7
+        need(r)
+        if m >> 6 == 3:
+            if m & 7 not in (0, 1, 2, 3):
+                raise No
+            need(m & 7)
+            src, ln = (0, m & 7, 0), 1
+        else:
+            src, ln = operand(k + 1, byte=True)
+        ops.append(('SetLow', r) + src)
+        return go(1 + ln)
+    if 0xB0 <= o <= 0xB3:
+        need(o - 0xB0)
+        ops.append(('SetLow', o - 0xB0, 1, m, 0))
+        return go(2)
     # setcc r8
     if o == 0x0F and 0x90 <= m <= 0x9F and b[k + 2] >> 3 == 0x18 and b[k + 2] & 7 in (0, 1, 2, 3):
         cc = m - 0x90
-        if cc not in {'cmp': CMP_CCS, 'logic': LOGIC_CCS}.get(st.flags, ()):
+        if cc not in CCS.get(st.flags, ()):
             raise No
         need(b[k + 2] & 7)
         ops.append(('SetCC', b[k + 2] & 7, cc))
@@ -651,7 +730,7 @@ def step(at, b, k, st, nargs, size):
     # jcc
     if 0x70 <= o <= 0x7F or (o == 0x0F and 0x80 <= m <= 0x8F):
         cc, ln, t = (o - 0x70, 2, k + 2 + s8(b, k + 1)) if o < 0x80 else (m - 0x80, 6, k + 6 + s32(b, k + 2))
-        if cc not in {'cmp': CMP_CCS, 'logic': LOGIC_CCS}.get(st.flags, ()):
+        if cc not in CCS.get(st.flags, ()):
             raise No
         if t <= k:
             raise No('loop')  # not yet
@@ -668,6 +747,8 @@ def step(at, b, k, st, nargs, size):
         if st.pushed or st.saved or st.frame or st.cookie:
             raise No
         tt = (at + t) & 0xFFFFFFFF
+        if tt == at:
+            raise No('recursion')
         if tt in EAXIN and 0 not in st.known:
             raise No
         p = pops(tt)
@@ -720,6 +801,8 @@ def step(at, b, k, st, nargs, size):
     # call T
     if o == 0xE8:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
+        if t == at:
+            raise No('recursion')  # the check's stand-in would be its own start
         if t in EAXIN and 0 not in st.known:
             raise No('EAX in')  # T reads EAX: ours doesn't have the caller's
         ln = 5
@@ -798,8 +881,10 @@ def fmt(o):
 
 
 def words(ops, pop):
-    n = [o[2] + 1 for o in ops if o[0] == 'Arg']
+    n = [o[2] + 1 for o in ops if o[0] in ('Arg', 'ArgAddr')]
+    n += [o[1] + 1 for o in ops if o[0] in ('StoreArg', 'StoreArgImm')]
     n += [o[3] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB', 'PushVal') and o[1] == 5]
+    n += [o[4] + 1 for o in ops if o[0] in ('Load', 'SetLow') and o[2] == 5]
     n += [o[6] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB') and o[4] == 5]
     n += [o[5] + 1 for o in ops if o[0] == 'Alu' and o[3] == 5]
     n += [o[2] // 4 if o[2] else 8 for o in ops if o[0] == 'Tail']
