@@ -155,6 +155,11 @@ fn unlink_two_if_h(c: &mut Call) -> u64 {
 /// end ≤ 0) the first node of the hash at +0 (and, with a key, the key's
 /// word at +0x14). Left: EAX the node (none: 0); EDX as the original's.
 pub fn hash_find(this: u32, hash: u32, key: Option<u32>, edx_in: u32) -> (u32, u32) {
+    hash_find_at(this, hash, key, edx_in, 0, 0x14)
+}
+
+/// [`hash_find`] of a node whose hash is at `hoff` and key word at `koff`.
+pub fn hash_find_at(this: u32, hash: u32, key: Option<u32>, edx_in: u32, hoff: u32, koff: u32) -> (u32, u32) {
     let mask = rd(this + 0x24);
     if mask == 0xFFFF_FFFF {
         return (0, edx_in);
@@ -166,11 +171,11 @@ pub fn hash_find(this: u32, hash: u32, key: Option<u32>, edx_in: u32) -> (u32, u
         if node as i32 <= 0 {
             return (0, edx);
         }
-        if rd(node) == hash {
+        if rd(node + hoff) == hash {
             match key {
                 None => return (node, edx),
                 Some(k) => {
-                    edx = rd(node + 0x14);
+                    edx = rd(node + koff);
                     if edx == rd(k) {
                         return (node, edx);
                     }
@@ -184,6 +189,11 @@ pub fn hash_find(this: u32, hash: u32, key: Option<u32>, edx_in: u32) -> (u32, u
 
 fn hash_find_h(c: &mut Call) -> u64 {
     let (eax, edx) = hash_find(c.ecx, c.arg(0), None, c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
+fn hash_find_key4_h(c: &mut Call) -> u64 {
+    let (eax, edx) = hash_find_at(c.ecx, c.arg(0), Some(c.arg(1)), c.edx, 4, 0x18);
     eax as u64 | (edx as u64) << 32
 }
 
@@ -452,10 +462,10 @@ fn pow2_64_h(c: &mut Call) -> u64 {
 // Checks: the original and ours on copies of the same memory (lists built
 // in it: wild pointers would be read through), compared after, with EAX.
 
-struct Rng(u64);
+pub(super) struct Rng(pub(super) u64);
 
 impl Rng {
-    fn next(&mut self) -> u32 {
+    pub(super) fn next(&mut self) -> u32 {
         self.0 ^= self.0 << 13;
         self.0 ^= self.0 >> 7;
         self.0 ^= self.0 << 17;
@@ -488,7 +498,7 @@ fn build_list(base: u32, list: u32, offset: u32, objects: &[u32]) {
     }
 }
 
-fn check_with(cpu: &mut dyn Cpu, seed: u64, n: usize, mut setup: impl FnMut(&mut Rng, u32) -> Vec<u32>, mut theirs: impl FnMut(&mut dyn Cpu, u32, &[u32]) -> u32, ours: impl Fn(u32, &[u32]) -> u32) -> Result<usize, String> {
+pub(super) fn check_with(cpu: &mut dyn Cpu, seed: u64, n: usize, mut setup: impl FnMut(&mut Rng, u32) -> Vec<u32>, mut theirs: impl FnMut(&mut dyn Cpu, u32, &[u32]) -> u32, ours: impl Fn(u32, &[u32]) -> u32) -> Result<usize, String> {
     let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
     let (a, b) = (page, page + 0x1000);
     let mut rng = Rng(seed);
@@ -834,6 +844,14 @@ fn check_unlink_two_if(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 fn check_hash(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64) -> Result<usize, String> {
+    check_hash_at(cpu, at, keyed, seed, 0, 0x14)
+}
+
+fn check_hash_find_key4(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash_at(cpu, sites::HASH_FIND_KEY4[0], true, 0x5EED_0017_2345_6789, 4, 0x18)
+}
+
+fn check_hash_at(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64, hoff: u32, koff: u32) -> Result<usize, String> {
     // this at 0 (+0x1c the buckets at 0x40, +0x24 the mask); 8 buckets of
     // 12; nodes of 0x20 at 0x100.., chains only forward (no cycles: a
     // search for a missing node ends); the key at 0x3f0.
@@ -858,8 +876,8 @@ fn check_hash(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64) -> Result<usiz
             };
             for k in 0..8u32 {
                 let node = base + 0x100 + 0x20 * k;
-                wr(node, rng.next() % 8);
-                wr(node + 0x14, rng.next() % 3);
+                wr(node + hoff, rng.next() % 8);
+                wr(node + koff, rng.next() % 3);
                 let next = if k < 7 && rng.next() % 3 != 0 { base + 0x100 + 0x20 * (k + 1 + rng.next() % (7 - k)) } else { end(rng) };
                 wr(node + off + 4, next);
             }
@@ -874,7 +892,7 @@ fn check_hash(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64) -> Result<usiz
             vec![base, base + 0x3F0]
         },
         |cpu, _, args| hook::call_fast(cpu, at, args[0], 0, &[hash.get(), args[1]]),
-        |_, args| hash_find(args[0], hash.get(), keyed.then_some(args[1]), 0).0,
+        |_, args| hash_find_at(args[0], hash.get(), keyed.then_some(args[1]), 0, hoff, koff).0,
     )
 }
 
@@ -943,6 +961,8 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSHashTable_Ptr", sites::HASH_FIND, &[0x8B, 0x41, 0x24, 0x83, 0xF8, 0xFF, 0x75, 0x05, 0x33, 0xC0, 0xC2, 0x08, 0x00, 0x8B, 0x51, 0x1C, 0x56], 8, hash_find_h, check_hash_find));
     // ... mov edx, [ecx+0x1c]; push ebx
     v.extend(family("TSHashTable_PtrKey", sites::HASH_FIND_KEY, &[0x8B, 0x41, 0x24, 0x83, 0xF8, 0xFF, 0x75, 0x05, 0x33, 0xC0, 0xC2, 0x08, 0x00, 0x8B, 0x51, 0x1C, 0x53], 8, hash_find_key_h, check_hash_find_key));
+    // ... mov edx, [ecx+0x1c]; push ebx; push esi; mov esi, [esp+0xc]
+    v.extend(family("TSHashTable_PtrKey4", sites::HASH_FIND_KEY4, &[0x8B, 0x41, 0x24, 0x83, 0xF8, 0xFF, 0x75, 0x05, 0x33, 0xC0, 0xC2, 0x08, 0x00, 0x8B, 0x51, 0x1C, 0x53, 0x56], 8, hash_find_key4_h, check_hash_find_key4));
     // mov eax, [esp+4]; cmp eax, 0x40
     v.extend(family("Pow2Capped64", sites::POW2_64, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x40], 4, pow2_64_h, check_pow2_64));
     v

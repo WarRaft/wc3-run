@@ -863,7 +863,7 @@ replacement listed at each site (`src/game/stpl_sites.rs`, made by
 keeps the sites whose call goes to that one's twins), one name for all,
 its check run once (each site shadowed). A handler reads its site's own
 constants (a vtable's address in its code) at `game::site()`, the
-replaced function being run. In now (3393 sites):
+replaced function being run. In now (3398 sites):
 
 | name | sites | what |
 |---|---|---|
@@ -879,6 +879,7 @@ replaced function being run. In now (3393 sites):
 | LinkedObject_Delete | 17 | a destructor: its vtable (the site's), its link at +4 unlinked |
 | TSHashTable_Ptr | 28 | a hash table's node of a hash, along its bucket's chain |
 | TSHashTable_PtrKey | 20 | the same, of a hash and a key (+0x14) |
+| TSHashTable_PtrKey4 | 5 | the same, the hash at +4, the key at +0x18 |
 | Pow2Capped8 / 10 / 12 / 16 / 21 / 32 / 64 | 81 / 12 / 16 / 25 / 167 / 30 / 108 | a size's highest power of two, capped (the cap also written at +0xc) |
 | Pow2Capped8NoWrite / 64NoWrite | 24 / 13 | the same, the cap not written |
 
@@ -900,6 +901,14 @@ game types, map flags, speed, placement, difficulty, densities, start
 locations, fog). Checked on two copies of a made-up setup the global
 pointed at in turn (memory and EAX), 20,000 inputs each; shadowed, and
 `tests/maps/jass.sh`, `execute.sh` the same with every replacement on.
+
+**Single leaves** (`src/game/leaves.rs`, 7): the most called `pure-leaf`
+functions: FourCC_Hash (a code's Storm hash, 2133 callers), FreeList_Push
+(1238), Get3, IdList_Take, Ends_Equal, FourCC_FromText, IndirectIf; each
+on 100,000 inputs in two copies of a page, shadowed (about 200,000 calls,
+none different). Four more were written and left out: their callers read
+ECX or EDX after them, which the original keeps and compat32's thunk
+doesn't (`wc3-run contract`).
 
 ## The display
 
