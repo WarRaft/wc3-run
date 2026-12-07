@@ -201,7 +201,7 @@
 6f498060	4	92	runtime-tree	8	
 6f2fe5a0	2	182	runtime-tree	0	
 6f3efeb0	2	182	runtime-tree	2	
-6f0231e0	24	15	leaf	0	
+6f0231e0	24	15	leaf	0	Tiny_GlobalOut
 6f467fa0	4	90	pure-leaf	0	
 6f469800	3	120	runtime-tree	46	
 6f4c5380	2	179	runtime-tree	0	
@@ -471,7 +471,7 @@
 6f0a5d90	7	16	pure-tree	0	Class_Number
 6f0f6de0	7	16	pure-tree	1	Class_Number
 6f5297a0	2	56	runtime-tree	2	
-6f804bd0	8	14	leaf	0	Unwind@6f804bd0,Unwind@6f821060,Unwind@6f821b30,Unwind@6f822fc0
+6f804bd0	8	14	leaf	0	Tiny_GlobalAnd
 6f81be6d	8	14	pure-tree	0	Unwind@6f81be6d,Unwind@6f81c492,Unwind@6f81d964,Unwind@6f81db24
 6f81bea1	8	14	pure-tree	0	Unwind@6f81bea1,Unwind@6f81dda8,Unwind@6f820876,Unwind@6f821234
 6f81c4bc	8	14	runtime-tree	0	Unwind@6f81c4bc,Unwind@6f81da28,Unwind@6f81dbe8,Unwind@6f81de18
@@ -701,7 +701,7 @@
 6f81c51e	3	14	runtime-tree	0	Unwind@6f81c51e,Unwind@6f83a5ee,Unwind@6f844bdb
 6f81c564	3	14	runtime-tree	0	Unwind@6f81c564,Unwind@6f84b665,Unwind@6f84b945
 6f81c572	3	14	runtime-tree	0	Unwind@6f81c572,Unwind@6f8209ae,Unwind@6f820a9e
-6f822fce	3	14	leaf	0	Unwind@6f822fce,Unwind@6f84cfc0,Unwind@6f84d210
+6f822fce	3	14	leaf	0	Tiny_GlobalAnd
 6f8231c8	3	14	runtime-tree	0	Unwind@6f8231c8,Unwind@6f842051,Unwind@6f8420d1
 6f837bc2	3	14	runtime-tree	0	Unwind@6f837bc2,Unwind@6f83b402,Unwind@6f83b7d2
 6f842109	3	14	pure-tree	0	Unwind@6f842109,Unwind@6f8483b8,Unwind@6f84849c
@@ -817,7 +817,7 @@
 6f481580	2	11	pure-tree	5	
 6f4a8960	2	11	pure-leaf	2	
 6f4a8a90	2	11	pure-leaf	2	
-6f50c2b0	2	11	leaf	1	
+6f50c2b0	2	11	leaf	1	Tiny_SetGlobalConst
 6f6f4ad0	2	11	pure-leaf	8	
 6f7e9a70	2	11	runtime-tree	0	Unwind@6f7e9a70,Unwind@6f7e9a7b
 6f7f0de0	2	11	runtime-tree	0	Unwind@6f7f0de0,Unwind@6f816ef3

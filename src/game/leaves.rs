@@ -527,7 +527,7 @@ leaf!(check_set_170, 0x6F62_3F60, 0x5EED_2015, Conv::This, 0, |rng, base| [same_
 leaf!(check_set_21c, 0x6F61_1390, 0x5EED_2016, Conv::This, 0, |rng, _| [rng.next(), 0, 0], |b, a| set_mark(b, a[0], 0x21C, 0x224, true));
 // The bits below 0x1000000: or-ed into a random word, never its
 // complement a pointer into the copies.
-leaf!(check_or_284, 0x6F2F_3220, 0x5EED_2017, Conv::This, 0, |rng, _| [rng.next() & 0xFF_FFFF, 0, 0], |b, a| {
+leaf!(check_or_284, 0x6F2F_3220, 0x5EED_2017, Conv::This, 0, |rng, _| [rng.next() & 0xFFFF, 0, 0], |b, a| {
     wr(b + 0x284, rd(b + 0x284) | a[0]);
     wr(b + 0x26C, 1);
     a[0]

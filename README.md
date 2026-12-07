@@ -937,11 +937,14 @@ list: a replaced one's first bytes are a jump), found by
 site's original against ours; shadowed (about 40,000 calls), the replay
 the same.
 
-**Tiny functions by shape** (`src/game/tiny.rs`, 4992 sites): the
+**Tiny functions by shape** (`src/game/tiny.rs`, 6203 sites): the
 `shape` column of `functions.tsv` (a short function's code, its numbers
-`#`) grouped, pure leaves whose contract is clean: `mov eax, a; ret [n]`
-(4595 constants), a constant stored at this (+b) (264), a field set from
-an argument (59), a field read (62), a field's address (12). Their numbers
+`#`) grouped, leaves whose contract is clean: `mov eax, a; ret [n]`
+(5674 constants), a constant stored at this (+b) (264), a field set from
+an argument (59), a field read (62), a field's address (12); a global's
+read (37), plus N (29), set from ECX (25), to a constant (4), and-ed
+(13), stored through the argument (24). A global's check: the original
+and ours from the same word, it put back after. Their numbers
 in `tiny_sites.rs` from the DLL's code (`tools/tiny.py`; a replaced one's
 first bytes are a jump), one handler for all. Every site's original
 against ours; shadowed (about 490,000 calls, none different), the replay

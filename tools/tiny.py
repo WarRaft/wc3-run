@@ -8,7 +8,13 @@ clean), their numbers read from the DLL's code, as src/game/tiny_sites.rs:
   2 `mov dword [ecx+b], a; ret`
   3 `mov eax, [esp+a]; mov [ecx+b], eax; ret pop`
   4 `mov eax, [ecx+b]; ret` (b a dword's displacement: 5 bytes before the ret)
-  5 `lea eax, [ecx+b]; ret` (the same)"""
+  5 `lea eax, [ecx+b]; ret` (the same)
+  6 `mov eax, [a]; ret`, 7 `mov eax, [a]; add eax, b; ret` (a global's)
+  8 `mov [a], ecx; ret`
+  9 `mov eax, [esp+4]; mov ecx, [a]; mov [eax], ecx; ret 4`
+ 10 `mov eax, [a]; and eax, b; mov [a], eax; ret`
+ 11 `mov dword [a], b; ret`
+Pure leaves, and leaves (globals) for 0 and 6 on."""
 import os, struct, sys
 d = open(sys.argv[1], 'rb').read()
 pe = struct.unpack_from('<I', d, 0x3c)[0]
@@ -27,11 +33,28 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
     if l.startswith('#'):
         continue
     r = l.rstrip('\n').split('\t')
-    if len(r) < 19 or r[2] != 'pure-leaf' or r[17] != '' or r[13] != '':
+    if len(r) < 19 or r[2] not in ('pure-leaf', 'leaf') or r[17] != '' or r[13] not in ('', 'replaced'):
         continue
+    leaf = r[2] == 'leaf'
     at, shape, b = int(r[0], 16), r[18], code(int(r[0], 16), 16)
     u = lambda k: struct.unpack_from('<I', b, k)[0]
-    if shape == 'mov eax,#;ret' and b[0] == 0xB8 and b[5] == 0xC3:
+    if leaf and shape not in ('mov eax,#;ret', 'mov eax,#;ret #') and not shape.startswith(('mov eax,[#]', 'mov [#]', 'mov dword ptr [#]', 'mov eax,[esp+#];mov ecx,[#]')):
+        continue
+    if shape == 'mov eax,[#];ret' and b[0] == 0xA1 and b[5] == 0xC3:
+        out.append((at, 6, u(1), 0, 0))
+    elif shape == 'mov eax,[#];add eax,#;ret' and b[0] == 0xA1 and b[5] == 0x05 and b[10] == 0xC3:
+        out.append((at, 7, u(1), u(6), 0))
+    elif shape == 'mov eax,[#];add eax,#;ret' and b[0] == 0xA1 and b[5:7] == b'\x83\xC0' and b[8] == 0xC3:
+        out.append((at, 7, u(1), struct.unpack_from('<b', b, 7)[0] & 0xffffffff, 0))
+    elif shape == 'mov [#],ecx;ret' and b[:2] == b'\x89\x0D' and b[6] == 0xC3:
+        out.append((at, 8, u(2), 0, 0))
+    elif shape == 'mov eax,[esp+#];mov ecx,[#];mov [eax],ecx;ret #' and b[:6] == b'\x8B\x44\x24\x04\x8B\x0D' and b[10:15] == b'\x89\x08\xC2\x04\x00':
+        out.append((at, 9, u(6), 0, 4))
+    elif shape == 'mov eax,[#];and eax,#;mov [#],eax;ret' and b[0] == 0xA1 and b[5:7] == b'\x83\xE0' and b[8] == 0xA3 and u(9) == u(1) and b[13] == 0xC3:
+        out.append((at, 10, u(1), struct.unpack_from('<b', b, 7)[0] & 0xffffffff, 0))
+    elif shape == 'mov dword ptr [#],#;ret' and b[:2] == b'\xC7\x05' and b[10] == 0xC3:
+        out.append((at, 11, u(2), u(6), 0))
+    elif shape == 'mov eax,#;ret' and b[0] == 0xB8 and b[5] == 0xC3:
         out.append((at, 0, u(1), 0, 0))
     elif shape == 'mov eax,#;ret #' and b[0] == 0xB8 and b[5] == 0xC2:
         out.append((at, 0, u(1), 0, struct.unpack_from('<H', b, 6)[0]))

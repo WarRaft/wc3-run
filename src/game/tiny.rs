@@ -40,7 +40,27 @@ pub fn run(kind: u8, a: u32, b: u32, this: u32, arg: impl Fn(u32) -> u32) -> u32
             v
         }
         4 => rd(this.wrapping_add(b)),
-        _ => this.wrapping_add(b),
+        5 => this.wrapping_add(b),
+        6 => rd(a),
+        7 => rd(a).wrapping_add(b),
+        8 => {
+            wr(a, this);
+            0
+        }
+        9 => {
+            let (p, v) = (arg(0), rd(a));
+            wr(p, v);
+            p
+        }
+        10 => {
+            let v = rd(a) & b;
+            wr(a, v);
+            v
+        }
+        _ => {
+            wr(a, b);
+            0
+        }
     }
 }
 
@@ -56,7 +76,7 @@ fn tiny_h(c: &mut Call) -> u64 {
 /// words), the words at this + b and EAX compared.
 fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
     let sites: Vec<_> = SITES.iter().filter(|s| s.1 == kind).collect();
-    let span = sites.iter().map(|s| s.3).max().unwrap_or(0) + 8;
+    let span = if kind >= 6 { 8 } else { sites.iter().map(|s| s.3).max().unwrap_or(0) + 8 };
     let size = (span + 0xFFF) & !0xFFF;
     let page = mem::map(0, 2 * size, false).map_err(|e| e.to_string())?;
     let (pa, pb) = (page, page + size);
@@ -69,6 +89,32 @@ fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
     };
     let mut r = Ok(sites.len());
     for &&(at, _, a, b, _) in &sites {
+        if kind >= 6 {
+            // A global: the original, then ours, from the same word (kept,
+            // put back after); for 9 the word stored to a page.
+            let keep = rd(a);
+            let (start, arg) = (next(), pa);
+            wr(pa, 0);
+            if matches!(kind, 8 | 10 | 11) {
+                wr(a, start);
+            }
+            let t = hook::call_fast(cpu, at, start, 0, &[arg]);
+            let (ta, tp) = (rd(a), rd(pa));
+            if matches!(kind, 8 | 10 | 11) {
+                wr(a, start);
+            }
+            wr(pa, 0);
+            let o = run(kind, a, b, start, |_| arg);
+            let (oa, op) = (rd(a), rd(pa));
+            wr(a, keep);
+            // 8 and 11 leave the caller's EAX (8: a global's address
+            // here, none read it): not compared.
+            if (!matches!(kind, 8 | 11) && t != o) || ta != oa || tp != op {
+                r = Err(format!("{at:#x}: EAX the original {t:#x}, ours {o:#x}; the global the original {ta:#x}, ours {oa:#x}"));
+                break;
+            }
+            continue;
+        }
         let (old, arg) = (next(), next());
         wr(pa + b, old);
         wr(pb + b, old);
@@ -104,6 +150,24 @@ fn check4(cpu: &mut dyn Cpu) -> Result<usize, String> {
 fn check5(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check(cpu, 5)
 }
+fn check6(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 6)
+}
+fn check7(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 7)
+}
+fn check8(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 8)
+}
+fn check9(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 9)
+}
+fn check10(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 10)
+}
+fn check11(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 11)
+}
 
 pub fn all() -> Vec<Replacement> {
     SITES
@@ -115,7 +179,13 @@ pub fn all() -> Vec<Replacement> {
                 2 => ("Tiny_StoreConstAt", &[0xC7], check2),
                 3 => ("Tiny_Setter", &[0x8B, 0x44, 0x24], check3),
                 4 => ("Tiny_Getter", &[0x8B, 0x81], check4),
-                _ => ("Tiny_FieldAddress", &[0x8D, 0x81], check5),
+                5 => ("Tiny_FieldAddress", &[0x8D, 0x81], check5),
+                6 => ("Tiny_Global", &[0xA1], check6),
+                7 => ("Tiny_GlobalPlus", &[0xA1], check7),
+                8 => ("Tiny_SetGlobal", &[0x89, 0x0D], check8),
+                9 => ("Tiny_GlobalOut", &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x0D], check9),
+                10 => ("Tiny_GlobalAnd", &[0xA1], check10),
+                _ => ("Tiny_SetGlobalConst", &[0xC7, 0x05], check11),
             };
             Replacement { name, at, starts, pop, handler: tiny_h, check: Some(check), eax: false }
         })
