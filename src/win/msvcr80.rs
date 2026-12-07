@@ -692,6 +692,10 @@ pub fn get(name: &str) -> Imp {
             0
         }),
         "__set_app_type" | "__setusermatherr" | "_configthreadlocale" => cdecl(|_| 0),
+        "fopen" => cdecl(|c| {
+            log::warn!("msvcr80 fopen({}, {}) -> NULL", super::cstr(c.arg(0)), super::cstr(c.arg(1)));
+            0
+        }),
         "__p__fmode" => cdecl(|_| {
             static C: OnceLock<u32> = OnceLock::new();
             global(&C, 4) as u64
