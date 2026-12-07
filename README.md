@@ -1536,6 +1536,13 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   30-50 frames a second with the synchronization above; what's left is
   the game's own code (a third), encoding ~1500 draws (a third) and our
   Direct3D layer (a fifth).
+- **One picture on every backend** (Metal, Vulkan, DX12, GL/GLES:
+  `WGPU_BACKEND=gl` etc. picks one): the depth buffer is read by the
+  occlusion, its blur and the water's reflections as an unfilterable
+  float texture (`texture_2d<f32>`, `textureLoad(...).r`), never as a
+  `texture_depth_2d`: naga's GLSL makes that a `sampler2DShadow`, no
+  `texelFetch` (on GL a black screen: every pipeline reading it invalid).
+  Checked on the Linux VM's GL (virgl) and Vulkan (llvmpipe).
 - **Better than the game asked**: the back buffer multisampled
   (`WC3RUN_MSAA`, 4 by default; resolved at each pass's end), textures
   filtered linearly anisotropic (`WC3RUN_ANISO`, 16 by default; their

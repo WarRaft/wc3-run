@@ -441,8 +441,12 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         return Ok(());
     }
     let (handle, display, (pw, ph)) = host::window_handle(hwnd)?;
+    // `WGPU_BACKEND` (gl, vulkan, metal, dx12) picks one: GL is tested so.
+    // (`Backends::from_env` reads nothing: wgpu-types is built without std.)
+    let backends = std::env::var("WGPU_BACKEND").ok().map(|v| w::Backends::from_comma_list(&v)).unwrap_or(w::Backends::METAL | w::Backends::VULKAN | w::Backends::DX12 | w::Backends::GL);
+    log::info!("wgpu: backends {backends:?}");
     let instance = w::Instance::new(w::InstanceDescriptor {
-        backends: w::Backends::METAL | w::Backends::VULKAN | w::Backends::DX12 | w::Backends::GL,
+        backends,
         display: Some(Box::new(RawDisplay(display))),
         ..w::InstanceDescriptor::new_without_display_handle()
     });
@@ -560,7 +564,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupLayoutEntry { binding: 2, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Comparison), count: None },
             w::BindGroupLayoutEntry { binding: 3, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 4, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
-            w::BindGroupLayoutEntry { binding: 5, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 5, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 6, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 7, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
             w::BindGroupLayoutEntry { binding: 8, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
@@ -645,7 +649,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         label: Some("ambient occlusion"),
         entries: &[
             w::BindGroupLayoutEntry { binding: 0, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: std::num::NonZeroU64::new(AO_SIZE) }, count: None },
-            w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Depth, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 2, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
         ],
     });
@@ -1796,7 +1800,10 @@ impl Layout {
 const AO_WGSL: &str = r#"
 struct A { inv: mat4x4f, cam: mat4x4f, p: vec4f, sun: vec4f, pad: vec4f }
 @group(0) @binding(0) var<uniform> a: A;
-@group(0) @binding(1) var dep: texture_depth_2d;
+// The depth buffer read as a float texture (unfilterable): GLSL has no
+// texelFetch of a depth texture (naga makes it a sampler2DShadow), so
+// one binding read the same on every backend.
+@group(0) @binding(1) var dep: texture_2d<f32>;
 @group(0) @binding(2) var src: texture_2d<f32>;
 
 @vertex
@@ -1814,7 +1821,7 @@ fn size() -> vec2i {
 fn world_at(t: vec2i) -> vec4f {
     let s = size();
     let q = clamp(t, vec2i(0), s - 1);
-    let z = textureLoad(dep, q, 0);
+    let z = textureLoad(dep, q, 0).r;
     if (z >= 1.0) { return vec4f(0.0); }
     let uv = (vec2f(q) + 0.5) / vec2f(s);
     let h = a.inv * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, z, 1.0);
@@ -1837,7 +1844,7 @@ fn ndc(p: vec3f) -> vec2f {
 fn far_at(t: vec2i) -> f32 {
     let s = size();
     let q = clamp(t, vec2i(0), s - 1);
-    let z = textureLoad(dep, q, 0);
+    let z = textureLoad(dep, q, 0).r;
     if (z >= 1.0) { return 0.0; }
     let uv = (vec2f(q) + 0.5) / vec2f(s);
     let row = vec4f(a.inv[0].w, a.inv[1].w, a.inv[2].w, a.inv[3].w);
@@ -1995,7 +2002,7 @@ struct L { l: array<Light, 8> }
 @group(2) @binding(2) var scmp: sampler_comparison;
 @group(2) @binding(3) var scene: texture_2d<f32>;
 @group(2) @binding(4) var scene_s: sampler;
-@group(2) @binding(5) var sdepth: texture_depth_2d;
+@group(2) @binding(5) var sdepth: texture_2d<f32>; // depth, as AO_WGSL's dep
 @group(2) @binding(6) var wtex: texture_2d<f32>;
 @group(2) @binding(7) var wsamp: sampler;
 @group(2) @binding(8) var aot: texture_2d<f32>;
@@ -2106,7 +2113,7 @@ fn wdist(z: f32) -> f32 {
 }
 fn wdepth_at(uv: vec2f) -> f32 {
     let size = vec2i(textureDimensions(sdepth));
-    return textureLoad(sdepth, clamp(vec2i(uv * vec2f(size)), vec2i(0), size - 1), 0);
+    return textureLoad(sdepth, clamp(vec2i(uv * vec2f(size)), vec2i(0), size - 1), 0).r;
 }
 // A point of the world on the picture: its place (0 to 1) and depth.
 fn wproject(wp: vec3f) -> vec3f {
