@@ -313,49 +313,76 @@ const CS_RECURSION: u32 = 8;
 const CS_OWNER: u32 = 12;
 const CS_SLEEPERS: u32 = 16;
 
-struct CsField(u32);
+/// A field of a guest's section. Aligned (as nearly every section the game
+/// makes): an atomic, no lock of ours. Unaligned (one inside a packed
+/// structure): ARM64's atomics fault on it, so each of its operations,
+/// reads and writes too, under one lock: whole, and ordered as the atomic
+/// ones (the lock's release publishes what the owner wrote in the
+/// section). A field is always one or the other: its address never moves.
+enum CsField {
+    Atomic(&'static std::sync::atomic::AtomicU32),
+    Unaligned(*mut u32),
+}
 
-static CS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// The lock of every unaligned field.
+static UNALIGNED: Mutex<()> = Mutex::new(());
 
 impl CsField {
-    fn load(&self, _: std::sync::atomic::Ordering) -> u32 {
-        unsafe { (self.0 as usize as *const u32).read_unaligned() }
-    }
-    fn store(&self, v: u32, _: std::sync::atomic::Ordering) {
-        unsafe { (self.0 as usize as *mut u32).write_unaligned(v) }
-    }
-    fn fetch_add(&self, v: u32, _: std::sync::atomic::Ordering) -> u32 {
-        let _g = CS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let old = unsafe { (self.0 as usize as *const u32).read_unaligned() };
-        unsafe { (self.0 as usize as *mut u32).write_unaligned(old.wrapping_add(v)) };
-        old
-    }
-    fn fetch_sub(&self, v: u32, _: std::sync::atomic::Ordering) -> u32 {
-        let _g = CS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let old = unsafe { (self.0 as usize as *const u32).read_unaligned() };
-        unsafe { (self.0 as usize as *mut u32).write_unaligned(old.wrapping_sub(v)) };
-        old
-    }
-    fn compare_exchange(
-        &self,
-        old: u32,
-        new: u32,
-        _: std::sync::atomic::Ordering,
-        _: std::sync::atomic::Ordering,
-    ) -> Result<u32, u32> {
-        let _g = CS_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-        let cur = unsafe { (self.0 as usize as *const u32).read_unaligned() };
-        if cur == old {
-            unsafe { (self.0 as usize as *mut u32).write_unaligned(new) };
-            Ok(old)
+    /// The field at host address `at`.
+    fn at(at: usize) -> CsField {
+        if at.is_multiple_of(4) {
+            CsField::Atomic(unsafe { &*(at as *const std::sync::atomic::AtomicU32) })
         } else {
-            Err(cur)
+            CsField::Unaligned(at as *mut u32)
+        }
+    }
+
+    /// `f` given the field's value; its value after, what `f` gives.
+    fn locked<R>(p: *mut u32, f: impl FnOnce(u32) -> (u32, R)) -> R {
+        let _g = UNALIGNED.lock().unwrap_or_else(|e| e.into_inner());
+        let (v, r) = f(unsafe { p.read_unaligned() });
+        unsafe { p.write_unaligned(v) };
+        r
+    }
+
+    fn load(&self, o: std::sync::atomic::Ordering) -> u32 {
+        match self {
+            CsField::Atomic(a) => a.load(o),
+            CsField::Unaligned(p) => Self::locked(*p, |v| (v, v)),
+        }
+    }
+
+    fn store(&self, v: u32, o: std::sync::atomic::Ordering) {
+        match self {
+            CsField::Atomic(a) => a.store(v, o),
+            CsField::Unaligned(p) => Self::locked(*p, |_| (v, ())),
+        }
+    }
+
+    fn fetch_add(&self, v: u32, o: std::sync::atomic::Ordering) -> u32 {
+        match self {
+            CsField::Atomic(a) => a.fetch_add(v, o),
+            CsField::Unaligned(p) => Self::locked(*p, |old| (old.wrapping_add(v), old)),
+        }
+    }
+
+    fn fetch_sub(&self, v: u32, o: std::sync::atomic::Ordering) -> u32 {
+        match self {
+            CsField::Atomic(a) => a.fetch_sub(v, o),
+            CsField::Unaligned(p) => Self::locked(*p, |old| (old.wrapping_sub(v), old)),
+        }
+    }
+
+    fn compare_exchange(&self, old: u32, new: u32, ok: std::sync::atomic::Ordering, fail: std::sync::atomic::Ordering) -> Result<u32, u32> {
+        match self {
+            CsField::Atomic(a) => a.compare_exchange(old, new, ok, fail),
+            CsField::Unaligned(p) => Self::locked(*p, |cur| if cur == old { (new, Ok(old)) } else { (cur, Err(cur)) }),
         }
     }
 }
 
 fn cs_field(cs: u32, off: u32) -> CsField {
-    CsField(cs + off)
+    CsField::at((cs + off) as usize)
 }
 
 type Parking = Arc<(Mutex<()>, Condvar)>;
@@ -525,3 +552,7 @@ pub fn port_get(h: u32, timeout_ms: u32) -> Option<(u32, u32, u32, u32)> {    le
         }
     }
 }
+
+#[cfg(test)]
+#[path = "sync.test.rs"]
+mod tests;
