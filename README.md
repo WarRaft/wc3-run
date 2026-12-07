@@ -1024,6 +1024,14 @@ EDX B's. Checked on every site with B's first bytes a jump to a stand-in
 noting ECX, EDX, ESI (B may be another family's: its jump overwritten and
 put back), two pages compared. Not shadowed (`NOT_PURE`).
 
+**Deletes into a static pool** (`src/game/pooldel.rs`, 1075 sites, a
+pooled class's `delete`): `obj->vtable[1](0)` (its destructor; EDX its
+address, as the original's `call edx`), then the pool's `Free(obj, 0, 0)`
+on C + d (`K`: `mov eax, C; ret`), stdcall (`tools/pooldel.py` into
+`pooldel_sites.rs`). Checked on every site with an object whose vtable
+slot is a stand-in and Free's first bytes a jump to another, each noting
+ECX, EDX and its arguments. Not shadowed (`NOT_PURE`).
+
 **Calls back into the guest nest**: a replacement calling a guest
 function that calls a replaced one ... is one host frame of about 1.7 KB
 each time (`hook::call_fast`, 2048 deep at most: a tree of objects each
