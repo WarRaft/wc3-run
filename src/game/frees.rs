@@ -217,6 +217,55 @@ pub(super) fn take_called() -> Vec<Vec<u32>> {
     CALLED.with(|s| std::mem::take(&mut *s.borrow_mut()))
 }
 
+/// An import's jump (`jmp [slot]`) pointed at a stand-in of `pop` bytes
+/// of arguments while this lives: each call noted (the import, its
+/// arguments: [`take_imports`]), its answer the next of [`answers`] (none
+/// left: 0).
+pub(super) struct ImportSeen {
+    slot: u32,
+    keep: u32,
+}
+
+thread_local! {
+    static IMPORTS: std::cell::RefCell<Vec<(u32, Vec<u32>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static ANSWERS: std::cell::RefCell<std::collections::VecDeque<u32>> = const { std::cell::RefCell::new(std::collections::VecDeque::new()) };
+}
+
+impl ImportSeen {
+    pub(super) fn new(cpu: &mut dyn Cpu, import: u32, pop: u16) -> Result<ImportSeen, String> {
+        let n = pop as u32 / 4;
+        let stand = cpu
+            .thunk(
+                pop,
+                std::sync::Arc::new(move |c: &mut Call| {
+                    IMPORTS.with(|s| s.borrow_mut().push((import, (0..n).map(|i| c.arg(i)).collect())));
+                    ANSWERS.with(|a| a.borrow_mut().pop_front()).unwrap_or(0) as u64
+                }),
+            )
+            .map_err(|e| e.to_string())?;
+        let slot = rd(import + 2);
+        let keep = rd(slot);
+        unsafe { mem::write_u32(slot, stand) };
+        Ok(ImportSeen { slot, keep })
+    }
+}
+
+impl Drop for ImportSeen {
+    fn drop(&mut self) {
+        unsafe { mem::write_u32(self.slot, self.keep) };
+    }
+}
+
+/// The stand-ins' answers from now on, in order.
+pub(super) fn answers(v: &[u32]) {
+    ANSWERS.with(|a| *a.borrow_mut() = v.iter().copied().collect());
+}
+
+/// The imports' calls noted since the last time.
+pub(super) fn take_imports() -> Vec<(u32, Vec<u32>)> {
+    IMPORTS.with(|s| std::mem::take(&mut *s.borrow_mut()))
+}
+
 /// The calls noted since the last time.
 pub(super) fn take_seen() -> Vec<Out> {
     SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))

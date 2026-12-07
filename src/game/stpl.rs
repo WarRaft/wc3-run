@@ -356,6 +356,72 @@ fn hash_init_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// Storm's SMemAlloc (size, file, line, flags), SMemReAlloc (ptr, size,
+/// file, line, flags) and SMemFree (ptr, file, line, flags) through
+/// Game.dll's imports.
+const MEM_ALLOC: u32 = 0x6F6E_B5B2;
+const MEM_REALLOC: u32 = 0x6F6E_B5CA;
+const MEM_FREE: u32 = 0x6F6E_B558;
+
+/// What [`reallocate`] asks of Storm.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mem {
+    Realloc(u32, u32, u32, u32, u32),
+    Alloc(u32, u32, u32, u32),
+    Free(u32, u32, u32, u32),
+}
+
+fn storm_mem(cpu: &mut dyn Cpu, m: Mem) -> u32 {
+    match m {
+        Mem::Realloc(p, n, f, l, g) => cpu.call(MEM_REALLOC, &[p, n, f, l, g]),
+        Mem::Alloc(n, f, l, g) => cpu.call(MEM_ALLOC, &[n, f, l, g]),
+        Mem::Free(p, f, l, g) => cpu.call(MEM_FREE, &[p, f, l, g]),
+    }
+}
+
+/// `TSGrowableArray<4-byte>::Reallocate` (ECX `{+0 max, +4 count, +8
+/// data}`, the new max on the stack): the max set, the data grown in
+/// place (SMemReAlloc, flag 0x10: never moved); failing, a new block
+/// (SMemAlloc), the elements up to the lesser of the count and the max
+/// copied (each to a non-null address), the old one freed. `file` the
+/// site's. EAX Storm's last answer.
+pub fn reallocate(this: u32, max: u32, file: [u32; 3], mut storm: impl FnMut(Mem) -> u32) -> u32 {
+    let old = rd(this + 8);
+    wr(this, max);
+    let size = max.wrapping_mul(4);
+    let p = storm(Mem::Realloc(old, size, file[0], 0xFFFF_FFFE, 0x10));
+    wr(this + 8, p);
+    if p != 0 {
+        return p;
+    }
+    let p = storm(Mem::Alloc(size, file[1], 0xFFFF_FFFE, 0));
+    wr(this + 8, p);
+    if old == 0 {
+        return p;
+    }
+    let n = max.min(rd(this + 4));
+    for i in 0..n {
+        let to = rd(this + 8).wrapping_add(4 * i);
+        if to != 0 {
+            wr(to, rd(old.wrapping_add(4 * i)));
+        }
+    }
+    storm(Mem::Free(old, file[2], 0xFFFF_FFFE, 0))
+}
+
+/// A reallocate site's source file given to Storm (three pushes of it).
+fn reallocate_file(at: u32) -> [u32; 3] {
+    [rd(at + 0x12), rd(at + 0x31), rd(at + 0x70)]
+}
+
+fn reallocate_h(c: &mut Call) -> u64 {
+    let file = reallocate_file(super::site());
+    let (this, max, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = reallocate(this, max, file, |m| storm_mem(cpu, m));
+    eax as u64 | (edx as u64) << 32
+}
+
 /// Storm's SStrHashHT, SStrCmpI and SStrCmp through Game.dll's imports.
 const STR_HASH: u32 = 0x6F6E_B630;
 const STR_CMP_I: u32 = 0x6F6E_B5E2;
@@ -1462,6 +1528,82 @@ fn check_hash_find_name_at(cpu: &mut dyn Cpu, sites: &[u32], fold: bool) -> Resu
     )
 }
 
+/// The first site's original against ours (the sites' calls those
+/// imports': `twins.py`), Storm's three a stand-in each: the data at 0x200
+/// (a count of 0 to 8 random words), grown in place or not, the new block
+/// at 0x300, the max 0 to 9; the calls asked compared (their
+/// pointers less the page's) and the page.
+fn check_reallocate(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::REALLOCATE4[0];
+    let _r = super::frees::ImportSeen::new(cpu, MEM_REALLOC, 20)?;
+    let _a = super::frees::ImportSeen::new(cpu, MEM_ALLOC, 16)?;
+    let _f = super::frees::ImportSeen::new(cpu, MEM_FREE, 16)?;
+    let choice = std::cell::Cell::new((false, false));
+    let theirs = std::cell::RefCell::new(Vec::new());
+    let file = reallocate_file(at);
+    // A pointer into the page less the page's.
+    let rel = |m: Mem, base: u32| {
+        let r = |p: u32| if p.wrapping_sub(base) < 0x1000 { p - base } else { p };
+        match m {
+            Mem::Realloc(p, n, f, l, g) => Mem::Realloc(r(p), n, f, l, g),
+            Mem::Alloc(n, f, l, g) => Mem::Alloc(n, f, l, g),
+            Mem::Free(p, f, l, g) => Mem::Free(r(p), f, l, g),
+        }
+    };
+    check_with(
+        cpu,
+        0x5EED_000B_2345_6789,
+        100_000,
+        |rng, base| {
+            let has = rng.next() % 5 != 0;
+            wr(base + 0x48, if has { base + 0x200 } else { 0 });
+            wr(base + 0x44, rng.next() % 9);
+            wr(base + 0x40, rng.next() % 9);
+            // (A new block always: the original writes through a null one's
+            // elements after the first.)
+            choice.set((rng.next() % 3 == 0, true));
+            // (The max in a word too: check_with moves arguments as pointers.)
+            let max = rng.next() % 10;
+            wr(base + 0x3C, max);
+            vec![base + 0x40, max]
+        },
+        |cpu, base, args| {
+            let (in_place, new) = choice.get();
+            super::frees::answers(&[if in_place { base + 0x200 } else { 0 }, if new { base + 0x300 } else { 0 }, 0x5EE1]);
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_imports()
+                .into_iter()
+                .map(|(f, a)| match f {
+                    MEM_REALLOC => Mem::Realloc(a[0], a[1], a[2], a[3], a[4]),
+                    MEM_ALLOC => Mem::Alloc(a[0], a[1], a[2], a[3]),
+                    _ => Mem::Free(a[0], a[1], a[2], a[3]),
+                })
+                .map(|m| rel(m, base))
+                .collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            let (in_place, new) = choice.get();
+            let mut ours = Vec::new();
+            let max = rd(base + 0x3C);
+            let eax = reallocate(args[0], max, file, |m| {
+                ours.push(rel(m, base));
+                match m {
+                    Mem::Realloc(..) => if in_place { base + 0x200 } else { 0 },
+                    Mem::Alloc(..) => if new { base + 0x300 } else { 0 },
+                    Mem::Free(..) => 0x5EE1,
+                }
+            });
+            if ours == *theirs.borrow() {
+                eax
+            } else {
+                log::error!("Reallocate4: Storm asked by the original {:x?}, by ours {ours:x?}", theirs.borrow());
+                0xBAD0_F4EE
+            }
+        },
+    )
+}
+
 fn check_hash_find(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_hash(cpu, sites::HASH_FIND[0], false, 0x5EED_0008_2345_6789)
 }
@@ -1504,6 +1646,8 @@ pub fn all() -> Vec<Replacement> {
     // push edi; mov edi, ecx; cmp dword [edi+0x24], -1
     v.extend(family("TSHashTable_PtrName", sites::HASH_FIND_NAME, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_h, check_hash_find_name));
     v.extend(family("TSHashTable_PtrNameCase", sites::HASH_FIND_NAME_CASE, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_case_h, check_hash_find_name_case));
+    // push ebx; push ebp; mov ebp, [esp+0xc]; push esi; push edi; push 0x10
+    v.extend(family("TSGrowableArray_Reallocate4", sites::REALLOCATE4, &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x6A, 0x10], 4, reallocate_h, check_reallocate));
     v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]
