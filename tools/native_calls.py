@@ -581,6 +581,22 @@ def step(at, b, k, st, nargs, size):
             kind = 3
         return (kind, x, y), ln
 
+    # Padding (before a loop's head): nop; lea r, [r] (r ESP too: no
+    # index, no displacement but zeros).
+    if o == 0x90:
+        return go(1)
+    if o == 0x8D and m >> 6 != 3:
+        md, rm, rg = m >> 6, m & 7, (m >> 3) & 7
+        j = k + 2
+        if rm == 4:
+            sb = b[k + 2]
+            base, ix = sb & 7, (sb >> 3) & 7
+            j += 1
+        else:
+            base, ix = rm, 4
+        dl = {0: 0, 1: 1, 2: 4}[md]
+        if ix == 4 and base == rg and not (md == 0 and base == 5) and not any(b[j:j + dl]):
+            return go(j + dl - k)
     # SEH prologue: push -1; push handler; mov eax, fs:[0]; push eax.
     if k == 0 and b[0:2] == b'\x6A\xFF' and b[2] == 0x68 and b[7:13] == b'\x64\xA1\x00\x00\x00\x00' and b[13] == 0x50:
         st.frame, st.depth = 12, 3
@@ -959,8 +975,8 @@ def step(at, b, k, st, nargs, size):
         cc, ln, t = (o - 0x70, 2, k + 2 + s8(b, k + 1)) if o != 0x0F else (m - 0x80, 6, k + 6 + s32(b, k + 2))
         if cc not in CCS.get(st.flags, ()):
             raise No
-        if t <= k:
-            raise No('loop')  # not yet
+        if not 0 <= t < size:
+            raise No('runs past its end')
         ops.append(('Jcc', cc, ('label', t)))
         taken = st.copy()
         taken.lim = None
@@ -973,8 +989,6 @@ def step(at, b, k, st, nargs, size):
     if o in (0xEB, 0xE9):
         ln, t = (2, k + 2 + s8(b, k + 1)) if o == 0xEB else (5, k + 5 + s32(b, k + 1))
         if 0 <= t < size:
-            if t <= k:
-                raise No('loop')  # not yet
             ops.append(('Jmp', ('label', t)))
             return ops, [(t, st)], ln, None
         if st.pushed or st.saved or st.frame or st.cookie:
@@ -998,8 +1012,8 @@ def step(at, b, k, st, nargs, size):
         if not tb or len(tb) != 4 * lim[2]:
             raise No('a switch not bounded')
         ts = [struct.unpack_from('<I', tb, 4 * i)[0] - at for i in range(lim[2])]
-        if any(not k < t < size for t in ts):
-            raise No('loop' if any(t <= k for t in ts) else 'a switch out of the function')
+        if any(not 0 <= t < size for t in ts):
+            raise No('a switch out of the function')
         st.lim = None
         ops.append(('Switch', r, lim[2]))
         ops.extend(('Jmp', ('label', t)) for t in ts)
@@ -1182,10 +1196,18 @@ def words(ops, pop):
     return max(n + [pop // 4, 0])
 
 
+# Sites the check compared on no input (each one's ours faulting, or its
+# loop not ending, on every input): not put in, never checked
+# (`native_calls_unchecked.txt`, from the selftest's debug log).
+UNCHECKED = set()
+_u = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_unchecked.txt')
+if os.path.exists(_u):
+    UNCHECKED = {int(x, 16) for x in open(_u).read().split() if not x.startswith('#')}
+
 out = []
 if ALL:
     for at, r in sorted(fn.items()):
-        if at in sigs or not clean(r) or r[14].startswith('Unwind'):
+        if at in sigs or at in UNCHECKED or not clean(r) or r[14].startswith('Unwind'):
             continue
         try:
             ops, pop = site(at, 16)
@@ -1195,7 +1217,7 @@ if ALL:
 else:
     for at, (name, sig) in sorted(sigs.items()):
         r = fn.get(at)
-        if r is None or not clean(r):
+        if r is None or at in UNCHECKED or not clean(r):
             continue
         try:
             ops, pop = site(at, argc(sig))

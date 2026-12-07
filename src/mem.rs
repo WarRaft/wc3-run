@@ -22,6 +22,15 @@ const GRANULE: u32 = 0x1_0000;
 /// Regions handed out: start → end (the system's too, never handed out).
 static USED: Mutex<Option<BTreeMap<u32, u32>>> = Mutex::new(None);
 
+/// Guard pages in regions handed out (a stack's lowest): not readable.
+static GUARDS: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
+
+/// Makes `at..at + len` of a region handed out a guard (no access).
+pub fn guard(at: u32, len: u32) {
+    GUARDS.lock().unwrap().push((at, at + len));
+    crate::os::guard(at as usize, len as usize);
+}
+
 /// The regions in the guest's range the system had taken (not ours).
 static SYSTEM: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
 
@@ -117,6 +126,7 @@ pub fn map(at: u32, len: u32, exec: bool) -> io::Result<u32> {
 pub fn unmap(at: u32) {
     let mut used = USED.lock().unwrap();
     if let Some(end) = used.as_mut().and_then(|u| u.remove(&at)) {
+        GUARDS.lock().unwrap().retain(|&(s, _)| !(at..end).contains(&s));
         crate::cpu::emu::written(at, end - at);
         crate::os::decommit(at as usize, (end - at) as usize);
     }
@@ -127,7 +137,7 @@ pub fn unmap(at: u32) {
 /// stack's guard page counts as readable.
 pub fn readable(at: u32, len: u32) -> bool {
     let Some(end) = at.checked_add(len.max(1)) else { return false };
-    if SYSTEM.lock().unwrap().iter().any(|&(s, e)| at < e && s < end) {
+    if SYSTEM.lock().unwrap().iter().any(|&(s, e)| at < e && s < end) || GUARDS.lock().unwrap().iter().any(|&(s, e)| at < e && s < end) {
         return false;
     }
     let used = USED.lock().unwrap();

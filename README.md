@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-850 JASS natives, and Call_Chain, 37841 other functions not taken by an
+918 JASS natives, and Call_Chain, 40776 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1090,6 +1090,8 @@ ja`, stores to memory between them; a byte table `movzx r2, [B + r]`
 between too, r2 then below its greatest and one): `Switch(r, n)` and
 the table's n jumps read from the DLL (targets within the function,
 none back);
+loops (jumps back: the ways' states met till none changes);
+padding (`nop`, `lea r, [r]`);
 `push` and `call T`/`call r`/`call [s+o]`/`call [import]`; `jmp T`/`jmp r` tail
 calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
 pushed before they're written are kept (popped before each way out:
@@ -1170,10 +1172,20 @@ answered 0, one at a time, counted by the calls ours made. Then 24
 rounds of a mixed object (its first 16 KB of words the object, 0, 1,
 small, 16 bits or a word of it, seeded by the site and round), so the
 ways 0x90909090 never takes are taken too. Ours may write only in the
-object, the stack and the globals put back after (`fine_w`): anywhere
-else and the input's left out (the original not run on it), so no round
-writes the game's memory or leaves ours's writes for the original to
-read. An import's slot holds a stand-in for the while.
+object, the globals put back after, the stack below its return address
+and its arguments (`fine_w`; not the frames above, which a loop's
+writes once wiped): anywhere else and the input's left out (the
+original not run on it), so no round writes the game's memory or leaves
+ours's writes for the original to read. Loops: ours runs at most
+100,000 ops on an input (`STEPS`), past that the input's left out too
+(a list of the object's words, a count of 0x90909090 never ends; the
+original's would hang the check, so it isn't run). A site the check
+compared on no input at all isn't put in: its address goes in
+`tools/native_calls_unchecked.txt` (from the selftest's debug log, "no
+input compared"), which the generator leaves out; about 1140 so, 820
+of them with no loop (every input faulting ours). An import's slot
+holds a stand-in for the while. `mem::readable` knows a thread stack's
+guard page (`mem::guard`): a loop read into it.
 
 Calls are made at the original's ESP: `Op::Esp` before each (the depth
 there less the call's arguments), the stub (`hook::call_stub`) keeping
@@ -1203,14 +1215,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8455 | 1047 |
-| `leaf` | 1435 | 1343 | 92 |
-| `pure-tree` | 5121 | 4601 | 520 |
-| `tree` | 1591 | 1040 | 551 |
-| `runtime-tree` | 9850 | 8148 | 1702 |
-| `open` | 44748 | 33440 | 11308 |
-| all | 72247 | 57027 | 15220 |
-| JASS natives (`natives.tsv`) | 1291 | 943 | 348 |
+| `pure-leaf` | 9502 | 8569 | 933 |
+| `leaf` | 1435 | 1342 | 93 |
+| `pure-tree` | 5121 | 4647 | 474 |
+| `tree` | 1591 | 1063 | 528 |
+| `runtime-tree` | 9850 | 8378 | 1472 |
+| `open` | 44748 | 34731 | 10017 |
+| all | 72247 | 58730 | 13517 |
+| JASS natives (`natives.tsv`) | 1291 | 1011 | 280 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1219,12 +1231,13 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| loops (a jump back) | ~2450 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1140 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | x87 (`fld`, `fstp`, `fldz` ...) | ~1700 | ST0..7 in the ops; ST0 out of a replacement |
 | a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~560 | look first: the second's mid-way `push edi` taken for an argument now gave only 15 sites (the rest stop elsewhere too) |
 | `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
-| `divl`; `rep movsl`; `nop` | 455 + 251 + 213 | their ops |
+| `divl`; `rep movsl` | 509 + 298 | their ops |
+| a jump past the function's end (its size too small, or a tail into the next) | ~415 | look first |
 | a call given no pushes right over the locals | ~200 | its callee decoded (`noargs`) |
 
 The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition

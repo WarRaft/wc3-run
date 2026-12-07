@@ -269,9 +269,18 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
         }
     };
     let mut pc = 0;
+    let mut steps = 0u32;
     let tracing = log::log_enabled!(target: "wc3_run::game::native_calls::ops", log::Level::Trace);
     while pc < ops.len() {
         let op = ops[pc];
+        // The check's: a loop the inputs never end (a list of the object's
+        // words, a count of 0x90909090) cut, the input left out (the
+        // original not run on it).
+        steps += 1;
+        if steps > STEPS && PROBE.get() {
+            FAULTED.set(true);
+            return (0, 0);
+        }
         if tracing {
             log::trace!(target: "wc3_run::game::native_calls::ops", "{pc:#x} {op:x?} {r:x?}");
         }
@@ -449,6 +458,14 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
     };
     let regs = [c.eax, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
     let frame = c.esp - size;
+    if PROBE.get() {
+        // The check's: the stack ours may write, below its return address
+        // (not the frames above it), and its arguments.
+        WRITABLE.with_borrow_mut(|w| {
+            w.push((c.esp - 0x10000, c.esp));
+            w.push((c.esp + 4, c.esp + 4 + 4 * n));
+        });
+    }
     let cpu = &mut *c.cpu;
     // Each call at the original's ESP (Op::Esp), the locals kept till then.
     let mut held = size;
@@ -486,8 +503,6 @@ thread_local! {
     static RECORD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// The check's places ours may write (`fine_w`).
     static WRITABLE: std::cell::RefCell<Vec<(u32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// The check's stack: ESP of its `fill` thunk.
-    static STACK_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// The ESP the next call is made at (`Op::Esp`), bytes below the
     /// return address.
     static ESP: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
@@ -505,6 +520,8 @@ thread_local! {
 const KEEP: u32 = 0x100;
 /// The check's rounds of mixed objects for each site.
 const ROUNDS: u64 = 24;
+/// The check's: the most ops ours runs on an input.
+const STEPS: u32 = 100_000;
 const LOW: u32 = 0x9090_0000;
 const OBJECT: u32 = 0x9090_9090;
 const LEN: u32 = 0x2_0000;
@@ -536,7 +553,10 @@ fn writes(op: Op) -> Option<u32> {
 fn tested(ops: &[Op], at: usize) -> bool {
     let mut holds = 1u32 << 0;
     let mut pc = at + 1;
-    while pc < ops.len() {
+    // A loop back: not followed round again.
+    let mut left = ops.len();
+    while pc < ops.len() && left > 0 {
+        left -= 1;
         let op = ops[pc];
         pc += 1;
         if let Op::Jmp(to) = op {
@@ -657,13 +677,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             0,
             std::sync::Arc::new(|c: &mut Call| {
                 unsafe { mem::write(c.esp - 0x4000, &[0x90u8; 0x4000]) };
-                STACK_AT.set(c.esp);
                 0
             }),
         )
         .map_err(|e| e.to_string())?;
     let mut total = 0;
     let mut skipped = 0;
+    let mut untried = 0;
     let from = std::env::var("WC3RUN_CHECK_FROM").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
     for &(at, n, pop, ops) in sites {
         if at < from {
@@ -797,6 +817,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             (bytes, g)
         };
         let mut r = Ok(());
+        let before = total;
         // First none answered 0, ours noting its calls; then those of them
         // a 0 is compared after answered 0 in turn (a 0 elsewhere the
         // original's fault too), the calls before the same.
@@ -826,11 +847,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             // original faults too (the inputs not the game's): not run.
             fresh(seed);
             hook::call_regs(cpu, fill, regs, &[]);
-            WRITABLE.with_borrow_mut(|w| {
-                w.truncate(1 + gs.len());
-                let e = STACK_AT.get();
-                w.push((e - 0x10000, e + 0x100));
-            });
+            // The stack: ours's own (`exec`'s) below its return address,
+            // and its arguments.
+            WRITABLE.with_borrow_mut(|w| w.truncate(1 + gs.len()));
             CALLS.set(0);
             log::trace!("{at:#x}: ours, 0 at {zero}");
             RECORD.set(true);
@@ -882,6 +901,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             }
             total += 1;
         }
+        if total == before {
+            untried += 1;
+            log::debug!("{at:#x}: no input compared");
+        }
         crate::cpu::emu::trap(0, 0);
         for (g, v) in imports.into_iter().rev() {
             wr(g, v);
@@ -894,7 +917,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         }
         r?;
     }
-    log::info!("{} sites: {skipped} inputs where the original faults left out", sites.len());
+    log::info!("{} sites: {skipped} inputs where the original faults (or a loop doesn't end) left out; {untried} sites with none compared", sites.len());
     Ok(total)
 }
 
