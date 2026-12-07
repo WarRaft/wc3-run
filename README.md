@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-993 JASS natives, and Call_Chain, 45392 other functions not taken by an
+1087 JASS natives, and Call_Chain, 50748 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1101,7 +1101,16 @@ registers, compares, `fxch`, `fchs`/`fabs`, `fnstsw ax`, `fldcw`/`fnstcw`)
 done on the guest's own FPU by `emu::fpu`'s operations, as its `exec`
 does each, so ours does the original's x87 work in its order (ST0 out of
 a replacement as the original leaves it; the stack's depth not
-followed); `test ah, c` (`TestHigh`) and the parity flag (`jp` after
+followed); shifts by `cl` (flags not known after); `movzx r, r8/r16`
+(`Movzx`, no flags); `cmp r8, c` (`80 /7`, `3C`); `sub esp, n` as the
+locals after a first instruction or two (nothing pushed yet); `call
+[g]` of a pointer in a global not an import's (`CallGlobal`, a method's
+way: the check's object in g); a method given the pushes and leaving
+them (`n | KEEP`, popping none) when its taking them won't decode (a
+later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
+`add esp, 4n` of words calls left pushed (`Drop`: cdecl calls popped
+together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
+an argument's word (its address in register 4); `test ah, c` (`TestHigh`) and the parity flag (`jp` after
 `test ah, 0x44`); x87 sites only on the emulator (compat32 has none).
 The check puts the FPU back before each run and compares it after (TOP,
 empty registers, status and control words, the registers' bits);
@@ -1136,7 +1145,8 @@ functions its jumps out of it go to; an import's, or its jump stub's
 listing, `storm=<Storm.dll> stormasm=<listing>`, or the import of
 Storm's it jumps to before one (`SErrSetLastError`'s `SetLastError`),
 MSVCR80's none, the rest as `src/win` declares them, `"Name" =>
-stdcall(n`; the callee's `ret`s up to its last instruction, past the
+stdcall(n` (each name of an arm `"A" | "B" =>`: the critical
+sections' were missed); the callee's `ret`s up to its last instruction, past the
 inventory's size when that stops short of it), or an `add
 esp` right after says it pops none and how many were its; the pushes
 under them a later call's (the compiler pushes early), all taken by
@@ -1198,7 +1208,13 @@ compared on no input at all isn't put in: its address goes in
 `tools/native_calls_unchecked.txt` (from the selftest's debug log, "no
 input compared"), which the generator leaves out; about 1720 so, 820
 of them with no loop (every input faulting ours). An import's slot
-holds a stand-in for the while. Methods (`call r`/`call [s+o]` to the
+holds a stand-in for the while (and isn't made the object as a global
+read is: a slot both called and read, `mov esi, [slot]; call esi`, once
+had the original call the methods' stub, popping none). A run of ours making more than 256 calls of the
+stand-ins is left out as a loop not ending: a count from the 0x90 fill
+loops long, and the answers it writes into the object become the
+methods' NOP slide's bytes (an `enter` once ran the stack into its
+guard). Methods (`call r`/`call [s+o]` to the
 object, a native's `jmp r`): the object's NOPs slide to a stub at its
 end, `pop [ret]; call method; add esp, [n]; jmp [ret]` (its two words
 on a page apart), `method` popping none and noting the k-th call by
@@ -1236,14 +1252,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8951 | 551 |
-| `leaf` | 1435 | 1377 | 58 |
-| `pure-tree` | 5121 | 4742 | 379 |
-| `tree` | 1591 | 1249 | 342 |
-| `runtime-tree` | 9850 | 8869 | 981 |
-| `open` | 44748 | 37824 | 6924 |
-| all | 72247 | 63012 | 9235 |
-| JASS natives (`natives.tsv`) | 1291 | 1080 | 211 |
+| `pure-leaf` | 9502 | 9045 | 457 |
+| `leaf` | 1435 | 1379 | 56 |
+| `pure-tree` | 5121 | 4801 | 320 |
+| `tree` | 1591 | 1366 | 225 |
+| `runtime-tree` | 9850 | 9083 | 767 |
+| `open` | 44748 | 39592 | 5156 |
+| all | 72247 | 65266 | 6981 |
+| JASS natives (`natives.tsv`) | 1291 | 1172 | 119 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1253,7 +1269,7 @@ clean contract not replaced yet (most first; a scratch script running
 | what stops it | left | what it needs |
 |---|---:|---|
 | sites compared on no input (`native_calls_unchecked.txt`) | ~1720 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
-| a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~560 | look first: the second's mid-way `push edi` taken for an argument now gave only 15 sites (the rest stop elsewhere too) |
+| a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`) | ~450 | look first |
 | `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
 | `jmp r` in a Call_Chain function (what it pops not known) | ~200 | look first |

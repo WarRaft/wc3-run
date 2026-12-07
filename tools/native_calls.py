@@ -228,8 +228,10 @@ if _storm and _stormasm:
 WIN = {}
 for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win')):
     if f.endswith('.rs'):
-        for m in re.finditer(r'"([A-Za-z_0-9]+)" => stdcall\((\d+)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win', f)).read()):
-            WIN[m.group(1)] = 4 * int(m.group(2))
+        # `"A" | "B" => stdcall(n` (every name of an arm)
+        for m in re.finditer(r'((?:"[A-Za-z_0-9]+"\s*\|\s*)*"[A-Za-z_0-9]+")\s*=> stdcall\((\d+)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win', f)).read()):
+            for nm in re.findall(r'"([A-Za-z_0-9]+)"', m.group(1)):
+                WIN[nm] = 4 * int(m.group(2))
 
 
 def import_pops(slot):
@@ -366,7 +368,7 @@ def decode(at, nargs, size):
         k = work.pop()
         st = states[k].copy()
         ops, nxt, ln, ex = step(at, b, k, st, nargs, size)
-        if any(o[0] in ('Call', 'CallReg', 'CallMem', 'CallImport', 'Jcc', 'Jmp') for o in ops):
+        if any(o[0] in ('Call', 'CallReg', 'CallMem', 'CallGlobal', 'CallImport', 'Jcc', 'Jmp') for o in ops):
             for _, s2 in nxt:
                 s2.body = True
         instrs[k] = (ops, [k2 for k2, _ in nxt], ln)
@@ -416,6 +418,7 @@ KEEP = 0x100
 STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
+REG_KEEP = False
 
 
 NOARGS = {}
@@ -463,8 +466,10 @@ def take(st, p, b, j, t=None):
     if p is None or p % 4:
         raise No('call pops')
     under(st, p, t)
-    if b[j:j + 2] == b'\x83\xC4':
-        if p != 0 or b[j + 2] % 4:
+    # An `add esp` after a stdcall callee isn't its: earlier calls' words
+    # (`Drop`) or the locals, decoded on its own.
+    if b[j:j + 2] == b'\x83\xC4' and p == 0:
+        if b[j + 2] % 4:
             raise No
         m = b[j + 2] // 4
         if m > st.pushed:
@@ -582,10 +587,10 @@ def step(at, b, k, st, nargs, size):
             return (0, mm & 7, 0), 1
         (kind, x, y), ln = mem_at(j)
         if byte:
-            if kind in (4, 6):
-                # A byte of a local or a global, read: its address in
-                # register 4.
-                ops.append(('Local', 4, y) if kind == 4 else ('Imm', 4, x))
+            if kind in (4, 5, 6):
+                # A byte of a local, an argument or a global, read: its
+                # address in register 4.
+                ops.append(('Local', 4, y) if kind == 4 else ('ArgAddr', 4, y) if kind == 5 else ('Imm', 4, x))
                 kind, x, y = 2, 4, 0
             if kind != 2:
                 raise No
@@ -828,6 +833,15 @@ def step(at, b, k, st, nargs, size):
                 st.depth += v // 4
                 st.pushed += v // 4
                 return go(3 if o == 0x83 else 6, None)
+            if r == 4 and sub == 0 and st.pushed:
+                # add esp, n of words pushed (calls' that left them: cdecl,
+                # popped later together).
+                v = b[k + 2] if o == 0x83 else u32(b, k + 2)
+                if v % 4 == 0 and 0 < v // 4 <= st.pushed:
+                    ops.append(('Drop', v // 4))
+                    st.depth -= v // 4
+                    st.pushed -= v // 4
+                    return go(3 if o == 0x83 else 6, None)
             if r == 4:
                 # add esp, n: the locals gone (all else popped).
                 if sub == 0 and st.frame and not st.pushed and not st.saved and not st.cookie:
@@ -866,6 +880,10 @@ def step(at, b, k, st, nargs, size):
         if sub == 7:
             ops.append(('CmpB' if o == 0x80 else 'Cmp',) + dst + (1, v, 0))
             return go(1 + ln + il, 'cmp')
+        if dst[0] in (4, 5):
+            # A local's or an argument's word: its address in register 4.
+            ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
+            dst = (2, 4, 0)
         if dst[0] != 2:
             raise No
         ops.append(('AluMem', sub, dst[1], dst[2], v))
@@ -1258,9 +1276,14 @@ def step(at, b, k, st, nargs, size):
                 wrote(1)
                 wrote(2)
                 return go(ln, None)
-            if src[0] != 2:
+            if src[0] == 6:
+                # call [g]: a function's pointer in a global (not an
+                # import's slot): as a method.
+                op, ln = ('CallGlobal', src[1]), 1 + l2
+            elif src[0] != 2:
                 raise No
-            op, ln = ('CallMem', src[1], src[2]), 1 + l2
+            else:
+                op, ln = ('CallMem', src[1], src[2]), 1 + l2
         under(st, None)
         n = st.pushed
         pop = 4 * n
@@ -1269,6 +1292,16 @@ def step(at, b, k, st, nargs, size):
                 raise No
             ln += 3
             pop = 0
+        elif REG_KEEP and n and n < KEEP:
+            # A method given the words pushed and leaving them (it reads
+            # none, or as cdecl): a later call pops them (`push p; call
+            # [vt+o]; mov ecx, eax; call f`).
+            ops.append(('Esp', 4 * (st.depth - n)))
+            ops.append(op + (n | KEEP, 0))
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln, None)
         ops.append(('Esp', 4 * (st.depth - n)))
         ops.append(op + (n, pop))
         st.depth -= n
@@ -1299,21 +1332,24 @@ def site(at, nargs):
     # A push of EBX/EBP/ESI/EDI not yet written: a kept register; if that
     # won't do, after a call or a jump an argument (`push edi; push ebx;
     # call f`).
-    global PUSH_LOCAL, BODY_ARGS
-    keep = (PUSH_LOCAL, BODY_ARGS)
+    # A method's pushes: its own (stdcall); if that won't do, passed and
+    # left for a later call.
+    global PUSH_LOCAL, BODY_ARGS, REG_KEEP
+    keep = (PUSH_LOCAL, BODY_ARGS, REG_KEEP)
     first = None
+    tries = [(p, a, r) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
     try:
-        for PUSH_LOCAL, BODY_ARGS in ((False, False), (True, False), (False, True), (True, True)):
+        for PUSH_LOCAL, BODY_ARGS, REG_KEEP in tries:
             try:
                 ops, ex = decode(at, nargs, extent(at))
                 break
             except No as e:
                 if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):
                     first = e
-                if (PUSH_LOCAL, BODY_ARGS) == (True, True):
+                if (PUSH_LOCAL, BODY_ARGS, REG_KEEP) == tries[-1]:
                     raise first
     finally:
-        PUSH_LOCAL, BODY_ARGS = keep
+        PUSH_LOCAL, BODY_ARGS, REG_KEEP = keep
     if ex[1] is None:
         if ALL:
             raise No  # jmp r: what it pops not known

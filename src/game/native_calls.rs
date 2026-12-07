@@ -101,6 +101,9 @@ pub enum Op {
     /// 1.26a's sites yet: MSVC loads the method first).
     #[allow(dead_code)]
     CallMem(u32, u32, u32, u32),
+    /// `call [g]` of a function's pointer in a global (not an import's
+    /// slot), a method's way: the last n pushed (the bytes it pops).
+    CallGlobal(u32, u32, u32),
     /// `call [g]` of an import's slot of the last n pushed (the bytes it
     /// pops).
     CallImport(u32, u32, u32),
@@ -174,6 +177,8 @@ pub enum Op {
     FStcw(u32, u32, u32),
     /// `test ah/ch/dh/bh, c` (the register's second byte)
     TestHigh(u32, u32),
+    /// `add esp, 4n` of words pushed (calls' that left them)
+    Drop(u32),
     /// `movzx r, s8/s16` (bits 8 or 16 of s; no flags)
     Movzx(u32, u32, u32),
     /// `[rep] movsd` (4) / `movsb` (1): ESI to EDI, ECX times with rep
@@ -546,6 +551,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     return (0, 0);
                 }
             }
+            Op::Drop(n) => pushed.truncate(pushed.len() - n as usize),
             Op::Movzx(d, s, bits) => r[d as usize] = r[s as usize] & ((1u32 << bits) - 1),
             Op::TestHigh(s, c) => {
                 let a = r[s as usize] >> 8 & 0xFF;
@@ -591,9 +597,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::Push(s) => pushed.push(r[s as usize]),
             Op::PushImm(c) => pushed.push(c),
             Op::PushVal(k, x, y) => pushed.push(val(&r, k, x, y)),
-            Op::Call(f, n, _) | Op::CallReg(f, n, _) | Op::CallMem(f, _, n, _) | Op::CallImport(f, n, _) => {
+            Op::Call(f, n, _) | Op::CallReg(f, n, _) | Op::CallMem(f, _, n, _) | Op::CallImport(f, n, _) | Op::CallGlobal(f, n, _) => {
                 let f = match op {
                     Op::CallReg(s, ..) => r[s as usize],
+                    Op::CallGlobal(g, ..) => rd(g),
                     Op::CallMem(s, o, ..) => rd(r[s as usize].wrapping_add(o)),
                     Op::CallImport(g, ..) => rd(g),
                     _ => f,
@@ -607,14 +614,20 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
                 // A method not the object's: the game's code on the check's
                 // inputs (the original's too): not run.
-                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..)) && f != OBJECT {
+                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && f != OBJECT {
+                    FAULTED.set(true);
+                }
+                // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
+                // answers, written into the object, are the methods' NOP
+                // slide's bytes then: `enter`): as a loop not ending.
+                if PROBE.get() && CALLS.get() > CALLS_MOST {
                     FAULTED.set(true);
                 }
                 if FAULTED.get() {
                     return (0, 0);
                 }
                 if RECORD.get()
-                    && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) = op
+                    && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) | Op::CallGlobal(_, _, pop) = op
                 {
                     METHODS.with_borrow_mut(|m| m.push((pop, k as u32)));
                 }
@@ -766,6 +779,8 @@ const KEEP: u32 = 0x100;
 const ROUNDS: u64 = 24;
 /// The check's: the most ops ours runs on an input.
 const STEPS: u32 = 100_000;
+/// The most calls of the check's stand-ins one run of ours makes.
+const CALLS_MOST: u32 = 256;
 const LOW: u32 = 0x9090_0000;
 const OBJECT: u32 = 0x9090_9090;
 const LEN: u32 = 0x2_0000;
@@ -822,7 +837,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
             Op::Div(..) => holds &= !0b101,
             Op::Cdq => holds &= !0b100,
             Op::Movs(..) | Op::Stos(..) => holds &= !(1 << 1 | 1 << 6 | 1 << 7),
-            Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) => holds &= !0b111,
+            Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..) => holds &= !0b111,
             Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailReg(_) | Op::Switch(..) => return false,
             _ => {
                 if let Some(d) = writes(op) {
@@ -848,7 +863,7 @@ fn answer() -> u32 {
 /// The global an op reads or writes.
 fn global(op: Op) -> Option<u32> {
     match op {
-        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) => Some(g),
+        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) => Some(g),
         Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),
@@ -1061,8 +1076,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         // may not be made yet), put back after.
         let mut gs: Vec<(u32, u32)> = Vec::new();
         for &op in ops {
+            // Not an import's slot it also calls (its stand-in there).
             if let Some(g) = global(op)
                 && !gs.iter().any(|(h, _)| *h == g)
+                && !imports.iter().any(|(h, _)| *h == g)
             {
                 gs.push((g, rd(g)));
             }
@@ -1167,7 +1184,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             }
             let made = CALL_OPS.with_borrow_mut(std::mem::take);
             if zero == u32::MAX && seed == 0 {
-                zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..)) && tested(ops, i)).map(|(k, _)| k as u32));
+                zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..)) && tested(ops, i)).map(|(k, _)| k as u32));
             }
             fresh(seed);
             hook::call_regs(cpu, fill, regs, &[]);
@@ -1185,7 +1202,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             // function is given here): the op ours made it by says.
             for (i, &at_op) in made.iter().enumerate() {
                 let k = match ops[at_op] {
-                    Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) => k & !KEEP,
+                    Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) | Op::CallGlobal(_, k, _) => k & !KEEP,
                     _ => n,
                 } as usize;
                 for v in [theirs.get_mut(i), ours.get_mut(i)].into_iter().flatten() {
