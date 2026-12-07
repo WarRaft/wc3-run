@@ -890,6 +890,7 @@ replaced function being run. In now (3398 sites):
 | Frees_Field0 | 18 | the pointer at 0 freed (SMemFree) and zeroed when set |
 | TRefCntPtr_AssignTyped | 1009 | `operator=(T* p)` with a type check: p kept if IsA(p's GetTypeId (vtable +0x1c), the class's id (the site's own call)), else null; the old one's count one less (at 0 its vtable +0 called), the new one's one more (stand-ins for the calls and methods in the check) |
 | TRefCntPtr_CtorTyped | 1010 | null, then the site's own `operator=` given p (the original's exception frame left out: nothing throws through it) |
+| Pool_New | 359 | a pool's `New(size)`: the site's own `Alloc(size, file, -2)` on the pool, then on a block the site's own constructor (the exception frame left out) |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |

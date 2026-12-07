@@ -1358,6 +1358,69 @@ fn check_ref_ctor(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// A pool's `New` (ECX the pool, the size on the stack): the site's own
+/// allocation (its call at +0x2e: the pool's `Alloc(size, file (the
+/// site's, +0x29), -2)`, thiscall), then on a block the site's own
+/// constructor (+0x4b). EAX the block. (The original's exception frame:
+/// nothing throws through it.)
+fn pool_new_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (alloc, file, ctor) = (call_at(at, 0x2E), rd(at + 0x29), call_at(at, 0x4B));
+    let (pool, size, edx) = (c.ecx, c.arg(0), c.edx);
+    let p = hook::call_fast(c.cpu, alloc, pool, edx, &[size, file, 0xFFFF_FFFE]);
+    if p != 0 {
+        hook::call_fast(c.cpu, ctor, p, edx, &[]);
+    }
+    p as u64
+}
+
+/// Each site's file pushed and its calls where the first's are; the first
+/// site's original against ours, both calls stand-ins (the allocation's
+/// answer a block or null, two passes); the calls and EAX compared.
+fn check_pool_new(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::POOL_NEW {
+        if rd(at + 0x28) as u8 != 0x68 || rd(at + 0x2E) as u8 != 0xE8 || rd(at + 0x4B) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its file or calls aren't where the first's are"));
+        }
+    }
+    let at = sites::POOL_NEW[0];
+    let (alloc, file, ctor) = (call_at(at, 0x2E), rd(at + 0x29), call_at(at, 0x4B));
+    let mut n = 0;
+    for block in [0x5EE1_0000u32, 0] {
+        let _a = super::frees::CallSeen::new(cpu, alloc, 12, block)?;
+        let _c = super::frees::CallSeen::new(cpu, ctor, 0, 0x5EE2)?;
+        let theirs = std::cell::RefCell::new(Vec::new());
+        n += check_with(
+            cpu,
+            0x5EED_001B_2345_6789 ^ block as u64,
+            2_000,
+            |rng, base| {
+                let size = rng.next() & 0xFFF;
+                wr(base + 0x3C, size);
+                vec![base + 0x40]
+            },
+            |cpu, base, args| {
+                let t = hook::call_fast(cpu, at, args[0], 0, &[rd(base + 0x3C)]);
+                *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|mut v| {
+                    if v[0] == alloc {
+                        v[1] = v[1].wrapping_sub(base);
+                    }
+                    v
+                }).collect::<Vec<_>>();
+                t
+            },
+            |base, args| {
+                let mut ours = vec![vec![alloc, args[0].wrapping_sub(base), rd(base + 0x3C), file, 0xFFFF_FFFE]];
+                if block != 0 {
+                    ours.push(vec![ctor, block]);
+                }
+                if ours == *theirs.borrow() { block } else { 0xBAD0_F4EE }
+            },
+        )?;
+    }
+    Ok(n)
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -2759,6 +2822,8 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TRefCntPtr_AssignTyped", sites::REF_ASSIGN, &[0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x10, 0x85, 0xFF], 4, ref_assign_h, check_ref_assign));
     // push -1; push handler; mov eax, fs:[0]
     v.extend(family("TRefCntPtr_CtorTyped", sites::REF_CTOR, &[0x6A, 0xFF, 0x68], 4, ref_ctor_h, check_ref_ctor));
+    // push -1; push handler; mov eax, fs:[0]
+    v.extend(family("Pool_New", sites::POOL_NEW, &[0x6A, 0xFF, 0x68], 4, pool_new_h, check_pool_new));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
