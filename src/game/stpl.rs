@@ -379,46 +379,55 @@ fn storm_mem(cpu: &mut dyn Cpu, m: Mem) -> u32 {
     }
 }
 
-/// `TSGrowableArray<4-byte>::Reallocate` (ECX `{+0 max, +4 count, +8
-/// data}`, the new max on the stack): the max set, the data grown in
-/// place (SMemReAlloc, flag 0x10: never moved); failing, a new block
-/// (SMemAlloc), the elements up to the lesser of the count and the max
-/// copied (each to a non-null address), the old one freed. `file` the
-/// site's. EAX Storm's last answer.
-pub fn reallocate(this: u32, max: u32, file: [u32; 3], mut storm: impl FnMut(Mem) -> u32) -> u32 {
+/// `TSGrowableArray<T>::Reallocate` (ECX `{+0 max, +4 count, +8 data}`,
+/// the new max on the stack; `size` T's, a multiple of 4): the max set,
+/// the data grown in place (SMemReAlloc, flag 0x10: never moved); failing,
+/// a new block (SMemAlloc), the elements up to the lesser of the count and
+/// the max copied a word at a time (each to a non-null address), the old
+/// one freed. `file` the site's. EAX Storm's last answer.
+pub fn reallocate(this: u32, max: u32, size: u32, file: u32, mut storm: impl FnMut(Mem) -> u32) -> u32 {
     let old = rd(this + 8);
     wr(this, max);
-    let size = max.wrapping_mul(4);
-    let p = storm(Mem::Realloc(old, size, file[0], 0xFFFF_FFFE, 0x10));
+    let bytes = max.wrapping_mul(size);
+    let p = storm(Mem::Realloc(old, bytes, file, 0xFFFF_FFFE, 0x10));
     wr(this + 8, p);
     if p != 0 {
         return p;
     }
-    let p = storm(Mem::Alloc(size, file[1], 0xFFFF_FFFE, 0));
+    let p = storm(Mem::Alloc(bytes, file, 0xFFFF_FFFE, 0));
     wr(this + 8, p);
     if old == 0 {
         return p;
     }
     let n = max.min(rd(this + 4));
     for i in 0..n {
-        let to = rd(this + 8).wrapping_add(4 * i);
+        let to = rd(this + 8).wrapping_add(size * i);
         if to != 0 {
-            wr(to, rd(old.wrapping_add(4 * i)));
+            for w in (0..size).step_by(4) {
+                wr(to + w, rd(old.wrapping_add(size * i + w)));
+            }
         }
     }
-    storm(Mem::Free(old, file[2], 0xFFFF_FFFE, 0))
+    storm(Mem::Free(old, file, 0xFFFF_FFFE, 0))
 }
 
-/// A reallocate site's source file given to Storm (three pushes of it).
-fn reallocate_file(at: u32) -> [u32; 3] {
-    [rd(at + 0x12), rd(at + 0x31), rd(at + 0x70)]
-}
+/// The copies of `Reallocate` by T's size: their sites, T's size, where
+/// the source file is pushed (three times, the same).
+const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
+    (sites::REALLOCATE4, 4, [18, 49, 112]),
+    (sites::REALLOCATE8, 8, [18, 49, 119]),
+    (sites::REALLOCATE12, 12, [24, 50, 121]),
+    (sites::REALLOCATE16, 16, [20, 47, 126]),
+    (sites::REALLOCATE20, 20, [24, 50, 135]),
+    (sites::REALLOCATE24, 24, [26, 52, 144]),
+];
 
-fn reallocate_h(c: &mut Call) -> u64 {
-    let file = reallocate_file(super::site());
+fn reallocate_at<const K: usize>(c: &mut Call) -> u64 {
+    let (_, size, file) = REALLOCATES[K];
+    let file = rd(super::site() + file[0]);
     let (this, max, edx) = (c.ecx, c.arg(0), c.edx);
     let cpu = &mut *c.cpu;
-    let eax = reallocate(this, max, file, |m| storm_mem(cpu, m));
+    let eax = reallocate(this, max, size, file, |m| storm_mem(cpu, m));
     eax as u64 | (edx as u64) << 32
 }
 
@@ -1528,19 +1537,26 @@ fn check_hash_find_name_at(cpu: &mut dyn Cpu, sites: &[u32], fold: bool) -> Resu
     )
 }
 
-/// The first site's original against ours (the sites' calls those
-/// imports': `twins.py`), Storm's three a stand-in each: the data at 0x200
-/// (a count of 0 to 8 random words), grown in place or not, the new block
-/// at 0x300, the max 0 to 9; the calls asked compared (their
-/// pointers less the page's) and the page.
-fn check_reallocate(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    let at = sites::REALLOCATE4[0];
+/// Each copy's sites the same file three times; its first site's original
+/// against ours (the sites' calls those imports': `twins.py`), Storm's
+/// three a stand-in each: the data at 0x200 (a count of 0 to 8 elements of
+/// random words), grown in place or not, the new block at 0x300, the max 0
+/// to 9; the calls asked compared (their pointers less the page's) and the
+/// page.
+fn check_reallocate_at<const K: usize>(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let (sites, size, files) = REALLOCATES[K];
+    for &at in sites {
+        if files.iter().any(|&o| rd(at + o) != rd(at + files[0])) {
+            return Err(format!("{at:#x}: its files differ"));
+        }
+    }
+    let at = sites[0];
+    let file = rd(at + files[0]);
     let _r = super::frees::ImportSeen::new(cpu, MEM_REALLOC, 20)?;
     let _a = super::frees::ImportSeen::new(cpu, MEM_ALLOC, 16)?;
     let _f = super::frees::ImportSeen::new(cpu, MEM_FREE, 16)?;
     let choice = std::cell::Cell::new((false, false));
     let theirs = std::cell::RefCell::new(Vec::new());
-    let file = reallocate_file(at);
     // A pointer into the page less the page's.
     let rel = |m: Mem, base: u32| {
         let r = |p: u32| if p.wrapping_sub(base) < 0x1000 { p - base } else { p };
@@ -1557,13 +1573,13 @@ fn check_reallocate(cpu: &mut dyn Cpu) -> Result<usize, String> {
         |rng, base| {
             let has = rng.next() % 5 != 0;
             wr(base + 0x48, if has { base + 0x200 } else { 0 });
-            wr(base + 0x44, rng.next() % 9);
+            wr(base + 0x44, rng.next() % if size > 16 { 6 } else { 9 });
             wr(base + 0x40, rng.next() % 9);
             // (A new block always: the original writes through a null one's
             // elements after the first.)
             choice.set((rng.next() % 3 == 0, true));
             // (The max in a word too: check_with moves arguments as pointers.)
-            let max = rng.next() % 10;
+            let max = rng.next() % if size > 16 { 6 } else { 10 };
             wr(base + 0x3C, max);
             vec![base + 0x40, max]
         },
@@ -1586,7 +1602,7 @@ fn check_reallocate(cpu: &mut dyn Cpu) -> Result<usize, String> {
             let (in_place, new) = choice.get();
             let mut ours = Vec::new();
             let max = rd(base + 0x3C);
-            let eax = reallocate(args[0], max, file, |m| {
+            let eax = reallocate(args[0], max, size, file, |m| {
                 ours.push(rel(m, base));
                 match m {
                     Mem::Realloc(..) => if in_place { base + 0x200 } else { 0 },
@@ -1597,7 +1613,7 @@ fn check_reallocate(cpu: &mut dyn Cpu) -> Result<usize, String> {
             if ours == *theirs.borrow() {
                 eax
             } else {
-                log::error!("Reallocate4: Storm asked by the original {:x?}, by ours {ours:x?}", theirs.borrow());
+                log::error!("Reallocate{size}: Storm asked by the original {:x?}, by ours {ours:x?}", theirs.borrow());
                 0xBAD0_F4EE
             }
         },
@@ -1647,7 +1663,13 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSHashTable_PtrName", sites::HASH_FIND_NAME, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_h, check_hash_find_name));
     v.extend(family("TSHashTable_PtrNameCase", sites::HASH_FIND_NAME_CASE, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_case_h, check_hash_find_name_case));
     // push ebx; push ebp; mov ebp, [esp+0xc]; push esi; push edi; push 0x10
-    v.extend(family("TSGrowableArray_Reallocate4", sites::REALLOCATE4, &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x6A, 0x10], 4, reallocate_h, check_reallocate));
+    let starts: &[u8] = &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x6A, 0x10];
+    v.extend(family("TSGrowableArray_Reallocate4", sites::REALLOCATE4, starts, 4, reallocate_at::<0>, check_reallocate_at::<0>));
+    v.extend(family("TSGrowableArray_Reallocate8", sites::REALLOCATE8, starts, 4, reallocate_at::<1>, check_reallocate_at::<1>));
+    v.extend(family("TSGrowableArray_Reallocate12", sites::REALLOCATE12, starts, 4, reallocate_at::<2>, check_reallocate_at::<2>));
+    v.extend(family("TSGrowableArray_Reallocate16", sites::REALLOCATE16, starts, 4, reallocate_at::<3>, check_reallocate_at::<3>));
+    v.extend(family("TSGrowableArray_Reallocate20", sites::REALLOCATE20, starts, 4, reallocate_at::<4>, check_reallocate_at::<4>));
+    v.extend(family("TSGrowableArray_Reallocate24", sites::REALLOCATE24, starts, 4, reallocate_at::<5>, check_reallocate_at::<5>));
     v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]
