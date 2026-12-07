@@ -329,7 +329,15 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
     let pe = wc3_run::pe::parse(&bytes)?;
     let code = wc3_run::contract::decode(&bytes, &pe)?;
     let twins = wc3_run::inventory::twins(&functions, &code, (pe.image_base, pe.image_base + pe.image_size));
-    let m = wc3_run::inventory::mark(functions, &known, twins);
+    // The contract of each (as if replaced): what stands against it.
+    let all: Vec<(u32, &'static str)> = functions.iter().map(|f| (f.at, "")).collect();
+    let contract: std::collections::HashMap<u32, Vec<&'static str>> = wc3_run::contract::check(&code, &all)
+        .into_iter()
+        .filter(|r| r.problems > 0)
+        .map(|r| (r.at, ["ENTRY", "EXIT", "REGISTER"].into_iter().filter(|k| r.lines.iter().any(|l| l.starts_with(k))).collect()))
+        .collect();
+    let mut m = wc3_run::inventory::mark(functions, &known, twins);
+    m.contract = contract;
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let w = |name: &str, data: String| std::fs::write(out.join(name), data).map_err(|e| e.to_string());
     w("functions.tsv", m.tsv())?;

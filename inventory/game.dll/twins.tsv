@@ -13,7 +13,7 @@
 6f006f10	98	129	runtime-tree	369	
 6f00bff0	334	37	runtime-tree	0	
 6f003990	185	66	pure-leaf	1839	
-6f0047b0	127	89	pure-tree	118	
+6f0047b0	127	89	pure-tree	118	TSHashTable_New
 6f007b90	78	134	runtime-tree	201	
 6f0051b0	126	78	runtime-tree	128	
 6f003200	167	53	pure-leaf	175	Pow2Capped21
@@ -27,7 +27,7 @@
 6f7e8e20	373	17	pure-tree	0	Unwind@6f7e8e20,Unwind@6f7e8f20,Unwind@6f7e8f50,Unwind@6f7e8f80
 6f00a6e0	108	53	pure-leaf	293	Pow2Capped64
 6f01b6b0	12	462	runtime-tree	12	
-6f012fe0	31	168	pure-leaf	31	
+6f012fe0	31	168	pure-leaf	31	TSList_LinkNode
 6f25daa0	33	156	runtime-tree	33	
 6f0e0f00	36	136	runtime-tree	86	
 6f09ea40	64	73	runtime-tree	51	
@@ -38,7 +38,7 @@
 6f0088e0	24	170	runtime-tree	0	
 6f32bb50	17	218	runtime-tree	21	
 6f0048b0	114	31	runtime-tree	0	
-6f2d39f0	22	158	pure-leaf	23	
+6f2d39f0	22	158	pure-leaf	23	TSList_LinkNode0
 6f4d5c80	36	89	runtime-tree	0	
 6f013b10	73	38	runtime-tree	0	
 6f0150e0	58	46	runtime-tree	1	
@@ -59,9 +59,9 @@
 6f479b20	31	59	tree	0	
 6f012aa0	18	99	runtime-tree	99	
 6f02c5f0	11	152	runtime-tree	17	
-6f0e0ea0	30	53	pure-leaf	55	
+6f0e0ea0	30	53	pure-leaf	55	Pow2Capped32
 6f4ee6d0	6	256	runtime-tree	7	
-6f322920	17	89	pure-tree	21	
+6f322920	17	89	pure-tree	21	TSHashTable_New10
 6f36ff20	19	78	runtime-tree	27	
 6f0033c0	14	99	runtime-tree	304	
 6f379810	11	124	runtime-tree	30	
@@ -70,7 +70,7 @@
 6f44cbc0	10	134	runtime-tree	25	
 6f326ef0	8	167	runtime-tree	0	
 6f327d90	17	78	runtime-tree	17	
-6f3a0420	25	53	pure-leaf	36	
+6f3a0420	25	53	pure-leaf	36	Pow2Capped16
 6f015c90	10	131	runtime-tree	12	
 6f28f370	10	130	runtime-tree	10	
 6f525180	4	320	tree	4	
@@ -82,12 +82,12 @@
 6f0f5bb0	16	73	runtime-tree	6	
 6f508c90	7	161	runtime-tree	14	
 6f417bb0	8	140	runtime-tree	8	
-6f255dd0	24	46	pure-leaf	31	
+6f255dd0	24	46	pure-leaf	31	Pow2Capped8NoWrite
 6f019f50	12	89	pure-tree	8	
 6f3e3260	10	104	runtime-tree	46	
 6f36ff70	10	103	runtime-tree	18	
 6f28fcd0	8	128	runtime-tree	8	
-6f4d5ce0	17	59	pure-leaf	66	
+6f4d5ce0	17	59	pure-leaf	66	LinkedObject_Delete
 6f51c590	4	248	runtime-tree	23	
 6f796290	4	243	runtime-tree	14	
 6f379760	11	86	runtime-tree	14	
@@ -102,7 +102,7 @@
 6f010610	19	47	runtime-tree	0	
 6f3adfd0	5	170	runtime-tree	0	
 6f7e9750	50	17	pure-tree	0	Unwind@6f7e9750,Unwind@6f7e98c0,Unwind@6f8129d0,Unwind@6f815f20
-6f02c590	16	53	pure-leaf	21	
+6f02c590	16	53	pure-leaf	21	Pow2Capped12
 6f5fd5b0	13	65	pure-leaf	20	
 6f02df30	52	16	pure-tree	0	
 6f796080	3	275	runtime-tree	3	
@@ -125,20 +125,20 @@
 6f758d20	2	342	runtime-tree	2	
 6f4bfea0	4	170	runtime-tree	0	
 6f7e8e31	39	17	pure-tree	0	Unwind@6f7e8e31,Unwind@6f811e61,Unwind@6f811e72,Unwind@6f811e83
-6f378720	11	60	pure-leaf	11	
+6f378720	11	60	pure-leaf	11	TSGrowableArray_Fill8
 6f05db30	41	16	pure-tree	0	
 6f16ce80	4	162	runtime-tree	4	
 6f324ec0	4	160	runtime-tree	0	
 6f46c590	4	160	runtime-tree	4	
-6f4dbe60	12	53	pure-leaf	19	
+6f4dbe60	12	53	pure-leaf	19	Pow2Capped10
 6f2c9290	5	125	tree	214	
 6f28f260	5	122	runtime-tree	5	
 6f407b60	5	122	runtime-tree	7	
 6f42fb70	4	152	runtime-tree	0	
-6f115ad0	13	46	pure-leaf	31	
+6f115ad0	13	46	pure-leaf	31	Pow2Capped64NoWrite
 6f81b495	26	23	pure-tree	0	Unwind@6f81b495,Unwind@6f81b4ac,Unwind@6f81b4c3,Unwind@6f81b4da
 6f795650	4	148	runtime-tree	14	
-6f468490	11	53	pure-leaf	11	
+6f468490	11	53	pure-leaf	11	TSGrowableArray_Fill4
 6f514100	18	32	runtime-tree	6	
 6f006bd0	4	143	runtime-tree	7	
 6f47da10	3	188	runtime-tree	3	
@@ -158,7 +158,7 @@
 6f4865b0	4	126	runtime-tree	9	
 6f4998f0	2	252	runtime-tree	4	
 6f4999f0	2	251	runtime-tree	4	
-6f001ec0	5	100	pure-leaf	1933	
+6f001ec0	5	100	pure-leaf	1933	TSHashTable_PtrKey4
 6f799150	3	166	runtime-tree	3	
 6f48af30	3	165	pure-tree	0	
 6f7ec160	19	26	pure-tree	0	Unwind@6f7ec160,Unwind@6f7f0810,Unwind@6f7f0850,Unwind@6f7f4890
@@ -871,7 +871,7 @@
 6f063980	424	120	open	40	
 6f06aef0	218	198	open	236	
 6f001bf0	1075	40	open	0	
-6f0101c0	2065	19	open	3859	
+6f0101c0	2065	19	open	3859	TRefCnt_Release
 6f05cad0	320	107	open	320	
 6f0049d0	156	147	open	383	
 6f005500	139	155	open	163	

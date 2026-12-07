@@ -125,6 +125,7 @@ pub fn switchable(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: 
 /// [`switchable`] for a function that takes a value in EAX: on, EAX goes
 /// on the stack as the first argument (`pop ecx; push eax; push ecx`), so
 /// the handler has it as `arg(0)` and pops 4 bytes more than the original.
+/// ECX is the return address in the handler: not for one that takes ECX.
 pub fn switchable_eax(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: bool) -> io::Result<Switch> {
     switchable_with(cpu, addr, pop + 4, handler, on, &[0x59, 0x50, 0x51])
 }

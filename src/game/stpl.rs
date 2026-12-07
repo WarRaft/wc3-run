@@ -443,6 +443,14 @@ fn pow2_8_nw_h(c: &mut Call) -> u64 {
     pow2_capped_w(c.ecx, c.arg(0), 8, false) as u64 | (c.edx as u64) << 32
 }
 
+fn pow2_128_h(c: &mut Call) -> u64 {
+    pow2_capped(c.ecx, c.arg(0), 0x80) as u64 | (c.edx as u64) << 32
+}
+
+fn check_pow2_128(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2(cpu, 0x6F4D_BED0, 0x80, 0x5EED_0018_2345_6789)
+}
+
 fn pow2_10_h(c: &mut Call) -> u64 {
     pow2_capped(c.ecx, c.arg(0), 0xA) as u64 | (c.edx as u64) << 32
 }
@@ -942,6 +950,8 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSHashTable_New10", sites::HASH_TABLE_NEW_10, &[0x56, 0x8B, 0xF1, 0xC7, 0x06], 0, hash_table_new_10_h, check_hash_table_new_10));
     // lea eax, [ecx+4]; push esi; mov dword [ecx], (the site's vtable)
     v.extend(family("LinkedObject_Delete", sites::LINK_DTOR, &[0x8D, 0x41, 0x04, 0x56, 0xC7, 0x01], 0, link_dtor_h, check_link_dtor));
+    // mov eax, [esp+4]; cmp eax, 0x80 (imm32): one site
+    v.extend(family("Pow2Capped128", &[0x6F4D_BED0], &[0x8B, 0x44, 0x24, 0x04, 0x3D, 0x80, 0x00, 0x00, 0x00], 4, pow2_128_h, check_pow2_128));
     v.extend(family("Pow2Capped10", sites::POW2_10, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0A], 4, pow2_10_h, check_pow2_10));
     v.extend(family("Pow2Capped64NoWrite", sites::POW2_64_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x40], 4, pow2_64_nw_h, check_pow2_64_nw));
     // push ebx; mov ebx, [esp+8]; test ebx, ebx; push esi; push edi; mov eax, ebx

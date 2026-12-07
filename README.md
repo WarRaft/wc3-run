@@ -836,7 +836,8 @@ name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
 
 - `functions.tsv`: each function's **kind**, what it reaches (functions,
   bytes), callers, source file (`~`: between two of the same file),
-  status (native, replaced, matched), what blocks it, its twins' group.
+  status (native, replaced, matched), what blocks it, its twins' group,
+  its contract's problems if replaced (ENTRY, EXIT, REGISTER).
 - `files.tsv`: by source file, how much of each kind; `natives.tsv`: the
   JASS natives so; `twins.tsv`: the twins' groups; `summary.txt`.
 
@@ -902,13 +903,19 @@ locations, fog). Checked on two copies of a made-up setup the global
 pointed at in turn (memory and EAX), 20,000 inputs each; shadowed, and
 `tests/maps/jass.sh`, `execute.sh` the same with every replacement on.
 
-**Single leaves** (`src/game/leaves.rs`, 7): the most called `pure-leaf`
-functions: FourCC_Hash (a code's Storm hash, 2133 callers), FreeList_Push
-(1238), Get3, IdList_Take, Ends_Equal, FourCC_FromText, IndirectIf; each
-on 100,000 inputs in two copies of a page, shadowed (about 200,000 calls,
-none different). Four more were written and left out: their callers read
-ECX or EDX after them, which the original keeps and compat32's thunk
-doesn't (`wc3-run contract`).
+**Single leaves** (`src/game/leaves.rs`, 26): the most called
+`pure-leaf` functions whose contract is clean (`functions.tsv`'s
+`contract` column empty): FourCC_Hash (a code's Storm hash, 2133
+callers), FreeList_Push (1238), FourCC_FromText / ToTextTrim / Signed,
+IdList_Take / Add, Get3, Ends_Equal, IndirectIf, setters that mark a
+dirty flag, two constructors, TSList_Init, Push4, Zero6, IsHeroId,
+Stack_Top, Bits16 …; each on 100,000 inputs in two copies of a page,
+shadowed (about 250,000 calls, none different), the replay the same. Left
+out: four whose callers read ECX or EDX after them, which the original
+keeps and compat32's thunk doesn't (`wc3-run contract`); `__aullshr`,
+which takes CL and EAX: a switch passing EAX takes ECX for its return
+address (the replay differed at turn 2; the check, calling ours directly,
+couldn't see it).
 
 ## The display
 
