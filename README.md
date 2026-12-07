@@ -917,6 +917,15 @@ which takes CL and EAX: a switch passing EAX takes ECX for its return
 address (the replay differed at turn 2; the check, calling ours directly,
 couldn't see it).
 
+**An object's data field by its id** (`src/game/object_fields.rs`, 6):
+the id's Storm hash (FourCC_Hash), its node in the game's items' or units'
+table (TSHashTable_PtrKey), a field: behind IsItemIdPowerup, Sellable,
+Pawnable, GetFoodMade, GetFoodUsed, GetUnitPointValueByType (natives that
+`jmp` there; their own entries fail the contract: ENTRY, EXIT) and their
+other callers: Rust calling Rust, the whole tree. Checked with the game's
+table object swapped for a made-up one (8 buckets, 24 nodes, ids asked
+and not, a key off by one), 20,000 inputs each.
+
 ## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a
