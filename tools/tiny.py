@@ -14,6 +14,13 @@ clean), their numbers read from the DLL's code, as src/game/tiny_sites.rs:
   9 `mov eax, [esp+4]; mov ecx, [a]; mov [eax], ecx; ret 4`
  10 `mov eax, [a]; and eax, b; mov [a], eax; ret`
  11 `mov dword [a], b; ret`
+ 14 `mov eax, ecx; ret` (this)
+ 15 `mov eax, [ecx+o]; shr eax, s; and eax, a; ret` (b: o | s << 16),
+ 16 the same with `not eax` before the and
+ 17 `mov ecx, [ecx+b]; mov eax, [esp+4]; mov [eax], ecx; ret 4`
+ 18 `mov eax, [esp+4]; mov edx, [eax]; mov [ecx+b], edx; ret 4`
+ 19 `mov eax, [esp+a]; ret pop`
+ 4 and 5 with a byte's displacement too
  12 `ret [pop]` (nothing), 13 `xor eax, eax; ret [pop]`: shorter than
     the 5 bytes of the jump, so only with int3 padding after them
 Pure leaves, and leaves (globals) for 0 and 6 on."""
@@ -78,6 +85,40 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
             out.append((at, 3, b[3], b[6], struct.unpack_from('<H', b, 8)[0]))
         elif b[4:6] == b'\x89\x81' and b[10] == 0xC2:
             out.append((at, 3, b[3], u(6), struct.unpack_from('<H', b, 11)[0]))
+    elif shape == 'mov eax,[ecx+#];ret' and b[:2] == b'\x8B\x41' and b[3] == 0xC3 and b[4] == 0xCC:
+        out.append((at, 4, 0, b[2], 0))
+    elif shape == 'lea eax,[ecx+#];ret' and b[:2] == b'\x8D\x41' and b[3] == 0xC3 and b[4] == 0xCC:
+        out.append((at, 5, 0, b[2], 0))
+    elif shape == 'mov eax,ecx;ret' and b[:3] == b'\x8B\xC1\xC3' and b[3:5] == b'\xCC\xCC':
+        out.append((at, 14, 0, 0, 0))
+    elif shape in ('mov eax,[ecx+#];shr eax,#;and eax,#;ret', 'mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret') and b[:2] in (b'\x8B\x41', b'\x8B\x81'):
+        k = 3 if b[1] == 0x41 else 6
+        o = b[2] if b[1] == 0x41 else u(2)
+        neg = 'not' in shape
+        if b[k:k + 2] != b'\xC1\xE8':
+            continue
+        sh, k = b[k + 2], k + 3
+        if neg:
+            if b[k:k + 2] != b'\xF7\xD0':
+                continue
+            k += 2
+        if b[k:k + 2] == b'\x83\xE0':
+            m, k = struct.unpack_from('<b', b, k + 2)[0] & 0xffffffff, k + 3
+        elif b[k] == 0x25:
+            m, k = u(k + 1), k + 5
+        else:
+            continue
+        if b[k] == 0xC3:
+            out.append((at, 16 if neg else 15, m, o | sh << 16, 0))
+    elif shape == 'mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #' and b[:2] == b'\x8B\x49' and b[3:7] == b'\x8B\x44\x24\x04' and b[7:12] == b'\x89\x08\xC2\x04\x00':
+        out.append((at, 17, 0, b[2], 4))
+    elif shape == 'mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #' and b[:6] == b'\x8B\x44\x24\x04\x8B\x10':
+        if b[6:8] == b'\x89\x51' and b[9:12] == b'\xC2\x04\x00':
+            out.append((at, 18, 0, b[8], 4))
+        elif b[6:8] == b'\x89\x91' and b[12:15] == b'\xC2\x04\x00':
+            out.append((at, 18, 0, u(8), 4))
+    elif shape == 'mov eax,[esp+#];ret #' and b[:3] == b'\x8B\x44\x24' and b[4] == 0xC2 and b[3] % 4 == 0 and b[3] >= 4:
+        out.append((at, 19, b[3], 0, struct.unpack_from('<H', b, 5)[0]))
     elif shape == 'mov eax,[ecx+#];ret' and b[:2] == b'\x8B\x81' and b[6] == 0xC3:
         out.append((at, 4, 0, u(2), 0))
     elif shape == 'lea eax,[ecx+#];ret' and b[:2] == b'\x8D\x81' and b[6] == 0xC3:

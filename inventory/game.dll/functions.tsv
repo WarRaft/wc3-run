@@ -2874,7 +2874,7 @@
 6f0528c0	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f0528d0	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f0528e0	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
-6f0528f0	7	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0528f0				mov eax,[esp+#];ret #
+6f0528f0	7	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
 6f052900	15	leaf	0	0	0	0	0	0	1	0	0		replaced	Tiny_GlobalOut		6f0231e0x24		mov eax,[esp+#];mov ecx,[#];mov [eax],ecx;ret #
 6f052910	23	pure-tree	2	114	0	1	0	0	0	0	0			FUN_6f052910				
 6f052930	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
@@ -3429,7 +3429,7 @@
 6f064e50	114	open	-	-	1	2	0	0	2	1	0			FUN_6f064e50	indirect	6f064350x2		
 6f064ed0	115	open	-	-	1	2	0	0	3	1	0			FUN_6f064ed0	indirect			
 6f064f50	29	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f064f50		6f0252d0x2		
-6f064fa0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f064fa0		6f064fa0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f064fa0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f064fa0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f064fb0	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f02df30x52		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f064fc0	70	open	-	-	0	4	0	0	0	0	0			FUN_6f064fc0	indirect	6f05cfe0x4		
 6f065010	37	open	-	-	0	3	0	0	0	0	0			FUN_6f065010	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	6f030800x5		
@@ -3708,7 +3708,7 @@
 6f069110	44	open	-	-	0	0	0	2	0	0	0			FUN_6f069110	indirect			
 6f069140	15	leaf	0	0	0	0	0	0	1	0	0		replaced	Tiny_GlobalOut		6f0231e0x24		mov eax,[esp+#];mov ecx,[#];mov [eax],ecx;ret #
 6f069150	15	leaf	0	0	0	0	0	0	1	0	0		replaced	Tiny_GlobalOut		6f0231e0x24		mov eax,[esp+#];mov ecx,[#];mov [eax],ecx;ret #
-6f069160	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f069160				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f069160	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f069170	10	open	-	-	0	1	0	0	0	0	0			FUN_6f069170	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf	6f069170x3		mov eax,[ecx+#];push eax;call #;ret
 6f069180	11	tree	2	196	0	1	0	0	0	0	0			FUN_6f069180		6f069180x2	EXIT	add ecx,#;jmp #
 6f069190	79	open	-	-	0	2	0	1	0	0	0			FUN_6f069190	indirect			
@@ -3829,7 +3829,7 @@
 6f06d4e0	46	open	-	-	0	1	0	0	0	0	0			FUN_6f06d4e0	indirect	6f06d4e0x23		
 6f06d510	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f06d520	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
-6f06d530	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f06d530		6f06d530x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f06d530	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f06d530x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f06d540	40	open	-	-	0	1	1	0	0	0	0			FUN_6f06d540	indirect	6f0018a0x2239		
 6f06d570	52	open	-	-	0	1	0	0	0	0	0			FUN_6f06d570	indirect	6f06d570x4		
 6f06d5b0	24	open	-	-	0	2	0	0	0	0	0			FUN_6f06d5b0	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf	6f031c40x23		
@@ -3942,8 +3942,8 @@
 6f06f850	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
 6f06f860	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
 6f06f870	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
-6f06f880	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f06f880				mov eax,[ecx+#];shr eax,#;and eax,#;ret
-6f06f890	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f06f890				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f06f880	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f06f890	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f06f8a0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f06f8a0	indirect	6f0018a0x2239		
 6f06f8d0	245	open	-	-	4	8	0	1	3	1	0			FUN_6f06f8d0	indirect,MSVCR80!atol,MSVCR80!_CIcos,MSVCR80!_CIsin			
 6f06f9d0	127	open	-	-	2	8	0	1	0	0	0			FUN_6f06f9d0	indirect,Storm#504,Storm#575,MSVCR80!atol			
@@ -4051,7 +4051,7 @@
 6f072450	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f072460	18	open	-	-	0	0	0	1	0	0	0			FUN_6f072460	indirect	6f072460x2		
 6f072480	18	open	-	-	0	0	0	1	0	0	0			FUN_6f072480	indirect	6f072460x2		
-6f0724a0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0724a0		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f0724a0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f0724b0	21	open	-	-	0	1	0	0	0	0	0			FUN_6f0724b0	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf	6f072270x39		
 6f0724d0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f0724d0	indirect	6f0018a0x2239		
 6f072500	18	open	-	-	0	1	0	0	0	0	0			FUN_6f072500	indirect	6f002050x387		
@@ -6169,7 +6169,7 @@
 6f09f210	220	open	-	-	1	3	0	0	3	1	0			FUN_6f09f210	indirect			
 6f09f2f0	124	open	-	-	1	2	0	1	2	1	0			FUN_6f09f2f0	indirect			
 6f09f370	86	open	-	-	1	2	0	0	2	1	0			FUN_6f09f370	indirect	6f09f370x2		
-6f09f3d0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f09f3d0				mov eax,[ecx+#];ret
+6f09f3d0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f09f3e0	88	open	-	-	1	2	0	0	2	1	0			FUN_6f09f3e0	indirect	6f09f3e0x3		
 6f09f440	40	open	-	-	0	1	1	0	0	0	0			FUN_6f09f440	indirect	6f0018a0x2239		
 6f09f470	114	open	-	-	1	2	0	0	3	1	0			FUN_6f09f470	indirect			
@@ -6348,7 +6348,7 @@
 6f0a3ba0	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f001ae0x30		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f0a3bb0	52	open	-	-	0	3	0	0	0	0	0			FUN_6f0a3bb0	indirect	6f0a3bb0x6		
 6f0a3bf0	28	open	-	-	0	2	0	0	0	0	0			FUN_6f0a3bf0	Storm#553	6f033b10x12		
-6f0a3c10	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0a3c10		6f0a3c10x3		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f0a3c10	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0a3c10x3		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f0a3c20	29	open	-	-	0	2	0	0	0	0	0			FUN_6f0a3c20	indirect	6f05cf80x7		
 6f0a3c50	40	open	-	-	0	1	1	0	0	0	0			FUN_6f0a3c50	indirect	6f0018a0x2239		
 6f0a3c90	91	open	-	-	3	2	0	0	2	1	0			FUN_6f0a3c90	indirect	6f05f160x9		
@@ -6876,12 +6876,12 @@
 6f0b0db0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f0b0dc0	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f0b0dd0	151	open	-	-	0	4	0	0	0	0	0			FUN_6f0b0dd0	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f0b0e70	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b0e70		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
-6f0b0e80	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b0e80		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
-6f0b0e90	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b0e90		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
-6f0b0ea0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b0ea0		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
-6f0b0eb0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b0eb0		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
-6f0b0ec0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b0ec0		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f0b0e70	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f0b0e80	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f0b0e90	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f0b0ea0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f0b0eb0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f0b0ec0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot		6f0b0e70x6		mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
 6f0b0ed0	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f0b0ed0x15		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f0b0ee0	279	open	-	-	0	6	0	0	0	0	0			FUN_6f0b0ee0	indirect			
 6f0b1000	321	open	-	-	0	6	0	6	0	0	0			FUN_6f0b1000	indirect			
@@ -7007,7 +7007,7 @@
 6f0b2b50	45	open	-	-	0	1	0	0	1	0	0			FUN_6f0b2b50	indirect	6f0adfa0x33		
 6f0b2b80	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f0b2b90	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
-6f0b2ba0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0b2ba0		6f06d530x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f0b2ba0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f06d530x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f0b2bc0	45	open	-	-	0	1	0	0	1	0	0			FUN_6f0b2bc0	indirect	6f0adfa0x33		
 6f0b2bf0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f0b2c00	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
@@ -9966,7 +9966,7 @@
 6f0f75f0	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
 6f0f7600	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
 6f0f7610	73	open	-	-	0	3	0	0	0	0	0			FUN_6f0f7610	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f0f7660	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f0f7660		6f0f7660x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f0f7660	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0f7660x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f0f7670	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f088350x22		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f0f7680	97	open	-	-	2	3	0	0	0	0	0			FUN_6f0f7680	indirect			
 6f0f76f0	85	open	-	-	2	2	0	0	0	0	0			FUN_6f0f76f0	indirect			
@@ -12284,7 +12284,7 @@
 6f12b4d0	289	open	-	-	1	3	0	5	3	1	8			FUN_6f12b4d0	indirect			
 6f12b600	69	runtime-tree	2	245	1	2	0	0	0	0	0			FUN_6f12b600				
 6f12b650	121	open	-	-	1	2	0	0	2	1	0			FUN_6f12b650	indirect			
-6f12b6d0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f12b6d0				mov eax,[ecx+#];ret
+6f12b6d0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f12b6e0	16	pure-tree	1	5	0	1	0	0	0	0	0		replaced	Class_Number		6f0517b0x26		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f12b6f0	61	open	-	-	0	3	0	0	0	0	0			FUN_6f12b6f0	indirect			
 6f12b730	31	open	-	-	0	2	0	0	0	0	0			FUN_6f12b730	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -12292,7 +12292,7 @@
 6f12b7b0	32	open	-	-	0	2	0	0	0	0	0			FUN_6f12b7b0	indirect			
 6f12b7d0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f12b7d0	indirect	6f0018a0x2239		
 6f12b800	156	open	-	-	1	2	0	0	3	1	0			FUN_6f12b800	indirect			
-6f12b8a0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f12b8a0				mov eax,[ecx+#];ret
+6f12b8a0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f12b8b0	16	pure-tree	1	5	0	1	0	0	0	0	0		replaced	Class_Number		6f09f020x10		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f12b8c0	64	open	-	-	0	4	0	0	0	0	0			FUN_6f12b8c0	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f12b900	107	open	-	-	1	2	0	0	2	1	0			FUN_6f12b900	indirect	6f12b900x2		
@@ -12529,7 +12529,7 @@
 6f130f10	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f130f20	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f130f30	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
-6f130f40	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f130f40				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f130f40	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f130f50	55	open	-	-	0	1	0	2	0	0	0			FUN_6f130f50	indirect			
 6f130f90	55	open	-	-	0	1	0	2	0	0	0			FUN_6f130f90	indirect			
 6f130fd0	91	open	-	-	1	2	0	0	2	1	0			FUN_6f130fd0	indirect	6f130fd0x2		
@@ -12622,7 +12622,7 @@
 6f1320f0	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f132100	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f132110	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
-6f132120	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f132120		6f0a3c10x3		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f132120	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0a3c10x3		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f132130	40	open	-	-	0	1	1	0	0	0	0			FUN_6f132130	indirect	6f0018a0x2239		
 6f132160	26	open	-	-	0	1	0	0	0	0	0			FUN_6f132160	indirect			
 6f132180	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -14749,7 +14749,7 @@
 6f166060	42	open	-	-	0	3	0	0	0	0	0			FUN_6f166060	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f166090	292	open	-	-	2	6	0	1	1	0	16			FUN_6f166090	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f1661c0	253	open	-	-	1	4	0	1	0	0	0			FUN_6f1661c0	indirect,MSVCR80!isdigit			
-6f1662c0	10	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f1662c0		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1662c0	10	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1662d0	66	open	-	-	0	2	0	1	1	0	0			FUN_6f1662d0	indirect,Storm#504,Storm#575,KERNEL32!GetCurrentProcess			
 6f166320	27	open	-	-	0	2	0	0	0	0	0			FUN_6f166320	indirect,Storm#504,Storm#575,MSVCR80!atol	6f166320x2		
 6f166340	27	open	-	-	0	2	0	0	0	0	0			FUN_6f166340	indirect,Storm#504,Storm#575,MSVCR80!atol	6f166320x2		
@@ -15675,7 +15675,7 @@
 6f17f780	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f17f790	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f17f7a0	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
-6f17f7b0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f17f7b0		6f064fa0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f17f7b0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f064fa0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f17f7d0	45	open	-	-	0	1	0	0	1	0	0			FUN_6f17f7d0	indirect	6f0adfa0x33		
 6f17f800	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f17f810	188	open	-	-	1	2	0	0	3	1	0			FUN_6f17f810	indirect			
@@ -15997,7 +15997,7 @@
 6f188000	89	open	-	-	0	3	0	0	0	0	0			FUN_6f188000	indirect			
 6f188060	129	open	-	-	0	3	0	2	0	0	0			FUN_6f188060	indirect			
 6f1880f0	67	open	-	-	0	3	0	0	0	0	0			FUN_6f1880f0	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f188140	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f188140				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f188140	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f188150	37	open	-	-	0	1	0	1	0	0	0			FUN_6f188150	indirect	6f188150x2		
 6f188180	91	open	-	-	1	2	0	0	2	1	0			FUN_6f188180	indirect	6f188180x2		
 6f1881e0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f1881e0	indirect	6f0018a0x2239		
@@ -16237,7 +16237,7 @@
 6f18f570	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f18f580	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f18f590	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
-6f18f5a0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f18f5a0		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f18f5a0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f18f5c0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f18f5c0	indirect	6f0018a0x2239		
 6f18f5f0	18	open	-	-	0	1	0	0	0	0	0			FUN_6f18f5f0	indirect	6f002050x387		
 6f18f610	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -18105,7 +18105,7 @@
 6f1b4a30	55	open	-	-	0	2	0	0	0	0	0			FUN_6f1b4a30	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f1b4a80	82	open	-	-	1	1	0	0	1	0	0			FUN_6f1b4a80	indirect			
 6f1b4b00	153	open	-	-	1	2	0	0	2	1	0			FUN_6f1b4b00	indirect			
-6f1b4ba0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1b4ba0				mov eax,[ecx+#];ret
+6f1b4ba0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f1b4bb0	16	pure-tree	1	5	0	1	0	0	0	0	0		replaced	Class_Number		6f09f020x10		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f1b4bc0	67	open	-	-	0	3	0	0	0	0	0			FUN_6f1b4bc0	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f1b4c10	104	open	-	-	1	2	0	0	2	1	0			FUN_6f1b4c10	indirect	6f1b4c10x2		
@@ -19282,7 +19282,7 @@
 6f1cfd00	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f1cfd10	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f040000	indirect,MSVCR80!atol,Storm#574,Storm#252		EXIT	
 6f1cfd20	16	open	-	-	0	2	0	0	0	0	0			FUN_6f1cfd20	indirect,MSVCR80!atol,Storm#574,Storm#252	6f020840x96	EXIT	push esi;mov esi,ecx;call #;mov ecx,esi;pop esi;jmp #
-6f1cfd30	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1cfd30		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1cfd30	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1cfd50	40	open	-	-	0	1	1	0	0	0	0			FUN_6f1cfd50	indirect	6f0018a0x2239		
 6f1cfd80	18	open	-	-	0	1	0	0	0	0	0			FUN_6f1cfd80	indirect	6f002050x387		
 6f1cfda0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -19357,7 +19357,7 @@
 6f1d1280	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f1d1290	12	open	-	-	0	1	0	0	0	0	0			FUN_6f1d1290	indirect,MSVCR80!atol,Storm#574,Storm#252			push #;call #;xor eax,eax;ret #
 6f1d12a0	55	open	-	-	0	3	0	0	0	0	0			FUN_6f1d12a0	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f1d12e0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1d12e0		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1d12e0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1d1310	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f10b300x9		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f1d1320	21	open	-	-	0	1	0	0	0	0	0			FUN_6f1d1320	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf	6f072270x39		
 6f1d1340	163	open	-	-	0	5	0	0	0	0	0			FUN_6f1d1340	indirect			
@@ -19374,7 +19374,7 @@
 6f1d1670	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f1d1680	22	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1d1680		6f1bf450x2		
 6f1d16a0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
-6f1d16b0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1d16b0		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1d16b0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1d16c0	21	open	-	-	0	1	0	0	0	0	0			FUN_6f1d16c0	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf	6f072270x39		
 6f1d16f0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f1d16f0	indirect	6f0018a0x2239		
 6f1d1720	298	open	-	-	0	8	0	3	1	0	0			FUN_6f1d1720	indirect,Storm#504,Storm#575,MSVCR80!strtol			
@@ -20646,7 +20646,7 @@
 6f1eb3b0	51	open	-	-	0	2	0	1	0	0	0			FUN_6f1eb3b0	indirect			
 6f1eb3f0	98	open	-	-	1	2	0	0	2	1	0			FUN_6f1eb3f0	indirect			
 6f1eb460	86	open	-	-	1	2	0	0	2	1	0			FUN_6f1eb460	indirect	6f09f370x2		
-6f1eb4c0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1eb4c0				mov eax,[ecx+#];ret
+6f1eb4c0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f1eb4d0	88	open	-	-	1	2	0	0	2	1	0			FUN_6f1eb4d0	indirect	6f09f3e0x3		
 6f1eb530	40	open	-	-	0	1	1	0	0	0	0			FUN_6f1eb530	indirect	6f0018a0x2239		
 6f1eb560	259	open	-	-	1	2	0	0	3	1	0			FUN_6f1eb560	indirect			
@@ -20830,7 +20830,7 @@
 6f1f0d20	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f471bf0	indirect		EXIT	
 6f1f0d30	31	open	-	-	0	2	0	0	0	0	0			FUN_6f1f0d30	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf			
 6f1f0d50	34	open	-	-	0	2	0	0	0	0	0			FUN_6f1f0d50	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf			
-6f1f0d80	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1f0d80		6f0a3c10x3		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1f0d80	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0a3c10x3		mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1f0d90	96	open	-	-	0	3	0	2	0	0	0			FUN_6f1f0d90	indirect			
 6f1f0df0	75	open	-	-	0	2	0	1	0	0	0			FUN_6f1f0df0	indirect			
 6f1f0e60	5	open	-	-	2	1	0	0	0	0	0			thunk_FUN_6f05ef90	indirect		EXIT	
@@ -21027,7 +21027,7 @@
 6f1f5400	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f1f5410	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f1f5420	31	open	-	-	0	2	0	0	0	0	0			FUN_6f1f5420	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	6f1f4a10x2		
-6f1f5440	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1f5440				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1f5440	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1f5450	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f0517b0x26		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f1f5460	21	open	-	-	0	1	0	0	0	0	0			FUN_6f1f5460	Storm#504,indirect,Storm#575,MSVCR80!_vsnprintf	6f072270x39		
 6f1f5480	91	open	-	-	0	5	0	0	0	0	0			FUN_6f1f5480	indirect			
@@ -21038,8 +21038,8 @@
 6f1f5620	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
 6f1f5630	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f1f5640	55	open	-	-	0	3	0	0	0	0	0			FUN_6f1f5640	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f1f5680	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1f5680		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
-6f1f5690	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f1f5690				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1f5680	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f0724a0x7		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f1f5690	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f1f56a0	16	pure-tree	2	21	0	1	0	0	0	0	0		replaced	Class_Number		6f10b300x9		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f1f56b0	193	open	-	-	0	6	0	0	0	0	0			FUN_6f1f56b0	indirect			
 6f1f5780	169	open	-	-	0	6	0	0	0	0	0			FUN_6f1f5780	indirect			
@@ -24248,7 +24248,7 @@
 6f24f590	21	open	-	-	1	1	0	0	1	0	0			FUN_6f24f590	indirect			
 6f24f5b0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f24f5c0	5	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f24f5c0				mov ax,[ecx+#];ret
-6f24f5f0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f24f5f0				mov eax,[ecx+#];ret
+6f24f5f0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f24f600	92	open	-	-	5	2	0	2	0	0	0			FUN_6f24f600	indirect	6f010420x1009		
 6f24f680	19	open	-	-	2	0	0	1	0	0	0		replaced	TRefCnt_Release	indirect	6f0101c0x2065		
 6f24f6f0	92	open	-	-	5	2	0	2	0	0	0			FUN_6f24f6f0	indirect	6f010420x1009		
@@ -24897,7 +24897,7 @@
 6f25c660	89	open	-	-	2	5	0	0	0	0	0			FUN_6f25c660	Storm#279,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f25c6c0	42	open	-	-	1	2	0	0	0	0	0			FUN_6f25c6c0	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f25c730	140	open	-	-	4	5	0	0	1	0	0			FUN_6f25c730	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
-6f25c7c0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f25c7c0				mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
+6f25c7c0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitFieldNot				mov eax,[ecx+#];shr eax,#;not eax;and eax,#;ret
 6f25c820	164	open	-	-	15	7	0	0	1	0	0			FUN_6f25c820	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection	6f25bc70x3		
 6f25c8d0	57	open	-	-	14	4	0	0	0	0	0			FUN_6f25c8d0	Storm#279,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection	6f25bd20x2		
 6f25c910	32	open	-	-	2	3	0	0	0	0	0			FUN_6f25c910	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection	6f25bd60x3		
@@ -25304,7 +25304,7 @@
 6f266ba0	15	leaf	0	0	0	0	0	0	1	0	0		replaced	Tiny_GlobalOut		6f0231e0x24		mov eax,[esp+#];mov ecx,[#];mov [eax],ecx;ret #
 6f266bb0	49	open	-	-	0	0	0	1	1	0	4			FUN_6f266bb0	indirect			
 6f266bf0	15	leaf	0	0	0	0	0	0	1	0	0		replaced	Tiny_GlobalOut		6f0231e0x24		mov eax,[esp+#];mov ecx,[#];mov [eax],ecx;ret #
-6f266c10	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f266c10				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f266c10	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
 6f266c20	11	open	-	-	2	1	0	0	0	0	0			FUN_6f266c20	indirect	6f001a10x48	EXIT	mov dword ptr [ecx],#;jmp #
 6f266c30	77	tree	2	120	3	1	0	0	0	0	0			FUN_6f266c30				
 6f266c80	78	open	-	-	0	1	0	1	0	0	0			FUN_6f266c80	indirect			
@@ -25324,15 +25324,15 @@
 6f267180	42	open	-	-	0	1	1	0	0	0	0			FUN_6f267180	indirect	6f001b30x98		
 6f2671b0	42	open	-	-	0	1	1	0	0	0	0			FUN_6f2671b0	indirect	6f001b30x98		
 6f2671e0	88	tree	3	197	1	1	0	0	3	0	2			FUN_6f2671e0				
-6f267240	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f267240				lea eax,[ecx+#];ret
+6f267240	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f267250	9	pure-leaf	0	0	0	0	0	0	0	0	1			FUN_6f267250				fld st,dword ptr [ecx+#];ret #
 6f267260	7	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f267270	13	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Setter		6f267270x2		mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f267280	28	open	-	-	0	2	0	0	0	0	0			FUN_6f267280	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f2672d0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2672d0		6f2672d0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
-6f2672e0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2672e0				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
-6f2672f0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2672f0				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
-6f267300	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f267300				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f2672d0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f2672d0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f2672e0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f2672f0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f267300	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
 6f267310	33	open	-	-	0	0	0	1	0	0	0			FUN_6f267310	indirect			
 6f267340	33	open	-	-	0	0	0	1	0	0	0			FUN_6f267340	indirect			
 6f267370	16	pure-tree	1	5	0	1	0	0	0	0	0		replaced	Class_Number		6f02df30x52		mov eax,[esp+#];push eax;call #;add eax,#;ret #
@@ -25461,7 +25461,7 @@
 6f26b790	23	open	-	-	1	2	0	0	1	0	0			FUN_6f26b790	indirect			
 6f26b7b0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f26b7d0	24	open	-	-	4	1	0	0	0	0	0			FUN_6f26b7d0	indirect			
-6f26b7f0	4	pure-leaf	0	0	69	0	0	0	0	0	0			FUN_6f26b7f0				mov eax,[ecx+#];ret
+6f26b7f0	4	pure-leaf	0	0	69	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f26b800	24	open	-	-	0	1	0	0	0	0	0			FUN_6f26b800	indirect			
 6f26b820	51	pure-tree	4	311	3	1	0	0	0	0	0			FUN_6f26b820				
 6f26b860	34	open	-	-	7	1	0	0	0	0	1			FUN_6f26b860	indirect			
@@ -26107,7 +26107,7 @@
 6f276ad0	2035	open	-	-	1	4	2	2	0	0	369			FUN_6f276ad0	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CItan			
 6f2772d0	29	open	-	-	0	1	0	0	0	0	0			FUN_6f2772d0	indirect			
 6f2772f0	8	open	-	-	2	1	0	0	0	0	0			FUN_6f2772f0	indirect	6f020ca0x19	EXIT	add ecx,#;jmp #
-6f277300	10	pure-leaf	0	0	8	0	0	0	0	0	0			FUN_6f277300				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f277300	10	pure-leaf	0	0	8	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f277310	46	open	-	-	1	3	0	0	0	0	0			FUN_6f277310	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f277340	46	open	-	-	1	3	0	0	0	0	0			FUN_6f277340	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f277370	181	open	-	-	1	1	0	2	3	1	0			FUN_6f277370	indirect			
@@ -26118,8 +26118,8 @@
 6f277690	78	open	-	-	1	1	0	1	0	0	0			FUN_6f277690	indirect			
 6f277730	63	open	-	-	0	0	0	2	0	0	0			FUN_6f277730	indirect			
 6f277770	19	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f277770				
-6f277790	10	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f277790		6f0f7660x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
-6f2777a0	10	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f2777a0				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f277790	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_BitField		6f0f7660x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f2777a0	10	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f2777b0	156	open	-	-	3	6	0	0	0	0	0			FUN_6f2777b0	indirect			
 6f277850	85	open	-	-	3	3	0	0	0	0	0			FUN_6f277850	indirect			
 6f2778b0	156	open	-	-	3	6	0	0	0	0	0			FUN_6f2778b0	indirect			
@@ -26630,7 +26630,7 @@
 6f286bb0	168	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSList_LinkNode		6f012fe0x31		
 6f286d60	50	tree	2	120	0	1	0	0	0	0	0			FUN_6f286d60				
 6f286da0	8	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const		6f0734a0x34		mov eax,#;ret #
-6f286db0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f286db0				mov eax,[ecx+#];ret
+6f286db0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f286dc0	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f471bf0	indirect		EXIT	
 6f286dd0	16	pure-tree	1	5	0	1	0	0	0	0	0		replaced	Class_Number		6f03a790x35		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f286de0	79	open	-	-	5	2	0	0	0	0	0			FUN_6f286de0	indirect	6f286de0x9		
@@ -26920,14 +26920,14 @@
 6f28b170	13	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f28b180	7	pure-leaf	0	0	0	0	0	0	0	0	1			FUN_6f28b180				fld st,dword ptr [ecx+#];ret
 6f28b190	61	tree	12	1306	0	2	0	0	0	0	0			FUN_6f28b190		6f28b190x2		
-6f28b1d0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f28b1d0				mov eax,[ecx+#];ret
-6f28b1e0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f28b1e0				mov eax,[ecx+#];ret
+6f28b1d0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f28b1e0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f28b1f0	54	open	-	-	0	2	0	0	1	0	4			FUN_6f28b1f0	indirect			
 6f28b230	126	open	-	-	0	5	0	0	0	0	0			FUN_6f28b230	indirect			
 6f28b2b0	29	tree	12	1306	0	1	0	0	0	0	0			FUN_6f28b2b0				
 6f28b2d0	8	pure-tree	1	41	0	1	0	0	0	0	0			FUN_6f28b2d0		6f28b2d0x2		push #;call #;ret
-6f28b2e0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f28b2e0		6f2672d0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
-6f28b2f0	10	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f28b2f0				mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f28b2e0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField		6f2672d0x2		mov eax,[ecx+#];shr eax,#;and eax,#;ret
+6f28b2f0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_BitField				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f28b300	37	pure-tree	1	41	0	1	0	0	0	0	0			FUN_6f28b300				
 6f28b330	15	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f28b330				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
 6f28b340	375	open	-	-	1	2	0	8	2	1	0			FUN_6f28b340	indirect			
@@ -28058,15 +28058,15 @@
 6f2b7680	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f2b7690	10	open	-	-	0	0	0	1	0	0	0			FUN_6f2b7690	indirect			mov eax,[ecx];mov edx,[eax+#];jmp edx
 6f2b76a0	5	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Class_Root				xor eax,eax;ret #
-6f2b76b0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2b76b0				lea eax,[ecx+#];ret
-6f2b76c0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2b76c0				mov eax,[ecx+#];ret
+6f2b76b0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
+6f2b76c0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f2b76d0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Setter		6f2b76d0x2		mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f2b76e0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2b76e0				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
-6f2b76f0	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2b76f0				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
-6f2b7700	12	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2b7700				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f2b76e0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f2b76f0	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f2b7700	12	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
 6f2b7710	33	open	-	-	0	0	0	1	0	0	0			FUN_6f2b7710	indirect			
 6f2b7740	33	open	-	-	0	0	0	1	0	0	0			FUN_6f2b7740	indirect			
-6f2b7770	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2b7770				mov eax,[ecx+#];ret
+6f2b7770	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f2b7780	120	open	-	-	1	2	0	0	2	1	0			FUN_6f2b7780	indirect			
 6f2b7800	40	open	-	-	0	1	1	0	0	0	0			FUN_6f2b7800	indirect	6f0018a0x2239		
 6f2b7860	763	open	-	-	0	8	1	1	3	3	0			FUN_6f2b7860	indirect,MSVCR80!atol,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -28398,7 +28398,7 @@
 6f2c0b70	94	open	-	-	0	2	0	2	0	0	0			FUN_6f2c0b70	indirect			
 6f2c0bd0	137	open	-	-	1	2	0	0	2	1	0			FUN_6f2c0bd0	indirect			
 6f2c0c60	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
-6f2c0c70	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2c0c70				mov eax,[ecx+#];ret
+6f2c0c70	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f2c0c80	16	pure-tree	1	5	0	1	0	0	0	0	0		replaced	Class_Number		6f0517b0x26		mov eax,[esp+#];push eax;call #;add eax,#;ret #
 6f2c0c90	61	open	-	-	0	3	0	0	0	0	0			FUN_6f2c0c90	indirect			
 6f2c0cd0	31	open	-	-	0	2	0	0	0	0	0			FUN_6f2c0cd0	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -29379,7 +29379,7 @@
 6f2edde0	138	open	-	-	2	2	1	0	2	1	0			FUN_6f2edde0	indirect	6f2d99a0x8		
 6f2ede70	40	open	-	-	0	1	1	0	0	0	0			FUN_6f2ede70	indirect	6f0018a0x2239		
 6f2edea0	653	open	-	-	1	3	0	0	3	1	0			FUN_6f2edea0	indirect			
-6f2ee130	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f2ee130				lea eax,[ecx+#];ret
+6f2ee130	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f2ee140	8	tree	8	863	0	1	0	0	0	0	0			FUN_6f2ee140		6f2dc6b0x7	ENTRY	add ecx,#;jmp #
 6f2ee150	8	tree	8	825	0	1	0	0	0	0	0			FUN_6f2ee150		6f2dc6b0x7	ENTRY	add ecx,#;jmp #
 6f2ee160	8	tree	3	168	0	1	0	0	0	0	0			FUN_6f2ee160		6f2dc6b0x7	ENTRY	add ecx,#;jmp #
@@ -31179,7 +31179,7 @@
 6f336de0	24	open	-	-	2	1	0	0	0	0	0			FUN_6f336de0	indirect			
 6f336e00	8	open	-	-	1	1	0	0	0	0	0			FUN_6f336e00	indirect	6f336e00x3	EXIT	add ecx,#;jmp #
 6f336e10	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f336e20	12	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f336e20				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f336e20	12	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f336e30	13	pure-leaf	0	0	1	0	0	0	0	0	3			FUN_6f336e30				fld st,dword ptr [esp+#];fadd st,dword ptr [ecx+#];fstp dword ptr [ecx+#],st;ret #
 6f336e40	220	open	-	-	1	5	0	0	0	0	10			FUN_6f336e40	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetTickCount			
 6f336f20	58	open	-	-	1	2	0	0	0	0	0			FUN_6f336f20	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
@@ -31814,12 +31814,12 @@
 6f34b280	400	open	-	-	0	11	0	0	1	0	0			FUN_6f34b280	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess			
 6f34b410	448	open	-	-	1	11	0	1	1	0	0			FUN_6f34b410	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f34b5d0	298	open	-	-	1	1	1	8	2	1	0			FUN_6f34b5d0	indirect			
-6f34b710	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f34b710				mov eax,[ecx+#];ret
+6f34b710	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f34b720	8	open	-	-	1	1	0	0	0	0	0			FUN_6f34b720	indirect	6f34b720x2	EXIT	add ecx,#;jmp #
 6f34b730	52	open	-	-	3	1	0	1	0	0	0			FUN_6f34b730	indirect			
-6f34b770	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f34b770				mov eax,[ecx+#];ret
+6f34b770	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f34b780	51	open	-	-	1	0	0	1	2	0	0			FUN_6f34b780	indirect			
-6f34b7e0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f34b7e0				mov eax,[ecx+#];ret
+6f34b7e0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f34b7f0	39	open	-	-	4	1	0	0	0	0	0			FUN_6f34b7f0	indirect			
 6f34b820	84	open	-	-	3	4	0	0	0	0	0			FUN_6f34b820	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f34b8b0	23	runtime-tree	0	0	8	0	1	0	0	0	0			FUN_6f34b8b0		6f0071b0x195		
@@ -33269,7 +33269,7 @@
 6f39f5c0	8	open	-	-	1	1	0	0	0	0	0			FUN_6f39f5c0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect	6f39f5c0x2	EXIT	mov ecx,[ecx+#];jmp #
 6f39f5d0	21	open	-	-	4	1	0	0	0	0	0			FUN_6f39f5d0	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f39f5f0	15	open	-	-	1	1	0	0	0	0	0			FUN_6f39f5f0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect	6f39f5b0x2		mov edx,[esp+#];mov ecx,[ecx+#];call #;ret #
-6f39f600	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f39f600				lea eax,[ecx+#];ret
+6f39f600	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f39f610	133	runtime-tree	1	16	2	1	1	0	2	1	0	CGameWar3.cpp		FUN_6f39f610				
 6f39f6a0	33	open	-	-	2	3	0	0	0	0	0	~CGameWar3.cpp		FUN_6f39f6a0	Storm#279,Storm#280,Storm#571,Storm#575			
 6f39f710	27	leaf	0	0	3	0	0	0	2	0	0	~CGameWar3.cpp		FUN_6f39f710				
@@ -35374,7 +35374,7 @@
 6f3d9e80	103	open	-	-	1	3	1	0	1	0	0			FUN_6f3d9e80	KERNEL32!CreateDirectoryA,Storm#569,KERNEL32!GetModuleFileNameA,Storm#570			
 6f3d9ef0	126	open	-	-	1	3	2	0	1	0	0			FUN_6f3d9ef0	Storm#503,indirect,KERNEL32!RemoveDirectoryA,KERNEL32!FindClose			
 6f3d9f70	72	open	-	-	1	1	0	0	0	0	0			FUN_6f3d9f70	MSVCR80!strtol			
-6f3d9fc0	3	pure-leaf	0	0	7	0	0	0	0	0	0			FUN_6f3d9fc0				mov eax,ecx;ret
+6f3d9fc0	3	pure-leaf	0	0	7	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f3d9fd0	7	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f3d9fe0	35	open	-	-	1	0	2	0	0	0	0			FUN_6f3d9fe0	Storm#570			
 6f3da010	45	open	-	-	3	1	0	0	0	0	0			FUN_6f3da010	MSVCR80!strtol			
@@ -35472,9 +35472,9 @@
 6f3db190	23	open	-	-	1	2	0	0	1	0	0			FUN_6f3db190	indirect			
 6f3db1b0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f3db1d0	88	open	-	-	2	1	0	0	2	1	0			FUN_6f3db1d0	indirect			
-6f3db230	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3db230				mov eax,[ecx+#];ret
+6f3db230	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f3db240	8	pure-tree	2	19	1	1	0	0	0	0	0			FUN_6f3db240		6f286030x6	EXIT,REGISTER	add ecx,#;jmp #
-6f3db250	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3db250				mov eax,[ecx+#];ret
+6f3db250	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f3db270	44	open	-	-	3	1	0	0	0	0	0			FUN_6f3db270	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f3db2a0	247	open	-	-	0	4	0	0	0	0	0			FUN_6f3db2a0	indirect			
 6f3db3a0	200	open	-	-	0	3	0	0	0	0	0			FUN_6f3db3a0	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -35576,7 +35576,7 @@
 6f3dc600	6	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f3dc610	23	open	-	-	1	2	0	0	1	0	0			FUN_6f3dc610	indirect			
 6f3dc630	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
-6f3dc650	12	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3dc650				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
+6f3dc650	12	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldOut				mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #
 6f3dc670	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f3dc680	6	leaf	0	0	3	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f3dc690	6	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -35630,7 +35630,7 @@
 6f3df200	7	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f3df210	29	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f3df210				
 6f3df230	88	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f3df230				
-6f3df290	4	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f3df290				mov eax,[ecx+#];ret
+6f3df290	4	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f3df2a0	87	runtime-tree	1	3	4	1	1	0	0	0	0			FUN_6f3df2a0				
 6f3df300	87	runtime-tree	1	3	2	1	1	0	0	0	0			FUN_6f3df300				
 6f3df360	23	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3df360				
@@ -39598,7 +39598,7 @@
 6f459150	15	open	-	-	1	1	0	0	0	0	0			FUN_6f459150	KERNEL32!GetLastError,KERNEL32!TlsGetValue			mov ecx,[esp+#];call #;mov eax,[eax+#];ret #
 6f459160	28	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f459160		6f459160x2		
 6f459180	10	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f459190	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f459190				mov eax,[ecx+#];ret
+6f459190	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f459350	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
 6f4593b0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
 6f459410	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
@@ -39737,12 +39737,12 @@
 6f460e20	105	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f460e20				
 6f460e90	143	open	-	-	1	1	0	2	3	1	0			FUN_6f460e90	indirect			
 6f460f20	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
-6f460f30	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f460f30				mov eax,[ecx+#];ret
+6f460f30	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f460f40	40	open	-	-	0	1	1	0	0	0	0			FUN_6f460f40	indirect	6f0018a0x2239		
 6f460f70	91	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f460f70				
 6f460fd0	110	open	-	-	1	1	0	1	3	1	0			FUN_6f460fd0	indirect			
 6f461040	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
-6f461050	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f461050				mov eax,[ecx+#];ret
+6f461050	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f461060	40	open	-	-	0	1	1	0	0	0	0			FUN_6f461060	indirect	6f0018a0x2239		
 6f461090	124	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f461090				
 6f461110	184	open	-	-	1	2	0	3	3	1	0			FUN_6f461110	indirect			
@@ -39850,7 +39850,7 @@
 6f463600	40	open	-	-	0	1	1	0	0	0	0			FUN_6f463600	indirect	6f0018a0x2239		
 6f463630	213	open	-	-	1	2	0	1	2	1	0			FUN_6f463630	indirect			
 6f463710	110	open	-	-	1	1	0	1	3	1	0			FUN_6f463710	indirect			
-6f463780	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f463780				mov eax,[ecx+#];ret
+6f463780	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f463790	40	open	-	-	0	1	1	0	0	0	0			FUN_6f463790	indirect	6f0018a0x2239		
 6f4637c0	37	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4637c0		6f00bff0x334		
 6f4637f0	149	tree	1	7	1	1	0	0	2	1	0			FUN_6f4637f0				
@@ -41173,7 +41173,7 @@
 6f48e5a0	24	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f48e5a0				
 6f48e5c0	13	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f48e5d0	13	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f48e5e0	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f48e5e0				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f48e5e0	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f48e5f0	13	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter		6f267270x2		mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f48e600	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter		6f2b76d0x2		mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f48e610	29	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f48e610		6f48e610x6		
@@ -41299,10 +41299,10 @@
 6f493730	90	open	-	-	1	2	0	0	0	0	0			FUN_6f493730	indirect			
 6f493790	16	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f493790				or eax,#;mov [ecx+#],eax;mov [ecx+#],eax;ret
 6f4937a0	5	pure-tree	1	4	2	1	0	0	0	0	0			thunk_FUN_6f497480			ENTRY	
-6f4937b0	15	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f4937b0		6f4937b0x2		mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
-6f4937c0	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4937c0				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
-6f4937d0	15	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f4937d0				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
-6f4937e0	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4937e0				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f4937b0	15	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_FieldIn		6f4937b0x2		mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f4937c0	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f4937d0	15	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f4937e0	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f493810	29	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_6f493810		6f48e610x6		
 6f493830	29	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f493830		6f48e610x6		
 6f493910	128	tree	7	1126	4	2	0	0	2	0	8			FUN_6f493910				
@@ -41390,7 +41390,7 @@
 6f497430	11	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f497440	21	tree	2	53	3	1	0	0	1	0	0			FUN_6f497440				
 6f497460	32	tree	8	1026	54	1	0	0	1	0	0			FUN_6f497460				
-6f497480	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f497480				mov eax,[ecx+#];ret
+6f497480	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4974a0	55	open	-	-	2	1	0	0	0	0	0			FUN_6f4974a0	indirect			
 6f497510	39	open	-	-	4	0	0	1	0	0	0			FUN_6f497510	indirect			
 6f4975a0	24	runtime-tree	17	1267	4	2	0	0	0	0	0			FUN_6f4975a0		6f126940x10		
@@ -41498,10 +41498,10 @@
 6f49aca0	70	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f49aca0				
 6f49acf0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f49ad00	5	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f49ad00				mov ax,#;ret
-6f49ad10	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f49ad10				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f49ad10	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f49ad20	13	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter		6f0e4bb0x2		mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f49ad30	13	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f49ad40	15	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f49ad40		6f4937b0x2		mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f49ad40	15	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_FieldIn		6f4937b0x2		mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f49aef0	66	open	-	-	0	2	0	0	0	0	0			FUN_6f49aef0	indirect			
 6f49af40	66	open	-	-	0	2	0	0	0	0	0			FUN_6f49af40	indirect			
 6f49afa0	151	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f49afa0				
@@ -41728,8 +41728,8 @@
 6f4a4390	77	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a4390		6f48f680x2		
 6f4a45b0	29	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a45b0		6f48e610x6		
 6f4a45d0	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
-6f4a45e0	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a45e0				mov eax,[ecx+#];ret
-6f4a4600	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a4600				mov eax,[ecx+#];ret
+6f4a45e0	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4a4600	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a4740	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4a4750	70	open	-	-	1	0	0	2	0	0	0			FUN_6f4a4750	indirect			
 6f4a47a0	35	runtime-tree	15	1222	0	2	0	0	1	0	0			FUN_6f4a47a0				
@@ -41793,7 +41793,7 @@
 6f4a5e80	8	open	-	-	2	1	0	0	0	0	0			FUN_6f4a5e80	indirect		EXIT	mov edx,[edx+#];jmp #
 6f4a5e90	19	open	-	-	2	1	0	0	0	0	0			FUN_6f4a5e90	indirect			
 6f4a5eb0	11	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
-6f4a5ec0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a5ec0				mov eax,[ecx+#];ret
+6f4a5ec0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a5f40	93	open	-	-	5	0	0	1	0	0	0			FUN_6f4a5f40	indirect			
 6f4a5fa0	97	open	-	-	5	0	0	1	0	0	0			FUN_6f4a5fa0	indirect			
 6f4a6010	81	open	-	-	3	0	0	1	0	0	0			FUN_6f4a6010	indirect			
@@ -41843,14 +41843,14 @@
 6f4a7730	139	open	-	-	2	3	0	0	0	0	0			FUN_6f4a7730	indirect			
 6f4a77c0	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4a7800	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a7800		6f4a7800x3		
-6f4a7840	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a7840				mov eax,[ecx+#];ret
+6f4a7840	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a7850	53	open	-	-	0	2	0	0	0	0	0			FUN_6f4a7850	indirect	6f4a7850x2		
 6f4a7890	53	open	-	-	0	2	0	0	0	0	0			FUN_6f4a7890	indirect	6f4a7850x2		
 6f4a78d0	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4a78e0	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a78e0		6f4a71f0x6		
-6f4a7920	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a7920				mov eax,[ecx+#];ret
-6f4a7940	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a7940				mov eax,[ecx+#];ret
-6f4a7960	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a7960				mov eax,[ecx+#];ret
+6f4a7920	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4a7940	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4a7960	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a7970	9	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a7970				mov eax,[ecx+#];shr eax,#;and eax,#;ret
 6f4a7980	22	runtime-tree	16	1571	2	1	0	0	0	0	0			FUN_6f4a7980				
 6f4a79a0	61	runtime-tree	26	2372	0	3	0	0	1	0	0			FUN_6f4a79a0				
@@ -41895,7 +41895,7 @@
 6f4a8a90	11	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a8a90		6f4a8a90x2		test ecx,ecx;jne short #;xor eax,eax;ret;mov eax,[ecx+#];ret
 6f4a8ab0	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a8ab0		6f4a7800x3		
 6f4a8af0	11	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a8af0				test ecx,ecx;jne short #;xor eax,eax;ret;mov eax,[ecx+#];ret
-6f4a8b10	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a8b10				mov eax,[ecx+#];ret
+6f4a8b10	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a8b80	77	runtime-tree	18	1260	0	5	0	0	0	0	0			FUN_6f4a8b80				
 6f4a8bd0	73	open	-	-	0	4	0	0	0	0	0			FUN_6f4a8bd0	indirect		EXIT	
 6f4a8c20	73	open	-	-	0	4	0	0	0	0	0			FUN_6f4a8c20	indirect			
@@ -41930,13 +41930,13 @@
 6f4a9510	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4a9520	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a9520		6f4a71f0x6		
 6f4a9560	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a9560		6f4a9560x3		
-6f4a95a0	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4a95a0				mov eax,[ecx+#];ret
+6f4a95a0	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a95b0	58	runtime-tree	16	1259	0	3	0	0	0	0	0			FUN_6f4a95b0				
 6f4a95f0	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4a9600	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a9600		6f4a71f0x6		
 6f4a9640	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4a9640		6f4a9560x3		
 6f4a9680	11	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a9680				test ecx,ecx;jne short #;xor eax,eax;ret;mov eax,[ecx+#];ret
-6f4a9700	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4a9700				mov eax,[ecx+#];ret
+6f4a9700	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4a9710	75	runtime-tree	17	1270	0	4	0	0	0	0	0			FUN_6f4a9710				
 6f4a9760	96	open	-	-	0	4	0	0	0	0	0			FUN_6f4a9760	indirect			
 6f4a97c0	67	open	-	-	0	3	0	0	0	0	0			FUN_6f4a97c0	indirect		EXIT	
@@ -41989,13 +41989,13 @@
 6f4aa6e0	54	runtime-tree	15	1510	1	2	0	0	1	0	0			FUN_6f4aa6e0				
 6f4aa720	149	open	-	-	1	4	0	0	0	0	0			FUN_6f4aa720	indirect	6f4782e0x3		
 6f4aa7c0	110	open	-	-	1	4	0	0	1	0	0			FUN_6f4aa7c0	indirect			
-6f4aa840	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4aa840				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
-6f4aa850	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4aa850				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f4aa840	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f4aa850	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f4aaa20	11	leaf	0	0	2	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4aaa30	305	open	-	-	1	4	0	0	2	0	24			FUN_6f4aaa30	indirect			
 6f4aab70	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4aab70		6f4a9560x3		
 6f4aabb0	33	leaf	0	0	1	0	0	0	1	0	0			FUN_6f4aabb0		6f4a7800x3		
-6f4aabf0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4aabf0				mov eax,[ecx+#];ret
+6f4aabf0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4aac00	11	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_GlobalPlus				mov eax,[#];add eax,#;ret
 6f4aac40	36	runtime-tree	6	447	1	1	0	0	0	0	0			FUN_6f4aac40		6f49eab0x3		
 6f4aac80	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSGrowableArray_Fill4		6f468490x11		
@@ -42444,7 +42444,7 @@
 6f4c3f50	42	pure-leaf	0	0	54	0	0	0	0	0	0		replaced	FourCC_FromText				
 6f4c3f80	79	pure-leaf	0	0	36	0	0	0	0	0	0		replaced	FourCC_ToTextTrim				
 6f4c4000	35	open	-	-	1	4	0	0	1	0	0			FUN_6f4c4000	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!TlsFree			
-6f4c4030	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4c4030				mov eax,ecx;ret
+6f4c4030	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f4c4040	1	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f4c4050	1	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f4c4060	8	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4c4060		6f4c4060x2		xor eax,eax;cmp ecx,edx;sete al;ret
@@ -42667,8 +42667,8 @@
 6f4cb4f0	145	open	-	-	1	2	1	0	2	1	0			FUN_6f4cb4f0	Storm#280,indirect			
 6f4cb590	40	open	-	-	0	1	1	0	0	0	0			FUN_6f4cb590	Storm#280,indirect	6f0018a0x2239		
 6f4cb5c0	187	open	-	-	1	2	0	0	2	1	0			FUN_6f4cb5c0	indirect			
-6f4cb680	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4cb680				mov eax,[ecx+#];ret
-6f4cb690	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4cb690				mov eax,[ecx+#];ret
+6f4cb680	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4cb690	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4cb6a0	73	open	-	-	0	0	0	2	0	0	0			FUN_6f4cb6a0	indirect			
 6f4cb6f0	5	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret #
 6f4cb700	96	open	-	-	1	2	0	0	2	1	0			FUN_6f4cb700	Storm#280,indirect			
@@ -42694,8 +42694,8 @@
 6f4cc380	109	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f4cc380				
 6f4cc3f0	8	pure-tree	3	27	2	1	0	0	0	0	0			FUN_6f4cc3f0		6f34fd90x7		mov ecx,[ecx+#];jmp #
 6f4cc400	31	pure-tree	1	14	1	1	0	0	0	0	0			FUN_6f4cc400				
-6f4cc420	4	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f4cc420				mov eax,[ecx+#];ret
-6f4cc430	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4cc430				mov eax,[ecx+#];ret
+6f4cc420	4	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4cc430	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4cc440	43	tree	2	90	1	2	0	0	0	0	6			FUN_6f4cc440				
 6f4cc470	16	runtime-tree	11	1490	3	1	0	0	0	0	0			FUN_6f4cc470				mov ecx,[ecx+#];push edx;lea edx,[esp+#];call #;ret #
 6f4cc480	8	open	-	-	2	1	0	0	0	0	0			FUN_6f4cc480	indirect,MSVCR80!strtol,MSVCR80!ceil,MSVCR80!iswspace	6f39f5c0x2	EXIT	mov ecx,[ecx+#];jmp #
@@ -42869,7 +42869,7 @@
 6f4d2cf0	28	open	-	-	17	0	0	1	0	0	2			FUN_6f4d2cf0	indirect			
 6f4d2d10	18	open	-	-	0	0	0	1	0	0	2			FUN_6f4d2d10	indirect			
 6f4d2d30	44	pure-tree	4	93	4	2	0	0	0	0	0			FUN_6f4d2d30			EXIT	
-6f4d2d60	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4d2d60				mov eax,[ecx+#];ret
+6f4d2d60	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4d2d70	95	open	-	-	2	1	0	2	0	0	5			FUN_6f4d2d70	indirect,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
 6f4d2dd0	105	open	-	-	2	1	0	2	0	0	3			FUN_6f4d2dd0	indirect,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
 6f4d2e40	27	open	-	-	3	1	0	1	0	0	0			FUN_6f4d2e40	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt	6f4d2e40x2	EXIT	
@@ -43079,9 +43079,9 @@
 6f4d85d0	909	runtime-tree	9	552	3	6	0	0	2	1	33			FUN_6f4d85d0				
 6f4d8980	25	open	-	-	0	0	0	1	0	0	0			FUN_6f4d8980	indirect			
 6f4d89a0	25	open	-	-	1	0	0	1	0	0	0			FUN_6f4d89a0	indirect			
-6f4d89c0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4d89c0				mov eax,[ecx+#];ret
-6f4d89d0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4d89d0				mov eax,[ecx+#];ret
-6f4d89e0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4d89e0				lea eax,[ecx+#];ret
+6f4d89c0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4d89d0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4d89e0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f4d89f0	9	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4d89f0				xor eax,eax;cmp [ecx+#],eax;setne al;ret
 6f4d8a00	40	open	-	-	0	2	0	1	0	0	0			FUN_6f4d8a00	indirect			
 6f4d8a30	17	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4d8a30				
@@ -43228,13 +43228,13 @@
 6f4deb70	3	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Zero				xor eax,eax;ret
 6f4deb80	3	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Zero				xor eax,eax;ret
 6f4deba0	42	open	-	-	2	1	1	0	0	0	0	~Texture.cpp		FUN_6f4deba0	indirect	6f001b30x98		
-6f4dec00	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4dec00				mov eax,[ecx+#];ret
-6f4dec10	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4dec10				mov eax,[ecx+#];ret
-6f4dec20	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4dec20				mov eax,[ecx+#];ret
+6f4dec00	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4dec10	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4dec20	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4dec40	42	open	-	-	1	1	1	0	0	0	0	~Texture.cpp		FUN_6f4dec40	indirect	6f001b30x98		
-6f4deca0	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4deca0				mov eax,[ecx+#];ret
-6f4decb0	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4decb0				mov eax,[ecx+#];ret
-6f4decc0	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4decc0				mov eax,[ecx+#];ret
+6f4deca0	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4decb0	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f4decc0	4	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4dece0	42	open	-	-	1	1	1	0	0	0	0	~Texture.cpp		FUN_6f4dece0	indirect	6f001b30x98		
 6f4ded10	532	open	-	-	1	8	2	0	2	1	0	~Texture.cpp		FUN_6f4ded10	Storm#288,Storm#253,Storm#267,Storm#269			
 6f4def30	358	open	-	-	1	9	0	0	1	0	0	~Texture.cpp		FUN_6f4def30	Storm#503,Storm#570,Storm#288,Storm#253			
@@ -43671,7 +43671,7 @@
 6f4f0450	49	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f0450			REGISTER	
 6f4f0490	50	open	-	-	1	3	0	0	1	0	0			FUN_6f4f0490	indirect			
 6f4f05f0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
-6f4f08d0	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4f08d0				mov eax,[ecx+#];ret
+6f4f08d0	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4f0970	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f4f0970		6f003990x185		
 6f4f09c0	131	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f4f09c0		6f015c90x10		
 6f4f0a50	135	open	-	-	2	1	0	1	0	0	0			FUN_6f4f0a50	indirect	6f003b90x156		
@@ -43685,7 +43685,7 @@
 6f4f0f80	89	pure-tree	1	66	0	1	0	0	0	0	0			FUN_6f4f0f80		6f019f50x12		
 6f4f0fe0	34	open	-	-	0	0	1	1	0	0	0			FUN_6f4f0fe0	indirect	6f019fb0x26		
 6f4f1010	134	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f4f1010		6f007b90x78		
-6f4f10e0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4f10e0				mov eax,[ecx+#];ret
+6f4f10e0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4f1100	45	runtime-tree	1	134	0	1	1	0	0	0	0			FUN_6f4f1100		6f017060x4		
 6f4f1190	179	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4f1190		6f4c5380x2		
 6f4f1250	40	runtime-tree	2	183	0	1	1	0	0	0	0			FUN_6f4f1250		6f0018a0x2239		
@@ -44468,10 +44468,10 @@
 6f511920	14	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f511920				test edx,edx;je short #;or dword ptr [ecx+#],#;ret;and dword ptr [ecx+#],#;ret
 6f511b10	41	pure-tree	1	13	1	1	0	0	0	0	0			FUN_6f511b10		6f511b10x2		
 6f511b40	29	pure-tree	1	13	1	1	0	0	0	0	2			FUN_6f511b40		6f511b40x2		
-6f511b60	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f511b60				mov eax,[esp+#];ret #
-6f511b70	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f511b70				mov eax,[esp+#];ret #
-6f511b80	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f511b80				mov eax,[esp+#];ret #
-6f511b90	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f511b90				mov eax,[esp+#];ret #
+6f511b60	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f511b70	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f511b80	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f511b90	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
 6f511c80	96	open	-	-	1	1	0	0	1	0	30			FUN_6f511c80	MSVCR80!_CIsqrt			
 6f511ce0	44	open	-	-	1	0	1	0	0	0	15			FUN_6f511ce0	MSVCR80!_CIsqrt			
 6f511d10	61	pure-leaf	0	0	1	0	0	0	0	0	20			FUN_6f511d10				
@@ -44751,7 +44751,7 @@
 6f51cb30	58	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f51cb30		6f51b440x9		
 6f51cc00	166	runtime-tree	0	0	8	0	1	0	0	0	0			FUN_6f51cc00				
 6f51ccd0	49	runtime-tree	1	166	0	1	1	0	0	0	0			FUN_6f51ccd0		6f51ccd0x2	EXIT	
-6f51cdc0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f51cdc0				lea eax,[ecx+#];ret
+6f51cdc0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f51ce30	213	open	-	-	3	1	1	0	2	1	0			FUN_6f51ce30	indirect			
 6f51cf10	40	open	-	-	0	1	1	0	0	0	0			FUN_6f51cf10	indirect	6f0018a0x2239		
 6f51cf40	396	open	-	-	2	1	1	0	0	0	0			FUN_6f51cf40	indirect		EXIT	
@@ -44805,7 +44805,7 @@
 6f51e840	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f51e840		6f0075c0x152		
 6f51e870	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f51e870		6f0075c0x152		
 6f51e960	139	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f51e960				
-6f51e9f0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f51e9f0				lea eax,[ecx+#];ret
+6f51e9f0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
 6f51ef40	267	pure-leaf	0	0	3	0	0	0	0	0	2			FUN_6f51ef40				
 6f51f050	40	open	-	-	0	1	1	0	0	0	0			FUN_6f51f050	indirect	6f0018a0x2239		
 6f51f080	58	open	-	-	1	1	1	0	0	0	0			FUN_6f51f080	indirect			
@@ -44854,12 +44854,12 @@
 6f521850	29	pure-tree	1	13	1	1	0	0	0	0	0			FUN_6f521850				
 6f521870	47	pure-tree	1	13	1	1	0	0	0	0	0			FUN_6f521870				
 6f5218a0	41	pure-tree	1	13	1	1	0	0	0	0	0			FUN_6f5218a0		6f511b10x2		
-6f5218d0	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5218d0				mov eax,[esp+#];ret #
-6f5218e0	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5218e0				mov eax,[esp+#];ret #
-6f5218f0	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5218f0				mov eax,[esp+#];ret #
-6f521900	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f521900				mov eax,[esp+#];ret #
-6f521910	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f521910				mov eax,[esp+#];ret #
-6f521920	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f521920				mov eax,[esp+#];ret #
+6f5218d0	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f5218e0	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f5218f0	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f521900	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f521910	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
+6f521920	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Arg				mov eax,[esp+#];ret #
 6f521950	134	pure-leaf	0	0	4	0	0	0	0	0	48			FUN_6f521950				
 6f521bb0	110	open	-	-	2	1	0	0	1	0	15			FUN_6f521bb0	MSVCR80!_CIsqrt			
 6f521c20	107	tree	1	123	1	1	0	0	1	0	9			FUN_6f521c20				
@@ -45053,9 +45053,9 @@
 6f526f70	34	pure-leaf	0	0	24	0	0	0	0	0	0		replaced	Zero6				
 6f526fa0	46	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f526fa0				
 6f526fd0	7	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret
-6f526ff0	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f526ff0				mov eax,[ecx+#];ret
-6f527000	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f527000				mov eax,[ecx+#];ret
-6f527010	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f527010				mov eax,[ecx+#];ret
+6f526ff0	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f527000	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f527010	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f527020	8	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f527020				add dword ptr [ecx+#],#;mov eax,[ecx+#];ret
 6f527030	12	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f527030				add dword ptr [ecx+#],#;mov dword ptr [ecx+#],#;ret
 6f527040	8	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f527040				add dword ptr [ecx+#],#;mov eax,[ecx+#];ret
@@ -45437,7 +45437,7 @@
 6f536b10	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret
 6f536b50	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret
 6f536b90	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret
-6f536be0	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f536be0				mov eax,[ecx+#];ret
+6f536be0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f536c10	9	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f536c10				xor eax,eax;mov [ecx+#],eax;mov [ecx+#],eax;ret
 6f536c20	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f536c30	70	open	-	-	0	1	0	1	0	0	0			FUN_6f536c30	indirect,Storm#553			
@@ -46221,8 +46221,8 @@
 6f554250	31	open	-	-	1	1	0	0	0	0	0			FUN_6f554250	indirect			
 6f554270	42	open	-	-	1	1	0	0	0	0	0			FUN_6f554270	indirect			
 6f5542a0	42	open	-	-	1	1	0	0	0	0	0			FUN_6f5542a0	indirect	6f5542a0x3		
-6f5542d0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5542d0				mov eax,ecx;ret
-6f5542e0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5542e0				mov eax,ecx;ret
+6f5542d0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5542e0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f5542f0	43	open	-	-	1	2	0	0	0	0	0			FUN_6f5542f0	indirect	6f5542f0x2		
 6f554320	42	open	-	-	1	2	0	0	0	0	0			FUN_6f554320	indirect	6f5542a0x3		
 6f554350	43	open	-	-	1	2	0	0	0	0	0			FUN_6f554350	indirect	6f5542f0x2		
@@ -46233,25 +46233,25 @@
 6f554410	31	open	-	-	1	2	0	0	0	0	0			FUN_6f554410	indirect	6f554410x6		
 6f554430	100	open	-	-	1	4	0	0	0	0	0			FUN_6f554430	indirect	6f554430x2		
 6f5544a0	100	open	-	-	1	4	0	0	0	0	0			FUN_6f5544a0	indirect	6f554430x2		
-6f554560	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554560				mov eax,ecx;ret
-6f554570	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554570				mov eax,ecx;ret
-6f554580	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554580				mov eax,ecx;ret
-6f554590	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554590				mov eax,ecx;ret
-6f5545a0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5545a0				mov eax,ecx;ret
-6f5545b0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5545b0				mov eax,ecx;ret
+6f554560	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554570	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554580	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554590	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5545a0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5545b0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f5545f0	88	open	-	-	2	2	0	0	0	0	0			FUN_6f5545f0	indirect			
 6f554650	37	open	-	-	1	2	0	0	0	0	0			FUN_6f554650	indirect	6f554650x2		
 6f554680	15	open	-	-	1	1	0	0	0	0	0			FUN_6f554680	indirect	6f554680x4		push esi;add edx,#;mov esi,ecx;call #;mov eax,esi;pop esi;ret
 6f554690	37	open	-	-	1	2	0	0	0	0	0			FUN_6f554690	indirect	6f554650x2		
 6f5546c0	15	open	-	-	1	1	0	0	0	0	0			FUN_6f5546c0	indirect	6f554680x4		push esi;add edx,#;mov esi,ecx;call #;mov eax,esi;pop esi;ret
-6f5546d0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5546d0				mov eax,ecx;ret
-6f5546e0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5546e0				mov eax,ecx;ret
-6f5546f0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5546f0				mov eax,ecx;ret
-6f554700	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554700				mov eax,ecx;ret
-6f554710	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554710				mov eax,ecx;ret
-6f554720	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554720				mov eax,ecx;ret
-6f554730	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554730				mov eax,ecx;ret
-6f554740	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554740				mov eax,ecx;ret
+6f5546d0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5546e0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5546f0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554700	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554710	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554720	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554730	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554740	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f554750	17	open	-	-	1	1	0	0	0	0	0			FUN_6f554750	indirect	6f554750x6		
 6f554770	16	open	-	-	1	1	0	0	0	0	0			FUN_6f554770	indirect	6f554770x9		push esi;add edx,#;push edx;mov esi,ecx;call #;mov eax,esi;pop esi;ret
 6f554780	16	open	-	-	1	1	0	0	0	0	0			FUN_6f554780	indirect			mov eax,[edx+#];push esi;push eax;mov esi,ecx;call #;mov eax,esi;pop esi;ret
@@ -46264,36 +46264,36 @@
 6f554910	31	open	-	-	1	2	0	0	0	0	0			FUN_6f554910	indirect	6f554410x6		
 6f554930	43	open	-	-	1	2	0	0	0	0	0			FUN_6f554930	indirect			
 6f554960	42	open	-	-	1	2	0	0	0	0	0			FUN_6f554960	indirect			
-6f5549b0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5549b0				mov eax,ecx;ret
-6f5549c0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5549c0				mov eax,ecx;ret
-6f5549d0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5549d0				mov eax,ecx;ret
-6f5549e0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5549e0				mov eax,ecx;ret
-6f5549f0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5549f0				mov eax,ecx;ret
-6f554a00	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a00				mov eax,ecx;ret
-6f554a10	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a10				mov eax,ecx;ret
-6f554a20	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a20				mov eax,ecx;ret
-6f554a30	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a30				mov eax,ecx;ret
-6f554a40	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a40				mov eax,ecx;ret
-6f554a50	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a50				mov eax,ecx;ret
-6f554a60	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a60				mov eax,ecx;ret
-6f554a70	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a70				mov eax,ecx;ret
-6f554a80	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a80				mov eax,ecx;ret
-6f554a90	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554a90				mov eax,ecx;ret
-6f554aa0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554aa0				mov eax,ecx;ret
-6f554ab0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554ab0				mov eax,ecx;ret
-6f554ac0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554ac0				mov eax,ecx;ret
-6f554ad0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554ad0				mov eax,ecx;ret
-6f554ae0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554ae0				mov eax,ecx;ret
+6f5549b0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5549c0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5549d0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5549e0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f5549f0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a00	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a10	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a20	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a30	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a40	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a50	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a60	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a70	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a80	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554a90	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554aa0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554ab0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554ac0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554ad0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554ae0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f554af0	15	open	-	-	1	1	0	0	0	0	0			FUN_6f554af0	indirect	6f554680x4		push esi;add edx,#;mov esi,ecx;call #;mov eax,esi;pop esi;ret
 6f554b00	15	open	-	-	1	1	0	0	0	0	0			FUN_6f554b00	indirect	6f554680x4		push esi;add edx,#;mov esi,ecx;call #;mov eax,esi;pop esi;ret
-6f554b10	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b10				mov eax,ecx;ret
-6f554b20	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b20				mov eax,ecx;ret
-6f554b30	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b30				mov eax,ecx;ret
-6f554b40	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b40				mov eax,ecx;ret
-6f554b50	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b50				mov eax,ecx;ret
-6f554b60	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b60				mov eax,ecx;ret
-6f554b70	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b70				mov eax,ecx;ret
-6f554b80	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554b80				mov eax,ecx;ret
+6f554b10	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b20	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b30	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b40	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b50	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b60	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b70	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554b80	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f554bd0	32	open	-	-	1	2	0	0	0	0	0			FUN_6f554bd0	indirect	6f5543f0x5		
 6f554bf0	31	open	-	-	1	2	0	0	0	0	0			FUN_6f554bf0	indirect	6f554410x6		
 6f554c10	32	open	-	-	1	2	0	0	0	0	0			FUN_6f554c10	indirect	6f5543f0x5		
@@ -46302,8 +46302,8 @@
 6f554c70	31	open	-	-	1	1	0	0	0	0	0			FUN_6f554c70	indirect	6f554410x6		
 6f554c90	32	open	-	-	1	2	0	0	0	0	0			FUN_6f554c90	indirect	6f5543f0x5		
 6f554cb0	31	open	-	-	1	2	0	0	0	0	0			FUN_6f554cb0	indirect	6f554410x6		
-6f554cd0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554cd0				mov eax,ecx;ret
-6f554ce0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554ce0				mov eax,ecx;ret
+6f554cd0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554ce0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f554cf0	42	open	-	-	1	1	0	0	0	0	0			FUN_6f554cf0	indirect			
 6f554d20	44	open	-	-	1	1	0	0	0	0	0			FUN_6f554d20	indirect			
 6f554d50	31	open	-	-	1	1	0	0	0	0	0			FUN_6f554d50	indirect	6f5543b0x4		
@@ -46316,10 +46316,10 @@
 6f554e50	55	open	-	-	1	1	0	0	0	0	0			FUN_6f554e50	indirect	6f554e50x2		
 6f554e90	53	open	-	-	1	1	0	0	0	0	0			FUN_6f554e90	indirect	6f554e10x2		
 6f554ed0	55	open	-	-	1	1	0	0	0	0	0			FUN_6f554ed0	indirect	6f554e50x2		
-6f554f10	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554f10				mov eax,ecx;ret
-6f554f20	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554f20				mov eax,ecx;ret
-6f554f30	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554f30				mov eax,ecx;ret
-6f554f40	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f554f40				mov eax,ecx;ret
+6f554f10	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554f20	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554f30	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f554f40	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f554f50	39	open	-	-	1	1	0	0	0	0	0			FUN_6f554f50	indirect	6f554f50x2		
 6f554f80	39	open	-	-	1	1	0	0	0	0	0			FUN_6f554f80	indirect	6f554f50x2		
 6f554fb0	17	open	-	-	1	1	0	0	0	0	0			FUN_6f554fb0	indirect	6f554750x6		
@@ -47247,7 +47247,7 @@
 6f576d90	83	open	-	-	1	1	0	1	1	5	0			FUN_6f576d90	indirect			
 6f576df0	277	open	-	-	0	9	0	0	0	0	0			FUN_6f576df0	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f576f10	12	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f576f10				cmp dword ptr [ecx],#;sbb eax,eax;add eax,#;ret
-6f576f50	4	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f576f50				mov eax,[ecx+#];ret
+6f576f50	4	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f576f60	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter		6f005d30x3		mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f576fa0	42	pure-leaf	0	0	10	0	0	0	0	0	0			FUN_6f576fa0			REGISTER	
 6f576fd0	24	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f576fd0			REGISTER	
@@ -47715,7 +47715,7 @@
 6f586730	39	open	-	-	1	1	0	0	0	0	0			FUN_6f586730	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f586760	63	open	-	-	1	2	0	0	0	0	0			FUN_6f586760	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f5867a0	72	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f5867a0				
-6f5867f0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5867f0				mov eax,[ecx+#];ret
+6f5867f0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f586800	16	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f586800			REGISTER	mov eax,[esp+#];imul eax,#;add eax,[ecx+#];ret #
 6f586810	81	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f586810				
 6f586870	118	open	-	-	1	1	0	0	0	0	0			FUN_6f586870	KERNEL32!GetTimeZoneInformation,KERNEL32!GetUserDefaultLangID,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -48724,21 +48724,21 @@
 6f5bd1f0	5	open	-	-	4	1	0	0	0	0	0			thunk_FUN_6f655580	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f5bd200	5	open	-	-	1	1	0	0	0	0	0			thunk_FUN_6f655680	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f5bd210	28	open	-	-	1	1	0	0	0	0	0			FUN_6f5bd210	KERNEL32!GetLastError,KERNEL32!TlsGetValue		EXIT	
-6f5bd270	4	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_6f5bd270				mov eax,[ecx+#];ret
-6f5bd280	4	pure-leaf	0	0	6	0	0	0	0	0	0			FUN_6f5bd280				lea eax,[ecx+#];ret
-6f5bd290	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5bd290				mov eax,[ecx+#];ret
-6f5bd2b0	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f5bd2b0				mov eax,[ecx+#];ret
-6f5bd2c0	4	pure-leaf	0	0	8	0	0	0	0	0	0			FUN_6f5bd2c0				mov eax,[ecx+#];ret
+6f5bd270	4	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f5bd280	4	pure-leaf	0	0	6	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
+6f5bd290	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f5bd2b0	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f5bd2c0	4	pure-leaf	0	0	8	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bd2d0	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f5bd2f0	8	pure-leaf	0	0	7	0	0	0	0	0	0			FUN_6f5bd2f0			REGISTER	movzx eax,byte ptr [ecx+#];and eax,#;ret
 6f5bd300	8	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f5bd300			REGISTER	movzx eax,byte ptr [ecx+#];and eax,#;ret
 6f5bd310	8	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f5bd310				movzx eax,byte ptr [ecx+#];and eax,#;ret
 6f5bd320	13	pure-tree	1	4	12	1	0	0	0	0	0			FUN_6f5bd320		6f5bd320x2		call #;neg eax;sbb eax,eax;add eax,#;ret
-6f5bd330	4	pure-leaf	0	0	7	0	0	0	0	0	0			FUN_6f5bd330				mov eax,[ecx+#];ret
+6f5bd330	4	pure-leaf	0	0	7	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bd340	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f5bd350	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5bd350				mov eax,[ecx+#];ret
+6f5bd350	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bd360	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter		6f065780x4		mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f5bd370	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5bd370				mov eax,[ecx+#];ret
+6f5bd370	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bd380	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
 6f5bd390	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bd3a0	7	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
@@ -48775,11 +48775,11 @@
 6f5bdb20	76	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f5bdb20				
 6f5bdbb0	17	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5bdbb0				
 6f5bdbd0	15	pure-leaf	0	0	7	0	0	0	0	0	0			FUN_6f5bdbd0				mov eax,[esp+#];mov edx,[esp+#];mov [ecx+edx*#+#],eax;ret #
-6f5bdc00	4	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_6f5bdc00				lea eax,[ecx+#];ret
-6f5bdc10	4	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_6f5bdc10				mov eax,[ecx+#];ret
-6f5bdc20	4	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f5bdc20				mov eax,[ecx+#];ret
+6f5bdc00	4	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Tiny_FieldAddress				lea eax,[ecx+#];ret
+6f5bdc10	4	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
+6f5bdc20	4	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bdc30	10	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f5bdc40	4	pure-leaf	0	0	6	0	0	0	0	0	0			FUN_6f5bdc40				mov eax,[ecx+#];ret
+6f5bdc40	4	pure-leaf	0	0	6	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f5bdc60	79	open	-	-	1	2	0	0	0	0	0			FUN_6f5bdc60	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			
 6f5bdcb0	66	open	-	-	1	2	0	0	0	0	0			FUN_6f5bdcb0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			
 6f5bdd00	68	open	-	-	0	0	0	4	0	0	0			FUN_6f5bdd00	indirect			
@@ -50783,11 +50783,11 @@
 6f60f3d0	40	open	-	-	1	1	1	0	0	0	0			FUN_6f60f3d0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f60f400	46	pure-tree	2	20	1	1	0	0	0	0	4			FUN_6f60f400				
 6f60f430	48	open	-	-	7	1	0	0	1	0	3			FUN_6f60f430	indirect			
-6f60f460	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f60f460				mov eax,[ecx+#];ret
+6f60f460	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f60f470	5	open	-	-	1	1	0	0	0	0	0			thunk_FUN_6f50b570	indirect,MSVCR80!qsort,MSVCR80!_CIsqrt,MSVCR80!floor		EXIT	
 6f60f4b0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped10		6f4dbe60x12		
 6f60f5c0	36	open	-	-	1	1	0	0	0	0	0			FUN_6f60f5c0	indirect			
-6f60f5f0	4	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f60f5f0				mov eax,[ecx+#];ret
+6f60f5f0	4	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f60f600	95	open	-	-	1	2	0	0	0	0	2			FUN_6f60f600	indirect,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
 6f60f6a0	313	open	-	-	2	2	3	0	3	1	4			FUN_6f60f6a0	indirect			
 6f60f850	414	open	-	-	1	5	0	0	3	1	4			FUN_6f60f850	indirect,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
@@ -51441,7 +51441,7 @@
 6f629370	6	pure-leaf	0	0	0	0	0	0	0	0	1			FUN_6f629370				fld st,dword ptr [ecx+#];ret #
 6f629380	6	pure-leaf	0	0	0	0	0	0	0	0	1			FUN_6f629380				fld st,dword ptr [ecx+#];ret #
 6f629390	37	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f629390		6f00bff0x334		
-6f629400	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f629400				mov eax,[ecx+#];ret
+6f629400	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f629410	37	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f629410		6f00bff0x334		
 6f629440	27	open	-	-	4	2	0	1	0	0	0			FUN_6f629440	indirect			
 6f629460	46	runtime-tree	1	155	1	1	0	0	1	0	4			FUN_6f629460				
@@ -52057,16 +52057,16 @@
 6f650750	15	open	-	-	1	1	0	0	0	0	0			FUN_6f650750	indirect	6f650740x2		push esi;push #;push edx;mov esi,ecx;call #;mov eax,esi;pop esi;ret
 6f650760	9	open	-	-	9	1	0	0	0	0	0			FUN_6f650760	indirect	6f650760x2		push #;push edx;call #;ret
 6f650770	9	open	-	-	7	1	0	0	0	0	0			FUN_6f650770	indirect	6f650760x2		push #;push edx;call #;ret
-6f650780	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f650780				mov eax,ecx;ret
-6f650790	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f650790				mov eax,ecx;ret
-6f6507a0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6507a0				mov eax,ecx;ret
-6f6507b0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6507b0				mov eax,ecx;ret
-6f6507c0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6507c0				mov eax,ecx;ret
-6f6507d0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6507d0				mov eax,ecx;ret
-6f6507e0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6507e0				mov eax,ecx;ret
-6f6507f0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6507f0				mov eax,ecx;ret
-6f650800	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f650800				mov eax,ecx;ret
-6f650810	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f650810				mov eax,ecx;ret
+6f650780	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f650790	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f6507a0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f6507b0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f6507c0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f6507d0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f6507e0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f6507f0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f650800	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f650810	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f650820	128	open	-	-	1	1	0	1	0	0	0			FUN_6f650820	indirect			
 6f6508b0	15	open	-	-	9	1	0	0	0	0	0			FUN_6f6508b0	indirect	6f6508b0x2		push esi;push #;push edx;mov esi,ecx;call #;mov eax,esi;pop esi;ret
 6f6508c0	15	open	-	-	10	1	0	0	0	0	0			FUN_6f6508c0	indirect	6f6508b0x2		push esi;push #;push edx;mov esi,ecx;call #;mov eax,esi;pop esi;ret
@@ -52319,7 +52319,7 @@
 6f656d70	129	open	-	-	2	6	0	0	1	0	0			FUN_6f656d70	Storm#504,Storm#572,Storm#571,KERNEL32!EnterCriticalSection			
 6f656e00	50	runtime-tree	0	0	2	0	1	0	0	0	0	NetProvider.cpp		FUN_6f656e00				
 6f656e40	393	open	-	-	1	12	2	0	1	0	0	~NetProvider.cpp		FUN_6f656e40	Storm#572,Storm#570,KERNEL32!CreateFileA,KERNEL32!CloseHandle			
-6f656fd0	4	pure-leaf	0	0	1	0	0	0	0	0	0	~NetProvider.cpp		FUN_6f656fd0				mov eax,[ecx+#];ret
+6f656fd0	4	pure-leaf	0	0	1	0	0	0	0	0	0	~NetProvider.cpp	replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f656fe0	45	open	-	-	2	1	1	0	0	0	0	~NetProvider.cpp		FUN_6f656fe0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f657010	28	open	-	-	46	1	0	0	0	0	0	~NetProvider.cpp		FUN_6f657010	KERNEL32!InterlockedCompareExchange	6f657010x2		
 6f657030	28	open	-	-	2	1	0	0	0	0	0	~NetProvider.cpp		FUN_6f657030	indirect,KERNEL32!InterlockedCompareExchange	6f657010x2		
@@ -53239,27 +53239,27 @@
 6f683290	807	open	-	-	0	10	2	0	4	1	0	NetClient.cpp		FUN_6f683290	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f6835c0	576	open	-	-	0	9	3	1	4	1	2	NetClient.cpp		FUN_6f6835c0	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f683800	739	open	-	-	0	7	4	3	4	1	2	NetClient.cpp		FUN_6f683800	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
-6f683af0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683af0				mov eax,ecx;ret
-6f683b00	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683b00				mov eax,ecx;ret
-6f683b10	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683b10				mov eax,ecx;ret
-6f683b30	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683b30				mov eax,ecx;ret
-6f683b40	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683b40				mov eax,ecx;ret
-6f683b50	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683b50				mov eax,ecx;ret
-6f683b60	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683b60				mov eax,ecx;ret
-6f683b70	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683b70				mov eax,ecx;ret
-6f683b80	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683b80				mov eax,ecx;ret
-6f683b90	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683b90				mov eax,ecx;ret
-6f683ba0	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683ba0				mov eax,ecx;ret
-6f683bb0	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683bb0				mov eax,ecx;ret
-6f683bf0	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683bf0				mov eax,ecx;ret
-6f683c00	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683c00				mov eax,ecx;ret
-6f683c10	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683c10				mov eax,ecx;ret
-6f683c20	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683c20				mov eax,ecx;ret
-6f683c30	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683c30				mov eax,ecx;ret
-6f683c40	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683c40				mov eax,ecx;ret
-6f683c50	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683c50				mov eax,ecx;ret
-6f683c70	3	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f683c70				mov eax,ecx;ret
-6f683c80	3	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f683c80				mov eax,ecx;ret
+6f683af0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b00	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b10	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b30	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b40	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b50	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b60	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b70	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b80	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683b90	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683ba0	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683bb0	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683bf0	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c00	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c10	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c20	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c30	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c40	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c50	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c70	3	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
+6f683c80	3	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_This				mov eax,ecx;ret
 6f683ce0	39	open	-	-	0	2	0	0	0	0	0			FUN_6f683ce0	indirect			
 6f683d20	15	open	-	-	1	1	0	0	0	0	0			FUN_6f683d20	indirect	6f537820x29		mov eax,[edx];push esi;push eax;mov esi,ecx;call #;mov eax,esi;pop esi;ret
 6f683d30	13	open	-	-	1	1	0	0	0	0	0			FUN_6f683d30	indirect	6f537830x42		push esi;push edx;mov esi,ecx;call #;mov eax,esi;pop esi;ret
@@ -54653,7 +54653,7 @@
 6f6ba980	158	open	-	-	2	0	2	0	0	0	0			FUN_6f6ba980	USER32!GetScrollInfo,USER32!SetScrollPos			
 6f6baa40	65	open	-	-	0	3	0	0	0	0	0			FUN_6f6baa40	indirect,USER32!GetScrollInfo,USER32!SetScrollPos			
 6f6baa90	81	open	-	-	0	2	0	0	0	0	0			FUN_6f6baa90	indirect,USER32!GetScrollInfo,USER32!SetScrollPos			
-6f6bab10	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f6bab10				mov eax,[ecx+#];ret
+6f6bab10	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f6bab40	29	open	-	-	2	0	1	0	0	0	0			FUN_6f6bab40	USER32!KillTimer			
 6f6bab60	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f6b8f50	indirect		EXIT	
 6f6bab70	11	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6bab70				mov eax,[ecx+#];neg eax;sbb eax,eax;and eax,#;ret
@@ -56384,7 +56384,7 @@
 6f6f7600	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
 6f6f7660	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
 6f6f76c0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
-6f6f7960	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f7960				mov eax,[ecx+#];ret
+6f6f7960	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f6f7a30	78	runtime-tree	1	4	1	1	1	0	0	0	0			FUN_6f6f7a30				
 6f6f7c10	88	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f6f7c10				
 6f6f7dc0	17	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f7dc0				
@@ -56425,7 +56425,7 @@
 6f6f8ef0	102	pure-leaf	0	0	2	0	0	0	0	0	14			FUN_6f6f8ef0				
 6f6f8f70	84	open	-	-	0	1	0	0	0	0	0			FUN_6f6f8f70	Storm#579,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f6f8fd0	28	open	-	-	1	0	1	0	0	0	0			FUN_6f6f8fd0	MSVCR80!qsort			
-6f6f8ff0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f8ff0				mov eax,[ecx+#];ret
+6f6f8ff0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f6f9000	19	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f9000			REGISTER	
 6f6f9020	20	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f9020				
 6f6f9040	20	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6f9040				
@@ -56439,9 +56439,9 @@
 6f6f9330	69	runtime-tree	1	20	0	1	1	0	0	0	0			FUN_6f6f9330				
 6f6f9380	483	tree	1	38	0	1	0	0	1	0	109			FUN_6f6f9380				
 6f6f9570	513	tree	2	140	0	2	0	0	1	0	119			FUN_6f6f9570				
-6f6f97c0	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f97c0				mov eax,[ecx+#];ret
+6f6f97c0	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f6f9820	75	runtime-tree	1	4	0	1	1	0	0	0	0			FUN_6f6f9820				
-6f6f9870	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f9870				mov eax,[ecx+#];ret
+6f6f9870	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f6f98d0	75	runtime-tree	1	4	1	1	1	0	0	0	0			FUN_6f6f98d0				
 6f6f9920	95	open	-	-	0	3	0	0	1	0	0			FUN_6f6f9920	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f6f9980	151	open	-	-	1	3	1	0	1	0	0			FUN_6f6f9980	Storm#572,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -56467,7 +56467,7 @@
 6f6fa450	31	open	-	-	2	1	0	1	0	0	0			FUN_6f6fa450	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f6fa470	24	open	-	-	1	1	0	1	0	0	0			FUN_6f6fa470	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f6fa490	87	open	-	-	2	2	0	0	0	0	0			FUN_6f6fa490	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
-6f6fa4f0	4	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f6fa4f0				mov eax,[ecx+#];ret
+6f6fa4f0	4	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f6fa500	16	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6fa500				mov eax,[esp+#];mov ecx,[ecx+#];lea eax,[eax+eax*#];mov eax,[ecx+eax*#];ret #
 6f6fa510	28	open	-	-	6	1	0	0	0	0	0			FUN_6f6fa510	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f6fa530	54	open	-	-	17	2	0	0	0	0	0			FUN_6f6fa530	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -57719,7 +57719,7 @@
 6f73b680	204	pure-leaf	0	0	3	0	0	0	0	0	23			FUN_6f73b680				
 6f73b760	214	pure-tree	3	194	1	3	0	0	0	0	4			FUN_6f73b760				
 6f73b840	83	open	-	-	1	2	1	0	1	0	0			FUN_6f73b840	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
-6f73b8a0	15	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73b8a0				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
+6f73b8a0	15	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_FieldIn				mov eax,[esp+#];mov edx,[eax];mov [ecx+#],edx;ret #
 6f73b8b0	22	open	-	-	1	1	0	0	0	0	0			FUN_6f73b8b0	Storm#579,MSVCR80!strstr,MSVCR80!rand,indirect			
 6f73b8e0	36	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f73b8e0				
 6f73c150	40	runtime-tree	7	570	0	1	1	0	0	0	0			FUN_6f73c150		6f0018a0x2239		
@@ -58725,7 +58725,7 @@
 6f7716f0	23	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7716f0			REGISTER	
 6f771710	7	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret
 6f771720	28	open	-	-	0	0	0	1	0	0	0			FUN_6f771720	indirect			
-6f771740	4	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f771740				mov eax,[ecx+#];ret
+6f771740	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f771750	22	open	-	-	0	0	0	1	0	0	0			FUN_6f771750	indirect			
 6f771770	31	open	-	-	0	0	0	1	0	0	0			FUN_6f771770	indirect			
 6f7717d0	18	open	-	-	3	0	0	1	0	0	0			FUN_6f7717d0	indirect			
@@ -60274,7 +60274,7 @@
 6f7b8f80	18	open	-	-	2	1	0	0	0	0	0			FUN_6f7b8f80	MSVCR80!strtol,MSVCR80!ceil,indirect,MSVCR80!iswspace			
 6f7b8fa0	7	runtime-tree	27	3893	2	1	0	0	0	0	0			FUN_6f7b8fa0				push edx;call #;ret
 6f7b8fe0	33	runtime-tree	10	1457	4	2	0	0	0	0	0			FUN_6f7b8fe0				
-6f7b9030	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7b9030				mov eax,[ecx+#];ret
+6f7b9030	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f7b9040	4	pure-leaf	0	0	1	0	0	0	0	0	1			FUN_6f7b9040				fld st,dword ptr [ecx+#];ret
 6f7b9050	40	runtime-tree	1	421	0	1	1	0	0	0	0			FUN_6f7b9050		6f0018a0x2239		
 6f7b9080	40	runtime-tree	7	1188	0	1	1	0	0	0	0			FUN_6f7b9080		6f0018a0x2239		
@@ -60580,10 +60580,10 @@
 6f7c7c10	67	open	-	-	1	3	0	0	0	0	0			FUN_6f7c7c10	indirect			
 6f7c7c60	91	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7c7c60				
 6f7c7cc0	405	open	-	-	1	3	4	0	0	0	7	IGxuFontGlyph.cpp		FUN_6f7c7cc0	indirect			
-6f7c7e60	4	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f7c7e60				mov eax,[ecx+#];ret
+6f7c7e60	4	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f7c7e70	32	open	-	-	2	1	0	0	0	0	0			FUN_6f7c7e70	indirect		EXIT	
 6f7c7f90	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167		
-6f7c8010	4	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7c8010				mov eax,[ecx+#];ret
+6f7c8010	4	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f7c8300	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f7c8300		6f003990x185		
 6f7c8380	134	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f7c8380		6f007b90x78		
 6f7c8430	131	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f7c8430		6f015c90x10		
@@ -60656,7 +60656,7 @@
 6f7ca0f0	35	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7ca0f0				
 6f7ca120	33	open	-	-	19	0	0	1	0	0	0			FUN_6f7ca120	indirect			
 6f7ca150	12	open	-	-	7	1	0	0	0	0	0			FUN_6f7ca150	indirect		EXIT	mov eax,edx;mov edx,[ecx+#];add edx,eax;jmp #
-6f7ca160	4	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f7ca160				mov eax,[ecx+#];ret
+6f7ca160	4	pure-leaf	0	0	11	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f7ca170	115	open	-	-	3	0	1	1	0	0	0			FUN_6f7ca170	indirect			
 6f7ca1f0	25	open	-	-	6	1	0	0	0	0	0			FUN_6f7ca1f0	indirect			
 6f7ca210	143	open	-	-	25	2	0	1	0	0	0			FUN_6f7ca210	indirect			

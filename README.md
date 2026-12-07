@@ -937,17 +937,19 @@ list: a replaced one's first bytes are a jump), found by
 site's original against ours; shadowed (about 40,000 calls), the replay
 the same.
 
-**Tiny functions by shape** (`src/game/tiny.rs`, 7266 sites): the
+**Tiny functions by shape** (`src/game/tiny.rs`, 7504 sites): the
 `shape` column of `functions.tsv` (a short function's code, its numbers
 `#`) grouped, leaves whose contract is clean: `mov eax, a; ret [n]`
 (5674 constants), a constant stored at this (+b) (264), a field set from
-an argument (59), a field read (62), a field's address (12); a global's
+an argument (59), a field read (143), a field's address (21), this (83),
+a bit field (35), a field copied out through the argument or in from it
+(19), an argument returned (11); a global's
 read (37), plus N (29), set from ECX (25), to a constant (4), and-ed
 (13), stored through the argument (24); `ret [n]` doing nothing (475) and
 `xor eax, eax; ret [n]` (589), shorter than the 5-byte jump: taken when
 int3 padding follows (`hook::trampoline` moves such a one whole). A
 global's check: the original and ours from the same word, it put back
-after. The contract counts EAX too when the original never writes it: a
+after; EDX compared too (`hook::call_regs_edx`). The contract counts EAX too when the original never writes it: a
 caller at 0x6f6831b2 compares the EAX of the call before past a store's
 call (LTCG's), so that store is left. Their numbers
 in `tiny_sites.rs` from the DLL's code (`tools/tiny.py`; a replaced one's
