@@ -861,19 +861,21 @@ functions, 1008 groups (19279) closed. One Rust function replaces a group.
 replacement listed at each site (`src/game/stpl_sites.rs`, made by
 `tools/stpl-sites.sh`, `tools/twins.py` over `functions.tsv`; a family whose code calls another
 keeps the sites whose call goes to that one's twins), one name for all,
-its check run once (each site shadowed). In now (1099 sites):
+its check run once (each site shadowed). In now (1168 sites):
 
 | name | sites | what |
 |---|---|---|
 | TSList_Clear | 384 | an intrusive list's every link unlinked, then its terminator |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
+| TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
+| TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |
 | TSLink_Unlink | 49 | a link out of its list |
 | TSLink_UnlinkTwo | 76 | an object's two links (+0xc, +4) unlinked |
 | TSLink_UnlinkTwoIf | 60 | the same (+4, +0xc), if the first has a next |
 | TSHashTable_Ptr | 28 | a hash table's node of a hash, along its bucket's chain |
 | TSHashTable_PtrKey | 20 | the same, of a hash and a key (+0x14) |
-| Pow2Capped8 / 12 / 16 / 21 / 32 / 64 | 81 / 16 / 25 / 167 / 30 / 108 | a size's highest power of two, capped (the cap also written at +0xc) |
-| Pow2Capped8NoWrite | 24 | the same, the cap not written |
+| Pow2Capped8 / 10 / 12 / 16 / 21 / 32 / 64 | 81 / 12 / 16 / 25 / 167 / 30 / 108 | a size's highest power of two, capped (the cap also written at +0xc) |
+| Pow2Capped8NoWrite / 64NoWrite | 24 / 13 | the same, the cap not written |
 
 Each the same as the original on 100,000 lists or sizes built in guest
 memory (memory and EAX compared; EAX not where the original leaves the

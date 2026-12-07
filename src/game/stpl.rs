@@ -199,12 +199,20 @@ fn hash_find_key_h(c: &mut Call) -> u64 {
 /// the next's link found from its prev). Left: EAX the link, EDX the
 /// relative's link.
 pub fn link_node(list: u32, obj: u32, how: u32, rel: u32) -> (u32, u32) {
-    let link = if obj != 0 { rd(list).wrapping_add(obj) } else { list + 4 };
+    link_node_at(list, obj, how, rel, true)
+}
+
+/// [`link_node`]; `offset` false: the object is its link and so is the
+/// relative (the list's offset 0: `TSList<T, 0>`'s copy, its offset read
+/// only to link after one).
+pub fn link_node_at(list: u32, obj: u32, how: u32, rel: u32, offset: bool) -> (u32, u32) {
+    let at = |o: u32| if offset { rd(list).wrapping_add(o) } else { o };
+    let link = if obj != 0 { at(obj) } else { list + 4 };
     let prev = rd(link);
     if prev != 0 {
         unlink_known(link, prev);
     }
-    let rl = if rel != 0 { rd(list).wrapping_add(rel) } else { list + 4 };
+    let rl = if rel != 0 { at(rel) } else { list + 4 };
     if how != 1 {
         let p = rd(rl);
         wr(link, p);
@@ -226,6 +234,47 @@ pub fn link_node(list: u32, obj: u32, how: u32, rel: u32) -> (u32, u32) {
         wr(rl + 4, obj);
     }
     (link, rl)
+}
+
+fn link_node_0_h(c: &mut Call) -> u64 {
+    let a = c.args();
+    let (eax, edx) = link_node_at(c.ecx, a[0], a[1], a[2], false);
+    eax as u64 | (edx as u64) << 32
+}
+
+/// `TSGrowableArray::Fill` (this: +0xc the data, +0x1c the count; first,
+/// &value, count): elements first .. min(first + count, the count) set to
+/// the value (`size` 4 or 8 bytes, read again for each: it can be one of
+/// them). Left: EAX the index after the last; EDX the data (none set: the
+/// end, as the original's registers).
+pub fn fill(this: u32, first: u32, value: u32, count: u32, size: u32) -> (u32, u32) {
+    let end = first.wrapping_add(count).min(rd(this + 0x1C));
+    let mut i = first;
+    let mut edx = end;
+    while i < end {
+        edx = rd(this + 0xC);
+        if size == 8 {
+            wr(edx.wrapping_add(i.wrapping_mul(8)), rd(value));
+            wr(edx.wrapping_add(i.wrapping_mul(8)) + 4, rd(value + 4));
+        } else {
+            wr(edx.wrapping_add(i.wrapping_mul(4)), rd(value));
+            edx = end;
+        }
+        i += 1;
+    }
+    (i, edx)
+}
+
+fn fill8_h(c: &mut Call) -> u64 {
+    let a = c.args();
+    let (eax, edx) = fill(c.ecx, a[0], a[1], a[2], 8);
+    eax as u64 | (edx as u64) << 32
+}
+
+fn fill4_h(c: &mut Call) -> u64 {
+    let a = c.args();
+    let (eax, edx) = fill(c.ecx, a[0], a[1], a[2], 4);
+    eax as u64 | (edx as u64) << 32
 }
 
 fn link_node_h(c: &mut Call) -> u64 {
@@ -274,6 +323,14 @@ fn pow2_12_h(c: &mut Call) -> u64 {
 /// The cap not written (ECX left as it came: the caller's).
 fn pow2_8_nw_h(c: &mut Call) -> u64 {
     pow2_capped_w(c.ecx, c.arg(0), 8, false) as u64 | (c.edx as u64) << 32
+}
+
+fn pow2_10_h(c: &mut Call) -> u64 {
+    pow2_capped(c.ecx, c.arg(0), 0xA) as u64 | (c.edx as u64) << 32
+}
+
+fn pow2_64_nw_h(c: &mut Call) -> u64 {
+    pow2_capped_w(c.ecx, c.arg(0), 0x40, false) as u64 | (c.edx as u64) << 32
 }
 
 fn pow2_8_h(c: &mut Call) -> u64 {
@@ -462,7 +519,14 @@ fn check_pow2_8_nw(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 fn check_link_node(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    let at = sites::LINK_NODE[0];
+    check_link_node_at(cpu, sites::LINK_NODE[0], true)
+}
+
+fn check_link_node_0(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_link_node_at(cpu, sites::LINK_NODE_0[0], false)
+}
+
+fn check_link_node_at(cpu: &mut dyn Cpu, at: u32, with_offset: bool) -> Result<usize, String> {
     // How, and the relative as an offset in the copy (0: none).
     let (how, rel) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
     let abs = |base: u32, r: u32| if r == 0 { 0 } else { base + r };
@@ -475,7 +539,7 @@ fn check_link_node(cpu: &mut dyn Cpu) -> Result<usize, String> {
             // at an offset -8 .. 0x14), the rest not linked (prev 0). The
             // object moved: any (none, the terminator out, is a broken
             // list); the relative: a linked one but it, or none.
-            let offset = (4 * (rng.next() % 8)).wrapping_sub(8);
+            let offset = if with_offset { (4 * (rng.next() % 8)).wrapping_sub(8) } else { 0 };
             let mut all: Vec<u32> = (0..8).map(|k| 0x120 + 0x20 * k).collect();
             for k in (1..all.len()).rev() {
                 all.swap(k, rng.next() as usize % (k + 1));
@@ -502,10 +566,54 @@ fn check_link_node(cpu: &mut dyn Cpu) -> Result<usize, String> {
             0
         },
         |base, args| {
-            link_node(args[0], args[1], how.get(), abs(base, rel.get()));
+            link_node_at(args[0], args[1], how.get(), abs(base, rel.get()), with_offset);
             0
         },
     )
+}
+
+fn check_pow2_10(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2(cpu, sites::POW2_10[0], 0xA, 0x5EED_000F_2345_6789)
+}
+
+fn check_pow2_64_nw(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2_w(cpu, sites::POW2_64_NW[0], 0x40, false, 0x5EED_0010_2345_6789)
+}
+
+fn check_fill(cpu: &mut dyn Cpu, at: u32, size: u32, seed: u64) -> Result<usize, String> {
+    // this at 0x40 (+0xc the data at 0x100, +0x1c a count up to 0x20);
+    // the value at 0x80, or in the data.
+    let a = std::cell::Cell::new([0u32; 3]);
+    check_with(
+        cpu,
+        seed,
+        100_000,
+        |rng, base| {
+            wr(base + 0x4C, base + 0x100);
+            wr(base + 0x5C, rng.next() % 0x21);
+            let first = [rng.next() % 0x24, rng.next()][(rng.next() % 8 == 0) as usize];
+            let count = [rng.next() % 0x24, rng.next()][(rng.next() % 8 == 0) as usize];
+            let value = if rng.next() % 4 == 0 { 0x100 + size * (rng.next() % 0x20) } else { 0x80 };
+            a.set([first, value, count]);
+            vec![base + 0x40]
+        },
+        |cpu, base, args| {
+            let [f, v, n] = a.get();
+            hook::call_fast(cpu, at, args[0], 0, &[f, base + v, n])
+        },
+        |base, args| {
+            let [f, v, n] = a.get();
+            fill(args[0], f, base + v, n, size).0
+        },
+    )
+}
+
+fn check_fill8(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_fill(cpu, sites::FILL8[0], 8, 0x5EED_0011_2345_6789)
+}
+
+fn check_fill4(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_fill(cpu, sites::FILL4[0], 4, 0x5EED_0012_2345_6789)
 }
 
 fn check_pow2_8(cpu: &mut dyn Cpu) -> Result<usize, String> {
@@ -648,6 +756,14 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("Pow2Capped16", sites::POW2_16, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x10], 4, pow2_16_h, check_pow2_16));
     v.extend(family("Pow2Capped12", sites::POW2_12, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0C], 4, pow2_12_h, check_pow2_12));
     v.extend(family("Pow2Capped8NoWrite", sites::POW2_8_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_nw_h, check_pow2_8_nw));
+    v.extend(family("Pow2Capped10", sites::POW2_10, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0A], 4, pow2_10_h, check_pow2_10));
+    v.extend(family("Pow2Capped64NoWrite", sites::POW2_64_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x40], 4, pow2_64_nw_h, check_pow2_64_nw));
+    // push ebx; mov ebx, [esp+8]; test ebx, ebx; push esi; push edi; mov eax, ebx
+    v.extend(family("TSList_LinkNode0", sites::LINK_NODE_0, &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x56, 0x57, 0x8B, 0xC3], 0xC, link_node_0_h, check_link_node_0));
+    // mov eax, [esp+4]; mov edx, [esp+0xc]; push edi
+    v.extend(family("TSGrowableArray_Fill8", sites::FILL8, &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x0C, 0x57], 0xC, fill8_h, check_fill8));
+    // mov eax, [esp+4]; mov edx, [esp+0xc]; push esi
+    v.extend(family("TSGrowableArray_Fill4", sites::FILL4, &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x0C, 0x56], 0xC, fill4_h, check_fill4));
     // push ebx; mov ebx, [esp+8]; test ebx, ebx; push esi; push edi
     v.extend(family("TSList_LinkNode", sites::LINK_NODE, &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x56, 0x57], 0xC, link_node_h, check_link_node));
     v.extend(family("Pow2Capped8", sites::POW2_8, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_h, check_pow2_8));
