@@ -382,6 +382,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
                 continue;
             }
             done.push(name);
+            log::debug!("{name}: checking");
             match check(cpu) {
                 Ok(n) => log::info!("{name}: the same as the original on {n} inputs"),
                 Err(e) => {

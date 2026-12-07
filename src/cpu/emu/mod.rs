@@ -313,6 +313,16 @@ impl Cpu for Emu {
         eax
     }
 
+    fn reserve(&mut self, bytes: u32) {
+        let s = state().expect("no guest thread on this host thread (Cpu::thread)");
+        let top = s.sps.last().copied().unwrap_or(s.stack_top);
+        s.sps.push(top - bytes);
+    }
+
+    fn release(&mut self) {
+        state().expect("no guest thread on this host thread (Cpu::thread)").sps.pop();
+    }
+
     fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
         let s = State::new(teb, stack_top);
         let old = STATE.with(|c| c.replace(Box::into_raw(s)));

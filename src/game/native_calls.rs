@@ -48,16 +48,40 @@ pub enum Op {
     Ret,
     /// `ret n`
     RetN(u32),
+    /// `sub esp, n` first: n bytes of locals (ours: the same place on the
+    /// guest's stack, `Cpu::reserve`).
+    Frame(u32),
+    /// `lea r, [esp+k]`: the local at offset o of the frame.
+    Local(u32, u32),
+    /// `mov r, [esp+k]` of a local.
+    LoadLocal(u32, u32),
+    /// `mov [esp+k], s` of a local.
+    StoreLocal(u32, u32),
+    /// `mov dword [esp+k], c` of a local.
+    StoreLocalImm(u32, u32),
+    /// `cmp dword [esp+k], c` ... `sete r8`: r's low byte 1 if the local
+    /// (base 0, its offset) or argument (base 1, its index) is c, else 0.
+    SetEq(u32, u32, u32, u32),
+    /// `add r, s`
+    Add(u32, u32),
+    /// `sub r, s`
+    Sub(u32, u32),
+    /// `pop r` of a kept register: as it came.
+    RestoreReg(u32),
 }
 
 fn rd(a: u32) -> u32 {
     unsafe { mem::read_u32(a) }
 }
 
+fn wr(a: u32, v: u32) {
+    unsafe { mem::write_u32(a, v) }
+}
+
 /// The ops on the native's arguments, the registers as they came (EAX
-/// not known: 0); `call(f, registers, args)` a call (EAX, EDX back; EBX,
-/// ESI, EDI kept, ECX not known after). (EAX, EDX) at the end.
-pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
+/// not known: 0), the locals at `frame`; `call(f, registers, args)` a
+/// call (EAX, ECX, EDX back; EBX, ESI, EDI kept). (EAX, EDX) at the end.
+pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
     let mut r = regs;
     let kept = regs;
     let mut pushed: Vec<u32> = Vec::new();
@@ -95,6 +119,18 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [
             }
             Op::Restore => (r[3], r[6], r[7]) = (kept[3], kept[6], kept[7]),
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
+            Op::Frame(_) => {}
+            Op::Local(d, o) => r[d as usize] = frame + o,
+            Op::LoadLocal(d, o) => r[d as usize] = rd(frame + o),
+            Op::StoreLocal(o, s) => wr(frame + o, r[s as usize]),
+            Op::StoreLocalImm(o, c) => wr(frame + o, c),
+            Op::SetEq(d, base, o, c) => {
+                let v = if base == 0 { rd(frame + o) } else { args[o as usize] };
+                r[d as usize] = r[d as usize] & !0xFF | (v == c) as u32;
+            }
+            Op::Add(d, s) => r[d as usize] = r[d as usize].wrapping_add(r[s as usize]),
+            Op::Sub(d, s) => r[d as usize] = r[d as usize].wrapping_sub(r[s as usize]),
+            Op::RestoreReg(d) => r[d as usize] = kept[d as usize],
         }
     }
     (r[0], r[2])
@@ -113,10 +149,27 @@ fn chain_h(c: &mut Call) -> u64 {
 fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
     let Ok(k) = sites.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
     let (_, n, _, ops) = sites[k];
+    exec(c, n, ops)
+}
+
+/// A site's ops for a call to it: its locals where the original has them
+/// (below the return address), the guest's calls below them.
+fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
+    let size = match ops.first() {
+        Some(&Op::Frame(k)) => k,
+        _ => 0,
+    };
     let args: Vec<u32> = (0..n).map(|i| c.arg(i)).collect();
     let regs = [0, c.ecx, c.edx, c.ebx, 0, 0, c.esi, c.edi];
+    let frame = c.esp - size;
     let cpu = &mut *c.cpu;
-    let (eax, edx) = run(ops, &args, regs, |f, r, a| hook::call_regs_out(cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
+    if size > 0 {
+        cpu.reserve(size);
+    }
+    let (eax, edx) = run(ops, &args, regs, frame, |f, r, a| hook::call_regs_out(&mut *cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
+    if size > 0 {
+        cpu.release();
+    }
     eax as u64 | (edx as u64) << 32
 }
 
@@ -128,6 +181,8 @@ thread_local! {
     /// object).
     static CALLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static ZERO_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(u32::MAX) };
+    /// The site the check's thunk for ours runs: its stack words, ops.
+    static OURS: std::cell::Cell<(u32, &'static [Op])> = const { std::cell::Cell::new((0, &[])) };
 }
 
 const LOW: u32 = 0x9090_0000;
@@ -147,8 +202,8 @@ fn tested(ops: &[Op]) -> bool {
             }
             Op::Move(d, s) => holds = holds & !(1 << d) | (holds >> s & 1) << d,
             Op::Field(_, s, _) if holds >> s & 1 == 1 => return false,
-            Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, _, _) | Op::Lea(d, _, _) => holds &= !(1 << d),
-            Op::Push(_) | Op::PushImm(_) | Op::Restore => {}
+            Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, _, _) | Op::Lea(d, _, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::SetEq(d, ..) | Op::Add(d, _) | Op::Sub(d, _) | Op::RestoreReg(d) => holds &= !(1 << d),
+            Op::Push(_) | Op::PushImm(_) | Op::Restore | Op::Frame(_) | Op::StoreLocal(..) | Op::StoreLocalImm(..) => {}
             _ => return false,
         }
     }
@@ -205,12 +260,35 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     // down to a jump at the end to the stand-in of a method called (any
     // pointer called runs into it). Pointers into it given apart: the
     // arguments, ECX, EDX, each call's answer.
-    mem::map_at(LOW, LEN, true).map_err(|e| e.to_string())?;
+    // Mapped once and kept (code that ran there may be the JIT's still).
+    static MAPPED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    MAPPED.get_or_init(|| mem::map_at(LOW, LEN, true).map_err(|e| e.to_string())).clone()?;
     unsafe { mem::write(LOW, &vec![0x90u8; LEN as usize]) };
     let object = OBJECT;
     let code = LOW + LEN - 0x10;
+    // Ours: a thunk (one for each pop) running `OURS`, called as the
+    // original is, so its locals are where the original's are and its
+    // calls reach the same stand-ins.
+    let mut ours_thunks: std::collections::HashMap<u16, u32> = std::collections::HashMap::new();
     let mut total = 0;
     for &(at, n, pop, ops) in sites {
+        let ours_at = match ours_thunks.get(&pop) {
+            Some(&t) => t,
+            None => {
+                let t = cpu
+                    .thunk(
+                        pop,
+                        std::sync::Arc::new(|c: &mut Call| {
+                            let (n, ops) = OURS.get();
+                            exec(c, n, ops)
+                        }),
+                    )
+                    .map_err(|e| e.to_string())?;
+                ours_thunks.insert(pop, t);
+                t
+            }
+        };
+        OURS.set((n, ops));
         if let Some(&Op::RetN(k)) = ops.last()
             && k != pop as u32
         {
@@ -313,17 +391,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             let t = hook::call_regs(cpu, at, hook::Regs32 { ecx, edx, ebx, esi, edi }, &args);
             let theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             CALLS.set(0);
-            let (o, _) = run(ops, &args, [0, ecx, edx, ebx, 0, 0, esi, edi], |f, r, a| {
-                let mut v = vec![f, r[1], r[2], r[3], r[6], r[7]];
-                v.extend_from_slice(a);
-                // A method (a pointer into the object) runs into `code`.
-                if f.wrapping_sub(LOW) < LEN {
-                    v[0] = code;
-                }
-                SEEN.with(|s| s.borrow_mut().push(v));
-                // A stand-in leaves ECX and EDX as they came.
-                (answer(), r[1], r[2])
-            });
+            let o = hook::call_regs(cpu, ours_at, hook::Regs32 { ecx, edx, ebx, esi, edi }, &args);
             let ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             let mut theirs = theirs;
             let mut ours = ours;
@@ -347,7 +415,6 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         }
         r?;
     }
-    mem::unmap(LOW);
     Ok(total)
 }
 

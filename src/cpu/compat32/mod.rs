@@ -209,6 +209,17 @@ impl Cpu for Compat32 {
         }
     }
 
+    fn reserve(&mut self, bytes: u32) {
+        THREAD.with_borrow_mut(|t| {
+            let top = t.sps.last().copied().unwrap_or(t.stack_top);
+            t.sps.push(top - bytes);
+        });
+    }
+
+    fn release(&mut self) {
+        THREAD.with_borrow_mut(|t| t.sps.pop());
+    }
+
     fn thread(&mut self, teb: u32, stack_top: u32) -> io::Result<()> {
         let fs = os::ldt(teb_descriptor(teb))?;
         THREAD.with_borrow_mut(|t| *t = Thread { teb, fs, stack_top, sps: Vec::new() });

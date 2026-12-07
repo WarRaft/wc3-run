@@ -22,6 +22,15 @@ EDI 7; the stack's depth followed for `[esp+k]`):
                                            the listing): the native's too
   jmp r                   TailReg(r)
   call r                  CallReg(r, n, pop)
+  sub esp, n (first)      Frame(n)         locals: lea/mov of [esp+k] in
+                                           them Local, LoadLocal,
+                                           StoreLocal(Imm); add esp, n
+                                           (all popped) their end
+  cmp [esp+k], c ... sete r8   SetEq(r, 0 local / 1 argument, k, c)
+  or r, -1; add/sub r, s  Imm(r, -1); Add/Sub(r, s)
+  pop r (kept)            RestoreReg(r)
+A call takes the pushes T pops (or an `add esp` right after says: T
+pops none); those under them a later call's.
   add/sub r, imm          Lea(r, r, ±imm)
   push ebx/esi/edi        (not yet written: kept, popped before each ret)
   pop ...; jmp T          Restore, Tail    (EBX, ESI, EDI the caller's again)
@@ -102,6 +111,8 @@ def parse(at, nargs):
 def parse_ops(at, nargs):
     b = code(at, 200)
     k, depth, pushed, ops, saved = 0, 0, 0, [], []
+    # The locals' bytes (`sub esp, n` first), a `cmp` the flags hold.
+    frame, flags = 0, None
     # What each register holds is known (EAX unknown at the start: a
     # handler isn't given it; ECX after a call the callee's). EBX, ESI, EDI
     # the caller's until written (a push of one then a save).
@@ -112,17 +123,90 @@ def parse_ops(at, nargs):
         if r not in known:
             raise No
     # A push esi/edi kept (popped before each ret): depth only.
+    def esp_at(k):
+        """[esp+d] at b[k+1] (ModRM): ('arg', i) or ('local', offset), its
+        length from the opcode; None if not [esp+d]."""
+        m = b[k + 1]
+        if m & 7 != 4 or b[k + 2] != 0x24 or m >> 6 not in (1, 2):
+            return None
+        if m >> 6 == 1:
+            d, ln = struct.unpack_from('<b', b, k + 3)[0], 4
+        else:
+            d, ln = struct.unpack_from('<i', b, k + 3)[0], 7
+        rel = d - 4 * depth
+        if rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs:
+            return ('arg', (rel - 4) // 4), ln
+        if -frame <= rel < 0 and rel % 4 == 0:
+            return ('local', rel + frame), ln
+        raise No
+
     while k < 190:
         o = b[k]
         m = b[k + 1]
-        if o == 0x8B and m >> 6 == 1 and m & 7 == 4 and b[k + 2] == 0x24 and (m >> 3) & 7 in REGS:
-            off = b[k + 3] - 4 - 4 * depth
-            if off < 0 or off % 4 or off // 4 >= nargs:
+        e = esp_at(k) if o in (0x8B, 0x8D, 0x89, 0xC7, 0x83) else None
+        if k == 0 and o in (0x81, 0x83) and m == 0xEC:
+            # sub esp, n: the locals.
+            v, ln = (b[k + 2], 3) if o == 0x83 else (struct.unpack_from('<I', b, k + 2)[0], 6)
+            if v % 4 or not 0 < v <= 0x400:
                 raise No
-            ops.append(('Arg', (m >> 3) & 7, off // 4))
+            frame = v
+            depth += v // 4
+            ops.append(('Frame', v))
+            k += ln
+        elif e and o == 0x8B and (m >> 3) & 7 in REGS:
+            (kind, x), ln = e
+            ops.append(('Arg', (m >> 3) & 7, x) if kind == 'arg' else ('LoadLocal', (m >> 3) & 7, x))
             known.add((m >> 3) & 7)
             written.add((m >> 3) & 7)
-            k += 4
+            k += ln
+        elif e and o == 0x8D and (m >> 3) & 7 in REGS and e[0][0] == 'local':
+            ops.append(('Local', (m >> 3) & 7, e[0][1]))
+            known.add((m >> 3) & 7)
+            written.add((m >> 3) & 7)
+            k += e[1]
+        elif e and o == 0x89 and (m >> 3) & 7 in REGS and e[0][0] == 'local':
+            need((m >> 3) & 7)
+            ops.append(('StoreLocal', e[0][1], (m >> 3) & 7))
+            k += e[1]
+        elif e and o == 0xC7 and (m >> 3) & 7 == 0 and e[0][0] == 'local':
+            ops.append(('StoreLocalImm', e[0][1], struct.unpack_from('<I', b, k + e[1])[0]))
+            k += e[1] + 4
+        elif e and o == 0x83 and (m >> 3) & 7 == 7:
+            # cmp dword [esp+d], imm8: for a sete after.
+            (kind, x), ln = e
+            flags = (0 if kind == 'local' else 1, x, struct.unpack_from('<b', b, k + ln)[0] & 0xFFFFFFFF)
+            k += ln + 1
+            continue
+        elif o == 0x0F and m == 0x94 and b[k + 2] >> 3 == 0x18 and b[k + 2] & 7 in (0, 1, 2, 3) and flags:
+            # sete r8 (the low byte; the rest as it is).
+            need(b[k + 2] & 7)
+            ops.append(('SetEq', b[k + 2] & 7) + flags)
+            written.add(b[k + 2] & 7)
+            k += 3
+        elif o == 0x83 and m >> 3 == 0x19 and m & 7 in REGS and b[k + 2] == 0xFF:
+            # or r, -1
+            ops.append(('Imm', m & 7, 0xFFFFFFFF))
+            known.add(m & 7)
+            written.add(m & 7)
+            k += 3
+        elif o in (0x03, 0x2B) and m >> 6 == 3 and (m >> 3) & 7 in REGS and m & 7 in REGS:
+            # add/sub r, s
+            need((m >> 3) & 7)
+            need(m & 7)
+            ops.append(('Add' if o == 0x03 else 'Sub', (m >> 3) & 7, m & 7))
+            written.add((m >> 3) & 7)
+            k += 2
+        elif o in (0x01, 0x29) and m >> 6 == 3 and (m >> 3) & 7 in REGS and m & 7 in REGS:
+            need((m >> 3) & 7)
+            need(m & 7)
+            ops.append(('Add' if o == 0x01 else 'Sub', m & 7, (m >> 3) & 7))
+            written.add(m & 7)
+            k += 2
+        elif frame and not pushed and not saved and o in (0x81, 0x83) and m == 0xC4 and (b[k + 2] if o == 0x83 else struct.unpack_from('<I', b, k + 2)[0]) == frame:
+            # add esp, n: the locals gone.
+            depth -= frame // 4
+            k += 3 if o == 0x83 else 6
+            frame = 0
         elif 0xB8 <= o <= 0xBF and o - 0xB8 in REGS:
             ops.append(('Imm', o - 0xB8, struct.unpack_from('<I', b, k + 1)[0]))
             known.add(o - 0xB8)
@@ -202,21 +286,25 @@ def parse_ops(at, nargs):
         elif o == 0xE8:
             t = (at + k + 5 + struct.unpack_from('<i', b, k + 1)[0]) & 0xFFFFFFFF
             k += 5
-            pop = 4 * pushed
-            # cdecl: add esp, 4n right after
+            p = pops(t)
+            # cdecl: add esp, 4n right after (T pops none): n its; else
+            # what T pops (the pushes under them a later call's).
             if b[k:k + 2] == b'\x83\xC4':
-                if b[k + 2] != 4 * pushed:
+                n = b[k + 2] // 4
+                if p != 0 or b[k + 2] % 4 or n > pushed:
                     raise No
                 k += 3
                 pop = 0
-            # The pushes all T's: what it pops says so.
-            if pops(t) != pop:
-                raise No
-            ops.append(('Call', t, pushed, pop))
+            else:
+                if p is None or p % 4 or p // 4 > pushed:
+                    raise No
+                n, pop = p // 4, p
+            ops.append(('Call', t, n, pop))
             known.update((0, 2))
             written.update((0, 1, 2))
-            depth -= pushed
-            pushed = 0
+            depth -= n
+            pushed -= n
+            flags = None
         elif o == 0xFF and m >> 6 == 3 and (m >> 3) & 7 == 2 and m & 7 in REGS:
             # call r: a method; pop as `call T`'s.
             need(m & 7)
@@ -233,7 +321,8 @@ def parse_ops(at, nargs):
             written.update((0, 1, 2))
             depth -= pushed
             pushed = 0
-        elif o == 0x85 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS and b[k + 2] == 0x75 and not pushed:
+            flags = None
+        elif o == 0x85 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS and b[k + 2] == 0x75 and not pushed and not frame:
             # test r, r; jne on; [xor eax, eax;] ret; on: (the same)
             need(m & 7)
             on = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
@@ -249,7 +338,7 @@ def parse_ops(at, nargs):
                 need(0)
             ops.append(('ZeroOut', m & 7, zero))
             k = on
-        elif o == 0x85 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS and b[k + 2] == 0x74:
+        elif o == 0x85 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS and b[k + 2] == 0x74 and not frame:
             # test r, r; je to the pops and a ret: out with EAX as it is.
             need(m & 7)
             need(0)
@@ -258,7 +347,7 @@ def parse_ops(at, nargs):
                 raise No
             ops.append(('ZeroOut', m & 7, 0))
             k += 4
-        elif saved and not pushed and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xE9':
+        elif saved and not pushed and not frame and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xE9':
             # The kept registers popped before a tail jump: the caller's
             # again.
             ops.append(('Restore',))
@@ -268,7 +357,7 @@ def parse_ops(at, nargs):
             k += len(saved)
             saved = []
         elif o == 0xE9:
-            if pushed or saved:
+            if pushed or saved or frame:
                 raise No
             t = (at + k + 5 + struct.unpack_from('<i', b, k + 1)[0]) & 0xFFFFFFFF
             p = pops(t)
@@ -277,24 +366,34 @@ def parse_ops(at, nargs):
             ops.append(('Tail', t, p))
             return ops, k + 5
         elif o == 0xFF and m >> 6 == 3 and (m >> 3) & 7 == 4 and m & 7 in REGS:
-            if pushed or saved:
+            if pushed or saved or frame:
                 raise No
             need(m & 7)
             ops.append(('TailReg', m & 7))
             return ops, k + 2
-        elif ALL and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xC2':
+        elif ALL and not frame and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xC2':
             if pushed:
                 raise No
             ops.append(('RetN', struct.unpack_from('<H', b, k + len(saved) + 1)[0]))
             return ops, k + len(saved) + 3
-        elif b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xC3':
+        elif not frame and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xC3':
             if pushed:
                 raise No
             need(0)
             ops.append(('Ret',))
             return ops, k + len(saved) + 1
+        elif saved and not pushed and o == saved[-1] + 8:
+            # pop of the last kept register (before the locals go): as it came.
+            ops.append(('RestoreReg', o - 0x58))
+            written.discard(o - 0x58)
+            saved.pop()
+            depth -= 1
+            k += 1
         else:
             raise No
+        # Only a push, a mov or a lea keeps a cmp's flags for the sete.
+        if not (0x50 <= o <= 0x57 or 0xB8 <= o <= 0xBF or o in (0x6A, 0x68, 0x8B, 0x89, 0x8D, 0xC7)):
+            flags = None
     raise No
 
 
@@ -362,7 +461,7 @@ if ALL:
             continue
         if k > int(r[1]) or ops[-1][0] == 'TailReg':
             continue
-        n = max([o[2] + 1 for o in ops if o[0] == 'Arg'] + [0])
+        n = max([o[2] + 1 for o in ops if o[0] == 'Arg'] + [o[3] + 1 for o in ops if o[0] == 'SetEq' and o[2] == 1] + [0])
         if ops[-1][0] == 'Tail':
             n = max(n, ops[-1][2] // 4 if ops[-1][2] else 8)
         out.append((at, r[14], n, ops))
