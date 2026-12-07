@@ -321,10 +321,11 @@ def s32(b, k):
 
 class St:
     """The state at an instruction (cookie: 1 made, 2 pushed)."""
-    __slots__ = ('depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags')
+    __slots__ = ('body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags')
 
     def __init__(self):
         self.depth, self.pushed, self.frame, self.saved, self.cookie = 0, 0, 0, (), 0
+        self.body = False
         self.known = frozenset({0, 1, 2, 3, 6, 7})
         self.written = frozenset()
         self.flags = None
@@ -349,6 +350,9 @@ def decode(at, nargs, size):
         k = work.pop()
         st = states[k].copy()
         ops, nxt, ln, ex = step(at, b, k, st, nargs, size)
+        if any(o[0] in ('Call', 'CallReg', 'CallMem', 'CallImport', 'Jcc', 'Jmp') for o in ops):
+            for _, s2 in nxt:
+                s2.body = True
         instrs[k] = (ops, [k2 for k2, _ in nxt], ln)
         if ex is not None:
             exits.add(ex)
@@ -393,6 +397,7 @@ def decode(at, nargs, size):
 
 KEEP = 0x100
 PUSH_LOCAL = False
+BODY_ARGS = False
 
 
 NOARGS = {}
@@ -591,7 +596,7 @@ def step(at, b, k, st, nargs, size):
         ops.append(('StoreLocal', 0, o - 0x50))
         return go(1)
     # push ebx/ebp/esi/edi not yet written: kept.
-    if o in (0x53, 0x55, 0x56, 0x57) and (o - 0x50) not in st.written and not st.pushed and not st.cookie:
+    if o in (0x53, 0x55, 0x56, 0x57) and (o - 0x50) not in st.written and not st.pushed and not st.cookie and not (BODY_ARGS and st.body):
         st.saved = st.saved + (o - 0x50,)
         st.depth += 1
         return go(1)
@@ -1071,16 +1076,21 @@ def site(at, nargs):
         raise No('moves its caller\'s stack')
     # A push of eax/ecx/edx first: an argument; if that won't do, the
     # locals' word.
-    global PUSH_LOCAL
-    PUSH_LOCAL = False
+    # A push of EBX/EBP/ESI/EDI not yet written: a kept register; if that
+    # won't do, after a call or a jump an argument (`push edi; push ebx;
+    # call f`).
+    global PUSH_LOCAL, BODY_ARGS
+    keep = (PUSH_LOCAL, BODY_ARGS)
     try:
-        ops, ex = decode(at, nargs, int(fn[at][1]))
-    except No:
-        PUSH_LOCAL = True
-        try:
-            ops, ex = decode(at, nargs, int(fn[at][1]))
-        finally:
-            PUSH_LOCAL = False
+        for PUSH_LOCAL, BODY_ARGS in ((False, False), (True, False), (False, True), (True, True)):
+            try:
+                ops, ex = decode(at, nargs, int(fn[at][1]))
+                break
+            except No:
+                if (PUSH_LOCAL, BODY_ARGS) == (True, True):
+                    raise
+    finally:
+        PUSH_LOCAL, BODY_ARGS = keep
     # The methods' (one stand-in in the check): one pop, one count.
     if len({o[-2:] for o in ops if o[0] in ('CallReg', 'CallMem')}) > 1:
         raise No

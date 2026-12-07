@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-782 JASS natives, and Call_Chain, 36931 other functions not taken by an
+782 JASS natives, and Call_Chain, 36946 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1086,7 +1086,9 @@ out as x86 does; after `inc`, `dec`, `neg` and shifts zero and sign);
 `push` and `call T`/`call r`/`call [s+o]`/`call [import]`; `jmp T`/`jmp r` tail
 calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
 pushed before they're written are kept (popped before each way out:
-RestoreReg). Locals: `sub esp, n` (first): Frame, below the return
+RestoreReg); when the function won't decode so, after a call or a
+jump such a push is an argument (`push edi; push ebx; call f` mid-way).
+Locals: `sub esp, n` (first): Frame, below the return
 address where the original has them (`Cpu::reserve` keeps them from the
 guest calls ours makes; a byte of them, read or written, by its
 address in register 4: `Local(4, o)` then the byte op on `[4+0]`, as a
@@ -1196,11 +1198,11 @@ counts a function whatever family took it):
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 8378 | 1124 |
 | `leaf` | 1435 | 1335 | 100 |
-| `pure-tree` | 5121 | 4582 | 539 |
-| `tree` | 1591 | 973 | 618 |
-| `runtime-tree` | 9850 | 8079 | 1771 |
-| `open` | 44748 | 32733 | 12015 |
-| all | 72247 | 56080 | 16167 |
+| `pure-tree` | 5121 | 4583 | 538 |
+| `tree` | 1591 | 974 | 617 |
+| `runtime-tree` | 9850 | 8081 | 1769 |
+| `open` | 44748 | 32744 | 12004 |
+| all | 72247 | 56095 | 16152 |
 | JASS natives (`natives.tsv`) | 1291 | 875 | 416 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1211,7 +1213,7 @@ clean contract not replaced yet (most first; a scratch script running
 |---|---:|---|
 | loops (a jump back) | ~2800 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
 | x87 (`fld`, `fstp`, `fldz` ...) | ~1700 | ST0..7 in the ops; ST0 out of a replacement |
-| a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~580 | look first: the second may be `mov [esp], r` arguments |
+| a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~560 | look first: the second's mid-way `push edi` taken for an argument now gave only 15 sites (the rest stop elsewhere too) |
 | `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
 | `sbb` after flags not known; `divl`; `rep movsl`; `nop` | 547 + 446 + 236 + 209 | their ops |
