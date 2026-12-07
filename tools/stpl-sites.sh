@@ -1,0 +1,10 @@
+#!/bin/sh
+# src/game/stpl_sites.rs made again: every family of src/game/stpl.rs by
+# its first function (and the callee its sites must call).
+#   WC3RUN_GAME_DLL=<game.dll> tools/stpl-sites.sh
+here=$(cd "$(dirname "$0")/.." && pwd)
+python3 "$here/tools/twins.py" \
+    UNLINK_TWO=6f003ab0 CLEAR=6f003c20:6f003990@3 UNLINK=6f2d66a0 UNLINK_TWO_IF=6f014bb0 LINK_NODE=6f012fe0 \
+    HASH_FIND=6f004330 HASH_FIND_KEY=6f264d50 \
+    POW2_8=6f0107b0 POW2_8_NW=6f255dd0 POW2_12=6f02c590 POW2_16=6f3a0420 POW2_21=6f003200 POW2_32=6f0e0ea0 POW2_64=6f00a6e0 \
+    > "$here/src/game/stpl_sites.rs"

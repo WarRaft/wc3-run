@@ -444,7 +444,7 @@ fn dis(file: &Path) -> Result<(), String> {
     for i in d.iter() {
         s.clear();
         f.format(&i, &mut s);
-        println!("{s}");
+        println!("{:04x}  {s}", i.ip32());
     }
     Ok(())
 }

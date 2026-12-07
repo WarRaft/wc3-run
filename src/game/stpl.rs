@@ -192,11 +192,60 @@ fn hash_find_key_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// `TSList::LinkNode` (ECX the list; object, how, relative): the object's
+/// link (0: the terminator's) out of where it is, then in before the
+/// relative's (0: the terminator: last), or after it when how is 1 (0:
+/// first). Each read and write as the original's (a list's offset < 0:
+/// the next's link found from its prev). Left: EAX the link, EDX the
+/// relative's link.
+pub fn link_node(list: u32, obj: u32, how: u32, rel: u32) -> (u32, u32) {
+    let link = if obj != 0 { rd(list).wrapping_add(obj) } else { list + 4 };
+    let prev = rd(link);
+    if prev != 0 {
+        unlink_known(link, prev);
+    }
+    let rl = if rel != 0 { rd(list).wrapping_add(rel) } else { list + 4 };
+    if how != 1 {
+        let p = rd(rl);
+        wr(link, p);
+        wr(link + 4, rd(p + 4));
+        wr(p + 4, obj);
+        wr(rl, link);
+    } else {
+        wr(link, rl);
+        wr(link + 4, rd(rl + 4));
+        let off = rd(list);
+        let mut c = rd(rl + 4);
+        if c as i32 > 0 {
+            let d = if (off as i32) < 0 { rl.wrapping_sub(rd(rd(rl) + 4)) } else { off };
+            c = c.wrapping_add(d);
+        } else {
+            c = !c;
+        }
+        wr(c, link);
+        wr(rl + 4, obj);
+    }
+    (link, rl)
+}
+
+fn link_node_h(c: &mut Call) -> u64 {
+    let a = c.args();
+    let (eax, edx) = link_node(c.ecx, a[0], a[1], a[2]);
+    eax as u64 | (edx as u64) << 32
+}
+
 /// (this, n): n's highest power of two (0: 1); `max` or more: `max`, also
-/// written to this + 0xc. A table's size asked (rounded down, capped).
+/// written to this + 0xc (`write`). A table's size asked (rounded down,
+/// capped).
 pub fn pow2_capped(this: u32, n: u32, max: u32) -> u32 {
+    pow2_capped_w(this, n, max, true)
+}
+
+pub fn pow2_capped_w(this: u32, n: u32, max: u32, write: bool) -> u32 {
     if n >= max {
-        wr(this + 0xC, max);
+        if write {
+            wr(this + 0xC, max);
+        }
         return max;
     }
     let mut v = n;
@@ -208,6 +257,23 @@ pub fn pow2_capped(this: u32, n: u32, max: u32) -> u32 {
 
 fn pow2_21_h(c: &mut Call) -> u64 {
     pow2_capped(c.ecx, c.arg(0), 0x15) as u64 | (c.edx as u64) << 32
+}
+
+fn pow2_32_h(c: &mut Call) -> u64 {
+    pow2_capped(c.ecx, c.arg(0), 0x20) as u64 | (c.edx as u64) << 32
+}
+
+fn pow2_16_h(c: &mut Call) -> u64 {
+    pow2_capped(c.ecx, c.arg(0), 0x10) as u64 | (c.edx as u64) << 32
+}
+
+fn pow2_12_h(c: &mut Call) -> u64 {
+    pow2_capped(c.ecx, c.arg(0), 0xC) as u64 | (c.edx as u64) << 32
+}
+
+/// The cap not written (ECX left as it came: the caller's).
+fn pow2_8_nw_h(c: &mut Call) -> u64 {
+    pow2_capped_w(c.ecx, c.arg(0), 8, false) as u64 | (c.edx as u64) << 32
 }
 
 fn pow2_8_h(c: &mut Call) -> u64 {
@@ -241,7 +307,7 @@ fn build_list(base: u32, list: u32, offset: u32, objects: &[u32]) {
     let l = base + list;
     wr(l, offset);
     let term = l + 4;
-    let link = |o: u32| base + o + offset;
+    let link = |o: u32| (base + o).wrapping_add(offset);
     let mut prev = term;
     for (k, &o) in objects.iter().enumerate() {
         wr(link(o), prev);
@@ -356,6 +422,10 @@ fn check_unlink_two(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 fn check_pow2(cpu: &mut dyn Cpu, at: u32, max: u32, seed: u64) -> Result<usize, String> {
+    check_pow2_w(cpu, at, max, true, seed)
+}
+
+fn check_pow2_w(cpu: &mut dyn Cpu, at: u32, max: u32, write: bool, seed: u64) -> Result<usize, String> {
     let n = std::cell::Cell::new(0);
     check_with(
         cpu,
@@ -371,7 +441,70 @@ fn check_pow2(cpu: &mut dyn Cpu, at: u32, max: u32, seed: u64) -> Result<usize, 
             vec![base + 0x80]
         },
         |cpu, _, args| hook::call_fast(cpu, at, args[0], 0, &[n.get()]),
-        |_, args| pow2_capped(args[0], n.get(), max),
+        |_, args| pow2_capped_w(args[0], n.get(), max, write),
+    )
+}
+
+fn check_pow2_32(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2(cpu, sites::POW2_32[0], 0x20, 0x5EED_000A_2345_6789)
+}
+
+fn check_pow2_16(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2(cpu, sites::POW2_16[0], 0x10, 0x5EED_000B_2345_6789)
+}
+
+fn check_pow2_12(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2(cpu, sites::POW2_12[0], 0xC, 0x5EED_000C_2345_6789)
+}
+
+fn check_pow2_8_nw(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2_w(cpu, sites::POW2_8_NW[0], 8, false, 0x5EED_000D_2345_6789)
+}
+
+fn check_link_node(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::LINK_NODE[0];
+    // How, and the relative as an offset in the copy (0: none).
+    let (how, rel) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+    let abs = |base: u32, r: u32| if r == 0 { 0 } else { base + r };
+    check_with(
+        cpu,
+        0x5EED_000E_2345_6789,
+        100_000,
+        |rng, base| {
+            // Objects of 0x20 at 0x120.., the first n in the list (links
+            // at an offset -8 .. 0x14), the rest not linked (prev 0). The
+            // object moved: any (none, the terminator out, is a broken
+            // list); the relative: a linked one but it, or none.
+            let offset = (4 * (rng.next() % 8)).wrapping_sub(8);
+            let mut all: Vec<u32> = (0..8).map(|k| 0x120 + 0x20 * k).collect();
+            for k in (1..all.len()).rev() {
+                all.swap(k, rng.next() as usize % (k + 1));
+            }
+            let n = (rng.next() % 9) as usize;
+            for &o in &all[n..] {
+                wr((base + o).wrapping_add(offset), 0);
+            }
+            build_list(base, 0x40, offset, &all[..n]);
+            let obj = all[rng.next() as usize % 8];
+            let others: Vec<u32> = all[..n].iter().copied().filter(|&o| o != obj).collect();
+            rel.set(if others.is_empty() || rng.next() % 4 == 0 { 0 } else { others[rng.next() as usize % others.len()] });
+            how.set([1, 1, 2, 0, rng.next()][rng.next() as usize % 5]);
+            // After the terminator with an offset < 0: the next's link
+            // found from the terminator's prev, the last link (not an
+            // object's): a wild write in the original too. Not asked.
+            if (offset as i32) < 0 && rel.get() == 0 && how.get() == 1 {
+                how.set(0);
+            }
+            vec![base + 0x40, base + obj]
+        },
+        |cpu, base, args| {
+            hook::call_fast(cpu, at, args[0], 0, &[args[1], how.get(), abs(base, rel.get())]);
+            0
+        },
+        |base, args| {
+            link_node(args[0], args[1], how.get(), abs(base, rel.get()));
+            0
+        },
     )
 }
 
@@ -511,6 +644,12 @@ pub fn all() -> Vec<Replacement> {
     // mov eax, [esp+4]; cmp eax, 0x15
     v.extend(family("Pow2Capped21", sites::POW2_21, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x15], 4, pow2_21_h, check_pow2_21));
     // mov eax, [esp+4]; cmp eax, 8
+    v.extend(family("Pow2Capped32", sites::POW2_32, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x20], 4, pow2_32_h, check_pow2_32));
+    v.extend(family("Pow2Capped16", sites::POW2_16, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x10], 4, pow2_16_h, check_pow2_16));
+    v.extend(family("Pow2Capped12", sites::POW2_12, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0C], 4, pow2_12_h, check_pow2_12));
+    v.extend(family("Pow2Capped8NoWrite", sites::POW2_8_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_nw_h, check_pow2_8_nw));
+    // push ebx; mov ebx, [esp+8]; test ebx, ebx; push esi; push edi
+    v.extend(family("TSList_LinkNode", sites::LINK_NODE, &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x56, 0x57], 0xC, link_node_h, check_link_node));
     v.extend(family("Pow2Capped8", sites::POW2_8, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_h, check_pow2_8));
     // push esi; mov esi, [ecx]; test esi, esi
     v.extend(family("TSLink_Unlink", sites::UNLINK, &[0x56, 0x8B, 0x31, 0x85, 0xF6], 0, unlink_h, check_unlink));
