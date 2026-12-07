@@ -1146,6 +1146,218 @@ fn check_free_field0(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// `TRefCntPtr<T>::operator=(T* p)` with a type check (ECX the pointer's
+/// holder, p on the stack): p kept only if it is a T (`is_a(p's
+/// GetTypeId (vtable +0x1c), the class's id (`class_id`, the site's own
+/// call))`), else null; when it changes, the old one's count (+4) one
+/// less (at 0 its `release`: vtable +0), the new one's one more. EAX the
+/// holder. The calls in the original's order.
+pub fn ref_assign(this: u32, p: u32, class_id: impl FnOnce() -> u32, type_id: impl FnOnce(u32) -> u32, is_a: impl FnOnce(u32, u32) -> u32, release: impl FnOnce(u32)) -> u32 {
+    let keep = if p != 0 {
+        let k = class_id();
+        let id = type_id(p);
+        if is_a(id, k) != 0 { p } else { 0 }
+    } else {
+        0
+    };
+    let old = rd(this);
+    if old != keep {
+        if old != 0 {
+            let n = rd(old + 4).wrapping_sub(1);
+            wr(old + 4, n);
+            if n == 0 {
+                release(old);
+            }
+        }
+        if keep != 0 && p != 0 {
+            wr(p + 4, rd(p + 4).wrapping_add(1));
+        }
+        wr(this, keep);
+    }
+    this
+}
+
+/// A virtual method (vtable offset `o`) of no arguments as the game calls
+/// it: ECX the object, EAX its vtable, EDX the method. Its EAX.
+fn virtual0(cpu: &mut dyn Cpu, obj: u32, o: u32) -> u32 {
+    let vt = rd(obj);
+    let f = rd(vt.wrapping_add(o));
+    hook::call_regs_eax(cpu, f, vt, hook::Regs32 { ecx: obj, edx: f, ..Default::default() }, &[])
+}
+
+fn ref_assign_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (class, is_a) = (call_at(at, 0xD), call_at(at, 0x21));
+    let (this, p) = (c.ecx, c.arg(0));
+    let cpu = std::cell::RefCell::new(&mut *c.cpu);
+    let eax = ref_assign(
+        this,
+        p,
+        || hook::call_fast(*cpu.borrow_mut(), class, 0, 0, &[]),
+        |p| virtual0(*cpu.borrow_mut(), p, 0x1C),
+        |id, k| hook::call_fast(*cpu.borrow_mut(), is_a, id, k, &[]),
+        |old| {
+            virtual0(*cpu.borrow_mut(), old, 0);
+        },
+    );
+    eax as u64
+}
+
+/// `TRefCntPtr<T>::TRefCntPtr(T* p)` (ECX this, p on the stack): null,
+/// then the site's own `operator=` (its call at +0x3b) given p. EAX this.
+/// (The original's exception frame: nothing throws through it.)
+fn ref_ctor_h(c: &mut Call) -> u64 {
+    let assign = call_at(super::site(), 0x3B);
+    let (this, p) = (c.ecx, c.arg(0));
+    wr(this, 0);
+    hook::call_fast(c.cpu, assign, this, c.edx, &[p]);
+    this as u64
+}
+
+thread_local! {
+    /// What `check_ref_assign`'s stand-ins saw: which (0 the class's id,
+    /// 1 GetTypeId, 2 IsA, 3 release), ECX, EDX.
+    static REF_SEEN: std::cell::RefCell<Vec<[u32; 3]>> = const { std::cell::RefCell::new(Vec::new()) };
+    static REF_IS_A: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn ref_seen(which: u32, c: &Call) -> u32 {
+    REF_SEEN.with(|s| s.borrow_mut().push([which, c.ecx, c.edx]));
+    match which {
+        0 => 0x2B77_3364,
+        1 => 0x1D00_0000 + c.ecx % 0x1000,
+        2 => REF_IS_A.get(),
+        _ => 0x5EE1,
+    }
+}
+
+/// A function's first bytes a jump to `stand` (put back on drop).
+struct Patched(u32, [u8; 5]);
+
+impl Patched {
+    fn new(f: u32, stand: u32) -> Patched {
+        let mut kept = [0u8; 5];
+        let mut j = [0xE9, 0, 0, 0, 0];
+        j[1..].copy_from_slice(&stand.wrapping_sub(f + 5).to_le_bytes());
+        unsafe {
+            kept.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
+            mem::write(f, &j);
+        }
+        Patched(f, kept)
+    }
+}
+
+impl Drop for Patched {
+    fn drop(&mut self) {
+        unsafe { mem::write(self.0, &self.1) };
+    }
+}
+
+/// The first site's original against ours, its two calls (the class's id,
+/// IsA) and the objects' two methods stand-ins noting ECX and EDX: a
+/// holder of null, an old object or the one given; the one given null,
+/// another or the old; counts 1 or 2; IsA 0 or 1. The calls, the page and
+/// EAX compared.
+fn check_ref_assign(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::REF_ASSIGN[0];
+    let (class, is_a) = (call_at(at, 0xD), call_at(at, 0x21));
+    let thunk = |cpu: &mut dyn Cpu, which: u32| cpu.thunk(0, std::sync::Arc::new(move |c: &mut Call| ref_seen(which, c) as u64)).map_err(|e| e.to_string());
+    let (t_class, t_id, t_is_a, t_release) = (thunk(cpu, 0)?, thunk(cpu, 1)?, thunk(cpu, 2)?, thunk(cpu, 3)?);
+    let _c = Patched::new(class, t_class);
+    let _i = Patched::new(is_a, t_is_a);
+    let theirs = std::cell::RefCell::new(Vec::new());
+    // The class's id: its ECX and EDX whatever came (not compared); IsA's
+    // ECX an id, the others' an object.
+    let rel = |v: Vec<[u32; 3]>, base: u32| {
+        v.into_iter()
+            .map(|[w, c, d]| match w {
+                0 => [0, 0, 0],
+                2 => [w, c, d],
+                _ => [w, c.wrapping_sub(base), d],
+            })
+            .collect::<Vec<_>>()
+    };
+    check_with(
+        cpu,
+        0x5EED_0019_2345_6789,
+        100_000,
+        |rng, base| {
+            let (old, new) = (base + 0x100, base + 0x180);
+            for o in [old, new] {
+                wr(o, base + 0x300);
+                wr(o + 4, 1 + rng.next() % 2);
+            }
+            wr(base + 0x300, t_release);
+            wr(base + 0x31C, t_id);
+            wr(base + 0x40, [0, old, new][rng.next() as usize % 3]);
+            REF_IS_A.set(rng.next() % 2);
+            let p = [0, new, old][rng.next() as usize % 3];
+            wr(base + 0x3C, p);
+            vec![base + 0x40]
+        },
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[rd(base + 0x3C)]);
+            *theirs.borrow_mut() = rel(REF_SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), base);
+            t
+        },
+        |base, args| {
+            let seen = std::cell::RefCell::new(Vec::new());
+            let p = rd(base + 0x3C);
+            let note = |w: u32, c: u32, d: u32| seen.borrow_mut().push(if w == 2 { [w, c, d] } else { [w, c.wrapping_sub(base), d] });
+            let eax = ref_assign(
+                args[0],
+                p,
+                || {
+                    seen.borrow_mut().push([0, 0, 0]);
+                    0x2B77_3364
+                },
+                |p| {
+                    note(1, p, t_id);
+                    0x1D00_0000 + p % 0x1000
+                },
+                |id, k| {
+                    note(2, id, k);
+                    REF_IS_A.get()
+                },
+                |old| note(3, old, t_release),
+            );
+            if *seen.borrow() == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+fn check_ref_ctor(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::REF_CTOR {
+        if rd(at + 0x3B) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its call isn't where the first's is"));
+        }
+    }
+    let at = sites::REF_CTOR[0];
+    let assign = call_at(at, 0x3B);
+    let _s = super::frees::CallSeen::new(cpu, assign, 4, 0x5EE1)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_001A_2345_6789,
+        10_000,
+        |rng, base| {
+            let p = rng.next() & 0xF_FFFF;
+            wr(base + 0x3C, p);
+            vec![base + 0x40]
+        },
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[rd(base + 0x3C)]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0], v[1].wrapping_sub(base), v[2]]).collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            wr(args[0], 0);
+            let ours = vec![vec![assign, args[0].wrapping_sub(base), rd(base + 0x3C)]];
+            if ours == *theirs.borrow() { args[0] } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -2543,6 +2755,10 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSGrowableArray_CopyCtor", sites::COPY_CTOR_C, &[0x56, 0x8B, 0xF1, 0x33, 0xC0, 0x57], 4, copy_ctor_c_h, check_copy_ctor_c));
     // push esi; mov esi, ecx; mov eax, [esi]; test eax, eax
     v.extend(family("Frees_Field0", sites::FREE_FIELD0, &[0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x85, 0xC0], 0, free_field0_h, check_free_field0));
+    // push ebx; push esi; push edi; mov edi, [esp+0x10]; test edi, edi
+    v.extend(family("TRefCntPtr_AssignTyped", sites::REF_ASSIGN, &[0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x10, 0x85, 0xFF], 4, ref_assign_h, check_ref_assign));
+    // push -1; push handler; mov eax, fs:[0]
+    v.extend(family("TRefCntPtr_CtorTyped", sites::REF_CTOR, &[0x6A, 0xFF, 0x68], 4, ref_ctor_h, check_ref_ctor));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));

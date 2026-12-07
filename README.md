@@ -888,6 +888,8 @@ replaced function being run. In now (3398 sites):
 | TSFixedArray_Set4 | 18 | the max set, the data reallocated (as SetMax4), the source's words copied, the count set |
 | TSFixedArray_CopyCtor / TSGrowableArray_CopyCtor | 73 / 58 | three words 0, the site's own `Set` given the source's count and data (a stand-in in the check); the growable's granularity copied too |
 | Frees_Field0 | 18 | the pointer at 0 freed (SMemFree) and zeroed when set |
+| TRefCntPtr_AssignTyped | 1009 | `operator=(T* p)` with a type check: p kept if IsA(p's GetTypeId (vtable +0x1c), the class's id (the site's own call)), else null; the old one's count one less (at 0 its vtable +0 called), the new one's one more (stand-ins for the calls and methods in the check) |
+| TRefCntPtr_CtorTyped | 1010 | null, then the site's own `operator=` given p (the original's exception frame left out: nothing throws through it) |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |
