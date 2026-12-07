@@ -26,6 +26,8 @@ mod tiny;
 mod tiny_sites;
 mod frees;
 mod frees_sites;
+mod wrappers;
+mod wrappers_sites;
 mod chains_sites;
 mod object_fields;
 mod object_fields_sites;
@@ -76,7 +78,7 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 /// allocated), so not shadowed (ours run and undone, then the original:
 /// the undoing knows writes, not a heap's state). Their checks and the
 /// replays check them.
-const NOT_PURE: &[&str] = &["Table_Parse", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling"];
+const NOT_PURE: &[&str] = &["Table_Parse", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod"];
 
 fn all() -> Vec<Replacement> {
     let mut v = vec![
@@ -169,6 +171,7 @@ fn all() -> Vec<Replacement> {
     v.extend(chains::all());
     v.extend(tiny::all());
     v.extend(frees::all());
+    v.extend(wrappers::all());
     // One per address: the first (a family's generated sites may hold one
     // an earlier replaces).
     let mut seen = std::collections::HashSet::new();

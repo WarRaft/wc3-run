@@ -987,6 +987,15 @@ compared. Not shadowed (they free: `NOT_PURE`); the replay the same. One
 is left by its contract (a caller at 0x6f67012c reads the EDX SMemFree
 left).
 
+**A static object's method called** (`src/game/wrappers.rs`, 2150
+sites, the pools' `atexit` destructors): `push` constants, `call K`
+(`mov eax, C; ret`, the object's base), `add eax, d; mov ecx, eax; call
+Y; ret`: ours calls Y on C + d with the constants (`tools/wrappers.py`
+into `wrappers_sites.rs`). Checked with Y's first bytes a jump to a
+stand-in popping what Y pops (its first `ret`, decoded: the pushes must
+match), noting ECX, EDX and the arguments; the objects are the game's
+own, so never called in a check. Not shadowed (`NOT_PURE`).
+
 ## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a
