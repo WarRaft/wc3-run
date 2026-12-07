@@ -411,6 +411,253 @@ pub fn reallocate(this: u32, max: u32, size: u32, file: u32, mut storm: impl FnM
     storm(Mem::Free(old, file, 0xFFFF_FFFE, 0))
 }
 
+/// `TSGrowableArray<TSList>::Reallocate` (ECX `{+0 max, +4 count, +8
+/// data}`, the new max on the stack; its elements 12-byte lists): fewer
+/// than the count, the lists past it emptied (their objects and
+/// terminators unlinked); the max set; the data grown in place
+/// (SMemReAlloc, flag 0x10); failing, a new block (SMemAlloc) whose lists,
+/// up to the lesser of the count and the max, start empty with the old
+/// ones' offsets while the old ones are emptied, the old block freed.
+/// `file` the site's. EAX Storm's last answer.
+pub fn lists_reallocate(this: u32, max: u32, file: u32, mut storm: impl FnMut(Mem) -> u32) -> u32 {
+    let old = rd(this + 8);
+    let empty = |l: u32| {
+        unlink_all(l);
+        unlink(l.wrapping_add(4), 0);
+    };
+    let mut i = max;
+    while i < rd(this + 4) {
+        empty(old.wrapping_add(12 * i));
+        i += 1;
+    }
+    wr(this, max);
+    let bytes = max.wrapping_mul(12);
+    let p = storm(Mem::Realloc(old, bytes, file, 0xFFFF_FFFE, 0x10));
+    wr(this + 8, p);
+    if p != 0 {
+        return p;
+    }
+    let p = storm(Mem::Alloc(bytes, file, 0xFFFF_FFFE, 0));
+    wr(this + 8, p);
+    if old == 0 {
+        return p;
+    }
+    let n = max.min(rd(this + 4));
+    for i in 0..n {
+        let to = rd(this + 8).wrapping_add(12 * i);
+        let from = old.wrapping_add(12 * i);
+        if to != 0 {
+            let term = to + 4;
+            wr(term, 0);
+            wr(term + 4, 0);
+            wr(term, term);
+            wr(to, rd(from));
+            wr(to + 8, !term);
+        }
+        empty(from);
+    }
+    storm(Mem::Free(old, file, 0xFFFF_FFFE, 0))
+}
+
+/// Where a lists-reallocate site pushes its file (three times).
+const LISTS_REALLOCATE_FILE: [u32; 3] = [112, 142, 300];
+
+fn lists_reallocate_h(c: &mut Call) -> u64 {
+    let file = rd(super::site() + LISTS_REALLOCATE_FILE[0]);
+    let (this, max, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = lists_reallocate(this, max, file, |m| storm_mem(cpu, m));
+    eax as u64 | (edx as u64) << 32
+}
+
+/// Each site's three files the same; the first's original against ours
+/// (the sites' calls UnlinkAll's copies and Storm's imports: `twins.py`),
+/// Storm's three a stand-in each: 0 to 4 lists at 0x200 (each of its own
+/// objects, links at 0, 8, 0x10, 0x18), the max 0 to 5, grown in place or
+/// not, the new block at 0x300; the calls asked and the page compared.
+fn check_lists_reallocate(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::LISTS_REALLOCATE {
+        if LISTS_REALLOCATE_FILE.iter().any(|&o| rd(at + o) != rd(at + LISTS_REALLOCATE_FILE[0])) {
+            return Err(format!("{at:#x}: its files differ"));
+        }
+    }
+    let at = sites::LISTS_REALLOCATE[0];
+    let file = rd(at + LISTS_REALLOCATE_FILE[0]);
+    let _r = super::frees::ImportSeen::new(cpu, MEM_REALLOC, 20)?;
+    let _a = super::frees::ImportSeen::new(cpu, MEM_ALLOC, 16)?;
+    let _f = super::frees::ImportSeen::new(cpu, MEM_FREE, 16)?;
+    let in_place = std::cell::Cell::new(false);
+    let theirs = std::cell::RefCell::new(Vec::new());
+    let rel = |m: Mem, base: u32| {
+        let r = |p: u32| if p.wrapping_sub(base) < 0x1000 { p - base } else { p };
+        match m {
+            Mem::Realloc(p, n, f, l, g) => Mem::Realloc(r(p), n, f, l, g),
+            Mem::Alloc(n, f, l, g) => Mem::Alloc(n, f, l, g),
+            Mem::Free(p, f, l, g) => Mem::Free(r(p), f, l, g),
+        }
+    };
+    check_with(
+        cpu,
+        0x5EED_000F_2345_6789,
+        100_000,
+        |rng, base| {
+            let count = rng.next() % 5;
+            let mut objs = objects(rng, 8);
+            for k in 0..count {
+                let take = (rng.next() % 3) as usize;
+                let these: Vec<u32> = objs.drain(..take.min(objs.len())).collect();
+                build_list(base, 0x200 + 12 * k, 8 * k, &these);
+            }
+            wr(base + 0x48, if count > 0 || rng.next() % 2 == 0 { base + 0x200 } else { 0 });
+            wr(base + 0x44, count);
+            wr(base + 0x40, count + rng.next() % 3);
+            in_place.set(rng.next() % 3 == 0);
+            let max = rng.next() % 6;
+            wr(base + 0x3C, max);
+            vec![base + 0x40, max]
+        },
+        |cpu, base, args| {
+            super::frees::answers(&[if in_place.get() { base + 0x200 } else { 0 }, base + 0x300, 0x5EE1]);
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_imports()
+                .into_iter()
+                .map(|(f, a)| match f {
+                    MEM_REALLOC => Mem::Realloc(a[0], a[1], a[2], a[3], a[4]),
+                    MEM_ALLOC => Mem::Alloc(a[0], a[1], a[2], a[3]),
+                    _ => Mem::Free(a[0], a[1], a[2], a[3]),
+                })
+                .map(|m| rel(m, base))
+                .collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            let eax = lists_reallocate(args[0], rd(base + 0x3C), file, |m| {
+                ours.push(rel(m, base));
+                match m {
+                    Mem::Realloc(..) => if in_place.get() { base + 0x200 } else { 0 },
+                    Mem::Alloc(..) => base + 0x300,
+                    Mem::Free(..) => 0x5EE1,
+                }
+            });
+            if ours == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+/// `TSGrowableArray<TSList>::SetCount` (ECX `{+0 max, +4 count, +8 data,
+/// +0xc granularity}`, the count on the stack): more, room made past the
+/// max ([`grow_to`]: the site's own `Pow2Capped` and `Reallocate`) and the
+/// new lists empty (offset 0xdddddddd, each at a non-null address); fewer,
+/// the lists past it emptied (objects and terminator unlinked); the count
+/// set. EAX as the original's last (a void's).
+pub fn lists_set_count(this: u32, n: u32, pow2: impl FnOnce(u32) -> u32, reallocate: impl FnOnce(u32)) -> u32 {
+    let mut eax = rd(this + 4);
+    if n > eax {
+        if n > rd(this) {
+            grow_to(n, rd(this + 0xC), pow2, reallocate);
+        }
+        let count = rd(this + 4);
+        eax = count;
+        let mut i = count;
+        while i < n {
+            let l = rd(this + 8).wrapping_add(12 * i);
+            if l != 0 {
+                let term = l + 4;
+                wr(term + 4, 0);
+                wr(term, term);
+                wr(l, 0xDDDD_DDDD);
+                wr(l + 8, !term);
+                eax = !term;
+            }
+            i += 1;
+        }
+    } else if n < eax {
+        let mut i = n;
+        loop {
+            let l = rd(this + 8).wrapping_add(12 * i);
+            unlink_all(l);
+            unlink(l.wrapping_add(4), 0);
+            eax = l.wrapping_add(4);
+            i += 1;
+            if i >= rd(this + 4) {
+                break;
+            }
+        }
+    }
+    wr(this + 4, n);
+    eax
+}
+
+fn lists_set_count_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (pow2, realloc) = (call_at(at, 0x1F), call_at(at, 0x3B));
+    let (this, n, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = std::cell::RefCell::new(&mut *c.cpu);
+    let eax = lists_set_count(this, n, |n| hook::call_fast(*cpu.borrow_mut(), pow2, this, 0, &[n]), |n| {
+        hook::call_fast(*cpu.borrow_mut(), realloc, this, 0, &[n]);
+    });
+    eax as u64 | (edx as u64) << 32
+}
+
+/// The first site's original against ours, its Pow2Capped (at +0x1f,
+/// answer 8) and Reallocate (+0x3b) stand-ins: 0 to 4 lists at 0x200
+/// (each of its own objects), room for 8, a max of the count to 2 more, a
+/// granularity 0, 1 or 3, the count asked 0 to 8; the calls and the page
+/// compared, EAX not (a void's).
+fn check_lists_set_count(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::LISTS_SET_COUNT {
+        if rd(at + 0x1F) as u8 != 0xE8 || rd(at + 0x3B) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its calls aren't where the first's are"));
+        }
+    }
+    let at = sites::LISTS_SET_COUNT[0];
+    let (pow2, realloc) = (call_at(at, 0x1F), call_at(at, 0x3B));
+    let _p = super::frees::CallSeen::new(cpu, pow2, 4, 8)?;
+    let _r = super::frees::CallSeen::new(cpu, realloc, 4, 0x5EE1)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0010_2345_6789,
+        100_000,
+        |rng, base| {
+            let count = rng.next() % 5;
+            let mut objs = objects(rng, 8);
+            for k in 0..count {
+                let take = (rng.next() % 3) as usize;
+                let these: Vec<u32> = objs.drain(..take.min(objs.len())).collect();
+                build_list(base, 0x200 + 12 * k, 8 * k, &these);
+            }
+            wr(base + 0x40, count + rng.next() % 3);
+            wr(base + 0x44, count);
+            wr(base + 0x48, base + 0x200);
+            wr(base + 0x4C, [0, 1, 3][rng.next() as usize % 3]);
+            let n = rng.next() % 9;
+            wr(base + 0x3C, n);
+            vec![base + 0x40, n]
+        },
+        |cpu, base, args| {
+            hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0], v[1].wrapping_sub(base), v[2]]).collect::<Vec<_>>();
+            0
+        },
+        |base, args| {
+            let ours = std::cell::RefCell::new(Vec::new());
+            let this = args[0];
+            lists_set_count(
+                this,
+                rd(base + 0x3C),
+                |n| {
+                    ours.borrow_mut().push(vec![pow2, this.wrapping_sub(base), n]);
+                    8
+                },
+                |n| ours.borrow_mut().push(vec![realloc, this.wrapping_sub(base), n]),
+            );
+            if *ours.borrow() == *theirs.borrow() { 0 } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -1790,6 +2037,10 @@ pub fn all() -> Vec<Replacement> {
     // push edi; mov edi, ecx; cmp dword [edi+0x24], -1
     v.extend(family("TSHashTable_PtrName", sites::HASH_FIND_NAME, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_h, check_hash_find_name));
     v.extend(family("TSHashTable_PtrNameCase", sites::HASH_FIND_NAME_CASE, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_case_h, check_hash_find_name_case));
+    // push ecx; push ebx; push ebp; push esi; mov ebx, ecx
+    v.extend(family("TSGrowableArray_ListsReallocate", sites::LISTS_REALLOCATE, &[0x51, 0x53, 0x55, 0x56, 0x8B, 0xD9], 4, lists_reallocate_h, check_lists_reallocate));
+    // push ebx; push ebp; mov ebp, [esp+0xc]; push esi; push edi; mov edi, ecx; mov eax, [edi+4]
+    v.extend(family("TSGrowableArray_ListsSetCount", sites::LISTS_SET_COUNT, &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x47, 0x04], 4, lists_set_count_h, check_lists_set_count));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
