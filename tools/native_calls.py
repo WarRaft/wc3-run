@@ -311,7 +311,7 @@ for i, a in enumerate(order):
 # `sub`, `add` and the logic ops (`and`, `or`, `xor`, `test`: carry and
 # overflow 0) all but parity; after `inc`, `dec`, `neg`, shifts zero and
 # sign.
-ALL_CCS = set(range(16)) - {10, 11}
+ALL_CCS = set(range(16))
 CCS = {'cmp': ALL_CCS, 'add': ALL_CCS, 'logic': ALL_CCS, 'zs': {4, 5, 8, 9}}
 
 
@@ -615,7 +615,7 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Frame', 12))
         return go(14, None)
     # sub esp, n: the locals (first, or after the SEH record).
-    if o in (0x81, 0x83) and m == 0xEC and (k == 0 or (k == 14 and st.frame == 12 and st.depth == 3)):
+    if o in (0x81, 0x83) and m == 0xEC and (k == 0 or (k == 14 and st.frame == 12 and st.depth == 3) or (st.frame == 0 and st.depth == 0 and not st.saved and not st.cookie)):
         v, ln = (b[k + 2], 3) if o == 0x83 else (u32(b, k + 2), 6)
         if v % 4 or not 0 < v <= 0x800:
             raise No
@@ -805,6 +805,11 @@ def step(at, b, k, st, nargs, size):
             wrote(m & 7)
             ln = 1
         return go(1 + ln, alu_flags(kind))
+    # cmp r8, imm (al..bl)
+    if o == 0x80 and m >> 6 == 3 and (m >> 3) & 7 == 7 and m & 7 in (0, 1, 2, 3):
+        need(m & 7)
+        ops.append(('CmpB', 0, m & 7, 0, 1, b[k + 2], 0))
+        return go(3, 'cmp')
     # ALU/cmp r/m, imm (81 imm32, 83 imm8, 80 byte: cmp only)
     if o in (0x81, 0x83, 0x80) and (m >> 3) & 7 in (0, 1, 4, 5, 6, 7):
         sub = (m >> 3) & 7
@@ -812,6 +817,17 @@ def step(at, b, k, st, nargs, size):
             raise No
         if m >> 6 == 3:
             r = m & 7
+            if r == 4 and sub == 5 and k != 0 and st.pushed < KEEP:
+                # sub esp, n mid-way: room for a call's arguments (a
+                # double's, a float's: `fstp [esp]` after), n/4 pushes of 0.
+                v = b[k + 2] if o == 0x83 else u32(b, k + 2)
+                if v % 4 or not 0 < v <= 0x40:
+                    raise No
+                for _ in range(v // 4):
+                    ops.append(('PushImm', 0))
+                st.depth += v // 4
+                st.pushed += v // 4
+                return go(3 if o == 0x83 else 6, None)
             if r == 4:
                 # add esp, n: the locals gone (all else popped).
                 if sub == 0 and st.frame and not st.pushed and not st.saved and not st.cookie:
@@ -868,11 +884,20 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', sub, 0, 1, u32(b, k + 1), 0))
         wrote(0)
         return go(5, alu_flags(sub))
+    if o == 0x3C:
+        need(0)
+        ops.append(('CmpB', 0, 0, 0, 1, b[k + 1], 0))
+        return go(2, 'cmp')
     if o == 0x3D:
         need(0)
         ops.append(('Cmp', 0, 0, 0, 1, u32(b, k + 1), 0))
         st.lim = ('cmp', 0, u32(b, k + 1), k + 5)
         return go(5, 'cmp')
+    # test ah/ch/dh/bh, imm8
+    if o == 0xF6 and 0xC4 <= m <= 0xC7:
+        need(m - 0xC4)
+        ops.append(('TestHigh', m - 0xC4, b[k + 2]))
+        return go(3, 'logic')
     # test r/m, r (85); test r8, r8 (84, the same register); test r/m, imm (F7 /0, F6 /0 byte); test eax/al, imm (A9, A8)
     if o == 0x85 and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
@@ -910,6 +935,20 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], m & 7, 1, v, 0))
         wrote(m & 7)
         return go(ln, 'zs')
+    # shl/shr/sar r, cl (D3): flags not known after (none changed by 0)
+    if o == 0xD3 and m >> 6 == 3 and (m >> 3) & 7 in (4, 5, 7) and m & 7 in REGS:
+        need(m & 7)
+        need(1)
+        ops.append(('Alu', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], m & 7, 0, 1, 0))
+        wrote(m & 7)
+        return go(2, None)
+    # movzx r, r8 / r16 (al..bl, ax..bx)
+    if o == 0x0F and m in (0xB6, 0xB7) and b[k + 2] >> 6 == 3 and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] & 7 in (0, 1, 2, 3):
+        d, r = (b[k + 2] >> 3) & 7, b[k + 2] & 7
+        need(r)
+        ops.append(('Movzx', d, r, 8 if m == 0xB6 else 16))
+        wrote(d)
+        return go(3)
     # inc/dec r
     if 0x40 <= o <= 0x4F and (o & 7) in REGS:
         need(o & 7)
@@ -937,16 +976,24 @@ def step(at, b, k, st, nargs, size):
         reg, i = (m >> 3) & 7, m & 7
         # D8/DC (DA/DE integers) r/m: add, mul, com, comp, sub, subr, div, divr.
         ar = {0: 0, 1: 3, 4: 1, 5: 2, 6: 4, 7: 5}
+        if m >> 6 != 3 and o in (0xD9, 0xDD) and reg in (2, 3) and m & 7 == 4 and b[k + 2] == 0x24 and st.pushed < KEEP:
+            # fst/fstp [esp+d] into the words pushed (a call's argument):
+            # kind 7, the word d/4 from the top.
+            dd, ln = {0: (0, 2), 1: (s8(b, k + 3), 3), 2: (s32(b, k + 3), 6)}[m >> 6]
+            sz = 4 if o == 0xD9 else 8
+            if dd % 4 == 0 and 0 <= dd and dd + sz <= 4 * st.pushed:
+                ops.append(('FSt', 7, 0, dd // 4, sz, reg - 2))
+                return go(1 + ln)
         if m >> 6 != 3:
             (kind, x, y), ln = mem_at(k + 1)
             if kind not in (2, 4, 5, 6):
                 raise No
             mo = (kind, x, y)
-            code = {0xD8: 4, 0xDC: 8, 0xDA: 0x104}.get(o)
-            if code is not None and reg in ar:
-                ops.append(('FArith', ar[reg]) + mo + (code,))
-            elif code is not None and reg in (2, 3):
-                ops.append(('FCom',) + mo + (code, reg - 2))
+            fc = {0xD8: 4, 0xDC: 8, 0xDA: 0x104}.get(o)
+            if fc is not None and reg in ar:
+                ops.append(('FArith', ar[reg]) + mo + (fc,))
+            elif fc is not None and reg in (2, 3):
+                ops.append(('FCom',) + mo + (fc, reg - 2))
             elif o in (0xD9, 0xDD) and reg == 0:
                 ops.append(('FLd',) + mo + (4 if o == 0xD9 else 8,))
             elif o in (0xD9, 0xDD) and reg in (2, 3):
@@ -994,11 +1041,6 @@ def step(at, b, k, st, nargs, size):
         else:
             raise No
         return go(2)
-    # test ah/ch/dh/bh, imm8
-    if o == 0xF6 and 0xC4 <= m <= 0xC7:
-        need(m - 0xC4)
-        ops.append(('TestHigh', m - 0xC4, b[k + 2]))
-        return go(3, 'logic')
     # div/idiv r: EDX:EAX by r, EAX the quotient, EDX the remainder
     # (flags not known)
     if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (6, 7) and m & 7 in REGS:

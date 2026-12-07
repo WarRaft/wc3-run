@@ -73,7 +73,7 @@
 6f3a0420	25	53	pure-leaf	36	Pow2Capped16
 6f015c90	10	131	runtime-tree	12	Call_Chain
 6f28f370	10	130	runtime-tree	10	Call_Chain
-6f525180	4	320	tree	4	
+6f525180	4	320	tree	4	Call_Chain
 6f473330	10	125	runtime-tree	10	Call_Chain
 6f303580	9	138	runtime-tree	22	TSGrowableArray_Reallocate12
 6f3aa040	8	155	runtime-tree	0	
@@ -105,7 +105,7 @@
 6f02c590	16	53	pure-leaf	21	Pow2Capped12
 6f5fd5b0	13	65	pure-leaf	20	Call_Chain
 6f02df30	52	16	pure-tree	0	Class_Number
-6f796080	3	275	runtime-tree	3	
+6f796080	3	275	runtime-tree	3	Call_Chain
 6f2c95b0	6	135	runtime-tree	475	
 6f28a310	16	50	tree	0	Call_Chain
 6f25a760	4	199	runtime-tree	15	Call_Chain
@@ -113,7 +113,7 @@
 6f28fb50	6	128	runtime-tree	6	Call_Chain
 6f38f940	9	85	runtime-tree	46	Call_Chain
 6f46a030	4	190	runtime-tree	8	
-6f791070	2	380	runtime-tree	2	
+6f791070	2	380	runtime-tree	2	Call_Chain
 6f4ece60	4	187	runtime-tree	0	
 6f4e29b0	4	186	pure-leaf	0	
 6f51c290	3	248	runtime-tree	9	Call_Chain
@@ -165,7 +165,7 @@
 6f833a90	26	19	runtime-tree	0	Unwind@6f833a90,Unwind@6f833c70,Unwind@6f833ca0,Unwind@6f833cd0
 6f3dd6d0	10	49	runtime-tree	0	Call_Chain
 6f46e3d0	4	121	runtime-tree	17	Call_Chain
-6f160310	3	161	tree	0	
+6f160310	3	161	tree	0	Call_Chain
 6f001ae0	30	16	pure-tree	0	Class_Number
 6f2c93f0	5	96	runtime-tree	5	Call_Chain
 6f006b70	9	53	pure-leaf	12	Call_Chain
@@ -174,13 +174,13 @@
 6f01ff20	37	12	pure-tree	21	Ctor_BaseThenStores
 6f790750	3	148	runtime-tree	8	Call_Chain
 6f050df0	4	110	runtime-tree	11	
-6f043940	3	146	tree	0	
+6f043940	3	146	tree	0	Call_Chain
 6f414230	8	53	tree	0	Call_Chain
 6f0517b0	26	16	pure-tree	0	Class_Number
 6f7e92e0	52	8	runtime-tree	0	Unwind_Funclet
 6f4c6e00	6	69	pure-leaf	7	Call_Chain
 6f2901f0	3	137	runtime-tree	3	Call_Chain
-6f4e6330	2	201	runtime-tree	2	
+6f4e6330	2	201	runtime-tree	2	Call_Chain
 6f315100	5	80	runtime-tree	28	Call_Chain
 6f477f80	4	100	runtime-tree	10	
 6f4d3ae0	2	199	runtime-tree	8	Call_Chain
@@ -240,7 +240,7 @@
 6f4147e0	5	59	tree	0	Call_Chain
 6f72c560	2	147	runtime-tree	2	Call_Chain
 6f4184e0	2	146	runtime-tree	2	Call_Chain
-6f795ff0	3	97	runtime-tree	3	
+6f795ff0	3	97	runtime-tree	3	Call_Chain
 6f31d110	3	96	runtime-tree	3	Call_Chain
 6f491d20	5	57	tree	0	Call_Chain
 6f46b2d0	3	94	runtime-tree	3	Call_Chain
@@ -248,7 +248,7 @@
 6f082730	2	139	tree	4	Call_Chain
 6f176a10	12	23	runtime-tree	16	Frees_Fields
 6f668820	4	69	pure-leaf	4	
-6f525400	2	137	pure-leaf	3	
+6f525400	2	137	pure-leaf	3	Call_Chain
 6f0734a0	34	8	pure-leaf	2	Tiny_Const
 6f480550	2	135	runtime-tree	2	Call_Chain
 6f32f040	3	89	runtime-tree	5	Call_Chain
@@ -276,17 +276,17 @@
 6f289760	6	41	tree	0	Call_Chain
 6f5a2c10	3	82	runtime-tree	16	Call_Chain
 6f46cc80	4	61	runtime-tree	4	Call_Chain
-6f483e70	2	122	tree	2	
+6f483e70	2	122	tree	2	Call_Chain
 6f4915b0	2	121	runtime-tree	6	Call_Chain
 6f0b0ed0	15	16	pure-tree	0	Class_Number
 6f82f7e0	12	20	pure-tree	0	Unwind@6f82f7e0,Unwind@6f82fba0,Unwind@6f82fbd0,Unwind@6f82fc00
 6f4842e0	3	79	runtime-tree	9	Call_Chain
 6f5037a0	3	79	runtime-tree	15	
 6f4c46b0	2	118	pure-leaf	3	Call_Chain
-6f790fd0	2	118	runtime-tree	2	
+6f790fd0	2	118	runtime-tree	2	Call_Chain
 6f51c210	2	117	runtime-tree	2	Call_Chain
 6f7e9430	6	39	runtime-tree	0	Unwind@6f7e9430,Unwind@6f7e9510,Unwind@6f81b240,Unwind@6f8315b8
-6f081df0	2	116	tree	0	
+6f081df0	2	116	tree	0	Call_Chain
 6f46c630	4	58	runtime-tree	4	Call_Chain
 6f641e30	2	116	pure-leaf	2	
 6f68be60	2	116	runtime-tree	3	Call_Chain
@@ -311,7 +311,7 @@
 6f1926d0	2	103	pure-tree	4	Call_Chain
 6f503c10	2	103	runtime-tree	7	
 6f50fb50	2	103	runtime-tree	4	
-6f524e90	2	103	tree	2	
+6f524e90	2	103	tree	2	Call_Chain
 6f6096c0	2	103	tree	4	Call_Chain
 6f792bd0	2	103	runtime-tree	14	
 6f171140	4	51	tree	0	Call_Chain
@@ -336,11 +336,11 @@
 6f39e530	3	63	runtime-tree	0	Call_Chain
 6f00cb50	2	94	pure-tree	4	Call_Chain
 6f38f700	2	94	runtime-tree	6	Call_Chain
-6f525a40	4	47	tree	6	
+6f525a40	4	47	tree	6	Call_Chain
 6f7e9e88	17	11	pure-tree	0	Unwind_Funclet
 6f817410	11	17	pure-tree	0	Unwind_Funclet
 6f3962a0	6	31	runtime-tree	1	Call_Chain
-6f4e5ef0	2	93	runtime-tree	2	
+6f4e5ef0	2	93	runtime-tree	2	Call_Chain
 6f5154c0	3	62	runtime-tree	1	Call_Chain
 6f5385a0	5	37	runtime-tree	1	
 6f7d1960	2	92	pure-leaf	2	Call_Chain
@@ -373,7 +373,7 @@
 6f81c4ae	12	14	runtime-tree	0	Unwind_Funclet
 6f3018b0	2	83	pure-leaf	4	
 6f482f90	2	83	runtime-tree	2	Call_Chain
-6f4a83f0	2	83	runtime-tree	4	
+6f4a83f0	2	83	runtime-tree	4	Call_Chain
 6f74fc50	2	83	runtime-tree	2	Call_Chain
 6f2dde60	3	55	tree	0	SetTargetHeroes,SetSmartArtillery,Sleep
 6f467a50	3	55	pure-leaf	33	Call_Chain
@@ -399,11 +399,11 @@
 6f6ff070	2	75	runtime-tree	1	Call_Chain
 6f6ff680	2	75	runtime-tree	0	Call_Chain
 6f6ff710	2	75	runtime-tree	2	Call_Chain
-6f26ce30	2	74	pure-leaf	4	
+6f26ce30	2	74	pure-leaf	4	Call_Chain
 6f3a3e30	3	49	runtime-tree	1	Frees_Fields
 6f47d9a0	3	49	runtime-tree	0	Call_Chain
 6f750290	2	73	runtime-tree	0	Call_Chain
-6f01fe80	2	72	tree	4	
+6f01fe80	2	72	tree	4	Call_Chain
 6f0f2c10	4	36	pure-leaf	14	Call_Chain
 6f10b300	9	16	pure-tree	0	Class_Number
 6f441260	3	48	runtime-tree	0	
@@ -411,7 +411,7 @@
 6f7e9af0	18	8	runtime-tree	0	Unwind_Funclet
 6f800a48	13	11	pure-tree	0	Unwind_Funclet
 6f84e830	3	47	tree	0	
-6f00c2b0	2	70	pure-leaf	10	
+6f00c2b0	2	70	pure-leaf	10	Call_Chain
 6f3da440	2	70	runtime-tree	0	
 6f81c4d8	10	14	runtime-tree	0	Unwind_Funclet
 6f086280	3	46	pure-leaf	4	Call_Chain
@@ -429,8 +429,8 @@
 6f271770	6	22	tree	16	Call_Chain
 6f4ec9c0	3	44	runtime-tree	0	Call_Chain
 6f753100	2	66	runtime-tree	9	Call_Chain
-6f4e8680	5	26	pure-tree	76	
-6f38b660	3	43	pure-leaf	3	
+6f4e8680	5	26	pure-tree	76	Call_Chain
+6f38b660	3	43	pure-leaf	3	Call_Chain
 6f502810	3	43	runtime-tree	0	Call_Chain
 6f288c70	4	32	tree	0	Call_Chain
 6f621ca0	2	64	runtime-tree	0	Call_Chain
@@ -447,7 +447,7 @@
 6f81cfb1	7	17	pure-tree	0	Unwind_Funclet
 6f82f531	7	17	pure-tree	0	Unwind_Funclet
 6f2cc6a0	2	59	runtime-tree	0	Frees_Deleting
-6f302a30	2	59	pure-tree	4	
+6f302a30	2	59	pure-tree	4	Call_Chain
 6f414a70	2	59	tree	0	Call_Chain
 6f5485a0	2	59	runtime-tree	0	Frees_Deleting
 6f548710	2	59	runtime-tree	0	Frees_Deleting
@@ -527,7 +527,7 @@
 6f519830	2	45	runtime-tree	6	Call_Chain
 6f519870	2	45	runtime-tree	3	Call_Chain
 6f51b1b0	2	45	pure-tree	3	Call_Chain
-6f5250a0	2	45	tree	2	
+6f5250a0	2	45	tree	2	Call_Chain
 6f00e0c0	4	22	runtime-tree	21	Call_Chain
 6f022190	2	44	pure-tree	5	Call_Chain
 6f0224d0	2	44	pure-tree	3	Call_Chain
@@ -547,7 +547,7 @@
 6f819271	6	14	pure-tree	0	Unwind_Funclet
 6f287f20	2	41	tree	0	Call_Chain
 6f511b10	2	41	pure-tree	2	Call_Chain
-6f426d90	3	27	pure-tree	3	
+6f426d90	3	27	pure-tree	3	Call_Chain
 6f51dde0	3	27	runtime-tree	3	Call_Chain
 6f51de00	3	27	runtime-tree	3	Call_Chain
 6f51dec0	3	27	runtime-tree	3	Call_Chain
@@ -576,7 +576,7 @@
 6f005da0	5	15	runtime-tree	12	Call_Chain
 6f005e60	3	25	runtime-tree	21	Call_Chain
 6f3b8840	3	25	tree	0	Ctor_BaseThenStores
-6f144b20	2	37	pure-leaf	2	
+6f144b20	2	37	pure-leaf	2	Call_Chain
 6f3184d0	2	37	tree	0	Call_Chain
 6f0b0e70	6	12	pure-leaf	0	Tiny_BitFieldNot
 6f38b140	2	36	tree	4	Call_Chain
@@ -595,7 +595,7 @@
 6f5921b0	3	23	runtime-tree	7	Frees_Fields
 6f29d2f0	2	34	tree	101	Call_Chain
 6f4776b0	2	34	leaf	2	Call_Chain
-6f525aa0	2	34	pure-tree	2	
+6f525aa0	2	34	pure-tree	2	Call_Chain
 6f73f950	2	34	pure-tree	3	
 6f822928	4	17	pure-tree	0	Unwind_Funclet
 6f28b0f0	6	11	tree	0	Call_Chain
@@ -610,7 +610,7 @@
 6f0a3000	4	16	pure-tree	0	Class_Number
 6f0a6270	4	16	pure-tree	0	Class_Number
 6f0a6b20	4	16	pure-tree	0	Class_Number
-6f301ac0	2	32	pure-tree	0	
+6f301ac0	2	32	pure-tree	0	Call_Chain
 6f3159e0	4	16	pure-leaf	8	Call_Chain
 6f31d2c0	2	32	pure-leaf	0	Call_Chain
 6f65de50	3	21	pure-tree	0	Call_Chain
@@ -625,14 +625,14 @@
 6f4626c0	2	30	pure-leaf	0	Call_Chain
 6f0252d0	2	29	pure-leaf	0	Call_Chain
 6f26bf70	2	29	pure-leaf	2	
-6f511b40	2	29	pure-tree	2	
+6f511b40	2	29	pure-tree	2	Call_Chain
 6f833840	2	29	pure-tree	0	Unwind@6f833840,Unwind@6f8338b0
 6f84c8c0	2	29	pure-tree	0	Unwind@6f84c8c0,Unwind@6f84cc40
 6f6dad10	3	19	runtime-tree	12	Call_Chain
 6f08bb60	2	28	tree	0	Call_Chain
 6f269620	7	8	tree	0	Call_Chain
 6f459160	2	28	runtime-tree	2	Call_Chain
-6f4d8460	2	28	pure-tree	0	
+6f4d8460	2	28	pure-tree	0	Call_Chain
 6f6108a0	2	28	pure-tree	1	
 6f6c5cb0	2	28	runtime-tree	5	Call_Chain
 6f743910	2	28	pure-tree	2	Call_Chain
@@ -696,7 +696,7 @@
 6f836cbb	4	11	pure-tree	0	Unwind_Funclet
 6f83b0d0	4	11	runtime-tree	0	Unwind_Funclet
 6f849f20	4	11	runtime-tree	0	Unwind_Funclet
-6f4c6540	2	21	pure-leaf	3	
+6f4c6540	2	21	pure-leaf	3	Call_Chain
 6f81c510	3	14	runtime-tree	0	Unwind_Funclet
 6f81c51e	3	14	runtime-tree	0	Unwind_Funclet
 6f81c564	3	14	runtime-tree	0	Unwind_Funclet
@@ -717,8 +717,8 @@
 6f26ec00	2	18	tree	8	Call_Chain
 6f519980	3	12	pure-leaf	3	Call_Chain
 6f78f3a0	2	18	pure-leaf	10	Call_Chain
-6f33daa0	2	17	pure-leaf	6	
-6f4d7b90	2	17	pure-leaf	0	
+6f33daa0	2	17	pure-leaf	6	Call_Chain
+6f4d7b90	2	17	pure-leaf	0	Call_Chain
 6f8165e0	2	17	pure-tree	0	Unwind_Funclet
 6f81fe68	2	17	pure-tree	0	Unwind_Funclet
 6f820b40	2	17	pure-tree	0	Unwind_Funclet
@@ -798,8 +798,8 @@
 6f0e4bb0	2	13	pure-leaf	2	Call_Chain,Tiny_Setter
 6f267270	2	13	pure-leaf	1	Tiny_Setter
 6f335d20	2	13	leaf	3	Call_Chain
-6f4f1f00	2	13	pure-leaf	5	
-6f4f1f10	2	13	pure-leaf	4	
+6f4f1f00	2	13	pure-leaf	5	Call_Chain
+6f4f1f10	2	13	pure-leaf	4	Call_Chain
 6f524ce0	2	13	pure-leaf	18	Call_Chain
 6f5bd320	2	13	pure-tree	14	Call_Chain
 6f631290	2	13	leaf	4	Call_Chain
@@ -913,7 +913,7 @@
 6f050eb0	25	71	open	161	Call_Chain
 6f0439e0	34	51	open	125	Call_Chain
 6f1039f0	3	577	open	0	Call_Chain
-6f0aab90	3	573	open	0	
+6f0aab90	3	573	open	0	Call_Chain
 6f300210	156	11	open	0	Call_Chain
 6f3a84a0	6	274	open	42	
 6f1037c0	3	546	open	0	Call_Chain
@@ -923,12 +923,12 @@
 6f0c2780	12	117	open	12	Call_Chain
 6f694800	6	232	open	6	Call_Chain
 6f7eba40	172	8	open	0	Unwind_Funclet
-6f0f38c0	4	340	open	0	
+6f0f38c0	4	340	open	0	Call_Chain
 6f796490	4	338	open	16	
 6f6897c0	13	103	open	16	Call_Chain
 6f03e170	27	49	open	0	
 6f4e2c00	4	327	open	0	
-6f035390	4	326	open	14	
+6f035390	4	326	open	14	Call_Chain
 6f474220	28	46	open	43	Call_Chain
 6f0744f0	11	117	open	11	Call_Chain
 6f2afa20	10	128	open	8	Call_Chain
@@ -970,7 +970,7 @@
 6f655380	4	242	open	2	
 6f795350	4	241	open	11	
 6f2d9350	12	79	open	12	Call_Chain
-6f55b7f0	4	235	open	0	
+6f55b7f0	4	235	open	0	Call_Chain
 6f696cb0	5	185	open	5	
 6f109970	2	462	open	0	Call_Chain
 6f7e9c78	115	8	open	0	Unwind_Funclet
@@ -994,7 +994,7 @@
 6f102e10	2	390	open	0	Call_Chain
 6f55c2d0	10	78	open	0	Call_Chain
 6f0d84e0	6	129	open	6	Call_Chain
-6f46e520	4	193	open	4	
+6f46e520	4	193	open	4	Call_Chain
 6f25aa40	6	128	open	6	
 6f03edd0	11	68	open	17	Call_Chain
 6f1839c0	2	374	open	0	Call_Chain
@@ -1015,10 +1015,10 @@
 6f05fbc0	8	86	open	4	Call_Chain
 6f2c42d0	2	344	open	0	
 6f0316d0	14	49	open	17	
-6f18a930	2	342	open	0	
+6f18a930	2	342	open	0	Call_Chain
 6f056d90	3	227	open	0	
 6f0bae90	5	136	open	10	
-6f5de3b0	2	336	open	0	
+6f5de3b0	2	336	open	0	Call_Chain
 6f64dc40	10	67	open	0	Call_Chain
 6f6d3da0	3	223	open	3	
 6f3b3270	35	19	open	0	AddItemToAllStock,AddUnitToAllStock,LoadPlayerHandle,LoadWidgetHandle
@@ -1164,7 +1164,7 @@
 6f7e96ba	51	8	open	0	Unwind_Funclet
 6f7e9228	37	11	open	0	Unwind_Funclet
 6f14b4c0	2	203	open	1	
-6f557be0	2	203	open	0	
+6f557be0	2	203	open	0	Call_Chain
 6f0be4c0	5	81	open	0	Call_Chain
 6f64dab0	6	67	open	0	Call_Chain
 6f64db50	6	67	open	0	Call_Chain
@@ -1198,7 +1198,7 @@
 6f1cad10	2	187	open	0	Call_Chain
 6f4c3120	2	187	open	6	
 6f674f70	2	187	open	2	Call_Chain
-6f14beb0	2	186	open	0	
+6f14beb0	2	186	open	0	Call_Chain
 6f1c9d80	4	93	open	0	Call_Chain
 6f288da0	12	31	open	0	Call_Chain
 6f402a80	12	31	open	12	Call_Chain
@@ -1254,14 +1254,14 @@
 6f6a55f0	5	65	open	0	
 6f100190	2	162	open	5	Call_Chain
 6f2619f0	2	162	open	6	
-6f46e370	4	81	open	8	
+6f46e370	4	81	open	8	Call_Chain
 6f689830	3	108	open	3	Call_Chain
 6f6903a0	18	18	open	0	
 6f0be2c0	3	107	open	3	Call_Chain
 6f3a60e0	4	80	open	11	Call_Chain
 6f4c2270	4	80	open	1313	Call_Chain
 6f7e94a3	29	11	open	0	Unwind_Funclet
-6f0302b0	2	159	open	4	
+6f0302b0	2	159	open	4	Call_Chain
 6f0b60f0	3	106	open	6	
 6f3ae370	2	159	open	4	Call_Chain
 6f582690	3	106	open	3	Call_Chain
@@ -1292,19 +1292,19 @@
 6f044190	8	37	open	0	Call_Chain
 6f1dce70	2	148	open	0	
 6f25bea0	2	148	open	7	
-6f339e60	2	148	open	5	
+6f339e60	2	148	open	5	Call_Chain
 6f43f290	5	59	open	0	Call_Chain
 6f3c6630	3	98	open	0	SetHeroStr,SetHeroAgi,SetHeroInt
 6f4d1860	3	98	open	7	Call_Chain
 6f773c20	6	49	open	0	Call_Chain
-6f081180	2	146	open	0	
+6f081180	2	146	open	0	Call_Chain
 6f03e660	10	29	open	0	Call_Chain
 6f497d90	2	145	open	2	Call_Chain
 6f497e30	2	145	open	2	Call_Chain
 6f503700	2	145	open	5	
 6f05dc70	3	96	open	11	Call_Chain
 6f1caff0	2	144	open	0	Call_Chain
-6f339dd0	2	143	open	6	
+6f339dd0	2	143	open	6	Call_Chain
 6f40fd30	5	57	open	34	Call_Chain
 6f0fa860	4	71	open	0	Call_Chain
 6f104910	2	142	open	2	Call_Chain
@@ -1316,13 +1316,13 @@
 6f1cd6e0	2	140	open	2	Call_Chain
 6f2862a0	4	70	open	37	Call_Chain
 6f497ed0	2	140	open	2	
-6f557bc0	9	31	open	0	
+6f557bc0	9	31	open	0	Call_Chain
 6f1a2fd0	2	139	open	5	Call_Chain
 6f25bd80	2	139	open	8	Call_Chain
 6f055050	12	23	open	3	Call_Chain
 6f36c810	2	138	open	3	Call_Chain
 6f58aab0	2	138	open	2	Call_Chain
-6f5e52b0	3	92	open	0	
+6f5e52b0	3	92	open	0	Call_Chain
 6f63cd50	4	69	open	4	Call_Chain
 6f6d8d60	2	138	open	4	
 6f3c92d0	5	55	open	0	WaygateActivate,RemoveItemFromStock,RemoveUnitFromStock,SetItemTypeSlots
@@ -1365,9 +1365,9 @@
 6f1bcee0	2	130	open	0	Call_Chain
 6f2c7a60	10	26	open	12	Call_Chain
 6f3ef3c0	2	130	open	2	Call_Chain
-6f048c60	6	43	open	7	
+6f048c60	6	43	open	7	Call_Chain
 6f05d0e0	3	86	open	4	Call_Chain
-6f09ced0	2	129	open	0	
+6f09ced0	2	129	open	0	Call_Chain
 6f0fc000	2	129	open	2	Call_Chain
 6f0fc090	2	129	open	2	Call_Chain
 6f3c6bd0	2	129	open	0	UnitAddIndicator,AddIndicator
@@ -1435,7 +1435,7 @@
 6f0adf60	6	39	open	0	Ctor_BaseThenStores
 6f339d50	2	117	open	5	Call_Chain
 6f1a31b0	2	116	open	4	
-6f5e6480	2	116	open	0	
+6f5e6480	2	116	open	0	Call_Chain
 6f289820	7	33	open	0	Call_Chain
 6f3c1400	11	21	open	0	PauseTimer,ResumeTimer,TriggerClearConditions,TriggerClearActions
 6f582640	3	77	open	3	
@@ -1455,7 +1455,7 @@
 6f03f0a0	5	45	open	0	Call_Chain
 6f0893d0	3	75	open	3	Call_Chain
 6f2adde0	3	75	open	12	
-6f0d38b0	2	112	open	0	
+6f0d38b0	2	112	open	0	Call_Chain
 6f11b6a0	2	112	open	0	Call_Chain
 6f68b9c0	2	112	open	4	
 6f68baa0	2	112	open	3	
@@ -1540,11 +1540,11 @@
 6f05cee0	2	99	open	2	Call_Chain
 6f1ce120	2	99	open	0	Call_Chain
 6f250170	2	99	open	2	Call_Chain
-6f7a2af0	3	66	open	5	
+6f7a2af0	3	66	open	5	Call_Chain
 6f81e5d4	18	11	open	0	Unwind_Funclet
 6f05eba0	2	98	open	2	Ctor_BaseThenStores
 6f10f8d0	2	98	open	3	Call_Chain
-6f14bf70	2	98	open	0	
+6f14bf70	2	98	open	0	Call_Chain
 6f254e50	2	98	open	0	Call_Chain
 6f339440	2	98	open	2	Call_Chain
 6f355960	2	98	open	2	Call_Chain
@@ -1616,14 +1616,14 @@
 6f7f4302	13	14	open	0	Unwind_Funclet
 6f7f94b8	13	14	open	0	Unwind_Funclet
 6f05f5a0	2	90	open	3	Call_Chain
-6f1182a0	2	90	open	0	
+6f1182a0	2	90	open	0	Call_Chain
 6f281690	2	90	open	28	Call_Chain
 6f2ddda0	2	90	open	0	RemoveInjuries,RemoveSiege
 6f3c9940	3	60	open	0	IsLocationVisibleToPlayer,IsLocationFoggedToPlayer,IsLocationMaskedToPlayer
 6f3c9f60	5	36	open	0	DialogSetMessage,LeaderboardSetLabel,MultiboardSetTitleText,MultiboardSetItemValue
 6f47faf0	2	90	open	4	Call_Chain
 6f2548a0	2	89	open	0	
-6f314980	2	89	open	0	
+6f314980	2	89	open	0	Call_Chain
 6f4deab0	2	89	open	5	Call_Chain
 6f08ddf0	2	88	open	0	Call_Chain
 6f2808e0	2	88	open	2	
@@ -1653,15 +1653,15 @@
 6f1e7d80	2	86	open	0	
 6f28a060	4	43	open	0	Call_Chain
 6f3c29a0	2	86	open	0	GetTransportUnit,GetLoadedUnit
-6f593ba0	2	86	open	2	
-6f593d00	2	86	open	2	
+6f593ba0	2	86	open	2	Call_Chain
+6f593d00	2	86	open	2	Call_Chain
 6f6904f0	2	86	open	0	
 6f04e230	2	85	open	0	Call_Chain
 6f0fe430	2	85	open	0	Call_Chain
 6f32a280	5	34	open	0	Call_Chain
 6f3a3430	5	34	open	14	Call_Chain
 6f52d600	2	85	open	0	Call_Chain
-6f5f0bc0	2	85	open	58	
+6f5f0bc0	2	85	open	58	Call_Chain
 6f684e90	2	85	open	4	Call_Chain
 6f69a960	2	85	open	0	
 6f02c7b0	4	42	open	138	Call_Chain
@@ -1723,7 +1723,7 @@
 6f0f6df0	5	31	open	0	Call_Chain
 6f3c4870	5	31	open	0	DestructableRestoreLife,UnitPoolAddUnitType,ItemPoolAddItemType,MultiboardSetItemStyle
 6f404910	5	31	open	5	Call_Chain
-6f10ec90	2	77	open	0	
+6f10ec90	2	77	open	0	Call_Chain
 6f337c20	2	77	open	2	Call_Chain
 6f3a2250	2	77	open	2	Call_Chain
 6f78cd00	2	77	open	2	Call_Chain
@@ -1744,7 +1744,7 @@
 6f08e9d0	2	76	open	0	
 6f100020	2	76	open	2	Ctor_BaseThenStores
 6f1423e0	2	76	open	2	Ctor_BaseThenStores
-6f314930	2	76	open	4	
+6f314930	2	76	open	4	Call_Chain
 6f3ca0a0	2	76	open	0	StoreInteger,StoreReal
 6f3cc5b0	2	76	open	0	LeaderboardSetItemLabelColor,LeaderboardSetItemValueColor
 6f3e6520	2	76	open	2	Call_Chain
@@ -1758,7 +1758,7 @@
 6f113460	3	50	open	0	Call_Chain
 6f1420b0	2	75	open	0	Call_Chain
 6f145420	2	75	open	0	Call_Chain
-6f146610	2	75	open	0	
+6f146610	2	75	open	0	Call_Chain
 6f2bd010	5	30	open	6	Call_Chain
 6f6515b0	3	50	open	5	Call_Chain
 6f053ea0	4	37	open	0	Call_Chain
@@ -1931,7 +1931,7 @@
 6f5f0d00	2	60	open	1	Call_Chain
 6f6ede80	2	60	open	2	Call_Chain
 6f7eccb0	15	8	open	0	Unwind_Funclet
-6f277a40	2	59	open	4	
+6f277a40	2	59	open	4	Call_Chain
 6f2b9b60	2	59	open	4	Call_Chain
 6f3c16b0	2	59	open	0	IsLocationInRegion,AddSpecialEffectLoc
 6f027960	3	39	open	0	Call_Chain
@@ -2076,7 +2076,7 @@
 6f40fad0	4	25	open	7	Call_Chain
 6f5b9500	4	25	open	4	Call_Chain
 6f5fa970	4	25	open	134	Call_Chain
-6f60cf70	2	50	open	0	
+6f60cf70	2	50	open	0	Call_Chain
 6f653a70	2	50	open	2	Call_Chain
 6f6c5b30	2	50	open	2	Call_Chain
 6f07c9b0	3	33	open	0	Call_Chain
@@ -2152,8 +2152,8 @@
 6f3b4d60	2	46	open	0	GetCameraTargetPositionZ,GetCameraEyePositionZ
 6f445050	2	46	open	3	Call_Chain
 6f4c2be0	2	46	open	176	Call_Chain
-6f593c00	2	46	open	2	
-6f593d60	2	46	open	2	
+6f593c00	2	46	open	2	Call_Chain
+6f593d60	2	46	open	2	Call_Chain
 6f5f0b90	2	46	open	47	Call_Chain
 6f55fa90	7	13	open	9	Call_Chain
 6f05f7c0	3	30	open	0	Call_Chain
@@ -2161,7 +2161,7 @@
 6f0ae010	5	18	open	0	Call_Chain
 6f1f4b70	2	45	open	0	Ctor_BaseThenStores
 6f24f190	6	15	open	8	Call_Chain
-6f3149e0	2	45	open	3	
+6f3149e0	2	45	open	3	Call_Chain
 6f58abd0	2	45	open	0	Call_Chain
 6f58aff0	2	45	open	0	Call_Chain
 6f59a1f0	2	45	open	0	Call_Chain
@@ -2290,7 +2290,7 @@
 6f1114b0	2	35	open	0	Call_Chain
 6f1432f0	2	35	open	0	Call_Chain
 6f1a21e0	2	35	open	0	Call_Chain
-6f3026e0	2	35	open	13	
+6f3026e0	2	35	open	13	Call_Chain
 6f322980	2	35	open	0	Call_Chain
 6f3928f0	5	14	open	5	Call_Chain
 6f3b46b0	2	35	open	0	ResetToGameCamera,CameraSetSmoothingFactor
@@ -2342,7 +2342,7 @@
 6f1bd140	2	32	open	0	Call_Chain
 6f25c250	2	32	open	2	Call_Chain
 6f2d96d0	2	32	open	2	Call_Chain
-6f30a790	4	16	open	6	
+6f30a790	4	16	open	6	Call_Chain
 6f3d9c60	2	32	open	0	Call_Chain
 6f651310	2	32	open	3	Call_Chain
 6f6516b0	4	16	open	5	Call_Chain
@@ -2463,7 +2463,7 @@
 6f53e760	2	26	open	5	Call_Chain
 6f652620	2	26	open	2	Call_Chain
 6f664990	2	26	open	0	Call_Chain
-6f778fe0	2	26	open	0	
+6f778fe0	2	26	open	0	Call_Chain
 6f068930	3	17	open	0	Call_Chain
 6f251a60	3	17	open	6	Call_Chain
 6f3b3be0	3	17	open	0	ForceQuestDialogUpdate,EndCinematicScene,ClearTextMessages
@@ -2473,7 +2473,7 @@
 6f6f0ed0	3	17	open	4	Call_Chain
 6f6f2bf0	3	17	open	3	Call_Chain
 6f6f4350	3	17	open	3	Call_Chain
-6f00d9a0	2	25	open	12	
+6f00d9a0	2	25	open	12	Call_Chain
 6f05ce60	2	25	open	0	Ctor_BaseThenStores
 6f0656a0	2	25	open	0	Call_Chain
 6f0754e0	2	25	open	24	Call_Chain
@@ -2490,7 +2490,7 @@
 6f7eb198	2	25	open	0	Unwind@6f7eb198,Unwind@6f801520
 6f81d730	2	25	open	0	Unwind@6f81d730,Unwind@6f81d770
 6f82f899	2	25	open	0	Unwind@6f82f899,Unwind@6f82f8e9
-6f00f770	2	24	open	2	
+6f00f770	2	24	open	2	Call_Chain
 6f021b90	2	24	open	4	Call_Chain
 6f0228f0	2	24	open	0	Call_Chain
 6f03e880	4	12	open	10	Call_Chain
@@ -2511,7 +2511,7 @@
 6f83d7a3	2	24	open	0	Unwind@6f83d7a3,Unwind@6f83d7f3
 6f83f854	2	24	open	0	Unwind@6f83f854,Unwind@6f83f904
 6f83f86c	2	24	open	0	Unwind@6f83f86c,Unwind@6f83f91c
-6f00e090	2	23	open	2	
+6f00e090	2	23	open	2	Call_Chain
 6f1fbe00	2	23	open	0	Call_Chain
 6f271f10	2	23	open	6	Call_Chain
 6f337220	2	23	open	6	Call_Chain

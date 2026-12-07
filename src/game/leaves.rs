@@ -536,9 +536,28 @@ leaf!(check_or_284, 0x6F2F_3220, 0x5EED_2017, Conv::This, 0, |rng, _| [rng.next(
     wr(b + 0x26C, 1);
     a[0]
 });
-leaf!(check_fourcc_text_trim, 0x6F4C_3F80, 0x5EED_2018, Conv::Fast, 2, |rng, _| {
-    let v: u32 = (0..4).fold(0, |v, _| v << 8 | if rng.next() % 3 == 0 { 0 } else { rng.next() & 0xFF });
-    [v, 0x80 + rng.next() % 8, 0]
+leaf!(check_fourcc_text_trim, 0x6F4C_3F80, 0x5EED_2018, Conv::Fast, 2, |rng, base| {
+    // The text's words not a pointer into the check's pages (moved back
+    // when compared): drawn again till none is.
+    loop {
+        let v: u32 = (0..4).fold(0, |v, _| v << 8 | if rng.next() % 3 == 0 { 0 } else { rng.next() & 0xFF });
+        let o = rng.next() % 8;
+        let mut text = [0u8; 16];
+        let mut n = 0;
+        for sh in [24, 16, 8, 0] {
+            let b = (v >> sh) as u8;
+            if b != 0 || n != 0 {
+                text[o as usize + n] = b;
+                n += 1;
+            }
+        }
+        if text.chunks(4).all(|w| {
+            let w = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+            super::stpl::away(w, base) == w
+        }) {
+            break [v, 0x80 + o, 0];
+        }
+    }
 }, |_, a| fourcc_text_trim(a[0], a[1]));
 leaf!(check_current, 0x6F3D_F380, 0x5EED_2019, Conv::This, 0, |rng, base| {
     wr(base + 4, rng.next() % 0x20);

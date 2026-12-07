@@ -160,6 +160,7 @@ pub enum Op {
     /// `fcom`/`fucom` `st(i)`, `fcompp`: ST0 with ST(i), then the pops.
     FComSt(u32, u32),
     /// `ftst`
+    #[allow(dead_code)]
     FTst,
     /// `fxch st(i)`
     FXch(u32),
@@ -173,6 +174,8 @@ pub enum Op {
     FStcw(u32, u32, u32),
     /// `test ah/ch/dh/bh, c` (the register's second byte)
     TestHigh(u32, u32),
+    /// `movzx r, s8/s16` (bits 8 or 16 of s; no flags)
+    Movzx(u32, u32, u32),
     /// `[rep] movsd` (4) / `movsb` (1): ESI to EDI, ECX times with rep
     /// (forward: the direction flag clear).
     Movs(u32, u32),
@@ -298,7 +301,8 @@ impl Flags {
             4 => s,
             6 => s != o,
             7 => z || s != o,
-            _ => unreachable!("parity"),
+            // Parity: of the result's low byte, an even count of ones.
+            _ => (res & 0xFF).count_ones() % 2 == 0,
         };
         v != (cc & 1 == 1)
     }
@@ -478,6 +482,21 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                         let b = f.get(s);
                         fpu::arith_with(f, o, d, b, pop != 0);
                     }
+                    Op::FSt(7, _, y, c, pop) => {
+                        // Into the words pushed (y from the top).
+                        let v = f.get(0);
+                        let i = pushed.len() - 1 - y as usize;
+                        if c == 4 {
+                            pushed[i] = f.to_f32(v);
+                        } else {
+                            let b = if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() };
+                            pushed[i] = b as u32;
+                            pushed[i - 1] = (b >> 32) as u32;
+                        }
+                        if pop != 0 {
+                            f.pop();
+                        }
+                    }
                     Op::FSt(k, x, y, c, pop) => {
                         let a = at(&r, k, x, y);
                         let v = f.get(0);
@@ -527,6 +546,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     return (0, 0);
                 }
             }
+            Op::Movzx(d, s, bits) => r[d as usize] = r[s as usize] & ((1u32 << bits) - 1),
             Op::TestHigh(s, c) => {
                 let a = r[s as usize] >> 8 & 0xFF;
                 fl = Flags { a, b: c, res: a & c, by: By::Other, byte: true };
@@ -768,7 +788,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }
@@ -936,7 +956,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     let mut untried = 0;
     let from = std::env::var("WC3RUN_CHECK_FROM").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
     for &(at, n, pop, ops) in sites {
-        if at < from {
+        if at < from || !runs(ops) {
             continue;
         }
         log::trace!("{at:#x}");
@@ -977,7 +997,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         jump[13..17].copy_from_slice(&(slots + 4).to_le_bytes());
         jump[17..19].copy_from_slice(&[0xFF, 0x25]);
         jump[19..23].copy_from_slice(&slots.to_le_bytes());
-        let mut kept = Vec::new();
+        let mut kept: Vec<(u32, [u8; 5])> = Vec::new();
         let mut imports: Vec<(u32, u32)> = Vec::new();
         for op in ops {
             let (f, pop) = match *op {
@@ -996,7 +1016,16 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 })
                 .max()
                 .unwrap_or(0);
-            let t = stand(cpu, kept.len() + 1, f, pop, most)?;
+            let t = match stand(cpu, kept.len() + 1, f, pop, most) {
+                Ok(t) => t,
+                Err(e) => {
+                    // The functions patched so far put back first.
+                    for (f, k5) in kept.into_iter().rev() {
+                        unsafe { mem::write(f, &k5) };
+                    }
+                    return Err(e);
+                }
+            };
             let mut j = [0xE9, 0, 0, 0, 0];
             j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
             let mut k5 = [0u8; 5];
@@ -1013,7 +1042,18 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 continue;
             }
             let most = ops.iter().filter_map(|o| if let Op::CallImport(h, k, _) = *o && h == g { Some(k & !KEEP) } else { None }).max().unwrap_or(0);
-            let t = stand(cpu, kept.len() + imports.len() + 1, g, pop, most)?;
+            let t = match stand(cpu, kept.len() + imports.len() + 1, g, pop, most) {
+                Ok(t) => t,
+                Err(e) => {
+                    for (g, v) in imports.into_iter().rev() {
+                        wr(g, v);
+                    }
+                    for (f, k5) in kept.into_iter().rev() {
+                        unsafe { mem::write(f, &k5) };
+                    }
+                    return Err(e);
+                }
+            };
             imports.push((g, rd(g)));
             wr(g, t);
         }
@@ -1110,7 +1150,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             CALL_OPS.with_borrow_mut(Vec::clear);
             METHODS.with_borrow_mut(Vec::clear);
             METHOD_AT.set(0);
+            // The x87 as it was before each run, compared after.
+            let fpu0 = crate::cpu::emu::state().map(|s| s.fpu.clone());
             let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
+            let fo = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
+            if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
+                s.fpu = f.clone();
+            }
             RECORD.set(false);
             PROBE.set(false);
             let mut ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
@@ -1129,6 +1175,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             METHOD_AT.set(0);
             log::trace!("{at:#x}: the original");
             let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
+            let ft = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
+            if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
+                s.fpu = f.clone();
+            }
             let mut theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             let (tm, tg) = after();
             // Each call's own arguments (a stand-in notes the most its
@@ -1144,6 +1194,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             }
             if t != o || theirs != ours {
                 r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
+                break;
+            }
+            if ft != fo {
+                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the x87 (TOP, empty, status, control, registers) the original {ft:x?}, ours {fo:x?}"));
                 break;
             }
             if tg != og {
@@ -1176,9 +1230,41 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     Ok(total)
 }
 
+/// Whether a site's ops use the x87: run on the emulator's FPU, so only
+/// there (not on compat32).
+fn x87(ops: &[Op]) -> bool {
+    ops.iter().any(|o| {
+        matches!(
+            o,
+            Op::FLd(..)
+                | Op::FILd(..)
+                | Op::FLdSt(_)
+                | Op::FConst(_)
+                | Op::FArith(..)
+                | Op::FArithSt(..)
+                | Op::FSt(..)
+                | Op::FISt(..)
+                | Op::FStSt(..)
+                | Op::FCom(..)
+                | Op::FComSt(..)
+                | Op::FTst
+                | Op::FXch(_)
+                | Op::FChs(_)
+                | Op::FStsw
+                | Op::FLdcw(..)
+                | Op::FStcw(..)
+        )
+    })
+}
+
+/// A site this backend runs: an x87 one on the emulator only.
+fn runs(ops: &[Op]) -> bool {
+    !x87(ops) || crate::cpu::emulated()
+}
+
 pub fn all() -> Vec<Replacement> {
-    let mut v: Vec<Replacement> = SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect();
-    v.extend(super::call_chains_sites::SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: Some(check_chains), eax: false }));
+    let mut v: Vec<Replacement> = SITES.iter().filter(|s| runs(s.3)).map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect();
+    v.extend(super::call_chains_sites::SITES.iter().filter(|s| runs(s.3)).map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: Some(check_chains), eax: false }));
     // WC3RUN_DESYNC: the function its probe is in (the turn's checksum
     // computed there) left the original's.
     if std::env::var_os("WC3RUN_DESYNC").is_some() {

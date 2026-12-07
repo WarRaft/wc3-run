@@ -43,7 +43,7 @@ pub(super) const RETURN: u32 = 0x1000_0000;
 /// The thunks' addresses: `THUNK_SIZE` bytes each (`int3`s, never run).
 pub(super) const THUNKS: u32 = 0x1001_0000;
 pub(super) const THUNK_SIZE: u32 = 16;
-pub(super) const THUNKS_SIZE: u32 = 0x10_0000;
+pub(super) const THUNKS_SIZE: u32 = 0x40_0000;
 
 /// The thunks' handlers and what they pop (made once, kept for good:
 /// each thread reads its own copy of the list, no lock per call).

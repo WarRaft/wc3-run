@@ -147,7 +147,7 @@ const THUNK: u32 = 0x80; // 64-bit: jump to thunk64
 /// EAX kept in the TEB's ArbitraryUserPointer); mov eax, fs:[0x18]; jmp
 /// far CS64:THUNK.
 const THUNK_SIZE: u32 = 32;
-const THUNKS_SIZE: u32 = 0x10_0000;
+const THUNKS_SIZE: u32 = 0x40_0000;
 
 static STUBS: std::sync::OnceLock<(u32, u32)> = std::sync::OnceLock::new();
 static THUNKS: Mutex<Vec<(Handler, u16)>> = Mutex::new(Vec::new());

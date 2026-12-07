@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-926 JASS natives, and Call_Chain, 42989 other functions not taken by an
+993 JASS natives, and Call_Chain, 45392 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1094,7 +1094,17 @@ loops (jumps back: the ways' states met till none changes);
 `div`/`idiv r` and `cdq` (by 0 or a quotient past 32 bits: the
 original's #DE, so the check's input left out, the game's a panic);
 `[rep] movsd/movsb`, `[rep] stosd/stosb` (forward; the check's count
-cut at `STEPS`); `mov dword [g], imm` (`StoreGlobalImm`);
+cut at `STEPS`); `mov dword [g], imm` (`StoreGlobalImm`); `sub esp, n`
+mid-way (n/4 pushes of 0: a call's room, `fstp [esp]` into it); the
+x87 (`FLd` ... `FStcw`: loads, stores, arithmetic of memory and
+registers, compares, `fxch`, `fchs`/`fabs`, `fnstsw ax`, `fldcw`/`fnstcw`)
+done on the guest's own FPU by `emu::fpu`'s operations, as its `exec`
+does each, so ours does the original's x87 work in its order (ST0 out of
+a replacement as the original leaves it; the stack's depth not
+followed); `test ah, c` (`TestHigh`) and the parity flag (`jp` after
+`test ah, 0x44`); x87 sites only on the emulator (compat32 has none).
+The check puts the FPU back before each run and compares it after (TOP,
+empty registers, status and control words, the registers' bits);
 padding (`nop`, `lea r, [r]`);
 `push` and `call T`/`call r`/`call [s+o]`/`call [import]`; `jmp T`/`jmp r` tail
 calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
@@ -1152,7 +1162,7 @@ Checked on every site, each function it calls a stand-in popping what
 that one pops (leaving ECX and EDX as they came) that notes what it's
 given and answers a pointer into the object (a thunk for each place in a
 site's list of functions, pop and count: the function it stands for the
-site's, `SLOTS`; 65536 thunks at most). The object: 128 KB at
+site's, `SLOTS`; 262144 thunks at most, the trampolines' too: 65536 ran out at 60,000 replacements). The object: 128 KB at
 0x90900000 of 0x90 bytes, so every field read is 0x90909090, every
 vtable word too; a method called at 0x90909090 goes on to its stand-in
 at once (the emulator's `trap`: the object's bytes are written to and
@@ -1186,7 +1196,7 @@ ours's writes for the original to read. Loops: ours runs at most
 original's would hang the check, so it isn't run). A site the check
 compared on no input at all isn't put in: its address goes in
 `tools/native_calls_unchecked.txt` (from the selftest's debug log, "no
-input compared"), which the generator leaves out; about 1570 so, 820
+input compared"), which the generator leaves out; about 1720 so, 820
 of them with no loop (every input faulting ours). An import's slot
 holds a stand-in for the while. Methods (`call r`/`call [s+o]` to the
 object, a native's `jmp r`): the object's NOPs slide to a stub at its
@@ -1226,14 +1236,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8624 | 878 |
-| `leaf` | 1435 | 1356 | 79 |
-| `pure-tree` | 5121 | 4665 | 456 |
-| `tree` | 1591 | 1073 | 518 |
-| `runtime-tree` | 9850 | 8716 | 1134 |
-| `open` | 44748 | 36117 | 8631 |
-| all | 72247 | 60551 | 11696 |
-| JASS natives (`natives.tsv`) | 1291 | 1019 | 272 |
+| `pure-leaf` | 9502 | 8951 | 551 |
+| `leaf` | 1435 | 1377 | 58 |
+| `pure-tree` | 5121 | 4742 | 379 |
+| `tree` | 1591 | 1249 | 342 |
+| `runtime-tree` | 9850 | 8869 | 981 |
+| `open` | 44748 | 37824 | 6924 |
+| all | 72247 | 63012 | 9235 |
+| JASS natives (`natives.tsv`) | 1291 | 1080 | 211 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1242,8 +1252,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~1570 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
-| x87 (`fld`, `fstp`, `fldz` ...) | ~1700 | ST0..7 in the ops; ST0 out of a replacement |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1720 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~560 | look first: the second's mid-way `push edi` taken for an argument now gave only 15 sites (the rest stop elsewhere too) |
 | `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
