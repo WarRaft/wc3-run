@@ -941,13 +941,17 @@ list: a replaced one's first bytes are a jump), found by
 site's original against ours; shadowed (about 40,000 calls), the replay
 the same.
 
-**Tiny functions by shape** (`src/game/tiny.rs`, 7504 sites): the
+**Tiny functions by shape** (`src/game/tiny.rs`, 7581 sites): the
 `shape` column of `functions.tsv` (a short function's code, its numbers
 `#`) grouped, leaves whose contract is clean: `mov eax, a; ret [n]`
 (5674 constants), a constant stored at this (+b) (264), a field set from
 an argument (59), a field read (143), a field's address (21), this (83),
 a bit field (35), a field copied out through the argument or in from it
-(19), an argument returned (11); a global's
+(32), an argument returned (11), a field 0 / not 0 / positive (5), a
+field or 0 on a null this (6), a pointer's pointer's field (3), a
+constant stored through the argument (3); AL or AX set, EAX or-ed (36:
+the caller's EAX the handler's first argument, `eax: true`, not
+shadowed: the shadow's original gets no EAX); a global's
 read (37), plus N (29), set from ECX (25), to a constant (4), and-ed
 (13), stored through the argument (24); `ret [n]` doing nothing (475) and
 `xor eax, eax; ret [n]` (589), shorter than the 5-byte jump: taken when

@@ -315,7 +315,8 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         // Shadowed (WC3RUN_SHADOW=1, the pure ones: those with a check):
         // ours run and undone, the original run (what the game gets), the
         // two compared.
-        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some() && !NOT_PURE.contains(&r.name);
+        // Not one taking EAX (the shadow's original call gives it none).
+        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some() && !NOT_PURE.contains(&r.name) && !r.eax;
         let name = r.name;
         let at = r.at;
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {

@@ -20,6 +20,15 @@ clean), their numbers read from the DLL's code, as src/game/tiny_sites.rs:
  17 `mov ecx, [ecx+b]; mov eax, [esp+4]; mov [eax], ecx; ret 4`
  18 `mov eax, [esp+4]; mov edx, [eax]; mov [ecx+b], edx; ret 4`
  19 `mov eax, [esp+a]; ret pop`
+ 20 `mov al, a; ret` (`xor al, al`: 0), 21 `or eax, a; ret [pop]`,
+ 22 `mov ax, [ecx+b]; ret`: the caller's EAX's other bits kept (its value
+    the handler's first argument: `eax`)
+ 23 `xor eax, eax; cmp dword [esp+4], a; sete al; ret pop`
+ 24 `xor eax, eax; cmp [ecx+b], eax; setne al; ret` (25 sete, 26 setg)
+ 27 `test ecx, ecx; jne; xor eax, eax; ret; mov eax, [ecx+b]; ret`
+ 28 `mov eax, [esp+4]; mov dword [eax], a; ret 4`
+ 29 `mov eax, [ecx+b]; mov eax, [eax+a]; ret`
+ 17 with a word's displacement too
  4 and 5 with a byte's displacement too
  12 `ret [pop]` (nothing), 13 `xor eax, eax; ret [pop]`: shorter than
     the 5 bytes of the jump, so only with int3 padding after them
@@ -119,6 +128,34 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
             out.append((at, 18, 0, u(8), 4))
     elif shape == 'mov eax,[esp+#];ret #' and b[:3] == b'\x8B\x44\x24' and b[4] == 0xC2 and b[3] % 4 == 0 and b[3] >= 4:
         out.append((at, 19, b[3], 0, struct.unpack_from('<H', b, 5)[0]))
+    elif shape == 'mov al,#;ret' and b[0] == 0xB0 and b[2] == 0xC3 and pad(3):
+        out.append((at, 20, b[1], 0, 0))
+    elif shape == 'xor al,al;ret' and b[:3] == b'\x32\xC0\xC3' and pad(3):
+        out.append((at, 20, 0, 0, 0))
+    elif shape in ('or eax,#;ret', 'or eax,#;ret #') and b[:2] == b'\x83\xC8':
+        if b[3] == 0xC3 and pad(4):
+            out.append((at, 21, struct.unpack_from('<b', b, 2)[0] & 0xffffffff, 0, 0))
+        elif b[3] == 0xC2:
+            out.append((at, 21, struct.unpack_from('<b', b, 2)[0] & 0xffffffff, 0, struct.unpack_from('<H', b, 4)[0]))
+    elif shape in ('or eax,#;ret', 'or eax,#;ret #') and b[0] == 0x0D:
+        if b[5] == 0xC3:
+            out.append((at, 21, u(1), 0, 0))
+        elif b[5] == 0xC2:
+            out.append((at, 21, u(1), 0, struct.unpack_from('<H', b, 6)[0]))
+    elif shape == 'mov ax,[ecx+#];ret' and b[:3] == b'\x66\x8B\x41' and b[4] == 0xC3:
+        out.append((at, 22, 0, b[3], 0))
+    elif shape == 'xor eax,eax;cmp dword ptr [esp+#],#;sete al;ret #' and b[:6] == b'\x33\xC0\x83\x7C\x24\x04' and b[7:10] == b'\x0F\x94\xC0' and b[10] == 0xC2:
+        out.append((at, 23, struct.unpack_from('<b', b, 6)[0] & 0xffffffff, 0, struct.unpack_from('<H', b, 11)[0]))
+    elif shape in ('xor eax,eax;cmp [ecx+#],eax;setne al;ret', 'xor eax,eax;cmp [ecx+#],eax;sete al;ret', 'xor eax,eax;cmp [ecx+#],eax;setg al;ret') and b[:4] == b'\x33\xC0\x39\x41' and b[5:7] in (b'\x0F\x95', b'\x0F\x94', b'\x0F\x9F') and b[7:9] == b'\xC0\xC3':
+        out.append((at, {0x95: 24, 0x94: 25, 0x9F: 26}[b[6]], 0, b[4], 0))
+    elif shape == 'test ecx,ecx;jne short #;xor eax,eax;ret;mov eax,[ecx+#];ret' and b[:7] == b'\x85\xC9\x75\x03\x33\xC0\xC3' and b[7:9] == b'\x8B\x41' and b[10] == 0xC3:
+        out.append((at, 27, 0, b[9], 0))
+    elif shape == 'mov eax,[esp+#];mov dword ptr [eax],#;ret #' and b[:6] == b'\x8B\x44\x24\x04\xC7\x00' and b[10:13] == b'\xC2\x04\x00':
+        out.append((at, 28, u(6), 0, 4))
+    elif shape == 'mov eax,[ecx+#];mov eax,[eax+#];ret' and b[:2] == b'\x8B\x41' and b[3:5] == b'\x8B\x40' and b[6] == 0xC3:
+        out.append((at, 29, b[5], b[2], 0))
+    elif shape == 'mov ecx,[ecx+#];mov eax,[esp+#];mov [eax],ecx;ret #' and b[:2] == b'\x8B\x89' and b[6:10] == b'\x8B\x44\x24\x04' and b[10:15] == b'\x89\x08\xC2\x04\x00':
+        out.append((at, 17, 0, u(2), 4))
     elif shape == 'mov eax,[ecx+#];ret' and b[:2] == b'\x8B\x81' and b[6] == 0xC3:
         out.append((at, 4, 0, u(2), 0))
     elif shape == 'lea eax,[ecx+#];ret' and b[:2] == b'\x8D\x81' and b[6] == 0xC3:

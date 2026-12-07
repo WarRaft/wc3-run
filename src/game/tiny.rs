@@ -76,6 +76,26 @@ pub fn run(kind: u8, a: u32, b: u32, this: u32, edx: u32, arg: impl Fn(u32) -> u
             return (p, v);
         }
         19 => arg((a - 4) / 4),
+        20 => arg(0) & !0xFF | a,
+        21 => arg(0) | a,
+        22 => arg(0) & !0xFFFF | rd(this.wrapping_add(b)) & 0xFFFF,
+        23 => (arg(0) == a) as u32,
+        24 => (rd(this.wrapping_add(b)) != 0) as u32,
+        25 => (rd(this.wrapping_add(b)) == 0) as u32,
+        26 => ((rd(this.wrapping_add(b)) as i32) > 0) as u32,
+        27 => {
+            if this == 0 {
+                0
+            } else {
+                rd(this.wrapping_add(b))
+            }
+        }
+        28 => {
+            let p = arg(0);
+            wr(p, a);
+            p
+        }
+        29 => rd(rd(this.wrapping_add(b)).wrapping_add(a)),
         _ => 0,
     };
     (eax, edx)
@@ -137,20 +157,54 @@ fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
             continue;
         }
         let off = b & 0xFFFF;
-        let (old, at_slot, plain) = (next(), next(), next());
+        let (mut old, at_slot, plain) = (next(), next(), next());
+        // Comparisons: 0, 1, the sign, any.
+        if matches!(kind, 24..=26) {
+            old = [0, 1, 0x8000_0000, old][(old % 4) as usize];
+        }
         for (p, v) in [(off, old), (slot, at_slot)] {
             wr(pa + p, v);
             wr(pb + p, v);
         }
-        let pointer = matches!(kind, 17 | 18);
+        let pointer = matches!(kind, 17 | 18 | 28);
         let (arg_t, arg_o) = if pointer { (pa + slot, pb + slot) } else { (plain, plain) };
-        let (t, te) = hook::call_regs_edx(cpu, at, regs(pa, edx), &[arg_t, arg_t, arg_t]);
-        let (o, oe) = run(kind, a, b, pb, edx, |_| arg_o);
+        // 29: a pointer at this + b, to a word at half the page + a.
+        let half = size / 2;
+        if kind == 29 {
+            wr(pa + off, pa + half);
+            wr(pb + off, pb + half);
+            let v = next();
+            wr(pa + half + a, v);
+            wr(pb + half + a, v);
+        }
+        // 23: the argument the constant half the time.
+        let arg_t = if kind == 23 && plain % 2 == 0 { a } else { arg_t };
+        let arg_o = if kind == 23 && plain % 2 == 0 { a } else { arg_o };
+        let (t, te, o, oe) = if matches!(kind, 20..=22) {
+            // EAX's other bits the caller's: given in EAX, ours its first
+            // argument.
+            let e = next();
+            let t = hook::call_regs_eax(cpu, at, e, regs(pa, edx), &[arg_t, arg_t, arg_t]);
+            let (o, _) = run(kind, a, b, pb, edx, |i| if i == 0 { e } else { arg_o });
+            (t, edx, o, edx)
+        } else {
+            let (t, te) = hook::call_regs_edx(cpu, at, regs(pa, edx), &[arg_t, arg_t, arg_t]);
+            let (o, oe) = run(kind, a, b, pb, edx, |_| arg_o);
+            (t, te, o, oe)
+        };
+        // 27 on a null this too.
+        if kind == 27 {
+            let (z, _) = hook::call_regs_edx(cpu, at, regs(0, edx), &[]);
+            if z != run(kind, a, b, 0, edx, |_| 0).0 {
+                r = Err(format!("{at:#x}: on a null this the original {z:#x}"));
+                break;
+            }
+        }
         // This or a pointer into the page returned: moved back.
-        let o = if matches!(kind, 5 | 14 | 17 | 18) { o.wrapping_sub(pb).wrapping_add(pa) } else { o };
+        let o = if matches!(kind, 5 | 14 | 17 | 18 | 28) { o.wrapping_sub(pb).wrapping_add(pa) } else { o };
         // A store's EAX is the caller's (and nothing's): not compared.
         let eax_same = matches!(kind, 1 | 2 | 12) || t == o;
-        let words = (rd(pa + off), rd(pb + off), rd(pa + slot), rd(pb + slot));
+        let words = if kind == 29 { (rd(pa + off) - pa, rd(pb + off) - pb, rd(pa + slot), rd(pb + slot)) } else { (rd(pa + off), rd(pb + off), rd(pa + slot), rd(pb + slot)) };
         if !eax_same || te != oe || words.0 != words.1 || words.2 != words.3 {
             r = Err(format!("{at:#x}: EAX the original {t:#x}, ours {o:#x}; EDX {te:#x}, {oe:#x}; the words the original {:#x} {:#x}, ours {:#x} {:#x}", words.0, words.2, words.1, words.3));
             break;
@@ -167,6 +221,7 @@ macro_rules! checks {
         })*
     };
 }
+checks!(check20 20, check21 21, check22 22, check23 23, check24 24, check25 25, check26 26, check27 27, check28 28, check29 29);
 checks!(check0 0, check1 1, check2 2, check3 3, check4 4, check5 5, check6 6, check7 7, check8 8, check9 9, check10 10, check11 11, check12 12, check13 13, check14 14, check15 15, check16 16, check17 17, check18 18, check19 19);
 
 pub fn all() -> Vec<Replacement> {
@@ -192,11 +247,21 @@ pub fn all() -> Vec<Replacement> {
                 14 => ("Tiny_This", &[0x8B, 0xC1], check14),
                 15 => ("Tiny_BitField", &[0x8B], check15),
                 16 => ("Tiny_BitFieldNot", &[0x8B], check16),
-                17 => ("Tiny_FieldOut", &[0x8B, 0x49], check17),
+                17 => ("Tiny_FieldOut", &[0x8B], check17),
                 18 => ("Tiny_FieldIn", &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x10], check18),
-                _ => ("Tiny_Arg", &[0x8B, 0x44, 0x24], check19),
+                19 => ("Tiny_Arg", &[0x8B, 0x44, 0x24], check19),
+                20 => ("Tiny_Al", &[], check20),
+                21 => ("Tiny_OrEax", &[], check21),
+                22 => ("Tiny_Ax", &[0x66, 0x8B, 0x41], check22),
+                23 => ("Tiny_ArgIs", &[0x33, 0xC0], check23),
+                24 => ("Tiny_FieldNonZero", &[0x33, 0xC0, 0x39], check24),
+                25 => ("Tiny_FieldZero", &[0x33, 0xC0, 0x39], check25),
+                26 => ("Tiny_FieldPositive", &[0x33, 0xC0, 0x39], check26),
+                27 => ("Tiny_GetterOrNull", &[0x85, 0xC9, 0x75, 0x03], check27),
+                28 => ("Tiny_StoreOut", &[0x8B, 0x44, 0x24, 0x04, 0xC7, 0x00], check28),
+                _ => ("Tiny_Getter2", &[0x8B, 0x41], check29),
             };
-            Replacement { name, at, starts, pop, handler: tiny_h, check: Some(check), eax: false }
+            Replacement { name, at, starts, pop, handler: tiny_h, check: Some(check), eax: matches!(kind, 20..=22) }
         })
         .collect()
 }
