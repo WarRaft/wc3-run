@@ -885,6 +885,9 @@ replaced function being run. In now (3398 sites):
 | TSHashTable_InternalResize | 126 | a table's buckets resized: every node into a list of its own (the original's on its stack, ours in a block of its own: none left pointing at it), the site's own `ListsSetCount`, the buckets emptied with offset 4, the mask set, each node linked last in its new bucket |
 | TSLink_DeletingDtor | 36 | the vtable written (the site's), the link at +4 unlinked, flag 1: this freed (SMemFree's stand-in in the check) |
 | TSFixedArray_SetMax4 | 19 | the max set; data or a max: the data reallocated to max * 4 (SMemReAlloc) |
+| TSFixedArray_Set4 | 18 | the max set, the data reallocated (as SetMax4), the source's words copied, the count set |
+| TSFixedArray_CopyCtor / TSGrowableArray_CopyCtor | 73 / 58 | three words 0, the site's own `Set` given the source's count and data (a stand-in in the check); the growable's granularity copied too |
+| Frees_Field0 | 18 | the pointer at 0 freed (SMemFree) and zeroed when set |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |

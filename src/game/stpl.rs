@@ -932,6 +932,220 @@ fn check_set_max4(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// `TSFixedArray<T>::Set` of 4-byte elements (ECX `{+0 max, +4 count, +8
+/// data}`, the count and the source on the stack; `file` the site's at
+/// +0x1a): the max set; data or a count, the data reallocated (as
+/// [`set_max4`]); the words copied (each to a non-null address), the count
+/// set. EAX, EDX as the original's last.
+pub fn set_copy4(this: u32, n: u32, src: u32, file: u32, mut storm: impl FnMut(Mem) -> u32) -> (u32, u32) {
+    wr(this, n);
+    let mut eax = rd(this + 8);
+    if eax != 0 || n != 0 {
+        eax = storm(Mem::Realloc(eax, n.wrapping_mul(4), file, 0xFFFF_FFFE, 0));
+        wr(this + 8, eax);
+    }
+    let mut edx = 0;
+    while edx < n {
+        eax = rd(this + 8).wrapping_add(edx * 4);
+        if eax != 0 {
+            wr(eax, rd(src.wrapping_add(edx * 4)));
+        }
+        edx += 1;
+    }
+    wr(this + 4, n);
+    (eax, edx)
+}
+
+fn set_copy4_h(c: &mut Call) -> u64 {
+    let file = rd(super::site() + 0x1A);
+    let (this, n, src) = (c.ecx, c.arg(0), c.arg(1));
+    let cpu = &mut *c.cpu;
+    let (eax, edx) = set_copy4(this, n, src, file, |m| storm_mem(cpu, m));
+    eax as u64 | (edx as u64) << 32
+}
+
+/// The first site's original against ours, SMemReAlloc a stand-in
+/// (answering 0x300 into the page; failing, the original writes at 4):
+/// data null or not, a count 0 to 9
+/// of a source at 0x200; the calls, the page and EAX, EDX compared.
+fn check_set_copy4(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::SET_COPY4[0];
+    let file = rd(at + 0x1A);
+    let _r = super::frees::ImportSeen::new(cpu, MEM_REALLOC, 20)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    let answer = std::cell::Cell::new(0x300);
+    let r = |p: u32, base: u32| if p.wrapping_sub(base) < 0x1000 { p - base } else { p };
+    check_with(
+        cpu,
+        0x5EED_0014_2345_6789,
+        100_000,
+        |rng, base| {
+            wr(base + 0x40, rng.next() % 10);
+            wr(base + 0x44, rng.next() % 10);
+            wr(base + 0x48, if rng.next() % 2 == 0 { base + 0x300 } else { 0 });
+            for k in 0..10 {
+                wr(base + 0x200 + 4 * k, rng.next() & 0xF_FFFF);
+            }
+            answer.set(0x300);
+            let n = rng.next() % 10;
+            wr(base + 0x3C, n);
+            vec![base + 0x40, n, base + 0x200]
+        },
+        |cpu, base, args| {
+            let a = answer.get();
+            super::frees::answers(&[if a == 0 { 0 } else { base + a }]);
+            let t = cpu_call_eax_edx(cpu, at, args[0], &[args[1], args[2]]);
+            *theirs.borrow_mut() = super::frees::take_imports().into_iter().map(|(_, a)| vec![r(a[0], base), a[1], a[2], a[3], a[4]]).collect::<Vec<_>>();
+            r(t.0, base) ^ t.1.rotate_left(16)
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            let (eax, edx) = set_copy4(args[0], rd(base + 0x3C), args[2], file, |m| {
+                if let Mem::Realloc(p, n, f, l, g) = m {
+                    ours.push(vec![r(p, base), n, f, l, g]);
+                }
+                let a = answer.get();
+                if a == 0 { 0 } else { base + a }
+            });
+            if ours == *theirs.borrow() { r(eax, base) ^ edx.rotate_left(16) } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+/// A guest thiscall's EAX and EDX.
+fn cpu_call_eax_edx(cpu: &mut dyn Cpu, f: u32, this: u32, args: &[u32]) -> (u32, u32) {
+    hook::call_regs_edx(cpu, f, hook::Regs32 { ecx: this, edx: 0, ebx: 0, esi: 0, edi: 0 }, args)
+}
+
+/// A copy constructor (ECX this, the source on the stack): the first three
+/// words 0, the site's own `Set` (its call at `k`) given the source's
+/// count (+4) and data (+8); `extra`, the source's +0xc copied too. EAX
+/// this.
+fn copy_ctor(c: &mut Call, k: u32, extra: bool) -> u64 {
+    let set = call_at(super::site(), k);
+    let (this, src) = (c.ecx, c.arg(0));
+    wr(this, 0);
+    wr(this + 4, 0);
+    wr(this + 8, 0);
+    let (_, mut edx) = cpu_call_eax_edx(c.cpu, set, this, &[rd(src + 4), rd(src + 8)]);
+    if extra {
+        edx = rd(src + 0xC);
+        wr(this + 0xC, edx);
+    }
+    this as u64 | (edx as u64) << 32
+}
+
+fn copy_ctor_h(c: &mut Call) -> u64 {
+    copy_ctor(c, 0x1B, false)
+}
+
+fn copy_ctor_c_h(c: &mut Call) -> u64 {
+    copy_ctor(c, 0x1C, true)
+}
+
+/// The first site's original against ours, its `Set` a stand-in: a source
+/// of random words (small: none taken for the page's); the call, the page
+/// and EAX compared.
+fn check_copy_ctor_at(cpu: &mut dyn Cpu, sites: &[u32], k: u32, extra: bool, seed: u64) -> Result<usize, String> {
+    for &at in sites {
+        if rd(at + k) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its call isn't where the first's is"));
+        }
+    }
+    let at = sites[0];
+    let set = call_at(at, k);
+    let _s = super::frees::CallSeen::new(cpu, set, 8, 0x5EE1)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        seed,
+        100_000,
+        |rng, base| {
+            for k in 0..4 {
+                wr(base + 0x40 + 4 * k, rng.next() & 0xF_FFFF);
+                wr(base + 0x80 + 4 * k, rng.next() & 0xF_FFFF);
+            }
+            vec![base + 0x40, base + 0x80]
+        },
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0], v[1].wrapping_sub(base), v[2], v[3]]).collect::<Vec<_>>();
+            t.wrapping_sub(base)
+        },
+        |base, args| {
+            let (this, src) = (args[0], args[1]);
+            for k in 0..3 {
+                wr(this + 4 * k, 0);
+            }
+            let ours = vec![vec![set, this.wrapping_sub(base), rd(src + 4), rd(src + 8)]];
+            if extra {
+                wr(this + 0xC, rd(src + 0xC));
+            }
+            if ours == *theirs.borrow() { this.wrapping_sub(base) } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+fn check_copy_ctor(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_copy_ctor_at(cpu, sites::COPY_CTOR, 0x1B, false, 0x5EED_0016_2345_6789)
+}
+
+fn check_copy_ctor_c(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_copy_ctor_at(cpu, sites::COPY_CTOR_C, 0x1C, true, 0x5EED_0017_2345_6789)
+}
+
+/// A pointer field at 0 freed (SMemFree, line -1; `file` the site's at
+/// +0xe) and zeroed when set. EAX 0, or SMemFree's.
+pub fn free_field0(this: u32, file: u32, mut storm: impl FnMut(Mem) -> u32) -> u32 {
+    let p = rd(this);
+    if p == 0 {
+        return 0;
+    }
+    let eax = storm(Mem::Free(p, file, 0xFFFF_FFFF, 0));
+    wr(this, 0);
+    eax
+}
+
+fn free_field0_h(c: &mut Call) -> u64 {
+    let file = rd(super::site() + 0xE);
+    let (this, edx) = (c.ecx, c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = free_field0(this, file, |m| storm_mem(cpu, m));
+    eax as u64 | (edx as u64) << 32
+}
+
+fn check_free_field0(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::FREE_FIELD0[0];
+    let file = rd(at + 0xE);
+    let _f = super::frees::ImportSeen::new(cpu, MEM_FREE, 16)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0018_2345_6789,
+        100_000,
+        |rng, base| {
+            wr(base + 0x40, if rng.next() % 3 == 0 { 0 } else { rng.next() | 1 });
+            vec![base + 0x40]
+        },
+        |cpu, _, args| {
+            super::frees::answers(&[0x5EE1]);
+            let t = hook::call_this(cpu, at, args[0]);
+            *theirs.borrow_mut() = super::frees::take_imports().into_iter().map(|(_, a)| a).collect::<Vec<_>>();
+            t
+        },
+        |_, args| {
+            let mut ours = Vec::new();
+            let eax = free_field0(args[0], file, |m| {
+                if let Mem::Free(p, f, l, g) = m {
+                    ours.push(vec![p, f, l, g]);
+                }
+                0x5EE1
+            });
+            if ours == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -2321,6 +2535,14 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSLink_DeletingDtor", sites::LINK_DTOR_FREE, &[0x56, 0x57, 0x8B, 0xF9, 0x8D, 0x47, 0x04, 0xC7, 0x07], 4, link_dtor_free_h, check_link_dtor_free));
     // push esi; mov esi, ecx; mov eax, [esi+8]; test eax, eax
     v.extend(family("TSFixedArray_SetMax4", sites::SET_MAX4, &[0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x08, 0x85, 0xC0], 4, set_max4_h, check_set_max4));
+    // push esi; mov esi, ecx; mov eax, [esi+8]; test eax, eax; push edi
+    v.extend(family("TSFixedArray_Set4", sites::SET_COPY4, &[0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x08, 0x85, 0xC0, 0x57], 8, set_copy4_h, check_set_copy4));
+    // push esi; mov esi, ecx; xor eax, eax; mov [esi], eax
+    v.extend(family("TSFixedArray_CopyCtor", sites::COPY_CTOR, &[0x56, 0x8B, 0xF1, 0x33, 0xC0, 0x89, 0x06], 4, copy_ctor_h, check_copy_ctor));
+    // push esi; mov esi, ecx; xor eax, eax; push edi
+    v.extend(family("TSGrowableArray_CopyCtor", sites::COPY_CTOR_C, &[0x56, 0x8B, 0xF1, 0x33, 0xC0, 0x57], 4, copy_ctor_c_h, check_copy_ctor_c));
+    // push esi; mov esi, ecx; mov eax, [esi]; test eax, eax
+    v.extend(family("Frees_Field0", sites::FREE_FIELD0, &[0x56, 0x8B, 0xF1, 0x8B, 0x06, 0x85, 0xC0], 0, free_field0_h, check_free_field0));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
