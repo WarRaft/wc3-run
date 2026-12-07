@@ -157,28 +157,34 @@ def pe_of(d):
 
 # The imports: each IAT slot's (dll, name or '#ordinal'); the jump stubs
 # (`jmp [slot]`) to them.
-IMPORTS = {}
-_, _, dirs = pe_of(d)
-k = rva_off(d, secs, dirs[1][0])
-while k is not None:
-    ilt, _, _, name, iat = struct.unpack_from('<IIIII', d, k)
-    if name == 0:
-        break
-    dll = d[rva_off(d, secs, name):].split(b'\0')[0].decode().lower()
-    j = 0
-    while True:
-        e = struct.unpack_from('<I', d, rva_off(d, secs, ilt or iat) + 4 * j)[0]
-        if e == 0:
+def imports_of(d):
+    out = {}
+    base, secs, dirs = pe_of(d)
+    k = rva_off(d, secs, dirs[1][0])
+    while k is not None:
+        ilt, _, _, name, iat = struct.unpack_from('<IIIII', d, k)
+        if name == 0:
             break
-        nm = '#%d' % (e & 0xFFFF) if e & 0x80000000 else d[rva_off(d, secs, e) + 2:].split(b'\0')[0].decode()
-        IMPORTS[base + iat + 4 * j] = (dll, nm)
-        j += 1
-    k += 20
+        dll = d[rva_off(d, secs, name):].split(b'\0')[0].decode().lower()
+        j = 0
+        while True:
+            e = struct.unpack_from('<I', d, rva_off(d, secs, ilt or iat) + 4 * j)[0]
+            if e == 0:
+                break
+            nm = '#%d' % (e & 0xFFFF) if e & 0x80000000 else d[rva_off(d, secs, e) + 2:].split(b'\0')[0].decode()
+            out[base + iat + 4 * j] = (dll, nm)
+            j += 1
+        k += 20
+    return out
+
+
+IMPORTS = imports_of(d)
 
 # What an import pops: Storm's by its export's code (its first `ret`),
 # MSVCR80's 0 (cdecl), the rest as wc3-run's src/win declares them
 # (`"Name" => stdcall(n`).
 STORM = {}
+STORM_TAIL = {}
 _storm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('storm=')]
 _stormasm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('stormasm=')]
 if _storm and _stormasm:
@@ -193,6 +199,8 @@ if _storm and _stormasm:
         if m:
             sl.append((int(m.group(1), 16), m.group(2)))
     saddr = [a for a, _ in sl]
+    SIMPORTS = imports_of(sd)
+    STORM_TAIL = {}
     for i in range(nfun):
         rva = struct.unpack_from('<I', sd, funcs + 4 * i)[0]
         if not rva:
@@ -205,6 +213,12 @@ if _storm and _stormasm:
                 m = re.search(r'\$0x([0-9a-f]+)', x)
                 STORM[ordbase + i] = int(m.group(1), 16) if m else 0
                 break
+            # A tail jump to one of Storm's imports before any `ret`:
+            # that import's (as src/win declares it, below).
+            m = re.match(r'jmpl\s+\*0x([0-9a-f]+)$', x.strip())
+            if m:
+                STORM_TAIL[ordbase + i] = SIMPORTS.get(int(m.group(1), 16), ('', ''))[1]
+                break
 WIN = {}
 for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win')):
     if f.endswith('.rs'):
@@ -215,10 +229,16 @@ for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..
 def import_pops(slot):
     dll, nm = IMPORTS.get(slot, ('', ''))
     if dll == 'storm.dll' and nm.startswith('#'):
-        return STORM.get(int(nm[1:]))
+        o = int(nm[1:])
+        if o in STORM:
+            return STORM[o]
+        return WIN.get(STORM_TAIL.get(o, ''))
     if dll == 'msvcr80.dll':
         return 0
     return WIN.get(nm)
+
+
+STARTS = sorted(fn)
 
 
 def pops(t, depth=0):
@@ -235,8 +255,19 @@ def pops(t, depth=0):
     if r is None or depth > 8:
         return None
     found = set()
+    # The inventory's size may stop short of the last `ret`: its last
+    # instruction not a `ret` or `jmp`, on to the first one (before
+    # padding or the next function).
+    e = t + int(r[1])
+    k = bisect.bisect_left(STARTS, t + 1)
+    nxt = STARTS[k] if k < len(STARTS) else e
+    x = bisect.bisect_left(order, e)
+    while 0 < x < len(order) and not lines[order[x - 1]].startswith(('ret', 'jmp')) and order[x] < nxt and not lines[order[x]].startswith('int3'):
+        x += 1
+    if x < len(order):
+        e = max(e, order[x])
     i = bisect.bisect_left(ends, t)
-    j = bisect.bisect_left(ends, t + int(r[1]))
+    j = bisect.bisect_left(ends, e)
     tails = []
     for a in ends[i:j]:
         x = lines[a]
@@ -248,7 +279,7 @@ def pops(t, depth=0):
         else:
             m = re.match(r'jmp\s+0x([0-9a-f]+)', x)
             u = int(m.group(1), 16) if m else None
-            if u is None or not t <= u < t + int(r[1]):
+            if u is None or not t <= u < e:
                 tails.append(u)
     if not found:
         found = {None if u is None else pops(u, depth + 1) for u in tails}
@@ -464,7 +495,8 @@ def step(at, b, k, st, nargs, size):
         rel = dd - 4 * st.depth
         if rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs:
             return (5, (rel - 4) // 4), ln
-        if -st.frame <= rel < 0 and rel % 4 == 0:
+        # A local: any byte of them (a word's within them: at most -4).
+        if -st.frame <= rel <= -4:
             return (4, rel + st.frame), ln
         raise No
 
@@ -523,6 +555,11 @@ def step(at, b, k, st, nargs, size):
             return (0, mm & 7, 0), 1
         (kind, x, y), ln = mem_at(j)
         if byte:
+            if kind in (4, 6):
+                # A byte of a local or a global, read: its address in
+                # register 4.
+                ops.append(('Local', 4, y) if kind == 4 else ('Imm', 4, x))
+                kind, x, y = 2, 4, 0
             if kind != 2:
                 raise No
             kind = 3
@@ -612,6 +649,9 @@ def step(at, b, k, st, nargs, size):
     if o == 0x0F and m in (0xB6, 0xB7) and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] >> 6 != 3:
         r = (b[k + 2] >> 3) & 7
         (kind, x, y), ln = mem_at(k + 2)
+        if kind in (4, 6):
+            ops.append(('Local', 4, y) if kind == 4 else ('Imm', 4, x))
+            kind, x, y = 2, 4, 0
         if kind != 2:
             raise No
         ops.append(('FieldB' if m == 0xB6 else 'FieldW', r, x, y))
@@ -642,7 +682,14 @@ def step(at, b, k, st, nargs, size):
             wrote(m & 7)
             return go(2)
         (kind, x, y), ln = mem_at(k + 1)
-        if o == 0x88 and (kind != 2 or r not in (0, 1, 2, 3)):
+        if o == 0x88 and r not in (0, 1, 2, 3):
+            raise No
+        if o == 0x88 and kind == 4:
+            # A byte of a local: its address in register 4 (a global's
+            # not: the check finds the globals written by their ops).
+            ops.append(('Local', 4, y))
+            kind, x, y = 2, 4, 0
+        if o == 0x88 and kind != 2:
             raise No
         if kind == 4:
             ops.append(('StoreLocal', y, r))
@@ -657,6 +704,9 @@ def step(at, b, k, st, nargs, size):
     if o in (0xC7, 0xC6) and (m >> 3) & 7 == 0 and m >> 6 != 3:
         (kind, x, y), ln = mem_at(k + 1)
         if o == 0xC6:
+            if kind == 4:
+                ops.append(('Local', 4, y))
+                kind, x, y = 2, 4, 0
             if kind != 2:
                 raise No
             ops.append(('StoreByteImm', x, y, b[k + 1 + ln]))
@@ -733,6 +783,10 @@ def step(at, b, k, st, nargs, size):
             wrote(r)
             return go(ln, alu_flags(sub))
         dst, ln = mem_at(k + 1)
+        if o == 0x80 and sub == 7 and dst[0] in (4, 6):
+            # cmp of a local's or a global's byte: its address in register 4.
+            ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('Imm', 4, dst[1]))
+            dst = (2, 4, 0)
         if o == 0x80:
             if dst[0] != 2:
                 raise No
@@ -871,7 +925,7 @@ def step(at, b, k, st, nargs, size):
         return go(3)
     # jcc
     if 0x70 <= o <= 0x7F or (o == 0x0F and 0x80 <= m <= 0x8F):
-        cc, ln, t = (o - 0x70, 2, k + 2 + s8(b, k + 1)) if o < 0x80 else (m - 0x80, 6, k + 6 + s32(b, k + 2))
+        cc, ln, t = (o - 0x70, 2, k + 2 + s8(b, k + 1)) if o != 0x0F else (m - 0x80, 6, k + 6 + s32(b, k + 2))
         if cc not in CCS.get(st.flags, ()):
             raise No
         if t <= k:
@@ -951,8 +1005,10 @@ def step(at, b, k, st, nargs, size):
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t == at:
             raise No('recursion')  # the check's stand-in would be its own start
+        d0 = st.depth
         n, pop, ln = take(st, pops(t), b, k + 5, t)
         ln += 5
+        ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
         ops.append(('Call', t, n, pop))
         wrote(0)
         wrote(1)
@@ -968,8 +1024,10 @@ def step(at, b, k, st, nargs, size):
         else:
             src, l2 = mem_at(k + 1)
             if src[0] == 6 and src[1] in IMPORTS:
+                d0 = st.depth
                 n, pop, ln = take(st, import_pops(src[1]), b, k + 1 + l2)
                 ln += 1 + l2
+                ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
                 ops.append(('CallImport', src[1], n, pop))
                 wrote(0)
                 wrote(1)
@@ -986,6 +1044,7 @@ def step(at, b, k, st, nargs, size):
                 raise No
             ln += 3
             pop = 0
+        ops.append(('Esp', 4 * (st.depth - n)))
         ops.append(op + (n, pop))
         st.depth -= n
         st.pushed = 0

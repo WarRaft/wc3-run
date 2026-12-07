@@ -336,8 +336,14 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
     // As deep as `call_fast`: replacements calling replaced functions
     // through the guest nest (a list or tree walked by recursion).
     const DEPTHS: u32 = 2048;
-    const DATA: u32 = 64;
-    const CODE: u32 = 0x80;
+    const DATA: u32 = 256;
+    const CODE: u32 = 0x100;
+    // The data: 0 EBX, 4 ESI, 8 EDI, 12 ECX, 16 EDX, 20 EAX, 24 the
+    // function, 28 the arguments' count, 32/36 EDX/ECX it left, 40 EBP to
+    // give it (44 whether), 48 ESP, 52..64 EBX ESI EDI EBP kept, 128.. the
+    // arguments. Nothing of the stub's on the stack: the function's ESP is
+    // the stub's return address's word below (`Cpu::reserve` places it).
+    const ARGS: u32 = 128;
     thread_local! {
         static PAGES: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
         static DEPTH: Cell<u32> = const { Cell::new(0) };
@@ -349,21 +355,43 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
             for k in 0..DEPTHS {
                 let d = data + k * DATA;
                 let at = |o: u32| (d + o).to_le_bytes();
-                let mut c = vec![0x53, 0x56, 0x57, 0x55, 0x8B, 0xEC, 0x8B, 0x0D];
-                c.extend(at(28));
-                // L: test ecx, ecx; jz done; push [ebp+ecx*4+0x10]; dec ecx; jmp L
-                c.extend([0x85, 0xC9, 0x74, 0x07, 0xFF, 0x74, 0x8D, 0x10, 0x49, 0xEB, 0xF5]);
-                for (op, o) in [(&[0x8B, 0x1D][..], 0), (&[0x8B, 0x35], 4), (&[0x8B, 0x3D], 8), (&[0x8B, 0x0D], 12), (&[0x8B, 0x15], 16), (&[0xA1], 20), (&[0xFF, 0x15], 24)] {
+                let mut c: Vec<u8> = Vec::new();
+                // mov [d+52..], ebx/esi/edi/ebp; mov [d+48], esp
+                for (op, o) in [([0x89u8, 0x1D], 52), ([0x89, 0x35], 56), ([0x89, 0x3D], 60), ([0x89, 0x2D], 64), ([0x89, 0x25], 48)] {
                     c.extend(op);
                     c.extend(at(o));
                 }
+                // mov ecx, [d+28]; L: test ecx, ecx; jz done; push [ecx*4 +
+                // d+ARGS-4]; dec ecx; jmp L
+                c.extend([0x8B, 0x0D]);
+                c.extend(at(28));
+                c.extend([0x85, 0xC9, 0x74, 0x0A, 0xFF, 0x34, 0x8D]);
+                c.extend(at(ARGS - 4));
+                c.extend([0x49, 0xEB, 0xF2]);
+                for (op, o) in [(&[0x8B, 0x1D][..], 0), (&[0x8B, 0x35], 4), (&[0x8B, 0x3D], 8), (&[0x8B, 0x0D], 12), (&[0x8B, 0x15], 16), (&[0xA1], 20)] {
+                    c.extend(op);
+                    c.extend(at(o));
+                }
+                // cmp byte [d+44], 0; je +6; mov ebp, [d+40]: the caller's
+                // EBP when it gave one (CALL_EBP), else its own.
+                c.extend([0x80, 0x3D]);
+                c.extend(at(44));
+                c.extend([0x00, 0x74, 0x06, 0x8B, 0x2D]);
+                c.extend(at(40));
+                c.extend([0xFF, 0x15]);
+                c.extend(at(24));
                 // mov [d+32], edx; mov [d+36], ecx: what the function left
                 // there.
                 c.extend([0x89, 0x15]);
                 c.extend(at(32));
                 c.extend([0x89, 0x0D]);
                 c.extend(at(36));
-                c.extend([0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
+                // mov esp, [d+48]; mov ebx/esi/edi/ebp, [d+52..]; ret
+                for (op, o) in [([0x8Bu8, 0x25], 48), ([0x8B, 0x1D], 52), ([0x8B, 0x35], 56), ([0x8B, 0x3D], 60), ([0x8B, 0x2D], 64)] {
+                    c.extend(op);
+                    c.extend(at(o));
+                }
+                c.push(0xC3);
                 assert!(c.len() as u32 <= CODE);
                 unsafe { mem::write(code + k * CODE, &c) };
             }
@@ -373,13 +401,22 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
     });
     let depth = DEPTH.with(|d| d.replace(d.get() + 1));
     assert!(depth < DEPTHS, "calls nested too deep (calling {func:#x})");
+    assert!(args.len() as u32 <= (DATA - ARGS) / 4, "{} arguments (calling {func:#x})", args.len());
     let d = data + depth * DATA;
     // (Straight: data of ours, nothing for a shadowed call's journal.)
     let p = d as usize as *mut u32;
     for (i, v) in [r.ebx, r.esi, r.edi, r.ecx, r.edx, eax, func, args.len() as u32].into_iter().enumerate() {
         unsafe { p.add(i).write_unaligned(v) };
     }
-    let r = cpu.call(code + depth * CODE, args);
+    let ebp = CALL_EBP.take();
+    unsafe {
+        p.add(10).write_unaligned(ebp.unwrap_or(0));
+        p.add(11).write_unaligned(ebp.is_some() as u32);
+        for (i, &a) in args.iter().enumerate() {
+            p.add(ARGS as usize / 4 + i).write_unaligned(a);
+        }
+    }
+    let r = cpu.call(code + depth * CODE, &[]);
     LAST_EDX.set(unsafe { p.add(8).read_unaligned() });
     LAST_ECX.set(unsafe { p.add(9).read_unaligned() });
     DEPTH.with(|d| d.set(depth));
@@ -387,6 +424,9 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
 }
 
 thread_local! {
+    /// The EBP the next `call_stub` call gives the function (the caller's,
+    /// as the original has it there); none: the stub's frame.
+    pub static CALL_EBP: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     static LAST_EDX: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static LAST_ECX: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
@@ -574,6 +614,11 @@ pub fn probes_from_env_once(cpu: &mut dyn Cpu) {
 /// game's own at [game+0x1c64]; the game compares them only in some
 /// modes, and a mismatch does nothing there). The first that differs is the turn where this
 /// game went another way than the recorder's: a desync.
+/// The function the turn's probe (`TURN` below) is in: a replacement of
+/// it (Call_Chain's) never reaches it, so it's left off with
+/// `WC3RUN_DESYNC`.
+pub const DESYNC_IN: u32 = 0x6F55_16E0;
+
 pub fn desync_check_once(cpu: &mut dyn Cpu) {
     use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
     static SET: AtomicBool = AtomicBool::new(false);

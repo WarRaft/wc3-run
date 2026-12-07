@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-756 JASS natives, and Call_Chain, 35239 other functions not taken by an
+782 JASS natives, and Call_Chain, 36931 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1088,7 +1088,10 @@ calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
 pushed before they're written are kept (popped before each way out:
 RestoreReg). Locals: `sub esp, n` (first): Frame, below the return
 address where the original has them (`Cpu::reserve` keeps them from the
-guest calls ours makes); or, when the function won't decode with it as
+guest calls ours makes; a byte of them, read or written, by its
+address in register 4: `Local(4, o)` then the byte op on `[4+0]`, as a
+global's byte read; a global's byte written not: the check finds the
+globals written by their ops); or, when the function won't decode with it as
 an argument, a first `push eax/ecx/edx` (the compiler's `sub esp, 4`):
 a word with the register's value, `pop eax/ecx/edx` at the end its
 `add esp, 4`. A call given no pushes right over the locals (`push ecx;
@@ -1105,8 +1108,11 @@ process, a fault is its crash report; nothing reads them). A call takes
 the pushes its callee pops (every `ret` of it the same; none: the
 functions its jumps out of it go to; an import's, or its jump stub's
 `jmp [slot]`: Storm's by its export's first `ret` in Storm.dll's
-listing, `storm=<Storm.dll> stormasm=<listing>`, MSVCR80's none, the
-rest as `src/win` declares them, `"Name" => stdcall(n`), or an `add
+listing, `storm=<Storm.dll> stormasm=<listing>`, or the import of
+Storm's it jumps to before one (`SErrSetLastError`'s `SetLastError`),
+MSVCR80's none, the rest as `src/win` declares them, `"Name" =>
+stdcall(n`; the callee's `ret`s up to its last instruction, past the
+inventory's size when that stops short of it), or an `add
 esp` right after says it pops none and how many were its; the pushes
 under them a later call's (the compiler pushes early), all taken by
 each way out; a method (`call r`) all of them. A cdecl call with pushes
@@ -1151,8 +1157,25 @@ compared, each call's arguments as many as the op ours made it by
 says (not the fewest its function is given in the site: that hid a
 cdecl call given none). Then again with each call whose answer is
 compared before anything reads through it (`tested`, jumps followed)
-answered 0, one at a time, counted by the calls ours made. An import's
-slot holds a stand-in for the while. Not shadowed (`NOT_PURE`); their
+answered 0, one at a time, counted by the calls ours made. Then 24
+rounds of a mixed object (its first 16 KB of words the object, 0, 1,
+small, 16 bits or a word of it, seeded by the site and round), so the
+ways 0x90909090 never takes are taken too. Ours may write only in the
+object, the stack and the globals put back after (`fine_w`): anywhere
+else and the input's left out (the original not run on it), so no round
+writes the game's memory or leaves ours's writes for the original to
+read. An import's slot holds a stand-in for the while.
+
+Calls are made at the original's ESP: `Op::Esp` before each (the depth
+there less the call's arguments), the stub (`hook::call_stub`) keeping
+nothing of its own on the stack (registers and arguments in its data
+page) and giving EBP as the function has it (`CALL_EBP`); with no word
+between the locals and the arguments, below the locals. `WC3RUN_DESYNC`
+leaves `hook::DESYNC_IN` (game+0x5516e0, the function its turn probe is
+in) the original's: replaced, the probe's never reached and every turn
+looks different. `WC3RUN_SITES_OFF=<file>` leaves the sites at its
+addresses off (bisecting a replay); the trace target
+`wc3_run::game::native_calls::ops` logs each op run with the registers. Not shadowed (`NOT_PURE`); their
 tail jumps are ours (`contract.rs`'s `TAILS`). `WC3RUN_CHECK_FROM=<hex>`
 checks the sites from there on (a crash in the check: its trace log
 `wc3_run::game::native_calls=trace` names the site and the input).
@@ -1166,19 +1189,19 @@ guest and host threads are given 8 MB too.
 ### What's left, and the next families
 
 `inventory/game.dll/summary.txt` after the straight x86 functions'
-push-ecx locals (1.26a; replaced
+long jcc, local bytes, the original's ESP and mixed-object checks (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8373 | 1129 |
+| `pure-leaf` | 9502 | 8378 | 1124 |
 | `leaf` | 1435 | 1335 | 100 |
-| `pure-tree` | 5121 | 4577 | 544 |
-| `tree` | 1591 | 965 | 626 |
-| `runtime-tree` | 9850 | 7995 | 1855 |
-| `open` | 44748 | 31299 | 13449 |
-| all | 72247 | 54544 | 17703 |
-| JASS natives (`natives.tsv`) | 1291 | 849 | 442 |
+| `pure-tree` | 5121 | 4582 | 539 |
+| `tree` | 1591 | 973 | 618 |
+| `runtime-tree` | 9850 | 8079 | 1771 |
+| `open` | 44748 | 32733 | 12015 |
+| all | 72247 | 56080 | 16167 |
+| JASS natives (`natives.tsv`) | 1291 | 875 | 416 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1186,13 +1209,17 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| a branch on flags not known (after a call or `imul`, flags differing where ways meet) | ~2400 | which ones: look first |
-| loops (a jump back) | ~1700 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
-| x87 (`fld`, `fstp`, `fldz` ...) | ~1500 | ST0..7 in the ops; ST0 out of a replacement |
-| `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words) | ~950 | the pushed words as places too |
+| loops (a jump back) | ~2800 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
+| x87 (`fld`, `fstp`, `fldz` ...) | ~1700 | ST0..7 in the ops; ST0 out of a replacement |
+| a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~580 | look first: the second may be `mov [esp], r` arguments |
+| `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
-| methods of different pops or counts in one function | ~300 | a stand-in each in the check |
-| `sbb` after flags not known; `divl`; `rep movsl`; `nop` | 382 + 365 + 130 + 135 | their ops |
+| `sbb` after flags not known; `divl`; `rep movsl`; `nop` | 547 + 446 + 236 + 209 | their ops |
+| a call given no pushes right over the locals | ~200 | its callee decoded (`noargs`) |
+
+The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition
+taken from the opcode's 0x0F): every site with one was left out, none
+went wrong.
 
 How a stage is checked (all of these, then commit and push): build;
 `selftest.sh` (`WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1` on

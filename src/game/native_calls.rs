@@ -110,6 +110,10 @@ pub enum Op {
     /// First: n bytes of locals (an SEH record's with them), below the
     /// return address (ours: the same place, `Cpu::reserve`).
     Frame(u32),
+    /// The next call's ESP: this many bytes below the return address, as
+    /// the original's (its saved registers and cookie, its pushes under
+    /// the call's own): a callee's stack where the original's is.
+    Esp(u32),
     /// `lea r, [esp+k]`: the local at offset o of the frame.
     Local(u32, u32),
     /// `mov r, [esp+k]` of a local.
@@ -153,14 +157,29 @@ fn rd16(a: u32) -> u32 {
     unsafe { mem::read_u16(a) as u32 }
 }
 
+/// The check's: whether `a..a + n` may be written: within the object,
+/// the stack or a global the check put back after (`WRITABLE`); else the
+/// input's left out (ours stops writing the game's memory, and the
+/// original isn't run on it).
+fn fine_w(a: u32, n: u32) -> bool {
+    if !PROBE.get() {
+        return true;
+    }
+    if !WRITABLE.with_borrow(|w| w.iter().any(|&(lo, hi)| lo <= a && a.wrapping_add(n) <= hi && a.wrapping_add(n) >= a)) {
+        FAULTED.set(true);
+        return false;
+    }
+    fine(a, n)
+}
+
 fn wr(a: u32, v: u32) {
-    if fine(a, 4) {
+    if fine_w(a, 4) {
         unsafe { mem::write_u32(a, v) }
     }
 }
 
 fn wr8(a: u32, v: u32) {
-    if fine(a, 1) {
+    if fine_w(a, 1) {
         unsafe { mem::write(a, &[v as u8]) }
     }
 }
@@ -247,8 +266,12 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
         }
     };
     let mut pc = 0;
+    let tracing = log::log_enabled!(target: "wc3_run::game::native_calls::ops", log::Level::Trace);
     while pc < ops.len() {
         let op = ops[pc];
+        if tracing {
+            log::trace!(target: "wc3_run::game::native_calls::ops", "{pc:#x} {op:x?} {r:x?}");
+        }
         pc += 1;
         match op {
             Op::Arg(d, i) => r[d as usize] = rd(arg(i)),
@@ -343,6 +366,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
+                ESP.set(0);
                 let (eax, _, edx) = call(f, r, &args());
                 return (eax, edx);
             }
@@ -354,11 +378,13 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
+                ESP.set(0);
                 let (eax, _, edx) = call(r[s as usize], r, &args());
                 return (eax, edx);
             }
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
             Op::Frame(_) => {}
+            Op::Esp(b) => ESP.set(b),
             Op::Local(d, o) => r[d as usize] = frame + o,
             Op::LoadLocal(d, o) => r[d as usize] = rd(frame + o),
             Op::StoreLocal(o, s) => wr(frame + o, r[s as usize]),
@@ -413,13 +439,25 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
     let regs = [c.eax, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
     let frame = c.esp - size;
     let cpu = &mut *c.cpu;
-    if size > 0 {
-        cpu.reserve(size);
-    }
-    let (eax, edx) = run(ops, n, c.esp, regs, frame, |f, r, a| hook::call_regs_out(&mut *cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
-    if size > 0 {
-        cpu.release();
-    }
+    // Each call at the original's ESP (Op::Esp), the locals kept till then.
+    let mut held = size;
+    cpu.reserve(held);
+    ESP.set(size);
+    let (eax, edx) = run(ops, n, c.esp, regs, frame, |f, r, a| {
+        // The stub's return address the word above the arguments (the
+        // original's kept register, cookie or a later call's push there);
+        // with none above the locals, below them (not the original's).
+        let e = ESP.get();
+        let want = if e >= size + 4 { e - 4 } else { size };
+        if want != held {
+            cpu.release();
+            cpu.reserve(want);
+            held = want;
+        }
+        hook::CALL_EBP.set(Some(r[5]));
+        hook::call_regs_out(&mut *cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a)
+    });
+    cpu.release();
     eax as u64 | (edx as u64) << 32
 }
 
@@ -435,6 +473,13 @@ thread_local! {
     static SLOTS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The check's: the ops' calls made (their indices), noted when on.
     static RECORD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// The check's places ours may write (`fine_w`).
+    static WRITABLE: std::cell::RefCell<Vec<(u32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The check's stack: ESP of its `fill` thunk.
+    static STACK_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    /// The ESP the next call is made at (`Op::Esp`), bytes below the
+    /// return address.
+    static ESP: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// The check's: ours's reads and writes looked at first, and whether
     /// one was where nothing is.
     static PROBE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -447,6 +492,8 @@ thread_local! {
 /// A call's count with this: its words passed and left on the stack (the
 /// decoder's `KEEP`).
 const KEEP: u32 = 0x100;
+/// The check's rounds of mixed objects for each site.
+const ROUNDS: u64 = 24;
 const LOW: u32 = 0x9090_0000;
 const OBJECT: u32 = 0x9090_9090;
 const LEN: u32 = 0x2_0000;
@@ -599,6 +646,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             0,
             std::sync::Arc::new(|c: &mut Call| {
                 unsafe { mem::write(c.esp - 0x4000, &[0x90u8; 0x4000]) };
+                STACK_AT.set(c.esp);
                 0
             }),
         )
@@ -696,11 +744,37 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 gs.push((g, rd(g)));
             }
         }
+        WRITABLE.with_borrow_mut(|w| {
+            w.clear();
+            w.push((LOW, LOW + LEN));
+            w.extend(gs.iter().map(|&(g, _)| (g, g + 4)));
+        });
         // A method called at the object's word: on to the stand-in at once
         // (not sliding over what's written into the object, as code).
         crate::cpu::emu::trap(object, v);
-        let fresh = || unsafe {
+        // Seeded (a round past the first ones): the object's first 16 KB of
+        // words mixed (the object, 0, 1, small, 16 bits, a word of it), so
+        // the ways 0x90909090 never takes are taken too.
+        let fresh = |seed: u64| unsafe {
             mem::write(LOW, &blank);
+            if seed != 0 {
+                let mut x = seed ^ (at as u64) << 20;
+                for i in 0..0x1000u32 {
+                    x ^= x << 13;
+                    x ^= x >> 7;
+                    x ^= x << 17;
+                    let r = (x >> 16) as u32;
+                    let v = match r % 8 {
+                        0..=2 => object,
+                        3 => 0,
+                        4 => 1,
+                        5 => (r >> 3) % 16,
+                        6 => (r >> 3) & 0xFFFF,
+                        _ => object + 4 * ((r >> 3) % 0x400),
+                    };
+                    mem::write_u32(object + 4 * i, v);
+                }
+            }
             mem::write(code, &jump);
             for &(g, _) in &gs {
                 mem::write_u32(g, object);
@@ -717,9 +791,18 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         // original's fault too), the calls before the same.
         let mut zeros = vec![u32::MAX];
         let mut next = 0;
-        while next < zeros.len() {
-            let zero = zeros[next];
-            next += 1;
+        let mut seed = 0u64;
+        loop {
+            // Then rounds of mixed objects, no call answered 0.
+            let zero = if next < zeros.len() {
+                next += 1;
+                zeros[next - 1]
+            } else if seed < ROUNDS {
+                seed += 1;
+                u32::MAX
+            } else {
+                break;
+            };
             // Arguments into the object (a real's a pointer to its float, a
             // handle's read by some): each its own word.
             let args: Vec<u32> = (0..n).map(|i| object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4)).collect();
@@ -730,8 +813,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             ZERO_AT.set(zero);
             // Ours first: where it reads or writes where nothing is, the
             // original faults too (the inputs not the game's): not run.
-            fresh();
+            fresh(seed);
             hook::call_regs(cpu, fill, regs, &[]);
+            WRITABLE.with_borrow_mut(|w| {
+                w.truncate(1 + gs.len());
+                let e = STACK_AT.get();
+                w.push((e - 0x10000, e + 0x100));
+            });
             CALLS.set(0);
             log::trace!("{at:#x}: ours, 0 at {zero}");
             RECORD.set(true);
@@ -748,10 +836,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 continue;
             }
             let made = CALL_OPS.with_borrow_mut(std::mem::take);
-            if zero == u32::MAX {
+            if zero == u32::MAX && seed == 0 {
                 zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..)) && tested(ops, i)).map(|(k, _)| k as u32));
             }
-            fresh();
+            fresh(seed);
             hook::call_regs(cpu, fill, regs, &[]);
             CALLS.set(0);
             log::trace!("{at:#x}: the original");
@@ -770,15 +858,15 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
             }
             if t != o || theirs != ours {
-                r = Err(format!("{at:#x} (0 at call {zero}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
+                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
                 break;
             }
             if tg != og {
-                r = Err(format!("{at:#x} (0 at call {zero}): globals {:x?} the original {tg:x?}, ours {og:x?}", gs.iter().map(|g| g.0).collect::<Vec<_>>()));
+                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): globals {:x?} the original {tg:x?}, ours {og:x?}", gs.iter().map(|g| g.0).collect::<Vec<_>>()));
                 break;
             }
             if let Some(i) = (0..tm.len()).find(|&i| tm[i] != om[i]) {
-                r = Err(format!("{at:#x} (0 at call {zero}): the object at {:#x}: the original {:x?}, ours {:x?}", LOW + i as u32, &tm[i..(i + 8).min(tm.len())], &om[i..(i + 8).min(om.len())]));
+                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the object at {:#x}: the original {:x?}, ours {:x?}", LOW + i as u32, &tm[i..(i + 8).min(tm.len())], &om[i..(i + 8).min(om.len())]));
                 break;
             }
             total += 1;
@@ -802,6 +890,11 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
 pub fn all() -> Vec<Replacement> {
     let mut v: Vec<Replacement> = SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect();
     v.extend(super::call_chains_sites::SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: Some(check_chains), eax: false }));
+    // WC3RUN_DESYNC: the function its probe is in (the turn's checksum
+    // computed there) left the original's.
+    if std::env::var_os("WC3RUN_DESYNC").is_some() {
+        v.retain(|r| r.at != hook::DESYNC_IN);
+    }
     // WC3RUN_SITES_OFF=<file>: the sites at its addresses (hex, one a
     // line) left off: finding which one a run goes wrong by.
     if let Some(off) = std::env::var_os("WC3RUN_SITES_OFF").and_then(|p| std::fs::read_to_string(p).ok()) {
