@@ -111,6 +111,11 @@ pub enum Op {
     Tail(u32, u32),
     /// `jmp r` (a native's)
     TailReg(u32),
+    /// `jmp [g]`: a tail call of a function's pointer in a global (not
+    /// an import's slot)
+    TailGlobal(u32),
+    /// `jmp [slot]`: a tail call of an import (the bytes it pops)
+    TailImport(u32, u32),
     /// `ret`
     Ret,
     /// `ret n`
@@ -633,7 +638,12 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
                 (r[0], r[1], r[2]) = call(f, r, &a);
             }
-            Op::Tail(f, _) => {
+            Op::Tail(_, _) | Op::TailImport(_, _) => {
+                let f = match op {
+                    Op::Tail(f, _) => f,
+                    Op::TailImport(g, _) => rd(g),
+                    _ => unreachable!(),
+                };
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
@@ -641,8 +651,13 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 let (eax, _, edx) = call(f, r, &args());
                 return (eax, edx);
             }
-            Op::TailReg(s) => {
-                if PROBE.get() && r[s as usize] != OBJECT {
+            Op::TailReg(_) | Op::TailGlobal(_) => {
+                let f = match op {
+                    Op::TailReg(s) => r[s as usize],
+                    Op::TailGlobal(g) => rd(g),
+                    _ => unreachable!(),
+                };
+                if PROBE.get() && f != OBJECT {
                     FAULTED.set(true);
                     return (0, 0);
                 }
@@ -651,7 +666,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     METHODS.with_borrow_mut(|m| m.push((0, n)));
                 }
                 ESP.set(0);
-                let (eax, _, edx) = call(r[s as usize], r, &args());
+                let (eax, _, edx) = call(f, r, &args());
                 return (eax, edx);
             }
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
@@ -838,7 +853,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
             Op::Cdq => holds &= !0b100,
             Op::Movs(..) | Op::Stos(..) => holds &= !(1 << 1 | 1 << 6 | 1 << 7),
             Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..) => holds &= !0b111,
-            Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailReg(_) | Op::Switch(..) => return false,
+            Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailImport(..) | Op::TailReg(_) | Op::TailGlobal(_) | Op::Switch(..) => return false,
             _ => {
                 if let Some(d) = writes(op) {
                     holds &= !(1 << d);
@@ -863,7 +878,7 @@ fn answer() -> u32 {
 /// The global an op reads or writes.
 fn global(op: Op) -> Option<u32> {
     match op {
-        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) => Some(g),
+        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) | Op::TailGlobal(g) => Some(g),
         Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),
@@ -1052,11 +1067,19 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         }
         // The imports it calls: their slots a stand-in's for now.
         for op in ops {
-            let Op::CallImport(g, _, pop) = *op else { continue };
+            let (Op::CallImport(g, _, pop) | Op::TailImport(g, pop)) = *op else { continue };
             if imports.iter().any(|(h, _)| *h == g) {
                 continue;
             }
-            let most = ops.iter().filter_map(|o| if let Op::CallImport(h, k, _) = *o && h == g { Some(k & !KEEP) } else { None }).max().unwrap_or(0);
+            let most = ops
+                .iter()
+                .filter_map(|o| match *o {
+                    Op::CallImport(h, k, _) if h == g => Some(k & !KEEP),
+                    Op::TailImport(h, _) if h == g => Some(n),
+                    _ => None,
+                })
+                .max()
+                .unwrap_or(0);
             let t = match stand(cpu, kept.len() + imports.len() + 1, g, pop, most) {
                 Ok(t) => t,
                 Err(e) => {

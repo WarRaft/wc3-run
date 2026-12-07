@@ -42,7 +42,8 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
   push r / imm / operand  Push(r) / PushImm(c) / PushVal(operand)
   call T / r / [s+o]      Call(T, n, pop) / CallReg(r, n, pop) /
                           CallMem(s, o, n, pop)
-  jmp T / r               Tail(T, pop) / TailReg(r)
+  jmp T / r / [g]         Tail(T, pop) / TailReg(r) / TailGlobal(g)
+  jmp [slot]              TailImport(slot, pop)
   sub esp, n              Frame(n)  (first; with an SEH record's 12 bytes)
   pop r (kept)            RestoreReg(r)
   ret / ret n             Ret / RetN(n)
@@ -391,6 +392,15 @@ def decode(at, nargs, size):
             if known != old.known or flags != old.flags or written != old.written or lim != old.lim:
                 old.known, old.flags, old.written, old.lim = known, flags, written, lim
                 work.append(k2)
+    # A tail jump through a pointer (`jmp r`, `jmp [g]`) pops as the
+    # function's other exits (its callers clean up as they say): taken
+    # where they pop none (the methods' stub pops none).
+    if ('pop', 'any') in exits:
+        exits.discard(('pop', 'any'))
+        if not exits:
+            exits.add(('pop', 0 if not ALL else None))
+        elif exits != {('pop', 0)}:
+            raise No('exits pop differently')
     if len(exits) != 1:
         raise No('exits pop differently')
     keys = sorted(instrs)
@@ -1199,7 +1209,25 @@ def step(at, b, k, st, nargs, size):
             raise No
         need(m & 7)
         ops.append(('TailReg', m & 7))
-        return ops, [], 2, ('pop', 0 if not ALL else None)  # a native's: cdecl
+        return ops, [], 2, ('pop', 'any')  # a native's: cdecl
+    # jmp [slot]: an import's tail call (not a function that is only that:
+    # an import's thunk, which hooks and the checks find the import by)
+    if o == 0xFF and m == 0x25 and u32(b, k + 2) in IMPORTS:
+        if k == 0:
+            raise No('an import thunk')
+        if st.pushed or st.saved or st.frame or st.cookie:
+            raise No
+        p = import_pops(u32(b, k + 2))
+        if p is None:
+            raise No('call pops')
+        ops.append(('TailImport', u32(b, k + 2), p))
+        return ops, [], 6, ('pop', p)
+    # jmp [g]: a function's pointer in a global (not an import's slot)
+    if o == 0xFF and m == 0x25 and u32(b, k + 2) not in IMPORTS:
+        if st.pushed or st.saved or st.frame or st.cookie:
+            raise No
+        ops.append(('TailGlobal', u32(b, k + 2)))
+        return ops, [], 6, ('pop', 'any')
     # push r / imm / r/m
     if 0x50 <= o <= 0x57 and o - 0x50 in REGS:
         need(o - 0x50)
