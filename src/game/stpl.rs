@@ -314,6 +314,48 @@ fn hash_monitor_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// A hash table's buckets made anew (ECX the table `{.., +0x14 buckets'
+/// array, +0x1c their data, +0x24 mask}`): the mask 3, the array's count
+/// 4 (`set_count`: the site's own call, `TSGrowableArray::SetCount`), then
+/// each bucket whose list's offset isn't 4 already: its objects unlinked
+/// ([`unlink_all`]), it empty with offset 4. Left: EAX the last emptied
+/// one's terminator complemented (none: SetCount's or UnlinkAll's, a
+/// void's: unread), EDX as it came.
+pub fn hash_init(this: u32, set_count: impl FnOnce(u32, u32)) -> u32 {
+    wr(this + 0x24, 3);
+    set_count(this + 0x14, 4);
+    let mut eax = 0;
+    let mut i = 0u32;
+    while i <= rd(this + 0x24) {
+        let b = rd(this + 0x1C).wrapping_add(12 * i);
+        if rd(b) != 4 {
+            unlink_all(b);
+            let term = b.wrapping_add(4);
+            wr(term, term);
+            wr(b, 4);
+            wr(b.wrapping_add(8), !term);
+            eax = !term;
+        }
+        i += 1;
+    }
+    eax
+}
+
+/// A hash-init site's SetCount: its call at +0x12.
+fn hash_init_set_count(at: u32) -> u32 {
+    (at + 0x17).wrapping_add(rd(at + 0x13))
+}
+
+fn hash_init_h(c: &mut Call) -> u64 {
+    let set_count = hash_init_set_count(super::site());
+    let (ecx, edx) = (c.ecx, c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = hash_init(ecx, |array, n| {
+        hook::call_fast(cpu, set_count, array, 0, &[n]);
+    });
+    eax as u64 | (edx as u64) << 32
+}
+
 /// `TSHashTable::Ptr` (this, hash[, &key]): a table `{.., +0x1c buckets,
 /// +0x24 mask}` (mask -1: empty), each bucket 12 bytes `{link offset, ..,
 /// head}`; along the bucket's chain (a node's next at its link + 4, the
@@ -912,6 +954,46 @@ fn check_hash_monitor(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// Every site's SetCount call at +0x12; the first's original against
+/// ours on 4 buckets (each a list of its own objects, its offset 0, 4, 8
+/// or 0x10), SetCount a stand-in: its calls compared too. EAX not (a
+/// void's).
+fn check_hash_init(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::HASH_INIT {
+        if rd(at + 0x12) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: no call at +0x12"));
+        }
+    }
+    let at = sites::HASH_INIT[0];
+    let _seen = super::frees::CallSeen::new(cpu, hash_init_set_count(at), 4, 0x5EE0)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0009_2345_6789,
+        100_000,
+        |rng, base| {
+            let mut objs = objects(rng, 8);
+            for k in 0..4 {
+                let take = (rng.next() % 3) as usize;
+                let these: Vec<u32> = objs.drain(..take.min(objs.len())).collect();
+                build_list(base, 0x80 + 12 * k, [0, 4, 8, 0x10][(rng.next() % 4) as usize], &these);
+            }
+            wr(base + 0x5C, base + 0x80);
+            vec![base + 0x40]
+        },
+        |cpu, base, args| {
+            hook::call_this(cpu, at, args[0]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0].wrapping_sub(base), v[1]]).collect::<Vec<_>>();
+            0
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            hash_init(args[0], |array, n| ours.push(vec![array.wrapping_sub(base), n]));
+            if ours == *theirs.borrow() { 0 } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 fn check_unlink_all(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_unlink_all_at(cpu, sites::UNLINK_ALL[0], false, 0x5EED_0003_2345_6789)
 }
@@ -1305,6 +1387,8 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSList_ArrayFree", sites::LISTS_FREE, &[0x55, 0x57, 0x8B, 0xF9, 0x33, 0xED], 0, lists_free_h, check_lists_free));
     // cmp dword [ecx+0x24], 0x1fff
     v.extend(family("TSHashTable_MonitorFullness", sites::HASH_MONITOR, &[0x81, 0x79, 0x24, 0xFF, 0x1F, 0x00, 0x00], 4, hash_monitor_h, check_hash_monitor));
+    // push ebx; push ebp; push esi; push edi; mov edi, ecx; push 4
+    v.extend(family("TSHashTable_InitBuckets", sites::HASH_INIT, &[0x53, 0x55, 0x56, 0x57, 0x8B, 0xF9, 0x6A, 0x04], 0, hash_init_h, check_hash_init));
     v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]
