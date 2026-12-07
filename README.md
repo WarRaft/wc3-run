@@ -873,6 +873,7 @@ replaced function being run. In now (3398 sites):
 | TSList_UnlinkAll | 185 | an intrusive list's every link unlinked (its offset read) |
 | TSList_UnlinkAll0 | 68 | the same, the link at an object's start |
 | TSList_Clear0 | 74 | `TSList_Clear` over `UnlinkAll0` |
+| TSList_Delete | 156 | a list's deleting destructor: `UnlinkAll`, its terminator unlinked, with flags bit 0 the list freed (SMemFree, the file from the site's code; checked with SMemFree's import a stand-in, the frees compared; not shadowed) |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |

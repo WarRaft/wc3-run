@@ -193,6 +193,40 @@ fn unlink_two_if_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// `TSList`'s deleting destructor (ECX the list, the flags on the stack):
+/// its objects unlinked ([`unlink_all`]), its terminator unlinked, and
+/// with flags bit 0 (and the list not null) the list freed: `free` (the
+/// original's SMemFree, its file, line and flags read from the site's
+/// code). Left: EAX the list; EDX the terminator's next if it was linked,
+/// else UnlinkAll's (a free's: Storm's, no caller reads it).
+pub fn list_delete(list: u32, flags: u32, free: impl FnOnce(u32) -> u32) -> (u32, u32) {
+    let mut edx = unlink_all(list).1;
+    let term = list.wrapping_add(4);
+    let prev = rd(term);
+    if prev != 0 {
+        edx = unlink_known(term, prev).1;
+    }
+    if flags & 1 != 0 && list != 0 {
+        free(list);
+    }
+    (list, edx)
+}
+
+/// A list-delete site's SMemFree's arguments after the pointer: (file,
+/// line, flags) from `push flags; push line; push file` at +0x47.
+fn list_delete_free(at: u32) -> [u32; 3] {
+    let b = |k: u32| rd(at + k) as u8;
+    [rd(at + 0x4C), b(0x4A) as i8 as u32, b(0x48) as i8 as u32]
+}
+
+fn list_delete_h(c: &mut Call) -> u64 {
+    let [file, line, flags] = list_delete_free(super::site());
+    let (ecx, flags_arg) = (c.ecx, c.arg(0));
+    let cpu = &mut *c.cpu;
+    let (eax, edx) = list_delete(ecx, flags_arg, |p| super::frees::guest(cpu, super::frees::Out::Free([p, file, line, flags])));
+    eax as u64 | (edx as u64) << 32
+}
+
 /// `TSHashTable::Ptr` (this, hash[, &key]): a table `{.., +0x1c buckets,
 /// +0x24 mask}` (mask -1: empty), each bucket 12 bytes `{link offset, ..,
 /// head}`; along the bucket's chain (a node's next at its link + 4, the
@@ -648,6 +682,50 @@ fn check_unlink_all_at(cpu: &mut dyn Cpu, at: u32, zero: bool, seed: u64) -> Res
     )
 }
 
+/// Every site's free (the call at +0x51 SMemFree's import, `push 0; push
+/// -1; push file`); the first's original against ours on lists of 0 to 8
+/// objects, flags 0 to 3, SMemFree's import a stand-in: the frees (their
+/// pointer less the list) compared too.
+fn check_list_delete(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::LIST_DELETE {
+        let call = (at + 0x56).wrapping_add(rd(at + 0x52));
+        let [_, line, flags] = list_delete_free(at);
+        if rd(at + 0x51) as u8 != 0xE8 || call != 0x6F6E_B558 || line != 0xFFFF_FFFF || flags != 0 {
+            return Err(format!("{at:#x}: not SMemFree's call of the first's"));
+        }
+    }
+    let at = sites::LIST_DELETE[0];
+    let _seen = super::frees::FreeSeen::new(cpu)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    let r = check_with(
+        cpu,
+        0x5EED_0006_2345_6789,
+        100_000,
+        |rng, base| {
+            let n = rng.next() % 9;
+            let offset = 4 * (rng.next() % 6);
+            let objs = objects(rng, n);
+            build_list(base, 0x40, offset, &objs);
+            vec![base + 0x40, rng.next() % 4]
+        },
+        |cpu, _, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_seen().iter().map(|o| if let super::frees::Out::Free(a) = o { [a[0].wrapping_sub(args[0]), a[1], a[2], a[3]] } else { [0; 4] }).collect::<Vec<_>>();
+            t
+        },
+        |_, args| {
+            let [file, line, flags] = list_delete_free(at);
+            let mut ours = Vec::new();
+            let (eax, _) = list_delete(args[0], args[1], |p| {
+                ours.push([p.wrapping_sub(args[0]), file, line, flags]);
+                0
+            });
+            if ours == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    );
+    r
+}
+
 fn check_unlink_all(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_unlink_all_at(cpu, sites::UNLINK_ALL[0], false, 0x5EED_0003_2345_6789)
 }
@@ -1035,6 +1113,8 @@ pub fn all() -> Vec<Replacement> {
     // push esi; push edi; mov eax, [ecx+8]
     v.extend(family("TSList_UnlinkAll0", sites::UNLINK_ALL_0, &[0x56, 0x57, 0x8B, 0x41, 0x08], 0, unlink_all_0_h, check_unlink_all_0));
     // push esi; mov esi, ecx; call (an UnlinkAll's copy: the sites checked)
+    // push esi; push edi; mov edi, ecx; call (an UnlinkAll's copy)
+    v.extend(family("TSList_Delete", sites::LIST_DELETE, &[0x56, 0x57, 0x8B, 0xF9, 0xE8], 4, list_delete_h, check_list_delete));
     v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]

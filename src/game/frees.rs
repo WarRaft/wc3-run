@@ -96,7 +96,7 @@ pub fn run(ops: &[Op], ecx: u32, arg: u32, mut out: impl FnMut(Out) -> u32) -> u
 }
 
 /// The guest's: SMemFree, or the function.
-fn guest(cpu: &mut dyn Cpu, o: Out) -> u32 {
+pub(super) fn guest(cpu: &mut dyn Cpu, o: Out) -> u32 {
     match o {
         Out::Free(a) => hook::call_fast(cpu, FREE, 0, 0, &a),
         Out::Call(f, this) => hook::call_this(cpu, f, this),
@@ -138,6 +138,34 @@ fn call_seen(c: &mut Call) -> u64 {
     note(Out::Call(FOR.get(), c.ecx))
 }
 
+/// SMemFree's import pointed at a stand-in that notes its calls
+/// ([`take_seen`]) while this lives.
+pub(super) struct FreeSeen {
+    slot: u32,
+    keep: u32,
+}
+
+impl FreeSeen {
+    pub(super) fn new(cpu: &mut dyn Cpu) -> Result<FreeSeen, String> {
+        let stand = cpu.thunk(16, std::sync::Arc::new(free_seen)).map_err(|e| e.to_string())?;
+        let slot = rd(FREE + 2);
+        let keep = rd(slot);
+        unsafe { mem::write_u32(slot, stand) };
+        Ok(FreeSeen { slot, keep })
+    }
+}
+
+impl Drop for FreeSeen {
+    fn drop(&mut self) {
+        unsafe { mem::write_u32(self.slot, self.keep) };
+    }
+}
+
+/// The calls noted since the last time.
+pub(super) fn take_seen() -> Vec<Out> {
+    SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
+}
+
 /// The sites of a name, the original against ours: on two copies of a
 /// page of random words (this at its start, the freed fields null or
 /// not), SMemFree's import pointed at a stand-in, the called function's
@@ -159,11 +187,8 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
     let size = (span + 0xFFF) & !0xFFF;
     let page = mem::map(0, 2 * size, false).map_err(|e| e.to_string())?;
     let (pa, pb) = (page, page + size);
-    let free_in = cpu.thunk(16, std::sync::Arc::new(free_seen)).map_err(|e| e.to_string())?;
+    let free_seen = FreeSeen::new(cpu)?;
     let call_in = cpu.thunk(0, std::sync::Arc::new(call_seen)).map_err(|e| e.to_string())?;
-    let slot = rd(FREE + 2);
-    let keep = rd(slot);
-    unsafe { mem::write_u32(slot, free_in) };
     let mut seed = 0x5EED_F4EEu32;
     let mut next = || {
         seed ^= seed << 13;
@@ -237,7 +262,7 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
             break;
         }
     }
-    unsafe { mem::write_u32(slot, keep) };
+    drop(free_seen);
     mem::unmap(page);
     r
 }
