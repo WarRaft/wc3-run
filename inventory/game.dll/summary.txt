@@ -1,5 +1,5 @@
 kind       functions      bytes  replaced/matched
-pure-leaf       9502     259611  361
+pure-leaf       9502     259611  599
 leaf            1435      23940  2
 pure-tree       5121     189342  396
 tree            1591     145477  26

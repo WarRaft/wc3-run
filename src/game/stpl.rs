@@ -111,6 +111,87 @@ fn unlink_two_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// `TSLink::Unlink` (ECX the link): out of its list if in one. Left: EAX
+/// its prev, EDX its next (not linked: 0 and the caller's EDX; the
+/// original leaves EAX as it came, which no caller reads).
+pub fn unlink(link: u32, edx_in: u32) -> (u32, u32) {
+    let prev = rd(link);
+    if prev == 0 {
+        return (0, edx_in);
+    }
+    unlink_known(link, prev)
+}
+
+fn unlink_h(c: &mut Call) -> u64 {
+    let (eax, edx) = unlink(c.ecx, c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
+/// (object) on the stack: if its link at +4 has a next (+8 not 0), that
+/// link and then its link at +0xc unlinked. Left: EAX object + 0xc (not:
+/// 0), EDX the last unlinked's next (none: the caller's).
+pub fn unlink_two_if(this: u32, edx_in: u32) -> (u32, u32) {
+    if rd(this + 8) == 0 {
+        return (0, edx_in);
+    }
+    let mut edx = edx_in;
+    for a in [this + 4, this + 0xC] {
+        let prev = rd(a);
+        if prev != 0 {
+            edx = unlink_known(a, prev).1;
+        }
+    }
+    (this + 0xC, edx)
+}
+
+fn unlink_two_if_h(c: &mut Call) -> u64 {
+    let (eax, edx) = unlink_two_if(c.arg(0), c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
+/// `TSHashTable::Ptr` (this, hash[, &key]): a table `{.., +0x1c buckets,
+/// +0x24 mask}` (mask -1: empty), each bucket 12 bytes `{link offset, ..,
+/// head}`; along the bucket's chain (a node's next at its link + 4, the
+/// end ≤ 0) the first node of the hash at +0 (and, with a key, the key's
+/// word at +0x14). Left: EAX the node (none: 0); EDX as the original's.
+pub fn hash_find(this: u32, hash: u32, key: Option<u32>, edx_in: u32) -> (u32, u32) {
+    let mask = rd(this + 0x24);
+    if mask == 0xFFFF_FFFF {
+        return (0, edx_in);
+    }
+    let v = rd(rd(this + 0x1C) + (mask & hash) * 12 + 8);
+    let mut edx = ((v as i32 <= 0) as u32).wrapping_sub(1);
+    let mut node = v & edx;
+    loop {
+        if node as i32 <= 0 {
+            return (0, edx);
+        }
+        if rd(node) == hash {
+            match key {
+                None => return (node, edx),
+                Some(k) => {
+                    edx = rd(node + 0x14);
+                    if edx == rd(k) {
+                        return (node, edx);
+                    }
+                }
+            }
+        }
+        edx = rd(rd(this + 0x1C) + (hash & rd(this + 0x24)) * 12).wrapping_add(node);
+        node = rd(edx + 4);
+    }
+}
+
+fn hash_find_h(c: &mut Call) -> u64 {
+    let (eax, edx) = hash_find(c.ecx, c.arg(0), None, c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
+fn hash_find_key_h(c: &mut Call) -> u64 {
+    let (eax, edx) = hash_find(c.ecx, c.arg(0), Some(c.arg(1)), c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
 /// (this, n): n's highest power of two (0: 1); `max` or more: `max`, also
 /// written to this + 0xc. A table's size asked (rounded down, capped).
 pub fn pow2_capped(this: u32, n: u32, max: u32) -> u32 {
@@ -127,6 +208,10 @@ pub fn pow2_capped(this: u32, n: u32, max: u32) -> u32 {
 
 fn pow2_21_h(c: &mut Call) -> u64 {
     pow2_capped(c.ecx, c.arg(0), 0x15) as u64 | (c.edx as u64) << 32
+}
+
+fn pow2_8_h(c: &mut Call) -> u64 {
+    pow2_capped(c.ecx, c.arg(0), 8) as u64 | (c.edx as u64) << 32
 }
 
 fn pow2_64_h(c: &mut Call) -> u64 {
@@ -290,6 +375,116 @@ fn check_pow2(cpu: &mut dyn Cpu, at: u32, max: u32, seed: u64) -> Result<usize, 
     )
 }
 
+fn check_pow2_8(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_pow2(cpu, sites::POW2_8[0], 8, 0x5EED_0005_2345_6789)
+}
+
+fn check_unlink(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::UNLINK[0];
+    // Not linked: EAX the caller's (not compared).
+    let linked = std::cell::Cell::new(true);
+    check_with(
+        cpu,
+        0x5EED_0006_2345_6789,
+        100_000,
+        |rng, base| {
+            let n = 1 + rng.next() % 8;
+            let offset = 4 * (rng.next() % 6);
+            let objs = objects(rng, n);
+            build_list(base, 0x40, offset, &objs);
+            let link = base + objs[rng.next() as usize % objs.len()] + offset;
+            if rng.next() % 4 == 0 {
+                wr(link, 0);
+            }
+            linked.set(rd(link) != 0);
+            vec![link]
+        },
+        |cpu, _, args| {
+            let r = hook::call_this(cpu, at, args[0]);
+            if linked.get() { r } else { 0 }
+        },
+        |_, args| unlink(args[0], 0).0,
+    )
+}
+
+fn check_unlink_two_if(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::UNLINK_TWO_IF[0];
+    let linked = std::cell::Cell::new(true);
+    check_with(
+        cpu,
+        0x5EED_0007_2345_6789,
+        100_000,
+        |rng, base| {
+            let n = 1 + rng.next() % 8;
+            let objs = objects(rng, n);
+            build_list(base, 0x40, 4, &objs);
+            let mut other = objs.clone();
+            for k in (1..other.len()).rev() {
+                other.swap(k, rng.next() as usize % (k + 1));
+            }
+            build_list(base, 0x60, 0xC, &other);
+            let this = base + objs[rng.next() as usize % objs.len()];
+            for off in [4, 8, 0xC] {
+                if rng.next() % 5 == 0 {
+                    wr(this + off, 0);
+                }
+            }
+            linked.set(rd(this + 8) != 0);
+            vec![this]
+        },
+        |cpu, _, args| {
+            let r = hook::call_fast(cpu, at, 0, 0, &[args[0]]);
+            if linked.get() { r } else { 0 }
+        },
+        |_, args| unlink_two_if(args[0], 0).0,
+    )
+}
+
+fn check_hash(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64) -> Result<usize, String> {
+    // this at 0 (+0x1c the buckets at 0x40, +0x24 the mask); 8 buckets of
+    // 12; nodes of 0x20 at 0x100.., chains only forward (no cycles: a
+    // search for a missing node ends); the key at 0x3f0.
+    let hash = std::cell::Cell::new(0);
+    check_with(
+        cpu,
+        seed,
+        100_000,
+        |rng, base| {
+            let mask = [0xFFFF_FFFF, 0, 1, 3, 7, 7][rng.next() as usize % 6];
+            wr(base + 0x1C, base + 0x40);
+            wr(base + 0x24, mask);
+            let off = 4 * (rng.next() % 4);
+            let end = |rng: &mut Rng| [0, 0x8000_0000 | rng.next(), !(base + 0x40)][rng.next() as usize % 3];
+            for k in 0..8u32 {
+                let node = base + 0x100 + 0x20 * k;
+                wr(node, rng.next() % 8);
+                wr(node + 0x14, rng.next() % 3);
+                let next = if k < 7 && rng.next() % 3 != 0 { base + 0x100 + 0x20 * (k + 1 + rng.next() % (7 - k)) } else { end(rng) };
+                wr(node + off + 4, next);
+            }
+            for b in 0..8u32 {
+                let bucket = base + 0x40 + 12 * b;
+                wr(bucket, off);
+                let head = if rng.next() % 4 != 0 { base + 0x100 + 0x20 * (rng.next() % 8) } else { end(rng) };
+                wr(bucket + 8, head);
+            }
+            wr(base + 0x3F0, rng.next() % 3);
+            hash.set(rng.next() % 9);
+            vec![base, base + 0x3F0]
+        },
+        |cpu, _, args| hook::call_fast(cpu, at, args[0], 0, &[hash.get(), args[1]]),
+        |_, args| hash_find(args[0], hash.get(), keyed.then_some(args[1]), 0).0,
+    )
+}
+
+fn check_hash_find(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash(cpu, sites::HASH_FIND[0], false, 0x5EED_0008_2345_6789)
+}
+
+fn check_hash_find_key(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash(cpu, sites::HASH_FIND_KEY[0], true, 0x5EED_0009_2345_6789)
+}
+
 fn check_pow2_21(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_pow2(cpu, sites::POW2_21[0], 0x15, 0x5EED_0003_2345_6789)
 }
@@ -315,6 +510,16 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSLink_UnlinkTwo", sites::UNLINK_TWO, &[0x56, 0x8D, 0x41, 0x0C, 0x57, 0x8B, 0x38], 0, unlink_two_h, check_unlink_two));
     // mov eax, [esp+4]; cmp eax, 0x15
     v.extend(family("Pow2Capped21", sites::POW2_21, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x15], 4, pow2_21_h, check_pow2_21));
+    // mov eax, [esp+4]; cmp eax, 8
+    v.extend(family("Pow2Capped8", sites::POW2_8, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_h, check_pow2_8));
+    // push esi; mov esi, [ecx]; test esi, esi
+    v.extend(family("TSLink_Unlink", sites::UNLINK, &[0x56, 0x8B, 0x31, 0x85, 0xF6], 0, unlink_h, check_unlink));
+    // push edi; mov edi, [esp+8]; cmp dword [edi+8], 0
+    v.extend(family("TSLink_UnlinkTwoIf", sites::UNLINK_TWO_IF, &[0x57, 0x8B, 0x7C, 0x24, 0x08, 0x83, 0x7F, 0x08, 0x00], 4, unlink_two_if_h, check_unlink_two_if));
+    // mov eax, [ecx+0x24]; cmp eax, -1; jne; xor eax, eax; ret 8; mov edx, [ecx+0x1c]; push esi
+    v.extend(family("TSHashTable_Ptr", sites::HASH_FIND, &[0x8B, 0x41, 0x24, 0x83, 0xF8, 0xFF, 0x75, 0x05, 0x33, 0xC0, 0xC2, 0x08, 0x00, 0x8B, 0x51, 0x1C, 0x56], 8, hash_find_h, check_hash_find));
+    // ... mov edx, [ecx+0x1c]; push ebx
+    v.extend(family("TSHashTable_PtrKey", sites::HASH_FIND_KEY, &[0x8B, 0x41, 0x24, 0x83, 0xF8, 0xFF, 0x75, 0x05, 0x33, 0xC0, 0xC2, 0x08, 0x00, 0x8B, 0x51, 0x1C, 0x53], 8, hash_find_key_h, check_hash_find_key));
     // mov eax, [esp+4]; cmp eax, 0x40
     v.extend(family("Pow2Capped64", sites::POW2_64, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x40], 4, pow2_64_h, check_pow2_64));
     v

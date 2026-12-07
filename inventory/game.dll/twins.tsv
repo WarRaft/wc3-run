@@ -21,7 +21,7 @@
 6f003ab0	77	106	pure-leaf	185	TSLink_UnlinkTwo
 6f328030	17	462	runtime-tree	17	
 6f0075c0	152	47	runtime-tree	2	
-6f014bb0	60	118	pure-leaf	93	
+6f014bb0	60	118	pure-leaf	93	TSLink_UnlinkTwoIf
 6f002050	387	18	runtime-tree	7	
 6f008250	52	130	runtime-tree	103	Names_Find
 6f7e8e20	373	17	pure-tree	0	Unwind@6f7e8e20,Unwind@6f7e8f20,Unwind@6f7e8f50,Unwind@6f7e8f80
@@ -33,7 +33,7 @@
 6f09ea40	64	73	runtime-tree	51	
 6f0049b0	229	20	runtime-tree	2	
 6f0071b0	195	23	runtime-tree	617	
-6f0107b0	81	53	pure-leaf	110	
+6f0107b0	81	53	pure-leaf	110	Pow2Capped8
 6f007c20	68	61	pure-leaf	142	
 6f0088e0	24	170	runtime-tree	0	
 6f32bb50	17	218	runtime-tree	21	
@@ -42,9 +42,9 @@
 6f4d5c80	36	89	runtime-tree	0	
 6f013b10	73	38	runtime-tree	0	
 6f0150e0	58	46	runtime-tree	1	
-6f2d66a0	49	50	pure-leaf	85	
+6f2d66a0	49	50	pure-leaf	85	TSLink_Unlink
 6f3fc7c0	14	173	runtime-tree	0	
-6f004330	28	86	pure-leaf	65	
+6f004330	28	86	pure-leaf	65	TSHashTable_Ptr
 6f818160	213	11	runtime-tree	0	Unwind@6f818160,Unwind@6f8181a0,Unwind@6f8181e0,Unwind@6f818220
 6f00aae0	33	70	runtime-tree	64	
 6f36ca10	29	78	runtime-tree	0	
@@ -53,7 +53,7 @@
 6f1b8590	27	77	runtime-tree	52	
 6f7e8e7b	185	11	runtime-tree	0	Unwind@6f7e8e7b,Unwind@6f7e8ebb,Unwind@6f7e911b,Unwind@6f7e971b
 6f2596b0	33	60	tree	0	
-6f264d50	20	99	pure-leaf	224	
+6f264d50	20	99	pure-leaf	224	TSHashTable_PtrKey
 6f7e93d0	234	8	runtime-tree	0	Unwind@6f7e93d0,Unwind@6f7e9400,Unwind@6f7e9c70,Unwind@6f7ead20
 6f581790	13	143	runtime-tree	25	
 6f479b20	31	59	tree	0	

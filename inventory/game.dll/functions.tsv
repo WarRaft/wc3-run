@@ -98,8 +98,8 @@
 6f004050	93	runtime-tree	1	66	0	1	1	0	0	0	0			FUN_6f004050		6f003ff0x160
 6f0040b0	318	runtime-tree	1	66	1	1	3	0	0	0	0			FUN_6f0040b0		6f0040b0x156
 6f0041f0	318	runtime-tree	1	66	1	1	3	0	0	0	0			FUN_6f0041f0		6f0040b0x156
-6f004330	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f004330		6f004330x28
-6f004390	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f004390		6f004330x28
+6f004330	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
+6f004390	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f0043f0	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f0043f0		6f0043f0x157
 6f004470	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f004470		6f0043f0x157
 6f004590	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f004590		
@@ -441,8 +441,8 @@
 6f0101c0	19	open	-	-	3	0	0	1	0	0	0			FUN_6f0101c0	indirect	6f0101c0x2065
 6f010420	92	open	-	-	6	2	0	2	0	0	0			FUN_6f010420	indirect	6f010420x1009
 6f010610	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f010610		6f010610x19
-6f0107b0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f0107b0		6f0107b0x81
-6f0109d0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f0109d0		6f0107b0x81
+6f0107b0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f0109d0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f010a30	134	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f010a30		
 6f010ec0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f010f20	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
@@ -527,7 +527,7 @@
 6f014700	45	open	-	-	1	1	1	0	1	1	0			FUN_6f014700	indirect	6f014520x3
 6f014850	144	runtime-tree	2	187	1	2	0	0	0	0	14			FUN_6f014850		
 6f0149f0	45	open	-	-	0	0	1	1	0	0	0			FUN_6f0149f0	indirect	
-6f014bb0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f014bb0		6f014bb0x60
+6f014bb0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f014da0	38	runtime-tree	1	105	0	1	0	0	0	0	0			FUN_6f014da0		6f013b10x73
 6f014df0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f014df0		6f003990x185
 6f014e60	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f014e60		6f003990x185
@@ -25224,7 +25224,7 @@
 6f264ac0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f264ac0	indirect	6f0018a0x2239
 6f264b80	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f264b80		6f0043f0x157
 6f264c50	236	runtime-tree	5	729	1	2	1	0	0	0	0			FUN_6f264c50		
-6f264d50	99	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f264d50		6f264d50x20
+6f264d50	99	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f264dc0	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f264dc0		
 6f264de0	238	runtime-tree	3	437	2	3	0	0	0	0	0			FUN_6f264de0		6f0045d0x155
 6f264ed0	89	pure-tree	1	66	1	1	0	0	0	0	0			FUN_6f264ed0		6f0047b0x127
@@ -25367,7 +25367,7 @@
 6f268500	93	runtime-tree	1	66	0	1	1	0	0	0	0			FUN_6f268500		6f003ff0x160
 6f268560	318	runtime-tree	1	66	1	1	3	0	0	0	0			FUN_6f268560		6f0040b0x156
 6f2686a0	32	open	-	-	1	2	0	0	2	0	0			FUN_6f2686a0	indirect	6f263820x3
-6f2686c0	99	pure-leaf	0	0	31	0	0	0	0	0	0			FUN_6f2686c0		6f264d50x20
+6f2686c0	99	pure-leaf	0	0	31	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f268730	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f268730		6f0043f0x157
 6f268800	39	tree	2	171	1	2	0	0	1	0	0			FUN_6f268800		6f268800x2
 6f268830	39	tree	2	171	1	2	0	0	1	0	0			FUN_6f268830		6f268830x3
@@ -26429,7 +26429,7 @@
 6f280230	11	open	-	-	2	1	0	0	0	0	0			FUN_6f280230	indirect	6f001a10x48
 6f280250	105	open	-	-	4	1	0	1	2	1	0			FUN_6f280250	indirect	
 6f2802c0	105	open	-	-	2	1	0	1	2	1	0			FUN_6f2802c0	indirect	6f2802c0x2
-6f280340	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f280340		6f014bb0x60
+6f280340	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f280460	162	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f280460		6f16ce80x4
 6f280510	190	open	-	-	2	0	3	2	0	0	0			FUN_6f280510	indirect	6f051e10x24
 6f280650	131	open	-	-	1	2	1	0	2	1	0			FUN_6f280650	KERNEL32!GetLastError,KERNEL32!TlsGetValue	
@@ -27284,7 +27284,7 @@
 6f29a410	393	open	-	-	3	17	0	1	4	1	0			FUN_6f29a410	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f29a5a0	393	open	-	-	1	17	0	1	4	1	0			FUN_6f29a5a0	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f29a730	393	open	-	-	1	17	0	1	4	1	0			FUN_6f29a730	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
-6f29a8c0	99	pure-leaf	0	0	122	0	0	0	0	0	0			FUN_6f29a8c0		6f264d50x20
+6f29a8c0	99	pure-leaf	0	0	122	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f29a930	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f29a930		6f0043f0x157
 6f29aa00	207	open	-	-	2	7	0	1	3	1	0			FUN_6f29aa00	indirect	6f06ea40x448
 6f29aad0	207	open	-	-	2	7	0	1	3	1	0			FUN_6f29aad0	indirect	6f06ea40x448
@@ -28031,7 +28031,7 @@
 6f2b65c0	40	open	-	-	0	2	0	1	0	0	0			FUN_6f2b65c0	indirect	6f001bf0x1075
 6f2b65f0	25	runtime-tree	2	82	0	2	0	0	0	0	0			FUN_6f2b65f0		6f001c20x1075
 6f2b6680	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f2b6680		6f006fa0x163
-6f2b66c0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f2b66c0		6f014bb0x60
+6f2b66c0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f2b6840	21	open	-	-	0	1	0	0	0	0	0			FUN_6f2b6840	KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f002690x15
 6f2b6860	131	open	-	-	1	2	1	0	2	1	0			FUN_6f2b6860	KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f2b68f0	82	open	-	-	0	1	0	1	0	0	0			FUN_6f2b68f0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f2806e0x2
@@ -28096,7 +28096,7 @@
 6f2b8780	52	open	-	-	0	2	0	0	1	0	4			FUN_6f2b8780	indirect,Storm#574,MSVCR80!isdigit,KERNEL32!GetLastError	
 6f2b87c0	52	open	-	-	1	3	0	0	2	1	0			FUN_6f2b87c0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f2b8840	85	open	-	-	1	2	0	0	3	0	0			FUN_6f2b8840	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess	
-6f2b88a0	99	pure-leaf	0	0	30	0	0	0	0	0	0			FUN_6f2b88a0		6f264d50x20
+6f2b88a0	99	pure-leaf	0	0	30	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f2b8910	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f2b8910		6f0043f0x157
 6f2b89e0	103	open	-	-	0	2	0	1	2	0	8			FUN_6f2b89e0	indirect,Storm#574,MSVCR80!isdigit,KERNEL32!GetLastError	
 6f2b8a50	129	open	-	-	0	4	0	1	1	0	4			FUN_6f2b8a50	indirect,Storm#574,MSVCR80!isdigit,KERNEL32!GetLastError	
@@ -28865,7 +28865,7 @@
 6f2d64f0	11	tree	2	196	1	1	0	0	0	0	0			FUN_6f2d64f0		6f2d64f0x2
 6f2d6500	79	open	-	-	4	2	0	1	0	0	0			FUN_6f2d6500	indirect	
 6f2d6550	79	open	-	-	3	2	0	1	0	0	0			FUN_6f2d6550	indirect	
-6f2d66a0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f2d66a0		6f2d66a0x49
+6f2d66a0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f2d66e0	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f2d66e0		6f007c20x68
 6f2d6720	108	open	-	-	11	3	0	1	0	0	0			FUN_6f2d6720	indirect	6f05f2b0x33
 6f2d6790	108	open	-	-	6	3	0	1	0	0	0			FUN_6f2d6790	indirect	6f05f2b0x33
@@ -28911,7 +28911,7 @@
 6f2d92b0	135	open	-	-	1	4	0	2	0	0	0			FUN_6f2d92b0	indirect	
 6f2d9350	79	open	-	-	1	1	0	0	2	1	0			FUN_6f2d9350	indirect	6f2d9350x12
 6f2d93a0	131	open	-	-	6	0	0	1	2	1	0			FUN_6f2d93a0	indirect	6f2d93a0x12
-6f2d9430	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f2d9430		6f2d66a0x49
+6f2d9430	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f2d9470	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f2d9470		6f007c20x68
 6f2d94b0	129	runtime-tree	4	324	1	3	0	0	2	1	0			FUN_6f2d94b0		
 6f2d9540	120	open	-	-	1	2	0	0	2	1	0			FUN_6f2d9540	indirect	
@@ -29340,7 +29340,7 @@
 6f2e9b10	831	open	-	-	6	12	0	7	6	1	4	~CCaptainAI.cpp		FUN_6f2e9b10	indirect	
 6f2e9e60	586	open	-	-	4	7	0	8	2	1	0	~CCaptainAI.cpp		FUN_6f2e9e60	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f2ea0b0	227	open	-	-	2	4	0	0	6	0	4	~CCaptainAI.cpp		FUN_6f2ea0b0	indirect	
-6f2ea200	50	pure-leaf	0	0	2	0	0	0	0	0	0	~CCaptainAI.cpp		FUN_6f2ea200		6f2d66a0x49
+6f2ea200	50	pure-leaf	0	0	2	0	0	0	0	0	0	~CCaptainAI.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f2ea260	61	pure-leaf	0	0	2	0	0	0	0	0	0	~CCaptainAI.cpp		FUN_6f2ea260		6f007c20x68
 6f2ea2a0	90	open	-	-	1	3	0	0	0	0	0	~CCaptainAI.cpp		FUN_6f2ea2a0	indirect	6f2d6970x8
 6f2ea310	146	tree	3	223	5	2	0	0	0	0	0	~CCaptainAI.cpp		FUN_6f2ea310		
@@ -30116,8 +30116,8 @@
 6f310850	23	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f310850		6f0071b0x195
 6f310890	23	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f310890		6f0071b0x195
 6f3108c0	23	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f3108c0		6f0071b0x195
-6f3109f0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3109f0		6f2d66a0x49
-6f310a40	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f310a40		6f2d66a0x49
+6f3109f0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
+6f310a40	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f310a80	40	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f310a80		6f310a80x4
 6f310b50	85	open	-	-	1	1	0	0	2	1	0			FUN_6f310b50	indirect	6f012cf0x1010
 6f310bc0	23	runtime-tree	0	0	6	0	1	0	0	0	0			FUN_6f310bc0		6f0071b0x195
@@ -30132,7 +30132,7 @@
 6f310f90	129	runtime-tree	0	0	5	0	3	0	0	0	0			FUN_6f310f90		6f006f10x98
 6f311030	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f311030		6f006f10x98
 6f3110c0	129	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f3110c0		6f006f10x98
-6f311540	50	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f311540		6f2d66a0x49
+6f311540	50	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f311880	129	runtime-tree	0	0	7	0	3	0	0	0	0			FUN_6f311880		6f006f10x98
 6f311910	129	runtime-tree	0	0	5	0	3	0	0	0	0			FUN_6f311910		6f006f10x98
 6f3119a0	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3119a0		6f006fa0x163
@@ -30140,10 +30140,10 @@
 6f311a20	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f311a20		6f006fa0x163
 6f311a60	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f311a60		6f006fa0x163
 6f311e50	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f311e50		6f311e50x8
-6f311fb0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f311fb0		6f014bb0x60
-6f312a00	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f312a00		6f014bb0x60
-6f312c10	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f312c10		6f014bb0x60
-6f312f70	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f312f70		6f014bb0x60
+6f311fb0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f312a00	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f312c10	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f312f70	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f313140	99	runtime-tree	0	0	16	0	1	0	0	0	0			FUN_6f313140		6f012aa0x18
 6f313690	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f313690		6f003990x185
 6f3136e0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f3136e0		6f003990x185
@@ -30222,7 +30222,7 @@
 6f315c00	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f315c00		6f0075c0x152
 6f315c80	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f315c80		6f0075c0x152
 6f315cb0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f315cb0		6f0075c0x152
-6f315ee0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f315ee0		6f2d66a0x49
+6f315ee0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f315fe0	66	pure-leaf	0	0	13	0	0	0	0	0	0			FUN_6f315fe0		6f003990x185
 6f316420	66	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f316420		6f003990x185
 6f316490	66	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f316490		6f003990x185
@@ -30523,9 +30523,9 @@
 6f322f70	24	open	-	-	0	1	0	0	0	0	0			FUN_6f322f70	indirect	6f01a070x23
 6f322f90	20	runtime-tree	2	183	0	1	0	0	0	0	0			FUN_6f322f90		6f0049b0x229
 6f322fe0	56	open	-	-	0	2	0	0	0	0	0			FUN_6f322fe0	indirect	6f004a70x156
-6f323020	86	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f323020		6f004330x28
+6f323020	86	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f323080	130	runtime-tree	0	0	2	0	2	0	0	0	0			FUN_6f323080		6f008250x52
-6f323110	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f323110		6f004330x28
+6f323110	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f323170	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f323170		
 6f323180	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f323180		
 6f323190	40	open	-	-	0	1	1	0	0	0	0			FUN_6f323190	indirect	6f0018a0x2239
@@ -31545,7 +31545,7 @@
 6f33fb10	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f33fb10		6f0e0ea0x30
 6f33fb70	136	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f33fb70		6f0e0f00x36
 6f33fc10	53	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
-6f33fc80	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f33fc80		6f0107b0x81
+6f33fc80	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f33fcf0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f33fd60	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f33fdc0	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f33fdc0		6f006f10x98
@@ -31827,7 +31827,7 @@
 6f34b970	69	open	-	-	5	0	1	1	0	0	0			FUN_6f34b970	indirect	
 6f34ba20	85	open	-	-	4	1	0	0	2	1	0			FUN_6f34ba20	indirect	6f012cf0x1010
 6f34ba90	85	open	-	-	5	1	0	0	2	1	0			FUN_6f34ba90	indirect	6f012cf0x1010
-6f34bb30	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f34bb30		6f2d66a0x49
+6f34bb30	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f34bbc0	85	open	-	-	2	1	0	0	2	1	0			FUN_6f34bbc0	indirect	6f012cf0x1010
 6f34bc20	85	open	-	-	2	1	0	0	2	1	0			FUN_6f34bc20	indirect	6f012cf0x1010
 6f34bcd0	85	open	-	-	3	1	0	0	2	1	0			FUN_6f34bcd0	indirect	6f012cf0x1010
@@ -31850,9 +31850,9 @@
 6f34c580	158	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f34c580		6f2d39f0x22
 6f34c990	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f34c990		6f006fa0x163
 6f34c9d0	317	open	-	-	2	1	3	2	2	1	0			FUN_6f34c9d0	indirect	
-6f34cd60	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f34cd60		6f014bb0x60
+6f34cd60	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f34ce20	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f34ce20		6f012fe0x31
-6f34d100	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f34d100		6f2d66a0x49
+6f34d100	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f34d1c0	190	open	-	-	3	0	3	2	0	0	0			FUN_6f34d1c0	indirect	6f051e10x24
 6f34d280	190	open	-	-	1	0	3	2	0	0	0			FUN_6f34d280	indirect	6f051e10x24
 6f34d340	190	open	-	-	4	0	3	2	0	0	0			FUN_6f34d340	indirect	6f051e10x24
@@ -32112,9 +32112,9 @@
 6f35cab0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f35cab0	indirect	6f0018a0x2239
 6f35cb10	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f35cb10		6f0075c0x152
 6f35cd50	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f35cd50		6f007c20x68
-6f35cd90	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f35cd90		6f2d66a0x49
-6f35cdd0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f35cdd0		6f2d66a0x49
-6f35ce10	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f35ce10		6f2d66a0x49
+6f35cd90	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
+6f35cdd0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
+6f35ce10	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f35ce50	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f35ce50		6f007c20x68
 6f35cfa0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f35cfa0		6f003990x185
 6f35d010	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f35d010		6f003990x185
@@ -32243,7 +32243,7 @@
 6f367540	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473
 6f3675b0	135	open	-	-	3	1	0	1	0	0	0			FUN_6f3675b0	indirect	6f003b90x156
 6f367640	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473
-6f3676b0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3676b0		6f2d66a0x49
+6f3676b0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f3677d0	116	open	-	-	15	2	1	0	2	1	0			FUN_6f3677d0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	
 6f367850	469	open	-	-	2	12	0	4	1	0	0			FUN_6f367850	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount	
 6f367a30	394	open	-	-	0	8	0	1	0	0	15			FUN_6f367a30	indirect,MSVCR80!atol,Storm#574,Storm#252	
@@ -32432,9 +32432,9 @@
 6f3721e0	854	open	-	-	0	7	1	4	3	1	0	War3/Source/UI/CQuestDialog.cpp		FUN_6f3721e0	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f372540	95	open	-	-	1	3	0	2	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f372540	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
 6f3725a0	95	open	-	-	1	3	0	2	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f3725a0	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
-6f372600	86	pure-leaf	0	0	3	0	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f372600		6f004330x28
+6f372600	86	pure-leaf	0	0	3	0	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f372660	107	pure-leaf	0	0	3	0	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f372660		
-6f3726d0	99	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f3726d0		6f264d50x20
+6f3726d0	99	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp	replaced	TSHashTable_PtrKey		6f264d50x20
 6f372740	61	open	-	-	1	1	1	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f372740	indirect	6f2db060x8
 6f372780	5	runtime-tree	2	183	1	1	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f372780		
 6f372790	5	runtime-tree	2	183	1	1	0	0	0	0	0	~War3/Source/UI/CQuestDialog.cpp		FUN_6f372790		
@@ -33285,7 +33285,7 @@
 6f3a03b0	53	pure-leaf	0	0	3	0	0	0	0	0	0	~CGameWar3.cpp	replaced	Pow2Capped64		6f00a6e0x108
 6f3a0420	53	pure-leaf	0	0	1	0	0	0	0	0	0	~CGameWar3.cpp		FUN_6f3a0420		6f3a0420x25
 6f3a0480	53	pure-leaf	0	0	19	0	0	0	0	0	0	~CGameWar3.cpp	replaced	Pow2Capped64		6f00a6e0x108
-6f3a0660	53	pure-leaf	0	0	2	0	0	0	0	0	0	~CGameWar3.cpp		FUN_6f3a0660		6f0107b0x81
+6f3a0660	53	pure-leaf	0	0	2	0	0	0	0	0	0	~CGameWar3.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f3a07e0	47	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3a07e0		6f010610x19
 6f3a0810	53	pure-leaf	0	0	1	0	0	0	0	0	0	~CGameWar3.cpp	replaced	Pow2Capped21		6f003200x167
 6f3a0870	53	pure-leaf	0	0	1	0	0	0	0	0	0	~CGameWar3.cpp	replaced	Pow2Capped21		6f003200x167
@@ -33493,7 +33493,7 @@
 6f3a83e0	130	open	-	-	41	7	0	0	1	0	0	~CGameWar3.cpp		FUN_6f3a83e0	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa	
 6f3a8480	20	open	-	-	0	1	0	0	0	0	0	~CGameWar3.cpp		FUN_6f3a8480	indirect	6f0049b0x229
 6f3a84a0	274	open	-	-	7	1	3	0	2	1	0	~CGameWar3.cpp		FUN_6f3a84a0	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	6f3a84a0x6
-6f3a85c0	99	pure-leaf	0	0	7	0	0	0	0	0	0	~CGameWar3.cpp		FUN_6f3a85c0		6f264d50x20
+6f3a85c0	99	pure-leaf	0	0	7	0	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_PtrKey		6f264d50x20
 6f3a8640	60	pure-tree	1	66	1	1	0	0	0	0	0	~CGameWar3.cpp	replaced	TSList_Clear		6f003c20x473
 6f3a86a0	117	runtime-tree	1	66	5	1	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3a86a0		6f0043f0x157
 6f3a8720	117	runtime-tree	1	66	5	1	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3a8720		6f0043f0x157
@@ -35601,7 +35601,7 @@
 6f3dddf0	48	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3dddf0		
 6f3dde40	148	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f3dde40		
 6f3ddf60	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
-6f3de0f0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3de0f0		6f0107b0x81
+6f3de0f0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f3de160	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3de160		6f0e0ea0x30
 6f3de590	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f3de5f0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
@@ -35774,14 +35774,14 @@
 6f3e3260	104	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f3e3260		6f3e3260x10
 6f3e3320	138	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f3e3320		6f303580x9
 6f3e33b0	108	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f3e33b0		6f3e33b0x3
-6f3e3470	118	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f3e3470		6f014bb0x60
-6f3e3500	118	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f3e3500		6f014bb0x60
-6f3e3590	118	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f3e3590		6f014bb0x60
-6f3e3620	118	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f3e3620		6f014bb0x60
-6f3e36b0	118	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f3e36b0		6f014bb0x60
+6f3e3470	118	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e3500	118	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e3590	118	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e3620	118	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e36b0	118	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f3e3790	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e3790		6f311e50x8
 6f3e3820	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e3820		6f311e50x8
-6f3e38b0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e38b0		6f014bb0x60
+6f3e38b0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f3e3930	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e3930		6f311e50x8
 6f3e39b0	114	runtime-tree	3	275	1	2	0	0	2	1	0			FUN_6f3e39b0		6f3b9c60x3
 6f3e3a30	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e3a30		6f311e50x8
@@ -35791,7 +35791,7 @@
 6f3e3db0	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3e3db0	indirect	6f051000x359
 6f3e3ef0	158	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e3ef0		6f2d39f0x22
 6f3e3fb0	122	runtime-tree	3	275	1	2	0	0	2	1	0			FUN_6f3e3fb0		
-6f3e40e0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e40e0		6f014bb0x60
+6f3e40e0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f3e4190	131	runtime-tree	3	275	1	2	0	0	2	1	0			FUN_6f3e4190		
 6f3e4220	133	open	-	-	1	2	0	0	2	1	0			FUN_6f3e4220	indirect	
 6f3e42b0	5	pure-tree	1	1	0	1	0	0	0	0	0			thunk_FUN_6f471c40		
@@ -35831,8 +35831,8 @@
 6f3e4db0	100	open	-	-	1	1	0	0	0	0	0			FUN_6f3e4db0	indirect	
 6f3e5470	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e5470		6f012fe0x31
 6f3e5ab0	136	runtime-tree	0	0	4	0	3	0	0	0	0			FUN_6f3e5ab0		6f0e0f00x36
-6f3e5ba0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e5ba0		6f014bb0x60
-6f3e5e90	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f3e5e90		6f014bb0x60
+6f3e5ba0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e5e90	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f3e6060	136	runtime-tree	0	0	4	0	3	0	0	0	0			FUN_6f3e6060		6f0e0f00x36
 6f3e63c0	88	open	-	-	2	1	0	0	0	0	0			FUN_6f3e63c0	indirect	6f3e63c0x2
 6f3e6420	46	open	-	-	0	2	0	0	0	0	0			FUN_6f3e6420	indirect	6f042860x16
@@ -35938,16 +35938,16 @@
 6f3e9810	40	open	-	-	0	1	1	0	0	0	0			FUN_6f3e9810	indirect	6f0018a0x2239
 6f3e9ab0	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3e9ab0	indirect	6f051000x359
 6f3e9b20	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3e9b20	indirect	6f051000x359
-6f3e9c00	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e9c00		6f014bb0x60
-6f3e9ce0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e9ce0		6f014bb0x60
-6f3e9dc0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e9dc0		6f014bb0x60
-6f3e9ea0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3e9ea0		6f014bb0x60
+6f3e9c00	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e9ce0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e9dc0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f3e9ea0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f3ea0c0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3ea0c0		6f0075c0x152
 6f3ea0f0	101	runtime-tree	4	663	1	2	0	0	2	1	0			FUN_6f3ea0f0		6f051000x359
 6f3ea160	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3ea160	indirect	6f051000x359
 6f3ea1d0	107	open	-	-	1	2	0	0	2	1	0			FUN_6f3ea1d0	indirect	6f05cad0x320
 6f3ea2d0	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3ea2d0	indirect	6f051000x359
-6f3ea400	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3ea400		6f2d66a0x49
+6f3ea400	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f3ea440	61	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f3ea440		6f007c20x68
 6f3ea480	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3ea480	indirect	6f051000x359
 6f3ea4f0	101	open	-	-	1	2	0	0	2	1	0			FUN_6f3ea4f0	indirect	6f051000x359
@@ -36297,13 +36297,13 @@
 6f3f6c00	274	open	-	-	7	1	3	0	2	1	0			FUN_6f3f6c00	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	6f3a84a0x6
 6f3f6d20	274	open	-	-	7	1	3	0	2	1	0			FUN_6f3f6d20	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	6f3a84a0x6
 6f3f6e40	274	open	-	-	7	1	3	0	2	1	0			FUN_6f3f6e40	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	6f3a84a0x6
-6f3f6f60	99	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_6f3f6f60		6f264d50x20
+6f3f6f60	99	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f3f6fd0	130	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f3f6fd0		6f008250x52
 6f3f7060	18	runtime-tree	5	400	0	2	0	0	0	0	0			FUN_6f3f7060		6f001e30x1075
 6f3f7080	38	open	-	-	0	1	1	0	0	0	0			FUN_6f3f7080	indirect	6f2dae30x28
 6f3f70f0	18	runtime-tree	5	412	0	2	0	0	0	0	0			FUN_6f3f70f0		6f001e30x1075
-6f3f7110	99	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3f7110		6f264d50x20
-6f3f7180	99	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f3f7180		6f264d50x20
+6f3f7110	99	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
+6f3f7180	99	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f3f71f0	151	runtime-tree	3	286	1	2	1	0	0	0	0			FUN_6f3f71f0		
 6f3f7290	18	runtime-tree	5	400	0	2	0	0	0	0	0			FUN_6f3f7290		6f001e30x1075
 6f3f72b0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f3f72b0	indirect	6f0018a0x2239
@@ -36377,10 +36377,10 @@
 6f3f96b0	41	open	-	-	0	2	0	1	0	0	0			FUN_6f3f96b0	indirect	
 6f3f96e0	29	open	-	-	1	3	0	0	0	0	0			FUN_6f3f96e0	indirect	
 6f3f9700	23	open	-	-	0	1	0	0	0	0	0			FUN_6f3f9700	indirect	
-6f3f9720	99	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f3f9720		6f264d50x20
-6f3f9790	99	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f3f9790		6f264d50x20
-6f3f9800	99	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f3f9800		6f264d50x20
-6f3f9870	99	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f3f9870		6f264d50x20
+6f3f9720	99	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
+6f3f9790	99	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
+6f3f9800	99	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
+6f3f9870	99	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f3f98e0	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3f98e0	indirect	6f001e30x1075
 6f3f9900	18	runtime-tree	5	423	0	2	0	0	0	0	0			FUN_6f3f9900		6f001e30x1075
 6f3f9920	18	open	-	-	0	2	0	0	0	0	0			FUN_6f3f9920	indirect	6f001e30x1075
@@ -37849,8 +37849,8 @@
 6f41ff40	20	pure-leaf	0	0	1	0	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f41ff40		6f35c530x10
 6f420040	20	pure-leaf	0	0	2	0	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420040		6f35c530x10
 6f420060	53	runtime-tree	0	0	0	0	1	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420060		6f006fa0x163
-6f4200c0	50	pure-leaf	0	0	5	0	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f4200c0		6f2d66a0x49
-6f420100	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420100		6f2d66a0x49
+6f4200c0	50	pure-leaf	0	0	5	0	0	0	0	0	0	~CSelectionWar3.cpp	replaced	TSLink_Unlink		6f2d66a0x49
+6f420100	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CSelectionWar3.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f420140	61	pure-leaf	0	0	2	0	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420140		6f007c20x68
 6f4201d0	420	open	-	-	0	1	0	7	2	1	0	~CSelectionWar3.cpp		FUN_6f4201d0	indirect	6f2cc720x3
 6f420380	186	open	-	-	3	7	0	0	0	0	0	~CSelectionWar3.cpp		FUN_6f420380	indirect,MSVCR80!atol,Storm#574,Storm#252	
@@ -38047,7 +38047,7 @@
 6f4285e0	85	open	-	-	1	1	0	0	2	1	0			FUN_6f4285e0	indirect	6f012cf0x1010
 6f428640	85	open	-	-	1	1	0	0	2	1	0			FUN_6f428640	indirect	6f012cf0x1010
 6f4286a0	99	runtime-tree	0	0	1	0	1	0	1	1	0			FUN_6f4286a0		6f0033c0x14
-6f4287c0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4287c0		6f014bb0x60
+6f4287c0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f428890	18	tree	2	120	0	1	0	0	0	0	0			FUN_6f428890		6f002050x387
 6f4288c0	18	tree	2	120	0	1	0	0	0	0	0			FUN_6f4288c0		6f002050x387
 6f4288f0	88	open	-	-	1	2	0	0	2	1	0			FUN_6f4288f0	indirect	6f4288f0x2
@@ -38057,7 +38057,7 @@
 6f428a10	40	open	-	-	0	1	1	0	0	0	0			FUN_6f428a10	indirect	6f0018a0x2239
 6f428be0	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f428be0		6f012fe0x31
 6f428d70	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f428d70		6f012fe0x31
-6f428ec0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f428ec0		6f014bb0x60
+6f428ec0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f429090	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f429090		6f311e50x8
 6f429380	51	open	-	-	1	1	0	0	0	0	0			FUN_6f429380	indirect	6f4154f0x5
 6f4293c0	52	open	-	-	0	2	0	0	0	0	0			FUN_6f4293c0	indirect	
@@ -38075,8 +38075,8 @@
 6f429c00	107	runtime-tree	3	275	1	2	0	0	2	1	0			FUN_6f429c00		6f05cad0x320
 6f429c70	107	runtime-tree	3	275	1	2	0	0	2	1	0			FUN_6f429c70		6f05cad0x320
 6f429ce0	101	open	-	-	1	2	0	0	2	1	0			FUN_6f429ce0	indirect	6f051000x359
-6f429e60	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f429e60		6f014bb0x60
-6f429f00	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f429f00		6f014bb0x60
+6f429e60	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f429f00	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f42a0c0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f42a0c0		6f003990x185
 6f42a130	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f42a130		6f003990x185
 6f42a1a0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f42a1a0		6f003990x185
@@ -38144,7 +38144,7 @@
 6f42cad0	121	open	-	-	0	6	0	0	1	0	0			FUN_6f42cad0	indirect	6f0638e0x555
 6f42cb50	184	open	-	-	1	3	0	0	2	1	0			FUN_6f42cb50	indirect	
 6f42cc10	217	open	-	-	2	2	0	1	2	1	0			FUN_6f42cc10	indirect	
-6f42ccf0	86	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f42ccf0		6f004330x28
+6f42ccf0	86	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f42cd50	40	open	-	-	0	1	1	0	0	0	0			FUN_6f42cd50	indirect	6f0018a0x2239
 6f42cd80	40	open	-	-	0	1	1	0	0	0	0			FUN_6f42cd80	indirect	6f0018a0x2239
 6f42cdb0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f42cdb0	indirect	6f0018a0x2239
@@ -38155,8 +38155,8 @@
 6f42d0d0	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f42d0d0		6f0043f0x157
 6f42d2e0	261	open	-	-	2	8	1	0	0	0	0			FUN_6f42d2e0	indirect	
 6f42d3f0	176	open	-	-	1	4	0	3	1	0	0			FUN_6f42d3f0	indirect	
-6f42d4a0	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f42d4a0		6f004330x28
-6f42d500	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f42d500		6f004330x28
+6f42d4a0	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
+6f42d500	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f42d560	130	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f42d560		6f008250x52
 6f42d5f0	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f42d5f0		
 6f42d600	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f42d600		
@@ -38534,7 +38534,7 @@
 6f435e00	89	open	-	-	1	2	0	2	1	0	0			FUN_6f435e00	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f435e60	18	runtime-tree	5	388	0	2	0	0	0	0	0			FUN_6f435e60		6f001e30x1075
 6f435ea0	18	runtime-tree	5	395	0	2	0	0	0	0	0			FUN_6f435ea0		6f001e30x1075
-6f435ed0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f435ed0		6f2d66a0x49
+6f435ed0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f435f10	32	tree	2	120	0	1	0	0	0	0	0			FUN_6f435f10		6f288c70x4
 6f435f40	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f471bf0	indirect	
 6f435f50	16	pure-tree	1	5	0	1	0	0	0	0	0			FUN_6f435f50		6f001ae0x30
@@ -38931,7 +38931,7 @@
 6f441b20	11	leaf	0	0	3	0	0	0	1	1	0			FUN_6f441b20		
 6f441b30	7	leaf	0	0	1	0	0	0	0	1	0			FUN_6f441b30		
 6f441c40	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
-6f441d10	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f441d10		6f014bb0x60
+6f441d10	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f441dd0	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f441dd0		6f012fe0x31
 6f442000	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f442000		6f003990x185
 6f442080	283	open	-	-	1	8	0	0	5	1	12			FUN_6f442080	indirect,MSVCR80!atol,Storm#574,Storm#252	
@@ -38947,7 +38947,7 @@
 6f4426d0	136	open	-	-	1	1	0	2	5	4	0			FUN_6f4426d0	indirect	
 6f442760	40	open	-	-	0	1	1	0	0	0	0			FUN_6f442760	indirect	6f0018a0x2239
 6f4427e0	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f4427e0		6f0043f0x157
-6f4428b0	99	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4428b0		6f264d50x20
+6f4428b0	99	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f442920	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f442920		
 6f442940	238	runtime-tree	3	437	2	3	0	0	0	0	0			FUN_6f442940		6f0045d0x155
 6f442a30	89	pure-tree	1	66	0	1	0	0	0	0	0			FUN_6f442a30		6f0047b0x127
@@ -39036,11 +39036,11 @@
 6f445170	33	open	-	-	0	2	0	0	1	0	0			FUN_6f445170	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f445200	40	open	-	-	0	1	1	0	0	0	0			FUN_6f445200	indirect	6f0018a0x2239
 6f445260	101	open	-	-	1	2	0	0	2	1	0			FUN_6f445260	indirect	6f051000x359
-6f4452d0	50	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f4452d0		6f2d66a0x49
+6f4452d0	50	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f445310	61	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f445310		6f007c20x68
 6f445350	101	open	-	-	1	2	0	0	2	1	0			FUN_6f445350	indirect	6f051000x359
-6f4453c0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4453c0		6f2d66a0x49
-6f445400	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f445400		6f2d66a0x49
+6f4453c0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
+6f445400	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f445440	158	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f445440		6f2d39f0x22
 6f445540	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f445540		6f007c20x68
 6f445580	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f445580		6f007c20x68
@@ -39192,7 +39192,7 @@
 6f44b750	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f44b750		6f0075c0x152
 6f44b790	73	runtime-tree	2	182	1	2	0	0	0	0	0			FUN_6f44b790		6f09ea40x64
 6f44b830	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f44b830		6f0075c0x152
-6f44b860	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f44b860		6f014bb0x60
+6f44b860	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f44b940	23	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f44b940		6f0071b0x195
 6f44b960	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77
 6f44b9d0	23	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f44b9d0		6f0071b0x195
@@ -39219,7 +39219,7 @@
 6f44cb20	32	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f44cb20		
 6f44cb40	106	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77
 6f44cbc0	134	runtime-tree	0	0	2	0	2	0	0	0	0			FUN_6f44cbc0		6f44cbc0x10
-6f44cc50	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f44cc50		6f2d66a0x49
+6f44cc50	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f44cd10	20	open	-	-	0	1	0	0	0	0	0			FUN_6f44cd10	indirect	6f0049b0x229
 6f44cda0	131	runtime-tree	0	0	2	0	2	0	0	0	0			FUN_6f44cda0		6f319890x7
 6f44ce50	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77
@@ -39314,7 +39314,7 @@
 6f44fc30	190	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f44fc30		
 6f44fcf0	40	runtime-tree	2	183	0	1	1	0	0	0	0			FUN_6f44fcf0		6f0018a0x2239
 6f44fd20	20	runtime-tree	2	183	0	1	0	0	0	0	0			FUN_6f44fd20		6f0049b0x229
-6f44fd40	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f44fd40		6f004330x28
+6f44fd40	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f44fe00	841	open	-	-	2	13	1	6	2	1	0			FUN_6f44fe00	indirect	
 6f450150	89	pure-tree	1	66	2	1	0	0	0	0	0			FUN_6f450150		6f0047b0x127
 6f450250	31	runtime-tree	1	134	0	1	1	0	0	0	0			FUN_6f450250		6f0048b0x114
@@ -39614,9 +39614,9 @@
 6f459710	22	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f459710		
 6f459730	23	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f459730		
 6f459750	73	open	-	-	1	1	0	1	0	0	0			FUN_6f459750	indirect	
-6f4597a0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4597a0		6f014bb0x60
-6f459820	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f459820		6f014bb0x60
-6f4598a0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4598a0		6f014bb0x60
+6f4597a0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f459820	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f4598a0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4599f0	184	open	-	-	3	6	0	0	0	0	0			FUN_6f4599f0	indirect	
 6f459b90	73	runtime-tree	2	182	1	2	0	0	0	0	0			FUN_6f459b90		6f09ea40x64
 6f45a040	100	open	-	-	7	1	0	1	2	1	0			FUN_6f45a040	indirect	
@@ -39638,8 +39638,8 @@
 6f45ae30	79	open	-	-	1	1	0	0	2	2	0	~Instance.cpp		FUN_6f45ae30	indirect	
 6f45ae80	134	runtime-tree	0	0	5	0	2	0	0	0	0	~Instance.cpp		FUN_6f45ae80		6f44cbc0x10
 6f45af10	134	runtime-tree	0	0	2	0	2	0	0	0	0	~Instance.cpp		FUN_6f45af10		6f44cbc0x10
-6f45afa0	86	pure-leaf	0	0	2	0	0	0	0	0	0	~Instance.cpp		FUN_6f45afa0		6f004330x28
-6f45b000	86	pure-leaf	0	0	2	0	0	0	0	0	0	~Instance.cpp		FUN_6f45b000		6f004330x28
+6f45afa0	86	pure-leaf	0	0	2	0	0	0	0	0	0	~Instance.cpp	replaced	TSHashTable_Ptr		6f004330x28
+6f45b000	86	pure-leaf	0	0	2	0	0	0	0	0	0	~Instance.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f45b1a0	109	open	-	-	3	5	0	1	0	0	0	~Instance.cpp		FUN_6f45b1a0	indirect	
 6f45b210	145	open	-	-	1	4	0	1	1	0	0	~Instance.cpp		FUN_6f45b210	indirect	
 6f45b2b0	44	tree	2	100	3	2	0	0	1	0	0	~Instance.cpp		FUN_6f45b2b0		
@@ -40125,8 +40125,8 @@
 6f46e640	57	runtime-tree	7	367	0	1	0	0	0	0	0	~Agile.cpp		FUN_6f46e640		
 6f46e680	32	runtime-tree	5	171	0	2	0	0	0	0	0	~Agile.cpp		FUN_6f46e680		6f46d630x6
 6f46e6a0	117	runtime-tree	1	66	5	1	1	0	0	0	0	~Agile.cpp		FUN_6f46e6a0		6f0043f0x157
-6f46e720	99	pure-leaf	0	0	1	0	0	0	0	0	0	~Agile.cpp		FUN_6f46e720		6f264d50x20
-6f46e790	99	pure-leaf	0	0	1	0	0	0	0	0	0	~Agile.cpp		FUN_6f46e790		6f264d50x20
+6f46e720	99	pure-leaf	0	0	1	0	0	0	0	0	0	~Agile.cpp	replaced	TSHashTable_PtrKey		6f264d50x20
+6f46e790	99	pure-leaf	0	0	1	0	0	0	0	0	0	~Agile.cpp	replaced	TSHashTable_PtrKey		6f264d50x20
 6f46e910	81	open	-	-	2	2	0	0	0	0	4	~Agile.cpp		FUN_6f46e910	indirect	6f46e370x4
 6f46e970	81	open	-	-	2	2	0	0	0	0	4	~Agile.cpp		FUN_6f46e970	indirect	6f46e370x4
 6f46e9d0	14	open	-	-	2	1	0	0	0	0	0	~Agile.cpp		FUN_6f46e9d0	indirect	6f4207d0x6
@@ -42238,9 +42238,9 @@
 6f4bcdf0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~FileCache.cpp	replaced	Pow2Capped21		6f003200x167
 6f4bcea0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~FileCache.cpp	replaced	Pow2Capped21		6f003200x167
 6f4bcfe0	32	open	-	-	0	1	1	0	0	0	0	~FileCache.cpp		FUN_6f4bcfe0	Storm#280,KERNEL32!WaitForSingleObject	
-6f4bd1f0	118	pure-leaf	0	0	2	0	0	0	0	0	0	~FileCache.cpp		FUN_6f4bd1f0		6f014bb0x60
+6f4bd1f0	118	pure-leaf	0	0	2	0	0	0	0	0	0	~FileCache.cpp	replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4bd530	33	open	-	-	1	1	0	0	0	0	0	~FileCache.cpp		FUN_6f4bd530	indirect	
-6f4bd640	118	pure-leaf	0	0	3	0	0	0	0	0	0	~FileCache.cpp		FUN_6f4bd640		6f014bb0x60
+6f4bd640	118	pure-leaf	0	0	3	0	0	0	0	0	0	~FileCache.cpp	replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4bd6d0	134	runtime-tree	0	0	3	0	1	0	0	0	0	~FileCache.cpp		FUN_6f4bd6d0		6f007b90x78
 6f4bd780	168	pure-leaf	0	0	1	0	0	0	0	0	0	~FileCache.cpp		FUN_6f4bd780		6f012fe0x31
 6f4bda40	66	pure-leaf	0	0	11	0	0	0	0	0	0	~FileCache.cpp		FUN_6f4bda40		6f003990x185
@@ -42589,7 +42589,7 @@
 6f4c88d0	70	open	-	-	4	0	0	1	0	0	9			FUN_6f4c88d0	indirect	
 6f4c8920	33	open	-	-	2	0	0	1	0	0	0			FUN_6f4c8920	indirect	
 6f4c8990	56	open	-	-	2	0	1	1	0	0	0			FUN_6f4c8990	indirect	
-6f4c8ae0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4c8ae0		6f0107b0x81
+6f4c8ae0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4c8c60	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f4c8dc0	107	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4c8dc0		
 6f4c8e40	28	open	-	-	0	1	0	1	1	0	0			FUN_6f4c8e40	indirect	6f30f0b0x16
@@ -42751,8 +42751,8 @@
 6f4ce6a0	25	tree	3	235	0	2	0	0	1	0	0			FUN_6f4ce6a0		
 6f4ce6c0	74	open	-	-	1	0	3	0	0	0	0			FUN_6f4ce6c0	MSVCR80!fclose,MSVCR80!fopen,MSVCR80!fwrite	
 6f4ce980	105	runtime-tree	2	175	3	2	0	0	0	0	0			FUN_6f4ce980		
-6f4cea10	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4cea10		6f014bb0x60
-6f4ceb20	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4ceb20		6f014bb0x60
+6f4cea10	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f4ceb20	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4ced30	23	runtime-tree	0	0	7	0	1	0	0	0	0			FUN_6f4ced30		6f0071b0x195
 6f4ced50	39	runtime-tree	1	76	1	1	0	0	2	0	0			FUN_6f4ced50		
 6f4cf240	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4cf240		6f007c20x68
@@ -42985,7 +42985,7 @@
 6f4d61f0	440	runtime-tree	6	661	1	6	0	0	0	0	0			FUN_6f4d61f0		
 6f4d63b0	440	runtime-tree	6	661	2	6	0	0	0	0	0			FUN_6f4d63b0		
 6f4d6570	419	runtime-tree	6	661	4	6	0	0	0	0	0			FUN_6f4d6570		
-6f4d6720	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4d6720		6f2d66a0x49
+6f4d6720	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f4d6760	86	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f4d6760		
 6f4d67c0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f4d67c0		6f003c20x473
 6f4d6830	72	pure-leaf	0	0	0	0	0	0	0	0	12			FUN_6f4d6830		
@@ -43150,10 +43150,10 @@
 6f4db9e0	51	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4db9e0		
 6f4dbb80	53	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f4dbbe0	129	runtime-tree	0	0	3	0	3	0	0	0	0			FUN_6f4dbbe0		6f006f10x98
-6f4dbc80	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4dbc80		6f0107b0x81
+6f4dbc80	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4dbce0	129	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f4dbce0		6f4dbce0x2
 6f4dbd80	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4dbd80		6f02c590x16
-6f4dbdf0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4dbdf0		6f0107b0x81
+6f4dbdf0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4dbe60	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4dbe60		6f4dbe60x12
 6f4dbed0	55	pure-leaf	0	0	19	0	0	0	0	0	0			FUN_6f4dbed0		
 6f4dbf40	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4dbf40		6f010610x19
@@ -43245,7 +43245,7 @@
 6f4df700	43	open	-	-	3	1	0	1	0	0	0	~Texture.cpp		FUN_6f4df700	indirect,Storm#572,Storm#503,Storm#570	
 6f4df730	77	runtime-tree	1	21	2	1	1	0	0	0	0	~Texture.cpp		FUN_6f4df730		
 6f4df780	391	open	-	-	0	4	3	2	0	0	0	~Texture.cpp		FUN_6f4df780	indirect	
-6f4dfa30	118	pure-leaf	0	0	2	0	0	0	0	0	0	~Texture.cpp		FUN_6f4dfa30		6f014bb0x60
+6f4dfa30	118	pure-leaf	0	0	2	0	0	0	0	0	0	~Texture.cpp	replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4e0130	66	pure-leaf	0	0	13	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e0130		6f003990x185
 6f4e01a0	66	pure-leaf	0	0	3	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e01a0		6f003990x185
 6f4e0210	66	pure-leaf	0	0	13	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e0210		6f003990x185
@@ -43276,7 +43276,7 @@
 6f4e0e50	318	runtime-tree	1	66	1	1	3	0	0	0	0	~Texture.cpp		FUN_6f4e0e50		6f0040b0x156
 6f4e0f90	318	runtime-tree	1	66	1	1	3	0	0	0	0	~Texture.cpp		FUN_6f4e0f90		6f0040b0x156
 6f4e10d0	121	runtime-tree	1	94	3	1	0	0	0	0	0	~Texture.cpp		FUN_6f4e10d0		
-6f4e1150	86	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e1150		6f004330x28
+6f4e1150	86	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f4e11b0	117	runtime-tree	1	66	5	1	1	0	0	0	0	~Texture.cpp		FUN_6f4e11b0		6f0043f0x157
 6f4e1230	117	runtime-tree	1	66	5	1	1	0	0	0	0	~Texture.cpp		FUN_6f4e1230		6f0043f0x157
 6f4e1410	159	runtime-tree	4	235	1	2	3	0	3	1	0	Texture.cpp		FUN_6f4e1410		
@@ -43315,14 +43315,14 @@
 6f4e2200	461	runtime-tree	4	675	1	2	0	0	0	0	0	~Texture.cpp		FUN_6f4e2200		6f004e10x126
 6f4e23d0	461	runtime-tree	4	675	1	2	0	0	0	0	0	~Texture.cpp		FUN_6f4e23d0		6f004e10x126
 6f4e25a0	96	pure-tree	2	155	0	2	0	0	0	0	0	~Texture.cpp		FUN_6f4e25a0		6f4e25a0x4
-6f4e2630	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e2630		6f0107b0x81
+6f4e2630	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f4e2790	121	tree	2	20	1	1	0	0	2	1	0	~Texture.cpp		FUN_6f4e2790		
 6f4e2810	395	open	-	-	2	3	3	0	2	1	0	~Texture.cpp		FUN_6f4e2810	indirect	
 6f4e29b0	186	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e29b0		6f4e29b0x4
 6f4e2ad0	123	open	-	-	1	2	0	0	0	0	0	~Texture.cpp		FUN_6f4e2ad0	indirect	
 6f4e2c00	327	open	-	-	0	2	1	0	0	0	0	~Texture.cpp		FUN_6f4e2c00	indirect	6f4e2c00x4
 6f4e2d50	96	pure-tree	2	155	0	2	0	0	0	0	0	~Texture.cpp		FUN_6f4e2d50		6f4e25a0x4
-6f4e2dc0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e2dc0		6f0107b0x81
+6f4e2dc0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f4e2f10	106	tree	2	20	1	1	0	0	2	1	0	~Texture.cpp		FUN_6f4e2f10		
 6f4e2f80	372	open	-	-	2	3	3	0	2	1	0	~Texture.cpp		FUN_6f4e2f80	indirect	
 6f4e3100	186	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e3100		6f4e29b0x4
@@ -43372,7 +43372,7 @@
 6f4e4a50	14	runtime-tree	17	1925	5	1	0	0	0	0	0			FUN_6f4e4a50		
 6f4e4a60	20	runtime-tree	17	1925	0	1	0	0	0	0	0			FUN_6f4e4a60		
 6f4e4ae0	40	runtime-tree	18	1939	0	1	1	0	0	0	0			FUN_6f4e4ae0		6f0018a0x2239
-6f4e4b50	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4e4b50		6f0107b0x81
+6f4e4b50	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4e4bb0	82	runtime-tree	18	1939	1	1	1	0	0	0	0			FUN_6f4e4bb0		
 6f4e4ca0	40	runtime-tree	4	86	0	1	1	0	0	0	0			FUN_6f4e4ca0		6f0018a0x2239
 6f4e4cd0	60	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4e4cd0		6f378720x11
@@ -43558,7 +43558,7 @@
 6f4eb210	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4eb210		6f006b70x9
 6f4eb2b0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f4eb350	608	tree	3	273	2	1	0	0	2	2	65			FUN_6f4eb350		
-6f4eb600	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4eb600		6f014bb0x60
+6f4eb600	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4eb900	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f4eb900		6f003990x185
 6f4eb980	134	runtime-tree	0	0	4	0	1	0	0	0	0			FUN_6f4eb980		6f007b90x78
 6f4eba10	37	open	-	-	4	1	0	1	1	0	0			FUN_6f4eba10	indirect	6f4eba10x3
@@ -43601,8 +43601,8 @@
 6f4ed2c0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4ed2c0		6f3a0420x25
 6f4ed470	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f4ed4d0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
-6f4ed610	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4ed610		6f014bb0x60
-6f4ed6a0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4ed6a0		6f014bb0x60
+6f4ed610	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f4ed6a0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4edbc0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f4edbc0		6f003990x185
 6f4edc30	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f4edc30		6f003990x185
 6f4edce0	134	runtime-tree	0	0	4	0	1	0	0	0	0			FUN_6f4edce0		6f007b90x78
@@ -43731,7 +43731,7 @@
 6f4f21c0	25	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f21c0		
 6f4f21f0	7	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f21f0		
 6f4f2200	13	open	-	-	3	0	0	1	0	0	0			FUN_6f4f2200	indirect	
-6f4f2280	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f2280		6f0107b0x81
+6f4f2280	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4f22e0	128	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f4f22e0		6f4f22e0x4
 6f4f2380	60	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f2380		6f378720x11
 6f4f2420	40	runtime-tree	4	86	0	1	1	0	0	0	0			FUN_6f4f2420		6f0018a0x2239
@@ -43789,7 +43789,7 @@
 6f4f4af0	10	pure-leaf	0	0	2	0	0	0	0	0	2			FUN_6f4f4af0		
 6f4f4b00	44	open	-	-	1	2	0	0	0	0	0			FUN_6f4f4b00	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!rand	
 6f4f4b30	6	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f4b30		
-6f4f4b80	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f4b80		6f0107b0x81
+6f4f4b80	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4f4c80	227	pure-leaf	0	0	2	0	0	0	0	0	65			FUN_6f4f4c80		
 6f4f4d70	59	open	-	-	2	1	0	0	0	0	3			FUN_6f4f4d70	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt,MSVCR80!_CIfmod	
 6f4f4df0	40	open	-	-	0	1	1	0	0	0	0			FUN_6f4f4df0	indirect	6f0018a0x2239
@@ -43825,7 +43825,7 @@
 6f4f63f0	53	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f4f6450	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4f6450		6f3a0420x25
 6f4f64b0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
-6f4f6640	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f6640		6f0107b0x81
+6f4f6640	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f4f68d0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f4f6930	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f4f6990	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
@@ -43864,8 +43864,8 @@
 6f4f8430	206	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f4f8430		
 6f4f8500	129	runtime-tree	0	0	6	0	3	0	0	0	0			FUN_6f4f8500		6f006f10x98
 6f4f8590	129	runtime-tree	0	0	4	0	3	0	0	0	0			FUN_6f4f8590		6f006f10x98
-6f4f8660	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4f8660		6f014bb0x60
-6f4f8870	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f4f8870		6f014bb0x60
+6f4f8660	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f4f8870	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f4f89e0	215	runtime-tree	0	0	1	0	4	0	2	1	0			FUN_6f4f89e0		
 6f4f8c60	130	pure-leaf	0	0	1	0	0	0	0	0	8			FUN_6f4f8c60		
 6f4f8d40	89	open	-	-	1	1	0	0	2	1	0			FUN_6f4f8d40	indirect	6f4deab0x2
@@ -44137,7 +44137,7 @@
 6f5023f0	43	pure-leaf	0	0	0	0	0	0	0	0	5			FUN_6f5023f0		
 6f502420	46	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f502420		6f086280x3
 6f5024c0	53	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
-6f502520	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f502520		6f0107b0x81
+6f502520	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f502580	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f502580		6f02c590x16
 6f5025e0	152	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f5025e0		6f02c5f0x11
 6f502750	168	open	-	-	1	1	2	0	0	0	0			FUN_6f502750	indirect	
@@ -44209,7 +44209,7 @@
 6f504e30	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f504e30		6f0075c0x152
 6f504e80	38	runtime-tree	1	99	0	1	0	0	0	0	0			FUN_6f504e80		6f013b10x73
 6f504ee0	61	open	-	-	0	3	0	0	0	0	0			FUN_6f504ee0	indirect	
-6f504f30	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f504f30		6f2d66a0x49
+6f504f30	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f504f70	152	open	-	-	1	2	0	0	0	0	0			FUN_6f504f70	indirect	
 6f505010	156	runtime-tree	3	149	2	2	0	0	0	0	0			FUN_6f505010		
 6f5050b0	115	open	-	-	2	4	0	0	1	0	0			FUN_6f5050b0	indirect	
@@ -44280,7 +44280,7 @@
 6f508b80	152	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f508b80		6f02c5f0x11
 6f508c30	53	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f508c30		6f4dbe60x12
 6f508c90	161	runtime-tree	0	0	3	0	3	0	0	0	0			FUN_6f508c90		6f508c90x7
-6f508d50	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f508d50		6f0107b0x81
+6f508d50	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f508ea0	86	leaf	0	0	1	0	0	0	1	0	30			FUN_6f508ea0		
 6f508f10	69	pure-leaf	0	0	0	0	0	0	0	0	22			FUN_6f508f10		
 6f508f60	80	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f508f60		
@@ -45978,7 +45978,7 @@
 6f545bb0	90	open	-	-	2	2	1	0	0	0	0			FUN_6f545bb0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect	
 6f545c10	38	open	-	-	1	2	0	0	0	0	0			FUN_6f545c10	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!DeleteFileA	6f53f7a0x4
 6f545c40	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f545c40		6f0075c0x152
-6f545cd0	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f545cd0		6f2d66a0x49
+6f545cd0	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f545d30	158	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f545d30		6f2d39f0x22
 6f545ed0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f545ed0		6f0075c0x152
 6f545f10	76	runtime-tree	2	205	1	2	0	0	0	0	0			FUN_6f545f10		6f050f60x7
@@ -45986,7 +45986,7 @@
 6f545fd0	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f545fd0		6f006fa0x163
 6f546010	145	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f546010		
 6f5460b0	61	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f5460b0		6f007c20x68
-6f546130	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f546130		6f014bb0x60
+6f546130	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f546370	212	open	-	-	1	3	1	0	2	1	0			FUN_6f546370	MSVCR80!_vsnprintf,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
 6f546450	212	open	-	-	1	3	1	0	2	1	0			FUN_6f546450	MSVCR80!_vsnprintf,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
 6f546530	294	open	-	-	1	5	0	3	2	1	0			FUN_6f546530	indirect,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
@@ -46122,7 +46122,7 @@
 6f54c760	56	open	-	-	6	2	0	0	0	0	0			FUN_6f54c760	KERNEL32!GetLastError,KERNEL32!TlsGetValue	
 6f54c7a0	59	open	-	-	6	2	0	0	0	0	0			FUN_6f54c7a0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf,indirect	
 6f54c7e0	129	open	-	-	24	5	0	1	0	0	0			FUN_6f54c7e0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf	
-6f54c870	86	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f54c870		6f004330x28
+6f54c870	86	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f54c8d0	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f54c8d0		6f0043f0x157
 6f54c9a0	296	open	-	-	1	5	1	3	2	1	0			FUN_6f54c9a0	indirect,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
 6f54cad0	307	open	-	-	4	7	0	0	2	1	0			FUN_6f54cad0	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
@@ -46551,7 +46551,7 @@
 6f55b7f0	235	open	-	-	0	5	0	3	0	0	16			FUN_6f55b7f0	indirect	6f55b7f0x4
 6f55bb10	7	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f55bb10		
 6f55bc90	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f55bc90		6f4f8110x2
-6f55bd20	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f55bd20		6f0107b0x81
+6f55bd20	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f55bd90	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f55bdf0	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f55bdf0		6f006f10x98
 6f55be90	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
@@ -46560,7 +46560,7 @@
 6f55bff0	129	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f55bff0		6f006f10x98
 6f55c090	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f55c090		6f0e0ea0x30
 6f55c0f0	136	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f55c0f0		6f0e0f00x36
-6f55c180	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f55c180		6f0107b0x81
+6f55c180	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f55c1e0	11	open	-	-	0	1	0	0	0	0	0			FUN_6f55c1e0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156
 6f55c1f0	11	open	-	-	0	1	0	0	0	0	0			FUN_6f55c1f0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156
 6f55c200	11	open	-	-	0	1	0	0	0	0	0			FUN_6f55c200	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156
@@ -47544,7 +47544,7 @@
 6f581820	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f581820		6f006f10x98
 6f5818b0	161	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f5818b0		6f508c90x7
 6f581960	136	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f581960		6f0e0f00x36
-6f581a70	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f581a70		6f0107b0x81
+6f581a70	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f581b10	133	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f581b10		
 6f581c80	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f581ce0	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f581ce0		6f006f10x98
@@ -47553,7 +47553,7 @@
 6f581e80	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f581ee0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f581ee0		6f0e0ea0x30
 6f581f40	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f581f40		6f3a0420x25
-6f581fa0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f581fa0		6f0107b0x81
+6f581fa0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f582000	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f582000		6f4dbe60x12
 6f582060	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f5820c0	129	runtime-tree	0	0	3	0	3	0	0	0	0			FUN_6f5820c0		6f006f10x98
@@ -49163,8 +49163,8 @@
 6f5cfff0	21	open	-	-	0	0	1	0	0	0	0			FUN_6f5cfff0	MSVCR80!putc	6f5cfff0x2
 6f5d0010	30	open	-	-	0	0	0	1	0	0	0			FUN_6f5d0010	indirect	6f5d0010x2
 6f5d0030	18	open	-	-	0	0	1	0	0	0	0			FUN_6f5d0030	MSVCR80!fputs	6f5d0030x2
-6f5d00f0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5d00f0		6f0107b0x81
-6f5d0280	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5d0280		6f0107b0x81
+6f5d00f0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f5d0280	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f5d02e0	133	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f5d02e0		6f5d02e0x2
 6f5d0590	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f5d05f0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
@@ -49173,7 +49173,7 @@
 6f5d0ab0	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5d0ab0		6f006fa0x163
 6f5d1560	86	runtime-tree	2	186	1	2	0	0	0	0	0			FUN_6f5d1560		
 6f5d15c0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5d15c0		6f0075c0x152
-6f5d1600	118	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f5d1600		6f014bb0x60
+6f5d1600	118	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f5d1690	118	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f5d1690		6f311e50x8
 6f5d1a40	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f5d1a40		6f003990x185
 6f5d1ab0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f5d1ab0		6f003990x185
@@ -49232,8 +49232,8 @@
 6f5d3c60	117	runtime-tree	1	66	5	1	1	0	0	0	0	~FDFile.cpp		FUN_6f5d3c60		6f0043f0x157
 6f5d3ce0	93	runtime-tree	1	66	0	1	1	0	0	0	0	~FDFile.cpp		FUN_6f5d3ce0		6f003ff0x160
 6f5d3d40	80	open	-	-	1	9	0	0	5	0	0	~FDFile.cpp		FUN_6f5d3d40	indirect	
-6f5d3d90	86	pure-leaf	0	0	2	0	0	0	0	0	0	~FDFile.cpp		FUN_6f5d3d90		6f004330x28
-6f5d3df0	86	pure-leaf	0	0	1	0	0	0	0	0	0	~FDFile.cpp		FUN_6f5d3df0		6f004330x28
+6f5d3d90	86	pure-leaf	0	0	2	0	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_Ptr		6f004330x28
+6f5d3df0	86	pure-leaf	0	0	1	0	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f5d3e50	130	runtime-tree	0	0	1	0	2	0	0	0	0	~FDFile.cpp		FUN_6f5d3e50		6f008250x52
 6f5d3ee0	5	runtime-tree	2	183	1	1	0	0	0	0	0	~FDFile.cpp		FUN_6f5d3ee0		
 6f5d3ef0	5	runtime-tree	2	183	1	1	0	0	0	0	0	~FDFile.cpp		FUN_6f5d3ef0		
@@ -49419,7 +49419,7 @@
 6f5d9a60	10	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5d9a60		
 6f5d9a70	10	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5d9a70		
 6f5d9ae0	40	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f5d9ae0		6f310a80x4
-6f5d9d30	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5d9d30		6f0107b0x81
+6f5d9d30	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f5d9d90	791	runtime-tree	0	0	1	0	3	0	0	0	80			FUN_6f5d9d90		
 6f5da0b0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5da0b0		6f006b70x9
 6f5da110	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
@@ -49480,7 +49480,7 @@
 6f5dcf80	47	runtime-tree	0	0	0	0	1	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dcf80		6f0075c0x152
 6f5dcfd0	93	runtime-tree	1	61	0	1	1	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dcfd0		6f003ff0x160
 6f5dd030	375	open	-	-	1	2	3	0	2	1	4	~Handlers/FrameHandlers.cpp		FUN_6f5dd030	indirect	
-6f5dd210	50	pure-leaf	0	0	1	0	0	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dd210		6f2d66a0x49
+6f5dd210	50	pure-leaf	0	0	1	0	0	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f5dd250	134	runtime-tree	0	0	2	0	1	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dd250		6f007b90x78
 6f5dd2e0	232	open	-	-	8	2	0	0	2	1	4	~Handlers/FrameHandlers.cpp		FUN_6f5dd2e0	indirect	
 6f5dd3d0	66	pure-leaf	0	0	11	0	0	0	0	0	0	~Handlers/FrameHandlers.cpp		FUN_6f5dd3d0		6f003990x185
@@ -49808,7 +49808,7 @@
 6f5ead50	93	runtime-tree	1	66	0	1	1	0	0	0	0	~IFDFile.cpp		FUN_6f5ead50		6f003ff0x160
 6f5eadb0	318	runtime-tree	1	66	1	1	3	0	0	0	0	~IFDFile.cpp		FUN_6f5eadb0		6f0040b0x156
 6f5eafb0	42	open	-	-	1	2	0	0	2	1	0	~IFDFile.cpp		FUN_6f5eafb0	indirect	
-6f5eafe0	86	pure-leaf	0	0	4	0	0	0	0	0	0	~IFDFile.cpp		FUN_6f5eafe0		6f004330x28
+6f5eafe0	86	pure-leaf	0	0	4	0	0	0	0	0	0	~IFDFile.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f5eb180	117	runtime-tree	1	66	5	1	1	0	0	0	0	~IFDFile.cpp		FUN_6f5eb180		6f0043f0x157
 6f5eb250	318	runtime-tree	1	66	1	1	3	0	0	0	0	~IFDFile.cpp		FUN_6f5eb250		6f0040b0x156
 6f5eb390	318	runtime-tree	1	66	1	1	3	0	0	0	0	~IFDFile.cpp		FUN_6f5eb390		6f0040b0x156
@@ -49817,7 +49817,7 @@
 6f5eb780	175	open	-	-	2	2	0	0	0	0	10	~IFDFile.cpp		FUN_6f5eb780	indirect	
 6f5eb830	33	runtime-tree	1	86	2	1	1	0	2	0	0	~IFDFile.cpp		FUN_6f5eb830		
 6f5eb860	27	tree	1	86	1	1	0	0	2	0	0	~IFDFile.cpp		FUN_6f5eb860		
-6f5eb880	86	pure-leaf	0	0	2	0	0	0	0	0	0	~IFDFile.cpp		FUN_6f5eb880		6f004330x28
+6f5eb880	86	pure-leaf	0	0	2	0	0	0	0	0	0	~IFDFile.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f5eb8e0	130	runtime-tree	0	0	2	0	2	0	0	0	0	~IFDFile.cpp		FUN_6f5eb8e0		6f008250x52
 6f5eb970	130	runtime-tree	0	0	2	0	2	0	0	0	0	~IFDFile.cpp		FUN_6f5eb970		6f008250x52
 6f5eba00	130	runtime-tree	0	0	2	0	2	0	0	0	0	~IFDFile.cpp		FUN_6f5eba00		6f008250x52
@@ -50098,7 +50098,7 @@
 6f5f8000	5	open	-	-	0	1	0	0	0	0	0			thunk_FUN_6f5e1080	Storm#503,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent	
 6f5f8210	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f5f8270	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
-6f5f83f0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5f83f0		6f014bb0x60
+6f5f83f0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f5f8800	134	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f5f8800		6f007b90x78
 6f5f89a0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f5f89a0		6f003990x185
 6f5f8a10	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f5f8a10		6f003990x185
@@ -50153,7 +50153,7 @@
 6f5fa4b0	147	runtime-tree	5	1136	1	1	0	0	0	0	0			FUN_6f5fa4b0		6f005210x155
 6f5fa550	31	open	-	-	0	1	1	0	0	0	0			FUN_6f5fa550	indirect	6f0048b0x114
 6f5fa570	187	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f5fa570		
-6f5fa630	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f5fa630		6f004330x28
+6f5fa630	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f5fa6f0	155	open	-	-	1	2	0	1	0	0	0			FUN_6f5fa6f0	indirect	6f005500x139
 6f5fa790	66	open	-	-	3	3	0	1	2	0	0			FUN_6f5fa790	indirect	6f5fa790x2
 6f5fa830	173	open	-	-	2	4	3	0	2	0	0			FUN_6f5fa830	indirect	6f5fa830x2
@@ -50213,7 +50213,7 @@
 6f5fba50	33	leaf	0	0	0	0	0	0	3	0	0			FUN_6f5fba50		
 6f5fba80	19	open	-	-	8	0	0	1	0	0	0			FUN_6f5fba80	indirect	
 6f5fbaa0	16	open	-	-	0	1	0	0	0	0	0			FUN_6f5fbaa0	indirect	
-6f5fbcc0	118	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f5fbcc0		6f014bb0x60
+6f5fbcc0	118	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f5fbf70	42	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5fbf70		
 6f5fbfa0	37	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5fbfa0		6f00bff0x334
 6f5fc220	44	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5fc220		
@@ -50221,7 +50221,7 @@
 6f5fc300	40	open	-	-	1	0	0	1	1	1	0	~CLayer.cpp		FUN_6f5fc300	indirect	
 6f5fc440	168	pure-leaf	0	0	1	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fc440		6f012fe0x31
 6f5fc4f0	51	pure-leaf	0	0	1	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fc4f0		6f4c6d90x2
-6f5fc5b0	118	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fc5b0		6f014bb0x60
+6f5fc5b0	118	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp	replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f5fc630	41	open	-	-	0	1	0	1	1	0	0	~CLayer.cpp		FUN_6f5fc630	indirect	6f5fc630x2
 6f5fca10	66	pure-leaf	0	0	11	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fca10		6f003990x185
 6f5fcdf0	96	open	-	-	1	0	0	1	4	5	0	~CLayer.cpp		FUN_6f5fcdf0	indirect	
@@ -50235,10 +50235,10 @@
 6f5fd200	135	open	-	-	2	1	0	1	0	0	0	~CLayer.cpp		FUN_6f5fd200	indirect	6f003b90x156
 6f5fd2d0	60	pure-tree	1	66	0	1	0	0	0	0	0	~CLayer.cpp	replaced	TSList_Clear		6f003c20x473
 6f5fd3b0	106	pure-leaf	0	0	4	0	0	0	0	0	0	~CLayer.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77
-6f5fd440	50	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fd440		6f2d66a0x49
+6f5fd440	50	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f5fd480	5	pure-tree	1	106	2	1	0	0	0	0	0	~CLayer.cpp		FUN_6f5fd480		
-6f5fd4b0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fd4b0		6f2d66a0x49
-6f5fd4f0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fd4f0		6f2d66a0x49
+6f5fd4b0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CLayer.cpp	replaced	TSLink_Unlink		6f2d66a0x49
+6f5fd4f0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CLayer.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f5fd530	40	runtime-tree	1	106	0	1	1	0	0	0	0	~CLayer.cpp		FUN_6f5fd530		6f0018a0x2239
 6f5fd560	66	pure-leaf	0	0	4	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fd560		6f003990x185
 6f5fd5b0	65	pure-leaf	0	0	5	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fd5b0		6f5fd5b0x13
@@ -50273,7 +50273,7 @@
 6f5fe790	22	open	-	-	3	1	0	0	0	0	2	~CLayer.cpp		FUN_6f5fe790	indirect	
 6f5fe7b0	123	open	-	-	44	1	0	1	4	1	0	~CLayer.cpp		FUN_6f5fe7b0	indirect	
 6f5fe830	78	runtime-tree	0	0	2	0	1	0	0	0	0	~CLayer.cpp		FUN_6f5fe830		6f36ff20x19
-6f5fe900	86	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5fe900		6f004330x28
+6f5fe900	86	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f5fe960	40	runtime-tree	1	106	0	1	1	0	0	0	0	~CLayer.cpp		FUN_6f5fe960		6f0018a0x2239
 6f5fea10	117	runtime-tree	1	66	5	1	1	0	0	0	0	~CLayer.cpp		FUN_6f5fea10		6f0043f0x157
 6f5feb10	60	pure-tree	1	66	3	1	0	0	0	0	0	~CLayer.cpp	replaced	TSList_Clear		6f003c20x473
@@ -50285,7 +50285,7 @@
 6f5fed60	113	leaf	0	0	1	0	0	0	2	0	0	~CLayer.cpp		FUN_6f5fed60		
 6f5fede0	603	tree	3	270	16	3	0	0	2	0	0	~CLayer.cpp		FUN_6f5fede0		
 6f5ff040	56	tree	1	86	1	1	0	0	3	0	0	~CLayer.cpp		FUN_6f5ff040		
-6f5ff0d0	86	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp		FUN_6f5ff0d0		6f004330x28
+6f5ff0d0	86	pure-leaf	0	0	2	0	0	0	0	0	0	~CLayer.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f5ff130	5	runtime-tree	2	183	1	1	0	0	0	0	0	~CLayer.cpp		FUN_6f5ff130		
 6f5ff150	238	runtime-tree	3	437	2	3	0	0	0	0	0	~CLayer.cpp		FUN_6f5ff150		6f0045d0x155
 6f5ff240	318	runtime-tree	1	66	1	1	3	0	0	0	0	~CLayer.cpp		FUN_6f5ff240		6f0040b0x156
@@ -50483,7 +50483,7 @@
 6f605420	118	open	-	-	3	4	0	1	1	0	12			FUN_6f605420	indirect	
 6f6054a0	68	open	-	-	1	1	0	1	0	0	0			FUN_6f6054a0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	
 6f6054f0	36	pure-tree	1	74	14	1	0	0	0	0	0			FUN_6f6054f0		
-6f605530	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f605530		6f2d66a0x49
+6f605530	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f605700	118	open	-	-	3	4	0	1	1	0	12			FUN_6f605700	indirect	
 6f605780	116	open	-	-	3	4	0	1	1	0	11			FUN_6f605780	indirect	
 6f605800	157	open	-	-	1	4	0	0	1	0	24			FUN_6f605800	indirect	
@@ -50541,8 +50541,8 @@
 6f6073f0	20	pure-leaf	0	0	1	0	0	0	0	0	0	~CFrame.cpp		FUN_6f6073f0		6f35c530x10
 6f607710	61	pure-leaf	0	0	2	0	0	0	0	0	0	~CFrame.cpp		FUN_6f607710		6f007c20x68
 6f607750	61	pure-leaf	0	0	2	0	0	0	0	0	0	~CFrame.cpp		FUN_6f607750		6f007c20x68
-6f6077b0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CFrame.cpp		FUN_6f6077b0		6f2d66a0x49
-6f6077f0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CFrame.cpp		FUN_6f6077f0		6f2d66a0x49
+6f6077b0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CFrame.cpp	replaced	TSLink_Unlink		6f2d66a0x49
+6f6077f0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~CFrame.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f607830	124	open	-	-	4	1	0	0	2	1	0	~CFrame.cpp		FUN_6f607830	indirect	6f4d7080x4
 6f6078b0	124	open	-	-	3	1	0	0	2	1	0	~CFrame.cpp		FUN_6f6078b0	indirect	6f4d7080x4
 6f607930	124	open	-	-	3	1	0	1	0	0	14	~CFrame.cpp		FUN_6f607930	indirect	
@@ -50998,7 +50998,7 @@
 6f616d20	132	open	-	-	0	0	0	1	2	1	0			FUN_6f616d20	indirect	
 6f616e30	19	open	-	-	1	0	0	1	0	0	0			FUN_6f616e30	indirect	6f0101c0x2065
 6f617100	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f617100		6f007c20x68
-6f617150	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f617150		6f2d66a0x49
+6f617150	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f617190	60	pure-tree	1	61	1	1	0	0	0	0	0			FUN_6f617190		6f003c20x473
 6f6171d0	128	tree	1	24	1	1	0	0	2	1	0			FUN_6f6171d0		
 6f617250	162	open	-	-	3	0	0	2	2	1	0			FUN_6f617250	indirect	
@@ -51014,9 +51014,9 @@
 6f617ae0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f617b40	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f617ba0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
-6f617dc0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f617dc0		6f014bb0x60
-6f617fa0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f617fa0		6f014bb0x60
-6f618180	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f618180		6f014bb0x60
+6f617dc0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f617fa0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f618180	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f6187f0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f6187f0		6f003990x185
 6f618840	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f618840		6f003990x185
 6f618890	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f618890		6f003990x185
@@ -51110,7 +51110,7 @@
 6f61bd40	147	runtime-tree	5	1136	1	1	0	0	0	0	0			FUN_6f61bd40		6f005210x155
 6f61bde0	31	open	-	-	0	1	1	0	0	0	0			FUN_6f61bde0	indirect	6f0048b0x114
 6f61be00	198	runtime-tree	6	465	0	3	1	0	0	0	0			FUN_6f61be00		
-6f61bed0	86	pure-leaf	0	0	6	0	0	0	0	0	0			FUN_6f61bed0		6f004330x28
+6f61bed0	86	pure-leaf	0	0	6	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f61bf30	155	open	-	-	3	2	0	1	0	0	0			FUN_6f61bf30	indirect	6f005500x139
 6f61bfd0	155	open	-	-	1	2	0	1	0	0	0			FUN_6f61bfd0	indirect	6f005500x139
 6f61c070	155	open	-	-	1	2	0	1	0	0	0			FUN_6f61c070	indirect	6f005500x139
@@ -51245,8 +51245,8 @@
 6f622530	312	open	-	-	2	5	0	1	0	0	25			FUN_6f622530	indirect,MSVCR80!strtol,MSVCR80!ceil,MSVCR80!iswspace	
 6f622670	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f622670		6f012fe0x31
 6f622880	66	pure-leaf	0	0	6	0	0	0	0	0	0			FUN_6f622880		6f003990x185
-6f622920	50	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_6f622920		6f2d66a0x49
-6f622960	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f622960		6f2d66a0x49
+6f622920	50	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
+6f622960	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f6229a0	275	open	-	-	4	1	1	0	2	1	0	CMessageFrame.cpp		FUN_6f6229a0	indirect	
 6f622ac0	220	open	-	-	1	1	0	0	0	0	0	~CMessageFrame.cpp		FUN_6f622ac0	MSVCR80!strtol,MSVCR80!ceil,indirect,MSVCR80!iswspace	
 6f622ba0	60	pure-tree	1	66	0	1	0	0	0	0	0	~CMessageFrame.cpp	replaced	TSList_Clear		6f003c20x473
@@ -51329,7 +51329,7 @@
 6f625640	113	open	-	-	1	1	0	1	2	1	0			FUN_6f625640	indirect	
 6f625890	334	open	-	-	2	6	0	1	0	0	0			FUN_6f625890	indirect	
 6f6259e0	43	open	-	-	0	2	0	0	0	0	0			FUN_6f6259e0	indirect	
-6f625a60	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f625a60		6f2d66a0x49
+6f625a60	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f625aa0	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f625aa0		6f007c20x68
 6f625ae0	60	pure-tree	1	61	2	1	0	0	0	0	0			FUN_6f625ae0		6f003c20x473
 6f625b30	131	open	-	-	4	0	0	1	2	1	0			FUN_6f625b30	indirect	6f2d93a0x12
@@ -51605,7 +51605,7 @@
 6f62df90	23	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f62df90		6f0071b0x195
 6f62e000	73	runtime-tree	2	182	1	2	0	0	0	0	0			FUN_6f62e000		6f09ea40x64
 6f62e0a0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f62e0a0		6f0075c0x152
-6f62e1d0	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f62e1d0		6f2d66a0x49
+6f62e1d0	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f62e210	61	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f62e210		6f007c20x68
 6f62e250	62	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f62e250		
 6f62e2a0	5	runtime-tree	1	62	2	1	0	0	0	0	0			FUN_6f62e2a0		
@@ -51638,7 +51638,7 @@
 6f62f540	61	open	-	-	1	1	1	0	0	0	0	~EvtSched.cpp		FUN_6f62f540	KERNEL32!CloseHandle	6f2db060x8
 6f62f580	138	open	-	-	0	2	1	0	2	1	0	~EvtSched.cpp		FUN_6f62f580	KERNEL32!CreateEventA	
 6f62f610	355	open	-	-	1	3	1	0	2	1	0	~EvtSched.cpp		FUN_6f62f610	KERNEL32!GetTickCount,KERNEL32!InitializeCriticalSection,indirect	
-6f62f7c0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~EvtSched.cpp		FUN_6f62f7c0		6f2d66a0x49
+6f62f7c0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~EvtSched.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f62f880	78	runtime-tree	0	0	0	0	1	0	0	0	0	~EvtSched.cpp		FUN_6f62f880		6f36ca10x29
 6f62f8d0	88	runtime-tree	0	0	0	0	1	0	0	0	0	~EvtSched.cpp		FUN_6f62f8d0		6f4c72e0x3
 6f62f930	78	runtime-tree	0	0	0	0	1	0	0	0	0	~EvtSched.cpp		FUN_6f62f930		6f36ca10x29
@@ -52070,7 +52070,7 @@
 6f650820	128	open	-	-	1	1	0	1	0	0	0			FUN_6f650820	indirect	
 6f6508b0	15	open	-	-	9	1	0	0	0	0	0			FUN_6f6508b0	indirect	6f6508b0x2
 6f6508c0	15	open	-	-	10	1	0	0	0	0	0			FUN_6f6508c0	indirect	6f6508b0x2
-6f650970	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f650970		6f0107b0x81
+6f650970	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f650d40	111	open	-	-	17	2	2	0	0	0	0			FUN_6f650d40	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!InterlockedCompareExchange	
 6f650db0	57	open	-	-	3	2	1	0	0	0	0			FUN_6f650db0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!InterlockedCompareExchange	
 6f650df0	68	open	-	-	1	1	1	1	0	0	0			FUN_6f650df0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue	
@@ -52792,7 +52792,7 @@
 6f6686b0	23	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f6686b0		6f0071b0x195
 6f6687e0	61	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6687e0		6f007c20x68
 6f668820	69	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f668820		6f668820x4
-6f668a40	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f668a40		6f2d66a0x49
+6f668a40	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f668ab0	219	open	-	-	1	8	0	0	2	1	0			FUN_6f668ab0	indirect,KERNEL32!InterlockedCompareExchange	
 6f668bd0	219	open	-	-	1	8	0	0	2	1	0			FUN_6f668bd0	indirect,KERNEL32!InterlockedCompareExchange	
 6f668cb0	219	open	-	-	1	8	0	0	2	1	0			FUN_6f668cb0	indirect,KERNEL32!InterlockedCompareExchange	
@@ -53054,7 +53054,7 @@
 6f677270	73	runtime-tree	2	189	1	2	0	0	0	0	0	~NetClient.cpp		FUN_6f677270		6f0f5bb0x16
 6f677300	41	pure-leaf	0	0	1	0	0	0	0	0	0	~NetClient.cpp		FUN_6f677300		
 6f677390	20	pure-leaf	0	0	1	0	0	0	0	0	0	~NetClient.cpp		FUN_6f677390		6f35c530x10
-6f677410	50	pure-leaf	0	0	1	0	0	0	0	0	0	~NetClient.cpp		FUN_6f677410		6f2d66a0x49
+6f677410	50	pure-leaf	0	0	1	0	0	0	0	0	0	~NetClient.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f677490	47	runtime-tree	0	0	0	0	1	0	0	0	0	~NetClient.cpp		FUN_6f677490		6f0075c0x152
 6f6776e0	61	pure-leaf	0	0	2	0	0	0	0	0	0	~NetClient.cpp		FUN_6f6776e0		6f007c20x68
 6f677720	61	pure-leaf	0	0	2	0	0	0	0	0	0	~NetClient.cpp		FUN_6f677720		6f007c20x68
@@ -53396,7 +53396,7 @@
 6f685c00	152	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f685c00		
 6f685ca0	337	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f685ca0		
 6f685ee0	36	open	-	-	1	1	0	0	0	0	0			FUN_6f685ee0	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent	
-6f686040	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f686040		6f0107b0x81
+6f686040	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6860f0	62	open	-	-	7	2	0	0	0	0	0			FUN_6f6860f0	indirect	
 6f686180	33	open	-	-	1	1	0	0	0	0	0			FUN_6f686180	indirect	
 6f686280	23	runtime-tree	0	0	4	0	1	0	0	0	0			FUN_6f686280		
@@ -53763,7 +53763,7 @@
 6f68f5f0	40	open	-	-	0	1	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f68f5f0	KERNEL32!GetTickCount,indirect,KERNEL32!FreeLibrary,KERNEL32!GetModuleHandleA	
 6f68ffa0	47	runtime-tree	0	0	0	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f68ffa0		6f010610x19
 6f690010	49	runtime-tree	0	0	0	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f690010		6f3dd6d0x10
-6f690160	53	pure-leaf	0	0	2	0	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f690160		6f0107b0x81
+6f690160	53	pure-leaf	0	0	2	0	0	0	0	0	0	~BattleNetChat.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f6903a0	18	open	-	-	0	1	0	1	0	0	0	~BattleNetChat.cpp		FUN_6f6903a0	indirect,WSOCK32!Ordinal_9	6f6903a0x18
 6f690430	108	open	-	-	1	4	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f690430	indirect	
 6f6904f0	86	open	-	-	0	4	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6904f0	indirect	6f6904f0x2
@@ -53809,7 +53809,7 @@
 6f6930d0	130	runtime-tree	0	0	1	0	3	0	0	0	0	~BattleNetChat.cpp		FUN_6f6930d0		6f689220x2
 6f693440	77	open	-	-	1	2	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f693440	indirect	
 6f693490	54	open	-	-	1	2	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f693490	indirect	
-6f693560	50	pure-leaf	0	0	2	0	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f693560		6f2d66a0x49
+6f693560	50	pure-leaf	0	0	2	0	0	0	0	0	0	~BattleNetChat.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f6936a0	112	runtime-tree	0	0	1	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f6936a0		6f561e00x8
 6f693720	99	runtime-tree	0	0	1	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f693720		6f012aa0x18
 6f693790	129	runtime-tree	0	0	1	0	1	0	0	0	0	~BattleNetChat.cpp		FUN_6f693790		6f693790x2
@@ -55085,7 +55085,7 @@
 6f6c8920	44	open	-	-	1	2	0	0	0	0	0			FUN_6f6c8920	MSS32!_AIL_set_3D_velocity@20,MSVCR80!_CIsqrt	6f6c88f0x2
 6f6c8950	130	open	-	-	4	1	0	0	4	0	17			FUN_6f6c8950	MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4,MSS32!_AIL_stream_status@4	
 6f6c89e0	656	open	-	-	0	1	0	0	4	0	91			FUN_6f6c89e0	MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4,MSS32!_AIL_stream_status@4	
-6f6c8cd0	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6c8cd0		6f2d66a0x49
+6f6c8cd0	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f6c8d60	140	open	-	-	1	1	0	2	0	0	0			FUN_6f6c8d60	indirect,KERNEL32!InterlockedCompareExchange	
 6f6c8e20	53	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f6c8e20		6f006fa0x163
 6f6c93e0	134	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f6c93e0		6f007b90x78
@@ -55093,7 +55093,7 @@
 6f6c9550	307	open	-	-	3	1	0	0	0	0	64			FUN_6f6c9550	MSVCR80!_CIsqrt	
 6f6c9690	110	open	-	-	0	1	1	0	4	0	0	W32/OsSnd.cpp		FUN_6f6c9690	indirect,KERNEL32!InterlockedCompareExchange	
 6f6c9760	214	open	-	-	1	2	1	0	5	4	24	~W32/OsSnd.cpp		FUN_6f6c9760	MSS32!_AIL_set_3D_orientation@28,MSVCR80!_CIsqrt	
-6f6c9840	50	pure-leaf	0	0	5	0	0	0	0	0	0	~W32/OsSnd.cpp		FUN_6f6c9840		6f2d66a0x49
+6f6c9840	50	pure-leaf	0	0	5	0	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f6c9a40	47	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp		FUN_6f6c9a40		6f0075c0x152
 6f6c9ab0	41	open	-	-	1	0	1	1	0	0	0	~W32/OsSnd.cpp		FUN_6f6c9ab0	indirect	6f676f90x2
 6f6c9c20	66	pure-leaf	0	0	12	0	0	0	0	0	0	~W32/OsSnd.cpp		FUN_6f6c9c20		6f003990x185
@@ -55262,9 +55262,9 @@
 6f6cfdf0	314	open	-	-	2	0	1	0	3	0	14			FUN_6f6cfdf0	MSS32!_AIL_set_3D_sample_preference@12	
 6f6cff30	58	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6cff30		
 6f6cff70	168	open	-	-	2	1	3	1	2	0	0			FUN_6f6cff70	indirect,MSS32!_AIL_DLS_compact@4,MSS32!_AIL_DLS_load_memory@12,MSS32!_AIL_last_error@0	
-6f6d0200	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6d0200		6f014bb0x60
-6f6d0340	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6d0340		6f014bb0x60
-6f6d0630	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6d0630		6f014bb0x60
+6f6d0200	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f6d0340	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f6d0630	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f6d0930	80	open	-	-	1	0	1	0	1	0	0			FUN_6f6d0930	MSS32!_AIL_3D_sample_status@4	6f6d0930x3
 6f6d0980	80	open	-	-	2	0	1	0	1	0	0			FUN_6f6d0980	MSS32!_AIL_sample_status@4	6f6d0930x3
 6f6d09d0	80	open	-	-	2	0	1	0	1	0	0			FUN_6f6d09d0	MSS32!_AIL_sequence_status@4	6f6d0930x3
@@ -55324,7 +55324,7 @@
 6f6d2d90	67	pure-tree	1	66	0	1	0	0	0	0	0			FUN_6f6d2d90		6f5c92a0x2
 6f6d2de0	80	pure-tree	2	172	2	2	0	0	0	0	0			FUN_6f6d2de0		
 6f6d2e30	56	open	-	-	1	4	0	0	4	0	0			FUN_6f6d2e30	indirect	
-6f6d2e70	86	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6d2e70		6f004330x28
+6f6d2e70	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f6d2ed0	107	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f6d2ed0		
 6f6d2f40	78	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f6d2f40		6f36ff20x19
 6f6d2f90	130	runtime-tree	0	0	3	0	2	0	0	0	0			FUN_6f6d2f90		6f008250x52
@@ -55341,7 +55341,7 @@
 6f6d36d0	93	runtime-tree	2	367	3	2	0	0	0	0	0			FUN_6f6d36d0		
 6f6d3750	20	runtime-tree	1	107	0	1	0	0	0	0	0			FUN_6f6d3750		6f0049b0x229
 6f6d3830	130	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f6d3830		6f008250x52
-6f6d38c0	86	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f6d38c0		6f004330x28
+6f6d38c0	86	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28
 6f6d3920	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f6d3920		
 6f6d3930	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f6d3930		
 6f6d3940	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f6d3940		
@@ -55640,8 +55640,8 @@
 6f6dd090	29	open	-	-	0	2	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6dd090	indirect,WSOCK32!Ordinal_111,WSOCK32!Ordinal_16,KERNEL32!EnterCriticalSection	
 6f6dd0b0	300	open	-	-	0	0	6	5	0	0	0	~W32/OsTcp.cpp		FUN_6f6dd0b0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ReadFile,KERNEL32!SetFilePointer,KERNEL32!WaitForSingleObject,KERNEL32!WriteFile	
 6f6dd480	69	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6dd480		6f4c6e00x6
-6f6dd6d0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6dd6d0		6f2d66a0x49
-6f6dd710	50	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6dd710		6f2d66a0x49
+6f6dd6d0	50	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSLink_Unlink		6f2d66a0x49
+6f6dd710	50	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f6dd8b0	75	runtime-tree	2	196	0	2	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6dd8b0		6f66b0d0x2
 6f6ddc30	136	open	-	-	3	0	3	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6ddc30	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection	6f6ddc30x2
 6f6ddcc0	141	open	-	-	2	0	3	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6ddcc0	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!LeaveCriticalSection	
@@ -55797,7 +55797,7 @@
 6f6e2ae0	43	open	-	-	4	1	0	0	1	0	0	~W32/OsTcp.cpp		FUN_6f6e2ae0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent	
 6f6e2b10	38	open	-	-	1	1	0	0	1	0	0	~W32/OsTcp.cpp		FUN_6f6e2b10	indirect,KERNEL32!SetEvent,WSOCK32!Ordinal_111,WSOCK32!Ordinal_12	6f6e2a60x2
 6f6e2b40	33	open	-	-	1	1	0	0	1	0	0	~W32/OsTcp.cpp		FUN_6f6e2b40	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!SetEvent,KERNEL32!EnterCriticalSection	
-6f6e2b70	86	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6e2b70		6f004330x28
+6f6e2b70	86	pure-leaf	0	0	1	0	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f6e2bd0	139	open	-	-	0	1	0	0	2	1	0	~W32/OsTcp.cpp		FUN_6f6e2bd0	indirect	
 6f6e2c60	133	open	-	-	1	1	0	0	2	1	0	~W32/OsTcp.cpp		FUN_6f6e2c60	indirect	6f6e2c60x2
 6f6e2cf0	115	open	-	-	4	1	0	0	2	1	0	~W32/OsTcp.cpp		FUN_6f6e2cf0	indirect	6f6e0db0x2
@@ -55884,7 +55884,7 @@
 6f6e7340	333	open	-	-	1	0	1	0	0	0	2			FUN_6f6e7340	MSVCR80!fprintf	
 6f6e7870	65	open	-	-	3	2	1	0	4	0	0			FUN_6f6e7870	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedExchange	
 6f6e78c0	85	open	-	-	2	2	1	0	4	0	0			FUN_6f6e78c0	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedExchange	
-6f6e7c50	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6e7c50		6f2d66a0x49
+6f6e7c50	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f6e7e70	61	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6e7e70		6f007c20x68
 6f6e7eb0	61	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6e7eb0		6f007c20x68
 6f6e7f90	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f6e7f90		6f003c20x473
@@ -56334,45 +56334,45 @@
 6f6f4ae0	11	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f6f4ae0		6f6f4ad0x2
 6f6f4af0	61	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f6f4af0		
 6f6f4b50	18	pure-leaf	0	0	7	0	0	0	0	0	0			FUN_6f6f4b50		
-6f6f54d0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f54d0		6f0107b0x81
+6f6f54d0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5530	133	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f5530		6f6f5530x2
-6f6f55d0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6f55d0		6f0107b0x81
+6f6f55d0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5630	128	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f6f5630		6f6f5630x3
-6f6f56d0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f56d0		6f0107b0x81
+6f6f56d0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5770	131	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f6f5770		
-6f6f5800	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5800		6f0107b0x81
-6f6f5900	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5900		6f0107b0x81
+6f6f5800	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f6f5900	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5960	133	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f6f5960		
-6f6f59f0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f59f0		6f0107b0x81
+6f6f59f0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5a50	133	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f5a50		
-6f6f5ae0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5ae0		6f0107b0x81
+6f6f5ae0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5b40	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5b40		6f3a0420x25
-6f6f5ba0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5ba0		6f0107b0x81
-6f6f5c30	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5c30		6f0107b0x81
+6f6f5ba0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f6f5c30	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5c90	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f5c90		6f0e0ea0x30
 6f6f5cf0	136	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f5cf0		6f0e0f00x36
-6f6f5ef0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6f5ef0		6f0107b0x81
+6f6f5ef0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f5f50	134	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f6f5f50		
-6f6f6030	53	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f6f6030		6f0107b0x81
+6f6f6030	53	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f60d0	747	runtime-tree	0	0	5	0	3	0	0	0	10			FUN_6f6f60d0		
 6f6f6430	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6f6430		6f4dbe60x12
 6f6f6470	266	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f6f6470		
 6f6f65a0	309	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f6f65a0		
-6f6f6760	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6760		6f0107b0x81
+6f6f6760	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f67f0	130	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f67f0		
-6f6f68b0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f68b0		6f0107b0x81
-6f6f6960	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6960		6f0107b0x81
+6f6f68b0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f6f6960	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f69c0	133	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f69c0		6f6f5530x2
-6f6f6a50	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6f6a50		6f0107b0x81
+6f6f6a50	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f6ab0	128	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f6f6ab0		6f6f6ab0x3
-6f6f6b30	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6b30		6f0107b0x81
+6f6f6b30	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f6b90	128	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f6b90		6f6f6b90x2
-6f6f6c20	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6c20		6f0107b0x81
+6f6f6c20	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f6c80	128	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f6c80		6f6f6b90x2
-6f6f6d20	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f6f6d20		6f0107b0x81
+6f6f6d20	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f6dc0	133	runtime-tree	0	0	4	0	3	0	0	0	0			FUN_6f6f6dc0		
-6f6f6e60	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6e60		6f0107b0x81
-6f6f6ed0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6ed0		6f0107b0x81
+6f6f6e60	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f6f6ed0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f6f6f30	133	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f6f6f30		
 6f6f6fd0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6f6fd0		6f02c590x16
 6f6f7030	152	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f6f7030		6f02c5f0x11
@@ -56587,7 +56587,7 @@
 6f6ffa10	104	runtime-tree	2	205	0	2	0	0	0	0	0			FUN_6f6ffa10		
 6f6ffc60	79	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f6ffc60		6f5037a0x3
 6f6ffe70	55	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f6ffe70		
-6f6ffeb0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6ffeb0		6f014bb0x60
+6f6ffeb0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f6fff90	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f6fff90		6f003990x185
 6f700000	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f700000		6f003990x185
 6f700070	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f700070		6f003990x185
@@ -57290,37 +57290,37 @@
 6f724dd0	37	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f724dd0		6f00bff0x334
 6f724ef0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f724ef0		6f3a0420x25
 6f724f50	53	pure-leaf	0	0	6	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f724f50		6f0e0ea0x30
-6f725010	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725010		6f0107b0x81
+6f725010	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f725070	133	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725070		
-6f725100	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725100		6f0107b0x81
+6f725100	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f725160	128	runtime-tree	0	0	2	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725160		6f6f5630x3
 6f7251e0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f7251e0		6f3a0420x25
 6f725240	143	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725240		6f581790x13
 6f7252d0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f7252d0		6f0e0ea0x30
 6f725330	136	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725330		6f0e0f00x36
-6f7253c0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f7253c0		6f0107b0x81
-6f725420	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725420		6f0107b0x81
-6f725480	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725480		6f0107b0x81
+6f7253c0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
+6f725420	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
+6f725480	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f7254e0	133	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f7254e0		
-6f725570	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725570		6f0107b0x81
+6f725570	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f7255d0	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped64		6f00a6e0x108
 6f725630	129	runtime-tree	0	0	2	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725630		6f006f10x98
 6f7256c0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f7256c0		6f3a0420x25
-6f725730	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725730		6f0107b0x81
+6f725730	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f725790	133	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725790		6f5d02e0x2
-6f725830	53	pure-leaf	0	0	3	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725830		6f0107b0x81
+6f725830	53	pure-leaf	0	0	3	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f725890	128	runtime-tree	0	0	3	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725890		6f6f6ab0x3
 6f725920	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped64		6f00a6e0x108
 6f725980	129	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725980		6f006f10x98
-6f725ab0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725ab0		6f0107b0x81
-6f725b10	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725b10		6f0107b0x81
+6f725ab0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
+6f725b10	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f725b70	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725b70		6f3a0420x25
 6f725bd0	143	runtime-tree	0	0	1	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725bd0		6f581790x13
-6f725cc0	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725cc0		6f0107b0x81
+6f725cc0	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f725d20	133	runtime-tree	0	0	2	0	3	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725d20		
 6f725dc0	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725dc0		6f4dbe60x12
-6f725e40	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725e40		6f0107b0x81
-6f725ea0	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f725ea0		6f0107b0x81
+6f725e40	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
+6f725ea0	53	pure-leaf	0	0	2	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped8		6f0107b0x81
 6f7260a0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped21		6f003200x167
 6f726100	53	pure-leaf	0	0	1	0	0	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp	replaced	Pow2Capped21		6f003200x167
 6f7261a0	49	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/WEUtilities.cpp		FUN_6f7261a0		6f3dd6d0x10
@@ -57395,7 +57395,7 @@
 6f72a3c0	128	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f72a3c0		
 6f72a5e0	131	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f72a5e0		
 6f72a670	130	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f72a670		
-6f72a740	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f72a740		6f014bb0x60
+6f72a740	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f72a960	104	runtime-tree	0	0	8	0	1	0	0	0	0			FUN_6f72a960		6f3e3260x10
 6f72aa80	94	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f72aa80		
 6f72aae0	38	runtime-tree	1	104	0	1	0	0	0	0	0			FUN_6f72aae0		6f013b10x73
@@ -57728,9 +57728,9 @@
 6f73c850	46	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73c850		6f38cf40x3
 6f73c8d0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f73c8d0		6f006b70x9
 6f73c960	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73c960		6f02c590x16
-6f73c9f0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f73c9f0		6f0107b0x81
+6f73c9f0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73ca50	277	runtime-tree	8	604	2	2	3	0	2	1	0			FUN_6f73ca50		
-6f73cb70	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73cb70		6f0107b0x81
+6f73cb70	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73cc20	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73cc20		6f0e0ea0x30
 6f73cc80	136	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f73cc80		6f0e0f00x36
 6f73cd20	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73cd20		
@@ -57740,13 +57740,13 @@
 6f73cf20	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73cf20		6f006b70x9
 6f73cfc0	143	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f73cfc0		6f006bd0x4
 6f73d050	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d050		6f3a0420x25
-6f73d0b0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d0b0		6f0107b0x81
+6f73d0b0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73d110	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f73d170	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f73d170		6f010610x19
 6f73d1a0	129	runtime-tree	0	0	4	0	3	0	0	0	0			FUN_6f73d1a0		6f006f10x98
-6f73d230	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d230		6f0107b0x81
-6f73d290	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f73d290		6f0107b0x81
-6f73d2f0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f73d2f0		6f0107b0x81
+6f73d230	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f73d290	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f73d2f0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73d350	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f73d350		6f0e0ea0x30
 6f73d3b0	49	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f73d3b0		6f3dd6d0x10
 6f73d3f0	136	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f73d3f0		6f0e0f00x36
@@ -57755,10 +57755,10 @@
 6f73d510	120	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f73d510		6f469800x3
 6f73d590	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d590		6f3a0420x25
 6f73d5f0	143	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f73d5f0		6f581790x13
-6f73d690	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d690		6f0107b0x81
-6f73d700	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d700		6f0107b0x81
+6f73d690	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f73d700	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73d760	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
-6f73d7c0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73d7c0		6f0107b0x81
+6f73d7c0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73d830	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f73d890	129	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f73d890		6f006f10x98
 6f73d9a0	129	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f73d9a0		6f006f10x98
@@ -57767,10 +57767,10 @@
 6f73db40	46	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73db40		6f255dd0x24
 6f73db90	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73db90		6f0e0ea0x30
 6f73dbf0	136	runtime-tree	0	0	3	0	3	0	0	0	0			FUN_6f73dbf0		6f0e0f00x36
-6f73dc90	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73dc90		6f0107b0x81
+6f73dc90	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73dd00	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73dd00		6f0e0ea0x30
 6f73dd60	136	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f73dd60		6f0e0f00x36
-6f73de00	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73de00		6f0107b0x81
+6f73de00	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f73deb0	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73deb0		6f4dbe60x12
 6f73df10	161	runtime-tree	0	0	3	0	3	0	0	0	0			FUN_6f73df10		6f508c90x7
 6f73dfd0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
@@ -57969,10 +57969,10 @@
 6f745160	104	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f745160		6f3e3260x10
 6f745230	79	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f745230		6f5037a0x3
 6f7457c0	152	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f7457c0		6f02c5f0x11
-6f745860	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f745860		6f014bb0x60
+6f745860	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f7459a0	207	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f7459a0		
 6f745a70	207	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f745a70		
-6f745bc0	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f745bc0		6f014bb0x60
+6f745bc0	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f746100	38	runtime-tree	1	99	0	1	0	0	0	0	0			FUN_6f746100		6f013b10x73
 6f746130	38	runtime-tree	1	236	0	1	0	0	0	0	0			FUN_6f746130		6f013b10x73
 6f746230	122	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f746230		6f407b60x5
@@ -58440,9 +58440,9 @@
 6f75b660	194	runtime-tree	3	572	1	2	1	0	0	0	4			FUN_6f75b660		
 6f75b730	103	runtime-tree	6	838	0	2	0	0	0	0	0			FUN_6f75b730		
 6f75b7a0	138	runtime-tree	5	882	1	2	0	0	0	0	3			FUN_6f75b7a0		
-6f75b830	99	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f75b830		6f264d50x20
-6f75b8a0	99	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f75b8a0		6f264d50x20
-6f75b910	99	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f75b910		6f264d50x20
+6f75b830	99	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
+6f75b8a0	99	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
+6f75b910	99	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f75b9e0	40	runtime-tree	12	1029	0	1	1	0	0	0	0			FUN_6f75b9e0		6f0018a0x2239
 6f75ba10	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f75ba10		
 6f75ba20	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f75ba20		
@@ -58754,20 +58754,20 @@
 6f771f00	35	open	-	-	0	0	0	1	0	0	0			FUN_6f771f00	indirect	
 6f771f30	57	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f771f30		
 6f772280	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f772280		6f0e0ea0x30
-6f772340	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f772340		6f0107b0x81
-6f7723a0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f7723a0		6f0107b0x81
+6f772340	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f7723a0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f772400	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f772460	129	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f772460		6f006f10x98
 6f772500	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f772500		6f3a0420x25
-6f772560	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f772560		6f0107b0x81
+6f772560	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f7725c0	130	runtime-tree	0	0	3	0	3	0	0	0	0			FUN_6f7725c0		6f503530x3
-6f772670	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f772670		6f0107b0x81
+6f772670	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f7726d0	128	runtime-tree	0	0	1	0	3	0	0	0	0			FUN_6f7726d0		6f6f5630x3
-6f772760	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f772760		6f0107b0x81
+6f772760	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f7727c0	128	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f7727c0		
 6f772850	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f772850		6f0e0ea0x30
 6f7728b0	136	runtime-tree	0	0	2	0	3	0	0	0	0			FUN_6f7728b0		6f0e0f00x36
-6f772950	53	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f772950		6f0107b0x81
+6f772950	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f772b50	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f772bb0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f772c50	79	pure-tree	1	147	2	1	0	0	0	0	0			FUN_6f772c50		
@@ -59225,7 +59225,7 @@
 6f785650	53	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Pow2Capped64		6f00a6e0x108
 6f7856b0	47	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7856b0		6f010610x19
 6f7856e0	129	runtime-tree	0	0	5	0	3	0	0	0	0			FUN_6f7856e0		6f006f10x98
-6f785770	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f785770		6f0107b0x81
+6f785770	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f7857e0	125	open	-	-	1	0	0	1	0	0	31			FUN_6f7857e0	indirect	
 6f785860	46	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f785860		
 6f785890	130	open	-	-	3	2	0	0	0	0	6			FUN_6f785890	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection	
@@ -59290,7 +59290,7 @@
 6f788310	8	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f788310		
 6f788320	11	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f788320		
 6f788330	101	pure-tree	2	19	1	2	0	0	0	0	0			FUN_6f788330		
-6f788420	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f788420		6f014bb0x60
+6f788420	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f788810	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f788810		6f003990x185
 6f788890	134	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f788890		6f007b90x78
 6f788920	46	pure-tree	3	120	2	1	0	0	0	0	0			FUN_6f788920		
@@ -59415,9 +59415,9 @@
 6f78f490	23	open	-	-	11	1	1	0	0	0	0			FUN_6f78f490	indirect,MSVCR80!strtol,Storm#574,Storm#575	
 6f78f4b0	39	open	-	-	7	1	0	0	0	0	0			FUN_6f78f4b0	indirect,MSVCR80!strtol,Storm#574,Storm#575	
 6f78f5a0	46	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f78f5a0		6f115ad0x13
-6f78f610	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f78f610		6f0107b0x81
-6f78f670	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f78f670		6f0107b0x81
-6f78f6d0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f78f6d0		6f0107b0x81
+6f78f610	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f78f670	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
+6f78f6d0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f78f730	157	open	-	-	1	3	0	0	0	0	0			FUN_6f78f730	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f78f730x8
 6f78f830	157	open	-	-	1	3	0	0	0	0	0			FUN_6f78f830	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f78f730x8
 6f78f930	157	open	-	-	1	3	0	0	0	0	0			FUN_6f78f930	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f78f730x8
@@ -59571,7 +59571,7 @@
 6f797350	205	open	-	-	1	4	0	0	0	0	0			FUN_6f797350	indirect,MSVCR80!strtol,Storm#574,Storm#575	
 6f7974d0	46	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7974d0		6f255dd0x24
 6f797540	53	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f797540		6f0e0ea0x30
-6f7975a0	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f7975a0		6f0107b0x81
+6f7975a0	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Pow2Capped8		6f0107b0x81
 6f797600	157	open	-	-	1	3	0	0	0	0	0			FUN_6f797600	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f78f730x8
 6f797700	110	open	-	-	1	3	0	0	0	0	0			FUN_6f797700	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f793bc0x4
 6f797770	56	open	-	-	4	3	0	0	0	0	0			FUN_6f797770	MSVCR80!_vsnprintf	6f797770x2
@@ -60062,8 +60062,8 @@
 6f7aef60	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f7aefc0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
 6f7af020	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167
-6f7af220	118	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7af220		6f014bb0x60
-6f7af440	118	pure-leaf	0	0	3	0	0	0	0	0	0			FUN_6f7af440		6f014bb0x60
+6f7af220	118	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
+6f7af440	118	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f7afa40	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f7afa40		6f003990x185
 6f7afab0	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f7afab0		6f003990x185
 6f7afb20	66	pure-leaf	0	0	11	0	0	0	0	0	0			FUN_6f7afb20		6f003990x185
@@ -60214,7 +60214,7 @@
 6f7b5350	93	runtime-tree	1	66	0	1	1	0	0	0	0			FUN_6f7b5350		6f003ff0x160
 6f7b53b0	318	runtime-tree	1	66	1	1	3	0	0	0	0			FUN_6f7b53b0		6f0040b0x156
 6f7b54f0	187	open	-	-	3	3	1	0	6	2	0			FUN_6f7b54f0	indirect	
-6f7b55b0	99	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7b55b0		6f264d50x20
+6f7b55b0	99	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSHashTable_PtrKey		6f264d50x20
 6f7b5620	117	runtime-tree	1	66	5	1	1	0	0	0	0			FUN_6f7b5620		6f0043f0x157
 6f7b56f0	5	runtime-tree	2	183	1	1	0	0	0	0	0			FUN_6f7b56f0		
 6f7b5710	238	runtime-tree	3	437	2	3	0	0	0	0	0			FUN_6f7b5710		6f0045d0x155
@@ -60284,12 +60284,12 @@
 6f7b94e0	241	open	-	-	1	3	1	0	1	0	13			FUN_6f7b94e0	MSVCR80!strtol,MSVCR80!iswspace,indirect,MSVCR80!ceil	
 6f7b95e0	87	open	-	-	2	2	0	0	1	0	6			FUN_6f7b95e0	MSVCR80!strtol,MSVCR80!ceil,indirect	
 6f7b9640	292	open	-	-	1	4	1	0	1	0	13			FUN_6f7b9640	MSVCR80!strtol,MSVCR80!iswspace,indirect,MSVCR80!ceil	
-6f7b9850	50	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f7b9850		6f2d66a0x49
+6f7b9850	50	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f7b9990	158	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7b9990		6f2d39f0x22
 6f7b9c20	23	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f7b9c20		6f0071b0x195
 6f7b9c50	65	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7b9c50		
 6f7b9ca0	127	open	-	-	1	1	0	0	0	0	0			FUN_6f7b9ca0	MSVCR80!strtol	
-6f7b9d60	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7b9d60		6f2d66a0x49
+6f7b9d60	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f7b9da0	38	runtime-tree	1	421	0	1	1	0	0	0	0			FUN_6f7b9da0		6f2dae30x28
 6f7b9dd0	38	runtime-tree	7	1188	0	1	1	0	0	0	0			FUN_6f7b9dd0		6f2dae30x28
 6f7b9e60	38	open	-	-	0	1	1	0	0	0	0			FUN_6f7b9e60	indirect	6f2dae30x28
@@ -60302,7 +60302,7 @@
 6f7ba460	93	open	-	-	2	3	1	0	1	0	2			FUN_6f7ba460	indirect,Storm#279,Storm#280,MSVCR80!fopen	
 6f7ba4c0	41	open	-	-	2	1	1	0	0	0	0			FUN_6f7ba4c0	indirect	
 6f7ba4f0	73	runtime-tree	16	1852	5	1	0	0	0	0	0			FUN_6f7ba4f0		
-6f7ba540	50	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7ba540		6f2d66a0x49
+6f7ba540	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49
 6f7ba580	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f7ba580		6f003c20x473
 6f7ba5c0	60	pure-tree	1	61	0	1	0	0	0	0	0			FUN_6f7ba5c0		6f003c20x473
 6f7ba600	135	open	-	-	4	1	0	1	0	0	0			FUN_6f7ba600	indirect	6f003b90x156
@@ -60369,9 +60369,9 @@
 6f7bce40	395	pure-tree	1	146	3	1	0	0	0	0	61	~GxuFontUtil.cpp		FUN_6f7bce40		
 6f7bcfd0	375	open	-	-	2	5	0	0	1	0	38	~GxuFontUtil.cpp		FUN_6f7bcfd0	indirect	
 6f7bd150	34	tree	5	267	2	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bd150		
-6f7bd2c0	118	pure-leaf	0	0	1	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bd2c0		6f014bb0x60
+6f7bd2c0	118	pure-leaf	0	0	1	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f7bd350	53	runtime-tree	0	0	0	0	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bd350		6f006fa0x163
-6f7bda60	118	pure-leaf	0	0	1	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bda60		6f014bb0x60
+6f7bda60	118	pure-leaf	0	0	1	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSLink_UnlinkTwoIf		6f014bb0x60
 6f7bdc60	583	open	-	-	9	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bdc60	MSVCR80!strtol	
 6f7bdf00	500	open	-	-	1	2	2	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bdf00	MSVCR80!iswspace,MSVCR80!strtol	
 6f7be100	562	open	-	-	2	9	0	0	5	9	19	~GxuFontUtil.cpp		FUN_6f7be100	indirect	
@@ -60406,7 +60406,7 @@
 6f7bfb10	181	runtime-tree	2	198	1	2	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfb10		
 6f7bfbd0	37	runtime-tree	1	108	1	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfbd0		
 6f7bfc20	60	pure-tree	1	66	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear		6f003c20x473
-6f7bfca0	50	pure-leaf	0	0	2	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfca0		6f2d66a0x49
+6f7bfca0	50	pure-leaf	0	0	2	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSLink_Unlink		6f2d66a0x49
 6f7bfd50	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfd50		6f003c20x473
 6f7bfd90	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfd90		6f003c20x473
 6f7bfdd0	60	pure-tree	1	61	0	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7bfdd0		6f003c20x473
@@ -60433,8 +60433,8 @@
 6f7c0810	35	runtime-tree	2	145	1	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c0810		
 6f7c0840	124	runtime-tree	2	182	1	2	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c0840		
 6f7c0900	38	runtime-tree	1	216	0	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c0900		6f2dae30x28
-6f7c09b0	86	pure-leaf	0	0	3	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c09b0		6f004330x28
-6f7c0a10	86	pure-leaf	0	0	2	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c0a10		6f004330x28
+6f7c09b0	86	pure-leaf	0	0	3	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Ptr		6f004330x28
+6f7c0a10	86	pure-leaf	0	0	2	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f7c0a80	61	open	-	-	0	1	0	1	0	0	0	~GxuFontUtil.cpp		FUN_6f7c0a80	indirect	6f291a60x45
 6f7c0b60	60	pure-tree	1	66	1	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSList_Clear		6f003c20x473
 6f7c0ba0	40	runtime-tree	1	106	0	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c0ba0		6f0018a0x2239
@@ -60461,7 +60461,7 @@
 6f7c1fe0	68	runtime-tree	1	421	2	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c1fe0		
 6f7c2030	134	runtime-tree	9	1094	2	3	0	0	2	2	0	~GxuFontUtil.cpp		FUN_6f7c2030		
 6f7c20c0	105	pure-leaf	0	0	2	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c20c0		
-6f7c2130	86	pure-leaf	0	0	4	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c2130		6f004330x28
+6f7c2130	86	pure-leaf	0	0	4	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f7c2190	174	runtime-tree	0	0	1	0	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c2190		
 6f7c2250	97	runtime-tree	1	66	0	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c2250		
 6f7c22c0	5	runtime-tree	2	183	1	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c22c0		
@@ -60564,7 +60564,7 @@
 6f7c6450	332	open	-	-	1	8	0	0	0	0	44	~GxuFontUtil.cpp		FUN_6f7c6450	indirect	
 6f7c65a0	578	open	-	-	2	7	0	0	2	0	65	~GxuFontUtil.cpp		FUN_6f7c65a0	MSVCR80!strtol,indirect,MSVCR80!ceil	
 6f7c67f0	837	open	-	-	2	7	1	0	2	0	87	~GxuFontUtil.cpp		FUN_6f7c67f0	MSVCR80!ceil,MSVCR80!strtol,indirect	
-6f7c6b40	86	pure-leaf	0	0	1	0	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c6b40		6f004330x28
+6f7c6b40	86	pure-leaf	0	0	1	0	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Ptr		6f004330x28
 6f7c6ba0	155	open	-	-	1	2	0	1	0	0	0	~GxuFontUtil.cpp		FUN_6f7c6ba0	indirect	6f005500x139
 6f7c6c40	1547	open	-	-	1	18	1	0	6	5	131	~GxuFontUtil.cpp		FUN_6f7c6c40	MSVCR80!ceil,MSVCR80!strtol,indirect	
 6f7c7260	210	open	-	-	4	4	1	0	0	0	14	~GxuFontUtil.cpp		FUN_6f7c7260	MSVCR80!iswspace,MSVCR80!strtol,indirect,MSVCR80!ceil	
