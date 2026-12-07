@@ -882,6 +882,7 @@ replaced function being run. In now (3398 sites):
 | TSGrowableArray_SetCountPod | 33 | the count set; more than the count and the max: room made as `New`'s |
 | TSGrowableArray_ListsReallocate | 155 | an array of lists' new max: the lists past it emptied, grown in place or a new block whose lists start empty (the old ones' offsets) while the old ones are emptied, the old freed (Storm's stand-ins in the check) |
 | TSGrowableArray_ListsSetCount | 155 | an array of lists' count: more, room made (the site's own Pow2Capped and Reallocate) and new empty lists (offset 0xdddddddd); fewer, the lists past it emptied |
+| TSHashTable_InternalResize | 126 | a table's buckets resized: every node into a list of its own (the original's on its stack, ours in a block of its own: none left pointing at it), the site's own `ListsSetCount`, the buckets emptied with offset 4, the mask set, each node linked last in its new bucket |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |

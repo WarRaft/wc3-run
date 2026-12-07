@@ -658,6 +658,150 @@ fn check_lists_set_count(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// A link put last in a list (`TSList::LinkNode` after its last): `term`
+/// the list's terminator, `link` the object's link, `object` the object.
+fn link_last(term: u32, link: u32, object: u32) {
+    let last = rd(term);
+    wr(link, last);
+    wr(link + 4, rd(last.wrapping_add(4)));
+    wr(last.wrapping_add(4), object);
+    wr(term, link);
+}
+
+thread_local! {
+    /// [`hash_resize`]'s list of every node, one for each depth of calls
+    /// within calls (the original's on its stack; none left pointing at it).
+    static HOLD: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
+    static HOLD_DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// `TSHashTable::InternalResize` (ECX the table `{.., +0x14 buckets'
+/// array {max, count, data, granularity}, +0x24 mask}`, the bucket count
+/// on the stack): every node (its link at +4) taken out of its bucket, in
+/// order, into a list of its own; the buckets' array resized
+/// (`set_count`: the site's own `ListsSetCount`); each bucket not of
+/// offset 4 emptied with offset 4; the mask the count less one; each node
+/// in turn linked last in its bucket (its hash at +0 and-ed with the
+/// mask). EAX as the original's last (a void's): not kept.
+pub fn hash_resize(this: u32, n: u32, set_count: impl FnOnce(u32, u32)) {
+    let depth = HOLD_DEPTH.get();
+    HOLD_DEPTH.set(depth + 1);
+    let hold = HOLD.with(|h| {
+        let mut h = h.borrow_mut();
+        while h.len() <= depth {
+            h.push(crate::win::heap::alloc(16));
+        }
+        h[depth]
+    });
+    let term = hold + 4;
+    // An empty list, its offset 4.
+    wr(hold, 4);
+    wr(term, term);
+    wr(term + 4, !term);
+    let buckets = rd(this + 0x24).wrapping_add(1);
+    for i in 0..buckets {
+        loop {
+            let node = rd(rd(this + 0x1C).wrapping_add(12 * i + 8));
+            if node as i32 <= 0 {
+                break;
+            }
+            let link = rd(hold).wrapping_add(node);
+            unlink(link, 0);
+            link_last(term, link, node);
+        }
+    }
+    set_count(this + 0x14, n);
+    for i in 0..n {
+        let b = rd(this + 0x1C).wrapping_add(12 * i);
+        if rd(b) != 4 {
+            unlink_all(b);
+            let t = b.wrapping_add(4);
+            wr(t, t);
+            wr(b, 4);
+            wr(b.wrapping_add(8), !t);
+        }
+    }
+    wr(this + 0x24, n.wrapping_sub(1));
+    loop {
+        let node = rd(term + 4);
+        if node as i32 <= 0 {
+            break;
+        }
+        let b = rd(this + 0x1C).wrapping_add((rd(node) & rd(this + 0x24)).wrapping_mul(12));
+        let link = rd(b).wrapping_add(node);
+        unlink(link, 0);
+        link_last(b.wrapping_add(4), link, node);
+    }
+    unlink_all(hold);
+    HOLD_DEPTH.set(depth);
+}
+
+fn hash_resize_h(c: &mut Call) -> u64 {
+    let set_count = call_at(super::site(), 0xDC);
+    let (this, n, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    hash_resize(this, n, |array, n| {
+        hook::call_fast(cpu, set_count, array, 0, &[n]);
+    });
+    (edx as u64) << 32
+}
+
+/// The first site's original against ours, its ListsSetCount (at +0xdc)
+/// a stand-in: a table of 1 to 4 buckets at 0x200 (room for 8, the rest
+/// empty lists of offset 0 or 4), 0 to 8 nodes (their link at +4, a random
+/// hash at +0) among them, the count asked 1 to 8; the calls and the page
+/// compared (the original's own list on its stack, ours elsewhere: not).
+fn check_hash_resize(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::HASH_RESIZE {
+        if rd(at + 0xDC) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its call isn't where the first's is"));
+        }
+    }
+    let at = sites::HASH_RESIZE[0];
+    let set_count = call_at(at, 0xDC);
+    let _s = super::frees::CallSeen::new(cpu, set_count, 4, 0x5EE1)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0011_2345_6789,
+        100_000,
+        |rng, base| {
+            let mask = [0, 1, 3][rng.next() as usize % 3];
+            let count = rng.next() % 9;
+            let nodes = objects(rng, count);
+            let mut at = 0;
+            for k in 0..8u32 {
+                let these: Vec<u32> = if k <= mask {
+                    let take = if k == mask { nodes.len() - at } else { (rng.next() as usize % 3).min(nodes.len() - at) };
+                    at += take;
+                    nodes[at - take..at].to_vec()
+                } else {
+                    Vec::new()
+                };
+                build_list(base, 0x200 + 12 * k, if k <= mask || rng.next() % 2 == 0 { 4 } else { 0 }, &these);
+            }
+            for &o in &nodes {
+                wr(base + o, rng.next() % 16);
+            }
+            wr(base + 0x40 + 0x1C, base + 0x200);
+            wr(base + 0x40 + 0x24, mask);
+            let n = 1 + rng.next() % 8;
+            wr(base + 0x3C, n);
+            vec![base + 0x40, n]
+        },
+        |cpu, base, args| {
+            hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0], v[1].wrapping_sub(base), v[2]]).collect::<Vec<_>>();
+            0
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            hash_resize(args[0], rd(base + 0x3C), |array, n| ours.push(vec![set_count, array.wrapping_sub(base), n]));
+            if ours == *theirs.borrow() { 0 } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -2041,6 +2185,8 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSGrowableArray_ListsReallocate", sites::LISTS_REALLOCATE, &[0x51, 0x53, 0x55, 0x56, 0x8B, 0xD9], 4, lists_reallocate_h, check_lists_reallocate));
     // push ebx; push ebp; mov ebp, [esp+0xc]; push esi; push edi; mov edi, ecx; mov eax, [edi+4]
     v.extend(family("TSGrowableArray_ListsSetCount", sites::LISTS_SET_COUNT, &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x47, 0x04], 4, lists_set_count_h, check_lists_set_count));
+    // sub esp, 0x14; push ebx; push ebp; push esi; lea eax, [esp+0x18]
+    v.extend(family("TSHashTable_InternalResize", sites::HASH_RESIZE, &[0x83, 0xEC, 0x14, 0x53, 0x55, 0x56, 0x8D, 0x44, 0x24, 0x18], 4, hash_resize_h, check_hash_resize));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
