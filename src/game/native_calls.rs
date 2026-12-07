@@ -43,6 +43,8 @@ pub enum Op {
     Global(u32, u32),
     /// `mov [g], s`
     StoreGlobal(u32, u32),
+    /// `mov dword [g], c`
+    StoreGlobalImm(u32, u32),
     /// `mov r, [s+o]`
     Field(u32, u32, u32),
     /// `movzx r, byte [s+o]`
@@ -125,6 +127,57 @@ pub enum Op {
     StoreLocal(u32, u32),
     /// `mov dword [esp+k], c` of a local.
     StoreLocalImm(u32, u32),
+    /// `div r` (0) / `idiv r` (1): EDX:EAX by r, the quotient in EAX, the
+    /// remainder in EDX (by 0, or a quotient past 32 bits: the original's
+    /// #DE; the check's input left out, the game's a panic).
+    Div(u32, u32),
+    /// `cdq`: EDX EAX's sign.
+    Cdq,
+    // The x87, on the guest's own FPU (`emu::fpu`, as its `exec` does
+    // each). A memory operand: kind (2 [r+o], 4 a local, 5 an argument,
+    // 6 a global), x, y; a size 4/8 (float, double), 0x100 | 2/4/8 an
+    // integer's.
+    /// `fld m`
+    FLd(u32, u32, u32, u32),
+    /// `fild m`
+    FILd(u32, u32, u32, u32),
+    /// `fld st(i)`
+    FLdSt(u32),
+    /// `fldz` (0), `fld1` (1)
+    FConst(u32),
+    /// ST0 = ST0 op m (op: add, sub, subr, mul, div, divr).
+    FArith(u32, u32, u32, u32, u32),
+    /// ST(dst) = ST(dst) op ST(src), then a pop if the last.
+    FArithSt(u32, u32, u32, u32),
+    /// `fst`/`fstp m` (a float, a double)
+    FSt(u32, u32, u32, u32, u32),
+    /// `fist`/`fistp m`
+    FISt(u32, u32, u32, u32, u32),
+    /// `fst`/`fstp st(i)`
+    FStSt(u32, u32),
+    /// `fcom`/`fcomp m`: ST0 with it, then the pops.
+    FCom(u32, u32, u32, u32, u32),
+    /// `fcom`/`fucom` `st(i)`, `fcompp`: ST0 with ST(i), then the pops.
+    FComSt(u32, u32),
+    /// `ftst`
+    FTst,
+    /// `fxch st(i)`
+    FXch(u32),
+    /// `fchs` (0), `fabs` (1)
+    FChs(u32),
+    /// `fnstsw ax`
+    FStsw,
+    /// `fldcw m16`
+    FLdcw(u32, u32, u32),
+    /// `fnstcw m16`
+    FStcw(u32, u32, u32),
+    /// `test ah/ch/dh/bh, c` (the register's second byte)
+    TestHigh(u32, u32),
+    /// `[rep] movsd` (4) / `movsb` (1): ESI to EDI, ECX times with rep
+    /// (forward: the direction flag clear).
+    Movs(u32, u32),
+    /// `[rep] stosd` / `stosb`: EAX to EDI.
+    Stos(u32, u32),
     /// `pop r` of a kept register: as it came.
     RestoreReg(u32),
 }
@@ -178,6 +231,12 @@ fn fine_w(a: u32, n: u32) -> bool {
 fn wr(a: u32, v: u32) {
     if fine_w(a, 4) {
         unsafe { mem::write_u32(a, v) }
+    }
+}
+
+fn wr16(a: u32, v: u32) {
+    if fine_w(a, 2) {
+        unsafe { mem::write(a, &(v as u16).to_le_bytes()) }
     }
 }
 
@@ -307,6 +366,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::Imm(d, c) => r[d as usize] = c,
             Op::Global(d, g) => r[d as usize] = rd(g),
             Op::StoreGlobal(g, s) => wr(g, r[s as usize]),
+            Op::StoreGlobalImm(g, c) => wr(g, c),
             Op::Field(d, s, o) => r[d as usize] = rd(r[s as usize].wrapping_add(o)),
             Op::FieldB(d, s, o) => r[d as usize] = rd8(r[s as usize].wrapping_add(o)),
             Op::FieldW(d, s, o) => r[d as usize] = rd16(r[s as usize].wrapping_add(o)),
@@ -350,6 +410,159 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
             }
             Op::Jmp(to) => pc = to as usize,
+            Op::Div(signed, s) => {
+                let d = r[s as usize];
+                let q = if signed != 0 {
+                    let n = ((r[2] as u64) << 32 | r[0] as u64) as i64;
+                    let d = d as i32 as i64;
+                    n.checked_div(d).zip(n.checked_rem(d)).filter(|&(q, _)| i32::try_from(q).is_ok()).map(|(q, m)| (q as u32, m as u32))
+                } else {
+                    let n = (r[2] as u64) << 32 | r[0] as u64;
+                    let d = d as u64;
+                    (d != 0).then(|| (n / d, n % d)).filter(|&(q, _)| q <= u32::MAX as u64).map(|(q, m)| (q as u32, m as u32))
+                };
+                match q {
+                    Some((q, m)) => {
+                        r[0] = q;
+                        r[2] = m;
+                    }
+                    None if PROBE.get() => {
+                        FAULTED.set(true);
+                        return (0, 0);
+                    }
+                    None => panic!("a division the original faults on (#DE): {:#x}:{:#x} by {d:#x}", r[2], r[0]),
+                }
+            }
+            Op::Cdq => r[2] = ((r[0] as i32) >> 31) as u32,
+            Op::FLd(..)
+            | Op::FILd(..)
+            | Op::FLdSt(_)
+            | Op::FConst(_)
+            | Op::FArith(..)
+            | Op::FArithSt(..)
+            | Op::FSt(..)
+            | Op::FISt(..)
+            | Op::FStSt(..)
+            | Op::FCom(..)
+            | Op::FComSt(..)
+            | Op::FTst
+            | Op::FXch(_)
+            | Op::FChs(_)
+            | Op::FStsw
+            | Op::FLdcw(..)
+            | Op::FStcw(..) => {
+                use crate::cpu::emu::fpu;
+                let at = |r: &[u32; 8], k: u32, x: u32, y: u32| match k {
+                    2 => r[x as usize].wrapping_add(y),
+                    4 => frame + y,
+                    5 => arg(y),
+                    _ => x,
+                };
+                let real = |a: u32, code: u32| -> f64 {
+                    match code {
+                        4 => f32::from_bits(rd(a)) as f64,
+                        8 => f64::from_bits(rd(a) as u64 | (rd(a + 4) as u64) << 32),
+                        0x102 => rd16(a) as u16 as i16 as f64,
+                        0x104 => rd(a) as i32 as f64,
+                        _ => (rd(a) as u64 | (rd(a + 4) as u64) << 32) as i64 as f64,
+                    }
+                };
+                let f = &mut crate::cpu::emu::state().expect("the emulator's state (x87 ops)").fpu;
+                match op {
+                    Op::FLd(k, x, y, c) => f.push(real(at(&r, k, x, y), c)),
+                    Op::FILd(k, x, y, c) => f.push(real(at(&r, k, x, y), 0x100 | c)),
+                    Op::FLdSt(i) => fpu::load_st(f, i),
+                    Op::FConst(c) => f.push(c as f64),
+                    Op::FArith(o, k, x, y, c) => fpu::arith_with(f, o, 0, real(at(&r, k, x, y), c), false),
+                    Op::FArithSt(o, d, s, pop) => {
+                        let b = f.get(s);
+                        fpu::arith_with(f, o, d, b, pop != 0);
+                    }
+                    Op::FSt(k, x, y, c, pop) => {
+                        let a = at(&r, k, x, y);
+                        let v = f.get(0);
+                        if c == 4 {
+                            wr(a, f.to_f32(v));
+                        } else {
+                            // A signaling NaN stored quiet (as to a float).
+                            let b = if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() };
+                            wr(a, b as u32);
+                            wr(a + 4, (b >> 32) as u32);
+                        }
+                        if pop != 0 {
+                            f.pop();
+                        }
+                    }
+                    Op::FISt(k, x, y, c, pop) => {
+                        let a = at(&r, k, x, y);
+                        let v = f.get(0);
+                        let i = fpu::to_int(f, v, c * 8, false);
+                        match c {
+                            2 => wr16(a, i as u32),
+                            4 => wr(a, i as u32),
+                            _ => {
+                                wr(a, i as u32);
+                                wr(a + 4, (i >> 32) as u32);
+                            }
+                        }
+                        if pop != 0 {
+                            f.pop();
+                        }
+                    }
+                    Op::FStSt(i, pop) => fpu::store_st(f, i, pop != 0),
+                    Op::FCom(k, x, y, c, pops) => fpu::compare_with(f, real(at(&r, k, x, y), c), pops),
+                    Op::FComSt(i, pops) => {
+                        let b = f.get(i);
+                        fpu::compare_with(f, b, pops);
+                    }
+                    Op::FTst => fpu::compare_with(f, 0.0, 0),
+                    Op::FXch(i) => fpu::exchange(f, i),
+                    Op::FChs(abs) => fpu::sign(f, abs != 0),
+                    Op::FStsw => r[0] = r[0] & !0xFFFF | f.sw() as u32,
+                    Op::FLdcw(k, x, y) => f.cw = fpu::control(rd16(at(&r, k, x, y)) as u16),
+                    Op::FStcw(k, x, y) => wr16(at(&r, k, x, y), f.cw as u32),
+                    _ => unreachable!(),
+                }
+                if PROBE.get() && FAULTED.get() {
+                    return (0, 0);
+                }
+            }
+            Op::TestHigh(s, c) => {
+                let a = r[s as usize] >> 8 & 0xFF;
+                fl = Flags { a, b: c, res: a & c, by: By::Other, byte: true };
+            }
+            Op::Movs(sz, rep) | Op::Stos(sz, rep) => {
+                let count = if rep != 0 { r[1] } else { 1 };
+                if PROBE.get() && count > STEPS {
+                    FAULTED.set(true);
+                    return (0, 0);
+                }
+                let movs = matches!(op, Op::Movs(..));
+                for _ in 0..count {
+                    let v = if !movs {
+                        r[0]
+                    } else if sz == 4 {
+                        rd(r[6])
+                    } else {
+                        rd8(r[6])
+                    };
+                    if sz == 4 {
+                        wr(r[7], v)
+                    } else {
+                        wr8(r[7], v)
+                    }
+                    if PROBE.get() && FAULTED.get() {
+                        return (0, 0);
+                    }
+                    if movs {
+                        r[6] = r[6].wrapping_add(sz);
+                    }
+                    r[7] = r[7].wrapping_add(sz);
+                }
+                if rep != 0 {
+                    r[1] = 0;
+                }
+            }
             Op::Switch(s, n) => {
                 let v = r[s as usize];
                 assert!(v < n, "a switch's {v} past its {n} (bounded before it)");
@@ -380,6 +593,11 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 if FAULTED.get() {
                     return (0, 0);
                 }
+                if RECORD.get()
+                    && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) = op
+                {
+                    METHODS.with_borrow_mut(|m| m.push((pop, k as u32)));
+                }
                 (r[0], r[1], r[2]) = call(f, r, &a);
             }
             Op::Tail(f, _) => {
@@ -397,6 +615,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
+                    METHODS.with_borrow_mut(|m| m.push((0, n)));
                 }
                 ESP.set(0);
                 let (eax, _, edx) = call(r[s as usize], r, &args());
@@ -511,6 +730,11 @@ thread_local! {
     static PROBE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static FAULTED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static CALL_OPS: std::cell::RefCell<Vec<usize>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// The check's: the methods ours called, in turn (the bytes each pops,
+    /// its words), and how many of them the run so far called: the
+    /// original's k-th method call pops as ours's k-th (`stub`).
+    static METHODS: std::cell::RefCell<Vec<(u32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static METHOD_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The site the check's thunk for ours runs: its stack words, ops.
     static OURS: std::cell::Cell<(u32, &'static [Op])> = const { std::cell::Cell::new((0, &[])) };
 }
@@ -534,6 +758,8 @@ fn derefs(op: Op) -> u32 {
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
         Op::Alu(_, _, k, x, _) | Op::PushVal(k, x, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
         Op::AluMemReg(_, s, ..) => 1 << s,
+        Op::Movs(..) => 1 << 6 | 1 << 7,
+        Op::Stos(..) => 1 << 7,
         Op::Cmp(k, x, _, k2, x2, _) | Op::CmpB(k, x, _, k2, x2, _) | Op::Test(k, x, _, k2, x2, _) | Op::TestB(k, x, _, k2, x2, _) => m(k, x) | m(k2, x2),
         _ => 0,
     }
@@ -573,6 +799,9 @@ fn tested(ops: &[Op], at: usize) -> bool {
                 }
             }
             Op::Move(d, s) => holds = holds & !(1 << d) | (holds >> s & 1) << d,
+            Op::Div(..) => holds &= !0b101,
+            Op::Cdq => holds &= !0b100,
+            Op::Movs(..) | Op::Stos(..) => holds &= !(1 << 1 | 1 << 6 | 1 << 7),
             Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) => holds &= !0b111,
             Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailReg(_) | Op::Switch(..) => return false,
             _ => {
@@ -599,7 +828,7 @@ fn answer() -> u32 {
 /// The global an op reads or writes.
 fn global(op: Op) -> Option<u32> {
     match op {
-        Op::Global(_, g) | Op::StoreGlobal(g, _) => Some(g),
+        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) => Some(g),
         Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),
@@ -664,7 +893,28 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     static MAPPED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
     MAPPED.get_or_init(|| mem::map_at(LOW, LEN, true).map_err(|e| e.to_string())).clone()?;
     let object = OBJECT;
-    let code = LOW + LEN - 0x10;
+    let code = LOW + LEN - 0x20;
+    // The stub's two words (the return address, the bytes to pop): out of
+    // the object, not compared.
+    static SLOTS_PAGE: std::sync::OnceLock<Result<u32, String>> = std::sync::OnceLock::new();
+    let slots = SLOTS_PAGE.get_or_init(|| mem::map(0, 0x1000, false).map_err(|e| e.to_string())).clone()?;
+    let method = cpu
+        .thunk(
+            0,
+            std::sync::Arc::new(move |c: &mut Call| {
+                let k = METHOD_AT.get();
+                METHOD_AT.set(k + 1);
+                // One past ours's: noted apart (the calls then differ),
+                // popping none.
+                let (pop, n) = METHODS.with_borrow(|m| m.get(k).copied()).unwrap_or((0, 0));
+                unsafe { mem::write_u32(slots + 4, pop) };
+                let mut v = vec![code, c.ecx, c.edx, c.ebx, c.esi, c.edi];
+                v.extend((0..n).map(|i| c.arg(i)));
+                SEEN.with(|s| s.borrow_mut().push(v));
+                answer() as u64 | (c.edx as u64) << 32
+            }),
+        )
+        .map_err(|e| e.to_string())?;
     let blank = vec![0x90u8; LEN as usize];
     // Ours: a thunk (one for each pop) running `OURS`, called as the
     // original is, so its locals are where the original's are and its
@@ -714,17 +964,19 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 return Err(format!("{at:#x}: pops {pop}, its ret {k}"));
             }
         }
-        // The method's (one: its pop and arguments) or a tail jump's
-        // through a register (the native's arguments, none popped).
-        let virt = ops.iter().find_map(|o| match *o {
-            Op::CallReg(_, k, pop) | Op::CallMem(_, _, k, pop) => Some((pop, k & !KEEP)),
-            Op::TailReg(_) => Some((0, n)),
-            _ => None,
-        });
-        let (vpop, vn) = virt.unwrap_or((0, n));
-        let v = stand(cpu, 0, code, vpop, vn)?;
-        let mut jump = [0xE9, 0, 0, 0, 0];
-        jump[1..].copy_from_slice(&v.wrapping_sub(code + 5).to_le_bytes());
+        // The methods' stand-in: the stub at `code` (the object's NOPs
+        // slide down to it) calls `method` (popping none), which notes the
+        // call by the k-th of ours's (`METHODS`): its words, and the bytes
+        // the stub then pops.
+        let mut jump = [0u8; 23];
+        jump[0..2].copy_from_slice(&[0x8F, 0x05]);
+        jump[2..6].copy_from_slice(&slots.to_le_bytes());
+        jump[6] = 0xE8;
+        jump[7..11].copy_from_slice(&method.wrapping_sub(code + 11).to_le_bytes());
+        jump[11..13].copy_from_slice(&[0x03, 0x25]);
+        jump[13..17].copy_from_slice(&(slots + 4).to_le_bytes());
+        jump[17..19].copy_from_slice(&[0xFF, 0x25]);
+        jump[19..23].copy_from_slice(&slots.to_le_bytes());
         let mut kept = Vec::new();
         let mut imports: Vec<(u32, u32)> = Vec::new();
         for op in ops {
@@ -782,7 +1034,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         });
         // A method called at the object's word: on to the stand-in at once
         // (not sliding over what's written into the object, as code).
-        crate::cpu::emu::trap(object, v);
+        crate::cpu::emu::trap(object, code);
         // Seeded (a round past the first ones): the object's first 16 KB of
         // words mixed (the object, 0, 1, small, 16 bits, a word of it), so
         // the ways 0x90909090 never takes are taken too.
@@ -856,6 +1108,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             PROBE.set(true);
             FAULTED.set(false);
             CALL_OPS.with_borrow_mut(Vec::clear);
+            METHODS.with_borrow_mut(Vec::clear);
+            METHOD_AT.set(0);
             let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
             RECORD.set(false);
             PROBE.set(false);
@@ -872,6 +1126,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             fresh(seed);
             hook::call_regs(cpu, fill, regs, &[]);
             CALLS.set(0);
+            METHOD_AT.set(0);
             log::trace!("{at:#x}: the original");
             let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
             let mut theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));

@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-918 JASS natives, and Call_Chain, 40776 other functions not taken by an
+926 JASS natives, and Call_Chain, 42989 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1091,6 +1091,10 @@ between too, r2 then below its greatest and one): `Switch(r, n)` and
 the table's n jumps read from the DLL (targets within the function,
 none back);
 loops (jumps back: the ways' states met till none changes);
+`div`/`idiv r` and `cdq` (by 0 or a quotient past 32 bits: the
+original's #DE, so the check's input left out, the game's a panic);
+`[rep] movsd/movsb`, `[rep] stosd/stosb` (forward; the check's count
+cut at `STEPS`); `mov dword [g], imm` (`StoreGlobalImm`);
 padding (`nop`, `lea r, [r]`);
 `push` and `call T`/`call r`/`call [s+o]`/`call [import]`; `jmp T`/`jmp r` tail
 calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
@@ -1182,9 +1186,16 @@ ours's writes for the original to read. Loops: ours runs at most
 original's would hang the check, so it isn't run). A site the check
 compared on no input at all isn't put in: its address goes in
 `tools/native_calls_unchecked.txt` (from the selftest's debug log, "no
-input compared"), which the generator leaves out; about 1140 so, 820
+input compared"), which the generator leaves out; about 1570 so, 820
 of them with no loop (every input faulting ours). An import's slot
-holds a stand-in for the while. `mem::readable` knows a thread stack's
+holds a stand-in for the while. Methods (`call r`/`call [s+o]` to the
+object, a native's `jmp r`): the object's NOPs slide to a stub at its
+end, `pop [ret]; call method; add esp, [n]; jmp [ret]` (its two words
+on a page apart), `method` popping none and noting the k-th call by
+ours's k-th (`METHODS`: the bytes it pops, its words), so a function's
+methods may pop and take each their own. A function's size is the
+inventory's or on to its last `ret` (`extent()`: the inventory stops
+after a call it takes for one never returning). `mem::readable` knows a thread stack's
 guard page (`mem::guard`): a loop read into it.
 
 Calls are made at the original's ESP: `Op::Esp` before each (the depth
@@ -1215,14 +1226,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8569 | 933 |
-| `leaf` | 1435 | 1342 | 93 |
-| `pure-tree` | 5121 | 4647 | 474 |
-| `tree` | 1591 | 1063 | 528 |
-| `runtime-tree` | 9850 | 8378 | 1472 |
-| `open` | 44748 | 34731 | 10017 |
-| all | 72247 | 58730 | 13517 |
-| JASS natives (`natives.tsv`) | 1291 | 1011 | 280 |
+| `pure-leaf` | 9502 | 8624 | 878 |
+| `leaf` | 1435 | 1356 | 79 |
+| `pure-tree` | 5121 | 4665 | 456 |
+| `tree` | 1591 | 1073 | 518 |
+| `runtime-tree` | 9850 | 8716 | 1134 |
+| `open` | 44748 | 36117 | 8631 |
+| all | 72247 | 60551 | 11696 |
+| JASS natives (`natives.tsv`) | 1291 | 1019 | 272 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1231,13 +1242,12 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~1140 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1570 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | x87 (`fld`, `fstp`, `fldz` ...) | ~1700 | ST0..7 in the ops; ST0 out of a replacement |
 | a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~560 | look first: the second's mid-way `push edi` taken for an argument now gave only 15 sites (the rest stop elsewhere too) |
 | `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
-| `divl`; `rep movsl` | 509 + 298 | their ops |
-| a jump past the function's end (its size too small, or a tail into the next) | ~415 | look first |
+| `jmp r` in a Call_Chain function (what it pops not known) | ~200 | look first |
 | a call given no pushes right over the locals | ~200 | its callee decoded (`noargs`) |
 
 The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition

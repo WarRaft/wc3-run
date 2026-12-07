@@ -1,10 +1,10 @@
 kind       functions      bytes  replaced/matched
-pure-leaf       9502     259611  8569
-leaf            1435      23940  1342
-pure-tree       5121     189342  4647
-tree            1591     145477  1063
-runtime-tree      9850     810289  8378
-open           44748    5137139  34731
+pure-leaf       9502     259611  8624
+leaf            1435      23940  1356
+pure-tree       5121     189342  4665
+tree            1591     145477  1073
+runtime-tree      9850     810289  8716
+open           44748    5137139  36117
 open, blocked by (among their first four): indirect 41503; KERNEL32!GetLastError 4811; KERNEL32!TlsGetValue 4365; Storm#574 3149; MSVCR80!atol 2703; KERNEL32!GetCurrentProcess 2353; Storm#252 2194; Storm#575 1840; KERNEL32!IsDebuggerPresent 1814; Storm#504 1805; MSVCR80!_vsnprintf 1453; MSVCR80!strtol 1392; MSVCR80!isdigit 1376; KERNEL32!ResetEvent 1266; Storm#503 1159; KERNEL32!EnterCriticalSection 1044;
 twins: 2799 groups of 37465 functions; closed: 1008 groups of 19279
 x87 (hardware floats) in 4259 functions; 261 source files name 7595 functions

@@ -34,6 +34,11 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
   cmp a, b; test a, b     Cmp(a, b) / Test(a, b); bytes CmpB / TestB
   setcc r8; jcc; jmp      SetCC(r, cc) / Jcc(cc, op) / Jmp(op)
   jmp [T+r*4] (bounded)   Switch(r, n) then n Jmp(op)
+  div/idiv r; cdq         Div(signed, r); Cdq
+  [rep] movs/stos d/b     Movs(size, rep) / Stos(size, rep)
+  x87 (D8..DF)            FLd FILd FLdSt FConst FArith FArithSt FSt FISt
+                          FStSt FCom FComSt FTst FXch FChs FStsw FLdcw FStcw
+  test ah..bh, imm        TestHigh(r, imm)
   push r / imm / operand  Push(r) / PushImm(c) / PushVal(operand)
   call T / r / [s+o]      Call(T, n, pop) / CallReg(r, n, pop) /
                           CallMem(s, o, n, pop)
@@ -242,6 +247,22 @@ def import_pops(slot):
 STARTS = sorted(fn)
 
 
+def extent(t):
+    """T's size: the inventory's, which may stop short of the last `ret`
+    (a call it took for one never returning last): its last instruction
+    not a `ret` or `jmp`, on to the first one (before padding or the next
+    function)."""
+    e = t + int(fn[t][1])
+    k = bisect.bisect_left(STARTS, t + 1)
+    nxt = STARTS[k] if k < len(STARTS) else e
+    x = bisect.bisect_left(order, e)
+    while 0 < x < len(order) and not lines[order[x - 1]].startswith(('ret', 'jmp')) and order[x] < nxt and not lines[order[x]].startswith('int3'):
+        x += 1
+    if x < len(order):
+        e = max(e, order[x])
+    return e - t
+
+
 def pops(t, depth=0):
     """What T pops: its every `ret`'s (within its size), the same; with
     none, the functions its `jmp`s out of it go to (all the same); None
@@ -256,17 +277,7 @@ def pops(t, depth=0):
     if r is None or depth > 8:
         return None
     found = set()
-    # The inventory's size may stop short of the last `ret`: its last
-    # instruction not a `ret` or `jmp`, on to the first one (before
-    # padding or the next function).
-    e = t + int(r[1])
-    k = bisect.bisect_left(STARTS, t + 1)
-    nxt = STARTS[k] if k < len(STARTS) else e
-    x = bisect.bisect_left(order, e)
-    while 0 < x < len(order) and not lines[order[x - 1]].startswith(('ret', 'jmp')) and order[x] < nxt and not lines[order[x]].startswith('int3'):
-        x += 1
-    if x < len(order):
-        e = max(e, order[x])
+    e = t + extent(t)
     i = bisect.bisect_left(ends, t)
     j = bisect.bisect_left(ends, e)
     tails = []
@@ -402,7 +413,7 @@ def decode(at, nargs, size):
 
 
 KEEP = 0x100
-STORES = ('StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm')
+STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
 
@@ -755,6 +766,8 @@ def step(at, b, k, st, nargs, size):
             ops.append(('StoreArgImm', y, v))
         elif kind == 2:
             ops.append(('StoreFieldImm', x, y, v))
+        elif kind == 6:
+            ops.append(('StoreGlobalImm', x, v))
         else:
             raise No
         return go(5 + ln)
@@ -903,6 +916,105 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', 13 if o < 0x48 else 14, o & 7, 1, 1, 0))
         wrote(o & 7)
         return go(1, 'zs')
+    # [rep] movsd/movsb (ESI to EDI, ECX of them), [rep] stosd/stosb (EAX
+    # to EDI): forward (the direction flag clear, as MSVC keeps it)
+    rp = o == 0xF3 and m in (0xA4, 0xA5, 0xAA, 0xAB)
+    so = m if rp else o
+    if so in (0xA4, 0xA5, 0xAA, 0xAB) and (rp or o == so):
+        sz = 4 if so & 1 else 1
+        movs = so < 0xAA
+        for r in ((1,) if rp else ()) + ((6,) if movs else (0,)) + (7,):
+            need(r)
+        ops.append(('Movs' if movs else 'Stos', sz, int(rp)))
+        for r in ((1,) if rp else ()) + ((6,) if movs else ()) + (7,):
+            wrote(r)
+        return go(2 if rp else 1)
+    # x87 (D8..DF), on the guest's own FPU: the same operations as the
+    # original's, in its order (the stack's depth not followed: ours does
+    # what it does). Memory operands: (kind, x, y) as `mem_at` gives
+    # them; a size 4/8 (float/double), 0x100 | 2/4/8 an integer's.
+    if 0xD8 <= o <= 0xDF:
+        reg, i = (m >> 3) & 7, m & 7
+        # D8/DC (DA/DE integers) r/m: add, mul, com, comp, sub, subr, div, divr.
+        ar = {0: 0, 1: 3, 4: 1, 5: 2, 6: 4, 7: 5}
+        if m >> 6 != 3:
+            (kind, x, y), ln = mem_at(k + 1)
+            if kind not in (2, 4, 5, 6):
+                raise No
+            mo = (kind, x, y)
+            code = {0xD8: 4, 0xDC: 8, 0xDA: 0x104}.get(o)
+            if code is not None and reg in ar:
+                ops.append(('FArith', ar[reg]) + mo + (code,))
+            elif code is not None and reg in (2, 3):
+                ops.append(('FCom',) + mo + (code, reg - 2))
+            elif o in (0xD9, 0xDD) and reg == 0:
+                ops.append(('FLd',) + mo + (4 if o == 0xD9 else 8,))
+            elif o in (0xD9, 0xDD) and reg in (2, 3):
+                ops.append(('FSt',) + mo + (4 if o == 0xD9 else 8, reg - 2))
+            elif o == 0xD9 and reg == 5:
+                ops.append(('FLdcw',) + mo)
+            elif o == 0xD9 and reg == 7:
+                ops.append(('FStcw',) + mo)
+            elif (o, reg) in ((0xDB, 0), (0xDF, 0), (0xDF, 5)):
+                ops.append(('FILd',) + mo + ({0xDB: 4}.get(o, 2 if reg == 0 else 8),))
+            elif (o, reg) in ((0xDB, 2), (0xDB, 3), (0xDF, 2), (0xDF, 3), (0xDF, 7)):
+                ops.append(('FISt',) + mo + (4 if o == 0xDB else (8 if reg == 7 else 2), 0 if reg == 2 else 1))
+            else:
+                raise No
+            return go(1 + ln)
+        if o == 0xD8:
+            if reg in (2, 3):
+                ops.append(('FComSt', i, reg - 2))
+            else:
+                ops.append(('FArithSt', ar[reg], 0, i, 0))
+        elif o in (0xDC, 0xDE) and reg in ar:
+            # ST(i) = ST(i) op ST0: sub/subr, div/divr the other way round.
+            ops.append(('FArithSt', {0: 0, 1: 3, 4: 2, 5: 1, 6: 5, 7: 4}[reg], i, 0, int(o == 0xDE)))
+        elif o == 0xD9 and reg == 0:
+            ops.append(('FLdSt', i))
+        elif o == 0xD9 and reg == 1:
+            ops.append(('FXch', i))
+        elif o == 0xD9 and m in (0xE0, 0xE1):
+            ops.append(('FChs', m - 0xE0))
+        elif o == 0xD9 and m == 0xE4:
+            ops.append(('FTst',))
+        elif o == 0xD9 and m in (0xE8, 0xEE):
+            ops.append(('FConst', int(m == 0xE8)))
+        elif o == 0xDD and reg in (2, 3):
+            ops.append(('FStSt', i, reg - 2))
+        elif o == 0xDD and reg in (4, 5):
+            ops.append(('FComSt', i, reg - 4))
+        elif (o == 0xDE and m == 0xD9) or (o == 0xDA and m == 0xE9):
+            ops.append(('FComSt', 1, 2))
+        elif o == 0xDF and m == 0xE0:
+            # fnstsw ax
+            need(0)
+            ops.append(('FStsw',))
+            wrote(0)
+        else:
+            raise No
+        return go(2)
+    # test ah/ch/dh/bh, imm8
+    if o == 0xF6 and 0xC4 <= m <= 0xC7:
+        need(m - 0xC4)
+        ops.append(('TestHigh', m - 0xC4, b[k + 2]))
+        return go(3, 'logic')
+    # div/idiv r: EDX:EAX by r, EAX the quotient, EDX the remainder
+    # (flags not known)
+    if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (6, 7) and m & 7 in REGS:
+        need(0)
+        need(2)
+        need(m & 7)
+        ops.append(('Div', int((m >> 3) & 7 == 7), m & 7))
+        wrote(0)
+        wrote(2)
+        return go(2, None)
+    # cdq: EDX EAX's sign
+    if o == 0x99:
+        need(0)
+        ops.append(('Cdq',))
+        wrote(2)
+        return go(1)
     # neg/not r
     if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (2, 3) and m & 7 in REGS:
         need(m & 7)
@@ -1151,7 +1263,7 @@ def site(at, nargs):
     try:
         for PUSH_LOCAL, BODY_ARGS in ((False, False), (True, False), (False, True), (True, True)):
             try:
-                ops, ex = decode(at, nargs, int(fn[at][1]))
+                ops, ex = decode(at, nargs, extent(at))
                 break
             except No as e:
                 if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):
@@ -1160,9 +1272,6 @@ def site(at, nargs):
                     raise first
     finally:
         PUSH_LOCAL, BODY_ARGS = keep
-    # The methods' (one stand-in in the check): one pop, one count.
-    if len({o[-2:] for o in ops if o[0] in ('CallReg', 'CallMem')}) > 1:
-        raise No
     if ex[1] is None:
         if ALL:
             raise No  # jmp r: what it pops not known
@@ -1193,6 +1302,11 @@ def words(ops, pop):
     n += [o[6] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB') and o[4] == 5]
     n += [o[5] + 1 for o in ops if o[0] == 'Alu' and o[3] == 5]
     n += [o[2] // 4 if o[2] else 8 for o in ops if o[0] == 'Tail']
+    # x87's memory operands: the words a double or a quad takes too.
+    sz = lambda c: max(1, (c & 0xFF) // 4)
+    n += [o[4] + sz(o[5]) for o in ops if o[0] == 'FArith' and o[2] == 5]
+    n += [o[3] + sz(o[4]) for o in ops if o[0] in ('FLd', 'FILd', 'FSt', 'FISt', 'FCom') and o[1] == 5]
+    n += [o[3] + 1 for o in ops if o[0] in ('FLdcw', 'FStcw') and o[1] == 5]
     return max(n + [pop // 4, 0])
 
 

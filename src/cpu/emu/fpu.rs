@@ -30,6 +30,7 @@ pub fn control(v: u16) -> u16 {
     v & 0x1F7F | 0x40
 }
 
+#[derive(Clone)]
 pub struct Fpu {
     st: [f64; 8],
     top: u32,
@@ -89,6 +90,13 @@ impl Fpu {
     }
 
     /// Whether ST(i) is empty.
+    /// What a check compares of two runs: TOP, the empty bits, the status
+    /// and control words, the registers' bits (an empty one's 0).
+    pub fn snapshot(&self) -> (u32, u8, u16, u16, [u64; 8]) {
+        let st = std::array::from_fn(|p| if self.empty & 1 << p != 0 { 0 } else { self.st[p].to_bits() });
+        (self.top, self.empty, self.sw, self.cw, st)
+    }
+
     pub fn is_empty(&self, i: u32) -> bool {
         self.empty & 1 << self.phys(i) != 0
     }
@@ -205,7 +213,7 @@ impl Fpu {
 
     /// A store to a float: rounded as the control word's rounding says
     /// (not its precision), to the float's range.
-    fn to_f32(&self, v: f64) -> u32 {
+    pub fn to_f32(&self, v: f64) -> u32 {
         let rc = self.cw >> 10 & 3;
         // To nearest: the host's conversion is the x87's.
         if rc == 0 {
@@ -309,7 +317,7 @@ fn round_bits(r: f64, e: f64, drop: u32, rc: u16) -> f64 {
     if neg { -v } else { v }
 }
 
-fn to_int(f: &Fpu, v: f64, bits: u32, trunc: bool) -> u64 {
+pub fn to_int(f: &Fpu, v: f64, bits: u32, trunc: bool) -> u64 {
     let r = if trunc { v.trunc() } else { f.rint(v) };
     let lim = (1u64 << (bits - 1)) as f64;
     if r.is_nan() || r >= lim || r < -lim {
