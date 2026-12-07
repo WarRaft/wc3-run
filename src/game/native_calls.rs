@@ -309,7 +309,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 let b = val(&r, k, x, y);
                 let res = if kind == 18 { if fl.carry() { u32::MAX } else { 0 } } else { alu(kind, a, b) };
                 r[d as usize] = res;
-                if kind != 16 {
+                if kind == 15 {
+                    // neg: the flags of `0 - a`.
+                    fl = Flags { a: 0, b: a, res, by: By::Sub, byte: false };
+                } else if kind != 16 {
                     fl = Flags { a, b, res, by: by(kind), byte: false };
                 }
             }

@@ -815,6 +815,13 @@ def step(at, b, k, st, nargs, size):
         src, ln = operand(k + 1)
         ops.append(('Cmp', 0, r, 0) + src if o == 0x3B else ('Cmp',) + src + (0, r, 0))
         return go(1 + ln, 'cmp')
+    # add/or/and/sub/xor eax, imm32 (the short forms of 81 /n)
+    if o in (0x05, 0x0D, 0x25, 0x2D, 0x35):
+        need(0)
+        sub = o >> 3
+        ops.append(('Alu', sub, 0, 1, u32(b, k + 1), 0))
+        wrote(0)
+        return go(5, alu_flags(sub))
     if o == 0x3D:
         need(0)
         ops.append(('Cmp', 0, 0, 0, 1, u32(b, k + 1), 0))
@@ -868,7 +875,8 @@ def step(at, b, k, st, nargs, size):
         neg = (m >> 3) & 7 == 3
         ops.append(('Alu', 15 if neg else 16, m & 7, 1, 0, 0))
         wrote(m & 7)
-        return go(2, 'zs' if neg else 'keep')
+        # neg: the flags of `0 - r`
+        return go(2, 'cmp' if neg else 'keep')
     # inc/dec [s+o]
     if o == 0xFF and (m >> 3) & 7 in (0, 1) and m >> 6 != 3:
         dst, ln = mem_at(k + 1)
@@ -1081,14 +1089,17 @@ def site(at, nargs):
     # call f`).
     global PUSH_LOCAL, BODY_ARGS
     keep = (PUSH_LOCAL, BODY_ARGS)
+    first = None
     try:
         for PUSH_LOCAL, BODY_ARGS in ((False, False), (True, False), (False, True), (True, True)):
             try:
                 ops, ex = decode(at, nargs, int(fn[at][1]))
                 break
-            except No:
+            except No as e:
+                if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):
+                    first = e
                 if (PUSH_LOCAL, BODY_ARGS) == (True, True):
-                    raise
+                    raise first
     finally:
         PUSH_LOCAL, BODY_ARGS = keep
     # The methods' (one stand-in in the check): one pop, one count.

@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-782 JASS natives, and Call_Chain, 36946 other functions not taken by an
+842 JASS natives, and Call_Chain, 37694 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1078,11 +1078,13 @@ depth followed: read where they are each time, written to, their
 addresses taken) and locals; stores of them (fields, bytes, globals,
 locals, arguments); a byte into a register's low byte;
 `add`/`or`/`and`/`sub`/`xor`, shifts, `inc`/`dec`/`neg`/`not`, `imul`
-of a register, `sbb r, r` (the carry), `add`/`or`/... of a constant or
+of a register, `sbb r, r` (the carry), `add`/`or`/... of a constant
+(`81`/`83` and eax's short forms `05`/`0D`/`25`/`2D`/`35`) or
 a register into memory; `cmp`/`test` (dwords, bytes) and the branches
 and `setcc` on them (the conditions the flags say: after `cmp`, `sub`,
 `add` and the logic ops all but parity, ours working carry and overflow
-out as x86 does; after `inc`, `dec`, `neg` and shifts zero and sign);
+out as x86 does; `neg` those of `0 - r`, so `neg; sbb r, r` is
+`-(r != 0)`; after `inc`, `dec` and shifts zero and sign);
 `push` and `call T`/`call r`/`call [s+o]`/`call [import]`; `jmp T`/`jmp r` tail
 calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
 pushed before they're written are kept (popped before each way out:
@@ -1196,27 +1198,28 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8378 | 1124 |
-| `leaf` | 1435 | 1335 | 100 |
-| `pure-tree` | 5121 | 4583 | 538 |
-| `tree` | 1591 | 974 | 617 |
-| `runtime-tree` | 9850 | 8081 | 1769 |
-| `open` | 44748 | 32744 | 12004 |
-| all | 72247 | 56095 | 16152 |
-| JASS natives (`natives.tsv`) | 1291 | 875 | 416 |
+| `pure-leaf` | 9502 | 8424 | 1078 |
+| `leaf` | 1435 | 1343 | 92 |
+| `pure-tree` | 5121 | 4598 | 523 |
+| `tree` | 1591 | 1039 | 552 |
+| `runtime-tree` | 9850 | 8138 | 1712 |
+| `open` | 44748 | 33330 | 11418 |
+| all | 72247 | 56872 | 15375 |
+| JASS natives (`natives.tsv`) | 1291 | 935 | 356 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
-`site()` on each and counting the `No`s by where they're raised):
+`site()` on each and counting the `No`s by where they're raised; of
+`site()`'s tries the one that got farthest):
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| loops (a jump back) | ~2800 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
+| loops (a jump back) | ~2450 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
 | x87 (`fld`, `fstp`, `fldz` ...) | ~1700 | ST0..7 in the ops; ST0 out of a replacement |
 | a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`); a stdcall callee given fewer pushes than it pops | ~1000 + ~560 | look first: the second's mid-way `push edi` taken for an argument now gave only 15 sites (the rest stop elsewhere too) |
 | `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
 | EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
-| `sbb` after flags not known; `divl`; `rep movsl`; `nop` | 547 + 446 + 236 + 209 | their ops |
+| `divl`; `rep movsl`; `nop`; `jmp [table+r*4]` (a switch) | 455 + 251 + 213 + 214 | their ops |
 | a call given no pushes right over the locals | ~200 | its callee decoded (`noargs`) |
 
 The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition
