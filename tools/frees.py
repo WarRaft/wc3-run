@@ -13,8 +13,9 @@ DLL's code by a decoder of the few instructions they are made of:
   pop esi; ret
 
 FREE(r): push flags; push line; push file; push r; call 0x6f6eb558. Also
-`mov eax, [ecx+o]; test; je; FREE(eax); ret` with no ESI. Pure trees
-(runtime) whose contract is clean, not replaced by other families.
+`mov eax, [ecx+o]; test; je; FREE(eax); ret` with no ESI. Of any
+kind (a called function, open or not, is called in the guest) whose
+contract is clean, not replaced by other families.
 Ops (src/game/frees.rs): (0, o, c) store; (1, o, file, line, flags) a
 field freed, EAX its value or SMemFree's; (2, ...) the same into ESI
 (EAX left); (3, file, line, flags, null) this freed when the argument's
@@ -258,7 +259,7 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
     if l.startswith('#'):
         continue
     r = l.rstrip('\n').split('\t')
-    if len(r) < 19 or r[2] != 'runtime-tree' or r[17] != '' or r[13] not in ('', 'replaced'):
+    if len(r) < 19 or r[17] != '' or r[13] not in ('', 'replaced'):
         continue
     at, size = int(r[0], 16), int(r[1])
     if size > 200:

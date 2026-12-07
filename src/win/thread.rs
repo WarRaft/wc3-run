@@ -88,7 +88,9 @@ pub fn spawn(start: u32, param: u32, stack: u32, suspended: bool) -> io::Result<
     let (teb, top) = new(if stack == 0 { 1 << 20 } else { stack })?;
     let id = unsafe { mem::read_u32(teb + 0x24) };
     let handle = sync::new_thread(id, !suspended);
-    std::thread::Builder::new().name(format!("guest {id}")).spawn(move || {
+    // The host's stack as the main thread's (8 MB): replacements calling
+    // back into the guest nest (`hook::call_fast`, 2048 deep).
+    std::thread::Builder::new().name(format!("guest {id}")).stack_size(8 << 20).spawn(move || {
         sync::wait_resumed(handle);
         let mut cpu = cpu::new().expect("the guest");
         enter(&mut cpu, teb, top).expect("a guest thread");
@@ -104,7 +106,7 @@ pub fn spawn(start: u32, param: u32, stack: u32, suspended: bool) -> io::Result<
 /// guest thread with no handle, `f` given the CPU.
 pub fn host(name: String, f: impl FnOnce(&mut dyn Cpu) + Send + 'static) -> io::Result<()> {
     let (teb, top) = new(256 << 10)?;
-    std::thread::Builder::new().name(name).spawn(move || {
+    std::thread::Builder::new().name(name).stack_size(8 << 20).spawn(move || {
         let mut cpu = cpu::new().expect("the guest");
         enter(&mut cpu, teb, top).expect("a guest thread");
         f(&mut cpu);

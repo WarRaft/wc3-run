@@ -984,12 +984,13 @@ shadowed call (only EAX came back from the original; a virtual call's
 caller read EDX): `call_stub` keeps what the function leaves in EDX now
 (`hook::call_regs_edx`), the shadow returns both.
 
-**Destructors that only free** (`src/game/frees.rs`, 2004 sites; 156 of them TSList_Delete's first): pure
-trees but for Storm's SMemFree (#403, through the import's jump at
-0x6f6eb558) and a base's destructor, their code a few ops: a field's
+**Destructors that only free** (`src/game/frees.rs`, 4046 sites; 156 of them TSList_Delete's first): of any
+kind but for Storm's SMemFree (#403, through the import's jump at
+0x6f6eb558) and the functions they call (called in the guest: open ones
+too, most deleting destructors' own), their code a few ops: a field's
 block freed if not null (EAX its value or SMemFree's answer), constants
 stored (a vtable, cleared fields, EAX's 0), a `thiscall` function of no
-arguments called on this (751 sites), the deleting ones' `if (flags & 1)
+arguments called on this (2955 sites), the deleting ones' `if (flags & 1)
 SMemFree(this)` (some not on a null this), this back (`ret 4`),
 `stdcall` ones' `f(p); SMemFree(p)`, and links unlinked (`TSLink::Unlink`
 inlined, its 51 bytes matched whole; this in EDI, ESI a temporary). The ops, offsets, the function
@@ -997,7 +998,8 @@ called and the file and line given to Storm read from the DLL's code by
 `tools/frees.py` (a decoder of the dozen instructions they're made of;
 each free's call must be SMemFree's) into `frees_sites.rs`. Checked with
 the import's slot pointed at a stand-in and the called function's first
-bytes a jump to another (put back after; `mem::write` tells the JIT),
+bytes a jump to another, one for each function (put back after;
+`mem::write` tells the JIT),
 each noting its calls (`cpu.thunk`): two copies of a page, the freed
 fields null or not, each unlinked link in a list of its own or not
 linked, the flags 0 to 3; the pages (pointers into a page moved back),
@@ -1021,6 +1023,12 @@ most are open). Ours calls B (ECX and ESI this) and stores; EAX this,
 EDX B's. Checked on every site with B's first bytes a jump to a stand-in
 noting ECX, EDX, ESI (B may be another family's: its jump overwritten and
 put back), two pages compared. Not shadowed (`NOT_PURE`).
+
+**Calls back into the guest nest**: a replacement calling a guest
+function that calls a replaced one ... is one host frame of about 1.7 KB
+each time (`hook::call_fast`, 2048 deep at most: a tree of objects each
+deleting its children goes past 60). The main thread's stack is 8 MB, and
+guest and host threads are given 8 MB too.
 
 ## The display
 

@@ -431,7 +431,11 @@ pub fn call_regs_eax(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[
 /// the guest's own.
 pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32]) -> u32 {
     use std::cell::Cell;
-    const DEPTHS: u32 = 64;
+    // As deep as the data makes it: a tree of objects each deleting its
+    // children (a deleting destructor replaced, its destructor the
+    // guest's) goes past 60. About 1.7 KB of the host's stack a depth (8
+    // MB the main thread's): 2048 of them 3.4 MB.
+    const DEPTHS: u32 = 2048;
     thread_local! {
         /// The stubs' page, then their data's.
         static PAGES: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
@@ -439,8 +443,8 @@ pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32])
     }
     let (code, data) = PAGES.with(|p| {
         if p.get().0 == 0 {
-            let code = mem::map(0, 0x1000, true).expect("a page");
-            let data = mem::map(0, 0x1000, false).expect("a page");
+            let code = mem::map(0, DEPTHS * 32, true).expect("a page");
+            let data = mem::map(0, DEPTHS * 16, false).expect("a page");
             for d in 0..DEPTHS {
                 let at = data + d * 16;
                 let mut c = vec![0x8B, 0x0D];

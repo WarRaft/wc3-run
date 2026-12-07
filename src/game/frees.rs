@@ -123,8 +123,6 @@ fn frees_h(c: &mut Call) -> u64 {
 thread_local! {
     /// The calls a check's stand-ins saw.
     static SEEN: std::cell::RefCell<Vec<Out>> = const { std::cell::RefCell::new(Vec::new()) };
-    /// The function a call's stand-in stands for.
-    static FOR: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 /// A different answer for each call seen (EAX passed on as the original's).
@@ -139,11 +137,6 @@ fn note(o: Out) -> u64 {
 /// SMemFree's stand-in while checking.
 fn free_seen(c: &mut Call) -> u64 {
     note(Out::Free([c.arg(0), c.arg(1), c.arg(2), c.arg(3)]))
-}
-
-/// A called function's stand-in while checking (one at a time).
-fn call_seen(c: &mut Call) -> u64 {
-    note(Out::Call(FOR.get(), c.ecx))
 }
 
 /// SMemFree's import pointed at a stand-in that notes its calls
@@ -295,7 +288,7 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
     let page = mem::map(0, 2 * size, false).map_err(|e| e.to_string())?;
     let (pa, pb) = (page, page + size);
     let free_seen = FreeSeen::new(cpu)?;
-    let call_in = cpu.thunk(0, std::sync::Arc::new(call_seen)).map_err(|e| e.to_string())?;
+    let mut stands = std::collections::HashMap::new();
     let mut seed = 0x5EED_F4EEu32;
     let mut next = || {
         seed ^= seed << 13;
@@ -305,21 +298,27 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
     };
     let mut r = Ok(sites.len());
     for &&(at, _, _, ops) in &sites {
-        // The called function a jump to the stand-in (one function a site).
-        let called: Vec<u32> = ops.iter().filter_map(|op| if let Call(f) = *op { Some(f) } else { None }).collect();
-        if called.iter().any(|&f| f != called[0]) {
-            r = Err(format!("{at:#x}: calls two functions"));
-            break;
-        }
-        let mut kept = [0u8; 5];
-        if let Some(&f) = called.first() {
-            FOR.set(f);
+        // Each called function a jump to a stand-in of its own.
+        let mut called: Vec<u32> = ops.iter().filter_map(|op| if let Call(f) = *op { Some(f) } else { None }).collect();
+        called.dedup();
+        let mut kept = Vec::new();
+        for &f in &called {
+            let stand = match stands.get(&f) {
+                Some(&t) => t,
+                None => {
+                    let t = cpu.thunk(0, std::sync::Arc::new(move |c: &mut Call| note(Out::Call(f, c.ecx)))).map_err(|e| e.to_string())?;
+                    stands.insert(f, t);
+                    t
+                }
+            };
             let mut j = [0xE9, 0, 0, 0, 0];
-            j[1..].copy_from_slice(&call_in.wrapping_sub(f + 5).to_le_bytes());
+            j[1..].copy_from_slice(&stand.wrapping_sub(f + 5).to_le_bytes());
+            let mut k = [0u8; 5];
             unsafe {
-                kept.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
+                k.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
                 mem::write(f, &j);
             }
+            kept.push((f, k));
         }
         let this_arg = matches!(ops[0], ThisArg);
         for round in 0..4 {
@@ -391,8 +390,8 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
                 break;
             }
         }
-        if let Some(&f) = called.first() {
-            unsafe { mem::write(f, &kept) };
+        for (f, k) in kept.into_iter().rev() {
+            unsafe { mem::write(f, &k) };
         }
         if r.is_err() {
             break;
