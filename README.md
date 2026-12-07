@@ -1278,12 +1278,13 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~1720 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
-| a callee's pops not known (its `ret`s differ, `jmp r`, `__alloca_probe`) | ~450 | look first |
-| `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words); `lea esp`, `sub esp` mid-function | ~950 | the pushed words as places too |
-| EBP read as it came (a funclet's frame) | ~600 | not this family: `unwind.rs`'s |
-| `jmp r` in a Call_Chain function (what it pops not known) | ~200 | look first |
-| a call given no pushes right over the locals | ~200 | its callee decoded (`noargs`) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2125 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
+| a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
+| the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |
+| an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
+| EBP as a frame (`push ebp; mov ebp, esp; and esp, -8`) or read as it came (a funclet's) | ~300 | an aligned frame; `unwind.rs`'s for funclets |
+| `[esp+r*s]`, 16-bit `[esp+k]` (`add ax`, `movzx`), switches not bounded | ~300 | look first |
 
 The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition
 taken from the opcode's 0x0F): every site with one was left out, none
