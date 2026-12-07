@@ -338,6 +338,7 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
         .collect();
     let mut m = wc3_run::inventory::mark(functions, &known, twins);
     m.contract = contract;
+    m.shape = wc3_run::inventory::shapes(&m.functions, &code);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let w = |name: &str, data: String| std::fs::write(out.join(name), data).map_err(|e| e.to_string());
     w("functions.tsv", m.tsv())?;

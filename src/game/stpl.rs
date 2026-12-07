@@ -506,6 +506,14 @@ fn build_list(base: u32, list: u32, offset: u32, objects: &[u32]) {
     }
 }
 
+/// A random word made never like a pointer into a check's copies (moved,
+/// or moved back), nor one a few bits or-ed in make so: its high half not
+/// the page's, nor its complement's.
+pub(super) fn away(v: u32, page: u32) -> u32 {
+    let near = |x: u32| (x >> 16).abs_diff(page >> 16) <= 1;
+    if near(v) || near(!v) { v ^ 0x4000_0000 } else { v }
+}
+
 pub(super) fn check_with(cpu: &mut dyn Cpu, seed: u64, n: usize, mut setup: impl FnMut(&mut Rng, u32) -> Vec<u32>, mut theirs: impl FnMut(&mut dyn Cpu, u32, &[u32]) -> u32, ours: impl Fn(u32, &[u32]) -> u32) -> Result<usize, String> {
     let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
     let (a, b) = (page, page + 0x1000);
@@ -514,10 +522,7 @@ pub(super) fn check_with(cpu: &mut dyn Cpu, seed: u64, n: usize, mut setup: impl
     for i in 0..n {
         for w in 0..WORDS {
             let mut v = rng.next();
-            // Never like a pointer into either copy (moved, or moved back).
-            if (page..page + 0x2000).contains(&v) || (page..page + 0x2000).contains(&!v) {
-                v ^= 0x8000_0000;
-            }
+            v = away(v, page);
             wr(a + 4 * w, v);
         }
         let args = setup(&mut rng, a);

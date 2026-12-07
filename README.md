@@ -837,7 +837,8 @@ name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
 - `functions.tsv`: each function's **kind**, what it reaches (functions,
   bytes), callers, source file (`~`: between two of the same file),
   status (native, replaced, matched), what blocks it, its twins' group,
-  its contract's problems if replaced (ENTRY, EXIT, REGISTER).
+  its contract's problems if replaced (ENTRY, EXIT, REGISTER), a short
+  one's shape (its code, numbers `#`).
 - `files.tsv`: by source file, how much of each kind; `natives.tsv`: the
   JASS natives so; `twins.tsv`: the twins' groups; `summary.txt`.
 
@@ -935,6 +936,19 @@ list: a replaced one's first bytes are a jump), found by
 `tools/class-chains.py` (chains ending at a root, contracts clean). Each
 site's original against ours; shadowed (about 40,000 calls), the replay
 the same.
+
+**Tiny functions by shape** (`src/game/tiny.rs`, 4992 sites): the
+`shape` column of `functions.tsv` (a short function's code, its numbers
+`#`) grouped, pure leaves whose contract is clean: `mov eax, a; ret [n]`
+(4595 constants), a constant stored at this (+b) (264), a field set from
+an argument (59), a field read (62), a field's address (12). Their numbers
+in `tiny_sites.rs` from the DLL's code (`tools/tiny.py`; a replaced one's
+first bytes are a jump), one handler for all. Every site's original
+against ours; shadowed (about 490,000 calls, none different), the replay
+the same. It found a fault of the shadow itself: the game got EDX 0 from a
+shadowed call (only EAX came back from the original; a virtual call's
+caller read EDX): `call_stub` keeps what the function leaves in EDX now
+(`hook::call_regs_edx`), the shadow returns both.
 
 ## The display
 

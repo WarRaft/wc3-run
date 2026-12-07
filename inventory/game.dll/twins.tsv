@@ -104,7 +104,7 @@
 6f7e9750	50	17	pure-tree	0	Unwind@6f7e9750,Unwind@6f7e98c0,Unwind@6f8129d0,Unwind@6f815f20
 6f02c590	16	53	pure-leaf	21	Pow2Capped12
 6f5fd5b0	13	65	pure-leaf	20	
-6f02df30	52	16	pure-tree	0	
+6f02df30	52	16	pure-tree	0	Class_Number
 6f796080	3	275	runtime-tree	3	
 6f2c95b0	6	135	runtime-tree	475	
 6f28a310	16	50	tree	0	
@@ -126,7 +126,7 @@
 6f4bfea0	4	170	runtime-tree	0	
 6f7e8e31	39	17	pure-tree	0	Unwind@6f7e8e31,Unwind@6f811e61,Unwind@6f811e72,Unwind@6f811e83
 6f378720	11	60	pure-leaf	11	TSGrowableArray_Fill8
-6f05db30	41	16	pure-tree	0	
+6f05db30	41	16	pure-tree	0	Class_Number
 6f16ce80	4	162	runtime-tree	4	
 6f324ec0	4	160	runtime-tree	0	
 6f46c590	4	160	runtime-tree	4	
@@ -143,7 +143,7 @@
 6f006bd0	4	143	runtime-tree	7	
 6f47da10	3	188	runtime-tree	3	
 6f015520	7	80	runtime-tree	38	
-6f03a790	35	16	pure-tree	0	
+6f03a790	35	16	pure-tree	0	Class_Number
 6f417b20	4	140	runtime-tree	4	
 6f7047c0	2	273	runtime-tree	6	
 6f512650	2	270	tree	2	
@@ -166,7 +166,7 @@
 6f3dd6d0	10	49	runtime-tree	0	
 6f46e3d0	4	121	runtime-tree	17	
 6f160310	3	161	tree	0	
-6f001ae0	30	16	pure-tree	0	
+6f001ae0	30	16	pure-tree	0	Class_Number
 6f2c93f0	5	96	runtime-tree	5	
 6f006b70	9	53	pure-leaf	12	
 6f458240	3	158	runtime-tree	0	
@@ -176,7 +176,7 @@
 6f050df0	4	110	runtime-tree	11	
 6f043940	3	146	tree	0	
 6f414230	8	53	tree	0	
-6f0517b0	26	16	pure-tree	0	
+6f0517b0	26	16	pure-tree	0	Class_Number
 6f7e92e0	52	8	runtime-tree	0	Unwind@6f7e92e0,Unwind@6f7e9310,Unwind@6f7e9370,Unwind@6f7eb290
 6f4c6e00	6	69	pure-leaf	7	
 6f2901f0	3	137	runtime-tree	3	
@@ -190,14 +190,14 @@
 6f503530	3	130	runtime-tree	5	
 6f30ce90	3	129	runtime-tree	5	
 6f495b00	2	193	runtime-tree	2	
-6f03e310	24	16	pure-tree	0	
+6f03e310	24	16	pure-tree	0	Class_Number
 6f4e25a0	4	96	pure-tree	4	
 6f6f5630	3	128	runtime-tree	5	
 6f6f6ab0	3	128	runtime-tree	6	
 6f3af6f0	2	191	runtime-tree	0	
 6f706d80	2	188	runtime-tree	5	
 6f74a450	4	93	runtime-tree	1	
-6f0511a0	23	16	pure-tree	0	
+6f0511a0	23	16	pure-tree	0	Class_Number
 6f498060	4	92	runtime-tree	8	
 6f2fe5a0	2	182	runtime-tree	0	
 6f3efeb0	2	182	runtime-tree	2	
@@ -207,7 +207,7 @@
 6f4c5380	2	179	runtime-tree	0	
 6f251280	3	119	runtime-tree	3	
 6f46d730	6	59	runtime-tree	0	
-6f088350	22	16	pure-tree	0	
+6f088350	22	16	pure-tree	0	Class_Number
 6f81c618	32	11	runtime-tree	0	Unwind@6f81c618,Unwind@6f81e5be,Unwind@6f81ec4e,Unwind@6f81ecae
 6f81c370	9	39	pure-tree	0	Unwind@6f81c370,Unwind@6f81cd70,Unwind@6f828280,Unwind@6f828300
 6f38f540	4	87	runtime-tree	5	
@@ -249,7 +249,7 @@
 6f176a10	12	23	runtime-tree	16	
 6f668820	4	69	pure-leaf	4	
 6f525400	2	137	pure-leaf	3	
-6f0734a0	34	8	pure-leaf	2	
+6f0734a0	34	8	pure-leaf	2	Tiny_Const
 6f480550	2	135	runtime-tree	2	
 6f32f040	3	89	runtime-tree	5	
 6f4c9c00	2	133	runtime-tree	3	
@@ -278,7 +278,7 @@
 6f46cc80	4	61	runtime-tree	4	
 6f483e70	2	122	tree	2	
 6f4915b0	2	121	runtime-tree	6	
-6f0b0ed0	15	16	pure-tree	0	
+6f0b0ed0	15	16	pure-tree	0	Class_Number
 6f82f7e0	12	20	pure-tree	0	Unwind@6f82f7e0,Unwind@6f82fba0,Unwind@6f82fbd0,Unwind@6f82fc00
 6f4842e0	3	79	runtime-tree	9	
 6f5037a0	3	79	runtime-tree	15	
@@ -380,9 +380,9 @@
 6f54afa0	2	82	runtime-tree	18	
 6f7b8b70	2	82	tree	11	
 6f47b400	2	81	tree	1	
-6f02e390	10	16	pure-tree	217	
-6f09f020	10	16	pure-tree	0	
-6f0fe880	10	16	pure-tree	0	
+6f02e390	10	16	pure-tree	217	Class_Number
+6f09f020	10	16	pure-tree	0	Class_Number
+6f0fe880	10	16	pure-tree	0	Class_Number
 6f2d4510	2	80	tree	2	
 6f310a80	4	40	runtime-tree	4	
 6f64f780	2	80	pure-leaf	0	
@@ -405,7 +405,7 @@
 6f750290	2	73	runtime-tree	0	
 6f01fe80	2	72	tree	4	
 6f0f2c10	4	36	pure-leaf	14	
-6f10b300	9	16	pure-tree	0	
+6f10b300	9	16	pure-tree	0	Class_Number
 6f441260	3	48	runtime-tree	0	
 6f797b00	2	72	pure-tree	2	
 6f7e9af0	18	8	runtime-tree	0	Unwind@6f7e9af0,Unwind@6f7f10d0,Unwind@6f7f55c0,Unwind@6f7f55c8
@@ -452,13 +452,13 @@
 6f5485a0	2	59	runtime-tree	0	
 6f548710	2	59	runtime-tree	0	
 6f7cd290	2	59	pure-leaf	5	
-6f268830	3	39	tree	3	
-6f268890	3	39	tree	7	
-6f2688c0	3	39	tree	4	
-6f2688f0	3	39	tree	40	
-6f268920	3	39	tree	17	
-6f268950	3	39	tree	7	
-6f268bf0	3	39	tree	5	
+6f268830	3	39	tree	3	Data4218_Field,UnitData_Field,ItemData_Field
+6f268890	3	39	tree	7	Data4218_Field,UnitData_Field,ItemData_Field
+6f2688c0	3	39	tree	4	Data4218_Field,UnitData_Field,ItemData_Field
+6f2688f0	3	39	tree	40	Data4218_Field,UnitData_Field,ItemData_Field
+6f268920	3	39	tree	17	Data4218_Field,UnitData_Field,ItemData_Field
+6f268950	3	39	tree	7	Data4218_Field,UnitData_Field,ItemData_Field
+6f268bf0	3	39	tree	5	Data4218_Field,UnitData_Field,ItemData_Field
 6f468c50	9	13	tree	33	
 6f268a50	2	58	tree	4	
 6f2de060	2	58	tree	0	TownHasMine,TownHasHall
@@ -466,10 +466,10 @@
 6f3b2a70	2	58	tree	0	Asin,Acos
 6f68e350	2	58	runtime-tree	4	
 6f548d90	2	57	runtime-tree	0	
-6f036800	7	16	pure-tree	0	
-6f066d00	7	16	pure-tree	0	
-6f0a5d90	7	16	pure-tree	0	
-6f0f6de0	7	16	pure-tree	1	
+6f036800	7	16	pure-tree	0	Class_Number
+6f066d00	7	16	pure-tree	0	Class_Number
+6f0a5d90	7	16	pure-tree	0	Class_Number
+6f0f6de0	7	16	pure-tree	1	Class_Number
 6f5297a0	2	56	runtime-tree	2	
 6f804bd0	8	14	leaf	0	Unwind@6f804bd0,Unwind@6f821060,Unwind@6f821b30,Unwind@6f822fc0
 6f81be6d	8	14	pure-tree	0	Unwind@6f81be6d,Unwind@6f81c492,Unwind@6f81d964,Unwind@6f81db24
@@ -487,7 +487,7 @@
 6f6d8b30	2	53	pure-tree	7	
 6f0524d0	7	15	leaf	0	
 6f269640	5	21	tree	15	
-6f201040	13	8	pure-leaf	0	
+6f201040	13	8	pure-leaf	0	Tiny_Const
 6f2b7fe0	2	52	pure-leaf	2	
 6f7e4c40	2	52	runtime-tree	1	
 6f81e780	4	26	pure-tree	0	Unwind@6f81e780,Unwind@6f81e7d0,Unwind@6f823d10,Unwind@6f83f1e0
@@ -552,18 +552,18 @@
 6f51de00	3	27	runtime-tree	3	
 6f51dec0	3	27	runtime-tree	3	
 6f51dee0	3	27	runtime-tree	3	
-6f600850	10	8	pure-leaf	0	
-6f268800	2	39	tree	11	
-6f2689e0	2	39	tree	6	
-6f268a90	2	39	tree	4	
-6f268b30	2	39	tree	5	
-6f29b800	2	39	tree	37	
-6f29b830	2	39	tree	37	
-6f29b860	2	39	tree	3	
-6f29b8f0	2	39	tree	5	
-6f29b920	2	39	tree	6	
-6f29b980	2	39	tree	3	
-6f29ba90	2	39	tree	4	
+6f600850	10	8	pure-leaf	0	Tiny_Const
+6f268800	2	39	tree	11	Data4218_Field,UnitData_Field
+6f2689e0	2	39	tree	6	Data4218_Field,ItemData_Field
+6f268a90	2	39	tree	4	Data4218_Field,ItemData_Field
+6f268b30	2	39	tree	5	Data4218_Field,UnitData_Field
+6f29b800	2	39	tree	37	UnitData_Field,ItemData_Field
+6f29b830	2	39	tree	37	UnitData_Field,ItemData_Field
+6f29b860	2	39	tree	3	UnitData_Field,ItemData_Field
+6f29b8f0	2	39	tree	5	UnitData_Field,ItemData_Field
+6f29b920	2	39	tree	6	UnitData_Field,ItemData_Field
+6f29b980	2	39	tree	3	UnitData_Field,ItemData_Field
+6f29ba90	2	39	tree	4	UnitData_Field,ItemData_Field
 6f3bb000	2	39	tree	0	GetStartLocPrioSlot,GetStartLocPrio
 6f823fa0	3	26	pure-tree	0	Unwind@6f823fa0,Unwind@6f82ded0,Unwind@6f82df20
 6f8323d8	3	26	pure-tree	0	Unwind@6f8323d8,Unwind@6f833060,Unwind@6f8335b0
@@ -607,9 +607,9 @@
 6f5442b0	2	33	runtime-tree	2	
 6f81c3ad	6	11	runtime-tree	0	Unwind@6f81c3ad,Unwind@6f82b61e,Unwind@6f82b75e,Unwind@6f82f2e8
 6f82d6b0	6	11	runtime-tree	0	Unwind@6f82d6b0,Unwind@6f82d6f0,Unwind@6f82d730,Unwind@6f836b10
-6f0a3000	4	16	pure-tree	0	
-6f0a6270	4	16	pure-tree	0	
-6f0a6b20	4	16	pure-tree	0	
+6f0a3000	4	16	pure-tree	0	Class_Number
+6f0a6270	4	16	pure-tree	0	Class_Number
+6f0a6b20	4	16	pure-tree	0	Class_Number
 6f301ac0	2	32	pure-tree	0	
 6f3159e0	4	16	pure-leaf	8	
 6f31d2c0	2	32	pure-leaf	0	
@@ -661,11 +661,11 @@
 6f30a870	2	25	leaf	5	
 6f001000	2	24	runtime-tree	18	
 6f028a40	4	12	tree	0	
-6f08cf90	3	16	pure-tree	0	
-6f0a23b0	3	16	pure-tree	0	
-6f0a2710	3	16	pure-tree	0	
-6f0a6ef0	3	16	pure-tree	0	
-6f0f66f0	3	16	pure-tree	0	
+6f08cf90	3	16	pure-tree	0	Class_Number
+6f0a23b0	3	16	pure-tree	0	Class_Number
+6f0a2710	3	16	pure-tree	0	Class_Number
+6f0a6ef0	3	16	pure-tree	0	Class_Number
+6f0f66f0	3	16	pure-tree	0	Class_Number
 6f286030	6	8	tree	18	
 6f3dbf90	2	24	pure-tree	2	
 6f3e2720	2	24	runtime-tree	7	
@@ -705,7 +705,7 @@
 6f8231c8	3	14	runtime-tree	0	Unwind@6f8231c8,Unwind@6f842051,Unwind@6f8420d1
 6f837bc2	3	14	runtime-tree	0	Unwind@6f837bc2,Unwind@6f83b402,Unwind@6f83b7d2
 6f842109	3	14	pure-tree	0	Unwind@6f842109,Unwind@6f8483b8,Unwind@6f84849c
-6f065780	4	10	pure-leaf	1	
+6f065780	4	10	pure-leaf	1	Tiny_Setter
 6f0ae2e0	2	20	pure-leaf	0	
 6f3daef0	5	8	tree	5	
 6f4628c0	2	20	pure-leaf	2	
@@ -735,14 +735,14 @@
 6f839db4	3	11	runtime-tree	0	Unwind@6f839db4,Unwind@6f839dbf,Unwind@6f839dca
 6f83a920	3	11	runtime-tree	0	Unwind@6f83a920,Unwind@6f8493b0,Unwind@6f84c890
 6f009910	4	8	leaf	21	
-6f0a5b10	2	16	pure-tree	0	
-6f0a6730	2	16	pure-tree	0	
-6f12c160	2	16	pure-tree	0	
-6f160d10	2	16	pure-tree	0	
-6f1613a0	2	16	pure-tree	0	
+6f0a5b10	2	16	pure-tree	0	Class_Number
+6f0a6730	2	16	pure-tree	0	Class_Number
+6f12c160	2	16	pure-tree	0	Class_Number
+6f160d10	2	16	pure-tree	0	Class_Number
+6f1613a0	2	16	pure-tree	0	Class_Number
 6f501d40	2	16	pure-tree	5	
 6f7e4670	2	16	pure-leaf	2	
-6f005d30	3	10	pure-leaf	6	
+6f005d30	3	10	pure-leaf	6	Tiny_Setter
 6f0524b0	2	15	leaf	0	
 6f0a3c10	3	10	pure-leaf	0	
 6f0e3980	2	15	tree	0	
@@ -795,21 +795,21 @@
 6f84b6e3	2	14	runtime-tree	0	Unwind@6f84b6e3,Unwind@6f84b9c3
 6f84b6f1	2	14	runtime-tree	0	Unwind@6f84b6f1,Unwind@6f84b9d1
 6f84b6ff	2	14	runtime-tree	0	Unwind@6f84b6ff,Unwind@6f84b9df
-6f0e4bb0	2	13	pure-leaf	2	
-6f267270	2	13	pure-leaf	1	
+6f0e4bb0	2	13	pure-leaf	2	Tiny_Setter
+6f267270	2	13	pure-leaf	1	Tiny_Setter
 6f335d20	2	13	leaf	3	
 6f4f1f00	2	13	pure-leaf	5	
 6f4f1f10	2	13	pure-leaf	4	
 6f524ce0	2	13	pure-leaf	18	
 6f5bd320	2	13	pure-tree	14	
 6f631290	2	13	leaf	4	
-6f0527e0	3	8	pure-leaf	0	
-6f052820	3	8	pure-leaf	0	
-6f05f8a0	3	8	pure-leaf	0	
+6f0527e0	3	8	pure-leaf	0	Tiny_Const
+6f052820	3	8	pure-leaf	0	Tiny_Const
+6f05f8a0	3	8	pure-leaf	0	Tiny_Const
 6f0db860	2	12	tree	0	
 6f4a8a70	2	12	pure-leaf	2	
 6f519970	2	12	pure-leaf	2	
-6f6571b0	3	8	pure-leaf	0	
+6f6571b0	3	8	pure-leaf	0	Tiny_Const
 6f7711d0	2	12	pure-leaf	0	
 6f069180	2	11	tree	1	
 6f128fc0	2	11	tree	4	
@@ -851,16 +851,16 @@
 6f06d530	2	10	pure-leaf	0	
 6f0f7660	2	10	pure-leaf	1	
 6f2672d0	2	10	pure-leaf	0	
-6f2b76d0	2	10	pure-leaf	1	
-6f4f4a70	2	10	pure-leaf	3	
-6f052230	2	8	pure-leaf	0	
-6f052810	2	8	pure-leaf	0	
-6f0701b0	2	8	pure-leaf	0	
+6f2b76d0	2	10	pure-leaf	1	Tiny_Setter
+6f4f4a70	2	10	pure-leaf	3	Tiny_Setter
+6f052230	2	8	pure-leaf	0	Tiny_Const
+6f052810	2	8	pure-leaf	0	Tiny_Const
+6f0701b0	2	8	pure-leaf	0	Tiny_Const
 6f09a910	2	8	pure-leaf	4	
-6f110340	2	8	pure-leaf	0	
+6f110340	2	8	pure-leaf	0	Tiny_Const
 6f28b2d0	2	8	pure-tree	1	
 6f4c4060	2	8	pure-leaf	3	
-6f657090	2	8	pure-leaf	0	
+6f657090	2	8	pure-leaf	0	Tiny_Const
 6f821bf8	2	8	pure-tree	0	Unwind@6f821bf8,Unwind@6f821c00
 6f8323f2	2	8	runtime-tree	0	Unwind@6f8323f2,Unwind@6f8332e0
 6f010420	1009	92	open	3192	

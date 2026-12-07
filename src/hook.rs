@@ -275,7 +275,7 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
 fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> u32 {
     use std::cell::Cell;
     const DEPTHS: u32 = 32;
-    const DATA: u32 = 32;
+    const DATA: u32 = 64;
     const CODE: u32 = 0x80;
     thread_local! {
         static PAGES: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
@@ -296,6 +296,9 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
                     c.extend(op);
                     c.extend(at(o));
                 }
+                // mov [d+32], edx: what the function left there.
+                c.extend([0x89, 0x15]);
+                c.extend(at(32));
                 c.extend([0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
                 assert!(c.len() as u32 <= CODE);
                 unsafe { mem::write(code + k * CODE, &c) };
@@ -313,8 +316,19 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
         unsafe { p.add(i).write_unaligned(v) };
     }
     let r = cpu.call(code + depth * CODE, args);
+    LAST_EDX.set(unsafe { p.add(8).read_unaligned() });
     DEPTH.with(|d| d.set(depth));
     r
+}
+
+thread_local! {
+    static LAST_EDX: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// [`call_regs`], with what the function left in EDX: (EAX, EDX).
+pub fn call_regs_edx(cpu: &mut dyn Cpu, func: u32, r: Regs32, args: &[u32]) -> (u32, u32) {
+    let eax = call_stub(cpu, func, 0, r, args);
+    (eax, LAST_EDX.get())
 }
 
 /// Calls a `thiscall` method of the guest's with no arguments (a stub that

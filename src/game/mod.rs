@@ -22,6 +22,8 @@ pub mod jpeg;
 pub mod natives;
 mod leaves;
 mod chains;
+mod tiny;
+mod tiny_sites;
 mod chains_sites;
 mod object_fields;
 mod object_fields_sites;
@@ -163,6 +165,7 @@ fn all() -> Vec<Replacement> {
     v.extend(leaves::all());
     v.extend(object_fields::all());
     v.extend(chains::all());
+    v.extend(tiny::all());
     v
 }
 
@@ -419,10 +422,13 @@ fn shadowed(name: &'static str, ours: fn(&mut crate::cpu::Call) -> u64, original
     let args = c.args();
     if DECLINED.replace(false) {
         let regs = hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
-        return hook::call_regs(c.cpu, original, regs, &args) as u64;
+        let (eax, edx) = hook::call_regs_edx(c.cpu, original, regs, &args);
+        return eax as u64 | (edx as u64) << 32;
     }
+    // The original's EAX and EDX are what the game gets (EDX: a caller may
+    // read it, kept or set).
     let regs = hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
-    let theirs = hook::call_regs(c.cpu, original, regs, &args);
+    let (theirs, theirs_edx) = hook::call_regs_edx(c.cpu, original, regs, &args);
     let mut diffs = Vec::new();
     let (mut ret, mut memory) = (false, false);
     if theirs != r {
@@ -467,7 +473,7 @@ fn shadowed(name: &'static str, ours: fn(&mut crate::cpu::Call) -> u64, original
         let by: Vec<String> = g.iter().flatten().filter(|(_, v)| v.0 + v.1 > 0).map(|(k, v)| format!("{k} {}/{} returned, {} memory", v.0, v.2, v.1)).collect();
         log::info!("shadow: {n} calls; differing: {}", if by.is_empty() { "none".into() } else { by.join(", ") });
     }
-    theirs as u64
+    theirs as u64 | (theirs_edx as u64) << 32
 }
 
 fn hex(b: &[u8]) -> String {

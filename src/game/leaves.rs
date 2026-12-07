@@ -5,7 +5,7 @@
 //! memory read and written in its order, EAX and EDX as it leaves them.
 
 use super::Replacement;
-use super::stpl::{check_with, Rng};
+use super::stpl::{away, check_with, Rng};
 use crate::cpu::{Call, Cpu};
 use crate::hook;
 use crate::mem;
@@ -553,7 +553,7 @@ fn check_push4(cpu: &mut dyn Cpu) -> Result<usize, String> {
         100_000,
         |rng, base| {
             count.set(rng.next() % 0x40);
-            args.set([rng.next(), rng.next(), rng.next()]);
+            args.set([away(rng.next(), base), away(rng.next(), base), away(rng.next(), base)]);
             vec![base]
         },
         |cpu, base, _| {

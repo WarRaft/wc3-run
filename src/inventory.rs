@@ -160,6 +160,47 @@ pub struct Marked {
     /// ENTRY (entered in its middle), EXIT (leaves by a jump), REGISTER
     /// (callers read ECX or EDX it leaves as they came). Set after `mark`.
     pub contract: HashMap<u32, Vec<&'static str>>,
+    /// A short one's (16 bytes at most) code, its numbers `#`: a shape
+    /// one handler can do for all (reading the numbers at its site).
+    pub shape: HashMap<u32, String>,
+}
+
+/// Each short function's shape (see [`Marked::shape`]).
+pub fn shapes(functions: &[Function], code: &crate::contract::Code) -> HashMap<u32, String> {
+    use iced_x86::{Formatter, IntelFormatter};
+    let mut f = IntelFormatter::new();
+    f.options_mut().set_space_after_operand_separator(false);
+    let mut out = HashMap::new();
+    for func in functions.iter().filter(|x| x.size <= 16 && !x.thunk) {
+        let mut parts = Vec::new();
+        let mut covered = 0;
+        for (_, i) in code.ins.range(func.at..func.at + func.size) {
+            covered += i.len() as u32;
+            let mut t = String::new();
+            f.format(i, &mut t);
+            // Numbers (hex with an h, or decimal) as #.
+            let mut m = String::new();
+            let mut it = t.chars().peekable();
+            while let Some(c) = it.next() {
+                if c.is_ascii_digit() && !m.ends_with(|p: char| p.is_ascii_alphanumeric()) {
+                    while it.peek().is_some_and(|p| p.is_ascii_hexdigit()) {
+                        it.next();
+                    }
+                    if it.peek() == Some(&'h') {
+                        it.next();
+                    }
+                    m.push('#');
+                } else {
+                    m.push(c);
+                }
+            }
+            parts.push(m);
+        }
+        if covered == func.size {
+            out.insert(func.at, parts.join(";"));
+        }
+    }
+    out
 }
 
 /// Each function's code with what an instance changes masked (globals:
@@ -332,7 +373,7 @@ pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u
         }
     }
     let known = functions.iter().map(|f| known.get(&f.at).cloned().unwrap_or_default()).collect();
-    Marked { functions, kind, reach, callers, blocks, file, known, twins, contract: HashMap::new() }
+    Marked { functions, kind, reach, callers, blocks, file, known, twins, contract: HashMap::new(), shape: HashMap::new() }
 }
 
 impl Marked {
@@ -343,12 +384,12 @@ impl Marked {
 
     /// The table: a function a line.
     pub fn tsv(&self) -> String {
-        let mut s = String::from("# at\tsize\tkind\treach\treach_bytes\tcallers\tcallees\timports\tindirect\tglobals_read\tglobals_written\tx87\tfile\tstatus\tname\tblocks\ttwins\tcontract\n");
+        let mut s = String::from("# at\tsize\tkind\treach\treach_bytes\tcallers\tcallees\timports\tindirect\tglobals_read\tglobals_written\tx87\tfile\tstatus\tname\tblocks\ttwins\tcontract\tshape\n");
         for (i, f) in self.functions.iter().enumerate() {
             let (r, rb) = self.reach[i].map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or(("-".into(), "-".into()));
             let file = self.file[i].as_ref().map(|(f, inferred)| format!("{}{}", if *inferred { "~" } else { "" }, short(f))).unwrap_or_default();
             s += &format!(
-                "{:08x}\t{}\t{}\t{r}\t{rb}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{file}\t{}\t{}\t{}\t{}\t{}\n",
+                "{:08x}\t{}\t{}\t{r}\t{rb}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{file}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                 f.at,
                 f.size,
                 self.kind[i].name(),
@@ -363,7 +404,8 @@ impl Marked {
                 self.name(i),
                 self.blocks[i].join(","),
                 if self.twins[i].1 > 1 { format!("{:08x}x{}", self.twins[i].0, self.twins[i].1) } else { String::new() },
-                self.contract.get(&f.at).map(|v| v.join(",")).unwrap_or_default()
+                self.contract.get(&f.at).map(|v| v.join(",")).unwrap_or_default(),
+                self.shape.get(&f.at).map(String::as_str).unwrap_or_default()
             );
         }
         s
