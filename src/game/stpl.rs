@@ -802,6 +802,136 @@ fn check_hash_resize(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// A scalar deleting destructor (ECX this, the flags on the stack; `vt`
+/// the site's at +9, `file` at +0x48): the vtable written, the link at +4
+/// unlinked; flag 1, this freed (SMemFree, line -1). EAX this.
+pub fn link_dtor_free(this: u32, flags: u32, vt: u32, file: u32, edx_in: u32, mut storm: impl FnMut(Mem) -> u32) -> (u32, u32) {
+    wr(this, vt);
+    let (_, edx) = unlink(this + 4, edx_in);
+    if flags & 1 != 0 {
+        storm(Mem::Free(this, file, 0xFFFF_FFFF, 0));
+    }
+    (this, edx)
+}
+
+fn link_dtor_free_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (this, flags, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    let (eax, edx) = link_dtor_free(this, flags, rd(at + 9), rd(at + 0x48), edx, |m| storm_mem(cpu, m));
+    eax as u64 | (edx as u64) << 32
+}
+
+/// The first site's original against ours, SMemFree a stand-in: objects
+/// (link at +4) in a list, one destroyed (linked or not), flags 0 to 3;
+/// the frees and the page compared, EAX.
+fn check_link_dtor_free(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::LINK_DTOR_FREE {
+        if rd(at + 0x4D) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its free isn't where the first's is"));
+        }
+    }
+    let at = sites::LINK_DTOR_FREE[0];
+    let (vt, file) = (rd(at + 9), rd(at + 0x48));
+    let _f = super::frees::ImportSeen::new(cpu, MEM_FREE, 16)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0012_2345_6789,
+        100_000,
+        |rng, base| {
+            let n = 1 + rng.next() % 8;
+            let objs = objects(rng, n);
+            build_list(base, 0x40, 4, &objs);
+            let this = base + objs[rng.next() as usize % objs.len()];
+            if rng.next() % 4 == 0 {
+                wr(this + 4, 0);
+            }
+            let flags = rng.next() % 4;
+            wr(base + 0x3C, flags);
+            vec![this, flags]
+        },
+        |cpu, base, args| {
+            super::frees::answers(&[0x5EE1]);
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_imports().into_iter().map(|(_, a)| vec![a[0].wrapping_sub(base), a[1], a[2], a[3]]).collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            let (eax, _) = link_dtor_free(args[0], rd(base + 0x3C), vt, file, 0, |m| {
+                if let Mem::Free(p, f, l, g) = m {
+                    ours.push(vec![p.wrapping_sub(base), f, l, g]);
+                }
+                0x5EE1
+            });
+            if ours == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+/// `TSFixedArray<T>::SetMax` of 4-byte elements (ECX `{+0 max, .., +8
+/// data}`, the max on the stack; `file` the site's at +0x1b): the max set;
+/// data or a max, the data reallocated (SMemReAlloc, line -2, flags 0).
+/// EAX the data.
+pub fn set_max4(this: u32, max: u32, file: u32, mut storm: impl FnMut(Mem) -> u32) -> u32 {
+    wr(this, max);
+    let data = rd(this + 8);
+    if data == 0 && max == 0 {
+        return 0;
+    }
+    let p = storm(Mem::Realloc(data, max.wrapping_mul(4), file, 0xFFFF_FFFE, 0));
+    wr(this + 8, p);
+    p
+}
+
+fn set_max4_h(c: &mut Call) -> u64 {
+    let file = rd(super::site() + 0x1B);
+    let (this, max, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = set_max4(this, max, file, |m| storm_mem(cpu, m));
+    eax as u64 | (edx as u64) << 32
+}
+
+/// The first site's original against ours, SMemReAlloc a stand-in
+/// (answering 0x300 into the page): data null or not, the max 0 to 9;
+/// the calls and the page compared, EAX.
+fn check_set_max4(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::SET_MAX4[0];
+    let file = rd(at + 0x1B);
+    let _r = super::frees::ImportSeen::new(cpu, MEM_REALLOC, 20)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    let r = |p: u32, base: u32| if p.wrapping_sub(base) < 0x1000 { p - base } else { p };
+    check_with(
+        cpu,
+        0x5EED_0013_2345_6789,
+        100_000,
+        |rng, base| {
+            wr(base + 0x40, rng.next() % 10);
+            wr(base + 0x48, if rng.next() % 2 == 0 { base + 0x200 } else { 0 });
+            let max = rng.next() % 10;
+            wr(base + 0x3C, max);
+            vec![base + 0x40, max]
+        },
+        |cpu, base, args| {
+            super::frees::answers(&[base + 0x300]);
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_imports().into_iter().map(|(_, a)| vec![r(a[0], base), a[1], a[2], a[3], a[4]]).collect::<Vec<_>>();
+            r(t, base)
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            let eax = set_max4(args[0], rd(base + 0x3C), file, |m| {
+                if let Mem::Realloc(p, n, f, l, g) = m {
+                    ours.push(vec![r(p, base), n, f, l, g]);
+                }
+                base + 0x300
+            });
+            if ours == *theirs.borrow() { r(eax, base) } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -2187,6 +2317,10 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSGrowableArray_ListsSetCount", sites::LISTS_SET_COUNT, &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x47, 0x04], 4, lists_set_count_h, check_lists_set_count));
     // sub esp, 0x14; push ebx; push ebp; push esi; lea eax, [esp+0x18]
     v.extend(family("TSHashTable_InternalResize", sites::HASH_RESIZE, &[0x83, 0xEC, 0x14, 0x53, 0x55, 0x56, 0x8D, 0x44, 0x24, 0x18], 4, hash_resize_h, check_hash_resize));
+    // push esi; push edi; mov edi, ecx; lea eax, [edi+4]; mov dword [edi], vt
+    v.extend(family("TSLink_DeletingDtor", sites::LINK_DTOR_FREE, &[0x56, 0x57, 0x8B, 0xF9, 0x8D, 0x47, 0x04, 0xC7, 0x07], 4, link_dtor_free_h, check_link_dtor_free));
+    // push esi; mov esi, ecx; mov eax, [esi+8]; test eax, eax
+    v.extend(family("TSFixedArray_SetMax4", sites::SET_MAX4, &[0x56, 0x8B, 0xF1, 0x8B, 0x46, 0x08, 0x85, 0xC0], 4, set_max4_h, check_set_max4));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
