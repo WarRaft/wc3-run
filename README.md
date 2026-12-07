@@ -1056,12 +1056,14 @@ Checked on every site on a made-up frame of 64 KB (frames go 22 KB below
 EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
-**Natives that are a chain of calls** (`src/game/native_calls.rs`, 227:
+**Natives that are a chain of calls** (`src/game/native_calls.rs`, 278:
 an argument's handle to its object, a method on it, the result's field
 ...): decoded by `tools/native_calls.py <game.dll> asm=<listing>` into
 `native_calls_sites.rs`, ops on EAX, ECX, EDX (`mov r, [esp+k]` the
 native's argument i, the stack's depth followed; immediates, globals,
-fields, `lea`; pushes; `call T` of the pushed; `test eax, eax; je ret`;
+fields, `lea`; pushes (EBX, ESI, EDI's before they're written: kept,
+popped before each `ret`); `call T` and `call r` of the pushed; `test eax,
+eax` and a `ret` on 0 (`je` to it, or `jne` past it);
 `jmp T` and `jmp r` tail calls given the native's own arguments, its
 count from the registration's signature, the bytes it pops T's). Ours
 calls the same functions with the same registers and arguments. Checked

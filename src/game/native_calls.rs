@@ -10,7 +10,8 @@ use super::native_calls_sites::SITES;
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
 
-/// An op (r, s: 0 EAX, 1 ECX, 2 EDX).
+/// An op (r, s: registers by number: EAX 0, ECX 1, EDX 2, EBX 3, ESI 6,
+/// EDI 7).
 #[derive(Clone, Copy, Debug)]
 pub enum Op {
     /// `mov r, [esp+k]`: the native's argument i.
@@ -37,6 +38,8 @@ pub enum Op {
     Tail(u32, u32),
     /// `jmp r`
     TailReg(u32),
+    /// `call r` of the last n pushed (the bytes it pops).
+    CallReg(u32, u32, u32),
     /// `ret`
     Ret,
 }
@@ -48,10 +51,11 @@ fn rd(a: u32) -> u32 {
     unsafe { mem::read_u32(a) }
 }
 
-/// The ops on the native's arguments, ECX and EDX as they came; `call(f,
-/// eax, ecx, edx, args)` a call (EAX, EDX back). (EAX, EDX) at the end.
-pub fn run(ops: &[Op], args: &[u32], ecx: u32, edx: u32, mut call: impl FnMut(u32, [u32; 3], &[u32]) -> (u32, u32)) -> (u32, u32) {
-    let mut r = [0, ecx, edx];
+/// The ops on the native's arguments, the registers as they came (EAX
+/// not known: 0); `call(f, registers, args)` a call (EAX, EDX back; EBX,
+/// ESI, EDI kept, ECX not known after). (EAX, EDX) at the end.
+pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32)) -> (u32, u32) {
+    let mut r = regs;
     let mut pushed: Vec<u32> = Vec::new();
     for op in ops {
         match *op {
@@ -63,10 +67,15 @@ pub fn run(ops: &[Op], args: &[u32], ecx: u32, edx: u32, mut call: impl FnMut(u3
             Op::Move(d, s) => r[d as usize] = r[s as usize],
             Op::Push(s) => pushed.push(r[s as usize]),
             Op::PushImm(c) => pushed.push(c),
-            Op::Call(f, n, _) => {
+            Op::Call(_, n, _) | Op::CallReg(_, n, _) => {
+                let f = match *op {
+                    Op::CallReg(s, ..) => r[s as usize],
+                    Op::Call(f, ..) => f,
+                    _ => unreachable!(),
+                };
                 let a: Vec<u32> = pushed.drain(pushed.len() - n as usize..).rev().collect();
                 let (eax, edx) = call(f, r, &a);
-                r = [eax, UNKNOWN, edx];
+                (r[0], r[1], r[2]) = (eax, UNKNOWN, edx);
             }
             Op::ZeroOut => {
                 if r[0] == 0 {
@@ -85,9 +94,9 @@ fn native_h(c: &mut Call) -> u64 {
     let Ok(k) = SITES.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
     let (_, n, _, ops) = SITES[k];
     let args: Vec<u32> = (0..n).map(|i| c.arg(i)).collect();
-    let (ebx, esi, edi) = (c.ebx, c.esi, c.edi);
+    let regs = [0, c.ecx, c.edx, c.ebx, 0, 0, c.esi, c.edi];
     let cpu = &mut *c.cpu;
-    let (eax, edx) = run(ops, &args, c.ecx, c.edx, |f, r, a| hook::call_regs_eax_edx(cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx, esi, edi }, a));
+    let (eax, edx) = run(ops, &args, regs, |f, r, a| hook::call_regs_eax_edx(cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
     eax as u64 | (edx as u64) << 32
 }
 
@@ -155,15 +164,29 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
         let mut zeroable = Vec::new();
         let mut k = 0;
         for (i, op) in ops.iter().enumerate() {
-            if matches!(op, Op::Call(..)) {
+            if matches!(op, Op::Call(..) | Op::CallReg(..)) {
                 if matches!(ops.get(i + 1), Some(Op::ZeroOut)) {
                     zeroable.push(k);
                 }
                 k += 1;
             }
         }
-        // The virtual one: given the native's arguments.
-        let v = stand(cpu, code, 0, n)?;
+        // The virtual one: a method called (its pop and arguments) or a tail
+        // jump's (the native's arguments, none popped).
+        let mut virt: Vec<(u32, u32)> = ops
+            .iter()
+            .filter_map(|o| match *o {
+                Op::CallReg(_, k, pop) => Some((pop, k)),
+                Op::TailReg(_) => Some((0, n)),
+                _ => None,
+            })
+            .collect();
+        virt.dedup();
+        if virt.len() > 1 {
+            return Err(format!("{at:#x}: methods of different pops"));
+        }
+        let (vpop, vn) = virt.first().copied().unwrap_or((0, n));
+        let v = stand(cpu, code, vpop, vn)?;
         let mut j = [0xE9, 0, 0, 0, 0];
         j[1..].copy_from_slice(&v.wrapping_sub(code + 5).to_le_bytes());
         unsafe { mem::write(code, &j) };
@@ -209,7 +232,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
             let t = hook::call_regs(cpu, at, hook::Regs32 { ecx, edx, ..Default::default() }, &args);
             let theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             CALLS.set(0);
-            let (o, _) = run(ops, &args, ecx, edx, |f, r, a| {
+            let (o, _) = run(ops, &args, [0, ecx, edx, 0, 0, 0, 0, 0], |f, r, a| {
                 let mut v = vec![f, r[1], r[2]];
                 v.extend_from_slice(a);
                 // A virtual call's stand-in notes the code page.

@@ -2,8 +2,8 @@
 """native_calls.py <game.dll> asm=<objdump listing>: Game.dll's JASS natives that are a chain of
 calls (an argument's handle to its object, a method on it ...), as
 src/game/native_calls_sites.rs: (address, pop, ops). Decoded from the
-DLL's code (EAX, ECX, EDX: registers 0, 1, 2; the stack's depth followed
-for `[esp+k]`):
+DLL's code (registers by their number: EAX 0, ECX 1, EDX 2, EBX 3, ESI 6,
+EDI 7; the stack's depth followed for `[esp+k]`):
 
   mov r, [esp+k]          Arg(r, i)        the native's argument i
   mov r, imm / xor r, r   Imm(r, c)
@@ -15,10 +15,13 @@ for `[esp+k]`):
   call T                  Call(T, n, pop)  n of the pushed its arguments,
                                            pop: 4n, or 0 when `add esp` after
   test eax, eax; je ret   ZeroOut          (a ret right there: EAX 0)
+  test eax, eax; jne on; [xor eax, eax;] ret; on:   ZeroOut too
   jmp T                   Tail(T, pop)     the native's own arguments too;
                                            pop T's (its first `ret`'s, from
                                            the listing): the native's too
   jmp r                   TailReg(r)
+  call r                  CallReg(r, n, pop)
+  push ebx/esi/edi        (not yet written: kept, popped before each ret)
   ret                     Ret
 
 The pushes all a call's (its pops or the caller's `add esp`); natives are
@@ -73,15 +76,17 @@ class No(Exception):
     pass
 
 
-REGS = {0: 'eax', 1: 'ecx', 2: 'edx'}
+REGS = {0: 'eax', 1: 'ecx', 2: 'edx', 3: 'ebx', 6: 'esi', 7: 'edi'}
 
 
 def parse(at, nargs):
     b = code(at, 200)
     k, depth, pushed, ops, saved = 0, 0, 0, [], []
     # What each register holds is known (EAX unknown at the start: a
-    # handler isn't given it; ECX unknown after a call).
-    known = {1, 2}
+    # handler isn't given it; ECX unknown after a call). EBX, ESI, EDI
+    # the caller's until written (a push of one then a save).
+    known = {1, 2, 3, 6, 7}
+    written = set()
 
     def need(r):
         if r not in known:
@@ -96,14 +101,17 @@ def parse(at, nargs):
                 raise No
             ops.append(('Arg', (m >> 3) & 7, off // 4))
             known.add((m >> 3) & 7)
+            written.add((m >> 3) & 7)
             k += 4
-        elif o in (0xB8, 0xB9, 0xBA):
+        elif 0xB8 <= o <= 0xBF and o - 0xB8 in REGS:
             ops.append(('Imm', o - 0xB8, struct.unpack_from('<I', b, k + 1)[0]))
             known.add(o - 0xB8)
+            written.add(o - 0xB8)
             k += 5
         elif o == 0x33 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS:
             ops.append(('Imm', m & 7, 0))
             known.add(m & 7)
+            written.add(m & 7)
             k += 2
         elif o == 0xA1:
             ops.append(('Global', 0, struct.unpack_from('<I', b, k + 1)[0]))
@@ -112,11 +120,18 @@ def parse(at, nargs):
         elif o == 0x8B and m >> 6 == 0 and m & 7 == 5 and (m >> 3) & 7 in REGS:
             ops.append(('Global', (m >> 3) & 7, struct.unpack_from('<I', b, k + 2)[0]))
             known.add((m >> 3) & 7)
+            written.add((m >> 3) & 7)
             k += 6
+        elif o in (0x53, 0x56, 0x57) and o - 0x50 not in written and not pushed:
+            # A callee-saved register kept: popped before each ret.
+            saved.append(o)
+            depth += 1
+            k += 1
         elif o == 0x8B and m >> 6 == 3 and (m >> 3) & 7 in REGS and m & 7 in REGS:
             need(m & 7)
             ops.append(('Move', (m >> 3) & 7, m & 7))
             known.add((m >> 3) & 7)
+            written.add((m >> 3) & 7)
             k += 2
         elif o in (0x8B, 0x8D) and m >> 6 in (0, 1, 2) and (m >> 3) & 7 in REGS and m & 7 in REGS:
             if m >> 6 == 0:
@@ -128,20 +143,18 @@ def parse(at, nargs):
             need(m & 7)
             ops.append(('Field' if o == 0x8B else 'Lea', (m >> 3) & 7, m & 7, off))
             known.add((m >> 3) & 7)
+            written.add((m >> 3) & 7)
             k += ln
         elif o == 0x83 and m >> 3 == 0x18 and m & 7 in REGS:  # add r, imm8
             need(m & 7)
             ops.append(('Lea', m & 7, m & 7, struct.unpack_from('<b', b, k + 2)[0] & 0xFFFFFFFF))
+            written.add(m & 7)
             k += 3
-        elif o in (0x50, 0x51, 0x52):
+        elif o - 0x50 in REGS and 0x50 <= o <= 0x57:
             need(o - 0x50)
             ops.append(('Push', o - 0x50))
             depth += 1
             pushed += 1
-            k += 1
-        elif o in (0x56, 0x57) and not ops:
-            saved.append(o)
-            depth += 1
             k += 1
         elif o == 0x6A:
             ops.append(('PushImm', struct.unpack_from('<b', b, k + 1)[0] & 0xFFFFFFFF))
@@ -166,8 +179,37 @@ def parse(at, nargs):
             ops.append(('Call', t, pushed, pop))
             known.discard(1)
             known.update((0, 2))
+            written.update((0, 1, 2))
             depth -= pushed
             pushed = 0
+        elif o == 0xFF and m >> 6 == 3 and (m >> 3) & 7 == 2 and m & 7 in REGS:
+            # call r: a method; pop as `call T`'s.
+            need(m & 7)
+            r = m & 7
+            k += 2
+            pop = 4 * pushed
+            if b[k:k + 2] == b'\x83\xC4':
+                if b[k + 2] != 4 * pushed:
+                    raise No
+                k += 3
+                pop = 0
+            ops.append(('CallReg', r, pushed, pop))
+            known.discard(1)
+            known.update((0, 2))
+            written.update((0, 1, 2))
+            depth -= pushed
+            pushed = 0
+        elif o == 0x85 and m == 0xC0 and b[k + 2] == 0x75 and 0 in known and not pushed:
+            # test eax, eax; jne on; [xor eax, eax;] ret; on: (the same)
+            on = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
+            fall = k + 4
+            if b[fall:fall + 2] == b'\x33\xC0':
+                fall += 2
+            end = bytes(reversed(saved)) + b'\xC3'
+            if b[fall:fall + len(end)] != end or on < fall + len(end):
+                raise No
+            ops.append(('ZeroOut',))
+            k = on
         elif o == 0x85 and m == 0xC0 and b[k + 2] == 0x74 and 0 in known:
             to = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
             if b[to:to + len(saved) + 1] != bytes(reversed(saved)) + b'\xC3' or pushed:
