@@ -356,6 +356,56 @@ fn hash_init_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// Storm's SStrHashHT, SStrCmpI and SStrCmp through Game.dll's imports.
+const STR_HASH: u32 = 0x6F6E_B630;
+const STR_CMP_I: u32 = 0x6F6E_B5E2;
+const STR_CMP: u32 = 0x6F6E_B68A;
+
+/// `TSHashTable::Ptr` by a name (ECX the table, the name on the stack):
+/// its hash Storm's (SStrHashHT), along the bucket's chain the first node
+/// of that hash at +0 whose name (+0x14) is the same but for case
+/// (SStrCmpI, at most 0x7fffffff; some copies SStrCmp: case too). An
+/// empty table (mask -1): 0, no hash. `cmp_i` the compare (a name, the
+/// name): 0 the same. EAX the node or 0.
+pub fn hash_find_name(this: u32, name: u32, hash: impl FnOnce(u32) -> u32, mut cmp_i: impl FnMut(u32, u32) -> u32) -> u32 {
+    if rd(this + 0x24) == 0xFFFF_FFFF {
+        return 0;
+    }
+    let h = hash(name);
+    let v = rd(rd(this + 0x1C).wrapping_add((h & rd(this + 0x24)).wrapping_mul(12)).wrapping_add(8));
+    let mut node = if v as i32 > 0 { v } else { 0 };
+    while node as i32 > 0 {
+        if rd(node) == h && cmp_i(rd(node + 0x14), name) == 0 {
+            return node;
+        }
+        let bucket = rd(this + 0x1C).wrapping_add((h & rd(this + 0x24)).wrapping_mul(12));
+        node = rd(rd(bucket).wrapping_add(node).wrapping_add(4));
+    }
+    0
+}
+
+fn hash_find_name_with(c: &mut Call, fold: bool) -> u64 {
+    let (this, name, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = hash_find_name(this, name, super::strings::storm_hash_at, |a, b| {
+        if a == 0 || b == 0 {
+            // Storm's error (SErrSetLastError): the original's.
+            cpu.call(if fold { STR_CMP_I } else { STR_CMP }, &[a, b, 0x7FFF_FFFF])
+        } else {
+            crate::win::msvcr80::cmp_at(a, b, 0x7FFF_FFFF, fold) as u32
+        }
+    });
+    eax as u64 | (edx as u64) << 32
+}
+
+fn hash_find_name_h(c: &mut Call) -> u64 {
+    hash_find_name_with(c, true)
+}
+
+fn hash_find_name_case_h(c: &mut Call) -> u64 {
+    hash_find_name_with(c, false)
+}
+
 /// `TSHashTable::Ptr` (this, hash[, &key]): a table `{.., +0x1c buckets,
 /// +0x24 mask}` (mask -1: empty), each bucket 12 bytes `{link offset, ..,
 /// head}`; along the bucket's chain (a node's next at its link + 4, the
@@ -1350,6 +1400,68 @@ fn check_hash_at(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64, hoff: u32, 
     )
 }
 
+/// Every site's calls (SStrHashHT at +0x17, SStrCmpI (or SStrCmp) at
+/// +0x4e, the imports'); the first's original against ours (Storm's own hash and
+/// compare: replacements aren't in yet) on tables of 8 buckets, nodes
+/// named among a few names that differ by case or not at all, their hash
+/// the name's or not, chains only forward; the name looked for one of them
+/// or another.
+fn check_hash_find_name(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash_find_name_at(cpu, sites::HASH_FIND_NAME, true)
+}
+
+fn check_hash_find_name_case(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash_find_name_at(cpu, sites::HASH_FIND_NAME_CASE, false)
+}
+
+fn check_hash_find_name_at(cpu: &mut dyn Cpu, sites: &[u32], fold: bool) -> Result<usize, String> {
+    for &at in sites {
+        let call = |k: u32| (rd(at + k) as u8 == 0xE8).then(|| (at + k + 5).wrapping_add(rd(at + k + 1)));
+        if call(0x17) != Some(STR_HASH) || call(0x4E) != Some(if fold { STR_CMP_I } else { STR_CMP }) {
+            return Err(format!("{at:#x}: not Storm's hash and compare"));
+        }
+    }
+    let at = sites[0];
+    const NAMES: [&[u8]; 6] = [b"Unit", b"UNIT", b"unit2", b"A/b", b"a\\B", b""];
+    check_with(
+        cpu,
+        0x5EED_000A_2345_6789,
+        100_000,
+        |rng, base| {
+            // The names at 0x380.. (8 bytes each), 0x3e0 a name not among the nodes'.
+            for (k, n) in NAMES.iter().enumerate() {
+                let p = base + 0x380 + 8 * k as u32;
+                unsafe { mem::write(p, n) };
+                unsafe { mem::write(p + n.len() as u32, &[0]) };
+            }
+            unsafe { mem::write(base + 0x3E0, b"other\0") };
+            let mask = [0xFFFF_FFFF, 0, 1, 3, 7, 7][rng.next() as usize % 6];
+            wr(base + 0x1C, base + 0x40);
+            wr(base + 0x24, mask);
+            let off = 4 * (rng.next() % 4);
+            for k in 0..8u32 {
+                let node = base + 0x100 + 0x20 * k;
+                let n = rng.next() % 6;
+                let name = base + 0x380 + 8 * n;
+                wr(node + 0x14, name);
+                wr(node, if rng.next() % 4 == 0 { rng.next() % 8 } else { super::strings::storm_hash(NAMES[n as usize]) });
+                let next = if k < 7 && rng.next() % 3 != 0 { base + 0x100 + 0x20 * (k + 1 + rng.next() % (7 - k)) } else { [0, 0x8000_0000, !(base + 0x40)][rng.next() as usize % 3] };
+                wr(node + off + 4, next);
+            }
+            for b in 0..8u32 {
+                let bucket = base + 0x40 + 12 * b;
+                wr(bucket, off);
+                let head = if rng.next() % 4 != 0 { base + 0x100 + 0x20 * (rng.next() % 8) } else { [0, 0x8000_0000, !(base + 0x40)][rng.next() as usize % 3] };
+                wr(bucket + 8, head);
+            }
+            let key = if rng.next() % 7 == 0 { base + 0x3E0 } else { base + 0x380 + 8 * (rng.next() % 6) };
+            vec![base, key]
+        },
+        |cpu, _, args| hook::call_fast(cpu, at, args[0], 0, &[args[1]]),
+        |_, args| hash_find_name(args[0], args[1], super::strings::storm_hash_at, |a, b| crate::win::msvcr80::cmp_at(a, b, 0x7FFF_FFFF, fold) as u32),
+    )
+}
+
 fn check_hash_find(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_hash(cpu, sites::HASH_FIND[0], false, 0x5EED_0008_2345_6789)
 }
@@ -1380,7 +1492,6 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSList_UnlinkAll", sites::UNLINK_ALL, &[0x56, 0x57, 0x8B, 0x51, 0x08], 0, unlink_all_h, check_unlink_all));
     // push esi; push edi; mov eax, [ecx+8]
     v.extend(family("TSList_UnlinkAll0", sites::UNLINK_ALL_0, &[0x56, 0x57, 0x8B, 0x41, 0x08], 0, unlink_all_0_h, check_unlink_all_0));
-    // push esi; mov esi, ecx; call (an UnlinkAll's copy: the sites checked)
     // push esi; push edi; mov edi, ecx; call (an UnlinkAll's copy)
     v.extend(family("TSList_Delete", sites::LIST_DELETE, &[0x56, 0x57, 0x8B, 0xF9, 0xE8], 4, list_delete_h, check_list_delete));
     // push ebp; push edi; mov edi, ecx; xor ebp, ebp
@@ -1389,6 +1500,10 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSHashTable_MonitorFullness", sites::HASH_MONITOR, &[0x81, 0x79, 0x24, 0xFF, 0x1F, 0x00, 0x00], 4, hash_monitor_h, check_hash_monitor));
     // push ebx; push ebp; push esi; push edi; mov edi, ecx; push 4
     v.extend(family("TSHashTable_InitBuckets", sites::HASH_INIT, &[0x53, 0x55, 0x56, 0x57, 0x8B, 0xF9, 0x6A, 0x04], 0, hash_init_h, check_hash_init));
+    // push esi; mov esi, ecx; call (an UnlinkAll's copy: the sites checked)
+    // push edi; mov edi, ecx; cmp dword [edi+0x24], -1
+    v.extend(family("TSHashTable_PtrName", sites::HASH_FIND_NAME, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_h, check_hash_find_name));
+    v.extend(family("TSHashTable_PtrNameCase", sites::HASH_FIND_NAME_CASE, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_case_h, check_hash_find_name_case));
     v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]

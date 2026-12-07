@@ -889,6 +889,7 @@ replaced function being run. In now (3398 sites):
 | TSHashTable_Ptr | 28 | a hash table's node of a hash, along its bucket's chain |
 | TSHashTable_PtrKey | 20 | the same, of a hash and a key (+0x14) |
 | TSHashTable_PtrKey4 | 5 | the same, the hash at +4, the key at +0x18 |
+| TSHashTable_PtrName / PtrNameCase | 34 / 18 | the same, by a name: its hash Storm's (SStrHashHT: ours), the node's name at +0x14 compared (SStrCmpI / SStrCmp: ours, a null pointer the original's); the sites whose calls go to those imports (`twins.py`'s `=<address>@<offset>`) |
 | Pow2Capped8 / 10 / 12 / 16 / 21 / 32 / 64 | 81 / 12 / 16 / 25 / 167 / 30 / 108 | a size's highest power of two, capped (the cap also written at +0xc) |
 | Pow2Capped8NoWrite / 64NoWrite | 24 / 13 | the same, the cap not written |
 
