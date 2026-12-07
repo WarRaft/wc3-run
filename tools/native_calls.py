@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""native_calls.py <game.dll> asm=<objdump listing>: Game.dll's JASS natives that are a chain of
+calls (an argument's handle to its object, a method on it ...), as
+src/game/native_calls_sites.rs: (address, pop, ops). Decoded from the
+DLL's code (EAX, ECX, EDX: registers 0, 1, 2; the stack's depth followed
+for `[esp+k]`):
+
+  mov r, [esp+k]          Arg(r, i)        the native's argument i
+  mov r, imm / xor r, r   Imm(r, c)
+  mov r, [g]              Global(r, g)
+  mov r, [s+o]            Field(r, s, o)
+  mov r, s                Move(r, s)
+  lea r, [s+o] / add r,o  Lea(r, s, o)
+  push r / push imm       Push(r) / PushImm(c)
+  call T                  Call(T, n, pop)  n of the pushed its arguments,
+                                           pop: 4n, or 0 when `add esp` after
+  test eax, eax; je ret   ZeroOut          (a ret right there: EAX 0)
+  jmp T                   Tail(T, pop)     the native's own arguments too;
+                                           pop T's (its first `ret`'s, from
+                                           the listing): the native's too
+  jmp r                   TailReg(r)
+  ret                     Ret
+
+The pushes all a call's (its pops or the caller's `add esp`); natives are
+cdecl (`ret`); the native's argument count from its registration's
+signature. Not replaced by other families, contract clean but for its
+tail jumps (they're ours: `contract.rs`'s TAILS)."""
+import os, re, struct, sys
+d = open(sys.argv[1], 'rb').read()
+pe = struct.unpack_from('<I', d, 0x3c)[0]
+n = struct.unpack_from('<H', d, pe + 6)[0]
+opt = struct.unpack_from('<H', d, pe + 20)[0]
+base = struct.unpack_from('<I', d, pe + 52)[0]
+secs = [struct.unpack_from('<IIII', d, pe + 24 + opt + 40 * i + 8) for i in range(n)]
+
+
+def code(at, k):
+    a = at - base
+    for vs, va, rs, raw in secs:
+        if va <= a < va + vs:
+            return d[raw + a - va: raw + a - va + k]
+
+
+def cstr(va):
+    b = code(va, 256)
+    return b[:b.index(0)].decode('latin1') if b and 0 in b else None
+
+
+# The registrations: push sig; mov edx, name; mov ecx, func; call register.
+sigs = {}
+for vs, va, rs, raw in secs:
+    blob = d[raw:raw + rs]
+    for m in re.finditer(rb'\x68(....)\xBA(....)\xB9(....)\xE8', blob, re.S):
+        sig, name, func = struct.unpack('<III', m.group(1) + m.group(2) + m.group(3))
+        s, nm = cstr(sig), cstr(name)
+        if s and nm and s.startswith('('):
+            sigs.setdefault(func, (nm, s))
+
+
+def argc(sig):
+    inner = sig[1:sig.index(')')]
+    k, n = 0, 0
+    while k < len(inner):
+        if inner[k] == 'H':
+            k = inner.index(';', k) + 1
+        else:
+            k += 1
+        n += 1
+    return n
+
+
+class No(Exception):
+    pass
+
+
+REGS = {0: 'eax', 1: 'ecx', 2: 'edx'}
+
+
+def parse(at, nargs):
+    b = code(at, 200)
+    k, depth, pushed, ops, saved = 0, 0, 0, [], []
+    # What each register holds is known (EAX unknown at the start: a
+    # handler isn't given it; ECX unknown after a call).
+    known = {1, 2}
+
+    def need(r):
+        if r not in known:
+            raise No
+    # A push esi/edi kept (popped before each ret): depth only.
+    while k < 190:
+        o = b[k]
+        m = b[k + 1]
+        if o == 0x8B and m >> 6 == 1 and m & 7 == 4 and b[k + 2] == 0x24 and (m >> 3) & 7 in REGS:
+            off = b[k + 3] - 4 - 4 * depth
+            if off < 0 or off % 4 or off // 4 >= nargs:
+                raise No
+            ops.append(('Arg', (m >> 3) & 7, off // 4))
+            known.add((m >> 3) & 7)
+            k += 4
+        elif o in (0xB8, 0xB9, 0xBA):
+            ops.append(('Imm', o - 0xB8, struct.unpack_from('<I', b, k + 1)[0]))
+            known.add(o - 0xB8)
+            k += 5
+        elif o == 0x33 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS:
+            ops.append(('Imm', m & 7, 0))
+            known.add(m & 7)
+            k += 2
+        elif o == 0xA1:
+            ops.append(('Global', 0, struct.unpack_from('<I', b, k + 1)[0]))
+            known.add(0)
+            k += 5
+        elif o == 0x8B and m >> 6 == 0 and m & 7 == 5 and (m >> 3) & 7 in REGS:
+            ops.append(('Global', (m >> 3) & 7, struct.unpack_from('<I', b, k + 2)[0]))
+            known.add((m >> 3) & 7)
+            k += 6
+        elif o == 0x8B and m >> 6 == 3 and (m >> 3) & 7 in REGS and m & 7 in REGS:
+            need(m & 7)
+            ops.append(('Move', (m >> 3) & 7, m & 7))
+            known.add((m >> 3) & 7)
+            k += 2
+        elif o in (0x8B, 0x8D) and m >> 6 in (0, 1, 2) and (m >> 3) & 7 in REGS and m & 7 in REGS:
+            if m >> 6 == 0:
+                off, ln = 0, 2
+            elif m >> 6 == 1:
+                off, ln = struct.unpack_from('<b', b, k + 2)[0] & 0xFFFFFFFF, 3
+            else:
+                off, ln = struct.unpack_from('<I', b, k + 2)[0], 6
+            need(m & 7)
+            ops.append(('Field' if o == 0x8B else 'Lea', (m >> 3) & 7, m & 7, off))
+            known.add((m >> 3) & 7)
+            k += ln
+        elif o == 0x83 and m >> 3 == 0x18 and m & 7 in REGS:  # add r, imm8
+            need(m & 7)
+            ops.append(('Lea', m & 7, m & 7, struct.unpack_from('<b', b, k + 2)[0] & 0xFFFFFFFF))
+            k += 3
+        elif o in (0x50, 0x51, 0x52):
+            need(o - 0x50)
+            ops.append(('Push', o - 0x50))
+            depth += 1
+            pushed += 1
+            k += 1
+        elif o in (0x56, 0x57) and not ops:
+            saved.append(o)
+            depth += 1
+            k += 1
+        elif o == 0x6A:
+            ops.append(('PushImm', struct.unpack_from('<b', b, k + 1)[0] & 0xFFFFFFFF))
+            depth += 1
+            pushed += 1
+            k += 2
+        elif o == 0x68:
+            ops.append(('PushImm', struct.unpack_from('<I', b, k + 1)[0]))
+            depth += 1
+            pushed += 1
+            k += 5
+        elif o == 0xE8:
+            t = (at + k + 5 + struct.unpack_from('<i', b, k + 1)[0]) & 0xFFFFFFFF
+            k += 5
+            pop = 4 * pushed
+            # cdecl: add esp, 4n right after
+            if b[k:k + 2] == b'\x83\xC4':
+                if b[k + 2] != 4 * pushed:
+                    raise No
+                k += 3
+                pop = 0
+            ops.append(('Call', t, pushed, pop))
+            known.discard(1)
+            known.update((0, 2))
+            depth -= pushed
+            pushed = 0
+        elif o == 0x85 and m == 0xC0 and b[k + 2] == 0x74 and 0 in known:
+            to = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
+            if b[to:to + len(saved) + 1] != bytes(reversed(saved)) + b'\xC3' or pushed:
+                raise No
+            ops.append(('ZeroOut',))
+            k += 4
+        elif o == 0xE9:
+            if pushed or saved:
+                raise No
+            t = (at + k + 5 + struct.unpack_from('<i', b, k + 1)[0]) & 0xFFFFFFFF
+            p = pops(t)
+            if p is None:
+                raise No
+            ops.append(('Tail', t, p))
+            return ops, k + 5
+        elif o == 0xFF and m >> 6 == 3 and (m >> 3) & 7 == 4 and m & 7 in REGS:
+            if pushed or saved:
+                raise No
+            need(m & 7)
+            ops.append(('TailReg', m & 7))
+            return ops, k + 2
+        elif b[k:k + len(saved) + 1] == bytes(reversed(saved)) + b'\xC3':
+            if pushed:
+                raise No
+            need(0)
+            ops.append(('Ret',))
+            return ops, k + len(saved) + 1
+        else:
+            raise No
+    raise No
+
+
+# Each function's first `ret` in the listing: its pop.
+asm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('asm=')]
+if not asm:
+    sys.exit('native_calls.py <game.dll> asm=<objdump listing>')
+lines = {}
+order = []
+for l in open(asm[0]):
+    m = re.match(r'^([0-9a-f]{8}):\s+\t(.*)', l)
+    if m:
+        a = int(m.group(1), 16)
+        lines[a] = m.group(2)
+        order.append(a)
+index = {a: i for i, a in enumerate(order)}
+
+
+def pops(t):
+    i = index.get(t)
+    if i is None:
+        return None
+    for a in order[i:i + 4000]:
+        x = lines[a]
+        if x.startswith('ret'):
+            m = re.search(r'\$0x([0-9a-f]+)', x)
+            return int(m.group(1), 16) if m else 0
+        if x.startswith('jmp') and '*' in x:
+            return None
+    return None
+
+
+here = os.path.dirname(os.path.abspath(__file__))
+fn = {}
+for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')):
+    if l.startswith('#'):
+        continue
+    r = l.rstrip('\n').split('\t')
+    fn[int(r[0], 16)] = r
+out = []
+for at, (name, sig) in sorted(sigs.items()):
+    r = fn.get(at)
+    if r is None or 'replaced' in r[13]:
+        continue
+    if r[17] not in ('', 'EXIT'):
+        continue
+    try:
+        ops, k = parse(at, argc(sig))
+    except (No, IndexError, struct.error):
+        continue
+    # Something besides moving arguments: a call at least.
+    if not any(o[0] in ('Call', 'Tail', 'TailReg') for o in ops):
+        continue
+    out.append((at, name, argc(sig), ops))
+print("//! The natives of `native_calls.rs`: (address, its argument count, the")
+print("//! bytes it pops (a tail call's), the ops), read from the DLL's code by")
+print("//! `tools/native_calls.py <game.dll> asm=<listing>`.")
+print()
+print("use super::native_calls::Op::{self, *};")
+print()
+print("pub const SITES: &[(u32, u32, u16, &[Op])] = &[")
+for at, name, nargs, ops in out:
+    pop = ops[-1][2] if ops[-1][0] == 'Tail' else 0
+    def f(o):
+        return o[0] + ('(' + ', '.join(f'0x{x:X}' for x in o[1:]) + ')' if len(o) > 1 else '')
+    print(f"    // {name}")
+    print(f"    (0x{at:08X}, {nargs}, {pop}, &[{', '.join(f(o) for o in ops)}]),")
+print("];")
+print(len(out), file=sys.stderr)

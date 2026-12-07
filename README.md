@@ -1050,10 +1050,29 @@ asm=<objdump listing>` into `unwind_sites.rs`; nothing may branch into
 the 5 bytes our jump takes but the start). Ours reads the frame through
 the caller's EBP and calls T. The contract analysis follows a `jmp` into
 T's body (its ENTRY and EXIT problems T's): for the replacements that
-make that tail jump themselves (`contract.rs`'s `TAILS`) it's a call.
+make that tail jump themselves (`contract.rs`'s `TAILS`) it's a call
+(the natives' too).
 Checked on every site on a made-up frame of 64 KB (frames go 22 KB below
 EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
+
+**Natives that are a chain of calls** (`src/game/native_calls.rs`, 227:
+an argument's handle to its object, a method on it, the result's field
+...): decoded by `tools/native_calls.py <game.dll> asm=<listing>` into
+`native_calls_sites.rs`, ops on EAX, ECX, EDX (`mov r, [esp+k]` the
+native's argument i, the stack's depth followed; immediates, globals,
+fields, `lea`; pushes; `call T` of the pushed; `test eax, eax; je ret`;
+`jmp T` and `jmp r` tail calls given the native's own arguments, its
+count from the registration's signature, the bytes it pops T's). Ours
+calls the same functions with the same registers and arguments. Checked
+on every native with every function it calls a stand-in popping what that
+one pops, answering an object (every word of it its vtable, every word of
+that a stand-in's code: a virtual tail jump reaches one) or 0 (one call
+at a time, of those a 0 is looked at after); the arguments words of the
+object, the globals read the object for the while; the calls (ECX after a
+call not compared: the callee's, never read) and EAX compared. Not
+shadowed (`NOT_PURE`); their tail jumps are ours (`contract.rs`'s
+`TAILS`).
 
 **Calls back into the guest nest**: a replacement calling a guest
 function that calls a replaced one ... is one host frame of about 1.7 KB

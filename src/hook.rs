@@ -384,6 +384,12 @@ thread_local! {
     static LAST_EDX: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
+/// [`call_regs_eax`], with what the function left in EDX: (EAX, EDX).
+pub fn call_regs_eax_edx(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> (u32, u32) {
+    let eax = call_stub(cpu, func, eax, r, args);
+    (eax, LAST_EDX.get())
+}
+
 /// [`call_regs`], with what the function left in EDX: (EAX, EDX).
 pub fn call_regs_edx(cpu: &mut dyn Cpu, func: u32, r: Regs32, args: &[u32]) -> (u32, u32) {
     let eax = call_stub(cpu, func, 0, r, args);
