@@ -57,10 +57,11 @@ pub fn run(kind: u8, a: u32, b: u32, this: u32, arg: impl Fn(u32) -> u32) -> u32
             wr(a, v);
             v
         }
-        _ => {
+        11 => {
             wr(a, b);
             0
         }
+        _ => 0,
     }
 }
 
@@ -76,7 +77,7 @@ fn tiny_h(c: &mut Call) -> u64 {
 /// words), the words at this + b and EAX compared.
 fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
     let sites: Vec<_> = SITES.iter().filter(|s| s.1 == kind).collect();
-    let span = if kind >= 6 { 8 } else { sites.iter().map(|s| s.3).max().unwrap_or(0) + 8 };
+    let span = if kind >= 6 && kind <= 11 { 8 } else { sites.iter().map(|s| s.3).max().unwrap_or(0) + 8 };
     let size = (span + 0xFFF) & !0xFFF;
     let page = mem::map(0, 2 * size, false).map_err(|e| e.to_string())?;
     let (pa, pb) = (page, page + size);
@@ -89,7 +90,7 @@ fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
     };
     let mut r = Ok(sites.len());
     for &&(at, _, a, b, _) in &sites {
-        if kind >= 6 {
+        if (6..=11).contains(&kind) {
             // A global: the original, then ours, from the same word (kept,
             // put back after); for 9 the word stored to a page.
             let keep = rd(a);
@@ -121,8 +122,8 @@ fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
         let t = hook::call_fast(cpu, at, pa, 0, &[arg, arg, arg]);
         let o = run(kind, a, b, pb, |_| arg);
         let o = if kind == 5 { o - pb + pa } else { o };
-        // A store's EAX is the caller's: not compared.
-        let eax_same = matches!(kind, 1 | 2) || t == o;
+        // A store's EAX is the caller's (and nothing's): not compared.
+        let eax_same = matches!(kind, 1 | 2 | 12) || t == o;
         if !eax_same || rd(pa + b) != rd(pb + b) {
             r = Err(format!("{at:#x}: EAX the original {t:#x}, ours {o:#x}; the word the original {:#x}, ours {:#x}", rd(pa + b), rd(pb + b)));
             break;
@@ -168,6 +169,12 @@ fn check10(cpu: &mut dyn Cpu) -> Result<usize, String> {
 fn check11(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check(cpu, 11)
 }
+fn check12(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 12)
+}
+fn check13(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check(cpu, 13)
+}
 
 pub fn all() -> Vec<Replacement> {
     SITES
@@ -185,7 +192,10 @@ pub fn all() -> Vec<Replacement> {
                 8 => ("Tiny_SetGlobal", &[0x89, 0x0D], check8),
                 9 => ("Tiny_GlobalOut", &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x0D], check9),
                 10 => ("Tiny_GlobalAnd", &[0xA1], check10),
-                _ => ("Tiny_SetGlobalConst", &[0xC7, 0x05], check11),
+                11 => ("Tiny_SetGlobalConst", &[0xC7, 0x05], check11),
+                12 if pop == 0 => ("Tiny_Nothing", &[0xC3], check12),
+                12 => ("Tiny_Nothing", &[0xC2], check12),
+                _ => ("Tiny_Zero", &[0x33, 0xC0], check13),
             };
             Replacement { name, at, starts, pop, handler: tiny_h, check: Some(check), eax: false }
         })

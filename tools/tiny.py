@@ -14,6 +14,8 @@ clean), their numbers read from the DLL's code, as src/game/tiny_sites.rs:
   9 `mov eax, [esp+4]; mov ecx, [a]; mov [eax], ecx; ret 4`
  10 `mov eax, [a]; and eax, b; mov [a], eax; ret`
  11 `mov dword [a], b; ret`
+ 12 `ret [pop]` (nothing), 13 `xor eax, eax; ret [pop]`: shorter than
+    the 5 bytes of the jump, so only with int3 padding after them
 Pure leaves, and leaves (globals) for 0 and 6 on."""
 import os, struct, sys
 d = open(sys.argv[1], 'rb').read()
@@ -38,6 +40,13 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
     leaf = r[2] == 'leaf'
     at, shape, b = int(r[0], 16), r[18], code(int(r[0], 16), 16)
     u = lambda k: struct.unpack_from('<I', b, k)[0]
+    pad = lambda k: all(x == 0xCC for x in code(at, 5)[k:5])
+    if shape in ('ret', 'ret #', 'xor eax,eax;ret', 'xor eax,eax;ret #'):
+        k = {'ret': 1, 'ret #': 3, 'xor eax,eax;ret': 3, 'xor eax,eax;ret #': 5}[shape]
+        p = struct.unpack_from('<H', b, k - 2)[0] if shape.endswith('#') else 0
+        if pad(k):
+            out.append((at, 13 if shape.startswith('xor') else 12, 0, 0, p))
+        continue
     if leaf and shape not in ('mov eax,#;ret', 'mov eax,#;ret #') and not shape.startswith(('mov eax,[#]', 'mov [#]', 'mov dword ptr [#]', 'mov eax,[esp+#];mov ecx,[#]')):
         continue
     if shape == 'mov eax,[#];ret' and b[0] == 0xA1 and b[5] == 0xC3:

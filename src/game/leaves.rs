@@ -491,7 +491,9 @@ leaf!(check_ends_equal, 0x6F2C_8400, 0x5EED_2007, Conv::This, 0, |rng, base| {
 
 leaf!(check_fourcc_of, 0x6F4C_3F50, 0x5EED_2008, Conv::Fast, 1, |rng, base| {
     for i in 0..6 {
-        wb(base + 0x80 + i, if rng.next() % 4 == 0 { 0 } else { rng.next() });
+        // Text's bytes (a random byte's id could look like a pointer into
+        // the check's pages, moved back when compared).
+        wb(base + 0x80 + i, if rng.next() % 4 == 0 { 0 } else { 0x20 + rng.next() % 0x5F });
     }
     [0x80, 0, 0]
 }, |_, a| fourcc_of(a[0], 0).0);

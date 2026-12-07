@@ -35,6 +35,14 @@ pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
         }
         // A return or a jump among them: the function ends (or leaves)
         // before 5 bytes, and the jump back would land past its end.
+        // Unless only int3 padding follows (a tiny function: `ret`, `xor
+        // eax, eax; ret`): it moved whole, the jump back never reached.
+        let end = len + i.len() as u32;
+        if i.flow_control() == FlowControl::Return && end < 5 && code[end as usize..5].iter().all(|&b| b == 0xCC) {
+            moved.push(i);
+            len = 5;
+            break;
+        }
         if matches!(i.flow_control(), FlowControl::Return | FlowControl::UnconditionalBranch | FlowControl::IndirectBranch) && len + (i.len() as u32) < 5 {
             return Err(io::Error::other(format!("{addr:#x}: leaves within its first 5 bytes")));
         }

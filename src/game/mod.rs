@@ -166,6 +166,16 @@ fn all() -> Vec<Replacement> {
     v.extend(object_fields::all());
     v.extend(chains::all());
     v.extend(tiny::all());
+    // One per address: the first (a family's generated sites may hold one
+    // an earlier replaces).
+    let mut seen = std::collections::HashSet::new();
+    v.retain(|r| {
+        let first = seen.insert(r.at);
+        if !first {
+            log::debug!("{:#x}: {} too, left to the first", r.at, r.name);
+        }
+        first
+    });
     v
 }
 
