@@ -527,7 +527,8 @@ leaf!(check_set_1f4, 0x6F61_1590, 0x5EED_2013, Conv::This, 1, |rng, base| {
 }, |b, a| set_mark(b, rd(a[0]), 0x1F4, 0x23C, false));
 leaf!(check_set_28c, 0x6F62_43B0, 0x5EED_2014, Conv::This, 0, |rng, base| [same_or(rng, base, 0x28C), 0, 0], |b, a| set_mark(b, a[0], 0x28C, 0x168, false));
 leaf!(check_set_170, 0x6F62_3F60, 0x5EED_2015, Conv::This, 0, |rng, base| [same_or(rng, base, 0x170), 0, 0], |b, a| set_mark(b, a[0], 0x170, 0x168, false));
-leaf!(check_set_21c, 0x6F61_1390, 0x5EED_2016, Conv::This, 0, |rng, _| [rng.next(), 0, 0], |b, a| set_mark(b, a[0], 0x21C, 0x224, true));
+// Not a pointer into the page (the copies' words would be moved).
+leaf!(check_set_21c, 0x6F61_1390, 0x5EED_2016, Conv::This, 0, |rng, base| [away(rng.next(), base), 0, 0], |b, a| set_mark(b, a[0], 0x21C, 0x224, true));
 // The bits below 0x1000000: or-ed into a random word, never its
 // complement a pointer into the copies.
 leaf!(check_or_284, 0x6F2F_3220, 0x5EED_2017, Conv::This, 0, |rng, _| [rng.next() & 0xFFFF, 0, 0], |b, a| {

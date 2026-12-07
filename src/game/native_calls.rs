@@ -802,5 +802,11 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
 pub fn all() -> Vec<Replacement> {
     let mut v: Vec<Replacement> = SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect();
     v.extend(super::call_chains_sites::SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: Some(check_chains), eax: false }));
+    // WC3RUN_SITES_OFF=<file>: the sites at its addresses (hex, one a
+    // line) left off: finding which one a run goes wrong by.
+    if let Some(off) = std::env::var_os("WC3RUN_SITES_OFF").and_then(|p| std::fs::read_to_string(p).ok()) {
+        let off: std::collections::HashSet<u32> = off.lines().filter_map(|l| u32::from_str_radix(l.trim(), 16).ok()).collect();
+        v.retain(|r| !off.contains(&r.at));
+    }
     v
 }

@@ -130,6 +130,9 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
         continue
     r = l.rstrip('\n').split('\t')
     fn[int(r[0], 16)] = r
+# The CRT's helpers moving their caller's ESP (`__alloca_probe` is
+# `_chkstk`; the SEH prolog/epilog): not a call ours can make.
+STACK = {a for a, r in fn.items() if r[14].startswith(('__alloca_probe', '__chkstk', '__SEH_prolog', '__SEH_epilog', '__EH_prolog'))}
 
 
 def u32(b, k):
@@ -223,6 +226,8 @@ def pops(t, depth=0):
     none, the functions its `jmp`s out of it go to (all the same); None
     if they differ, a `jmp r`, or none at all. An import's jump stub:
     the import's."""
+    if t in STACK:
+        return None
     c = code(t, 6)
     if c and c[:2] == b'\xFF\x25':
         return import_pops(u32(c, 2))
@@ -356,9 +361,41 @@ def decode(at, nargs, size):
 
 
 KEEP = 0x100
+PUSH_LOCAL = False
 
 
-def take(st, p, b, j):
+NOARGS = {}
+
+
+def noargs(t):
+    """T reads no stack word of its caller's (its ops say: decoded, none
+    read, none popped); None of a function not decoded."""
+    global PUSH_LOCAL
+    if t not in NOARGS:
+        NOARGS[t] = False  # while it's decoded: a recursion's not known
+        keep = PUSH_LOCAL
+        try:
+            ops, pop = site(t, 16)
+            NOARGS[t] = words(ops, pop) == 0
+        except (No, IndexError, struct.error, KeyError, TypeError):
+            pass
+        finally:
+            PUSH_LOCAL = keep
+    return NOARGS[t]
+
+
+def under(st, p, t=None):
+    """A call given no pushes (or a method its pushes, p None) right over
+    the locals (no kept register between): its arguments may be them (`push
+    ecx; call f; pop ecx`, `mov [esp], eax; call f`): what it reads there
+    not known, unless T is decoded and reads none."""
+    if t is not None and noargs(t):
+        return
+    if (p == 0 or p is None) and not st.pushed and st.frame and 4 * st.depth == st.frame and not st.saved and not st.cookie:
+        raise No('a call over the locals')
+
+
+def take(st, p, b, j, t=None):
     """A call (b[j] the instruction after it) of a callee popping p:
     its pushes (n), the bytes it pops, the length of an `add esp` after
     it taken with it. Stdcall: the p / 4 pushed last. Cdecl (p 0) with an
@@ -371,6 +408,7 @@ def take(st, p, b, j):
     """
     if p is None or p % 4:
         raise No('call pops')
+    under(st, p, t)
     if b[j:j + 2] == b'\x83\xC4':
         if p != 0 or b[j + 2] % 4:
             raise No
@@ -505,6 +543,16 @@ def step(at, b, k, st, nargs, size):
         st.depth += v // 4
         ops.append(('Frame', st.frame))
         return go(ln, None)
+    # push eax/ecx/edx first (or after the SEH record): the locals' one
+    # word (the compiler's `sub esp, 4`), r its first value. Once: a
+    # second's would move the first's offset.
+    if PUSH_LOCAL and 0x50 <= o <= 0x52 and st.frame in (0, 12) and st.frame == 4 * st.depth and not st.saved and not st.cookie and (k == 0 or (k == 14 and st.frame == 12)):
+        need(o - 0x50)
+        st.frame += 4
+        st.depth += 1
+        ops.append(('Frame', st.frame))
+        ops.append(('StoreLocal', 0, o - 0x50))
+        return go(1)
     # push ebx/ebp/esi/edi not yet written: kept.
     if o in (0x53, 0x55, 0x56, 0x57) and (o - 0x50) not in st.written and not st.pushed and not st.cookie:
         st.saved = st.saved + (o - 0x50,)
@@ -889,13 +937,21 @@ def step(at, b, k, st, nargs, size):
             st.known = st.known | {r} if r in REGS else st.known
             st.depth -= 1
             return go(1)
+        # pop eax/ecx/edx: the locals' one word (`add esp, 4`) into r, the
+        # locals gone (none read after).
+        if r <= 2 and st.frame == 4 and st.depth == 1 and not st.saved and not st.cookie:
+            ops.append(('LoadLocal', r, 0))
+            st.frame = 0
+            st.depth = 0
+            wrote(r)
+            return go(1, None)
         raise No
     # call T
     if o == 0xE8:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t == at:
             raise No('recursion')  # the check's stand-in would be its own start
-        n, pop, ln = take(st, pops(t), b, k + 5)
+        n, pop, ln = take(st, pops(t), b, k + 5, t)
         ln += 5
         ops.append(('Call', t, n, pop))
         wrote(0)
@@ -922,6 +978,7 @@ def step(at, b, k, st, nargs, size):
             if src[0] != 2:
                 raise No
             op, ln = ('CallMem', src[1], src[2]), 1 + l2
+        under(st, None)
         n = st.pushed
         pop = 4 * n
         if b[k + ln:k + ln + 2] == b'\x83\xC4':
@@ -951,7 +1008,20 @@ def step(at, b, k, st, nargs, size):
 
 
 def site(at, nargs):
-    ops, ex = decode(at, nargs, int(fn[at][1]))
+    if at in STACK:
+        raise No('moves its caller\'s stack')
+    # A push of eax/ecx/edx first: an argument; if that won't do, the
+    # locals' word.
+    global PUSH_LOCAL
+    PUSH_LOCAL = False
+    try:
+        ops, ex = decode(at, nargs, int(fn[at][1]))
+    except No:
+        PUSH_LOCAL = True
+        try:
+            ops, ex = decode(at, nargs, int(fn[at][1]))
+        finally:
+            PUSH_LOCAL = False
     # The methods' (one stand-in in the check): one pop, one count.
     if len({o[-2:] for o in ops if o[0] in ('CallReg', 'CallMem')}) > 1:
         raise No

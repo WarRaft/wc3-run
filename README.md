@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-732 JASS natives, and Call_Chain, 31739 other functions not taken by an
+756 JASS natives, and Call_Chain, 35239 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1088,7 +1088,15 @@ calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
 pushed before they're written are kept (popped before each way out:
 RestoreReg). Locals: `sub esp, n` (first): Frame, below the return
 address where the original has them (`Cpu::reserve` keeps them from the
-guest calls ours makes). An SEH frame (`push -1; push handler; mov eax,
+guest calls ours makes); or, when the function won't decode with it as
+an argument, a first `push eax/ecx/edx` (the compiler's `sub esp, 4`):
+a word with the register's value, `pop eax/ecx/edx` at the end its
+`add esp, 4`. A call given no pushes right over the locals (`push ecx;
+call f; pop ecx`, `mov [esp], eax; call f`) may take them for its
+arguments: left out unless its callee decodes and reads no stack word.
+The CRT's helpers moving their caller's ESP (`__alloca_probe*`,
+`__SEH_prolog4`/`epilog4`) are never called or replaced (the replay
+found `__alloca_probe_16` once it decoded). An SEH frame (`push -1; push handler; mov eax,
 fs:[0]; push eax`, `mov fs:[0]` of its record, put back at the end) and
 the `/GS` cookie (`xor r, esp` of `__security_cookie`, pushed or kept in
 a local, `__security_check_cookie` at the end): no ops, their words
@@ -1158,19 +1166,19 @@ guest and host threads are given 8 MB too.
 ### What's left, and the next families
 
 `inventory/game.dll/summary.txt` after the straight x86 functions'
-deferred cdecl pops (1.26a; replaced
+push-ecx locals (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8371 | 1131 |
-| `leaf` | 1435 | 1319 | 116 |
-| `pure-tree` | 5121 | 4559 | 562 |
-| `tree` | 1591 | 865 | 726 |
-| `runtime-tree` | 9850 | 7784 | 2066 |
-| `open` | 44748 | 30057 | 14691 |
-| all | 72247 | 52955 | 19292 |
-| JASS natives (`natives.tsv`) | 1291 | 828 | 463 |
+| `pure-leaf` | 9502 | 8373 | 1129 |
+| `leaf` | 1435 | 1335 | 100 |
+| `pure-tree` | 5121 | 4577 | 544 |
+| `tree` | 1591 | 965 | 626 |
+| `runtime-tree` | 9850 | 7995 | 1855 |
+| `open` | 44748 | 31299 | 13449 |
+| all | 72247 | 54544 | 17703 |
+| JASS natives (`natives.tsv`) | 1291 | 849 | 442 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
