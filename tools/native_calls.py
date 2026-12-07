@@ -33,6 +33,7 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
   add/or/and/sub/xor/inc/dec [s+o], c   AluMem(kind, s, o, c)
   cmp a, b; test a, b     Cmp(a, b) / Test(a, b); bytes CmpB / TestB
   setcc r8; jcc; jmp      SetCC(r, cc) / Jcc(cc, op) / Jmp(op)
+  jmp [T+r*4] (bounded)   Switch(r, n) then n Jmp(op)
   push r / imm / operand  Push(r) / PushImm(c) / PushVal(operand)
   call T / r / [s+o]      Call(T, n, pop) / CallReg(r, n, pop) /
                           CallMem(s, o, n, pop)
@@ -321,11 +322,15 @@ def s32(b, k):
 
 class St:
     """The state at an instruction (cookie: 1 made, 2 pushed)."""
-    __slots__ = ('body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags')
+    __slots__ = ('lim', 'body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags')
 
     def __init__(self):
         self.depth, self.pushed, self.frame, self.saved, self.cookie = 0, 0, 0, (), 0
         self.body = False
+        # A switch's bound: ('cmp', r, v, end) after `cmp r, v`; ('n', r,
+        # n, end) once r < n (`ja` past it, a byte table read by it);
+        # good only at `end`, the next instruction's start.
+        self.lim = None
         self.known = frozenset({0, 1, 2, 3, 6, 7})
         self.written = frozenset()
         self.flags = None
@@ -369,8 +374,9 @@ def decode(at, nargs, size):
             known = old.known & s2.known
             flags = old.flags if old.flags == s2.flags else None
             written = old.written | s2.written
-            if known != old.known or flags != old.flags or written != old.written:
-                old.known, old.flags, old.written = known, flags, written
+            lim = old.lim if old.lim == s2.lim else None
+            if known != old.known or flags != old.flags or written != old.written or lim != old.lim:
+                old.known, old.flags, old.written, old.lim = known, flags, written, lim
                 work.append(k2)
     if len(exits) != 1:
         raise No('exits pop differently')
@@ -396,6 +402,7 @@ def decode(at, nargs, size):
 
 
 KEEP = 0x100
+STORES = ('StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
 
@@ -483,6 +490,10 @@ def step(at, b, k, st, nargs, size):
     def go(ln, flags='keep'):
         if flags != 'keep':
             st.flags = flags
+        elif st.lim and st.lim[3] == k and ops and all(o[0] in STORES for o in ops):
+            # A store between the bound and its use (`cmp; mov [esp+k],
+            # 0; ja`): no register nor flag changed.
+            st.lim = st.lim[:3] + (k + ln,)
         return ops, [(k + ln, st)], ln, None
 
     def esp_at(j):
@@ -661,6 +672,11 @@ def step(at, b, k, st, nargs, size):
             raise No
         ops.append(('FieldB' if m == 0xB6 else 'FieldW', r, x, y))
         wrote(r)
+        lim = st.lim
+        st.lim = None
+        if m == 0xB6 and lim and lim[0] == 'n' and lim[3] == k and kind == 2 and x == lim[1] and code(y, lim[2]) and len(code(y, lim[2])) == lim[2]:
+            # A switch's byte table: r below its greatest and one.
+            st.lim = ('n', r, max(code(y, lim[2])) + 1, k + 2 + ln)
         return go(2 + ln)
     # lea r, [..]
     if o == 0x8D and (m >> 3) & 7 in REGS and m >> 6 != 3:
@@ -783,6 +799,7 @@ def step(at, b, k, st, nargs, size):
             v, ln = (s8(b, k + 2) & 0xFFFFFFFF, 3) if o == 0x83 else (u32(b, k + 2), 6)
             if sub == 7:
                 ops.append(('Cmp', 0, r, 0, 1, v, 0))
+                st.lim = ('cmp', r, v, k + ln)
                 return go(ln, 'cmp')
             ops.append(('Alu', sub, r, 1, v, 0))
             wrote(r)
@@ -825,6 +842,7 @@ def step(at, b, k, st, nargs, size):
     if o == 0x3D:
         need(0)
         ops.append(('Cmp', 0, 0, 0, 1, u32(b, k + 1), 0))
+        st.lim = ('cmp', 0, u32(b, k + 1), k + 5)
         return go(5, 'cmp')
     # test r/m, r (85); test r8, r8 (84, the same register); test r/m, imm (F7 /0, F6 /0 byte); test eax/al, imm (A9, A8)
     if o == 0x85 and (m >> 3) & 7 in REGS:
@@ -944,7 +962,13 @@ def step(at, b, k, st, nargs, size):
         if t <= k:
             raise No('loop')  # not yet
         ops.append(('Jcc', cc, ('label', t)))
-        return ops, [(t, st.copy()), (k + ln, st)], ln, None
+        taken = st.copy()
+        taken.lim = None
+        lim = st.lim
+        st.lim = None
+        if cc == 7 and lim and lim[0] == 'cmp' and lim[3] == k and lim[2] < 0x400:
+            st.lim = ('n', lim[1], lim[2] + 1, k + ln)
+        return ops, [(t, taken), (k + ln, st)], ln, None
     # jmp (within: a jump; out: a tail call)
     if o in (0xEB, 0xE9):
         ln, t = (2, k + 2 + s8(b, k + 1)) if o == 0xEB else (5, k + 5 + s32(b, k + 1))
@@ -963,6 +987,26 @@ def step(at, b, k, st, nargs, size):
             raise No
         ops.append(('Tail', tt, p))
         return ops, [], ln, ('pop', p)
+    # jmp [T + r*4]: a switch (r bounded just before), its table's
+    # targets within; Switch(r, n) then the n jumps.
+    if o == 0xFF and m == 0x24 and b[k + 2] & 0xC7 == 0x85:
+        r = (b[k + 2] >> 3) & 7
+        lim = st.lim
+        if not (lim and lim[0] == 'n' and lim[3] == k and lim[1] == r):
+            raise No('a switch not bounded')
+        tb = code(u32(b, k + 3), 4 * lim[2])
+        if not tb or len(tb) != 4 * lim[2]:
+            raise No('a switch not bounded')
+        ts = [struct.unpack_from('<I', tb, 4 * i)[0] - at for i in range(lim[2])]
+        if any(not k < t < size for t in ts):
+            raise No('loop' if any(t <= k for t in ts) else 'a switch out of the function')
+        st.lim = None
+        ops.append(('Switch', r, lim[2]))
+        ops.extend(('Jmp', ('label', t)) for t in ts)
+        nx = []
+        for t in sorted(set(ts)):
+            nx.append((t, st.copy()))
+        return ops, nx, 7, None
     # jmp r
     if o == 0xFF and m >> 6 == 3 and (m >> 3) & 7 == 4 and m & 7 in REGS:
         if st.pushed or st.saved or st.frame or st.cookie:

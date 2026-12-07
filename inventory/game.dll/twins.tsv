@@ -524,8 +524,8 @@
 6f407280	2	45	runtime-tree	0	Call_Chain
 6f474890	2	45	tree	6	Call_Chain
 6f4de200	2	45	pure-leaf	6	
-6f519830	2	45	runtime-tree	6	
-6f519870	2	45	runtime-tree	3	
+6f519830	2	45	runtime-tree	6	Call_Chain
+6f519870	2	45	runtime-tree	3	Call_Chain
 6f51b1b0	2	45	pure-tree	3	Call_Chain
 6f5250a0	2	45	tree	2	
 6f00e0c0	4	22	runtime-tree	21	Call_Chain
@@ -1222,7 +1222,7 @@
 6f3cb280	5	71	open	0	FlushStoredInteger,FlushStoredReal,FlushStoredBoolean,FlushStoredUnit
 6f034ec0	3	118	open	2	Call_Chain
 6f065e40	3	118	open	3	Call_Chain
-6f6f48d0	2	177	open	2	
+6f6f48d0	2	177	open	2	Call_Chain
 6f05d1a0	4	88	open	7	Call_Chain
 6f6ad620	2	176	open	2	
 6f8411c8	16	22	open	0	Unwind@6f8411c8,Unwind@6f841208,Unwind@6f843708,Unwind@6f843838
@@ -1561,7 +1561,7 @@
 6f467740	3	64	open	0	Call_Chain
 6f043910	5	38	open	0	Call_Chain
 6f0e69e0	2	95	open	8	
-6f17bc40	2	95	open	1	
+6f17bc40	2	95	open	1	Call_Chain
 6f1d4740	2	95	open	0	
 6f281630	2	95	open	18	Call_Chain
 6f32f100	5	38	open	5	Call_Chain

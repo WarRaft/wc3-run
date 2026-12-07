@@ -402,7 +402,7 @@
 6f3b52b0	open	-	-	22	native,replaced	PreloadGenClear	Storm#295,indirect
 6f3b52d0	open	-	-	36	native,replaced	PreloadGenEnd	KERNEL32!GetTickCount,Storm#541,Storm#542,Storm#543
 6f3b5310	open	-	-	258	native	Preloader	Storm#280,Storm#279,indirect,KERNEL32!WaitForSingleObject
-6f3b7f60	open	-	-	402	native	IsUnitIdType	indirect
+6f3b7f60	open	-	-	402	native,replaced	IsUnitIdType	indirect
 6f3b81b0	open	-	-	243	native	SetTerrainFogEx	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b8580	open	-	-	43	native	SetWaterBaseColor	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b85b0	open	-	-	53	native	SetImageColor	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
@@ -437,8 +437,8 @@
 6f3bb3a0	open	-	-	21	native,replaced	GetEnumItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bb3c0	open	-	-	21	native,replaced	GetFilterItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bb3e0	open	-	-	41	native,replaced	GetWinningPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3bb4d0	open	-	-	42	native	GetResearchingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3bb530	open	-	-	42	native	GetOrderedUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3bb4d0	open	-	-	42	native,replaced	GetResearchingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3bb530	open	-	-	42	native,replaced	GetOrderedUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bb590	open	-	-	37	native,replaced	OrderId	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
 6f3bb5c0	open	-	-	35	native,replaced	OrderId2String	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect
 6f3bb5f0	open	-	-	37	native,replaced	AbilityId	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
@@ -608,7 +608,7 @@
 6f3c22f0	open	-	-	100	native	GetRevivingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2390	open	-	-	88	native,replaced	GetRescuer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c23f0	open	-	-	86	native,replaced	GetKillingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c2450	open	-	-	111	native	GetTrainedUnitType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c2450	open	-	-	111	native,replaced	GetTrainedUnitType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2500	open	-	-	86	native,replaced	GetTrainedUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2560	open	-	-	98	native	GetSellingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c25f0	open	-	-	98	native	GetSoldItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -616,7 +616,7 @@
 6f3c26e0	open	-	-	108	native,replaced	GetChangingUnitPrevOwner	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2750	open	-	-	86	native,replaced	GetSoldUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c27b0	open	-	-	134	native	GetBuyingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c2870	open	-	-	63	native	GetResearched	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c2870	open	-	-	63	native,replaced	GetResearched	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c28f0	open	-	-	86	native,replaced	GetSummoningUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2950	open	-	-	68	native,replaced	GetSummonedUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c29a0	open	-	-	86	native,replaced	GetTransportUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -841,15 +841,15 @@
 6f3c7b50	open	-	-	24	native,replaced	IsUnitIllusion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7b70	open	-	-	43	native	IsUnitInTransport	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7ba0	open	-	-	24	native,replaced	IsUnitLoaded	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c7bc0	open	-	-	61	native	UnitAddType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c7c20	open	-	-	63	native	UnitRemoveType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c7bc0	open	-	-	61	native,replaced	UnitAddType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c7c20	open	-	-	63	native,replaced	UnitRemoveType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7c80	open	-	-	49	native	IsUnitDetected	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7cc0	open	-	-	63	native	IsUnitInvisible	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7d00	open	-	-	128	native	IsUnitFogged	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7d80	open	-	-	128	native	IsUnitMasked	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7e00	open	-	-	83	native	IsUnitSelected	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3c7e60	open	-	-	34	native,replaced	IsUnitRace	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c7e90	open	-	-	292	native	IsUnitType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c7e90	open	-	-	292	native,replaced	IsUnitType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8020	open	-	-	32	native	IsUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8040	open	-	-	31	native,replaced	KillUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8060	open	-	-	41	native,replaced	RemoveUnit	indirect,MSVCR80!atol,Storm#574,Storm#252

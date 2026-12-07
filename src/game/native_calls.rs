@@ -81,6 +81,9 @@ pub enum Op {
     Jcc(u32, u32),
     /// `jmp` to the op
     Jmp(u32),
+    /// `jmp [T + r*4]`, r below n (bounded just before: `cmp r, n-1;
+    /// ja`): the r-th of the n `Jmp`s after it.
+    Switch(u32, u32),
     /// `push r`
     Push(u32),
     /// `push c`
@@ -338,6 +341,11 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
             }
             Op::Jmp(to) => pc = to as usize,
+            Op::Switch(s, n) => {
+                let v = r[s as usize];
+                assert!(v < n, "a switch's {v} past its {n} (bounded before it)");
+                pc += v as usize;
+            }
             Op::Push(s) => pushed.push(r[s as usize]),
             Op::PushImm(c) => pushed.push(c),
             Op::PushVal(k, x, y) => pushed.push(val(&r, k, x, y)),
@@ -546,7 +554,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
             }
             Op::Move(d, s) => holds = holds & !(1 << d) | (holds >> s & 1) << d,
             Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) => holds &= !0b111,
-            Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailReg(_) => return false,
+            Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailReg(_) | Op::Switch(..) => return false,
             _ => {
                 if let Some(d) = writes(op) {
                     holds &= !(1 << d);
