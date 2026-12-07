@@ -32,8 +32,9 @@ pub enum Op {
     PushImm(u32),
     /// `call T` of the last n pushed (the bytes T pops: the check's).
     Call(u32, u32, u32),
-    /// `test eax, eax; je` a `ret`.
-    ZeroOut,
+    /// `test r, r; je` a `ret` when r is 0: EAX as it is, or (the second
+    /// 1: `xor eax, eax` before the `ret`) 0.
+    ZeroOut(u32, u32),
     /// `jmp T` (the bytes T pops).
     Tail(u32, u32),
     /// `jmp r`
@@ -79,9 +80,9 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [
                 let a: Vec<u32> = pushed.drain(pushed.len() - n as usize..).rev().collect();
                 (r[0], r[1], r[2]) = call(f, r, &a);
             }
-            Op::ZeroOut => {
-                if r[0] == 0 {
-                    return (0, r[2]);
+            Op::ZeroOut(s, zero) => {
+                if r[s as usize] == 0 {
+                    return (if zero == 1 { 0 } else { r[0] }, r[2]);
                 }
             }
             Op::Tail(f, _) => {
@@ -132,6 +133,27 @@ thread_local! {
 const LOW: u32 = 0x9090_0000;
 const OBJECT: u32 = 0x9090_9090;
 const LEN: u32 = 0x2_0000;
+
+/// Whether a call's answer (EAX after it) is tested for 0 by these ops
+/// (those after it) before anything reads through it or calls again.
+fn tested(ops: &[Op]) -> bool {
+    let mut holds = 1u32 << 0;
+    for op in ops {
+        match *op {
+            Op::ZeroOut(r, _) => {
+                if holds >> r & 1 == 1 {
+                    return true;
+                }
+            }
+            Op::Move(d, s) => holds = holds & !(1 << d) | (holds >> s & 1) << d,
+            Op::Field(_, s, _) if holds >> s & 1 == 1 => return false,
+            Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, _, _) | Op::Lea(d, _, _) => holds &= !(1 << d),
+            Op::Push(_) | Op::PushImm(_) | Op::Restore => {}
+            _ => return false,
+        }
+    }
+    false
+}
 
 /// A stand-in's answer: a pointer into the object (each call's its own),
 /// or 0 for the call `ZERO_AT`.
@@ -194,13 +216,14 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         {
             return Err(format!("{at:#x}: pops {pop}, its ret {k}"));
         }
-        // The calls a 0 is looked at after (`test eax, eax; je ret`): those
-        // answered 0 in turn (a 0 elsewhere the original's fault too).
+        // The calls a 0 is looked at after (a ZeroOut before the next
+        // call): those answered 0 in turn (a 0 elsewhere the original's
+        // fault too).
         let mut zeroable = Vec::new();
         let mut k = 0;
         for (i, op) in ops.iter().enumerate() {
             if matches!(op, Op::Call(..) | Op::CallReg(..)) {
-                if matches!(ops.get(i + 1), Some(Op::ZeroOut)) {
+                if tested(&ops[i + 1..]) {
                     zeroable.push(k);
                 }
                 k += 1;

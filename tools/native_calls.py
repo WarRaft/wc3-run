@@ -15,13 +15,14 @@ EDI 7; the stack's depth followed for `[esp+k]`):
   call T                  Call(T, n, pop)  n of the pushed its arguments,
                                            pop: 4n, or 0 when `add esp` after
                                            (T's every `ret` pops that)
-  test eax, eax; je ret   ZeroOut          (a ret right there: EAX 0)
-  test eax, eax; jne on; [xor eax, eax;] ret; on:   ZeroOut too
+  test r, r; je ret       ZeroOut(r, 0)    (the pops and a ret there: EAX as it is)
+  test r, r; jne on; [xor eax, eax;] ret; on:   ZeroOut(r, 1 if the xor)
   jmp T                   Tail(T, pop)     the native's own arguments too;
                                            pop T's (its every `ret`'s, from
                                            the listing): the native's too
   jmp r                   TailReg(r)
   call r                  CallReg(r, n, pop)
+  add/sub r, imm          Lea(r, r, ±imm)
   push ebx/esi/edi        (not yet written: kept, popped before each ret)
   pop ...; jmp T          Restore, Tail    (EBX, ESI, EDI the caller's again)
   ret                     Ret
@@ -167,11 +168,21 @@ def parse_ops(at, nargs):
             known.add((m >> 3) & 7)
             written.add((m >> 3) & 7)
             k += ln
-        elif o == 0x83 and m >> 3 == 0x18 and m & 7 in REGS:  # add r, imm8
+        elif o in (0x81, 0x83) and m >> 3 in (0x18, 0x1D) and m & 7 in REGS:
+            # add/sub r, imm (an adjustor thunk's this): r + k, as `lea`;
+            # within 0x7000 either way (the check's object).
             need(m & 7)
-            ops.append(('Lea', m & 7, m & 7, struct.unpack_from('<b', b, k + 2)[0] & 0xFFFFFFFF))
+            if o == 0x83:
+                v, ln = struct.unpack_from('<b', b, k + 2)[0], 3
+            else:
+                v, ln = struct.unpack_from('<i', b, k + 2)[0], 6
+            if m >> 3 == 0x1D:
+                v = -v
+            if not -0x7000 < v < 0x7000:
+                raise No
+            ops.append(('Lea', m & 7, m & 7, v & 0xFFFFFFFF))
             written.add(m & 7)
-            k += 3
+            k += ln
         elif o - 0x50 in REGS and 0x50 <= o <= 0x57:
             need(o - 0x50)
             ops.append(('Push', o - 0x50))
@@ -222,22 +233,30 @@ def parse_ops(at, nargs):
             written.update((0, 1, 2))
             depth -= pushed
             pushed = 0
-        elif o == 0x85 and m == 0xC0 and b[k + 2] == 0x75 and 0 in known and not pushed:
-            # test eax, eax; jne on; [xor eax, eax;] ret; on: (the same)
+        elif o == 0x85 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS and b[k + 2] == 0x75 and not pushed:
+            # test r, r; jne on; [xor eax, eax;] ret; on: (the same)
+            need(m & 7)
             on = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
             fall = k + 4
+            zero = 0
             if b[fall:fall + 2] == b'\x33\xC0':
                 fall += 2
+                zero = 1
             end = bytes(x + 8 for x in reversed(saved)) + b'\xC3'
             if b[fall:fall + len(end)] != end or on < fall + len(end):
                 raise No
-            ops.append(('ZeroOut',))
+            if not zero:
+                need(0)
+            ops.append(('ZeroOut', m & 7, zero))
             k = on
-        elif o == 0x85 and m == 0xC0 and b[k + 2] == 0x74 and 0 in known:
+        elif o == 0x85 and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS and b[k + 2] == 0x74:
+            # test r, r; je to the pops and a ret: out with EAX as it is.
+            need(m & 7)
+            need(0)
             to = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
             if b[to:to + len(saved) + 1] != bytes(x + 8 for x in reversed(saved)) + b'\xC3' or pushed:
                 raise No
-            ops.append(('ZeroOut',))
+            ops.append(('ZeroOut', m & 7, 0))
             k += 4
         elif saved and not pushed and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xE9':
             # The kept registers popped before a tail jump: the caller's
@@ -341,7 +360,7 @@ if ALL:
             ops, k = parse(at, 16)
         except (No, IndexError, struct.error):
             continue
-        if k > int(r[1]) or not any(o[0] in ('Call', 'Tail', 'CallReg') for o in ops) or ops[-1][0] == 'TailReg':
+        if k > int(r[1]) or ops[-1][0] == 'TailReg':
             continue
         n = max([o[2] + 1 for o in ops if o[0] == 'Arg'] + [0])
         if ops[-1][0] == 'Tail':

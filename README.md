@@ -1057,15 +1057,16 @@ Checked on every site on a made-up frame of 64 KB (frames go 22 KB below
 EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
-**Natives that are a chain of calls** (`src/game/native_calls.rs`, 291:
+**Natives that are a chain of calls** (`src/game/native_calls.rs`, 361:
 an argument's handle to its object, a method on it, the result's field
 ...): decoded by `tools/native_calls.py <game.dll> asm=<listing>` into
 `native_calls_sites.rs`, ops on EAX, ECX, EDX, EBX, ESI, EDI (`mov r,
 [esp+k]` the native's argument i, the stack's depth followed;
-immediates, globals, fields, `lea`; pushes (EBX, ESI, EDI's before
+immediates, globals, fields, `lea`, `add`/`sub r, imm` (an adjustor
+thunk's this) as `lea`; pushes (EBX, ESI, EDI's before
 they're written: kept, popped before each `ret`, or before a tail jump:
-Restore); `call T` and `call r` of the pushed; `test eax, eax` and a
-`ret` on 0 (`je` to it, or `jne` past it); `jmp T` and `jmp r` tail
+Restore); `call T` and `call r` of the pushed; `test r, r` and a `ret`
+on 0 (`je` to it, or `jne` past it, `xor eax, eax` there or not); `jmp T` and `jmp r` tail
 calls given the native's own arguments, its count from the
 registration's signature, the bytes it pops T's). Ours calls the same
 functions with the same registers and arguments; ECX and EDX after a
@@ -1076,8 +1077,8 @@ nothing between pushes and the call they are for isn't this shape.
 
 Checked on every one with every function it calls a stand-in popping
 what that one pops, leaving ECX and EDX as they came, answering a
-pointer into the object or 0 (one call at a time, of those a 0 is looked
-at after). The object: 128 KB at 0x90900000 of 0x90 bytes, so every
+pointer into the object or 0 (one call at a time, of those whose answer
+is tested for 0 before anything reads through it: `tested`). The object: 128 KB at 0x90900000 of 0x90 bytes, so every
 field read is 0x90909090, every vtable word too, and a method called
 NOP-slides into a jump to its stand-in (methods of one pop and count a
 site: one stand-in). The arguments, ECX, EDX, EBX, ESI, EDI point into
@@ -1086,8 +1087,8 @@ EBX, ESI, EDI, arguments, and EAX compared. Not shadowed (`NOT_PURE`);
 their tail jumps are ours (`contract.rs`'s `TAILS`).
 
 **Other functions of that shape** (Call_Chain, `native_calls.py --all`
-into `call_chains_sites.rs`, 3668 not replaced by an earlier family):
-the same ops, `ret n` too; the stack words given as far as `[esp+k]`
+into `call_chains_sites.rs`, 4016 not replaced by an earlier family):
+the same ops, `ret n` too, a call or not; the stack words given as far as `[esp+k]`
 reaches (a cdecl tail call's: 8). The inventory's contract column has
 READ for a function whose callers read ECX or EDX after calling it (it
 writes them): those left out.
@@ -1100,19 +1101,20 @@ guest and host threads are given 8 MB too.
 
 ### What's left, and the next families
 
-`inventory/game.dll/summary.txt` after Call_Chain (1.26a; replaced
+`inventory/game.dll/summary.txt` after Call_Chain's adjustor thunks and
+ZeroOut on any register (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 7529 | 1973 |
-| `leaf` | 1435 | 1219 | 216 |
-| `pure-tree` | 5121 | 4248 | 873 |
-| `tree` | 1591 | 314 | 1277 |
-| `runtime-tree` | 9850 | 6770 | 3080 |
-| `open` | 44748 | 19308 | 25440 |
-| all | 72247 | 39388 | 32859 |
-| JASS natives (`natives.tsv`) | 1291 | 398 | 893 |
+| `pure-leaf` | 9502 | 7541 | 1961 |
+| `leaf` | 1435 | 1220 | 215 |
+| `pure-tree` | 5121 | 4259 | 862 |
+| `tree` | 1591 | 331 | 1260 |
+| `runtime-tree` | 9850 | 6776 | 3074 |
+| `open` | 44748 | 19679 | 25069 |
+| all | 72247 | 39806 | 32441 |
+| JASS natives (`natives.tsv`) | 1291 | 468 | 823 |
 
 The next families, most functions first (counts of the left ones;
 `functions.tsv`'s twins column for the groups, its shape column for
@@ -1121,8 +1123,7 @@ the short ones):
 | family | left | what it needs |
 |---|---:|---|
 | twins 6f0638e0, 6f06ea40, 6f063980, 6f06aef0, 6f300210 (factories: `sub esp, k`, a local object built, methods on it, `setcc`) | 555 + 448 + 424 + 218 + 156 | stack locals in `native_calls.py` (`[esp+k]` writes, `lea r, [esp+k]` given a guest scratch frame as `meta.rs`'s `scratch()`), `setcc`, `or`/`sub` on registers |
-| adjustor thunks `sub ecx, #; jmp T`, `add ecx, #; jmp T`, `mov ecx, [ecx+#]; jmp T`, `mov ecx, #; jmp T` | 166 + 93 + 13 + 13 | `add`/`sub r, imm` as `Lea(r, r, ±k)` in `native_calls.py` (Call_Chain then) |
-| JASS natives: a test of a callee-saved register (`test esi, esi; je` to the pops and `ret`) | 182 + 37 | ZeroOut on ESI/EDI, and `cmp byte [r], 0; je` the same |
+| JASS natives `cmp byte [r], 0; je` to the pops and `ret` (a string's first character) | ~40 | a ZeroOut on a byte; the check answering a pointer to zeros for it |
 | JASS natives with an SEH frame (`mov eax, fs:[0]`) | 86 | the frame's push and pop as `unwind.rs` reads them |
 | JASS natives `and r, [r+k]` / `cmp r, -1; jne` (a handle's slot lookup, MeleeDifficulty) | 63 + 20 + 31 | branches: a small op tree (`If(cond, ops, ops)`) in place of the one ZeroOut |
 | JASS natives `add eax, 0x80200` (a handle to its index: GetTriggering*) | 51 | `add`/`cmp`/`ja` as above |
