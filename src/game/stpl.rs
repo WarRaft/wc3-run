@@ -431,6 +431,134 @@ fn reallocate_at<const K: usize>(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// A growable array `{+0 max, +4 count, +8 data, +0xc granularity}` made
+/// room for `n` elements: the granularity (0: `pow2(n)`, the site's own
+/// call, a `Pow2Capped`'s copy) rounded up to, then `reallocate` (the
+/// site's own) to that many. (A granularity of 0 from pow2 would be the
+/// original's divide fault: none here, 0's remainder taken as 0.)
+fn grow_to(n: u32, granularity: u32, pow2: impl FnOnce(u32) -> u32, reallocate: impl FnOnce(u32)) {
+    let g = if granularity == 0 { pow2(n) } else { granularity };
+    let rem = n.checked_rem(g).unwrap_or(0);
+    reallocate(if rem != 0 { g.wrapping_sub(rem).wrapping_add(n) } else { n });
+}
+
+/// `TSGrowableArray<T>::New` (ECX the array; `size` T's): room for one
+/// more ([`grow_to`] when past the max), the count one more. EAX the new
+/// element's address (data + the old count * size).
+pub fn grow_new(this: u32, size: u32, pow2: impl FnOnce(u32) -> u32, reallocate: impl FnOnce(u32)) -> u32 {
+    let n = rd(this + 4).wrapping_add(1);
+    if n > rd(this) {
+        grow_to(n, rd(this + 0xC), pow2, reallocate);
+    }
+    let count = rd(this + 4);
+    let at = rd(this + 8).wrapping_add(count.wrapping_mul(size));
+    wr(this + 4, count.wrapping_add(1));
+    at
+}
+
+/// `TSGrowableArray<T>::SetCount` of plain elements (ECX the array, the
+/// count on the stack): more than the count and the max, room made
+/// ([`grow_to`]); the count set (fewer: nothing destroyed).
+pub fn set_count_pod(this: u32, n: u32, pow2: impl FnOnce(u32) -> u32, reallocate: impl FnOnce(u32)) {
+    if n > rd(this + 4) && n > rd(this) {
+        grow_to(n, rd(this + 0xC), pow2, reallocate);
+    }
+    wr(this + 4, n);
+}
+
+/// A site's call at `k` (an `E8`): its target.
+fn call_at(at: u32, k: u32) -> u32 {
+    (at + k + 5).wrapping_add(rd(at + k + 1))
+}
+
+fn grow_new_at<const SIZE: u32>(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (pow2, realloc) = (call_at(at, 0x18), call_at(at, 0x32));
+    let (this, edx) = (c.ecx, c.edx);
+    let cpu = std::cell::RefCell::new(&mut *c.cpu);
+    let eax = grow_new(this, SIZE, |n| hook::call_fast(*cpu.borrow_mut(), pow2, this, 0, &[n]), |n| {
+        hook::call_fast(*cpu.borrow_mut(), realloc, this, 0, &[n]);
+    });
+    eax as u64 | (edx as u64) << 32
+}
+
+fn set_count_pod_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (pow2, realloc) = (call_at(at, 0x1B), call_at(at, 0x38));
+    let (this, n, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = std::cell::RefCell::new(&mut *c.cpu);
+    set_count_pod(this, n, |n| hook::call_fast(*cpu.borrow_mut(), pow2, this, 0, &[n]), |n| {
+        hook::call_fast(*cpu.borrow_mut(), realloc, this, 0, &[n]);
+    });
+    (edx as u64) << 32
+}
+
+/// The first site's original against ours, its two calls (pow2 at `p`,
+/// reallocate at `r`) stand-ins (pow2's answer 8): an array of a max and a
+/// count 0 to 9, a granularity 0, 1, 3 or 8, the count asked 0 to 19
+/// (`set_count`); the calls compared, and EAX (`new`'s).
+fn check_grow(cpu: &mut dyn Cpu, sites: &[u32], p: u32, r: u32, size: Option<u32>, seed: u64) -> Result<usize, String> {
+    for &at in sites {
+        if rd(at + p) as u8 != 0xE8 || rd(at + r) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its calls aren't where the first's are"));
+        }
+    }
+    let at = sites[0];
+    let (pow2, realloc) = (call_at(at, p), call_at(at, r));
+    let _p = super::frees::CallSeen::new(cpu, pow2, 4, 8)?;
+    let _r = super::frees::CallSeen::new(cpu, realloc, 4, 0x5EE1)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    let note = |v: Vec<u32>, base: u32| vec![v[0], v[1].wrapping_sub(base), v[2]];
+    check_with(
+        cpu,
+        seed,
+        100_000,
+        |rng, base| {
+            wr(base + 0x40, rng.next() % 10);
+            wr(base + 0x44, rng.next() % 10);
+            wr(base + 0x48, base + 0x100);
+            wr(base + 0x4C, [0, 1, 3, 8][rng.next() as usize % 4]);
+            let n = rng.next() % 20;
+            wr(base + 0x3C, n);
+            vec![base + 0x40, n]
+        },
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| note(v, base)).collect::<Vec<_>>();
+            if size.is_some() { t } else { 0 }
+        },
+        |base, args| {
+            let ours = std::cell::RefCell::new(Vec::new());
+            let this = args[0];
+            let pow2_f = |n| {
+                ours.borrow_mut().push(vec![pow2, this.wrapping_sub(base), n]);
+                8
+            };
+            let realloc_f = |n| ours.borrow_mut().push(vec![realloc, this.wrapping_sub(base), n]);
+            let eax = match size {
+                Some(s) => grow_new(this, s, pow2_f, realloc_f),
+                None => {
+                    set_count_pod(this, rd(base + 0x3C), pow2_f, realloc_f);
+                    0
+                }
+            };
+            if *ours.borrow() == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+fn check_grow_new4(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_grow(cpu, sites::GROW_NEW4, 0x18, 0x32, Some(4), 0x5EED_000C_2345_6789)
+}
+
+fn check_grow_new8(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_grow(cpu, sites::GROW_NEW8, 0x18, 0x32, Some(8), 0x5EED_000D_2345_6789)
+}
+
+fn check_set_count_pod(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_grow(cpu, sites::SET_COUNT_POD, 0x1B, 0x38, None, 0x5EED_000E_2345_6789)
+}
+
 /// Storm's SStrHashHT, SStrCmpI and SStrCmp through Game.dll's imports.
 const STR_HASH: u32 = 0x6F6E_B630;
 const STR_CMP_I: u32 = 0x6F6E_B5E2;
@@ -1068,7 +1196,7 @@ fn check_hash_monitor(cpu: &mut dyn Cpu) -> Result<usize, String> {
         },
         |cpu, base, args| {
             let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
-            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0].wrapping_sub(base), v[1]]).collect::<Vec<_>>();
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[1].wrapping_sub(base), v[2]]).collect::<Vec<_>>();
             t
         },
         |base, args| {
@@ -1108,7 +1236,7 @@ fn check_hash_init(cpu: &mut dyn Cpu) -> Result<usize, String> {
         },
         |cpu, base, args| {
             hook::call_this(cpu, at, args[0]);
-            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0].wrapping_sub(base), v[1]]).collect::<Vec<_>>();
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[1].wrapping_sub(base), v[2]]).collect::<Vec<_>>();
             0
         },
         |base, args| {
@@ -1662,6 +1790,11 @@ pub fn all() -> Vec<Replacement> {
     // push edi; mov edi, ecx; cmp dword [edi+0x24], -1
     v.extend(family("TSHashTable_PtrName", sites::HASH_FIND_NAME, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_h, check_hash_find_name));
     v.extend(family("TSHashTable_PtrNameCase", sites::HASH_FIND_NAME_CASE, &[0x57, 0x8B, 0xF9, 0x83, 0x7F, 0x24, 0xFF], 4, hash_find_name_case_h, check_hash_find_name_case));
+    // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
+    v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
+    v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
+    // push esi; mov esi, [esp+8]; push edi; mov edi, ecx
+    v.extend(family("TSGrowableArray_SetCountPod", sites::SET_COUNT_POD, &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57, 0x8B, 0xF9], 4, set_count_pod_h, check_set_count_pod));
     // push ebx; push ebp; mov ebp, [esp+0xc]; push esi; push edi; push 0x10
     let starts: &[u8] = &[0x53, 0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x56, 0x57, 0x6A, 0x10];
     v.extend(family("TSGrowableArray_Reallocate4", sites::REALLOCATE4, starts, 4, reallocate_at::<0>, check_reallocate_at::<0>));

@@ -878,6 +878,8 @@ replaced function being run. In now (3398 sites):
 | TSHashTable_MonitorFullness | 155 | a bucket's chain counted into the table's fullness; past 0xd the site's own `InternalResize` called (a stand-in in the check: its calls compared) |
 | TSHashTable_InitBuckets | 126 | a table's buckets made anew: mask 3, the site's own `SetCount(4)` (a stand-in in the check), each bucket not of offset 4 unlinked and emptied |
 | TSGrowableArray_Reallocate4 / 8 / 12 / 16 / 20 / 24 | 98 / 36 / 9 / 13 / 11 / 7 | an array's new max (its elements of that size): SMemReAlloc in place (flag 0x10), else SMemAlloc, the elements copied, the old block freed (Storm's three a stand-in each in the check, `frees::ImportSeen`: its calls compared; one site left by its contract, a caller reads ECX) |
+| TSGrowableArray_New4 / New8 | 64 / 16 | one more element: past the max, the granularity (0: the site's own `Pow2Capped` call) rounded up to and the site's own `Reallocate` called; EAX the new element (stand-ins for both calls in the check) |
+| TSGrowableArray_SetCountPod | 33 | the count set; more than the count and the max: room made as `New`'s |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |

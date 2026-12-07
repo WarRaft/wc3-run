@@ -170,7 +170,7 @@ impl Drop for FreeSeen {
 }
 
 /// A function's first bytes a jump to a stand-in of `pop` bytes of
-/// arguments, noting ECX and its arguments ([`take_called`]), answering
+/// arguments, noting it, ECX and its arguments ([`take_called`]), answering
 /// `answer`, while this lives (put back after: `mem::write` tells the JIT).
 pub(super) struct CallSeen {
     f: u32,
@@ -188,7 +188,7 @@ impl CallSeen {
             .thunk(
                 pop,
                 std::sync::Arc::new(move |c: &mut Call| {
-                    let mut v = vec![c.ecx];
+                    let mut v = vec![f, c.ecx];
                     v.extend((0..n).map(|i| c.arg(i)));
                     CALLED.with(|s| s.borrow_mut().push(v));
                     answer as u64
@@ -212,7 +212,8 @@ impl Drop for CallSeen {
     }
 }
 
-/// The calls a [`CallSeen`] noted since the last time: ECX, the arguments.
+/// The calls a [`CallSeen`] noted since the last time: the function, ECX,
+/// the arguments.
 pub(super) fn take_called() -> Vec<Vec<u32>> {
     CALLED.with(|s| std::mem::take(&mut *s.borrow_mut()))
 }
