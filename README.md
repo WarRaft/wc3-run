@@ -870,6 +870,8 @@ replaced function being run. In now (3398 sites):
 | name | sites | what |
 |---|---|---|
 | TSList_Clear | 384 | an intrusive list's every link unlinked, then its terminator |
+| TSList_UnlinkAll | 185 | an intrusive list's every link unlinked (its offset read) |
+| TSList_UnlinkAll0 | 68 | the same, the link at an object's start |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |
@@ -889,10 +891,10 @@ Each the same as the original on 100,000 lists or sizes built in guest
 memory (memory and EAX compared; EAX not where the original leaves the
 caller's); shadowed on a map's load, about 530,000 calls (the hash
 lookups the most), none different. With every replacement on, the
-Windows replay `(2)HillsOfGlory` (`WC3RUN_DESYNC=1`): 698 turns the same. `TSList_UnlinkAll` (185 sites) can't be: its loop
-jumps back to +2, into the jump a switch puts there, so `hook::trampoline`
-refuses any function jumped into within its first instructions from
-further on (a linear read of its body). The contract (`WC3RUN_SELFTEST`)
+Windows replay `(2)HillsOfGlory` (`WC3RUN_DESYNC=1`): 698 turns the same. `TSList_UnlinkAll`'s loop jumps back to +2, into
+the jump a switch puts there: `hook::trampoline` moves such a function
+whole (`moved_whole`: its body read linearly, re-encoded elsewhere, its
+branches within it following; none with an indirect jump). The contract (`WC3RUN_SELFTEST`)
 leaves out a site entered in its middle (one TSLink_UnlinkTwo).
 
 **Natives of a line or two** (`src/game/natives_simple.rs`, 68): the
@@ -1029,7 +1031,9 @@ replacement against its original reached through its trampoline (50 with
 checks: the same), so the trampolines are checked with them; the replay's
 1500 turns are the same with every switch off and with every one on. A
 trampoline is refused (the function left as it is) when the function
-returns or jumps away within its first 5 bytes, or jumps back into them.
+returns or jumps away within its first 5 bytes (but a return followed by
+int3 padding: moved whole), or jumps back into them and can't be moved
+whole.
 
 **Shadow checks** (`WC3RUN_SHADOW=1`, with `WC3RUN_REPLACE`): on the live
 game, every call of a pure replacement (one with a check: 50; not the

@@ -124,10 +124,7 @@ fn check(cpu: &mut dyn Cpu, at: u32, f: fn([u32; 2]) -> u32) -> Result<usize, St
     let back = |v: u32| if (b..b + 0x1000).contains(&v) { v - b + a } else { v };
     for i in 0..n {
         for w in 0..WORDS {
-            let mut v = rng.next();
-            if (page..page + 0x2000).contains(&v) {
-                v ^= 0x8000_0000;
-            }
+            let v = super::stpl::away(rng.next(), page);
             wr(a + 4 * w, v);
             wr(b + 4 * w, v);
         }
@@ -148,7 +145,9 @@ fn check(cpu: &mut dyn Cpu, at: u32, f: fn([u32; 2]) -> u32) -> Result<usize, St
         let o = back(f(args));
         wr(G_SETUP, old);
         let tw: Vec<u32> = (0..WORDS).map(|w| rd(a + 4 * w)).collect();
-        let ow: Vec<u32> = (0..WORDS).map(|w| back(rd(b + 4 * w))).collect();
+        // Pointers only at +0x30 and +0x34 (set above): the rest compared
+        // as they are (an and with an argument can make a word like one).
+        let ow: Vec<u32> = (0..WORDS).map(|w| if w == 0xC || w == 0xD { back(rd(b + 4 * w)) } else { rd(b + 4 * w) }).collect();
         if tw != ow || t != o {
             r = Err(match (0..WORDS as usize).find(|&w| tw[w] != ow[w]) {
                 Some(w) => format!("input {i} {args:x?}: word {w:#x} the original {:#010x}, ours {:#010x}", tw[w], ow[w]),

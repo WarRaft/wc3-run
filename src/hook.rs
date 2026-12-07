@@ -61,8 +61,9 @@ pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
     // start, `jmp +2`): it would land in the middle of the jump put there.
     // The function's body read on (linearly) till it ends: a return or a
     // jump with no branch seen past it, at most 4 KiB.
+    // Then the whole function is moved (its branches within it follow it).
     if let Some(from) = jumps_into(addr, len) {
-        return Err(io::Error::other(format!("{addr:#x}: {from:#x} jumps into its first {len} bytes")));
+        return moved_whole(addr).map(|at| (at, len)).ok_or_else(|| io::Error::other(format!("{addr:#x}: {from:#x} jumps into its first {len} bytes, and it can't be moved whole")));
     }
     // A slot of 64 bytes in a page of them (moved instructions grow: a
     // short jump becomes a long one).
@@ -85,6 +86,56 @@ pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
     }
     unsafe { mem::write(at, &r.code_buffer) };
     Ok((at, len))
+}
+
+/// The function at `addr` (read on from its start till it ends, as
+/// [`jumps_into`]) copied whole elsewhere, its branches within it to the
+/// copy, those out of it to where they went: the copy's address. None for
+/// one with an indirect jump (a switch's table names the old places) or
+/// longer than 1 KiB.
+fn moved_whole(addr: u32) -> Option<u32> {
+    use iced_x86::{BlockEncoder, BlockEncoderOptions, Decoder, DecoderOptions, FlowControl, InstructionBlock};
+    let code = unsafe { mem::slice(addr, 0x400) }.to_vec();
+    let mut d = Decoder::with_ip(32, &code, addr as u64, DecoderOptions::NONE);
+    let (mut reach, mut body) = (addr, Vec::new());
+    loop {
+        if !d.can_decode() {
+            return None;
+        }
+        let i = d.decode();
+        if i.is_invalid() || i.flow_control() == FlowControl::IndirectBranch {
+            return None;
+        }
+        body.push(i);
+        let end = i.next_ip32();
+        if matches!(i.flow_control(), FlowControl::ConditionalBranch | FlowControl::UnconditionalBranch) {
+            let t = i.near_branch_target() as u32;
+            if t > reach && t < addr + 0x400 {
+                reach = t;
+            }
+        }
+        if matches!(i.flow_control(), FlowControl::Return | FlowControl::UnconditionalBranch) && end > reach {
+            break;
+        }
+    }
+    static POOL: std::sync::Mutex<(u32, u32)> = std::sync::Mutex::new((0, 0x1000));
+    // Encoded once to know its size (a short branch may grow), then at its
+    // place.
+    let size = BlockEncoder::encode(32, InstructionBlock::new(&body, 0x1000_0000), BlockEncoderOptions::NONE).ok()?.code_buffer.len() as u32 + 16;
+    let at = {
+        let mut p = POOL.lock().unwrap();
+        if p.1 + size > 0x1000 {
+            *p = (mem::map(0, 0x1000, true).ok()?, 0);
+        }
+        p.1 += (size + 15) & !15;
+        p.0 + p.1 - ((size + 15) & !15)
+    };
+    let r = BlockEncoder::encode(32, InstructionBlock::new(&body, at as u64), BlockEncoderOptions::NONE).ok()?;
+    if r.code_buffer.len() as u32 > size {
+        return None;
+    }
+    unsafe { mem::write(at, &r.code_buffer) };
+    Some(at)
 }
 
 /// The first branch of the function at `addr` (read on from its start till

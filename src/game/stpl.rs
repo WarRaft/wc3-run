@@ -67,6 +67,33 @@ pub fn unlink_all(list: u32) -> (u32, u32) {
     }
 }
 
+fn unlink_all_h(c: &mut Call) -> u64 {
+    let (eax, edx) = unlink_all(c.ecx);
+    eax as u64 | (edx as u64) << 32
+}
+
+/// `unlink_all` of a list whose objects' link is at their start (+0: no
+/// offset read). Left: EAX the terminator's last next, EDX the last
+/// unlinked's prev (none: the caller's).
+pub fn unlink_all_0(list: u32, edx_in: u32) -> (u32, u32) {
+    let mut edx = edx_in;
+    loop {
+        let link = rd(list + 8);
+        if link as i32 <= 0 {
+            return (link, edx);
+        }
+        let prev = rd(link);
+        if prev != 0 {
+            edx = unlink_known(link, prev).0;
+        }
+    }
+}
+
+fn unlink_all_0_h(c: &mut Call) -> u64 {
+    let (eax, edx) = unlink_all_0(c.ecx, c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
 /// `TSList::Clear` (ECX the list): every object unlinked (`unlink_all`),
 /// then the terminator's own link. Left: EAX the terminator; EDX its next
 /// if it was linked, else the last next `unlink_all` read.
@@ -578,6 +605,40 @@ fn check_clear(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+fn check_unlink_all_at(cpu: &mut dyn Cpu, at: u32, zero: bool, seed: u64) -> Result<usize, String> {
+    // An empty list: EAX the caller's in the original (not compared).
+    let empty = std::cell::Cell::new(false);
+    check_with(
+        cpu,
+        seed,
+        100_000,
+        |rng, base| {
+            let n = rng.next() % 9;
+            empty.set(n == 0);
+            let offset = if zero { 0 } else { 4 * (rng.next() % 6) };
+            let objs = objects(rng, n);
+            build_list(base, 0x40, offset, &objs);
+            vec![base + 0x40]
+        },
+        |cpu, _, args| {
+            let t = hook::call_this(cpu, at, args[0]);
+            if empty.get() { 0 } else { t }
+        },
+        |_, args| {
+            let o = if zero { unlink_all_0(args[0], 0).0 } else { unlink_all(args[0]).0 };
+            if empty.get() { 0 } else { o }
+        },
+    )
+}
+
+fn check_unlink_all(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_unlink_all_at(cpu, sites::UNLINK_ALL[0], false, 0x5EED_0003_2345_6789)
+}
+
+fn check_unlink_all_0(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_unlink_all_at(cpu, sites::UNLINK_ALL_0[0], true, 0x5EED_0004_2345_6789)
+}
+
 fn check_unlink_two(cpu: &mut dyn Cpu) -> Result<usize, String> {
     let at = sites::UNLINK_TWO[0];
     check_with(
@@ -933,9 +994,12 @@ fn family(name: &'static str, sites: &[u32], starts: &'static [u8], pop: u16, ha
 
 pub fn all() -> Vec<Replacement> {
     let mut v = Vec::new();
-    // TSList_UnlinkAll (`unlink_all`) isn't put in: its loop jumps back to
-    // +2, into the jump a switch puts at its start (`hook::trampoline`
-    // refuses it). Its callers' copies (`TSList::Clear`, 473) are the way.
+    // TSList_UnlinkAll: its loop jumps back to +2, into the jump a switch
+    // puts at its start: its original moved whole (`hook::trampoline`).
+    // push esi; push edi; mov edx, [ecx+8]
+    v.extend(family("TSList_UnlinkAll", sites::UNLINK_ALL, &[0x56, 0x57, 0x8B, 0x51, 0x08], 0, unlink_all_h, check_unlink_all));
+    // push esi; push edi; mov eax, [ecx+8]
+    v.extend(family("TSList_UnlinkAll0", sites::UNLINK_ALL_0, &[0x56, 0x57, 0x8B, 0x41, 0x08], 0, unlink_all_0_h, check_unlink_all_0));
     // push esi; mov esi, ecx; call (an UnlinkAll's copy: the sites checked)
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]
