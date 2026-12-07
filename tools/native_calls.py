@@ -355,6 +355,42 @@ def decode(at, nargs, size):
     return res, exits.pop()
 
 
+KEEP = 0x100
+
+
+def take(st, p, b, j):
+    """A call (b[j] the instruction after it) of a callee popping p:
+    its pushes (n), the bytes it pops, the length of an `add esp` after
+    it taken with it. Stdcall: the p / 4 pushed last. Cdecl (p 0) with an
+    `add esp, 4m` after: the m pushed last. Cdecl without (the compiler
+    pops them with a later call's, `push a; call f; push b; call g; add
+    esp, 8`: f's may be none, a g's): every push passed and all left
+    (n | KEEP), as on the original's stack; the later call takes them.
+    A callee given more than it reads doesn't see the rest; one reading
+    its own (cdecl, then not the later's) sees them as the original's.
+    """
+    if p is None or p % 4:
+        raise No('call pops')
+    if b[j:j + 2] == b'\x83\xC4':
+        if p != 0 or b[j + 2] % 4:
+            raise No
+        m = b[j + 2] // 4
+        if m > st.pushed:
+            raise No('add esp after a call: not its pushes')
+        st.depth -= m
+        st.pushed -= m
+        return m, 0, 3
+    if p:
+        if p // 4 > st.pushed:
+            raise No('call pops more than pushed')
+        st.depth -= p // 4
+        st.pushed -= p // 4
+        return p // 4, p, 0
+    if st.pushed >= KEEP:
+        raise No
+    return st.pushed | (KEEP if st.pushed else 0), 0, 0
+
+
 def step(at, b, k, st, nargs, size):
     """One instruction at k: (ops, [(next k, state)], its length, an
     exit's ('pop', bytes) or None)."""
@@ -859,23 +895,9 @@ def step(at, b, k, st, nargs, size):
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t == at:
             raise No('recursion')  # the check's stand-in would be its own start
-        ln = 5
-        p = pops(t)
-        if b[k + 5:k + 7] == b'\x83\xC4':
-            n = b[k + 7] // 4
-            if p != 0 or b[k + 7] % 4 or n > st.pushed:
-                raise No
-            ln += 3
-            pop = 0
-        else:
-            if p is None or p % 4 or p // 4 > st.pushed:
-                raise No
-            if p == 0 and st.pushed:
-                raise No('cdecl, its arguments popped later')  # how many its: not known
-            n, pop = p // 4, p
+        n, pop, ln = take(st, pops(t), b, k + 5)
+        ln += 5
         ops.append(('Call', t, n, pop))
-        st.depth -= n
-        st.pushed -= n
         wrote(0)
         wrote(1)
         wrote(2)
@@ -890,21 +912,9 @@ def step(at, b, k, st, nargs, size):
         else:
             src, l2 = mem_at(k + 1)
             if src[0] == 6 and src[1] in IMPORTS:
-                p = import_pops(src[1])
-                if p is None or p % 4 or p // 4 > st.pushed:
-                    raise No('import pops')
-                ln = 1 + l2
-                n, pop = p // 4, p
-                if p == 0 and st.pushed and b[k + ln:k + ln + 2] != b'\x83\xC4':
-                    raise No('cdecl, its arguments popped later')
-                if b[k + ln:k + ln + 2] == b'\x83\xC4':
-                    if p != 0 or b[k + ln + 2] % 4 or b[k + ln + 2] // 4 > st.pushed:
-                        raise No
-                    n = b[k + ln + 2] // 4
-                    ln += 3
+                n, pop, ln = take(st, import_pops(src[1]), b, k + 1 + l2)
+                ln += 1 + l2
                 ops.append(('CallImport', src[1], n, pop))
-                st.depth -= n
-                st.pushed -= n
                 wrote(0)
                 wrote(1)
                 wrote(2)

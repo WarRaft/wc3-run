@@ -322,7 +322,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     Op::CallImport(g, ..) => rd(g),
                     _ => f,
                 };
-                let a: Vec<u32> = pushed.drain(pushed.len() - n as usize..).rev().collect();
+                // KEEP: a cdecl call whose words a later call pops with its
+                // own: passed, left for it.
+                let k = (n & !KEEP) as usize;
+                let a: Vec<u32> = if n & KEEP != 0 { pushed[pushed.len() - k..].iter().rev().copied().collect() } else { pushed.drain(pushed.len() - k..).rev().collect() };
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
@@ -441,6 +444,9 @@ thread_local! {
     static OURS: std::cell::Cell<(u32, &'static [Op])> = const { std::cell::Cell::new((0, &[])) };
 }
 
+/// A call's count with this: its words passed and left on the stack (the
+/// decoder's `KEEP`).
+const KEEP: u32 = 0x100;
 const LOW: u32 = 0x9090_0000;
 const OBJECT: u32 = 0x9090_9090;
 const LEN: u32 = 0x2_0000;
@@ -632,7 +638,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         // The method's (one: its pop and arguments) or a tail jump's
         // through a register (the native's arguments, none popped).
         let virt = ops.iter().find_map(|o| match *o {
-            Op::CallReg(_, k, pop) | Op::CallMem(_, _, k, pop) => Some((pop, k)),
+            Op::CallReg(_, k, pop) | Op::CallMem(_, _, k, pop) => Some((pop, k & !KEEP)),
             Op::TailReg(_) => Some((0, n)),
             _ => None,
         });
@@ -653,7 +659,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             let most = ops
                 .iter()
                 .filter_map(|o| match *o {
-                    Op::Call(g, k, _) if g == f => Some(k),
+                    Op::Call(g, k, _) if g == f => Some(k & !KEEP),
                     Op::Tail(g, _) if g == f => Some(n),
                     _ => None,
                 })
@@ -675,7 +681,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             if imports.iter().any(|(h, _)| *h == g) {
                 continue;
             }
-            let most = ops.iter().filter_map(|o| if let Op::CallImport(h, k, _) = *o && h == g { Some(k) } else { None }).max().unwrap_or(0);
+            let most = ops.iter().filter_map(|o| if let Op::CallImport(h, k, _) = *o && h == g { Some(k & !KEEP) } else { None }).max().unwrap_or(0);
             let t = stand(cpu, kept.len() + imports.len() + 1, g, pop, most)?;
             imports.push((g, rd(g)));
             wr(g, t);
@@ -756,7 +762,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             // function is given here): the op ours made it by says.
             for (i, &at_op) in made.iter().enumerate() {
                 let k = match ops[at_op] {
-                    Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) => k,
+                    Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) => k & !KEEP,
                     _ => n,
                 } as usize;
                 for v in [theirs.get_mut(i), ours.get_mut(i)].into_iter().flatten() {

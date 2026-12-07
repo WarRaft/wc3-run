@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-659 JASS natives, and Call_Chain, 26066 other functions not taken by an
+732 JASS natives, and Call_Chain, 31739 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1103,7 +1103,9 @@ esp` right after says it pops none and how many were its; the pushes
 under them a later call's (the compiler pushes early), all taken by
 each way out; a method (`call r`) all of them. A cdecl call with pushes
 waiting and no `add esp` right after (the compiler pops two calls'
-arguments at once later): not this family, how many are its not known. A call to
+words at once later, `push a; call f; push b; call g; add esp, 8`): all
+of them passed and left (`KEEP` in its count), the later call taking
+them; a callee given more than it reads doesn't see the rest. A call to
 itself: not this family (the check's stand-in would be its own start). ECX and EDX after a call are the callee's
 (`hook::call_regs_out`), as the original reads them. Natives: the
 argument count from the registration's signature, cdecl. The others:
@@ -1156,19 +1158,19 @@ guest and host threads are given 8 MB too.
 ### What's left, and the next families
 
 `inventory/game.dll/summary.txt` after the straight x86 functions'
-imports (1.26a; replaced
+deferred cdecl pops (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 8371 | 1131 |
 | `leaf` | 1435 | 1319 | 116 |
-| `pure-tree` | 5121 | 4557 | 564 |
-| `tree` | 1591 | 842 | 749 |
-| `runtime-tree` | 9850 | 7766 | 2084 |
-| `open` | 44748 | 27579 | 17169 |
-| all | 72247 | 50434 | 21813 |
-| JASS natives (`natives.tsv`) | 1291 | 755 | 536 |
+| `pure-tree` | 5121 | 4559 | 562 |
+| `tree` | 1591 | 865 | 726 |
+| `runtime-tree` | 9850 | 7784 | 2066 |
+| `open` | 44748 | 30057 | 14691 |
+| all | 72247 | 52955 | 19292 |
+| JASS natives (`natives.tsv`) | 1291 | 828 | 463 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1176,7 +1178,6 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| a cdecl call with pushes waiting, its arguments popped with a later call's (`call memset; ...; call memset; add esp, 0x18`) | ~5700 | the `add esp` splitting the pushes back: each call's from the callee's known count, or the stack's depth at the next `add esp` |
 | a branch on flags not known (after a call or `imul`, flags differing where ways meet) | ~2400 | which ones: look first |
 | loops (a jump back) | ~1700 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
 | x87 (`fld`, `fstp`, `fldz` ...) | ~1500 | ST0..7 in the ops; ST0 out of a replacement |

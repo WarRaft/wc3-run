@@ -170,13 +170,13 @@
 6f3b2ba0	tree	5	714	95	native,replaced	SquareRoot	
 6f2dd0c0	tree	8	755	97	native,replaced	GetTownUnitCount	
 6f3b2ab0	tree	5	821	58	native,replaced	Acos	
-6f3b42f0	tree	8	851	34	native	SetTerrainPathable	
+6f3b42f0	tree	8	851	34	native,replaced	SetTerrainPathable	
 6f3b35a0	tree	5	923	184	native,replaced	GetRandomReal	
 6f3b2a50	tree	10	1044	18	native,replaced	Tan	
 6f3b2a70	tree	6	1106	58	native,replaced	Asin	
 6f3b2af0	tree	7	1253	18	native,replaced	Atan	
 6f3b4550	tree	11	1335	18	native,replaced	IsPointBlighted	
-6f3b42d0	tree	12	1363	26	native	IsTerrainPathable	
+6f3b42d0	tree	12	1363	26	native,replaced	IsTerrainPathable	
 6f3b2b10	tree	8	1387	133	native,replaced	Atan2	
 6f3b2c00	tree	16	2175	190	native,replaced	Pow	
 6f3b2d30	runtime-tree	1	14	28	native,replaced	StringHash	
@@ -212,9 +212,9 @@
 6f2dd570	open	-	-	55	native	GetAllianceTarget	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f2dd5e0	open	-	-	70	native,replaced	HarvestGold	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dd630	open	-	-	69	native,replaced	HarvestWood	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2dd680	open	-	-	54	native	TeleportCaptain	indirect
+6f2dd680	open	-	-	54	native,replaced	TeleportCaptain	indirect
 6f2dd6c0	open	-	-	55	native,replaced	ClearCaptainTargets	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2dd700	open	-	-	54	native	CaptainAttack	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f2dd700	open	-	-	54	native,replaced	CaptainAttack	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dd740	open	-	-	63	native,replaced	ShiftTownSpot	indirect
 6f2dd780	open	-	-	41	native,replaced	ResetCaptainLocs	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dd7b0	open	-	-	73	native,replaced	SetCaptainHome	indirect,MSVCR80!atol,Storm#574,Storm#252
@@ -224,18 +224,18 @@
 6f2dd960	open	-	-	41	native,replaced	CreateCaptains	indirect,MSVCR80!atol,MSVCR80!_CIcos,MSVCR80!_CIsin
 6f2dd9c0	open	-	-	63	native,replaced	AddAssault	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dda00	open	-	-	63	native,replaced	AddDefenders	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2dda40	open	-	-	65	native	CaptainReadiness	indirect
-6f2dda90	open	-	-	64	native	CaptainReadinessHP	indirect
-6f2ddad0	open	-	-	64	native	CaptainReadinessMa	indirect
-6f2ddbd0	open	-	-	54	native	SetStagePoint	indirect
-6f2ddc10	open	-	-	54	native	AttackMoveXY	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2ddc50	open	-	-	54	native	LoadZepWave	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574
+6f2dda40	open	-	-	65	native,replaced	CaptainReadiness	indirect
+6f2dda90	open	-	-	64	native,replaced	CaptainReadinessHP	indirect
+6f2ddad0	open	-	-	64	native,replaced	CaptainReadinessMa	indirect
+6f2ddbd0	open	-	-	54	native,replaced	SetStagePoint	indirect
+6f2ddc10	open	-	-	54	native,replaced	AttackMoveXY	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f2ddc50	open	-	-	54	native,replaced	LoadZepWave	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574
 6f2ddcc0	open	-	-	41	native,replaced	StartGetEnemyBase	indirect
 6f2ddd20	open	-	-	55	native	GetEnemyBase	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f2ddd60	open	-	-	55	native	GetMegaTarget	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f2ddda0	open	-	-	90	native	RemoveInjuries	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2dde00	open	-	-	90	native	RemoveSiege	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2ddf50	open	-	-	117	native	GetHeroId	indirect
+6f2ddda0	open	-	-	90	native,replaced	RemoveInjuries	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f2dde00	open	-	-	90	native,replaced	RemoveSiege	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f2ddf50	open	-	-	117	native,replaced	GetHeroId	indirect
 6f2de000	open	-	-	46	native,replaced	GetGoldOwned	indirect
 6f2de2a0	open	-	-	53	native,replaced	StartThread	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess
 6f2de2e0	open	-	-	76	native	SuicideUnitEx	indirect,MSVCR80!atol,Storm#574,Storm#252
@@ -243,7 +243,7 @@
 6f2de380	open	-	-	55	native,replaced	Sleep	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f2e0570	open	-	-	182	native	SetExpansion	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2e0630	open	-	-	171	native	SetAllianceTarget	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f2e0760	open	-	-	93	native	UnitAlive	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f2e0760	open	-	-	93	native,replaced	UnitAlive	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f2e07c0	open	-	-	223	native	UnitInvis	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f2e08a0	open	-	-	171	native	Unsummon	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2e0950	open	-	-	232	native	IsTowered	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -280,12 +280,12 @@
 6f3b3510	open	-	-	27	native,replaced	SetCustomCampaignButtonVisible	Storm#275,Storm#572,indirect,KERNEL32!CreateDirectoryA
 6f3b3530	open	-	-	23	native,replaced	GetCustomCampaignButtonVisible	Storm#275,Storm#572,indirect,KERNEL32!CreateDirectoryA
 6f3b3550	open	-	-	5	native,replaced	DoNotSaveReplay	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!DeleteFileA
-6f3b3660	open	-	-	23	native	ChooseRandomCreep	Storm#571,MSVCR80!_CItan,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3b3660	open	-	-	23	native,replaced	ChooseRandomCreep	Storm#571,MSVCR80!_CItan,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3680	open	-	-	12	native,replaced	ChooseRandomNPBuilding	Storm#571,MSVCR80!_CItan,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3690	open	-	-	21	native	ChooseRandomItem	KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b36b0	open	-	-	20	native	ChooseRandomItemEx	KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b36d0	open	-	-	34	native,replaced	SetRandomSeed	KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3b3790	open	-	-	50	native	SetDayNightModels	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b3790	open	-	-	50	native,replaced	SetDayNightModels	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b37d0	open	-	-	60	native,replaced	SetSkyModel	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b3810	open	-	-	37	native	ShowInterface	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b3860	open	-	-	26	native,replaced	ResetTerrainFog	indirect,MSVCR80!atol,Storm#574,Storm#252
@@ -393,7 +393,7 @@
 6f3b5100	open	-	-	29	native	SetCineFilterDuration	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b5120	open	-	-	33	native,replaced	DisplayCineFilter	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b5150	open	-	-	23	native,replaced	IsCineFilterDisplayed	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b5170	open	-	-	32	native	Preload	indirect
+6f3b5170	open	-	-	32	native,replaced	Preload	indirect
 6f3b5190	open	-	-	94	native	PreloadEnd	KERNEL32!GetTickCount,Storm#288,MSVCR80!atol,indirect
 6f3b51f0	open	-	-	28	native,replaced	PreloadStart	KERNEL32!GetTickCount,Storm#288,MSVCR80!atol,indirect
 6f3b5210	open	-	-	15	native	PreloadRefresh	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
@@ -459,7 +459,7 @@
 6f3bbbb0	open	-	-	38	native,replaced	EndGame	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf
 6f3bbbe0	open	-	-	29	native,replaced	ReloadGame	indirect,Storm#252,Storm#266,Storm#293
 6f3bbc00	open	-	-	34	native,replaced	RestartGame	indirect,Storm#252,Storm#266,Storm#293
-6f3bbc30	open	-	-	59	native	ChangeLevel	Storm#252,Storm#266,Storm#293,Storm#503
+6f3bbc30	open	-	-	59	native,replaced	ChangeLevel	Storm#252,Storm#266,Storm#293,Storm#503
 6f3bbe60	open	-	-	126	native,replaced	LoadGame	Storm#252,Storm#266,Storm#293,Storm#503
 6f3bbee0	open	-	-	197	native	SaveGame	Storm#596,indirect,MSVCR80!atol,Storm#574
 6f3bbfb0	open	-	-	180	native	RenameSaveDirectory	Storm#575,Storm#503,Storm#596,Storm#572
@@ -526,7 +526,7 @@
 6f3c0fd0	open	-	-	21	native,replaced	GetPlayerStartLocation	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c0ff0	open	-	-	39	native,replaced	GetPlayerStartLocationX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1020	open	-	-	36	native,replaced	GetPlayerStartLocationY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c1050	open	-	-	137	native	SetPlayerAlliance	MSVCR80!rand,indirect,Storm#503,Storm#279
+6f3c1050	open	-	-	137	native,replaced	SetPlayerAlliance	MSVCR80!rand,indirect,Storm#503,Storm#279
 6f3c10e0	open	-	-	98	native,replaced	SetPlayerTaxRate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1150	open	-	-	75	native	GetPlayerTaxRate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c11a0	open	-	-	37	native,replaced	SetPlayerRacePreference	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -870,8 +870,8 @@
 6f3c84a0	open	-	-	47	native	UnitCanSleep	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c84d0	open	-	-	70	native	UnitAddSleepPerm	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3c8520	open	-	-	47	native	UnitCanSleepPerm	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c8550	open	-	-	56	native	UnitIsSleeping	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c8590	open	-	-	59	native	UnitWakeUp	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c8550	open	-	-	56	native,replaced	UnitIsSleeping	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c8590	open	-	-	59	native,replaced	UnitWakeUp	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c85d0	open	-	-	99	native,replaced	UnitApplyTimedLife	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3c8640	open	-	-	80	native	UnitIgnoreAlarm	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8690	open	-	-	56	native	UnitIgnoreAlarmToggled	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -901,15 +901,15 @@
 6f3c9170	open	-	-	122	native	UnitUseItemTarget	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3c91f0	open	-	-	70	native	WaygateGetDestinationX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9240	open	-	-	73	native	WaygateGetDestinationY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c9290	open	-	-	60	native	WaygateSetDestination	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c92d0	open	-	-	55	native	WaygateActivate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c9290	open	-	-	60	native,replaced	WaygateSetDestination	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c92d0	open	-	-	55	native,replaced	WaygateActivate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9310	open	-	-	53	native	WaygateIsActive	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c9350	open	-	-	65	native	AddItemToStock	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3c93a0	open	-	-	65	native	AddUnitToStock	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3c93f0	open	-	-	55	native	RemoveItemFromStock	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3c9430	open	-	-	55	native	RemoveUnitFromStock	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3c9470	open	-	-	55	native	SetItemTypeSlots	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c94b0	open	-	-	55	native	SetUnitTypeSlots	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c9350	open	-	-	65	native,replaced	AddItemToStock	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3c93a0	open	-	-	65	native,replaced	AddUnitToStock	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3c93f0	open	-	-	55	native,replaced	RemoveItemFromStock	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3c9430	open	-	-	55	native,replaced	RemoveUnitFromStock	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3c9470	open	-	-	55	native,replaced	SetItemTypeSlots	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c94b0	open	-	-	55	native,replaced	SetUnitTypeSlots	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c94f0	open	-	-	21	native,replaced	GetUnitUserData	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9510	open	-	-	24	native,replaced	SetUnitUserData	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9530	open	-	-	73	native	IsPlayerAlly	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -953,10 +953,10 @@
 6f3c9fe0	open	-	-	73	native,replaced	DialogAddQuitButton	indirect,Storm#575,MSVCR80!isdigit,KERNEL32!GetLastError
 6f3ca030	open	-	-	74	native,replaced	DialogDisplay	indirect,MSVCR80!_CIfmod,MSVCR80!atol,Storm#574
 6f3ca080	open	-	-	32	native,replaced	SaveGameCache	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569
-6f3ca0a0	open	-	-	76	native	StoreInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca0f0	open	-	-	76	native	StoreReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca140	open	-	-	81	native	StoreBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca1a0	open	-	-	89	native	StoreUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca0a0	open	-	-	76	native,replaced	StoreInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca0f0	open	-	-	76	native,replaced	StoreReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca140	open	-	-	81	native,replaced	StoreBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca1a0	open	-	-	89	native,replaced	StoreUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3ca200	open	-	-	55	native,replaced	SaveInteger	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3ca240	open	-	-	55	native,replaced	SaveReal	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3ca280	open	-	-	60	native,replaced	SaveBoolean	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
@@ -987,17 +987,17 @@
 6f3ca620	open	-	-	27	native,replaced	SaveFogStateHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3ca640	open	-	-	24	native,replaced	SaveFogModifierHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3ca660	open	-	-	24	native,replaced	SaveHashtableHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
-6f3ca680	open	-	-	85	native	StoreString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca6e0	open	-	-	80	native	SyncStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca730	open	-	-	80	native	SyncStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca780	open	-	-	80	native	SyncStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca7d0	open	-	-	80	native	SyncStoredUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca820	open	-	-	80	native	SyncStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca870	open	-	-	73	native	GetStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca680	open	-	-	85	native,replaced	StoreString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca6e0	open	-	-	80	native,replaced	SyncStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca730	open	-	-	80	native,replaced	SyncStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca780	open	-	-	80	native,replaced	SyncStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca7d0	open	-	-	80	native,replaced	SyncStoredUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca820	open	-	-	80	native,replaced	SyncStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca870	open	-	-	73	native,replaced	GetStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3ca8c0	open	-	-	85	native	GetStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3ca920	open	-	-	73	native	GetStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3ca920	open	-	-	73	native,replaced	GetStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3ca970	open	-	-	202	native	RestoreUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3caa40	open	-	-	79	native	GetStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3caa40	open	-	-	79	native,replaced	GetStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3caa90	open	-	-	52	native,replaced	LoadInteger	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3caad0	open	-	-	64	native	LoadReal	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cab10	open	-	-	52	native,replaced	LoadBoolean	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
@@ -1028,11 +1028,11 @@
 6f3caed0	open	-	-	23	native,replaced	LoadFogStateHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3caef0	open	-	-	19	native,replaced	LoadFogModifierHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3caf10	open	-	-	19	native,replaced	LoadHashtableHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
-6f3caf30	open	-	-	73	native	HaveStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3caf80	open	-	-	73	native	HaveStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cafd0	open	-	-	73	native	HaveStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb020	open	-	-	73	native	HaveStoredUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb070	open	-	-	73	native	HaveStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3caf30	open	-	-	73	native,replaced	HaveStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3caf80	open	-	-	73	native,replaced	HaveStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cafd0	open	-	-	73	native,replaced	HaveStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb020	open	-	-	73	native,replaced	HaveStoredUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb070	open	-	-	73	native,replaced	HaveStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3cb0c0	open	-	-	52	native,replaced	HaveSavedInteger	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cb100	open	-	-	52	native,replaced	HaveSavedReal	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cb140	open	-	-	52	native,replaced	HaveSavedBoolean	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
@@ -1040,11 +1040,11 @@
 6f3cb1c0	open	-	-	52	native,replaced	HaveSavedHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cb200	open	-	-	59	native,replaced	FlushGameCache	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3cb240	open	-	-	61	native,replaced	FlushStoredMission	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb280	open	-	-	71	native	FlushStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb2d0	open	-	-	71	native	FlushStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb320	open	-	-	71	native	FlushStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb370	open	-	-	71	native	FlushStoredUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
-6f3cb3c0	open	-	-	71	native	FlushStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb280	open	-	-	71	native,replaced	FlushStoredInteger	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb2d0	open	-	-	71	native,replaced	FlushStoredReal	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb320	open	-	-	71	native,replaced	FlushStoredBoolean	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb370	open	-	-	71	native,replaced	FlushStoredUnit	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3cb3c0	open	-	-	71	native,replaced	FlushStoredString	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3cb410	open	-	-	50	native,replaced	RemoveSavedInteger	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cb450	open	-	-	50	native,replaced	RemoveSavedReal	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cb490	open	-	-	50	native,replaced	RemoveSavedBoolean	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
@@ -1228,9 +1228,9 @@
 6f3cebc0	open	-	-	19	native,replaced	LoadTrackableHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cebe0	open	-	-	235	native	SetCineFilterStartColor	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cecd0	open	-	-	235	native	SetCineFilterEndColor	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3d03b0	open	-	-	254	native	Location	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d03b0	open	-	-	254	native,replaced	Location	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d04b0	open	-	-	73	native	GetStartLocationLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d0500	open	-	-	232	native	CreateTimer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d0500	open	-	-	232	native,replaced	CreateTimer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d05f0	open	-	-	279	native,replaced	And	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0710	open	-	-	279	native,replaced	Or	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0830	open	-	-	245	native,replaced	Not	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1241,9 +1241,9 @@
 6f3d0e70	open	-	-	276	native	CreateFogModifierRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0f90	open	-	-	348	native	CreateFogModifierRadius	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d10f0	open	-	-	249	native	CreateFogModifierRadiusLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d11f0	open	-	-	232	native	CreateTrigger	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d12e0	open	-	-	311	native	TriggerRegisterVariableEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d1420	open	-	-	291	native	TriggerRegisterTimerEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d11f0	open	-	-	232	native,replaced	CreateTrigger	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d12e0	open	-	-	311	native,replaced	TriggerRegisterVariableEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d1420	open	-	-	291	native,replaced	TriggerRegisterTimerEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d1550	open	-	-	213	native	TriggerRegisterTimerExpireEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d1630	open	-	-	359	native	TriggerRegisterGameStateEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d17a0	open	-	-	213	native	TriggerRegisterDialogEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1263,28 +1263,28 @@
 6f3d25f0	open	-	-	258	native	TriggerRegisterUnitInRange	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2700	open	-	-	250	native	TriggerRegisterEnterRegion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2800	open	-	-	250	native	TriggerRegisterLeaveRegion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d2900	open	-	-	232	native	CreateGroup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d29f0	open	-	-	232	native	CreateForce	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d2900	open	-	-	232	native,replaced	CreateGroup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d29f0	open	-	-	232	native,replaced	CreateForce	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2ae0	open	-	-	89	native	GetUnitLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2b40	open	-	-	114	native	GetUnitRallyPoint	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
-6f3d2bc0	open	-	-	243	native	DialogCreate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d2bc0	open	-	-	243	native,replaced	DialogCreate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2cc0	open	-	-	299	native	InitGameCache	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3d2df0	open	-	-	217	native	InitHashtable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d2ed0	open	-	-	232	native	CreateUnitPool	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d2fc0	open	-	-	232	native	CreateItemPool	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d30b0	open	-	-	266	native	CreateTrackable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d2ed0	open	-	-	232	native,replaced	CreateUnitPool	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d2fc0	open	-	-	232	native,replaced	CreateItemPool	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d30b0	open	-	-	266	native,replaced	CreateTrackable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d31c0	open	-	-	217	native	TriggerRegisterTrackableHitEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d32a0	open	-	-	217	native	TriggerRegisterTrackableTrackEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d3380	open	-	-	294	native	QuestCreateItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d34b0	open	-	-	247	native	CreateTimerDialog	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d35b0	open	-	-	241	native	CreateLeaderboard	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3d36b0	open	-	-	241	native	CreateMultiboard	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3d37b0	open	-	-	287	native	MultiboardGetItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d38d0	open	-	-	288	native	CreateSound	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503
-6f3d39f0	open	-	-	288	native	CreateSoundFilenameWithLabel	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503
-6f3d3b10	open	-	-	280	native	CreateSoundFromLabel	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503
-6f3d3c30	open	-	-	263	native	CreateMIDISound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d3d40	open	-	-	241	native	CreateCameraSetup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d3380	open	-	-	294	native,replaced	QuestCreateItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d34b0	open	-	-	247	native,replaced	CreateTimerDialog	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d35b0	open	-	-	241	native,replaced	CreateLeaderboard	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3d36b0	open	-	-	241	native,replaced	CreateMultiboard	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3d37b0	open	-	-	287	native,replaced	MultiboardGetItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d38d0	open	-	-	288	native,replaced	CreateSound	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503
+6f3d39f0	open	-	-	288	native,replaced	CreateSoundFilenameWithLabel	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503
+6f3d3b10	open	-	-	280	native,replaced	CreateSoundFromLabel	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503
+6f3d3c30	open	-	-	263	native,replaced	CreateMIDISound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d3d40	open	-	-	241	native,replaced	CreateCameraSetup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d3e40	open	-	-	71	native	CameraSetupGetDestPositionLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d3e90	open	-	-	65	native	GetCameraTargetPositionLoc	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3d3ee0	open	-	-	65	native	GetCameraEyePositionLoc	indirect,MSVCR80!atol,Storm#574,Storm#252
