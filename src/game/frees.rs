@@ -44,6 +44,9 @@ pub enum Op {
     ThisArg,
     /// This freed: EAX SMemFree's answer.
     FreeThis(u32, u32, u32),
+    /// The link at this + offset out of its list (`TSLink::Unlink`
+    /// inlined): EAX the link.
+    Unlink(u32),
 }
 
 use Op::*;
@@ -67,6 +70,11 @@ pub fn run(ops: &[Op], ecx: u32, arg: u32, mut out: impl FnMut(Out) -> u32) -> u
     for &op in ops {
         match op {
             ThisArg => this = arg,
+            Unlink(o) => {
+                let link = this.wrapping_add(o);
+                super::stpl::unlink(link, 0);
+                eax = link;
+            }
             Zero => eax = 0,
             Store(o, c) => unsafe { mem::write_u32(this.wrapping_add(o), c) },
             StoreEax(o) => unsafe { mem::write_u32(this.wrapping_add(o), eax) },
@@ -226,13 +234,14 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
         .iter()
         .flat_map(|s| s.3.iter())
         .map(|op| match *op {
-            Store(o, _) | Field(o, ..) | FieldEsi(o, ..) | StoreEax(o) => o,
+            Store(o, _) | Field(o, ..) | FieldEsi(o, ..) | StoreEax(o) | Unlink(o) => o,
             _ => 0,
         })
         .max()
         .unwrap_or(0)
         + 8;
-    let size = (span + 0xFFF) & !0xFFF;
+    // Room after for the lists of the links unlinked.
+    let size = (span + 0x100 + 0xFFF) & !0xFFF;
     let page = mem::map(0, 2 * size, false).map_err(|e| e.to_string())?;
     let (pa, pb) = (page, page + size);
     let free_seen = FreeSeen::new(cpu)?;
@@ -282,6 +291,27 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
                     }
                 }
             }
+            // Each link unlinked: in a list of its own (a terminator near
+            // the page's end, this the one object), or not linked.
+            for (n, op) in ops.iter().enumerate() {
+                if let Unlink(o) = *op {
+                    let linked = next() & 1 == 0 || round == 1;
+                    for p in [pa, pb] {
+                        let (link, list) = (p + o, p + size - 0x10 - 0x10 * n as u32);
+                        if linked {
+                            unsafe {
+                                mem::write_u32(list, o);
+                                mem::write_u32(list + 4, link);
+                                mem::write_u32(list + 8, p);
+                                mem::write_u32(link, list + 4);
+                                mem::write_u32(link + 4, !(list + 4));
+                            }
+                        } else {
+                            unsafe { mem::write_u32(link, 0) };
+                        }
+                    }
+                }
+            }
             let flags = round as u32 ^ (next() & !3);
             let (ecx_t, ecx_o, arg_t, arg_o) = if this_arg { (flags, flags, pa, pb) } else { (pa, pb, flags, flags) };
             SEEN.with(|s| s.borrow_mut().clear());
@@ -289,7 +319,15 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
             let theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             let o = run(ops, ecx_o, arg_o, |o| guest(cpu, o));
             let ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
-            let back = |v: u32| if v.wrapping_sub(pb) < size { v - pb + pa } else { v };
+            let back = |v: u32| {
+                if v.wrapping_sub(pb) < size {
+                    v - pb + pa
+                } else if (!v).wrapping_sub(pb) < size {
+                    !(!v - pb + pa)
+                } else {
+                    v
+                }
+            };
             let ours: Vec<Out> = ours
                 .iter()
                 .map(|c| match *c {
@@ -297,7 +335,7 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
                     Out::Call(f, this) => Out::Call(f, back(this)),
                 })
                 .collect();
-            let differs = (0..size).step_by(4).find(|&w| rd(pa + w) != rd(pb + w));
+            let differs = (0..size).step_by(4).find(|&w| rd(pa + w) != back(rd(pb + w)));
             if t != back(o) || theirs != ours || differs.is_some() {
                 r = Err(format!("{at:#x}: EAX the original {t:#x}, ours {:#x}; calls the original {theirs:x?}, ours {ours:x?}; a word differs at {differs:x?}", back(o)));
                 break;

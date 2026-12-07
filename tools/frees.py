@@ -77,12 +77,12 @@ def parse(at, size):
             raise No
         return file, line, flags
 
-    def disp(modrm_base):
-        # [esi+o] / [esi] / [ecx+o] forms of a modrm with reg already in it
+    def disp(rm_want, reg_want=None):
+        # a modrm [r+o] / [r] (reg field reg_want): the offset
         nonlocal k
         m = b[k]
-        mod, rm = m >> 6, m & 7
-        if rm != modrm_base or rm == 4:
+        mod, reg, rm = m >> 6, (m >> 3) & 7, m & 7
+        if rm != rm_want or rm == 4 or (reg_want is not None and reg != reg_want):
             raise No
         if mod == 0 and rm != 5:
             k += 1
@@ -101,6 +101,18 @@ def parse(at, size):
         k += 1
         return k + struct.unpack_from('<b', b, k - 1)[0]
 
+    def unlink_template(o):
+        # TSLink::Unlink inlined on the link at edi+o (ESI, EAX, ECX, EDX
+        # the temporaries): mov esi, [edi+o]; test esi, esi; lea eax,
+        # [edi+o]; je end; mov edx, [eax+4]; test edx, edx; jg +4; not
+        # edx; jmp +7; mov ecx, eax; sub ecx, [esi+4]; add edx, ecx; mov
+        # [edx], esi; mov ecx, [eax]; mov edx, [eax+4]; mov [ecx+4], edx;
+        # mov dword [eax], 0; mov dword [eax+4], 0; end:
+        t = bytes([0x8B, 0x77, o, 0x85, 0xF6, 0x8D, 0x47, o, 0x74, 0x29, 0x8B, 0x50, 0x04, 0x85, 0xD2, 0x7F, 0x04, 0xF7, 0xD2, 0xEB, 0x07, 0x8B, 0xC8, 0x2B, 0x4E, 0x04, 0x03, 0xD1, 0x89, 0x32, 0x8B, 0x08, 0x8B, 0x50, 0x04, 0x89, 0x51, 0x04, 0xC7, 0x00, 0, 0, 0, 0, 0xC7, 0x40, 0x04, 0, 0, 0, 0])
+        if o == 0 or o >= 0x80:
+            return False
+        return b[k:k + len(t)] == t
+
     ops = []
     # No ESI: `mov eax, [ecx+o]; test; je; FREE(eax); ret`.
     if b[0] == 0x8B and b[1] & 0xC7 in (0x41, 0x81) and b[1] & 0x38 == 0:
@@ -116,14 +128,22 @@ def parse(at, size):
     deleting = b[:5] == b'\xF6\x44\x24\x04\x01'
     if deleting:
         k = 5
+    # This: ESI (push esi; mov esi, ecx), EDI (push esi; push edi; mov edi,
+    # ecx: ESI a temporary), or ESI the stack's argument.
     if b[k:k + 5] == b'\x56\x8B\x74\x24\x08':
-        # push esi; mov esi, [esp+8]: this the argument (stdcall)
         k += 5
         ops.append((6,))
         ecx = False
+        r, pops = 6, b'\x5E'
+    elif b[k:k + 4] == b'\x56\x57\x8B\xF9' and not deleting:
+        k += 4
+        ecx = True
+        r, pops = 7, b'\x5F\x5E'
     else:
         need(b'\x56\x8B\xF1')
         ecx = True
+        r, pops = 6, b'\x5E'
+    depth = len(pops)
     if deleting:
         # mov dword [esi], vt; je end; FREE(esi); end: mov eax, esi; pop; ret 4
         need(b'\xC7\x06')
@@ -135,14 +155,15 @@ def parse(at, size):
             raise No
         need(b'\x8B\xC6\x5E\xC2\x04\x00')
         return k, 4, [(0, 0, vt), (3,) + f + (0,)]
+    push_r, mov_ecx, mov_eax = 0x50 + r, bytes([0x8B, 0xC8 + r]), bytes([0x8B, 0xC0 + r])
     while True:
-        if b[k:k + 2] == b'\x5E\xC3' and (not ops or ops[0] != (6,)):
-            k += 2
+        if b[k:k + depth + 1] == pops + b'\xC3' and (not ops or ops[0] != (6,)):
+            k += depth + 1
             return k, 0, ops
-        if b[k:k + 4] == b'\x5E\xC2\x04\x00' and ops and ops[0] == (6,):
-            k += 4
+        if b[k:k + depth + 3] == pops + b'\xC2\x04\x00' and ops and ops[0] == (6,):
+            k += depth + 3
             return k, 4, ops
-        if b[k:k + 2] == b'\x8B\xCE':
+        if b[k:k + 2] == mov_ecx:
             k += 2
             ecx = True
             continue
@@ -160,25 +181,30 @@ def parse(at, size):
             k += 2
             ops.append((5,))
             continue
-        if b[k] == 0x89 and b[k + 1] & 0x38 == 0:  # mov [esi+o], eax
+        if b[k] == 0x89 and b[k + 1] & 0x38 == 0:  # mov [r+o], eax
             k += 1
-            o = disp(6)
+            o = disp(r, 0)
             ops.append((7, o))
             continue
-        if b[k] in (0x6A, 0x68):  # FREE(esi): this, unconditionally
-            ops.append((8,) + free(0x56))
+        if b[k] in (0x6A, 0x68):  # FREE(r): this, unconditionally
+            ops.append((8,) + free(push_r))
             ecx = False
             continue
         if b[k] == 0xC7:
             k += 1
-            o = disp(6)
+            o = disp(r, 0)
             c = struct.unpack_from('<I', b, k)[0]
             k += 4
             ops.append((0, o, c))
             continue
-        if b[k] == 0x8B and b[k + 1] & 0x38 == 0:  # mov eax, [esi+o]
+        if r == 7 and b[k:k + 2] == b'\x8B\x77' and unlink_template(b[k + 2]):
+            ops.append((9, b[k + 2]))
+            k += 51
+            ecx = False
+            continue
+        if b[k] == 0x8B and b[k + 1] & 0x38 == 0:  # mov eax, [r+o]
             k += 1
-            o = disp(6)
+            o = disp(r, 0)
             need(b'\x85\xC0')
             to = je()
             f = free(0x50)
@@ -187,36 +213,40 @@ def parse(at, size):
             ops.append((1, o) + f)
             ecx = False
             continue
-        if b[k] == 0x8B and b[k + 1] & 0x38 == 0x30:  # mov esi, [esi+o]: the last
+        if b[k] == 0x8B and b[k + 1] & 0x38 == 0x30:  # mov esi, [r+o]
             k += 1
-            o = disp(6)
+            o = disp(r, 6)
             need(b'\x85\xF6')
             to = je()
             f = free(0x56)
             if to != k:
                 raise No
             ops.append((2, o) + f)
-            need(b'\x5E\xC3')
-            return k, 0, ops
-        if b[k:k + 5] == b'\xF6\x44\x24\x08\x01':
+            ecx = False
+            if r == 6:
+                # this lost: the last
+                need(b'\x5E\xC3')
+                return k, 0, ops
+            continue
+        if b[k:k + 5] == bytes([0xF6, 0x44, 0x24, 4 + 4 * depth, 0x01]):
             k += 5
             if b[k] == 0xC7:
                 k += 1
-                o = disp(6)
+                o = disp(r, 0)
                 c = struct.unpack_from('<I', b, k)[0]
                 k += 4
                 ops.append((0, o, c))
             end = je()
             null = 0
-            if b[k:k + 2] == b'\x85\xF6':
+            if b[k:k + 2] == bytes([0x85, 0xC0 + 9 * r]):
                 k += 2
                 if je() != end:
                     raise No
                 null = 1
-            f = free(0x56)
+            f = free(push_r)
             if end != k:
                 raise No
-            need(b'\x8B\xC6\x5E\xC2\x04\x00')
+            need(mov_eax + pops + b'\xC2\x04\x00')
             ops.append((3,) + f + (null,))
             return k, 4, ops
         raise No
@@ -268,11 +298,14 @@ for at, pop, ops in out:
             s.append("ThisArg")
         elif o[0] == 7:
             s.append(f"StoreEax(0x{o[1]:X})")
+        elif o[0] == 9:
+            s.append(f"Unlink(0x{o[1]:X})")
         else:
             s.append(f"FreeThis(0x{o[1]:X}, 0x{o[2]:X}, 0x{o[3]:X})")
     first = code(at, 3)
     first = first[:1] if first[0] == 0x8B else first
     first = code(at, 5) if ops[0] == (6,) else first
+    first = code(at, 4) if first[:2] == b'\x56\x57' else first
     print(f"    (0x{at:08X}, {pop}, &[{', '.join(f'0x{x:02X}' for x in first)}], &[{', '.join(s)}]),")
 print("];")
 import collections
