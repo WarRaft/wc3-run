@@ -227,6 +227,93 @@ fn list_delete_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// An array of lists freed (ECX `{.., +4 count, +8 data}`, its elements
+/// 12-byte `TSList`s): each list's objects unlinked and its terminator
+/// (the count and the data read again each time), then the data freed if
+/// not null (`free`: SMemFree, its file from the site's code). Left: EAX
+/// SMemFree's answer, else the last terminator, else 0 (the caller's: a
+/// void's, unread); EDX the last unlink's.
+pub fn lists_free(this: u32, edx_in: u32, free: impl FnOnce(u32) -> u32) -> (u32, u32) {
+    let (mut eax, mut edx) = (0, edx_in);
+    let mut i = 0u32;
+    while i < rd(this + 4) {
+        let list = rd(this + 8).wrapping_add(12 * i);
+        unlink_all(list);
+        let term = list.wrapping_add(4);
+        let prev = rd(term);
+        // `mov edx, [esi+4]` the terminator's prev
+        edx = prev;
+        if prev != 0 {
+            edx = unlink_known(term, prev).1;
+        }
+        eax = term;
+        i += 1;
+    }
+    let data = rd(this + 8);
+    if data != 0 {
+        eax = free(data);
+    }
+    (eax, edx)
+}
+
+/// A lists-free site's SMemFree's (file, line, flags), `push flags; push
+/// line; push file` at +0x63.
+fn lists_free_args(at: u32) -> [u32; 3] {
+    [rd(at + 0x68), rd(at + 0x66) as u8 as i8 as u32, rd(at + 0x64) as u8 as i8 as u32]
+}
+
+fn lists_free_h(c: &mut Call) -> u64 {
+    let [file, line, flags] = lists_free_args(super::site());
+    let (ecx, edx) = (c.ecx, c.edx);
+    let cpu = &mut *c.cpu;
+    let (eax, edx) = lists_free(ecx, edx, |p| super::frees::guest(cpu, super::frees::Out::Free([p, file, line, flags])));
+    eax as u64 | (edx as u64) << 32
+}
+
+/// `TSHashTable::MonitorFullness` (ECX the table `{.., +0x10 fullness,
+/// +0x1c buckets, +0x24 mask}`, a bucket on the stack): with the mask
+/// below 0x1fff, the fullness 3 less (at least 0), then one more for each
+/// node along the bucket's chain; past 0xd: 0, and `resize` (the site's
+/// own call, `InternalResize`) with mask * 2 + 2, EAX 1. Else EAX 0.
+pub fn hash_monitor(this: u32, bucket: u32, resize: impl FnOnce(u32)) -> u32 {
+    if rd(this + 0x24) >= 0x1FFF {
+        return 0;
+    }
+    let f = rd(this + 0x10);
+    wr(this + 0x10, if f > 3 { f - 3 } else { 0 });
+    let b = bucket.wrapping_mul(12);
+    let next = rd(rd(this + 0x1C).wrapping_add(b).wrapping_add(8));
+    let mut edx = if next as i32 > 0 { next } else { 0 };
+    while edx as i32 > 0 {
+        wr(this + 0x10, rd(this + 0x10).wrapping_add(1));
+        if rd(this + 0x10) > 0xD {
+            let size = rd(this + 0x24).wrapping_mul(2).wrapping_add(2);
+            wr(this + 0x10, 0);
+            resize(size);
+            return 1;
+        }
+        let at = rd(this + 0x1C).wrapping_add(b);
+        let link = if edx != 0 { rd(at).wrapping_add(edx) } else { at + 4 };
+        edx = rd(link.wrapping_add(4));
+    }
+    0
+}
+
+/// A monitor site's resize: its call at +0x88.
+fn hash_monitor_resize(at: u32) -> u32 {
+    (at + 0x8D).wrapping_add(rd(at + 0x89))
+}
+
+fn hash_monitor_h(c: &mut Call) -> u64 {
+    let resize = hash_monitor_resize(super::site());
+    let (ecx, bucket, edx) = (c.ecx, c.arg(0), c.edx);
+    let cpu = &mut *c.cpu;
+    let eax = hash_monitor(ecx, bucket, |size| {
+        hook::call_fast(cpu, resize, ecx, 0, &[size]);
+    });
+    eax as u64 | (edx as u64) << 32
+}
+
 /// `TSHashTable::Ptr` (this, hash[, &key]): a table `{.., +0x1c buckets,
 /// +0x24 mask}` (mask -1: empty), each bucket 12 bytes `{link offset, ..,
 /// head}`; along the bucket's chain (a node's next at its link + 4, the
@@ -726,6 +813,105 @@ fn check_list_delete(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
+/// Every site's free (SMemFree's import called at +0x6d, `push 0; push
+/// -2`); the first's original against ours on arrays of 0 to 3 lists (the
+/// objects' links at 0, 8, 0x10), the data sometimes null, SMemFree's
+/// import a stand-in: the frees compared too.
+fn check_lists_free(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::LISTS_FREE {
+        let [_, line, flags] = lists_free_args(at);
+        if rd(at + 0x6D) as u8 != 0xE8 || (at + 0x72).wrapping_add(rd(at + 0x6E)) != 0x6F6E_B558 || line != 0xFFFF_FFFE || flags != 0 {
+            return Err(format!("{at:#x}: not SMemFree's call of the first's"));
+        }
+    }
+    let at = sites::LISTS_FREE[0];
+    let _seen = super::frees::FreeSeen::new(cpu)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0007_2345_6789,
+        100_000,
+        |rng, base| {
+            let n = rng.next() % 4;
+            let mut objs = objects(rng, 8);
+            for k in 0..n {
+                let take = (rng.next() % 4) as usize;
+                let these: Vec<u32> = objs.drain(..take.min(objs.len())).collect();
+                build_list(base, 0x60 + 12 * k, 8 * k, &these);
+            }
+            wr(base + 0x44, n);
+            wr(base + 0x48, if n == 0 && rng.next() % 2 == 0 { 0 } else { base + 0x60 });
+            vec![base + 0x40]
+        },
+        |cpu, base, args| {
+            let t = hook::call_this(cpu, at, args[0]);
+            *theirs.borrow_mut() = super::frees::take_seen().iter().map(|o| if let super::frees::Out::Free(a) = o { [a[0].wrapping_sub(base), a[1], a[2], a[3]] } else { [0; 4] }).collect::<Vec<_>>();
+            // The free's answer, else what isn't SMemFree's: not compared.
+            if theirs.borrow().is_empty() { 0 } else { t }
+        },
+        |base, args| {
+            let [file, line, flags] = lists_free_args(at);
+            let mut ours = Vec::new();
+            let (eax, _) = lists_free(args[0], 0, |p| {
+                ours.push([p.wrapping_sub(base), file, line, flags]);
+                0x5101
+            });
+            if ours != *theirs.borrow() {
+                0xBAD0_F4EE
+            } else if ours.is_empty() {
+                0
+            } else {
+                eax
+            }
+        },
+    )
+}
+
+/// Every site's resize call at +0x88; the first's original against ours
+/// on tables of 4 buckets (one of 0 to 8 objects, their links at 8), the
+/// mask, the fullness and the bucket random, the resize a stand-in: its
+/// calls compared too.
+fn check_hash_monitor(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::HASH_MONITOR {
+        if rd(at + 0x88) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: no call at +0x88"));
+        }
+    }
+    let at = sites::HASH_MONITOR[0];
+    let _seen = super::frees::CallSeen::new(cpu, hash_monitor_resize(at), 4, 0x5EE0)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_0008_2345_6789,
+        100_000,
+        |rng, base| {
+            for k in 0..4 {
+                build_list(base, 0x80 + 12 * k, 8, &[]);
+            }
+            let bucket = rng.next() % 4;
+            let n = rng.next() % 9;
+            let objs = objects(rng, n);
+            build_list(base, 0x80 + 12 * bucket, 8, &objs);
+            wr(base + 0x50, rng.next() % 20);
+            wr(base + 0x5C, base + 0x80);
+            wr(base + 0x64, if rng.next() % 8 == 0 { 0x1FFF + rng.next() % 3 } else { rng.next() % 0x2000 });
+            // (The bucket in a word too: check_with moves arguments as pointers.)
+            wr(base + 0x3C, bucket);
+            vec![base + 0x40, bucket]
+        },
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[args[1]]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|v| vec![v[0].wrapping_sub(base), v[1]]).collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            let eax = hash_monitor(args[0], rd(base + 0x3C), |size| ours.push(vec![args[0].wrapping_sub(base), size]));
+            if ours == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 fn check_unlink_all(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_unlink_all_at(cpu, sites::UNLINK_ALL[0], false, 0x5EED_0003_2345_6789)
 }
@@ -1115,6 +1301,10 @@ pub fn all() -> Vec<Replacement> {
     // push esi; mov esi, ecx; call (an UnlinkAll's copy: the sites checked)
     // push esi; push edi; mov edi, ecx; call (an UnlinkAll's copy)
     v.extend(family("TSList_Delete", sites::LIST_DELETE, &[0x56, 0x57, 0x8B, 0xF9, 0xE8], 4, list_delete_h, check_list_delete));
+    // push ebp; push edi; mov edi, ecx; xor ebp, ebp
+    v.extend(family("TSList_ArrayFree", sites::LISTS_FREE, &[0x55, 0x57, 0x8B, 0xF9, 0x33, 0xED], 0, lists_free_h, check_lists_free));
+    // cmp dword [ecx+0x24], 0x1fff
+    v.extend(family("TSHashTable_MonitorFullness", sites::HASH_MONITOR, &[0x81, 0x79, 0x24, 0xFF, 0x1F, 0x00, 0x00], 4, hash_monitor_h, check_hash_monitor));
     v.extend(family("TSList_Clear0", sites::CLEAR_0, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_0_h, check_clear_0));
     v.extend(family("TSList_Clear", sites::CLEAR, &[0x56, 0x8B, 0xF1, 0xE8], 0, clear_h, check_clear));
     // push esi; lea eax, [ecx+0xc]; push edi; mov edi, [eax]

@@ -161,6 +161,54 @@ impl Drop for FreeSeen {
     }
 }
 
+/// A function's first bytes a jump to a stand-in of `pop` bytes of
+/// arguments, noting ECX and its arguments ([`take_called`]), answering
+/// `answer`, while this lives (put back after: `mem::write` tells the JIT).
+pub(super) struct CallSeen {
+    f: u32,
+    kept: [u8; 5],
+}
+
+thread_local! {
+    static CALLED: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+impl CallSeen {
+    pub(super) fn new(cpu: &mut dyn Cpu, f: u32, pop: u16, answer: u32) -> Result<CallSeen, String> {
+        let n = pop as u32 / 4;
+        let stand = cpu
+            .thunk(
+                pop,
+                std::sync::Arc::new(move |c: &mut Call| {
+                    let mut v = vec![c.ecx];
+                    v.extend((0..n).map(|i| c.arg(i)));
+                    CALLED.with(|s| s.borrow_mut().push(v));
+                    answer as u64
+                }),
+            )
+            .map_err(|e| e.to_string())?;
+        let mut kept = [0u8; 5];
+        let mut j = [0xE9, 0, 0, 0, 0];
+        j[1..].copy_from_slice(&stand.wrapping_sub(f + 5).to_le_bytes());
+        unsafe {
+            kept.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
+            mem::write(f, &j);
+        }
+        Ok(CallSeen { f, kept })
+    }
+}
+
+impl Drop for CallSeen {
+    fn drop(&mut self) {
+        unsafe { mem::write(self.f, &self.kept) };
+    }
+}
+
+/// The calls a [`CallSeen`] noted since the last time: ECX, the arguments.
+pub(super) fn take_called() -> Vec<Vec<u32>> {
+    CALLED.with(|s| std::mem::take(&mut *s.borrow_mut()))
+}
+
 /// The calls noted since the last time.
 pub(super) fn take_seen() -> Vec<Out> {
     SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))
