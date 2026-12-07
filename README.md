@@ -968,20 +968,24 @@ shadowed call (only EAX came back from the original; a virtual call's
 caller read EDX): `call_stub` keeps what the function leaves in EDX now
 (`hook::call_regs_edx`), the shadow returns both.
 
-**Destructors that only free** (`src/game/frees.rs`, 1006 sites): pure
+**Destructors that only free** (`src/game/frees.rs`, 1757 sites): pure
 trees but for Storm's SMemFree (#403, through the import's jump at
-0x6f6eb558), their code a few ops: a field's block freed if not null
-(EAX its value or SMemFree's answer), constants stored (a vtable, cleared
-fields), and the deleting ones' `if (flags & 1) SMemFree(this)` (some
-not on a null this), this back (`ret 4`). The ops, offsets and the file
-and line given to Storm read from the DLL's code by `tools/frees.py` (a
-decoder of the dozen instructions they're made of; each free's call must
-be SMemFree's) into `frees_sites.rs`. Checked with the import's slot
-pointed at a stand-in that notes its calls (`cpu.thunk`): two copies of a
-page, the freed fields null or not, the flags 0 to 3; the pages, the
-calls and EAX compared. Not shadowed (they free: `NOT_PURE`); the replay
-the same. One is left by its contract (a caller at 0x6f67012c reads
-the EDX SMemFree left).
+0x6f6eb558) and a base's destructor, their code a few ops: a field's
+block freed if not null (EAX its value or SMemFree's answer), constants
+stored (a vtable, cleared fields, EAX's 0), a `thiscall` function of no
+arguments called on this (751 sites), the deleting ones' `if (flags & 1)
+SMemFree(this)` (some not on a null this), this back (`ret 4`), and
+`stdcall` ones' `f(p); SMemFree(p)`. The ops, offsets, the function
+called and the file and line given to Storm read from the DLL's code by
+`tools/frees.py` (a decoder of the dozen instructions they're made of;
+each free's call must be SMemFree's) into `frees_sites.rs`. Checked with
+the import's slot pointed at a stand-in and the called function's first
+bytes a jump to another (put back after; `mem::write` tells the JIT),
+each noting its calls (`cpu.thunk`): two copies of a page, the freed
+fields null or not, the flags 0 to 3; the pages, the calls and EAX
+compared. Not shadowed (they free: `NOT_PURE`); the replay the same. One
+is left by its contract (a caller at 0x6f67012c reads the EDX SMemFree
+left).
 
 ## The display
 

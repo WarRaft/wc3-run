@@ -116,7 +116,14 @@ def parse(at, size):
     deleting = b[:5] == b'\xF6\x44\x24\x04\x01'
     if deleting:
         k = 5
-    need(b'\x56\x8B\xF1')
+    if b[k:k + 5] == b'\x56\x8B\x74\x24\x08':
+        # push esi; mov esi, [esp+8]: this the argument (stdcall)
+        k += 5
+        ops.append((6,))
+        ecx = False
+    else:
+        need(b'\x56\x8B\xF1')
+        ecx = True
     if deleting:
         # mov dword [esi], vt; je end; FREE(esi); end: mov eax, esi; pop; ret 4
         need(b'\xC7\x06')
@@ -129,9 +136,39 @@ def parse(at, size):
         need(b'\x8B\xC6\x5E\xC2\x04\x00')
         return k, 4, [(0, 0, vt), (3,) + f + (0,)]
     while True:
-        if b[k:k + 2] == b'\x5E\xC3':
+        if b[k:k + 2] == b'\x5E\xC3' and (not ops or ops[0] != (6,)):
             k += 2
             return k, 0, ops
+        if b[k:k + 4] == b'\x5E\xC2\x04\x00' and ops and ops[0] == (6,):
+            k += 4
+            return k, 4, ops
+        if b[k:k + 2] == b'\x8B\xCE':
+            k += 2
+            ecx = True
+            continue
+        if b[k] == 0xE8:
+            if not ecx:
+                raise No
+            t = (at + k + 5 + struct.unpack_from('<i', b, k + 1)[0]) & 0xFFFFFFFF
+            if t == FREE:
+                raise No
+            k += 5
+            ops.append((4, t))
+            ecx = False
+            continue
+        if b[k:k + 2] == b'\x33\xC0':
+            k += 2
+            ops.append((5,))
+            continue
+        if b[k] == 0x89 and b[k + 1] & 0x38 == 0:  # mov [esi+o], eax
+            k += 1
+            o = disp(6)
+            ops.append((7, o))
+            continue
+        if b[k] in (0x6A, 0x68):  # FREE(esi): this, unconditionally
+            ops.append((8,) + free(0x56))
+            ecx = False
+            continue
         if b[k] == 0xC7:
             k += 1
             o = disp(6)
@@ -148,6 +185,7 @@ def parse(at, size):
             if to != k:
                 raise No
             ops.append((1, o) + f)
+            ecx = False
             continue
         if b[k] == 0x8B and b[k + 1] & 0x38 == 0x30:  # mov esi, [esi+o]: the last
             k += 1
@@ -201,7 +239,8 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
         continue
     # The whole function (int3 padding after it at most), each op a free
     # or a store, one free at least.
-    if k > size or not any(o[0] != 0 for o in ops):
+    # A ThisArg one frees this (else it isn't one of these).
+    if k > size or not any(o[0] not in (0, 6) for o in ops) or (ops[0] == (6,) and not any(o[0] == 8 for o in ops)):
         continue
     out.append((at, pop, ops))
 out.sort()
@@ -219,10 +258,21 @@ for at, pop, ops in out:
             s.append(f"Store(0x{o[1]:X}, 0x{o[2]:X})")
         elif o[0] in (1, 2):
             s.append(f"{'Field' if o[0] == 1 else 'FieldEsi'}(0x{o[1]:X}, 0x{o[2]:X}, 0x{o[3]:X}, 0x{o[4]:X})")
-        else:
+        elif o[0] == 3:
             s.append(f"{'DeleteNonNull' if o[4] else 'Delete'}(0x{o[1]:X}, 0x{o[2]:X}, 0x{o[3]:X})")
+        elif o[0] == 4:
+            s.append(f"Call(0x{o[1]:08X})")
+        elif o[0] == 5:
+            s.append("Zero")
+        elif o[0] == 6:
+            s.append("ThisArg")
+        elif o[0] == 7:
+            s.append(f"StoreEax(0x{o[1]:X})")
+        else:
+            s.append(f"FreeThis(0x{o[1]:X}, 0x{o[2]:X}, 0x{o[3]:X})")
     first = code(at, 3)
     first = first[:1] if first[0] == 0x8B else first
+    first = code(at, 5) if ops[0] == (6,) else first
     print(f"    (0x{at:08X}, {pop}, &[{', '.join(f'0x{x:02X}' for x in first)}], &[{', '.join(s)}]),")
 print("];")
 import collections

@@ -76,7 +76,7 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 /// allocated), so not shadowed (ours run and undone, then the original:
 /// the undoing knows writes, not a heap's state). Their checks and the
 /// replays check them.
-const NOT_PURE: &[&str] = &["Table_Parse", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields"];
+const NOT_PURE: &[&str] = &["Table_Parse", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling"];
 
 fn all() -> Vec<Replacement> {
     let mut v = vec![
