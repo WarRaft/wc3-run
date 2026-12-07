@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-687 JASS natives, and Call_Chain, 27528 other functions not taken by an
+726 JASS natives, and Call_Chain, 29586 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1069,7 +1069,9 @@ decoder follows every way from the start (within the function's size,
 forward only: no loops yet), each instruction's state (the stack's
 depth, the pushes not yet a call's, the locals, the kept registers, the
 cookie) the same however it's reached, a register read only where every
-way there wrote it (EAX not at all at the start); the ops in address
+way there wrote it (EBP not at the start; EAX as the caller left it:
+`Call`'s, compat32's thunk keeping it in the TEB's
+ArbitraryUserPointer); the ops in address
 order, a jump an op's index. What it reads: `mov`/`movzx`/`lea` of
 registers, constants, globals, fields, the arguments (`[esp+k]`, the
 depth followed: read where they are each time, written to, their
@@ -1095,17 +1097,13 @@ process, a fault is its crash report; nothing reads them). A call takes
 the pushes its callee pops (every `ret` of it the same; none: the
 functions its jumps out of it go to), or an `add esp` right after says
 it pops none; the pushes under them a later call's (the compiler pushes
-early), all taken by each way out; a method (`call r`) all of them. A
-call to a function that reads EAX as it came (the inventory's REGISTER,
-and those calling one before writing EAX, to a fixed point) on a way
-where EAX isn't written: not this family (ours doesn't have the
-caller's EAX); nor a call to itself (the check's stand-in would be its
-own start). ECX and EDX after a call are the callee's
+early), all taken by each way out; a method (`call r`) all of them. A call to
+itself: not this family (the check's stand-in would be its own start). ECX and EDX after a call are the callee's
 (`hook::call_regs_out`), as the original reads them. Natives: the
 argument count from the registration's signature, cdecl. The others:
 the stack words as far as `[esp+k]` reaches (a cdecl tail call's: 8);
-the inventory's READ (callers read ECX or EDX after: it writes them)
-left out.
+the inventory's contract EXIT and REGISTER at most (READ: callers read
+ECX or EDX it writes, ours's thunk puts them back; ENTRY).
 
 Checked on every site, each function it calls a stand-in popping what
 that one pops (leaving ECX and EDX as they came) that notes what it's
@@ -1136,26 +1134,26 @@ checks the sites from there on (a crash in the check: its trace log
 
 **Calls back into the guest nest**: a replacement calling a guest
 function that calls a replaced one ... is one host frame of about 1.7 KB
-each time (`hook::call_fast`, 2048 deep at most: a tree of objects each
+each time (`hook::call_fast` and `call_stub`, 2048 deep at most each: a tree of objects each
 deleting its children goes past 60). The main thread's stack is 8 MB, and
 guest and host threads are given 8 MB too.
 
 ### What's left, and the next families
 
-`inventory/game.dll/summary.txt` after the straight x86 functions' EBP,
-scaled indexes, argument addresses and exact flags (1.26a; replaced
+`inventory/game.dll/summary.txt` after the straight x86 functions' EAX
+as it came (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 8175 | 1327 |
-| `leaf` | 1435 | 1301 | 134 |
-| `pure-tree` | 5121 | 4511 | 610 |
-| `tree` | 1591 | 822 | 769 |
-| `runtime-tree` | 9850 | 7182 | 2668 |
-| `open` | 44748 | 28327 | 16421 |
-| all | 72247 | 50318 | 21929 |
-| JASS natives (`natives.tsv`) | 1291 | 788 | 503 |
+| `pure-leaf` | 9502 | 8371 | 1131 |
+| `leaf` | 1435 | 1319 | 116 |
+| `pure-tree` | 5121 | 4574 | 547 |
+| `tree` | 1591 | 881 | 710 |
+| `runtime-tree` | 9850 | 7222 | 2628 |
+| `open` | 44748 | 29126 | 15622 |
+| all | 72247 | 51493 | 20754 |
+| JASS natives (`natives.tsv`) | 1291 | 826 | 465 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1163,7 +1161,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| a register read where not every way wrote it (mostly EAX as it came) | 3624 | EAX in `Call` (the emulator has it; compat32's thunk loses it), or left |
+| EBP read as it came (a funclet's frame) | 612 | not this family: `unwind.rs`'s |
 | `call T` whose pops aren't known or more than pushed (args stored with `mov [esp+k]`, a callee's `ret`s differing); `add esp` not right after a cdecl call | 3040 + 298 + 402 | stores into the pushed words; a call's pushes left on the stack till the `add esp` |
 | a branch on flags not known (after a call or `imul`, flags differing where ways meet) | 2414 | which ones: look first |
 | loops (a jump back) | 1704 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |

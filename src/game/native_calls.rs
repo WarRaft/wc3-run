@@ -222,7 +222,7 @@ impl Flags {
 
 /// The ops of a function of n stack words called with ESP `esp` (its
 /// return address; the arguments above, read where they are each time),
-/// the registers as they came (EAX not known: 0), the locals at `frame`;
+/// the registers as they came, the locals at `frame`;
 /// `call(f, registers, args)` a call (EAX, ECX, EDX back; EBX, ESI, EDI
 /// kept). (EAX, EDX) at the end.
 pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
@@ -397,7 +397,7 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
         Some(&Op::Frame(k)) => k,
         _ => 0,
     };
-    let regs = [0, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
+    let regs = [c.eax, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
     let frame = c.esp - size;
     let cpu = &mut *c.cpu;
     if size > 0 {
@@ -705,6 +705,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             // ECX, EDX, EBX, ESI, EDI into it too (a method's this is read,
             // some read the caller's).
             let regs = hook::Regs32 { ecx: object + 0x40, edx: object + 0x80, ebx: object + 0xC0, esi: object + 0xE0, edi: object + 0x140 };
+            let eax = object + 0x180;
             ZERO_AT.set(zero);
             // Ours first: where it reads or writes where nothing is, the
             // original faults too (the inputs not the game's): not run.
@@ -716,7 +717,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             PROBE.set(true);
             FAULTED.set(false);
             CALL_OPS.with_borrow_mut(Vec::clear);
-            let o = hook::call_regs(cpu, ours_at, regs, &args);
+            let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
             RECORD.set(false);
             PROBE.set(false);
             let mut ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
@@ -733,7 +734,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             hook::call_regs(cpu, fill, regs, &[]);
             CALLS.set(0);
             log::trace!("{at:#x}: the original");
-            let t = hook::call_regs(cpu, at, regs, &args);
+            let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
             let mut theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             let (tm, tg) = after();
             for v in theirs.iter_mut().chain(ours.iter_mut()) {

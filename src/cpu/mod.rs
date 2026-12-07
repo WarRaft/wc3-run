@@ -29,6 +29,9 @@ pub type Handler = Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>;
 pub struct Call<'a> {
     /// The guest's ESP: the return address, the arguments above it.
     pub esp: u32,
+    /// The guest's EAX when it called (some of the game's functions take
+    /// a value in it).
+    pub eax: u32,
     /// `thiscall`'s `this`, `fastcall`'s first argument.
     pub ecx: u32,
     /// `fastcall`'s second argument.

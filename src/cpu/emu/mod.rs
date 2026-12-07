@@ -535,7 +535,7 @@ pub(super) fn thunk(sp: *mut State, index: u32) {
     let saved = s.r;
     s.sps.push(esp);
     let mut cpu = Emu(());
-    let value = handler(&mut Call { esp, ecx: s.r[ECX], edx: s.r[EDX], ebx: s.r[EBX], esi: s.r[ESI], edi: s.r[EDI], ebp: s.r[EBP], cpu: &mut cpu });
+    let value = handler(&mut Call { esp, eax: s.r[EAX], ecx: s.r[ECX], edx: s.r[EDX], ebx: s.r[EBX], esi: s.r[ESI], edi: s.r[EDI], ebp: s.r[EBP], cpu: &mut cpu });
     let s = unsafe { &mut *sp };
     s.sps.pop();
     s.r = saved;

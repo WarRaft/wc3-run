@@ -333,7 +333,9 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
 /// each time.)
 fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> u32 {
     use std::cell::Cell;
-    const DEPTHS: u32 = 32;
+    // As deep as `call_fast`: replacements calling replaced functions
+    // through the guest nest (a list or tree walked by recursion).
+    const DEPTHS: u32 = 2048;
     const DATA: u32 = 64;
     const CODE: u32 = 0x80;
     thread_local! {
@@ -370,7 +372,7 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
         p.get()
     });
     let depth = DEPTH.with(|d| d.replace(d.get() + 1));
-    assert!(depth < DEPTHS, "calls nested too deep");
+    assert!(depth < DEPTHS, "calls nested too deep (calling {func:#x})");
     let d = data + depth * DATA;
     // (Straight: data of ours, nothing for a shadowed call's journal.)
     let p = d as usize as *mut u32;

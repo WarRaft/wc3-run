@@ -128,9 +128,13 @@ extern "C" fn dispatch(index: u32, esp: u32, edx: u32, ecx: u32, saved: *const u
     let r = |i: usize| unsafe { *saved.add(i) } as u32;
     let (ebp, ebx, edi, esi) = (r(0), r(1), r(2), r(3));
     let (handler, pop) = THUNKS.lock().unwrap()[index as usize].clone();
-    THREAD.with_borrow_mut(|t| t.sps.push(esp));
+    let teb = THREAD.with_borrow_mut(|t| {
+        t.sps.push(esp);
+        t.teb
+    });
+    let eax = unsafe { mem::read_u32(teb + 0x14) };
     let mut cpu = Compat32(());
-    let value = handler(&mut Call { esp, ecx, edx, ebx, esi, edi, ebp, cpu: &mut cpu });
+    let value = handler(&mut Call { esp, eax, ecx, edx, ebx, esi, edi, ebp, cpu: &mut cpu });
     THREAD.with_borrow_mut(|t| t.sps.pop());
     Ret { value, pop: pop as u64 }
 }
@@ -139,7 +143,9 @@ extern "C" fn dispatch(index: u32, esp: u32, edx: u32, ecx: u32, saved: *const u
 const ENTRY32: u32 = 0x00; // 32-bit: call ecx; mov ecx, fs:[0x18]; jmp far CS64:BACK
 const BACK: u32 = 0x40; // 64-bit: jump to back64
 const THUNK: u32 = 0x80; // 64-bit: jump to thunk64
-/// A thunk's stub (32-bit): push index; mov eax, fs:[0x18]; jmp far CS64:THUNK.
+/// A thunk's stub (32-bit): push index; mov fs:[0x14], eax (the guest's
+/// EAX kept in the TEB's ArbitraryUserPointer); mov eax, fs:[0x18]; jmp
+/// far CS64:THUNK.
 const THUNK_SIZE: u32 = 32;
 const THUNKS_SIZE: u32 = 0x10_0000;
 
@@ -239,10 +245,11 @@ impl Cpu for Compat32 {
         let mut c = [0xCC; THUNK_SIZE as usize];
         c[0] = 0x68; // push index
         c[1..5].copy_from_slice(&index.to_le_bytes());
-        c[5..11].copy_from_slice(&[0x64, 0xA1, 0x18, 0, 0, 0]); // mov eax, fs:[0x18]
-        c[11] = 0xEA;
-        c[12..16].copy_from_slice(&(stubs + THUNK).to_le_bytes());
-        c[16..18].copy_from_slice(&CS64.to_le_bytes());
+        c[5..11].copy_from_slice(&[0x64, 0xA3, 0x14, 0, 0, 0]); // mov fs:[0x14], eax
+        c[11..17].copy_from_slice(&[0x64, 0xA1, 0x18, 0, 0, 0]); // mov eax, fs:[0x18]
+        c[17] = 0xEA;
+        c[18..22].copy_from_slice(&(stubs + THUNK).to_le_bytes());
+        c[22..24].copy_from_slice(&CS64.to_le_bytes());
         unsafe { mem::write(at, &c) };
         thunks.push((handler, pop));
         Ok(at)

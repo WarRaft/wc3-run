@@ -159,39 +159,6 @@ def pops(t, depth=0):
     return found.pop() if len(found) == 1 else None
 
 
-# The functions that (may) read EAX as it came: the inventory's REGISTER
-# ones, and those calling (or jumping to) one before writing EAX, by
-# their code from the start in order (till a write of EAX, a call or a
-# way out), to a fixed point.
-WRITES_EAX = re.compile(r'^(movl|movzbl|movzwl|movsbl|movswl|leal|popl)\s+(?!.*%eax.*,)[^,]*,?\s*%eax$|^(xorl|subl)\s+%eax, %eax$')
-EAXIN = {a for a, r in fn.items() if 'REGISTER' in r[17]}
-starts = {}
-for a, r in fn.items():
-    i = bisect.bisect_left(order, a)
-    seq = []
-    while i < len(order) and order[i] < a + int(r[1]) and len(seq) < 64:
-        x = lines[order[i]].split('#')[0].strip()
-        if WRITES_EAX.match(x):
-            break
-        m = re.match(r'(call|jmp)l?\s+0x([0-9a-f]+)', x)
-        if m:
-            u = int(m.group(2), 16)
-            if not a <= u < a + int(r[1]):
-                seq.append(u)
-                break
-        if x.startswith(('ret', 'call', 'jmp')):
-            break
-        i += 1
-    if seq:
-        starts[a] = seq[0]
-grew = True
-while grew:
-    grew = False
-    for a, u in starts.items():
-        if u in EAXIN and a not in EAXIN:
-            EAXIN.add(a)
-            grew = True
-
 # __security_check_cookie: `cmp ecx, [__security_cookie]; jne ...; rep
 # ret`, found by its code.
 COOKIE_CHECK = None
@@ -231,7 +198,7 @@ class St:
 
     def __init__(self):
         self.depth, self.pushed, self.frame, self.saved, self.cookie = 0, 0, 0, (), 0
-        self.known = frozenset({1, 2, 3, 6, 7})
+        self.known = frozenset({0, 1, 2, 3, 6, 7})
         self.written = frozenset()
         self.flags = None
 
@@ -749,8 +716,6 @@ def step(at, b, k, st, nargs, size):
         tt = (at + t) & 0xFFFFFFFF
         if tt == at:
             raise No('recursion')
-        if tt in EAXIN and 0 not in st.known:
-            raise No
         p = pops(tt)
         if p is None:
             raise No
@@ -803,8 +768,6 @@ def step(at, b, k, st, nargs, size):
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t == at:
             raise No('recursion')  # the check's stand-in would be its own start
-        if t in EAXIN and 0 not in st.known:
-            raise No('EAX in')  # T reads EAX: ours doesn't have the caller's
         ln = 5
         p = pops(t)
         if b[k + 5:k + 7] == b'\x83\xC4':
@@ -876,6 +839,13 @@ def site(at, nargs):
     return ops, ex[1]
 
 
+def clean(r):
+    """The contract: its tail jumps (EXIT) ours, callers reading what it
+    leaves as it came (REGISTER) ours too; not READ (callers read ECX or
+    EDX it writes: ours's thunk puts them back) nor ENTRY."""
+    return set(filter(None, r[17].split(','))) <= {'EXIT', 'REGISTER'}
+
+
 def fmt(o):
     return o[0] + ('(' + ', '.join(f'0x{x:X}' for x in o[1:]) + ')' if len(o) > 1 else '')
 
@@ -894,7 +864,7 @@ def words(ops, pop):
 out = []
 if ALL:
     for at, r in sorted(fn.items()):
-        if at in sigs or r[17] not in ('', 'EXIT') or r[14].startswith('Unwind'):
+        if at in sigs or not clean(r) or r[14].startswith('Unwind'):
             continue
         try:
             ops, pop = site(at, 16)
@@ -904,7 +874,7 @@ if ALL:
 else:
     for at, (name, sig) in sorted(sigs.items()):
         r = fn.get(at)
-        if r is None or r[17] not in ('', 'EXIT'):
+        if r is None or not clean(r):
             continue
         try:
             ops, pop = site(at, argc(sig))
