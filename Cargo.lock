@@ -3488,10 +3488,14 @@ dependencies = [
  "symphonia",
  "toml",
  "w3g-rs",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
  "wc3-build",
  "wgpu",
  "windows-sys 0.61.2",
  "winit",
+ "x11-dl",
 ]
 
 [[package]]

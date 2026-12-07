@@ -72,7 +72,7 @@ its code as the **guest**:
 
 ### In a host's window
 
-A program may run the game in its own process (the launcher, macOS):
+A program may run the game in its own process (the launcher):
 `wc3_run::play` (what `wc3-run <War3.exe>` does) on its main thread,
 `cpu::new()` called before AppKit maps into the low 4 GB and the binary
 linked as wc3-run is (`build.rs`). `win::host::embed(view)` before it: the
@@ -87,6 +87,29 @@ game clicked takes them back. `win::host::ask_close()`
 is the window's close; `win::host::set_muted(true)` the game unheard (it
 plays on: a host hiding it till its map loads); `win::on_exit(f)` what the game's `ExitProcess`
 does instead of ending the process.
+
+- **Linux** (`host/embed_linux.rs`): `win::host::embed(EmbedParent { kind,
+  at, size, scale, screen, pump })` — the host's window's surface (Wayland:
+  `wl_display*`, `wl_surface*`; X11: `Display*`, the XID), the game's place
+  in it and size (logical pixels), the scale, the screen, and `pump` (the
+  host's events taken, none waited for: GTK's main context iterated). The
+  game draws in a Wayland subsurface (on the host's connection, a queue of
+  its own; desynchronized; input region empty, so the pointer is the
+  host's; sized by `wp_viewporter`) or an X11 child window (no events
+  selected: they go on to the host's window). The subsurface's place is
+  the host surface's state: wc3-run commits that surface after placing it
+  (GTK commits only when it draws something new). The host's widget gives
+  the game its events: `embed_mouse(x, y)` (the widget's logical pixels),
+  `embed_left`, `embed_button`, `embed_wheel`, `embed_key(vk, pressed,
+  text)` (Windows' virtual keys), `embed_focused`; `embed_move(x, y)` when
+  the widget moves in its surface. The host draws without OpenGL (GTK:
+  `GSK_RENDERER=cairo`): X11's EGL refuses wgpu's GL context while GTK's
+  is current on the thread (BadAccess).
+- **Windows**: `win::host::embed_in(hwnd, at, size)` — the game's window
+  of winit's a child of the host's (`with_parent_window`), at `at` in its
+  client area, `size` its pixels; its events its own. The game active
+  while the host's window is the foreground one (a child's focus goes to
+  the host's fields: its `Focused` events ignored).
 
 ## Layers
 

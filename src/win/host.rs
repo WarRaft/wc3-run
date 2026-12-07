@@ -23,8 +23,116 @@ fn embedded() -> Option<*mut AnyObject> {
     embed::view()
 }
 
-#[cfg(not(target_os = "macos"))]
-fn embedded() -> Option<usize> {
+#[cfg(target_os = "linux")]
+mod embed_linux;
+
+/// The game shown in a window of the host's (Linux: a Wayland subsurface,
+/// an X11 child window), not one of its own: set before [`crate::play`].
+/// See `host/embed_linux.rs`.
+#[cfg(target_os = "linux")]
+pub use embed_linux::{Kind as EmbedKind, Parent as EmbedParent};
+
+#[cfg(target_os = "linux")]
+pub fn embed(parent: EmbedParent) {
+    embed_linux::set(parent);
+}
+
+/// The game's surface moved in the host's window (logical pixels).
+#[cfg(target_os = "linux")]
+pub fn embed_move(x: i32, y: i32) {
+    embed_linux::move_to(x, y);
+}
+
+#[cfg(target_os = "linux")]
+fn embedded() -> Option<&'static EmbedParent> {
+    embed_linux::parent()
+}
+
+#[cfg(windows)]
+fn embedded() -> Option<()> {
+    None
+}
+
+/// The game's window a child of a window of the host's (Windows: the
+/// launcher's, its HWND), at `at` in its client area, `size` its pixels:
+/// set before [`crate::play`]. Its events its own (winit's); the game
+/// active while the host's window is the foreground one.
+#[cfg(windows)]
+pub fn embed_in(parent: isize, at: (i32, i32), size: (u32, u32)) {
+    let _ = PARENT.set((parent, at, size));
+}
+
+#[cfg(windows)]
+static PARENT: OnceLock<(isize, (i32, i32), (u32, u32))> = OnceLock::new();
+
+/// The host's widget under the game (Linux) gives the game its events:
+/// the pointer at `(x, y)` in the widget's logical pixels.
+pub fn embed_mouse(x: f64, y: f64) {
+    let hwnd = SHOWN.load(Ordering::Relaxed);
+    let Some((vw, vh)) = embed_size() else { return };
+    if hwnd == 0 {
+        return;
+    }
+    let g = display().game;
+    let gx = ((x * g.0 as f64 / vw) as i32).clamp(0, g.0 as i32 - 1);
+    let gy = ((y * g.1 as f64 / vh) as i32).clamp(0, g.1 as i32 - 1);
+    mouse_moved(hwnd, gx, gy);
+}
+
+/// The pointer left the widget: where it was, kept off the edges (at an
+/// edge the game scrolls the camera toward it).
+pub fn embed_left() {
+    if BUTTONS.load(Ordering::Relaxed) != 0 {
+        return;
+    }
+    let g = display().game;
+    let (x, y) = cursor();
+    CURSOR.0.store(x.clamp(32, (g.0 as i32 - 32).max(32)), Ordering::Relaxed);
+    CURSOR.1.store(y.clamp(32, (g.1 as i32 - 32).max(32)), Ordering::Relaxed);
+}
+
+/// A mouse button (0 left, 1 right, 2 middle) pressed or let go over the
+/// widget.
+pub fn embed_button(button: u8, pressed: bool) {
+    let hwnd = SHOWN.load(Ordering::Relaxed);
+    if hwnd != 0 {
+        if pressed {
+            input_activates(hwnd);
+        }
+        mouse_button(hwnd, button, pressed);
+    }
+}
+
+/// The wheel turned (120 a notch, up positive).
+pub fn embed_wheel(d: i32) {
+    let hwnd = SHOWN.load(Ordering::Relaxed);
+    if hwnd != 0 {
+        mouse_wheel(hwnd, d);
+    }
+}
+
+/// A key (Windows' virtual key) pressed or let go, the text it typed.
+pub fn embed_key(vk: u32, pressed: bool, text: Option<&str>) {
+    let hwnd = SHOWN.load(Ordering::Relaxed);
+    if hwnd != 0 && vk < 256 {
+        input_activates(hwnd);
+        key(hwnd, vk, pressed, text);
+    }
+}
+
+/// The host's window became the active one or left it.
+pub fn embed_focused(f: bool) {
+    let hwnd = SHOWN.load(Ordering::Relaxed);
+    if hwnd != 0 {
+        focused(hwnd, f);
+    }
+}
+
+/// The widget's logical size, when the game is in one.
+fn embed_size() -> Option<(f64, f64)> {
+    #[cfg(target_os = "linux")]
+    return embedded().map(|p| p.size);
+    #[cfg(not(target_os = "linux"))]
     None
 }
 
@@ -236,6 +344,16 @@ fn find_display(el: Option<&mut EventLoop<()>>) -> Display {
         let (width, height, scale) = screen().unwrap_or((1920, 1080, 1.0));
         return Display { width, height, scale, game: embed::size(v).1 };
     }
+    #[cfg(target_os = "linux")]
+    if let Some(p) = embedded() {
+        // In the host's window: the place's pixels.
+        return Display { width: p.screen.0, height: p.screen.1, scale: p.scale, game: embed_linux::pixels(p) };
+    }
+    #[cfg(windows)]
+    if let Some(&(_, _, game)) = PARENT.get() {
+        let (width, height, scale) = el.and_then(main_screen).unwrap_or((1920, 1080, 1.0));
+        return Display { width, height, scale, game };
+    }
     let (width, height, scale) = el.and_then(main_screen).unwrap_or((1920, 1080, 1.0));
     let points = std::env::var("WC3RUN_SIZE").ok().and_then(|v| {
         let (w, h) = v.split_once('x')?;
@@ -344,8 +462,14 @@ fn pump_after(gap: Duration) {
                 }
                 #[cfg(target_os = "macos")]
                 None => embed::pump(SHOWN.load(Ordering::Relaxed)),
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(target_os = "linux")]
+                None => embed_linux::pump(),
+                #[cfg(windows)]
                 None => {}
+            }
+            #[cfg(windows)]
+            if PARENT.get().is_some() {
+                foreground_check();
             }
             if QUIT.swap(false, Ordering::Relaxed)
                 && let Some(hwnd) = h.app.windows.keys().min().copied().or(Some(SHOWN.load(Ordering::Relaxed)).filter(|&w| w != 0)) {
@@ -384,6 +508,24 @@ pub fn create_window(hwnd: u32, w: u32, h: u32, title: &str) {
             CURSOR.1.store(h as i32 / 2, Ordering::Relaxed);
             window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
             window::post(Msg { hwnd, msg: 0x06, wparam: 1, lparam: 0 }, None);
+            SHOWN.store(hwnd, Ordering::Relaxed);
+        }
+        let _ = title;
+        return;
+    }
+    #[cfg(target_os = "linux")]
+    if embedded().is_some() {
+        // The host's window is the game's.
+        if SHOWN.load(Ordering::Relaxed) == 0 {
+            if let Err(e) = embed_linux::created() {
+                log::error!("the game's surface in the host's window: {e}");
+            }
+            log::info!("the game's window {hwnd:#x} ({w}x{h}) in the host's window");
+            CURSOR.0.store(w as i32 / 2, Ordering::Relaxed);
+            CURSOR.1.store(h as i32 / 2, Ordering::Relaxed);
+            window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
+            window::post(Msg { hwnd, msg: 0x06, wparam: 1, lparam: 0 }, None);
+            ACTIVE.store(true, Ordering::Relaxed);
             SHOWN.store(hwnd, Ordering::Relaxed);
         }
         let _ = title;
@@ -473,6 +615,12 @@ pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, RawDisplayHandle, (u
         log::info!("GPU surface on {hwnd:#x}: the host's view, {}x{} pixels", px.0, px.1);
         let h = AppKitWindowHandle::new(std::ptr::NonNull::new(v as *mut std::ffi::c_void).ok_or("no view")?);
         return Ok((RawWindowHandle::AppKit(h), RawDisplayHandle::AppKit(AppKitDisplayHandle::new()), px));
+    }
+    #[cfg(target_os = "linux")]
+    if embedded().is_some() {
+        let (h, d, px) = embed_linux::handles()?;
+        log::info!("GPU surface on {hwnd:#x}: in the host's window, {}x{} pixels", px.0, px.1);
+        return Ok((h, d, px));
     }
     HOST.with_borrow(|x| {
         let x = x.as_ref().ok_or("no host")?;
@@ -931,6 +1079,20 @@ impl ApplicationHandler for App {
                 let attrs = WindowAttributesExtWayland::with_name(attrs, "org.warraft.Game", "");
                 WindowAttributesExtX11::with_name(attrs, "org.warraft.Game", "Warcraft III")
             };
+            // Windows: a child of the host's window, there, its pixels.
+            #[cfg(windows)]
+            let attrs = match PARENT.get() {
+                Some(&(parent, at, size)) => {
+                    let mut h = raw_window_handle::Win32WindowHandle::new(std::num::NonZeroIsize::new(parent).unwrap_or(std::num::NonZeroIsize::MIN));
+                    h.hinstance = None;
+                    // SAFETY: the host's window outlives the game's.
+                    unsafe { attrs.with_parent_window(Some(RawWindowHandle::Win32(h))) }
+                        .with_position(winit::dpi::PhysicalPosition::new(at.0, at.1))
+                        .with_inner_size(winit::dpi::PhysicalSize::new(size.0, size.1))
+                        .with_decorations(false)
+                }
+                None => attrs,
+            };
             match el.create_window(attrs) {
                 Ok(win) => {
                     // The window's pixels to a game's pixel (1 when it got
@@ -941,6 +1103,17 @@ impl ApplicationHandler for App {
                     // A process's new window comes to the front on Windows,
                     // and is told so (the game sleeps 50 ms a frame while
                     // it thinks it's in the background).
+                    #[cfg(windows)]
+                    if PARENT.get().is_some() {
+                        // A child: the keys its (focus_window would bring
+                        // a top-level window to the front).
+                        if let Ok(RawWindowHandle::Win32(h)) = win.window_handle().map(|h| h.as_raw()) {
+                            unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus(h.hwnd.get() as _) };
+                        }
+                    } else {
+                        win.focus_window();
+                    }
+                    #[cfg(not(windows))]
                     win.focus_window();
                     // The game draws its own cursor (its window class's,
                     // BlizzardCursor.cur, shows nothing): the system's
@@ -977,6 +1150,10 @@ impl ApplicationHandler for App {
                     CURSOR.1.store(y.clamp(32, (sh as i32 - 32).max(32)), Ordering::Relaxed);
                 }
             }
+            // A child's focus (the host's fields take it) isn't the game's
+            // being in the background: the host's window's (foreground_check).
+            #[cfg(windows)]
+            WindowEvent::Focused(_) if PARENT.get().is_some() => {}
             WindowEvent::Focused(f) => focused(hwnd, f),
             WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } | WindowEvent::KeyboardInput { .. } if !ACTIVE.load(Ordering::Relaxed) => {
                 input_activates(hwnd);
@@ -1009,5 +1186,24 @@ impl ApplicationHandler for App {
             }
             _ => {}
         }
+    }
+}
+
+/// Windows, the game a child of the host's window: active while the host's
+/// window is the foreground one (a child's focus goes to the host's fields).
+#[cfg(windows)]
+fn foreground_check() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    thread_local! {
+        static WAS: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+    }
+    let hwnd = SHOWN.load(Ordering::Relaxed);
+    let Some(&(parent, _, _)) = PARENT.get() else { return };
+    if hwnd == 0 {
+        return;
+    }
+    let fg = unsafe { GetForegroundWindow() } as isize == parent;
+    if WAS.replace(Some(fg)) != Some(fg) {
+        focused(hwnd, fg);
     }
 }
