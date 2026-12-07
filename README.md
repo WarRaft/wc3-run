@@ -884,6 +884,15 @@ refuses any function jumped into within its first instructions from
 further on (a linear read of its body). The contract (`WC3RUN_SELFTEST`)
 leaves out a site entered in its middle (one TSLink_UnlinkTwo).
 
+**Natives of a line or two** (`src/game/natives_simple.rs`, 68): the
+44 `Convert*` (`mov eax, [esp+4]; ret`, the whole function their
+`starts`: one check), `GetHandleId`, `IsHeroUnitId`, `VersionGet`, and the
+game setup's getters and setters through `[0x6FAB65F4]` (players, teams,
+game types, map flags, speed, placement, difficulty, densities, start
+locations, fog). Checked on two copies of a made-up setup the global
+pointed at in turn (memory and EAX), 20,000 inputs each; shadowed, and
+`tests/maps/jass.sh`, `execute.sh` the same with every replacement on.
+
 ## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a

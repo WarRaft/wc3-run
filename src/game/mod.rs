@@ -20,6 +20,7 @@ pub mod join;
 pub mod load_save;
 pub mod jpeg;
 pub mod natives;
+mod natives_simple;
 pub mod random;
 pub mod softfloat;
 pub mod softmath;
@@ -153,6 +154,7 @@ fn all() -> Vec<Replacement> {
         tables::PARSE,
     ];
     v.extend(stpl::all());
+    v.extend(natives_simple::all());
     v
 }
 
