@@ -1034,6 +1034,19 @@ on C + d (`K`: `mov eax, C; ret`), stdcall (`tools/pooldel.py` into
 slot is a stand-in and Free's first bytes a jump to another, each noting
 ECX, EDX and its arguments. Not shadowed (`NOT_PURE`).
 
+**Unwind funclets** (`src/game/unwind.rs`, 10744 sites: what the C++
+runtime calls with a frame's EBP to destroy its locals as an exception
+passes): `mov ecx, [ebp+d]` or `lea ecx, [ebp+d]`, `add ecx, k`, `jmp T`;
+or `T(*(ebp+d2), *(ebp+d))`, cdecl (`tools/unwind.py <game.dll>
+asm=<objdump listing>` into `unwind_sites.rs`; nothing may branch into
+the 5 bytes our jump takes but the start). Ours reads the frame through
+the caller's EBP and calls T. The contract analysis follows a `jmp` into
+T's body (its ENTRY and EXIT problems T's): for the replacements that
+make that tail jump themselves (`contract.rs`'s `TAILS`) it's a call.
+Checked on every site on a made-up frame of 64 KB (frames go 22 KB below
+EBP), the original through a trampoline that sets EBP, T a stand-in
+(once for all its sites). Not shadowed (`NOT_PURE`).
+
 **Calls back into the guest nest**: a replacement calling a guest
 function that calls a replaced one ... is one host frame of about 1.7 KB
 each time (`hook::call_fast`, 2048 deep at most: a tree of objects each
