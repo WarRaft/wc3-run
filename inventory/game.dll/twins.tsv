@@ -22,7 +22,7 @@
 6f328030	17	462	runtime-tree	17	
 6f0075c0	152	47	runtime-tree	2	Frees_Fields
 6f014bb0	60	118	pure-leaf	93	TSLink_UnlinkTwoIf
-6f002050	387	18	runtime-tree	7	
+6f002050	387	18	runtime-tree	7	Ctor_BaseThenStores
 6f008250	52	130	runtime-tree	103	TSHashTable_PtrName
 6f7e8e20	373	17	pure-tree	0	Unwind@6f7e8e20,Unwind@6f7e8f20,Unwind@6f7e8f50,Unwind@6f7e8f80
 6f00a6e0	108	53	pure-leaf	293	Pow2Capped64
@@ -52,7 +52,7 @@
 6f7e8e70	193	11	pure-tree	0	Unwind@6f7e8e70,Unwind@6f7e8eb0,Unwind@6f7e9110,Unwind@6f7e93a0
 6f1b8590	27	77	runtime-tree	52	
 6f7e8e7b	185	11	runtime-tree	0	Unwind@6f7e8e7b,Unwind@6f7e8ebb,Unwind@6f7e911b,Unwind@6f7e971b
-6f2596b0	33	60	tree	0	
+6f2596b0	33	60	tree	0	Ctor_BaseThenStores
 6f264d50	20	99	pure-leaf	224	TSHashTable_PtrKey
 6f7e93d0	234	8	runtime-tree	0	Unwind@6f7e93d0,Unwind@6f7e9400,Unwind@6f7e9c70,Unwind@6f7ead20
 6f581790	13	143	runtime-tree	25	TSGrowableArray_Reallocate16
@@ -171,7 +171,7 @@
 6f006b70	9	53	pure-leaf	12	
 6f458240	3	158	runtime-tree	0	
 6f00a9e0	3	150	runtime-tree	4	
-6f01ff20	37	12	pure-tree	21	
+6f01ff20	37	12	pure-tree	21	Ctor_BaseThenStores
 6f790750	3	148	runtime-tree	8	
 6f050df0	4	110	runtime-tree	11	
 6f043940	3	146	tree	0	
@@ -462,7 +462,7 @@
 6f468c50	9	13	tree	33	
 6f268a50	2	58	tree	4	
 6f2de060	2	58	tree	0	TownHasMine,TownHasHall
-6f32a570	4	29	pure-tree	0	
+6f32a570	4	29	pure-tree	0	Ctor_BaseThenStores
 6f3b2a70	2	58	tree	0	Asin,Acos
 6f68e350	2	58	runtime-tree	4	
 6f548d90	2	57	runtime-tree	0	Frees_Deleting
@@ -511,7 +511,7 @@
 6f78f130	2	49	pure-tree	2	
 6f7a2b40	2	49	pure-tree	2	
 6f813db6	7	14	pure-tree	0	Unwind@6f813db6,Unwind@6f813eb6,Unwind@6f81b752,Unwind@6f81da98
-6f250ea0	3	32	tree	0	
+6f250ea0	3	32	tree	0	Ctor_BaseThenStores
 6f47c080	2	48	runtime-tree	0	
 6f4b7f00	2	48	tree	0	
 6f4885a0	2	47	tree	2	
@@ -575,7 +575,7 @@
 6f7d4700	2	38	pure-leaf	1	
 6f005da0	5	15	runtime-tree	12	
 6f005e60	3	25	runtime-tree	21	
-6f3b8840	3	25	tree	0	
+6f3b8840	3	25	tree	0	Ctor_BaseThenStores
 6f144b20	2	37	pure-leaf	2	
 6f3184d0	2	37	tree	0	
 6f0b0e70	6	12	pure-leaf	0	Tiny_BitFieldNot
@@ -657,7 +657,7 @@
 6f81cfa0	3	17	pure-tree	0	Unwind@6f81cfa0,Unwind@6f81e4b0,Unwind@6f8487e0
 6f831130	3	17	pure-tree	0	Unwind@6f831130,Unwind@6f83e620,Unwind@6f83e660
 6f839940	3	17	pure-tree	0	Unwind@6f839940,Unwind@6f839951,Unwind@6f839962
-6f001960	2	25	tree	0	
+6f001960	2	25	tree	0	Ctor_BaseThenStores
 6f30a870	2	25	leaf	5	
 6f001000	2	24	runtime-tree	18	
 6f028a40	4	12	tree	0	
@@ -870,7 +870,7 @@
 6f0638e0	555	121	open	79	
 6f063980	424	120	open	40	
 6f06aef0	218	198	open	236	
-6f001bf0	1075	40	open	0	
+6f001bf0	1075	40	open	0	Pool_Delete
 6f0101c0	2065	19	open	3859	TRefCnt_Release
 6f05cad0	320	107	open	320	
 6f0049d0	156	147	open	383	
@@ -893,7 +893,7 @@
 6f7ead10	409	8	open	0	Unwind@6f7ead10,Unwind@6f7eb2f8,Unwind@6f7ebc30,Unwind@6f7ee350
 6f05f410	16	201	open	36	
 6f06cd70	25	128	open	25	
-6f051cd0	72	43	open	0	
+6f051cd0	72	43	open	0	Frees_Calling
 6f0bc100	23	134	open	23	
 6f46a6e0	36	85	open	74	
 6f54db90	15	197	open	16	
@@ -919,7 +919,7 @@
 6f1037c0	3	546	open	0	
 6f2d93a0	12	131	open	63	
 6f020840	96	16	open	68	
-6f0adfa0	33	45	open	0	
+6f0adfa0	33	45	open	0	Ctor_BaseThenStores
 6f0c2780	12	117	open	12	
 6f694800	6	232	open	6	
 6f7eba40	172	8	open	0	Unwind@6f7eba40,Unwind@6f7ed0c0,Unwind@6f7edaa0,Unwind@6f7f0ec0
@@ -955,12 +955,12 @@
 6f0f3330	3	365	open	0	
 6f067df0	9	120	open	12	
 6f2dae30	28	38	open	5	
-6f06d4e0	23	46	open	0	
+6f06d4e0	23	46	open	0	Ctor_BaseThenStores
 6f1093e0	2	522	open	0	
 6f2be4c0	3	347	open	3	
 6f6ab6f0	4	260	open	4	
 6f150400	2	518	open	0	
-6f067330	25	41	open	0	
+6f067330	25	41	open	0	Ctor_BaseThenStores
 6f791820	3	338	open	9	
 6f798f00	3	336	open	3	
 6f6535d0	8	123	open	4	
@@ -1154,7 +1154,7 @@
 6f1864b0	3	140	open	3	
 6f3ba1a0	4	105	open	4	
 6f420e90	2	209	open	7	
-6f06d6e0	8	52	open	0	
+6f06d6e0	8	52	open	0	Ctor_BaseThenStores
 6f053510	2	206	open	0	
 6f437e00	4	103	open	4	
 6f0998d0	2	205	open	0	
@@ -1168,7 +1168,7 @@
 6f0be4c0	5	81	open	0	
 6f64dab0	6	67	open	0	
 6f64db50	6	67	open	0	
-6f7100c0	6	67	open	0	
+6f7100c0	6	67	open	0	Frees_Calling
 6f3ca6e0	5	80	open	0	SyncStoredInteger,SyncStoredReal,SyncStoredBoolean,SyncStoredUnit
 6f6a2550	2	200	open	2	
 6f065930	6	66	open	0	
@@ -1240,14 +1240,14 @@
 6f68a9c0	3	113	open	9	
 6f009d80	2	168	open	157	
 6f033b10	12	28	open	0	
-6f0be520	12	28	open	0	
+6f0be520	12	28	open	0	Ctor_BaseThenStores
 6f64ddd0	5	67	open	0	
 6f25bf40	2	167	open	8	
 6f43f100	5	66	open	0	
 6f4616b0	3	110	open	3	
 6f0bce50	8	41	open	0	
 6f0d7750	8	41	open	0	
-6f1009b0	4	82	open	7	
+6f1009b0	4	82	open	7	Ctor_BaseThenStores
 6f4051d0	8	41	open	41	
 6f0b6160	3	109	open	0	
 6f3a2b80	5	65	open	0	
@@ -1275,7 +1275,7 @@
 6f7158b0	4	78	open	3	
 6f140130	2	155	open	2	
 6f332720	10	31	open	32	
-6f073440	11	28	open	0	
+6f073440	11	28	open	0	Ctor_BaseThenStores
 6f798620	7	44	open	13	
 6f300fd0	2	153	open	2	
 6f1c60d0	2	152	open	2	
@@ -1432,7 +1432,7 @@
 6f68a2b0	2	118	open	2	
 6f68a330	2	118	open	2	
 6f029530	5	47	open	16	
-6f0adf60	6	39	open	0	
+6f0adf60	6	39	open	0	Ctor_BaseThenStores
 6f339d50	2	117	open	5	
 6f1a31b0	2	116	open	4	
 6f5e6480	2	116	open	0	
@@ -1511,7 +1511,7 @@
 6f7ffea4	15	14	open	0	Unwind@6f7ffea4,Unwind@6f81b728,Unwind@6f81dd00,Unwind@6f82b671
 6f81da60	15	14	open	0	Unwind@6f81da60,Unwind@6f81dc20,Unwind@6f81de88,Unwind@6f82b6a9
 6f7f0e80	19	11	open	0	Unwind@6f7f0e80,Unwind@6f7f0f2b,Unwind@6f7f0f6b,Unwind@6f7f0fab
-6f06d570	4	52	open	0	
+6f06d570	4	52	open	0	Ctor_BaseThenStores
 6f070930	4	52	open	7	
 6f1b4c10	2	104	open	2	
 6f1cdf00	2	104	open	2	
@@ -1521,7 +1521,7 @@
 6f254ec0	2	103	open	0	
 6f5bc9e0	2	103	open	3	
 6f81c268	5	41	open	0	Unwind@6f81c268,Unwind@6f81d498,Unwind@6f81d648,Unwind@6f81d7b8
-6f0ff070	3	68	open	3	
+6f0ff070	3	68	open	3	Ctor_BaseThenStores
 6f1d4140	2	102	open	0	
 6f287be0	3	68	open	0	
 6f558620	4	51	open	4	
@@ -1542,7 +1542,7 @@
 6f250170	2	99	open	2	
 6f7a2af0	3	66	open	5	
 6f81e5d4	18	11	open	0	Unwind@6f81e5d4,Unwind@6f82186e,Unwind@6f821cbe,Unwind@6f826868
-6f05eba0	2	98	open	2	
+6f05eba0	2	98	open	2	Ctor_BaseThenStores
 6f10f8d0	2	98	open	3	
 6f14bf70	2	98	open	0	
 6f254e50	2	98	open	0	
@@ -1742,8 +1742,8 @@
 6f020ca0	19	8	open	114	
 6f07f5c0	8	19	open	20	
 6f08e9d0	2	76	open	0	
-6f100020	2	76	open	2	
-6f1423e0	2	76	open	2	
+6f100020	2	76	open	2	Ctor_BaseThenStores
+6f1423e0	2	76	open	2	Ctor_BaseThenStores
 6f314930	2	76	open	4	
 6f3ca0a0	2	76	open	0	StoreInteger,StoreReal
 6f3cc5b0	2	76	open	0	LeaderboardSetItemLabelColor,LeaderboardSetItemValueColor
@@ -1815,7 +1815,7 @@
 6f81da0c	10	14	open	0	Unwind@6f81da0c,Unwind@6f81dbcc,Unwind@6f81ddfc,Unwind@6f82b69b
 6f0376a0	2	69	open	1	
 6f05ce90	2	69	open	0	
-6f0a6ad0	2	69	open	2	
+6f0a6ad0	2	69	open	2	Ctor_BaseThenStores
 6f15bef0	2	69	open	0	
 6f285ac0	6	23	open	121	
 6f32a170	2	69	open	4	
@@ -1873,7 +1873,7 @@
 6f036850	2	64	open	0	
 6f081360	2	64	open	0	
 6f1bd070	2	64	open	0	
-6f3eeb20	2	64	open	0	
+6f3eeb20	2	64	open	0	Frees_Calling
 6f7f1130	16	8	open	0	Unwind@6f7f1130,Unwind@6f814e48,Unwind@6f816ed8,Unwind@6f8187b0
 6f08b080	2	63	open	0	
 6f08d8e0	2	63	open	0	
@@ -1947,7 +1947,7 @@
 6f449cf0	5	23	open	24	
 6f05f800	3	38	open	0	
 6f081f40	3	38	open	0	
-6f10b3e0	3	38	open	0	
+6f10b3e0	3	38	open	0	Ctor_BaseThenStores
 6f1621b0	2	57	open	0	
 6f25bd20	2	57	open	15	
 6f3b3370	3	38	open	0	SetCampaignAvailable,SetOpCinematicAvailable,SetEdCinematicAvailable
@@ -2032,7 +2032,7 @@
 6f584dd0	2	54	open	0	
 6f6525c0	4	27	open	4	
 6f07fde0	2	53	open	0	
-6f0d73d0	2	53	open	0	
+6f0d73d0	2	53	open	0	Ctor_BaseThenStores
 6f1bf570	2	53	open	0	
 6f332ad0	2	53	open	4	
 6f3c45c0	2	53	open	0	ForceEnumAllies,ForceEnumEnemies
@@ -2055,7 +2055,7 @@
 6f6527b0	3	35	open	7	
 6f0ff6c0	2	52	open	0	
 6f1a1d40	2	52	open	0	
-6f1c6950	2	52	open	0	
+6f1c6950	2	52	open	0	Ctor_BaseThenStores
 6f285910	2	52	open	7	
 6f34acb0	8	13	open	7	
 6f651210	2	52	open	8	
@@ -2101,11 +2101,11 @@
 6f7ffe48	7	14	open	0	Unwind@6f7ffe48,Unwind@6f7ffe88,Unwind@6f81be21,Unwind@6f81c468
 6f7fff74	7	14	open	0	Unwind@6f7fff74,Unwind@6f7fffc4,Unwind@6f804a68,Unwind@6f804aa8
 6f81da7c	7	14	open	0	Unwind@6f81da7c,Unwind@6f81dc3c,Unwind@6f81dedc,Unwind@6f83a152
-6f05e7b0	3	32	open	0	
+6f05e7b0	3	32	open	0	Ctor_BaseThenStores
 6f09dd80	3	32	open	0	
 6f0a39d0	3	32	open	0	
 6f0a3b70	3	32	open	0	
-6f0adb10	3	32	open	0	
+6f0adb10	3	32	open	0	Ctor_BaseThenStores
 6f0ddf70	2	48	open	0	
 6f0de2f0	2	48	open	0	
 6f0f7040	3	32	open	0	
@@ -2145,7 +2145,7 @@
 6f683f20	3	31	open	6	
 6f03ee20	2	46	open	0	
 6f0fba20	2	46	open	0	
-6f1333e0	2	46	open	0	
+6f1333e0	2	46	open	0	Frees_Calling
 6f271340	4	23	open	4	
 6f3b4d00	2	46	open	0	GetCameraTargetPositionX,GetCameraEyePositionX
 6f3b4d30	2	46	open	0	GetCameraTargetPositionY,GetCameraEyePositionY
@@ -2159,7 +2159,7 @@
 6f05f7c0	3	30	open	0	
 6f05fcf0	2	45	open	0	
 6f0ae010	5	18	open	0	
-6f1f4b70	2	45	open	0	
+6f1f4b70	2	45	open	0	Ctor_BaseThenStores
 6f24f190	6	15	open	8	
 6f3149e0	2	45	open	3	
 6f58abd0	2	45	open	0	
@@ -2237,8 +2237,8 @@
 6f051780	2	39	open	0	
 6f0881f0	3	26	open	2	
 6f0a3920	2	39	open	0	
-6f0f6da0	2	39	open	0	
-6f0f6e90	2	39	open	0	
+6f0f6da0	2	39	open	0	Ctor_BaseThenStores
+6f0f6e90	2	39	open	0	Ctor_BaseThenStores
 6f3ba840	2	39	open	2	
 6f3f27e0	2	39	open	0	
 6f4f49e0	3	26	open	0	
@@ -2333,7 +2333,7 @@
 6f823d50	6	11	open	0	Unwind@6f823d50,Unwind@6f8284f0,Unwind@6f82876b,Unwind@6f83a4a0
 6f0c4410	5	13	open	0	
 6f00f8a0	2	32	open	2	
-6f0bedb0	2	32	open	0	
+6f0bedb0	2	32	open	0	Ctor_BaseThenStores
 6f0d7110	2	32	open	0	
 6f0d9eb0	4	16	open	0	
 6f0f7780	4	16	open	4	
@@ -2474,7 +2474,7 @@
 6f6f2bf0	3	17	open	3	
 6f6f4350	3	17	open	3	
 6f00d9a0	2	25	open	12	
-6f05ce60	2	25	open	0	
+6f05ce60	2	25	open	0	Ctor_BaseThenStores
 6f0656a0	2	25	open	0	
 6f0754e0	2	25	open	24	
 6f075520	2	25	open	11	
