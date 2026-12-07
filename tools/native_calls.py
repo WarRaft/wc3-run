@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""native_calls.py <game.dll> asm=<objdump listing> [--all]: Game.dll's
+"""native_calls.py <game.dll> asm=<objdump listing> [storm=<Storm.dll>
+stormasm=<its listing>] [--all]: Game.dll's
 functions of x86 the decoder knows, as ops for `src/game/native_calls.rs`
 to run: the JASS natives (src/game/native_calls_sites.rs; the argument
 count from the registration's signature) and, with --all, every other
@@ -131,10 +132,100 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
     fn[int(r[0], 16)] = r
 
 
+def u32(b, k):
+    return struct.unpack_from('<I', b, k)[0]
+
+
+def rva_off(d, secs, rva):
+    for vs, va, rs, raw in secs:
+        if va <= rva < va + max(vs, rs):
+            return raw + rva - va
+
+
+def pe_of(d):
+    pe = struct.unpack_from('<I', d, 0x3c)[0]
+    n = struct.unpack_from('<H', d, pe + 6)[0]
+    opt = struct.unpack_from('<H', d, pe + 20)[0]
+    base = struct.unpack_from('<I', d, pe + 52)[0]
+    secs = [struct.unpack_from('<IIII', d, pe + 24 + opt + 40 * i + 8) for i in range(n)]
+    dirs = [struct.unpack_from('<II', d, pe + 24 + 96 + 8 * i) for i in range(16)]
+    return base, secs, dirs
+
+
+# The imports: each IAT slot's (dll, name or '#ordinal'); the jump stubs
+# (`jmp [slot]`) to them.
+IMPORTS = {}
+_, _, dirs = pe_of(d)
+k = rva_off(d, secs, dirs[1][0])
+while k is not None:
+    ilt, _, _, name, iat = struct.unpack_from('<IIIII', d, k)
+    if name == 0:
+        break
+    dll = d[rva_off(d, secs, name):].split(b'\0')[0].decode().lower()
+    j = 0
+    while True:
+        e = struct.unpack_from('<I', d, rva_off(d, secs, ilt or iat) + 4 * j)[0]
+        if e == 0:
+            break
+        nm = '#%d' % (e & 0xFFFF) if e & 0x80000000 else d[rva_off(d, secs, e) + 2:].split(b'\0')[0].decode()
+        IMPORTS[base + iat + 4 * j] = (dll, nm)
+        j += 1
+    k += 20
+
+# What an import pops: Storm's by its export's code (its first `ret`),
+# MSVCR80's 0 (cdecl), the rest as wc3-run's src/win declares them
+# (`"Name" => stdcall(n`).
+STORM = {}
+_storm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('storm=')]
+_stormasm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('stormasm=')]
+if _storm and _stormasm:
+    sd = open(_storm[0], 'rb').read()
+    sbase, ssecs, sdirs = pe_of(sd)
+    k = rva_off(sd, ssecs, sdirs[0][0])
+    ordbase, nfun = struct.unpack_from('<II', sd, k + 16)
+    funcs = rva_off(sd, ssecs, struct.unpack_from('<I', sd, k + 28)[0])
+    sl = []
+    for l in open(_stormasm[0]):
+        m = re.match(r'^([0-9a-f]{8}):\s+(?:[0-9a-f]{2} )+\s*\t(.*)', l)
+        if m:
+            sl.append((int(m.group(1), 16), m.group(2)))
+    saddr = [a for a, _ in sl]
+    for i in range(nfun):
+        rva = struct.unpack_from('<I', sd, funcs + 4 * i)[0]
+        if not rva:
+            continue
+        j = bisect.bisect_left(saddr, sbase + rva)
+        for a, x in sl[j:j + 4000]:
+            if x.startswith('int3'):
+                break
+            if x.startswith('ret'):
+                m = re.search(r'\$0x([0-9a-f]+)', x)
+                STORM[ordbase + i] = int(m.group(1), 16) if m else 0
+                break
+WIN = {}
+for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win')):
+    if f.endswith('.rs'):
+        for m in re.finditer(r'"([A-Za-z_0-9]+)" => stdcall\((\d+)', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win', f)).read()):
+            WIN[m.group(1)] = 4 * int(m.group(2))
+
+
+def import_pops(slot):
+    dll, nm = IMPORTS.get(slot, ('', ''))
+    if dll == 'storm.dll' and nm.startswith('#'):
+        return STORM.get(int(nm[1:]))
+    if dll == 'msvcr80.dll':
+        return 0
+    return WIN.get(nm)
+
+
 def pops(t, depth=0):
     """What T pops: its every `ret`'s (within its size), the same; with
     none, the functions its `jmp`s out of it go to (all the same); None
-    if they differ, a `jmp r`, or none at all."""
+    if they differ, a `jmp r`, or none at all. An import's jump stub:
+    the import's."""
+    c = code(t, 6)
+    if c and c[:2] == b'\xFF\x25':
+        return import_pops(u32(c, 2))
     r = fn.get(t)
     if r is None or depth > 8:
         return None
@@ -779,6 +870,8 @@ def step(at, b, k, st, nargs, size):
         else:
             if p is None or p % 4 or p // 4 > st.pushed:
                 raise No
+            if p == 0 and st.pushed:
+                raise No('cdecl, its arguments popped later')  # how many its: not known
             n, pop = p // 4, p
         ops.append(('Call', t, n, pop))
         st.depth -= n
@@ -796,8 +889,28 @@ def step(at, b, k, st, nargs, size):
             op, ln = ('CallReg', m & 7), 2
         else:
             src, l2 = mem_at(k + 1)
+            if src[0] == 6 and src[1] in IMPORTS:
+                p = import_pops(src[1])
+                if p is None or p % 4 or p // 4 > st.pushed:
+                    raise No('import pops')
+                ln = 1 + l2
+                n, pop = p // 4, p
+                if p == 0 and st.pushed and b[k + ln:k + ln + 2] != b'\x83\xC4':
+                    raise No('cdecl, its arguments popped later')
+                if b[k + ln:k + ln + 2] == b'\x83\xC4':
+                    if p != 0 or b[k + ln + 2] % 4 or b[k + ln + 2] // 4 > st.pushed:
+                        raise No
+                    n = b[k + ln + 2] // 4
+                    ln += 3
+                ops.append(('CallImport', src[1], n, pop))
+                st.depth -= n
+                st.pushed -= n
+                wrote(0)
+                wrote(1)
+                wrote(2)
+                return go(ln, None)
             if src[0] != 2:
-                raise No  # an import's: what it pops is the host's
+                raise No
             op, ln = ('CallMem', src[1], src[2]), 1 + l2
         n = st.pushed
         pop = 4 * n
@@ -842,8 +955,12 @@ def site(at, nargs):
 def clean(r):
     """The contract: its tail jumps (EXIT) ours, callers reading what it
     leaves as it came (REGISTER) ours too; not READ (callers read ECX or
-    EDX it writes: ours's thunk puts them back) nor ENTRY."""
-    return set(filter(None, r[17].split(','))) <= {'EXIT', 'REGISTER'}
+    EDX it writes: ours's thunk puts them back) nor ENTRY; nor EXIT and
+    REGISTER both (the inventory's contract stops at a tail jump: what
+    it calls "left as it came" its tail's may write).
+    """
+    k = set(filter(None, r[17].split(',')))
+    return k <= {'EXIT', 'REGISTER'} and k != {'EXIT', 'REGISTER'}
 
 
 def fmt(o):

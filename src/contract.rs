@@ -139,6 +139,11 @@ pub fn body(code: &Code, entry: u32, starts: &BTreeSet<u32>) -> Body {
 /// `jmp` out a call of theirs): their jumps not followed, not exits.
 const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain"];
 
+/// Families whose ours leaves ECX, EDX and EAX as the original does (ECX
+/// the thunk's put back, EDX and EAX the ops' registers, as they came where
+/// the original leaves them): callers reading them after aren't a problem.
+const KEEPS: &[&str] = &["Native_Calls", "Call_Chain"];
+
 /// [`body`]; `tails`, every unconditional jump a tail call (a call).
 pub fn body_tails(code: &Code, entry: u32, starts: &BTreeSet<u32>, tails: bool) -> Body {
     let mut at = BTreeSet::new();
@@ -421,7 +426,7 @@ pub fn check(code: &Code, replaced: &[(u32, &'static str)]) -> Vec<Report> {
         lines.push(format!("{} call sites, {} pointers to it", sites.len() - pointers, pointers));
         for (r, at_sites) in &reading {
             let kept = keeps.contains(r);
-            if kept {
+            if kept && !KEEPS.contains(&name) {
                 problems += 1;
             }
             let list: Vec<String> = at_sites.iter().take(6).map(|a| format!("{a:#x}")).collect();

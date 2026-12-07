@@ -463,7 +463,8 @@ leaf!(check_fourcc_hash, 0x6F4C_8520, 0x5EED_2001, Conv::Fast, 1, |rng, base| {
         2 => 0x4100_0041 * (rng.next() % 2),
         _ => 0,
     };
-    wr(base + 0x80, v);
+    // Not a pointer into the page (ours's copy would be moved).
+    wr(base + 0x80, super::stpl::away(v, base));
     [0x80, 0, 0]
 }, |_, a| fourcc_hash(a[0]).0);
 

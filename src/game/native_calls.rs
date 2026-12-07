@@ -96,6 +96,9 @@ pub enum Op {
     /// 1.26a's sites yet: MSVC loads the method first).
     #[allow(dead_code)]
     CallMem(u32, u32, u32, u32),
+    /// `call [g]` of an import's slot of the last n pushed (the bytes it
+    /// pops).
+    CallImport(u32, u32, u32),
     /// `jmp T` (the bytes T pops).
     Tail(u32, u32),
     /// `jmp r` (a native's)
@@ -312,10 +315,11 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::Push(s) => pushed.push(r[s as usize]),
             Op::PushImm(c) => pushed.push(c),
             Op::PushVal(k, x, y) => pushed.push(val(&r, k, x, y)),
-            Op::Call(f, n, _) | Op::CallReg(f, n, _) | Op::CallMem(f, _, n, _) => {
+            Op::Call(f, n, _) | Op::CallReg(f, n, _) | Op::CallMem(f, _, n, _) | Op::CallImport(f, n, _) => {
                 let f = match op {
                     Op::CallReg(s, ..) => r[s as usize],
                     Op::CallMem(s, o, ..) => rd(r[s as usize].wrapping_add(o)),
+                    Op::CallImport(g, ..) => rd(g),
                     _ => f,
                 };
                 let a: Vec<u32> = pushed.drain(pushed.len() - n as usize..).rev().collect();
@@ -324,7 +328,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
                 // A method not the object's: the game's code on the check's
                 // inputs (the original's too): not run.
-                if PROBE.get() && !matches!(op, Op::Call(..)) && f != OBJECT {
+                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..)) && f != OBJECT {
                     FAULTED.set(true);
                 }
                 if FAULTED.get() {
@@ -333,6 +337,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 (r[0], r[1], r[2]) = call(f, r, &a);
             }
             Op::Tail(f, _) => {
+                if RECORD.get() {
+                    CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
+                }
                 let (eax, _, edx) = call(f, r, &args());
                 return (eax, edx);
             }
@@ -340,6 +347,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 if PROBE.get() && r[s as usize] != OBJECT {
                     FAULTED.set(true);
                     return (0, 0);
+                }
+                if RECORD.get() {
+                    CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
                 let (eax, _, edx) = call(r[s as usize], r, &args());
                 return (eax, edx);
@@ -479,7 +489,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
                 }
             }
             Op::Move(d, s) => holds = holds & !(1 << d) | (holds >> s & 1) << d,
-            Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) => holds &= !0b111,
+            Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) => holds &= !0b111,
             Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailReg(_) => return false,
             _ => {
                 if let Some(d) = writes(op) {
@@ -630,19 +640,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         let v = stand(cpu, 0, code, vpop, vn)?;
         let mut jump = [0xE9, 0, 0, 0, 0];
         jump[1..].copy_from_slice(&v.wrapping_sub(code + 5).to_le_bytes());
-        // Each function's argument count: the fewest it's given here (a
-        // stand-in notes the most; the words past a call's own not its).
-        let mut counts: std::collections::HashMap<u32, usize> = std::collections::HashMap::new();
-        counts.insert(code, vn as usize);
         let mut kept = Vec::new();
+        let mut imports: Vec<(u32, u32)> = Vec::new();
         for op in ops {
-            let (f, pop, k) = match *op {
-                Op::Call(f, k, pop) => (f, pop, k),
-                Op::Tail(f, pop) => (f, pop, n),
+            let (f, pop) = match *op {
+                Op::Call(f, _, pop) | Op::Tail(f, pop) => (f, pop),
                 _ => continue,
             };
-            let c = counts.entry(f).or_insert(k as usize);
-            *c = (*c).min(k as usize);
             if kept.iter().any(|(g, _)| *g == f) {
                 continue;
             }
@@ -664,6 +668,17 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 mem::write(f, &j);
             }
             kept.push((f, k5));
+        }
+        // The imports it calls: their slots a stand-in's for now.
+        for op in ops {
+            let Op::CallImport(g, _, pop) = *op else { continue };
+            if imports.iter().any(|(h, _)| *h == g) {
+                continue;
+            }
+            let most = ops.iter().filter_map(|o| if let Op::CallImport(h, k, _) = *o && h == g { Some(k) } else { None }).max().unwrap_or(0);
+            let t = stand(cpu, kept.len() + imports.len() + 1, g, pop, most)?;
+            imports.push((g, rd(g)));
+            wr(g, t);
         }
         // The globals it reads or writes: the object for now (the game's
         // may not be made yet), put back after.
@@ -713,7 +728,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             hook::call_regs(cpu, fill, regs, &[]);
             CALLS.set(0);
             log::trace!("{at:#x}: ours, 0 at {zero}");
-            RECORD.set(zero == u32::MAX);
+            RECORD.set(true);
             PROBE.set(true);
             FAULTED.set(false);
             CALL_OPS.with_borrow_mut(Vec::clear);
@@ -726,9 +741,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 skipped += 1;
                 continue;
             }
+            let made = CALL_OPS.with_borrow_mut(std::mem::take);
             if zero == u32::MAX {
-                let made = CALL_OPS.with_borrow_mut(std::mem::take);
-                zeros.extend(made.iter().enumerate().filter(|&(_, &i)| tested(ops, i)).map(|(k, _)| k as u32));
+                zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..)) && tested(ops, i)).map(|(k, _)| k as u32));
             }
             fresh();
             hook::call_regs(cpu, fill, regs, &[]);
@@ -737,8 +752,14 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
             let mut theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             let (tm, tg) = after();
-            for v in theirs.iter_mut().chain(ours.iter_mut()) {
-                if let Some(&k) = counts.get(&v[0]) {
+            // Each call's own arguments (a stand-in notes the most its
+            // function is given here): the op ours made it by says.
+            for (i, &at_op) in made.iter().enumerate() {
+                let k = match ops[at_op] {
+                    Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) => k,
+                    _ => n,
+                } as usize;
+                for v in [theirs.get_mut(i), ours.get_mut(i)].into_iter().flatten() {
                     v.truncate(6 + k);
                 }
             }
@@ -757,6 +778,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             total += 1;
         }
         crate::cpu::emu::trap(0, 0);
+        for (g, v) in imports.into_iter().rev() {
+            wr(g, v);
+        }
         for (f, k5) in kept.into_iter().rev() {
             unsafe { mem::write(f, &k5) };
         }

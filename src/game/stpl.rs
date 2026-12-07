@@ -1124,7 +1124,8 @@ fn check_free_field0(cpu: &mut dyn Cpu) -> Result<usize, String> {
         0x5EED_0018_2345_6789,
         100_000,
         |rng, base| {
-            wr(base + 0x40, if rng.next() % 3 == 0 { 0 } else { rng.next() | 1 });
+            // Not a pointer into the page (ours's copy would be moved).
+            wr(base + 0x40, if rng.next() % 3 == 0 { 0 } else { away(rng.next(), base) | 1 });
             vec![base + 0x40]
         },
         |cpu, _, args| {
@@ -2456,7 +2457,9 @@ pub(super) fn check_with(cpu: &mut dyn Cpu, seed: u64, n: usize, mut setup: impl
         let back = |v: u32| if (b..b + 0x400).contains(&v) { v - b + a } else if (b..b + 0x400).contains(&!v) { !(!v - b + a) } else { v };
         let tw: Vec<u32> = (0..WORDS).map(|w| rd(a + 4 * w)).collect();
         let ow: Vec<u32> = (0..WORDS).map(|w| back(rd(b + 4 * w))).collect();
-        if tw != ow || t != back(o) {
+        // EAX the same as it is or moved back (a value that only looks like
+        // a pointer into ours's page: a hash, a count).
+        if tw != ow || (t != back(o) && t != o) {
             let w = (0..WORDS as usize).find(|&w| tw[w] != ow[w]);
             r = Err(match w {
                 Some(w) => format!("input {i}: word {w:#x} the original {:#010x}, ours {:#010x}", tw[w], ow[w]),

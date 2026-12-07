@@ -385,7 +385,7 @@ fn check(cpu: &mut dyn Cpu, name: &str) -> Result<usize, String> {
                 })
                 .collect();
             let differs = (0..size).step_by(4).find(|&w| rd(pa + w) != back(rd(pb + w)));
-            if t != back(o) || theirs != ours || differs.is_some() {
+            if (t != back(o) && t != o) || theirs != ours || differs.is_some() {
                 r = Err(format!("{at:#x}: EAX the original {t:#x}, ours {:#x}; calls the original {theirs:x?}, ours {ours:x?}; a word differs at {differs:x?}", back(o)));
                 break;
             }
