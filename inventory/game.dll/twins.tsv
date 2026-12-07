@@ -1,7 +1,7 @@
 # first	count	size	kind	callers	names
-6f004e10	126	461	runtime-tree	128	
-6f0040b0	156	318	runtime-tree	158	
-6f0045d0	155	238	runtime-tree	310	
+6f004e10	126	461	runtime-tree	128	TSHashTable_InternalResize
+6f0040b0	156	318	runtime-tree	158	TSGrowableArray_ListsReallocate
+6f0045d0	155	238	runtime-tree	310	TSGrowableArray_ListsSetCount
 6f051000	359	101	runtime-tree	359	
 6f003c20	473	60	pure-tree	303	TSList_Clear
 6f001c20	1075	25	runtime-tree	0	Wrap_StaticMethod
@@ -39,9 +39,9 @@
 6f32bb50	17	218	runtime-tree	21	
 6f0048b0	114	31	runtime-tree	0	Frees_Calling
 6f2d39f0	22	158	pure-leaf	23	TSList_LinkNode0
-6f4d5c80	36	89	runtime-tree	0	
-6f013b10	73	38	runtime-tree	0	
-6f0150e0	58	46	runtime-tree	1	
+6f4d5c80	36	89	runtime-tree	0	TSLink_DeletingDtor
+6f013b10	73	38	runtime-tree	0	TSFixedArray_CopyCtor
+6f0150e0	58	46	runtime-tree	1	TSGrowableArray_CopyCtor
 6f2d66a0	49	50	pure-leaf	85	TSLink_Unlink
 6f3fc7c0	14	173	runtime-tree	0	
 6f004330	28	86	pure-leaf	65	TSHashTable_Ptr
@@ -57,7 +57,7 @@
 6f7e93d0	234	8	runtime-tree	0	Unwind@6f7e93d0,Unwind@6f7e9400,Unwind@6f7e9c70,Unwind@6f7ead20
 6f581790	13	143	runtime-tree	25	TSGrowableArray_Reallocate16
 6f479b20	31	59	tree	0	
-6f012aa0	18	99	runtime-tree	99	
+6f012aa0	18	99	runtime-tree	99	TSFixedArray_Set4
 6f02c5f0	11	152	runtime-tree	17	TSGrowableArray_Reallocate20
 6f0e0ea0	30	53	pure-leaf	55	Pow2Capped32
 6f4ee6d0	6	256	runtime-tree	7	
@@ -99,7 +99,7 @@
 6f51d370	2	458	runtime-tree	0	
 6f469eb0	11	83	runtime-tree	14	
 6f561e00	8	112	runtime-tree	36	
-6f010610	19	47	runtime-tree	0	
+6f010610	19	47	runtime-tree	0	TSFixedArray_SetMax4
 6f3adfd0	5	170	runtime-tree	0	
 6f7e9750	50	17	pure-tree	0	Unwind@6f7e9750,Unwind@6f7e98c0,Unwind@6f8129d0,Unwind@6f815f20
 6f02c590	16	53	pure-leaf	21	Pow2Capped12
@@ -139,7 +139,7 @@
 6f81b495	26	23	pure-tree	0	Unwind@6f81b495,Unwind@6f81b4ac,Unwind@6f81b4c3,Unwind@6f81b4da
 6f795650	4	148	runtime-tree	14	
 6f468490	11	53	pure-leaf	11	TSGrowableArray_Fill4
-6f514100	18	32	runtime-tree	6	
+6f514100	18	32	runtime-tree	6	Frees_Field0
 6f006bd0	4	143	runtime-tree	7	
 6f47da10	3	188	runtime-tree	3	
 6f015520	7	80	runtime-tree	38	
