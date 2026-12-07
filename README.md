@@ -863,7 +863,7 @@ replacement listed at each site (`src/game/stpl_sites.rs`, made by
 keeps the sites whose call goes to that one's twins), one name for all,
 its check run once (each site shadowed). A handler reads its site's own
 constants (a vtable's address in its code) at `game::site()`, the
-replaced function being run. In now (1329 sites):
+replaced function being run. In now (3393 sites):
 
 | name | sites | what |
 |---|---|---|
@@ -874,6 +874,7 @@ replaced function being run. In now (1329 sites):
 | TSLink_Unlink | 49 | a link out of its list |
 | TSLink_UnlinkTwo | 76 | an object's two links (+0xc, +4) unlinked |
 | TSLink_UnlinkTwoIf | 60 | the same (+4, +0xc), if the first has a next |
+| TRefCnt_Release | 2064 | a count one less; at 0 the object's delete (its vtable's first) called back in the guest, its EAX returned (not shadowed: the delete isn't undone) |
 | TSHashTable_New / New10 | 127 / 17 | a hash table's constructor: its vtable (each site's own), its list empty (link offset 0xc / 0x10), mask -1 |
 | LinkedObject_Delete | 17 | a destructor: its vtable (the site's), its link at +4 unlinked |
 | TSHashTable_Ptr | 28 | a hash table's node of a hash, along its bucket's chain |
@@ -884,7 +885,8 @@ replaced function being run. In now (1329 sites):
 Each the same as the original on 100,000 lists or sizes built in guest
 memory (memory and EAX compared; EAX not where the original leaves the
 caller's); shadowed on a map's load, about 530,000 calls (the hash
-lookups the most), none different. `TSList_UnlinkAll` (185 sites) can't be: its loop
+lookups the most), none different. With every replacement on, the
+Windows replay `(2)HillsOfGlory` (`WC3RUN_DESYNC=1`): 698 turns the same. `TSList_UnlinkAll` (185 sites) can't be: its loop
 jumps back to +2, into the jump a switch puts there, so `hook::trampoline`
 refuses any function jumped into within its first instructions from
 further on (a linear read of its body). The contract (`WC3RUN_SELFTEST`)

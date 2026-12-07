@@ -335,6 +335,62 @@ fn link_dtor_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// `TRefCnt` release (ECX a holder: its word the object): the object's
+/// count (+4) one less; at 0 its vtable's first method (its delete) run as
+/// the original's tail jump does (ECX the object, the caller's stack), its
+/// EAX returned. Left otherwise: EAX 0 (the original's: the caller's, no
+/// caller reads it), EDX the caller's.
+pub fn release(cpu: &mut dyn Cpu, holder: u32, edx: u32) -> u64 {
+    let p = rd(holder);
+    if p == 0 {
+        return (edx as u64) << 32;
+    }
+    let n = rd(p + 4).wrapping_sub(1);
+    wr(p + 4, n);
+    if n != 0 {
+        return (edx as u64) << 32;
+    }
+    let f = rd(rd(p));
+    hook::call_this(cpu, f, p) as u64
+}
+
+fn release_h(c: &mut Call) -> u64 {
+    release(c.cpu, c.ecx, c.edx)
+}
+
+fn check_release(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    // Two copies of a holder (0x40) and its object (0x80, vtable at 0x90)
+    // whose delete is a function of the game's that only reads
+    // (VersionGet: `mov eax, [version]; ret`): memory and EAX compared.
+    let at = sites::RELEASE[0];
+    let delete = super::natives_simple::VERSION_GET;
+    let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
+    let mut rng = Rng(0x5EED_0016_2345_6789);
+    let n = 100_000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let count = [0, 1, 1, 2, rng.next()][rng.next() as usize % 5];
+        let held = rng.next() % 5 != 0;
+        for base in [page, page + 0x1000] {
+            wr(base + 0x80, base + 0x90);
+            wr(base + 0x90, delete);
+            wr(base + 0x84, count);
+            wr(base + 0x40, if held { base + 0x80 } else { 0 });
+        }
+        let t = hook::call_this(cpu, at, page + 0x40);
+        let o = release(cpu, page + 0x1040, 0) as u32;
+        let (tc, oc) = (rd(page + 0x84), rd(page + 0x1084));
+        // EAX only when deleted (else the caller's).
+        let deleted = held && count == 1;
+        if deleted && t != o || tc != oc {
+            r = Err(format!("input {i}: count {count:#x}: EAX the original {t:#x}, ours {o:#x}; count {tc:#x}, ours {oc:#x}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
 /// (this, n): n's highest power of two (0: 1); `max` or more: `max`, also
 /// written to this + 0xc (`write`). A table's size asked (rounded down,
 /// capped).
@@ -860,6 +916,9 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("Pow2Capped16", sites::POW2_16, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x10], 4, pow2_16_h, check_pow2_16));
     v.extend(family("Pow2Capped12", sites::POW2_12, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0C], 4, pow2_12_h, check_pow2_12));
     v.extend(family("Pow2Capped8NoWrite", sites::POW2_8_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_nw_h, check_pow2_8_nw));
+    // The whole function (19 bytes): mov ecx, [ecx]; test; je; add dword
+    // [ecx+4], -1; jne; mov eax, [ecx]; mov edx, [eax]; jmp edx; ret
+    v.extend(family("TRefCnt_Release", sites::RELEASE, &[0x8B, 0x09, 0x85, 0xC9, 0x74, 0x0C, 0x83, 0x41, 0x04, 0xFF, 0x75, 0x06, 0x8B, 0x01, 0x8B, 0x10, 0xFF, 0xE2, 0xC3], 0, release_h, check_release));
     // push esi; mov esi, ecx; mov dword [esi], (the site's vtable)
     v.extend(family("TSHashTable_New", sites::HASH_TABLE_NEW_C, &[0x56, 0x8B, 0xF1, 0xC7, 0x06], 0, hash_table_new_c_h, check_hash_table_new_c));
     v.extend(family("TSHashTable_New10", sites::HASH_TABLE_NEW_10, &[0x56, 0x8B, 0xF1, 0xC7, 0x06], 0, hash_table_new_10_h, check_hash_table_new_10));

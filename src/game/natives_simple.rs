@@ -17,6 +17,9 @@ use crate::mem;
 const G_SETUP: u32 = 0x6FAB_65F4;
 const VERSION: u32 = 0x6FA4_F6E8;
 
+/// VersionGet's address (a function that only reads: a check's callee).
+pub const VERSION_GET: u32 = 0x6F3B_32F0;
+
 fn rd(p: u32) -> u32 {
     unsafe { mem::read_u32(p) }
 }
