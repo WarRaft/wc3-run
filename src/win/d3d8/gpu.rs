@@ -340,6 +340,7 @@ struct Gpu {
     size: (u32, u32),
     bc: bool,
     wire: bool,
+    gl_backend: bool,
     layout: w::PipelineLayout,
     bgl1: w::BindGroupLayout,
     group0: w::BindGroup,
@@ -363,7 +364,7 @@ struct Gpu {
     /// The occlusion's pass (reads the blurred: unused there) and the
     /// blur's (reads the occlusion).
     ao_groups: [w::BindGroup; 2],
-    ao_pipes: [w::RenderPipeline; 2],
+    ao_pipes: Option<[w::RenderPipeline; 2]>,
     cam_buf: w::Buffer,
     cam_pass_group: w::BindGroup,
     shadow_pass_group: w::BindGroup,
@@ -469,6 +470,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     surface.configure(&device, &config);
     let can = |f: w::TextureFormat, n: u32| adapter.get_texture_format_features(f).flags.sample_count_supported(n);
     let samples = [8, 4, 2, 1].into_iter().find(|&n| n <= msaa_wanted().max(1) && can(COLOR, n) && can(DEPTH, n)).unwrap_or(1);
+    let gl_backend = adapter.get_info().backend == w::Backend::Gl;
     log::info!("wgpu: {} ({:?}), surface {pw}x{ph} {format:?} {present_mode:?}, BC {}, MSAA {samples}, anisotropy {}", adapter.get_info().name, adapter.get_info().backend, features.contains(w::Features::TEXTURE_COMPRESSION_BC), aniso());
 
     let color = device.create_texture(&w::TextureDescriptor {
@@ -662,20 +664,27 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     };
     let ao_groups = [ao_group("ambient occlusion", &ao_blur_view), ao_group("ambient occlusion's blur", &ao_view)];
     let ao_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("ambient occlusion"), bind_group_layouts: &[Some(&bgl_ao)], immediate_size: 0 });
-    let ao_module = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ambient occlusion"), source: w::ShaderSource::Wgsl(AO_WGSL.into()) });
-    let ao_pipes = [("fs_ao", w::TextureFormat::R8Unorm), ("fs_blur", w::TextureFormat::Rg8Unorm)].map(|(entry, format)| {
-        device.create_render_pipeline(&w::RenderPipelineDescriptor {
-            label: Some(entry),
-            layout: Some(&ao_layout),
-            vertex: w::VertexState { module: &ao_module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
-            primitive: Default::default(),
-            depth_stencil: None,
-            multisample: Default::default(),
-            fragment: Some(w::FragmentState { module: &ao_module, entry_point: Some(entry), compilation_options: Default::default(), targets: &[Some(format.into())] }),
-            multiview_mask: None,
-            cache: None,
-        })
-    });
+    // Depth textureLoad is not supported by wgpu's GLSL backend (GLES),
+    // so skip SSAO/contact-shadow passes there.
+    let ao_pipes = if gl_backend {
+        log::warn!("wgpu: disabling AO/blur passes on GL backend (depth textureLoad unsupported in GLSL)");
+        None
+    } else {
+        let ao_module = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ambient occlusion"), source: w::ShaderSource::Wgsl(AO_WGSL.into()) });
+        Some([("fs_ao", w::TextureFormat::R8Unorm), ("fs_blur", w::TextureFormat::Rg8Unorm)].map(|(entry, format)| {
+            device.create_render_pipeline(&w::RenderPipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&ao_layout),
+                vertex: w::VertexState { module: &ao_module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+                primitive: Default::default(),
+                depth_stencil: None,
+                multisample: Default::default(),
+                fragment: Some(w::FragmentState { module: &ao_module, entry_point: Some(entry), compilation_options: Default::default(), targets: &[Some(format.into())] }),
+                multiview_mask: None,
+                cache: None,
+            })
+        }))
+    };
     let group2 = |label: &str, depth: &w::TextureView| {
         device.create_bind_group(&w::BindGroupDescriptor {
             label: Some(label),
@@ -775,6 +784,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         ao_buf,
         ao_groups,
         ao_pipes,
+        gl_backend,
         cam_buf,
         cam_pass_group,
         shadow_pass_group,
@@ -886,18 +896,31 @@ impl Gpu {
                 floats(&mut ab, &[d[0] / n, d[1] / n, d[2] / n, if to_sun.is_some() { contact_length() } else { 0.0 }]);
                 floats(&mut ab, &[0.0; 4]);
                 self.queue.write_buffer(&self.ao_buf, 0, &ab);
-                for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
-                    let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                        label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
-                        color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
-                        depth_stencil_attachment: None,
-                        timestamp_writes: None,
-                        occlusion_query_set: None,
-                        multiview_mask: None,
-                    });
-                    p.set_pipeline(&self.ao_pipes[k]);
-                    p.set_bind_group(0, &self.ao_groups[k], &[]);
-                    p.draw(0..3, 0..1);
+                if let Some(ao_pipes) = &self.ao_pipes {
+                    for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
+                        let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                            label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
+                            color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
+                            depth_stencil_attachment: None,
+                            timestamp_writes: None,
+                            occlusion_query_set: None,
+                            multiview_mask: None,
+                        });
+                        p.set_pipeline(&ao_pipes[k]);
+                        p.set_bind_group(0, &self.ao_groups[k], &[]);
+                        p.draw(0..3, 0..1);
+                    }
+                } else {
+                    for view in [&self.ao_view, &self.ao_blur_view] {
+                        let _p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                            label: Some("ambient occlusion disabled"),
+                            color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
+                            depth_stencil_attachment: None,
+                            timestamp_writes: None,
+                            occlusion_query_set: None,
+                            multiview_mask: None,
+                        });
+                    }
                 }
             }
             if light.is_some() {
@@ -1131,7 +1154,7 @@ impl Gpu {
         if let Some(s) = self.shaders.get(&(fvf, flat)) {
             return s.clone();
         }
-        let src = shader_source(fvf, flat);
+        let src = shader_source(fvf, flat, self.gl_backend);
         if std::env::var_os("WC3RUN_WGSL").is_some() {
             log::info!("shader for fvf {fvf:#x}:\n{src}");
         }
@@ -2307,7 +2330,7 @@ fn ffp(i: Out) -> vec4f {
 
 /// The shader of a vertex format: its inputs, the vertex stage for them
 /// (generated), the fragment stage (common).
-fn shader_source(fvf: u32, flat: bool) -> String {
+fn shader_source(fvf: u32, flat: bool, gl: bool) -> String {
     use std::fmt::Write;
     let l = Layout::of(fvf);
     let fl = if flat { "@interpolate(flat) " } else { "" };
@@ -2337,7 +2360,15 @@ fn shader_source(fvf: u32, flat: bool) -> String {
         s,
         "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n    @location(10) pe: vec3f,\n    @location(11) pn: vec3f,\n    @location(12) md: vec3f,\n    @location(13) ma: vec3f,\n}}\n"
     );
-    s.push_str(COMMON_WGSL);
+    let mut common = COMMON_WGSL.to_string();
+    if gl {
+        // wgpu GLSL backend does not support textureLoad() on depth textures.
+        common = common.replace(
+            "return textureLoad(sdepth, clamp(vec2i(uv * vec2f(size)), vec2i(0), size - 1), 0);",
+            "return 1.0; // GL backend: depth textureLoad unsupported",
+        );
+    }
+    s.push_str(&common);
     // A texture set by its number, as 4 components.
     s.push_str("fn tset(i: In, k: u32) -> vec4f {\n    switch k {\n");
     for (k, &(_, n)) in l.tex().iter().enumerate() {
