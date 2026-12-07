@@ -1421,6 +1421,244 @@ fn check_pool_new(cpu: &mut dyn Cpu) -> Result<usize, String> {
     Ok(n)
 }
 
+/// `TSHashTable::InternalClear(warn)` (ECX the table `{vtable, +4 a list
+/// of all nodes, +0x10 count, +0x14 buckets' array {max, count (+0x18),
+/// data (+0x1c)}}`, warn on the stack): the count 0, the list of all
+/// emptied (`unlink_all`: the site's own call, an UnlinkAll's copy); each
+/// bucket's nodes (the count and data read anew each time) unlinked
+/// (warn: a node whose link isn't linked is the original's endless loop
+/// too) or given to the table's `delete` (vtable +0, stdcall, EAX the
+/// vtable, EDX the method).
+pub fn hash_clear(this: u32, warn: u32, mut delete: impl FnMut(u32)) {
+    wr(this + 0x10, 0);
+    unlink_all(this + 4);
+    let mut i = 0;
+    while i < rd(this + 0x18) {
+        loop {
+            let b = rd(this + 0x1C).wrapping_add(12 * i);
+            let node = rd(b + 8);
+            if node as i32 <= 0 {
+                break;
+            }
+            if warn != 0 {
+                unlink(rd(b).wrapping_add(node), 0);
+            } else {
+                delete(node);
+            }
+        }
+        i += 1;
+    }
+}
+
+/// A virtual method (vtable offset `o`) of the arguments `args` as the
+/// game calls it: ECX the object, EAX its vtable, EDX the method. Its EAX.
+fn virtual_n(cpu: &mut dyn Cpu, obj: u32, o: u32, args: &[u32]) -> u32 {
+    let vt = rd(obj);
+    let f = rd(vt.wrapping_add(o));
+    hook::call_regs_eax(cpu, f, vt, hook::Regs32 { ecx: obj, edx: f, ..Default::default() }, args)
+}
+
+fn hash_clear_h(c: &mut Call) -> u64 {
+    let (this, warn) = (c.ecx, c.arg(0));
+    let cpu = &mut *c.cpu;
+    hash_clear(this, warn, |node| {
+        virtual_n(cpu, this, 0, &[node]);
+    });
+    0
+}
+
+/// `TSHashTable::Destroy` (ECX the table): the site's own InternalClear
+/// (+5) given 1, the count 0, the mask -1, the site's own lists' free
+/// (+0x1d) on the buckets' array, which is then zeroed. EAX the free's.
+fn hash_destroy_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (clear, free) = (call_at(at, 5), call_at(at, 0x1D));
+    let (this, edx) = (c.ecx, c.edx);
+    hook::call_fast(c.cpu, clear, this, edx, &[1]);
+    wr(this + 0x10, 0);
+    wr(this + 0x24, 0xFFFF_FFFF);
+    let eax = hook::call_fast(c.cpu, free, this + 0x14, edx, &[]);
+    for o in [0x14, 0x18, 0x1C] {
+        wr(this + o, 0);
+    }
+    eax as u64
+}
+
+/// `TSHashTable::~TSHashTable` (ECX the table; the vtable the site's at
+/// +0x2a): the vtable written, the site's own InternalClear (+0x38) given
+/// 1, its lists' free (+0x40) on the buckets' array, its UnlinkAll (+0x4a)
+/// on the list of all, whose terminator is then unlinked. EAX this + 8.
+/// (The original's exception frame: nothing throws through it.)
+fn hash_dtor_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (vt, clear, free, all) = (rd(at + 0x2A), call_at(at, 0x38), call_at(at, 0x40), call_at(at, 0x4A));
+    let (this, edx) = (c.ecx, c.edx);
+    wr(this, vt);
+    hook::call_fast(c.cpu, clear, this, edx, &[1]);
+    hook::call_fast(c.cpu, free, this + 0x14, edx, &[]);
+    hook::call_fast(c.cpu, all, this + 4, edx, &[]);
+    unlink(this + 8, 0);
+    (this + 8) as u64
+}
+
+thread_local! {
+    /// The nodes `check_hash_clear`'s delete stand-in was given.
+    static CLEAR_SEEN: std::cell::RefCell<Vec<[u32; 3]>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The first site's original against ours: a table of 0 to 4 buckets at
+/// 0x200 (lists of offset 4 of the objects at 0x100..), a list of all at
+/// +4 (offset 0x10: the objects' other link), warn 0 or 1; the table's
+/// delete a stand-in noting ECX, EDX and the node, unlinking it (a real
+/// delete's work). The deletes, the page compared.
+fn check_hash_clear(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::HASH_CLEAR[0];
+    let del = cpu
+        .thunk(
+            4,
+            std::sync::Arc::new(|c: &mut Call| {
+                let node = c.arg(0);
+                CLEAR_SEEN.with(|s| s.borrow_mut().push([c.ecx, c.edx, node]));
+                unlink(node + 4, 0);
+                0
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_001C_2345_6789,
+        100_000,
+        |rng, base| {
+            let this = base + 0x40;
+            let buckets = rng.next() % 5;
+            let mut objs = objects(rng, 8);
+            let all = objs.clone();
+            for k in 0..buckets {
+                let take = (rng.next() % 3) as usize;
+                let these: Vec<u32> = objs.drain(..take.min(objs.len())).collect();
+                build_list(base, 0x200 + 12 * k, 4, &these);
+            }
+            build_list(base, 0x44, 0x10, &all[..(rng.next() % 4) as usize]);
+            wr(this, base + 0x300);
+            wr(base + 0x300, del);
+            wr(this + 0x10, rng.next() % 9);
+            wr(this + 0x14, buckets);
+            wr(this + 0x18, buckets);
+            wr(this + 0x1C, base + 0x200);
+            let warn = rng.next() % 2;
+            wr(base + 0x3C, warn);
+            vec![this]
+        },
+        |cpu, base, args| {
+            hook::call_fast(cpu, at, args[0], 0, &[rd(base + 0x3C)]);
+            *theirs.borrow_mut() = CLEAR_SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())).into_iter().map(|[c, d, n]| [c.wrapping_sub(base), d, n.wrapping_sub(base)]).collect::<Vec<_>>();
+            0
+        },
+        |base, args| {
+            let mut ours = Vec::new();
+            let this = args[0];
+            hash_clear(this, rd(base + 0x3C), |node| {
+                ours.push([this.wrapping_sub(base), del, node.wrapping_sub(base)]);
+                unlink(node + 4, 0);
+            });
+            if ours == *theirs.borrow() { 0 } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+/// The first site's original against ours, its calls stand-ins: the
+/// calls, the page and EAX compared.
+fn check_hash_destroy(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::HASH_DESTROY {
+        if rd(at + 5) as u8 != 0xE8 || rd(at + 0x1D) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its calls aren't where the first's are"));
+        }
+    }
+    let at = sites::HASH_DESTROY[0];
+    let (clear, free) = (call_at(at, 5), call_at(at, 0x1D));
+    let _c = super::frees::CallSeen::new(cpu, clear, 4, 0x5EE1)?;
+    let _f = super::frees::CallSeen::new(cpu, free, 0, 0x5EE2)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_001D_2345_6789,
+        1_000,
+        |_, base| vec![base + 0x40],
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|mut v| {
+                v[1] = v[1].wrapping_sub(base);
+                v
+            }).collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            let this = args[0];
+            let ours = vec![vec![clear, this - base, 1], vec![free, this + 0x14 - base]];
+            wr(this + 0x10, 0);
+            wr(this + 0x24, 0xFFFF_FFFF);
+            for o in [0x14, 0x18, 0x1C] {
+                wr(this + o, 0);
+            }
+            if ours == *theirs.borrow() { 0x5EE2 } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
+/// The first site's original against ours, its calls stand-ins: the list
+/// of all's terminator linked (in a list of its own near the page's end)
+/// or not; the calls, the page and EAX compared.
+fn check_hash_dtor(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::HASH_DTOR {
+        if rd(at + 0x28) as u16 != 0x06C7 || [0x38, 0x40, 0x4A].iter().any(|&k| rd(at + k) as u8 != 0xE8) {
+            return Err(format!("{at:#x}: its vtable or calls aren't where the first's are"));
+        }
+    }
+    let at = sites::HASH_DTOR[0];
+    let (vt, clear, free, all) = (rd(at + 0x2A), call_at(at, 0x38), call_at(at, 0x40), call_at(at, 0x4A));
+    let _c = super::frees::CallSeen::new(cpu, clear, 4, 0x5EE1)?;
+    let _f = super::frees::CallSeen::new(cpu, free, 0, 0x5EE2)?;
+    let _a = super::frees::CallSeen::new(cpu, all, 0, 0x5EE3)?;
+    let theirs = std::cell::RefCell::new(Vec::new());
+    check_with(
+        cpu,
+        0x5EED_001E_2345_6789,
+        10_000,
+        |rng, base| {
+            let this = base + 0x40;
+            if rng.next() % 2 == 0 {
+                // this + 4 a list's offset word: its terminator at this + 8,
+                // linked after a one-object list's terminator at 0x380.
+                let (term, other) = (this + 8, base + 0x384);
+                wr(base + 0x380, 0);
+                wr(other, term);
+                wr(other + 4, !term);
+                wr(term, other);
+                wr(term + 4, !other);
+            } else {
+                wr(this + 8, 0);
+            }
+            vec![this]
+        },
+        |cpu, base, args| {
+            let t = hook::call_fast(cpu, at, args[0], 0, &[]);
+            *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|mut v| {
+                v[1] = v[1].wrapping_sub(base);
+                v
+            }).collect::<Vec<_>>();
+            t
+        },
+        |base, args| {
+            let this = args[0];
+            wr(this, vt);
+            let ours = vec![vec![clear, this - base, 1], vec![free, this + 0x14 - base], vec![all, this + 4 - base]];
+            unlink(this + 8, 0);
+            if ours == *theirs.borrow() { this + 8 } else { 0xBAD0_F4EE }
+        },
+    )
+}
+
 /// The copies of `Reallocate` by T's size: their sites, T's size, where
 /// the source file is pushed (three times, the same).
 const REALLOCATES: [(&[u32], u32, [u32; 3]); 6] = [
@@ -2824,6 +3062,12 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TRefCntPtr_CtorTyped", sites::REF_CTOR, &[0x6A, 0xFF, 0x68], 4, ref_ctor_h, check_ref_ctor));
     // push -1; push handler; mov eax, fs:[0]
     v.extend(family("Pool_New", sites::POOL_NEW, &[0x6A, 0xFF, 0x68], 4, pool_new_h, check_pool_new));
+    // push ebx; push ebp; push edi; mov edi, ecx; xor ebx, ebx
+    v.extend(family("TSHashTable_InternalClear", sites::HASH_CLEAR, &[0x53, 0x55, 0x57, 0x8B, 0xF9, 0x33, 0xDB], 4, hash_clear_h, check_hash_clear));
+    // push esi; push 1; mov esi, ecx; call (an InternalClear)
+    v.extend(family("TSHashTable_Destroy", sites::HASH_DESTROY, &[0x56, 0x6A, 0x01, 0x8B, 0xF1, 0xE8], 0, hash_destroy_h, check_hash_destroy));
+    // push -1; push handler; mov eax, fs:[0]
+    v.extend(family("TSHashTable_Dtor", sites::HASH_DTOR, &[0x6A, 0xFF, 0x68], 0, hash_dtor_h, check_hash_dtor));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));

@@ -883,6 +883,9 @@ replaced function being run. In now (3398 sites):
 | TSGrowableArray_ListsReallocate | 155 | an array of lists' new max: the lists past it emptied, grown in place or a new block whose lists start empty (the old ones' offsets) while the old ones are emptied, the old freed (Storm's stand-ins in the check) |
 | TSGrowableArray_ListsSetCount | 155 | an array of lists' count: more, room made (the site's own Pow2Capped and Reallocate) and new empty lists (offset 0xdddddddd); fewer, the lists past it emptied |
 | TSHashTable_InternalResize | 126 | a table's buckets resized: every node into a list of its own (the original's on its stack, ours in a block of its own: none left pointing at it), the site's own `ListsSetCount`, the buckets emptied with offset 4, the mask set, each node linked last in its new bucket |
+| TSHashTable_InternalClear | 156 | the count 0, the list of all emptied, each bucket's nodes unlinked (warn) or given to the table's virtual `delete` (a stand-in that unlinks in the check) |
+| TSHashTable_Destroy | 156 | the site's own InternalClear(1), count 0, mask -1, the site's own lists' free on the buckets, which are zeroed |
+| TSHashTable_Dtor | 156 | the vtable, the site's own InternalClear(1), lists' free and UnlinkAll, the list of all's terminator unlinked; EAX this + 8 |
 | TSLink_DeletingDtor | 36 | the vtable written (the site's), the link at +4 unlinked, flag 1: this freed (SMemFree's stand-in in the check) |
 | TSFixedArray_SetMax4 | 19 | the max set; data or a max: the data reallocated to max * 4 (SMemReAlloc) |
 | TSFixedArray_Set4 | 18 | the max set, the data reallocated (as SetMax4), the source's words copied, the count set |
