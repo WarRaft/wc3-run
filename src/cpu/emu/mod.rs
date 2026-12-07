@@ -348,6 +348,16 @@ impl Cpu for Emu {
 /// block, a block left where an instruction went elsewhere than the next.
 /// Compiled code returning 2 (its x87 registers not as it does them) has
 /// the interpreter run the block from where it left.
+/// An address that goes on elsewhere when it's jumped to (its bytes as
+/// they are): (where, to where) in a word each, 0: none. The checks' object
+/// (`game::native_calls`): its word an address of methods, read as data.
+static TRAP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Jumps to `at` go to `to` (0, 0: none).
+pub fn trap(at: u32, to: u32) {
+    TRAP.store(at as u64 | (to as u64) << 32, std::sync::atomic::Ordering::Relaxed);
+}
+
 fn run() {
     let sp = STATE.with(Cell::get);
     let mut interpret = false;
@@ -356,6 +366,11 @@ fn run() {
         let eip = s.eip;
         if eip == RETURN {
             return;
+        }
+        let trap = TRAP.load(std::sync::atomic::Ordering::Relaxed);
+        if trap != 0 && eip == trap as u32 {
+            s.eip = (trap >> 32) as u32;
+            continue;
         }
         if eip.wrapping_sub(THUNKS) < THUNKS_SIZE {
             if stats::on() {

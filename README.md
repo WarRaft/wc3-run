@@ -1057,51 +1057,72 @@ Checked on every site on a made-up frame of 64 KB (frames go 22 KB below
 EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
-**Natives that are a chain of calls** (`src/game/native_calls.rs`, 392:
-an argument's handle to its object, a method on it, the result's field
-...): decoded by `tools/native_calls.py <game.dll> asm=<listing>` into
-`native_calls_sites.rs`, ops on EAX, ECX, EDX, EBX, ESI, EDI (`mov r,
-[esp+k]` the native's argument i, the stack's depth followed;
-immediates, globals, fields, `lea`, `add`/`sub r, imm` (an adjustor
-thunk's this) as `lea`; pushes (EBX, ESI, EDI's before
-they're written: kept, popped before each `ret`, or before a tail jump:
-Restore, or one by one: RestoreReg); locals (`sub esp, n` first: Frame;
-`lea`/`mov` of `[esp+k]` in them; `cmp [esp+k], c` then `sete`; `add esp,
-n` their end); `or r, -1`, `add`/`sub r, s`; `call T` and `call r` of
-the pushed; `test r, r` and a `ret`
-on 0 (`je` to it, or `jne` past it, `xor eax, eax` there or not); `jmp T` and `jmp r` tail
-calls given the native's own arguments, its count from the
-registration's signature, the bytes it pops T's). Ours calls the same
-functions with the same registers and arguments, its locals where the
-original's are (below the return address: `Cpu::reserve` keeps them
-from the guest calls it makes); ECX and EDX after a
-call the callee's (`hook::call_regs_out`), as the original reads them.
-A call takes the pushes its callee pops (every `ret` of it the same;
-none: the functions its jumps out of it go to), or an `add esp` right
-after says it pops none; the pushes under them a later call's (the
-compiler pushes early), all of them taken by the end (an `add esp`
-anywhere else: not this shape).
+**Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
+654 JASS natives, and Call_Chain, 24425 other functions not taken by an
+earlier family): decoded by `tools/native_calls.py <game.dll>
+asm=<listing> [--all]` into `native_calls_sites.rs` and
+`call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, ESI, EDI. The
+decoder follows every way from the start (within the function's size,
+forward only: no loops yet), each instruction's state (the stack's
+depth, the pushes not yet a call's, the locals, the kept registers, the
+cookie) the same however it's reached, a register read only where every
+way there wrote it (EAX not at all at the start); the ops in address
+order, a jump an op's index. What it reads: `mov`/`movzx`/`lea` of
+registers, constants, globals, fields, the arguments (`[esp+k]`, the
+depth followed) and locals; stores of them (fields, bytes, globals,
+locals); `add`/`or`/`and`/`sub`/`xor`, shifts, `inc`/`dec`/`neg`/`not`
+of a register, `add`/`or`/... of a constant into memory; `cmp`/`test`
+(dwords, bytes) and the branches and `setcc` on them (the conditions the
+flags say: `cmp`/`sub` all but overflow and parity, the rest zero and
+sign); `push` and `call T`/`call r`/`call [s+o]`; `jmp T`/`jmp r` tail
+calls given the function's own arguments; `ret`/`ret n`. EBX, ESI, EDI
+pushed before they're written are kept (popped before each way out:
+RestoreReg). Locals: `sub esp, n` (first): Frame, below the return
+address where the original has them (`Cpu::reserve` keeps them from the
+guest calls ours makes). An SEH frame (`push -1; push handler; mov eax,
+fs:[0]; push eax`, `mov fs:[0]` of its record, put back at the end) and
+the `/GS` cookie (`xor r, esp` of `__security_cookie`, pushed or kept in
+a local, `__security_check_cookie` at the end): no ops, their words
+locals (wc3-run delivers no exception: `RaiseException` stops the
+process, a fault is its crash report; nothing reads them). A call takes
+the pushes its callee pops (every `ret` of it the same; none: the
+functions its jumps out of it go to), or an `add esp` right after says
+it pops none; the pushes under them a later call's (the compiler pushes
+early), all taken by each way out; a method (`call r`) all of them. A
+call to a function that reads EAX as it came (the inventory's REGISTER,
+and those calling one before writing EAX, to a fixed point) on a way
+where EAX isn't written: not this family (ours doesn't have the
+caller's EAX). ECX and EDX after a call are the callee's
+(`hook::call_regs_out`), as the original reads them. Natives: the
+argument count from the registration's signature, cdecl. The others:
+the stack words as far as `[esp+k]` reaches (a cdecl tail call's: 8);
+the inventory's READ (callers read ECX or EDX after: it writes them)
+left out.
 
-Checked on every one with every function it calls a stand-in popping
-what that one pops, leaving ECX and EDX as they came, answering a
-pointer into the object or 0 (one call at a time, of those whose answer
-is tested for 0 before anything reads through it: `tested`). The object: 128 KB at 0x90900000 of 0x90 bytes, so every
-field read is 0x90909090, every vtable word too, and a method called
-NOP-slides into a jump to its stand-in (methods of one pop and count a
-site: one stand-in). The arguments, ECX, EDX, EBX, ESI, EDI point into
-it, the globals read it for the while; each call's function, ECX, EDX,
-EBX, ESI, EDI, arguments, and EAX compared. Ours runs through a thunk
-called as the original is (its locals at the same addresses, its calls
-to the same stand-ins); the object's 128 KB mapped once and kept. Not shadowed (`NOT_PURE`);
-their tail jumps are ours (`contract.rs`'s `TAILS`).
-
-**Other functions of that shape** (Call_Chain, `native_calls.py --all`
-into `call_chains_sites.rs`, 6613 not replaced by an earlier family;
-the factory twins 6f0638e0 and 6f063980 among them):
-the same ops, `ret n` too, a call or not; the stack words given as far as `[esp+k]`
-reaches (a cdecl tail call's: 8). The inventory's contract column has
-READ for a function whose callers read ECX or EDX after calling it (it
-writes them): those left out.
+Checked on every site, each function it calls a stand-in popping what
+that one pops (leaving ECX and EDX as they came) that notes what it's
+given and answers a pointer into the object. The object: 128 KB at
+0x90900000 of 0x90 bytes, so every field read is 0x90909090, every
+vtable word too; a method called at 0x90909090 goes on to its stand-in
+at once (the emulator's `trap`: the object's bytes are written to and
+read as data, a NOP slide over them would run them), elsewhere it
+slides into a jump to it (methods of one pop and count a site: one
+stand-in). The arguments, ECX, EDX, EBX, ESI, EDI point into it, the
+globals it reads or writes hold it for the while, the stack below is
+0x90 bytes too (a local a stand-in was to make: the object). Ours runs
+first, through a thunk called as the original is (its locals at the
+same addresses, its calls to the same stand-ins), noting the calls it
+makes; where it reads or writes where nothing is, or calls a method
+not the object's (a vtable it wrote itself: the game's code on these
+inputs), the original faults or runs the game's code too: that input
+left out. Then the original; each call's function, ECX, EDX, EBX, ESI,
+EDI, arguments, EAX, the object's 128 KB and the globals after
+compared. Then again with each call whose answer is compared before
+anything reads through it (`tested`, jumps followed) answered 0, one at
+a time, counted by the calls ours made. Not shadowed (`NOT_PURE`); their
+tail jumps are ours (`contract.rs`'s `TAILS`). `WC3RUN_CHECK_FROM=<hex>`
+checks the sites from there on (a crash in the check: its trace log
+`wc3_run::game::native_calls=trace` names the site and the input).
 
 **Calls back into the guest nest**: a replacement calling a guest
 function that calls a replaced one ... is one host frame of about 1.7 KB
@@ -1111,38 +1132,40 @@ guest and host threads are given 8 MB too.
 
 ### What's left, and the next families
 
-`inventory/game.dll/summary.txt` after Call_Chain's locals (1.26a;
-replaced
+`inventory/game.dll/summary.txt` after the straight x86 functions'
+branches, stores and SEH frames (1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 7541 | 1961 |
-| `leaf` | 1435 | 1220 | 215 |
-| `pure-tree` | 5121 | 4273 | 848 |
-| `tree` | 1591 | 354 | 1237 |
-| `runtime-tree` | 9850 | 6794 | 3056 |
-| `open` | 44748 | 22252 | 22496 |
-| all | 72247 | 42434 | 29813 |
-| JASS natives (`natives.tsv`) | 1291 | 499 | 792 |
+| `pure-leaf` | 9502 | 7971 | 1531 |
+| `leaf` | 1435 | 1281 | 154 |
+| `pure-tree` | 5121 | 4408 | 713 |
+| `tree` | 1591 | 753 | 838 |
+| `runtime-tree` | 9850 | 7015 | 2835 |
+| `open` | 44748 | 26372 | 18376 |
+| all | 72247 | 47800 | 24447 |
+| JASS natives (`natives.tsv`) | 1291 | 755 | 536 |
 
-The next families, most functions first (counts of the left ones;
-`functions.tsv`'s twins column for the groups, its shape column for
-the short ones):
+The next families: what stops `native_calls.py` on the functions with a
+clean contract not replaced yet (most first; a scratch script running
+`site()` on each and counting the `No`s by where they're raised):
 
-| family | left | what it needs |
+| what stops it | left | what it needs |
 |---|---:|---|
-| twins 6f06ea40, 6f06aef0 (factories as 6f0638e0's with a local that has a destructor: an SEH frame, `fs:[0]`, the `/GS` cookie) | 448 + 218 | the frame built where the original's is (its record, the cookie `xor esp`), the destructor's funclet on the way out; an exception through ours: the host frame between, unwound how (the emulator's SEH) |
-| JASS natives `cmp byte [r], 0; je` to the pops and `ret` (a string's first character) | ~40 | a ZeroOut on a byte; the check answering a pointer to zeros for it |
-| JASS natives with an SEH frame (`mov eax, fs:[0]`) | 86 | as the factories with SEH above |
-| JASS natives `and r, [r+k]` / `cmp r, -1; jne` (a handle's slot lookup, MeleeDifficulty) | 63 + 20 + 31 | branches: a small op tree (`If(cond, ops, ops)`) in place of the one ZeroOut |
-| JASS natives `add eax, 0x80200` (a handle to its index: GetTriggering*) | 51 | `add`/`cmp`/`ja` as above |
-| JASS natives with locals (`sub esp, k`) | ~100 | Call_Chain's locals take some; the rest's first unknown instruction |
-| stores then a tail jump: `mov [ecx], #; jmp`, `or`/`and [ecx+#], #; jmp`, `mov [ecx+#], #; jmp` | 48 + 18 + 8 | Store ops; the check compares the object's 128 KB after (written words) |
-| virtual tail jumps `mov eax, [ecx]; mov edx, [eax+#]; jmp edx` (and ECX from a field first) | 49 + 22 + 21 + 10 | a replacement that jumps (no host frame: its pop unknown), or each vtable's methods' pops |
-| x87: `fld [esp+#]; fstp [ecx+#]; ret #`, `fld [ecx+#]; ret` | 25 + 14 | ST0 out of a replacement (`Call`'s x87 state) |
-| `mov eax, #; ret` (constants), `jmp T` alone | 21 + 16 | Call_Chain without a call (now it asks for one) |
-| `push ecx; call [import]; ret`, `mov eax, [ebp-#]; push eax; call T; pop ecx; ret` (funclets with a call) | 14 + 14 | `call [m]` through the IAT; EBP-based args as `unwind.rs` |
+| a register read where not every way wrote it (mostly EAX as it came) | 2782 | EAX in `Call` (the emulator has it; compat32's thunk loses it), or left |
+| `call T` whose pops aren't known or more than pushed (args stored with `mov [esp+k]`, a callee's `ret`s differing) | 2185 | stores into the pushed words; pops per call site from the callee's own family |
+| a branch on flags not known: `test`/`and` then `jl`/`jle`/`jg` (CF = OF = 0 there), after `add` (CF, OF of an add) | 2168 | flag kinds: logic all but parity, add exactly, inc/dec/shifts zero and sign |
+| EBP as a register (`mov ebp, [esp+k]`, `push ebp`, `xor ebp, ebp` ...) | ~3000 | EBP among the registers (kept like EBX), EBP in `Regs32` |
+| `lea r, [esp+k]` of an argument, `lea r, [g]`; `mov [esp+k], r` into one | 1216 + 383 | ArgAddr / StoreArg (the arguments read from the stack each time) |
+| a scaled index `[r + r*s + d]` | 1040 | an operand kind with base, index and scale |
+| `[esp+k]` neither an argument nor a local (the saved registers' or the pushed words) | 851 | the pushed words as places too |
+| x87 (`fld`, `fstp`, `fldz` ...) | ~2000 | ST0..7 in the ops; ST0 out of a replacement |
+| `call [import]` | 587 | the IAT's functions' pops (the host's thunks') |
+| `add esp, n` other than the frame's end (a deferred cdecl cleanup) | 384 | a call's pushes left on the stack till then |
+| `op [s+o], r` (`add`/`or`/`and` a register into memory) | 380 | AluMem of a register |
+| loops (a jump back) | 579 | the check's object: a list walk never ends on it (0x90909090 never 0): a count limit in ours, the original's run cut too |
+| `divl`, `sbbl`, `imull`, `rep movsl`, `movb` to a register (partial) | 284 + 338 + 137 + 89 + 133 | their ops |
 
 How a stage is checked (all of these, then commit and push): build;
 `selftest.sh` (`WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1` on
