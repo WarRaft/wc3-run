@@ -22,6 +22,7 @@ pub mod jpeg;
 pub mod natives;
 mod leaves;
 mod object_fields;
+mod object_fields_sites;
 mod natives_simple;
 pub mod random;
 pub mod softfloat;

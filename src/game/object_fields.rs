@@ -3,19 +3,19 @@
 //! (`stpl::hash_find`: the hash and the id at +0x14), the field's word
 //! (none: 0). Behind the natives IsItemIdPowerup, IsItemIdSellable,
 //! IsItemIdPawnable, GetFoodMade, GetFoodUsed, GetUnitPointValueByType
-//! (each `mov ecx, [esp+4]; jmp` here) and their other callers.
+//! (each `mov ecx, [esp+4]; jmp` here) and their other callers: 87 of the
+//! same code but for the table and the field (`object_fields_sites.rs`,
+//! by `tools/field-getters.py`), each site's read in its code.
 //! `fastcall` (ECX the id); left as the original's: EAX the field, ECX
 //! the id (its copy popped), EDX the hash lookup's.
 
 use super::Replacement;
+use super::object_fields_sites as sites;
 use super::leaves::fourcc_hash;
 use super::stpl::{hash_find, Rng};
 use crate::cpu::{Call, Cpu};
 use crate::hook;
 use crate::mem;
-
-const ITEMS: u32 = 0x6FAB_4BCC;
-const UNITS: u32 = 0x6FAB_445C;
 
 fn rd(p: u32) -> u32 {
     unsafe { mem::read_u32(p) }
@@ -41,39 +41,57 @@ fn slot(c: &Call) -> u32 {
     c.esp - 4
 }
 
-macro_rules! fields {
-    ($($name:literal, $at:literal, $table:ident, $off:literal, $h:ident, $c:ident;)*) => {
-        $(
-            fn $h(c: &mut Call) -> u64 {
-                let (a, d) = field($table, c.ecx, $off, slot(c));
-                a as u64 | (d as u64) << 32
+/// A site's table (`mov ecx, table` at +0x11) and field (`mov eax,
+/// [eax+off]` at +0x1e: a byte's or a word's displacement).
+pub fn site_field(at: u32) -> (u32, u32) {
+    let code = unsafe { mem::slice(at + 0x1E, 6) };
+    let off = if code[1] == 0x40 { code[2] as u32 } else { u32::from_le_bytes([code[2], code[3], code[4], code[5]]) };
+    (rd(at + 0x11), off)
+}
+
+fn field_h(c: &mut Call) -> u64 {
+    let (table, off) = site_field(super::site());
+    let (a, d) = field(table, c.ecx, off, slot(c));
+    a as u64 | (d as u64) << 32
+}
+
+macro_rules! table {
+    ($c:ident, $sites:expr) => {
+        fn $c(cpu: &mut dyn Cpu) -> Result<usize, String> {
+            // Each site of the table: its own field.
+            let mut n = 0;
+            for &at in $sites {
+                let (table, off) = site_field(at);
+                n += check(cpu, at, table, off)?;
             }
-            fn $c(cpu: &mut dyn Cpu) -> Result<usize, String> {
-                check(cpu, $at, $table, $off)
-            }
-        )*
-        pub fn all() -> Vec<Replacement> {
-            vec![$(Replacement {
-                name: $name,
-                at: $at,
-                // push ecx; lea eax, [esp]; mov [esp], ecx; push eax; mov ecx, eax
-                starts: &[0x51, 0x8D, 0x04, 0x24, 0x89, 0x0C, 0x24, 0x50, 0x8B, 0xC8],
-                pop: 0,
-                handler: $h,
-                check: Some($c),
-                eax: false,
-            }),*]
+            Ok(n)
         }
     };
 }
 
-fields! {
-    "Item_IsPowerup", 0x6F2B_8DD0, ITEMS, 0x4C, powerup_h, check_powerup;
-    "Item_IsSellable", 0x6F2B_8E00, ITEMS, 0x50, sellable_h, check_sellable;
-    "Item_IsPawnable", 0x6F2B_8E30, ITEMS, 0x54, pawnable_h, check_pawnable;
-    "Unit_FoodMade", 0x6F29_BB20, UNITS, 0x60, food_made_h, check_food_made;
-    "Unit_FoodUsed", 0x6F29_BAF0, UNITS, 0x5C, food_used_h, check_food_used;
-    "Unit_PointValue", 0x6F29_C4D0, UNITS, 0x1D0, point_value_h, check_point_value;
+table!(check_items, sites::T6FAB4BCC);
+table!(check_units, sites::T6FAB445C);
+table!(check_4218, sites::T6FAB4218);
+
+pub fn all() -> Vec<Replacement> {
+    let mut v = Vec::new();
+    for (name, sites, check) in [
+        ("ItemData_Field", sites::T6FAB4BCC, check_items as fn(&mut dyn Cpu) -> Result<usize, String>),
+        ("UnitData_Field", sites::T6FAB445C, check_units),
+        ("Data4218_Field", sites::T6FAB4218, check_4218),
+    ] {
+        v.extend(sites.iter().map(|&at| Replacement {
+            name,
+            at,
+            // push ecx; lea eax, [esp]; mov [esp], ecx; push eax; mov ecx, eax; call
+            starts: &[0x51, 0x8D, 0x04, 0x24, 0x89, 0x0C, 0x24, 0x50, 0x8B, 0xC8, 0xE8],
+            pop: 0,
+            handler: field_h,
+            check: Some(check),
+            eax: false,
+        }));
+    }
+    v
 }
 
 /// The game's table swapped for a made-up one for each input (its words
@@ -85,7 +103,7 @@ fn check(cpu: &mut dyn Cpu, at: u32, table: u32, off: u32) -> Result<usize, Stri
     let saved: Vec<u32> = (0..10).map(|k| rd(table + 4 * k)).collect();
     let mut rng = Rng(0x5EED_3000 ^ at as u64);
     let ids: Vec<u32> = (0..12).map(|_| 0x6800_0000 | rng.next() & 0x00FF_FFFF).collect();
-    let n = 20_000;
+    let n = 2_000;
     let mut r = Ok(n);
     let buckets = page;
     for i in 0..n {
