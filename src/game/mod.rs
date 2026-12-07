@@ -21,6 +21,8 @@ pub mod load_save;
 pub mod jpeg;
 pub mod natives;
 mod leaves;
+mod chains;
+mod chains_sites;
 mod object_fields;
 mod object_fields_sites;
 mod natives_simple;
@@ -160,6 +162,7 @@ fn all() -> Vec<Replacement> {
     v.extend(natives_simple::all());
     v.extend(leaves::all());
     v.extend(object_fields::all());
+    v.extend(chains::all());
     v
 }
 

@@ -928,6 +928,14 @@ other callers: Rust calling Rust, the whole tree. Checked with the game's
 table object swapped for a made-up one (8 buckets, 24 nodes, ids asked
 and not, a key off by one), 2,000 inputs a site.
 
+**Class numbers** (`src/game/chains.rs`, 458 sites): a root `xor eax,
+eax; ret 4` (78) and each subclass's "its parent's plus N" (380): one
+handler walks the site's chain in the code to its root (the roots by
+list: a replaced one's first bytes are a jump), found by
+`tools/class-chains.py` (chains ending at a root, contracts clean). Each
+site's original against ours; shadowed (about 40,000 calls), the replay
+the same.
+
 ## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a
