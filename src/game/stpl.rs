@@ -283,6 +283,58 @@ fn link_node_h(c: &mut Call) -> u64 {
     eax as u64 | (edx as u64) << 32
 }
 
+/// `TSHashTable`'s constructor (ECX this; `vt` its vtable, each site's
+/// own: `mov dword [esi], vt` at +3): the vtable, its list at +4 made
+/// empty with the offset `off` (an empty list's every link unlinked
+/// first, as the original's `ChangeLinkOffset`), +0x10 .. +0x20 0, the
+/// mask (+0x24) -1. Left: EAX this, EDX the terminator's next.
+pub fn hash_table_new(this: u32, vt: u32, off: u32) -> (u32, u32) {
+    wr(this, vt);
+    let l = this + 4;
+    wr(l + 8, 0);
+    wr(l + 4, l + 4);
+    wr(l, 0xDDDD_DDDD);
+    wr(l + 8, !(l + 4));
+    for o in [0x14, 0x18, 0x1C, 0x20, 0x10] {
+        wr(this + o, 0);
+    }
+    let mut edx = 0;
+    if rd(l) != off {
+        edx = unlink_all(l).1;
+        wr(l + 4, l + 4);
+        wr(l, off);
+        wr(l + 8, !(l + 4));
+    }
+    wr(this + 0x24, 0xFFFF_FFFF);
+    (this, edx)
+}
+
+fn hash_table_new_c_h(c: &mut Call) -> u64 {
+    let (eax, edx) = hash_table_new(c.ecx, rd(super::site() + 5), 0xC);
+    eax as u64 | (edx as u64) << 32
+}
+
+fn hash_table_new_10_h(c: &mut Call) -> u64 {
+    let (eax, edx) = hash_table_new(c.ecx, rd(super::site() + 5), 0x10);
+    eax as u64 | (edx as u64) << 32
+}
+
+/// A destructor (ECX this; `vt` the site's, at +6 of its code): the
+/// vtable written, the link at +4 unlinked. Left: EAX this + 4, EDX its
+/// next (not linked: the caller's).
+pub fn link_dtor(this: u32, vt: u32, edx_in: u32) -> (u32, u32) {
+    wr(this, vt);
+    let l = this + 4;
+    let prev = rd(l);
+    let edx = if prev != 0 { unlink_known(l, prev).1 } else { edx_in };
+    (l, edx)
+}
+
+fn link_dtor_h(c: &mut Call) -> u64 {
+    let (eax, edx) = link_dtor(c.ecx, rd(super::site() + 6), c.edx);
+    eax as u64 | (edx as u64) << 32
+}
+
 /// (this, n): n's highest power of two (0: 1); `max` or more: `max`, also
 /// written to this + 0xc (`write`). A table's size asked (rounded down,
 /// capped).
@@ -616,6 +668,50 @@ fn check_fill4(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_fill(cpu, sites::FILL4[0], 4, 0x5EED_0012_2345_6789)
 }
 
+fn check_hash_table_new(cpu: &mut dyn Cpu, at: u32, off: u32, seed: u64) -> Result<usize, String> {
+    let vt = rd(at + 5);
+    check_with(
+        cpu,
+        seed,
+        10_000,
+        |_, base| vec![base + 0x40],
+        |cpu, _, args| hook::call_this(cpu, at, args[0]),
+        |_, args| hash_table_new(args[0], vt, off).0,
+    )
+}
+
+fn check_hash_table_new_c(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash_table_new(cpu, sites::HASH_TABLE_NEW_C[0], 0xC, 0x5EED_0013_2345_6789)
+}
+
+fn check_hash_table_new_10(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_hash_table_new(cpu, sites::HASH_TABLE_NEW_10[0], 0x10, 0x5EED_0014_2345_6789)
+}
+
+fn check_link_dtor(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let at = sites::LINK_DTOR[0];
+    let vt = rd(at + 6);
+    check_with(
+        cpu,
+        0x5EED_0015_2345_6789,
+        100_000,
+        |rng, base| {
+            // Objects with their link at +4 in a list; one destroyed,
+            // linked or not.
+            let n = 1 + rng.next() % 8;
+            let objs = objects(rng, n);
+            build_list(base, 0x40, 4, &objs);
+            let this = base + objs[rng.next() as usize % objs.len()];
+            if rng.next() % 4 == 0 {
+                wr(this + 4, 0);
+            }
+            vec![this]
+        },
+        |cpu, _, args| hook::call_this(cpu, at, args[0]),
+        |_, args| link_dtor(args[0], vt, 0).0,
+    )
+}
+
 fn check_pow2_8(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_pow2(cpu, sites::POW2_8[0], 8, 0x5EED_0005_2345_6789)
 }
@@ -695,7 +791,15 @@ fn check_hash(cpu: &mut dyn Cpu, at: u32, keyed: bool, seed: u64) -> Result<usiz
             wr(base + 0x1C, base + 0x40);
             wr(base + 0x24, mask);
             let off = 4 * (rng.next() % 4);
-            let end = |rng: &mut Rng| [0, 0x8000_0000 | rng.next(), !(base + 0x40)][rng.next() as usize % 3];
+            // An end: 0, any negative (never one whose complement points into
+            // the copies: moved as a pointer), the terminator's.
+            let end = |rng: &mut Rng| {
+                let mut v = 0x8000_0000 | rng.next();
+                if (base..base + 0x2000).contains(&!v) {
+                    v = 0x8000_0000;
+                }
+                [0, v, !(base + 0x40)][rng.next() as usize % 3]
+            };
             for k in 0..8u32 {
                 let node = base + 0x100 + 0x20 * k;
                 wr(node, rng.next() % 8);
@@ -756,6 +860,11 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("Pow2Capped16", sites::POW2_16, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x10], 4, pow2_16_h, check_pow2_16));
     v.extend(family("Pow2Capped12", sites::POW2_12, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0C], 4, pow2_12_h, check_pow2_12));
     v.extend(family("Pow2Capped8NoWrite", sites::POW2_8_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x08], 4, pow2_8_nw_h, check_pow2_8_nw));
+    // push esi; mov esi, ecx; mov dword [esi], (the site's vtable)
+    v.extend(family("TSHashTable_New", sites::HASH_TABLE_NEW_C, &[0x56, 0x8B, 0xF1, 0xC7, 0x06], 0, hash_table_new_c_h, check_hash_table_new_c));
+    v.extend(family("TSHashTable_New10", sites::HASH_TABLE_NEW_10, &[0x56, 0x8B, 0xF1, 0xC7, 0x06], 0, hash_table_new_10_h, check_hash_table_new_10));
+    // lea eax, [ecx+4]; push esi; mov dword [ecx], (the site's vtable)
+    v.extend(family("LinkedObject_Delete", sites::LINK_DTOR, &[0x8D, 0x41, 0x04, 0x56, 0xC7, 0x01], 0, link_dtor_h, check_link_dtor));
     v.extend(family("Pow2Capped10", sites::POW2_10, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x0A], 4, pow2_10_h, check_pow2_10));
     v.extend(family("Pow2Capped64NoWrite", sites::POW2_64_NW, &[0x8B, 0x44, 0x24, 0x04, 0x83, 0xF8, 0x40], 4, pow2_64_nw_h, check_pow2_64_nw));
     // push ebx; mov ebx, [esp+8]; test ebx, ebx; push esi; push edi; mov eax, ebx

@@ -861,7 +861,9 @@ functions, 1008 groups (19279) closed. One Rust function replaces a group.
 replacement listed at each site (`src/game/stpl_sites.rs`, made by
 `tools/stpl-sites.sh`, `tools/twins.py` over `functions.tsv`; a family whose code calls another
 keeps the sites whose call goes to that one's twins), one name for all,
-its check run once (each site shadowed). In now (1168 sites):
+its check run once (each site shadowed). A handler reads its site's own
+constants (a vtable's address in its code) at `game::site()`, the
+replaced function being run. In now (1329 sites):
 
 | name | sites | what |
 |---|---|---|
@@ -872,6 +874,8 @@ its check run once (each site shadowed). In now (1168 sites):
 | TSLink_Unlink | 49 | a link out of its list |
 | TSLink_UnlinkTwo | 76 | an object's two links (+0xc, +4) unlinked |
 | TSLink_UnlinkTwoIf | 60 | the same (+4, +0xc), if the first has a next |
+| TSHashTable_New / New10 | 127 / 17 | a hash table's constructor: its vtable (each site's own), its list empty (link offset 0xc / 0x10), mask -1 |
+| LinkedObject_Delete | 17 | a destructor: its vtable (the site's), its link at +4 unlinked |
 | TSHashTable_Ptr | 28 | a hash table's node of a hash, along its bucket's chain |
 | TSHashTable_PtrKey | 20 | the same, of a hash and a key (+0x14) |
 | Pow2Capped8 / 10 / 12 / 16 / 21 / 32 / 64 | 81 / 12 / 16 / 25 / 167 / 30 / 108 | a size's highest power of two, capped (the cap also written at +0xc) |

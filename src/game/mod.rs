@@ -158,6 +158,21 @@ fn all() -> Vec<Replacement> {
     v
 }
 
+thread_local! {
+    static SITE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// The replaced function being run: its address (a family's handler reads
+/// its site's own constants there, `stpl`).
+pub fn site() -> u32 {
+    SITE.get()
+}
+
+/// Sets [`site`] (a check calling a family's handler as a site would).
+pub fn set_site(at: u32) {
+    SITE.set(at);
+}
+
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {
     all().iter().map(|r| (r.at, r.name)).collect()
@@ -281,7 +296,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         // two compared.
         let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some() && !NOT_PURE.contains(&r.name);
         let name = r.name;
+        let at = r.at;
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
+            SITE.set(at);
             if let Some(count) = count {
                 count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             }
