@@ -1,6 +1,6 @@
 //! Game.dll's JASS natives that are a chain of calls (`tools/native_calls.py`:
 //! an argument's handle to its object, a method on it, the result's field
-//! ...). Ours runs the ops on EAX, ECX, EDX as the original does, calling
+//! ...), and the other functions of that shape (`--all`: Call_Chain). Ours runs the ops on EAX, ECX, EDX as the original does, calling
 //! the same functions with the same registers and arguments (the caller's
 //! EBX, ESI, EDI); a tail jump a call given the native's own arguments.
 //! The ops in `native_calls_sites.rs`, read from the DLL's code.
@@ -40,12 +40,14 @@ pub enum Op {
     TailReg(u32),
     /// `call r` of the last n pushed (the bytes it pops).
     CallReg(u32, u32, u32),
+    /// The kept registers popped (before a tail jump): EBX, ESI, EDI as
+    /// they came.
+    Restore,
     /// `ret`
     Ret,
+    /// `ret n`
+    RetN(u32),
 }
-
-/// ECX after a call (the callee's: never read after, `native_calls.py`).
-const UNKNOWN: u32 = 0xDEAD_EC0C;
 
 fn rd(a: u32) -> u32 {
     unsafe { mem::read_u32(a) }
@@ -54,8 +56,9 @@ fn rd(a: u32) -> u32 {
 /// The ops on the native's arguments, the registers as they came (EAX
 /// not known: 0); `call(f, registers, args)` a call (EAX, EDX back; EBX,
 /// ESI, EDI kept, ECX not known after). (EAX, EDX) at the end.
-pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32)) -> (u32, u32) {
+pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
     let mut r = regs;
+    let kept = regs;
     let mut pushed: Vec<u32> = Vec::new();
     for op in ops {
         match *op {
@@ -74,47 +77,68 @@ pub fn run(ops: &[Op], args: &[u32], regs: [u32; 8], mut call: impl FnMut(u32, [
                     _ => unreachable!(),
                 };
                 let a: Vec<u32> = pushed.drain(pushed.len() - n as usize..).rev().collect();
-                let (eax, edx) = call(f, r, &a);
-                (r[0], r[1], r[2]) = (eax, UNKNOWN, edx);
+                (r[0], r[1], r[2]) = call(f, r, &a);
             }
             Op::ZeroOut => {
                 if r[0] == 0 {
                     return (0, r[2]);
                 }
             }
-            Op::Tail(f, _) => return call(f, r, args),
-            Op::TailReg(s) => return call(r[s as usize], r, args),
-            Op::Ret => return (r[0], r[2]),
+            Op::Tail(f, _) => {
+                let (eax, _, edx) = call(f, r, args);
+                return (eax, edx);
+            }
+            Op::TailReg(s) => {
+                let (eax, _, edx) = call(r[s as usize], r, args);
+                return (eax, edx);
+            }
+            Op::Restore => (r[3], r[6], r[7]) = (kept[3], kept[6], kept[7]),
+            Op::Ret | Op::RetN(_) => return (r[0], r[2]),
         }
     }
     (r[0], r[2])
 }
 
+type Site = (u32, u32, u16, &'static [Op]);
+
 fn native_h(c: &mut Call) -> u64 {
-    let Ok(k) = SITES.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
-    let (_, n, _, ops) = SITES[k];
+    run_site(c, SITES)
+}
+
+fn chain_h(c: &mut Call) -> u64 {
+    run_site(c, super::call_chains_sites::SITES)
+}
+
+fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
+    let Ok(k) = sites.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
+    let (_, n, _, ops) = sites[k];
     let args: Vec<u32> = (0..n).map(|i| c.arg(i)).collect();
     let regs = [0, c.ecx, c.edx, c.ebx, 0, 0, c.esi, c.edi];
     let cpu = &mut *c.cpu;
-    let (eax, edx) = run(ops, &args, regs, |f, r, a| hook::call_regs_eax_edx(cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
+    let (eax, edx) = run(ops, &args, regs, |f, r, a| hook::call_regs_out(cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a));
     eax as u64 | (edx as u64) << 32
 }
 
 thread_local! {
-    /// What the stand-ins saw: the function, EAX, ECX, EDX, its arguments.
+    /// What the stand-ins saw: the function, ECX, EDX, EBX, ESI, EDI, its
+    /// arguments.
     static SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The calls answered so far, and the one answered 0 (the rest the
     /// object).
     static CALLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static ZERO_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(u32::MAX) };
-    static OBJECT: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
-/// A stand-in's answer: the object, or 0 for the call `ZERO_AT`.
+const LOW: u32 = 0x9090_0000;
+const OBJECT: u32 = 0x9090_9090;
+const LEN: u32 = 0x2_0000;
+
+/// A stand-in's answer: a pointer into the object (each call's its own),
+/// or 0 for the call `ZERO_AT`.
 fn answer() -> u32 {
     let k = CALLS.get();
     CALLS.set(k + 1);
-    if k == ZERO_AT.get() { 0 } else { OBJECT.get() }
+    if k == ZERO_AT.get() { 0 } else { OBJECT + 0x100 + 4 * k }
 }
 
 /// Each site, the original against ours: every function it calls (and
@@ -126,6 +150,14 @@ fn answer() -> u32 {
 /// the object for the while. The calls (the function, EAX at a tail, ECX, EDX,
 /// the arguments) and EAX compared.
 fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_sites(cpu, SITES)
+}
+
+fn check_chains(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_sites(cpu, super::call_chains_sites::SITES)
+}
+
+fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     let mut stands = std::collections::HashMap::new();
     let mut stand = |cpu: &mut dyn Cpu, f: u32, pop: u32, n: u32| -> Result<u32, String> {
         if let Some(&t) = stands.get(&(f, pop, n)) {
@@ -135,30 +167,33 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
             .thunk(
                 pop as u16,
                 std::sync::Arc::new(move |c: &mut Call| {
-                    let mut v = vec![f, c.ecx, c.edx];
+                    let mut v = vec![f, c.ecx, c.edx, c.ebx, c.esi, c.edi];
                     v.extend((0..n).map(|i| c.arg(i)));
                     SEEN.with(|s| s.borrow_mut().push(v));
-                    answer() as u64
+                    // EDX left as it came (ECX too: the thunk's).
+                    answer() as u64 | (c.edx as u64) << 32
                 }),
             )
             .map_err(|e| e.to_string())?;
         stands.insert((f, pop, n), t);
         Ok(t)
     };
-    // The object (every word its vtable), the vtable (every word the code
-    // page), the code page a jump to a stand-in of a virtual call.
-    let object = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
-    let vtable = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
-    let code = mem::map(0, 0x1000, true).map_err(|e| e.to_string())?;
-    for w in (0..0x1000).step_by(4) {
-        unsafe {
-            mem::write_u32(object + w, vtable);
-            mem::write_u32(vtable + w, code);
-        }
-    }
-    OBJECT.set(object);
+    // The object: 0x90909090, in 128 KB of 0x90 bytes. Every word of it
+    // 0x90909090 (any field of any object read is one), and its code NOPs
+    // down to a jump at the end to the stand-in of a method called (any
+    // pointer called runs into it). Pointers into it given apart: the
+    // arguments, ECX, EDX, each call's answer.
+    mem::map_at(LOW, LEN, true).map_err(|e| e.to_string())?;
+    unsafe { mem::write(LOW, &vec![0x90u8; LEN as usize]) };
+    let object = OBJECT;
+    let code = LOW + LEN - 0x10;
     let mut total = 0;
-    for &(at, n, _, ops) in SITES {
+    for &(at, n, pop, ops) in sites {
+        if let Some(&Op::RetN(k)) = ops.last()
+            && k != pop as u32
+        {
+            return Err(format!("{at:#x}: pops {pop}, its ret {k}"));
+        }
         // The calls a 0 is looked at after (`test eax, eax; je ret`): those
         // answered 0 in turn (a 0 elsewhere the original's fault too).
         let mut zeroable = Vec::new();
@@ -190,16 +225,36 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
         let mut j = [0xE9, 0, 0, 0, 0];
         j[1..].copy_from_slice(&v.wrapping_sub(code + 5).to_le_bytes());
         unsafe { mem::write(code, &j) };
+        // Whatever a method's pointer, the stand-in notes `code` for it.
+        // Each call's argument count, in order (a stand-in records the
+        // most its function is given; each call compared on its own).
+        let counts: Vec<usize> = ops
+            .iter()
+            .filter_map(|o| match *o {
+                Op::Call(_, k, _) | Op::CallReg(_, k, _) => Some(k as usize),
+                Op::Tail(..) => Some(n as usize),
+                Op::TailReg(_) => Some(n as usize),
+                _ => None,
+            })
+            .collect();
         let mut kept = Vec::new();
         for op in ops {
-            let (f, pop, k) = match *op {
-                Op::Call(f, k, pop) => (f, pop, k),
-                Op::Tail(f, pop) => (f, pop, n),
+            let (f, pop) = match *op {
+                Op::Call(f, _, pop) | Op::Tail(f, pop) => (f, pop),
                 _ => continue,
             };
             if kept.iter().any(|(g, _)| *g == f) {
                 continue;
             }
+            let k = ops
+                .iter()
+                .filter_map(|o| match *o {
+                    Op::Call(g, k, _) if g == f => Some(k),
+                    Op::Tail(g, _) if g == f => Some(n),
+                    _ => None,
+                })
+                .max()
+                .unwrap_or(0);
             let t = stand(cpu, f, pop, k)?;
             let mut j = [0xE9, 0, 0, 0, 0];
             j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
@@ -225,29 +280,34 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
         for zero in zeroable.into_iter().chain([u32::MAX]) {
             // Arguments into the object (a real's a pointer to its float, a
             // handle's read by some): each its own word.
-            let args: Vec<u32> = (0..n).map(|i| object + 0x100 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4)).collect();
-            let (ecx, edx) = (0x0EC0_0000 ^ at, 0x0ED0_0000 ^ at);
+            let args: Vec<u32> = (0..n).map(|i| object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4)).collect();
+            // ECX and EDX into the object too (a method's this is read).
+            let (ecx, edx) = (object + 0x40, object + 0x80);
             ZERO_AT.set(zero);
             CALLS.set(0);
-            let t = hook::call_regs(cpu, at, hook::Regs32 { ecx, edx, ..Default::default() }, &args);
+            // EBX, ESI, EDI into it too (some read the caller's).
+            let (ebx, esi, edi) = (object + 0xC0, object + 0x100 - 0x20, object + 0x140);
+            let t = hook::call_regs(cpu, at, hook::Regs32 { ecx, edx, ebx, esi, edi }, &args);
             let theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
             CALLS.set(0);
-            let (o, _) = run(ops, &args, [0, ecx, edx, 0, 0, 0, 0, 0], |f, r, a| {
-                let mut v = vec![f, r[1], r[2]];
+            let (o, _) = run(ops, &args, [0, ecx, edx, ebx, 0, 0, esi, edi], |f, r, a| {
+                let mut v = vec![f, r[1], r[2], r[3], r[6], r[7]];
                 v.extend_from_slice(a);
-                // A virtual call's stand-in notes the code page.
-                if f == code {
+                // A method (a pointer into the object) runs into `code`.
+                if f.wrapping_sub(LOW) < LEN {
                     v[0] = code;
                 }
                 SEEN.with(|s| s.borrow_mut().push(v));
-                (answer(), 0)
+                // A stand-in leaves ECX and EDX as they came.
+                (answer(), r[1], r[2])
             });
             let ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
-            // ECX after a call isn't known (ours UNKNOWN): not compared.
             let mut theirs = theirs;
-            for (t, o) in theirs.iter_mut().zip(&ours) {
-                if o[1] == UNKNOWN {
-                    t[1] = UNKNOWN;
+            let mut ours = ours;
+            for (i, (t, o)) in theirs.iter_mut().zip(ours.iter_mut()).enumerate() {
+                if let Some(&k) = counts.get(i) {
+                    t.truncate(6 + k);
+                    o.truncate(6 + k);
                 }
             }
             if t != o || theirs != ours {
@@ -264,9 +324,12 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
         }
         r?;
     }
+    mem::unmap(LOW);
     Ok(total)
 }
 
 pub fn all() -> Vec<Replacement> {
-    SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect()
+    let mut v: Vec<Replacement> = SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect();
+    v.extend(super::call_chains_sites::SITES.iter().map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: Some(check_chains), eax: false }));
+    v
 }

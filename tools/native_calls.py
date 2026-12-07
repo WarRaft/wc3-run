@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""native_calls.py <game.dll> asm=<objdump listing>: Game.dll's JASS natives that are a chain of
+"""native_calls.py <game.dll> asm=<objdump listing> [--all]: Game.dll's JASS natives that are a chain of
 calls (an argument's handle to its object, a method on it ...), as
 src/game/native_calls_sites.rs: (address, pop, ops). Decoded from the
 DLL's code (registers by their number: EAX 0, ECX 1, EDX 2, EBX 3, ESI 6,
@@ -14,21 +14,28 @@ EDI 7; the stack's depth followed for `[esp+k]`):
   push r / push imm       Push(r) / PushImm(c)
   call T                  Call(T, n, pop)  n of the pushed its arguments,
                                            pop: 4n, or 0 when `add esp` after
+                                           (T's every `ret` pops that)
   test eax, eax; je ret   ZeroOut          (a ret right there: EAX 0)
   test eax, eax; jne on; [xor eax, eax;] ret; on:   ZeroOut too
   jmp T                   Tail(T, pop)     the native's own arguments too;
-                                           pop T's (its first `ret`'s, from
+                                           pop T's (its every `ret`'s, from
                                            the listing): the native's too
   jmp r                   TailReg(r)
   call r                  CallReg(r, n, pop)
   push ebx/esi/edi        (not yet written: kept, popped before each ret)
+  pop ...; jmp T          Restore, Tail    (EBX, ESI, EDI the caller's again)
   ret                     Ret
 
 The pushes all a call's (its pops or the caller's `add esp`); natives are
 cdecl (`ret`); the native's argument count from its registration's
-signature. Not replaced by other families, contract clean but for its
+signature.
+
+--all: every other function of these (src/game/call_chains_sites.rs),
+`ret n` too (RetN); its stack words: as many as its `[esp+k]` reach, a
+tail call's as many as T pops (a cdecl T's: 8 copied); `jmp r` left out
+(what it pops not known). Not replaced by other families, contract clean but for its
 tail jumps (they're ours: `contract.rs`'s TAILS)."""
-import os, re, struct, sys
+import bisect, os, re, struct, sys
 d = open(sys.argv[1], 'rb').read()
 pe = struct.unpack_from('<I', d, 0x3c)[0]
 n = struct.unpack_from('<H', d, pe + 6)[0]
@@ -72,6 +79,9 @@ def argc(sig):
     return n
 
 
+ALL = '--all' in sys.argv
+
+
 class No(Exception):
     pass
 
@@ -80,10 +90,19 @@ REGS = {0: 'eax', 1: 'ecx', 2: 'edx', 3: 'ebx', 6: 'esi', 7: 'edi'}
 
 
 def parse(at, nargs):
+    ops, k = parse_ops(at, nargs)
+    # The methods called: one stand-in in the check, so all of one pop and
+    # count.
+    if len({(o[2], o[3]) for o in ops if o[0] == 'CallReg'} | {(0, nargs) for o in ops if o[0] == 'TailReg'}) > 1:
+        raise No
+    return ops, k
+
+
+def parse_ops(at, nargs):
     b = code(at, 200)
     k, depth, pushed, ops, saved = 0, 0, 0, [], []
     # What each register holds is known (EAX unknown at the start: a
-    # handler isn't given it; ECX unknown after a call). EBX, ESI, EDI
+    # handler isn't given it; ECX after a call the callee's). EBX, ESI, EDI
     # the caller's until written (a push of one then a save).
     known = {1, 2, 3, 6, 7}
     written = set()
@@ -141,6 +160,9 @@ def parse(at, nargs):
             else:
                 off, ln = struct.unpack_from('<I', b, k + 2)[0], 6
             need(m & 7)
+            # Within 0x7000 either way (the check's object).
+            if 0x7000 <= off <= 0xFFFF9000:
+                raise No
             ops.append(('Field' if o == 0x8B else 'Lea', (m >> 3) & 7, m & 7, off))
             known.add((m >> 3) & 7)
             written.add((m >> 3) & 7)
@@ -176,8 +198,10 @@ def parse(at, nargs):
                     raise No
                 k += 3
                 pop = 0
+            # The pushes all T's: what it pops says so.
+            if pops(t) != pop:
+                raise No
             ops.append(('Call', t, pushed, pop))
-            known.discard(1)
             known.update((0, 2))
             written.update((0, 1, 2))
             depth -= pushed
@@ -194,7 +218,6 @@ def parse(at, nargs):
                 k += 3
                 pop = 0
             ops.append(('CallReg', r, pushed, pop))
-            known.discard(1)
             known.update((0, 2))
             written.update((0, 1, 2))
             depth -= pushed
@@ -205,17 +228,26 @@ def parse(at, nargs):
             fall = k + 4
             if b[fall:fall + 2] == b'\x33\xC0':
                 fall += 2
-            end = bytes(reversed(saved)) + b'\xC3'
+            end = bytes(x + 8 for x in reversed(saved)) + b'\xC3'
             if b[fall:fall + len(end)] != end or on < fall + len(end):
                 raise No
             ops.append(('ZeroOut',))
             k = on
         elif o == 0x85 and m == 0xC0 and b[k + 2] == 0x74 and 0 in known:
             to = k + 4 + struct.unpack_from('<b', b, k + 3)[0]
-            if b[to:to + len(saved) + 1] != bytes(reversed(saved)) + b'\xC3' or pushed:
+            if b[to:to + len(saved) + 1] != bytes(x + 8 for x in reversed(saved)) + b'\xC3' or pushed:
                 raise No
             ops.append(('ZeroOut',))
             k += 4
+        elif saved and not pushed and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xE9':
+            # The kept registers popped before a tail jump: the caller's
+            # again.
+            ops.append(('Restore',))
+            for x in saved:
+                written.discard(x - 0x50)
+            depth -= len(saved)
+            k += len(saved)
+            saved = []
         elif o == 0xE9:
             if pushed or saved:
                 raise No
@@ -231,7 +263,12 @@ def parse(at, nargs):
             need(m & 7)
             ops.append(('TailReg', m & 7))
             return ops, k + 2
-        elif b[k:k + len(saved) + 1] == bytes(reversed(saved)) + b'\xC3':
+        elif ALL and b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xC2':
+            if pushed:
+                raise No
+            ops.append(('RetN', struct.unpack_from('<H', b, k + len(saved) + 1)[0]))
+            return ops, k + len(saved) + 3
+        elif b[k:k + len(saved) + 1] == bytes(x + 8 for x in reversed(saved)) + b'\xC3':
             if pushed:
                 raise No
             need(0)
@@ -242,7 +279,7 @@ def parse(at, nargs):
     raise No
 
 
-# Each function's first `ret` in the listing: its pop.
+# Each function's `ret`s in the listing: its pop.
 asm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('asm=')]
 if not asm:
     sys.exit('native_calls.py <game.dll> asm=<objdump listing>')
@@ -257,18 +294,35 @@ for l in open(asm[0]):
 index = {a: i for i, a in enumerate(order)}
 
 
-def pops(t):
-    i = index.get(t)
-    if i is None:
+ends = [a for a in order if lines[a].startswith(('ret', 'jmp'))]
+
+
+def pops(t, depth=0):
+    """What T pops: its every `ret`'s (within its size), the same; with
+    none, the functions its `jmp`s out of it go to (all the same); None
+    if they differ, a `jmp r`, or none at all."""
+    r = fn.get(t)
+    if r is None or depth > 8:
         return None
-    for a in order[i:i + 4000]:
+    found = set()
+    i = bisect.bisect_left(ends, t)
+    j = bisect.bisect_left(ends, t + int(r[1]))
+    tails = []
+    for a in ends[i:j]:
         x = lines[a]
         if x.startswith('ret'):
             m = re.search(r'\$0x([0-9a-f]+)', x)
-            return int(m.group(1), 16) if m else 0
-        if x.startswith('jmp') and '*' in x:
-            return None
-    return None
+            found.add(int(m.group(1), 16) if m else 0)
+        elif '*' in x:
+            tails.append(None)
+        else:
+            m = re.match(r'jmp\s+0x([0-9a-f]+)', x)
+            u = int(m.group(1), 16) if m else None
+            if u is None or not t <= u < t + int(r[1]):
+                tails.append(u)
+    if not found:
+        found = {None if u is None else pops(u, depth + 1) for u in tails}
+    return found.pop() if len(found) == 1 else None
 
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -279,11 +333,41 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
     r = l.rstrip('\n').split('\t')
     fn[int(r[0], 16)] = r
 out = []
+if ALL:
+    for at, r in sorted(fn.items()):
+        if at in sigs or r[17] not in ('', 'EXIT') or r[14].startswith('Unwind'):
+            continue
+        try:
+            ops, k = parse(at, 16)
+        except (No, IndexError, struct.error):
+            continue
+        if k > int(r[1]) or not any(o[0] in ('Call', 'Tail', 'CallReg') for o in ops) or ops[-1][0] == 'TailReg':
+            continue
+        n = max([o[2] + 1 for o in ops if o[0] == 'Arg'] + [0])
+        if ops[-1][0] == 'Tail':
+            n = max(n, ops[-1][2] // 4 if ops[-1][2] else 8)
+        out.append((at, r[14], n, ops))
+    print("//! The functions of `native_calls.rs`'s chains of calls that aren't")
+    print("//! natives: (address, its stack words, the bytes it pops, the ops),")
+    print("//! read from the DLL's code by `tools/native_calls.py <game.dll>")
+    print("//! asm=<listing> --all`.")
+    print()
+    print("use super::native_calls::Op::{self, *};")
+    print()
+    print("pub const SITES: &[(u32, u32, u16, &[Op])] = &[")
+    for at, name, nargs, ops in out:
+        pop = ops[-1][2] if ops[-1][0] == 'Tail' else ops[-1][1] if ops[-1][0] == 'RetN' else 0
+
+        def f(o):
+            return o[0] + ('(' + ', '.join(f'0x{x:X}' for x in o[1:]) + ')' if len(o) > 1 else '')
+        print(f"    (0x{at:08X}, {nargs}, {pop}, &[{', '.join(f(o) for o in ops)}]),")
+    print("];")
+    print(len(out), file=sys.stderr)
+    sys.exit(0)
+out = []
 for at, (name, sig) in sorted(sigs.items()):
     r = fn.get(at)
-    if r is None or 'replaced' in r[13]:
-        continue
-    if r[17] not in ('', 'EXIT'):
+    if r is None or r[17] not in ('', 'EXIT'):
         continue
     try:
         ops, k = parse(at, argc(sig))

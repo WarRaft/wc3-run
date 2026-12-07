@@ -355,9 +355,12 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
                     c.extend(op);
                     c.extend(at(o));
                 }
-                // mov [d+32], edx: what the function left there.
+                // mov [d+32], edx; mov [d+36], ecx: what the function left
+                // there.
                 c.extend([0x89, 0x15]);
                 c.extend(at(32));
+                c.extend([0x89, 0x0D]);
+                c.extend(at(36));
                 c.extend([0x8B, 0xE5, 0x5D, 0x5F, 0x5E, 0x5B, 0xC3]);
                 assert!(c.len() as u32 <= CODE);
                 unsafe { mem::write(code + k * CODE, &c) };
@@ -376,12 +379,21 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
     }
     let r = cpu.call(code + depth * CODE, args);
     LAST_EDX.set(unsafe { p.add(8).read_unaligned() });
+    LAST_ECX.set(unsafe { p.add(9).read_unaligned() });
     DEPTH.with(|d| d.set(depth));
     r
 }
 
 thread_local! {
     static LAST_EDX: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static LAST_ECX: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// [`call_regs_eax_edx`], with what the function left in ECX too: (EAX,
+/// ECX, EDX).
+pub fn call_regs_out(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> (u32, u32, u32) {
+    let eax = call_stub(cpu, func, eax, r, args);
+    (eax, LAST_ECX.get(), LAST_EDX.get())
 }
 
 /// [`call_regs_eax`], with what the function left in EDX: (EAX, EDX).

@@ -334,7 +334,15 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
     let contract: std::collections::HashMap<u32, Vec<&'static str>> = wc3_run::contract::check(&code, &all)
         .into_iter()
         .filter(|r| r.problems > 0)
-        .map(|r| (r.at, ["ENTRY", "EXIT", "REGISTER"].into_iter().filter(|k| r.lines.iter().any(|l| l.starts_with(k))).collect()))
+        .map(|r| {
+            let mut k: Vec<&'static str> = ["ENTRY", "EXIT", "REGISTER"].into_iter().filter(|k| r.lines.iter().any(|l| l.starts_with(k))).collect();
+            // A register the original writes read by a caller after: a
+            // replacement must leave it as the original does.
+            if r.lines.iter().any(|l| !l.starts_with("REGISTER") && l.contains(" read after the call")) {
+                k.push("READ");
+            }
+            (r.at, k)
+        })
         .collect();
     let mut m = wc3_run::inventory::mark(functions, &known, twins);
     m.contract = contract;

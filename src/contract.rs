@@ -137,7 +137,7 @@ pub fn body(code: &Code, entry: u32, starts: &BTreeSet<u32>) -> Body {
 
 /// The replacements that make their original's tail jumps themselves (a
 /// `jmp` out a call of theirs): their jumps not followed, not exits.
-const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls"];
+const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain"];
 
 /// [`body`]; `tails`, every unconditional jump a tail call (a call).
 pub fn body_tails(code: &Code, entry: u32, starts: &BTreeSet<u32>, tails: bool) -> Body {
