@@ -1014,6 +1014,14 @@ stand-in popping what Y pops (its first `ret`, decoded: the pushes must
 match), noting ECX, EDX and the arguments; the objects are the game's
 own, so never called in a check. Not shadowed (`NOT_PURE`).
 
+**Constructors: the base's, then constants** (`src/game/ctors.rs`, 426
+sites): `push esi; mov esi, ecx; call B; mov dword [esi+o], c ...; mov
+eax, esi; pop esi; ret` (`tools/ctors.py` into `ctors_sites.rs`, any B:
+most are open). Ours calls B (ECX and ESI this) and stores; EAX this,
+EDX B's. Checked on every site with B's first bytes a jump to a stand-in
+noting ECX, EDX, ESI (B may be another family's: its jump overwritten and
+put back), two pages compared. Not shadowed (`NOT_PURE`).
+
 ## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a
