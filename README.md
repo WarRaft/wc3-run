@@ -886,6 +886,7 @@ replaced function being run. In now (3398 sites):
 | TSHashTable_InternalClear | 156 | the count 0, the list of all emptied, each bucket's nodes unlinked (warn) or given to the table's virtual `delete` (a stand-in that unlinks in the check) |
 | TSHashTable_Destroy | 156 | the site's own InternalClear(1), count 0, mask -1, the site's own lists' free on the buckets, which are zeroed |
 | TSHashTable_Dtor | 156 | the vtable, the site's own InternalClear(1), lists' free and UnlinkAll, the list of all's terminator unlinked; EAX this + 8 |
+| TSHashTable_Insert | 139 | `New(hash, a, b)`: the site's own InitBuckets on a mask of -1, the bucket `hash & mask` (again after the site's own MonitorFullness says it grew), the node made by the table's `vtable[1](bucket, a, b)`, its link in the list of all put last |
 | TSLink_DeletingDtor | 36 | the vtable written (the site's), the link at +4 unlinked, flag 1: this freed (SMemFree's stand-in in the check) |
 | TSFixedArray_SetMax4 | 19 | the max set; data or a max: the data reallocated to max * 4 (SMemReAlloc) |
 | TSFixedArray_Set4 | 18 | the max set, the data reallocated (as SetMax4), the source's words copied, the count set |
@@ -894,6 +895,7 @@ replaced function being run. In now (3398 sites):
 | TRefCntPtr_AssignTyped | 1009 | `operator=(T* p)` with a type check: p kept if IsA(p's GetTypeId (vtable +0x1c), the class's id (the site's own call)), else null; the old one's count one less (at 0 its vtable +0 called), the new one's one more (stand-ins for the calls and methods in the check) |
 | TRefCntPtr_CtorTyped | 1010 | null, then the site's own `operator=` given p (the original's exception frame left out: nothing throws through it) |
 | Pool_New | 359 | a pool's `New(size)`: the site's own `Alloc(size, file, -2)` on the pool, then on a block the site's own constructor (the exception frame left out) |
+| Pool_NewVt | 320 | Pool_New with the vtable written after the constructor |
 | TSList_LinkNode | 31 | an object's link moved: before a relative (none: last), or after it (how 1; none: first) |
 | TSList_LinkNode0 | 22 | the same, the object its own link (offset 0) |
 | TSGrowableArray_Fill8 / Fill4 | 11 / 11 | elements first .. first + count (at most the count) set to a value (read again for each) |

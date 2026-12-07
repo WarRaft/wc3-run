@@ -1374,6 +1374,217 @@ fn pool_new_h(c: &mut Call) -> u64 {
     p as u64
 }
 
+/// [`pool_new_h`] with the vtable (the site's, +0x52) written after the
+/// constructor.
+fn pool_new_vt_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (alloc, file, ctor, vt) = (call_at(at, 0x2E), rd(at + 0x29), call_at(at, 0x4B), rd(at + 0x52));
+    let (pool, size, edx) = (c.ecx, c.arg(0), c.edx);
+    let p = hook::call_fast(c.cpu, alloc, pool, edx, &[size, file, 0xFFFF_FFFE]);
+    if p != 0 {
+        hook::call_fast(c.cpu, ctor, p, edx, &[]);
+        wr(p, vt);
+    }
+    p as u64
+}
+
+/// Each site's file and vtable stored and its calls where the first's
+/// are; the first site's original against ours, both calls stand-ins (the
+/// block one in the page, or null); the calls, the page and EAX compared.
+fn check_pool_new_vt(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::POOL_NEW_VT {
+        if rd(at + 0x28) as u8 != 0x68 || rd(at + 0x2E) as u8 != 0xE8 || rd(at + 0x4B) as u8 != 0xE8 || rd(at + 0x50) as u16 != 0x06C7 {
+            return Err(format!("{at:#x}: its file, calls or vtable aren't where the first's are"));
+        }
+    }
+    let at = sites::POOL_NEW_VT[0];
+    let (alloc, file, ctor, vt) = (call_at(at, 0x2E), rd(at + 0x29), call_at(at, 0x4B), rd(at + 0x52));
+    let mut n = 0;
+    // The block: a fixed page of our own (the stand-in's answer is fixed).
+    let block_page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    for block in [block_page, 0] {
+        let _a = super::frees::CallSeen::new(cpu, alloc, 12, block)?;
+        let _c = super::frees::CallSeen::new(cpu, ctor, 0, 0x5EE2)?;
+        let theirs = std::cell::RefCell::new(Vec::new());
+        n += check_with(
+            cpu,
+            0x5EED_001F_2345_6789 ^ block as u64,
+            2_000,
+            |rng, base| {
+                wr(base + 0x3C, rng.next() & 0xFFF);
+                if block != 0 {
+                    wr(block, 0x1234_5678);
+                }
+                vec![base + 0x40]
+            },
+            |cpu, base, args| {
+                let t = hook::call_fast(cpu, at, args[0], 0, &[rd(base + 0x3C)]);
+                let w = if block != 0 { rd(block) } else { 0 };
+                *theirs.borrow_mut() = super::frees::take_called().into_iter().map(|mut v| {
+                    if v[0] == alloc {
+                        v[1] = v[1].wrapping_sub(base);
+                    }
+                    v
+                }).chain(std::iter::once(vec![w])).collect::<Vec<_>>();
+                t
+            },
+            |base, args| {
+                let mut ours = vec![vec![alloc, args[0].wrapping_sub(base), rd(base + 0x3C), file, 0xFFFF_FFFE]];
+                if block != 0 {
+                    ours.push(vec![ctor, block]);
+                    ours.push(vec![vt]);
+                } else {
+                    ours.push(vec![0]);
+                }
+                if ours == *theirs.borrow() { block } else { 0xBAD0_F4EE }
+            },
+        )?;
+    }
+    mem::unmap(block_page);
+    Ok(n)
+}
+
+/// `TSHashTable::New(hash, a, b)` (ECX the table `{vtable, +4 the list of
+/// all's offset, +8 its terminator, .., +0x1c buckets, +0x24 mask}`): the
+/// buckets made first (`init`: the site's own InitBuckets) when the mask
+/// is -1; the bucket `hash & mask`, again after `monitor(bucket)` (the
+/// site's own MonitorFullness) says it grew; the node made by the table's
+/// `vtable[1](bucket, a, b)`, its link in the list of all unlinked and
+/// put last (a null node: the terminator, as the original). EAX the node.
+pub fn hash_new(this: u32, hash: u32, a: u32, b: u32, init: impl FnOnce(), monitor: impl FnOnce(u32) -> u32, new_node: impl FnOnce(u32, u32, u32) -> u32) -> u32 {
+    if rd(this + 0x24) == 0xFFFF_FFFF {
+        init();
+    }
+    let mut bucket = hash & rd(this + 0x24);
+    if monitor(bucket) != 0 {
+        bucket = hash & rd(this + 0x24);
+    }
+    let at = rd(this + 0x1C).wrapping_add(bucket.wrapping_mul(12));
+    let node = new_node(at, a, b);
+    let link = if node != 0 { rd(this + 4).wrapping_add(node) } else { this + 8 };
+    unlink(link, 0);
+    link_last(this + 8, link, node);
+    node
+}
+
+fn hash_new_h(c: &mut Call) -> u64 {
+    let at = super::site();
+    let (init, monitor) = (call_at(at, 0xB), call_at(at, 0x1C));
+    let (this, hash, a, b) = (c.ecx, c.arg(0), c.arg(1), c.arg(2));
+    let cpu = std::cell::RefCell::new(&mut *c.cpu);
+    let eax = hash_new(
+        this,
+        hash,
+        a,
+        b,
+        || {
+            hook::call_fast(*cpu.borrow_mut(), init, this, 0, &[]);
+        },
+        |bucket| hook::call_fast(*cpu.borrow_mut(), monitor, this, 0, &[bucket]),
+        |at, a, b| virtual_n(*cpu.borrow_mut(), this, 4, &[at, a, b]),
+    );
+    eax as u64
+}
+
+thread_local! {
+    /// `check_hash_new`'s node maker's answer (an offset in the page, 0
+    /// for null) and what it saw.
+    static NEW_NODE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+    static NEW_SEEN: std::cell::RefCell<Vec<Vec<u32>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The first site's original against ours, its two calls stand-ins
+/// (MonitorFullness's answer 0, then 1), the node maker a stand-in
+/// answering a node of the page (a new one, one already in the list of
+/// all; never null: the original then reads at 4): a list of all of 0 to 3 nodes (link at +8), a mask of 0
+/// to 3 or -1; the calls, the page and EAX compared.
+fn check_hash_new(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    for &at in sites::HASH_NEW {
+        if rd(at + 0xB) as u8 != 0xE8 || rd(at + 0x1C) as u8 != 0xE8 {
+            return Err(format!("{at:#x}: its calls aren't where the first's are"));
+        }
+    }
+    let at = sites::HASH_NEW[0];
+    let (init, monitor) = (call_at(at, 0xB), call_at(at, 0x1C));
+    let maker = cpu
+        .thunk(
+            12,
+            std::sync::Arc::new(|c: &mut Call| {
+                let base = c.ecx - 0x40;
+                NEW_SEEN.with(|s| s.borrow_mut().push(vec![2, c.ecx - base, c.edx, c.arg(0).wrapping_sub(base), c.arg(1), c.arg(2)]));
+                let n = NEW_NODE.get();
+                (if n == 0 { 0 } else { base + n }) as u64
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+    let mut n = 0;
+    for grew in [0, 1] {
+        let _i = super::frees::CallSeen::new(cpu, init, 0, 0x5EE1)?;
+        let _m = super::frees::CallSeen::new(cpu, monitor, 4, grew)?;
+        let theirs = std::cell::RefCell::new(Vec::new());
+        n += check_with(
+            cpu,
+            0x5EED_0020_2345_6789 ^ grew as u64,
+            50_000,
+            |rng, base| {
+                let this = base + 0x40;
+                let count = rng.next() % 4;
+                let objs = objects(rng, 4);
+                // Not in the list: its link not linked.
+                for &o in &objs {
+                    wr(base + o + 8, 0);
+                }
+                build_list(base, 0x44, 8, &objs[..count as usize]);
+                wr(this, base + 0x300);
+                wr(base + 0x304, maker);
+                wr(this + 0x1C, base + 0x200);
+                wr(this + 0x24, [0, 1, 3, 0xFFFF_FFFF][rng.next() as usize % 4]);
+                NEW_NODE.set(if rng.next() % 2 == 0 { objs[3] } else { objs[0] });
+                for k in 0..3 {
+                    wr(base + 0x30 + 4 * k, rng.next() & 0xFFFF);
+                }
+                vec![this]
+            },
+            |cpu, base, args| {
+                let t = hook::call_fast(cpu, at, args[0], 0, &[rd(base + 0x30), rd(base + 0x34), rd(base + 0x38)]);
+                let mut v = super::frees::take_called().into_iter().map(|mut v| {
+                    v[1] = v[1].wrapping_sub(base);
+                    v
+                }).collect::<Vec<_>>();
+                v.extend(NEW_SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())));
+                *theirs.borrow_mut() = v;
+                t
+            },
+            |base, args| {
+                let this = args[0];
+                let ours = std::cell::RefCell::new(Vec::new());
+                let eax = hash_new(
+                    this,
+                    rd(base + 0x30),
+                    rd(base + 0x34),
+                    rd(base + 0x38),
+                    || ours.borrow_mut().push(vec![init, this - base]),
+                    |bucket| {
+                        ours.borrow_mut().push(vec![monitor, this - base, bucket]);
+                        grew
+                    },
+                    |at, a, b| {
+                        ours.borrow_mut().push(vec![2, this - base, maker, at.wrapping_sub(base), a, b]);
+                        let n = NEW_NODE.get();
+                        if n == 0 { 0 } else { base + n }
+                    },
+                );
+                // The stand-ins' calls first, then the maker's (theirs as
+                // gathered).
+                let mut o = ours.into_inner();
+                o.sort_by_key(|v| v[0] == 2);
+                if o == *theirs.borrow() { eax } else { 0xBAD0_F4EE }
+            },
+        )?;
+    }
+    Ok(n)
+}
+
 /// Each site's file pushed and its calls where the first's are; the first
 /// site's original against ours, both calls stand-ins (the allocation's
 /// answer a block or null, two passes); the calls and EAX compared.
@@ -3068,6 +3279,9 @@ pub fn all() -> Vec<Replacement> {
     v.extend(family("TSHashTable_Destroy", sites::HASH_DESTROY, &[0x56, 0x6A, 0x01, 0x8B, 0xF1, 0xE8], 0, hash_destroy_h, check_hash_destroy));
     // push -1; push handler; mov eax, fs:[0]
     v.extend(family("TSHashTable_Dtor", sites::HASH_DTOR, &[0x6A, 0xFF, 0x68], 0, hash_dtor_h, check_hash_dtor));
+    v.extend(family("Pool_NewVt", sites::POOL_NEW_VT, &[0x6A, 0xFF, 0x68], 4, pool_new_vt_h, check_pool_new_vt));
+    // push ebx; push esi; mov esi, ecx; cmp dword [esi+0x24], -1
+    v.extend(family("TSHashTable_Insert", sites::HASH_NEW, &[0x53, 0x56, 0x8B, 0xF1, 0x83, 0x7E, 0x24, 0xFF], 12, hash_new_h, check_hash_new));
     // push esi; push edi; mov edi, ecx; mov esi, [edi+4]; add esi, 1
     v.extend(family("TSGrowableArray_New4", sites::GROW_NEW4, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<4>, check_grow_new4));
     v.extend(family("TSGrowableArray_New8", sites::GROW_NEW8, &[0x56, 0x57, 0x8B, 0xF9, 0x8B, 0x77, 0x04], 0, grow_new_at::<8>, check_grow_new8));
