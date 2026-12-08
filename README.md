@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1089 JASS natives, and Call_Chain, 53575 other functions not taken by an
+1095 JASS natives, and Call_Chain, 53624 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1086,7 +1086,8 @@ and `setcc` on them (the conditions the flags say: after `cmp`, `sub`,
 out as x86 does; `neg` those of `0 - r`, so `neg; sbb r, r` is
 `-(r != 0)`; after `inc`, `dec` and shifts zero and sign);
 a switch, `jmp [T + r*4]` with r bounded just before (`cmp r, n-1;
-ja`, stores to memory between them; a byte table `movzx r2, [B + r]`
+ja`, stores to memory, loads of other registers and kept registers'
+pushes between them; a byte table `movzx r2, [B + r]`
 between too, r2 then below its greatest and one): `Switch(r, n)` and
 the table's n jumps read from the DLL (targets within the function,
 none back);
@@ -1275,12 +1276,12 @@ counts a function whatever family took it):
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 9088 | 414 |
 | `leaf` | 1435 | 1380 | 55 |
-| `pure-tree` | 5121 | 4817 | 304 |
+| `pure-tree` | 5121 | 4820 | 301 |
 | `tree` | 1591 | 1383 | 208 |
-| `runtime-tree` | 9850 | 9128 | 722 |
-| `open` | 44748 | 40229 | 4519 |
-| all | 72247 | 66025 | 6222 |
-| JASS natives (`natives.tsv`) | 1291 | 1173 | 118 |
+| `runtime-tree` | 9850 | 9132 | 718 |
+| `open` | 44748 | 40277 | 4471 |
+| all | 72247 | 66080 | 6167 |
+| JASS natives (`natives.tsv`) | 1291 | 1179 | 112 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running

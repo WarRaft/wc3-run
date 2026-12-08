@@ -946,7 +946,7 @@
 6f3c3760	3	388	open	0	GetSpellTargetDestructable,GetSpellTargetItem,GetSpellTargetUnit
 6f6898a0	14	83	open	16	Call_Chain
 6f3d11f0	5	232	open	0	CreateTrigger,CreateGroup,CreateForce,CreateUnitPool
-6f78fa30	10	114	open	10	
+6f78fa30	10	114	open	10	Call_Chain
 6f0d8450	8	142	open	8	Call_Chain
 6f071bf0	8	140	open	8	Call_Chain
 6f2dafc0	7	160	open	9	Call_Chain

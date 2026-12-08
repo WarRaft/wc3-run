@@ -1,10 +1,10 @@
 # file	first	last	functions	bytes	closed_bytes	pure-leaf	leaf	pure-tree	tree	runtime-tree	open	replaced_or_matched
 GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	192
-CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	371
+CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	372
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	194
 Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	134
 IFDFile.cpp	6f5e8410	6f5eff40	150	25984	10152	12	4	3	1	52	78	132
-BattleNetChat.cpp	6f68eac0	6f6b1d10	702	110246	10011	19	0	12	0	108	563	504
+BattleNetChat.cpp	6f68eac0	6f6b1d10	702	110246	10011	19	0	12	0	108	563	506
 FrameDef.cpp	6f5c5f50	6f5cb5f0	143	15676	8780	6	0	14	0	62	61	136
 W32/OsTcp.cpp	6f6d9a40	6f6e6e30	339	38422	8201	50	0	21	0	41	227	260
 FileCache.cpp	6f4bc6b0	6f4c1680	126	14440	7933	11	1	12	0	46	56	115
@@ -16,7 +16,7 @@ W32/OsSnd.cpp	6f6c9690	6f6cda00	105	13599	6593	7	0	15	1	38	44	89
 CLayer.cpp	6f5fc250	6f6008a0	114	13238	6482	22	3	13	6	25	45	101
 Instance.cpp	6f45a3d0	6f45e300	60	14642	5766	2	0	1	2	24	31	50
 War3/Source/WorldEdit/WEUtilities.cpp	6f71bf00	6f738320	133	42290	5679	44	3	2	4	18	62	120
-Handlers/FrameHandlers.cpp	6f5da950	6f5e0770	118	19491	5337	3	0	5	0	38	72	106
+Handlers/FrameHandlers.cpp	6f5da950	6f5e0770	118	19491	5337	3	0	5	0	38	72	108
 NetClient.cpp	6f673920	6f683800	274	54301	5178	17	0	6	0	41	210	210
 Database.cpp	6f4c90a0	6f4cb210	59	6326	3674	5	0	5	0	26	23	50
 CGameUI.cpp	6f2f4790	6f3009f0	247	39359	3518	28	0	3	5	29	182	217
@@ -54,7 +54,7 @@ CTextArea.cpp	6f61d640	6f61e400	25	3667	472	2	0	0	1	4	18	23
 W32/OsLock.cpp	6f6d8c30	6f6d90f0	10	1299	402	0	0	0	3	0	7	8
 GfxSingletonManager.cpp	6f4e4460	6f4e4870	6	997	394	0	0	0	0	3	3	5
 SetupFrame.cpp	6f5cc3b0	6f5cf790	30	9296	393	2	0	0	0	4	24	19
-War3/Source/Game/JassWar3.cpp	6f3bbaa0	6f3cc2f0	791	59748	383	17	0	0	0	4	770	730
+War3/Source/Game/JassWar3.cpp	6f3bbaa0	6f3cc2f0	791	59748	383	17	0	0	0	4	770	736
 War3/Source/WorldEdit/CTerrainUberSplats.cpp	6f74e920	6f76fc80	3	565	335	0	0	0	0	2	1	2
 Status.cpp	6f4c3a00	6f4c3db0	6	740	334	0	0	0	0	4	2	6
 Handlers/EditBoxHandlers.cpp	6f5e6120	6f5e6aa0	19	2196	324	7	0	0	0	1	11	19

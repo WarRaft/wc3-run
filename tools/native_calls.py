@@ -432,6 +432,8 @@ def decode(at, nargs, size):
 
 
 KEEP = 0x100
+# Ops writing only their first operand, a register (not the flags).
+LOADS = ('Move', 'LoadLocal', 'Arg', 'Field', 'FieldB', 'FieldW', 'Imm', 'Global', 'Lea', 'Local', 'ArgAddr', 'Movzx')
 STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm', 'StoreW', 'StoreWImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
@@ -573,9 +575,11 @@ def step(at, b, k, st, nargs, size):
     def go(ln, flags='keep'):
         if flags != 'keep':
             st.flags = flags
-        elif st.lim and st.lim[3] == k and ops and all(o[0] in STORES for o in ops):
-            # A store between the bound and its use (`cmp; mov [esp+k],
-            # 0; ja`): no register nor flag changed.
+        elif st.lim and st.lim[3] == k and ((ops and all(o[0] in STORES or (o[0] in LOADS and o[1] != st.lim[1]) for o in ops)) or (not ops and 0x50 <= b[k] <= 0x57)):
+            # A store or a load of another register between the bound and
+            # its use (`cmp eax, n; mov esi, ecx; ja`), or a kept
+            # register's push: the bound's register and the flags not
+            # changed.
             st.lim = st.lim[:3] + (k + ln,)
         return ops, [(k + ln, st)], ln, None
 
