@@ -1322,13 +1322,46 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~1172 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
-| a callee's pops not known (callees that don't decode; `__alloca_probe` after an SEH prologue) | ~120 | look first: a long tail, 17 at most each |
-| a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
-| the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1172 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `lea ecx, [esp+k]` into the pushes; `[esp+k]` of a saved register or a pushed word) | ~330 | ours's pushes in the guest's stack, not a list (next, below) |
+| a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~228 | the pops from its callers, or a real tail jump in `exec` |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
+| a callee's pops not known (callees that don't decode; `__alloca_probe` after an SEH prologue; imports not in `src/win` nor `WIN_ARGS`) | ~120 | look first: a long tail |
+| a method given pushes a later call takes (`call pops more than pushed`, and most `pop edi`/`pop esi`/`push ebp` rejections behind it) | ~100 | which words the method takes: `FEWEST` takes the in-function cases only |
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
+| recursion | ~57 | the check patches a callee's start with a jump to its stand-in: here that's the site's own start; run the original from a copy, or stand in at the call |
+| a call right over the locals, none pushed (its arguments may be the locals) | ~49 | the check to note the words above the call's return address too (now it notes only the pushed) |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Where to go on (2026-12-08):
+
+1. **The pushed words in the guest's stack** (~330, then more of the
+   rest). `run` keeps pushes in a list and `exec`'s call writes them
+   above the stub's return address; a `mov eax, esp` or `lea ecx,
+   [esp+k]` into them has no address. Needs `Push` to write at the
+   original's ESP (`Esp` already tracks it) and the call to put its
+   return address below them, for every site: a stage of its own,
+   checked on all sites.
+2. **The unchecked sites** (1172). Why each input's left out
+   (`fault(n)`, `native_calls=debug` logs `no input compared (why:
+   [..])`, counted per site; the most per site, 2026-12-08, before the
+   small-number rounds): 3 a loop past `STEPS` 508, 2 a write outside
+   the object and stack 464, 1 a read where nothing is 445, 6 a method
+   not the object's 436, 7 past `CALLS_MOST` 219. Tried and dropped:
+   `CALLS_MOST` 4096 (7 down to 72 sites, but 0x6f7291d0's nested loop
+   writes the methods' answers into the object, which is the methods'
+   NOP slide: an `enter` among their bytes ran the stack into the
+   host's guard, SIGBUS at 0xcec80000; the answers' bytes would have to
+   be safe opcodes first); rounds of mostly small object words (1181
+   unchecked, not fewer). 512 rounds reached ~120 sites more than 128
+   in 3x the time.
+3. Smaller: recursion and the call over the locals (the check's
+   changes above); `jmp r`-only functions with a real tail jump.
+
+Tried and reverted: a `later_takes` skipping movs and pushes made the
+replay call address 0 (site 0x6F061AA0: a method given a word the next
+virtual call takes); vtables over the whole DLL agree on 109 offsets
+of 293, no use for methods' pops.
 
 The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition
 taken from the opcode's 0x0F): every site with one was left out, none
