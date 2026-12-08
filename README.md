@@ -1573,11 +1573,20 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
   game's checksum hasn't its handles' references; a script whose logic
   reads handle ids would go another way than on the game's VM).
 
-- **The map's program.** A map built by wc3-rs (unless `[jass] vm=0`)
-  has `war3map.jvm`: its code (jass-vm, vJASS, Zinc ...) compiled
-  by wc3-build to jass-vm's register bytecode, beside the `war3map.j` the
-  game compiles of the same code (its `main` and `config`); a map whose
-  own script is kept, that script's as the game reads it. Last Guards
+- **The map's program.** A map built by wc3-rs with `[build]
+  script=jvm` has `war3map.jvm` alone: its code (jass-vm, vJASS, Zinc
+  ...) compiled by wc3-build to jass-vm's register bytecode (a map whose
+  own script is kept, that script's as the game reads it), and no
+  `war3map.j`. The game's loading of a file (0x6F4C1550: ECX the name,
+  EDX where its buffer goes, then its size's place and a flag) is
+  hooked: the map's script not found (`war3map.j`, then
+  `Scripts\war3map.j`, 0x6F3B1970), `war3map.jvm` is read through it from
+  the map open and its declarations (`Program::script`: types, natives,
+  globals, functions with no bodies) given in its place, in a buffer of
+  Storm's (`SMemAlloc`; the game lets it go by 0x6F4BC6B0). The game
+  compiles them and checks the map by them (the map's checksum: the same
+  for every player). `tests/maps/jass.sh` and `execute.sh` run their
+  `build/jvm.w3x` too: the same lines. Last Guards
   built so: its program read and verified in 7 ms, not compiled in 214. Read with
   the map's `war3map.bni` when the game opens the map, and verified as
   it's taken (jass-vm's `Program::read`): one that doesn't verify is

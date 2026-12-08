@@ -21,6 +21,12 @@ sources=src
 [build]
 out=build/map.w3x
 
+// The same as wc3-run's VM's program alone (no war3map.j).
+[build]
+name=jvm
+script=jvm
+out=build/jvm.w3x
+
 // Icons made from pictures (the image viewer's As Icon): their sources' folder,
 // never built into the map; BTN, DISBTN ... made when the map names them.
 [icons]
@@ -30,6 +36,3 @@ source=icons
 // [test]
 // window=1
 
-// What the map asks of wc3-run (war3map.bni in the map built).
-[jass]
-vm=1

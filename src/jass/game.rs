@@ -66,6 +66,14 @@ use std::sync::Arc;
 /// The compiler: ECX (name, text) pairs ended by a null name, EDX a
 /// callback, two more on the stack (popped); the program.
 const COMPILE: u32 = 0x6F45_8900;
+/// The game's loading of a file (fastcall: ECX its name, EDX where its
+/// buffer goes, then where its size goes (or 0) and a flag; 1 when
+/// found): the map's script's too (0x6F3B1970, `war3map.j`, then
+/// `Scripts\war3map.j`), its buffer Storm's (let go by 0x6F4BC6B0).
+const LOAD_FILE: u32 = 0x6F4C_1550;
+/// What lets a loaded file's buffer go (fastcall: ECX it, EDX 1: Storm's
+/// `SFileUnloadFile`).
+const UNLOAD_FILE: u32 = 0x6F4B_C6B0;
 /// A VM of a program (ECX); the VM's id.
 const NEW_VM: u32 = 0x6F45_5760;
 /// The interpreter: thiscall (a thread), ip, out, limit, flag; pops 16.
@@ -122,6 +130,7 @@ static ORIGINAL_NEW_VM: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_SAVE: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_LOAD: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_FIND: AtomicU32 = AtomicU32::new(0);
+static ORIGINAL_LOAD_FILE: AtomicU32 = AtomicU32::new(0);
 static SWITCH: std::sync::Mutex<Option<hook::Switch>> = std::sync::Mutex::new(None);
 
 /// What a program was made of (kept for a save: a load makes it again).
@@ -947,13 +956,64 @@ fn on_load(c: &mut Call) -> u64 {
     r as u64
 }
 
+/// A map's script the game loads and the map hasn't (`[build]
+/// script=jvm`: its program `war3map.jvm` alone): the program's
+/// declarations (`Program::script`), read through the same loading from
+/// the map open, given as its `war3map.j` (and `Scripts\war3map.j`) in a
+/// buffer of Storm's (`SMemAlloc`), as the game's own. The game's
+/// compiler is then given them (ours runs the program), and its map's
+/// checksum is of them: the same for every player of the map.
+fn on_load_file(c: &mut Call) -> u64 {
+    let args = [c.arg(0), c.arg(1)];
+    let original = ORIGINAL_LOAD_FILE.load(Ordering::Relaxed);
+    let found = hook::call_fast(c.cpu, original, c.ecx, c.edx, &args);
+    let name = crate::win::cstr(c.ecx).to_ascii_lowercase();
+    if found != 0 || !(name == "war3map.j" || name == "scripts\\war3map.j") {
+        return found as u64;
+    }
+    let (jvm, out) = (crate::win::new_cstr("war3map.jvm"), crate::win::heap::alloc(8));
+    let read = hook::call_fast(c.cpu, original, jvm, out, &[out + 4, 0]);
+    crate::win::heap::free(jvm);
+    let (buf, size) = (rd(out), rd(out + 4));
+    crate::win::heap::free(out);
+    if read == 0 || buf == 0 {
+        return 0;
+    }
+    let bytes = unsafe { mem::slice(buf, size) }.to_vec();
+    hook::call_fast(c.cpu, UNLOAD_FILE, buf, 1, &[]);
+    let script = match Program::read(&bytes) {
+        Ok(p) if !p.script.is_empty() => p.script,
+        Ok(_) => return 0,
+        Err(e) => {
+            log::warn!("jass: the map has no war3map.j, and its war3map.jvm isn't a program: {e}");
+            return 0;
+        }
+    };
+    let Some(alloc) = crate::loader::find("storm.dll").and_then(|s| crate::loader::export(s, "#401")) else { return 0 };
+    let at = c.cpu.call(alloc, &[script.len() as u32 + 1, 0, 0, 0]) as u32;
+    if at == 0 {
+        return 0;
+    }
+    unsafe {
+        mem::write(at, &script);
+        mem::write(at + script.len() as u32, &[0]);
+        mem::write_u32(c.edx, at);
+        if args[0] != 0 {
+            mem::write_u32(args[0], script.len() as u32);
+        }
+    }
+    log::info!("jass: the map's {name}: its war3map.jvm's declarations ({} bytes)", script.len());
+    1
+}
+
 /// Hooks the game's compiler, its VMs' making, its JASS state's saving
 /// and loading, and its interpreter (once
 /// Game.dll is loaded). The interpreter's switch is on only while a map
 /// asking for the feature is played.
 pub fn install(cpu: &mut dyn Cpu) {
     type Hook = (u32, u16, &'static AtomicU32, fn(&mut Call) -> u64);
-    let hooks: [Hook; 5] = [
+    let hooks: [Hook; 6] = [
+        (LOAD_FILE, 8, &ORIGINAL_LOAD_FILE, on_load_file),
         (COMPILE, 8, &ORIGINAL_COMPILE, on_compile),
         (NEW_VM, 0, &ORIGINAL_NEW_VM, on_new_vm),
         (SAVE, 0, &ORIGINAL_SAVE, on_save),
