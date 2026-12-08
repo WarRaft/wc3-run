@@ -343,11 +343,15 @@ def s32(b, k):
 
 class St:
     """The state at an instruction (cookie: 1 made, 2 pushed)."""
-    __slots__ = ('lim', 'body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags')
+    __slots__ = ('lim', 'body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags', 'fp')
 
     def __init__(self):
         self.depth, self.pushed, self.frame, self.saved, self.cookie = 0, 0, 0, (), 0
         self.body = False
+        # An aligned frame (`push ebp; mov ebp, esp; and esp, -A; sub esp,
+        # N`): A (EBP the frame's while 5 isn't written; depth counted from
+        # the aligned base); -1 after `mov esp, ebp`, its `pop ebp` next.
+        self.fp = 0
         # A switch's bound: ('cmp', r, v, end) after `cmp r, v`; ('n', r,
         # n, end) once r < n (`ja` past it, a byte table read by it);
         # good only at `end`, the next instruction's start.
@@ -363,7 +367,7 @@ class St:
         return s
 
     def shape(self):
-        return (self.depth, self.pushed, self.frame, self.saved, self.cookie)
+        return (self.depth, self.pushed, self.frame, self.saved, self.cookie, self.fp)
 
 
 def decode(at, nargs, size):
@@ -417,12 +421,19 @@ def decode(at, nargs, size):
     # Address order; a jump's target an op's index; one Frame (the most)
     # first.
     frame = max([o[1] for k in keys for o in instrs[k][0] if o[0] == 'Frame'] + [0])
-    out = [('Frame', frame)] if frame else []
+    al = [o for k in keys for o in instrs[k][0] if o[0] == 'AlignFrame']
+    if al:
+        # An aligned frame's locals made by a `sub esp` after a first
+        # instruction (`and esp, -8; mov eax, [ebp+8]; sub esp, n`): one
+        # AlignFrame of them all.
+        out = [('AlignFrame', al[0][1], max(al[0][2], frame))]
+    else:
+        out = [('Frame', frame)] if frame else []
     label = {}
     for i, k in enumerate(keys):
         label[k] = len(out)
         ops, nxt, ln = instrs[k]
-        out.extend(o for o in ops if o[0] != 'Frame')
+        out.extend(o for o in ops if o[0] not in ('Frame', 'AlignFrame'))
         jumps = any(o[0] == 'Jmp' for o in ops)
         ft = k + ln if k + ln in nxt and not jumps else None
         if ft is not None and (i + 1 >= len(keys) or keys[i + 1] != ft):
@@ -596,7 +607,7 @@ def step(at, b, k, st, nargs, size):
         else:
             dd, ln = s32(b, j + 2), 6
         rel = dd - 4 * st.depth
-        if rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs:
+        if rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs and not st.fp:
             return (5, (rel - 4) // 4), ln
         # A local: any byte of them (a word's within them: at most -4).
         if -st.frame <= rel <= -4:
@@ -651,6 +662,12 @@ def step(at, b, k, st, nargs, size):
                     need(x)
             ops.append(('Scaled', 4, bs, ix, sc))
             return (2, 4, dd), ln
+        if rm == 5 and md in (1, 2) and st.fp > 0 and 5 not in st.written:
+            # [ebp+8+4i]: argument i (EBP the frame's).
+            dd, ln = (s8(b, j + 1), 2) if md == 1 else (s32(b, j + 1), 5)
+            if dd >= 8 and dd % 4 == 0 and (dd - 8) // 4 < nargs:
+                return (5, 0, (dd - 8) // 4), ln
+            raise No('[ebp+d]')
         if md == 0 and rm == 5:
             g = u32(b, j + 1)
             # A global in a section of the image (`mov edx, [0x10]` once:
@@ -702,6 +719,39 @@ def step(at, b, k, st, nargs, size):
         dl = {0: 0, 1: 1, 2: 4}[md]
         if ix == 4 and base == rg and not (md == 0 and base == 5) and not any(b[j:j + dl]):
             return go(j + dl - k)
+    # An aligned frame: push ebp; mov ebp, esp; and esp, -A; sub esp, N.
+    if k == 0 and b[0:3] == b'\x55\x8B\xEC' and b[3:5] == b'\x83\xE4' and b[5] in (0xF8, 0xF0):
+        a = 256 - b[5]
+        if b[6:8] == b'\x83\xEC':
+            v, ln = b[8], 9
+        elif b[6:8] == b'\x81\xEC':
+            v, ln = u32(b, 8), 12
+        else:
+            v, ln = 0, 6
+        if v % 4 or not 0 <= v <= 0x800:
+            raise No
+        st.fp = a
+        st.frame = v
+        st.depth = v // 4
+        ops.append(('AlignFrame', a, v))
+        return go(ln, None)
+    # Its end: mov esp, ebp (the kept registers popped), then pop ebp; or
+    # leave.
+    if st.fp > 0 and 5 not in st.written and not st.pushed and not st.saved and not st.cookie and (b[k:k + 2] in (b'\x8B\xE5', b'\x89\xEC') or o == 0xC9):
+        st.frame = 0
+        if o == 0xC9:
+            st.fp = 0
+            st.depth = 0
+            ops.append(('RestoreReg', 5))
+            return go(1)
+        st.fp = -1
+        st.depth = 1
+        return go(2)
+    if st.fp == -1 and o == 0x5D:
+        st.fp = 0
+        st.depth = 0
+        ops.append(('RestoreReg', 5))
+        return go(1)
     # SEH prologue: push -1; push handler; mov eax, fs:[0]; push eax.
     if k == 0 and b[0:2] == b'\x6A\xFF' and b[2] == 0x68 and b[7:13] == b'\x64\xA1\x00\x00\x00\x00' and b[13] == 0x50:
         st.frame, st.depth = 12, 3
@@ -1509,6 +1559,13 @@ def step(at, b, k, st, nargs, size):
             st.depth -= 1
             st.known = st.known - {r}
             st.written = st.written | {r}
+            return go(1)
+        if st.saved and st.saved[-1] == r and not st.cookie and r == 5 and st.fp > 0:
+            # EBP kept in an aligned frame: the frame's again.
+            ops.append(('EspAddr', 5, 0xFFFFFFFC))
+            st.saved = st.saved[:-1]
+            st.written = st.written - {5}
+            st.depth -= 1
             return go(1)
         if st.saved and st.saved[-1] == r and not st.cookie:
             ops.append(('RestoreReg', r))

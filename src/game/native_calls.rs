@@ -139,6 +139,11 @@ pub enum Op {
     /// `jmp [g]`: a tail call of a function's pointer in a global (not
     /// an import's slot)
     TailGlobal(u32),
+    /// An aligned frame's start (`push ebp; mov ebp, esp; and esp, -a; sub
+    /// esp, n`): the locals n bytes below the base aligned to a
+    AlignFrame(u32, u32),
+    /// r the return address's place plus o (an aligned frame's EBP: -4)
+    EspAddr(u32, u32),
     /// `jmp [slot]`: a tail call of an import (the bytes it pops)
     TailImport(u32, u32),
     /// `ret`
@@ -755,7 +760,8 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             }
             Op::EaxUndef => EAX_UNDEF.set(true),
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
-            Op::Frame(_) => {}
+            Op::Frame(_) | Op::AlignFrame(..) => {}
+            Op::EspAddr(d, o) => r[d as usize] = esp.wrapping_add(o),
             Op::Esp(b) => ESP.set(b),
             Op::Local(d, o) => r[d as usize] = frame + o,
             Op::LoadLocal(d, o) => r[d as usize] = rd(frame + o),
@@ -804,9 +810,17 @@ fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
 /// A site's ops for a call to it: its locals where the original has them
 /// (below the return address), the guest's calls below them.
 fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
-    let size = match ops.first() {
-        Some(&Op::Frame(k)) => k,
-        _ => 0,
+    // The locals: `size` bytes below the return address; an aligned
+    // frame's below the aligned base (`bias` bytes below the return
+    // address: EBP's word and the padding), which the calls' `Esp` count
+    // from.
+    let (size, bias) = match ops.first() {
+        Some(&Op::Frame(k)) => (k, 0),
+        Some(&Op::AlignFrame(a, k)) => {
+            let top = (c.esp - 4) & !(a - 1);
+            (c.esp - top + k, c.esp - top)
+        }
+        _ => (0, 0),
     };
     let regs = [c.eax, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
     let frame = c.esp - size;
@@ -818,16 +832,21 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
             w.push((c.esp + 4, c.esp + 4 + 4 * n));
         });
     }
+    if bias != 0 {
+        // The caller's EBP where the original's `push ebp` puts it (after
+        // the check made the stack writable).
+        wr(c.esp - 4, c.ebp);
+    }
     let cpu = &mut *c.cpu;
     // Each call at the original's ESP (Op::Esp), the locals kept till then.
     let mut held = size;
     cpu.reserve(held);
-    ESP.set(size);
+    ESP.set(size - bias);
     let (eax, edx) = run(ops, n, c.esp, regs, frame, |f, r, a| {
         // The stub's return address the word above the arguments (the
         // original's kept register, cookie or a later call's push there);
         // with none above the locals, below them (not the original's).
-        let e = ESP.get();
+        let e = ESP.get() + bias;
         let want = if e >= size + 4 { e - 4 } else { size };
         if want != held {
             cpu.release();
@@ -909,7 +928,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::EspAddr(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }
