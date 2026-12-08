@@ -229,11 +229,22 @@ pub enum Op {
 
 /// The check's: whether `a..a + n` may be read or written (not: the
 /// original faults there too; ours goes on reading 0, noted).
+/// The check's: an input ours leaves out, and why (`fault`'s numbers,
+/// counted over the sites with none compared).
+fn fault(why: u8) {
+    FAULTED.set(true);
+    WHY.set(why);
+}
+
+thread_local! {
+    static WHY: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
 fn fine(a: u32, n: u32) -> bool {
     if !PROBE.get() || mem::readable(a, n) {
         return true;
     }
-    FAULTED.set(true);
+    fault(1);
     false
 }
 
@@ -267,7 +278,7 @@ fn fine_w(a: u32, n: u32) -> bool {
         return true;
     }
     if !WRITABLE.with_borrow(|w| w.iter().any(|&(lo, hi)| lo <= a && a.wrapping_add(n) <= hi && a.wrapping_add(n) >= a)) {
-        FAULTED.set(true);
+        fault(2);
         return false;
     }
     fine(a, n)
@@ -402,7 +413,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
         // original not run on it).
         steps += 1;
         if steps > STEPS && PROBE.get() {
-            FAULTED.set(true);
+            fault(3);
             return (0, 0);
         }
         if tracing {
@@ -534,7 +545,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                         r[2] = m;
                     }
                     None if PROBE.get() => {
-                        FAULTED.set(true);
+                        fault(4);
                         return (0, 0);
                     }
                     None => panic!("a division the original faults on (#DE): {:#x}:{:#x} by {d:#x}", r[2], r[0]),
@@ -658,7 +669,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::Movs(sz, rep) | Op::Stos(sz, rep) => {
                 let count = if rep != 0 { r[1] } else { 1 };
                 if PROBE.get() && count > STEPS {
-                    FAULTED.set(true);
+                    fault(5);
                     return (0, 0);
                 }
                 let movs = matches!(op, Op::Movs(..));
@@ -713,13 +724,13 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 // A method not the object's: the game's code on the check's
                 // inputs (the original's too): not run.
                 if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && f != OBJECT {
-                    FAULTED.set(true);
+                    fault(6);
                 }
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
                 // answers, written into the object, are the methods' NOP
                 // slide's bytes then: `enter`): as a loop not ending.
                 if PROBE.get() && CALLS.get() > CALLS_MOST {
-                    FAULTED.set(true);
+                    fault(7);
                 }
                 if FAULTED.get() {
                     return (0, 0);
@@ -751,7 +762,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     _ => unreachable!(),
                 };
                 if PROBE.get() && f != OBJECT {
-                    FAULTED.set(true);
+                    fault(8);
                     return (0, 0);
                 }
                 if RECORD.get() {
@@ -1269,6 +1280,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         // First none answered 0, ours noting its calls; then those of them
         // a 0 is compared after answered 0 in turn (a 0 elsewhere the
         // original's fault too), the calls before the same.
+        log::debug!("{at:#x}: checked");
+        let mut whys = [0u32; 16];
         let mut zeros = vec![u32::MAX];
         let mut next = 0;
         let mut seed = 0u64;
@@ -1286,10 +1299,15 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             };
             // Arguments into the object (a real's a pointer to its float, a
             // handle's read by some): each its own word.
-            let args: Vec<u32> = (0..n).map(|i| object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4)).collect();
+            // Some mixed rounds give small numbers (an index, a count)
+            // instead: the arguments in one of each 4, ECX and EDX in
+            // another (the ways a pointer never takes).
+            let small = |i: u32| (seed as u32 / 4 + 3 * i) % 16;
+            let args: Vec<u32> = (0..n).map(|i| if seed % 4 == 3 { small(i) } else { object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4) }).collect();
             // ECX, EDX, EBX, ESI, EDI into it too (a method's this is read,
             // some read the caller's).
-            let regs = hook::Regs32 { ecx: object + 0x40, edx: object + 0x80, ebx: object + 0xC0, esi: object + 0xE0, edi: object + 0x140 };
+            let (ecx, edx) = if seed % 4 == 2 { (small(0), small(1)) } else { (object + 0x40, object + 0x80) };
+            let regs = hook::Regs32 { ecx, edx, ebx: object + 0xC0, esi: object + 0xE0, edi: object + 0x140 };
             let eax = object + 0x180;
             ZERO_AT.set(zero);
             // Ours first: where it reads or writes where nothing is, the
@@ -1321,6 +1339,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             let (om, og) = after();
             if FAULTED.get() {
                 skipped += 1;
+                whys[WHY.get() as usize & 15] += 1;
                 continue;
             }
             let made = CALL_OPS.with_borrow_mut(std::mem::take);
@@ -1370,7 +1389,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         }
         if total == before {
             untried += 1;
-            log::debug!("{at:#x}: no input compared");
+            log::debug!("{at:#x}: no input compared (why: {whys:?})");
         }
         crate::cpu::emu::trap(0, 0);
         for (g, v) in imports.into_iter().rev() {

@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1130 JASS natives, and Call_Chain, 54952 other functions not taken by an
+1131 JASS natives, and Call_Chain, 55853 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1246,7 +1246,9 @@ answered 0, one at a time, counted by the calls ours made. Then 24
 rounds of a mixed object (its first 16 KB of words the object, 0, 1,
 small, 16 bits or a word of it, seeded by the site and round), so the
 ways 0x90909090 never takes are taken too; a site none of them reached
-goes on to 128 rounds (`ROUNDS_MOST`: some 250 sites more compared, the
+goes on to 128 rounds; one mixed round of each 4 gives the arguments
+small numbers (0..15: an index, a count), another ECX and EDX (the
+sites none was compared on 2034 to 1172) (`ROUNDS_MOST`: some 250 sites more compared, the
 Call_Chain check 4 minutes to 6.5; 512 reached ~120 more in 14). Ours may write only in the
 object, the globals put back after, the stack below its return address
 and its arguments (`fine_w`; not the frames above, which a loop's
@@ -1304,14 +1306,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9186 | 316 |
-| `leaf` | 1435 | 1388 | 47 |
-| `pure-tree` | 5121 | 4850 | 271 |
-| `tree` | 1591 | 1423 | 168 |
-| `runtime-tree` | 9850 | 9179 | 671 |
-| `open` | 44748 | 41291 | 3457 |
-| all | 72247 | 67317 | 4930 |
-| JASS natives (`natives.tsv`) | 1291 | 1211 | 80 |
+| `pure-leaf` | 9502 | 9293 | 209 |
+| `leaf` | 1435 | 1403 | 32 |
+| `pure-tree` | 5121 | 4883 | 238 |
+| `tree` | 1591 | 1471 | 120 |
+| `runtime-tree` | 9850 | 9379 | 471 |
+| `open` | 44748 | 41528 | 3220 |
+| all | 72247 | 67957 | 4290 |
+| JASS natives (`natives.tsv`) | 1291 | 1212 | 79 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1320,7 +1322,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2074 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1172 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (callees that don't decode; `__alloca_probe` after an SEH prologue) | ~120 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |

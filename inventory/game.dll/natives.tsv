@@ -205,7 +205,7 @@
 6f2dd2e0	open	-	-	63	native,replaced	ConvertUnits	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dd320	open	-	-	225	native,replaced	MergeUnits	indirect,Storm#504,Storm#575,MSVCR80!atol
 6f2dd410	open	-	-	55	native,replaced	PurchaseZeppelin	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f2dd450	open	-	-	83	native	SetProduce	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f2dd450	open	-	-	83	native,replaced	SetProduce	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dd4b0	open	-	-	57	native,replaced	SetUpgrade	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f2dd4f0	open	-	-	55	native	GetEnemyExpansion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f2dd530	open	-	-	55	native	GetExpansionPeon	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
