@@ -242,8 +242,45 @@ for f in os.listdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..
                 WIN[nm] = 4 * int(m.group(2))
 
 
+# wsock32's ordinals, as src/win/wsock32.rs names them.
+WSOCK = {int(o): nm for o, nm in re.findall(r'(\d+) => "(\w+)"', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'win', 'wsock32.rs')).read())}
+# Arms src/win's pattern doesn't see (`"bind" | "connect" => { ...;
+# stdcall(3`), and the stdcall imports it doesn't have (the game calls
+# them as they are): their arguments, from their declarations
+# (WINAPI/APIENTRY).
+WIN_ARGS = {
+    'bind': 3, 'connect': 3, 'getsockname': 3, 'getpeername': 3, 'recv': 4, 'recvfrom': 6, 'select': 5,
+    'send': 4, 'sendto': 6, 'setsockopt': 5, 'getsockopt': 5, 'ioctlsocket': 3,
+    'ImageList_Create': 5, 'ImageList_Destroy': 1, 'ImageList_DragMove': 2, 'ImageList_EndDrag': 0,
+    'ImageList_GetImageCount': 1, 'ImageList_Replace': 4, 'InitCommonControlsEx': 1, '_TrackMouseEvent': 1,
+    'GetSaveFileNameA': 1, 'CreateDIBitmap': 6, 'CreateFontA': 14, 'CreateRectRgnIndirect': 1,
+    'GetBkColor': 1, 'SetBkColor': 2, 'CompareFileTime': 2, 'CreateProcessA': 10, 'GetDateFormatA': 6,
+    'GlobalLock': 1, 'LoadLibraryA': 1, 'OpenMutexA': 3, 'ResetEvent': 1, 'SetEvent': 1, 'SetFileTime': 4,
+    'SuspendThread': 1, 'CoCreateInstance': 5, 'CoInitialize': 1, 'CoUninitialize': 0,
+    'glClearColor': 4, 'glDeleteTextures': 2, 'glDepthFunc': 1, 'glDepthMask': 1, 'glDisable': 1,
+    'glDisableClientState': 1, 'glDrawElements': 4, 'glEnableClientState': 1, 'glFogi': 2,
+    'glGenTextures': 2, 'glGetString': 1, 'glLightModelfv': 2, 'glLightfv': 3, 'glMatrixMode': 1,
+    'glReadBuffer': 1, 'glTexCoordPointer': 4, 'glVertexPointer': 4, 'glViewport': 4, 'wglMakeCurrent': 2,
+    'DragQueryFileA': 4, 'FindExecutableA': 3, 'SHGetMalloc': 1, 'ChangeDisplaySettingsExA': 5,
+    'ClientToScreen': 2, 'CreateMenu': 0, 'DeleteMenu': 3, 'DestroyAcceleratorTable': 1, 'DestroyMenu': 1,
+    'GetClassLongA': 2, 'GetMenu': 1, 'GetMenuItemCount': 1, 'GetMenuItemInfoA': 4, 'GetPropA': 2,
+    'GetScrollInfo': 3, 'GetSysColor': 1, 'GetWindowInfo': 2, 'GetWindowTextLengthA': 1,
+    'InsertMenuItemA': 4, 'InvalidateRect': 3, 'MapWindowPoints': 4, 'MessageBeep': 1, 'OpenClipboard': 1,
+    'RegisterClassA': 1, 'RegisterClassExA': 1, 'RemovePropA': 2, 'ScreenToClient': 2, 'SetClassLongA': 3,
+    'SetMenuItemInfoA': 4, 'SetParent': 2, 'SetPropA': 3, 'SetScrollInfo': 4, 'SetWindowPlacement': 2,
+    'TrackPopupMenu': 7, 'TranslateAcceleratorA': 3, 'WindowFromPoint': 2, 'InternetCanonicalizeUrlA': 4,
+}
+
+
 def import_pops(slot):
     dll, nm = IMPORTS.get(slot, ('', ''))
+    if dll == 'wsock32.dll' and nm.startswith('#'):
+        nm = WSOCK.get(int(nm[1:]), nm)
+    if dll == 'mss32.dll' and re.search(r'@\d+$', nm):
+        # stdcall's decoration: the bytes it pops.
+        return int(nm.rsplit('@', 1)[1])
+    if nm not in WIN and nm in WIN_ARGS:
+        return 4 * WIN_ARGS[nm]
     if dll == 'storm.dll' and nm.startswith('#'):
         o = int(nm[1:])
         if o in STORM:
@@ -283,6 +320,19 @@ def extent_far(t):
             return order[x] - t
         x += 1
     return e - t
+
+
+def vthunk(t):
+    """T only a virtual call: `mov eax, [ecx]; [mov r, [eax+o];] jmp r`
+    or `jmp [eax+o]`."""
+    i = bisect.bisect_left(order, t)
+    x = [lines[order[i + j]].split('#')[0].strip() for j in range(3) if i + j < len(order)]
+    if len(x) < 2 or not re.match(r'movl\s+\(%ecx\), %eax$', x[0]):
+        return False
+    if re.match(r'jmpl\s+\*(0x[0-9a-f]+)?\(%eax\)$', x[1]):
+        return True
+    m = re.match(r'movl\s+(0x[0-9a-f]+)?\(%eax\), %(e[a-d]x)$', x[1])
+    return bool(m) and len(x) > 2 and x[2] == 'jmpl\t*%' + m.group(2)
 
 
 def pops(t, depth=0):
@@ -605,6 +655,35 @@ def step(at, b, k, st, nargs, size):
             # changed.
             st.lim = st.lim[:3] + (k + ln,)
         return ops, [(k + ln, st)], ln, None
+
+    def method(op, ln):
+        """A method's call: all the pushes (or an `add esp` after)."""
+        under(st, None)
+        n = st.pushed
+        pop = 4 * n
+        if b[k + ln:k + ln + 2] == b'\x83\xC4':
+            if b[k + ln + 2] != 4 * n:
+                raise No
+            ln += 3
+            pop = 0
+        elif n and n < KEEP and (REG_KEEP or later_takes(at, b, k + ln, n)):
+            # A method given the words pushed and leaving them (it reads
+            # none, or as cdecl): a later call pops them (`push p; call
+            # [vt+o]; mov ecx, eax; call f`).
+            ops.append(('Esp', 4 * (st.depth - n)))
+            ops.append(op + (n | KEEP, 0))
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln, None)
+        ops.append(('Esp', 4 * (st.depth - n)))
+        ops.append(op + (n, pop))
+        st.depth -= n
+        st.pushed = 0
+        wrote(0)
+        wrote(1)
+        wrote(2)
+        return go(ln, None)
 
     def esp_at(j):
         """[esp+d] at ModRM b[j]: ((4 local / 5 argument, y), its length
@@ -1623,6 +1702,10 @@ def step(at, b, k, st, nargs, size):
         if t == at:
             raise No('recursion')  # the check's stand-in would be its own start
         d0 = st.depth
+        if pops(t) is None and vthunk(t):
+            # A virtual call's thunk (`mov eax, [ecx]; jmp [eax+o]`): a
+            # method's call (all the pushes, as `call [vt+o]`).
+            return method(('Call', t), 5)
         n, pop, ln = take(st, pops(t), b, k + 5, t)
         ln += 5
         ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
@@ -1658,32 +1741,7 @@ def step(at, b, k, st, nargs, size):
                 raise No
             else:
                 op, ln = ('CallMem', src[1], src[2]), 1 + l2
-        under(st, None)
-        n = st.pushed
-        pop = 4 * n
-        if b[k + ln:k + ln + 2] == b'\x83\xC4':
-            if b[k + ln + 2] != 4 * n:
-                raise No
-            ln += 3
-            pop = 0
-        elif n and n < KEEP and (REG_KEEP or later_takes(at, b, k + ln, n)):
-            # A method given the words pushed and leaving them (it reads
-            # none, or as cdecl): a later call pops them (`push p; call
-            # [vt+o]; mov ecx, eax; call f`).
-            ops.append(('Esp', 4 * (st.depth - n)))
-            ops.append(op + (n | KEEP, 0))
-            wrote(0)
-            wrote(1)
-            wrote(2)
-            return go(ln, None)
-        ops.append(('Esp', 4 * (st.depth - n)))
-        ops.append(op + (n, pop))
-        st.depth -= n
-        st.pushed = 0
-        wrote(0)
-        wrote(1)
-        wrote(2)
-        return go(ln, None)
+        return method(op, ln)
     # ret / ret n
     if o in (0xC3, 0xC2):
         if st.pushed or st.saved or st.frame or st.cookie:

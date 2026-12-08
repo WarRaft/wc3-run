@@ -1013,7 +1013,7 @@
 6f4e3610	3	233	open	3	Call_Chain
 6f05b170	2	344	open	0	Call_Chain
 6f05fbc0	8	86	open	4	Call_Chain
-6f2c42d0	2	344	open	0	
+6f2c42d0	2	344	open	0	Call_Chain
 6f0316d0	14	49	open	17	Call_Chain
 6f18a930	2	342	open	0	Call_Chain
 6f056d90	3	227	open	0	Call_Chain
@@ -1139,7 +1139,7 @@
 6f0bcdf0	14	31	open	0	Call_Chain
 6f3fff00	2	217	open	2	Call_Chain
 6f3468f0	4	108	open	4	Call_Chain
-6f6d1820	3	144	open	5	
+6f6d1820	3	144	open	5	Call_Chain
 6f404730	5	86	open	5	Call_Chain
 6f0d7800	7	61	open	0	Call_Chain
 6f0fc120	3	142	open	3	Call_Chain
@@ -1414,7 +1414,7 @@
 6f25b2a0	3	80	open	14	
 6f3ed840	2	120	open	12	Call_Chain
 6f5731c0	2	120	open	2	Call_Chain
-6f6d0930	3	80	open	5	
+6f6d0930	3	80	open	5	Call_Chain
 6f0c81e0	2	119	open	0	Call_Chain
 6f1424b0	2	119	open	0	Call_Chain
 6f1fb1f0	2	119	open	0	Call_Chain
@@ -1883,8 +1883,8 @@
 6f34f630	2	63	open	5	Call_Chain
 6f3cbf20	3	42	open	0	TimerDialogSetSpeed,TimerDialogSetRealTimeRemaining,MultiboardSetItemsWidth
 6f5542a0	3	42	open	3	Call_Chain
-6f607d60	2	63	open	5	
-6f607fe0	2	63	open	4	
+6f607d60	2	63	open	5	Call_Chain
+6f607fe0	2	63	open	4	Call_Chain
 6f653950	6	21	open	0	Call_Chain
 6f687600	2	63	open	2	Call_Chain
 6f7ea668	9	14	open	0	Unwind_Funclet
@@ -2110,7 +2110,7 @@
 6f0de2f0	2	48	open	0	Call_Chain
 6f0f7040	3	32	open	0	Call_Chain
 6f141e60	3	32	open	0	Call_Chain
-6f25bd60	3	32	open	5	
+6f25bd60	3	32	open	5	Call_Chain
 6f263820	3	32	open	3	Call_Chain
 6f30f750	8	12	open	8	Call_Chain
 6f3b3b30	3	32	open	0	EnableDragSelect,EnablePreSelect,EnableSelect
@@ -2272,7 +2272,7 @@
 6f3e0570	2	37	open	0	Call_Chain
 6f52ef90	2	37	open	5	Call_Chain
 6f554650	2	37	open	2	Call_Chain
-6f6da650	2	37	open	0	
+6f6da650	2	37	open	0	Call_Chain
 6f07e510	2	36	open	0	Call_Chain
 6f0aeb80	4	18	open	0	Call_Chain
 6f3c1370	2	36	open	0	TimerStart,CameraSetupSetField
@@ -2435,7 +2435,7 @@
 6f55f4c0	2	27	open	0	Call_Chain
 6f5d91e0	2	27	open	2	Call_Chain
 6f650220	2	27	open	3	
-6f6bec90	2	27	open	2	
+6f6bec90	2	27	open	2	Call_Chain
 6f6c4ef0	2	27	open	7	Call_Chain
 6f6f1290	2	27	open	4	Call_Chain
 6f6f1690	2	27	open	2	Call_Chain
@@ -2725,10 +2725,10 @@
 6f3b3e80	2	13	open	0	EnableWeatherEffect,TerrainDeformStop
 6f4c34b0	2	13	open	13	Call_Chain
 6f574400	2	13	open	2	Call_Chain
-6f6b7f10	2	13	open	10	
+6f6b7f10	2	13	open	10	Call_Chain
 6f6d8ac0	2	13	open	12	Call_Chain
 6f6e3ec0	2	13	open	0	Call_Chain
-6f005db0	2	12	open	16	
+6f005db0	2	12	open	16	Call_Chain
 6f071560	2	12	open	4	Call_Chain
 6f09bd30	2	12	open	0	Call_Chain
 6f0d4ff0	2	12	open	25	Call_Chain
@@ -2786,7 +2786,7 @@
 6f338960	2	10	open	4	Call_Chain
 6f455dd0	2	10	open	0	
 6f6b9820	2	10	open	0	Call_Chain
-6f6d8520	2	10	open	36	
+6f6d8520	2	10	open	36	Call_Chain
 6f650760	2	9	open	16	Call_Chain
 6f6ce050	2	9	open	5	Call_Chain
 6f02e220	2	8	open	2	Call_Chain
