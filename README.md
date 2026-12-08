@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1089 JASS natives, and Call_Chain, 53518 other functions not taken by an
+1089 JASS natives, and Call_Chain, 53575 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1112,15 +1112,19 @@ later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
 together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
 an argument's word (its address in register 4); a global only in a section of the image (`mov edx, [0x10]` in code
 never run once had the check's saving of its globals read the host's
-0x10); 16 bits (the `66` prefix: `MovW`, `StoreW`, `StoreWImm`, `AluW`,
+0x10); `or r, -1` and `and r, 0` as constants (r not read); 16 bits (the `66` prefix: `MovW`, `StoreW`, `StoreWImm`, `AluW`,
 `CmpW`, `TestW`, the flags 16 bits wide; memory read through a register,
 a local's or an argument's address in register 4, a global read only);
 `[esp + r*s + d]`, a local array (or the arguments) indexed (its start
 into register 4, then `Scaled`); `movzx` of an argument's byte or word;
 `mov eax, n; call __alloca_probe` first as the locals (`Frame(n)`, up
 to 0x3000: the check fills 0x4000 below; EAX not known after); a
-method leaving its pushes for the call right after it (`[mov ecx, eax;]
-call T`, T popping some of them) chosen for that call alone (the try
+method leaving its pushes for a call after it (movs and pushes
+between, `mov ecx, eax` either encoding; then `call T`, T popping those
+and every word pushed before the method, exactly: T popping fewer may
+be a method taking its own and T words pushed earlier, and the check
+can't tell, its methods' stub popping as ours says; one such made the
+replay call 0) chosen for that call alone (the try
 giving every method of the function that broke the others); `jmp [g]` of a pointer in a global (`TailGlobal`, the check's object
 there) and `jmp [slot]` of an import (`TailImport`, popping as the
 import does; not a function that is only that, an import's thunk: the
@@ -1273,9 +1277,9 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1380 | 55 |
 | `pure-tree` | 5121 | 4817 | 304 |
 | `tree` | 1591 | 1383 | 208 |
-| `runtime-tree` | 9850 | 9127 | 723 |
-| `open` | 44748 | 40173 | 4575 |
-| all | 72247 | 65968 | 6279 |
+| `runtime-tree` | 9850 | 9128 | 722 |
+| `open` | 44748 | 40229 | 4519 |
+| all | 72247 | 66025 | 6222 |
 | JASS natives (`natives.tsv`) | 1291 | 1173 | 118 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1285,7 +1289,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2182 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2195 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |

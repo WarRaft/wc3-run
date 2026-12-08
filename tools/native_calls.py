@@ -469,17 +469,54 @@ def under(st, p, t=None):
         raise No('a call over the locals')
 
 
+def modrm_len(b, j):
+    """The length of the ModRM at b[j] with its SIB and displacement."""
+    mm = b[j]
+    md, rm = mm >> 6, mm & 7
+    if md == 3:
+        return 1
+    ln = 1
+    if rm == 4:
+        ln += 1
+        if md == 0 and b[j + 1] & 7 == 5:
+            return ln + 4
+    elif md == 0 and rm == 5:
+        return ln + 4
+    return ln + {0: 0, 1: 1, 2: 4}[md]
+
+
 def later_takes(at, b, j, n):
     """After a method's call (b[j] the instruction after it): `[mov ecx,
-    eax;] call T` with T popping more than none of the n pushed: the n are
-    T's, the method's none."""
-    if b[j:j + 2] == b'\x8B\xC8':
+    eax;] call T` with T popping all the n pushed before: the n are T's,
+    the method's none."""
+    # Only `[mov ecx, eax;] call T` right after it: with movs and pushes
+    # between, a site (+0x61aa0) the check passed made the replay call 0.
+    m = 0
+    if b[j:j + 2] in (b'\x8B\xC8', b'\x89\xC1'):
         j += 2
-    if j + 5 > len(b) or b[j] != 0xE8:
-        return False
-    t = (at + j + 5 + s32(b, j + 1)) & 0xFFFFFFFF
-    p = pops(t) if t in fn else None
-    return p is not None and 0 < p and p % 4 == 0 and p // 4 <= n
+    for _ in range(1):
+        if j + 2 > len(b):
+            return False
+        o = b[j]
+        if o in (0x8B, 0x89) and (b[j + 1] >> 3) & 7 != 4 and not (o == 0x89 and b[j + 1] >> 6 == 3 and b[j + 1] & 7 == 4):
+            j += 1 + modrm_len(b, j + 1)
+        elif 0x50 <= o <= 0x57 and o != 0x54:
+            j, m = j + 1, m + 1
+        elif o == 0x6A:
+            j, m = j + 2, m + 1
+        elif o == 0x68:
+            j, m = j + 5, m + 1
+        elif o == 0xE8:
+            t = (at + j + 5 + s32(b, j + 1)) & 0xFFFFFFFF
+            p = pops(t) if t in fn else None
+            # All of them: a method taking some of its own, T the rest
+            # (pushed before it: `push a; push b; call [m]; push eax; call
+            # T`) has T pop fewer. The check can't tell (the methods' stub
+            # pops as ours says): a T popping fewer made the game call 0.
+            return p is not None and p == 4 * (m + n)
+        else:
+            return False
+    return False
 
 
 def take(st, p, b, j, t=None):
@@ -931,6 +968,12 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Test', 0, m & 7, 0, 0, m & 7, 0))
         wrote(m & 7)
         return go(2, 'logic')
+    # or r, -1 / and r, 0: -1 / 0 whatever r held (flags: logic's)
+    if o == 0x83 and m >> 6 == 3 and m & 7 in REGS and (((m >> 3) & 7, b[k + 2]) in ((1, 0xFF), (4, 0))):
+        ops.append(('Imm', m & 7, 0xFFFFFFFF if b[k + 2] else 0))
+        ops.append(('Test', 0, m & 7, 0, 0, m & 7, 0))
+        wrote(m & 7)
+        return go(3, 'logic')
     # ALU r, r/m (03 add, 0B or, 23 and, 2B sub, 33 xor) and r/m, r (01, 09, 21, 29, 31)
     alu = {0x01: 0, 0x03: 0, 0x09: 1, 0x0B: 1, 0x21: 4, 0x23: 4, 0x29: 5, 0x2B: 5, 0x31: 6, 0x33: 6}
     if o in alu and (m >> 3) & 7 in REGS:
