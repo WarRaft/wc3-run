@@ -401,7 +401,7 @@
 6f3b5290	open	-	-	30	native,replaced	PreloadGenStart	KERNEL32!GetTickCount,Storm#295
 6f3b52b0	open	-	-	22	native,replaced	PreloadGenClear	Storm#295,indirect
 6f3b52d0	open	-	-	36	native,replaced	PreloadGenEnd	KERNEL32!GetTickCount,Storm#541,Storm#542,Storm#543
-6f3b5310	open	-	-	258	native	Preloader	Storm#280,Storm#279,indirect,KERNEL32!WaitForSingleObject
+6f3b5310	open	-	-	258	native,replaced	Preloader	Storm#280,Storm#279,indirect,KERNEL32!WaitForSingleObject
 6f3b7f60	open	-	-	402	native,replaced	IsUnitIdType	indirect
 6f3b81b0	open	-	-	243	native,replaced	SetTerrainFogEx	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b8580	open	-	-	43	native	SetWaterBaseColor	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
@@ -1268,7 +1268,7 @@
 6f3d2ae0	open	-	-	89	native,replaced	GetUnitLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2b40	open	-	-	114	native,replaced	GetUnitRallyPoint	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3d2bc0	open	-	-	243	native,replaced	DialogCreate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d2cc0	open	-	-	299	native	InitGameCache	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
+6f3d2cc0	open	-	-	299	native,replaced	InitGameCache	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa
 6f3d2df0	open	-	-	217	native,replaced	InitHashtable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2ed0	open	-	-	232	native,replaced	CreateUnitPool	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d2fc0	open	-	-	232	native,replaced	CreateItemPool	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue

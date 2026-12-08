@@ -81,6 +81,10 @@ pub enum Op {
     /// 11, sar 12, inc 13, dec 14, neg 15, not 16, imul 17, `sbb r, r` 18
     /// (the flags of the result; `not` none; `imul`'s not known).
     Alu(u32, u32, u32, u32, u32),
+    /// `op r8, operand` of AL, CL, DL, BL (add 0, or 1, and 4, sub 5, xor
+    /// 6, neg 15, not 16; an operand's byte: k 3 the byte at [x+y]), the
+    /// rest of the register kept
+    AluB(u32, u32, u32, u32, u32),
     /// `op dword [s+o], c` (add 0, or 1, and 4, sub 5, xor 6).
     AluMem(u32, u32, u32, u32),
     /// `cmp a, b` (two operands)
@@ -452,6 +456,17 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     fl = Flags { a: 0, b: a, res, by: By::Sub, byte: false, word: false };
                 } else if kind != 16 {
                     fl = Flags { a, b, res, by: by(kind), byte: false, word: false };
+                }
+            }
+            Op::AluB(kind, d, k, x, y) => {
+                let a = r[d as usize] & 0xFF;
+                let b = val(&r, k, x, y) & 0xFF;
+                let res = alu(kind, a, b) & 0xFF;
+                r[d as usize] = r[d as usize] & !0xFF | res;
+                if kind == 15 {
+                    fl = Flags { a: 0, b: a, res, by: By::Sub, byte: true, word: false };
+                } else if kind != 16 {
+                    fl = Flags { a, b, res, by: by(kind), byte: true, word: false };
                 }
             }
             Op::AluMem(kind, s, o, c) => {
@@ -865,7 +880,7 @@ fn derefs(op: Op) -> u32 {
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
-        Op::Alu(_, _, k, x, _) | Op::PushVal(k, x, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
+        Op::Alu(_, _, k, x, _) | Op::AluB(_, _, k, x, _) | Op::PushVal(k, x, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
         Op::AluMemReg(_, s, ..) => 1 << s,
         Op::Movs(..) => 1 << 6 | 1 << 7,
         Op::Stos(..) => 1 << 7,
@@ -877,7 +892,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }

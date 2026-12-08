@@ -826,10 +826,11 @@ def step(at, b, k, st, nargs, size):
         (kind, x, y), ln = mem_at(k + 1)
         if o == 0x88 and r not in (0, 1, 2, 3):
             raise No
-        if o == 0x88 and kind == 4:
-            # A byte of a local: its address in register 4 (a global's
-            # not: the check finds the globals written by their ops).
-            ops.append(('Local', 4, y))
+        if o == 0x88 and kind in (4, 5):
+            # A byte of a local or an argument: its address in register 4
+            # (a global's not: the check finds the globals written by
+            # their ops).
+            ops.append(('Local', 4, y) if kind == 4 else ('ArgAddr', 4, y))
             kind, x, y = 2, 4, 0
         if o == 0x88 and kind != 2:
             raise No
@@ -1002,6 +1003,12 @@ def step(at, b, k, st, nargs, size):
             ln = 1
         return go(1 + ln, alu_flags(kind))
     # cmp r8, imm (al..bl)
+    # op r8, c (80 /n) of AL, CL, DL, BL
+    if o == 0x80 and m >> 6 == 3 and (m >> 3) & 7 in (0, 1, 4, 5, 6) and m & 7 in (0, 1, 2, 3):
+        need(m & 7)
+        sub = (m >> 3) & 7
+        ops.append(('AluB', sub, m & 7, 1, b[k + 2], 0))
+        return go(3, alu_flags(sub))
     if o == 0x80 and m >> 6 == 3 and (m >> 3) & 7 == 7 and m & 7 in (0, 1, 2, 3):
         need(m & 7)
         ops.append(('CmpB', 0, m & 7, 0, 1, b[k + 2], 0))
@@ -1055,9 +1062,10 @@ def step(at, b, k, st, nargs, size):
             wrote(r)
             return go(ln, alu_flags(sub))
         dst, ln = mem_at(k + 1)
-        if o == 0x80 and sub == 7 and dst[0] in (4, 6):
-            # cmp of a local's or a global's byte: its address in register 4.
-            ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('Imm', 4, dst[1]))
+        if o == 0x80 and sub == 7 and dst[0] in (4, 5, 6):
+            # cmp of a local's, an argument's or a global's byte: its
+            # address in register 4.
+            ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]) if dst[0] == 5 else ('Imm', 4, dst[1]))
             dst = (2, 4, 0)
         if o == 0x80:
             if dst[0] != 2:
@@ -1093,6 +1101,59 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', sub, 0, 1, u32(b, k + 1), 0))
         wrote(0)
         return go(5, alu_flags(sub))
+    # Bytes of AL, CL, DL, BL: op r8, r/m8 (02 add, 0A or, 22 and, 2A
+    # sub, 32 xor; 3A cmp) and r/m8, r8 with a register (00, 08, 20, 28,
+    # 30; 38 cmp), op al, c (04, 0C, 24, 2C, 34), op r8, c (80 /n), neg
+    # and not r8 (F6 /3, /2): `AluB`, the rest of the register kept.
+    B8 = {0x00: 0, 0x02: 0, 0x08: 1, 0x0A: 1, 0x20: 4, 0x22: 4, 0x28: 5, 0x2A: 5, 0x30: 6, 0x32: 6}
+    if o in B8 or o in (0x38, 0x3A):
+        r = (m >> 3) & 7
+        if r not in (0, 1, 2, 3):
+            raise No
+        if o & 2 or m >> 6 == 3:
+            if o & 2:
+                d = r
+                if m >> 6 == 3:
+                    if m & 7 not in (0, 1, 2, 3):
+                        raise No
+                    need(m & 7)
+                    src, ln = (0, m & 7, 0), 1
+                else:
+                    src, ln = operand(k + 1, True)
+            else:
+                d = m & 7
+                if d not in (0, 1, 2, 3):
+                    raise No
+                src, ln = (0, r, 0), 1
+            need(d)
+            if o in (0x38, 0x3A):
+                ops.append(('CmpB', 0, d, 0) + src if o == 0x3A else ('CmpB', 0, d, 0) + src)
+                return go(1 + ln, 'cmp')
+            if o in (0x30, 0x32) and src == (0, d, 0):
+                ops.append(('AluB', 6, d, 0, d, 0))
+                return go(1 + ln, 'logic')
+            need(d)
+            ops.append(('AluB', B8[o], d) + src)
+            return go(1 + ln, alu_flags(B8[o]))
+        if o == 0x38 and m >> 6 != 3:
+            # cmp m8, r8
+            need(r)
+            src, ln = operand(k + 1, True)
+            ops.append(('CmpB',) + src + (0, r, 0))
+            return go(1 + ln, 'cmp')
+        raise No
+    if o in (0x04, 0x0C, 0x24, 0x2C, 0x34):
+        need(0)
+        sub = o >> 3
+        ops.append(('AluB', sub, 0, 1, b[k + 1], 0))
+        return go(2, alu_flags(sub))
+    if o == 0xF6 and m >> 6 == 3 and (m >> 3) & 7 in (2, 3) and m & 7 in (0, 1, 2, 3):
+        need(m & 7)
+        if (m >> 3) & 7 == 3:
+            ops.append(('AluB', 15, m & 7, 0, 0, 0))
+            return go(2, 'cmp')
+        ops.append(('AluB', 16, m & 7, 0, 0, 0))
+        return go(2)
     if o == 0x3C:
         need(0)
         ops.append(('CmpB', 0, 0, 0, 1, b[k + 1], 0))
