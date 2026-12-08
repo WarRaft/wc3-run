@@ -1715,7 +1715,7 @@
 6f3cbb20	2	78	open	0	DestroyQuest,DestroyDefeatCondition
 6f4c1e20	2	78	open	214	Call_Chain
 6f4e8160	6	26	open	6	
-6f57c980	2	78	open	5	
+6f57c980	2	78	open	5	Call_Chain
 6f585640	2	78	open	0	Call_Chain
 6f6d8a70	2	78	open	12	
 6f767ca0	3	52	open	18	Call_Chain

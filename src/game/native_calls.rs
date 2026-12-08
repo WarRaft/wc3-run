@@ -85,6 +85,10 @@ pub enum Op {
     /// 6, neg 15, not 16; an operand's byte: k 3 the byte at [x+y]), the
     /// rest of the register kept
     AluB(u32, u32, u32, u32, u32),
+    /// `op dword [g], c` of a global (add 0, or 1, and 4, sub 5, xor 6)
+    AluGlobal(u32, u32, u32),
+    /// `mul r` / `imul r` (signed 1): EDX:EAX EAX times r
+    Mul(u32, u32),
     /// `op dword [s+o], c` (add 0, or 1, and 4, sub 5, xor 6).
     AluMem(u32, u32, u32, u32),
     /// `cmp a, b` (two operands)
@@ -468,6 +472,17 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 } else if kind != 16 {
                     fl = Flags { a, b, res, by: by(kind), byte: true, word: false };
                 }
+            }
+            Op::AluGlobal(kind, g, c) => {
+                let a = rd(g);
+                let res = alu(kind, a, c);
+                wr(g, res);
+                fl = Flags { a, b: c, res, by: by(kind), byte: false, word: false };
+            }
+            Op::Mul(signed, s) => {
+                let p = if signed != 0 { (r[0] as i32 as i64).wrapping_mul(r[s as usize] as i32 as i64) as u64 } else { r[0] as u64 * r[s as usize] as u64 };
+                r[0] = p as u32;
+                r[2] = (p >> 32) as u32;
             }
             Op::AluMem(kind, s, o, c) => {
                 let at = r[s as usize].wrapping_add(o);
@@ -923,7 +938,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
                 }
             }
             Op::Move(d, s) => holds = holds & !(1 << d) | (holds >> s & 1) << d,
-            Op::Div(..) => holds &= !0b101,
+            Op::Div(..) | Op::Mul(..) => holds &= !0b101,
             Op::Cdq => holds &= !0b100,
             Op::Movs(..) | Op::Stos(..) => holds &= !(1 << 1 | 1 << 6 | 1 << 7),
             Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..) => holds &= !0b111,
@@ -952,7 +967,7 @@ fn answer() -> u32 {
 /// The global an op reads or writes.
 fn global(op: Op) -> Option<u32> {
     match op {
-        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) | Op::TailGlobal(g) => Some(g),
+        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) | Op::TailGlobal(g) | Op::AluGlobal(_, g, _) => Some(g),
         Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),

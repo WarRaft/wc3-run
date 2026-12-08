@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1097 JASS natives, and Call_Chain, 54161 other functions not taken by an
+1100 JASS natives, and Call_Chain, 54343 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1113,7 +1113,8 @@ later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
 together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
 an argument's word (its address in register 4); a global only in a section of the image (`mov edx, [0x10]` in code
 never run once had the check's saving of its globals read the host's
-0x10); byte ops of AL, CL, DL, BL (`AluB`: `op r8, r/m8`, `op r/m8, r8` of
+0x10); `mul r` and `imul r` (`Mul`: EDX:EAX, flags not known after); `op
+[g], c` of a global (`AluGlobal`, the check's object there); byte ops of AL, CL, DL, BL (`AluB`: `op r8, r/m8`, `op r/m8, r8` of
 registers, `op al, c`, `op r8, c`, `neg`, `not`; `cmp` of bytes both
 ways; the rest of the register kept, the flags 8 bits wide); a byte
 stored to or compared in an argument too; a `ret` with EAX not known (`EaxUndef`: the cookie's `xor eax, esp`
@@ -1279,13 +1280,13 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9145 | 357 |
-| `leaf` | 1435 | 1381 | 54 |
-| `pure-tree` | 5121 | 4840 | 281 |
-| `tree` | 1591 | 1394 | 197 |
-| `runtime-tree` | 9850 | 9147 | 703 |
-| `open` | 44748 | 40710 | 4038 |
-| all | 72247 | 66617 | 5630 |
+| `pure-leaf` | 9502 | 9157 | 345 |
+| `leaf` | 1435 | 1382 | 53 |
+| `pure-tree` | 5121 | 4848 | 273 |
+| `tree` | 1591 | 1408 | 183 |
+| `runtime-tree` | 9850 | 9149 | 701 |
+| `open` | 44748 | 40848 | 3900 |
+| all | 72247 | 66792 | 5455 |
 | JASS natives (`natives.tsv`) | 1291 | 1181 | 110 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1295,7 +1296,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2249 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2270 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |

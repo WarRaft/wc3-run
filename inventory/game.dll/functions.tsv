@@ -852,7 +852,7 @@
 6f020c40	56	open	-	-	2	0	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f020c80	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #
 6f020ca0	8	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f020ca0x19	EXIT	add ecx,#;jmp #
-6f020d30	104	open	-	-	26	3	0	0	0	0	0			FUN_6f020d30	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f020d30	104	open	-	-	26	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f020de0	76	open	-	-	5	4	0	0	1	0	0		replaced	Call_Chain	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f0211b0	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f0211c0	6	leaf	0	0	3	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -1665,8 +1665,8 @@
 6f02d600	60	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f02c920x33		
 6f02d660	89	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f02d6c0	46	tree	2	128	1	1	0	0	0	0	0		replaced	Call_Chain				
-6f02d730	41	tree	2	128	2	1	0	0	0	0	0			FUN_6f02d730				
-6f02d760	41	tree	2	128	3	1	0	0	0	0	0			FUN_6f02d760				
+6f02d730	41	tree	2	128	2	1	0	0	0	0	0		replaced	Call_Chain				
+6f02d760	41	tree	2	128	3	1	0	0	0	0	0		replaced	Call_Chain				
 6f02d790	29	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f02d7d0	44	open	-	-	4	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f02d800	44	open	-	-	5	1	0	0	0	0	0		replaced	Call_Chain	indirect			
@@ -2479,7 +2479,7 @@
 6f0447c0	37	open	-	-	1	1	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f0447f0	42	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f044820	26	open	-	-	3	2	0	0	0	0	0		replaced	Call_Chain	indirect	6f044820x2	EXIT	
-6f044840	315	open	-	-	3	13	0	0	1	0	0			FUN_6f044840	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
+6f044840	315	open	-	-	3	13	0	0	1	0	0		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f044980	128	open	-	-	2	7	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f044a00	79	open	-	-	5	3	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f044a50	278	open	-	-	0	5	0	5	1	0	0			FUN_6f044a50	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
@@ -2493,7 +2493,7 @@
 6f044fb0	45	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f044fe0	230	open	-	-	4	9	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f0450d0	55	open	-	-	0	2	0	1	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
-6f045110	404	open	-	-	2	8	0	5	1	0	0			FUN_6f045110	indirect			
+6f045110	404	open	-	-	2	8	0	5	1	0	0		replaced	Call_Chain	indirect			
 6f0452b0	11	tree	2	196	2	1	0	0	0	0	0		replaced	Call_Chain			EXIT	add ecx,#;jmp #
 6f0452c0	215	open	-	-	1	2	0	5	1	0	0		replaced	Call_Chain	indirect			
 6f0453a0	28	open	-	-	2	0	0	1	0	0	0		replaced	Call_Chain	indirect			
@@ -2527,7 +2527,7 @@
 6f046db0	172	open	-	-	1	4	0	1	2	1	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
 6f046e60	72	tree	2	39	2	2	0	0	1	0	0			FUN_6f046e60				
 6f046eb0	113	open	-	-	1	4	0	2	1	0	0		replaced	Call_Chain	indirect			
-6f046f30	169	open	-	-	2	3	0	2	1	0	0			FUN_6f046f30	indirect			
+6f046f30	169	open	-	-	2	3	0	2	1	0	0		replaced	Call_Chain	indirect			
 6f047010	180	open	-	-	3	5	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f0470d0	100	open	-	-	3	5	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f047140	165	open	-	-	1	2	0	2	2	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -2584,7 +2584,7 @@
 6f0497f0	142	open	-	-	0	4	0	1	0	0	0			FUN_6f0497f0	indirect			
 6f049880	5	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	
 6f049890	277	open	-	-	0	4	0	5	1	0	0		replaced	Call_Chain	indirect			
-6f0499b0	139	open	-	-	2	2	0	2	1	0	0			FUN_6f0499b0	indirect			
+6f0499b0	139	open	-	-	2	2	0	2	1	0	0		replaced	Call_Chain	indirect			
 6f049a40	199	open	-	-	3	7	0	3	2	0	4		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
 6f049b10	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf		EXIT	
 6f049b20	13	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf	6f028240x4		mov eax,[esp+#];push eax;call #;ret #
@@ -2597,7 +2597,7 @@
 6f04a0c0	168	open	-	-	0	8	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f04a170	510	open	-	-	0	24	0	0	1	0	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f04a370	116	open	-	-	0	6	0	0	1	0	0		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
-6f04a3f0	136	open	-	-	0	3	0	0	1	0	0			FUN_6f04a3f0	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!strtol			
+6f04a3f0	136	open	-	-	0	3	0	0	1	0	0		replaced	Call_Chain	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!strtol			
 6f04a480	273	open	-	-	0	11	0	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f04a5a0	235	open	-	-	0	8	0	2	1	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f04a690	866	open	-	-	0	16	0	10	3	1	0		replaced	Call_Chain	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
@@ -2632,17 +2632,17 @@
 6f04bcd0	398	open	-	-	0	4	0	4	2	1	0		replaced	Call_Chain	indirect			
 6f04be60	272	open	-	-	0	7	0	3	1	0	4			FUN_6f04be60	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f04bf70	532	open	-	-	1	12	0	4	1	0	4			FUN_6f04bf70	indirect			
-6f04c190	272	open	-	-	0	5	0	1	1	0	4			FUN_6f04c190	indirect			
+6f04c190	272	open	-	-	0	5	0	1	1	0	4		replaced	Call_Chain	indirect			
 6f04c2a0	165	open	-	-	0	6	0	2	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!isdigit			
-6f04c350	633	open	-	-	0	16	0	0	3	0	29			FUN_6f04c350	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
+6f04c350	633	open	-	-	0	16	0	0	3	0	29		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
 6f04c5d0	109	open	-	-	0	4	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f04c640	172	open	-	-	0	6	0	0	1	0	0			FUN_6f04c640	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
+6f04c640	172	open	-	-	0	6	0	0	1	0	0		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f04c6f0	134	open	-	-	0	6	0	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f04c780	291	open	-	-	0	8	0	4	1	0	0		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f04c8b0	378	open	-	-	0	8	0	5	1	0	0			FUN_6f04c8b0	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f04ca40	320	open	-	-	0	14	0	2	1	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#575			
 6f04cb80	72	open	-	-	0	3	0	1	0	0	0		replaced	Call_Chain	indirect			
-6f04cbd0	134	open	-	-	2	5	0	0	0	0	0			FUN_6f04cbd0	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f04cbd0	134	open	-	-	2	5	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f04cc60	188	open	-	-	1	5	0	1	1	0	0		replaced	Call_Chain	indirect			
 6f04cd20	152	open	-	-	0	5	0	1	1	0	0		replaced	Call_Chain	indirect			
 6f04cdc0	300	open	-	-	0	9	0	2	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -2653,7 +2653,7 @@
 6f04d530	512	open	-	-	1	5	0	7	2	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f04d730	376	open	-	-	0	16	0	1	2	0	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f04d8b0	128	open	-	-	0	3	0	1	1	0	0		replaced	Call_Chain	indirect			
-6f04d9f0	117	open	-	-	2	3	0	0	0	0	0			FUN_6f04d9f0	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!strtol			
+6f04d9f0	117	open	-	-	2	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!strtol			
 6f04da80	86	open	-	-	0	6	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f04dae0	209	open	-	-	0	5	0	3	1	0	0			FUN_6f04dae0	indirect,Storm#504,Storm#575,MSVCR80!atol			
 6f04dbc0	117	open	-	-	0	3	0	1	1	0	0		replaced	Call_Chain	indirect			
@@ -9707,11 +9707,11 @@
 6f0ed960	67	open	-	-	0	2	0	1	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
 6f0ed9b0	64	open	-	-	0	4	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252		EXIT	
 6f0ed9f0	115	open	-	-	4	5	0	1	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f0eda70	237	open	-	-	1	9	0	0	0	0	0			FUN_6f0eda70	indirect,MSVCR80!atol,Storm#574,Storm#252			
+6f0eda70	237	open	-	-	1	9	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f0edb60	145	open	-	-	0	4	0	3	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f0edc00	736	open	-	-	0	20	0	7	2	1	8			FUN_6f0edc00	indirect			
 6f0edee0	102	open	-	-	0	2	0	1	1	0	0		replaced	Call_Chain	indirect			
-6f0edf50	153	tree	8	422	0	5	0	0	1	0	0			FUN_6f0edf50				
+6f0edf50	153	tree	8	422	0	5	0	0	1	0	0		replaced	Call_Chain				
 6f0edff0	388	open	-	-	2	5	0	5	2	1	0		replaced	Call_Chain	indirect			
 6f0ee180	84	open	-	-	0	2	0	1	0	0	0		replaced	Call_Chain	indirect	6f0d94b0x2		
 6f0ee1e0	110	open	-	-	0	3	0	2	1	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
@@ -15252,7 +15252,7 @@
 6f174f60	74	open	-	-	1	5	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!atol			
 6f174fb0	219	open	-	-	0	6	0	3	3	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f175090	265	open	-	-	0	4	0	5	1	0	0		replaced	Call_Chain	indirect			
-6f1751a0	221	open	-	-	0	7	0	0	1	0	0			FUN_6f1751a0	MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f1751a0	221	open	-	-	0	7	0	0	1	0	0		replaced	Call_Chain	MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f175280	77	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect			
 6f1752d0	23	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Frees_Fields		6f0071b0x195		
 6f175360	32	open	-	-	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores	indirect			
@@ -25268,7 +25268,7 @@
 6f266620	88	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect	6f003300x5		
 6f266680	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f266720	52	pure-leaf	0	0	4	0	0	0	0	0	10		replaced	Call_Chain				
-6f266760	153	pure-leaf	0	0	12	0	0	0	0	0	0			FUN_6f266760				
+6f266760	153	pure-leaf	0	0	12	0	0	0	0	0	0		replaced	Call_Chain				
 6f266820	39	open	-	-	0	1	0	1	0	0	0		replaced	Call_Chain	indirect	6f0a3920x2		
 6f266850	73	open	-	-	3	1	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f2668a0	48	open	-	-	0	2	0	1	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CItan,Storm#574,MSVCR80!strtol			
@@ -25505,7 +25505,7 @@
 6f26c410	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f26c440	263	open	-	-	0	1	0	6	5	0	0		replaced	Call_Chain	indirect			
 6f26c550	532	open	-	-	0	5	0	0	0	0	0		replaced	Call_Chain	Storm#553,MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f26cab0	20	pure-tree	2	204	0	2	0	0	0	0	0			FUN_6f26cab0			EXIT	
+6f26cab0	20	pure-tree	2	204	0	2	0	0	0	0	0		replaced	Call_Chain			EXIT	
 6f26cad0	185	open	-	-	1	5	1	0	0	0	13		replaced	Call_Chain	MSVCR80!_CIsqrt,MSVCR80!_CIcos,MSVCR80!_CIsin			
 6f26cb90	49	open	-	-	4	1	0	1	0	0	0		replaced	Call_Chain	indirect		EXIT	
 6f26cbd0	93	open	-	-	1	0	0	1	2	1	0		replaced	Call_Chain	indirect			
@@ -25625,7 +25625,7 @@
 6f26f970	93	open	-	-	2	0	0	1	2	1	0		replaced	Call_Chain	indirect			
 6f26f9e0	36	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	Call_Chain				
 6f26fa40	26	leaf	0	0	7	0	0	0	0	4	0		replaced	Call_Chain				
-6f26fa60	8	leaf	0	0	2	0	0	0	1	1	0			FUN_6f26fa60				add dword ptr [#],#;ret
+6f26fa60	8	leaf	0	0	2	0	0	0	1	1	0		replaced	Call_Chain				add dword ptr [#],#;ret
 6f26fa70	13	open	-	-	0	0	0	1	0	0	0		replaced	Call_Chain	indirect			mov eax,[ecx];mov edx,[eax+#];push #;call edx;ret
 6f26fa80	21	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
 6f26fae0	87	pure-leaf	0	0	1	0	0	0	0	0	2		replaced	Call_Chain				
@@ -26197,7 +26197,7 @@
 6f27a780	105	open	-	-	1	4	0	0	1	1	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
 6f27a7f0	82	open	-	-	8	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
 6f27a850	82	open	-	-	4	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
-6f27a8b0	146	open	-	-	3	6	0	0	2	1	0			FUN_6f27a8b0	indirect,KERNEL32!GetTickCount,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
+6f27a8b0	146	open	-	-	3	6	0	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
 6f27a950	1330	open	-	-	1	59	5	0	2	0	26		replaced	Call_Chain	Storm#288,Storm#503,indirect,Storm#279			
 6f27ae90	127	open	-	-	2	2	0	2	1	0	0		replaced	Call_Chain	indirect			
 6f27af20	51	open	-	-	1	1	0	1	0	0	0		replaced	Call_Chain	indirect			
@@ -26556,7 +26556,7 @@
 6f285200	177	open	-	-	1	2	0	1	2	1	0		replaced	Call_Chain	indirect			
 6f2852c0	10	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f2852c0x2		xor edx,edx;lea ecx,[edx+#];jmp #
 6f2852d0	79	open	-	-	2	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
-6f285320	42	open	-	-	8	3	0	0	0	0	0			FUN_6f285320	KERNEL32!GetLastError,KERNEL32!TlsGetValue		EXIT	
+6f285320	42	open	-	-	8	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue		EXIT	
 6f285350	115	open	-	-	14	5	0	0	1	0	0		replaced	Call_Chain	MSVCR80!_CIsqrt,MSVCR80!_CIcos,MSVCR80!_CIsin,KERNEL32!GetLastError			
 6f2853d0	103	open	-	-	35	4	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f285440	175	open	-	-	0	2	0	1	0	0	9		replaced	Call_Chain	indirect			
@@ -26954,7 +26954,7 @@
 6f28c510	78	open	-	-	0	2	0	2	0	0	0			FUN_6f28c510	indirect			
 6f28c560	488	open	-	-	1	5	1	5	2	1	0			FUN_6f28c560	indirect			
 6f28c750	214	runtime-tree	4	364	2	4	0	0	0	0	0		replaced	Call_Chain				
-6f28c830	95	runtime-tree	8	833	1	2	1	0	4	1	0	war3/source/unit/CUnit_Enum.cpp		FUN_6f28c830				
+6f28c830	95	runtime-tree	8	833	1	2	1	0	4	1	0	war3/source/unit/CUnit_Enum.cpp	replaced	Call_Chain				
 6f28c890	168	open	-	-	0	1	0	1	0	0	0	~war3/source/unit/CUnit_Enum.cpp		FUN_6f28c890	indirect			
 6f28c940	148	runtime-tree	7	760	1	3	1	0	4	1	0	war3/source/unit/CUnit_Enum.cpp	replaced	Call_Chain				
 6f28c9e0	104	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Frees_Deleting				
@@ -27443,7 +27443,7 @@
 6f29dff0	276	open	-	-	3	11	0	4	2	1	0		replaced	Call_Chain	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f29e110	111	open	-	-	1	5	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f29e190	177	open	-	-	1	6	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f29e280	742	open	-	-	8	13	0	2	7	0	12			FUN_6f29e280	indirect,MSVCR80!_CItan,Storm#574,MSVCR80!strtol			
+6f29e280	742	open	-	-	8	13	0	2	7	0	12		replaced	Call_Chain	indirect,MSVCR80!_CItan,Storm#574,MSVCR80!strtol			
 6f29e570	122	open	-	-	0	4	0	0	0	0	0			FUN_6f29e570	indirect			
 6f29e5f0	166	open	-	-	1	4	0	0	0	0	0			FUN_6f29e5f0	indirect			
 6f29e6a0	168	open	-	-	8	5	0	2	2	0	0		replaced	Call_Chain	indirect			
@@ -27759,8 +27759,8 @@
 6f2ae8c0	5	open	-	-	3	1	0	0	0	0	0	~CWidget.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f2ae8d0	55	open	-	-	1	1	0	1	0	0	0	~CWidget.cpp	replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
 6f2ae910	109	runtime-tree	2	182	2	2	0	0	1	0	0	~CWidget.cpp	replaced	Call_Chain				
-6f2ae980	92	runtime-tree	6	546	1	2	1	0	4	1	0	CWidget.cpp		FUN_6f2ae980				
-6f2ae9e0	819	open	-	-	18	13	0	0	3	1	0	~CWidget.cpp		FUN_6f2ae9e0	indirect			
+6f2ae980	92	runtime-tree	6	546	1	2	1	0	4	1	0	CWidget.cpp	replaced	Call_Chain				
+6f2ae9e0	819	open	-	-	18	13	0	0	3	1	0	~CWidget.cpp	replaced	Call_Chain	indirect			
 6f2aed50	145	runtime-tree	5	473	1	3	1	0	4	1	0	CWidget.cpp		FUN_6f2aed50			ENTRY	
 6f2aedf0	57	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Frees_Deleting				
 6f2aee50	20	open	-	-	0	1	0	0	0	0	0		replaced	Frees_Calling	indirect	6f0049b0x229		
@@ -28160,7 +28160,7 @@
 6f2ba790	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f2ba7c0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f2ba860	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
-6f2ba930	758	open	-	-	2	13	0	0	2	1	1			FUN_6f2ba930	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
+6f2ba930	758	open	-	-	2	13	0	0	2	1	1		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f2bac30	296	open	-	-	1	10	1	3	0	1	0			FUN_6f2bac30	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f2bad60	185	open	-	-	1	6	1	0	2	0	3		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f2bae20	92	pure-tree	7	833	2	3	0	0	0	0	0		replaced	Call_Chain				
@@ -28978,7 +28978,7 @@
 6f2dc0d0	3	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	DoAiScriptDebug				xor eax,eax;ret
 6f2dc0f0	37	open	-	-	0	1	0	0	1	1	0		native,replaced	CreepsOnMap	indirect			
 6f2dc150	3	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	GetEnemyPower				xor eax,eax;ret
-6f2dc160	51	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f2dc160			REGISTER	
+6f2dc160	51	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	
 6f2dc1f0	29	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f2dc210	1003	pure-tree	1	29	3	1	0	0	0	0	0		replaced	Call_Chain				
 6f2dc640	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -29368,7 +29368,7 @@
 6f2ecc60	297	open	-	-	1	6	0	3	1	0	4		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2ecd90	619	open	-	-	2	22	0	2	2	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2ed000	319	open	-	-	1	9	0	1	3	1	0		replaced	Call_Chain	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574			
-6f2ed140	428	open	-	-	1	7	0	1	3	1	0			FUN_6f2ed140	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574			
+6f2ed140	428	open	-	-	1	7	0	1	3	1	0		replaced	Call_Chain	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574			
 6f2ed2f0	392	open	-	-	1	8	0	4	2	1	0			FUN_6f2ed2f0	indirect,MSVCR80!_vsnprintf,MSVCR80!atol,Storm#574			
 6f2ed480	160	open	-	-	1	6	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2ed520	55	open	-	-	1	2	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -29833,7 +29833,7 @@
 6f302eb0	150	open	-	-	1	1	0	0	1	0	10		replaced	Call_Chain	indirect			
 6f302f50	117	open	-	-	1	1	0	0	0	0	25		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
 6f302fd0	151	open	-	-	0	3	0	0	0	0	26		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
-6f303070	535	open	-	-	6	1	0	0	0	0	114			FUN_6f303070	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574			
+6f303070	535	open	-	-	6	1	0	0	0	0	114		replaced	Call_Chain	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574			
 6f303290	187	open	-	-	1	3	0	0	0	0	13		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f303350	169	open	-	-	5	1	0	1	0	0	10		replaced	Call_Chain	indirect			
 6f303400	132	open	-	-	3	1	0	0	0	0	7		replaced	Call_Chain	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574			
@@ -29886,7 +29886,7 @@
 6f308c60	60	open	-	-	1	2	0	0	0	0	2		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f308ca0	48	open	-	-	2	1	0	0	0	0	2		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f308cd0	403	open	-	-	1	4	1	0	0	0	12			FUN_6f308cd0	MSVCR80!qsort,indirect,MSVCR80!atol,Storm#574			
-6f308e70	1400	open	-	-	0	15	0	2	1	0	22			FUN_6f308e70	indirect,MSVCR80!atol,Storm#574,Storm#252			
+6f308e70	1400	open	-	-	0	15	0	2	1	0	22		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f309410	314	open	-	-	0	4	0	1	0	0	20		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f309550	201	open	-	-	1	3	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f309620	101	open	-	-	1	2	0	0	2	1	0		replaced	Pool_New	MSVCR80!atol,indirect,MSVCR80!strtol,KERNEL32!GetLastError	6f051000x359		
@@ -29911,7 +29911,7 @@
 6f309fd0	35	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
 6f30a030	29	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
 6f30a050	63	runtime-tree	0	0	0	0	1	0	2	1	0		replaced	Call_Chain				
-6f30a090	177	open	-	-	1	5	0	0	10	2	4			FUN_6f30a090	indirect,MSS32!_AIL_enumerate_3D_providers@12,MSS32!_AIL_close_3D_listener@4,MSS32!_AIL_close_3D_provider@4			
+6f30a090	177	open	-	-	1	5	0	0	10	2	4		replaced	Call_Chain	indirect,MSS32!_AIL_enumerate_3D_providers@12,MSS32!_AIL_close_3D_listener@4,MSS32!_AIL_close_3D_provider@4			
 6f30a150	78	open	-	-	3	1	0	0	4	0	7			FUN_6f30a150	MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4,MSS32!_AIL_stream_status@4			
 6f30a1a0	53	open	-	-	1	1	0	0	0	4	3			FUN_6f30a1a0	MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4,MSS32!_AIL_stream_status@4			
 6f30a1e0	172	open	-	-	1	1	1	0	10	1	15		replaced	Call_Chain	KERNEL32!GetTickCount,MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4			
@@ -29979,7 +29979,7 @@
 6f30b2c0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f30b2f0	73	open	-	-	1	1	0	0	1	0	0		replaced	Call_Chain	indirect	6f30b250x2		
 6f30b340	376	open	-	-	1	2	2	0	1	0	11			FUN_6f30b340	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
-6f30b5a0	261	open	-	-	1	0	3	0	0	0	0			FUN_6f30b5a0	Storm#503			
+6f30b5a0	261	open	-	-	1	0	3	0	0	0	0		replaced	Call_Chain	Storm#503			
 6f30b6b0	13	runtime-tree	5	297	3	1	0	0	0	0	0		replaced	Frees_Calling				push esi;mov esi,ecx;call #;mov [esi+#],eax;pop esi;ret
 6f30b6c0	14	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	mov dword ptr [ecx],#;mov ecx,[ecx+#];jmp #
 6f30b6d0	17	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	Storm#280,Storm#281,Storm#279,indirect			
@@ -30993,7 +30993,7 @@
 6f331ce0	28	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#503,KERNEL32!GetCurrentProcess		EXIT	
 6f331d00	191	open	-	-	1	9	1	0	3	2	0			FUN_6f331d00	KERNEL32!GetTickCount,indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
 6f331de0	992	open	-	-	2	18	2	1	11	21	2	War3/Source/UI/CSoundManager.cpp		FUN_6f331de0	indirect,KERNEL32!GetTickCount,MSVCR80!atol,MSS32!_AIL_enumerate_3D_providers@12			
-6f3321c0	637	open	-	-	2	27	1	2	28	10	0			FUN_6f3321c0	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,MSS32!_AIL_shutdown@0			
+6f3321c0	637	open	-	-	2	27	1	2	28	10	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,MSS32!_AIL_shutdown@0			
 6f332440	167	open	-	-	3	4	0	2	6	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
 6f332540	74	pure-leaf	0	0	2	0	0	0	0	0	16		replaced	Call_Chain		6f26ce30x2		
 6f332690	84	open	-	-	1	9	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -31418,7 +31418,7 @@
 6f33c080	84	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f33c0e0	39	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3383e0x15		
 6f33c120	11	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3385e0x5	EXIT	mov ecx,[ecx+#];jmp #
-6f33c130	100	open	-	-	1	2	1	0	1	0	0			FUN_6f33c130	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
+6f33c130	100	open	-	-	1	2	1	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f33c1a0	16	open	-	-	1	0	0	1	0	0	0			FUN_6f33c1a0	indirect			mov ecx,[ecx+#];mov eax,[ecx];mov eax,[eax+#];jmp eax
 6f33c1b0	47	open	-	-	1	0	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f33c1e0	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Zero				xor eax,eax;ret
@@ -31582,8 +31582,8 @@
 6f3408f0	37	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Frees_Deleting		6f00bff0x334		
 6f340920	133	open	-	-	4	3	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f3409b0	133	open	-	-	11	3	0	0	2	1	0		replaced	Call_Chain	indirect			
-6f340a60	28	tree	2	128	2	1	0	0	0	0	0			FUN_6f340a60				
-6f340a80	28	tree	2	128	3	1	0	0	0	0	0			FUN_6f340a80				
+6f340a60	28	tree	2	128	2	1	0	0	0	0	0		replaced	Call_Chain				
+6f340a80	28	tree	2	128	3	1	0	0	0	0	0		replaced	Call_Chain				
 6f340ac0	39	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3383e0x15		
 6f340b00	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
 6f340b10	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
@@ -31792,7 +31792,7 @@
 6f34aa10	83	open	-	-	0	1	0	1	0	0	12		replaced	Call_Chain	indirect			
 6f34aa70	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f34aaa0	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
-6f34ab40	125	open	-	-	2	2	0	0	0	0	2			FUN_6f34ab40	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
+6f34ab40	125	open	-	-	2	2	0	0	0	0	2		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f34abc0	225	open	-	-	2	11	0	2	2	0	0			FUN_6f34abc0	indirect,MSVCR80!atol,Storm#574,Storm#252	6f34abc0x2		
 6f34acb0	13	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252	6f34acb0x8		push #;call #;mov eax,#;ret
 6f34ace0	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
@@ -31872,7 +31872,7 @@
 6f34d9a0	148	open	-	-	36	2	1	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!EnterCriticalSection			
 6f34da40	748	open	-	-	2	8	0	0	3	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f34dd40	71	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
-6f34dd90	278	open	-	-	1	5	0	0	3	0	0			FUN_6f34dd90	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
+6f34dd90	278	open	-	-	1	5	0	0	3	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
 6f34deb0	423	open	-	-	4	7	0	5	1	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
 6f34e060	61	open	-	-	1	1	0	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!isdigit,KERNEL32!GetLastError			
 6f34e0b0	380	open	-	-	1	9	1	1	2	1	0	War3/Source/UI/CBuffIndicator.cpp	replaced	Call_Chain	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
@@ -31981,7 +31981,7 @@
 6f354710	212	open	-	-	0	4	3	1	1	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
 6f3547f0	198	open	-	-	0	4	2	1	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3548c0	2177	open	-	-	0	14	2	1	2	0	0			FUN_6f3548c0	indirect,Storm#503,MSVCR80!atol,Storm#574			
-6f355150	972	open	-	-	0	10	2	1	1	0	0			FUN_6f355150	indirect,Storm#503,MSVCR80!atol,Storm#574			
+6f355150	972	open	-	-	0	10	2	1	1	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
 6f355520	23	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Frees_Fields		6f0071b0x195		
 6f355540	868	open	-	-	1	11	0	5	1	0	38		replaced	Call_Chain	indirect,Storm#503,Storm#572,KERNEL32!GetCurrentProcess			
 6f3558b0	171	open	-	-	0	4	0	3	0	0	0			FUN_6f3558b0	indirect			
@@ -32045,9 +32045,9 @@
 6f358f80	365	open	-	-	3	8	2	1	2	0	2		replaced	Call_Chain	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f359100	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f359130	89	open	-	-	1	7	0	0	1	0	0		replaced	Call_Chain	indirect			
-6f359190	1234	open	-	-	5	18	3	2	3	0	0			FUN_6f359190	indirect,Storm#503,MSVCR80!atol,Storm#574			
-6f359670	191	open	-	-	2	5	1	0	2	0	0			FUN_6f359670	indirect,Storm#503,MSVCR80!atol,Storm#574			
-6f359730	191	open	-	-	2	5	1	0	2	0	0			FUN_6f359730	indirect,Storm#503,MSVCR80!atol,Storm#574			
+6f359190	1234	open	-	-	5	18	3	2	3	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
+6f359670	191	open	-	-	2	5	1	0	2	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
+6f359730	191	open	-	-	2	5	1	0	2	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
 6f3597f0	100	open	-	-	2	5	0	0	1	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
 6f359860	258	open	-	-	2	8	1	0	2	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!atol,Storm#574			
 6f359980	69	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf			
@@ -32279,7 +32279,7 @@
 6f369450	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent		EXIT	sub ecx,#;jmp #
 6f369460	266	open	-	-	1	7	1	1	2	1	7	War3/Source/UI/CHeroLevelBar.cpp		FUN_6f369460	indirect,Storm#574,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f369580	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
-6f3695b0	448	open	-	-	0	7	1	2	3	1	0			FUN_6f3695b0	indirect,MSVCR80!atol,Storm#574,Storm#252			
+6f3695b0	448	open	-	-	0	7	1	2	3	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f369770	161	open	-	-	1	2	1	0	2	1	0	War3/Source/UI/CInfoPanelGroup.cpp	replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f369820	267	open	-	-	0	4	1	0	2	1	4	War3/Source/UI/CInfoPanelUnitDetail.cpp	replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f369930	2312	open	-	-	0	46	2	8	5	1	0			FUN_6f369930	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -32389,7 +32389,7 @@
 6f370380	117	runtime-tree	1	66	5	1	1	0	0	0	0		replaced	TSList_ArrayFree		6f0043f0x157		
 6f3704f0	518	open	-	-	1	8	0	2	0	0	0			FUN_6f3704f0	indirect,Storm#503,Storm#572,KERNEL32!GetCurrentProcess			
 6f370710	243	open	-	-	0	13	0	0	0	0	0			FUN_6f370710	MSVCR80!atol,indirect,Storm#503,Storm#252			
-6f370830	305	open	-	-	0	19	0	0	1	1	0			FUN_6f370830	indirect,MSVCR80!atol,Storm#574,Storm#252			
+6f370830	305	open	-	-	0	19	0	0	1	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3709b0	216	open	-	-	1	4	1	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f370a90	1367	open	-	-	5	19	3	10	3	1	0			FUN_6f370a90	indirect,Storm#503,Storm#572,Storm#574			
 6f370ff0	307	open	-	-	1	4	1	0	0	0	0		replaced	Call_Chain	indirect			
@@ -33096,7 +33096,7 @@
 6f392530	602	open	-	-	1	17	0	1	5	2	0			FUN_6f392530	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3927a0	311	open	-	-	1	5	0	2	2	1	0			FUN_6f3927a0	indirect			
 6f3928f0	14	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#503,MSVCR80!_CIsqrt,MSVCR80!_CItan	6f3928f0x5		push ecx;mov ecx,edx;call #;mov eax,#;ret
-6f392900	272	open	-	-	1	5	0	1	1	1	0			FUN_6f392900	indirect			
+6f392900	272	open	-	-	1	5	0	1	1	1	0		replaced	Call_Chain	indirect			
 6f392a10	339	open	-	-	0	7	0	2	2	1	0			FUN_6f392a10	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f392b70	325	open	-	-	0	6	0	5	2	1	0			FUN_6f392b70	indirect,MSVCR80!_CItan,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f392cc0	281	open	-	-	0	4	0	4	2	1	0			FUN_6f392cc0	indirect			
@@ -33367,7 +33367,7 @@
 6f3a2db0	68	open	-	-	0	1	0	1	0	0	0	~CGameWar3.cpp	replaced	Call_Chain	indirect	6f3a2d10x2		
 6f3a2e00	188	open	-	-	0	3	0	1	2	1	0	~CGameWar3.cpp	replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3a2ec0	722	open	-	-	2	41	1	6	2	2	0	~CGameWar3.cpp		FUN_6f3a2ec0	indirect,KERNEL32!GetTickCount,Storm#252,Storm#266			
-6f3a31a0	160	tree	5	343	1	4	0	0	1	0	0	~CGameWar3.cpp		FUN_6f3a31a0				
+6f3a31a0	160	tree	5	343	1	4	0	0	1	0	0	~CGameWar3.cpp	replaced	Call_Chain				
 6f3a3240	60	open	-	-	1	2	0	0	0	0	0	~CGameWar3.cpp		FUN_6f3a3240	indirect			
 6f3a3280	203	open	-	-	2	5	0	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain	indirect			
 6f3a3350	82	open	-	-	1	2	0	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain	indirect			
@@ -37226,14 +37226,14 @@
 6f40f5e0	61	open	-	-	12	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f40f620	178	open	-	-	1	8	0	0	1	0	0		replaced	Call_Chain	MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit			
 6f40f6e0	13	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f40f6f0	26	tree	2	128	5	1	0	0	0	0	0			FUN_6f40f6f0				
-6f40f710	26	tree	2	128	4	1	0	0	0	0	0			FUN_6f40f710				
-6f40f730	26	tree	2	128	1	1	0	0	0	0	0			FUN_6f40f730				
+6f40f6f0	26	tree	2	128	5	1	0	0	0	0	0		replaced	Call_Chain				
+6f40f710	26	tree	2	128	4	1	0	0	0	0	0		replaced	Call_Chain				
+6f40f730	26	tree	2	128	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f40f750	11	tree	2	128	3	1	0	0	0	0	0			FUN_6f40f750		6f1456c0x2	EXIT,REGISTER	add ecx,#;jmp #
 6f40f760	11	tree	2	128	3	1	0	0	0	0	0			FUN_6f40f760			EXIT,REGISTER	add ecx,#;jmp #
-6f40f770	26	tree	2	128	4	1	0	0	0	0	0			FUN_6f40f770				
-6f40f790	26	tree	2	128	1	1	0	0	0	0	0			FUN_6f40f790				
-6f40f7b0	26	tree	2	128	1	1	0	0	0	0	0			FUN_6f40f7b0				
+6f40f770	26	tree	2	128	4	1	0	0	0	0	0		replaced	Call_Chain				
+6f40f790	26	tree	2	128	1	1	0	0	0	0	0		replaced	Call_Chain				
+6f40f7b0	26	tree	2	128	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f40f7d0	11	tree	2	128	3	1	0	0	0	0	0			FUN_6f40f7d0			EXIT,REGISTER	add ecx,#;jmp #
 6f40f7e0	11	tree	2	128	3	1	0	0	0	0	0			FUN_6f40f7e0			EXIT,REGISTER	add ecx,#;jmp #
 6f40f7f0	14	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f40f7f0				mov eax,[esp+#];mov eax,[ecx+eax*#+#];ret #
@@ -37599,8 +37599,8 @@
 6f4167d0	503	open	-	-	3	5	0	0	1	0	0			FUN_6f4167d0	indirect			
 6f4169d0	11	tree	2	196	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	add ecx,#;jmp #
 6f4169e0	25	tree	4	180	0	2	0	0	0	0	0		replaced	Call_Chain				
-6f416a00	54	open	-	-	32	1	0	0	0	0	0			FUN_6f416a00	indirect			
-6f416a40	54	open	-	-	32	1	0	0	0	0	0			FUN_6f416a40	indirect			
+6f416a00	54	open	-	-	32	1	0	0	0	0	0		replaced	Call_Chain	indirect			
+6f416a40	54	open	-	-	32	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f416a80	70	open	-	-	4	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f416b40	43	open	-	-	3	1	0	0	0	0	0			FUN_6f416b40	indirect			
 6f416b70	41	open	-	-	3	1	0	0	0	0	0		replaced	Call_Chain	indirect			
@@ -39635,7 +39635,7 @@
 6f45ace0	135	open	-	-	3	3	0	0	1	0	0	~Instance.cpp	replaced	Call_Chain	indirect			
 6f45ad70	35	open	-	-	1	1	0	0	0	0	0	~Instance.cpp	replaced	Call_Chain	indirect			
 6f45ada0	134	runtime-tree	0	0	1	0	2	0	0	0	0	~Instance.cpp	replaced	Call_Chain		6f44cbc0x10		
-6f45ae30	79	open	-	-	1	1	0	0	2	2	0	~Instance.cpp		FUN_6f45ae30	indirect			
+6f45ae30	79	open	-	-	1	1	0	0	2	2	0	~Instance.cpp	replaced	Call_Chain	indirect			
 6f45ae80	134	runtime-tree	0	0	5	0	2	0	0	0	0	~Instance.cpp	replaced	Call_Chain		6f44cbc0x10		
 6f45af10	134	runtime-tree	0	0	2	0	2	0	0	0	0	~Instance.cpp	replaced	Call_Chain		6f44cbc0x10		
 6f45afa0	86	pure-leaf	0	0	2	0	0	0	0	0	0	~Instance.cpp	replaced	TSHashTable_Ptr		6f004330x28		
@@ -42014,7 +42014,7 @@
 6f4ab460	29	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	
 6f4ab480	298	open	-	-	0	7	0	0	1	0	0			FUN_6f4ab480	indirect			
 6f4ab5d0	131	open	-	-	1	3	0	0	0	0	0			FUN_6f4ab5d0	indirect			
-6f4ab660	113	pure-leaf	0	0	17	0	0	0	0	0	0			FUN_6f4ab660				
+6f4ab660	113	pure-leaf	0	0	17	0	0	0	0	0	0		replaced	Call_Chain				
 6f4ab6e0	52	runtime-tree	0	0	3	0	1	0	0	0	0			FUN_6f4ab6e0				
 6f4ab9d0	319	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4ab9d0				
 6f4abb10	349	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4abb10				
@@ -42206,7 +42206,7 @@
 6f4b8270	577	tree	8	1007	0	6	0	0	4	0	4			FUN_6f4b8270				
 6f4b9520	4986	tree	8	1240	1	6	0	0	11	0	11			FUN_6f4b9520				
 6f4ba8a0	771	tree	11	6379	0	4	0	0	9	0	0		replaced	Call_Chain				
-6f4babb0	117	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_6f4babb0				
+6f4babb0	117	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Call_Chain				
 6f4bae30	186	pure-leaf	0	0	6	0	0	0	0	0	34		replaced	Call_Chain				
 6f4baef0	223	tree	2	145	0	1	0	0	0	0	37			FUN_6f4baef0				
 6f4bb130	244	open	-	-	0	0	1	0	0	0	58		replaced	Call_Chain	MSVCR80!_CIsqrt			
@@ -42501,7 +42501,7 @@
 6f4c5b10	45	open	-	-	0	2	0	1	1	0	0		replaced	Call_Chain	indirect			
 6f4c5b40	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f4c5c70	116	open	-	-	1	2	3	0	1	0	0		replaced	Call_Chain	indirect			
-6f4c5cf0	90	open	-	-	164	2	0	2	2	1	0			FUN_6f4c5cf0	indirect			
+6f4c5cf0	90	open	-	-	164	2	0	2	2	1	0		replaced	Call_Chain	indirect			
 6f4c5d50	126	open	-	-	2	3	2	0	1	0	0		replaced	Call_Chain	Storm#503,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f4c5dd0	154	open	-	-	5	5	0	0	2	1	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f4c5e70	159	open	-	-	2	5	0	0	2	1	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -43138,7 +43138,7 @@
 6f4dac20	375	open	-	-	1	4	1	0	2	1	10	Lightning.cpp	replaced	Call_Chain	indirect			
 6f4dada0	97	runtime-tree	2	182	1	2	0	0	0	0	0			FUN_6f4dada0				
 6f4dae10	665	open	-	-	1	2	1	0	1	0	106		replaced	Call_Chain	MSVCR80!_CIsqrt			
-6f4db0b0	1194	open	-	-	1	5	1	0	3	4	185			FUN_6f4db0b0	MSVCR80!_CIfmod,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
+6f4db0b0	1194	open	-	-	1	5	1	0	3	4	185		replaced	Call_Chain	MSVCR80!_CIfmod,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
 6f4db560	55	open	-	-	1	1	0	0	0	0	2		replaced	Call_Chain	MSVCR80!_CIfmod,MSVCR80!_CIsqrt,MSVCR80!__dllonexit,MSVCR80!_lock			
 6f4db600	57	tree	2	145	0	1	0	0	0	0	4		replaced	Call_Chain				
 6f4db640	147	pure-leaf	0	0	3	0	0	0	0	0	36		replaced	Call_Chain				
@@ -43419,7 +43419,7 @@
 6f4e6330	201	runtime-tree	1	85	1	1	0	0	0	0	9		replaced	Call_Chain		6f4e6330x2		
 6f4e6400	121	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f42a3c0x3		
 6f4e6480	77	runtime-tree	1	129	1	1	1	0	0	0	0		replaced	Call_Chain		6f1b8590x27		
-6f4e64d0	429	open	-	-	2	9	0	0	4	2	24			FUN_6f4e64d0	MSVCR80!__dllonexit,MSVCR80!_lock,MSVCR80!_onexit,MSVCR80!decode_pointer			
+6f4e64d0	429	open	-	-	2	9	0	0	4	2	24		replaced	Call_Chain	MSVCR80!__dllonexit,MSVCR80!_lock,MSVCR80!_onexit,MSVCR80!decode_pointer			
 6f4e6680	27	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f4e66a0	582	open	-	-	1	14	0	0	2	1	15			FUN_6f4e66a0	indirect,MSVCR80!strtol,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f4e68f0	177	runtime-tree	20	2263	1	3	0	0	0	0	8			FUN_6f4e68f0				
@@ -43764,7 +43764,7 @@
 6f4f3cc0	349	open	-	-	0	5	1	0	2	1	14			FUN_6f4f3cc0	MSVCR80!rand			
 6f4f3e20	190	open	-	-	3	2	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f4f3ee0	256	runtime-tree	6	720	1	4	0	0	0	0	7		replaced	Call_Chain				
-6f4f4020	899	open	-	-	2	4	1	4	1	0	52			FUN_6f4f4020	indirect			
+6f4f4020	899	open	-	-	2	4	1	4	1	0	52		replaced	Call_Chain	indirect			
 6f4f43b0	31	runtime-tree	9	716	1	2	0	0	0	0	0		replaced	Call_Chain		6f3962a0x6		
 6f4f43d0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4f4400	5	runtime-tree	7	976	0	1	0	0	0	0	0		replaced	Call_Chain				
@@ -44287,7 +44287,7 @@
 6f508fb0	112	open	-	-	3	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f509020	33	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f509050	330	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
-6f5091a0	186	open	-	-	1	3	0	0	1	1	37			FUN_6f5091a0	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
+6f5091a0	186	open	-	-	1	3	0	0	1	1	37		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
 6f509260	104	pure-tree	2	64	6	2	0	0	0	0	0		replaced	Call_Chain				
 6f509370	148	pure-tree	1	40	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f509410	1	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
@@ -44367,7 +44367,7 @@
 6f50cbd0	47	runtime-tree	3	252	2	1	0	0	3	1	0		replaced	Call_Chain		6f50cbd0x2		
 6f50cc00	47	runtime-tree	3	625	2	1	0	0	3	1	0		replaced	Call_Chain		6f50cbd0x2		
 6f50cc30	260	open	-	-	2	13	0	0	0	0	0			FUN_6f50cc30	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect			
-6f50cd40	156	open	-	-	1	4	0	0	1	1	0			FUN_6f50cd40	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect			
+6f50cd40	156	open	-	-	1	4	0	0	1	1	0		replaced	Call_Chain	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect			
 6f50cde0	563	open	-	-	2	18	1	0	0	0	0			FUN_6f50cde0	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect			
 6f50d020	271	open	-	-	2	4	0	0	1	1	0			FUN_6f50d020	indirect			
 6f50d130	66	open	-	-	5	2	0	0	1	1	0			FUN_6f50d130	indirect			
@@ -45006,8 +45006,8 @@
 6f526290	44	tree	1	26	7	1	0	0	1	0	0		replaced	Call_Chain				
 6f5262c0	17	open	-	-	2	0	0	1	1	0	0		replaced	Call_Chain	indirect			
 6f526300	34	open	-	-	8	1	0	1	1	0	0		replaced	Call_Chain	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect			
-6f526330	155	open	-	-	23	0	0	1	2	1	0			FUN_6f526330	indirect			
-6f5263d0	36	open	-	-	4	0	0	1	2	1	0			FUN_6f5263d0	indirect			
+6f526330	155	open	-	-	23	0	0	1	2	1	0		replaced	Call_Chain	indirect			
+6f5263d0	36	open	-	-	4	0	0	1	2	1	0		replaced	Call_Chain	indirect			
 6f526400	13	open	-	-	4	0	0	1	1	0	0			FUN_6f526400	indirect			mov ecx,[#];mov eax,[ecx];mov edx,[eax+#];jmp edx
 6f526410	20	open	-	-	6	0	0	1	2	1	0			FUN_6f526410	indirect			
 6f526430	23	open	-	-	20	3	0	0	0	0	0			FUN_6f526430	indirect			
@@ -45241,7 +45241,7 @@
 6f52d570	142	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!FreeLibrary,USER32!SetWindowLongA,KERNEL32!GetProcAddress			
 6f52d600	85	open	-	-	0	1	0	2	0	0	0		replaced	Call_Chain	indirect	6f52d600x2		
 6f52d660	36	open	-	-	0	1	0	1	0	0	0		replaced	Call_Chain	indirect			
-6f52d690	116	open	-	-	3	1	0	1	2	5	0			FUN_6f52d690	indirect			
+6f52d690	116	open	-	-	3	1	0	1	2	5	0		replaced	Call_Chain	indirect			
 6f52d710	1673	open	-	-	0	1	1	10	5	1	0			FUN_6f52d710	indirect			
 6f52de70	24	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain		6f52de70x2		
 6f52de90	49	pure-tree	1	24	1	1	0	0	0	0	0		replaced	Call_Chain		6f52de90x2		
@@ -46476,7 +46476,7 @@
 6f558d80	48	open	-	-	2	1	0	2	0	0	0		replaced	Call_Chain	indirect		EXIT	
 6f558db0	101	open	-	-	1	0	0	4	0	0	0		replaced	Call_Chain	indirect			
 6f558e40	86	open	-	-	1	1	0	0	0	0	2		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
-6f558ea0	92	open	-	-	2	4	0	0	1	1	3			FUN_6f558ea0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f558ea0	92	open	-	-	2	4	0	0	1	1	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f558f00	111	open	-	-	1	1	0	0	0	0	2		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
 6f558fb0	137	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f559040	21	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f335c40x22	EXIT	
@@ -46657,7 +46657,7 @@
 6f55f490	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f55f4c0	27	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess	6f55f4c0x2	EXIT	
 6f55f4e0	1125	open	-	-	1	6	1	0	0	0	25			FUN_6f55f4e0	Storm#575,indirect,Storm#425,Storm#426			
-6f55f950	219	open	-	-	3	5	0	0	1	1	3			FUN_6f55f950	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f55f950	219	open	-	-	3	5	0	0	1	1	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f55fa40	42	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f55fa70	13	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f55fa70x10		push #;call #;mov eax,#;ret
 6f55fa80	13	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f34acb0x8		push #;call #;mov eax,#;ret
@@ -46821,7 +46821,7 @@
 6f567bb0	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
 6f567bc0	148	open	-	-	1	4	1	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f567c60	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
-6f567c90	531	open	-	-	0	23	0	7	1	1	6			FUN_6f567c90	indirect,Storm#574,KERNEL32!GetTickCount,Storm#252			
+6f567c90	531	open	-	-	0	23	0	7	1	1	6		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,Storm#252			
 6f567f10	521	open	-	-	1	8	1	0	1	0	7			FUN_6f567f10	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter		ENTRY	
 6f568120	2492	open	-	-	0	23	0	11	2	1	0			FUN_6f568120	indirect,MSVCR80!atol,MSVCR80!strtol,KERNEL32!GetLastError			
 6f568ae0	141	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -47113,7 +47113,7 @@
 6f5725b0	36	open	-	-	1	0	0	2	0	0	0			FUN_6f5725b0	indirect			
 6f5725e0	101	open	-	-	1	0	0	4	0	0	0		replaced	Call_Chain	indirect			
 6f5726f0	255	open	-	-	7	5	0	1	0	0	3		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f5727f0	228	open	-	-	4	7	0	0	1	1	3			FUN_6f5727f0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5727f0	228	open	-	-	4	7	0	0	1	1	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5728e0	109	open	-	-	6	3	0	0	1	0	0		replaced	Call_Chain	Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f572960	16	open	-	-	2	0	0	1	0	0	0			FUN_6f572960	indirect			mov ecx,[ecx+#];mov eax,[ecx];mov edx,[eax+#];jmp edx
 6f572990	193	open	-	-	4	4	1	0	1	0	0		replaced	Call_Chain	Storm#503,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -47193,12 +47193,12 @@
 6f574d40	41	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f574d70	11	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_StoreConstAt				mov dword ptr [ecx+#],#;ret
 6f574d90	61	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			
-6f574dd0	171	open	-	-	2	4	0	0	1	1	3			FUN_6f574dd0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f574dd0	171	open	-	-	2	4	0	0	1	1	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f574e80	309	open	-	-	1	7	0	0	1	0	0		replaced	Call_Chain	Storm#252,Storm#266,Storm#275,Storm#293			
 6f574fc0	150	open	-	-	2	3	0	0	1	0	5		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f575060	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f558620x4		
-6f5750a0	988	open	-	-	0	21	0	2	2	1	2			FUN_6f5750a0	indirect,Storm#504,Storm#571,Storm#503			
-6f575490	101	open	-	-	3	5	0	0	1	1	1			FUN_6f575490	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5750a0	988	open	-	-	0	21	0	2	2	1	2		replaced	Call_Chain	indirect,Storm#504,Storm#571,Storm#503			
+6f575490	101	open	-	-	3	5	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5755b0	39	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3383e0x15		
 6f575610	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f575620	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
@@ -47215,14 +47215,14 @@
 6f575e10	108	open	-	-	1	3	0	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f575e80	148	open	-	-	1	4	0	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection			
 6f575f20	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f575f60	982	open	-	-	0	19	0	1	2	1	0			FUN_6f575f60	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
+6f575f60	982	open	-	-	0	19	0	1	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f576340	163	open	-	-	1	4	0	1	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f5763f0	23	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f576410	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f576420	89	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			
 6f576480	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f558620x4		
-6f5764c0	472	open	-	-	0	14	0	2	1	1	0			FUN_6f5764c0	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
-6f5766a0	91	open	-	-	3	5	0	0	1	1	1			FUN_6f5766a0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5764c0	472	open	-	-	0	14	0	2	1	1	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
+6f5766a0	91	open	-	-	3	5	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f576700	213	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f576700				
 6f5767f0	194	open	-	-	1	3	0	0	2	1	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f5768c0	11	open	-	-	1	1	0	0	0	0	0			FUN_6f5768c0	indirect	6f5768c0x5		mov ecx,[ecx+#];jmp #
@@ -47284,7 +47284,7 @@
 6f578300	59	tree	4	873	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f578340	1005	open	-	-	2	8	0	20	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f578750	57	open	-	-	1	2	0	0	0	0	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f578790	116	open	-	-	14	4	0	1	1	1	3			FUN_6f578790	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f578790	116	open	-	-	14	4	0	1	1	1	3		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f578810	22	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent		EXIT	
 6f578830	123	open	-	-	1	4	0	0	0	0	4		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetTickCount			
 6f5788b0	125	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
@@ -47311,7 +47311,7 @@
 6f579430	155	open	-	-	1	7	0	1	0	0	3		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection			
 6f5794d0	59	open	-	-	4	2	0	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f579510	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f579510x2		
-6f579550	134	open	-	-	3	5	0	0	1	1	1			FUN_6f579550	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f579550	134	open	-	-	3	5	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5795f0	125	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f579670	15	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			mov edx,ecx;push #;mov ecx,#;call #;ret
 6f579680	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f579510x2		
@@ -47385,7 +47385,7 @@
 6f57b220	114	open	-	-	2	4	0	0	1	0	0		replaced	Call_Chain	Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f57b2a0	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f57b2a0x2		
 6f57b2e0	16	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!ResetEvent	6f020840x96	EXIT	push esi;mov esi,ecx;call #;mov ecx,esi;pop esi;jmp #
-6f57b2f0	108	open	-	-	1	7	0	0	1	1	1			FUN_6f57b2f0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f57b2f0	108	open	-	-	1	7	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f57b3b0	125	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f57b430	128	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f57b510	59	runtime-tree	14	1016	0	1	1	0	0	0	0		replaced	Call_Chain				
@@ -47414,24 +47414,24 @@
 6f57c270	37	open	-	-	2	0	0	2	0	0	0		replaced	Call_Chain	indirect			
 6f57c2a0	139	open	-	-	0	1	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f57c330	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f57a630x4		
-6f57c370	78	open	-	-	2	4	0	0	1	1	1			FUN_6f57c370	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f57c370	78	open	-	-	2	4	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f57c3c0	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f57a630x4		
 6f57c400	170	open	-	-	1	5	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f57c4b0	123	open	-	-	1	4	0	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f57c530	150	open	-	-	2	3	0	0	1	0	5		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
-6f57c5d0	761	open	-	-	0	14	0	2	2	1	2			FUN_6f57c5d0	indirect,Storm#504,Storm#571,Storm#503			
-6f57c8d0	171	open	-	-	2	4	0	0	1	1	3			FUN_6f57c8d0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f57c980	78	open	-	-	3	4	0	0	1	1	1			FUN_6f57c980	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f57c980x2		
+6f57c5d0	761	open	-	-	0	14	0	2	2	1	2		replaced	Call_Chain	indirect,Storm#504,Storm#571,Storm#503			
+6f57c8d0	171	open	-	-	2	4	0	0	1	1	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f57c980	78	open	-	-	3	4	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f57c980x2		
 6f57c9d0	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f558620x4		
 6f57ca10	158	open	-	-	1	4	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f57cab0	107	open	-	-	1	3	0	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f57cb20	108	open	-	-	1	3	0	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f57cb90	41	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f57cbc0	825	open	-	-	0	18	0	1	2	1	0			FUN_6f57cbc0	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f57cbc0	825	open	-	-	0	18	0	1	2	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f57cf00	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f57b2a0x2		
 6f57cf40	147	open	-	-	1	3	0	1	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
-6f57cfe0	404	open	-	-	0	11	0	2	1	1	2			FUN_6f57cfe0	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
-6f57d180	78	open	-	-	3	4	0	0	1	1	1			FUN_6f57d180	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f57cfe0	404	open	-	-	0	11	0	2	1	1	2		replaced	Call_Chain	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
+6f57d180	78	open	-	-	3	4	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f57d1d0	77	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f57d230	14	pure-tree	1	24	1	1	0	0	0	0	0		replaced	Call_Chain				mov ecx,[ecx+#];push #;call #;ret
 6f57d290	14	pure-tree	1	24	1	1	0	0	0	0	0		replaced	Call_Chain				mov ecx,[ecx+#];push #;call #;ret
@@ -47445,8 +47445,8 @@
 6f57d650	225	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f57d740	68	open	-	-	1	3	0	1	0	0	0		replaced	Call_Chain	indirect	6f57d740x2		
 6f57d790	68	open	-	-	0	3	0	1	0	0	0		replaced	Call_Chain	indirect	6f57d740x2		
-6f57d7e0	57	open	-	-	7	2	0	0	1	1	0			FUN_6f57d7e0	indirect		EXIT	
-6f57d820	63	open	-	-	5	3	0	0	1	1	0			FUN_6f57d820	indirect		EXIT	
+6f57d7e0	57	open	-	-	7	2	0	0	1	1	0		replaced	Call_Chain	indirect		EXIT	
+6f57d820	63	open	-	-	5	3	0	0	1	1	0		replaced	Call_Chain	indirect		EXIT	
 6f57d860	224	open	-	-	1	7	0	0	2	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f57d940	192	open	-	-	1	2	4	0	1	0	0		replaced	Call_Chain	Storm#252,Storm#266,Storm#503,KERNEL32!GetModuleFileNameA			
 6f57da00	38	runtime-tree	0	0	1	0	1	0	1	2	0		replaced	Call_Chain				
@@ -47494,23 +47494,23 @@
 6f57ed90	146	open	-	-	1	3	1	1	2	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f57ee30	207	open	-	-	2	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,Storm#572			
 6f57ef00	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f57ef40	47	open	-	-	1	2	0	0	1	1	0			FUN_6f57ef40	indirect		EXIT	
-6f57ef70	63	open	-	-	3	3	0	0	1	1	0			FUN_6f57ef70	indirect		EXIT	
+6f57ef40	47	open	-	-	1	2	0	0	1	1	0		replaced	Call_Chain	indirect		EXIT	
+6f57ef70	63	open	-	-	3	3	0	0	1	1	0		replaced	Call_Chain	indirect		EXIT	
 6f57efb0	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f57eff0	42	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,Storm#252,Storm#266		EXIT	
 6f57f020	123	open	-	-	1	4	2	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
-6f57f0a0	759	open	-	-	0	12	0	2	2	1	2			FUN_6f57f0a0	indirect,Storm#504,Storm#571,Storm#503			
-6f57f3a0	171	open	-	-	2	4	0	0	1	1	3			FUN_6f57f3a0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f57f450	104	open	-	-	2	6	0	0	1	1	1			FUN_6f57f450	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f57f0a0	759	open	-	-	0	12	0	2	2	1	2		replaced	Call_Chain	indirect,Storm#504,Storm#571,Storm#503			
+6f57f3a0	171	open	-	-	2	4	0	0	1	1	3		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f57f450	104	open	-	-	2	6	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f57f4c0	275	open	-	-	1	9	0	2	2	1	7		replaced	Call_Chain	indirect			
 6f57f5f0	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect	6f57a630x4		
 6f57f630	11	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#252,Storm#266,Storm#275	6f57f630x2	EXIT	mov ecx,[ecx+#];jmp #
-6f57f640	423	open	-	-	0	11	0	2	1	1	0			FUN_6f57f640	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
-6f57f7f0	78	open	-	-	2	4	0	0	1	1	1			FUN_6f57f7f0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f57c980x2		
+6f57f640	423	open	-	-	0	11	0	2	1	1	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
+6f57f7f0	78	open	-	-	2	4	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f57c980x2		
 6f57f840	51	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f57f880	103	open	-	-	1	2	0	1	0	0	0		replaced	Call_Chain	indirect,Storm#252,Storm#266,Storm#275			
-6f57f8f0	761	open	-	-	0	11	0	2	1	1	0			FUN_6f57f8f0	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
-6f57fbf0	87	open	-	-	3	5	0	0	1	1	1			FUN_6f57fbf0	Storm#574,Storm#252,Storm#266,Storm#275			
+6f57f8f0	761	open	-	-	0	11	0	2	1	1	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
+6f57fbf0	87	open	-	-	3	5	0	0	1	1	1		replaced	Call_Chain	Storm#574,Storm#252,Storm#266,Storm#275			
 6f57fc50	72	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f57fca0	47	open	-	-	4	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4			
 6f57fcd0	42	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Call_Chain				
@@ -47796,9 +47796,9 @@
 6f588b70	141	open	-	-	1	3	2	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f588c90	359	open	-	-	1	9	1	0	3	1	0		replaced	Call_Chain	Storm#280,Storm#281,Storm#279,indirect			
 6f588e00	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
-6f588e10	271	open	-	-	1	5	0	2	3	2	0			FUN_6f588e10	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
+6f588e10	271	open	-	-	1	5	0	2	3	2	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f588f20	782	open	-	-	0	19	1	6	2	1	8			FUN_6f588f20	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa			
-6f589230	222	open	-	-	1	8	0	0	1	1	9			FUN_6f589230	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f589230	222	open	-	-	1	8	0	0	1	1	9		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f589310	547	open	-	-	1	9	1	3	2	1	0			FUN_6f589310	indirect,Storm#577,KERNEL32!CreateDirectoryA,Storm#569			
 6f589540	1553	open	-	-	1	16	5	3	2	1	0			FUN_6f589540	indirect,MSVCR80!atoi,Storm#577,KERNEL32!GetDiskFreeSpaceA			
 6f589b60	136	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
@@ -47818,7 +47818,7 @@
 6f58a2a0	125	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f58a320	68	open	-	-	0	3	0	0	1	0	0			FUN_6f58a320	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503		ENTRY,EXIT	
 6f58a370	22	open	-	-	2	1	0	0	0	2	0		replaced	Call_Chain	Storm#252,Storm#266,Storm#275,Storm#293		EXIT	
-6f58a390	94	open	-	-	2	2	2	0	3	1	0			FUN_6f58a390	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503		EXIT	
+6f58a390	94	open	-	-	2	2	2	0	3	1	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,Storm#503		EXIT	
 6f58a3f0	25	open	-	-	7	1	0	0	1	0	2		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f58a410	436	open	-	-	5	9	0	0	1	1	13		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess			
 6f58a5e0	93	open	-	-	1	3	0	1	0	0	7		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess			
@@ -47839,7 +47839,7 @@
 6f58abd0	45	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount	6f58abd0x2		
 6f58ac00	26	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	Storm#252,Storm#266,Storm#275,Storm#293			
 6f58ac20	441	open	-	-	1	11	0	1	1	0	0		replaced	Call_Chain	indirect,Storm#252,Storm#266,Storm#275			
-6f58ade0	420	open	-	-	0	12	0	2	1	1	2			FUN_6f58ade0	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
+6f58ade0	420	open	-	-	0	12	0	2	1	1	2		replaced	Call_Chain	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
 6f58af90	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f58afc0	11	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#252,Storm#266,Storm#275	6f5864e0x3	EXIT	mov ecx,[ecx+#];jmp #
 6f58afd0	13	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError	6f55fa70x10		push #;call #;mov eax,#;ret
@@ -47991,7 +47991,7 @@
 6f591ec0	31	open	-	-	1	1	0	1	0	0	0		replaced	Call_Chain	indirect,Storm#252,Storm#266,Storm#275			
 6f591ee0	23	runtime-tree	0	0	3	0	1	0	0	0	0		replaced	Frees_Fields		6f0071b0x195		
 6f591f00	148	open	-	-	1	5	0	1	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!atol			
-6f591fa0	110	open	-	-	5	6	0	0	1	1	1			FUN_6f591fa0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f591fa0	110	open	-	-	5	6	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f592010	22	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount	6f591980x5		
 6f592030	31	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount	6f592030x4		
 6f592050	151	open	-	-	0	8	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -48050,7 +48050,7 @@
 6f5934c0	42	open	-	-	2	1	0	1	0	0	0		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
 6f5934f0	592	open	-	-	19	14	1	2	5	1	0			FUN_6f5934f0	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,Storm#504			
 6f593740	12	open	-	-	4	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			call #;mov eax,[eax+#];ret
-6f593750	134	open	-	-	6	7	0	1	1	1	0			FUN_6f593750	indirect,Storm#252,Storm#293,MSVCR80!atol			
+6f593750	134	open	-	-	6	7	0	1	1	1	0		replaced	Call_Chain	indirect,Storm#252,Storm#293,MSVCR80!atol			
 6f5937e0	184	open	-	-	6	12	0	1	2	2	4			FUN_6f5937e0	indirect,Storm#252,Storm#293,Storm#266			
 6f5938a0	26	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
 6f5938c0	107	open	-	-	4	1	0	3	0	0	0			FUN_6f5938c0	indirect,Storm#574,Storm#252,Storm#266			
@@ -48070,7 +48070,7 @@
 6f593fe0	84	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!GetCurrentProcess			
 6f594040	578	open	-	-	1	17	1	1	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#252			
 6f594290	86	open	-	-	1	1	0	0	0	0	2		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
-6f5942f0	185	open	-	-	5	10	1	0	2	1	1			FUN_6f5942f0	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5942f0	185	open	-	-	5	10	1	0	2	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5943b0	46	open	-	-	1	1	0	0	0	0	1		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
 6f5943e0	86	open	-	-	1	1	0	0	0	0	2		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
 6f594440	46	open	-	-	1	1	0	0	0	0	1		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
@@ -48083,7 +48083,7 @@
 6f594a30	33	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!CreateDirectoryA,Storm#569			
 6f594a60	57	open	-	-	2	2	0	2	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!MoveFileA			
 6f594aa0	23	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Frees_Fields		6f0071b0x195		
-6f594ac0	109	open	-	-	2	7	0	0	2	1	0			FUN_6f594ac0	indirect,KERNEL32!GetTickCount,Storm#252,Storm#266		EXIT	
+6f594ac0	109	open	-	-	2	7	0	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,Storm#252,Storm#266		EXIT	
 6f594b50	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f594b80	227	open	-	-	3	5	1	3	0	0	0			FUN_6f594b80	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa			
 6f594c70	54	open	-	-	1	5	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa		EXIT	
@@ -48331,9 +48331,9 @@
 6f59fd50	53	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!GetTickCount			
 6f59fd90	961	open	-	-	1	11	2	0	2	0	5		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#574			
 6f5a0170	314	open	-	-	0	13	0	1	1	2	1			FUN_6f5a0170	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f5a02e0	438	open	-	-	0	16	0	3	1	1	4			FUN_6f5a02e0	indirect,Storm#574,KERNEL32!GetTickCount,Storm#504			
-6f5a04e0	357	open	-	-	0	17	0	1	1	1	1			FUN_6f5a04e0	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!Sleep			
-6f5a0680	245	open	-	-	0	10	0	1	1	1	1			FUN_6f5a0680	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5a02e0	438	open	-	-	0	16	0	3	1	1	4		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,Storm#504			
+6f5a04e0	357	open	-	-	0	17	0	1	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!Sleep			
+6f5a0680	245	open	-	-	0	10	0	1	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5a07a0	464	open	-	-	1	8	1	0	2	1	0	War3/Source/Glue/CMainMenu.cpp	replaced	Call_Chain	indirect,Storm#280,Storm#281,Storm#279			
 6f5a0970	78	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,Storm#252			
 6f5a09c0	44	open	-	-	2	1	0	1	0	0	0		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,Storm#252			
@@ -48396,8 +48396,8 @@
 6f5a44c0	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
 6f5a44d0	245	open	-	-	0	8	0	0	0	0	2		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
 6f5a4600	1126	open	-	-	1	42	0	0	3	0	5			FUN_6f5a4600	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f5a4a70	951	open	-	-	0	19	0	7	1	1	15			FUN_6f5a4a70	indirect,Storm#574,KERNEL32!GetTickCount,MSVCR80!_CIpow			
-6f5a4ea0	446	open	-	-	0	17	0	4	1	1	4			FUN_6f5a4ea0	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5a4a70	951	open	-	-	0	19	0	7	1	1	15		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,MSVCR80!_CIpow			
+6f5a4ea0	446	open	-	-	0	17	0	4	1	1	4		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5a50a0	285	open	-	-	1	6	1	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#289			
 6f5a51c0	23	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f5a51e0	180	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	Call_Chain				
@@ -48437,7 +48437,7 @@
 6f5a6da0	233	open	-	-	5	3	1	2	1	1	0		replaced	Call_Chain	indirect,Storm#252,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f5a6e90	128	open	-	-	0	1	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f5a6f10	76	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
-6f5a6f60	728	open	-	-	4	14	1	0	4	3	22			FUN_6f5a6f60	Storm#574,Storm#252,Storm#266,Storm#275			
+6f5a6f60	728	open	-	-	4	14	1	0	4	3	22		replaced	Call_Chain	Storm#574,Storm#252,Storm#266,Storm#275			
 6f5a7240	612	open	-	-	1	10	2	3	2	1	0			FUN_6f5a7240	indirect,Storm#252,Storm#266,Storm#275			
 6f5a74b0	41	open	-	-	2	4	0	0	0	0	0		replaced	Call_Chain	Storm#577,indirect,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA			
 6f5a74e0	8	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	Storm#574,Storm#252,Storm#266,Storm#275			push #;call #;ret
@@ -48467,7 +48467,7 @@
 6f5a8ee0	81	open	-	-	0	2	1	0	1	0	0		replaced	Call_Chain	Storm#266,MSVCR80!strtol,Storm#279,Storm#280			
 6f5a8f40	329	open	-	-	1	11	1	1	2	0	0		replaced	Call_Chain	indirect,Storm#289,MSVCR80!_CIpow,MSVCR80!_CIsqrt			
 6f5a9090	5	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
-6f5a90a0	294	open	-	-	2	10	1	2	2	1	0			FUN_6f5a90a0	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa			
+6f5a90a0	294	open	-	-	2	10	1	2	2	1	0		replaced	Call_Chain	indirect,KERNEL32!CreateDirectoryA,Storm#569,MSVCR80!_itoa			
 6f5a91d0	445	open	-	-	2	7	0	1	1	0	18		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,Storm#577			
 6f5a9390	1868	open	-	-	1	43	2	5	5	2	27			FUN_6f5a9390	indirect,Storm#252,Storm#266,Storm#275			
 6f5a9ae0	22	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	Storm#570,indirect,KERNEL32!CreateDirectoryA,Storm#569			
@@ -48510,8 +48510,8 @@
 6f5ab490	40	runtime-tree	6	607	0	1	0	0	0	0	0		replaced	Call_Chain		6f598020x5		
 6f5ab4c0	366	open	-	-	124	3	1	1	3	2	0	War3/Source/Glue/CBattleNetGlueData.cpp	replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5ab630	646	open	-	-	1	13	1	0	1	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue		EXIT	
-6f5ab960	3057	open	-	-	0	26	1	10	2	1	3			FUN_6f5ab960	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
-6f5ac560	214	open	-	-	3	11	0	0	1	1	3			FUN_6f5ac560	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5ab960	3057	open	-	-	0	26	1	10	2	1	3		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
+6f5ac560	214	open	-	-	3	11	0	0	1	1	3		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5ac640	281	open	-	-	1	5	1	8	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5ac760	311	open	-	-	1	8	0	0	2	1	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
 6f5ac8a0	256	open	-	-	1	12	0	0	1	0	3		replaced	Call_Chain	indirect,Storm#288,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
@@ -48529,8 +48529,8 @@
 6f5ad880	57	open	-	-	2	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5ad8c0	50	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5ad900	67	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
-6f5ad950	873	open	-	-	0	16	0	2	2	1	2			FUN_6f5ad950	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
-6f5adcc0	109	open	-	-	3	7	0	0	1	1	1			FUN_6f5adcc0	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5ad950	873	open	-	-	0	16	0	2	2	1	2		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
+6f5adcc0	109	open	-	-	3	7	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5add30	421	open	-	-	2	8	1	5	1	0	2		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5adee0	173	open	-	-	1	5	0	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5adf90	459	open	-	-	0	11	0	2	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
@@ -48544,14 +48544,14 @@
 6f5ae780	385	open	-	-	1	9	1	1	2	1	3	War3/Source/Glue/CBattleNetTeamPanel.cpp		FUN_6f5ae780	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5ae910	61	open	-	-	2	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5ae950	60	open	-	-	3	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
-6f5ae990	2203	open	-	-	0	36	1	9	4	1	6			FUN_6f5ae990	indirect,Storm#574,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f5ae990	2203	open	-	-	0	36	1	9	4	1	6		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f5af240	69	open	-	-	0	7	0	0	0	0	2		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279		EXIT	
-6f5af290	112	open	-	-	3	8	0	0	1	1	1			FUN_6f5af290	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f5af300	561	open	-	-	0	24	0	0	3	2	2			FUN_6f5af300	Storm#577,indirect,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA		EXIT	
+6f5af290	112	open	-	-	3	8	0	0	1	1	1		replaced	Call_Chain	Storm#574,indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5af300	561	open	-	-	0	24	0	0	3	2	2		replaced	Call_Chain	Storm#577,indirect,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA		EXIT	
 6f5af580	324	open	-	-	1	9	1	0	1	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
 6f5af6d0	385	open	-	-	1	11	3	0	2	1	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
-6f5af860	1275	open	-	-	0	38	1	3	3	1	14			FUN_6f5af860	indirect,Storm#574,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
-6f5afd60	254	open	-	-	1	12	1	1	2	1	0			FUN_6f5afd60	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetUserDefaultLCID			
+6f5af860	1275	open	-	-	0	38	1	3	3	1	14		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f5afd60	254	open	-	-	1	12	1	1	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetUserDefaultLCID			
 6f5afe60	943	open	-	-	1	18	5	0	1	0	0		replaced	Call_Chain	Storm#503,Storm#569,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f5b0270	102	open	-	-	2	6	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
 6f5b02e0	603	open	-	-	1	10	3	0	1	0	0	War3/Source/Glue/CMainMenu.cpp	replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#574			
@@ -48581,7 +48581,7 @@
 6f5b2410	245	open	-	-	1	4	2	0	2	1	0		replaced	Call_Chain	Storm#504,Storm#575,indirect,KERNEL32!GetLastError			
 6f5b2510	96	open	-	-	1	4	1	0	0	0	0		replaced	Call_Chain	indirect,Storm#503,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f5b2570	4122	open	-	-	0	48	1	16	3	0	6		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
-6f5b3590	322	open	-	-	13	16	0	2	1	1	3			FUN_6f5b3590	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5b3590	322	open	-	-	13	16	0	2	1	1	3		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5b36e0	257	open	-	-	1	7	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
 6f5b39e0	43	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5b3a10	477	open	-	-	1	10	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#503			
@@ -48663,7 +48663,7 @@
 6f5b9680	299	open	-	-	1	8	0	1	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#503			
 6f5b97b0	118	open	-	-	2	9	0	0	0	0	0			FUN_6f5b97b0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#574			
 6f5b9850	56	open	-	-	0	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279		EXIT	
-6f5b9890	386	open	-	-	0	21	0	2	1	1	1			FUN_6f5b9890	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5b9890	386	open	-	-	0	21	0	2	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5b9a60	25	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#503	6f5b9500x4		
 6f5b9a80	151	open	-	-	2	7	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5b9b20	333	open	-	-	1	13	0	1	0	0	0			FUN_6f5b9b20	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279		EXIT	
@@ -48680,18 +48680,18 @@
 6f5ba6c0	96	open	-	-	0	4	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount			
 6f5ba720	104	open	-	-	1	6	0	0	0	0	0		replaced	Call_Chain	Storm#503,indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f5ba790	200	open	-	-	1	6	1	0	0	0	0		replaced	Call_Chain	Storm#503,indirect,Storm#504,Storm#575			
-6f5ba890	177	open	-	-	0	5	0	4	1	1	0			FUN_6f5ba890	indirect,Storm#574,Storm#252,Storm#266			
-6f5ba950	577	open	-	-	0	23	0	4	1	1	4			FUN_6f5ba950	indirect,Storm#574,KERNEL32!GetTickCount,Storm#504			
-6f5babf0	459	open	-	-	0	26	0	2	1	1	1			FUN_6f5babf0	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f5bae20	338	open	-	-	0	15	0	2	1	1	1			FUN_6f5bae20	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5ba890	177	open	-	-	0	5	0	4	1	1	0		replaced	Call_Chain	indirect,Storm#574,Storm#252,Storm#266			
+6f5ba950	577	open	-	-	0	23	0	4	1	1	4		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,Storm#504			
+6f5babf0	459	open	-	-	0	26	0	2	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5bae20	338	open	-	-	0	15	0	2	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5bafb0	27	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#503			
 6f5bafd0	22	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount	6f591980x5		
 6f5baff0	31	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount	6f592030x4		
 6f5bb010	159	open	-	-	1	7	0	1	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5bb0b0	487	open	-	-	4	20	0	2	0	0	0			FUN_6f5bb0b0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279		EXIT	
-6f5bb2a0	1356	open	-	-	0	70	0	8	1	1	3			FUN_6f5bb2a0	indirect,Storm#574,KERNEL32!GetTickCount,MSVCR80!_CIpow			
+6f5bb2a0	1356	open	-	-	0	70	0	8	1	1	3		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,MSVCR80!_CIpow			
 6f5bb910	573	open	-	-	0	31	0	3	1	1	3			FUN_6f5bb910	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
-6f5bbbc0	315	open	-	-	0	13	0	2	1	1	1			FUN_6f5bbbc0	indirect,Storm#574,KERNEL32!GetTickCount,Storm#252			
+6f5bbbc0	315	open	-	-	0	13	0	2	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,Storm#252			
 6f5bbd30	34	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,Storm#279			
 6f5bbd60	80	open	-	-	1	4	0	0	0	0	0			FUN_6f5bbd60	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
 6f5bbdb0	361	open	-	-	3	12	0	1	0	0	0			FUN_6f5bbdb0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf			
@@ -48699,7 +48699,7 @@
 6f5bc040	224	open	-	-	1	5	1	0	0	0	0			FUN_6f5bc040	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,Storm#279			
 6f5bc130	90	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,MSVCR80!_vsnprintf			
 6f5bc190	193	open	-	-	1	6	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf			
-6f5bc270	566	open	-	-	0	36	0	2	1	1	1			FUN_6f5bc270	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
+6f5bc270	566	open	-	-	0	36	0	2	1	1	1		replaced	Call_Chain	indirect,Storm#574,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f5bc530	346	open	-	-	3	2	3	0	1	0	14		replaced	Call_Chain	Storm#503,MSVCR80!strtol,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f5bc6a0	173	open	-	-	25	2	2	0	1	0	0		replaced	Call_Chain	MSVCR80!strtol,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f5bc750	327	open	-	-	2	10	1	0	1	0	0			FUN_6f5bc750	Storm#597,MSVCR80!atol,indirect,Storm#289			
@@ -50757,7 +50757,7 @@
 6f60e8a0	19	pure-tree	1	45	6	1	0	0	0	0	0		replaced	Call_Chain				
 6f60e8c0	135	open	-	-	2	2	0	0	2	1	2		replaced	Call_Chain	indirect			
 6f60e950	97	open	-	-	6	2	0	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
-6f60e9c0	98	pure-tree	2	64	1	1	0	0	0	0	0			FUN_6f60e9c0			EXIT	
+6f60e9c0	98	pure-tree	2	64	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	
 6f60ea30	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239		
 6f60ea60	19	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	
 6f60ea80	22	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!qsort,MSVCR80!_CIsqrt,MSVCR80!floor		EXIT	
@@ -51842,7 +51842,7 @@
 6f63e9c0	92	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!calloc			
 6f63ea90	51	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f63ead0	37	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f63eb00	106	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f63eb00				
+6f63eb00	106	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f63eb70	108	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Call_Chain				
 6f63ebe0	907	open	-	-	0	2	0	1	0	0	0			FUN_6f63ebe0	indirect			
 6f63ef80	1455	open	-	-	0	2	0	1	0	0	0			FUN_6f63ef80	indirect			
@@ -51937,7 +51937,7 @@
 6f64ac00	515	open	-	-	0	3	1	8	0	0	0		replaced	Call_Chain	indirect,MSVCR80!calloc			
 6f64ae10	902	open	-	-	0	3	1	18	0	0	0		replaced	Call_Chain	indirect,MSVCR80!calloc			
 6f64b1a0	469	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f64b4e0	241	open	-	-	0	2	0	0	0	0	0			FUN_6f64b4e0	indirect			
+6f64b4e0	241	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f64b6b0	437	open	-	-	0	2	0	1	0	0	0			FUN_6f64b6b0	indirect			
 6f64b870	84	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f64b8d0	330	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect			
@@ -52600,7 +52600,7 @@
 6f661630	78	runtime-tree	0	0	0	0	1	0	0	0	0	~NetProviderLOOP.cpp	replaced	Call_Chain		6f36ca10x29		
 6f661680	124	open	-	-	1	1	1	0	2	1	0	NetProviderLOOP.cpp	replaced	Call_Chain	KERNEL32!InitializeCriticalSection			
 6f661700	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedCompareExchange	6f0018a0x2239		
-6f661730	153	open	-	-	0	4	0	0	2	1	0			FUN_6f661730	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetVersionExA,KERNEL32!QueryPerformanceFrequency			
+6f661730	153	open	-	-	0	4	0	0	2	1	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetVersionExA,KERNEL32!QueryPerformanceFrequency			
 6f6617d0	103	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain		6f36ff70x10		
 6f661840	121	open	-	-	0	4	0	0	0	0	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,WSOCK32!Ordinal_15,KERNEL32!SetEvent			
 6f6618c0	236	open	-	-	0	2	1	0	0	0	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
@@ -52642,7 +52642,7 @@
 6f662ef0	113	open	-	-	1	3	0	0	0	0	0	~NetProviderLTCP.cpp	replaced	Call_Chain	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!GetTickCount,KERNEL32!GetLastError			
 6f662fd0	78	runtime-tree	0	0	0	0	1	0	0	0	0	~NetProviderLTCP.cpp	replaced	Call_Chain		6f36ca10x29		
 6f663020	124	open	-	-	1	1	1	0	2	1	0	NetProviderLTCP.cpp	replaced	Call_Chain	KERNEL32!InitializeCriticalSection,KERNEL32!CreateEventA			
-6f6630a0	154	open	-	-	0	4	0	0	2	1	0			FUN_6f6630a0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetVersionExA,KERNEL32!QueryPerformanceFrequency			
+6f6630a0	154	open	-	-	0	4	0	0	2	1	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetVersionExA,KERNEL32!QueryPerformanceFrequency			
 6f663140	78	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain		6f36ff20x19		
 6f663200	222	open	-	-	1	6	1	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedCompareExchange			
 6f6632e0	255	open	-	-	0	6	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
@@ -52853,7 +52853,7 @@
 6f66c040	166	open	-	-	1	4	0	0	1	0	0			FUN_6f66c040	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f66c0f0	76	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f66c140	132	open	-	-	0	5	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
-6f66c1d0	661	open	-	-	0	7	4	0	4	1	0	NetRouter.cpp		FUN_6f66c1d0	KERNEL32!GetTickCount,indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
+6f66c1d0	661	open	-	-	0	7	4	0	4	1	0	NetRouter.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f66c470	56	open	-	-	1	1	0	0	0	0	0	~NetRouter.cpp		FUN_6f66c470	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f66c4b0	71	open	-	-	0	2	0	0	0	0	0	~NetRouter.cpp	replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f66c500	108	open	-	-	0	3	0	0	0	0	0	~NetRouter.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -53096,7 +53096,7 @@
 6f6795d0	95	open	-	-	1	1	0	0	0	0	0	~NetClient.cpp		FUN_6f6795d0	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f679630	79	open	-	-	8	1	0	0	0	0	0	~NetClient.cpp		FUN_6f679630	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter		READ	
 6f679680	274	open	-	-	2	4	0	0	0	0	0	~NetClient.cpp	replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
-6f6797a0	136	open	-	-	4	2	0	0	0	0	0	~NetClient.cpp		FUN_6f6797a0	KERNEL32!GetTickCount,indirect			
+6f6797a0	136	open	-	-	4	2	0	0	0	0	0	~NetClient.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,indirect			
 6f679830	69	open	-	-	0	2	0	0	0	0	0	~NetClient.cpp	replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f679880	109	pure-leaf	0	0	3	0	0	0	0	0	0	~NetClient.cpp		FUN_6f679880			READ	
 6f6798f0	136	open	-	-	3	2	0	0	0	0	0	~NetClient.cpp		FUN_6f6798f0	indirect,KERNEL32!InterlockedCompareExchange			
@@ -53718,18 +53718,18 @@
 6f68d220	85	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!WriteFile			
 6f68d280	163	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!ReadFile			
 6f68d330	784	open	-	-	1	12	2	0	3	2	0	BattleNetCache.cpp		FUN_6f68d330	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!ReadFile			
-6f68d640	68	open	-	-	2	3	1	0	3	2	0	~BattleNetCache.cpp		FUN_6f68d640	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
+6f68d640	68	open	-	-	2	3	1	0	3	2	0	~BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
 6f68d690	669	open	-	-	1	11	5	0	1	0	0	BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
 6f68d930	1375	open	-	-	1	14	4	0	2	0	0	~BattleNetCache.cpp		FUN_6f68d930	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
 6f68de90	180	open	-	-	1	3	1	0	4	3	0	BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!ReadFile			
 6f68df50	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection	6f0018a0x2239		
 6f68df80	100	open	-	-	5	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
 6f68dff0	81	open	-	-	5	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
-6f68e050	73	open	-	-	1	3	1	0	3	2	0			FUN_6f68e050	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
+6f68e050	73	open	-	-	1	3	1	0	3	2	0		replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
 6f68e0a0	55	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent,KERNEL32!Sleep			
 6f68e0e0	30	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent,KERNEL32!Sleep			
 6f68e1f0	13	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	mov eax,[esp+#];mov [ecx+#],eax;ret #
-6f68e200	257	open	-	-	1	0	2	0	0	0	0			FUN_6f68e200	KERNEL32!GetTickCount			
+6f68e200	257	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!GetTickCount			
 6f68e330	13	open	-	-	0	0	1	0	0	0	0		replaced	Call_Chain	Storm#624			push esi;mov esi,ecx;push esi;call #;mov eax,esi;pop esi;ret
 6f68e350	58	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f68e350		6f68e350x2		
 6f68e390	530	open	-	-	1	3	6	0	1	0	0			FUN_6f68e390	Storm#424,Storm#425,Storm#584,KERNEL32!CloseHandle		READ	
@@ -54329,7 +54329,7 @@
 6f6a9520	59	pure-leaf	0	0	2	0	0	0	0	0	0	~BattleNetChat.cpp	replaced	LinkedObject_Delete		6f4d5ce0x17		
 6f6a9560	98	open	-	-	2	2	0	0	0	0	6	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetTickCount,KERNEL32!ResetEvent			
 6f6a95d0	80	open	-	-	1	2	0	0	0	0	2	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetTickCount,KERNEL32!ResetEvent			
-6f6a9620	183	open	-	-	1	9	1	0	3	1	2	~BattleNetChat.cpp		FUN_6f6a9620	KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection			
+6f6a9620	183	open	-	-	1	9	1	0	3	1	2	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection			
 6f6a9760	396	open	-	-	0	5	2	0	2	1	0	~BattleNetChat.cpp		FUN_6f6a9760	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentProcess		READ	
 6f6a98f0	455	open	-	-	1	6	2	0	2	1	0	~BattleNetChat.cpp		FUN_6f6a98f0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentProcess		READ	
 6f6a9ac0	199	open	-	-	1	5	1	0	1	0	0	~BattleNetChat.cpp		FUN_6f6a9ac0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetTickCount		READ	
@@ -54386,7 +54386,7 @@
 6f6ac5d0	365	open	-	-	0	5	2	0	1	0	0	~BattleNetChat.cpp		FUN_6f6ac5d0	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f6ac740	250	open	-	-	1	2	1	1	2	1	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,Storm#504,KERNEL32!GetTickCount,KERNEL32!GetCurrentProcess			
 6f6ac840	232	open	-	-	1	11	0	0	1	0	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
-6f6ac930	1593	open	-	-	0	35	1	0	7	1	0	~BattleNetChat.cpp		FUN_6f6ac930	KERNEL32!GetTickCount,indirect,KERNEL32!WriteFile,KERNEL32!SetFileTime			
+6f6ac930	1593	open	-	-	0	35	1	0	7	1	0	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!WriteFile,KERNEL32!SetFileTime			
 6f6acf80	59	pure-leaf	0	0	1	0	0	0	0	0	0	~BattleNetChat.cpp	replaced	LinkedObject_Delete		6f4d5ce0x17		
 6f6acfe0	240	open	-	-	2	6	0	0	1	0	0	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,WSOCK32!Ordinal_15,indirect			
 6f6ad0f0	270	open	-	-	1	5	1	0	2	1	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
@@ -54469,7 +54469,7 @@
 6f6b2660	293	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6b2660				
 6f6b2880	39	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f6b28b0	79	runtime-tree	0	0	3	0	1	0	0	0	0		replaced	Call_Chain				
-6f6b2900	617	open	-	-	1	4	1	1	2	0	0			FUN_6f6b2900	indirect			
+6f6b2900	617	open	-	-	1	4	1	1	2	0	0		replaced	Call_Chain	indirect			
 6f6b2b70	165	open	-	-	3	0	0	5	0	0	0		replaced	Call_Chain	indirect			
 6f6b2db0	78	runtime-tree	1	297	1	1	1	0	0	0	0		replaced	Call_Chain				
 6f6b2e00	128	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain				
@@ -54478,7 +54478,7 @@
 6f6b3100	299	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f6b3520	967	open	-	-	0	4	0	0	0	0	0			FUN_6f6b3520	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f6b38f0	106	runtime-tree	3	336	2	2	0	0	0	0	0		replaced	Call_Chain				
-6f6b3a20	509	open	-	-	2	3	0	0	2	0	0			FUN_6f6b3a20	indirect,MSVCR80!calloc			
+6f6b3a20	509	open	-	-	2	3	0	0	2	0	0		replaced	Call_Chain	indirect,MSVCR80!calloc			
 6f6b3c20	26	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!calloc			
 6f6b3c40	59	open	-	-	3	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f6b3c80	63	open	-	-	4	1	0	1	0	0	0		replaced	Call_Chain	indirect			
@@ -54529,8 +54529,8 @@
 6f6b7f20	14	open	-	-	2	0	1	0	0	0	0			FUN_6f6b7f20	USER32!SetPropA			push eax;push #;push ecx;call dword ptr [#];ret
 6f6b7f30	13	open	-	-	4	0	1	0	0	0	0			FUN_6f6b7f30	USER32!RemovePropA	6f6b7f10x2		push #;push eax;call dword ptr [#];ret
 6f6b7f40	88	open	-	-	2	0	1	1	2	0	0			FUN_6f6b7f40	indirect			
-6f6b7fc0	39	open	-	-	2	0	1	0	2	2	0			FUN_6f6b7fc0	USER32!SetTimer			
-6f6b7ff0	59	open	-	-	2	0	1	0	2	2	0			FUN_6f6b7ff0	USER32!KillTimer			
+6f6b7fc0	39	open	-	-	2	0	1	0	2	2	0		replaced	Call_Chain	USER32!SetTimer			
+6f6b7ff0	59	open	-	-	2	0	1	0	2	2	0		replaced	Call_Chain	USER32!KillTimer			
 6f6b8030	24	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f6b8050	25	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f6b8090	23	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Call_Chain				
@@ -55484,7 +55484,7 @@
 6f6d8650	76	open	-	-	13	0	3	0	0	0	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedExchange			
 6f6d86b0	20	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!InitializeCriticalSection	6f6d86b0x2		
 6f6d86d0	48	open	-	-	1	2	1	0	3	1	0		replaced	Call_Chain	KERNEL32!LeaveCriticalSection,KERNEL32!CreateEventA,KERNEL32!GetSystemInfo,KERNEL32!GetProcAddress			
-6f6d8700	37	open	-	-	1	2	1	0	3	1	0			FUN_6f6d8700	KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!FreeLibrary,KERNEL32!EnterCriticalSection			
+6f6d8700	37	open	-	-	1	2	1	0	3	1	0		replaced	Call_Chain	KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!FreeLibrary,KERNEL32!EnterCriticalSection			
 6f6d8730	157	open	-	-	1	7	1	0	2	0	0			FUN_6f6d8730	KERNEL32!SetEvent,KERNEL32!Sleep,KERNEL32!ResetEvent			
 6f6d8820	19	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!DeleteCriticalSection	6f6d8820x2	EXIT	
 6f6d88e0	73	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!InitializeCriticalSection,KERNEL32!EnterCriticalSection			
@@ -55890,7 +55890,7 @@
 6f6e7f90	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f6e7fd0	60	pure-tree	1	61	0	1	0	0	0	0	0		replaced	TSList_Clear0		6f003c20x473		
 6f6e8010	78	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f36ca10x29		
-6f6e8060	170	open	-	-	1	4	3	0	4	1	0			FUN_6f6e8060	KERNEL32!CloseHandle,KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection			
+6f6e8060	170	open	-	-	1	4	3	0	4	1	0		replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection			
 6f6e8160	133	open	-	-	2	1	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f6e81f0	339	open	-	-	1	3	9	0	6	4	0	W32/OsCall.cpp	replaced	Call_Chain	KERNEL32!DuplicateHandle,KERNEL32!GetCurrentProcess,KERNEL32!GetCurrentThread,KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!TlsAlloc			
 6f6e8350	96	open	-	-	1	1	0	0	2	1	0	~W32/OsCall.cpp	replaced	Call_Chain	indirect			
@@ -56674,7 +56674,7 @@
 6f703740	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f7037b0	66	pure-leaf	0	0	11	0	0	0	0	0	0		replaced	TSList_UnlinkAll		6f003990x185		
 6f703800	66	pure-leaf	0	0	11	0	0	0	0	0	0		replaced	TSList_UnlinkAll		6f003990x185		
-6f703850	266	open	-	-	1	3	1	0	5	5	0			FUN_6f703850	MSVCR80!__dllonexit,MSVCR80!_lock,MSVCR80!_onexit,MSVCR80!decode_pointer			
+6f703850	266	open	-	-	1	3	1	0	5	5	0		replaced	Call_Chain	MSVCR80!__dllonexit,MSVCR80!_lock,MSVCR80!_onexit,MSVCR80!decode_pointer			
 6f703990	132	runtime-tree	3	216	1	3	2	0	0	0	0			FUN_6f703990				
 6f703a60	170	runtime-tree	1	96	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f703be0	327	open	-	-	1	6	0	5	1	0	9		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#503,Storm#574			
@@ -57218,7 +57218,7 @@
 6f71b7d0	40	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	USER32!GetCursorPos,USER32!SetWindowPos,USER32!GetWindowInfo			
 6f71b800	14	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	USER32!MessageBoxA,USER32!SetTimer,USER32!KillTimer,KERNEL32!GetACP			push eax;push ecx;mov ecx,[esp+#];call #;ret #
 6f71b820	17	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	USER32!SetCursor,USER32!LoadCursorA			
-6f71b850	34	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f71b850				
+6f71b850	34	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f71b880	33	leaf	0	0	1	0	0	0	0	6	0		replaced	Call_Chain				
 6f71b9d0	35	runtime-tree	0	0	1	0	1	0	0	0	0			FUN_6f71b9d0				
 6f71ba00	122	open	-	-	2	3	0	0	1	0	0		replaced	Call_Chain	Storm#422,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -57454,7 +57454,7 @@
 6f72cd00	46	runtime-tree	1	99	0	1	0	0	0	0	0		replaced	TSGrowableArray_CopyCtor		6f0150e0x58		
 6f72cd30	57	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!strtol			
 6f72ce60	57	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!FindClose,KERNEL32!FindFirstFileA,KERNEL32!FindNextFileA			
-6f72cea0	478	open	-	-	1	4	1	0	2	1	0			FUN_6f72cea0	indirect			
+6f72cea0	478	open	-	-	1	4	1	0	2	1	0		replaced	Call_Chain	indirect			
 6f72d090	101	runtime-tree	2	196	0	2	1	0	4	1	0		replaced	Call_Chain				
 6f72d100	55	runtime-tree	0	0	1	0	1	0	1	3	0		replaced	Call_Chain				
 6f72d160	49	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Frees_Fields		6f3a3e30x3		
@@ -57667,7 +57667,7 @@
 6f739eb0	33	tree	2	285	1	1	0	0	1	0	0		replaced	Call_Chain				
 6f739f60	16	open	-	-	3	1	0	0	0	0	0		replaced	Call_Chain	MSVCR80!_CIsqrt,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			mov ecx,[ecx+#];test ecx,ecx;je short #;jmp #;ret
 6f739f70	18	pure-tree	3	292	1	1	0	0	0	0	0		replaced	Call_Chain				
-6f73a020	99	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f73a020				
+6f73a020	99	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
 6f73a090	6	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	mov eax,#;ret
 6f73a0a0	264	tree	2	18	2	1	0	0	5	3	17			FUN_6f73a0a0				
 6f73a1b0	223	tree	2	18	2	1	0	0	5	3	14			FUN_6f73a1b0				
@@ -57826,7 +57826,7 @@
 6f73fd20	199	open	-	-	3	3	1	0	3	1	0	War3/Source/WorldEdit/CTerrainBounds.cpp	replaced	Call_Chain	MSVCR80!_CIsqrt,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f73fdf0	25	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f73fe10	23	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73fe10			REGISTER	
-6f73fe30	186	tree	4	505	0	2	0	0	0	0	9			FUN_6f73fe30				
+6f73fe30	186	tree	4	505	0	2	0	0	0	0	9		replaced	Call_Chain				
 6f740000	117	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	
 6f7400c0	62	open	-	-	2	3	0	0	0	0	0			FUN_6f7400c0	indirect,Storm#580			
 6f740100	38	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Call_Chain				
@@ -58116,8 +58116,8 @@
 6f74c210	75	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f74c280	57	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	Storm#580,indirect			
 6f74c2c0	10	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3309d0x25	EXIT	mov ecx,#;jmp #
-6f74c2d0	102	open	-	-	1	4	0	0	1	1	0			FUN_6f74c2d0	indirect,Storm#580			
-6f74c340	87	open	-	-	1	3	0	0	2	2	0			FUN_6f74c340	indirect,Storm#580			
+6f74c2d0	102	open	-	-	1	4	0	0	1	1	0		replaced	Call_Chain	indirect,Storm#580			
+6f74c340	87	open	-	-	1	3	0	0	2	2	0		replaced	Call_Chain	indirect,Storm#580			
 6f74c440	61	runtime-tree	4	300	1	2	0	0	0	0	0			FUN_6f74c440				
 6f74c480	390	open	-	-	3	2	0	0	2	0	7		replaced	Call_Chain	MSVCR80!strtol			
 6f74c610	228	runtime-tree	2	175	3	2	1	0	1	0	0		replaced	Call_Chain				
@@ -58353,7 +58353,7 @@
 6f7574f0	95	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	Storm#423,indirect			
 6f757550	567	open	-	-	1	4	1	0	1	0	22			FUN_6f757550	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f757790	14	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			push #;add ecx,#;call #;ret
-6f7577c0	365	open	-	-	2	7	0	0	0	0	4			FUN_6f7577c0	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
+6f7577c0	365	open	-	-	2	7	0	0	0	0	4		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f757940	57	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f7579d0	572	open	-	-	2	3	1	0	3	0	90		replaced	Call_Chain	MSVCR80!_CIsqrt,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f757c10	92	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	MSVCR80!_CIsqrt,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
@@ -58840,7 +58840,7 @@
 6f775400	229	open	-	-	1	5	0	1	1	0	15		replaced	Call_Chain	indirect,Storm#574,MSVCR80!strtol,Storm#503			
 6f7754f0	30	open	-	-	4	0	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f775510	1202	open	-	-	0	9	2	3	0	0	201		replaced	Call_Chain	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIasin			
-6f7759d0	196	open	-	-	3	3	0	0	2	4	7			FUN_6f7759d0	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
+6f7759d0	196	open	-	-	3	3	0	0	2	4	7		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
 6f775aa0	1898	open	-	-	1	1	2	4	0	0	294		replaced	Call_Chain	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
 6f776280	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
 6f7762c0	131	tree	2	145	3	1	0	0	2	0	6		replaced	Call_Chain				
@@ -59931,7 +59931,7 @@
 6f7a97f0	99	runtime-tree	2	372	0	2	0	0	0	0	0		replaced	Call_Chain				
 6f7a9880	127	runtime-tree	2	372	1	2	0	0	0	0	0		replaced	Call_Chain				
 6f7a9900	299	open	-	-	1	6	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575			
-6f7a9a30	151	open	-	-	1	3	0	1	0	0	0			FUN_6f7a9a30	indirect			
+6f7a9a30	151	open	-	-	1	3	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f7a9ad0	129	pure-tree	1	77	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f7a9b60	66	open	-	-	2	2	0	0	0	0	3		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f7a2af0x3		
 6f7a9bb0	49	pure-tree	1	77	1	1	0	0	0	0	0		replaced	Call_Chain		6f7a2b40x2		
@@ -59955,7 +59955,7 @@
 6f7aaae0	202	open	-	-	1	5	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575			
 6f7aabb0	276	open	-	-	1	9	1	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575			
 6f7aacd0	162	open	-	-	1	7	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575			
-6f7aad80	219	open	-	-	1	6	0	1	0	0	3			FUN_6f7aad80	indirect			
+6f7aad80	219	open	-	-	1	6	0	1	0	0	3		replaced	Call_Chain	indirect			
 6f7aae60	99	open	-	-	1	2	0	1	0	0	0			FUN_6f7aae60	indirect			
 6f7aaed0	209	pure-tree	1	77	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f7aafb0	66	open	-	-	1	2	0	0	0	0	3		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575	6f7a2af0x3		
@@ -60017,7 +60017,7 @@
 6f7ad300	112	runtime-tree	2	401	1	2	0	0	0	0	4		replaced	Call_Chain				
 6f7ad390	373	runtime-tree	2	401	1	2	0	0	0	0	24		replaced	Call_Chain				
 6f7ad510	221	open	-	-	1	7	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!strtol,Storm#574,Storm#575			
-6f7ad5f0	163	open	-	-	1	4	0	1	0	0	2			FUN_6f7ad5f0	indirect			
+6f7ad5f0	163	open	-	-	1	4	0	1	0	0	2		replaced	Call_Chain	indirect			
 6f7ad6a0	77	pure-leaf	0	0	25	0	0	0	0	0	0		replaced	Push4				
 6f7ad6f0	85	pure-leaf	0	0	26	0	0	0	0	0	0		replaced	Call_Chain				
 6f7ad750	63	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Call_Chain				
@@ -60037,7 +60037,7 @@
 6f7ad9d0	9	open	-	-	1	0	1	0	0	0	0			FUN_6f7ad9d0	Storm#525			mov eax,[ecx];push eax;call #;ret
 6f7adab0	7	leaf	0	0	1	0	0	0	0	1	0		replaced	Tiny_SetGlobal				mov [#],ecx;ret
 6f7adad0	25	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain				
-6f7adbd0	487	open	-	-	1	9	2	0	4	2	0			FUN_6f7adbd0	indirect,KERNEL32!GetLocalTime,KERNEL32!GetModuleFileNameA,Storm#570			
+6f7adbd0	487	open	-	-	1	9	2	0	4	2	0		replaced	Call_Chain	indirect,KERNEL32!GetLocalTime,KERNEL32!GetModuleFileNameA,Storm#570			
 6f7adf30	163	open	-	-	1	3	0	0	2	2	11			FUN_6f7adf30	MSVCR80!strtol,MSVCR80!ceil,indirect,MSVCR80!iswspace			
 6f7ae090	168	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSList_LinkNode		6f012fe0x31		
 6f7ae1b0	66	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSList_UnlinkAll		6f003990x185		
@@ -60157,12 +60157,12 @@
 6f7b2da0	20	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain				
 6f7b2de0	39	runtime-tree	0	0	4	0	1	0	0	0	0		replaced	Call_Chain				
 6f7b2e40	39	runtime-tree	0	0	1	0	1	0	0	0	0	tga.cpp	replaced	Call_Chain				
-6f7b2eb0	41	pure-leaf	0	0	1	0	0	0	0	0	0	~tga.cpp		FUN_6f7b2eb0				
-6f7b2ee0	48	pure-leaf	0	0	2	0	0	0	0	0	0	~tga.cpp		FUN_6f7b2ee0				
+6f7b2eb0	41	pure-leaf	0	0	1	0	0	0	0	0	0	~tga.cpp	replaced	Call_Chain				
+6f7b2ee0	48	pure-leaf	0	0	2	0	0	0	0	0	0	~tga.cpp	replaced	Call_Chain				
 6f7b2f30	88	open	-	-	8	1	2	0	0	0	0	tga.cpp	replaced	Call_Chain	Storm#253			
 6f7b2f90	240	open	-	-	5	2	4	0	0	0	0	tga.cpp	replaced	Call_Chain	Storm#267,Storm#269,Storm#253			
 6f7b3080	261	runtime-tree	1	41	1	1	3	0	0	0	0	tga.cpp		FUN_6f7b3080				
-6f7b3190	59	pure-leaf	0	0	2	0	0	0	0	0	0	~tga.cpp		FUN_6f7b3190				
+6f7b3190	59	pure-leaf	0	0	2	0	0	0	0	0	0	~tga.cpp	replaced	Call_Chain				
 6f7b31d0	234	runtime-tree	0	0	3	0	1	0	0	0	0	~tga.cpp	replaced	Call_Chain				
 6f7b32c0	209	open	-	-	2	2	3	0	0	0	0	tga.cpp	replaced	Call_Chain	Storm#269,Storm#271			
 6f7b33a0	188	runtime-tree	0	0	1	0	2	0	0	0	0	~tga.cpp		FUN_6f7b33a0				
@@ -60246,7 +60246,7 @@
 6f7b7400	270	leaf	0	0	1	0	0	0	1	0	73		replaced	Call_Chain				
 6f7b7510	143	pure-leaf	0	0	3	0	0	0	0	0	35		replaced	Call_Chain				
 6f7b75a0	624	leaf	0	0	2	0	0	0	1	0	189		replaced	Call_Chain				
-6f7b7810	486	tree	1	624	4	1	0	0	1	0	24			FUN_6f7b7810				
+6f7b7810	486	tree	1	624	4	1	0	0	1	0	24		replaced	Call_Chain				
 6f7b7a00	191	pure-tree	1	137	0	1	0	0	0	0	33		replaced	Call_Chain				
 6f7b7ac0	1627	open	-	-	1	6	1	0	0	0	315		replaced	Call_Chain	MSVCR80!_CIsqrt,MSVCR80!ceil,MSVCR80!floor,indirect			
 6f7b8120	427	open	-	-	1	2	0	0	0	0	102		replaced	Call_Chain	MSVCR80!_CIsqrt			
@@ -60695,7 +60695,7 @@
 6f7cb8c0	101	open	-	-	3	4	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f7cb930	216	open	-	-	1	3	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f7cba10	147	open	-	-	0	4	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f7cbab0	315	open	-	-	0	2	0	1	0	0	0			FUN_6f7cbab0	indirect			
+6f7cbab0	315	open	-	-	0	2	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f7cbbf0	194	open	-	-	2	2	0	1	0	0	0			FUN_6f7cbbf0	indirect			
 6f7cbcc0	149	open	-	-	1	4	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f7cbd60	79	open	-	-	1	4	0	1	0	0	0		replaced	Call_Chain	indirect			
@@ -60768,7 +60768,7 @@
 6f7d10b0	232	pure-tree	5	588	1	2	0	0	0	0	0			FUN_6f7d10b0				
 6f7d11a0	169	open	-	-	1	0	0	1	0	0	0			FUN_6f7d11a0	indirect			
 6f7d1250	94	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f7d12d0	122	open	-	-	0	2	0	0	0	0	0			FUN_6f7d12d0	indirect			
+6f7d12d0	122	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f7d1370	116	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f7d14a0	73	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
 6f7d14f0	131	pure-tree	1	73	3	1	0	0	0	0	0		replaced	Call_Chain				
@@ -60856,9 +60856,9 @@
 6f7d8ed0	55	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f7d8f10	45	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	
 6f7d8f80	220	pure-tree	1	45	2	1	0	0	0	0	0		replaced	Call_Chain				
-6f7d9060	177	pure-tree	2	265	0	1	0	0	0	0	0			FUN_6f7d9060				
+6f7d9060	177	pure-tree	2	265	0	1	0	0	0	0	0		replaced	Call_Chain				
 6f7d9120	85	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
-6f7d9180	323	pure-tree	4	386	3	2	0	0	0	0	0			FUN_6f7d9180				
+6f7d9180	323	pure-tree	4	386	3	2	0	0	0	0	0		replaced	Call_Chain				
 6f7d92d0	136	pure-tree	5	709	0	1	0	0	0	0	0		replaced	Call_Chain				
 6f7d9360	134	pure-tree	5	709	0	1	0	0	0	0	0		replaced	Call_Chain				
 6f7d93f0	91	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
@@ -60930,7 +60930,7 @@
 6f7df270	381	pure-tree	1	107	2	1	0	0	0	0	0		replaced	Call_Chain				
 6f7df3f0	729	runtime-tree	1	105	1	1	1	0	0	0	0			FUN_6f7df3f0				
 6f7df6d0	19	runtime-tree	5	2056	1	3	0	0	0	0	0			FUN_6f7df6d0				
-6f7df6f0	293	pure-tree	1	105	1	1	0	0	0	0	0			FUN_6f7df6f0				
+6f7df6f0	293	pure-tree	1	105	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f7df820	42	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f7df850	56	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	
 6f7df890	723	open	-	-	1	5	0	0	1	0	0			FUN_6f7df890	indirect			
@@ -60941,11 +60941,11 @@
 6f7dfe20	64	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f7dfe60	600	tree	3	344	1	2	0	0	2	0	0		replaced	Call_Chain				
 6f7e00c0	18	tree	4	944	1	1	0	0	0	2	0		replaced	Call_Chain				
-6f7e00e0	142	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_6f7e00e0				
-6f7e0170	405	pure-tree	4	483	1	1	0	0	0	0	0			FUN_6f7e0170				
-6f7e0310	73	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7e0310				
-6f7e0360	303	pure-tree	4	483	1	1	0	0	0	0	0			FUN_6f7e0360				
-6f7e0490	389	pure-tree	7	966	1	3	0	0	0	0	0			FUN_6f7e0490				
+6f7e00e0	142	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				
+6f7e0170	405	pure-tree	4	483	1	1	0	0	0	0	0		replaced	Call_Chain				
+6f7e0310	73	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
+6f7e0360	303	pure-tree	4	483	1	1	0	0	0	0	0		replaced	Call_Chain				
+6f7e0490	389	pure-tree	7	966	1	3	0	0	0	0	0		replaced	Call_Chain				
 6f7e0620	21	pure-tree	10	1902	1	3	0	0	0	0	0		replaced	Call_Chain				
 6f7e0640	299	pure-tree	1	105	1	1	0	0	0	0	0		replaced	Call_Chain				
 6f7e0770	15	pure-tree	11	1923	1	2	0	0	0	0	0		replaced	Call_Chain				push esi;mov esi,eax;call #;call #;pop esi;ret

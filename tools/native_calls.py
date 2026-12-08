@@ -1083,6 +1083,11 @@ def step(at, b, k, st, nargs, size):
             # A local's or an argument's word: its address in register 4.
             ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
             dst = (2, 4, 0)
+        if dst[0] == 6:
+            # A global's word (the check's object there, as reads and
+            # writes of globals).
+            ops.append(('AluGlobal', sub, dst[1], v))
+            return go(1 + ln + il, alu_flags(sub))
         if dst[0] != 2:
             raise No
         ops.append(('AluMem', sub, dst[1], dst[2], v))
@@ -1311,6 +1316,14 @@ def step(at, b, k, st, nargs, size):
         else:
             raise No
         return go(2)
+    # mul/imul r: EDX:EAX EAX times r (flags not known)
+    if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (4, 5) and m & 7 in REGS:
+        need(0)
+        need(m & 7)
+        ops.append(('Mul', int((m >> 3) & 7 == 5), m & 7))
+        wrote(0)
+        wrote(2)
+        return go(2, None)
     # div/idiv r: EDX:EAX by r, EAX the quotient, EDX the remainder
     # (flags not known)
     if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (6, 7) and m & 7 in REGS:
