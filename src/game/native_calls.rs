@@ -108,13 +108,14 @@ pub enum Op {
     /// `jmp [T + r*4]`, r below n (bounded just before: `cmp r, n-1;
     /// ja`): the r-th of the n `Jmp`s after it.
     Switch(u32, u32),
-    /// `push r`
-    Push(u32),
-    /// `push c`
-    PushImm(u32),
-    /// `push operand` (none in 1.26a's sites yet: MSVC loads first)
+    /// `push r`, written where the original's is: d bytes below the
+    /// return address (an aligned frame's base), as the calls' `Esp`.
+    Push(u32, u32),
+    /// `push c` (d)
+    PushImm(u32, u32),
+    /// `push operand` (d; none in 1.26a's sites yet: MSVC loads first)
     #[allow(dead_code)]
-    PushVal(u32, u32, u32),
+    PushVal(u32, u32, u32, u32),
     /// `call T` of the last n pushed (the bytes T pops: the check's).
     Call(u32, u32, u32),
     /// `call r` of the last n pushed (the bytes it pops).
@@ -214,7 +215,9 @@ pub enum Op {
     FStcw(u32, u32, u32),
     /// `test ah/ch/dh/bh, c` (the register's second byte)
     TestHigh(u32, u32),
-    /// `add esp, 4n` of words pushed (calls' that left them)
+    /// `add esp, 4n` of words pushed (calls' that left them): nothing to
+    /// do, the pushes being where the original's are.
+    #[allow(dead_code)]
     Drop(u32),
     /// `movzx r, s8/s16` (bits 8 or 16 of s; no flags)
     Movzx(u32, u32, u32),
@@ -374,10 +377,12 @@ impl Flags {
 /// the registers as they came, the locals at `frame`;
 /// `call(f, registers, args)` a call (EAX, ECX, EDX back; EBX, ESI, EDI
 /// kept). (EAX, EDX) at the end.
-pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], &[u32]) -> (u32, u32, u32)) -> (u32, u32) {
+/// `top`: the return address's place (an aligned frame's base), the pushes
+/// `Push`'s bytes below it. `call(f, registers, how)`: `Ok(k)` the k words
+/// pushed last its arguments, in place; `Err(args)` these (a tail call's).
+pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], Result<u32, Vec<u32>>) -> (u32, u32, u32)) -> (u32, u32) {
     let mut r = regs;
     let kept = regs;
-    let mut pushed: Vec<u32> = Vec::new();
     let mut fl = Flags::default();
     // The overflow of the last Mul (for SetO).
     let mut over = false;
@@ -389,7 +394,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             1 => x,
             2 => rd(r[x as usize].wrapping_add(y)),
             3 => rd8(r[x as usize].wrapping_add(y)),
-            4 => rd(frame + y),
+            4 => rd(frame.wrapping_add(y)),
             5 => rd(arg(y)),
             _ => rd(x),
         }
@@ -572,7 +577,8 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 use crate::cpu::emu::fpu;
                 let at = |r: &[u32; 8], k: u32, x: u32, y: u32| match k {
                     2 => r[x as usize].wrapping_add(y),
-                    4 => frame + y,
+                    4 => frame.wrapping_add(y),
+                    8 => top.wrapping_sub(y),
                     5 => arg(y),
                     _ => x,
                 };
@@ -595,21 +601,6 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     Op::FArithSt(o, d, s, pop) => {
                         let b = f.get(s);
                         fpu::arith_with(f, o, d, b, pop != 0);
-                    }
-                    Op::FSt(7, _, y, c, pop) => {
-                        // Into the words pushed (y from the top).
-                        let v = f.get(0);
-                        let i = pushed.len() - 1 - y as usize;
-                        if c == 4 {
-                            pushed[i] = f.to_f32(v);
-                        } else {
-                            let b = if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() };
-                            pushed[i] = b as u32;
-                            pushed[i - 1] = (b >> 32) as u32;
-                        }
-                        if pop != 0 {
-                            f.pop();
-                        }
                     }
                     Op::FSt(k, x, y, c, pop) => {
                         let a = at(&r, k, x, y);
@@ -660,7 +651,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     return (0, 0);
                 }
             }
-            Op::Drop(n) => pushed.truncate(pushed.len() - n as usize),
+            Op::Drop(_) => {}
             Op::Movzx(d, s, bits) => r[d as usize] = r[s as usize] & ((1u32 << bits) - 1),
             Op::TestHigh(s, c) => {
                 let a = r[s as usize] >> 8 & 0xFF;
@@ -703,9 +694,12 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 assert!(v < n, "a switch's {v} past its {n} (bounded before it)");
                 pc += v as usize;
             }
-            Op::Push(s) => pushed.push(r[s as usize]),
-            Op::PushImm(c) => pushed.push(c),
-            Op::PushVal(k, x, y) => pushed.push(val(&r, k, x, y)),
+            Op::Push(s, d) => wr(top.wrapping_sub(d), r[s as usize]),
+            Op::PushImm(c, d) => wr(top.wrapping_sub(d), c),
+            Op::PushVal(k, x, y, d) => {
+                let v = val(&r, k, x, y);
+                wr(top.wrapping_sub(d), v)
+            }
             Op::Call(f, n, _) | Op::CallReg(f, n, _) | Op::CallMem(f, _, n, _) | Op::CallImport(f, n, _) | Op::CallGlobal(f, n, _) => {
                 let f = match op {
                     Op::CallReg(s, ..) => r[s as usize],
@@ -716,8 +710,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 };
                 // KEEP: a cdecl call whose words a later call pops with its
                 // own: passed, left for it.
-                let k = (n & !KEEP) as usize;
-                let a: Vec<u32> = if n & KEEP != 0 { pushed[pushed.len() - k..].iter().rev().copied().collect() } else { pushed.drain(pushed.len() - k..).rev().collect() };
+                let k = n & !KEEP;
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
@@ -738,9 +731,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 if RECORD.get()
                     && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) | Op::CallGlobal(_, _, pop) = op
                 {
-                    METHODS.with_borrow_mut(|m| m.push((pop, k as u32)));
+                    METHODS.with_borrow_mut(|m| m.push((pop, k)));
                 }
-                (r[0], r[1], r[2]) = call(f, r, &a);
+                (r[0], r[1], r[2]) = call(f, r, Ok(k));
             }
             Op::Tail(_, _) | Op::TailImport(_, _) => {
                 let f = match op {
@@ -752,7 +745,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
                 ESP.set(0);
-                let (eax, _, edx) = call(f, r, &args());
+                let (eax, _, edx) = call(f, r, Err(args()));
                 return (eax, edx);
             }
             Op::TailReg(_) | Op::TailGlobal(_) => {
@@ -772,7 +765,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                     METHODS.with_borrow_mut(|m| m.push((pop, n)));
                 }
                 ESP.set(0);
-                let (eax, _, edx) = call(f, r, &args());
+                let (eax, _, edx) = call(f, r, Err(args()));
                 return (eax, edx);
             }
             Op::EaxUndef => EAX_UNDEF.set(true),
@@ -780,10 +773,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::Frame(_) | Op::AlignFrame(..) => {}
             Op::EspAddr(d, o) => r[d as usize] = esp.wrapping_add(o),
             Op::Esp(b) => ESP.set(b),
-            Op::Local(d, o) => r[d as usize] = frame + o,
-            Op::LoadLocal(d, o) => r[d as usize] = rd(frame + o),
-            Op::StoreLocal(o, s) => wr(frame + o, r[s as usize]),
-            Op::StoreLocalImm(o, c) => wr(frame + o, c),
+            Op::Local(d, o) => r[d as usize] = frame.wrapping_add(o),
+            Op::LoadLocal(d, o) => r[d as usize] = rd(frame.wrapping_add(o)),
+            Op::StoreLocal(o, s) => wr(frame.wrapping_add(o), r[s as usize]),
+            Op::StoreLocalImm(o, c) => wr(frame.wrapping_add(o), c),
             Op::RestoreReg(d) => r[d as usize] = kept[d as usize],
         }
     }
@@ -859,19 +852,28 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
     let mut held = size;
     cpu.reserve(held);
     ESP.set(size - bias);
-    let (eax, edx) = run(ops, n, c.esp, regs, frame, |f, r, a| {
-        // The stub's return address the word above the arguments (the
-        // original's kept register, cookie or a later call's push there);
-        // with none above the locals, below them (not the original's).
+    let (eax, edx) = run(ops, n, c.esp, c.esp - bias, regs, frame, |f, r, how| {
+        // In place: the function's return address right under the k words
+        // pushed last, as the original's call puts it. A tail call's
+        // arguments: the stub's return address the word above them; with
+        // none above the locals, below them (not the original's).
         let e = ESP.get() + bias;
-        let want = if e >= size + 4 { e - 4 } else { size };
+        let want = match how {
+            Ok(k) => e + 4 * k,
+            Err(_) if e >= size + 4 => e - 4,
+            Err(_) => size,
+        };
         if want != held {
             cpu.release();
             cpu.reserve(want);
             held = want;
         }
         hook::CALL_EBP.set(Some(r[5]));
-        hook::call_regs_out(&mut *cpu, f, r[0], hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] }, a)
+        let regs = hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] };
+        match how {
+            Ok(_) => hook::call_in_place(&mut *cpu, f, r[0], regs),
+            Err(a) => hook::call_regs_out(&mut *cpu, f, r[0], regs, &a),
+        }
     });
     cpu.release();
     eax as u64 | (edx as u64) << 32
@@ -933,7 +935,7 @@ fn derefs(op: Op) -> u32 {
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
-        Op::Alu(_, _, k, x, _) | Op::AluB(_, _, k, x, _) | Op::PushVal(k, x, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
+        Op::Alu(_, _, k, x, _) | Op::AluB(_, _, k, x, _) | Op::PushVal(k, x, _, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
         Op::AluMemReg(_, s, ..) => 1 << s,
         Op::Movs(..) => 1 << 6 | 1 << 7,
         Op::Stos(..) => 1 << 7,
@@ -1006,7 +1008,7 @@ fn answer() -> u32 {
 fn global(op: Op) -> Option<u32> {
     match op {
         Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) | Op::TailGlobal(g) | Op::AluGlobal(_, g, _) => Some(g),
-        Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _) | Op::Load(_, 6, g, _) => Some(g),
+        Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),
         _ => None,

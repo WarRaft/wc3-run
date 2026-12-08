@@ -332,6 +332,22 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
 /// the values in its code was code changed under the JIT: compiled again
 /// each time.)
 fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) -> u32 {
+    stub_call(cpu, func, eax, r, args, false)
+}
+
+/// [`call_regs_out`] of a function whose arguments are on the guest's
+/// stack already, where the caller's code put them: the `n` words above
+/// the place [`Cpu::reserve`] gives (its return address the word below
+/// them, as the original's `call` puts it; nothing copied, so what was
+/// written into them or pointed at stays).
+pub fn call_in_place(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32) -> (u32, u32, u32) {
+    let eax = stub_call(cpu, func, eax, r, &[], true);
+    (eax, LAST_ECX.get(), LAST_EDX.get())
+}
+
+/// [`call_stub`]'s, `in_place`: no arguments pushed, the stub's own return
+/// address the function's (kept in its data, put back after).
+fn stub_call(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32], in_place: bool) -> u32 {
     use std::cell::Cell;
     // As deep as `call_fast`: replacements calling replaced functions
     // through the guest nest (a list or tree walked by recursion).
@@ -341,17 +357,20 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
     // The data: 0 EBX, 4 ESI, 8 EDI, 12 ECX, 16 EDX, 20 EAX, 24 the
     // function, 28 the arguments' count, 32/36 EDX/ECX it left, 40 EBP to
     // give it (44 whether), 48 ESP, 52..64 EBX ESI EDI EBP kept, 128.. the
-    // arguments. Nothing of the stub's on the stack: the function's ESP is
-    // the stub's return address's word below (`Cpu::reserve` places it).
+    // arguments (68: in place, the stub's return address). Nothing of the
+    // stub's on the stack: the function's ESP is the stub's return
+    // address's word below (`Cpu::reserve` places it).
     const ARGS: u32 = 128;
     thread_local! {
-        static PAGES: Cell<(u32, u32)> = const { Cell::new((0, 0)) };
+        static PAGES: Cell<(u32, u32, u32)> = const { Cell::new((0, 0, 0)) };
         static DEPTH: Cell<u32> = const { Cell::new(0) };
     }
-    let (code, data) = PAGES.with(|p| {
+    let (code, placed, data) = PAGES.with(|p| {
         if p.get().0 == 0 {
             let code = mem::map(0, DEPTHS * CODE, true).expect("a page");
+            let placed = mem::map(0, DEPTHS * CODE, true).expect("a page");
             let data = mem::map(0, DEPTHS * DATA, false).expect("a page");
+            for (base, in_place) in [(code, false), (placed, true)] {
             for k in 0..DEPTHS {
                 let d = data + k * DATA;
                 let at = |o: u32| (d + o).to_le_bytes();
@@ -361,13 +380,20 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
                     c.extend(op);
                     c.extend(at(o));
                 }
-                // mov ecx, [d+28]; L: test ecx, ecx; jz done; push [ecx*4 +
-                // d+ARGS-4]; dec ecx; jmp L
-                c.extend([0x8B, 0x0D]);
-                c.extend(at(28));
-                c.extend([0x85, 0xC9, 0x74, 0x0A, 0xFF, 0x34, 0x8D]);
-                c.extend(at(ARGS - 4));
-                c.extend([0x49, 0xEB, 0xF2]);
+                if in_place {
+                    // pop dword [d+68]: the function's return address goes
+                    // where the stub's is, right under its arguments.
+                    c.extend([0x8F, 0x05]);
+                    c.extend(at(68));
+                } else {
+                    // mov ecx, [d+28]; L: test ecx, ecx; jz done; push
+                    // [ecx*4 + d+ARGS-4]; dec ecx; jmp L
+                    c.extend([0x8B, 0x0D]);
+                    c.extend(at(28));
+                    c.extend([0x85, 0xC9, 0x74, 0x0A, 0xFF, 0x34, 0x8D]);
+                    c.extend(at(ARGS - 4));
+                    c.extend([0x49, 0xEB, 0xF2]);
+                }
                 for (op, o) in [(&[0x8B, 0x1D][..], 0), (&[0x8B, 0x35], 4), (&[0x8B, 0x3D], 8), (&[0x8B, 0x0D], 12), (&[0x8B, 0x15], 16), (&[0xA1], 20)] {
                     c.extend(op);
                     c.extend(at(o));
@@ -391,14 +417,22 @@ fn call_stub(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32]) ->
                     c.extend(op);
                     c.extend(at(o));
                 }
+                if in_place {
+                    // mov [esp], [d+68] (by push): the stub's return
+                    // address again, where the call put the function's.
+                    c.extend([0x83, 0xC4, 0x04, 0xFF, 0x35]);
+                    c.extend(at(68));
+                }
                 c.push(0xC3);
                 assert!(c.len() as u32 <= CODE);
-                unsafe { mem::write(code + k * CODE, &c) };
+                unsafe { mem::write(base + k * CODE, &c) };
             }
-            p.set((code, data));
+            }
+            p.set((code, placed, data));
         }
         p.get()
     });
+    let code = if in_place { placed } else { code };
     let depth = DEPTH.with(|d| d.replace(d.get() + 1));
     assert!(depth < DEPTHS, "calls nested too deep (calling {func:#x})");
     assert!(args.len() as u32 <= (DATA - ARGS) / 4, "{} arguments (calling {func:#x})", args.len());

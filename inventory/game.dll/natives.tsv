@@ -354,7 +354,7 @@
 6f3b4570	open	-	-	92	native,replaced	SetDoodadAnimation	indirect,MSVCR80!_CIsqrt,MSVCR80!qsort,MSVCR80!_CItan
 6f3b45d0	open	-	-	55	native	SetCameraPosition	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b4610	open	-	-	63	native	SetCameraQuickPosition	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b4650	open	-	-	91	native	PingMinimap	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b4650	open	-	-	91	native,replaced	PingMinimap	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b46b0	open	-	-	35	native,replaced	ResetToGameCamera	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b46e0	open	-	-	27	native,replaced	StopCamera	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b4700	open	-	-	55	native,replaced	PanCameraTo	indirect,MSVCR80!atol,Storm#574,Storm#252
@@ -362,7 +362,7 @@
 6f3b4790	open	-	-	59	native,replaced	PanCameraToWithZ	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b47d0	open	-	-	69	native,replaced	PanCameraToTimedWithZ	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b4820	open	-	-	45	native,replaced	SetCinematicCamera	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b4850	open	-	-	91	native	SetCameraRotateMode	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b4850	open	-	-	91	native,replaced	SetCameraRotateMode	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b48b0	open	-	-	54	native,replaced	SetCameraField	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b48f0	open	-	-	54	native,replaced	AdjustCameraField	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b4930	open	-	-	163	native	CameraSetTargetNoise	indirect,MSVCR80!atol,Storm#574,Storm#252
@@ -388,8 +388,8 @@
 6f3b4e80	open	-	-	40	native,replaced	SetCineFilterTexture	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b4eb0	open	-	-	59	native,replaced	SetCineFilterBlendMode	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b4ef0	open	-	-	65	native,replaced	SetCineFilterTexMapFlags	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b4f40	open	-	-	212	native	SetCineFilterStartUV	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b5020	open	-	-	212	native	SetCineFilterEndUV	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b4f40	open	-	-	212	native,replaced	SetCineFilterStartUV	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b5020	open	-	-	212	native,replaced	SetCineFilterEndUV	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b5100	open	-	-	29	native,replaced	SetCineFilterDuration	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b5120	open	-	-	33	native,replaced	DisplayCineFilter	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b5150	open	-	-	23	native,replaced	IsCineFilterDisplayed	indirect,MSVCR80!atol,Storm#574,Storm#252
@@ -407,7 +407,7 @@
 6f3b8580	open	-	-	43	native	SetWaterBaseColor	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b85b0	open	-	-	53	native	SetImageColor	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b85f0	open	-	-	106	native,replaced	CreateUbersplat	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
-6f3b8660	open	-	-	133	native	PingMinimapEx	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b8660	open	-	-	133	native,replaced	PingMinimapEx	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b86f0	open	-	-	199	native	SetCameraBounds	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3baaa0	open	-	-	80	native,replaced	I2S	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess
 6f3baaf0	open	-	-	69	native,replaced	R2S	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
@@ -483,7 +483,7 @@
 6f3bc580	open	-	-	23	native,replaced	CreateTextTag	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc5a0	open	-	-	38	native,replaced	DestroyTextTag	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc5d0	open	-	-	63	native,replaced	SetTextTagText	indirect,Storm#575,MSVCR80!isdigit,KERNEL32!GetLastError
-6f3bc610	open	-	-	141	native	SetTextTagPos	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574
+6f3bc610	open	-	-	141	native,replaced	SetTextTagPos	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574
 6f3bc6a0	open	-	-	83	native	SetTextTagColor	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc700	open	-	-	91	native,replaced	SetTextTagVelocity	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc760	open	-	-	43	native,replaced	SetTextTagVisibility	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -561,8 +561,8 @@
 6f3c1690	open	-	-	32	native,replaced	IsPointInRegion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c16b0	open	-	-	59	native,replaced	IsLocationInRegion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c16f0	open	-	-	23	native,replaced	RemoveRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c1710	open	-	-	209	native	SetRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c17f0	open	-	-	233	native	SetRectFromLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c1710	open	-	-	209	native,replaced	SetRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c17f0	open	-	-	233	native,replaced	SetRectFromLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c18e0	open	-	-	44	native,replaced	GetRectCenterX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1910	open	-	-	40	native,replaced	GetRectCenterY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1940	open	-	-	23	native,replaced	GetRectMinX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -570,7 +570,7 @@
 6f3c1980	open	-	-	23	native,replaced	GetRectMaxX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c19a0	open	-	-	23	native,replaced	GetRectMaxY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c19c0	open	-	-	43	native	MoveRectTo	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c19f0	open	-	-	54	native	MoveRectToLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c19f0	open	-	-	54	native,replaced	MoveRectToLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1a30	open	-	-	117	native,replaced	SetFogStateRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1ab0	open	-	-	104	native,replaced	SetFogStateRadius	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1b20	open	-	-	113	native,replaced	SetFogStateRadiusLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -845,8 +845,8 @@
 6f3c7c20	open	-	-	63	native,replaced	UnitRemoveType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7c80	open	-	-	49	native	IsUnitDetected	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7cc0	open	-	-	63	native,replaced	IsUnitInvisible	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c7d00	open	-	-	128	native	IsUnitFogged	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c7d80	open	-	-	128	native	IsUnitMasked	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c7d00	open	-	-	128	native,replaced	IsUnitFogged	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c7d80	open	-	-	128	native,replaced	IsUnitMasked	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7e00	open	-	-	83	native,replaced	IsUnitSelected	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3c7e60	open	-	-	34	native,replaced	IsUnitRace	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7e90	open	-	-	292	native,replaced	IsUnitType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -929,11 +929,11 @@
 6f3c9820	open	-	-	37	native,replaced	GetPlayerUnitCount	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9850	open	-	-	106	native,replaced	GetPlayerTypedUnitCount	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess
 6f3c98c0	open	-	-	37	native,replaced	GetPlayerStructureCount	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c98f0	open	-	-	74	native	IsVisibleToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c98f0	open	-	-	74	native,replaced	IsVisibleToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9940	open	-	-	60	native,replaced	IsLocationVisibleToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c9980	open	-	-	74	native	IsFoggedToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c9980	open	-	-	74	native,replaced	IsFoggedToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c99d0	open	-	-	60	native,replaced	IsLocationFoggedToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c9a10	open	-	-	74	native	IsMaskedToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c9a10	open	-	-	74	native,replaced	IsMaskedToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9a60	open	-	-	60	native,replaced	IsLocationMaskedToPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9aa0	open	-	-	86	native,replaced	SetPlayerState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c9b00	open	-	-	101	native,replaced	GetPlayerState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1072,7 +1072,7 @@
 6f3cb890	open	-	-	108	native,replaced	SetTextTagPosUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb900	open	-	-	174	native	DisplayTextToPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cb9b0	open	-	-	124	native	DisplayTimedTextToPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3cba30	open	-	-	231	native	DisplayTimedTextFromPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3cba30	open	-	-	231	native,replaced	DisplayTimedTextFromPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cbb20	open	-	-	78	native,replaced	DestroyQuest	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cbb70	open	-	-	37	native,replaced	QuestSetTitle	Storm#575,indirect,MSVCR80!isdigit,KERNEL32!GetLastError
 6f3cbba0	open	-	-	37	native,replaced	QuestSetDescription	Storm#575,indirect,MSVCR80!isdigit,KERNEL32!GetLastError

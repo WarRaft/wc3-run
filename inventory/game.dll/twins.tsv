@@ -182,7 +182,7 @@
 6f2901f0	3	137	runtime-tree	3	Call_Chain
 6f4e6330	2	201	runtime-tree	2	Call_Chain
 6f315100	5	80	runtime-tree	28	Call_Chain
-6f477f80	4	100	runtime-tree	10	
+6f477f80	4	100	runtime-tree	10	Call_Chain
 6f4d3ae0	2	199	runtime-tree	8	Call_Chain
 6f60af30	2	199	runtime-tree	6	Call_Chain
 6f4f8000	3	132	runtime-tree	7	Call_Chain
@@ -1124,7 +1124,7 @@
 6f34abc0	2	225	open	4	Call_Chain
 6f30f0b0	16	28	open	4	Call_Chain
 6f035190	3	149	open	3	Call_Chain
-6f4782e0	3	149	open	4	
+6f4782e0	3	149	open	4	Call_Chain
 6f33a1a0	4	111	open	4	Call_Chain
 6f4141f0	9	49	open	0	Call_Chain
 6f003300	5	88	open	14	Call_Chain
@@ -1486,7 +1486,7 @@
 6f70f620	6	36	open	7	Call_Chain
 6f06e320	2	107	open	2	Call_Chain
 6f12b900	2	107	open	2	Call_Chain
-6f55e740	2	107	open	0	
+6f55e740	2	107	open	0	Call_Chain
 6f56da40	2	107	open	3	Call_Chain
 6f573240	2	107	open	2	Call_Chain
 6f58ab50	2	107	open	2	Call_Chain
@@ -1622,7 +1622,7 @@
 6f3c9940	3	60	open	0	IsLocationVisibleToPlayer,IsLocationFoggedToPlayer,IsLocationMaskedToPlayer
 6f3c9f60	5	36	open	0	DialogSetMessage,LeaderboardSetLabel,MultiboardSetTitleText,MultiboardSetItemValue
 6f47faf0	2	90	open	4	Call_Chain
-6f2548a0	2	89	open	0	
+6f2548a0	2	89	open	0	Call_Chain
 6f314980	2	89	open	0	Call_Chain
 6f4deab0	2	89	open	5	Call_Chain
 6f08ddf0	2	88	open	0	Call_Chain

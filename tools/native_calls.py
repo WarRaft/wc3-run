@@ -39,7 +39,9 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
   x87 (D8..DF)            FLd FILd FLdSt FConst FArith FArithSt FSt FISt
                           FStSt FCom FComSt FTst FXch FChs FStsw FLdcw FStcw
   test ah..bh, imm        TestHigh(r, imm)
-  push r / imm / operand  Push(r) / PushImm(c) / PushVal(operand)
+  push r / imm / operand  Push(r, d) / PushImm(c, d) / PushVal(operand, d)
+                          (written where the original's is: d bytes below
+                          the return address; a call's arguments in place)
   call T / r / [s+o]      Call(T, n, pop) / CallReg(r, n, pop) /
                           CallMem(s, o, n, pop)
   jmp T / r / [g]         Tail(T, pop) / TailReg(r) / TailGlobal(g)
@@ -761,6 +763,11 @@ def step(at, b, k, st, nargs, size):
         # A local: any byte of them (a word's within them: at most -4).
         if -st.frame <= rel <= -4:
             return (4, rel + st.frame), ln
+        # A word pushed (a call's argument not yet passed, its address
+        # taken): where the original's is, below the locals (the offset
+        # from the locals' start below 0).
+        if st.pushed < KEEP and 0 <= dd < 4 * st.pushed:
+            return (4, rel + st.frame), ln
         raise No
 
     def mem_at(j):
@@ -962,6 +969,12 @@ def step(at, b, k, st, nargs, size):
     # mov r, r/m
     if o == 0x8B and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
+        if m == 0xC4 | r << 3 and st.pushed and st.pushed < KEEP:
+            # mov r, esp over words pushed (`sub esp, 16; mov eax, esp`: a
+            # vector passed by value): their address, the original's.
+            ops.append(('Local', r, st.frame - 4 * st.depth))
+            wrote(r)
+            return go(2)
         if m >> 6 == 3:
             if m & 7 not in REGS:
                 raise No
@@ -1013,6 +1026,11 @@ def step(at, b, k, st, nargs, size):
         wrote(r)
         return go(1 + ln)
     # mov r/m, r
+    if o == 0x89 and m >> 6 == 3 and (m >> 3) & 7 == 4 and m & 7 in REGS and st.pushed and st.pushed < KEEP:
+        # mov r, esp (the other encoding)
+        ops.append(('Local', m & 7, st.frame - 4 * st.depth))
+        wrote(m & 7)
+        return go(2)
     if o in (0x89, 0x88) and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
         need(r)
@@ -1225,8 +1243,8 @@ def step(at, b, k, st, nargs, size):
                 v = b[k + 2] if o == 0x83 else u32(b, k + 2)
                 if v % 4 or not 0 < v <= 0x40:
                     raise No
-                for _ in range(v // 4):
-                    ops.append(('PushImm', 0))
+                for i in range(v // 4):
+                    ops.append(('PushImm', 0, 4 * (st.depth + i + 1)))
                 st.depth += v // 4
                 st.pushed += v // 4
                 return go(3 if o == 0x83 else 6, None)
@@ -1456,7 +1474,8 @@ def step(at, b, k, st, nargs, size):
             dd, ln = {0: (0, 2), 1: (s8(b, k + 3), 3), 2: (s32(b, k + 3), 6)}[m >> 6]
             sz = 4 if o == 0xD9 else 8
             if dd % 4 == 0 and 0 <= dd and dd + sz <= 4 * st.pushed:
-                ops.append(('FSt', 7, 0, dd // 4, sz, reg - 2))
+                # Kind 8: the word d bytes below the return address.
+                ops.append(('FSt', 8, 0, 4 * st.depth - dd, sz, reg - 2))
                 return go(1 + ln)
         if m >> 6 != 3:
             (kind, x, y), ln = mem_at(k + 1)
@@ -1693,19 +1712,19 @@ def step(at, b, k, st, nargs, size):
     # push r / imm / r/m
     if 0x50 <= o <= 0x57 and o - 0x50 in REGS:
         need(o - 0x50)
-        ops.append(('Push', o - 0x50))
         st.depth += 1
+        ops.append(('Push', o - 0x50, 4 * st.depth))
         st.pushed += 1
         return go(1)
     if o in (0x6A, 0x68):
-        ops.append(('PushImm', s8(b, k + 1) & 0xFFFFFFFF if o == 0x6A else u32(b, k + 1)))
         st.depth += 1
+        ops.append(('PushImm', s8(b, k + 1) & 0xFFFFFFFF if o == 0x6A else u32(b, k + 1), 4 * st.depth))
         st.pushed += 1
         return go(2 if o == 0x6A else 5)
     if o == 0xFF and (m >> 3) & 7 == 6 and m >> 6 != 3:
         src, ln = mem_at(k + 1)
-        ops.append(('PushVal',) + src)
         st.depth += 1
+        ops.append(('PushVal',) + src + (4 * st.depth,))
         st.pushed += 1
         return go(1 + ln)
     # pop: the cookie's word, or the last kept register
@@ -1872,7 +1891,7 @@ def clean(r):
 
 
 def fmt(o):
-    return o[0] + ('(' + ', '.join(f'0x{x:X}' for x in o[1:]) + ')' if len(o) > 1 else '')
+    return o[0] + ('(' + ', '.join(f'0x{x & 0xFFFFFFFF:X}' for x in o[1:]) + ')' if len(o) > 1 else '')
 
 
 def words(ops, pop):

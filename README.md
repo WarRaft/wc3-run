@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1131 JASS natives, and Call_Chain, 55853 other functions not taken by an
+1146 JASS natives, and Call_Chain, 55991 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1204,7 +1204,14 @@ each way out; a method (`call r`) all of them. A cdecl call with pushes
 waiting and no `add esp` right after (the compiler pops two calls'
 words at once later, `push a; call f; push b; call g; add esp, 8`): all
 of them passed and left (`KEEP` in its count), the later call taking
-them; a callee given more than it reads doesn't see the rest. A call to
+them; a callee given more than it reads doesn't see the rest. The
+pushes are written where the original's are (`Push(r, d)`: d bytes
+below the return address, an aligned frame's base) and a call is made
+in place over them (`hook::call_in_place`: its return address the word
+right under its arguments, nothing copied), so their address can be
+taken: `mov r, esp` and `lea r, [esp+k]` over them, `[esp+k]` of one,
+`sub esp, n; mov eax, esp` (a vector passed by value), `fst [esp+k]`
+into one. A call to
 itself: not this family (the check's stand-in would be its own start). ECX and EDX after a call are the callee's
 (`hook::call_regs_out`), as the original reads them. Natives: the
 argument count from the registration's signature, cdecl. The others:
@@ -1295,8 +1302,12 @@ checks the sites from there on (a crash in the check: its trace log
 **Calls back into the guest nest**: a replacement calling a guest
 function that calls a replaced one ... is one host frame of about 1.7 KB
 each time (`hook::call_fast` and `call_stub`, 2048 deep at most each: a tree of objects each
-deleting its children goes past 60). The main thread's stack is 8 MB, and
-guest and host threads are given 8 MB too.
+deleting its children goes past 60). The game's thread is the main one
+(AppKit's), its stack as big as the limit when the process started: 8 MB
+by default, which a replay's deep frees went past (a host SIGSEGV just
+under the stack, `frees_h`, HillsOfGlory); `wc3-run` raises the limit to
+64 MB (macOS's most) and starts itself again once (`WC3RUN_BIG_STACK`).
+Guest and host threads are given 64 MB.
 
 ### What's left, and the next families
 
@@ -1308,12 +1319,12 @@ counts a function whatever family took it):
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 9293 | 209 |
 | `leaf` | 1435 | 1403 | 32 |
-| `pure-tree` | 5121 | 4883 | 238 |
-| `tree` | 1591 | 1471 | 120 |
-| `runtime-tree` | 9850 | 9379 | 471 |
-| `open` | 44748 | 41528 | 3220 |
-| all | 72247 | 67957 | 4290 |
-| JASS natives (`natives.tsv`) | 1291 | 1212 | 79 |
+| `pure-tree` | 5121 | 4884 | 237 |
+| `tree` | 1591 | 1474 | 117 |
+| `runtime-tree` | 9850 | 9388 | 462 |
+| `open` | 44748 | 41668 | 3080 |
+| all | 72247 | 68110 | 4137 |
+| JASS natives (`natives.tsv`) | 1291 | 1227 | 64 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1322,8 +1333,8 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~1172 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
-| the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `lea ecx, [esp+k]` into the pushes; `[esp+k]` of a saved register or a pushed word) | ~330 | ours's pushes in the guest's stack, not a list (next, below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1178 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| the pushed words as a place: `[esp+k]` of a saved register or the cookie's word, pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more) | ~180 | the kept registers written to their words too |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~228 | the pops from its callers, or a real tail jump in `exec` |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (callees that don't decode; `__alloca_probe` after an SEH prologue; imports not in `src/win` nor `WIN_ARGS`) | ~120 | look first: a long tail |
@@ -1333,15 +1344,12 @@ clean contract not replaced yet (most first; a scratch script running
 | a call right over the locals, none pushed (its arguments may be the locals) | ~49 | the check to note the words above the call's return address too (now it notes only the pushed) |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
 
-Where to go on (2026-12-08):
+Where to go on (2026-12-09):
 
-1. **The pushed words in the guest's stack** (~330, then more of the
-   rest). `run` keeps pushes in a list and `exec`'s call writes them
-   above the stub's return address; a `mov eax, esp` or `lea ecx,
-   [esp+k]` into them has no address. Needs `Push` to write at the
-   original's ESP (`Esp` already tracks it) and the call to put its
-   return address below them, for every site: a stage of its own,
-   checked on all sites.
+1. **The pushed words in the guest's stack**: done 2026-12-09 (`Push`
+   writes at the original's place, calls made in place: 153 sites
+   more). Left of it: `[esp+k]` of a kept register (written nowhere:
+   ours keeps them in `kept`) and of the cookie's word.
 2. **The unchecked sites** (1172). Why each input's left out
    (`fault(n)`, `native_calls=debug` logs `no input compared (why:
    [..])`, counted per site; the most per site, 2026-12-08, before the

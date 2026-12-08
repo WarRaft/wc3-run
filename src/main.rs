@@ -47,6 +47,7 @@ fn main() {
 }
 
 fn run(exe: &Path, args: &[String]) -> Result<(), String> {
+    big_stack();
     // The guest's memory first: AppKit (winit) maps into the low 4 GB.
     let mut cpu = cpu::new().map_err(|e| e.to_string())?;
     wc3_run::crash::install();
@@ -465,3 +466,39 @@ fn dis(file: &Path) -> Result<(), String> {
     }
     Ok(())
 }
+
+/// The game's thread is the process's main one (AppKit's), its stack as
+/// big as the limit at its start: the guest's calls through replaced
+/// functions nest on it (a thunk's host frames for each), past the usual
+/// 8 MB on a deep one (a replay's frees, HillsOfGlory). The limit raised
+/// to 64 MB (macOS's most) and the process started again with it, once.
+#[cfg(unix)]
+fn big_stack() {
+    const WANT: libc::rlim_t = 64 << 20;
+    const AGAIN: &str = "WC3RUN_BIG_STACK";
+    if std::env::var_os(AGAIN).is_some() {
+        return;
+    }
+    let mut l = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+    if unsafe { libc::getrlimit(libc::RLIMIT_STACK, &mut l) } != 0 {
+        return;
+    }
+    let want = if l.rlim_max == libc::RLIM_INFINITY { WANT } else { WANT.min(l.rlim_max) };
+    if l.rlim_cur != libc::RLIM_INFINITY && l.rlim_cur >= want {
+        return;
+    }
+    if l.rlim_cur == libc::RLIM_INFINITY {
+        return;
+    }
+    l.rlim_cur = want;
+    if unsafe { libc::setrlimit(libc::RLIMIT_STACK, &l) } != 0 {
+        return;
+    }
+    use std::os::unix::process::CommandExt;
+    let Ok(me) = std::env::current_exe() else { return };
+    let err = std::process::Command::new(me).args(std::env::args_os().skip(1)).env(AGAIN, "1").exec();
+    log::warn!("couldn't start again with a bigger stack: {err}");
+}
+
+#[cfg(not(unix))]
+fn big_stack() {}
