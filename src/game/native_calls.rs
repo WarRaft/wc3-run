@@ -125,6 +125,9 @@ pub enum Op {
     Tail(u32, u32),
     /// `jmp r` (a native's)
     TailReg(u32),
+    /// EAX not known at the `ret` after it (garbage the original leaves:
+    /// a cookie's, `__alloca_probe`'s): the check doesn't compare it.
+    EaxUndef,
     /// `jmp [g]`: a tail call of a function's pointer in a global (not
     /// an import's slot)
     TailGlobal(u32),
@@ -720,6 +723,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 let (eax, _, edx) = call(f, r, &args());
                 return (eax, edx);
             }
+            Op::EaxUndef => EAX_UNDEF.set(true),
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
             Op::Frame(_) => {}
             Op::Esp(b) => ESP.set(b),
@@ -833,6 +837,8 @@ thread_local! {
     /// its words), and how many of them the run so far called: the
     /// original's k-th method call pops as ours's k-th (`stub`).
     static METHODS: std::cell::RefCell<Vec<(u32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// Ours's last run returned by a `ret` EAX isn't known at (`EaxUndef`).
+    static EAX_UNDEF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static METHOD_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The site the check's thunk for ours runs: its stack words, ops.
     static OURS: std::cell::Cell<(u32, &'static [Op])> = const { std::cell::Cell::new((0, &[])) };
@@ -1243,6 +1249,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             CALL_OPS.with_borrow_mut(Vec::clear);
             METHODS.with_borrow_mut(Vec::clear);
             METHOD_AT.set(0);
+            EAX_UNDEF.set(false);
             // The x87 as it was before each run, compared after.
             let fpu0 = crate::cpu::emu::state().map(|s| s.fpu.clone());
             let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
@@ -1285,7 +1292,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     v.truncate(6 + k);
                 }
             }
-            if t != o || theirs != ours {
+            if (t != o && !EAX_UNDEF.get()) || theirs != ours {
                 r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
                 break;
             }

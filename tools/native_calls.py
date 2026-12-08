@@ -1537,7 +1537,11 @@ def step(at, b, k, st, nargs, size):
     if o in (0xC3, 0xC2):
         if st.pushed or st.saved or st.frame or st.cookie:
             raise No
-        need(0)
+        if 0 not in st.known:
+            # EAX not known here (the cookie's `xor eax, esp` left in it,
+            # `__alloca_probe`'s): what's returned is nothing to the
+            # callers; the check doesn't compare it on such an input.
+            ops.append(('EaxUndef',))
         if o == 0xC3:
             ops.append(('Ret',))
             return ops, [], 1, ('pop', 0)
