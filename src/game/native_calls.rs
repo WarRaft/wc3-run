@@ -879,6 +879,8 @@ thread_local! {
 const KEEP: u32 = 0x100;
 /// The check's rounds of mixed objects for each site.
 const ROUNDS: u64 = 24;
+/// The most rounds of mixed objects for a site none of ROUNDS reached.
+const ROUNDS_MOST: u64 = 128;
 /// The check's: the most ops ours runs on an input.
 const STEPS: u32 = 100_000;
 /// The most calls of the check's stand-ins one run of ours makes.
@@ -1250,7 +1252,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             let zero = if next < zeros.len() {
                 next += 1;
                 zeros[next - 1]
-            } else if seed < ROUNDS {
+            } else if seed < ROUNDS || (total == before && seed < ROUNDS_MOST) {
+                // Past ROUNDS only while none was compared.
                 seed += 1;
                 u32::MAX
             } else {

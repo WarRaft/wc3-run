@@ -1337,7 +1337,7 @@
 6f053d50	8	34	open	7	Call_Chain
 6f1bd5b0	4	68	open	4	Call_Chain
 6f422060	2	136	open	48	Call_Chain
-6f6ddc30	2	136	open	4	
+6f6ddc30	2	136	open	4	Call_Chain
 6f1fd740	2	135	open	2	Call_Chain
 6f2dd680	5	54	open	0	TeleportCaptain,CaptainAttack,SetStagePoint,AttackMoveXY
 6f4ef810	2	135	open	2	Call_Chain
