@@ -273,6 +273,18 @@ def extent(t):
     return e - t
 
 
+def extent_far(t):
+    """T's size over the starts after it: on to the first `int3` or
+    `nop` after a `ret` or `jmp` (at most 0x1000 bytes)."""
+    e = t + extent(t)
+    x = bisect.bisect_left(order, e)
+    while x < len(order) and order[x] < t + 0x1000:
+        if lines[order[x]].startswith(('int3', 'nop')) and lines[order[x - 1]].startswith(('ret', 'jmp')):
+            return order[x] - t
+        x += 1
+    return e - t
+
+
 def pops(t, depth=0):
     """What T pops: its every `ret`'s (within its size), the same; with
     none, the functions its `jmp`s out of it go to (all the same); None
@@ -1373,6 +1385,14 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Mul', int((m >> 3) & 7 == 5), m & 7))
         wrote(0)
         wrote(2)
+        # seto r8 after it (new[]'s size check): the byte 1 if the high
+        # half's more than the low's sign (signed) or not 0.
+        if b[k + 2:k + 4] == b'\x0F\x90' and 0xC0 <= b[k + 4] <= 0xC3:
+            d = b[k + 4] - 0xC0
+            need(d)
+            ops.append(('SetO', d))
+            wrote(d)
+            return go(5, None)
         return go(2, None)
     # div/idiv r: EDX:EAX by r, EAX the quotient, EDX the remainder
     # (flags not known)
@@ -1699,7 +1719,15 @@ def site(at, nargs):
     try:
         for PUSH_LOCAL, BODY_ARGS, REG_KEEP in tries:
             try:
-                ops, ex = decode(at, nargs, extent(at))
+                try:
+                    ops, ex = decode(at, nargs, extent(at))
+                except No as e:
+                    # A jump into the code after it (another function's
+                    # start the inventory gives, the tail they share): on
+                    # to the padding.
+                    if e.args != ('runs past its end',) or extent_far(at) == extent(at):
+                        raise
+                    ops, ex = decode(at, nargs, extent_far(at))
                 break
             except No as e:
                 if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):

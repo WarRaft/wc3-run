@@ -262,7 +262,7 @@
 6f689220	2	130	runtime-tree	2	Call_Chain
 6f4dbce0	2	129	runtime-tree	2	Call_Chain
 6f4f8110	2	129	runtime-tree	4	Call_Chain
-6f5149e0	3	86	runtime-tree	5	
+6f5149e0	3	86	runtime-tree	5	Call_Chain
 6f693790	2	129	runtime-tree	3	
 6f28edd0	2	128	runtime-tree	2	Call_Chain
 6f38f440	2	128	runtime-tree	8	Call_Chain
@@ -295,7 +295,7 @@
 6f50a4e0	3	76	runtime-tree	0	Call_Chain
 6f68c110	2	113	runtime-tree	4	Call_Chain
 6f47dad0	3	75	runtime-tree	12	Call_Chain
-6f513cc0	3	75	runtime-tree	0	
+6f513cc0	3	75	runtime-tree	0	Call_Chain
 6f261eb0	3	74	runtime-tree	1	Call_Chain
 6f4fb3e0	3	74	runtime-tree	4	Frees_Fields
 6f510710	2	111	runtime-tree	10	
@@ -1052,7 +1052,7 @@
 6f3383e0	15	39	open	21	Call_Chain
 6f0a47e0	3	194	open	5	Call_Chain
 6f3b03d0	3	194	open	3	
-6f51b960	3	193	open	6	
+6f51b960	3	193	open	6	Call_Chain
 6f25be10	4	144	open	47	
 6f3d38d0	2	288	open	0	CreateSound,CreateSoundFilenameWithLabel
 6f1ad2f0	3	191	open	0	Call_Chain
@@ -1149,8 +1149,8 @@
 6f7145a0	2	212	open	0	Call_Chain
 6f06f310	3	141	open	0	Call_Chain
 6f1c9960	3	141	open	0	Call_Chain
-6f51f900	2	211	open	2	
-6f51fd60	2	211	open	2	
+6f51f900	2	211	open	2	Call_Chain
+6f51fd60	2	211	open	2	Call_Chain
 6f1864b0	3	140	open	3	Call_Chain
 6f3ba1a0	4	105	open	4	Call_Chain
 6f420e90	2	209	open	7	Call_Chain
@@ -1173,7 +1173,7 @@
 6f6a2550	2	200	open	2	
 6f065930	6	66	open	0	Call_Chain
 6f319240	3	131	open	2	
-6f51ac10	2	196	open	3	
+6f51ac10	2	196	open	3	Call_Chain
 6f696140	2	196	open	2	
 6f7ecc80	49	8	open	0	Unwind_Funclet
 6f0a59f0	3	130	open	3	Call_Chain
@@ -1183,7 +1183,7 @@
 6f2f9e30	3	129	open	3	Call_Chain
 6f403d00	2	193	open	2	
 6f420dc0	2	193	open	14	Call_Chain
-6f51aa70	2	193	open	4	
+6f51aa70	2	193	open	4	Call_Chain
 6f2dd410	7	55	open	0	PurchaseZeppelin,GetEnemyExpansion,GetExpansionPeon,GetAllianceTarget
 6f715660	5	77	open	7	Call_Chain
 6f064ab0	3	127	open	3	Call_Chain

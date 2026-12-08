@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1100 JASS natives, and Call_Chain, 54625 other functions not taken by an
+1126 JASS natives, and Call_Chain, 54684 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1113,7 +1113,12 @@ later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
 together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
 an argument's word (its address in register 4); a global only in a section of the image (`mov edx, [0x10]` in code
 never run once had the check's saving of its globals read the host's
-0x10); an aligned frame (`push ebp; mov ebp, esp; and esp, -A; sub esp, N`:
+0x10); `seto r8` right after a `mul`/`imul` (new[]'s size check: `SetO`, the
+byte 1 when the high half isn't 0, or isn't the low's sign); a jump
+into the code after the inventory's end (another function's start
+there, a tail they share): the function decoded again on to the first
+`int3`/`nop` after a `ret` or `jmp` (`extent_far`, at most 0x1000
+bytes); an aligned frame (`push ebp; mov ebp, esp; and esp, -A; sub esp, N`:
 `AlignFrame(A, N)`, the locals below the aligned base, ours's own there
 too; the caller's EBP written where the original's push puts it; the
 calls' `Esp` counted from the base, `exec` adding the base's distance
@@ -1288,14 +1293,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9161 | 341 |
-| `leaf` | 1435 | 1384 | 51 |
+| `pure-leaf` | 9502 | 9186 | 316 |
+| `leaf` | 1435 | 1388 | 47 |
 | `pure-tree` | 5121 | 4850 | 271 |
-| `tree` | 1591 | 1420 | 171 |
-| `runtime-tree` | 9850 | 9167 | 683 |
-| `open` | 44748 | 40978 | 3770 |
-| all | 72247 | 66960 | 5287 |
-| JASS natives (`natives.tsv`) | 1291 | 1181 | 110 |
+| `tree` | 1591 | 1423 | 168 |
+| `runtime-tree` | 9850 | 9179 | 671 |
+| `open` | 44748 | 41019 | 3729 |
+| all | 72247 | 67045 | 5202 |
+| JASS natives (`natives.tsv`) | 1291 | 1207 | 84 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1304,7 +1309,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2042 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2046 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |

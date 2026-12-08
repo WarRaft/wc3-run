@@ -139,6 +139,8 @@ pub enum Op {
     /// `jmp [g]`: a tail call of a function's pointer in a global (not
     /// an import's slot)
     TailGlobal(u32),
+    /// `seto r8` after a Mul: r's low byte its overflow
+    SetO(u32),
     /// An aligned frame's start (`push ebp; mov ebp, esp; and esp, -a; sub
     /// esp, n`): the locals n bytes below the base aligned to a
     AlignFrame(u32, u32),
@@ -366,6 +368,8 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
     let kept = regs;
     let mut pushed: Vec<u32> = Vec::new();
     let mut fl = Flags::default();
+    // The overflow of the last Mul (for SetO).
+    let mut over = false;
     let arg = |i: u32| esp + 4 + 4 * i;
     let args = || (0..n).map(|i| rd(arg(i))).collect::<Vec<u32>>();
     let val = |r: &[u32; 8], k: u32, x: u32, y: u32| -> u32 {
@@ -488,7 +492,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 let p = if signed != 0 { (r[0] as i32 as i64).wrapping_mul(r[s as usize] as i32 as i64) as u64 } else { r[0] as u64 * r[s as usize] as u64 };
                 r[0] = p as u32;
                 r[2] = (p >> 32) as u32;
+                over = if signed != 0 { r[2] != ((r[0] as i32) >> 31) as u32 } else { r[2] != 0 };
             }
+            Op::SetO(d) => r[d as usize] = r[d as usize] & !0xFF | over as u32,
             Op::AluMem(kind, s, o, c) => {
                 let at = r[s as usize].wrapping_add(o);
                 let a = rd(at);
@@ -928,7 +934,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::EspAddr(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::EspAddr(d, _) | Op::SetO(d) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }

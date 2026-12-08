@@ -57,31 +57,31 @@
 6f3b2e90	pure-leaf	0	0	23	native,replaced	IsHeroUnitId	
 6f3b3840	pure-leaf	0	0	1	native,replaced	SetTerrainFog	
 6f3b3850	pure-leaf	0	0	1	native,replaced	SetUnitFog	
-6f3bb410	pure-leaf	0	0	1	native	GetDyingUnit	
-6f3bb430	pure-leaf	0	0	1	native	GetDecayingUnit	
-6f3bb450	pure-leaf	0	0	1	native	GetConstructingStructure	
-6f3bb470	pure-leaf	0	0	1	native	GetCancelledStructure	
-6f3bb490	pure-leaf	0	0	1	native	GetConstructedStructure	
-6f3bb4b0	pure-leaf	0	0	1	native	GetDetectedUnit	
-6f3bb6d0	pure-leaf	0	0	1	native	GetEnteringUnit	
-6f3bb6f0	pure-leaf	0	0	1	native	GetLeavingUnit	
-6f3bc3d0	pure-leaf	0	0	1	native	SetCampaignMenuRace	
-6f3bcb10	pure-leaf	0	0	1	native	AddSpellEffect	
-6f3c4320	pure-leaf	0	0	1	native	GroupImmediateOrder	
-6f3c4370	pure-leaf	0	0	1	native	GroupPointOrder	
-6f3c43e0	pure-leaf	0	0	1	native	GroupPointOrderLoc	
-6f3c4440	pure-leaf	0	0	1	native	GroupTargetOrder	
-6f3c52a0	pure-leaf	0	0	1	native	CreateUnitByName	
-6f3c5320	pure-leaf	0	0	1	native	CreateUnitAtLocByName	
-6f3c8d80	pure-leaf	0	0	1	native	IssueImmediateOrder	
-6f3c8da0	pure-leaf	0	0	1	native	IssuePointOrder	
-6f3c8e20	pure-leaf	0	0	1	native	IssueTargetOrder	
-6f3c8e40	pure-leaf	0	0	1	native	IssueInstantPointOrder	
-6f3c8e60	pure-leaf	0	0	1	native	IssueInstantTargetOrder	
-6f3c8e80	pure-leaf	0	0	1	native	IssueBuildOrder	
-6f3c8ea0	pure-leaf	0	0	1	native	IssueNeutralImmediateOrder	
-6f3c8ec0	pure-leaf	0	0	1	native	IssueNeutralPointOrder	
-6f3c8ee0	pure-leaf	0	0	1	native	IssueNeutralTargetOrder	
+6f3bb410	pure-leaf	0	0	1	native,replaced	GetDyingUnit	
+6f3bb430	pure-leaf	0	0	1	native,replaced	GetDecayingUnit	
+6f3bb450	pure-leaf	0	0	1	native,replaced	GetConstructingStructure	
+6f3bb470	pure-leaf	0	0	1	native,replaced	GetCancelledStructure	
+6f3bb490	pure-leaf	0	0	1	native,replaced	GetConstructedStructure	
+6f3bb4b0	pure-leaf	0	0	1	native,replaced	GetDetectedUnit	
+6f3bb6d0	pure-leaf	0	0	1	native,replaced	GetEnteringUnit	
+6f3bb6f0	pure-leaf	0	0	1	native,replaced	GetLeavingUnit	
+6f3bc3d0	pure-leaf	0	0	1	native,replaced	SetCampaignMenuRace	
+6f3bcb10	pure-leaf	0	0	1	native,replaced	AddSpellEffect	
+6f3c4320	pure-leaf	0	0	1	native,replaced	GroupImmediateOrder	
+6f3c4370	pure-leaf	0	0	1	native,replaced	GroupPointOrder	
+6f3c43e0	pure-leaf	0	0	1	native,replaced	GroupPointOrderLoc	
+6f3c4440	pure-leaf	0	0	1	native,replaced	GroupTargetOrder	
+6f3c52a0	pure-leaf	0	0	1	native,replaced	CreateUnitByName	
+6f3c5320	pure-leaf	0	0	1	native,replaced	CreateUnitAtLocByName	
+6f3c8d80	pure-leaf	0	0	1	native,replaced	IssueImmediateOrder	
+6f3c8da0	pure-leaf	0	0	1	native,replaced	IssuePointOrder	
+6f3c8e20	pure-leaf	0	0	1	native,replaced	IssueTargetOrder	
+6f3c8e40	pure-leaf	0	0	1	native,replaced	IssueInstantPointOrder	
+6f3c8e60	pure-leaf	0	0	1	native,replaced	IssueInstantTargetOrder	
+6f3c8e80	pure-leaf	0	0	1	native,replaced	IssueBuildOrder	
+6f3c8ea0	pure-leaf	0	0	1	native,replaced	IssueNeutralImmediateOrder	
+6f3c8ec0	pure-leaf	0	0	1	native,replaced	IssueNeutralPointOrder	
+6f3c8ee0	pure-leaf	0	0	1	native,replaced	IssueNeutralTargetOrder	
 6f3b32f0	leaf	0	0	6	native,replaced	VersionGet	
 6f3bade0	leaf	0	0	12	native,replaced	GetTeams	
 6f3badf0	leaf	0	0	14	native,replaced	SetPlayers	
@@ -814,7 +814,7 @@
 6f3c7050	open	-	-	93	native,replaced	SelectHeroSkill	indirect,Storm#503,Storm#504,Storm#575
 6f3c70b0	open	-	-	114	native,replaced	DecUnitAbilityLevel	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7130	open	-	-	124	native,replaced	IncUnitAbilityLevel	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf
-6f3c71b0	open	-	-	217	native	SetUnitAbilityLevel	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf
+6f3c71b0	open	-	-	217	native,replaced	SetUnitAbilityLevel	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf
 6f3c7290	open	-	-	94	native,replaced	GetUnitAbilityLevel	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c72f0	open	-	-	77	native,replaced	SetUnitInvulnerable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c7340	open	-	-	95	native,replaced	PauseUnit	indirect,MSVCR80!atol,Storm#574,Storm#252
