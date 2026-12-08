@@ -712,7 +712,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 }
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
-                    METHODS.with_borrow_mut(|m| m.push((0, n)));
+                    // The stub pops as the function's other exits (`ret n`).
+                    let pop = ops.iter().find_map(|o| if let Op::RetN(k) = *o { Some(k) } else { None }).unwrap_or(0);
+                    METHODS.with_borrow_mut(|m| m.push((pop, n)));
                 }
                 ESP.set(0);
                 let (eax, _, edx) = call(f, r, &args());

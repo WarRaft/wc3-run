@@ -1702,7 +1702,7 @@
 6f171180	3	53	open	0	Call_Chain
 6f17f690	3	53	open	0	Call_Chain
 6f2dce80	3	53	open	0	IgnoredUnits,CaptainInCombat,StartThread
-6f55b640	3	53	open	3	
+6f55b640	3	53	open	3	Call_Chain
 6f100140	2	79	open	5	Call_Chain
 6f263480	2	79	open	0	Call_Chain
 6f286490	2	79	open	3	Call_Chain
@@ -1896,7 +1896,7 @@
 6f81becb	9	14	open	0	Unwind_Funclet
 6f81d9d4	9	14	open	0	Unwind_Funclet
 6f81de5e	9	14	open	0	Unwind_Funclet
-6f653970	5	25	open	0	
+6f653970	5	25	open	0	Call_Chain
 6f02df80	4	31	open	0	Call_Chain
 6f4acdd0	2	62	open	0	
 6f5543b0	4	31	open	4	Call_Chain
@@ -1958,7 +1958,7 @@
 6f4acd90	2	56	open	0	
 6f4e3490	4	28	open	0	Call_Chain
 6f55e7e0	2	56	open	0	Call_Chain
-6f6103f0	2	56	open	8	
+6f6103f0	2	56	open	8	Call_Chain
 6f6515f0	7	16	open	13	Call_Chain
 6f6bad10	14	8	open	639	Call_Chain,Sleep_ECX
 6f70e730	4	28	open	4	Call_Chain
@@ -2040,14 +2040,14 @@
 6f4a7850	2	53	open	0	Call_Chain
 6f53f350	2	53	open	113	Call_Chain
 6f554e10	2	53	open	2	Call_Chain
-6f556bc0	2	53	open	2	
-6f557070	2	53	open	4	
-6f5570b0	2	53	open	5	
-6f5571c0	2	53	open	22	
-6f557200	2	53	open	6	
-6f557240	2	53	open	18	
-6f557b30	2	53	open	2	
-6f5732f0	2	53	open	2	
+6f556bc0	2	53	open	2	Call_Chain
+6f557070	2	53	open	4	Call_Chain
+6f5570b0	2	53	open	5	Call_Chain
+6f5571c0	2	53	open	22	Call_Chain
+6f557200	2	53	open	6	Call_Chain
+6f557240	2	53	open	18	Call_Chain
+6f557b30	2	53	open	2	Call_Chain
+6f5732f0	2	53	open	2	Call_Chain
 6f6d8bf0	2	53	open	2	Call_Chain
 6f324e60	3	35	open	0	Call_Chain
 6f3bb5c0	3	35	open	0	OrderId2String,AbilityId2String,UnitId2String
@@ -2102,7 +2102,7 @@
 6f7fff74	7	14	open	0	Unwind_Funclet
 6f81da7c	7	14	open	0	Unwind_Funclet
 6f05e7b0	3	32	open	0	Ctor_BaseThenStores
-6f09dd80	3	32	open	0	
+6f09dd80	3	32	open	0	Call_Chain
 6f0a39d0	3	32	open	0	Call_Chain
 6f0a3b70	3	32	open	0	Call_Chain
 6f0adb10	3	32	open	0	Ctor_BaseThenStores

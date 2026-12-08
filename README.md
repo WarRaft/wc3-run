@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1095 JASS natives, and Call_Chain, 53624 other functions not taken by an
+1095 JASS natives, and Call_Chain, 53696 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1131,8 +1131,8 @@ there) and `jmp [slot]` of an import (`TailImport`, popping as the
 import does; not a function that is only that, an import's thunk: the
 families' checks and hooks find Storm's functions by those, and
 replacing them made `TSGrowableArray_Reallocate*` differ); a tail jump through a pointer (`jmp r`, `jmp [g]`) pops
-as the function's other exits do (its callers clean up as they say),
-taken where they pop none; `test ah, c` (`TestHigh`) and the parity flag (`jp` after
+as the function's other exits do (its callers clean up as they say;
+the check's methods' stub then pops as their `ret n`); `test ah, c` (`TestHigh`) and the parity flag (`jp` after
 `test ah, 0x44`); x87 sites only on the emulator (compat32 has none).
 The check puts the FPU back before each run and compares it after (TOP,
 empty registers, status and control words, the registers' bits);
@@ -1279,8 +1279,8 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4820 | 301 |
 | `tree` | 1591 | 1383 | 208 |
 | `runtime-tree` | 9850 | 9132 | 718 |
-| `open` | 44748 | 40277 | 4471 |
-| all | 72247 | 66080 | 6167 |
+| `open` | 44748 | 40349 | 4399 |
+| all | 72247 | 66152 | 6095 |
 | JASS natives (`natives.tsv`) | 1291 | 1179 | 112 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1290,7 +1290,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2195 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2196 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |

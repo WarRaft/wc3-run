@@ -400,13 +400,13 @@ def decode(at, nargs, size):
                 old.known, old.flags, old.written, old.lim = known, flags, written, lim
                 work.append(k2)
     # A tail jump through a pointer (`jmp r`, `jmp [g]`) pops as the
-    # function's other exits (its callers clean up as they say): taken
-    # where they pop none (the methods' stub pops none).
+    # function's other exits (its callers clean up as they say; the
+    # methods' stub then pops as the function's `ret n`).
     if ('pop', 'any') in exits:
         exits.discard(('pop', 'any'))
         if not exits:
             exits.add(('pop', 0 if not ALL else None))
-        elif exits != {('pop', 0)}:
+        elif len(exits) != 1 or None in [e[1] for e in exits]:
             raise No('exits pop differently')
     if len(exits) != 1:
         raise No('exits pop differently')
