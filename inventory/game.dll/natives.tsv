@@ -1255,7 +1255,7 @@
 6f3d1dd0	open	-	-	281	native,replaced	TriggerRegisterPlayerUnitEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d1ef0	open	-	-	241	native,replaced	TriggerRegisterPlayerChatEvent	indirect,Storm#575,Storm#579,MSVCR80!isdigit
 6f3d1ff0	open	-	-	148	native,replaced	GetOrderPointLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d2090	open	-	-	273	native	GetSpellTargetLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d2090	open	-	-	273	native,replaced	GetSpellTargetLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d21b0	open	-	-	262	native,replaced	TriggerRegisterUnitStateEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d22c0	open	-	-	225	native,replaced	TriggerRegisterDeathEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d23b0	open	-	-	279	native,replaced	TriggerRegisterUnitEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue

@@ -519,6 +519,39 @@ STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArg
 PUSH_LOCAL = False
 BODY_ARGS = False
 REG_KEEP = False
+# The fewest words pushed for a virtual call at each (function, vtable
+# offset, object's register) seen, and whether a method is given only
+# those (a later try's).
+FEWEST = {}
+USE_FEWEST = False
+
+
+def method_key(a):
+    """The virtual call at a: (vtable offset, the register ECX came
+    from); None if not seen in the few instructions before it."""
+    i = bisect.bisect_left(order, a)
+    x = lines[a].split('#')[0].strip()
+    m = re.match(r'calll\s+\*(0x[0-9a-f]+)?\(%e[a-z]{2}\)$', x)
+    off = int(m.group(1) or '0', 16) if m else None
+    r = re.match(r'calll\s+\*%(e[a-z]{2})$', x)
+    obj = None
+    for j in range(1, 10):
+        if i - j < 0:
+            break
+        y = lines[order[i - j]].split('#')[0].strip()
+        if y.startswith(('call', 'ret', 'jmp', 'j')) or order[i - j] in fn:
+            break
+        if off is None and r:
+            mm = re.match(r'movl\s+(0x[0-9a-f]+)?\(%e[a-z]{2}\), %' + r.group(1) + '$', y)
+            if mm:
+                off = int(mm.group(1) or '0', 16)
+        if obj is None:
+            mm = re.match(r'movl\s+%(e[a-z]{2}), %ecx$', y)
+            if mm:
+                obj = mm.group(1)
+    if off is None or obj is None:
+        return None
+    return (off, obj)
 
 
 NOARGS = {}
@@ -669,6 +702,23 @@ def step(at, b, k, st, nargs, size):
         under(st, None)
         n = st.pushed
         pop = 4 * n
+        key = method_key(at + k) if op[0] in ('CallReg', 'CallMem') else None
+        if key is not None:
+            FEWEST[(at,) + key] = min(n, FEWEST.get((at,) + key, n))
+        f = FEWEST.get((at,) + key) if key is not None else None
+        if USE_FEWEST and f is not None and f < n and b[k + ln:k + ln + 2] != b'\x83\xC4':
+            # The same virtual call given fewer words elsewhere in the
+            # function (`call [vt+o]` with none, then `push a; call
+            # [vt+o]; push b; call g`): those taken, the rest left for a
+            # later call.
+            ops.append(('Esp', 4 * (st.depth - f)))
+            ops.append(op + (f, 4 * f))
+            st.depth -= f
+            st.pushed -= f
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln, None)
         if b[k + ln:k + ln + 2] == b'\x83\xC4':
             if b[k + ln + 2] != 4 * n:
                 raise No
@@ -1778,12 +1828,12 @@ def site(at, nargs):
     # call f`).
     # A method's pushes: its own (stdcall); if that won't do, passed and
     # left for a later call.
-    global PUSH_LOCAL, BODY_ARGS, REG_KEEP
+    global PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST
     keep = (PUSH_LOCAL, BODY_ARGS, REG_KEEP)
     first = None
-    tries = [(p, a, r) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
+    tries = [(p, a, r, u) for u in (False, True) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
     try:
-        for PUSH_LOCAL, BODY_ARGS, REG_KEEP in tries:
+        for PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST in tries:
             try:
                 try:
                     ops, ex = decode(at, nargs, extent(at))
@@ -1798,10 +1848,11 @@ def site(at, nargs):
             except No as e:
                 if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):
                     first = e
-                if (PUSH_LOCAL, BODY_ARGS, REG_KEEP) == tries[-1]:
+                if (PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST) == tries[-1]:
                     raise first
     finally:
         PUSH_LOCAL, BODY_ARGS, REG_KEEP = keep
+        USE_FEWEST = False
     if ex[1] is None:
         if ALL:
             raise No  # jmp r: what it pops not known
