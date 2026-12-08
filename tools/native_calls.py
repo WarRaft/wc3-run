@@ -322,17 +322,25 @@ def extent_far(t):
     return e - t
 
 
-def vthunk(t):
-    """T only a virtual call: `mov eax, [ecx]; [mov r, [eax+o];] jmp r`
-    or `jmp [eax+o]`."""
+def vthunk(t, depth=0):
+    """T only a virtual call: straight on (no branch, call, push or pop,
+    nothing of ESP) to a `jmp r` or `jmp [m]`, or a `jmp` to such a
+    function (`mov eax, [ecx]; mov edx, [eax+o]; jmp edx`)."""
     i = bisect.bisect_left(order, t)
-    x = [lines[order[i + j]].split('#')[0].strip() for j in range(3) if i + j < len(order)]
-    if len(x) < 2 or not re.match(r'movl\s+\(%ecx\), %eax$', x[0]):
+    if depth > 4 or i >= len(order) or order[i] != t:
         return False
-    if re.match(r'jmpl\s+\*(0x[0-9a-f]+)?\(%eax\)$', x[1]):
-        return True
-    m = re.match(r'movl\s+(0x[0-9a-f]+)?\(%eax\), %(e[a-d]x)$', x[1])
-    return bool(m) and len(x) > 2 and x[2] == 'jmpl\t*%' + m.group(2)
+    for j in range(12):
+        if i + j >= len(order):
+            return False
+        x = lines[order[i + j]].split('#')[0].strip()
+        if x.startswith('jmpl\t*'):
+            return True
+        if x.startswith('jmp\t'):
+            m = re.match(r'jmp\s+0x([0-9a-f]+)', x)
+            return bool(m) and vthunk(int(m.group(1), 16), depth + 1)
+        if x.split('\t')[0] not in ('movl', 'leal', 'addl', 'subl', 'andl', 'orl', 'xorl', 'movzbl', 'movzwl') or 'esp' in x or 'ebp' in x:
+            return False
+    return False
 
 
 def pops(t, depth=0):

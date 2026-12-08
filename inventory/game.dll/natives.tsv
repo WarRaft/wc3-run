@@ -657,7 +657,7 @@
 6f3c3f80	open	-	-	21	native,replaced	TriggerEvaluate	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c3fa0	open	-	-	23	native,replaced	DestroyGroup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c3fc0	open	-	-	39	native,replaced	GroupAddUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c3ff0	open	-	-	39	native	GroupRemoveUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c3ff0	open	-	-	39	native,replaced	GroupRemoveUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4020	open	-	-	21	native	GroupClear	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4040	open	-	-	70	native,replaced	GroupEnumUnitsOfType	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess
 6f3c4090	open	-	-	73	native,replaced	GroupEnumUnitsOfTypeCounted	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess
@@ -1104,7 +1104,7 @@
 6f3cc000	open	-	-	34	native,replaced	LeaderboardGetItemCount	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cc030	open	-	-	37	native,replaced	LeaderboardSetSizeByItemCount	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cc060	open	-	-	74	native,replaced	LeaderboardAddItem	indirect,Storm#575,MSVCR80!atol,Storm#574
-6f3cc0b0	open	-	-	37	native	LeaderboardRemoveItem	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3cc0b0	open	-	-	37	native,replaced	LeaderboardRemoveItem	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cc0e0	open	-	-	56	native,replaced	LeaderboardRemovePlayerItem	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cc120	open	-	-	37	native,replaced	LeaderboardSortItemsByValue	indirect,MSVCR80!qsort,MSVCR80!atol,Storm#574
 6f3cc150	open	-	-	37	native,replaced	LeaderboardSortItemsByPlayer	indirect,MSVCR80!qsort,MSVCR80!atol,Storm#574
@@ -1198,7 +1198,7 @@
 6f3cd930	open	-	-	39	native,replaced	CameraSetupApplyWithZ	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cd960	open	-	-	42	native,replaced	CameraSetupApplyForceDuration	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cd990	open	-	-	39	native,replaced	CameraSetupApplyForceDurationWithZ	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3ce590	open	-	-	317	native	GroupEnumUnitsSelected	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3ce590	open	-	-	317	native,replaced	GroupEnumUnitsSelected	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ce6d0	open	-	-	83	native,replaced	SetUnitExploded	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ce730	open	-	-	386	native,replaced	ShowUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ce8c0	open	-	-	24	native,replaced	SaveAbilityHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit

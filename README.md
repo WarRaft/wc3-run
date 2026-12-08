@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1126 JASS natives, and Call_Chain, 54873 other functions not taken by an
+1129 JASS natives, and Call_Chain, 54933 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1113,8 +1113,9 @@ later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
 together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
 an argument's word (its address in register 4); a global only in a section of the image (`mov edx, [0x10]` in code
 never run once had the check's saving of its globals read the host's
-0x10); a call of a virtual call's thunk (`mov eax, [ecx]; [mov r, [eax+o];]
-jmp r` or `jmp [eax+o]`, `vthunk`): a method's call, all the pushes, as
+0x10); a call of a virtual call's thunk (straight on, no branch, call, push
+or pop or ESP, to a `jmp r` or `jmp [m]`, or a `jmp` to such a
+function: `mov eax, [ecx]; mov edx, [eax+o]; jmp edx`, `vthunk`): a method's call, all the pushes, as
 `call [vt+o]`; imports' pops beyond `src/win`'s: wsock32's ordinals by
 `wsock32.rs`'s names, MSS's `@N` decoration, and `WIN_ARGS` (the
 stdcall imports the game calls as they are: GDI, user32, OpenGL, COM
@@ -1303,9 +1304,9 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4850 | 271 |
 | `tree` | 1591 | 1423 | 168 |
 | `runtime-tree` | 9850 | 9179 | 671 |
-| `open` | 44748 | 41208 | 3540 |
-| all | 72247 | 67234 | 5013 |
-| JASS natives (`natives.tsv`) | 1291 | 1207 | 84 |
+| `open` | 44748 | 41271 | 3477 |
+| all | 72247 | 67297 | 4950 |
+| JASS natives (`natives.tsv`) | 1291 | 1210 | 81 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1314,7 +1315,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2066 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2073 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |
