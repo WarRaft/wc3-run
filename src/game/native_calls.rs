@@ -57,6 +57,20 @@ pub enum Op {
     StoreFieldImm(u32, u32, u32),
     /// `mov [s+o], r8`
     StoreByte(u32, u32, u32),
+    /// 16 bits (the 66 prefix). An operand (k, x, y): k 0 register x's
+    /// low word, 1 the constant x, 2 the word at [x+y].
+    /// `mov r16, w` (the register's high word kept)
+    MovW(u32, u32, u32, u32),
+    /// `mov word [s+o], r16`
+    StoreW(u32, u32, u32),
+    /// `mov word [s+o], c`
+    StoreWImm(u32, u32, u32),
+    /// `op r16, w` (add 0, or 1, and 4, sub 5, xor 6)
+    AluW(u32, u32, u32, u32, u32),
+    /// `cmp a16, b16`
+    CmpW(u32, u32, u32, u32, u32, u32),
+    /// `test a16, b16`
+    TestW(u32, u32, u32, u32, u32, u32),
     /// `mov byte [s+o], c`
     StoreByteImm(u32, u32, u32),
     /// `lea r, [s+o]`
@@ -278,6 +292,8 @@ struct Flags {
     res: u32,
     by: By,
     byte: bool,
+    /// 16 bits wide
+    word: bool,
 }
 
 fn by(kind: u32) -> By {
@@ -294,7 +310,13 @@ impl Flags {
     }
 
     fn cc(&self, cc: u32) -> bool {
-        let (sign, mask) = if self.byte { (0x80, 0xFF) } else { (0x8000_0000, u32::MAX) };
+        let (sign, mask) = if self.byte {
+            (0x80, 0xFF)
+        } else if self.word {
+            (0x8000, 0xFFFF)
+        } else {
+            (0x8000_0000, u32::MAX)
+        };
         let (a, b, res) = (self.a & mask, self.b & mask, self.res & mask);
         let z = res == 0;
         let s = res & sign != 0;
@@ -341,6 +363,15 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             _ => rd(x),
         }
     };
+    // A 16-bit operand: a register's low word, a constant, the word at
+    // [x+y].
+    let w16 = |r: &[u32; 8], k: u32, x: u32, y: u32| -> u32 {
+        match k {
+            0 => r[x as usize] & 0xFFFF,
+            1 => x & 0xFFFF,
+            _ => rd16(r[x as usize].wrapping_add(y)),
+        }
+    };
     let mut pc = 0;
     let mut steps = 0u32;
     let tracing = log::log_enabled!(target: "wc3_run::game::native_calls::ops", log::Level::Trace);
@@ -375,7 +406,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 let (a, b) = (rd(at), r[v as usize]);
                 let res = alu(kind, a, b);
                 wr(at, res);
-                fl = Flags { a, b, res, by: by(kind), byte: false };
+                fl = Flags { a, b, res, by: by(kind), byte: false, word: false };
             }
             Op::Imm(d, c) => r[d as usize] = c,
             Op::Global(d, g) => r[d as usize] = rd(g),
@@ -387,6 +418,24 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::StoreField(s, o, v) => wr(r[s as usize].wrapping_add(o), r[v as usize]),
             Op::StoreFieldImm(s, o, c) => wr(r[s as usize].wrapping_add(o), c),
             Op::StoreByte(s, o, v) => wr8(r[s as usize].wrapping_add(o), r[v as usize]),
+            Op::MovW(d, k, x, y) => r[d as usize] = r[d as usize] & !0xFFFF | w16(&r, k, x, y),
+            Op::StoreW(s, o, v) => wr16(r[s as usize].wrapping_add(o), r[v as usize] & 0xFFFF),
+            Op::StoreWImm(s, o, c) => wr16(r[s as usize].wrapping_add(o), c & 0xFFFF),
+            Op::AluW(kind, d, k, x, y) => {
+                let a = r[d as usize] & 0xFFFF;
+                let b = w16(&r, k, x, y);
+                let res = alu(kind, a, b) & 0xFFFF;
+                r[d as usize] = r[d as usize] & !0xFFFF | res;
+                fl = Flags { a, b, res, by: by(kind), byte: false, word: true };
+            }
+            Op::CmpW(k, x, y, k2, x2, y2) | Op::TestW(k, x, y, k2, x2, y2) => {
+                let (a, b) = (w16(&r, k, x, y), w16(&r, k2, x2, y2));
+                fl = if matches!(op, Op::CmpW(..)) {
+                    Flags { a, b, res: a.wrapping_sub(b) & 0xFFFF, by: By::Sub, byte: false, word: true }
+                } else {
+                    Flags { a, b, res: a & b, by: By::Other, byte: false, word: true }
+                };
+            }
             Op::StoreByteImm(s, o, c) => wr8(r[s as usize].wrapping_add(o), c),
             Op::Lea(d, s, o) => r[d as usize] = r[s as usize].wrapping_add(o),
             Op::Move(d, s) => r[d as usize] = r[s as usize],
@@ -397,9 +446,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 r[d as usize] = res;
                 if kind == 15 {
                     // neg: the flags of `0 - a`.
-                    fl = Flags { a: 0, b: a, res, by: By::Sub, byte: false };
+                    fl = Flags { a: 0, b: a, res, by: By::Sub, byte: false, word: false };
                 } else if kind != 16 {
-                    fl = Flags { a, b, res, by: by(kind), byte: false };
+                    fl = Flags { a, b, res, by: by(kind), byte: false, word: false };
                 }
             }
             Op::AluMem(kind, s, o, c) => {
@@ -407,15 +456,15 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
                 let a = rd(at);
                 let res = alu(kind, a, c);
                 wr(at, res);
-                fl = Flags { a, b: c, res, by: by(kind), byte: false };
+                fl = Flags { a, b: c, res, by: by(kind), byte: false, word: false };
             }
             Op::Cmp(k, x, y, k2, x2, y2) | Op::CmpB(k, x, y, k2, x2, y2) => {
                 let (a, b) = (val(&r, k, x, y), val(&r, k2, x2, y2));
-                fl = Flags { a, b, res: a.wrapping_sub(b), by: By::Sub, byte: matches!(op, Op::CmpB(..)) };
+                fl = Flags { a, b, res: a.wrapping_sub(b), by: By::Sub, byte: matches!(op, Op::CmpB(..)), word: false };
             }
             Op::Test(k, x, y, k2, x2, y2) | Op::TestB(k, x, y, k2, x2, y2) => {
                 let (a, b) = (val(&r, k, x, y), val(&r, k2, x2, y2));
-                fl = Flags { a, b, res: a & b, by: By::Other, byte: matches!(op, Op::TestB(..)) };
+                fl = Flags { a, b, res: a & b, by: By::Other, byte: matches!(op, Op::TestB(..)), word: false };
             }
             Op::SetCC(d, cc) => r[d as usize] = r[d as usize] & !0xFF | fl.cc(cc) as u32,
             Op::Jcc(cc, to) => {
@@ -560,7 +609,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, regs: [u32; 8], frame: u32, mut call: i
             Op::Movzx(d, s, bits) => r[d as usize] = r[s as usize] & ((1u32 << bits) - 1),
             Op::TestHigh(s, c) => {
                 let a = r[s as usize] >> 8 & 0xFF;
-                fl = Flags { a, b: c, res: a & c, by: By::Other, byte: true };
+                fl = Flags { a, b: c, res: a & c, by: By::Other, byte: true, word: false };
             }
             Op::Movs(sz, rep) | Op::Stos(sz, rep) => {
                 let count = if rep != 0 { r[1] } else { 1 };
@@ -804,7 +853,9 @@ const LEN: u32 = 0x2_0000;
 fn derefs(op: Op) -> u32 {
     let m = |k: u32, x: u32| if k == 2 || k == 3 { 1 << x } else { 0 };
     match op {
-        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::AluMem(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
+        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
+        Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
+        Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
         Op::Alu(_, _, k, x, _) | Op::PushVal(k, x, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
         Op::AluMemReg(_, s, ..) => 1 << s,
@@ -818,7 +869,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }

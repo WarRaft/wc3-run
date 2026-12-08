@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1088 JASS natives, and Call_Chain, 53043 other functions not taken by an
+1089 JASS natives, and Call_Chain, 53518 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1110,7 +1110,14 @@ them (`n | KEEP`, popping none) when its taking them won't decode (a
 later call pops them: `push p; call [vt+o]; mov ecx, eax; call f`);
 `add esp, 4n` of words calls left pushed (`Drop`: cdecl calls popped
 together later; one right after a stdcall call isn't the callee's); `add`/`sub`/... and byte `test`/`cmp` of a local's or
-an argument's word (its address in register 4); `mov eax, n; call __alloca_probe` first as the locals (`Frame(n)`, up
+an argument's word (its address in register 4); a global only in a section of the image (`mov edx, [0x10]` in code
+never run once had the check's saving of its globals read the host's
+0x10); 16 bits (the `66` prefix: `MovW`, `StoreW`, `StoreWImm`, `AluW`,
+`CmpW`, `TestW`, the flags 16 bits wide; memory read through a register,
+a local's or an argument's address in register 4, a global read only);
+`[esp + r*s + d]`, a local array (or the arguments) indexed (its start
+into register 4, then `Scaled`); `movzx` of an argument's byte or word;
+`mov eax, n; call __alloca_probe` first as the locals (`Frame(n)`, up
 to 0x3000: the check fills 0x4000 below; EAX not known after); a
 method leaving its pushes for the call right after it (`[mov ecx, eax;]
 call T`, T popping some of them) chosen for that call alone (the try
@@ -1262,14 +1269,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9045 | 457 |
-| `leaf` | 1435 | 1379 | 56 |
-| `pure-tree` | 5121 | 4801 | 320 |
-| `tree` | 1591 | 1366 | 225 |
-| `runtime-tree` | 9850 | 9083 | 767 |
-| `open` | 44748 | 39822 | 4926 |
-| all | 72247 | 65496 | 6751 |
-| JASS natives (`natives.tsv`) | 1291 | 1172 | 119 |
+| `pure-leaf` | 9502 | 9088 | 414 |
+| `leaf` | 1435 | 1380 | 55 |
+| `pure-tree` | 5121 | 4817 | 304 |
+| `tree` | 1591 | 1383 | 208 |
+| `runtime-tree` | 9850 | 9127 | 723 |
+| `open` | 44748 | 40173 | 4575 |
+| all | 72247 | 65968 | 6279 |
+| JASS natives (`natives.tsv`) | 1291 | 1173 | 118 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1278,13 +1285,13 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~2125 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~2182 | inputs that reach them: the object's words as the code wants (a list ending, a count small) |
 | a callee's pops not known (`SetEvent`, `LoadLibraryA` ... not `stdcall(n` in `src/win`; callees that don't decode; `__alloca_probe` past 0x3000) | ~350 | look first: a long tail, 17 at most each |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~225 | the pops from its callers |
 | the pushed words as a place (`sub esp, 16; mov eax, esp`: a vector passed by value; `[esp+k]` of a saved register or a pushed word) | ~400 | ours's pushes in the guest's stack, not a list |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | EBP as a frame (`push ebp; mov ebp, esp; and esp, -8`) or read as it came (a funclet's) | ~300 | an aligned frame; `unwind.rs`'s for funclets |
-| `[esp+r*s]`, 16-bit `[esp+k]` (`add ax`, `movzx`), switches not bounded | ~300 | look first |
+| switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
 
 The long `jcc` (`0F 8x`) was read wrong until 2026-12-07 (its condition
 taken from the opcode's 0x0F): every site with one was left out, none

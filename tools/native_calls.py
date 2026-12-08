@@ -80,6 +80,13 @@ def code(at, k):
             return d[raw + a - va: raw + a - va + k]
 
 
+def in_image(g):
+    """g in a section of the image, or No."""
+    if not any(base + va <= g < base + va + vs for vs, va, rs, raw in secs):
+        raise No('a global out of the image')
+    return g
+
+
 def cstr(va):
     b = code(va, 256)
     return b[:b.index(0)].decode('latin1') if b and 0 in b else None
@@ -425,7 +432,7 @@ def decode(at, nargs, size):
 
 
 KEEP = 0x100
-STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm')
+STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm', 'StoreW', 'StoreWImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
 REG_KEEP = False
@@ -571,7 +578,21 @@ def step(at, b, k, st, nargs, size):
             sib = b[j + 1]
             sc, ix, bs = sib >> 6, (sib >> 3) & 7, sib & 7
             if bs == 4:
-                raise No('[esp+r*s]')
+                # [esp + r*s + d]: a local array (or the arguments')
+                # indexed: its start's address into register 4, then r*s.
+                if ix in (4,) or ix not in REGS:
+                    raise No('[esp+r*s]')
+                need(ix)
+                dd, ln = {0: (0, 2), 1: (s8(b, j + 2), 3), 2: (s32(b, j + 2), 6)}[md]
+                rel = dd - 4 * st.depth
+                if -st.frame <= rel < 0:
+                    ops.append(('Local', 4, rel + st.frame))
+                elif rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs:
+                    ops.append(('ArgAddr', 4, (rel - 4) // 4))
+                else:
+                    raise No('[esp+r*s]')
+                ops.append(('Scaled', 4, 4, ix, sc))
+                return (2, 4, 0), ln
             if md == 0 and bs == 5:
                 bs, dd, ln = 8, u32(b, j + 2), 6
             elif md == 0:
@@ -590,7 +611,11 @@ def step(at, b, k, st, nargs, size):
             ops.append(('Scaled', 4, bs, ix, sc))
             return (2, 4, dd), ln
         if md == 0 and rm == 5:
-            return (6, u32(b, j + 1), 0), 5
+            g = u32(b, j + 1)
+            # A global in a section of the image (`mov edx, [0x10]` once:
+            # code never run, the check's saving it read the host's 0x10).
+            in_image(g)
+            return (6, g, 0), 5
         if rm not in REGS:
             raise No
         need(rm)
@@ -709,19 +734,19 @@ def step(at, b, k, st, nargs, size):
         wrote(r)
         return go(1 + ln)
     if o == 0xA1:
-        ops.append(('Global', 0, u32(b, k + 1)))
+        ops.append(('Global', 0, in_image(u32(b, k + 1))))
         wrote(0)
         return go(5)
     if o == 0xA3:
         need(0)
-        ops.append(('StoreGlobal', u32(b, k + 1), 0))
+        ops.append(('StoreGlobal', in_image(u32(b, k + 1)), 0))
         return go(5)
     # movzx r, byte/word [s+o]
     if o == 0x0F and m in (0xB6, 0xB7) and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] >> 6 != 3:
         r = (b[k + 2] >> 3) & 7
         (kind, x, y), ln = mem_at(k + 2)
-        if kind in (4, 6):
-            ops.append(('Local', 4, y) if kind == 4 else ('Imm', 4, x))
+        if kind in (4, 5, 6):
+            ops.append(('Local', 4, y) if kind == 4 else ('ArgAddr', 4, y) if kind == 5 else ('Imm', 4, x))
             kind, x, y = 2, 4, 0
         if kind != 2:
             raise No
@@ -776,6 +801,102 @@ def step(at, b, k, st, nargs, size):
         else:
             ops.append(('StoreByte' if o == 0x88 else 'StoreField', x, y, r))
         return go(1 + ln)
+    # 16 bits (the 66 prefix): mov, add/or/and/sub/xor, cmp, test of a
+    # register's low word and a register, a constant or memory (its
+    # address in a register: kind 2; a local's or an argument's in
+    # register 4; a global's, read only, too).
+    if o == 0x66:
+        o2, m2 = b[k + 1], b[k + 2]
+        ALU16 = {0x03: 0, 0x0B: 1, 0x23: 4, 0x2B: 5, 0x33: 6}
+
+        def w16(j, write):
+            if b[j] >> 6 == 3:
+                rr = b[j] & 7
+                if rr not in REGS:
+                    raise No
+                need(rr)
+                return (0, rr, 0), 1
+            (kind, x, y), ln = mem_at(j)
+            if kind == 4:
+                ops.append(('Local', 4, y))
+            elif kind == 5:
+                ops.append(('ArgAddr', 4, y))
+            elif kind == 6 and not write:
+                ops.append(('Imm', 4, x))
+            elif kind != 2:
+                raise No
+            if kind != 2:
+                x, y = 4, 0
+            return (2, x, y), ln
+
+        if o2 == 0x90:
+            return go(2)  # xchg ax, ax: padding
+        rg = (m2 >> 3) & 7
+        # mov r16, r/m16
+        if o2 == 0x8B and rg in REGS:
+            need(rg)
+            (kk, x, y), ln = w16(k + 2, False)
+            ops.append(('MovW', rg, kk, x, y))
+            return go(2 + ln)
+        # mov r/m16, r16
+        if o2 == 0x89 and rg in REGS:
+            need(rg)
+            if m2 >> 6 == 3:
+                d = m2 & 7
+                if d not in REGS:
+                    raise No
+                need(d)
+                ops.append(('MovW', d, 0, rg, 0))
+                return go(2 + 1)
+            (kk, x, y), ln = w16(k + 2, True)
+            ops.append(('StoreW', x, y, rg))
+            return go(2 + ln)
+        # mov m16, imm16
+        if o2 == 0xC7 and rg == 0 and m2 >> 6 != 3:
+            (kk, x, y), ln = w16(k + 2, True)
+            ops.append(('StoreWImm', x, y, struct.unpack_from('<H', b, k + 2 + ln)[0]))
+            return go(2 + ln + 2)
+        # op r16, r/m16
+        if o2 in ALU16 and rg in REGS:
+            need(rg)
+            (kk, x, y), ln = w16(k + 2, False)
+            ops.append(('AluW', ALU16[o2], rg, kk, x, y))
+            wrote(rg)
+            return go(2 + ln, 'logic' if ALU16[o2] in (1, 4, 6) else 'add' if ALU16[o2] == 0 else 'cmp')
+        # cmp r16, r/m16 / r/m16, r16; test r/m16, r16
+        if o2 in (0x3B, 0x39, 0x85) and rg in REGS:
+            need(rg)
+            (kk, x, y), ln = w16(k + 2, False)
+            if o2 == 0x3B:
+                ops.append(('CmpW', 0, rg, 0, kk, x, y))
+            else:
+                ops.append(('CmpW' if o2 == 0x39 else 'TestW', kk, x, y, 0, rg, 0))
+            return go(2 + ln, 'cmp' if o2 != 0x85 else 'logic')
+        # op r/m16, imm (81 /k imm16, 83 /k imm8): cmp of memory or a
+        # register, the rest of a register
+        if o2 in (0x81, 0x83) and rg in (0, 1, 4, 5, 6, 7):
+            (kk, x, y), ln = w16(k + 2, False)
+            il = 2 if o2 == 0x81 else 1
+            v = (struct.unpack_from('<H', b, k + 2 + ln)[0] if o2 == 0x81 else s8(b, k + 2 + ln) & 0xFFFF)
+            if rg == 7:
+                ops.append(('CmpW', kk, x, y, 1, v, 0))
+                return go(2 + ln + il, 'cmp')
+            if kk != 0:
+                raise No
+            ops.append(('AluW', rg, x, 1, v, 0))
+            wrote(x)
+            return go(2 + ln + il, 'logic' if rg in (1, 4, 6) else 'add' if rg == 0 else 'cmp')
+        # test r/m16, imm16
+        if o2 == 0xF7 and rg == 0:
+            (kk, x, y), ln = w16(k + 2, False)
+            ops.append(('TestW', kk, x, y, 1, struct.unpack_from('<H', b, k + 2 + ln)[0], 0))
+            return go(2 + ln + 2, 'logic')
+        # cmp ax, imm16
+        if o2 == 0x3D:
+            need(0)
+            ops.append(('CmpW', 0, 0, 0, 1, struct.unpack_from('<H', b, k + 2)[0], 0))
+            return go(4, 'cmp')
+        raise No
     # mov r/m, imm
     if o in (0xC7, 0xC6) and (m >> 3) & 7 == 0 and m >> 6 != 3:
         (kind, x, y), ln = mem_at(k + 1)
@@ -1239,7 +1360,7 @@ def step(at, b, k, st, nargs, size):
     if o == 0xFF and m == 0x25 and u32(b, k + 2) not in IMPORTS:
         if st.pushed or st.saved or st.frame or st.cookie:
             raise No
-        ops.append(('TailGlobal', u32(b, k + 2)))
+        ops.append(('TailGlobal', in_image(u32(b, k + 2))))
         return ops, [], 6, ('pop', 'any')
     # push r / imm / r/m
     if 0x50 <= o <= 0x57 and o - 0x50 in REGS:

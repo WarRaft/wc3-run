@@ -188,7 +188,7 @@
 6f3b8310	runtime-tree	10	654	83	native	GetLightningColorA	
 6f3b8370	runtime-tree	10	654	83	native	GetLightningColorR	
 6f3b83d0	runtime-tree	10	654	83	native	GetLightningColorG	
-6f3b8430	runtime-tree	10	654	83	native	GetLightningColorB	
+6f3b8430	runtime-tree	10	654	83	native,replaced	GetLightningColorB	
 6f3bccc0	runtime-tree	14	1360	220	native,replaced	MoveLightningEx	
 6f2dc0f0	open	-	-	37	native,replaced	CreepsOnMap	indirect
 6f2dce00	open	-	-	41	native,replaced	StopGathering	indirect
