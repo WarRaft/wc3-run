@@ -1092,7 +1092,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         .thunk(
             0,
             std::sync::Arc::new(|c: &mut Call| {
-                unsafe { mem::write(c.esp - 0x4000, &[0x90u8; 0x4000]) };
+                unsafe { mem::write(c.esp - 0x10000, &[0x90u8; 0x10000]) };
                 0
             }),
         )

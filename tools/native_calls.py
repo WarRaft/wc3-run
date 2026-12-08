@@ -1691,13 +1691,13 @@ def step(at, b, k, st, nargs, size):
             return go(1, None)
         raise No
     # mov eax, n; call __alloca_probe first: the locals, n bytes (its
-    # pages touched; EAX left not known). Up to 0x3000: the check's fill
-    # of the stack below is 0x4000.
+    # pages touched; EAX left not known). Up to 0xF000: the check's fill
+    # of the stack below is 0x10000.
     if o == 0xE8 and k == 5 and b[0] == 0xB8 and st.depth == 0 and not st.frame and not st.saved and not st.cookie:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t in fn and fn[t][14].startswith('__alloca_probe'):
             v = u32(b, 1)
-            if v % 4 or not 0 < v <= 0x3000:
+            if v % 4 or not 0 < v <= 0xF000:
                 raise No('locals too many')
             st.frame += v
             st.depth += v // 4

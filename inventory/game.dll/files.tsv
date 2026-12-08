@@ -1,6 +1,6 @@
 # file	first	last	functions	bytes	closed_bytes	pure-leaf	leaf	pure-tree	tree	runtime-tree	open	replaced_or_matched
 GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	196
-CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	374
+CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	375
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	195
 Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	135
 IFDFile.cpp	6f5e8410	6f5eff40	150	25984	10152	12	4	3	1	52	78	133
@@ -70,7 +70,7 @@ Param.cpp	6f7e4e80	6f7e4ff0	4	967	209	1	0	0	0	2	1	1
 CDataRecycler.cpp	6f4c6620	6f4c68f0	10	744	207	0	0	0	0	4	6	8
 agent_.cpp	6f4a52e0	6f4a52e0	1	203	203	0	0	0	0	1	0	1
 CControlSet.cpp	6f617320	6f617320	1	186	186	0	0	0	0	1	0	1
-blp.cpp	6f78a740	6f78b560	8	3336	174	1	0	0	0	1	6	6
+blp.cpp	6f78a740	6f78b560	8	3336	174	1	0	0	0	1	6	7
 War3/Source/UI/CConstructUI.cpp	6f33d9c0	6f36c1a0	2	414	168	0	0	0	0	1	1	1
 War3/Source/UI/CSoundManager.cpp	6f317540	6f331de0	3	1140	148	0	0	0	0	2	1	1
 WorldMatrix.cpp	6f513770	6f513770	1	148	148	0	0	0	0	1	0	1
@@ -106,7 +106,7 @@ Prop.cpp	6f4c3510	6f4c3510	1	17	17	0	0	0	0	1	0	1
 War3/Source/Glue/CBattleNetIconSelectBox.cpp	6f56a470	6f56a820	8	1522	16	2	0	0	0	0	6	7
 cmemblock.cpp	6f4b34e0	6f4b34e0	1	6	6	1	0	0	0	0	0	1
 AsyncFile.cpp	6f7e89e0	6f7e89e0	1	289	0	0	0	0	0	0	1	1
-BattleNetCache.cpp	6f68d330	6f68de90	5	3076	0	0	0	0	0	0	5	3
+BattleNetCache.cpp	6f68d330	6f68de90	5	3076	0	0	0	0	0	0	5	4
 CAbilityMove.cpp	6f203520	6f203520	1	542	0	0	0	0	0	0	1	0
 CAgent.cpp	6f4727f0	6f4727f0	1	148	0	0	0	0	0	0	1	1
 CBackdropGenerator.cpp	6f61cd10	6f61cd10	1	2189	0	0	0	0	0	0	1	0

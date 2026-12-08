@@ -777,10 +777,10 @@
 6f01d8a0	17	open	-	-	4	1	0	0	0	0	0		replaced	Call_Chain	Storm#503,indirect,Storm#279,KERNEL32!WaitForSingleObject			
 6f01d8c0	211	open	-	-	3	5	3	1	1	0	0		replaced	Call_Chain	indirect,Storm#253,Storm#268,Storm#291			
 6f01d9a0	747	open	-	-	17	17	5	0	3	1	0	war3/source/world/WorldLoad.cpp		FUN_6f01d9a0	Storm#280,Storm#281,Storm#572,Storm#606			
-6f01dc90	145	open	-	-	3	5	0	0	1	0	0			FUN_6f01dc90	Storm#280,Storm#281,Storm#572,Storm#606			
-6f01dd30	153	open	-	-	4	5	0	0	1	0	0			FUN_6f01dd30	Storm#280,Storm#281,Storm#572,Storm#606			
+6f01dc90	145	open	-	-	3	5	0	0	1	0	0		replaced	Call_Chain	Storm#280,Storm#281,Storm#572,Storm#606			
+6f01dd30	153	open	-	-	4	5	0	0	1	0	0		replaced	Call_Chain	Storm#280,Storm#281,Storm#572,Storm#606			
 6f01ddd0	169	open	-	-	2	5	2	0	2	0	0			FUN_6f01ddd0	Storm#293,Storm#252,Storm#280,Storm#281			
-6f01de80	787	open	-	-	2	21	2	0	3	0	12			FUN_6f01de80	Storm#288,Storm#252,Storm#266,Storm#275			
+6f01de80	787	open	-	-	2	21	2	0	3	0	12		replaced	Call_Chain	Storm#288,Storm#252,Storm#266,Storm#275			
 6f01e1a0	760	open	-	-	1	9	5	0	3	1	0		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f01e4a0	601	open	-	-	0	14	0	0	3	1	30		replaced	Call_Chain	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f01e700	1202	open	-	-	1	18	4	0	3	1	20			FUN_6f01e700	MSVCR80!rand,indirect,Storm#503,Storm#279			
@@ -790,7 +790,7 @@
 6f01f380	189	open	-	-	2	6	0	0	1	0	15			FUN_6f01f380	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f01f440	11	open	-	-	9	1	0	0	0	0	0			FUN_6f01f440	indirect,MSVCR80!_CItan,Storm#503,KERNEL32!EnterCriticalSection		EXIT,READ	mov eax,edx;mov edx,ecx;mov ecx,eax;jmp #
 6f01f500	5	open	-	-	1	1	0	0	0	0	0			thunk_FUN_6f01d8c0	indirect,Storm#253,Storm#268,Storm#291		EXIT,REGISTER	
-6f01f510	127	open	-	-	2	7	0	0	1	0	0			FUN_6f01f510	Storm#300,Storm#252,Storm#280,Storm#281			
+6f01f510	127	open	-	-	2	7	0	0	1	0	0		replaced	Call_Chain	Storm#300,Storm#252,Storm#280,Storm#281			
 6f01f590	6	leaf	0	0	18	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f01f5a0	127	open	-	-	87	1	1	0	3	2	0		replaced	Call_Chain	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect			
 6f01f620	118	open	-	-	10	2	1	0	3	2	0		replaced	Call_Chain	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect			
@@ -33679,7 +33679,7 @@
 6f3ae990	340	open	-	-	1	5	0	0	4	1	0	~CGameWar3.cpp	replaced	Call_Chain	indirect			
 6f3aeaf0	40	open	-	-	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f3aeb20	1119	open	-	-	4	21	2	11	6	1	8	CGameWar3.cpp		FUN_6f3aeb20	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
-6f3aef80	443	open	-	-	3	17	1	0	1	0	0	~CGameWar3.cpp		FUN_6f3aef80	Storm#280,Storm#281,Storm#572,Storm#606			
+6f3aef80	443	open	-	-	3	17	1	0	1	0	0	~CGameWar3.cpp	replaced	Call_Chain	Storm#280,Storm#281,Storm#572,Storm#606			
 6f3af140	110	open	-	-	93	2	1	0	0	0	0	CGameWar3.cpp	replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f3af270	155	open	-	-	4	2	0	1	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f3af310	155	open	-	-	1	2	0	1	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -53720,7 +53720,7 @@
 6f68d330	784	open	-	-	1	12	2	0	3	2	0	BattleNetCache.cpp		FUN_6f68d330	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!ReadFile			
 6f68d640	68	open	-	-	2	3	1	0	3	2	0	~BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
 6f68d690	669	open	-	-	1	11	5	0	1	0	0	BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
-6f68d930	1375	open	-	-	1	14	4	0	2	0	0	~BattleNetCache.cpp		FUN_6f68d930	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
+6f68d930	1375	open	-	-	1	14	4	0	2	0	0	~BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
 6f68de90	180	open	-	-	1	3	1	0	4	3	0	BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!ReadFile			
 6f68df50	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection	6f0018a0x2239		
 6f68df80	100	open	-	-	5	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
@@ -59335,7 +59335,7 @@
 6f78a980	32	pure-leaf	0	0	1	0	0	0	0	0	0	~blp.cpp	replaced	Call_Chain				
 6f78aa10	142	runtime-tree	0	0	1	0	1	0	0	0	0	blp.cpp	replaced	Call_Chain				
 6f78aaa0	2046	open	-	-	1	2	1	0	4	0	0	blp.cpp		FUN_6f78aaa0	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
-6f78b2c0	559	open	-	-	1	2	6	0	1	0	0	blp.cpp		FUN_6f78b2c0	IJL15!ijlFree,IJL15!ijlInit,IJL15!ijlRead,KERNEL32!GetCurrentProcess			
+6f78b2c0	559	open	-	-	1	2	6	0	1	0	0	blp.cpp	replaced	Call_Chain	IJL15!ijlFree,IJL15!ijlInit,IJL15!ijlRead,KERNEL32!GetCurrentProcess			
 6f78b4f0	109	open	-	-	2	3	0	0	0	0	0	~blp.cpp	replaced	Call_Chain	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit			
 6f78b560	200	open	-	-	1	2	1	0	0	0	0	blp.cpp	replaced	Call_Chain	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit			
 6f78b628	6	open	-	-	0	0	1	0	0	0	0			ijlFree	IJL15!ijlFree			
