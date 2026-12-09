@@ -1303,11 +1303,13 @@ tail jumps are ours (`contract.rs`'s `TAILS`). `WC3RUN_CHECK_FROM=<hex>`
 function that calls a replaced one ... is one host frame of about 1.7 KB
 each time (`hook::call_fast` and `call_stub`, 2048 deep at most each: a tree of objects each
 deleting its children goes past 60). The game's thread is the main one
-(AppKit's), its stack as big as the limit when the process started: 8 MB
-by default, which a replay's deep frees went past (a host SIGSEGV just
-under the stack, `frees_h`, HillsOfGlory); `wc3-run` raises the limit to
-64 MB (macOS's most) and starts itself again once (`WC3RUN_BIG_STACK`).
-Guest and host threads are given 64 MB.
+(AppKit's), 8 MB by default, which a replay's deep frees went past (a
+host SIGSEGV just under the stack, `frees_h`, HillsOfGlory): 64 MB, by
+the program's header on macOS (`-stack_size`) and Windows (`--stack`,
+`/STACK`: build.rs, the binaries'; a program running the game in its own
+main thread, the launcher, does the same), on Linux by the limit raised
+and the process started again once (`os::big_stack`,
+`WC3RUN_BIG_STACK`). Guest and host threads are given 64 MB.
 
 ### What's left, and the next families
 

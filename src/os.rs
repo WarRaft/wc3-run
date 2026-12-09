@@ -122,3 +122,36 @@ pub fn guard(at: usize, len: usize) {
 pub fn code(len: usize) -> io::Result<usize> {
     sys::code(len)
 }
+
+/// Linux: the main thread's stack (where the game runs) as big as the
+/// limit when the process started, 8 MB by default, which a replay's deep
+/// frees went past (the guest's calls through replaced functions nest
+/// there, a host frame each). The limit raised to 64 MB and the process
+/// started again with it, once (`WC3RUN_BIG_STACK`). macOS and Windows:
+/// the program's header says 64 MB (build.rs), nothing here.
+pub fn big_stack() {
+    #[cfg(target_os = "linux")]
+    {
+        const WANT: libc::rlim_t = 64 << 20;
+        const AGAIN: &str = "WC3RUN_BIG_STACK";
+        if std::env::var_os(AGAIN).is_some() {
+            return;
+        }
+        let mut l = libc::rlimit { rlim_cur: 0, rlim_max: 0 };
+        if unsafe { libc::getrlimit(libc::RLIMIT_STACK, &mut l) } != 0 || l.rlim_cur == libc::RLIM_INFINITY {
+            return;
+        }
+        let want = if l.rlim_max == libc::RLIM_INFINITY { WANT } else { WANT.min(l.rlim_max) };
+        if l.rlim_cur >= want {
+            return;
+        }
+        l.rlim_cur = want;
+        if unsafe { libc::setrlimit(libc::RLIMIT_STACK, &l) } != 0 {
+            return;
+        }
+        use std::os::unix::process::CommandExt;
+        let Ok(me) = std::env::current_exe() else { return };
+        let err = std::process::Command::new(me).args(std::env::args_os().skip(1)).env(AGAIN, "1").exec();
+        log::warn!("couldn't start again with a bigger stack: {err}");
+    }
+}
