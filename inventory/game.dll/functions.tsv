@@ -108,14 +108,14 @@
 6f0046c0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f0047b0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f0048b0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f0048d0	175	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f0048d0				
+6f0048d0	175	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f004980	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f0049b0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f0049d0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f004a70	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f004ab0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f004bb0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f004bd0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f004bd0				
+6f004bd0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f004c80	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f004cb0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f004cd0	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -219,7 +219,7 @@
 6f0083f0	48	open	-	-	0	0	1	0	0	0	0		replaced	Call_Chain	Storm#542			
 6f008420	927	open	-	-	0	41	5	0	2	2	9	Engine.cpp		FUN_6f008420	Storm#272,Storm#541,Storm#542,Storm#252			
 6f0087c0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f0088e0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f0088e0		6f0088e0x24		
+6f0088e0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f008990	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f0089c0	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f0089e0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -689,14 +689,14 @@
 6f01a180	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f01a1c0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f01a240	82	pure-tree	1	103	1	1	0	0	0	0	0		replaced	Call_Chain				
-6f01a2f0	172	runtime-tree	2	185	0	1	1	0	0	0	0			FUN_6f01a2f0				
+6f01a2f0	172	runtime-tree	2	185	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f01a3a0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f01a3d0	81	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling				
 6f01a430	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f01a450	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f01a4f0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f01a530	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f01a630	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f01a630				
+6f01a630	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f01a6e0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f01a710	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f01a730	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -2503,7 +2503,7 @@
 6f045550	171	open	-	-	0	2	0	2	2	1	0		replaced	Call_Chain	indirect			
 6f045600	836	open	-	-	4	13	0	11	5	1	4			FUN_6f045600	indirect			
 6f045950	647	open	-	-	3	8	0	14	1	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!atol			
-6f045be0	569	open	-	-	2	9	0	3	2	0	0			FUN_6f045be0	indirect,Storm#503,Storm#504,Storm#575			
+6f045be0	569	open	-	-	2	9	0	3	2	0	0		replaced	Call_Chain	indirect,Storm#503,Storm#504,Storm#575			
 6f045e20	134	open	-	-	230	2	0	1	2	1	0		replaced	Call_Chain	indirect			
 6f045eb0	634	open	-	-	0	11	0	7	2	0	0			FUN_6f045eb0	indirect,Storm#503,Storm#504,Storm#575			
 6f046130	69	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
@@ -4347,7 +4347,7 @@
 6f078ff0	580	open	-	-	2	2	0	12	2	1	0			FUN_6f078ff0	indirect			
 6f079240	723	open	-	-	2	7	0	14	4	1	0			FUN_6f079240	indirect			
 6f079520	85	open	-	-	15	3	0	1	0	0	0		replaced	Call_Chain	indirect			
-6f079580	278	open	-	-	0	3	0	3	2	1	0			FUN_6f079580	indirect			
+6f079580	278	open	-	-	0	3	0	3	2	1	0		replaced	Call_Chain	indirect			
 6f0796a0	66	open	-	-	6	5	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f0796f0	59	open	-	-	23	3	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f079730	55	open	-	-	26	3	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
@@ -6584,7 +6584,7 @@
 6f0ac740	434	open	-	-	0	16	0	2	3	1	9		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
 6f0ac900	433	open	-	-	1	15	0	3	3	1	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!_vsnprintf			
 6f0acac0	63	open	-	-	0	3	0	1	0	0	0		replaced	Call_Chain	indirect			
-6f0acb00	500	open	-	-	0	13	0	4	3	0	8			FUN_6f0acb00	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
+6f0acb00	500	open	-	-	0	13	0	4	3	0	8		replaced	Call_Chain	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f0acd00	305	open	-	-	1	9	0	2	3	1	0		replaced	Call_Chain	indirect			
 6f0ace40	716	open	-	-	4	11	0	8	4	1	0			FUN_6f0ace40	indirect			
 6f0ad110	544	open	-	-	0	17	0	4	4	1	2		replaced	Call_Chain	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
@@ -15240,7 +15240,7 @@
 6f1742b0	791	open	-	-	2	21	0	11	2	0	4			FUN_6f1742b0	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f1745d0	42	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f174600	98	open	-	-	2	6	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f174670	761	open	-	-	0	7	0	3	1	0	0			FUN_6f174670	indirect			
+6f174670	761	open	-	-	0	7	0	3	1	0	0		replaced	Call_Chain	indirect			
 6f174970	247	open	-	-	0	5	0	2	0	0	0		replaced	Call_Chain	indirect			
 6f174a70	285	open	-	-	0	9	0	2	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!atol			
 6f174b90	276	open	-	-	0	9	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#504,Storm#575,MSVCR80!atol			
@@ -25228,7 +25228,7 @@
 6f264dc0	5	runtime-tree	2	183	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	jmp #
 6f264de0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f264ed0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f265020	193	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f265020				
+6f265020	193	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f2650f0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f265120	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
 6f265140	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -25238,7 +25238,7 @@
 6f265270	78	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InitBuckets		6f0051b0x126		
 6f2652d0	461	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InternalResize		6f004e10x126		
 6f2654a0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
-6f265500	175	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f265500				
+6f265500	175	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f2655d0	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
 6f265600	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f265630	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -25429,7 +25429,7 @@
 6f269d00	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f269d20	101	open	-	-	1	2	0	0	2	1	0		replaced	Pool_New	indirect	6f051000x359		
 6f269db0	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
-6f269dd0	136	open	-	-	0	1	0	0	1	0	0			FUN_6f269dd0	indirect	6f269dd0x6		
+6f269dd0	136	open	-	-	0	1	0	0	1	0	0		replaced	Call_Chain	indirect	6f269dd0x6		
 6f269e70	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f269ea0	365	open	-	-	5	7	1	4	2	1	4	CDestructable.cpp	replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f26a010	260	open	-	-	1	6	0	3	4	0	1		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -27503,7 +27503,7 @@
 6f2a2ff0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f2a3010	101	open	-	-	1	2	0	0	2	1	0		replaced	Pool_New	indirect	6f051000x359		
 6f2a30a0	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
-6f2a30c0	136	open	-	-	0	1	0	0	1	0	0			FUN_6f2a30c0	indirect	6f269dd0x6		
+6f2a30c0	136	open	-	-	0	1	0	0	1	0	0		replaced	Call_Chain	indirect	6f269dd0x6		
 6f2a3160	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f2a3190	206	open	-	-	1	4	0	1	1	0	4		replaced	Call_Chain	indirect,MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f2a3270	2455	open	-	-	109	19	0	1	4	1	0			FUN_6f2a3270	indirect			
@@ -28156,7 +28156,7 @@
 6f2ba620	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f2ba640	101	open	-	-	1	2	0	0	2	1	0		replaced	Pool_New	indirect	6f051000x359		
 6f2ba6d0	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
-6f2ba6f0	136	open	-	-	0	1	0	0	1	0	0			FUN_6f2ba6f0	indirect	6f269dd0x6		
+6f2ba6f0	136	open	-	-	0	1	0	0	1	0	0		replaced	Call_Chain	indirect	6f269dd0x6		
 6f2ba790	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f2ba7c0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f2ba860	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -28853,7 +28853,7 @@
 6f2d56b0	637	open	-	-	1	14	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2d5940	177	open	-	-	2	6	0	2	0	0	0		replaced	Call_Chain	indirect			
 6f2d5a00	387	open	-	-	1	10	0	3	0	0	0			FUN_6f2d5a00	indirect,MSVCR80!atol,Storm#574,Storm#252			
-6f2d5b90	685	open	-	-	1	14	0	8	2	1	0			FUN_6f2d5b90	indirect,MSVCR80!atol,Storm#574,Storm#252			
+6f2d5b90	685	open	-	-	1	14	0	8	2	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2d5e40	174	tree	4	223	1	3	0	0	0	0	0			FUN_6f2d5e40				
 6f2d5ef0	328	open	-	-	1	6	0	2	3	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f2d6040	89	open	-	-	4	2	0	1	0	0	0		replaced	Call_Chain	indirect			
@@ -29739,7 +29739,7 @@
 6f2fe3d0	134	runtime-tree	0	0	2	0	1	0	0	0	0	~CGameUI.cpp	replaced	Frees_Fields		6f007b90x78		
 6f2fe4a0	99	open	-	-	1	2	0	0	2	1	0	~CGameUI.cpp	replaced	Call_Chain	indirect			
 6f2fe510	40	open	-	-	0	1	1	0	0	0	0	~CGameUI.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
-6f2fe5a0	182	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameUI.cpp		FUN_6f2fe5a0		6f2fe5a0x2		
+6f2fe5a0	182	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameUI.cpp	replaced	Call_Chain		6f2fe5a0x2		
 6f2fe660	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CGameUI.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f2fe690	20	runtime-tree	2	183	0	1	0	0	0	0	0	~CGameUI.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f2fe6b0	147	open	-	-	4	3	0	0	2	1	0	~CGameUI.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -30507,11 +30507,11 @@
 6f322920	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New10		6f322920x17		
 6f322980	35	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f322980x2		
 6f322a00	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
-6f322a30	172	runtime-tree	1	779	0	1	1	0	0	0	0			FUN_6f322a30				
+6f322a30	172	runtime-tree	1	779	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f322ae0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f322b00	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New10		6f322920x17		
 6f322bb0	31	runtime-tree	4	1073	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f322bd0	172	runtime-tree	1	599	0	1	1	0	0	0	0			FUN_6f322bd0				
+6f322bd0	172	runtime-tree	1	599	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f322c80	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f322cb0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f322cd0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -30541,7 +30541,7 @@
 6f323250	5	runtime-tree	2	183	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	jmp #
 6f323270	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New10		6f322920x17		
 6f3232d0	34	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f019fb0x26		
-6f323350	169	runtime-tree	1	127	0	1	1	0	0	0	0			FUN_6f323350				
+6f323350	169	runtime-tree	1	127	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f323400	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f323430	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3234f0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
@@ -30582,11 +30582,11 @@
 6f324d10	249	open	-	-	1	5	0	2	2	1	0		replaced	Call_Chain	indirect,MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4			
 6f324e10	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f324e60	35	open	-	-	0	1	0	1	1	0	0		replaced	Call_Chain	indirect	6f324e60x3		
-6f324ec0	160	runtime-tree	2	934	0	2	0	0	1	0	0			FUN_6f324ec0		6f324ec0x4		
+6f324ec0	160	runtime-tree	2	934	0	2	0	0	1	0	0		replaced	Call_Chain		6f324ec0x4		
 6f324f70	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f324fa0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f325010	31	runtime-tree	5	1092	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f325030	160	runtime-tree	2	754	0	2	0	0	1	0	0			FUN_6f325030		6f324ec0x4		
+6f325030	160	runtime-tree	2	754	0	2	0	0	1	0	0		replaced	Call_Chain		6f324ec0x4		
 6f3250e0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f325110	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New10		6f322920x17		
 6f325170	34	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f019fb0x26		
@@ -30601,7 +30601,7 @@
 6f325490	134	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Frees_Fields		6f007b90x78		
 6f325560	40	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Call_Chain			EXIT	
 6f325590	67	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Call_Chain				
-6f325640	179	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f325640				
+6f325640	179	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f325700	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f325730	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f325750	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -30612,14 +30612,14 @@
 6f3259b0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3259f0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New10		6f322920x17		
 6f325a50	34	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f019fb0x26		
-6f325af0	190	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f325af0				
+6f325af0	190	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f325bb0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f325be0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f325c00	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f325ca0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f325ce0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New10		6f322920x17		
 6f325d40	34	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f019fb0x26		
-6f325dc0	169	runtime-tree	1	52	0	1	1	0	0	0	0			FUN_6f325dc0				
+6f325dc0	169	runtime-tree	1	52	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f325e70	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f325ea0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f325ec0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -30629,7 +30629,7 @@
 6f326030	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f3260e0	43	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Call_Chain			EXIT	
 6f326110	70	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Call_Chain				
-6f3261c0	176	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3261c0				
+6f3261c0	176	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f326270	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3262a0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3262c0	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -30639,7 +30639,7 @@
 6f326430	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f3264e0	40	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Call_Chain			EXIT	
 6f326510	67	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Call_Chain				
-6f3265c0	176	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3265c0				
+6f3265c0	176	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f326670	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3266a0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3266c0	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -30647,20 +30647,20 @@
 6f3267a0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f326860	88	runtime-tree	2	427	1	2	0	0	0	0	0		replaced	Call_Chain				
 6f326910	31	runtime-tree	2	250	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f326930	169	runtime-tree	3	515	0	1	1	0	0	0	0			FUN_6f326930				
+6f326930	169	runtime-tree	3	515	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f3269e0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f326a10	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f326a30	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f326ad0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f326b10	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f326b70	31	runtime-tree	3	286	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f326c00	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f326c00				
+6f326c00	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f326cc0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f326cf0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f326d10	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f326db0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f326df0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f326ef0	167	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f326ef0		6f326ef0x8		
+6f326ef0	167	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f326ef0x8		
 6f326fa0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f326fd0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f326ff0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -30674,14 +30674,14 @@
 6f3272d0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f327370	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3273b0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f3274b0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3274b0		6f0088e0x24		
+6f3274b0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f327560	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f327590	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f3275b0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3275d0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f327670	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3276b0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f3277b0	167	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3277b0		6f3277b0x2		
+6f3277b0	167	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3277b0x2		
 6f327860	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f327890	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f3278b0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -30740,16 +30740,16 @@
 6f32a210	24	open	-	-	5	2	0	0	0	0	0		replaced	Call_Chain	indirect,Storm#504,KERNEL32!GetTickCount,KERNEL32!Sleep			
 6f32a230	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f32a280	34	open	-	-	0	1	0	1	1	0	0		replaced	Call_Chain	indirect	6f32a280x5		
-6f32a2e0	161	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f32a2e0				
+6f32a2e0	161	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f32a3a0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f32a3d0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f32a420	34	open	-	-	0	1	0	1	1	0	0		replaced	Call_Chain	indirect	6f32a280x5		
-6f32a480	161	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f32a480				
+6f32a480	161	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f32a540	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f32a570	29	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f32a570x4		
 6f32a590	73	open	-	-	2	1	1	0	0	0	0		replaced	Call_Chain	indirect	6f32a590x3	EXIT	
 6f32a5e0	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f32a600	210	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f32a600				
+6f32a600	210	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f32a6e0	130	runtime-tree	0	0	3	0	2	0	0	0	0		replaced	TSHashTable_PtrName		6f008250x52		
 6f32a770	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f32a810	147	runtime-tree	5	1137	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -30770,9 +30770,9 @@
 6f32b170	147	runtime-tree	5	1137	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f32b390	29	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f32a570x4		
 6f32b3b0	34	open	-	-	0	1	0	1	1	0	0		replaced	Call_Chain	indirect	6f32a280x5		
-6f32b3e0	160	runtime-tree	2	282	0	2	0	0	1	0	0			FUN_6f32b3e0		6f324ec0x4		
+6f32b3e0	160	runtime-tree	2	282	0	2	0	0	1	0	0		replaced	Call_Chain		6f324ec0x4		
 6f32b490	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
-6f32b4c0	188	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f32b4c0				
+6f32b4c0	188	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f32b580	38	open	-	-	1	2	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f32b5b0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f32b650	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -30786,7 +30786,7 @@
 6f32bb50	218	runtime-tree	7	1362	1	2	0	0	0	0	0			FUN_6f32bb50		6f32bb50x17		
 6f32bc30	218	runtime-tree	7	1362	1	2	0	0	0	0	0			FUN_6f32bc30		6f32bb50x17		
 6f32bd10	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
-6f32bdb0	218	runtime-tree	7	1361	1	2	0	0	0	0	0			FUN_6f32bdb0		6f32bb50x17		
+6f32bdb0	218	runtime-tree	7	1361	1	2	0	0	0	0	0		replaced	Call_Chain		6f32bb50x17		
 6f32be90	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f32bf30	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f32bfd0	218	runtime-tree	7	1362	2	2	0	0	0	0	0			FUN_6f32bfd0		6f32bb50x17		
@@ -32463,7 +32463,7 @@
 6f374f10	311	open	-	-	1	10	0	0	0	0	0			FUN_6f374f10	indirect,MSVCR80!_CIpow,MSVCR80!_CIsqrt,KERNEL32!GetTickCount		EXIT	
 6f375050	939	open	-	-	1	25	0	0	1	0	35		replaced	Call_Chain	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f375510	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f375640	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f375640				
+6f375640	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f375700	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f375730	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f375750	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -32479,7 +32479,7 @@
 6f375a50	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f375af0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f375b30	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f375c30	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f375c30		6f0088e0x24		
+6f375c30	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f375ce0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f375d10	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f375d30	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -33517,7 +33517,7 @@
 6f3a9210	238	runtime-tree	3	437	2	3	0	0	0	0	0	~CGameWar3.cpp	replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f3a9300	89	pure-tree	1	66	2	1	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f3a9410	31	runtime-tree	1	134	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f3a9430	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3a9430		6f0088e0x24		
+6f3a9430	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f0088e0x24		
 6f3a94e0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f3a9510	20	runtime-tree	2	183	0	1	0	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f3a9530	147	open	-	-	4	3	0	0	2	1	0	~CGameWar3.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -33544,11 +33544,11 @@
 6f3a9fa0	5	open	-	-	4	1	0	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f3a9fb0	18	pure-tree	2	155	0	1	0	0	0	0	0	~CGameWar3.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f3aa020	31	runtime-tree	2	153	0	2	0	0	1	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f2655d0x29		
-6f3aa040	155	runtime-tree	1	155	0	1	0	0	1	0	0	~CGameWar3.cpp		FUN_6f3aa040		6f3aa040x8		
+6f3aa040	155	runtime-tree	1	155	0	1	0	0	1	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f3aa040x8		
 6f3aa0e0	18	pure-tree	2	155	0	1	0	0	0	0	0	~CGameWar3.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f3aa100	101	open	-	-	1	2	0	0	2	1	0	~CGameWar3.cpp	replaced	Pool_New	indirect	6f051000x359		
 6f3aa190	31	open	-	-	0	2	0	0	1	0	0	~CGameWar3.cpp	replaced	Call_Chain	indirect	6f2655d0x29		
-6f3aa1b0	136	open	-	-	0	1	0	0	1	0	0	~CGameWar3.cpp		FUN_6f3aa1b0	indirect	6f269dd0x6		
+6f3aa1b0	136	open	-	-	0	1	0	0	1	0	0	~CGameWar3.cpp	replaced	Call_Chain	indirect	6f269dd0x6		
 6f3aa240	40	open	-	-	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f3aa270	40	open	-	-	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f3aa2a0	1113	open	-	-	1	14	1	0	3	1	2	~CGameWar3.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
@@ -33607,7 +33607,7 @@
 6f3acba0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f3acbc0	89	pure-tree	1	66	1	1	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f3accf0	106	pure-leaf	0	0	2	0	0	0	0	0	0	~CGameWar3.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
-6f3acdf0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3acdf0		6f0088e0x24		
+6f3acdf0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f0088e0x24		
 6f3acea0	40	runtime-tree	1	106	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f3aced0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f3acef0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
@@ -33616,7 +33616,7 @@
 6f3acfe0	56	open	-	-	0	2	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3ad020	89	pure-tree	1	66	1	1	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f3ad150	106	pure-leaf	0	0	2	0	0	0	0	0	0	~CGameWar3.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
-6f3ad250	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3ad250		6f0088e0x24		
+6f3ad250	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f0088e0x24		
 6f3ad300	40	runtime-tree	1	106	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f3ad330	31	runtime-tree	1	106	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f3ad350	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
@@ -33625,7 +33625,7 @@
 6f3ad440	56	open	-	-	0	2	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3ad480	89	pure-tree	1	66	1	1	0	0	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f3ad5b0	106	pure-leaf	0	0	2	0	0	0	0	0	0	~CGameWar3.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
-6f3ad6b0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3ad6b0		6f0088e0x24		
+6f3ad6b0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f0088e0x24		
 6f3ad760	40	runtime-tree	1	106	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f3ad790	31	runtime-tree	1	106	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f3ad7b0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
@@ -33649,7 +33649,7 @@
 6f3addc0	40	open	-	-	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f0018a0x2239		
 6f3addf0	31	open	-	-	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f0048b0x114		
 6f3ade10	106	pure-leaf	0	0	2	0	0	0	0	0	0	~CGameWar3.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
-6f3adfd0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp		FUN_6f3adfd0		6f3adfd0x5		
+6f3adfd0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~CGameWar3.cpp	replaced	Call_Chain		6f3adfd0x5		
 6f3ae080	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f3ae0b0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~CGameWar3.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f3ae0d0	147	open	-	-	3	3	0	0	2	1	0	~CGameWar3.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -33684,8 +33684,8 @@
 6f3af270	155	open	-	-	4	2	0	1	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f3af310	155	open	-	-	1	2	0	1	0	0	0	~CGameWar3.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f3af3b0	642	open	-	-	1	7	1	0	2	1	0	CGameWar3.cpp	replaced	Call_Chain	indirect			
-6f3af640	172	runtime-tree	11	877	0	1	1	0	0	0	0			FUN_6f3af640		6f3af640x2		
-6f3af6f0	191	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f3af6f0		6f3af6f0x2		
+6f3af640	172	runtime-tree	11	877	0	1	1	0	0	0	0		replaced	Call_Chain		6f3af640x2		
+6f3af6f0	191	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain		6f3af6f0x2		
 6f3af7e0	184	open	-	-	5	2	2	0	2	1	0		replaced	Call_Chain	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess	6f3af7e0x6		
 6f3af8d0	1459	open	-	-	2	56	1	2	3	1	0			FUN_6f3af8d0	indirect,MSVCR80!atol,Storm#574,Storm#252			
 6f3afe90	1286	open	-	-	0	70	1	2	3	2	14			FUN_6f3afe90	indirect,Storm#253,Storm#264,Storm#268			
@@ -36430,25 +36430,25 @@
 6f3fb060	578	open	-	-	3	15	2	0	3	1	2		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection			
 6f3fb2b0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f3fb400	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f3fb420	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fb420		6f0088e0x24		
+6f3fb420	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f3fb4d0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fb500	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fb520	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fb560	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f3fb6b0	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f3fb6d0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fb6d0		6f0088e0x24		
+6f3fb6d0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f3fb780	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fb7b0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fb7d0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fb810	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f3fb960	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f3fb980	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fb980		6f0088e0x24		
+6f3fb980	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f3fba30	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fba60	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fba80	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fbac0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f3fbc40	75	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling				
-6f3fbc90	194	runtime-tree	1	126	0	1	1	0	0	0	0			FUN_6f3fbc90				
+6f3fbc90	194	runtime-tree	1	126	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f3fbd60	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fbd90	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fbdb0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
@@ -36479,13 +36479,13 @@
 6f3fc660	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fc6a0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f3fc7a0	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f3fc7c0	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fc7c0		6f3fc7c0x14		
+6f3fc7c0	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f3fc870	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fc8a0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fc8c0	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f3fc960	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fc9a0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f3fcaa0	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fcaa0		6f3fc7c0x14		
+6f3fcaa0	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f3fcb50	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fcb80	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
 6f3fcba0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -36493,14 +36493,14 @@
 6f3fcc60	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fcca0	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f3fcdc0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f3fcde0	197	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fcde0				
+6f3fcde0	197	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f3fceb0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fcee0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fcf00	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f3fcfa0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f3fcfe0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f3fd0e0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f3fd100	177	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f3fd100				
+6f3fd100	177	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f3fd1c0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f3fd1f0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f3fd210	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -36565,7 +36565,7 @@
 6f4001b0	114	open	-	-	1	3	0	0	2	1	0		replaced	Call_Chain	indirect	6f3fffe0x2		
 6f400230	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f4002c0	31	tree	2	125	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f4002e0	182	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f4002e0				
+6f4002e0	182	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f4003a0	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f4003b0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4003e0	105	open	-	-	1	3	0	0	2	1	0		replaced	Call_Chain	indirect			
@@ -36596,9 +36596,9 @@
 6f401200	394	open	-	-	2	15	2	0	2	1	0		replaced	Call_Chain	Storm#503,indirect,KERNEL32!CreateDirectoryA,Storm#569			
 6f401390	53	pure-tree	4	310	1	2	0	0	0	0	0		replaced	Call_Chain				
 6f4013d0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
-6f401400	172	runtime-tree	11	877	0	1	1	0	0	0	0			FUN_6f401400		6f3af640x2		
+6f401400	172	runtime-tree	11	877	0	1	1	0	0	0	0		replaced	Call_Chain		6f3af640x2		
 6f4014b0	18	open	-	-	0	2	0	0	0	0	0		replaced	Wrap_StaticMethod	indirect	6f001e30x1075		
-6f4014d0	191	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f4014d0		6f3af6f0x2		
+6f4014d0	191	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain		6f3af6f0x2		
 6f401590	155	open	-	-	2	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f401630	155	open	-	-	2	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f4016d0	155	open	-	-	2	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -38176,7 +38176,7 @@
 6f42dee0	56	open	-	-	21	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f42df20	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f42e020	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f42e040	167	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f42e040		6f3277b0x2		
+6f42e040	167	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3277b0x2		
 6f42e0f0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f42e120	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f42e140	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -38200,7 +38200,7 @@
 6f42e700	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f42e7a0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f42e7e0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f42e8e0	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f42e8e0		6f3fc7c0x14		
+6f42e8e0	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f42e990	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f42e9c0	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
 6f42e9e0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -38211,7 +38211,7 @@
 6f42eb90	106	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f42ec20	83	runtime-tree	1	106	1	1	1	0	0	0	0		replaced	Call_Chain				
 6f42ec80	40	runtime-tree	2	189	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
-6f42ed10	182	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f42ed10				
+6f42ed10	182	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f42edd0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f42ee00	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f42ee20	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -38233,7 +38233,7 @@
 6f42f910	461	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InternalResize		6f004e10x126		
 6f42fae0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f42fb50	31	tree	2	125	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f42fb70	152	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f42fb70		6f42fb70x4		
+6f42fb70	152	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f42fb70x4		
 6f42fc10	5	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f42fc20	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f42fc80	124	open	-	-	0	7	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!rand,Storm#503,MSVCR80!atol			
@@ -39311,21 +39311,21 @@
 6f44fa20	134	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Frees_Fields		6f007b90x78		
 6f44fb00	132	runtime-tree	1	134	1	1	1	0	0	0	0		replaced	Call_Chain				
 6f44fb90	40	runtime-tree	2	266	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
-6f44fc30	190	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f44fc30				
+6f44fc30	190	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f44fcf0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f44fd20	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f44fd40	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28		
 6f44fe00	841	open	-	-	2	13	1	6	2	1	0		replaced	Call_Chain	indirect			
 6f450150	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f450250	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f450270	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f450270		6f0088e0x24		
+6f450270	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f450320	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f450350	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f450370	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f450410	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f450450	89	pure-tree	1	66	5	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f4504b0	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f450530	184	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f450530				
+6f450530	184	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f4505f0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f450620	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f450640	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -39334,14 +39334,14 @@
 6f450780	106	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f4508f0	40	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f450980	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f4509a0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4509a0		6f3adfd0x5		
+6f4509a0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3adfd0x5		
 6f450a50	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f450a80	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f450aa0	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f450b40	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f450b80	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f450c80	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f450ca0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f450ca0		6f450ca0x2		
+6f450ca0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f450ca0x2		
 6f450d50	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f450d80	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f450da0	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -39350,7 +39350,7 @@
 6f450ee0	106	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f451050	40	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4510e0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f451100	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f451100		6f0088e0x24		
+6f451100	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f4511b0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4511e0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f451200	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -39359,7 +39359,7 @@
 6f451340	106	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f4514b0	40	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f451540	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f451560	167	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f451560		6f326ef0x8		
+6f451560	167	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f326ef0x8		
 6f451610	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f451640	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f451660	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -39398,41 +39398,41 @@
 6f452520	462	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	Call_Chain		6f328030x17		
 6f4526f0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f452740	34	open	-	-	0	1	0	1	1	0	0		replaced	Call_Chain	indirect	6f32a280x5		
-6f4527b0	175	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f4527b0				
+6f4527b0	175	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f452860	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f452870	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4528a0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4528d0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f4529d0	167	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4529d0		6f326ef0x8		
+6f4529d0	167	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f326ef0x8		
 6f452a80	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f452aa0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f452ad0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f452af0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f452be0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f452c50	31	runtime-tree	2	153	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f452c70	155	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f452c70		6f3aa040x8		
+6f452c70	155	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f3aa040x8		
 6f452d10	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f452d20	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f452d50	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f452d90	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
-6f452df0	168	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f452df0				
+6f452df0	168	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f452eb0	123	open	-	-	2	1	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f452f30	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f452fa0	31	tree	2	125	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f452fc0	155	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f452fc0		6f3aa040x8		
+6f452fc0	155	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f3aa040x8		
 6f453060	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f4530d0	31	tree	2	125	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f4530f0	155	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f4530f0		6f3aa040x8		
+6f4530f0	155	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f3aa040x8		
 6f453190	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f453200	31	tree	2	125	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f453220	155	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f453220		6f3aa040x8		
+6f453220	155	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f3aa040x8		
 6f4532c0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f453330	31	tree	2	125	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f453350	152	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f453350		6f42fb70x4		
+6f453350	152	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f42fb70x4		
 6f4533f0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f453410	101	open	-	-	1	2	0	0	2	1	0		replaced	Pool_New	indirect	6f051000x359		
 6f4534a0	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
-6f4534c0	136	open	-	-	0	1	0	0	1	0	0			FUN_6f4534c0	indirect	6f269dd0x6		
+6f4534c0	136	open	-	-	0	1	0	0	1	0	0		replaced	Call_Chain	indirect	6f269dd0x6		
 6f4535a0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f453640	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f453680	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
@@ -39561,7 +39561,7 @@
 6f457b60	238	runtime-tree	3	437	2	3	0	0	0	0	0	~Compile.cpp	replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f457c50	89	pure-tree	1	66	2	1	0	0	0	0	0	~Compile.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f457d50	31	runtime-tree	1	106	0	1	1	0	0	0	0	~Compile.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f457d70	173	runtime-tree	0	0	0	0	1	0	0	0	0	~Compile.cpp		FUN_6f457d70		6f3fc7c0x14		
+6f457d70	173	runtime-tree	0	0	0	0	1	0	0	0	0	~Compile.cpp	replaced	Call_Chain		6f3fc7c0x14		
 6f457e20	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Compile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f457e50	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Compile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f457e70	147	open	-	-	4	3	0	0	2	1	0	~Compile.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -39571,7 +39571,7 @@
 6f457fe0	461	runtime-tree	4	675	1	2	0	0	0	0	0	~Compile.cpp	replaced	TSHashTable_InternalResize		6f004e10x126		
 6f4581b0	18	pure-tree	2	155	0	1	0	0	0	0	0	~Compile.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f458220	31	tree	2	125	0	2	0	0	1	0	0	~Compile.cpp	replaced	Call_Chain		6f2655d0x29		
-6f458240	158	runtime-tree	1	155	0	1	0	0	1	0	0	~Compile.cpp		FUN_6f458240		6f458240x3		
+6f458240	158	runtime-tree	1	155	0	1	0	0	1	0	0	~Compile.cpp	replaced	Call_Chain		6f458240x3		
 6f4582e0	5	open	-	-	4	1	0	0	0	0	0	~Compile.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f4582f0	40	open	-	-	0	1	1	0	0	0	0	~Compile.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f458320	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~Compile.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -39687,13 +39687,13 @@
 6f45e300	331	open	-	-	2	1	1	0	2	1	0	Instance.cpp	replaced	Call_Chain	indirect			
 6f45e450	79	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess			
 6f45e570	19	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
-6f45e600	70	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f45e600				
-6f45e650	60	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f45e650				
+6f45e600	70	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
+6f45e650	60	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f45e6d0	128	runtime-tree	1	155	2	1	0	0	1	0	0		replaced	Call_Chain				
 6f45e760	60	runtime-tree	2	283	2	1	0	0	0	0	0		replaced	Call_Chain				
 6f45e7a0	166	open	-	-	2	3	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f45e8c0	31	runtime-tree	1	134	2	1	0	0	0	0	0		replaced	Call_Chain				
-6f45e8e0	190	open	-	-	1	3	0	0	1	0	0			FUN_6f45e8e0	indirect			
+6f45e8e0	190	open	-	-	1	3	0	0	1	0	0		replaced	Call_Chain	indirect			
 6f45e9a0	44	open	-	-	1	1	1	0	0	0	0		replaced	Call_Chain	indirect			
 6f45e9d0	3640	open	-	-	3	43	0	4	4	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess		EXIT	
 6f45f8b0	380	open	-	-	1	3	0	0	1	0	0			FUN_6f45f8b0	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess			
@@ -40155,14 +40155,14 @@
 6f46f3b0	193	open	-	-	1	4	0	0	2	0	8	~Agile.cpp	replaced	Call_Chain	indirect	6f46e520x4		
 6f46f480	89	pure-tree	1	66	2	1	0	0	0	0	0	~Agile.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f46f580	31	runtime-tree	1	106	0	1	1	0	0	0	0	~Agile.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f46f5a0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~Agile.cpp		FUN_6f46f5a0		6f3fc7c0x14		
+6f46f5a0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~Agile.cpp	replaced	Call_Chain		6f3fc7c0x14		
 6f46f650	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Agile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f46f680	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Agile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f46f6a0	147	open	-	-	4	3	0	0	2	1	0	~Agile.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f46f740	56	open	-	-	0	2	0	0	0	0	0	~Agile.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f46f780	89	pure-tree	1	66	2	1	0	0	0	0	0	~Agile.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f46f880	31	runtime-tree	1	106	0	1	1	0	0	0	0	~Agile.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f46f8a0	176	runtime-tree	0	0	0	0	1	0	0	0	0	~Agile.cpp		FUN_6f46f8a0		6f46f8a0x4		
+6f46f8a0	176	runtime-tree	0	0	0	0	1	0	0	0	0	~Agile.cpp	replaced	Call_Chain		6f46f8a0x4		
 6f46f950	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Agile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f46f980	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Agile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f46f9a0	147	open	-	-	4	3	0	0	2	1	0	~Agile.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -40187,11 +40187,11 @@
 6f470740	14	open	-	-	1	1	0	0	0	0	0	~Agile.cpp	replaced	Call_Chain	indirect	6f4207d0x6		mov edx,ecx;mov ecx,[esp+#];call #;ret #
 6f470750	18	pure-tree	2	155	0	1	0	0	0	0	0	~Agile.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f4707c0	31	tree	2	125	0	2	0	0	1	0	0	~Agile.cpp	replaced	Call_Chain		6f2655d0x29		
-6f4707e0	158	runtime-tree	1	155	0	1	0	0	1	0	0	~Agile.cpp		FUN_6f4707e0		6f458240x3		
+6f4707e0	158	runtime-tree	1	155	0	1	0	0	1	0	0	~Agile.cpp	replaced	Call_Chain		6f458240x3		
 6f470880	5	open	-	-	1	1	0	0	0	0	0	~Agile.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f470890	18	pure-tree	2	155	0	1	0	0	0	0	0	~Agile.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f470900	31	tree	2	125	0	2	0	0	1	0	0	~Agile.cpp	replaced	Call_Chain		6f2655d0x29		
-6f470920	163	runtime-tree	1	155	0	1	0	0	1	0	0	~Agile.cpp		FUN_6f470920		6f470920x2		
+6f470920	163	runtime-tree	1	155	0	1	0	0	1	0	0	~Agile.cpp	replaced	Call_Chain		6f470920x2		
 6f4709d0	5	open	-	-	1	1	0	0	0	0	0	~Agile.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f4709e0	40	open	-	-	0	1	1	0	0	0	0	~Agile.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f470a10	40	open	-	-	0	1	1	0	0	0	0	~Agile.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
@@ -40209,8 +40209,8 @@
 6f4710a0	155	open	-	-	1	2	0	1	0	0	0	~Agile.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f471140	155	open	-	-	1	2	0	1	0	0	0	~Agile.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f4711e0	155	open	-	-	2	2	0	1	0	0	0	~Agile.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
-6f471280	160	runtime-tree	6	540	0	2	0	0	1	0	0	~Agile.cpp		FUN_6f471280		6f324ec0x4		
-6f471320	172	runtime-tree	5	385	0	1	1	0	0	0	0	~Agile.cpp		FUN_6f471320				
+6f471280	160	runtime-tree	6	540	0	2	0	0	1	0	0	~Agile.cpp	replaced	Call_Chain		6f324ec0x4		
+6f471320	172	runtime-tree	5	385	0	1	1	0	0	0	0	~Agile.cpp	replaced	Call_Chain				
 6f4713d0	36	open	-	-	1	1	0	0	0	0	0	~Agile.cpp	replaced	Call_Chain	indirect			
 6f471460	618	open	-	-	1	12	0	6	2	0	8	~Agile.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount			
 6f4716d0	361	open	-	-	1076	8	0	4	1	0	0	~Agile.cpp	replaced	Call_Chain	indirect			
@@ -41291,7 +41291,7 @@
 6f4931a0	76	tree	13	1409	1	2	0	0	0	0	0		replaced	Call_Chain				
 6f4931f0	153	tree	5	220	1	3	0	0	0	0	0		replaced	Call_Chain				
 6f493290	60	tree	4	205	1	2	0	0	0	0	0		replaced	Call_Chain				
-6f4932d0	307	runtime-tree	39	4204	1	15	0	0	2	0	0			FUN_6f4932d0				
+6f4932d0	307	runtime-tree	39	4204	1	15	0	0	2	0	0		replaced	Call_Chain				
 6f493410	205	open	-	-	1	11	0	1	0	0	0		replaced	Call_Chain	indirect			
 6f4934e0	176	open	-	-	1	8	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f493590	143	open	-	-	5	5	0	2	0	0	0		replaced	Call_Chain	indirect			
@@ -42293,7 +42293,7 @@
 6f4bf570	5	runtime-tree	2	183	1	1	0	0	0	0	0	~FileCache.cpp	replaced	Call_Chain			EXIT	jmp #
 6f4bf5a0	89	pure-tree	1	66	1	1	0	0	0	0	0	~FileCache.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f4bf6a0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f4bf6c0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~FileCache.cpp		FUN_6f4bf6c0		6f3fc7c0x14		
+6f4bf6c0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~FileCache.cpp	replaced	Call_Chain		6f3fc7c0x14		
 6f4bf770	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f4bf7a0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f4bf7c0	238	runtime-tree	3	437	2	3	0	0	0	0	0	~FileCache.cpp	replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
@@ -42310,7 +42310,7 @@
 6f4bfd40	56	open	-	-	0	2	0	0	0	0	0	~FileCache.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f4bfd80	89	pure-tree	1	66	1	1	0	0	0	0	0	~FileCache.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f4bfe80	31	runtime-tree	1	134	0	1	1	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f4bfea0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~FileCache.cpp		FUN_6f4bfea0		6f4bfea0x4		
+6f4bfea0	170	runtime-tree	0	0	0	0	1	0	0	0	0	~FileCache.cpp	replaced	Call_Chain		6f4bfea0x4		
 6f4bff50	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f4bff80	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f4bffa0	147	open	-	-	2	3	0	0	2	1	0	~FileCache.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -42329,11 +42329,11 @@
 6f4c0880	18	pure-tree	2	155	0	1	0	0	0	0	0	~FileCache.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f4c08a0	101	open	-	-	1	2	0	0	2	1	0	~FileCache.cpp	replaced	Pool_New	KERNEL32!CreateEventA	6f051000x359		
 6f4c0930	31	open	-	-	0	2	0	0	1	0	0	~FileCache.cpp	replaced	Call_Chain	Storm#280,KERNEL32!WaitForSingleObject,KERNEL32!CloseHandle	6f2655d0x29		
-6f4c0950	136	open	-	-	0	1	0	0	1	0	0	~FileCache.cpp		FUN_6f4c0950	KERNEL32!CreateEventA	6f269dd0x6		
+6f4c0950	136	open	-	-	0	1	0	0	1	0	0	~FileCache.cpp	replaced	Call_Chain	KERNEL32!CreateEventA	6f269dd0x6		
 6f4c09f0	40	open	-	-	0	1	1	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4c0a20	18	pure-tree	2	155	0	1	0	0	0	0	0	~FileCache.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f4c0a90	31	runtime-tree	2	153	0	2	0	0	1	0	0	~FileCache.cpp	replaced	Call_Chain		6f2655d0x29		
-6f4c0ab0	155	runtime-tree	1	155	0	1	0	0	1	0	0	~FileCache.cpp		FUN_6f4c0ab0		6f3aa040x8		
+6f4c0ab0	155	runtime-tree	1	155	0	1	0	0	1	0	0	~FileCache.cpp	replaced	Call_Chain		6f3aa040x8		
 6f4c0b60	40	open	-	-	0	1	1	0	0	0	0	~FileCache.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4c0b90	29	pure-tree	2	155	0	1	0	0	0	0	0	~FileCache.cpp	replaced	Ctor_BaseThenStores		6f32a570x4		
 6f4c0bb0	73	open	-	-	1	1	1	0	0	0	0	~FileCache.cpp	replaced	Call_Chain	indirect	6f32a590x3	EXIT	
@@ -42480,7 +42480,7 @@
 6f4c51a0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f4c5290	89	pure-tree	1	66	3	1	0	0	0	0	0		replaced	Call_Chain		6f019f50x12		
 6f4c52f0	35	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f322980x2		
-6f4c5380	179	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4c5380		6f4c5380x2		
+6f4c5380	179	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4c5380x2		
 6f4c5440	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4c5470	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f4c5490	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -42490,7 +42490,7 @@
 6f4c5600	462	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	Call_Chain		6f01b6b0x12		
 6f4c57d0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f4c5820	35	open	-	-	0	1	0	1	1	0	0		replaced	Call_Chain	indirect	6f324e60x3		
-6f4c5890	164	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f4c5890				
+6f4c5890	164	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f4c5940	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f4c5950	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4c5980	93	open	-	-	1	2	0	0	2	1	0		replaced	Call_Chain	indirect	6f4c5980x2		
@@ -42634,7 +42634,7 @@
 6f4ca570	91	open	-	-	1	3	0	0	0	0	0	~Database.cpp		FUN_6f4ca570	MSVCR80!atoi			
 6f4ca5d0	89	pure-tree	1	66	4	1	0	0	0	0	0	~Database.cpp	replaced	Call_Chain		6f019f50x12		
 6f4ca630	34	open	-	-	0	0	1	1	0	0	0	~Database.cpp	replaced	Call_Chain	indirect	6f019fb0x26		
-6f4ca6e0	179	runtime-tree	0	0	0	0	1	0	0	0	0	~Database.cpp		FUN_6f4ca6e0				
+6f4ca6e0	179	runtime-tree	0	0	0	0	1	0	0	0	0	~Database.cpp	replaced	Call_Chain				
 6f4ca7a0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Database.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f4ca7d0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Database.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f4ca7f0	147	open	-	-	4	3	0	0	2	1	0	~Database.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -42731,7 +42731,7 @@
 6f4cd680	134	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Frees_Fields		6f007b90x78		
 6f4cd750	101	open	-	-	1	2	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f4cd7c0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
-6f4cd850	182	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4cd850		6f2fe5a0x2		
+6f4cd850	182	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f2fe5a0x2		
 6f4cd910	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4cd940	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f4cd960	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -42779,8 +42779,8 @@
 6f4cfe80	93	runtime-tree	1	66	0	1	1	0	0	0	0		replaced	TSList_Delete		6f003ff0x160		
 6f4cfee0	318	runtime-tree	1	66	1	1	3	0	0	0	0		replaced	TSGrowableArray_ListsReallocate		6f0040b0x156		
 6f4d0020	318	runtime-tree	1	66	1	1	3	0	0	0	0		replaced	TSGrowableArray_ListsReallocate		6f0040b0x156		
-6f4d0190	289	runtime-tree	1	82	1	1	2	0	0	0	0			FUN_6f4d0190				
-6f4d02c0	168	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f4d02c0				
+6f4d0190	289	runtime-tree	1	82	1	1	2	0	0	0	0		replaced	Call_Chain				
+6f4d02c0	168	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f4d0370	97	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!_vsnprintf,Storm#569			
 6f4d03e0	99	open	-	-	2	2	1	0	0	0	0		replaced	Call_Chain	MSVCR80!_vsnprintf,Storm#569			
 6f4d0450	129	open	-	-	1	2	1	0	2	1	0		replaced	Call_Chain	MSVCR80!fclose,MSVCR80!fopen,MSVCR80!fwrite,MSVCR80!_vsnprintf			
@@ -42795,7 +42795,7 @@
 6f4d0840	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f4d0930	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f4d0a20	147	open	-	-	5	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
-6f4d0b30	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4d0b30		6f3adfd0x5		
+6f4d0b30	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3adfd0x5		
 6f4d0be0	31	runtime-tree	3	235	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f4d0c00	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4d0c30	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -42814,7 +42814,7 @@
 6f4d11b0	461	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InternalResize		6f004e10x126		
 6f4d1380	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f4d13a0	31	tree	3	235	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f4d13c0	155	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f4d13c0		6f3aa040x8		
+6f4d13c0	155	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f3aa040x8		
 6f4d1470	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4d14a0	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f4d14b0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
@@ -42833,9 +42833,9 @@
 6f4d1910	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4d1aa0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f4d1b70	31	open	-	-	0	2	0	0	1	0	0		replaced	Call_Chain	indirect	6f2655d0x29		
-6f4d1b90	181	runtime-tree	3	310	0	2	0	0	1	0	0			FUN_6f4d1b90				
+6f4d1b90	181	runtime-tree	3	310	0	2	0	0	1	0	0		replaced	Call_Chain				
 6f4d1c50	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f4d1c70	190	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f4d1c70				
+6f4d1c70	190	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f4d1d30	134	runtime-tree	0	0	5	0	2	0	0	0	0		replaced	Call_Chain		6f44cbc0x10		
 6f4d1dc0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f4d1e60	26	runtime-tree	2	268	3	2	0	0	0	0	0		replaced	Call_Chain			EXIT	
@@ -43290,12 +43290,12 @@
 6f4e16f0	5	runtime-tree	2	183	1	1	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain			EXIT	jmp #
 6f4e1700	89	pure-tree	1	66	1	1	0	0	0	0	0	~Texture.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f4e1860	31	open	-	-	0	1	1	0	0	0	0	~Texture.cpp	replaced	Frees_Calling	indirect	6f0048b0x114		
-6f4e1880	188	runtime-tree	0	0	0	0	1	0	0	0	0	~Texture.cpp		FUN_6f4e1880				
+6f4e1880	188	runtime-tree	0	0	0	0	1	0	0	0	0	~Texture.cpp	replaced	Call_Chain				
 6f4e1940	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Texture.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f4e1970	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Texture.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f4e1990	89	pure-tree	1	66	1	1	0	0	0	0	0	~Texture.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f4e1a90	31	open	-	-	0	1	1	0	0	0	0	~Texture.cpp	replaced	Frees_Calling	indirect	6f0048b0x114		
-6f4e1ab0	177	runtime-tree	0	0	0	0	1	0	0	0	0	~Texture.cpp		FUN_6f4e1ab0				
+6f4e1ab0	177	runtime-tree	0	0	0	0	1	0	0	0	0	~Texture.cpp	replaced	Call_Chain				
 6f4e1b70	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Texture.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f4e1ba0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Texture.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f4e1bc0	95	open	-	-	0	1	1	0	0	0	0	~Texture.cpp	replaced	Frees_Calling	indirect	6f4e1bc0x4		
@@ -43318,16 +43318,16 @@
 6f4e2630	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	Pow2Capped8		6f0107b0x81		
 6f4e2790	121	tree	2	20	1	1	0	0	2	1	0	~Texture.cpp	replaced	Call_Chain				
 6f4e2810	395	open	-	-	2	3	3	0	2	1	0	~Texture.cpp	replaced	Call_Chain	indirect			
-6f4e29b0	186	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e29b0		6f4e29b0x4		
+6f4e29b0	186	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain		6f4e29b0x4		
 6f4e2ad0	123	open	-	-	1	2	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect			
-6f4e2c00	327	open	-	-	0	2	1	0	0	0	0	~Texture.cpp		FUN_6f4e2c00	indirect	6f4e2c00x4		
+6f4e2c00	327	open	-	-	0	2	1	0	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect	6f4e2c00x4		
 6f4e2d50	96	pure-tree	2	155	0	2	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain		6f4e25a0x4		
 6f4e2dc0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	Pow2Capped8		6f0107b0x81		
 6f4e2f10	106	tree	2	20	1	1	0	0	2	1	0	~Texture.cpp	replaced	Call_Chain				
 6f4e2f80	372	open	-	-	2	3	3	0	2	1	0	~Texture.cpp	replaced	Call_Chain	indirect			
-6f4e3100	186	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp		FUN_6f4e3100		6f4e29b0x4		
+6f4e3100	186	pure-leaf	0	0	0	0	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain		6f4e29b0x4		
 6f4e3220	109	open	-	-	1	2	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect			
-6f4e3340	327	open	-	-	0	2	1	0	0	0	0	~Texture.cpp		FUN_6f4e3340	indirect	6f4e2c00x4		
+6f4e3340	327	open	-	-	0	2	1	0	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect	6f4e2c00x4		
 6f4e3490	28	open	-	-	0	2	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect	6f4e3490x4		
 6f4e34b0	28	open	-	-	0	2	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect	6f4e3490x4		
 6f4e34d0	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~Texture.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -43439,7 +43439,7 @@
 6f4e76c0	106	open	-	-	1	1	0	0	2	1	2		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin			
 6f4e7730	89	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	TSLink_DeletingDtor		6f4d5c80x36		
 6f4e7790	684	open	-	-	2	4	0	0	3	1	26		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin			
-6f4e7a40	461	runtime-tree	2	161	1	1	0	0	0	0	0			FUN_6f4e7a40			EXIT	
+6f4e7a40	461	runtime-tree	2	161	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	
 6f4e7c10	40	runtime-tree	3	622	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4e7c40	141	open	-	-	4	2	1	0	2	1	0		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin			
 6f4e7cd0	458	open	-	-	1	2	1	9	2	1	18		replaced	Call_Chain	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin			
@@ -43502,7 +43502,7 @@
 6f4e93b0	105	open	-	-	1	2	1	0	1	0	0		replaced	Call_Chain	Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f4e9420	21	runtime-tree	1	130	3	1	0	0	0	0	0		replaced	Call_Chain				
 6f4e9440	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f4e9540	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4e9540		6f0088e0x24		
+6f4e9540	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f4e95f0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4e9620	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f4e9640	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -43541,12 +43541,12 @@
 6f4ea460	62	open	-	-	0	0	0	1	0	0	8			FUN_6f4ea460	indirect			
 6f4ea4e0	89	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	TSLink_DeletingDtor		6f4d5c80x36		
 6f4ea540	5	runtime-tree	2	161	4	1	0	0	0	0	0		replaced	Call_Chain			EXIT	
-6f4ea550	336	open	-	-	3	2	0	0	2	1	0			FUN_6f4ea550	indirect			
+6f4ea550	336	open	-	-	3	2	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f4ea6a0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f4ea6f0	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret
 6f4ea700	40	runtime-tree	2	161	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4ea730	433	runtime-tree	7	502	1	4	0	0	2	1	9		replaced	Call_Chain				
-6f4ea8f0	257	runtime-tree	2	161	1	1	0	0	0	0	0			FUN_6f4ea8f0			EXIT	
+6f4ea8f0	257	runtime-tree	2	161	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	
 6f4eaa00	40	runtime-tree	3	418	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4eaa30	528	runtime-tree	14	1025	1	6	0	0	2	1	24		replaced	Call_Chain				
 6f4eac40	393	runtime-tree	8	621	1	4	0	0	2	1	20		replaced	Call_Chain				
@@ -43593,7 +43593,7 @@
 6f4ecbc0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f4ecc60	434	open	-	-	1	4	1	0	2	1	6			FUN_6f4ecc60	MSVCR80!qsort,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f4ece20	50	runtime-tree	2	214	0	2	1	0	0	0	0		replaced	Call_Chain		6f4ece20x3		
-6f4ece60	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4ece60		6f4ece60x4		
+6f4ece60	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4ece60x4		
 6f4ecf20	130	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	TSHashTable_PtrName		6f008250x52		
 6f4ecfb0	218	runtime-tree	7	1361	1	2	0	0	0	0	0			FUN_6f4ecfb0		6f32bb50x17		
 6f4ed0e0	88	runtime-tree	8	1579	1	1	3	0	0	0	0		replaced	Call_Chain		6f32f130x6		
@@ -43641,7 +43641,7 @@
 6f4eedc0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f4eee20	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4eeef0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
-6f4eef10	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4eef10		6f4ece60x4		
+6f4eef10	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4ece60x4		
 6f4eefd0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f4ef070	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f4ef0b0	61	runtime-tree	2	214	0	2	1	0	0	0	0		replaced	Call_Chain		6f4ecab0x3		
@@ -43655,7 +43655,7 @@
 6f4ef810	135	open	-	-	1	1	0	0	2	1	0		replaced	Call_Chain	indirect	6f4ef810x2		
 6f4ef980	135	open	-	-	1	1	0	0	2	1	0		replaced	Call_Chain	indirect	6f4ef810x2		
 6f4efa10	50	runtime-tree	2	214	0	2	1	0	0	0	0		replaced	Call_Chain		6f4ece20x3		
-6f4efa50	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4efa50		6f4ece60x4		
+6f4efa50	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4ece60x4		
 6f4efb10	130	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	TSHashTable_PtrName		6f008250x52		
 6f4efba0	50	runtime-tree	2	214	0	2	1	0	0	0	0		replaced	Call_Chain		6f4ece20x3		
 6f4efbe0	130	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	TSHashTable_PtrName		6f008250x52		
@@ -43687,7 +43687,7 @@
 6f4f1010	134	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Frees_Fields		6f007b90x78		
 6f4f10e0	4	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret
 6f4f1100	45	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Call_Chain		6f017060x4		
-6f4f1190	179	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4f1190		6f4c5380x2		
+6f4f1190	179	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4c5380x2		
 6f4f1250	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4f1280	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f4f12a0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -44030,7 +44030,7 @@
 6f4fe730	5	runtime-tree	2	183	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	jmp #
 6f4fe750	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f4fe850	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f4fe870	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f4fe870		6f3fc7c0x14		
+6f4fe870	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f4fe920	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f4fe950	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f4fe970	134	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	Call_Chain		6f44cbc0x10		
@@ -44071,11 +44071,11 @@
 6f4ffad0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain		6f006b70x9		
 6f4ffc00	97	tree	2	20	0	1	0	0	2	1	0		replaced	Call_Chain				
 6f4ffc70	428	open	-	-	2	3	3	0	2	1	0		replaced	Call_Chain	indirect			
-6f4ffe30	186	pure-leaf	0	0	0	0	0	0	0	0	0			FUN_6f4ffe30		6f4e29b0x4		
+6f4ffe30	186	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Call_Chain		6f4e29b0x4		
 6f4fff50	114	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
-6f500080	327	open	-	-	0	2	1	0	0	0	0			FUN_6f500080	indirect	6f4e2c00x4		
+6f500080	327	open	-	-	0	2	1	0	0	0	0		replaced	Call_Chain	indirect	6f4e2c00x4		
 6f5001d0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f5002d0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5002d0		6f0088e0x24		
+6f5002d0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f500380	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f5003a0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f5003d0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -44106,7 +44106,7 @@
 6f501180	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f501220	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f5012c0	31	runtime-tree	30	3989	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f5012e0	172	runtime-tree	3	613	0	1	1	0	0	0	0			FUN_6f5012e0				
+6f5012e0	172	runtime-tree	3	613	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f501390	127	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain		6f4fd700x2		
 6f501420	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f5014f0	19	runtime-tree	1	127	2	1	0	0	1	0	0		replaced	Call_Chain		6f4fe510x2		
@@ -44576,7 +44576,7 @@
 6f515e50	59	runtime-tree	1	134	1	1	0	0	0	0	0			FUN_6f515e50				
 6f515e90	514	open	-	-	1	5	5	0	2	1	0			FUN_6f515e90	Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f5160a0	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f5161a0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5161a0		6f0088e0x24		
+6f5161a0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f516250	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f516270	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f5162a0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -44634,7 +44634,7 @@
 6f518af0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f518be0	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f518ce0	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f518d00	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f518d00		6f3fc7c0x14		
+6f518d00	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f518db0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f518de0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f518e00	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -46158,7 +46158,7 @@
 6f54f1b0	575	open	-	-	9	16	3	0	4	1	0		replaced	Net_SelectProvider	KERNEL32!GetUserDefaultLCID,KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect			
 6f54f3f0	53	open	-	-	16	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f54f430	89	pure-tree	1	66	2	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f54f540	175	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f54f540				
+6f54f540	175	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f54f5f0	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f54f610	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f54f640	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -46885,7 +46885,7 @@
 6f56b0c0	262	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f56b1d0	127	runtime-tree	0	0	5	0	1	0	0	0	0		replaced	Call_Chain		6f56b1d0x2		
 6f56b250	1056	open	-	-	0	10	0	12	0	0	82		replaced	Call_Chain	indirect			
-6f56b670	526	open	-	-	1	2	2	1	0	0	0	War3/Source/Glue/CBattleNetNewsBox.cpp		FUN_6f56b670	indirect,KERNEL32!FileTimeToLocalFileTime,KERNEL32!GetDateFormatA,KERNEL32!GetTimeFormatA			
+6f56b670	526	open	-	-	1	2	2	1	0	0	0	War3/Source/Glue/CBattleNetNewsBox.cpp	replaced	Call_Chain	indirect,KERNEL32!FileTimeToLocalFileTime,KERNEL32!GetDateFormatA,KERNEL32!GetTimeFormatA			
 6f56b880	127	runtime-tree	0	0	3	0	1	0	0	0	0		replaced	Call_Chain		6f56b1d0x2		
 6f56b910	62	open	-	-	1	1	1	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent		EXIT	
 6f56b950	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
@@ -48376,7 +48376,7 @@
 6f5a30e0	5	open	-	-	8	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_CIpow			
 6f5a30f0	306	open	-	-	1	3	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f5a3230	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
-6f5a3240	333	open	-	-	1	3	0	0	2	1	0			FUN_6f5a3240	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
+6f5a3240	333	open	-	-	1	3	0	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f5a3390	121	open	-	-	1	2	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f5a3410	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #
 6f5a3420	21	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f335c40x22	EXIT	
@@ -48475,7 +48475,7 @@
 6f5a9ff0	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,MSS32!_AIL_3D_sample_status@4,MSS32!_AIL_sample_status@4,MSS32!_AIL_sequence_status@4	6f0018a0x2239		
 6f5aa040	101	open	-	-	0	4	1	0	0	0	0		replaced	Call_Chain	Storm#288,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
 6f5aa0b0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f5aa1b0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5aa1b0		6f0088e0x24		
+6f5aa1b0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f5aa260	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f5aa290	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f5aa2b0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -49049,7 +49049,7 @@
 6f5c9650	101	runtime-tree	1	130	315	1	1	0	2	0	0	~FrameDef.cpp		FUN_6f5c9650			READ	
 6f5c96c0	89	pure-tree	1	66	3	1	0	0	0	0	0	~FrameDef.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f5c97c0	60	runtime-tree	1	134	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling				
-6f5c9800	176	runtime-tree	0	0	0	0	1	0	0	0	0	~FrameDef.cpp		FUN_6f5c9800		6f46f8a0x4		
+6f5c9800	176	runtime-tree	0	0	0	0	1	0	0	0	0	~FrameDef.cpp	replaced	Call_Chain		6f46f8a0x4		
 6f5c98b0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5c98e0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5c9900	89	pure-tree	1	66	2	1	0	0	0	0	0	~FrameDef.cpp	replaced	TSHashTable_New10		6f322920x17		
@@ -49072,19 +49072,19 @@
 6f5ca040	40	open	-	-	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f5ca070	18	pure-tree	2	155	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f5ca100	60	runtime-tree	2	153	0	2	1	0	1	0	0	~FrameDef.cpp	replaced	Call_Chain				
-6f5ca140	163	runtime-tree	1	155	0	1	0	0	1	0	0	~FrameDef.cpp		FUN_6f5ca140		6f470920x2		
+6f5ca140	163	runtime-tree	1	155	0	1	0	0	1	0	0	~FrameDef.cpp	replaced	Call_Chain		6f470920x2		
 6f5ca1f0	5	open	-	-	2	1	0	0	0	0	0	~FrameDef.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f5ca200	40	open	-	-	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f5ca230	89	pure-tree	1	66	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f5ca330	31	runtime-tree	1	134	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f5ca350	176	runtime-tree	0	0	0	0	1	0	0	0	0	~FrameDef.cpp		FUN_6f5ca350		6f46f8a0x4		
+6f5ca350	176	runtime-tree	0	0	0	0	1	0	0	0	0	~FrameDef.cpp	replaced	Call_Chain		6f46f8a0x4		
 6f5ca400	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5ca430	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5ca450	147	open	-	-	1	3	0	0	2	1	0	~FrameDef.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f5ca4f0	56	open	-	-	0	2	0	0	0	0	0	~FrameDef.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f5ca530	89	pure-tree	1	66	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f5ca630	31	runtime-tree	1	134	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f5ca650	176	runtime-tree	0	0	0	0	1	0	0	0	0	~FrameDef.cpp		FUN_6f5ca650		6f46f8a0x4		
+6f5ca650	176	runtime-tree	0	0	0	0	1	0	0	0	0	~FrameDef.cpp	replaced	Call_Chain		6f46f8a0x4		
 6f5ca700	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5ca730	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FrameDef.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5ca750	147	open	-	-	1	3	0	0	2	1	0	~FrameDef.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -49249,14 +49249,14 @@
 6f5d44e0	64	open	-	-	1	1	0	1	2	0	0	~FDFile.cpp	replaced	Call_Chain	indirect			
 6f5d4520	312	open	-	-	2	5	4	1	2	1	0	~FDFile.cpp		FUN_6f5d4520	indirect,Storm#279,Storm#280,Storm#462,Storm#463			
 6f5d4660	89	pure-tree	1	66	0	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_New		6f0047b0x127		
-6f5d4760	167	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp		FUN_6f5d4760		6f326ef0x8		
+6f5d4760	167	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp	replaced	Call_Chain		6f326ef0x8		
 6f5d4810	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d4840	31	runtime-tree	1	106	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f5d4860	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5d4880	147	open	-	-	1	3	0	0	2	1	0	~FDFile.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f5d4920	56	open	-	-	0	2	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f5d4960	89	pure-tree	1	66	0	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_New		6f0047b0x127		
-6f5d4a60	170	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp		FUN_6f5d4a60		6f4bfea0x4		
+6f5d4a60	170	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp	replaced	Call_Chain		6f4bfea0x4		
 6f5d4b10	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d4b40	31	runtime-tree	1	134	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f5d4b60	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0049b0x229		
@@ -49272,7 +49272,7 @@
 6f5d4de0	106	pure-leaf	0	0	3	0	0	0	0	0	0	~FDFile.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f5d4f50	40	runtime-tree	1	106	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d4fe0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f5d5000	167	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp		FUN_6f5d5000		6f326ef0x8		
+6f5d5000	167	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp	replaced	Call_Chain		6f326ef0x8		
 6f5d50b0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d50e0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5d5100	238	runtime-tree	3	437	2	3	0	0	0	0	0	~FDFile.cpp	replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
@@ -49288,7 +49288,7 @@
 6f5d5990	5	runtime-tree	2	183	1	1	0	0	0	0	0	~FDFile.cpp	replaced	Call_Chain			EXIT	jmp #
 6f5d59a0	89	pure-tree	1	66	0	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f5d5aa0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f5d5ac0	179	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp		FUN_6f5d5ac0				
+6f5d5ac0	179	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp	replaced	Call_Chain				
 6f5d5b80	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d5bb0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5d5bd0	147	open	-	-	1	3	0	0	2	1	0	~FDFile.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -49347,13 +49347,13 @@
 6f5d70a0	106	pure-leaf	0	0	2	0	0	0	0	0	0	~FDFile.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f5d7160	40	runtime-tree	1	106	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d71f0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f5d7210	173	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp		FUN_6f5d7210		6f3fc7c0x14		
+6f5d7210	173	runtime-tree	0	0	0	0	1	0	0	0	0	~FDFile.cpp	replaced	Call_Chain		6f3fc7c0x14		
 6f5d72c0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5d72f0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~FDFile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5d7310	78	runtime-tree	4	675	1	2	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_InitBuckets		6f0051b0x126		
 6f5d7370	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f5d7490	31	tree	2	125	0	2	0	0	1	0	0	~FDFile.cpp	replaced	Call_Chain		6f2655d0x29		
-6f5d74b0	152	runtime-tree	1	155	0	1	0	0	1	0	0	~FDFile.cpp		FUN_6f5d74b0		6f42fb70x4		
+6f5d74b0	152	runtime-tree	1	155	0	1	0	0	1	0	0	~FDFile.cpp	replaced	Call_Chain		6f42fb70x4		
 6f5d7550	461	runtime-tree	4	675	1	2	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_InternalResize		6f004e10x126		
 6f5d7720	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f5d77c0	147	runtime-tree	5	1137	1	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -49367,7 +49367,7 @@
 6f5d79f0	155	open	-	-	1	2	0	1	0	0	0	~FDFile.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f5d7a90	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~FDFile.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f5d7b30	155	open	-	-	1	2	0	1	0	0	0	~FDFile.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
-6f5d7bd0	218	runtime-tree	7	1362	1	2	0	0	0	0	0	~FDFile.cpp		FUN_6f5d7bd0		6f32bb50x17		
+6f5d7bd0	218	runtime-tree	7	1362	1	2	0	0	0	0	0	~FDFile.cpp	replaced	Call_Chain		6f32bb50x17		
 6f5d7d20	41	pure-tree	2	155	0	1	0	0	0	0	0	~FDFile.cpp	replaced	Call_Chain				
 6f5d7d50	93	open	-	-	2	2	0	0	2	1	0	~FDFile.cpp	replaced	Call_Chain	indirect			
 6f5d7db0	73	open	-	-	1	1	1	0	0	0	0	~FDFile.cpp	replaced	Call_Chain	indirect	6f32a590x3	EXIT	
@@ -49524,7 +49524,7 @@
 6f5dece0	130	runtime-tree	0	0	1	0	2	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	TSHashTable_PtrNameCase		6f008250x52		
 6f5dedd0	5	runtime-tree	2	183	1	1	0	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	Call_Chain			EXIT	jmp #
 6f5dede0	89	pure-tree	1	66	1	1	0	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	TSHashTable_New		6f0047b0x127		
-6f5deee0	181	runtime-tree	0	0	0	0	1	0	0	0	4	~Handlers/FrameHandlers.cpp		FUN_6f5deee0				
+6f5deee0	181	runtime-tree	0	0	0	0	1	0	0	0	4	~Handlers/FrameHandlers.cpp	replaced	Call_Chain				
 6f5defa0	31	runtime-tree	1	134	0	1	1	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f5defc0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5deff0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~Handlers/FrameHandlers.cpp	replaced	Frees_Calling		6f0049b0x229		
@@ -49604,7 +49604,7 @@
 6f5e2980	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f5e2a70	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f5e2b70	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f5e2b90	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5e2b90				
+6f5e2b90	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f5e2c40	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f5e2c70	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f5e2c90	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -49837,7 +49837,7 @@
 6f5ecc80	54	open	-	-	1	2	0	0	0	0	0	~IFDFile.cpp	replaced	Call_Chain	MSVCR80!_vsnprintf,Storm#503,indirect,KERNEL32!GetCurrentProcess			
 6f5eccc0	89	pure-tree	1	66	0	1	0	0	0	0	0	~IFDFile.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f5ecdc0	60	runtime-tree	1	106	0	1	1	0	0	0	0	IFDFile.cpp	replaced	Frees_Calling				
-6f5ece00	170	runtime-tree	0	0	0	0	1	0	0	0	0	~IFDFile.cpp		FUN_6f5ece00				
+6f5ece00	170	runtime-tree	0	0	0	0	1	0	0	0	0	~IFDFile.cpp	replaced	Call_Chain				
 6f5eceb0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~IFDFile.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5ecee0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~IFDFile.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f5ecf00	147	open	-	-	1	3	0	0	2	1	0	~IFDFile.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -50018,7 +50018,7 @@
 6f5f4a80	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f5f4b70	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f5f4c70	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f5f4c90	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5f4c90		6f3fc7c0x14		
+6f5f4c90	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f5f4d40	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f5f4d70	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f5f4d90	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -50124,7 +50124,7 @@
 6f5f95e0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f5f96d0	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f5f9820	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f5f9840	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f5f9840		6f0088e0x24		
+6f5f9840	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f5f98f0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f5f9920	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f5f9940	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
@@ -50138,7 +50138,7 @@
 6f5f9be0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f5f9c10	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f5f9c80	31	runtime-tree	2	153	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f5f9ca0	155	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f5f9ca0		6f3aa040x8		
+6f5f9ca0	155	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f3aa040x8		
 6f5f9d40	78	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InitBuckets		6f0051b0x126		
 6f5f9da0	78	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InitBuckets		6f0051b0x126		
 6f5f9e00	461	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InternalResize		6f004e10x126		
@@ -50152,7 +50152,7 @@
 6f5fa410	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f5fa4b0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f5fa550	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f5fa570	187	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f5fa570				
+6f5fa570	187	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f5fa630	86	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28		
 6f5fa6f0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f5fa790	66	open	-	-	3	3	0	1	2	0	0		replaced	Call_Chain	indirect	6f5fa790x2		
@@ -50300,7 +50300,7 @@
 6f5ff890	80	open	-	-	1	2	0	1	0	1	2	~CLayer.cpp		FUN_6f5ff890	indirect			
 6f5ff8f0	36	tree	1	86	1	1	0	0	3	0	0	~CLayer.cpp	replaced	Call_Chain				
 6f5ff920	89	pure-tree	1	66	0	1	0	0	0	0	0	~CLayer.cpp	replaced	TSHashTable_New		6f0047b0x127		
-6f5ffa20	167	runtime-tree	0	0	0	0	1	0	0	0	0	~CLayer.cpp		FUN_6f5ffa20		6f326ef0x8		
+6f5ffa20	167	runtime-tree	0	0	0	0	1	0	0	0	0	~CLayer.cpp	replaced	Call_Chain		6f326ef0x8		
 6f5ffad0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CLayer.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f5ffb00	31	runtime-tree	1	106	0	1	1	0	0	0	0	~CLayer.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f5ffb20	20	runtime-tree	2	183	0	1	0	0	0	0	0	~CLayer.cpp	replaced	Frees_Calling		6f0049b0x229		
@@ -50317,7 +50317,7 @@
 6f600340	238	runtime-tree	3	437	2	3	0	0	0	0	0	~CLayer.cpp	replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f600430	89	pure-tree	1	66	3	1	0	0	0	0	0	~CLayer.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f600490	31	runtime-tree	1	106	0	1	1	0	0	0	0	~CLayer.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f600510	173	runtime-tree	0	0	0	0	1	0	0	0	0	~CLayer.cpp		FUN_6f600510				
+6f600510	173	runtime-tree	0	0	0	0	1	0	0	0	0	~CLayer.cpp	replaced	Call_Chain				
 6f6005c0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~CLayer.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f6005f0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~CLayer.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f600610	147	open	-	-	4	3	0	0	2	1	0	~CLayer.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -50336,7 +50336,7 @@
 6f600a30	461	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InternalResize		6f004e10x126		
 6f600c00	43	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Call_Chain				
 6f600c30	182	open	-	-	4	2	0	0	2	1	0		replaced	Call_Chain	indirect			
-6f600cf0	326	open	-	-	4	5	0	2	2	1	0			FUN_6f600cf0	indirect			
+6f600cf0	326	open	-	-	4	5	0	2	2	1	0		replaced	Call_Chain	indirect			
 6f600e40	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f600f00	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f600f30	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -50345,8 +50345,8 @@
 6f601080	218	runtime-tree	7	1361	3	2	0	0	0	0	0			FUN_6f601080		6f32bb50x17		
 6f601160	248	open	-	-	0	13	1	1	8	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent			
 6f601280	100	runtime-tree	11	1838	5	4	0	0	3	0	0		replaced	Call_Chain				
-6f6012f0	304	open	-	-	2	6	1	0	3	3	0			FUN_6f6012f0	indirect			
-6f601420	182	open	-	-	3	4	1	0	2	0	0			FUN_6f601420	indirect			
+6f6012f0	304	open	-	-	2	6	1	0	3	3	0		replaced	Call_Chain	indirect			
+6f601420	182	open	-	-	3	4	1	0	2	0	0		replaced	Call_Chain	indirect			
 6f6014e0	17	open	-	-	29	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f601500	24	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f601520	464	open	-	-	1	10	0	9	9	8	0		replaced	Call_Chain	indirect			
@@ -50552,7 +50552,7 @@
 6f607a60	40	open	-	-	0	1	1	0	0	0	0	~CFrame.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f607ab0	38	open	-	-	0	1	1	0	0	0	0	~CFrame.cpp	replaced	Call_Chain	indirect	6f2dae30x28		
 6f607b70	38	open	-	-	0	1	1	0	0	0	0	~CFrame.cpp	replaced	Call_Chain	indirect	6f2dae30x28		
-6f607c30	213	open	-	-	5	2	1	0	0	0	0	~CFrame.cpp		FUN_6f607c30	indirect			
+6f607c30	213	open	-	-	5	2	1	0	0	0	0	~CFrame.cpp	replaced	Call_Chain	indirect			
 6f607d10	71	open	-	-	2	1	0	0	0	0	2	~CFrame.cpp	replaced	Call_Chain	indirect			
 6f607d60	63	open	-	-	2	1	0	0	0	0	0	~CFrame.cpp	replaced	Call_Chain	indirect	6f607d60x2		
 6f607da0	63	open	-	-	3	1	0	0	0	0	0	~CFrame.cpp	replaced	Call_Chain	indirect	6f607d60x2		
@@ -51065,19 +51065,19 @@
 6f61a270	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f61a360	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f61a450	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
-6f61a5a0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f61a5a0		6f0088e0x24		
+6f61a5a0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f61a650	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f61a680	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f61a6a0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f61a6f0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f61a730	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
-6f61a880	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f61a880		6f0088e0x24		
+6f61a880	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f61a930	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f61a960	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f61a980	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f61a9d0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f61aa10	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
-6f61ab60	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f61ab60		6f0088e0x24		
+6f61ab60	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f61ac10	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f61ac40	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f61ac60	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -51109,7 +51109,7 @@
 6f61bca0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f61bd40	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f61bde0	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f61be00	198	runtime-tree	6	465	0	3	1	0	0	0	0			FUN_6f61be00				
+6f61be00	198	runtime-tree	6	465	0	3	1	0	0	0	0		replaced	Call_Chain				
 6f61bed0	86	pure-leaf	0	0	6	0	0	0	0	0	0		replaced	TSHashTable_Ptr		6f004330x28		
 6f61bf30	155	open	-	-	3	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f61bfd0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -51247,7 +51247,7 @@
 6f622880	66	pure-leaf	0	0	6	0	0	0	0	0	0		replaced	TSList_UnlinkAll		6f003990x185		
 6f622920	50	pure-leaf	0	0	4	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
 6f622960	50	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	TSLink_Unlink		6f2d66a0x49		
-6f6229a0	275	open	-	-	4	1	1	0	2	1	0	CMessageFrame.cpp		FUN_6f6229a0	indirect			
+6f6229a0	275	open	-	-	4	1	1	0	2	1	0	CMessageFrame.cpp	replaced	Call_Chain	indirect			
 6f622ac0	220	open	-	-	1	1	0	0	0	0	0	~CMessageFrame.cpp	replaced	Call_Chain	MSVCR80!strtol,MSVCR80!ceil,indirect,MSVCR80!iswspace			
 6f622ba0	60	pure-tree	1	66	0	1	0	0	0	0	0	~CMessageFrame.cpp	replaced	TSList_Clear		6f003c20x473		
 6f622be0	40	open	-	-	0	1	1	0	0	0	0	~CMessageFrame.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
@@ -52494,7 +52494,7 @@
 6f65d670	382	open	-	-	2	6	1	2	2	1	0	NetProvider.cpp	replaced	Call_Chain	indirect,KERNEL32!WaitForSingleObject,KERNEL32!GetTickCount,KERNEL32!CreateEventA			
 6f65d810	89	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	TSLink_DeletingDtor		6f4d5c80x36		
 6f65d870	366	open	-	-	3	2	0	0	2	1	0		replaced	Call_Chain	KERNEL32!InitializeCriticalSection			
-6f65d9e0	376	open	-	-	10	5	1	1	2	1	0			FUN_6f65d9e0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedCompareExchange			
+6f65d9e0	376	open	-	-	10	5	1	1	2	1	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedCompareExchange			
 6f65db60	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedCompareExchange	6f0018a0x2239		
 6f65db90	284	runtime-tree	0	0	2	0	2	0	0	0	0		replaced	Call_Chain				
 6f65dcb0	207	runtime-tree	0	0	1	0	2	0	0	0	0			FUN_6f65dcb0				
@@ -54433,7 +54433,7 @@
 6f6afcf0	128	open	-	-	1	3	0	0	0	0	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect			
 6f6afdb0	260	open	-	-	1	3	1	0	2	1	0	BattleNetChat.cpp	replaced	Call_Chain	indirect,MSVCR80!calloc	6f6ab6f0x4		
 6f6afec0	22	open	-	-	2	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect			
-6f6afee0	700	open	-	-	1	18	1	0	2	1	0	~BattleNetChat.cpp		FUN_6f6afee0	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection			
+6f6afee0	700	open	-	-	1	18	1	0	2	1	0	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection			
 6f6b01a0	8	open	-	-	0	1	0	0	0	0	0	~BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection	6f67db20x2	EXIT	sub ecx,#;jmp #
 6f6b01b0	91	open	-	-	1	3	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6b01b0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		READ	
 6f6b0210	566	open	-	-	1	10	0	1	0	0	0	~BattleNetChat.cpp		FUN_6f6b0210	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!CreateFileA			
@@ -55150,7 +55150,7 @@
 6f6cc040	117	runtime-tree	1	66	5	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	TSList_ArrayFree		6f0043f0x157		
 6f6cc160	89	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	Call_Chain		6f019f50x12		
 6f6cc1c0	34	open	-	-	0	0	1	1	0	0	0	~W32/OsSnd.cpp	replaced	Call_Chain	indirect	6f019fb0x26		
-6f6cc2d0	208	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp		FUN_6f6cc2d0				
+6f6cc2d0	208	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Call_Chain				
 6f6cc3a0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f6cc3d0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f6cc3f0	147	open	-	-	1	3	0	0	2	1	0	~W32/OsSnd.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -55164,14 +55164,14 @@
 6f6cc780	106	pure-leaf	0	0	3	0	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSLink_UnlinkTwo		6f003ab0x77		
 6f6cc8f0	40	runtime-tree	1	106	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f6cc980	31	runtime-tree	1	106	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f6cc9a0	167	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp		FUN_6f6cc9a0		6f326ef0x8		
+6f6cc9a0	167	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Call_Chain		6f326ef0x8		
 6f6cca50	40	runtime-tree	2	183	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f6cca80	20	runtime-tree	2	183	0	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f6ccaa0	147	open	-	-	2	3	0	0	2	1	0	~W32/OsSnd.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f6ccb40	56	open	-	-	0	2	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f6ccb80	89	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f6ccc80	31	runtime-tree	1	134	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f6ccca0	176	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp		FUN_6f6ccca0				
+6f6ccca0	176	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Call_Chain				
 6f6ccd50	40	runtime-tree	2	183	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f6ccd80	20	runtime-tree	2	183	0	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f6ccda0	147	open	-	-	1	3	0	0	2	1	0	~W32/OsSnd.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -55184,7 +55184,7 @@
 6f6cd170	461	runtime-tree	4	675	1	2	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSHashTable_InternalResize		6f004e10x126		
 6f6cd340	18	pure-tree	2	155	0	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f6cd3b0	31	tree	2	125	0	2	0	0	1	0	0	~W32/OsSnd.cpp	replaced	Call_Chain		6f2655d0x29		
-6f6cd3d0	152	runtime-tree	1	155	0	1	0	0	1	0	0	~W32/OsSnd.cpp		FUN_6f6cd3d0		6f42fb70x4		
+6f6cd3d0	152	runtime-tree	1	155	0	1	0	0	1	0	0	~W32/OsSnd.cpp	replaced	Call_Chain		6f42fb70x4		
 6f6cd480	40	open	-	-	0	1	1	0	0	0	0	~W32/OsSnd.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f6cd4b0	147	runtime-tree	5	1137	1	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f6cd550	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~W32/OsSnd.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
@@ -55363,13 +55363,13 @@
 6f6d4720	245	runtime-tree	3	470	1	3	0	0	0	0	0		replaced	Call_Chain				
 6f6d4820	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f6d4920	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f6d4940	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f6d4940		6f3fc7c0x14		
+6f6d4940	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f6d49f0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f6d4a20	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f6d4a40	147	open	-	-	2	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f6d4ae0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f6d4b20	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f6d4c20	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f6d4c20		6f3adfd0x5		
+6f6d4c20	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3adfd0x5		
 6f6d4cd0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f6d4d00	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f6d4d20	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -55378,7 +55378,7 @@
 6f6d4e20	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f6d4f60	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f6d4f90	31	runtime-tree	3	252	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f6d4fb0	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f6d4fb0				
+6f6d4fb0	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f6d5070	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f6d5090	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f6d5170	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
@@ -55395,12 +55395,12 @@
 6f6d5930	461	runtime-tree	4	675	1	2	0	0	0	0	0		replaced	TSHashTable_InternalResize		6f004e10x126		
 6f6d5b00	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f6d5b70	31	runtime-tree	2	153	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f6d5b90	158	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f6d5b90		6f458240x3		
+6f6d5b90	158	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain		6f458240x3		
 6f6d5c40	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f6d5c70	104	open	-	-	1	2	1	1	2	0	0		replaced	Call_Chain	indirect			
 6f6d5ce0	5	open	-	-	9	1	0	0	0	0	0		replaced	Call_Chain	MSS32!_AIL_close_stream@4,MSS32!_AIL_end_sequence@4,MSS32!_AIL_pause_stream@8,MSS32!_AIL_register_3D_EOS_callback@8		EXIT	
 6f6d5cf0	167	open	-	-	2	1	8	0	0	0	0		replaced	Call_Chain	MSS32!_AIL_pause_stream@8,MSS32!_AIL_set_3D_sample_volume@8,MSS32!_AIL_set_sample_volume@8,MSS32!_AIL_set_sequence_volume@12,MSS32!_AIL_set_stream_volume@8,MSS32!_AIL_stop_3D_sample@4,MSS32!_AIL_stop_sample@4,MSS32!_AIL_stop_sequence@4			
-6f6d5da0	402	open	-	-	1	6	1	0	2	1	0			FUN_6f6d5da0	indirect,MSS32!_AIL_end_sequence@4,MSS32!_AIL_register_sequence_callback@8,MSS32!_AIL_set_sequence_user_data@12			
+6f6d5da0	402	open	-	-	1	6	1	0	2	1	0		replaced	Call_Chain	indirect,MSS32!_AIL_end_sequence@4,MSS32!_AIL_register_sequence_callback@8,MSS32!_AIL_set_sequence_user_data@12			
 6f6d5f40	405	open	-	-	1	8	7	1	1	0	12		replaced	Call_Chain	indirect,MSS32!_AIL_3D_sample_playback_rate@4,MSS32!_AIL_register_3D_EOS_callback@8,MSS32!_AIL_resume_3D_sample@4,MSS32!_AIL_set_3D_sample_info@8,MSS32!_AIL_set_3D_sample_loop_count@8,MSS32!_AIL_set_3D_sample_playback_rate@8,MSS32!_AIL_set_3D_user_data@12			
 6f6d60f0	447	open	-	-	1	7	8	1	1	0	12		replaced	Call_Chain	indirect,MSS32!_AIL_register_EOS_callback@8,MSS32!_AIL_resume_sample@4,MSS32!_AIL_sample_playback_rate@4,MSS32!_AIL_set_named_sample_file@20,MSS32!_AIL_set_sample_loop_count@8,MSS32!_AIL_set_sample_playback_rate@8,MSS32!_AIL_set_sample_user_data@12,MSS32!_AIL_start_sample@4			
 6f6d62c0	132	open	-	-	1	2	0	0	1	0	0			FUN_6f6d62c0	indirect,MSS32!_AIL_close_stream@4,MSS32!_AIL_end_sequence@4,MSS32!_AIL_pause_stream@8			
@@ -55690,7 +55690,7 @@
 6f6df430	60	pure-tree	1	61	1	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear0		6f003c20x473		
 6f6df490	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear		6f003c20x473		
 6f6df4d0	106	open	-	-	1	0	4	1	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!LeaveCriticalSection			
-6f6df540	172	open	-	-	1	0	3	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6df540	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection			
+6f6df540	172	open	-	-	1	0	3	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection			
 6f6df5f0	121	open	-	-	1	0	3	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!LeaveCriticalSection			
 6f6df670	188	open	-	-	1	0	3	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!LeaveCriticalSection			
 6f6df730	60	pure-tree	1	66	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_Clear		6f003c20x473		
@@ -55806,7 +55806,7 @@
 6f6e2e30	117	runtime-tree	1	66	5	1	1	0	0	0	0	~W32/OsTcp.cpp	replaced	TSList_ArrayFree		6f0043f0x157		
 6f6e2fb0	277	open	-	-	4	1	1	1	1	0	0	~W32/OsTcp.cpp		FUN_6f6e2fb0	indirect,WSOCK32!Ordinal_18			
 6f6e30d0	335	open	-	-	1	2	2	0	2	1	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!CreateEventA,KERNEL32!InitializeCriticalSection,indirect			
-6f6e3220	605	open	-	-	2	9	3	0	2	1	0	~W32/OsTcp.cpp		FUN_6f6e3220	KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,indirect,KERNEL32!InterlockedDecrement			
+6f6e3220	605	open	-	-	2	9	3	0	2	1	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,indirect,KERNEL32!InterlockedDecrement			
 6f6e3490	40	open	-	-	0	1	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Frees_Calling	KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,indirect,KERNEL32!InterlockedDecrement	6f0018a0x2239		
 6f6e34c0	254	open	-	-	3	2	1	0	2	1	0	W32/OsTcp.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,WSOCK32!Ordinal_111			
 6f6e35c0	230	open	-	-	1	2	1	0	2	1	0	W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateIoCompletionPort,indirect,KERNEL32!InterlockedIncrement			
@@ -55823,7 +55823,7 @@
 6f6e3a50	5	runtime-tree	2	183	1	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain			EXIT	jmp #
 6f6e3a60	89	pure-tree	1	66	1	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f6e3b60	31	runtime-tree	1	106	0	1	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f6e3b80	167	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6e3b80		6f326ef0x8		
+6f6e3b80	167	runtime-tree	0	0	0	0	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain		6f326ef0x8		
 6f6e3c30	40	runtime-tree	2	183	0	1	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f6e3c60	20	runtime-tree	2	183	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f6e3c80	95	runtime-tree	2	169	0	1	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Frees_Calling		6f4e1bc0x4		
@@ -55856,7 +55856,7 @@
 6f6e51b0	216	runtime-tree	1	106	2	1	3	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain				
 6f6e5290	186	pure-leaf	0	0	0	0	0	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6e5290		6f4e29b0x4		
 6f6e53b0	108	runtime-tree	3	375	1	2	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain				
-6f6e54d0	327	runtime-tree	4	483	0	2	1	0	0	0	0	~W32/OsTcp.cpp		FUN_6f6e54d0		6f4e2c00x4		
+6f6e54d0	327	runtime-tree	4	483	0	2	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain		6f4e2c00x4		
 6f6e5620	28	runtime-tree	2	374	0	2	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain		6f4e3490x4		
 6f6e5640	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f6e56e0	164	open	-	-	5	5	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	indirect		EXIT	
@@ -56801,7 +56801,7 @@
 6f708c30	138	runtime-tree	5	767	0	2	0	0	0	0	0		replaced	Call_Chain				
 6f708cc0	102	runtime-tree	2	438	2	2	0	0	0	0	0		replaced	Call_Chain				
 6f708e00	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f708f00	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f708f00		6f450ca0x2		
+6f708f00	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f450ca0x2		
 6f708fb0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f708fe0	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f709000	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -56809,13 +56809,13 @@
 6f7090c0	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f709100	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f709220	52	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Call_Chain				
-6f709260	198	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f709260				
+6f709260	198	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f709330	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f709360	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f709380	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f709420	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f709460	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f709560	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f709560		6f0088e0x24		
+6f709560	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f709610	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f709640	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f709660	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -56823,20 +56823,20 @@
 6f709720	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f709760	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f709880	49	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Call_Chain				
-6f7098c0	195	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7098c0				
+6f7098c0	195	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f709990	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f7099c0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f7099e0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f709a80	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f709ac0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f709bc0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f709bc0		6f0088e0x24		
+6f709bc0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f709c70	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f709ca0	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f709cc0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f709ce0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f709d80	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f709dc0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f709ec0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f709ec0		6f4bfea0x4		
+6f709ec0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4bfea0x4		
 6f709f70	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f709fa0	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f709fc0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -56896,11 +56896,11 @@
 6f70cfb0	178	open	-	-	0	4	0	0	1	0	0		replaced	Call_Chain	Storm#503,MSVCR80!_vsnprintf,indirect,MSVCR80!strtol			
 6f70d070	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f70d170	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f70d190	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f70d190		6f3fc7c0x14		
+6f70d190	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f70d240	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f70d270	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f70d290	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f70d390	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f70d390		6f3adfd0x5		
+6f70d390	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3adfd0x5		
 6f70d440	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f70d460	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f70d490	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -57571,13 +57571,13 @@
 6f732b70	238	runtime-tree	4	515	1	2	1	0	0	0	0		replaced	Call_Chain				
 6f732c70	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f732d70	31	runtime-tree	3	241	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f732d90	179	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f732d90				
+6f732d90	179	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f732e50	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f732e80	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f732ea0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f732f40	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f732f80	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f733080	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f733080		6f4bfea0x4		
+6f733080	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4bfea0x4		
 6f733130	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f733160	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f733180	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -58133,7 +58133,7 @@
 6f74d1a0	368	runtime-tree	9	756	1	3	1	0	0	0	4			FUN_6f74d1a0				
 6f74d320	190	runtime-tree	2	189	1	2	1	0	0	0	3		replaced	Call_Chain				
 6f74d3e0	58	runtime-tree	5	750	1	2	0	0	0	0	0		replaced	Call_Chain				
-6f74d450	727	open	-	-	2	6	1	0	1	0	21			FUN_6f74d450	MSVCR80!_vsnprintf,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
+6f74d450	727	open	-	-	2	6	1	0	1	0	21		replaced	Call_Chain	MSVCR80!_vsnprintf,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f74d730	138	runtime-tree	6	511	3	2	1	0	1	0	0		replaced	Call_Chain				
 6f74d7c0	135	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain				
 6f74d8b0	145	runtime-tree	7	649	4	1	0	0	1	0	0			FUN_6f74d8b0				
@@ -58239,7 +58239,7 @@
 6f7511a0	13	open	-	-	1	1	0	0	0	0	2		replaced	Call_Chain	MSVCR80!strtol		EXIT	fldz;fstp dword ptr [ecx+#],st;jmp #
 6f7511b0	266	open	-	-	3	3	0	0	0	0	18		replaced	Call_Chain	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt			
 6f7512c0	1202	open	-	-	1	5	1	0	3	1	107			FUN_6f7512c0	MSVCR80!strtol,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
-6f751780	323	runtime-tree	10	1138	3	5	0	0	0	0	5			FUN_6f751780				
+6f751780	323	runtime-tree	10	1138	3	5	0	0	0	0	5		replaced	Call_Chain				
 6f7518d0	74	runtime-tree	11	1461	2	1	0	0	0	0	0			FUN_6f7518d0				
 6f751920	76	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Call_Chain			EXIT	
 6f751970	91	open	-	-	2	2	0	0	2	1	0		replaced	Call_Chain	indirect			
@@ -58319,11 +58319,11 @@
 6f755040	249	open	-	-	1	3	0	0	1	0	8		replaced	Call_Chain	Storm#423,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f755140	178	open	-	-	1	3	0	0	0	0	0			FUN_6f755140	MSVCR80!rand,indirect			
 6f755200	408	open	-	-	2	4	0	0	0	0	0			FUN_6f755200	MSVCR80!rand,indirect			
-6f7553a0	111	open	-	-	2	2	0	0	0	0	0			FUN_6f7553a0	MSVCR80!rand,indirect			
+6f7553a0	111	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!rand,indirect			
 6f755410	63	open	-	-	4	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!rand,indirect			
 6f755450	64	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!rand,indirect		EXIT	
 6f755490	445	open	-	-	2	3	0	0	0	0	0			FUN_6f755490	indirect			
-6f755650	106	open	-	-	2	2	0	0	0	0	0			FUN_6f755650	indirect	6f755650x2		
+6f755650	106	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	indirect	6f755650x2		
 6f7556c0	58	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect			
 6f755700	62	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	
 6f755740	544	open	-	-	1	5	1	0	2	1	0			FUN_6f755740	indirect,MSVCR80!rand			
@@ -58349,7 +58349,7 @@
 6f756ef0	72	open	-	-	1	2	0	0	0	0	2		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f756f40	881	open	-	-	1	3	3	0	2	0	113		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsqrt,MSVCR80!_CItan,indirect			
 6f7572c0	433	open	-	-	2	4	0	0	0	0	26			FUN_6f7572c0	Storm#423,indirect			
-6f757480	106	open	-	-	1	2	0	0	0	0	0			FUN_6f757480	Storm#423,indirect	6f755650x2		
+6f757480	106	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	Storm#423,indirect	6f755650x2		
 6f7574f0	95	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	Storm#423,indirect			
 6f757550	567	open	-	-	1	4	1	0	1	0	22			FUN_6f757550	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f757790	14	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect			push #;add ecx,#;call #;ret
@@ -58418,10 +58418,10 @@
 6f75a2e0	46	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!strtol,indirect			
 6f75a310	143	open	-	-	1	6	1	0	1	1	3		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
 6f75a3b0	348	open	-	-	1	2	0	0	0	0	28		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
-6f75a510	104	open	-	-	2	2	0	0	0	0	0			FUN_6f75a510	MSVCR80!_CIcos,MSVCR80!_CIsqrt,MSVCR80!_CItan,indirect			
+6f75a510	104	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsqrt,MSVCR80!_CItan,indirect			
 6f75a580	376	open	-	-	1	3	0	0	0	0	21			FUN_6f75a580	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f75a700	156	open	-	-	1	3	1	0	0	0	0		replaced	Call_Chain	indirect			
-6f75a7b0	1042	open	-	-	2	3	0	0	2	0	144			FUN_6f75a7b0	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
+6f75a7b0	1042	open	-	-	2	3	0	0	2	0	144		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f75abd0	179	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f75ac90	39	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f75acc0	161	open	-	-	1	5	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
@@ -58498,25 +58498,25 @@
 6f75f270	162	runtime-tree	8	1176	1	4	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
 6f75f320	89	pure-tree	1	66	1	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f75f460	96	runtime-tree	1	134	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling				
-6f75f4c0	196	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp		FUN_6f75f4c0				
+6f75f4c0	196	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
 6f75f590	40	runtime-tree	2	183	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f75f5c0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f75f5e0	85	runtime-tree	9	1229	0	3	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain			EXIT	
 6f75f640	89	pure-tree	1	66	1	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f75f740	31	open	-	-	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling	indirect	6f0048b0x114		
-6f75f760	173	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp		FUN_6f75f760		6f3fc7c0x14		
+6f75f760	173	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain		6f3fc7c0x14		
 6f75f810	40	runtime-tree	2	183	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f75f840	20	runtime-tree	2	183	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f75f860	135	runtime-tree	6	884	1	2	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
 6f75f8f0	89	pure-tree	1	66	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_New		6f0047b0x127		
-6f75f9f0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp		FUN_6f75f9f0				
+6f75f9f0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
 6f75faa0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f75fad0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f75faf0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f75fb10	147	open	-	-	1	3	0	0	2	1	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f75fbb0	56	open	-	-	0	2	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f75fbf0	89	pure-tree	1	66	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_New		6f0047b0x127		
-6f75fcf0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp		FUN_6f75fcf0				
+6f75fcf0	173	runtime-tree	0	0	0	0	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
 6f75fda0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f75fdd0	31	runtime-tree	1	106	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f75fdf0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0049b0x229		
@@ -58524,7 +58524,7 @@
 6f75feb0	56	open	-	-	0	2	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f75fef0	89	pure-tree	1	66	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f75ff70	106	pure-leaf	0	0	1	0	0	0	0	0	10	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
-6f760030	172	runtime-tree	1	106	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp		FUN_6f760030				
+6f760030	172	runtime-tree	1	106	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Call_Chain				
 6f7600e0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f760110	31	runtime-tree	1	106	0	1	1	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0048b0x114		
 6f760130	20	runtime-tree	2	183	0	1	0	0	0	0	0	~War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	replaced	Frees_Calling		6f0049b0x229		
@@ -58994,7 +58994,7 @@
 6f77e4f0	750	open	-	-	2	6	0	4	0	0	7		replaced	Call_Chain	indirect,MSVCR80!_vsnprintf,Storm#574,MSVCR80!strtol			
 6f77e7f0	130	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	TSHashTable_PtrName		6f008250x52		
 6f77e880	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f77e980	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f77e980		6f0088e0x24		
+6f77e980	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f77ea30	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f77ea60	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f77ea80	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
@@ -59020,13 +59020,13 @@
 6f77fc30	457	open	-	-	0	2	0	1	0	0	63		replaced	Call_Chain	indirect,MSVCR80!floor,KERNEL32!GetLastError,KERNEL32!TlsGetValue			
 6f77fe00	37	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!_vsnprintf,Storm#574,MSVCR80!strtol			
 6f77fe30	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
-6f77ff30	173	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f77ff30		6f3fc7c0x14		
+6f77ff30	173	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f3fc7c0x14		
 6f77ffe0	31	runtime-tree	1	134	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f780000	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f780030	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f780080	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f7801b0	106	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	TSLink_UnlinkTwo		6f003ab0x77		
-6f7802b0	170	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7802b0		6f0088e0x24		
+6f7802b0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24		
 6f780360	40	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f780390	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
 6f7803b0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
@@ -59326,7 +59326,7 @@
 6f78a1b0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f78a2a0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f78a340	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f78a360	200	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f78a360				
+6f78a360	200	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f78a430	130	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	TSHashTable_PtrName		6f008250x52		
 6f78a4c0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f78a5f0	328	open	-	-	3	11	3	0	3	1	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection			
@@ -60109,13 +60109,13 @@
 6f7b1380	81	open	-	-	1	2	1	1	1	0	0		replaced	Call_Chain	indirect,Storm#580			
 6f7b13e0	147	open	-	-	3	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f7b1530	31	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f7b1550	176	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7b1550				
+6f7b1550	176	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f7b1600	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f7b1630	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f7b1650	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f7b1690	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f7b17b0	31	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0048b0x114		
-6f7b17d0	196	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7b17d0				
+6f7b17d0	196	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f7b18a0	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f7b18d0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f7b18f0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -60141,7 +60141,7 @@
 6f7b2530	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f7b25d0	147	runtime-tree	5	1136	1	1	0	0	0	0	0		replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f7b2670	31	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0048b0x114		
-6f7b2690	182	runtime-tree	2	155	0	1	1	0	0	0	0			FUN_6f7b2690				
+6f7b2690	182	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain				
 6f7b2750	134	runtime-tree	0	0	2	0	2	0	0	0	0		replaced	Call_Chain		6f44cbc0x10		
 6f7b27e0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
 6f7b2880	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -60220,7 +60220,7 @@
 6f7b5710	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f7b5800	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127		
 6f7b5920	53	runtime-tree	1	106	0	1	1	0	0	0	0		replaced	Frees_Calling				
-6f7b5960	187	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7b5960		6f4ece60x4		
+6f7b5960	187	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f4ece60x4		
 6f7b5a20	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f7b5a50	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f7b5a70	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -60325,14 +60325,14 @@
 6f7baee0	60	pure-tree	1	66	0	1	0	0	0	0	0		replaced	TSList_Clear		6f003c20x473		
 6f7baf20	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f7baff0	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
-6f7bb010	190	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7bb010				
+6f7bb010	190	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f7bb0d0	147	open	-	-	4	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f7bb170	56	open	-	-	0	2	0	0	0	0	0		replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f7bb1b0	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f7bb1e0	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect		EXIT	jmp #
 6f7bb1f0	18	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Ctor_BaseThenStores		6f002050x387		
 6f7bb230	31	tree	7	637	0	2	0	0	1	0	0		replaced	Call_Chain		6f2655d0x29		
-6f7bb290	177	runtime-tree	1	155	0	1	0	0	1	0	0			FUN_6f7bb290				
+6f7bb290	177	runtime-tree	1	155	0	1	0	0	1	0	0		replaced	Call_Chain				
 6f7bb350	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f7bb380	138	open	-	-	3	2	0	0	2	1	0		replaced	Call_Chain	indirect			
 6f7bb410	38	pure-tree	2	155	0	1	0	0	0	0	0		replaced	Call_Chain				
@@ -60476,7 +60476,7 @@
 6f7c28e0	119	runtime-tree	1	66	7	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c2960	89	pure-tree	1	66	1	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f7c2a40	31	runtime-tree	1	216	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f7c2a60	202	runtime-tree	0	0	0	0	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c2a60				
+6f7c2a60	202	runtime-tree	0	0	0	0	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c2b30	40	runtime-tree	2	183	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f7c2b60	20	runtime-tree	2	183	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f7c2b80	147	open	-	-	4	3	0	0	2	1	0	~GxuFontUtil.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -60484,7 +60484,7 @@
 6f7c2c60	89	pure-tree	1	66	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f7c2cc0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f7c2cf0	84	runtime-tree	1	106	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain				
-6f7c2d50	172	runtime-tree	1	127	0	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c2d50				
+6f7c2d50	172	runtime-tree	1	127	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c2e00	20	runtime-tree	2	183	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f7c2e20	147	open	-	-	1	3	0	0	2	1	0	~GxuFontUtil.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f7c2ec0	56	open	-	-	0	2	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
@@ -60505,14 +60505,14 @@
 6f7c35c0	124	runtime-tree	3	509	1	2	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c3640	89	pure-tree	1	66	1	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f7c36a0	31	runtime-tree	3	159	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f7c3710	169	runtime-tree	1	50	0	1	1	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c3710				
+6f7c3710	169	runtime-tree	1	50	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c37c0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f7c37f0	20	runtime-tree	2	183	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f7c3810	147	open	-	-	4	3	0	0	2	1	0	~GxuFontUtil.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
 6f7c38b0	56	open	-	-	0	2	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Destroy	indirect	6f004a70x156		
 6f7c38f0	89	pure-tree	1	66	2	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_New		6f0047b0x127		
 6f7c3a00	31	runtime-tree	1	106	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0048b0x114		
-6f7c3a20	181	runtime-tree	0	0	0	0	1	0	0	0	3	~GxuFontUtil.cpp		FUN_6f7c3a20				
+6f7c3a20	181	runtime-tree	0	0	0	0	1	0	0	0	3	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c3ae0	40	runtime-tree	2	183	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0018a0x2239		
 6f7c3b10	20	runtime-tree	2	183	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling		6f0049b0x229		
 6f7c3b30	147	open	-	-	4	3	0	0	2	1	0	~GxuFontUtil.cpp	replaced	TSHashTable_Dtor	indirect	6f0049d0x156		
@@ -60531,11 +60531,11 @@
 6f7c4590	461	runtime-tree	4	675	1	2	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_InternalResize		6f004e10x126		
 6f7c4760	69	open	-	-	0	2	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain	indirect			
 6f7c47b0	152	runtime-tree	15	1700	2	2	0	0	2	2	0	~GxuFontUtil.cpp	replaced	Call_Chain			EXIT	
-6f7c4850	243	runtime-tree	6	945	3	2	1	0	0	0	0	GxuFontUtil.cpp		FUN_6f7c4850				
+6f7c4850	243	runtime-tree	6	945	3	2	1	0	0	0	0	GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c4950	332	open	-	-	2	5	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain	indirect			
 6f7c4aa0	18	pure-tree	2	155	0	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Ctor_BaseThenStores		6f002050x387		
 6f7c4b20	31	tree	2	125	0	2	0	0	1	0	0	~GxuFontUtil.cpp	replaced	Call_Chain		6f2655d0x29		
-6f7c4b40	166	runtime-tree	1	155	0	1	0	0	1	0	3	~GxuFontUtil.cpp		FUN_6f7c4b40				
+6f7c4b40	166	runtime-tree	1	155	0	1	0	0	1	0	3	~GxuFontUtil.cpp	replaced	Call_Chain				
 6f7c4bf0	5	open	-	-	2	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain	indirect		EXIT	jmp #
 6f7c4c00	40	open	-	-	0	1	1	0	0	0	0	~GxuFontUtil.cpp	replaced	Frees_Calling	indirect	6f0018a0x2239		
 6f7c4c30	71	runtime-tree	4	633	1	1	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c4c30				
@@ -60546,7 +60546,7 @@
 6f7c4ef0	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f7c4f90	36	open	-	-	2	2	0	0	0	0	0	~GxuFontUtil.cpp	replaced	Call_Chain	indirect		EXIT	
 6f7c4fc0	206	open	-	-	1	4	0	0	2	1	2	~GxuFontUtil.cpp	replaced	Call_Chain	indirect			
-6f7c5090	330	open	-	-	5	7	0	0	2	1	0	~GxuFontUtil.cpp		FUN_6f7c5090	indirect			
+6f7c5090	330	open	-	-	5	7	0	0	2	1	0	~GxuFontUtil.cpp	replaced	Call_Chain	indirect			
 6f7c5230	218	runtime-tree	7	1361	1	2	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c5230		6f32bb50x17		
 6f7c5310	218	runtime-tree	7	1361	1	2	0	0	0	0	0	~GxuFontUtil.cpp		FUN_6f7c5310		6f32bb50x17		
 6f7c53f0	155	open	-	-	2	2	0	1	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_Insert	indirect	6f005500x139		
@@ -60557,7 +60557,7 @@
 6f7c5810	147	runtime-tree	5	1136	1	1	0	0	0	0	0	~GxuFontUtil.cpp	replaced	TSHashTable_MonitorFullness		6f005210x155		
 6f7c58b0	207	runtime-tree	11	1861	2	4	1	0	5	2	0	~GxuFontUtil.cpp		FUN_6f7c58b0				
 6f7c5980	283	runtime-tree	26	3610	1	8	0	0	2	0	28	~GxuFontUtil.cpp	replaced	Call_Chain				
-6f7c5aa0	754	open	-	-	3	14	2	0	1	0	0	GxuFontUtil.cpp		FUN_6f7c5aa0	indirect			
+6f7c5aa0	754	open	-	-	3	14	2	0	1	0	0	GxuFontUtil.cpp	replaced	Call_Chain	indirect			
 6f7c5da0	377	open	-	-	3	7	1	0	2	0	27	~GxuFontUtil.cpp	replaced	Call_Chain	MSVCR80!ceil,indirect			
 6f7c5f20	440	open	-	-	3	3	0	0	1	0	23	~GxuFontUtil.cpp	replaced	Call_Chain	indirect			
 6f7c60e0	870	open	-	-	1	16	0	0	8	9	48	~GxuFontUtil.cpp		FUN_6f7c60e0	indirect			
@@ -60600,7 +60600,7 @@
 6f7c89a0	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155		
 6f7c8a90	89	pure-tree	1	66	0	1	0	0	0	0	0		replaced	Call_Chain		6f019f50x12		
 6f7c8af0	34	open	-	-	0	0	1	1	0	0	0		replaced	Call_Chain	indirect	6f019fb0x26		
-6f7c8b90	185	runtime-tree	0	0	0	0	1	0	0	0	0			FUN_6f7c8b90				
+6f7c8b90	185	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				
 6f7c8c50	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
 6f7c8c80	20	runtime-tree	2	183	0	1	0	0	0	0	0		replaced	Frees_Calling		6f0049b0x229		
 6f7c8ca0	147	open	-	-	1	3	0	0	2	1	0		replaced	TSHashTable_Dtor	indirect	6f0049d0x156		

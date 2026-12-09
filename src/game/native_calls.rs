@@ -716,7 +716,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 }
                 // A method not the object's (nowhere in it): the game's code
                 // on the check's inputs (the original's too): not run.
-                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && !(LOW..LOW + LEN - 0x20).contains(&f) {
+                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && !(low()..code()).contains(&f) {
                     fault(6);
                 }
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
@@ -754,7 +754,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     Op::TailGlobal(g) => rd(g),
                     _ => unreachable!(),
                 };
-                if PROBE.get() && !(LOW..LOW + LEN - 0x20).contains(&f) {
+                if PROBE.get() && !(low()..code()).contains(&f) {
                     fault(8);
                     return (0, 0);
                 }
@@ -923,8 +923,31 @@ const ROUNDS_MOST: u64 = 128;
 const STEPS: u32 = 100_000;
 /// The most calls of the check's stand-ins one run of ours makes.
 const CALLS_MOST: u32 = 256;
-const LOW: u32 = 0x9090_0000;
-const OBJECT: u32 = 0x9090_9090;
+/// The check's objects' bytes, a pass of the sites with each: every word
+/// of the object, and of the stack below. 0x90: a negative word (a link
+/// the end of its list, its `not` the list's owner in the game's DLL:
+/// Storm's `TSList`), 0x50 a positive one; a site the first compares on
+/// no input is tried with the second.
+const FILLS: [u8; 2] = [0x90, 0x50];
+
+thread_local! {
+    static FILL: std::cell::Cell<u8> = const { std::cell::Cell::new(FILLS[0]) };
+}
+
+/// The check's object's 128 KB.
+fn low() -> u32 {
+    u32::from_le_bytes([0, 0, FILL.get(), FILL.get()])
+}
+
+/// The check's object: its every word.
+fn object() -> u32 {
+    u32::from_le_bytes([FILL.get(); 4])
+}
+
+/// The methods' stub's place, at the object's end.
+fn code() -> u32 {
+    low() + LEN - 0x20
+}
 const LEN: u32 = 0x2_0000;
 
 /// The registers an op reads memory through (a 0 there: a fault).
@@ -1001,7 +1024,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
 fn answer() -> u32 {
     let k = CALLS.get();
     CALLS.set(k + 1);
-    if k == ZERO_AT.get() { 0 } else { OBJECT + 0x100 + 4 * k }
+    if k == ZERO_AT.get() { 0 } else { object() + 0x100 + 4 * k }
 }
 
 /// The global an op reads or writes.
@@ -1063,16 +1086,14 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         stands.insert((slot, pop, n), t);
         Ok(t)
     };
-    // The object: 0x90909090, in 128 KB of 0x90 bytes. Every word of it
+    // The object: 0x90909090 (or 0x50505050), in 128 KB of its bytes. Every word of it
     // 0x90909090 (any field of any object read is one), and its code NOPs
     // down to a jump at the end to the stand-in of a method called (any
     // pointer called runs into it). Pointers into it given apart: the
     // arguments, ECX, EDX, EBX, ESI, EDI, each call's answer.
     // Mapped once and kept (code that ran there may be the JIT's still).
     static MAPPED: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
-    MAPPED.get_or_init(|| mem::map_at(LOW, LEN, true).map_err(|e| e.to_string())).clone()?;
-    let object = OBJECT;
-    let code = LOW + LEN - 0x20;
+    MAPPED.get_or_init(|| FILLS.iter().try_for_each(|&b| mem::map_at(u32::from_le_bytes([0, 0, b, b]), LEN, true).map(|_| ())).map_err(|e| e.to_string())).clone()?;
     // The stub's two words (the return address, the bytes to pop): out of
     // the object, not compared.
     static SLOTS_PAGE: std::sync::OnceLock<Result<u32, String>> = std::sync::OnceLock::new();
@@ -1087,14 +1108,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // popping none.
                 let (pop, n) = METHODS.with_borrow(|m| m.get(k).copied()).unwrap_or((0, 0));
                 unsafe { mem::write_u32(slots + 4, pop) };
-                let mut v = vec![code, c.ecx, c.edx, c.ebx, c.esi, c.edi];
+                let mut v = vec![code(), c.ecx, c.edx, c.ebx, c.esi, c.edi];
                 v.extend((0..n).map(|i| c.arg(i)));
                 SEEN.with(|s| s.borrow_mut().push(v));
                 answer() as u64 | (c.edx as u64) << 32
             }),
         )
         .map_err(|e| e.to_string())?;
-    let blank = vec![0x90u8; LEN as usize];
     // Ours: a thunk (one for each pop) running `OURS`, called as the
     // original is, so its locals are where the original's are and its
     // calls reach the same stand-ins.
@@ -1105,310 +1125,320 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         .thunk(
             0,
             std::sync::Arc::new(|c: &mut Call| {
-                unsafe { mem::write(c.esp - 0x10000, &[0x90u8; 0x10000]) };
+                unsafe { mem::write(c.esp - 0x10000, &[FILL.get(); 0x10000]) };
                 0
             }),
         )
         .map_err(|e| e.to_string())?;
     let mut total = 0;
     let mut skipped = 0;
-    let mut untried = 0;
     let from = std::env::var("WC3RUN_CHECK_FROM").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
     // WC3RUN_CHECK_TO=<hex>: up to there (one site: both the same).
     let to = std::env::var("WC3RUN_CHECK_TO").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(u32::MAX);
-    for &(at, n, pop, ops) in sites {
-        if at < from || at > to || !runs(ops) {
-            continue;
-        }
-        log::trace!("{at:#x}");
-        let ours_at = match ours_thunks.get(&pop) {
-            Some(&t) => t,
-            None => {
-                let t = cpu
-                    .thunk(
-                        pop,
-                        std::sync::Arc::new(|c: &mut Call| {
-                            let (n, ops) = OURS.get();
-                            exec(c, n, ops)
-                        }),
-                    )
-                    .map_err(|e| e.to_string())?;
-                ours_thunks.insert(pop, t);
-                t
-            }
-        };
-        OURS.set((n, ops));
-        for op in ops {
-            if let Op::RetN(k) = *op
-                && k != pop as u32
-            {
-                return Err(format!("{at:#x}: pops {pop}, its ret {k}"));
-            }
-        }
-        // The methods' stand-in: the stub at `code` (the object's NOPs
-        // slide down to it) calls `method` (popping none), which notes the
-        // call by the k-th of ours's (`METHODS`): its words, and the bytes
-        // the stub then pops.
-        let mut jump = [0u8; 23];
-        jump[0..2].copy_from_slice(&[0x8F, 0x05]);
-        jump[2..6].copy_from_slice(&slots.to_le_bytes());
-        jump[6] = 0xE8;
-        jump[7..11].copy_from_slice(&method.wrapping_sub(code + 11).to_le_bytes());
-        jump[11..13].copy_from_slice(&[0x03, 0x25]);
-        jump[13..17].copy_from_slice(&(slots + 4).to_le_bytes());
-        jump[17..19].copy_from_slice(&[0xFF, 0x25]);
-        jump[19..23].copy_from_slice(&slots.to_le_bytes());
-        let mut kept: Vec<(u32, [u8; 5])> = Vec::new();
-        let mut imports: Vec<(u32, u32)> = Vec::new();
-        for op in ops {
-            let (f, pop) = match *op {
-                Op::Call(f, _, pop) | Op::Tail(f, pop) => (f, pop),
-                _ => continue,
+    let mut pass: Vec<Site> = sites.iter().copied().filter(|&(at, _, _, ops)| at >= from && at <= to && runs(ops)).collect();
+    for (i, &byte) in FILLS.iter().enumerate() {
+        let last = i + 1 == FILLS.len();
+        FILL.set(byte);
+        let object = object();
+        let code = code();
+        let blank = vec![byte; LEN as usize];
+        let mut left = Vec::new();
+        for &(at, n, pop, ops) in &pass {
+            log::trace!("{at:#x}");
+            let ours_at = match ours_thunks.get(&pop) {
+                Some(&t) => t,
+                None => {
+                    let t = cpu
+                        .thunk(
+                            pop,
+                            std::sync::Arc::new(|c: &mut Call| {
+                                let (n, ops) = OURS.get();
+                                exec(c, n, ops)
+                            }),
+                        )
+                        .map_err(|e| e.to_string())?;
+                    ours_thunks.insert(pop, t);
+                    t
+                }
             };
-            if kept.iter().any(|(g, _)| *g == f) {
-                continue;
+            OURS.set((n, ops));
+            for op in ops {
+                if let Op::RetN(k) = *op
+                    && k != pop as u32
+                {
+                    return Err(format!("{at:#x}: pops {pop}, its ret {k}"));
+                }
             }
-            let most = ops
-                .iter()
-                .filter_map(|o| match *o {
-                    Op::Call(g, k, _) if g == f => Some(k & !KEEP),
-                    Op::Tail(g, _) if g == f => Some(n),
-                    _ => None,
-                })
-                .max()
-                .unwrap_or(0);
-            let t = match stand(cpu, kept.len() + 1, f, pop, most) {
-                Ok(t) => t,
-                Err(e) => {
-                    // The functions patched so far put back first.
-                    for (f, k5) in kept.into_iter().rev() {
-                        unsafe { mem::write(f, &k5) };
+            // The methods' stand-in: the stub at `code` (the object's NOPs
+            // slide down to it) calls `method` (popping none), which notes the
+            // call by the k-th of ours's (`METHODS`): its words, and the bytes
+            // the stub then pops.
+            let mut jump = [0u8; 23];
+            jump[0..2].copy_from_slice(&[0x8F, 0x05]);
+            jump[2..6].copy_from_slice(&slots.to_le_bytes());
+            jump[6] = 0xE8;
+            jump[7..11].copy_from_slice(&method.wrapping_sub(code + 11).to_le_bytes());
+            jump[11..13].copy_from_slice(&[0x03, 0x25]);
+            jump[13..17].copy_from_slice(&(slots + 4).to_le_bytes());
+            jump[17..19].copy_from_slice(&[0xFF, 0x25]);
+            jump[19..23].copy_from_slice(&slots.to_le_bytes());
+            let mut kept: Vec<(u32, [u8; 5])> = Vec::new();
+            let mut imports: Vec<(u32, u32)> = Vec::new();
+            for op in ops {
+                let (f, pop) = match *op {
+                    Op::Call(f, _, pop) | Op::Tail(f, pop) => (f, pop),
+                    _ => continue,
+                };
+                if kept.iter().any(|(g, _)| *g == f) {
+                    continue;
+                }
+                let most = ops
+                    .iter()
+                    .filter_map(|o| match *o {
+                        Op::Call(g, k, _) if g == f => Some(k & !KEEP),
+                        Op::Tail(g, _) if g == f => Some(n),
+                        _ => None,
+                    })
+                    .max()
+                    .unwrap_or(0);
+                let t = match stand(cpu, kept.len() + 1, f, pop, most) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        // The functions patched so far put back first.
+                        for (f, k5) in kept.into_iter().rev() {
+                            unsafe { mem::write(f, &k5) };
+                        }
+                        return Err(e);
                     }
-                    return Err(e);
+                };
+                let mut j = [0xE9, 0, 0, 0, 0];
+                j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
+                let mut k5 = [0u8; 5];
+                unsafe {
+                    k5.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
+                    mem::write(f, &j);
                 }
-            };
-            let mut j = [0xE9, 0, 0, 0, 0];
-            j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
-            let mut k5 = [0u8; 5];
-            unsafe {
-                k5.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
-                mem::write(f, &j);
+                kept.push((f, k5));
             }
-            kept.push((f, k5));
-        }
-        // The imports it calls: their slots a stand-in's for now.
-        for op in ops {
-            let (Op::CallImport(g, _, pop) | Op::TailImport(g, pop)) = *op else { continue };
-            if imports.iter().any(|(h, _)| *h == g) {
-                continue;
-            }
-            let most = ops
-                .iter()
-                .filter_map(|o| match *o {
-                    Op::CallImport(h, k, _) if h == g => Some(k & !KEEP),
-                    Op::TailImport(h, _) if h == g => Some(n),
-                    _ => None,
-                })
-                .max()
-                .unwrap_or(0);
-            let t = match stand(cpu, kept.len() + imports.len() + 1, g, pop, most) {
-                Ok(t) => t,
-                Err(e) => {
-                    for (g, v) in imports.into_iter().rev() {
-                        wr(g, v);
+            // The imports it calls: their slots a stand-in's for now.
+            for op in ops {
+                let (Op::CallImport(g, _, pop) | Op::TailImport(g, pop)) = *op else { continue };
+                if imports.iter().any(|(h, _)| *h == g) {
+                    continue;
+                }
+                let most = ops
+                    .iter()
+                    .filter_map(|o| match *o {
+                        Op::CallImport(h, k, _) if h == g => Some(k & !KEEP),
+                        Op::TailImport(h, _) if h == g => Some(n),
+                        _ => None,
+                    })
+                    .max()
+                    .unwrap_or(0);
+                let t = match stand(cpu, kept.len() + imports.len() + 1, g, pop, most) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        for (g, v) in imports.into_iter().rev() {
+                            wr(g, v);
+                        }
+                        for (f, k5) in kept.into_iter().rev() {
+                            unsafe { mem::write(f, &k5) };
+                        }
+                        return Err(e);
                     }
-                    for (f, k5) in kept.into_iter().rev() {
-                        unsafe { mem::write(f, &k5) };
+                };
+                imports.push((g, rd(g)));
+                wr(g, t);
+            }
+            // The globals it reads or writes: the object for now (the game's
+            // may not be made yet), put back after.
+            let mut gs: Vec<(u32, u32)> = Vec::new();
+            for &op in ops {
+                // Not an import's slot it also calls (its stand-in there).
+                if let Some(g) = global(op)
+                    && !gs.iter().any(|(h, _)| *h == g)
+                    && !imports.iter().any(|(h, _)| *h == g)
+                {
+                    gs.push((g, rd(g)));
+                }
+            }
+            WRITABLE.with_borrow_mut(|w| {
+                w.clear();
+                w.push((low(), low() + LEN));
+                w.extend(gs.iter().map(|&(g, _)| (g, g + 4)));
+            });
+            // A method called anywhere in the object (its word, or one the
+            // function wrote over its methods' words, the object its own
+            // methods' table): on to the stand-in at once (not sliding over
+            // what's written into the object, as code).
+            crate::cpu::emu::trap(low(), code - low(), code);
+            // Seeded (a round past the first ones): the object's first 16 KB of
+            // words mixed (the object, 0, 1, small, 16 bits, a word of it), so
+            // the ways 0x90909090 never takes are taken too.
+            let fresh = |seed: u64| unsafe {
+                mem::write(low(), &blank);
+                if seed != 0 {
+                    let mut x = seed ^ (at as u64) << 20;
+                    for i in 0..0x1000u32 {
+                        x ^= x << 13;
+                        x ^= x >> 7;
+                        x ^= x << 17;
+                        let r = (x >> 16) as u32;
+                        let v = match r % 8 {
+                            0..=2 => object,
+                            3 => 0,
+                            4 => 1,
+                            5 => (r >> 3) % 16,
+                            6 => (r >> 3) & 0xFFFF,
+                            _ => object + 4 * ((r >> 3) % 0x400),
+                        };
+                        mem::write_u32(object + 4 * i, v);
                     }
-                    return Err(e);
+                }
+                mem::write(code, &jump);
+                for &(g, _) in &gs {
+                    mem::write_u32(g, object);
                 }
             };
-            imports.push((g, rd(g)));
-            wr(g, t);
-        }
-        // The globals it reads or writes: the object for now (the game's
-        // may not be made yet), put back after.
-        let mut gs: Vec<(u32, u32)> = Vec::new();
-        for &op in ops {
-            // Not an import's slot it also calls (its stand-in there).
-            if let Some(g) = global(op)
-                && !gs.iter().any(|(h, _)| *h == g)
-                && !imports.iter().any(|(h, _)| *h == g)
-            {
-                gs.push((g, rd(g)));
-            }
-        }
-        WRITABLE.with_borrow_mut(|w| {
-            w.clear();
-            w.push((LOW, LOW + LEN));
-            w.extend(gs.iter().map(|&(g, _)| (g, g + 4)));
-        });
-        // A method called anywhere in the object (its word, or one the
-        // function wrote over its methods' words, the object its own
-        // methods' table): on to the stand-in at once (not sliding over
-        // what's written into the object, as code).
-        crate::cpu::emu::trap(LOW, code - LOW, code);
-        // Seeded (a round past the first ones): the object's first 16 KB of
-        // words mixed (the object, 0, 1, small, 16 bits, a word of it), so
-        // the ways 0x90909090 never takes are taken too.
-        let fresh = |seed: u64| unsafe {
-            mem::write(LOW, &blank);
-            if seed != 0 {
-                let mut x = seed ^ (at as u64) << 20;
-                for i in 0..0x1000u32 {
-                    x ^= x << 13;
-                    x ^= x >> 7;
-                    x ^= x << 17;
-                    let r = (x >> 16) as u32;
-                    let v = match r % 8 {
-                        0..=2 => object,
-                        3 => 0,
-                        4 => 1,
-                        5 => (r >> 3) % 16,
-                        6 => (r >> 3) & 0xFFFF,
-                        _ => object + 4 * ((r >> 3) % 0x400),
-                    };
-                    mem::write_u32(object + 4 * i, v);
-                }
-            }
-            mem::write(code, &jump);
-            for &(g, _) in &gs {
-                mem::write_u32(g, object);
-            }
-        };
-        let after = || {
-            let bytes = unsafe { mem::slice(LOW, LEN) }.to_vec();
-            let g: Vec<u32> = gs.iter().map(|&(g, _)| rd(g)).collect();
-            (bytes, g)
-        };
-        let mut r = Ok(());
-        let before = total;
-        // First none answered 0, ours noting its calls; then those of them
-        // a 0 is compared after answered 0 in turn (a 0 elsewhere the
-        // original's fault too), the calls before the same.
-        log::debug!("{at:#x}: checked");
-        let mut whys = [0u32; 16];
-        let mut zeros = vec![u32::MAX];
-        let mut next = 0;
-        let mut seed = 0u64;
-        loop {
-            // Then rounds of mixed objects, no call answered 0.
-            let zero = if next < zeros.len() {
-                next += 1;
-                zeros[next - 1]
-            } else if seed < ROUNDS || (total == before && seed < ROUNDS_MOST) {
-                // Past ROUNDS only while none was compared.
-                seed += 1;
-                u32::MAX
-            } else {
-                break;
+            let after = || {
+                let bytes = unsafe { mem::slice(low(), LEN) }.to_vec();
+                let g: Vec<u32> = gs.iter().map(|&(g, _)| rd(g)).collect();
+                (bytes, g)
             };
-            // Arguments into the object (a real's a pointer to its float, a
-            // handle's read by some): each its own word.
-            // Some mixed rounds give small numbers (an index, a count)
-            // instead: the arguments in one of each 4, ECX and EDX in
-            // another (the ways a pointer never takes).
-            let small = |i: u32| (seed as u32 / 4 + 3 * i) % 16;
-            let args: Vec<u32> = (0..n).map(|i| if seed % 4 == 3 { small(i) } else { object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4) }).collect();
-            // ECX, EDX, EBX, ESI, EDI into it too (a method's this is read,
-            // some read the caller's).
-            let (ecx, edx) = if seed % 4 == 2 { (small(0), small(1)) } else { (object + 0x40, object + 0x80) };
-            let regs = hook::Regs32 { ecx, edx, ebx: object + 0xC0, esi: object + 0xE0, edi: object + 0x140 };
-            let eax = object + 0x180;
-            ZERO_AT.set(zero);
-            // Ours first: where it reads or writes where nothing is, the
-            // original faults too (the inputs not the game's): not run.
-            fresh(seed);
-            hook::call_regs(cpu, fill, regs, &[]);
-            // The stack: ours's own (`exec`'s) below its return address,
-            // and its arguments.
-            WRITABLE.with_borrow_mut(|w| w.truncate(1 + gs.len()));
-            CALLS.set(0);
-            log::trace!("{at:#x}: ours, 0 at {zero}");
-            RECORD.set(true);
-            PROBE.set(true);
-            FAULTED.set(false);
-            CALL_OPS.with_borrow_mut(Vec::clear);
-            METHODS.with_borrow_mut(Vec::clear);
-            METHOD_AT.set(0);
-            EAX_UNDEF.set(false);
-            // The x87 as it was before each run, compared after.
-            let fpu0 = crate::cpu::emu::state().map(|s| s.fpu.clone());
-            let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
-            let fo = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
-            if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
-                s.fpu = f.clone();
+            let mut r = Ok(());
+            let before = total;
+            // First none answered 0, ours noting its calls; then those of them
+            // a 0 is compared after answered 0 in turn (a 0 elsewhere the
+            // original's fault too), the calls before the same.
+            log::debug!("{at:#x}: checked");
+            let mut whys = [0u32; 16];
+            let mut zeros = vec![u32::MAX];
+            let mut next = 0;
+            let mut seed = 0u64;
+            loop {
+                // Then rounds of mixed objects, no call answered 0.
+                let zero = if next < zeros.len() {
+                    next += 1;
+                    zeros[next - 1]
+                } else if seed < ROUNDS || (total == before && seed < ROUNDS_MOST) {
+                    // Past ROUNDS only while none was compared.
+                    seed += 1;
+                    u32::MAX
+                } else {
+                    break;
+                };
+                // Arguments into the object (a real's a pointer to its float, a
+                // handle's read by some): each its own word.
+                // Some mixed rounds give small numbers (an index, a count)
+                // instead: the arguments in one of each 4, ECX and EDX in
+                // another (the ways a pointer never takes).
+                let small = |i: u32| (seed as u32 / 4 + 3 * i) % 16;
+                let args: Vec<u32> = (0..n).map(|i| if seed % 4 == 3 { small(i) } else { object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4) }).collect();
+                // ECX, EDX, EBX, ESI, EDI into it too (a method's this is read,
+                // some read the caller's).
+                let (ecx, edx) = if seed % 4 == 2 { (small(0), small(1)) } else { (object + 0x40, object + 0x80) };
+                let regs = hook::Regs32 { ecx, edx, ebx: object + 0xC0, esi: object + 0xE0, edi: object + 0x140 };
+                let eax = object + 0x180;
+                ZERO_AT.set(zero);
+                // Ours first: where it reads or writes where nothing is, the
+                // original faults too (the inputs not the game's): not run.
+                fresh(seed);
+                hook::call_regs(cpu, fill, regs, &[]);
+                // The stack: ours's own (`exec`'s) below its return address,
+                // and its arguments.
+                WRITABLE.with_borrow_mut(|w| w.truncate(1 + gs.len()));
+                CALLS.set(0);
+                log::trace!("{at:#x}: ours, 0 at {zero}");
+                RECORD.set(true);
+                PROBE.set(true);
+                FAULTED.set(false);
+                CALL_OPS.with_borrow_mut(Vec::clear);
+                METHODS.with_borrow_mut(Vec::clear);
+                METHOD_AT.set(0);
+                EAX_UNDEF.set(false);
+                // The x87 as it was before each run, compared after.
+                let fpu0 = crate::cpu::emu::state().map(|s| s.fpu.clone());
+                let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
+                let fo = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
+                if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
+                    s.fpu = f.clone();
+                }
+                RECORD.set(false);
+                PROBE.set(false);
+                let mut ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
+                let (om, og) = after();
+                if FAULTED.get() {
+                    skipped += 1;
+                    whys[WHY.get() as usize & 15] += 1;
+                    continue;
+                }
+                let made = CALL_OPS.with_borrow_mut(std::mem::take);
+                if zero == u32::MAX && seed == 0 {
+                    zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..)) && tested(ops, i)).map(|(k, _)| k as u32));
+                }
+                fresh(seed);
+                hook::call_regs(cpu, fill, regs, &[]);
+                CALLS.set(0);
+                METHOD_AT.set(0);
+                log::trace!("{at:#x}: the original");
+                let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
+                let ft = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
+                if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
+                    s.fpu = f.clone();
+                }
+                let mut theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
+                let (tm, tg) = after();
+                // Each call's own arguments (a stand-in notes the most its
+                // function is given here): the op ours made it by says.
+                for (i, &at_op) in made.iter().enumerate() {
+                    let k = match ops[at_op] {
+                        Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) | Op::CallGlobal(_, k, _) => k & !KEEP,
+                        _ => n,
+                    } as usize;
+                    for v in [theirs.get_mut(i), ours.get_mut(i)].into_iter().flatten() {
+                        v.truncate(6 + k);
+                    }
+                }
+                if (t != o && !EAX_UNDEF.get()) || theirs != ours {
+                    r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
+                    break;
+                }
+                if ft != fo {
+                    r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the x87 (TOP, empty, status, control, registers) the original {ft:x?}, ours {fo:x?}"));
+                    break;
+                }
+                if tg != og {
+                    r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): globals {:x?} the original {tg:x?}, ours {og:x?}", gs.iter().map(|g| g.0).collect::<Vec<_>>()));
+                    break;
+                }
+                if let Some(i) = (0..tm.len()).find(|&i| tm[i] != om[i]) {
+                    r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the object at {:#x}: the original {:x?}, ours {:x?}", low() + i as u32, &tm[i..(i + 8).min(tm.len())], &om[i..(i + 8).min(om.len())]));
+                    break;
+                }
+                total += 1;
             }
-            RECORD.set(false);
-            PROBE.set(false);
-            let mut ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
-            let (om, og) = after();
-            if FAULTED.get() {
-                skipped += 1;
-                whys[WHY.get() as usize & 15] += 1;
-                continue;
-            }
-            let made = CALL_OPS.with_borrow_mut(std::mem::take);
-            if zero == u32::MAX && seed == 0 {
-                zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..)) && tested(ops, i)).map(|(k, _)| k as u32));
-            }
-            fresh(seed);
-            hook::call_regs(cpu, fill, regs, &[]);
-            CALLS.set(0);
-            METHOD_AT.set(0);
-            log::trace!("{at:#x}: the original");
-            let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
-            let ft = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
-            if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
-                s.fpu = f.clone();
-            }
-            let mut theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
-            let (tm, tg) = after();
-            // Each call's own arguments (a stand-in notes the most its
-            // function is given here): the op ours made it by says.
-            for (i, &at_op) in made.iter().enumerate() {
-                let k = match ops[at_op] {
-                    Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) | Op::CallGlobal(_, k, _) => k & !KEEP,
-                    _ => n,
-                } as usize;
-                for v in [theirs.get_mut(i), ours.get_mut(i)].into_iter().flatten() {
-                    v.truncate(6 + k);
+            if total == before {
+                left.push((at, n, pop, ops));
+                if last {
+                    log::debug!("{at:#x}: no input compared (why: {whys:?})");
                 }
             }
-            if (t != o && !EAX_UNDEF.get()) || theirs != ours {
-                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
-                break;
+            crate::cpu::emu::trap(0, 0, 0);
+            for (g, v) in imports.into_iter().rev() {
+                wr(g, v);
             }
-            if ft != fo {
-                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the x87 (TOP, empty, status, control, registers) the original {ft:x?}, ours {fo:x?}"));
-                break;
+            for (f, k5) in kept.into_iter().rev() {
+                unsafe { mem::write(f, &k5) };
             }
-            if tg != og {
-                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): globals {:x?} the original {tg:x?}, ours {og:x?}", gs.iter().map(|g| g.0).collect::<Vec<_>>()));
-                break;
+            for (g, v) in gs.into_iter().rev() {
+                unsafe { mem::write_u32(g, v) };
             }
-            if let Some(i) = (0..tm.len()).find(|&i| tm[i] != om[i]) {
-                r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the object at {:#x}: the original {:x?}, ours {:x?}", LOW + i as u32, &tm[i..(i + 8).min(tm.len())], &om[i..(i + 8).min(om.len())]));
-                break;
-            }
-            total += 1;
+            r?;
         }
-        if total == before {
-            untried += 1;
-            log::debug!("{at:#x}: no input compared (why: {whys:?})");
-        }
-        crate::cpu::emu::trap(0, 0, 0);
-        for (g, v) in imports.into_iter().rev() {
-            wr(g, v);
-        }
-        for (f, k5) in kept.into_iter().rev() {
-            unsafe { mem::write(f, &k5) };
-        }
-        for (g, v) in gs.into_iter().rev() {
-            unsafe { mem::write_u32(g, v) };
-        }
-        r?;
+        pass = left;
     }
+    FILL.set(FILLS[0]);
+    let untried = pass.len();
     log::info!("{} sites: {skipped} inputs where the original faults (or a loop doesn't end) left out; {untried} sites with none compared", sites.len());
     Ok(total)
 }
