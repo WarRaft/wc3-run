@@ -557,6 +557,10 @@ def method_key(a):
 
 
 NOARGS = {}
+# The stack words a function reaches with `[esp+k]` as a local past its
+# locals (an argument's byte, one past `nargs`): `words`'s too.
+REACH = {}
+ARG_REACH = 64
 
 
 def noargs(t):
@@ -568,7 +572,7 @@ def noargs(t):
         keep = PUSH_LOCAL
         try:
             ops, pop = site(t, 16)
-            NOARGS[t] = words(ops, pop) == 0
+            NOARGS[t] = words(ops, pop, t) == 0
         except (No, IndexError, struct.error, KeyError, TypeError):
             pass
         finally:
@@ -760,13 +764,23 @@ def step(at, b, k, st, nargs, size):
         rel = dd - 4 * st.depth
         if rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs and not st.fp:
             return (5, (rel - 4) // 4), ln
-        # A local: any byte of them (a word's within them: at most -4).
-        if -st.frame <= rel <= -4:
+        # A local: any byte of them (a word's within them: at most -4;
+        # a byte's or a word's up to -1: what's read past it the original
+        # reads too).
+        if -st.frame <= rel <= -1:
             return (4, rel + st.frame), ln
         # A word pushed (a call's argument not yet passed, its address
         # taken): where the original's is, below the locals (the offset
         # from the locals' start below 0).
         if st.pushed < KEEP and 0 <= dd < 4 * st.pushed:
+            return (4, rel + st.frame), ln
+        # The return address's word and the arguments' at any byte (a
+        # bool argument's byte, `lea` of the return address's place, an
+        # argument past `nargs`): the place itself, as a local past the
+        # locals (they're where the original's are: the locals' start +
+        # its offset is ESP + d). Its words: the checks' inputs.
+        if 0 <= rel < 4 * ARG_REACH and not st.fp:
+            REACH[at] = max(REACH.get(at, 0), (rel + 3) // 4)
             return (4, rel + st.frame), ln
         raise No
 
@@ -1853,6 +1867,7 @@ def site(at, nargs):
     tries = [(p, a, r, u) for u in (False, True) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
     try:
         for PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST in tries:
+            REACH.pop(at, None)
             try:
                 try:
                     ops, ex = decode(at, nargs, extent(at))
@@ -1894,8 +1909,9 @@ def fmt(o):
     return o[0] + ('(' + ', '.join(f'0x{x & 0xFFFFFFFF:X}' for x in o[1:]) + ')' if len(o) > 1 else '')
 
 
-def words(ops, pop):
-    n = [o[2] + 1 for o in ops if o[0] in ('Arg', 'ArgAddr')]
+def words(ops, pop, at):
+    n = [REACH.get(at, 0)]
+    n += [o[2] + 1 for o in ops if o[0] in ('Arg', 'ArgAddr')]
     n += [o[1] + 1 for o in ops if o[0] in ('StoreArg', 'StoreArgImm')]
     n += [o[3] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB', 'PushVal') and o[1] == 5]
     n += [o[4] + 1 for o in ops if o[0] in ('Load', 'SetLow') and o[2] == 5]
@@ -1927,7 +1943,7 @@ if ALL:
             ops, pop = site(at, 16)
         except (No, IndexError, struct.error, KeyError, TypeError):
             continue
-        out.append((at, r[14], words(ops, pop), pop, ops))
+        out.append((at, r[14], words(ops, pop, at), pop, ops))
 else:
     for at, (name, sig) in sorted(sigs.items()):
         r = fn.get(at)

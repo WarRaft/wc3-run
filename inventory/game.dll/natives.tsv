@@ -185,9 +185,9 @@
 6f3b8490	runtime-tree	5	192	239	native	SetLightningColor	
 6f3baf90	runtime-tree	4	323	36	native,replaced	SetStartLocPrioCount	
 6f3b4150	runtime-tree	7	440	26	native,replaced	DestroyLightning	
-6f3b8310	runtime-tree	10	654	83	native	GetLightningColorA	
-6f3b8370	runtime-tree	10	654	83	native	GetLightningColorR	
-6f3b83d0	runtime-tree	10	654	83	native	GetLightningColorG	
+6f3b8310	runtime-tree	10	654	83	native,replaced	GetLightningColorA	
+6f3b8370	runtime-tree	10	654	83	native,replaced	GetLightningColorR	
+6f3b83d0	runtime-tree	10	654	83	native,replaced	GetLightningColorG	
 6f3b8430	runtime-tree	10	654	83	native,replaced	GetLightningColorB	
 6f3bccc0	runtime-tree	14	1360	220	native,replaced	MoveLightningEx	
 6f2dc0f0	open	-	-	37	native,replaced	CreepsOnMap	indirect
@@ -484,7 +484,7 @@
 6f3bc5a0	open	-	-	38	native,replaced	DestroyTextTag	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc5d0	open	-	-	63	native,replaced	SetTextTagText	indirect,Storm#575,MSVCR80!isdigit,KERNEL32!GetLastError
 6f3bc610	open	-	-	141	native,replaced	SetTextTagPos	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574
-6f3bc6a0	open	-	-	83	native	SetTextTagColor	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3bc6a0	open	-	-	83	native,replaced	SetTextTagColor	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc700	open	-	-	91	native,replaced	SetTextTagVelocity	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc760	open	-	-	43	native,replaced	SetTextTagVisibility	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc790	open	-	-	43	native,replaced	SetTextTagSuspended	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -508,8 +508,8 @@
 6f3bce40	open	-	-	25	native,replaced	GetAbilityEffectById	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bce60	open	-	-	53	native,replaced	GetAbilitySound	indirect,Storm#503,Storm#504,KERNEL32!GetCurrentProcess
 6f3bcea0	open	-	-	37	native,replaced	GetAbilitySoundById	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3bced0	open	-	-	76	native	GetTerrainType	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
-6f3bcf20	open	-	-	96	native	SetTerrainType	MSVCR80!_CIsqrt,MSVCR80!_CItan,USER32!GetKeyState,MSVCR80!rand
+6f3bced0	open	-	-	76	native,replaced	GetTerrainType	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
+6f3bcf20	open	-	-	96	native,replaced	SetTerrainType	MSVCR80!_CIsqrt,MSVCR80!_CItan,USER32!GetKeyState,MSVCR80!rand
 6f3bcf80	open	-	-	80	native,replaced	SetCinematicScene	MSVCR80!atol,indirect,Storm#574,Storm#252
 6f3c0dd0	open	-	-	23	native,replaced	RemoveLocation	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c0df0	open	-	-	32	native,replaced	MoveLocation	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
