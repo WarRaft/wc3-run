@@ -1941,7 +1941,7 @@
 6f332a10	2	58	open	26	Call_Chain
 6f34f5f0	2	58	open	6	Call_Chain
 6f438d00	2	58	open	0	Call_Chain
-6f4d6b30	2	58	open	0	
+6f4d6b30	2	58	open	0	Call_Chain
 6f5543d0	4	29	open	4	Call_Chain
 6f6525a0	4	29	open	4	Call_Chain
 6f449cf0	5	23	open	24	Call_Chain
@@ -2174,7 +2174,7 @@
 6f333420	2	44	open	2	Call_Chain
 6f33baf0	2	44	open	2	Call_Chain
 6f3c86f0	2	44	open	0	UnitSetConstructionProgress,UnitSetUpgradeProgress
-6f4d6b70	2	44	open	0	
+6f4d6b70	2	44	open	0	Call_Chain
 6f6502f0	4	22	open	4	
 6f6c88f0	2	44	open	3	Call_Chain
 6f8061eb	8	11	open	0	Unwind_Funclet

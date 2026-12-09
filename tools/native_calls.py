@@ -31,6 +31,7 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
                           shl 10, shr 11, sar 12, inc 13, dec 14, neg 15,
                           not 16)
   add/or/and/sub/xor/inc/dec [s+o], c   AluMem(kind, s, o, c)
+  add/or/and/sub/xor byte [s+o], c      AluMemB(kind, s, o, c)
   cmp a, b; test a, b     Cmp(a, b) / Test(a, b); bytes CmpB / TestB
   setcc r8; jcc; jmp      SetCC(r, cc) / Jcc(cc, op) / Jmp(op)
   jmp [T+r*4] (bounded)   Switch(r, n) then n Jmp(op)
@@ -1314,6 +1315,16 @@ def step(at, b, k, st, nargs, size):
     # ALU/cmp r/m, imm (81 imm32, 83 imm8, 80 byte: cmp only)
     if o in (0x81, 0x83, 0x80) and (m >> 3) & 7 in (0, 1, 4, 5, 6, 7):
         sub = (m >> 3) & 7
+        if o == 0x80 and m >> 6 != 3 and sub != 7:
+            # add/or/and/sub/xor byte [m], c (flags: the byte's)
+            dst, ln = mem_at(k + 1)
+            if dst[0] == 4:
+                ops.append(('Local', 4, dst[2]))
+                dst = (2, 4, 0)
+            if dst[0] != 2:
+                raise No('alu byte [g], c')
+            ops.append(('AluMemB', sub, dst[1], dst[2], b[k + 1 + ln]))
+            return go(2 + ln, alu_flags(sub))
         if o == 0x80 and (m >> 6 == 3 or sub != 7):
             raise No
         if m >> 6 == 3:

@@ -91,6 +91,8 @@ pub enum Op {
     Mul(u32, u32),
     /// `op dword [s+o], c` (add 0, or 1, and 4, sub 5, xor 6).
     AluMem(u32, u32, u32, u32),
+    /// `op byte [s+o], c` (80 /n): as [`Op::AluMem`], of a byte.
+    AluMemB(u32, u32, u32, u32),
     /// `cmp a, b` (two operands)
     Cmp(u32, u32, u32, u32, u32, u32),
     /// `cmp byte a, b`
@@ -514,6 +516,13 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 over = if signed != 0 { r[2] != ((r[0] as i32) >> 31) as u32 } else { r[2] != 0 };
             }
             Op::SetO(d) => r[d as usize] = r[d as usize] & !0xFF | over as u32,
+            Op::AluMemB(kind, s, o, c) => {
+                let at = r[s as usize].wrapping_add(o);
+                let a = rd8(at);
+                let res = alu(kind, a, c) & 0xFF;
+                wr8(at, res);
+                fl = Flags { a, b: c, res, by: by(kind), byte: true, word: false };
+            }
             Op::AluMem(kind, s, o, c) => {
                 let at = r[s as usize].wrapping_add(o);
                 let a = rd(at);
@@ -990,7 +999,7 @@ const LEN: u32 = 0x2_0000;
 fn derefs(op: Op) -> u32 {
     let m = |k: u32, x: u32| if k == 2 || k == 3 { 1 << x } else { 0 };
     match op {
-        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
+        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::AluMemB(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,

@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1157 JASS natives, and Call_Chain, 56940 other functions not taken by an
+1157 JASS natives, and Call_Chain, 56990 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1319,13 +1319,13 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9302 | 200 |
+| `pure-leaf` | 9502 | 9315 | 187 |
 | `leaf` | 1435 | 1404 | 31 |
-| `pure-tree` | 5121 | 4903 | 218 |
-| `tree` | 1591 | 1491 | 100 |
-| `runtime-tree` | 9850 | 9591 | 259 |
-| `open` | 44748 | 42285 | 2463 |
-| all | 72247 | 68976 | 3271 |
+| `pure-tree` | 5121 | 4906 | 215 |
+| `tree` | 1591 | 1494 | 97 |
+| `runtime-tree` | 9850 | 9594 | 256 |
+| `open` | 44748 | 42313 | 2435 |
+| all | 72247 | 69026 | 3221 |
 | JASS natives (`natives.tsv`) | 1291 | 1237 | 54 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1335,7 +1335,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~778 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~780 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
