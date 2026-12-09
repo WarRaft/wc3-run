@@ -251,6 +251,12 @@ WSOCK = {int(o): nm for o, nm in re.findall(r'(\d+) => "(\w+)"', open(os.path.jo
 # them as they are): their arguments, from their declarations
 # (WINAPI/APIENTRY).
 WIN_ARGS = {
+    'glLoadMatrixf': 1, 'glEnable': 1, 'glClear': 1, 'glReadPixels': 7, 'glDepthRange': 4, 'glFinish': 0,
+    'glColorPointer': 4, 'glNormalPointer': 3, 'glGetIntegerv': 2, 'glBindTexture': 2, 'glFogfv': 2,
+    'glDrawBuffer': 1, 'wglDeleteContext': 1, 'GetClipboardData': 1, 'CloseClipboard': 0,
+    'CreateSolidBrush': 1, 'SetTextColor': 2, 'SetScrollPos': 4, 'UpdateWindow': 1,
+    'CreateDialogIndirectParamA': 5, 'GetOpenFileNameA': 1, 'SHBrowseForFolderA': 1,
+    'ImageList_Add': 3, 'ImageList_DragLeave': 1,
     'bind': 3, 'connect': 3, 'getsockname': 3, 'getpeername': 3, 'recv': 4, 'recvfrom': 6, 'select': 5,
     'send': 4, 'sendto': 6, 'setsockopt': 5, 'getsockopt': 5, 'ioctlsocket': 3,
     'ImageList_Create': 5, 'ImageList_Destroy': 1, 'ImageList_DragMove': 2, 'ImageList_EndDrag': 0,
@@ -1776,13 +1782,15 @@ def step(at, b, k, st, nargs, size):
             wrote(r)
             return go(1, None)
         raise No
-    # mov eax, n; call __alloca_probe first: the locals, n bytes (its
-    # pages touched; EAX left not known). Up to 0xF000: the check's fill
-    # of the stack below is 0x10000.
-    if o == 0xE8 and k == 5 and b[0] == 0xB8 and st.depth == 0 and not st.frame and not st.saved and not st.cookie:
+    # mov eax, n; call __alloca_probe first, or after an SEH record's
+    # 14 bytes: the locals, n bytes (its pages touched; EAX left not
+    # known). Up to 0xF000: the check's fill of the stack below is 0x10000.
+    first = k == 5 and b[0] == 0xB8 and st.depth == 0 and not st.frame
+    seh = k == 19 and b[14] == 0xB8 and st.frame == 12 and st.depth == 3
+    if o == 0xE8 and (first or seh) and not st.saved and not st.cookie:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t in fn and fn[t][14].startswith('__alloca_probe'):
-            v = u32(b, 1)
+            v = u32(b, k - 4)
             if v % 4 or not 0 < v <= 0xF000:
                 raise No('locals too many')
             st.frame += v
