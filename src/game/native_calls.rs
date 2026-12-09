@@ -876,6 +876,8 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
             cpu.reserve(want);
             held = want;
         }
+        let (me, to) = SELF_TO.get();
+        let f = if PROBE.get() && me != 0 && f == me { to } else { f };
         hook::CALL_EBP.set(Some(r[5]));
         let regs = hook::Regs32 { ecx: r[1], edx: r[2], ebx: r[3], esi: r[6], edi: r[7] };
         match how {
@@ -924,11 +926,17 @@ thread_local! {
 }
 
 thread_local! {
+    /// The check's: a recursive site's start and its stand-in, where
+    /// ours's calls of it go (the original's copy's do too).
+    static SELF_TO: std::cell::Cell<(u32, u32)> = const { std::cell::Cell::new((0, 0)) };
     /// The site about to run is `TAIL_ONLY`'s (read by `run` once).
     static REAL_TAIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     /// `run`'s tail jump for `exec`: where to, the registers.
     static TAIL_TO: std::cell::Cell<Option<(u32, [u32; 8])>> = const { std::cell::Cell::new(None) };
 }
+
+/// The check's stand-in slot of a recursive site's own start.
+const SELF_SLOT: usize = 0x200;
 
 /// The bytes a site pops whose exits are all tail jumps through pointers
 /// (`jmp r`, `jmp [g]`): not known; its stand-in jumps on as the original
@@ -1218,7 +1226,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     Op::Call(f, _, pop) | Op::Tail(f, pop) => (f, pop),
                     _ => continue,
                 };
-                if kept.iter().any(|(g, _)| *g == f) {
+                if f == at || kept.iter().any(|(g, _)| *g == f) {
                     continue;
                 }
                 let most = ops
@@ -1248,6 +1256,28 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     mem::write(f, &j);
                 }
                 kept.push((f, k5));
+            }
+            // A recursion: the original run from a copy whose calls of its
+            // start go to a stand-in, as ours's do (`SELF_TO`); its start
+            // not patched (the copy's own branches to it are its loops).
+            let mut original = at;
+            SELF_TO.set((0, 0));
+            if let Some(&Op::Call(_, _, spop)) = ops.iter().find(|o| matches!(**o, Op::Call(f, ..) if f == at)) {
+                let most = ops.iter().filter_map(|o| if let Op::Call(g, k, _) = *o && g == at { Some(k & !KEEP) } else { None }).max().unwrap_or(0);
+                // A slot of its own (the callees' and imports' count from 1).
+                let copy = stand(cpu, SELF_SLOT, at, spop, most).ok().and_then(|t| hook::moved_whole_calling(at, Some(t)).map(|c| (t, c)));
+                let Some((t, c)) = copy else {
+                    for (f, k5) in kept.into_iter().rev() {
+                        unsafe { mem::write(f, &k5) };
+                    }
+                    left.push((at, n, pop, ops));
+                    if last {
+                        log::debug!("{at:#x}: no input compared (why: its copy not made)");
+                    }
+                    continue;
+                };
+                SELF_TO.set((at, t));
+                original = c;
             }
             // The imports it calls: their slots a stand-in's for now.
             for op in ops {
@@ -1410,7 +1440,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 CALLS.set(0);
                 METHOD_AT.set(0);
                 log::trace!("{at:#x}: the original");
-                let t = hook::call_regs_eax(cpu, at, eax, regs, &args);
+                let t = hook::call_regs_eax(cpu, original, eax, regs, &args);
                 let ft = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
                 if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
                     s.fpu = f.clone();
@@ -1453,6 +1483,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
             }
             crate::cpu::emu::trap(0, 0, 0);
+            SELF_TO.set((0, 0));
             for (g, v) in imports.into_iter().rev() {
                 wr(g, v);
             }

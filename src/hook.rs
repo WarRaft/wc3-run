@@ -93,18 +93,38 @@ pub fn trampoline(addr: u32) -> io::Result<(u32, u32)> {
 /// copy, those out of it to where they went: the copy's address. None for
 /// one with an indirect jump (a switch's table names the old places) or
 /// longer than 1 KiB.
+/// The 5 bytes a switch's jump overwrote at each function's start.
+static OVERWRITTEN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<u32, [u8; 5]>>> = std::sync::LazyLock::new(Default::default);
+
 fn moved_whole(addr: u32) -> Option<u32> {
+    moved_whole_calling(addr, None)
+}
+
+/// As [`moved_whole`], its calls of its own start (a recursion) to
+/// `self_to` when given (the checks' stand-in for it: the copy is the
+/// original run once, not again within itself).
+pub fn moved_whole_calling(addr: u32, self_to: Option<u32>) -> Option<u32> {
     use iced_x86::{BlockEncoder, BlockEncoderOptions, Decoder, DecoderOptions, FlowControl, InstructionBlock};
-    let code = unsafe { mem::slice(addr, 0x400) }.to_vec();
+    let mut code = unsafe { mem::slice(addr, 0x400) }.to_vec();
+    // Its own first bytes, not a switch's jump over them.
+    if let Some(was) = OVERWRITTEN.lock().unwrap().get(&addr) {
+        code[..5].copy_from_slice(was);
+    }
     let mut d = Decoder::with_ip(32, &code, addr as u64, DecoderOptions::NONE);
     let (mut reach, mut body) = (addr, Vec::new());
     loop {
         if !d.can_decode() {
             return None;
         }
-        let i = d.decode();
+        let mut i = d.decode();
         if i.is_invalid() || i.flow_control() == FlowControl::IndirectBranch {
             return None;
+        }
+        if let Some(to) = self_to
+            && i.flow_control() == FlowControl::Call
+            && i.near_branch_target() == addr as u64
+        {
+            i.set_near_branch32(to);
         }
         body.push(i);
         let end = i.next_ip32();
@@ -219,7 +239,12 @@ fn switchable_with(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on:
     }
     let mut j = [0xE9, 0, 0, 0, 0];
     j[1..].copy_from_slice(&stub.wrapping_sub(addr + 5).to_le_bytes());
-    unsafe { mem::write(addr, &j) };
+    let mut was = [0u8; 5];
+    unsafe {
+        was.copy_from_slice(mem::slice(addr, 5));
+        mem::write(addr, &j);
+    }
+    OVERWRITTEN.lock().unwrap().entry(addr).or_insert(was);
     Ok(Switch { flag, original })
 }
 

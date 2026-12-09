@@ -156,8 +156,8 @@
 6f007610	9	57	runtime-tree	0	Frees_Deleting
 6f4f22e0	4	128	runtime-tree	7	Call_Chain
 6f4865b0	4	126	runtime-tree	9	Call_Chain
-6f4998f0	2	252	runtime-tree	4	
-6f4999f0	2	251	runtime-tree	4	
+6f4998f0	2	252	runtime-tree	4	Call_Chain
+6f4999f0	2	251	runtime-tree	4	Call_Chain
 6f001ec0	5	100	pure-leaf	1933	TSHashTable_PtrKey4
 6f799150	3	166	runtime-tree	3	Call_Chain
 6f48af30	3	165	pure-tree	0	
@@ -1001,7 +1001,7 @@
 6f385bf0	19	39	open	19	Call_Chain
 6f042860	16	46	open	0	Call_Chain
 6f1eebf0	2	368	open	0	Call_Chain
-6f2625f0	2	363	open	30	
+6f2625f0	2	363	open	30	Call_Chain
 6f102ca0	2	362	open	0	Call_Chain
 6f1c99f0	3	241	open	0	Call_Chain
 6f3d35b0	3	241	open	0	CreateLeaderboard,CreateMultiboard,CreateCameraSetup
@@ -1053,7 +1053,7 @@
 6f0a47e0	3	194	open	5	Call_Chain
 6f3b03d0	3	194	open	3	
 6f51b960	3	193	open	6	Call_Chain
-6f25be10	4	144	open	47	
+6f25be10	4	144	open	47	Call_Chain
 6f3d38d0	2	288	open	0	CreateSound,CreateSoundFilenameWithLabel
 6f1ad2f0	3	191	open	0	Call_Chain
 6f320070	2	281	open	4	
@@ -1235,14 +1235,14 @@
 6f43e2c0	2	171	open	2	Call_Chain
 6f5e6f20	2	171	open	2	
 6f0adf00	4	85	open	6	Call_Chain
-6f25f640	2	170	open	95	
+6f25f640	2	170	open	95	Call_Chain
 6f5cb490	2	170	open	3	Call_Chain
 6f68a9c0	3	113	open	9	Call_Chain
 6f009d80	2	168	open	157	Call_Chain
 6f033b10	12	28	open	0	Call_Chain
 6f0be520	12	28	open	0	Ctor_BaseThenStores
 6f64ddd0	5	67	open	0	Call_Chain
-6f25bf40	2	167	open	8	
+6f25bf40	2	167	open	8	Call_Chain
 6f43f100	5	66	open	0	Call_Chain
 6f4616b0	3	110	open	3	Call_Chain
 6f0bce50	8	41	open	0	Call_Chain
@@ -1253,7 +1253,7 @@
 6f3a2b80	5	65	open	0	Call_Chain
 6f6a55f0	5	65	open	0	Call_Chain
 6f100190	2	162	open	5	Call_Chain
-6f2619f0	2	162	open	6	
+6f2619f0	2	162	open	6	Call_Chain
 6f46e370	4	81	open	8	Call_Chain
 6f689830	3	108	open	3	Call_Chain
 6f6903a0	18	18	open	0	Call_Chain
@@ -1291,7 +1291,7 @@
 6f0d82b0	2	149	open	2	Call_Chain
 6f044190	8	37	open	0	Call_Chain
 6f1dce70	2	148	open	0	Call_Chain
-6f25bea0	2	148	open	7	
+6f25bea0	2	148	open	7	Call_Chain
 6f339e60	2	148	open	5	Call_Chain
 6f43f290	5	59	open	0	Call_Chain
 6f3c6630	3	98	open	0	SetHeroStr,SetHeroAgi,SetHeroInt

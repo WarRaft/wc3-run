@@ -1852,8 +1852,6 @@ def step(at, b, k, st, nargs, size):
     # call T
     if o == 0xE8:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
-        if t == at:
-            raise No('recursion')  # the check's stand-in would be its own start
         d0 = st.depth
         if pops(t) is None and vthunk(t):
             # A virtual call's thunk (`mov eax, [ecx]; jmp [eax+o]`): a
