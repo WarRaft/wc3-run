@@ -557,6 +557,9 @@ def method_key(a):
 
 
 NOARGS = {}
+# The bytes popped of a function whose exits are all tail jumps through
+# pointers (`jmp r`, `jmp [g]`): none known, the stand-in's a real tail jump.
+TAIL_ONLY = 0xFFFF
 # The stack words a function reaches with `[esp+k]` as a local past its
 # locals (an argument's byte, one past `nargs`): `words`'s too.
 REACH = {}
@@ -572,7 +575,7 @@ def noargs(t):
         keep = PUSH_LOCAL
         try:
             ops, pop = site(t, 16)
-            NOARGS[t] = words(ops, pop, t) == 0
+            NOARGS[t] = pop != TAIL_ONLY and words(ops, pop, t) == 0
         except (No, IndexError, struct.error, KeyError, TypeError):
             pass
         finally:
@@ -1889,7 +1892,10 @@ def site(at, nargs):
         USE_FEWEST = False
     if ex[1] is None:
         if ALL:
-            raise No  # jmp r: what it pops not known
+            # Its exits all tail jumps through pointers: what it pops is
+            # theirs; the stand-in jumps there as the original does
+            # (`TAIL_ONLY`: the emulator's thunk, ESP as it came).
+            return ops, TAIL_ONLY
         return ops, 0  # a native's: cdecl
     return ops, ex[1]
 
@@ -1918,6 +1924,8 @@ def words(ops, pop, at):
     n += [o[6] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB') and o[4] == 5]
     n += [o[5] + 1 for o in ops if o[0] == 'Alu' and o[3] == 5]
     n += [o[2] // 4 if o[2] else 8 for o in ops if o[0] == 'Tail']
+    if pop == TAIL_ONLY:
+        pop = 0
     # x87's memory operands: the words a double or a quad takes too.
     sz = lambda c: max(1, (c & 0xFF) // 4)
     n += [o[4] + sz(o[5]) for o in ops if o[0] == 'FArith' and o[2] == 5]

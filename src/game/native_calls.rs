@@ -381,6 +381,9 @@ impl Flags {
 /// `Push`'s bytes below it. `call(f, registers, how)`: `Ok(k)` the k words
 /// pushed last its arguments, in place; `Err(args)` these (a tail call's).
 pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], Result<u32, Vec<u32>>) -> (u32, u32, u32)) -> (u32, u32) {
+    // A site whose exits are all tail jumps through pointers: its own (the
+    // check's runs call the target and return).
+    let real_tail = REAL_TAIL.replace(false) && !PROBE.get();
     let mut r = regs;
     let kept = regs;
     let mut fl = Flags::default();
@@ -758,6 +761,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     fault(8);
                     return (0, 0);
                 }
+                if real_tail {
+                    TAIL_TO.set(Some((f, r)));
+                    return (0, 0);
+                }
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                     // The stub pops as the function's other exits (`ret n`).
@@ -813,7 +820,8 @@ fn chain_h(c: &mut Call) -> u64 {
 
 fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
     let Ok(k) = sites.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
-    let (_, n, _, ops) = sites[k];
+    let (_, n, pop, ops) = sites[k];
+    REAL_TAIL.set(pop == TAIL_ONLY);
     exec(c, n, ops)
 }
 
@@ -876,6 +884,9 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
         }
     });
     cpu.release();
+    if let Some((f, r)) = TAIL_TO.take() {
+        crate::cpu::emu::tail(f, r);
+    }
     eax as u64 | (edx as u64) << 32
 }
 
@@ -910,6 +921,23 @@ thread_local! {
     static METHOD_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The site the check's thunk for ours runs: its stack words, ops.
     static OURS: std::cell::Cell<(u32, &'static [Op])> = const { std::cell::Cell::new((0, &[])) };
+}
+
+thread_local! {
+    /// The site about to run is `TAIL_ONLY`'s (read by `run` once).
+    static REAL_TAIL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// `run`'s tail jump for `exec`: where to, the registers.
+    static TAIL_TO: std::cell::Cell<Option<(u32, [u32; 8])>> = const { std::cell::Cell::new(None) };
+}
+
+/// The bytes a site pops whose exits are all tail jumps through pointers
+/// (`jmp r`, `jmp [g]`): not known; its stand-in jumps on as the original
+/// does (the emulator's thunk, `emu::tail`), its thunk popping none.
+pub const TAIL_ONLY: u16 = 0xFFFF;
+
+/// The bytes a site's thunk pops.
+fn thunk_pop(pop: u16) -> u16 {
+    if pop == TAIL_ONLY { 0 } else { pop }
 }
 
 /// A call's count with this: its words passed and left on the stack (the
@@ -1135,7 +1163,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     let from = std::env::var("WC3RUN_CHECK_FROM").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
     // WC3RUN_CHECK_TO=<hex>: up to there (one site: both the same).
     let to = std::env::var("WC3RUN_CHECK_TO").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(u32::MAX);
-    let mut pass: Vec<Site> = sites.iter().copied().filter(|&(at, _, _, ops)| at >= from && at <= to && runs(ops)).collect();
+    let mut pass: Vec<Site> = sites.iter().copied().filter(|&(at, _, pop, ops)| at >= from && at <= to && runs(ops, pop)).collect();
     for (i, &byte) in FILLS.iter().enumerate() {
         let last = i + 1 == FILLS.len();
         FILL.set(byte);
@@ -1145,6 +1173,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         let mut left = Vec::new();
         for &(at, n, pop, ops) in &pass {
             log::trace!("{at:#x}");
+            let pop = thunk_pop(pop);
             let ours_at = match ours_thunks.get(&pop) {
                 Some(&t) => t,
                 None => {
@@ -1471,13 +1500,13 @@ fn x87(ops: &[Op]) -> bool {
 }
 
 /// A site this backend runs: an x87 one on the emulator only.
-fn runs(ops: &[Op]) -> bool {
-    !x87(ops) || crate::cpu::emulated()
+fn runs(ops: &[Op], pop: u16) -> bool {
+    !(x87(ops) || pop == TAIL_ONLY) || crate::cpu::emulated()
 }
 
 pub fn all() -> Vec<Replacement> {
-    let mut v: Vec<Replacement> = SITES.iter().filter(|s| runs(s.3)).map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop, handler: native_h, check: Some(check), eax: false }).collect();
-    v.extend(super::call_chains_sites::SITES.iter().filter(|s| runs(s.3)).map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: Some(check_chains), eax: false }));
+    let mut v: Vec<Replacement> = SITES.iter().filter(|s| runs(s.3, s.2)).map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop: thunk_pop(pop), handler: native_h, check: Some(check), eax: false }).collect();
+    v.extend(super::call_chains_sites::SITES.iter().filter(|s| runs(s.3, s.2)).map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop: thunk_pop(pop), handler: chain_h, check: Some(check_chains), eax: false }));
     // WC3RUN_DESYNC: the function its probe is in (the turn's checksum
     // computed there) left the original's.
     if std::env::var_os("WC3RUN_DESYNC").is_some() {

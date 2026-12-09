@@ -530,6 +530,18 @@ fn fetch(s: &mut State, eip: u32) -> Instruction {
     ins
 }
 
+thread_local! {
+    /// A handler's tail jump ([`tail`]): where to, the registers.
+    static TAIL: Cell<Option<(u32, [u32; 8])>> = const { Cell::new(None) };
+}
+
+/// The handler running ends as a tail jump: on to `to` with `regs` (but
+/// ESP), the return address and arguments left as they came (a function
+/// whose exits are all `jmp r`: what it pops is its target's).
+pub fn tail(to: u32, regs: [u32; 8]) {
+    TAIL.set(Some((to, regs)));
+}
+
 /// A thunk reached: its handler called as the guest called it.
 pub(super) fn thunk(sp: *mut State, index: u32) {
     let (handler, pop) = handler(index);
@@ -541,6 +553,12 @@ pub(super) fn thunk(sp: *mut State, index: u32) {
     let value = handler(&mut Call { esp, eax: s.r[EAX], ecx: s.r[ECX], edx: s.r[EDX], ebx: s.r[EBX], esi: s.r[ESI], edi: s.r[EDI], ebp: s.r[EBP], cpu: &mut cpu });
     let s = unsafe { &mut *sp };
     s.sps.pop();
+    if let Some((to, regs)) = TAIL.take() {
+        s.r = regs;
+        s.r[ESP] = esp;
+        s.eip = to;
+        return;
+    }
     s.r = saved;
     s.eip = unsafe { mem::read_u32(esp) };
     s.r[ESP] = esp + 4 + *pop as u32;
