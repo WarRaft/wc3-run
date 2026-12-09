@@ -1285,8 +1285,12 @@ def step(at, b, k, st, nargs, size):
             wrote(r)
         elif m >> 6 != 3:
             dst, ln = mem_at(k + 1)
+            if dst[0] in (4, 5):
+                # A local's or an argument's word: its address in register 4.
+                ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
+                dst = (2, 4, 0)
             if dst[0] != 2:
-                raise No
+                raise No('alu [g], r')
             ops.append(('AluMemReg', kind, dst[1], dst[2], r))
         else:
             if m & 7 not in REGS:
@@ -1654,8 +1658,11 @@ def step(at, b, k, st, nargs, size):
     # inc/dec [s+o]
     if o == 0xFF and (m >> 3) & 7 in (0, 1) and m >> 6 != 3:
         dst, ln = mem_at(k + 1)
+        if dst[0] in (4, 5):
+            ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
+            dst = (2, 4, 0)
         if dst[0] != 2:
-            raise No
+            raise No('inc [g]')
         ops.append(('AluMem', 0, dst[1], dst[2], 1 if (m >> 3) & 7 == 0 else 0xFFFFFFFF))
         return go(1 + ln, 'zs')
     # imul r, r/m, imm (69 imm32, 6B imm8); imul r, r/m (0F AF)
