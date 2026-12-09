@@ -616,6 +616,45 @@ def modrm_len(b, j):
     return ln + {0: 0, 1: 1, 2: 4}[md]
 
 
+def later_part(at, b, j, n):
+    """After a method's call given n words (b[j] the instruction after
+    it): the words of them a direct call T a few loads and pushes later
+    takes (T popping more than pushed since: `push a; push b; call [m];
+    mov edx, eax; lea ecx, [esp+k]; call T` with T popping 4), the
+    method the rest (the pushed last); 0 if none or not seen. Direct
+    calls taking only what was pushed since passed over."""
+    m = 0
+    for _ in range(10):
+        if j + 2 > len(b):
+            return 0
+        o = b[j]
+        if o in (0x8B, 0x8D) and (b[j + 1] >> 3) & 7 != 4:
+            j += 1 + modrm_len(b, j + 1)
+        elif 0xB8 <= o <= 0xBF and o != 0xBC:
+            j += 5
+        elif 0x50 <= o <= 0x57 and o != 0x54:
+            j, m = j + 1, m + 1
+        elif o == 0x6A:
+            j, m = j + 2, m + 1
+        elif o == 0x68:
+            j, m = j + 5, m + 1
+        elif o == 0xE8:
+            t = (at + j + 5 + s32(b, j + 1)) & 0xFFFFFFFF
+            p = pops(t) if t in fn else None
+            if p is None or p % 4:
+                return 0
+            w = p // 4 - m
+            if w <= 0:
+                # Its own pushes since: on to the next.
+                m -= p // 4
+                j += 5
+                continue
+            return w if w < n else 0
+        else:
+            return 0
+    return 0
+
+
 def later_takes(at, b, j, n):
     """After a method's call (b[j] the instruction after it): `[mov ecx,
     eax;] call T` with T popping all the n pushed before: the n are T's,
@@ -739,6 +778,18 @@ def step(at, b, k, st, nargs, size):
                 raise No
             ln += 3
             pop = 0
+        elif n and n < KEEP and later_part(at, b, k + ln, n):
+            # A direct call a few loads and pushes later pops more than
+            # pushed since: those of the n are its, the method the rest.
+            f = n - later_part(at, b, k + ln, n)
+            ops.append(('Esp', 4 * (st.depth - f)))
+            ops.append(op + (f, 4 * f))
+            st.depth -= f
+            st.pushed -= f
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln, None)
         elif n and n < KEEP and (REG_KEEP or later_takes(at, b, k + ln, n)):
             # A method given the words pushed and leaving them (it reads
             # none, or as cdecl): a later call pops them (`push p; call

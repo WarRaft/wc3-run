@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1152 JASS natives, and Call_Chain, 56732 other functions not taken by an
+1152 JASS natives, and Call_Chain, 56754 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1324,8 +1324,8 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4886 | 235 |
 | `tree` | 1591 | 1474 | 117 |
 | `runtime-tree` | 9850 | 9567 | 283 |
-| `open` | 44748 | 42134 | 2614 |
-| all | 72247 | 68764 | 3483 |
+| `open` | 44748 | 42156 | 2592 |
+| all | 72247 | 68786 | 3461 |
 | JASS natives (`natives.tsv`) | 1291 | 1233 | 58 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1339,7 +1339,7 @@ clean contract not replaced yet (most first; a scratch script running
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
-| a method given pushes a later call takes (`call pops more than pushed`, and most `pop edi`/`pop esi`/`push ebp` rejections behind it) | ~100 | which words the method takes: `FEWEST` takes the in-function cases only |
+| a method given pushes a later call takes (`call pops more than pushed`, and most `pop edi`/`pop esi`/`push ebp` rejections behind it; 2026-12-09: `later_part`, a direct call a few loads, pushes and direct calls after it taking some, the method the rest: 22 sites) | ~180 | the rest stop later for other reasons, or the words aren't a method's (pushes kept over cdecl calls) |
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | recursion | ~57 | the check patches a callee's start with a jump to its stand-in: here that's the site's own start; run the original from a copy, or stand in at the call |
 | a call right over the locals, none pushed (its arguments may be the locals) | ~49 | the check to note the words above the call's return address too (now it notes only the pushed) |

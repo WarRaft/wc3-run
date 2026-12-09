@@ -964,7 +964,7 @@
 6f791820	3	338	open	9	Call_Chain
 6f798f00	3	336	open	3	Call_Chain
 6f6535d0	8	123	open	4	Call_Chain
-6f036890	2	488	open	2	
+6f036890	2	488	open	2	Call_Chain
 6f1837c0	4	243	open	0	Call_Chain
 6f6538d0	8	121	open	0	Call_Chain
 6f655380	4	242	open	2	Call_Chain
@@ -1177,7 +1177,7 @@
 6f696140	2	196	open	2	
 6f7ecc80	49	8	open	0	Unwind_Funclet
 6f0a59f0	3	130	open	3	Call_Chain
-6f14f350	2	195	open	0	
+6f14f350	2	195	open	0	Call_Chain
 6f405300	10	39	open	10	Call_Chain
 6f04ba90	3	129	open	6	Call_Chain
 6f2f9e30	3	129	open	3	Call_Chain
