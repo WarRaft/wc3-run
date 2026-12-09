@@ -1017,7 +1017,8 @@ fn writes(op: Op) -> Option<u32> {
 /// The check's: the words above the return address a call at `ops[i]`
 /// is noted with: its pushes; one given none right over the locals (the
 /// ESP before it the locals' bottom: `mov [esp], eax; call f`) up to 4 of
-/// them, which may be its arguments (not the top one, the cookie's).
+/// them, which may be its arguments (not the top one, the cookie's; those
+/// it writes).
 fn seen_words(ops: &[Op], i: usize) -> u32 {
     let k = match ops[i] {
         Op::Call(_, k, _) | Op::CallImport(_, k, _) => k & !KEEP,
@@ -1030,7 +1031,12 @@ fn seen_words(ops: &[Op], i: usize) -> u32 {
     match (k, i.checked_sub(1).map(|j| ops[j])) {
         // Not the locals' top word: the /GS cookie's where there's one
         // (ours writes none: nothing reads it but the original's check).
-        (0, Some(Op::Esp(e))) if frame != 0 && e == frame => (frame / 4 - 1).min(4),
+        // And only those the function writes, from the bottom (the rest
+        // the stack as earlier calls left it: their return addresses).
+        (0, Some(Op::Esp(e))) if frame != 0 && e == frame => {
+            let written = |o: u32| ops.iter().any(|op| matches!(*op, Op::StoreLocal(w, _) | Op::StoreLocalImm(w, _) if w == o));
+            (0..(frame / 4 - 1).min(4)).take_while(|&w| written(4 * w)).count() as u32
+        }
         _ => k,
     }
 }

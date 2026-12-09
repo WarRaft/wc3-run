@@ -1387,6 +1387,17 @@ target with the ops' registers, ESP as it came, so the target pops
 what it pops). The emulator only (not compat32); the check's runs
 call the target and return, as before.
 
+Tried and dropped (2026-12-09): `mov [esp+k], esp` as an op (the
+place ESP is, into a local: 56 sites decoded). Every one is a vector
+passed by value (`sub esp, 16; mov ecx, esp; mov [esp+k], esp; call
+ctor; call f`): the words `sub esp` makes are the ctor's to write, and
+in the check the ctor is a stand-in writing none, so what f is given is
+what earlier calls left there (the original's return addresses, ours's
+not): three sites differed, the rest the same by chance. It needs the
+check to run such a ctor (or compare those words as not known).
+`seen_words` notes only the words the function writes (the rest are
+what earlier calls left).
+
 Tried and reverted: a `later_takes` skipping movs and pushes made the
 replay call address 0 (site 0x6F061AA0: a method given a word the next
 virtual call takes); vtables over the whole DLL agree on 109 offsets
