@@ -15,7 +15,7 @@ CPlayerWar3.cpp	6f416ba0	6f4193e0	110	9408	6827	0	0	0	9	87	14	109
 W32/OsSnd.cpp	6f6c9690	6f6cda00	105	13599	6593	7	0	15	1	38	44	97
 CLayer.cpp	6f5fc250	6f6008a0	114	13238	6482	22	3	13	6	25	45	110
 Instance.cpp	6f45a3d0	6f45e300	60	14642	5766	2	0	1	2	24	31	53
-War3/Source/WorldEdit/WEUtilities.cpp	6f71bf00	6f738320	133	42290	5679	44	3	2	4	18	62	122
+War3/Source/WorldEdit/WEUtilities.cpp	6f71bf00	6f738320	133	42290	5679	44	3	2	4	18	62	123
 Handlers/FrameHandlers.cpp	6f5da950	6f5e0770	118	19491	5337	3	0	5	0	38	72	114
 NetClient.cpp	6f673920	6f683800	274	54301	5178	17	0	6	0	41	210	248
 Database.cpp	6f4c90a0	6f4cb210	59	6326	3674	5	0	5	0	26	23	53
@@ -31,7 +31,7 @@ ipse_thread.cpp	6f489750	6f489750	1	1824	1824	0	0	0	0	1	0	1
 NetRouter.cpp	6f66c1d0	6f672af0	91	25586	1698	5	0	5	1	12	68	78
 CMessageFrame.cpp	6f6229a0	6f623ed0	33	4627	1533	2	0	8	0	2	21	30
 CSelectionWar3.cpp	6f41fe50	6f425120	101	19582	1522	8	0	4	8	4	77	96
-EvtSched.cpp	6f62e5b0	6f630760	45	7634	1460	6	0	7	0	9	23	38
+EvtSched.cpp	6f62e5b0	6f630760	45	7634	1460	6	0	7	0	9	23	39
 CSimpleFrame.cpp	6f608570	6f609dd0	39	4149	1438	5	0	7	5	4	18	34
 War3/Source/UI/CUnitUIManager.cpp	6f310040	6f32caf0	10	3450	1405	1	0	0	0	1	8	9
 War3/Source/UI/CQuestDialog.cpp	6f363440	6f3730e0	25	7296	1325	3	0	4	1	6	11	25
@@ -54,7 +54,7 @@ CTextArea.cpp	6f61d640	6f61e400	25	3667	472	2	0	0	1	4	18	24
 W32/OsLock.cpp	6f6d8c30	6f6d90f0	10	1299	402	0	0	0	3	0	7	8
 GfxSingletonManager.cpp	6f4e4460	6f4e4870	6	997	394	0	0	0	0	3	3	5
 SetupFrame.cpp	6f5cc3b0	6f5cf790	30	9296	393	2	0	0	0	4	24	21
-War3/Source/Game/JassWar3.cpp	6f3bbaa0	6f3cc2f0	791	59748	383	17	0	0	0	4	770	770
+War3/Source/Game/JassWar3.cpp	6f3bbaa0	6f3cc2f0	791	59748	383	17	0	0	0	4	770	774
 War3/Source/WorldEdit/CTerrainUberSplats.cpp	6f74e920	6f76fc80	3	565	335	0	0	0	0	2	1	2
 Status.cpp	6f4c3a00	6f4c3db0	6	740	334	0	0	0	0	4	2	6
 Handlers/EditBoxHandlers.cpp	6f5e6120	6f5e6aa0	19	2196	324	7	0	0	0	1	11	19

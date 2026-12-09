@@ -596,7 +596,10 @@ def under(st, p, t=None):
     not known, unless T is decoded and reads none."""
     if t is not None and noargs(t):
         return
-    if (p == 0 or p is None) and not st.pushed and st.frame and 4 * st.depth == st.frame and not st.saved and not st.cookie:
+    # A direct call's (or an import's) are noted by the check (its
+    # stand-in the words over its return address: `seen_words`); a
+    # method's aren't.
+    if p is None and not st.pushed and st.frame and 4 * st.depth == st.frame and not st.saved and not st.cookie:
         raise No('a call over the locals')
 
 

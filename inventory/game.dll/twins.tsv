@@ -378,7 +378,7 @@
 6f2dde60	3	55	tree	0	SetTargetHeroes,SetSmartArtillery,Sleep
 6f467a50	3	55	pure-leaf	33	Call_Chain
 6f54afa0	2	82	runtime-tree	18	Call_Chain
-6f7b8b70	2	82	tree	11	
+6f7b8b70	2	82	tree	11	Call_Chain
 6f47b400	2	81	tree	1	Call_Chain
 6f02e390	10	16	pure-tree	217	Class_Number
 6f09f020	10	16	pure-tree	0	Class_Number
@@ -1783,7 +1783,7 @@
 6f5f5830	2	72	open	2	Call_Chain
 6f620f90	2	72	open	2	Call_Chain
 6f700e40	2	72	open	0	Call_Chain
-6f7b65e0	2	72	open	2	
+6f7b65e0	2	72	open	2	Call_Chain
 6f7ecd28	18	8	open	0	Unwind_Funclet
 6f023270	13	11	open	0	Call_Chain
 6f0cbae0	2	71	open	12	Call_Chain

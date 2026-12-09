@@ -594,7 +594,7 @@
 6f3c1ed0	open	-	-	38	native,replaced	GetTournamentFinishNowRule	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1f00	open	-	-	94	native,replaced	GetTournamentFinishNowPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1f60	open	-	-	21	native,replaced	GetTournamentScore	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c1f80	open	-	-	148	native	GetSaveBasicFilename	Storm#570,indirect,Storm#572,KERNEL32!GetCurrentProcess
+6f3c1f80	open	-	-	148	native,replaced	GetSaveBasicFilename	Storm#570,indirect,Storm#572,KERNEL32!GetCurrentProcess
 6f3c2020	open	-	-	42	native,replaced	GetEventGameState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2050	open	-	-	40	native,replaced	GetEventPlayerState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2080	open	-	-	44	native,replaced	GetEventPlayerChatStringMatched	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
@@ -624,8 +624,8 @@
 6f3c2a60	open	-	-	98	native,replaced	GetManipulatingUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2b00	open	-	-	98	native,replaced	GetManipulatedItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2c80	open	-	-	71	native,replaced	GetIssuedOrderId	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c2d00	open	-	-	72	native	GetOrderPointX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c2d50	open	-	-	72	native	GetOrderPointY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c2d00	open	-	-	72	native,replaced	GetOrderPointX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c2d50	open	-	-	72	native,replaced	GetOrderPointY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2de0	open	-	-	295	native,replaced	GetOrderTarget	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2f10	open	-	-	295	native,replaced	GetOrderTargetDestructable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c3040	open	-	-	295	native,replaced	GetOrderTargetItem	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1071,7 +1071,7 @@
 6f3cb860	open	-	-	42	native,replaced	UnitSetUsesAltIcon	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb890	open	-	-	108	native,replaced	SetTextTagPosUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb900	open	-	-	174	native	DisplayTextToPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3cb9b0	open	-	-	124	native	DisplayTimedTextToPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3cb9b0	open	-	-	124	native,replaced	DisplayTimedTextToPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cba30	open	-	-	231	native,replaced	DisplayTimedTextFromPlayer	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cbb20	open	-	-	78	native,replaced	DestroyQuest	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cbb70	open	-	-	37	native,replaced	QuestSetTitle	Storm#575,indirect,MSVCR80!isdigit,KERNEL32!GetLastError

@@ -1014,6 +1014,27 @@ fn writes(op: Op) -> Option<u32> {
 /// Whether the answer of the call at `at` (EAX after it) is compared
 /// (`test`, `cmp`) by the ops after it before anything reads through it
 /// (jumps followed, a branch's way on the one not taken).
+/// The check's: the words above the return address a call at `ops[i]`
+/// is noted with: its pushes; one given none right over the locals (the
+/// ESP before it the locals' bottom: `mov [esp], eax; call f`) up to 4 of
+/// them, which may be its arguments (not the top one, the cookie's).
+fn seen_words(ops: &[Op], i: usize) -> u32 {
+    let k = match ops[i] {
+        Op::Call(_, k, _) | Op::CallImport(_, k, _) => k & !KEEP,
+        _ => return 0,
+    };
+    let frame = match ops.first() {
+        Some(&Op::Frame(f)) => f,
+        _ => 0,
+    };
+    match (k, i.checked_sub(1).map(|j| ops[j])) {
+        // Not the locals' top word: the /GS cookie's where there's one
+        // (ours writes none: nothing reads it but the original's check).
+        (0, Some(Op::Esp(e))) if frame != 0 && e == frame => (frame / 4 - 1).min(4),
+        _ => k,
+    }
+}
+
 fn tested(ops: &[Op], at: usize) -> bool {
     let mut holds = 1u32 << 0;
     let mut pc = at + 1;
@@ -1231,8 +1252,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
                 let most = ops
                     .iter()
-                    .filter_map(|o| match *o {
-                        Op::Call(g, k, _) if g == f => Some(k & !KEEP),
+                    .enumerate()
+                    .filter_map(|(i, o)| match *o {
+                        Op::Call(g, ..) if g == f => Some(seen_words(ops, i)),
                         Op::Tail(g, _) if g == f => Some(n),
                         _ => None,
                     })
@@ -1287,8 +1309,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
                 let most = ops
                     .iter()
-                    .filter_map(|o| match *o {
-                        Op::CallImport(h, k, _) if h == g => Some(k & !KEEP),
+                    .enumerate()
+                    .filter_map(|(i, o)| match *o {
+                        Op::CallImport(h, ..) if h == g => Some(seen_words(ops, i)),
                         Op::TailImport(h, _) if h == g => Some(n),
                         _ => None,
                     })
@@ -1451,7 +1474,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // function is given here): the op ours made it by says.
                 for (i, &at_op) in made.iter().enumerate() {
                     let k = match ops[at_op] {
-                        Op::Call(_, k, _) | Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallImport(_, k, _) | Op::CallGlobal(_, k, _) => k & !KEEP,
+                        Op::Call(..) | Op::CallImport(..) => seen_words(ops, at_op),
+                        Op::CallReg(_, k, _) | Op::CallMem(_, _, k, _) | Op::CallGlobal(_, k, _) => k & !KEEP,
                         _ => n,
                     } as usize;
                     for v in [theirs.get_mut(i), ours.get_mut(i)].into_iter().flatten() {
