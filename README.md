@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1146 JASS natives, and Call_Chain, 55991 other functions not taken by an
+1146 JASS natives, and Call_Chain, 56123 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1296,7 +1296,7 @@ looks different. `WC3RUN_SITES_OFF=<file>` leaves the sites at its
 addresses off (bisecting a replay); the trace target
 `wc3_run::game::native_calls::ops` logs each op run with the registers. Not shadowed (`NOT_PURE`); their
 tail jumps are ours (`contract.rs`'s `TAILS`). `WC3RUN_CHECK_FROM=<hex>`
-checks the sites from there on (a crash in the check: its trace log
+(and `WC3RUN_CHECK_TO`, the same for one) checks the sites from there on (a crash in the check: its trace log
 `wc3_run::game::native_calls=trace` names the site and the input).
 
 **Calls back into the guest nest**: a replacement calling a guest
@@ -1322,8 +1322,8 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4884 | 237 |
 | `tree` | 1591 | 1474 | 117 |
 | `runtime-tree` | 9850 | 9388 | 462 |
-| `open` | 44748 | 41668 | 3080 |
-| all | 72247 | 68110 | 4137 |
+| `open` | 44748 | 41785 | 2963 |
+| all | 72247 | 68227 | 4020 |
 | JASS natives (`natives.tsv`) | 1291 | 1227 | 64 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1333,7 +1333,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~1178 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~1046 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: `[esp+k]` of a saved register or the cookie's word, pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more) | ~180 | the kept registers written to their words too |
 | a function only of tail jumps through pointers (`jmp r` of a vtable's: what it pops is its target's) | ~228 | the pops from its callers, or a real tail jump in `exec` |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
@@ -1350,7 +1350,8 @@ Where to go on (2026-12-09):
    writes at the original's place, calls made in place: 153 sites
    more). Left of it: `[esp+k]` of a kept register (written nowhere:
    ours keeps them in `kept`) and of the cookie's word.
-2. **The unchecked sites** (1172). Why each input's left out
+2. **The unchecked sites** (1046; 2026-12-09: a method anywhere in the
+   object, not only at its word, is the stand-in's, 132 sites more). Why each input's left out
    (`fault(n)`, `native_calls=debug` logs `no input compared (why:
    [..])`, counted per site; the most per site, 2026-12-08, before the
    small-number rounds): 3 a loop past `STEPS` 508, 2 a write outside

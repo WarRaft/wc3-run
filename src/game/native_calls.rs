@@ -714,9 +714,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
-                // A method not the object's: the game's code on the check's
-                // inputs (the original's too): not run.
-                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && f != OBJECT {
+                // A method not the object's (nowhere in it): the game's code
+                // on the check's inputs (the original's too): not run.
+                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && !(LOW..LOW + LEN - 0x20).contains(&f) {
                     fault(6);
                 }
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
@@ -754,7 +754,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     Op::TailGlobal(g) => rd(g),
                     _ => unreachable!(),
                 };
-                if PROBE.get() && f != OBJECT {
+                if PROBE.get() && !(LOW..LOW + LEN - 0x20).contains(&f) {
                     fault(8);
                     return (0, 0);
                 }
@@ -1114,8 +1114,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     let mut skipped = 0;
     let mut untried = 0;
     let from = std::env::var("WC3RUN_CHECK_FROM").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
+    // WC3RUN_CHECK_TO=<hex>: up to there (one site: both the same).
+    let to = std::env::var("WC3RUN_CHECK_TO").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(u32::MAX);
     for &(at, n, pop, ops) in sites {
-        if at < from || !runs(ops) {
+        if at < from || at > to || !runs(ops) {
             continue;
         }
         log::trace!("{at:#x}");
@@ -1241,9 +1243,11 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             w.push((LOW, LOW + LEN));
             w.extend(gs.iter().map(|&(g, _)| (g, g + 4)));
         });
-        // A method called at the object's word: on to the stand-in at once
-        // (not sliding over what's written into the object, as code).
-        crate::cpu::emu::trap(object, code);
+        // A method called anywhere in the object (its word, or one the
+        // function wrote over its methods' words, the object its own
+        // methods' table): on to the stand-in at once (not sliding over
+        // what's written into the object, as code).
+        crate::cpu::emu::trap(LOW, code - LOW, code);
         // Seeded (a round past the first ones): the object's first 16 KB of
         // words mixed (the object, 0, 1, small, 16 bits, a word of it), so
         // the ways 0x90909090 never takes are taken too.
@@ -1393,7 +1397,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             untried += 1;
             log::debug!("{at:#x}: no input compared (why: {whys:?})");
         }
-        crate::cpu::emu::trap(0, 0);
+        crate::cpu::emu::trap(0, 0, 0);
         for (g, v) in imports.into_iter().rev() {
             wr(g, v);
         }
