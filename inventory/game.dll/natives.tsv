@@ -415,7 +415,7 @@
 6f3baba0	open	-	-	122	native,replaced	SubString	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bac20	open	-	-	29	native,replaced	StringLength	Storm#575
 6f3bac40	open	-	-	167	native,replaced	StringCase	Storm#510,Storm#579,Storm#575,KERNEL32!GetCurrentProcess
-6f3bacf0	open	-	-	123	native	GetLocalizedString	Storm#575,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
+6f3bacf0	open	-	-	123	native,replaced	GetLocalizedString	Storm#575,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3bada0	open	-	-	31	native,replaced	SetMapName	Storm#575,indirect
 6f3badc0	open	-	-	31	native,replaced	SetMapDescription	Storm#575,indirect
 6f3baed0	open	-	-	28	native,replaced	SetGameSpeed	KERNEL32!GetLastError,KERNEL32!TlsGetValue

@@ -995,7 +995,7 @@ def step(at, b, k, st, nargs, size):
             v, ln = u32(b, 8), 12
         else:
             v, ln = 0, 6
-        if v % 4 or not 0 <= v <= 0x800:
+        if v % 4 or not 0 <= v < 0x1000:
             raise No
         st.fp = a
         st.frame = v
@@ -1025,10 +1025,11 @@ def step(at, b, k, st, nargs, size):
         st.known = st.known - {0}
         ops.append(('Frame', 12))
         return go(14, None)
-    # sub esp, n: the locals (first, or after the SEH record).
+    # sub esp, n: the locals (first, or after the SEH record); under a
+    # page (more is `__alloca_probe`'s; the check's stack is 0x10000).
     if o in (0x81, 0x83) and m == 0xEC and (k == 0 or (k == 14 and st.frame == 12 and st.depth == 3) or (st.frame == 0 and st.depth == 0 and not st.saved and not st.cookie)):
         v, ln = (b[k + 2], 3) if o == 0x83 else (u32(b, k + 2), 6)
-        if v % 4 or not 0 < v <= 0x800:
+        if v % 4 or not 0 < v < 0x1000:
             raise No
         st.frame += v
         st.depth += v // 4
@@ -1284,8 +1285,8 @@ def step(at, b, k, st, nargs, size):
     if o in (0xC7, 0xC6) and (m >> 3) & 7 == 0 and m >> 6 != 3:
         (kind, x, y), ln = mem_at(k + 1)
         if o == 0xC6:
-            if kind == 4:
-                ops.append(('Local', 4, y))
+            if kind in (4, 5):
+                ops.append(('Local', 4, y) if kind == 4 else ('ArgAddr', 4, y))
                 kind, x, y = 2, 4, 0
             if kind != 2:
                 raise No
@@ -2058,6 +2059,11 @@ def step(at, b, k, st, nargs, size):
                 # call [g]: a function's pointer in a global (not an
                 # import's slot): as a method.
                 op, ln = ('CallGlobal', src[1]), 1 + l2
+            elif src[0] in (4, 5):
+                # call [esp+k]: a function's pointer in a local or an
+                # argument, its address in register 4.
+                ops.append(('Local', 4, src[2]) if src[0] == 4 else ('ArgAddr', 4, src[2]))
+                op, ln = ('CallMem', 4, 0), 1 + l2
             elif src[0] != 2:
                 raise No
             else:

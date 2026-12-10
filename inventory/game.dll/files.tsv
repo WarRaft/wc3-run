@@ -1,8 +1,8 @@
 # file	first	last	functions	bytes	closed_bytes	pure-leaf	leaf	pure-tree	tree	runtime-tree	open	replaced_or_matched
 GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	211
-CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	400
+CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	402
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	205
-Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	148
+Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	150
 IFDFile.cpp	6f5e8410	6f5eff40	150	25984	10152	12	4	3	1	52	78	136
 BattleNetChat.cpp	6f68eac0	6f6b1d10	702	110246	10011	19	0	12	0	108	563	564
 FrameDef.cpp	6f5c5f50	6f5cb5f0	143	15676	8780	6	0	14	0	62	61	142
@@ -25,12 +25,12 @@ CAbilityAttack.cpp	6f0c6940	6f0d1590	202	41607	2875	15	1	11	10	4	161	196
 war3/source/unit/CAbilityEvasion.cpp	6f07f850	6f08bd20	666	26911	2799	209	65	3	7	3	379	661
 Compile.cpp	6f4572d0	6f458900	40	4842	2785	2	1	4	1	17	15	39
 tga.cpp	6f7b2e40	6f7b3d10	19	3733	2587	3	0	0	0	11	5	17
-CFogOfWarMap.cpp	6f406f20	6f408d10	50	5765	2427	3	0	0	4	23	20	43
+CFogOfWarMap.cpp	6f406f20	6f408d10	50	5765	2427	3	0	0	4	23	20	44
 NetProvider.cpp	6f656e00	6f65d670	175	22671	2148	16	0	5	0	16	138	169
 ipse_thread.cpp	6f489750	6f489750	1	1824	1824	0	0	0	0	1	0	1
 NetRouter.cpp	6f66c1d0	6f672af0	91	25586	1698	5	0	5	1	12	68	79
 CMessageFrame.cpp	6f6229a0	6f623ed0	33	4627	1533	2	0	8	0	2	21	30
-CSelectionWar3.cpp	6f41fe50	6f425120	101	19582	1522	8	0	4	8	4	77	97
+CSelectionWar3.cpp	6f41fe50	6f425120	101	19582	1522	8	0	4	8	4	77	98
 EvtSched.cpp	6f62e5b0	6f630760	45	7634	1460	6	0	7	0	9	23	40
 CSimpleFrame.cpp	6f608570	6f609dd0	39	4149	1438	5	0	7	5	4	18	34
 War3/Source/UI/CUnitUIManager.cpp	6f310040	6f32caf0	10	3450	1405	1	0	0	0	1	8	9
@@ -157,7 +157,7 @@ NetUnit.cpp	6f2cd020	6f2ce550	5	6752	0	0	0	0	0	0	5	3
 SHA.cpp	6f6edc60	6f6edc60	1	287	0	0	0	0	0	0	1	1
 SprAnimList.cpp	6f4ed140	6f4ed140	1	156	0	0	0	0	0	0	1	1
 SprLinkTable.cpp	6f4f00d0	6f4f0170	2	315	0	0	0	0	0	0	2	2
-W32/OSSystem.cpp	6f6cdbf0	6f6cdd80	4	564	0	0	0	0	0	0	4	2
+W32/OSSystem.cpp	6f6cdbf0	6f6cdd80	4	564	0	0	0	0	0	0	4	4
 W32/OsBattleNet.cpp	6f6c42c0	6f6c46a0	4	2105	0	0	0	0	0	0	4	4
 W32/OsCall.cpp	6f6e81f0	6f6e8420	4	714	0	0	0	0	0	0	4	4
 W32/OsClipboard.cpp	6f6e70e0	6f6e70e0	1	121	0	0	0	0	0	0	1	0
@@ -221,12 +221,12 @@ War3/Source/UI/CInfoPanelGroup.cpp	6f369770	6f36d7b0	2	424	0	0	0	0	0	0	2	2
 War3/Source/UI/CInfoPanelGroupButton.cpp	6f35f4e0	6f35f4e0	1	960	0	0	0	0	0	0	1	1
 War3/Source/UI/CInfoPanelUnitDetail.cpp	6f360160	6f369820	2	1646	0	0	0	0	0	0	2	2
 War3/Source/UI/CInventoryBar.cpp	6f3606d0	6f3606d0	1	593	0	0	0	0	0	0	1	0
-War3/Source/UI/CLeaderBoard.cpp	6f33a630	6f371b10	5	2498	0	0	0	0	0	0	5	4
+War3/Source/UI/CLeaderBoard.cpp	6f33a630	6f371b10	5	2498	0	0	0	0	0	0	5	5
 War3/Source/UI/CMinimap.cpp	6f36a520	6f36a520	1	318	0	0	0	0	0	0	1	1
 War3/Source/UI/COccupUI.cpp	6f362a00	6f36b260	4	1552	0	0	0	0	0	0	4	1
 War3/Source/UI/CPeonBar.cpp	6f36a9d0	6f36a9d0	1	452	0	0	0	0	0	0	1	1
 War3/Source/UI/CPortraitButton.cpp	6f357d20	6f357d20	1	1874	0	0	0	0	0	0	1	0
-War3/Source/UI/CProgressIndicator.cpp	6f320310	6f320310	1	373	0	0	0	0	0	0	1	0
+War3/Source/UI/CProgressIndicator.cpp	6f320310	6f320310	1	373	0	0	0	0	0	0	1	1
 War3/Source/UI/CReplayPanel.cpp	6f363cc0	6f363cc0	1	1285	0	0	0	0	0	0	1	1
 War3/Source/UI/CResourceBar.cpp	6f34a290	6f34a410	3	1488	0	0	0	0	0	0	3	3
 War3/Source/UI/CSkinManager.cpp	6f309840	6f32f220	2	266	0	0	0	0	0	0	2	2
