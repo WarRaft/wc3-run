@@ -551,8 +551,12 @@ leaf!(check_fourcc_text_trim, 0x6F4C_3F80, 0x5EED_2018, Conv::Fast, 2, |rng, bas
                 n += 1;
             }
         }
-        if text.chunks(4).all(|w| {
-            let w = u32::from_le_bytes([w[0], w[1], w[2], w[3]]);
+        // Each word as it will be: the text's bytes (its 0 too) over the
+        // page's own.
+        let written = |i: usize| i >= o as usize && i <= o as usize + n;
+        if (0..4).all(|k| {
+            let page = rd(base + 0x80 + 4 * k as u32).to_le_bytes();
+            let w = u32::from_le_bytes(std::array::from_fn(|j| if written(4 * k + j) { text[4 * k + j] } else { page[j] }));
             super::stpl::away(w, base) == w
         }) {
             break [v, 0x80 + o, 0];

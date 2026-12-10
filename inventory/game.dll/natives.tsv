@@ -292,7 +292,7 @@
 6f3b3880	open	-	-	31	native,replaced	EnableUserControl	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b38a0	open	-	-	25	native,replaced	EnableUserUI	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b38c0	open	-	-	27	native,replaced	DisableRestartMission	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b38e0	open	-	-	175	native	ForceUIKey	indirect,Storm#510,MSVCR80!atol,Storm#574
+6f3b38e0	open	-	-	175	native,replaced	ForceUIKey	indirect,Storm#510,MSVCR80!atol,Storm#574
 6f3b3990	open	-	-	113	native,replaced	ForceUICancel	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b3a10	open	-	-	24	native,replaced	DisplayLoadDialog	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3b3a30	open	-	-	27	native,replaced	SetReservedLocalHeroButtons	indirect,MSVCR80!atol,Storm#574,Storm#252

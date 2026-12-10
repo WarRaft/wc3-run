@@ -31,6 +31,9 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
                           shl 10, shr 11, sar 12, inc 13, dec 14, neg 15,
                           not 16)
   add/or/and/sub/xor/inc/dec [s+o], c   AluMem(kind, s, o, c)
+  add/or/and/sub/xor [g], r             AluGlobalReg(kind, g, r)
+  rol/ror r, c            Alu(19 / 20, r, c)
+  movzx/movsx r, r8/r16   Movzx(d, s, bits | shift << 8 | signed << 16)
   add/or/and/sub/xor byte [s+o], c      AluMemB(kind, s, o, c)
   cmp a, b; test a, b     Cmp(a, b) / Test(a, b); bytes CmpB / TestB
   setcc r8; jcc; jmp      SetCC(r, cc) / Jcc(cc, op) / Jmp(op)
@@ -48,6 +51,8 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
   jmp T / r / [g]         Tail(T, pop) / TailReg(r) / TailGlobal(g)
   jmp [slot]              TailImport(slot, pop)
   sub esp, n              Frame(n)  (first; with an SEH record's 12 bytes)
+  call __alloca_probe     Frame(n), Probe(d, ret)  (ECX and ret d bytes
+                          under the return address, as the probe leaves)
   pop r (kept)            RestoreReg(r)
   ret / ret n             Ret / RetN(n)
 
@@ -1290,6 +1295,10 @@ def step(at, b, k, st, nargs, size):
                 # A local's or an argument's word: its address in register 4.
                 ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
                 dst = (2, 4, 0)
+            if dst[0] == 6:
+                # A global's word (the check's object there).
+                ops.append(('AluGlobalReg', kind, dst[1], r))
+                return go(1 + ln, alu_flags(kind))
             if dst[0] != 2:
                 raise No('alu [g], r')
             ops.append(('AluMemReg', kind, dst[1], dst[2], r))
@@ -1493,6 +1502,19 @@ def step(at, b, k, st, nargs, size):
         need(m & 7)
         ops.append(('TestB', 0, m & 7, 0, 1, 0xFF, 0))
         return go(2, 'logic')
+    # test r/m8, r8 (84): another register's low byte, or a byte of memory
+    if o == 0x84 and (m >> 3) & 7 in (0, 1, 2, 3):
+        r = (m >> 3) & 7
+        need(r)
+        if m >> 6 == 3:
+            if m & 7 not in (0, 1, 2, 3):
+                raise No
+            need(m & 7)
+            src, ln = (0, m & 7, 0), 1
+        else:
+            src, ln = operand(k + 1, True)
+        ops.append(('TestB',) + src + (0, r, 0))
+        return go(1 + ln, 'logic')
     if o in (0xF7, 0xF6) and (m >> 3) & 7 == 0:
         if m >> 6 == 3:
             if m & 7 not in REGS or (o == 0xF6 and m & 7 not in (0, 1, 2, 3)):
@@ -1519,6 +1541,14 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], m & 7, 1, v, 0))
         wrote(m & 7)
         return go(ln, 'zs')
+    # rol/ror r, imm (C1 /0, /1) or 1 (D1): flags not known after (x86
+    # keeps ZF and SF, sets CF and OF; ours changes none)
+    if o in (0xC1, 0xD1) and m >> 6 == 3 and (m >> 3) & 7 in (0, 1) and m & 7 in REGS:
+        need(m & 7)
+        v, ln = (b[k + 2] & 31, 3) if o == 0xC1 else (1, 2)
+        ops.append(('Alu', 19 + ((m >> 3) & 7), m & 7, 1, v, 0))
+        wrote(m & 7)
+        return go(ln, None)
     # shl/shr/sar r, cl (D3): flags not known after (none changed by 0)
     if o == 0xD3 and m >> 6 == 3 and (m >> 3) & 7 in (4, 5, 7) and m & 7 in REGS:
         need(m & 7)
@@ -1526,13 +1556,30 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], m & 7, 0, 1, 0))
         wrote(m & 7)
         return go(2, None)
-    # movzx r, r8 / r16 (al..bl, ax..bx)
-    if o == 0x0F and m in (0xB6, 0xB7) and b[k + 2] >> 6 == 3 and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] & 7 in (0, 1, 2, 3):
+    # movzx / movsx r, r8 (al..bl; ah..bh: bits 8 to 16) / r16 (ax..di):
+    # Movzx(d, s, bits | shift << 8 | signed << 16)
+    if o == 0x0F and m in (0xB6, 0xB7, 0xBE, 0xBF) and b[k + 2] >> 6 == 3 and (b[k + 2] >> 3) & 7 in REGS:
         d, r = (b[k + 2] >> 3) & 7, b[k + 2] & 7
+        signed = 1 << 16 if m in (0xBE, 0xBF) else 0
+        if m in (0xB6, 0xBE):
+            how = 8 if r < 4 else 8 | 8 << 8
+            r &= 3
+        elif r in REGS:
+            how = 16
+        else:
+            raise No
         need(r)
-        ops.append(('Movzx', d, r, 8 if m == 0xB6 else 16))
+        ops.append(('Movzx', d, r, how | signed))
         wrote(d)
         return go(3)
+    # movsx r, m8: the byte, then its sign
+    if o == 0x0F and m == 0xBE and b[k + 2] >> 6 != 3 and (b[k + 2] >> 3) & 7 in REGS:
+        d = (b[k + 2] >> 3) & 7
+        src, ln = operand(k + 2, True)
+        ops.append(('Load', d) + src)
+        ops.append(('Movzx', d, d, 8 | 1 << 16))
+        wrote(d)
+        return go(2 + ln)
     # inc/dec r
     if 0x40 <= o <= 0x4F and (o & 7) in REGS:
         need(o & 7)
@@ -1695,6 +1742,13 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', 17, r) + src)
         wrote(r)
         return go(2 + ln, None)
+    # sbb r8, r8: 0 or 0xFF by the carry (the rest kept)
+    if o in (0x1A, 0x18) and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in (0, 1, 2, 3):
+        if st.flags not in ('cmp', 'add', 'logic'):
+            raise No('sbb on flags not known')
+        need(m & 7)
+        ops.append(('AluB', 18, m & 7, 0, m & 7, 0))
+        return go(2, 'zs')
     # sbb r, r: 0 or -1 by the carry
     if o in (0x1B, 0x19) and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS:
         if st.flags not in ('cmp', 'add', 'logic'):
@@ -1865,10 +1919,15 @@ def step(at, b, k, st, nargs, size):
             v = u32(b, k - 4)
             if v % 4 or not 0 < v <= 0xF000:
                 raise No('locals too many')
+            d0 = st.depth
             st.frame += v
             st.depth += v // 4
             st.known = st.known - {0}
             ops.append(('Frame', st.frame))
+            # What the probe leaves at the locals' top: ECX (its `push
+            # ecx`) and its return address, under the words pushed
+            # before it.
+            ops.append(('Probe', 4 * d0, (at + k + 5) & 0xFFFFFFFF))
             return go(5, None)
     # call T
     if o == 0xE8:

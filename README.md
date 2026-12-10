@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1157 JASS natives, and Call_Chain, 56990 other functions not taken by an
+1158 JASS natives, and Call_Chain, 57295 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1078,7 +1078,10 @@ depth followed: read where they are each time, written to, their
 addresses taken) and locals; stores of them (fields, bytes, globals,
 locals, arguments); a byte into a register's low byte;
 `add`/`or`/`and`/`sub`/`xor`, shifts, `inc`/`dec`/`neg`/`not`, `imul`
-of a register, `sbb r, r` (the carry), `add`/`or`/... of a constant
+of a register, `sbb r, r` and `sbb r8, r8` (the carry), `rol`/`ror r, c`
+(flags not known after), `movzx`/`movsx` of a register's low or
+second byte or its word (`movsx r, m8` too), `test r/m8, r8`, `op [g], r`
+of a global (`AluGlobalReg`), `add`/`or`/... of a constant
 (`81`/`83` and eax's short forms `05`/`0D`/`25`/`2D`/`35`) or
 a register into memory; `cmp`/`test` (dwords, bytes) and the branches
 and `setcc` on them (the conditions the flags say: after `cmp`, `sub`,
@@ -1319,14 +1322,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9315 | 187 |
-| `leaf` | 1435 | 1404 | 31 |
-| `pure-tree` | 5121 | 4906 | 215 |
-| `tree` | 1591 | 1494 | 97 |
-| `runtime-tree` | 9850 | 9594 | 256 |
-| `open` | 44748 | 42313 | 2435 |
-| all | 72247 | 69026 | 3221 |
-| JASS natives (`natives.tsv`) | 1291 | 1237 | 54 |
+| `pure-leaf` | 9502 | 9353 | 149 |
+| `leaf` | 1435 | 1409 | 26 |
+| `pure-tree` | 5121 | 4942 | 179 |
+| `tree` | 1591 | 1502 | 89 |
+| `runtime-tree` | 9850 | 9611 | 239 |
+| `open` | 44748 | 42512 | 2236 |
+| all | 72247 | 69329 | 2918 |
+| JASS natives (`natives.tsv`) | 1291 | 1238 | 53 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1335,7 +1338,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~780 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~801 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
@@ -1343,6 +1346,17 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Byte ops and rotates: done 2026-12-10 (`rol`/`ror`, `movzx`/`movsx`
+of AH..BH and of words, `movsx r, m8`, `test r/m8, r8`, `sbb r8, r8`,
+`op [g], r`: 300 sites more). With them, `__alloca_probe`'s leavings
+(`Probe`: the caller's ECX and the probe's return address in the
+locals' top two words, as its `push ecx` and call leave them): a
+function read the first as a local a callee writes (0x6F5C25C0, its
+stand-in writing none). FourCC_ToTextTrim's check drew a text whose
+word, with the page's own bytes around it, looked like a pointer into
+the copies once the pages moved: its words are now checked with those
+bytes.
 
 Where to go on (2026-12-09):
 

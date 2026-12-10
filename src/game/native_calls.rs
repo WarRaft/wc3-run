@@ -87,6 +87,8 @@ pub enum Op {
     AluB(u32, u32, u32, u32, u32),
     /// `op dword [g], c` of a global (add 0, or 1, and 4, sub 5, xor 6)
     AluGlobal(u32, u32, u32),
+    /// `op dword [g], r` of a global
+    AluGlobalReg(u32, u32, u32),
     /// `mul r` / `imul r` (signed 1): EDX:EAX EAX times r
     Mul(u32, u32),
     /// `op dword [s+o], c` (add 0, or 1, and 4, sub 5, xor 6).
@@ -139,6 +141,10 @@ pub enum Op {
     /// EAX not known at the `ret` after it (garbage the original leaves:
     /// a cookie's, `__alloca_probe`'s): the check doesn't compare it.
     EaxUndef,
+    /// `__alloca_probe`'s leavings (after `Frame`): ECX and its return
+    /// address, 8 and 4 bytes under the place `d` bytes below the
+    /// function's return address (its `push ecx`, its call's).
+    Probe(u32, u32),
     /// `jmp [g]`: a tail call of a function's pointer in a global (not
     /// an import's slot)
     TailGlobal(u32),
@@ -221,7 +227,8 @@ pub enum Op {
     /// do, the pushes being where the original's are.
     #[allow(dead_code)]
     Drop(u32),
-    /// `movzx r, s8/s16` (bits 8 or 16 of s; no flags)
+    /// `movzx r, s8/s16` / `movsx`: `bits | shift << 8 | signed << 16`
+    /// (al 8, ah `8 | 8 << 8`, ax 16; no flags)
     Movzx(u32, u32, u32),
     /// `[rep] movsd` (4) / `movsb` (1): ESI to EDI, ECX times with rep
     /// (forward: the direction flag clear).
@@ -485,7 +492,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 let b = val(&r, k, x, y);
                 let res = if kind == 18 { if fl.carry() { u32::MAX } else { 0 } } else { alu(kind, a, b) };
                 r[d as usize] = res;
-                if kind == 15 {
+                if kind == 19 || kind == 20 {
+                    // rol, ror: the flags not known after (the decoder's).
+                } else if kind == 15 {
                     // neg: the flags of `0 - a`.
                     fl = Flags { a: 0, b: a, res, by: By::Sub, byte: false, word: false };
                 } else if kind != 16 {
@@ -495,13 +504,19 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::AluB(kind, d, k, x, y) => {
                 let a = r[d as usize] & 0xFF;
                 let b = val(&r, k, x, y) & 0xFF;
-                let res = alu(kind, a, b) & 0xFF;
+                let res = if kind == 18 { if fl.carry() { 0xFF } else { 0 } } else { alu(kind, a, b) & 0xFF };
                 r[d as usize] = r[d as usize] & !0xFF | res;
                 if kind == 15 {
                     fl = Flags { a: 0, b: a, res, by: By::Sub, byte: true, word: false };
                 } else if kind != 16 {
                     fl = Flags { a, b, res, by: by(kind), byte: true, word: false };
                 }
+            }
+            Op::AluGlobalReg(kind, g, v) => {
+                let (a, b) = (rd(g), r[v as usize]);
+                let res = alu(kind, a, b);
+                wr(g, res);
+                fl = Flags { a, b, res, by: by(kind), byte: false, word: false };
             }
             Op::AluGlobal(kind, g, c) => {
                 let a = rd(g);
@@ -664,7 +679,11 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 }
             }
             Op::Drop(_) => {}
-            Op::Movzx(d, s, bits) => r[d as usize] = r[s as usize] & ((1u32 << bits) - 1),
+            Op::Movzx(d, s, how) => {
+                let bits = how & 0xFF;
+                let v = (r[s as usize] >> (how >> 8 & 0xFF)) & ((1u32 << bits) - 1);
+                r[d as usize] = if how >> 16 & 1 != 0 { (((v << (32 - bits)) as i32) >> (32 - bits)) as u32 } else { v };
+            }
             Op::TestHigh(s, c) => {
                 let a = r[s as usize] >> 8 & 0xFF;
                 fl = Flags { a, b: c, res: a & c, by: By::Other, byte: true, word: false };
@@ -785,6 +804,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 return (eax, edx);
             }
             Op::EaxUndef => EAX_UNDEF.set(true),
+            Op::Probe(d, ret) => {
+                wr(esp.wrapping_sub(d + 8), r[1]);
+                wr(esp.wrapping_sub(d + 4), ret);
+            }
             Op::Ret | Op::RetN(_) => return (r[0], r[2]),
             Op::Frame(_) | Op::AlignFrame(..) => {}
             Op::EspAddr(d, o) => r[d as usize] = esp.wrapping_add(o),
@@ -813,6 +836,8 @@ fn alu(kind: u32, a: u32, b: u32) -> u32 {
         14 => a.wrapping_sub(1),
         15 => a.wrapping_neg(),
         17 => a.wrapping_mul(b),
+        19 => a.rotate_left(b & 31),
+        20 => a.rotate_right(b & 31),
         _ => !a,
     }
 }
@@ -1102,7 +1127,7 @@ fn answer() -> u32 {
 /// The global an op reads or writes.
 fn global(op: Op) -> Option<u32> {
     match op {
-        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) | Op::TailGlobal(g) | Op::AluGlobal(_, g, _) => Some(g),
+        Op::Global(_, g) | Op::StoreGlobal(g, _) | Op::StoreGlobalImm(g, _) | Op::CallGlobal(g, ..) | Op::TailGlobal(g) | Op::AluGlobal(_, g, _) | Op::AluGlobalReg(_, g, _) => Some(g),
         Op::Alu(_, _, 6, g, _) | Op::PushVal(6, g, _, _) | Op::Load(_, 6, g, _) => Some(g),
         Op::Cmp(6, g, ..) | Op::Test(6, g, ..) => Some(g),
         Op::Cmp(_, _, _, 6, g, _) | Op::Test(_, _, _, 6, g, _) => Some(g),
