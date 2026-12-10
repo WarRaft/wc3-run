@@ -661,6 +661,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    script of them loads) but not a `//` comment, which goes on to a line
    feed (as pjass reads it), and in a string or a rawcode it's a byte.
 
+   `tests/maps/booleans` (`booleans.sh`, `expected.txt`, `variants.txt`)
+   does the same for how the VM compares booleans, settled on Windows
+   (`tests/windows`): `IsUnitType`'s true (a bit of the unit's types, not
+   1) is the same with and without `== true`, `!= false`, `not not`, as a
+   condition's and a filter's answer; a boolean against `null` is
+   against `false` (`b != null` is `b`); `b == 1` is refused; `not` binds
+   tighter than `and` and `or`. jass-rs's `boolean-compare` (its lint and
+   fix: `x == true` written `x`, `x == false` `not x`) rests on it.
+
    `WC3RUN_COUNTS=<s>` logs each replacement's calls every that many
    seconds (from the game, not the checks; a replacement calling another
    in Rust doesn't count it). The Wine replay's 1500 turns: Mul 4.2

@@ -1,0 +1,17 @@
+# One boolean expression in place of `risky`'s `false` a line (h a
+# hero's IsUnitType(.., UNIT_TYPE_HERO), f a footman's): what Game.dll
+# 1.26a gave (1 true, 0 false, `refused`: the script didn't load), on
+# Windows (tests/windows) and by tests/maps/booleans.sh. A boolean against
+# null is against false; `not` binds tighter than `and` and `or`.
+h != null	1
+h == null	0
+f != null	0
+f == null	1
+null == h	0
+(h and true) != null	1
+true != null	1
+false == null	1
+h == 1	refused
+not false and false	0
+not true or true	1
+not f and f	0

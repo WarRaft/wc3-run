@@ -1,0 +1,31 @@
+// The project: a map and the code that makes it. Its sections, each
+// optional (an empty file is a project too). Hover a key for its help.
+
+// The game it's for: its folder (Warcraft III 1.26, a Reforged install,
+// UjAPI ...). Its files are under the map's: the map can replace any.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+// The map: its roots, the first lowest; a root is a folder of the map's
+// files (best: in version control) or a map. A file in a later root
+// replaces the same file in an earlier one.
+[map]
+root=map
+
+// The code (JASS, vJASS, Zinc, cJass, Lua, AngelScript): folders and masks.
+[code]
+sources=src
+
+// A build: the map made of the roots and the code (WC3: Build Map).
+// Another [build] with a name= is another build: debug, release ...
+[build]
+out=build/map.w3x
+
+// Icons made from pictures (the image viewer's As Icon): their sources' folder,
+// never built into the map; BTN, DISBTN ... made when the map names them.
+[icons]
+source=icons
+
+// Test Map: how the game is run with the build.
+// [test]
+// window=1
