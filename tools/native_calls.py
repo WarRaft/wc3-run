@@ -35,6 +35,8 @@ there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
   rol/ror r, c            Alu(19 / 20, r, c)
   movzx/movsx r, r8/r16   Movzx(d, s, bits | shift << 8 | signed << 16)
   add/or/and/sub/xor byte [s+o], c      AluMemB(kind, s, o, c)
+  add/or/and/sub/xor word [s+o], c      AluMemW(kind, s, o, c)
+  add/or/and/sub/xor byte [s+o], r8     AluMemBR(kind, s, o, r)
   cmp a, b; test a, b     Cmp(a, b) / Test(a, b); bytes CmpB / TestB
   setcc r8; jcc; jmp      SetCC(r, cc) / Jcc(cc, op) / Jmp(op)
   jmp [T+r*4] (bounded)   Switch(r, n) then n Jmp(op)
@@ -1259,14 +1261,16 @@ def step(at, b, k, st, nargs, size):
         # op r/m16, imm (81 /k imm16, 83 /k imm8): cmp of memory or a
         # register, the rest of a register
         if o2 in (0x81, 0x83) and rg in (0, 1, 4, 5, 6, 7):
-            (kk, x, y), ln = w16(k + 2, False)
+            (kk, x, y), ln = w16(k + 2, rg != 7)
             il = 2 if o2 == 0x81 else 1
             v = (struct.unpack_from('<H', b, k + 2 + ln)[0] if o2 == 0x81 else s8(b, k + 2 + ln) & 0xFFFF)
             if rg == 7:
                 ops.append(('CmpW', kk, x, y, 1, v, 0))
                 return go(2 + ln + il, 'cmp')
             if kk != 0:
-                raise No
+                # add/or/and/sub/xor word [m], c
+                ops.append(('AluMemW', rg, x, y, v))
+                return go(2 + ln + il, 'logic' if rg in (1, 4, 6) else 'add' if rg == 0 else 'cmp')
             ops.append(('AluW', rg, x, 1, v, 0))
             wrote(x)
             return go(2 + ln + il, 'logic' if rg in (1, 4, 6) else 'add' if rg == 0 else 'cmp')
@@ -1501,6 +1505,16 @@ def step(at, b, k, st, nargs, size):
                 return go(1 + ln, 'logic')
             need(d)
             ops.append(('AluB', B8[o], d) + src)
+            return go(1 + ln, alu_flags(B8[o]))
+        if o in B8 and not o & 2 and m >> 6 != 3:
+            # add/or/and/sub/xor byte [m], r8 (not a global's: the check
+            # finds the globals written by their ops)
+            need(r)
+            n0 = len(ops)
+            dst, ln = operand(k + 1, True)
+            if any(op[0] == 'Imm' for op in ops[n0:]):
+                raise No
+            ops.append(('AluMemBR', B8[o], dst[1], dst[2], r))
             return go(1 + ln, alu_flags(B8[o]))
         if o == 0x38 and m >> 6 != 3:
             # cmp m8, r8

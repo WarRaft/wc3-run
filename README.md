@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1179 JASS natives, and Call_Chain, 57599 other functions not taken by an
+1179 JASS natives, and Call_Chain, 57648 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1331,13 +1331,13 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9374 | 128 |
-| `leaf` | 1435 | 1410 | 25 |
-| `pure-tree` | 5121 | 4955 | 166 |
-| `tree` | 1591 | 1507 | 84 |
-| `runtime-tree` | 9850 | 9615 | 235 |
-| `open` | 44748 | 42784 | 1964 |
-| all | 72247 | 69645 | 2602 |
+| `pure-leaf` | 9502 | 9385 | 117 |
+| `leaf` | 1435 | 1411 | 24 |
+| `pure-tree` | 5121 | 4961 | 160 |
+| `tree` | 1591 | 1509 | 82 |
+| `runtime-tree` | 9850 | 9620 | 230 |
+| `open` | 44748 | 42808 | 1940 |
+| all | 72247 | 69694 | 2553 |
 | JASS natives (`natives.tsv`) | 1291 | 1259 | 32 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1347,7 +1347,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~829 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~838 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
@@ -1355,6 +1355,12 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then: `op word [m], c` (`AluMemW`) and `op byte [m], r8` (`AluMemBR`;
+not a global's): 49 sites more. Left of "call pops more than pushed"
+(~210): mostly two methods in a row before a direct call that takes a
+word one of them left, and either one leaving it balances the stack (the
+check can't tell them apart: the stand-ins pop what ours says).
 
 Then (2026-12-10): locals up to a page (`sub esp, n` under 0x1000, was
 0x800: the check's stack is 0x10000, more is `__alloca_probe`'s), `mov
