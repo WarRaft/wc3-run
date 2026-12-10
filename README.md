@@ -1694,6 +1694,16 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
   (1 done, 2 limit, 3 slept, 4 aborted, 6 a variable unset, 7 division
   by zero). Arguments come from the frame before the caller's, as the
   game's `FUNCARG` takes them.
+- **A debugger** (`src/jass/debug.rs`): `WC3RUN_DEBUG=<port>` connects
+  to the editor's debug adapter at 127.0.0.1 (wc3-rs's Debug the Map),
+  one JSON object a line each way: breakpoints by file and line (a
+  function's file, as the build names it, matched by the end of the
+  editor's path), continue, next, step in, step out, pause; stopped, it
+  sends each frame's function, file, line and variables (jass-vm's
+  `Host::line`, `Thread::frames`), and the game's thread waits till told
+  to go on. The VM waits up to 10 s for the breakpoints before it runs
+  the map's code; the editor gone, the game runs on. Checked:
+  `debug.test.rs` (a breakpoint, a step, the rest run, over TCP).
 - **`Execute`** (`war3map.jvm`'s `ExecuteFunc("F")` and UjAPI's
   `ExecuteCode`) is the game's own `ExecuteFunc` (0x6F3D3F30) of the
   function's name: its lookup by name (0x6F45E8C0, a thread's table)

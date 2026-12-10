@@ -399,6 +399,8 @@ fn new_game(program: Rc<Program>, texts: Texts) -> Game {
     let n = program.natives.len();
     let vm = Vm::new(program, REALS);
     vm.leak_locals.set(leak_locals());
+    // A debugger's (`WC3RUN_DEBUG`): each statement told it.
+    vm.debug.set(super::debug::enabled());
     Game {
         texts,
         vm,
@@ -552,6 +554,10 @@ impl GameHost<'_> {
 }
 
 impl Host for GameHost<'_> {
+    fn line(&mut self, vm: &Vm, t: &jass_vm::vm::Thread) {
+        super::debug::line(vm, t);
+    }
+
     /// The game's `ExecuteFunc` of the function's name (its lookup finds
     /// ours: `on_find`): a thread of its own, run as the game runs it.
     fn execute(&mut self, vm: &Vm, f: u32) -> Result<(), Stop> {

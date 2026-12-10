@@ -3,4 +3,5 @@
 //! as its interpreter calls them ([`game`]). See the README's "Our JASS
 //! VM".
 
+pub mod debug;
 pub mod game;
