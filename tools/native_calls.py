@@ -132,6 +132,28 @@ class No(Exception):
     pass
 
 
+class Leave(No):
+    """A direct call popping more than pushed since (its pops known) after
+    a method's call that took as many: the method's call at `at` leaves
+    them (`push p; call [vt+0xEC]; push eax; call f` with f popping 8)."""
+
+    def __init__(self, at):
+        super().__init__('call pops more than pushed')
+        self.at = at
+
+
+# The methods' calls (by address) that leave their words for a later
+# call, the function's (`Leave`).
+LEAVE = set()
+# The most words a virtual call (function, vtable offset, the register
+# ECX came from) took as its own in the decode: more than it's given
+# elsewhere in the function (`FEWEST`) and the decode's not taken, the
+# same method of the same object taking different words (0x6F061AA0's
+# vtable+0xEC: none at first, then its word taken, the word a later
+# call's; hog.w3g faulted).
+TOOK = {}
+
+
 REGS = {0, 1, 2, 3, 5, 6, 7}
 
 asm = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('asm=')]
@@ -457,7 +479,7 @@ def s32(b, k):
 
 class St:
     """The state at an instruction (cookie: 1 made, 2 pushed)."""
-    __slots__ = ('lim', 'body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags', 'fp')
+    __slots__ = ('lim', 'body', 'depth', 'pushed', 'frame', 'saved', 'cookie', 'known', 'written', 'flags', 'fp', 'took')
 
     def __init__(self):
         self.depth, self.pushed, self.frame, self.saved, self.cookie = 0, 0, 0, (), 0
@@ -473,6 +495,9 @@ class St:
         self.known = frozenset({0, 1, 2, 3, 6, 7})
         self.written = frozenset()
         self.flags = None
+        # The last method's call that took its words: (its address, how
+        # many), for `Leave`.
+        self.took = None
 
     def copy(self):
         s = St()
@@ -763,6 +788,8 @@ def take(st, p, b, j, t=None):
         return m, 0, 3
     if p:
         if p // 4 > st.pushed:
+            if st.took and st.took[1] == p // 4 - st.pushed:
+                raise Leave(st.took[0])
             raise No('call pops more than pushed')
         st.depth -= p // 4
         st.pushed -= p // 4
@@ -807,6 +834,14 @@ def step(at, b, k, st, nargs, size):
         if key is not None:
             FEWEST[(at,) + key] = min(n, FEWEST.get((at,) + key, n))
         f = FEWEST.get((at,) + key) if key is not None else None
+        if n and n < KEEP and at + k in LEAVE and b[k + ln:k + ln + 2] != b'\x83\xC4':
+            # Its words left, a later call's (known by its pops, `Leave`).
+            ops.append(('Esp', 4 * (st.depth - n)))
+            ops.append(op + (n | KEEP, 0))
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln, None)
         if USE_FEWEST and f is not None and f < n and b[k + ln:k + ln + 2] != b'\x83\xC4':
             # The same virtual call given fewer words elsewhere in the
             # function (`call [vt+o]` with none, then `push a; call
@@ -850,6 +885,9 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Esp', 4 * (st.depth - n)))
         ops.append(op + (n, pop))
         st.depth -= n
+        st.took = (at + k, n) if n and pop else None
+        if key is not None and n and pop:
+            TOOK[(at,) + key] = max(n, TOOK.get((at,) + key, 0))
         st.pushed = 0
         wrote(0)
         wrote(1)
@@ -2188,6 +2226,8 @@ def site(at, nargs):
     global PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST, FLIP
     keep = (PUSH_LOCAL, BODY_ARGS, REG_KEEP)
     first = None
+    outer = set(LEAVE)  # a caller's own, `noargs` deciding this one in it
+    LEAVE.clear()
     plain = [(p, a, r, u) for u in (False, True) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
     CHOICES.clear()
     FLIP = set()
@@ -2217,7 +2257,20 @@ def site(at, nargs):
             REACH.pop(at, None)
             try:
                 try:
-                    ops, ex = decode(at, nargs, extent(at))
+                    while True:
+                        try:
+                            for t in [t for t in TOOK if t[0] == at]:
+                                del TOOK[t]
+                            ops, ex = decode(at, nargs, extent(at))
+                            if any(n > FEWEST.get(t, n) for t, n in TOOK.items() if t[0] == at):
+                                raise No('a method given different words')
+                            break
+                        except Leave as e:
+                            # Known by the later call's pops, not tried:
+                            # kept for the other tries too.
+                            if e.at in LEAVE:
+                                raise No('call pops more than pushed')
+                            LEAVE.add(e.at)
                 except No as e:
                     # A jump into the code after it (another function's
                     # start the inventory gives, the tail they share): on
@@ -2235,6 +2288,8 @@ def site(at, nargs):
         PUSH_LOCAL, BODY_ARGS, REG_KEEP = keep
         USE_FEWEST = False
         FLIP = set()
+        LEAVE.clear()
+        LEAVE.update(outer)
     # A local given the pushed words' address (`mov [esp+k], esp`): for the
     # unwinding's code; read back by the function itself, it's a pointer
     # into the stack its later calls reuse (to the check, their leavings).

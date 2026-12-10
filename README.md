@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1179 JASS natives, and Call_Chain, 57744 other functions not taken by an
+1178 JASS natives, and Call_Chain, 57831 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1336,9 +1336,9 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4967 | 154 |
 | `tree` | 1591 | 1512 | 79 |
 | `runtime-tree` | 9850 | 9626 | 224 |
-| `open` | 44748 | 42878 | 1870 |
-| all | 72247 | 69790 | 2457 |
-| JASS natives (`natives.tsv`) | 1291 | 1259 | 32 |
+| `open` | 44748 | 42958 | 1790 |
+| all | 72247 | 69870 | 2377 |
+| JASS natives (`natives.tsv`) | 1291 | 1258 | 33 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1347,7 +1347,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~843 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~849 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
@@ -1355,6 +1355,16 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-11): a method's words left when a later call shows it
+(`Leave`): a direct call popping more than pushed since (its pops known)
+after a method's call that took as many: that call leaves them, decoded
+again (`push 1; push a; call [vt+0xA0]; push eax; call [vt+0xEC]; call
+f(pops 4); push eax; call g(pops 12)`: both methods none). And a decode
+where the same virtual call of the same object (vtable offset, ECX's
+register) takes its words once and is given fewer elsewhere in the
+function is not taken (`TOOK` over `FEWEST`; 0x6F061AA0, decoded wrong
+so, faulted hog.w3g): 86 sites more, one native less.
 
 Then (2026-12-11): two kept registers' pushes decided the other way at
 once (of a function's first 6), the single ones all failing: 7 sites

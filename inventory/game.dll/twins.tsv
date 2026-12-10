@@ -1017,7 +1017,7 @@
 6f0316d0	14	49	open	17	Call_Chain
 6f18a930	2	342	open	0	Call_Chain
 6f056d90	3	227	open	0	Call_Chain
-6f0bae90	5	136	open	10	Call_Chain
+6f0bae90	5	136	open	10	
 6f5de3b0	2	336	open	0	Call_Chain
 6f64dc40	10	67	open	0	Call_Chain
 6f6d3da0	3	223	open	3	
@@ -1262,7 +1262,7 @@
 6f4c2270	4	80	open	1313	Call_Chain
 6f7e94a3	29	11	open	0	Unwind_Funclet
 6f0302b0	2	159	open	4	Call_Chain
-6f0b60f0	3	106	open	6	Call_Chain
+6f0b60f0	3	106	open	6	
 6f3ae370	2	159	open	4	Call_Chain
 6f582690	3	106	open	3	Call_Chain
 6f6a1f70	2	158	open	2	Call_Chain
@@ -1383,7 +1383,7 @@
 6f818580	23	11	open	0	Unwind_Funclet
 6f81cd97	23	11	open	0	Unwind_Funclet
 6f053d20	6	42	open	0	Call_Chain
-6f1caf70	2	126	open	4	Call_Chain
+6f1caf70	2	126	open	4	
 6f2dd2e0	4	63	open	0	ConvertUnits,ShiftTownSpot,AddAssault,AddDefenders
 6f3ccd30	3	84	open	0	SetSoundConeOrientation,SetSoundPosition,SetSoundVelocity
 6f449d30	9	28	open	4	Call_Chain
@@ -1424,7 +1424,7 @@
 6f81d980	17	14	open	0	Unwind_Funclet
 6f2f81c0	3	79	open	0	Call_Chain
 6f030860	2	118	open	8	Call_Chain
-6f0bacd0	2	118	open	4	Call_Chain
+6f0bacd0	2	118	open	4	
 6f1ce070	2	118	open	2	Call_Chain
 6f2f83d0	2	118	open	6	Call_Chain
 6f3148b0	2	118	open	2	Call_Chain

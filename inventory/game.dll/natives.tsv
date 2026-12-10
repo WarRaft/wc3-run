@@ -777,7 +777,7 @@
 6f3c5f10	open	-	-	44	native,replaced	SetUnitRescuable	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3c5f40	open	-	-	26	native,replaced	SetUnitRescueRange	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c5f60	open	-	-	53	native,replaced	SetUnitColor	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3c5fa0	open	-	-	139	native,replaced	SetUnitPathing	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c5fa0	open	-	-	139	native	SetUnitPathing	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c6180	open	-	-	17	native,replaced	QueueUnitAnimation	indirect,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
 6f3c61a0	open	-	-	17	native,replaced	SetUnitAnimation	indirect,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
 6f3c61c0	open	-	-	35	native,replaced	SetUnitAnimationWithRarity	indirect,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
