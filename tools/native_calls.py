@@ -562,6 +562,14 @@ LOADS = ('Move', 'LoadLocal', 'Arg', 'Field', 'FieldB', 'FieldW', 'Imm', 'Global
 STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm', 'StoreW', 'StoreWImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
+# A push of EBX/EBP/ESI/EDI not yet written decided the other way than
+# the try's (kept / an argument), by its address: one function keeps a
+# register on one way and passes it on another (`push esi; call f; mov
+# esi, eax` there, `push ebx; push ebp; push ecx; call [m]` here). Tried
+# one at a time once every try failed (`site`); CHOICES the addresses
+# where a run decided.
+FLIP = set()
+CHOICES = []
 REG_KEEP = False
 # The fewest words pushed for a virtual call at each (function, vtable
 # offset, object's register) seen, and whether a method is given only
@@ -1056,11 +1064,17 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Frame', st.frame))
         ops.append(('StoreLocal', 0, o - 0x50))
         return go(1)
-    # push ebx/ebp/esi/edi not yet written: kept.
-    if o in (0x53, 0x55, 0x56, 0x57) and (o - 0x50) not in st.written and not st.pushed and not st.cookie and not (BODY_ARGS and st.body):
-        st.saved = st.saved + (o - 0x50,)
-        st.depth += 1
-        return go(1)
+    # push ebx/ebp/esi/edi not yet written: kept (or, FLIP, the other way).
+    if o in (0x53, 0x55, 0x56, 0x57) and (o - 0x50) not in st.written and not st.pushed and not st.cookie:
+        kept = not (BODY_ARGS and st.body)
+        if at + k not in CHOICES:
+            CHOICES.append(at + k)
+        if at + k in FLIP:
+            kept = not kept
+        if kept:
+            st.saved = st.saved + (o - 0x50,)
+            st.depth += 1
+            return go(1)
     # The cookie: xor r, esp (its value not ours), then pushed or kept.
     if o == 0x33 and m in (0xC4, 0xCC, 0xD4) and not st.cookie:
         r = (m >> 3) & 7
@@ -2171,10 +2185,22 @@ def site(at, nargs):
     # call f`).
     # A method's pushes: its own (stdcall); if that won't do, passed and
     # left for a later call.
-    global PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST
+    global PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST, FLIP
     keep = (PUSH_LOCAL, BODY_ARGS, REG_KEEP)
     first = None
-    tries = [(p, a, r, u) for u in (False, True) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
+    plain = [(p, a, r, u) for u in (False, True) for r in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]
+    CHOICES.clear()
+    FLIP = set()
+
+    def all_tries():
+        # Each try as it is; then, every one failed, each kept register's
+        # push decided the other way (one at a time, the first 8 seen).
+        yield from plain
+        for c in list(CHOICES)[:8]:
+            FLIP.clear()
+            FLIP.add(c)
+            yield from plain
+    tries = all_tries()
     try:
         for PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST in tries:
             REACH.pop(at, None)
@@ -2192,11 +2218,12 @@ def site(at, nargs):
             except No as e:
                 if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):
                     first = e
-                if (PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST) == tries[-1]:
-                    raise first
+        else:
+            raise first
     finally:
         PUSH_LOCAL, BODY_ARGS, REG_KEEP = keep
         USE_FEWEST = False
+        FLIP = set()
     # A local given the pushed words' address (`mov [esp+k], esp`): for the
     # unwinding's code; read back by the function itself, it's a pointer
     # into the stack its later calls reuse (to the check, their leavings).
