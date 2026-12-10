@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1161 JASS natives, and Call_Chain, 57410 other functions not taken by an
+1160 JASS natives, and Call_Chain, 57378 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a

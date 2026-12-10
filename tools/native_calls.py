@@ -2113,10 +2113,27 @@ _u = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_unch
 if os.path.exists(_u):
     UNCHECKED = {int(x, 16) for x in open(_u).read().split() if not x.startswith('#')}
 
+# Addresses wc3-run's other hooks patch or read (`const X: u32 =
+# 0x6F...` in their modules: view, glyphs, sounds, stages, typing,
+# features, the JASS VM's): a function holding one is left as it is (a
+# switch over its first bytes, even off, is what they'd find there, and
+# ours on skips a hook in its body).
+_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOKED = set()
+for _m in ('game/view.rs', 'game/glyphs.rs', 'game/sounds.rs', 'game/stages.rs', 'game/typing.rs', 'game/features.rs', 'jass/game.rs'):
+    _f = os.path.join(_root, 'src', _m)
+    if os.path.exists(_f):
+        HOOKED |= {int(x.replace('_', ''), 16) for x in re.findall(r'const [A-Z0-9_]+: u32 = (0x6F[0-9A-Fa-f_]+);', open(_f).read())}
+
+
+def hooked(at):
+    return any(at <= h < at + extent(at) for h in HOOKED)
+
+
 out = []
 if ALL:
     for at, r in sorted(fn.items()):
-        if at in sigs or at in UNCHECKED or not clean(r) or r[14].startswith('Unwind'):
+        if at in sigs or at in UNCHECKED or not clean(r) or r[14].startswith('Unwind') or hooked(at):
             continue
         try:
             ops, pop = site(at, 16)
@@ -2126,7 +2143,7 @@ if ALL:
 else:
     for at, (name, sig) in sorted(sigs.items()):
         r = fn.get(at)
-        if r is None or at in UNCHECKED or not clean(r):
+        if r is None or at in UNCHECKED or not clean(r) or hooked(at):
             continue
         try:
             ops, pop = site(at, argc(sig))
