@@ -1058,7 +1058,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1158 JASS natives, and Call_Chain, 57295 other functions not taken by an
+1161 JASS natives, and Call_Chain, 57410 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1327,9 +1327,9 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4942 | 179 |
 | `tree` | 1591 | 1502 | 89 |
 | `runtime-tree` | 9850 | 9611 | 239 |
-| `open` | 44748 | 42512 | 2236 |
-| all | 72247 | 69329 | 2918 |
-| JASS natives (`natives.tsv`) | 1291 | 1238 | 53 |
+| `open` | 44748 | 42622 | 2126 |
+| all | 72247 | 69439 | 2808 |
+| JASS natives (`natives.tsv`) | 1291 | 1241 | 50 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1338,7 +1338,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~801 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~807 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
@@ -1357,6 +1357,17 @@ stand-in writing none). FourCC_ToTextTrim's check drew a text whose
 word, with the page's own bytes around it, looked like a pointer into
 the copies once the pages moved: its words are now checked with those
 bytes.
+
+A call or a tail jump to a function whose exits are all tail jumps
+through pointers (`tail_only`: `jmp r`, `jmp [m]`, or `jmp`s to such
+functions; ESP at them as it came, so what it pops is its target's):
+done 2026-12-10. A call is a method's (all the pushes, as a virtual
+thunk's); a tail jump is `Tail(T, TAIL_ONLY)`, exit `any` (a site whose
+exits are all such goes on to T with ESP as it came, as `jmp r`; in the
+check T's stand-in pops as the site's other exits). 115 sites more.
+That stage's saveload: Wine didn't get past its save twice (its files
+empty, a fault of the reference); ours and the original the same but
+for the random lines, which differ from run to run.
 
 Where to go on (2026-12-09):
 

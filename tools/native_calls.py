@@ -392,6 +392,34 @@ def pops(t, depth=0):
     return found.pop() if len(found) == 1 else None
 
 
+def tail_only(t, depth=0):
+    """T's exits all tail jumps through pointers (`jmp r`, `jmp [m]`), or
+    `jmp`s to such functions: no `ret`. What it pops is its target's, ESP
+    at the jump as it came."""
+    if t in STACK or fn.get(t) is None or depth > 8:
+        return False
+    e = t + extent(t)
+    i = bisect.bisect_left(ends, t)
+    j = bisect.bisect_left(ends, e)
+    exits = 0
+    for a in ends[i:j]:
+        x = lines[a]
+        if x.startswith('ret'):
+            return False
+        if '*' in x:
+            exits += 1
+            continue
+        m = re.match(r'jmp\s+0x([0-9a-f]+)', x)
+        u = int(m.group(1), 16) if m else None
+        if u is None:
+            return False
+        if not t <= u < e:
+            if not tail_only(u, depth + 1):
+                return False
+            exits += 1
+    return exits > 0
+
+
 # __security_check_cookie: `cmp ecx, [__security_cookie]; jne ...; rep
 # ret`, found by its code.
 COOKIE_CHECK = None
@@ -1809,6 +1837,11 @@ def step(at, b, k, st, nargs, size):
         if tt == at:
             raise No('recursion')
         p = pops(tt)
+        if p is None and tail_only(tt):
+            # A function whose exits are all tail jumps through pointers:
+            # pops as they (TAIL_ONLY), as a `jmp r` of ours.
+            ops.append(('Tail', tt, TAIL_ONLY))
+            return ops, [], ln, ('pop', 'any')
         if p is None:
             raise No
         ops.append(('Tail', tt, p))
@@ -1933,9 +1966,10 @@ def step(at, b, k, st, nargs, size):
     if o == 0xE8:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         d0 = st.depth
-        if pops(t) is None and vthunk(t):
-            # A virtual call's thunk (`mov eax, [ecx]; jmp [eax+o]`): a
-            # method's call (all the pushes, as `call [vt+o]`).
+        if pops(t) is None and (vthunk(t) or tail_only(t)):
+            # A virtual call's thunk (`mov eax, [ecx]; jmp [eax+o]`), or a
+            # function whose exits are all such jumps (ESP there as it
+            # came): a method's call (all the pushes, as `call [vt+o]`).
             return method(('Call', t), 5)
         n, pop, ln = take(st, pops(t), b, k + 5, t)
         ln += 5
@@ -2060,7 +2094,7 @@ def words(ops, pop, at):
     n += [o[4] + 1 for o in ops if o[0] in ('Load', 'SetLow') and o[2] == 5]
     n += [o[6] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB') and o[4] == 5]
     n += [o[5] + 1 for o in ops if o[0] == 'Alu' and o[3] == 5]
-    n += [o[2] // 4 if o[2] else 8 for o in ops if o[0] == 'Tail']
+    n += [o[2] // 4 if o[2] and o[2] != TAIL_ONLY else 8 for o in ops if o[0] == 'Tail']
     if pop == TAIL_ONLY:
         pop = 0
     # x87's memory operands: the words a double or a quad takes too.

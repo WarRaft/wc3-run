@@ -658,7 +658,7 @@
 6f3c3fa0	open	-	-	23	native,replaced	DestroyGroup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c3fc0	open	-	-	39	native,replaced	GroupAddUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c3ff0	open	-	-	39	native,replaced	GroupRemoveUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c4020	open	-	-	21	native	GroupClear	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c4020	open	-	-	21	native,replaced	GroupClear	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4040	open	-	-	70	native,replaced	GroupEnumUnitsOfType	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess
 6f3c4090	open	-	-	73	native,replaced	GroupEnumUnitsOfTypeCounted	Storm#503,Storm#504,indirect,KERNEL32!GetCurrentProcess
 6f3c40e0	open	-	-	93	native,replaced	GroupEnumUnitsInRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -687,7 +687,7 @@
 6f3c4690	open	-	-	31	native,replaced	SetWidgetLife	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c46b0	open	-	-	55	native,replaced	GetWidgetX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c46f0	open	-	-	56	native,replaced	GetWidgetY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c4730	open	-	-	21	native	RemoveDestructable	indirect,Storm#503,MSVCR80!_CItan,Storm#253
+6f3c4730	open	-	-	21	native,replaced	RemoveDestructable	indirect,Storm#503,MSVCR80!_CItan,Storm#253
 6f3c4750	open	-	-	31	native,replaced	KillDestructable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4770	open	-	-	31	native,replaced	SetDestructableInvulnerable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4790	open	-	-	24	native,replaced	IsDestructableInvulnerable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1109,7 +1109,7 @@
 6f3cc120	open	-	-	37	native,replaced	LeaderboardSortItemsByValue	indirect,MSVCR80!qsort,MSVCR80!atol,Storm#574
 6f3cc150	open	-	-	37	native,replaced	LeaderboardSortItemsByPlayer	indirect,MSVCR80!qsort,MSVCR80!atol,Storm#574
 6f3cc180	open	-	-	37	native,replaced	LeaderboardSortItemsByLabel	indirect,MSVCR80!qsort,MSVCR80!atol,Storm#574
-6f3cc1b0	open	-	-	32	native	LeaderboardClear	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3cc1b0	open	-	-	32	native,replaced	LeaderboardClear	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cc1d0	open	-	-	77	native,replaced	LeaderboardDisplay	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!atol
 6f3cc220	open	-	-	42	native,replaced	IsLeaderboardDisplayed	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3cc250	open	-	-	75	native,replaced	LeaderboardHasPlayerItem	indirect,MSVCR80!atol,Storm#574,Storm#252

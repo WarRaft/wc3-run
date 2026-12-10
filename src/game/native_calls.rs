@@ -772,6 +772,12 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     Op::TailImport(g, _) => rd(g),
                     _ => unreachable!(),
                 };
+                if real_tail {
+                    // A `TAIL_ONLY` site's jump to a function whose exits
+                    // are all such: on to it, ESP as it came.
+                    TAIL_TO.set(Some((f, r)));
+                    return (0, 0);
+                }
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
@@ -1287,6 +1293,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     Op::Call(f, _, pop) | Op::Tail(f, pop) => (f, pop),
                     _ => continue,
                 };
+                // A tail jump to a function popping as its pointers'
+                // targets: the stand-in pops as the site's other exits.
+                let pop = if pop == TAIL_ONLY as u32 { ops.iter().find_map(|o| if let Op::RetN(k) = *o { Some(k) } else { None }).unwrap_or(0) } else { pop };
                 if f == at || kept.iter().any(|(g, _)| *g == f) {
                     continue;
                 }
