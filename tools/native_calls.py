@@ -2194,12 +2194,23 @@ def site(at, nargs):
 
     def all_tries():
         # Each try as it is; then, every one failed, each kept register's
-        # push decided the other way (one at a time, the first 8 seen).
+        # push decided the other way (one at a time, the first 8 seen);
+        # then two at once (of the first 6). A method call's words are
+        # never decided so: a method taking words a later call takes
+        # decodes as well and selftest can't tell (it doesn't see what the
+        # callee pops; 0x6F061AA0's vtable+0xEC left its word for +0x300,
+        # taken, hog.w3g faulted).
         yield from plain
         for c in list(CHOICES)[:8]:
             FLIP.clear()
             FLIP.add(c)
             yield from plain
+        first = list(CHOICES)[:6]
+        for i, c in enumerate(first):
+            for d in first[i + 1:]:
+                FLIP.clear()
+                FLIP.update((c, d))
+                yield from plain
     tries = all_tries()
     try:
         for PUSH_LOCAL, BODY_ARGS, REG_KEEP, USE_FEWEST in tries:

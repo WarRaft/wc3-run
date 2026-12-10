@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1179 JASS natives, and Call_Chain, 57737 other functions not taken by an
+1179 JASS natives, and Call_Chain, 57744 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1335,9 +1335,9 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1412 | 23 |
 | `pure-tree` | 5121 | 4967 | 154 |
 | `tree` | 1591 | 1512 | 79 |
-| `runtime-tree` | 9850 | 9624 | 226 |
-| `open` | 44748 | 42873 | 1875 |
-| all | 72247 | 69783 | 2464 |
+| `runtime-tree` | 9850 | 9626 | 224 |
+| `open` | 44748 | 42878 | 1870 |
+| all | 72247 | 69790 | 2457 |
 | JASS natives (`natives.tsv`) | 1291 | 1259 | 32 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1355,6 +1355,14 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-11): two kept registers' pushes decided the other way at
+once (of a function's first 6), the single ones all failing: 7 sites
+more. A method call's words (its own or left for a later call) are not
+decided so: a method taking words that a later call takes decodes as
+well, and selftest can't tell (it doesn't see what the callee pops):
+0x6F061AA0's vtable+0xEC leaves its word for +0x300, decoded as taking
+it, hog.w3g faulted.
 
 Then (2026-12-11): a kept register's push decided at each place, not
 for the whole function: once every try fails, `site()` tries each push

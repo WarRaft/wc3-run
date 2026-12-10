@@ -1,5 +1,5 @@
 # file	first	last	functions	bytes	closed_bytes	pure-leaf	leaf	pure-tree	tree	runtime-tree	open	replaced_or_matched
-GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	211
+GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	212
 CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	404
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	205
 Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	150
