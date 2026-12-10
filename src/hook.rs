@@ -117,7 +117,11 @@ pub fn moved_whole_calling(addr: u32, self_to: Option<u32>) -> Option<u32> {
             return None;
         }
         let mut i = d.decode();
-        if i.is_invalid() || i.flow_control() == FlowControl::IndirectBranch {
+        // An indirect jump through a register (a tail call of a method:
+        // `jmp eax`) goes where it goes from anywhere; through memory (a
+        // switch's table of the original's addresses) it doesn't move.
+        let by_register = i.flow_control() == FlowControl::IndirectBranch && i.op0_kind() == iced_x86::OpKind::Register;
+        if i.is_invalid() || (i.flow_control() == FlowControl::IndirectBranch && !by_register) {
             return None;
         }
         if let Some(to) = self_to
@@ -134,7 +138,7 @@ pub fn moved_whole_calling(addr: u32, self_to: Option<u32>) -> Option<u32> {
                 reach = t;
             }
         }
-        if matches!(i.flow_control(), FlowControl::Return | FlowControl::UnconditionalBranch) && end > reach {
+        if (matches!(i.flow_control(), FlowControl::Return | FlowControl::UnconditionalBranch) || by_register) && end > reach {
             break;
         }
     }
