@@ -35,6 +35,8 @@ pub enum Op {
     Load(u32, u32, u32, u32),
     /// `mov r8, operand`: r's low byte.
     SetLow(u32, u32, u32, u32),
+    /// `mov ah..bh, operand`: r's bits 8 to 16.
+    SetHigh(u32, u32, u32, u32),
     /// `op [s+o], r` (add 0, or 1, and 4, sub 5, xor 6).
     AluMemReg(u32, u32, u32, u32),
     /// `mov r, c` / `xor r, r`
@@ -117,6 +119,10 @@ pub enum Op {
     Push(u32, u32),
     /// `push c` (d)
     PushImm(u32, u32),
+    /// `sub esp, n` mid-way: a word of room at d (0 written), what the
+    /// original has there the stack's leavings (the check compares it
+    /// only once an op stores it).
+    Room(u32),
     /// `push operand` (d; none in 1.26a's sites yet: MSVC loads first)
     #[allow(dead_code)]
     PushVal(u32, u32, u32, u32),
@@ -449,6 +455,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             }
             Op::Load(d, k, x, y) => r[d as usize] = val(&r, k, x, y),
             Op::SetLow(d, k, x, y) => r[d as usize] = r[d as usize] & !0xFF | val(&r, k, x, y) & 0xFF,
+            Op::SetHigh(d, k, x, y) => r[d as usize] = r[d as usize] & !0xFF00 | (val(&r, k, x, y) & 0xFF) << 8,
             Op::AluMemReg(kind, s, o, v) => {
                 let at = r[s as usize].wrapping_add(o);
                 let (a, b) = (rd(at), r[v as usize]);
@@ -504,7 +511,14 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::AluB(kind, d, k, x, y) => {
                 let a = r[d as usize] & 0xFF;
                 let b = val(&r, k, x, y) & 0xFF;
-                let res = if kind == 18 { if fl.carry() { 0xFF } else { 0 } } else { alu(kind, a, b) & 0xFF };
+                // sar of a byte: its sign.
+                let res = if kind == 18 {
+                    if fl.carry() { 0xFF } else { 0 }
+                } else if kind == 12 {
+                    ((a as u8 as i8 as i32) >> (b & 31)) as u32 & 0xFF
+                } else {
+                    alu(kind, a, b) & 0xFF
+                };
                 r[d as usize] = r[d as usize] & !0xFF | res;
                 if kind == 15 {
                     fl = Flags { a: 0, b: a, res, by: By::Sub, byte: true, word: false };
@@ -727,6 +741,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             }
             Op::Push(s, d) => wr(top.wrapping_sub(d), r[s as usize]),
             Op::PushImm(c, d) => wr(top.wrapping_sub(d), c),
+            Op::Room(d) => wr(top.wrapping_sub(d), 0),
             Op::PushVal(k, x, y, d) => {
                 let v = val(&r, k, x, y);
                 wr(top.wrapping_sub(d), v)
@@ -1034,7 +1049,7 @@ fn derefs(op: Op) -> u32 {
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
-        Op::Alu(_, _, k, x, _) | Op::AluB(_, _, k, x, _) | Op::PushVal(k, x, _, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) => m(k, x),
+        Op::Alu(_, _, k, x, _) | Op::AluB(_, _, k, x, _) | Op::PushVal(k, x, _, _) | Op::Load(_, k, x, _) | Op::SetLow(_, k, x, _) | Op::SetHigh(_, k, x, _) => m(k, x),
         Op::AluMemReg(_, s, ..) => 1 << s,
         Op::Movs(..) => 1 << 6 | 1 << 7,
         Op::Stos(..) => 1 << 7,
@@ -1046,7 +1061,7 @@ fn derefs(op: Op) -> u32 {
 /// The register an op writes.
 fn writes(op: Op) -> Option<u32> {
     match op {
-        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::EspAddr(d, _) | Op::SetO(d) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
+        Op::Movzx(d, ..) | Op::ArgAddr(d, _) | Op::Scaled(d, ..) | Op::Load(d, ..) | Op::SetLow(d, ..) | Op::SetHigh(d, ..) | Op::Arg(d, _) | Op::Imm(d, _) | Op::Global(d, _) | Op::Field(d, ..) | Op::FieldB(d, ..) | Op::FieldW(d, ..) | Op::Lea(d, ..) | Op::Move(d, _) | Op::Alu(_, d, ..) | Op::SetCC(d, _) | Op::MovW(d, ..) | Op::AluW(_, d, ..) | Op::AluB(_, d, ..) | Op::EspAddr(d, _) | Op::SetO(d) | Op::Local(d, _) | Op::LoadLocal(d, _) | Op::RestoreReg(d) => Some(d),
         _ => None,
     }
 }
@@ -1077,8 +1092,29 @@ fn seen_words(ops: &[Op], i: usize) -> u32 {
             let written = |o: u32| ops.iter().any(|op| matches!(*op, Op::StoreLocal(w, _) | Op::StoreLocalImm(w, _) if w == o));
             (0..(frame / 4 - 1).min(4)).take_while(|&w| written(4 * w)).count() as u32
         }
-        _ => k,
+        _ => room_written(ops, i, k),
     }
+}
+
+/// Of a call's `k` words, those noted: from the bottom, while none is a
+/// [`Op::Room`] word no op stored since (the original's are the stack's
+/// leavings there; a constructor it's passed to builds them).
+fn room_written(ops: &[Op], i: usize, k: u32) -> u32 {
+    let Some(Op::Esp(e)) = i.checked_sub(1).map(|j| ops[j]) else { return k };
+    let frame = match ops.first() {
+        Some(&Op::Frame(f)) => f,
+        _ => 0,
+    };
+    (0..k)
+        .take_while(|&w| {
+            // Esp: the pushes' top; word w (0 the last pushed) under it.
+            let d = e.wrapping_add(4 * (k - w));
+            match ops[..i].iter().rposition(|op| matches!(*op, Op::Room(x) if x == d)) {
+                None => true,
+                Some(at) => ops[at..i].iter().any(|op| matches!(*op, Op::StoreLocal(o, _) | Op::StoreLocalImm(o, _) if o == frame.wrapping_sub(d))),
+            }
+        })
+        .count() as u32
 }
 
 fn tested(ops: &[Op], at: usize) -> bool {

@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1160 JASS natives, and Call_Chain, 57378 other functions not taken by an
+1178 JASS natives, and Call_Chain, 57528 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1347,7 +1347,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~807 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~820 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
@@ -1355,6 +1355,23 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+More of the decoder's unknown instructions (2026-12-10; a scratch
+count of where `site()` stops, the farthest of its tries: 430 functions
+on an instruction it doesn't know, most `pop` behind a callee's pops not
+known, then `mov [esp+k], esp` 86, writes of AH..BH 60, `movsx r, m16`
+42, byte shifts 42, `div`/`idiv` of memory 25): `movsx r, word [m]`
+(`FieldW` and its sign), `mov ah..bh, r8/m8/imm8` (`SetHigh`), `shl`/
+`shr`/`sar r8` (`AluB`; a byte's `sar` its sign), `div`/`idiv [m]` (the
+divisor read into register 4), and `mov [esp+k], esp` (an argument object
+built in its pushed place, its address kept in a local for the
+unwinding: `Local(4, ..)`, `StoreLocal`; a function that reads that
+local back itself is left: a pointer into stack its later calls reuse,
+to the check their leavings). A `sub esp, n` mid-way is `Room` words
+now, not pushes of 0: the original has the stack's leavings there (an
+object its constructor builds: `sub esp, 16; mov ecx, esp; call ctor`),
+so the check notes a call's words only up to the first room word no op
+stored since (`room_written`).
 
 Byte ops and rotates: done 2026-12-10 (`rol`/`ror`, `movzx`/`movsx`
 of AH..BH and of words, `movsx r, m8`, `test r/m8, r8`, `sbb r8, r8`,

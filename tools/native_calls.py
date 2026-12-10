@@ -1105,8 +1105,8 @@ def step(at, b, k, st, nargs, size):
         need(0)
         ops.append(('StoreGlobal', in_image(u32(b, k + 1)), 0))
         return go(5)
-    # movzx r, byte/word [s+o]
-    if o == 0x0F and m in (0xB6, 0xB7) and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] >> 6 != 3:
+    # movzx r, byte/word [s+o]; movsx r, word [s+o]: the word, then its sign
+    if o == 0x0F and m in (0xB6, 0xB7, 0xBF) and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] >> 6 != 3:
         r = (b[k + 2] >> 3) & 7
         (kind, x, y), ln = mem_at(k + 2)
         if kind in (4, 5, 6):
@@ -1115,6 +1115,8 @@ def step(at, b, k, st, nargs, size):
         if kind != 2:
             raise No
         ops.append(('FieldB' if m == 0xB6 else 'FieldW', r, x, y))
+        if m == 0xBF:
+            ops.append(('Movzx', r, r, 16 | 1 << 16))
         wrote(r)
         lim = st.lim
         st.lim = None
@@ -1142,6 +1144,17 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Local', m & 7, st.frame - 4 * st.depth))
         wrote(m & 7)
         return go(2)
+    # mov [esp+k], esp: a local gets the pushed words' address (an
+    # argument object built in its pushed place, `push ecx; mov [esp+k],
+    # esp; mov ecx, esp`: kept for its destructor if the call throws)
+    if o == 0x89 and m >> 6 != 3 and (m >> 3) & 7 == 4 and st.pushed and st.pushed < KEEP:
+        n0 = len(ops)
+        (kind, x, y), ln = mem_at(k + 1)
+        if kind != 4 or len(ops) != n0:
+            raise No
+        ops.append(('Local', 4, st.frame - 4 * st.depth))
+        ops.append(('StoreLocal', y, 4))
+        return go(1 + ln)
     if o in (0x89, 0x88) and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
         need(r)
@@ -1368,12 +1381,14 @@ def step(at, b, k, st, nargs, size):
             r = m & 7
             if r == 4 and sub == 5 and k != 0 and st.pushed < KEEP:
                 # sub esp, n mid-way: room for a call's arguments (a
-                # double's, a float's: `fstp [esp]` after), n/4 pushes of 0.
+                # double's, a float's: `fstp [esp]` after; an object its
+                # constructor builds there), n/4 words: Room (0 written; to
+                # the check, words not compared until the ops store them).
                 v = b[k + 2] if o == 0x83 else u32(b, k + 2)
                 if v % 4 or not 0 < v <= 0x40:
                     raise No
                 for i in range(v // 4):
-                    ops.append(('PushImm', 0, 4 * (st.depth + i + 1)))
+                    ops.append(('Room', 4 * (st.depth + i + 1)))
                 st.depth += v // 4
                 st.pushed += v // 4
                 return go(3 if o == 0x83 else 6, None)
@@ -1577,6 +1592,20 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', 19 + ((m >> 3) & 7), m & 7, 1, v, 0))
         wrote(m & 7)
         return go(ln, None)
+    # shl/shr/sar r8 (al..bl), imm (C0) or 1 (D0): AluB; cl (D2): flags
+    # not known after
+    if o in (0xC0, 0xD0, 0xD2) and m >> 6 == 3 and (m >> 3) & 7 in (4, 5, 7) and m & 7 in (0, 1, 2, 3):
+        need(m & 7)
+        kind = {4: 10, 5: 11, 7: 12}[(m >> 3) & 7]
+        if o == 0xD2:
+            need(1)
+            ops.append(('AluB', kind, m & 7, 0, 1, 0))
+            return go(2, None)
+        v, ln = (b[k + 2] & 31, 3) if o == 0xC0 else (1, 2)
+        if v == 0:
+            raise No
+        ops.append(('AluB', kind, m & 7, 1, v, 0))
+        return go(ln, 'zs')
     # shl/shr/sar r, cl (D3): flags not known after (none changed by 0)
     if o == 0xD3 and m >> 6 == 3 and (m >> 3) & 7 in (4, 5, 7) and m & 7 in REGS:
         need(m & 7)
@@ -1727,6 +1756,16 @@ def step(at, b, k, st, nargs, size):
         wrote(0)
         wrote(2)
         return go(2, None)
+    # div/idiv dword [m]: the divisor read into register 4 first
+    if o == 0xF7 and m >> 6 != 3 and (m >> 3) & 7 in (6, 7):
+        need(0)
+        need(2)
+        src, ln = operand(k + 1)
+        ops.append(('Load', 4) + src)
+        ops.append(('Div', int((m >> 3) & 7 == 7), 4))
+        wrote(0)
+        wrote(2)
+        return go(1 + ln, None)
     # cdq: EDX EAX's sign
     if o == 0x99:
         need(0)
@@ -1784,6 +1823,23 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', 18, m & 7, 0, m & 7, 0))
         wrote(m & 7)
         return go(2, 'zs')
+    # mov ah..bh, r/m8 / imm8 (B4+r): bits 8 to 16 (SetHigh; a source of
+    # al..bl, memory or a constant)
+    if (o == 0x8A and (m >> 3) & 7 in (4, 5, 6, 7)) or 0xB4 <= o <= 0xB7:
+        if o == 0x8A:
+            r = ((m >> 3) & 7) - 4
+            if m >> 6 == 3:
+                if m & 7 not in (0, 1, 2, 3):
+                    raise No
+                need(m & 7)
+                src, ln = (0, m & 7, 0), 1
+            else:
+                src, ln = operand(k + 1, byte=True)
+        else:
+            r, src, ln = o - 0xB4, (1, m, 0), 1
+        need(r)
+        ops.append(('SetHigh', r) + src)
+        return go(1 + ln)
     # mov r8, r/m8 (8A) / mov r8, imm8 (B0+r): the low byte only
     if o == 0x8A and (m >> 3) & 7 in (0, 1, 2, 3):
         r = (m >> 3) & 7
@@ -2061,6 +2117,12 @@ def site(at, nargs):
     finally:
         PUSH_LOCAL, BODY_ARGS, REG_KEEP = keep
         USE_FEWEST = False
+    # A local given the pushed words' address (`mov [esp+k], esp`): for the
+    # unwinding's code; read back by the function itself, it's a pointer
+    # into the stack its later calls reuse (to the check, their leavings).
+    kept = {o[1] for j, o in enumerate(ops) if o[0] == 'StoreLocal' and o[2] == 4 and j and ops[j - 1][0] == 'Local' and ops[j - 1][1] == 4}
+    if any(o[0] == 'LoadLocal' and o[2] in kept for o in ops):
+        raise No('a stack address read back')
     if ex[1] is None:
         if ALL:
             # Its exits all tail jumps through pointers: what it pops is
@@ -2091,7 +2153,7 @@ def words(ops, pop, at):
     n += [o[2] + 1 for o in ops if o[0] in ('Arg', 'ArgAddr')]
     n += [o[1] + 1 for o in ops if o[0] in ('StoreArg', 'StoreArgImm')]
     n += [o[3] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB', 'PushVal') and o[1] == 5]
-    n += [o[4] + 1 for o in ops if o[0] in ('Load', 'SetLow') and o[2] == 5]
+    n += [o[4] + 1 for o in ops if o[0] in ('Load', 'SetLow', 'SetHigh') and o[2] == 5]
     n += [o[6] + 1 for o in ops if o[0] in ('Cmp', 'Test', 'CmpB', 'TestB') and o[4] == 5]
     n += [o[5] + 1 for o in ops if o[0] == 'Alu' and o[3] == 5]
     n += [o[2] // 4 if o[2] and o[2] != TAIL_ONLY else 8 for o in ops if o[0] == 'Tail']
