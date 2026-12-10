@@ -936,6 +936,10 @@ def step(at, b, k, st, nargs, size):
             dd, ln = (s8(b, j + 1), 2) if md == 1 else (s32(b, j + 1), 5)
             if dd >= 8 and dd % 4 == 0 and (dd - 8) // 4 < nargs:
                 return (5, 0, (dd - 8) // 4), ln
+            # [ebp-d] of EBP's frame (not aligned): a local, the locals'
+            # top right under EBP's word.
+            if st.fp == 4 and -st.frame <= dd < 0:
+                return (4, 0, st.frame + dd), ln
             raise No('[ebp+d]')
         if md == 0 and rm == 5:
             g = u32(b, j + 1)
@@ -989,14 +993,19 @@ def step(at, b, k, st, nargs, size):
         if ix == 4 and base == rg and not (md == 0 and base == 5) and not any(b[j:j + dl]):
             return go(j + dl - k)
     # An aligned frame: push ebp; mov ebp, esp; and esp, -A; sub esp, N.
-    if k == 0 and b[0:3] == b'\x55\x8B\xEC' and b[3:5] == b'\x83\xE4' and b[5] in (0xF8, 0xF0):
-        a = 256 - b[5]
-        if b[6:8] == b'\x83\xEC':
-            v, ln = b[8], 9
-        elif b[6:8] == b'\x81\xEC':
-            v, ln = u32(b, 8), 12
+    # Without the `and`: EBP's frame, A 4 (the locals right under EBP's
+    # word, [ebp-d] theirs).
+    if k == 0 and b[0:3] == b'\x55\x8B\xEC':
+        if b[3:5] == b'\x83\xE4' and b[5] in (0xF8, 0xF0):
+            a, j = 256 - b[5], 6
         else:
-            v, ln = 0, 6
+            a, j = 4, 3
+        if b[j:j + 2] == b'\x83\xEC':
+            v, ln = b[j + 2], j + 3
+        elif b[j:j + 2] == b'\x81\xEC':
+            v, ln = u32(b, j + 2), j + 6
+        else:
+            v, ln = 0, j
         if v % 4 or not 0 <= v < 0x1000:
             raise No
         st.fp = a
@@ -1284,6 +1293,57 @@ def step(at, b, k, st, nargs, size):
             need(0)
             ops.append(('CmpW', 0, 0, 0, 1, struct.unpack_from('<H', b, k + 2)[0], 0))
             return go(4, 'cmp')
+        # add/or/and/sub/xor r/m16, r16: a register's AluW, memory's
+        # AluMemWR
+        ALU16M = {0x01: 0, 0x09: 1, 0x21: 4, 0x29: 5, 0x31: 6}
+        if o2 in ALU16M and rg in REGS:
+            need(rg)
+            if m2 >> 6 == 3:
+                d = m2 & 7
+                if d not in REGS:
+                    raise No
+                need(d)
+                ops.append(('AluW', ALU16M[o2], d, 0, rg, 0))
+                wrote(d)
+                return go(3, alu_flags(ALU16M[o2]))
+            (kk, x, y), ln = w16(k + 2, True)
+            ops.append(('AluMemWR', ALU16M[o2], x, y, rg))
+            return go(2 + ln, alu_flags(ALU16M[o2]))
+        # add/or/and/sub/xor ax, imm16
+        SHORT16 = {0x05: 0, 0x0D: 1, 0x25: 4, 0x2D: 5, 0x35: 6}
+        if o2 in SHORT16:
+            need(0)
+            ops.append(('AluW', SHORT16[o2], 0, 1, struct.unpack_from('<H', b, k + 2)[0], 0))
+            wrote(0)
+            return go(4, alu_flags(SHORT16[o2]))
+        # neg/not r16: flags not known after
+        if o2 == 0xF7 and m2 >> 6 == 3 and rg in (2, 3) and m2 & 7 in REGS:
+            need(m2 & 7)
+            ops.append(('AluW', 15 if rg == 3 else 16, m2 & 7, 1, 0, 0))
+            wrote(m2 & 7)
+            return go(3, None)
+        # movzx r16, r8 / m8: the byte into register 4, then the word
+        if o2 == 0x0F and m2 == 0xB6 and (b[k + 3] >> 3) & 7 in REGS:
+            m3 = b[k + 3]
+            d = (m3 >> 3) & 7
+            need(d)
+            if m3 >> 6 == 3:
+                s = m3 & 7
+                need(s & 3)
+                ops.append(('Movzx', 4, s & 3, 8 if s < 4 else 8 | 8 << 8))
+                ln = 1
+            else:
+                src, ln = operand(k + 3, True)
+                ops.append(('FieldB', 4, src[1], src[2]))
+            ops.append(('MovW', d, 0, 4, 0))
+            wrote(d)
+            return go(3 + ln)
+        # mov ax, word [g]
+        if o2 == 0xA1:
+            need(0)
+            ops.append(('Imm', 4, in_image(u32(b, k + 2))))
+            ops.append(('MovW', 0, 2, 4, 0))
+            return go(6)
         raise No
     # mov r/m, imm
     if o in (0xC7, 0xC6) and (m >> 3) & 7 == 0 and m >> 6 != 3:

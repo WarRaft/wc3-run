@@ -566,7 +566,14 @@ leaf!(check_fourcc_text_trim, 0x6F4C_3F80, 0x5EED_2018, Conv::Fast, 2, |rng, bas
 leaf!(check_current, 0x6F3D_F380, 0x5EED_2019, Conv::This, 0, |rng, base| {
     wr(base + 4, rng.next() % 0x20);
     wr(base + 8, base + 0x100);
-    wr(base + 0x10, if rng.next() % 8 == 0 { rng.next() } else { rng.next() % 0x24 });
+    // Words that aren't pointers into the check's pages (moved back when
+    // compared: where those are differs run to run).
+    for i in 0..0x24 {
+        let v = rng.next();
+        wr(base + 0x100 + 4 * i, super::stpl::away(v, base));
+    }
+    let v = if rng.next() % 8 == 0 { rng.next() } else { rng.next() % 0x24 };
+    wr(base + 0x10, super::stpl::away(v, base));
     [0, 0, 0]
 }, |b, _| current(b));
 leaf!(check_list_init, 0x6F61_7300, 0x5EED_201A, Conv::This, 0, |_, _| [0, 0, 0], |b, _| list_init(b).0);

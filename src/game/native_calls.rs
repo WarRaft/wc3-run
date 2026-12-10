@@ -101,6 +101,8 @@ pub enum Op {
     AluMemW(u32, u32, u32, u32),
     /// `op byte [s+o], r8` (al..bl).
     AluMemBR(u32, u32, u32, u32),
+    /// `op word [s+o], r16`.
+    AluMemWR(u32, u32, u32, u32),
     /// `cmp a, b` (two operands)
     Cmp(u32, u32, u32, u32, u32, u32),
     /// `cmp byte a, b`
@@ -562,6 +564,13 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 let res = alu(kind, a, b) & 0xFF;
                 wr8(at, res);
                 fl = Flags { a, b, res, by: by(kind), byte: true, word: false };
+            }
+            Op::AluMemWR(kind, s, o, v) => {
+                let at = r[s as usize].wrapping_add(o);
+                let (a, b) = (rd16(at), r[v as usize] & 0xFFFF);
+                let res = alu(kind, a, b) & 0xFFFF;
+                wr16(at, res);
+                fl = Flags { a, b, res, by: by(kind), byte: false, word: true };
             }
             Op::AluMemW(kind, s, o, c) => {
                 let at = r[s as usize].wrapping_add(o);
@@ -1063,7 +1072,7 @@ const LEN: u32 = 0x2_0000;
 fn derefs(op: Op) -> u32 {
     let m = |k: u32, x: u32| if k == 2 || k == 3 { 1 << x } else { 0 };
     match op {
-        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::AluMemB(_, s, ..) | Op::AluMemW(_, s, ..) | Op::AluMemBR(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
+        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::AluMemB(_, s, ..) | Op::AluMemW(_, s, ..) | Op::AluMemBR(_, s, ..) | Op::AluMemWR(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,
