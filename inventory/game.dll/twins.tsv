@@ -226,8 +226,8 @@
 6f81c476	23	14	runtime-tree	0	Unwind_Funclet
 6f798a70	3	107	runtime-tree	3	Call_Chain
 6f288f80	10	32	tree	0	Call_Chain
-6f641eb0	2	158	pure-leaf	1	
-6f641f50	2	158	pure-leaf	2	
+6f641eb0	2	158	pure-leaf	1	Call_Chain
+6f641f50	2	158	pure-leaf	2	Call_Chain
 6f499cf0	3	105	runtime-tree	3	Call_Chain
 6f6d8df0	2	157	tree	4	Call_Chain
 6f498e80	4	78	pure-leaf	4	Call_Chain
@@ -288,7 +288,7 @@
 6f7e9430	6	39	runtime-tree	0	Unwind@6f7e9430,Unwind@6f7e9510,Unwind@6f81b240,Unwind@6f8315b8
 6f081df0	2	116	tree	0	Call_Chain
 6f46c630	4	58	runtime-tree	4	Call_Chain
-6f641e30	2	116	pure-leaf	2	
+6f641e30	2	116	pure-leaf	2	Call_Chain
 6f68be60	2	116	runtime-tree	3	Call_Chain
 6f001c70	2	114	runtime-tree	2	Call_Chain
 6f4f97e0	3	76	runtime-tree	8	Call_Chain

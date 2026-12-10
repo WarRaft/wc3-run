@@ -1331,14 +1331,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9353 | 149 |
-| `leaf` | 1435 | 1409 | 26 |
-| `pure-tree` | 5121 | 4942 | 179 |
-| `tree` | 1591 | 1502 | 89 |
-| `runtime-tree` | 9850 | 9611 | 239 |
-| `open` | 44748 | 42622 | 2126 |
-| all | 72247 | 69439 | 2808 |
-| JASS natives (`natives.tsv`) | 1291 | 1241 | 50 |
+| `pure-leaf` | 9502 | 9374 | 128 |
+| `leaf` | 1435 | 1410 | 25 |
+| `pure-tree` | 5121 | 4955 | 166 |
+| `tree` | 1591 | 1506 | 85 |
+| `runtime-tree` | 9850 | 9615 | 235 |
+| `open` | 44748 | 42714 | 2034 |
+| all | 72247 | 69574 | 2673 |
+| JASS natives (`natives.tsv`) | 1291 | 1258 | 33 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
