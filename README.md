@@ -1782,18 +1782,17 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
 
 ## Saving and loading
 
-Saving and loading a game is checked against the game under Wine
-(`tests/maps/saveload.sh`): the map `tests/maps/saveload` saves itself and
+Saving and loading a game is checked against the game on Windows (the
+VM of `tests/windows`, when `ssh wc3vm` answers; `tests/maps/saveload.sh`): the map `tests/maps/saveload` saves itself and
 writes its state at 3 s (globals, a hashtable, an array, a unit walking, a
 timer, a thread asleep across the save, the generator's next numbers,
 Player 2's AI counting into its gold: `map/wc3run-saveload.ai`, the map
 melee in `war3map.w3i` so a computer gets an AI);
 its save loaded (in wc3-run by `-loadfile Save\\Profile1\\X.w3z`, below;
-under Wine from the menu: Single Player, Load Saved Game, Load Game, the
-keys S, L, L sent by `tests/wine/keys.exe`, built with Game.dll's
-compiler), the same 3 s write it again. Game.dll's own functions,
-ours, our JASS VM (`WC3RUN_JASS=1`) and Wine's game give the same files. What the game itself does (Wine
-too): the random numbers after a load are a new seed's, a run's not the
+on Windows from the menu: Single Player, Load Saved Game, Load Game, the
+keys S, L, L sent by `tests/windows/keys.sh`), the same 3 s write it again. Game.dll's own functions,
+ours, our JASS VM (`WC3RUN_JASS=1`) and the game on Windows give the same
+files (2026-12-10). What the game itself does (on Windows too): the random numbers after a load are a new seed's, a run's not the
 next's; a walking unit is a ten-thousandth off where it was; `LoadGame` from
 a map started by `-loadfile`, and `-loadfile` of a save, don't load.
 

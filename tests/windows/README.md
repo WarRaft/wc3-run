@@ -18,7 +18,7 @@ A program run over SSH has no desktop: the game, the keys and the screen
 shots run in the user's session as a scheduled task (`schtasks /create
 ... /it`, then `/run`), the user logged in.
 
-- `run.cmd <file>`: the game in a window, `-loadfile <file>` (a map, a
+- `run.cmd [file]`: the game in a window, `-loadfile <file>` (a map, a
   `.wgc`, a replay).
 - `keys.sh <delay ms> <key>...`: keys to the game's window
   (`tests/wine/keys.exe`, copied to `C:\Games`).
