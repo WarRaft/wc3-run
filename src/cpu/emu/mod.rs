@@ -354,11 +354,20 @@ impl Cpu for Emu {
 /// read as data, and what the function wrote into it too.
 static TRAP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 static TRAP_TO: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// Where the last jump `trap` sent on went (the method's own address).
+static TRAPPED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// Jumps to `at..at + len` go to `to` (0, 0, 0: none).
+/// Jumps to `at..at + len`, and to the first 64 KB (nothing is mapped
+/// there: a method's pointer 0 or a small number), go to `to` (0, 0, 0:
+/// none).
 pub fn trap(at: u32, len: u32, to: u32) {
     TRAP_TO.store(to, std::sync::atomic::Ordering::Relaxed);
     TRAP.store(at as u64 | (len as u64) << 32, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Where the last jump [`trap`] sent on went.
+pub fn trapped() -> u32 {
+    TRAPPED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 fn run() {
@@ -371,7 +380,8 @@ fn run() {
             return;
         }
         let trap = TRAP.load(std::sync::atomic::Ordering::Relaxed);
-        if trap != 0 && eip.wrapping_sub(trap as u32) < (trap >> 32) as u32 {
+        if trap != 0 && (eip.wrapping_sub(trap as u32) < (trap >> 32) as u32 || eip < 0x1_0000) {
+            TRAPPED.store(eip, std::sync::atomic::Ordering::Relaxed);
             s.eip = TRAP_TO.load(std::sync::atomic::Ordering::Relaxed);
             continue;
         }

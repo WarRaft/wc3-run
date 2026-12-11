@@ -43,7 +43,7 @@ Position.cpp	6f4741a0	6f474720	12	1472	911	0	0	0	6	0	6	12
 Jass.cpp	6f453c00	6f455760	38	6217	895	0	0	0	0	5	33	33
 CWidget.cpp	6f2ac810	6f2aed50	49	8548	845	0	0	0	0	11	38	45
 CSimpleRender.cpp	6f60c850	6f60de30	42	4674	825	7	0	1	0	5	29	39
-CGxDeviceD3d/CGxD3dPrim.cpp	6f5303b0	6f530cc0	15	2485	807	0	3	2	0	1	9	10
+CGxDeviceD3d/CGxD3dPrim.cpp	6f5303b0	6f530cc0	15	2485	807	0	3	2	0	1	9	11
 War3/Source/Glue/NetGlue.cpp	6f5c24e0	6f5c36d0	33	4461	702	0	0	2	0	7	24	31
 CEditBox.cpp	6f613a80	6f6164e0	60	11286	664	5	0	3	0	2	50	58
 War3/Source/UI/CSoundManagerI.cpp	6f30aba0	6f330440	19	2475	654	1	0	1	0	6	11	13
@@ -53,7 +53,7 @@ War3/Source/UI/CPreselectUI.cpp	6f378c80	6f37b7c0	47	10394	498	0	0	0	0	8	39	44
 CTextArea.cpp	6f61d640	6f61e400	25	3667	472	2	0	0	1	4	18	24
 W32/OsLock.cpp	6f6d8c30	6f6d90f0	10	1299	402	0	0	0	3	0	7	8
 GfxSingletonManager.cpp	6f4e4460	6f4e4870	6	997	394	0	0	0	0	3	3	5
-SetupFrame.cpp	6f5cc3b0	6f5cf790	30	9296	393	2	0	0	0	4	24	27
+SetupFrame.cpp	6f5cc3b0	6f5cf790	30	9296	393	2	0	0	0	4	24	29
 War3/Source/Game/JassWar3.cpp	6f3bbaa0	6f3cc2f0	791	59748	383	17	0	0	0	4	770	783
 War3/Source/WorldEdit/CTerrainUberSplats.cpp	6f74e920	6f76fc80	3	565	335	0	0	0	0	2	1	2
 Status.cpp	6f4c3a00	6f4c3db0	6	740	334	0	0	0	0	4	2	6
@@ -63,7 +63,7 @@ CDataStoreChunked.cpp	6f4c7a10	6f4c7c20	8	761	262	3	0	0	0	1	4	6
 war3/source/unit/CUnit_Enum.cpp	6f28c830	6f28c940	3	411	243	0	0	0	0	2	1	3
 CGxDeviceOpenGL/CGxOglPrim.cpp	6f5340c0	6f5340c0	1	232	232	0	0	0	0	1	0	1
 CDataAllocator.cpp	6f4c1a60	6f4c1ab0	2	231	231	0	0	0	0	2	0	2
-CMultiBoard.cpp	6f3874e0	6f389fe0	77	9331	224	2	0	3	0	1	71	74
+CMultiBoard.cpp	6f3874e0	6f389fe0	77	9331	224	2	0	3	0	1	71	75
 GxuLight.cpp	6f7b5160	6f7b5160	1	221	221	0	0	0	0	1	0	0
 WardenClient.cpp	6f6ee200	6f6ee540	11	833	218	0	0	0	0	4	7	10
 Param.cpp	6f7e4e80	6f7e4ff0	4	967	209	1	0	0	0	2	1	2

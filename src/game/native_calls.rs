@@ -787,9 +787,10 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
-                // A method not the object's (nowhere in it): the game's code
-                // on the check's inputs (the original's too): not run.
-                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && !(low()..code()).contains(&f) {
+                // A method not the object's (nowhere in it, nor in the first
+                // 64 KB, which go to its stand-in too): the game's code on
+                // the check's inputs (the original's too): not run.
+                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && !(low()..code()).contains(&f) && f >= 0x1_0000 {
                     fault(6);
                 }
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
@@ -1274,7 +1275,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // popping none.
                 let (pop, n) = METHODS.with_borrow(|m| m.get(k).copied()).unwrap_or((0, 0));
                 unsafe { mem::write_u32(slots + 4, pop) };
-                let mut v = vec![code(), c.ecx, c.edx, c.ebx, c.esi, c.edi];
+                // The method's own address (its vtable's word), not the stub's.
+                let mut v = vec![crate::cpu::emu::trapped(), c.ecx, c.edx, c.ebx, c.esi, c.edi];
                 v.extend((0..n).map(|i| c.arg(i)));
                 SEEN.with(|s| s.borrow_mut().push(v));
                 answer() as u64 | (c.edx as u64) << 32
