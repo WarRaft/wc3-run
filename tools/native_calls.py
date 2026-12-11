@@ -391,6 +391,19 @@ def switch_in(x, t, e):
     return bool(tb) and len(tb) == 4 and t <= u32(tb, 0) < e
 
 
+def rets_in(f):
+    """Whether F's exits are `ret`s alone (no tail jump out)."""
+    e = f + extent(f)
+    for a in ends[bisect.bisect_left(ends, f):bisect.bisect_left(ends, e)]:
+        x = lines[a]
+        if x.startswith('ret') or switch_in(x, f, e):
+            continue
+        m = re.match(r'jmp\s+0x([0-9a-f]+)', x)
+        if not m or not f <= int(m.group(1), 16) < e:
+            return False
+    return True
+
+
 def pops(t, depth=0):
     """What T pops: its every `ret`'s (within its size), the same; with
     none, the functions its `jmp`s out of it go to (all the same); None
@@ -402,6 +415,33 @@ def pops(t, depth=0):
     if c and c[:2] == b'\xFF\x25':
         return import_pops(u32(c, 2))
     r = fn.get(t)
+    if r is None and depth <= 8:
+        # Inside a function (a tail jump into another's shared end, code
+        # the inventory made no function of): its every `ret` the same,
+        # what any way from here pops.
+        k = bisect.bisect_right(STARTS, t) - 1
+        f = STARTS[k] if k >= 0 else None
+        if f is not None and f in fn and f < t < f + extent(f):
+            p = pops(f, depth + 1)
+            return p if p is not None and rets_in(f) else None
+    if r is None and depth <= 8:
+        # A function the inventory hasn't (after `int3` padding: a tail
+        # jump's `ret` alone): its `ret`s on to the next padding.
+        x = bisect.bisect_left(order, t)
+        if 0 < x < len(order) and order[x] == t and lines[order[x - 1]].startswith('int3'):
+            found = set()
+            while x < len(order) and not lines[order[x]].startswith('int3') and order[x] < t + 0x400:
+                y = lines[order[x]]
+                if y.startswith('ret'):
+                    m = re.search(r'\$0x([0-9a-f]+)', y)
+                    found.add(int(m.group(1), 16) if m else 0)
+                elif y.startswith('j'):
+                    # A jump (a jcc too) out of it: not known.
+                    m = re.match(r'j\w+\s+0x([0-9a-f]+)', y)
+                    if not m or not t <= int(m.group(1), 16) < t + 0x400:
+                        return None
+                x += 1
+            return found.pop() if len(found) == 1 else None
     if r is None or depth > 8:
         return None
     found = set()
@@ -599,6 +639,8 @@ def decode(at, nargs, size):
 KEEP = 0x100
 # Ops writing only their first operand, a register (not the flags).
 LOADS = ('Move', 'LoadLocal', 'Arg', 'Field', 'FieldB', 'FieldW', 'Imm', 'Global', 'Lea', 'Local', 'ArgAddr', 'Movzx')
+# The x87's ops that change neither EFLAGS nor a general register.
+X87_QUIET = ('FLd', 'FILd', 'FLdSt', 'FConst', 'FArith', 'FArithSt', 'FSt', 'FISt', 'FStSt', 'FCom', 'FComSt', 'FXch', 'FChs', 'FLdcw', 'FStcw')
 STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm', 'StoreW', 'StoreWImm')
 PUSH_LOCAL = False
 BODY_ARGS = False
@@ -859,11 +901,11 @@ def step(at, b, k, st, nargs, size):
     def go(ln, flags='keep'):
         if flags != 'keep':
             st.flags = flags
-        elif st.lim and st.lim[3] == k and ((ops and all(o[0] in STORES or (o[0] in LOADS and o[1] != st.lim[1]) for o in ops)) or (not ops and 0x50 <= b[k] <= 0x57)):
-            # A store or a load of another register between the bound and
-            # its use (`cmp eax, n; mov esi, ecx; ja`), or a kept
-            # register's push: the bound's register and the flags not
-            # changed.
+        elif st.lim and st.lim[3] == k and ((ops and all(o[0] in STORES or o[0] in X87_QUIET or (o[0] in LOADS + ('SetLow', 'SetHigh') and o[1] != st.lim[1]) for o in ops)) or (not ops and 0x50 <= b[k] <= 0x57)):
+            # A store, a load of another register (a byte's too) or an
+            # x87 op between the bound and its use (`cmp eax, n; mov esi,
+            # ecx; mov cl, -1; fild [m]; ja`), or a kept register's push:
+            # the bound's register and the flags not changed.
             st.lim = st.lim[:3] + (k + ln,)
         return ops, [(k + ln, st)], ln, None
 

@@ -1,5 +1,5 @@
 # file	first	last	functions	bytes	closed_bytes	pure-leaf	leaf	pure-tree	tree	runtime-tree	open	replaced_or_matched
-GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	215
+GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	217
 CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	406
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	206
 Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	151
@@ -230,7 +230,7 @@ War3/Source/UI/CProgressIndicator.cpp	6f320310	6f320310	1	373	0	0	0	0	0	0	1	1
 War3/Source/UI/CReplayPanel.cpp	6f363cc0	6f363cc0	1	1285	0	0	0	0	0	0	1	1
 War3/Source/UI/CResourceBar.cpp	6f34a290	6f34a410	3	1488	0	0	0	0	0	0	3	3
 War3/Source/UI/CSkinManager.cpp	6f309840	6f32f220	2	266	0	0	0	0	0	0	2	2
-War3/Source/UI/CStatBar.cpp	6f359cc0	6f359cc0	1	938	0	0	0	0	0	0	1	0
+War3/Source/UI/CStatBar.cpp	6f359cc0	6f359cc0	1	938	0	0	0	0	0	0	1	1
 War3/Source/UI/CTimeOfDayIndicator.cpp	6f36beb0	6f36beb0	1	443	0	0	0	0	0	0	1	1
 War3/Source/UI/CToolTipWar3.cpp	6f365a80	6f365fa0	2	1680	0	0	0	0	0	0	2	2
 War3/Source/UI/CUnitTip.cpp	6f35b380	6f35b380	1	912	0	0	0	0	0	0	1	0
