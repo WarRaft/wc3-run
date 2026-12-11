@@ -1614,10 +1614,13 @@ speed above 100% makes a replay that doesn't play back (in the game's
 own code too): recorded at 1.
 
 **What a map asks, and features** (`src/game/features.rs`): the map's
-own file `war3map.bni`, which wc3-rs's build writes from the project's
-`wc3.bni` (`[jass] vm=1|0`, its build's `vm`; `[graphics]`: `shadows=1|0`,
-`shadow_strength` 0.2 to 0.8, the sun's shadows of "Rendering" as the
-map allows them, `WC3RUN_SHADOW_STRENGTH` over it), read as the game reads
+own file `war3map.bni`, technical only: what every player must run the
+map with alike or they desync (user, 2026-12-11). wc3-rs's build writes
+it from the project's `wc3.bni` (`[jass] vm=1|0`, its build's `vm`). The
+drawing (shadows, their strength, reflections, SSAO, contact shadows) is
+the player's (`WC3RUN_*`, the launcher's); a map's say in it will be
+natives (shadows off with the camera in a building ...), over the
+player's, reset as a map opens (`MapGraphics`). It's read as the game reads
 its `.txt` tables (`bni_rs::game`: the one reading, checked against
 Game.dll's own parser by `wc3-run ini`, below), with storm-rs, when the
 game opens the map's file (our CreateFileA, a `.w3x`/`.w3m` read:
@@ -1634,9 +1637,9 @@ game without the feature does nothing (0, null). A map declares one in
 its script (`native WC3RunVersion takes nothing returns integer`); on an
 original client its script doesn't load (no such native). Features now:
 `wc3run` (`WC3RunVersion`: 1), `replacements` (every faithful replacement
-on). Tested by `tests/maps/features` (`features.sh`). A map that turns
-the shadows off gets back the game's of buildings and trees (`.shd`), not
-the units' round ones (an option read at the start).
+on). Tested by `tests/maps/features` (`features.sh`). Our shadows off
+for a map (its say, later) give back the game's of buildings and trees
+(`.shd`), not the units' round ones (an option read at the start).
 
 **The game's reading of `.txt` tables** (`wc3-run ini <game> <file>
 [section:key ...]`): Game.dll alone, a table made (+0x4d18d0), the file
@@ -2049,8 +2052,8 @@ textures, lights).
   rest). Each stage's entries are known by their places in the lists
   (what it added), the flush's two loops probed for the entry they draw.
   Outside the stages: the interface, the portrait.
-- **Ambient occlusion** (done; `WC3RUN_SSAO=0` or the map's `[graphics]
-  ssao=0` off; `WC3RUN_SSAO_RADIUS`, 96 world units, and
+- **Ambient occlusion** (done; `WC3RUN_SSAO=0` or the map's say
+  off; `WC3RUN_SSAO_RADIUS`, 96 world units, and
   `WC3RUN_SSAO_STRENGTH`, 3, to try others). The sky's light (all but
   the sun's: the colour the shadows already have without it, `dn`)
   taken from where the world's things close a place in: the ground, the
@@ -2104,9 +2107,8 @@ textures, lights).
   wide, so the inside stays solid and the edge covers 0 to 4 samples.
   No pass of its own; the pipeline key has it (`a2c`, `u.ex.x & 16`).
 - **Contact shadows** (done; with our shadows; `WC3RUN_CONTACT=0` or the
-  map's `[graphics] contact_shadows=0` off; how far they look,
-  `contact_shadow_length=`, 8 to 64 world units, 32 by default,
-  `WC3RUN_CONTACT_LENGTH` to try): the sun's light (what the shadow map
+  map's say off; how far they look, 8 to 64 world units, 32 by
+  default, `WC3RUN_CONTACT_LENGTH`): the sun's light (what the shadow map
   left) taken where a short way towards the sun is closed: a unit's feet,
   the grass, the stones' bases, what the shadow map is too coarse for. In
   the occlusion's blur pass (half the picture: its green): from the place
@@ -2120,7 +2122,7 @@ textures, lights).
   trees' leaves are many layers). About 0.9 ms a frame at Retina; little
   at night (the moon's light is little of it), most around a day's units.
 - **Reflections on the game's water** (done; `WC3RUN_REFLECTIONS=0` or
-  the map's `[graphics] reflections=0` turn them off). The game's water
+  the map's say turn them off). The game's water
   (1.26a; `WC3RUN_DRAWDUMP=<frame>` names each draw's place): a run of
   draws of one 128x128 texture (`Water00` to `44`), FVF 0x152, blended
   (its alpha over what's there), no depth written, the water stage's

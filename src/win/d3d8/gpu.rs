@@ -86,9 +86,9 @@ pub fn shadows_on() -> bool {
     *ON.get_or_init(|| on() && std::env::var("WC3RUN_SHADOWS").map(|v| v != "0").unwrap_or(true))
 }
 
-/// What a map's `[graphics]` says (`war3map.bni`, `crate::game::features`);
-/// `None`: not said (wc3-run's own). Numbers within the limits wc3.bni's
-/// `[graphics]` checks.
+/// The map's say in the drawing, over the player's: its natives' (later:
+/// shadows off with the camera in a building ...), reset as a map opens
+/// (`crate::game::features`); `None`: not said (the player's).
 #[derive(Debug, Default, Clone, Copy, PartialEq)]
 pub struct MapGraphics {
     pub shadows: Option<bool>,
@@ -129,15 +129,15 @@ fn env_on(key: &str) -> bool {
 }
 
 /// Reflections on the game's water, now (`WC3RUN_REFLECTIONS=0` or the
-/// map's `[graphics] reflections=0`: none): the draws of the game's water
+/// map's say: none): the draws of the game's water
 /// stage (`game::stages`) mirror what's around.
 pub fn water_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
     on() && *ON.get_or_init(|| env_on("WC3RUN_REFLECTIONS")) && MAP_REFLECTIONS.load(Ordering::Relaxed) != 0
 }
 
-/// Ambient occlusion, now (`WC3RUN_SSAO=0` or the map's `[graphics]
-/// ssao=0`: none): the light from the sky taken from where the world's
+/// Ambient occlusion, now (`WC3RUN_SSAO=0` or the map's say:
+/// none): the light from the sky taken from where the world's
 /// things close it in (corners, under trees, around feet).
 pub fn ssao_on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
@@ -154,7 +154,7 @@ fn ssao_params() -> (f32, f32) {
 }
 
 /// Contact shadows, now (with our shadows; `WC3RUN_CONTACT=0` or the
-/// map's `[graphics] contact_shadows=0`: none): the sun's light taken
+/// map's say: none): the sun's light taken
 /// where a short way towards it is closed (feet, grass, the stones'
 /// bases: what the shadow map is too coarse for).
 pub fn contact_on() -> bool {
@@ -192,7 +192,7 @@ pub fn shadows_fall() -> Option<[f32; 3]> {
 }
 
 /// How much of the sun a shadow takes (0 to 1): `WC3RUN_SHADOW_STRENGTH`,
-/// else the map's (`[graphics] shadow_strength`), else 0.5 (the ground in
+/// else the map's say, else 0.5 (the ground in
 /// a shadow about 60% as bright as in the sun, as the game's own shadows
 /// make it; all of it, 1, makes them near black, the game's ambient light
 /// being weak).

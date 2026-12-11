@@ -1,16 +1,14 @@
 //! Features (what a game has beyond the original's behaviour): ours to
 //! test, asked by `WC3RUN_FEATURES` (names, comma-separated: `wc3run,
-//! replacements`), never by a map. What a map asks of wc3-run, its
-//! drawing and its VM, per game, from its map.
+//! replacements`), never by a map. What a map must be run with by every
+//! player alike, technical only (its VM), per game, from its map; its
+//! drawing is the player's (a map's say in it: natives, later).
 //!
 //! A map asks in a file of its own, `war3map.bni` (wc3-rs's build writes it
 //! from the project's `wc3.bni`), read as the game reads its `.txt` tables
 //! (`bni_rs::game`, the same reading as Game.dll's): `[jass]`, `vm=1|0`
 //! (its build's `vm`: its JASS run by our VM,
-//! `src/jass`, its program `war3map.jvm`); `[graphics]`, `shadows=1|0`,
-//! `shadow_strength=` (0.2 to 0.8), `reflections=1|0` (on its water),
-//! `ssao=1|0` (ambient occlusion), `contact_shadows=1|0` and
-//! `contact_shadow_length=` (8 to 64).
+//! `src/jass`, its program `war3map.jvm`).
 //! It's read when the game opens the map's file (our CreateFileA: a
 //! `.w3x`, `.w3m`): the last opened is the game's (the
 //! menus open maps to show them, and run no script; a game opens its map
@@ -68,12 +66,11 @@ const REGISTER_COMMON: u32 = 0x6F3D_4020;
 /// name, the stack its signature; pops 4).
 const REGISTER_NATIVE: u32 = 0x6F45_5110;
 
-/// What a map's `war3map.bni` says: its graphics, whether our VM runs
-/// its JASS (`[jass] vm=1`); and its program for our VM (`war3map.jvm`,
+/// What a map's `war3map.bni` says: whether our VM runs its JASS
+/// (`[jass] vm=1`); and its program for our VM (`war3map.jvm`,
 /// wc3-build's of the map's code).
 #[derive(Debug, Default, PartialEq)]
 pub struct Asked {
-    pub graphics: crate::win::d3d8::MapGraphics,
     pub vm: bool,
     pub program: Option<std::sync::Arc<Vec<u8>>>,
 }
@@ -81,24 +78,8 @@ pub struct Asked {
 /// A map's `war3map.bni` read (as the game reads its tables).
 pub fn parse(text: &[u8]) -> Asked {
     let t = bni_rs::game::read(text);
-    let number = |key: &str| t.get("graphics", key, 0).and_then(|v| v.parse::<f32>().ok());
-    let flag = |key: &str| {
-        t.get("graphics", key, 0).and_then(|v| match v {
-            "1" => Some(true),
-            "0" => Some(false),
-            _ => None,
-        })
-    };
-    let graphics = crate::win::d3d8::MapGraphics {
-        shadows: flag("shadows"),
-        shadow_strength: number("shadow_strength"),
-        reflections: flag("reflections"),
-        ssao: flag("ssao"),
-        contact_shadows: flag("contact_shadows"),
-        contact_shadow_length: number("contact_shadow_length"),
-    };
     // Our VM unless the map says `vm=0`.
-    Asked { graphics, vm: flag_of(&t, "jass", "vm") != Some(false), program: None }
+    Asked { vm: flag_of(&t, "jass", "vm") != Some(false), program: None }
 }
 
 fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
@@ -158,26 +139,21 @@ fn asked_features() -> Vec<String> {
     std::env::var("WC3RUN_FEATURES").unwrap_or_default().split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect()
 }
 
-/// A map's file opened (kernel32's CreateFileA): its graphics and VM the
-/// game's, and the features asked (`WC3RUN_FEATURES`).
+/// A map's file opened (kernel32's CreateFileA): its VM the game's, the
+/// map's say in the drawing reset, and the features asked (`WC3RUN_FEATURES`).
 pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
-    let Asked { graphics, vm, program } = map_asks(path);
+    let Asked { vm, program } = map_asks(path);
     let asked = asked_features();
     if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) {
         log::info!("{}: {}", path.display(), if !vm { "the game's VM (vm=0)" } else if program.is_some() { "jass-vm (its war3map.jvm)" } else { "jass-vm" });
     }
     *PROGRAM.lock().unwrap() = program;
     log::debug!("features: {} read in {:?}", path.display(), t.elapsed());
-    crate::win::d3d8::set_map_graphics(&graphics);
-    static GRAPHICS: std::sync::Mutex<Option<crate::win::d3d8::MapGraphics>> = std::sync::Mutex::new(None);
-    let mut g = GRAPHICS.lock().unwrap();
-    if *g != Some(graphics) {
-        *g = Some(graphics);
-        log::info!("{}: its graphics: {graphics:?}", path.display());
-    }
-    drop(g);
+    // The drawing is the player's; what a map turned off (natives, later)
+    // not carried into the next.
+    crate::win::d3d8::set_map_graphics(&crate::win::d3d8::MapGraphics::default());
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
