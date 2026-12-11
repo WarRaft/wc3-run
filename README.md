@@ -1774,8 +1774,17 @@ every map with common.j's): Reforged's API (`BlzGetOriginFrame`,
 (from 23 on: the time of day, the info, command, resource and upper
 button bars, the peon bar; where the two give a number different
 meanings, Reforged's), on Game.dll's own frame functions (CLayoutFrame's
-at +0x606770 ..., a CFrame's layout at +0xB4). A map declares what it uses
-(types, natives, constants), as for `WC3RunVersion`.
+at +0x606770 ..., a CFrame's layout at +0xB4).
+- **`jvm.j`, the one list of what jvm gives** (types, natives,
+  constants: the frames', `BlzEnableCursor`, `WC3RunVersion`): its
+  natives and wc3-run's registered ones the same, with their signatures,
+  and its `ORIGIN_FRAME_*` the kinds `frames::origin` finds
+  (`frames::ORIGIN_KINDS`: any other none), held by
+  `src/game/jvm.test.rs`. wc3-rs's editor and its build for jvm read it
+  (a map's code declares none of it); warraft.org's posts describe it,
+  `tools/jvm-site.sh` says where the two differ (one in `jvm.j` without a
+  post or its `jvm` mark, a post marked `jvm` that `jvm.j` hasn't: a
+  mark anyone may put changes nothing). A native added is added here.
 - **Ours, not the game's.** A `framehandle` is a number below the game's
   handles (0x100000), whose references the game doesn't count
   (+0x428080, +0x42DD40 leave such ids alone) and never syncs: a frame

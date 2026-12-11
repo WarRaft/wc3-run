@@ -1,0 +1,56 @@
+// jvm: what wc3-run gives a map besides the game's common.j. The one
+// list of it: wc3-run's natives are checked against it (src/game/jvm.rs),
+// the editor and a build for jvm (wc3-rs, [build] script=jvm) read it,
+// warraft.org's posts describe it (tools/jvm-site.sh: which differ).
+
+type framehandle extends agent
+type originframetype extends handle
+type framepointtype extends handle
+
+constant native ConvertOriginFrameType takes integer i returns originframetype
+constant native ConvertFramePointType takes integer i returns framepointtype
+native BlzGetOriginFrame takes originframetype frameType, integer index returns framehandle
+native BlzGetFrameByName takes string name, integer createContext returns framehandle
+native BlzFrameSetPoint takes framehandle frame, framepointtype point, framehandle relative, framepointtype relativePoint, real x, real y returns nothing
+native BlzFrameSetAbsPoint takes framehandle frame, framepointtype point, real x, real y returns nothing
+native BlzFrameClearAllPoints takes framehandle frame returns nothing
+native BlzFrameSetAllPoints takes framehandle frame, framehandle relative returns nothing
+native BlzFrameSetSize takes framehandle frame, real width, real height returns nothing
+native BlzFrameGetWidth takes framehandle frame returns real
+native BlzFrameGetHeight takes framehandle frame returns real
+native BlzFrameSetVisible takes framehandle frame, boolean visible returns nothing
+native BlzEnableCursor takes boolean enable returns nothing
+native BlzGetLocalClientWidth takes nothing returns integer
+native BlzGetLocalClientHeight takes nothing returns integer
+native WC3RunVersion takes nothing returns integer
+
+globals
+    constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
+    constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
+    constant originframetype ORIGIN_FRAME_HERO_BAR = ConvertOriginFrameType(2)
+    constant originframetype ORIGIN_FRAME_HERO_BUTTON = ConvertOriginFrameType(3)
+    constant originframetype ORIGIN_FRAME_HERO_HP_BAR = ConvertOriginFrameType(4)
+    constant originframetype ORIGIN_FRAME_HERO_MANA_BAR = ConvertOriginFrameType(5)
+    constant originframetype ORIGIN_FRAME_ITEM_BUTTON = ConvertOriginFrameType(7)
+    constant originframetype ORIGIN_FRAME_MINIMAP = ConvertOriginFrameType(8)
+    constant originframetype ORIGIN_FRAME_MINIMAP_BUTTON = ConvertOriginFrameType(9)
+    constant originframetype ORIGIN_FRAME_SYSTEM_BUTTON = ConvertOriginFrameType(10)
+    constant originframetype ORIGIN_FRAME_PORTRAIT = ConvertOriginFrameType(16)
+    constant originframetype ORIGIN_FRAME_WORLD_FRAME = ConvertOriginFrameType(17)
+    constant originframetype ORIGIN_FRAME_TIME_OF_DAY_INDICATOR = ConvertOriginFrameType(23)
+    constant originframetype ORIGIN_FRAME_INFO_BAR = ConvertOriginFrameType(26)
+    constant originframetype ORIGIN_FRAME_COMMAND_BAR = ConvertOriginFrameType(27)
+    constant originframetype ORIGIN_FRAME_RESOURCE_BAR = ConvertOriginFrameType(28)
+    constant originframetype ORIGIN_FRAME_UPPERBUTTON_BAR = ConvertOriginFrameType(31)
+    constant originframetype ORIGIN_FRAME_UPPERBUTTON_BAR_BUTTON = ConvertOriginFrameType(32)
+    constant originframetype ORIGIN_FRAME_PEON_BAR = ConvertOriginFrameType(33)
+    constant framepointtype FRAMEPOINT_TOPLEFT = ConvertFramePointType(0)
+    constant framepointtype FRAMEPOINT_TOP = ConvertFramePointType(1)
+    constant framepointtype FRAMEPOINT_TOPRIGHT = ConvertFramePointType(2)
+    constant framepointtype FRAMEPOINT_LEFT = ConvertFramePointType(3)
+    constant framepointtype FRAMEPOINT_CENTER = ConvertFramePointType(4)
+    constant framepointtype FRAMEPOINT_RIGHT = ConvertFramePointType(5)
+    constant framepointtype FRAMEPOINT_BOTTOMLEFT = ConvertFramePointType(6)
+    constant framepointtype FRAMEPOINT_BOTTOM = ConvertFramePointType(7)
+    constant framepointtype FRAMEPOINT_BOTTOMRIGHT = ConvertFramePointType(8)
+endglobals

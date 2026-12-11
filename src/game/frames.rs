@@ -100,10 +100,14 @@ fn real(at: u32) -> f32 {
     f32::from_bits(rd(at))
 }
 
+/// The origin frames' kinds [`origin`] finds (jvm.j's `ORIGIN_FRAME_*`,
+/// checked by `src/game/jvm.rs`'s test).
+pub const ORIGIN_KINDS: &[u32] = &[0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 16, 17, 23, 26, 27, 28, 31, 32, 33];
+
 /// The frame and whether it's a CFrame (its layout at +0xB4).
 fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
     let ui = rd(GAME_UI);
-    if ui == 0 {
+    if ui == 0 || !ORIGIN_KINDS.contains(&kind) {
         return None;
     }
     let w = |k: u32| rd(ui + 4 * k);
