@@ -335,12 +335,12 @@
 6f3b40c0	open	-	-	5	native,replaced	TerrainDeformStopAll	MSVCR80!_CItan,indirect,Storm#574,MSVCR80!strtol
 6f3b4190	open	-	-	169	native,replaced	GetTerrainCliffLevel	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b4240	open	-	-	9	native,replaced	SetWaterDeforms	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
-6f3b4250	open	-	-	40	native	GetTerrainVariance	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
+6f3b4250	open	-	-	40	native,replaced	GetTerrainVariance	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b4320	open	-	-	131	native,replaced	CreateImage	MSVCR80!_CItan,Storm#503,indirect,KERNEL32!EnterCriticalSection
 6f3b43b0	open	-	-	15	native,replaced	DestroyImage	MSVCR80!_CItan,indirect,Storm#574,MSVCR80!strtol
 6f3b43c0	open	-	-	19	native,replaced	ShowImage	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b43e0	open	-	-	29	native,replaced	SetImageConstantHeight	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
-6f3b4400	open	-	-	53	native	SetImagePosition	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
+6f3b4400	open	-	-	53	native,replaced	SetImagePosition	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b4440	open	-	-	19	native,replaced	SetImageRender	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b4460	open	-	-	19	native,replaced	SetImageRenderAlways	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b4480	open	-	-	24	native,replaced	SetImageAboveWater	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
@@ -408,7 +408,7 @@
 6f3b85b0	open	-	-	53	native,replaced	SetImageColor	MSVCR80!_CItan,Storm#574,MSVCR80!strtol,indirect
 6f3b85f0	open	-	-	106	native,replaced	CreateUbersplat	indirect,Storm#279,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
 6f3b8660	open	-	-	133	native,replaced	PingMinimapEx	indirect,MSVCR80!atol,Storm#574,Storm#252
-6f3b86f0	open	-	-	199	native	SetCameraBounds	indirect,MSVCR80!atol,Storm#574,Storm#252
+6f3b86f0	open	-	-	199	native,replaced	SetCameraBounds	indirect,MSVCR80!atol,Storm#574,Storm#252
 6f3baaa0	open	-	-	80	native,replaced	I2S	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess
 6f3baaf0	open	-	-	69	native,replaced	R2S	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3bab40	open	-	-	81	native,replaced	R2SW	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
@@ -1173,7 +1173,7 @@
 6f3ccf60	open	-	-	23	native,replaced	GetSoundIsLoading	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccf80	open	-	-	48	native	RegisterStackedSound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccfb0	open	-	-	48	native	UnregisterStackedSound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3ccfe0	open	-	-	95	native	AddWeatherEffect	indirect,MSVCR80!_CItan,MSVCR80!_vsnprintf,MSVCR80!rand
+6f3ccfe0	open	-	-	95	native,replaced	AddWeatherEffect	indirect,MSVCR80!_CItan,MSVCR80!_vsnprintf,MSVCR80!rand
 6f3cd240	open	-	-	26	native,replaced	DestroyEffect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cd260	open	-	-	59	native,replaced	AddSpecialEffectLoc	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,Storm#574
 6f3cd2a0	open	-	-	45	native,replaced	AddSpecialEffectTarget	indirect,Storm#504,MSVCR80!atol,KERNEL32!GetCurrentProcess

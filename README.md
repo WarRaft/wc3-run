@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1177 JASS natives, and Call_Chain, 58312 other functions not taken by an
+1181 JASS natives, and Call_Chain, 58335 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1333,12 +1333,12 @@ counts a function whatever family took it):
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 9399 | 103 |
 | `leaf` | 1435 | 1417 | 18 |
-| `pure-tree` | 5121 | 4973 | 148 |
-| `tree` | 1591 | 1530 | 61 |
-| `runtime-tree` | 9850 | 9656 | 194 |
-| `open` | 44748 | 43370 | 1378 |
-| all | 72247 | 70345 | 1902 |
-| JASS natives (`natives.tsv`) | 1291 | 1257 | 34 |
+| `pure-tree` | 5121 | 4975 | 146 |
+| `tree` | 1591 | 1533 | 58 |
+| `runtime-tree` | 9850 | 9657 | 193 |
+| `open` | 44748 | 43391 | 1357 |
+| all | 72247 | 70372 | 1875 |
+| JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first; a scratch script running
@@ -1355,6 +1355,12 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-11): the locals gone right after a cdecl call (`sub esp,
+8; mov [esp], a; mov [esp+4], b; call f; add esp, 8`: f's arguments the
+locals, read over its return address, which the check notes): the call
+takes none, the `add esp` is the locals' end: 23 sites more, 4 of them
+JASS natives.
 
 Then (2026-12-11): a method's pops where the original's run showed what
 it reaches: `WC3RUN_CALLS=<file>` notes each call through a register or

@@ -792,6 +792,12 @@ def take(st, p, b, j, t=None):
         if b[j + 2] % 4:
             raise No
         m = b[j + 2] // 4
+        if m > st.pushed and not st.pushed and 4 * m == st.frame and not st.saved and not st.cookie:
+            # The locals gone right after it (`sub esp, 8; mov [esp], a;
+            # mov [esp+4], b; call f; add esp, 8`: its arguments the
+            # locals, read over its return address): none its, the `add
+            # esp` decoded on its own.
+            return 0, 0, 0
         if m > st.pushed:
             raise No('add esp after a call: not its pushes')
         st.depth -= m

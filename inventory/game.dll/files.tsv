@@ -42,7 +42,7 @@ CFrame.cpp	6f6068a0	6f608490	53	4936	989	10	0	4	0	2	37	53
 Position.cpp	6f4741a0	6f474720	12	1472	911	0	0	0	6	0	6	12
 Jass.cpp	6f453c00	6f455760	38	6217	895	0	0	0	0	5	33	33
 CWidget.cpp	6f2ac810	6f2aed50	49	8548	845	0	0	0	0	11	38	45
-CSimpleRender.cpp	6f60c850	6f60de30	42	4674	825	7	0	1	0	5	29	40
+CSimpleRender.cpp	6f60c850	6f60de30	42	4674	825	7	0	1	0	5	29	42
 CGxDeviceD3d/CGxD3dPrim.cpp	6f5303b0	6f530cc0	15	2485	807	0	3	2	0	1	9	11
 War3/Source/Glue/NetGlue.cpp	6f5c24e0	6f5c36d0	33	4461	702	0	0	2	0	7	24	32
 CEditBox.cpp	6f613a80	6f6164e0	60	11286	664	5	0	3	0	2	50	58
@@ -91,7 +91,7 @@ RCString.cpp	6f4c5ad0	6f4c5ad0	1	64	64	0	0	0	0	1	0	1
 Sprite.cpp	6f4d5530	6f4d5530	1	64	64	0	0	0	0	1	0	1
 Handlers/MenuHashNode.cpp	6f5f1fa0	6f5f1fa0	1	59	59	0	0	0	0	1	0	1
 war3/source/unit/CUnitDatabase.cpp	6f2528a0	6f252940	2	205	59	0	0	0	0	1	1	1
-war3/source/unit/CUnitUI.cpp	6f285bf0	6f285e10	6	750	58	0	0	2	0	0	4	5
+war3/source/unit/CUnitUI.cpp	6f285bf0	6f285e10	6	750	58	0	0	2	0	0	4	6
 War3/Source/Glue/CCheckBoxWar3.cpp	6f556ab0	6f556ab0	1	55	55	0	0	0	0	1	0	1
 War3/Source/Glue/CGlueButtonWar3.cpp	6f556cd0	6f556cd0	1	55	55	0	0	0	0	1	0	1
 War3/Source/Glue/CGlueEditBoxWar3.cpp	6f556d20	6f556d20	1	55	55	0	0	0	0	1	0	1
