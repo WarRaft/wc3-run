@@ -849,6 +849,18 @@ def step(at, b, k, st, nargs, size):
 
     def method(op, ln):
         """A method's call: all the pushes (or an `add esp` after)."""
+        if at + k in METHOD_POPS:
+            # Its callee's pops known (the original's run): taken as a
+            # direct call's (stdcall the last pushed, the rest left for a
+            # later call; cdecl an `add esp` after, or all left).
+            d0 = st.depth
+            n, pop, l2 = take(st, METHOD_POPS[at + k], b, k + ln)
+            ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
+            ops.append(op + (n, pop))
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln + l2, None)
         under(st, None)
         n = st.pushed
         pop = 4 * n
@@ -2428,6 +2440,20 @@ UNCHECKED = set()
 _u = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_unchecked.txt')
 if os.path.exists(_u):
     UNCHECKED = {int(x, 16) for x in open(_u).read().split() if not x.startswith('#')}
+
+# What a method's call pops where the original's run showed what it
+# reaches (`native_calls_methods.txt`, from WC3RUN_CALLS): every callee
+# seen there popping the same (a virtual call's overrides alike).
+METHOD_POPS = {}
+_m = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_methods.txt')
+if os.path.exists(_m):
+    _seen = {}
+    for _l in open(_m):
+        if _l.startswith('#') or not _l.strip():
+            continue
+        _s, _t = (int(x, 16) for x in _l.split())
+        _seen.setdefault(_s, set()).add(pops(_t))
+    METHOD_POPS = {_s: next(iter(_p)) for _s, _p in _seen.items() if len(_p) == 1 and None not in _p}
 
 # Addresses wc3-run's other hooks patch or read (`const X: u32 =
 # 0x6F...` in their modules: view, glyphs, sounds, stages, typing,

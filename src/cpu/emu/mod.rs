@@ -357,6 +357,30 @@ static TRAP_TO: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new
 /// Where the last jump `trap` sent on went (the method's own address).
 static TRAPPED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
+/// `WC3RUN_CALLS=<file>`: each call through a register or memory (a
+/// method's, a pointer's) and where it went, a line `site target` (hex)
+/// the first time the pair is seen: what a method's call reaches, for
+/// `tools/native_calls.py` (the callee's pops).
+pub fn calls_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("WC3RUN_CALLS").is_some())
+}
+
+pub extern "C" fn note_call(site: u32, target: u32) {
+    use std::io::Write;
+    static SEEN: std::sync::Mutex<Option<(std::collections::HashSet<u64>, Option<std::fs::File>)>> = std::sync::Mutex::new(None);
+    let mut g = SEEN.lock().unwrap();
+    let (seen, file) = g.get_or_insert_with(|| {
+        let f = std::env::var_os("WC3RUN_CALLS").and_then(|p| std::fs::OpenOptions::new().create(true).append(true).open(p).ok());
+        (std::collections::HashSet::new(), f)
+    });
+    if seen.insert((site as u64) << 32 | target as u64)
+        && let Some(f) = file
+    {
+        let _ = writeln!(f, "{site:x} {target:x}");
+    }
+}
+
 /// Jumps to `at..at + len`, and to the first 64 KB (nothing is mapped
 /// there: a method's pointer 0 or a small number), go to `to` (0, 0, 0:
 /// none).

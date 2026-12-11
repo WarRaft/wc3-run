@@ -2736,6 +2736,16 @@ impl<'a> Translator<'a> {
             }
             M::Call => {
                 let t = self.target(ins);
+                if super::calls_on() && ins.op_kind(0) != OpKind::NearBranch32 {
+                    // `WC3RUN_CALLS`: the site and where it goes, noted.
+                    let mut sig = Signature::new(self.host);
+                    sig.params.push(AbiParam::new(types::I32));
+                    sig.params.push(AbiParam::new(types::I32));
+                    let sig = self.b.import_signature(sig);
+                    let f = self.b.ins().iconst(self.ptr, super::note_call as *const () as usize as i64);
+                    let site = self.iconst(ins.ip32());
+                    self.b.ins().call_indirect(sig, f, &[site, t]);
+                }
                 let n = self.iconst(next);
                 self.push(n);
                 let c = self.target_cell(ins);

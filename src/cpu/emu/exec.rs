@@ -678,6 +678,9 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Jmp => s.eip = target(s, ins),
         M::Call => {
             let t = target(s, ins);
+            if super::calls_on() && !matches!(ins.op_kind(0), OpKind::NearBranch32 | OpKind::NearBranch16) {
+                super::note_call(ins.ip32(), t);
+            }
             s.push(s.eip);
             s.eip = t;
         }

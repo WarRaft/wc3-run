@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1177 JASS natives, and Call_Chain, 58277 other functions not taken by an
+1177 JASS natives, and Call_Chain, 58299 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1336,8 +1336,8 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4973 | 148 |
 | `tree` | 1591 | 1530 | 61 |
 | `runtime-tree` | 9850 | 9656 | 194 |
-| `open` | 44748 | 43335 | 1413 |
-| all | 72247 | 70310 | 1937 |
+| `open` | 44748 | 43357 | 1391 |
+| all | 72247 | 70332 | 1915 |
 | JASS natives (`natives.tsv`) | 1291 | 1257 | 34 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1351,10 +1351,23 @@ clean contract not replaced yet (most first; a scratch script running
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
-| a method given pushes a later call takes (`call pops more than pushed`, and most `pop edi`/`pop esi`/`push ebp` rejections behind it; 2026-12-09: `later_part`, a direct call a few loads, pushes and direct calls after it taking some, the method the rest: 22 sites) | ~180 | the rest stop later for other reasons, or the words aren't a method's (pushes kept over cdecl calls) |
+| a method given pushes a later call takes (`call pops more than pushed`; where a run reached it, `native_calls_methods.txt` gives its pops, and most `pop edi`/`pop esi`/`push ebp` rejections behind it; 2026-12-09: `later_part`, a direct call a few loads, pushes and direct calls after it taking some, the method the rest: 22 sites) | ~180 | the rest stop later for other reasons, or the words aren't a method's (pushes kept over cdecl calls) |
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-11): a method's pops where the original's run showed what
+it reaches: `WC3RUN_CALLS=<file>` notes each call through a register or
+memory and where it went (`emu::note_call`, the JIT's and the
+interpreter's `call r/m`), over hog.w3g and the test maps (jass,
+execute, saveload) without replacements: 4516 of Game.dll's call sites
+(`tools/native_calls_methods.txt`). Every callee seen at a site popping
+the same (a virtual call's overrides alike), the method's call is taken
+as a direct one (`take`: stdcall its last pushed, the rest left for a
+later call; cdecl an `add esp` after, or all left): 22 sites more, and
+4 decoded before as a getter taking the next method's word now leave it
+(0x6F061AA0's among them; the same in the game either way, each call
+made at its own ESP). Sites no run reached keep the guesses.
 
 Then (2026-12-11): AL..BL written alone with EAX not known (`xor al,
 al`, `mov al, [m]`, `setcc al` after the cookie's `xor eax, esp`): EAX
