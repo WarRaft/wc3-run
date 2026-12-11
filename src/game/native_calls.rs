@@ -1595,6 +1595,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 if FAULTED.get() {
                     skipped += 1;
                     whys[WHY.get() as usize & 15] += 1;
+                    // The first run left out too (a loop on till a call
+                    // answers 0, past `CALLS_MOST`): the first 8 calls a 0
+                    // is compared after answer 0 in turn all the same.
+                    if zero == u32::MAX && seed == 0 {
+                        let made = CALL_OPS.with_borrow_mut(std::mem::take);
+                        zeros.extend(made.iter().enumerate().filter(|&(_, &i)| matches!(ops[i], Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..)) && tested(ops, i)).map(|(k, _)| k as u32).take(8));
+                    }
                     continue;
                 }
                 let made = CALL_OPS.with_borrow_mut(std::mem::take);
