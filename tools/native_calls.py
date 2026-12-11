@@ -535,7 +535,8 @@ def decode(at, nargs, size):
                 continue
             if old.shape() != s2.shape():
                 raise No('the stack differs where ways meet')
-            known = old.known & s2.known
+            # 9 (EAX's upper bits not ours) if either way's.
+            known = (old.known & s2.known) | ((old.known | s2.known) & {9})
             flags = old.flags if old.flags == s2.flags else None
             written = old.written | s2.written
             lim = old.lim if old.lim == s2.lim else None
@@ -822,7 +823,18 @@ def step(at, b, k, st, nargs, size):
 
     def wrote(r):
         st.known = st.known | {r}
+        if r == 0:
+            st.known = st.known - {9}
         st.written = st.written | {r}
+
+    def low(r):
+        """AL..BL written alone (the rest kept): EAX not known (the
+        cookie's `xor eax, esp` in it) known after, its upper bits not the
+        original's (9: not compared when returned)."""
+        if r == 0 and 0 not in st.known:
+            st.known = st.known | {0, 9}
+        else:
+            need(r)
 
     def go(ln, flags='keep'):
         if flags != 'keep':
@@ -1624,7 +1636,8 @@ def step(at, b, k, st, nargs, size):
                 if m >> 6 == 3:
                     if m & 7 not in (0, 1, 2, 3):
                         raise No
-                    need(m & 7)
+                    if not (o == 0x32 and m & 7 == r):
+                        need(m & 7)
                     src, ln = (0, m & 7, 0), 1
                 else:
                     src, ln = operand(k + 1, True)
@@ -1633,14 +1646,14 @@ def step(at, b, k, st, nargs, size):
                 if d not in (0, 1, 2, 3):
                     raise No
                 src, ln = (0, r, 0), 1
+            if o in (0x30, 0x32) and src == (0, d, 0):
+                low(d)
+                ops.append(('AluB', 6, d, 0, d, 0))
+                return go(1 + ln, 'logic')
             need(d)
             if o in (0x38, 0x3A):
                 ops.append(('CmpB', 0, d, 0) + src if o == 0x3A else ('CmpB', 0, d, 0) + src)
                 return go(1 + ln, 'cmp')
-            if o in (0x30, 0x32) and src == (0, d, 0):
-                ops.append(('AluB', 6, d, 0, d, 0))
-                return go(1 + ln, 'logic')
-            need(d)
             ops.append(('AluB', B8[o], d) + src)
             return go(1 + ln, alu_flags(B8[o]))
         if o in B8 and not o & 2 and m >> 6 != 3:
@@ -2038,7 +2051,7 @@ def step(at, b, k, st, nargs, size):
     # mov r8, r/m8 (8A) / mov r8, imm8 (B0+r): the low byte only
     if o == 0x8A and (m >> 3) & 7 in (0, 1, 2, 3):
         r = (m >> 3) & 7
-        need(r)
+        low(r)
         if m >> 6 == 3:
             if m & 7 not in (0, 1, 2, 3):
                 raise No
@@ -2049,7 +2062,7 @@ def step(at, b, k, st, nargs, size):
         ops.append(('SetLow', r) + src)
         return go(1 + ln)
     if 0xB0 <= o <= 0xB3:
-        need(o - 0xB0)
+        low(o - 0xB0)
         ops.append(('SetLow', o - 0xB0, 1, m, 0))
         return go(2)
     # setcc r8
@@ -2057,9 +2070,9 @@ def step(at, b, k, st, nargs, size):
         cc = m - 0x90
         if cc not in CCS.get(st.flags, ()):
             raise No
-        need(b[k + 2] & 7)
+        low(b[k + 2] & 7)
         ops.append(('SetCC', b[k + 2] & 7, cc))
-        wrote(b[k + 2] & 7)
+        st.written = st.written | {b[k + 2] & 7}
         return go(3)
     # jcc
     if 0x70 <= o <= 0x7F or (o == 0x0F and 0x80 <= m <= 0x8F):
@@ -2267,7 +2280,7 @@ def step(at, b, k, st, nargs, size):
     if o in (0xC3, 0xC2):
         if st.pushed or st.saved or st.frame or st.cookie:
             raise No
-        if 0 not in st.known:
+        if 0 not in st.known or 9 in st.known:
             # EAX not known here (the cookie's `xor eax, esp` left in it,
             # `__alloca_probe`'s): what's returned is nothing to the
             # callers; the check doesn't compare it on such an input.
