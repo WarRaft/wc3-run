@@ -35480,7 +35480,7 @@
 6f3db3a0	200	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f3db470	103	open	-	-	0	2	2	0	1	0	0		replaced	Call_Chain	Storm#503,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
 6f3db4f0	310	tree	5	835	15	4	0	0	1	0	0			FUN_6f3db4f0			READ	
-6f3db630	63	runtime-tree	3	204	2	2	0	0	0	0	0			FUN_6f3db630				
+6f3db630	63	runtime-tree	3	204	2	2	0	0	0	0	0		replaced	Call_Chain				
 6f3db680	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f3db690	6	leaf	0	0	3	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret
 6f3db6a0	6	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret
@@ -45348,7 +45348,7 @@
 6f534240	90	open	-	-	4	1	0	0	2	1	0		replaced	Call_Chain	KERNEL32!CloseHandle			
 6f5342a0	10	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Call_Chain				xor eax,eax;cmp dword ptr [ecx+#],#;setne al;ret
 6f5342b0	48	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!ReadFile			
-6f5342e0	42	open	-	-	0	2	0	0	0	0	0			FUN_6f5342e0	KERNEL32!GetLastError,KERNEL32!SetFilePointer,KERNEL32!GetFileSize			
+6f5342e0	42	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!SetFilePointer,KERNEL32!GetFileSize			
 6f534330	7	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret
 6f534470	30	pure-tree	1	293	4	1	0	0	0	0	0		replaced	Call_Chain				
 6f5344d0	164	open	-	-	0	3	1	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!calloc			
@@ -47948,7 +47948,7 @@
 6f5905b0	38	runtime-tree	1	112	0	1	0	0	0	0	0		replaced	TSFixedArray_CopyCtor		6f013b10x73		
 6f590610	99	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	TSFixedArray_Set4		6f012aa0x18		
 6f590680	103	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	Call_Chain				
-6f5906f0	350	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f5906f0				
+6f5906f0	350	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f590890	86	runtime-tree	5	187	1	1	0	0	0	0	0		replaced	Call_Chain		6f379760x11		
 6f5908f0	124	runtime-tree	7	507	2	2	0	0	0	0	0		replaced	Call_Chain		6f379810x11		
 6f590970	40	runtime-tree	4	86	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239		
@@ -53390,7 +53390,7 @@
 6f685640	475	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f685640				
 6f685820	378	open	-	-	3	3	2	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
 6f6859a0	236	open	-	-	0	2	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			
-6f685a90	63	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f685a90				
+6f685a90	63	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f685ad0	105	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
 6f685b40	189	pure-tree	4	657	3	4	0	0	0	0	0		replaced	Call_Chain				
 6f685c00	152	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				
@@ -53717,7 +53717,7 @@
 6f68d1b0	107	tree	2	275	2	1	0	0	0	0	0		replaced	Call_Chain				
 6f68d220	85	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!WriteFile			
 6f68d280	163	open	-	-	2	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!ReadFile			
-6f68d330	784	open	-	-	1	12	2	0	3	2	0	BattleNetCache.cpp		FUN_6f68d330	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!ReadFile			
+6f68d330	784	open	-	-	1	12	2	0	3	2	0	BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!ReadFile			
 6f68d640	68	open	-	-	2	3	1	0	3	2	0	~BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT	
 6f68d690	669	open	-	-	1	11	5	0	1	0	0	BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
 6f68d930	1375	open	-	-	1	14	4	0	2	0	0	~BattleNetCache.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile			
@@ -54955,7 +54955,7 @@
 6f6c4550	335	open	-	-	1	2	9	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,Storm#251,Storm#252,Storm#266,Storm#294			
 6f6c46a0	1122	open	-	-	1	2	21	0	1	0	0	W32/OsBattleNet.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!CreateProcessA,KERNEL32!DeleteFileA,KERNEL32!WriteFile,Storm#251,Storm#252,Storm#253,Storm#265,Storm#266,Storm#268,Storm#269,Storm#569			
 6f6c4b10	113	open	-	-	1	1	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTimeZoneInformation,KERNEL32!GetUserDefaultLangID,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent			
-6f6c4b90	56	open	-	-	1	3	0	0	0	0	0			FUN_6f6c4b90	KERNEL32!GetSystemTime,KERNEL32!SystemTimeToFileTime,KERNEL32!FileTimeToLocalFileTime			
+6f6c4b90	56	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetSystemTime,KERNEL32!SystemTimeToFileTime,KERNEL32!FileTimeToLocalFileTime			
 6f6c4bd0	6	open	-	-	0	0	1	0	0	0	0			GetUserDefaultLCID	KERNEL32!GetUserDefaultLCID			
 6f6c4bf0	71	open	-	-	2	0	4	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!GetSystemDefaultLangID,KERNEL32!LoadLibraryA			
 6f6c4c40	57	open	-	-	2	1	1	0	1	0	0		replaced	Call_Chain	KERNEL32!GetLocaleInfoA,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter			
@@ -54972,7 +54972,7 @@
 6f6c4f10	27	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_6f6c4f10				
 6f6c4f40	8	open	-	-	1	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!GetSystemTime	6f6bad10x14		push ecx;call dword ptr [#];ret
 6f6c4f50	8	open	-	-	2	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLocalTime	6f6bad10x14		push ecx;call dword ptr [#];ret
-6f6c4fc0	48	runtime-tree	1	52	3	1	1	0	0	0	0			FUN_6f6c4fc0				
+6f6c4fc0	48	runtime-tree	1	52	3	1	1	0	0	0	0		replaced	Call_Chain				
 6f6c5020	25	open	-	-	6	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!FileTimeToLocalFileTime	6f6c5020x2		
 6f6c5040	25	open	-	-	2	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!FileTimeToSystemTime	6f6c5020x2		
 6f6c5060	25	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!SystemTimeToFileTime			
@@ -54980,7 +54980,7 @@
 6f6c50c0	367	open	-	-	5	4	4	0	1	0	0			FUN_6f6c50c0	KERNEL32!GetDateFormatA,KERNEL32!GetTimeFormatA,KERNEL32!FileTimeToSystemTime,KERNEL32!GetACP			
 6f6c5230	8	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!SetEvent	6f471a40x5	EXIT	add ecx,#;jmp #
 6f6c5240	80	open	-	-	1	1	5	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentThread,KERNEL32!GetThreadPriority,KERNEL32!GetTickCount,KERNEL32!QueryPerformanceCounter,KERNEL32!SetThreadPriority			
-6f6c52a0	387	open	-	-	0	8	0	0	3	0	14			FUN_6f6c52a0	KERNEL32!GetCurrentThread,KERNEL32!GetThreadPriority,KERNEL32!GetTickCount,KERNEL32!QueryPerformanceCounter			
+6f6c52a0	387	open	-	-	0	8	0	0	3	0	14		replaced	Call_Chain	KERNEL32!GetCurrentThread,KERNEL32!GetThreadPriority,KERNEL32!GetTickCount,KERNEL32!QueryPerformanceCounter			
 6f6c5440	91	open	-	-	1	2	2	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,KERNEL32!Sleep,KERNEL32!SetEvent			
 6f6c54a0	63	open	-	-	1	0	4	0	0	0	0		replaced	Call_Chain	MSVCR80!_ctime64,MSVCR80!_time64,Storm#570			
 6f6c54e0	83	open	-	-	2	1	1	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLocalTime			
@@ -55832,7 +55832,7 @@
 6f6e3ea0	29	open	-	-	0	1	0	1	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!InterlockedIncrement			
 6f6e3ec0	13	open	-	-	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	WSOCK32!Ordinal_5,WSOCK32!Ordinal_6,WSOCK32!Ordinal_9,indirect	6f6e3ec0x2		push ecx;mov ecx,[esp+#];call #;ret #
 6f6e3ed0	13	open	-	-	0	1	0	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!GetFileSize,KERNEL32!CloseHandle,KERNEL32!CreateIoCompletionPort,indirect	6f6e3ec0x2		push ecx;mov ecx,[esp+#];call #;ret #
-6f6e3ee0	398	open	-	-	2	1	3	4	3	0	6	~W32/OsTcp.cpp		FUN_6f6e3ee0	indirect,KERNEL32!GetQueuedCompletionStatus,KERNEL32!GetTickCount,KERNEL32!QueryPerformanceCounter			
+6f6e3ee0	398	open	-	-	2	1	3	4	3	0	6	~W32/OsTcp.cpp	replaced	Call_Chain	indirect,KERNEL32!GetQueuedCompletionStatus,KERNEL32!GetTickCount,KERNEL32!QueryPerformanceCounter			
 6f6e4070	32	open	-	-	1	1	1	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!Sleep,indirect,KERNEL32!GetQueuedCompletionStatus,KERNEL32!GetTickCount		EXIT	
 6f6e4090	42	open	-	-	13	1	2	0	0	0	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!InterlockedDecrement,KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,indirect			
 6f6e40c0	200	open	-	-	1	2	6	0	4	6	0	~W32/OsTcp.cpp	replaced	Call_Chain	KERNEL32!FreeLibrary,KERNEL32!SetEvent,KERNEL32!TerminateThread,KERNEL32!WaitForSingleObject,WSOCK32!Ordinal_116			

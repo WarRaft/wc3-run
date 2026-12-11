@@ -6,7 +6,7 @@ Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	151
 IFDFile.cpp	6f5e8410	6f5eff40	150	25984	10152	12	4	3	1	52	78	137
 BattleNetChat.cpp	6f68eac0	6f6b1d10	702	110246	10011	19	0	12	0	108	563	565
 FrameDef.cpp	6f5c5f50	6f5cb5f0	143	15676	8780	6	0	14	0	62	61	142
-W32/OsTcp.cpp	6f6d9a40	6f6e6e30	339	38422	8201	50	0	21	0	41	227	325
+W32/OsTcp.cpp	6f6d9a40	6f6e6e30	339	38422	8201	50	0	21	0	41	227	326
 FileCache.cpp	6f4bc6b0	6f4c1680	126	14440	7933	11	1	12	0	46	56	120
 Texture.cpp	6f4ddda0	6f4e3ae0	149	16129	7289	27	0	14	4	37	67	148
 War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	6f75cfc0	6f761a60	87	17723	7196	1	0	5	1	44	36	87
@@ -106,7 +106,7 @@ Prop.cpp	6f4c3510	6f4c3510	1	17	17	0	0	0	0	1	0	1
 War3/Source/Glue/CBattleNetIconSelectBox.cpp	6f56a470	6f56a820	8	1522	16	2	0	0	0	0	6	7
 cmemblock.cpp	6f4b34e0	6f4b34e0	1	6	6	1	0	0	0	0	0	1
 AsyncFile.cpp	6f7e89e0	6f7e89e0	1	289	0	0	0	0	0	0	1	1
-BattleNetCache.cpp	6f68d330	6f68de90	5	3076	0	0	0	0	0	0	5	4
+BattleNetCache.cpp	6f68d330	6f68de90	5	3076	0	0	0	0	0	0	5	5
 CAbilityMove.cpp	6f203520	6f203520	1	542	0	0	0	0	0	0	1	1
 CAgent.cpp	6f4727f0	6f4727f0	1	148	0	0	0	0	0	0	1	1
 CBackdropGenerator.cpp	6f61cd10	6f61cd10	1	2189	0	0	0	0	0	0	1	1

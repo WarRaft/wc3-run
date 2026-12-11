@@ -503,7 +503,14 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::Alu(kind, d, k, x, y) => {
                 let a = r[d as usize];
                 let b = val(&r, k, x, y);
-                let res = if kind == 18 { if fl.carry() { u32::MAX } else { 0 } } else { alu(kind, a, b) };
+                // sbb r, r; adc, sbb (the carry in; the flags after not
+                // read, the decoder's).
+                let res = match kind {
+                    18 => if fl.carry() { u32::MAX } else { 0 },
+                    24 => a.wrapping_add(b).wrapping_add(fl.carry() as u32),
+                    25 => a.wrapping_sub(b).wrapping_sub(fl.carry() as u32),
+                    _ => alu(kind, a, b),
+                };
                 r[d as usize] = res;
                 if kind == 19 || kind == 20 {
                     // rol, ror: the flags not known after (the decoder's).

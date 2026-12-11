@@ -1982,6 +1982,31 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', 18, m & 7, 0, m & 7, 0))
         wrote(m & 7)
         return go(2, 'zs')
+    # adc/sbb r, r/m (13/1B), r/m, r of registers (11/19), r, imm (83 /2,
+    # /3): Alu 24/25, the carry in from the flags before (known: a cmp's,
+    # an add's, a logic op's); the flags after not known.
+    if o in (0x11, 0x13, 0x19, 0x1B, 0x83) and (o != 0x83 or (m >> 6 == 3 and (m >> 3) & 7 in (2, 3) and m & 7 in REGS)):
+        if o == 0x83:
+            d, src, ln = m & 7, (1, s8(b, k + 2) & 0xFFFFFFFF, 0), 2
+            kind = 24 if (m >> 3) & 7 == 2 else 25
+        elif o in (0x13, 0x1B):
+            d = (m >> 3) & 7
+            if d not in REGS:
+                raise No
+            src, ln = operand(k + 1)
+            kind = 24 if o == 0x13 else 25
+        else:
+            if m >> 6 != 3 or m & 7 not in REGS or (m >> 3) & 7 not in REGS:
+                raise No
+            need((m >> 3) & 7)
+            d, src, ln = m & 7, (0, (m >> 3) & 7, 0), 1
+            kind = 24 if o == 0x11 else 25
+        if st.flags not in ('cmp', 'add', 'logic'):
+            raise No('adc/sbb on flags not known')
+        need(d)
+        ops.append(('Alu', kind, d) + src)
+        wrote(d)
+        return go(1 + ln, None)
     # mov ah..bh, r/m8 / imm8 (B4+r): bits 8 to 16 (SetHigh; a source of
     # al..bl, memory or a constant)
     if (o == 0x8A and (m >> 3) & 7 in (4, 5, 6, 7)) or 0xB4 <= o <= 0xB7:
