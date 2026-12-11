@@ -1058,6 +1058,12 @@ def step(at, b, k, st, nargs, size):
             a, j = 256 - b[5], 6
         else:
             a, j = 4, 3
+        # The SEH record after it (push -1; push handler; mov eax, fs:[0];
+        # push eax): 12 bytes of the locals, as one first is.
+        seh = 0
+        if b[j:j + 2] == b'\x6A\xFF' and b[j + 2] == 0x68 and b[j + 7:j + 13] == b'\x64\xA1\x00\x00\x00\x00' and b[j + 13] == 0x50:
+            seh, j = 12, j + 14
+            st.known = st.known - {0, 8}
         if b[j:j + 2] == b'\x83\xEC':
             v, ln = b[j + 2], j + 3
         elif b[j:j + 2] == b'\x81\xEC':
@@ -1066,6 +1072,7 @@ def step(at, b, k, st, nargs, size):
             v, ln = 0, j
         if v % 4 or not 0 <= v < 0x1000:
             raise No
+        v += seh
         st.fp = a
         st.frame = v
         st.depth = v // 4
@@ -1091,7 +1098,7 @@ def step(at, b, k, st, nargs, size):
     # SEH prologue: push -1; push handler; mov eax, fs:[0]; push eax.
     if k == 0 and b[0:2] == b'\x6A\xFF' and b[2] == 0x68 and b[7:13] == b'\x64\xA1\x00\x00\x00\x00' and b[13] == 0x50:
         st.frame, st.depth = 12, 3
-        st.known = st.known - {0}
+        st.known = st.known - {0, 8}
         ops.append(('Frame', 12))
         return go(14, None)
     # sub esp, n: the locals (first, or after the SEH record); under a
@@ -1128,7 +1135,7 @@ def step(at, b, k, st, nargs, size):
     # The cookie: xor r, esp (its value not ours), then pushed or kept.
     if o == 0x33 and m in (0xC4, 0xCC, 0xD4) and not st.cookie:
         r = (m >> 3) & 7
-        st.known = st.known - {r}
+        st.known = st.known - ({r, 8} if r == 0 else {r})
         st.written = st.written | {r}
         st.cookie = 1
         return go(2, None)
@@ -1145,7 +1152,7 @@ def step(at, b, k, st, nargs, size):
     if o == 0x64 and m == 0x89 and b[k + 2] in (0x0D, 0x15, 0x05) and u32(b, k + 3) == 0:
         return go(7)
     if o == 0x64 and m == 0xA1 and u32(b, k + 2) == 0:
-        st.known = st.known - {0}
+        st.known = st.known - {0, 8}
         return go(6)
     # call __security_check_cookie (after `xor ecx, esp`): nothing.
     if o == 0xE8 and COOKIE_CHECK and (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF == COOKIE_CHECK:
@@ -1676,7 +1683,8 @@ def step(at, b, k, st, nargs, size):
         return go(5, 'cmp')
     # test ah/ch/dh/bh, imm8
     if o == 0xF6 and 0xC4 <= m <= 0xC7:
-        need(m - 0xC4)
+        if not (m == 0xC4 and 8 in st.known):
+            need(m - 0xC4)
         ops.append(('TestHigh', m - 0xC4, b[k + 2]))
         return go(3, 'logic')
     # test r/m, r (85); test r8, r8 (84, the same register); test r/m, imm (F7 /0, F6 /0 byte); test eax/al, imm (A9, A8)
@@ -1882,10 +1890,13 @@ def step(at, b, k, st, nargs, size):
         elif (o == 0xDE and m == 0xD9) or (o == 0xDA and m == 0xE9):
             ops.append(('FComSt', 1, 2))
         elif o == 0xDF and m == 0xE0:
-            # fnstsw ax
-            need(0)
+            # fnstsw ax: with EAX not known (the cookie's `xor eax, esp`
+            # left in it) AX alone known after (8: `test ah, c` reads it).
             ops.append(('FStsw',))
-            wrote(0)
+            if 0 in st.known:
+                wrote(0)
+            else:
+                st.known = st.known | {8}
         else:
             raise No
         return go(2)
@@ -2155,7 +2166,7 @@ def step(at, b, k, st, nargs, size):
         if st.cookie == 2 and r in REGS:
             st.cookie = 0
             st.depth -= 1
-            st.known = st.known - {r}
+            st.known = st.known - ({r, 8} if r == 0 else {r})
             st.written = st.written | {r}
             return go(1)
         if st.saved and st.saved[-1] == r and not st.cookie and r == 5 and st.fp > 0:
@@ -2195,7 +2206,7 @@ def step(at, b, k, st, nargs, size):
             d0 = st.depth
             st.frame += v
             st.depth += v // 4
-            st.known = st.known - {0}
+            st.known = st.known - {0, 8}
             ops.append(('Frame', st.frame))
             # What the probe leaves at the locals' top: ECX (its `push
             # ecx`) and its return address, under the words pushed

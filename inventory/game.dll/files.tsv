@@ -4,7 +4,7 @@ CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	406
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	206
 Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	151
 IFDFile.cpp	6f5e8410	6f5eff40	150	25984	10152	12	4	3	1	52	78	137
-BattleNetChat.cpp	6f68eac0	6f6b1d10	702	110246	10011	19	0	12	0	108	563	565
+BattleNetChat.cpp	6f68eac0	6f6b1d10	702	110246	10011	19	0	12	0	108	563	567
 FrameDef.cpp	6f5c5f50	6f5cb5f0	143	15676	8780	6	0	14	0	62	61	142
 W32/OsTcp.cpp	6f6d9a40	6f6e6e30	339	38422	8201	50	0	21	0	41	227	326
 FileCache.cpp	6f4bc6b0	6f4c1680	126	14440	7933	11	1	12	0	46	56	120
@@ -15,7 +15,7 @@ CPlayerWar3.cpp	6f416ba0	6f4193e0	110	9408	6827	0	0	0	9	87	14	109
 W32/OsSnd.cpp	6f6c9690	6f6cda00	105	13599	6593	7	0	15	1	38	44	103
 CLayer.cpp	6f5fc250	6f6008a0	114	13238	6482	22	3	13	6	25	45	113
 Instance.cpp	6f45a3d0	6f45e300	60	14642	5766	2	0	1	2	24	31	48
-War3/Source/WorldEdit/WEUtilities.cpp	6f71bf00	6f738320	133	42290	5679	44	3	2	4	18	62	127
+War3/Source/WorldEdit/WEUtilities.cpp	6f71bf00	6f738320	133	42290	5679	44	3	2	4	18	62	128
 Handlers/FrameHandlers.cpp	6f5da950	6f5e0770	118	19491	5337	3	0	5	0	38	72	116
 NetClient.cpp	6f673920	6f683800	274	54301	5178	17	0	6	0	41	210	258
 Database.cpp	6f4c90a0	6f4cb210	59	6326	3674	5	0	5	0	26	23	57
@@ -42,7 +42,7 @@ CFrame.cpp	6f6068a0	6f608490	53	4936	989	10	0	4	0	2	37	53
 Position.cpp	6f4741a0	6f474720	12	1472	911	0	0	0	6	0	6	12
 Jass.cpp	6f453c00	6f455760	38	6217	895	0	0	0	0	5	33	33
 CWidget.cpp	6f2ac810	6f2aed50	49	8548	845	0	0	0	0	11	38	45
-CSimpleRender.cpp	6f60c850	6f60de30	42	4674	825	7	0	1	0	5	29	39
+CSimpleRender.cpp	6f60c850	6f60de30	42	4674	825	7	0	1	0	5	29	40
 CGxDeviceD3d/CGxD3dPrim.cpp	6f5303b0	6f530cc0	15	2485	807	0	3	2	0	1	9	11
 War3/Source/Glue/NetGlue.cpp	6f5c24e0	6f5c36d0	33	4461	702	0	0	2	0	7	24	32
 CEditBox.cpp	6f613a80	6f6164e0	60	11286	664	5	0	3	0	2	50	58
@@ -239,7 +239,7 @@ War3/Source/WorldEdit/CRegion.cpp	6f7342a0	6f7342a0	1	231	0	0	0	0	0	0	1	1
 War3/Source/WorldEdit/CTerrainBlight.cpp	6f759e70	6f76c270	4	2295	0	0	0	0	0	0	4	4
 War3/Source/WorldEdit/CTerrainBounds.cpp	6f73fd20	6f73fd20	1	199	0	0	0	0	0	0	1	1
 War3/Source/WorldEdit/CTerrainCliff.cpp	6f754b90	6f76fd70	3	2062	0	0	0	0	0	0	3	3
-War3/Source/WorldEdit/CTerrainHeight.cpp	6f76ce40	6f76ce40	1	2588	0	0	0	0	0	0	1	0
+War3/Source/WorldEdit/CTerrainHeight.cpp	6f76ce40	6f76ce40	1	2588	0	0	0	0	0	0	1	1
 War3/Source/WorldEdit/CTerrainRamp.cpp	6f755fd0	6f76b4e0	2	2381	0	0	0	0	0	0	2	1
 War3/Source/WorldEdit/CTerrainTextures.cpp	6f758040	6f76df70	3	2890	0	0	0	0	0	0	3	1
 War3/Source/WorldEdit/CTerrainVertex.cpp	6f752570	6f752570	1	143	0	0	0	0	0	0	1	1
