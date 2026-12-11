@@ -381,6 +381,16 @@ def vthunk(t, depth=0):
     return False
 
 
+def switch_in(x, t, e):
+    """`jmp [T + r*4]` whose table's first target is in t..e: a switch,
+    not an exit."""
+    m = re.match(r'jmpl\s+\*0x([0-9a-f]+)\(,%\w+,4\)', x)
+    if not m:
+        return False
+    tb = code(int(m.group(1), 16), 4)
+    return bool(tb) and len(tb) == 4 and t <= u32(tb, 0) < e
+
+
 def pops(t, depth=0):
     """What T pops: its every `ret`'s (within its size), the same; with
     none, the functions its `jmp`s out of it go to (all the same); None
@@ -404,6 +414,8 @@ def pops(t, depth=0):
         if x.startswith('ret'):
             m = re.search(r'\$0x([0-9a-f]+)', x)
             found.add(int(m.group(1), 16) if m else 0)
+        elif switch_in(x, t, e):
+            continue
         elif '*' in x:
             tails.append(None)
         else:
@@ -430,6 +442,8 @@ def tail_only(t, depth=0):
         x = lines[a]
         if x.startswith('ret'):
             return False
+        if switch_in(x, t, e):
+            continue
         if '*' in x:
             exits += 1
             continue
