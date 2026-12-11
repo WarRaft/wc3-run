@@ -1181,6 +1181,12 @@ def step(at, b, k, st, nargs, size):
         need(0)
         ops.append(('StoreGlobal', in_image(u32(b, k + 1)), 0))
         return go(5)
+    # mov al, [g]: the low byte only (its address in register 4)
+    if o == 0xA0:
+        need(0)
+        ops.append(('Imm', 4, in_image(u32(b, k + 1))))
+        ops.append(('SetLow', 0, 3, 4, 0))
+        return go(5)
     # movzx r, byte/word [s+o]; movsx r, word [s+o]: the word, then its sign
     if o == 0x0F and m in (0xB6, 0xB7, 0xBF) and (b[k + 2] >> 3) & 7 in REGS and b[k + 2] >> 6 != 3:
         r = (b[k + 2] >> 3) & 7
@@ -1723,6 +1729,20 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], m & 7, 1, v, 0))
         wrote(m & 7)
         return go(ln, 'zs')
+    # shl/shr/sar dword [m], imm (C1) or 1 (D1): AluMem of the shift (a
+    # local's or an argument's word: its address in register 4).
+    if o in (0xC1, 0xD1) and m >> 6 != 3 and (m >> 3) & 7 in (4, 5, 7):
+        dst, ln = mem_at(k + 1)
+        v, il = (b[k + 1 + ln] & 31, 1) if o == 0xC1 else (1, 0)
+        if v == 0:
+            raise No
+        if dst[0] in (4, 5):
+            ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
+            dst = (2, 4, 0)
+        if dst[0] != 2:
+            raise No
+        ops.append(('AluMem', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], dst[1], dst[2], v))
+        return go(1 + ln + il, 'zs')
     # rol/ror r, imm (C1 /0, /1) or 1 (D1): flags not known after (x86
     # keeps ZF and SF, sets CF and OF; ours changes none)
     if o in (0xC1, 0xD1) and m >> 6 == 3 and (m >> 3) & 7 in (0, 1) and m & 7 in REGS:
