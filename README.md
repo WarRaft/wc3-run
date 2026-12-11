@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1177 JASS natives, and Call_Chain, 57878 other functions not taken by an
+1177 JASS natives, and Call_Chain, 57929 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1332,12 +1332,12 @@ counts a function whatever family took it):
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 9395 | 107 |
-| `leaf` | 1435 | 1412 | 23 |
+| `leaf` | 1435 | 1415 | 20 |
 | `pure-tree` | 5121 | 4967 | 154 |
-| `tree` | 1591 | 1512 | 79 |
-| `runtime-tree` | 9850 | 9626 | 224 |
-| `open` | 44748 | 42999 | 1749 |
-| all | 72247 | 69911 | 2336 |
+| `tree` | 1591 | 1513 | 78 |
+| `runtime-tree` | 9850 | 9629 | 221 |
+| `open` | 44748 | 43043 | 1705 |
+| all | 72247 | 69962 | 2285 |
 | JASS natives (`natives.tsv`) | 1291 | 1257 | 34 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1347,7 +1347,7 @@ clean contract not replaced yet (most first; a scratch script running
 
 | what stops it | left | what it needs |
 |---|---:|---|
-| sites compared on no input (`native_calls_unchecked.txt`) | ~811 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
+| sites compared on no input (`native_calls_unchecked.txt`) | ~760 | inputs that reach them; why each input's left out is `fault(n)`'s number (below) |
 | the pushed words as a place: pushes past `KEEP` (the pushes' own: in the guest's stack since 2026-12-09, 153 sites more; `[esp+k]` anywhere in the locals and arguments: 70 more) | ~120 | look first: no `[esp+k]` of a kept register's word was left (counted 2026-12-09) |
 | an import's own thunk (`jmp [slot]` alone) | ~140 | left as it is: hooks and checks find imports by them |
 | a callee's pops not known (2026-12-09: `__alloca_probe` after an SEH record and 24 imports in `WIN_ARGS` done, 29 sites; left: callees with both `ret` and `ret n`, `TAIL_ONLY` callees, single ones) | ~110 | a long tail: 1 to 6 sites a callee |
@@ -1355,6 +1355,14 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-11): the x87's stores into a global (`fstp [g]`, a
+double's two words) among the globals the check sets and compares (they
+were a write outside the object, `fault(2)`), and in one of each 4 mixed
+rounds the globals small numbers (`mov eax, [g]; mov eax, [t +
+eax*4]`), not the /GS cookie (`COOKIE`: a small one's zero bytes ended a
+string read past a buffer a stand-in never wrote, 0x6F7E2B50, at the
+cookie's word the original's frame has and ours's not): 51 sites more.
 
 Then (2026-12-11): the unchecked sites listed anew, from none (the
 list only grew before), and a method called through a pointer of 0 or

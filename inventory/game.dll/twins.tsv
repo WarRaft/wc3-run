@@ -1020,7 +1020,7 @@
 6f0bae90	5	136	open	10	Call_Chain
 6f5de3b0	2	336	open	0	Call_Chain
 6f64dc40	10	67	open	0	Call_Chain
-6f6d3da0	3	223	open	3	
+6f6d3da0	3	223	open	3	Call_Chain
 6f3b3270	35	19	open	0	AddItemToAllStock,AddUnitToAllStock,LoadPlayerHandle,LoadWidgetHandle
 6f455d50	6	110	open	8	Call_Chain
 6f002700	8	82	open	0	Call_Chain
@@ -1324,7 +1324,7 @@
 6f58aab0	2	138	open	2	Call_Chain
 6f5e52b0	3	92	open	0	Call_Chain
 6f63cd50	4	69	open	4	Call_Chain
-6f6d8d60	2	138	open	4	
+6f6d8d60	2	138	open	4	Call_Chain
 6f3c92d0	5	55	open	0	WaygateActivate,RemoveItemFromStock,RemoveUnitFromStock,SetItemTypeSlots
 6f0a3280	3	91	open	4	Call_Chain
 6f0a7ec0	3	91	open	21	Call_Chain

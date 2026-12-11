@@ -1068,6 +1068,8 @@ fn code() -> u32 {
     low() + LEN - 0x20
 }
 const LEN: u32 = 0x2_0000;
+/// 1.26a's `__security_cookie`.
+const COOKIE: u32 = 0x6FAA_E140;
 
 /// The registers an op reads memory through (a 0 there: a fault).
 fn derefs(op: Op) -> u32 {
@@ -1450,12 +1452,18 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             // may not be made yet), put back after.
             let mut gs: Vec<(u32, u32)> = Vec::new();
             for &op in ops {
+                // The x87's stores into a global (`fstp [g]`): each word it
+                // writes (a double's two).
+                let stored: &[u32] = match op {
+                    Op::FSt(6, g, _, 8, _) | Op::FISt(6, g, _, 8, _) => &[g, g + 4],
+                    Op::FSt(6, g, ..) | Op::FISt(6, g, ..) | Op::FStcw(6, g, _) => &[g],
+                    _ => &[],
+                };
                 // Not an import's slot it also calls (its stand-in there).
-                if let Some(g) = global(op)
-                    && !gs.iter().any(|(h, _)| *h == g)
-                    && !imports.iter().any(|(h, _)| *h == g)
-                {
-                    gs.push((g, rd(g)));
+                for g in global(op).into_iter().chain(stored.iter().copied()) {
+                    if !gs.iter().any(|(h, _)| *h == g) && !imports.iter().any(|(h, _)| *h == g) {
+                        gs.push((g, rd(g)));
+                    }
                 }
             }
             WRITABLE.with_borrow_mut(|w| {
@@ -1492,8 +1500,15 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     }
                 }
                 mem::write(code, &jump);
-                for &(g, _) in &gs {
-                    mem::write_u32(g, object);
+                // The globals the object, or in one of each 4 mixed rounds
+                // small numbers (an index, a count: `mov eax, [g]; mov eax,
+                // [t + eax*4]`); not the /GS cookie (a random word: a
+                // small one's zero bytes end a string read past a buffer
+                // a stand-in never wrote, at the cookie's word the
+                // original's frame has and ours's not).
+                for (i, &(g, _)) in gs.iter().enumerate() {
+                    let small = (seed as u32 / 4 + 3 * i as u32) % 16;
+                    mem::write_u32(g, if seed % 4 == 1 && g != COOKIE { small } else { object });
                 }
             };
             let after = || {

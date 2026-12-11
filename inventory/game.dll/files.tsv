@@ -1,5 +1,5 @@
 # file	first	last	functions	bytes	closed_bytes	pure-leaf	leaf	pure-tree	tree	runtime-tree	open	replaced_or_matched
-GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	212
+GxuFontUtil.cpp	6f7bbe00	6f7c75a0	225	35234	22761	39	1	23	8	109	45	214
 CGameWar3.cpp	6f39f610	6f3af3b0	414	46626	14622	36	1	42	2	100	233	404
 FDFile.cpp	6f5d1d60	6f5d87e0	208	21548	13032	14	0	27	1	85	81	205
 Agile.cpp	6f46b850	6f471960	153	20208	10865	5	0	13	8	61	66	150
@@ -12,8 +12,8 @@ Texture.cpp	6f4ddda0	6f4e3ae0	149	16129	7289	27	0	14	4	37	67	145
 War3/Source/WorldEdit/CTerrainCliffDoodads.cpp	6f75cfc0	6f761a60	87	17723	7196	1	0	5	1	44	36	85
 war3/source/unit/CCustomData.cpp	6f2561c0	6f25b8c0	215	15187	7181	4	0	1	36	37	137	215
 CPlayerWar3.cpp	6f416ba0	6f4193e0	110	9408	6827	0	0	0	9	87	14	109
-W32/OsSnd.cpp	6f6c9690	6f6cda00	105	13599	6593	7	0	15	1	38	44	101
-CLayer.cpp	6f5fc250	6f6008a0	114	13238	6482	22	3	13	6	25	45	110
+W32/OsSnd.cpp	6f6c9690	6f6cda00	105	13599	6593	7	0	15	1	38	44	102
+CLayer.cpp	6f5fc250	6f6008a0	114	13238	6482	22	3	13	6	25	45	113
 Instance.cpp	6f45a3d0	6f45e300	60	14642	5766	2	0	1	2	24	31	48
 War3/Source/WorldEdit/WEUtilities.cpp	6f71bf00	6f738320	133	42290	5679	44	3	2	4	18	62	125
 Handlers/FrameHandlers.cpp	6f5da950	6f5e0770	118	19491	5337	3	0	5	0	38	72	116
@@ -31,7 +31,7 @@ ipse_thread.cpp	6f489750	6f489750	1	1824	1824	0	0	0	0	1	0	1
 NetRouter.cpp	6f66c1d0	6f672af0	91	25586	1698	5	0	5	1	12	68	80
 CMessageFrame.cpp	6f6229a0	6f623ed0	33	4627	1533	2	0	8	0	2	21	30
 CSelectionWar3.cpp	6f41fe50	6f425120	101	19582	1522	8	0	4	8	4	77	98
-EvtSched.cpp	6f62e5b0	6f630760	45	7634	1460	6	0	7	0	9	23	41
+EvtSched.cpp	6f62e5b0	6f630760	45	7634	1460	6	0	7	0	9	23	42
 CSimpleFrame.cpp	6f608570	6f609dd0	39	4149	1438	5	0	7	5	4	18	34
 War3/Source/UI/CUnitUIManager.cpp	6f310040	6f32caf0	10	3450	1405	1	0	0	0	1	8	9
 War3/Source/UI/CQuestDialog.cpp	6f363440	6f3730e0	25	7296	1325	3	0	4	1	6	11	25
@@ -51,7 +51,7 @@ SysMessage.cpp	6f4cb8d0	6f4cc130	11	1065	536	1	3	1	0	4	2	11
 CCaptainAI.cpp	6f2e8600	6f2eaea0	26	12959	528	2	0	1	2	1	20	19
 War3/Source/UI/CPreselectUI.cpp	6f378c80	6f37b7c0	47	10394	498	0	0	0	0	8	39	44
 CTextArea.cpp	6f61d640	6f61e400	25	3667	472	2	0	0	1	4	18	24
-W32/OsLock.cpp	6f6d8c30	6f6d90f0	10	1299	402	0	0	0	3	0	7	8
+W32/OsLock.cpp	6f6d8c30	6f6d90f0	10	1299	402	0	0	0	3	0	7	10
 GfxSingletonManager.cpp	6f4e4460	6f4e4870	6	997	394	0	0	0	0	3	3	5
 SetupFrame.cpp	6f5cc3b0	6f5cf790	30	9296	393	2	0	0	0	4	24	29
 War3/Source/Game/JassWar3.cpp	6f3bbaa0	6f3cc2f0	791	59748	383	17	0	0	0	4	770	783
@@ -71,8 +71,8 @@ CDataRecycler.cpp	6f4c6620	6f4c68f0	10	744	207	0	0	0	0	4	6	8
 agent_.cpp	6f4a52e0	6f4a52e0	1	203	203	0	0	0	0	1	0	1
 CControlSet.cpp	6f617320	6f617320	1	186	186	0	0	0	0	1	0	1
 blp.cpp	6f78a740	6f78b560	8	3336	174	1	0	0	0	1	6	7
-War3/Source/UI/CConstructUI.cpp	6f33d9c0	6f36c1a0	2	414	168	0	0	0	0	1	1	1
-War3/Source/UI/CSoundManager.cpp	6f317540	6f331de0	3	1140	148	0	0	0	0	2	1	2
+War3/Source/UI/CConstructUI.cpp	6f33d9c0	6f36c1a0	2	414	168	0	0	0	0	1	1	2
+War3/Source/UI/CSoundManager.cpp	6f317540	6f331de0	3	1140	148	0	0	0	0	2	1	3
 WorldMatrix.cpp	6f513770	6f513770	1	148	148	0	0	0	0	1	0	1
 CAgentBase.cpp	6f480150	6f480150	1	140	140	0	0	0	0	1	0	1
 parser.cpp	6f460790	6f4607f0	2	138	138	0	0	0	0	2	0	2
@@ -223,7 +223,7 @@ War3/Source/UI/CInfoPanelUnitDetail.cpp	6f360160	6f369820	2	1646	0	0	0	0	0	0	2	2
 War3/Source/UI/CInventoryBar.cpp	6f3606d0	6f3606d0	1	593	0	0	0	0	0	0	1	0
 War3/Source/UI/CLeaderBoard.cpp	6f33a630	6f371b10	5	2498	0	0	0	0	0	0	5	5
 War3/Source/UI/CMinimap.cpp	6f36a520	6f36a520	1	318	0	0	0	0	0	0	1	1
-War3/Source/UI/COccupUI.cpp	6f362a00	6f36b260	4	1552	0	0	0	0	0	0	4	1
+War3/Source/UI/COccupUI.cpp	6f362a00	6f36b260	4	1552	0	0	0	0	0	0	4	2
 War3/Source/UI/CPeonBar.cpp	6f36a9d0	6f36a9d0	1	452	0	0	0	0	0	0	1	1
 War3/Source/UI/CPortraitButton.cpp	6f357d20	6f357d20	1	1874	0	0	0	0	0	0	1	0
 War3/Source/UI/CProgressIndicator.cpp	6f320310	6f320310	1	373	0	0	0	0	0	0	1	1
