@@ -8,7 +8,8 @@
 //! from the project's `wc3.bni`), read as the game reads its `.txt` tables
 //! (`bni_rs::game`, the same reading as Game.dll's): `[jass]`, `vm=1|0`
 //! (its build's `vm`: its JASS run by our VM,
-//! `src/jass`, its program `war3map.jvm`).
+//! `src/jass`, its program `war3map.jvm`), `[loading]`, `press_key=0`
+//! (the game begun once loaded, no key waited for: `loading`).
 //! It's read when the game opens the map's file (our CreateFileA: a
 //! `.w3x`, `.w3m`): the last opened is the game's (the
 //! menus open maps to show them, and run no script; a game opens its map
@@ -72,6 +73,9 @@ const REGISTER_NATIVE: u32 = 0x6F45_5110;
 #[derive(Debug, Default, PartialEq)]
 pub struct Asked {
     pub vm: bool,
+    /// `[loading] press_key=0`: the game begun once loaded, no key waited
+    /// for (`loading`).
+    pub press_key: bool,
     pub program: Option<std::sync::Arc<Vec<u8>>>,
 }
 
@@ -79,7 +83,7 @@ pub struct Asked {
 pub fn parse(text: &[u8]) -> Asked {
     let t = bni_rs::game::read(text);
     // Our VM unless the map says `vm=0`.
-    Asked { vm: flag_of(&t, "jass", "vm") != Some(false), program: None }
+    Asked { vm: flag_of(&t, "jass", "vm") != Some(false), press_key: flag_of(&t, "loading", "press_key") != Some(false), program: None }
 }
 
 fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
@@ -91,7 +95,7 @@ fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
 }
 
 fn map_asks(path: &std::path::Path) -> Asked {
-    let none = || Asked { vm: true, ..Asked::default() };
+    let none = || Asked { vm: true, press_key: true, ..Asked::default() };
     let Ok(archive) = storm_rs::MpqArchive::open(path) else { return none() };
     let mut asked = match archive.read_file("war3map.bni") {
         Ok(b) => parse(&b),
@@ -144,7 +148,8 @@ fn asked_features() -> Vec<String> {
 pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
-    let Asked { vm, program } = map_asks(path);
+    let Asked { vm, press_key, program } = map_asks(path);
+    super::loading::set_press_key(press_key);
     let asked = asked_features();
     if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) {
         log::info!("{}: {}", path.display(), if !vm { "the game's VM (vm=0)" } else if program.is_some() { "jass-vm (its war3map.jvm)" } else { "jass-vm" });

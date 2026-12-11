@@ -1740,7 +1740,12 @@ own code too): recorded at 1.
 **What a map asks, and features** (`src/game/features.rs`): the map's
 own file `war3map.bni`, technical only: what every player must run the
 map with alike or they desync (user, 2026-12-11). wc3-rs's build writes
-it from the project's `wc3.bni` (`[jass] vm=1|0`, its build's `vm`). The
+it from the project's `wc3.bni` (`[jass] vm=1|0`, its build's `vm`;
+`[loading] press_key=0`, its build's `press_key`: the game begun once
+loaded, `LOADING_PRESS_A_KEY` not waited on; `src/game/loading.rs`: the
+loading screen's state 1, +0x58a410, then in the next frame +0x58a640
+as a key or a click calls it, +0x58a910/+0x58a940/+0x58a960; not
++0x593b10, the screen closed for a save not loaded). The
 drawing (shadows, their strength, reflections, SSAO, contact shadows) is
 the player's (`WC3RUN_*`, the launcher's); a map's say in it will be
 natives (shadows off with the camera in a building ...), over the

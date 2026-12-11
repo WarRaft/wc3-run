@@ -11,6 +11,7 @@
 pub mod features;
 pub mod frames;
 pub mod jvm;
+pub mod loading;
 mod fields;
 mod mpq;
 mod names;
@@ -414,6 +415,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }
     *FAILED.lock().unwrap() = failed;
     features::install(cpu);
+    loading::install(cpu);
     crate::jass::game::install(cpu);
     stages::install(cpu);
     view::install(cpu);
