@@ -145,12 +145,12 @@ class Leave(No):
 # The methods' calls (by address) that leave their words for a later
 # call, the function's (`Leave`).
 LEAVE = set()
-# The most words a virtual call (function, vtable offset, the register
-# ECX came from) took as its own in the decode: more than it's given
-# elsewhere in the function (`FEWEST`) and the decode's not taken, the
-# same method of the same object taking different words (0x6F061AA0's
-# vtable+0xEC: none at first, then its word taken, the word a later
-# call's; hog.w3g faulted).
+# The words a virtual call (function, vtable offset, the register ECX
+# came from) took as its own in the decode, by the call's address: more
+# than it's given at another of its calls in the function (`FEWEST`) and
+# the decode's not taken, the same method of the same object taking
+# different words (0x6F061AA0's vtable+0xEC: none at first, then its
+# word taken, the word a later call's; hog.w3g faulted).
 TOOK = {}
 
 
@@ -596,11 +596,21 @@ BODY_ARGS = False
 FLIP = set()
 CHOICES = []
 REG_KEEP = False
-# The fewest words pushed for a virtual call at each (function, vtable
-# offset, object's register) seen, and whether a method is given only
-# those (a later try's).
+# The fewest words pushed for a virtual call (function, vtable offset,
+# object's register), by the call's address, and whether a method is
+# given only those of its other calls (a later try's). Not its own call's
+# in another try: a method that took a word there (`push eax; call
+# [vt+0x368]; push eax; call [vt+0x2FC]`, the first taking none, seen
+# so in a try) would make the next one leave its word (0x6F037580).
 FEWEST = {}
 USE_FEWEST = False
+
+
+def fewest(key, but):
+    """The fewest words the virtual call `key` is given at a call of it
+    other than at `but`; None if none."""
+    seen = [n for a, n in FEWEST.get(key, {}).items() if a != but]
+    return min(seen) if seen else None
 
 
 def method_key(a):
@@ -832,8 +842,9 @@ def step(at, b, k, st, nargs, size):
         pop = 4 * n
         key = method_key(at + k) if op[0] in ('CallReg', 'CallMem') else None
         if key is not None:
-            FEWEST[(at,) + key] = min(n, FEWEST.get((at,) + key, n))
-        f = FEWEST.get((at,) + key) if key is not None else None
+            calls = FEWEST.setdefault((at,) + key, {})
+            calls[at + k] = min(n, calls.get(at + k, n))
+        f = fewest((at,) + key, at + k) if key is not None else None
         if n and n < KEEP and at + k in LEAVE and b[k + ln:k + ln + 2] != b'\x83\xC4':
             # Its words left, a later call's (known by its pops, `Leave`).
             ops.append(('Esp', 4 * (st.depth - n)))
@@ -887,7 +898,8 @@ def step(at, b, k, st, nargs, size):
         st.depth -= n
         st.took = (at + k, n) if n and pop else None
         if key is not None and n and pop:
-            TOOK[(at,) + key] = max(n, TOOK.get((at,) + key, 0))
+            calls = TOOK.setdefault((at,) + key, {})
+            calls[at + k] = max(n, calls.get(at + k, 0))
         st.pushed = 0
         wrote(0)
         wrote(1)
@@ -2262,7 +2274,7 @@ def site(at, nargs):
                             for t in [t for t in TOOK if t[0] == at]:
                                 del TOOK[t]
                             ops, ex = decode(at, nargs, extent(at))
-                            if any(n > FEWEST.get(t, n) for t, n in TOOK.items() if t[0] == at):
+                            if any(n > (fewest(t, a) if fewest(t, a) is not None else n) for t, calls in TOOK.items() if t[0] == at for a, n in calls.items()):
                                 raise No('a method given different words')
                             break
                         except Leave as e:
