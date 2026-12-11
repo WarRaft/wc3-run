@@ -983,6 +983,9 @@ thread_local! {
     /// object).
     static CALLS: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     static ZERO_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(u32::MAX) };
+    /// The check's: this round's stand-ins answer small numbers (an
+    /// index, a count), each call its own, from this one.
+    static SMALL_ANSWERS: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     /// The check's: the function each stand-in stands for now.
     static SLOTS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The check's: the ops' calls made (their indices), noted when on.
@@ -1193,7 +1196,13 @@ fn tested(ops: &[Op], at: usize) -> bool {
 fn answer() -> u32 {
     let k = CALLS.get();
     CALLS.set(k + 1);
-    if k == ZERO_AT.get() { 0 } else { object() + 0x100 + 4 * k }
+    if k == ZERO_AT.get() {
+        0
+    } else if let Some(b) = SMALL_ANSWERS.get() {
+        (b + 5 * k) % 16
+    } else {
+        object() + 0x100 + 4 * k
+    }
 }
 
 /// The global an op reads or writes.
@@ -1549,7 +1558,12 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // some read the caller's).
                 let (ecx, edx) = if seed % 4 == 2 { (small(0), small(1)) } else { (object + 0x40, object + 0x80) };
                 let regs = hook::Regs32 { ecx, edx, ebx: object + 0xC0, esi: object + 0xE0, edi: object + 0x140 };
-                let eax = object + 0x180;
+                // EAX too in the round ECX and EDX are small numbers in; in
+                // the last of each 4 the stand-ins' answers (`mov eax, [t +
+                // eax*4]` after a call; not the globals' round: `t` may be
+                // one).
+                let eax = if seed % 4 == 2 { small(2) } else { object + 0x180 };
+                SMALL_ANSWERS.set((seed % 4 == 0 && seed != 0).then_some(seed as u32 / 4 % 16));
                 ZERO_AT.set(zero);
                 // Ours first: where it reads or writes where nothing is, the
                 // original faults too (the inputs not the game's): not run.
@@ -1636,6 +1650,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
             }
             crate::cpu::emu::trap(0, 0, 0);
+            SMALL_ANSWERS.set(None);
             SELF_TO.set((0, 0));
             for (g, v) in imports.into_iter().rev() {
                 wr(g, v);
