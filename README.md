@@ -709,7 +709,7 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    **Our own loading** (under way): the loading's functions replaced one
    by one with our crates' (storm-rs, slk-rs, w3abdhqtu-rs, jass-vm),
    each optional as every replacement is (`WC3RUN_REPLACE`,
-   `WC3RUN_SKIP`, a map's `[features]`) and checked with `WC3RUN_SHADOW`
+   `WC3RUN_SKIP`, `WC3RUN_FEATURES`) and checked with `WC3RUN_SHADOW`
    (the game's memory after ours the same as after the original's). Where
    its time goes (Last Guards, the main thread sampled 16 s from the
    start, `sample` and `WC3RUN_JITMAP`, summed by function with
@@ -1613,22 +1613,24 @@ of every race (2147 to 2169 turns each), the same, no call different. A `.wgc`'s
 speed above 100% makes a replay that doesn't play back (in the game's
 own code too): recorded at 1.
 
-**What a map asks** (`src/game/features.rs`): the map's own file
-`war3map.bni`, which wc3-rs's build writes from the project's `wc3.bni`
-(`[features]`, `name=1` a line; `[graphics]`: `shadows=1|0`,
+**What a map asks, and features** (`src/game/features.rs`): the map's
+own file `war3map.bni`, which wc3-rs's build writes from the project's
+`wc3.bni` (`[jass] vm=1|0`, its build's `vm`; `[graphics]`: `shadows=1|0`,
 `shadow_strength` 0.2 to 0.8, the sun's shadows of "Rendering" as the
 map allows them, `WC3RUN_SHADOW_STRENGTH` over it), read as the game reads
 its `.txt` tables (`bni_rs::game`: the one reading, checked against
 Game.dll's own parser by `wc3-run ini`, below), with storm-rs, when the
 game opens the map's file (our CreateFileA, a `.w3x`/`.w3m` read:
 the menus open maps to list them and run no script; a game opens its map as
-it starts, the last opened); its features' replacements switched on (on
-top of `WC3RUN_REPLACE`, the rest reset), the game's feature set kept
+it starts, the last opened). Features are ours to test, never a map's
+(a map has no say in them: user, 2026-12-11): `WC3RUN_FEATURES=wc3run,replacements`;
+as a map opens, their replacements switched on (on top of
+`WC3RUN_REPLACE`, the rest reset), the game's feature set kept
 (`features::has`). Natives can't wait for a map: the game registers them
 once, as it starts (common.j's at +0x3d4020, hooked: the original's, then
 every feature's through Jass_RegisterNative, +0x455110: fastcall, ECX the
 function, EDX the name, the stack its signature); a feature's native in a
-game whose map didn't ask does nothing (0, null). A map declares one in
+game without the feature does nothing (0, null). A map declares one in
 its script (`native WC3RunVersion takes nothing returns integer`); on an
 original client its script doesn't load (no such native). Features now:
 `wc3run` (`WC3RunVersion`: 1), `replacements` (every faithful replacement

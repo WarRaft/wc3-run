@@ -1,10 +1,12 @@
-//! What a map asks of wc3-run: features (what a game has beyond the
-//! original's behaviour) and its drawing, per game, from its map.
+//! Features (what a game has beyond the original's behaviour): ours to
+//! test, asked by `WC3RUN_FEATURES` (names, comma-separated: `wc3run,
+//! replacements`), never by a map. What a map asks of wc3-run, its
+//! drawing and its VM, per game, from its map.
 //!
 //! A map asks in a file of its own, `war3map.bni` (wc3-rs's build writes it
 //! from the project's `wc3.bni`), read as the game reads its `.txt` tables
-//! (`bni_rs::game`, the same reading as Game.dll's): `[features]`, a
-//! feature a line, `name=1`; `[jass]`, `vm=1` (its JASS run by our VM,
+//! (`bni_rs::game`, the same reading as Game.dll's): `[jass]`, `vm=1|0`
+//! (its build's `vm`: its JASS run by our VM,
 //! `src/jass`, its program `war3map.jvm`); `[graphics]`, `shadows=1|0`,
 //! `shadow_strength=` (0.2 to 0.8), `reflections=1|0` (on its water),
 //! `ssao=1|0` (ambient occlusion), `contact_shadows=1|0` and
@@ -12,9 +14,8 @@
 //! It's read when the game opens the map's file (our CreateFileA: a
 //! `.w3x`, `.w3m`): the last opened is the game's (the
 //! menus open maps to show them, and run no script; a game opens its map
-//! as it starts, and its features are set then). Every client of a game
-//! reads the same map, so has the same features; a map without the file is
-//! the original's game. What a feature is: replacements switched on, and
+//! as it starts, and its features are set then). What a feature is:
+//! replacements switched on, and
 //! natives: registered once, as the game starts (after common.j's: Game.dll
 //! +0x3d4020), for every map; in a game whose map didn't ask for their
 //! feature they do nothing (0, null).
@@ -67,12 +68,11 @@ const REGISTER_COMMON: u32 = 0x6F3D_4020;
 /// name, the stack its signature; pops 4).
 const REGISTER_NATIVE: u32 = 0x6F45_5110;
 
-/// What a map's `war3map.bni` says: its features, its graphics, whether
-/// our VM runs its JASS (`[jass] vm=1`); and its program for our VM
-/// (`war3map.jvm`, wc3-build's of the map's code).
+/// What a map's `war3map.bni` says: its graphics, whether our VM runs
+/// its JASS (`[jass] vm=1`); and its program for our VM (`war3map.jvm`,
+/// wc3-build's of the map's code).
 #[derive(Debug, Default, PartialEq)]
 pub struct Asked {
-    pub features: Vec<String>,
     pub graphics: crate::win::d3d8::MapGraphics,
     pub vm: bool,
     pub program: Option<std::sync::Arc<Vec<u8>>>,
@@ -81,7 +81,6 @@ pub struct Asked {
 /// A map's `war3map.bni` read (as the game reads its tables).
 pub fn parse(text: &[u8]) -> Asked {
     let t = bni_rs::game::read(text);
-    let features = t.section("features").map(|s| s.keys.iter().filter(|k| k.values.first().is_some_and(|v| v == "1")).map(|k| k.name.clone()).collect()).unwrap_or_default();
     let number = |key: &str| t.get("graphics", key, 0).and_then(|v| v.parse::<f32>().ok());
     let flag = |key: &str| {
         t.get("graphics", key, 0).and_then(|v| match v {
@@ -99,7 +98,7 @@ pub fn parse(text: &[u8]) -> Asked {
         contact_shadow_length: number("contact_shadow_length"),
     };
     // Our VM unless the map says `vm=0`.
-    Asked { features, graphics, vm: flag_of(&t, "jass", "vm") != Some(false), program: None }
+    Asked { graphics, vm: flag_of(&t, "jass", "vm") != Some(false), program: None }
 }
 
 fn flag_of(t: &bni_rs::game::Table, section: &str, key: &str) -> Option<bool> {
@@ -154,11 +153,18 @@ fn guest_str(s: &str) -> u32 {
     a
 }
 
-/// A map's file opened (kernel32's CreateFileA): its features the game's.
+/// The features asked (`WC3RUN_FEATURES`: names, comma-separated).
+fn asked_features() -> Vec<String> {
+    std::env::var("WC3RUN_FEATURES").unwrap_or_default().split(',').map(str::trim).filter(|n| !n.is_empty()).map(String::from).collect()
+}
+
+/// A map's file opened (kernel32's CreateFileA): its graphics and VM the
+/// game's, and the features asked (`WC3RUN_FEATURES`).
 pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
-    let Asked { features: asked, graphics, vm, program } = map_asks(path);
+    let Asked { graphics, vm, program } = map_asks(path);
+    let asked = asked_features();
     if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) {
         log::info!("{}: {}", path.display(), if !vm { "the game's VM (vm=0)" } else if program.is_some() { "jass-vm (its war3map.jvm)" } else { "jass-vm" });
     }
@@ -175,7 +181,7 @@ pub fn map_opened(path: &std::path::Path) {
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
-            log::warn!("{}: feature {a} unknown to this wc3-run (version {VERSION})", path.display());
+            log::warn!("WC3RUN_FEATURES: {a} unknown to this wc3-run (version {VERSION})");
         }
     }
     let names: Vec<String> = known.iter().map(|f| f.name.to_string()).collect();
@@ -184,7 +190,7 @@ pub fn map_opened(path: &std::path::Path) {
         return;
     }
     if !names.is_empty() {
-        log::info!("{} asks for {}", path.display(), names.join(", "));
+        log::info!("features: {}", names.join(", "));
     }
     super::reset_switches();
     for f in &known {

@@ -19,6 +19,8 @@ sources=src
 // A build: the map made of the roots and the code (WC3: Build Map).
 // Another [build] with a name= is another build: debug, release ...
 [build]
+// Run by wc3-run's VM (war3map.bni in the map built).
+vm=1
 out=build/map.w3x
 
 // Icons made from pictures (the image viewer's As Icon): their sources' folder,
@@ -30,6 +32,3 @@ source=icons
 // [test]
 // window=1
 
-// What the map asks of wc3-run (war3map.bni in the map built).
-[jass]
-vm=1
