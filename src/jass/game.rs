@@ -122,7 +122,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 5;
+const VERSION: u32 = 6;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);

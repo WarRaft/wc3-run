@@ -5,11 +5,12 @@
 //! A `framehandle` is ours, not the game's: a number below the game's
 //! handles (0x100000), which the game neither counts references of nor
 //! syncs. So a frame may be asked for, changed and made in one player's
-//! game alone (in `GetLocalPlayer()`'s branch): its number may differ
-//! between players, and nothing synced should depend on it. A number
-//! stands for how the frame is found (an origin frame and its index, a
-//! name and its context), found again at each use: what the game made
-//! again (the UI after a load) is still found.
+//! game alone (in `GetLocalPlayer()`'s branch): its number is what the
+//! frame is (an origin frame's kind and index; a named frame's name and
+//! context, hashed), the same in every player's game whatever each asked
+//! for first. It's found again at each use: what the game made again (the
+//! UI after a load) is still found. `BlzEnableCursor` is here too: the
+//! UI's cursor, kept as the frames are.
 
 use crate::cpu::{Call, Cpu};
 use crate::game::features::Native;
@@ -17,6 +18,10 @@ use crate::{hook, mem};
 
 /// Game.dll's CGameUI (made with the game's UI; 0 before it).
 const GAME_UI: u32 = 0x6FAB_4F80;
+/// CScreenFrame's (the GameUI's) cursor, made when first asked (thiscall,
+/// the GameUI and 1; at its +0x16C): what `EnableUserControl` shows (its
+/// vtable's +0xD4) and hides (+0xD0).
+const CURSOR_OF: u32 = 0x6F60_A6E0;
 /// The game window's client size in pixels (floats).
 const WINDOW_WIDTH: u32 = 0x6FAD_E91C;
 const WINDOW_HEIGHT: u32 = 0x6FAD_E918;
@@ -236,6 +241,27 @@ pub fn settle(cpu: &mut dyn Cpu) {
     for (h, s) in &all {
         put(cpu, *h, s);
     }
+    match CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
+        0 => {}
+        c => put_cursor(cpu, c == 2),
+    }
+}
+
+/// The cursor as `BlzEnableCursor` last left it: 0 never asked, 1 hidden,
+/// 2 shown. Put again on the UI made again (a load); the game itself may
+/// hide or show it after (`EnableUserControl`), as it does in Reforged.
+static CURSOR: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn put_cursor(cpu: &mut dyn Cpu, show: bool) {
+    let ui = rd(GAME_UI);
+    if ui == 0 {
+        return;
+    }
+    let c = hook::call_fast(cpu, CURSOR_OF, ui, 0, &[1]);
+    let f = rd(rd(c) + if show { 0xD4 } else { 0xD0 });
+    if c != 0 && f != 0 {
+        hook::call_fast(cpu, f, c, 0, &[]);
+    }
 }
 
 /// A frame's state changed, then put on its frame.
@@ -287,6 +313,7 @@ pub fn save(w: &mut Vec<u8>) {
             }
         }
     }
+    saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
 }
 
 /// The frames of a save: put on the game's UI as the script next runs.
@@ -310,8 +337,10 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         }
         states.insert(h, s);
     }
+    let cursor = r.u32()?;
     *FRAMES.lock().unwrap() = names;
     *STATES.lock().unwrap() = states;
+    CURSOR.store(cursor, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     Ok(())
 }
@@ -320,6 +349,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
 pub fn forget() {
     FRAMES.lock().unwrap().clear();
     STATES.lock().unwrap().clear();
+    CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
@@ -414,6 +444,14 @@ fn set_visible(c: &mut Call) -> u64 {
     0
 }
 
+fn enable_cursor(c: &mut Call) -> u64 {
+    let show = c.arg(0) != 0;
+    settle(c.cpu);
+    CURSOR.store(if show { 2 } else { 1 }, std::sync::atomic::Ordering::Relaxed);
+    put_cursor(c.cpu, show);
+    0
+}
+
 fn client_width(_: &mut Call) -> u64 {
     real(WINDOW_WIDTH) as i32 as u32 as u64
 }
@@ -435,6 +473,7 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameGetWidth", signature: "(Hframehandle;)R", handler: get_width },
     Native { name: "BlzFrameGetHeight", signature: "(Hframehandle;)R", handler: get_height },
     Native { name: "BlzFrameSetVisible", signature: "(Hframehandle;B)V", handler: set_visible },
+    Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
     Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },
 ];

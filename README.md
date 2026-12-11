@@ -1788,8 +1788,15 @@ at +0x606770 ..., a CFrame's layout at +0xB4). A map declares what it uses
 - **What the script made is kept** (each frame's points, size,
   visibility) and put on the game's frame as it's set; put on the UI
   again whenever the game makes another (a load: looked at as the script
-  runs, `Interpret`). In a save after our VMs (`WC3J` 5), so a loaded
+  runs, `Interpret`). In a save after our VMs (`WC3J` 6), so a loaded
   game has the frames as the script left them.
+- **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
+  (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
+  `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put
+  again as the frames are; the game may hide or show it after
+  (`EnableUserControl`, a cinematic). The game's own: in cinematic mode
+  a dialog's buttons answer the mouse but no cursor is drawn (the
+  Windows VM's game the same); a map shows it with this.
 - Checked: `tests/maps/frames.sh` (numbers, a name found and one not,
   a button's size, the window's; saved and loaded, the same: put on the
   loaded game's UI). Edemium (`../Edemium`, its memory hack's UI made
