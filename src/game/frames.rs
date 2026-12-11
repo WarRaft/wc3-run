@@ -1,0 +1,440 @@
+//! The UI's frames for a map's script: Reforged's natives (`BlzGetOriginFrame`,
+//! `BlzFrameSetPoint` ...), UjAPI's origin frames where Reforged has none
+//! (their numbers from 23 on), on Game.dll 1.26a's own frame functions.
+//!
+//! A `framehandle` is ours, not the game's: a number below the game's
+//! handles (0x100000), which the game neither counts references of nor
+//! syncs. So a frame may be asked for, changed and made in one player's
+//! game alone (in `GetLocalPlayer()`'s branch): its number may differ
+//! between players, and nothing synced should depend on it. A number
+//! stands for how the frame is found (an origin frame and its index, a
+//! name and its context), found again at each use: what the game made
+//! again (the UI after a load) is still found.
+
+use crate::cpu::{Call, Cpu};
+use crate::game::features::Native;
+use crate::{hook, mem};
+
+/// Game.dll's CGameUI (made with the game's UI; 0 before it).
+const GAME_UI: u32 = 0x6FAB_4F80;
+/// The game window's client size in pixels (floats).
+const WINDOW_WIDTH: u32 = 0x6FAD_E91C;
+const WINDOW_HEIGHT: u32 = 0x6FAD_E918;
+/// CLayoutFrame's (thiscall).
+const SET_POINT: u32 = 0x6F60_6770;
+const SET_ABS_POINT: u32 = 0x6F60_61B0;
+const CLEAR_ALL_POINTS: u32 = 0x6F60_6270;
+const SET_ALL_POINTS: u32 = 0x6F60_67F0;
+const SET_WIDTH: u32 = 0x6F60_5D90;
+const SET_HEIGHT: u32 = 0x6F60_5DB0;
+/// A CFrame's (fastcall: the name, the context) and a CSimpleFrame's.
+const FRAME_BY_NAME: u32 = 0x6F5F_A970;
+const SIMPLE_FRAME_BY_NAME: u32 = 0x6F61_C770;
+/// CLayer's (a CFrame's) and CSimpleFrame's (thiscall).
+const LAYER_SHOW: u32 = 0x6F5F_E690;
+const LAYER_HIDE: u32 = 0x6F5F_E6F0;
+const SIMPLE_SHOW: u32 = 0x6F60_9B50;
+const SIMPLE_HIDE: u32 = 0x6F60_9AD0;
+/// A string's text by its id (stdcall).
+const STRING_TEXT: u32 = 0x6F3B_AA40;
+/// A CFrame's CLayoutFrame (a CSimpleFrame is one itself).
+const LAYOUT: u32 = 0xB4;
+
+/// How a frame is found.
+#[derive(Clone, PartialEq)]
+enum Ref {
+    Origin(u32, u32),
+    Name(String, u32),
+}
+
+/// Frames by number. A number is what the frame is, not when it was
+/// asked for: an origin frame's from its kind and index, a named one's
+/// from its name and context (the next free one on a clash, which two
+/// names in one map hardly make): asked for in one player's game alone,
+/// it shifts no other's number.
+static FRAMES: std::sync::Mutex<std::collections::BTreeMap<u32, Ref>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// Origin frames' numbers: 1 + kind * 256 + index (kinds under 64).
+const NAMED: u32 = 0x1_0000;
+
+fn number(r: Ref) -> u64 {
+    let mut f = FRAMES.lock().unwrap();
+    let mut n = match &r {
+        // Not kept: its number says which.
+        Ref::Origin(k, i) if *k < 64 && *i < 256 => return (1 + k * 256 + i) as u64,
+        Ref::Origin(..) => return 0,
+        Ref::Name(name, ctx) => {
+            // FNV-1a of the name, then the context.
+            let mut h: u32 = 0x811C_9DC5;
+            for b in name.bytes().chain(ctx.to_le_bytes()) {
+                h = (h ^ b as u32).wrapping_mul(0x0100_0193);
+            }
+            NAMED + h % (0x10_0000 - NAMED)
+        }
+    };
+    loop {
+        match f.get(&n) {
+            Some(x) if *x == r => return n as u64,
+            Some(_) => n = if n + 1 >= 0x10_0000 { NAMED } else { n + 1 },
+            None => {
+                f.insert(n, r);
+                return n as u64;
+            }
+        }
+    }
+}
+
+fn rd(at: u32) -> u32 {
+    if at < 0x1_0000 || !mem::readable(at, 4) {
+        return 0;
+    }
+    unsafe { mem::read_u32(at) }
+}
+
+fn real(at: u32) -> f32 {
+    f32::from_bits(rd(at))
+}
+
+/// The frame and whether it's a CFrame (its layout at +0xB4).
+fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
+    let ui = rd(GAME_UI);
+    if ui == 0 {
+        return None;
+    }
+    let w = |k: u32| rd(ui + 4 * k);
+    // A button of a panel (the command card, the hero bar): its rows.
+    let panel = |bar: u32, row: u32, col: u32| rd(rd(rd(bar + 0x154) + 16 * row + 8) + 4 * col);
+    let hero = |i: u32| panel(w(247), i, 0);
+    let system = |i: u32| [78, 76, 77, 88].get(i as usize).map(|k| rd(w(244) + 4 * k));
+    let (p, complex) = match kind {
+        0 => (ui, true),
+        1 if i < 12 => (panel(w(242), i / 4, i % 4), false),
+        2 => (w(247), false),
+        3 => (hero(i), false),
+        4 => (rd(hero(i) + 115 * 4), false),
+        5 => (rd(hero(i) + 116 * 4), false),
+        7 if i < 6 => (rd(rd(rd(w(241) + 82 * 4) + 76 * 4) + 4 * (2 * i + 1)), false),
+        8 => (w(240), true),
+        9 if i < 5 => (w(258 + i), false),
+        10 | 32 => (system(i)?, false),
+        16 => (w(253), true),
+        17 => (w(239), true),
+        23 => (w(254), true),
+        26 => (w(241), false),
+        27 => (w(242), false),
+        28 => (w(243), false),
+        31 => (w(244), false),
+        33 => (w(248), false),
+        _ => return None,
+    };
+    (p != 0).then_some((p, complex))
+}
+
+fn text(cpu: &mut dyn Cpu, id: u32) -> String {
+    let p = cpu.call(STRING_TEXT, &[id]);
+    if p == 0 { String::new() } else { unsafe { mem::read_cstr(p) } }
+}
+
+fn guest_cstr(s: &str) -> u32 {
+    let a = crate::win::heap::alloc(s.len() as u32 + 1);
+    unsafe {
+        mem::write(a, s.as_bytes());
+        mem::write(a + s.len() as u32, &[0]);
+    }
+    a
+}
+
+fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
+    let s = guest_cstr(name);
+    let f = hook::call_fast(cpu, FRAME_BY_NAME, s, ctx, &[]);
+    let r = if f != 0 {
+        Some((f, true))
+    } else {
+        let f = hook::call_fast(cpu, SIMPLE_FRAME_BY_NAME, s, ctx, &[]);
+        (f != 0).then_some((f, false))
+    };
+    crate::win::heap::free(s);
+    r
+}
+
+/// A framehandle's frame now.
+fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
+    // An origin frame's number says which (a save's too, the table empty).
+    let r = if (1..NAMED).contains(&h) { Ref::Origin((h - 1) / 256, (h - 1) % 256) } else { FRAMES.lock().unwrap().get(&h)?.clone() };
+    match r {
+        Ref::Origin(k, i) => origin(k, i),
+        Ref::Name(n, ctx) => by_name(cpu, &n, ctx),
+    }
+}
+
+fn layout(cpu: &mut dyn Cpu, h: u32) -> Option<u32> {
+    frame(cpu, h).map(|(p, complex)| if complex { p + LAYOUT } else { p })
+}
+
+/// What the script made of a frame: ours, put on the game's frame as it's
+/// set, and again whenever the game makes its UI again (a load).
+#[derive(Clone, Default)]
+struct State {
+    /// Its points cleared (before those below).
+    cleared: bool,
+    /// Its points: the point, then the frame it's by (0: absolute), that
+    /// frame's point, the offsets' bits.
+    points: std::collections::BTreeMap<u32, (u32, u32, u32, u32)>,
+    /// All its points by another's.
+    all: Option<u32>,
+    size: Option<(u32, u32)>,
+    visible: Option<bool>,
+}
+
+static STATES: std::sync::Mutex<std::collections::BTreeMap<u32, State>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+/// The GameUI the states were last put on: another (the UI made again)
+/// gets them all again.
+static PUT_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// A frame's state put on the game's frame (what's there of it).
+fn put(cpu: &mut dyn Cpu, h: u32, s: &State) {
+    let Some(f) = layout(cpu, h) else { return };
+    if s.cleared {
+        hook::call_fast(cpu, CLEAR_ALL_POINTS, f, 0, &[1]);
+    }
+    if let Some(rel) = s.all.and_then(|r| layout(cpu, r)) {
+        hook::call_fast(cpu, SET_ALL_POINTS, f, 0, &[rel, 1]);
+    }
+    for (&point, &(rel, rel_point, x, y)) in &s.points {
+        if rel == 0 {
+            hook::call_fast(cpu, SET_ABS_POINT, f, 0, &[point, x, y, 1]);
+        } else if let Some(rel) = layout(cpu, rel) {
+            hook::call_fast(cpu, SET_POINT, f, 0, &[point, rel, rel_point, x, y, 1]);
+        }
+    }
+    if let Some((w, h)) = s.size {
+        hook::call_fast(cpu, SET_WIDTH, f, 0, &[w]);
+        hook::call_fast(cpu, SET_HEIGHT, f, 0, &[h]);
+    }
+    if let (Some(show), Some((p, complex))) = (s.visible, frame(cpu, h)) {
+        let f = match (complex, show) {
+            (true, true) => LAYER_SHOW,
+            (true, false) => LAYER_HIDE,
+            (false, true) => SIMPLE_SHOW,
+            (false, false) => SIMPLE_HIDE,
+        };
+        hook::call_fast(cpu, f, p, 0, &[]);
+    }
+}
+
+/// Every state put on the UI if it's another than they were put on (made
+/// again: a load); called as the script runs.
+pub fn settle(cpu: &mut dyn Cpu) {
+    let ui = rd(GAME_UI);
+    if ui == 0 || PUT_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) == ui {
+        return;
+    }
+    let all: Vec<(u32, State)> = STATES.lock().unwrap().iter().map(|(h, s)| (*h, s.clone())).collect();
+    if !all.is_empty() {
+        log::info!("frames: {} put on the game's UI again", all.len());
+    }
+    for (h, s) in &all {
+        put(cpu, *h, s);
+    }
+}
+
+/// A frame's state changed, then put on its frame.
+fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
+    if h == 0 {
+        return;
+    }
+    settle(cpu);
+    let mut one = State::default();
+    {
+        let mut states = STATES.lock().unwrap();
+        let s = states.entry(h).or_default();
+        // What changes alone is put (a point set leaves the others).
+        let before = s.clone();
+        f(s);
+        one.cleared = s.cleared && !before.cleared;
+        one.all = s.all.filter(|_| s.all != before.all);
+        one.points = s.points.iter().filter(|(k, v)| before.points.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
+        one.size = s.size.filter(|_| s.size != before.size);
+        one.visible = s.visible.filter(|_| s.visible != before.visible);
+    }
+    put(cpu, h, &one);
+}
+
+/// The frames' numbers and states, for a save.
+pub fn save(w: &mut Vec<u8>) {
+    use jass_vm::vm::saved;
+    let names: Vec<(u32, Ref)> = FRAMES.lock().unwrap().iter().map(|(n, r)| (*n, r.clone())).collect();
+    saved::u32(w, names.len() as u32);
+    for (n, r) in names {
+        saved::u32(w, n);
+        let Ref::Name(name, ctx) = r else { unreachable!("origin frames aren't in the table") };
+        saved::bytes(w, name.as_bytes());
+        saved::u32(w, ctx);
+    }
+    let states = STATES.lock().unwrap();
+    saved::u32(w, states.len() as u32);
+    for (h, s) in states.iter() {
+        saved::u32(w, *h);
+        saved::u32(w, (s.cleared as u32) | (s.visible.is_some() as u32) << 1 | ((s.visible == Some(true)) as u32) << 2);
+        saved::u32(w, s.all.unwrap_or(0));
+        let (sw, sh) = s.size.unwrap_or((u32::MAX, u32::MAX));
+        saved::u32(w, sw);
+        saved::u32(w, sh);
+        saved::u32(w, s.points.len() as u32);
+        for (p, (rel, rp, x, y)) in &s.points {
+            for v in [*p, *rel, *rp, *x, *y] {
+                saved::u32(w, v);
+            }
+        }
+    }
+}
+
+/// The frames of a save: put on the game's UI as the script next runs.
+pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+    let mut names = std::collections::BTreeMap::new();
+    for _ in 0..r.u32()? {
+        let n = r.u32()?;
+        let name = String::from_utf8_lossy(r.bytes()?).into_owned();
+        names.insert(n, Ref::Name(name, r.u32()?));
+    }
+    let mut states = std::collections::BTreeMap::new();
+    for _ in 0..r.u32()? {
+        let h = r.u32()?;
+        let flags = r.u32()?;
+        let all = r.u32()?;
+        let (sw, sh) = (r.u32()?, r.u32()?);
+        let mut s = State { cleared: flags & 1 != 0, all: (all != 0).then_some(all), size: (sw != u32::MAX).then_some((sw, sh)), visible: (flags & 2 != 0).then_some(flags & 4 != 0), ..State::default() };
+        for _ in 0..r.u32()? {
+            let p = r.u32()?;
+            s.points.insert(p, (r.u32()?, r.u32()?, r.u32()?, r.u32()?));
+        }
+        states.insert(h, s);
+    }
+    *FRAMES.lock().unwrap() = names;
+    *STATES.lock().unwrap() = states;
+    PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
+    Ok(())
+}
+
+/// A new game: no frames of the last.
+pub fn forget() {
+    FRAMES.lock().unwrap().clear();
+    STATES.lock().unwrap().clear();
+    PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn convert(c: &mut Call) -> u64 {
+    c.arg(0) as u64
+}
+
+fn get_origin_frame(c: &mut Call) -> u64 {
+    let (kind, i) = (c.arg(0), c.arg(1));
+    if origin(kind, i).is_none() && rd(GAME_UI) != 0 {
+        return 0;
+    }
+    number(Ref::Origin(kind, i))
+}
+
+fn get_frame_by_name(c: &mut Call) -> u64 {
+    let (id, ctx) = (c.arg(0), c.arg(1));
+    let name = text(c.cpu, id);
+    if by_name(c.cpu, &name, ctx).is_none() {
+        return 0;
+    }
+    number(Ref::Name(name, ctx))
+}
+
+fn set_point(c: &mut Call) -> u64 {
+    let [f, point, rel, rel_point, x, y, ..] = c.args();
+    let (x, y) = (rd(x), rd(y));
+    if rel != 0 {
+        // Put each time (the game may have moved it).
+        STATES.lock().unwrap().entry(f).or_default().points.remove(&point);
+        change(c.cpu, f, |s| {
+            s.points.insert(point, (rel, rel_point, x, y));
+        });
+    }
+    0
+}
+
+fn set_abs_point(c: &mut Call) -> u64 {
+    let [f, point, x, y, ..] = c.args();
+    let (x, y) = (rd(x), rd(y));
+    STATES.lock().unwrap().entry(f).or_default().points.remove(&point);
+    change(c.cpu, f, |s| {
+        s.points.insert(point, (0, 0, x, y));
+    });
+    0
+}
+
+fn clear_all_points(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    // Cleared again: put again (its points gone).
+    STATES.lock().unwrap().entry(f).or_default().cleared = false;
+    change(c.cpu, f, |s| {
+        *s = State { cleared: true, size: s.size, visible: s.visible, ..State::default() };
+    });
+    0
+}
+
+fn set_all_points(c: &mut Call) -> u64 {
+    let [f, rel, ..] = c.args();
+    if rel != 0 {
+        change(c.cpu, f, |s| {
+            s.points.clear();
+            s.all = Some(rel);
+        });
+    }
+    0
+}
+
+fn set_size(c: &mut Call) -> u64 {
+    let [f, w, h, ..] = c.args();
+    let size = (rd(w), rd(h));
+    STATES.lock().unwrap().entry(f).or_default().size = None;
+    change(c.cpu, f, |s| s.size = Some(size));
+    0
+}
+
+fn get_width(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    layout(c.cpu, f).map_or(0, |f| real(f + 0x58).to_bits() as u64)
+}
+
+fn get_height(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    layout(c.cpu, f).map_or(0, |f| real(f + 0x5C).to_bits() as u64)
+}
+
+fn set_visible(c: &mut Call) -> u64 {
+    let [f, show, ..] = c.args();
+    // Put each time (the game may show or hide it itself).
+    STATES.lock().unwrap().entry(f).or_default().visible = None;
+    change(c.cpu, f, |s| s.visible = Some(show != 0));
+    0
+}
+
+fn client_width(_: &mut Call) -> u64 {
+    real(WINDOW_WIDTH) as i32 as u32 as u64
+}
+
+fn client_height(_: &mut Call) -> u64 {
+    real(WINDOW_HEIGHT) as i32 as u32 as u64
+}
+
+pub const NATIVES: &[Native] = &[
+    Native { name: "ConvertOriginFrameType", signature: "(I)Horiginframetype;", handler: convert },
+    Native { name: "ConvertFramePointType", signature: "(I)Hframepointtype;", handler: convert },
+    Native { name: "BlzGetOriginFrame", signature: "(Horiginframetype;I)Hframehandle;", handler: get_origin_frame },
+    Native { name: "BlzGetFrameByName", signature: "(SI)Hframehandle;", handler: get_frame_by_name },
+    Native { name: "BlzFrameSetPoint", signature: "(Hframehandle;Hframepointtype;Hframehandle;Hframepointtype;RR)V", handler: set_point },
+    Native { name: "BlzFrameSetAbsPoint", signature: "(Hframehandle;Hframepointtype;RR)V", handler: set_abs_point },
+    Native { name: "BlzFrameClearAllPoints", signature: "(Hframehandle;)V", handler: clear_all_points },
+    Native { name: "BlzFrameSetAllPoints", signature: "(Hframehandle;Hframehandle;)V", handler: set_all_points },
+    Native { name: "BlzFrameSetSize", signature: "(Hframehandle;RR)V", handler: set_size },
+    Native { name: "BlzFrameGetWidth", signature: "(Hframehandle;)R", handler: get_width },
+    Native { name: "BlzFrameGetHeight", signature: "(Hframehandle;)R", handler: get_height },
+    Native { name: "BlzFrameSetVisible", signature: "(Hframehandle;B)V", handler: set_visible },
+    Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
+    Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },
+];

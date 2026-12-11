@@ -1,0 +1,99 @@
+// The UI's frames (src/game/frames.rs): Reforged's natives and UjAPI's
+// origin frames on 1.26a, wc3-run's own (tests/maps/frames.sh).
+type framehandle extends handle
+type originframetype extends handle
+type framepointtype extends handle
+native ConvertOriginFrameType takes integer i returns originframetype
+native ConvertFramePointType takes integer i returns framepointtype
+native BlzGetOriginFrame takes originframetype frameType, integer index returns framehandle
+native BlzGetFrameByName takes string name, integer createContext returns framehandle
+native BlzFrameSetPoint takes framehandle frame, framepointtype point, framehandle relative, framepointtype relativePoint, real x, real y returns nothing
+native BlzFrameSetAbsPoint takes framehandle frame, framepointtype point, real x, real y returns nothing
+native BlzFrameClearAllPoints takes framehandle frame returns nothing
+native BlzFrameSetAllPoints takes framehandle frame, framehandle relative returns nothing
+native BlzFrameSetSize takes framehandle frame, real width, real height returns nothing
+native BlzFrameGetWidth takes framehandle frame returns real
+native BlzFrameGetHeight takes framehandle frame returns real
+native BlzFrameSetVisible takes framehandle frame, boolean visible returns nothing
+native BlzGetLocalClientWidth takes nothing returns integer
+native BlzGetLocalClientHeight takes nothing returns integer
+constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
+constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
+constant originframetype ORIGIN_FRAME_HERO_BAR = ConvertOriginFrameType(2)
+constant originframetype ORIGIN_FRAME_HERO_BUTTON = ConvertOriginFrameType(3)
+constant originframetype ORIGIN_FRAME_HERO_HP_BAR = ConvertOriginFrameType(4)
+constant originframetype ORIGIN_FRAME_HERO_MANA_BAR = ConvertOriginFrameType(5)
+constant originframetype ORIGIN_FRAME_ITEM_BUTTON = ConvertOriginFrameType(7)
+constant originframetype ORIGIN_FRAME_MINIMAP = ConvertOriginFrameType(8)
+constant originframetype ORIGIN_FRAME_MINIMAP_BUTTON = ConvertOriginFrameType(9)
+constant originframetype ORIGIN_FRAME_SYSTEM_BUTTON = ConvertOriginFrameType(10)
+constant originframetype ORIGIN_FRAME_PORTRAIT = ConvertOriginFrameType(16)
+constant originframetype ORIGIN_FRAME_WORLD_FRAME = ConvertOriginFrameType(17)
+constant originframetype ORIGIN_FRAME_TIME_OF_DAY_INDICATOR = ConvertOriginFrameType(23)
+constant originframetype ORIGIN_FRAME_INFO_BAR = ConvertOriginFrameType(26)
+constant originframetype ORIGIN_FRAME_RESOURCE_BAR = ConvertOriginFrameType(28)
+constant originframetype ORIGIN_FRAME_UPPERBUTTON_BAR = ConvertOriginFrameType(31)
+constant originframetype ORIGIN_FRAME_PEON_BAR = ConvertOriginFrameType(33)
+constant framepointtype FRAMEPOINT_TOPLEFT = ConvertFramePointType(0)
+constant framepointtype FRAMEPOINT_TOP = ConvertFramePointType(1)
+constant framepointtype FRAMEPOINT_TOPRIGHT = ConvertFramePointType(2)
+constant framepointtype FRAMEPOINT_LEFT = ConvertFramePointType(3)
+constant framepointtype FRAMEPOINT_CENTER = ConvertFramePointType(4)
+constant framepointtype FRAMEPOINT_RIGHT = ConvertFramePointType(5)
+constant framepointtype FRAMEPOINT_BOTTOMLEFT = ConvertFramePointType(6)
+constant framepointtype FRAMEPOINT_BOTTOM = ConvertFramePointType(7)
+constant framepointtype FRAMEPOINT_BOTTOMRIGHT = ConvertFramePointType(8)
+
+library FrameTests initializer Init
+
+    globals
+        private boolean loaded = false
+    endglobals
+
+    // What the script set, then: saved at 1 s, written at 3 s (the
+    // loaded game too: ours put on its UI again).
+    private function Set takes nothing returns nothing
+        local framehandle button = BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 5)
+        call BlzFrameSetSize(button, 0.05, 0.04)
+        call BlzFrameSetPoint(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0), FRAMEPOINT_BOTTOMLEFT, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), FRAMEPOINT_BOTTOMLEFT, 0.1, 0.1)
+    endfunction
+
+    private function Dump takes nothing returns nothing
+        local framehandle portrait = BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0)
+        local framehandle button = BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 5)
+        call PreloadGenClear()
+        call PreloadGenStart()
+        call Preload("portrait [" + I2S(GetHandleId(portrait)) + "]")
+        call Preload("button [" + I2S(GetHandleId(button)) + "]")
+        call Preload("again [" + I2S(GetHandleId(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0))) + "]")
+        call Preload("console [" + I2S(GetHandleId(BlzGetFrameByName("ConsoleUI", 0))) + "]")
+        call Preload("nothing [" + I2S(GetHandleId(BlzGetFrameByName("NoSuchFrame", 0))) + "]")
+        call Preload("button size [" + R2SW(BlzFrameGetWidth(button), 1, 3) + " " + R2SW(BlzFrameGetHeight(button), 1, 3) + "]")
+        call Preload("window [" + I2S(BlzGetLocalClientWidth()) + " " + I2S(BlzGetLocalClientHeight()) + "]")
+        if loaded then
+            call PreloadGenEnd("Logs\\wc3run-frames-loaded.txt")
+        else
+            call PreloadGenEnd("Logs\\wc3run-frames-saved.txt")
+        endif
+    endfunction
+
+    private function Save takes nothing returns nothing
+        call SaveGame("wc3run-frames.w3z")
+    endfunction
+
+    private function OnLoad takes nothing returns boolean
+        set loaded = true
+        call TimerStart(CreateTimer(), 2.0, false, function Dump)
+        return false
+    endfunction
+
+    private function Init takes nothing returns nothing
+        local trigger t = CreateTrigger()
+        call TriggerRegisterGameEvent(t, EVENT_GAME_LOADED)
+        call TriggerAddCondition(t, Condition(function OnLoad))
+        call TimerStart(CreateTimer(), 0.0, false, function Set)
+        call TimerStart(CreateTimer(), 1.0, false, function Save)
+        call TimerStart(CreateTimer(), 3.0, false, function Dump)
+    endfunction
+
+endlibrary

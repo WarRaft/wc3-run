@@ -1765,6 +1765,37 @@ on). Tested by `tests/maps/features` (`features.sh`). Our shadows off
 for a map (its say, later) give back the game's of buildings and trees
 (`.shd`), not the units' round ones (an option read at the start).
 
+**The UI's frames** (`src/game/frames.rs`, jvm's natives, registered for
+every map with common.j's): Reforged's API (`BlzGetOriginFrame`,
+`BlzGetFrameByName`, `BlzFrameSetPoint`, `SetAbsPoint`,
+`ClearAllPoints`, `SetAllPoints`, `SetSize`, `GetWidth`, `GetHeight`,
+`SetVisible`, `BlzGetLocalClientWidth`/`Height`, `ConvertOriginFrameType`,
+`ConvertFramePointType`), UjAPI's origin frames where Reforged has none
+(from 23 on: the time of day, the info, command, resource and upper
+button bars, the peon bar; where the two give a number different
+meanings, Reforged's), on Game.dll's own frame functions (CLayoutFrame's
+at +0x606770 ..., a CFrame's layout at +0xB4). A map declares what it uses
+(types, natives, constants), as for `WC3RunVersion`.
+- **Ours, not the game's.** A `framehandle` is a number below the game's
+  handles (0x100000), whose references the game doesn't count
+  (+0x428080, +0x42DD40 leave such ids alone) and never syncs: a frame
+  may be asked for and changed in one player's game alone
+  (`GetLocalPlayer()`), the game's handle ids not shifted. Its number
+  is what it is, not when it was asked for: an origin frame's 1 + kind ×
+  256 + index (read back from the number), a named one's a hash of its
+  name and context (the next free on a clash): the same for every
+  player whatever each asked first.
+- **What the script made is kept** (each frame's points, size,
+  visibility) and put on the game's frame as it's set; put on the UI
+  again whenever the game makes another (a load: looked at as the script
+  runs, `Interpret`). In a save after our VMs (`WC3J` 5), so a loaded
+  game has the frames as the script left them.
+- Checked: `tests/maps/frames.sh` (numbers, a name found and one not,
+  a button's size, the window's; saved and loaded, the same: put on the
+  loaded game's UI). Edemium (`../Edemium`, its memory hack's UI made
+  these natives) runs on them: its console hidden, its bars and buttons
+  laid out.
+
 **The game's reading of `.txt` tables** (`wc3-run ini <game> <file>
 [section:key ...]`): Game.dll alone, a table made (+0x4d18d0), the file
 parsed into it (+0x4d26d0 → +0x4d23e0, a state machine of six states;

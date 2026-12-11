@@ -154,6 +154,8 @@ pub fn map_opened(path: &std::path::Path) {
     // The drawing is the player's; what a map turned off (natives, later)
     // not carried into the next.
     crate::win::d3d8::set_map_graphics(&crate::win::d3d8::MapGraphics::default());
+    // Frames are a game's: none of the last carried in (a load sets its own).
+    super::frames::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -189,6 +191,10 @@ fn on_register_common(c: &mut Call, original: u32) -> u64 {
         for n in f.natives {
             register_native(c.cpu, n);
         }
+    }
+    // jvm's natives, for every map.
+    for n in super::frames::NATIVES {
+        register_native(c.cpu, n);
     }
     r as u64
 }

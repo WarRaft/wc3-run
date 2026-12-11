@@ -9,6 +9,7 @@
 //! whole game.
 
 pub mod features;
+pub mod frames;
 mod fields;
 mod mpq;
 mod names;

@@ -122,7 +122,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 4;
+const VERSION: u32 = 5;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);
@@ -654,6 +654,8 @@ fn pop_thread(cpu: &mut dyn Cpu) {
 fn on_interpret(c: &mut Call) -> u64 {
     let t = c.ecx;
     let [ip, out, limit, flag, ..] = c.args();
+    // The script's frames on the UI (made again after a load).
+    crate::game::frames::settle(c.cpu);
     let Some(game) = game_of(t) else {
         return hook::call_regs(c.cpu, ORIGINAL.load(Ordering::Relaxed), hook::Regs32 { ecx: t, ..Default::default() }, &[ip, out, limit, flag]) as u64;
     };
@@ -842,6 +844,8 @@ fn on_save(c: &mut Call) -> u64 {
         g.vm.save(&threads, &mut w);
         kept += waiting.len();
     }
+    // The UI's frames the script made (ours, not the game's).
+    crate::game::frames::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -928,6 +932,7 @@ fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
         let key = *ids.get(&id).ok_or(format!("the game has no VM {id}"))?;
         GAMES.with(|g| g.borrow_mut().insert(key, Rc::new(game)));
     }
+    crate::game::frames::load(&mut r)?;
     Ok(waiting)
 }
 
