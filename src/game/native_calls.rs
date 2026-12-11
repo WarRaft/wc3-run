@@ -1511,13 +1511,17 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 mem::write(code, &jump);
                 // The globals the object, or in one of each 4 mixed rounds
                 // small numbers (an index, a count: `mov eax, [g]; mov eax,
-                // [t + eax*4]`); not the /GS cookie (a random word: a
-                // small one's zero bytes end a string read past a buffer
-                // a stand-in never wrote, at the cookie's word the
+                // [t + eax*4]`): all of them, or those at even words, or
+                // at odd ones, in turn (an array's base and count side by
+                // side: `[g] + [g+4]*4`); not the /GS cookie (a random
+                // word: a small one's zero bytes end a string read past a
+                // buffer a stand-in never wrote, at the cookie's word the
                 // original's frame has and ours's not).
                 for (i, &(g, _)) in gs.iter().enumerate() {
                     let small = (seed as u32 / 4 + 3 * i as u32) % 16;
-                    mem::write_u32(g, if seed % 4 == 1 && g != COOKIE { small } else { object });
+                    let mode = seed as u32 / 4 % 3;
+                    let here = seed % 4 == 1 && g != COOKIE && (mode == 0 || (g / 4) % 2 == mode - 1);
+                    mem::write_u32(g, if here { small } else { object });
                 }
             };
             let after = || {
