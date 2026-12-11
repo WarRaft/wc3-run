@@ -225,7 +225,7 @@ War3/Source/UI/CLeaderBoard.cpp	6f33a630	6f371b10	5	2498	0	0	0	0	0	0	5	5
 War3/Source/UI/CMinimap.cpp	6f36a520	6f36a520	1	318	0	0	0	0	0	0	1	1
 War3/Source/UI/COccupUI.cpp	6f362a00	6f36b260	4	1552	0	0	0	0	0	0	4	2
 War3/Source/UI/CPeonBar.cpp	6f36a9d0	6f36a9d0	1	452	0	0	0	0	0	0	1	1
-War3/Source/UI/CPortraitButton.cpp	6f357d20	6f357d20	1	1874	0	0	0	0	0	0	1	0
+War3/Source/UI/CPortraitButton.cpp	6f357d20	6f357d20	1	1874	0	0	0	0	0	0	1	1
 War3/Source/UI/CProgressIndicator.cpp	6f320310	6f320310	1	373	0	0	0	0	0	0	1	1
 War3/Source/UI/CReplayPanel.cpp	6f363cc0	6f363cc0	1	1285	0	0	0	0	0	0	1	1
 War3/Source/UI/CResourceBar.cpp	6f34a290	6f34a410	3	1488	0	0	0	0	0	0	3	3

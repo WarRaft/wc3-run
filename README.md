@@ -1067,7 +1067,7 @@ EBP), the original through a trampoline that sets EBP, T a stand-in
 (once for all its sites). Not shadowed (`NOT_PURE`).
 
 **Functions of straight x86** (`src/game/native_calls.rs`: Native_Calls,
-1177 JASS natives, and Call_Chain, 58299 other functions not taken by an
+1177 JASS natives, and Call_Chain, 58312 other functions not taken by an
 earlier family): decoded by `tools/native_calls.py <game.dll>
 asm=<listing> [--all]` into `native_calls_sites.rs` and
 `call_chains_sites.rs`, ops on EAX, ECX, EDX, EBX, EBP, ESI, EDI (EBP a
@@ -1336,8 +1336,8 @@ counts a function whatever family took it):
 | `pure-tree` | 5121 | 4973 | 148 |
 | `tree` | 1591 | 1530 | 61 |
 | `runtime-tree` | 9850 | 9656 | 194 |
-| `open` | 44748 | 43357 | 1391 |
-| all | 72247 | 70332 | 1915 |
+| `open` | 44748 | 43370 | 1378 |
+| all | 72247 | 70345 | 1902 |
 | JASS natives (`natives.tsv`) | 1291 | 1257 | 34 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1367,7 +1367,12 @@ as a direct one (`take`: stdcall its last pushed, the rest left for a
 later call; cdecl an `add esp` after, or all left): 22 sites more, and
 4 decoded before as a getter taking the next method's word now leave it
 (0x6F061AA0's among them; the same in the game either way, each call
-made at its own ESP). Sites no run reached keep the guesses.
+made at its own ESP). Sites no run reached keep the guesses. Then the
+replays of `../tools/replays` (win-*.w3g, 8 AI games on other maps, each
+to its end, none different): 5913 sites, 13 sites more. Little more to
+get so: of the 72 functions still stopping on `call pops more than
+pushed`, 6 have a method's call any run reached (code the games don't
+run: the editor's, the campaign's, rare dialogs).
 
 Then (2026-12-11): AL..BL written alone with EAX not known (`xor al,
 al`, `mov al, [m]`, `setcc al` after the cookie's `xor eax, esp`): EAX
