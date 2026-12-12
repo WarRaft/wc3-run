@@ -68,6 +68,9 @@ const SIMPLE_ROOT: u32 = 0x428;
 enum Ref {
     Origin(u32, u32),
     Name(String, u32),
+    /// A frame neither an origin frame nor found by its name: its
+    /// parent's number, its place among the parent's children.
+    Child(u32, u32),
 }
 
 /// Frames by number. A number is what the frame is, not when it was
@@ -90,6 +93,14 @@ fn number(r: Ref) -> u64 {
             // FNV-1a of the name, then the context.
             let mut h: u32 = 0x811C_9DC5;
             for b in name.bytes().chain(ctx.to_le_bytes()) {
+                h = (h ^ b as u32).wrapping_mul(0x0100_0193);
+            }
+            NAMED + h % (0x10_0000 - NAMED)
+        }
+        Ref::Child(parent, i) => {
+            // Its parent's number and its place (no name has a 0 byte).
+            let mut h: u32 = 0x811C_9DC5;
+            for b in [0u8].into_iter().chain(parent.to_le_bytes()).chain(i.to_le_bytes()) {
                 h = (h ^ b as u32).wrapping_mul(0x0100_0193);
             }
             NAMED + h % (0x10_0000 - NAMED)
@@ -212,7 +223,122 @@ fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
     match r {
         Ref::Origin(k, i) => origin(k, i),
         Ref::Name(n, ctx) => by_name(cpu, &n, ctx),
+        Ref::Child(parent, i) => {
+            let (p, complex) = frame(cpu, parent)?;
+            places(p, complex).get(i as usize).filter(|&&c| c != 0).map(|&c| (c, complex))
+        }
     }
+}
+
+/// A frame's parent (a CFrame's +0x20, a CSimpleFrame's +0x6C: a frame
+/// of its kind; 0 none).
+fn parent_of(p: u32, complex: bool) -> u32 {
+    rd(p + if complex { 0x20 } else { 0x6C })
+}
+
+/// A frame's children in the order they were put there (Storm's lists:
+/// the first node the terminator's next, a node's next its link's): a
+/// CFrame's (+0x1C; the node's next at +8, the child at +0xC), a
+/// CSimpleFrame's (+0x120; +4, +8). A simple frame's Strings and Textures
+/// aren't among them.
+fn children_of(p: u32, complex: bool) -> Vec<u32> {
+    let (head, next, child) = if complex { (0x1C, 8, 0xC) } else { (0x120, 4, 8) };
+    let mut out = Vec::new();
+    let mut node = rd(p + head);
+    while (node as i32) > 0 && out.len() < 10_000 {
+        let c = rd(node + child);
+        if c != 0 {
+            out.push(c);
+        }
+        node = rd(node + next);
+    }
+    out
+}
+
+/// A frame's children by the places they were first seen at, of the
+/// GameUI now (the key its children's parent): a child moved, destroyed or
+/// made shifts no other's, so a nameless child's number stays its own.
+static PLACES: std::sync::Mutex<(u32, std::collections::BTreeMap<u32, Vec<u32>>)> = std::sync::Mutex::new((0, std::collections::BTreeMap::new()));
+
+/// A frame's children's places, brought up to now: the gone 0, the new
+/// after the others. Asked before its children are changed, too.
+fn places(p: u32, complex: bool) -> Vec<u32> {
+    let is = |f: u32| !crate::game::inspector::class(f).is_empty();
+    let now = children_of(p, complex);
+    let mut all = PLACES.lock().unwrap();
+    let ui = rd(GAME_UI);
+    if all.0 != ui {
+        *all = (ui, Default::default());
+    }
+    let v = all.1.entry(p).or_default();
+    for c in v.iter_mut().filter(|c| **c != 0 && !now.contains(c)) {
+        // Moved to another parent, or gone.
+        let there = is(*c) && {
+            let q = parent_of(*c, complex);
+            q != 0 && is(q) && children_of(q, complex).contains(c)
+        };
+        if !there {
+            *c = 0;
+        }
+    }
+    for c in now {
+        if !v.contains(&c) {
+            v.push(c);
+        }
+    }
+    v.clone()
+}
+
+/// The parent a child was first seen under (still there), if another than
+/// its parent now.
+fn first_parent(p: u32) -> Option<u32> {
+    let all = PLACES.lock().unwrap();
+    if all.0 != rd(GAME_UI) {
+        return None;
+    }
+    all.1.iter().find(|(q, v)| v.contains(&p) && !crate::game::inspector::class(**q).is_empty()).map(|(q, _)| *q)
+}
+
+/// A frame's own name and context (a CFrame's +0x160, +0x164; a
+/// CSimpleFrame's +0x7C, +0x80; a String's or Texture's its FDF name,
+/// +0x84, context 0), "" none.
+fn name_of(p: u32, complex: bool) -> (String, u32) {
+    let (at, ctx) = if complex {
+        (rd(p + 0x160), rd(p + 0x164))
+    } else if region(p) {
+        (rd(p + 0x84), 0)
+    } else {
+        (rd(p + 0x7C), rd(p + 0x80))
+    };
+    let name = if at == 0 || !mem::readable(at, 1) { String::new() } else { unsafe { mem::read_cstr(at) } };
+    (name, ctx)
+}
+
+/// How a frame of the game's is found again: as an origin frame, by its
+/// name (if that finds it), else by its place under the parent it was
+/// first seen under (found so). One frame, one number, whichever way the script reached it.
+fn canon(cpu: &mut dyn Cpu, p: u32, complex: bool) -> Option<Ref> {
+    for &k in ORIGIN_KINDS {
+        for i in 0..16 {
+            if origin(k, i) == Some((p, complex)) {
+                return Some(Ref::Origin(k, i));
+            }
+        }
+    }
+    let (name, ctx) = name_of(p, complex);
+    if !name.is_empty() && by_name(cpu, &name, ctx).map(|f| f.0) == Some(p) {
+        return Some(Ref::Name(name, ctx));
+    }
+    if region(p) {
+        return None;
+    }
+    let parent = first_parent(p).unwrap_or_else(|| parent_of(p, complex));
+    if parent == 0 {
+        return None;
+    }
+    let i = places(parent, complex).iter().position(|&c| c == p)?;
+    let r = canon(cpu, parent, complex)?;
+    Some(Ref::Child(number(r) as u32, i as u32))
 }
 
 fn layout(cpu: &mut dyn Cpu, h: u32) -> Option<u32> {
@@ -260,6 +386,9 @@ enum Made {
     /// `BlzCreateFrameByType`'s.
     Frame { name: String, owner: u32, priority: u32, ctx: u32, simple: bool, by_type: Option<(String, String)> },
     Destroyed(u32),
+    /// A frame put under another (`BlzFrameSetParent`): among the others
+    /// in their order (a child taken out of a frame destroyed after).
+    Parent(u32, u32),
 }
 
 static MADE: std::sync::Mutex<Vec<Made>> = std::sync::Mutex::new(Vec::new());
@@ -316,6 +445,7 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
                     return false;
                 }
             };
+            places(parent, !simple);
             let s = guest_cstr(&def);
             let f = if simple { hook::call_fast(cpu, CREATE_SIMPLE_FRAME, s, parent, &[*ctx]) } else { hook::call_fast(cpu, CREATE_FRAME, s, parent, &[0, *priority, *ctx]) };
             crate::win::heap::free(s);
@@ -336,6 +466,10 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
                 log::warn!("frames: a {} isn't destroyed itself (its frame is)", crate::game::inspector::class(p));
                 return false;
             }
+            let parent = parent_of(p, complex);
+            if parent != 0 {
+                places(parent, complex);
+            }
             // Its deleting destructor (as a frame failed is deleted).
             let d = rd(rd(p) + if complex { 0xD8 } else { 0x08 });
             if d != 0 {
@@ -343,6 +477,7 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
             }
             d != 0
         }
+        Made::Parent(h, parent) => set_parent_of(cpu, *h, *parent),
     }
 }
 
@@ -546,9 +681,19 @@ pub fn save(w: &mut Vec<u8>) {
     saved::u32(w, names.len() as u32);
     for (n, r) in names {
         saved::u32(w, n);
-        let Ref::Name(name, ctx) = r else { unreachable!("origin frames aren't in the table") };
-        saved::bytes(w, name.as_bytes());
-        saved::u32(w, ctx);
+        match r {
+            Ref::Name(name, ctx) => {
+                saved::u32(w, 0);
+                saved::bytes(w, name.as_bytes());
+                saved::u32(w, ctx);
+            }
+            Ref::Child(parent, i) => {
+                saved::u32(w, 1);
+                saved::u32(w, parent);
+                saved::u32(w, i);
+            }
+            Ref::Origin(..) => unreachable!("origin frames aren't in the table"),
+        }
     }
     let states = STATES.lock().unwrap();
     saved::u32(w, states.len() as u32);
@@ -606,6 +751,11 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, 3);
                 saved::u32(w, *h);
             }
+            Made::Parent(h, parent) => {
+                saved::u32(w, 4);
+                saved::u32(w, *h);
+                saved::u32(w, *parent);
+            }
         }
     }
 }
@@ -615,8 +765,15 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     let mut names = std::collections::BTreeMap::new();
     for _ in 0..r.u32()? {
         let n = r.u32()?;
-        let name = String::from_utf8_lossy(r.bytes()?).into_owned();
-        names.insert(n, Ref::Name(name, r.u32()?));
+        let f = match r.u32()? {
+            0 => {
+                let name = String::from_utf8_lossy(r.bytes()?).into_owned();
+                Ref::Name(name, r.u32()?)
+            }
+            1 => Ref::Child(r.u32()?, r.u32()?),
+            k => return Err(format!("frames: a frame found by a way of number {k}")),
+        };
+        names.insert(n, f);
     }
     let mut states = std::collections::BTreeMap::new();
     for _ in 0..r.u32()? {
@@ -658,6 +815,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
                 Made::Frame { name, owner, priority, ctx, simple: k == 2, by_type }
             }
             3 => Made::Destroyed(r.u32()?),
+            4 => Made::Parent(r.u32()?, r.u32()?),
             k => return Err(format!("frames: a thing made of kind {k}")),
         });
     }
@@ -896,7 +1054,14 @@ fn made(cpu: &mut dyn Cpu, m: Made) -> bool {
     }
     let ok = make(cpu, &m);
     if ok {
-        MADE.lock().unwrap().push(m);
+        let mut all = MADE.lock().unwrap();
+        // Put under one and another in turn: the last is enough.
+        if let (Made::Parent(h, _), Some(Made::Parent(last, _))) = (&m, all.last()) {
+            if h == last {
+                all.pop();
+            }
+        }
+        all.push(m);
     }
     ok
 }
@@ -954,6 +1119,104 @@ fn destroy_frame(c: &mut Call) -> u64 {
     0
 }
 
+/// A frame's parent set (thiscall): a CFrame's (the parent, 0, 1: as
+/// the game's calls), a CSimpleFrame's (the parent).
+const SET_PARENT: u32 = 0x6F5F_F6D0;
+const SIMPLE_SET_PARENT: u32 = 0x6F60_9980;
+
+/// A frame put under another of its kind (a simple frame under the
+/// GameUI: its simple frames' root). Whether it was.
+fn set_parent_of(cpu: &mut dyn Cpu, h: u32, parent: u32) -> bool {
+    let (Some((p, complex)), Some((q, q_complex))) = (frame(cpu, h), frame(cpu, parent)) else {
+        log::warn!("frames: BlzFrameSetParent: no such frame, or no such parent");
+        return false;
+    };
+    let q = match (complex, q_complex) {
+        (true, true) => q,
+        (false, false) if !region(p) && !region(q) => q,
+        (false, true) if !region(p) && q == rd(GAME_UI) => rd(q + SIMPLE_ROOT),
+        _ => {
+            let class = crate::game::inspector::class;
+            log::warn!("frames: BlzFrameSetParent: a {} isn't put under a {} (a frame under a frame, a simple frame under a simple frame or the GameUI)", class(p), class(q));
+            return false;
+        }
+    };
+    // Not under itself (the game would go round for ever).
+    let mut up = q;
+    while up != 0 {
+        if up == p {
+            log::warn!("frames: BlzFrameSetParent: a frame isn't put under itself or a child of its");
+            return false;
+        }
+        up = parent_of(up, complex);
+    }
+    let old = parent_of(p, complex);
+    if old == q {
+        return true;
+    }
+    if old != 0 {
+        places(old, complex);
+    }
+    places(q, complex);
+    if complex {
+        // Its old parent's list holds it (a count at +4), often alone: the
+        // game takes it out of there first, so one more while it's moved.
+        unsafe { mem::write(p + 4, &(rd(p + 4) + 1).to_le_bytes()) };
+        hook::call_fast(cpu, SET_PARENT, p, 0, &[q, 0, 1]);
+        unsafe { mem::write(p + 4, &(rd(p + 4) - 1).to_le_bytes()) };
+    } else {
+        hook::call_fast(cpu, SIMPLE_SET_PARENT, p, 0, &[q]);
+    }
+    true
+}
+
+fn get_parent(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    let Some((p, complex)) = frame(c.cpu, f) else { return 0 };
+    let parent = parent_of(p, complex);
+    if parent == 0 || region(p) {
+        return 0;
+    }
+    canon(c.cpu, parent, complex).map_or(0, number)
+}
+
+fn set_parent(c: &mut Call) -> u64 {
+    let [f, parent, ..] = c.args();
+    made(c.cpu, Made::Parent(f, parent));
+    0
+}
+
+fn get_children_count(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    match frame(c.cpu, f) {
+        Some((p, complex)) if !region(p) => children_of(p, complex).len() as u64,
+        _ => 0,
+    }
+}
+
+fn get_child(c: &mut Call) -> u64 {
+    let [f, i, ..] = c.args();
+    settle(c.cpu);
+    let Some((p, complex)) = frame(c.cpu, f) else { return 0 };
+    if region(p) {
+        return 0;
+    }
+    let Some(&child) = children_of(p, complex).get(i as usize) else { return 0 };
+    canon(c.cpu, child, complex).map_or(0, number)
+}
+
+fn get_name(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    let name = frame(c.cpu, f).map(|(p, complex)| name_of(p, complex).0).unwrap_or_default();
+    let s = guest_cstr(&name);
+    let id = hook::call_fast(c.cpu, STRING_OF, s, 0, &[]);
+    crate::win::heap::free(s);
+    id as u64
+}
+
 fn enable_cursor(c: &mut Call) -> u64 {
     let show = c.arg(0) != 0;
     settle(c.cpu);
@@ -994,6 +1257,11 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzCreateSimpleFrame", signature: "(SHframehandle;I)Hframehandle;", handler: create_simple_frame },
     Native { name: "BlzCreateFrameByType", signature: "(SSHframehandle;SI)Hframehandle;", handler: create_frame_by_type },
     Native { name: "BlzDestroyFrame", signature: "(Hframehandle;)V", handler: destroy_frame },
+    Native { name: "BlzFrameGetParent", signature: "(Hframehandle;)Hframehandle;", handler: get_parent },
+    Native { name: "BlzFrameSetParent", signature: "(Hframehandle;Hframehandle;)V", handler: set_parent },
+    Native { name: "BlzFrameGetChildrenCount", signature: "(Hframehandle;)I", handler: get_children_count },
+    Native { name: "BlzFrameGetChild", signature: "(Hframehandle;I)Hframehandle;", handler: get_child },
+    Native { name: "BlzFrameGetName", signature: "(Hframehandle;)S", handler: get_name },
     Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
     Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },

@@ -29,6 +29,11 @@ native BlzCreateFrame takes string name, framehandle owner, integer priority, in
 native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
 native BlzCreateFrameByType takes string typeName, string name, framehandle owner, string inherits, integer createContext returns framehandle
 native BlzDestroyFrame takes framehandle frame returns nothing
+native BlzFrameGetParent takes framehandle frame returns framehandle
+native BlzFrameSetParent takes framehandle frame, framehandle parent returns nothing
+native BlzFrameGetChildrenCount takes framehandle frame returns integer
+native BlzFrameGetChild takes framehandle frame, integer index returns framehandle
+native BlzFrameGetName takes framehandle frame returns string
 native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer

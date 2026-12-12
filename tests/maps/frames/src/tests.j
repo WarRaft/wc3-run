@@ -25,6 +25,11 @@ native BlzLoadTOCFile takes string TOCFile returns boolean
 native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle
 native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
 native BlzCreateFrameByType takes string typeName, string name, framehandle owner, string inherits, integer createContext returns framehandle
+native BlzFrameGetParent takes framehandle frame returns framehandle
+native BlzFrameSetParent takes framehandle frame, framehandle parent returns nothing
+native BlzFrameGetChildrenCount takes framehandle frame returns integer
+native BlzFrameGetChild takes framehandle frame, integer index returns framehandle
+native BlzFrameGetName takes framehandle frame returns string
 native BlzDestroyFrame takes framehandle frame returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
@@ -65,6 +70,7 @@ library FrameTests initializer Init
     globals
         private boolean loaded = false
         private boolean toc = false
+        private framehandle second = null
     endglobals
 
     // The map's own frames (its UI\Made.toc's FDF): a backdrop with a
@@ -92,6 +98,46 @@ library FrameTests initializer Init
         call BlzFrameSetAbsPoint(box, FRAMEPOINT_TOPRIGHT, 0.78, 0.4)
         call BlzFrameSetText(box, "By type")
         call BlzCreateFrameByType("NOSUCHTYPE", "ByTypeNone", ui, "", 0)
+        // The backdrop by type put under the map's box.
+        call BlzFrameSetParent(BlzGetFrameByName("ByTypeBox", 0), BlzGetFrameByName("MadeBox", 0))
+        // Under its own child: refused.
+        call BlzFrameSetParent(BlzGetFrameByName("MadeBox", 0), BlzGetFrameByName("ByTypeBox", 0))
+        // A button's first child moved: the second's number still its own.
+        set box = BlzGetFrameByName("ByTypeButton", 0)
+        set second = BlzFrameGetChild(box, 1)
+        call BlzFrameSetParent(BlzFrameGetChild(box, 0), BlzGetFrameByName("MadeBox", 0))
+        // A text taken out of a box destroyed after.
+        call BlzCreateFrame("MadeBox", ui, 0, 3)
+        call BlzFrameSetParent(BlzGetFrameByName("MadeBoxText", 3), ui)
+        call BlzDestroyFrame(BlzGetFrameByName("MadeBox", 3))
+        call BlzFrameSetVisible(BlzGetFrameByName("MadeBoxText", 3), false)
+        // A simple frame under another.
+        call BlzCreateSimpleFrame("MadeSimple", ui, 1)
+        call BlzFrameSetParent(BlzGetFrameByName("MadeSimple", 1), BlzGetFrameByName("MadeSimple", 0))
+    endfunction
+
+    private function Same takes framehandle a, framehandle b returns string
+        if a == b and a != null then
+            return "same"
+        endif
+        return "not " + I2S(GetHandleId(a)) + " " + I2S(GetHandleId(b))
+    endfunction
+
+    // Parents, children, names.
+    private function Family takes nothing returns nothing
+        local framehandle box = BlzGetFrameByName("MadeBox", 0)
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle first = BlzFrameGetChild(ui, 0)
+        call Preload("text's parent [" + Same(BlzFrameGetParent(BlzGetFrameByName("MadeBoxText", 0)), box) + "]")
+        call Preload("box's children [" + I2S(BlzFrameGetChildrenCount(box)) + " " + BlzFrameGetName(BlzFrameGetChild(box, 0)) + " " + BlzFrameGetName(BlzFrameGetChild(box, 1)) + "]")
+        call Preload("moved's parent [" + Same(BlzFrameGetParent(BlzGetFrameByName("ByTypeBox", 0)), box) + "]")
+        call Preload("names [" + BlzFrameGetName(BlzGetFrameByName("ConsoleUI", 0)) + " " + BlzFrameGetName(BlzGetFrameByName("MadeSimpleString", 0)) + " " + BlzFrameGetName(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0)) + "]")
+        call Preload("button's children [" + I2S(BlzFrameGetChildrenCount(BlzGetFrameByName("ByTypeButton", 0))) + "]")
+        call Preload("the UI's first [" + I2S(BlzFrameGetChildrenCount(ui)) + " " + BlzFrameGetName(first) + " " + Same(BlzFrameGetParent(first), ui) + " " + Same(BlzFrameGetChild(ui, 0), first) + "]")
+        call Preload("the second [" + Same(BlzFrameGetChild(BlzGetFrameByName("ByTypeButton", 0), 0), second) + " " + BlzFrameGetName(second) + " " + Same(BlzFrameGetParent(second), BlzGetFrameByName("ByTypeButton", 0)) + "]")
+        call Preload("taken out [" + Same(BlzFrameGetParent(BlzGetFrameByName("MadeBoxText", 3)), ui) + " " + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 3))) + "]")
+        call Preload("simple's child [" + Same(BlzFrameGetChild(BlzGetFrameByName("MadeSimple", 0), 0), BlzGetFrameByName("MadeSimple", 1)) + "]")
+        call Preload("simple's parent [" + BlzFrameGetName(BlzFrameGetParent(BlzGetFrameByName("MadeSimple", 0))) + " " + I2S(BlzFrameGetChildrenCount(BlzFrameGetParent(BlzGetFrameByName("MadeSimple", 0)))) + "]")
     endfunction
 
     // What the script set, then: saved at 1 s, written at 3 s (the
@@ -175,6 +221,7 @@ library FrameTests initializer Init
         call Preload("made simple [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeSimple", 0)), 1, 3) + " " + BlzFrameGetText(BlzGetFrameByName("MadeSimpleString", 0)) + "]")
         call Preload("made at init [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeBox", 2)), 1, 3) + "]")
         call Preload("by type [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("ByTypeBox", 0)), 1, 3) + " " + R2SW(BlzFrameGetWidth(BlzGetFrameByName("ByTypeButton", 0)), 1, 3) + " " + BlzFrameGetText(BlzGetFrameByName("ByTypeButton", 0)) + "], none [" + I2S(GetHandleId(BlzGetFrameByName("ByTypeNone", 0))) + "]")
+        call Family()
         call Preload("destroyed [" + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 1))) + "], none [" + I2S(GetHandleId(BlzCreateFrame("NoSuchFrame", BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), 0, 0))) + "]")
         if loaded then
             call PreloadGenEnd("Logs\\wc3run-frames-loaded.txt")

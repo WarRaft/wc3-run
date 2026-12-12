@@ -1885,6 +1885,23 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   GLUETEXTBUTTON) text is its ButtonText's (a CTextFrame at its +0x1E4):
   `BlzFrameSetText`, `BlzFrameGetText`, Edit UI. What the script made is kept, in order, made again
   on the UI made again (a load) before the rest is put, and saved.
+- **Parents, children, names** (`BlzFrameGetParent`,
+  `BlzFrameSetParent`, `BlzFrameGetChildrenCount`, `BlzFrameGetChild`,
+  `BlzFrameGetName`): a CFrame's parent at +0x20, its children's list at
+  +0x1C (a node's next +8, the child +0xC), its name and context at
+  +0x160, +0x164; a CSimpleFrame's +0x6C, +0x120 (+4, +8), +0x7C, +0x80;
+  in the order they were put there. A simple frame's Strings and Textures
+  aren't children (no parent given either), but have their names. Put
+  under another of its kind by the game's own (+0x5ff6d0: the parent, 0,
+  1; a simple frame's +0x609980): the old parent's list holds a CFrame by
+  a count (+4), often the only one, and the game takes it out of there
+  first, so it's counted once more meanwhile (else it dies in the call).
+  A frame under itself or a child of its refused. Kept among the frames
+  made, in order (a child taken out of a frame destroyed after lives
+  after a load too). A frame got so has the number it has any other way:
+  an origin frame's, its name's, else (no name, or the name finds
+  another) its parent's number and its place there, the place it was
+  first seen at (a sibling moved or destroyed doesn't shift it).
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put
@@ -1905,7 +1922,10 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   FDF (their sizes, the child's text, the String's set; on the screen),
   one destroyed not found, one of no definition null; by a type: a
   BACKDROP, a GLUETEXTBUTTON inheriting ScriptDialogButton (its text
-  set, read back; on the screen), a type the game hasn't null; saved and loaded,
+  set, read back; on the screen), a type the game hasn't null; parents, children and names, a
+  frame put under another, under its own child refused, a nameless
+  child's number after its sibling moved, a text taken out of a box
+  destroyed; saved and loaded,
   the same: put on the loaded game's UI, the map's frames made again). Edemium (`../Edemium`, its memory hack's UI made
   these natives) runs on them: its console hidden, its bars and buttons
   laid out.

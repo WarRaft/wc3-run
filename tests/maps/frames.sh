@@ -6,7 +6,8 @@
 # selected unit's name, a command button, the damage icon's picture and
 # the armor icon's place and a command button's icon against the game,
 # reads its TOC (map/UI/Made.toc) and makes its own frames of the FDF
-# (a backdrop with a text, a simple frame; one destroyed),
+# (a backdrop with a text, a simple frame; one destroyed), puts frames
+# under others and reads parents, children and names,
 # saves at 1 s and writes what it
 # finds at 3 s (Logs\wc3run-frames-saved.txt); its save loaded
 # (-loadfile), the same written again (...-loaded.txt): the frames as the
