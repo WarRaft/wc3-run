@@ -19,6 +19,7 @@ native BlzFrameSetSize takes framehandle frame, real width, real height returns 
 native BlzFrameGetWidth takes framehandle frame returns real
 native BlzFrameGetHeight takes framehandle frame returns real
 native BlzFrameSetVisible takes framehandle frame, boolean visible returns nothing
+native BlzFrameIsVisible takes framehandle frame returns boolean
 native BlzFrameSetText takes framehandle frame, string text returns nothing
 native BlzFrameGetText takes framehandle frame returns string
 native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
@@ -27,6 +28,7 @@ native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
 native WC3RunVersion takes nothing returns integer
+native FrameHold takes framehandle frame, integer what, boolean hold returns nothing
 
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
@@ -57,4 +59,6 @@ globals
     constant framepointtype FRAMEPOINT_BOTTOMLEFT = ConvertFramePointType(6)
     constant framepointtype FRAMEPOINT_BOTTOM = ConvertFramePointType(7)
     constant framepointtype FRAMEPOINT_BOTTOMRIGHT = ConvertFramePointType(8)
+    constant integer FRAME_HOLD_TEXT = 1
+    constant integer FRAME_HOLD_VISIBLE = 16
 endglobals

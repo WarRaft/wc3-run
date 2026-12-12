@@ -38,6 +38,10 @@ fn jvm_j_is_what_wc3_run_gives() {
     assert_eq!(declared, registered, "jvm.j's natives (left) and wc3-run's (right)");
     kinds.sort();
     assert_eq!(kinds, crate::game::frames::ORIGIN_KINDS, "jvm.j's origin frames' kinds and those frames.rs finds");
+    // FrameHold's what: holds.rs's.
+    for (name, v) in [("FRAME_HOLD_TEXT", crate::game::holds::TEXT), ("FRAME_HOLD_VISIBLE", crate::game::holds::VISIBLE)] {
+        assert!(JVM_J.contains(&format!("constant integer {name} = {v}\n")), "jvm.j's {name} isn't {v}");
+    }
     // Its types: each handle type a signature names declared in it (or the game's).
     for sig in registered.values() {
         for t in sig.split('H').skip(1).map(|s| s.split(';').next().unwrap()) {

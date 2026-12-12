@@ -225,6 +225,9 @@ struct State {
     texture: Option<(String, bool)>,
     /// Its model (a SPRITE's) and the camera it's seen by.
     model: Option<(String, u32)>,
+    /// What of it's held against the game's changes (`FrameHold`,
+    /// `holds`).
+    hold: u32,
 }
 
 static STATES: std::sync::Mutex<std::collections::BTreeMap<u32, State>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
@@ -234,6 +237,10 @@ static PUT_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(
 
 /// A frame's state put on the game's frame (what's there of it).
 fn put(cpu: &mut dyn Cpu, h: u32, s: &State) {
+    crate::game::holds::ours(|| put_ours(cpu, h, s));
+}
+
+fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
     let Some(f) = layout(cpu, h) else { return };
     if s.cleared {
         hook::call_fast(cpu, CLEAR_ALL_POINTS, f, 0, &[1]);
@@ -272,6 +279,18 @@ fn put(cpu: &mut dyn Cpu, h: u32, s: &State) {
         }
     }
     if let (Some(show), Some((p, complex))) = (s.visible, frame(cpu, h)) {
+        show_or_hide(cpu, p, complex, show);
+    }
+}
+
+/// A frame shown or hidden (not a String's or Texture's: they have none
+/// of their own).
+fn show_or_hide(cpu: &mut dyn Cpu, p: u32, complex: bool, show: bool) {
+    if region(p) {
+        log::warn!("frames: a {} isn't shown or hidden itself (its frame is)", crate::game::inspector::class(p));
+        return;
+    }
+    {
         let f = match (complex, show) {
             (true, true) => LAYER_SHOW,
             (true, false) => LAYER_HIDE,
@@ -279,11 +298,27 @@ fn put(cpu: &mut dyn Cpu, h: u32, s: &State) {
             (false, false) => SIMPLE_HIDE,
         };
         hook::call_fast(cpu, f, p, 0, &[]);
+        crate::game::holds::shown(p, show);
     }
 }
 
+/// A frame's hold on the UI's frame (one more: what's held stays).
+fn hold_again(cpu: &mut dyn Cpu, h: u32, what: u32) {
+    if what != 0
+        && let Some((p, complex)) = frame(cpu, h)
+    {
+        crate::game::holds::hold(cpu, p, complex, what);
+    }
+}
+
+/// A simple frame's String or Texture.
+fn region(p: u32) -> bool {
+    matches!(crate::game::inspector::class(p).as_str(), "CSimpleFontString" | "CSimpleTexture")
+}
+
 /// Every state put on the UI if it's another than they were put on (made
-/// again: a load); called as the script runs.
+/// again: a load); called as the UI is made (`install`) and as the
+/// script runs.
 pub fn settle(cpu: &mut dyn Cpu) {
     let ui = rd(GAME_UI);
     if ui == 0 || PUT_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) == ui {
@@ -293,41 +328,48 @@ pub fn settle(cpu: &mut dyn Cpu) {
     if !all.is_empty() {
         log::info!("frames: {} put on the game's UI again", all.len());
     }
+    // The held: the new UI's frames (what the game wanted of the last's
+    // forgotten; on the same UI, put again, kept).
+    static HELD_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    if HELD_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) != ui {
+        crate::game::holds::clear();
+    }
     for (h, s) in &all {
         put(cpu, *h, s);
     }
-    SINCE.store(0, std::sync::atomic::Ordering::Relaxed);
+    for (h, s) in &all {
+        hold_again(cpu, *h, s.hold);
+    }
     match CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
         0 => {}
         c => put_cursor(cpu, c == 2),
     }
 }
 
-/// Presents since the states were last put on a new UI (u32::MAX: none
-/// since): the game fills in its UI's texts (a dialog's title ...) after
-/// it's made, so a text, texture and model are put again 30 and 150
-/// presents after.
-static SINCE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
+/// CGameUI's constructor (thiscall): its frames made; then its vtable's
+/// +0x70 (thiscall), as it's first shown: its dialogs made (Alliances
+/// ...: their texts by their FDF), so the UI whole when it returns.
+const GAME_UI_NEW: u32 = 0x6F2F_E9F0;
+const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 
-/// Each frame presented (the game's thread): the states put on a UI made
-/// again, then their text, texture and model again after it's filled in.
-pub fn presented(cpu: &mut dyn Cpu) {
-    use std::sync::atomic::Ordering::Relaxed;
-    if STATES.lock().unwrap().is_empty() {
-        return;
-    }
-    settle(cpu);
-    let n = SINCE.load(Relaxed);
-    if n == u32::MAX {
-        return;
-    }
-    SINCE.store(if n >= 150 { u32::MAX } else { n + 1 }, Relaxed);
-    if n == 30 || n == 150 {
-        let all: Vec<(u32, State)> = STATES.lock().unwrap().iter().map(|(h, s)| (*h, State { text: s.text.clone(), texture: s.texture.clone(), model: s.model.clone(), ..State::default() })).collect();
-        for (h, s) in &all {
-            if s.text.is_some() || s.texture.is_some() || s.model.is_some() {
-                put(cpu, *h, s);
+/// Hooks the UI's making (once Game.dll is loaded): the script's frames
+/// put on it as it's made (after its constructor; again, all of them,
+/// after its dialogs are), before the game draws or changes it.
+pub fn install(cpu: &mut dyn Cpu) {
+    for (at, again) in [(GAME_UI_NEW, false), (GAME_UI_DIALOGS, true)] {
+        let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let o = original.clone();
+        let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| {
+            let r = hook::call_regs(c.cpu, o.load(std::sync::atomic::Ordering::Relaxed), hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi }, &[]);
+            if again {
+                PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
             }
+            settle(c.cpu);
+            r as u64
+        });
+        match hook::switchable(cpu, at, 0, handler, true) {
+            Ok(sw) => original.store(sw.original, std::sync::atomic::Ordering::Relaxed),
+            Err(e) => log::error!("frames: the UI's making at {at:#x}: {e}"),
         }
     }
 }
@@ -413,6 +455,7 @@ pub fn save(w: &mut Vec<u8>) {
             saved::bytes(w, file.as_bytes());
             saved::u32(w, *camera);
         }
+        saved::u32(w, s.hold);
     }
     saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
 }
@@ -447,6 +490,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         if has & 4 != 0 {
             s.model = Some((string(r)?, r.u32()?));
         }
+        s.hold = r.u32()?;
         states.insert(h, s);
     }
     let cursor = r.u32()?;
@@ -462,6 +506,7 @@ pub fn forget() {
     FRAMES.lock().unwrap().clear();
     STATES.lock().unwrap().clear();
     REGIONS.lock().unwrap().clear();
+    crate::game::holds::clear();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
@@ -568,6 +613,7 @@ fn set_text(c: &mut Call) -> u64 {
 
 fn get_text(c: &mut Call) -> u64 {
     let f = c.arg(0);
+    settle(c.cpu);
     let t = frame(c.cpu, f).and_then(|(p, _)| crate::game::inspector::text_of(p)).unwrap_or_default();
     let s = guest_cstr(&t);
     let id = hook::call_fast(c.cpu, STRING_OF, s, 0, &[]);
@@ -589,6 +635,72 @@ fn set_model(c: &mut Call) -> u64 {
     let file = text(c.cpu, id);
     STATES.lock().unwrap().entry(f).or_default().model = None;
     change(c.cpu, f, |s| s.model = Some((file, camera)));
+    0
+}
+
+fn is_visible(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    // A CFrame's own (its +0xB0's bit 0: hidden), a CSimpleFrame's
+    // (+0x94: shown); a String or Texture: its frame's.
+    match frame(c.cpu, f) {
+        Some((p, true)) => (rd(p + 0xB0) & 1 == 0) as u64,
+        Some((p, false)) if region(p) => 1,
+        Some((p, false)) => (rd(p + 0x94) != 0) as u64,
+        None => 0,
+    }
+}
+
+/// `FrameHold` (jvm's own): what of a frame (`FRAME_HOLD_TEXT`,
+/// `FRAME_HOLD_VISIBLE`) held against the game's changes, or held no
+/// more: then what the game wanted meanwhile is put (the script's state
+/// of it the game's again).
+fn frame_hold(c: &mut Call) -> u64 {
+    use crate::game::holds;
+    let [f, what, on, ..] = c.args();
+    if f == 0 {
+        return 0;
+    }
+    if what & !holds::ALL != 0 {
+        log::warn!("FrameHold: {:#x} isn't held (FRAME_HOLD_TEXT, FRAME_HOLD_VISIBLE)", what & !holds::ALL);
+    }
+    let what = what & holds::ALL;
+    settle(c.cpu);
+    let p = frame(c.cpu, f);
+    if on != 0 {
+        if what & holds::VISIBLE != 0 && p.is_some_and(|(p, _)| region(p)) {
+            log::warn!("FrameHold: a String or Texture isn't shown or hidden itself (its frame is)");
+        }
+        STATES.lock().unwrap().entry(f).or_default().hold |= what;
+        if let Some((p, complex)) = p {
+            holds::hold(c.cpu, p, complex, what);
+        }
+        return 0;
+    }
+    if let Some(s) = STATES.lock().unwrap().get_mut(&f) {
+        s.hold &= !what;
+    }
+    let Some((p, complex)) = p else { return 0 };
+    let wanted = holds::release(p, what);
+    let mut states = STATES.lock().unwrap();
+    let s = states.entry(f).or_default();
+    if wanted.text.is_some() {
+        s.text = None;
+    }
+    if wanted.visible.is_some() {
+        s.visible = None;
+    }
+    drop(states);
+    holds::ours(|| {
+        if let Some(t) = &wanted.text
+            && let Err(e) = crate::game::inspector::set_text(c.cpu, p, t)
+        {
+            log::warn!("FrameHold: {e}");
+        }
+        if let Some(show) = wanted.visible {
+            show_or_hide(c.cpu, p, complex, show);
+        }
+    });
     0
 }
 
@@ -625,6 +737,8 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameGetText", signature: "(Hframehandle;)S", handler: get_text },
     Native { name: "BlzFrameSetTexture", signature: "(Hframehandle;SIB)V", handler: set_texture },
     Native { name: "BlzFrameSetModel", signature: "(Hframehandle;SI)V", handler: set_model },
+    Native { name: "BlzFrameIsVisible", signature: "(Hframehandle;)B", handler: is_visible },
+    Native { name: "FrameHold", signature: "(Hframehandle;IB)V", handler: frame_hold },
     Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
     Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },

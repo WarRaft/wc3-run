@@ -230,4 +230,5 @@ pub fn install(cpu: &mut dyn Cpu) {
         Ok(sw) => original.store(sw.original, std::sync::atomic::Ordering::Relaxed),
         Err(e) => log::error!("features: the game's start at {}: {e}", loader::describe(REGISTER_COMMON)),
     }
+    super::frames::install(cpu);
 }

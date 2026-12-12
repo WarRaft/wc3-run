@@ -10,6 +10,7 @@
 
 pub mod features;
 pub mod frames;
+pub mod holds;
 pub mod drawers;
 pub mod inspector;
 pub mod jvm;

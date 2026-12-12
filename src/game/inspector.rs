@@ -664,7 +664,7 @@ pub fn frame(cpu: &mut dyn Cpu) {
         return;
     }
     for v in edits {
-        let r = apply(cpu, &v);
+        let r = crate::game::holds::ours(|| apply(cpu, &v));
         if let Err(err) = &r {
             log::warn!("inspect: {err}");
         }

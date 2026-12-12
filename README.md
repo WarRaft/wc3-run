@@ -1813,9 +1813,25 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   (said in the log, nothing changed). A simple frame's String or Texture
   is found by its FDF name too (its own, +0x84: not in the game's tables
   of names), by the frame tree, kept while the UI is the same. Kept and
-  put again as the rest; after a UI made again (a load) put again 30 and
-  150 presents later too, as the game fills in its texts (a dialog's
-  title) after it's made.
+  put again as the rest. `BlzFrameIsVisible`: a CFrame's own (+0xB0 bit
+  0: hidden), a CSimpleFrame's (+0x94).
+- **Put on the UI as it's made** (a load's): after CGameUI's constructor
+  (+0x2fe9f0: its frames) and again after its vtable's +0x70
+  (+0x2f6530, as it's first shown: its dialogs made, their texts by
+  their FDF; Alliances' title), before the game draws or changes them;
+  and as the script runs, if the UI's another.
+- **`FrameHold(frame, what, hold)`** (jvm's own; `FRAME_HOLD_TEXT`,
+  `FRAME_HOLD_VISIBLE`): what the script set held against the game's
+  own changes (`src/game/holds.rs`). The game changes them by the
+  setters: CTextFrame's and CSimpleFontString's SetText (called
+  directly), a frame's Show and Hide (its vtable's: a CFrame's +0xD4 and
+  +0xD0, a CSimpleFrame's +0x68 and +0x64; a CCommandButton is one). Each
+  hooked once a frame's held by it; the game's call on a held frame not
+  made, what it wanted kept, put when the hold ends (the script's state of
+  it the game's again). Ours (the script's, Edit UI's) go through; a
+  simple frame's Show and Hide of its children (+0x609bea, +0x609b40)
+  too, but one held hidden stays hidden as its parent's shown. Kept in a
+  save, held again on the loaded game's UI.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put
@@ -1824,8 +1840,10 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   a dialog's buttons answer the mouse but no cursor is drawn (the
   Windows VM's game the same); a map shows it with this.
 - Checked: `tests/maps/frames.sh` (numbers, a name found and one not,
-  a button's size, the window's, a TEXT's and a simple String's text read
-  back, a backdrop's texture and a sprite's model (seen in the frame
+  a button's size, the window's, a TEXT's text read back, the selected
+  unit's name and a command button held against the game as a unit's
+  selected (the next button, not held, shown by it), then released: the
+  unit's name, the button shown, a backdrop's texture and a sprite's model (seen in the frame
   tree), a missing texture refused; saved and loaded, the same: put on the
   loaded game's UI). Edemium (`../Edemium`, its memory hack's UI made
   these natives) runs on them: its console hidden, its bars and buttons
