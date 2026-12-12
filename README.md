@@ -522,7 +522,7 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack;
    `WC3RUN_SHOT=<file.bmp>`, frame 100 (`WC3RUN_SHOT_FRAME`) written
    there; `WC3RUN_SCRIPT=<frame>:<action>;...` input as the host window
-   gives it (`move`, `click`, `rclick`, `drag`, `key`, `shot`, `close`:
+   gives it (`move`, `click`, `rclick`, `drag`, `wheel`, `key`, `shot`, `close`:
    the window's close button; `dump`: the next frame's draws as
    `WC3RUN_DRAWDUMP`'s; logical
    pixels of the client area; a press's release comes 3 frames later,
@@ -1855,8 +1855,11 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   clears them first); the map's archive is open, so its files are read.
   What the game says (FramedefErrors.log's) goes to wc3-run's log
   (`frames::fdf_status`, `wc3-run fdf`'s too): an error stops the rest
-  of the file, a frame only in an `IncludeFile`'s file can't be
-  inherited (EscMenuTitleTextTemplate). A TOC is read once a run (the
+  of the file. A TOC's file inherits from its own frames and those of the
+  files it names by `IncludeFile` alone, not from the TOC's others or the
+  game's (`IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",`: the
+  game's own do so); `BlzCreateFrameByType` from what TOCs read (a TOC
+  with EscMenuTemplates.fdf for its templates), null if it isn't there. A TOC is read once a run (the
   tables are the process's). A frame made by its definition's name as
   the game makes its own: a CFrame's (+0x5c9560: the name, the parent;
   unused, the priority, the context), a CSimpleFrame's (+0x5c9610: the
@@ -1902,6 +1905,42 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   an origin frame's, its name's, else (no name, or the name finds
   another) its parent's number and its place there, the place it was
   first seen at (a sibling moved or destroyed doesn't shift it).
+- **Events** (`BlzTriggerRegisterFrameEvent`, `BlzGetTriggerFrame`,
+  `BlzGetTriggerFrameEvent`, `BlzGetTriggerFrameValue`,
+  `BlzGetTriggerFrameText`, `BlzFrameClick`; `src/game/frame_events.rs`):
+  a frame tells its events to who asks (CObserver: its vtable's +0x08,
+  the event, the number it's told by, the listener, whose vtable's +0x0C
+  is called with the event: the number at +8, the frame at +0xC): our
+  listener, an object of the guest's. The game's events: 0x40090064 a
+  click, 65 a release (the control's style 4: +0x601d60), 66 the mouse
+  over (+0x10: 1) or away, 6B the wheel (+0x2C: 120 a notch; 6A comes
+  with a single click too: no double click's), 0x400B0064 an edit box's
+  Enter, 65 its text changed, 0x400C0064 a check box (+0x10), 0x40100064
+  a slider's value (+0x10), 0x40120064 a dialog's Cancel, 65 its OK,
+  0x40130064 a menu's item. A CSimpleButton has one listener for its
+  click (+0x124, its number +0x128), one for the mouse (+0x12C, +0x130
+  over, +0x134 away): ours there, the game's told after. What's told is
+  sent to every player as the game's SyncStoredInteger sends a missing
+  value (CNetCommandSyncClearInteger, 0x70: +0x43fef0; a cache, a mission
+  and a key: `wc3run\frame`, the frame's number, event and value, the
+  text, 255 bytes at most); not in a replay (+0x53f160), which has it. It
+  comes back in a turn (+0x53c510, the player's slot at +0x15) in every
+  game, and the triggers registered run there, conditions and all,
+  `GetTriggerPlayer` the player (the game's event responses' stack:
+  +0x430db0, +0x42dee0). The original game does nothing at the command.
+  The event's data is there till the trigger waits (as
+  `GetClickedButton`). Registered for a frame till it's destroyed; saved.
+  Null: a frame that tells no such event (a BACKDROP, a TEXT),
+  `FRAMEEVENT_MOUSE_DOWN`, `_DOUBLECLICK`, `_SPRITE_ANIM_UPDATE` (the
+  game's frames have none).
+  Checked: `tests/maps/frame-events.sh` (clicks by `BlzFrameClick`: a
+  button, a check box, a simple button, one registered for in the map's
+  initialization, one destroyed and made again; a trigger turned off,
+  destroyed, its condition false not run; saved and loaded, the same);
+  by `WC3RUN_SCRIPT`'s mouse and keys: over, away, released, the wheel, a
+  slider, an edit box, a popup menu; its replay the same, nothing sent in
+  it. Not checked: two players' games, a dialog's OK and Cancel (by the
+  code alone).
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put

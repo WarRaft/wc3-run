@@ -173,13 +173,26 @@ fn text(cpu: &mut dyn Cpu, id: u32) -> String {
     if p == 0 { String::new() } else { unsafe { mem::read_cstr(p) } }
 }
 
-fn guest_cstr(s: &str) -> u32 {
+pub fn guest_cstr(s: &str) -> u32 {
     let a = crate::win::heap::alloc(s.len() as u32 + 1);
     unsafe {
         mem::write(a, s.as_bytes());
         mem::write(a + s.len() as u32, &[0]);
     }
     a
+}
+
+/// A string returned to the script.
+pub fn give_string(cpu: &mut dyn Cpu, s: &str) -> u64 {
+    let s = guest_cstr(s);
+    let id = hook::call_fast(cpu, STRING_OF, s, 0, &[]);
+    crate::win::heap::free(s);
+    id as u64
+}
+
+/// No UI yet (the map's initialization).
+pub fn no_ui() -> bool {
+    rd(GAME_UI) == 0
 }
 
 /// Simple frames' Strings and Textures found by name: the UI they were
@@ -217,7 +230,7 @@ fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
 }
 
 /// A framehandle's frame now.
-fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
+pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
     // An origin frame's number says which (a save's too, the table empty).
     let r = if (1..NAMED).contains(&h) { Ref::Origin((h - 1) / 256, (h - 1) % 256) } else { FRAMES.lock().unwrap().get(&h)?.clone() };
     match r {
@@ -597,6 +610,7 @@ pub fn settle(cpu: &mut dyn Cpu) {
     for (h, s) in &all {
         hold_again(cpu, *h, s.hold);
     }
+    crate::game::frame_events::listen_all(cpu);
     match CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
         0 => {}
         c => put_cursor(cpu, c == 2),
@@ -614,6 +628,7 @@ const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 /// after its dialogs are), before the game draws or changes it.
 pub fn install(cpu: &mut dyn Cpu) {
     crate::game::holds::install_traced(cpu);
+    crate::game::frame_events::install(cpu);
     for (at, again) in [(GAME_UI_NEW, false), (GAME_UI_DIALOGS, true)] {
         let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let o = original.clone();
@@ -758,6 +773,7 @@ pub fn save(w: &mut Vec<u8>) {
             }
         }
     }
+    crate::game::frame_events::save(w);
 }
 
 /// The frames of a save: put on the game's UI as the script next runs.
@@ -819,6 +835,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             k => return Err(format!("frames: a thing made of kind {k}")),
         });
     }
+    crate::game::frame_events::load(r)?;
     *MADE.lock().unwrap() = made;
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     *FRAMES.lock().unwrap() = names;
@@ -836,6 +853,7 @@ pub fn forget() {
     MADE.lock().unwrap().clear();
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::holds::clear();
+    crate::game::frame_events::forget();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
@@ -1113,8 +1131,12 @@ fn destroy_frame(c: &mut Call) -> u64 {
     if let Some((p, complex)) = frame(c.cpu, f) {
         crate::game::holds::release(p, complex, crate::game::holds::ALL);
     }
+    // Its events and its children's gone with it (here, not as it's made
+    // again: one made after under its name keeps its own).
+    let there = crate::game::frame_events::there(c.cpu);
     if made(c.cpu, Made::Destroyed(f)) {
         STATES.lock().unwrap().remove(&f);
+        crate::game::frame_events::prune(c.cpu, there);
     }
     0
 }
@@ -1211,10 +1233,7 @@ fn get_name(c: &mut Call) -> u64 {
     let f = c.arg(0);
     settle(c.cpu);
     let name = frame(c.cpu, f).map(|(p, complex)| name_of(p, complex).0).unwrap_or_default();
-    let s = guest_cstr(&name);
-    let id = hook::call_fast(c.cpu, STRING_OF, s, 0, &[]);
-    crate::win::heap::free(s);
-    id as u64
+    give_string(c.cpu, &name)
 }
 
 fn enable_cursor(c: &mut Call) -> u64 {
@@ -1262,6 +1281,13 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameGetChildrenCount", signature: "(Hframehandle;)I", handler: get_children_count },
     Native { name: "BlzFrameGetChild", signature: "(Hframehandle;I)Hframehandle;", handler: get_child },
     Native { name: "BlzFrameGetName", signature: "(Hframehandle;)S", handler: get_name },
+    Native { name: "ConvertFrameEventType", signature: "(I)Hframeeventtype;", handler: convert },
+    Native { name: "BlzTriggerRegisterFrameEvent", signature: "(Htrigger;Hframehandle;Hframeeventtype;)Hevent;", handler: crate::game::frame_events::register },
+    Native { name: "BlzGetTriggerFrame", signature: "()Hframehandle;", handler: crate::game::frame_events::trigger_frame },
+    Native { name: "BlzGetTriggerFrameEvent", signature: "()Hframeeventtype;", handler: crate::game::frame_events::trigger_event },
+    Native { name: "BlzGetTriggerFrameValue", signature: "()R", handler: crate::game::frame_events::trigger_value },
+    Native { name: "BlzGetTriggerFrameText", signature: "()S", handler: crate::game::frame_events::trigger_text },
+    Native { name: "BlzFrameClick", signature: "(Hframehandle;)V", handler: crate::game::frame_events::click },
     Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
     Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },

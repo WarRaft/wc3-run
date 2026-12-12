@@ -6,6 +6,7 @@
 type framehandle extends agent
 type originframetype extends handle
 type framepointtype extends handle
+type frameeventtype extends handle
 
 constant native ConvertOriginFrameType takes integer i returns originframetype
 constant native ConvertFramePointType takes integer i returns framepointtype
@@ -34,6 +35,13 @@ native BlzFrameSetParent takes framehandle frame, framehandle parent returns not
 native BlzFrameGetChildrenCount takes framehandle frame returns integer
 native BlzFrameGetChild takes framehandle frame, integer index returns framehandle
 native BlzFrameGetName takes framehandle frame returns string
+constant native ConvertFrameEventType takes integer i returns frameeventtype
+native BlzTriggerRegisterFrameEvent takes trigger whichTrigger, framehandle frame, frameeventtype eventId returns event
+native BlzGetTriggerFrame takes nothing returns framehandle
+native BlzGetTriggerFrameEvent takes nothing returns frameeventtype
+native BlzGetTriggerFrameValue takes nothing returns real
+native BlzGetTriggerFrameText takes nothing returns string
+native BlzFrameClick takes framehandle frame returns nothing
 native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
@@ -69,6 +77,19 @@ globals
     constant framepointtype FRAMEPOINT_BOTTOMLEFT = ConvertFramePointType(6)
     constant framepointtype FRAMEPOINT_BOTTOM = ConvertFramePointType(7)
     constant framepointtype FRAMEPOINT_BOTTOMRIGHT = ConvertFramePointType(8)
+    constant frameeventtype FRAMEEVENT_CONTROL_CLICK = ConvertFrameEventType(1)
+    constant frameeventtype FRAMEEVENT_MOUSE_ENTER = ConvertFrameEventType(2)
+    constant frameeventtype FRAMEEVENT_MOUSE_LEAVE = ConvertFrameEventType(3)
+    constant frameeventtype FRAMEEVENT_MOUSE_UP = ConvertFrameEventType(4)
+    constant frameeventtype FRAMEEVENT_MOUSE_WHEEL = ConvertFrameEventType(6)
+    constant frameeventtype FRAMEEVENT_CHECKBOX_CHECKED = ConvertFrameEventType(7)
+    constant frameeventtype FRAMEEVENT_CHECKBOX_UNCHECKED = ConvertFrameEventType(8)
+    constant frameeventtype FRAMEEVENT_EDITBOX_TEXT_CHANGED = ConvertFrameEventType(9)
+    constant frameeventtype FRAMEEVENT_POPUPMENU_ITEM_CHANGED = ConvertFrameEventType(10)
+    constant frameeventtype FRAMEEVENT_SLIDER_VALUE_CHANGED = ConvertFrameEventType(13)
+    constant frameeventtype FRAMEEVENT_DIALOG_CANCEL = ConvertFrameEventType(14)
+    constant frameeventtype FRAMEEVENT_DIALOG_ACCEPT = ConvertFrameEventType(15)
+    constant frameeventtype FRAMEEVENT_EDITBOX_ENTER = ConvertFrameEventType(16)
     constant integer FRAME_HOLD_TEXT = 1
     constant integer FRAME_HOLD_TEXTURE = 2
     constant integer FRAME_HOLD_MODEL = 4

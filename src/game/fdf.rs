@@ -213,6 +213,11 @@ pub fn by_type(cpu: &mut dyn Cpu, kind: &str, inherits: &str) -> Option<String> 
         log::warn!("fdf: {kind:?}, {inherits:?}: a quote or a line's end can't be in an FDF string");
         return None;
     }
+    // The game says so too, but leaves one inheriting nothing.
+    if !inherits.is_empty() && definition(cpu, inherits).is_none() {
+        log::warn!("fdf: {kind:?}: no definition {inherits:?} to inherit (its FDF not in a TOC read?)");
+        return None;
+    }
     let text = if inherits.is_empty() { format!("Frame \"{kind}\" \"{name}\" {{\n}}\n") } else { format!("Frame \"{kind}\" \"{name}\" INHERITS WITHCHILDREN \"{inherits}\" {{\n}}\n") };
     let file = format!("wc3run\\{}.fdf", name.replace(':', "_"));
     read_ours(cpu, &file, &text);

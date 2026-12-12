@@ -734,7 +734,7 @@ fn find_replay(frame: u64) {
 /// first frame n milliseconds after the first (the frame rate is the
 /// machine's, uncapped: times, not frames, for menus). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
-/// y1`, `key <VK hex>`, `type <text>`, `shot <file.bmp>`, `close` (the
+/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `type <text>`, `shot <file.bmp>`, `close` (the
 /// window's close button).
 fn script(frame: u64) {
     // (frame or milliseconds, in ms, the action, done)
@@ -801,6 +801,10 @@ fn script(frame: u64) {
                     mv(n(1) + (n(3) - n(1)) * k / 8, n(2) + (n(4) - n(2)) * k / 8, 1);
                 }
                 window::post(Msg { hwnd, msg: 0x202, wparam: 0, lparam: at(n(3), n(4)) }, None);
+            }
+            Some("wheel") => {
+                mv(n(1), n(2), 0);
+                window::post(Msg { hwnd, msg: 0x20A, wparam: (n(3) as u32) << 16, lparam: at(n(1), n(2)) }, None);
             }
             Some("key") => {
                 let vk = a.get(1).and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);

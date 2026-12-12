@@ -10,6 +10,7 @@
 
 pub mod features;
 pub mod fdf;
+pub mod frame_events;
 pub mod frames;
 pub mod holds;
 pub mod drawers;
