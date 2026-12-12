@@ -2225,9 +2225,15 @@ down. `WC3RUN_INSPECT=<port>` gives it to the editor (VS Code's "WC3
 Frames", listening on 127.0.0.1 at that port, as `WC3RUN_DEBUG`): the
 tree when it changed (looked at twice a second), a frame clicked in the
 layers view; from the editor, a frame selected, lit in the layers view
-with its children's draws. The main menu: 86 frames; a melee game's
-start: 98 (those made so far). Not yet: a frame's points, texture and
-text, the frames made in the game later (dialogs) as they come.
+with its children's draws. Each frame's points (`SetPoint`: its
+CLayoutFrame's +8, a CFramePointRelative or CFramePointAbsolute each),
+a simple frame's regions as its children (its lists by draw layer at
++0xDC: CSimpleTexture, CSimpleFontString, their points too), the
+textures (a CSimpleTexture's +0x8C, a CBackdropFrame's background
++0x178 and edge +0x17C; a CBlpTexture's file at +0x20). The main menu:
+86 frames; a melee game: about 1080 (with the dialogs and regions), the
+console's tiles (`HumanUITile01.blp` ...) with FDF's points. Not yet:
+the text, a CSpriteFrame's model.
 
 ### Next
 

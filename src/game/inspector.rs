@@ -4,7 +4,11 @@
 //!
 //! To the editor: `{"event": "tree", "frames": [{"id", "parent", "name",
 //! "context", "class", "simple", "visible", "rect": [left, bottom,
-//! right, top]}]}` (every frame known, a parent before its children, in
+//! right, top], "layer" (a region's draw layer, else null), "points":
+//! [{"point": "TOPLEFT", "to" (another's id; none: absolute),
+//! "toPoint", "x", "y"}], "textures": [{"field": "BackdropBackground",
+//! "file"}]}]}` (every frame known, a simple frame's regions as its
+//! children, a parent before its children, in
 //! their order; sent again when it changed, looked at twice a second),
 //! `{"event": "picked", "id"}` (a click in the layers view; 0: nothing).
 //! From it: `{"cmd": "select", "id"}` (lit in the layers view, its
@@ -25,6 +29,15 @@
 //!   the right, in the screen's units (0.8 by 0.6).
 //! - **Shown**: a CFrame's +0xB0 bit 0 clear (CLayer's Show clears it), a
 //!   simple frame's +0x94 not 0.
+//! - **Points** (`SetPoint`, +0x606770): a CLayoutFrame's +8 + point * 4,
+//!   a CFramePointRelative (+4 the other's CLayoutFrame, +8 its point,
+//!   +0xC, +0x10 the offset) or CFramePointAbsolute (+4, +8).
+//! - **Regions**: a simple frame's lists by draw layer (+0xDC + layer *
+//!   0xC, the first node at +8; a node's +4 the next, +8 the region); a
+//!   region a CLayoutFrame itself (its points and rectangle as a frame's),
+//!   its parent at +0x74; a CSimpleTexture's texture at +0x8C.
+//! - **Textures**: a CBlpTexture's file at its +0x20; a CBackdropFrame's
+//!   background at +0x178, its edge at +0x17C.
 
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Write};
@@ -58,6 +71,79 @@ pub struct Node {
     pub visible: bool,
     /// Left, bottom, right, top.
     pub rect: [f32; 4],
+    /// A simple frame's region (a CSimpleTexture, a CSimpleFontString):
+    /// its draw layer (0 BACKGROUND .. 4 HIGHLIGHT).
+    pub layer: Option<u32>,
+    pub points: Vec<Point>,
+    /// What it draws: (the field, as FDF says it; the file).
+    pub textures: Vec<(&'static str, String)>,
+}
+
+/// A point it's set by: its own point (0 TOPLEFT .. 8 BOTTOMRIGHT), and
+/// another's point and the offset, or a place on the screen.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Point {
+    pub point: u32,
+    /// The other frame (or region) and its point; None: absolute.
+    pub to: Option<(u32, u32)>,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// The frame points' names, by number (`FRAMEPOINT_*`, FDF's).
+pub const POINTS: [&str; 9] = ["TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT", "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT"];
+
+/// A CLayoutFrame's points (at its +8, one for each point, 0: not set):
+/// a CFramePointRelative (+4 the other's CLayoutFrame, +8 its point,
+/// +0xC x, +0x10 y) or a CFramePointAbsolute (+4 x, +8 y).
+fn points(layout: u32, ids: &HashMap<u32, u32>) -> Vec<Point> {
+    let mut out = Vec::new();
+    for i in 0..9 {
+        let p = rd(layout + 8 + i * 4);
+        if p == 0 {
+            continue;
+        }
+        match class(p).as_str() {
+            "CFramePointRelative" => {
+                let other = rd(p + 4);
+                out.push(Point { point: i, to: Some((ids.get(&other).copied().unwrap_or(other), rd(p + 8))), x: real(p + 0xC), y: real(p + 0x10) });
+            }
+            "CFramePointAbsolute" => out.push(Point { point: i, to: None, x: real(p + 4), y: real(p + 8) }),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// A texture's file (a CBlpTexture's name at its +0x20), or what it is
+/// (`CTexTexture`: made by the game).
+fn texture(t: u32) -> Option<String> {
+    if t == 0 {
+        return None;
+    }
+    let c = class(t);
+    let name = rd(t + 0x20);
+    if c == "CBlpTexture" && name != 0 && mem::readable(name, 1) {
+        return Some(unsafe { mem::read_cstr(name) });
+    }
+    (!c.is_empty()).then_some(c)
+}
+
+/// A simple frame's regions: its lists by draw layer (+0xDC + layer *
+/// 0xC: the first node at +8; a node's +4 the next, +8 the region).
+fn regions(f: u32) -> Vec<(u32, u32)> {
+    let mut out = Vec::new();
+    for layer in 0..5 {
+        let mut node = rd(f + 0xDC + layer * 0xC + 8);
+        while (node as i32) > 0 && out.len() < 1000 {
+            let r = rd(node + 8);
+            if r != 0 {
+                out.push((r, layer));
+            }
+            node = rd(node + 4);
+        }
+    }
+    out
 }
 
 /// An object's class, by its RTTI (the vtable's -4: the complete object
@@ -169,6 +255,9 @@ pub fn tree() -> Vec<Node> {
             simple: s,
             visible: if s { rd(f + 0x94) != 0 } else { rd(f + 0xB0) & 1 == 0 },
             rect: [real(l + 0x48), real(l + 0x44), real(l + 0x50), real(l + 0x4C)],
+            layer: None,
+            points: Vec::new(),
+            textures: Vec::new(),
         }
     };
     // From the tops down, children in their order (a CFrame's as its
@@ -181,9 +270,40 @@ pub fn tree() -> Vec<Node> {
             continue;
         }
         let n = node(f);
+        let s = n.simple;
         out.push(n);
+        // A simple frame's regions first, as FDF has them.
+        if s {
+            for (r, layer) in regions(f) {
+                if !seen.insert(r) {
+                    continue;
+                }
+                let class = class(r);
+                let mut textures = Vec::new();
+                if class == "CSimpleTexture"
+                    && let Some(t) = texture(rd(r + 0x8C))
+                {
+                    textures.push(("File", t));
+                }
+                out.push(Node { id: r, parent: f, name: None, context: 0, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], layer: Some(layer), points: Vec::new(), textures });
+            }
+        }
         if let Some(c) = kids.get(&f) {
             stack.extend(c.iter().rev().copied().filter(|k| simple.get(k) == Some(&simple[&f])));
+        }
+    }
+    // Their points (another frame's by its id: its CLayoutFrame's
+    // address, a CFrame's +0xB4) and textures (a CBackdropFrame's +0x178
+    // the background, +0x17C the edge).
+    let ids: HashMap<u32, u32> = out.iter().map(|n| (if n.simple { n.id } else { n.id + 0xB4 }, n.id)).collect();
+    for n in &mut out {
+        n.points = points(if n.simple { n.id } else { n.id + 0xB4 }, &ids);
+        if n.class == "CBackdropFrame" {
+            for (field, at) in [("BackdropBackground", 0x178), ("BackdropEdgeFile", 0x17C)] {
+                if let Some(t) = texture(rd(n.id + at)) {
+                    n.textures.push((field, t));
+                }
+            }
         }
     }
     out
@@ -302,7 +422,19 @@ pub fn presented() {
             .iter()
             .map(|n| {
                 let r = n.rect.map(|v| (v as f64 * 10000.0).round() / 10000.0);
-                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r})
+                let points: Vec<serde_json::Value> = n
+                    .points
+                    .iter()
+                    .map(|p| {
+                        let (x, y) = ((p.x as f64 * 100000.0).round() / 100000.0, (p.y as f64 * 100000.0).round() / 100000.0);
+                        match p.to {
+                            Some((to, at)) => serde_json::json!({"point": POINTS[p.point as usize], "to": to, "toPoint": POINTS.get(at as usize).copied().unwrap_or("?"), "x": x, "y": y}),
+                            None => serde_json::json!({"point": POINTS[p.point as usize], "x": x, "y": y}),
+                        }
+                    })
+                    .collect();
+                let textures: Vec<serde_json::Value> = n.textures.iter().map(|(f, t)| serde_json::json!({"field": f, "file": t})).collect();
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "layer": n.layer, "points": points, "textures": textures})
             })
             .collect();
         let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());
@@ -321,3 +453,4 @@ pub fn picked(id: u32) {
 pub fn selected() -> Option<u32> {
     on().then(editor).flatten().and_then(|e| e.selected.lock().unwrap().take())
 }
+
