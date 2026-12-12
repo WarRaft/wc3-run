@@ -520,6 +520,26 @@ impl View {
         if eye[2] < 0.0 {
             draws.reverse();
         }
+        // A drag's snapping: the line it snapped to, across the screen on
+        // the dragged frame's layer.
+        if let Some((_, _, z, _)) = CAM.lock().unwrap().moving {
+            let (sx, sy) = crate::game::inspector::snapped();
+            let layer = z / spacing.max(1e-9) + 0.5;
+            let w = gh * 0.0015;
+            let q = |x: f32, y: f32| V { p: [x, y, layer], uv: [0.0, 0.0], c: 0xFFFF_CC33 };
+            let first = verts.len() as u32;
+            if let Some(x) = sx {
+                let x = x / 0.8 * gw;
+                verts.extend([q(x - w, 0.0), q(x + w, 0.0), q(x - w, gh), q(x + w, 0.0), q(x + w, gh), q(x - w, gh)]);
+            }
+            if let Some(y) = sy {
+                let y = (0.6 - y) / 0.6 * gh;
+                verts.extend([q(0.0, y - w), q(gw, y - w), q(0.0, y + w), q(gw, y - w), q(gw, y + w), q(0.0, y + w)]);
+            }
+            if verts.len() as u32 > first {
+                draws.push((first, verts.len() as u32 - first, None, [0, 2, 1, 1], 0, usize::MAX - 1));
+            }
+        }
         // The selected frame's outline and its corners' handles over
         // everything, just above the frame's layer.
         if let Some((_, layer, corners)) = &handles {

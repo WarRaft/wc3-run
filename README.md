@@ -2203,7 +2203,9 @@ go (`dragged`, its points before and after; tests:
 `WC3RUN_LAYERS_DRAG=x0,y0,x1,y1` at `WC3RUN_SHOT`'s frame). The selected
 frame (laid out, with points) is outlined, handles at its corners and
 its sides' middles, on its topmost layer: a corner dragged resizes it,
-the corner across kept (a side or its edge dragged: that edge alone): each point moved
+the corner across kept (a side or its edge dragged: that edge alone;
+each edge moved snapping to the other shown frames' edges and middles
+and the screen's within 0.005, the line shown while it's held): each point moved
 as much as its place on the frame did, its size (where it has one of its
 own, not 0) the new rectangle's (tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy[,POINT];...`, its BOTTOMRIGHT
 handle, or that side's, dragged once that frame's selected, not at

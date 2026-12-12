@@ -654,8 +654,38 @@ struct Drag {
     /// BOTTOMRIGHT 8, a side its middle: TOP 1, LEFT 3, RIGHT 5, BOTTOM
     /// 7), or none: moved.
     corner: Option<u32>,
+    /// What its edges snap to: the other shown frames' edges and middles
+    /// (not its own or its children's, which move with it) and the
+    /// screen's, across (x) and up (y).
+    xs: Vec<f32>,
+    ys: Vec<f32>,
 }
 static DRAG: Mutex<Option<Drag>> = Mutex::new(None);
+
+/// How near an edge snaps (of the screen's 0.6 high: ~4 of its pixels in
+/// 1440).
+const SNAP: f32 = 0.005;
+
+/// Where the dragged frame's edges snapped last (across, up), for the
+/// layers view's guides.
+static SNAPPED: Mutex<(Option<f32>, Option<f32>)> = Mutex::new((None, None));
+
+/// The lines a drag snapped to now (x across, y up, in 0.8 × 0.6).
+pub fn snapped() -> (Option<f32>, Option<f32>) {
+    if DRAG.lock().unwrap().is_none() {
+        return (None, None);
+    }
+    *SNAPPED.lock().unwrap()
+}
+
+/// The nearest of `lines` to any of `at` (within SNAP): how far to go
+/// to it, and the line.
+fn snap(at: &[f32], lines: &[f32]) -> Option<(f32, f32)> {
+    at.iter()
+        .flat_map(|&a| lines.iter().map(move |&l| (l - a, l)))
+        .filter(|(d, _)| d.abs() < SNAP)
+        .min_by(|a, b| a.0.abs().total_cmp(&b.0.abs()))
+}
 
 /// A frame's name, as the tree last had it.
 pub fn name_of(id: u32) -> Option<String> {
@@ -678,7 +708,23 @@ pub fn drag_start(id: u32, corner: Option<u32>) -> bool {
     }
     let last = LAST.lock().unwrap();
     let Some(n) = last.iter().find(|n| n.id == id && !n.points.is_empty()) else { return false };
-    *DRAG.lock().unwrap() = Some(Drag { id, points: n.points.clone(), size: n.size, rect: n.rect, corner });
+    // Its own and its children's (a parent's before its children).
+    let mut own = HashSet::from([id]);
+    for m in last.iter() {
+        if own.contains(&m.parent) {
+            own.insert(m.id);
+        }
+    }
+    let (mut xs, mut ys) = (vec![0.0, 0.4, 0.8], vec![0.0, 0.3, 0.6]);
+    for m in last.iter().filter(|m| m.visible && !own.contains(&m.id)) {
+        let [l, b, r, t] = m.rect;
+        if r - l > 1e-4 && t - b > 1e-4 {
+            xs.extend([l, r, (l + r) / 2.0]);
+            ys.extend([b, t, (b + t) / 2.0]);
+        }
+    }
+    *DRAG.lock().unwrap() = Some(Drag { id, points: n.points.clone(), size: n.size, rect: n.rect, corner, xs, ys });
+    *SNAPPED.lock().unwrap() = (None, None);
     true
 }
 
@@ -691,10 +737,11 @@ fn place(point: u32, r: [f32; 4]) -> (f32, f32) {
 
 /// The pointer moved by (dx, dy) in the screen's 0.8 × 0.6 from where the
 /// drag began. Moved: each of the frame's points moved as much. Resized:
-/// the corner held moved, the one across kept (a side: that edge alone); each point moved as much
-/// as its place on the frame did, its size (where it has one of its
-/// own) the new one's. What each point's set to kept; made at the next
-/// present; `done`: let go, the editor told (`{"event": "dragged",
+/// the corner held moved, the one across kept (a side: that edge alone);
+/// each point moved as much as its place on the frame did, its size
+/// (where it has one of its own) the new one's. Each edge moved snaps to
+/// the other shown frames' edges and middles and the screen's (within
+/// SNAP). What each point's set to kept; made at the next present; `done`: let go, the editor told (`{"event": "dragged",
 /// "id", "change": {points, size?}, "was": {points, size?}}`).
 pub fn drag_to(dx: f32, dy: f32, done: bool) {
     let Some(e) = editor() else { return };
@@ -720,6 +767,8 @@ pub fn drag_to(dx: f32, dy: f32, done: bool) {
             }
         }
     }
+    let (r, sx, sy) = snap_rect(r, d.corner, &d.xs, &d.ys);
+    *SNAPPED.lock().unwrap() = (sx, sy);
     let points = |r: [f32; 4]| -> Vec<serde_json::Value> {
         d.points
             .iter()
@@ -753,6 +802,42 @@ pub fn drag_to(dx: f32, dy: f32, done: bool) {
     if done {
         *drag = None;
     }
+}
+
+/// A drag's rectangle snapped to the nearest lines (within SNAP): moved,
+/// any of its edges or its middle; resized by `corner`, the edge(s) held.
+/// The rectangle, and the lines snapped to (across, up).
+fn snap_rect(mut r: [f32; 4], corner: Option<u32>, xs: &[f32], ys: &[f32]) -> ([f32; 4], Option<f32>, Option<f32>) {
+    let (mut sx, mut sy) = (None, None);
+    let (ex, ey): (&[usize], &[usize]) = match corner {
+        None => (&[0, 2], &[1, 3]),
+        Some(c) => (
+            match c % 3 {
+                0 => &[0],
+                2 => &[2],
+                _ => &[],
+            },
+            match c / 3 {
+                0 => &[3],
+                2 => &[1],
+                _ => &[],
+            },
+        ),
+    };
+    let moved = corner.is_none();
+    for (edges, lines, mid, out) in [(ex, xs, (r[0] + r[2]) / 2.0, &mut sx), (ey, ys, (r[1] + r[3]) / 2.0, &mut sy)] {
+        let mut at: Vec<f32> = edges.iter().map(|&e| r[e]).collect();
+        if moved {
+            at.push(mid);
+        }
+        if let Some((by, line)) = snap(&at, lines) {
+            for &e in edges {
+                r[e] += by;
+            }
+            *out = Some(line);
+        }
+    }
+    (r, sx, sy)
 }
 
 /// A drag given up (no move): nothing changed.
@@ -915,4 +1000,6 @@ pub fn selected() -> Option<u32> {
     on().then(editor).flatten().and_then(|e| e.selected.lock().unwrap().take())
 }
 
-
+#[cfg(test)]
+#[path = "inspector.test.rs"]
+mod tests;
