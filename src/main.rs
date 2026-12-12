@@ -176,7 +176,14 @@ fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
                         }
                     }
                 }
-                println!("log {}\t{out}", c.arg(1));
+                let mut d = DUMP.lock().unwrap();
+                if d.on {
+                    d.flush();
+                    let pad = "    ".repeat(d.indent);
+                    println!("{pad}// log {}: {}", c.arg(1), out.trim_end());
+                } else {
+                    println!("log {}\t{out}", c.arg(1));
+                }
                 0
             })
         } else {
@@ -190,6 +197,81 @@ fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
     }
     let status = win::heap::alloc(64);
     unsafe { mem::write_u32(status, vtable) };
+    // WC3RUN_FDF_DUMP=1: what the game reads, written again from its
+    // tokenizer's tokens as it gives them (each file's top-level words
+    // from their dispatcher) (+0x5f0b1f: ESI the id, [EDI]
+    // the lexer: +0x24 the value, a long, a float's bits or the string's
+    // text, +0x28 a name's text, +0x34 the line), each frame's block from
+    // its parser's entry (+0x5f0490) to its exits; the log said where the
+    // game says it.
+    if std::env::var_os("WC3RUN_FDF_DUMP").is_some() {
+        let words: std::collections::HashMap<u32, String> = (0..235u32)
+            .map(|i| unsafe { (mem::read_u32(at(0x96_cba0) + 8 * i), mem::read_cstr(mem::read_u32(at(0x96_cba0) + 8 * i + 4))) })
+            .collect();
+        let top = words.clone();
+        let d = std::sync::Arc::clone(&DUMP);
+        hook::probe(&mut cpu, at(0x5f_0b1f), 5, move |r| {
+            let lexer = unsafe { mem::read_u32(r.edi) };
+            let value = unsafe { mem::read_u32(lexer + 0x24) };
+            let text = match r.esi {
+                0 => return,
+                0x100 => (value as i32).to_string(),
+                0x101 => format!("{:?}", f32::from_bits(value)),
+                // The file's bytes: UTF-8 (read_cstr's chars are bytes).
+                0x102 => format!("\"{}\"", String::from_utf8_lossy(unsafe { std::ffi::CStr::from_ptr(value as usize as *const libc::c_char) }.to_bytes())),
+                0x1ea => unsafe { mem::read_cstr(mem::read_u32(lexer + 0x28)) },
+                id if id < 0x100 => char::from_u32(id).map(String::from).unwrap_or_default(),
+                id => words.get(&id).cloned().unwrap_or_else(|| format!("<{id:#x}>")),
+            };
+            let line = unsafe { mem::read_u32(lexer + 0x34) };
+            d.lock().unwrap().token(r.esi, text, Some(line));
+        })
+        .map_err(|e| e.to_string())?;
+        // A top-level statement's word: its dispatcher (+0x5d44e0, EAX the
+        // id; one with no handler ends the file, nothing said). Probed
+        // after its first instruction: wc3-run's switch's jump is there,
+        // the instruction in its trampoline.
+        let d = std::sync::Arc::clone(&DUMP);
+        hook::probe_cpu(&mut cpu, at(0x5d_44e5), 6, move |r, cpu| {
+            let w = top.get(&r.eax).cloned().unwrap_or_else(|| format!("<{:#x}>", r.eax));
+            // Its handler, as the dispatcher finds it (+0x5d3df0 on +0xacd3f8).
+            let h = hook::call_regs(cpu, base + 0x5d_3df0, hook::Regs32 { ecx: base + 0xac_d3f8, ..Default::default() }, &[r.eax, base + 0xac_d2f4]);
+            let mut d = d.lock().unwrap();
+            if h == 0 {
+                d.flush();
+                d.say(&format!("// {w}: no top-level statement, the rest of the file not read"));
+            } else {
+                d.token(r.eax, w, None);
+            }
+        })
+        .map_err(|e| e.to_string())?;
+        // Each file (+0x5d4520, its top-level loop: EDI its name; after its
+        // first two instructions, the switch's).
+        let d = std::sync::Arc::clone(&DUMP);
+        hook::probe(&mut cpu, at(0x5d_4527), 6, move |r| {
+            let mut d = d.lock().unwrap();
+            d.flush();
+            d.indent = 0;
+            println!("// file {}", unsafe { mem::read_cstr(r.edi) });
+        })
+        .map_err(|e| e.to_string())?;
+        // Its end (+0x5d4631, both ways out; an included file's comes
+        // before the rest of the file that includes it).
+        let d = std::sync::Arc::clone(&DUMP);
+        hook::probe(&mut cpu, at(0x5d_4631), 7, move |_| {
+            let mut d = d.lock().unwrap();
+            d.flush();
+            d.indent = 0;
+            println!("// end of file");
+        })
+        .map_err(|e| e.to_string())?;
+        let d = std::sync::Arc::clone(&DUMP);
+        hook::probe(&mut cpu, at(0x5f_0490), 6, move |_| d.lock().unwrap().enter()).map_err(|e| e.to_string())?;
+        for exit in [0x5f_05b7, 0x5f_0642, 0x5f_07dc] {
+            let d = std::sync::Arc::clone(&DUMP);
+            hook::probe(&mut cpu, at(exit), 6, move |_| d.lock().unwrap().leave()).map_err(|e| e.to_string())?;
+        }
+    }
     // The frame types the engine's start registers before it reads
     // FrameDef.toc (+0x8594: the glue's 7 at +0x875bf0, +0x5d84b0).
     hook::call_fast(&mut cpu, at(0x5d_84b0), at(0x87_5bf0), 7, &[status]);
@@ -202,6 +284,97 @@ fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
         println!("frame\t{f}\t{}", if d == 0 { "-".to_string() } else { format!("{d:#x}") });
     }
     Ok(())
+}
+
+/// `wc3-run fdf`'s dump: the game's tokens written again as FDF.
+#[derive(Default)]
+struct Dump {
+    on: bool,
+    indent: usize,
+    /// The tokens of the statement being read.
+    line: Vec<String>,
+    /// In a frame's header (`Frame "TYPE" "Name" INHERITS ...` before `{`).
+    header: bool,
+    /// A `,` read, at its line: the statement's end if what comes next is
+    /// on a later line (or `}`), else between its values.
+    comma: Option<u32>,
+    /// Each frame's indent at its parser's entry.
+    frames: Vec<usize>,
+}
+
+static DUMP: std::sync::LazyLock<std::sync::Arc<std::sync::Mutex<Dump>>> =
+    std::sync::LazyLock::new(|| std::sync::Arc::new(std::sync::Mutex::new(Dump { on: std::env::var_os("WC3RUN_FDF_DUMP").is_some(), ..Default::default() })));
+
+impl Dump {
+    fn say(&self, s: &str) {
+        println!("{}{s}", "    ".repeat(self.indent));
+    }
+
+    /// The statement read so far, as it is (no `,` read).
+    fn flush(&mut self) {
+        if self.comma.take().is_some()
+            && let Some(last) = self.line.last_mut()
+        {
+            last.push(',');
+        }
+        if self.header && !self.line.is_empty() && self.line[0] != "Frame" {
+            self.line.insert(0, "Frame".to_string());
+        }
+        if !self.line.is_empty() {
+            let l = self.line.join(" ");
+            self.line.clear();
+            self.say(&l);
+        }
+    }
+
+    fn token(&mut self, id: u32, text: String, line: Option<u32>) {
+        if let Some(at) = self.comma {
+            if id == 0x7d || line.is_none_or(|l| l > at) {
+                self.flush();
+            } else {
+                self.comma = None;
+                if let Some(last) = self.line.last_mut() {
+                    last.push(',');
+                }
+            }
+        }
+        match id {
+            0x7b => {
+                let l = std::mem::take(&mut self.line).join(" ");
+                let head = if self.header { format!("Frame {l}") } else { l };
+                self.header = false;
+                self.say(&format!("{head} {{").trim_start().to_string());
+                self.indent += 1;
+            }
+            0x7d => {
+                self.flush();
+                self.indent = self.indent.saturating_sub(1);
+                self.say("}");
+            }
+            0x2c if !self.header => self.comma = line,
+            _ => self.line.push(text),
+        }
+    }
+
+    fn enter(&mut self) {
+        // A child's `Frame` read as the statement that starts it.
+        if self.line.last().is_some_and(|t| t == "Frame") {
+            self.line.pop();
+        }
+        self.flush();
+        self.frames.push(self.indent);
+        self.header = true;
+    }
+
+    fn leave(&mut self) {
+        let at = self.frames.pop().unwrap_or(0);
+        if self.header || self.indent != at {
+            self.flush();
+            self.header = false;
+            self.indent = at;
+            self.say("// (the frame's block left here)");
+        }
+    }
 }
 
 fn storm_read(dll: &Path, archive: &Path, names: &[String]) -> Result<(), String> {

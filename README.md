@@ -1842,7 +1842,12 @@ in their case only (a file starting `frame` gives nothing and says
 nothing), frame types in any case; an error stops the rest of its file
 (the frame it was in kept); `INHERITS` only of a frame above; only a
 toc's files' top-level frames in the table (an `IncludeFile`'s and
-children aren't).
+children aren't). `WC3RUN_FDF_DUMP=1` writes what it reads again as FDF,
+from its tokenizer's tokens (+0x5f0b1f) and the top-level words its
+dispatcher is given (+0x5d44e5, after wc3-run's switch's jump), each
+file between `// file` and `// end of file` (+0x5d4527, +0x5d4631), each
+frame's block from its parser (+0x5f0490) to its exits, the log in
+place: fdf-rs reads the game's 76 files the same.
 
 **The game reads its tables with ours** (`src/game/tables.rs`,
 `Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's): the
