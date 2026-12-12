@@ -2002,6 +2002,26 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   black; the save loaded gives the same picture, the mouse over a button
   and a simple button shows each's tooltip). Not checked: a SIMPLEBUTTON's
   own texts, the second font flag.
+- **Animations, text areas, the mouse's cage**
+  (`BlzFrameSetSpriteAnimate`, `BlzFrameAddText`: `frame_looks.rs`;
+  `BlzFrameCageMouse`: `src/game/frame_cage.rs`).
+  - Animations: the game's own function (0x6F4D7E50), its flags and its
+    26 words (birth, death, stand ...) Reforged's. Kept since the one
+    that took the others' place, 64 at most, and played from the first
+    again after a load; another model forgets them.
+  - A text area's lines: as many kept as it shows (TextAreaMaxLines,
+    1024 at most), put again after a load. `BlzFrameSetText` empties it
+    first; `BlzFrameGetText` gives what was set, the lines joined by
+    `\n`. An FDF that inherits the game's `EscMenuTextAreaTemplate` says
+    `IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",`.
+  - The cage: the frame's rectangle looked at each frame presented, the
+    cursor clamped to it by the host (`host::cage`), the system's put
+    back while the window has the keyboard. Let out by `false` on the
+    same frame, and while the frame is hidden or gone. The player's own.
+  Checked: `tests/maps/frame-looks.sh` too (a button clicked cages the
+  mouse, clicked again lets it out: by `WC3RUN_SCRIPT`'s mouse). Not
+  checked: the system's cursor put back (a hand's mouse; in the
+  launcher's view, on Windows and Linux), the flags but 0 and 2.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put

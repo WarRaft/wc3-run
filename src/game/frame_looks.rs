@@ -33,6 +33,19 @@ const STRING_ACROSS: u32 = 0x6F60_DAF0;
 const STRING_DOWN: u32 = 0x6F60_DB50;
 /// CSimpleRegion's colour (thiscall: a pointer to it).
 const REGION_COLOR: u32 = 0x6F60_E740;
+/// CSpriteUber's animation by its name's word (fastcall: the sprite, the
+/// word's number (0 birth, 1 death, 2 stand ... 25: the table made at
+/// 0x6F30B050), how many words, its flags, Reforged's the same: 1 and 2
+/// after those there are, 8 the first, 16 and 32 the least and most rare
+/// ...; returns a float, what it lasts).
+const ANIMATE: u32 = 0x6F4D_7E50;
+/// A CSpriteUber (one drawn with animations) by its vtable's +0xC.
+const SPRITE_UBER: u32 = 0x6F4D_4340;
+const ANIMATIONS: u32 = 26;
+/// CTextArea's (thiscall): a line added (its text copied), its lines
+/// emptied (their most given: +0x1F8).
+const AREA_ADD: u32 = 0x6F61_D640;
+const AREA_EMPTY: u32 = 0x6F61_E070;
 /// CSprite's colour (fastcall: whether to bring it up to it now; its
 /// argument the colour).
 const SPRITE_COLOR: u32 = 0x6F4D_3220;
@@ -205,6 +218,52 @@ pub fn set_color(cpu: &mut dyn Cpu, f: u32, complex: bool, color: u32) -> Result
         with_word(cpu, color, |cpu, at| hook::call_fast(cpu, REGION_COLOR, r, 0, &[at]));
     }
     Ok(())
+}
+
+/// A model's animation by its name's word, played now or after those it
+/// has to play ([`ANIMATE`]); a model with none of that name goes on.
+pub fn animate(cpu: &mut dyn Cpu, f: u32, word: u32, flags: u32) -> Result<(), String> {
+    /// `(sprite, word's pointer, flags)`: the float it returns dropped.
+    static STUB: AtomicU32 = AtomicU32::new(0);
+    if !is_a(f, "CSpriteFrame") {
+        return Err(format!("a {} has no model of its own", class(f)));
+    }
+    if word >= ANIMATIONS {
+        return Err(format!("{}: no such animation (0 to {})", word as i32, ANIMATIONS - 1));
+    }
+    let s = if rd(f + 0x174) == 0 { 0 } else { rd(rd(f + 0x178)) };
+    if s == 0 || rd(rd(s) + 0xC) != SPRITE_UBER {
+        return Err("the frame has no model yet".into());
+    }
+    if STUB.load(Ordering::Relaxed) == 0 {
+        // mov ecx, [esp+4]; mov edx, [esp+8]; push [esp+12]; push 1
+        // mov eax, ANIMATE; call eax; fstp st(0); ret 12
+        let mut c = vec![0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08, 0xFF, 0x74, 0x24, 0x0C, 0x6A, 0x01, 0xB8];
+        c.extend(ANIMATE.to_le_bytes());
+        c.extend([0xFF, 0xD0, 0xDD, 0xD8, 0xC2, 0x0C, 0x00]);
+        let at = mem::map(0, 0x1000, true).map_err(|e| e.to_string())?;
+        unsafe { mem::write(at, &c) };
+        STUB.store(at, Ordering::Relaxed);
+    }
+    with_word(cpu, word, |cpu, at| hook::call_fast(cpu, STUB.load(Ordering::Relaxed), 0, 0, &[s, at, flags]));
+    Ok(())
+}
+
+/// A line added to a text area.
+pub fn add_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), String> {
+    if !is_a(f, "CTextArea") {
+        return Err(format!("a {} isn't a text area", class(f)));
+    }
+    let at = frames::guest_cstr(text);
+    hook::call_fast(cpu, AREA_ADD, f, 0, &[at]);
+    crate::win::heap::free(at);
+    Ok(())
+}
+
+/// A text area's text: its lines before gone.
+pub fn set_area_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), String> {
+    hook::call_fast(cpu, AREA_EMPTY, f, 0, &[rd(f + 0x1F8)]);
+    if text.is_empty() { Ok(()) } else { add_text(cpu, f, text) }
 }
 
 /// A frame over its parent's other children of a lesser level, of the

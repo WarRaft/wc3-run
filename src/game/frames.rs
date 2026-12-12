@@ -354,7 +354,7 @@ fn canon(cpu: &mut dyn Cpu, p: u32, complex: bool) -> Option<Ref> {
     Some(Ref::Child(number(r) as u32, i as u32))
 }
 
-fn layout(cpu: &mut dyn Cpu, h: u32) -> Option<u32> {
+pub(super) fn layout(cpu: &mut dyn Cpu, h: u32) -> Option<u32> {
     frame(cpu, h).map(|(p, complex)| if complex { p + LAYOUT } else { p })
 }
 
@@ -396,6 +396,11 @@ struct State {
     /// both, so put again in the order it was set, every frame's: which
     /// ([`ALPHA`] ...), when, what.
     looks: std::collections::BTreeMap<u32, (u32, u32)>,
+    /// A text area's lines added to its text (the last it can show).
+    added: Vec<String>,
+    /// Its model's animations since the one that took the others' place
+    /// (a word's number, flags: `frame_looks::animate`), the last few.
+    animations: Vec<(u32, u32)>,
     /// What of it's held against the game's changes (`FrameHold`,
     /// `holds`).
     hold: u32,
@@ -559,6 +564,9 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         if let Some(t) = &s.text {
             said(crate::game::inspector::set_text(cpu, p, t), "BlzFrameSetText");
         }
+        for t in &s.added {
+            said(crate::game::frame_looks::add_text(cpu, p, t), "BlzFrameAddText");
+        }
         if let Some((file, blend)) = &s.texture {
             let field = match crate::game::inspector::class(p).as_str() {
                 "CBackdropFrame" => "BackdropBackground",
@@ -569,6 +577,9 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         }
         if let Some((file, camera)) = &s.model {
             said(crate::game::inspector::set_model(cpu, p, file, *camera), "BlzFrameSetModel");
+        }
+        for &(word, flags) in &s.animations {
+            said(crate::game::frame_looks::animate(cpu, p, word, flags), "BlzFrameSetSpriteAnimate");
         }
         if let Some((least, most)) = s.range {
             said(values::set_range(cpu, p, f32::from_bits(least), f32::from_bits(most)), "BlzFrameSetMinMaxValue");
@@ -704,7 +715,15 @@ pub fn settle(cpu: &mut dyn Cpu) {
         let mut looks = Vec::new();
         for (h, s) in &all {
             looks.extend(s.looks.iter().map(|(&what, &(when, v))| (when, *h, what, v)));
-            put(cpu, *h, &State { looks: Default::default(), ..s.clone() });
+            let mut one = State { looks: Default::default(), ..s.clone() };
+            // Put twice (the UI's dialogs made after): from none each time.
+            if !one.added.is_empty() {
+                one.text.get_or_insert_default();
+            }
+            if let Some(a) = one.animations.first_mut() {
+                a.1 &= !3;
+            }
+            put(cpu, *h, &one);
         }
         looks.sort();
         for (_, h, what, v) in looks {
@@ -804,6 +823,8 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.font = s.font.clone().filter(|_| s.font != before.font);
         one.align = s.align.filter(|_| s.align != before.align);
         one.level = s.level.filter(|_| s.level != before.level);
+        one.added = s.added.iter().skip(before.added.len()).cloned().collect();
+        one.animations = s.animations.iter().skip(before.animations.len()).copied().collect();
         one.looks = s.looks.iter().filter(|(k, v)| before.looks.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
     }
     put(cpu, h, &one);
@@ -850,7 +871,7 @@ pub fn save(w: &mut Vec<u8>) {
             | (s.value.is_some() as u32) << 3 | (s.range.is_some() as u32) << 4 | (s.step.is_some() as u32) << 5
             | (s.limit.is_some() as u32) << 6 | (s.enabled.is_some() as u32) << 7
             | (s.font.is_some() as u32) << 8 | (s.align.is_some() as u32) << 9 | (s.level.is_some() as u32) << 10
-            | (s.tooltip.is_some() as u32) << 11);
+            | (s.tooltip.is_some() as u32) << 11 | (!s.added.is_empty() as u32) << 12 | (!s.animations.is_empty() as u32) << 13);
         if let Some(t) = &s.text {
             saved::bytes(w, t.as_bytes());
         }
@@ -873,6 +894,19 @@ pub fn save(w: &mut Vec<u8>) {
         for v in [s.align.map(|a| a.0), s.align.map(|a| a.1), s.level, s.tooltip].into_iter().flatten() {
             saved::u32(w, v);
         }
+        if !s.added.is_empty() {
+            saved::u32(w, s.added.len() as u32);
+            for t in &s.added {
+                saved::bytes(w, t.as_bytes());
+            }
+        }
+        if !s.animations.is_empty() {
+            saved::u32(w, s.animations.len() as u32);
+            for (word, flags) in &s.animations {
+                saved::u32(w, *word);
+                saved::u32(w, *flags);
+            }
+        }
         saved::u32(w, s.looks.len() as u32);
         for (what, (when, v)) in &s.looks {
             for v in [*what, *when, *v] {
@@ -882,6 +916,7 @@ pub fn save(w: &mut Vec<u8>) {
         saved::u32(w, s.hold);
     }
     saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
+    saved::u32(w, crate::game::frame_cage::CAGE.load(std::sync::atomic::Ordering::Relaxed));
     // What it made: each its kind, then its own.
     let made = MADE.lock().unwrap();
     saved::u32(w, made.len() as u32);
@@ -963,6 +998,16 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         s.align = if has & 0x200 != 0 { Some((r.u32()?, r.u32()?)) } else { None };
         s.level = if has & 0x400 != 0 { Some(r.u32()?) } else { None };
         s.tooltip = if has & 0x800 != 0 { Some(r.u32()?) } else { None };
+        if has & 0x1000 != 0 {
+            for _ in 0..r.u32()? {
+                s.added.push(string(r)?);
+            }
+        }
+        if has & 0x2000 != 0 {
+            for _ in 0..r.u32()? {
+                s.animations.push((r.u32()?, r.u32()?));
+            }
+        }
         for _ in 0..r.u32()? {
             let what = r.u32()?;
             s.looks.insert(what, (r.u32()?, r.u32()?));
@@ -971,6 +1016,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         states.insert(h, s);
     }
     let cursor = r.u32()?;
+    let cage = r.u32()?;
     let mut made = Vec::new();
     for _ in 0..r.u32()? {
         made.push(match r.u32()? {
@@ -997,6 +1043,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     *STATES.lock().unwrap() = states;
     crate::game::frame_looks::forget();
     CURSOR.store(cursor, std::sync::atomic::Ordering::Relaxed);
+    crate::game::frame_cage::CAGE.store(cage, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     Ok(())
 }
@@ -1012,6 +1059,7 @@ pub fn forget() {
     crate::game::frame_events::forget();
     crate::game::frame_looks::forget();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
+    crate::game::frame_cage::CAGE.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
@@ -1110,15 +1158,52 @@ fn set_text(c: &mut Call) -> u64 {
     let [f, id, ..] = c.args();
     let t = text(c.cpu, id);
     // Put each time (the game may change it itself: a count, a name).
-    STATES.lock().unwrap().entry(f).or_default().text = None;
+    {
+        let mut states = STATES.lock().unwrap();
+        let s = states.entry(f).or_default();
+        s.text = None;
+        s.added.clear();
+    }
     change(c.cpu, f, |s| s.text = Some(t));
+    0
+}
+
+/// `BlzFrameAddText`: a line more in a text area, as many kept as it
+/// shows (its FDF's TextAreaMaxLines).
+fn add_text(c: &mut Call) -> u64 {
+    let [f, id, ..] = c.args();
+    let t = text(c.cpu, id);
+    settle(c.cpu);
+    let Some((p, _)) = frame(c.cpu, f) else { return 0 };
+    if !crate::game::inspector::is_a(p, "CTextArea") {
+        log::warn!("frames: BlzFrameAddText: a {} isn't a text area", crate::game::inspector::class(p));
+        return 0;
+    }
+    change(c.cpu, f, |s| s.added.push(t));
+    let most = match rd(p + 0x1F8) {
+        0 => 1024,
+        n => n.min(1024) as usize,
+    };
+    if let Some(s) = STATES.lock().unwrap().get_mut(&f)
+        && s.added.len() > most
+    {
+        // (Its first text's lines are gone by then too.)
+        s.text = s.text.take().map(|_| String::new());
+        s.added.remove(0);
+    }
     0
 }
 
 fn get_text(c: &mut Call) -> u64 {
     let f = c.arg(0);
     settle(c.cpu);
-    let t = frame(c.cpu, f).and_then(|(p, _)| crate::game::inspector::text_of(p)).unwrap_or_default();
+    let t = match frame(c.cpu, f) {
+        // Its own are lines broken to its width: what was set.
+        Some((p, _)) if crate::game::inspector::is_a(p, "CTextArea") => STATES.lock().unwrap().get(&f).map(|s| s.text.iter().filter(|t| !t.is_empty()).chain(&s.added).cloned().collect::<Vec<_>>().join("\n")),
+        Some((p, _)) => crate::game::inspector::text_of(p),
+        None => None,
+    }
+    .unwrap_or_default();
     let s = guest_cstr(&t);
     let id = hook::call_fast(c.cpu, STRING_OF, s, 0, &[]);
     crate::win::heap::free(s);
@@ -1137,9 +1222,61 @@ fn set_texture(c: &mut Call) -> u64 {
 fn set_model(c: &mut Call) -> u64 {
     let [f, id, camera, ..] = c.args();
     let file = text(c.cpu, id);
-    STATES.lock().unwrap().entry(f).or_default().model = None;
+    {
+        let mut states = STATES.lock().unwrap();
+        let s = states.entry(f).or_default();
+        s.model = None;
+        s.animations.clear();
+    }
     change(c.cpu, f, |s| s.model = Some((file, camera)));
     0
+}
+
+/// `BlzFrameSetSpriteAnimate`: the model's animation, or one more after
+/// those it has to play (flags 1, 2; 0x1000 in the place of the first).
+fn animate(c: &mut Call) -> u64 {
+    let [f, word, flags, ..] = c.args();
+    if flags & 0x1003 == 0
+        && let Some(s) = STATES.lock().unwrap().get_mut(&f)
+    {
+        s.animations.clear();
+    }
+    change(c.cpu, f, |s| s.animations.push((word, flags)));
+    // (A queue kept filled for a whole game: the last of it.)
+    if let Some(s) = STATES.lock().unwrap().get_mut(&f)
+        && s.animations.len() > 64
+    {
+        s.animations.remove(0);
+    }
+    0
+}
+
+/// `BlzFrameCageMouse`.
+fn cage_mouse(c: &mut Call) -> u64 {
+    let [f, on, ..] = c.args();
+    if f != 0 {
+        crate::game::frame_cage::set(f, on != 0);
+    }
+    0
+}
+
+/// Whether the game has its UI made; its window's size in pixels.
+pub(super) fn has_ui() -> bool {
+    rd(GAME_UI) != 0
+}
+
+pub(super) fn window() -> (f32, f32) {
+    (real(WINDOW_WIDTH), real(WINDOW_HEIGHT))
+}
+
+/// Whether a frame is seen: neither it nor one it's in hidden.
+pub(super) fn shown(cpu: &mut dyn Cpu, h: u32) -> bool {
+    match frame(cpu, h) {
+        Some((p, true)) => rd(p + 0xB0) & 3 == 0,
+        Some((p, false)) if region(p) => true,
+        Some((p, false)) => rd(p + 0x94) != 0,
+        None => false,
+    }
 }
 
 fn is_visible(c: &mut Call) -> u64 {
@@ -1618,6 +1755,9 @@ pub const NATIVES: &[Native] = &[
     Native { name: "ConvertTextAlignType", signature: "(I)Htextaligntype;", handler: convert },
     Native { name: "BlzFrameSetTextAlignment", signature: "(Hframehandle;Htextaligntype;Htextaligntype;)V", handler: set_align },
     Native { name: "BlzFrameSetLevel", signature: "(Hframehandle;I)V", handler: set_level },
+    Native { name: "BlzFrameSetSpriteAnimate", signature: "(Hframehandle;II)V", handler: animate },
+    Native { name: "BlzFrameAddText", signature: "(Hframehandle;S)V", handler: add_text },
+    Native { name: "BlzFrameCageMouse", signature: "(Hframehandle;B)V", handler: cage_mouse },
     Native { name: "BlzFrameSetTooltip", signature: "(Hframehandle;Hframehandle;)V", handler: set_tooltip },
     Native { name: "BlzFrameIsVisible", signature: "(Hframehandle;)B", handler: is_visible },
     Native { name: "FrameHold", signature: "(Hframehandle;IB)V", handler: frame_hold },

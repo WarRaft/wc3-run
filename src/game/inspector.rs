@@ -564,6 +564,9 @@ pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), Stri
         super::frame_values::set_edit_text(cpu, f, text);
         return Ok(());
     }
+    if is_a(f, "CTextArea") {
+        return super::frame_looks::set_area_text(cpu, f, text);
+    }
     let func = match class(f).as_str() {
         "CTextFrame" => TEXT_FRAME_SET_TEXT,
         "CSimpleFontString" => FONT_STRING_SET_TEXT,

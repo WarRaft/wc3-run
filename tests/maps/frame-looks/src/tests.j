@@ -4,6 +4,13 @@ type framehandle extends handle
 type originframetype extends handle
 type framepointtype extends handle
 type textaligntype extends handle
+type frameeventtype extends handle
+native ConvertFrameEventType takes integer i returns frameeventtype
+native BlzTriggerRegisterFrameEvent takes trigger whichTrigger, framehandle frame, frameeventtype eventId returns event
+native BlzFrameGetText takes framehandle frame returns string
+native BlzFrameSetSpriteAnimate takes framehandle frame, integer primaryProp, integer flags returns nothing
+native BlzFrameAddText takes framehandle frame, string text returns nothing
+native BlzFrameCageMouse takes framehandle frame, boolean enable returns nothing
 native ConvertOriginFrameType takes integer i returns originframetype
 native ConvertFramePointType takes integer i returns framepointtype
 native BlzGetOriginFrame takes originframetype frameType, integer index returns framehandle
@@ -45,6 +52,7 @@ library FrameLookTests initializer Init
         private string array lines
         private integer count = 0
         private boolean loaded = false
+        private boolean caged = false
         private framehandle ui
         private constant string WHITE = "Textures\\white.blp"
         private constant string FONT = "Fonts\\FRIZQT__.TTF"
@@ -95,7 +103,15 @@ library FrameLookTests initializer Init
         return Put(f, x, y, 0.1, 0.03)
     endfunction
 
+    // The button clicked: the mouse kept in it; again: let out.
+    private function OnCage takes nothing returns boolean
+        set caged = not caged
+        call BlzFrameCageMouse(Named("LookTipped"), caged)
+        return false
+    endfunction
+
     private function Make takes nothing returns nothing
+        local trigger t = CreateTrigger()
         local framehandle f
         local framehandle g
         local integer i = 0
@@ -160,6 +176,33 @@ library FrameLookTests initializer Init
             endif
             set i = i + 1
         endloop
+        // Their animations: its Death alone (nothing of it left), then
+        // its Stand after it.
+        set i = 0
+        loop
+            exitwhen i == 2
+            set f = Put(BlzCreateFrameByType("SPRITE", "LookAnimated" + I2S(i), ui, "", 0), 0.29 + 0.05 * i, 0.34, 0.05, 0.05)
+            call BlzFrameSetModel(f, "Abilities\\Spells\\Other\\TalkToMe\\TalkToMe.mdl", 0)
+            call BlzFrameSetScale(f, 0.0008)
+            call BlzFrameSetSpriteAnimate(f, 2, 0)
+            call BlzFrameSetSpriteAnimate(f, 1, 0)
+            if i == 1 then
+                call BlzFrameSetSpriteAnimate(f, 2, 2)
+            endif
+            set i = i + 1
+        endloop
+        // A text area: its text, lines after it, one broken in two, more
+        // than fit.
+        set f = Put(BlzCreateFrameByType("TEXTAREA", "LookArea", ui, "LookAreaTemplate", 0), 0.62, 0.42, 0.16, 0.1)
+        call BlzFrameAddText(f, "gone")
+        call BlzFrameSetText(f, "Text")
+        set i = 1
+        loop
+            exitwhen i == 8
+            call BlzFrameAddText(f, "Line " + I2S(i))
+            set i = i + 1
+        endloop
+        call BlzFrameAddText(f, "|cff00ff00Длинная строка|r, которая не помещается в ширину")
         // Simple frames: a String and a Texture, by themselves and by
         // their frame; a status bar; scaled.
         set f = Put(BlzCreateSimpleFrame("LookSimple", ui, 0), 0.45, 0.28, 0, 0)
@@ -188,6 +231,8 @@ library FrameLookTests initializer Init
         set g = Box("LookTooltip", ui, "ReplaceableTextures\\CommandButtons\\BTNPeasant.blp", 0.05, 0.22, 0.04, 0.04)
         call Words("LookTooltipText", g, "Tip", 0.1, 0.22, 0.05, 0.02)
         call BlzFrameSetTooltip(f, g)
+        call BlzTriggerRegisterFrameEvent(t, f, ConvertFrameEventType(1))
+        call TriggerAddCondition(t, Condition(function OnCage))
         set f = Put(BlzCreateSimpleFrame("LookButton", ui, 0), 0.3, 0.25, 0, 0)
         call BlzFrameSetTooltip(f, Put(BlzCreateSimpleFrame("LookTip", ui, 0), 0.36, 0.25, 0, 0))
         // Refused, said in the log: nothing changed.
@@ -195,12 +240,17 @@ library FrameLookTests initializer Init
         call BlzFrameSetFont(Named("LookRed"), "Fonts\\NoSuch.ttf", 0.02, 0)
         call BlzFrameSetScale(Named("LookRed"), 0)
         call BlzFrameSetTextColor(Named("LookLow"), RED)
+        call BlzFrameAddText(Named("LookRed"), "more")
+        call BlzFrameSetSpriteAnimate(Named("LookLow"), 1, 0)
+        call BlzFrameSetSpriteAnimate(Named("LookModel0"), 26, 0)
+        set t = null
         set f = null
         set g = null
     endfunction
 
     private function Dump takes nothing returns nothing
         call Say("alpha [" + I2S(BlzFrameGetAlpha(Named("LookLow"))) + " " + I2S(BlzFrameGetAlpha(Named("LookHigh"))) + "]")
+        call Say("area [" + I2S(StringLength(BlzFrameGetText(Named("LookArea")))) + " " + SubString(BlzFrameGetText(Named("LookArea")), 0, 4) + "]")
         call Say("tips [" + B2S(BlzFrameIsVisible(Named("LookTooltip"))) + " " + B2S(BlzFrameIsVisible(Named("LookTip"))) + "]")
     endfunction
 

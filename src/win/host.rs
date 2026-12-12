@@ -212,6 +212,7 @@ pub fn shown_window() -> u32 {
 
 /// The cursor where the game's window puts it: in its client area's pixels.
 pub fn set_cursor(x: i32, y: i32) {
+    let (x, y) = caged(x, y);
     CURSOR.0.store(x, Ordering::Relaxed);
     CURSOR.1.store(y, Ordering::Relaxed);
 }
@@ -775,6 +776,7 @@ fn script(frame: u64) {
         let Some(hwnd) = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied())) else { return };
         let n = |i: usize| a.get(i).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
         let mv = |x: i32, y: i32, buttons: u32| {
+            let (x, y) = caged(x, y);
             CURSOR.0.store(x, Ordering::Relaxed);
             CURSOR.1.store(y, Ordering::Relaxed);
             window::post(Msg { hwnd, msg: 0x200, wparam: buttons, lparam: (y as u32) << 16 | x as u32 & 0xFFFF }, None);
@@ -982,8 +984,58 @@ pub fn gl_swap() {
     });
 }
 
+/// Where the cursor is kept (the game's pixels: left, top, right, bottom,
+/// all in it), or None (`game::frame_cage`).
+static CAGE: Mutex<Option<[i32; 4]>> = Mutex::new(None);
+
+pub fn is_caged() -> bool {
+    CAGE.lock().unwrap().is_some()
+}
+
+/// A point, or the nearest one in the cage.
+fn caged(x: i32, y: i32) -> (i32, i32) {
+    match *CAGE.lock().unwrap() {
+        Some([l, t, r, b]) => (x.clamp(l, r), y.clamp(t, b)),
+        None => (x, y),
+    }
+}
+
+/// Where the system's cursor is to be put back, at `(x, y)` (or `out` of
+/// the window) and caged.
+fn out_of_cage(x: i32, y: i32, out: bool) -> Option<(i32, i32)> {
+    let at = caged(x, y);
+    (is_caged() && (out || at != (x, y))).then_some(at)
+}
+
+/// The cursor kept in a rectangle from now on, put in it if it's out.
+pub fn cage(to: Option<[i32; 4]>) {
+    if std::mem::replace(&mut *CAGE.lock().unwrap(), to) == to {
+        return;
+    }
+    let (x, y) = cursor();
+    let hwnd = shown_window();
+    if let Some((x, y)) = out_of_cage(x, y, false).filter(|_| hwnd != 0) {
+        mouse_moved(hwnd, x, y);
+        HOST.with_borrow(|h| {
+            if let Some(w) = h.as_ref().and_then(|h| h.app.windows.get(&hwnd)) {
+                warp(w, x, y);
+            }
+        });
+    }
+}
+
+/// The system's cursor put at the game's `(x, y)`: while the window has
+/// the keyboard (else it's another program's).
+fn warp(w: &Window, x: i32, y: i32) {
+    if w.has_focus() {
+        let s = scale();
+        let _ = w.set_cursor_position(winit::dpi::PhysicalPosition::new((x as f64 + 0.5) * s, (y as f64 + 0.5) * s));
+    }
+}
+
 /// The cursor moved to `(x, y)`, the game's pixels.
 fn mouse_moved(hwnd: u32, x: i32, y: i32) {
+    let (x, y) = caged(x, y);
     CURSOR.0.store(x, Ordering::Relaxed);
     CURSOR.1.store(y, Ordering::Relaxed);
     window::post(Msg { hwnd, msg: 0x200, wparam: BUTTONS.load(Ordering::Relaxed) as u32, lparam: cursor_lparam() }, None);
@@ -1195,6 +1247,11 @@ impl ApplicationHandler for App {
             }
             // Out of the window: where it was, kept off the edges (outside,
             // or at an edge, the game scrolls the camera toward it).
+            WindowEvent::CursorLeft { .. } if is_caged() && self.windows.get(&hwnd).is_some_and(|w| w.has_focus()) => {
+                let (x, y) = cursor();
+                let (x, y) = caged(x, y);
+                warp(&self.windows[&hwnd], x, y);
+            }
             WindowEvent::CursorLeft { .. } => {
                 if let Some(w) = self.windows.get(&hwnd) {
                     let (sw, sh) = (w.inner_size().width as f64 / scale(), w.inner_size().height as f64 / scale());
@@ -1217,7 +1274,13 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let s = scale();
-                mouse_moved(hwnd, (position.x / s) as i32, (position.y / s) as i32);
+                let (x, y) = ((position.x / s) as i32, (position.y / s) as i32);
+                mouse_moved(hwnd, x, y);
+                if let Some((x, y)) = out_of_cage(x, y, false)
+                    && let Some(w) = self.windows.get(&hwnd)
+                {
+                    warp(w, x, y);
+                }
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let b = match button {

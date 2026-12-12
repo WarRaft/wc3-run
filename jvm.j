@@ -32,7 +32,7 @@ native BlzFrameGetEnable takes framehandle frame returns boolean
 native BlzFrameSetAlpha takes framehandle frame, integer alpha returns nothing
 native BlzFrameGetAlpha takes framehandle frame returns integer
 native BlzFrameSetScale takes framehandle frame, real scale returns nothing
-constant native BlzConvertColor takes integer a, integer r, integer g, integer b returns integer
+native BlzConvertColor takes integer a, integer r, integer g, integer b returns integer
 native BlzFrameSetTextColor takes framehandle frame, integer color returns nothing
 native BlzFrameSetVertexColor takes framehandle frame, integer color returns nothing
 native BlzFrameSetFont takes framehandle frame, string fileName, real height, integer flags returns nothing
@@ -45,6 +45,9 @@ native BlzFrameGetValue takes framehandle frame returns real
 native BlzFrameSetMinMaxValue takes framehandle frame, real minValue, real maxValue returns nothing
 native BlzFrameSetStepSize takes framehandle frame, real stepSize returns nothing
 native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
+native BlzFrameSetSpriteAnimate takes framehandle frame, integer primaryProp, integer flags returns nothing
+native BlzFrameAddText takes framehandle frame, string text returns nothing
+native BlzFrameCageMouse takes framehandle frame, boolean enable returns nothing
 native BlzFrameSetModel takes framehandle frame, string modelFile, integer cameraIndex returns nothing
 native BlzLoadTOCFile takes string TOCFile returns boolean
 native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle

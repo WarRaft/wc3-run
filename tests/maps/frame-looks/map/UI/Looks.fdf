@@ -1,3 +1,5 @@
+IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",
+
 Texture "LookIcon" {
     File "ReplaceableTextures\CommandButtons\BTNPeasant.blp",
 }
@@ -42,4 +44,9 @@ Frame "SIMPLEFRAME" "LookBlack" {
     Texture {
         File "Textures\Black32.blp",
     }
+}
+
+Frame "TEXTAREA" "LookAreaTemplate" INHERITS WITHCHILDREN "EscMenuTextAreaTemplate" {
+    FrameFont "Fonts\FRIZQT__.TTF", 0.011, "",
+    TextAreaMaxLines 32,
 }

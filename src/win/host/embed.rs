@@ -55,6 +55,32 @@ fn cursor_hidden(hide: bool) {
     }
 }
 
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    fn CGWarpMouseCursorPosition(to: Pair) -> i32;
+    fn CGAssociateMouseAndMouseCursorPosition(on: i32) -> i32;
+}
+
+/// The system's cursor put at a point of the view.
+unsafe fn warp(v: *mut AnyObject, x: f64, y: f64) {
+    unsafe {
+        let win: *mut AnyObject = msg_send![v, window];
+        let screens: *mut AnyObject = msg_send![class!(NSScreen), screens];
+        let first: *mut AnyObject = msg_send![screens, firstObject];
+        if win.is_null() || first.is_null() {
+            return;
+        }
+        let nil: *mut AnyObject = std::ptr::null_mut();
+        let p: Pair = msg_send![v, convertPoint: Pair(x, y), toView: nil];
+        let p: Pair = msg_send![win, convertPointToScreen: p];
+        // CoreGraphics' y is down from the first screen's top.
+        let f: Rect = msg_send![first, frame];
+        CGWarpMouseCursorPosition(Pair(p.0, f.1.1 - p.1));
+        // (Else the mouse stands still a quarter of a second after.)
+        CGAssociateMouseAndMouseCursorPosition(1);
+    }
+}
+
 /// The game's window made: shown in the view, the keys its.
 pub fn created(v: *mut AnyObject) {
     unsafe {
@@ -130,7 +156,12 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                     _ => 2,
                 };
                 match ty {
-                    5 | 6 | 7 | 27 if inside || super::BUTTONS.load(Ordering::Relaxed) != 0 => mouse_moved(hwnd, x, y),
+                    5 | 6 | 7 | 27 if inside || super::is_caged() || super::BUTTONS.load(Ordering::Relaxed) != 0 => {
+                        mouse_moved(hwnd, x, y);
+                        if key && let Some((x, y)) = super::out_of_cage(x, y, !inside) {
+                            warp(v, x as f64 * bw / g.0 as f64, bh - y as f64 * bh / g.1 as f64);
+                        }
+                    }
                     1 | 3 | 25 if inside => {
                         // The keys the game's again.
                         let _: bool = msg_send![vw, makeFirstResponder: v];
