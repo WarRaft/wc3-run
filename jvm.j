@@ -24,6 +24,10 @@ native BlzFrameSetText takes framehandle frame, string text returns nothing
 native BlzFrameGetText takes framehandle frame returns string
 native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
 native BlzFrameSetModel takes framehandle frame, string modelFile, integer cameraIndex returns nothing
+native BlzLoadTOCFile takes string TOCFile returns boolean
+native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle
+native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
+native BlzDestroyFrame takes framehandle frame returns nothing
 native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer

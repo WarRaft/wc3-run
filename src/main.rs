@@ -141,62 +141,21 @@ fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
     if let Some(m) = std::env::var_os("WC3RUN_FDF_MPQ") {
         archives.push(storm.open_at(&mut cpu, Path::new(&m), 100)?);
     }
-    // The status: its vtable's +0xC the log (this, level, format, ...);
-    // any other slot said when called.
-    let vtable = win::heap::alloc(16 * 4);
-    for slot in 0..16u32 {
-        let h: cpu::Handler = if slot == 3 {
-            std::sync::Arc::new(|c: &mut cpu::Call| {
-                let format = unsafe { mem::read_cstr(c.arg(2)) };
-                let mut out = String::new();
-                let (mut next, mut chars) = (3u32, format.chars().peekable());
-                while let Some(ch) = chars.next() {
-                    if ch != '%' {
-                        out.push(ch);
-                        continue;
-                    }
-                    let mut spec = String::new();
-                    while let Some(&n) = chars.peek() {
-                        chars.next();
-                        if n.is_ascii_alphabetic() || n == '%' {
-                            spec.push(n);
-                            break;
-                        }
-                    }
-                    match spec.as_str() {
-                        "%" => out.push('%'),
-                        "s" => {
-                            let p = c.arg(next);
-                            next += 1;
-                            out += &if p == 0 { "(null)".to_string() } else { unsafe { mem::read_cstr(p) } };
-                        }
-                        _ => {
-                            out += &(c.arg(next) as i32).to_string();
-                            next += 1;
-                        }
-                    }
-                }
-                let mut d = DUMP.lock().unwrap();
-                if d.on {
-                    d.flush();
-                    let pad = "    ".repeat(d.indent);
-                    println!("{pad}// log {}: {}", c.arg(1), out.trim_end());
-                } else {
-                    println!("log {}\t{out}", c.arg(1));
-                }
-                0
-            })
-        } else {
-            std::sync::Arc::new(move |_c: &mut cpu::Call| {
-                println!("status slot {slot}");
-                0
-            })
-        };
-        let t = cpu.thunk(0, h).map_err(|e| e.to_string())?;
-        unsafe { mem::write_u32(vtable + slot * 4, t) };
-    }
-    let status = win::heap::alloc(64);
-    unsafe { mem::write_u32(status, vtable) };
+    // The status: the game's log written here (in the dump where it's
+    // said).
+    let status = wc3_run::game::frames::fdf_status(
+        &mut cpu,
+        std::sync::Arc::new(|level: u32, out: String| {
+            let mut d = DUMP.lock().unwrap();
+            if d.on {
+                d.flush();
+                let pad = "    ".repeat(d.indent);
+                println!("{pad}// log {level}: {}", out.trim_end());
+            } else {
+                println!("log {level}\t{out}");
+            }
+        }),
+    )?;
     // WC3RUN_FDF_DUMP=1: what the game reads, written again from its
     // tokenizer's tokens as it gives them (each file's top-level words
     // from their dispatcher) (+0x5f0b1f: ESI the id, [EDI]

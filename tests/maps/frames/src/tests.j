@@ -21,6 +21,10 @@ native BlzFrameSetText takes framehandle frame, string text returns nothing
 native BlzFrameGetText takes framehandle frame returns string
 native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
 native BlzFrameSetModel takes framehandle frame, string modelFile, integer cameraIndex returns nothing
+native BlzLoadTOCFile takes string TOCFile returns boolean
+native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle
+native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
+native BlzDestroyFrame takes framehandle frame returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
 constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
@@ -59,7 +63,26 @@ library FrameTests initializer Init
 
     globals
         private boolean loaded = false
+        private boolean toc = false
     endglobals
+
+    // The map's own frames (its UI\Made.toc's FDF): a backdrop with a
+    // text, a simple frame with a texture and a string; one made in
+    // another context and destroyed, one of no definition.
+    private function Make takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle box
+        local framehandle simple
+        set toc = BlzLoadTOCFile("UI\\Made.toc")
+        set box = BlzCreateFrame("MadeBox", ui, 0, 0)
+        call BlzFrameSetAbsPoint(box, FRAMEPOINT_CENTER, 0.4, 0.35)
+        set simple = BlzCreateSimpleFrame("MadeSimple", ui, 0)
+        call BlzFrameSetAbsPoint(simple, FRAMEPOINT_TOPLEFT, 0.05, 0.5)
+        call BlzFrameSetText(BlzGetFrameByName("MadeSimpleString", 0), "Simple, set")
+        call BlzCreateFrame("MadeBox", ui, 0, 1)
+        call BlzDestroyFrame(BlzGetFrameByName("MadeBox", 1))
+        call BlzCreateFrame("NoSuchFrame", ui, 0, 0)
+    endfunction
 
     // What the script set, then: saved at 1 s, written at 3 s (the
     // loaded game too: ours put on its UI again).
@@ -96,6 +119,7 @@ library FrameTests initializer Init
         call FrameHold(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 2), FRAME_HOLD_TEXTURE, true)
         call SelectUnit(CreateUnit(Player(0), 'hfoo', 0, 0, 270), true)
         call SetCinematicScene('hpea', PLAYER_COLOR_BLUE, "Peasant", "A scene", 2, 2)
+        call Make()
     endfunction
 
     private function B2S takes boolean b returns string
@@ -130,6 +154,16 @@ library FrameTests initializer Init
         call Preload("released name [" + BlzFrameGetText(BlzGetFrameByName("SimpleNameValue", 0)) + "]")
         call Preload("released button [" + B2S(BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0))) + "]")
         call Preload("no text [" + BlzFrameGetText(BlzGetFrameByName("CinematicBottomBorder", 0)) + "]")
+        // The map's own.
+        if toc then
+            call Preload("toc [read]")
+        else
+            call Preload("toc [not read]")
+        endif
+        call Preload("made box [" + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 0))) + " " + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeBox", 0)), 1, 3) + " " + B2S(BlzFrameIsVisible(BlzGetFrameByName("MadeBox", 0))) + "]")
+        call Preload("made text [" + BlzFrameGetText(BlzGetFrameByName("MadeBoxText", 0)) + "]")
+        call Preload("made simple [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeSimple", 0)), 1, 3) + " " + BlzFrameGetText(BlzGetFrameByName("MadeSimpleString", 0)) + "]")
+        call Preload("destroyed [" + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 1))) + "], none [" + I2S(GetHandleId(BlzCreateFrame("NoSuchFrame", BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), 0, 0))) + "]")
         if loaded then
             call PreloadGenEnd("Logs\\wc3run-frames-loaded.txt")
         else

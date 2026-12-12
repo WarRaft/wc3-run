@@ -1,7 +1,8 @@
 //! The UI's frames for a map's script: Reforged's natives (`BlzGetOriginFrame`,
 //! `BlzFrameSetPoint`, `BlzFrameSetText`, `BlzFrameSetTexture`,
 //! `BlzFrameSetModel` ...: text, textures and models as Edit UI sets them,
-//! `src/game/inspector.rs`), UjAPI's origin frames where Reforged has none
+//! `src/game/inspector.rs`; a map's own frames of its FDF: `BlzLoadTOCFile`,
+//! `BlzCreateFrame` ...), UjAPI's origin frames where Reforged has none
 //! (their numbers from 23 on), on Game.dll 1.26a's own frame functions.
 //!
 //! A `framehandle` is ours, not the game's: a number below the game's
@@ -48,6 +49,21 @@ const STRING_TEXT: u32 = 0x6F3B_AA40;
 const STRING_OF: u32 = 0x6F3B_AA20;
 /// A CFrame's CLayoutFrame (a CSimpleFrame is one itself).
 const LAYOUT: u32 = 0xB4;
+/// A TOC's FDF files read into the tables of frame definitions
+/// (fastcall: the file, the table of strings; the table of frames, the
+/// status), the tables kept: what the
+/// engine's start calls (+0x5c8510) after clearing them.
+const LOAD_TOC: u32 = 0x6F5D_8DE0;
+const FDF_STRINGS: u32 = 0x6FAC_D214;
+const FDF_FRAMES: u32 = 0x6FAC_D264;
+/// A frame made of its definition by name: a CFrame's (fastcall: the
+/// name, the parent; unused, the priority, the context) and a
+/// CSimpleFrame's (the name, the parent; the context). Each registers it
+/// (and its children) by name and context, as the game's are found.
+const CREATE_FRAME: u32 = 0x6F5C_9560;
+const CREATE_SIMPLE_FRAME: u32 = 0x6F5C_9610;
+/// CGameUI's root of simple frames (the console's parent).
+const SIMPLE_ROOT: u32 = 0x428;
 
 /// How a frame is found.
 #[derive(Clone, PartialEq)]
@@ -235,6 +251,153 @@ static STATES: std::sync::Mutex<std::collections::BTreeMap<u32, State>> = std::s
 /// gets them all again.
 static PUT_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
+/// A status for the FDF reader (CFrameDefStatus's place): its vtable's
+/// +0xC the log (this, level, format, ...: printf's %s and numbers),
+/// each said to `say`; any other slot said in the log when called.
+pub fn fdf_status(cpu: &mut dyn Cpu, say: std::sync::Arc<dyn Fn(u32, String) + Send + Sync>) -> Result<u32, String> {
+    let vtable = crate::win::heap::alloc(16 * 4);
+    for slot in 0..16u32 {
+        let h: crate::cpu::Handler = if slot == 3 {
+            let say = say.clone();
+            std::sync::Arc::new(move |c: &mut Call| {
+                let format = unsafe { mem::read_cstr(c.arg(2)) };
+                let mut out = String::new();
+                let (mut next, mut chars) = (3u32, format.chars().peekable());
+                while let Some(ch) = chars.next() {
+                    if ch != '%' {
+                        out.push(ch);
+                        continue;
+                    }
+                    let mut spec = String::new();
+                    while let Some(&n) = chars.peek() {
+                        chars.next();
+                        if n.is_ascii_alphabetic() || n == '%' {
+                            spec.push(n);
+                            break;
+                        }
+                    }
+                    match spec.as_str() {
+                        "%" => out.push('%'),
+                        "s" => {
+                            let p = c.arg(next);
+                            next += 1;
+                            out += &if p == 0 { "(null)".to_string() } else { unsafe { mem::read_cstr(p) } };
+                        }
+                        _ => {
+                            out += &(c.arg(next) as i32).to_string();
+                            next += 1;
+                        }
+                    }
+                }
+                say(c.arg(1), out);
+                0
+            })
+        } else {
+            std::sync::Arc::new(move |_c: &mut Call| {
+                log::info!("fdf: the status's slot {slot} called");
+                0
+            })
+        };
+        let t = cpu.thunk(0, h).map_err(|e| e.to_string())?;
+        unsafe { mem::write_u32(vtable + slot * 4, t) };
+    }
+    let status = crate::win::heap::alloc(64);
+    unsafe { mem::write_u32(status, vtable) };
+    Ok(status)
+}
+
+/// The status a map's TOC is read with: what the game says in wc3-run's
+/// log (the game writes its own nowhere a map's maker sees).
+fn toc_status(cpu: &mut dyn Cpu) -> u32 {
+    static STATUS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    match STATUS.load(std::sync::atomic::Ordering::Relaxed) {
+        0 => {
+            let s = fdf_status(cpu, std::sync::Arc::new(|_, out: String| log::warn!("FDF: {}", out.trim_end()))).unwrap_or_else(|e| {
+                log::error!("frames: the FDF status: {e}");
+                0
+            });
+            STATUS.store(s, std::sync::atomic::Ordering::Relaxed);
+            s
+        }
+        s => s,
+    }
+}
+
+/// What the script made of the UI, in order: TOCs loaded, frames made
+/// and destroyed. Made again on the UI made again (a load), saved.
+#[derive(Clone)]
+enum Made {
+    Toc(String),
+    /// A frame by its definition's name: its owner (a framehandle), its
+    /// priority, its context, whether a simple frame.
+    Frame { name: String, owner: u32, priority: u32, ctx: u32, simple: bool },
+    Destroyed(u32),
+}
+
+static MADE: std::sync::Mutex<Vec<Made>> = std::sync::Mutex::new(Vec::new());
+/// The GameUI they were last made on.
+static MADE_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+/// TOCs read in this game's run (the tables of definitions are the
+/// process's: read once, at the engine's start, for the game's own).
+static TOCS: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// One thing made: whether it was.
+fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
+    match m {
+        Made::Toc(file) => {
+            if TOCS.lock().unwrap().contains(file) {
+                return true;
+            }
+            let status = toc_status(cpu);
+            let s = guest_cstr(file);
+            let r = hook::call_fast(cpu, LOAD_TOC, s, FDF_STRINGS, &[FDF_FRAMES, status]);
+            crate::win::heap::free(s);
+            if r != 0 {
+                TOCS.lock().unwrap().insert(file.clone());
+            } else {
+                log::warn!("frames: {file}: not read");
+            }
+            r != 0
+        }
+        Made::Frame { name, owner, priority, ctx, simple } => {
+            let Some((p, complex)) = frame(cpu, *owner) else {
+                log::warn!("frames: {name}: no owner");
+                return false;
+            };
+            let parent = match (simple, complex) {
+                (false, true) => p,
+                (false, false) => {
+                    log::warn!("frames: {name}: a frame's owner is a frame, not a simple frame");
+                    return false;
+                }
+                (true, false) if !region(p) => p,
+                // The GameUI: its simple frames' root.
+                (true, true) if p == rd(GAME_UI) => rd(p + SIMPLE_ROOT),
+                _ => {
+                    log::warn!("frames: {name}: a simple frame's owner is a simple frame or the GameUI");
+                    return false;
+                }
+            };
+            let s = guest_cstr(name);
+            let f = if *simple { hook::call_fast(cpu, CREATE_SIMPLE_FRAME, s, parent, &[*ctx]) } else { hook::call_fast(cpu, CREATE_FRAME, s, parent, &[0, *priority, *ctx]) };
+            crate::win::heap::free(s);
+            if f == 0 {
+                log::warn!("frames: {name}: no {} of that name (a TOC's FDF not loaded?)", if *simple { "simple frame" } else { "frame" });
+            }
+            f != 0
+        }
+        Made::Destroyed(h) => {
+            let Some((p, complex)) = frame(cpu, *h) else { return false };
+            // Its deleting destructor (as a frame failed is deleted).
+            let d = rd(rd(p) + if complex { 0xD8 } else { 0x08 });
+            if d != 0 {
+                hook::call_fast(cpu, d, p, 0, &[1]);
+            }
+            d != 0
+        }
+    }
+}
+
 /// A frame's state put on the game's frame (what's there of it).
 fn put(cpu: &mut dyn Cpu, h: u32, s: &State) {
     crate::game::holds::ours(|| put_ours(cpu, h, s));
@@ -337,6 +500,13 @@ pub fn settle(cpu: &mut dyn Cpu) {
     static HELD_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     if HELD_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) != ui {
         crate::game::holds::clear();
+    }
+    // What the script made, made again on another UI first.
+    if MADE_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) != ui {
+        let made = MADE.lock().unwrap().clone();
+        for m in &made {
+            make(cpu, m);
+        }
     }
     for (h, s) in &all {
         put(cpu, *h, s);
@@ -463,6 +633,28 @@ pub fn save(w: &mut Vec<u8>) {
         saved::u32(w, s.hold);
     }
     saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
+    // What it made: each its kind, then its own.
+    let made = MADE.lock().unwrap();
+    saved::u32(w, made.len() as u32);
+    for m in made.iter() {
+        match m {
+            Made::Toc(file) => {
+                saved::u32(w, 0);
+                saved::bytes(w, file.as_bytes());
+            }
+            Made::Frame { name, owner, priority, ctx, simple } => {
+                saved::u32(w, 1 + *simple as u32);
+                saved::bytes(w, name.as_bytes());
+                for v in [*owner, *priority, *ctx] {
+                    saved::u32(w, v);
+                }
+            }
+            Made::Destroyed(h) => {
+                saved::u32(w, 3);
+                saved::u32(w, *h);
+            }
+        }
+    }
 }
 
 /// The frames of a save: put on the game's UI as the script next runs.
@@ -499,6 +691,20 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         states.insert(h, s);
     }
     let cursor = r.u32()?;
+    let mut made = Vec::new();
+    for _ in 0..r.u32()? {
+        made.push(match r.u32()? {
+            0 => Made::Toc(String::from_utf8_lossy(r.bytes()?).into_owned()),
+            k @ (1 | 2) => {
+                let name = String::from_utf8_lossy(r.bytes()?).into_owned();
+                Made::Frame { name, owner: r.u32()?, priority: r.u32()?, ctx: r.u32()?, simple: k == 2 }
+            }
+            3 => Made::Destroyed(r.u32()?),
+            k => return Err(format!("frames: a thing made of kind {k}")),
+        });
+    }
+    *MADE.lock().unwrap() = made;
+    MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     *FRAMES.lock().unwrap() = names;
     *STATES.lock().unwrap() = states;
     CURSOR.store(cursor, std::sync::atomic::Ordering::Relaxed);
@@ -511,6 +717,8 @@ pub fn forget() {
     FRAMES.lock().unwrap().clear();
     STATES.lock().unwrap().clear();
     REGIONS.lock().unwrap().clear();
+    MADE.lock().unwrap().clear();
+    MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::holds::clear();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -720,6 +928,57 @@ fn frame_hold(c: &mut Call) -> u64 {
     0
 }
 
+/// Something made now, and kept to be made again (a load) if it was.
+fn made(cpu: &mut dyn Cpu, m: Made) -> bool {
+    settle(cpu);
+    let ok = make(cpu, &m);
+    if ok {
+        MADE.lock().unwrap().push(m);
+    }
+    ok
+}
+
+fn load_toc(c: &mut Call) -> u64 {
+    let id = c.arg(0);
+    let file = text(c.cpu, id);
+    made(c.cpu, Made::Toc(file)) as u64
+}
+
+/// A frame made: its number its name's and context's (as
+/// `BlzGetFrameByName` finds it, a child of its definition's too).
+fn create(c: &mut Call, simple: bool) -> u64 {
+    let id = c.arg(0);
+    let name = text(c.cpu, id);
+    let (owner, priority, ctx) = if simple { (c.arg(1), 0, c.arg(2)) } else { (c.arg(1), c.arg(2), c.arg(3)) };
+    if !made(c.cpu, Made::Frame { name: name.clone(), owner, priority, ctx, simple }) {
+        return 0;
+    }
+    number(Ref::Name(name, ctx))
+}
+
+fn create_frame(c: &mut Call) -> u64 {
+    create(c, false)
+}
+
+fn create_simple_frame(c: &mut Call) -> u64 {
+    create(c, true)
+}
+
+fn destroy_frame(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    if f == 0 {
+        return 0;
+    }
+    settle(c.cpu);
+    if let Some((p, complex)) = frame(c.cpu, f) {
+        crate::game::holds::release(p, complex, crate::game::holds::ALL);
+    }
+    if made(c.cpu, Made::Destroyed(f)) {
+        STATES.lock().unwrap().remove(&f);
+    }
+    0
+}
+
 fn enable_cursor(c: &mut Call) -> u64 {
     let show = c.arg(0) != 0;
     settle(c.cpu);
@@ -755,6 +1014,10 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameSetModel", signature: "(Hframehandle;SI)V", handler: set_model },
     Native { name: "BlzFrameIsVisible", signature: "(Hframehandle;)B", handler: is_visible },
     Native { name: "FrameHold", signature: "(Hframehandle;IB)V", handler: frame_hold },
+    Native { name: "BlzLoadTOCFile", signature: "(S)B", handler: load_toc },
+    Native { name: "BlzCreateFrame", signature: "(SHframehandle;II)Hframehandle;", handler: create_frame },
+    Native { name: "BlzCreateSimpleFrame", signature: "(SHframehandle;I)Hframehandle;", handler: create_simple_frame },
+    Native { name: "BlzDestroyFrame", signature: "(Hframehandle;)V", handler: destroy_frame },
     Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
     Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },

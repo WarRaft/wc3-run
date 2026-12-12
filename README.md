@@ -1846,6 +1846,29 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   simple frame's Show and Hide of its children (+0x609bea, +0x609b40)
   too, but one held hidden stays hidden as its parent's shown. Kept in a
   save, held again on the loaded game's UI.
+- **The map's own frames** (`BlzLoadTOCFile`, `BlzCreateFrame`,
+  `BlzCreateSimpleFrame`, `BlzDestroyFrame`): a TOC's FDF files read
+  into the game's tables of definitions as the engine's start reads
+  FrameDef.toc (+0x5d8de0: the file, the strings' table +0xacd214; the
+  frames' +0xacd264, a status), the tables kept (the start's +0x5c8510
+  clears them first); the map's archive is open, so its files are read.
+  What the game says (FramedefErrors.log's) goes to wc3-run's log
+  (`frames::fdf_status`, `wc3-run fdf`'s too): an error stops the rest
+  of the file, a frame only in an `IncludeFile`'s file can't be
+  inherited (EscMenuTitleTextTemplate). A TOC is read once a run (the
+  tables are the process's). A frame made by its definition's name as
+  the game makes its own: a CFrame's (+0x5c9560: the name, the parent;
+  unused, the priority, the context), a CSimpleFrame's (+0x5c9610: the
+  name, the parent; the context), each found by name and context after
+  (its children too: their names in the FDF), so its framehandle is its
+  name's and context's (`BlzGetFrameByName` the same). A frame's owner a
+  frame; a simple frame's a simple frame or the GameUI (its simple
+  frames' root, its +0x428). Destroyed by its deleting destructor (a
+  CFrame's vtable +0xD8, a CSimpleFrame's +0x08, with 1: as a frame
+  failed to be made is): no longer found by name. `DecorateFileNames`
+  makes a file's name a key of the skin (`war3skins.txt`): a path with
+  it is no texture. What the script made is kept, in order, made again
+  on the UI made again (a load) before the rest is put, and saved.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put
@@ -1861,8 +1884,11 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   armor icon's place, held as the game sets them (seen in the frame tree:
   BTNGrunt, at 0.3, 0.4; released: the game's); a command button's icon
   (BTNFootman held, released: the game's BTNHoldPosition), a backdrop's texture and a sprite's model (seen in the frame
-  tree), a missing texture refused; saved and loaded, the same: put on the
-  loaded game's UI). Edemium (`../Edemium`, its memory hack's UI made
+  tree), a missing texture refused; the map's TOC read, a BACKDROP with
+  a TEXT child and a SIMPLEFRAME with a Texture and a String made of its
+  FDF (their sizes, the child's text, the String's set; on the screen),
+  one destroyed not found, one of no definition null; saved and loaded,
+  the same: put on the loaded game's UI, the map's frames made again). Edemium (`../Edemium`, its memory hack's UI made
   these natives) runs on them: its console hidden, its bars and buttons
   laid out.
 
