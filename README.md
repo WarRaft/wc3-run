@@ -1807,7 +1807,11 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
 - **Text, textures, models** (`BlzFrameSetText`, `BlzFrameGetText`,
   `BlzFrameSetTexture`, `BlzFrameSetModel`): as Edit UI sets them
   (`src/game/inspector.rs`: a CTextFrame's and a CSimpleFontString's
-  SetText; a CSimpleTexture's File, a CBackdropFrame's background,
+  SetText; a CSimpleTexture's File, a CBackdropFrame's background, a
+  simple button's (a command button's) icon (its normal state's,
+  CSimpleButton's +0x603220 with state 1: its states' textures at +0x158,
+  0 disabled, 1 normal, 3 pushed the normal's own; the disabled icon the
+  game's),
   `blend` its blending, Reforged's tiling `flag` not had; a CSpriteFrame's
   model by the camera `cameraIndex`), a missing texture or model refused
   (said in the log, nothing changed). A simple frame's String or Texture
@@ -1827,8 +1831,9 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   game changes them by the setters: CTextFrame's and CSimpleFontString's
   SetText (called directly), a frame's Show and Hide (its vtable's: a
   CFrame's +0xD4 and +0xD0, a CSimpleFrame's +0x68 and +0x64; a
-  CCommandButton is one), CSimpleTexture's SetTexture (+0x60e090: a
-  button's icons, the info panel's), CBackdropFrame's setter (+0x61f630,
+  CCommandButton is one), CSimpleTexture's SetTexture (+0x60e090: the
+  info panel's icons), CSimpleButton's texture of a state (+0x603220: a
+  command button's icons, each state's last kept), CBackdropFrame's setter (+0x61f630,
   as it's made), CSpriteFrame's model (+0x60f360, as it's made),
   CLayoutFrame's SetPoint, SetAbsPoint, ClearAllPoints, SetAllPoints,
   SetWidth, SetHeight (a CFrame's layout, +0xB4). Each hooked once a
@@ -1854,7 +1859,8 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   selected (the next button, not held, shown by it), then released: the
   unit's name, the button shown; the damage icon's picture and the
   armor icon's place, held as the game sets them (seen in the frame tree:
-  BTNGrunt, at 0.3, 0.4; released: the game's), a backdrop's texture and a sprite's model (seen in the frame
+  BTNGrunt, at 0.3, 0.4; released: the game's); a command button's icon
+  (BTNFootman held, released: the game's BTNHoldPosition), a backdrop's texture and a sprite's model (seen in the frame
   tree), a missing texture refused; saved and loaded, the same: put on the
   loaded game's UI). Edemium (`../Edemium`, its memory hack's UI made
   these natives) runs on them: its console hidden, its bars and buttons

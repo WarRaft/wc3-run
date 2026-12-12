@@ -358,6 +358,13 @@ pub fn tree() -> Vec<Node> {
             "CSimpleTexture" => n.name = utf8(rd(n.id + 0x84)).filter(|s| !s.is_empty()),
             _ => {}
         }
+        // A simple button's icon: its normal state's texture (+0x15C).
+        let normal = if button(&n.class) { rd(n.id + 0x15C) } else { 0 };
+        if normal != 0
+            && let Some(t) = texture(rd(normal + 0x8C))
+        {
+            n.textures.push(("NormalTexture", t));
+        }
         if n.class == "CBackdropFrame" {
             for (field, at) in [("BackdropBackground", 0x178), ("BackdropEdgeFile", 0x17C)] {
                 if let Some(t) = texture(rd(n.id + at)) {
@@ -559,9 +566,21 @@ pub(crate) fn text_of(f: u32) -> Option<String> {
     }
 }
 
+/// CSimpleButton's texture of a state (thiscall: the state, a file; its
+/// +0x158 + state × 4: 0 disabled, 1 normal, 3 pushed, the normal's
+/// own; a CCommandButton's icons).
+const BUTTON_SET_STATE_TEXTURE: u32 = 0x6F60_3220;
+
+/// A simple button's class (its icons by state).
+pub(crate) fn button(class: &str) -> bool {
+    matches!(class, "CSimpleButton" | "CCommandButton")
+}
+
 /// A frame's textures (`[(field, file)]`; a file "": none): a
 /// CSimpleTexture's File by its SetTexture, a CBackdropFrame's
 /// BackdropBackground and BackdropEdgeFile loaded and set by its own
+/// setter, a simple button's (a command button's) NormalTexture (its
+/// icon, state 1; the disabled one's the game's)
 /// setter (`blend`: its background blended, none: as it was). A missing
 /// file refused, nothing changed. Edit UI's and `BlzFrameSetTexture`'s.
 pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], blend: Option<bool>) -> Result<(), String> {
@@ -626,7 +645,23 @@ pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], bl
                 call(cpu, TEXTURE_UNREF, t, &[]);
             }
         }
-        c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge)")),
+        c if button(c) => {
+            for (field, _) in want {
+                if *field != "NormalTexture" {
+                    return Err(format!("a {c} has a NormalTexture (its icon), not {field}"));
+                }
+            }
+            if let Some(file) = get("NormalTexture") {
+                if !file.is_empty() {
+                    let t = load_texture(cpu, file)?;
+                    call(cpu, TEXTURE_UNREF, t, &[]);
+                }
+                let at = guest_str(file)?;
+                call(cpu, BUTTON_SET_STATE_TEXTURE, id, &[1, at]);
+                crate::win::heap::free(at);
+            }
+        }
+        c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge, a button's NormalTexture)")),
     }
     Ok(())
 }

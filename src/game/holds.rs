@@ -6,7 +6,8 @@
 //! - visibility: a frame's Show and Hide (its vtable's: a CFrame's +0xD4
 //!   and +0xD0, a CSimpleFrame's +0x68 and +0x64);
 //! - textures: CSimpleTexture's SetTexture, CBackdropFrame's setter (its
-//!   textures, loaded);
+//!   textures, loaded), CSimpleButton's texture of a state (a command
+//!   button's icons: the game's by each state's last);
 //! - model: CSpriteFrame's (a virtual many classes share);
 //! - points and size: CLayoutFrame's SetPoint, SetAbsPoint,
 //!   ClearAllPoints, SetAllPoints, SetWidth, SetHeight (on a CFrame's
@@ -44,6 +45,8 @@ const FONT_STRING_SET_TEXT: u32 = 0x6F60_CA10;
 const SIMPLE_TEXTURE_SET: u32 = 0x6F60_E090;
 const BACKDROP_SET: u32 = 0x6F61_F630;
 const SPRITE_SET_MODEL: u32 = 0x6F60_F360;
+/// CSimpleButton's texture of a state (the state, a file).
+const BUTTON_SET_STATE_TEXTURE: u32 = 0x6F60_3220;
 /// A texture's reference taken and let go (ECX).
 const TEXTURE_REF: u32 = 0x6F4C_40E0;
 const TEXTURE_UNREF: u32 = 0x6F4C_40A0;
@@ -59,6 +62,7 @@ enum Kind {
     Hide,
     Texture,
     Backdrop,
+    Button,
     Model,
     Point,
     AbsPoint,
@@ -73,7 +77,7 @@ impl Kind {
         match self {
             Kind::Text => TEXT,
             Kind::Show | Kind::Hide => VISIBLE,
-            Kind::Texture | Kind::Backdrop => TEXTURE,
+            Kind::Texture | Kind::Backdrop | Kind::Button => TEXTURE,
             Kind::Model => MODEL,
             _ => POINTS,
         }
@@ -84,7 +88,7 @@ impl Kind {
         match self {
             Kind::Show | Kind::Hide => 0,
             Kind::Text | Kind::ClearPoints | Kind::Width | Kind::Height => 1,
-            Kind::Texture | Kind::AllPoints => 2,
+            Kind::Texture | Kind::Button | Kind::AllPoints => 2,
             Kind::Model => 3,
             Kind::AbsPoint => 4,
             Kind::Backdrop => 5,
@@ -94,7 +98,11 @@ impl Kind {
 
     /// Its argument that's a file's name (copied: the game's is gone).
     fn file(self) -> Option<usize> {
-        matches!(self, Kind::Texture | Kind::Model).then_some(0)
+        match self {
+            Kind::Texture | Kind::Model => Some(0),
+            Kind::Button => Some(1),
+            _ => None,
+        }
     }
 
     fn at(self) -> u32 {
@@ -102,6 +110,7 @@ impl Kind {
             Kind::Text | Kind::Show | Kind::Hide => 0,
             Kind::Texture => SIMPLE_TEXTURE_SET,
             Kind::Backdrop => BACKDROP_SET,
+            Kind::Button => BUTTON_SET_STATE_TEXTURE,
             Kind::Model => SPRITE_SET_MODEL,
             Kind::Point => crate::game::frames::SET_POINT,
             Kind::AbsPoint => crate::game::frames::SET_ABS_POINT,
@@ -180,6 +189,8 @@ fn keep(cpu: &mut dyn Cpu, w: &mut Wanted, m: Made) {
     let gone: Vec<Made> = match m.kind {
         // Its points again from here.
         Kind::ClearPoints | Kind::AllPoints => w.calls.extract_if(.., |c| points(c.kind)).collect(),
+        // A button's state: the last for it.
+        Kind::Button => w.calls.extract_if(.., |c| c.kind == Kind::Button && c.args[0] == m.args[0]).collect(),
         // One point: the last call for it.
         Kind::Point | Kind::AbsPoint => w.calls.extract_if(.., |c| matches!(c.kind, Kind::Point | Kind::AbsPoint) && c.args[0] == m.args[0]).collect(),
         // A texture, a model, a size: the last.
@@ -252,7 +263,7 @@ fn trace(kind: Kind, this: u32, back: u32, args: &[u32]) {
 pub fn install_traced(cpu: &mut dyn Cpu) {
     let Some(n) = std::env::var("WC3RUN_HOLD_TRACE").ok().and_then(|v| v.parse().ok()) else { return };
     TRACE.store(n, Ordering::Relaxed);
-    for k in [Kind::Texture, Kind::Backdrop, Kind::Model, Kind::Point, Kind::AbsPoint, Kind::ClearPoints, Kind::AllPoints, Kind::Width, Kind::Height] {
+    for k in [Kind::Texture, Kind::Backdrop, Kind::Button, Kind::Model, Kind::Point, Kind::AbsPoint, Kind::ClearPoints, Kind::AllPoints, Kind::Width, Kind::Height] {
         install(cpu, k.at(), k);
     }
     install(cpu, TEXT_FRAME_SET_TEXT, Kind::Text);
@@ -272,7 +283,7 @@ pub fn hold(cpu: &mut dyn Cpu, f: u32, complex: bool, what: u32) {
         install(cpu, unsafe { mem::read_u32(vt + show) }, Kind::Show);
         install(cpu, unsafe { mem::read_u32(vt + hide) }, Kind::Hide);
     }
-    for k in [Kind::Texture, Kind::Backdrop, Kind::Model, Kind::Point, Kind::AbsPoint, Kind::ClearPoints, Kind::AllPoints, Kind::Width, Kind::Height] {
+    for k in [Kind::Texture, Kind::Backdrop, Kind::Button, Kind::Model, Kind::Point, Kind::AbsPoint, Kind::ClearPoints, Kind::AllPoints, Kind::Width, Kind::Height] {
         if what & k.what() != 0 {
             install(cpu, k.at(), k);
         }

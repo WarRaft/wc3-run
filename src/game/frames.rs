@@ -271,7 +271,11 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
             said(crate::game::inspector::set_text(cpu, p, t), "BlzFrameSetText");
         }
         if let Some((file, blend)) = &s.texture {
-            let field = if crate::game::inspector::class(p) == "CBackdropFrame" { "BackdropBackground" } else { "File" };
+            let field = match crate::game::inspector::class(p).as_str() {
+                "CBackdropFrame" => "BackdropBackground",
+                c if crate::game::inspector::button(c) => "NormalTexture",
+                _ => "File",
+            };
             said(crate::game::inspector::set_textures(cpu, p, &[(field, file)], Some(*blend)), "BlzFrameSetTexture");
         }
         if let Some((file, camera)) = &s.model {

@@ -90,6 +90,10 @@ library FrameTests initializer Init
         call BlzFrameSetAbsPoint(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2), FRAMEPOINT_TOPLEFT, 0.3, 0.4)
         call FrameHold(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2), FRAME_HOLD_POINTS, true)
         call FrameHold(BlzGetFrameByName("CinematicPortrait", 0), FRAME_HOLD_MODEL, true)
+        // A command button's icon: the game's (Patrol) as the unit's
+        // selected not put.
+        call BlzFrameSetTexture(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 2), "ReplaceableTextures\\CommandButtons\\BTNFootman.blp", 0, true)
+        call FrameHold(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 2), FRAME_HOLD_TEXTURE, true)
         call SelectUnit(CreateUnit(Player(0), 'hfoo', 0, 0, 270), true)
         call SetCinematicScene('hpea', PLAYER_COLOR_BLUE, "Peasant", "A scene", 2, 2)
     endfunction
@@ -122,6 +126,7 @@ library FrameTests initializer Init
         call FrameHold(BlzGetFrameByName("InfoPanelIconBackdrop", 0), FRAME_HOLD_TEXTURE, false)
         call FrameHold(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2), FRAME_HOLD_POINTS, false)
         call FrameHold(BlzGetFrameByName("CinematicPortrait", 0), FRAME_HOLD_MODEL, false)
+        call FrameHold(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 2), FRAME_HOLD_TEXTURE, false)
         call Preload("released name [" + BlzFrameGetText(BlzGetFrameByName("SimpleNameValue", 0)) + "]")
         call Preload("released button [" + B2S(BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0))) + "]")
         call Preload("no text [" + BlzFrameGetText(BlzGetFrameByName("CinematicBottomBorder", 0)) + "]")
