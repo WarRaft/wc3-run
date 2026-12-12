@@ -163,6 +163,7 @@ library FrameTests initializer Init
         call Preload("made box [" + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 0))) + " " + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeBox", 0)), 1, 3) + " " + B2S(BlzFrameIsVisible(BlzGetFrameByName("MadeBox", 0))) + "]")
         call Preload("made text [" + BlzFrameGetText(BlzGetFrameByName("MadeBoxText", 0)) + "]")
         call Preload("made simple [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeSimple", 0)), 1, 3) + " " + BlzFrameGetText(BlzGetFrameByName("MadeSimpleString", 0)) + "]")
+        call Preload("made at init [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeBox", 2)), 1, 3) + "]")
         call Preload("destroyed [" + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 1))) + "], none [" + I2S(GetHandleId(BlzCreateFrame("NoSuchFrame", BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), 0, 0))) + "]")
         if loaded then
             call PreloadGenEnd("Logs\\wc3run-frames-loaded.txt")
@@ -190,6 +191,9 @@ library FrameTests initializer Init
 
     private function Init takes nothing returns nothing
         local trigger t = CreateTrigger()
+        // Made in the map's initialization (as the UI's made, if it isn't).
+        call BlzLoadTOCFile("UI\\Made.toc")
+        call BlzFrameSetAbsPoint(BlzCreateFrame("MadeBox", BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), 0, 2), FRAMEPOINT_TOP, 0.4, 0.55)
         call TriggerRegisterGameEvent(t, EVENT_GAME_LOADED)
         call TriggerAddCondition(t, Condition(function OnLoad))
         call TimerStart(CreateTimer(), 0.0, false, function Set)

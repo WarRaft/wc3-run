@@ -1865,7 +1865,9 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   frame; a simple frame's a simple frame or the GameUI (its simple
   frames' root, its +0x428). Destroyed by its deleting destructor (a
   CFrame's vtable +0xD8, a CSimpleFrame's +0x08, with 1: as a frame
-  failed to be made is): no longer found by name. `DecorateFileNames`
+  failed to be made is): no longer found by name; a String or Texture
+  refused (not a frame of its own). Made in the map's initialization
+  too (before the UI is made: made as it's made). `DecorateFileNames`
   makes a file's name a key of the skin (`war3skins.txt`): a path with
   it is no texture. What the script made is kept, in order, made again
   on the UI made again (a load) before the rest is put, and saved.

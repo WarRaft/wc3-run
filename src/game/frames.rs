@@ -388,6 +388,10 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
         }
         Made::Destroyed(h) => {
             let Some((p, complex)) = frame(cpu, *h) else { return false };
+            if region(p) {
+                log::warn!("frames: a {} isn't destroyed itself (its frame is)", crate::game::inspector::class(p));
+                return false;
+            }
             // Its deleting destructor (as a frame failed is deleted).
             let d = rd(rd(p) + if complex { 0xD8 } else { 0x08 });
             if d != 0 {
@@ -931,6 +935,11 @@ fn frame_hold(c: &mut Call) -> u64 {
 /// Something made now, and kept to be made again (a load) if it was.
 fn made(cpu: &mut dyn Cpu, m: Made) -> bool {
     settle(cpu);
+    // No UI yet (the map's initialization): a frame made as it's made.
+    if rd(GAME_UI) == 0 && !matches!(m, Made::Toc(_)) {
+        MADE.lock().unwrap().push(m);
+        return true;
+    }
     let ok = make(cpu, &m);
     if ok {
         MADE.lock().unwrap().push(m);
