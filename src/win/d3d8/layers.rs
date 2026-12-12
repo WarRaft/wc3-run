@@ -81,12 +81,14 @@ impl Cam {
 
 static CAM: Mutex<Cam> = Mutex::new(Cam::new());
 
-/// What's picked: a frame's draws, or a draw no frame is known of (its
-/// number).
+/// What's picked: a frame's draws (clicked), a frame's and its
+/// children's (selected in the editor), or a draw no frame is known of
+/// (its number).
 #[derive(Clone, Copy, PartialEq)]
 enum Picked {
     None,
     Frame(u32),
+    Tree(u32),
     Draw(usize),
 }
 static SIZE: Mutex<Option<(u32, u32)>> = Mutex::new(None);
@@ -357,8 +359,21 @@ impl View {
                 Some(i) => Picked::Draw(i),
                 None => Picked::None,
             };
+            crate::game::inspector::picked(match self.picked {
+                Picked::Frame(f) => f,
+                _ => 0,
+            });
             self.say();
         }
+        // Selected in the editor.
+        if let Some(f) = crate::game::inspector::selected() {
+            self.picked = if f == 0 { Picked::None } else { Picked::Tree(f) };
+            self.say();
+        }
+        let under = match self.picked {
+            Picked::Tree(f) => crate::game::inspector::subtree(f),
+            _ => Default::default(),
+        };
         // Seen from behind: the last layer first.
         if eye[2] < mid_z {
             draws.reverse();
@@ -367,6 +382,7 @@ impl View {
             .iter()
             .map(|d| match self.picked {
                 Picked::Frame(f) => d.4 == f,
+                Picked::Tree(_) => under.contains(&d.4),
                 Picked::Draw(i) => d.5 == i,
                 Picked::None => false,
             })
@@ -518,7 +534,12 @@ impl View {
             Picked::None => "Layers".to_string(),
             Picked::Frame(f) => {
                 let n = draws(&|d| d.frame == f);
-                format!("{}: {n} draws", crate::game::drawers::describe(f))
+                format!("{}: {n} draws", crate::game::inspector::describe(f))
+            }
+            Picked::Tree(f) => {
+                let under = crate::game::inspector::subtree(f);
+                let n = draws(&|d| under.contains(&d.frame));
+                format!("{}: {n} draws, its children's with its", crate::game::inspector::describe(f))
             }
             Picked::Draw(i) => format!("draw {i}: its frame not known"),
         };

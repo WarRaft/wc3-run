@@ -99,6 +99,9 @@ pub fn current() -> u32 {
 }
 
 fn rd(at: u32) -> u32 {
+    if at < 0x1_0000 || !mem::readable(at, 4) {
+        return 0;
+    }
     unsafe { mem::read_u32(at) }
 }
 
@@ -200,47 +203,3 @@ pub fn names() -> HashMap<u32, Named> {
     out
 }
 
-/// A frame's (CFrame's) children: its list at +0x1C (a node's +0xC the
-/// child, +8 the next), as its Render goes through them.
-fn children(frame: u32) -> Vec<u32> {
-    let mut out = Vec::new();
-    let mut node = rd(frame + 0x1C);
-    while (node as i32) > 0 && out.len() < 10_000 {
-        out.push(rd(node + 0xC));
-        node = rd(node + 8);
-    }
-    out
-}
-
-/// What a frame is called: its name, or its nearest named ancestor's and
-/// the way down from there (each child's place among its parent's, from
-/// 0); a simple frame with no name, its address.
-pub fn describe(frame: u32) -> String {
-    let names = names();
-    if let Some(n) = names.get(&frame) {
-        return format!("{} (context {}, {})", n.name, n.context, if n.simple { "simple" } else { "frame" });
-    }
-    // Down from the named frames (not the simple ones: their children
-    // aren't known yet).
-    let mut parent: HashMap<u32, (u32, usize)> = HashMap::new();
-    let mut todo: Vec<u32> = names.iter().filter(|(_, n)| !n.simple).map(|(&f, _)| f).collect();
-    while let Some(f) = todo.pop() {
-        for (i, c) in children(f).into_iter().enumerate() {
-            if c != 0 && !parent.contains_key(&c) && !names.contains_key(&c) {
-                parent.insert(c, (f, i));
-                todo.push(c);
-            }
-        }
-    }
-    let mut way = Vec::new();
-    let mut at = frame;
-    while let Some(&(p, i)) = parent.get(&at) {
-        way.push(i);
-        at = p;
-        if let Some(n) = names.get(&at) {
-            let path: Vec<String> = way.iter().rev().map(|i| format!("#{i}")).collect();
-            return format!("{} > {} (context {}, frame, {frame:#x})", n.name, path.join(" > "), n.context);
-        }
-    }
-    format!("a frame with no name ({frame:#x})")
-}

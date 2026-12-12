@@ -2212,8 +2212,22 @@ window's title and the log, from the game's tables of named frames (what
 `BlzGetFrameByName` finds); one with no name by its nearest named
 ancestor and the way down (`SinglePlayerButton > #0`). Tests pick with
 `WC3RUN_LAYERS_PICK=x,y` (the window's pixels) at `WC3RUN_SHOT`'s frame,
-the frames drawn logged. Not yet: the simple frames' children (a simple
-frame with no name is its address), a frame's type, the tree.
+the frames drawn logged.
+
+The frame tree (`src/game/inspector.rs`): every frame the game has, a
+parent before its children: the named ones, each CFrame's parent (+0x20)
+up to the top and children (+0x1C) down, each CSimpleTop's frames
+(+0x194, by stratum) and a simple frame's parent (+0x6C); each one's
+class by its RTTI (`CGlueTextButtonWar3`), rectangle (its CLayoutFrame's
++0x44..+0x50: bottom, left, top, right, in 0.8 × 0.6) and whether it's
+shown. A frame with no name is said as its nearest named ancestor's way
+down. `WC3RUN_INSPECT=<port>` gives it to the editor (VS Code's "WC3
+Frames", listening on 127.0.0.1 at that port, as `WC3RUN_DEBUG`): the
+tree when it changed (looked at twice a second), a frame clicked in the
+layers view; from the editor, a frame selected, lit in the layers view
+with its children's draws. The main menu: 86 frames; a melee game's
+start: 98 (those made so far). Not yet: a frame's points, texture and
+text, the frames made in the game later (dialogs) as they come.
 
 ### Next
 

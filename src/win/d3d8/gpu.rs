@@ -3494,6 +3494,7 @@ pub fn present() {
             }
         }
     }
+    crate::game::inspector::presented();
     if let Some(v) = g.layers.as_mut() {
         // A shot of the game's: the layers' beside it (`-layers.bmp`).
         let layers_shot = shot.as_ref().map(|p| p.with_extension("").with_added_extension("layers.bmp"));

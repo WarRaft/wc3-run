@@ -1,0 +1,323 @@
+//! The UI's frames as a tree, for the editor (`WC3RUN_INSPECT=<port>`:
+//! the editor's, listening on 127.0.0.1 at that port; one JSON object a
+//! line each way, as `src/jass/debug.rs`) and the layers view.
+//!
+//! To the editor: `{"event": "tree", "frames": [{"id", "parent", "name",
+//! "context", "class", "simple", "visible", "rect": [left, bottom,
+//! right, top]}]}` (every frame known, a parent before its children, in
+//! their order; sent again when it changed, looked at twice a second),
+//! `{"event": "picked", "id"}` (a click in the layers view; 0: nothing).
+//! From it: `{"cmd": "select", "id"}` (lit in the layers view, its
+//! children's draws with it; 0: nothing).
+//!
+//! From Game.dll 1.26a's memory:
+//!
+//! - **The frames**: the named ones (the tables `BlzGetFrameByName`
+//!   looks in, `drawers::names`); a CFrame's parent at its +0x20 (from
+//!   there to the top), its children at its +0x1C (a node's +0xC the
+//!   child, +8 the next: from each top down); a simple frame's parent at
+//!   its +0x6C, its CSimpleTop at +0x68 and the top's lists of the frames
+//!   it draws (+0x194 + stratum * 0xC, 10 strata: a node's +8 the frame,
+//!   +4 the next).
+//! - **A frame's class** by its RTTI (`.?AVCBackdropFrame@@`).
+//! - **Where it is**: its CLayoutFrame (a CFrame's at its +0xB4, a simple
+//!   frame is one) +0x44 the bottom, +0x48 the left, +0x4C the top, +0x50
+//!   the right, in the screen's units (0.8 by 0.6).
+//! - **Shown**: a CFrame's +0xB0 bit 0 clear (CLayer's Show clears it), a
+//!   simple frame's +0x94 not 0.
+
+use std::collections::{HashMap, HashSet};
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpStream;
+use std::sync::mpsc::{Sender, channel};
+use std::sync::{Mutex, OnceLock};
+
+use crate::mem;
+
+fn rd(at: u32) -> u32 {
+    if at < 0x1_0000 || !mem::readable(at, 4) {
+        return 0;
+    }
+    unsafe { mem::read_u32(at) }
+}
+
+fn real(at: u32) -> f32 {
+    f32::from_bits(rd(at))
+}
+
+/// One frame.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Node {
+    pub id: u32,
+    /// 0: a top.
+    pub parent: u32,
+    pub name: Option<String>,
+    pub context: u32,
+    pub class: String,
+    pub simple: bool,
+    pub visible: bool,
+    /// Left, bottom, right, top.
+    pub rect: [f32; 4],
+}
+
+/// An object's class, by its RTTI (the vtable's -4: the complete object
+/// locator, its +0xC the type descriptor, the name at its +8:
+/// `.?AVCFrame@@`).
+pub fn class(obj: u32) -> String {
+    let vt = rd(obj);
+    let td = rd(rd(vt.wrapping_sub(4)) + 0xC);
+    if vt < 0x1_0000 || td < 0x1_0000 || !mem::readable(td + 8, 4) {
+        return String::new();
+    }
+    let s = unsafe { mem::read_cstr(td + 8) };
+    s.strip_prefix(".?AV").and_then(|s| s.strip_suffix("@@")).map(str::to_string).unwrap_or_default()
+}
+
+/// A CFrame's children, in their order.
+fn children(frame: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    let mut node = rd(frame + 0x1C);
+    while (node as i32) > 0 && out.len() < 10_000 {
+        let c = rd(node + 0xC);
+        if c != 0 {
+            out.push(c);
+        }
+        node = rd(node + 8);
+    }
+    out
+}
+
+/// A CSimpleTop's frames (its strata's lists).
+fn drawn_by(top: u32) -> Vec<u32> {
+    let mut out = Vec::new();
+    for s in 0..10 {
+        let list = top + 0x194 + s * 0xC;
+        let mut node = rd(list + 8);
+        while (node as i32) > 0 && out.len() < 100_000 {
+            let f = rd(node + 8);
+            if f != 0 {
+                out.push(f);
+            }
+            node = rd(node + 4);
+        }
+    }
+    out
+}
+
+fn parent(f: u32, simple: bool) -> u32 {
+    rd(f + if simple { 0x6C } else { 0x20 })
+}
+
+/// Every frame known now, a parent before its children.
+pub fn tree() -> Vec<Node> {
+    let names = super::drawers::names();
+    // Each frame and whether it's simple.
+    let mut simple: HashMap<u32, bool> = names.iter().map(|(&f, n)| (f, n.simple)).collect();
+    let tops: HashSet<u32> = names.iter().filter(|(_, n)| n.simple).map(|(&f, _)| rd(f + 0x68)).filter(|&t| t != 0).collect();
+    for t in tops {
+        for f in drawn_by(t) {
+            simple.entry(f).or_insert(true);
+        }
+    }
+    // Not a frame (gone, or not made yet): no class.
+    simple.retain(|&f, _| !class(f).is_empty());
+    // Up to the tops.
+    let mut todo: Vec<u32> = simple.keys().copied().collect();
+    while let Some(f) = todo.pop() {
+        let s = simple[&f];
+        let p = parent(f, s);
+        if p != 0 && !simple.contains_key(&p) && !class(p).is_empty() {
+            simple.insert(p, s);
+            todo.push(p);
+        }
+    }
+    // A CFrame's children down from each.
+    let mut todo: Vec<u32> = simple.iter().filter(|(_, s)| !**s).map(|(&f, _)| f).collect();
+    let mut kids: HashMap<u32, Vec<u32>> = HashMap::new();
+    while let Some(f) = todo.pop() {
+        let c = children(f);
+        for &k in &c {
+            if !simple.contains_key(&k) {
+                simple.insert(k, false);
+                todo.push(k);
+            }
+        }
+        kids.insert(f, c);
+    }
+    // A simple frame's children: those whose parent it is.
+    let mut all: Vec<u32> = simple.keys().copied().collect();
+    all.sort();
+    for &f in &all {
+        if simple[&f] {
+            let p = parent(f, true);
+            if simple.get(&p) == Some(&true) {
+                kids.entry(p).or_default().push(f);
+            }
+        }
+    }
+    let node = |f: u32| {
+        let s = simple[&f];
+        let l = if s { f } else { f + 0xB4 };
+        let p = parent(f, s);
+        let n = names.get(&f);
+        Node {
+            id: f,
+            parent: if simple.get(&p) == Some(&s) { p } else { 0 },
+            name: n.map(|n| n.name.clone()),
+            context: n.map_or(0, |n| n.context),
+            class: class(f),
+            simple: s,
+            visible: if s { rd(f + 0x94) != 0 } else { rd(f + 0xB0) & 1 == 0 },
+            rect: [real(l + 0x48), real(l + 0x44), real(l + 0x50), real(l + 0x4C)],
+        }
+    };
+    // From the tops down, children in their order (a CFrame's as its
+    // list; the others' by address).
+    let mut out = Vec::with_capacity(all.len());
+    let mut seen = HashSet::new();
+    let mut stack: Vec<u32> = all.iter().rev().copied().filter(|&f| node(f).parent == 0).collect();
+    while let Some(f) = stack.pop() {
+        if !seen.insert(f) {
+            continue;
+        }
+        let n = node(f);
+        out.push(n);
+        if let Some(c) = kids.get(&f) {
+            stack.extend(c.iter().rev().copied().filter(|k| simple.get(k) == Some(&simple[&f])));
+        }
+    }
+    out
+}
+
+/// The frame tree last sent (or made), for the layers view.
+static LAST: Mutex<Vec<Node>> = Mutex::new(Vec::new());
+
+/// A frame and what's under it.
+pub fn subtree(f: u32) -> HashSet<u32> {
+    let last = LAST.lock().unwrap();
+    let mut out = HashSet::from([f]);
+    // A parent's before its children.
+    for n in last.iter() {
+        if out.contains(&n.parent) {
+            out.insert(n.id);
+        }
+    }
+    out
+}
+
+/// What a frame is called: its name and class, or its nearest named
+/// ancestor's name and the way down from there (each child's place among
+/// its parent's, from 0) and its class.
+pub fn describe(frame: u32) -> String {
+    let nodes = tree();
+    let by: HashMap<u32, &Node> = nodes.iter().map(|n| (n.id, n)).collect();
+    let Some(n) = by.get(&frame) else { return format!("{} ({frame:#x})", class(frame)) };
+    let kind = if n.simple { "simple" } else { "frame" };
+    if let Some(name) = &n.name {
+        return format!("{name} ({}, context {}, {kind}, {frame:#x})", n.class, n.context);
+    }
+    let mut way = Vec::new();
+    let mut at = n;
+    while let Some(p) = by.get(&at.parent) {
+        let i = nodes.iter().filter(|x| x.parent == p.id).position(|x| x.id == at.id).unwrap_or(0);
+        way.push(format!("#{i}"));
+        at = p;
+        if let Some(name) = &p.name {
+            way.reverse();
+            return format!("{name} > {} ({}, {kind}, {frame:#x})", way.join(" > "), n.class);
+        }
+    }
+    format!("a {} with no name ({kind}, {frame:#x})", n.class)
+}
+
+/// The editor: lines to it, and what it asked for.
+struct Editor {
+    out: Sender<String>,
+    selected: Mutex<Option<u32>>,
+}
+
+static EDITOR: OnceLock<Option<Editor>> = OnceLock::new();
+
+fn editor() -> Option<&'static Editor> {
+    EDITOR
+        .get_or_init(|| {
+            let port: u16 = std::env::var("WC3RUN_INSPECT").ok()?.parse().ok()?;
+            let stream = match TcpStream::connect(("127.0.0.1", port)) {
+                Ok(s) => s,
+                Err(e) => {
+                    log::error!("inspect: 127.0.0.1:{port}: {e}");
+                    return None;
+                }
+            };
+            let read = stream.try_clone().ok()?;
+            let (tx, rx) = channel::<String>();
+            // Written by a thread of its own: the game never waits on it.
+            std::thread::spawn(move || {
+                let mut w = stream;
+                for line in rx {
+                    if w.write_all(line.as_bytes()).and_then(|_| w.write_all(b"\n")).is_err() {
+                        return;
+                    }
+                }
+            });
+            std::thread::spawn(move || {
+                for line in BufReader::new(read).lines() {
+                    let Ok(line) = line else { return };
+                    let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
+                    if v["cmd"] == "select"
+                        && let Some(e) = EDITOR.get().and_then(|e| e.as_ref())
+                    {
+                        *e.selected.lock().unwrap() = Some(v["id"].as_u64().unwrap_or(0) as u32);
+                    }
+                }
+            });
+            log::info!("inspect: the editor's at 127.0.0.1:{port}");
+            Some(Editor { out: tx, selected: Mutex::new(None) })
+        })
+        .as_ref()
+}
+
+pub fn on() -> bool {
+    std::env::var_os("WC3RUN_INSPECT").is_some()
+}
+
+/// Each frame presented (the game's thread): the tree looked at twice a
+/// second (by the frame's time: 30 frames), sent when it changed.
+pub fn presented() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static N: AtomicU64 = AtomicU64::new(0);
+    if !on() && !super::super::win::d3d8::layers::on() {
+        return;
+    }
+    if N.fetch_add(1, Ordering::Relaxed) % 30 != 0 {
+        return;
+    }
+    let nodes = tree();
+    let mut last = LAST.lock().unwrap();
+    if *last == nodes {
+        return;
+    }
+    if let Some(e) = editor() {
+        let frames: Vec<serde_json::Value> = nodes
+            .iter()
+            .map(|n| {
+                let r = n.rect.map(|v| (v as f64 * 10000.0).round() / 10000.0);
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r})
+            })
+            .collect();
+        let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());
+    }
+    *last = nodes;
+}
+
+/// A click in the layers view, told to the editor.
+pub fn picked(id: u32) {
+    if let Some(e) = on().then(editor).flatten() {
+        let _ = e.out.send(serde_json::json!({"event": "picked", "id": id}).to_string());
+    }
+}
+
+/// What the editor selected since asked last.
+pub fn selected() -> Option<u32> {
+    on().then(editor).flatten().and_then(|e| e.selected.lock().unwrap().take())
+}

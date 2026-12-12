@@ -11,6 +11,7 @@
 pub mod features;
 pub mod frames;
 pub mod drawers;
+pub mod inspector;
 pub mod jvm;
 pub mod loading;
 mod fields;
