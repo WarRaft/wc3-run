@@ -493,10 +493,22 @@ impl View {
         if eye[2] < 0.0 {
             draws.reverse();
         }
-        // The handles over everything, just above the frame's layer.
+        // The selected frame's outline and its corners' handles over
+        // everything, just above the frame's layer.
         if let Some((_, layer, corners)) = &handles {
             let first = verts.len() as u32;
             let half = gh * 0.008;
+            // The outline: a band along each edge, inside the rectangle.
+            let (l, t, r, b) = (corners[0].1, corners[0].2, corners[3].1, corners[3].2);
+            let w = (gh * 0.0025).min((r - l) / 4.0).min((b - t) / 4.0);
+            let band = |x0: f32, y0: f32, x1: f32, y1: f32| {
+                let q = |x: f32, y: f32| V { p: [x, y, layer + 0.5], uv: [0.0, 0.0], c: 0xFF33_CCFF };
+                [q(x0, y0), q(x1, y0), q(x0, y1), q(x1, y0), q(x1, y1), q(x0, y1)]
+            };
+            verts.extend(band(l, t, r, t + w));
+            verts.extend(band(l, b - w, r, b));
+            verts.extend(band(l, t + w, l + w, b - w));
+            verts.extend(band(r - w, t + w, r, b - w));
             for &(_, px, py) in corners {
                 let q = |dx: f32, dy: f32| V { p: [px + dx * half, py + dy * half, layer + 0.5], uv: [0.0, 0.0], c: 0xFF33_CCFF };
                 verts.extend([q(-1.0, -1.0), q(1.0, -1.0), q(-1.0, 1.0), q(1.0, -1.0), q(1.0, 1.0), q(-1.0, 1.0)]);
