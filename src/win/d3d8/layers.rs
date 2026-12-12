@@ -71,11 +71,18 @@ struct Cam {
     down: Option<(f64, f64)>,
     /// A click to pick at, at the next present.
     pick: Option<(f64, f64)>,
+    /// The left button gone down there: a frame under it dragged, else
+    /// the view turned (seen at the next present).
+    press: Option<(f64, f64)>,
+    /// A frame dragged: it, where the drag began, its layer's depth.
+    moving: Option<(u32, (f64, f64), f32)>,
+    /// The dragged frame let go (its last place made at the next present).
+    release: bool,
 }
 
 impl Cam {
     const fn new() -> Cam {
-        Cam { yaw: -0.7, pitch: -0.3, dist: 4.2, spacing: 0.012, frozen: false, drag: None, at: (0.0, 0.0), down: None, pick: None }
+        Cam { yaw: -0.7, pitch: -0.3, dist: 4.2, spacing: 0.012, frozen: false, drag: None, at: (0.0, 0.0), down: None, pick: None, press: None, moving: None, release: false }
     }
 }
 
@@ -107,13 +114,22 @@ pub fn mouse_moved(x: f64, y: f64) {
 pub fn mouse_button(left: bool, down: bool) {
     let mut c = CAM.lock().unwrap();
     if left {
-        c.drag = down.then_some(c.at);
+        c.drag = None;
         if down {
             c.down = Some(c.at);
-        } else if let Some((x, y)) = c.down.take()
-            && (x - c.at.0).abs() + (y - c.at.1).abs() < 5.0
-        {
-            c.pick = Some(c.at);
+            c.press = Some(c.at);
+        } else {
+            c.press = None;
+            let click = c.down.take().is_some_and(|(x, y)| (x - c.at.0).abs() + (y - c.at.1).abs() < 5.0);
+            if click {
+                // A click: picked, a drag of no move given up.
+                c.pick = Some(c.at);
+                if c.moving.take().is_some() {
+                    crate::game::inspector::drag_cancel();
+                }
+            } else if c.moving.is_some() {
+                c.release = true;
+            }
         }
     }
 }
@@ -346,6 +362,72 @@ impl View {
         // `WC3RUN_LAYERS_PICK=x,y` in the window's pixels: tests).
         let scripted = shot.and_then(|_| std::env::var("WC3RUN_LAYERS_PICK").ok()).and_then(|v| v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))));
         let click = scripted.or_else(|| CAM.lock().unwrap().pick.take());
+        // The left button down: on a frame with points, a drag of it (in
+        // its layer's plane), else the view turned.
+        // (Tests: `WC3RUN_LAYERS_DRAG=x0,y0,x1,y1`, the window's pixels,
+        // a drag from one to the other at `WC3RUN_SHOT`'s frame.)
+        let scripted_drag = shot.and_then(|_| std::env::var("WC3RUN_LAYERS_DRAG").ok()).and_then(|v| {
+            let n: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
+            (n.len() == 4).then(|| ((n[0], n[1]), (n[2], n[3])))
+        });
+        if let Some((from, to)) = scripted_drag {
+            let mut c = CAM.lock().unwrap();
+            c.down = Some(from);
+            c.press = Some(from);
+            c.at = to;
+            c.release = true;
+        }
+        let press = CAM.lock().unwrap().press.take();
+        if let Some((x, y)) = press {
+            let hit = pick(&verts, &draws, &vp, [gw, gh, spacing], (w_, h_), (x as f32, y as f32));
+            let frame = hit.map(|i| (self.shown.draws[i].frame, self.shown.verts[self.shown.draws[i].first as usize].p[2]));
+            let mut c = CAM.lock().unwrap();
+            match frame {
+                Some((f, z)) if f != 0 && c.down.is_some() && crate::game::inspector::drag_start(f) => {
+                    c.moving = Some((f, (x, y), z * spacing));
+                    drop(c);
+                    self.picked = Picked::Frame(f);
+                    crate::game::inspector::picked(f);
+                    self.say();
+                }
+                _ => {
+                    if c.down.is_some() && scripted_drag.is_none() {
+                        c.drag = Some(c.at);
+                    }
+                    c.release = false;
+                }
+            }
+        }
+        // A frame dragged: the pointer's move in its plane, in the game's
+        // 0.8 × 0.6 (the plane: 2 high, its width the game's aspect).
+        let (moving, at, release) = {
+            let c = CAM.lock().unwrap();
+            (c.moving, c.at, c.release)
+        };
+        if let Some((_, start, z)) = moving
+            && let Some(inv) = invert(&vp)
+        {
+            let on_plane = |(px, py): (f64, f64)| -> Option<[f32; 2]> {
+                let (nx, ny) = (px as f32 / w_ * 2.0 - 1.0, 1.0 - py as f32 / h_ * 2.0);
+                let p = |d: f32| -> [f32; 3] {
+                    let v = [nx, ny, d, 1.0];
+                    let c: [f32; 4] = std::array::from_fn(|j| (0..4).map(|k| v[k] * inv[4 * k + j]).sum());
+                    [c[0] / c[3], c[1] / c[3], c[2] / c[3]]
+                };
+                let (a, b) = (p(0.0), p(1.0));
+                let t = (z - a[2]) / (b[2] - a[2]);
+                t.is_finite().then(|| [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])])
+            };
+            if let (Some(s), Some(e)) = (on_plane(start), on_plane(at)) {
+                crate::game::inspector::drag_to((e[0] - s[0]) * gh * 0.4 / gw, (e[1] - s[1]) * 0.3, release);
+            }
+            if release {
+                let mut c = CAM.lock().unwrap();
+                c.moving = None;
+                c.release = false;
+                c.down = None;
+            }
+        }
         if shot.is_some() {
             let known = self.shown.draws.iter().filter(|d| d.frame != 0).count();
             let mut frames: Vec<u32> = self.shown.draws.iter().map(|d| d.frame).filter(|&f| f != 0).collect();
@@ -575,6 +657,29 @@ fn look_at(eye: [f32; 3], at: [f32; 3]) -> [f32; 16] {
     let x = norm(cross([0.0, 1.0, 0.0], z));
     let y = cross(z, x);
     [x[0], y[0], z[0], 0.0, x[1], y[1], z[1], 0.0, x[2], y[2], z[2], 0.0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1.0]
+}
+
+/// A 4 × 4 matrix's inverse (Gauss-Jordan), if it has one.
+fn invert(m: &[f32; 16]) -> Option<[f32; 16]> {
+    let mut a: [[f64; 8]; 4] = std::array::from_fn(|i| std::array::from_fn(|j| if j < 4 { m[4 * i + j] as f64 } else if j - 4 == i { 1.0 } else { 0.0 }));
+    for col in 0..4 {
+        let p = (col..4).max_by(|&x, &y| a[x][col].abs().total_cmp(&a[y][col].abs()))?;
+        if a[p][col].abs() < 1e-12 {
+            return None;
+        }
+        a.swap(col, p);
+        let d = a[col][col];
+        a[col].iter_mut().for_each(|v| *v /= d);
+        for i in 0..4 {
+            if i != col {
+                let f = a[i][col];
+                for j in 0..8 {
+                    a[i][j] -= f * a[col][j];
+                }
+            }
+        }
+    }
+    Some(std::array::from_fn(|k| a[k / 4][4 + k % 4] as f32))
 }
 
 /// A perspective (right handed, depth 0 to 1), row vectors.

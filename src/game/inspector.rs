@@ -11,6 +11,9 @@
 //! children, a parent before its children, in
 //! their order; sent again when it changed, looked at twice a second),
 //! `{"event": "picked", "id"}` (a click in the layers view; 0: nothing).
+//! `{"event": "dragged", "id", "points", "was"}`: a frame dragged in the
+//! layers view and let go (each of its points moved as much; `was` its
+//! points before).
 //! From it: `{"cmd": "select", "id"}` (lit in the layers view, its
 //! children's draws with it; 0: nothing), `{"cmd": "set", "seq", "id",
 //! "points"?: [as the tree's], "size"?: [width, height], "visible"?,
@@ -626,9 +629,66 @@ pub fn frame(cpu: &mut dyn Cpu) {
         if let Err(err) = &r {
             log::warn!("inspect: {err}");
         }
-        let _ = e.out.send(serde_json::json!({"event": "applied", "seq": v["seq"], "error": r.err()}).to_string());
+        // A drag in the layers view: said once, when it's let go.
+        match v.get("drag").and_then(serde_json::Value::as_bool) {
+            Some(false) => {}
+            Some(true) if r.is_ok() => {
+                let _ = e.out.send(serde_json::json!({"event": "dragged", "id": v["id"], "points": v["points"], "was": v["was"]}).to_string());
+            }
+            _ => {
+                let _ = e.out.send(serde_json::json!({"event": "applied", "seq": v["seq"], "error": r.err()}).to_string());
+            }
+        }
     }
     *AGAIN.lock().unwrap() = 2;
+}
+
+/// A frame being dragged in the layers view: its points as they were.
+static DRAG: Mutex<Option<(u32, Vec<Point>)>> = Mutex::new(None);
+
+/// A drag of `id` begun in the layers view (with the editor there, the
+/// frame known and with points to move): whether it can be.
+pub fn drag_start(id: u32) -> bool {
+    if !on() || editor().is_none() {
+        return false;
+    }
+    let last = LAST.lock().unwrap();
+    let Some(n) = last.iter().find(|n| n.id == id && !n.points.is_empty()) else { return false };
+    *DRAG.lock().unwrap() = Some((id, n.points.clone()));
+    true
+}
+
+/// The dragged frame moved by (dx, dy) in the screen's 0.8 × 0.6 from
+/// where it was: each of its points moved as much (what it's set to
+/// kept), made at the next present; `done`: let go, the editor told
+/// (`{"event": "dragged", "id", "points", "was"}`: the points before).
+pub fn drag_to(dx: f32, dy: f32, done: bool) {
+    let Some(e) = editor() else { return };
+    let mut drag = DRAG.lock().unwrap();
+    let Some((id, start)) = drag.as_ref() else { return };
+    let r5 = |v: f32| (v as f64 * 100000.0).round() / 100000.0;
+    let moved = |dx: f32, dy: f32| -> Vec<serde_json::Value> {
+        start
+            .iter()
+            .map(|p| match p.to {
+                Some((to, at)) => serde_json::json!({"point": POINTS[p.point as usize], "to": to, "toPoint": POINTS.get(at as usize).copied().unwrap_or("CENTER"), "x": r5(p.x + dx), "y": r5(p.y + dy)}),
+                None => serde_json::json!({"point": POINTS[p.point as usize], "x": r5(p.x + dx), "y": r5(p.y + dy)}),
+            })
+            .collect()
+    };
+    let (points, was) = (moved(dx, dy), moved(0.0, 0.0));
+    let mut edits = e.edits.lock().unwrap();
+    // Only the last place of a drag not made yet.
+    edits.retain(|v| v.get("drag") != Some(&serde_json::Value::Bool(false)));
+    edits.push(serde_json::json!({"id": id, "points": points, "drag": done, "was": was}));
+    if done {
+        *drag = None;
+    }
+}
+
+/// A drag given up (no move): nothing changed.
+pub fn drag_cancel() {
+    *DRAG.lock().unwrap() = None;
 }
 
 /// The frame tree last sent (or made), for the layers view.

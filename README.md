@@ -2195,7 +2195,13 @@ on the GPU, its blending the game's; under them the world as it was
 before the first (the back buffer copied there). The game's window is
 drawn as before. The camera turns round the world's picture's middle
 (the base, fixed: the layers stacked over it, however many there are,
-don't move it). Drag turns it, the wheel comes nearer, `[` `]` the
+don't move it). Drag on a frame (the editor there, `WC3RUN_INSPECT`,
+the frame with points) moves it in its layer's plane, the point under
+the pointer staying under it: each of its points moved as much (what
+it's set to kept), made at each present, the editor told when it's let
+go (`dragged`, its points before and after; tests:
+`WC3RUN_LAYERS_DRAG=x0,y0,x1,y1` at `WC3RUN_SHOT`'s frame); drag
+elsewhere turns it, the wheel comes nearer, `[` `]` the
 layers' spacing, R as it was, F frozen (the last frame stays while the
 game goes on). Its window taking the focus doesn't put the game in the
 background. With `WC3RUN_SHOT` its picture is written beside the game's
