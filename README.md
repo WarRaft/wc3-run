@@ -1828,6 +1828,22 @@ trimmed, `[` without `]` no header, a key's first character never its `=`,
 names in any case, a repeated key's fields added (the first wins), an
 empty value no setting.
 
+**The game's reading of FDF** (`wc3-run fdf <game> <file.toc> [frame
+...]`): Game.dll alone, its archives opened (`WC3RUN_FDF_MPQ=<mpq>` over
+them: test files), the glue's 7 frame types registered as the engine's
+start does (+0x5d84b0, the table at +0x875bf0), then the toc read as the
+engine reads FrameDef.toc (+0x5c8510: its tables of strings +0xacd214,
++0xacd23c and of frames +0xacd264 emptied, +0x5d8de0 reading the toc and
+each file), with a status of ours (its vtable's +0xC the log the game
+writes to `FramedefErrors.log`); each frame named then looked up
+(+0x5c7920, `thiscall` on +0xacd264). The game's FrameDef.toc loads with
+no error. What it does (the UI project's README has the rest): keywords
+in their case only (a file starting `frame` gives nothing and says
+nothing), frame types in any case; an error stops the rest of its file
+(the frame it was in kept); `INHERITS` only of a frame above; only a
+toc's files' top-level frames in the table (an `IncludeFile`'s and
+children aren't).
+
 **The game reads its tables with ours** (`src/game/tables.rs`,
 `Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's): the
 parser at +0x4d23e0 replaced (it takes the text's length in EAX:

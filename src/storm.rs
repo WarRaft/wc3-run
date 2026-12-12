@@ -55,9 +55,15 @@ impl Storm {
     }
 
     pub fn open(&self, cpu: &mut dyn Cpu, path: &Path) -> Result<Archive, String> {
+        self.open_at(cpu, path, 0)
+    }
+
+    /// [`Storm::open`] at a priority (a higher one's files first, as the
+    /// game opens its patch over its archives).
+    pub fn open_at(&self, cpu: &mut dyn Cpu, path: &Path, priority: u32) -> Result<Archive, String> {
         let name = win::new_cstr(&win::fs::guest(path));
         let out = heap::alloc(4);
-        let ok = cpu.call(self.f(OPEN_ARCHIVE), &[name, 0, 0, out]);
+        let ok = cpu.call(self.f(OPEN_ARCHIVE), &[name, priority, 0, out]);
         let h = unsafe { mem::read_u32(out) };
         heap::free(name);
         heap::free(out);

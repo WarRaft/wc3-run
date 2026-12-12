@@ -19,12 +19,13 @@ fn main() {
         }
         Some("dis") if args.len() == 2 => dis(Path::new(&args[1])),
         Some("ini") if args.len() >= 3 => ini(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
+        Some("fdf") if args.len() >= 3 => fdf(Path::new(&args[1]), &args[2], &args[3..]),
         Some("contract") if args.len() == 2 => contract(Path::new(&args[1]), false),
         Some("contract") if args.len() == 3 && args[2] == "all" => contract(Path::new(&args[1]), true),
         Some("inventory") if args.len() == 2 || args.len() == 3 => inventory(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "inventory" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "inventory" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" && exe != "fdf" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <War3.exe> [the game's arguments]
@@ -34,6 +35,7 @@ fn main() {
        wc3-run map-script <map.w3x> <text> <instead> <out.w3x> [all]   (a copy, its war3map.j's text replaced: once, or everywhere)
        wc3-run contract <game.dll>   (what each replaced function promises beyond its arguments: hidden entries, exits, registers its callers read)
        wc3-run ini <the game's folder> <file.txt> [<section>:<key>...]   (the file read by Game.dll's own parser of .txt tables: each key's values as the game gets them)
+       wc3-run fdf <the game's folder> <file.toc> [<frame>...]   (the .toc and its .fdf files read by Game.dll's own loader: what it says, and each frame named whether it has it)
        wc3-run inventory <functions.tsv> [<folder>]   (Game.dll's functions marked: Ghidra's listing by tools/ghidra/inventory.sh, WC3RUN_GAME_DLL the DLL; default ./inventory/game.dll)
        wc3-run symbols <game.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
@@ -98,6 +100,106 @@ fn ini(game: &Path, file: &Path, queries: &[String]) -> Result<(), String> {
             values.push(String::from_utf8_lossy(unsafe { mem::slice(v, n) }).into_owned());
         }
         println!("{q}\t{}", if values.is_empty() { "-".to_string() } else { format!("{values:?}") });
+    }
+    Ok(())
+}
+
+/// A `.toc` (the game's path in its archives, WC3RUN_FDF_MPQ's over them)
+/// read by Game.dll's own loader as the engine's start reads FrameDef.toc
+/// (the glue's frame types registered first, then +0x5c8510: its tables of strings, +0xacd214 and +0xacd23c, and of
+/// frames, +0xacd264, emptied, then +0x5d8de0 reads the toc and each
+/// file's strings and frames into them), with a status of ours: what it
+/// says printed, as the game writes it to `FramedefErrors.log`. Then each
+/// name in `frames` looked up among the frames it has (+0x5c7920 on the
+/// table).
+fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
+    use wc3_run::{hook, mem};
+    wc3_run::crash::install();
+    let mut cpu = cpu::new().map_err(|e| e.to_string())?;
+    win::thread::main_thread(&mut cpu).map_err(|e| e.to_string())?;
+    win::fs::set_game(game);
+    loader::add_dir(game);
+    let base = loader::load(&mut cpu, "game.dll", true)?.ok_or_else(|| format!("no game.dll in {}", game.display()))?;
+    let at = |rva: u32| base + rva;
+    let guest = |b: &[u8]| {
+        let a = win::heap::alloc(b.len() as u32 + 1);
+        unsafe {
+            mem::write(a, b);
+            mem::write(a + b.len() as u32, &[0]);
+        }
+        a
+    };
+    // The game's archives as it opens them (its patch over them), and
+    // WC3RUN_FDF_MPQ's over all (test files).
+    let storm = Storm::load(&mut cpu, game)?;
+    let mut archives = Vec::new();
+    for (i, n) in ["War3.mpq", "War3x.mpq", "War3xLocal.mpq", "War3Patch.mpq"].iter().enumerate() {
+        if game.join(n).exists() {
+            archives.push(storm.open_at(&mut cpu, &game.join(n), 10 + i as u32)?);
+        }
+    }
+    if let Some(m) = std::env::var_os("WC3RUN_FDF_MPQ") {
+        archives.push(storm.open_at(&mut cpu, Path::new(&m), 100)?);
+    }
+    // The status: its vtable's +0xC the log (this, level, format, ...);
+    // any other slot said when called.
+    let vtable = win::heap::alloc(16 * 4);
+    for slot in 0..16u32 {
+        let h: cpu::Handler = if slot == 3 {
+            std::sync::Arc::new(|c: &mut cpu::Call| {
+                let format = unsafe { mem::read_cstr(c.arg(2)) };
+                let mut out = String::new();
+                let (mut next, mut chars) = (3u32, format.chars().peekable());
+                while let Some(ch) = chars.next() {
+                    if ch != '%' {
+                        out.push(ch);
+                        continue;
+                    }
+                    let mut spec = String::new();
+                    while let Some(&n) = chars.peek() {
+                        chars.next();
+                        if n.is_ascii_alphabetic() || n == '%' {
+                            spec.push(n);
+                            break;
+                        }
+                    }
+                    match spec.as_str() {
+                        "%" => out.push('%'),
+                        "s" => {
+                            let p = c.arg(next);
+                            next += 1;
+                            out += &if p == 0 { "(null)".to_string() } else { unsafe { mem::read_cstr(p) } };
+                        }
+                        _ => {
+                            out += &(c.arg(next) as i32).to_string();
+                            next += 1;
+                        }
+                    }
+                }
+                println!("log {}\t{out}", c.arg(1));
+                0
+            })
+        } else {
+            std::sync::Arc::new(move |_c: &mut cpu::Call| {
+                println!("status slot {slot}");
+                0
+            })
+        };
+        let t = cpu.thunk(0, h).map_err(|e| e.to_string())?;
+        unsafe { mem::write_u32(vtable + slot * 4, t) };
+    }
+    let status = win::heap::alloc(64);
+    unsafe { mem::write_u32(status, vtable) };
+    // The frame types the engine's start registers before it reads
+    // FrameDef.toc (+0x8594: the glue's 7 at +0x875bf0, +0x5d84b0).
+    hook::call_fast(&mut cpu, at(0x5d_84b0), at(0x87_5bf0), 7, &[status]);
+    let name = guest(toc.as_bytes());
+    let r = hook::call_fast(&mut cpu, at(0x5c_8510), name, status, &[]);
+    println!("loaded\t{r}");
+    for f in frames {
+        let n = guest(f.as_bytes());
+        let d = hook::call_regs(&mut cpu, at(0x5c_7920), hook::Regs32 { ecx: at(0xac_d264), ..Default::default() }, &[n]);
+        println!("frame\t{f}\t{}", if d == 0 { "-".to_string() } else { format!("{d:#x}") });
     }
     Ok(())
 }
