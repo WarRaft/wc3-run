@@ -2230,7 +2230,10 @@ set again, the size, shown or hidden, the text) made at the next present
 by the game's own functions (`SetPoint`, `SetAbsPoint`, `SetWidth`,
 `SetHeight`, CLayer's and CSimpleFrame's Show and Hide, CTextFrame's
 SetText +0x611D40, CSimpleFontString's +0x60CA10; the text in a buffer
-of ours, copied by them), answered, the tree sent again then and after
+of ours, copied by them; a CSimpleTexture's SetTexture +0x60E090, a
+CBackdropFrame's textures set by +0x61F630 after the game's loader
++0x4E3BE0 (with a CStatus of ours) found the file: a missing one
+refused, not drawn green), answered, the tree sent again then and after
 the next frame (laid out). Each frame's points (`SetPoint`: its
 CLayoutFrame's +8, a CFramePointRelative or CFramePointAbsolute each),
 a simple frame's regions as its children (its lists by draw layer at

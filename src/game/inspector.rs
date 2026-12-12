@@ -14,7 +14,7 @@
 //! From it: `{"cmd": "select", "id"}` (lit in the layers view, its
 //! children's draws with it; 0: nothing), `{"cmd": "set", "seq", "id",
 //! "points"?: [as the tree's], "size"?: [width, height], "visible"?,
-//! "text"?}` (made by the game's own functions at the next present,
+//! "text"?, "textures"?}` (made by the game's own functions at the next present,
 //! answered `{"event": "applied", "seq", "error"}`, the tree sent again
 //! then and after the next frame, laid out).
 //!
@@ -379,11 +379,65 @@ fn call(cpu: &mut dyn Cpu, f: u32, this: u32, args: &[u32]) {
 const TEXT_FRAME_SET_TEXT: u32 = 0x6F61_1D40;
 const FONT_STRING_SET_TEXT: u32 = 0x6F60_CA10;
 
+/// CSimpleTexture's SetTexture (thiscall: a file, its flags; `.blp`
+/// added to a name without an extension, green when there's none).
+const SIMPLE_TEXTURE_SET: u32 = 0x6F60_E090;
+/// A texture loaded (ECX the file, EDX a CStatus for its errors; flags,
+/// 0, 1 as SetTexture passes them): its object, one reference ours, or 0.
+const TEXTURE_LOAD: u32 = 0x6F4E_3BE0;
+/// CStatus: its vtable, its destructor (thiscall; its messages freed).
+const STATUS_VTABLE: u32 = 0x6F87_5F28;
+const STATUS_DROP: u32 = 0x6F4C_3E90;
+/// A texture's reference taken (ECX), given back (ECX).
+const TEXTURE_REF: u32 = 0x6F4C_40E0;
+const TEXTURE_UNREF: u32 = 0x6F4C_40A0;
+/// CBackdropFrame's textures set (thiscall: the background, its corner
+/// flags (+0x1B0), corner size (+0x1B4), the edge, blended): each taken
+/// a reference of, the old ones let go (its +0xF0), laid out again.
+const BACKDROP_SET: u32 = 0x6F61_F630;
+
+/// A file given to the game: in a buffer of ours, `free`d by the caller.
+fn guest_str(text: &str) -> Result<u32, String> {
+    let at = crate::win::heap::alloc(text.len() as u32 + 1);
+    if at == 0 {
+        return Err("no memory for the text".into());
+    }
+    unsafe { mem::write(at, text.as_bytes()) };
+    Ok(at)
+}
+
+/// A texture of the game's files (`.blp` added to a name without an
+/// extension, as SetTexture does), one reference ours.
+fn load_texture(cpu: &mut dyn Cpu, file: &str) -> Result<u32, String> {
+    let file = if file.rsplit(['\\', '/']).next().unwrap_or("").contains('.') { file.to_string() } else { format!("{file}.blp") };
+    let at = guest_str(&file)?;
+    // A CStatus as SetTexture has on its stack: an empty list (its head
+    // its own, the link's complement after it).
+    let status = crate::win::heap::alloc(16);
+    if status == 0 {
+        crate::win::heap::free(at);
+        return Err("no memory for a status".into());
+    }
+    let words: Vec<u8> = [STATUS_VTABLE, 0, status + 8, !(status + 8)].iter().flat_map(|w| w.to_le_bytes()).collect();
+    unsafe { mem::write(status, &words) };
+    let t = hook::call_fast(cpu, TEXTURE_LOAD, at, status, &[0x11, 0, 1]);
+    call(cpu, STATUS_DROP, status, &[]);
+    crate::win::heap::free(status);
+    crate::win::heap::free(at);
+    if t == 0 {
+        return Err(format!("{file}: no such texture in the game's files"));
+    }
+    Ok(t)
+}
+
 /// One change (`{"cmd": "set", "id", "points"?, "size"?, "visible"?,
-/// "text"?}`) made by the game's own functions: the points cleared and
-/// set again (`SetPoint`, `SetAbsPoint`), the size (`SetWidth`,
-/// `SetHeight`), shown or hidden (a CFrame's CLayer, a CSimpleFrame's),
-/// the text (a CTextFrame's, a CSimpleFontString's SetText).
+/// "text"?, "textures"?}`) made by the game's own functions: the points
+/// cleared and set again (`SetPoint`, `SetAbsPoint`), the size
+/// (`SetWidth`, `SetHeight`), shown or hidden (a CFrame's CLayer, a
+/// CSimpleFrame's), the text (a CTextFrame's, a CSimpleFontString's
+/// SetText), the textures (`[{field, file}]`: a CSimpleTexture's File by
+/// its SetTexture, a CBackdropFrame's BackdropBackground and
+/// BackdropEdgeFile loaded and set by its own setter).
 fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
     use super::frames::*;
     let id = v["id"].as_u64().ok_or("no id")? as u32;
@@ -443,14 +497,77 @@ fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
             "CSimpleFontString" => FONT_STRING_SET_TEXT,
             c => return Err(format!("a {c} has no text of its own")),
         };
-        let bytes = text.as_bytes();
-        let at = crate::win::heap::alloc(bytes.len() as u32 + 1);
-        if at == 0 {
-            return Err("no memory for the text".into());
-        }
-        unsafe { mem::write(at, bytes) };
+        let at = guest_str(text)?;
         call(cpu, func, id, &[at]);
         crate::win::heap::free(at);
+    }
+    if let Some(textures) = v["textures"].as_array() {
+        let mut want = HashMap::new();
+        for t in textures {
+            let field = t["field"].as_str().ok_or("a texture with no field")?;
+            want.insert(field, t["file"].as_str().unwrap_or(""));
+        }
+        match n.class.as_str() {
+            "CSimpleTexture" => {
+                for (field, _) in &want {
+                    if *field != "File" {
+                        return Err(format!("a CSimpleTexture has a File, not {field}"));
+                    }
+                }
+                if let Some(file) = want.get("File") {
+                    // Checked first: a missing file would be green.
+                    let at = if file.is_empty() {
+                        0
+                    } else {
+                        let t = load_texture(cpu, file)?;
+                        call(cpu, TEXTURE_UNREF, t, &[]);
+                        guest_str(file)?
+                    };
+                    call(cpu, SIMPLE_TEXTURE_SET, id, &[at, 0]);
+                    if at != 0 {
+                        crate::win::heap::free(at);
+                    }
+                }
+            }
+            "CBackdropFrame" => {
+                let mut set = [rd(id + 0x178), rd(id + 0x17C)];
+                for (field, _) in &want {
+                    if !matches!(*field, "BackdropBackground" | "BackdropEdgeFile") {
+                        return Err(format!("a CBackdropFrame has BackdropBackground and BackdropEdgeFile, not {field}"));
+                    }
+                }
+                // Ours loaded (a reference each), the kept ones a
+                // reference taken: the setter lets the old ones go first.
+                let mut loaded = Vec::new();
+                for (i, field) in ["BackdropBackground", "BackdropEdgeFile"].into_iter().enumerate() {
+                    match want.get(field) {
+                        Some(file) if file.is_empty() => set[i] = 0,
+                        Some(file) => match load_texture(cpu, file) {
+                            Ok(t) => set[i] = t,
+                            Err(e) => {
+                                for t in loaded {
+                                    call(cpu, TEXTURE_UNREF, t, &[]);
+                                }
+                                return Err(e);
+                            }
+                        },
+                        None if set[i] != 0 => call(cpu, TEXTURE_REF, set[i], &[]),
+                        None => continue,
+                    }
+                    if set[i] != 0 {
+                        loaded.push(set[i]);
+                    }
+                }
+                // An edge drawn by its corner flags: none, no edge.
+                let corners = if set[1] == 0 { 0 } else { rd(id + 0x1B0) };
+                let corners = if corners == 0 && set[1] != 0 { 0xFF } else { corners };
+                call(cpu, BACKDROP_SET, id, &[set[0], corners, rd(id + 0x1B4), set[1], (rd(id + 0x194) != 0) as u32]);
+                for t in loaded {
+                    call(cpu, TEXTURE_UNREF, t, &[]);
+                }
+            }
+            c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge)")),
+        }
     }
     Ok(())
 }
