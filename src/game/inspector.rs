@@ -12,7 +12,10 @@
 //! their order; sent again when it changed, looked at twice a second),
 //! `{"event": "picked", "id"}` (a click in the layers view; 0: nothing).
 //! From it: `{"cmd": "select", "id"}` (lit in the layers view, its
-//! children's draws with it; 0: nothing).
+//! children's draws with it; 0: nothing), `{"cmd": "set", "seq", "id",
+//! "points"?: [as the tree's], "size"?: [width, height], "visible"?,
+//! "text"?}` (made by the game's own functions at the next present,
+//! answered `{"event": "applied", "seq", "error"}`, the tree sent again).
 //!
 //! From Game.dll 1.26a's memory:
 //!
@@ -50,7 +53,8 @@ use std::net::TcpStream;
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Mutex, OnceLock};
 
-use crate::mem;
+use crate::cpu::Cpu;
+use crate::{hook, mem};
 
 fn rd(at: u32) -> u32 {
     if at < 0x1_0000 || !mem::readable(at, 4) {
@@ -76,6 +80,9 @@ pub struct Node {
     pub visible: bool,
     /// Left, bottom, right, top.
     pub rect: [f32; 4],
+    /// Its size as set (its CLayoutFrame's +0x58, +0x5C; 0: by its
+    /// points).
+    pub size: [f32; 2],
     /// A simple frame's region (a CSimpleTexture, a CSimpleFontString):
     /// its draw layer (0 BACKGROUND .. 4 HIGHLIGHT).
     pub layer: Option<u32>,
@@ -289,6 +296,7 @@ pub fn tree() -> Vec<Node> {
             simple: s,
             visible: if s { rd(f + 0x94) != 0 } else { rd(f + 0xB0) & 1 == 0 },
             rect: [real(l + 0x48), real(l + 0x44), real(l + 0x50), real(l + 0x4C)],
+            size: [real(l + 0x58), real(l + 0x5C)],
             layer: None,
             points: Vec::new(),
             textures: Vec::new(),
@@ -321,7 +329,7 @@ pub fn tree() -> Vec<Node> {
                 {
                     textures.push(("File", t));
                 }
-                out.push(Node { id: r, parent: f, name: None, context: 0, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], layer: Some(layer), points: Vec::new(), textures, text: None, model: None });
+                out.push(Node { id: r, parent: f, name: None, context: 0, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), points: Vec::new(), textures, text: None, model: None });
             }
         }
         if let Some(c) = kids.get(&f) {
@@ -354,6 +362,114 @@ pub fn tree() -> Vec<Node> {
         }
     }
     out
+}
+
+/// The tree to be looked at again now (a change made).
+static AGAIN: Mutex<bool> = Mutex::new(false);
+
+/// A thiscall of the game's.
+fn call(cpu: &mut dyn Cpu, f: u32, this: u32, args: &[u32]) {
+    hook::call_fast(cpu, f, this, 0, args);
+}
+
+/// CTextFrame's SetText (thiscall, the text: copied) and
+/// CSimpleFontString's (the same).
+const TEXT_FRAME_SET_TEXT: u32 = 0x6F61_1D40;
+const FONT_STRING_SET_TEXT: u32 = 0x6F60_CA10;
+
+/// One change (`{"cmd": "set", "id", "points"?, "size"?, "visible"?,
+/// "text"?}`) made by the game's own functions: the points cleared and
+/// set again (`SetPoint`, `SetAbsPoint`), the size (`SetWidth`,
+/// `SetHeight`), shown or hidden (a CFrame's CLayer, a CSimpleFrame's),
+/// the text (a CTextFrame's, a CSimpleFontString's SetText).
+fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
+    use super::frames::*;
+    let id = v["id"].as_u64().ok_or("no id")? as u32;
+    let nodes = LAST.lock().unwrap().clone();
+    let by: HashMap<u32, &Node> = nodes.iter().map(|n| (n.id, n)).collect();
+    let n = by.get(&id).ok_or_else(|| format!("no frame {id:#x} (gone?)"))?;
+    let layout = |n: &Node| if n.simple { n.id } else { n.id + 0xB4 };
+    let f = |x: &serde_json::Value| (x.as_f64().unwrap_or(0.0) as f32).to_bits();
+    if let Some(points) = v["points"].as_array() {
+        let point = |p: &serde_json::Value, key: &str| -> Result<u32, String> {
+            let name = p[key].as_str().ok_or_else(|| format!("no {key}"))?;
+            POINTS.iter().position(|x| *x == name).map(|i| i as u32).ok_or_else(|| format!("{name}: not a point ({})", POINTS.join(", ")))
+        };
+        // Checked before any's made.
+        let mut made = Vec::new();
+        for p in points {
+            let at = point(p, "point")?;
+            match p["to"].as_u64() {
+                Some(to) => {
+                    let o = by.get(&(to as u32)).ok_or_else(|| format!("no frame {to:#x} to set a point to"))?;
+                    made.push((at, Some((layout(o), point(p, "toPoint")?)), f(&p["x"]), f(&p["y"])));
+                }
+                None => made.push((at, None, f(&p["x"]), f(&p["y"]))),
+            }
+        }
+        call(cpu, CLEAR_ALL_POINTS, layout(n), &[1]);
+        for (at, to, x, y) in made {
+            match to {
+                Some((o, op)) => call(cpu, SET_POINT, layout(n), &[at, o, op, x, y, 1]),
+                None => call(cpu, SET_ABS_POINT, layout(n), &[at, x, y, 1]),
+            }
+        }
+    }
+    if let Some(size) = v["size"].as_array() {
+        if let Some(w) = size.first() {
+            call(cpu, SET_WIDTH, layout(n), &[f(w)]);
+        }
+        if let Some(h) = size.get(1) {
+            call(cpu, SET_HEIGHT, layout(n), &[f(h)]);
+        }
+    }
+    if let Some(show) = v["visible"].as_bool() {
+        if n.layer.is_some() {
+            return Err("a region is shown with its frame".into());
+        }
+        let func = match (n.simple, show) {
+            (true, true) => SIMPLE_SHOW,
+            (true, false) => SIMPLE_HIDE,
+            (false, true) => LAYER_SHOW,
+            (false, false) => LAYER_HIDE,
+        };
+        call(cpu, func, id, &[]);
+    }
+    if let Some(text) = v["text"].as_str() {
+        let func = match n.class.as_str() {
+            "CTextFrame" => TEXT_FRAME_SET_TEXT,
+            "CSimpleFontString" => FONT_STRING_SET_TEXT,
+            c => return Err(format!("a {c} has no text of its own")),
+        };
+        let bytes = text.as_bytes();
+        let at = crate::win::heap::alloc(bytes.len() as u32 + 1);
+        if at == 0 {
+            return Err("no memory for the text".into());
+        }
+        unsafe { mem::write(at, bytes) };
+        call(cpu, func, id, &[at]);
+        crate::win::heap::free(at);
+    }
+    Ok(())
+}
+
+/// Each frame presented, on the game's thread with its CPU: the changes
+/// asked for made, each answered (`{"event": "applied", "seq", "error"}`),
+/// the tree looked at again.
+pub fn frame(cpu: &mut dyn Cpu) {
+    let Some(e) = on().then(editor).flatten() else { return };
+    let edits = std::mem::take(&mut *e.edits.lock().unwrap());
+    if edits.is_empty() {
+        return;
+    }
+    for v in edits {
+        let r = apply(cpu, &v);
+        if let Err(err) = &r {
+            log::warn!("inspect: {err}");
+        }
+        let _ = e.out.send(serde_json::json!({"event": "applied", "seq": v["seq"], "error": r.err()}).to_string());
+    }
+    *AGAIN.lock().unwrap() = true;
 }
 
 /// The frame tree last sent (or made), for the layers view.
@@ -401,6 +517,8 @@ pub fn describe(frame: u32) -> String {
 struct Editor {
     out: Sender<String>,
     selected: Mutex<Option<u32>>,
+    /// Changes asked for (`set`), made at the next present.
+    edits: Mutex<Vec<serde_json::Value>>,
 }
 
 static EDITOR: OnceLock<Option<Editor>> = OnceLock::new();
@@ -431,15 +549,16 @@ fn editor() -> Option<&'static Editor> {
                 for line in BufReader::new(read).lines() {
                     let Ok(line) = line else { return };
                     let Ok(v) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
-                    if v["cmd"] == "select"
-                        && let Some(e) = EDITOR.get().and_then(|e| e.as_ref())
-                    {
+                    let Some(e) = EDITOR.get().and_then(|e| e.as_ref()) else { continue };
+                    if v["cmd"] == "select" {
                         *e.selected.lock().unwrap() = Some(v["id"].as_u64().unwrap_or(0) as u32);
+                    } else if v["cmd"] == "set" {
+                        e.edits.lock().unwrap().push(v);
                     }
                 }
             });
             log::info!("inspect: the editor's at 127.0.0.1:{port}");
-            Some(Editor { out: tx, selected: Mutex::new(None) })
+            Some(Editor { out: tx, selected: Mutex::new(None), edits: Mutex::new(Vec::new()) })
         })
         .as_ref()
 }
@@ -456,7 +575,7 @@ pub fn presented() {
     if !on() && !super::super::win::d3d8::layers::on() {
         return;
     }
-    if N.fetch_add(1, Ordering::Relaxed) % 30 != 0 {
+    if N.fetch_add(1, Ordering::Relaxed) % 30 != 0 && !std::mem::take(&mut *AGAIN.lock().unwrap()) {
         return;
     }
     let nodes = tree();
@@ -481,7 +600,8 @@ pub fn presented() {
                     })
                     .collect();
                 let textures: Vec<serde_json::Value> = n.textures.iter().map(|(f, t)| serde_json::json!({"field": f, "file": t})).collect();
-                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "layer": n.layer, "points": points, "textures": textures, "text": n.text, "model": n.model})
+                let size = n.size.map(|v| (v as f64 * 100000.0).round() / 100000.0);
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "points": points, "textures": textures, "text": n.text, "model": n.model})
             })
             .collect();
         let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());

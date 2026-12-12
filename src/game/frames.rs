@@ -26,20 +26,20 @@ const CURSOR_OF: u32 = 0x6F60_A6E0;
 const WINDOW_WIDTH: u32 = 0x6FAD_E91C;
 const WINDOW_HEIGHT: u32 = 0x6FAD_E918;
 /// CLayoutFrame's (thiscall).
-const SET_POINT: u32 = 0x6F60_6770;
-const SET_ABS_POINT: u32 = 0x6F60_61B0;
-const CLEAR_ALL_POINTS: u32 = 0x6F60_6270;
+pub(crate) const SET_POINT: u32 = 0x6F60_6770;
+pub(crate) const SET_ABS_POINT: u32 = 0x6F60_61B0;
+pub(crate) const CLEAR_ALL_POINTS: u32 = 0x6F60_6270;
 const SET_ALL_POINTS: u32 = 0x6F60_67F0;
-const SET_WIDTH: u32 = 0x6F60_5D90;
-const SET_HEIGHT: u32 = 0x6F60_5DB0;
+pub(crate) const SET_WIDTH: u32 = 0x6F60_5D90;
+pub(crate) const SET_HEIGHT: u32 = 0x6F60_5DB0;
 /// A CFrame's (fastcall: the name, the context) and a CSimpleFrame's.
 const FRAME_BY_NAME: u32 = 0x6F5F_A970;
 const SIMPLE_FRAME_BY_NAME: u32 = 0x6F61_C770;
 /// CLayer's (a CFrame's) and CSimpleFrame's (thiscall).
-const LAYER_SHOW: u32 = 0x6F5F_E690;
-const LAYER_HIDE: u32 = 0x6F5F_E6F0;
-const SIMPLE_SHOW: u32 = 0x6F60_9B50;
-const SIMPLE_HIDE: u32 = 0x6F60_9AD0;
+pub(crate) const LAYER_SHOW: u32 = 0x6F5F_E690;
+pub(crate) const LAYER_HIDE: u32 = 0x6F5F_E6F0;
+pub(crate) const SIMPLE_SHOW: u32 = 0x6F60_9B50;
+pub(crate) const SIMPLE_HIDE: u32 = 0x6F60_9AD0;
 /// A string's text by its id (stdcall).
 const STRING_TEXT: u32 = 0x6F3B_AA40;
 /// A CFrame's CLayoutFrame (a CSimpleFrame is one itself).
