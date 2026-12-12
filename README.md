@@ -2200,7 +2200,12 @@ the frame with points) moves it in its layer's plane, the point under
 the pointer staying under it: each of its points moved as much (what
 it's set to kept), made at each present, the editor told when it's let
 go (`dragged`, its points before and after; tests:
-`WC3RUN_LAYERS_DRAG=x0,y0,x1,y1` at `WC3RUN_SHOT`'s frame); drag
+`WC3RUN_LAYERS_DRAG=x0,y0,x1,y1` at `WC3RUN_SHOT`'s frame). The selected
+frame (laid out, with points) has handles at its corners, on its topmost
+layer: one dragged resizes it, the corner across kept: each point moved
+as much as its place on the frame did, its size (where it has one of its
+own, not 0) the new rectangle's (tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy`,
+its BOTTOMRIGHT handle dragged once that frame's selected). Drag
 elsewhere turns it, the wheel comes nearer, `[` `]` the
 layers' spacing, R as it was, F frozen (the last frame stays while the
 game goes on). Its window taking the focus doesn't put the game in the

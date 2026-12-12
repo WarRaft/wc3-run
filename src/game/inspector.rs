@@ -11,9 +11,9 @@
 //! children, a parent before its children, in
 //! their order; sent again when it changed, looked at twice a second),
 //! `{"event": "picked", "id"}` (a click in the layers view; 0: nothing).
-//! `{"event": "dragged", "id", "points", "was"}`: a frame dragged in the
-//! layers view and let go (each of its points moved as much; `was` its
-//! points before).
+//! `{"event": "dragged", "id", "change": {points, size?}, "was"}`: a frame
+//! dragged in the layers view (moved, or resized by a corner) and let go;
+//! `was` as it was before.
 //! From it: `{"cmd": "select", "id"}` (lit in the layers view, its
 //! children's draws with it; 0: nothing), `{"cmd": "set", "seq", "id",
 //! "points"?: [as the tree's], "size"?: [width, height], "visible"?,
@@ -633,7 +633,7 @@ pub fn frame(cpu: &mut dyn Cpu) {
         match v.get("drag").and_then(serde_json::Value::as_bool) {
             Some(false) => {}
             Some(true) if r.is_ok() => {
-                let _ = e.out.send(serde_json::json!({"event": "dragged", "id": v["id"], "points": v["points"], "was": v["was"]}).to_string());
+                let _ = e.out.send(serde_json::json!({"event": "dragged", "id": v["id"], "change": v["change"], "was": v["was"]}).to_string());
             }
             _ => {
                 let _ = e.out.send(serde_json::json!({"event": "applied", "seq": v["seq"], "error": r.err()}).to_string());
@@ -643,44 +643,110 @@ pub fn frame(cpu: &mut dyn Cpu) {
     *AGAIN.lock().unwrap() = 2;
 }
 
-/// A frame being dragged in the layers view: its points as they were.
-static DRAG: Mutex<Option<(u32, Vec<Point>)>> = Mutex::new(None);
+/// A frame being dragged in the layers view (moved, or by a corner
+/// resized): as it was.
+struct Drag {
+    id: u32,
+    points: Vec<Point>,
+    size: [f32; 2],
+    rect: [f32; 4],
+    /// The corner held (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT's
+    /// number), or none: moved.
+    corner: Option<u32>,
+}
+static DRAG: Mutex<Option<Drag>> = Mutex::new(None);
+
+/// A frame's name, as the tree last had it.
+pub fn name_of(id: u32) -> Option<String> {
+    LAST.lock().unwrap().iter().find(|n| n.id == id).and_then(|n| n.name.clone())
+}
+
+/// A frame's rectangle (left, bottom, right, top in 0.8 × 0.6), if it's
+/// one with points (one the layers view can move or resize).
+pub fn rect_of(id: u32) -> Option<[f32; 4]> {
+    LAST.lock().unwrap().iter().find(|n| n.id == id && !n.points.is_empty()).map(|n| n.rect)
+}
 
 /// A drag of `id` begun in the layers view (with the editor there, the
-/// frame known and with points to move): whether it can be.
-pub fn drag_start(id: u32) -> bool {
+/// frame known and with points): moved, or resized by `corner` (a
+/// point's number: 0, 2, 6, 8). Whether it can be.
+pub fn drag_start(id: u32, corner: Option<u32>) -> bool {
     if !on() || editor().is_none() {
         return false;
     }
     let last = LAST.lock().unwrap();
     let Some(n) = last.iter().find(|n| n.id == id && !n.points.is_empty()) else { return false };
-    *DRAG.lock().unwrap() = Some((id, n.points.clone()));
+    *DRAG.lock().unwrap() = Some(Drag { id, points: n.points.clone(), size: n.size, rect: n.rect, corner });
     true
 }
 
-/// The dragged frame moved by (dx, dy) in the screen's 0.8 × 0.6 from
-/// where it was: each of its points moved as much (what it's set to
-/// kept), made at the next present; `done`: let go, the editor told
-/// (`{"event": "dragged", "id", "points", "was"}`: the points before).
+/// A frame point's place on a rectangle (left, bottom, right, top).
+fn place(point: u32, r: [f32; 4]) -> (f32, f32) {
+    let x = [r[0], (r[0] + r[2]) / 2.0, r[2]][(point % 3) as usize];
+    let y = [r[3], (r[1] + r[3]) / 2.0, r[1]][(point / 3) as usize];
+    (x, y)
+}
+
+/// The pointer moved by (dx, dy) in the screen's 0.8 × 0.6 from where the
+/// drag began. Moved: each of the frame's points moved as much. Resized:
+/// the corner held moved, the one across kept; each point moved as much
+/// as its place on the frame did, its size (where it has one of its
+/// own) the new one's. What each point's set to kept; made at the next
+/// present; `done`: let go, the editor told (`{"event": "dragged",
+/// "id", "change": {points, size?}, "was": {points, size?}}`).
 pub fn drag_to(dx: f32, dy: f32, done: bool) {
     let Some(e) = editor() else { return };
     let mut drag = DRAG.lock().unwrap();
-    let Some((id, start)) = drag.as_ref() else { return };
+    let Some(d) = drag.as_ref() else { return };
     let r5 = |v: f32| (v as f64 * 100000.0).round() / 100000.0;
-    let moved = |dx: f32, dy: f32| -> Vec<serde_json::Value> {
-        start
+    // The rectangle it's to have.
+    let mut r = d.rect;
+    match d.corner {
+        None => r = [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy],
+        Some(c) => {
+            const MIN: f32 = 0.002;
+            if c % 3 == 0 {
+                r[0] = (r[0] + dx).min(r[2] - MIN);
+            } else {
+                r[2] = (r[2] + dx).max(r[0] + MIN);
+            }
+            if c / 3 == 0 {
+                r[3] = (r[3] + dy).max(r[1] + MIN);
+            } else {
+                r[1] = (r[1] + dy).min(r[3] - MIN);
+            }
+        }
+    }
+    let points = |r: [f32; 4]| -> Vec<serde_json::Value> {
+        d.points
             .iter()
-            .map(|p| match p.to {
-                Some((to, at)) => serde_json::json!({"point": POINTS[p.point as usize], "to": to, "toPoint": POINTS.get(at as usize).copied().unwrap_or("CENTER"), "x": r5(p.x + dx), "y": r5(p.y + dy)}),
-                None => serde_json::json!({"point": POINTS[p.point as usize], "x": r5(p.x + dx), "y": r5(p.y + dy)}),
+            .map(|p| {
+                let ((x0, y0), (x1, y1)) = (place(p.point, d.rect), place(p.point, r));
+                let (x, y) = (r5(p.x + x1 - x0), r5(p.y + y1 - y0));
+                match p.to {
+                    Some((to, at)) => serde_json::json!({"point": POINTS[p.point as usize], "to": to, "toPoint": POINTS.get(at as usize).copied().unwrap_or("CENTER"), "x": x, "y": y}),
+                    None => serde_json::json!({"point": POINTS[p.point as usize], "x": x, "y": y}),
+                }
             })
             .collect()
     };
-    let (points, was) = (moved(dx, dy), moved(0.0, 0.0));
+    let mut change = serde_json::json!({"points": points(r)});
+    let mut was = serde_json::json!({"points": points(d.rect)});
+    // A size of its own (not 0: by its points) follows the rectangle.
+    if d.corner.is_some() && (d.size[0] > 0.0 || d.size[1] > 0.0) {
+        let keep = |old: f32, new: f32| if old > 0.0 { r5(new) } else { 0.0 };
+        change["size"] = serde_json::json!([keep(d.size[0], r[2] - r[0]), keep(d.size[1], r[3] - r[1])]);
+        was["size"] = serde_json::json!([r5(d.size[0]), r5(d.size[1])]);
+    }
     let mut edits = e.edits.lock().unwrap();
     // Only the last place of a drag not made yet.
     edits.retain(|v| v.get("drag") != Some(&serde_json::Value::Bool(false)));
-    edits.push(serde_json::json!({"id": id, "points": points, "drag": done, "was": was}));
+    let mut edit = change.clone();
+    edit["id"] = serde_json::json!(d.id);
+    edit["drag"] = serde_json::json!(done);
+    edit["change"] = change;
+    edit["was"] = was;
+    edits.push(edit);
     if done {
         *drag = None;
     }
