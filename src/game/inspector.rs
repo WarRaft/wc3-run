@@ -650,8 +650,9 @@ struct Drag {
     points: Vec<Point>,
     size: [f32; 2],
     rect: [f32; 4],
-    /// The corner held (TOPLEFT, TOPRIGHT, BOTTOMLEFT, BOTTOMRIGHT's
-    /// number), or none: moved.
+    /// The corner or side held (a frame point's number: TOPLEFT 0 ...
+    /// BOTTOMRIGHT 8, a side its middle: TOP 1, LEFT 3, RIGHT 5, BOTTOM
+    /// 7), or none: moved.
     corner: Option<u32>,
 }
 static DRAG: Mutex<Option<Drag>> = Mutex::new(None);
@@ -669,7 +670,8 @@ pub fn rect_of(id: u32) -> Option<[f32; 4]> {
 
 /// A drag of `id` begun in the layers view (with the editor there, the
 /// frame known and with points): moved, or resized by `corner` (a
-/// point's number: 0, 2, 6, 8). Whether it can be.
+/// point's number: a corner 0, 2, 6, 8, a side 1, 3, 5, 7). Whether it
+/// can be.
 pub fn drag_start(id: u32, corner: Option<u32>) -> bool {
     if !on() || editor().is_none() {
         return false;
@@ -689,7 +691,7 @@ fn place(point: u32, r: [f32; 4]) -> (f32, f32) {
 
 /// The pointer moved by (dx, dy) in the screen's 0.8 × 0.6 from where the
 /// drag began. Moved: each of the frame's points moved as much. Resized:
-/// the corner held moved, the one across kept; each point moved as much
+/// the corner held moved, the one across kept (a side: that edge alone); each point moved as much
 /// as its place on the frame did, its size (where it has one of its
 /// own) the new one's. What each point's set to kept; made at the next
 /// present; `done`: let go, the editor told (`{"event": "dragged",
@@ -705,15 +707,16 @@ pub fn drag_to(dx: f32, dy: f32, done: bool) {
         None => r = [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy],
         Some(c) => {
             const MIN: f32 = 0.002;
-            if c % 3 == 0 {
-                r[0] = (r[0] + dx).min(r[2] - MIN);
-            } else {
-                r[2] = (r[2] + dx).max(r[0] + MIN);
+            // A corner moves both its edges, a side's middle its own.
+            match c % 3 {
+                0 => r[0] = (r[0] + dx).min(r[2] - MIN),
+                2 => r[2] = (r[2] + dx).max(r[0] + MIN),
+                _ => {}
             }
-            if c / 3 == 0 {
-                r[3] = (r[3] + dy).max(r[1] + MIN);
-            } else {
-                r[1] = (r[1] + dy).min(r[3] - MIN);
+            match c / 3 {
+                0 => r[3] = (r[3] + dy).max(r[1] + MIN),
+                2 => r[1] = (r[1] + dy).min(r[3] - MIN),
+                _ => {}
             }
         }
     }

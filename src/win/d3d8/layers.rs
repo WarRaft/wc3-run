@@ -373,20 +373,32 @@ impl View {
         });
         // The selected frame's corners: handles to resize it by.
         let handles = self.handles(gw, gh);
-        // (Tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy`: once the frame of
-        // that name is selected, its BOTTOMRIGHT handle dragged by dx, dy
-        // of the window's pixels.)
-        static RESIZED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        // (Tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy[,POINT];...`: once
+        // the frame of that name is selected, its handle (BOTTOMRIGHT by
+        // default; a side's middle: TOP, LEFT, RIGHT, BOTTOM) dragged by
+        // dx, dy of the window's pixels; each once, not at `WC3RUN_SHOT`'s
+        // frame: its pick and drag there.)
+        static RESIZED: Mutex<Vec<usize>> = Mutex::new(Vec::new());
         if let Ok(v) = std::env::var("WC3RUN_LAYERS_RESIZE")
-            && let [name, dx, dy] = v.split(',').map(str::trim).collect::<Vec<_>>()[..]
-            && let (Ok(dx), Ok(dy)) = (dx.parse::<f64>(), dy.parse::<f64>())
-            && let Some((f, layer, corners)) = &handles
-            && crate::game::inspector::name_of(*f).as_deref() == Some(name)
-            && !RESIZED.swap(true, std::sync::atomic::Ordering::Relaxed)
-            && let Some((x, y)) = project([corners[3].1, corners[3].2, *layer], &vp, [gw, gh, spacing], (w_, h_))
+            && scripted_drag.is_none()
+            && shot.is_none()
+            && let Some((f, layer, at)) = &handles
+            && let Some(name) = crate::game::inspector::name_of(*f)
         {
-            log::info!("layers: {name}'s BOTTOMRIGHT handle at {x:.0},{y:.0} dragged by {dx},{dy}");
-            scripted_drag = Some(((x as f64, y as f64), (x as f64 + dx, y as f64 + dy)));
+            for (i, spec) in v.split(';').enumerate() {
+                let parts: Vec<&str> = spec.split(',').map(str::trim).collect();
+                let point = parts.get(3).map_or(Some(8), |p| crate::game::inspector::POINTS.iter().position(|x| x == p).map(|p| p as u32));
+                if parts.len() < 3 || parts[0] != name || RESIZED.lock().unwrap().contains(&i) {
+                    continue;
+                }
+                let (Ok(dx), Ok(dy), Some(point)) = (parts[1].parse::<f64>(), parts[2].parse::<f64>(), point) else { continue };
+                let Some(&(_, px, py)) = at.iter().find(|h| h.0 == point) else { continue };
+                let Some((x, y)) = project([px, py, *layer], &vp, [gw, gh, spacing], (w_, h_)) else { continue };
+                RESIZED.lock().unwrap().push(i);
+                log::info!("layers: {name}'s {} handle at {x:.0},{y:.0} dragged by {dx},{dy}", crate::game::inspector::POINTS[point as usize]);
+                scripted_drag = Some(((x as f64, y as f64), (x as f64 + dx, y as f64 + dy)));
+                break;
+            }
         }
         if let Some((from, to)) = scripted_drag {
             let mut c = CAM.lock().unwrap();
@@ -398,11 +410,26 @@ impl View {
         let press = CAM.lock().unwrap().press.take();
         if let Some((x, y)) = press {
             // A handle under the pointer first (within 10 pixels).
-            let held = handles.as_ref().and_then(|(f, layer, corners)| {
-                corners.iter().find_map(|&(corner, px, py)| {
-                    let (wx, wy) = project([px, py, *layer], &vp, [gw, gh, spacing], (w_, h_))?;
-                    ((wx - x as f32).abs() < 10.0 && (wy - y as f32).abs() < 10.0).then_some((*f, *layer, corner))
-                })
+            // A handle under the pointer (within 10 pixels: a corner's
+            // before a side's middle), else a side's edge (within 6).
+            let held = handles.as_ref().and_then(|(f, layer, at)| {
+                let win = |px: f32, py: f32| project([px, py, *layer], &vp, [gw, gh, spacing], (w_, h_));
+                let (x, y) = (x as f32, y as f32);
+                at.iter()
+                    .find_map(|&(point, px, py)| {
+                        let (wx, wy) = win(px, py)?;
+                        ((wx - x).abs() < 10.0 && (wy - y).abs() < 10.0).then_some(point)
+                    })
+                    .or_else(|| {
+                        // Each side: its two corners (TOP: TOPLEFT to TOPRIGHT ...).
+                        [(1, 0, 1), (3, 0, 2), (5, 1, 3), (7, 2, 3)].into_iter().find_map(|(side, a, b)| {
+                            let ((ax, ay), (bx, by)) = (win(at[a].1, at[a].2)?, win(at[b].1, at[b].2)?);
+                            let (dx, dy) = (bx - ax, by - ay);
+                            let t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy).max(1e-6)).clamp(0.0, 1.0);
+                            ((x - ax - t * dx).hypot(y - ay - t * dy) < 6.0).then_some(side)
+                        })
+                    })
+                    .map(|point| (*f, *layer, point))
             });
             let hit = pick(&verts, &draws, &vp, [gw, gh, spacing], (w_, h_), (x as f32, y as f32));
             let frame = hit.map(|i| (self.shown.draws[i].frame, self.shown.verts[self.shown.draws[i].first as usize].p[2]));
@@ -509,7 +536,9 @@ impl View {
             verts.extend(band(l, b - w, r, b));
             verts.extend(band(l, t + w, l + w, b - w));
             verts.extend(band(r - w, t + w, r, b - w));
-            for &(_, px, py) in corners {
+            for (i, &(_, px, py)) in corners.iter().enumerate() {
+                // A side's middle smaller than a corner.
+                let half = if i < 4 { half } else { half * 0.6 };
                 let q = |dx: f32, dy: f32| V { p: [px + dx * half, py + dy * half, layer + 0.5], uv: [0.0, 0.0], c: 0xFF33_CCFF };
                 verts.extend([q(-1.0, -1.0), q(1.0, -1.0), q(-1.0, 1.0), q(1.0, -1.0), q(1.0, 1.0), q(-1.0, 1.0)]);
             }
@@ -672,10 +701,11 @@ fn project(p: [f32; 3], vp: &[f32; 16], screen: [f32; 3], window: (f32, f32)) ->
 
 impl View {
     /// The selected frame's corners (TOPLEFT, TOPRIGHT, BOTTOMLEFT,
-    /// BOTTOMRIGHT: their numbers, in the game's pixels) on its topmost
+    /// BOTTOMRIGHT) and its sides' middles (TOP, LEFT, RIGHT, BOTTOM):
+    /// their points' numbers, in the game's pixels, on its topmost
     /// layer (its own draws', else its children's, else the world's), if
     /// it's one with points.
-    fn handles(&self, gw: f32, gh: f32) -> Option<(u32, f32, [(u32, f32, f32); 4])> {
+    fn handles(&self, gw: f32, gh: f32) -> Option<(u32, f32, [(u32, f32, f32); 8])> {
         let f = match self.picked {
             Picked::Frame(f) | Picked::Tree(f) => f,
             _ => return None,
@@ -689,7 +719,8 @@ impl View {
         let top = |set: &dyn Fn(u32) -> bool| self.shown.draws.iter().filter(|d| set(d.frame)).map(|d| self.shown.verts[d.first as usize].p[2]).fold(None, |m: Option<f32>, z| Some(m.map_or(z, |m| m.max(z))));
         let layer = top(&|d| d == f).or_else(|| top(&|d| under.contains(&d))).unwrap_or(0.0);
         let (x, y) = (|v: f32| v / 0.8 * gw, |v: f32| (0.6 - v) / 0.6 * gh);
-        Some((f, layer, [(0, x(l), y(t)), (2, x(r), y(t)), (6, x(l), y(b)), (8, x(r), y(b))]))
+        let (cx, cy) = (x((l + r) / 2.0), y((t + b) / 2.0));
+        Some((f, layer, [(0, x(l), y(t)), (2, x(r), y(t)), (6, x(l), y(b)), (8, x(r), y(b)), (1, cx, y(t)), (3, x(l), cy), (5, x(r), cy), (7, cx, y(b))]))
     }
 
     /// What's picked, said in the window's title and the log.

@@ -2201,11 +2201,13 @@ the pointer staying under it: each of its points moved as much (what
 it's set to kept), made at each present, the editor told when it's let
 go (`dragged`, its points before and after; tests:
 `WC3RUN_LAYERS_DRAG=x0,y0,x1,y1` at `WC3RUN_SHOT`'s frame). The selected
-frame (laid out, with points) is outlined, handles at its corners, on
-its topmost layer: one dragged resizes it, the corner across kept: each point moved
+frame (laid out, with points) is outlined, handles at its corners and
+its sides' middles, on its topmost layer: a corner dragged resizes it,
+the corner across kept (a side or its edge dragged: that edge alone): each point moved
 as much as its place on the frame did, its size (where it has one of its
-own, not 0) the new rectangle's (tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy`,
-its BOTTOMRIGHT handle dragged once that frame's selected). Drag
+own, not 0) the new rectangle's (tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy[,POINT];...`, its BOTTOMRIGHT
+handle, or that side's, dragged once that frame's selected, not at
+`WC3RUN_SHOT`'s frame). Drag
 elsewhere turns it, the wheel comes nearer, `[` `]` the
 layers' spacing, R as it was, F frozen (the last frame stays while the
 game goes on). Its window taking the focus doesn't put the game in the
