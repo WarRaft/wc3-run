@@ -1847,7 +1847,8 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   too, but one held hidden stays hidden as its parent's shown. Kept in a
   save, held again on the loaded game's UI.
 - **The map's own frames** (`BlzLoadTOCFile`, `BlzCreateFrame`,
-  `BlzCreateSimpleFrame`, `BlzDestroyFrame`): a TOC's FDF files read
+  `BlzCreateSimpleFrame`, `BlzCreateFrameByType`, `BlzDestroyFrame`;
+  `src/game/fdf.rs`, `src/game/frames.rs`): a TOC's FDF files read
   into the game's tables of definitions as the engine's start reads
   FrameDef.toc (+0x5d8de0: the file, the strings' table +0xacd214; the
   frames' +0xacd264, a status), the tables kept (the start's +0x5c8510
@@ -1869,7 +1870,20 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   refused (not a frame of its own). Made in the map's initialization
   too (before the UI is made: made as it's made). `DecorateFileNames`
   makes a file's name a key of the skin (`war3skins.txt`): a path with
-  it is no texture. What the script made is kept, in order, made again
+  it is no texture. `BlzCreateFrameByType`: a definition of ours,
+  `Frame "TYPE" "wc3run:TYPE:INHERITS" INHERITS WITHCHILDREN
+  "INHERITS" {}` (Reforged's inherits the template's children: a
+  ScriptDialogButton's text), read once a run by the game's reader of
+  one file (+0x5d8ca0: a TOC's line; its +0xacd2f0 set, else it clears
+  the tables) from memory (Storm's SFileLoadFile, #279, hooked when
+  first needed: our names given in an SMemAlloc buffer, as Storm's,
+  freed by SFileUnloadFile); a CFrame's or CSimpleFrame's by its flags
+  (+0x48: 2, 0x8000000); made of it, then named as asked (its name's
+  setter, the game's: +0x6068a0 a CFrame's, +0x608570 a CSimpleFrame's,
+  the name and context: the last unregistered). A type it hasn't:
+  `unrecognized frametype`, null. A text button's (TEXTBUTTON,
+  GLUETEXTBUTTON) text is its ButtonText's (a CTextFrame at its +0x1E4):
+  `BlzFrameSetText`, `BlzFrameGetText`, Edit UI. What the script made is kept, in order, made again
   on the UI made again (a load) before the rest is put, and saved.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
@@ -1889,7 +1903,9 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   tree), a missing texture refused; the map's TOC read, a BACKDROP with
   a TEXT child and a SIMPLEFRAME with a Texture and a String made of its
   FDF (their sizes, the child's text, the String's set; on the screen),
-  one destroyed not found, one of no definition null; saved and loaded,
+  one destroyed not found, one of no definition null; by a type: a
+  BACKDROP, a GLUETEXTBUTTON inheriting ScriptDialogButton (its text
+  set, read back; on the screen), a type the game hasn't null; saved and loaded,
   the same: put on the loaded game's UI, the map's frames made again). Edemium (`../Edemium`, its memory hack's UI made
   these natives) runs on them: its console hidden, its bars and buttons
   laid out.

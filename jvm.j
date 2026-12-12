@@ -27,6 +27,7 @@ native BlzFrameSetModel takes framehandle frame, string modelFile, integer camer
 native BlzLoadTOCFile takes string TOCFile returns boolean
 native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle
 native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
+native BlzCreateFrameByType takes string typeName, string name, framehandle owner, string inherits, integer createContext returns framehandle
 native BlzDestroyFrame takes framehandle frame returns nothing
 native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer

@@ -143,7 +143,7 @@ fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
     }
     // The status: the game's log written here (in the dump where it's
     // said).
-    let status = wc3_run::game::frames::fdf_status(
+    let status = wc3_run::game::fdf::status(
         &mut cpu,
         std::sync::Arc::new(|level: u32, out: String| {
             let mut d = DUMP.lock().unwrap();

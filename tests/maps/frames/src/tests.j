@@ -24,6 +24,7 @@ native BlzFrameSetModel takes framehandle frame, string modelFile, integer camer
 native BlzLoadTOCFile takes string TOCFile returns boolean
 native BlzCreateFrame takes string name, framehandle owner, integer priority, integer createContext returns framehandle
 native BlzCreateSimpleFrame takes string name, framehandle owner, integer createContext returns framehandle
+native BlzCreateFrameByType takes string typeName, string name, framehandle owner, string inherits, integer createContext returns framehandle
 native BlzDestroyFrame takes framehandle frame returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
@@ -82,6 +83,15 @@ library FrameTests initializer Init
         call BlzCreateFrame("MadeBox", ui, 0, 1)
         call BlzDestroyFrame(BlzGetFrameByName("MadeBox", 1))
         call BlzCreateFrame("NoSuchFrame", ui, 0, 0)
+        // By a type: a backdrop of none, a button inheriting the game's.
+        set box = BlzCreateFrameByType("BACKDROP", "ByTypeBox", ui, "", 0)
+        call BlzFrameSetSize(box, 0.06, 0.06)
+        call BlzFrameSetAbsPoint(box, FRAMEPOINT_TOPRIGHT, 0.78, 0.5)
+        call BlzFrameSetTexture(box, "ReplaceableTextures\\CommandButtons\\BTNKnight.blp", 0, true)
+        set box = BlzCreateFrameByType("GLUETEXTBUTTON", "ByTypeButton", ui, "ScriptDialogButton", 0)
+        call BlzFrameSetAbsPoint(box, FRAMEPOINT_TOPRIGHT, 0.78, 0.4)
+        call BlzFrameSetText(box, "By type")
+        call BlzCreateFrameByType("NOSUCHTYPE", "ByTypeNone", ui, "", 0)
     endfunction
 
     // What the script set, then: saved at 1 s, written at 3 s (the
@@ -164,6 +174,7 @@ library FrameTests initializer Init
         call Preload("made text [" + BlzFrameGetText(BlzGetFrameByName("MadeBoxText", 0)) + "]")
         call Preload("made simple [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeSimple", 0)), 1, 3) + " " + BlzFrameGetText(BlzGetFrameByName("MadeSimpleString", 0)) + "]")
         call Preload("made at init [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("MadeBox", 2)), 1, 3) + "]")
+        call Preload("by type [" + R2SW(BlzFrameGetWidth(BlzGetFrameByName("ByTypeBox", 0)), 1, 3) + " " + R2SW(BlzFrameGetWidth(BlzGetFrameByName("ByTypeButton", 0)), 1, 3) + " " + BlzFrameGetText(BlzGetFrameByName("ByTypeButton", 0)) + "], none [" + I2S(GetHandleId(BlzGetFrameByName("ByTypeNone", 0))) + "]")
         call Preload("destroyed [" + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 1))) + "], none [" + I2S(GetHandleId(BlzCreateFrame("NoSuchFrame", BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), 0, 0))) + "]")
         if loaded then
             call PreloadGenEnd("Logs\\wc3run-frames-loaded.txt")

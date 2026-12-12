@@ -9,6 +9,7 @@
 //! whole game.
 
 pub mod features;
+pub mod fdf;
 pub mod frames;
 pub mod holds;
 pub mod drawers;

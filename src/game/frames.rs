@@ -2,7 +2,7 @@
 //! `BlzFrameSetPoint`, `BlzFrameSetText`, `BlzFrameSetTexture`,
 //! `BlzFrameSetModel` ...: text, textures and models as Edit UI sets them,
 //! `src/game/inspector.rs`; a map's own frames of its FDF: `BlzLoadTOCFile`,
-//! `BlzCreateFrame` ...), UjAPI's origin frames where Reforged has none
+//! `BlzCreateFrame`, `BlzCreateFrameByType` ...: `src/game/fdf.rs`), UjAPI's origin frames where Reforged has none
 //! (their numbers from 23 on), on Game.dll 1.26a's own frame functions.
 //!
 //! A `framehandle` is ours, not the game's: a number below the game's
@@ -49,19 +49,17 @@ const STRING_TEXT: u32 = 0x6F3B_AA40;
 const STRING_OF: u32 = 0x6F3B_AA20;
 /// A CFrame's CLayoutFrame (a CSimpleFrame is one itself).
 const LAYOUT: u32 = 0xB4;
-/// A TOC's FDF files read into the tables of frame definitions
-/// (fastcall: the file, the table of strings; the table of frames, the
-/// status), the tables kept: what the
-/// engine's start calls (+0x5c8510) after clearing them.
-const LOAD_TOC: u32 = 0x6F5D_8DE0;
-const FDF_STRINGS: u32 = 0x6FAC_D214;
-const FDF_FRAMES: u32 = 0x6FAC_D264;
 /// A frame made of its definition by name: a CFrame's (fastcall: the
 /// name, the parent; unused, the priority, the context) and a
 /// CSimpleFrame's (the name, the parent; the context). Each registers it
 /// (and its children) by name and context, as the game's are found.
 const CREATE_FRAME: u32 = 0x6F5C_9560;
 const CREATE_SIMPLE_FRAME: u32 = 0x6F5C_9610;
+/// A frame's name set (thiscall: the name, copied; the context): its
+/// last unregistered, it registered by this one, as the game names a
+/// frame made of its definition. A CFrame's, a CSimpleFrame's.
+const RENAME: u32 = 0x6F60_68A0;
+const SIMPLE_RENAME: u32 = 0x6F60_8570;
 /// CGameUI's root of simple frames (the console's parent).
 const SIMPLE_ROOT: u32 = 0x428;
 
@@ -251,86 +249,16 @@ static STATES: std::sync::Mutex<std::collections::BTreeMap<u32, State>> = std::s
 /// gets them all again.
 static PUT_ON: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// A status for the FDF reader (CFrameDefStatus's place): its vtable's
-/// +0xC the log (this, level, format, ...: printf's %s and numbers),
-/// each said to `say`; any other slot said in the log when called.
-pub fn fdf_status(cpu: &mut dyn Cpu, say: std::sync::Arc<dyn Fn(u32, String) + Send + Sync>) -> Result<u32, String> {
-    let vtable = crate::win::heap::alloc(16 * 4);
-    for slot in 0..16u32 {
-        let h: crate::cpu::Handler = if slot == 3 {
-            let say = say.clone();
-            std::sync::Arc::new(move |c: &mut Call| {
-                let format = unsafe { mem::read_cstr(c.arg(2)) };
-                let mut out = String::new();
-                let (mut next, mut chars) = (3u32, format.chars().peekable());
-                while let Some(ch) = chars.next() {
-                    if ch != '%' {
-                        out.push(ch);
-                        continue;
-                    }
-                    let mut spec = String::new();
-                    while let Some(&n) = chars.peek() {
-                        chars.next();
-                        if n.is_ascii_alphabetic() || n == '%' {
-                            spec.push(n);
-                            break;
-                        }
-                    }
-                    match spec.as_str() {
-                        "%" => out.push('%'),
-                        "s" => {
-                            let p = c.arg(next);
-                            next += 1;
-                            out += &if p == 0 { "(null)".to_string() } else { unsafe { mem::read_cstr(p) } };
-                        }
-                        _ => {
-                            out += &(c.arg(next) as i32).to_string();
-                            next += 1;
-                        }
-                    }
-                }
-                say(c.arg(1), out);
-                0
-            })
-        } else {
-            std::sync::Arc::new(move |_c: &mut Call| {
-                log::info!("fdf: the status's slot {slot} called");
-                0
-            })
-        };
-        let t = cpu.thunk(0, h).map_err(|e| e.to_string())?;
-        unsafe { mem::write_u32(vtable + slot * 4, t) };
-    }
-    let status = crate::win::heap::alloc(64);
-    unsafe { mem::write_u32(status, vtable) };
-    Ok(status)
-}
-
-/// The status a map's TOC is read with: what the game says in wc3-run's
-/// log (the game writes its own nowhere a map's maker sees).
-fn toc_status(cpu: &mut dyn Cpu) -> u32 {
-    static STATUS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-    match STATUS.load(std::sync::atomic::Ordering::Relaxed) {
-        0 => {
-            let s = fdf_status(cpu, std::sync::Arc::new(|_, out: String| log::warn!("FDF: {}", out.trim_end()))).unwrap_or_else(|e| {
-                log::error!("frames: the FDF status: {e}");
-                0
-            });
-            STATUS.store(s, std::sync::atomic::Ordering::Relaxed);
-            s
-        }
-        s => s,
-    }
-}
-
 /// What the script made of the UI, in order: TOCs loaded, frames made
 /// and destroyed. Made again on the UI made again (a load), saved.
 #[derive(Clone)]
 enum Made {
     Toc(String),
     /// A frame by its definition's name: its owner (a framehandle), its
-    /// priority, its context, whether a simple frame.
-    Frame { name: String, owner: u32, priority: u32, ctx: u32, simple: bool },
+    /// priority, its context, whether a simple frame; or by a type, its
+    /// name given, inheriting a definition ("" none):
+    /// `BlzCreateFrameByType`'s.
+    Frame { name: String, owner: u32, priority: u32, ctx: u32, simple: bool, by_type: Option<(String, String)> },
     Destroyed(u32),
 }
 
@@ -348,18 +276,28 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
             if TOCS.lock().unwrap().contains(file) {
                 return true;
             }
-            let status = toc_status(cpu);
-            let s = guest_cstr(file);
-            let r = hook::call_fast(cpu, LOAD_TOC, s, FDF_STRINGS, &[FDF_FRAMES, status]);
-            crate::win::heap::free(s);
-            if r != 0 {
+            let r = crate::game::fdf::read_toc(cpu, file);
+            if r {
                 TOCS.lock().unwrap().insert(file.clone());
             } else {
                 log::warn!("frames: {file}: not read");
             }
-            r != 0
+            r
         }
-        Made::Frame { name, owner, priority, ctx, simple } => {
+        Made::Frame { name, owner, priority, ctx, simple, by_type } => {
+            // By a type: its definition ours (the game's FDF reader's),
+            // the frame renamed after.
+            let (def, simple) = match by_type {
+                None => (name.clone(), *simple),
+                Some((kind, inherits)) => {
+                    let Some(def) = crate::game::fdf::by_type(cpu, kind, inherits) else {
+                        log::warn!("frames: {name}: no frame of type {kind:?}{}", if inherits.is_empty() { String::new() } else { format!(" inheriting {inherits:?}") });
+                        return false;
+                    };
+                    let flags = crate::game::fdf::definition(cpu, &def).unwrap_or(0);
+                    (def, flags & 0x800_0000 != 0)
+                }
+            };
             let Some((p, complex)) = frame(cpu, *owner) else {
                 log::warn!("frames: {name}: no owner");
                 return false;
@@ -378,13 +316,19 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
                     return false;
                 }
             };
-            let s = guest_cstr(name);
-            let f = if *simple { hook::call_fast(cpu, CREATE_SIMPLE_FRAME, s, parent, &[*ctx]) } else { hook::call_fast(cpu, CREATE_FRAME, s, parent, &[0, *priority, *ctx]) };
+            let s = guest_cstr(&def);
+            let f = if simple { hook::call_fast(cpu, CREATE_SIMPLE_FRAME, s, parent, &[*ctx]) } else { hook::call_fast(cpu, CREATE_FRAME, s, parent, &[0, *priority, *ctx]) };
             crate::win::heap::free(s);
             if f == 0 {
-                log::warn!("frames: {name}: no {} of that name (a TOC's FDF not loaded?)", if *simple { "simple frame" } else { "frame" });
+                log::warn!("frames: {name}: no {} of that name (a TOC's FDF not loaded?)", if simple { "simple frame" } else { "frame" });
+                return false;
             }
-            f != 0
+            if by_type.is_some() {
+                let n = guest_cstr(name);
+                hook::call_fast(cpu, if simple { SIMPLE_RENAME } else { RENAME }, f, 0, &[n, *ctx]);
+                crate::win::heap::free(n);
+            }
+            true
         }
         Made::Destroyed(h) => {
             let Some((p, complex)) = frame(cpu, *h) else { return false };
@@ -646,11 +590,16 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, 0);
                 saved::bytes(w, file.as_bytes());
             }
-            Made::Frame { name, owner, priority, ctx, simple } => {
+            Made::Frame { name, owner, priority, ctx, simple, by_type } => {
                 saved::u32(w, 1 + *simple as u32);
                 saved::bytes(w, name.as_bytes());
                 for v in [*owner, *priority, *ctx] {
                     saved::u32(w, v);
+                }
+                saved::u32(w, by_type.is_some() as u32);
+                if let Some((kind, inherits)) = by_type {
+                    saved::bytes(w, kind.as_bytes());
+                    saved::bytes(w, inherits.as_bytes());
                 }
             }
             Made::Destroyed(h) => {
@@ -701,7 +650,12 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             0 => Made::Toc(String::from_utf8_lossy(r.bytes()?).into_owned()),
             k @ (1 | 2) => {
                 let name = String::from_utf8_lossy(r.bytes()?).into_owned();
-                Made::Frame { name, owner: r.u32()?, priority: r.u32()?, ctx: r.u32()?, simple: k == 2 }
+                let (owner, priority, ctx) = (r.u32()?, r.u32()?, r.u32()?);
+                let by_type = match r.u32()? {
+                    0 => None,
+                    _ => Some((String::from_utf8_lossy(r.bytes()?).into_owned(), String::from_utf8_lossy(r.bytes()?).into_owned())),
+                };
+                Made::Frame { name, owner, priority, ctx, simple: k == 2, by_type }
             }
             3 => Made::Destroyed(r.u32()?),
             k => return Err(format!("frames: a thing made of kind {k}")),
@@ -959,7 +913,7 @@ fn create(c: &mut Call, simple: bool) -> u64 {
     let id = c.arg(0);
     let name = text(c.cpu, id);
     let (owner, priority, ctx) = if simple { (c.arg(1), 0, c.arg(2)) } else { (c.arg(1), c.arg(2), c.arg(3)) };
-    if !made(c.cpu, Made::Frame { name: name.clone(), owner, priority, ctx, simple }) {
+    if !made(c.cpu, Made::Frame { name: name.clone(), owner, priority, ctx, simple, by_type: None }) {
         return 0;
     }
     number(Ref::Name(name, ctx))
@@ -971,6 +925,18 @@ fn create_frame(c: &mut Call) -> u64 {
 
 fn create_simple_frame(c: &mut Call) -> u64 {
     create(c, true)
+}
+
+/// `BlzCreateFrameByType`: a frame of a type (a simple one too), named,
+/// inheriting a definition's ("" none; its children not: as FDF's
+/// INHERITS without WITHCHILDREN).
+fn create_frame_by_type(c: &mut Call) -> u64 {
+    let [kind, name, owner, inherits, ctx, ..] = c.args();
+    let (kind, name, inherits) = (text(c.cpu, kind), text(c.cpu, name), text(c.cpu, inherits));
+    if !made(c.cpu, Made::Frame { name: name.clone(), owner, priority: 0, ctx, simple: false, by_type: Some((kind, inherits)) }) {
+        return 0;
+    }
+    number(Ref::Name(name, ctx))
 }
 
 fn destroy_frame(c: &mut Call) -> u64 {
@@ -1026,6 +992,7 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzLoadTOCFile", signature: "(S)B", handler: load_toc },
     Native { name: "BlzCreateFrame", signature: "(SHframehandle;II)Hframehandle;", handler: create_frame },
     Native { name: "BlzCreateSimpleFrame", signature: "(SHframehandle;I)Hframehandle;", handler: create_simple_frame },
+    Native { name: "BlzCreateFrameByType", signature: "(SSHframehandle;SI)Hframehandle;", handler: create_frame_by_type },
     Native { name: "BlzDestroyFrame", signature: "(Hframehandle;)V", handler: destroy_frame },
     Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },

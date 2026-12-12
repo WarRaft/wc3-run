@@ -545,6 +545,7 @@ fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
 /// A frame's text (a CTextFrame's, a CSimpleFontString's) by its SetText
 /// (the text copied): Edit UI's and `BlzFrameSetText`'s.
 pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), String> {
+    let f = button_text(f);
     let func = match class(f).as_str() {
         "CTextFrame" => TEXT_FRAME_SET_TEXT,
         "CSimpleFontString" => FONT_STRING_SET_TEXT,
@@ -556,9 +557,18 @@ pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), Stri
     Ok(())
 }
 
+/// A text button's (TEXTBUTTON, GLUETEXTBUTTON: CTextButtonFrame and
+/// its kinds) text: its ButtonText's CTextFrame, at its +0x1E4; any
+/// other frame itself.
+fn button_text(f: u32) -> u32 {
+    let t = rd(f + 0x1E4);
+    if class(f).contains("TextButton") && t != 0 && class(t) == "CTextFrame" { t } else { f }
+}
+
 /// A frame's text as the game has it (a CTextFrame's +0x1E8, a
 /// CSimpleFontString's +0x9C), or none.
 pub(crate) fn text_of(f: u32) -> Option<String> {
+    let f = button_text(f);
     match class(f).as_str() {
         "CTextFrame" => utf8(rd(f + 0x1E8)),
         "CSimpleFontString" => utf8(rd(f + 0x9C)),
