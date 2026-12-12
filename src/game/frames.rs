@@ -31,7 +31,7 @@ const WINDOW_HEIGHT: u32 = 0x6FAD_E918;
 pub(crate) const SET_POINT: u32 = 0x6F60_6770;
 pub(crate) const SET_ABS_POINT: u32 = 0x6F60_61B0;
 pub(crate) const CLEAR_ALL_POINTS: u32 = 0x6F60_6270;
-const SET_ALL_POINTS: u32 = 0x6F60_67F0;
+pub(crate) const SET_ALL_POINTS: u32 = 0x6F60_67F0;
 pub(crate) const SET_WIDTH: u32 = 0x6F60_5D90;
 pub(crate) const SET_HEIGHT: u32 = 0x6F60_5DB0;
 /// A CFrame's (fastcall: the name, the context) and a CSimpleFrame's.
@@ -356,6 +356,7 @@ const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 /// put on it as it's made (after its constructor; again, all of them,
 /// after its dialogs are), before the game draws or changes it.
 pub fn install(cpu: &mut dyn Cpu) {
+    crate::game::holds::install_traced(cpu);
     for (at, again) in [(GAME_UI_NEW, false), (GAME_UI_DIALOGS, true)] {
         let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let o = original.clone();
@@ -662,7 +663,7 @@ fn frame_hold(c: &mut Call) -> u64 {
         return 0;
     }
     if what & !holds::ALL != 0 {
-        log::warn!("FrameHold: {:#x} isn't held (FRAME_HOLD_TEXT, FRAME_HOLD_VISIBLE)", what & !holds::ALL);
+        log::warn!("FrameHold: {:#x} isn't held (FRAME_HOLD_TEXT, _TEXTURE, _MODEL, _POINTS, _VISIBLE)", what & !holds::ALL);
     }
     let what = what & holds::ALL;
     settle(c.cpu);
@@ -681,7 +682,7 @@ fn frame_hold(c: &mut Call) -> u64 {
         s.hold &= !what;
     }
     let Some((p, complex)) = p else { return 0 };
-    let wanted = holds::release(p, what);
+    let wanted = holds::release(p, complex, what);
     let mut states = STATES.lock().unwrap();
     let s = states.entry(f).or_default();
     if wanted.text.is_some() {
@@ -690,7 +691,18 @@ fn frame_hold(c: &mut Call) -> u64 {
     if wanted.visible.is_some() {
         s.visible = None;
     }
+    if wanted.has(holds::TEXTURE) {
+        s.texture = None;
+    }
+    if wanted.has(holds::MODEL) {
+        s.model = None;
+    }
+    if wanted.has(holds::POINTS) {
+        (s.cleared, s.all, s.size) = (false, None, None);
+        s.points.clear();
+    }
     drop(states);
+    holds::make(c.cpu, &wanted);
     holds::ours(|| {
         if let Some(t) = &wanted.text
             && let Err(e) = crate::game::inspector::set_text(c.cpu, p, t)

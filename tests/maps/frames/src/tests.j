@@ -50,6 +50,9 @@ constant framepointtype FRAMEPOINT_BOTTOMLEFT = ConvertFramePointType(6)
 constant framepointtype FRAMEPOINT_BOTTOM = ConvertFramePointType(7)
 constant framepointtype FRAMEPOINT_BOTTOMRIGHT = ConvertFramePointType(8)
 constant integer FRAME_HOLD_TEXT = 1
+constant integer FRAME_HOLD_TEXTURE = 2
+constant integer FRAME_HOLD_MODEL = 4
+constant integer FRAME_HOLD_POINTS = 8
 constant integer FRAME_HOLD_VISIBLE = 16
 
 library FrameTests initializer Init
@@ -78,7 +81,17 @@ library FrameTests initializer Init
         call BlzFrameSetVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0), false)
         call FrameHold(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0), FRAME_HOLD_VISIBLE, true)
         call BlzFrameSetVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 1), false)
+        // The damage icon's picture, the armor icon's place, the
+        // cinematic portrait's model: the game sets them as a unit's
+        // selected and a scene's played.
+        call BlzFrameSetTexture(BlzGetFrameByName("InfoPanelIconBackdrop", 0), "ReplaceableTextures\\CommandButtons\\BTNGrunt.blp", 0, true)
+        call FrameHold(BlzGetFrameByName("InfoPanelIconBackdrop", 0), FRAME_HOLD_TEXTURE, true)
+        call BlzFrameClearAllPoints(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2))
+        call BlzFrameSetAbsPoint(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2), FRAMEPOINT_TOPLEFT, 0.3, 0.4)
+        call FrameHold(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2), FRAME_HOLD_POINTS, true)
+        call FrameHold(BlzGetFrameByName("CinematicPortrait", 0), FRAME_HOLD_MODEL, true)
         call SelectUnit(CreateUnit(Player(0), 'hfoo', 0, 0, 270), true)
+        call SetCinematicScene('hpea', PLAYER_COLOR_BLUE, "Peasant", "A scene", 2, 2)
     endfunction
 
     private function B2S takes boolean b returns string
@@ -106,6 +119,9 @@ library FrameTests initializer Init
         // Held no more: what the game wanted meanwhile.
         call FrameHold(BlzGetFrameByName("SimpleNameValue", 0), FRAME_HOLD_TEXT, false)
         call FrameHold(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0), FRAME_HOLD_VISIBLE, false)
+        call FrameHold(BlzGetFrameByName("InfoPanelIconBackdrop", 0), FRAME_HOLD_TEXTURE, false)
+        call FrameHold(BlzGetFrameByName("SimpleInfoPanelIconArmor", 2), FRAME_HOLD_POINTS, false)
+        call FrameHold(BlzGetFrameByName("CinematicPortrait", 0), FRAME_HOLD_MODEL, false)
         call Preload("released name [" + BlzFrameGetText(BlzGetFrameByName("SimpleNameValue", 0)) + "]")
         call Preload("released button [" + B2S(BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0))) + "]")
         call Preload("no text [" + BlzFrameGetText(BlzGetFrameByName("CinematicBottomBorder", 0)) + "]")

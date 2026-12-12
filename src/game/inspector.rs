@@ -347,7 +347,7 @@ pub fn tree() -> Vec<Node> {
     for n in &mut out {
         n.points = points(if n.simple { n.id } else { n.id + 0xB4 }, &ids);
         // A CTextFrame's text at +0x1E8, a CSimpleFontString's at +0x9C
-        // (its FDF name at +0x84).
+        // (its FDF name at +0x84, a CSimpleTexture's too).
         match n.class.as_str() {
             "CTextFrame" => n.text = utf8(rd(n.id + 0x1E8)),
             "CSimpleFontString" => {
@@ -355,6 +355,7 @@ pub fn tree() -> Vec<Node> {
                 n.name = utf8(rd(n.id + 0x84)).filter(|s| !s.is_empty());
             }
             "CSpriteFrame" => n.model = model(n.id),
+            "CSimpleTexture" => n.name = utf8(rd(n.id + 0x84)).filter(|s| !s.is_empty()),
             _ => {}
         }
         if n.class == "CBackdropFrame" {
@@ -423,7 +424,7 @@ fn game_has(cpu: &mut dyn Cpu, name: &str) -> Result<bool, String> {
 }
 
 /// A file given to the game: in a buffer of ours, `free`d by the caller.
-fn guest_str(text: &str) -> Result<u32, String> {
+pub(crate) fn guest_str(text: &str) -> Result<u32, String> {
     let at = crate::win::heap::alloc(text.len() as u32 + 1);
     if at == 0 {
         return Err("no memory for the text".into());

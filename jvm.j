@@ -60,5 +60,8 @@ globals
     constant framepointtype FRAMEPOINT_BOTTOM = ConvertFramePointType(7)
     constant framepointtype FRAMEPOINT_BOTTOMRIGHT = ConvertFramePointType(8)
     constant integer FRAME_HOLD_TEXT = 1
+    constant integer FRAME_HOLD_TEXTURE = 2
+    constant integer FRAME_HOLD_MODEL = 4
+    constant integer FRAME_HOLD_POINTS = 8
     constant integer FRAME_HOLD_VISIBLE = 16
 endglobals
