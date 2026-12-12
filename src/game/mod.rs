@@ -10,6 +10,7 @@
 
 pub mod features;
 pub mod frames;
+pub mod drawers;
 pub mod jvm;
 pub mod loading;
 mod fields;
@@ -418,6 +419,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     loading::install(cpu);
     crate::jass::game::install(cpu);
     stages::install(cpu);
+    if crate::win::d3d8::layers::on() {
+        drawers::install(cpu);
+    }
     view::install(cpu);
     typing::install(cpu);
     glyphs::install(cpu);

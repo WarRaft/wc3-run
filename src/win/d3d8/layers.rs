@@ -13,7 +13,11 @@
 //! is whole; frozen (F), one stays while the game goes on.
 //!
 //! Its window: drag to turn, the wheel to come nearer, `[` `]` the layers
-//! closer or further apart, R as it was, F frozen or not.
+//! closer or further apart, R as it was, F frozen or not. A click picks
+//! what's under it, the nearest layer: its frame (`game::drawers`: the
+//! game's frame that drew it, its name from the game's tables) with all
+//! its draws lit, said in the window's title and the log; a click on
+//! nothing picks nothing.
 
 use std::sync::{Mutex, OnceLock};
 use wgpu as w;
@@ -40,6 +44,8 @@ pub(super) struct Draw {
     pub count: u32,
     pub tex: Option<w::TextureView>,
     pub blend: [u8; 4],
+    /// The game's frame that drew it (0: not known).
+    pub frame: u32,
 }
 
 #[derive(Default)]
@@ -61,15 +67,28 @@ struct Cam {
     frozen: bool,
     drag: Option<(f64, f64)>,
     at: (f64, f64),
+    /// Where the left button went down (a click if it comes up there).
+    down: Option<(f64, f64)>,
+    /// A click to pick at, at the next present.
+    pick: Option<(f64, f64)>,
 }
 
 impl Cam {
     const fn new() -> Cam {
-        Cam { yaw: -0.7, pitch: -0.3, dist: 4.2, spacing: 0.012, frozen: false, drag: None, at: (0.0, 0.0) }
+        Cam { yaw: -0.7, pitch: -0.3, dist: 4.2, spacing: 0.012, frozen: false, drag: None, at: (0.0, 0.0), down: None, pick: None }
     }
 }
 
 static CAM: Mutex<Cam> = Mutex::new(Cam::new());
+
+/// What's picked: a frame's draws, or a draw no frame is known of (its
+/// number).
+#[derive(Clone, Copy, PartialEq)]
+enum Picked {
+    None,
+    Frame(u32),
+    Draw(usize),
+}
 static SIZE: Mutex<Option<(u32, u32)>> = Mutex::new(None);
 
 /// The window's events (the host's).
@@ -87,6 +106,13 @@ pub fn mouse_button(left: bool, down: bool) {
     let mut c = CAM.lock().unwrap();
     if left {
         c.drag = down.then_some(c.at);
+        if down {
+            c.down = Some(c.at);
+        } else if let Some((x, y)) = c.down.take()
+            && (x - c.at.0).abs() + (y - c.at.1).abs() < 5.0
+        {
+            c.pick = Some(c.at);
+        }
     }
 }
 
@@ -137,6 +163,12 @@ fn vs(@location(0) p: vec3f, @location(1) uv: vec2f, @location(2) c: vec4f) -> O
     return o;
 }
 @fragment
+fn fs_lit(i: Out) -> @location(0) vec4f {
+    let a = (textureSample(t, s, i.uv) * i.c).a;
+    if a <= 0.02 { discard; }
+    return vec4f(0.15, 0.55, 0.75, 1.0) * 0.6;
+}
+@fragment
 fn fs(i: Out) -> @location(0) vec4f {
     let c = textureSample(t, s, i.uv) * i.c;
     if c.a <= 0.0 { discard; }
@@ -155,6 +187,9 @@ pub(super) struct View {
     layout: w::PipelineLayout,
     bgl_tex: w::BindGroupLayout,
     pipes: std::collections::HashMap<[u8; 4], w::RenderPipeline>,
+    /// What's picked lit (added over it).
+    lit: w::RenderPipeline,
+    picked: Picked,
     ubuf: w::Buffer,
     ugroup: w::BindGroup,
     sampler: w::Sampler,
@@ -214,7 +249,8 @@ impl View {
         });
         let base_view = base.create_view(&Default::default());
         log::info!("layers: a window of {pw}x{ph} pixels");
-        Ok(View { device: device.clone(), queue: queue.clone(), surface, config, module, layout, bgl_tex, pipes: Default::default(), ubuf, ugroup, sampler, white, vbuf: None, base, base_view, cur: Frame::default(), shown: Frame::default() })
+        let lit = pipeline(device, &layout, &module, "fs_lit", format, Some(w::BlendState { color: w::BlendComponent { src_factor: w::BlendFactor::One, dst_factor: w::BlendFactor::One, operation: w::BlendOperation::Add }, alpha: w::BlendComponent::OVER }));
+        Ok(View { device: device.clone(), queue: queue.clone(), surface, config, module, layout, bgl_tex, pipes: Default::default(), lit, picked: Picked::None, ubuf, ugroup, sampler, white, vbuf: None, base, base_view, cur: Frame::default(), shown: Frame::default() })
     }
 
     /// Whether this frame's interface has begun (its world's picture
@@ -234,14 +270,14 @@ impl View {
 
     /// A draw of pretransformed vertices: its triangles (the game's
     /// pixels), its texture, its blending.
-    pub fn add(&mut self, tris: &[V], tex: Option<w::TextureView>, blend: [u8; 4], size: (f32, f32)) {
+    pub fn add(&mut self, tris: &[V], tex: Option<w::TextureView>, blend: [u8; 4], frame: u32, size: (f32, f32)) {
         if tris.is_empty() {
             return;
         }
         let layer = (self.cur.draws.len() + 1) as f32;
         let first = self.cur.verts.len() as u32;
         self.cur.verts.extend(tris.iter().map(|v| V { p: [v.p[0], v.p[1], layer], ..*v }));
-        self.cur.draws.push(Draw { first, count: tris.len() as u32, tex, blend });
+        self.cur.draws.push(Draw { first, count: tris.len() as u32, tex, blend, frame });
         self.cur.size = size;
     }
 
@@ -249,22 +285,7 @@ impl View {
         if let Some(p) = self.pipes.get(&blend) {
             return p.clone();
         }
-        let attrs = [
-            w::VertexAttribute { format: w::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
-            w::VertexAttribute { format: w::VertexFormat::Float32x2, offset: 12, shader_location: 1 },
-            w::VertexAttribute { format: w::VertexFormat::Unorm8x4, offset: 20, shader_location: 2 },
-        ];
-        let p = self.device.create_render_pipeline(&w::RenderPipelineDescriptor {
-            label: Some("layers"),
-            layout: Some(&self.layout),
-            vertex: w::VertexState { module: &self.module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[Some(w::VertexBufferLayout { array_stride: 24, step_mode: w::VertexStepMode::Vertex, attributes: &attrs })] },
-            primitive: w::PrimitiveState { topology: w::PrimitiveTopology::TriangleList, ..Default::default() },
-            depth_stencil: None,
-            multisample: Default::default(),
-            fragment: Some(w::FragmentState { module: &self.module, entry_point: Some("fs"), compilation_options: Default::default(), targets: &[Some(w::ColorTargetState { format: self.config.format, blend: super::gpu::blend_state(blend), write_mask: w::ColorWrites::ALL })] }),
-            multiview_mask: None,
-            cache: None,
-        });
+        let p = pipeline(&self.device, &self.layout, &self.module, "fs", self.config.format, super::gpu::blend_state(blend));
         self.pipes.insert(blend, p.clone());
         p
     }
@@ -299,16 +320,18 @@ impl View {
         // The world's picture as the first layer (0): two triangles over
         // the screen.
         let mut verts = Vec::with_capacity(self.shown.verts.len() + 6);
-        let mut draws: Vec<(u32, u32, Option<w::TextureView>, [u8; 4])> = Vec::new();
+        // (first, count, texture, blending, frame, the draw's number; the
+        // world's none).
+        let mut draws: Vec<(u32, u32, Option<w::TextureView>, [u8; 4], u32, usize)> = Vec::new();
         if self.shown.base {
             let q = |x: f32, y: f32| V { p: [x * gw, y * gh, 0.0], uv: [x, y], c: 0xFFFF_FFFF };
             verts.extend([q(0.0, 0.0), q(1.0, 0.0), q(0.0, 1.0), q(1.0, 0.0), q(1.0, 1.0), q(0.0, 1.0)]);
-            draws.push((0, 6, Some(self.base_view.clone()), [0, 2, 1, 1]));
+            draws.push((0, 6, Some(self.base_view.clone()), [0, 2, 1, 1], 0, usize::MAX));
         }
         let off = verts.len() as u32;
         verts.extend_from_slice(&self.shown.verts);
-        for d in &self.shown.draws {
-            draws.push((d.first + off, d.count, d.tex.clone(), d.blend));
+        for (i, d) in self.shown.draws.iter().enumerate() {
+            draws.push((d.first + off, d.count, d.tex.clone(), d.blend, d.frame, i));
         }
         // The camera: turned around the screen's middle, a perspective of
         // 45 degrees.
@@ -316,10 +339,38 @@ impl View {
         let eye = [dist * pitch.cos() * yaw.sin(), -dist * pitch.sin(), dist * pitch.cos() * yaw.cos()];
         let mid_z = self.shown.draws.len() as f32 * spacing / 2.0;
         let vp = mul(&look_at(eye, [0.0, 0.0, mid_z]), &perspective(0.785, w_ / h_, 0.05, 100.0));
+        // A click: what's under it picked (with a shot,
+        // `WC3RUN_LAYERS_PICK=x,y` in the window's pixels: tests).
+        let scripted = shot.and_then(|_| std::env::var("WC3RUN_LAYERS_PICK").ok()).and_then(|v| v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))));
+        let click = scripted.or_else(|| CAM.lock().unwrap().pick.take());
+        if shot.is_some() {
+            let known = self.shown.draws.iter().filter(|d| d.frame != 0).count();
+            let mut frames: Vec<u32> = self.shown.draws.iter().map(|d| d.frame).filter(|&f| f != 0).collect();
+            frames.dedup();
+            let names = crate::game::drawers::names();
+            let list: Vec<String> = frames.iter().map(|f| names.get(f).map_or(format!("{f:#x}"), |n| n.name.clone())).collect();
+            log::info!("layers: {} draws, {known} of them a frame's: {}", self.shown.draws.len(), list.join(", "));
+        }
+        if let Some((x, y)) = click {
+            self.picked = match pick(&verts, &draws, &vp, [gw, gh, spacing], (w_, h_), (x as f32, y as f32)) {
+                Some(i) if self.shown.draws[i].frame != 0 => Picked::Frame(self.shown.draws[i].frame),
+                Some(i) => Picked::Draw(i),
+                None => Picked::None,
+            };
+            self.say();
+        }
         // Seen from behind: the last layer first.
         if eye[2] < mid_z {
             draws.reverse();
         }
+        let lit: Vec<bool> = draws
+            .iter()
+            .map(|d| match self.picked {
+                Picked::Frame(f) => d.4 == f,
+                Picked::Draw(i) => d.5 == i,
+                Picked::None => false,
+            })
+            .collect();
         let mut ub = Vec::with_capacity(80);
         for x in vp.iter().chain(&[gw, gh, spacing, 0.0]) {
             ub.extend_from_slice(&x.to_le_bytes());
@@ -381,6 +432,14 @@ impl View {
                 p.set_bind_group(1, group, &[]);
                 p.draw(d.0..d.0 + d.1, 0..1);
             }
+            // What's picked, lit over all.
+            p.set_pipeline(&self.lit);
+            for ((d, group), &on) in draws.iter().zip(&groups).zip(&lit) {
+                if on {
+                    p.set_bind_group(1, group, &[]);
+                    p.draw(d.0..d.0 + d.1, 0..1);
+                }
+            }
         }
         if let (Some(t), Some(b)) = (&shot_tex, &readback) {
             enc.copy_texture_to_buffer(
@@ -404,6 +463,67 @@ impl View {
             }
         }
         self.queue.present(frame);
+    }
+}
+
+fn pipeline(device: &w::Device, layout: &w::PipelineLayout, module: &w::ShaderModule, fs: &str, format: w::TextureFormat, blend: Option<w::BlendState>) -> w::RenderPipeline {
+    let attrs = [
+        w::VertexAttribute { format: w::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
+        w::VertexAttribute { format: w::VertexFormat::Float32x2, offset: 12, shader_location: 1 },
+        w::VertexAttribute { format: w::VertexFormat::Unorm8x4, offset: 20, shader_location: 2 },
+    ];
+    device.create_render_pipeline(&w::RenderPipelineDescriptor {
+        label: Some("layers"),
+        layout: Some(layout),
+        vertex: w::VertexState { module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[Some(w::VertexBufferLayout { array_stride: 24, step_mode: w::VertexStepMode::Vertex, attributes: &attrs })] },
+        primitive: w::PrimitiveState { topology: w::PrimitiveTopology::TriangleList, ..Default::default() },
+        depth_stencil: None,
+        multisample: Default::default(),
+        fragment: Some(w::FragmentState { module, entry_point: Some(fs), compilation_options: Default::default(), targets: &[Some(w::ColorTargetState { format, blend, write_mask: w::ColorWrites::ALL })] }),
+        multiview_mask: None,
+        cache: None,
+    })
+}
+
+/// The nearest of the draws' triangles under a pixel of the window (`vp`
+/// the camera, the vertices as the shader places them): its draw.
+fn pick(verts: &[V], draws: &[(u32, u32, Option<w::TextureView>, [u8; 4], u32, usize)], vp: &[f32; 16], screen: [f32; 3], window: (f32, f32), at: (f32, f32)) -> Option<usize> {
+    let place = |v: &V| -> Option<[f32; 3]> {
+        let p = [(v.p[0] / screen[0] - 0.5) * 2.0 * screen[0] / screen[1], (0.5 - v.p[1] / screen[1]) * 2.0, v.p[2] * screen[2], 1.0];
+        let c: [f32; 4] = std::array::from_fn(|j| (0..4).map(|k| p[k] * vp[4 * k + j]).sum());
+        (c[3] > 1e-6).then(|| [(c[0] / c[3] + 1.0) / 2.0 * window.0, (1.0 - c[1] / c[3]) / 2.0 * window.1, c[2] / c[3]])
+    };
+    let mut best: Option<(f32, usize)> = None;
+    for d in draws.iter().skip_while(|d| d.5 == usize::MAX) {
+        for t in verts[d.0 as usize..(d.0 + d.1) as usize].chunks_exact(3) {
+            let (Some(a), Some(b), Some(c)) = (place(&t[0]), place(&t[1]), place(&t[2])) else { continue };
+            let cross = |p: [f32; 3], q: [f32; 3]| (q[0] - p[0]) * (at.1 - p[1]) - (q[1] - p[1]) * (at.0 - p[0]);
+            let (s0, s1, s2) = (cross(a, b), cross(b, c), cross(c, a));
+            if (s0 >= 0.0 && s1 >= 0.0 && s2 >= 0.0) || (s0 <= 0.0 && s1 <= 0.0 && s2 <= 0.0) {
+                let z = (a[2] + b[2] + c[2]) / 3.0;
+                if best.is_none_or(|(bz, _)| z < bz) {
+                    best = Some((z, d.5));
+                }
+            }
+        }
+    }
+    best.map(|(_, i)| i)
+}
+
+impl View {
+    /// What's picked, said in the window's title and the log.
+    fn say(&self) {
+        let draws = |f: &dyn Fn(&Draw) -> bool| self.shown.draws.iter().filter(|d| f(d)).count();
+        let text = match self.picked {
+            Picked::None => "Layers".to_string(),
+            Picked::Frame(f) => {
+                let n = draws(&|d| d.frame == f);
+                format!("{}: {n} draws", crate::game::drawers::describe(f))
+            }
+            Picked::Draw(i) => format!("draw {i}: its frame not known"),
+        };
+        log::info!("layers: picked {text}");
+        crate::win::host::set_layers_title(&text);
     }
 }
 

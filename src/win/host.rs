@@ -635,6 +635,15 @@ pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, RawDisplayHandle, (u
     })
 }
 
+/// The layers view's window's title.
+pub fn set_layers_title(t: &str) {
+    HOST.with_borrow(|x| {
+        if let Some(w) = x.as_ref().and_then(|x| x.app.layers.as_ref()) {
+            w.set_title(t);
+        }
+    });
+}
+
 /// The layers view's window's handles and size in pixels, once it's there.
 pub fn layers_handle() -> Option<(RawWindowHandle, RawDisplayHandle, (u32, u32))> {
     HOST.with_borrow(|x| {

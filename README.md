@@ -2198,7 +2198,22 @@ layers' spacing, R as it was, F frozen (the last frame stays while the
 game goes on). Its window taking the focus doesn't put the game in the
 background. With `WC3RUN_SHOT` its picture is written beside the game's
 (`<name>.layers.bmp`). The main menu: 108 layers; a melee game's start:
-51. Not yet: a layer's frame (the frame that drew it), picking one.
+51.
+
+Each layer knows the game's frame that drew it (`src/game/drawers.rs`,
+probes on Game.dll's own drawing): a simple frame's regions and strings
+(the CSimpleTop's batches: what each frame adds to a batch as it's filled
+again, known by the regions' vertices and the strings, since the batch is
+sorted after; the drawn item or string then says whose), a CFrame's
+models (its Render's own calls, before its children). All 108 of the
+menu's draws and 51 of a game's are a frame's. A click in the window
+picks the nearest layer under it: its frame's draws lit, its name in the
+window's title and the log, from the game's tables of named frames (what
+`BlzGetFrameByName` finds); one with no name by its nearest named
+ancestor and the way down (`SinglePlayerButton > #0`). Tests pick with
+`WC3RUN_LAYERS_PICK=x,y` (the window's pixels) at `WC3RUN_SHOT`'s frame,
+the frames drawn logged. Not yet: the simple frames' children (a simple
+frame with no name is its address), a frame's type, the tree.
 
 ### Next
 

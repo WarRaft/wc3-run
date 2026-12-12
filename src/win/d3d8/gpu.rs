@@ -3278,7 +3278,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao }));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
         let tex = (s.textures[0] != 0 && !s.stage0_off).then(|| views[0].clone());
-        v.add(&tris, tex, s.key.blend, size);
+        v.add(&tris, tex, s.key.blend, crate::game::drawers::current(), size);
     }
 }
 
