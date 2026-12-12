@@ -2193,7 +2193,9 @@ the game's pixels (read from the game's memory, transformed by the
 draw's matrices and viewport on the CPU), its texture the renderer's own
 on the GPU, its blending the game's; under them the world as it was
 before the first (the back buffer copied there). The game's window is
-drawn as before. Drag turns it, the wheel comes nearer, `[` `]` the
+drawn as before. The camera turns round the world's picture's middle
+(the base, fixed: the layers stacked over it, however many there are,
+don't move it). Drag turns it, the wheel comes nearer, `[` `]` the
 layers' spacing, R as it was, F frozen (the last frame stays while the
 game goes on). Its window taking the focus doesn't put the game in the
 background. With `WC3RUN_SHOT` its picture is written beside the game's
@@ -2233,7 +2235,9 @@ SetText +0x611D40, CSimpleFontString's +0x60CA10; the text in a buffer
 of ours, copied by them; a CSimpleTexture's SetTexture +0x60E090, a
 CBackdropFrame's textures set by +0x61F630 after the game's loader
 +0x4E3BE0 (with a CStatus of ours) found the file: a missing one
-refused, not drawn green), answered, the tree sent again then and after
+refused, not drawn green; a CSpriteFrame's model by its +0x60F360 (the
+file, -1, 0, as the game calls it) after Storm's SFileOpenFileEx found it
+or its .mdx: a missing one refused, not left empty), answered, the tree sent again then and after
 the next frame (laid out). Each frame's points (`SetPoint`: its
 CLayoutFrame's +8, a CFramePointRelative or CFramePointAbsolute each),
 a simple frame's regions as its children (its lists by draw layer at

@@ -335,12 +335,13 @@ impl View {
         for (i, d) in self.shown.draws.iter().enumerate() {
             draws.push((d.first + off, d.count, d.tex.clone(), d.blend, d.frame, i));
         }
-        // The camera: turned around the screen's middle, a perspective of
-        // 45 degrees.
+        // The camera: turned around the base screen's middle (the world's
+        // picture, z 0: fixed however many layers there are over it, so a
+        // layer added doesn't move the picture), a perspective of 45
+        // degrees.
         let (w_, h_) = (self.config.width as f32, self.config.height as f32);
         let eye = [dist * pitch.cos() * yaw.sin(), -dist * pitch.sin(), dist * pitch.cos() * yaw.cos()];
-        let mid_z = self.shown.draws.len() as f32 * spacing / 2.0;
-        let vp = mul(&look_at(eye, [0.0, 0.0, mid_z]), &perspective(0.785, w_ / h_, 0.05, 100.0));
+        let vp = mul(&look_at(eye, [0.0, 0.0, 0.0]), &perspective(0.785, w_ / h_, 0.05, 100.0));
         // A click: what's under it picked (with a shot,
         // `WC3RUN_LAYERS_PICK=x,y` in the window's pixels: tests).
         let scripted = shot.and_then(|_| std::env::var("WC3RUN_LAYERS_PICK").ok()).and_then(|v| v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))));
@@ -375,7 +376,7 @@ impl View {
             _ => Default::default(),
         };
         // Seen from behind: the last layer first.
-        if eye[2] < mid_z {
+        if eye[2] < 0.0 {
             draws.reverse();
         }
         let lit: Vec<bool> = draws

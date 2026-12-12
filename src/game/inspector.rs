@@ -396,6 +396,29 @@ const TEXTURE_UNREF: u32 = 0x6F4C_40A0;
 /// a reference of, the old ones let go (its +0xF0), laid out again.
 const BACKDROP_SET: u32 = 0x6F61_F630;
 
+/// CSpriteFrame's model set (thiscall: the file, -1, 0, as the game's
+/// own calls pass them): loaded, the old one let go.
+const SPRITE_SET_MODEL: u32 = 0x6F60_F360;
+
+/// Whether the game's files have `name` (Storm's SFileOpenFileEx #268
+/// over all its archives, the map's too; closed again, #253).
+fn game_has(cpu: &mut dyn Cpu, name: &str) -> Result<bool, String> {
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm.dll")?;
+    let f = |o: &str| crate::loader::export(storm, o).ok_or(format!("Storm.dll {o}"));
+    let (open, close) = (f("#268")?, f("#253")?);
+    let at = guest_str(name)?;
+    let out = crate::win::heap::alloc(4);
+    let ok = cpu.call(open, &[0, at, 0, out]);
+    let h = unsafe { mem::read_u32(out) };
+    crate::win::heap::free(at);
+    crate::win::heap::free(out);
+    if ok != 0 && h != 0 {
+        cpu.call(close, &[h]);
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 /// A file given to the game: in a buffer of ours, `free`d by the caller.
 fn guest_str(text: &str) -> Result<u32, String> {
     let at = crate::win::heap::alloc(text.len() as u32 + 1);
@@ -568,6 +591,23 @@ fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
             }
             c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge)")),
         }
+    }
+    if let Some(file) = v["model"].as_str() {
+        if n.class != "CSpriteFrame" {
+            return Err(format!("a {} has no model of its own (a SPRITE's BackgroundArt)", n.class));
+        }
+        // The game reads a model's .mdx whichever it's named: one of them
+        // there, or none (a missing one would leave the frame empty).
+        if !file.is_empty() {
+            let lower = file.to_ascii_lowercase();
+            let other = if let Some(b) = lower.strip_suffix(".mdl") { format!("{}.mdx", &file[..b.len()]) } else if let Some(b) = lower.strip_suffix(".mdx") { format!("{}.mdl", &file[..b.len()]) } else { String::new() };
+            if !game_has(cpu, file)? && (other.is_empty() || !game_has(cpu, &other)?) {
+                return Err(format!("{file}: no such model in the game's files"));
+            }
+        }
+        let at = guest_str(file)?;
+        call(cpu, SPRITE_SET_MODEL, id, &[at, 0xFFFF_FFFF, 0]);
+        crate::win::heap::free(at);
     }
     Ok(())
 }
