@@ -7,7 +7,7 @@
 //! right, top], "layer" (a region's draw layer, else null), "points":
 //! [{"point": "TOPLEFT", "to" (another's id; none: absolute),
 //! "toPoint", "x", "y"}], "textures": [{"field": "BackdropBackground",
-//! "file"}]}]}` (every frame known, a simple frame's regions as its
+//! "file"}], "text", "model"}]}` (every frame known, a simple frame's regions as its
 //! children, a parent before its children, in
 //! their order; sent again when it changed, looked at twice a second),
 //! `{"event": "picked", "id"}` (a click in the layers view; 0: nothing).
@@ -38,6 +38,11 @@
 //!   its parent at +0x74; a CSimpleTexture's texture at +0x8C.
 //! - **Textures**: a CBlpTexture's file at its +0x20; a CBackdropFrame's
 //!   background at +0x178, its edge at +0x17C.
+//! - **Text**: a CTextFrame's at +0x1E8, a CSimpleFontString's at +0x9C
+//!   (its FDF name at +0x84: a region's name, though no table has it),
+//!   UTF-8.
+//! - **Models**: a CSpriteFrame's handle entry at +0x178, the CSpriteUber
+//!   there, its model at +0x30, the file at the model's +0x14.
 
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, Write};
@@ -77,6 +82,35 @@ pub struct Node {
     pub points: Vec<Point>,
     /// What it draws: (the field, as FDF says it; the file).
     pub textures: Vec<(&'static str, String)>,
+    /// Its text (a CTextFrame's, a CSimpleFontString's), as the game
+    /// shows it (`|c` colours and all).
+    pub text: Option<String>,
+    /// Its model (a CSpriteFrame's).
+    pub model: Option<String>,
+}
+
+/// A string the game keeps (UTF-8, up to its 0), at most 4 KiB.
+fn utf8(at: u32) -> Option<String> {
+    if at < 0x1_0000 || !mem::readable(at, 1) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    while bytes.len() < 4096 && mem::readable(at + bytes.len() as u32, 1) {
+        let b = unsafe { mem::slice(at + bytes.len() as u32, 1) }[0];
+        if b == 0 {
+            break;
+        }
+        bytes.push(b);
+    }
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// A sprite's model: its handle's entry at +0x178, the CSpriteUber
+/// there, its model at +0x30, the model's file at +0x14.
+fn model(f: u32) -> Option<String> {
+    let file = utf8(rd(rd(rd(rd(f + 0x178)) + 0x30) + 0x14))?;
+    let low = file.to_ascii_lowercase();
+    (low.ends_with(".mdl") || low.ends_with(".mdx")).then_some(file)
 }
 
 /// A point it's set by: its own point (0 TOPLEFT .. 8 BOTTOMRIGHT), and
@@ -258,6 +292,8 @@ pub fn tree() -> Vec<Node> {
             layer: None,
             points: Vec::new(),
             textures: Vec::new(),
+            text: None,
+            model: None,
         }
     };
     // From the tops down, children in their order (a CFrame's as its
@@ -285,7 +321,7 @@ pub fn tree() -> Vec<Node> {
                 {
                     textures.push(("File", t));
                 }
-                out.push(Node { id: r, parent: f, name: None, context: 0, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], layer: Some(layer), points: Vec::new(), textures });
+                out.push(Node { id: r, parent: f, name: None, context: 0, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], layer: Some(layer), points: Vec::new(), textures, text: None, model: None });
             }
         }
         if let Some(c) = kids.get(&f) {
@@ -298,6 +334,17 @@ pub fn tree() -> Vec<Node> {
     let ids: HashMap<u32, u32> = out.iter().map(|n| (if n.simple { n.id } else { n.id + 0xB4 }, n.id)).collect();
     for n in &mut out {
         n.points = points(if n.simple { n.id } else { n.id + 0xB4 }, &ids);
+        // A CTextFrame's text at +0x1E8, a CSimpleFontString's at +0x9C
+        // (its FDF name at +0x84).
+        match n.class.as_str() {
+            "CTextFrame" => n.text = utf8(rd(n.id + 0x1E8)),
+            "CSimpleFontString" => {
+                n.text = utf8(rd(n.id + 0x9C));
+                n.name = utf8(rd(n.id + 0x84)).filter(|s| !s.is_empty());
+            }
+            "CSpriteFrame" => n.model = model(n.id),
+            _ => {}
+        }
         if n.class == "CBackdropFrame" {
             for (field, at) in [("BackdropBackground", 0x178), ("BackdropEdgeFile", 0x17C)] {
                 if let Some(t) = texture(rd(n.id + at)) {
@@ -434,7 +481,7 @@ pub fn presented() {
                     })
                     .collect();
                 let textures: Vec<serde_json::Value> = n.textures.iter().map(|(f, t)| serde_json::json!({"field": f, "file": t})).collect();
-                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "layer": n.layer, "points": points, "textures": textures})
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "layer": n.layer, "points": points, "textures": textures, "text": n.text, "model": n.model})
             })
             .collect();
         let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());
@@ -453,4 +500,5 @@ pub fn picked(id: u32) {
 pub fn selected() -> Option<u32> {
     on().then(editor).flatten().and_then(|e| e.selected.lock().unwrap().take())
 }
+
 

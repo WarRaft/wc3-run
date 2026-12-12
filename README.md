@@ -2232,8 +2232,14 @@ a simple frame's regions as its children (its lists by draw layer at
 textures (a CSimpleTexture's +0x8C, a CBackdropFrame's background
 +0x178 and edge +0x17C; a CBlpTexture's file at +0x20). The main menu:
 86 frames; a melee game: about 1080 (with the dialogs and regions), the
-console's tiles (`HumanUITile01.blp` ...) with FDF's points. Not yet:
-the text, a CSpriteFrame's model.
+console's tiles (`HumanUITile01.blp` ...) with FDF's points. The text
+(a CTextFrame's +0x1E8, a CSimpleFontString's +0x9C and its FDF name
++0x84; UTF-8, the game's `|c` colours kept) and a CSpriteFrame's model
+(its handle's entry at +0x178, the CSpriteUber there, its model +0x30,
+the file at +0x14): the menu's buttons' text, `MainMenu3D_exp.mdl`,
+`WarCraftIIILogo_exp.mdl`; a game's gold, `Alliances`, `HeroLevel.mdl`.
+Not yet: the models of the other classes (the portrait, the time of
+day).
 
 ### Next
 
