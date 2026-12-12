@@ -15,7 +15,8 @@
 //! children's draws with it; 0: nothing), `{"cmd": "set", "seq", "id",
 //! "points"?: [as the tree's], "size"?: [width, height], "visible"?,
 //! "text"?}` (made by the game's own functions at the next present,
-//! answered `{"event": "applied", "seq", "error"}`, the tree sent again).
+//! answered `{"event": "applied", "seq", "error"}`, the tree sent again
+//! then and after the next frame, laid out).
 //!
 //! From Game.dll 1.26a's memory:
 //!
@@ -364,8 +365,9 @@ pub fn tree() -> Vec<Node> {
     out
 }
 
-/// The tree to be looked at again now (a change made).
-static AGAIN: Mutex<bool> = Mutex::new(false);
+/// The tree to be looked at again at the next presents (a change made:
+/// at once, and after the next frame's drawn, which lays it out).
+static AGAIN: Mutex<u32> = Mutex::new(0);
 
 /// A thiscall of the game's.
 fn call(cpu: &mut dyn Cpu, f: u32, this: u32, args: &[u32]) {
@@ -469,7 +471,7 @@ pub fn frame(cpu: &mut dyn Cpu) {
         }
         let _ = e.out.send(serde_json::json!({"event": "applied", "seq": v["seq"], "error": r.err()}).to_string());
     }
-    *AGAIN.lock().unwrap() = true;
+    *AGAIN.lock().unwrap() = 2;
 }
 
 /// The frame tree last sent (or made), for the layers view.
@@ -575,7 +577,13 @@ pub fn presented() {
     if !on() && !super::super::win::d3d8::layers::on() {
         return;
     }
-    if N.fetch_add(1, Ordering::Relaxed) % 30 != 0 && !std::mem::take(&mut *AGAIN.lock().unwrap()) {
+    let again = {
+        let mut a = AGAIN.lock().unwrap();
+        let now = *a > 0;
+        *a = a.saturating_sub(1);
+        now
+    };
+    if N.fetch_add(1, Ordering::Relaxed) % 30 != 0 && !again {
         return;
     }
     let nodes = tree();
