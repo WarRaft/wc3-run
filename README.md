@@ -566,6 +566,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    Game button). The menu stays drawn; the host's countdown then takes
    the game to loading and play, as from the chat room. Tried with
    `wc3-host` (`WC3HOST_AUTOSTART=1`): no click from start to the map.
+   Two on one machine: `WC3HOST_AUTOSTART=2`,
+   `WC3HOST_UDP_PORTS=6112,6114`, the second `WC3RUN_UDP_PORT=6114`.
 6. **Replays** — done: the desync check. A replay (`.w3g`, `wc3-run
    replay <file>` reads it with [w3g-rs](../w3g-rs)) holds each turn's actions and the
    checksum of the game's state its recorder computed after it (block
@@ -1939,8 +1941,15 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   destroyed, its condition false not run; saved and loaded, the same);
   by `WC3RUN_SCRIPT`'s mouse and keys: over, away, released, the wheel, a
   slider, an edit box, a popup menu; its replay the same, nothing sent in
-  it. Not checked: two players' games, a dialog's OK and Cancel (by the
-  code alone).
+  it. Two
+  players: `tests/maps/frame-events-net.sh` (two games on this machine
+  joined to `wc3-host`: each one's clicks and both's told the same, in
+  the same order, a frame destroyed by a click, gold given; no turn's
+  checksum differs; by hand, the text typed by one, Cyrillic). Not
+  checked: a dialog's OK and Cancel (by the code alone).
+  A button clicked keeps the keyboard (the game's own focus): Enter
+  clicks it again. An edit box's text set by `BlzFrameSetText` tells no
+  event.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put

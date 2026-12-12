@@ -170,7 +170,7 @@ fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
 
 fn text(cpu: &mut dyn Cpu, id: u32) -> String {
     let p = cpu.call(STRING_TEXT, &[id]);
-    if p == 0 { String::new() } else { unsafe { mem::read_cstr(p) } }
+    if p == 0 { String::new() } else { unsafe { mem::read_text(p) } }
 }
 
 pub fn guest_cstr(s: &str) -> u32 {
@@ -323,7 +323,7 @@ fn name_of(p: u32, complex: bool) -> (String, u32) {
     } else {
         (rd(p + 0x7C), rd(p + 0x80))
     };
-    let name = if at == 0 || !mem::readable(at, 1) { String::new() } else { unsafe { mem::read_cstr(at) } };
+    let name = if at == 0 || !mem::readable(at, 1) { String::new() } else { unsafe { mem::read_text(at) } };
     (name, ctx)
 }
 

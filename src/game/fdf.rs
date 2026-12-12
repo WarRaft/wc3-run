@@ -25,7 +25,7 @@ pub fn status(cpu: &mut dyn Cpu, say: std::sync::Arc<dyn Fn(u32, String) + Send 
         let h: crate::cpu::Handler = if slot == 3 {
             let say = say.clone();
             std::sync::Arc::new(move |c: &mut Call| {
-                let format = unsafe { mem::read_cstr(c.arg(2)) };
+                let format = unsafe { mem::read_text(c.arg(2)) };
                 let mut out = String::new();
                 let (mut next, mut chars) = (3u32, format.chars().peekable());
                 while let Some(ch) = chars.next() {
@@ -46,7 +46,7 @@ pub fn status(cpu: &mut dyn Cpu, say: std::sync::Arc<dyn Fn(u32, String) + Send 
                         "s" => {
                             let p = c.arg(next);
                             next += 1;
-                            out += &if p == 0 { "(null)".to_string() } else { unsafe { mem::read_cstr(p) } };
+                            out += &if p == 0 { "(null)".to_string() } else { unsafe { mem::read_text(p) } };
                         }
                         _ => {
                             out += &(c.arg(next) as i32).to_string();
@@ -115,7 +115,7 @@ fn hook_load_file(cpu: &mut dyn Cpu) -> bool {
     let (Some(load), Some(alloc)) = (crate::loader::export(storm, "#279"), crate::loader::export(storm, "#401")) else { return false };
     let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| {
         let args = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4)];
-        let name = if args[0] == 0 { String::new() } else { unsafe { mem::read_cstr(args[0]) }.to_ascii_lowercase() };
+        let name = if args[0] == 0 { String::new() } else { unsafe { mem::read_text(args[0]) }.to_ascii_lowercase() };
         let ours = OURS.lock().unwrap().get(&name).cloned();
         let Some(bytes) = ours else {
             return c.cpu.call(ORIGINAL.load(std::sync::atomic::Ordering::Relaxed), &args) as u64;

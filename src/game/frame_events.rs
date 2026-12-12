@@ -150,7 +150,7 @@ fn rd(at: u32) -> u32 {
 }
 
 fn cstr(at: u32) -> String {
-    if at == 0 { String::new() } else { unsafe { mem::read_cstr(at) } }
+    if at == 0 { String::new() } else { unsafe { mem::read_text(at) } }
 }
 
 fn agent(cpu: &mut dyn Cpu, trigger: u32) -> Option<(u32, u32)> {

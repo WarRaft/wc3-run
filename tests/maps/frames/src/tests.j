@@ -96,7 +96,7 @@ library FrameTests initializer Init
         call BlzFrameSetTexture(box, "ReplaceableTextures\\CommandButtons\\BTNKnight.blp", 0, true)
         set box = BlzCreateFrameByType("GLUETEXTBUTTON", "ByTypeButton", ui, "ScriptDialogButton", 0)
         call BlzFrameSetAbsPoint(box, FRAMEPOINT_TOPRIGHT, 0.78, 0.4)
-        call BlzFrameSetText(box, "By type")
+        call BlzFrameSetText(box, "По виду")
         call BlzCreateFrameByType("NOSUCHTYPE", "ByTypeNone", ui, "", 0)
         // The backdrop by type put under the map's box.
         call BlzFrameSetParent(BlzGetFrameByName("ByTypeBox", 0), BlzGetFrameByName("MadeBox", 0))
@@ -135,6 +135,7 @@ library FrameTests initializer Init
         call Preload("button's children [" + I2S(BlzFrameGetChildrenCount(BlzGetFrameByName("ByTypeButton", 0))) + "]")
         call Preload("the UI's first [" + I2S(BlzFrameGetChildrenCount(ui)) + " " + BlzFrameGetName(first) + " " + Same(BlzFrameGetParent(first), ui) + " " + Same(BlzFrameGetChild(ui, 0), first) + "]")
         call Preload("the second [" + Same(BlzFrameGetChild(BlzGetFrameByName("ByTypeButton", 0), 0), second) + " " + BlzFrameGetName(second) + " " + Same(BlzFrameGetParent(second), BlzGetFrameByName("ByTypeButton", 0)) + "]")
+        call Preload("not Latin [" + BlzFrameGetText(BlzGetFrameByName("ByTypeButton", 0)) + " " + I2S(StringLength(BlzFrameGetText(BlzGetFrameByName("ByTypeButton", 0)))) + "]")
         call Preload("taken out [" + Same(BlzFrameGetParent(BlzGetFrameByName("MadeBoxText", 3)), ui) + " " + I2S(GetHandleId(BlzGetFrameByName("MadeBox", 3))) + "]")
         call Preload("simple's child [" + Same(BlzFrameGetChild(BlzGetFrameByName("MadeSimple", 0), 0), BlzGetFrameByName("MadeSimple", 1)) + "]")
         call Preload("simple's parent [" + BlzFrameGetName(BlzFrameGetParent(BlzGetFrameByName("MadeSimple", 0))) + " " + I2S(BlzFrameGetChildrenCount(BlzFrameGetParent(BlzGetFrameByName("MadeSimple", 0)))) + "]")

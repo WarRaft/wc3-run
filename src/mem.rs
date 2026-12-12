@@ -231,6 +231,16 @@ pub unsafe fn read_cstr(at: u32) -> String {
     s.to_bytes().iter().map(|&b| b as char).collect()
 }
 
+/// A NUL-terminated text at `at` as the game has its texts (a map's
+/// strings, frames' names): UTF-8.
+///
+/// # Safety
+/// The string must be mapped up to its NUL.
+pub unsafe fn read_text(at: u32) -> String {
+    let s = unsafe { std::ffi::CStr::from_ptr(at as usize as *const libc::c_char) };
+    String::from_utf8_lossy(s.to_bytes()).into_owned()
+}
+
 /// A guest slice.
 ///
 /// # Safety

@@ -169,7 +169,7 @@ fn texture(t: u32) -> Option<String> {
     let c = class(t);
     let name = rd(t + 0x20);
     if c == "CBlpTexture" && name != 0 && mem::readable(name, 1) {
-        return Some(unsafe { mem::read_cstr(name) });
+        return Some(unsafe { mem::read_text(name) });
     }
     (!c.is_empty()).then_some(c)
 }
@@ -200,7 +200,7 @@ pub fn class(obj: u32) -> String {
     if vt < 0x1_0000 || td < 0x1_0000 || !mem::readable(td + 8, 4) {
         return String::new();
     }
-    let s = unsafe { mem::read_cstr(td + 8) };
+    let s = unsafe { mem::read_text(td + 8) };
     s.strip_prefix(".?AV").and_then(|s| s.strip_suffix("@@")).map(str::to_string).unwrap_or_default()
 }
 
