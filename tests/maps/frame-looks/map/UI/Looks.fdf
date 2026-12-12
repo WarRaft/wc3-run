@@ -1,0 +1,45 @@
+Texture "LookIcon" {
+    File "ReplaceableTextures\CommandButtons\BTNPeasant.blp",
+}
+
+Frame "SIMPLEFRAME" "LookSimple" {
+    Width 0.1,
+    Height 0.03,
+    Texture "LookSimpleTexture" {
+        File "Textures\white.blp",
+    }
+    Layer "ARTWORK" {
+        String "LookSimpleString" {
+            Font "Fonts\FRIZQT__.TTF", 0.011,
+            Text "String",
+        }
+    }
+}
+
+Frame "SIMPLEFRAME" "LookTip" {
+    Width 0.08,
+    Height 0.03,
+    Texture {
+        File "ReplaceableTextures\CommandButtons\BTNPeasant.blp",
+    }
+}
+
+Frame "SIMPLEBUTTON" "LookButton" {
+    Width 0.04,
+    Height 0.04,
+    NormalTexture "LookIcon",
+}
+
+Frame "SIMPLESTATUSBAR" "LookBar" {
+    Width 0.1,
+    Height 0.015,
+    BarTexture "Textures\white.blp",
+}
+
+Frame "SIMPLEFRAME" "LookBlack" {
+    Width 0.1,
+    Height 0.1,
+    Texture {
+        File "Textures\Black32.blp",
+    }
+}

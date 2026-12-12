@@ -185,7 +185,7 @@ pub fn set_focus(cpu: &mut dyn Cpu, f: u32, on: bool) -> Result<(), String> {
 
 /// A simple frame's Strings and Textures: those drawn, and a button's
 /// for its other states.
-fn regions_of(f: u32) -> Vec<u32> {
+pub(super) fn regions_of(f: u32) -> Vec<u32> {
     let mut all: Vec<u32> = regions(f).into_iter().map(|r| r.0).collect();
     if is_a(f, "CSimpleButton") {
         for at in [0x144, 0x148, 0x14C, 0x158, 0x15C, 0x160] {

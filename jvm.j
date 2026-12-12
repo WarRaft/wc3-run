@@ -7,6 +7,7 @@ type framehandle extends agent
 type originframetype extends handle
 type framepointtype extends handle
 type frameeventtype extends handle
+type textaligntype extends handle
 
 constant native ConvertOriginFrameType takes integer i returns originframetype
 constant native ConvertFramePointType takes integer i returns framepointtype
@@ -30,6 +31,15 @@ native BlzFrameSetEnable takes framehandle frame, boolean enabled returns nothin
 native BlzFrameGetEnable takes framehandle frame returns boolean
 native BlzFrameSetAlpha takes framehandle frame, integer alpha returns nothing
 native BlzFrameGetAlpha takes framehandle frame returns integer
+native BlzFrameSetScale takes framehandle frame, real scale returns nothing
+constant native BlzConvertColor takes integer a, integer r, integer g, integer b returns integer
+native BlzFrameSetTextColor takes framehandle frame, integer color returns nothing
+native BlzFrameSetVertexColor takes framehandle frame, integer color returns nothing
+native BlzFrameSetFont takes framehandle frame, string fileName, real height, integer flags returns nothing
+constant native ConvertTextAlignType takes integer i returns textaligntype
+native BlzFrameSetTextAlignment takes framehandle frame, textaligntype vert, textaligntype horz returns nothing
+native BlzFrameSetLevel takes framehandle frame, integer level returns nothing
+native BlzFrameSetTooltip takes framehandle frame, framehandle tooltip returns nothing
 native BlzFrameSetValue takes framehandle frame, real value returns nothing
 native BlzFrameGetValue takes framehandle frame returns real
 native BlzFrameSetMinMaxValue takes framehandle frame, real minValue, real maxValue returns nothing
@@ -101,6 +111,12 @@ globals
     constant frameeventtype FRAMEEVENT_DIALOG_CANCEL = ConvertFrameEventType(14)
     constant frameeventtype FRAMEEVENT_DIALOG_ACCEPT = ConvertFrameEventType(15)
     constant frameeventtype FRAMEEVENT_EDITBOX_ENTER = ConvertFrameEventType(16)
+    constant textaligntype TEXT_JUSTIFY_TOP = ConvertTextAlignType(0)
+    constant textaligntype TEXT_JUSTIFY_MIDDLE = ConvertTextAlignType(1)
+    constant textaligntype TEXT_JUSTIFY_BOTTOM = ConvertTextAlignType(2)
+    constant textaligntype TEXT_JUSTIFY_LEFT = ConvertTextAlignType(3)
+    constant textaligntype TEXT_JUSTIFY_CENTER = ConvertTextAlignType(4)
+    constant textaligntype TEXT_JUSTIFY_RIGHT = ConvertTextAlignType(5)
     constant integer FRAME_HOLD_TEXT = 1
     constant integer FRAME_HOLD_TEXTURE = 2
     constant integer FRAME_HOLD_MODEL = 4

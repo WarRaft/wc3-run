@@ -275,7 +275,7 @@ static PLACES: std::sync::Mutex<(u32, std::collections::BTreeMap<u32, Vec<u32>>)
 
 /// A frame's children's places, brought up to now: the gone 0, the new
 /// after the others. Asked before its children are changed, too.
-fn places(p: u32, complex: bool) -> Vec<u32> {
+pub(super) fn places(p: u32, complex: bool) -> Vec<u32> {
     let is = |f: u32| !crate::game::inspector::class(f).is_empty();
     let now = children_of(p, complex);
     let mut all = PLACES.lock().unwrap();
@@ -385,11 +385,28 @@ struct State {
     step: Option<u32>,
     limit: Option<u32>,
     enabled: Option<bool>,
-    alpha: Option<u32>,
+    /// Its text's font (its file, its height, its flags) and place in its
+    /// frame (down, across: `frame_looks`), its level.
+    font: Option<(String, u32, u32)>,
+    align: Option<(u32, u32)>,
+    level: Option<u32>,
+    /// The frame shown while the mouse is over it.
+    tooltip: Option<u32>,
+    /// What of it's its children's too, or its alpha's and its colour's
+    /// both, so put again in the order it was set, every frame's: which
+    /// ([`ALPHA`] ...), when, what.
+    looks: std::collections::BTreeMap<u32, (u32, u32)>,
     /// What of it's held against the game's changes (`FrameHold`,
     /// `holds`).
     hold: u32,
 }
+
+const ALPHA: u32 = 0;
+const SCALE: u32 = 1;
+const TEXT_COLOR: u32 = 2;
+const COLOR: u32 = 3;
+/// When a look was last set (a count).
+static LOOKED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 static STATES: std::sync::Mutex<std::collections::BTreeMap<u32, State>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 /// The GameUI the states were last put on: another (the UI made again)
@@ -528,7 +545,7 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
     }
     // Text, texture, model: by the frame's class (inspector's, as Edit
     // UI sets them); one it hasn't said in the log, nothing done.
-    if let Some((p, _)) = frame(cpu, h) {
+    if let Some((p, complex)) = frame(cpu, h) {
         let said = |r: Result<(), String>, what: &str| {
             if let Err(e) = r {
                 log::warn!("frames: {what}: {e}");
@@ -565,18 +582,65 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         if let Some(on) = s.enabled {
             said(values::set_enabled(cpu, p, on), "BlzFrameSetEnable");
         }
+        use crate::game::frame_looks as looks;
+        if let Some((file, height, flags)) = &s.font {
+            said(looks::set_font(cpu, p, file, f32::from_bits(*height), *flags), "BlzFrameSetFont");
+        }
+        if let Some((down, across)) = s.align {
+            said(looks::set_align(cpu, p, down, across), "BlzFrameSetTextAlignment");
+        }
+        if let Some(n) = s.level {
+            said(looks::set_level(cpu, p, complex, n as i32), "BlzFrameSetLevel");
+        }
     }
-    if let (Some(a), Some((p, complex))) = (s.alpha, frame(cpu, h)) {
-        crate::game::frame_values::set_alpha(cpu, p, complex, a);
+    let mut looks: Vec<_> = s.looks.iter().map(|(&what, &(when, v))| (when, what, v)).collect();
+    looks.sort();
+    for (_, what, v) in looks {
+        put_look(cpu, h, what, v);
     }
     if let (Some(show), Some((p, complex))) = (s.visible, frame(cpu, h)) {
         show_or_hide(cpu, p, complex, show);
     }
 }
 
+/// One of a frame's [`State::looks`] put on it.
+fn put_look(cpu: &mut dyn Cpu, h: u32, what: u32, v: u32) {
+    use crate::game::frame_looks as looks;
+    let Some((p, complex)) = frame(cpu, h) else { return };
+    let (r, native) = match what {
+        ALPHA => (Ok(crate::game::frame_values::set_alpha(cpu, p, complex, v)), "BlzFrameSetAlpha"),
+        SCALE => (looks::set_scale(cpu, p, complex, f32::from_bits(v)), "BlzFrameSetScale"),
+        TEXT_COLOR => (looks::set_text_color(cpu, p, v), "BlzFrameSetTextColor"),
+        _ => (looks::set_color(cpu, p, complex, v), "BlzFrameSetVertexColor"),
+    };
+    if let Err(e) = r {
+        log::warn!("frames: {native}: {e}");
+    }
+}
+
+/// A frame's tooltip put on it.
+fn put_tooltip(cpu: &mut dyn Cpu, h: u32, tip: u32) {
+    let (Some(f), Some(t)) = (frame(cpu, h), frame(cpu, tip)) else { return };
+    if let Err(e) = crate::game::frame_looks::set_tooltip(cpu, f, t) {
+        log::warn!("frames: BlzFrameSetTooltip: {e}");
+    }
+}
+
+/// The tooltips of a frame of the game's.
+pub(super) fn tooltips_of(cpu: &mut dyn Cpu, f: u32) -> Vec<(u32, bool)> {
+    let all: Vec<(u32, u32)> = STATES.lock().unwrap().iter().filter_map(|(&h, s)| Some((h, s.tooltip?))).collect();
+    let mut out = Vec::new();
+    for (h, tip) in all {
+        if frame(cpu, h).is_some_and(|x| x.0 == f) {
+            out.extend(frame(cpu, tip));
+        }
+    }
+    out
+}
+
 /// A frame shown or hidden (not a String's or Texture's: they have none
 /// of their own).
-fn show_or_hide(cpu: &mut dyn Cpu, p: u32, complex: bool, show: bool) {
+pub(super) fn show_or_hide(cpu: &mut dyn Cpu, p: u32, complex: bool, show: bool) {
     if region(p) {
         log::warn!("frames: a {} isn't shown or hidden itself (its frame is)", crate::game::inspector::class(p));
         return;
@@ -590,6 +654,9 @@ fn show_or_hide(cpu: &mut dyn Cpu, p: u32, complex: bool, show: bool) {
         };
         hook::call_fast(cpu, f, p, 0, &[]);
         crate::game::holds::shown(p, show);
+    }
+    if !show {
+        crate::game::frame_looks::hide_orphans(cpu);
     }
 }
 
@@ -634,8 +701,20 @@ pub fn settle(cpu: &mut dyn Cpu) {
     }
     // (Put again: not the player's, told of to no one.)
     crate::game::frame_events::quietly(|| {
+        let mut looks = Vec::new();
         for (h, s) in &all {
-            put(cpu, *h, s);
+            looks.extend(s.looks.iter().map(|(&what, &(when, v))| (when, *h, what, v)));
+            put(cpu, *h, &State { looks: Default::default(), ..s.clone() });
+        }
+        looks.sort();
+        for (_, h, what, v) in looks {
+            put_look(cpu, h, what, v);
+        }
+        // After what's shown: they're not.
+        for (h, s) in &all {
+            if let Some(tip) = s.tooltip {
+                put_tooltip(cpu, *h, tip);
+            }
         }
     });
     for (h, s) in &all {
@@ -660,6 +739,7 @@ const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 pub fn install(cpu: &mut dyn Cpu) {
     crate::game::holds::install_traced(cpu);
     crate::game::frame_events::install(cpu);
+    crate::game::frame_looks::install(cpu);
     for (at, again) in [(GAME_UI_NEW, false), (GAME_UI_DIALOGS, true)] {
         let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
         let o = original.clone();
@@ -721,7 +801,10 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.step = s.step.filter(|_| s.step != before.step);
         one.limit = s.limit.filter(|_| s.limit != before.limit);
         one.enabled = s.enabled.filter(|_| s.enabled != before.enabled);
-        one.alpha = s.alpha.filter(|_| s.alpha != before.alpha);
+        one.font = s.font.clone().filter(|_| s.font != before.font);
+        one.align = s.align.filter(|_| s.align != before.align);
+        one.level = s.level.filter(|_| s.level != before.level);
+        one.looks = s.looks.iter().filter(|(k, v)| before.looks.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
     }
     put(cpu, h, &one);
 }
@@ -765,7 +848,9 @@ pub fn save(w: &mut Vec<u8>) {
         // Text, texture, model: each there or not, then its own.
         saved::u32(w, s.text.is_some() as u32 | (s.texture.is_some() as u32) << 1 | (s.model.is_some() as u32) << 2
             | (s.value.is_some() as u32) << 3 | (s.range.is_some() as u32) << 4 | (s.step.is_some() as u32) << 5
-            | (s.limit.is_some() as u32) << 6 | (s.enabled.is_some() as u32) << 7 | (s.alpha.is_some() as u32) << 8);
+            | (s.limit.is_some() as u32) << 6 | (s.enabled.is_some() as u32) << 7
+            | (s.font.is_some() as u32) << 8 | (s.align.is_some() as u32) << 9 | (s.level.is_some() as u32) << 10
+            | (s.tooltip.is_some() as u32) << 11);
         if let Some(t) = &s.text {
             saved::bytes(w, t.as_bytes());
         }
@@ -777,8 +862,22 @@ pub fn save(w: &mut Vec<u8>) {
             saved::bytes(w, file.as_bytes());
             saved::u32(w, *camera);
         }
-        for v in [s.value, s.range.map(|r| r.0), s.range.map(|r| r.1), s.step, s.limit, s.enabled.map(|on| on as u32), s.alpha].into_iter().flatten() {
+        for v in [s.value, s.range.map(|r| r.0), s.range.map(|r| r.1), s.step, s.limit, s.enabled.map(|on| on as u32)].into_iter().flatten() {
             saved::u32(w, v);
+        }
+        if let Some((file, height, flags)) = &s.font {
+            saved::bytes(w, file.as_bytes());
+            saved::u32(w, *height);
+            saved::u32(w, *flags);
+        }
+        for v in [s.align.map(|a| a.0), s.align.map(|a| a.1), s.level, s.tooltip].into_iter().flatten() {
+            saved::u32(w, v);
+        }
+        saved::u32(w, s.looks.len() as u32);
+        for (what, (when, v)) in &s.looks {
+            for v in [*what, *when, *v] {
+                saved::u32(w, v);
+            }
         }
         saved::u32(w, s.hold);
     }
@@ -860,7 +959,14 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         s.step = if has & 0x20 != 0 { Some(r.u32()?) } else { None };
         s.limit = if has & 0x40 != 0 { Some(r.u32()?) } else { None };
         s.enabled = if has & 0x80 != 0 { Some(r.u32()? != 0) } else { None };
-        s.alpha = if has & 0x100 != 0 { Some(r.u32()?) } else { None };
+        s.font = if has & 0x100 != 0 { Some((string(r)?, r.u32()?, r.u32()?)) } else { None };
+        s.align = if has & 0x200 != 0 { Some((r.u32()?, r.u32()?)) } else { None };
+        s.level = if has & 0x400 != 0 { Some(r.u32()?) } else { None };
+        s.tooltip = if has & 0x800 != 0 { Some(r.u32()?) } else { None };
+        for _ in 0..r.u32()? {
+            let what = r.u32()?;
+            s.looks.insert(what, (r.u32()?, r.u32()?));
+        }
         s.hold = r.u32()?;
         states.insert(h, s);
     }
@@ -887,7 +993,9 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     *MADE.lock().unwrap() = made;
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     *FRAMES.lock().unwrap() = names;
+    LOOKED.store(states.values().flat_map(|s| s.looks.values()).map(|l| l.0).max().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     *STATES.lock().unwrap() = states;
+    crate::game::frame_looks::forget();
     CURSOR.store(cursor, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     Ok(())
@@ -902,6 +1010,7 @@ pub fn forget() {
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::holds::clear();
     crate::game::frame_events::forget();
+    crate::game::frame_looks::forget();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
@@ -1133,8 +1242,82 @@ fn set_focus(c: &mut Call) -> u64 {
 fn set_alpha(c: &mut Call) -> u64 {
     let [f, a, ..] = c.args();
     let a = (a as i32).clamp(0, 255) as u32;
-    STATES.lock().unwrap().entry(f).or_default().alpha = None;
-    change(c.cpu, f, |s| s.alpha = Some(a));
+    look(c.cpu, f, ALPHA, a);
+    0
+}
+
+/// One of [`State::looks`] set now.
+fn look(cpu: &mut dyn Cpu, h: u32, what: u32, v: u32) {
+    let when = LOOKED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+    change(cpu, h, |s| {
+        s.looks.insert(what, (when, v));
+    });
+}
+
+fn set_scale(c: &mut Call) -> u64 {
+    let [f, scale, ..] = c.args();
+    let scale = rd(scale);
+    look(c.cpu, f, SCALE, scale);
+    0
+}
+
+fn set_text_color(c: &mut Call) -> u64 {
+    let [f, color, ..] = c.args();
+    look(c.cpu, f, TEXT_COLOR, color);
+    0
+}
+
+/// `BlzConvertColor`: 0xAARRGGBB of each of them.
+fn convert_color(c: &mut Call) -> u64 {
+    let [a, r, g, b, ..] = c.args();
+    ((a & 0xFF) << 24 | (r & 0xFF) << 16 | (g & 0xFF) << 8 | b & 0xFF) as u64
+}
+
+fn set_vertex_color(c: &mut Call) -> u64 {
+    let [f, color, ..] = c.args();
+    look(c.cpu, f, COLOR, color);
+    0
+}
+
+fn set_font(c: &mut Call) -> u64 {
+    let [f, id, height, flags, ..] = c.args();
+    let (file, height) = (text(c.cpu, id), rd(height));
+    STATES.lock().unwrap().entry(f).or_default().font = None;
+    change(c.cpu, f, |s| s.font = Some((file, height, flags)));
+    0
+}
+
+/// `BlzFrameSetTextAlignment`: down (`TEXT_JUSTIFY_TOP` 0, `_MIDDLE`,
+/// `_BOTTOM`), across (`_LEFT` 3, `_CENTER`, `_RIGHT`).
+fn set_align(c: &mut Call) -> u64 {
+    let [f, down, across, ..] = c.args();
+    if down > 2 || !(3..=5).contains(&across) {
+        log::warn!("frames: BlzFrameSetTextAlignment: {down} down (0 to 2), {across} across (3 to 5)");
+        return 0;
+    }
+    STATES.lock().unwrap().entry(f).or_default().align = None;
+    change(c.cpu, f, |s| s.align = Some((down, across - 3)));
+    0
+}
+
+fn set_level(c: &mut Call) -> u64 {
+    let [f, level, ..] = c.args();
+    STATES.lock().unwrap().entry(f).or_default().level = None;
+    change(c.cpu, f, |s| s.level = Some(level));
+    0
+}
+
+/// `BlzFrameSetTooltip`; null: none from now on (the last one hidden).
+fn set_tooltip(c: &mut Call) -> u64 {
+    let [f, tip, ..] = c.args();
+    if f == 0 {
+        return 0;
+    }
+    settle(c.cpu);
+    STATES.lock().unwrap().entry(f).or_default().tooltip = (tip != 0).then_some(tip);
+    if tip != 0 {
+        put_tooltip(c.cpu, f, tip);
+    }
     0
 }
 
@@ -1283,6 +1466,7 @@ fn destroy_frame(c: &mut Call) -> u64 {
     if made(c.cpu, Made::Destroyed(f)) {
         STATES.lock().unwrap().remove(&f);
         crate::game::frame_events::prune(c.cpu, there);
+        crate::game::frame_looks::hide_orphans(c.cpu);
     }
     0
 }
@@ -1426,6 +1610,15 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameSetFocus", signature: "(Hframehandle;B)V", handler: set_focus },
     Native { name: "BlzFrameSetAlpha", signature: "(Hframehandle;I)V", handler: set_alpha },
     Native { name: "BlzFrameGetAlpha", signature: "(Hframehandle;)I", handler: get_alpha },
+    Native { name: "BlzFrameSetScale", signature: "(Hframehandle;R)V", handler: set_scale },
+    Native { name: "BlzConvertColor", signature: "(IIII)I", handler: convert_color },
+    Native { name: "BlzFrameSetTextColor", signature: "(Hframehandle;I)V", handler: set_text_color },
+    Native { name: "BlzFrameSetVertexColor", signature: "(Hframehandle;I)V", handler: set_vertex_color },
+    Native { name: "BlzFrameSetFont", signature: "(Hframehandle;SRI)V", handler: set_font },
+    Native { name: "ConvertTextAlignType", signature: "(I)Htextaligntype;", handler: convert },
+    Native { name: "BlzFrameSetTextAlignment", signature: "(Hframehandle;Htextaligntype;Htextaligntype;)V", handler: set_align },
+    Native { name: "BlzFrameSetLevel", signature: "(Hframehandle;I)V", handler: set_level },
+    Native { name: "BlzFrameSetTooltip", signature: "(Hframehandle;Hframehandle;)V", handler: set_tooltip },
     Native { name: "BlzFrameIsVisible", signature: "(Hframehandle;)B", handler: is_visible },
     Native { name: "FrameHold", signature: "(Hframehandle;IB)V", handler: frame_hold },
     Native { name: "BlzLoadTOCFile", signature: "(S)B", handler: load_toc },

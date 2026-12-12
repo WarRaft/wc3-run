@@ -1970,6 +1970,38 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   the same); by `WC3RUN_SCRIPT`'s mouse: dragged by steps, the disabled
   not clicked nor dragged, the keyboard given back. Not checked: a
   STATUSBAR (a model's; by the code alone).
+- **Looks and tooltips** (`BlzFrameSetScale`, `BlzFrameSetTextColor`,
+  `BlzFrameSetVertexColor`, `BlzConvertColor`, `BlzFrameSetFont`,
+  `BlzFrameSetTextAlignment`, `BlzFrameSetLevel`, `BlzFrameSetTooltip`;
+  `src/game/frame_looks.rs`, the fields and functions at its top): kept,
+  saved, put again as the rest. Scale and alpha are the children's too,
+  alpha and colour one field of a String and Texture: those four are
+  kept with when they were set and put again in that order over every
+  frame (`State::looks`), so the last set wins after a load as before it.
+  - Scale: absolute, each child's set to it too; over 0.
+  - Vertex colour: a model's (a SPRITE, its alpha beside it), a simple
+    frame's Strings and Textures; a BACKDROP has none (refused, said in
+    the log).
+  - Font: a file there isn't is refused. A font's picture is 32 pixels
+    high at most, and a text of the FIXEDSIZE style is drawn by it: a
+    frame given a font loses the style, so it's of the height asked for
+    at any resolution. A text's height (+0x34) isn't scaled by the game:
+    `set_scale` does.
+  - Level: a frame's priority (+0xA8), put under its parent again (its
+    alpha kept: Reforged loses it). A simple frame's list of CSimpleTop's
+    ten, 0 to 9 (beyond, the nearest; Reforged crashes), its children
+    moved with it.
+  - Tooltips are ours, not CFrame's own (+0x38, +0x5ff800): that one
+    moves the tooltip under another parent in the game of the player
+    whose mouse it is alone, and destroys it when another is set. Shown
+    and hidden as the game tells a CFrame or a CSimpleButton the mouse
+    is over it and away (hooks); whether it's visible is so each
+    player's own. Any kind for any kind, null takes it off; one frame's
+    at once.
+  Checked: `tests/maps/frame-looks.sh` (all of them on one screen over
+  black; the save loaded gives the same picture, the mouse over a button
+  and a simple button shows each's tooltip). Not checked: a SIMPLEBUTTON's
+  own texts, the second font flag.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put

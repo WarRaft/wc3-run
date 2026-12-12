@@ -427,7 +427,7 @@ const SPRITE_SET_MODEL: u32 = 0x6F60_F360;
 
 /// Whether the game's files have `name` (Storm's SFileOpenFileEx #268
 /// over all its archives, the map's too; closed again, #253).
-fn game_has(cpu: &mut dyn Cpu, name: &str) -> Result<bool, String> {
+pub(crate) fn game_has(cpu: &mut dyn Cpu, name: &str) -> Result<bool, String> {
     let storm = crate::loader::find("storm.dll").ok_or("no Storm.dll")?;
     let f = |o: &str| crate::loader::export(storm, o).ok_or(format!("Storm.dll {o}"));
     let (open, close) = (f("#268")?, f("#253")?);
@@ -578,7 +578,7 @@ pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), Stri
 /// A text button's (TEXTBUTTON, GLUETEXTBUTTON: CTextButtonFrame and
 /// its kinds) text: its ButtonText's CTextFrame, at its +0x1E4; any
 /// other frame itself.
-fn button_text(f: u32) -> u32 {
+pub(crate) fn button_text(f: u32) -> u32 {
     let t = rd(f + 0x1E4);
     if class(f).contains("TextButton") && t != 0 && class(t) == "CTextFrame" { t } else { f }
 }
