@@ -1948,8 +1948,28 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   checksum differs; by hand, the text typed by one, Cyrillic). Not
   checked: a dialog's OK and Cancel (by the code alone).
   A button clicked keeps the keyboard (the game's own focus): Enter
-  clicks it again. An edit box's text set by `BlzFrameSetText` tells no
-  event.
+  clicks it again, till `BlzFrameSetFocus(button, false)`.
+- **Values and state** (`BlzFrameSetValue`, `BlzFrameGetValue`,
+  `BlzFrameSetMinMaxValue`, `BlzFrameSetStepSize`, `BlzFrameSetEnable`,
+  `BlzFrameGetEnable`, `BlzFrameSetFocus`, `BlzFrameSetAlpha`,
+  `BlzFrameGetAlpha`, `BlzFrameSetTextSizeLimit`,
+  `BlzFrameGetTextSizeLimit`; `src/game/frame_values.rs`, the fields and
+  functions at its top): kept with the rest of a frame's state, put again
+  on the UI made again (a load), saved; the keyboard isn't (the
+  player's). A value is kept as the frame took it (within its range; an
+  item out of a menu refused). A slider's, a popup menu's value and an
+  edit box's text (`BlzFrameSetText`) set by the script tell their event
+  as the player's would, if they're others than before: set in every
+  game, one event from each player. A step clears the slider's style
+  0x200 (dragged to any value: what its constructor sets), 0 sets it.
+  Disabled: no click, `BlzFrameClick`'s neither, the keyboard taken, its
+  thumb too for a slider. Alpha: the frame and all its children. No text
+  limit: 0 (the game's 0xFFFFFF00).
+  Checked: `tests/maps/frame-values.sh` (a slider, a popup menu, an edit
+  box, a simple status bar, buttons and simple buttons; saved and loaded,
+  the same); by `WC3RUN_SCRIPT`'s mouse: dragged by steps, the disabled
+  not clicked nor dragged, the keyboard given back. Not checked: a
+  STATUSBAR (a model's; by the code alone).
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put

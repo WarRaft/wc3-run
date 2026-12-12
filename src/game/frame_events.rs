@@ -228,9 +228,22 @@ fn listen(cpu: &mut dyn Cpu, f: u32, complex: bool, event: u32) -> bool {
     true
 }
 
+/// Frames changed with no event sent (what the script set put again on
+/// the UI made again).
+static QUIET: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn quietly(f: impl FnOnce()) {
+    QUIET.store(true, std::sync::atomic::Ordering::Relaxed);
+    f();
+    QUIET.store(false, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Our listener told (ECX it, the stack the event): what the script has
 /// registered for the frame sent to every player's game.
 fn told(c: &mut Call) -> u64 {
+    if QUIET.load(std::sync::atomic::Ordering::Relaxed) {
+        return 0;
+    }
     let ev = c.arg(0);
     let id = rd(ev + 8);
     let f = rd(ev + 0xC);
@@ -470,13 +483,17 @@ pub fn trigger_text(c: &mut Call) -> u64 {
 }
 
 /// `BlzFrameClick`: clicked as by the game's own shortcut to it (a check
-/// box checked, a button's event told), shown or not.
+/// box checked, a button's event told), shown or not, not if disabled.
 pub fn click(c: &mut Call) -> u64 {
     let h = c.arg(0);
     frames::settle(c.cpu);
     let Some((f, complex)) = frames::frame(c.cpu, h) else { return 0 };
     let class = crate::game::inspector::class(f);
     let vt = rd(f);
+    // Disabled: not clicked, as by the mouse.
+    if !crate::game::frame_values::enabled(f) {
+        return 0;
+    }
     if !complex {
         if class.contains("Button") {
             hook::call_fast(c.cpu, rd(vt + 0x6C), f, 0, &[1]);

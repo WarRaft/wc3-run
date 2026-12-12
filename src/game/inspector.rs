@@ -176,7 +176,7 @@ fn texture(t: u32) -> Option<String> {
 
 /// A simple frame's regions: its lists by draw layer (+0xDC + layer *
 /// 0xC: the first node at +8; a node's +4 the next, +8 the region).
-fn regions(f: u32) -> Vec<(u32, u32)> {
+pub(crate) fn regions(f: u32) -> Vec<(u32, u32)> {
     let mut out = Vec::new();
     for layer in 0..5 {
         let mut node = rd(f + 0xDC + layer * 0xC + 8);
@@ -202,6 +202,20 @@ pub fn class(obj: u32) -> String {
     }
     let s = unsafe { mem::read_text(td + 8) };
     s.strip_prefix(".?AV").and_then(|s| s.strip_suffix("@@")).map(str::to_string).unwrap_or_default()
+}
+
+/// Whether an object is of a class or one made of it (the RTTI's
+/// hierarchy: the locator's +0x10, its +8 how many, +0xC the bases'
+/// descriptors, each's +0 its type's).
+pub(crate) fn is_a(obj: u32, want: &str) -> bool {
+    if class(obj).is_empty() {
+        return false;
+    }
+    let h = rd(rd(rd(obj) - 4) + 0x10);
+    (0..rd(h + 8).min(32)).any(|i| {
+        let td = rd(rd(rd(h + 0xC) + i * 4));
+        td >= 0x1_0000 && mem::readable(td + 8, 4) && unsafe { mem::read_text(td + 8) }.strip_prefix(".?AV").and_then(|s| s.strip_suffix("@@")) == Some(want)
+    })
 }
 
 /// A CFrame's children, in their order.
@@ -546,6 +560,10 @@ fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
 /// (the text copied): Edit UI's and `BlzFrameSetText`'s.
 pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), String> {
     let f = button_text(f);
+    if is_a(f, "CEditBox") {
+        super::frame_values::set_edit_text(cpu, f, text);
+        return Ok(());
+    }
     let func = match class(f).as_str() {
         "CTextFrame" => TEXT_FRAME_SET_TEXT,
         "CSimpleFontString" => FONT_STRING_SET_TEXT,
@@ -571,6 +589,7 @@ pub(crate) fn text_of(f: u32) -> Option<String> {
     let f = button_text(f);
     match class(f).as_str() {
         "CTextFrame" => utf8(rd(f + 0x1E8)),
+        _ if is_a(f, "CEditBox") => Some(utf8(rd(f + 0x1E4)).unwrap_or_default()),
         "CSimpleFontString" => utf8(rd(f + 0x9C)),
         _ => None,
     }

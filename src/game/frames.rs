@@ -254,7 +254,7 @@ fn parent_of(p: u32, complex: bool) -> u32 {
 /// CFrame's (+0x1C; the node's next at +8, the child at +0xC), a
 /// CSimpleFrame's (+0x120; +4, +8). A simple frame's Strings and Textures
 /// aren't among them.
-fn children_of(p: u32, complex: bool) -> Vec<u32> {
+pub fn children_of(p: u32, complex: bool) -> Vec<u32> {
     let (head, next, child) = if complex { (0x1C, 8, 0xC) } else { (0x120, 4, 8) };
     let mut out = Vec::new();
     let mut node = rd(p + head);
@@ -378,6 +378,14 @@ struct State {
     texture: Option<(String, bool)>,
     /// Its model (a SPRITE's) and the camera it's seen by.
     model: Option<(String, u32)>,
+    /// Its value, its least and most, its step (`frame_values`; the
+    /// reals' bits), an edit box's most bytes.
+    value: Option<u32>,
+    range: Option<(u32, u32)>,
+    step: Option<u32>,
+    limit: Option<u32>,
+    enabled: Option<bool>,
+    alpha: Option<u32>,
     /// What of it's held against the game's changes (`FrameHold`,
     /// `holds`).
     hold: u32,
@@ -526,6 +534,11 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
                 log::warn!("frames: {what}: {e}");
             }
         };
+        use crate::game::frame_values as values;
+        // (The text in its limit, the value in its range.)
+        if let Some(n) = s.limit {
+            said(values::set_limit(cpu, p, n), "BlzFrameSetTextSizeLimit");
+        }
         if let Some(t) = &s.text {
             said(crate::game::inspector::set_text(cpu, p, t), "BlzFrameSetText");
         }
@@ -540,6 +553,21 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         if let Some((file, camera)) = &s.model {
             said(crate::game::inspector::set_model(cpu, p, file, *camera), "BlzFrameSetModel");
         }
+        if let Some((least, most)) = s.range {
+            said(values::set_range(cpu, p, f32::from_bits(least), f32::from_bits(most)), "BlzFrameSetMinMaxValue");
+        }
+        if let Some(v) = s.step {
+            said(values::set_step(cpu, p, f32::from_bits(v)), "BlzFrameSetStepSize");
+        }
+        if let Some(v) = s.value {
+            said(values::set_value(cpu, p, f32::from_bits(v)), "BlzFrameSetValue");
+        }
+        if let Some(on) = s.enabled {
+            said(values::set_enabled(cpu, p, on), "BlzFrameSetEnable");
+        }
+    }
+    if let (Some(a), Some((p, complex))) = (s.alpha, frame(cpu, h)) {
+        crate::game::frame_values::set_alpha(cpu, p, complex, a);
     }
     if let (Some(show), Some((p, complex))) = (s.visible, frame(cpu, h)) {
         show_or_hide(cpu, p, complex, show);
@@ -604,9 +632,12 @@ pub fn settle(cpu: &mut dyn Cpu) {
             make(cpu, m);
         }
     }
-    for (h, s) in &all {
-        put(cpu, *h, s);
-    }
+    // (Put again: not the player's, told of to no one.)
+    crate::game::frame_events::quietly(|| {
+        for (h, s) in &all {
+            put(cpu, *h, s);
+        }
+    });
     for (h, s) in &all {
         hold_again(cpu, *h, s.hold);
     }
@@ -685,6 +716,12 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.text = s.text.clone().filter(|_| s.text != before.text);
         one.texture = s.texture.clone().filter(|_| s.texture != before.texture);
         one.model = s.model.clone().filter(|_| s.model != before.model);
+        one.value = s.value.filter(|_| s.value != before.value);
+        one.range = s.range.filter(|_| s.range != before.range);
+        one.step = s.step.filter(|_| s.step != before.step);
+        one.limit = s.limit.filter(|_| s.limit != before.limit);
+        one.enabled = s.enabled.filter(|_| s.enabled != before.enabled);
+        one.alpha = s.alpha.filter(|_| s.alpha != before.alpha);
     }
     put(cpu, h, &one);
 }
@@ -726,7 +763,9 @@ pub fn save(w: &mut Vec<u8>) {
             }
         }
         // Text, texture, model: each there or not, then its own.
-        saved::u32(w, s.text.is_some() as u32 | (s.texture.is_some() as u32) << 1 | (s.model.is_some() as u32) << 2);
+        saved::u32(w, s.text.is_some() as u32 | (s.texture.is_some() as u32) << 1 | (s.model.is_some() as u32) << 2
+            | (s.value.is_some() as u32) << 3 | (s.range.is_some() as u32) << 4 | (s.step.is_some() as u32) << 5
+            | (s.limit.is_some() as u32) << 6 | (s.enabled.is_some() as u32) << 7 | (s.alpha.is_some() as u32) << 8);
         if let Some(t) = &s.text {
             saved::bytes(w, t.as_bytes());
         }
@@ -737,6 +776,9 @@ pub fn save(w: &mut Vec<u8>) {
         if let Some((file, camera)) = &s.model {
             saved::bytes(w, file.as_bytes());
             saved::u32(w, *camera);
+        }
+        for v in [s.value, s.range.map(|r| r.0), s.range.map(|r| r.1), s.step, s.limit, s.enabled.map(|on| on as u32), s.alpha].into_iter().flatten() {
+            saved::u32(w, v);
         }
         saved::u32(w, s.hold);
     }
@@ -813,6 +855,12 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         if has & 4 != 0 {
             s.model = Some((string(r)?, r.u32()?));
         }
+        s.value = if has & 8 != 0 { Some(r.u32()?) } else { None };
+        s.range = if has & 0x10 != 0 { Some((r.u32()?, r.u32()?)) } else { None };
+        s.step = if has & 0x20 != 0 { Some(r.u32()?) } else { None };
+        s.limit = if has & 0x40 != 0 { Some(r.u32()?) } else { None };
+        s.enabled = if has & 0x80 != 0 { Some(r.u32()? != 0) } else { None };
+        s.alpha = if has & 0x100 != 0 { Some(r.u32()?) } else { None };
         s.hold = r.u32()?;
         states.insert(h, s);
     }
@@ -907,7 +955,7 @@ fn clear_all_points(c: &mut Call) -> u64 {
     // Cleared again: put again (its points gone).
     STATES.lock().unwrap().entry(f).or_default().cleared = false;
     change(c.cpu, f, |s| {
-        *s = State { cleared: true, size: s.size, visible: s.visible, ..State::default() };
+        *s = State { cleared: true, points: Default::default(), all: None, ..s.clone() };
     });
     0
 }
@@ -996,6 +1044,104 @@ fn is_visible(c: &mut Call) -> u64 {
         Some((p, false)) => (rd(p + 0x94) != 0) as u64,
         None => 0,
     }
+}
+
+/// What a native sets, put each time (the player, the game change it
+/// too): `State`'s field forgotten, then set.
+fn set_value(c: &mut Call) -> u64 {
+    let [f, v, ..] = c.args();
+    let v = rd(v);
+    STATES.lock().unwrap().entry(f).or_default().value = None;
+    change(c.cpu, f, |s| s.value = Some(v));
+    // Kept as the frame took it (between its least and most, an item its
+    // menu has; none for a frame of no value).
+    if let Some((p, _)) = frame(c.cpu, f) {
+        let took = crate::game::frame_values::has_value(p).then(|| crate::game::frame_values::value(c.cpu, p).to_bits());
+        STATES.lock().unwrap().entry(f).or_default().value = took;
+    }
+    0
+}
+
+fn get_value(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    let v = match frame(c.cpu, f) {
+        Some((p, _)) => crate::game::frame_values::value(c.cpu, p),
+        None => 0.0,
+    };
+    v.to_bits() as u64
+}
+
+fn set_range(c: &mut Call) -> u64 {
+    let [f, least, most, ..] = c.args();
+    let range = (rd(least), rd(most));
+    if f32::from_bits(range.0).partial_cmp(&f32::from_bits(range.1)).is_none_or(|o| o.is_gt()) {
+        log::warn!("frames: BlzFrameSetMinMaxValue: from {} to {}", f32::from_bits(range.0), f32::from_bits(range.1));
+        return 0;
+    }
+    STATES.lock().unwrap().entry(f).or_default().range = None;
+    change(c.cpu, f, |s| s.range = Some(range));
+    0
+}
+
+fn set_step(c: &mut Call) -> u64 {
+    let [f, v, ..] = c.args();
+    let v = rd(v);
+    STATES.lock().unwrap().entry(f).or_default().step = None;
+    change(c.cpu, f, |s| s.step = Some(v));
+    0
+}
+
+fn set_limit(c: &mut Call) -> u64 {
+    let [f, n, ..] = c.args();
+    STATES.lock().unwrap().entry(f).or_default().limit = None;
+    change(c.cpu, f, |s| s.limit = Some(n));
+    0
+}
+
+fn get_limit(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    frame(c.cpu, f).map_or(0, |(p, _)| crate::game::frame_values::limit(p)) as u64
+}
+
+fn set_enable(c: &mut Call) -> u64 {
+    let [f, on, ..] = c.args();
+    STATES.lock().unwrap().entry(f).or_default().enabled = None;
+    change(c.cpu, f, |s| s.enabled = Some(on != 0));
+    0
+}
+
+fn get_enable(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    frame(c.cpu, f).is_some_and(|(p, _)| crate::game::frame_values::enabled(p)) as u64
+}
+
+/// (Not kept: the keyboard is the player's.)
+fn set_focus(c: &mut Call) -> u64 {
+    let [f, on, ..] = c.args();
+    settle(c.cpu);
+    if let Some((p, _)) = frame(c.cpu, f)
+        && let Err(e) = crate::game::frame_values::set_focus(c.cpu, p, on != 0)
+    {
+        log::warn!("frames: BlzFrameSetFocus: {e}");
+    }
+    0
+}
+
+fn set_alpha(c: &mut Call) -> u64 {
+    let [f, a, ..] = c.args();
+    let a = (a as i32).clamp(0, 255) as u32;
+    STATES.lock().unwrap().entry(f).or_default().alpha = None;
+    change(c.cpu, f, |s| s.alpha = Some(a));
+    0
+}
+
+fn get_alpha(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    frame(c.cpu, f).map_or(0, |(p, complex)| crate::game::frame_values::alpha(p, complex)) as u64
 }
 
 /// `FrameHold` (jvm's own): what of a frame (`FRAME_HOLD_TEXT`,
@@ -1269,6 +1415,17 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameGetText", signature: "(Hframehandle;)S", handler: get_text },
     Native { name: "BlzFrameSetTexture", signature: "(Hframehandle;SIB)V", handler: set_texture },
     Native { name: "BlzFrameSetModel", signature: "(Hframehandle;SI)V", handler: set_model },
+    Native { name: "BlzFrameSetValue", signature: "(Hframehandle;R)V", handler: set_value },
+    Native { name: "BlzFrameGetValue", signature: "(Hframehandle;)R", handler: get_value },
+    Native { name: "BlzFrameSetMinMaxValue", signature: "(Hframehandle;RR)V", handler: set_range },
+    Native { name: "BlzFrameSetStepSize", signature: "(Hframehandle;R)V", handler: set_step },
+    Native { name: "BlzFrameSetTextSizeLimit", signature: "(Hframehandle;I)V", handler: set_limit },
+    Native { name: "BlzFrameGetTextSizeLimit", signature: "(Hframehandle;)I", handler: get_limit },
+    Native { name: "BlzFrameSetEnable", signature: "(Hframehandle;B)V", handler: set_enable },
+    Native { name: "BlzFrameGetEnable", signature: "(Hframehandle;)B", handler: get_enable },
+    Native { name: "BlzFrameSetFocus", signature: "(Hframehandle;B)V", handler: set_focus },
+    Native { name: "BlzFrameSetAlpha", signature: "(Hframehandle;I)V", handler: set_alpha },
+    Native { name: "BlzFrameGetAlpha", signature: "(Hframehandle;)I", handler: get_alpha },
     Native { name: "BlzFrameIsVisible", signature: "(Hframehandle;)B", handler: is_visible },
     Native { name: "FrameHold", signature: "(Hframehandle;IB)V", handler: frame_hold },
     Native { name: "BlzLoadTOCFile", signature: "(S)B", handler: load_toc },

@@ -23,6 +23,17 @@ native BlzFrameSetVisible takes framehandle frame, boolean visible returns nothi
 native BlzFrameIsVisible takes framehandle frame returns boolean
 native BlzFrameSetText takes framehandle frame, string text returns nothing
 native BlzFrameGetText takes framehandle frame returns string
+native BlzFrameSetTextSizeLimit takes framehandle frame, integer size returns nothing
+native BlzFrameGetTextSizeLimit takes framehandle frame returns integer
+native BlzFrameSetFocus takes framehandle frame, boolean flag returns nothing
+native BlzFrameSetEnable takes framehandle frame, boolean enabled returns nothing
+native BlzFrameGetEnable takes framehandle frame returns boolean
+native BlzFrameSetAlpha takes framehandle frame, integer alpha returns nothing
+native BlzFrameGetAlpha takes framehandle frame returns integer
+native BlzFrameSetValue takes framehandle frame, real value returns nothing
+native BlzFrameGetValue takes framehandle frame returns real
+native BlzFrameSetMinMaxValue takes framehandle frame, real minValue, real maxValue returns nothing
+native BlzFrameSetStepSize takes framehandle frame, real stepSize returns nothing
 native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
 native BlzFrameSetModel takes framehandle frame, string modelFile, integer cameraIndex returns nothing
 native BlzLoadTOCFile takes string TOCFile returns boolean
