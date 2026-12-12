@@ -1,0 +1,443 @@
+//! The layers view (`WC3RUN_LAYERS=1`): a window of its own where a frame's
+//! interface is taken apart, as a browser's 3D view of a page was. From the
+//! interface's first draw (pretransformed vertices, or an orthographic
+//! projection: the game's frames, their text, the cursor) each draw is a
+//! layer, in the order drawn (its vertices in the game's pixels: the
+//! interface's models by their projection), over the world as it was
+//! before the first of them; the layers turned, pulled apart, looked at
+//! from any side. The game's window is drawn as before.
+//!
+//! The draws are taken as the game makes them (its vertices read from its
+//! memory, its textures the renderer's own on the GPU): what's shown is
+//! what the frame drew, nothing made again. A frame is shown till the next
+//! is whole; frozen (F), one stays while the game goes on.
+//!
+//! Its window: drag to turn, the wheel to come nearer, `[` `]` the layers
+//! closer or further apart, R as it was, F frozen or not.
+
+use std::sync::{Mutex, OnceLock};
+use wgpu as w;
+
+pub fn on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WC3RUN_LAYERS").is_ok_and(|v| v != "0"))
+}
+
+/// A vertex as the view draws it: the game's pixel, its layer (the draw's
+/// number), its texture coordinate, its colour (D3D's ARGB).
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub(super) struct V {
+    pub p: [f32; 3],
+    pub uv: [f32; 2],
+    pub c: u32,
+}
+
+/// A layer: its triangles in the frame's vertices, its texture (none: its
+/// colours alone), its blending (D3D's render states).
+pub(super) struct Draw {
+    pub first: u32,
+    pub count: u32,
+    pub tex: Option<w::TextureView>,
+    pub blend: [u8; 4],
+}
+
+#[derive(Default)]
+struct Frame {
+    verts: Vec<V>,
+    draws: Vec<Draw>,
+    /// The world's picture taken before the first layer.
+    base: bool,
+    /// The game's size in its pixels (the vertices').
+    size: (f32, f32),
+}
+
+/// How it's looked at.
+struct Cam {
+    yaw: f32,
+    pitch: f32,
+    dist: f32,
+    spacing: f32,
+    frozen: bool,
+    drag: Option<(f64, f64)>,
+    at: (f64, f64),
+}
+
+impl Cam {
+    const fn new() -> Cam {
+        Cam { yaw: -0.7, pitch: -0.3, dist: 4.2, spacing: 0.012, frozen: false, drag: None, at: (0.0, 0.0) }
+    }
+}
+
+static CAM: Mutex<Cam> = Mutex::new(Cam::new());
+static SIZE: Mutex<Option<(u32, u32)>> = Mutex::new(None);
+
+/// The window's events (the host's).
+pub fn mouse_moved(x: f64, y: f64) {
+    let mut c = CAM.lock().unwrap();
+    if let Some((x0, y0)) = c.drag {
+        c.yaw += ((x - x0) * 0.008) as f32;
+        c.pitch = (c.pitch + ((y - y0) * 0.008) as f32).clamp(-1.5, 1.5);
+        c.drag = Some((x, y));
+    }
+    c.at = (x, y);
+}
+
+pub fn mouse_button(left: bool, down: bool) {
+    let mut c = CAM.lock().unwrap();
+    if left {
+        c.drag = down.then_some(c.at);
+    }
+}
+
+pub fn wheel(lines: f32) {
+    let mut c = CAM.lock().unwrap();
+    c.dist = (c.dist * 0.9f32.powf(lines)).clamp(0.3, 20.0);
+}
+
+/// A key's character, pressed.
+pub fn key(ch: char) {
+    let mut c = CAM.lock().unwrap();
+    match ch.to_ascii_lowercase() {
+        '[' => c.spacing = (c.spacing / 1.25).max(0.0002),
+        ']' => c.spacing = (c.spacing * 1.25).min(0.2),
+        'r' => {
+            let frozen = c.frozen;
+            *c = Cam::new();
+            c.frozen = frozen;
+        }
+        'f' => {
+            c.frozen = !c.frozen;
+            log::info!("layers: {}", if c.frozen { "frozen" } else { "following the game" });
+        }
+        _ => {}
+    }
+}
+
+pub fn resized(w: u32, h: u32) {
+    *SIZE.lock().unwrap() = Some((w.max(1), h.max(1)));
+}
+
+const WGSL: &str = r#"
+struct U { vp: mat4x4f, screen: vec4f }
+@group(0) @binding(0) var<uniform> u: U;
+@group(1) @binding(0) var t: texture_2d<f32>;
+@group(1) @binding(1) var s: sampler;
+struct Out { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) c: vec4f }
+@vertex
+fn vs(@location(0) p: vec3f, @location(1) uv: vec2f, @location(2) c: vec4f) -> Out {
+    // The game's pixels to a plane 2 high, its middle at 0, the layers
+    // towards the viewer.
+    let x = (p.x / u.screen.x - 0.5) * 2.0 * u.screen.x / u.screen.y;
+    let y = (0.5 - p.y / u.screen.y) * 2.0;
+    var o: Out;
+    o.pos = u.vp * vec4f(x, y, p.z * u.screen.z, 1.0);
+    o.uv = uv;
+    o.c = c.zyxw;
+    return o;
+}
+@fragment
+fn fs(i: Out) -> @location(0) vec4f {
+    let c = textureSample(t, s, i.uv) * i.c;
+    if c.a <= 0.0 { discard; }
+    return c;
+}
+"#;
+
+/// The view's GPU side (the renderer's device: its textures used as
+/// they are).
+pub(super) struct View {
+    device: w::Device,
+    queue: w::Queue,
+    surface: w::Surface<'static>,
+    config: w::SurfaceConfiguration,
+    module: w::ShaderModule,
+    layout: w::PipelineLayout,
+    bgl_tex: w::BindGroupLayout,
+    pipes: std::collections::HashMap<[u8; 4], w::RenderPipeline>,
+    ubuf: w::Buffer,
+    ugroup: w::BindGroup,
+    sampler: w::Sampler,
+    white: w::TextureView,
+    vbuf: Option<(w::Buffer, u64)>,
+    /// The world's picture (the back buffer before the first layer).
+    base: w::Texture,
+    base_view: w::TextureView,
+    /// The frame being drawn and the last whole one.
+    cur: Frame,
+    shown: Frame,
+}
+
+impl View {
+    pub fn new(instance: &w::Instance, adapter: &w::Adapter, device: &w::Device, queue: &w::Queue, handles: (raw_window_handle::RawWindowHandle, raw_window_handle::RawDisplayHandle, (u32, u32)), back: (u32, u32), white: w::TextureView) -> Result<View, String> {
+        let (handle, display, (pw, ph)) = handles;
+        let surface = unsafe { instance.create_surface_unsafe(w::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(display), raw_window_handle: handle }) }.map_err(|e| e.to_string())?;
+        let caps = surface.get_capabilities(adapter);
+        let format = caps.formats.iter().copied().find(|f| !f.is_srgb()).ok_or("no surface format")?;
+        let config = w::SurfaceConfiguration {
+            usage: w::TextureUsages::RENDER_ATTACHMENT,
+            format,
+            width: pw,
+            height: ph,
+            present_mode: w::PresentMode::AutoNoVsync,
+            desired_maximum_frame_latency: 2,
+            alpha_mode: caps.alpha_modes[0],
+            view_formats: vec![],
+            ..surface.get_default_config(adapter, pw, ph).ok_or("no surface configuration")?
+        };
+        surface.configure(device, &config);
+        let module = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("layers"), source: w::ShaderSource::Wgsl(WGSL.into()) });
+        let bgl_u = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+            label: Some("layers' camera"),
+            entries: &[w::BindGroupLayoutEntry { binding: 0, visibility: w::ShaderStages::VERTEX, ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None }, count: None }],
+        });
+        let bgl_tex = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+            label: Some("layers' texture"),
+            entries: &[
+                w::BindGroupLayoutEntry { binding: 0, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+                w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
+            ],
+        });
+        let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("layers"), bind_group_layouts: &[Some(&bgl_u), Some(&bgl_tex)], immediate_size: 0 });
+        let ubuf = device.create_buffer(&w::BufferDescriptor { label: Some("layers' camera"), size: 80, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+        let ugroup = device.create_bind_group(&w::BindGroupDescriptor { label: Some("layers' camera"), layout: &bgl_u, entries: &[w::BindGroupEntry { binding: 0, resource: ubuf.as_entire_binding() }] });
+        let sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("layers"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, ..Default::default() });
+        let base = device.create_texture(&w::TextureDescriptor {
+            label: Some("layers' world"),
+            size: w::Extent3d { width: back.0, height: back.1, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: w::TextureDimension::D2,
+            format: super::gpu::COLOR,
+            usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let base_view = base.create_view(&Default::default());
+        log::info!("layers: a window of {pw}x{ph} pixels");
+        Ok(View { device: device.clone(), queue: queue.clone(), surface, config, module, layout, bgl_tex, pipes: Default::default(), ubuf, ugroup, sampler, white, vbuf: None, base, base_view, cur: Frame::default(), shown: Frame::default() })
+    }
+
+    /// Whether this frame's interface has begun (its world's picture
+    /// taken: every draw from there a layer).
+    pub fn started(&self) -> bool {
+        self.cur.base || !self.cur.draws.is_empty()
+    }
+
+    /// The world's picture taken from the back buffer.
+    pub fn take_base(&mut self, enc: &mut w::CommandEncoder, color: &w::Texture) {
+        let s = color.size();
+        if s == self.base.size() {
+            enc.copy_texture_to_texture(color.as_image_copy(), self.base.as_image_copy(), w::Extent3d { width: s.width, height: s.height, depth_or_array_layers: 1 });
+            self.cur.base = true;
+        }
+    }
+
+    /// A draw of pretransformed vertices: its triangles (the game's
+    /// pixels), its texture, its blending.
+    pub fn add(&mut self, tris: &[V], tex: Option<w::TextureView>, blend: [u8; 4], size: (f32, f32)) {
+        if tris.is_empty() {
+            return;
+        }
+        let layer = (self.cur.draws.len() + 1) as f32;
+        let first = self.cur.verts.len() as u32;
+        self.cur.verts.extend(tris.iter().map(|v| V { p: [v.p[0], v.p[1], layer], ..*v }));
+        self.cur.draws.push(Draw { first, count: tris.len() as u32, tex, blend });
+        self.cur.size = size;
+    }
+
+    fn pipeline(&mut self, blend: [u8; 4]) -> w::RenderPipeline {
+        if let Some(p) = self.pipes.get(&blend) {
+            return p.clone();
+        }
+        let attrs = [
+            w::VertexAttribute { format: w::VertexFormat::Float32x3, offset: 0, shader_location: 0 },
+            w::VertexAttribute { format: w::VertexFormat::Float32x2, offset: 12, shader_location: 1 },
+            w::VertexAttribute { format: w::VertexFormat::Unorm8x4, offset: 20, shader_location: 2 },
+        ];
+        let p = self.device.create_render_pipeline(&w::RenderPipelineDescriptor {
+            label: Some("layers"),
+            layout: Some(&self.layout),
+            vertex: w::VertexState { module: &self.module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[Some(w::VertexBufferLayout { array_stride: 24, step_mode: w::VertexStepMode::Vertex, attributes: &attrs })] },
+            primitive: w::PrimitiveState { topology: w::PrimitiveTopology::TriangleList, ..Default::default() },
+            depth_stencil: None,
+            multisample: Default::default(),
+            fragment: Some(w::FragmentState { module: &self.module, entry_point: Some("fs"), compilation_options: Default::default(), targets: &[Some(w::ColorTargetState { format: self.config.format, blend: super::gpu::blend_state(blend), write_mask: w::ColorWrites::ALL })] }),
+            multiview_mask: None,
+            cache: None,
+        });
+        self.pipes.insert(blend, p.clone());
+        p
+    }
+
+    /// The game's present: the frame drawn is whole (shown unless frozen),
+    /// then drawn in the window (and into `shot`, a BMP, when asked).
+    pub fn present(&mut self, shot: Option<&std::path::Path>) {
+        let (frozen, yaw, pitch, dist, spacing) = {
+            let c = CAM.lock().unwrap();
+            (c.frozen, c.yaw, c.pitch, c.dist, c.spacing)
+        };
+        let done = std::mem::take(&mut self.cur);
+        if !frozen && (!done.draws.is_empty() || done.base) {
+            self.shown = done;
+        }
+        if let Some((w, h)) = SIZE.lock().unwrap().take()
+            && (w, h) != (self.config.width, self.config.height)
+        {
+            self.config.width = w;
+            self.config.height = h;
+            self.surface.configure(&self.device, &self.config);
+        }
+        let frame = match self.surface.get_current_texture() {
+            w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => t,
+            w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {
+                self.surface.configure(&self.device, &self.config);
+                return;
+            }
+            _ => return,
+        };
+        let (gw, gh) = if self.shown.size.0 > 0.0 { self.shown.size } else { (800.0, 600.0) };
+        // The world's picture as the first layer (0): two triangles over
+        // the screen.
+        let mut verts = Vec::with_capacity(self.shown.verts.len() + 6);
+        let mut draws: Vec<(u32, u32, Option<w::TextureView>, [u8; 4])> = Vec::new();
+        if self.shown.base {
+            let q = |x: f32, y: f32| V { p: [x * gw, y * gh, 0.0], uv: [x, y], c: 0xFFFF_FFFF };
+            verts.extend([q(0.0, 0.0), q(1.0, 0.0), q(0.0, 1.0), q(1.0, 0.0), q(1.0, 1.0), q(0.0, 1.0)]);
+            draws.push((0, 6, Some(self.base_view.clone()), [0, 2, 1, 1]));
+        }
+        let off = verts.len() as u32;
+        verts.extend_from_slice(&self.shown.verts);
+        for d in &self.shown.draws {
+            draws.push((d.first + off, d.count, d.tex.clone(), d.blend));
+        }
+        // The camera: turned around the screen's middle, a perspective of
+        // 45 degrees.
+        let (w_, h_) = (self.config.width as f32, self.config.height as f32);
+        let eye = [dist * pitch.cos() * yaw.sin(), -dist * pitch.sin(), dist * pitch.cos() * yaw.cos()];
+        let mid_z = self.shown.draws.len() as f32 * spacing / 2.0;
+        let vp = mul(&look_at(eye, [0.0, 0.0, mid_z]), &perspective(0.785, w_ / h_, 0.05, 100.0));
+        // Seen from behind: the last layer first.
+        if eye[2] < mid_z {
+            draws.reverse();
+        }
+        let mut ub = Vec::with_capacity(80);
+        for x in vp.iter().chain(&[gw, gh, spacing, 0.0]) {
+            ub.extend_from_slice(&x.to_le_bytes());
+        }
+        self.queue.write_buffer(&self.ubuf, 0, &ub);
+        let bytes: &[u8] = unsafe { std::slice::from_raw_parts(verts.as_ptr() as *const u8, verts.len() * 24) };
+        let need = (bytes.len() as u64).max(24).next_multiple_of(4);
+        if self.vbuf.as_ref().is_none_or(|(_, n)| *n < need) {
+            let size = need.next_power_of_two();
+            self.vbuf = Some((self.device.create_buffer(&w::BufferDescriptor { label: Some("layers"), size, usage: w::BufferUsages::VERTEX | w::BufferUsages::COPY_DST, mapped_at_creation: false }), size));
+        }
+        let vbuf = self.vbuf.as_ref().unwrap().0.clone();
+        if !bytes.is_empty() {
+            self.queue.write_buffer(&vbuf, 0, bytes);
+        }
+        let pipes: Vec<w::RenderPipeline> = draws.iter().map(|d| self.pipeline(d.3)).collect();
+        let groups: Vec<w::BindGroup> = draws
+            .iter()
+            .map(|d| {
+                let v = d.2.as_ref().unwrap_or(&self.white);
+                self.device.create_bind_group(&w::BindGroupDescriptor {
+                    label: None,
+                    layout: &self.bgl_tex,
+                    entries: &[w::BindGroupEntry { binding: 0, resource: w::BindingResource::TextureView(v) }, w::BindGroupEntry { binding: 1, resource: w::BindingResource::Sampler(&self.sampler) }],
+                })
+            })
+            .collect();
+        let view = frame.texture.create_view(&Default::default());
+        let (pw, ph) = (self.config.width, self.config.height);
+        let shot_tex = shot.map(|_| {
+            self.device.create_texture(&w::TextureDescriptor {
+                label: Some("layers' shot"),
+                size: w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+                mip_level_count: 1,
+                sample_count: 1,
+                dimension: w::TextureDimension::D2,
+                format: self.config.format,
+                usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::COPY_SRC,
+                view_formats: &[],
+            })
+        });
+        let row = (pw * 4).div_ceil(256) * 256;
+        let readback = shot.map(|_| self.device.create_buffer(&w::BufferDescriptor { label: Some("layers' shot"), size: (row * ph) as u64, usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ, mapped_at_creation: false }));
+        let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("layers") });
+        let shot_view = shot_tex.as_ref().map(|t| t.create_view(&Default::default()));
+        for target in std::iter::once(&view).chain(shot_view.as_ref()) {
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("layers"),
+                color_attachments: &[Some(w::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color { r: 0.11, g: 0.11, b: 0.13, a: 1.0 }), store: w::StoreOp::Store } })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            p.set_bind_group(0, &self.ugroup, &[]);
+            p.set_vertex_buffer(0, vbuf.slice(..));
+            for ((d, pipe), group) in draws.iter().zip(&pipes).zip(&groups) {
+                p.set_pipeline(pipe);
+                p.set_bind_group(1, group, &[]);
+                p.draw(d.0..d.0 + d.1, 0..1);
+            }
+        }
+        if let (Some(t), Some(b)) = (&shot_tex, &readback) {
+            enc.copy_texture_to_buffer(
+                w::TexelCopyTextureInfo { texture: t, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
+                w::TexelCopyBufferInfo { buffer: b, layout: w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(ph) } },
+                w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+            );
+        }
+        self.queue.submit([enc.finish()]);
+        if let (Some(path), Some(b)) = (shot, readback) {
+            b.slice(..).map_async(w::MapMode::Read, |_| {});
+            let _ = self.device.poll(w::PollType::wait_indefinitely());
+            if let Ok(data) = b.slice(..).get_mapped_range() {
+                let mut px = Vec::with_capacity((pw * ph * 4) as usize);
+                for y in 0..ph {
+                    px.extend_from_slice(&data[(y * row) as usize..][..(pw * 4) as usize]);
+                }
+                drop(data);
+                crate::win::host::write_bmp(path, pw, ph, &px, true);
+                log::info!("layers: {} ({} layers)", path.display(), self.shown.draws.len());
+            }
+        }
+        self.queue.present(frame);
+    }
+}
+
+/// Row vectors (D3D's), as the renderer's matrices.
+fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
+    let mut r = [0.0; 16];
+    for i in 0..4 {
+        for j in 0..4 {
+            r[4 * i + j] = (0..4).map(|k| a[4 * i + k] * b[4 * k + j]).sum();
+        }
+    }
+    r
+}
+
+/// The view matrix (right handed: the camera looks down its -z), as a
+/// column-major `mat4x4f` reads row vectors' matrices transposed: the
+/// shader's `vp * v` is `v * M` here.
+fn look_at(eye: [f32; 3], at: [f32; 3]) -> [f32; 16] {
+    let sub = |a: [f32; 3], b: [f32; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let norm = |a: [f32; 3]| {
+        let l = (a[0] * a[0] + a[1] * a[1] + a[2] * a[2]).sqrt().max(1e-6);
+        [a[0] / l, a[1] / l, a[2] / l]
+    };
+    let cross = |a: [f32; 3], b: [f32; 3]| [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let dot = |a: [f32; 3], b: [f32; 3]| a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    let z = norm(sub(eye, at));
+    let x = norm(cross([0.0, 1.0, 0.0], z));
+    let y = cross(z, x);
+    [x[0], y[0], z[0], 0.0, x[1], y[1], z[1], 0.0, x[2], y[2], z[2], 0.0, -dot(x, eye), -dot(y, eye), -dot(z, eye), 1.0]
+}
+
+/// A perspective (right handed, depth 0 to 1), row vectors.
+fn perspective(fovy: f32, aspect: f32, near: f32, far: f32) -> [f32; 16] {
+    let f = 1.0 / (fovy / 2.0).tan();
+    let r = far / (near - far);
+    [f / aspect, 0.0, 0.0, 0.0, 0.0, f, 0.0, 0.0, 0.0, 0.0, r, -1.0, 0.0, 0.0, near * r, 0.0]
+}

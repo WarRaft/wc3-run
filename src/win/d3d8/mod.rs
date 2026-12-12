@@ -9,6 +9,7 @@
 
 mod device;
 mod gpu;
+pub mod layers;
 mod res;
 
 use super::*;

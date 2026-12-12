@@ -244,6 +244,8 @@ fn framework() -> usize {
 #[derive(Default)]
 struct App {
     windows: HashMap<u32, Window>,
+    /// The layers view's window (`WC3RUN_LAYERS`), made with the game's.
+    layers: Option<Window>,
     ids: HashMap<WindowId, u32>,
     pending: Vec<(u32, u32, u32, String)>,
     #[cfg(target_os = "macos")]
@@ -630,6 +632,17 @@ pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, RawDisplayHandle, (u
         let size = w.inner_size();
         log::info!("GPU surface on {hwnd:#x}: {}x{} pixels", size.width, size.height);
         Ok((h, d, (size.width.max(1), size.height.max(1))))
+    })
+}
+
+/// The layers view's window's handles and size in pixels, once it's there.
+pub fn layers_handle() -> Option<(RawWindowHandle, RawDisplayHandle, (u32, u32))> {
+    HOST.with_borrow(|x| {
+        let w = x.as_ref()?.app.layers.as_ref()?;
+        let h = w.window_handle().ok()?.as_raw();
+        let d = w.display_handle().ok()?.as_raw();
+        let size = w.inner_size();
+        Some((h, d, (size.width.max(1), size.height.max(1))))
     })
 }
 
@@ -1131,10 +1144,37 @@ impl ApplicationHandler for App {
                 }
                 Err(e) => log::error!("host window: {e}"),
             }
+            if crate::win::d3d8::layers::on() && self.layers.is_none() {
+                let attrs = Window::default_attributes().with_title("Layers").with_inner_size(LogicalSize::new(960.0, 720.0));
+                match el.create_window(attrs) {
+                    Ok(win) => self.layers = Some(win),
+                    Err(e) => log::error!("layers window: {e}"),
+                }
+            }
         }
     }
 
     fn window_event(&mut self, _el: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        if self.layers.as_ref().is_some_and(|w| w.id() == id) {
+            use crate::win::d3d8::layers;
+            match event {
+                WindowEvent::CloseRequested => self.layers = None,
+                WindowEvent::Resized(s) => layers::resized(s.width, s.height),
+                WindowEvent::CursorMoved { position, .. } => layers::mouse_moved(position.x, position.y),
+                WindowEvent::MouseInput { state, button, .. } => layers::mouse_button(button == MouseButton::Left, state == ElementState::Pressed),
+                WindowEvent::MouseWheel { delta, .. } => layers::wheel(match delta {
+                    MouseScrollDelta::LineDelta(_, y) => y,
+                    MouseScrollDelta::PixelDelta(p) => (p.y / 40.0) as f32,
+                }),
+                WindowEvent::KeyboardInput { event, .. } if event.state == ElementState::Pressed => {
+                    if let Some(c) = event.text.as_deref().and_then(|t| t.chars().next()) {
+                        layers::key(c);
+                    }
+                }
+                _ => {}
+            }
+            return;
+        }
         let Some(&hwnd) = self.ids.get(&id) else { return };
         match event {
             WindowEvent::CloseRequested => {
@@ -1154,6 +1194,9 @@ impl ApplicationHandler for App {
             // being in the background: the host's window's (foreground_check).
             #[cfg(windows)]
             WindowEvent::Focused(_) if PARENT.get().is_some() => {}
+            // The layers view's window taking the focus: the game isn't
+            // in the background (it would sleep 50 ms a frame).
+            WindowEvent::Focused(false) if self.layers.is_some() => {}
             WindowEvent::Focused(f) => focused(hwnd, f),
             WindowEvent::MouseInput { state: winit::event::ElementState::Pressed, .. } | WindowEvent::KeyboardInput { .. } if !ACTIVE.load(Ordering::Relaxed) => {
                 input_activates(hwnd);

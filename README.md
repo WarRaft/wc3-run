@@ -2183,6 +2183,23 @@ replacement shadowed. `WC3RUN_FPS=1` also logs draws and batches a frame,
 `WC3RUN_DRAWDUMP=<frame>` logs that frame's draws (their states,
 textures, lights).
 
+**The layers view** (`WC3RUN_LAYERS=1`, `win/d3d8/layers.rs`): a second
+window where each frame's interface is taken apart, as a browser's 3D
+view of a page was. From the interface's first draw (pretransformed
+vertices, or an orthographic projection: the game's frames and text are
+drawn so; its glue's animated parts and the cursor are models by a
+perspective) every draw is a layer in the order drawn, its triangles in
+the game's pixels (read from the game's memory, transformed by the
+draw's matrices and viewport on the CPU), its texture the renderer's own
+on the GPU, its blending the game's; under them the world as it was
+before the first (the back buffer copied there). The game's window is
+drawn as before. Drag turns it, the wheel comes nearer, `[` `]` the
+layers' spacing, R as it was, F frozen (the last frame stays while the
+game goes on). Its window taking the focus doesn't put the game in the
+background. With `WC3RUN_SHOT` its picture is written beside the game's
+(`<name>.layers.bmp`). The main menu: 108 layers; a melee game's start:
+51. Not yet: a layer's frame (the frame that drew it), picking one.
+
 ### Next
 
 - **Fewer state changes a draw** (a third of a busy frame is encoding

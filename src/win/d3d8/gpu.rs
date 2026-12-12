@@ -67,7 +67,7 @@ const U_SIZE: u64 = 1024;
 const L_SIZE: u64 = 1024;
 const STREAM: u64 = 32 << 20;
 const UNIFORMS: u64 = 8 << 20;
-const COLOR: w::TextureFormat = w::TextureFormat::Bgra8Unorm;
+pub(super) const COLOR: w::TextureFormat = w::TextureFormat::Bgra8Unorm;
 const DEPTH: w::TextureFormat = w::TextureFormat::Depth24PlusStencil8;
 
 /// The sun's shadow map: its side, its format.
@@ -327,6 +327,13 @@ struct SamplerKey {
 }
 
 struct Gpu {
+    /// Kept for the layers view's window (its own surface).
+    instance: w::Instance,
+    adapter: w::Adapter,
+    /// The layers view (`WC3RUN_LAYERS`): made at the first present its
+    /// window is there.
+    layers: Option<super::layers::View>,
+    layers_failed: bool,
     device: w::Device,
     queue: w::Queue,
     surface: w::Surface<'static>,
@@ -749,6 +756,10 @@ pub fn create(hwnd: u32) -> Result<(), String> {
 
     let belt = w::util::StagingBelt::new(device.clone(), 8 << 20);
     *GPU.lock().unwrap() = Some(Gpu {
+        instance,
+        adapter,
+        layers: None,
+        layers_failed: false,
         bc: features.contains(w::Features::TEXTURE_COMPRESSION_BC),
         wire: features.contains(w::Features::POLYGON_MODE_LINE),
         device,
@@ -1151,40 +1162,7 @@ impl Gpu {
         let module = self.shader(k.fvf, k.flat);
         let l = Layout::of(k.fvf);
         let attrs = l.attributes();
-        let factor = |b: u8| match b {
-            1 => w::BlendFactor::Zero,
-            2 => w::BlendFactor::One,
-            3 => w::BlendFactor::Src,
-            4 => w::BlendFactor::OneMinusSrc,
-            5 | 12 => w::BlendFactor::SrcAlpha,
-            6 | 13 => w::BlendFactor::OneMinusSrcAlpha,
-            7 => w::BlendFactor::DstAlpha,
-            8 => w::BlendFactor::OneMinusDstAlpha,
-            9 => w::BlendFactor::Dst,
-            10 => w::BlendFactor::OneMinusDst,
-            11 => w::BlendFactor::SrcAlphaSaturated,
-            _ => w::BlendFactor::One,
-        };
-        let blend = (k.blend[0] != 0).then(|| {
-            let (mut src, mut dst) = (factor(k.blend[1]), factor(k.blend[2]));
-            if k.blend[1] == 12 {
-                (src, dst) = (w::BlendFactor::SrcAlpha, w::BlendFactor::OneMinusSrcAlpha);
-            } else if k.blend[1] == 13 {
-                (src, dst) = (w::BlendFactor::OneMinusSrcAlpha, w::BlendFactor::SrcAlpha);
-            }
-            let operation = match k.blend[3] {
-                2 => w::BlendOperation::Subtract,
-                3 => w::BlendOperation::ReverseSubtract,
-                4 => w::BlendOperation::Min,
-                5 => w::BlendOperation::Max,
-                _ => w::BlendOperation::Add,
-            };
-            if matches!(operation, w::BlendOperation::Min | w::BlendOperation::Max) {
-                (src, dst) = (w::BlendFactor::One, w::BlendFactor::One);
-            }
-            let c = w::BlendComponent { src_factor: src, dst_factor: dst, operation };
-            w::BlendState { color: c, alpha: c }
-        });
+        let blend = blend_state(k.blend);
         let topology = match k.topology {
             1 => w::PrimitiveTopology::PointList,
             2 => w::PrimitiveTopology::LineList,
@@ -1395,6 +1373,44 @@ impl Bound {
             None => p.draw(d.first..d.first + d.count, 0..1),
         }
     }
+}
+
+/// D3D's blending (`[enabled, src, dst, op]`, the render states) as wgpu's.
+pub(super) fn blend_state(blend: [u8; 4]) -> Option<w::BlendState> {
+    let factor = |b: u8| match b {
+        1 => w::BlendFactor::Zero,
+        2 => w::BlendFactor::One,
+        3 => w::BlendFactor::Src,
+        4 => w::BlendFactor::OneMinusSrc,
+        5 | 12 => w::BlendFactor::SrcAlpha,
+        6 | 13 => w::BlendFactor::OneMinusSrcAlpha,
+        7 => w::BlendFactor::DstAlpha,
+        8 => w::BlendFactor::OneMinusDstAlpha,
+        9 => w::BlendFactor::Dst,
+        10 => w::BlendFactor::OneMinusDst,
+        11 => w::BlendFactor::SrcAlphaSaturated,
+        _ => w::BlendFactor::One,
+    };
+    (blend[0] != 0).then(|| {
+        let (mut src, mut dst) = (factor(blend[1]), factor(blend[2]));
+        if blend[1] == 12 {
+            (src, dst) = (w::BlendFactor::SrcAlpha, w::BlendFactor::OneMinusSrcAlpha);
+        } else if blend[1] == 13 {
+            (src, dst) = (w::BlendFactor::OneMinusSrcAlpha, w::BlendFactor::SrcAlpha);
+        }
+        let operation = match blend[3] {
+            2 => w::BlendOperation::Subtract,
+            3 => w::BlendOperation::ReverseSubtract,
+            4 => w::BlendOperation::Min,
+            5 => w::BlendOperation::Max,
+            _ => w::BlendOperation::Add,
+        };
+        if matches!(operation, w::BlendOperation::Min | w::BlendOperation::Max) {
+            (src, dst) = (w::BlendFactor::One, w::BlendFactor::One);
+        }
+        let c = w::BlendComponent { src_factor: src, dst_factor: dst, operation };
+        w::BlendState { color: c, alpha: c }
+    })
 }
 
 /// A 4x4 matrix (D3D's: row vectors, rows stored first) inverted.
@@ -2723,6 +2739,11 @@ struct Snap {
     water: bool,
     /// Its sky light occluded.
     ao: bool,
+    /// Pretransformed, or by an orthographic projection (the interface's).
+    rhw: bool,
+    ortho: bool,
+    /// Its first texture stage's colour off (the vertices' colours alone).
+    stage0_off: bool,
 }
 
 fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
@@ -2871,7 +2892,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         }
     }
     const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun, water, ao }
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1 }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -2995,6 +3016,21 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     }
     let mut g = GPU.lock().unwrap();
     let Some(g) = g.as_mut() else { return };
+    // The layers view: the world's picture before the interface's first
+    // draw (pretransformed or by an orthographic projection), then each
+    // draw a layer, as it comes (the interface's models too).
+    let layer = match g.layers.as_ref() {
+        Some(v) if v.started() || s.rhw || s.ortho => layer_triangles(&src, topology, n, &s),
+        _ => None,
+    };
+    if layer.is_some() && g.layers.as_ref().is_some_and(|v| !v.started()) {
+        g.submit(|g, enc| {
+            let color = g.color.clone();
+            if let Some(v) = g.layers.as_mut() {
+                v.take_base(enc, &color);
+            }
+        });
+    }
     g.draws += 1;
     let stride = s.key.stride;
     // The game's fog of war (16x16 textures over the ground, its shadows
@@ -3240,6 +3276,72 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
     g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao }));
+    if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
+        let tex = (s.textures[0] != 0 && !s.stage0_off).then(|| views[0].clone());
+        v.add(&tris, tex, s.key.blend, size);
+    }
+}
+
+/// A pretransformed draw's triangles for the layers view (its vertices
+/// read from the game's memory, as the draw takes them): None for points
+/// and lines.
+fn layer_triangles(src: &Src, topology: u8, n: u32, s: &Snap) -> Option<(Vec<super::layers::V>, (f32, f32))> {
+    if !matches!(topology, 4 | 5 | 6) {
+        return None;
+    }
+    let l = Layout::of(s.key.fvf);
+    let vmem = |vb: u32| res::with(vb, |o| if let Obj::Vertices(b) = o { Some(b.mem) } else { None }).flatten();
+    let imem = |ib: u32| res::with(ib, |o| if let Obj::Indices(b) = o { Some((b.mem, b.fvf_or_format == 102)) } else { None }).flatten();
+    // Each vertex's address, in the order drawn.
+    let at: Vec<u32> = match *src {
+        Src::Stream { start } => {
+            let m = vmem(s.stream.0)?;
+            (0..n).map(|k| m + (start + k) * s.key.stride).collect()
+        }
+        Src::Indexed { start, .. } => {
+            let m = vmem(s.stream.0)?;
+            let (im, wide) = imem(s.indices.0)?;
+            (0..n).map(|k| m + (s.indices.1 + read_index(im, wide, start + k)) * s.key.stride).collect()
+        }
+        Src::Up { data, stride } => (0..n).map(|k| data + k * stride).collect(),
+        Src::IndexedUp { indices, wide, data, stride, .. } => (0..n).map(|k| data + read_index(indices, wide, k) * stride).collect(),
+    };
+    let f = |a: u32| f32::from_bits(unsafe { mem::read_u32(a) });
+    // Transformed vertices to the game's pixels (by the draw's world, view
+    // and projection, then its viewport); None behind the eye.
+    let wvp: [f32; 16] = std::array::from_fn(|i| f32::from_le_bytes(s.u[4 * i..4 * i + 4].try_into().unwrap()));
+    let [vx, vy, vw, vh, ..] = s.viewport.map(|x| x as f32);
+    let pixel = |a: u32| -> Option<[f32; 2]> {
+        if l.rhw {
+            return Some([f(a), f(a + 4)]);
+        }
+        let p = [f(a), f(a + 4), f(a + 8), 1.0];
+        let c: [f32; 4] = std::array::from_fn(|j| (0..4).map(|k| p[k] * wvp[4 * k + j]).sum());
+        (c[3] > 1e-6).then(|| [vx + (c[0] / c[3] + 1.0) / 2.0 * vw, vy + (1.0 - c[1] / c[3]) / 2.0 * vh])
+    };
+    let vert = |a: u32| super::layers::V {
+        p: [0.0; 3],
+        uv: l.tex().first().map_or([0.0; 2], |&(o, _)| [f(a + o), f(a + o + 4)]),
+        c: l.diffuse.map_or(0xFFFF_FFFF, |o| unsafe { mem::read_u32(a + o) }),
+    };
+    let idx: Vec<usize> = match topology {
+        5 => (0..at.len().saturating_sub(2)).flat_map(|j| [j, j + 1, j + 2]).collect(),
+        6 => (1..at.len().saturating_sub(1)).flat_map(|j| [0, j, j + 1]).collect(),
+        _ => (0..at.len() / 3 * 3).collect(),
+    };
+    let size = host::display().game;
+    let mut tris = Vec::with_capacity(idx.len());
+    for t in idx.chunks_exact(3) {
+        let ps: Vec<[f32; 2]> = t.iter().filter_map(|&i| pixel(at[i])).collect();
+        if ps.len() == 3 {
+            for (&i, q) in t.iter().zip(ps) {
+                let mut v = vert(at[i]);
+                v.p = [q[0], q[1], 0.0];
+                tris.push(v);
+            }
+        }
+    }
+    Some((tris, (size.0 as f32, size.1 as f32)))
 }
 
 /// The ground's bounds grown by vertices (their positions first).
@@ -3380,7 +3482,24 @@ pub fn present() {
     if let Some(f) = frame {
         g.queue.present(f);
     }
-    if let (Some(path), Some(b)) = (shot, readback) {
+    if super::layers::on() && g.layers.is_none() && !g.layers_failed
+        && let Some(h) = host::layers_handle()
+    {
+        let (size, white) = ((g.color.size().width, g.color.size().height), g.white.view.clone());
+        match super::layers::View::new(&g.instance, &g.adapter, &g.device, &g.queue, h, size, white) {
+            Ok(v) => g.layers = Some(v),
+            Err(e) => {
+                log::error!("layers: {e}");
+                g.layers_failed = true;
+            }
+        }
+    }
+    if let Some(v) = g.layers.as_mut() {
+        // A shot of the game's: the layers' beside it (`-layers.bmp`).
+        let layers_shot = shot.as_ref().map(|p| p.with_extension("").with_added_extension("layers.bmp"));
+        v.present(layers_shot.as_deref());
+    }
+    if let (Some(path), Some(b)) = (shot.clone(), readback) {
         let done = std::sync::Arc::new(AtomicBool::new(false));
         let d2 = done.clone();
         b.slice(..).map_async(w::MapMode::Read, move |_| d2.store(true, Ordering::SeqCst));
