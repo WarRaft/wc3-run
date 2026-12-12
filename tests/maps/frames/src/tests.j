@@ -15,6 +15,10 @@ native BlzFrameSetSize takes framehandle frame, real width, real height returns 
 native BlzFrameGetWidth takes framehandle frame returns real
 native BlzFrameGetHeight takes framehandle frame returns real
 native BlzFrameSetVisible takes framehandle frame, boolean visible returns nothing
+native BlzFrameSetText takes framehandle frame, string text returns nothing
+native BlzFrameGetText takes framehandle frame returns string
+native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
+native BlzFrameSetModel takes framehandle frame, string modelFile, integer cameraIndex returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
 constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
@@ -56,6 +60,14 @@ library FrameTests initializer Init
         local framehandle button = BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 5)
         call BlzFrameSetSize(button, 0.05, 0.04)
         call BlzFrameSetPoint(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0), FRAMEPOINT_BOTTOMLEFT, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), FRAMEPOINT_BOTTOMLEFT, 0.1, 0.1)
+        // Text (a TEXT's, a simple frame's String), a backdrop's texture,
+        // a sprite's model; the cinematic's frames shown to see them.
+        call CinematicModeBJ(true, GetPlayersAll())
+        call BlzFrameSetText(BlzGetFrameByName("AllianceTitle", 0), "Set by |cffffcc00BlzFrameSetText|r")
+        call BlzFrameSetTexture(BlzGetFrameByName("CinematicBottomBorder", 0), "ReplaceableTextures\\CommandButtons\\BTNFootman.blp", 0, true)
+        call BlzFrameSetModel(BlzGetFrameByName("CinematicPortrait", 0), "UI\\Glues\\MainMenu\\WarCraftIIILogo\\WarCraftIIILogo.mdl", 0)
+        // A missing one: nothing (said in wc3-run's log).
+        call BlzFrameSetTexture(BlzGetFrameByName("CinematicTopBorder", 0), "No\\Such\\File.blp", 0, true)
     endfunction
 
     private function Dump takes nothing returns nothing
@@ -70,6 +82,12 @@ library FrameTests initializer Init
         call Preload("nothing [" + I2S(GetHandleId(BlzGetFrameByName("NoSuchFrame", 0))) + "]")
         call Preload("button size [" + R2SW(BlzFrameGetWidth(button), 1, 3) + " " + R2SW(BlzFrameGetHeight(button), 1, 3) + "]")
         call Preload("window [" + I2S(BlzGetLocalClientWidth()) + " " + I2S(BlzGetLocalClientHeight()) + "]")
+        call Preload("alliance title [" + BlzFrameGetText(BlzGetFrameByName("AllianceTitle", 0)) + "]")
+        // The game sets the selected unit's name there itself: what's set
+        // read back at once.
+        call BlzFrameSetText(BlzGetFrameByName("SimpleNameValue", 0), "A simple String")
+        call Preload("simple name [" + I2S(GetHandleId(BlzGetFrameByName("SimpleNameValue", 0))) + " " + BlzFrameGetText(BlzGetFrameByName("SimpleNameValue", 0)) + "]")
+        call Preload("no text [" + BlzFrameGetText(BlzGetFrameByName("CinematicBottomBorder", 0)) + "]")
         if loaded then
             call PreloadGenEnd("Logs\\wc3run-frames-loaded.txt")
         else

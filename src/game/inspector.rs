@@ -518,100 +518,139 @@ fn apply(cpu: &mut dyn Cpu, v: &serde_json::Value) -> Result<(), String> {
         call(cpu, func, id, &[]);
     }
     if let Some(text) = v["text"].as_str() {
-        let func = match n.class.as_str() {
-            "CTextFrame" => TEXT_FRAME_SET_TEXT,
-            "CSimpleFontString" => FONT_STRING_SET_TEXT,
-            c => return Err(format!("a {c} has no text of its own")),
-        };
-        let at = guest_str(text)?;
-        call(cpu, func, id, &[at]);
-        crate::win::heap::free(at);
+        set_text(cpu, id, text)?;
     }
     if let Some(textures) = v["textures"].as_array() {
-        let mut want = HashMap::new();
+        let mut want = Vec::new();
         for t in textures {
             let field = t["field"].as_str().ok_or("a texture with no field")?;
-            want.insert(field, t["file"].as_str().unwrap_or(""));
+            want.push((field, t["file"].as_str().unwrap_or("")));
         }
-        match n.class.as_str() {
-            "CSimpleTexture" => {
-                for (field, _) in &want {
-                    if *field != "File" {
-                        return Err(format!("a CSimpleTexture has a File, not {field}"));
-                    }
-                }
-                if let Some(file) = want.get("File") {
-                    // Checked first: a missing file would be green.
-                    let at = if file.is_empty() {
-                        0
-                    } else {
-                        let t = load_texture(cpu, file)?;
-                        call(cpu, TEXTURE_UNREF, t, &[]);
-                        guest_str(file)?
-                    };
-                    call(cpu, SIMPLE_TEXTURE_SET, id, &[at, 0]);
-                    if at != 0 {
-                        crate::win::heap::free(at);
-                    }
-                }
-            }
-            "CBackdropFrame" => {
-                let mut set = [rd(id + 0x178), rd(id + 0x17C)];
-                for (field, _) in &want {
-                    if !matches!(*field, "BackdropBackground" | "BackdropEdgeFile") {
-                        return Err(format!("a CBackdropFrame has BackdropBackground and BackdropEdgeFile, not {field}"));
-                    }
-                }
-                // Ours loaded (a reference each), the kept ones a
-                // reference taken: the setter lets the old ones go first.
-                let mut loaded = Vec::new();
-                for (i, field) in ["BackdropBackground", "BackdropEdgeFile"].into_iter().enumerate() {
-                    match want.get(field) {
-                        Some(file) if file.is_empty() => set[i] = 0,
-                        Some(file) => match load_texture(cpu, file) {
-                            Ok(t) => set[i] = t,
-                            Err(e) => {
-                                for t in loaded {
-                                    call(cpu, TEXTURE_UNREF, t, &[]);
-                                }
-                                return Err(e);
-                            }
-                        },
-                        None if set[i] != 0 => call(cpu, TEXTURE_REF, set[i], &[]),
-                        None => continue,
-                    }
-                    if set[i] != 0 {
-                        loaded.push(set[i]);
-                    }
-                }
-                // An edge drawn by its corner flags: none, no edge.
-                let corners = if set[1] == 0 { 0 } else { rd(id + 0x1B0) };
-                let corners = if corners == 0 && set[1] != 0 { 0xFF } else { corners };
-                call(cpu, BACKDROP_SET, id, &[set[0], corners, rd(id + 0x1B4), set[1], (rd(id + 0x194) != 0) as u32]);
-                for t in loaded {
-                    call(cpu, TEXTURE_UNREF, t, &[]);
-                }
-            }
-            c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge)")),
-        }
+        set_textures(cpu, id, &want, None)?;
     }
     if let Some(file) = v["model"].as_str() {
-        if n.class != "CSpriteFrame" {
-            return Err(format!("a {} has no model of its own (a SPRITE's BackgroundArt)", n.class));
-        }
-        // The game reads a model's .mdx whichever it's named: one of them
-        // there, or none (a missing one would leave the frame empty).
-        if !file.is_empty() {
-            let lower = file.to_ascii_lowercase();
-            let other = if let Some(b) = lower.strip_suffix(".mdl") { format!("{}.mdx", &file[..b.len()]) } else if let Some(b) = lower.strip_suffix(".mdx") { format!("{}.mdl", &file[..b.len()]) } else { String::new() };
-            if !game_has(cpu, file)? && (other.is_empty() || !game_has(cpu, &other)?) {
-                return Err(format!("{file}: no such model in the game's files"));
+        set_model(cpu, id, file, u32::MAX)?;
+    }
+    Ok(())
+}
+
+/// A frame's text (a CTextFrame's, a CSimpleFontString's) by its SetText
+/// (the text copied): Edit UI's and `BlzFrameSetText`'s.
+pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), String> {
+    let func = match class(f).as_str() {
+        "CTextFrame" => TEXT_FRAME_SET_TEXT,
+        "CSimpleFontString" => FONT_STRING_SET_TEXT,
+        c => return Err(format!("a {c} has no text of its own")),
+    };
+    let at = guest_str(text)?;
+    call(cpu, func, f, &[at]);
+    crate::win::heap::free(at);
+    Ok(())
+}
+
+/// A frame's text as the game has it (a CTextFrame's +0x1E8, a
+/// CSimpleFontString's +0x9C), or none.
+pub(crate) fn text_of(f: u32) -> Option<String> {
+    match class(f).as_str() {
+        "CTextFrame" => utf8(rd(f + 0x1E8)),
+        "CSimpleFontString" => utf8(rd(f + 0x9C)),
+        _ => None,
+    }
+}
+
+/// A frame's textures (`[(field, file)]`; a file "": none): a
+/// CSimpleTexture's File by its SetTexture, a CBackdropFrame's
+/// BackdropBackground and BackdropEdgeFile loaded and set by its own
+/// setter (`blend`: its background blended, none: as it was). A missing
+/// file refused, nothing changed. Edit UI's and `BlzFrameSetTexture`'s.
+pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], blend: Option<bool>) -> Result<(), String> {
+    let get = |field: &str| want.iter().rev().find(|(f, _)| *f == field).map(|(_, file)| *file);
+    match class(id).as_str() {
+        "CSimpleTexture" => {
+            for (field, _) in want {
+                if *field != "File" {
+                    return Err(format!("a CSimpleTexture has a File, not {field}"));
+                }
+            }
+            if let Some(file) = get("File") {
+                // Checked first: a missing file would be green.
+                let at = if file.is_empty() {
+                    0
+                } else {
+                    let t = load_texture(cpu, file)?;
+                    call(cpu, TEXTURE_UNREF, t, &[]);
+                    guest_str(file)?
+                };
+                call(cpu, SIMPLE_TEXTURE_SET, id, &[at, 0]);
+                if at != 0 {
+                    crate::win::heap::free(at);
+                }
             }
         }
-        let at = guest_str(file)?;
-        call(cpu, SPRITE_SET_MODEL, id, &[at, 0xFFFF_FFFF, 0]);
-        crate::win::heap::free(at);
+        "CBackdropFrame" => {
+            let mut set = [rd(id + 0x178), rd(id + 0x17C)];
+            for (field, _) in want {
+                if !matches!(*field, "BackdropBackground" | "BackdropEdgeFile") {
+                    return Err(format!("a CBackdropFrame has BackdropBackground and BackdropEdgeFile, not {field}"));
+                }
+            }
+            // Ours loaded (a reference each), the kept ones a
+            // reference taken: the setter lets the old ones go first.
+            let mut loaded = Vec::new();
+            for (i, field) in ["BackdropBackground", "BackdropEdgeFile"].into_iter().enumerate() {
+                match get(field) {
+                    Some("") => set[i] = 0,
+                    Some(file) => match load_texture(cpu, file) {
+                        Ok(t) => set[i] = t,
+                        Err(e) => {
+                            for t in loaded {
+                                call(cpu, TEXTURE_UNREF, t, &[]);
+                            }
+                            return Err(e);
+                        }
+                    },
+                    None if set[i] != 0 => call(cpu, TEXTURE_REF, set[i], &[]),
+                    None => continue,
+                }
+                if set[i] != 0 {
+                    loaded.push(set[i]);
+                }
+            }
+            // An edge drawn by its corner flags: none, no edge.
+            let corners = if set[1] == 0 { 0 } else { rd(id + 0x1B0) };
+            let corners = if corners == 0 && set[1] != 0 { 0xFF } else { corners };
+            let blended = blend.unwrap_or(rd(id + 0x194) != 0);
+            call(cpu, BACKDROP_SET, id, &[set[0], corners, rd(id + 0x1B4), set[1], blended as u32]);
+            for t in loaded {
+                call(cpu, TEXTURE_UNREF, t, &[]);
+            }
+        }
+        c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge)")),
     }
+    Ok(())
+}
+
+/// A CSpriteFrame's model (its .mdl or .mdx there, else refused; "":
+/// none) by its setter, `camera` the model's camera it's seen by
+/// (u32::MAX: none, as the game's own calls). Edit UI's and
+/// `BlzFrameSetModel`'s.
+pub(crate) fn set_model(cpu: &mut dyn Cpu, id: u32, file: &str, camera: u32) -> Result<(), String> {
+    let c = class(id);
+    if c != "CSpriteFrame" {
+        return Err(format!("a {c} has no model of its own (a SPRITE's BackgroundArt)"));
+    }
+    // The game reads a model's .mdx whichever it's named: one of them
+    // there, or none (a missing one would leave the frame empty).
+    if !file.is_empty() {
+        let lower = file.to_ascii_lowercase();
+        let other = if let Some(b) = lower.strip_suffix(".mdl") { format!("{}.mdx", &file[..b.len()]) } else if let Some(b) = lower.strip_suffix(".mdx") { format!("{}.mdl", &file[..b.len()]) } else { String::new() };
+        if !game_has(cpu, file)? && (other.is_empty() || !game_has(cpu, &other)?) {
+            return Err(format!("{file}: no such model in the game's files"));
+        }
+    }
+    let at = guest_str(file)?;
+    call(cpu, SPRITE_SET_MODEL, id, &[at, camera, 0]);
+    crate::win::heap::free(at);
     Ok(())
 }
 
@@ -685,6 +724,12 @@ fn snap(at: &[f32], lines: &[f32]) -> Option<(f32, f32)> {
         .flat_map(|&a| lines.iter().map(move |&l| (l - a, l)))
         .filter(|(d, _)| d.abs() < SNAP)
         .min_by(|a, b| a.0.abs().total_cmp(&b.0.abs()))
+}
+
+/// A simple frame's String or Texture by its FDF name (its own, not in
+/// the game's tables of names): the first in the tree now.
+pub fn region_named(name: &str) -> Option<u32> {
+    tree().into_iter().find(|n| n.layer.is_some() && n.name.as_deref() == Some(name)).map(|n| n.id)
 }
 
 /// A frame's name, as the tree last had it.

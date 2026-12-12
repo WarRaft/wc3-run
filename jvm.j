@@ -19,6 +19,10 @@ native BlzFrameSetSize takes framehandle frame, real width, real height returns 
 native BlzFrameGetWidth takes framehandle frame returns real
 native BlzFrameGetHeight takes framehandle frame returns real
 native BlzFrameSetVisible takes framehandle frame, boolean visible returns nothing
+native BlzFrameSetText takes framehandle frame, string text returns nothing
+native BlzFrameGetText takes framehandle frame returns string
+native BlzFrameSetTexture takes framehandle frame, string texFile, integer flag, boolean blend returns nothing
+native BlzFrameSetModel takes framehandle frame, string modelFile, integer cameraIndex returns nothing
 native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer

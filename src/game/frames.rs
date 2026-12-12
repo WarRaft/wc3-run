@@ -1,5 +1,7 @@
 //! The UI's frames for a map's script: Reforged's natives (`BlzGetOriginFrame`,
-//! `BlzFrameSetPoint` ...), UjAPI's origin frames where Reforged has none
+//! `BlzFrameSetPoint`, `BlzFrameSetText`, `BlzFrameSetTexture`,
+//! `BlzFrameSetModel` ...: text, textures and models as Edit UI sets them,
+//! `src/game/inspector.rs`), UjAPI's origin frames where Reforged has none
 //! (their numbers from 23 on), on Game.dll 1.26a's own frame functions.
 //!
 //! A `framehandle` is ours, not the game's: a number below the game's
@@ -40,8 +42,10 @@ pub(crate) const LAYER_SHOW: u32 = 0x6F5F_E690;
 pub(crate) const LAYER_HIDE: u32 = 0x6F5F_E6F0;
 pub(crate) const SIMPLE_SHOW: u32 = 0x6F60_9B50;
 pub(crate) const SIMPLE_HIDE: u32 = 0x6F60_9AD0;
-/// A string's text by its id (stdcall).
+/// A string's text by its id (stdcall), a text's string id (fastcall:
+/// the text; as I2S makes its result).
 const STRING_TEXT: u32 = 0x6F3B_AA40;
+const STRING_OF: u32 = 0x6F3B_AA20;
 /// A CFrame's CLayoutFrame (a CSimpleFrame is one itself).
 const LAYOUT: u32 = 0xB4;
 
@@ -153,6 +157,10 @@ fn guest_cstr(s: &str) -> u32 {
     a
 }
 
+/// Simple frames' Strings and Textures found by name: the UI they were
+/// found on, the region.
+static REGIONS: std::sync::Mutex<std::collections::BTreeMap<String, (u32, u32)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
 fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
     let s = guest_cstr(name);
     let f = hook::call_fast(cpu, FRAME_BY_NAME, s, ctx, &[]);
@@ -163,7 +171,24 @@ fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
         (f != 0).then_some((f, false))
     };
     crate::win::heap::free(s);
-    r
+    // A simple frame's String or Texture (not a frame: its FDF name its
+    // own, +0x84), as Reforged finds it: by the frame tree, kept while
+    // the UI is the same (context 0: theirs).
+    r.or_else(|| {
+        if ctx != 0 {
+            return None;
+        }
+        let ui = rd(GAME_UI);
+        let mut kept = REGIONS.lock().unwrap();
+        if let Some(&(at, f)) = kept.get(name)
+            && at == ui
+        {
+            return Some((f, false));
+        }
+        let f = crate::game::inspector::region_named(name)?;
+        kept.insert(name.to_string(), (ui, f));
+        Some((f, false))
+    })
 }
 
 /// A framehandle's frame now.
@@ -193,6 +218,13 @@ struct State {
     all: Option<u32>,
     size: Option<(u32, u32)>,
     visible: Option<bool>,
+    /// Its text (a TEXT's, a simple frame's String).
+    text: Option<String>,
+    /// Its texture (a BACKDROP's background, a simple frame's Texture's
+    /// File) and whether it's blended.
+    texture: Option<(String, bool)>,
+    /// Its model (a SPRITE's) and the camera it's seen by.
+    model: Option<(String, u32)>,
 }
 
 static STATES: std::sync::Mutex<std::collections::BTreeMap<u32, State>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
@@ -220,6 +252,25 @@ fn put(cpu: &mut dyn Cpu, h: u32, s: &State) {
         hook::call_fast(cpu, SET_WIDTH, f, 0, &[w]);
         hook::call_fast(cpu, SET_HEIGHT, f, 0, &[h]);
     }
+    // Text, texture, model: by the frame's class (inspector's, as Edit
+    // UI sets them); one it hasn't said in the log, nothing done.
+    if let Some((p, _)) = frame(cpu, h) {
+        let said = |r: Result<(), String>, what: &str| {
+            if let Err(e) = r {
+                log::warn!("frames: {what}: {e}");
+            }
+        };
+        if let Some(t) = &s.text {
+            said(crate::game::inspector::set_text(cpu, p, t), "BlzFrameSetText");
+        }
+        if let Some((file, blend)) = &s.texture {
+            let field = if crate::game::inspector::class(p) == "CBackdropFrame" { "BackdropBackground" } else { "File" };
+            said(crate::game::inspector::set_textures(cpu, p, &[(field, file)], Some(*blend)), "BlzFrameSetTexture");
+        }
+        if let Some((file, camera)) = &s.model {
+            said(crate::game::inspector::set_model(cpu, p, file, *camera), "BlzFrameSetModel");
+        }
+    }
     if let (Some(show), Some((p, complex))) = (s.visible, frame(cpu, h)) {
         let f = match (complex, show) {
             (true, true) => LAYER_SHOW,
@@ -245,9 +296,39 @@ pub fn settle(cpu: &mut dyn Cpu) {
     for (h, s) in &all {
         put(cpu, *h, s);
     }
+    SINCE.store(0, std::sync::atomic::Ordering::Relaxed);
     match CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
         0 => {}
         c => put_cursor(cpu, c == 2),
+    }
+}
+
+/// Presents since the states were last put on a new UI (u32::MAX: none
+/// since): the game fills in its UI's texts (a dialog's title ...) after
+/// it's made, so a text, texture and model are put again 30 and 150
+/// presents after.
+static SINCE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
+
+/// Each frame presented (the game's thread): the states put on a UI made
+/// again, then their text, texture and model again after it's filled in.
+pub fn presented(cpu: &mut dyn Cpu) {
+    use std::sync::atomic::Ordering::Relaxed;
+    if STATES.lock().unwrap().is_empty() {
+        return;
+    }
+    settle(cpu);
+    let n = SINCE.load(Relaxed);
+    if n == u32::MAX {
+        return;
+    }
+    SINCE.store(if n >= 150 { u32::MAX } else { n + 1 }, Relaxed);
+    if n == 30 || n == 150 {
+        let all: Vec<(u32, State)> = STATES.lock().unwrap().iter().map(|(h, s)| (*h, State { text: s.text.clone(), texture: s.texture.clone(), model: s.model.clone(), ..State::default() })).collect();
+        for (h, s) in &all {
+            if s.text.is_some() || s.texture.is_some() || s.model.is_some() {
+                put(cpu, *h, s);
+            }
+        }
     }
 }
 
@@ -286,6 +367,9 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.points = s.points.iter().filter(|(k, v)| before.points.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
         one.size = s.size.filter(|_| s.size != before.size);
         one.visible = s.visible.filter(|_| s.visible != before.visible);
+        one.text = s.text.clone().filter(|_| s.text != before.text);
+        one.texture = s.texture.clone().filter(|_| s.texture != before.texture);
+        one.model = s.model.clone().filter(|_| s.model != before.model);
     }
     put(cpu, h, &one);
 }
@@ -316,6 +400,19 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, v);
             }
         }
+        // Text, texture, model: each there or not, then its own.
+        saved::u32(w, s.text.is_some() as u32 | (s.texture.is_some() as u32) << 1 | (s.model.is_some() as u32) << 2);
+        if let Some(t) = &s.text {
+            saved::bytes(w, t.as_bytes());
+        }
+        if let Some((file, blend)) = &s.texture {
+            saved::bytes(w, file.as_bytes());
+            saved::u32(w, *blend as u32);
+        }
+        if let Some((file, camera)) = &s.model {
+            saved::bytes(w, file.as_bytes());
+            saved::u32(w, *camera);
+        }
     }
     saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
 }
@@ -339,6 +436,17 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             let p = r.u32()?;
             s.points.insert(p, (r.u32()?, r.u32()?, r.u32()?, r.u32()?));
         }
+        let has = r.u32()?;
+        let string = |r: &mut jass_vm::vm::saved::Reader| -> Result<String, String> { Ok(String::from_utf8_lossy(r.bytes()?).into_owned()) };
+        if has & 1 != 0 {
+            s.text = Some(string(r)?);
+        }
+        if has & 2 != 0 {
+            s.texture = Some((string(r)?, r.u32()? != 0));
+        }
+        if has & 4 != 0 {
+            s.model = Some((string(r)?, r.u32()?));
+        }
         states.insert(h, s);
     }
     let cursor = r.u32()?;
@@ -353,6 +461,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
 pub fn forget() {
     FRAMES.lock().unwrap().clear();
     STATES.lock().unwrap().clear();
+    REGIONS.lock().unwrap().clear();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
@@ -448,6 +557,41 @@ fn set_visible(c: &mut Call) -> u64 {
     0
 }
 
+fn set_text(c: &mut Call) -> u64 {
+    let [f, id, ..] = c.args();
+    let t = text(c.cpu, id);
+    // Put each time (the game may change it itself: a count, a name).
+    STATES.lock().unwrap().entry(f).or_default().text = None;
+    change(c.cpu, f, |s| s.text = Some(t));
+    0
+}
+
+fn get_text(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    let t = frame(c.cpu, f).and_then(|(p, _)| crate::game::inspector::text_of(p)).unwrap_or_default();
+    let s = guest_cstr(&t);
+    let id = hook::call_fast(c.cpu, STRING_OF, s, 0, &[]);
+    crate::win::heap::free(s);
+    id as u64
+}
+
+fn set_texture(c: &mut Call) -> u64 {
+    // (Its flag, Reforged's tiling, not had here.)
+    let [f, id, _flag, blend, ..] = c.args();
+    let file = text(c.cpu, id);
+    STATES.lock().unwrap().entry(f).or_default().texture = None;
+    change(c.cpu, f, |s| s.texture = Some((file, blend != 0)));
+    0
+}
+
+fn set_model(c: &mut Call) -> u64 {
+    let [f, id, camera, ..] = c.args();
+    let file = text(c.cpu, id);
+    STATES.lock().unwrap().entry(f).or_default().model = None;
+    change(c.cpu, f, |s| s.model = Some((file, camera)));
+    0
+}
+
 fn enable_cursor(c: &mut Call) -> u64 {
     let show = c.arg(0) != 0;
     settle(c.cpu);
@@ -477,6 +621,10 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameGetWidth", signature: "(Hframehandle;)R", handler: get_width },
     Native { name: "BlzFrameGetHeight", signature: "(Hframehandle;)R", handler: get_height },
     Native { name: "BlzFrameSetVisible", signature: "(Hframehandle;B)V", handler: set_visible },
+    Native { name: "BlzFrameSetText", signature: "(Hframehandle;S)V", handler: set_text },
+    Native { name: "BlzFrameGetText", signature: "(Hframehandle;)S", handler: get_text },
+    Native { name: "BlzFrameSetTexture", signature: "(Hframehandle;SIB)V", handler: set_texture },
+    Native { name: "BlzFrameSetModel", signature: "(Hframehandle;SI)V", handler: set_model },
     Native { name: "BlzEnableCursor", signature: "(B)V", handler: enable_cursor },
     Native { name: "BlzGetLocalClientWidth", signature: "()I", handler: client_width },
     Native { name: "BlzGetLocalClientHeight", signature: "()I", handler: client_height },

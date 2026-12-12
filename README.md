@@ -1804,6 +1804,18 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   again whenever the game makes another (a load: looked at as the script
   runs, `Interpret`). In a save after our VMs (`WC3J` 6), so a loaded
   game has the frames as the script left them.
+- **Text, textures, models** (`BlzFrameSetText`, `BlzFrameGetText`,
+  `BlzFrameSetTexture`, `BlzFrameSetModel`): as Edit UI sets them
+  (`src/game/inspector.rs`: a CTextFrame's and a CSimpleFontString's
+  SetText; a CSimpleTexture's File, a CBackdropFrame's background,
+  `blend` its blending, Reforged's tiling `flag` not had; a CSpriteFrame's
+  model by the camera `cameraIndex`), a missing texture or model refused
+  (said in the log, nothing changed). A simple frame's String or Texture
+  is found by its FDF name too (its own, +0x84: not in the game's tables
+  of names), by the frame tree, kept while the UI is the same. Kept and
+  put again as the rest; after a UI made again (a load) put again 30 and
+  150 presents later too, as the game fills in its texts (a dialog's
+  title) after it's made.
 - **The cursor** (Reforged's `BlzEnableCursor`): the GameUI's cursor
   (CScreenFrame +0x60a6e0 makes it, at +0x16C) shown or hidden as
   `EnableUserControl` does it (its vtable's +0xD4, +0xD0), kept and put
@@ -1812,7 +1824,9 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   a dialog's buttons answer the mouse but no cursor is drawn (the
   Windows VM's game the same); a map shows it with this.
 - Checked: `tests/maps/frames.sh` (numbers, a name found and one not,
-  a button's size, the window's; saved and loaded, the same: put on the
+  a button's size, the window's, a TEXT's and a simple String's text read
+  back, a backdrop's texture and a sprite's model (seen in the frame
+  tree), a missing texture refused; saved and loaded, the same: put on the
   loaded game's UI). Edemium (`../Edemium`, its memory hack's UI made
   these natives) runs on them: its console hidden, its bars and buttons
   laid out.
