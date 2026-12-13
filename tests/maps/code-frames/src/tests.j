@@ -237,6 +237,70 @@ library CodeFramesTests initializer Init
         set ui = null
     endfunction
 
+    // By structs: a child's made by its parent's, a module's method, an
+    // operator, a static array, a field's default.
+    private module Squared
+        static integer count = 0
+        method square takes real size returns nothing
+            set count = count + 1
+            call BlzFrameSetSize(.frame, size, size)
+        endmethod
+    endmodule
+
+    private struct Icon
+        framehandle frame
+        real across = 0.62
+        implement Squared
+
+        static method create takes string name, string file, real y returns thistype
+            local thistype this = thistype.allocate()
+            set .frame = BlzCreateFrameByType("BACKDROP", name, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), "", 0)
+            call BlzFrameSetAbsPoint(.frame, FRAMEPOINT_TOPLEFT, .across, y)
+            call .square(0.03)
+            set .texture = file
+            return this
+        endmethod
+
+        method operator texture= takes string file returns nothing
+            call BlzFrameSetTexture(.frame, "ReplaceableTextures\\CommandButtons\\" + file, 0, true)
+        endmethod
+
+        stub method title takes string text returns nothing
+        endmethod
+    endstruct
+
+    private struct Titled extends Icon
+        private framehandle text
+
+        static method create takes string name, string file returns thistype
+            local thistype this = thistype.allocate(name, file, 0.36)
+            set .text = BlzCreateFrameByType("TEXT", name + "Text", .frame, "", 0)
+            return this
+        endmethod
+
+        method title takes string text returns nothing
+            call BlzFrameSetPoint(.text, FRAMEPOINT_LEFT, .frame, FRAMEPOINT_RIGHT, 0.005, 0.0)
+            call BlzFrameSetText(.text, text + " " + I2S(Icon.count))
+        endmethod
+    endstruct
+
+    private struct Icons extends array
+        private static Icon array all[2]
+
+        static method make takes nothing returns nothing
+            local Icon icon = Icon.create("CodeIcon", "BTNFootman.blp", 0.40)
+            local integer i = 0
+            set all[0] = icon
+            set all[1] = Titled.create("CodeTitled", "BTNPeasant.blp")
+            loop
+                exitwhen i == 2
+                call all[i].title("Titled")
+                set i = i + 1
+            endloop
+            call BlzFrameSetPoint(all[0].frame, FRAMEPOINT_TOPLEFT, all[1].frame, FRAMEPOINT_TOPLEFT, 0.08, 0.0)
+        endmethod
+    endstruct
+
     private function Save takes nothing returns nothing
         call SaveGame("wc3run-code-frames.w3z")
     endfunction
@@ -260,6 +324,7 @@ library CodeFramesTests initializer Init
         call MakeScaled()
         call MakeControls()
         call MakeMore()
+        call Icons.make()
         call TimerStart(CreateTimer(), 4.0, false, function Save)
         call TimerStart(CreateTimer(), 1.0, false, function Blue)
         call TimerStart(CreateTimer(), 16.0, false, function NotBlue)
