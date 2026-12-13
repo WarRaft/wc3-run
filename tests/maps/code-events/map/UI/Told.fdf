@@ -1,0 +1,38 @@
+IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",
+
+Texture "ToldSimpleNormal" {
+    File "ReplaceableTextures\CommandButtons\BTNPeasant.blp",
+}
+
+Texture "ToldSimpleHighlight" {
+    File "UI\Widgets\Console\Human\CommandButton\human-activebutton.blp",
+    AlphaMode "ADD",
+}
+
+Frame "SIMPLEBUTTON" "ToldSimple" {
+    Width 0.04,
+    Height 0.04,
+    NormalTexture "ToldSimpleNormal",
+    UseHighlight "ToldSimpleHighlight",
+}
+
+Frame "POPUPMENU" "ToldPopup" {
+    Width 0.15,
+    Height 0.03,
+    PopupButtonInset 0.01,
+
+    PopupTitleFrame "ToldPopupTitle",
+    Frame "GLUETEXTBUTTON" "ToldPopupTitle" INHERITS WITHCHILDREN "EscMenuPopupMenuTitleTemplate" {
+    }
+
+    PopupArrowFrame "ToldPopupArrow",
+    Frame "BUTTON" "ToldPopupArrow" INHERITS WITHCHILDREN "EscMenuPopupMenuArrowTemplate" {
+    }
+
+    PopupMenuFrame "ToldPopupMenu",
+    Frame "MENU" "ToldPopupMenu" INHERITS WITHCHILDREN "EscMenuPopupMenuMenuTemplate" {
+        MenuItem "First", -2,
+        MenuItem "Second", -2,
+        MenuItem "Third", -2,
+    }
+}

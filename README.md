@@ -1961,10 +1961,18 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   +0x430db0, +0x42dee0). The original game does nothing at the command.
   The event's data is there till the trigger waits (as
   `GetClickedButton`). Registered for a frame till it's destroyed; saved.
-  Null: a frame that tells no such event (a BACKDROP, a TEXT),
+  Null: a frame that tells no such event (a BACKDROP, a STATUSBAR; any
+  control takes any control's event, a TEXT too, told or not; a DIALOG
+  only its OK and Cancel, a simple button a click, over and away),
   `FRAMEEVENT_MOUSE_DOWN`, `_DOUBLECLICK`, `_SPRITE_ANIM_UPDATE` (the
   game's frames have none).
-  Checked: `tests/maps/frame-events.sh` (clicks by `BlzFrameClick`: a
+  The mouse's, in order: over, released, clicked, away; a disabled
+  control's all but the click; a check box tells its check, no click. A
+  TEXT over a button takes the mouse from it, a BACKDROP doesn't. A
+  slider's value put in by a new range is told.
+  Checked: `tests/maps/code-events` (by `fdf-models.sh`: what triggers
+  do to frames, one after another, against wc3-rs's Console);
+  `tests/maps/frame-events.sh` (clicks by `BlzFrameClick`: a
   button, a check box, a simple button, one registered for in the map's
   initialization, one destroyed and made again; a trigger turned off,
   destroyed, its condition false not run; saved and loaded, the same);

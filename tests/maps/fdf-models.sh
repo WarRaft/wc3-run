@@ -6,7 +6,8 @@
 # ALSO: more of WC3RUN_SCRIPT before the pictures ('18000ms:wheel x y 120;').
 #   tests/maps/fdf-models.sh <the game's folder> <out folder> [map]
 # map: fdf-models, or code-frames (frames made by code alone, their
-# lights: FrameSetLight), its frames named Code*, saved at 4 s: that save
+# lights: FrameSetLight), or code-events (their triggers run, by
+# BlzFrameClick and values), its frames named Code*, saved at 4 s: that save
 # instead by LOAD='Save\Profile1\CustomSaves\code-frames\wc3run-code-frames.w3z'.
 game=$1
 out=$2
