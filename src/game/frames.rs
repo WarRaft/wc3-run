@@ -215,9 +215,9 @@ pub fn no_ui() -> bool {
     rd(GAME_UI) == 0
 }
 
-/// Simple frames' Strings and Textures found by name: the UI they were
+/// Simple frames' Strings and Textures found by name and context: the UI they were
 /// found on, the region.
-static REGIONS: std::sync::Mutex<std::collections::BTreeMap<String, (u32, u32)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+static REGIONS: std::sync::Mutex<std::collections::BTreeMap<(String, u32), (u32, u32)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
 
 fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
     let s = guest_cstr(name);
@@ -231,20 +231,17 @@ fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
     crate::win::heap::free(s);
     // A simple frame's String or Texture (not a frame: its FDF name its
     // own, +0x84), as Reforged finds it: by the frame tree, kept while
-    // the UI is the same (context 0: theirs).
+    // the UI is the same; its context its frame's.
     r.or_else(|| {
-        if ctx != 0 {
-            return None;
-        }
         let ui = rd(GAME_UI);
         let mut kept = REGIONS.lock().unwrap();
-        if let Some(&(at, f)) = kept.get(name)
+        if let Some(&(at, f)) = kept.get(&(name.to_string(), ctx))
             && at == ui
         {
             return Some((f, false));
         }
-        let f = crate::game::inspector::region_named(name)?;
-        kept.insert(name.to_string(), (ui, f));
+        let f = crate::game::inspector::region_named(name, ctx)?;
+        kept.insert((name.to_string(), ctx), (ui, f));
         Some((f, false))
     })
 }

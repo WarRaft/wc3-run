@@ -814,9 +814,13 @@ fn snap(at: &[f32], lines: &[f32]) -> Option<(f32, f32)> {
 }
 
 /// A simple frame's String or Texture by its FDF name (its own, not in
-/// the game's tables of names): the first in the tree now.
-pub fn region_named(name: &str) -> Option<u32> {
-    tree().into_iter().find(|n| n.layer.is_some() && n.name.as_deref() == Some(name)).map(|n| n.id)
+/// the game's tables of names) and its frame's context (as Reforged
+/// finds it: `InfoPanelIconValue` 2 is the armor's): the first in the
+/// tree now.
+pub fn region_named(name: &str, ctx: u32) -> Option<u32> {
+    let tree = tree();
+    let context = |id: u32| tree.iter().find(|n| n.id == id).map(|n| n.context);
+    tree.iter().find(|n| n.layer.is_some() && n.name.as_deref() == Some(name) && context(n.parent) == Some(ctx)).map(|n| n.id)
 }
 
 /// A frame's name, as the tree last had it.

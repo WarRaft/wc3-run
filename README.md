@@ -1817,8 +1817,9 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   `blend` its blending, Reforged's tiling `flag` not had; a CSpriteFrame's
   model by the camera `cameraIndex`), a missing texture or model refused
   (said in the log, nothing changed). A simple frame's String or Texture
-  is found by its FDF name too (its own, +0x84: not in the game's tables
-  of names; a CSimpleTexture's there too: InfoPanelIconBackdrop ...), by
+  is found by its FDF name and its frame's context too (its own name,
+  +0x84: not in the game's tables of names; `InfoPanelIconValue` 2 the
+  armor's; a CSimpleTexture's there too: InfoPanelIconBackdrop ...), by
   the frame tree, kept while the UI is the same. Kept and
   put again as the rest. `BlzFrameIsVisible`: a CFrame's own (+0xB0 bit
   0: hidden), a CSimpleFrame's (+0x94).
