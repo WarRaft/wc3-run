@@ -407,6 +407,78 @@ library CodeFramesTests initializer Init
         set g = null
     endfunction
 
+    // What's asked of what FDF files say, told by a hidden text each.
+    private function Told takes string name, string text returns nothing
+        local framehandle f = BlzCreateFrameByType("TEXT", name, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.0, 0.6)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_BOTTOMRIGHT, 0.8, 0.0)
+        call BlzFrameSetText(f, text)
+        call BlzFrameSetVisible(f, false)
+        set f = null
+    endfunction
+
+    private function B2S takes boolean b returns string
+        if b then
+            return "true"
+        endif
+        return "false"
+    endfunction
+
+    private function Sides takes framehandle f returns string
+        return R2S(BlzFrameGetWidth(f) * 10.0) + " " + R2S(BlzFrameGetHeight(f) * 10.0)
+    endfunction
+
+    private function AskDefinitions takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f = BlzCreateFrame("CodeRow", ui, 0, 9)
+        local framehandle g = BlzGetFrameByName("CodeRowName", 9)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.0, 0.6)
+        call Told("CodeToldSides", Sides(f) + ", " + Sides(g))
+        call Told("CodeToldText", BlzFrameGetText(g) + "." + BlzFrameGetText(f) + ".")
+        call Told("CodeToldParent", BlzFrameGetName(BlzFrameGetParent(g)))
+        call BlzFrameSetAlpha(f, 51)
+        call Told("CodeToldShown", B2S(BlzFrameIsVisible(g)) + " " + B2S(BlzFrameGetEnable(g)) + " " + I2S(BlzFrameGetAlpha(g)))
+        call BlzFrameSetText(g, "else")
+        call BlzFrameSetSize(g, 0.05, 0.01)
+        call Told("CodeToldSet", BlzFrameGetText(g) + " " + Sides(g))
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldHidden", B2S(BlzFrameIsVisible(f)) + " " + B2S(BlzFrameIsVisible(g)))
+        // Values: an FDF's, kept between its least and most; by type alone.
+        set f = BlzCreateFrame("CodeStepThree", ui, 0, 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldValue", R2S(BlzFrameGetValue(f)) + " " + Sides(f))
+        call BlzFrameSetValue(f, 20.0)
+        call Told("CodeToldMost", R2S(BlzFrameGetValue(f)))
+        call BlzFrameSetMinMaxValue(f, 0.0, 4.0)
+        call Told("CodeToldRange", R2S(BlzFrameGetValue(f)))
+        set f = BlzCreateFrameByType("SLIDER", "CodeToldSlider", ui, "EscMenuSliderTemplate", 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldPlain", R2S(BlzFrameGetValue(f)) + " " + Sides(f))
+        set f = BlzCreateSimpleFrame("CodeBar", ui, 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldBar", R2S(BlzFrameGetValue(f)) + " " + Sides(f))
+        // (A simple frame in a hidden one is hidden, a String isn't.)
+        set g = BlzGetFrameByName("CodeBarOver", 9)
+        call Told("CodeToldUnder", B2S(BlzFrameIsVisible(g)))
+        call BlzFrameSetVisible(f, true)
+        call Told("CodeToldOver", B2S(BlzFrameIsVisible(g)))
+        call BlzFrameSetVisible(g, false)
+        call BlzFrameSetVisible(f, false)
+        call BlzFrameSetVisible(f, true)
+        call Told("CodeToldOwn", B2S(BlzFrameIsVisible(g)))
+        call BlzFrameSetVisible(f, false)
+        set g = BlzGetFrameByName("CodeBarText", 9)
+        call Told("CodeToldString", BlzFrameGetText(g) + " " + BlzFrameGetName(BlzFrameGetParent(g)) + " " + B2S(BlzFrameIsVisible(g)) + " " + BlzFrameGetName(BlzFrameGetParent(BlzGetFrameByName("CodeBarOver", 9))))
+        set f = BlzCreateFrameByType("GLUETEXTBUTTON", "CodeToldButton", ui, "EscMenuButtonTemplate", 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldButtonText", BlzFrameGetText(f) + "." + Sides(f))
+        call BlzFrameSetText(f, "pressed")
+        call Told("CodeToldPressed", BlzFrameGetText(f))
+        set f = null
+        set g = null
+        set ui = null
+    endfunction
+
     private function MakeAreas takes nothing returns nothing
         call Area("CodeAreaEarly", 0, 0.62, 0.55, 8)
         call BlzFrameSetValue(BlzGetFrameByName("CodeAreaEarly", 0), 1.0)
@@ -460,6 +532,7 @@ library CodeFramesTests initializer Init
         call MakeLevels()
         call MakeAreas()
         call MakeByOthers()
+        call AskDefinitions()
         call TimerStart(CreateTimer(), 2.0, false, function ScrollLate)
         call TimerStart(CreateTimer(), 3.0, false, function AddLine)
         call TimerStart(CreateTimer(), 4.0, false, function Save)
