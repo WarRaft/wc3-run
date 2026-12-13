@@ -4,7 +4,8 @@
 //!
 //! To the editor: `{"event": "tree", "frames": [{"id", "parent", "name",
 //! "context", "class", "simple", "visible", "rect": [left, bottom,
-//! right, top], "layer" (a region's draw layer, else null), "points":
+//! right, top], "layer" (a region's draw layer, else null), "level",
+//! "points":
 //! [{"point": "TOPLEFT", "to" (another's id; none: absolute),
 //! "toPoint", "x", "y"}], "textures": [{"field": "BackdropBackground",
 //! "file"}], "text", "model"}]}` (every frame known, a simple frame's regions as its
@@ -92,6 +93,9 @@ pub struct Node {
     /// A simple frame's region (a CSimpleTexture, a CSimpleFontString):
     /// its draw layer (0 BACKGROUND .. 4 HIGHLIGHT).
     pub layer: Option<u32>,
+    /// Its level: a simple frame's +0x84 (its region's its own), a
+    /// CFrame's priority.
+    pub level: i32,
     pub points: Vec<Point>,
     /// What it draws: (the field, as FDF says it; the file).
     pub textures: Vec<(&'static str, String)>,
@@ -335,6 +339,7 @@ pub fn tree() -> Vec<Node> {
             rect: [real(l + 0x48), real(l + 0x44), real(l + 0x50), real(l + 0x4C)],
             size: [real(l + 0x58), real(l + 0x5C)],
             layer: None,
+            level: rd(f + if s { 0x84 } else { 0xA8 }) as i32,
             points: Vec::new(),
             textures: Vec::new(),
             text: None,
@@ -366,7 +371,7 @@ pub fn tree() -> Vec<Node> {
                 {
                     textures.push(("File", t));
                 }
-                out.push(Node { id: r, parent: f, name: None, context: 0, origin: None, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), points: Vec::new(), textures, text: None, model: None });
+                out.push(Node { id: r, parent: f, name: None, context: 0, origin: None, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), level: rd(f + 0x84) as i32, points: Vec::new(), textures, text: None, model: None });
             }
         }
         if let Some(c) = kids.get(&f) {
@@ -755,7 +760,35 @@ pub(crate) fn set_model(cpu: &mut dyn Cpu, id: u32, file: &str, camera: u32) -> 
     let at = guest_str(file)?;
     call(cpu, SPRITE_SET_MODEL, id, &[at, camera, 0]);
     crate::win::heap::free(at);
+    no_team_glow(cpu, id);
     Ok(())
+}
+
+/// A texture of the game's files, kept by what asks (ECX its path, EDX 0;
+/// 0, 1); a sprite's replaceable texture (ECX the sprite, EDX the
+/// texture; its number).
+const TEXTURE: u32 = 0x6F73_2360;
+const SPRITE_REPLACEABLE: u32 = 0x6F4D_32E0;
+const TEAM_GLOW: u32 = 2;
+
+/// A CSpriteFrame's model is no team's: its team glow (a portrait's
+/// background, a hero's glow) has no texture, so is a white rectangle,
+/// of the colour of what lights it. Black: it adds nothing.
+pub(crate) fn no_team_glow(cpu: &mut dyn Cpu, f: u32) {
+    if class(f) != "CSpriteFrame" || rd(f + 0x174) == 0 {
+        return;
+    }
+    let sprite = rd(rd(f + 0x178));
+    if sprite == 0 {
+        return;
+    }
+    let Ok(at) = guest_str("Textures\\Black32.blp") else { return };
+    let black = hook::call_fast(cpu, TEXTURE, at, 0, &[0, 1]);
+    crate::win::heap::free(at);
+    if black != 0 {
+        hook::call_fast(cpu, SPRITE_REPLACEABLE, sprite, black, &[TEAM_GLOW]);
+        hook::call_fast(cpu, TEXTURE_UNREF, black, 0, &[]);
+    }
 }
 
 /// Each frame presented, on the game's thread with its CPU: the changes
@@ -1134,7 +1167,7 @@ pub fn presented() {
                 let textures: Vec<serde_json::Value> = n.textures.iter().map(|(f, t)| serde_json::json!({"field": f, "file": t})).collect();
                 let size = n.size.map(|v| (v as f64 * 100000.0).round() / 100000.0);
                 let origin = n.origin.map(|(k, i)| serde_json::json!({"kind": super::frames::origin_name(k), "index": i}));
-                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "origin": origin, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "points": points, "textures": textures, "text": n.text, "model": n.model})
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "origin": origin, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "level": n.level, "points": points, "textures": textures, "text": n.text, "model": n.model})
             })
             .collect();
         let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());

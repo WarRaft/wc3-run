@@ -43,6 +43,7 @@ try:
 finally:
     p.terminate()
 ours = [f for f in tree or [] if (f.get("name") or "").startswith(("Models", "Code"))]
+json.dump(tree or [], open(f"{out}/all.json", "w"))
 json.dump(ours, open(f"{out}/tree.json", "w"), indent=1)
 print(len(ours), "frames,", "the pictures taken" if last else "no pictures")
 sys.exit(last is None)

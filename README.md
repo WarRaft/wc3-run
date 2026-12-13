@@ -2012,6 +2012,11 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
     alpha kept: Reforged loses it). A simple frame's list of CSimpleTop's
     ten, 0 to 9 (beyond, the nearest; Reforged crashes), its children
     moved with it.
+  - A model is no team's: its team glow (replaceable 2: a portrait's
+    background, a hero's glow) would be a white rectangle, coloured by
+    what lights it. `no_team_glow` gives it `Textures\Black32.blp`, as a
+    model is set and as a frame is made (the sprite's +0x4d32e0: the
+    texture, its number).
   - Tooltips are ours, not CFrame's own (+0x38, +0x5ff800): that one
     moves the tooltip under another parent in the game of the player
     whose mouse it is alone, and destroys it when another is set. Shown

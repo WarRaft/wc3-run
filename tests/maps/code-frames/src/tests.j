@@ -301,6 +301,63 @@ library CodeFramesTests initializer Init
         endmethod
     endstruct
 
+    // Simple frames over each other: by their levels, all the game's UI's
+    // together, whosever children they are.
+    private function Tile takes string name, framehandle owner, string file, real x, real y returns framehandle
+        local framehandle f = BlzCreateFrameByType("SIMPLESTATUSBAR", name, owner, "", 0)
+        call BlzFrameClearAllPoints(f)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, x, y)
+        call BlzFrameSetSize(f, 0.025, 0.025)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\" + file, 0, true)
+        call BlzFrameSetValue(f, 100.0)
+        return f
+    endfunction
+
+    private function MakeLevels takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f
+        local framehandle g
+        // One level, either texture first.
+        call Tile("CodeSimpleFirst", ui, "BTNFootman.blp", 0.28, 0.24)
+        call Tile("CodeSimpleSecond", ui, "BTNPeasant.blp", 0.292, 0.228)
+        call Tile("CodeSimpleThird", ui, "BTNPeasant.blp", 0.325, 0.24)
+        call Tile("CodeSimpleFourth", ui, "BTNFootman.blp", 0.337, 0.228)
+        // The first over.
+        set f = Tile("CodeSimpleOver", ui, "BTNFootman.blp", 0.37, 0.24)
+        set g = Tile("CodeSimpleUnder", ui, "BTNPeasant.blp", 0.382, 0.228)
+        call BlzFrameSetLevel(g, 1)
+        call BlzFrameSetLevel(f, 3)
+        // A child over what's beside its parent, made after.
+        set f = Tile("CodeSimpleParent", ui, "BTNFootman.blp", 0.415, 0.24)
+        call Tile("CodeSimpleChild", f, "BTNPeasant.blp", 0.427, 0.234)
+        call Tile("CodeSimpleBeside", ui, "BTNKnight.blp", 0.433, 0.222)
+        // Moved with its parent's, as one made later is over it.
+        set f = Tile("CodeSimpleMoved", ui, "BTNFootman.blp", 0.47, 0.24)
+        call Tile("CodeSimpleWith", f, "BTNPeasant.blp", 0.482, 0.234)
+        call BlzFrameSetLevel(f, 4)
+        call Tile("CodeSimpleLater", f, "BTNPeasant.blp", 0.464, 0.222)
+        set g = Tile("CodeSimpleTwo", ui, "BTNKnight.blp", 0.477, 0.222)
+        call BlzFrameSetLevel(g, 2)
+        // Under a frame that isn't simple, however high.
+        set f = BlzCreateFrameByType("BACKDROP", "CodeNotSimple", ui, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.52, 0.24)
+        call BlzFrameSetSize(f, 0.025, 0.025)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\BTNFootman.blp", 0, true)
+        set f = Tile("CodeSimpleHighest", ui, "BTNPeasant.blp", 0.532, 0.228)
+        call BlzFrameSetLevel(f, 12)
+        // No less than 0.
+        set f = Tile("CodeSimpleLeast", ui, "BTNFootman.blp", 0.565, 0.24)
+        call BlzFrameSetLevel(f, -5)
+        set g = Tile("CodeSimpleMore", ui, "BTNPeasant.blp", 0.577, 0.228)
+        call BlzFrameSetLevel(g, 1)
+        // Texts over the textures of their level, under those of the next.
+        call BlzFrameSetLevel(Tile("CodeSimpleAtText", ui, "BTNKnight.blp", 0.14, 0.283), 3)
+        call BlzFrameSetLevel(Tile("CodeSimpleOnText", ui, "BTNKnight.blp", 0.17, 0.283), 4)
+        set f = null
+        set g = null
+        set ui = null
+    endfunction
+
     private function Save takes nothing returns nothing
         call SaveGame("wc3run-code-frames.w3z")
     endfunction
@@ -325,6 +382,7 @@ library CodeFramesTests initializer Init
         call MakeControls()
         call MakeMore()
         call Icons.make()
+        call MakeLevels()
         call TimerStart(CreateTimer(), 4.0, false, function Save)
         call TimerStart(CreateTimer(), 1.0, false, function Blue)
         call TimerStart(CreateTimer(), 16.0, false, function NotBlue)

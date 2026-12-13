@@ -520,6 +520,12 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
                 hook::call_fast(cpu, if simple { SIMPLE_RENAME } else { RENAME }, f, 0, &[n, *ctx]);
                 crate::win::heap::free(n);
             }
+            // Its definition's models, its children's.
+            let mut all = if simple { Vec::new() } else { vec![f] };
+            while let Some(f) = all.pop() {
+                crate::game::inspector::no_team_glow(cpu, f);
+                all.extend(children_of(f, true));
+            }
             true
         }
         Made::Destroyed(h) => {
