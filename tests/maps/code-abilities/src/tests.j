@@ -2,6 +2,8 @@
 // the unit's doing right after: what no table of the game's says. One
 // ability of each code it works by, given to a hero; for wc3-rs's Console
 // (editor/src/ability-orders.txt, made of it by tests/maps/abilities.py).
+// Then each is cast, nine at a time: which spell events are told, when,
+// what they're told to be for.
 
 library CodeAbilities initializer Start
 
@@ -19,6 +21,26 @@ library CodeAbilities initializer Start
         private unit array to
         private item thing = null
         private destructable tree = null
+        // The casts: nine places, a caster and what it casts on at each.
+        private constant integer PLACES = 9
+        // Where the casts begin (the game may fall at one: again from the
+        // next); -1: the orders first.
+        private constant integer FROM = -1
+        private unit array casters
+        private unit array on
+        private item array things
+        private destructable array trees
+        private integer array which
+        private string array tells
+        private framehandle array casts
+        private timer array since
+        private real placeX = 0
+        private real placeY = 0
+        private trigger told = CreateTrigger()
+        private integer waited = 0
+        // An order to a unit told as one to a place: "p".
+        private string as = ""
+        private trigger ordered = null
     endglobals
 
     private function Add takes integer works, integer id, string order returns nothing
@@ -87,6 +109,14 @@ library CodeAbilities initializer Start
         return OrderId2String(GetUnitCurrentOrder(by))
     endfunction
 
+    private function ToPlace takes nothing returns nothing
+        set as = "p"
+    endfunction
+
+    private function ToUnit takes nothing returns nothing
+        set as = ""
+    endfunction
+
     private function Try takes nothing returns nothing
         local string s = ""
         local string o = orders[at]
@@ -106,7 +136,7 @@ library CodeAbilities initializer Start
         loop
             exitwhen i == 12
             if IssueTargetOrder(by, o, to[i]) then
-                set s = s + " T" + I2S(i) + "[" + Now() + "]"
+                set s = s + " T" + I2S(i) + "[" + Now() + "]" + as
                 exitwhen true
             endif
             set i = i + 1
@@ -123,9 +153,175 @@ library CodeAbilities initializer Start
         call Say(I2S(codes[at]) + " " + I2S(ids[at]) + " " + o + s)
     endfunction
 
+    private function Told takes nothing returns nothing
+        local integer i = GetUnitUserData(GetTriggerUnit()) - 1
+        local integer e = GetHandleId(GetTriggerEventId()) - 272
+        local string s
+        local unit w = GetSpellTargetUnit()
+        if i < 0 or i >= PLACES or casters[i] != GetTriggerUnit() then
+            return
+        endif
+        set s = I2S(e) + "@" + R2SW(TimerGetElapsed(since[i]), 0, 2)
+        if GetSpellAbilityId() != ids[which[i]] then
+            set s = s + "?" + I2S(GetSpellAbilityId())
+        endif
+        if w == casters[i] then
+            set s = s + "S"
+        elseif w != null then
+            set s = s + "T"
+        endif
+        if GetSpellTargetItem() != null then
+            set s = s + "M"
+        endif
+        if GetSpellTargetDestructable() != null then
+            set s = s + "D"
+        endif
+        if GetSpellTargetX() != 0 or GetSpellTargetY() != 0 then
+            set s = s + "P"
+        endif
+        set tells[i] = tells[i] + " " + s
+        call BlzFrameSetText(casts[which[i]], tells[i])
+        set w = null
+    endfunction
+
+    private function There takes integer i, integer k, integer p, integer id, real x, real y returns nothing
+        local unit w = New(p, id, placeX + x, placeY + y)
+        call PauseUnit(w, true)
+        set on[i * 12 + k] = w
+        set w = null
+    endfunction
+
+    private function CastAt takes integer i, integer a returns nothing
+        local integer k = 0
+        local string o = orders[a]
+        local string how = "no"
+        set placeX = (ModuloInteger(i, 3) - 1) * 1500
+        set placeY = (i / 3 - 1) * 1500
+        loop
+            exitwhen k == 12
+            if on[i * 12 + k] != null then
+                call RemoveUnit(on[i * 12 + k])
+            endif
+            set k = k + 1
+        endloop
+        if casters[i] != null then
+            call RemoveUnit(casters[i])
+        endif
+        set which[i] = a
+        set casters[i] = New(0, 'Hamg', placeX, placeY)
+        call SetUnitUserData(casters[i], i + 1)
+        call SetHeroLevel(casters[i], 10, false)
+        call SetUnitState(casters[i], UNIT_STATE_LIFE, 200)
+        call SetUnitState(casters[i], UNIT_STATE_MANA, 5000)
+        call UnitAddAbility(casters[i], ids[a])
+        call There(i, 0, 0, 'hfoo', 128, 0)
+        call There(i, 1, 1, 'ogru', -128, 0)
+        call There(i, 2, 1, 'Obla', 0, 160)
+        call There(i, 3, 0, 'hmtm', 128, 128)
+        call There(i, 4, 0, 'hpea', -128, 128)
+        call There(i, 5, 1, 'hsor', -128, -128)
+        call There(i, 6, 0, 'hfoo', 128, -128)
+        call There(i, 8, 0, 'Hpal', 0, -200)
+        call There(i, 9, 1, 'ohun', 200, 200)
+        call There(i, 10, 0, 'hgry', 250, 0)
+        call KillUnit(on[i * 12 + 6])
+        set things[i] = CreateItem('ratf', placeX + 60, placeY + 60)
+        set trees[i] = CreateDestructable('LTlt', placeX + 256, placeY - 256, 270, 1, 0)
+        set casts[a] = BlzCreateFrameByType("TEXT", "CodeCast" + I2S(a), BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), "", 0)
+        call BlzFrameSetAbsPoint(casts[a], FRAMEPOINT_TOPLEFT, 0.4, 0.55 - 0.02 * i)
+        call BlzFrameSetScale(casts[a], 0.5)
+        set tells[i] = I2S(codes[a]) + " " + o + " "
+        call TimerStart(since[i], 1000, false, null)
+        if IssuePointOrder(casters[i], o, placeX + 60, placeY - 60) then
+            set how = "P"
+        else
+            set k = 0
+            loop
+                exitwhen k == 12
+                if on[i * 12 + k] != null and IssueTargetOrder(casters[i], o, on[i * 12 + k]) then
+                    set how = "T"
+                    exitwhen true
+                endif
+                set k = k + 1
+            endloop
+            if how == "no" and IssueTargetOrder(casters[i], o, casters[i]) then
+                set how = "S"
+            elseif how == "no" and IssueTargetOrder(casters[i], o, trees[i]) then
+                set how = "D"
+            elseif how == "no" and IssueTargetOrder(casters[i], o, things[i]) then
+                set how = "M"
+            elseif how == "no" and IssueImmediateOrder(casters[i], o) then
+                set how = "I"
+            endif
+        endif
+        set tells[i] = tells[i] + " |" + how
+        call BlzFrameSetText(casts[a], tells[i])
+    endfunction
+
+    private function Casts takes nothing returns nothing
+        local integer i = 0
+        local boolean busy = false
+        // (What's left of the last: till all are done, or long enough.)
+        loop
+            exitwhen i == PLACES
+            if casters[i] != null and GetUnitCurrentOrder(casters[i]) != 0 then
+                set busy = true
+            endif
+            set i = i + 1
+        endloop
+        set waited = waited + 1
+        if casters[0] != null and (waited < 4 or busy and waited < 16) then
+            return
+        endif
+        set waited = 0
+        set i = 0
+        loop
+            exitwhen i == PLACES
+            if casters[i] != null then
+                call BlzFrameSetVisible(casts[which[i]], false)
+                set tells[i] = tells[i] + " end"
+                call BlzFrameSetText(casts[which[i]], tells[i])
+            endif
+            // (The game falls as chemical rage ends.)
+            if at < n and codes[at] == 'ANcr' then
+                set at = at + 1
+            endif
+            if at < n then
+                call CastAt(i, at)
+                set at = at + 1
+            elseif at == n and i == 0 then
+                call BlzFrameSetText(step, "end")
+                call PauseTimer(GetExpiredTimer())
+                return
+            endif
+            set i = i + 1
+        endloop
+        call BlzFrameSetText(step, "casts-" + I2S(at))
+    endfunction
+
+    private function Second takes nothing returns nothing
+        local integer i = 0
+        call RemoveUnit(by)
+        loop
+            exitwhen i == 12
+            call RemoveUnit(to[i])
+            set since[i] = CreateTimer()
+            set i = i + 1
+        endloop
+        set i = 272
+        loop
+            exitwhen i == 277
+            call TriggerRegisterPlayerUnitEvent(told, Player(0), ConvertPlayerUnitEvent(i), null)
+            set i = i + 1
+        endloop
+        call TriggerAddAction(told, function Told)
+        set at = IMaxBJ(FROM, 0)
+        call TimerStart(CreateTimer(), 1, true, function Casts)
+    endfunction
+
     private function Next takes nothing returns nothing
-        if at >= n then
-            call BlzFrameSetText(step, "end")
+        if at >= n or FROM >= 0 then
+            call Second()
             return
         endif
         call Try()
@@ -142,6 +338,12 @@ library CodeAbilities initializer Start
         call FogEnable(false)
         call FogMaskEnable(false)
         set thing = CreateItem('ratf', 60, 60)
+        set ordered = CreateTrigger()
+        call TriggerRegisterPlayerUnitEvent(ordered, Player(0), EVENT_PLAYER_UNIT_ISSUED_POINT_ORDER, null)
+        call TriggerAddAction(ordered, function ToPlace)
+        set ordered = CreateTrigger()
+        call TriggerRegisterPlayerUnitEvent(ordered, Player(0), EVENT_PLAYER_UNIT_ISSUED_TARGET_ORDER, null)
+        call TriggerAddAction(ordered, function ToUnit)
         set tree = CreateDestructable('LTlt', 256, -256, 270, 1, 0)
         call SetPlayerState(Player(0), PLAYER_STATE_RESOURCE_GOLD, 100000)
         call SetPlayerState(Player(0), PLAYER_STATE_RESOURCE_LUMBER, 100000)
