@@ -2325,7 +2325,9 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
   isn't there);
   `tests/maps/jass.sh <game>` (a map's script on ours and the game's
   writes the same: calls, reals, `ForGroup`, `TriggerEvaluate`,
-  `ExecuteFunc`, a sleep); the replay `../tools/replays/win-losttemple-ai.w3g`
+  `ExecuteFunc`, sleeps: in a trigger's actions, an expression, a
+  condition, a timer's function, `TriggerExecuteWait`, which waits for
+  none); the replay `../tools/replays/win-losttemple-ai.w3g`
   with `WC3RUN_JASS=1 WC3RUN_DESYNC=1` (the map's script and four
   computers' AI, `human.ai`, `orc.ai`, `elf.ai`, `undead.ai`, on ours):
   2151 turns, every checksum the recorder's; `MODES="original jass" tests/maps/saveload.sh <game>`
