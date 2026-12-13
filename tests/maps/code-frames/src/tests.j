@@ -358,6 +358,47 @@ library CodeFramesTests initializer Init
         set ui = null
     endfunction
 
+    // Text areas scrolled: their values are how many lines are under those
+    // seen; lines added later leave one scrolled where it was.
+    private function Area takes string name, integer context, real x, real y, integer lines returns nothing
+        local framehandle f = BlzCreateFrameByType("TEXTAREA", name, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), "EscMenuTextAreaTemplate", context)
+        local integer i = 0
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, x, y)
+        call BlzFrameSetSize(f, 0.08, 0.07)
+        loop
+            exitwhen i == lines
+            set i = i + 1
+            call BlzFrameAddText(f, "Line " + I2S(i))
+        endloop
+        set f = null
+    endfunction
+
+    private function MakeAreas takes nothing returns nothing
+        call Area("CodeAreaEarly", 0, 0.62, 0.55, 8)
+        call BlzFrameSetValue(BlzGetFrameByName("CodeAreaEarly", 0), 1.0)
+        call Area("CodeAreaLate", 0, 0.71, 0.55, 8)
+        call Area("CodeAreaAdded", 0, 0.62, 0.475, 8)
+        call BlzFrameSetValue(BlzGetFrameByName("CodeAreaAdded", 0), 2.0)
+        call Area("CodeAreaFirst", 0, 0.71, 0.475, 8)
+        call BlzFrameSetValue(BlzGetFrameByName("CodeAreaFirst", 0), 100.0)
+    endfunction
+
+    // By its bar: the child that has a value.
+    private function ScrollLate takes nothing returns nothing
+        local framehandle area = BlzGetFrameByName("CodeAreaLate", 0)
+        local integer i = 0
+        loop
+            exitwhen i == BlzFrameGetChildrenCount(area)
+            call BlzFrameSetValue(BlzFrameGetChild(area, i), 2.0)
+            set i = i + 1
+        endloop
+        set area = null
+    endfunction
+
+    private function AddLine takes nothing returns nothing
+        call BlzFrameAddText(BlzGetFrameByName("CodeAreaAdded", 0), "Line 9")
+    endfunction
+
     private function Save takes nothing returns nothing
         call SaveGame("wc3run-code-frames.w3z")
     endfunction
@@ -383,6 +424,9 @@ library CodeFramesTests initializer Init
         call MakeMore()
         call Icons.make()
         call MakeLevels()
+        call MakeAreas()
+        call TimerStart(CreateTimer(), 2.0, false, function ScrollLate)
+        call TimerStart(CreateTimer(), 3.0, false, function AddLine)
         call TimerStart(CreateTimer(), 4.0, false, function Save)
         call TimerStart(CreateTimer(), 1.0, false, function Blue)
         call TimerStart(CreateTimer(), 16.0, false, function NotBlue)

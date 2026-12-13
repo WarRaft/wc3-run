@@ -758,6 +758,7 @@ fn methods() -> Vec<Method> {
             crate::game::load_save::frame(c.cpu);
             crate::game::inspector::frame(c.cpu);
             crate::game::frame_cage::frame(c.cpu);
+            crate::game::frame_scroll::frame(c.cpu);
             if super::gpu::on() {
                 super::gpu::present();
                 return D3D_OK;

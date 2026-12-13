@@ -62,12 +62,14 @@ fn none(f: u32, what: &str) -> Result<(), String> {
 }
 
 pub fn has_value(f: u32) -> bool {
-    ["CSlider", "CStatusBar", "CSimpleStatusBar", "CPopupMenu", "CMenu"].iter().any(|c| is_a(f, c))
+    ["CTextArea", "CSlider", "CStatusBar", "CSimpleStatusBar", "CPopupMenu", "CMenu"].iter().any(|c| is_a(f, c))
 }
 
 pub fn value(cpu: &mut dyn Cpu, f: u32) -> f32 {
     match () {
         _ if is_a(f, "CSlider") => real(f + 0x1F4),
+        // (Its bar's: `frame_scroll`.)
+        _ if is_a(f, "CTextArea") => real(rd(f + 0x20C) + 0x1F4),
         _ if is_a(f, "CStatusBar") => real(f + 0x1BC),
         _ if is_a(f, "CSimpleStatusBar") => real(f + 0x130),
         _ if is_a(f, "CPopupMenu") => rd(f + 0x1F0) as i32 as f32,

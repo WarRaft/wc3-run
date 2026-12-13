@@ -614,7 +614,9 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
             said(values::set_step(cpu, p, f32::from_bits(v)), "BlzFrameSetStepSize");
         }
         if let Some(v) = s.value {
-            said(values::set_value(cpu, p, f32::from_bits(v)), "BlzFrameSetValue");
+            let v = f32::from_bits(v);
+            let scrolled = crate::game::frame_scroll::area(p).is_some();
+            said(if scrolled { crate::game::frame_scroll::want(h, v) } else { values::set_value(cpu, p, v) }, "BlzFrameSetValue");
         }
         if let Some(on) = s.enabled {
             said(values::set_enabled(cpu, p, on), "BlzFrameSetEnable");
@@ -1083,6 +1085,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     crate::game::frame_looks::forget();
     CURSOR.store(cursor, std::sync::atomic::Ordering::Relaxed);
     crate::game::frame_cage::CAGE.store(cage, std::sync::atomic::Ordering::Relaxed);
+    crate::game::frame_scroll::clear();
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     Ok(())
 }
@@ -1099,6 +1102,7 @@ pub fn forget() {
     crate::game::frame_looks::forget();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::frame_cage::CAGE.store(0, std::sync::atomic::Ordering::Relaxed);
+    crate::game::frame_scroll::clear();
     PUT_ON.store(0, std::sync::atomic::Ordering::Relaxed);
 }
 
@@ -1339,18 +1343,27 @@ fn set_value(c: &mut Call) -> u64 {
     STATES.lock().unwrap().entry(f).or_default().value = None;
     change(c.cpu, f, |s| s.value = Some(v));
     // Kept as the frame took it (between its least and most, an item its
-    // menu has; none for a frame of no value).
-    if let Some((p, _)) = frame(c.cpu, f) {
+    // menu has; none for a frame of no value; a text area's when drawn).
+    if crate::game::frame_scroll::wanted(f).is_none()
+        && let Some((p, _)) = frame(c.cpu, f) {
         let took = crate::game::frame_values::has_value(p).then(|| crate::game::frame_values::value(c.cpu, p).to_bits());
         STATES.lock().unwrap().entry(f).or_default().value = took;
     }
     0
 }
 
+/// A text area's value as it is now (`frame_scroll`).
+pub(super) fn scrolled(f: u32, v: f32) {
+    if let Some(s) = STATES.lock().unwrap().get_mut(&f) {
+        s.value = Some(v.to_bits());
+    }
+}
+
 fn get_value(c: &mut Call) -> u64 {
     let f = c.arg(0);
     settle(c.cpu);
     let v = match frame(c.cpu, f) {
+        Some((p, _)) if crate::game::frame_scroll::area(p).is_some() => crate::game::frame_scroll::wanted(f).unwrap_or_else(|| crate::game::frame_values::value(c.cpu, p)),
         Some((p, _)) => crate::game::frame_values::value(c.cpu, p),
         None => 0.0,
     };

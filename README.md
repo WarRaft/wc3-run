@@ -2035,6 +2035,14 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
     26 words (birth, death, stand ...) Reforged's. Kept since the one
     that took the others' place, 64 at most, and played from the first
     again after a load; another model forgets them.
+  - A text area scrolled (`src/game/frame_scroll.rs`): its value
+    (`BlzFrameSetValue` of it, ours: elsewhere only its nameless bar has
+    one, `BlzFrameGetChild`) is how many lines are under those seen: 0
+    the last ones, as many as there are the first. The game counts the
+    lines as it draws the area and puts its bar at the last ones then: a
+    value said before waits for that. Lines added later don't move a
+    scrolled one (its value grows). Saved as it is, scrolled by the
+    player too, once the script has set it; its setting tells no event.
   - A text area's lines: as many kept as it shows (TextAreaMaxLines,
     1024 at most), put again after a load. `BlzFrameSetText` empties it
     first; `BlzFrameGetText` gives what was set, the lines joined by

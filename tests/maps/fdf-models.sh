@@ -3,6 +3,7 @@
 # frames, the window is a picture at two times and a frame's draws are
 # logged, their matrices and lights; the inspector's tree (the frames'
 # rectangles) is written too. What wc3-rs's Frames view is checked by.
+# ALSO: more of WC3RUN_SCRIPT before the pictures ('18000ms:wheel x y 120;').
 #   tests/maps/fdf-models.sh <the game's folder> <out folder> [map]
 # map: fdf-models, or code-frames (frames made by code alone, their
 # lights: FrameSetLight), its frames named Code*, saved at 4 s: that save
@@ -19,7 +20,7 @@ game, out, run, name = sys.argv[1:]
 for f in ("1.bmp", "2.bmp", "3.bmp", "tree.json"):
     if os.path.exists(f"{out}/{f}"): os.remove(f"{out}/{f}")
 listen = socket.create_server(("127.0.0.1", 0))
-script = f"20000ms:shot {out}/1.bmp;20500ms:dump;23000ms:shot {out}/2.bmp;26000ms:shot {out}/3.bmp"
+script = os.environ.get("ALSO", "") + f"20000ms:shot {out}/1.bmp;20500ms:dump;23000ms:shot {out}/2.bmp;26000ms:shot {out}/3.bmp"
 env = dict(os.environ, WC3RUN_INSPECT=str(listen.getsockname()[1]), WC3RUN_ACTIVE="1", WC3RUN_SCRIPT=script)
 p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", os.environ.get('LOAD') or f"Maps\\Test\\{name}.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
 tree, end, last = None, time.time() + 90, None
