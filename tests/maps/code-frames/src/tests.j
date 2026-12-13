@@ -205,6 +205,11 @@ library CodeFramesTests initializer Init
         call BlzFrameSetMinMaxValue(f, 0.0, 10.0)
         call BlzFrameSetStepSize(f, 4.0)
         call BlzFrameSetValue(f, 4.0)
+        // By FDF's.
+        call BlzFrameSetAbsPoint(BlzCreateFrame("CodeStepThree", ui, 0, 0), FRAMEPOINT_TOPLEFT, 0.28, 0.365)
+        call BlzFrameSetAbsPoint(BlzCreateFrame("CodeStepMinus", ui, 0, 0), FRAMEPOINT_TOPLEFT, 0.28, 0.19)
+        call BlzFrameSetAbsPoint(BlzCreateFrame("CodeStepNone", ui, 0, 0), FRAMEPOINT_TOPLEFT, 0.46, 0.19)
+        call BlzFrameSetAbsPoint(BlzCreateFrame("CodeStepUpright", ui, 0, 0), FRAMEPOINT_TOPLEFT, 0.605, 0.29)
         // Upright.
         set f = BlzCreateFrameByType("SCROLLBAR", "CodeScroll", ui, "EscMenuScrollBarTemplate", 0)
         call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.44, 0.34)

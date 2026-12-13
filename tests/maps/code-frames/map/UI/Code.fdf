@@ -1,4 +1,5 @@
 // What code makes its frames of (tests/maps/code-frames).
+IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",
 Frame "SPRITE" "CodeView" {
     LayerStyle "SETSVIEWPORT",
 }
@@ -42,4 +43,31 @@ Frame "SIMPLESTATUSBAR" "CodeBar" {
             Text "bar",
         }
     }
+}
+// Steps said in FDF: the mouse puts their multiples; a negative one's as
+// the positive, 0.
+Frame "SLIDER" "CodeStepThree" INHERITS WITHCHILDREN "EscMenuSliderTemplate" {
+    SliderMinValue 0,
+    SliderMaxValue 10,
+    SliderInitialValue 6,
+    SliderStepSize 3,
+}
+Frame "SLIDER" "CodeStepMinus" INHERITS WITHCHILDREN "EscMenuSliderTemplate" {
+    SliderMinValue 0,
+    SliderMaxValue 10,
+    SliderInitialValue 6,
+    SliderStepSize -3,
+}
+Frame "SLIDER" "CodeStepNone" INHERITS WITHCHILDREN "EscMenuSliderTemplate" {
+    SliderMinValue 0,
+    SliderMaxValue 10,
+    SliderInitialValue 6,
+    SliderStepSize 0,
+}
+Frame "SCROLLBAR" "CodeStepUpright" INHERITS WITHCHILDREN "EscMenuScrollBarTemplate" {
+    Height 0.08,
+    SliderMinValue 0,
+    SliderMaxValue 10,
+    SliderInitialValue 4,
+    SliderStepSize 4,
 }
