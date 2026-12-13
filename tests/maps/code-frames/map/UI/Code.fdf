@@ -71,3 +71,20 @@ Frame "SCROLLBAR" "CodeStepUpright" INHERITS WITHCHILDREN "EscMenuScrollBarTempl
     SliderInitialValue 4,
     SliderStepSize 4,
 }
+// Its own frames before, between and after its parts.
+Frame "BUTTON" "CodeParts" {
+    Width 0.02,
+    Height 0.02,
+    Frame "FRAME" "CodePartsFirst" {
+    }
+    ControlPushedBackdrop "CodePartsPushed",
+    Frame "BACKDROP" "CodePartsPushed" {
+    }
+    Frame "FRAME" "CodePartsMiddle" {
+    }
+    ControlBackdrop "CodePartsBackdrop",
+    Frame "BACKDROP" "CodePartsBackdrop" {
+    }
+    Frame "FRAME" "CodePartsLast" {
+    }
+}

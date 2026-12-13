@@ -481,6 +481,12 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
             let (def, simple) = match by_type {
                 None => (name.clone(), *simple),
                 Some((kind, inherits)) => {
+                    // What others are made of, its table's functions none:
+                    // the game falls making one.
+                    if kind.eq_ignore_ascii_case("CONTROL") {
+                        log::warn!("frames: {name}: CONTROL is no frame itself");
+                        return false;
+                    }
                     let Some(def) = crate::game::fdf::by_type(cpu, kind, inherits) else {
                         log::warn!("frames: {name}: no frame of type {kind:?}{}", if inherits.is_empty() { String::new() } else { format!(" inheriting {inherits:?}") });
                         return false;

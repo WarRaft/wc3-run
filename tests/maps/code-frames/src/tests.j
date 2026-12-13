@@ -479,6 +479,145 @@ library CodeFramesTests initializer Init
         set ui = null
     endfunction
 
+    // A frame's children: their names, the nameless by how many are in
+    // them and their sides.
+    private function Children takes framehandle f returns string
+        local string s = I2S(BlzFrameGetChildrenCount(f)) + ":"
+        local framehandle g
+        local integer i = 0
+        loop
+            exitwhen i == BlzFrameGetChildrenCount(f)
+            set g = BlzFrameGetChild(f, i)
+            if BlzFrameGetName(g) == "" then
+                set s = s + " (" + I2S(BlzFrameGetChildrenCount(g)) + " " + Sides(g) + " " + B2S(BlzFrameIsVisible(g)) + " " + BlzFrameGetName(BlzFrameGetParent(g)) + ")"
+            else
+                set s = s + " " + BlzFrameGetName(g)
+            endif
+            set i = i + 1
+        endloop
+        set g = null
+        return s
+    endfunction
+
+    private function Child takes string kind, string name, framehandle parent returns framehandle
+        local framehandle f = BlzCreateFrameByType(kind, name, parent, "", 9)
+        call BlzFrameSetSize(f, 0.01, 0.01)
+        return f
+    endfunction
+
+    private function Plain takes string kind returns nothing
+        local framehandle f = Child(kind, "CodeOf" + kind, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0))
+        call Told("CodeToldOf" + kind, Children(f))
+        call BlzFrameSetVisible(f, false)
+        set f = null
+    endfunction
+
+    private function AskChildren takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f = Child("FRAME", "CodeKids", ui)
+        local framehandle g
+        local framehandle h
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldNoKids", Children(f))
+        set g = Child("FRAME", "CodeKidA", f)
+        set h = Child("BACKDROP", "CodeKidB", f)
+        call Child("TEXT", "CodeKidC", f)
+        call Child("FRAME", "CodeKidD", f)
+        call Child("FRAME", "CodeKidInA", g)
+        call Told("CodeToldKids", Children(f))
+        call BlzFrameSetLevel(g, 0)
+        call Told("CodeToldKidsStill", Children(f))
+        call BlzFrameSetLevel(g, 2)
+        call Told("CodeToldKidsLevel", Children(f))
+        call BlzFrameSetLevel(h, 1)
+        call Told("CodeToldKidsLevels", Children(f))
+        call Child("FRAME", "CodeKidE", f)
+        call Told("CodeToldKidsMore", Children(f))
+        call BlzFrameSetLevel(g, 0)
+        call Told("CodeToldKidsBack", Children(f))
+        call BlzFrameSetLevel(h, -1)
+        call Told("CodeToldKidsUnder", Children(f))
+        call BlzFrameSetParent(BlzGetFrameByName("CodeKidInA", 9), f)
+        call Told("CodeToldKidsIn", Children(f) + " / " + Children(g))
+        call BlzFrameSetParent(g, f)
+        call Told("CodeToldKidsSame", Children(f))
+        call BlzDestroyFrame(h)
+        call Told("CodeToldKidsLess", Children(f))
+        call Told("CodeToldKidsNone", B2S(BlzFrameGetChild(f, 99) == null) + " " + B2S(BlzFrameGetChild(f, -1) == null) + " " + I2S(BlzFrameGetChildrenCount(null)))
+        // Simple ones: the frames, not the Strings and Textures.
+        set f = Child("SIMPLEFRAME", "CodePlain", ui)
+        set g = Child("SIMPLEFRAME", "CodePlainA", f)
+        call Child("SIMPLESTATUSBAR", "CodePlainB", f)
+        call Child("SIMPLEFRAME", "CodePlainC", f)
+        call Told("CodeToldPlains", Children(f))
+        call BlzFrameSetLevel(g, 5)
+        call Told("CodeToldPlainsLevel", Children(f))
+        call BlzFrameSetParent(g, f)
+        call Told("CodeToldPlainsSame", Children(f))
+        call BlzFrameSetParent(BlzGetFrameByName("CodePlainC", 9), g)
+        call Told("CodeToldPlainsIn", Children(f) + " / " + Children(g))
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldBars", Children(BlzGetFrameByName("CodeBar", 9)) + " / " + Children(BlzGetFrameByName("CodeBarOver", 9)) + " / " + Children(BlzGetFrameByName("CodeBarText", 9)))
+        // Definitions' parts.
+        call Told("CodeToldRowKids", Children(BlzGetFrameByName("CodeRow", 9)))
+        call Told("CodeToldSliderKids", Children(BlzGetFrameByName("CodeToldSlider", 9)))
+        call Told("CodeToldButtonKids", Children(BlzGetFrameByName("CodeToldButton", 9)))
+        call Told("CodeToldScrollKids", Children(BlzGetFrameByName("CodeStepUpright", 0)))
+        call Told("CodeToldAreaKids", Children(BlzGetFrameByName("CodeAreaFull", 0)))
+        set f = BlzCreateFrameByType("POPUPMENU", "CodePopup", ui, "EscMenuPopupMenuTemplate", 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldPopupKids", Children(f))
+        set f = BlzCreateFrameByType("EDITBOX", "CodeEdit", ui, "EscMenuEditBoxTemplate", 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldEditKids", Children(f))
+        set f = BlzCreateFrameByType("GLUECHECKBOX", "CodeCheck", ui, "EscMenuCheckBoxTemplate", 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldCheckKids", Children(f))
+        // A definition's own children with its parts; a level it has already;
+        // of either family in the other; plain ones, by type alone.
+        set f = BlzCreateFrame("CodeParts", ui, 0, 9)
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldParts", Children(f))
+        call BlzFrameSetLevel(BlzFrameGetChild(f, 1), 0)
+        call Told("CodeToldPartsLevel", Children(f))
+        set f = Child("SIMPLEFRAME", "CodeMixed", ui)
+        call Child("FRAME", "CodeMixedIn", f)
+        call Child("SIMPLEFRAME", "CodeMixedPlain", f)
+        call Told("CodeToldMixed", Children(f))
+        call BlzFrameSetVisible(f, false)
+        set f = Child("FRAME", "CodeMixedOver", ui)
+        call Child("SIMPLEFRAME", "CodeMixedUnder", f)
+        call Child("FRAME", "CodeMixedBeside", f)
+        call Told("CodeToldMixedOver", Children(f))
+        call BlzFrameSetVisible(f, false)
+        call Plain("BUTTON")
+        call Plain("TEXTBUTTON")
+        call Plain("GLUEBUTTON")
+        call Plain("GLUETEXTBUTTON")
+        call Plain("CHECKBOX")
+        call Plain("GLUECHECKBOX")
+        call Plain("SLIDER")
+        call Plain("SCROLLBAR")
+        call Plain("TEXTAREA")
+        call Plain("EDITBOX")
+        call Plain("DIALOG")
+        call Plain("SPRITE")
+        call Plain("POPUPMENU")
+        call Plain("LISTBOX")
+        call Plain("HIGHLIGHT")
+        call Plain("SIMPLEBUTTON")
+        // The last made of a name, in a context.
+        set f = Child("FRAME", "CodeTwice", ui)
+        call Child("FRAME", "CodeTwiceIn", f)
+        set g = Child("FRAME", "CodeTwice", ui)
+        call Told("CodeToldTwice", Children(BlzGetFrameByName("CodeTwice", 9)))
+        call Told("CodeToldControl", B2S(BlzCreateFrameByType("CONTROL", "CodeControl", ui, "", 9) == null))
+        set f = null
+        set g = null
+        set h = null
+        set ui = null
+    endfunction
+
     private function MakeAreas takes nothing returns nothing
         call Area("CodeAreaEarly", 0, 0.62, 0.55, 8)
         call BlzFrameSetValue(BlzGetFrameByName("CodeAreaEarly", 0), 1.0)
@@ -533,6 +672,7 @@ library CodeFramesTests initializer Init
         call MakeAreas()
         call MakeByOthers()
         call AskDefinitions()
+        call AskChildren()
         call TimerStart(CreateTimer(), 2.0, false, function ScrollLate)
         call TimerStart(CreateTimer(), 3.0, false, function AddLine)
         call TimerStart(CreateTimer(), 4.0, false, function Save)
