@@ -664,6 +664,47 @@ library CodeFramesTests initializer Init
         set ui = null
     endfunction
 
+    // The game's own frames.
+    private function AskOwn takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle console = BlzGetFrameByName("ConsoleUI", 0)
+        local framehandle f = BlzGetOriginFrame(ORIGIN_FRAME_SYSTEM_BUTTON, 1)
+        local framehandle g
+        local framehandle h
+        call Told("CodeToldOwnSame", B2S(f == BlzGetFrameByName("UpperButtonBarMenuButton", 0)) + " " + B2S(BlzFrameGetChild(console, 5) == BlzFrameGetParent(f)) + " " + B2S(BlzFrameGetParent(BlzFrameGetParent(f)) == console) + " " + B2S(BlzFrameGetParent(console) == null) + " " + B2S(BlzFrameGetParent(ui) == null))
+        call Told("CodeToldOwnNames", BlzFrameGetName(f) + " " + BlzFrameGetName(BlzFrameGetParent(f)) + " " + BlzFrameGetName(console) + "." + BlzFrameGetName(ui) + ".")
+        call Told("CodeToldOwnSides", Sides(f) + " " + Sides(console) + " " + Sides(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 3)) + " " + Sides(BlzFrameGetChild(console, 1)))
+        call Told("CodeToldOwnBar", Children(BlzGetFrameByName("ResourceBarFrame", 0)))
+        call Told("CodeToldOwnButtons", Children(BlzGetOriginFrame(ORIGIN_FRAME_UPPERBUTTON_BAR, 0)))
+        call Told("CodeToldOwnMap", Children(BlzFrameGetChild(console, 0)) + " " + B2S(BlzFrameGetChild(BlzFrameGetChild(console, 0), 2) == BlzGetOriginFrame(ORIGIN_FRAME_MINIMAP_BUTTON, 2)))
+        call Told("CodeToldOwnPanel", Children(BlzGetFrameByName("CinematicPanel", 0)) + " " + Sides(BlzGetFrameByName("CinematicBottomBorder", 0)) + " " + B2S(BlzFrameIsVisible(BlzGetFrameByName("CinematicPanel", 0))) + " " + I2S(BlzFrameGetAlpha(BlzGetFrameByName("CinematicPanel", 0))))
+        call Told("CodeToldOwnStates", B2S(BlzFrameIsVisible(f)) + " " + B2S(BlzFrameGetEnable(f)) + " " + I2S(BlzFrameGetAlpha(f)) + " " + R2S(BlzFrameGetValue(f)) + " " + BlzFrameGetText(f) + "." + B2S(BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0))))
+        call Told("CodeToldOwnString", BlzFrameGetName(BlzGetFrameByName("ResourceBarGoldText", 0)) + " " + B2S(BlzFrameGetParent(BlzGetFrameByName("ResourceBarGoldText", 0)) == null) + " " + I2S(BlzFrameGetChildrenCount(BlzGetFrameByName("ResourceBarGoldText", 0))))
+        // Changed by the code, put back; frames of the code's put in them.
+        set g = BlzGetOriginFrame(ORIGIN_FRAME_UPPERBUTTON_BAR, 0)
+        call BlzFrameSetVisible(g, false)
+        call Told("CodeToldOwnHidden", B2S(BlzFrameIsVisible(f)) + " " + B2S(BlzFrameIsVisible(g)))
+        call BlzFrameSetVisible(g, true)
+        call BlzFrameSetAlpha(g, 100)
+        call Told("CodeToldOwnShown", B2S(BlzFrameIsVisible(f)) + " " + I2S(BlzFrameGetAlpha(f)))
+        call BlzFrameSetAlpha(g, 255)
+        set h = Child("SIMPLEFRAME", "CodeOwnIn", g)
+        call Told("CodeToldOwnIn", Children(g) + " " + BlzFrameGetName(BlzFrameGetParent(h)))
+        call BlzFrameSetParent(h, ui)
+        call Told("CodeToldOwnOut", Children(g) + " " + BlzFrameGetName(BlzFrameGetParent(h)))
+        call BlzDestroyFrame(h)
+        set h = Child("FRAME", "CodeOwnOver", ui)
+        call Told("CodeToldOwnPlace", B2S(BlzFrameGetChild(ui, 5) == BlzGetFrameByName("CinematicPanel", 0)) + " " + B2S(BlzFrameGetChild(ui, 4) == BlzGetOriginFrame(ORIGIN_FRAME_MINIMAP, 0)) + " " + B2S(BlzFrameGetParent(h) == ui))
+        call BlzFrameSetParent(h, BlzGetFrameByName("CinematicPanel", 0))
+        call Told("CodeToldOwnPanelIn", Children(BlzGetFrameByName("CinematicPanel", 0)))
+        call BlzDestroyFrame(h)
+        set ui = null
+        set console = null
+        set f = null
+        set g = null
+        set h = null
+    endfunction
+
     private function MakeAreas takes nothing returns nothing
         call Area("CodeAreaEarly", 0, 0.62, 0.55, 8)
         call BlzFrameSetValue(BlzGetFrameByName("CodeAreaEarly", 0), 1.0)
@@ -720,6 +761,7 @@ library CodeFramesTests initializer Init
         call AskDefinitions()
         call AskChildren()
         call AskTwice()
+        call AskOwn()
         call TimerStart(CreateTimer(), 2.0, false, function ScrollLate)
         call TimerStart(CreateTimer(), 3.0, false, function AddLine)
         call TimerStart(CreateTimer(), 4.0, false, function Save)

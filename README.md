@@ -1895,7 +1895,8 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   (the same number; its children too, their names in the FDF, and a
   simple frame's Strings and Textures): the game's own table forgets the
   name as any of the name is destroyed, ours doesn't. The game's own
-  frame of a name the map takes keeps its number. A frame's owner a
+  frame of a name the map takes keeps its number. The game's own tree, as
+  the script finds it: `tests/maps/game-frames.sh`. A frame's owner a
   frame; a simple frame's a simple frame or the GameUI (its simple
   frames' root, its +0x428). Destroyed by its deleting destructor (a
   CFrame's vtable +0xD8, a CSimpleFrame's +0x08, with 1: as a frame

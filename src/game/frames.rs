@@ -1269,9 +1269,8 @@ fn get_frame_by_name(c: &mut Call) -> u64 {
     let name = text(c.cpu, id);
     settle(c.cpu);
     if let Some((p, complex)) = tabled(c.cpu, &name, ctx) {
-        // One the script made, or was made with it: its own number.
-        let born = BORN.lock().unwrap().whose.contains_key(&p);
-        return if born { canon(c.cpu, p, complex).map_or(0, number) } else { number(Ref::Name(name, ctx)) };
+        // Its one number: one's the script made, an origin frame's.
+        return canon(c.cpu, p, complex).map_or(0, number);
     }
     // The script's last one there of the name: the game's table forgets it
     // as another of the name is destroyed.
