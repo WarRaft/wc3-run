@@ -9,11 +9,21 @@
 # lights: FrameSetLight), or code-events (their triggers run, by
 # BlzFrameClick and values), or code-timers (their timers), or
 # code-hashtables (what their hashtables keep), or code-waits (what
-# their triggers' waits do), its frames named Code*, saved at 4 s: that save
+# their triggers' waits do), or code-player (its keys, chat and dialog's
+# button pressed here: what their triggers are told), its frames named Code*, saved at 4 s: that save
 # instead by LOAD='Save\Profile1\CustomSaves\code-frames\wc3run-code-frames.w3z'.
 game=$1
 out=$2
 map=${3:-fdf-models}
+if [ "$map" = code-player ] && [ -z "$ALSO" ]; then
+	ALSO="7500ms:key 25;7800ms:key 26;8100ms:key 1B;8500ms:key 1B;8800ms:key 1B;"
+	t=9000
+	for said in "-menu" "-MENU" "say -menu x" "hello" "say -m" "-m -menu"; do
+		ALSO="$ALSO${t}ms:key 0D;$((t + 200))ms:type $said;$((t + 400))ms:key 0D;"
+		t=$((t + 700))
+	done
+	export ALSO="${ALSO}18800ms:key 59;"
+fi
 here=$(cd "$(dirname "$0")/../.." && pwd)
 mkdir -p "$game/Maps/Test" "$out"
 cp "$here/tests/maps/$map/build/map.w3x" "$game/Maps/Test/$map.w3x"
