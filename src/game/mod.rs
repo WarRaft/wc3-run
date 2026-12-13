@@ -16,6 +16,7 @@ pub mod frame_looks;
 pub mod frame_values;
 pub mod frames;
 pub mod holds;
+pub mod frame_light;
 pub mod drawers;
 pub mod inspector;
 pub mod jvm;

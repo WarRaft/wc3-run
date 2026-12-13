@@ -421,6 +421,8 @@ struct State {
     /// What of it's held against the game's changes (`FrameHold`,
     /// `holds`).
     hold: u32,
+    /// The light on the models in it (`FrameSetLight`, `frame_light`).
+    light: Option<crate::game::frame_light::Light>,
 }
 
 const ALPHA: u32 = 0;
@@ -587,6 +589,7 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         if let Some((file, blend)) = &s.texture {
             let field = match crate::game::inspector::class(p).as_str() {
                 "CBackdropFrame" => "BackdropBackground",
+                "CSimpleStatusBar" => "BarTexture",
                 c if crate::game::inspector::button(c) => "NormalTexture",
                 _ => "File",
             };
@@ -620,6 +623,9 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         if let Some(n) = s.level {
             said(looks::set_level(cpu, p, complex, n as i32), "BlzFrameSetLevel");
         }
+    }
+    if let (Some(l), Some((p, true))) = (&s.light, frame(cpu, h)) {
+        crate::game::frame_light::set(cpu, p, l);
     }
     let mut looks: Vec<_> = s.looks.iter().map(|(&what, &(when, v))| (when, what, v)).collect();
     looks.sort();
@@ -840,6 +846,7 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.font = s.font.clone().filter(|_| s.font != before.font);
         one.align = s.align.filter(|_| s.align != before.align);
         one.level = s.level.filter(|_| s.level != before.level);
+        one.light = s.light.filter(|_| s.light != before.light);
         one.added = s.added.iter().skip(before.added.len()).cloned().collect();
         one.animations = s.animations.iter().skip(before.animations.len()).copied().collect();
         one.looks = s.looks.iter().filter(|(k, v)| before.looks.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
@@ -888,7 +895,8 @@ pub fn save(w: &mut Vec<u8>) {
             | (s.value.is_some() as u32) << 3 | (s.range.is_some() as u32) << 4 | (s.step.is_some() as u32) << 5
             | (s.limit.is_some() as u32) << 6 | (s.enabled.is_some() as u32) << 7
             | (s.font.is_some() as u32) << 8 | (s.align.is_some() as u32) << 9 | (s.level.is_some() as u32) << 10
-            | (s.tooltip.is_some() as u32) << 11 | (!s.added.is_empty() as u32) << 12 | (!s.animations.is_empty() as u32) << 13);
+            | (s.tooltip.is_some() as u32) << 11 | (!s.added.is_empty() as u32) << 12 | (!s.animations.is_empty() as u32) << 13
+            | (s.light.is_some() as u32) << 14);
         if let Some(t) = &s.text {
             saved::bytes(w, t.as_bytes());
         }
@@ -931,6 +939,11 @@ pub fn save(w: &mut Vec<u8>) {
             }
         }
         saved::u32(w, s.hold);
+        if let Some(l) = &s.light {
+            for v in [l.along[0], l.along[1], l.along[2], l.color, l.ambient] {
+                saved::u32(w, v);
+            }
+        }
     }
     saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
     saved::u32(w, crate::game::frame_cage::CAGE.load(std::sync::atomic::Ordering::Relaxed));
@@ -1030,6 +1043,9 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             s.looks.insert(what, (r.u32()?, r.u32()?));
         }
         s.hold = r.u32()?;
+        if has & 0x4000 != 0 {
+            s.light = Some(crate::game::frame_light::Light { along: [r.u32()?, r.u32()?, r.u32()?], color: r.u32()?, ambient: r.u32()? });
+        }
         states.insert(h, s);
     }
     let cursor = r.u32()?;
@@ -1545,6 +1561,33 @@ fn frame_hold(c: &mut Call) -> u64 {
     0
 }
 
+/// `FrameSetLight` (jvm's own): a light on the models in a frame: where
+/// it goes, its colour, the one everywhere.
+fn set_light(c: &mut Call) -> u64 {
+    let [f, x, y, z, color, ambient, ..] = c.args();
+    let along = [rd(x), rd(y), rd(z)];
+    settle(c.cpu);
+    if frame(c.cpu, f).is_some_and(|(_, complex)| !complex) {
+        log::warn!("FrameSetLight: a simple frame has no models in it (a SPRITE's are in a frame)");
+        return 0;
+    }
+    change(c.cpu, f, |s| s.light = Some(crate::game::frame_light::Light { along, color, ambient }));
+    0
+}
+
+/// `FrameClearLight` (jvm's own): that light gone.
+fn clear_light(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    settle(c.cpu);
+    if let Some(s) = STATES.lock().unwrap().get_mut(&f) {
+        s.light = None;
+    }
+    if let Some((p, true)) = frame(c.cpu, f) {
+        crate::game::frame_light::clear(c.cpu, p);
+    }
+    0
+}
+
 /// Something made now, and kept to be made again (a load) if it was.
 fn made(cpu: &mut dyn Cpu, m: Made) -> bool {
     settle(cpu);
@@ -1777,6 +1820,8 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzFrameCageMouse", signature: "(Hframehandle;B)V", handler: cage_mouse },
     Native { name: "BlzFrameSetTooltip", signature: "(Hframehandle;Hframehandle;)V", handler: set_tooltip },
     Native { name: "BlzFrameIsVisible", signature: "(Hframehandle;)B", handler: is_visible },
+    Native { name: "FrameSetLight", signature: "(Hframehandle;RRRII)V", handler: set_light },
+    Native { name: "FrameClearLight", signature: "(Hframehandle;)V", handler: clear_light },
     Native { name: "FrameHold", signature: "(Hframehandle;IB)V", handler: frame_hold },
     Native { name: "BlzLoadTOCFile", signature: "(S)B", handler: load_toc },
     Native { name: "BlzCreateFrame", signature: "(SHframehandle;II)Hframehandle;", handler: create_frame },

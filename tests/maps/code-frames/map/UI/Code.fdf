@@ -1,0 +1,42 @@
+// What code makes its frames of (tests/maps/code-frames).
+Frame "SPRITE" "CodeView" {
+    LayerStyle "SETSVIEWPORT",
+}
+Frame "SPRITE" "CodeNoShading" {
+    LayerStyle "NOSHADING",
+}
+Frame "FRAME" "CodeRow" {
+    Width 0.1,
+    Height 0.02,
+    Frame "TEXT" "CodeRowName" {
+        SetPoint LEFT, "CodeRow", LEFT, 0.0, 0.0,
+        FrameFont "MasterFont", 0.011, "",
+        Text "row",
+    }
+}
+// Its text's place said by its own context's row, not the first's.
+Frame "FRAME" "CodeCell" {
+    Width 0.1,
+    Height 0.02,
+    UseActiveContext,
+    Frame "TEXT" "CodeCellName" {
+        UseActiveContext,
+        SetPoint LEFT, "CodeCell", LEFT, 0.0, 0.0,
+        FrameFont "MasterFont", 0.011, "",
+        Text "cell",
+    }
+}
+Frame "SIMPLESTATUSBAR" "CodeBar" {
+    Width 0.08,
+    Height 0.01,
+    BarTexture "SimpleXpBarConsole",
+    DecorateFileNames,
+    Frame "SIMPLEFRAME" "CodeBarOver" {
+        SetAllPoints,
+        DecorateFileNames,
+        String "CodeBarText" {
+            Font "MasterFont", 0.009,
+            Text "bar",
+        }
+    }
+}

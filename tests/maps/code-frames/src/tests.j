@@ -1,0 +1,200 @@
+// Frames made by code alone and the lights on their models
+// (tests/maps/fdf-models.sh <game> <out> code-frames).
+library CodeFramesTests initializer Init
+
+    globals
+        private constant string FOOTMAN = "Units\\Human\\Footman\\Footman.mdl"
+        private constant string FACE = "Units\\Human\\Footman\\Footman_portrait.mdl"
+        private constant integer WHITE = 0xFFFFFFFF
+        private constant integer DIM = 0xFF545454
+    endglobals
+
+    private function Model takes string name, framehandle owner, string inherits, string file, real x, real y returns framehandle
+        local framehandle f = BlzCreateFrameByType("SPRITE", name, owner, inherits, 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_BOTTOMLEFT, x, y)
+        call BlzFrameSetSize(f, 0.06, 0.08)
+        call BlzFrameSetModel(f, file, 0)
+        return f
+    endfunction
+
+    private function MakePanel takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle panel = BlzCreateFrameByType("BACKDROP", "CodePanel", ui, "", 0)
+        local framehandle title = BlzCreateFrameByType("TEXT", "CodeTitle", panel, "", 0)
+        local framehandle lit = BlzCreateFrameByType("FRAME", "CodeLit", ui, "", 0)
+        local framehandle f
+        local integer i = 0
+        call BlzFrameSetAbsPoint(panel, FRAMEPOINT_TOPLEFT, 0.02, 0.56)
+        call BlzFrameSetSize(panel, 0.2, 0.14)
+        call BlzFrameSetTexture(panel, "UI\\Widgets\\ToolTips\\Human\\human-tooltip-background.blp", 0, true)
+        call BlzFrameSetPoint(title, FRAMEPOINT_TOP, panel, FRAMEPOINT_TOP, 0.0, -0.01)
+        call BlzFrameSetFont(title, "Fonts\\FRIZQT__.TTF", 0.013, 0)
+        call BlzFrameSetText(title, "|cffffcc00Made by code|r")
+        // A row for each, of one definition, in contexts of their own.
+        loop
+            exitwhen i == 3
+            set f = BlzCreateFrame("CodeRow", panel, 0, i)
+            call BlzFrameSetPoint(f, FRAMEPOINT_TOPLEFT, panel, FRAMEPOINT_TOPLEFT, 0.02, -0.04 - i * 0.025)
+            call BlzFrameSetText(BlzGetFrameByName("CodeRowName", i), "Row " + I2S(i + 1))
+            set i = i + 1
+        endloop
+        // Nothing lights it; the portrait's light; a red one.
+        call Model("CodeDark", ui, "CodeView", FACE, 0.26, 0.47)
+        set f = Model("CodeFace", ui, "CodeView", FACE, 0.33, 0.47)
+        call FrameSetLight(f, -1.0, 0.8, -1.0, WHITE, DIM)
+        set f = Model("CodeRed", ui, "CodeView", FACE, 0.40, 0.47)
+        call FrameSetLight(f, -1.0, 0.8, -1.0, 0xFFFF0000, 0)
+        // A frame's light on all in it, but what has its own.
+        call BlzFrameSetAbsPoint(lit, FRAMEPOINT_BOTTOMLEFT, 0.26, 0.37)
+        call BlzFrameSetSize(lit, 0.2, 0.08)
+        call FrameSetLight(lit, -1.0, 0.8, -1.0, WHITE, DIM)
+        call Model("CodeIn", lit, "CodeView", FACE, 0.26, 0.37)
+        set f = Model("CodeInOwn", lit, "CodeView", FACE, 0.33, 0.37)
+        call FrameSetLight(f, -1.0, 0.8, -1.0, 0xFF00FF00, 0)
+        call Model("CodeInNoShading", lit, "CodeNoShading", "UI\\Buttons\\HeroLevel\\HeroLevel.mdl", 0.40, 0.37)
+        // Lit no more.
+        set f = Model("CodeCleared", ui, "CodeView", FACE, 0.47, 0.47)
+        call FrameSetLight(f, -1.0, 0.8, -1.0, WHITE, DIM)
+        call FrameClearLight(f)
+        // From above, small: no camera, the frame's scale.
+        set f = BlzCreateFrameByType("SPRITE", "CodeSmall", lit, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_BOTTOMLEFT, 0.6, 0.47)
+        call BlzFrameSetModel(f, FOOTMAN, -1)
+        call BlzFrameSetScale(f, 0.0007)
+        set f = null
+        set lit = null
+        set title = null
+        set panel = null
+        set ui = null
+    endfunction
+
+    // What a frame's scale does to it, its points, its text, its children,
+    // made before and after.
+    private function MakeScaled takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f = BlzCreateFrameByType("BACKDROP", "CodeScaled", ui, "", 0)
+        local framehandle g = BlzCreateFrameByType("TEXT", "CodeScaledText", f, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.02, 0.40)
+        call BlzFrameSetSize(f, 0.08, 0.04)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\BTNFootman.blp", 0, true)
+        call BlzFrameSetFont(g, "Fonts\\FRIZQT__.TTF", 0.01, 0)
+        call BlzFrameSetText(g, "Scaled")
+        call BlzFrameSetPoint(g, FRAMEPOINT_TOPLEFT, f, FRAMEPOINT_TOPLEFT, 0.01, -0.01)
+        call BlzFrameSetScale(f, 1.5)
+        // Made under a scaled one.
+        set g = BlzCreateFrameByType("FRAME", "CodeScaledLater", f, "", 0)
+        call BlzFrameSetSize(g, 0.02, 0.01)
+        call BlzFrameSetPoint(g, FRAMEPOINT_BOTTOMLEFT, f, FRAMEPOINT_BOTTOMLEFT, 0.01, 0.01)
+        // Its size and its place said once it's scaled.
+        set f = BlzCreateFrameByType("BACKDROP", "CodeScaledFirst", ui, "", 0)
+        call BlzFrameSetScale(f, 0.5)
+        call BlzFrameSetSize(f, 0.08, 0.04)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.16, 0.40)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\BTNPeasant.blp", 0, true)
+        set f = null
+        set g = null
+        set ui = null
+    endfunction
+
+    // Controls, simple frames, what's set of them.
+    private function MakeControls takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f = BlzCreateFrameByType("GLUETEXTBUTTON", "CodeButton", ui, "EscMenuButtonTemplate", 0)
+        local framehandle g
+        local integer i = 0
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.02, 0.32)
+        call BlzFrameSetSize(f, 0.1, 0.03)
+        call BlzFrameSetText(f, "Press")
+        set f = BlzCreateFrameByType("GLUETEXTBUTTON", "CodeButtonOff", ui, "EscMenuButtonTemplate", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.13, 0.32)
+        call BlzFrameSetSize(f, 0.1, 0.03)
+        call BlzFrameSetText(f, "Not now")
+        call BlzFrameSetEnable(f, false)
+        loop
+            exitwhen i == 2
+            set f = BlzCreateFrame("CodeCell", ui, 0, i)
+            call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.02, 0.28 - i * 0.02)
+            call BlzFrameSetText(BlzGetFrameByName("CodeCellName", i), "Cell " + I2S(i + 1))
+            set i = i + 1
+        endloop
+        // A bar of an FDF's, one of code's alone.
+        set f = BlzCreateSimpleFrame("CodeBar", ui, 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.13, 0.28)
+        call BlzFrameSetMinMaxValue(f, 0.0, 200.0)
+        call BlzFrameSetValue(f, 50.0)
+        call BlzFrameSetText(BlzGetFrameByName("CodeBarText", 0), "50 / 200")
+        // Made of nothing it's over all of its parent: that gone first.
+        set f = BlzCreateFrameByType("SIMPLESTATUSBAR", "CodeOwnBar", ui, "", 0)
+        call BlzFrameClearAllPoints(f)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.13, 0.26)
+        call BlzFrameSetSize(f, 0.08, 0.01)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\TeamColor\\TeamColor01.blp", 0, true)
+        call BlzFrameSetMinMaxValue(f, 0.0, 100.0)
+        call BlzFrameSetValue(f, 75.0)
+        set f = BlzCreateFrameByType("SIMPLESTATUSBAR", "CodeOverBar", BlzGetFrameByName("CodeBar", 0), "", 0)
+        call BlzFrameSetPoint(f, FRAMEPOINT_TOPLEFT, BlzGetFrameByName("CodeBar", 0), FRAMEPOINT_TOPLEFT, 0.06, 0.0)
+        call BlzFrameSetSize(f, 0.01, 0.01)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\TeamColor\\TeamColor02.blp", 0, true)
+        // A text of a width, its lines broken; its colour; half seen.
+        set f = BlzCreateFrameByType("TEXT", "CodeWrapped", ui, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.02, 0.23)
+        call BlzFrameSetSize(f, 0.08, 0.0)
+        call BlzFrameSetText(f, "A text longer than its frame is wide: three lines")
+        call BlzFrameSetTextColor(f, 0xFF80FF80)
+        set f = BlzCreateFrameByType("TEXT", "CodeAligned", ui, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.13, 0.24)
+        call BlzFrameSetSize(f, 0.08, 0.04)
+        call BlzFrameSetText(f, "Right, at the bottom")
+        call BlzFrameSetTextAlignment(f, TEXT_JUSTIFY_BOTTOM, TEXT_JUSTIFY_RIGHT)
+        set f = BlzCreateFrameByType("BACKDROP", "CodeHalf", ui, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.22, 0.28)
+        call BlzFrameSetSize(f, 0.03, 0.03)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\BTNFootman.blp", 0, true)
+        call BlzFrameSetAlpha(f, 128)
+        set f = BlzCreateFrameByType("BACKDROP", "CodeTinted", ui, "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.22, 0.24)
+        call BlzFrameSetSize(f, 0.03, 0.03)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\BTNFootman.blp", 0, true)
+        // Shown only with the mouse over the one before.
+        set g = BlzCreateFrameByType("TEXT", "CodeTip", f, "", 0)
+        call BlzFrameSetPoint(g, FRAMEPOINT_LEFT, f, FRAMEPOINT_RIGHT, 0.005, 0.0)
+        call BlzFrameSetText(g, "a tip")
+        call BlzFrameSetTooltip(f, g)
+        // Under the panel, where its points say; gone.
+        set g = BlzCreateFrameByType("BACKDROP", "CodeMoved", ui, "", 0)
+        call BlzFrameSetTexture(g, "ReplaceableTextures\\CommandButtons\\BTNPeasant.blp", 0, true)
+        call BlzFrameSetParent(g, BlzGetFrameByName("CodePanel", 0))
+        call BlzFrameSetSize(g, 0.02, 0.02)
+        call BlzFrameSetPoint(g, FRAMEPOINT_TOPRIGHT, BlzGetFrameByName("CodePanel", 0), FRAMEPOINT_TOPRIGHT, -0.01, -0.01)
+        set g = BlzCreateFrameByType("BACKDROP", "CodeGone", ui, "", 0)
+        call BlzFrameSetAllPoints(g, ui)
+        call BlzDestroyFrame(g)
+        set f = null
+        set g = null
+        set ui = null
+    endfunction
+
+    // The game's own portrait: blue, then the game's light again.
+    private function Blue takes nothing returns nothing
+        call FrameSetLight(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0), -1.0, 0.8, -1.0, 0xFF0000FF, 0xFF202020)
+    endfunction
+
+    private function NotBlue takes nothing returns nothing
+        call FrameClearLight(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0))
+    endfunction
+
+    private function Init takes nothing returns nothing
+        local unit u = CreateUnit(Player(0), 'hfoo', 0.0, 0.0, 270.0)
+        call FogEnable(false)
+        call FogMaskEnable(false)
+        call SelectUnit(u, true)
+        call BlzLoadTOCFile("UI\\Code.toc")
+        call MakePanel()
+        call MakeScaled()
+        call MakeControls()
+        call TimerStart(CreateTimer(), 1.0, false, function Blue)
+        call TimerStart(CreateTimer(), 16.0, false, function NotBlue)
+        set u = null
+    endfunction
+
+endlibrary

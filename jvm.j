@@ -70,6 +70,8 @@ native BlzEnableCursor takes boolean enable returns nothing
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
 native WC3RunVersion takes nothing returns integer
+native FrameSetLight takes framehandle frame, real x, real y, real z, integer color, integer ambient returns nothing
+native FrameClearLight takes framehandle frame returns nothing
 native FrameHold takes framehandle frame, integer what, boolean hold returns nothing
 
 globals

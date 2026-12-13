@@ -426,6 +426,9 @@ const FONT_STRING_SET_TEXT: u32 = 0x6F60_CA10;
 /// CSimpleTexture's SetTexture (thiscall: a file, its flags; `.blp`
 /// added to a name without an extension, green when there's none).
 const SIMPLE_TEXTURE_SET: u32 = 0x6F60_E090;
+/// CSimpleStatusBar's texture by its file (made, if it has none), in a
+/// layer (2 ARTWORK, as its FDF's BarTexture).
+const BAR_SET_TEXTURE: u32 = 0x6F60_E610;
 /// A texture loaded (ECX the file, EDX a CStatus for its errors; flags,
 /// 0, 1 as SetTexture passes them): its object, one reference ours, or 0.
 const TEXTURE_LOAD: u32 = 0x6F4E_3BE0;
@@ -658,6 +661,20 @@ pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], bl
                 }
             }
         }
+        "CSimpleStatusBar" => {
+            for (field, _) in want {
+                if *field != "BarTexture" {
+                    return Err(format!("a CSimpleStatusBar has a BarTexture, not {field}"));
+                }
+            }
+            if let Some(file) = get("BarTexture") {
+                let t = load_texture(cpu, file)?;
+                call(cpu, TEXTURE_UNREF, t, &[]);
+                let at = guest_str(file)?;
+                call(cpu, BAR_SET_TEXTURE, id, &[at, 2]);
+                crate::win::heap::free(at);
+            }
+        }
         "CBackdropFrame" => {
             let mut set = [rd(id + 0x178), rd(id + 0x17C)];
             for (field, _) in want {
@@ -712,7 +729,7 @@ pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], bl
                 crate::win::heap::free(at);
             }
         }
-        c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge, a button's NormalTexture)")),
+        c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge, a button's NormalTexture, a CSimpleStatusBar's BarTexture)")),
     }
     Ok(())
 }

@@ -1814,6 +1814,8 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   CSimpleButton's +0x603220 with state 1: its states' textures at +0x158,
   0 disabled, 1 normal, 3 pushed the normal's own; the disabled icon the
   game's),
+  a CSimpleStatusBar's BarTexture by its own setter (+0x60e610, its
+  layer 2; a bar made with neither is 50 of 0 to 100: half of it drawn),
   `blend` its blending, Reforged's tiling `flag` not had; a CSpriteFrame's
   model by the camera `cameraIndex`), a missing texture or model refused
   (said in the log, nothing changed). A simple frame's String or Texture
@@ -1828,6 +1830,23 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   (+0x2f6530, as it's first shown: its dialogs made, their texts by
   their FDF; Alliances' title), before the game draws or changes them;
   and as the script runs, if the UI's another.
+- **`FrameSetLight(frame, x, y, z, color, ambient)`**, `FrameClearLight`
+  (jvm's own; `src/game/frame_light.rs`): the light on the models in a
+  frame. Every CFrame has a list of lights (+0x150, its first node
+  +0x158, its count +0x15c; a node's light +8) its drawing turns on
+  before it and off after (+0x608100, +0x6081c0; not with `NOSHADING`,
+  its style's bit 4); the game gives them to its own alone (the portrait
+  +0x36f8d0, cinematics, the score screen), so what light falls on in a
+  map's frame is black. The light: the way it goes (the portrait's: -1,
+  0.8, -1), its colour and the ambient one's (0xAARRGGBB, the alpha not
+  read; the portrait's: 0xFFFFFFFF, 0xFF545454). On the frame and every
+  frame in it, the nearest one's: a frame's own over its parent's, over
+  the game's too (the portrait's, given back by `FrameClearLight`).
+  Kept in a save as the rest. UjAPI has none: its own code lights every
+  model alike. The game's lights: +0x4eafe0 one made, +0x4c40a0 let go,
+  +0x4e8380 a strength (EDX 2 the ambient's, 3 its own), +0x4e82c0 a
+  colour (EDX 0 the ambient's, 1 its own: blue, green, red), +0x4e82d0
+  its direction.
 - **`FrameHold(frame, what, hold)`** (jvm's own; `FRAME_HOLD_TEXT` 1,
   `_TEXTURE` 2, `_MODEL` 4, `_POINTS` 8, `_VISIBLE` 16): what the script
   set held against the game's own changes (`src/game/holds.rs`). The
@@ -2093,7 +2112,12 @@ checked against it. **The models an FDF names**
 build --project tests/maps/fdf-models`): a frame for each way to say one
 (scale, camera, viewport, status bars, `ControlArt` ...), the frames' tree,
 three pictures and a dump of the drawing: what wc3-rs's Frames view is
-checked against (UI's README, "Models in an FDF").
+checked against (UI's README, "Models in an FDF"). **Frames made by code**
+(the same script, `code-frames` its third argument): types, definitions,
+contexts, scales, bars, texts, lights: what wc3-rs's Console view of a
+function that makes frames is checked against. (A `String` whose `Font`
+isn't a file crashes the game as it's measured, +0x60cfb0: its simple
+frame's `DecorateFileNames` is what makes a skin's name one.)
 
 **The game reads its tables with ours** (`src/game/tables.rs`,
 `Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's): the
