@@ -384,6 +384,29 @@ library CodeFramesTests initializer Init
         set f = null
     endfunction
 
+    // Made by what others say of themselves.
+    private function MakeByOthers takes nothing returns nothing
+        local framehandle f = Square("CodeAsked", "BTNFootman.blp", 0.545, 0.55)
+        local framehandle g = BlzCreateFrameByType("BACKDROP", "CodeHalfAsked", BlzFrameGetParent(f), "", 0)
+        call BlzFrameSetPoint(g, FRAMEPOINT_LEFT, f, FRAMEPOINT_RIGHT, 0.005, 0.0)
+        call BlzFrameSetSize(g, BlzFrameGetWidth(f) / 2.0, BlzFrameGetHeight(f) / 2.0)
+        if BlzFrameIsVisible(f) and BlzFrameGetEnable(BlzGetFrameByName("CodeSlider", 0)) then
+            call BlzFrameSetTexture(g, "ReplaceableTextures\\CommandButtons\\BTNPeasant.blp", 0, true)
+        endif
+        // As clear as its parent was made after it: 102 of 255.
+        set g = BlzCreateFrameByType("BACKDROP", "CodeClearAsked", f, "", 0)
+        call BlzFrameSetAlpha(f, 102)
+        call BlzFrameSetPoint(g, FRAMEPOINT_TOPLEFT, f, FRAMEPOINT_BOTTOMLEFT, 0.0, -0.005)
+        call BlzFrameSetSize(g, 0.05 * BlzFrameGetAlpha(g) / 255.0, 0.005 * BlzFrameGetValue(BlzGetFrameByName("CodeSlider", 0)))
+        call BlzFrameSetTexture(g, "ReplaceableTextures\\CommandButtons\\BTNKnight.blp", 0, true)
+        set g = BlzCreateFrameByType("TEXT", "CodeTextAsked", BlzFrameGetParent(f), "", 0)
+        call BlzFrameSetPoint(g, FRAMEPOINT_TOPLEFT, f, FRAMEPOINT_BOTTOMLEFT, 0.0, -0.045)
+        call BlzFrameSetText(g, BlzFrameGetName(f))
+        call BlzFrameSetText(g, BlzFrameGetText(g) + "!")
+        set f = null
+        set g = null
+    endfunction
+
     private function MakeAreas takes nothing returns nothing
         call Area("CodeAreaEarly", 0, 0.62, 0.55, 8)
         call BlzFrameSetValue(BlzGetFrameByName("CodeAreaEarly", 0), 1.0)
@@ -436,6 +459,7 @@ library CodeFramesTests initializer Init
         call Icons.make()
         call MakeLevels()
         call MakeAreas()
+        call MakeByOthers()
         call TimerStart(CreateTimer(), 2.0, false, function ScrollLate)
         call TimerStart(CreateTimer(), 3.0, false, function AddLine)
         call TimerStart(CreateTimer(), 4.0, false, function Save)
