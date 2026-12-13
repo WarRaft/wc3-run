@@ -1,0 +1,45 @@
+#!/bin/sh
+# The models an FDF names (tests/maps/fdf-models): the map makes its
+# frames, the window is a picture at two times and a frame's draws are
+# logged, their matrices and lights; the inspector's tree (the frames'
+# rectangles) is written too. What wc3-rs's Frames view is checked by.
+#   tests/maps/fdf-models.sh <the game's folder> <out folder>
+game=$1
+out=$2
+here=$(cd "$(dirname "$0")/../.." && pwd)
+mkdir -p "$game/Maps/Test" "$out"
+cp "$here/tests/maps/fdf-models/build/map.w3x" "$game/Maps/Test/fdf-models.w3x"
+exec python3 -I - "$game" "$out" "$here/target/release/wc3-run" <<'PY'
+import json, os, socket, subprocess, sys, time
+game, out, run = sys.argv[1:]
+for f in ("1.bmp", "2.bmp", "3.bmp", "tree.json"):
+    if os.path.exists(f"{out}/{f}"): os.remove(f"{out}/{f}")
+listen = socket.create_server(("127.0.0.1", 0))
+script = f"20000ms:shot {out}/1.bmp;20500ms:dump;23000ms:shot {out}/2.bmp;26000ms:shot {out}/3.bmp"
+env = dict(os.environ, WC3RUN_INSPECT=str(listen.getsockname()[1]), WC3RUN_ACTIVE="1", WC3RUN_SCRIPT=script)
+p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", "Maps\\Test\\fdf-models.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
+tree, end, last = None, time.time() + 90, None
+try:
+    listen.settimeout(60)
+    s, _ = listen.accept()
+    s.settimeout(1)
+    rest = b""
+    while time.time() < end and p.poll() is None and (last is None or time.time() < last + 2):
+        try:
+            got = s.recv(1 << 20)
+        except socket.timeout:
+            got = None
+        if got == b"": break
+        rest += got or b""
+        *lines, rest = rest.split(b"\n")
+        for line in lines:
+            v = json.loads(line)
+            if v.get("event") == "tree": tree = v["frames"]
+        if last is None and os.path.exists(f"{out}/3.bmp"): last = time.time()
+finally:
+    p.terminate()
+ours = [f for f in tree or [] if (f.get("name") or "").startswith("Models")]
+json.dump(ours, open(f"{out}/tree.json", "w"), indent=1)
+print(len(ours), "frames,", "the pictures taken" if last else "no pictures")
+sys.exit(last is None)
+PY

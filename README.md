@@ -2088,7 +2088,12 @@ fdf-rs's `types.txt`). **The game's layout of its own frames**
 frame its FDF files define (`src/names.j`, made by `gen.py`; `skip.txt`:
 QuestDialog, whose class the game crashes making twice), each in a context
 of its own, and the inspector's tree is written: fdf-rs's `layout.rs` is
-checked against it.
+checked against it. **The models an FDF names**
+(`tests/maps/fdf-models.sh <game> <out folder>`, its map built first: `wc3
+build --project tests/maps/fdf-models`): a frame for each way to say one
+(scale, camera, viewport, status bars, `ControlArt` ...), the frames' tree,
+three pictures and a dump of the drawing: what wc3-rs's Frames view is
+checked against (UI's README, "Models in an FDF").
 
 **The game reads its tables with ours** (`src/game/tables.rs`,
 `Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's): the

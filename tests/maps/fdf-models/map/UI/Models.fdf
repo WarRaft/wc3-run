@@ -1,0 +1,153 @@
+// Every way an FDF names a model (tests/maps/fdf-models.sh).
+Frame "FRAME" "ModelsScreen" {
+    SetAllPoints,
+    Frame "SPRITE" "ModelsPlain" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.1, 0.5,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "SPRITE" "ModelsScaled" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.2, 0.5,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+        SpriteScale 2.0 1.5 0.5,
+    }
+    Frame "SPRITE" "ModelsSized" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.3, 0.5,
+        Width 0.1,
+        Height 0.03,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "SPRITE" "ModelsCamera" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.45, 0.48,
+        Width 0.1,
+        Height 0.1,
+        LayerStyle "SETSVIEWPORT",
+        SpriteCamera 0,
+        BackgroundArt "Units\Human\Footman\Footman_portrait.mdl",
+    }
+    Frame "SPRITE" "ModelsCameraWide" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.57, 0.48,
+        Width 0.2,
+        Height 0.1,
+        LayerStyle "SETSVIEWPORT",
+        SpriteCamera 0,
+        BackgroundArt "Units\Human\Footman\Footman_portrait.mdl",
+    }
+    Frame "SPRITE" "ModelsNoCamera" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.65, 0.3,
+        Width 0.1,
+        Height 0.1,
+        SpriteCamera 5,
+        SpriteScale 0.001 0.001 0.001,
+        BackgroundArt "Units\Human\Footman\Footman.mdl",
+    }
+    Frame "SPRITE" "ModelsCameraScaled" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.45, 0.36,
+        Width 0.1,
+        Height 0.1,
+        LayerStyle "SETSVIEWPORT",
+        SpriteCamera 0,
+        SpriteScale 0.5 0.5 0.5,
+        BackgroundArt "Units\Human\Footman\Footman_portrait.mdl",
+    }
+    Frame "MODEL" "ModelsStill" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.1, 0.42,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "MODEL" "ModelsStillUnit" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.3, 0.42,
+        Width 0.1,
+        Height 0.1,
+        BackgroundArt "UI\Glues\ScoreScreen\ScoreScreen-TopBar\ScoreScreen-TopBar.mdl",
+    }
+    Frame "STATUSBAR" "ModelsBar" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.1, 0.36,
+        StatusBarSprite "UI\Feedback\ProgressBar\TimerBar.mdl",
+        Values 0.0 100.0,
+    }
+    Frame "STATUSBAR" "ModelsBarArt" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.1, 0.32,
+        Width 0.1,
+        Height 0.02,
+        BackgroundArt "UI\Feedback\ProgressBar\TimerBar.mdl",
+        Values 0.0 100.0,
+    }
+    Frame "BUTTON" "ModelsArt" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.1, 0.26,
+        Width 0.05,
+        Height 0.03,
+        ControlArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "BUTTON" "ModelsBackground" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.2, 0.26,
+        Width 0.05,
+        Height 0.03,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "SPRITE" "ModelsFaded" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.3, 0.36,
+        Alpha 128,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "SPRITE" "ModelsOnce" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.4, 0.26,
+        BackgroundArt "Units\Human\Footman\Footman.mdl",
+        SpriteScale 0.0005 0.0005 0.0005,
+        LayerStyle "NOSHADING",
+    }
+    Frame "SPRITE" "ModelsEffect" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.55, 0.26,
+        BackgroundArt "Abilities\Spells\Human\HolyBolt\HolyBoltSpecialArt.mdl",
+        SpriteScale 0.0005 0.0005 0.0005,
+    }
+    Frame "FRAME" "ModelsWindow" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.02, 0.48,
+        Width 0.06,
+        Height 0.08,
+        LayerStyle "SETSVIEWPORT",
+        Frame "SPRITE" "ModelsInWindow" {
+            SetPoint BOTTOMLEFT, "ModelsWindow", BOTTOMLEFT, 0.03, 0.04,
+            Width 0.05,
+            Height 0.05,
+            SpriteCamera 0,
+            BackgroundArt "Units\Human\Footman\Footman_portrait.mdl",
+        }
+    }
+    Frame "SPRITE" "ModelsCut" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.02, 0.42,
+        Width 0.02,
+        Height 0.02,
+        LayerStyle "SETSVIEWPORT",
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+    Frame "MODEL" "ModelsStillBar" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.1, 0.29,
+        BackgroundArt "UI\Feedback\ProgressBar\TimerBar.mdl",
+    }
+    Frame "STATUSBAR" "ModelsBarValues" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.3, 0.32,
+        StatusBarSprite "UI\Feedback\ProgressBar\TimerBar.mdl",
+        Values 20.0 60.0,
+    }
+    Frame "STATUSBAR" "ModelsBarPast" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.3, 0.29,
+        StatusBarSprite "UI\Feedback\ProgressBar\TimerBar.mdl",
+        Values 0.0 10.0,
+    }
+    Frame "SPRITE" "ModelsUnit" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.72, 0.2,
+        BackgroundArt "Units\Human\Peasant\Peasant.mdl",
+        SpriteScale 0.0006 0.0006 0.0006,
+    }
+    Frame "SPRITE" "ModelsByPoints" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.5, 0.17,
+        SetPoint TOPRIGHT, "ModelsScreen", BOTTOMLEFT, 0.56, 0.25,
+        SpriteCamera 0,
+        LayerStyle "SETSVIEWPORT",
+        BackgroundArt "Units\Human\Footman\Footman_portrait.mdl",
+    }
+    Frame "SPRITE" "ModelsWide" {
+        SetPoint BOTTOMLEFT, "ModelsScreen", BOTTOMLEFT, 0.6, 0.2,
+        SetPoint BOTTOMRIGHT, "ModelsScreen", BOTTOMLEFT, 0.7, 0.2,
+        BackgroundArt "UI\Buttons\HeroLevel\HeroLevel.mdl",
+    }
+}
