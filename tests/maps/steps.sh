@@ -3,8 +3,10 @@
 # which it's at by its frame CodeStep's text: <out>/<step>.json, a second
 # and a half after it says so, with <out>/<step>.bmp. What wc3-rs's
 # Console is checked by.
-#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources
+#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities
 # code-group: several units selected; code-resources: gold, lumber, food;
+# code-orders: orders, by the code and by hand; code-abilities: what each
+# ability is ordered with (all.json, for abilities.py);
 # code-panel: units changed by the code, as the console shows them;
 # code-dialog: dialogs (each let go by its button's key, pressed here), in
 # a window small enough for the game to draw their texts at their size (no
@@ -21,16 +23,25 @@ import glob, json, os, socket, subprocess, sys, time
 game, out, run, name = sys.argv[1:]
 for f in glob.glob(f"{out}/*.json") + glob.glob(f"{out}/*.bmp"): os.remove(f)
 listen = socket.create_server(("127.0.0.1", 0))
-script = "".join(f"{t}ms:shot {out}/at-{t}.bmp;{t + 300}ms:key 59;" for t in range(9000, 96000, 3000)) if name == "code-dialog" else "".join(f"{t}ms:shot {out}/at-{t}.bmp;" for t in range(8000, 65000, 3000))
+script = "" if name == "code-orders" else "".join(f"{t}ms:shot {out}/at-{t}.bmp;{t + 300}ms:key 59;" for t in range(9000, 96000, 3000)) if name == "code-dialog" else "".join(f"{t}ms:shot {out}/at-{t}.bmp;" for t in range(8000, 65000, 3000))
 if name == "code-group":
     # The sorceress' button in the panel twice, Tab twice, the last footman's twice.
     for at, do in ((66600, "move 1280 1872"), (66800, "click 1280 1872"), (70600, "click 1280 1872"), (74600, "key 9"), (78600, "key 9"), (82000, "move 1503 1872"), (82200, "click 1503 1872"), (83500, "click 1503 1872")):
         script += f"{at}ms:{do};"
     script += "".join(f"{t}ms:shot {out}/at-{t}.bmp;" for t in (66400, 68000, 72000, 76000, 80000, 83000, 84000, *range(88000, 122000, 1000)))
+if name == "code-orders":
+    # Hold, stop, move, attack, patrol, a right click, defend and not, two
+    # right clicks, Slow cast by itself, Slow let go, a peasant, its rally, let go.
+    ground = "click 1440 1080"
+    by = [["key 48"], ["key 53"], ["key 4D", ground], ["key 41", "click 1240 1080"], ["key 50", ground], ["rclick 1240 1000"], ["key 44"], ["key 44"], ["rclick 1440 1080", "rclick 1240 1080"],
+          ["rclick 2293 2066"], ["click 2293 2066", "key 1B"], ["key 50"], ["key 59", ground], ["key 1B"]]
+    for i, does in enumerate(by):
+        for k, do in enumerate(does):
+            script += f"{221500 + 4050 * i + 500 * k}ms:{do};"
 env = dict(os.environ, WC3RUN_INSPECT=str(listen.getsockname()[1]), WC3RUN_ACTIVE="1", WC3RUN_SCRIPT=script)
 p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", f"Maps\\Test\\{name}.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
 began, last = time.time(), []
-tree, step, since, saved, end = [], None, 0, None, time.time() + 140
+tree, step, since, saved, end = [], None, 0, None, time.time() + (200 if name == "code-abilities" else 400)
 try:
     listen.settimeout(60)
     s, _ = listen.accept()
@@ -51,10 +62,11 @@ try:
             now = next((f.get("text") for f in tree if f.get("name") == "CodeStep"), None)
             if now != step:
                 # (Of what's done in a step, the end.)
-                if step and name == "code-group": json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
+                if step and name in ("code-group", "code-orders"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
                 step, since = now, time.time()
                 print(now, round(since - began, 1), "s")
             last = tree
+            if name == "code-abilities": json.dump(tree, open(f"{out}/all.json", "w"))
         # (A tree's sent as it changes.)
         if step and step != "end" and step != saved and time.time() > since + 1.5:
             json.dump(tree, open(f"{out}/{step}.json", "w"), indent=1)
