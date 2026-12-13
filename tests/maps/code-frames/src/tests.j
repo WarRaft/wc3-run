@@ -91,6 +91,11 @@ library CodeFramesTests initializer Init
         call BlzFrameSetSize(f, 0.08, 0.04)
         call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.16, 0.40)
         call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\BTNPeasant.blp", 0, true)
+        // Its edge too.
+        set f = BlzCreateFrameByType("BACKDROP", "CodeScaledEdge", ui, "EscMenuBackdrop", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.55, 0.40)
+        call BlzFrameSetSize(f, 0.3, 0.2)
+        call BlzFrameSetScale(f, 0.5)
         set f = null
         set g = null
         set ui = null

@@ -22,6 +22,9 @@ Frame "FRAME" "CodeCell" {
     Frame "TEXT" "CodeCellName" {
         UseActiveContext,
         SetPoint LEFT, "CodeCell", LEFT, 0.0, 0.0,
+        // (CodeRowName's, with no DecorateFileNames, is no file: the
+        // game's own font, 0.012.)
+        DecorateFileNames,
         FrameFont "MasterFont", 0.011, "",
         Text "cell",
     }
