@@ -2421,7 +2421,7 @@ replacement shadowed. `WC3RUN_FPS=1` also logs draws and batches a frame,
 `WC3RUN_WGSL=1` the shaders.
 
 `WC3RUN_DRAWDUMP=<frame>` logs that frame's draws (their states,
-textures, lights).
+textures, lights, material, matrices).
 
 **The layers view** (`WC3RUN_LAYERS=1`, `win/d3d8/layers.rs`): a second
 window where each frame's interface is taken apart, as a browser's 3D

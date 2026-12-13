@@ -2969,14 +2969,17 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 .filter(|(_, l)| l.on)
                 .map(|(k, l)| {
                     format!(
-                        "{k}:t{} dir({:.2},{:.2},{:.2}) d({:.2},{:.2},{:.2})",
+                        "{k}:t{} dir({:.2},{:.2},{:.2}) d({:.2},{:.2},{:.2}) a({:.2},{:.2},{:.2})",
                         l.raw[0],
                         f32::from_bits(l.raw[16]),
                         f32::from_bits(l.raw[17]),
                         f32::from_bits(l.raw[18]),
                         f32::from_bits(l.raw[1]),
                         f32::from_bits(l.raw[2]),
-                        f32::from_bits(l.raw[3])
+                        f32::from_bits(l.raw[3]),
+                        f32::from_bits(l.raw[9]),
+                        f32::from_bits(l.raw[10]),
+                        f32::from_bits(l.raw[11])
                     )
                 })
                 .collect();
@@ -2989,7 +2992,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 .collect();
             let wid = d.world == [1.0, 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
             log::info!(
-                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?} from {}",
+                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?} amb{:#x} mat{:?} view{:?} proj{:?} world{:?} from {}",
                 d.fvf,
                 s.key.stride,
                 rs(137),
@@ -3010,6 +3013,12 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 d.world[13],
                 d.world[14],
                 &d.tss[0][1..5],
+                rs(139),
+                // Diffuse, ambient, specular, emissive, the power.
+                d.material.iter().map(|v| f32::from_bits(*v)).collect::<Vec<_>>(),
+                d.view,
+                d.proj,
+                d.world,
                 SITE.lock().unwrap()
             );
         });
