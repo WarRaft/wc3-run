@@ -3,13 +3,15 @@
 # which it's at by its frame CodeStep's text: <out>/<step>.json, a second
 # and a half after it says so, with <out>/<step>.bmp. What wc3-rs's
 # Console is checked by.
-#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities|code-spells|code-places|code-regions
+#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities|code-spells|code-places|code-regions|code-items|code-item-abilities
 # code-group: several units selected; code-resources: gold, lumber, food;
 # code-orders: orders, by the code and by hand; code-abilities: what each
 # ability is ordered with (all.json, for abilities.py);
 # code-spells: what's told of spells;
 # code-places: locations, rects, regions;
 # code-regions: units entering and leaving them, in range;
+# code-items: items taken, dropped, used;
+# code-item-abilities: what each is used with (items.py);
 # code-panel: units changed by the code, as the console shows them;
 # code-dialog: dialogs (each let go by its button's key, pressed here), in
 # a window small enough for the game to draw their texts at their size (no
@@ -32,6 +34,13 @@ if name == "code-group":
     for at, do in ((66600, "move 1280 1872"), (66800, "click 1280 1872"), (70600, "click 1280 1872"), (74600, "key 9"), (78600, "key 9"), (82000, "move 1503 1872"), (82200, "click 1503 1872"), (83500, "click 1503 1872")):
         script += f"{at}ms:{do};"
     script += "".join(f"{t}ms:shot {out}/at-{t}.bmp;" for t in (66400, 68000, 72000, 76000, 80000, 83000, 84000, *range(88000, 122000, 1000)))
+if name == "code-items":
+    # A potion; wards, put; a shield, let go, then on one; an item moved, dropped.
+    slot = [f"{1915 + 144 * (i % 2)} {1813 + 137 * (i // 2)}" for i in range(6)]
+    by = [[f"click {slot[0]}"], [f"click {slot[1]}", "click 1280 1000"], [f"click {slot[2]}", "key 1B"], [f"click {slot[2]}", "click 80 165"], [f"rclick {slot[3]}", f"click {slot[4]}"], [f"rclick {slot[4]}", "move 1500 1440", "move 1510 1440", "click 1510 1440", "move 1300 1400", "click 1300 1400"]]
+    for i, does in enumerate(by):
+        for k, do in enumerate(does): script += f"{87600 + 1800 * i + 500 * k}ms:{do};"
+    script += "".join(f"{t}ms:shot {out}/at-{t}.bmp;" for t in range(87300, 106000, 600))
 if name == "code-orders":
     # Hold, stop, move, attack, patrol, a right click, defend and not, two
     # right clicks, Slow cast by itself, Slow let go, a peasant, its rally, let go.
@@ -44,7 +53,7 @@ if name == "code-orders":
 env = dict(os.environ, WC3RUN_INSPECT=str(listen.getsockname()[1]), WC3RUN_ACTIVE="1", WC3RUN_SCRIPT=script)
 p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", f"Maps\\Test\\{name}.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
 began, last = time.time(), []
-tree, step, since, saved, end = [], None, 0, None, time.time() + (900 if name == "code-abilities" else 400)
+tree, step, since, saved, end = [], None, 0, None, time.time() + (900 if name in ("code-abilities", "code-item-abilities") else 400)
 try:
     listen.settimeout(60)
     s, _ = listen.accept()
@@ -65,11 +74,11 @@ try:
             now = next((f.get("text") for f in tree if f.get("name") == "CodeStep"), None)
             if now != step:
                 # (Of what's done in a step, the end.)
-                if step and name in ("code-group", "code-orders", "code-spells", "code-places", "code-regions"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
+                if step and name in ("code-group", "code-orders", "code-spells", "code-places", "code-regions", "code-items"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
                 step, since = now, time.time()
                 print(now, round(since - began, 1), "s")
             last = tree
-            if name == "code-abilities": json.dump(tree, open(f"{out}/all.json", "w"))
+            if name in ("code-abilities", "code-item-abilities"): json.dump(tree, open(f"{out}/all.json", "w"))
         # (A tree's sent as it changes.)
         if step and step != "end" and step != saved and time.time() > since + 1.5:
             json.dump(tree, open(f"{out}/{step}.json", "w"), indent=1)
