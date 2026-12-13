@@ -199,6 +199,12 @@ library CodeFramesTests initializer Init
         // Nothing said of its values.
         set f = BlzCreateFrameByType("SLIDER", "CodeSliderRest", ui, "EscMenuSliderTemplate", 0)
         call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.28, 0.32)
+        // By steps.
+        set f = BlzCreateFrameByType("SLIDER", "CodeSliderSteps", ui, "EscMenuSliderTemplate", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.28, 0.304)
+        call BlzFrameSetMinMaxValue(f, 0.0, 10.0)
+        call BlzFrameSetStepSize(f, 4.0)
+        call BlzFrameSetValue(f, 4.0)
         // Upright.
         set f = BlzCreateFrameByType("SCROLLBAR", "CodeScroll", ui, "EscMenuScrollBarTemplate", 0)
         call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.44, 0.34)
