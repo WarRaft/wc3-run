@@ -5,7 +5,8 @@
 # rectangles) is written too. What wc3-rs's Frames view is checked by.
 #   tests/maps/fdf-models.sh <the game's folder> <out folder> [map]
 # map: fdf-models, or code-frames (frames made by code alone, their
-# lights: FrameSetLight), its frames named Code*.
+# lights: FrameSetLight), its frames named Code*, saved at 4 s: that save
+# instead by LOAD='Save\Profile1\CustomSaves\code-frames\wc3run-code-frames.w3z'.
 game=$1
 out=$2
 map=${3:-fdf-models}
@@ -20,7 +21,7 @@ for f in ("1.bmp", "2.bmp", "3.bmp", "tree.json"):
 listen = socket.create_server(("127.0.0.1", 0))
 script = f"20000ms:shot {out}/1.bmp;20500ms:dump;23000ms:shot {out}/2.bmp;26000ms:shot {out}/3.bmp"
 env = dict(os.environ, WC3RUN_INSPECT=str(listen.getsockname()[1]), WC3RUN_ACTIVE="1", WC3RUN_SCRIPT=script)
-p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", f"Maps\\Test\\{name}.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
+p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", os.environ.get('LOAD') or f"Maps\\Test\\{name}.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
 tree, end, last = None, time.time() + 90, None
 try:
     listen.settimeout(60)

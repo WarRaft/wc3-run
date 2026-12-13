@@ -179,6 +179,68 @@ library CodeFramesTests initializer Init
         set ui = null
     endfunction
 
+    // What's over what (levels), a slider's thumb, a text area's lines.
+    private function Square takes string name, string file, real x, real y returns framehandle
+        local framehandle f = BlzCreateFrameByType("BACKDROP", name, BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0), "", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, x, y)
+        call BlzFrameSetSize(f, 0.03, 0.03)
+        call BlzFrameSetTexture(f, "ReplaceableTextures\\CommandButtons\\" + file, 0, true)
+        return f
+    endfunction
+
+    private function MakeMore takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f = BlzCreateFrameByType("SLIDER", "CodeSlider", ui, "EscMenuSliderTemplate", 0)
+        local framehandle g
+        local integer i = 0
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.28, 0.34)
+        call BlzFrameSetMinMaxValue(f, 0.0, 10.0)
+        call BlzFrameSetValue(f, 7.0)
+        // Nothing said of its values.
+        set f = BlzCreateFrameByType("SLIDER", "CodeSliderRest", ui, "EscMenuSliderTemplate", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.28, 0.32)
+        // Upright.
+        set f = BlzCreateFrameByType("SCROLLBAR", "CodeScroll", ui, "EscMenuScrollBarTemplate", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.44, 0.34)
+        call BlzFrameSetSize(f, 0.012, 0.08)
+        call BlzFrameSetMinMaxValue(f, 0.0, 10.0)
+        call BlzFrameSetValue(f, 3.0)
+        // The first made over the next: a higher level.
+        set f = Square("CodeOver", "BTNFootman.blp", 0.28, 0.29)
+        call Square("CodeUnder", "BTNPeasant.blp", 0.295, 0.28)
+        call BlzFrameSetLevel(f, 2)
+        // One level for both: the last set.
+        set f = Square("CodeLevelFirst", "BTNFootman.blp", 0.34, 0.29)
+        set g = Square("CodeLevelLast", "BTNPeasant.blp", 0.355, 0.28)
+        call BlzFrameSetLevel(g, 3)
+        call BlzFrameSetLevel(f, 3)
+        // Under those with none.
+        call Square("CodeNone", "BTNFootman.blp", 0.40, 0.29)
+        set f = Square("CodeLow", "BTNPeasant.blp", 0.415, 0.28)
+        call BlzFrameSetLevel(f, -1)
+        // All its lines shown; more than it holds; one too long.
+        set f = BlzCreateFrameByType("TEXTAREA", "CodeArea", ui, "EscMenuTextAreaTemplate", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.46, 0.35)
+        call BlzFrameSetSize(f, 0.14, 0.08)
+        call BlzFrameAddText(f, "First")
+        call BlzFrameAddText(f, "|cff00ff00The second|r, longer than the area is wide")
+        set f = BlzCreateFrameByType("TEXTAREA", "CodeAreaFull", ui, "EscMenuTextAreaTemplate", 0)
+        call BlzFrameSetAbsPoint(f, FRAMEPOINT_TOPLEFT, 0.62, 0.29)
+        call BlzFrameSetSize(f, 0.14, 0.08)
+        loop
+            exitwhen i == 9
+            set i = i + 1
+            call BlzFrameAddText(f, "Line " + I2S(i))
+        endloop
+        set f = null
+        set g = null
+        set ui = null
+    endfunction
+
+    private function Save takes nothing returns nothing
+        call SaveGame("wc3run-code-frames.w3z")
+    endfunction
+
     // The game's own portrait: blue, then the game's light again.
     private function Blue takes nothing returns nothing
         call FrameSetLight(BlzGetOriginFrame(ORIGIN_FRAME_PORTRAIT, 0), -1.0, 0.8, -1.0, 0xFF0000FF, 0xFF202020)
@@ -197,6 +259,8 @@ library CodeFramesTests initializer Init
         call MakePanel()
         call MakeScaled()
         call MakeControls()
+        call MakeMore()
+        call TimerStart(CreateTimer(), 4.0, false, function Save)
         call TimerStart(CreateTimer(), 1.0, false, function Blue)
         call TimerStart(CreateTimer(), 16.0, false, function NotBlue)
         set u = null

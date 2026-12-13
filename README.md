@@ -1842,7 +1842,8 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   read; the portrait's: 0xFFFFFFFF, 0xFF545454). On the frame and every
   frame in it, the nearest one's: a frame's own over its parent's, over
   the game's too (the portrait's, given back by `FrameClearLight`).
-  Kept in a save as the rest. UjAPI has none: its own code lights every
+  Kept in a save as the rest (checked: code-frames' save loaded, the
+  same picture). UjAPI has none: its own code lights every
   model alike. The game's lights: +0x4eafe0 one made, +0x4c40a0 let go,
   +0x4e8380 a strength (EDX 2 the ambient's, 3 its own), +0x4e82c0 a
   colour (EDX 0 the ambient's, 1 its own: blue, green, red), +0x4e82d0
