@@ -240,7 +240,9 @@ fn fdf(game: &Path, toc: &str, frames: &[String]) -> Result<(), String> {
     for f in frames {
         let n = guest(f.as_bytes());
         let d = hook::call_regs(&mut cpu, at(0x5c_7920), hook::Regs32 { ecx: at(0xac_d264), ..Default::default() }, &[n]);
-        println!("frame\t{f}\t{}", if d == 0 { "-".to_string() } else { format!("{d:#x}") });
+        // Its type's number (+0x2c) and the types whose statements it
+        // takes, a bit each (+0x48).
+        println!("frame\t{f}\t{}", if d == 0 { "-".to_string() } else { unsafe { format!("{d:#x}\ttype {}\ttakes {:#x}", mem::read_u32(d + 0x2c), mem::read_u32(d + 0x48)) } });
     }
     Ok(())
 }

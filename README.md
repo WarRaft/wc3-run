@@ -2080,7 +2080,14 @@ from its tokenizer's tokens (+0x5f0b1f) and the top-level words its
 dispatcher is given (+0x5d44e5, after wc3-run's switch's jump), each
 file between `// file` and `// end of file` (+0x5d4527, +0x5d4631), each
 frame's block from its parser (+0x5f0490) to its exits, the log in
-place: fdf-rs reads the game's 76 files the same.
+place: fdf-rs reads the game's 76 files the same. A frame named is said
+with its type's number and the types whose statements it takes (+0x48,
+fdf-rs's `types.txt`). **The game's layout of its own frames**
+(`tests/maps/fdf-layout.sh <game> <out.json>`): a map makes every in-game
+frame its FDF files define (`src/names.j`, made by `gen.py`; `skip.txt`:
+QuestDialog, whose class the game crashes making twice), each in a context
+of its own, and the inspector's tree is written: fdf-rs's `layout.rs` is
+checked against it.
 
 **The game reads its tables with ours** (`src/game/tables.rs`,
 `Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's): the
