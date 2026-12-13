@@ -10,11 +10,15 @@
 # BlzFrameClick and values), or code-timers (their timers), or
 # code-hashtables (what their hashtables keep), or code-waits (what
 # their triggers' waits do), or code-player (its keys, chat and dialog's
-# button pressed here: what their triggers are told), its frames named Code*, saved at 4 s: that save
+# button pressed here: what their triggers are told), or code-units
+# (what it asks of the map's units, three of them clicked here), its frames named Code*, saved at 4 s: that save
 # instead by LOAD='Save\Profile1\CustomSaves\code-frames\wc3run-code-frames.w3z'.
 game=$1
 out=$2
 map=${3:-fdf-models}
+if [ "$map" = code-units ] && [ -z "$ALSO" ]; then
+	export ALSO="9000ms:move 1440 1330;9200ms:click 1440 1330;9800ms:move 1880 1300;10000ms:click 1880 1300;10600ms:click 1880 1300;11200ms:move 960 1290;11400ms:click 960 1290;"
+fi
 if [ "$map" = code-player ] && [ -z "$ALSO" ]; then
 	ALSO="7500ms:key 25;7800ms:key 26;8100ms:key 1B;8500ms:key 1B;8800ms:key 1B;"
 	t=9000
