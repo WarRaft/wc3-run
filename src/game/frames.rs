@@ -168,6 +168,26 @@ fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
     (p != 0).then_some((p, complex))
 }
 
+/// Every origin frame there is now: its kind, index, whether it's a
+/// CFrame (one found by more than one kind: the first, as [`canon`]).
+pub(super) fn origins() -> std::collections::HashMap<u32, (u32, u32, bool)> {
+    let mut out = std::collections::HashMap::new();
+    for &k in ORIGIN_KINDS {
+        for i in 0..16 {
+            if let Some((f, complex)) = origin(k, i) {
+                out.entry(f).or_insert((k, i, complex));
+            }
+        }
+    }
+    out
+}
+
+/// A kind's constant, as jvm.j has it: `ORIGIN_FRAME_COMMAND_BUTTON`.
+pub(super) fn origin_name(kind: u32) -> Option<&'static str> {
+    let made = format!("= ConvertOriginFrameType({kind})");
+    super::jvm::JVM_J.lines().find(|l| l.trim_end().ends_with(&made))?.split_whitespace().nth(2)
+}
+
 fn text(cpu: &mut dyn Cpu, id: u32) -> String {
     let p = cpu.call(STRING_TEXT, &[id]);
     if p == 0 { String::new() } else { unsafe { mem::read_text(p) } }

@@ -79,6 +79,8 @@ pub struct Node {
     pub parent: u32,
     pub name: Option<String>,
     pub context: u32,
+    /// How `BlzGetOriginFrame` finds it, if it does: the kind, the index.
+    pub origin: Option<(u32, u32)>,
     pub class: String,
     pub simple: bool,
     pub visible: bool,
@@ -264,6 +266,12 @@ pub fn tree() -> Vec<Node> {
             simple.entry(f).or_insert(true);
         }
     }
+    // The origin frames: many have no name and aren't drawn now (the
+    // command card's buttons, the items').
+    let origins = super::frames::origins();
+    for (&f, &(_, _, complex)) in &origins {
+        simple.entry(f).or_insert(!complex);
+    }
     // Not a frame (gone, or not made yet): no class.
     simple.retain(|&f, _| !class(f).is_empty());
     // Up to the tops.
@@ -289,6 +297,16 @@ pub fn tree() -> Vec<Node> {
         }
         kids.insert(f, c);
     }
+    // A simple frame's down from each (shown or not).
+    let mut todo: Vec<u32> = simple.iter().filter(|(_, s)| **s).map(|(&f, _)| f).collect();
+    while let Some(f) = todo.pop() {
+        for k in super::frames::children_of(f, false) {
+            if !simple.contains_key(&k) && !class(k).is_empty() {
+                simple.insert(k, true);
+                todo.push(k);
+            }
+        }
+    }
     // A simple frame's children: those whose parent it is.
     let mut all: Vec<u32> = simple.keys().copied().collect();
     all.sort();
@@ -310,6 +328,7 @@ pub fn tree() -> Vec<Node> {
             parent: if simple.get(&p) == Some(&s) { p } else { 0 },
             name: n.map(|n| n.name.clone()),
             context: n.map_or(0, |n| n.context),
+            origin: origins.get(&f).map(|&(k, i, _)| (k, i)),
             class: class(f),
             simple: s,
             visible: if s { rd(f + 0x94) != 0 } else { rd(f + 0xB0) & 1 == 0 },
@@ -347,7 +366,7 @@ pub fn tree() -> Vec<Node> {
                 {
                     textures.push(("File", t));
                 }
-                out.push(Node { id: r, parent: f, name: None, context: 0, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), points: Vec::new(), textures, text: None, model: None });
+                out.push(Node { id: r, parent: f, name: None, context: 0, origin: None, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), points: Vec::new(), textures, text: None, model: None });
             }
         }
         if let Some(c) = kids.get(&f) {
@@ -1093,7 +1112,8 @@ pub fn presented() {
                     .collect();
                 let textures: Vec<serde_json::Value> = n.textures.iter().map(|(f, t)| serde_json::json!({"field": f, "file": t})).collect();
                 let size = n.size.map(|v| (v as f64 * 100000.0).round() / 100000.0);
-                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "points": points, "textures": textures, "text": n.text, "model": n.model})
+                let origin = n.origin.map(|(k, i)| serde_json::json!({"kind": super::frames::origin_name(k), "index": i}));
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "origin": origin, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "points": points, "textures": textures, "text": n.text, "model": n.model})
             })
             .collect();
         let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());

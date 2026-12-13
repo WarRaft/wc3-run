@@ -2477,8 +2477,11 @@ up to the top and children (+0x1C) down, each CSimpleTop's frames
 (+0x194, by stratum) and a simple frame's parent (+0x6C); each one's
 class by its RTTI (`CGlueTextButtonWar3`), rectangle (its CLayoutFrame's
 +0x44..+0x50: bottom, left, top, right, in 0.8 × 0.6) and whether it's
-shown. A frame with no name is said as its nearest named ancestor's way
-down. `WC3RUN_INSPECT=<port>` gives it to the editor (VS Code's "WC3
+shown. The origin frames and every simple frame's children (+0x120) are
+in it too, shown or not (the command card's and the items' buttons have
+no names), an origin frame with what `BlzGetOriginFrame` finds it by
+(`origin`: the kind's constant, the index). A frame with no name is said
+as its nearest named ancestor's way down. `WC3RUN_INSPECT=<port>` gives it to the editor (VS Code's "WC3
 Frames", listening on 127.0.0.1 at that port, as `WC3RUN_DEBUG`): the
 tree when it changed (looked at twice a second), a frame clicked in the
 layers view; from the editor, a frame selected, lit in the layers view

@@ -49,3 +49,11 @@ fn jvm_j_is_what_wc3_run_gives() {
         }
     }
 }
+
+#[test]
+fn origin_kinds_by_their_constants() {
+    for &k in crate::game::frames::ORIGIN_KINDS {
+        assert!(crate::game::frames::origin_name(k).is_some_and(|n| n.starts_with("ORIGIN_FRAME_")), "{k}");
+    }
+    assert_eq!(crate::game::frames::origin_name(1), Some("ORIGIN_FRAME_COMMAND_BUTTON"));
+}
