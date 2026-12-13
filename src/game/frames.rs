@@ -67,7 +67,13 @@ const SIMPLE_ROOT: u32 = 0x428;
 #[derive(Clone, PartialEq)]
 enum Ref {
     Origin(u32, u32),
+    /// The game's own, by its name and context.
     Name(String, u32),
+    /// One the script made: its name and context, how many of them it had
+    /// made before (two of a name are two frames, as in Reforged).
+    Made(String, u32, u32),
+    /// One made with it by its definition: its number, the child's name.
+    In(u32, String),
     /// A frame neither an origin frame nor found by its name: its
     /// parent's number, its place among the parent's children.
     Child(u32, u32),
@@ -75,7 +81,8 @@ enum Ref {
 
 /// Frames by number. A number is what the frame is, not when it was
 /// asked for: an origin frame's from its kind and index, a named one's
-/// from its name and context (the next free one on a clash, which two
+/// from its name and context, one's the script made from how many of them it
+/// made before too (the next free one on a clash, which two
 /// names in one map hardly make): asked for in one player's game alone,
 /// it shifts no other's number.
 static FRAMES: std::sync::Mutex<std::collections::BTreeMap<u32, Ref>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
@@ -85,26 +92,29 @@ const NAMED: u32 = 0x1_0000;
 
 fn number(r: Ref) -> u64 {
     let mut f = FRAMES.lock().unwrap();
+    // (Room for one always: else no end to the search below.)
+    if f.len() as u32 >= 0xF_0000 - 1 {
+        log::error!("frames: no numbers left");
+        return 0;
+    }
+    let hash = |bytes: &mut dyn Iterator<Item = u8>| {
+        let mut h: u32 = 0x811C_9DC5;
+        for b in bytes {
+            h = (h ^ b as u32).wrapping_mul(0x0100_0193);
+        }
+        NAMED + h % (0x10_0000 - NAMED)
+    };
     let mut n = match &r {
         // Not kept: its number says which.
         Ref::Origin(k, i) if *k < 64 && *i < 256 => return (1 + k * 256 + i) as u64,
         Ref::Origin(..) => return 0,
-        Ref::Name(name, ctx) => {
-            // FNV-1a of the name, then the context.
-            let mut h: u32 = 0x811C_9DC5;
-            for b in name.bytes().chain(ctx.to_le_bytes()) {
-                h = (h ^ b as u32).wrapping_mul(0x0100_0193);
-            }
-            NAMED + h % (0x10_0000 - NAMED)
-        }
-        Ref::Child(parent, i) => {
-            // Its parent's number and its place (no name has a 0 byte).
-            let mut h: u32 = 0x811C_9DC5;
-            for b in [0u8].into_iter().chain(parent.to_le_bytes()).chain(i.to_le_bytes()) {
-                h = (h ^ b as u32).wrapping_mul(0x0100_0193);
-            }
-            NAMED + h % (0x10_0000 - NAMED)
-        }
+        // FNV-1a of the name, then the context.
+        Ref::Name(name, ctx) => hash(&mut name.bytes().chain(ctx.to_le_bytes())),
+        // (No name has a 0 byte.)
+        Ref::Made(name, ctx, k) => hash(&mut name.bytes().chain([0]).chain(ctx.to_le_bytes()).chain(k.to_le_bytes())),
+        Ref::In(made, name) => hash(&mut [0, 0].into_iter().chain(made.to_le_bytes()).chain(name.bytes())),
+        // Its parent's number and its place.
+        Ref::Child(parent, i) => hash(&mut [0].into_iter().chain(parent.to_le_bytes()).chain(i.to_le_bytes())),
     };
     loop {
         match f.get(&n) {
@@ -215,11 +225,66 @@ pub fn no_ui() -> bool {
     rd(GAME_UI) == 0
 }
 
-/// Simple frames' Strings and Textures found by name and context: the UI they were
-/// found on, the region.
-static REGIONS: std::sync::Mutex<std::collections::BTreeMap<(String, u32), (u32, u32)>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+/// What the script made on the GameUI there is: each frame made, by its
+/// number, with those its definition made in it (first itself; 0: gone),
+/// in the order they were made; whose each is.
+#[derive(Default)]
+struct Born {
+    count: u32,
+    made: std::collections::HashMap<u32, (u32, Vec<(u32, bool)>)>,
+    whose: std::collections::HashMap<u32, u32>,
+    /// The game's own whose names the script's took.
+    shadowed: std::collections::HashMap<(String, u32), (u32, bool)>,
+    /// Strings and Textures found: by their frames made (0: the game's),
+    /// their name, the context.
+    regions: std::collections::HashMap<(u32, String, u32), u32>,
+}
 
-fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
+static BORN: std::sync::LazyLock<std::sync::Mutex<Born>> = std::sync::LazyLock::new(Default::default);
+
+/// A frame and all in it, itself first.
+fn with_children(p: u32, complex: bool) -> Vec<(u32, bool)> {
+    let mut all = vec![(p, complex)];
+    let mut at = 0;
+    while at < all.len() {
+        all.extend(children_of(all[at].0, complex).into_iter().map(|c| (c, complex)));
+        at += 1;
+    }
+    all
+}
+
+impl Born {
+    fn add(&mut self, number: u32, p: u32, complex: bool) {
+        let all = with_children(p, complex);
+        self.whose.extend(all.iter().map(|f| (f.0, number)));
+        self.count += 1;
+        self.made.insert(number, (self.count, all));
+        self.regions.clear();
+    }
+
+    /// A frame gone, those in it now with it.
+    fn gone(&mut self, p: u32, complex: bool) {
+        for (f, _) in with_children(p, complex) {
+            if let Some(all) = self.whose.remove(&f).and_then(|n| self.made.get_mut(&n)) {
+                all.1.iter_mut().filter(|x| x.0 == f).for_each(|x| x.0 = 0);
+            }
+            self.shadowed.retain(|_, s| s.0 != f);
+        }
+        self.regions.clear();
+    }
+}
+
+/// How many of a name and context the script has made.
+static TIMES: std::sync::Mutex<std::collections::BTreeMap<(String, u32), u32>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// The number of a frame the script is to make.
+fn next(name: &str, ctx: u32) -> u32 {
+    let k = TIMES.lock().unwrap().get(&(name.to_string(), ctx)).copied().unwrap_or(0);
+    number(Ref::Made(name.into(), ctx, k)) as u32
+}
+
+/// The frame the game's tables of names have now.
+fn tabled(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
     let s = guest_cstr(name);
     let f = hook::call_fast(cpu, FRAME_BY_NAME, s, ctx, &[]);
     let r = if f != 0 {
@@ -229,21 +294,51 @@ fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
         (f != 0).then_some((f, false))
     };
     crate::win::heap::free(s);
-    // A simple frame's String or Texture (not a frame: its FDF name its
-    // own, +0x84), as Reforged finds it: by the frame tree, kept while
-    // the UI is the same; its context its frame's.
-    r.or_else(|| {
-        let ui = rd(GAME_UI);
-        let mut kept = REGIONS.lock().unwrap();
-        if let Some(&(at, f)) = kept.get(&(name.to_string(), ctx))
-            && at == ui
-        {
-            return Some((f, false));
+    r
+}
+
+/// The game's own frame of a name (not the script's that took it), or a
+/// String or Texture of its own simple frames' (not a frame: its FDF name
+/// its own, +0x84), as Reforged finds it: by the frame tree; its context
+/// its frame's.
+fn by_name(cpu: &mut dyn Cpu, name: &str, ctx: u32) -> Option<(u32, bool)> {
+    if let Some(&f) = BORN.lock().unwrap().shadowed.get(&(name.to_string(), ctx)) {
+        return Some(f);
+    }
+    if let Some(f) = tabled(cpu, name, ctx) {
+        return (!BORN.lock().unwrap().whose.contains_key(&f.0)).then_some(f);
+    }
+    region_of(0, name, ctx).map(|f| (f, false))
+}
+
+/// A String or Texture by its name: of what a frame made has (its
+/// number), of the game's own frames (0).
+fn region_of(made: u32, name: &str, ctx: u32) -> Option<u32> {
+    let key = (made, name.to_string(), ctx);
+    if let Some(&f) = BORN.lock().unwrap().regions.get(&key) {
+        return Some(f);
+    }
+    // (One made loses its context as another takes its name.)
+    let all = crate::game::inspector::regions_named(name);
+    let mut born = BORN.lock().unwrap();
+    let f = all.into_iter().find(|&(_, of, c)| born.whose.get(&of).copied().unwrap_or(0) == made && (made != 0 || c == ctx))?.0;
+    born.regions.insert(key, f);
+    Some(f)
+}
+
+/// One made with a frame the script made, by its name.
+fn within(made: u32, name: &str) -> Option<(u32, bool)> {
+    {
+        let born = BORN.lock().unwrap();
+        let all = &born.made.get(&made)?.1;
+        if let Some(&f) = all.iter().skip(1).rfind(|f| f.0 != 0 && name_of(f.0, f.1).0 == name) {
+            return Some(f);
         }
-        let f = crate::game::inspector::region_named(name, ctx)?;
-        kept.insert((name.to_string(), ctx), (ui, f));
-        Some((f, false))
-    })
+        if all.iter().all(|f| f.0 == 0 || f.1) {
+            return None;
+        }
+    }
+    region_of(made, name, 0).map(|f| (f, false))
 }
 
 /// A framehandle's frame now.
@@ -253,6 +348,8 @@ pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
     match r {
         Ref::Origin(k, i) => origin(k, i),
         Ref::Name(n, ctx) => by_name(cpu, &n, ctx),
+        Ref::Made(..) => BORN.lock().unwrap().made.get(&h).map(|m| m.1[0]).filter(|f| f.0 != 0),
+        Ref::In(made, n) => within(made, &n),
         Ref::Child(parent, i) => {
             let (p, complex) = frame(cpu, parent)?;
             places(p, complex).get(i as usize).filter(|&&c| c != 0).map(|&c| (c, complex))
@@ -356,7 +453,15 @@ fn canon(cpu: &mut dyn Cpu, p: u32, complex: bool) -> Option<Ref> {
         }
     }
     let (name, ctx) = name_of(p, complex);
-    if !name.is_empty() && by_name(cpu, &name, ctx).map(|f| f.0) == Some(p) {
+    let whose = BORN.lock().unwrap().whose.get(&p).copied();
+    if let Some(made) = whose {
+        if BORN.lock().unwrap().made.get(&made).is_some_and(|m| m.1[0].0 == p) {
+            return FRAMES.lock().unwrap().get(&made).cloned();
+        }
+        if !name.is_empty() && within(made, &name).map(|f| f.0) == Some(p) {
+            return Some(Ref::In(made, name));
+        }
+    } else if !name.is_empty() && by_name(cpu, &name, ctx).map(|f| f.0) == Some(p) {
         return Some(Ref::Name(name, ctx));
     }
     if region(p) {
@@ -445,8 +550,8 @@ enum Made {
     /// A frame by its definition's name: its owner (a framehandle), its
     /// priority, its context, whether a simple frame; or by a type, its
     /// name given, inheriting a definition ("" none):
-    /// `BlzCreateFrameByType`'s.
-    Frame { name: String, owner: u32, priority: u32, ctx: u32, simple: bool, by_type: Option<(String, String)> },
+    /// `BlzCreateFrameByType`'s; its number.
+    Frame { number: u32, name: String, owner: u32, priority: u32, ctx: u32, simple: bool, by_type: Option<(String, String)> },
     Destroyed(u32),
     /// A frame put under another (`BlzFrameSetParent`): among the others
     /// in their order (a child taken out of a frame destroyed after).
@@ -475,7 +580,7 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
             }
             r
         }
-        Made::Frame { name, owner, priority, ctx, simple, by_type } => {
+        Made::Frame { number, name, owner, priority, ctx, simple, by_type } => {
             // By a type: its definition ours (the game's FDF reader's),
             // the frame renamed after.
             let (def, simple) = match by_type {
@@ -514,6 +619,8 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
                 }
             };
             places(parent, !simple);
+            // (The game's own of that name: its number finds it still.)
+            let own = by_name(cpu, name, *ctx).filter(|f| !region(f.0));
             let s = guest_cstr(&def);
             let f = if simple { hook::call_fast(cpu, CREATE_SIMPLE_FRAME, s, parent, &[*ctx]) } else { hook::call_fast(cpu, CREATE_FRAME, s, parent, &[0, *priority, *ctx]) };
             crate::win::heap::free(s);
@@ -525,6 +632,13 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
                 let n = guest_cstr(name);
                 hook::call_fast(cpu, if simple { SIMPLE_RENAME } else { RENAME }, f, 0, &[n, *ctx]);
                 crate::win::heap::free(n);
+            }
+            {
+                let mut born = BORN.lock().unwrap();
+                if let Some(f) = own {
+                    born.shadowed.insert((name.clone(), *ctx), f);
+                }
+                born.add(*number, f, !simple);
             }
             // Its definition's models, its children's.
             let mut all = if simple { Vec::new() } else { vec![f] };
@@ -547,6 +661,7 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
             // Its deleting destructor (as a frame failed is deleted).
             let d = rd(rd(p) + if complex { 0xD8 } else { 0x08 });
             if d != 0 {
+                BORN.lock().unwrap().gone(p, complex);
                 hook::call_fast(cpu, d, p, 0, &[1]);
             }
             d != 0
@@ -742,6 +857,7 @@ pub fn settle(cpu: &mut dyn Cpu) {
     }
     // What the script made, made again on another UI first.
     if MADE_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) != ui {
+        *BORN.lock().unwrap() = Born::default();
         let made = MADE.lock().unwrap().clone();
         for m in &made {
             make(cpu, m);
@@ -886,6 +1002,17 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, parent);
                 saved::u32(w, i);
             }
+            Ref::Made(name, ctx, k) => {
+                saved::u32(w, 2);
+                saved::bytes(w, name.as_bytes());
+                saved::u32(w, ctx);
+                saved::u32(w, k);
+            }
+            Ref::In(made, name) => {
+                saved::u32(w, 3);
+                saved::u32(w, made);
+                saved::bytes(w, name.as_bytes());
+            }
             Ref::Origin(..) => unreachable!("origin frames aren't in the table"),
         }
     }
@@ -970,8 +1097,9 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, 0);
                 saved::bytes(w, file.as_bytes());
             }
-            Made::Frame { name, owner, priority, ctx, simple, by_type } => {
+            Made::Frame { number, name, owner, priority, ctx, simple, by_type } => {
                 saved::u32(w, 1 + *simple as u32);
+                saved::u32(w, *number);
                 saved::bytes(w, name.as_bytes());
                 for v in [*owner, *priority, *ctx] {
                     saved::u32(w, v);
@@ -1007,6 +1135,8 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
                 Ref::Name(name, r.u32()?)
             }
             1 => Ref::Child(r.u32()?, r.u32()?),
+            2 => Ref::Made(String::from_utf8_lossy(r.bytes()?).into_owned(), r.u32()?, r.u32()?),
+            3 => Ref::In(r.u32()?, String::from_utf8_lossy(r.bytes()?).into_owned()),
             k => return Err(format!("frames: a frame found by a way of number {k}")),
         };
         names.insert(n, f);
@@ -1069,13 +1199,14 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         made.push(match r.u32()? {
             0 => Made::Toc(String::from_utf8_lossy(r.bytes()?).into_owned()),
             k @ (1 | 2) => {
+                let number = r.u32()?;
                 let name = String::from_utf8_lossy(r.bytes()?).into_owned();
                 let (owner, priority, ctx) = (r.u32()?, r.u32()?, r.u32()?);
                 let by_type = match r.u32()? {
                     0 => None,
                     _ => Some((String::from_utf8_lossy(r.bytes()?).into_owned(), String::from_utf8_lossy(r.bytes()?).into_owned())),
                 };
-                Made::Frame { name, owner, priority, ctx, simple: k == 2, by_type }
+                Made::Frame { number, name, owner, priority, ctx, simple: k == 2, by_type }
             }
             3 => Made::Destroyed(r.u32()?),
             4 => Made::Parent(r.u32()?, r.u32()?),
@@ -1085,6 +1216,14 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     crate::game::frame_events::load(r)?;
     *MADE.lock().unwrap() = made;
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
+    let mut times = std::collections::BTreeMap::new();
+    for r in names.values() {
+        if let Ref::Made(name, ctx, k) = r {
+            let n = times.entry((name.clone(), *ctx)).or_insert(0);
+            *n = (k + 1).max(*n);
+        }
+    }
+    *TIMES.lock().unwrap() = times;
     *FRAMES.lock().unwrap() = names;
     LOOKED.store(states.values().flat_map(|s| s.looks.values()).map(|l| l.0).max().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     *STATES.lock().unwrap() = states;
@@ -1100,7 +1239,8 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
 pub fn forget() {
     FRAMES.lock().unwrap().clear();
     STATES.lock().unwrap().clear();
-    REGIONS.lock().unwrap().clear();
+    TIMES.lock().unwrap().clear();
+    *BORN.lock().unwrap() = Born::default();
     MADE.lock().unwrap().clear();
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::holds::clear();
@@ -1127,10 +1267,34 @@ fn get_origin_frame(c: &mut Call) -> u64 {
 fn get_frame_by_name(c: &mut Call) -> u64 {
     let (id, ctx) = (c.arg(0), c.arg(1));
     let name = text(c.cpu, id);
-    if by_name(c.cpu, &name, ctx).is_none() {
-        return 0;
+    settle(c.cpu);
+    if let Some((p, complex)) = tabled(c.cpu, &name, ctx) {
+        // One the script made, or was made with it: its own number.
+        let born = BORN.lock().unwrap().whose.contains_key(&p);
+        return if born { canon(c.cpu, p, complex).map_or(0, number) } else { number(Ref::Name(name, ctx)) };
     }
-    number(Ref::Name(name, ctx))
+    // The script's last one there of the name: the game's table forgets it
+    // as another of the name is destroyed.
+    let last = {
+        let born = BORN.lock().unwrap();
+        let named = |f: &(u32, bool)| f.0 != 0 && name_of(f.0, f.1) == (name.clone(), ctx);
+        born.made.values().filter_map(|(at, all)| Some((*at, *all.iter().rfind(|f| named(f))?))).max_by_key(|m| m.0)
+    };
+    if let Some((_, (p, complex))) = last.filter(|_| !name.is_empty()) {
+        return canon(c.cpu, p, complex).map_or(0, number);
+    }
+    // A String or Texture: the last made's.
+    let found = {
+        let all = crate::game::inspector::regions_named(&name);
+        let of = |n: &u32| matches!(FRAMES.lock().unwrap().get(n), Some(Ref::Made(_, at, _)) if *at == ctx);
+        let born = BORN.lock().unwrap();
+        all.iter().filter_map(|(_, f, _)| born.whose.get(f)).filter(|n| of(n)).max_by_key(|n| born.made.get(n).map(|m| m.0)).copied()
+    };
+    match found {
+        Some(made) => number(Ref::In(made, name)),
+        None if by_name(c.cpu, &name, ctx).is_some() => number(Ref::Name(name, ctx)),
+        None => 0,
+    }
 }
 
 fn set_point(c: &mut Call) -> u64 {
@@ -1641,16 +1805,22 @@ fn load_toc(c: &mut Call) -> u64 {
     made(c.cpu, Made::Toc(file)) as u64
 }
 
-/// A frame made: its number its name's and context's (as
-/// `BlzGetFrameByName` finds it, a child of its definition's too).
+/// A frame made: a number of its own (`BlzGetFrameByName` gives the last
+/// made of a name, the same number).
+fn born(c: &mut Call, name: String, ctx: u32, m: impl FnOnce(u32, String) -> Made) -> u64 {
+    let n = next(&name, ctx);
+    if n == 0 || !made(c.cpu, m(n, name.clone())) {
+        return 0;
+    }
+    *TIMES.lock().unwrap().entry((name, ctx)).or_insert(0) += 1;
+    n as u64
+}
+
 fn create(c: &mut Call, simple: bool) -> u64 {
     let id = c.arg(0);
     let name = text(c.cpu, id);
     let (owner, priority, ctx) = if simple { (c.arg(1), 0, c.arg(2)) } else { (c.arg(1), c.arg(2), c.arg(3)) };
-    if !made(c.cpu, Made::Frame { name: name.clone(), owner, priority, ctx, simple, by_type: None }) {
-        return 0;
-    }
-    number(Ref::Name(name, ctx))
+    born(c, name, ctx, |number, name| Made::Frame { number, name, owner, priority, ctx, simple, by_type: None })
 }
 
 fn create_frame(c: &mut Call) -> u64 {
@@ -1667,10 +1837,7 @@ fn create_simple_frame(c: &mut Call) -> u64 {
 fn create_frame_by_type(c: &mut Call) -> u64 {
     let [kind, name, owner, inherits, ctx, ..] = c.args();
     let (kind, name, inherits) = (text(c.cpu, kind), text(c.cpu, name), text(c.cpu, inherits));
-    if !made(c.cpu, Made::Frame { name: name.clone(), owner, priority: 0, ctx, simple: false, by_type: Some((kind, inherits)) }) {
-        return 0;
-    }
-    number(Ref::Name(name, ctx))
+    born(c, name, ctx, |number, name| Made::Frame { number, name, owner, priority: 0, ctx, simple: false, by_type: Some((kind, inherits)) })
 }
 
 fn destroy_frame(c: &mut Call) -> u64 {

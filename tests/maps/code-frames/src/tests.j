@@ -610,11 +610,57 @@ library CodeFramesTests initializer Init
         set f = Child("FRAME", "CodeTwice", ui)
         call Child("FRAME", "CodeTwiceIn", f)
         set g = Child("FRAME", "CodeTwice", ui)
-        call Told("CodeToldTwice", Children(BlzGetFrameByName("CodeTwice", 9)))
+        call Told("CodeToldTwice", Children(BlzGetFrameByName("CodeTwice", 9)) + " / " + Children(f))
         call Told("CodeToldControl", B2S(BlzCreateFrameByType("CONTROL", "CodeControl", ui, "", 9) == null))
         set f = null
         set g = null
         set h = null
+        set ui = null
+    endfunction
+
+    // Frames of one name and context are each their own; the name finds the
+    // last made.
+    private function AskTwice takes nothing returns nothing
+        local framehandle ui = BlzGetOriginFrame(ORIGIN_FRAME_GAME_UI, 0)
+        local framehandle f = BlzCreateFrameByType("TEXT", "", ui, "", 0)
+        local framehandle g = BlzCreateFrameByType("TEXT", "", ui, "", 0)
+        local framehandle h
+        local framehandle i
+        call BlzFrameSetText(f, "one")
+        call BlzFrameSetText(g, "two")
+        call BlzFrameSetVisible(f, false)
+        call Told("CodeToldNameless", BlzFrameGetText(f) + " " + BlzFrameGetText(g) + " " + B2S(f == g) + " " + B2S(BlzFrameIsVisible(g)) + " " + B2S(BlzGetFrameByName("", 0) == null))
+        call BlzFrameSetVisible(g, false)
+        set f = BlzCreateFrame("CodeRow", ui, 0, 11)
+        set h = BlzGetFrameByName("CodeRowName", 11)
+        call BlzFrameSetText(h, "first")
+        call Told("CodeToldSame", B2S(f == BlzGetFrameByName("CodeRow", 11)) + " " + B2S(h == BlzFrameGetChild(f, 0)) + " " + B2S(BlzFrameGetParent(h) == f))
+        set g = BlzCreateFrame("CodeRow", ui, 0, 11)
+        set i = BlzGetFrameByName("CodeRowName", 11)
+        call BlzFrameSetSize(f, 0.02, 0.01)
+        call Told("CodeToldTwo", Sides(f) + " " + Sides(g) + " " + B2S(BlzGetFrameByName("CodeRow", 11) == g) + " " + B2S(BlzGetFrameByName("CodeRow", 11) == f))
+        call Told("CodeToldTwoIn", BlzFrameGetText(h) + " " + BlzFrameGetText(i) + " " + B2S(BlzFrameGetParent(h) == f) + " " + B2S(BlzFrameGetParent(i) == g) + " " + B2S(BlzFrameGetChild(f, 0) == h))
+        call BlzFrameSetVisible(f, false)
+        call BlzDestroyFrame(g)
+        call Told("CodeToldLeft", Sides(f) + " " + BlzFrameGetText(h) + " " + B2S(BlzGetFrameByName("CodeRow", 11) == f) + " " + B2S(BlzGetFrameByName("CodeRowName", 11) == h))
+        set g = BlzCreateFrame("CodeRow", ui, 0, 11)
+        call BlzFrameSetVisible(g, false)
+        call BlzDestroyFrame(f)
+        call Told("CodeToldLast", Sides(g) + " " + B2S(BlzGetFrameByName("CodeRow", 11) == g) + " " + BlzFrameGetText(BlzGetFrameByName("CodeRowName", 11)))
+        // Strings the same.
+        set f = BlzCreateSimpleFrame("CodeBar", ui, 11)
+        set h = BlzGetFrameByName("CodeBarText", 11)
+        call BlzFrameSetText(h, "first")
+        set g = BlzCreateSimpleFrame("CodeBar", ui, 11)
+        set i = BlzGetFrameByName("CodeBarText", 11)
+        call Told("CodeToldStrings", BlzFrameGetText(h) + " " + BlzFrameGetText(i) + " " + B2S(h == i) + " " + BlzFrameGetName(f) + " " + BlzFrameGetName(g) + " " + B2S(BlzGetFrameByName("CodeBar", 11) == g))
+        call BlzDestroyFrame(g)
+        call Told("CodeToldStringsLeft", BlzFrameGetText(h) + " " + B2S(BlzGetFrameByName("CodeBarText", 11) == h) + " " + B2S(BlzGetFrameByName("CodeBar", 11) == f) + " " + BlzFrameGetName(f))
+        call BlzFrameSetVisible(f, false)
+        set f = null
+        set g = null
+        set h = null
+        set i = null
         set ui = null
     endfunction
 
@@ -673,6 +719,7 @@ library CodeFramesTests initializer Init
         call MakeByOthers()
         call AskDefinitions()
         call AskChildren()
+        call AskTwice()
         call TimerStart(CreateTimer(), 2.0, false, function ScrollLate)
         call TimerStart(CreateTimer(), 3.0, false, function AddLine)
         call TimerStart(CreateTimer(), 4.0, false, function Save)

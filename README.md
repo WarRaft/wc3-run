@@ -1886,9 +1886,16 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   tables are the process's). A frame made by its definition's name as
   the game makes its own: a CFrame's (+0x5c9560: the name, the parent;
   unused, the priority, the context), a CSimpleFrame's (+0x5c9610: the
-  name, the parent; the context), each found by name and context after
-  (its children too: their names in the FDF), so its framehandle is its
-  name's and context's (`BlzGetFrameByName` the same). A frame's owner a
+  name, the parent; the context). Its framehandle is its own: two of one
+  name and context (nameless ones in context 0 ...) are two frames, as in
+  Reforged (`Ref::Made`: the name, the context, how many of them were
+  made before), one its definition made in it is found in it
+  (`Ref::In`), so a handle stays its frame's whatever is made after, on
+  a load too. `BlzGetFrameByName` gives the last made of a name there is
+  (the same number; its children too, their names in the FDF, and a
+  simple frame's Strings and Textures): the game's own table forgets the
+  name as any of the name is destroyed, ours doesn't. The game's own
+  frame of a name the map takes keeps its number. A frame's owner a
   frame; a simple frame's a simple frame or the GameUI (its simple
   frames' root, its +0x428). Destroyed by its deleting destructor (a
   CFrame's vtable +0xD8, a CSimpleFrame's +0x08, with 1: as a frame
@@ -1925,7 +1932,7 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   A frame under itself or a child of its refused. Kept among the frames
   made, in order (a child taken out of a frame destroyed after lives
   after a load too). A frame got so has the number it has any other way:
-  an origin frame's, its name's, else (no name, or the name finds
+  an origin frame's, the one it was made by, its name's, else (no name, or the name finds
   another) its parent's number and its place there, the place it was
   first seen at (a sibling moved or destroyed doesn't shift it).
 - **Events** (`BlzTriggerRegisterFrameEvent`, `BlzGetTriggerFrame`,
