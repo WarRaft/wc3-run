@@ -3,7 +3,7 @@
 # which it's at by its frame CodeStep's text: <out>/<step>.json, a second
 # and a half after it says so, with <out>/<step>.bmp. What wc3-rs's
 # Console is checked by.
-#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities|code-spells|code-places|code-regions|code-items|code-healing|code-damage|code-fights|code-making|code-queue|code-item-abilities
+#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities|code-spells|code-places|code-regions|code-items|code-healing|code-damage|code-fights|code-making|code-queue|code-casts|code-item-abilities
 # code-group: several units selected; code-resources: gold, lumber, food;
 # code-orders: orders, by the code and by hand; code-abilities: what each
 # ability is ordered with (all.json, for abilities.py);
@@ -16,6 +16,7 @@
 # code-fights: units attacking;
 # code-making: units trained, buildings built and upgraded, research, heroes revived;
 # code-queue: the panel of a building at work;
+# code-casts: what abilities do;
 # code-item-abilities: what each is used with (items.py);
 # code-panel: units changed by the code, as the console shows them;
 # code-dialog: dialogs (each let go by its button's key, pressed here), in
@@ -58,7 +59,7 @@ if name == "code-orders":
 env = dict(os.environ, WC3RUN_INSPECT=str(listen.getsockname()[1]), WC3RUN_ACTIVE="1", WC3RUN_SCRIPT=script)
 p = subprocess.Popen([run, f"{game}/War3.exe", "-window", "-loadfile", f"Maps\\Test\\{name}.w3x"], env=env, stdout=open(f"{out}/log.txt", "w"), stderr=subprocess.STDOUT)
 began, last = time.time(), []
-tree, step, since, saved, end = [], None, 0, None, time.time() + (900 if name in ("code-abilities", "code-item-abilities") else 400)
+tree, step, since, saved, end = [], None, 0, None, time.time() + (900 if name in ("code-abilities", "code-item-abilities", "code-casts") else 400)
 try:
     listen.settimeout(60)
     s, _ = listen.accept()
@@ -79,7 +80,7 @@ try:
             now = next((f.get("text") for f in tree if f.get("name") == "CodeStep"), None)
             if now != step:
                 # (Of what's done in a step, the end.)
-                if step and name in ("code-group", "code-orders", "code-spells", "code-places", "code-regions", "code-items", "code-healing", "code-damage", "code-fights", "code-making"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
+                if step and name in ("code-group", "code-orders", "code-spells", "code-places", "code-regions", "code-items", "code-healing", "code-damage", "code-fights", "code-making", "code-casts"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
                 step, since = now, time.time()
                 print(now, round(since - began, 1), "s")
             last = tree
@@ -90,5 +91,7 @@ try:
             saved = step
 finally:
     p.terminate()
+    # (As far as it got, the game having fallen.)
+    if step and step != "end" and last: json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
 sys.exit(step != "end")
 PY
