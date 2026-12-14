@@ -931,7 +931,9 @@ fn write_shot(frame: u64, path: &std::path::Path) {
 }
 
 /// BGRA pixels written as a 32-bit BMP (`top_down`: the first row the
-/// top one, else the bottom one, as GL reads them).
+/// top one, else the bottom one, as GL reads them). Opaque, as the screen
+/// is: the frame's alpha is only what the draws left in it (a texture's
+/// without blending), and viewers would show it see-through.
 pub fn write_bmp(path: &std::path::Path, w: u32, h: u32, px: &[u8], top_down: bool) {
     let mut b = Vec::with_capacity(54 + px.len());
     b.extend(b"BM");
@@ -944,7 +946,7 @@ pub fn write_bmp(path: &std::path::Path, w: u32, h: u32, px: &[u8], top_down: bo
     b.extend(1u16.to_le_bytes());
     b.extend(32u16.to_le_bytes());
     b.extend([0u8; 24]);
-    b.extend(px);
+    b.extend(px.chunks_exact(4).flat_map(|p| [p[0], p[1], p[2], 255]));
     match std::fs::write(path, b) {
         Ok(()) => log::info!("a frame written to {}", path.display()),
         Err(e) => log::error!("WC3RUN_SHOT: {e}"),
