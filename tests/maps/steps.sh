@@ -3,7 +3,7 @@
 # which it's at by its frame CodeStep's text: <out>/<step>.json, a second
 # and a half after it says so, with <out>/<step>.bmp. What wc3-rs's
 # Console is checked by.
-#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities|code-spells|code-places|code-regions|code-items|code-item-abilities
+#   tests/maps/steps.sh <the game's folder> <out folder> code-panel|code-dialog|code-group|code-resources|code-orders|code-abilities|code-spells|code-places|code-regions|code-items|code-healing|code-item-abilities
 # code-group: several units selected; code-resources: gold, lumber, food;
 # code-orders: orders, by the code and by hand; code-abilities: what each
 # ability is ordered with (all.json, for abilities.py);
@@ -11,6 +11,7 @@
 # code-places: locations, rects, regions;
 # code-regions: units entering and leaving them, in range;
 # code-items: items taken, dropped, used;
+# code-healing: life and mana coming back;
 # code-item-abilities: what each is used with (items.py);
 # code-panel: units changed by the code, as the console shows them;
 # code-dialog: dialogs (each let go by its button's key, pressed here), in
@@ -74,7 +75,7 @@ try:
             now = next((f.get("text") for f in tree if f.get("name") == "CodeStep"), None)
             if now != step:
                 # (Of what's done in a step, the end.)
-                if step and name in ("code-group", "code-orders", "code-spells", "code-places", "code-regions", "code-items"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
+                if step and name in ("code-group", "code-orders", "code-spells", "code-places", "code-regions", "code-items", "code-healing"): json.dump(last, open(f"{out}/{step}.json", "w"), indent=1)
                 step, since = now, time.time()
                 print(now, round(since - began, 1), "s")
             last = tree
