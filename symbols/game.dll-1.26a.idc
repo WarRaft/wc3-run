@@ -1,6 +1,8 @@
 // game.dll 1.26.0.6401: what's known (wc3-run, symbols/). Run in IDA: File > Script file.
 #include <idc.idc>
 static main() {
+  set_name(0x6f006750, "IntroMovie_Play", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f006750, "The intro played unless seen (seenintromovie), then marked as seen. [replaced in wc3-run]", 1);
   set_name(0x6f006840, "CommandLine_LoadFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f006840, "cdecl: -gametype (id 6, strtol, 1 if none) and -loadfile (id 5) kept for the main menu (0x6f57da00: path to 0x6faccd70, type to 0x6fa8b104). The options' table at 0x6f954558 (Storm's SCmd: d3d opengl swtnl classic datadir loadfile gametype fullscreen window). [replaced in wc3-run]", 1);
   set_name(0x6f0068c0, "ShowStartupError", SN_NOWARN | SN_FORCE);
@@ -2969,6 +2971,12 @@ static main() {
   set_func_cmt(0x6f5103f0, "An MDX layer's filter mode made the game's own: 0, 1, 2, 3, 3, 4, 5; any other 0. [replaced in wc3-run]", 1);
   set_name(0x6f526300, "Device_BeginFrame", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f526300, "The device's (0x6FACBD40) vtable's +0x38; 0 without one: nothing's to be drawn. [replaced in wc3-run]", 1);
+  set_name(0x6f526f10, "GxMovie_Play", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f526f10, "fastcall: Plays a movie's file (EDX) with its captions; 0 at once if there's no such file. [replaced in wc3-run]", 1);
+  set_name(0x6f52c760, "GxVideo_OpenWindow", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f52c760, "fastcall: The movie's window (class BlizPlay), CoInitialize, the gamma as it was. [replaced in wc3-run]", 1);
+  set_name(0x6f52c940, "GxVideo_Run", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f52c940, "fastcall: The movie (EDX) run: its window, DirectShow's graph, its messages till it's over. [replaced in wc3-run]", 1);
   set_name(0x6f5341d0, "NetGameLoadFile_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5341d0, "thiscall: What reads a save's file. [replaced in wc3-run]", 1);
   set_name(0x6f537aa0, "Replay_RecordMessage", SN_NOWARN | SN_FORCE);
@@ -3015,6 +3023,12 @@ static main() {
   set_func_cmt(0x6f5a38f0, "thiscall: Its frames found: LoadingBackground, LoadingBar ... [replaced in wc3-run]", 1);
   set_name(0x6f5a3ef0, "MainMenu_OnShow", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5a3ef0, "thiscall: The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype).", 1);
+  set_name(0x6f5bc750, "Movie_Play", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5bc750, "fastcall: A movie (ECX) with captions (EDX, if any) played, its size by the settings, the picture put back after. [replaced in wc3-run]", 1);
+  set_name(0x6f5bc8a0, "Movie_File", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5bc8a0, "fastcall: A movie's path by its name (ECX) into EDX: Movies\\<name>.mpq in the game's folder. [replaced in wc3-run]", 1);
+  set_name(0x6f5bc900, "Movie_Captions", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5bc900, "fastcall: Its captions' path: UI\\Captions\\<name>.txt. [replaced in wc3-run]", 1);
   set_name(0x6f5bd1b0, "Net_Settings", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5bd1b0, "The settings: +0x404 a byte Net_JoinGame is given. [replaced in wc3-run]", 1);
   set_name(0x6f5c49c0, "Menu_StartMap", SN_NOWARN | SN_FORCE);

@@ -2539,3 +2539,44 @@ about = "Net_RegisterEvent undone."
 at = 0x6F53E670
 name = "Net_IsRemote"
 about = "Is the net's provider (+0x2288) another than LOOP and NONE: a game by the net."
+
+[[function]]
+at = 0x6F526F10
+name = "GxMovie_Play"
+conv = "fastcall"
+about = "Plays a movie's file (EDX) with its captions; 0 at once if there's no such file."
+
+[[function]]
+at = 0x6F52C940
+name = "GxVideo_Run"
+conv = "fastcall"
+about = "The movie (EDX) run: its window, DirectShow's graph, its messages till it's over."
+
+[[function]]
+at = 0x6F52C760
+name = "GxVideo_OpenWindow"
+conv = "fastcall"
+about = "The movie's window (class BlizPlay), CoInitialize, the gamma as it was."
+
+[[function]]
+at = 0x6F5BC8A0
+name = "Movie_File"
+conv = "fastcall"
+about = "A movie's path by its name (ECX) into EDX: Movies\\<name>.mpq in the game's folder."
+
+[[function]]
+at = 0x6F5BC900
+name = "Movie_Captions"
+conv = "fastcall"
+about = "Its captions' path: UI\\Captions\\<name>.txt."
+
+[[function]]
+at = 0x6F5BC750
+name = "Movie_Play"
+conv = "fastcall"
+about = "A movie (ECX) with captions (EDX, if any) played, its size by the settings, the picture put back after."
+
+[[function]]
+at = 0x6F006750
+name = "IntroMovie_Play"
+about = "The intro played unless seen (seenintromovie), then marked as seen."

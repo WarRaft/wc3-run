@@ -1,3 +1,4 @@
+IntroMovie_Play 0x6f006750 f
 CommandLine_LoadFile 0x6f006840 f
 ShowStartupError 0x6f0068c0 f
 Fdf_Start 0x6f008420 f
@@ -1482,6 +1483,9 @@ Scene_AddTranslucentB 0x6f50b490 f
 Scene_Flush 0x6f50b570 f
 Layer_Mode 0x6f5103f0 f
 Device_BeginFrame 0x6f526300 f
+GxMovie_Play 0x6f526f10 f
+GxVideo_OpenWindow 0x6f52c760 f
+GxVideo_Run 0x6f52c940 f
 NetGameLoadFile_Constructor 0x6f5341d0 f
 Replay_RecordMessage 0x6f537aa0 f
 Sync_Arrived 0x6f53c510 f
@@ -1505,6 +1509,9 @@ LoadGame_Open 0x6f599e10 f
 Screen_StartLocal 0x6f59da60 f
 LoadingScreen_New 0x6f5a38f0 f
 MainMenu_OnShow 0x6f5a3ef0 f
+Movie_Play 0x6f5bc750 f
+Movie_File 0x6f5bc8a0 f
+Movie_Captions 0x6f5bc900 f
 Net_Settings 0x6f5bd1b0 f
 Menu_StartMap 0x6f5c49c0 f
 Net_CreateGame 0x6f5c5040 f

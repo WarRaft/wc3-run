@@ -6,6 +6,13 @@
   },
   "function": [
     {
+      "at": "0x6F006750",
+      "name": "IntroMovie_Play",
+      "about": "The intro played unless seen (seenintromovie), then marked as seen.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F006840",
       "name": "CommandLine_LoadFile",
       "conv": "cdecl",
@@ -10518,6 +10525,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F526F10",
+      "name": "GxMovie_Play",
+      "conv": "fastcall",
+      "about": "Plays a movie's file (EDX) with its captions; 0 at once if there's no such file.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52C760",
+      "name": "GxVideo_OpenWindow",
+      "conv": "fastcall",
+      "about": "The movie's window (class BlizPlay), CoInitialize, the gamma as it was.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52C940",
+      "name": "GxVideo_Run",
+      "conv": "fastcall",
+      "about": "The movie (EDX) run: its window, DirectShow's graph, its messages till it's over.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F5341D0",
       "name": "NetGameLoadFile_Constructor",
       "conv": "thiscall",
@@ -10692,6 +10723,30 @@
       "conv": "thiscall",
       "about": "The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype).",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5BC750",
+      "name": "Movie_Play",
+      "conv": "fastcall",
+      "about": "A movie (ECX) with captions (EDX, if any) played, its size by the settings, the picture put back after.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5BC8A0",
+      "name": "Movie_File",
+      "conv": "fastcall",
+      "about": "A movie's path by its name (ECX) into EDX: Movies\\<name>.mpq in the game's folder.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5BC900",
+      "name": "Movie_Captions",
+      "conv": "fastcall",
+      "about": "Its captions' path: UI\\Captions\\<name>.txt.",
+      "status": "replaced",
       "source": "manual"
     },
     {
