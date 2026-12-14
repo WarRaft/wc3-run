@@ -63,6 +63,10 @@ jobs:
         with: { repository: WarRaft/w3s-rs, path: w3s-rs }
       - uses: actions/checkout@v7
         with: { repository: WarRaft/wtg-rs, path: wtg-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/w3e-rs, path: w3e-rs }
+      - uses: actions/checkout@v7
+        with: { repository: WarRaft/as-cpp, path: as-cpp }
       - run: /usr/sbin/softwareupdate --install-rosetta --agree-to-license || true
         if: runner.arch == 'ARM64'
       # Linux: ALSA for the sound; fonts for the system's fonts test (CJK,
