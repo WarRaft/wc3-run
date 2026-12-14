@@ -9319,6 +9319,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3EFCC0",
+      "name": "Group_EachOf",
+      "conv": "thiscall",
+      "about": "A callback for a group's first n units.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3F5120",
+      "name": "Group_PointOrder",
+      "conv": "thiscall",
+      "about": "A point order for a group: its first 12 units, as one move request (CMoveReq).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F405540",
       "name": "Footprint_ByName",
       "about": "CPathingFootprint.cpp: a pathing texture by its name, else loaded.",
@@ -9337,6 +9353,38 @@
       "name": "Sight_Cells",
       "conv": "thiscall",
       "about": "What a unit sees: cells from the middle out, each past two nearer ones; trees and cliffs hide (wc3-rs's moves.sight.rs).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F421690",
+      "name": "UnitList_Add",
+      "conv": "thiscall",
+      "about": "A unit put in a group's list: before the first of its type with a greater agent id (+0xC), else a hero first, another last.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F421980",
+      "name": "UnitList_Clear",
+      "conv": "fastcall",
+      "about": "A group's list emptied.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F421A20",
+      "name": "UnitList_At",
+      "conv": "thiscall",
+      "about": "The nth unit of a group's list.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F421A80",
+      "name": "UnitList_ToArray",
+      "conv": "thiscall",
+      "about": "A group's list as an array.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9717,10 +9765,112 @@
       "source": "manual"
     },
     {
+      "at": "0x6F483270",
+      "name": "Clock_Of",
+      "conv": "thiscall",
+      "about": "An agent's clock: the game's (+0x14), or the one for what isn't in step (+0x68; its flag 0x80000000). +0x40 the time, +0x44 how often it wrapped, +0x48 by how much.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F483300",
       "name": "Move_Tick",
       "conv": "thiscall",
       "about": "The movement's tick (0.03 s; the count +0x538): cluster groups (+0x38C), their common pace, the clusters (+0x3B8: Cluster_Step), turning (+0x440: Mover_Turn), units standing in one another pushed apart (+0x51C, every other tick: Separate_Step).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F483430",
+      "name": "Clock_Stamp",
+      "about": "The time now and the wraps, by the agent's clock.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F483E70",
+      "name": "Clock_Between",
+      "conv": "thiscall",
+      "about": "From one time to another, their wraps counted.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4885A0",
+      "name": "Clock_Since",
+      "about": "How long since a stamp, by the agent's clock.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48F490",
+      "name": "Cluster_SetHeading",
+      "conv": "thiscall",
+      "about": "The heading (+0x70) by two points.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48F830",
+      "name": "Cluster_Ranks",
+      "conv": "thiscall",
+      "about": "The members by rank (the mover's +0xD8 bits 12..15: UnitData's formation), how far forward and aside each is; how many ranks.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48FB20",
+      "name": "Cluster_MeanOff",
+      "conv": "thiscall",
+      "about": "The places' mean taken off them.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48FBE0",
+      "name": "Cluster_TurnSlots",
+      "conv": "thiscall",
+      "about": "Cluster_MeanOff, then the places turned by the heading.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48FD00",
+      "name": "Rank_Row",
+      "conv": "thiscall",
+      "about": "One row: sorted by side, spread over the greatest width.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48FE20",
+      "name": "Rank_Rows",
+      "conv": "thiscall",
+      "about": "A rank's rows: the foremost in the first (sorted by swaps), 2.5 cells and a body from row to row.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4900A0",
+      "name": "Cluster_Slowest",
+      "conv": "thiscall",
+      "about": "The slowest member's speed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4903E0",
+      "name": "Cluster_Nearest",
+      "conv": "thiscall",
+      "about": "The member nearest the goal; of those on the ground, if any is.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F490630",
+      "name": "Member_Goal",
+      "conv": "thiscall",
+      "about": "A member's goal: the point and its place; the point itself when the way between is longer than 20 cells, the nearest come to when it isn't found (30 looks): marked 0x40000.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9733,10 +9883,50 @@
       "source": "manual"
     },
     {
+      "at": "0x6F490A70",
+      "name": "Cluster_Arrived",
+      "conv": "thiscall",
+      "about": "How many are there, and within 16 cells of it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F490BD0",
+      "name": "Cluster_MayHold",
+      "conv": "thiscall",
+      "about": "May ranks be held back: none squeezed or gave up.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F490C30",
+      "name": "Cluster_OnePace",
+      "conv": "thiscall",
+      "about": "Do all go at one pace: none is there (0x10000), none held.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F490C80",
+      "name": "Cluster_HoldRanks",
+      "conv": "fastcall",
+      "about": "Those of a rank behind ahead of, or beside, one of a rank before are held (0x200000) till it has passed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F490F80",
+      "name": "Cluster_MarkMoved",
+      "conv": "fastcall",
+      "about": "After the first 65 ticks, or the first point, all are marked as moved (0x100000): in their mates' way when they look for theirs.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F490FC0",
       "name": "Cluster_Velocities",
       "conv": "thiscall",
-      "about": "Member_Velocity for each member; of several, mates are marked (agent +0x40 | 0x40000000) so as not to be in one another's way while they look. Formation: not read through.",
+      "about": "Member_Velocity for each member; of several, mates are marked (agent +0x40 | 0x40000000) so as not to be in one another's way while they look. Ranks held back first (Cluster_HoldRanks).",
       "status": "replaced",
       "source": "manual"
     },
@@ -9744,6 +9934,46 @@
       "at": "0x6F491250",
       "name": "Cluster_StopAll",
       "about": "All of a cluster stop.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4912B0",
+      "name": "Cluster_GoalDone",
+      "conv": "thiscall",
+      "about": "At the last point: each that's there let go, its order done.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F491650",
+      "name": "ClusterGen_Find",
+      "conv": "thiscall",
+      "about": "Which candidate a mover is; -1: none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F491690",
+      "name": "ClusterGen_Free",
+      "conv": "thiscall",
+      "about": "The first free place of the candidates.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F491EA0",
+      "name": "ClusterGen_Put",
+      "conv": "thiscall",
+      "about": "A mover among the candidates (+0x1C, 12 bytes each: its ids; the first free place), accepted or not (+0xAC).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F491FB0",
+      "name": "ClusterGen_Drop",
+      "conv": "thiscall",
+      "about": "A mover out of the candidates.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9756,11 +9986,51 @@
       "source": "manual"
     },
     {
+      "at": "0x6F492150",
+      "name": "Cluster_Widths",
+      "conv": "thiscall",
+      "about": "How many stand in a row of each rank (a table by how many there are, whether there's another rank, whether they're big), the greatest width.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4922B0",
+      "name": "Cluster_Slots",
+      "conv": "fastcall",
+      "about": "Each member's place in the formation (+0xC, from the point): by ranks (Cluster_Ranks), rows as wide as the widest rank (Cluster_Widths, Rank_Rows), the mean taken off, turned by the heading (Cluster_TurnSlots).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4923E0",
+      "name": "Cluster_NextPoint",
+      "conv": "thiscall",
+      "about": "The wide way's next point: the heading to it, places given anew.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F492440",
+      "name": "Cluster_PointDone",
+      "conv": "thiscall",
+      "about": "On to the next point: once one's there and the rest near, or after 99 ticks, or at once while +0x68 counts.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4924D0",
       "name": "Cluster_Init",
       "conv": "thiscall",
-      "about": "A CPrCluster made ready for an order: its way's wide one used (its +0x88 | 0x400000), goals and paces cleared. Not read through.",
+      "about": "A CPrCluster made ready for an order: its way's wide one used (its +0x88 | 0x400000), goals and paces cleared; places given at its first point (Cluster_NextPoint).",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4927F0",
+      "name": "ClusterGen_Join",
+      "conv": "thiscall",
+      "about": "A candidate joins a cluster, then all within 40 cells of it, one from another: by the wide way's length (Wide_Length, 60 looks) when both go on the ground, else straight; with flag 0x100 of +0x100: 90 and 150.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -9780,10 +10050,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4932D0",
+      "name": "Cluster_Begin",
+      "conv": "thiscall",
+      "about": "A cluster set off: marks cleared, its place (+0x54) the member's nearest the goal, its heading (+0x70) from there to the goal.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F493410",
       "name": "Cluster_Step",
       "conv": "thiscall",
       "about": "A cluster's (CPrCluster: the units of one order; +0x38 how many, +0x28 its members of 0x2C bytes) tick: its way (+0x3C), Cluster_Velocities, then each one's speed put (Cluster_Apply); arrived ones let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4934E0",
+      "name": "ClusterGen_FromSeed",
+      "conv": "thiscall",
+      "about": "A cluster begun from a candidate not taken yet: those near join (ClusterGen_Join), then Cluster_Begin.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F493590",
+      "name": "ClusterGen_Make",
+      "conv": "fastcall",
+      "about": "A move request's accepted ones (+0xAC, 12 at most) split into clusters: how many.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9825,6 +10119,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4940C0",
+      "name": "Mover_SteerHeld",
+      "conv": "thiscall",
+      "about": "A held member: turned to its goal, standing.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F494160",
       "name": "Mover_SetSpeed",
       "conv": "thiscall",
@@ -9849,6 +10151,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4956C0",
+      "name": "Mover_EndTold",
+      "conv": "thiscall",
+      "about": "A mover's end told: its order's done or given up.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F495A00",
       "name": "Room_Find",
       "about": "A free place near a position: (position, 0x20, 0x18, 6) as Path_FreePlace calls it.",
@@ -9867,6 +10177,22 @@
       "at": "0x6F496630",
       "name": "Angle_Difference",
       "about": "The shorter way from an angle to another.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F497440",
+      "name": "Mover_Stamp",
+      "conv": "fastcall",
+      "about": "Its tick's stamp: now.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F497460",
+      "name": "Mover_Since",
+      "conv": "thiscall",
+      "about": "How long since its tick's stamp (+0x70, +0x74).",
       "status": "replaced",
       "source": "manual"
     },
@@ -9917,7 +10243,7 @@
     {
       "at": "0x6F49A470",
       "name": "Wide_Trace",
-      "about": "The wide way's points back from a node: a square's middle, the ends as given.",
+      "about": "The wide way's points back from a node: a square's middle + 0.25 (0x6FAAE4D4 / 1, 0x6FAAE4B8; in squares of two, so the middle of a cell), the ends as given.",
       "status": "known",
       "source": "manual"
     },
@@ -9930,9 +10256,56 @@
       "source": "manual"
     },
     {
+      "at": "0x6F49A800",
+      "name": "Wide_Way",
+      "conv": "thiscall",
+      "about": "Wide_Find, then Wide_Trace from the goal's node, else from the nearest come to (+0xD0; 0 told then).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49A8F0",
+      "name": "Wide_Length",
+      "conv": "thiscall",
+      "about": "The wide way's length between two places, with so many looks at most; -1: not found.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49AB80",
+      "name": "PathQueue_Tick",
+      "conv": "fastcall",
+      "about": "The looks counted anew each few ticks (+2: 3, 2, 2, 1 ticks between).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F49ABB0",
       "name": "Path_Direction",
       "about": "A step's direction as bits for the cells' tests: 1, 4 along one axis, 8, 2 along the other.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49AC40",
+      "name": "PathQueues_Tick",
+      "about": "PathQueue_Tick for all players' queues.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49ACA0",
+      "name": "Path_MaySearch",
+      "conv": "thiscall",
+      "about": "Has it been 10 ticks since its last search (0 fine, 1 wide)? One whose player has looked less than 64 (32) times has no wait.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49AFA0",
+      "name": "PathQueue_Drop",
+      "conv": "thiscall",
+      "about": "Out of the line.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9944,10 +10317,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F49B2F0",
+      "name": "Path_Queue",
+      "conv": "fastcall",
+      "about": "The player's queue for its searches, of four (0x6FA84FF8, 0x1C bytes each, 0x70 a player): wide ones of 5000, 2000, 400 looks, fine ones of 700.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F49B340",
       "name": "Path_SetTries",
       "conv": "thiscall",
       "about": "How many tries: 2 for one alone within 12 cells of its goal, else some 7 to 9 at random.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49B3E0",
+      "name": "Path_Calm",
+      "conv": "fastcall",
+      "about": "Its tries and its wait cleared.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9963,6 +10352,30 @@
       "name": "Path_Wait",
       "conv": "thiscall",
       "about": "Whom it waits for (+0xA8, +0xAC), how many ticks at least (+0x94).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49B5A0",
+      "name": "Path_LeaveQueue",
+      "conv": "fastcall",
+      "about": "It looks for no way now: out of its queue.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49B830",
+      "name": "PathQueue_Put",
+      "conv": "thiscall",
+      "about": "Put last in line.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49B890",
+      "name": "PathQueue_Turn",
+      "conv": "thiscall",
+      "about": "May one search now: the player's looks (+8) aren't over the limit (+4: 800, 300, 900, 1100), it's the first in line (+0x14); else it's put in line.",
       "status": "replaced",
       "source": "manual"
     },
@@ -10038,9 +10451,24 @@
       "source": "manual"
     },
     {
+      "at": "0x6F49C460",
+      "name": "Path_Touches",
+      "conv": "thiscall",
+      "about": "Does the place given touch its target's cells (the one given, else +0xA4; Cells_Touch, by how big it is)?",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F49C5B0",
       "name": "Path_Goal",
       "about": "The goal of the way's part, in cells.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49C8D0",
+      "name": "Point_Within",
+      "about": "Is a place within so far (squared here) of another?",
       "status": "replaced",
       "source": "manual"
     },
@@ -10049,6 +10477,14 @@
       "name": "Path_Point",
       "conv": "thiscall",
       "about": "The fine way's point now (+0x40, +0x74 which), searched for when there's none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49C990",
+      "name": "Path_WideReached",
+      "conv": "thiscall",
+      "about": "Within 0.49 (0x6FAAE4CC) of a square of two of the wide part's end, or made to: Path_WideNext, the fine way looked for anew (+0x74 = -1). None there: it waits 20.",
       "status": "replaced",
       "source": "manual"
     },
@@ -10065,6 +10501,14 @@
       "name": "Path_Blocked",
       "conv": "thiscall",
       "about": "Who's in the cells ahead, a cell on towards the point; none: 1. Else Path_Met.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49DAC0",
+      "name": "Path_SeeToWide",
+      "conv": "thiscall",
+      "about": "The wide way: looked for when there's none or the goal has gone on; its next part once within 0.49 of a square of two of this one's end (Path_WideReached).",
       "status": "replaced",
       "source": "manual"
     },
