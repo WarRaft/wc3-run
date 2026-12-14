@@ -893,3 +893,1649 @@ at = 0x6F409E00
 name = "Sight_Cells"
 conv = "thiscall"
 about = "What a unit sees: cells from the middle out, each past two nearer ones; trees and cliffs hide (wc3-rs's moves.sight.rs)."
+
+# The search for ways: the parts under Wide_Find, Cells_Find and Path_Next
+
+[[function]]
+at = 0x6F38ADA0
+name = "Collision_SizeClass"
+about = "How a unit's collision maps to its size class in cells, 0..3."
+
+[[function]]
+at = 0x6F498580
+name = "Heap_Push"
+about = "The wide search's heap: sifted up while the parent's key is not less, so a new one goes above its equals."
+
+[[function]]
+at = 0x6F4985F0
+name = "Heap_Pop"
+about = "The least taken, the last put at the root and sifted down."
+
+[[function]]
+at = 0x6F498C70
+name = "Wide_OpenNode"
+conv = "thiscall"
+about = "(node, from): a node opened: its cost by its parent's (nodes +0x5C, 0x24 bytes each) and its estimate, both by Math_Isqrt of (24 dx)^2 + (24 dy)^2; the nearest to the goal come to kept (+0xCC how near, +0xD0 which)."
+
+[[function]]
+at = 0x6F49A240
+name = "Wide_Begin"
+conv = "fastcall"
+about = "The first node's (+0xC4) estimate (+0x18 of it), then opened, then 0x6F49A170."
+
+[[function]]
+at = 0x6F4BABB0
+name = "Math_Isqrt"
+about = "An integer square root by Newton's steps from a guess by size (<0x100: n/12+1; <0x10000: n/200+21; else n/0x6877+0x1BC), till the halved difference is 0: not exact, the searches' costs hang on it."
+
+[[function]]
+at = 0x6F498E80
+name = "Wide_FreeRight"
+about = "Is the square to the right free, inside the map, for the search's kind (+0xD4)."
+
+[[function]]
+at = 0x6F499FA0
+name = "Wide_Neighbours"
+about = "A square's neighbours: the sides (6F4998F0, 6F4999F0, 6F499AF0, 6F499BF0: partly blocked ones split), then the corners (6F499CF0, 6F499D60, 6F499DD0, 6F499E40) only when both sides were free."
+
+[[function]]
+at = 0x6F49A470
+name = "Wide_Trace"
+about = "The wide way's points back from a node: a square's middle, the ends as given."
+
+[[function]]
+at = 0x6F49B400
+name = "Path_Start"
+about = "A way begun at its last point (they're kept from the goal back; the fine one skips one more)."
+
+[[function]]
+at = 0x6F49B950
+name = "Path_FreePlace"
+about = "A free place near by Room_Find."
+
+[[function]]
+at = 0x6F495A00
+name = "Room_Find"
+about = "A free place near a position: (position, 0x20, 0x18, 6) as Path_FreePlace calls it."
+
+[[function]]
+at = 0x6F49ABB0
+name = "Path_Direction"
+about = "A step's direction as bits for the cells' tests: 1, 4 along one axis, 8, 2 along the other."
+
+[[function]]
+at = 0x6F4A1230
+name = "Cells_Fits0"
+about = "Does one of size class 0 fit: its own cell c = floor(pos)."
+
+[[function]]
+at = 0x6F4A1350
+name = "Cells_Fits1"
+about = "Size class 1: cells c-1..c, both axes."
+
+[[function]]
+at = 0x6F4A14D0
+name = "Cells_Fits2"
+about = "Size class 2: cells c-1..c+1."
+
+[[function]]
+at = 0x6F4A1660
+name = "Cells_Fits3"
+about = "Size class 3: cells c-2..c+1."
+
+[[function]]
+at = 0x6F4A2070
+name = "Cells_Who0"
+about = "Who's in the cells of one of size class 0 (Path_Blocked's)."
+
+[[function]]
+at = 0x6F4A2180
+name = "Cells_Who1"
+about = "As Cells_Who0, size class 1."
+
+[[function]]
+at = 0x6F4A2360
+name = "Cells_Who2"
+about = "As Cells_Who0, size class 2."
+
+[[function]]
+at = 0x6F4A2550
+name = "Cells_Who3"
+about = "As Cells_Who0, size class 3."
+
+[[function]]
+at = 0x6F4A2750
+name = "Cells_Ring0"
+about = "The cells round one of size class 0 that may be gone to (a diagonal also needs both its sides)."
+
+[[function]]
+at = 0x6F4A2880
+name = "Cells_Ring1"
+about = "As Cells_Ring0, size class 1."
+
+[[function]]
+at = 0x6F4A29C0
+name = "Cells_Ring2"
+about = "As Cells_Ring0, size class 2."
+
+[[function]]
+at = 0x6F4A2B00
+name = "Cells_Ring3"
+about = "As Cells_Ring0, size class 3."
+
+[[function]]
+at = 0x6F4A3420
+name = "Cells_RoomRing"
+about = "Cells_Room's ring of cells, from the bottom left (CreateUnit, SetUnitPosition, summons)."
+
+[[function]]
+at = 0x6F2AB130
+name = "Room_SameLevel"
+about = "Cells_Room's callback: is the cliff's level there that of the place asked."
+
+[[function]]
+at = 0x6F4924D0
+name = "Cluster_Init"
+conv = "thiscall"
+about = "A CPrCluster made ready for an order: its way's wide one used (its +0x88 | 0x400000), goals and paces cleared. Not read through."
+
+[[function]]
+at = 0x6F405540
+name = "Footprint_ByName"
+about = "CPathingFootprint.cpp: a pathing texture by its name, else loaded."
+
+[[function]]
+at = 0x6F405660
+name = "Footprint_B"
+about = "CPathingFootprint.cpp, beside Footprint_A. Not read through."
+
+# The JASS machine (wc3-run's src/jass/game.rs runs a map's script in its
+# place). A thread (the VM's object, 0x28A8 bytes): +0x20 the bytecode's
+# address, +0x24 a stack of them, +0x34 asleep, +0x38 the sleep's kind,
+# +0x3C aborted, +0x40 how long (a float's bits), +0x44 the operations'
+# limit; registers from +0x50, 0x28 each (+0x1C the type, +0x20 the value);
+# +0x2858 names, +0x285C globals, +0x2860, +0x2864 the frames, +0x2868 the
+# frame now, +0x2874 strings, +0x2880 the globals' initializers, +0x2884
+# functions, +0x28A0 what counts handles' references, +0x28A4 its context.
+# An instruction is 8 bytes; the opcodes' jumps at 0x6F45F808 (opcode - 2).
+
+[[function]]
+at = 0x6F3B1970
+name = "Map_LoadScript"
+about = "The map's script loaded: war3map.j, then Scripts\\war3map.j, by File_Load."
+
+[[function]]
+at = 0x6F458900
+name = "Jass_Compile"
+conv = "fastcall"
+about = "ECX (name, text) pairs ended by a null name (common.j, Blizzard.j, war3map.j), EDX a callback, two more on the stack (popped): the program. The game compiles a map's twice as it loads."
+
+[[function]]
+at = 0x6F464460
+name = "Jass_Parse"
+about = "The JASS compiler's parser (yacc's: Jass2/Nodes.h made by it); with Jass_Lex some 7% of a big map's loading."
+
+[[function]]
+at = 0x6F45FF30
+name = "Jass_Lex"
+conv = "fastcall"
+about = "The JASS compiler's next token (flex's; +0xC0 the line, +0xC4 the token's length, +0x98 its text)."
+
+[[function]]
+at = 0x6F455760
+name = "JassVM_New"
+conv = "thiscall"
+about = "A machine of a program (ECX), 0x28A8 bytes; its id."
+
+[[function]]
+at = 0x6F2DB0F0
+name = "Ai_LoadScript"
+about = "A computer player's AI: common.j, common.ai and its script compiled, a machine of its own."
+
+[[function]]
+at = 0x6F3B5470
+name = "Map_RunConfig"
+about = "Runs the map's \"config\" by JassVM_RunByName."
+
+[[function]]
+at = 0x6F44B640
+name = "JassVM_RunByName"
+conv = "fastcall"
+about = "ECX the machine, EDX a function's name; three more, the operations' limit (300000): runs it, the globals' initializers first when asked. 5: no such function."
+
+[[function]]
+at = 0x6F45E9D0
+name = "JassVM_Interpret"
+conv = "thiscall"
+about = "(thread; address, where the value goes, limit, flag; pops 16): runs the bytecode. 1 done, 2 the limit passed, 3 asleep, 4 aborted, 7 an error. Every run of a script comes here."
+
+[[function]]
+at = 0x6F45FA30
+name = "JassVM_RunCode"
+conv = "thiscall"
+about = "Code with arguments (records of 0x10 bytes)."
+
+[[function]]
+at = 0x6F45FD00
+name = "JassVM_Resume"
+conv = "thiscall"
+about = "A sleeping thread goes on: Interpret([t+0x20], 0, 300000, 0)."
+
+[[function]]
+at = 0x6F45E8E0
+name = "JassVM_CallJass"
+conv = "thiscall"
+about = "CALLJASS's."
+
+[[function]]
+at = 0x6F45D070
+name = "JassVM_CallNative"
+conv = "thiscall"
+about = "CALLNATIVE's arguments from the frame's stack by the native's signature (tables 0x6F45D1E8, 0x6F45D1FC): I, B as they are, R a pointer to a float, S the string's object, H a handle's id, C by JassVM_CodeArg; the native is cdecl."
+
+[[function]]
+at = 0x6F459150
+name = "Native_ReturnType"
+about = "Natives_Find's record's +0x38."
+
+[[function]]
+at = 0x6F45B780
+name = "JassVM_SetRegister"
+conv = "thiscall"
+about = "A register's type and value set, the old one released (type, value, flag)."
+
+[[function]]
+at = 0x6F45B2E0
+name = "JassVM_Release"
+conv = "thiscall"
+about = "A value let go by its type: a handle (7) by the thread's callback (EDX 1), a string (6) by JassVM_ReleaseString."
+
+[[function]]
+at = 0x6F45B1A0
+name = "JassVM_ReleaseString"
+conv = "thiscall"
+about = "A string's reference let go."
+
+[[function]]
+at = 0x6F459750
+name = "JassVM_Acquire"
+conv = "thiscall"
+about = "A value's reference taken: a handle by the callback (EDX 0), a string by JassVM_AcquireString."
+
+[[function]]
+at = 0x6F459660
+name = "JassVM_AcquireString"
+conv = "thiscall"
+about = "A string's reference taken."
+
+[[function]]
+at = 0x6F459640
+name = "JassVM_String"
+conv = "thiscall"
+about = "A string's object by its id: [[t+0x2874]+8] + id * 16."
+
+[[function]]
+at = 0x6F45D210
+name = "JassVM_Intern"
+conv = "thiscall"
+about = "A string's id in a thread's table by its characters (held)."
+
+[[function]]
+at = 0x6F45CE50
+name = "JassVM_CodeArg"
+conv = "thiscall"
+about = "A code argument made of a bytecode address."
+
+[[function]]
+at = 0x6F45C0D0
+name = "JassFrame_New"
+about = "A frame from the pool (0x6FAB728C)."
+
+[[function]]
+at = 0x6F45B720
+name = "JassFrame_Release"
+conv = "thiscall"
+about = "A frame's values let go (the thread on the stack)."
+
+[[function]]
+at = 0x6F45AD70
+name = "JassFrame_Free"
+conv = "thiscall"
+about = "A frame back to the pool (0x6FAB728C)."
+
+[[function]]
+at = 0x6F45AE80
+name = "JassFunctions_Find"
+conv = "thiscall"
+about = "A function's record by name ([t+0x2884]): its bytecode at +0x18."
+
+[[function]]
+at = 0x6F45E8C0
+name = "JassVM_FindFunction"
+conv = "thiscall"
+about = "A function's bytecode address by name; pops 4 (ExecuteFunc's lookup)."
+
+[[function]]
+at = 0x6F44EA00
+name = "Natives_Find"
+conv = "fastcall"
+about = "A native's record by name: +0x1C the function, +0x20 how many arguments, +0x24 the signature."
+
+[[function]]
+at = 0x6F44EA20
+name = "JassThread_Push"
+conv = "fastcall"
+about = "The thread (ECX) made the current one: TLS slot 5's stack (+0xC the array, +0x14 how many)."
+
+[[function]]
+at = 0x6F449CE0
+name = "JassThread_Pop"
+about = "The current thread taken off it."
+
+[[function]]
+at = 0x6F449D10
+name = "JassThread_ById"
+conv = "fastcall"
+about = "A thread by its number."
+
+[[function]]
+at = 0x6F44B2C0
+name = "JassNames_Get"
+conv = "fastcall"
+about = "A name by its id."
+
+[[function]]
+at = 0x6F44B2F0
+name = "JassThread_Sleep"
+conv = "fastcall"
+about = "ECX a float's address, EDX the kind: the current thread's +0x34, +0x38, +0x40 (TriggerSleepAction)."
+
+[[function]]
+at = 0x6F44B400
+name = "Jass_Save"
+conv = "thiscall"
+about = "The JASS state written to a save's stream, the program's bytecode too; a thread's address as its distance from the bytecode, in 4 bytes."
+
+[[function]]
+at = 0x6F455250
+name = "Jass_Load"
+conv = "fastcall"
+about = "(the stream, the save's version; 4 more): the JASS state read, nothing compiled again."
+
+[[function]]
+at = 0x6F45C810
+name = "JassVM_Save"
+conv = "thiscall"
+about = "The main thread written to a save."
+
+[[function]]
+at = 0x6F3D4020
+name = "Natives_RegisterCommon"
+about = "common.j's natives registered, at a game's start."
+
+[[function]]
+at = 0x6F428080
+name = "Handle_Ref"
+about = "A handle's reference taken; ids under 0x100000 passed by."
+
+[[function]]
+at = 0x6F42DD40
+name = "Handle_Unref"
+about = "A handle's reference let go; ids under 0x100000 passed by."
+
+[[function]]
+at = 0x6F3BDEF0
+name = "Trigger_Of"
+conv = "fastcall"
+about = "A trigger's agent by its handle, 0 none; its ids at +0xC, +0x10."
+
+[[function]]
+at = 0x6F3BD4D0
+name = "Player_Of"
+conv = "fastcall"
+about = "A player's agent by the handle, 0 none."
+
+[[function]]
+at = 0x6F3A8060
+name = "Game_ScriptState"
+conv = "fastcall"
+about = "The script's state of a game (what's pushed by Response_Push)."
+
+[[function]]
+at = 0x6F430DB0
+name = "Response_Push"
+conv = "fastcall"
+about = "What GetTriggerPlayer and its like answer: (state; which: 3 the player, the agent, 0)."
+
+[[function]]
+at = 0x6F42DEE0
+name = "Response_Pop"
+conv = "fastcall"
+about = "Response_Push undone: (state; which, 1)."
+
+# A save's stream: where reading is at +0x14, the bytes at [s+4] - [s+8].
+
+[[function]]
+at = 0x6F4C2360
+name = "Stream_WriteU32"
+conv = "thiscall"
+about = "A number written."
+
+[[function]]
+at = 0x6F4C2760
+name = "Stream_WriteU32s"
+conv = "thiscall"
+about = "Numbers written: where they are, how many."
+
+[[function]]
+at = 0x6F4C2D30
+name = "Stream_ReadU32"
+conv = "thiscall"
+about = "A number read: where it goes."
+
+[[function]]
+at = 0x6F4C2B30
+name = "Stream_Readable"
+conv = "thiscall"
+about = "Are bytes there: where, how many."
+
+# Files, tables, objects' data
+
+[[function]]
+at = 0x6F4C1550
+name = "File_Load"
+conv = "fastcall"
+about = "ECX a file's name, EDX where its buffer (Storm's) goes; where its size goes or 0, a flag. 1 when found."
+
+[[function]]
+at = 0x6F4BC6B0
+name = "File_Unload"
+conv = "fastcall"
+about = "ECX a buffer of File_Load's, EDX 1: SFileUnloadFile."
+
+[[function]]
+at = 0x6F01F510
+name = "Data_PickFolder"
+about = "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne."
+
+[[function]]
+at = 0x6F00B3A0
+name = "Sha1_Block"
+about = "SHA-1's computing (a map's checksum as it loads)."
+
+[[function]]
+at = 0x6F4D18D0
+name = "Table_New"
+about = "A table of sections and fields made."
+
+[[function]]
+at = 0x6F4D23E0
+name = "Table_Parse"
+about = "A profile's text (Units\\*.txt) read into a table."
+
+[[function]]
+at = 0x6F4D2230
+name = "Table_Insert"
+about = "A field put in a table (EAX the section; the table, the key, the field, 0, 1)."
+
+[[function]]
+at = 0x6F4D1EB0
+name = "Table_Get"
+about = "A field got (ECX the table, EAX the key, ESI its index; the section)."
+
+[[function]]
+at = 0x6F4CB300
+name = "Slk_Columns"
+about = "A table's (SLK) columns."
+
+[[function]]
+at = 0x6F4CB310
+name = "Slk_Rows"
+about = "A table's (SLK) rows."
+
+[[function]]
+at = 0x6F4CB320
+name = "Slk_Value"
+about = "An SLK cell's value."
+
+[[function]]
+at = 0x6F4CB3F0
+name = "Slk_Cell"
+about = "An SLK cell, its place checked."
+
+[[function]]
+at = 0x6F6F3AB0
+name = "Profile_Index"
+about = "A field in the twelve profiles' names."
+
+[[function]]
+at = 0x6F711720
+name = "Object_IndexId"
+conv = "thiscall"
+about = "An object's field by index: its id."
+
+[[function]]
+at = 0x6F711770
+name = "Object_Text"
+conv = "thiscall"
+about = "A field's text by its id and level."
+
+[[function]]
+at = 0x6F7117D0
+name = "Object_Int"
+conv = "thiscall"
+about = "A field's number by its id and level."
+
+[[function]]
+at = 0x6F711890
+name = "Object_TextAt"
+conv = "thiscall"
+about = "A field's text by index."
+
+[[function]]
+at = 0x6F7118C0
+name = "Object_IntAt"
+conv = "thiscall"
+about = "A field's number by index."
+
+[[function]]
+at = 0x6F714840
+name = "Object_TextAtLayered"
+conv = "thiscall"
+about = "Object_TextAt with the layers of a map's changes (+0x1CC 0: none)."
+
+[[function]]
+at = 0x6F6FEC10
+name = "Object_ListHas"
+conv = "thiscall"
+about = "Has a field's list a value."
+
+[[function]]
+at = 0x6F71A610
+name = "WEString_Resolve"
+about = "The editor's strings (WESTRING_...) made the text they stand for."
+
+[[function]]
+at = 0x6F71C410
+name = "Objects_GameLayer"
+about = "The game's own layer of ids (no arguments)."
+
+[[function]]
+at = 0x6F6FDC80
+name = "Objects_LayerId"
+about = "An id through a layer."
+
+[[function]]
+at = 0x6F706B40
+name = "Names_Find"
+conv = "thiscall"
+about = "A name in a table of names, by Storm's hash."
+
+[[function]]
+at = 0x6F711520
+name = "Object_LevelValue"
+conv = "thiscall"
+about = "A field's value by its name and level (\"%s_%d\")."
+
+[[function]]
+at = 0x6F7127A0
+name = "Meta_Data"
+about = "An object's data columns read by the metadata, as objects are made."
+
+[[function]]
+at = 0x6F712430
+name = "Meta_Profile"
+about = "An object's profile fields read by the metadata, as objects are made."
+
+[[function]]
+at = 0x6F6F1A20
+name = "Fields_Count"
+conv = "thiscall"
+about = "How many fields an object has."
+
+[[function]]
+at = 0x6F6FA9C0
+name = "Field_ProfileName"
+conv = "thiscall"
+about = "A field at a level ({0, id, its +0x34, level}): its name in a profile (it, a buffer, its size, 0)."
+
+[[function]]
+at = 0x6F6F3700
+name = "Field_ColumnName"
+conv = "thiscall"
+about = "As Field_ProfileName, its SLK column's name."
+
+[[function]]
+at = 0x6F6FAA90
+name = "Field_Type"
+conv = "thiscall"
+about = "A field's type."
+
+[[function]]
+at = 0x6F706D10
+name = "Fields_Add"
+conv = "thiscall"
+about = "An entry added to a list of fields (its id written by the caller; Fields_Merge has it inlined)."
+
+[[function]]
+at = 0x6F706D80
+name = "Fields_SetCount"
+conv = "thiscall"
+about = "How many entries a list of fields has: the last ones let go when fewer."
+
+[[function]]
+at = 0x6F7047C0
+name = "Fields_SetCapacity"
+conv = "thiscall"
+about = "A list of fields' room changed: its entries may move."
+
+[[function]]
+at = 0x6F7087E0
+name = "Fields_Merge"
+conv = "thiscall"
+about = "Two lists of fields made one."
+
+[[function]]
+at = 0x6F70ED80
+name = "Names_NewEntry"
+conv = "thiscall"
+about = "A new entry of a table (the hash, 0, 0)."
+
+# Storm's, through the import's jumps
+
+[[function]]
+at = 0x6F6EB558
+name = "jmp_SMemFree"
+conv = "stdcall"
+about = "Storm #403 (pointer, file, line, flags)."
+
+[[function]]
+at = 0x6F6EB5B2
+name = "jmp_SMemAlloc"
+conv = "stdcall"
+about = "Storm #401 (size, file, line, flags)."
+
+[[function]]
+at = 0x6F6EB5CA
+name = "jmp_SMemReAlloc"
+conv = "stdcall"
+about = "Storm #405 (pointer, size, file, line, flags)."
+
+[[function]]
+at = 0x6F6EB5DC
+name = "jmp_SStrDupA"
+conv = "stdcall"
+about = "Storm #507."
+
+[[function]]
+at = 0x6F6EB5E2
+name = "jmp_SStrCmpI"
+conv = "stdcall"
+about = "Storm #509: case passed by."
+
+[[function]]
+at = 0x6F6EB630
+name = "jmp_SStrHashHT"
+conv = "stdcall"
+about = "Storm #590: a name's hash for tables."
+
+[[function]]
+at = 0x6F6EB68A
+name = "jmp_SStrCmp"
+conv = "stdcall"
+about = "Storm #508: case told apart."
+
+# Frame definitions (IFDFile.cpp; UI/README.md, fdf-rs/README.md). A
+# definition: +0x18 name, +0x2C its type's number, +0x34 WITHCHILDREN, +0x44
+# its children, +0x48 a bit for each type whose statements it takes.
+# Statements' handlers by type: 170 at 0x6F96A960.
+
+[[function]]
+at = 0x6F008420
+name = "Fdf_Start"
+about = "The engine's start (Engine.cpp): FramedefErrors.log opened, UI\\FrameDef\\FrameDef.toc loaded."
+
+[[function]]
+at = 0x6F5C8510
+name = "Fdf_LoadFirstToc"
+conv = "fastcall"
+about = "The tables of definitions cleared, then Fdf_LoadToc."
+
+[[function]]
+at = 0x6F5D8DE0
+name = "Fdf_LoadToc"
+conv = "fastcall"
+about = "A TOC's FDF files read into the tables, the tables kept: (the file, the strings' table; the frames', the status)."
+
+[[function]]
+at = 0x6F5D8CA0
+name = "Fdf_LoadFile"
+conv = "fastcall"
+about = "One FDF file (a TOC's line, an IncludeFile): as Fdf_LoadToc's arguments. 0x6FACD2F0 says a TOC's being read: if not, the tables are cleared first."
+
+[[function]]
+at = 0x6F5C7920
+name = "Fdf_Definition"
+conv = "thiscall"
+about = "A frame's definition by name, on the frames' table (0x6FACD264)."
+
+[[function]]
+at = 0x6F5D8370
+name = "Fdf_Register"
+conv = "thiscall"
+about = "A top-level definition put in the frames' table by its name."
+
+[[function]]
+at = 0x6F5D9430
+name = "FrameDef_CopyFrom"
+conv = "thiscall"
+about = "INHERITS: all the base's values copied."
+
+[[function]]
+at = 0x6F5EBFA0
+name = "FrameDef_New"
+about = "A definition made by its type's name's hash (Storm #590); one not known looked for among those registered (0x6FACD580)."
+
+[[function]]
+at = 0x6F5F0490
+name = "Fdf_ParseFrame"
+about = "The Frame block: its type, name, INHERITS, then Fdf_ParseStatements."
+
+[[function]]
+at = 0x6F5EAAB0
+name = "Fdf_ParseInherits"
+about = "The base: a top-level frame read before, or one of its parent's children above; it must take the new frame's type's statements ((base+0x48) & 1 << type)."
+
+[[function]]
+at = 0x6F5EBEB0
+name = "Fdf_ParseStatements"
+about = "A block's statements till \"}\" (0x7D), each by its handler; one not its type's, or said twice, ends the file."
+
+[[function]]
+at = 0x6F5EED50
+name = "Fdf_ParseBlockA"
+about = "A block's parser (one by kind): a switch on the words' ids."
+
+[[function]]
+at = 0x6F5EF570
+name = "Fdf_ParseBlockB"
+about = "As Fdf_ParseBlockA, another kind."
+
+[[function]]
+at = 0x6F5EFF40
+name = "Fdf_ParseBlockC"
+about = "As Fdf_ParseBlockA, another kind."
+
+# Frames. CFrame: +0x1C children (+8 next, +0xC the child), +0x20 parent,
+# +0x30 font, +0x34 its height, +0x38 the frame shown while the mouse is
+# over, +0xAC alpha, +0xB4 its layout (+0x60 scale), +0x160 name, +0x164
+# context; vtable: +0x38 press, +0x88, +0x8C mouse over, away, +0xD0 hide,
+# +0xD4 show. CSimpleFrame: +0x6C parent, +0x7C name, +0x80 context, +0x84
+# strata, +0x94 shown, +0x120 children. Found by context, then name: 0x6FACE608
+# (CFrame), 0x6FACE964 (CSimpleFrame).
+
+[[function]]
+at = 0x6F5C9560
+name = "Frame_Create"
+conv = "fastcall"
+about = "A CFrame made of its definition by name: (name, parent; unused, priority, context); it and its children registered by name."
+
+[[function]]
+at = 0x6F5C9610
+name = "SimpleFrame_Create"
+conv = "fastcall"
+about = "A CSimpleFrame made of its definition by name: (name, parent; context)."
+
+[[function]]
+at = 0x6F5FA970
+name = "Frame_ByName"
+conv = "fastcall"
+about = "A CFrame by name and context."
+
+[[function]]
+at = 0x6F61C770
+name = "SimpleFrame_ByName"
+conv = "fastcall"
+about = "A CSimpleFrame by name and context."
+
+[[function]]
+at = 0x6F6068A0
+name = "Frame_SetName"
+conv = "thiscall"
+about = "A CFrame's name (copied) and context: unregistered by the last, registered by this."
+
+[[function]]
+at = 0x6F608570
+name = "SimpleFrame_SetName"
+conv = "thiscall"
+about = "As Frame_SetName, a CSimpleFrame's."
+
+[[function]]
+at = 0x6F5FF6D0
+name = "Frame_SetParent"
+conv = "thiscall"
+about = "(the parent, 0, whether it's taken out of the last one's children); its count at +4 raised for the call."
+
+[[function]]
+at = 0x6F609980
+name = "SimpleFrame_SetParent"
+conv = "thiscall"
+about = "A CSimpleFrame's parent."
+
+[[function]]
+at = 0x6F5FE690
+name = "Layer_Show"
+conv = "thiscall"
+about = "A CLayer's (a CFrame's) shown."
+
+[[function]]
+at = 0x6F5FE6F0
+name = "Layer_Hide"
+conv = "thiscall"
+about = "A CLayer's hidden."
+
+[[function]]
+at = 0x6F609B50
+name = "SimpleFrame_Show"
+conv = "thiscall"
+about = "+0x94 set: every simple frame in it shown too, one hidden by itself before as well."
+
+[[function]]
+at = 0x6F609AD0
+name = "SimpleFrame_Hide"
+conv = "thiscall"
+about = "+0x94 cleared, and its children's."
+
+[[function]]
+at = 0x6F606770
+name = "Layout_SetPoint"
+conv = "thiscall"
+about = "CLayoutFrame's point to another frame's."
+
+[[function]]
+at = 0x6F6061B0
+name = "Layout_SetAbsPoint"
+conv = "thiscall"
+about = "CLayoutFrame's point at a place of the screen."
+
+[[function]]
+at = 0x6F606270
+name = "Layout_ClearAllPoints"
+conv = "thiscall"
+about = "CLayoutFrame's points let go."
+
+[[function]]
+at = 0x6F6067F0
+name = "Layout_SetAllPoints"
+conv = "thiscall"
+about = "All as another frame's."
+
+[[function]]
+at = 0x6F605D90
+name = "Layout_SetWidth"
+conv = "thiscall"
+about = "A float."
+
+[[function]]
+at = 0x6F605DB0
+name = "Layout_SetHeight"
+conv = "thiscall"
+about = "A float."
+
+[[function]]
+at = 0x6F607930
+name = "Frame_SetScale"
+conv = "thiscall"
+about = "CFrame's layout's scale (+0x60), its children's too; nothing done when it's the same."
+
+[[function]]
+at = 0x6F611210
+name = "TextFrame_SetScale"
+conv = "thiscall"
+about = "CTextFrame's layout's scale."
+
+[[function]]
+at = 0x6F5FD650
+name = "Frame_Render"
+about = "(EDI the frame) a CFrame drawn by its vtable's +0x2C, +0x30, +0x34, its models flushed before its children."
+
+[[function]]
+at = 0x6F608100
+name = "Frame_BeforeDraw"
+conv = "thiscall"
+about = "The time, two more."
+
+[[function]]
+at = 0x6F6081C0
+name = "Frame_AfterDraw"
+conv = "thiscall"
+about = "A CFrame drawn."
+
+[[function]]
+at = 0x6F608330
+name = "Frame_Destructor"
+conv = "thiscall"
+about = "CFrame's."
+
+[[function]]
+at = 0x6F607E80
+name = "Frame_AddLight"
+conv = "thiscall"
+about = "A light (and 0) for the models drawn in it."
+
+[[function]]
+at = 0x6F5FDEC0
+name = "Frame_SetAlpha"
+conv = "thiscall"
+about = "Its and its children's (the alpha; 1: even if it's the same)."
+
+[[function]]
+at = 0x6F5FAD60
+name = "Frame_SetFontObject"
+conv = "thiscall"
+about = "+0x30 set."
+
+[[function]]
+at = 0x6F5FB960
+name = "Frame_SetFont"
+conv = "thiscall"
+about = "The font's file, its height, its flags."
+
+[[function]]
+at = 0x6F5FAE00
+name = "Frame_OnPress"
+conv = "thiscall"
+about = "CFrame's mouse press (vtable +0x38): a control's is another."
+
+[[function]]
+at = 0x6F5FBA20
+name = "Frame_OnMouseOver"
+conv = "thiscall"
+about = "CFrame's (every control's calls it): +0x38's frame shown."
+
+[[function]]
+at = 0x6F5FADE0
+name = "Frame_PlaceTooltip"
+conv = "thiscall"
+about = "+0x38's frame made ready as the mouse comes over (0x6F60A030, 0x6F60A240: not read)."
+
+[[function]]
+at = 0x6F600270
+name = "Frame_OnMouseAway"
+conv = "thiscall"
+about = "+0x38's frame hidden."
+
+[[function]]
+at = 0x6F5FAF10
+name = "Frame_SetFocus"
+conv = "thiscall"
+about = "The keyboard given or taken (which, 0, 0); who has it: 0x6FACE67C."
+
+[[function]]
+at = 0x6F5FBAA0
+name = "Observer_Tell"
+conv = "thiscall"
+about = "A frame's event told to those registered (CObserver): an event's +8 id, +0xC frame. 0x40090064 clicked, ..65 let go, ..66 over or away, 0x400B0064 Enter, ..65 text, 0x400C0064 checked, 0x40100064 slider, 0x40130064 menu."
+
+[[function]]
+at = 0x6F62A580
+name = "Observer_Has"
+about = "Is anyone registered for an event."
+
+[[function]]
+at = 0x6F601D60
+name = "Control_StyleOn"
+conv = "thiscall"
+about = "CControl's +0x1CC: 4 tells it's let go."
+
+[[function]]
+at = 0x6F601D90
+name = "Control_StyleOff"
+conv = "thiscall"
+about = "CControl's +0x1CC."
+
+[[function]]
+at = 0x6F601DE0
+name = "Control_StateOn"
+conv = "thiscall"
+about = "CControl's +0x1D4: 1 enabled, 2 has the keyboard, 0x20 checked."
+
+[[function]]
+at = 0x6F601E10
+name = "Control_StateOff"
+conv = "thiscall"
+about = "CControl's +0x1D4."
+
+[[function]]
+at = 0x6F601E40
+name = "Control_State"
+conv = "thiscall"
+about = "Is a bit of +0x1D4 set."
+
+[[function]]
+at = 0x6F601F20
+name = "Control_Clicked"
+conv = "thiscall"
+about = "The click told (the mouse's button)."
+
+[[function]]
+at = 0x6F6036B0
+name = "SimpleButton_OnMouseOver"
+conv = "thiscall"
+about = "CSimpleButton's."
+
+[[function]]
+at = 0x6F603720
+name = "SimpleButton_OnMouseAway"
+conv = "thiscall"
+about = "CSimpleButton's."
+
+[[function]]
+at = 0x6F603220
+name = "SimpleButton_SetTexture"
+conv = "thiscall"
+about = "A state's texture (the state, a file), at +0x158 + state * 4: 0 disabled, 1 normal, 3 pushed."
+
+[[function]]
+at = 0x6F611D40
+name = "TextFrame_SetText"
+conv = "thiscall"
+about = "CTextFrame's text, copied."
+
+[[function]]
+at = 0x6F611590
+name = "TextFrame_SetColor"
+conv = "thiscall"
+about = "A pointer to it (+0x1F4)."
+
+[[function]]
+at = 0x6F6115C0
+name = "TextFrame_SetDisabledColor"
+conv = "thiscall"
+about = "A pointer to it (+0x1F8)."
+
+[[function]]
+at = 0x6F611390
+name = "TextFrame_SetAlignDown"
+conv = "thiscall"
+about = "0, 1, 2 (+0x21C)."
+
+[[function]]
+at = 0x6F611370
+name = "TextFrame_SetAlignAcross"
+conv = "thiscall"
+about = "0, 1, 2 (+0x220)."
+
+[[function]]
+at = 0x6F60CA10
+name = "FontString_SetText"
+conv = "thiscall"
+about = "CSimpleFontString's text."
+
+[[function]]
+at = 0x6F60DA20
+name = "FontString_SetFont"
+conv = "thiscall"
+about = "The font's file, its height, its flags."
+
+[[function]]
+at = 0x6F60DAF0
+name = "FontString_SetAlignAcross"
+conv = "thiscall"
+about = "1, 2, 4."
+
+[[function]]
+at = 0x6F60DB50
+name = "FontString_SetAlignDown"
+conv = "thiscall"
+about = "8, 0x10, 0x20."
+
+[[function]]
+at = 0x6F60E740
+name = "SimpleRegion_SetColor"
+conv = "thiscall"
+about = "A pointer to four bytes b, g, r, a (kept at +0x68 a, b, g, r)."
+
+[[function]]
+at = 0x6F60E770
+name = "SimpleRegion_GetColor"
+conv = "thiscall"
+about = "What SimpleRegion_SetColor set."
+
+[[function]]
+at = 0x6F60E090
+name = "SimpleTexture_Set"
+conv = "thiscall"
+about = "A file, flags: .blp added to a name without an extension; green when there's none."
+
+[[function]]
+at = 0x6F60E610
+name = "SimpleStatusBar_SetTexture"
+conv = "thiscall"
+about = "A file, a layer (2 ARTWORK)."
+
+[[function]]
+at = 0x6F61F630
+name = "Backdrop_Set"
+conv = "thiscall"
+about = "CBackdropFrame's: the background, corner flags (+0x1B0), corner size (+0x1B4), the edge, blended."
+
+[[function]]
+at = 0x6F60F360
+name = "SpriteFrame_SetModel"
+conv = "thiscall"
+about = "CSpriteFrame's: the file, -1, 0."
+
+[[function]]
+at = 0x6F61D640
+name = "TextArea_Add"
+conv = "thiscall"
+about = "CTextArea's: a line added, copied."
+
+[[function]]
+at = 0x6F61E070
+name = "TextArea_Empty"
+conv = "thiscall"
+about = "CTextArea's: its lines let go (their most: +0x1F8)."
+
+[[function]]
+at = 0x6F61EE70
+name = "Slider_SetValue"
+conv = "thiscall"
+about = "CSlider's: the value, whether to tell of it."
+
+[[function]]
+at = 0x6F6277C0
+name = "StatusBar_SetRange"
+conv = "thiscall"
+about = "CStatusBar's: the least, the most; the value kept between."
+
+[[function]]
+at = 0x6F6109C0
+name = "Menu_Choose"
+conv = "thiscall"
+about = "CMenu's item by number."
+
+[[function]]
+at = 0x6F610860
+name = "Menu_Chosen"
+conv = "thiscall"
+about = "CMenu's item now, -1 none."
+
+[[function]]
+at = 0x6F613340
+name = "PopupMenu_Take"
+conv = "thiscall"
+about = "CPopupMenu's item taken from its menu: its title, its event if it's another; closed."
+
+[[function]]
+at = 0x6F616250
+name = "EditBox_SetMost"
+conv = "thiscall"
+about = "CEditBox's most bytes; a longer text cut (0xFFFFFF00: none)."
+
+[[function]]
+at = 0x6F615B50
+name = "EditBox_SetText"
+conv = "thiscall"
+about = "The text, whether to tell of it."
+
+[[function]]
+at = 0x6F60C580
+name = "SimpleTop_Batch"
+about = "CSimpleTop's frames put in 50 batches (10 strata by 5 layers) at +0x2CC, 0x1C each."
+
+[[function]]
+at = 0x6F60D1B0
+name = "SimpleTop_DrawBatch"
+about = "A batch's items drawn, one draw each; then its texts."
+
+[[function]]
+at = 0x6F60D0E0
+name = "SimpleTop_Compare"
+about = "The order of a batch's items: their +4 (qsort's)."
+
+[[function]]
+at = 0x6F2FE9F0
+name = "GameUI_Constructor"
+conv = "thiscall"
+about = "CGameUI's: the game's own frames made."
+
+[[function]]
+at = 0x6F2F6530
+name = "GameUI_MakeDialogs"
+conv = "thiscall"
+about = "Its vtable's +0x70, as it's first shown: Alliances and the other dialogs."
+
+[[function]]
+at = 0x6F60A6E0
+name = "ScreenFrame_Cursor"
+conv = "thiscall"
+about = "CScreenFrame's cursor (+0x16C), made when first asked."
+
+[[function]]
+at = 0x6F2FC0F0
+name = "GameUI_EnableUserControl"
+conv = "thiscall"
+about = "(on, and two more): EnableUserControl's: the cursor shown or hidden; off: what the mouse was at let go."
+
+[[function]]
+at = 0x6F2FD5C0
+name = "GameUI_ShowInterface"
+conv = "thiscall"
+about = "(shown, how long it takes): ShowInterface's: the cinematic mode; the user's control off with it."
+
+# The panel, the portrait, the clock (UI/README.md)
+
+[[function]]
+at = 0x6F36D3E0
+name = "CommandCard_FreePlace"
+about = "Where a button goes: its place, the first free after it, else the first before."
+
+[[function]]
+at = 0x6F3777D0
+name = "CommandCard_ButtonOf"
+about = "The buttons' table by object and order: one added at its end as it's first met in the whole game, and kept."
+
+[[function]]
+at = 0x6F372CB0
+name = "CommandCard_Fill"
+about = "The card filled in that table's order."
+
+[[function]]
+at = 0x6F27A950
+name = "Portrait_Model"
+about = "A unit's portrait: <its file>_portrait.mdx, else the model itself."
+
+[[function]]
+at = 0x6F5870C0
+name = "Cinematic_PortraitModel"
+about = "A cinematic's: _portrait.mdl, _portrait.mdx, .mdl."
+
+[[function]]
+at = 0x6F36F8D0
+name = "PortraitButton_Constructor"
+conv = "thiscall"
+about = "CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1)."
+
+[[function]]
+at = 0x6F3579B0
+name = "Portrait_Animate"
+about = "The portrait's animation by words (\"Portrait\", \"Portrait Talk\")."
+
+[[function]]
+at = 0x6F36BEB0
+name = "TimeOfDay_Constructor"
+conv = "thiscall"
+about = "CTimeOfDayIndicator's (a CSpriteFrame): the skin's TimeOfDayIndicator model."
+
+# Models, textures, lights, what's seen
+
+[[function]]
+at = 0x6F4D7E50
+name = "Sprite_Animate"
+conv = "fastcall"
+about = "CSpriteUber's animation: (sprite, words' numbers; how many, flags): 1, 2 after those there are, 8 the first, 16, 32 the least, the most rare; how long it lasts (a float)."
+
+[[function]]
+at = 0x6F30B050
+name = "AnimationWords_Init"
+about = "The table of animations' words: 0 birth, 1 death, 2 stand ... 25."
+
+[[function]]
+at = 0x6F4D4340
+name = "SpriteUber_Animate"
+conv = "thiscall"
+about = "CSpriteUber's own at its vtable's +0xC: by it one is told from other sprites. Not read through."
+
+[[function]]
+at = 0x6F4D3220
+name = "Sprite_SetColor"
+conv = "fastcall"
+about = "EDX: whether to bring it up to it now; the colour."
+
+[[function]]
+at = 0x6F4D32E0
+name = "Sprite_SetReplaceable"
+conv = "fastcall"
+about = "ECX the sprite, EDX a texture; its number."
+
+[[function]]
+at = 0x6F732360
+name = "GameTexture_Get"
+conv = "fastcall"
+about = "A texture of the game's files, kept by what asks (its path, 0; 0, 1)."
+
+[[function]]
+at = 0x6F4E3BE0
+name = "Texture_Load"
+conv = "fastcall"
+about = "(the file, a CStatus; flags, 0, 1): one reference the caller's, or 0."
+
+[[function]]
+at = 0x6F4C40E0
+name = "Object_Ref"
+conv = "fastcall"
+about = "A reference taken (textures, lights)."
+
+[[function]]
+at = 0x6F4C40A0
+name = "Object_Unref"
+conv = "fastcall"
+about = "A reference let go."
+
+[[function]]
+at = 0x6F4C3E90
+name = "Status_Destructor"
+conv = "fastcall"
+about = "CStatus's."
+
+[[function]]
+at = 0x6F4EAFE0
+name = "Light_New"
+about = "A light made: its handle."
+
+[[function]]
+at = 0x6F4EA050
+name = "Light_SetTime"
+conv = "fastcall"
+about = "ECX the light; the time."
+
+[[function]]
+at = 0x6F4EA030
+name = "Light_On"
+conv = "fastcall"
+about = "ECX the light."
+
+[[function]]
+at = 0x6F4EA040
+name = "Light_Off"
+conv = "fastcall"
+about = "ECX the light."
+
+[[function]]
+at = 0x6F4E8380
+name = "Light_SetNumber"
+conv = "fastcall"
+about = "EDX 2 its ambient's strength, 3 its own."
+
+[[function]]
+at = 0x6F4E82C0
+name = "Light_SetColor"
+conv = "fastcall"
+about = "EDX 0 ambient, 1 its own; three floats: blue, green, red."
+
+[[function]]
+at = 0x6F4E82D0
+name = "Light_SetVector"
+conv = "fastcall"
+about = "EDX 4 its direction; three floats, 0."
+
+[[function]]
+at = 0x6F395620
+name = "World_DrawStage"
+conv = "thiscall"
+about = "(the stage, the light's and the fog's preset, in a menu; pops 16): 0 the sky, 1 the ground, 2 the fog of war drawn, the rest's models put in the scene's lists."
+
+[[function]]
+at = 0x6F50B570
+name = "Scene_Flush"
+about = "The two lists drawn and emptied: Scene_DrawOpaque, Scene_DrawTranslucent."
+
+[[function]]
+at = 0x6F50B1A0
+name = "Scene_DrawOpaque"
+about = "0x6FACBBE0 how many, 0x6FACBBE4 the entries, 0x14 bytes each: sorted, drawn."
+
+[[function]]
+at = 0x6F50B3A0
+name = "Scene_DrawTranslucent"
+about = "0x6FACBBF0 how many, 0x6FACBBF4 the entries, 0x18 bytes each."
+
+[[function]]
+at = 0x6F50A5E0
+name = "Scene_AddTranslucentA"
+about = "An entry put in the translucent list, by how far it is (EAX where it stands)."
+
+[[function]]
+at = 0x6F50B490
+name = "Scene_AddTranslucentB"
+conv = "fastcall"
+about = "As Scene_AddTranslucentA (ECX where it stands)."
+
+[[function]]
+at = 0x6F509260
+name = "Model_Sphere"
+about = "(EBX the instance, EDI the model, ESI where it goes) the sphere for culling: the sequence's (model +0x38, 0x28 each, at +0x18; +0x34 how many), else the model's (+0x20)."
+
+[[function]]
+at = 0x6F7B7510
+name = "Sphere_InView"
+conv = "fastcall"
+about = "ECX the centre, EDX six planes, the radius; pops 4: 1 if it's not wholly outside one."
+
+[[function]]
+at = 0x6F7B66F0
+name = "Matrix_Perspective"
+about = "A projection's matrix made."
+
+[[function]]
+at = 0x6F7B8120
+name = "Matrix_LookAt"
+about = "A view's matrix made."
+
+[[function]]
+at = 0x6F526300
+name = "Device_BeginFrame"
+about = "The device's (0x6FACBD40) vtable's +0x38; 0 without one: nothing's to be drawn."
+
+[[function]]
+at = 0x6F57BFF0
+name = "Loading_Progress"
+about = "Called as the map's loaded, a whole picture drawn each time (with VSync much of the loading is waiting here)."
+
+[[function]]
+at = 0x6F5103F0
+name = "Layer_Mode"
+about = "An MDX layer's filter mode made the game's own: 0, 1, 2, 3, 3, 4, 5; any other 0."
+
+[[function]]
+at = 0x6F7A85C0
+name = "Mdx_ReadLayer"
+about = "A material's layer: its filter mode taken as it is, not checked."
+
+[[function]]
+at = 0x6F793950
+name = "Mdx_ReadCollision"
+about = "A collision shape's vertices by its kind: 0 two; 1 one and the next one's x, y; 2 one and a radius; 3 an x, y; any other none."
+
+[[function]]
+at = 0x6F78B2C0
+name = "Blp_JpegMip"
+about = "A JPEG BLP's mip: four channels as they are, by ijlRead."
+
+[[function]]
+at = 0x6F78AAA0
+name = "Blp_PaletteMip"
+about = "A palette BLP's mip: the palette's own alpha passed by; the alpha's bits 1, 4, 8."
+
+[[function]]
+at = 0x6F78AA10
+name = "Blp_PaletteMipAlpha8"
+about = "Blp_PaletteMip's way for 8 bits of alpha."
+
+[[function]]
+at = 0x6F4DE020
+name = "Blp_Levels"
+about = "A BLP's mips to read; EAX, when not 0, where to say it has no alpha's bits."
+
+[[function]]
+at = 0x6F75C550
+name = "Normals_Compute"
+about = "Normals computed as the terrain's loaded."
+
+[[function]]
+at = 0x6F6CE350
+name = "Sound_KindOf"
+about = "A sound file's kind by its name."
+
+[[function]]
+at = 0x6F6C73E0
+name = "Mpeg_ReadHeader"
+about = "An MPEG frame's header read."
+
+# FreeType inside Game.dll
+
+[[function]]
+at = 0x6F7C7CC0
+name = "Glyph_Render"
+conv = "fastcall"
+about = "(face, most rows; char, baseline, out, flags): 0 when the face has none."
+
+[[function]]
+at = 0x6F7C9210
+name = "Font_Load"
+conv = "fastcall"
+about = "(name, library)."
+
+[[function]]
+at = 0x6F7C8430
+name = "Fonts_Find"
+conv = "thiscall"
+about = "A font loaded before, by its name."
+
+[[function]]
+at = 0x6F7C9E50
+name = "FT_Get_Char_Index"
+conv = "fastcall"
+about = "(face, char)."
+
+[[function]]
+at = 0x6F7CBBF0
+name = "FT_Set_Pixel_Sizes"
+conv = "fastcall"
+about = "(face, width; height)."
+
+[[function]]
+at = 0x6F7C60E0
+name = "Font_DrawStrings"
+about = "A font's strings drawn."
+
+# The menu, saves, the net
+
+[[function]]
+at = 0x6F5934F0
+name = "Menu_SetScreen"
+conv = "fastcall"
+about = "ECX a screen's row in the table 0x6FA8B108 (its name and maker), EDX 0: the menu switched to it; 0xE Load Saved Game."
+
+[[function]]
+at = 0x6F580D00
+name = "Screen_RequestStart"
+conv = "thiscall"
+about = "ECX the screen's +0x1BC; the screen, the path, the kind (0x200 a save), 0, 1, 0, 0, its +0x168, the player's name or 0; pops 0x24."
+
+[[function]]
+at = 0x6F59DA60
+name = "Screen_StartLocal"
+conv = "thiscall"
+about = "The request answered by the local provider: Net_CreateGame \"Local Game\"."
+
+[[function]]
+at = 0x6F5C5040
+name = "Net_CreateGame"
+about = "A game made."
+
+[[function]]
+at = 0x6F5C49C0
+name = "Menu_StartMap"
+about = "-loadfile's map started, from inside the main menu's check."
+
+[[function]]
+at = 0x6F599E10
+name = "LoadGame_Open"
+conv = "thiscall"
+about = "The chosen save: its name from the list (+0x1E0), its archive opened."
+
+[[function]]
+at = 0x6F443860
+name = "Save_ReadInfo"
+about = "A save's information read, for its screen."
+
+[[function]]
+at = 0x6F5341D0
+name = "NetGameLoadFile_Constructor"
+conv = "thiscall"
+about = "What reads a save's file."
+
+[[function]]
+at = 0x6F5A38F0
+name = "LoadingScreen_New"
+conv = "thiscall"
+about = "Its frames found: LoadingBackground, LoadingBar ..."
+
+[[function]]
+at = 0x6F58A410
+name = "LoadingScreen_SetState"
+conv = "thiscall"
+about = "2: \"press a key\"."
+
+[[function]]
+at = 0x6F58A640
+name = "LoadingScreen_GoOn"
+conv = "thiscall"
+about = "What a key does once it's loaded: the game begun."
+
+[[function]]
+at = 0x6F58A680
+name = "LoadingScreen_OnLoaded"
+conv = "thiscall"
+about = "The map's loaded: whether a key is waited for, by the game's kind (Net_IsRemote). Not read through."
+
+[[function]]
+at = 0x6F5BD1B0
+name = "Net_Settings"
+about = "The settings: +0x404 a byte Net_JoinGame is given."
+
+[[function]]
+at = 0x6F65D580
+name = "Lan_Join"
+conv = "thiscall"
+about = "The LAN provider's vtable's +0x6C."
+
+[[function]]
+at = 0x6F663700
+name = "Lan_OnPacket"
+about = "Port 6112's packets: GAMEINFO (0x30) and the rest."
+
+[[function]]
+at = 0x6F43FEF0
+name = "Sync_Send"
+conv = "fastcall"
+about = "The sync command sent (a cache's name, a mission's; a key's)."
+
+[[function]]
+at = 0x6F53C510
+name = "Sync_Arrived"
+conv = "fastcall"
+about = "EDX the command (+0x15 the player's slot, +0x18, +0x118, +0x218 the strings); pops 12."
+
+[[function]]
+at = 0x6F53F160
+name = "Net_InReplay"
+about = "Does a replay play."
+
+[[function]]
+at = 0x6F53F350
+name = "Net_RegisterEvent"
+about = "Registers for a net event."
+
+[[function]]
+at = 0x6F53F390
+name = "Net_UnregisterEvent"
+about = "Net_RegisterEvent undone."
+
+[[function]]
+at = 0x6F53E670
+name = "Net_IsRemote"
+about = "Is the net's provider (+0x2288) another than LOOP and NONE: a game by the net."
