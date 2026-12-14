@@ -763,7 +763,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "_encode_pointer" | "_decode_pointer" => cdecl(|c| c.arg(0) as u64),
         "_encoded_null" => cdecl(|_| 0),
-        "__clean_type_info_names_internal" => cdecl(|_| 0),
+        "__clean_type_info_names_internal" | "?_type_info_dtor_internal_method@type_info@@QAEXXZ" => cdecl(|_| 0),
         "exit" | "_exit" => cdecl(|c| {
             log::info!("exit({:#x})", c.arg(0));
             super::exit(c.arg(0) as i32)
