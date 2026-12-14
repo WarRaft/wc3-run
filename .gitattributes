@@ -1,0 +1,2 @@
+# jvm.j goes into the program as it is here (include_str): on Windows too
+jvm.j text eol=lf
