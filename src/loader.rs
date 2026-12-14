@@ -1,5 +1,5 @@
-//! Loads PE modules into the guest: the game's own (`War3.exe`, `Game.dll`,
-//! `Storm.dll` ... found in the game's folders) mapped at their bases,
+//! Loads PE modules into the guest: the game's own (`Storm.dll`,
+//! `Game.dll` ... found in the game's folders) mapped at their bases,
 //! relocated, their imports bound; the system's DLLs are ours (`win`).
 
 use crate::cpu::Cpu;
@@ -14,8 +14,6 @@ pub struct Module {
     pub path: PathBuf,
     pub base: u32,
     pub size: u32,
-    pub entry: u32,
-    pub dll: bool,
     exports: HashMap<String, u32>,
     ordinals: HashMap<u32, u32>,
 }
@@ -42,8 +40,8 @@ fn file_name(name: &str) -> String {
 /// what it imports and initialized (`DllMain`) if it wasn't; its base.
 /// `Ok(None)`: no such file of the game's.
 ///
-/// `at_start`: the program and what it imports, loaded as the process
-/// starts. `DllMain` is told so as Windows tells it (`lpReserved` not
+/// `at_start`: loaded as the process starts, as what the program imports
+/// (`Storm.dll`). `DllMain` is told so as Windows tells it (`lpReserved` not
 /// NULL); Storm checks: loaded later (`LoadLibrary`) it builds its MPQ
 /// crypt table from another seed, and finds no file in any archive.
 pub fn load(cpu: &mut dyn Cpu, name: &str, at_start: bool) -> Result<Option<u32>, String> {
@@ -84,9 +82,37 @@ pub fn find(name: &str) -> Option<u32> {
     LOADER.lock().unwrap().modules.iter().find(|m| m.name == n).map(|m| m.base)
 }
 
-/// A loaded module's entry point (0: none).
-pub fn entry(base: u32) -> Option<u32> {
-    LOADER.lock().unwrap().modules.iter().find(|m| m.base == base).map(|m| m.entry)
+/// Whether `addr` is in a module of the game's.
+pub fn loaded(addr: u32) -> bool {
+    LOADER.lock().unwrap().modules.iter().any(|m| addr >= m.base && addr - m.base < m.size)
+}
+
+/// The program's module, with no file of its own: War3.exe at its base,
+/// headers and nothing more (no code: [`crate::play`] does what it did).
+pub fn program(dir: &std::path::Path) -> Result<u32, String> {
+    const BASE: u32 = 0x40_0000;
+    const SIZE: u32 = 0x1000;
+    mem::map_at(BASE, SIZE, true).map_err(|e| format!("the program's headers: {e}"))?;
+    unsafe {
+        mem::write(BASE, b"MZ");
+        mem::write_u32(BASE + 0x3C, 0x80);
+        // PE, i386, no sections, its optional header's size; an executable.
+        mem::write(BASE + 0x80, b"PE\0\0\x4C\x01");
+        mem::write_u32(BASE + 0x94, 0x0102_00E0);
+        // PE32 and its base, its size, its headers', a window's program.
+        for (at, v) in [(0x98, 0x10B), (0xB4, BASE), (0xB8, 0x1000), (0xBC, 0x200), (0xD0, SIZE), (0xD4, 0x200), (0xDC, 2), (0xF4, 16)] {
+            mem::write_u32(BASE + at, v);
+        }
+    }
+    LOADER.lock().unwrap().modules.push(Module {
+        name: "war3.exe".into(),
+        path: dir.join("War3.exe"),
+        base: BASE,
+        size: SIZE,
+        exports: HashMap::new(),
+        ordinals: HashMap::new(),
+    });
+    Ok(BASE)
 }
 
 /// A loaded module's path.
@@ -137,6 +163,10 @@ impl Loader {
         if name.eq_ignore_ascii_case("mss32.dll") && !std::env::var("WC3RUN_MILES").is_ok_and(|v| v == "1") {
             return Ok(None);
         }
+        // Intel's JPEG library too (game/jpeg.rs) unless WC3RUN_IJL=1.
+        if name.eq_ignore_ascii_case("ijl15.dll") && !std::env::var("WC3RUN_IJL").is_ok_and(|v| v == "1") {
+            return Ok(None);
+        }
         let Some(path) = self.find_file(name) else { return Ok(None) };
         // The system's are ours even when the game's folder has one (a
         // repack's msvcr80.dll, a mod's d3d8.dll): made for a real Windows
@@ -177,8 +207,6 @@ impl Loader {
             path,
             base,
             size: pe.image_size,
-            entry: if pe.entry != 0 { base + pe.entry } else { 0 },
-            dll: pe.dll,
             exports,
             ordinals,
         });

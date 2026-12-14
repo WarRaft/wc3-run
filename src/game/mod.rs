@@ -343,6 +343,10 @@ pub fn install_once(cpu: &mut dyn Cpu) {
             log::error!("{}: its contract with the rest of the code isn't kept (wc3-run contract): left as it is", r.name);
             continue;
         }
+        // A library that isn't loaded (ijl15.dll: ours in its place).
+        if !loader::loaded(r.at) {
+            continue;
+        }
         let here = unsafe { mem::slice(r.at, r.starts.len() as u32) };
         if here != r.starts {
             log::warn!("{}: not the bytes known at {} (another build?): left as it is", r.name, loader::describe(r.at));

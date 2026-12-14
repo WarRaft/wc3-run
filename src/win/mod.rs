@@ -91,6 +91,7 @@ fn import_or(cpu: &mut dyn Cpu, dll: &str, name: &str, stop: bool) -> io::Result
         "wsock32" | "ws2_32" | "mswsock" => wsock32::get(name),
         "imm32" => imm32::get(name),
         "mss32" => mss32::get(name),
+        "ijl15" => crate::game::jpeg::get_import(name),
         "d3d8" => d3d8::get(name),
         // No sound yet: DSERR_NODRIVER.
         "dsound" if name == "DirectSoundCreate" => stdcall(3, |_| 0x8878_0078),

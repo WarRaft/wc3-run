@@ -20,7 +20,8 @@ in its own window (macOS) or as a process.
   `storm.rs`, `contract.rs`, `symbols.rs`, `fonts.rs`, `crash.rs`.
   `matching/` (byte-matched sources), `symbols/`, `inventory/`,
   `tools/` (replays, ghidra), `examples/`.
-- **Run:** `wc3-run <War3.exe> [args]`; maps, saves and replays by
+- **Run:** `wc3-run <the game's folder, or its War3.exe> [args]` (needed in
+  it: `Game.dll`, `Storm.dll`, the archives); maps, saves and replays by
   `-loadfile` (never menu clicks in tests). Other commands: `storm`,
   `storm-diff`, `storm-diff-one` (Storm.dll as the reference MPQ reader),
   `replay`, `map-script`, `dis`, `ini` (the game's BNI parser on a file),
@@ -73,7 +74,7 @@ its code as the **guest**:
 ### In a host's window
 
 A program may run the game in its own process (the launcher):
-`wc3_run::play` (what `wc3-run <War3.exe>` does) on its main thread,
+`wc3_run::play` (what `wc3-run <folder>` does) on its main thread,
 `cpu::new()` called before AppKit maps into the low 4 GB and the binary
 linked as wc3-run is (`build.rs`). `win::host::embed(view)` before it: the
 game draws in the host's `NSView` (its pixels: the game's resolution),
@@ -118,7 +119,7 @@ does instead of ending the process.
 | `cpu` | runs the guest's x86 code | the trait `Cpu` |
 | `mem` | the guest's memory: guest address `a` is host address `a` | `u32` addresses |
 | `pe` | a PE image's headers | bytes |
-| `loader` | `Game.dll`, `war3.exe` mapped, relocated, imports bound | `mem` |
+| `loader` | `Storm.dll`, `Game.dll` mapped, relocated, imports bound | `mem` |
 | `win` | the Windows API the game imports, in Rust | thunks |
 | `game` | the game's functions replaced | hooks |
 
@@ -365,8 +366,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    A system DLL is always ours (`kernel32::is_system`), never a file of
    its name beside the game: repacks carry msvcr80.dll, d3d8.dll
    (wrappers); the real msvcr80 wants functions of kernel32 the game never
-   does. msvcr80 (`win/msvcr80.rs`): everything War3.exe, Game.dll and
-   Storm.dll import, the files too (`FILE *`: `stdio` there), but
+   does. msvcr80 (`win/msvcr80.rs`): everything Game.dll and Storm.dll
+   import, the files too (`FILE *`: `stdio` there), but
    `_except_handler4_common` and `__CxxFrameHandler3`: no exception is
    dispatched to the guest, so nothing calls them. `GetProcAddress` gives
    NULL for a function there's none of; an import of one stops the game
@@ -378,16 +379,23 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    a window procedure, `qsort`'s comparison), nested as deep as needed.
    A call to the host costs ~90 ns on the Intel i7 (an empty guest function
    ~1 ns; `examples/switch_cost.rs`, also run in CI under Rosetta 2).
-4. **Loader** — done: `wc3-run <War3.exe>`. The guest's range
+4. **Loader** — done: `wc3-run <folder>`. The guest's range
    (0x100000..0xFFF00000) is reserved at start, before the host's malloc
    can land in it, and handed out by `mem` as `VirtualAlloc` does. The
-   game's modules (`loader`, found in the exe's folder) are mapped at their
+   game's modules (`loader`, found in the game's folder) are mapped at their
    bases (relocated if taken), their imports bound: the game's to each
    other's exports, the system's to `win`'s thunks; `DllMain`s run, then
-   the entry point, on a TEB/PEB of ours. A system function not written
+   `GameMain`, on a TEB/PEB of ours. **War3.exe isn't run, nor needed**
+   (`play`, `loader::program`): all it does (1.26a, +0x11e0) is write its
+   folder to the registry (`GamePath`, `InstallPath`: nothing of the game's
+   reads them), register the movies' codec (`blizzard.ax`, by its SHA-1)
+   and call `Game.dll`'s `GameMain` with its handle; only its headers are at
+   0x400000, its name is what `GetModuleFileName(NULL)` gives. Storm is
+   loaded as at the process's start, Game.dll as by `LoadLibrary`, as it
+   had them. A system function not written
    yet says so and stops:
    `missing: kernel32.dll!InitializeCriticalSection(...) called from
-   storm.dll+0x23823` (War3.exe, Storm.dll, mss32.dll at their bases;
+   storm.dll+0x23823` (Storm.dll at its base;
    Storm's `DllMain` the first guest code to run). `WC3RUN_TRACE=1` logs
    every call to the ones written; `WC3RUN_TRACE=CreateFile,_fullpath`
    only those whose names have one of these.
@@ -473,6 +481,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    files); tested by `tests/maps/sounds` (`sounds.sh`, its audio made by
    afconvert). Not yet: EAX, Doppler. Under the emulator the
    menu runs a fifth faster without Miles' mixing and mp3 decoding.
+   (`redist\miles`, which the game looks for before any sound, needn't be
+   there: `GetFileAttributes` says it is.)
    `WC3RUN_MILES=1` loads the real one, which plays through waveOut
    (`win/sound.rs`, DirectSound saying there's none): its PCM buffers
    queued and read where they are by cpal, handed back as Windows does
@@ -2173,20 +2183,27 @@ A Windows replay (`win-harrow-ai`, 2159 turns) plays the same with it.
 `wc3-run contract` follows a switch's table now (MSVC's `jmp
 [reg*4+table]`, the table after the function's code).
 
-**The game's JPEG textures decoded by ours** (`src/game/jpeg.rs`,
-`ijlRead`, on by default; `WC3RUN_ORIGINAL=1` keeps the library's):
-ijl15.dll's `ijlRead` (ordinal 4, `stdcall`) replaced. The game asks it
-the same each time (a BLP1 mip: the shared header and the mip's data,
+**The game's JPEG textures decoded by ours** (`src/game/jpeg.rs`):
+ijl15.dll isn't loaded, nor needed: the three functions Game.dll imports
+(`ijlInit` #2, `ijlFree` #3, `ijlRead` #4) are ours. The game asks
+`ijlRead` the same each time (a BLP1 mip: the shared header and the mip's data,
 `IJL_JBUFF_READWHOLEIMAGE`, four channels, `IJL_OTHER` both sides, no
-padding); blp-rs's `ijl` decodes such a baseline JPEG as the library does
+padding); blp-rs's `ijl` decodes it as the library does
 (blp-rs reads BLPs so too): the
 Huffman codes, its dequantization (16-bit products), its integer IDCT
 (+0x27900, the one it picks on every processor: rows at 12 bits, columns
 at 21, plus 128, held to 0..255; Chen–Wang's constants at 15 bits), the
-channels stored as they are, rows from the top. Anything else (another
-mode, subsampling, restarts, progressive) goes to the library.
-`WC3RUN_SHADOW=1`: the library decodes, ours too, compared: every image
-of the menu and the chat replay (1024+) the same to the byte. Under the
+channels stored as they are, rows from the top; any Huffman JPEG of 8
+bits (one to four channels, subsampled, several scans, progressive,
+restarts): the channels it has not are left as they were in the bitmap.
+One with no end (EOI) or broken is refused, as the library does: the game
+has no such texture. `WC3RUN_IJL=1` loads the library from the game's
+folder, its `ijlRead` replaced by the same code (`WC3RUN_ORIGINAL=1`:
+not); with `WC3RUN_SHADOW=1` the library decodes, ours too, compared:
+every image of the menu and a replay (2048+) the same to the byte; any
+JPEGs: `examples/ijl.rs` (every kind the same; only a progressive one
+asked for in a bitmap over a block larger than itself differs, past the
+picture's edge). Under the
 emulator it was most of a map's loading: the replay's first turn
 18.7 → 14.4 s.
 

@@ -1,4 +1,4 @@
-//! `wc3-run <War3.exe> [args]`: the game run in the host.
+//! `wc3-run <the game's folder> [args]`: the game run in the host.
 //! `wc3-run storm <Storm.dll> <archive> [names]`: files read by the game's Storm.
 //! `wc3-run storm-diff <Storm.dll> <archive>...`: Storm against storm-rs.
 
@@ -28,7 +28,7 @@ fn main() {
         Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "inventory" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" && exe != "fdf" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
-                "usage: wc3-run <War3.exe> [the game's arguments]
+                "usage: wc3-run <the game's folder, or its War3.exe> [the game's arguments]
        wc3-run storm <Storm.dll or the game's folder> <archive> [<name>...]
        wc3-run storm-diff <Storm.dll or the game's folder> <archive>...
        wc3-run replay <file.w3g>

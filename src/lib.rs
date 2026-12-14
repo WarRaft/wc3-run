@@ -24,27 +24,39 @@ pub mod win;
 
 use std::path::Path;
 
-/// The game (`War3.exe`, its arguments) run on this thread, the process's
-/// main one (macOS wants its events there): `cpu` made first of all
-/// ([`cpu::new`], before AppKit maps into the low 4 GB). Returns when the
-/// game's entry does; the game's own exit ends the process unless the
-/// host says otherwise ([`win::on_exit`]). A host that shows the game in a
-/// view of its own says which first ([`win::host::embed`], macOS).
-pub fn play(cpu: &mut cpu::Backend, exe: &Path, args: &[String]) -> Result<(), String> {
+/// The game run on this thread, the process's main one (macOS wants its
+/// events there): `game` its folder (or a file in it: `War3.exe`, there or
+/// not), `args` its arguments; `cpu` made first of all ([`cpu::new`],
+/// before AppKit maps into the low 4 GB). It ends as the game's own exit
+/// does: the process, unless the host says otherwise ([`win::on_exit`]). A
+/// host that shows the game in a view of its own says which first
+/// ([`win::host::embed`], macOS).
+///
+/// Of the game's programs only `Storm.dll` and `Game.dll` run. War3.exe
+/// (1.26a, +0x11e0) only writes its folder to the registry (nothing of the
+/// game's reads it), registers the movies' codec (blizzard.ax) and calls
+/// `Game.dll`'s `GameMain` with its handle: done here, so it isn't needed.
+pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), String> {
     use cpu::Cpu;
     win::host::init()?;
     win::thread::main_thread(cpu).map_err(|e| e.to_string())?;
     // A bare `War3.exe`: its parent is "", the current folder.
-    let dir = exe.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let dir = if game.is_dir() { game } else { game.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")) };
     win::fs::set_game(dir);
     win::set_command_line(args);
     loader::add_dir(dir);
-    let name = exe.file_name().ok_or("no file name")?.to_string_lossy();
-    let base = loader::load(cpu, &name, true)?.ok_or(format!("{} not found", exe.display()))?;
-    win::thread::set_image_base(base);
-    let entry = loader::entry(base).filter(|&e| e != 0).ok_or("no entry point")?;
-    log::info!("running {name} from {}", loader::describe(entry));
-    let code = cpu.call(entry, &[]);
-    log::info!("{name} returned {code:#x}");
-    Ok(())
+    win::thread::set_image_base(loader::program(dir)?);
+    let none = |name: &str| format!("no {name} in {}", dir.display());
+    // As War3.exe's imports first, then Game.dll by LoadLibrary: what
+    // their `DllMain`s are told differs.
+    let storm = loader::load(cpu, "storm.dll", true)?.ok_or_else(|| none("Storm.dll"))?;
+    if let Some(start) = loader::export(storm, "#463") {
+        cpu.call(start, &[]);
+    }
+    let base = loader::load(cpu, "game.dll", false)?.ok_or_else(|| none("Game.dll"))?;
+    let main = loader::export(base, "GameMain").ok_or("Game.dll has no GameMain")?;
+    log::info!("running GameMain from {}", loader::describe(main));
+    let code = cpu.call(main, &[base]);
+    log::info!("GameMain returned {code:#x}");
+    win::exit(code as i32)
 }

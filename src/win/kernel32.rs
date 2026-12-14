@@ -804,6 +804,9 @@ pub fn get(name: &str) -> Imp {
         }),
         "GetFileAttributesA" => stdcall(1, |c| match std::fs::metadata(fs::host(&cstr(c.arg(0)))) {
             Ok(m) => fs::attributes(&m) as u64,
+            // The folder of Miles's decoders: the game has no sound without
+            // it, and Miles is ours (no mss32.dll loaded). A folder's.
+            Err(_) if cstr(c.arg(0)).eq_ignore_ascii_case("redist\\miles") && loader::find("mss32.dll").is_none() => 0x10,
             Err(_) => {
                 set_last_error(ERROR_FILE_NOT_FOUND);
                 INVALID

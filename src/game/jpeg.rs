@@ -1,14 +1,17 @@
-//! ijl15.dll's `ijlRead` (Intel's JPEG library, ordinal 4) in Rust: the
-//! game's JPEG textures (BLP1's mips: a shared header and each mip's data,
-//! four channels stored as they are, B, G, R, A) decoded natively by
-//! blp-rs's `ijl` (the library's way, to the byte), not by the library's
-//! code emulated (most of a map's loading).
+//! ijl15.dll (Intel's JPEG library) in Rust: the game's JPEG textures
+//! (BLP1's mips: a shared header and each mip's data, four channels stored
+//! as they are, B, G, R, A) decoded natively by blp-rs's `ijl` (the
+//! library's way, to the byte). The file itself isn't loaded, nor needed.
 //!
-//! What the game asks (game.dll 1.26a, every call): `IJL_JBUFF_READWHOLEIMAGE`
+//! Game.dll calls three of its functions: `ijlInit` (#2), `ijlRead` (#4),
+//! `ijlFree` (#3), and asks one thing (1.26a): `IJL_JBUFF_READWHOLEIMAGE`
 //! from bytes, four channels, `IJL_OTHER` both sides (no color
-//! conversion), no padding. Anything else goes to the original.
-//! `WC3RUN_SHADOW=1`: the original decodes (the game gets its pixels),
-//! ours too, the two compared.
+//! conversion), no padding.
+//!
+//! `WC3RUN_IJL=1` loads the library from the game's folder, its `ijlRead`
+//! replaced by the same code (`WC3RUN_ORIGINAL=1`: not); with
+//! `WC3RUN_SHADOW=1` the library decodes (the game gets its pixels), ours
+//! too, the two compared. `examples/ijl.rs`: the two on any JPEGs.
 
 use super::Replacement;
 use crate::cpu::Call;
@@ -35,67 +38,125 @@ mod field {
 
 const JBUFF_READWHOLEIMAGE: u32 = 3;
 const IJL_OTHER: u32 = 0xFF;
+/// What the library answers for a JPEG it can't read (any but 0 is an error
+/// to the game).
+const BAD_DATA: u64 = -5i32 as u32 as u64;
 
 fn get(props: u32, f: u32) -> u32 {
     unsafe { mem::read_u32(props + 4 * f) }
 }
 
-/// The image's pixels as the library gives them (rows from the top, four
-/// bytes each), if ours decodes what was asked.
-fn decode(props: u32, io: u32) -> Option<(u32, u32, Vec<u8>)> {
+/// What's asked is what the game asks.
+fn known(props: u32, io: u32) -> bool {
     use field::*;
-    let asked = io == JBUFF_READWHOLEIMAGE
+    io == JBUFF_READWHOLEIMAGE
         && get(props, USE_JPEG_PROPERTIES) == 0
         && get(props, JPG_FILE) == 0
         && get(props, DIB_CHANNELS) == 4
         && get(props, DIB_COLOR) == IJL_OTHER
         && get(props, DIB_PAD_BYTES) == 0
-        && get(props, JPG_COLOR) == IJL_OTHER;
-    if !asked {
-        return None;
-    }
-    let data = unsafe { mem::slice(get(props, JPG_BYTES), get(props, JPG_SIZE_BYTES)) };
-    let (w, h, pixels) = blp::ijl::decode(data)?;
-    (get(props, DIB_WIDTH) == w && get(props, DIB_HEIGHT) == h).then_some((w, h, pixels))
+        && get(props, JPG_COLOR) == IJL_OTHER
 }
 
-fn read_h(c: &mut Call) -> u64 {
+fn decode(props: u32) -> Option<blp::ijl::Image> {
     use field::*;
-    let (props, io) = (c.arg(0), c.arg(1));
-    let original = || super::original_of("ijlRead");
-    if std::env::var_os("WC3RUN_SHADOW").is_some() {
-        let Some(o) = original() else { return 0 };
-        let r = hook::call_regs(c.cpu, o, Regs32::default(), &[props, io]);
-        if r == 0 {
-            let theirs = |w: u32, h: u32| unsafe { mem::slice(get(props, DIB_BYTES), w * h * 4) };
-            match decode(props, io) {
-                Some((w, h, ours)) => compare(w, h, theirs(w, h), &ours),
-                None => {
-                    let n = LEFT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-                    if n <= 20 {
-                        log::warn!("ijlRead: io {io}, {}x{}: not ours (the library's)", get(props, DIB_WIDTH), get(props, DIB_HEIGHT));
-                    }
-                }
-            }
+    blp::ijl::image(unsafe { mem::slice(get(props, JPG_BYTES), get(props, JPG_SIZE_BYTES)) })
+}
+
+/// The image put in a bitmap of `w` x `h` as the library puts it: its
+/// blocks as far as the bitmap goes, the channels it has.
+fn put(i: &blp::ijl::Image, out: &mut [u8], w: u32, h: u32) {
+    let (row, from) = (w as usize * 4, i.full.0 as usize * 4);
+    if row == 0 {
+        return;
+    }
+    let n = row.min(from);
+    for (out, line) in out.chunks_exact_mut(row).zip(i.pixels.chunks_exact(from)).take(h as usize) {
+        if i.channels == 4 {
+            out[..n].copy_from_slice(&line[..n]);
+            continue;
         }
-        return r as u64;
+        for (o, p) in out[..n].chunks_exact_mut(4).zip(line.chunks_exact(4)) {
+            o[..i.channels].copy_from_slice(&p[..i.channels]);
+        }
     }
-    let Some((w, h, pixels)) = decode(props, io) else {
-        let Some(o) = original() else { return 0 };
-        return hook::call_regs(c.cpu, o, Regs32::default(), &[props, io]) as u64;
+}
+
+/// `ijlRead(props, io)`.
+fn read(props: u32, io: u32) -> u64 {
+    use field::*;
+    if !known(props, io) {
+        log::error!("ijlRead: io {io}, not as Game.dll 1.26a asks: not done");
+        return BAD_DATA;
+    }
+    // Broken, or with no end: the library refuses it, the game has no such
+    // texture.
+    let Some(i) = decode(props) else {
+        log::warn!("ijlRead: a broken JPEG ({}x{}, {} bytes)", get(props, DIB_WIDTH), get(props, DIB_HEIGHT), get(props, JPG_SIZE_BYTES));
+        return BAD_DATA;
     };
+    let (w, h) = (get(props, DIB_WIDTH), get(props, DIB_HEIGHT));
+    let (out, size) = (get(props, DIB_BYTES), w * h * 4);
     unsafe {
-        mem::write(get(props, DIB_BYTES), &pixels);
-        mem::write_u32(props + 4 * JPG_WIDTH, w);
-        mem::write_u32(props + 4 * JPG_HEIGHT, h);
-        mem::write_u32(props + 4 * JPG_CHANNELS, 4);
+        if i.channels == 4 && i.full.0 == w && i.full.1 >= h {
+            mem::write(out, &i.pixels[..size as usize]);
+        } else {
+            let mut pixels = mem::slice(out, size).to_vec();
+            put(&i, &mut pixels, w, h);
+            mem::write(out, &pixels);
+        }
+        mem::write_u32(props + 4 * JPG_WIDTH, i.width);
+        mem::write_u32(props + 4 * JPG_HEIGHT, i.height);
+        mem::write_u32(props + 4 * JPG_CHANNELS, i.channels as u32);
     }
-    // IJL_OK.
     0
 }
 
-/// Images ours doesn't decode, shadowed.
-static LEFT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+/// The library's functions for Game.dll's imports (by ordinal).
+pub fn get_import(name: &str) -> crate::win::Imp {
+    use crate::win::stdcall;
+    match name {
+        // ijlInit: JPEG_CORE_PROPERTIES' first words as it leaves them
+        // (the rest is the library's own state).
+        "#2" => stdcall(1, |c| {
+            const START: [u32; 21] = [0, 0, 0, 0, 0, 3, 2, 0, 0, 0, 0, 0, 0, 3, 3, 1, 0, 0, 1, 1, 75];
+            for (i, v) in START.into_iter().enumerate() {
+                unsafe { mem::write_u32(c.arg(0) + 4 * i as u32, v) };
+            }
+            0
+        }),
+        // ijlFree: nothing kept.
+        "#3" => stdcall(1, |_| 0),
+        "#4" => stdcall(2, |c| read(c.arg(0), c.arg(1))),
+        _ => None,
+    }
+}
+
+/// The library's own, replaced (`WC3RUN_IJL=1`).
+fn read_h(c: &mut Call) -> u64 {
+    use field::*;
+    let (props, io) = (c.arg(0), c.arg(1));
+    if std::env::var_os("WC3RUN_SHADOW").is_none() {
+        return read(props, io);
+    }
+    let Some(o) = super::original_of("ijlRead") else { return BAD_DATA };
+    let (w, h) = (get(props, DIB_WIDTH), get(props, DIB_HEIGHT));
+    // What the library leaves alone is in ours too.
+    let out = || unsafe { mem::slice(get(props, DIB_BYTES), w * h * 4) };
+    let mut ours = out().to_vec();
+    let r = hook::call_regs(c.cpu, o, Regs32::default(), &[props, io]);
+    match decode(props).filter(|_| known(props, io)) {
+        Some(i) => put(&i, &mut ours, w, h),
+        None if r != 0 => return r as u64,
+        None => log::warn!("ijlRead: io {io}, {w}x{h}: the library's, not ours"),
+    }
+    if r != 0 {
+        log::warn!("ijlRead: io {io}, {w}x{h}: ours, not the library's ({})", r as i32);
+    } else {
+        compare(w, h, out(), &ours);
+    }
+    r as u64
+}
 
 /// The two decodings compared: counted, the first differences logged.
 fn compare(w: u32, h: u32, theirs: &[u8], ours: &[u8]) {
@@ -112,7 +173,7 @@ fn compare(w: u32, h: u32, theirs: &[u8], ours: &[u8]) {
         }
     }
     if n.is_power_of_two() || n.is_multiple_of(1000) {
-        log::info!("ijlRead: {n} images, {} differing; {} not ours", DIFFERING.load(Ordering::Relaxed), LEFT.load(Ordering::Relaxed));
+        log::info!("ijlRead: {n} images, {} differing", DIFFERING.load(Ordering::Relaxed));
     }
 }
 
