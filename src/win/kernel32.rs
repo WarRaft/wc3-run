@@ -51,7 +51,7 @@ fn system_dll_name(h: u32) -> Option<String> {
 }
 
 /// The DLLs the game asks the system for that we have.
-fn is_system(name: &str) -> bool {
+pub fn is_system(name: &str) -> bool {
     let n = name.rsplit(['\\', '/']).next().unwrap_or(name).to_ascii_lowercase();
     let n = n.trim_end_matches(".dll");
     matches!(
@@ -356,11 +356,18 @@ pub fn get(name: &str) -> Imp {
             })
         }
         "FreeLibrary" | "DisableThreadLibraryCalls" => stdcall(1, |_| 1),
+        // A C runtime's (a later one a mod brings): the pointer as it is.
+        "EncodePointer" | "DecodePointer" | "EncodeSystemPointer" | "DecodeSystemPointer" => stdcall(1, |c| c.arg(0) as u64),
         "GetProcAddress" => stdcall(2, |c| {
             let (h, p) = (c.arg(0), c.arg(1));
             let sym = if p < 0x10000 { format!("#{p}") } else { cstr(p) };
             if let Some(dll) = system_dll_name(h) {
-                return import(c.cpu, &dll, &sym).map(|a| a as u64).unwrap_or(0);
+                // One we have none of: NULL, as a Windows without it (who asks so is ready for it).
+                return super::import_if_any(c.cpu, &dll, &sym).map(u64::from).unwrap_or_else(|| {
+                    log::warn!("GetProcAddress({dll}, {sym}): none");
+                    set_last_error(127);
+                    0
+                });
             }
             loader::export(h, &sym).map(|a| a as u64).unwrap_or_else(|| {
                 log::warn!("GetProcAddress({}, {sym}): none", loader::describe(h));

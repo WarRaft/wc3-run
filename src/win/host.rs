@@ -737,6 +737,10 @@ fn find_replay(frame: u64) {
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
 /// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `type <text>`, `shot <file.bmp>`, `close` (the
 /// window's close button).
+///
+/// A place's numbers with a point in them are parts of the window (`click
+/// 0.5 0.25`). A launcher with the game in its window gives steps as it
+/// goes ([`act`]).
 fn script(frame: u64) {
     // (frame or milliseconds, in ms, the action, done)
     static STEPS: OnceLock<Vec<(u64, bool, Vec<String>, std::sync::atomic::AtomicBool)>> = OnceLock::new();
@@ -769,12 +773,24 @@ fn script(frame: u64) {
             true
         }
     });
-    for (_, _, a, _) in steps.iter().filter(|(n, ms, _, done)| {
+    let given: Vec<Vec<String>> = std::mem::take(&mut *ACTS.lock().unwrap());
+    let due = steps.iter().filter(|(n, ms, _, done)| {
         let due = if *ms { *n <= elapsed } else { *n == frame };
         due && !done.swap(true, Ordering::Relaxed)
-    }) {
-        let Some(hwnd) = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied())) else { return };
-        let n = |i: usize| a.get(i).and_then(|v| v.parse::<i32>().ok()).unwrap_or(0);
+    });
+    for a in due.map(|(_, _, a, _)| a).chain(&given) {
+        // (The game in a host's window: no window of ours, the one shown.)
+        let own = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied()));
+        let Some(hwnd) = own.or_else(|| Some(shown_window()).filter(|h| *h != 0)) else { return };
+        let g = display().game;
+        let n = |i: usize| {
+            let Some(v) = a.get(i) else { return 0 };
+            if v.contains('.') {
+                let of = if i % 2 == 1 { g.0 } else { g.1 };
+                return v.parse::<f64>().map_or(0, |v| (v * of as f64) as i32);
+            }
+            v.parse::<i32>().unwrap_or(0)
+        };
         let mv = |x: i32, y: i32, buttons: u32| {
             let (x, y) = caged(x, y);
             CURSOR.0.store(x, Ordering::Relaxed);
@@ -788,12 +804,15 @@ fn script(frame: u64) {
             Some("click") | Some("rclick") | Some("dclick") => {
                 let (down, up, bit) = if a[0] == "rclick" { (0x204, 0x205, 2) } else { (0x201, 0x202, 1) };
                 mv(n(1), n(2), 0);
-                window::post(Msg { hwnd, msg: press(hwnd, down), wparam: bit, lparam: at(n(1), n(2)) }, None);
+                // Some frames after it's there: a button takes a press only
+                // once the mouse is over it, seen at a frame of its own.
                 let mut ups = UPS.lock().unwrap();
-                ups.push((frame + 3, hwnd, Msg { hwnd, msg: up, wparam: 0, lparam: at(n(1), n(2)) }));
+                let mut later = |k: u64, msg: u32, wparam: u32| ups.push((frame + k, hwnd, Msg { hwnd, msg, wparam, lparam: at(n(1), n(2)) }));
+                later(3, press(hwnd, down), bit);
+                later(6, up, 0);
                 if a[0] == "dclick" {
-                    ups.push((frame + 6, hwnd, Msg { hwnd, msg: down, wparam: bit, lparam: at(n(1), n(2)) }));
-                    ups.push((frame + 9, hwnd, Msg { hwnd, msg: up, wparam: 0, lparam: at(n(1), n(2)) }));
+                    later(9, down, bit);
+                    later(12, up, 0);
                 }
             }
             Some("drag") => {
@@ -826,6 +845,15 @@ fn script(frame: u64) {
             _ => log::warn!("script: {:?}?", a),
         }
     }
+}
+
+/// Steps given as the game runs, done at the next frame.
+static ACTS: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
+
+/// One of `WC3RUN_SCRIPT`'s actions, at the next frame (any thread): how a
+/// launcher's tests click and look at the game in its window.
+pub fn act(step: &str) {
+    ACTS.lock().unwrap().push(step.split_whitespace().map(String::from).collect());
 }
 
 /// Whether the game was last told its window is active.

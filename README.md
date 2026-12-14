@@ -362,6 +362,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    1.5 M, `atoi` 1 M, `memmove`, `_strnicmp`, `memcpy`, `_CIsqrt`. A switch
    to the host on each would cost; so the C runtime (msvcr80) is guest code
    of ours: Rust built for i686 as a PE DLL the loader maps like the game's.
+   A system DLL is always ours (`kernel32::is_system`), never a file of
+   its name beside the game: repacks carry msvcr80.dll, d3d8.dll
+   (wrappers); the real msvcr80 wants functions of kernel32 the game never
+   does. msvcr80 (`win/msvcr80.rs`): everything War3.exe, Game.dll and
+   Storm.dll import, the files too (`FILE *`: `stdio` there), but
+   `_except_handler4_common` and `__CxxFrameHandler3`: no exception is
+   dispatched to the guest, so nothing calls them. `GetProcAddress` gives
+   NULL for a function there's none of; an import of one stops the game
+   when it's called (`missing:`).
 3. **Guest to host** — done: a thunk (`Cpu::thunk`) is guest code that
    calls a Rust handler with the guest's ESP (the arguments), ECX and EDX
    (`thiscall`, `fastcall`); EDX:EAX back, `stdcall`'s arguments popped,
@@ -526,8 +535,10 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    the window's close button; `dump`: the next frame's draws as
    `WC3RUN_DRAWDUMP`'s; logical
    pixels of the client area; a press's release comes 3 frames later,
-   as a hand's; the game's list rows want the cursor there first, a
-   `move` before the `click`; `type <text>`, `dclick`); `WC3RUN_ACTIVE=1`
+   as a hand's, the press 3 after the cursor came: a button takes it only
+   once the cursor's over it; numbers with a point are parts of the
+   window, `click 0.5 0.25`; a launcher gives steps as it goes,
+   `host::act`; `type <text>`, `dclick`); `WC3RUN_ACTIVE=1`
    never tells the game
    it's in the background (runs from a terminal that keeps the focus).
    **The FPU as Windows players have it** (`win/x87.rs`): a guest thread

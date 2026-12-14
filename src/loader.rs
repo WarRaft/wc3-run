@@ -138,6 +138,18 @@ impl Loader {
             return Ok(None);
         }
         let Some(path) = self.find_file(name) else { return Ok(None) };
+        // The system's are ours even when the game's folder has one (a
+        // repack's msvcr80.dll, a mod's d3d8.dll): made for a real Windows
+        // (it asks kernel32 for what the game never does).
+        if win::is_system(name) {
+            static SAID: Mutex<Vec<String>> = Mutex::new(Vec::new());
+            let mut said = SAID.lock().unwrap();
+            if !said.iter().any(|n| n == name) {
+                log::info!("{}: ours in its place", path.display());
+                said.push(name.to_string());
+            }
+            return Ok(None);
+        }
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let pe = pe::parse(&bytes).map_err(|e| format!("{name}: {e}"))?;
 

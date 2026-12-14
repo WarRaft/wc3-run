@@ -692,10 +692,35 @@ pub fn get(name: &str) -> Imp {
             0
         }),
         "__set_app_type" | "__setusermatherr" | "_configthreadlocale" => cdecl(|_| 0),
-        "fopen" => cdecl(|c| {
-            log::warn!("msvcr80 fopen({}, {}) -> NULL", super::cstr(c.arg(0)), super::cstr(c.arg(1)));
-            0
+        // Files (`stdio`)
+        "fopen" => cdecl(|c| stdio::open(&cstr(c.arg(0)), &cstr(c.arg(1))) as u64),
+        "fclose" => cdecl(|c| stdio::close(c.arg(0)) as u32 as u64),
+        "fflush" | "setvbuf" => cdecl(|_| 0), // nothing kept back
+        "fread" => cdecl(|c| {
+            let (size, n) = (c.arg(1), c.arg(2));
+            let Some(len) = size.checked_mul(n).filter(|l| *l != 0) else { return 0 };
+            let buf = unsafe { std::slice::from_raw_parts_mut(c.arg(0) as usize as *mut u8, len as usize) };
+            stdio::read(c.arg(3), buf) as u64 / size as u64
         }),
+        "fwrite" => cdecl(|c| {
+            let (size, n) = (c.arg(1), c.arg(2));
+            let Some(len) = size.checked_mul(n).filter(|l| *l != 0) else { return 0 };
+            if stdio::write(c.arg(3), unsafe { mem::slice(c.arg(0), len) }) { n as u64 } else { 0 }
+        }),
+        "fseek" => cdecl(|c| stdio::seek(c.arg(0), c.arg(1) as i32 as i64, c.arg(2)) as u32 as u64),
+        "ftell" => cdecl(|c| stdio::tell(c.arg(0)).map_or(INVALID, |p| p as u32 as u64)),
+        "feof" => cdecl(|c| stdio::with(c.arg(0), |f| f.eof).unwrap_or(false) as u64),
+        "ferror" => cdecl(|c| stdio::with(c.arg(0), |f| f.error).unwrap_or(false) as u64 * 0x20),
+        "fputs" => cdecl(|c| if stdio::write(c.arg(1), bytes(c.arg(0))) { 0 } else { INVALID }),
+        "fputc" | "putc" => cdecl(|c| {
+            let b = c.arg(0) as u8;
+            if stdio::write(c.arg(1), &[b]) { b as u64 } else { INVALID }
+        }),
+        "fprintf" => cdecl(|c| with_format(bytes(c.arg(1)), c.esp + 12, |s| if stdio::write(c.arg(0), s) { s.len() as u64 } else { INVALID })),
+        "vfprintf" => cdecl(|c| with_format(bytes(c.arg(1)), c.arg(2), |s| if stdio::write(c.arg(0), s) { s.len() as u64 } else { INVALID })),
+        "_fileno" => cdecl(|c| stdio::fileno(c.arg(0)) as u32 as u64),
+        "_fstat64i32" => cdecl(|c| stdio::stat(c.arg(1), stdio::metadata(c.arg(0) as i32)) as u32 as u64),
+        "_stat64i32" => cdecl(|c| stdio::stat(c.arg(1), std::fs::metadata(fs::host(&cstr(c.arg(0)))).ok()) as u32 as u64),
         "__p__fmode" => cdecl(|_| {
             static C: OnceLock<u32> = OnceLock::new();
             global(&C, 4) as u64
@@ -708,10 +733,7 @@ pub fn get(name: &str) -> Imp {
             static C: OnceLock<u32> = OnceLock::new();
             global(&C, 4) as u64
         }),
-        "__iob_func" => cdecl(|_| {
-            static C: OnceLock<u32> = OnceLock::new();
-            global(&C, 3 * 32) as u64
-        }),
+        "__iob_func" => cdecl(|_| stdio::iob() as u64),
         // The x87's control word itself (the abstract _MCW_* bits); denormal
         // control only through _control87, as MSVC's.
         "_control87" => cdecl(|c| x87::control87(c.arg(0), c.arg(1)) as u64),
@@ -747,7 +769,14 @@ pub fn get(name: &str) -> Imp {
             super::exit(c.arg(0) as i32)
         }),
         "_cexit" | "_c_exit" => cdecl(|_| 0),
-        "_amsg_exit" | "abort" | "_purecall" => {
+        "_crt_debugger_hook" => cdecl(|_| 0),
+        // An `__except (_XcptFilter(...))`: not one of the runtime's own
+        // (EXCEPTION_CONTINUE_SEARCH).
+        "_XcptFilter" | "__CppXcptFilter" => cdecl(|_| 0),
+        // (The handlers of the guest's exceptions, `_except_handler4_common`
+        // and `__CxxFrameHandler3`, aren't here: no exception is ever
+        // dispatched to the guest, so nothing calls them.)
+        "_amsg_exit" | "abort" | "_purecall" | "_invoke_watson" | "?terminate@@YAXXZ" => {
             let n = name.to_string();
             cdecl(move |c| {
                 eprintln!("{n}({:#x}) from {}", c.arg(0), super::caller(c));
@@ -1019,6 +1048,53 @@ pub fn get(name: &str) -> Imp {
                 t
             })
         }
+        // "Mon Dec 14 11:35:04 2026\n", in the runtime's own buffer; the time
+        // zone none, as GetTimeZoneInformation's.
+        "_ctime64" => cdecl(|c| {
+            static C: OnceLock<u32> = OnceLock::new();
+            if c.arg(0) == 0 {
+                return 0;
+            }
+            let t = unsafe { (c.arg(0) as usize as *const i64).read_unaligned() };
+            if t < 0 {
+                return 0;
+            }
+            let at = global(&C, 32);
+            put_bytes(at, ctime(t).as_bytes());
+            at as u64
+        }),
+        // The C locale alone; "" (the system's) taken as it: the strings'
+        // functions here are the C locale's.
+        "setlocale" => cdecl(|c| {
+            static C: OnceLock<u32> = OnceLock::new();
+            if !matches!(cstr(c.arg(1)).as_str(), "" | "C") {
+                return 0;
+            }
+            let at = global(&C, 4);
+            put_bytes(at, b"C");
+            at as u64
+        }),
+        // In the C locale: a character a byte, one past 255 an error.
+        "wcstombs" => cdecl(|c| {
+            let (dst, src, cap) = (c.arg(0), c.arg(1), c.arg(2));
+            let mut n = 0;
+            loop {
+                if dst != 0 && n == cap {
+                    return n as u64;
+                }
+                let w = unsafe { (src as usize as *const u16).add(n as usize).read_unaligned() };
+                if w > 255 {
+                    return INVALID;
+                }
+                if dst != 0 {
+                    unsafe { mem::write(dst + n, &[w as u8]) };
+                }
+                if w == 0 {
+                    return n as u64;
+                }
+                n += 1;
+            }
+        }),
         "qsort" => cdecl(|c| {
             let (base, n, w, f) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
             let mut idx: Vec<u32> = (0..n).collect();
@@ -1042,6 +1118,267 @@ pub fn get(name: &str) -> Imp {
     }
 }
 
+
+/// `ctime`'s text of a Unix time, in UTC.
+fn ctime(t: i64) -> String {
+    let (days, s) = (t / 86400, t % 86400);
+    // Days to a date (Howard Hinnant's civil_from_days).
+    let z = days + 719_468;
+    let era = z / 146_097;
+    let doe = z % 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    const DAYS: [&str; 7] = ["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"];
+    const MONTHS: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    format!("{} {} {day:02} {:02}:{:02}:{:02} {year}\n", DAYS[(days % 7) as usize], MONTHS[month as usize - 1], s / 3600, s / 60 % 60, s % 60)
+}
+
+/// The C runtime's files (`FILE *`): 32 bytes of the guest's each, never
+/// looked into by it (the runtime's macros are functions in a program with
+/// threads), what's behind one kept here. Every write goes to the system at
+/// once. stdout and stderr go to the log.
+mod stdio {
+    use super::{fs, heap, mem};
+    use std::collections::HashMap;
+    use std::io::{Read, Seek, SeekFrom, Write};
+    use std::sync::{Mutex, OnceLock};
+
+    pub struct Stream {
+        f: std::fs::File,
+        fileno: i32,
+        /// Opened without `b`: a line's end is \r\n in the file, and \x1A
+        /// its end.
+        text: bool,
+        /// A byte read past a \r, not given yet.
+        ahead: Option<u8>,
+        pub eof: bool,
+        pub error: bool,
+    }
+
+    static OPEN: Mutex<Option<HashMap<u32, Stream>>> = Mutex::new(None);
+
+    /// stdin, stdout and stderr.
+    pub fn iob() -> u32 {
+        static C: OnceLock<u32> = OnceLock::new();
+        super::global(&C, 3 * 32)
+    }
+
+    fn std_stream(at: u32) -> Option<u32> {
+        let i = at.wrapping_sub(iob()) / 32;
+        (at >= iob() && i < 3).then_some(i)
+    }
+
+    pub fn with<R>(at: u32, f: impl FnOnce(&mut Stream) -> R) -> Option<R> {
+        OPEN.lock().unwrap().get_or_insert_default().get_mut(&at).map(f)
+    }
+
+    pub fn open(name: &str, mode: &str) -> u32 {
+        let (kind, plus) = (mode.chars().next().unwrap_or(' '), mode.contains('+'));
+        let mut o = std::fs::OpenOptions::new();
+        match kind {
+            'r' => o.read(true).write(plus),
+            'w' => o.read(plus).write(true).create(true).truncate(true),
+            'a' => o.read(plus).append(true).create(true),
+            _ => return 0,
+        };
+        // (A folder opens on Unix, not on Windows.)
+        let f = match o.open(fs::host(name)) {
+            Ok(f) if f.metadata().is_ok_and(|m| !m.is_dir()) => f,
+            r => {
+                log::debug!("fopen({name}, {mode}): {:?}", r.err());
+                return 0;
+            }
+        };
+        log::debug!("fopen({name}, {mode})");
+        let at = heap::alloc(32);
+        let mut all = OPEN.lock().unwrap();
+        let all = all.get_or_insert_default();
+        let fileno = (3..).find(|n| all.values().all(|s| s.fileno != *n)).unwrap_or(3);
+        all.insert(at, Stream { f, fileno, text: !mode.contains('b'), ahead: None, eof: false, error: false });
+        at
+    }
+
+    pub fn close(at: u32) -> i32 {
+        if OPEN.lock().unwrap().get_or_insert_default().remove(&at).is_none() {
+            return if std_stream(at).is_some() { 0 } else { -1 };
+        }
+        heap::free(at);
+        0
+    }
+
+    impl Stream {
+        fn fill(&mut self, buf: &mut [u8]) -> usize {
+            let mut n = 0;
+            if let (Some(b), false) = (self.ahead, buf.is_empty()) {
+                buf[0] = b;
+                self.ahead = None;
+                n = 1;
+            }
+            while n < buf.len() {
+                match self.f.read(&mut buf[n..]) {
+                    Ok(0) => {
+                        self.eof = true;
+                        break;
+                    }
+                    Ok(k) => n += k,
+                    Err(_) => {
+                        self.error = true;
+                        break;
+                    }
+                }
+            }
+            n
+        }
+
+        pub fn read(&mut self, buf: &mut [u8]) -> usize {
+            if !self.text {
+                return self.fill(buf);
+            }
+            let mut n = 0;
+            while n < buf.len() && !self.eof && !self.error {
+                let got = self.fill(&mut buf[n..]);
+                let end = n + got;
+                let mut to = n;
+                let mut i = n;
+                while i < end {
+                    let b = buf[i];
+                    i += 1;
+                    if b == 0x1A {
+                        self.eof = true;
+                        break;
+                    }
+                    if b == b'\r' {
+                        let next = if i < end {
+                            Some(buf[i])
+                        } else {
+                            let (mut one, eof) = ([0u8], self.eof);
+                            let k = self.fill(&mut one);
+                            self.eof = eof; // seen at the next read
+                            self.ahead = (k == 1).then_some(one[0]);
+                            self.ahead
+                        };
+                        if next == Some(b'\n') {
+                            continue;
+                        }
+                    }
+                    buf[to] = b;
+                    to += 1;
+                }
+                n = to;
+            }
+            n
+        }
+
+        pub fn write(&mut self, b: &[u8]) -> bool {
+            let r = if self.text && b.contains(&b'\n') {
+                let mut out = Vec::with_capacity(b.len() + 16);
+                for &x in b {
+                    if x == b'\n' {
+                        out.push(b'\r');
+                    }
+                    out.push(x);
+                }
+                self.f.write_all(&out)
+            } else {
+                self.f.write_all(b)
+            };
+            self.error |= r.is_err();
+            r.is_ok()
+        }
+    }
+
+    pub fn read(at: u32, buf: &mut [u8]) -> usize {
+        with(at, |f| f.read(buf)).unwrap_or(0)
+    }
+
+    pub fn write(at: u32, b: &[u8]) -> bool {
+        if let Some(i) = std_stream(at) {
+            log::info!("{}: {}", ["stdin", "stdout", "stderr"][i as usize], String::from_utf8_lossy(b).trim_end());
+            return true;
+        }
+        with(at, |f| f.write(b)).unwrap_or(false)
+    }
+
+    pub fn seek(at: u32, off: i64, from: u32) -> i32 {
+        let ok = with(at, |f| {
+            let back = i64::from(f.ahead.take().is_some());
+            let to = match from {
+                0 if off >= 0 => SeekFrom::Start(off as u64),
+                1 => SeekFrom::Current(off - back),
+                2 => SeekFrom::End(off),
+                _ => return false,
+            };
+            f.eof = false;
+            f.f.seek(to).is_ok()
+        });
+        if ok == Some(true) { 0 } else { -1 }
+    }
+
+    pub fn tell(at: u32) -> Option<u64> {
+        with(at, |f| {
+            f.f.stream_position().ok().map(|p| p - u64::from(f.ahead.is_some()))
+        })
+        .flatten()
+    }
+
+    pub fn fileno(at: u32) -> i32 {
+        std_stream(at).map(|i| i as i32).or_else(|| with(at, |f| f.fileno)).unwrap_or(-1)
+    }
+
+    pub fn metadata(fileno: i32) -> Option<std::fs::Metadata> {
+        OPEN.lock().unwrap().get_or_insert_default().values().find(|s| s.fileno == fileno)?.f.metadata().ok()
+    }
+
+    /// `struct _stat64i32`: the mode at 6, the links at 8, the size at 20,
+    /// the times (read, written, made) at 24, 32, 40.
+    pub fn stat(at: u32, m: Option<std::fs::Metadata>) -> i32 {
+        let Some(m) = m else { return -1 };
+        let secs = |t: std::io::Result<std::time::SystemTime>| t.ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+        let read_only = m.permissions().readonly();
+        let mode: u16 = if m.is_dir() { 0x41FF } else if read_only { 0x8124 } else { 0x81B6 };
+        let mut b = [0u8; 48];
+        b[6..8].copy_from_slice(&mode.to_le_bytes());
+        b[8..10].copy_from_slice(&1u16.to_le_bytes());
+        b[20..24].copy_from_slice(&(m.len() as u32).to_le_bytes());
+        for (i, t) in [m.accessed(), m.modified(), m.created()].into_iter().enumerate() {
+            b[24 + 8 * i..32 + 8 * i].copy_from_slice(&secs(t).to_le_bytes());
+        }
+        unsafe { mem::write(at, &b) };
+        0
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn text_and_bytes() {
+            assert_eq!(super::super::ctime(1_797_248_104), "Mon Dec 14 11:35:04 2026\n");
+            assert_eq!(super::super::ctime(951_782_400), "Tue Feb 29 00:00:00 2000\n");
+            let p = std::env::temp_dir().join(format!("wc3run-stdio-{}", std::process::id()));
+            let stream = |text| Stream { f: std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&p).unwrap(), fileno: 3, text, ahead: None, eof: false, error: false };
+            assert!(stream(true).write(b"a\nbc\rd\n"));
+            assert_eq!(std::fs::read(&p).unwrap(), b"a\r\nbc\rd\r\n");
+            let mut all = [0u8; 20];
+            let mut f = stream(true);
+            assert_eq!(f.read(&mut all), 7);
+            assert_eq!(&all[..7], b"a\nbc\rd\n");
+            assert!(f.eof);
+            // By a byte: a line's end cut in two.
+            let (mut f, mut out, mut one) = (stream(true), Vec::new(), [0u8]);
+            while f.read(&mut one) == 1 {
+                out.push(one[0]);
+            }
+            assert_eq!(out, b"a\nbc\rd\n");
+            assert_eq!(stream(false).read(&mut all), 9);
+            std::fs::remove_file(&p).unwrap();
+        }
+    }
+}
 
 /// The C runtime's own locks (`_lock(n)`, n below 64; MSVCR80 has 36):
 /// critical sections of ours in guest memory, made on first use.

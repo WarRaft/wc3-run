@@ -26,6 +26,7 @@ mod winmm;
 mod wsock32;
 pub mod x87;
 
+pub use kernel32::is_system;
 use crate::cpu::{Call, Cpu, Handler};
 use crate::{loader, mem};
 use std::collections::HashMap;
@@ -57,16 +58,27 @@ pub fn import_at(a: u32) -> Option<String> {
 /// The guest address the game calls for `dll!name` (`name` may be
 /// `#ordinal`).
 pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
+    import_or(cpu, dll, name, true).map(|a| a.unwrap_or(0))
+}
+
+/// The same, `None` for one we have none of (`GetProcAddress`).
+pub fn import_if_any(cpu: &mut dyn Cpu, dll: &str, name: &str) -> Option<u32> {
+    import_or(cpu, dll, name, false).ok().flatten()
+}
+
+/// One we have none of: with `stop` a thunk that says so and ends the game
+/// when it's called.
+fn import_or(cpu: &mut dyn Cpu, dll: &str, name: &str, stop: bool) -> io::Result<Option<u32>> {
     let dll = dll.to_ascii_lowercase();
     let key = format!("{dll}!{name}");
     if let Some(&a) = IMPORTS.lock().unwrap().get_or_insert_default().get(&key) {
-        return Ok(a);
+        return Ok(Some(a));
     }
     if dll.trim_end_matches(".dll") == "msvcr80"
         && let Some(a) = msvcr80::variable(name)
     {
         IMPORTS.lock().unwrap().get_or_insert_default().insert(key, a);
-        return Ok(a);
+        return Ok(Some(a));
     }
     let found = match dll.trim_end_matches(".dll") {
         "kernel32" | "ntdll" => kernel32::get(name),
@@ -84,13 +96,16 @@ pub fn import(cpu: &mut dyn Cpu, dll: &str, name: &str) -> io::Result<u32> {
         "dsound" if name == "DirectSoundCreate" => stdcall(3, |_| 0x8878_0078),
         _ => None,
     };
+    if found.is_none() && !stop {
+        return Ok(None);
+    }
     let (pop, handler) = found.unwrap_or_else(|| (0, missing(key.clone())));
     // WC3RUN_TRACE=1: every import's calls; =CreateFile,GetFull: those whose name has one of these.
     let trace = std::env::var("WC3RUN_TRACE").ok().is_some_and(|t| t == "1" || t.split(',').any(|p| !p.is_empty() && key.contains(p)));
     let handler = if trace { traced(key.clone(), handler) } else { handler };
     let a = cpu.thunk(pop, handler)?;
     IMPORTS.lock().unwrap().get_or_insert_default().insert(key, a);
-    Ok(a)
+    Ok(Some(a))
 }
 
 fn caller(c: &Call) -> String {
