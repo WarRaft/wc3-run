@@ -389,6 +389,10 @@ pub fn get(name: &str) -> Imp {
             heap::free(c.arg(0));
             0
         }),
+        // A block's handle is the block: never moved.
+        "GlobalLock" => stdcall(1, |c| c.arg(0) as u64),
+        "GlobalUnlock" => stdcall(1, |_| 1),
+        "GlobalSize" => stdcall(1, |c| heap::size(c.arg(0)).unwrap_or(0) as u64),
         "VirtualAlloc" => stdcall(4, |c| {
             let (at, size, kind) = (c.arg(0), c.arg(1), c.arg(2));
             if at != 0 && kind & 0x2000 == 0 {

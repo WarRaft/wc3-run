@@ -832,6 +832,12 @@ fn script(frame: u64) {
                 window::post(Msg { hwnd, msg: 0x100, wparam: vk, lparam: 1 }, None);
                 window::post(Msg { hwnd, msg: 0x101, wparam: vk, lparam: 0xC000_0001 }, None);
             }
+            // Held together: the last pressed with the ones before it (`chord 11 56`: Ctrl+V).
+            Some("chord") => {
+                let held: Vec<u32> = a[1..].iter().filter_map(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).filter(|&v| v < 256).collect();
+                held.iter().for_each(|&vk| key(hwnd, vk, true, None));
+                held.iter().rev().for_each(|&vk| key(hwnd, vk, false, None));
+            }
             Some("type") => {
                 for w in a[1..].join(" ").chars().map(crate::game::typing::wparam) {
                     window::post(Msg { hwnd, msg: 0x102, wparam: w, lparam: 1 }, None);

@@ -5,6 +5,7 @@
 //! `WC3RUN_TRACE=1` logs every call to ours.
 
 mod advapi32;
+mod clipboard;
 pub mod d3d8;
 mod gdi32;
 pub mod host;
@@ -85,7 +86,7 @@ fn import_or(cpu: &mut dyn Cpu, dll: &str, name: &str, stop: bool) -> io::Result
         "msvcr80" => msvcr80::get(name),
         "advapi32" => advapi32::get(name),
         "winmm" => winmm::get(name),
-        "user32" => user32::get(name),
+        "user32" => user32::get(name).or_else(|| clipboard::get(name)),
         "gdi32" => gdi32::get(name),
         "opengl32" => opengl32::get(name),
         "wsock32" | "ws2_32" | "mswsock" => wsock32::get(name),

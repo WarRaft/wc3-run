@@ -550,9 +550,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    as a hand's, the press 3 after the cursor came: a button takes it only
    once the cursor's over it; numbers with a point are parts of the
    window, `click 0.5 0.25`; a launcher gives steps as it goes,
-   `host::act`; `type <text>`, `dclick`); `WC3RUN_ACTIVE=1`
+   `host::act`; `type <text>`, `dclick`, `chord 11 56`: keys held together,
+   Ctrl+V); `WC3RUN_ACTIVE=1`
    never tells the game
    it's in the background (runs from a terminal that keeps the focus).
+   **The clipboard** (`win/clipboard.rs`, arboard): Ctrl+V, Ctrl+C, Ctrl+X in
+   an edit box, text as UTF-8 (what the game's own text is: Cyrillic
+   pasted right, unlike on Windows). Asked on a thread of its own, the
+   window's events taken meanwhile: on X11 and Wayland the text copied
+   may be the launcher's own, answered by its window's loop.
    **The FPU as Windows players have it** (`win/x87.rs`): a guest thread
    starts with the control word 0x27F (53-bit precision; a host thread
    has 0x37F, 64-bit), `_controlfp`/`_control87` set the real one (MSVC's
