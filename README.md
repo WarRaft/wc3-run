@@ -538,6 +538,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `WC3RUN_DUMP=<ptr>:<n>` with a probe, the words a pointer points to;
    `WC3RUN_PROBE_MEM=ebx+c:180,esp+0:20` with a probe, the bytes at a
    register plus an offset (hex);
+   (units on their way so, tick by tick: searches, waits, tries:
+   `tests/maps/moves-trace.py`, the probes at its top);
    `WC3RUN_STRINGS=1` with the trace, the strings on the guest's stack;
    `WC3RUN_SHOT=<file.bmp>`, frame 100 (`WC3RUN_SHOT_FRAME`) written
    there; `WC3RUN_SCRIPT=<frame>:<action>;...` input as the host window
