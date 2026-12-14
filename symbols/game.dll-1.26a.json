@@ -72,6 +72,20 @@
       "source": "manual"
     },
     {
+      "at": "0x6F07B870",
+      "name": "Vec2_ScaleTo",
+      "about": "A vector scaled to a length.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F10E370",
+      "name": "Vec2_FromAngle",
+      "about": "A vector by its length and angle.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F192620",
       "name": "Grid_CellOf",
       "conv": "thiscall",
@@ -9727,6 +9741,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F491250",
+      "name": "Cluster_StopAll",
+      "about": "All of a cluster stop.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4920F0",
       "name": "ClusterGroup_Pace",
       "conv": "fastcall",
@@ -9763,6 +9784,20 @@
       "name": "Cluster_Step",
       "conv": "thiscall",
       "about": "A cluster's (CPrCluster: the units of one order; +0x38 how many, +0x28 its members of 0x2C bytes) tick: its way (+0x3C), Cluster_Velocities, then each one's speed put (Cluster_Apply); arrived ones let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F493910",
+      "name": "Angle_Normalized",
+      "about": "An angle made 0 to 2 pi.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F493A40",
+      "name": "Mover_SetVelocity",
+      "about": "Its velocity set.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9825,6 +9860,13 @@
       "name": "Separate_Step",
       "conv": "thiscall",
       "about": "CPoSeparate: units in one another pushed apart, by a table 0x6FAB75F8. Not read through.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F496630",
+      "name": "Angle_Difference",
+      "about": "The shorter way from an angle to another.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9992,6 +10034,13 @@
       "name": "Path_Reached",
       "conv": "thiscall",
       "about": "Within 0.49 of a cell of it: the next (Path_Pull); tries and wait cleared.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F49C5B0",
+      "name": "Path_Goal",
+      "about": "The goal of the way's part, in cells.",
       "status": "replaced",
       "source": "manual"
     },
@@ -10199,10 +10248,31 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4A6FD0",
+      "name": "Mover_Move",
+      "about": "Its place moved on by its velocity and the time.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4A70D0",
       "name": "Mover_AddVelocity",
       "conv": "thiscall",
       "about": "Adds to the velocity (+0x80, +0x84; at most +0x88). Moving or not is marked on its agent: +0x40 & 0x20000000, which the cell search passes by.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4A73F0",
+      "name": "Mover_MaxSpeed",
+      "about": "The most its velocity may be.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4B2DE0",
+      "name": "Vec2_AngleByLength",
+      "about": "A vector's angle, its length known (the arccosine's table).",
       "status": "replaced",
       "source": "manual"
     },

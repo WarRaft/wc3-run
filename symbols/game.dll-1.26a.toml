@@ -2580,3 +2580,53 @@ about = "A movie (ECX) with captions (EDX, if any) played, its size by the setti
 at = 0x6F006750
 name = "IntroMovie_Play"
 about = "The intro played unless seen (seenintromovie), then marked as seen."
+
+[[function]]
+at = 0x6F49C5B0
+name = "Path_Goal"
+about = "The goal of the way's part, in cells."
+
+[[function]]
+at = 0x6F10E370
+name = "Vec2_FromAngle"
+about = "A vector by its length and angle."
+
+[[function]]
+at = 0x6F4B2DE0
+name = "Vec2_AngleByLength"
+about = "A vector's angle, its length known (the arccosine's table)."
+
+[[function]]
+at = 0x6F493910
+name = "Angle_Normalized"
+about = "An angle made 0 to 2 pi."
+
+[[function]]
+at = 0x6F496630
+name = "Angle_Difference"
+about = "The shorter way from an angle to another."
+
+[[function]]
+at = 0x6F493A40
+name = "Mover_SetVelocity"
+about = "Its velocity set."
+
+[[function]]
+at = 0x6F4A6FD0
+name = "Mover_Move"
+about = "Its place moved on by its velocity and the time."
+
+[[function]]
+at = 0x6F4A73F0
+name = "Mover_MaxSpeed"
+about = "The most its velocity may be."
+
+[[function]]
+at = 0x6F07B870
+name = "Vec2_ScaleTo"
+about = "A vector scaled to a length."
+
+[[function]]
+at = 0x6F491250
+name = "Cluster_StopAll"
+about = "All of a cluster stop."

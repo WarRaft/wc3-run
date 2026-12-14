@@ -7,6 +7,8 @@ Product_ReadKeys 0x6f009950 f
 Sha1_Block 0x6f00b3a0 f
 Random_Next 0x6f011390 f
 Data_PickFolder 0x6f01f510 f
+Vec2_ScaleTo 0x6f07b870 f
+Vec2_FromAngle 0x6f10e370 f
 Grid_CellOf 0x6f192620 f
 Portrait_Model 0x6f27a950 f
 Room_SameLevel 0x6f2ab130 f
@@ -1378,11 +1380,14 @@ Vec4_Mul 0x6f47d5d0 f
 Move_Tick 0x6f483300 f
 Member_Velocity 0x6f4907f0 f
 Cluster_Velocities 0x6f490fc0 f
+Cluster_StopAll 0x6f491250 f
 ClusterGroup_Pace 0x6f4920f0 f
 Cluster_Init 0x6f4924d0 f
 Cluster_WideWay 0x6f492c90 f
 Cluster_Apply 0x6f493010 f
 Cluster_Step 0x6f493410 f
+Angle_Normalized 0x6f493910 f
+Mover_SetVelocity 0x6f493a40 f
 Vec2_Length 0x6f493d90 f
 Mover_Arrived 0x6f493ea0 f
 Mover_Pace 0x6f493fa0 f
@@ -1391,6 +1396,7 @@ Mover_Turn 0x6f494200 f
 Mover_Steer 0x6f495320 f
 Room_Find 0x6f495a00 f
 Separate_Step 0x6f4961c0 f
+Angle_Difference 0x6f496630 f
 Heap_Push 0x6f498580 f
 Heap_Pop 0x6f4985f0 f
 Wide_OpenNode 0x6f498c70 f
@@ -1413,6 +1419,7 @@ Path_WideAhead 0x6f49c100 f
 Path_WideNext 0x6f49c2e0 f
 Path_Pull 0x6f49c380 f
 Path_Reached 0x6f49c3b0 f
+Path_Goal 0x6f49c5b0 f
 Path_Point 0x6f49c930 f
 Path_Met 0x6f49d770 f
 Path_Blocked 0x6f49d8d0 f
@@ -1440,7 +1447,10 @@ Cells_RoomRing 0x6f4a3420 f
 Cells_Touch 0x6f4a39f0 f
 Cells_Find 0x6f4a3cc0 f
 Cells_Room 0x6f4a3ff0 f
+Mover_Move 0x6f4a6fd0 f
 Mover_AddVelocity 0x6f4a70d0 f
+Mover_MaxSpeed 0x6f4a73f0 f
+Vec2_AngleByLength 0x6f4b2de0 f
 Math_Isqrt 0x6f4babb0 f
 File_Unload 0x6f4bc6b0 f
 File_Load 0x6f4c1550 f

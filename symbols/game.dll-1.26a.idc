@@ -19,6 +19,10 @@ static main() {
   set_func_cmt(0x6f011390, "thiscall: A random generator's step: [this] the value, [this+4] four byte offsets into Random_Table moved back by 4, 12, 24, 28 (wrapping at 0xbc, 0xd4, 0xec, 0xf4); the words there rotated by 1, 2, 3 (one not) and xored, added to the value: returned. Everything the game and its simulation draw. [replaced in wc3-run]", 1);
   set_name(0x6f01f510, "Data_PickFolder", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f01f510, "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne. [replaced in wc3-run]", 1);
+  set_name(0x6f07b870, "Vec2_ScaleTo", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f07b870, "A vector scaled to a length. [replaced in wc3-run]", 1);
+  set_name(0x6f10e370, "Vec2_FromAngle", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f10e370, "A vector by its length and angle. [replaced in wc3-run]", 1);
   set_name(0x6f192620, "Grid_CellOf", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f192620, "thiscall: (this, &a, &b, out a, out b): ((a - this+0x48) * this+0x70, (b - this+0x44) * this+0x74) as integers (SoftFloat_ToInt), each written, then clamped to [0, this+0x60 - 1], [0, this+0x6c - 1] (a negative 0). Pops 16. [replaced in wc3-run]", 1);
   set_name(0x6f27a950, "Portrait_Model", SN_NOWARN | SN_FORCE);
@@ -2761,6 +2765,8 @@ static main() {
   set_func_cmt(0x6f4907f0, "thiscall: A member's speed (+0x20) and facing (+0x24) for the tick, by Mover_Steer. [replaced in wc3-run]", 1);
   set_name(0x6f490fc0, "Cluster_Velocities", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f490fc0, "thiscall: Member_Velocity for each member; of several, mates are marked (agent +0x40 | 0x40000000) so as not to be in one another's way while they look. Formation: not read through. [replaced in wc3-run]", 1);
+  set_name(0x6f491250, "Cluster_StopAll", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f491250, "All of a cluster stop. [replaced in wc3-run]", 1);
   set_name(0x6f4920f0, "ClusterGroup_Pace", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4920f0, "fastcall: Takes the members' +0x90 into the group's common pace (+0x7C's +0x28): the greatest. Not read through. [replaced in wc3-run]", 1);
   set_name(0x6f4924d0, "Cluster_Init", SN_NOWARN | SN_FORCE);
@@ -2771,6 +2777,10 @@ static main() {
   set_func_cmt(0x6f493010, "thiscall: Each member's speed and facing put on its mover, at the group's common pace. [replaced in wc3-run]", 1);
   set_name(0x6f493410, "Cluster_Step", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f493410, "thiscall: A cluster's (CPrCluster: the units of one order; +0x38 how many, +0x28 its members of 0x2C bytes) tick: its way (+0x3C), Cluster_Velocities, then each one's speed put (Cluster_Apply); arrived ones let go. [replaced in wc3-run]", 1);
+  set_name(0x6f493910, "Angle_Normalized", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f493910, "An angle made 0 to 2 pi. [replaced in wc3-run]", 1);
+  set_name(0x6f493a40, "Mover_SetVelocity", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f493a40, "Its velocity set. [replaced in wc3-run]", 1);
   set_name(0x6f493d90, "Vec2_Length", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f493d90, "(EAX out, ESI a 2D vector, stack): its length by SoftFloat_Sqrt, then 0x6f493d20 (not yet read through). [replaced in wc3-run]", 1);
   set_name(0x6f493ea0, "Mover_Arrived", SN_NOWARN | SN_FORCE);
@@ -2787,6 +2797,8 @@ static main() {
   set_func_cmt(0x6f495a00, "A free place near a position: (position, 0x20, 0x18, 6) as Path_FreePlace calls it. [replaced in wc3-run]", 1);
   set_name(0x6f4961c0, "Separate_Step", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4961c0, "thiscall: CPoSeparate: units in one another pushed apart, by a table 0x6FAB75F8. Not read through. [replaced in wc3-run]", 1);
+  set_name(0x6f496630, "Angle_Difference", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f496630, "The shorter way from an angle to another. [replaced in wc3-run]", 1);
   set_name(0x6f498580, "Heap_Push", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f498580, "The wide search's heap: sifted up while the parent's key is not less, so a new one goes above its equals. [replaced in wc3-run]", 1);
   set_name(0x6f4985f0, "Heap_Pop", SN_NOWARN | SN_FORCE);
@@ -2831,6 +2843,8 @@ static main() {
   set_func_cmt(0x6f49c380, "thiscall: The farthest point with nothing between. [replaced in wc3-run]", 1);
   set_name(0x6f49c3b0, "Path_Reached", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f49c3b0, "thiscall: Within 0.49 of a cell of it: the next (Path_Pull); tries and wait cleared. [replaced in wc3-run]", 1);
+  set_name(0x6f49c5b0, "Path_Goal", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f49c5b0, "The goal of the way's part, in cells. [replaced in wc3-run]", 1);
   set_name(0x6f49c930, "Path_Point", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f49c930, "thiscall: The fine way's point now (+0x40, +0x74 which), searched for when there's none. [replaced in wc3-run]", 1);
   set_name(0x6f49d770, "Path_Met", SN_NOWARN | SN_FORCE);
@@ -2885,8 +2899,14 @@ static main() {
   set_func_cmt(0x6f4a3cc0, "thiscall: A* cell by cell round all that stands, at most 700 looks: the way, or to the nearest come to (wc3-rs's moves.cells.rs). [replaced in wc3-run]", 1);
   set_name(0x6f4a3ff0, "Cells_Room", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4a3ff0, "thiscall: The nearest place with room for one: rings of cells from the bottom left. [replaced in wc3-run]", 1);
+  set_name(0x6f4a6fd0, "Mover_Move", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4a6fd0, "Its place moved on by its velocity and the time. [replaced in wc3-run]", 1);
   set_name(0x6f4a70d0, "Mover_AddVelocity", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4a70d0, "thiscall: Adds to the velocity (+0x80, +0x84; at most +0x88). Moving or not is marked on its agent: +0x40 & 0x20000000, which the cell search passes by. [replaced in wc3-run]", 1);
+  set_name(0x6f4a73f0, "Mover_MaxSpeed", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4a73f0, "The most its velocity may be. [replaced in wc3-run]", 1);
+  set_name(0x6f4b2de0, "Vec2_AngleByLength", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4b2de0, "A vector's angle, its length known (the arccosine's table). [replaced in wc3-run]", 1);
   set_name(0x6f4babb0, "Math_Isqrt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4babb0, "An integer square root by Newton's steps from a guess by size (<0x100: n/12+1; <0x10000: n/200+21; else n/0x6877+0x1BC), till the halved difference is 0: not exact, the searches' costs hang on it. [replaced in wc3-run]", 1);
   set_name(0x6f4bc6b0, "File_Unload", SN_NOWARN | SN_FORCE);
