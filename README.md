@@ -558,7 +558,10 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `host::act`; `type <text>`, `dclick`, `chord 11 56`: keys held together,
    Ctrl+V); `WC3RUN_ACTIVE=1`
    never tells the game
-   it's in the background (runs from a terminal that keeps the focus).
+   it's in the background (runs from a terminal that keeps the focus);
+   `WC3RUN_BACKGROUND=1` runs it out of sight (measurements and tests while
+   the computer is in use): no window, no Dock icon, the focus and the
+   mouse left alone, no sound, `WC3RUN_ACTIVE` with it; `shot` still works.
    **The clipboard** (`win/clipboard.rs`, arboard): Ctrl+V, Ctrl+C, Ctrl+X in
    an edit box, text as UTF-8 (what the game's own text is: Cyrillic
    pasted right, unlike on Windows). Asked on a thread of its own, the
@@ -2657,10 +2660,20 @@ day).
   beta 25 to 27 frames a second. The bench: the replay
   `../tools/replays/ours-diablo-dungeon.w3g` (a fight on a bridge; its
   map `ours-diablo-dungeon.w3x` beside it, put in the game's folder as
-  `Maps\Test\WorldEditTestMap.w3x`: another build isn't the replay's), `WC3RUN_ACTIVE=1 WC3RUN_FPS=1
+  `Maps\Test\WorldEditTestMap.w3x`: another build isn't the replay's), `WC3RUN_BACKGROUND=1 WC3RUN_FPS=1
   WC3RUN_DESYNC=1`, its fight from 25 s after the load on: 1631 turns,
-  every checksum the recorder's. Without `WC3RUN_ACTIVE=1` a game out of
+  every checksum the recorder's. Without it (or `WC3RUN_ACTIVE=1`) a game out of
   focus is paused: its profile isn't the game's.
+- **What a draw sets, and its vertices** (`src/game/device.rs`;
+  `WC3RUN_DEVICE=0`: the game's code): some thirty states looked up a draw
+  in the game's own tables, the vertices written one by one with their
+  bones' matrices. Both ours now: the dungeon bench 29 to 33.5 frames a
+  second, every turn the same. With it `movsd` and `stosd` (`rep` too)
+  are compiled by the JIT, not handed to the interpreter (`tests/forms.rs`
+  with `WC3_FORMS_JIT=1`: as the processor), 28 to 29. Next there: the
+  bones' animation (+0x524440 and what it calls, some 8% of the frame),
+  the particles' quads (+0x4f2cb0, 2%), the lights near a thing
+  (+0x7b5f20, 2.6%).
 - **Fewer state changes a draw** (a third of a busy frame is encoding
   ~1500 draws: Diablo's fights). In order, measured on the same fight
   after each. The bench: the Lost Temple replay

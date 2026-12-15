@@ -129,7 +129,9 @@ fn start(dev: Arc<Mutex<Device>>, done: mpsc::Sender<Option<u32>>, stop: mpsc::R
                                     }
                                 }
                                 for (i, v) in f.iter_mut().enumerate() {
-                                    *v = if channels == 1 { (s[0] + s[1]) / 2.0 } else { s[i.min(1)] };
+                                    *v = if super::host::background() {
+                                        0.0
+                                    } else if channels == 1 { (s[0] + s[1]) / 2.0 } else { s[i.min(1)] };
                                 }
                             }
                         },

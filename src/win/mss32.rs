@@ -420,7 +420,7 @@ fn open_output() -> bool {
                 let stream = out
                     .build_output_stream(&cfg.config(), move |buf: &mut [f32], _| {
                         with(|m| mix(m, buf, channels));
-                        if MUTED.load(std::sync::atomic::Ordering::Relaxed) {
+                        if MUTED.load(std::sync::atomic::Ordering::Relaxed) || super::host::background() {
                             buf.fill(0.0);
                         }
                     }, |e| log::warn!("mss32: {e}"), None)

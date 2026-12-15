@@ -10806,6 +10806,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4B6B30",
+      "name": "Matrix34_Mul",
+      "conv": "fastcall",
+      "about": "(out, a, b): out = a * b.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4B6D50",
       "name": "Matrix34_Point",
       "conv": "fastcall",
@@ -11083,6 +11091,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4F2CB0",
+      "name": "Particle_Quad",
+      "conv": "thiscall",
+      "about": "A particle's quads (its head, its tail): 4 vertices of 0x24 bytes and 6 indices each.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F509260",
       "name": "Model_Sphere",
       "about": "(EBX the instance, EDI the model, ESI where it goes) the sphere for culling: the sequence's (model +0x38, 0x28 each, at +0x18; +0x34 how many), else the model's (+0x20).",
@@ -11157,6 +11173,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F524440",
+      "name": "Model_AnimateBones",
+      "conv": "stdcall",
+      "about": "A model's tree of nodes gone down with a stack of matrices (0x6FACBCCC).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F526300",
       "name": "Device_BeginFrame",
       "about": "The device's (0x6FACBD40) vtable's +0x38; 0 without one: nothing's to be drawn.",
@@ -11168,6 +11192,14 @@
       "name": "GxMovie_Play",
       "conv": "fastcall",
       "about": "Plays a movie's file (EDX) with its captions; 0 at once if there's no such file.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F529470",
+      "name": "GxD3d_SettleConstants",
+      "conv": "thiscall",
+      "about": "The constants waiting (+0x28 how many, +0x2C which).",
       "status": "replaced",
       "source": "manual"
     },
@@ -11185,6 +11217,102 @@
       "conv": "fastcall",
       "about": "The movie (EDX) run: its window, DirectShow's graph, its messages till it's over.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E030",
+      "name": "GxD3d_RenderState",
+      "conv": "thiscall",
+      "about": "(state, value): looked up in what is set (+0x6E8, 256 of 8 bytes), the device called if it changed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E0E0",
+      "name": "GxD3d_Texture",
+      "conv": "thiscall",
+      "about": "(stage, texture): +0xEE8.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E170",
+      "name": "GxD3d_StageState",
+      "conv": "thiscall",
+      "about": "(stage, state, value): +0xEF8, 128 of 12 bytes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E2C0",
+      "name": "GxD3d_SettleFog",
+      "conv": "thiscall",
+      "about": "The fog states.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E360",
+      "name": "GxD3d_SettleFlags",
+      "conv": "thiscall",
+      "about": "The flags (+0x388, +0x38C) that differ from what is set (+0x504, +0x508).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E4F0",
+      "name": "GxD3d_SettleTextures",
+      "conv": "thiscall",
+      "about": "The two stages (textures +0x398, operations +0x390) and the blending (+0x3A0).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E760",
+      "name": "GxD3d_Light",
+      "conv": "thiscall",
+      "about": "(index, D3DLIGHT8, on): +0x14F8, 0x74 bytes each, by a hash.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52E830",
+      "name": "GxD3d_SettleLights",
+      "conv": "thiscall",
+      "about": "The 8 lights changed (+0x4C8 of each), or all when the fog did.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F52EF90",
+      "name": "GxD3d_Settle",
+      "conv": "thiscall",
+      "about": "Before each draw: every state it needs set, if it changed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5307F0",
+      "name": "GxD3d_LockVertices",
+      "conv": "thiscall",
+      "about": "Room for so many in the dynamic buffer (0x4000), locked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F530E00",
+      "name": "GxD3d_FillVertices",
+      "conv": "thiscall",
+      "about": "Written in the buffer by the format (+0x228), each by its bone's matrix when +0x224 is 1; the quicker ways (SSE, MMX) by +0x90.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F531220",
+      "name": "GxD3d_Vertices",
+      "conv": "thiscall",
+      "about": "A draw's vertices given (how many; positions, normals, colours, bones, two coordinates with their steps): written in the dynamic buffer.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -12896,6 +13024,14 @@
       "name": "Mdx_ReadLayer",
       "about": "A material's layer: its filter mode taken as it is, not checked.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B5F20",
+      "name": "Lights_Near",
+      "conv": "thiscall",
+      "about": "(how many; x, y, z): the lights strongest at a cell, set; a cell's kept for the frame.",
+      "status": "known",
       "source": "manual"
     },
     {

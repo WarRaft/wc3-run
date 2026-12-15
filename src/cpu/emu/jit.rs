@@ -8,7 +8,8 @@
 //!
 //! - The usual integer instructions are translated (`mov`, `lea`, `push`,
 //!   `pop`, arithmetic and logic with their flags, shifts by a constant,
-//!   `imul`, `setcc`, `cmovcc`, jumps, calls, returns); any other is the
+//!   `imul`, `setcc`, `cmovcc`, jumps, calls, returns, `movsd` and
+//!   `stosd` with their repeats); any other is the
 //!   interpreter's (a call of [`exec_one`] with the instruction), after
 //!   which the block is left if EIP isn't the next instruction's.
 //! - The registers and the flags are variables while the block runs:
@@ -307,6 +308,41 @@ unsafe extern "C" fn thunk_one(s: *mut State, index: u32) {
 /// A compiled store of `N` bytes at `at` near code: [`written`].
 extern "C" fn written_n<const N: u32>(at: u32) {
     written(at, N)
+}
+
+/// `n` words moved from `from` to `to`, each `step` (4, or down by 4)
+/// after the last: one at a time where they overlap.
+extern "C" fn words_moved(to: u32, from: u32, n: u32, step: u32) {
+    if n == 0 {
+        return;
+    }
+    let len = n as u64 * 4;
+    if step == 4 && (to as u64 + len <= from as u64 || from as u64 + len <= to as u64) {
+        written(to, len as u32);
+        unsafe { std::ptr::copy_nonoverlapping(from as usize as *const u8, to as usize as *mut u8, len as usize) };
+        return;
+    }
+    let (mut to, mut from) = (to, from);
+    for _ in 0..n {
+        written(to, 4);
+        unsafe { (to as usize as *mut u32).write_unaligned((from as usize as *const u32).read_unaligned()) };
+        (to, from) = (to.wrapping_add(step), from.wrapping_add(step));
+    }
+}
+
+/// `n` words at `to` (and on, or down) made `v`.
+extern "C" fn words_set(to: u32, v: u32, n: u32, step: u32) {
+    let mut to = to;
+    if step == 4 && n != 0 {
+        written(to, n.wrapping_mul(4));
+    }
+    for _ in 0..n {
+        if step != 4 {
+            written(to, 4);
+        }
+        unsafe { (to as usize as *mut u32).write_unaligned(v) };
+        to = to.wrapping_add(step);
+    }
 }
 
 /// The interpreter's one instruction, for compiled code.
@@ -911,6 +947,7 @@ fn flags_of(ins: &Instruction) -> Option<(u32, u32)> {
         M::Clc | M::Stc => (0, CF),
         M::Cmc => (CF, CF),
         M::Cld | M::Std => (0, DF),
+        M::Movsd | M::Stosd => (DF, 0),
         _ if ins.condition_code() != ConditionCode::None => (cond_reads(ins.condition_code()), 0),
         _ => (0, 0),
     })
@@ -1008,6 +1045,16 @@ fn plain(ins: &Instruction, i: u32) -> bool {
     }
 }
 
+/// `movsd`, `stosd` (the string ones, not SSE2's), repeated or not: the
+/// structures' copies and clearings, the most of what went to the
+/// interpreter in a busy frame.
+fn string(ins: &Instruction) -> bool {
+    matches!(ins.mnemonic(), Mnemonic::Movsd | Mnemonic::Stosd)
+        && (0..ins.op_count()).any(|i| ins.op_kind(i) == OpKind::MemoryESEDI)
+        && ins.memory_segment() != Register::FS
+        && !ins.has_repne_prefix()
+}
+
 /// Whether the translation knows the instruction (else the interpreter runs it).
 pub fn translated(ins: &Instruction) -> bool {
     use Mnemonic as M;
@@ -1016,6 +1063,9 @@ pub fn translated(ins: &Instruction) -> bool {
     }
     // `rep ret`: a return (the prefix does nothing).
     if ins.mnemonic() == Mnemonic::Ret {
+        return true;
+    }
+    if string(ins) {
         return true;
     }
     if ins.has_lock_prefix() || ins.has_rep_prefix() || ins.has_repne_prefix() {
@@ -2727,6 +2777,40 @@ impl<'a> Translator<'a> {
                     _ => self.b.ins().bor_imm_s(f, DF as i64),
                 };
                 self.store(FLAGS, v);
+            }
+            M::Movsd | M::Stosd => {
+                // EAX 0, ECX 1, ESI 6, EDI 7.
+                let moves = m == M::Movsd;
+                let to = self.load(7);
+                let what = self.load(if moves { 6 } else { 0 });
+                let f = self.load(FLAGS);
+                let down = self.b.ins().band_imm_s(f, DF as i64);
+                let (up4, down4) = (self.iconst(4), self.iconst(4u32.wrapping_neg()));
+                let step = self.b.ins().select(down, down4, up4);
+                let by = if ins.has_rep_prefix() {
+                    let n = self.load(1);
+                    let mut sig = Signature::new(self.host);
+                    for _ in 0..4 {
+                        sig.params.push(AbiParam::new(types::I32));
+                    }
+                    let sig = self.b.import_signature(sig);
+                    let f: extern "C" fn(u32, u32, u32, u32) = if moves { words_moved } else { words_set };
+                    let f = self.b.ins().iconst(self.ptr, f as *const () as usize as i64);
+                    self.b.ins().call_indirect(sig, f, &[to, what, n, step]);
+                    let none = self.iconst(0);
+                    self.store(1, none);
+                    self.b.ins().imul(n, step)
+                } else {
+                    let v = if moves { self.read(what, 4) } else { what };
+                    self.write(to, 4, v);
+                    step
+                };
+                let end = self.b.ins().iadd(to, by);
+                self.store(7, end);
+                if moves {
+                    let end = self.b.ins().iadd(what, by);
+                    self.store(6, end);
+                }
             }
             M::Jmp => {
                 let t = self.target(ins);

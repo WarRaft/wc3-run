@@ -370,11 +370,30 @@ fn find_display(el: Option<&mut EventLoop<()>>) -> Display {
     Display { width, height, scale, game }
 }
 
+/// `WC3RUN_BACKGROUND=1`: the game run out of sight (a replay measured,
+/// a test) while the computer is used for something else: its window never
+/// shown, nor the program in the Dock or brought to the front; no sound;
+/// the game not told it's in the background (`WC3RUN_ACTIVE`'s).
+pub fn background() -> bool {
+    static ON: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("WC3RUN_BACKGROUND").is_ok_and(|v| v != "0"));
+    *ON
+}
+
+fn event_loop() -> Result<EventLoop<()>, String> {
+    let mut b = EventLoop::builder();
+    #[cfg(target_os = "macos")]
+    if background() {
+        use winit::platform::macos::{ActivationPolicy, EventLoopBuilderExtMacOS};
+        b.with_activation_policy(ActivationPolicy::Prohibited).with_activate_ignoring_other_apps(false);
+    }
+    b.build().map_err(|e| e.to_string())
+}
+
 /// The host's event loop, on the main thread (before the game runs).
 pub fn init() -> Result<(), String> {
     let mut el = match embedded() {
         Some(_) => None,
-        None => Some(EventLoop::new().map_err(|e| e.to_string())?),
+        None => Some(event_loop()?),
     };
     let d = find_display(el.as_mut());
     log::info!("display {}x{} pixels, scale {}; the game at {}x{}", d.width, d.height, d.scale, d.game.0, d.game.1);
@@ -1133,7 +1152,7 @@ fn focused(hwnd: u32, f: bool) {
     log::info!("host window {hwnd:#x} focused: {f}");
     // WC3RUN_ACTIVE=1: the game never told it's in the background
     // (runs started from a terminal that keeps the focus: tests).
-    if !f && std::env::var_os("WC3RUN_ACTIVE").is_some() {
+    if !f && (background() || std::env::var_os("WC3RUN_ACTIVE").is_some()) {
         return;
     }
     ACTIVE.store(f, Ordering::Relaxed);
@@ -1190,6 +1209,7 @@ impl ApplicationHandler for App {
             // many pixels (points times the display's scale).
             let s = win_scale_for(el);
             let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w as f64 / s, h as f64 / s)).with_resizable(false);
+            let attrs = if background() { attrs.with_visible(false).with_active(false) } else { attrs };
             // Linux: the window is the game's (`org.warraft.Game`, the
             // launcher's desktop entry names it), not "Unknown".
             #[cfg(target_os = "linux")]
@@ -1229,11 +1249,13 @@ impl ApplicationHandler for App {
                         if let Ok(RawWindowHandle::Win32(h)) = win.window_handle().map(|h| h.as_raw()) {
                             unsafe { windows_sys::Win32::UI::Input::KeyboardAndMouse::SetFocus(h.hwnd.get() as _) };
                         }
-                    } else {
+                    } else if !background() {
                         win.focus_window();
                     }
                     #[cfg(not(windows))]
-                    win.focus_window();
+                    if !background() {
+                        win.focus_window();
+                    }
                     // The game draws its own cursor (its window class's,
                     // BlizzardCursor.cur, shows nothing): the system's
                     // hidden while it's over the window.
