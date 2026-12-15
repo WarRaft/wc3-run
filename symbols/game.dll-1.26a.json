@@ -11161,6 +11161,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F57E750",
+      "name": "CScoreScreen_Ctor",
+      "conv": "thiscall",
+      "about": "The score screen (0x3ac bytes, a CFrame; made by 0x6f58a2a0) after a game: its frames found (ScoreScreenOkButton ...). Vtables 0x6f9634dc, at +0xb4 0x6f9634b4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F57E790",
+      "name": "CScoreScreen_Dtor",
+      "conv": "thiscall",
+      "about": "Its vtable back, then the CFrame's. Run as the game closes, not when the screen is left (OK).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F580D00",
       "name": "Screen_RequestStart",
       "conv": "thiscall",
@@ -11200,11 +11216,35 @@
       "source": "manual"
     },
     {
+      "at": "0x6F58C9B0",
+      "name": "CScoreScreen_DeletingDtor",
+      "conv": "thiscall",
+      "about": "CScoreScreen_Dtor, then freed (its arg & 1).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F58CAA0",
+      "name": "CScoreScreen_Show",
+      "conv": "thiscall",
+      "about": "Arg 1: shown (its frames filled, +0x1a0 set once); 0: hidden. The main menu after it is the one that was there: under WC3RUN_JOIN never shown (+0x5d0), so black: join.rs closes the game then.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F5934F0",
       "name": "Menu_SetScreen",
       "conv": "fastcall",
       "about": "ECX a screen's row in the table 0x6FA8B108 (its name and maker), EDX 0: the menu switched to it; 0xE Load Saved Game.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F594A60",
+      "name": "CScoreScreen_Ok",
+      "conv": "thiscall",
+      "about": "The screen left: its +0x1a4 freed, two frames hidden and shown, then 0x6f58caa0(0).",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11220,6 +11260,14 @@
       "name": "Screen_StartLocal",
       "conv": "thiscall",
       "about": "The request answered by the local provider: Net_CreateGame \"Local Game\".",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5A0BF0",
+      "name": "CScoreScreen_OnEvent",
+      "conv": "thiscall",
+      "about": "Its events by kind (event +8, 0..7): the OK button's (kind 3, +0x10 == 1) 0x6f594a60.",
       "status": "replaced",
       "source": "manual"
     },

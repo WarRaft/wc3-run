@@ -414,7 +414,12 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    the page past the TEB); events, mutexes, semaphores, critical sections
    and waits over one lock; files (the game's folder is
    `C:\Warcraft III`, other paths under `~/.wc3-run/c`, names without
-   case); the heap; the registry in memory; windows and messages as
+   case); the heap; the registry in memory (`WC3RUN_REGISTRY=<file>`:
+   the game's own key, `HKCU\Software\Blizzard Entertainment\Warcraft
+   III`, read from that BNI file at the start, written to it as the game
+   sets a value: options, sound, video kept between runs, the launcher's
+   `game.bni` in its settings folder; the host's video values put over it
+   each start); windows and messages as
    user32 has them (classes, the game's window procedures, a queue per
    thread, timers), no host window yet; multimedia timers on threads of
    their own; the C runtime (`printf`'s formatting, `qsort` with the
@@ -597,6 +602,15 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `wc3-host` (`WC3HOST_AUTOSTART=1`): no click from start to the map.
    Two on one machine: `WC3HOST_AUTOSTART=2`,
    `WC3HOST_UDP_PORTS=6112,6114`, the second `WC3RUN_UDP_PORT=6114`.
+   After the game: its score screen left (OK), the game shows the main
+   menu it had, never shown here (its +0x5d0 set: black, the cursor
+   alone; none of the menu's functions runs again). So the score screen
+   made (`CScoreScreen_Ctor`, 0x6f57e750) and then 1.5 s of frames with
+   nothing drawn but the cursor, the game closes as its window would
+   (`host::ask_close`: GameMain returns 0) and the launcher comes back.
+   The score screen's own end isn't a call to hook: its OK hides it
+   (`CScoreScreen_Show(0)`, 0x6f58caa0, also called once as it's made);
+   its destructor runs only as the game closes.
 6. **Replays** — done: the desync check. A replay (`.w3g`, `wc3-run
    replay <file>` reads it with [w3g-rs](../w3g-rs)) holds each turn's actions and the
    checksum of the game's state its recorder computed after it (block

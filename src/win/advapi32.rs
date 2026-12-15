@@ -1,5 +1,10 @@
-//! advapi32: the registry (kept in memory for now: what the game writes it
-//! reads back in the same run), and the security calls it makes.
+//! advapi32: the registry, kept in memory (what the game writes it reads
+//! back in the same run); with `WC3RUN_REGISTRY=<file>` the game's own key
+//! (`HKCU\Software\Blizzard Entertainment\Warcraft III`: its options,
+//! sound, video ...) read from that file at the start and written to it as
+//! the game sets a value: a launcher's players keep their options (Windows
+//! keeps them in its registry). Without it each run starts as a new
+//! install (the tests'). And the security calls the game makes.
 
 use super::*;
 
@@ -7,6 +12,78 @@ use super::*;
 /// type, data).
 type Values = HashMap<String, (u32, Vec<u8>)>;
 static KEYS: Mutex<Option<HashMap<String, Values>>> = Mutex::new(None);
+
+/// The game's own key: what's kept in `WC3RUN_REGISTRY`'s file.
+const GAME_KEY: &str = "hkcu\\software\\blizzard entertainment\\warcraft iii";
+
+fn kept_file() -> Option<std::path::PathBuf> {
+    std::env::var_os("WC3RUN_REGISTRY").filter(|v| !v.is_empty()).map(Into::into)
+}
+
+/// The keys, the kept ones read the first time.
+fn keys() -> std::sync::MutexGuard<'static, Option<HashMap<String, Values>>> {
+    let mut k = KEYS.lock().unwrap();
+    if k.is_none() {
+        let text = kept_file().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
+        *k = Some(read_kept(&text));
+    }
+    k
+}
+
+/// A kept file's keys: `[key]` sections of `name=type,value` (a DWORD's
+/// number, else its bytes in hex, quoted); only the game's key's.
+fn read_kept(text: &str) -> HashMap<String, Values> {
+    let doc = bni_rs::parse_text(text);
+    let mut out: HashMap<String, Values> = HashMap::new();
+    for s in doc.sections.iter().filter(|s| s.name.text == GAME_KEY || s.name.text.starts_with(&format!("{GAME_KEY}\\"))) {
+        let values = out.entry(s.name.text.clone()).or_default();
+        for i in &s.items {
+            let (Some(k), [kind, v]) = (&i.key, i.fields.as_slice()) else { continue };
+            let Ok(kind) = kind.text().trim().parse::<u32>() else { continue };
+            let data = if kind == 4 {
+                let Ok(n) = v.text().trim().parse::<u32>() else { continue };
+                n.to_le_bytes().to_vec()
+            } else {
+                let Ok(hex) = bni_rs::string::unquote(v) else { continue };
+                let Some(b) = (0..hex.len() / 2).map(|j| u8::from_str_radix(hex.get(j * 2..j * 2 + 2)?, 16).ok()).collect::<Option<Vec<u8>>>() else { continue };
+                b
+            };
+            values.insert(k.text.to_ascii_lowercase(), (kind, data));
+        }
+    }
+    out
+}
+
+/// The game's key as a kept file's text, sorted.
+fn write_kept(keys: &HashMap<String, Values>) -> String {
+    let mut paths: Vec<&String> = keys.keys().filter(|p| *p == GAME_KEY || p.starts_with(&format!("{GAME_KEY}\\"))).collect();
+    paths.sort();
+    let mut out = String::from("// The game's options, as wc3-run keeps its registry (WC3RUN_REGISTRY).\n");
+    for p in paths {
+        let mut values: Vec<_> = keys[p].iter().collect();
+        values.sort();
+        out += &format!("\n[{p}]\n");
+        for (name, (kind, data)) in values {
+            let v = match (kind, <[u8; 4]>::try_from(data.as_slice())) {
+                (4, Ok(b)) => u32::from_le_bytes(b).to_string(),
+                _ => bni_rs::string::quote(&data.iter().map(|b| format!("{b:02x}")).collect::<String>()),
+            };
+            out += &format!("{name}={kind},{v}\n");
+        }
+    }
+    out
+}
+
+/// The game's key written to the kept file (when there's one).
+fn keep(keys: &HashMap<String, Values>) {
+    let Some(f) = kept_file() else { return };
+    if let Some(dir) = f.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Err(e) = std::fs::write(&f, write_kept(keys)) {
+        log::warn!("the registry not kept in {}: {e}", f.display());
+    }
+}
 /// Open key handles → paths.
 static OPEN: Mutex<Option<HashMap<u32, String>>> = Mutex::new(None);
 static NEXT: Mutex<u32> = Mutex::new(0x1000);
@@ -25,7 +102,7 @@ fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool) -> u64 {
     let Some(p) = path_of(parent) else { return 6 };
     let sub = cstr(sub).to_ascii_lowercase();
     let path = if sub.is_empty() { p } else { format!("{p}\\{}", sub.trim_matches('\\')) };
-    let mut keys = KEYS.lock().unwrap();
+    let mut keys = keys();
     let keys = keys.get_or_insert_default();
     if !keys.contains_key(&path) {
         if !create {
@@ -46,7 +123,7 @@ fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool) -> u64 {
 /// A DWORD put in a key (made if missing) before the game runs: what it
 /// finds there as if a user had set it (`path` lowercase, as kept).
 pub fn set_dword(path: &str, name: &str, v: u32) {
-    KEYS.lock().unwrap().get_or_insert_default().entry(path.to_string()).or_default().insert(name.to_ascii_lowercase(), (4, v.to_le_bytes().to_vec()));
+    keys().get_or_insert_default().entry(path.to_string()).or_default().insert(name.to_ascii_lowercase(), (4, v.to_le_bytes().to_vec()));
 }
 
 pub fn get(name: &str) -> Imp {
@@ -68,7 +145,7 @@ pub fn get(name: &str) -> Imp {
         "RegQueryValueExA" => stdcall(6, |c| {
             let Some(p) = path_of(c.arg(0)) else { return 6 };
             let v = cstr(c.arg(1)).to_ascii_lowercase();
-            let keys = KEYS.lock().unwrap();
+            let keys = keys();
             let Some((kind, data)) = keys.as_ref().and_then(|k| k.get(&p)).and_then(|k| k.get(&v)).cloned() else {
                 log::debug!("RegQueryValue({p}\\{v}): none");
                 return 2;
@@ -94,7 +171,13 @@ pub fn get(name: &str) -> Imp {
             let v = cstr(c.arg(1)).to_ascii_lowercase();
             let data = unsafe { mem::slice(c.arg(4), c.arg(5)) }.to_vec();
             log::debug!("RegSetValue({p}\\{v}) = {data:02x?}");
-            KEYS.lock().unwrap().get_or_insert_default().entry(p).or_default().insert(v, (c.arg(3), data));
+            let mut keys = keys();
+            let keys = keys.get_or_insert_default();
+            let ours = p == GAME_KEY || p.starts_with(&format!("{GAME_KEY}\\"));
+            let was = keys.entry(p).or_default().insert(v, (c.arg(3), data.clone()));
+            if ours && was.as_ref().is_none_or(|w| w.1 != data || w.0 != c.arg(3)) {
+                keep(keys);
+            }
             0
         }),
         "RegDeleteValueA" => stdcall(2, |_| 0),
@@ -109,5 +192,25 @@ pub fn get(name: &str) -> Imp {
         "InitializeAcl" | "AddAccessDeniedAce" | "AddAccessAllowedAce" => stdcall(if name == "InitializeAcl" { 3 } else { 4 }, |_| 1),
         "SetSecurityInfo" => stdcall(7, |_| 0),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_game_key_kept_and_read_back() {
+        let mut k: HashMap<String, Values> = HashMap::new();
+        let sound = format!("{GAME_KEY}\\sound");
+        k.entry(sound.clone()).or_default().insert("sfxvolume".into(), (4, 37u32.to_le_bytes().to_vec()));
+        k.entry(format!("{GAME_KEY}\\string")).or_default().insert("userbnet".into(), (1, b"\"\xff,a\0".to_vec()));
+        k.entry("hklm\\software\\other".into()).or_default().insert("x".into(), (4, vec![1, 0, 0, 0]));
+        let text = write_kept(&k);
+        assert!(text.contains("sfxvolume=4,37"), "{text}");
+        let back = read_kept(&text);
+        assert_eq!(back.len(), 2, "the game's key alone");
+        assert_eq!(back[&sound]["sfxvolume"], (4, 37u32.to_le_bytes().to_vec()));
+        assert_eq!(back[&format!("{GAME_KEY}\\string")]["userbnet"], (1, b"\"\xff,a\0".to_vec()));
     }
 }

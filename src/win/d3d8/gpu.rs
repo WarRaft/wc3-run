@@ -430,6 +430,9 @@ impl Drop for Spent {
 }
 static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
 static DUMP: AtomicBool = AtomicBool::new(false);
+/// How many draws the last frame had (the game's own, not the cursor's).
+pub static LAST_DRAWS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// The next frame's draws dumped (`WC3RUN_SCRIPT`'s `dump`).
 static DUMP_NEXT: AtomicBool = AtomicBool::new(false);
 
@@ -3542,6 +3545,7 @@ pub fn present() {
             *a = (0, 0, [0; 3], 0, [0; 2]);
         }
     }
+    LAST_DRAWS.store(g.draws, Ordering::Relaxed);
     g.draws = 0;
     g.batches = 0;
     g.sent = [0; 3];

@@ -14,7 +14,7 @@
 //! does, see `install_once`), and till the loading screen nothing is drawn
 //! (black) or heard (`hiding`): the menu's scene would be, the join taking
 //! a while; the game then loads and plays as if it had come from the chat
-//! room.
+//! room. Its score screen left, the game closes (`score_left`).
 
 use crate::cpu::Cpu;
 use crate::{hook, mem};
@@ -46,6 +46,35 @@ const LIST_SIZE: u32 = 0x18;
 /// The loading screen made (its frames found: LoadingBackground,
 /// LoadingBar ...; ECX the screen).
 const LOADING_SCREEN: u32 = 0x6F5A_38F0;
+
+/// The score screen's constructor and destructor (ECX the screen, a CFrame).
+const SCORE_MADE: u32 = 0x6F57_E750;
+const SCORE_GONE: u32 = 0x6F57_E790;
+
+/// The score screen (0: none: not yet, or gone).
+static SCORE: AtomicU32 = AtomicU32::new(0);
+
+/// The score screen left (OK, Esc): the game played is over, and what
+/// comes after is the main menu, never shown (black, the cursor alone:
+/// its +0x5d0 still set; nothing of the menu's is called). So when, the
+/// score screen made, the frames have drawn nothing but the cursor for a
+/// while, the game leaves, as its window closed there: the launcher, which
+/// started it for this one game, comes back.
+fn score_left() -> bool {
+    static SINCE: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut since = SINCE.lock().unwrap();
+    if SCORE.load(Ordering::Relaxed) == 0 || crate::win::d3d8::LAST_DRAWS.load(Ordering::Relaxed) > 1 {
+        *since = None;
+        return false;
+    }
+    let t = since.get_or_insert_with(std::time::Instant::now);
+    if t.elapsed() < std::time::Duration::from_millis(1500) {
+        return false;
+    }
+    SCORE.store(0, Ordering::Relaxed);
+    *since = None;
+    true
+}
 
 /// The frame the loading screen was made at (0: not yet).
 static LOADING_AT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
@@ -106,6 +135,16 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }) {
         log::error!("WC3RUN_JOIN: {e}");
     }
+    // `mov eax, [esp+4]; push esi; push 0`; `mov [ecx], its vtable`.
+    let made = hook::probe(cpu, SCORE_MADE, 7, |r| {
+        SCORE.store(r.ecx, Ordering::Relaxed);
+    });
+    let gone = hook::probe(cpu, SCORE_GONE, 6, |r| {
+        let _ = SCORE.compare_exchange(r.ecx, 0, Ordering::Relaxed, Ordering::Relaxed);
+    });
+    for e in [made, gone].into_iter().filter_map(Result::err) {
+        log::error!("WC3RUN_JOIN: {e}");
+    }
     match hook::switchable(cpu, MENU_SHOWN, 0, handler, true) {
         Ok(s) => {
             let _ = SWITCH.set(s);
@@ -123,6 +162,10 @@ pub fn frame(cpu: &mut dyn Cpu) {
         if HEARD.swap(if shown { 2 } else { 1 }, Ordering::Relaxed) != if shown { 2 } else { 1 } {
             crate::win::host::set_muted(!shown);
         }
+    }
+    if score_left() {
+        log::info!("join: the score screen left, the game over: closing");
+        crate::win::host::ask_close();
     }
     match STATE.load(Ordering::Relaxed) {
         1 => {
