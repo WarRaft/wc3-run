@@ -33,7 +33,8 @@ in its own window (macOS) or as a process.
   `tests/maps/*.sh` (`literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
   VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
-  reference `tests/wine/`; replays `tools/replays`.
+  reference `tests/wine/`; replays `../tools/replays`; a replay's frames a
+  second and profile `tests/bench.sh`, `tools/profile.py`.
 - **Related:** jass-vm (the VM), bni-rs (the game's BNI reading), blp-rs
   (ijl JPEG), w3g-rs (replays), storm-rs, wc3-launcher, wc3-host,
   ujapi-cpp (ports of this renderer), Waric (`../Waric`: the same game
@@ -2641,6 +2642,43 @@ day).
 
 ### Next
 
+**A busy dungeon's frames (Diablo III beta), where it stands on
+2026-12-15.** The bench: `tests/bench.sh <the game's folder>
+../tools/replays/ours-diablo-dungeon.w3g` (out of sight; `PROFILE=50`:
+where the time goes, by `tools/profile.py`). Its map,
+`ours-diablo-dungeon.w3x` beside the replay, is put in the game's folder
+as `Maps\Test\WorldEditTestMap.w3x` first: another build isn't the
+replay's. `../tools` is in no repo: both files are only on the disk.
+
+Done, the fight on the bridge (its end, the window shown), every one of
+the 1631 turns the recorder's each time:
+
+| | frames a second |
+|---|---|
+| before | 23.5 |
+| heights over platforms (hero choice 18 to 40) | 26 |
+| a JASS thread's registers | 28 |
+| `movsd`, `stosd` compiled by the JIT | 29 |
+| what a draw sets, and its vertices | 33.5 |
+
+Left, by its share of the frame now (no single thing is big any more; the
+game's own code emulated is 67 to 69% of it, over a thousand functions):
+
+1. the bones' animation, some 8%: `Model_AnimateBones` (+0x524440),
+   +0x522ea0, +0x512d40, +0x513260, +0x512ef0, +0x512a20, +0x513330,
+   `Matrix34_Mul` (+0x4b6b30). To the bit: where a bone is can reach the
+   game's state (heights over platforms, what's attached);
+2. the scripts, some 10 to 13% with the natives they call: which of the
+   map's triggers cost the most isn't known yet;
+3. our drawing: the present 8 to 10%, recording the draws 7 to 8%
+   ("Fewer state changes a draw" below);
+4. the heights over platforms, still 4 to 5%: a grid over the list;
+5. the lights near a thing (`Lights_Near`, +0x7b5f20) 2.5%, the
+   particles' quads (`Particle_Quad`, +0x4f2cb0) 2%: only drawn, not to
+   the bit;
+6. a search in grid cells (+0x4a8240) 1.5%, a group's enumeration
+   (+0x3e7610) 1%: the game's state, to the bit.
+
 - **Heights over platforms** (`src/game/platforms.rs`;
   `WC3RUN_PLATFORMS=0`: the game's own; `=check`: both, what differs
   logged). Each height the game asks for with bridges (+0x0126f0) tries
@@ -2657,23 +2695,16 @@ day).
   and ended 256 registers one by one (+0x4549e0, by the C runtime's
   vector loops), which our VM never uses. Made in one go now, ended with
   the game's code only where something was put in: a fight in Diablo III
-  beta 25 to 27 frames a second. The bench: the replay
-  `../tools/replays/ours-diablo-dungeon.w3g` (a fight on a bridge; its
-  map `ours-diablo-dungeon.w3x` beside it, put in the game's folder as
-  `Maps\Test\WorldEditTestMap.w3x`: another build isn't the replay's), `WC3RUN_BACKGROUND=1 WC3RUN_FPS=1
-  WC3RUN_DESYNC=1`, its fight from 25 s after the load on: 1631 turns,
-  every checksum the recorder's. Without it (or `WC3RUN_ACTIVE=1`) a game out of
-  focus is paused: its profile isn't the game's.
+  beta 25 to 27 frames a second. (Measure with `WC3RUN_BACKGROUND=1` or
+  `WC3RUN_ACTIVE=1`: else a game out of focus is paused, and its profile
+  isn't the game's.)
 - **What a draw sets, and its vertices** (`src/game/device.rs`;
   `WC3RUN_DEVICE=0`: the game's code): some thirty states looked up a draw
   in the game's own tables, the vertices written one by one with their
   bones' matrices. Both ours now: the dungeon bench 29 to 33.5 frames a
   second, every turn the same. With it `movsd` and `stosd` (`rep` too)
   are compiled by the JIT, not handed to the interpreter (`tests/forms.rs`
-  with `WC3_FORMS_JIT=1`: as the processor), 28 to 29. Next there: the
-  bones' animation (+0x524440 and what it calls, some 8% of the frame),
-  the particles' quads (+0x4f2cb0, 2%), the lights near a thing
-  (+0x7b5f20, 2.6%).
+  with `WC3_FORMS_JIT=1`: as the processor), 28 to 29.
 - **Fewer state changes a draw** (a third of a busy frame is encoding
   ~1500 draws: Diablo's fights). In order, measured on the same fight
   after each. The bench: the Lost Temple replay
