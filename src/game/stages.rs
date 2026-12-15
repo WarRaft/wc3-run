@@ -82,8 +82,20 @@ fn counts() -> [u32; 2] {
     unsafe { [mem::read_u32(OPAQUE_COUNT), mem::read_u32(TRANSLUCENT_COUNT)] }
 }
 
+/// Whether a paused game (a menu open, the window without the focus) is
+/// lit as the game does it (`WC3RUN_MENU_LIGHT=1`): the world's frame
+/// +0x31c, passed as the stage's "in a menu", puts light preset 3 in
+/// place of the sun's, a grey ambient 0.37 and nothing else. A night map
+/// changes colour then and our shadows go with the sun; so not, unless
+/// asked. The stages the frame itself leaves out in a menu (selection
+/// boxes, floating text) stay out.
+static MENU_LIGHT: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| std::env::var("WC3RUN_MENU_LIGHT").is_ok_and(|v| v == "1"));
+
 fn draw_stage(c: &mut Call, original: u32) -> u64 {
-    let args = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    let mut args = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    if !*MENU_LIGHT {
+        args[3] = 0;
+    }
     let [o0, t0] = counts();
     let before = CURRENT.swap(args[0], Ordering::Relaxed);
     let r = hook::call_fast(c.cpu, original, c.ecx, c.edx, &args);

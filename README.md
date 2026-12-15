@@ -2515,6 +2515,13 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   texel the fog's black plus the shadows' blue-black, 0x0C0C18 at 0x82
   alpha where whole; the alpha that goes with its blue removed). ~8% of
   the frame rate (Lost Temple: 144 to 133).
+- **The same light in a menu** (`WC3RUN_MENU_LIGHT=1`: the game's): a
+  paused game (a menu open, the window without the focus: the world's
+  frame +0x31c) has its sun taken away by the game, light preset 3 (grey
+  ambient 0.37, no sun) for every stage (`World_DrawStage`'s last
+  argument): a night map turns brown and loses its shadows. The stages
+  are drawn as if not in a menu (`src/game/stages.rs`); the menu's
+  darkening stays.
 - **Sharper** (`WC3RUN_SHARPEN`, 0 to 1, 0.5 by default; 0 off): the
   frame copied to the window through AMD's contrast adaptive sharpening
   (FidelityFX CAS): the game's textures are small (a ground tile 128

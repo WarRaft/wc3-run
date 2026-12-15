@@ -305,8 +305,12 @@ static main() {
   set_func_cmt(0x6f38ada0, "How a unit's collision maps to its size class in cells, 0..3. [replaced in wc3-run]", 1);
   set_name(0x6f38b0b0, "Ray_PointAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f38b0b0, "thiscall: (this, out, &s): out = this's origin (+0x78, +0x7c) + this's direction (+0x80, +0x84) * s. Pops 8. The most called of the simulation's vector work (900,000 SoftFloat_Mul calls in a game of 1500 turns). [replaced in wc3-run]", 1);
+  set_name(0x6f38c470, "World_LightPreset", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f38c470, "(the preset, on) 0 the sky's, 1 the ground's, 2 the units', 3 a menu's: grey ambient, no sun. [replaced in wc3-run]", 1);
   set_name(0x6f395620, "World_DrawStage", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f395620, "thiscall: (the stage, the light's and the fog's preset, in a menu; pops 16): 0 the sky, 1 the ground, 2 the fog of war drawn, the rest's models put in the scene's lists.", 1);
+  set_name(0x6f395900, "World_Draw", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f395900, "fastcall: (ECX the world's frame) its stages in order; +0x31c in a menu (paused): light preset 3, no selection boxes or floating text. [replaced in wc3-run]", 1);
   set_name(0x6f3a8060, "Game_ScriptState", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3a8060, "fastcall: The script's state of a game (what's pushed by Response_Push). [replaced in wc3-run]", 1);
   set_name(0x6f3b1970, "Map_LoadScript", SN_NOWARN | SN_FORCE);
