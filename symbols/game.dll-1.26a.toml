@@ -1140,6 +1140,36 @@ conv = "fastcall"
 about = "ECX the machine, EDX a function's name; three more, the operations' limit (300000): runs it, the globals' initializers first when asked. 5: no such function."
 
 [[function]]
+at = 0x6F4549E0
+name = "JassThread_Constructor"
+conv = "thiscall"
+about = "(the program, whether a machine of its own and not one's thread): 0x28A8 bytes, +0x50 its 256 registers of 0x28."
+
+[[function]]
+at = 0x6F44FE00
+name = "JassThread_Destructor"
+conv = "fastcall"
+about = "Its registers ended, its tables too if its own."
+
+[[function]]
+at = 0x6F44CB20
+name = "JassRegister_Constructor"
+conv = "fastcall"
+about = "All but its first word 0."
+
+[[function]]
+at = 0x6F45A040
+name = "JassRegister_Destructor"
+conv = "fastcall"
+about = "An array let go (+0x18 over 8, +0x20 it), out of its lists."
+
+[[function]]
+at = 0x6F44B960
+name = "JassRegister_Unlink"
+conv = "fastcall"
+about = "Out of its two lists (+4, +0xc)."
+
+[[function]]
 at = 0x6F45E9D0
 name = "JassVM_Interpret"
 conv = "thiscall"

@@ -2711,10 +2711,18 @@ static main() {
   set_func_cmt(0x6f44b400, "thiscall: The JASS state written to a save's stream, the program's bytecode too; a thread's address as its distance from the bytecode, in 4 bytes.", 1);
   set_name(0x6f44b640, "JassVM_RunByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f44b640, "fastcall: ECX the machine, EDX a function's name; three more, the operations' limit (300000): runs it, the globals' initializers first when asked. 5: no such function. [replaced in wc3-run]", 1);
+  set_name(0x6f44b960, "JassRegister_Unlink", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f44b960, "fastcall: Out of its two lists (+4, +0xc). [replaced in wc3-run]", 1);
+  set_name(0x6f44cb20, "JassRegister_Constructor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f44cb20, "fastcall: All but its first word 0. [replaced in wc3-run]", 1);
   set_name(0x6f44ea00, "Natives_Find", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f44ea00, "fastcall: A native's record by name: +0x1C the function, +0x20 how many arguments, +0x24 the signature.", 1);
   set_name(0x6f44ea20, "JassThread_Push", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f44ea20, "fastcall: The thread (ECX) made the current one: TLS slot 5's stack (+0xC the array, +0x14 how many).", 1);
+  set_name(0x6f44fe00, "JassThread_Destructor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f44fe00, "fastcall: Its registers ended, its tables too if its own. [replaced in wc3-run]", 1);
+  set_name(0x6f4549e0, "JassThread_Constructor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4549e0, "thiscall: (the program, whether a machine of its own and not one's thread): 0x28A8 bytes, +0x50 its 256 registers of 0x28. [replaced in wc3-run]", 1);
   set_name(0x6f455110, "Jass_RegisterNative", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f455110, "fastcall: (ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub).", 1);
   set_name(0x6f455250, "Jass_Load", SN_NOWARN | SN_FORCE);
@@ -2731,6 +2739,8 @@ static main() {
   set_func_cmt(0x6f459660, "thiscall: A string's reference taken. [replaced in wc3-run]", 1);
   set_name(0x6f459750, "JassVM_Acquire", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f459750, "thiscall: A value's reference taken: a handle by the callback (EDX 0), a string by JassVM_AcquireString. [replaced in wc3-run]", 1);
+  set_name(0x6f45a040, "JassRegister_Destructor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f45a040, "fastcall: An array let go (+0x18 over 8, +0x20 it), out of its lists. [replaced in wc3-run]", 1);
   set_name(0x6f45ad70, "JassFrame_Free", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f45ad70, "thiscall: A frame back to the pool (0x6FAB728C).", 1);
   set_name(0x6f45ae80, "JassFunctions_Find", SN_NOWARN | SN_FORCE);

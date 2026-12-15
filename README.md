@@ -2646,8 +2646,21 @@ day).
   hero choice, 52,000 spheres tried, 40% of the frame in x87 code. The
   sphere's test is ours now, the game's triangles' only for a model met:
   18 to 40 frames a second there; 160,000 walks checked, none differ (510
-  met a model). `WC3RUN_FPS=1` logs the heights and the models tried a
+  met a model), and a fight on a bridge (the bench below) every turn the
+  same. `WC3RUN_FPS=1` logs the heights and the models tried a
   frame. A map that still has too many: a grid over the list is next.
+- **A JASS thread's registers** (`src/game/registers.rs`;
+  `WC3RUN_REGISTERS=0`: the game's own): each run of a script's code made
+  and ended 256 registers one by one (+0x4549e0, by the C runtime's
+  vector loops), which our VM never uses. Made in one go now, ended with
+  the game's code only where something was put in: a fight in Diablo III
+  beta 25 to 27 frames a second. The bench: the replay
+  `../tools/replays/ours-diablo-dungeon.w3g` (a fight on a bridge; its
+  map DiabloIII's build of 2026-12-15 as `Maps\\Test\\WorldEditTestMap.w3x`:
+  another build isn't the replay's), `WC3RUN_ACTIVE=1 WC3RUN_FPS=1
+  WC3RUN_DESYNC=1`, its fight from 25 s after the load on: 1631 turns,
+  every checksum the recorder's. Without `WC3RUN_ACTIVE=1` a game out of
+  focus is paused: its profile isn't the game's.
 - **Fewer state changes a draw** (a third of a busy frame is encoding
   ~1500 draws: Diablo's fights). In order, measured on the same fight
   after each. The bench: the Lost Temple replay

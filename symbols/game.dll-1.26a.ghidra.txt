@@ -1353,8 +1353,12 @@ JassNames_Get 0x6f44b2c0 f
 JassThread_Sleep 0x6f44b2f0 f
 Jass_Save 0x6f44b400 f
 JassVM_RunByName 0x6f44b640 f
+JassRegister_Unlink 0x6f44b960 f
+JassRegister_Constructor 0x6f44cb20 f
 Natives_Find 0x6f44ea00 f
 JassThread_Push 0x6f44ea20 f
+JassThread_Destructor 0x6f44fe00 f
+JassThread_Constructor 0x6f4549e0 f
 Jass_RegisterNative 0x6f455110 f
 Jass_Load 0x6f455250 f
 JassVM_New 0x6f455760 f
@@ -1363,6 +1367,7 @@ Native_ReturnType 0x6f459150 f
 JassVM_String 0x6f459640 f
 JassVM_AcquireString 0x6f459660 f
 JassVM_Acquire 0x6f459750 f
+JassRegister_Destructor 0x6f45a040 f
 JassFrame_Free 0x6f45ad70 f
 JassFunctions_Find 0x6f45ae80 f
 JassVM_ReleaseString 0x6f45b1a0 f

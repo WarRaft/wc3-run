@@ -9526,6 +9526,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F44B960",
+      "name": "JassRegister_Unlink",
+      "conv": "fastcall",
+      "about": "Out of its two lists (+4, +0xc).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F44CB20",
+      "name": "JassRegister_Constructor",
+      "conv": "fastcall",
+      "about": "All but its first word 0.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F44EA00",
       "name": "Natives_Find",
       "conv": "fastcall",
@@ -9539,6 +9555,22 @@
       "conv": "fastcall",
       "about": "The thread (ECX) made the current one: TLS slot 5's stack (+0xC the array, +0x14 how many).",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F44FE00",
+      "name": "JassThread_Destructor",
+      "conv": "fastcall",
+      "about": "Its registers ended, its tables too if its own.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4549E0",
+      "name": "JassThread_Constructor",
+      "conv": "thiscall",
+      "about": "(the program, whether a machine of its own and not one's thread): 0x28A8 bytes, +0x50 its 256 registers of 0x28.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9601,6 +9633,14 @@
       "name": "JassVM_Acquire",
       "conv": "thiscall",
       "about": "A value's reference taken: a handle by the callback (EDX 0), a string by JassVM_AcquireString.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F45A040",
+      "name": "JassRegister_Destructor",
+      "conv": "fastcall",
+      "about": "An array let go (+0x18 over 8, +0x20 it), out of its lists.",
       "status": "replaced",
       "source": "manual"
     },
