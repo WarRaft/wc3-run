@@ -328,12 +328,14 @@ impl View {
             self.surface.configure(&self.device, &self.config);
         }
         let frame = match self.surface.get_current_texture() {
-            w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => t,
+            w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
             w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {
                 self.surface.configure(&self.device, &self.config);
                 return;
             }
-            _ => return,
+            // Out of sight (`WC3RUN_BACKGROUND`): nothing to draw in, the
+            // editor's asked all the same.
+            _ => None,
         };
         let (gw, gh) = if self.shown.size.0 > 0.0 { self.shown.size } else { (800.0, 600.0) };
         // The world's picture as the first layer (0): two triangles over
@@ -359,54 +361,45 @@ impl View {
         let (w_, h_) = (self.config.width as f32, self.config.height as f32);
         let eye = [dist * pitch.cos() * yaw.sin(), -dist * pitch.sin(), dist * pitch.cos() * yaw.cos()];
         let vp = mul(&look_at(eye, [0.0, 0.0, 0.0]), &perspective(0.785, w_ / h_, 0.05, 100.0));
-        // A click: what's under it picked (with a shot,
-        // `WC3RUN_LAYERS_PICK=x,y` in the window's pixels: tests).
-        let scripted = shot.and_then(|_| std::env::var("WC3RUN_LAYERS_PICK").ok()).and_then(|v| v.split_once(',').and_then(|(x, y)| Some((x.trim().parse().ok()?, y.trim().parse().ok()?))));
-        let click = scripted.or_else(|| CAM.lock().unwrap().pick.take());
-        // The left button down: on a frame with points, a drag of it (in
-        // its layer's plane), else the view turned.
-        // (Tests: `WC3RUN_LAYERS_DRAG=x0,y0,x1,y1`, the window's pixels,
-        // a drag from one to the other at `WC3RUN_SHOT`'s frame.)
-        let mut scripted_drag = shot.and_then(|_| std::env::var("WC3RUN_LAYERS_DRAG").ok()).and_then(|v| {
-            let n: Vec<f64> = v.split(',').filter_map(|x| x.trim().parse().ok()).collect();
-            (n.len() == 4).then(|| ((n[0], n[1]), (n[2], n[3])))
-        });
         // The selected frame's corners: handles to resize it by.
         let handles = self.handles(gw, gh);
-        // (Tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy[,POINT];...`: once
-        // the frame of that name is selected, its handle (BOTTOMRIGHT by
-        // default; a side's middle: TOP, LEFT, RIGHT, BOTTOM) dragged by
-        // dx, dy of the window's pixels; each once, not at `WC3RUN_SHOT`'s
-        // frame: its pick and drag there.)
-        static RESIZED: Mutex<Vec<usize>> = Mutex::new(Vec::new());
-        if let Ok(v) = std::env::var("WC3RUN_LAYERS_RESIZE")
-            && scripted_drag.is_none()
-            && shot.is_none()
-            && let Some((f, layer, at)) = &handles
-            && let Some(name) = crate::game::inspector::name_of(*f)
-        {
-            for (i, spec) in v.split(';').enumerate() {
-                let parts: Vec<&str> = spec.split(',').map(str::trim).collect();
-                let point = parts.get(3).map_or(Some(8), |p| crate::game::inspector::POINTS.iter().position(|x| x == p).map(|p| p as u32));
-                if parts.len() < 3 || parts[0] != name || RESIZED.lock().unwrap().contains(&i) {
-                    continue;
+        // A gesture the editor asked for (`inspector::Gesture`), made as
+        // the mouse would: at a pixel of the window where the frame is.
+        let asked = crate::game::inspector::gesture(|g| {
+            let at = match g.handle {
+                // A handle's there once the frame is selected.
+                Some(point) => {
+                    let (f, layer, at) = handles.as_ref()?;
+                    let &(_, px, py) = at.iter().find(|h| *f == g.frame && h.0 == point)?;
+                    project([px, py, *layer], &vp, [gw, gh, spacing], (w_, h_))
                 }
-                let (Ok(dx), Ok(dy), Some(point)) = (parts[1].parse::<f64>(), parts[2].parse::<f64>(), point) else { continue };
-                let Some(&(_, px, py)) = at.iter().find(|h| h.0 == point) else { continue };
-                let Some((x, y)) = project([px, py, *layer], &vp, [gw, gh, spacing], (w_, h_)) else { continue };
-                RESIZED.lock().unwrap().push(i);
-                log::info!("layers: {name}'s {} handle at {x:.0},{y:.0} dragged by {dx},{dy}", crate::game::inspector::POINTS[point as usize]);
-                scripted_drag = Some(((x as f64, y as f64), (x as f64 + dx, y as f64 + dy)));
-                break;
+                None => self.shown.draws.iter().filter(|d| d.frame == g.frame).flat_map(|d| verts[(d.first + off) as usize..][..d.count as usize].chunks_exact(3)).find_map(|t| {
+                    let mid = std::array::from_fn(|k| (t[0].p[k] + t[1].p[k] + t[2].p[k]) / 3.0);
+                    let at = project(mid, &vp, [gw, gh, spacing], (w_, h_))?;
+                    let i = pick(&verts, &draws, &vp, [gw, gh, spacing], (w_, h_), at)?;
+                    (self.shown.draws.get(i)?.frame == g.frame).then_some(at)
+                }),
+            };
+            at.map(|(x, y)| ((x as f64, y as f64), g.by))
+        });
+        if let Some((at, by)) = asked {
+            log::info!("layers: asked at {:.0},{:.0}, by {by:?}", at.0, at.1);
+            let mut c = CAM.lock().unwrap();
+            match by {
+                None => c.pick = Some(at),
+                Some((dx, dy)) => {
+                    c.down = Some(at);
+                    c.press = Some(at);
+                    c.at = (at.0 + dx, at.1 + dy);
+                    c.release = true;
+                }
             }
         }
-        if let Some((from, to)) = scripted_drag {
-            let mut c = CAM.lock().unwrap();
-            c.down = Some(from);
-            c.press = Some(from);
-            c.at = to;
-            c.release = true;
-        }
+        let by_hand = asked.is_none();
+        // A click: what's under it picked. The left button down: on a
+        // frame with points, a drag of it (in its layer's plane), else the
+        // view turned.
+        let click = CAM.lock().unwrap().pick.take();
         let press = CAM.lock().unwrap().press.take();
         if let Some((x, y)) = press {
             // A handle under the pointer first (within 10 pixels).
@@ -449,7 +442,7 @@ impl View {
                         self.say();
                     }
                     _ => {
-                        if c.down.is_some() && scripted_drag.is_none() {
+                        if c.down.is_some() && by_hand {
                             c.drag = Some(c.at);
                         }
                         c.release = false;
@@ -600,7 +593,7 @@ impl View {
                 })
             })
             .collect();
-        let view = frame.texture.create_view(&Default::default());
+        let view = frame.as_ref().map(|f| f.texture.create_view(&Default::default()));
         let (pw, ph) = (self.config.width, self.config.height);
         let shot_tex = shot.map(|_| {
             self.device.create_texture(&w::TextureDescriptor {
@@ -618,7 +611,7 @@ impl View {
         let readback = shot.map(|_| self.device.create_buffer(&w::BufferDescriptor { label: Some("layers' shot"), size: (row * ph) as u64, usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ, mapped_at_creation: false }));
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("layers") });
         let shot_view = shot_tex.as_ref().map(|t| t.create_view(&Default::default()));
-        for target in std::iter::once(&view).chain(shot_view.as_ref()) {
+        for target in view.iter().chain(shot_view.as_ref()) {
             let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
                 label: Some("layers"),
                 color_attachments: &[Some(w::RenderPassColorAttachment { view: target, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color { r: 0.11, g: 0.11, b: 0.13, a: 1.0 }), store: w::StoreOp::Store } })],
@@ -664,7 +657,9 @@ impl View {
                 log::info!("layers: {} ({} layers)", path.display(), self.shown.draws.len());
             }
         }
-        self.queue.present(frame);
+        if let Some(frame) = frame {
+            self.queue.present(frame);
+        }
     }
 }
 

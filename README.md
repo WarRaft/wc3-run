@@ -2567,17 +2567,14 @@ don't move it). Drag on a frame (the editor there, `WC3RUN_INSPECT`,
 the frame with points) moves it in its layer's plane, the point under
 the pointer staying under it: each of its points moved as much (what
 it's set to kept), made at each present, the editor told when it's let
-go (`dragged`, its points before and after; tests:
-`WC3RUN_LAYERS_DRAG=x0,y0,x1,y1` at `WC3RUN_SHOT`'s frame). The selected
+go (`dragged`, its points before and after). The selected
 frame (laid out, with points) is outlined, handles at its corners and
 its sides' middles, on its topmost layer: a corner dragged resizes it,
 the corner across kept (a side or its edge dragged: that edge alone;
 each edge moved snapping to the other shown frames' edges and middles
 and the screen's within 0.005, the line shown while it's held): each point moved
 as much as its place on the frame did, its size (where it has one of its
-own, not 0) the new rectangle's (tests: `WC3RUN_LAYERS_RESIZE=Name,dx,dy[,POINT];...`, its BOTTOMRIGHT
-handle, or that side's, dragged once that frame's selected, not at
-`WC3RUN_SHOT`'s frame). Drag
+own, not 0) the new rectangle's. Drag
 elsewhere turns it, the wheel comes nearer, `[` `]` the
 layers' spacing, R as it was, F frozen (the last frame stays while the
 game goes on). Its window taking the focus doesn't put the game in the
@@ -2595,9 +2592,12 @@ menu's draws and 51 of a game's are a frame's. A click in the window
 picks the nearest layer under it: its frame's draws lit, its name in the
 window's title and the log, from the game's tables of named frames (what
 `BlzGetFrameByName` finds); one with no name by its nearest named
-ancestor and the way down (`SinglePlayerButton > #0`). Tests pick with
-`WC3RUN_LAYERS_PICK=x,y` (the window's pixels) at `WC3RUN_SHOT`'s frame,
-the frames drawn logged.
+ancestor and the way down (`SinglePlayerButton > #0`). Tests click and
+drag there through the editor's connection (`inspector::Gesture`:
+`{"cmd":"gesture","id":<frame>}` a click, `"by":[dx,dy]` a drag,
+`"handle":"RIGHT"` a resize by it once the frame's selected): the place
+in the window is found by the frame, hidden too (`WC3RUN_BACKGROUND`).
+With `WC3RUN_SHOT` the frames drawn are logged.
 
 The frame tree (`src/game/inspector.rs`): every frame the game has, a
 parent before its children: the named ones, each CFrame's parent (+0x20)

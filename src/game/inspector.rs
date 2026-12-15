@@ -1072,10 +1072,45 @@ pub fn describe(frame: u32) -> String {
     format!("a {} with no name ({kind}, {frame:#x})", n.class)
 }
 
+/// The mouse in the layers view, as the editor asks for it (its tests:
+/// `{"cmd":"gesture","id":…}`, with `by`:`[dx,dy]` a drag, with `handle`:
+/// `"RIGHT"` a resize by that corner or side): the frame named, its place
+/// in the window found there.
+#[derive(Debug, PartialEq)]
+pub struct Gesture {
+    pub frame: u32,
+    /// The selected frame's handle (a point of `POINTS`), not the frame.
+    pub handle: Option<u32>,
+    /// Dragged by so many pixels of the window; none: a click.
+    pub by: Option<(f64, f64)>,
+}
+
+impl Gesture {
+    fn of(v: &serde_json::Value) -> Option<Gesture> {
+        let handle = match v["handle"].as_str() {
+            Some(name) => Some(POINTS.iter().position(|p| *p == name)? as u32),
+            None => None,
+        };
+        let by = v["by"].as_array().and_then(|b| Some((b.first()?.as_f64()?, b.get(1)?.as_f64()?)));
+        Some(Gesture { frame: v["id"].as_u64()? as u32, handle, by })
+    }
+}
+
+/// The next gesture asked for, once `place` finds where it's made (its
+/// frame drawn, its handle there); else it waits.
+pub fn gesture<T>(place: impl FnOnce(&Gesture) -> Option<T>) -> Option<T> {
+    let mut all = on().then(editor).flatten()?.gestures.lock().unwrap();
+    let found = place(all.first()?)?;
+    all.remove(0);
+    Some(found)
+}
+
 /// The editor: lines to it, and what it asked for.
 struct Editor {
     out: Sender<String>,
     selected: Mutex<Option<u32>>,
+    /// What to do in the layers view (`gesture`), one after another.
+    gestures: Mutex<Vec<Gesture>>,
     /// Changes asked for (`set`), made at the next present.
     edits: Mutex<Vec<serde_json::Value>>,
 }
@@ -1113,11 +1148,16 @@ fn editor() -> Option<&'static Editor> {
                         *e.selected.lock().unwrap() = Some(v["id"].as_u64().unwrap_or(0) as u32);
                     } else if v["cmd"] == "set" {
                         e.edits.lock().unwrap().push(v);
+                    } else if v["cmd"] == "gesture" {
+                        match Gesture::of(&v) {
+                            Some(g) => e.gestures.lock().unwrap().push(g),
+                            None => log::warn!("inspect: {line}?"),
+                        }
                     }
                 }
             });
             log::info!("inspect: the editor's at 127.0.0.1:{port}");
-            Some(Editor { out: tx, selected: Mutex::new(None), edits: Mutex::new(Vec::new()) })
+            Some(Editor { out: tx, selected: Mutex::new(None), gestures: Mutex::new(Vec::new()), edits: Mutex::new(Vec::new()) })
         })
         .as_ref()
 }

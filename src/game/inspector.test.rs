@@ -26,3 +26,12 @@ fn a_drag_snaps_to_the_nearest_line_within_reach() {
     let (r, sx, sy) = snap_rect([0.11, 0.11, 0.21, 0.21], None, &xs, &ys);
     assert_eq!((r, sx, sy), ([0.11, 0.11, 0.21, 0.21], None, None));
 }
+
+#[test]
+fn a_gesture_asked_for() {
+    let of = |v| Gesture::of(&v);
+    assert_eq!(of(serde_json::json!({"id": 7})), Some(Gesture { frame: 7, handle: None, by: None }));
+    assert_eq!(of(serde_json::json!({"id": 7, "handle": "RIGHT", "by": [30, -2.5]})), Some(Gesture { frame: 7, handle: Some(5), by: Some((30.0, -2.5)) }));
+    assert_eq!(of(serde_json::json!({"id": 7, "handle": "MIDDLE"})), None);
+    assert_eq!(of(serde_json::json!({"by": [1, 1]})), None);
+}

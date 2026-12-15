@@ -1274,6 +1274,7 @@ impl ApplicationHandler for App {
             }
             if crate::win::d3d8::layers::on() && self.layers.is_none() {
                 let attrs = Window::default_attributes().with_title("Layers").with_inner_size(LogicalSize::new(960.0, 720.0));
+                let attrs = if background() { attrs.with_visible(false).with_active(false) } else { attrs };
                 match el.create_window(attrs) {
                     Ok(win) => self.layers = Some(win),
                     Err(e) => log::error!("layers window: {e}"),
