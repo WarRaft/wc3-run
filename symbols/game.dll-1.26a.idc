@@ -33,6 +33,8 @@ static main() {
   set_func_cmt(0x6f10e370, "A vector by its length and angle. [replaced in wc3-run]", 1);
   set_name(0x6f192620, "Grid_CellOf", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f192620, "thiscall: (this, &a, &b, out a, out b): ((a - this+0x48) * this+0x70, (b - this+0x44) * this+0x74) as integers (SoftFloat_ToInt), each written, then clamped to [0, this+0x60 - 1], [0, this+0x6c - 1] (a negative 0). Pops 16. [replaced in wc3-run]", 1);
+  set_name(0x6f266760, "Color_Multiply", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f266760, "fastcall: (out, a, b): each channel a * b / 255. [replaced in wc3-run]", 1);
   set_name(0x6f27a950, "Portrait_Model", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f27a950, "A unit's portrait: <its file>_portrait.mdx, else the model itself. [replaced in wc3-run]", 1);
   set_name(0x6f2ab130, "Room_SameLevel", SN_NOWARN | SN_FORCE);
@@ -3115,8 +3117,16 @@ static main() {
   set_func_cmt(0x6f4ea050, "fastcall: ECX the light; the time. [replaced in wc3-run]", 1);
   set_name(0x6f4eafe0, "Light_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4eafe0, "A light made: its handle. [replaced in wc3-run]", 1);
+  set_name(0x6f4f1a30, "Particle_Born", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f1a30, "thiscall: A new particle's place in the emitter's length and width, and its velocity. [replaced in wc3-run]", 1);
   set_name(0x6f4f2cb0, "Particle_Quad", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f2cb0, "thiscall: A particle's quads (its head, its tail): 4 vertices of 0x24 bytes and 6 indices each. [replaced in wc3-run]", 1);
+  set_name(0x6f4f44d0, "Particles_Fill", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f44d0, "thiscall: All an emitter's particles' quads (Particle_Quad), sorted by depth when the flag 0x10 is on.", 1);
+  set_name(0x6f4f4630, "Particles_Draw", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f4630, "fastcall: An emitter drawn: its matrix and states, its quads (Particles_Fill).", 1);
+  set_name(0x6f4f59c0, "Particle_LookAt", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f59c0, "thiscall: A segment's colour, size and head and tail cells at an age. [replaced in wc3-run]", 1);
   set_name(0x6f509260, "Model_Sphere", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f509260, "(EBX the instance, EDI the model, ESI where it goes) the sphere for culling: the sequence's (model +0x38, 0x28 each, at +0x18; +0x34 how many), else the model's (+0x20).", 1);
   set_name(0x6f509910, "Segment_PointDistance", SN_NOWARN | SN_FORCE);
@@ -3599,6 +3609,12 @@ static main() {
   set_func_cmt(0x6f71d9d0, "What every native of the script checking table points to. [replaced in wc3-run]", 1);
   set_name(0x6f732360, "GameTexture_Get", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f732360, "fastcall: A texture of the game's files, kept by what asks (its path, 0; 0, 1). [replaced in wc3-run]", 1);
+  set_name(0x6f73b8a0, "Terrain_SetWaterColor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f73b8a0, "thiscall: SetWaterBaseColor's colour kept (+0x324). [replaced in wc3-run]", 1);
+  set_name(0x6f74cbb0, "Terrain_WaterDepthColor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f74cbb0, "thiscall: A point's water colour by its depth (tables at +0x9DC: shallow, deep). [replaced in wc3-run]", 1);
+  set_name(0x6f752ab0, "Terrain_FillWaterColors", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f752ab0, "thiscall: A piece's water vertices' colours: by depth times the base (+0x324). [replaced in wc3-run]", 1);
   set_name(0x6f75c550, "Normals_Compute", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f75c550, "Normals computed as the terrain's loaded. [replaced in wc3-run]", 1);
   set_name(0x6f78aa10, "Blp_PaletteMipAlpha8", SN_NOWARN | SN_FORCE);

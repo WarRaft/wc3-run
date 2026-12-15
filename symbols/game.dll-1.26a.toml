@@ -3195,3 +3195,51 @@ at = 0x6F7B5F20
 name = "Lights_Near"
 conv = "thiscall"
 about = "(how many; x, y, z): the lights strongest at a cell, set; a cell's kept for the frame."
+
+[[function]]
+at = 0x6F266760
+name = "Color_Multiply"
+conv = "fastcall"
+about = "(out, a, b): each channel a * b / 255."
+
+[[function]]
+at = 0x6F73B8A0
+name = "Terrain_SetWaterColor"
+conv = "thiscall"
+about = "SetWaterBaseColor's colour kept (+0x324)."
+
+[[function]]
+at = 0x6F74CBB0
+name = "Terrain_WaterDepthColor"
+conv = "thiscall"
+about = "A point's water colour by its depth (tables at +0x9DC: shallow, deep)."
+
+[[function]]
+at = 0x6F752AB0
+name = "Terrain_FillWaterColors"
+conv = "thiscall"
+about = "A piece's water vertices' colours: by depth times the base (+0x324)."
+
+[[function]]
+at = 0x6F4F59C0
+name = "Particle_LookAt"
+conv = "thiscall"
+about = "A segment's colour, size and head and tail cells at an age."
+
+[[function]]
+at = 0x6F4F44D0
+name = "Particles_Fill"
+conv = "thiscall"
+about = "All an emitter's particles' quads (Particle_Quad), sorted by depth when the flag 0x10 is on."
+
+[[function]]
+at = 0x6F4F4630
+name = "Particles_Draw"
+conv = "fastcall"
+about = "An emitter drawn: its matrix and states, its quads (Particles_Fill)."
+
+[[function]]
+at = 0x6F4F1A30
+name = "Particle_Born"
+conv = "thiscall"
+about = "A new particle's place in the emitter's length and width, and its velocity."

@@ -14,6 +14,7 @@ Platforms_List 0x6f01f760 f
 Vec2_ScaleTo 0x6f07b870 f
 Vec2_FromAngle 0x6f10e370 f
 Grid_CellOf 0x6f192620 f
+Color_Multiply 0x6f266760 f
 Portrait_Model 0x6f27a950 f
 Room_SameLevel 0x6f2ab130 f
 Ai_LoadScript 0x6f2db0f0 f
@@ -1555,7 +1556,11 @@ Light_On 0x6f4ea030 f
 Light_Off 0x6f4ea040 f
 Light_SetTime 0x6f4ea050 f
 Light_New 0x6f4eafe0 f
+Particle_Born 0x6f4f1a30 f
 Particle_Quad 0x6f4f2cb0 f
+Particles_Fill 0x6f4f44d0 f
+Particles_Draw 0x6f4f4630 f
+Particle_LookAt 0x6f4f59c0 f
 Model_Sphere 0x6f509260 f
 Segment_PointDistance 0x6f509910 f
 Scene_AddTranslucentA 0x6f50a5e0 f
@@ -1797,6 +1802,9 @@ WEString_Resolve 0x6f71a610 f
 Objects_GameLayer 0x6f71c410 f
 Jass_NativeStub 0x6f71d9d0 f
 GameTexture_Get 0x6f732360 f
+Terrain_SetWaterColor 0x6f73b8a0 f
+Terrain_WaterDepthColor 0x6f74cbb0 f
+Terrain_FillWaterColors 0x6f752ab0 f
 Normals_Compute 0x6f75c550 f
 Blp_PaletteMipAlpha8 0x6f78aa10 f
 Blp_PaletteMip 0x6f78aaa0 f
