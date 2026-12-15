@@ -72,8 +72,9 @@ fn sphere(c: &mut Call) -> u64 {
             }
         }
     }
-    let bytes: Vec<u8> = s.iter().flat_map(|v| v.to_le_bytes()).collect();
-    unsafe { mem::write(c.esi, &bytes) };
+    for (i, v) in s.iter().enumerate() {
+        unsafe { mem::write_u32(c.esi + 4 * i as u32, v.to_bits()) };
+    }
     0
 }
 

@@ -913,6 +913,11 @@ fn fps(frame: u64) {
         None => LAST.set(Some((now, frame))),
         Some((t, f)) if now - t >= Duration::from_secs(5) => {
             let sl = std::mem::take(&mut *SLEPT.lock().unwrap());
+            let [walks, tried, met] = crate::game::platforms::counts();
+            if walks > 0 {
+                let a = |n: u64| n as f64 / (frame - f).max(1) as f64;
+                log::info!("platforms: {:.0} heights a frame, {:.0} models tried, {:.0} met", a(walks), a(tried), a(met));
+            }
             log::info!("{:.1} frames a second; the main thread's Sleep: {} calls, {} ms asked, {:.0} ms slept", (frame - f) as f64 / (now - t).as_secs_f64(), sl.0, sl.1, sl.2);
             LAST.set(Some((now, frame)));
         }

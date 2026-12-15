@@ -66,6 +66,7 @@ pub mod strings;
 pub mod tables;
 pub mod vectors;
 pub mod typing;
+pub mod platforms;
 pub mod view;
 
 use crate::cpu::Cpu;
@@ -439,6 +440,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         drawers::install(cpu);
     }
     view::install(cpu);
+    platforms::install(cpu);
     typing::install(cpu);
     glyphs::install(cpu);
     sounds::install(cpu);

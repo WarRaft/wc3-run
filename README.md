@@ -2638,6 +2638,16 @@ day).
 
 ### Next
 
+- **Heights over platforms** (`src/game/platforms.rs`;
+  `WC3RUN_PLATFORMS=0`: the game's own; `=check`: both, what differs
+  logged). Each height the game asks for with bridges (+0x0126f0) tries
+  every walkable model of the map, one list with no grid. Diablo III
+  beta's floors are such models: 164 of them, 318 heights a frame on its
+  hero choice, 52,000 spheres tried, 40% of the frame in x87 code. The
+  sphere's test is ours now, the game's triangles' only for a model met:
+  18 to 40 frames a second there; 160,000 walks checked, none differ (510
+  met a model). `WC3RUN_FPS=1` logs the heights and the models tried a
+  frame. A map that still has too many: a grid over the list is next.
 - **Fewer state changes a draw** (a third of a busy frame is encoding
   ~1500 draws: Diablo's fights). In order, measured on the same fight
   after each. The bench: the Lost Temple replay

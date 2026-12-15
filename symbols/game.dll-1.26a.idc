@@ -17,8 +17,16 @@ static main() {
   set_func_cmt(0x6f00b3a0, "SHA-1's computing (a map's checksum as it loads).", 1);
   set_name(0x6f011390, "Random_Next", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f011390, "thiscall: A random generator's step: [this] the value, [this+4] four byte offsets into Random_Table moved back by 4, 12, 24, 28 (wrapping at 0xbc, 0xd4, 0xec, 0xf4); the words there rotated by 1, 2, 3 (one not) and xored, added to the value: returned. Everything the game and its simulation draw. [replaced in wc3-run]", 1);
+  set_name(0x6f0116e0, "Platforms_Meet", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f0116e0, "thiscall: (ECX the list: +4 how many, +8 entries of 0x2c; a segment's two ends, where the nearest's part goes) every walkable model tried. [replaced in wc3-run]", 1);
+  set_name(0x6f011780, "Platforms_HeightAt", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f011780, "(the point, where the height goes) Platforms_Meet with a vertical segment. [replaced in wc3-run]", 1);
+  set_name(0x6f0126f0, "Ground_HeightOver", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f0126f0, "fastcall: (ECX whose, EDX 0 or where to say it was a platform; x, y, whether with platforms) the ground's height, or a platform's over it. [replaced in wc3-run]", 1);
   set_name(0x6f01f510, "Data_PickFolder", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f01f510, "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne. [replaced in wc3-run]", 1);
+  set_name(0x6f01f760, "Platforms_List", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f01f760, "The map's walkable models (0x6FAAE79C), made when first asked. [replaced in wc3-run]", 1);
   set_name(0x6f07b870, "Vec2_ScaleTo", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f07b870, "A vector scaled to a length. [replaced in wc3-run]", 1);
   set_name(0x6f10e370, "Vec2_FromAngle", SN_NOWARN | SN_FORCE);
@@ -3023,6 +3031,8 @@ static main() {
   set_func_cmt(0x6f4a73f0, "The most its velocity may be. [replaced in wc3-run]", 1);
   set_name(0x6f4b2de0, "Vec2_AngleByLength", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4b2de0, "A vector's angle, its length known (the arccosine's table). [replaced in wc3-run]", 1);
+  set_name(0x6f4b6d50, "Matrix34_Point", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4b6d50, "fastcall: (ECX out, EDX the point; the 4 by 3 matrix). [replaced in wc3-run]", 1);
   set_name(0x6f4babb0, "Math_Isqrt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4babb0, "An integer square root by Newton's steps from a guess by size (<0x100: n/12+1; <0x10000: n/200+21; else n/0x6877+0x1BC), till the halved difference is 0: not exact, the searches' costs hang on it. [replaced in wc3-run]", 1);
   set_name(0x6f4bc6b0, "File_Unload", SN_NOWARN | SN_FORCE);
@@ -3065,6 +3075,8 @@ static main() {
   set_func_cmt(0x6f4d2230, "A field put in a table (EAX the section; the table, the key, the field, 0, 1). [replaced in wc3-run]", 1);
   set_name(0x6f4d23e0, "Table_Parse", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d23e0, "A profile's text (Units\\*.txt) read into a table. [replaced in wc3-run]", 1);
+  set_name(0x6f4d2d70, "Sprite_MeetsSegment", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4d2d70, "thiscall: (EDX the first end; the second, 0, where the part goes) its model's sphere, then its triangles. [replaced in wc3-run]", 1);
   set_name(0x6f4d3220, "Sprite_SetColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d3220, "fastcall: EDX: whether to bring it up to it now; the colour.", 1);
   set_name(0x6f4d32e0, "Sprite_SetReplaceable", SN_NOWARN | SN_FORCE);
@@ -3093,6 +3105,8 @@ static main() {
   set_func_cmt(0x6f4eafe0, "A light made: its handle. [replaced in wc3-run]", 1);
   set_name(0x6f509260, "Model_Sphere", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f509260, "(EBX the instance, EDI the model, ESI where it goes) the sphere for culling: the sequence's (model +0x38, 0x28 each, at +0x18; +0x34 how many), else the model's (+0x20).", 1);
+  set_name(0x6f509910, "Segment_PointDistance", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f509910, "fastcall: (EAX, ECX the ends, EDX the point; where the distance squared goes, where the nearest's part). [replaced in wc3-run]", 1);
   set_name(0x6f50a5e0, "Scene_AddTranslucentA", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50a5e0, "An entry put in the translucent list, by how far it is (EAX where it stands). [replaced in wc3-run]", 1);
   set_name(0x6f50b1a0, "Scene_DrawOpaque", SN_NOWARN | SN_FORCE);
@@ -3103,6 +3117,10 @@ static main() {
   set_func_cmt(0x6f50b490, "fastcall: As Scene_AddTranslucentA (ECX where it stands). [replaced in wc3-run]", 1);
   set_name(0x6f50b570, "Scene_Flush", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50b570, "The two lists drawn and emptied: Scene_DrawOpaque, Scene_DrawTranslucent.", 1);
+  set_name(0x6f50b790, "Model_TrianglesMeet", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f50b790, "fastcall: (ECX the instance, EDX the first end; the second, where the part goes, with its attached models, 0). [replaced in wc3-run]", 1);
+  set_name(0x6f50bfc0, "Model_MeetsSegment", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f50bfc0, "fastcall: (ECX the instance, EDX the first end; the scale, the second end, 0, where the part goes, with its attached models). [replaced in wc3-run]", 1);
   set_name(0x6f5103f0, "Layer_Mode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5103f0, "An MDX layer's filter mode made the game's own: 0, 1, 2, 3, 3, 4, 5; any other 0. [replaced in wc3-run]", 1);
   set_name(0x6f526300, "Device_BeginFrame", SN_NOWARN | SN_FORCE);
