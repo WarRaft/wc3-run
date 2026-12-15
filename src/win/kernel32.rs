@@ -62,7 +62,7 @@ pub fn is_system(name: &str) -> bool {
 }
 
 fn module_path(h: u32) -> Option<String> {
-    let base = if h == 0 { loader::find("war3.exe")? } else { h };
+    let base = if h == 0 { loader::find("war3.exe").or_else(|| loader::find("worldedit.exe"))? } else { h };
     let p = loader::path(base)?;
     Some(format!("{}\\{}", fs::ROOT, p.file_name()?.to_string_lossy()))
 }

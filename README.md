@@ -20,6 +20,8 @@ in its own window (macOS) or as a process.
   `storm.rs`, `contract.rs`, `symbols.rs`, `fonts.rs`, `crash.rs`.
   `matching/` (byte-matched sources), `symbols/`, `inventory/`,
   `tools/` (replays, ghidra), `examples/`.
+  Another program's host (`../wc3-we`: World Editor with no window) gives
+  functions of its own, asked before ours: `win::provide`.
 - **Run:** `wc3-run <the game's folder, or its War3.exe> [args]` (needed in
   it: `Game.dll`, `Storm.dll`, the archives); maps, saves and replays by
   `-loadfile` (never menu clicks in tests). Other commands: `storm`,

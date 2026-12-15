@@ -48,6 +48,15 @@ pub fn cdecl(f: impl Fn(&mut Call) -> u64 + Send + Sync + 'static) -> Imp {
     Some((0, Arc::new(f)))
 }
 
+/// The host's own functions, asked before ours: `dll` without `.dll`.
+static PROVIDED: OnceLock<fn(&str, &str) -> Imp> = OnceLock::new();
+
+/// Functions of the host's, before ours (a program that isn't the game:
+/// wc3-we's editor with no window). Said before anything is loaded.
+pub fn provide(get: fn(&str, &str) -> Imp) {
+    let _ = PROVIDED.set(get);
+}
+
 /// Thunks made: `kernel32.dll!GetVersion` → its address.
 static IMPORTS: Mutex<Option<HashMap<String, u32>>> = Mutex::new(None);
 
@@ -81,7 +90,9 @@ fn import_or(cpu: &mut dyn Cpu, dll: &str, name: &str, stop: bool) -> io::Result
         IMPORTS.lock().unwrap().get_or_insert_default().insert(key, a);
         return Ok(Some(a));
     }
+    let provided = PROVIDED.get().and_then(|get| get(dll.trim_end_matches(".dll"), name));
     let found = match dll.trim_end_matches(".dll") {
+        _ if provided.is_some() => provided,
         "kernel32" | "ntdll" => kernel32::get(name),
         "msvcr80" => msvcr80::get(name),
         "advapi32" => advapi32::get(name),
