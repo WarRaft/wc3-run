@@ -602,6 +602,11 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    `wc3-host` (`WC3HOST_AUTOSTART=1`): no click from start to the map.
    Two on one machine: `WC3HOST_AUTOSTART=2`,
    `WC3HOST_UDP_PORTS=6112,6114`, the second `WC3RUN_UDP_PORT=6114`.
+   Hidden till the loading screen, the black says what it waits for
+   (`join::waiting`, drawn by `gpu.rs`'s `waiting_words` with the system's
+   fonts): `WC3RUN_WAITING`'s lines (the launcher's words, its language;
+   `\n` between lines) and the time since the start: the host's bot
+   waits up to a minute for a slow player's game.
    After the game: its score screen left (OK), the game shows the main
    menu it had, never shown here (its +0x5d0 set: black, the cursor
    alone; none of the menu's functions runs again). So the score screen

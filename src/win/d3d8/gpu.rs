@@ -413,6 +413,9 @@ struct Gpu {
     sent: [u64; 3],
     draws: u32,
     shot: Option<std::path::PathBuf>,
+    /// Joining's words on the black (`join::waiting`): what they say, the
+    /// texture they're on (the picture's size), its bind group as `blit`'s.
+    waiting: Option<(String, w::Texture, w::BindGroup)>,
 }
 
 static GPU: Mutex<Option<Gpu>> = Mutex::new(None);
@@ -823,6 +826,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         sent: [0; 3],
         draws: 0,
         shot: None,
+        waiting: None,
     });
     host::set_shot_hook(|path| {
         with(|g| g.shot = Some(path.to_path_buf()));
@@ -3465,6 +3469,7 @@ pub fn present() {
     let (pw, ph) = g.size;
     let row = (pw * 4).div_ceil(256) * 256;
     let readback = shot.as_ref().map(|_| g.device.create_buffer(&w::BufferDescriptor { label: Some("shot"), size: (row * ph) as u64, usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ, mapped_at_creation: false }));
+    waiting_words(g);
     let view = frame.as_ref().map(|f| f.texture.create_view(&Default::default()));
     g.submit(|g, enc| {
         if let Some(view) = &view {
@@ -3476,16 +3481,26 @@ pub fn present() {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            // Joining: black till the loading screen (`join::hiding`).
+            // Joining: black till the loading screen (`join::hiding`),
+            // what it waits for said on it.
             if !crate::game::join::hiding() {
                 p.set_pipeline(&g.blit);
                 p.set_bind_group(0, &g.blit_group, &[]);
                 p.draw(0..3, 0..1);
+            } else if let Some((_, _, group)) = &g.waiting {
+                p.set_pipeline(&g.blit);
+                p.set_bind_group(0, group, &[]);
+                p.draw(0..3, 0..1);
             }
         }
         if let Some(b) = &readback {
+            // What's shown: joining's words while the game's hidden.
+            let shown = match &g.waiting {
+                Some((_, t, _)) if crate::game::join::hiding() => t,
+                _ => &g.color,
+            };
             enc.copy_texture_to_buffer(
-                w::TexelCopyTextureInfo { texture: &g.color, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
+                w::TexelCopyTextureInfo { texture: shown, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
                 w::TexelCopyBufferInfo { buffer: b, layout: w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(ph) } },
                 w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
             );
@@ -3551,4 +3566,87 @@ pub fn present() {
     g.sent = [0; 3];
     drop(guard);
     host::pump_frame();
+}
+
+/// Joining's words (`join::waiting`) put on their texture: made again when
+/// they change (the seconds), the rows they're on written alone.
+fn waiting_words(g: &mut Gpu) {
+    let Some((text, secs)) = crate::game::join::waiting() else {
+        g.waiting = None;
+        return;
+    };
+    let text = format!("{text}\n{}:{:02}", secs / 60, secs % 60);
+    if g.waiting.as_ref().is_some_and(|(t, _, _)| *t == text) {
+        return;
+    }
+    let (w, h) = (g.color.size().width, g.color.size().height);
+    if g.waiting.as_ref().is_none_or(|(_, t, _)| t.size().width != w || t.size().height != h) {
+        let tex = g.device.create_texture(&w::TextureDescriptor {
+            label: Some("waiting"),
+            size: w::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: w::TextureDimension::D2,
+            // As the picture's: a shot reads it alike.
+            format: w::TextureFormat::Bgra8Unorm,
+            usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST | w::TextureUsages::COPY_SRC,
+            view_formats: &[],
+        });
+        let view = tex.create_view(&Default::default());
+        let group = g.device.create_bind_group(&w::BindGroupDescriptor { label: Some("waiting"), layout: &g.blit.get_bind_group_layout(0), entries: &[w::BindGroupEntry { binding: 0, resource: w::BindingResource::TextureView(&view) }] });
+        // Black, alpha 1: a new texture's zeros are that but for alpha.
+        let black: Vec<u8> = [0, 0, 0, 255].repeat((w * h) as usize);
+        g.queue.write_texture(w::TexelCopyTextureInfo { texture: &tex, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All }, &black, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(h) }, w::Extent3d { width: w, height: h, depth_or_array_layers: 1 });
+        g.waiting = Some((String::new(), tex, group));
+    }
+    let (rows, top, px) = waiting_picture(&text, w, h);
+    let Some((said, tex, _)) = &mut g.waiting else { return };
+    g.queue.write_texture(w::TexelCopyTextureInfo { texture: tex, mip_level: 0, origin: w::Origin3d { x: 0, y: top, z: 0 }, aspect: w::TextureAspect::All }, &px, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(w * 4), rows_per_image: Some(rows) }, w::Extent3d { width: w, height: rows, depth_or_array_layers: 1 });
+    *said = text;
+}
+
+/// `text`'s lines drawn centred on a picture `w` by `h` (the system's
+/// fonts, the game's gold): the rows they take, the first of them, and
+/// those rows' pixels (BGRA, black under the words).
+fn waiting_picture(text: &str, w: u32, h: u32) -> (u32, u32, Vec<u8>) {
+    let ppem = (h / 32).max(12);
+    let line = ppem * 3 / 2;
+    let lines: Vec<&str> = text.lines().collect();
+    let rows = (line * lines.len() as u32 + ppem).min(h);
+    let top = (h - rows) / 2;
+    let mut px = [0, 0, 0, 255].repeat((w * rows) as usize);
+    // BGRA.
+    let gold = [18.0, 210.0, 252.0];
+    for (n, l) in lines.iter().enumerate() {
+        let size = if n == 0 { ppem } else { ppem * 3 / 4 };
+        let glyphs: Vec<(Option<crate::fonts::Glyph>, i32)> = l.chars().map(|c| {
+            let gl = crate::fonts::glyph(c, size);
+            let adv = gl.as_ref().map(|g| g.advance).unwrap_or(size as i32 / 3);
+            (gl, adv)
+        }).collect();
+        let width: i32 = glyphs.iter().map(|(_, a)| a).sum();
+        let mut x = (w as i32 - width) / 2;
+        let base = (line * n as u32 + ppem) as i32;
+        for (gl, adv) in glyphs {
+            if let Some(gl) = gl {
+                for gy in 0..gl.rows as i32 {
+                    for gx in 0..gl.width as i32 {
+                        let (tx, ty) = (x + gl.left + gx, base - gl.top + gy);
+                        if tx < 0 || ty < 0 || tx >= w as i32 || ty >= rows as i32 {
+                            continue;
+                        }
+                        let s = ((gy as u32 * gl.width + gx as u32) * 4) as usize;
+                        let a = gl.rgba[s + 3] as f32 / 255.0;
+                        let o = ((ty as u32 * w + tx as u32) * 4) as usize;
+                        for k in 0..3 {
+                            let c = if gl.color { gl.rgba[s + k] as f32 } else { gold[k] * if n == 0 { 1.0 } else { 0.7 } };
+                            px[o + k] = (px[o + k] as f32 * (1.0 - a) + c * a) as u8;
+                        }
+                    }
+                }
+            }
+            x += adv;
+        }
+    }
+    (rows, top, px)
 }

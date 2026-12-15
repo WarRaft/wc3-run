@@ -102,6 +102,20 @@ pub fn hiding() -> bool {
     name().is_some() && !loading_shown()
 }
 
+/// While hidden: the words on the black, and the seconds since the game
+/// started (the launcher's words, `WC3RUN_WAITING`, its lines by `\n`;
+/// else English). The game is joining, then waiting in the host's game
+/// till everyone's in: a minute when a player's game is slow to start.
+pub fn waiting() -> Option<(String, u64)> {
+    static SINCE: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let since = *SINCE.get_or_init(std::time::Instant::now);
+    if !hiding() {
+        return None;
+    }
+    let text = std::env::var("WC3RUN_WAITING").ok().filter(|t| !t.is_empty()).unwrap_or_else(|| "Waiting for the other players' games…".into());
+    Some((text.replace("\\n", "\n"), since.elapsed().as_secs()))
+}
+
 /// A page of the guest's for what's passed to the game.
 fn page() -> u32 {
     static PAGE: AtomicU32 = AtomicU32::new(0);
