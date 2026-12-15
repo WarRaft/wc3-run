@@ -2656,8 +2656,8 @@ day).
   the game's code only where something was put in: a fight in Diablo III
   beta 25 to 27 frames a second. The bench: the replay
   `../tools/replays/ours-diablo-dungeon.w3g` (a fight on a bridge; its
-  map DiabloIII's build of 2026-12-15 as `Maps\\Test\\WorldEditTestMap.w3x`:
-  another build isn't the replay's), `WC3RUN_ACTIVE=1 WC3RUN_FPS=1
+  map `ours-diablo-dungeon.w3x` beside it, put in the game's folder as
+  `Maps\Test\WorldEditTestMap.w3x`: another build isn't the replay's), `WC3RUN_ACTIVE=1 WC3RUN_FPS=1
   WC3RUN_DESYNC=1`, its fight from 25 s after the load on: 1631 turns,
   every checksum the recorder's. Without `WC3RUN_ACTIVE=1` a game out of
   focus is paused: its profile isn't the game's.
