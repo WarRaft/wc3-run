@@ -3116,7 +3116,7 @@ about = "Before each draw: every state it needs set, if it changed."
 at = 0x6F52E830
 name = "GxD3d_SettleLights"
 conv = "thiscall"
-about = "The 8 lights changed (+0x4C8 of each), or all when the fog did."
+about = "The 8 lights changed (+0x4C8 of each) as D3DLIGHT8s, or all when their fade did (Gx_SetLightFade): attenuation 1, a, b, range 10000, colours by 1/255 and the strengths."
 
 [[function]]
 at = 0x6F52E2C0
@@ -3206,7 +3206,7 @@ about = "A model's tree of nodes gone down with a stack of matrices (0x6FACBCCC)
 at = 0x6F7B5F20
 name = "Lights_Near"
 conv = "thiscall"
-about = "(how many; x, y, z): the lights strongest at a cell, set; a cell's kept for the frame."
+about = "(how many; x, y, z): the lights strongest at a cell (1024 a side, its middle), set; a cell's kept for the frame. A light's strength there: its ambient's + its own / (1 + a d + b d^2), a and b Gx_SetLightFade's."
 
 [[function]]
 at = 0x6F266760
@@ -3255,3 +3255,27 @@ at = 0x6F4F1A30
 name = "Particle_Born"
 conv = "thiscall"
 about = "A new particle's place in the emitter's length and width, and its velocity."
+
+[[function]]
+at = 0x6F526080
+name = "Gx_SetLightFade"
+conv = "stdcall"
+about = "(a, b) how every light weakens with the distance and its square: 0 and 0.0005, set once (0x6F00970D)."
+
+[[function]]
+at = 0x6F5260B0
+name = "Gx_LightFade"
+conv = "fastcall"
+about = "(out a, out b) Gx_SetLightFade's."
+
+[[function]]
+at = 0x6F50DBD0
+name = "Model_MakeLight"
+conv = "stdcall"
+about = "(out; ESI the model's LITE) a light of it: its kind, colours and strengths; its attenuation isn't read."
+
+[[function]]
+at = 0x6F7B5160
+name = "Lights_New"
+conv = "stdcall"
+about = "A light in the list Lights_Near goes by (0x6FADBF58 how many, 0x6FADBF5C them): its handle."

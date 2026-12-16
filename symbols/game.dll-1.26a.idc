@@ -3145,10 +3145,16 @@ static main() {
   set_func_cmt(0x6f50b790, "fastcall: (ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out. [replaced in wc3-run]", 1);
   set_name(0x6f50bfc0, "Model_MeetsSegment", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50bfc0, "fastcall: (ECX the instance, EDX the first end; the scale, the second end, 0, where the part goes, with its attached models). [replaced in wc3-run]", 1);
+  set_name(0x6f50dbd0, "Model_MakeLight", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f50dbd0, "stdcall: (out; ESI the model's LITE) a light of it: its kind, colours and strengths; its attenuation isn't read. [replaced in wc3-run]", 1);
   set_name(0x6f5103f0, "Layer_Mode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5103f0, "An MDX layer's filter mode made the game's own: 0, 1, 2, 3, 3, 4, 5; any other 0. [replaced in wc3-run]", 1);
   set_name(0x6f524440, "Model_AnimateBones", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f524440, "stdcall: A model's tree of nodes gone down with a stack of matrices (0x6FACBCCC). [replaced in wc3-run]", 1);
+  set_name(0x6f526080, "Gx_SetLightFade", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f526080, "stdcall: (a, b) how every light weakens with the distance and its square: 0 and 0.0005, set once (0x6F00970D).", 1);
+  set_name(0x6f5260b0, "Gx_LightFade", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5260b0, "fastcall: (out a, out b) Gx_SetLightFade's. [replaced in wc3-run]", 1);
   set_name(0x6f526300, "Device_BeginFrame", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f526300, "The device's (0x6FACBD40) vtable's +0x38; 0 without one: nothing's to be drawn. [replaced in wc3-run]", 1);
   set_name(0x6f526f10, "GxMovie_Play", SN_NOWARN | SN_FORCE);
@@ -3174,7 +3180,7 @@ static main() {
   set_name(0x6f52e760, "GxD3d_Light", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f52e760, "thiscall: (index, D3DLIGHT8, on): +0x14F8, 0x74 bytes each, by a hash.", 1);
   set_name(0x6f52e830, "GxD3d_SettleLights", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f52e830, "thiscall: The 8 lights changed (+0x4C8 of each), or all when the fog did. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f52e830, "thiscall: The 8 lights changed (+0x4C8 of each) as D3DLIGHT8s, or all when their fade did (Gx_SetLightFade): attenuation 1, a, b, range 10000, colours by 1/255 and the strengths. [replaced in wc3-run]", 1);
   set_name(0x6f52ef90, "GxD3d_Settle", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f52ef90, "thiscall: Before each draw: every state it needs set, if it changed. [replaced in wc3-run]", 1);
   set_name(0x6f5307f0, "GxD3d_LockVertices", SN_NOWARN | SN_FORCE);
@@ -3627,8 +3633,10 @@ static main() {
   set_func_cmt(0x6f793950, "A collision shape's vertices by its kind: 0 two; 1 one and the next one's x, y; 2 one and a radius; 3 an x, y; any other none. [replaced in wc3-run]", 1);
   set_name(0x6f7a85c0, "Mdx_ReadLayer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7a85c0, "A material's layer: its filter mode taken as it is, not checked. [replaced in wc3-run]", 1);
+  set_name(0x6f7b5160, "Lights_New", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7b5160, "stdcall: A light in the list Lights_Near goes by (0x6FADBF58 how many, 0x6FADBF5C them): its handle. [replaced in wc3-run]", 1);
   set_name(0x6f7b5f20, "Lights_Near", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f7b5f20, "thiscall: (how many; x, y, z): the lights strongest at a cell, set; a cell's kept for the frame.", 1);
+  set_func_cmt(0x6f7b5f20, "thiscall: (how many; x, y, z): the lights strongest at a cell (1024 a side, its middle), set; a cell's kept for the frame. A light's strength there: its ambient's + its own / (1 + a d + b d^2), a and b Gx_SetLightFade's.", 1);
   set_name(0x6f7b66f0, "Matrix_Perspective", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b66f0, "A projection's matrix made. [replaced in wc3-run]", 1);
   set_name(0x6f7b7510, "Sphere_InView", SN_NOWARN | SN_FORCE);

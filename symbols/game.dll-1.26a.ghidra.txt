@@ -1570,8 +1570,11 @@ Scene_AddTranslucentB 0x6f50b490 f
 Scene_Flush 0x6f50b570 f
 Model_TrianglesMeet 0x6f50b790 f
 Model_MeetsSegment 0x6f50bfc0 f
+Model_MakeLight 0x6f50dbd0 f
 Layer_Mode 0x6f5103f0 f
 Model_AnimateBones 0x6f524440 f
+Gx_SetLightFade 0x6f526080 f
+Gx_LightFade 0x6f5260b0 f
 Device_BeginFrame 0x6f526300 f
 GxMovie_Play 0x6f526f10 f
 GxD3d_SettleConstants 0x6f529470 f
@@ -1811,6 +1814,7 @@ Blp_PaletteMip 0x6f78aaa0 f
 Blp_JpegMip 0x6f78b2c0 f
 Mdx_ReadCollision 0x6f793950 f
 Mdx_ReadLayer 0x6f7a85c0 f
+Lights_New 0x6f7b5160 f
 Lights_Near 0x6f7b5f20 f
 Matrix_Perspective 0x6f7b66f0 f
 Sphere_InView 0x6f7b7510 f
