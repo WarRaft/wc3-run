@@ -1814,7 +1814,9 @@ Mdx_ReadLayer 0x6f7a85c0 f
 Lights_Near 0x6f7b5f20 f
 Matrix_Perspective 0x6f7b66f0 f
 Sphere_InView 0x6f7b7510 f
+Triangle_MeetsRay 0x6f7b75a0 f
 Matrix_LookAt 0x6f7b8120 f
+Triangles_MeetSegment 0x6f7b86c0 f
 Font_DrawStrings 0x6f7c60e0 f
 Glyph_Render 0x6f7c7cc0 f
 Fonts_Find 0x6f7c8430 f

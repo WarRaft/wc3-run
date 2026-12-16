@@ -97,7 +97,7 @@
     {
       "at": "0x6F01F760",
       "name": "Platforms_List",
-      "about": "The map's walkable models (0x6FAAE79C), made when first asked.",
+      "about": "The map's walkable models (0x6FAAE79C), made when first asked: the destructables with walkable, no doodads.",
       "status": "replaced",
       "source": "manual"
     },
@@ -11193,7 +11193,7 @@
       "at": "0x6F50B790",
       "name": "Model_TrianglesMeet",
       "conv": "fastcall",
-      "about": "(ECX the instance, EDX the first end; the second, where the part goes, with its attached models, 0).",
+      "about": "(ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13114,10 +13114,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F7B75A0",
+      "name": "Triangle_MeetsRay",
+      "conv": "fastcall",
+      "about": "(ECX from, EDX along; three corners, where the part goes) Moller-Trumbore, from either side.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7B8120",
       "name": "Matrix_LookAt",
       "about": "A view's matrix made.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B86C0",
+      "name": "Triangles_MeetSegment",
+      "conv": "fastcall",
+      "about": "A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.",
+      "status": "known",
       "source": "manual"
     },
     {

@@ -26,7 +26,7 @@ static main() {
   set_name(0x6f01f510, "Data_PickFolder", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f01f510, "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne. [replaced in wc3-run]", 1);
   set_name(0x6f01f760, "Platforms_List", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f01f760, "The map's walkable models (0x6FAAE79C), made when first asked. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f01f760, "The map's walkable models (0x6FAAE79C), made when first asked: the destructables with walkable, no doodads. [replaced in wc3-run]", 1);
   set_name(0x6f07b870, "Vec2_ScaleTo", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f07b870, "A vector scaled to a length. [replaced in wc3-run]", 1);
   set_name(0x6f10e370, "Vec2_FromAngle", SN_NOWARN | SN_FORCE);
@@ -3142,7 +3142,7 @@ static main() {
   set_name(0x6f50b570, "Scene_Flush", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50b570, "The two lists drawn and emptied: Scene_DrawOpaque, Scene_DrawTranslucent.", 1);
   set_name(0x6f50b790, "Model_TrianglesMeet", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f50b790, "fastcall: (ECX the instance, EDX the first end; the second, where the part goes, with its attached models, 0). [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f50b790, "fastcall: (ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out. [replaced in wc3-run]", 1);
   set_name(0x6f50bfc0, "Model_MeetsSegment", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50bfc0, "fastcall: (ECX the instance, EDX the first end; the scale, the second end, 0, where the part goes, with its attached models). [replaced in wc3-run]", 1);
   set_name(0x6f5103f0, "Layer_Mode", SN_NOWARN | SN_FORCE);
@@ -3633,8 +3633,12 @@ static main() {
   set_func_cmt(0x6f7b66f0, "A projection's matrix made. [replaced in wc3-run]", 1);
   set_name(0x6f7b7510, "Sphere_InView", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b7510, "fastcall: ECX the centre, EDX six planes, the radius; pops 4: 1 if it's not wholly outside one.", 1);
+  set_name(0x6f7b75a0, "Triangle_MeetsRay", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7b75a0, "fastcall: (ECX from, EDX along; three corners, where the part goes) Moller-Trumbore, from either side. [replaced in wc3-run]", 1);
   set_name(0x6f7b8120, "Matrix_LookAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b8120, "A view's matrix made. [replaced in wc3-run]", 1);
+  set_name(0x6f7b86c0, "Triangles_MeetSegment", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7b86c0, "fastcall: A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.", 1);
   set_name(0x6f7c60e0, "Font_DrawStrings", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7c60e0, "A font's strings drawn. [replaced in wc3-run]", 1);
   set_name(0x6f7c7cc0, "Glyph_Render", SN_NOWARN | SN_FORCE);
