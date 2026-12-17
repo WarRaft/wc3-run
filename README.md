@@ -1802,7 +1802,13 @@ once) and opened a priority under the map's, over the game's; closed with
 it (SFileCloseArchive, 0x1501a230). So every way the game reads a file
 finds `bundle:<hash>.mdx`. The game opens a unit's model and an icon
 without an extension; an effect's only with one, its own too.
-`tests/maps/assets.sh`; `WC3RUN_SKIP=SFileOpenArchive` without it.
+What the map lacks of the store's files is downloaded by the host
+(`fetch_by`: the launcher's; plain wc3-run asks no network): begun in the
+background as the menus open the map, waited for when it loads (the
+loading screen's state 0, `loading.rs`); an archive isn't made while
+they're coming, nor kept as the one with them. One made but unused two
+weeks is removed. `tests/maps/assets.sh`; `WC3RUN_SKIP=SFileOpenArchive`
+without it.
 
 **What a map asks, and features** (`src/game/features.rs`): the map's
 own file `war3map.bni`, technical only: what every player must run the

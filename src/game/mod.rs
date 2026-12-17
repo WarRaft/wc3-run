@@ -46,7 +46,7 @@ mod pooldel;
 mod unwind;
 mod native_calls;
 mod native_calls_sites;
-mod assets;
+pub mod assets;
 mod call_chains_sites;
 mod unwind_sites;
 mod pooldel_sites;

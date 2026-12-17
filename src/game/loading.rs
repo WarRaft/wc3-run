@@ -22,6 +22,9 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 const SET_STATE: u32 = 0x6F58_A410;
 /// The screen's state.
 const STATE: u32 = 0x168;
+/// The state a map starts to load in: right before the game opens it for
+/// that (its every opening before was the menu's).
+const LOADING: u32 = 0;
 /// The state a key is waited in.
 const PRESS_A_KEY: u32 = 1;
 /// What a key does to the loaded screen: the game begun.
@@ -40,6 +43,9 @@ pub fn set_press_key(press: bool) {
 
 fn on_set_state(c: &mut Call, original: u32) -> u64 {
     let state = c.arg(0);
+    if state == LOADING {
+        super::assets::loading();
+    }
     let r = hook::call_regs(c.cpu, original, hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi }, &[state]);
     if state == PRESS_A_KEY && !PRESS_KEY.load(Ordering::Relaxed) {
         WAITING.store(c.ecx, Ordering::Relaxed);

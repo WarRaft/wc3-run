@@ -6,44 +6,125 @@
 //! finds them, and a file in the map is still the map's. Closed with the
 //! map's.
 //!
-//! The store's files are in the user's `assets` folder (`Kept`),
-//! downloaded by whoever starts the game (the launcher, `wc3 test`): one
-//! not there is said in the log, what needs it the game's own or missing.
-//! The archive is kept in the system's temporary folder by what it's made
-//! of: made once.
+//! The store's files are in the user's `assets` folder (`Kept`). What a
+//! map [`lacks`] there is downloaded before the game by who starts it (the
+//! launcher's lobby, `wc3 test`), else by the host ([`fetch_by`]; we ask
+//! no network): begun in the background as the menus open the map, waited
+//! for as it loads ([`loading`]). One still not there is said in the log,
+//! what needs it missing. The archive is kept in the system's temporary
+//! folder by what it's made of: made once, gone two weeks after its last
+//! game.
 
 use super::Replacement;
 use crate::cpu::Call;
 use crate::mem;
 use crate::win::{fs, heap, msvcr80::bytes, new_cstr};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-use wc3_build::assets::{Catalog, FILE, Kept, parse};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, OnceLock};
+use std::thread::JoinHandle;
+use std::time::Duration;
+pub use wc3_build::assets::Kept;
+use wc3_build::assets::{Asset, Catalog, FILE, parse};
+
+/// How long an archive not used is kept.
+const KEPT_FOR: Duration = Duration::from_secs(14 * 24 * 3600);
 
 /// The map's archives open and ours under each: Storm's handles.
 static OPEN: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
 
+/// Downloads the store's files of these keys into [`Kept::user`], as many
+/// as it can; on a thread of ours.
+pub type Fetch = fn(Vec<String>);
+static FETCH: OnceLock<Fetch> = OnceLock::new();
+/// What's being downloaded, if anything is.
+static FETCHING: Mutex<Option<(Vec<String>, JoinHandle<()>)>> = Mutex::new(None);
+/// A map loads: the next one opened is it.
+static LOADING: AtomicBool = AtomicBool::new(false);
+
+/// The host downloads what a map lacks, by `f`.
+pub fn fetch_by(f: Fetch) {
+    let _ = FETCH.set(f);
+}
+
+/// The loading screen begins (`loading`).
+pub fn loading() {
+    LOADING.store(true, Ordering::Relaxed);
+}
+
+/// The assets of the map at `map`, and what's wrong in their file.
+fn assets(map: &Path) -> Option<(Vec<Asset>, Vec<(usize, String)>)> {
+    let text = storm_rs::MpqArchive::open(map).ok()?.read_file(FILE).ok()?;
+    Some(parse(String::from_utf8_lossy(&text).trim_start_matches('\u{FEFF}')))
+}
+
+/// The store's files the map at `map` is played with that aren't on this
+/// computer.
+pub fn lacks(map: &Path) -> Vec<String> {
+    assets(map).map(|(list, _)| Catalog::new(&list, Kept::user()).lacks()).unwrap_or_default()
+}
+
+/// What's lacking asked of the host; waited for when the map loads (what
+/// was asked as the menus opened it, then what's still lacking, once).
+/// Whether it's being downloaded yet (the archive made when it's done).
+fn fetch(catalog: &Catalog, loads: bool) -> bool {
+    let Some(f) = FETCH.get() else { return false };
+    let mut fetching = FETCHING.lock().unwrap();
+    if loads && let Some((_, h)) = fetching.take() {
+        let _ = h.join();
+    }
+    let lacks = catalog.lacks();
+    if lacks.is_empty() || fetching.as_ref().is_some_and(|(l, h)| *l == lacks && h.is_finished()) {
+        return false;
+    }
+    if fetching.as_ref().is_some_and(|(_, h)| !h.is_finished()) {
+        return true;
+    }
+    log::info!("{FILE}: {} files to download", lacks.len());
+    let of = lacks.clone();
+    let h = std::thread::spawn(move || f(of));
+    if loads {
+        let _ = h.join();
+        false
+    } else {
+        *fetching = Some((lacks, h));
+        true
+    }
+}
+
 /// The archive of what the map `map` asks for; none: nothing.
 fn made(map: &Path) -> Option<PathBuf> {
-    let text = storm_rs::MpqArchive::open(map).ok()?.read_file(FILE).ok()?;
-    let t = std::time::Instant::now();
-    let (list, issues) = parse(String::from_utf8_lossy(&text).trim_start_matches('\u{FEFF}'));
+    let loads = LOADING.swap(false, Ordering::Relaxed);
+    let (list, issues) = assets(map)?;
     for (line, why) in issues {
         log::error!("{FILE}:{line}: {why}");
     }
     let catalog = Catalog::new(&list, Kept::user());
-    for k in catalog.lacks() {
+    if fetch(&catalog, loads) {
+        return None;
+    }
+    let t = std::time::Instant::now();
+    let lacks = catalog.lacks();
+    for k in &lacks {
         log::error!("{FILE}: {k} isn't downloaded");
     }
     let names = catalog.names();
     if names.is_empty() {
         return None;
     }
-    let key = wc3_build::assets::sha_hex(format!("{}\n{}\n{}", fs::game().display(), names.join("\n"), list.iter().map(|a| a.text()).collect::<String>()).as_bytes());
+    // (One made while some were lacking isn't the one made with them.)
+    let key = wc3_build::assets::sha_hex(format!("{}\n{}\n{}\n{}", fs::game().display(), names.join("\n"), list.iter().map(|a| a.text()).collect::<String>(), lacks.join("\n")).as_bytes());
     let dir = std::env::temp_dir().join("wc3-assets");
     let to = dir.join(format!("{key}.mpq"));
-    if to.is_file() {
+    let now = std::time::SystemTime::now();
+    if std::fs::File::options().append(true).open(&to).is_ok_and(|f| f.set_modified(now).is_ok() || to.is_file()) {
         return Some(to);
+    }
+    // Those of games long gone.
+    for old in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
+        if old.metadata().and_then(|m| m.modified()).is_ok_and(|m| now.duration_since(m).is_ok_and(|d| d > KEPT_FOR)) {
+            let _ = std::fs::remove_file(old.path());
+        }
     }
     let (game, errors) = storm_rs::archive::Layers::open(&[fs::game()], &storm_rs::archive::WAR3_ARCHIVES);
     for e in errors {
