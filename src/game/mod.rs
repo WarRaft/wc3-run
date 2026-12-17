@@ -28,6 +28,7 @@ mod mpq;
 mod names;
 mod meta;
 mod objects;
+mod sfile;
 mod storm;
 pub mod glyphs;
 pub mod join;

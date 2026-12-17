@@ -412,7 +412,7 @@
 1501a0a0	131	open	-	-	9	2	2	0	3	2	0	~SFile.cpp		SFileCloseFile	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError					
 1501a130	66	open	-	-	2	1	0	0	2	0	0	~SFile.cpp		SFileOpenFile	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 1501a180	173	open	-	-	4	2	0	1	2	1	0	~SFile.cpp		FUN_1501a180	indirect,KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-1501a230	194	open	-	-	5	3	2	0	3	0	0	~SFile.cpp	replaced	SFileCloseArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError				loading	
+1501a230	194	open	-	-	5	3	2	0	3	0	0	~SFile.cpp	replaced	SFileCloseArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError				self 20000,loading	
 1501a300	807	open	-	-	1	2	1	3	4	0	0	~SFile.cpp		FUN_1501a300	indirect,KERNEL32!EnterCriticalSection,KERNEL32!GetTickCount,KERNEL32!LeaveCriticalSection					
 1501a630	232	open	-	-	1	2	3	0	5	2	0	~SFile.cpp		SFileDdaDestroy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!WaitForSingleObject,indirect					
 1501a720	187	open	-	-	9	3	0	0	2	1	0	~SFile.cpp		FUN_1501a720	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect					

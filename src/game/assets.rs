@@ -181,24 +181,28 @@ fn open(c: &mut Call) -> u64 {
     ok as u64
 }
 
-/// `SFileCloseArchive(HANDLE)`: ours with the map's; what storm-rs keeps
-/// of each forgotten (`mpq::forget`).
+/// `SFileCloseArchive(HANDLE)` (Storm's steps in Rust, `sfile`; a null
+/// handle the original's): ours with the map's; what storm-rs keeps of
+/// each forgotten (`mpq::forget`).
 fn close(c: &mut Call) -> u64 {
     let h = c.arg(0);
-    let original = super::original_of(CLOSE_ARCHIVE.name).expect("the original's way");
+    if h == 0 {
+        let original = super::original_of(CLOSE_ARCHIVE.name).expect("the original's way");
+        return c.cpu.call(original, &[h]) as u64;
+    }
     let ours = {
         let mut open = OPEN.lock().unwrap();
         open.iter().position(|(m, _)| *m == h).map(|i| open.remove(i).1)
     };
     if let Some(o) = ours {
         super::mpq::forget(o);
-        c.cpu.call(original, &[o]);
+        super::sfile::close_archive(c.cpu, o);
     }
     // The map's too: Storm gives its address to the next one opened (the
     // menus' previews: one map's files were read as another's, and the
     // game fell as it started).
     super::mpq::forget(h);
-    c.cpu.call(original, &[h]) as u64
+    super::sfile::close_archive(c.cpu, h) as u64
 }
 
 pub const OPEN_ARCHIVE: Replacement = Replacement {
@@ -214,9 +218,9 @@ pub const OPEN_ARCHIVE: Replacement = Replacement {
 pub const CLOSE_ARCHIVE: Replacement = Replacement {
     eax: false,
     name: "SFileCloseArchive",
-    at: 0x1501_A230,
+    at: super::sfile::CLOSE_ARCHIVE_AT,
     starts: &[0x56, 0x57, 0x68, 0x20, 0xC4, 0x04, 0x15],
     pop: 4,
     handler: close,
-    check: None,
+    check: Some(super::sfile::check),
 };

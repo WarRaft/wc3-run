@@ -1770,13 +1770,21 @@ them: what stands most between Game.dll's functions and a closed tree is
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
 twins' groups of 124 functions. Replaced: 13 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
-`SStrToFloat`, `SStrPack`, `SStrTokenize`, `SFileReadFileEx`, and
-`SFileOpenArchive`/`SFileCloseArchive` around the originals), all on by
-default; 11 self-tests, 1,118,754 inputs (the comparisons' and copy's
+`SStrToFloat`, `SStrPack`, `SStrTokenize`, `SFileReadFileEx`,
+`SFileCloseArchive`, and `SFileOpenArchive` around the original), all on
+by default; 12 self-tests, 1,138,754 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
-`SStrTokenize` 412,917 calls, token after token). `SStrToFloat` isn't
+`SStrTokenize` 412,917 calls, token after token; `SFileCloseArchive`
+20,000 archives made up in a page). `SFileCloseArchive` (`game/sfile.rs`,
+under `assets`' handler): Storm's steps in Rust, SFileCloseFile's for an
+archive in another's file too: references, links in Storm's lists, the
+system's lock and `CloseHandle` through Storm's imports, its memory freed
+by its SMemFree (Storm's heap), each in Storm's order; checked with
+stand-ins noting those calls (the calls and the page the same; a line
+number changed in one free is caught at the first case); a null handle
+the original's. `SStrToFloat` isn't
 shadowed: its result is on the x87's stack, which the shadow doesn't
 undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
 `SStrPack` 12,282, `SStrToInt` 7982, `SStrToFloat` 5925.
