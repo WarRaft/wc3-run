@@ -92,6 +92,14 @@ pub fn forget(a: u32) {
 /// Storm would.
 fn file_bytes(f: u32) -> Option<Arc<Vec<u8>>> {
     let (a, entry, key) = unsafe { (mem::read_u32(f + 0x114), mem::read_u32(f + 0x118), mem::read_u32(f + 0x11c)) };
+    block_bytes(a, entry, key, true)
+}
+
+/// The bytes of the block whose entry (in Storm's block table) is
+/// `entry` in archive `a`, decrypted with `key` (as Storm made it of the
+/// name), if storm-rs reads it as Storm would; `keep`: among the last
+/// few read (a file read in parts).
+pub(super) fn block_bytes(a: u32, entry: u32, key: u32, keep: bool) -> Option<Arc<Vec<u8>>> {
     let m = archive(a)?;
     let blocks = unsafe { mem::read_u32(a + 0x13c) };
     let off = entry.checked_sub(blocks)?;
@@ -123,6 +131,9 @@ fn file_bytes(f: u32) -> Option<Arc<Vec<u8>>> {
             return None;
         }
     };
+    if !keep {
+        return Some(data);
+    }
     let mut files = FILES.lock().unwrap();
     if files.len() == KEPT {
         files.remove(0);
@@ -256,18 +267,23 @@ fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u6
         }
     }
     if overlapped != 0 {
-        let event = unsafe { mem::read_u32(overlapped + 0x10) };
-        if event != 0 {
-            crate::win::sync::change(event, |o| match o {
-                crate::win::sync::Obj::Event { set, .. } => {
-                    *set = true;
-                    true
-                }
-                _ => false,
-            });
-        }
+        set_event(unsafe { mem::read_u32(overlapped + 0x10) });
     }
     Some(1)
+}
+
+/// An OVERLAPPED's event (if it has one) set: what Storm's thread does
+/// when it has read a request.
+pub(super) fn set_event(event: u32) {
+    if event != 0 {
+        crate::win::sync::change(event, |o| match o {
+            crate::win::sync::Obj::Event { set, .. } => {
+                *set = true;
+                true
+            }
+            _ => false,
+        });
+    }
 }
 
 /// `SFileReadFileEx(file, buffer, size, read*, overlapped, ?, ?)`.

@@ -1767,16 +1767,17 @@ them: what stood most between Game.dll's functions and a closed tree was
 imports replaced aren't what blocks (counted as the runtime), which
 moved 36 functions from `open` to `runtime-tree` (the rest have other
 blockers, the first four of which `blocks` shows); Storm's that block
-most now: `SFileOpenFileAsArchive` (2682), `SFileLoadFile` (1058).
+most now: `SFileOpenFileAsArchive` (2682), `SFileLoadFile` (1058, since
+replaced).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 13 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 14 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SFileReadFileEx`,
-`SFileCloseArchive`, and `SFileOpenArchive` around the original), all on
-by default; 12 self-tests, 1,138,754 inputs (the comparisons' and copy's
+`SFileCloseArchive`, `SFileLoadFile`, and `SFileOpenArchive` around the
+original), all on by default; 13 self-tests, 1,142,196 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1788,7 +1789,30 @@ system's lock and `CloseHandle` through Storm's imports, its memory freed
 by its SMemFree (Storm's heap), each in Storm's order; checked with
 stand-ins noting those calls (the calls and the page the same; a line
 number changed in one free is caught at the first case); a null handle
-the original's. `SStrToFloat` isn't
+the original's. `SFileLoadFile` (`game/sfile.rs`): the file found as
+SFileOpenFileEx finds it (the archives in priority order, a disabled one
+skipped, an archive opened again by the one it shares, a prefix, Storm's
+hash of the name through its crypt table, the hash table from the first
+hash's place to an empty entry, a deleted one skipped, the locale's
+language and platform at once, else the last neutral or partly matching
+one), the key of the name after its last `:` and `\` (adjusted by the
+place and size when the block says so), the bytes storm-rs's (`mpq`),
+the CRC against `(attributes)` when Storm checks, Storm's callback for a
+file opened, the buffer by its SMemAlloc with Storm's file and line, the
+zeros after it, Storm's errors (0x57, 2, 0x3ee) by SErrSetLastError's
+way, the archive's sector cache (+0x11c) forgotten as Storm's
+SFileCloseFile does; the file's own handle, its sector table and buffer
+(allocated and freed by Storm) not made. Overlapped (the game loads
+almost every file so: Storm's thread reads it and sets the event) done
+at once, the event set. The original's: files on disk first (Storm's
+direct access), no archive, an overlapped read from elsewhere than 0, a
+block storm-rs doesn't read as Storm (in one unit), a CRC not
+`(attributes)`' (Storm's fatal error 0x85100083). Its self-test: 4000
+cases on two archives made by storm-rs (every kind of file, locales, a
+prefix, a disabled archive, a CRC wrong, overlapped, the callback),
+Storm's first, ours declining only where it should (a locale rule
+changed is caught); a HillsOfGlory replay: 1186 calls, none left to
+Storm, 698 turns the same. `SStrToFloat` isn't
 shadowed: its result is on the x87's stack, which the shadow doesn't
 undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
 `SStrPack` 12,282, `SStrToInt` 7982, `SStrToFloat` 5925.
