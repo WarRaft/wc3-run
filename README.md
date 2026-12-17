@@ -904,9 +904,21 @@ name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
   status (native, replaced, matched), what blocks it, its twins' group,
   its contract's problems if replaced (ENTRY, EXIT, REGISTER; READ: a
   caller reads ECX or EDX it writes), a short
-  one's shape (its code, numbers `#`).
+  one's shape (its code, numbers `#`), and **how a replacement is
+  checked** (`check`, words a comma between): `self N` its self-test the
+  same as the original on N inputs (`differs`: left off; `self`: no log
+  given), `family N` one name for N sites (its check run once for all),
+  `shadow` pure (`WC3RUN_SHADOW=1` runs it beside the original on every
+  call), `loading` on by default (shadowed over whole loadings),
+  `contract` its contract not kept (a self-test leaves it out), `replay`
+  none of these (only replays and the maps' tests: the string natives
+  `S2I` … `StringCase`), `matched` byte for byte (`matching/`). The
+  self-test's numbers come from its log: `WC3RUN_SELFTEST_LOG=<log>` (of
+  `WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1`, below); without one, `self`.
 - `files.tsv`: by source file, how much of each kind; `natives.tsv`: the
-  JASS natives so; `twins.tsv`: the twins' groups; `summary.txt`.
+  JASS natives so; `twins.tsv`: the twins' groups; `summary.txt` (the
+  `check` words counted; the self-tests, a family's once: 262 of
+  Game.dll's, 30,995,708 inputs, none differing on 2026-12-17).
 
 Kinds, of a function and all it calls:
 
@@ -1706,7 +1718,8 @@ log for "differs" and "isn't kept", as a new family's mappings move the
 other checks' pages and a random value or a hash can land on one); the HillsOfGlory replay with `WC3RUN_DESYNC=1
 WC3RUN_REPLACE=1` (698 turns the same); `WC3RUN_REPLACE=1
 tests/maps/jass.sh`, `execute.sh`, `saveload.sh` (the same); then
-`WC3RUN_GAME_DLL=<game.dll> wc3-run inventory <listing.tsv>` again and
+`WC3RUN_GAME_DLL=<game.dll> WC3RUN_SELFTEST_LOG=<the self-test's log>
+wc3-run inventory <listing.tsv>` again and
 `inventory/` committed. A script running these must not `pkill -f` a
 pattern its own parent shell's command line holds (it kills itself). A
 crash in the game with a new family: bisect its sites (a temporary
