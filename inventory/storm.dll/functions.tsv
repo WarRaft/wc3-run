@@ -876,7 +876,7 @@
 150340f0	85	open	-	-	2	2	2	0	1	0	0			FUN_150340f0	MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf,MSVCR80!strstr					
 15034150	53	open	-	-	5	2	0	0	0	0	0		replaced	SStrPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 1152,shadow,loading	
 15034190	53	open	-	-	0	2	0	0	0	0	0			SStrVPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf					
-150341d0	98	open	-	-	2	1	0	0	0	0	0			SStrToInt	KERNEL32!SetLastError					
+150341d0	98	open	-	-	2	1	0	0	0	0	0		replaced	SStrToInt	KERNEL32!SetLastError				self 100000,shadow,loading	
 15034240	71	open	-	-	0	1	0	0	0	0	0			SStrToUnsigned	KERNEL32!SetLastError					
 15034290	423	open	-	-	2	1	0	0	0	0	0			SStrTokenize	KERNEL32!SetLastError					
 15034440	215	open	-	-	1	1	0	0	0	0	0			SStrHash	KERNEL32!SetLastError					
@@ -898,7 +898,7 @@
 15034f80	97	leaf	0	0	1	0	0	0	1	1	13			FUN_15034f80						
 15034ff0	5	tree	1	97	1	1	0	0	0	0	0			thunk_FUN_15034f80						
 15035000	540	open	-	-	0	3	0	0	1	0	67			SStrToDouble	KERNEL32!SetLastError					
-15035220	563	open	-	-	0	3	0	0	1	0	71			SStrToFloat	KERNEL32!SetLastError					
+15035220	563	open	-	-	0	3	0	0	1	0	71		replaced	SStrToFloat	KERNEL32!SetLastError				self 400000,loading	
 15035460	282	open	-	-	0	4	0	0	0	0	16			SStrToInt64	KERNEL32!SetLastError					
 15035580	86	open	-	-	15	1	2	0	1	0	0			FUN_15035580	KERNEL32!OutputDebugStringA,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent					
 150355e0	6	open	-	-	0	0	1	0	0	0	0			Storm178	KERNEL32!GetCurrentThreadId			jmp dword ptr [#]		

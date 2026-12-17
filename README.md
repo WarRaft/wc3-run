@@ -249,7 +249,12 @@ without touching the rest.
      checked too): 10 → 9.2 s; the x87's registers in variables through
      a stretch of a block (its registers' fullness and the rounding
      checked once at its start, else the interpreter from there; the
-     state written at its end): the menu 103 → 112 frames a second; a
+     state written at its end, TOP and the empty bits always: an
+     arithmetic's slow way, at 24 bits with operands past them, writes
+     them in the middle, and a stretch ending at its start's TOP left
+     those, a register more each run: Storm's SStrToFloat gave NaN at the
+     game's precision once compiled; `tests/x87_jit.rs`): the menu 103 →
+     112 frames a second; a
      return's or an indirect jump's code looked up by the compiled code
      itself in the run loop's table (the run loop returned to only if it
      isn't there): a loading 26 → 24 s; a thunk (the C library's,
@@ -752,7 +757,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    compiled code calling thunks itself, regions (above) 22 s; Storm's
    SStrCmp, SStrCmpI, SStrCopy, SStrLen, SStrPrintf in Rust (`game/storm.rs`:
    checks of their pointers around the C library's, the null ones left to
-   Storm; 30 million calls shadowed, none differing), strncmp's kind
+   Storm; 30 million calls shadowed, none differing; since then
+   SStrToInt and SStrToFloat, Storm's own number reading, the float's
+   every x87 step rounded as the control word says), strncmp's kind
    comparing no more than they must 20.3 s; printf's formatting into a
    buffer of the thread's (no heap: hundreds of thousands of names a
    second), Game.dll's lookup of a name in its hash tables and its reading
@@ -1759,10 +1766,14 @@ them: what stands most between Game.dll's functions and a closed tree is
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 9 (`SStrHashHT`, `SStrCmp`,
-`SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SFileReadFileEx`, and
-`SFileOpenArchive`/`SFileCloseArchive` around the originals), all on by
-default; 7 self-tests, 105,837 inputs (the string ones only 1152 each).
+twins' groups of 124 functions. Replaced: 11 (`SStrHashHT`, `SStrCmp`,
+`SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
+`SStrToFloat`, `SFileReadFileEx`, and `SFileOpenArchive`/
+`SFileCloseArchive` around the originals), all on by default; 9
+self-tests, 605,837 inputs (the comparisons' and copy's only 1152 each;
+`SStrToInt` 100,000, `SStrToFloat` 100,000 in four control words: 24
+and 53 bits, to nearest, down, to zero). `SStrToFloat` isn't shadowed:
+its result is on the x87's stack, which the shadow doesn't undo.
 
 ## The display
 
