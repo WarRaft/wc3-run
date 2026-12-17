@@ -912,7 +912,10 @@ name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
   call), `loading` on by default (shadowed over whole loadings),
   `contract` its contract not kept (a self-test leaves it out), `replay`
   none of these (only replays and the maps' tests; none left since the
-  string natives got theirs), `matched` byte for byte (`matching/`). The
+  string natives got theirs), `matched` byte for byte (`matching/`); and `similar`, a
+  function written in C++ to match: how near its instructions are, in
+  percent (`matching/results.tsv`; status `matched` at 100, `matching`
+  below). The
   self-test's numbers come from its log: `WC3RUN_SELFTEST_LOG=<log>` (of
   `WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1`, below); without one, `self`.
 - `files.tsv`: by source file, how much of each kind; `natives.tsv`: the

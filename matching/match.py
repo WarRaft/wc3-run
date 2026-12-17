@@ -4,7 +4,10 @@
 # matching/functions.txt (symbol, Game.dll address, name) compared with the
 # original: the same bytes (relocations aside, a call's target the same
 # function: the test DLL's symbol at that address the one listed for the
-# game's), else how near the instructions are.
+# game's), else how near the instructions are: how many bytes differ and
+# the similarity (reccmp's: difflib's ratio of the two instruction lists,
+# an instruction's relocated bytes masked and a call's target its name),
+# written to matching/results.tsv for the inventory.
 #   matching/match.py <game.dll> [flags]
 import os, re, struct, subprocess, sys, difflib
 here = os.path.dirname(os.path.abspath(__file__))
@@ -67,6 +70,28 @@ def insns(b, base, secs, at, relset, names, limit):
     # lengths: decode again to know where each instruction is (dis prints
     # one a line from 0; their sizes from a second pass with offsets)
     return raw, lines
+def instructions(b):
+    # Each instruction's (start, end) by `wc3-run dis`'s offsets.
+    open('/tmp/wc3run-fn.bin', 'wb').write(b)
+    out = subprocess.run([os.path.join(here, '..', 'target', 'release', 'wc3-run'), 'dis', '/tmp/wc3run-fn.bin'], capture_output=True, text=True).stdout.splitlines()
+    starts = [int(l.split()[0], 16) for l in out if l.strip()]
+    return list(zip(starts, starts[1:] + [len(b)]))
+def keys(b, at, rel, names):
+    # An instruction's bytes, a relocated word's masked; a call's or a
+    # jump's rel32 out of the function its target's name ('?' unknown).
+    out = []
+    for j, e in instructions(b):
+        k = [b[x] if not any((at + x - d) in rel for d in range(4)) else -1 for x in range(j, e)]
+        if b[j] in (0xE8, 0xE9) and e - j == 5:
+            t = at + e + struct.unpack_from('<i', b, j + 1)[0]
+            if not at <= t < at + len(b):
+                k = [b[j], names.get(t, '?')]
+        out.append(tuple(k))
+    return out
+def similarity(orig, ours, a, t):
+    g, o = keys(orig, a, grel, game_of), keys(ours, t, trel, test_of)
+    return 100.0 * difflib.SequenceMatcher(None, g, o, autojunk=False).ratio()
+table = []
 results = []
 for s, a, *name in funcs:
     a = int(a, 16)
@@ -104,10 +129,12 @@ for s, a, *name in funcs:
                 if game_of.get(gt) is not None and game_of.get(gt) == test_of.get(tt):
                     hit = True
         if not hit: left.append(k)
+    pct = 100.0 if not left else similarity(orig, ours, a, syms[s])
+    table.append((' '.join(name) or s, a, n, len(left), pct))
     if not left:
         results.append((1, s, name, f'THE SAME ({n} bytes)'))
     else:
-        results.append((len(left), s, name, f'{len(left)} bytes differ of {n}, first at +{left[0]:#x}'))
+        results.append((len(left), s, name, f'{len(left)} bytes differ of {n}, first at +{left[0]:#x}, {pct:.1f}% similar'))
         if '-v' in sys.argv:
             def d(b):
                 open('/tmp/wc3run-fn.bin', 'wb').write(b)
@@ -118,3 +145,7 @@ for s, a, *name in funcs:
                 print(f'    {x:40} {"  " if x == y else "| "}{y}')
 for r, s, name, note in results:
     print(f'{" ".join(name) or s:28} {note}')
+with open(os.path.join(here, 'results.tsv'), 'w') as f:
+    f.write('# name\tat\tbytes\tdiffer\tsimilar\n')
+    for name, a, n, d, pct in table:
+        f.write(f'{name}\t{a:08x}\t{n}\t{d}\t{pct:.1f}\n')

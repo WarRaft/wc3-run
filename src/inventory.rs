@@ -138,7 +138,8 @@ impl Kind {
 #[derive(Clone, Debug, Default)]
 pub struct Known {
     pub name: String,
-    /// `native` (a JASS native), `replaced`, `matched` (byte for byte).
+    /// `native` (a JASS native), `replaced`, `matched` (byte for byte),
+    /// `matching` (written in C++ to match, not the same yet).
     pub status: Vec<&'static str>,
 }
 
@@ -169,6 +170,9 @@ pub struct Marked {
     /// The self-tests the log has: how many (a name each: a family's
     /// once), their inputs, how many differed.
     pub selftests: Option<(u32, u64, u32)>,
+    /// A byte-matched one's similarity to the original, in percent
+    /// (`matching/results.tsv`: reccmp's measure, the instructions).
+    pub similar: HashMap<u32, f64>,
 }
 
 /// What a self-test's log says of each check (`WC3RUN_SELFTEST=1`): by
@@ -443,7 +447,7 @@ pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u
         }
     }
     let known = functions.iter().map(|f| known.get(&f.at).cloned().unwrap_or_default()).collect();
-    Marked { functions, kind, reach, callers, blocks, file, known, twins, contract: HashMap::new(), shape: HashMap::new(), check: HashMap::new(), selftests: None }
+    Marked { functions, kind, reach, callers, blocks, file, known, twins, contract: HashMap::new(), shape: HashMap::new(), check: HashMap::new(), selftests: None, similar: HashMap::new() }
 }
 
 impl Marked {
@@ -454,12 +458,12 @@ impl Marked {
 
     /// The table: a function a line.
     pub fn tsv(&self) -> String {
-        let mut s = String::from("# at\tsize\tkind\treach\treach_bytes\tcallers\tcallees\timports\tindirect\tglobals_read\tglobals_written\tx87\tfile\tstatus\tname\tblocks\ttwins\tcontract\tshape\tcheck\n");
+        let mut s = String::from("# at\tsize\tkind\treach\treach_bytes\tcallers\tcallees\timports\tindirect\tglobals_read\tglobals_written\tx87\tfile\tstatus\tname\tblocks\ttwins\tcontract\tshape\tcheck\tsimilar\n");
         for (i, f) in self.functions.iter().enumerate() {
             let (r, rb) = self.reach[i].map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or(("-".into(), "-".into()));
             let file = self.file[i].as_ref().map(|(f, inferred)| format!("{}{}", if *inferred { "~" } else { "" }, short(f))).unwrap_or_default();
             s += &format!(
-                "{:08x}\t{}\t{}\t{r}\t{rb}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{file}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                "{:08x}\t{}\t{}\t{r}\t{rb}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{file}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                 f.at,
                 f.size,
                 self.kind[i].name(),
@@ -476,7 +480,8 @@ impl Marked {
                 if self.twins[i].1 > 1 { format!("{:08x}x{}", self.twins[i].0, self.twins[i].1) } else { String::new() },
                 self.contract.get(&f.at).map(|v| v.join(",")).unwrap_or_default(),
                 self.shape.get(&f.at).map(String::as_str).unwrap_or_default(),
-                self.check.get(&f.at).map(String::as_str).unwrap_or_default()
+                self.check.get(&f.at).map(String::as_str).unwrap_or_default(),
+                self.similar.get(&f.at).map(|p| format!("{p:.1}")).unwrap_or_default()
             );
         }
         s
@@ -594,6 +599,17 @@ impl Marked {
             s += &format!(" {w} {n};");
         }
         s += "\n";
+        if !self.similar.is_empty() {
+            let same = self.similar.values().filter(|p| **p >= 100.0).count();
+            let mut near: Vec<(u32, f64)> = self.similar.iter().filter(|(_, p)| **p < 100.0).map(|(a, p)| (*a, *p)).collect();
+            near.sort_by(|a, b| b.1.total_cmp(&a.1));
+            let names: HashMap<u32, usize> = self.functions.iter().enumerate().map(|(i, f)| (f.at, i)).collect();
+            s += &format!("byte-matched: {same} of {};", self.similar.len());
+            for (a, p) in near {
+                s += &format!(" {} {p:.1}%;", names.get(&a).map_or("?", |&i| self.name(i)));
+            }
+            s += "\n";
+        }
         if let Some((n, inputs, differ)) = self.selftests {
             s += &format!("self-tests: {n} (a family's once), {inputs} inputs, {differ} differ\n");
         }

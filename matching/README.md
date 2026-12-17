@@ -78,8 +78,11 @@ ever). A compile takes ~5 s. `cl.sh`, `link.sh` set it up.
   sources give it, its Game.dll address, its name in `symbols/`.
 - `match.py <game.dll> [-v]`: every function at once (compiled, linked
   into a test DLL), each against the original: `THE
-  SAME`, or how many bytes differ (`-v`: the two disassemblies side by
-  side).
+  SAME`, or how many bytes differ and how similar it is (reccmp's
+  measure: difflib's ratio of the two instruction lists, relocated words
+  masked, a call's target by its name; `-v`: the two disassemblies side by
+  side). Written to `results.tsv` (name, address, bytes, bytes differing,
+  similarity), which the inventory reads (`wc3-run inventory`: `similar`).
 - `forms.py <dir> <Name> <forms.json>`: forms of a software float written
   as folders for `variants.py`, each with the real sources around it
   (as `match.py`'s build has them), only `SoftFloat_<Name>`

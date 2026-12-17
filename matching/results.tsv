@@ -1,0 +1,18 @@
+# name	at	bytes	differ	similar
+Random_Next	6f011390	173	0	100.0
+SoftFloat_Clz	6f6eec00	29	0	100.0
+SoftFloat_ToInt	6f6eec20	80	0	100.0
+SoftFloat_ToIntSaturated	6f6eec70	98	0	100.0
+SoftFloat_IntPow	6f6eece0	35	0	100.0
+SoftFloat_FromInt	6f6ef350	85	0	100.0
+SoftFloat_Trunc	6f6ef290	52	0	100.0
+SoftFloat_Floor	6f6ef170	138	48	54.2
+SoftFloat_Mul	6f6eee20	203	0	100.0
+SoftFloat_Add	6f6ef000	256	7	96.2
+SoftFloat_Reciprocal	6f6ef100	98	0	100.0
+SoftFloat_Isqrt	6f6eed10	57	0	100.0
+SoftFloat_Div	6f6efe10	55	0	100.0
+SoftFloat_Sub	6f6eeef0	262	6	94.3
+SoftFloat_Frac	6f6ef2d0	81	0	100.0
+SoftFloat_Round	6f6ef330	32	0	100.0
+SoftFloat_Ceil	6f6ef200	130	45	74.3

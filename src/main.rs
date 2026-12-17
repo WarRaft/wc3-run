@@ -554,11 +554,15 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
             k.status.push("replaced");
         }
     }
-    let matched = std::fs::read_to_string(root.join("matching/functions.txt")).map_err(|e| e.to_string())?;
-    for l in matched.lines().filter(|l| !l.starts_with('#')) {
-        if let Some(at) = l.split_whitespace().nth(1).and_then(|a| u32::from_str_radix(a, 16).ok()) {
-            known.entry(at).or_default().status.push("matched");
-        }
+    // Byte-matched (matching/results.tsv, `matching/match.py`'s): matched
+    // at 100%, being matched below; its similarity the `similar` column.
+    let mut similar = std::collections::HashMap::new();
+    let results = std::fs::read_to_string(root.join("matching/results.tsv")).map_err(|e| format!("matching/results.tsv (matching/match.py writes it): {e}"))?;
+    for l in results.lines().filter(|l| !l.starts_with('#')) {
+        let c: Vec<&str> = l.split('\t').collect();
+        let (Some(at), Some(pct)) = (c.get(1).and_then(|a| u32::from_str_radix(a, 16).ok()), c.get(4).and_then(|p| p.parse::<f64>().ok())) else { continue };
+        known.entry(at).or_default().status.push(if pct >= 100.0 { "matched" } else { "matching" });
+        similar.insert(at, pct);
     }
     // The DLL itself (WC3RUN_GAME_DLL): the twins need its code.
     let dll = std::env::var_os("WC3RUN_GAME_DLL").map(std::path::PathBuf::from).ok_or("WC3RUN_GAME_DLL: the game's game.dll (for the twins)")?;
@@ -602,6 +606,7 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
     let mut m = wc3_run::inventory::mark(functions, &known, twins);
     m.contract = contract;
     m.check = check;
+    m.similar = similar;
     m.selftests = log.as_ref().map(|l| {
         let names: std::collections::HashSet<&str> = checks.iter().map(|c| c.name).collect();
         let mine: Vec<&Option<u64>> = l.iter().filter(|(n, _)| names.contains(n.as_str())).map(|(_, v)| v).collect();
