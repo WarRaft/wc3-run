@@ -607,17 +607,25 @@ fn inventory(dll: &Path, listing: &Path, out: Option<&Path>) -> Result<(), Strin
             check.insert(at, wc3_run::inventory::check(by_at.get(&at).copied(), log.as_ref(), broken.contains(&at), matched));
         }
     }
-    // Storm's exports by their names in `blocks` (symbols/storm.dll-1.26a.json).
+    // Storm's exports by their names in `blocks` (symbols/storm.dll-1.26a.json);
+    // those replaced in this build (each ordinal at a replacement's address,
+    // not one around the original) not what blocks.
     let mut storm = std::collections::HashMap::new();
+    let mut ours = std::collections::HashSet::new();
     if let Ok(t) = std::fs::read_to_string(root.join("symbols/storm.dll-1.26a.json")) {
         let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| e.to_string())?;
+        let replaced: std::collections::HashSet<u32> = wc3_run::game::replaced().into_iter().filter(|(_, n)| !wc3_run::game::AROUND_ORIGINAL.contains(n)).map(|(at, _)| at).collect();
         for f in v["function"].as_array().into_iter().flatten() {
             if let (Some(o), Some(n)) = (f["ordinal"].as_u64(), f["name"].as_str()) {
                 storm.insert(o as u32, n.to_string());
+                let at = f["at"].as_str().and_then(|a| u32::from_str_radix(a.trim_start_matches("0x").trim_start_matches("0X"), 16).ok()).or(f["at"].as_u64().map(|a| a as u32));
+                if at.is_some_and(|at| replaced.contains(&at)) {
+                    ours.insert(format!("STORM.DLL!Ordinal_{o}"));
+                }
             }
         }
     }
-    let mut m = wc3_run::inventory::mark(functions, &known, twins, &storm);
+    let mut m = wc3_run::inventory::mark(functions, &known, twins, &storm, &ours);
     m.contract = contract;
     m.check = check;
     m.similar = similar;

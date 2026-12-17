@@ -16,7 +16,8 @@
 //! - `tree`: the same, globals touched.
 //! - `runtime-tree`: closed but for the runtime it calls ([`RUNTIME`]:
 //!   Storm's memory and string functions, the C library's `memset`,
-//!   `memcpy`...: ours already, or a few lines each).
+//!   `memcpy`...: ours already, or a few lines each; and the imports
+//!   replaced in this build, `mark`'s `ours`: Storm's in Rust).
 //! - `open`: something it reaches calls another import (Storm's files,
 //!   the system) or calls indirectly (a virtual method, a callback):
 //!   written again only with those, or around them. Its `blocks` say
@@ -339,12 +340,14 @@ pub fn twins(functions: &[Function], code: &crate::contract::Code, image: (u32, 
     functions.iter().zip(&keys).map(|(f, k)| k.and_then(|k| groups.get(&k).copied()).unwrap_or((f.at, 1))).collect()
 }
 
-pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u32, u32)>, storm: &HashMap<u32, String>) -> Marked {
+/// `ours`: imports replaced in this build (`STORM.DLL!Ordinal_574` ...),
+/// counted as the runtime is, not as what blocks.
+pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u32, u32)>, storm: &HashMap<u32, String>, ours: &HashSet<String>) -> Marked {
     let index: HashMap<u32, usize> = functions.iter().enumerate().map(|(i, f)| (f.at, i)).collect();
     let n = functions.len();
     // A callee not a function Ghidra knows (a jump into a middle): open.
     let callees: Vec<Vec<Option<usize>>> = functions.iter().map(|f| f.callees.iter().map(|c| index.get(c).copied()).collect()).collect();
-    let runtime = |i: &String| RUNTIME.iter().any(|(k, _)| k == i);
+    let runtime = |i: &String| RUNTIME.iter().any(|(k, _)| k == i) || ours.contains(i);
     let own_blocks: Vec<Vec<String>> = functions
         .iter()
         .zip(&callees)

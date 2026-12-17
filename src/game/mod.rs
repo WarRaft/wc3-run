@@ -252,6 +252,10 @@ pub fn set_site(at: u32) {
     SITE.set(at);
 }
 
+/// Replacements around the original (it does the work, ours adds to it):
+/// not counted as ours where the inventory asks what a tree needs.
+pub const AROUND_ORIGINAL: &[&str] = &["SFileOpenArchive"];
+
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {
     all().iter().map(|r| (r.at, r.name)).collect()

@@ -941,7 +941,7 @@ Kinds, of a function and all it calls:
 | `pure-leaf` | no calls, no globals: arguments and the memory they point to |
 | `leaf` | no calls, globals read or written |
 | `pure-tree` / `tree` | only calls inside Game.dll, closed (without / with globals) |
-| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) |
+| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) and the imports replaced in this build (Storm's in Rust, each ordinal at a replacement's address; not one around the original, `game::AROUND_ORIGINAL`: `SFileOpenArchive`) |
 | `open` | reaches an indirect call, another import, or a jump into a middle (`blocks` names them) |
 
 1.26a: 9502 pure leaves, 1435 leaves, 5121 pure trees, 1591 trees, 9850
@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 9850 | 9662 | 188 |
-| `open` | 44748 | 43496 | 1252 |
+| `runtime-tree` | 9886 | 9691 | 195 |
+| `open` | 44712 | 43467 | 1245 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1761,9 +1761,13 @@ way; devilution's `SStrStr`/`SStrStrI` at #584-#587 are #588/#589:
 in HKCU and HKLM), #585, #586 the logs' folder set and read, #595 a CRC-32
 (`SCrc32`). `wc3-run symbols <storm.dll>` writes its .json, .idc,
 .ghidra.txt. Game.dll's inventory names Storm's imports in `blocks` by
-them: what stands most between Game.dll's functions and a closed tree is
+them: what stood most between Game.dll's functions and a closed tree was
 `SStrToFloat` (3149), `SFileCloseArchive` (2194), `SStrToInt` (1840),
-`SStrTokenize` (1805), `SStrPack` (1159).
+`SStrTokenize` (1805), `SStrPack` (1159), all five since replaced: the
+imports replaced aren't what blocks (counted as the runtime), which
+moved 36 functions from `open` to `runtime-tree` (the rest have other
+blockers, the first four of which `blocks` shows); Storm's that block
+most now: `SFileOpenFileAsArchive` (2682), `SFileLoadFile` (1058).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
