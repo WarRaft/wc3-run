@@ -1389,11 +1389,11 @@ counts a function whatever family took it):
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 9400 | 102 |
 | `leaf` | 1435 | 1417 | 18 |
-| `pure-tree` | 5121 | 4977 | 144 |
-| `tree` | 1591 | 1533 | 58 |
-| `runtime-tree` | 9850 | 9661 | 189 |
-| `open` | 44748 | 43425 | 1323 |
-| all | 72247 | 70413 | 1834 |
+| `pure-tree` | 5121 | 4978 | 143 |
+| `tree` | 1591 | 1537 | 54 |
+| `runtime-tree` | 9850 | 9662 | 188 |
+| `open` | 44748 | 43496 | 1252 |
+| all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1411,6 +1411,21 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-17): a method's words taken by several direct calls
+after it: `later_part` adds up what each pops past what was pushed
+since (`push 0; push 1; ...; push edi; push 0; call [vt+0xEC]; mov edx,
+eax; mov ecx, n; call T (pops 24); push eax; call U (pops 12)`: T and U
+take all 8, the getter none, 0x6F025510). Only in a function's last
+tries (`LATER_ALL`, after every other has failed): a function the first
+call alone decoded stays as it was checked (taking the sum there moved
+two checked functions' methods' words, 0x6F152D60, which selftest can't
+see). 56 sites more. And switches: a constant index (`xor eax, eax; jmp
+switch`, `mov edx, 7; cmp ecx, edx; ja`: `('imm', r, v)` until the next
+instruction, carried by a `jmp`; where ways meet the greater of one
+register's bounds), `jbe` back to a switch (a loop's next index: its
+taken way bounded), and a kept register's `pop` or a scaled `lea`
+between the `cmp` and its `ja`: 21 sites more.
 
 Then (2026-12-11): a callee's pops where the inventory has no function:
 a tail jump to code after `int3` padding (a lone `ret` the compiler

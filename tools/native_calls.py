@@ -563,6 +563,24 @@ class St:
         return (self.depth, self.pushed, self.frame, self.saved, self.cookie, self.fp)
 
 
+def bound(lim):
+    """A constant (`('imm', r, v, end)`) as a switch's bound: r below v
+    and one."""
+    if lim and lim[0] == 'imm':
+        return ('n', lim[1], lim[2] + 1, lim[3])
+    return lim
+
+
+def bounds(a, c):
+    """Two ways' bounds where they meet: the same register's, the greater
+    (a switch's table read so far, `xor eax, eax; jmp switch` meeting
+    `cmp eax, 3; ja`); None if not both bounds of one."""
+    a, c = bound(a), bound(c)
+    if a and c and a[0] == c[0] == 'n' and a[1] == c[1] and a[3] == c[3]:
+        return ('n', a[1], max(a[2], c[2]), a[3])
+    return None
+
+
 def decode(at, nargs, size):
     b = code(at, size + 16)
     states = {0: St()}
@@ -593,7 +611,7 @@ def decode(at, nargs, size):
             known = (old.known & s2.known) | ((old.known | s2.known) & {9})
             flags = old.flags if old.flags == s2.flags else None
             written = old.written | s2.written
-            lim = old.lim if old.lim == s2.lim else None
+            lim = old.lim if old.lim == s2.lim else bounds(old.lim, s2.lim)
             if known != old.known or flags != old.flags or written != old.written or lim != old.lim:
                 old.known, old.flags, old.written, old.lim = known, flags, written, lim
                 work.append(k2)
@@ -755,17 +773,28 @@ def modrm_len(b, j):
     return ln + {0: 0, 1: 1, 2: 4}[md]
 
 
+# later_part's later calls past the first T (site's last tries).
+LATER_ALL = False
+
+
 def later_part(at, b, j, n):
     """After a method's call given n words (b[j] the instruction after
     it): the words of them a direct call T a few loads and pushes later
     takes (T popping more than pushed since: `push a; push b; call [m];
     mov edx, eax; lea ecx, [esp+k]; call T` with T popping 4), the
     method the rest (the pushed last); 0 if none or not seen. Direct
-    calls taking only what was pushed since passed over."""
+    calls taking only what was pushed since passed over; a later one
+    popping more than pushed since T takes more of them (`push a; push
+    b; call [m]; mov edx, eax; call T; push eax; call U`, T popping 4, U
+    8: a and b theirs, the method's none): only with LATER_ALL, a
+    function's last tries (the methods' pops the check can't see: the
+    functions T alone decoded stay as they were checked).
+    """
     m = 0
+    w = 0
     for _ in range(10):
         if j + 2 > len(b):
-            return 0
+            break
         o = b[j]
         if o in (0x8B, 0x8D) and (b[j + 1] >> 3) & 7 != 4:
             j += 1 + modrm_len(b, j + 1)
@@ -781,17 +810,20 @@ def later_part(at, b, j, n):
             t = (at + j + 5 + s32(b, j + 1)) & 0xFFFFFFFF
             p = pops(t) if t in fn else None
             if p is None or p % 4:
-                return 0
-            w = p // 4 - m
-            if w <= 0:
+                break
+            if p // 4 <= m:
                 # Its own pushes since: on to the next.
                 m -= p // 4
                 j += 5
                 continue
-            return w if w < n else 0
+            w += p // 4 - m
+            if not LATER_ALL:
+                return w if w < n else 0
+            m = 0
+            j += 5
         else:
-            return 0
-    return 0
+            break
+    return w if w <= n else 0
 
 
 def later_takes(at, b, j, n):
@@ -898,14 +930,22 @@ def step(at, b, k, st, nargs, size):
         else:
             need(r)
 
+    def constant(r, v, ln):
+        """r given the constant v (no bound being kept): ('imm', r, v,
+        end), a switch's index (`xor eax, eax; jmp switch`) or a cmp's
+        bound (`mov edx, 7; cmp ecx, edx`)."""
+        if v < 0x400 and not (st.lim and st.lim[3] == k):
+            st.lim = ('imm', r, v, k + ln)
+
     def go(ln, flags='keep'):
         if flags != 'keep':
             st.flags = flags
-        elif st.lim and st.lim[3] == k and ((ops and all(o[0] in STORES or o[0] in X87_QUIET or (o[0] in LOADS + ('SetLow', 'SetHigh') and o[1] != st.lim[1]) for o in ops)) or (not ops and 0x50 <= b[k] <= 0x57)):
-            # A store, a load of another register (a byte's too) or an
-            # x87 op between the bound and its use (`cmp eax, n; mov esi,
-            # ecx; mov cl, -1; fild [m]; ja`), or a kept register's push:
-            # the bound's register and the flags not changed.
+        elif st.lim and st.lim[3] == k and ((ops and all(o[0] in STORES or o[0] in X87_QUIET or (o[0] in LOADS + ('SetLow', 'SetHigh', 'Scaled', 'RestoreReg') and o[1] != st.lim[1]) for o in ops)) or (not ops and 0x50 <= b[k] <= 0x57)):
+            # A store, a load of another register (a byte's too, a scaled
+            # `lea`'s), a kept register's pop or an x87 op between the
+            # bound and its use (`cmp eax, n; mov esi, ecx; mov cl, -1;
+            # fild [m]; pop edi; ja`), or a kept register's push: the
+            # bound's register and the flags not changed.
             st.lim = st.lim[:3] + (k + ln,)
         return ops, [(k + ln, st)], ln, None
 
@@ -957,7 +997,7 @@ def step(at, b, k, st, nargs, size):
                 raise No
             ln += 3
             pop = 0
-        elif n and n < KEEP and later_part(at, b, k + ln, n):
+        elif n and n < KEEP and 0 < later_part(at, b, k + ln, n) < n:
             # A direct call a few loads and pushes later pops more than
             # pushed since: those of the n are its, the method the rest.
             f = n - later_part(at, b, k + ln, n)
@@ -969,10 +1009,11 @@ def step(at, b, k, st, nargs, size):
             wrote(1)
             wrote(2)
             return go(ln, None)
-        elif n and n < KEEP and (REG_KEEP or later_takes(at, b, k + ln, n)):
+        elif n and n < KEEP and (REG_KEEP or later_takes(at, b, k + ln, n) or later_part(at, b, k + ln, n) == n):
             # A method given the words pushed and leaving them (it reads
             # none, or as cdecl): a later call pops them (`push p; call
-            # [vt+o]; mov ecx, eax; call f`).
+            # [vt+o]; mov ecx, eax; call f`), or later ones all of them
+            # (`later_part`).
             ops.append(('Esp', 4 * (st.depth - n)))
             ops.append(op + (n | KEEP, 0))
             wrote(0)
@@ -1535,12 +1576,14 @@ def step(at, b, k, st, nargs, size):
     if 0xB8 <= o <= 0xBF and o - 0xB8 in REGS:
         ops.append(('Imm', o - 0xB8, u32(b, k + 1)))
         wrote(o - 0xB8)
+        constant(o - 0xB8, u32(b, k + 1), 5)
         return go(5)
     # xor r, r: 0 (flags: zero)
     if o in (0x33, 0x31) and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS:
         ops.append(('Imm', m & 7, 0))
         ops.append(('Test', 0, m & 7, 0, 0, m & 7, 0))
         wrote(m & 7)
+        constant(m & 7, 0, 2)
         return go(2, 'logic')
     # or r, -1 / and r, 0: -1 / 0 whatever r held (flags: logic's)
     if o == 0x83 and m >> 6 == 3 and m & 7 in REGS and (((m >> 3) & 7, b[k + 2]) in ((1, 0xFF), (4, 0))):
@@ -1685,8 +1728,16 @@ def step(at, b, k, st, nargs, size):
     if o in (0x3B, 0x39) and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
         need(r)
+        lim = st.lim
         src, ln = operand(k + 1)
         ops.append(('Cmp', 0, r, 0) + src if o == 0x3B else ('Cmp',) + src + (0, r, 0))
+        st.lim = None
+        if m >> 6 == 3 and lim and lim[0] == 'imm' and lim[3] == k:
+            # cmp r, r2 with r2 the constant v: r's bound
+            # (`mov edx, 7; cmp ecx, edx; ja`).
+            x, c = (r, m & 7) if o == 0x3B else (m & 7, r)
+            if c == lim[1] and x != c:
+                st.lim = ('cmp', x, lim[2], k + 1 + ln)
         return go(1 + ln, 'cmp')
     # add/or/and/sub/xor eax, imm32 (the short forms of 81 /n)
     if o in (0x05, 0x0D, 0x25, 0x2D, 0x35):
@@ -2162,12 +2213,20 @@ def step(at, b, k, st, nargs, size):
         st.lim = None
         if cc == 7 and lim and lim[0] == 'cmp' and lim[3] == k and lim[2] < 0x400:
             st.lim = ('n', lim[1], lim[2] + 1, k + ln)
+        if cc == 6 and lim and lim[0] == 'cmp' and lim[3] == k and lim[2] < 0x400:
+            # jbe back to a switch (a loop's next index: `cmp ecx, n;
+            # jbe switch`): the way taken bounded.
+            taken.lim = ('n', lim[1], lim[2] + 1, t)
         return ops, [(t, taken), (k + ln, st)], ln, None
     # jmp (within: a jump; out: a tail call)
     if o in (0xEB, 0xE9):
         ln, t = (2, k + 2 + s8(b, k + 1)) if o == 0xEB else (5, k + 5 + s32(b, k + 1))
         if 0 <= t < size:
             ops.append(('Jmp', ('label', t)))
+            if st.lim and st.lim[3] == k:
+                # A bound or a constant jumped with (`xor eax, eax; jmp
+                # switch`).
+                st.lim = st.lim[:3] + (t,)
             return ops, [(t, st)], ln, None
         if st.pushed or st.saved or st.frame or st.cookie:
             raise No
@@ -2188,7 +2247,7 @@ def step(at, b, k, st, nargs, size):
     # targets within; Switch(r, n) then the n jumps.
     if o == 0xFF and m == 0x24 and b[k + 2] & 0xC7 == 0x85:
         r = (b[k + 2] >> 3) & 7
-        lim = st.lim
+        lim = bound(st.lim)
         if not (lim and lim[0] == 'n' and lim[3] == k and lim[1] == r):
             raise No('a switch not bounded')
         tb = code(u32(b, k + 3), 4 * lim[2])
@@ -2369,6 +2428,19 @@ def step(at, b, k, st, nargs, size):
 
 
 def site(at, nargs):
+    """Every try (`decode_site`); all failed, again with LATER_ALL."""
+    global LATER_ALL
+    try:
+        return decode_site(at, nargs)
+    except No:
+        LATER_ALL = True
+        try:
+            return decode_site(at, nargs)
+        finally:
+            LATER_ALL = False
+
+
+def decode_site(at, nargs):
     if at in STACK:
         raise No('moves its caller\'s stack')
     # A push of eax/ecx/edx first: an argument; if that won't do, the
