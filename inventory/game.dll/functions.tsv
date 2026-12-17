@@ -33814,9 +33814,9 @@
 6f3b2cc0	17	pure-tree	2	114	0	1	0	0	0	0	0		native,replaced	I2R					self 200000,shadow
 6f3b2ce0	9	pure-tree	1	98	0	1	0	0	0	0	0		native,replaced	R2I		6f3b2ce0x20		mov ecx,[esp+#];jmp #	self 200000,shadow
 6f3b2d00	10	pure-leaf	0	0	0	0	0	0	0	0	0		native,replaced	GetHandleId				mov eax,[esp+#];jmp #;int3	self 20000,shadow
-6f3b2d10	31	open	-	-	0	1	1	0	0	0	0		native,replaced	S2I	MSVCR80!atoi				replay
+6f3b2d10	31	open	-	-	0	1	1	0	0	0	0		native,replaced	S2I	MSVCR80!atoi				self 100000,shadow
 6f3b2d30	28	runtime-tree	1	14	0	1	1	0	0	0	0		native,replaced	StringHash					self 100000,shadow
-6f3b2d50	41	open	-	-	0	2	0	0	1	0	0		native,replaced	S2R	MSVCR80!isdigit				replay
+6f3b2d50	41	open	-	-	0	2	0	0	1	0	0		native,replaced	S2R	MSVCR80!isdigit				self 100000,shadow
 6f3b2d80	37	open	-	-	0	2	0	0	0	0	0		native,replaced	GetLocalizedHotkey	MSVCR80!strtol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154
 6f3b2db0	11	open	-	-	0	1	0	0	0	0	0		native,replaced	TriggerSleepAction	KERNEL32!GetLastError,KERNEL32!TlsGetValue		EXIT	mov ecx,[esp+#];xor edx,edx;jmp #	self 25633,family 1154
 6f3b2dc0	5	open	-	-	0	1	0	0	0	0	0		native,replaced	TriggerSyncStart	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154
@@ -34230,12 +34230,12 @@
 6f3baa00	27	leaf	0	0	1	0	0	0	1	0	0		replaced	Call_Chain					self 1021845,family 33907
 6f3baa20	20	open	-	-	26	1	0	0	1	0	0		replaced	Jass_MakeString	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect				self 1021845,family 33907
 6f3baa40	85	open	-	-	34	4	0	0	1	0	0			Jass_StringChars	Storm#575		READ		
-6f3baaa0	80	open	-	-	0	2	1	0	1	0	0		native,replaced	I2S	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				replay
-6f3baaf0	69	open	-	-	0	3	0	0	1	0	0		native,replaced	R2S	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				replay
-6f3bab40	81	open	-	-	0	3	0	0	1	0	0		native,replaced	R2SW	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				replay
-6f3baba0	122	open	-	-	0	4	0	0	2	1	0		native,replaced	SubString	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue				replay
-6f3bac20	29	open	-	-	0	1	1	0	0	0	0		native,replaced	StringLength	Storm#575				replay
-6f3bac40	167	open	-	-	0	3	3	0	1	0	0		native,replaced	StringCase	Storm#510,Storm#579,Storm#575,KERNEL32!GetCurrentProcess				replay
+6f3baaa0	80	open	-	-	0	2	1	0	1	0	0		native,replaced	I2S	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 100000
+6f3baaf0	69	open	-	-	0	3	0	0	1	0	0		native,replaced	R2S	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 100000
+6f3bab40	81	open	-	-	0	3	0	0	1	0	0		native,replaced	R2SW	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 100000
+6f3baba0	122	open	-	-	0	4	0	0	2	1	0		native,replaced	SubString	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 100000
+6f3bac20	29	open	-	-	0	1	1	0	0	0	0		native,replaced	StringLength	Storm#575				self 100000,shadow
+6f3bac40	167	open	-	-	0	3	3	0	1	0	0		native,replaced	StringCase	Storm#510,Storm#579,Storm#575,KERNEL32!GetCurrentProcess				self 100000
 6f3bacf0	123	open	-	-	0	4	0	0	1	0	0		native,replaced	GetLocalizedString	Storm#575,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 25633,family 1154
 6f3bad70	39	open	-	-	1	3	0	0	1	0	0		replaced	Call_Chain	Storm#503,Storm#504,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907
 6f3bada0	31	open	-	-	0	2	0	0	1	0	0		native,replaced	SetMapName	Storm#575,indirect				self 25633,family 1154

@@ -27,8 +27,6 @@ const JASS_VM: u32 = 0x6FAB_65F4;
 const MAKE_STRING: u32 = 0x6F3B_AA20;
 /// stdcall (an object): its characters, a TRIGSTR_ one looked up.
 const LOCALIZED: u32 = 0x6F3B_AA40;
-/// SubString's empty string (an object).
-const EMPTY_OBJECT: u32 = 0x6FA8_5E38;
 
 // Software floats.
 
@@ -334,16 +332,15 @@ fn r2sw_n(c: &mut Call) -> u64 {
 }
 
 /// SubString(s, start, end): the bounds as 16-bit numbers; past the end
-/// empty; the end no further than the length; from start up to the end
+/// "" (made, as every result); the end no further than the length; from start up to the end
 /// (or the string's end first). A negative start reads before the string,
 /// as the original does.
 fn sub_string_n(c: &mut Call) -> u64 {
     let (obj, start, end) = (c.arg(0), c.arg(1) as u16 as i16, c.arg(2) as u16 as i16);
     let p = chars(obj);
-    let empty = |c: &mut Call| {
-        let e = chars(EMPTY_OBJECT);
-        if e == 0 { 0 } else { make(c.cpu, &cstr_bytes(e)) as u64 }
-    };
+    // The original makes its result of a string object's characters
+    // (String_Sub, String_Chars, Jass_MakeString): none is "", never 0.
+    let empty = |c: &mut Call| make(c.cpu, b"") as u64;
     if p == 0 {
         return empty(c);
     }
@@ -599,6 +596,189 @@ pub fn check_storm(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
+// The natives' checks. They run as Game.dll loads, before the JASS
+// machine is made: Jass_MakeString and the TRIGSTR_ lookup are stand-ins
+// for both (their first bytes a jump to one, put back after), the one
+// noting the characters made and giving a number of its own. A string
+// argument is an object of ours ([obj+8] a body, its +0x1c the
+// characters, filler before and after them: SubString reads before a
+// negative start); a body or characters of 0 too.
+
+thread_local! {
+    /// The strings the stand-in made, in order.
+    static MADE: std::cell::RefCell<Vec<Vec<u8>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The check's page: the object, its body, a real, our call's frame,
+/// then the characters (a long string fits).
+struct Page(u32);
+
+impl Page {
+    const OBJ: u32 = 0;
+    const BODY: u32 = 0x40;
+    const REAL: u32 = 0x100;
+    const FRAME: u32 = 0x200;
+    const CHARS: u32 = 0x1040;
+    const SIZE: u32 = 0x4000;
+
+    /// `s` as the string argument (`how` 0: a body of 0, 1: characters
+    /// of 0, else the characters).
+    fn string(&self, s: &[u8], how: u32) -> u32 {
+        let p = self.0;
+        unsafe {
+            mem::write(p + 0x1000, &[b'#'; 0x40]);
+            mem::write(p + Self::CHARS, s);
+            mem::write(p + Self::CHARS + s.len() as u32, &[0]);
+            mem::write(p + Self::CHARS + s.len() as u32 + 1, &[b'#'; 0x20]);
+            mem::write_u32(p + Self::OBJ + 8, if how == 0 { 0 } else { p + Self::BODY });
+            mem::write_u32(p + Self::BODY + 0x1c, if how == 1 { 0 } else { p + Self::CHARS });
+        }
+        p + Self::OBJ
+    }
+
+    fn real(&self, x: u32) -> u32 {
+        unsafe { mem::write_u32(self.0 + Self::REAL, x) };
+        self.0 + Self::REAL
+    }
+}
+
+/// A native's check: `input` sets an input up (its arguments), the
+/// original and `ours` (cdecl, its frame in the page) on it; EAX and the
+/// strings made compared.
+fn check_native(cpu: &mut dyn Cpu, at: u32, ours: fn(&mut Call) -> u64, n: usize, input: fn(&mut Floats, usize, &Page) -> Vec<u32>) -> Result<usize, String> {
+    sf::with_sine_scale(|| {
+        let made = cpu
+            .thunk(
+                0,
+                std::sync::Arc::new(|c: &mut Call| {
+                    let s = if c.ecx == 0 { Vec::new() } else { cstr_bytes(c.ecx) };
+                    MADE.with(|m| {
+                        let mut m = m.borrow_mut();
+                        m.push(s);
+                        0x5EE0_0000 + m.len() as u64
+                    })
+                }),
+            )
+            .map_err(|e| e.to_string())?;
+        let local = cpu.thunk(4, std::sync::Arc::new(|c: &mut Call| chars(c.arg(0)) as u64)).map_err(|e| e.to_string())?;
+        let page = Page(mem::map(0, Page::SIZE, false).map_err(|e| e.to_string())?);
+        let jump = |from: u32, to: u32| {
+            let mut j = [0xE9, 0, 0, 0, 0];
+            j[1..].copy_from_slice(&to.wrapping_sub(from + 5).to_le_bytes());
+            let mut kept = [0u8; 5];
+            unsafe {
+                kept.copy_from_slice(mem::slice(from, 5));
+                mem::write(from, &j);
+            }
+            kept
+        };
+        let kept = [(MAKE_STRING, jump(MAKE_STRING, made)), (LOCALIZED, jump(LOCALIZED, local))];
+        let mut fl = Floats(0x5717_0000_0000_0001 ^ at as u64);
+        let mut r = Ok(n);
+        for i in 0..n {
+            let args = input(&mut fl, i, &page);
+            let t = hook::call_regs(cpu, at, hook::Regs32::default(), &args);
+            let theirs = MADE.with(|m| std::mem::take(&mut *m.borrow_mut()));
+            let frame = page.0 + Page::FRAME;
+            unsafe {
+                mem::write_u32(frame, 0);
+                for (k, a) in args.iter().enumerate() {
+                    mem::write_u32(frame + 4 + 4 * k as u32, *a);
+                }
+            }
+            let mut call = Call { esp: frame, eax: 0, ecx: 0, edx: 0, ebx: 0, esi: 0, edi: 0, ebp: 0, cpu: &mut *cpu };
+            let o = ours(&mut call) as u32;
+            let mine = MADE.with(|m| std::mem::take(&mut *m.borrow_mut()));
+            if t != o || theirs != mine {
+                let text = |v: &[Vec<u8>]| v.iter().map(|s| format!("{:?}", String::from_utf8_lossy(s))).collect::<Vec<_>>().join(", ");
+                let s = cstr_bytes(page.0 + Page::CHARS);
+                r = Err(format!("input {i} {args:x?} ({:?}): the original {t:#x} made [{}], ours {o:#x} made [{}]", String::from_utf8_lossy(&s), text(&theirs), text(&mine)));
+                break;
+            }
+        }
+        for (at, k) in kept {
+            unsafe { mem::write(at, &k) };
+        }
+        mem::unmap(page.0);
+        r
+    })
+}
+
+/// A string argument: `text`'s, sometimes long (past StringCase's 1023),
+/// sometimes a number written, a body or characters of 0.
+fn string_arg(fl: &mut Floats, i: usize, page: &Page) -> u32 {
+    let mut s = text(fl, i);
+    if i % 50 == 7 {
+        s = s.repeat(1 + (fl.bits() % 200) as usize);
+        s.truncate(0x1800);
+    } else if i % 5 == 4 {
+        s = match fl.bits() % 3 {
+            0 => format!("{}", fl.bits() as i32),
+            1 => format!("{}", f32::from_bits(real(fl, i))),
+            _ => format!("{:x}", fl.bits()),
+        }
+        .into_bytes();
+    }
+    // `text` makes no 0 of its own but its last pick: none in the middle.
+    s.retain(|&b| b != 0);
+    let how = if i % 29 == 0 { 0 } else if i % 31 == 0 { 1 } else { 2 };
+    page.string(&s, how)
+}
+
+fn check_s2i(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, S2I_N.at, s2i_n, 100_000, |fl, i, p| vec![string_arg(fl, i, p)])
+}
+fn check_s2r(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, S2R_N.at, s2r_n, 100_000, |fl, i, p| vec![string_arg(fl, i, p)])
+}
+fn check_string_length(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, STRING_LENGTH_N.at, string_length_n, 100_000, |fl, i, p| vec![string_arg(fl, i, p)])
+}
+fn check_string_case(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, STRING_CASE_N.at, string_case_n, 100_000, |fl, i, p| {
+        let s = string_arg(fl, i, p);
+        vec![s, if i % 3 == 2 { fl.bits() } else { fl.bits() & 1 }]
+    })
+}
+fn check_sub_string(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, SUB_STRING_N.at, sub_string_n, 100_000, |fl, i, p| {
+        let s = string_arg(fl, i, p);
+        // Bounds about the length, a few before the string, 16 bits' wraps.
+        let bound = |fl: &mut Floats| match fl.bits() % 4 {
+            0 => fl.bits() % 30,
+            1 => (fl.bits() % 40).wrapping_sub(8),
+            2 => (fl.bits() % 30) | 0x1_0000 << (fl.bits() % 16),
+            _ => fl.bits() % 0x1900,
+        };
+        let start = bound(fl);
+        let start = if (start as u16 as i16) < -0x40 { start & 0xF } else { start };
+        vec![s, start, bound(fl)]
+    })
+}
+fn check_i2s(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, I2S_N.at, i2s_n, 100_000, |fl, i, _| {
+        vec![match i % 3 {
+            0 => fl.bits() % 1000,
+            1 => 1 << (fl.bits() % 32),
+            _ => fl.bits(),
+        }]
+    })
+}
+fn check_r2s(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, R2S_N.at, r2s_n, 100_000, |fl, i, p| vec![p.real(real(fl, i))])
+}
+fn check_r2sw(c: &mut dyn Cpu) -> Result<usize, String> {
+    check_native(c, R2SW_N.at, r2sw_n, 100_000, |fl, i, p| {
+        let x = p.real(real(fl, i));
+        let (w, pr) = match i % 3 {
+            0 => (0, 3),
+            1 => ((fl.bits() % 30) as i32 - 5, (fl.bits() % 14) as i32 - 2),
+            _ => (fl.bits() as i32 >> 20, fl.bits() as i32 >> 24),
+        };
+        vec![x, w.clamp(-40, 200) as u32, pr as u32]
+    })
+}
+
 macro_rules! replacement {
     ($konst:ident, $name:literal, $at:literal, $starts:expr, $pop:literal, $handler:ident, $check:expr) => {
         pub const $konst: Replacement = Replacement { name: $name, at: $at, starts: $starts, pop: $pop, handler: $handler, check: $check, eax: false };
@@ -612,9 +792,9 @@ replacement!(ROUND, "SoftFloat_Round", 0x6F6E_F330, &[0x51, 0x56, 0x8B, 0xF1, 0x
 replacement!(FORMAT, "SoftFloat_Format", 0x6F6F_0360, &[0x8B, 0x01, 0x83, 0xEC, 0x0C, 0x53, 0x8B, 0xDA], 8, format_h, Some(check_format));
 replacement!(PARSE, "SoftFloat_Parse", 0x6F6F_0520, &[0x83, 0xEC, 0x20, 0x56, 0x8B, 0xF2, 0x8A, 0x06, 0x3C, 0x2D], 0, parse_h, Some(check_parse));
 
-// The natives: checked by a map (tests/maps/strings), the original's
-// output against ours.
-replacement!(S2I_N, "S2I", 0x6F3B_2D10, &[0x8B, 0x4C, 0x24, 0x04, 0xE8, 0x17, 0x19, 0x11, 0x00], 0, s2i_n, None);
+// The natives: checked against the original ([`check_native`]) and by a
+// map (tests/maps/strings).
+replacement!(S2I_N, "S2I", 0x6F3B_2D10, &[0x8B, 0x4C, 0x24, 0x04, 0xE8, 0x17, 0x19, 0x11, 0x00], 0, s2i_n, Some(check_s2i));
 /// Storm.dll's SStrHashHT (#590, stdcall: the characters): the hash every
 /// table of names in Game.dll keys by (files, fields ...). Emulated, its
 /// byte loop was a second or more of a big map's loading.
@@ -645,13 +825,13 @@ pub fn storm_hash(s: &[u8]) -> u32 {
 }
 replacement!(STORM_HASH, "SStrHashHT", 0x1503_48A0, &[0x81, 0xEC, 0x04, 0x04, 0x00, 0x00, 0xA1, 0xF8], 4, storm_hash_h, Some(check_storm));
 replacement!(STRING_HASH_N, "StringHash", 0x6F3B_2D30, &[0x8B, 0x4C, 0x24, 0x04, 0xE8, 0xF7, 0x18, 0x11, 0x00], 0, string_hash_n, Some(check_storm));
-replacement!(S2R_N, "S2R", 0x6F3B_2D50, &[0x51, 0x8B, 0x4C, 0x24, 0x08, 0xE8, 0xD6, 0x18, 0x11, 0x00], 0, s2r_n, None);
-replacement!(I2S_N, "I2S", 0x6F3B_AAA0, &[0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, i2s_n, None);
-replacement!(R2S_N, "R2S", 0x6F3B_AAF0, &[0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, r2s_n, None);
-replacement!(R2SW_N, "R2SW", 0x6F3B_AB40, &[0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, r2sw_n, None);
-replacement!(SUB_STRING_N, "SubString", 0x6F3B_ABA0, &[0x6A, 0xFF, 0x68, 0x68, 0x50, 0x82, 0x6F], 0, sub_string_n, None);
-replacement!(STRING_LENGTH_N, "StringLength", 0x6F3B_AC20, &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xE8, 0x16, 0xFE, 0xFF, 0xFF], 0, string_length_n, None);
-replacement!(STRING_CASE_N, "StringCase", 0x6F3B_AC40, &[0x81, 0xEC, 0x04, 0x04, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, string_case_n, None);
+replacement!(S2R_N, "S2R", 0x6F3B_2D50, &[0x51, 0x8B, 0x4C, 0x24, 0x08, 0xE8, 0xD6, 0x18, 0x11, 0x00], 0, s2r_n, Some(check_s2r));
+replacement!(I2S_N, "I2S", 0x6F3B_AAA0, &[0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, i2s_n, Some(check_i2s));
+replacement!(R2S_N, "R2S", 0x6F3B_AAF0, &[0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, r2s_n, Some(check_r2s));
+replacement!(R2SW_N, "R2SW", 0x6F3B_AB40, &[0x81, 0xEC, 0x04, 0x01, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, r2sw_n, Some(check_r2sw));
+replacement!(SUB_STRING_N, "SubString", 0x6F3B_ABA0, &[0x6A, 0xFF, 0x68, 0x68, 0x50, 0x82, 0x6F], 0, sub_string_n, Some(check_sub_string));
+replacement!(STRING_LENGTH_N, "StringLength", 0x6F3B_AC20, &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xE8, 0x16, 0xFE, 0xFF, 0xFF], 0, string_length_n, Some(check_string_length));
+replacement!(STRING_CASE_N, "StringCase", 0x6F3B_AC40, &[0x81, 0xEC, 0x04, 0x04, 0x00, 0x00, 0xA1, 0x40, 0xE1, 0xAA, 0x6F], 0, string_case_n, Some(check_string_case));
 
 /// Whether the JASS machine is there (the natives' strings are made in it).
 pub fn vm_ready() -> bool {

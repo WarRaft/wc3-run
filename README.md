@@ -911,14 +911,14 @@ name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
   `shadow` pure (`WC3RUN_SHADOW=1` runs it beside the original on every
   call), `loading` on by default (shadowed over whole loadings),
   `contract` its contract not kept (a self-test leaves it out), `replay`
-  none of these (only replays and the maps' tests: the string natives
-  `S2I` … `StringCase`), `matched` byte for byte (`matching/`). The
+  none of these (only replays and the maps' tests; none left since the
+  string natives got theirs), `matched` byte for byte (`matching/`). The
   self-test's numbers come from its log: `WC3RUN_SELFTEST_LOG=<log>` (of
   `WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1`, below); without one, `self`.
 - `files.tsv`: by source file, how much of each kind; `natives.tsv`: the
   JASS natives so; `twins.tsv`: the twins' groups; `summary.txt` (the
-  `check` words counted; the self-tests, a family's once: 262 of
-  Game.dll's, 30,995,708 inputs, none differing on 2026-12-17).
+  `check` words counted; the self-tests, a family's once: 270 of
+  Game.dll's, 31,795,708 inputs, none differing on 2026-12-17).
 
 Kinds, of a function and all it calls:
 
