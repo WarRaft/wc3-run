@@ -2112,15 +2112,16 @@ impl<'a> Translator<'a> {
                 self.b.ins().store(MemFlagsData::trusted(), v, a, off);
             }
         }
+        // TOP and the empty bits written even when they're the stretch's
+        // start's: a flush before (an arithmetic's slow way) may have put
+        // others there.
         let f = self.fpu.as_ref().unwrap();
         let (top, empty, d, plan, kind) = (f.top, f.empty, f.d, f.plan, f.kind);
-        if d & 7 != 0 {
-            let t = self.b.ins().iadd_imm_s(top, d as i64);
-            let t = self.b.ins().band_imm_s(t, 7);
-            let off = self.fpu_at(fpu::OFF_TOP);
-            let st_ = self.b.ins().get_pinned_reg(self.ptr);
-            self.b.ins().store(MemFlagsData::trusted(), t, st_, off);
-        }
+        let t = self.b.ins().iadd_imm_s(top, d as i64);
+        let t = self.b.ins().band_imm_s(t, 7);
+        let off = self.fpu_at(fpu::OFF_TOP);
+        let st_ = self.b.ins().get_pinned_reg(self.ptr);
+        self.b.ins().store(MemFlagsData::trusted(), t, st_, off);
         let (mut set, mut clear) = (0u8, 0u8);
         for (q, k) in kind.iter().enumerate() {
             match k {
@@ -2129,16 +2130,14 @@ impl<'a> Translator<'a> {
                 _ => {}
             }
         }
-        if set | clear != 0 {
-            let c = self.rot8(clear, top);
-            let c = self.b.ins().bnot(c);
-            let e = self.b.ins().band(empty, c);
-            let st = self.rot8(set, top);
-            let e = self.b.ins().bor(e, st);
-            let off = self.fpu_at(fpu::OFF_EMPTY);
-            let st_ = self.b.ins().get_pinned_reg(self.ptr);
-            self.b.ins().istore8(MemFlagsData::trusted(), e, st_, off);
-        }
+        let c = self.rot8(clear, top);
+        let c = self.b.ins().bnot(c);
+        let e = self.b.ins().band(empty, c);
+        let st = self.rot8(set, top);
+        let e = self.b.ins().bor(e, st);
+        let off = self.fpu_at(fpu::OFF_EMPTY);
+        let st_ = self.b.ins().get_pinned_reg(self.ptr);
+        self.b.ins().istore8(MemFlagsData::trusted(), e, st_, off);
     }
 
     /// An x87 arithmetic's result put in relative register `q`, or (not
