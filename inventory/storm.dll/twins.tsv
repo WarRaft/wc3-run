@@ -1,0 +1,48 @@
+# first	count	size	kind	callers	names
+1501ea40	3	89	pure-tree	1	
+15028ef0	2	60	pure-tree	3	
+15037a40	3	29	pure-tree	0	SUniConvert912,SUniConvert913,SUniConvert914
+150379e0	3	26	pure-tree	0	SUniConvertUTF16To909,SUniConvertUTF16To910,SUniConvertUTF16To911
+15015800	4	12	leaf	0	SErrSuppressErrors,Storm460,SFileEnableSeekOptimization,SFileSetAsyncBudget
+1503fb57	2	23	pure-tree	0	Unwind@1503fb57,Unwind@1503fb6e
+15017c50	2	17	leaf	3	SFileEnableDirectAccess,SMsgSetDefaultWindow
+1503fb00	3	11	pure-tree	0	Unwind@1503fb00,Unwind@1503fd80,Unwind@1503fdc0
+1502f010	2	8	leaf	2	
+1501ed00	2	461	open	2	
+15011ca0	7	103	open	10	
+1501e3c0	2	318	open	2	
+1501e950	2	238	open	4	
+1501eb90	3	147	open	4	
+1500a3f0	5	78	open	6	
+15022190	2	194	open	2	
+15022040	2	184	open	9	
+1501e590	3	117	open	9	
+15022680	2	163	open	2	
+1501ef70	2	155	open	4	
+1501eed0	2	147	open	2	
+15022100	2	138	open	2	
+15034950	2	125	open	0	SStrStr,SStrStrI
+15003070	2	120	open	5	
+150034c0	2	105	open	3	
+15036360	2	88	open	0	STransCreateI
+1501ec30	3	56	open	0	
+1501ec70	4	40	open	0	
+15032530	2	80	open	0	SRgn523,SRgn528i
+15003530	2	79	open	3	
+1501eca0	2	78	open	2	
+15021ff0	2	78	open	12	
+15026490	2	69	open	1	SMsgPopRegisterState,SMsgPushRegisterState
+15033c60	2	63	open	7	SStrCmp,SStrCmpI
+15004a70	4	24	open	0	SBigAdd,SBigAnd,SBigOr,SBigXor
+15006650	3	27	open	0	SBigMul,SBigRand,SBigInvMod
+1503fa10	8	8	open	0	Unwind@1503fa10,Unwind@1503fa40,Unwind@1503fa70,Unwind@1503faa0
+15031a20	2	31	open	0	
+15032d00	2	31	open	0	SRgn531i,SRgn533i
+15004bc0	2	24	open	2	SBigFromBinary,SBigSub
+1503fc28	2	24	open	0	Unwind@1503fc28,Unwind@1503fc88
+1503fc40	2	24	open	0	Unwind@1503fc40,Unwind@1503fca0
+15004c40	2	19	open	0	SBigFromUnsigned,SBigNot
+1503fb0b	3	11	open	0	Unwind@1503fb0b,Unwind@1503fd8b,Unwind@1503fdcb
+15034930	2	15	open	0	SStrUpper,SStrLower
+15021dd0	3	8	open	12	Storm149,Storm161,Storm169
+15021ea0	2	10	open	4	Storm188,Storm175

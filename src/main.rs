@@ -22,7 +22,7 @@ fn main() {
         Some("fdf") if args.len() >= 3 => fdf(Path::new(&args[1]), &args[2], &args[3..]),
         Some("contract") if args.len() == 2 => contract(Path::new(&args[1]), false),
         Some("contract") if args.len() == 3 && args[2] == "all" => contract(Path::new(&args[1]), true),
-        Some("inventory") if args.len() == 2 || args.len() == 3 => inventory(Path::new(&args[1]), args.get(2).map(Path::new)),
+        Some("inventory") if args.len() == 3 || args.len() == 4 => inventory(Path::new(&args[1]), Path::new(&args[2]), args.get(3).map(Path::new)),
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
         Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "inventory" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" && exe != "fdf" => run(Path::new(exe), &args[1..]),
@@ -36,8 +36,8 @@ fn main() {
        wc3-run contract <game.dll>   (what each replaced function promises beyond its arguments: hidden entries, exits, registers its callers read)
        wc3-run ini <the game's folder> <file.txt> [<section>:<key>...]   (the file read by Game.dll's own parser of .txt tables: each key's values as the game gets them)
        wc3-run fdf <the game's folder> <file.toc> [<frame>...]   (the .toc and its .fdf files read by Game.dll's own loader: what it says, and each frame named whether it has it)
-       wc3-run inventory <functions.tsv> [<folder>]   (Game.dll's functions marked: Ghidra's listing by tools/ghidra/inventory.sh, WC3RUN_GAME_DLL the DLL; default ./inventory/game.dll)
-       wc3-run symbols <game.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
+       wc3-run inventory <game.dll or storm.dll> <functions.tsv> [<folder>]   (the DLL's functions marked: Ghidra's listing by tools/ghidra/inventory.sh; default ./inventory/<dll>)
+       wc3-run symbols <game.dll or storm.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
             std::process::exit(2);
         }
@@ -506,15 +506,17 @@ fn replay_info(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// symbols/<file>-<version>.toml and the natives read from the binary,
+/// symbols/<dll>-1.26a.toml (game.dll, storm.dll) and Game.dll's natives
+/// read from the binary,
 /// written as .json, .idc (IDA) and .ghidra.txt; the coverage shown.
 fn symbols(dll: &Path, out: Option<&Path>) -> Result<(), String> {
     let out = out.map(Path::to_path_buf).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("symbols"));
     let bytes = std::fs::read(dll).map_err(|e| format!("{}: {e}", dll.display()))?;
-    let manual = out.join("game.dll-1.26a.toml");
+    let file = dll.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let manual = out.join(format!("{file}-1.26a.toml"));
     let text = std::fs::read_to_string(&manual).map_err(|e| format!("{}: {e}", manual.display()))?;
     let s = wc3_run::symbols::gather(&text, &bytes, &wc3_run::game::replaced())?;
-    let w = |ext: &str, data: String| std::fs::write(out.join(format!("game.dll-1.26a.{ext}")), data).map_err(|e| e.to_string());
+    let w = |ext: &str, data: String| std::fs::write(out.join(format!("{file}-1.26a.{ext}")), data).map_err(|e| e.to_string());
     w("json", serde_json::to_string_pretty(&s).map_err(|e| e.to_string())?)?;
     w("idc", wc3_run::symbols::idc(&s))?;
     w("ghidra.txt", wc3_run::symbols::ghidra(&s))?;
@@ -525,13 +527,19 @@ fn symbols(dll: &Path, out: Option<&Path>) -> Result<(), String> {
 /// Game.dll's functions marked by what writing them again whole takes
 /// (`inventory.rs`): `functions.tsv`, `files.tsv`, `natives.tsv` and the
 /// summary, from Ghidra's listing, the symbols and the matched functions.
-fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
+fn inventory(dll: &Path, listing: &Path, out: Option<&Path>) -> Result<(), String> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let out = out.map(Path::to_path_buf).unwrap_or_else(|| root.join("inventory/game.dll"));
+    let file = dll.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let game = file == "game.dll";
+    let out = out.map(Path::to_path_buf).unwrap_or_else(|| root.join("inventory").join(&file));
+    // The DLL itself: its code (the twins, the contracts), its range.
+    let bytes = std::fs::read(dll).map_err(|e| format!("{}: {e}", dll.display()))?;
+    let pe = wc3_run::pe::parse(&bytes)?;
+    let image = pe.image_base..pe.image_base + pe.image_size;
     let text = std::fs::read_to_string(listing).map_err(|e| format!("{}: {e}", listing.display()))?;
     let functions = wc3_run::inventory::parse(&text)?;
     let mut known: std::collections::HashMap<u32, wc3_run::inventory::Known> = std::collections::HashMap::new();
-    let json = std::fs::read_to_string(root.join("symbols/game.dll-1.26a.json")).map_err(|e| e.to_string())?;
+    let json = std::fs::read_to_string(root.join(format!("symbols/{file}-1.26a.json"))).map_err(|e| format!("symbols/{file}-1.26a.json (wc3-run symbols writes it): {e}"))?;
     let v: serde_json::Value = serde_json::from_str(&json).map_err(|e| e.to_string())?;
     for f in v["function"].as_array().into_iter().flatten() {
         let Some(at) = f["at"].as_str().and_then(|a| u64::from_str_radix(a.trim_start_matches("0x").trim_start_matches("0X"), 16).ok()).or(f["at"].as_u64()) else { continue };
@@ -544,8 +552,8 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
             k.status.push("replaced");
         }
     }
-    // What's replaced in this build (a family's every site), Game.dll's.
-    for (at, name) in wc3_run::game::replaced().into_iter().filter(|(at, _)| (0x6F00_0000..0x7000_0000).contains(at)) {
+    // What's replaced in this build (a family's every site), this DLL's.
+    for (at, name) in wc3_run::game::replaced().into_iter().filter(|(at, _)| image.contains(at)) {
         let k = known.entry(at).or_default();
         if k.name.is_empty() {
             k.name = name.to_string();
@@ -557,17 +565,13 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
     // Byte-matched (matching/results.tsv, `matching/match.py`'s): matched
     // at 100%, being matched below; its similarity the `similar` column.
     let mut similar = std::collections::HashMap::new();
-    let results = std::fs::read_to_string(root.join("matching/results.tsv")).map_err(|e| format!("matching/results.tsv (matching/match.py writes it): {e}"))?;
+    let results = if game { std::fs::read_to_string(root.join("matching/results.tsv")).map_err(|e| format!("matching/results.tsv (matching/match.py writes it): {e}"))? } else { String::new() };
     for l in results.lines().filter(|l| !l.starts_with('#')) {
         let c: Vec<&str> = l.split('\t').collect();
         let (Some(at), Some(pct)) = (c.get(1).and_then(|a| u32::from_str_radix(a, 16).ok()), c.get(4).and_then(|p| p.parse::<f64>().ok())) else { continue };
         known.entry(at).or_default().status.push(if pct >= 100.0 { "matched" } else { "matching" });
         similar.insert(at, pct);
     }
-    // The DLL itself (WC3RUN_GAME_DLL): the twins need its code.
-    let dll = std::env::var_os("WC3RUN_GAME_DLL").map(std::path::PathBuf::from).ok_or("WC3RUN_GAME_DLL: the game's game.dll (for the twins)")?;
-    let bytes = std::fs::read(&dll).map_err(|e| format!("{}: {e}", dll.display()))?;
-    let pe = wc3_run::pe::parse(&bytes)?;
     let code = wc3_run::contract::decode(&bytes, &pe)?;
     let twins = wc3_run::inventory::twins(&functions, &code, (pe.image_base, pe.image_base + pe.image_size));
     // The contract of each (as if replaced): what stands against it.
@@ -592,7 +596,7 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
         Some(p) => Some(wc3_run::inventory::selftest_log(&String::from_utf8_lossy(&std::fs::read(&p).map_err(|e| format!("{}: {e}", std::path::Path::new(&p).display()))?))),
         None => None,
     };
-    let checks: Vec<wc3_run::game::Checked> = wc3_run::game::checks().into_iter().filter(|c| (0x6F00_0000..0x7000_0000).contains(&c.at)).collect();
+    let checks: Vec<wc3_run::game::Checked> = wc3_run::game::checks().into_iter().filter(|c| image.contains(&c.at)).collect();
     let mine: Vec<(u32, &'static str)> = checks.iter().map(|c| (c.at, c.name)).collect();
     let broken: std::collections::HashSet<u32> = wc3_run::contract::check(&code, &mine).into_iter().filter(|r| r.problems > 0).map(|r| r.at).collect();
     let by_at: std::collections::HashMap<u32, &wc3_run::game::Checked> = checks.iter().map(|c| (c.at, c)).collect();
@@ -603,7 +607,17 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
             check.insert(at, wc3_run::inventory::check(by_at.get(&at).copied(), log.as_ref(), broken.contains(&at), matched));
         }
     }
-    let mut m = wc3_run::inventory::mark(functions, &known, twins);
+    // Storm's exports by their names in `blocks` (symbols/storm.dll-1.26a.json).
+    let mut storm = std::collections::HashMap::new();
+    if let Ok(t) = std::fs::read_to_string(root.join("symbols/storm.dll-1.26a.json")) {
+        let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| e.to_string())?;
+        for f in v["function"].as_array().into_iter().flatten() {
+            if let (Some(o), Some(n)) = (f["ordinal"].as_u64(), f["name"].as_str()) {
+                storm.insert(o as u32, n.to_string());
+            }
+        }
+    }
+    let mut m = wc3_run::inventory::mark(functions, &known, twins, &storm);
     m.contract = contract;
     m.check = check;
     m.similar = similar;
@@ -617,7 +631,9 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
     let w = |name: &str, data: String| std::fs::write(out.join(name), data).map_err(|e| e.to_string());
     w("functions.tsv", m.tsv())?;
     w("files.tsv", m.files())?;
-    w("natives.tsv", m.natives())?;
+    if game {
+        w("natives.tsv", m.natives())?;
+    }
     w("twins.tsv", m.twin_groups())?;
     let summary = m.summary();
     w("summary.txt", summary.clone())?;

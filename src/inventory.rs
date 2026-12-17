@@ -59,9 +59,15 @@ pub const RUNTIME: &[(&str, &str)] = &[
 ];
 
 /// An import's name as `blocks` shows it: the runtime's by name, Storm's
-/// others by ordinal.
-fn import_name(i: &str) -> String {
-    RUNTIME.iter().find(|(k, _)| *k == i).map(|(_, n)| n.to_string()).unwrap_or_else(|| i.replace("STORM.DLL!Ordinal_", "Storm#").replace(".DLL!", "!"))
+/// others by their names (`storm`: ordinal to name), `Storm#n` without.
+fn import_name(i: &str, storm: &HashMap<u32, String>) -> String {
+    if let Some((_, n)) = RUNTIME.iter().find(|(k, _)| *k == i) {
+        return n.to_string();
+    }
+    match i.strip_prefix("STORM.DLL!Ordinal_").and_then(|o| o.parse::<u32>().ok()) {
+        Some(o) => storm.get(&o).cloned().unwrap_or_else(|| format!("Storm#{o}")),
+        None => i.replace(".DLL!", "!"),
+    }
 }
 #[derive(Clone, Debug, Default)]
 pub struct Function {
@@ -333,7 +339,7 @@ pub fn twins(functions: &[Function], code: &crate::contract::Code, image: (u32, 
     functions.iter().zip(&keys).map(|(f, k)| k.and_then(|k| groups.get(&k).copied()).unwrap_or((f.at, 1))).collect()
 }
 
-pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u32, u32)>) -> Marked {
+pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u32, u32)>, storm: &HashMap<u32, String>) -> Marked {
     let index: HashMap<u32, usize> = functions.iter().enumerate().map(|(i, f)| (f.at, i)).collect();
     let n = functions.len();
     // A callee not a function Ghidra knows (a jump into a middle): open.
@@ -350,7 +356,7 @@ pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u
             if c.iter().any(Option::is_none) {
                 b.push("jump".into());
             }
-            b.extend(f.imports.iter().filter(|i| !runtime(i)).map(|i| import_name(i)));
+            b.extend(f.imports.iter().filter(|i| !runtime(i)).map(|i| import_name(i, storm)));
             b
         })
         .collect();

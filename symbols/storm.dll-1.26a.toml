@@ -1,0 +1,2921 @@
+# Storm.dll 1.26a (as the game's folder has it): its exports by ordinal
+# (it exports none by name). `wc3-run symbols <storm.dll>` writes .json,
+# .idc and .ghidra.txt next to this file.
+#
+# source: where the name is from. checked: the code or a test settles it
+# (a string, the signature, the instructions; a replacement's self-test);
+# lists: the community's lists (BWAPI's storm.h, devilution's storm.def)
+# say it and nothing here says otherwise; devilution: only devilution's
+# guess (a commented line there); ours: named here from the code (the
+# lists' name wrong or none); export: no name anywhere. imported: Game.dll
+# imports it. Two ordinals at one address are one function (#569 #571).
+
+[module]
+file = "storm.dll"
+version = "1.26a"
+base = 0x15000000
+
+[[function]]
+at = 0x1502EA60
+ordinal = 101
+name = "SNetCreateGame"
+source = "lists"
+
+[[function]]
+at = 0x1502E470
+ordinal = 102
+name = "SNetDestroy"
+source = "lists"
+
+[[function]]
+at = 0x150278B0
+ordinal = 103
+name = "SNetEnumDevices"
+source = "devilution"
+
+[[function]]
+at = 0x15027A00
+ordinal = 104
+name = "SNetEnumGames"
+source = "devilution"
+
+[[function]]
+at = 0x15029540
+ordinal = 105
+name = "SNetEnumProviders"
+source = "devilution"
+
+[[function]]
+at = 0x1502A750
+ordinal = 106
+name = "SNetDropPlayer"
+source = "lists"
+
+[[function]]
+at = 0x15027C20
+ordinal = 107
+name = "SNetGetGameInfo"
+source = "lists"
+
+[[function]]
+at = 0x15028780
+ordinal = 108
+name = "SNetGetNetworkLatency"
+source = "devilution"
+
+[[function]]
+at = 0x15028880
+ordinal = 109
+name = "SNetGetNumPlayers"
+source = "lists"
+
+[[function]]
+at = 0x1502CB50
+ordinal = 110
+name = "SNetGetOwnerTurnsWaiting"
+source = "lists"
+
+[[function]]
+at = 0x15027DA0
+ordinal = 111
+name = "SNetGetPerformanceData"
+source = "devilution"
+
+[[function]]
+at = 0x15028990
+ordinal = 112
+name = "SNetGetPlayerCaps"
+source = "lists"
+
+[[function]]
+at = 0x15028A60
+ordinal = 113
+name = "SNetGetPlayerName"
+source = "lists"
+
+[[function]]
+at = 0x15027E90
+ordinal = 114
+name = "SNetGetProviderCaps"
+source = "lists"
+
+[[function]]
+at = 0x1502A890
+ordinal = 115
+name = "SNetGetTurnsInTransit"
+source = "lists"
+
+[[function]]
+at = 0x15027F20
+ordinal = 116
+name = "SNetInitializeDevice"
+source = "lists"
+
+[[function]]
+at = 0x1502D7F0
+ordinal = 117
+name = "SNetInitializeProvider"
+source = "lists"
+
+[[function]]
+at = 0x1502E510
+ordinal = 118
+name = "SNetJoinGame"
+source = "lists"
+
+[[function]]
+at = 0x1502DA10
+ordinal = 119
+name = "SNetLeaveGame"
+source = "lists"
+
+[[function]]
+at = 0x15027FF0
+ordinal = 120
+name = "SNetPerformUpgrade"
+source = "lists"
+
+[[function]]
+at = 0x1502CE80
+ordinal = 121
+name = "SNetReceiveMessage"
+source = "lists"
+
+[[function]]
+at = 0x1502D0E0
+ordinal = 122
+name = "SNetReceiveTurns"
+source = "lists"
+
+[[function]]
+at = 0x150273E0
+ordinal = 123
+name = "SNetRegisterEventHandler"
+source = "lists"
+
+[[function]]
+at = 0x15028B20
+ordinal = 124
+name = "SNetResetLatencyMeasurements"
+source = "devilution"
+
+[[function]]
+at = 0x15028560
+ordinal = 125
+name = "SNetSelectGame"
+source = "lists"
+
+[[function]]
+at = 0x1502E930
+ordinal = 126
+name = "SNetSelectProvider"
+source = "devilution"
+
+[[function]]
+at = 0x1502AA60
+ordinal = 127
+name = "SNetSendMessage"
+source = "lists"
+
+[[function]]
+at = 0x1502ACC0
+ordinal = 128
+name = "SNetSendTurn"
+source = "lists"
+
+[[function]]
+at = 0x15027440
+ordinal = 129
+name = "SNetSetBasePlayer"
+source = "lists"
+
+[[function]]
+at = 0x1502ADD0
+ordinal = 130
+name = "SNetSetGameMode"
+source = "lists"
+
+[[function]]
+at = 0x15027470
+ordinal = 131
+name = "SNetUnregisterEventHandler"
+source = "lists"
+
+[[function]]
+at = 0x150227E0
+ordinal = 132
+name = "Storm132"
+source = "export"
+
+[[function]]
+at = 0x15027AE0
+ordinal = 133
+name = "SNetEnumGamesEx"
+source = "lists"
+
+[[function]]
+at = 0x1502AB90
+ordinal = 134
+name = "SNetSendServerChatCommand"
+source = "lists"
+
+[[function]]
+at = 0x1502A930
+ordinal = 135
+name = "SNetSendDatagram"
+source = "devilution"
+
+[[function]]
+at = 0x1502CC50
+ordinal = 136
+name = "SNetReceiveDatagram"
+source = "devilution"
+
+[[function]]
+at = 0x1502CAB0
+ordinal = 137
+name = "SNetDisconnectAll"
+source = "lists"
+
+[[function]]
+at = 0x1502E160
+ordinal = 138
+name = "SNetCreateLadderGame"
+source = "lists"
+
+[[function]]
+at = 0x15028B70
+ordinal = 139
+name = "SNetReportGameResult"
+source = "lists"
+
+[[function]]
+at = 0x15027810
+ordinal = 140
+name = "SNetCheckDataFile"
+source = "devilution"
+
+[[function]]
+at = 0x15022930
+ordinal = 141
+name = "SNetSendLeagueCommand"
+source = "lists"
+
+[[function]]
+at = 0x15021F40
+ordinal = 142
+name = "SNetSendReplayPath"
+source = "lists"
+
+[[function]]
+at = 0x15021DC0
+ordinal = 143
+name = "SNetGetLeagueName"
+source = "lists"
+
+[[function]]
+at = 0x15021FC0
+ordinal = 144
+name = "SNetGetPlayerNames"
+source = "lists"
+
+[[function]]
+at = 0x15021E00
+ordinal = 145
+name = "SNetLeagueLogout"
+source = "lists"
+
+[[function]]
+at = 0x15022830
+ordinal = 146
+name = "SNetGetLeaguePlayerName"
+source = "lists"
+
+[[function]]
+at = 0x150229C0
+ordinal = 147
+name = "Storm147"
+source = "export"
+
+[[function]]
+at = 0x150228D0
+ordinal = 148
+name = "Storm148"
+source = "export"
+
+[[function]]
+at = 0x15021DD0
+ordinal = 149
+name = "Storm149"
+source = "export"
+
+[[function]]
+at = 0x15015A30
+ordinal = 150
+name = "Ordinal150"
+source = "devilution"
+
+[[function]]
+at = 0x15018960
+ordinal = 151
+name = "Ordinal151"
+source = "devilution"
+imported = true
+about = "(archive, release): the archive's word at +600 one more (release 0) or one less, under SFile's lock."
+
+[[function]]
+at = 0x15021FA0
+ordinal = 152
+name = "Storm152"
+source = "export"
+
+[[function]]
+at = 0x1501E050
+ordinal = 153
+name = "Storm153"
+source = "export"
+
+[[function]]
+at = 0x15021EC0
+ordinal = 154
+name = "Storm154"
+source = "export"
+
+[[function]]
+at = 0x1501E0D0
+ordinal = 155
+name = "Storm155"
+source = "export"
+
+[[function]]
+at = 0x1501E300
+ordinal = 156
+name = "Storm156"
+source = "export"
+
+[[function]]
+at = 0x1501D830
+ordinal = 157
+name = "Storm157"
+source = "export"
+
+[[function]]
+at = 0x15022550
+ordinal = 158
+name = "Storm158"
+source = "export"
+
+[[function]]
+at = 0x15022C80
+ordinal = 159
+name = "Storm159"
+source = "export"
+
+[[function]]
+at = 0x15022C70
+ordinal = 160
+name = "Storm160"
+source = "export"
+
+[[function]]
+at = 0x15021DE0
+ordinal = 161
+name = "Storm161"
+source = "export"
+
+[[function]]
+at = 0x1501FDC0
+ordinal = 162
+name = "Storm162"
+source = "export"
+
+[[function]]
+at = 0x1501DC60
+ordinal = 163
+name = "Storm163"
+source = "export"
+
+[[function]]
+at = 0x1501DD40
+ordinal = 164
+name = "Storm164"
+source = "export"
+
+[[function]]
+at = 0x1501DCA0
+ordinal = 165
+name = "Storm165"
+source = "export"
+
+[[function]]
+at = 0x150225B0
+ordinal = 166
+name = "Storm166"
+source = "export"
+
+[[function]]
+at = 0x15022610
+ordinal = 167
+name = "Storm167"
+source = "export"
+
+[[function]]
+at = 0x15021F90
+ordinal = 168
+name = "Storm168"
+source = "export"
+
+[[function]]
+at = 0x15021DF0
+ordinal = 169
+name = "Storm169"
+source = "export"
+
+[[function]]
+at = 0x1501FD00
+ordinal = 170
+name = "Storm170"
+source = "export"
+
+[[function]]
+at = 0x1501FE70
+ordinal = 171
+name = "Storm171"
+source = "export"
+
+[[function]]
+at = 0x1501FE30
+ordinal = 172
+name = "Storm172"
+source = "export"
+
+[[function]]
+at = 0x1501DFC0
+ordinal = 173
+name = "Storm173"
+source = "export"
+
+[[function]]
+at = 0x1501E7E0
+ordinal = 174
+name = "Storm174"
+source = "export"
+
+[[function]]
+at = 0x15021EB0
+ordinal = 175
+name = "Storm175"
+source = "export"
+
+[[function]]
+at = 0x1501DF90
+ordinal = 176
+name = "Storm176"
+source = "export"
+
+[[function]]
+at = 0x15035860
+ordinal = 177
+name = "Storm177"
+source = "export"
+
+[[function]]
+at = 0x150355E0
+ordinal = 178
+name = "Storm178"
+source = "export"
+
+[[function]]
+at = 0x150355F0
+ordinal = 179
+name = "Storm179"
+source = "export"
+
+[[function]]
+at = 0x150219A0
+ordinal = 180
+name = "Storm180"
+source = "export"
+
+[[function]]
+at = 0x150219C0
+ordinal = 181
+name = "Storm181"
+source = "export"
+
+[[function]]
+at = 0x15021940
+ordinal = 182
+name = "Storm182"
+source = "export"
+
+[[function]]
+at = 0x15021950
+ordinal = 183
+name = "Storm183"
+source = "export"
+
+[[function]]
+at = 0x15021980
+ordinal = 184
+name = "Storm184"
+source = "export"
+
+[[function]]
+at = 0x15021930
+ordinal = 185
+name = "Storm185"
+source = "export"
+
+[[function]]
+at = 0x15021970
+ordinal = 186
+name = "Storm186"
+source = "export"
+
+[[function]]
+at = 0x15035600
+ordinal = 187
+name = "Storm187"
+source = "export"
+
+[[function]]
+at = 0x15021EA0
+ordinal = 188
+name = "Storm188"
+source = "export"
+
+[[function]]
+at = 0x1501DD60
+ordinal = 189
+name = "Storm189"
+source = "export"
+
+[[function]]
+at = 0x1501DDC0
+ordinal = 190
+name = "Storm190"
+source = "export"
+
+[[function]]
+at = 0x1501DC40
+ordinal = 191
+name = "Storm191"
+source = "export"
+
+[[function]]
+at = 0x15021E10
+ordinal = 192
+name = "Storm192"
+source = "export"
+
+[[function]]
+at = 0x15021E30
+ordinal = 193
+name = "Storm193"
+source = "export"
+
+[[function]]
+at = 0x1501DFA0
+ordinal = 194
+name = "Storm194"
+source = "export"
+
+[[function]]
+at = 0x15011310
+ordinal = 201
+name = "SDlgBeginPaint"
+source = "lists"
+
+[[function]]
+at = 0x1500FDC0
+ordinal = 202
+name = "SDlgBltToWindowI"
+source = "lists"
+
+[[function]]
+at = 0x15012210
+ordinal = 203
+name = "SDlgCheckTimers"
+source = "devilution"
+
+[[function]]
+at = 0x15013200
+ordinal = 204
+name = "SDlgCreateDialogIndirectParam"
+source = "devilution"
+
+[[function]]
+at = 0x15013240
+ordinal = 205
+name = "SDlgCreateDialogParam"
+source = "devilution"
+
+[[function]]
+at = 0x1500FE30
+ordinal = 206
+name = "SDlgDefDialogProc"
+source = "lists"
+
+[[function]]
+at = 0x15013340
+ordinal = 208
+name = "SDlgDialogBoxIndirectParam"
+source = "lists"
+
+[[function]]
+at = 0x15013430
+ordinal = 209
+name = "SDlgDialogBoxParam"
+source = "lists"
+
+[[function]]
+at = 0x15010120
+ordinal = 210
+name = "SDlgDrawBitmap"
+source = "lists"
+
+[[function]]
+at = 0x1500F680
+ordinal = 211
+name = "SDlgEndDialog"
+source = "lists"
+
+[[function]]
+at = 0x1500F6C0
+ordinal = 212
+name = "SDlgEndPaint"
+source = "lists"
+
+[[function]]
+at = 0x150122A0
+ordinal = 213
+name = "SDlgKillTimer"
+source = "lists"
+
+[[function]]
+at = 0x1500FF70
+ordinal = 214
+name = "SDlgSetBaseFont"
+source = "devilution"
+
+[[function]]
+at = 0x15012570
+ordinal = 215
+name = "SDlgSetBitmapI"
+source = "lists"
+
+[[function]]
+at = 0x150125E0
+ordinal = 216
+name = "SDlgSetControlBitmaps"
+source = "lists"
+
+[[function]]
+at = 0x1500F6F0
+ordinal = 217
+name = "SDlgSetCursor"
+source = "lists"
+
+[[function]]
+at = 0x1500F800
+ordinal = 218
+name = "SDlgSetSystemCursor"
+source = "lists"
+
+[[function]]
+at = 0x15012780
+ordinal = 219
+name = "SDlgSetTimer"
+source = "lists"
+
+[[function]]
+at = 0x1500F8A0
+ordinal = 220
+name = "SDlgUpdateCursor"
+source = "devilution"
+
+[[function]]
+at = 0x1500F8E0
+ordinal = 221
+name = "SDlgBltToWindowE"
+source = "lists"
+
+[[function]]
+at = 0x150122F0
+ordinal = 222
+name = "SDlgSetBitmapE"
+source = "lists"
+
+[[function]]
+at = 0x1500F7E0
+ordinal = 223
+name = "SDlgSetLocale"
+source = "devilution"
+
+[[function]]
+at = 0x15019020
+ordinal = 251
+name = "SFileAuthenticateArchive"
+source = "checked"
+imported = true
+about = "CryptAcquireContextA and a resource of Blizzard_Storm: the archive's signature checked."
+
+[[function]]
+at = 0x1501A230
+ordinal = 252
+name = "SFileCloseArchive"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run (assets.bni beside the original)."
+
+[[function]]
+at = 0x1501A0A0
+ordinal = 253
+name = "SFileCloseFile"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1501D380
+ordinal = 254
+name = "SFileDdaBegin"
+source = "devilution"
+
+[[function]]
+at = 0x1501C3D0
+ordinal = 255
+name = "SFileDdaBeginEx"
+source = "lists"
+
+[[function]]
+at = 0x1501A630
+ordinal = 256
+name = "SFileDdaDestroy"
+source = "lists"
+
+[[function]]
+at = 0x1501B270
+ordinal = 257
+name = "SFileDdaEnd"
+source = "lists"
+
+[[function]]
+at = 0x150194E0
+ordinal = 258
+name = "SFileDdaGetPos"
+source = "lists"
+
+[[function]]
+at = 0x15019580
+ordinal = 259
+name = "SFileDdaGetVolume"
+source = "devilution"
+
+[[function]]
+at = 0x15017C20
+ordinal = 260
+name = "SFileDdaInitialize"
+source = "lists"
+
+[[function]]
+at = 0x15019640
+ordinal = 261
+name = "SFileDdaSetVolume"
+source = "lists"
+
+[[function]]
+at = 0x1501A7E0
+ordinal = 262
+name = "SFileDestroy"
+source = "lists"
+
+[[function]]
+at = 0x15017C50
+ordinal = 263
+name = "SFileEnableDirectAccess"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15018A80
+ordinal = 264
+name = "SFileGetFileArchive"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15018C20
+ordinal = 265
+name = "SFileGetFileSize"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1501D3B0
+ordinal = 266
+name = "SFileOpenArchive"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run (assets.bni beside the original); SFile.cpp."
+
+[[function]]
+at = 0x1501A130
+ordinal = 267
+name = "SFileOpenFile"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15019B60
+ordinal = 268
+name = "SFileOpenFileEx"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1501B910
+ordinal = 269
+name = "SFileReadFile"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15018C80
+ordinal = 270
+name = "SFileSetBasePath"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15018D30
+ordinal = 271
+name = "SFileSetFilePointer"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15017CD0
+ordinal = 272
+name = "SFileSetLocale"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15018A00
+ordinal = 273
+name = "SFileGetBasePath"
+source = "devilution"
+
+[[function]]
+at = 0x15017CB0
+ordinal = 274
+name = "SFileSetIoErrorMode"
+source = "lists"
+
+[[function]]
+at = 0x15018B30
+ordinal = 275
+name = "SFileGetArchiveName"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15018B30
+ordinal = 276
+name = "SFileGetFileName"
+source = "lists"
+
+[[function]]
+at = 0x150189A0
+ordinal = 277
+name = "SFileGetArchiveInfo"
+source = "devilution"
+
+[[function]]
+at = 0x15017CF0
+ordinal = 278
+name = "SFileSetPlatform"
+source = "devilution"
+
+[[function]]
+at = 0x1501CF30
+ordinal = 279
+name = "SFileLoadFile"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15017D00
+ordinal = 280
+name = "SFileUnloadFile"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1501CF90
+ordinal = 281
+name = "SFileLoadFileEx"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1501B330
+ordinal = 282
+name = "SFilePrioritizeRequest"
+source = "devilution"
+
+[[function]]
+at = 0x1501B030
+ordinal = 283
+name = "SFileCancelRequest"
+source = "devilution"
+
+[[function]]
+at = 0x15017C80
+ordinal = 284
+name = "SFileSetAsyncBudget"
+source = "devilution"
+
+[[function]]
+at = 0x15017C90
+ordinal = 285
+name = "SFileSetDataChunkSize"
+source = "devilution"
+
+[[function]]
+at = 0x15017C70
+ordinal = 286
+name = "SFileEnableSeekOptimization"
+source = "devilution"
+
+[[function]]
+at = 0x1501B940
+ordinal = 287
+name = "SFileReadFileEx"
+source = "devilution"
+
+[[function]]
+at = 0x15019810
+ordinal = 288
+name = "SFileFileExists"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x150196E0
+ordinal = 289
+name = "SFileFileExistsEx"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1501B150
+ordinal = 290
+name = "SFileReadFileEx2"
+source = "devilution"
+
+[[function]]
+at = 0x1501B370
+ordinal = 291
+name = "SFileReadFileEx"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run (storm-rs reads the blocks); self-test against the original. devilution: SFileReadFile2."
+
+[[function]]
+at = 0x1501B7E0
+ordinal = 292
+name = "SFileLoadFile2"
+source = "devilution"
+
+[[function]]
+at = 0x1501D600
+ordinal = 293
+name = "SFileOpenFileAsArchive"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15017CE0
+ordinal = 294
+name = "SFileGetLocale"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15017C00
+ordinal = 295
+name = "SFileRegisterLoadNotifyProc"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15018BE0
+ordinal = 296
+name = "SFileGetFileCompressedSize"
+source = "devilution"
+
+[[function]]
+at = 0x15018B80
+ordinal = 297
+name = "Ordinal297"
+source = "devilution"
+
+[[function]]
+at = 0x15015A30
+ordinal = 298
+name = "Ordinal298"
+source = "devilution"
+
+[[function]]
+at = 0x150187C0
+ordinal = 299
+name = "SFileAuthenticateArchiveEx"
+source = "devilution"
+
+[[function]]
+at = 0x150199E0
+ordinal = 300
+name = "SFileOpenPathAsArchive"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x150358B0
+ordinal = 301
+name = "StormDestroy"
+source = "lists"
+
+[[function]]
+at = 0x15035900
+ordinal = 302
+name = "StormGetInstance"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1502F030
+ordinal = 303
+name = "StormGetOption"
+source = "devilution"
+
+[[function]]
+at = 0x1502F1B0
+ordinal = 304
+name = "StormSetOption"
+source = "devilution"
+
+[[function]]
+at = 0x15007440
+ordinal = 312
+name = "SBltGetSCode"
+source = "devilution"
+
+[[function]]
+at = 0x150077E0
+ordinal = 313
+name = "SBltROP3"
+source = "lists"
+
+[[function]]
+at = 0x15007950
+ordinal = 314
+name = "SBltROP3Clipped"
+source = "lists"
+
+[[function]]
+at = 0x15007B10
+ordinal = 315
+name = "SBltROP3Tiled"
+source = "lists"
+
+[[function]]
+at = 0x150096D0
+ordinal = 321
+name = "SBmpDecodeImage"
+source = "lists"
+
+[[function]]
+at = 0x150097E0
+ordinal = 323
+name = "SBmpLoadImage"
+source = "lists"
+
+[[function]]
+at = 0x15009DC0
+ordinal = 324
+name = "SBmpSaveImage"
+source = "lists"
+
+[[function]]
+at = 0x15009B20
+ordinal = 325
+name = "SBmpAllocLoadImage"
+source = "lists"
+
+[[function]]
+at = 0x15009950
+ordinal = 326
+name = "SBmpSaveImageEx"
+source = "devilution"
+
+[[function]]
+at = 0x1500C910
+ordinal = 331
+name = "SCodeCompile"
+source = "lists"
+
+[[function]]
+at = 0x1500B7B0
+ordinal = 332
+name = "SCodeDelete"
+source = "lists"
+
+[[function]]
+at = 0x1500B1A0
+ordinal = 334
+name = "SCodeExecute"
+source = "lists"
+
+[[function]]
+at = 0x1500CDB0
+ordinal = 335
+name = "SCodeGetPseudocode"
+source = "devilution"
+
+[[function]]
+at = 0x15014630
+ordinal = 341
+name = "SDrawAutoInitialize"
+source = "lists"
+
+[[function]]
+at = 0x15014130
+ordinal = 342
+name = "SDrawCaptureScreen"
+source = "lists"
+
+[[function]]
+at = 0x15014340
+ordinal = 343
+name = "SDrawClearSurface"
+source = "lists"
+
+[[function]]
+at = 0x15013590
+ordinal = 344
+name = "SDrawDestroy"
+source = "lists"
+
+[[function]]
+at = 0x15013690
+ordinal = 345
+name = "SDrawFlipPage"
+source = "devilution"
+
+[[function]]
+at = 0x15013720
+ordinal = 346
+name = "SDrawGetFrameWindow"
+source = "lists"
+
+[[function]]
+at = 0x15013740
+ordinal = 347
+name = "SDrawGetObjects"
+source = "lists"
+
+[[function]]
+at = 0x150137C0
+ordinal = 348
+name = "SDrawGetScreenSize"
+source = "lists"
+
+[[function]]
+at = 0x15013890
+ordinal = 349
+name = "SDrawGetServiceLevel"
+source = "devilution"
+
+[[function]]
+at = 0x150138E0
+ordinal = 350
+name = "SDrawLockSurface"
+source = "lists"
+
+[[function]]
+at = 0x15014410
+ordinal = 351
+name = "SDrawManualInitialize"
+source = "lists"
+
+[[function]]
+at = 0x150144A0
+ordinal = 352
+name = "SDrawMessageBox"
+source = "lists"
+
+[[function]]
+at = 0x15013AB0
+ordinal = 353
+name = "SDrawPostClose"
+source = "lists"
+
+[[function]]
+at = 0x15013AD0
+ordinal = 354
+name = "SDrawRealizePalette"
+source = "lists"
+
+[[function]]
+at = 0x15013B80
+ordinal = 355
+name = "SDrawSelectGdiSurface"
+source = "devilution"
+
+[[function]]
+at = 0x15013C10
+ordinal = 356
+name = "SDrawUnlockSurface"
+source = "lists"
+
+[[function]]
+at = 0x15013D20
+ordinal = 357
+name = "SDrawUpdatePalette"
+source = "lists"
+
+[[function]]
+at = 0x15013DF0
+ordinal = 358
+name = "SDrawUpdateScreen"
+source = "devilution"
+
+[[function]]
+at = 0x15013FC0
+ordinal = 359
+name = "SDrawWaitForVerticalBlank"
+source = "devilution"
+
+[[function]]
+at = 0x150172F0
+ordinal = 372
+name = "SEvtDispatch"
+source = "lists"
+
+[[function]]
+at = 0x15016D90
+ordinal = 373
+name = "SEvtRegisterHandler"
+source = "devilution"
+
+[[function]]
+at = 0x15017090
+ordinal = 374
+name = "SEvtUnregisterHandler"
+source = "devilution"
+
+[[function]]
+at = 0x15017130
+ordinal = 375
+name = "SEvtUnregisterType"
+source = "devilution"
+
+[[function]]
+at = 0x150171E0
+ordinal = 376
+name = "SEvtPopState"
+source = "devilution"
+
+[[function]]
+at = 0x15016D20
+ordinal = 377
+name = "SEvtPushState"
+source = "devilution"
+
+[[function]]
+at = 0x15017250
+ordinal = 378
+name = "SEvtBreakHandlerChain"
+source = "devilution"
+
+[[function]]
+at = 0x1501FFB0
+ordinal = 381
+name = "SGdiBitBlt"
+source = "devilution"
+
+[[function]]
+at = 0x150209E0
+ordinal = 382
+name = "SGdiCreateFont"
+source = "devilution"
+
+[[function]]
+at = 0x15021180
+ordinal = 383
+name = "SGdiDeleteObject"
+source = "lists"
+
+[[function]]
+at = 0x15020340
+ordinal = 385
+name = "SGdiExtTextOut"
+source = "lists"
+
+[[function]]
+at = 0x15020B00
+ordinal = 386
+name = "SGdiImportFont"
+source = "lists"
+
+[[function]]
+at = 0x15020FE0
+ordinal = 387
+name = "SGdiLoadFont"
+source = "devilution"
+
+[[function]]
+at = 0x15020190
+ordinal = 388
+name = "SGdiRectangle"
+source = "devilution"
+
+[[function]]
+at = 0x15020230
+ordinal = 389
+name = "SGdiSelectObject"
+source = "lists"
+
+[[function]]
+at = 0x15020860
+ordinal = 390
+name = "SGdiSetPitch"
+source = "lists"
+
+[[function]]
+at = 0x150208B0
+ordinal = 391
+name = "SGdiTextOut"
+source = "lists"
+
+[[function]]
+at = 0x15020270
+ordinal = 392
+name = "SGdi392"
+source = "devilution"
+
+[[function]]
+at = 0x150200F0
+ordinal = 393
+name = "Ordinal393"
+source = "lists"
+
+[[function]]
+at = 0x15035970
+ordinal = 399
+name = "SMem399"
+source = "devilution"
+
+[[function]]
+at = 0x15025F30
+ordinal = 401
+name = "SMemAlloc"
+source = "checked"
+imported = true
+about = "Its string SMemAlloc()."
+
+[[function]]
+at = 0x15024880
+ordinal = 403
+name = "SMemFree"
+source = "checked"
+imported = true
+about = "Its string SMemFree()."
+
+[[function]]
+at = 0x15024AD0
+ordinal = 404
+name = "SMemGetSize"
+source = "devilution"
+
+[[function]]
+at = 0x15026230
+ordinal = 405
+name = "SMemReAlloc"
+source = "checked"
+imported = true
+about = "Its string SMemReAlloc()."
+
+[[function]]
+at = 0x150249E0
+ordinal = 406
+name = "Storm406"
+source = "devilution"
+imported = true
+about = "Three out pointers each given the same word of SMem's (0x1505535c)."
+
+[[function]]
+at = 0x15026790
+ordinal = 412
+name = "SMsgDispatchMessage"
+source = "devilution"
+
+[[function]]
+at = 0x15026380
+ordinal = 413
+name = "SMsgDoMessageLoop"
+source = "devilution"
+
+[[function]]
+at = 0x150268D0
+ordinal = 414
+name = "SMsgRegisterCommand"
+source = "devilution"
+
+[[function]]
+at = 0x15026910
+ordinal = 415
+name = "SMsgRegisterKeyDown"
+source = "devilution"
+
+[[function]]
+at = 0x15026930
+ordinal = 416
+name = "SMsgRegisterKeyUp"
+source = "devilution"
+
+[[function]]
+at = 0x15026950
+ordinal = 417
+name = "SMsgRegisterMessage"
+source = "devilution"
+
+[[function]]
+at = 0x15026490
+ordinal = 418
+name = "SMsgPopRegisterState"
+source = "devilution"
+
+[[function]]
+at = 0x150264E0
+ordinal = 419
+name = "SMsgPushRegisterState"
+source = "devilution"
+
+[[function]]
+at = 0x150268F0
+ordinal = 420
+name = "SMsg420"
+source = "devilution"
+
+[[function]]
+at = 0x1502F970
+ordinal = 421
+name = "SRegLoadData"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502F9D0
+ordinal = 422
+name = "SRegLoadString"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502FA80
+ordinal = 423
+name = "SRegLoadValue"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502FB50
+ordinal = 424
+name = "SRegSaveData"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502FBB0
+ordinal = 425
+name = "SRegSaveString"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502FC10
+ordinal = 426
+name = "SRegSaveValue"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502F3C0
+ordinal = 427
+name = "SRegGetBaseKey"
+source = "devilution"
+
+[[function]]
+at = 0x1502F900
+ordinal = 428
+name = "SRegDeleteValue"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x1502FC50
+ordinal = 429
+name = "SReg429"
+source = "devilution"
+
+[[function]]
+at = 0x1502FDB0
+ordinal = 430
+name = "SReg430"
+source = "devilution"
+
+[[function]]
+at = 0x15035E30
+ordinal = 431
+name = "STransBlt"
+source = "lists"
+
+[[function]]
+at = 0x15035E60
+ordinal = 432
+name = "STransBltUsingMask"
+source = "lists"
+
+[[function]]
+at = 0x15036360
+ordinal = 433
+name = "STransCreateI"
+source = "lists"
+
+[[function]]
+at = 0x15036FB0
+ordinal = 434
+name = "STransDelete"
+source = "lists"
+
+[[function]]
+at = 0x15036490
+ordinal = 436
+name = "STransDuplicate"
+source = "lists"
+
+[[function]]
+at = 0x150365E0
+ordinal = 437
+name = "STransIntersectDirtyArray"
+source = "lists"
+
+[[function]]
+at = 0x15036500
+ordinal = 438
+name = "STransInvertMask"
+source = "lists"
+
+[[function]]
+at = 0x15036EF0
+ordinal = 439
+name = "STransLoadI"
+source = "devilution"
+
+[[function]]
+at = 0x15035F30
+ordinal = 440
+name = "STransSetDirtyArrayInfo"
+source = "lists"
+
+[[function]]
+at = 0x15036040
+ordinal = 441
+name = "STransUpdateDirtyArray"
+source = "devilution"
+
+[[function]]
+at = 0x15035EA0
+ordinal = 442
+name = "STransPointInMask"
+source = "lists"
+
+[[function]]
+at = 0x15036900
+ordinal = 443
+name = "STransCombineMasks"
+source = "lists"
+
+[[function]]
+at = 0x15036430
+ordinal = 444
+name = "STransCreateI"
+source = "devilution"
+
+[[function]]
+at = 0x150362F0
+ordinal = 445
+name = "STransCreateE"
+source = "lists"
+
+[[function]]
+at = 0x150363C0
+ordinal = 446
+name = "STrans446"
+source = "devilution"
+
+[[function]]
+at = 0x15036E10
+ordinal = 447
+name = "STransLoadE"
+source = "devilution"
+
+[[function]]
+at = 0x15015810
+ordinal = 460
+name = "Storm460"
+source = "devilution"
+imported = true
+about = "Sets a word of SErr's (0x1504c198)."
+
+[[function]]
+at = 0x15015E40
+ordinal = 461
+name = "SErrDisplayError"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15015AF0
+ordinal = 462
+name = "SErrGetErrorStr"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15015610
+ordinal = 463
+name = "SErrGetLastError"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x150156A0
+ordinal = 464
+name = "SErrRegisterMessageSource"
+source = "devilution"
+
+[[function]]
+at = 0x15015720
+ordinal = 465
+name = "SErrSetLastError"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15016700
+ordinal = 466
+name = "SErrReportNamedResourceLeak"
+source = "devilution"
+
+[[function]]
+at = 0x15016AF0
+ordinal = 467
+name = "SErrReportResourceLeak"
+source = "devilution"
+
+[[function]]
+at = 0x15015800
+ordinal = 468
+name = "SErrSuppressErrors"
+source = "lists"
+
+[[function]]
+at = 0x15015C00
+ordinal = 469
+name = "SErrRegisterHandler"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15016800
+ordinal = 470
+name = "SErrUnregisterHandler"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15015820
+ordinal = 471
+name = "Storm471"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1500ABF0
+ordinal = 472
+name = "SCmdGetBool"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1500A960
+ordinal = 473
+name = "SCmdGetNum"
+source = "devilution"
+
+[[function]]
+at = 0x1500A9A0
+ordinal = 474
+name = "SCmdGetString"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1500AC10
+ordinal = 475
+name = "SCmdProcess"
+source = "devilution"
+
+[[function]]
+at = 0x1500AAD0
+ordinal = 476
+name = "SCmdRegisterArgList"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1500A200
+ordinal = 477
+name = "SCmdRegisterArgument"
+source = "devilution"
+
+[[function]]
+at = 0x1500A8A0
+ordinal = 478
+name = "SCmdStringExists"
+source = "devilution"
+
+[[function]]
+at = 0x1500AD30
+ordinal = 479
+name = "SCmdProcessCommandLine"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x1500AA30
+ordinal = 480
+name = "Ordinal480"
+source = "devilution"
+
+[[function]]
+at = 0x15024360
+ordinal = 481
+name = "SMemFindNextBlock"
+source = "devilution"
+
+[[function]]
+at = 0x150245E0
+ordinal = 482
+name = "SMemFindNextHeap"
+source = "checked"
+imported = true
+about = "Its string SMemFindNextHeap()."
+
+[[function]]
+at = 0x15024A10
+ordinal = 483
+name = "SMemGetHeapByCaller"
+source = "devilution"
+
+[[function]]
+at = 0x15024A60
+ordinal = 484
+name = "SMemGetHeapByPtr"
+source = "devilution"
+
+[[function]]
+at = 0x15026020
+ordinal = 485
+name = "SMemHeapAlloc"
+source = "devilution"
+
+[[function]]
+at = 0x15024C10
+ordinal = 486
+name = "SMemHeapCreate"
+source = "devilution"
+
+[[function]]
+at = 0x15025960
+ordinal = 487
+name = "SMemHeapDestroy"
+source = "devilution"
+
+[[function]]
+at = 0x15024DA0
+ordinal = 488
+name = "SMemHeapFree"
+source = "devilution"
+
+[[function]]
+at = 0x15026110
+ordinal = 489
+name = "SMemHeapRealloc"
+source = "devilution"
+
+[[function]]
+at = 0x15024EF0
+ordinal = 490
+name = "SMemHeapSize"
+source = "devilution"
+
+[[function]]
+at = 0x15024530
+ordinal = 491
+name = "SMemCopy"
+source = "lists"
+
+[[function]]
+at = 0x150250D0
+ordinal = 496
+name = "SMem496"
+source = "devilution"
+imported = true
+about = "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names."
+
+[[function]]
+at = 0x15025680
+ordinal = 497
+name = "SMemDumpState"
+source = "devilution"
+
+[[function]]
+at = 0x15015A30
+ordinal = 498
+name = "Ordinal498"
+source = "devilution"
+
+[[function]]
+at = 0x15033CE0
+ordinal = 501
+name = "SStrCopy"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run; self-test."
+
+[[function]]
+at = 0x15034440
+ordinal = 502
+name = "SStrHash"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15033F20
+ordinal = 503
+name = "SStrPack"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15034290
+ordinal = 504
+name = "SStrTokenize"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15033E50
+ordinal = 506
+name = "SStrLen"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run; self-test."
+
+[[function]]
+at = 0x15034F00
+ordinal = 507
+name = "SStrDup"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15033C60
+ordinal = 508
+name = "SStrCmp"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run; self-test."
+
+[[function]]
+at = 0x15033CA0
+ordinal = 509
+name = "SStrCmpI"
+source = "checked"
+imported = true
+about = "Replaced in wc3-run; self-test."
+
+[[function]]
+at = 0x15034930
+ordinal = 510
+name = "SStrUpper"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15026370
+ordinal = 511
+name = "SMsgBreakHandlerChain"
+source = "devilution"
+
+[[function]]
+at = 0x15026970
+ordinal = 512
+name = "SMsgUnregisterCommand"
+source = "devilution"
+
+[[function]]
+at = 0x15026A10
+ordinal = 513
+name = "SMsgUnregisterKeyDown"
+source = "devilution"
+
+[[function]]
+at = 0x15026A60
+ordinal = 514
+name = "SMsgUnregisterKeyUp"
+source = "devilution"
+
+[[function]]
+at = 0x15026AB0
+ordinal = 515
+name = "SMsgUnregisterMessage"
+source = "devilution"
+
+[[function]]
+at = 0x15026B70
+ordinal = 516
+name = "SMsgGetDispatcher"
+source = "devilution"
+
+[[function]]
+at = 0x15026530
+ordinal = 517
+name = "SMsgSetDefaultWindow"
+source = "devilution"
+
+[[function]]
+at = 0x15026410
+ordinal = 518
+name = "SMsgGetDefaultWindow"
+source = "devilution"
+
+[[function]]
+at = 0x150269C0
+ordinal = 519
+name = "SMsg519"
+source = "devilution"
+
+[[function]]
+at = 0x15032390
+ordinal = 521
+name = "SRgn521"
+source = "devilution"
+
+[[function]]
+at = 0x15032530
+ordinal = 523
+name = "SRgn523"
+source = "lists"
+
+[[function]]
+at = 0x15033490
+ordinal = 524
+name = "SRgnCreateRegion"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15033240
+ordinal = 525
+name = "SRgnDeleteRegion"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15033520
+ordinal = 527
+name = "SRgn527"
+source = "devilution"
+
+[[function]]
+at = 0x15032AC0
+ordinal = 528
+name = "SRgn528i"
+source = "devilution"
+
+[[function]]
+at = 0x15032BD0
+ordinal = 529
+name = "SRgn529i"
+source = "lists"
+
+[[function]]
+at = 0x15032960
+ordinal = 530
+name = "SRgn530i"
+source = "devilution"
+
+[[function]]
+at = 0x15032D00
+ordinal = 531
+name = "SRgn531i"
+source = "devilution"
+
+[[function]]
+at = 0x15032E10
+ordinal = 532
+name = "SRgn532i"
+source = "devilution"
+
+[[function]]
+at = 0x15032FD0
+ordinal = 533
+name = "SRgn533i"
+source = "devilution"
+
+[[function]]
+at = 0x15032410
+ordinal = 534
+name = "SRgn534"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x150329C0
+ordinal = 535
+name = "SRgn535f"
+source = "devilution"
+
+[[function]]
+at = 0x15032B10
+ordinal = 536
+name = "SRgn536f"
+source = "devilution"
+
+[[function]]
+at = 0x15032580
+ordinal = 537
+name = "SRgn537f"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15032C40
+ordinal = 538
+name = "SRgn538f"
+source = "devilution"
+
+[[function]]
+at = 0x15032D20
+ordinal = 539
+name = "SRgn539f"
+source = "devilution"
+
+[[function]]
+at = 0x15032E60
+ordinal = 540
+name = "SRgn540f"
+source = "devilution"
+
+[[function]]
+at = 0x150232C0
+ordinal = 541
+name = "SLogClose"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15023310
+ordinal = 542
+name = "SLogCreate"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15023A20
+ordinal = 543
+name = "SLog543"
+source = "devilution"
+imported = true
+about = "(log, value): the log's word +0x120 set."
+
+[[function]]
+at = 0x15023410
+ordinal = 544
+name = "SLogDump"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x150236F0
+ordinal = 545
+name = "SLogFlush"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15023740
+ordinal = 546
+name = "SLogFlushAll"
+source = "devilution"
+
+[[function]]
+at = 0x15023850
+ordinal = 547
+name = "SLogPend"
+source = "devilution"
+
+[[function]]
+at = 0x15023B80
+ordinal = 548
+name = "SLogWrite"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15023930
+ordinal = 549
+name = "SLog549"
+source = "devilution"
+
+[[function]]
+at = 0x150239D0
+ordinal = 550
+name = "SLogCriticalLog"
+source = "devilution"
+
+[[function]]
+at = 0x1500DB10
+ordinal = 551
+name = "SCompCompress"
+source = "checked"
+imported = true
+about = "SComp.cpp."
+
+[[function]]
+at = 0x1500E090
+ordinal = 552
+name = "SCompDecompress"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15023A60
+ordinal = 553
+name = "SLogVWrite"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15015A20
+ordinal = 554
+name = "Ordinal554"
+source = "devilution"
+
+[[function]]
+at = 0x15015A20
+ordinal = 555
+name = "Ordinal555"
+source = "devilution"
+
+[[function]]
+at = 0x15015A20
+ordinal = 556
+name = "Ordinal556"
+source = "devilution"
+
+[[function]]
+at = 0x15015A10
+ordinal = 557
+name = "Ordinal557"
+source = "devilution"
+
+[[function]]
+at = 0x15015A20
+ordinal = 558
+name = "Ordinal558"
+source = "devilution"
+
+[[function]]
+at = 0x15015A30
+ordinal = 559
+name = "Ordinal559"
+source = "devilution"
+
+[[function]]
+at = 0x15015A30
+ordinal = 560
+name = "Ordinal560"
+source = "devilution"
+
+[[function]]
+at = 0x15016A00
+ordinal = 561
+name = "SErrCheckDebugSymbolLibrary"
+source = "devilution"
+
+[[function]]
+at = 0x15016670
+ordinal = 562
+name = "SErrDisplayErrorFmt"
+source = "lists"
+
+[[function]]
+at = 0x15015620
+ordinal = 563
+name = "SErrIsDisplayingError"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15015630
+ordinal = 564
+name = "SErrPrepareAppFatal"
+source = "devilution"
+
+[[function]]
+at = 0x15015740
+ordinal = 565
+name = "SErrSetLogTitleString"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15015530
+ordinal = 566
+name = "SErrDisplayAppFatal"
+source = "devilution"
+
+[[function]]
+at = 0x15016AE0
+ordinal = 567
+name = "SErrCatchUnhandledExceptions"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x150157A0
+ordinal = 568
+name = "Storm568"
+source = "devilution"
+imported = true
+about = "Sets a word of SErr's (0x1504c00c) under its lock."
+
+[[function]]
+at = 0x15033C00
+ordinal = 569
+name = "SStrChr"
+source = "checked"
+imported = true
+about = "The same function as #571 (two ordinals, one address): fastcall (string, char)."
+
+[[function]]
+at = 0x15033C30
+ordinal = 570
+name = "SStrChrR"
+source = "checked"
+imported = true
+about = "The same function as #572: fastcall (string, char), the last."
+
+[[function]]
+at = 0x15033C00
+ordinal = 571
+name = "SStrChr"
+source = "checked"
+imported = true
+about = "fastcall (string, char): the first; #569 the same."
+
+[[function]]
+at = 0x15033C30
+ordinal = 572
+name = "SStrChrR"
+source = "checked"
+imported = true
+about = "fastcall (string, char): the last; #570 the same."
+
+[[function]]
+at = 0x15035000
+ordinal = 573
+name = "SStrToDouble"
+source = "devilution"
+
+[[function]]
+at = 0x15035220
+ordinal = 574
+name = "SStrToFloat"
+source = "checked"
+imported = true
+about = "A string read as a float (x87 result)."
+
+[[function]]
+at = 0x150341D0
+ordinal = 575
+name = "SStrToInt"
+source = "checked"
+imported = true
+about = "A string read as an int."
+
+[[function]]
+at = 0x15034240
+ordinal = 576
+name = "SStrToUnsigned"
+source = "checked"
+imported = true
+about = "A string read as an unsigned int."
+
+[[function]]
+at = 0x15035460
+ordinal = 577
+name = "SStrToInt64"
+source = "checked"
+imported = true
+about = "A string read as a 64-bit int."
+
+[[function]]
+at = 0x15034150
+ordinal = 578
+name = "SStrPrintf"
+source = "checked"
+imported = true
+about = "(dst, max, format, ...): the variable arguments' address passed on (lea eax, [esp+18h]); replaced in wc3-run, self-test. BWAPI and devilution: SStrVPrintf (swapped with #581)."
+
+[[function]]
+at = 0x15034940
+ordinal = 579
+name = "SStrLower"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15034520
+ordinal = 580
+name = "SStrHash64"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15034190
+ordinal = 581
+name = "SStrVPrintf"
+source = "checked"
+imported = true
+about = "(dst, max, format, va_list): the va_list passed on (mov eax, [esp+14h]). devilution: SStrPrintf (swapped with #578)."
+
+[[function]]
+at = 0x15026550
+ordinal = 582
+name = "SDrawSetClientRect"
+source = "devilution"
+
+[[function]]
+at = 0x15026420
+ordinal = 583
+name = "SDrawGetClientRect"
+source = "devilution"
+
+[[function]]
+at = 0x1502F940
+ordinal = 584
+name = "SRegDeleteKey"
+source = "ours"
+imported = true
+about = "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1). devilution: SStrStrI, wrong."
+
+[[function]]
+at = 0x15023980
+ordinal = 585
+name = "SLogSetDirectory"
+source = "ours"
+imported = true
+about = "The logs' folder set (a backslash put at its end; 0x104 characters). devilution: SStrStrI, wrong."
+
+[[function]]
+at = 0x150237D0
+ordinal = 586
+name = "SLogGetDirectory"
+source = "ours"
+imported = true
+about = "(buffer, size): the logs' folder copied out. devilution: SStrStr, wrong."
+
+[[function]]
+at = 0x15023840
+ordinal = 587
+name = "SLog587"
+source = "ours"
+imported = true
+about = "Returns a word of the logs' (0x15055170). devilution: SStrStr, wrong."
+
+[[function]]
+at = 0x15034950
+ordinal = 588
+name = "SStrStr"
+source = "checked"
+about = "The same function as #596: fastcall (string, sub), strncmp at each place."
+
+[[function]]
+at = 0x150349D0
+ordinal = 589
+name = "SStrStrI"
+source = "checked"
+imported = true
+about = "The same function as #597: fastcall (string, sub), _strnicmp at each place."
+
+[[function]]
+at = 0x150348A0
+ordinal = 590
+name = "SStrHashHT"
+source = "checked"
+imported = true
+about = "The first 1023 characters upper-cased, / as \\, hashed (Bob Jenkins' lookup2): replaced in wc3-run, self-test."
+
+[[function]]
+at = 0x15034E00
+ordinal = 591
+name = "Storm591"
+source = "export"
+
+[[function]]
+at = 0x15034D80
+ordinal = 592
+name = "Storm592"
+source = "export"
+
+[[function]]
+at = 0x15002040
+ordinal = 593
+name = "Storm593"
+source = "export"
+
+[[function]]
+at = 0x150021C0
+ordinal = 594
+name = "Storm594"
+source = "export"
+
+[[function]]
+at = 0x15001070
+ordinal = 595
+name = "SCrc32"
+source = "ours"
+imported = true
+about = "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts."
+
+[[function]]
+at = 0x15034950
+ordinal = 596
+name = "SStrStr"
+source = "checked"
+imported = true
+about = "fastcall (string, sub): the first place, strncmp at each; #588 the same."
+
+[[function]]
+at = 0x150349D0
+ordinal = 597
+name = "SStrStrI"
+source = "checked"
+imported = true
+about = "fastcall (string, sub): the first place, _strnicmp at each; #589 the same."
+
+[[function]]
+at = 0x15033EF0
+ordinal = 598
+name = "Storm598"
+source = "export"
+
+[[function]]
+at = 0x15004A70
+ordinal = 601
+name = "SBigAdd"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15004A90
+ordinal = 602
+name = "SBigAnd"
+source = "devilution"
+
+[[function]]
+at = 0x15003440
+ordinal = 603
+name = "SBigCompare"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15005680
+ordinal = 604
+name = "SBigCopy"
+source = "devilution"
+
+[[function]]
+at = 0x15004B10
+ordinal = 605
+name = "SBigDec"
+source = "devilution"
+
+[[function]]
+at = 0x15006620
+ordinal = 606
+name = "SBigDel"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x150056B0
+ordinal = 607
+name = "SBigDiv"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x150072C0
+ordinal = 608
+name = "SBigFindPrime"
+source = "devilution"
+
+[[function]]
+at = 0x15004BC0
+ordinal = 609
+name = "SBigFromBinary"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15004BE0
+ordinal = 610
+name = "SBigFromStr"
+source = "devilution"
+
+[[function]]
+at = 0x15004BF0
+ordinal = 611
+name = "SBigFromStream"
+source = "devilution"
+
+[[function]]
+at = 0x15004C40
+ordinal = 612
+name = "SBigFromUnsigned"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x150056F0
+ordinal = 613
+name = "SBigGcd"
+source = "devilution"
+
+[[function]]
+at = 0x15004C60
+ordinal = 614
+name = "SBigInc"
+source = "devilution"
+
+[[function]]
+at = 0x15006B70
+ordinal = 615
+name = "SBigInvMod"
+source = "devilution"
+
+[[function]]
+at = 0x15003450
+ordinal = 616
+name = "SBigIsEven"
+source = "devilution"
+
+[[function]]
+at = 0x15004C80
+ordinal = 617
+name = "SBigIsOdd"
+source = "devilution"
+
+[[function]]
+at = 0x15004CC0
+ordinal = 618
+name = "SBigIsOne"
+source = "devilution"
+
+[[function]]
+at = 0x15007100
+ordinal = 619
+name = "SBigIsPrime"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15004D00
+ordinal = 620
+name = "SBigIsZero"
+source = "devilution"
+
+[[function]]
+at = 0x15005710
+ordinal = 621
+name = "SBigMod"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15006650
+ordinal = 622
+name = "SBigMul"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15006670
+ordinal = 623
+name = "SBigMulMod"
+source = "devilution"
+
+[[function]]
+at = 0x15005750
+ordinal = 624
+name = "SBigNew"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15004DB0
+ordinal = 625
+name = "SBigNot"
+source = "devilution"
+
+[[function]]
+at = 0x15004DD0
+ordinal = 626
+name = "SBigOr"
+source = "devilution"
+
+[[function]]
+at = 0x150066C0
+ordinal = 627
+name = "SBigPow"
+source = "devilution"
+
+[[function]]
+at = 0x15006B90
+ordinal = 628
+name = "SBigPowMod"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x150066E0
+ordinal = 629
+name = "SBigRand"
+source = "devilution"
+
+[[function]]
+at = 0x15004DF0
+ordinal = 630
+name = "SBigSet2Exp"
+source = "devilution"
+
+[[function]]
+at = 0x15004E10
+ordinal = 631
+name = "SBigSetOne"
+source = "devilution"
+
+[[function]]
+at = 0x15004E20
+ordinal = 632
+name = "SBigSetZero"
+source = "devilution"
+
+[[function]]
+at = 0x15004E70
+ordinal = 633
+name = "SBigShl"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15004E90
+ordinal = 634
+name = "SBigShr"
+source = "devilution"
+
+[[function]]
+at = 0x15006700
+ordinal = 635
+name = "SBigSquare"
+source = "devilution"
+
+[[function]]
+at = 0x15004EB0
+ordinal = 636
+name = "SBigSub"
+source = "devilution"
+imported = true
+
+[[function]]
+at = 0x15005790
+ordinal = 637
+name = "SBigToBinaryArray"
+source = "devilution"
+
+[[function]]
+at = 0x150057F0
+ordinal = 638
+name = "SBigToBinaryBuffer"
+source = "lists"
+imported = true
+
+[[function]]
+at = 0x15005840
+ordinal = 639
+name = "SBigToBinaryPtr"
+source = "devilution"
+
+[[function]]
+at = 0x15005880
+ordinal = 640
+name = "SBigToStrArray"
+source = "devilution"
+
+[[function]]
+at = 0x150058E0
+ordinal = 641
+name = "SBigToStrBuffer"
+source = "devilution"
+
+[[function]]
+at = 0x15005920
+ordinal = 642
+name = "SBigToStrPtr"
+source = "devilution"
+
+[[function]]
+at = 0x15005950
+ordinal = 643
+name = "SBigToStreamArray"
+source = "devilution"
+
+[[function]]
+at = 0x150059C0
+ordinal = 644
+name = "SBigToStreamBuffer"
+source = "devilution"
+
+[[function]]
+at = 0x15005A20
+ordinal = 645
+name = "SBigToStreamPtr"
+source = "devilution"
+
+[[function]]
+at = 0x15003490
+ordinal = 646
+name = "SBigToUnsigned"
+source = "devilution"
+
+[[function]]
+at = 0x15004ED0
+ordinal = 647
+name = "SBigXor"
+source = "devilution"
+
+[[function]]
+at = 0x15033BC0
+ordinal = 648
+name = "Storm648"
+source = "export"
+
+[[function]]
+at = 0x15033760
+ordinal = 649
+name = "Storm649"
+source = "export"
+
+[[function]]
+at = 0x150336B0
+ordinal = 650
+name = "Storm650"
+source = "export"
+
+[[function]]
+at = 0x15033A30
+ordinal = 651
+name = "Storm651"
+source = "export"
+
+[[function]]
+at = 0x150337C0
+ordinal = 652
+name = "Storm652"
+source = "export"
+
+[[function]]
+at = 0x150336A0
+ordinal = 653
+name = "Storm653"
+source = "export"
+
+[[function]]
+at = 0x15004AB0
+ordinal = 654
+name = "Storm654"
+source = "export"
+
+[[function]]
+at = 0x150370F0
+ordinal = 901
+name = "SUniConvertUTF16to8Len"
+source = "devilution"
+
+[[function]]
+at = 0x150371F0
+ordinal = 902
+name = "SUniConvertUTF16to8"
+source = "devilution"
+
+[[function]]
+at = 0x150373D0
+ordinal = 903
+name = "SUniConvertUTF8to16Len"
+source = "devilution"
+
+[[function]]
+at = 0x150374F0
+ordinal = 904
+name = "SUniConvertUTF8to16"
+source = "devilution"
+
+[[function]]
+at = 0x15037690
+ordinal = 905
+name = "SUniS905"
+source = "devilution"
+
+[[function]]
+at = 0x150377A0
+ordinal = 906
+name = "SUniS906"
+source = "devilution"
+
+[[function]]
+at = 0x15037870
+ordinal = 907
+name = "SUniFindAfterUTF8Chr"
+source = "devilution"
+
+[[function]]
+at = 0x150378A0
+ordinal = 908
+name = "SUniFindUTF8ChrStart"
+source = "devilution"
+
+[[function]]
+at = 0x150379E0
+ordinal = 909
+name = "SUniConvertUTF16To909"
+source = "devilution"
+
+[[function]]
+at = 0x15037A00
+ordinal = 910
+name = "SUniConvertUTF16To910"
+source = "devilution"
+
+[[function]]
+at = 0x15037A20
+ordinal = 911
+name = "SUniConvertUTF16To911"
+source = "devilution"
+
+[[function]]
+at = 0x15037A40
+ordinal = 912
+name = "SUniConvert912"
+source = "devilution"
+
+[[function]]
+at = 0x15037A60
+ordinal = 913
+name = "SUniConvert913"
+source = "devilution"
+
+[[function]]
+at = 0x15037A80
+ordinal = 914
+name = "SUniConvert914"
+source = "devilution"

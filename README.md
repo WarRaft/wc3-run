@@ -27,7 +27,7 @@ in its own window (macOS) or as a process.
   `-loadfile` (never menu clicks in tests). Other commands: `storm`,
   `storm-diff`, `storm-diff-one` (Storm.dll as the reference MPQ reader),
   `replay`, `map-script`, `dis`, `ini` (the game's BNI parser on a file),
-  `contract [all]`, `symbols`, `inventory` (Game.dll marked: below). Env: `WC3RUN_*` (CPU, JASS, SHADOW,
+  `contract [all]`, `symbols`, `inventory` (Game.dll and Storm.dll marked: below). Env: `WC3RUN_*` (CPU, JASS, SHADOW,
   DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
@@ -890,14 +890,16 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
 
 ## Game.dll marked: what can be rewritten whole
 
-`wc3-run inventory <listing.tsv>` (`src/inventory.rs`) marks every
-function of Game.dll by what it reaches, so whole pieces can be picked to
+`wc3-run inventory <game.dll or storm.dll> <listing.tsv>`
+(`src/inventory.rs`) marks every
+function of the DLL by what it reaches, so whole pieces can be picked to
 write in Rust. The listing is Ghidra's (`tools/ghidra/inventory.sh
-<game.dll> <out.tsv>`, `Inventory.java`: each function's size, direct
+<the dll> <out.tsv>`, `Inventory.java`: each function's size, direct
 callees (tail jumps too), indirect calls and jumps, imports, reads and
 writes of writable memory, x87 instructions, the source files its strings
-name). `WC3RUN_GAME_DLL` gives the DLL (for the twins). Written to
-`inventory/game.dll/`:
+name); the DLL's code gives the twins and the contracts; its names are
+`symbols/<dll>-1.26a.json`'s. Written to `inventory/<dll>/`
+(Storm.dll's below):
 
 - `functions.tsv`: each function's **kind**, what it reaches (functions,
   bytes), callers, source file (`~`: between two of the same file),
@@ -1721,12 +1723,46 @@ log for "differs" and "isn't kept", as a new family's mappings move the
 other checks' pages and a random value or a hash can land on one); the HillsOfGlory replay with `WC3RUN_DESYNC=1
 WC3RUN_REPLACE=1` (698 turns the same); `WC3RUN_REPLACE=1
 tests/maps/jass.sh`, `execute.sh`, `saveload.sh` (the same); then
-`WC3RUN_GAME_DLL=<game.dll> WC3RUN_SELFTEST_LOG=<the self-test's log>
-wc3-run inventory <listing.tsv>` again and
+`WC3RUN_SELFTEST_LOG=<the self-test's log> wc3-run inventory <game.dll>
+<listing.tsv>` again (and Storm.dll's) and
 `inventory/` committed. A script running these must not `pkill -f` a
 pattern its own parent shell's command line holds (it kills itself). A
 crash in the game with a new family: bisect its sites (a temporary
 range variable over the sites' list) and read the culprit's listing.
+
+### Storm.dll: its ordinals named
+
+Storm.dll exports by ordinal only (459). `symbols/storm.dll-1.26a.toml`
+names each, with where the name is from (`source`): `checked` the code or
+a test settles it (a string such as `SMemAlloc()`, the signature, the
+instructions, a replacement's self-test), `lists` the community's lists
+say it (BWAPI's `storm.h` comments, devilution's `storm.def`) and
+nothing here says otherwise, `devilution` only devilution's guess (a
+commented line there), `ours` named here from the code, `export` no name
+anywhere; `imported` marks Game.dll's 112. Of those: 27 checked, 5 ours,
+36 lists, 44 devilution's guesses (each read: its module and signature
+fit). Two ordinals at one address are one function (#569 and #571
+`SStrChr`, #570/#572 `SStrChrR`, #588/#596 `SStrStr`, #589/#597
+`SStrStrI`). The lists are wrong for 1.26a's Storm in places: #578 is
+`SStrPrintf` (it passes its variable arguments' address, `lea eax,
+[esp+18h]`; our replacement's self-test agrees) and #581 `SStrVPrintf`
+(it passes the `va_list`, `mov eax, [esp+14h]`), both lists the other
+way; devilution's `SStrStr`/`SStrStrI` at #584-#587 are #588/#589:
+#584 is `SRegDeleteKey` (Software\\Blizzard Entertainment\\<key> deleted
+in HKCU and HKLM), #585, #586 the logs' folder set and read, #595 a CRC-32
+(`SCrc32`). `wc3-run symbols <storm.dll>` writes its .json, .idc,
+.ghidra.txt. Game.dll's inventory names Storm's imports in `blocks` by
+them: what stands most between Game.dll's functions and a closed tree is
+`SStrToFloat` (3149), `SFileCloseArchive` (2194), `SStrToInt` (1840),
+`SStrTokenize` (1805), `SStrPack` (1159).
+
+`inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
+45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
+locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
+twins' groups of 124 functions. Replaced: 9 (`SStrHashHT`, `SStrCmp`,
+`SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SFileReadFileEx`, and
+`SFileOpenArchive`/`SFileCloseArchive` around the originals), all on by
+default; 7 self-tests, 105,837 inputs (the string ones only 1152 each).
 
 ## The display
 

@@ -1,5 +1,6 @@
-//! What's known of Game.dll: its functions and data by address, for this
-//! project and to share with others reversing it (IDA, Ghidra, JSON).
+//! What's known of Game.dll and Storm.dll: their functions and data by
+//! address, for this project and to share with others reversing them
+//! (IDA, Ghidra, JSON).
 //!
 //! Two sources: `symbols/<file>-<version>.toml`, written by hand as things
 //! are found (an address, a name, how it's called, what it does), and the
@@ -37,9 +38,16 @@ pub struct Symbol {
     /// known, replaced (in Rust, checked against the original).
     #[serde(default = "known")]
     pub status: String,
-    /// manual, native (read from the binary).
+    /// manual, native (read from the binary); an export's name: checked,
+    /// lists, devilution, ours, export (`symbols/storm.dll-1.26a.toml`).
     #[serde(default = "manual")]
     pub source: String,
+    /// An export's ordinal (Storm.dll exports by ordinal only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ordinal: Option<u32>,
+    /// Game.dll imports it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub imported: bool,
 }
 
 fn known() -> String {
@@ -113,18 +121,20 @@ pub fn natives(pe_bytes: &[u8], pe: &crate::pe::Pe) -> Vec<Symbol> {
             continue;
         }
         let (Some(name), Some(sig)) = (cstr(name), cstr(sig)) else { continue };
-        out.push(Symbol { at: func, name, conv: sig, about: String::new(), status: known(), source: "native".into() });
+        out.push(Symbol { at: func, name, conv: sig, about: String::new(), status: known(), source: "native".into(), ordinal: None, imported: false });
     }
     out.sort_by_key(|s| s.at);
     out
 }
 
-/// The hand-written file and the natives, the replaced ones marked.
+/// The hand-written file and (Game.dll's) the natives, the replaced ones
+/// marked.
 pub fn gather(manual_toml: &str, pe_bytes: &[u8], replaced: &[(u32, &str)]) -> Result<Symbols, String> {
     let mut s: Symbols = toml::from_str(manual_toml).map_err(|e| e.to_string())?;
     let pe = crate::pe::parse(pe_bytes)?;
     let known: std::collections::HashSet<u32> = s.functions.iter().map(|f| f.at).collect();
-    for n in natives(pe_bytes, &pe) {
+    let natives = if s.module.file == "game.dll" { natives(pe_bytes, &pe) } else { Vec::new() };
+    for n in natives {
         if !known.contains(&n.at) {
             s.functions.push(n);
         }
@@ -146,7 +156,7 @@ fn idc_str(s: &str) -> String {
 /// An IDA script naming and commenting everything.
 pub fn idc(s: &Symbols) -> String {
     let mut o = format!("// {} {}: what's known (wc3-run, symbols/). Run in IDA: File > Script file.\n#include <idc.idc>\nstatic main() {{\n", s.module.file, s.module.version);
-    for f in &s.functions {
+    for f in first_at(s) {
         let name = if f.source == "native" { format!("jass_{}", f.name) } else { f.name.clone() };
         o += &format!("  set_name({:#010x}, \"{}\", SN_NOWARN | SN_FORCE);\n", f.at, idc_str(&name));
         let mut c = String::new();
@@ -155,6 +165,9 @@ pub fn idc(s: &Symbols) -> String {
         }
         if !f.about.is_empty() {
             c += &format!("{}{}", if c.is_empty() { "" } else { ": " }, f.about);
+        }
+        if let Some(o) = f.ordinal {
+            c += &format!("{}#{o} ({})", if c.is_empty() { "" } else { " " }, f.source);
         }
         if f.status == "replaced" {
             c += " [replaced in wc3-run]";
@@ -175,7 +188,7 @@ pub fn idc(s: &Symbols) -> String {
 /// Ghidra's ImportSymbolsScript: `name address f|l` a line.
 pub fn ghidra(s: &Symbols) -> String {
     let mut o = String::new();
-    for f in &s.functions {
+    for f in first_at(s) {
         let name = if f.source == "native" { format!("jass_{}", f.name) } else { f.name.clone() };
         o += &format!("{} {:#010x} f\n", name, f.at);
     }
@@ -191,11 +204,31 @@ pub fn coverage(s: &Symbols) -> String {
     let manual = s.functions.len() - natives;
     let replaced = s.functions.iter().filter(|f| f.status == "replaced").count();
     let natives_replaced = s.functions.iter().filter(|f| f.source == "native" && f.status == "replaced").count();
-    format!(
+    let mut out = format!(
         "{} {}: {} functions known ({manual} found by hand, {natives} JASS natives), {} globals; replaced in Rust: {replaced} ({natives_replaced} of the natives)",
         s.module.file,
         s.module.version,
         s.functions.len(),
         s.globals.len()
-    )
+    );
+    // Exports: their names by source, all and Game.dll's.
+    if s.functions.iter().any(|f| f.ordinal.is_some()) {
+        let mut by: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+        for f in s.functions.iter().filter(|f| f.ordinal.is_some()) {
+            let e = by.entry(f.source.as_str()).or_default();
+            e.0 += 1;
+            e.1 += f.imported as u32;
+        }
+        out += "; names by source (all, Game.dll's):";
+        for (k, (a, g)) in by {
+            out += &format!(" {k} {a}, {g};");
+        }
+    }
+    out
+}
+
+/// One symbol an address (two ordinals of one function: the first).
+fn first_at(s: &Symbols) -> impl Iterator<Item = &Symbol> {
+    let mut seen = std::collections::HashSet::new();
+    s.functions.iter().filter(move |f| seen.insert(f.at))
 }

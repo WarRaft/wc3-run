@@ -1,0 +1,3374 @@
+{
+  "module": {
+    "file": "storm.dll",
+    "version": "1.26a",
+    "base": "0x15000000"
+  },
+  "function": [
+    {
+      "at": "0x15001070",
+      "name": "SCrc32",
+      "about": "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts.",
+      "status": "known",
+      "source": "ours",
+      "ordinal": 595,
+      "imported": true
+    },
+    {
+      "at": "0x15002040",
+      "name": "Storm593",
+      "status": "known",
+      "source": "export",
+      "ordinal": 593
+    },
+    {
+      "at": "0x150021C0",
+      "name": "Storm594",
+      "status": "known",
+      "source": "export",
+      "ordinal": 594
+    },
+    {
+      "at": "0x15003440",
+      "name": "SBigCompare",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 603,
+      "imported": true
+    },
+    {
+      "at": "0x15003450",
+      "name": "SBigIsEven",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 616
+    },
+    {
+      "at": "0x15003490",
+      "name": "SBigToUnsigned",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 646
+    },
+    {
+      "at": "0x15004A70",
+      "name": "SBigAdd",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 601,
+      "imported": true
+    },
+    {
+      "at": "0x15004A90",
+      "name": "SBigAnd",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 602
+    },
+    {
+      "at": "0x15004AB0",
+      "name": "Storm654",
+      "status": "known",
+      "source": "export",
+      "ordinal": 654
+    },
+    {
+      "at": "0x15004B10",
+      "name": "SBigDec",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 605
+    },
+    {
+      "at": "0x15004BC0",
+      "name": "SBigFromBinary",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 609,
+      "imported": true
+    },
+    {
+      "at": "0x15004BE0",
+      "name": "SBigFromStr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 610
+    },
+    {
+      "at": "0x15004BF0",
+      "name": "SBigFromStream",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 611
+    },
+    {
+      "at": "0x15004C40",
+      "name": "SBigFromUnsigned",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 612,
+      "imported": true
+    },
+    {
+      "at": "0x15004C60",
+      "name": "SBigInc",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 614
+    },
+    {
+      "at": "0x15004C80",
+      "name": "SBigIsOdd",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 617
+    },
+    {
+      "at": "0x15004CC0",
+      "name": "SBigIsOne",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 618
+    },
+    {
+      "at": "0x15004D00",
+      "name": "SBigIsZero",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 620
+    },
+    {
+      "at": "0x15004DB0",
+      "name": "SBigNot",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 625
+    },
+    {
+      "at": "0x15004DD0",
+      "name": "SBigOr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 626
+    },
+    {
+      "at": "0x15004DF0",
+      "name": "SBigSet2Exp",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 630
+    },
+    {
+      "at": "0x15004E10",
+      "name": "SBigSetOne",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 631
+    },
+    {
+      "at": "0x15004E20",
+      "name": "SBigSetZero",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 632
+    },
+    {
+      "at": "0x15004E70",
+      "name": "SBigShl",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 633,
+      "imported": true
+    },
+    {
+      "at": "0x15004E90",
+      "name": "SBigShr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 634
+    },
+    {
+      "at": "0x15004EB0",
+      "name": "SBigSub",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 636,
+      "imported": true
+    },
+    {
+      "at": "0x15004ED0",
+      "name": "SBigXor",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 647
+    },
+    {
+      "at": "0x15005680",
+      "name": "SBigCopy",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 604
+    },
+    {
+      "at": "0x150056B0",
+      "name": "SBigDiv",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 607,
+      "imported": true
+    },
+    {
+      "at": "0x150056F0",
+      "name": "SBigGcd",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 613
+    },
+    {
+      "at": "0x15005710",
+      "name": "SBigMod",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 621,
+      "imported": true
+    },
+    {
+      "at": "0x15005750",
+      "name": "SBigNew",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 624,
+      "imported": true
+    },
+    {
+      "at": "0x15005790",
+      "name": "SBigToBinaryArray",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 637
+    },
+    {
+      "at": "0x150057F0",
+      "name": "SBigToBinaryBuffer",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 638,
+      "imported": true
+    },
+    {
+      "at": "0x15005840",
+      "name": "SBigToBinaryPtr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 639
+    },
+    {
+      "at": "0x15005880",
+      "name": "SBigToStrArray",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 640
+    },
+    {
+      "at": "0x150058E0",
+      "name": "SBigToStrBuffer",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 641
+    },
+    {
+      "at": "0x15005920",
+      "name": "SBigToStrPtr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 642
+    },
+    {
+      "at": "0x15005950",
+      "name": "SBigToStreamArray",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 643
+    },
+    {
+      "at": "0x150059C0",
+      "name": "SBigToStreamBuffer",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 644
+    },
+    {
+      "at": "0x15005A20",
+      "name": "SBigToStreamPtr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 645
+    },
+    {
+      "at": "0x15006620",
+      "name": "SBigDel",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 606,
+      "imported": true
+    },
+    {
+      "at": "0x15006650",
+      "name": "SBigMul",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 622,
+      "imported": true
+    },
+    {
+      "at": "0x15006670",
+      "name": "SBigMulMod",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 623
+    },
+    {
+      "at": "0x150066C0",
+      "name": "SBigPow",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 627
+    },
+    {
+      "at": "0x150066E0",
+      "name": "SBigRand",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 629
+    },
+    {
+      "at": "0x15006700",
+      "name": "SBigSquare",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 635
+    },
+    {
+      "at": "0x15006B70",
+      "name": "SBigInvMod",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 615
+    },
+    {
+      "at": "0x15006B90",
+      "name": "SBigPowMod",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 628,
+      "imported": true
+    },
+    {
+      "at": "0x15007100",
+      "name": "SBigIsPrime",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 619,
+      "imported": true
+    },
+    {
+      "at": "0x150072C0",
+      "name": "SBigFindPrime",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 608
+    },
+    {
+      "at": "0x15007440",
+      "name": "SBltGetSCode",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 312
+    },
+    {
+      "at": "0x150077E0",
+      "name": "SBltROP3",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 313
+    },
+    {
+      "at": "0x15007950",
+      "name": "SBltROP3Clipped",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 314
+    },
+    {
+      "at": "0x15007B10",
+      "name": "SBltROP3Tiled",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 315
+    },
+    {
+      "at": "0x150096D0",
+      "name": "SBmpDecodeImage",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 321
+    },
+    {
+      "at": "0x150097E0",
+      "name": "SBmpLoadImage",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 323
+    },
+    {
+      "at": "0x15009950",
+      "name": "SBmpSaveImageEx",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 326
+    },
+    {
+      "at": "0x15009B20",
+      "name": "SBmpAllocLoadImage",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 325
+    },
+    {
+      "at": "0x15009DC0",
+      "name": "SBmpSaveImage",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 324
+    },
+    {
+      "at": "0x1500A200",
+      "name": "SCmdRegisterArgument",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 477
+    },
+    {
+      "at": "0x1500A8A0",
+      "name": "SCmdStringExists",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 478
+    },
+    {
+      "at": "0x1500A960",
+      "name": "SCmdGetNum",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 473
+    },
+    {
+      "at": "0x1500A9A0",
+      "name": "SCmdGetString",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 474,
+      "imported": true
+    },
+    {
+      "at": "0x1500AA30",
+      "name": "Ordinal480",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 480
+    },
+    {
+      "at": "0x1500AAD0",
+      "name": "SCmdRegisterArgList",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 476,
+      "imported": true
+    },
+    {
+      "at": "0x1500ABF0",
+      "name": "SCmdGetBool",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 472,
+      "imported": true
+    },
+    {
+      "at": "0x1500AC10",
+      "name": "SCmdProcess",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 475
+    },
+    {
+      "at": "0x1500AD30",
+      "name": "SCmdProcessCommandLine",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 479,
+      "imported": true
+    },
+    {
+      "at": "0x1500B1A0",
+      "name": "SCodeExecute",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 334
+    },
+    {
+      "at": "0x1500B7B0",
+      "name": "SCodeDelete",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 332
+    },
+    {
+      "at": "0x1500C910",
+      "name": "SCodeCompile",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 331
+    },
+    {
+      "at": "0x1500CDB0",
+      "name": "SCodeGetPseudocode",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 335
+    },
+    {
+      "at": "0x1500DB10",
+      "name": "SCompCompress",
+      "about": "SComp.cpp.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 551,
+      "imported": true
+    },
+    {
+      "at": "0x1500E090",
+      "name": "SCompDecompress",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 552,
+      "imported": true
+    },
+    {
+      "at": "0x1500F680",
+      "name": "SDlgEndDialog",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 211
+    },
+    {
+      "at": "0x1500F6C0",
+      "name": "SDlgEndPaint",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 212
+    },
+    {
+      "at": "0x1500F6F0",
+      "name": "SDlgSetCursor",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 217
+    },
+    {
+      "at": "0x1500F7E0",
+      "name": "SDlgSetLocale",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 223
+    },
+    {
+      "at": "0x1500F800",
+      "name": "SDlgSetSystemCursor",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 218
+    },
+    {
+      "at": "0x1500F8A0",
+      "name": "SDlgUpdateCursor",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 220
+    },
+    {
+      "at": "0x1500F8E0",
+      "name": "SDlgBltToWindowE",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 221
+    },
+    {
+      "at": "0x1500FDC0",
+      "name": "SDlgBltToWindowI",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 202
+    },
+    {
+      "at": "0x1500FE30",
+      "name": "SDlgDefDialogProc",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 206
+    },
+    {
+      "at": "0x1500FF70",
+      "name": "SDlgSetBaseFont",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 214
+    },
+    {
+      "at": "0x15010120",
+      "name": "SDlgDrawBitmap",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 210
+    },
+    {
+      "at": "0x15011310",
+      "name": "SDlgBeginPaint",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 201
+    },
+    {
+      "at": "0x15012210",
+      "name": "SDlgCheckTimers",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 203
+    },
+    {
+      "at": "0x150122A0",
+      "name": "SDlgKillTimer",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 213
+    },
+    {
+      "at": "0x150122F0",
+      "name": "SDlgSetBitmapE",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 222
+    },
+    {
+      "at": "0x15012570",
+      "name": "SDlgSetBitmapI",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 215
+    },
+    {
+      "at": "0x150125E0",
+      "name": "SDlgSetControlBitmaps",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 216
+    },
+    {
+      "at": "0x15012780",
+      "name": "SDlgSetTimer",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 219
+    },
+    {
+      "at": "0x15013200",
+      "name": "SDlgCreateDialogIndirectParam",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 204
+    },
+    {
+      "at": "0x15013240",
+      "name": "SDlgCreateDialogParam",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 205
+    },
+    {
+      "at": "0x15013340",
+      "name": "SDlgDialogBoxIndirectParam",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 208
+    },
+    {
+      "at": "0x15013430",
+      "name": "SDlgDialogBoxParam",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 209
+    },
+    {
+      "at": "0x15013590",
+      "name": "SDrawDestroy",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 344
+    },
+    {
+      "at": "0x15013690",
+      "name": "SDrawFlipPage",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 345
+    },
+    {
+      "at": "0x15013720",
+      "name": "SDrawGetFrameWindow",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 346
+    },
+    {
+      "at": "0x15013740",
+      "name": "SDrawGetObjects",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 347
+    },
+    {
+      "at": "0x150137C0",
+      "name": "SDrawGetScreenSize",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 348
+    },
+    {
+      "at": "0x15013890",
+      "name": "SDrawGetServiceLevel",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 349
+    },
+    {
+      "at": "0x150138E0",
+      "name": "SDrawLockSurface",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 350
+    },
+    {
+      "at": "0x15013AB0",
+      "name": "SDrawPostClose",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 353
+    },
+    {
+      "at": "0x15013AD0",
+      "name": "SDrawRealizePalette",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 354
+    },
+    {
+      "at": "0x15013B80",
+      "name": "SDrawSelectGdiSurface",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 355
+    },
+    {
+      "at": "0x15013C10",
+      "name": "SDrawUnlockSurface",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 356
+    },
+    {
+      "at": "0x15013D20",
+      "name": "SDrawUpdatePalette",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 357
+    },
+    {
+      "at": "0x15013DF0",
+      "name": "SDrawUpdateScreen",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 358
+    },
+    {
+      "at": "0x15013FC0",
+      "name": "SDrawWaitForVerticalBlank",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 359
+    },
+    {
+      "at": "0x15014130",
+      "name": "SDrawCaptureScreen",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 342
+    },
+    {
+      "at": "0x15014340",
+      "name": "SDrawClearSurface",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 343
+    },
+    {
+      "at": "0x15014410",
+      "name": "SDrawManualInitialize",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 351
+    },
+    {
+      "at": "0x150144A0",
+      "name": "SDrawMessageBox",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 352
+    },
+    {
+      "at": "0x15014630",
+      "name": "SDrawAutoInitialize",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 341
+    },
+    {
+      "at": "0x15015530",
+      "name": "SErrDisplayAppFatal",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 566
+    },
+    {
+      "at": "0x15015610",
+      "name": "SErrGetLastError",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 463,
+      "imported": true
+    },
+    {
+      "at": "0x15015620",
+      "name": "SErrIsDisplayingError",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 563,
+      "imported": true
+    },
+    {
+      "at": "0x15015630",
+      "name": "SErrPrepareAppFatal",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 564
+    },
+    {
+      "at": "0x150156A0",
+      "name": "SErrRegisterMessageSource",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 464
+    },
+    {
+      "at": "0x15015720",
+      "name": "SErrSetLastError",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 465,
+      "imported": true
+    },
+    {
+      "at": "0x15015740",
+      "name": "SErrSetLogTitleString",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 565,
+      "imported": true
+    },
+    {
+      "at": "0x150157A0",
+      "name": "Storm568",
+      "about": "Sets a word of SErr's (0x1504c00c) under its lock.",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 568,
+      "imported": true
+    },
+    {
+      "at": "0x15015800",
+      "name": "SErrSuppressErrors",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 468
+    },
+    {
+      "at": "0x15015810",
+      "name": "Storm460",
+      "about": "Sets a word of SErr's (0x1504c198).",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 460,
+      "imported": true
+    },
+    {
+      "at": "0x15015820",
+      "name": "Storm471",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 471,
+      "imported": true
+    },
+    {
+      "at": "0x15015A10",
+      "name": "Ordinal557",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 557
+    },
+    {
+      "at": "0x15015A20",
+      "name": "Ordinal554",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 554
+    },
+    {
+      "at": "0x15015A20",
+      "name": "Ordinal555",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 555
+    },
+    {
+      "at": "0x15015A20",
+      "name": "Ordinal556",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 556
+    },
+    {
+      "at": "0x15015A20",
+      "name": "Ordinal558",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 558
+    },
+    {
+      "at": "0x15015A30",
+      "name": "Ordinal150",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 150
+    },
+    {
+      "at": "0x15015A30",
+      "name": "Ordinal298",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 298
+    },
+    {
+      "at": "0x15015A30",
+      "name": "Ordinal498",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 498
+    },
+    {
+      "at": "0x15015A30",
+      "name": "Ordinal559",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 559
+    },
+    {
+      "at": "0x15015A30",
+      "name": "Ordinal560",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 560
+    },
+    {
+      "at": "0x15015AF0",
+      "name": "SErrGetErrorStr",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 462,
+      "imported": true
+    },
+    {
+      "at": "0x15015C00",
+      "name": "SErrRegisterHandler",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 469,
+      "imported": true
+    },
+    {
+      "at": "0x15015E40",
+      "name": "SErrDisplayError",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 461,
+      "imported": true
+    },
+    {
+      "at": "0x15016670",
+      "name": "SErrDisplayErrorFmt",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 562
+    },
+    {
+      "at": "0x15016700",
+      "name": "SErrReportNamedResourceLeak",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 466
+    },
+    {
+      "at": "0x15016800",
+      "name": "SErrUnregisterHandler",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 470,
+      "imported": true
+    },
+    {
+      "at": "0x15016A00",
+      "name": "SErrCheckDebugSymbolLibrary",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 561
+    },
+    {
+      "at": "0x15016AE0",
+      "name": "SErrCatchUnhandledExceptions",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 567,
+      "imported": true
+    },
+    {
+      "at": "0x15016AF0",
+      "name": "SErrReportResourceLeak",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 467
+    },
+    {
+      "at": "0x15016D20",
+      "name": "SEvtPushState",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 377
+    },
+    {
+      "at": "0x15016D90",
+      "name": "SEvtRegisterHandler",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 373
+    },
+    {
+      "at": "0x15017090",
+      "name": "SEvtUnregisterHandler",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 374
+    },
+    {
+      "at": "0x15017130",
+      "name": "SEvtUnregisterType",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 375
+    },
+    {
+      "at": "0x150171E0",
+      "name": "SEvtPopState",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 376
+    },
+    {
+      "at": "0x15017250",
+      "name": "SEvtBreakHandlerChain",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 378
+    },
+    {
+      "at": "0x150172F0",
+      "name": "SEvtDispatch",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 372
+    },
+    {
+      "at": "0x15017C00",
+      "name": "SFileRegisterLoadNotifyProc",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 295,
+      "imported": true
+    },
+    {
+      "at": "0x15017C20",
+      "name": "SFileDdaInitialize",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 260
+    },
+    {
+      "at": "0x15017C50",
+      "name": "SFileEnableDirectAccess",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 263,
+      "imported": true
+    },
+    {
+      "at": "0x15017C70",
+      "name": "SFileEnableSeekOptimization",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 286
+    },
+    {
+      "at": "0x15017C80",
+      "name": "SFileSetAsyncBudget",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 284
+    },
+    {
+      "at": "0x15017C90",
+      "name": "SFileSetDataChunkSize",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 285
+    },
+    {
+      "at": "0x15017CB0",
+      "name": "SFileSetIoErrorMode",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 274
+    },
+    {
+      "at": "0x15017CD0",
+      "name": "SFileSetLocale",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 272,
+      "imported": true
+    },
+    {
+      "at": "0x15017CE0",
+      "name": "SFileGetLocale",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 294,
+      "imported": true
+    },
+    {
+      "at": "0x15017CF0",
+      "name": "SFileSetPlatform",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 278
+    },
+    {
+      "at": "0x15017D00",
+      "name": "SFileUnloadFile",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 280,
+      "imported": true
+    },
+    {
+      "at": "0x150187C0",
+      "name": "SFileAuthenticateArchiveEx",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 299
+    },
+    {
+      "at": "0x15018960",
+      "name": "Ordinal151",
+      "about": "(archive, release): the archive's word at +600 one more (release 0) or one less, under SFile's lock.",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 151,
+      "imported": true
+    },
+    {
+      "at": "0x150189A0",
+      "name": "SFileGetArchiveInfo",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 277
+    },
+    {
+      "at": "0x15018A00",
+      "name": "SFileGetBasePath",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 273
+    },
+    {
+      "at": "0x15018A80",
+      "name": "SFileGetFileArchive",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 264,
+      "imported": true
+    },
+    {
+      "at": "0x15018B30",
+      "name": "SFileGetArchiveName",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 275,
+      "imported": true
+    },
+    {
+      "at": "0x15018B30",
+      "name": "SFileGetFileName",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 276
+    },
+    {
+      "at": "0x15018B80",
+      "name": "Ordinal297",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 297
+    },
+    {
+      "at": "0x15018BE0",
+      "name": "SFileGetFileCompressedSize",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 296
+    },
+    {
+      "at": "0x15018C20",
+      "name": "SFileGetFileSize",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 265,
+      "imported": true
+    },
+    {
+      "at": "0x15018C80",
+      "name": "SFileSetBasePath",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 270,
+      "imported": true
+    },
+    {
+      "at": "0x15018D30",
+      "name": "SFileSetFilePointer",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 271,
+      "imported": true
+    },
+    {
+      "at": "0x15019020",
+      "name": "SFileAuthenticateArchive",
+      "about": "CryptAcquireContextA and a resource of Blizzard_Storm: the archive's signature checked.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 251,
+      "imported": true
+    },
+    {
+      "at": "0x150194E0",
+      "name": "SFileDdaGetPos",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 258
+    },
+    {
+      "at": "0x15019580",
+      "name": "SFileDdaGetVolume",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 259
+    },
+    {
+      "at": "0x15019640",
+      "name": "SFileDdaSetVolume",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 261
+    },
+    {
+      "at": "0x150196E0",
+      "name": "SFileFileExistsEx",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 289,
+      "imported": true
+    },
+    {
+      "at": "0x15019810",
+      "name": "SFileFileExists",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 288,
+      "imported": true
+    },
+    {
+      "at": "0x150199E0",
+      "name": "SFileOpenPathAsArchive",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 300,
+      "imported": true
+    },
+    {
+      "at": "0x15019B60",
+      "name": "SFileOpenFileEx",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 268,
+      "imported": true
+    },
+    {
+      "at": "0x1501A0A0",
+      "name": "SFileCloseFile",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 253,
+      "imported": true
+    },
+    {
+      "at": "0x1501A130",
+      "name": "SFileOpenFile",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 267,
+      "imported": true
+    },
+    {
+      "at": "0x1501A230",
+      "name": "SFileCloseArchive",
+      "about": "Replaced in wc3-run (assets.bni beside the original).",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 252,
+      "imported": true
+    },
+    {
+      "at": "0x1501A630",
+      "name": "SFileDdaDestroy",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 256
+    },
+    {
+      "at": "0x1501A7E0",
+      "name": "SFileDestroy",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 262
+    },
+    {
+      "at": "0x1501B030",
+      "name": "SFileCancelRequest",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 283
+    },
+    {
+      "at": "0x1501B150",
+      "name": "SFileReadFileEx2",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 290
+    },
+    {
+      "at": "0x1501B270",
+      "name": "SFileDdaEnd",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 257
+    },
+    {
+      "at": "0x1501B330",
+      "name": "SFilePrioritizeRequest",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 282
+    },
+    {
+      "at": "0x1501B370",
+      "name": "SFileReadFileEx",
+      "about": "Replaced in wc3-run (storm-rs reads the blocks); self-test against the original. devilution: SFileReadFile2.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 291,
+      "imported": true
+    },
+    {
+      "at": "0x1501B7E0",
+      "name": "SFileLoadFile2",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 292
+    },
+    {
+      "at": "0x1501B910",
+      "name": "SFileReadFile",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 269,
+      "imported": true
+    },
+    {
+      "at": "0x1501B940",
+      "name": "SFileReadFileEx",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 287
+    },
+    {
+      "at": "0x1501C3D0",
+      "name": "SFileDdaBeginEx",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 255
+    },
+    {
+      "at": "0x1501CF30",
+      "name": "SFileLoadFile",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 279,
+      "imported": true
+    },
+    {
+      "at": "0x1501CF90",
+      "name": "SFileLoadFileEx",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 281,
+      "imported": true
+    },
+    {
+      "at": "0x1501D380",
+      "name": "SFileDdaBegin",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 254
+    },
+    {
+      "at": "0x1501D3B0",
+      "name": "SFileOpenArchive",
+      "about": "Replaced in wc3-run (assets.bni beside the original); SFile.cpp.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 266,
+      "imported": true
+    },
+    {
+      "at": "0x1501D600",
+      "name": "SFileOpenFileAsArchive",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 293,
+      "imported": true
+    },
+    {
+      "at": "0x1501D830",
+      "name": "Storm157",
+      "status": "known",
+      "source": "export",
+      "ordinal": 157
+    },
+    {
+      "at": "0x1501DC40",
+      "name": "Storm191",
+      "status": "known",
+      "source": "export",
+      "ordinal": 191
+    },
+    {
+      "at": "0x1501DC60",
+      "name": "Storm163",
+      "status": "known",
+      "source": "export",
+      "ordinal": 163
+    },
+    {
+      "at": "0x1501DCA0",
+      "name": "Storm165",
+      "status": "known",
+      "source": "export",
+      "ordinal": 165
+    },
+    {
+      "at": "0x1501DD40",
+      "name": "Storm164",
+      "status": "known",
+      "source": "export",
+      "ordinal": 164
+    },
+    {
+      "at": "0x1501DD60",
+      "name": "Storm189",
+      "status": "known",
+      "source": "export",
+      "ordinal": 189
+    },
+    {
+      "at": "0x1501DDC0",
+      "name": "Storm190",
+      "status": "known",
+      "source": "export",
+      "ordinal": 190
+    },
+    {
+      "at": "0x1501DF90",
+      "name": "Storm176",
+      "status": "known",
+      "source": "export",
+      "ordinal": 176
+    },
+    {
+      "at": "0x1501DFA0",
+      "name": "Storm194",
+      "status": "known",
+      "source": "export",
+      "ordinal": 194
+    },
+    {
+      "at": "0x1501DFC0",
+      "name": "Storm173",
+      "status": "known",
+      "source": "export",
+      "ordinal": 173
+    },
+    {
+      "at": "0x1501E050",
+      "name": "Storm153",
+      "status": "known",
+      "source": "export",
+      "ordinal": 153
+    },
+    {
+      "at": "0x1501E0D0",
+      "name": "Storm155",
+      "status": "known",
+      "source": "export",
+      "ordinal": 155
+    },
+    {
+      "at": "0x1501E300",
+      "name": "Storm156",
+      "status": "known",
+      "source": "export",
+      "ordinal": 156
+    },
+    {
+      "at": "0x1501E7E0",
+      "name": "Storm174",
+      "status": "known",
+      "source": "export",
+      "ordinal": 174
+    },
+    {
+      "at": "0x1501FD00",
+      "name": "Storm170",
+      "status": "known",
+      "source": "export",
+      "ordinal": 170
+    },
+    {
+      "at": "0x1501FDC0",
+      "name": "Storm162",
+      "status": "known",
+      "source": "export",
+      "ordinal": 162
+    },
+    {
+      "at": "0x1501FE30",
+      "name": "Storm172",
+      "status": "known",
+      "source": "export",
+      "ordinal": 172
+    },
+    {
+      "at": "0x1501FE70",
+      "name": "Storm171",
+      "status": "known",
+      "source": "export",
+      "ordinal": 171
+    },
+    {
+      "at": "0x1501FFB0",
+      "name": "SGdiBitBlt",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 381
+    },
+    {
+      "at": "0x150200F0",
+      "name": "Ordinal393",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 393
+    },
+    {
+      "at": "0x15020190",
+      "name": "SGdiRectangle",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 388
+    },
+    {
+      "at": "0x15020230",
+      "name": "SGdiSelectObject",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 389
+    },
+    {
+      "at": "0x15020270",
+      "name": "SGdi392",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 392
+    },
+    {
+      "at": "0x15020340",
+      "name": "SGdiExtTextOut",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 385
+    },
+    {
+      "at": "0x15020860",
+      "name": "SGdiSetPitch",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 390
+    },
+    {
+      "at": "0x150208B0",
+      "name": "SGdiTextOut",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 391
+    },
+    {
+      "at": "0x150209E0",
+      "name": "SGdiCreateFont",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 382
+    },
+    {
+      "at": "0x15020B00",
+      "name": "SGdiImportFont",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 386
+    },
+    {
+      "at": "0x15020FE0",
+      "name": "SGdiLoadFont",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 387
+    },
+    {
+      "at": "0x15021180",
+      "name": "SGdiDeleteObject",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 383
+    },
+    {
+      "at": "0x15021930",
+      "name": "Storm185",
+      "status": "known",
+      "source": "export",
+      "ordinal": 185
+    },
+    {
+      "at": "0x15021940",
+      "name": "Storm182",
+      "status": "known",
+      "source": "export",
+      "ordinal": 182
+    },
+    {
+      "at": "0x15021950",
+      "name": "Storm183",
+      "status": "known",
+      "source": "export",
+      "ordinal": 183
+    },
+    {
+      "at": "0x15021970",
+      "name": "Storm186",
+      "status": "known",
+      "source": "export",
+      "ordinal": 186
+    },
+    {
+      "at": "0x15021980",
+      "name": "Storm184",
+      "status": "known",
+      "source": "export",
+      "ordinal": 184
+    },
+    {
+      "at": "0x150219A0",
+      "name": "Storm180",
+      "status": "known",
+      "source": "export",
+      "ordinal": 180
+    },
+    {
+      "at": "0x150219C0",
+      "name": "Storm181",
+      "status": "known",
+      "source": "export",
+      "ordinal": 181
+    },
+    {
+      "at": "0x15021DC0",
+      "name": "SNetGetLeagueName",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 143
+    },
+    {
+      "at": "0x15021DD0",
+      "name": "Storm149",
+      "status": "known",
+      "source": "export",
+      "ordinal": 149
+    },
+    {
+      "at": "0x15021DE0",
+      "name": "Storm161",
+      "status": "known",
+      "source": "export",
+      "ordinal": 161
+    },
+    {
+      "at": "0x15021DF0",
+      "name": "Storm169",
+      "status": "known",
+      "source": "export",
+      "ordinal": 169
+    },
+    {
+      "at": "0x15021E00",
+      "name": "SNetLeagueLogout",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 145
+    },
+    {
+      "at": "0x15021E10",
+      "name": "Storm192",
+      "status": "known",
+      "source": "export",
+      "ordinal": 192
+    },
+    {
+      "at": "0x15021E30",
+      "name": "Storm193",
+      "status": "known",
+      "source": "export",
+      "ordinal": 193
+    },
+    {
+      "at": "0x15021EA0",
+      "name": "Storm188",
+      "status": "known",
+      "source": "export",
+      "ordinal": 188
+    },
+    {
+      "at": "0x15021EB0",
+      "name": "Storm175",
+      "status": "known",
+      "source": "export",
+      "ordinal": 175
+    },
+    {
+      "at": "0x15021EC0",
+      "name": "Storm154",
+      "status": "known",
+      "source": "export",
+      "ordinal": 154
+    },
+    {
+      "at": "0x15021F40",
+      "name": "SNetSendReplayPath",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 142
+    },
+    {
+      "at": "0x15021F90",
+      "name": "Storm168",
+      "status": "known",
+      "source": "export",
+      "ordinal": 168
+    },
+    {
+      "at": "0x15021FA0",
+      "name": "Storm152",
+      "status": "known",
+      "source": "export",
+      "ordinal": 152
+    },
+    {
+      "at": "0x15021FC0",
+      "name": "SNetGetPlayerNames",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 144
+    },
+    {
+      "at": "0x15022550",
+      "name": "Storm158",
+      "status": "known",
+      "source": "export",
+      "ordinal": 158
+    },
+    {
+      "at": "0x150225B0",
+      "name": "Storm166",
+      "status": "known",
+      "source": "export",
+      "ordinal": 166
+    },
+    {
+      "at": "0x15022610",
+      "name": "Storm167",
+      "status": "known",
+      "source": "export",
+      "ordinal": 167
+    },
+    {
+      "at": "0x150227E0",
+      "name": "Storm132",
+      "status": "known",
+      "source": "export",
+      "ordinal": 132
+    },
+    {
+      "at": "0x15022830",
+      "name": "SNetGetLeaguePlayerName",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 146
+    },
+    {
+      "at": "0x150228D0",
+      "name": "Storm148",
+      "status": "known",
+      "source": "export",
+      "ordinal": 148
+    },
+    {
+      "at": "0x15022930",
+      "name": "SNetSendLeagueCommand",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 141
+    },
+    {
+      "at": "0x150229C0",
+      "name": "Storm147",
+      "status": "known",
+      "source": "export",
+      "ordinal": 147
+    },
+    {
+      "at": "0x15022C70",
+      "name": "Storm160",
+      "status": "known",
+      "source": "export",
+      "ordinal": 160
+    },
+    {
+      "at": "0x15022C80",
+      "name": "Storm159",
+      "status": "known",
+      "source": "export",
+      "ordinal": 159
+    },
+    {
+      "at": "0x150232C0",
+      "name": "SLogClose",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 541,
+      "imported": true
+    },
+    {
+      "at": "0x15023310",
+      "name": "SLogCreate",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 542,
+      "imported": true
+    },
+    {
+      "at": "0x15023410",
+      "name": "SLogDump",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 544,
+      "imported": true
+    },
+    {
+      "at": "0x150236F0",
+      "name": "SLogFlush",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 545,
+      "imported": true
+    },
+    {
+      "at": "0x15023740",
+      "name": "SLogFlushAll",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 546
+    },
+    {
+      "at": "0x150237D0",
+      "name": "SLogGetDirectory",
+      "about": "(buffer, size): the logs' folder copied out. devilution: SStrStr, wrong.",
+      "status": "known",
+      "source": "ours",
+      "ordinal": 586,
+      "imported": true
+    },
+    {
+      "at": "0x15023840",
+      "name": "SLog587",
+      "about": "Returns a word of the logs' (0x15055170). devilution: SStrStr, wrong.",
+      "status": "known",
+      "source": "ours",
+      "ordinal": 587,
+      "imported": true
+    },
+    {
+      "at": "0x15023850",
+      "name": "SLogPend",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 547
+    },
+    {
+      "at": "0x15023930",
+      "name": "SLog549",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 549
+    },
+    {
+      "at": "0x15023980",
+      "name": "SLogSetDirectory",
+      "about": "The logs' folder set (a backslash put at its end; 0x104 characters). devilution: SStrStrI, wrong.",
+      "status": "known",
+      "source": "ours",
+      "ordinal": 585,
+      "imported": true
+    },
+    {
+      "at": "0x150239D0",
+      "name": "SLogCriticalLog",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 550
+    },
+    {
+      "at": "0x15023A20",
+      "name": "SLog543",
+      "about": "(log, value): the log's word +0x120 set.",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 543,
+      "imported": true
+    },
+    {
+      "at": "0x15023A60",
+      "name": "SLogVWrite",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 553,
+      "imported": true
+    },
+    {
+      "at": "0x15023B80",
+      "name": "SLogWrite",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 548,
+      "imported": true
+    },
+    {
+      "at": "0x15024360",
+      "name": "SMemFindNextBlock",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 481
+    },
+    {
+      "at": "0x15024530",
+      "name": "SMemCopy",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 491
+    },
+    {
+      "at": "0x150245E0",
+      "name": "SMemFindNextHeap",
+      "about": "Its string SMemFindNextHeap().",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 482,
+      "imported": true
+    },
+    {
+      "at": "0x15024880",
+      "name": "SMemFree",
+      "about": "Its string SMemFree().",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 403,
+      "imported": true
+    },
+    {
+      "at": "0x150249E0",
+      "name": "Storm406",
+      "about": "Three out pointers each given the same word of SMem's (0x1505535c).",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 406,
+      "imported": true
+    },
+    {
+      "at": "0x15024A10",
+      "name": "SMemGetHeapByCaller",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 483
+    },
+    {
+      "at": "0x15024A60",
+      "name": "SMemGetHeapByPtr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 484
+    },
+    {
+      "at": "0x15024AD0",
+      "name": "SMemGetSize",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 404
+    },
+    {
+      "at": "0x15024C10",
+      "name": "SMemHeapCreate",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 486
+    },
+    {
+      "at": "0x15024DA0",
+      "name": "SMemHeapFree",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 488
+    },
+    {
+      "at": "0x15024EF0",
+      "name": "SMemHeapSize",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 490
+    },
+    {
+      "at": "0x150250D0",
+      "name": "SMem496",
+      "about": "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names.",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 496,
+      "imported": true
+    },
+    {
+      "at": "0x15025680",
+      "name": "SMemDumpState",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 497
+    },
+    {
+      "at": "0x15025960",
+      "name": "SMemHeapDestroy",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 487
+    },
+    {
+      "at": "0x15025F30",
+      "name": "SMemAlloc",
+      "about": "Its string SMemAlloc().",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 401,
+      "imported": true
+    },
+    {
+      "at": "0x15026020",
+      "name": "SMemHeapAlloc",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 485
+    },
+    {
+      "at": "0x15026110",
+      "name": "SMemHeapRealloc",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 489
+    },
+    {
+      "at": "0x15026230",
+      "name": "SMemReAlloc",
+      "about": "Its string SMemReAlloc().",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 405,
+      "imported": true
+    },
+    {
+      "at": "0x15026370",
+      "name": "SMsgBreakHandlerChain",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 511
+    },
+    {
+      "at": "0x15026380",
+      "name": "SMsgDoMessageLoop",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 413
+    },
+    {
+      "at": "0x15026410",
+      "name": "SMsgGetDefaultWindow",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 518
+    },
+    {
+      "at": "0x15026420",
+      "name": "SDrawGetClientRect",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 583
+    },
+    {
+      "at": "0x15026490",
+      "name": "SMsgPopRegisterState",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 418
+    },
+    {
+      "at": "0x150264E0",
+      "name": "SMsgPushRegisterState",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 419
+    },
+    {
+      "at": "0x15026530",
+      "name": "SMsgSetDefaultWindow",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 517
+    },
+    {
+      "at": "0x15026550",
+      "name": "SDrawSetClientRect",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 582
+    },
+    {
+      "at": "0x15026790",
+      "name": "SMsgDispatchMessage",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 412
+    },
+    {
+      "at": "0x150268D0",
+      "name": "SMsgRegisterCommand",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 414
+    },
+    {
+      "at": "0x150268F0",
+      "name": "SMsg420",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 420
+    },
+    {
+      "at": "0x15026910",
+      "name": "SMsgRegisterKeyDown",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 415
+    },
+    {
+      "at": "0x15026930",
+      "name": "SMsgRegisterKeyUp",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 416
+    },
+    {
+      "at": "0x15026950",
+      "name": "SMsgRegisterMessage",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 417
+    },
+    {
+      "at": "0x15026970",
+      "name": "SMsgUnregisterCommand",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 512
+    },
+    {
+      "at": "0x150269C0",
+      "name": "SMsg519",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 519
+    },
+    {
+      "at": "0x15026A10",
+      "name": "SMsgUnregisterKeyDown",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 513
+    },
+    {
+      "at": "0x15026A60",
+      "name": "SMsgUnregisterKeyUp",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 514
+    },
+    {
+      "at": "0x15026AB0",
+      "name": "SMsgUnregisterMessage",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 515
+    },
+    {
+      "at": "0x15026B70",
+      "name": "SMsgGetDispatcher",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 516
+    },
+    {
+      "at": "0x150273E0",
+      "name": "SNetRegisterEventHandler",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 123
+    },
+    {
+      "at": "0x15027440",
+      "name": "SNetSetBasePlayer",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 129
+    },
+    {
+      "at": "0x15027470",
+      "name": "SNetUnregisterEventHandler",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 131
+    },
+    {
+      "at": "0x15027810",
+      "name": "SNetCheckDataFile",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 140
+    },
+    {
+      "at": "0x150278B0",
+      "name": "SNetEnumDevices",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 103
+    },
+    {
+      "at": "0x15027A00",
+      "name": "SNetEnumGames",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 104
+    },
+    {
+      "at": "0x15027AE0",
+      "name": "SNetEnumGamesEx",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 133
+    },
+    {
+      "at": "0x15027C20",
+      "name": "SNetGetGameInfo",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 107
+    },
+    {
+      "at": "0x15027DA0",
+      "name": "SNetGetPerformanceData",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 111
+    },
+    {
+      "at": "0x15027E90",
+      "name": "SNetGetProviderCaps",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 114
+    },
+    {
+      "at": "0x15027F20",
+      "name": "SNetInitializeDevice",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 116
+    },
+    {
+      "at": "0x15027FF0",
+      "name": "SNetPerformUpgrade",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 120
+    },
+    {
+      "at": "0x15028560",
+      "name": "SNetSelectGame",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 125
+    },
+    {
+      "at": "0x15028780",
+      "name": "SNetGetNetworkLatency",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 108
+    },
+    {
+      "at": "0x15028880",
+      "name": "SNetGetNumPlayers",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 109
+    },
+    {
+      "at": "0x15028990",
+      "name": "SNetGetPlayerCaps",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 112
+    },
+    {
+      "at": "0x15028A60",
+      "name": "SNetGetPlayerName",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 113
+    },
+    {
+      "at": "0x15028B20",
+      "name": "SNetResetLatencyMeasurements",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 124
+    },
+    {
+      "at": "0x15028B70",
+      "name": "SNetReportGameResult",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 139
+    },
+    {
+      "at": "0x15029540",
+      "name": "SNetEnumProviders",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 105
+    },
+    {
+      "at": "0x1502A750",
+      "name": "SNetDropPlayer",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 106
+    },
+    {
+      "at": "0x1502A890",
+      "name": "SNetGetTurnsInTransit",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 115
+    },
+    {
+      "at": "0x1502A930",
+      "name": "SNetSendDatagram",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 135
+    },
+    {
+      "at": "0x1502AA60",
+      "name": "SNetSendMessage",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 127
+    },
+    {
+      "at": "0x1502AB90",
+      "name": "SNetSendServerChatCommand",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 134
+    },
+    {
+      "at": "0x1502ACC0",
+      "name": "SNetSendTurn",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 128
+    },
+    {
+      "at": "0x1502ADD0",
+      "name": "SNetSetGameMode",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 130
+    },
+    {
+      "at": "0x1502CAB0",
+      "name": "SNetDisconnectAll",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 137
+    },
+    {
+      "at": "0x1502CB50",
+      "name": "SNetGetOwnerTurnsWaiting",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 110
+    },
+    {
+      "at": "0x1502CC50",
+      "name": "SNetReceiveDatagram",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 136
+    },
+    {
+      "at": "0x1502CE80",
+      "name": "SNetReceiveMessage",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 121
+    },
+    {
+      "at": "0x1502D0E0",
+      "name": "SNetReceiveTurns",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 122
+    },
+    {
+      "at": "0x1502D7F0",
+      "name": "SNetInitializeProvider",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 117
+    },
+    {
+      "at": "0x1502DA10",
+      "name": "SNetLeaveGame",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 119
+    },
+    {
+      "at": "0x1502E160",
+      "name": "SNetCreateLadderGame",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 138
+    },
+    {
+      "at": "0x1502E470",
+      "name": "SNetDestroy",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 102
+    },
+    {
+      "at": "0x1502E510",
+      "name": "SNetJoinGame",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 118
+    },
+    {
+      "at": "0x1502E930",
+      "name": "SNetSelectProvider",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 126
+    },
+    {
+      "at": "0x1502EA60",
+      "name": "SNetCreateGame",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 101
+    },
+    {
+      "at": "0x1502F030",
+      "name": "StormGetOption",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 303
+    },
+    {
+      "at": "0x1502F1B0",
+      "name": "StormSetOption",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 304
+    },
+    {
+      "at": "0x1502F3C0",
+      "name": "SRegGetBaseKey",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 427
+    },
+    {
+      "at": "0x1502F900",
+      "name": "SRegDeleteValue",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 428,
+      "imported": true
+    },
+    {
+      "at": "0x1502F940",
+      "name": "SRegDeleteKey",
+      "about": "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1). devilution: SStrStrI, wrong.",
+      "status": "known",
+      "source": "ours",
+      "ordinal": 584,
+      "imported": true
+    },
+    {
+      "at": "0x1502F970",
+      "name": "SRegLoadData",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 421,
+      "imported": true
+    },
+    {
+      "at": "0x1502F9D0",
+      "name": "SRegLoadString",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 422,
+      "imported": true
+    },
+    {
+      "at": "0x1502FA80",
+      "name": "SRegLoadValue",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 423,
+      "imported": true
+    },
+    {
+      "at": "0x1502FB50",
+      "name": "SRegSaveData",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 424,
+      "imported": true
+    },
+    {
+      "at": "0x1502FBB0",
+      "name": "SRegSaveString",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 425,
+      "imported": true
+    },
+    {
+      "at": "0x1502FC10",
+      "name": "SRegSaveValue",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 426,
+      "imported": true
+    },
+    {
+      "at": "0x1502FC50",
+      "name": "SReg429",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 429
+    },
+    {
+      "at": "0x1502FDB0",
+      "name": "SReg430",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 430
+    },
+    {
+      "at": "0x15032390",
+      "name": "SRgn521",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 521
+    },
+    {
+      "at": "0x15032410",
+      "name": "SRgn534",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 534,
+      "imported": true
+    },
+    {
+      "at": "0x15032530",
+      "name": "SRgn523",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 523
+    },
+    {
+      "at": "0x15032580",
+      "name": "SRgn537f",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 537,
+      "imported": true
+    },
+    {
+      "at": "0x15032960",
+      "name": "SRgn530i",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 530
+    },
+    {
+      "at": "0x150329C0",
+      "name": "SRgn535f",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 535
+    },
+    {
+      "at": "0x15032AC0",
+      "name": "SRgn528i",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 528
+    },
+    {
+      "at": "0x15032B10",
+      "name": "SRgn536f",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 536
+    },
+    {
+      "at": "0x15032BD0",
+      "name": "SRgn529i",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 529
+    },
+    {
+      "at": "0x15032C40",
+      "name": "SRgn538f",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 538
+    },
+    {
+      "at": "0x15032D00",
+      "name": "SRgn531i",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 531
+    },
+    {
+      "at": "0x15032D20",
+      "name": "SRgn539f",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 539
+    },
+    {
+      "at": "0x15032E10",
+      "name": "SRgn532i",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 532
+    },
+    {
+      "at": "0x15032E60",
+      "name": "SRgn540f",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 540
+    },
+    {
+      "at": "0x15032FD0",
+      "name": "SRgn533i",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 533
+    },
+    {
+      "at": "0x15033240",
+      "name": "SRgnDeleteRegion",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 525,
+      "imported": true
+    },
+    {
+      "at": "0x15033490",
+      "name": "SRgnCreateRegion",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 524,
+      "imported": true
+    },
+    {
+      "at": "0x15033520",
+      "name": "SRgn527",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 527
+    },
+    {
+      "at": "0x150336A0",
+      "name": "Storm653",
+      "status": "known",
+      "source": "export",
+      "ordinal": 653
+    },
+    {
+      "at": "0x150336B0",
+      "name": "Storm650",
+      "status": "known",
+      "source": "export",
+      "ordinal": 650
+    },
+    {
+      "at": "0x15033760",
+      "name": "Storm649",
+      "status": "known",
+      "source": "export",
+      "ordinal": 649
+    },
+    {
+      "at": "0x150337C0",
+      "name": "Storm652",
+      "status": "known",
+      "source": "export",
+      "ordinal": 652
+    },
+    {
+      "at": "0x15033A30",
+      "name": "Storm651",
+      "status": "known",
+      "source": "export",
+      "ordinal": 651
+    },
+    {
+      "at": "0x15033BC0",
+      "name": "Storm648",
+      "status": "known",
+      "source": "export",
+      "ordinal": 648
+    },
+    {
+      "at": "0x15033C00",
+      "name": "SStrChr",
+      "about": "The same function as #571 (two ordinals, one address): fastcall (string, char).",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 569,
+      "imported": true
+    },
+    {
+      "at": "0x15033C00",
+      "name": "SStrChr",
+      "about": "fastcall (string, char): the first; #569 the same.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 571,
+      "imported": true
+    },
+    {
+      "at": "0x15033C30",
+      "name": "SStrChrR",
+      "about": "The same function as #572: fastcall (string, char), the last.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 570,
+      "imported": true
+    },
+    {
+      "at": "0x15033C30",
+      "name": "SStrChrR",
+      "about": "fastcall (string, char): the last; #570 the same.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 572,
+      "imported": true
+    },
+    {
+      "at": "0x15033C60",
+      "name": "SStrCmp",
+      "about": "Replaced in wc3-run; self-test.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 508,
+      "imported": true
+    },
+    {
+      "at": "0x15033CA0",
+      "name": "SStrCmpI",
+      "about": "Replaced in wc3-run; self-test.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 509,
+      "imported": true
+    },
+    {
+      "at": "0x15033CE0",
+      "name": "SStrCopy",
+      "about": "Replaced in wc3-run; self-test.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 501,
+      "imported": true
+    },
+    {
+      "at": "0x15033E50",
+      "name": "SStrLen",
+      "about": "Replaced in wc3-run; self-test.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 506,
+      "imported": true
+    },
+    {
+      "at": "0x15033EF0",
+      "name": "Storm598",
+      "status": "known",
+      "source": "export",
+      "ordinal": 598
+    },
+    {
+      "at": "0x15033F20",
+      "name": "SStrPack",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 503,
+      "imported": true
+    },
+    {
+      "at": "0x15034150",
+      "name": "SStrPrintf",
+      "about": "(dst, max, format, ...): the variable arguments' address passed on (lea eax, [esp+18h]); replaced in wc3-run, self-test. BWAPI and devilution: SStrVPrintf (swapped with #581).",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 578,
+      "imported": true
+    },
+    {
+      "at": "0x15034190",
+      "name": "SStrVPrintf",
+      "about": "(dst, max, format, va_list): the va_list passed on (mov eax, [esp+14h]). devilution: SStrPrintf (swapped with #578).",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 581,
+      "imported": true
+    },
+    {
+      "at": "0x150341D0",
+      "name": "SStrToInt",
+      "about": "A string read as an int.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 575,
+      "imported": true
+    },
+    {
+      "at": "0x15034240",
+      "name": "SStrToUnsigned",
+      "about": "A string read as an unsigned int.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 576,
+      "imported": true
+    },
+    {
+      "at": "0x15034290",
+      "name": "SStrTokenize",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 504,
+      "imported": true
+    },
+    {
+      "at": "0x15034440",
+      "name": "SStrHash",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 502,
+      "imported": true
+    },
+    {
+      "at": "0x15034520",
+      "name": "SStrHash64",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 580,
+      "imported": true
+    },
+    {
+      "at": "0x150348A0",
+      "name": "SStrHashHT",
+      "about": "The first 1023 characters upper-cased, / as \\, hashed (Bob Jenkins' lookup2): replaced in wc3-run, self-test.",
+      "status": "replaced",
+      "source": "checked",
+      "ordinal": 590,
+      "imported": true
+    },
+    {
+      "at": "0x15034930",
+      "name": "SStrUpper",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 510,
+      "imported": true
+    },
+    {
+      "at": "0x15034940",
+      "name": "SStrLower",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 579,
+      "imported": true
+    },
+    {
+      "at": "0x15034950",
+      "name": "SStrStr",
+      "about": "The same function as #596: fastcall (string, sub), strncmp at each place.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 588
+    },
+    {
+      "at": "0x15034950",
+      "name": "SStrStr",
+      "about": "fastcall (string, sub): the first place, strncmp at each; #588 the same.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 596,
+      "imported": true
+    },
+    {
+      "at": "0x150349D0",
+      "name": "SStrStrI",
+      "about": "The same function as #597: fastcall (string, sub), _strnicmp at each place.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 589,
+      "imported": true
+    },
+    {
+      "at": "0x150349D0",
+      "name": "SStrStrI",
+      "about": "fastcall (string, sub): the first place, _strnicmp at each; #589 the same.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 597,
+      "imported": true
+    },
+    {
+      "at": "0x15034D80",
+      "name": "Storm592",
+      "status": "known",
+      "source": "export",
+      "ordinal": 592
+    },
+    {
+      "at": "0x15034E00",
+      "name": "Storm591",
+      "status": "known",
+      "source": "export",
+      "ordinal": 591
+    },
+    {
+      "at": "0x15034F00",
+      "name": "SStrDup",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 507,
+      "imported": true
+    },
+    {
+      "at": "0x15035000",
+      "name": "SStrToDouble",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 573
+    },
+    {
+      "at": "0x15035220",
+      "name": "SStrToFloat",
+      "about": "A string read as a float (x87 result).",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 574,
+      "imported": true
+    },
+    {
+      "at": "0x15035460",
+      "name": "SStrToInt64",
+      "about": "A string read as a 64-bit int.",
+      "status": "known",
+      "source": "checked",
+      "ordinal": 577,
+      "imported": true
+    },
+    {
+      "at": "0x150355E0",
+      "name": "Storm178",
+      "status": "known",
+      "source": "export",
+      "ordinal": 178
+    },
+    {
+      "at": "0x150355F0",
+      "name": "Storm179",
+      "status": "known",
+      "source": "export",
+      "ordinal": 179
+    },
+    {
+      "at": "0x15035600",
+      "name": "Storm187",
+      "status": "known",
+      "source": "export",
+      "ordinal": 187
+    },
+    {
+      "at": "0x15035860",
+      "name": "Storm177",
+      "status": "known",
+      "source": "export",
+      "ordinal": 177
+    },
+    {
+      "at": "0x150358B0",
+      "name": "StormDestroy",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 301
+    },
+    {
+      "at": "0x15035900",
+      "name": "StormGetInstance",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 302,
+      "imported": true
+    },
+    {
+      "at": "0x15035970",
+      "name": "SMem399",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 399
+    },
+    {
+      "at": "0x15035E30",
+      "name": "STransBlt",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 431
+    },
+    {
+      "at": "0x15035E60",
+      "name": "STransBltUsingMask",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 432
+    },
+    {
+      "at": "0x15035EA0",
+      "name": "STransPointInMask",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 442
+    },
+    {
+      "at": "0x15035F30",
+      "name": "STransSetDirtyArrayInfo",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 440
+    },
+    {
+      "at": "0x15036040",
+      "name": "STransUpdateDirtyArray",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 441
+    },
+    {
+      "at": "0x150362F0",
+      "name": "STransCreateE",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 445
+    },
+    {
+      "at": "0x15036360",
+      "name": "STransCreateI",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 433
+    },
+    {
+      "at": "0x150363C0",
+      "name": "STrans446",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 446
+    },
+    {
+      "at": "0x15036430",
+      "name": "STransCreateI",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 444
+    },
+    {
+      "at": "0x15036490",
+      "name": "STransDuplicate",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 436
+    },
+    {
+      "at": "0x15036500",
+      "name": "STransInvertMask",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 438
+    },
+    {
+      "at": "0x150365E0",
+      "name": "STransIntersectDirtyArray",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 437
+    },
+    {
+      "at": "0x15036900",
+      "name": "STransCombineMasks",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 443
+    },
+    {
+      "at": "0x15036E10",
+      "name": "STransLoadE",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 447
+    },
+    {
+      "at": "0x15036EF0",
+      "name": "STransLoadI",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 439
+    },
+    {
+      "at": "0x15036FB0",
+      "name": "STransDelete",
+      "status": "known",
+      "source": "lists",
+      "ordinal": 434
+    },
+    {
+      "at": "0x150370F0",
+      "name": "SUniConvertUTF16to8Len",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 901
+    },
+    {
+      "at": "0x150371F0",
+      "name": "SUniConvertUTF16to8",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 902
+    },
+    {
+      "at": "0x150373D0",
+      "name": "SUniConvertUTF8to16Len",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 903
+    },
+    {
+      "at": "0x150374F0",
+      "name": "SUniConvertUTF8to16",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 904
+    },
+    {
+      "at": "0x15037690",
+      "name": "SUniS905",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 905
+    },
+    {
+      "at": "0x150377A0",
+      "name": "SUniS906",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 906
+    },
+    {
+      "at": "0x15037870",
+      "name": "SUniFindAfterUTF8Chr",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 907
+    },
+    {
+      "at": "0x150378A0",
+      "name": "SUniFindUTF8ChrStart",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 908
+    },
+    {
+      "at": "0x150379E0",
+      "name": "SUniConvertUTF16To909",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 909
+    },
+    {
+      "at": "0x15037A00",
+      "name": "SUniConvertUTF16To910",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 910
+    },
+    {
+      "at": "0x15037A20",
+      "name": "SUniConvertUTF16To911",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 911
+    },
+    {
+      "at": "0x15037A40",
+      "name": "SUniConvert912",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 912
+    },
+    {
+      "at": "0x15037A60",
+      "name": "SUniConvert913",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 913
+    },
+    {
+      "at": "0x15037A80",
+      "name": "SUniConvert914",
+      "status": "known",
+      "source": "devilution",
+      "ordinal": 914
+    }
+  ],
+  "global": []
+}
