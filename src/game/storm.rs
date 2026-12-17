@@ -1,13 +1,14 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
-//! SStrToInt #575) in Rust. The first five are a
+//! SStrToInt #575, SStrPack #503, SStrTokenize #504) in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
 //! _strnicmp, _vsnprintf ... ours already, `win/msvcr80.rs`): the game
 //! calls them millions of times as a map loads (its tables' names compared,
 //! copied, made), and each was Storm's code emulated and the library's
 //! called from it. A null pointer (Storm's error, SErrSetLastError) is
 //! left to the original. SStrToFloat and SStrToInt are Storm's own
-//! (below): the numbers Game.dll reads most (its tables' cells).
+//! (below): the numbers Game.dll reads most (its tables' cells); SStrPack
+//! and SStrTokenize too.
 
 use super::Replacement;
 use crate::cpu::{Call, Cpu};
@@ -397,6 +398,344 @@ fn check_to_float(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_numbers(cpu, true)
 }
 
+fn rb(at: u32) -> u8 {
+    unsafe { mem::slice(at, 1)[0] }
+}
+
+fn wb(at: u32, v: u8) {
+    unsafe { mem::write(at, &[v]) }
+}
+
+/// Where SStrPack's word scan leaves its mask when a word it took for one
+/// with a NUL has none (a byte of 0x80 or more): written as Storm does.
+const PACK_MASK: u32 = 0x1505_77CC;
+
+/// One word of SStrPack's scan (MSVC's strlen trick): the word, the mask
+/// (non-zero: a NUL may be in it), `edi` carried from word to word.
+fn pack_word(at: u32, edi: &mut u32) -> (u32, u32) {
+    let w = unsafe { mem::read_u32(at) };
+    *edi = edi.wrapping_sub(w);
+    let m = w.wrapping_add(0x7EFE_FEFF) ^ *edi;
+    *edi |= w;
+    (w, m & 0x8101_0101)
+}
+
+/// `SStrPack(dst, src, max)`: `src` put after `dst`'s characters, the
+/// whole no more than `max - 1` and a NUL (a NUL put at `max - 1` first,
+/// the string cut there; 0x7fffffff: no bound); the length. Storm's code
+/// step by step: its word reads and writes, the mask it leaves.
+fn pack_at(dst: u32, src: u32, max: u32) -> u32 {
+    let mut edi = u32::MAX;
+    let mut ebp = dst.wrapping_add(max).wrapping_sub(1);
+    if max != 0x7FFF_FFFF {
+        wb(ebp, 0);
+    }
+    // dst's length: bytes to a word's start, then words.
+    let mut eax = dst;
+    let mut end = false;
+    while eax & 3 != 0 {
+        if rb(eax) == 0 {
+            end = true;
+            break;
+        }
+        eax = eax.wrapping_add(1);
+    }
+    while !end {
+        let (w, m) = pack_word(eax, &mut edi);
+        eax = eax.wrapping_add(4);
+        if m == 0 {
+            continue;
+        }
+        end = true;
+        if w & 0xFF == 0 {
+            eax = eax.wrapping_sub(4);
+        } else if w & 0xFF00 == 0 {
+            eax = eax.wrapping_sub(3);
+        } else if w & 0xFF_0000 == 0 {
+            eax = eax.wrapping_sub(2);
+        } else if w & 0xFF00_0000 == 0 {
+            eax = eax.wrapping_sub(1);
+        } else {
+            unsafe { mem::write_u32(PACK_MASK, m) };
+            end = false;
+        }
+    }
+    // From here `eax` counts from the end (`ebp`): what's left, negative.
+    let ret = |eax: u32, ebp: u32| eax.wrapping_add(ebp).wrapping_sub(dst);
+    let mut eax = eax.wrapping_sub(ebp);
+    let mut edx = src;
+    while edx & 3 != 0 && eax != 0 {
+        let c = rb(edx);
+        edx = edx.wrapping_add(1);
+        wb(eax.wrapping_add(ebp), c);
+        if c == 0 {
+            return ret(eax, ebp);
+        }
+        eax = eax.wrapping_add(1);
+    }
+    eax = eax.wrapping_add(3);
+    // Words while four fit; `tail`: the rest byte by byte (`ebp` as it was).
+    let tail = 'words: {
+        if (eax as i32) >= 0 {
+            break 'words false;
+        }
+        ebp = ebp.wrapping_sub(3);
+        let (mut w, mut m) = pack_word(edx, &mut edi);
+        edx = edx.wrapping_add(4);
+        while m == 0 {
+            eax = eax.wrapping_add(4);
+            unsafe { mem::write_u32(eax.wrapping_add(ebp).wrapping_sub(4), w) };
+            if (eax as i32) >= 0 {
+                break 'words true;
+            }
+            (w, m) = pack_word(edx, &mut edi);
+            edx = edx.wrapping_add(4);
+        }
+        // A NUL, maybe: the word's bytes looked at, words from here on so.
+        loop {
+            let at = eax.wrapping_add(ebp);
+            if w & 0xFF == 0 {
+                wb(at, 0);
+                return ret(eax, ebp);
+            }
+            if w & 0xFF00 == 0 {
+                unsafe { mem::write(at, &(w as u16).to_le_bytes()) };
+                return ret(eax.wrapping_add(1), ebp);
+            }
+            if w & 0xFF_0000 == 0 {
+                unsafe { mem::write(at, &(w as u16).to_le_bytes()) };
+                wb(at.wrapping_add(2), 0);
+                return ret(eax.wrapping_add(2), ebp);
+            }
+            unsafe { mem::write_u32(at, w) };
+            if w & 0xFF00_0000 == 0 {
+                return ret(eax.wrapping_add(3), ebp);
+            }
+            eax = eax.wrapping_add(4);
+            unsafe { mem::write_u32(PACK_MASK, m) };
+            if (eax as i32) >= 0 {
+                break 'words true;
+            }
+            w = unsafe { mem::read_u32(edx) };
+            edx = edx.wrapping_add(4);
+        }
+    };
+    if tail {
+        ebp = ebp.wrapping_add(3);
+    }
+    eax = eax.wrapping_sub(3);
+    while eax != 0 {
+        let c = rb(edx);
+        edx = edx.wrapping_add(1);
+        wb(eax.wrapping_add(ebp), c);
+        if c == 0 {
+            return ret(eax, ebp);
+        }
+        eax = eax.wrapping_add(1);
+    }
+    wb(ebp, 0);
+    ret(eax, ebp)
+}
+
+fn pack(c: &mut Call) -> u64 {
+    let (dst, src, max) = (c.arg(0), c.arg(1), c.arg(2));
+    if dst == 0 || src == 0 {
+        return original(c, PACK.name, &[dst, src, max]);
+    }
+    if max == 0 {
+        return 0;
+    }
+    pack_at(dst, src, max) as u64
+}
+
+/// Whether `c` is one of the NUL-ended characters at `set`.
+fn in_set(set: u32, c: u8) -> bool {
+    let mut at = set;
+    loop {
+        match rb(at) {
+            0 => return false,
+            x if x == c => return true,
+            _ => at = at.wrapping_add(1),
+        }
+    }
+}
+
+/// `SStrTokenize(&s, buffer, size, whitespace, quoted)`: the whitespace at
+/// `s` skipped, then a token's characters into `buffer` (no more than
+/// `size - 1`, a NUL after when it fits) to the next whitespace (passed
+/// over); `s` moved on. With '"' among the whitespace a quote begins and
+/// ends a token that keeps its whitespace (a quote after a token's first
+/// characters ends it, left for the next); `*quoted` (when given) whether
+/// one was. A null `*s`, `whitespace` or `buffer` (with a size) left to
+/// the original (Storm's error). EAX `quoted`, as Storm leaves it.
+fn tokenize(c: &mut Call) -> u64 {
+    let a = c.args();
+    match tokenize_at(a[0], a[1], a[2], a[3], a[4]) {
+        Some(eax) => eax as u64,
+        None => original(c, TOKENIZE.name, &a[..5]),
+    }
+}
+
+/// [`tokenize`]'s work; none for Storm's errors.
+fn tokenize_at(sp: u32, buffer: u32, size: u32, white: u32, quoted: u32) -> Option<u32> {
+    if sp == 0 || unsafe { mem::read_u32(sp) } == 0 || white == 0 || (buffer == 0 && size != 0) {
+        return None;
+    }
+    let quotes = in_set(white, b'"');
+    let mut s = unsafe { mem::read_u32(sp) };
+    let (mut inside, mut was) = (false, false);
+    loop {
+        let ch = rb(s);
+        if ch == 0 || !in_set(white, ch) {
+            break;
+        }
+        if quotes && ch == b'"' {
+            inside = true;
+            was = true;
+            s = s.wrapping_add(1);
+            break;
+        }
+        s = s.wrapping_add(1);
+    }
+    let mut n = 0u32;
+    loop {
+        let ch = rb(s);
+        if ch == 0 {
+            break;
+        }
+        if quotes && ch == b'"' {
+            if n != 0 && !inside {
+                break;
+            }
+            s = s.wrapping_add(1);
+            was = true;
+            inside = !inside;
+            if !inside {
+                break;
+            }
+            continue;
+        }
+        if !inside && in_set(white, ch) {
+            s = s.wrapping_add(1);
+            break;
+        }
+        if n.wrapping_add(1) < size {
+            wb(buffer.wrapping_add(n), ch);
+            n += 1;
+        }
+        s = s.wrapping_add(1);
+    }
+    if n < size {
+        wb(buffer.wrapping_add(n), 0);
+    }
+    unsafe { mem::write_u32(sp, s) };
+    if quoted != 0 {
+        unsafe { mem::write_u32(quoted, was as u32) };
+    }
+    Some(quoted)
+}
+
+/// Characters for SStrPack and SStrTokenize: letters, whitespace, quotes,
+/// and any (0x80 and up: words SStrPack's scan takes for ones with a NUL).
+fn chars(fl: &mut Floats, most: u32, pick: &[u8]) -> Vec<u8> {
+    let n = fl.bits() % most;
+    (0..n)
+        .map(|_| if pick.is_empty() { (fl.bits() % 255 + 1) as u8 } else { pick[fl.bits() as usize % pick.len()] })
+        .collect()
+}
+
+const PICKS: [&[u8]; 4] = [b"abcXYZ", b"ab \t,\"", b"\x80\xFFa\x7F", b""];
+
+/// Ours and Storm's on the same strings at every alignment: the length,
+/// the page's bytes, the mask left.
+fn check_pack(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x5EED_0503_0000_0001);
+    let mut r = Ok(100_000);
+    for i in 0..100_000usize {
+        let a = chars(&mut fl, 40, PICKS[i % 4]);
+        let b = chars(&mut fl, 40, PICKS[(i / 4) % 4]);
+        let dst = page + 0x100 + fl.bits() % 4;
+        let src = page + 0x1000 + fl.bits() % 4;
+        let max = match fl.bits() % 4 {
+            0 => fl.bits() % 8,
+            1 => fl.bits() % 90,
+            2 => (a.len() + b.len()) as u32 + 1 - fl.bits() % 3,
+            _ => 0x7FFF_FFFF,
+        };
+        let mask = fl.bits();
+        let set = || unsafe {
+            mem::write(page, &[0xAA; 0x2000]);
+            mem::write(dst, &a);
+            mem::write(dst + a.len() as u32, &[0]);
+            mem::write(src, &b);
+            mem::write(src + b.len() as u32, &[0]);
+            mem::write_u32(PACK_MASK, mask);
+        };
+        set();
+        let theirs = cpu.call(PACK.at, &[dst, src, max]);
+        let t = (unsafe { mem::slice(page, 0x2000) }.to_vec(), unsafe { mem::read_u32(PACK_MASK) });
+        set();
+        let ours = if max == 0 { 0 } else { pack_at(dst, src, max) };
+        let o = (unsafe { mem::slice(page, 0x2000) }.to_vec(), unsafe { mem::read_u32(PACK_MASK) });
+        if theirs != ours || t != o {
+            let at = t.0.iter().zip(&o.0).position(|(x, y)| x != y);
+            r = Err(format!("SStrPack({:x?}, {:x?}, {max:#x}) at {dst:#x}, {src:#x}: Storm's {theirs} (mask {:#x}), ours {ours} (mask {:#x}); bytes differ at {at:?}", a, b, t.1, o.1));
+            break;
+        }
+    }
+    unsafe { mem::write_u32(PACK_MASK, 0) };
+    mem::unmap(page);
+    r
+}
+
+/// Ours and Storm's on the same strings, token after token: EAX, the
+/// buffer, the string's place, `quoted`.
+fn check_tokenize(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x5EED_0504_0000_0001);
+    let whites: [&[u8]; 6] = [b" ", b" \t", b" ,\"", b"\"", b",;", b""];
+    let (sp, buffer, quoted, white, text) = (page, page + 0x10, page + 0x8, page + 0x100, page + 0x200);
+    let mut n = 0;
+    let mut r = Ok(());
+    'all: for i in 0..20_000usize {
+        let s = chars(&mut fl, 40, [&b"ab \t,\";"[..], b"a \"", b"\x80\xFFa \"", b""][i % 4]);
+        let w = whites[i % 6];
+        let size = match fl.bits() % 3 {
+            0 => fl.bits() % 6,
+            1 => fl.bits() % 50,
+            _ => 0x100,
+        };
+        let buf = if size == 0 && fl.bits() % 2 == 0 { 0 } else { buffer };
+        let q = if fl.bits() % 4 == 0 { 0 } else { quoted };
+        unsafe {
+            mem::write(page, &[0xAA; 0x1000]);
+            mem::write(white, w);
+            mem::write(white + w.len() as u32, &[0]);
+            mem::write(text, &s);
+            mem::write(text + s.len() as u32, &[0]);
+            mem::write_u32(sp, text);
+        }
+        // Token after token to the string's end (and once past it).
+        for _ in 0..=s.len() {
+            let before = unsafe { mem::slice(page, 0x1000) }.to_vec();
+            let theirs = cpu.call(TOKENIZE.at, &[sp, buf, size, white, q]);
+            let t = unsafe { mem::slice(page, 0x1000) }.to_vec();
+            unsafe { mem::write(page, &before) };
+            let ours = tokenize_at(sp, buf, size, white, q);
+            n += 1;
+            let o = unsafe { mem::slice(page, 0x1000) }.to_vec();
+            if t != o || Some(theirs) != ours {
+                let at = t.iter().zip(&o).position(|(x, y)| x != y);
+                r = Err(format!("SStrTokenize({:?}, {size}, {:?}): Storm's EAX {theirs:#x}, ours {ours:x?}; bytes differ at {at:?}", String::from_utf8_lossy(&s), String::from_utf8_lossy(w)));
+                break 'all;
+            }
+        }
+    }
+    mem::unmap(page);
+    r.map(|()| n)
+}
+
 pub const CMP: Replacement = Replacement { eax: false, name: "SStrCmp", at: 0x1503_3C60, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp, check: Some(check) };
 pub const CMP_I: Replacement = Replacement { eax: false, name: "SStrCmpI", at: 0x1503_3CA0, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp_i, check: Some(check) };
 pub const COPY: Replacement = Replacement { eax: false, name: "SStrCopy", at: 0x1503_3CE0, starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: copy, check: Some(check) };
@@ -404,3 +743,5 @@ pub const LEN: Replacement = Replacement { eax: false, name: "SStrLen", at: 0x15
 pub const PRINTF: Replacement = Replacement { eax: false, name: "SStrPrintf", at: 0x1503_4150, starts: &[0x8B, 0x4C, 0x24, 0x0C, 0x57, 0x8B, 0x7C, 0x24, 0x08], pop: 0, handler: printf, check: Some(check) };
 pub const TO_INT: Replacement = Replacement { eax: false, name: "SStrToInt", at: 0x1503_41D0, starts: &[0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2], pop: 4, handler: to_int, check: Some(check_to_int) };
 pub const TO_FLOAT: Replacement = Replacement { eax: false, name: "SStrToFloat", at: 0x1503_5220, starts: &[0x83, 0xEC, 0x08, 0x56, 0x8B, 0x74, 0x24, 0x10], pop: 4, handler: to_float, check: Some(check_to_float) };
+pub const PACK: Replacement = Replacement { eax: false, name: "SStrPack", at: 0x1503_3F20, starts: &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: pack, check: Some(check_pack) };
+pub const TOKENIZE: Replacement = Replacement { eax: false, name: "SStrTokenize", at: 0x1503_4290, starts: &[0x83, 0xEC, 0x10, 0x53, 0x56, 0x8B, 0x74, 0x24, 0x1C], pop: 20, handler: tokenize, check: Some(check_tokenize) };

@@ -872,13 +872,13 @@
 15033ce0	351	open	-	-	72	1	0	0	0	1	0		replaced	SStrCopy	KERNEL32!SetLastError				self 1152,shadow,loading	
 15033e50	154	open	-	-	37	1	0	0	0	1	0		replaced	SStrLen	KERNEL32!SetLastError				self 1152,shadow,loading	
 15033ef0	48	open	-	-	0	1	0	0	0	0	0			Storm598	KERNEL32!SetLastError					
-15033f20	449	open	-	-	21	1	0	0	0	1	0			SStrPack	KERNEL32!SetLastError					
+15033f20	449	open	-	-	21	1	0	0	0	1	0		replaced	SStrPack	KERNEL32!SetLastError				self 100000,shadow,loading	
 150340f0	85	open	-	-	2	2	2	0	1	0	0			FUN_150340f0	MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf,MSVCR80!strstr					
 15034150	53	open	-	-	5	2	0	0	0	0	0		replaced	SStrPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 1152,shadow,loading	
 15034190	53	open	-	-	0	2	0	0	0	0	0			SStrVPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf					
 150341d0	98	open	-	-	2	1	0	0	0	0	0		replaced	SStrToInt	KERNEL32!SetLastError				self 100000,shadow,loading	
 15034240	71	open	-	-	0	1	0	0	0	0	0			SStrToUnsigned	KERNEL32!SetLastError					
-15034290	423	open	-	-	2	1	0	0	0	0	0			SStrTokenize	KERNEL32!SetLastError					
+15034290	423	open	-	-	2	1	0	0	0	0	0		replaced	SStrTokenize	KERNEL32!SetLastError				self 412917,shadow,loading	
 15034440	215	open	-	-	1	1	0	0	0	0	0			SStrHash	KERNEL32!SetLastError					
 15034520	365	open	-	-	0	2	0	0	0	0	0			SStrHash64	KERNEL32!SetLastError					
 15034690	484	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_15034690						

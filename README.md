@@ -759,7 +759,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    checks of their pointers around the C library's, the null ones left to
    Storm; 30 million calls shadowed, none differing; since then
    SStrToInt and SStrToFloat, Storm's own number reading, the float's
-   every x87 step rounded as the control word says), strncmp's kind
+   every x87 step rounded as the control word says; SStrPack, its word
+   scan step by step with the mask it leaves at 0x150577cc, and
+   SStrTokenize, quotes and all), strncmp's kind
    comparing no more than they must 20.3 s; printf's formatting into a
    buffer of the thread's (no heap: hundreds of thousands of names a
    second), Game.dll's lookup of a name in its hash tables and its reading
@@ -1766,14 +1768,18 @@ them: what stands most between Game.dll's functions and a closed tree is
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 11 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 13 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
-`SStrToFloat`, `SFileReadFileEx`, and `SFileOpenArchive`/
-`SFileCloseArchive` around the originals), all on by default; 9
-self-tests, 605,837 inputs (the comparisons' and copy's only 1152 each;
-`SStrToInt` 100,000, `SStrToFloat` 100,000 in four control words: 24
-and 53 bits, to nearest, down, to zero). `SStrToFloat` isn't shadowed:
-its result is on the x87's stack, which the shadow doesn't undo.
+`SStrToFloat`, `SStrPack`, `SStrTokenize`, `SFileReadFileEx`, and
+`SFileOpenArchive`/`SFileCloseArchive` around the originals), all on by
+default; 11 self-tests, 1,118,754 inputs (the comparisons' and copy's
+only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
+control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
+100,000 at every alignment, the page and the mask compared;
+`SStrTokenize` 412,917 calls, token after token). `SStrToFloat` isn't
+shadowed: its result is on the x87's stack, which the shadow doesn't
+undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
+`SStrPack` 12,282, `SStrToInt` 7982, `SStrToFloat` 5925.
 
 ## The display
 

@@ -102,7 +102,7 @@ pub struct Replacement {
 /// original's needs DirectShow, so no movie's played.
 /// `SFileOpenArchive`, `SFileCloseArchive`: the original's, with a map's
 /// `assets.bni` beside it (`assets`).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated: the string natives make a string in the JASS machine's
@@ -124,6 +124,8 @@ fn all() -> Vec<Replacement> {
         storm::PRINTF,
         storm::TO_INT,
         storm::TO_FLOAT,
+        storm::PACK,
+        storm::TOKENIZE,
         mpq::READ,
         assets::OPEN_ARCHIVE,
         assets::CLOSE_ARCHIVE,
