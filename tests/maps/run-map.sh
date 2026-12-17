@@ -14,6 +14,9 @@ pid=$!
 i=0
 while [ ! -f "$logfile" ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
 sleep 2
+# A picture asked for: till it's there.
+i=0
+while [ -n "$WC3RUN_SHOT" ] && [ ! -f "$WC3RUN_SHOT" ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done
 kill $pid 2>/dev/null
 wait $pid 2>/dev/null
 if [ -f "$logfile" ]; then

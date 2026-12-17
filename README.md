@@ -32,7 +32,7 @@ in its own window (macOS) or as a process.
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
   `forms.rs`, `winsock.rs`, `compat32.rs`); in-game maps
-  `tests/maps/*.sh` (`literals`, `jass`, `execute`, `features`, `leak`,
+  `tests/maps/*.sh` (`assets`, `literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
   VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
   reference `tests/wine/`; replays `../tools/replays`; a replay's frames a
@@ -1792,6 +1792,17 @@ turns, `(2)PlunderIsle` 1101, and six more maps of 2, 3 and 4 computers
 of every race (2147 to 2169 turns each), the same, no call different. A `.wgc`'s
 speed above 100% makes a replay that doesn't play back (in the game's
 own code too): recorded at 1.
+
+**A map's assets** (`src/game/assets.rs`): as the game opens a map's
+archive (SFileOpenArchive, 0x1501d3b0), what its `assets.bni` makes
+(wc3-build `assets`: the store's models and textures from the user's
+`assets` folder, the game's models in other textures) is written as an
+archive of its own (the system's temporary folder, by what it's made of:
+once) and opened a priority under the map's, over the game's; closed with
+it (SFileCloseArchive, 0x1501a230). So every way the game reads a file
+finds `bundle:<hash>.mdx`. The game opens a unit's model and an icon
+without an extension; an effect's only with one, its own too.
+`tests/maps/assets.sh`; `WC3RUN_SKIP=SFileOpenArchive` without it.
 
 **What a map asks, and features** (`src/game/features.rs`): the map's
 own file `war3map.bni`, technical only: what every player must run the

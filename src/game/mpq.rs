@@ -80,6 +80,14 @@ fn archive(a: u32) -> Option<Arc<MpqArchive>> {
         .clone()
 }
 
+/// An archive closed: its handle's address may come again as another's.
+pub fn forget(a: u32) {
+    if let Some(m) = ARCHIVES.lock().unwrap().as_mut() {
+        m.retain(|(h, _), _| *h != a);
+    }
+    FILES.lock().unwrap().retain(|((h, _, _), _)| *h != a);
+}
+
 /// The bytes of the file whose handle is `f`, if storm-rs reads it as
 /// Storm would.
 fn file_bytes(f: u32) -> Option<Arc<Vec<u8>>> {
@@ -437,8 +445,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     crate::win::heap::free(name);
     crate::win::heap::free(out);
     // (Its archive forgotten: its handle's address may come again.)
-    ARCHIVES.lock().unwrap().as_mut().map(|m| m.retain(|(a, _), _| *a != h));
-    FILES.lock().unwrap().retain(|((a, _, _), _)| *a != h);
+    forget(h);
     std::fs::remove_dir_all(&dir).ok();
     result.map(|_| n)
 }

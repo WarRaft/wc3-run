@@ -46,6 +46,7 @@ mod pooldel;
 mod unwind;
 mod native_calls;
 mod native_calls_sites;
+mod assets;
 mod call_chains_sites;
 mod unwind_sites;
 mod pooldel_sites;
@@ -99,13 +100,15 @@ pub struct Replacement {
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed). `GxMovie_Play` (`movies`): the
 /// original's needs DirectShow, so no movie's played.
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
+/// `SFileOpenArchive`, `SFileCloseArchive`: the original's, with a map's
+/// `assets.bni` beside it (`assets`).
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated), so not shadowed (ours run and undone, then the original:
 /// the undoing knows writes, not a heap's state). Their checks and the
 /// replays check them.
-const NOT_PURE: &[&str] = &["Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
+const NOT_PURE: &[&str] = &["SFileOpenArchive", "SFileCloseArchive", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
 
 fn all() -> Vec<Replacement> {
     let mut v = vec![
@@ -118,6 +121,8 @@ fn all() -> Vec<Replacement> {
         storm::LEN,
         storm::PRINTF,
         mpq::READ,
+        assets::OPEN_ARCHIVE,
+        assets::CLOSE_ARCHIVE,
         movies::PLAY,
         names::FIND,
         names::VALUE,

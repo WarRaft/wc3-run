@@ -1,0 +1,9 @@
+// The game's footman in its knight's texture, and an icon of its: nothing to download.
+[model]
+name=Knight's footman
+ingame=Units\Human\Footman\Footman.mdx
+textures=a6141faaf07675bc099443a4f514117b62fc39333754fbd62d118713364278e1
+
+[texture]
+name=Jaina's icon
+hash=b576e08a539505204038241071d5ea084d3a1528c8eb4a1af32ab44ac73b6e99
