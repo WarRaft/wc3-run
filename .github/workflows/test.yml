@@ -34,6 +34,8 @@ jobs:
       - uses: actions/checkout@v7
         with: { repository: WarRaft/blp-rs, path: blp-rs }
       - uses: actions/checkout@v7
+        with: { repository: WarRaft/mdx-rs, path: mdx-rs }
+      - uses: actions/checkout@v7
         with: { repository: WarRaft/w3g-rs, path: w3g-rs }
       - uses: actions/checkout@v7
         with: { repository: WarRaft/jass-rs, path: jass-rs }
