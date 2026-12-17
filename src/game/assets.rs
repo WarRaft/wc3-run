@@ -181,7 +181,8 @@ fn open(c: &mut Call) -> u64 {
     ok as u64
 }
 
-/// `SFileCloseArchive(HANDLE)`.
+/// `SFileCloseArchive(HANDLE)`: ours with the map's; what storm-rs keeps
+/// of each forgotten (`mpq::forget`).
 fn close(c: &mut Call) -> u64 {
     let h = c.arg(0);
     let original = super::original_of(CLOSE_ARCHIVE.name).expect("the original's way");
@@ -193,6 +194,10 @@ fn close(c: &mut Call) -> u64 {
         super::mpq::forget(o);
         c.cpu.call(original, &[o]);
     }
+    // The map's too: Storm gives its address to the next one opened (the
+    // menus' previews: one map's files were read as another's, and the
+    // game fell as it started).
+    super::mpq::forget(h);
     c.cpu.call(original, &[h]) as u64
 }
 
