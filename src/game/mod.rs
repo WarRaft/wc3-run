@@ -250,6 +250,39 @@ pub fn replaced() -> Vec<(u32, &'static str)> {
     all().iter().map(|r| (r.at, r.name)).collect()
 }
 
+/// How a replacement is checked, as this build knows it (the inventory's
+/// `check`): its self-test (`WC3RUN_SELFTEST`), shadowed call by call
+/// (`WC3RUN_SHADOW`: the pure ones), on by default (shadowed over whole
+/// loadings: [`ON_BY_DEFAULT`]), and how many sites share its name (a
+/// family's check is run once for them all).
+pub struct Checked {
+    pub at: u32,
+    pub name: &'static str,
+    pub check: bool,
+    pub shadow: bool,
+    pub loading: bool,
+    pub sites: u32,
+}
+
+/// Each replacement's [`Checked`].
+pub fn checks() -> Vec<Checked> {
+    let all = all();
+    let mut sites: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
+    for r in &all {
+        *sites.entry(r.name).or_default() += 1;
+    }
+    all.iter()
+        .map(|r| Checked {
+            at: r.at,
+            name: r.name,
+            check: r.check.is_some(),
+            shadow: r.check.is_some() && !NOT_PURE.contains(&r.name) && !r.eax,
+            loading: ON_BY_DEFAULT.contains(&r.name),
+            sites: sites[r.name],
+        })
+        .collect()
+}
+
 /// How many times each replacement has been called (`WC3RUN_COUNTS=<s>`:
 /// logged every that many seconds).
 static COUNTS: std::sync::Mutex<Vec<(&'static str, &'static std::sync::atomic::AtomicU64)>> = std::sync::Mutex::new(Vec::new());

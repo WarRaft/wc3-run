@@ -581,8 +581,32 @@ fn inventory(listing: &Path, out: Option<&Path>) -> Result<(), String> {
             (r.at, k)
         })
         .collect();
+    // How each replacement is checked: the build's, a self-test's log
+    // (WC3RUN_SELFTEST_LOG, of `WC3RUN_SELFTEST=1 WC3RUN_REPLACE=1`), the
+    // contracts the self-test holds them to (Game.dll's replaced alone).
+    let log = match std::env::var_os("WC3RUN_SELFTEST_LOG") {
+        Some(p) => Some(wc3_run::inventory::selftest_log(&String::from_utf8_lossy(&std::fs::read(&p).map_err(|e| format!("{}: {e}", std::path::Path::new(&p).display()))?))),
+        None => None,
+    };
+    let checks: Vec<wc3_run::game::Checked> = wc3_run::game::checks().into_iter().filter(|c| (0x6F00_0000..0x7000_0000).contains(&c.at)).collect();
+    let mine: Vec<(u32, &'static str)> = checks.iter().map(|c| (c.at, c.name)).collect();
+    let broken: std::collections::HashSet<u32> = wc3_run::contract::check(&code, &mine).into_iter().filter(|r| r.problems > 0).map(|r| r.at).collect();
+    let by_at: std::collections::HashMap<u32, &wc3_run::game::Checked> = checks.iter().map(|c| (c.at, c)).collect();
+    let mut check = std::collections::HashMap::new();
+    for (&at, k) in &known {
+        let matched = k.status.contains(&"matched");
+        if by_at.contains_key(&at) || matched {
+            check.insert(at, wc3_run::inventory::check(by_at.get(&at).copied(), log.as_ref(), broken.contains(&at), matched));
+        }
+    }
     let mut m = wc3_run::inventory::mark(functions, &known, twins);
     m.contract = contract;
+    m.check = check;
+    m.selftests = log.as_ref().map(|l| {
+        let names: std::collections::HashSet<&str> = checks.iter().map(|c| c.name).collect();
+        let mine: Vec<&Option<u64>> = l.iter().filter(|(n, _)| names.contains(n.as_str())).map(|(_, v)| v).collect();
+        (mine.len() as u32, mine.iter().filter_map(|v| **v).sum(), mine.iter().filter(|v| v.is_none()).count() as u32)
+    });
     m.shape = wc3_run::inventory::shapes(&m.functions, &code);
     std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
     let w = |name: &str, data: String| std::fs::write(out.join(name), data).map_err(|e| e.to_string());

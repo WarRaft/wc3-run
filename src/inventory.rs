@@ -163,6 +163,76 @@ pub struct Marked {
     /// A short one's (16 bytes at most) code, its numbers `#`: a shape
     /// one handler can do for all (reading the numbers at its site).
     pub shape: HashMap<u32, String>,
+    /// How a replaced (or matched) one is checked (see [`check`]). Set
+    /// after `mark`.
+    pub check: HashMap<u32, String>,
+    /// The self-tests the log has: how many (a name each: a family's
+    /// once), their inputs, how many differed.
+    pub selftests: Option<(u32, u64, u32)>,
+}
+
+/// What a self-test's log says of each check (`WC3RUN_SELFTEST=1`): by
+/// name, the inputs it was the same on, or `None` where it differed.
+pub fn selftest_log(log: &str) -> HashMap<String, Option<u64>> {
+    let mut out = HashMap::new();
+    for l in log.lines() {
+        let Some(at) = l.find(" wc3_run::game] ") else { continue };
+        let l = &l[at + " wc3_run::game] ".len()..];
+        if let Some((name, rest)) = l.split_once(": the same as the original on ") {
+            if let Some(n) = rest.strip_suffix(" inputs").and_then(|n| n.parse().ok()) {
+                out.insert(name.to_string(), Some(n));
+            }
+        } else if let Some((name, _)) = l.split_once(": differs from the original") {
+            out.insert(name.to_string(), None);
+        }
+    }
+    out
+}
+
+/// How a replacement is checked, a word each (`check`):
+///
+/// - `self N`: its self-test the same as the original on N inputs (the
+///   log given), `differs` where it wasn't (left off), `self` with no log
+///   of it;
+/// - `family N`: one name for N sites, its check run once for them all;
+/// - `shadow`: pure, so `WC3RUN_SHADOW=1` runs it beside the original on
+///   every call a game makes; `loading`: on by default, shadowed over
+///   whole loadings;
+/// - `contract`: its contract isn't kept (`wc3-run contract`), so a
+///   self-test leaves it out;
+/// - `replay`: none of these: only replays (`WC3RUN_DESYNC`) and the
+///   maps' tests check it;
+/// - `matched`: byte for byte (`matching/`, `tests/matching.rs`).
+pub fn check(c: Option<&crate::game::Checked>, log: Option<&HashMap<String, Option<u64>>>, broken: bool, matched: bool) -> String {
+    let mut w: Vec<String> = Vec::new();
+    if broken {
+        w.push("contract".into());
+    }
+    if let Some(c) = c {
+        if c.check {
+            w.push(match log.map(|l| l.get(c.name)) {
+                Some(Some(Some(n))) => format!("self {n}"),
+                Some(Some(None)) => "differs".into(),
+                _ => "self".into(),
+            });
+        }
+        if c.sites > 1 {
+            w.push(format!("family {}", c.sites));
+        }
+        if c.shadow {
+            w.push("shadow".into());
+        }
+        if c.loading {
+            w.push("loading".into());
+        }
+        if !c.check && !c.loading {
+            w.push("replay".into());
+        }
+    }
+    if matched {
+        w.push("matched".into());
+    }
+    w.join(",")
 }
 
 /// Each short function's shape (see [`Marked::shape`]).
@@ -373,7 +443,7 @@ pub fn mark(functions: Vec<Function>, known: &HashMap<u32, Known>, twins: Vec<(u
         }
     }
     let known = functions.iter().map(|f| known.get(&f.at).cloned().unwrap_or_default()).collect();
-    Marked { functions, kind, reach, callers, blocks, file, known, twins, contract: HashMap::new(), shape: HashMap::new() }
+    Marked { functions, kind, reach, callers, blocks, file, known, twins, contract: HashMap::new(), shape: HashMap::new(), check: HashMap::new(), selftests: None }
 }
 
 impl Marked {
@@ -384,12 +454,12 @@ impl Marked {
 
     /// The table: a function a line.
     pub fn tsv(&self) -> String {
-        let mut s = String::from("# at\tsize\tkind\treach\treach_bytes\tcallers\tcallees\timports\tindirect\tglobals_read\tglobals_written\tx87\tfile\tstatus\tname\tblocks\ttwins\tcontract\tshape\n");
+        let mut s = String::from("# at\tsize\tkind\treach\treach_bytes\tcallers\tcallees\timports\tindirect\tglobals_read\tglobals_written\tx87\tfile\tstatus\tname\tblocks\ttwins\tcontract\tshape\tcheck\n");
         for (i, f) in self.functions.iter().enumerate() {
             let (r, rb) = self.reach[i].map(|(a, b)| (a.to_string(), b.to_string())).unwrap_or(("-".into(), "-".into()));
             let file = self.file[i].as_ref().map(|(f, inferred)| format!("{}{}", if *inferred { "~" } else { "" }, short(f))).unwrap_or_default();
             s += &format!(
-                "{:08x}\t{}\t{}\t{r}\t{rb}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{file}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                "{:08x}\t{}\t{}\t{r}\t{rb}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{file}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
                 f.at,
                 f.size,
                 self.kind[i].name(),
@@ -405,7 +475,8 @@ impl Marked {
                 self.blocks[i].join(","),
                 if self.twins[i].1 > 1 { format!("{:08x}x{}", self.twins[i].0, self.twins[i].1) } else { String::new() },
                 self.contract.get(&f.at).map(|v| v.join(",")).unwrap_or_default(),
-                self.shape.get(&f.at).map(String::as_str).unwrap_or_default()
+                self.shape.get(&f.at).map(String::as_str).unwrap_or_default(),
+                self.check.get(&f.at).map(String::as_str).unwrap_or_default()
             );
         }
         s
@@ -511,6 +582,21 @@ impl Marked {
         let closed_groups = groups.values().filter(|(_, k)| *k != Kind::Open).count();
         let in_closed: u32 = groups.values().filter(|(_, k)| *k != Kind::Open).map(|(n, _)| n).sum();
         s += &format!("twins: {} groups of {} functions; closed: {closed_groups} groups of {in_closed}\n", groups.len(), groups.values().map(|(n, _)| n).sum::<u32>());
+        // How the replaced are checked (each counted once a word).
+        let mut by: BTreeMap<&str, u32> = BTreeMap::new();
+        for c in self.check.values() {
+            for w in c.split(',') {
+                *by.entry(w.split(' ').next().unwrap_or(w)).or_default() += 1;
+            }
+        }
+        s += &format!("checked ({} replaced or matched):", self.check.len());
+        for (w, n) in &by {
+            s += &format!(" {w} {n};");
+        }
+        s += "\n";
+        if let Some((n, inputs, differ)) = self.selftests {
+            s += &format!("self-tests: {n} (a family's once), {inputs} inputs, {differ} differ\n");
+        }
         let x87 = self.functions.iter().filter(|f| f.x87 > 0).count();
         let files = self.file.iter().flatten().map(|(f, _)| f).collect::<HashSet<_>>().len();
         let placed = self.file.iter().filter(|f| f.is_some()).count();
