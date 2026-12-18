@@ -29,6 +29,13 @@
       "ordinal": 594
     },
     {
+      "at": "0x15003240",
+      "name": "SBig_DestroyBuffer",
+      "about": "(ecx buffer): its +8 freed (SMemFree, line -2).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15003440",
       "name": "SBigCompare",
       "status": "known",
@@ -78,6 +85,13 @@
       "status": "known",
       "source": "devilution",
       "ordinal": 605
+    },
+    {
+      "at": "0x15004B30",
+      "name": "SBig_Destroy",
+      "about": "(ecx big): +0x160 freed, its 16 temporaries at +0x14 (0x14 each) destroyed from the last, +8 freed.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x15004BC0",
@@ -307,8 +321,9 @@
     {
       "at": "0x15006620",
       "name": "SBigDel",
-      "status": "known",
-      "source": "lists",
+      "about": "(big): its destructor (SBig_Destroy), then deleted. Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 606,
       "imported": true
     },
@@ -857,8 +872,9 @@
     {
       "at": "0x15015610",
       "name": "SErrGetLastError",
-      "status": "known",
-      "source": "lists",
+      "about": "(): Storm's last error (0x1504c008). Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 463,
       "imported": true
     },

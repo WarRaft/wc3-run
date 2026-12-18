@@ -7,6 +7,8 @@ static main() {
   set_func_cmt(0x15002040, "#593 (export)", 1);
   set_name(0x150021c0, "Storm594", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150021c0, "#594 (export)", 1);
+  set_name(0x15003240, "SBig_DestroyBuffer", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15003240, "(ecx buffer): its +8 freed (SMemFree, line -2).", 1);
   set_name(0x15003440, "SBigCompare", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003440, "#603 (devilution)", 1);
   set_name(0x15003450, "SBigIsEven", SN_NOWARN | SN_FORCE);
@@ -21,6 +23,8 @@ static main() {
   set_func_cmt(0x15004ab0, "#654 (export)", 1);
   set_name(0x15004b10, "SBigDec", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004b10, "#605 (devilution)", 1);
+  set_name(0x15004b30, "SBig_Destroy", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15004b30, "(ecx big): +0x160 freed, its 16 temporaries at +0x14 (0x14 each) destroyed from the last, +8 freed.", 1);
   set_name(0x15004bc0, "SBigFromBinary", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004bc0, "#609 (lists)", 1);
   set_name(0x15004be0, "SBigFromStr", SN_NOWARN | SN_FORCE);
@@ -84,7 +88,7 @@ static main() {
   set_name(0x15005a20, "SBigToStreamPtr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005a20, "#645 (devilution)", 1);
   set_name(0x15006620, "SBigDel", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15006620, "#606 (lists)", 1);
+  set_func_cmt(0x15006620, "(big): its destructor (SBig_Destroy), then deleted. Replaced in wc3-run (game/sbig.rs). #606 (checked) [replaced in wc3-run]", 1);
   set_name(0x15006650, "SBigMul", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15006650, "#622 (devilution)", 1);
   set_name(0x15006670, "SBigMulMod", SN_NOWARN | SN_FORCE);
@@ -238,7 +242,7 @@ static main() {
   set_name(0x15015530, "SErrDisplayAppFatal", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015530, "#566 (devilution)", 1);
   set_name(0x15015610, "SErrGetLastError", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015610, "#463 (lists)", 1);
+  set_func_cmt(0x15015610, "(): Storm's last error (0x1504c008). Replaced in wc3-run (game/serr.rs). #463 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015620, "SErrIsDisplayingError", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015620, "#563 (devilution)", 1);
   set_name(0x15015630, "SErrPrepareAppFatal", SN_NOWARN | SN_FORCE);

@@ -1,6 +1,7 @@
 SCrc32 0x15001070 f
 Storm593 0x15002040 f
 Storm594 0x150021c0 f
+SBig_DestroyBuffer 0x15003240 f
 SBigCompare 0x15003440 f
 SBigIsEven 0x15003450 f
 SBigToUnsigned 0x15003490 f
@@ -8,6 +9,7 @@ SBigAdd 0x15004a70 f
 SBigAnd 0x15004a90 f
 Storm654 0x15004ab0 f
 SBigDec 0x15004b10 f
+SBig_Destroy 0x15004b30 f
 SBigFromBinary 0x15004bc0 f
 SBigFromStr 0x15004be0 f
 SBigFromStream 0x15004bf0 f

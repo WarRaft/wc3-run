@@ -45,7 +45,7 @@
 15003130	99	open	-	-	11	1	0	0	0	0	0			FUN_15003130	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150031a0	120	open	-	-	1	3	0	0	0	0	0			FUN_150031a0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15003070x2				
 15003220	28	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_15003220						
-15003240	23	open	-	-	2	1	0	0	0	0	0			FUN_15003240	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
+15003240	23	open	-	-	2	1	0	0	0	0	0			SBig_DestroyBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15003260	185	pure-leaf	0	0	5	0	0	0	0	0	0			FUN_15003260						
 15003320	138	pure-tree	1	28	1	1	0	0	0	0	0			FUN_15003320						
 150033b0	142	pure-tree	1	28	1	1	0	0	0	0	0			FUN_150033b0						
@@ -81,7 +81,7 @@
 15004a90	24	open	-	-	0	1	0	0	0	0	0			SBigAnd	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004a70x4				
 15004ab0	82	open	-	-	0	2	0	0	0	0	0			Storm654	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004b10	21	open	-	-	0	1	0	0	0	0	0			SBigDec	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15004b30	130	open	-	-	1	2	0	0	2	1	0			FUN_15004b30	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError					
+15004b30	130	open	-	-	1	2	0	0	2	1	0			SBig_Destroy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError					
 15004bc0	24	open	-	-	2	1	0	0	0	0	0			SBigFromBinary	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004bc0x2				
 15004be0	16	open	-	-	0	1	0	0	0	0	0			SBigFromStr	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError			mov eax,[esp+#];mov ecx,[esp+#];call #;ret #		
 15004bf0	66	open	-	-	0	2	0	0	0	0	0			SBigFromStream	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
@@ -122,7 +122,7 @@
 15005dd0	195	open	-	-	1	2	0	0	0	0	0			FUN_15005dd0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15005ea0	998	open	-	-	1	10	1	0	0	0	0			FUN_15005ea0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15006290	895	open	-	-	2	5	1	0	0	0	0			FUN_15006290	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15006620	35	open	-	-	3	2	0	0	0	0	0			SBigDel	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError					
+15006620	35	open	-	-	3	2	0	0	0	0	0		replaced	SBigDel	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError				self 10000,loading	
 15006650	27	open	-	-	0	1	0	0	0	0	0			SBigMul	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3				
 15006670	76	open	-	-	0	2	0	0	0	0	0			SBigMulMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150066c0	28	open	-	-	0	1	0	0	0	0	0			SBigPow	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
@@ -317,7 +317,7 @@
 15015120	264	open	-	-	1	6	2	1	4	0	0			FUN_15015120	indirect,KERNEL32!CreateFileA,KERNEL32!GetLocalTime,KERNEL32!InterlockedDecrement					
 15015230	422	open	-	-	0	1	2	0	0	0	0			FUN_15015230	KERNEL32!FormatMessageA,KERNEL32!GetModuleHandleA,KERNEL32!SetLastError					
 15015530	223	open	-	-	0	5	5	0	2	0	0			SErrDisplayAppFatal	KERNEL32!ExitProcess,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA					
-15015610	6	leaf	0	0	34	0	0	0	1	0	0			SErrGetLastError				mov eax,[#];ret		
+15015610	6	leaf	0	0	34	0	0	0	1	0	0		replaced	SErrGetLastError				mov eax,[#];ret	self 1000,shadow,loading	
 15015620	6	leaf	0	0	0	0	0	0	1	0	0			SErrIsDisplayingError				mov eax,[#];ret		
 15015630	105	open	-	-	0	0	6	0	3	3	0			SErrPrepareAppFatal	KERNEL32!EnterCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
 150156a0	126	open	-	-	0	0	7	0	4	1	0			SErrRegisterMessageSource	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					

@@ -1,4 +1,5 @@
-//! Storm's SErr.cpp in Rust: SErrGetErrorStr (#462).
+//! Storm's SErr.cpp in Rust: SErrGetErrorStr (#462), SErrGetLastError
+//! (#463).
 //!
 //! An error's text by the system's FormatMessageA: from the module of its
 //! facility (code >> 16 & 0xfff) when one is registered for it (Storm's
@@ -231,4 +232,41 @@ pub const GET_ERROR_STR: super::Replacement = super::Replacement {
     pop: 12,
     handler: get_error_str,
     check: Some(check),
+};
+
+/// `SErrGetLastError()` (#463, 0x15015610): Storm's last error (what
+/// SErrSetLastError stored, not the system's).
+fn get_last_error(_c: &mut Call) -> u64 {
+    rd(ERROR) as u64
+}
+
+/// Storm's and ours on errors stored there: anything.
+fn check_last_error(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(GET_LAST_ERROR.name).ok_or("no original")?;
+    let kept = rd(ERROR);
+    let mut fl = super::softfloat::Floats(0x5EED_0463_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for _ in 0..n {
+        let e = if fl.bits() % 4 == 0 { fl.bits() % 0x100 } else { fl.bits() };
+        wr(ERROR, e);
+        let theirs = cpu.call(original, &[]);
+        let ours = rd(ERROR);
+        if theirs != ours {
+            r = Err(format!("SErrGetLastError with {e:#x}: Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    wr(ERROR, kept);
+    r
+}
+
+pub const GET_LAST_ERROR: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrGetLastError",
+    at: 0x1501_5610,
+    starts: &[0xA1, 0x08, 0xC0, 0x04, 0x15, 0xC3],
+    pop: 0,
+    handler: get_last_error,
+    check: Some(check_last_error),
 };

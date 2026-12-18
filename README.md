@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10037 | 9826 | 211 |
-| `open` | 44561 | 43332 | 1229 |
+| `runtime-tree` | 10047 | 9834 | 213 |
+| `open` | 44551 | 43324 | 1227 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1773,21 +1773,23 @@ then `SLogVWrite` (459) and `SStrChrR` (333), which moved 99 more;
 `SFileGetArchiveName` (174) and `SStrToInt64` (151), 13 more;
 `SFileLoadFileEx` (152) and `SFileFileExists` (109), 3 more (the rest
 blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
-(104), 10 more. Storm's that block most now: `SFileOpenArchive` (236,
-around the original), `SErrGetLastError` (105), `SBigDel` (97),
-`SBigNew` (83), `SFileReadFile` (78).
+(104), 10 more; `SErrGetLastError` (105) and `SBigDel` (97), 10 more.
+Storm's that block most now: `SFileOpenArchive` (245, around the
+original), `SFileOpenFile` (172), `SBigNew` (103), `SFileReadFile` (78),
+`SFileFileExistsEx` (36).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 25 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 27 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SFileReadFileEx`, `SFileCloseFile`, `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
-`SLogVWrite`, `SErrGetErrorStr`, and `SFileOpenArchive` around the
-original), all on by default; 24 self-tests, 1,614,206 inputs (the comparisons' and copy's
+`SLogVWrite`, `SErrGetErrorStr`, `SErrGetLastError`, `SBigDel`, and
+`SFileOpenArchive` around the original), all on by default; 26
+self-tests, 1,625,206 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1811,7 +1813,14 @@ nodes at the list's end, Storm's instance), the facility (code >> 16 &
 module (0x800) or the system (0x1000); no buffer or size, error 0x57;
 checked with stand-ins for every system call (20,000 codes, lists made
 up, registered or not; a facility's mask changed caught at the 5th);
-735 calls in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
+735 calls in the replay. `SErrGetLastError` (#463, `game/serr.rs`):
+Storm's last error (0x1504c008), 1000 values; 735 calls. `SBigDel`
+(#606, `game/sbig.rs`): a big number's destructor (+0x160, its 16
+temporaries from the last, +8, each by SMemFree with SBig's file and
+line -2), then the number deleted (C++'s delete's SMemFree), EAX that
+last free's (a null number: EAX as it was); 10,000 numbers made up with
+an SMemFree stand-in (the temporaries freed from the first caught); 4
+calls in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
