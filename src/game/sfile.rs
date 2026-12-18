@@ -168,6 +168,16 @@ fn seen(which: u32, c: &mut Call, n: u32) -> u64 {
 /// SMemFree's calls stand-ins that note them: the calls and the page the
 /// same.
 pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_close(cpu, false)
+}
+
+/// SFileCloseFile's: the file of those made up closed (by Storm's, by ours).
+fn check_close_file(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_close(cpu, true)
+}
+
+fn check_close(cpu: &mut dyn Cpu, file_only: bool) -> Result<usize, String> {
+    let original_close = if file_only { super::original_of(CLOSE_FILE_R.name).ok_or("no original")? } else { 0 };
     let stand = |cpu: &mut dyn Cpu, which: u32, n: u32| cpu.thunk(4 * n as u16, Arc::new(move |c: &mut Call| seen(which, c, n))).map_err(|e| e.to_string());
     let (enter, leave, close, free_s) = (stand(cpu, 0, 1)?, stand(cpu, 1, 1)?, stand(cpu, 2, 1)?, stand(cpu, 3, 4)?);
     let slots = [(ENTER, enter), (LEAVE, leave), (CLOSE_HANDLE, close)];
@@ -184,7 +194,7 @@ pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     }
     let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
     let (a, shared, file, file_archive) = (page, page + 0x200, page + 0x400, page + 0x600);
-    let mut fl = Floats(0x5EED_0252_0000_0001);
+    let mut fl = Floats(0x5EED_0252_0000_0001 ^ file_only as u64);
     let n = 20_000;
     let mut r = Ok(n);
     for i in 0..n {
@@ -238,11 +248,16 @@ pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
             _ => {}
         }
         let before = unsafe { mem::slice(page, 0x2000) }.to_vec();
-        let te = cpu.call(CLOSE_ARCHIVE_AT, &[a]);
+        let te = if file_only { cpu.call(original_close, &[file]) } else { cpu.call(CLOSE_ARCHIVE_AT, &[a]) };
         let theirs = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
         let t = unsafe { mem::slice(page, 0x2000) }.to_vec();
         unsafe { mem::write(page, &before) };
-        let oe = close_archive(cpu, a);
+        let oe = if file_only {
+            close_file(cpu, file);
+            1
+        } else {
+            close_archive(cpu, a)
+        };
         let ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
         let o = unsafe { mem::slice(page, 0x2000) }.to_vec();
         if te != oe || theirs != ours || t != o {
@@ -258,6 +273,28 @@ pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     }
     r
 }
+
+/// `SFileCloseFile(file)` (#253, 0x1501a0a0): 1. A null file (Storm
+/// takes its list's own link out) the original's.
+fn close_file_r(c: &mut Call) -> u64 {
+    let f = c.arg(0);
+    if f == 0 {
+        let original = super::original_of(CLOSE_FILE_R.name).expect("the original's way");
+        return c.cpu.call(original, &[f]) as u64;
+    }
+    close_file(c.cpu, f);
+    1
+}
+
+pub const CLOSE_FILE_R: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileCloseFile",
+    at: 0x1501_A0A0,
+    starts: &[0x57, 0x68, 0x20, 0xC4, 0x04, 0x15],
+    pop: 4,
+    handler: close_file_r,
+    check: Some(check_close_file),
+};
 
 /// SFileCloseArchive's address (its replacement is `assets`', which closes
 /// a map's assets with it).

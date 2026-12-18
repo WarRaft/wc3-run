@@ -841,6 +841,13 @@
       "ordinal": 341
     },
     {
+      "at": "0x15014D00",
+      "name": "SErr_RegisterFacility",
+      "about": "(facility): a node { u16 facility, Storm's instance, next } (HeapAlloc) put at the end of the list at 0x1504bffc.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15015530",
       "name": "SErrDisplayAppFatal",
       "status": "known",
@@ -999,8 +1006,9 @@
     {
       "at": "0x15015AF0",
       "name": "SErrGetErrorStr",
-      "status": "known",
-      "source": "lists",
+      "about": "(code, buffer, size): FormatMessageA from its facility's module (SErr_RegisterFacility's list at 0x1504bffc) or the system's; 1/0. Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 462,
       "imported": true
     },
@@ -1459,8 +1467,9 @@
     {
       "at": "0x1501A0A0",
       "name": "SFileCloseFile",
-      "status": "known",
-      "source": "lists",
+      "about": "(file): unlinked, its references one less, destroyed at none (SFile_DestroyFile), 1. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 253,
       "imported": true
     },

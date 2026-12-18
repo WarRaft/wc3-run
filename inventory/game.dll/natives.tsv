@@ -322,7 +322,7 @@
 6f3b3df0	open	-	-	9	native,replaced	SetMusicVolume	MSS32!_AIL_set_3D_sample_volume@8,MSS32!_AIL_set_sample_volume@8,MSS32!_AIL_set_sequence_volume@12,MSS32!_AIL_set_stream_volume@8
 6f3b3e00	open	-	-	9	native,replaced	SetMusicPlayPosition	MSS32!_AIL_set_sample_ms_position@8,MSS32!_AIL_set_stream_ms_position@8
 6f3b3e10	open	-	-	9	native,replaced	SetThematicMusicPlayPosition	MSS32!_AIL_set_3D_sample_volume@8,MSS32!_AIL_set_sample_volume@8,MSS32!_AIL_set_sequence_volume@12,MSS32!_AIL_set_stream_volume@8
-6f3b3e20	open	-	-	16	native,replaced	GetSoundFileDuration	SFileCloseFile,SFileGetFileSize,SFileOpenFile,SFileReadFile
+6f3b3e20	open	-	-	16	native,replaced	GetSoundFileDuration	SFileGetFileSize,SFileOpenFile,SFileReadFile,MSS32!_AIL_file_type@8
 6f3b3e30	open	-	-	25	native,replaced	VolumeGroupSetVolume	KERNEL32!GetTickCount
 6f3b3e50	open	-	-	5	native,replaced	VolumeGroupReset	KERNEL32!GetTickCount
 6f3b3e60	open	-	-	16	native,replaced	NewSoundEnvironment	KERNEL32!GetTickCount,MSS32!_AIL_set_3D_room_type@8,MSS32!_AIL_set_3D_provider_preference@12,KERNEL32!GetLastError
@@ -687,7 +687,7 @@
 6f3c4690	open	-	-	31	native,replaced	SetWidgetLife	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c46b0	open	-	-	55	native,replaced	GetWidgetX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c46f0	open	-	-	56	native,replaced	GetWidgetY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c4730	open	-	-	21	native,replaced	RemoveDestructable	indirect,MSVCR80!_CItan,SFileCloseFile,SFileOpenFile
+6f3c4730	open	-	-	21	native,replaced	RemoveDestructable	indirect,MSVCR80!_CItan,SFileOpenFile,SFileReadFile
 6f3c4750	open	-	-	31	native,replaced	KillDestructable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4770	open	-	-	31	native,replaced	SetDestructableInvulnerable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4790	open	-	-	24	native,replaced	IsDestructableInvulnerable	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -695,7 +695,7 @@
 6f3c47d0	open	-	-	50	native,replaced	GetDestructableX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4810	open	-	-	51	native,replaced	GetDestructableY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4850	open	-	-	31	native,replaced	SetDestructableLife	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c4870	open	-	-	31	native,replaced	DestructableRestoreLife	indirect,MSVCR80!_CItan,SFileCloseFile,SFileOpenFile
+6f3c4870	open	-	-	31	native,replaced	DestructableRestoreLife	indirect,MSVCR80!_CItan,SFileOpenFile,SFileReadFile
 6f3c4890	open	-	-	62	native,replaced	GetDestructableLife	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c48d0	open	-	-	73	native,replaced	SetDestructableMaxLife	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c4920	open	-	-	37	native,replaced	GetDestructableMaxLife	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue

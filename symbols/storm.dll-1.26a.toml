@@ -735,8 +735,9 @@ about = "Replaced in wc3-run (assets.bni beside the original)."
 at = 0x1501A0A0
 ordinal = 253
 name = "SFileCloseFile"
-source = "lists"
+source = "checked"
 imported = true
+about = "(file): unlinked, its references one less, destroyed at none (SFile_DestroyFile), 1. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x1501D380
@@ -1661,8 +1662,9 @@ imported = true
 at = 0x15015AF0
 ordinal = 462
 name = "SErrGetErrorStr"
-source = "lists"
+source = "checked"
 imported = true
+about = "(code, buffer, size): FormatMessageA from its facility's module (SErr_RegisterFacility's list at 0x1504bffc) or the system's; 1/0. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15015610
@@ -3081,3 +3083,9 @@ at = 0x15017810
 name = "SFile_ReadDisk"
 source = "ours"
 about = "(eax file; buffer, size, read*): SFile_ReadAt from where it is: all read, 1."
+
+[[function]]
+at = 0x15014D00
+name = "SErr_RegisterFacility"
+source = "ours"
+about = "(facility): a node { u16 facility, Storm's instance, next } (HeapAlloc) put at the end of the list at 0x1504bffc."

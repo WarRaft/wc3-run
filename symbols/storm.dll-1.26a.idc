@@ -233,6 +233,8 @@ static main() {
   set_func_cmt(0x150144a0, "#352 (lists)", 1);
   set_name(0x15014630, "SDrawAutoInitialize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15014630, "#341 (lists)", 1);
+  set_name(0x15014d00, "SErr_RegisterFacility", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15014d00, "(facility): a node { u16 facility, Storm's instance, next } (HeapAlloc) put at the end of the list at 0x1504bffc.", 1);
   set_name(0x15015530, "SErrDisplayAppFatal", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015530, "#566 (devilution)", 1);
   set_name(0x15015610, "SErrGetLastError", SN_NOWARN | SN_FORCE);
@@ -262,7 +264,7 @@ static main() {
   set_name(0x15015a30, "Ordinal150", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015a30, "#150 (devilution)", 1);
   set_name(0x15015af0, "SErrGetErrorStr", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015af0, "#462 (lists)", 1);
+  set_func_cmt(0x15015af0, "(code, buffer, size): FormatMessageA from its facility's module (SErr_RegisterFacility's list at 0x1504bffc) or the system's; 1/0. Replaced in wc3-run (game/serr.rs). #462 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015c00, "SErrRegisterHandler", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015c00, "#469 (devilution)", 1);
   set_name(0x15015e40, "SErrDisplayError", SN_NOWARN | SN_FORCE);
@@ -384,7 +386,7 @@ static main() {
   set_name(0x15019b60, "SFileOpenFileEx", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019b60, "#268 (lists)", 1);
   set_name(0x1501a0a0, "SFileCloseFile", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1501a0a0, "#253 (lists)", 1);
+  set_func_cmt(0x1501a0a0, "(file): unlinked, its references one less, destroyed at none (SFile_DestroyFile), 1. Replaced in wc3-run (game/sfile.rs). #253 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a130, "SFileOpenFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501a130, "#267 (lists)", 1);
   set_name(0x1501a230, "SFileCloseArchive", SN_NOWARN | SN_FORCE);

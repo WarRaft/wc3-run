@@ -114,6 +114,7 @@ SDrawClearSurface 0x15014340 f
 SDrawManualInitialize 0x15014410 f
 SDrawMessageBox 0x150144a0 f
 SDrawAutoInitialize 0x15014630 f
+SErr_RegisterFacility 0x15014d00 f
 SErrDisplayAppFatal 0x15015530 f
 SErrGetLastError 0x15015610 f
 SErrIsDisplayingError 0x15015620 f
