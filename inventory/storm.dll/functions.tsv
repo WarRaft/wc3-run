@@ -374,7 +374,7 @@
 15017cd0	14	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileSetLocale				mov ax,[esp+#];mov [#],ax;ret #		
 15017ce0	7	leaf	0	0	0	0	0	0	1	0	0	~SFile.cpp		SFileGetLocale				mov ax,[#];ret		
 15017cf0	12	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileSetPlatform				mov al,[esp+#];mov [#],al;ret #		
-15017d00	46	open	-	-	0	2	0	0	0	0	0	SFile.cpp		SFileUnloadFile	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect					
+15017d00	46	open	-	-	0	2	0	0	0	0	0	SFile.cpp	replaced	SFileUnloadFile	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect				self 1000,loading	
 15017d30	134	open	-	-	1	2	2	0	2	1	0	SFile.cpp		FUN_15017d30	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 15017dc0	1252	open	-	-	2	8	1	0	0	0	0	SFile.cpp		FUN_15017dc0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 150182b0	138	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		SFile_CachedSector	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
@@ -865,7 +865,7 @@
 150337c0	609	open	-	-	0	9	2	0	1	0	0	~SSignature.cpp		Storm652	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 15033a30	398	open	-	-	2	8	2	0	1	0	0	SSignature.cpp		Storm651	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 15033bc0	59	open	-	-	0	3	0	0	0	0	0			Storm648	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
-15033c00	39	open	-	-	10	1	0	0	0	0	0			SStrChr	KERNEL32!SetLastError					
+15033c00	39	open	-	-	10	1	0	0	0	0	0		replaced,replaced	SStrChr	KERNEL32!SetLastError				self 100000,shadow,loading	
 15033c30	45	open	-	-	12	1	0	0	0	0	0		replaced,replaced	SStrChrR	KERNEL32!SetLastError				self 100000,shadow,loading	
 15033c60	63	open	-	-	3	1	1	0	0	0	0		replaced	SStrCmp	MSVCR80!strncmp,KERNEL32!SetLastError	15033c60x2			self 1152,shadow,loading	
 15033ca0	63	open	-	-	4	1	1	0	0	0	0		replaced	SStrCmpI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15033c60x2			self 1152,shadow,loading	

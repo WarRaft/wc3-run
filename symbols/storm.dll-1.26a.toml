@@ -912,8 +912,9 @@ about = "(name, void** buffer, size*, extra, overlapped): SFileLoadFile2 with no
 at = 0x15017D00
 ordinal = 280
 name = "SFileUnloadFile"
-source = "lists"
+source = "checked"
 imported = true
+about = "(buffer): SFileLoadFile's buffer freed (SMemFree, SFile.cpp line 0x1404), 1; null: error 0x57, 0. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x1501CF90
@@ -2305,7 +2306,7 @@ ordinal = 571
 name = "SStrChr"
 source = "checked"
 imported = true
-about = "fastcall (string, char): the first; #569 the same."
+about = "fastcall (string, char): the first; #569 the same. Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x15033C30

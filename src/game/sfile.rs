@@ -1193,3 +1193,67 @@ pub fn check_open_as_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
     std::fs::remove_dir_all(&dir).ok();
     result.map(|_| n)
 }
+
+/// `SFileUnloadFile(buffer)` (#280, 0x15017d00): a buffer of
+/// SFileLoadFile's freed (SMemFree with Storm's file and line), 1; a null
+/// one Storm's error 0x57, 0.
+fn unload(c: &mut Call) -> u64 {
+    let p = c.arg(0);
+    if p == 0 {
+        set_error(c.cpu, 0x57);
+        return 0;
+    }
+    free(c.cpu, p, SFILE_CPP, 0x1404);
+    1
+}
+
+/// Storm's and ours on buffers made up and null, SMemFree and
+/// SetLastError stand-ins noting their calls: what's returned, the calls,
+/// Storm's error the same.
+fn check_unload(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(UNLOAD_FILE.name).ok_or("no original")?;
+    let stand = |cpu: &mut dyn Cpu, which: u32, n: u32| cpu.thunk(4 * n as u16, Arc::new(move |c: &mut Call| seen(which, c, n))).map_err(|e| e.to_string());
+    let (free_s, error_s) = (stand(cpu, 3, 4)?, stand(cpu, 4, 1)?);
+    let kept_slot = rd(SET_LAST_ERROR);
+    let mut kept = [0u8; 5];
+    let mut j = [0xE9, 0, 0, 0, 0];
+    j[1..].copy_from_slice(&free_s.wrapping_sub(FREE + 5).to_le_bytes());
+    unsafe {
+        kept.copy_from_slice(mem::slice(FREE, 5));
+        mem::write(FREE, &j);
+    }
+    wr(SET_LAST_ERROR, error_s);
+    let kept_error = rd(ERROR);
+    // Ours called as the game calls it (its handler behind a thunk).
+    let ours_at = cpu.thunk(4, Arc::new(unload)).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x5EED_0280_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let p = if i % 5 == 0 { 0 } else { fl.bits() };
+        let run = |cpu: &mut dyn Cpu, ours: bool| {
+            wr(ERROR, 0xDEAD);
+            let e = cpu.call(if ours { ours_at } else { original }, &[p]);
+            (e, rd(ERROR), SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())))
+        };
+        let (theirs, ours) = (run(cpu, false), run(cpu, true));
+        if theirs != ours {
+            r = Err(format!("SFileUnloadFile({p:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    unsafe { mem::write(FREE, &kept) };
+    wr(SET_LAST_ERROR, kept_slot);
+    wr(ERROR, kept_error);
+    r
+}
+
+pub const UNLOAD_FILE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileUnloadFile",
+    at: 0x1501_7D00,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x85, 0xC0, 0x75, 0x0C],
+    pop: 4,
+    handler: unload,
+    check: Some(check_unload),
+};

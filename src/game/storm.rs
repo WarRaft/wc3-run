@@ -1,6 +1,7 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
-//! SStrToInt #575, SStrPack #503, SStrTokenize #504, SStrChrR #570/#572)
+//! SStrToInt #575, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
+//! SStrChrR #570/#572)
 //! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
 //! _strnicmp, _vsnprintf ... ours already, `win/msvcr80.rs`): the game
@@ -737,27 +738,53 @@ fn check_tokenize(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r.map(|()| n)
 }
 
-/// `SStrChrR(string, char)` (#570, #572: fastcall, ECX the string, DL
-/// the character): the last of it before the string's end, 0 none (the
-/// NUL never found); EDX as it was. A null string (Storm's error 0x57) is
-/// the original's.
-fn chr_r(c: &mut Call) -> u64 {
+/// The first (`last`: the last) `ch` in the string at `s` before its
+/// end, its address; 0 none (the NUL never found).
+fn chr_at(s: u32, ch: u8, last: bool) -> u32 {
+    let b = bytes(s);
+    let i = if last { b.iter().rposition(|&x| x == ch) } else { b.iter().position(|&x| x == ch) };
+    i.map_or(0, |i| s + i as u32)
+}
+
+/// `SStrChr`/`SStrChrR(string, char)` (fastcall, ECX the string, DL the
+/// character): EDX as it was. A null string (Storm's error 0x57) is the
+/// original's.
+fn chr_either(c: &mut Call, name: &str, last: bool) -> u64 {
     let (s, ch) = (c.ecx, c.edx as u8);
     let r = if s == 0 {
-        let f = super::original_of(CHR_R.name).expect("the original's way");
+        let f = super::original_of(name).expect("the original's way");
         crate::hook::call_fast(c.cpu, f, s, c.edx, &[])
     } else {
-        bytes(s).iter().rposition(|&x| x == ch).map_or(0, |i| s + i as u32)
+        chr_at(s, ch, last)
     };
     r as u64 | (c.edx as u64) << 32
 }
 
-/// Ours and Storm's on the same strings at every alignment (characters
-/// of each kind, above 0x7f, the one looked for in them or not, NUL).
+/// `SStrChr` (#569, #571): the first.
+fn chr(c: &mut Call) -> u64 {
+    chr_either(c, CHR.name, false)
+}
+
+/// `SStrChrR` (#570, #572): the last.
+fn chr_r(c: &mut Call) -> u64 {
+    chr_either(c, CHR_R.name, true)
+}
+
+fn check_chr(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_chr_either(cpu, CHR.name, false)
+}
+
 fn check_chr_r(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_chr_either(cpu, CHR_R.name, true)
+}
+
+/// Ours and Storm's on the same strings at every alignment (characters
+/// of each kind, above 0x7f, the one looked for in them or not, NUL),
+/// EDX's other bytes anything.
+fn check_chr_either(cpu: &mut dyn Cpu, name: &str, last: bool) -> Result<usize, String> {
     let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
-    let original = super::original_of(CHR_R.name).ok_or("no original")?;
-    let mut fl = Floats(0x5EED_0572_0000_0001);
+    let original = super::original_of(name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0572_0000_0001 ^ last as u64);
     let n = 100_000;
     let mut r = Ok(n);
     for i in 0..n {
@@ -776,9 +803,9 @@ fn check_chr_r(cpu: &mut dyn Cpu) -> Result<usize, String> {
         }
         let edx = (fl.bits() & !0xFF) | ch as u32;
         let theirs = crate::hook::call_fast(cpu, original, s, edx, &[]);
-        let ours = bytes(s).iter().rposition(|&x| x == ch).map_or(0, |k| s + k as u32);
+        let ours = chr_at(s, ch, last);
         if theirs != ours {
-            r = Err(format!("SStrChrR({a:x?} at {s:#x}, {ch:#x}): Storm's {theirs:#x}, ours {ours:#x}"));
+            r = Err(format!("{name}({a:x?} at {s:#x}, {ch:#x}): Storm's {theirs:#x}, ours {ours:#x}"));
             break;
         }
     }
@@ -786,6 +813,7 @@ fn check_chr_r(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
+pub const CHR: Replacement = Replacement { eax: false, name: "SStrChr", at: 0x1503_3C00, starts: &[0x8B, 0xC1, 0x85, 0xC0, 0x75, 0x0A], pop: 0, handler: chr, check: Some(check_chr) };
 pub const CHR_R: Replacement = Replacement { eax: false, name: "SStrChrR", at: 0x1503_3C30, starts: &[0x85, 0xC9, 0x75, 0x0A, 0x6A, 0x57], pop: 0, handler: chr_r, check: Some(check_chr_r) };
 pub const CMP: Replacement = Replacement { eax: false, name: "SStrCmp", at: 0x1503_3C60, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp, check: Some(check) };
 pub const CMP_I: Replacement = Replacement { eax: false, name: "SStrCmpI", at: 0x1503_3CA0, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp_i, check: Some(check) };

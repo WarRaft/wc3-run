@@ -326,7 +326,7 @@ static main() {
   set_name(0x15017cf0, "SFileSetPlatform", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017cf0, "#278 (devilution)", 1);
   set_name(0x15017d00, "SFileUnloadFile", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15017d00, "#280 (lists)", 1);
+  set_func_cmt(0x15017d00, "(buffer): SFileLoadFile's buffer freed (SMemFree, SFile.cpp line 0x1404), 1; null: error 0x57, 0. Replaced in wc3-run (game/sfile.rs). #280 (checked) [replaced in wc3-run]", 1);
   set_name(0x150182b0, "SFile_CachedSector", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150182b0, "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it.", 1);
   set_name(0x15018340, "SFile_ReadSectors", SN_NOWARN | SN_FORCE);
@@ -816,7 +816,7 @@ static main() {
   set_name(0x15033bc0, "Storm648", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15033bc0, "#648 (export)", 1);
   set_name(0x15033c00, "SStrChr", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15033c00, "The same function as #571 (two ordinals, one address): fastcall (string, char). #569 (checked)", 1);
+  set_func_cmt(0x15033c00, "The same function as #571 (two ordinals, one address): fastcall (string, char). #569 (checked) [replaced in wc3-run]", 1);
   set_name(0x15033c30, "SStrChrR", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15033c30, "The same function as #572: fastcall (string, char), the last. #570 (checked) [replaced in wc3-run]", 1);
   set_name(0x15033c60, "SStrCmp", SN_NOWARN | SN_FORCE);
