@@ -1836,7 +1836,7 @@ node, the path (SStrDup, line 0x11f4), the handle, 2; Storm's callback;
 SFileLoadFile's self-test (4000 cases), the record's fields, name and
 path compared and the file read through it whole (SFileReadFileEx), the
 archives' references after closing it (the CRC check set always,
-caught); 1394 calls in the replay, none left to Storm. `SFileLoadFile` (`game/sfile.rs`): the file found as
+caught); 1394 calls in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
