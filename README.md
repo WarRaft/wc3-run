@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 9886 | 9691 | 195 |
-| `open` | 44712 | 43467 | 1245 |
+| `runtime-tree` | 9888 | 9691 | 197 |
+| `open` | 44710 | 43467 | 1243 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1765,19 +1765,22 @@ them: what stood most between Game.dll's functions and a closed tree was
 `SStrToFloat` (3149), `SFileCloseArchive` (2194), `SStrToInt` (1840),
 `SStrTokenize` (1805), `SStrPack` (1159), all five since replaced: the
 imports replaced aren't what blocks (counted as the runtime), which
-moved 36 functions from `open` to `runtime-tree` (the rest have other
-blockers, the first four of which `blocks` shows); Storm's that block
-most now: `SFileOpenFileAsArchive` (2682), `SFileLoadFile` (1058, since
-replaced).
+moved 38 functions from `open` to `runtime-tree` (the rest have other
+blockers, the first four of which `blocks` shows); then
+`SFileOpenFileAsArchive` (2682) and `SFileLoadFile` (1058), replaced too.
+Storm's that block most now: `SLogVWrite` (459), `SStrChrR` (333),
+`SFileUnloadFile` (225), `SFileOpenArchive` (208, around the original),
+`SFileGetArchiveName` (172).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 14 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 15 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SFileReadFileEx`,
-`SFileCloseArchive`, `SFileLoadFile`, and `SFileOpenArchive` around the
-original), all on by default; 13 self-tests, 1,142,196 inputs (the comparisons' and copy's
+`SFileCloseArchive`, `SFileLoadFile`, `SFileOpenFileAsArchive`, and
+`SFileOpenArchive` around the original), all on by default; 14
+self-tests, 1,142,796 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1812,7 +1815,29 @@ cases on two archives made by storm-rs (every kind of file, locales, a
 prefix, a disabled archive, a CRC wrong, overlapped, the callback),
 Storm's first, ours declining only where it should (a locale rule
 changed is caught); a HillsOfGlory replay: 1186 calls, none left to
-Storm, 698 turns the same. `SStrToFloat` isn't
+Storm, 698 turns the same. `SFileOpenFileAsArchive` (`game/sfile.rs`):
+its own code in Rust (0x1501d600, the archive's loading 0x1501cfc0, its
+(attributes) 0x1501b970, the blocks spread 0x15018600, the tables'
+reading 0x15017770 and decryption 0x15017570), what it calls of Storm's
+called as it calls them (SFileOpenFileEx for the file, SFileCloseFile,
+SFileReadFileEx for (attributes), SFileCloseArchive, SMemAlloc/SMemFree
+with Storm's names and lines) and of the system through Storm's imports
+(SetFilePointer and ReadFile on the other's file, the requests' thread
+when one is needed), in its order: the header found every 0x200 bytes
+from the file's place (0x1000 read at a time), the record put before the
+first archive of a priority not above its, Storm's quirks kept (1
+returned when the file isn't an archive, the file then left open; flag 1
+without requests: closed again, error 0xf). The original's: files on
+disk first (direct access). Its self-test: 600 cases on an archive of
+archives made by storm-rs (with and without (attributes), a header after
+0x600 bytes, one packed, bytes that aren't one, a file too short, a name
+missing; priorities around two archives, flags 1 and 4, the callback):
+the archive made compared whole (place, header, tables, blocks, the file
+it keeps), the references and errors (a priority compared `>=` is
+caught). In the game: War3X_low.mpq, War3_low.mpq, a map, L.mpq (5
+calls in a HillsOfGlory replay, none left to Storm, 698 turns the
+same). Storm's functions read for these named in
+`symbols/storm.dll-1.26a.toml` (`SFile_*`, at its end). `SStrToFloat` isn't
 shadowed: its result is on the x87's stack, which the shadow doesn't
 undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
 `SStrPack` 12,282, `SStrToInt` 7982, `SStrToFloat` 5925.

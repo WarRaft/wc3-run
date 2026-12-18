@@ -720,3 +720,476 @@ pub fn check_load(cpu: &mut dyn Cpu) -> Result<usize, String> {
     log::debug!("SFileLoadFile: {declined} left to the original");
     result.map(|_| n)
 }
+
+// SFileOpenFileAsArchive (#293): an archive in a file of another's, the
+// file stored as it is (War3.mpq's War3_low.mpq ...): Storm's record of
+// it made (0x1501d600), its header found and its tables read from the
+// other's file (0x1501cfc0), put among the archives by its priority, its
+// (attributes) read into its blocks (0x1501b970). What Storm calls of its
+// own (SFileOpenFileEx, SFileCloseFile, SFileReadFileEx, SFileCloseArchive,
+// its memory's functions) and of the system (its imports: the file's
+// SetFilePointer and ReadFile, the thread of its requests) called the
+// same, in its order.
+
+/// SFileOpenFileEx(archive, name, flags, file*) and SFileCloseFile(file).
+const OPEN_FILE_EX: u32 = 0x1501_9B60;
+const CLOSE_FILE: u32 = 0x1501_A0A0;
+/// SFileReadFileEx (#291: ours, `mpq`, when it's on).
+const READ_FILE_EX: u32 = 0x1501_B370;
+/// The system's: SetFilePointer, ReadFile, CreateEventA, CreateThread,
+/// SetThreadPriority.
+const SET_FILE_POINTER: u32 = 0x1504_11B4;
+const READ_FILE: u32 = 0x1504_1150;
+const CREATE_EVENT: u32 = 0x1504_11E0;
+const CREATE_THREAD: u32 = 0x1504_1140;
+const SET_THREAD_PRIORITY: u32 = 0x1504_11DC;
+/// The head of Storm's list of archives (a TSLink: its first at +4).
+const ARCHIVES: u32 = 0x1504_960C;
+/// Storm's thread of requests (its handle, its id, its event), and where
+/// it starts.
+const REQUESTS: u32 = 0x1504_C2FC;
+const REQUESTS_ID: u32 = 0x1504_C2F8;
+const REQUESTS_EVENT: u32 = 0x1504_C308;
+const REQUESTS_START: u32 = 0x1501_ABD0;
+/// Names Storm gives: "AUARCHIVEREC" (the record's type, SMemAlloc's
+/// file), "(hash table)", "(block table)", "(attributes)".
+const ARCHIVE_REC: u32 = 0x1504_964C;
+const HASH_TABLE: &[u8] = b"(hash table)";
+const BLOCK_TABLE: &[u8] = b"(block table)";
+const ATTRIBUTES: u32 = 0x1504_387C;
+
+fn alloc(cpu: &mut dyn Cpu, size: u32, file: u32, line: u32, flags: u32) -> u32 {
+    cpu.call(ALLOC, &[size, file, line, flags])
+}
+
+/// Storm's decryption of `len` bytes at `at` (0x15017570).
+fn decrypt(at: u32, len: u32, mut key: u32) {
+    let table = rd(CRYPT);
+    let mut seed = 0xEEEE_EEEEu32;
+    for i in 0..len / 4 {
+        let p = at + 4 * i;
+        seed = seed.wrapping_add(rd(table + 0x1000 + 4 * (key & 0xFF)));
+        let v = rd(p) ^ key.wrapping_add(seed);
+        wr(p, v);
+        seed = v.wrapping_add(seed).wrapping_add(seed << 5).wrapping_add(3);
+        key = ((!key) << 0x15).wrapping_add(0x1111_1111) | (key >> 0xB);
+    }
+}
+
+/// Storm's read of a table from an archive's file (0x15017770): from
+/// `pos` (-1: where it is), the place after it in the archive's +0x144; a
+/// short one Storm's error 0x26.
+fn read_table(cpu: &mut dyn Cpu, rec: u32, handle: u32, pos: u32, to: u32, len: u32, got: u32) {
+    if pos != u32::MAX {
+        cpu.call(rd(SET_FILE_POINTER), &[handle, pos, 0, 0]);
+    }
+    let ok = cpu.call(rd(READ_FILE), &[handle, to, len, got, 0]);
+    wr(rec + 0x144, rd(got).wrapping_add(pos));
+    if ok != 0 && rd(got) != len {
+        set_error(cpu, 0x26);
+    } else if ok == 0 {
+        log::warn!("SFileOpenFileAsArchive: Storm's ReadFile of {len} bytes at {pos:#x} failed");
+    }
+}
+
+/// The archive `rec` (its file, where it starts +0x130 and ends +0x134,
+/// its header's buffer +0x138 made) loaded (0x1501cfc0): its header found
+/// (from where it starts, every 0x200 bytes, read 0x1000 at a time: 'MPQ\x1a'
+/// and a size of 0x20 at least), its sectors' size and buffer, its hash
+/// table and its block table read and decrypted, the blocks spread to
+/// Storm's 0x2c bytes each and placed in the file, the archive put before
+/// the first of a priority not above its, Storm's thread of requests made
+/// if it reads so and hasn't one, `out` given it, its (attributes) read
+/// out of the lock. 0: not an archive (freed, Storm's error 0x8510006c;
+/// the file it's in left open as Storm leaves it), or one Storm closes
+/// again (`flags` & 1 and not read by requests: error 0xf).
+fn load_archive(cpu: &mut dyn Cpu, rec: u32, flags: u32, out: u32) -> u32 {
+    let handle = rd(rec + 0x10C);
+    let got = crate::win::heap::alloc(4);
+    let buf = alloc(cpu, 0x1000, SFILE_CPP, 0x10C0, 0);
+    let (mut start, mut len) = (0u32, 0u32);
+    let found = loop {
+        let base = rd(rec + 0x130);
+        if base >= start.wrapping_add(len) {
+            cpu.call(rd(SET_FILE_POINTER), &[handle, base, 0, 0]);
+            start = base;
+            wr(got, 0);
+            cpu.call(rd(READ_FILE), &[handle, buf, 0x1000, got, 0]);
+            if rd(got) < 0x20 || base.wrapping_add(0x20) >= rd(rec + 0x134) {
+                break false;
+            }
+            len = rd(got);
+        }
+        let header = rd(rec + 0x138);
+        unsafe { mem::write(header, &mem::slice(buf + base.wrapping_sub(start), 0x20).to_vec()) };
+        if rd(header) == 0x1A51_504D && rd(header + 4) >= 0x20 {
+            break true;
+        }
+        wr(rec + 0x130, base.wrapping_add(0x200));
+    };
+    if !found {
+        destroy_archive(cpu, rec);
+        free(cpu, rec, DELETE, u32::MAX);
+        set_error(cpu, 0x8510_006C);
+        free(cpu, buf, SFILE_CPP, 0x10DD);
+        crate::win::heap::free(got);
+        return 0;
+    }
+    free(cpu, buf, SFILE_CPP, 0x1104);
+    let header = rd(rec + 0x138);
+    let sector = 0x200u32 << (unsafe { mem::slice(header + 0xE, 1)[0] } & 31);
+    wr(rec + 0x124, sector);
+    let sectors = alloc(cpu, sector, SFILE_CPP, 0x1109, 0);
+    wr(rec + 0x128, sectors);
+    let hashes = rd(header + 0x18) << 4;
+    let table = alloc(cpu, hashes, SFILE_CPP, 0x1112, 0);
+    wr(rec + 0x140, table);
+    read_table(cpu, rec, handle, rd(header + 0x10).wrapping_add(rd(rec + 0x130)), table, hashes, got);
+    decrypt(table, hashes, hash(HASH_TABLE, 3));
+    let n = rd(header + 0x1C);
+    let blocks = alloc(cpu, n.wrapping_mul(0x2C), SFILE_CPP, 0x1131, 0);
+    wr(rec + 0x13C, blocks);
+    read_table(cpu, rec, handle, rd(header + 0x14).wrapping_add(rd(rec + 0x130)), blocks, n << 4, got);
+    decrypt(blocks, n << 4, hash(BLOCK_TABLE, 3));
+    // Spread (0x15018600): the last first, each 0x10 bytes moved to its
+    // 0x2c and the rest zeros.
+    for i in (0..n).rev() {
+        let (to, from) = (blocks + i * 0x2C, blocks + i * 0x10);
+        if i != 0 {
+            let e = unsafe { mem::slice(from, 0x10) }.to_vec();
+            unsafe { mem::write(to, &e) };
+        }
+        unsafe { mem::write(to + 0x10, &[0u8; 0x1C]) };
+    }
+    let base = rd(rec + 0x130);
+    if base != 0 {
+        for i in 0..n {
+            let e = blocks + i * 0x2C;
+            if rd(e) != 0 {
+                wr(e, rd(e).wrapping_add(base));
+            }
+        }
+    }
+    crate::win::heap::free(got);
+    // Before the first of a priority not above its (else last).
+    let mut before = rd(FIRST);
+    while (before as i32) > 0 && (rd(before + 0x118) as i32) > (rd(rec + 0x118) as i32) {
+        before = rd(before + 4);
+    }
+    let at = if (before as i32) > 0 { before } else { ARCHIVES };
+    unlink(rec);
+    let prev = rd(at);
+    wr(rec, prev);
+    wr(rec + 4, rd(prev + 4));
+    wr(prev + 4, rec);
+    wr(at, rec);
+    if rd(rec + 0x110) != 0 {
+        if rd(REQUESTS) == 0 {
+            let event = cpu.call(rd(CREATE_EVENT), &[0, 0, 0, 0]);
+            wr(REQUESTS_EVENT, event);
+            let thread = cpu.call(rd(CREATE_THREAD), &[0, 0, REQUESTS_START, 0, 0, REQUESTS_ID]);
+            wr(REQUESTS, thread);
+            cpu.call(rd(SET_THREAD_PRIORITY), &[thread, 1]);
+        }
+    } else if flags & 1 != 0 {
+        cpu.call(CLOSE_ARCHIVE_AT, &[rec]);
+        set_error(cpu, 0xF);
+        return 0;
+    }
+    wr(out, rec);
+    import(cpu, LEAVE, &[LOCK]);
+    load_attributes(cpu, rec, blocks, n);
+    import(cpu, ENTER, &[LOCK]);
+    1
+}
+
+/// An archive's (attributes) into its blocks (0x1501b970): opened in it,
+/// read whole (into Storm's memory), and when its size is what its flags
+/// say (+4: 1 CRCs, 2 times, 4 MD5s, a block each) given to the blocks
+/// (+0x18 the CRC, +0x10 the time, +0x1c the MD5).
+fn load_attributes(cpu: &mut dyn Cpu, rec: u32, blocks: u32, n: u32) {
+    let slot = crate::win::heap::alloc(8);
+    if cpu.call(OPEN_FILE_EX, &[rec, ATTRIBUTES, 0, slot]) == 0 {
+        crate::win::heap::free(slot);
+        return;
+    }
+    let f = rd(slot);
+    import(cpu, ENTER, &[LOCK]);
+    let size = if rd(f + 0x110) == u32::MAX {
+        let s = rd(rd(f + 0x118) + 8);
+        import(cpu, LEAVE, &[LOCK]);
+        s
+    } else {
+        import(cpu, LEAVE, &[LOCK]);
+        cpu.call(rd(0x1504_1154), &[rd(f + 0x110), 0])
+    };
+    let buf = alloc(cpu, size, SFILE_CPP, 0x583, 0);
+    if buf == 0 {
+        set_error(cpu, 0x57);
+        cpu.call(CLOSE_FILE, &[f]);
+        crate::win::heap::free(slot);
+        return;
+    }
+    let read = size == 0 || cpu.call(READ_FILE_EX, &[f, buf, size, slot + 4, 0, 0, 0]) != 0;
+    if read && size >= 8 {
+        let kinds = rd(buf + 4);
+        let mut want = 8u32;
+        if kinds & 1 != 0 {
+            want = n.wrapping_mul(4).wrapping_add(8);
+        }
+        if kinds & 2 != 0 {
+            want = want.wrapping_add(n.wrapping_mul(8));
+        }
+        if kinds & 4 != 0 {
+            want = want.wrapping_add(n.wrapping_mul(0x10));
+        }
+        if size == want {
+            let mut from = buf + 8;
+            for (kind, words, at) in [(1, 1, 0x18), (2, 2, 0x10), (4, 4, 0x1C)] {
+                if kinds & kind != 0 {
+                    for i in 0..n {
+                        for w in 0..words {
+                            wr(blocks + i * 0x2C + at + 4 * w, rd(from + 4 * w));
+                        }
+                        from += 4 * words;
+                    }
+                }
+            }
+        }
+    }
+    free(cpu, buf, SFILE_CPP, 0x5AA);
+    cpu.call(CLOSE_FILE, &[f]);
+    crate::win::heap::free(slot);
+}
+
+/// `SFileOpenFileAsArchive(archive, name, priority, flags, HANDLE*)` as
+/// Storm does it (0x1501d600): the file opened (SFileOpenFileEx, in
+/// `archive` or any), one stored as it is made an archive: Storm's record
+/// (SMemAlloc's "AUARCHIVEREC", zeroed), its name, the other's file's
+/// handle and its way of reading (+0x110), +0x114 `flags` & 4, its
+/// priority, one reference, the file it's in kept (+0x14c), its header's
+/// buffer, where it starts and ends in the other's file; loaded
+/// (`load_archive`): 1 even when that fails, as Storm returns. A file
+/// packed or encrypted: closed, Storm's error 0x3ee, 0. None: the
+/// original's (files on disk first, or no archive: Storm's ways of a file
+/// on disk).
+pub fn open_file_as_archive(cpu: &mut dyn Cpu, archive: u32, name: u32, priority: u32, flags: u32, out: u32) -> Option<u32> {
+    let direct = rd(DIRECT);
+    if direct & 3 != 0 || (rd(FIRST) as i32 <= 0 && direct == 0) {
+        return None;
+    }
+    let slot = crate::win::heap::alloc(4);
+    let opened = cpu.call(OPEN_FILE_EX, &[archive, name, 0, slot]);
+    let f = rd(slot);
+    crate::win::heap::free(slot);
+    if opened == 0 {
+        return Some(0);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    if rd(f + 0x110) != u32::MAX {
+        // (Not without Storm's direct access, whose way this isn't.)
+        log::error!("SFileOpenFileAsArchive: {} opened on disk", String::from_utf8_lossy(crate::win::msvcr80::bytes(name)));
+        cpu.call(CLOSE_FILE, &[f]);
+        import(cpu, LEAVE, &[LOCK]);
+        return Some(0);
+    }
+    let entry = rd(f + 0x118);
+    if rd(entry + 0xC) & 0x1_FF00 != 0 {
+        cpu.call(CLOSE_FILE, &[f]);
+        set_error(cpu, 0x3EE);
+        import(cpu, LEAVE, &[LOCK]);
+        return Some(0);
+    }
+    let rec = alloc(cpu, 0x25C, ARCHIVE_REC, u32::MAX - 1, 8);
+    if rec != 0 {
+        wr(rec, 0);
+        wr(rec + 4, 0);
+    }
+    let n = crate::win::msvcr80::bytes(name);
+    let n = &n[..n.len().min(0x103)];
+    unsafe {
+        mem::write(rec + 8, n);
+        mem::write(rec + 8 + n.len() as u32, &[0]);
+    }
+    let a = rd(f + 0x114);
+    wr(rec + 0x10C, rd(a + 0x10C));
+    wr(rec + 0x110, rd(a + 0x110));
+    wr(rec + 0x114, (flags >> 2) & 1);
+    wr(rec + 0x118, priority);
+    wr(rec + 0x258, 0);
+    wr(rec + 0x148, 1);
+    wr(rec + 0x14C, f);
+    let header = alloc(cpu, 0x20, SFILE_CPP, 0x11AA, 0);
+    wr(rec + 0x138, header);
+    wr(rec + 0x130, rd(entry));
+    wr(rec + 0x134, rd(entry + 8).wrapping_add(rd(entry)));
+    load_archive(cpu, rec, flags, out);
+    import(cpu, LEAVE, &[LOCK]);
+    Some(1)
+}
+
+fn open_as_archive(c: &mut Call) -> u64 {
+    let args: Vec<u32> = (0..5).map(|i| c.arg(i)).collect();
+    log::debug!("SFileOpenFileAsArchive({:#x}, {}, {}, {:#x})", args[0], String::from_utf8_lossy(crate::win::msvcr80::bytes(args[1])), args[2], args[3]);
+    if let Some(r) = open_file_as_archive(c.cpu, args[0], args[1], args[2], args[3], args[4]) {
+        return r as u64;
+    }
+    let original = super::original_of(OPEN_FILE_AS_ARCHIVE.name).expect("the original's way");
+    c.cpu.call(original, &args) as u64
+}
+
+pub const OPEN_FILE_AS_ARCHIVE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileOpenFileAsArchive",
+    at: 0x1501_D600,
+    starts: &[0x81, 0xEC, 0x10, 0x01, 0x00, 0x00],
+    pop: 0x14,
+    handler: open_as_archive,
+    check: Some(check_open_as_archive),
+};
+
+/// What's compared of an archive Storm or ours made of a file: the
+/// record (its links, buffers and file as their place in the list and
+/// what they hold), its header, tables, the file it keeps (not its links
+/// and buffers).
+fn describe(rec: u32) -> Vec<u32> {
+    let mut v: Vec<u32> = (0..0x25C / 4).map(|i| rd(rec + 4 * i)).collect();
+    for k in [0, 4, 0x128, 0x138, 0x13C, 0x140, 0x14C] {
+        v[k / 4] = 0;
+    }
+    let mut a = rd(FIRST);
+    let mut place = 0;
+    while (a as i32) > 0 && a != rec {
+        place += 1;
+        a = rd(a + 4);
+    }
+    v.push(place);
+    let header = rd(rec + 0x138);
+    v.extend((0..8).map(|i| rd(header + 4 * i)));
+    let (hashes, blocks) = (rd(header + 0x18), rd(header + 0x1C));
+    v.extend((0..hashes * 4).map(|i| rd(rd(rec + 0x140) + 4 * i)));
+    v.extend((0..blocks * 11).map(|i| rd(rd(rec + 0x13C) + 4 * i)));
+    let f = rd(rec + 0x14C);
+    let mut fv: Vec<u32> = (0..0x158 / 4).map(|i| rd(f + 4 * i)).collect();
+    for k in [0, 4, 0x12C, 0x138] {
+        fv[k / 4] = 0;
+    }
+    v.extend(fv);
+    v
+}
+
+/// Storm's and ours on archives in files of an archive made by storm-rs
+/// (opened by Storm over another): an MPQ with (attributes), one without,
+/// one after 0x600 bytes of others (its header found later), one packed
+/// (Storm's error), bytes that aren't an MPQ (not found in the file: Storm
+/// frees it and leaves the file open), a file too short, a name missing;
+/// in any archive or the first, priorities below, between and above the
+/// two, flags 1 and 4, Storm's callback for files opened: what's returned,
+/// Storm's error, the archive made (its place, header, tables, blocks
+/// with their (attributes), the file it keeps), the archives'
+/// references and the callback's calls the same.
+pub fn check_open_as_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use storm_rs::*;
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
+    let open_archive = crate::loader::export(storm, "#266").ok_or("Storm has no #266")?;
+    let original = super::original_of(OPEN_FILE_AS_ARCHIVE.name).ok_or("no original")?;
+    let dir = std::env::temp_dir().join(format!("wc3run-asarchive-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let big: Vec<u8> = (0..20_000u32).map(|i| (i.wrapping_mul(2_654_435_761) >> 9) as u8).collect();
+    let inner = |name: &str, attributes: bool, prefix: usize| -> Result<Vec<u8>, String> {
+        let path = dir.join(name);
+        let mut b = archive::MpqArchiveBuilder::new(&path).options(archive::create::MpqCreateOptions::v1().create_attributes(attributes));
+        b = b
+            .add_file_with_flags("a.txt", b"inner bytes".to_vec(), MPQ_FILE_EXISTS)
+            .add_file_with_flags("b.j", big.clone(), MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS | MPQ_FILE_ENCRYPTED)
+            .add_file_localized("c.txt", b"german".to_vec(), MPQ_FILE_EXISTS, 0x407);
+        b.build().map_err(|e| e.to_string())?;
+        // (Its tables are from its header: bytes before it move nothing.)
+        Ok([vec![0x5A; prefix], std::fs::read(&path).map_err(|e| e.to_string())?].concat())
+    };
+    let outer = dir.join("outer.mpq");
+    let mut b = archive::MpqArchiveBuilder::new(&outer).options(archive::create::MpqCreateOptions::v1().create_attributes(true));
+    for (name, data, flags) in [
+        ("War3_low.mpq", inner("i1", true, 0)?, MPQ_FILE_EXISTS),
+        ("plain.mpq", inner("i2", false, 0)?, MPQ_FILE_EXISTS),
+        ("later.mpq", inner("i3", true, 0x600)?, MPQ_FILE_EXISTS),
+        ("packed.mpq", inner("i4", true, 0)?, MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS),
+        ("junk.mpq", big[..3000].to_vec(), MPQ_FILE_EXISTS),
+        ("tiny.mpq", b"MPQ\x1a".to_vec(), MPQ_FILE_EXISTS),
+    ] {
+        b = b.add_file_with_flags(name, data, flags);
+    }
+    b.build().map_err(|e| e.to_string())?;
+    let other = dir.join("other.mpq");
+    archive::MpqArchiveBuilder::new(&other).add_file_with_flags("x.txt", b"x".to_vec(), MPQ_FILE_EXISTS).build().map_err(|e| e.to_string())?;
+    let mut handles = Vec::new();
+    for (path, priority) in [(&outer, 5), (&other, 3)] {
+        let (name, out) = (crate::win::new_cstr(&crate::win::fs::guest(path)), crate::win::heap::alloc(4));
+        let ok = cpu.call(open_archive, &[name, priority, 0, out]);
+        handles.push(rd(out));
+        crate::win::heap::free(name);
+        crate::win::heap::free(out);
+        if ok == 0 {
+            return Err(format!("Storm can't open {}", path.display()));
+        }
+    }
+    let (p, q) = (handles[0], handles[1]);
+    let pool = ["War3_low.mpq", "war3_LOW.MPQ", "plain.mpq", "later.mpq", "packed.mpq", "junk.mpq", "tiny.mpq", "missing.mpq"];
+    let names: Vec<u32> = pool.iter().map(|s| crate::win::new_cstr(s)).collect();
+    let callback = cpu.thunk(8, Arc::new(|c: &mut Call| seen(9, c, 2))).map_err(|e| e.to_string())?;
+    let out = crate::win::heap::alloc(4);
+    let kept = [rd(OPENED), rd(OPENED + 4)];
+    let mut fl = Floats(0x5EED_0293_0000_0001);
+    let mut n = 0;
+    let result = (|| -> Result<(), String> {
+        for t in 0..600 {
+            let pick = fl.bits() as usize % pool.len();
+            let archive = if fl.bits() % 3 == 0 { p } else { 0 };
+            let priority = fl.bits() % 8;
+            let flags = [0, 1, 4, 5][fl.bits() as usize % 4];
+            wr(OPENED, if fl.bits() % 2 == 0 { callback } else { 0 });
+            wr(OPENED + 4, fl.bits());
+            let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<(u32, Vec<u32>, Vec<u32>, Vec<Vec<u32>>)> {
+                wr(ERROR, 0xDEAD);
+                wr(out, 0xAAAA);
+                let refs = (rd(p + 0x148), rd(q + 0x148));
+                let args = [archive, names[pick], priority, flags, out];
+                let r = if ours { open_file_as_archive(cpu, args[0], args[1], args[2], args[3], args[4])? } else { cpu.call(original, &args) };
+                let rec = rd(out);
+                let made = if rec != 0xAAAA && rec != 0 { describe(rec) } else { Vec::new() };
+                let calls = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
+                if !made.is_empty() {
+                    cpu.call(CLOSE_ARCHIVE_AT, &[rec]);
+                }
+                SEEN.with(|s| s.borrow_mut().clear());
+                let fields = vec![rd(ERROR), (rec == 0xAAAA) as u32, rd(p + 0x148).wrapping_sub(refs.0), rd(q + 0x148).wrapping_sub(refs.1), rd(p + 0x11C), rd(q + 0x11C)];
+                Some((r, fields, made, calls))
+            };
+            let theirs = run(cpu, false).expect("the original's");
+            let ours = run(cpu, true).ok_or(format!("case {t}: ours declined"))?;
+            if ours != theirs {
+                let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
+                return Err(format!(
+                    "case {t}: {} (priority {priority}, flags {flags}, in {archive:#x}): Storm's {:x?}, ours {:x?}; the archives made differ at word {at:?} ({} / {} words)",
+                    pool[pick],
+                    (theirs.0, &theirs.1, &theirs.3),
+                    (ours.0, &ours.1, &ours.3),
+                    theirs.2.len(),
+                    ours.2.len()
+                ));
+            }
+            n += 1;
+        }
+        Ok(())
+    })();
+    wr(OPENED, kept[0]);
+    wr(OPENED + 4, kept[1]);
+    for h in [p, q] {
+        cpu.call(CLOSE_ARCHIVE_AT, &[h]);
+    }
+    for x in names.into_iter().chain([out]) {
+        crate::win::heap::free(x);
+    }
+    std::fs::remove_dir_all(&dir).ok();
+    result.map(|_| n)
+}

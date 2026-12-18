@@ -9,6 +9,8 @@
 # guess (a commented line there); ours: named here from the code (the
 # lists' name wrong or none); export: no name anywhere. imported: Game.dll
 # imports it. Two ordinals at one address are one function (#569 #571).
+# Functions it doesn't export (no ordinal) at the end, named as they're
+# read (`SFile_*`: SFile.cpp's).
 
 [module]
 file = "storm.dll"
@@ -902,8 +904,9 @@ source = "devilution"
 at = 0x1501CF30
 ordinal = 279
 name = "SFileLoadFile"
-source = "lists"
+source = "checked"
 imported = true
+about = "(name, void** buffer, size*, extra, overlapped): SFileLoadFile2 with no archive and the direct-access flags. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15017D00
@@ -987,14 +990,16 @@ about = "Replaced in wc3-run (storm-rs reads the blocks); self-test against the 
 at = 0x1501B7E0
 ordinal = 292
 name = "SFileLoadFile2"
-source = "devilution"
+source = "checked"
+about = "(archive, name, void** buffer, size*, extra, flags, overlapped, ?): SFileOpenFileEx, a buffer of the size and extra (SMemAlloc, line 0xfe8), SFileReadFileEx's work, the zeros, SFileCloseFile."
 
 [[function]]
 at = 0x1501D600
 ordinal = 293
 name = "SFileOpenFileAsArchive"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(archive, name, priority, flags, HANDLE*): an archive in a file stored as it is (War3_low.mpq); 1 even when it isn't one. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15017CE0
@@ -2919,3 +2924,95 @@ at = 0x15037A80
 ordinal = 914
 name = "SUniConvert914"
 source = "devilution"
+
+# Not exported: named from the code (wc3-run game/sfile.rs ports them).
+
+[[function]]
+at = 0x15017570
+name = "SFile_Decrypt"
+source = "ours"
+about = "(ecx key, eax bytes, edx data): the MPQ decryption through the crypt table's fifth part (+0x1000)."
+
+[[function]]
+at = 0x150175E0
+name = "SFile_HashString"
+source = "ours"
+about = "(eax name; kind): the MPQ hash, each character by the C library's toupper (signed), no '/' made '\\'."
+
+[[function]]
+at = 0x15017650
+name = "SFile_InitCryptTable"
+source = "ours"
+about = "The crypt table (0x500 words) made, at 0x1504c2e4."
+
+[[function]]
+at = 0x15017770
+name = "SFile_ReadAt"
+source = "ours"
+about = "(esi read*, ebx handle, edi pos (-1: where it is); +0x144 out, buffer, size, name): SetFilePointer, ReadFile, out = pos + read; a short read error 0x26; a failed one by the mode at 0x15049600 (a callback's retries, a fatal error)."
+
+[[function]]
+at = 0x15017860
+name = "SFile_FindHash"
+source = "ours"
+about = "(ecx archive, eax name, bl platform; language): the hash entry: from the first hash's place to an empty one, a deleted one skipped; the locale's at once, else the last neutral or partly matching."
+
+[[function]]
+at = 0x15017B50
+name = "SFile_FindOnDisk"
+source = "ours"
+about = "(eax path; flags): a file on disk under the base path (direct access)."
+
+[[function]]
+at = 0x15018340
+name = "SFile_ReadSectors"
+source = "ours"
+about = "A file's sectors read and unpacked (the archive's sector cache)."
+
+[[function]]
+at = 0x150182B0
+name = "SFile_CachedSector"
+source = "ours"
+about = "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it."
+
+[[function]]
+at = 0x15018600
+name = "SFile_SpreadBlocks"
+source = "ours"
+about = "(ecx blocks; count): the block table's 0x10 bytes each spread to 0x2c, the last first, the rest zeros."
+
+[[function]]
+at = 0x15018E20
+name = "SFile_Find"
+source = "ours"
+about = "(ecx entry*, edx archive; name, flags, archive*, path): the archives in priority order (a disabled one, +0x258, skipped; +0x150 the one shared; +0x154 a prefix), on disk first by flags & 3: 1 in an archive, 2 on disk, 0 none (error 2; 0x3ee an entry not existing)."
+
+[[function]]
+at = 0x15019740
+name = "SFile_DestroyArchive"
+source = "ours"
+about = "(ecx archive): its file closed and tables freed when it shares none, unlinked."
+
+[[function]]
+at = 0x15019890
+name = "TSList_NewFile"
+source = "ours"
+about = "(ecx list 0x15049620; 1, 0, 0): a file's record made and linked."
+
+[[function]]
+at = 0x15019900
+name = "SFile_DestroyFile"
+source = "ours"
+about = "A file's own: its disk handle closed, the archive's cached sector forgotten (+0x11c), buffers freed, its archive released, unlinked."
+
+[[function]]
+at = 0x1501B970
+name = "SFile_LoadAttributes"
+source = "ours"
+about = "(ecx archive; blocks, count): its (attributes) read whole into the blocks (+0x18 CRC, +0x10 time, +0x1c MD5) when its size is what its flags say."
+
+[[function]]
+at = 0x1501CFC0
+name = "SFile_LoadArchive"
+source = "ours"
+about = "(ecx archive, edx flags; requests, HANDLE*): the header found (every 0x200 bytes), sector size and buffer, the hash and block tables read and decrypted, spread, placed; put in the list by priority; the requests' thread made; (attributes) out of the lock."
