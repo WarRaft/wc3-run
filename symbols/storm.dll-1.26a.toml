@@ -811,8 +811,9 @@ imported = true
 at = 0x15018C20
 ordinal = 265
 name = "SFileGetFileSize"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: the high word 0, then GetFileSize of a file on disk's handle or its block's size; SFile.cpp."
 
 [[function]]
 at = 0x1501D3B0
@@ -1425,9 +1426,9 @@ about = "Its string SMemReAlloc()."
 at = 0x150249E0
 ordinal = 406
 name = "Storm406"
-source = "devilution"
+source = "checked"
 imported = true
-about = "Three out pointers each given the same word of SMem's (0x1505535c)."
+about = "Replaced in wc3-run: SMem's bytes given out (0x1505535c, SMemAlloc adds, SMemFree takes) into each of three pointers given, and returned."
 
 [[function]]
 at = 0x15026790

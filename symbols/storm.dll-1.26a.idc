@@ -364,7 +364,7 @@ static main() {
   set_name(0x15018be0, "SFileGetFileCompressedSize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018be0, "#296 (devilution)", 1);
   set_name(0x15018c20, "SFileGetFileSize", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15018c20, "#265 (lists)", 1);
+  set_func_cmt(0x15018c20, "Replaced in wc3-run: the high word 0, then GetFileSize of a file on disk's handle or its block's size; SFile.cpp. #265 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018c80, "SFileSetBasePath", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018c80, "#270 (lists)", 1);
   set_name(0x15018d30, "SFileSetFilePointer", SN_NOWARN | SN_FORCE);
@@ -610,7 +610,7 @@ static main() {
   set_name(0x15024880, "SMemFree", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024880, "Its string SMemFree(). #403 (checked)", 1);
   set_name(0x150249e0, "Storm406", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150249e0, "Three out pointers each given the same word of SMem's (0x1505535c). #406 (devilution)", 1);
+  set_func_cmt(0x150249e0, "Replaced in wc3-run: SMem's bytes given out (0x1505535c, SMemAlloc adds, SMemFree takes) into each of three pointers given, and returned. #406 (checked) [replaced in wc3-run]", 1);
   set_name(0x15024a10, "SMemGetHeapByCaller", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024a10, "#483 (devilution)", 1);
   set_name(0x15024a60, "SMemGetHeapByPtr", SN_NOWARN | SN_FORCE);
