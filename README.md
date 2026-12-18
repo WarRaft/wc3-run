@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10096 | 9867 | 229 |
-| `open` | 44502 | 43291 | 1211 |
+| `runtime-tree` | 10103 | 9872 | 231 |
+| `open` | 44495 | 43286 | 1209 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1782,14 +1782,15 @@ blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
 more; `SLogFlush` (19) and `SLog543` (19), 10 more; `SRegLoadString`
 (20) and `SErrIsDisplayingError` (19), 4 more; `SFileOpenFileEx` (18)
 and `SStrHash64` (16), 2 more (the rest blocked by `SFileOpenArchive`
-too). Storm's that block most now: `SFileOpenArchive` (257, around the
-original), `SLogWrite` (16), `SBigFromUnsigned` (15),
-`SBigToBinaryBuffer` (14), `SBigFromBinary` (13), `SBigPowMod` (11).
+too); `SLogWrite` (16) and `SBigFromUnsigned` (15), 7 more. Storm's that
+block most now: `SFileOpenArchive` (257, around the original),
+`SBigToBinaryBuffer` (15), `SBigFromBinary` (13), `SBigPowMod` (12),
+`SStrUpper` (10), `SRegSaveString` (10).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 43 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 45 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1797,10 +1798,10 @@ twins' groups of 124 functions. Replaced: 43 (`SStrHashHT`, `SStrCmp`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
-`SLogVWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
+`SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
-`SBigDel`, `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 42 self-tests, 1,863,652 inputs (the comparisons' and copy's
+`SBigDel`, `SBigFromUnsigned`, `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
+the original), all on by default; 44 self-tests, 1,876,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1941,7 +1942,22 @@ archive ignored, caught); 265 calls in the replay. `SStrHash64` (#580,
 upper and '/' '\\') the table's words of its halves added, xored with
 the seeds' sum, the second ×0x21 + it + the seed + 3; 0 made 1; a null
 string the original's; 100,000 strings at every alignment, flags and
-seeds of each kind (the '/' kept, caught); 43 calls. `SFileLoadFile` (`game/sfile.rs`): the file found as
+seeds of each kind (the '/' kept, caught); 43 calls. `SLogWrite`
+(#548, `game/slog.rs`, cdecl): SLogVWrite with the arguments after the
+format; SLogVWrite's self-test, Storm's SLogWrite and ours (through a
+stand-in, as the game calls it) given the arguments themselves (2800
+lines; the arguments read from one word too low, caught); 2 calls in
+the replay. `SBigFromUnsigned` (#612, `game/sbig.rs`): a number's
+digits (+0 room, +4 how many, +8 them, +0xc the step it grows by,
++0x10 where the lowest is): the lowest reached (0x150035d0: room made
+for it, a multiple of the step: 0x40 at 0x40 and past, kept, else the
+largest power of two not above it; SMemReAlloc in place (0x10), else
+SMemAlloc, the digits copied and the old freed, SBig's file, line -2;
+the new digits 0), the value in it, the digits as many as up to it;
+EAX where the lowest is, EDX the value. 10,000 numbers made up in a
+page with SMemReAlloc (failing, in place, elsewhere), SMemAlloc and
+SMemFree stand-ins (SMemReAlloc's flags, the step 0x40 not kept, the
+copy by the room: caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first

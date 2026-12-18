@@ -2167,8 +2167,9 @@ source = "devilution"
 at = 0x15023B80
 ordinal = 548
 name = "SLogWrite"
-source = "devilution"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (log, format, ...) cdecl, SLogVWrite with the arguments after the format."
 
 [[function]]
 at = 0x15023930
@@ -2600,8 +2601,9 @@ source = "devilution"
 at = 0x15004C40
 ordinal = 612
 name = "SBigFromUnsigned"
-source = "devilution"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (big, value) by SBig_SetUnsigned. Its digits: +0 room, +4 how many, +8 them, +0xc step, +0x10 the lowest's place."
 
 [[function]]
 at = 0x150056F0
@@ -3153,3 +3155,27 @@ at = 0x15023800
 name = "SLog_Init"
 source = "ours"
 about = "The logs' four locks and the folder's made (InitializeCriticalSection), 0x15055170 1; once."
+
+[[function]]
+at = 0x15004940
+name = "SBig_SetUnsigned"
+source = "ours"
+about = "(edi digits; value): the lowest reached (SBig_Reach 0), the value in it, as many digits as up to it."
+
+[[function]]
+at = 0x150035D0
+name = "SBig_Reach"
+source = "ours"
+about = "(ecx digits; n): the digit n past the lowest: room made (a multiple of SBig_Step, SBig_Reallocate), the new ones 0 (memset), the count up to it."
+
+[[function]]
+at = 0x15002FA0
+name = "SBig_Step"
+source = "ours"
+about = "(ecx digits; n): the step it grows by: 0x40 at 0x40 and past (kept at +0xc), else the largest power of two not above n (1 at least)."
+
+[[function]]
+at = 0x15002FE0
+name = "SBig_Reallocate"
+source = "ours"
+about = "(ecx digits; m): room for m: SMemReAlloc in place (0x10), else SMemAlloc, the digits copied, the old freed (SBig's file, line -2)."

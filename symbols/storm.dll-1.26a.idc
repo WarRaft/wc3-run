@@ -7,6 +7,10 @@ static main() {
   set_func_cmt(0x15002040, "#593 (export)", 1);
   set_name(0x150021c0, "Storm594", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150021c0, "#594 (export)", 1);
+  set_name(0x15002fa0, "SBig_Step", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15002fa0, "(ecx digits; n): the step it grows by: 0x40 at 0x40 and past (kept at +0xc), else the largest power of two not above n (1 at least).", 1);
+  set_name(0x15002fe0, "SBig_Reallocate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15002fe0, "(ecx digits; m): room for m: SMemReAlloc in place (0x10), else SMemAlloc, the digits copied, the old freed (SBig's file, line -2).", 1);
   set_name(0x15003240, "SBig_DestroyBuffer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003240, "(ecx buffer): its +8 freed (SMemFree, line -2).", 1);
   set_name(0x15003440, "SBigCompare", SN_NOWARN | SN_FORCE);
@@ -15,8 +19,12 @@ static main() {
   set_func_cmt(0x15003450, "#616 (devilution)", 1);
   set_name(0x15003490, "SBigToUnsigned", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003490, "#646 (devilution)", 1);
+  set_name(0x150035d0, "SBig_Reach", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x150035d0, "(ecx digits; n): the digit n past the lowest: room made (a multiple of SBig_Step, SBig_Reallocate), the new ones 0 (memset), the count up to it.", 1);
   set_name(0x15003640, "SBig_ConstructBuffer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003640, "(ecx buffer): its 5 words 0.", 1);
+  set_name(0x15004940, "SBig_SetUnsigned", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15004940, "(edi digits; value): the lowest reached (SBig_Reach 0), the value in it, as many digits as up to it.", 1);
   set_name(0x15004a70, "SBigAdd", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004a70, "#601 (devilution)", 1);
   set_name(0x15004a90, "SBigAnd", SN_NOWARN | SN_FORCE);
@@ -34,7 +42,7 @@ static main() {
   set_name(0x15004bf0, "SBigFromStream", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004bf0, "#611 (devilution)", 1);
   set_name(0x15004c40, "SBigFromUnsigned", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15004c40, "#612 (devilution)", 1);
+  set_func_cmt(0x15004c40, "Replaced in wc3-run: (big, value) by SBig_SetUnsigned. Its digits: +0 room, +4 how many, +8 them, +0xc step, +0x10 the lowest's place. #612 (checked) [replaced in wc3-run]", 1);
   set_name(0x15004c60, "SBigInc", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004c60, "#614 (devilution)", 1);
   set_name(0x15004c80, "SBigIsOdd", SN_NOWARN | SN_FORCE);
@@ -604,7 +612,7 @@ static main() {
   set_name(0x15023a60, "SLogVWrite", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023a60, "(log, format, va_list): a line in the log (its file opened at the first), after its time and indent, \\r\\n after it; the buffer written at 0xc000. Replaced in wc3-run (game/slog.rs). #553 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023b80, "SLogWrite", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15023b80, "#548 (devilution)", 1);
+  set_func_cmt(0x15023b80, "Replaced in wc3-run: (log, format, ...) cdecl, SLogVWrite with the arguments after the format. #548 (checked) [replaced in wc3-run]", 1);
   set_name(0x15024360, "SMemFindNextBlock", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024360, "#481 (devilution)", 1);
   set_name(0x15024530, "SMemCopy", SN_NOWARN | SN_FORCE);

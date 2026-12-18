@@ -1,5 +1,5 @@
 //! Storm.dll's logs (1.26a: SLogVWrite #553, SLogCreate #542, SLogClose
-//! #541, SLogFlush #545, SLog543 #543, and under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
+//! #541, SLogFlush #545, SLog543 #543, SLogWrite #548, and under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
 //! what they call of the system (the logs' locks, the file's creation and
 //! writing, the time, the debugger's output) and of the C library
 //! (vsprintf, wsprintfA) through Storm's imports, its string functions
@@ -574,6 +574,14 @@ fn check_flush_time(cpu: &mut dyn Cpu) -> Result<usize, String> {
     result.map(|_| n)
 }
 
+/// `SLogWrite(log, format, ...)` (#548, 0x15023b80, cdecl): SLogVWrite
+/// with the arguments after the format.
+fn write_r(c: &mut Call) -> u64 {
+    let (log, format, args) = (c.arg(0), c.arg(1), c.esp + 12);
+    write(c.cpu, log, format, args);
+    0
+}
+
 thread_local! {
     /// What the stand-ins saw: (0 the tick asked, 1 the time, 2 the
     /// debugger's line) and its argument.
@@ -591,11 +599,23 @@ thread_local! {
 /// records (but the file's handle and name's folder), what the debugger
 /// was given and at the end the files the same.
 pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_writes(cpu, false)
+}
+
+/// SLogWrite's: SLogVWrite's, Storm's SLogWrite given the arguments
+/// themselves.
+fn check_write(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_writes(cpu, true)
+}
+
+fn check_writes(cpu: &mut dyn Cpu, varargs: bool) -> Result<usize, String> {
     let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
     let export = |n: u32| crate::loader::export(storm, &format!("#{n}")).ok_or(format!("Storm has no #{n}"));
     let (create, close, set_folder) = (export(542)?, export(541)?, export(585)?);
-    let original = super::original_of(VWRITE.name).ok_or("no original")?;
-    let dir = std::env::temp_dir().join(format!("wc3run-slog-{}", std::process::id()));
+    let original = super::original_of(if varargs { WRITE.name } else { VWRITE.name }).ok_or("no original")?;
+    // Ours as the game calls it (its arguments on the stack).
+    let ours_write = cpu.thunk(0, Arc::new(write_r)).map_err(|e| e.to_string())?;
+    let dir = std::env::temp_dir().join(format!("wc3run-slog{}-{}", if varargs { "w" } else { "" }, std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let guest_dir = crate::win::fs::guest(&dir);
     let tick = cpu.thunk(0, Arc::new(|_c: &mut Call| {
@@ -699,7 +719,9 @@ pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                     let h = if no_log { 0x7777_0000 + j as u32 * 4 } else { handles[j] };
                     // The same tick before each (its time made again by each).
                     wr(TICK, tick_before);
-                    if j == 0 {
+                    if varargs {
+                        cpu.call(if j == 0 { original } else { ours_write }, &[h, scratch, a[0], a[1], a[2], a[3]]);
+                    } else if j == 0 {
                         cpu.call(original, &[h, scratch, va]);
                     } else {
                         write(cpu, h, scratch, va);
@@ -909,4 +931,14 @@ pub const TIME: super::Replacement = super::Replacement {
     pop: 8,
     handler: set_time_r,
     check: Some(check_flush_time),
+};
+
+pub const WRITE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogWrite",
+    at: 0x1502_3B80,
+    starts: &[0x8B, 0x4C, 0x24, 0x08, 0x8B, 0x54, 0x24, 0x04, 0x8D, 0x44, 0x24, 0x0C],
+    pop: 0,
+    handler: write_r,
+    check: Some(check_write),
 };
