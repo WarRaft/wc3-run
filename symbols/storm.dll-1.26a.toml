@@ -879,8 +879,9 @@ source = "lists"
 at = 0x15018B30
 ordinal = 275
 name = "SFileGetArchiveName"
-source = "lists"
+source = "checked"
 imported = true
+about = "(archive, buffer, size): the archive's name (+8) copied out under the lock, 1; null buffer: error 0x57, 0. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15018B30
@@ -2352,7 +2353,7 @@ ordinal = 577
 name = "SStrToInt64"
 source = "checked"
 imported = true
-about = "A string read as a 64-bit int."
+about = "A string read as a 64-bit int (EDX:EAX): digits 32 bits at a time, joined by powers of 10 on the x87 (+0.5, _ftol2). Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x15034150

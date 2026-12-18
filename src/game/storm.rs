@@ -1,6 +1,6 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
-//! SStrToInt #575, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
+//! SStrToInt #575, SStrToInt64 #577, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
 //! SStrChrR #570/#572)
 //! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
@@ -311,6 +311,105 @@ fn to_float(c: &mut Call) -> u64 {
     let v = parse_float(&mut X87::new(), &bytes(s));
     x87::push(f32::from_bits(v) as f64);
     0
+}
+
+/// Storm's 0.5 (a double): added before a power of 10 is made an int.
+const HALF: u32 = 0x1504_3F98;
+
+/// MSVC's `_ftol2` (0x15038796): a double truncated to 64 bits; NaN or
+/// out of range its "indefinite", 0x8000000000000000.
+fn ftol(v: f64) -> u64 {
+    if v.is_nan() || v >= 9_223_372_036_854_775_808.0 || v < -9_223_372_036_854_775_808.0 { 1 << 63 } else { v.trunc() as i64 as u64 }
+}
+
+/// `SStrToInt64(s)` (#577, 0x15035460): a '-'; digits, taken 32 bits at
+/// a time (a part of 0x19999999 or more is put into the whole: the whole
+/// times 10 to the digits since the last, that power on the x87 with 0.5
+/// added and truncated (`_ftol2`), 64 bits wrapping, the part added);
+/// at the end the same with the part left, unless the whole is 0 (then
+/// the part alone). Negated for the '-'.
+fn parse_int64(x: &mut X87, s: &[u8]) -> u64 {
+    let at = |i: usize| s.get(i).copied().unwrap_or(0);
+    let (ten, half) = (rd_f64(TEN), rd_f64(HALF));
+    let neg = at(0) == b'-';
+    let mut i = neg as usize;
+    let (mut part, mut whole, mut mark) = (0u32, 0u64, i);
+    let power = |x: &mut X87, n: usize| {
+        let r = x.pow(ten, n as i32);
+        ftol(x.add(r, half))
+    };
+    if digit(at(i)) < 10 {
+        part = digit(at(i));
+        i += 1;
+        while digit(at(i)) < 10 {
+            part = digit(at(i)).wrapping_add(part.wrapping_mul(10));
+            i += 1;
+            if part >= 0x1999_9999 {
+                whole = power(x, i - mark).wrapping_mul(whole).wrapping_add(part as u64);
+                part = 0;
+                mark = i;
+            }
+        }
+    }
+    let v = if whole == 0 { part as u64 } else { power(x, i - mark).wrapping_mul(whole).wrapping_add(part as u64) };
+    if neg { v.wrapping_neg() } else { v }
+}
+
+/// EDX:EAX. A null string (Storm's error 0x57) is the original's.
+fn to_int64(c: &mut Call) -> u64 {
+    let s = c.arg(0);
+    if s == 0 {
+        let f = super::original_of(TO_INT64.name).expect("the original's way");
+        let (a, d) = crate::hook::call_regs_edx(c.cpu, f, crate::hook::Regs32::default(), &[s]);
+        return a as u64 | (d as u64) << 32;
+    }
+    parse_int64(&mut X87::new(), &bytes(s))
+}
+
+/// Ours and Storm's on the same strings (`number_text`'s, and runs of
+/// digits up to 60 long: zeros, a part of 0x19999999 and more, past 64
+/// bits) in four control words (24 and 53 bits' precision, rounding to
+/// nearest, down, to zero): EDX:EAX.
+fn check_to_int64(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(TO_INT64.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0577_0000_0001);
+    let saved = x87::cw();
+    let mut n = 0;
+    let mut r = Ok(());
+    'all: for i in 0..50_000 {
+        let s = if i % 3 == 0 {
+            let mut s = if fl.bits() % 3 == 0 { b"-".to_vec() } else { Vec::new() };
+            let zeros = fl.bits() % 12;
+            s.extend((0..zeros).map(|_| b'0'));
+            let len = fl.bits() % 50;
+            s.extend((0..len).map(|_| b"0123456789000999"[fl.bits() as usize % 16]));
+            if fl.bits() % 4 == 0 {
+                s.push(b'x');
+            }
+            s
+        } else {
+            number_text(&mut fl, i)
+        };
+        unsafe {
+            mem::write(page, &s);
+            mem::write(page + s.len() as u32, &[0]);
+        }
+        for cw in [0x027F, 0x007F, 0x067F, 0x0C7F] {
+            x87::set_cw(cw);
+            let (a, d) = crate::hook::call_regs_edx(cpu, original, crate::hook::Regs32::default(), &[page]);
+            let theirs = a as u64 | (d as u64) << 32;
+            let ours = parse_int64(&mut X87::new(), &s);
+            if theirs != ours {
+                r = Err(format!("SStrToInt64({:?}) at {cw:#06x}: Storm's {theirs:#x}, ours {ours:#x}", String::from_utf8_lossy(&s)));
+                break 'all;
+            }
+            n += 1;
+        }
+    }
+    x87::set_cw(saved);
+    mem::unmap(page);
+    r.map(|()| n)
 }
 
 /// Numbers as the game's tables and scripts have them, and anything: signs,
@@ -813,6 +912,7 @@ fn check_chr_either(cpu: &mut dyn Cpu, name: &str, last: bool) -> Result<usize, 
     r
 }
 
+pub const TO_INT64: Replacement = Replacement { eax: false, name: "SStrToInt64", at: 0x1503_5460, starts: &[0x57, 0x8B, 0x7C, 0x24, 0x08, 0x85, 0xFF], pop: 4, handler: to_int64, check: Some(check_to_int64) };
 pub const CHR: Replacement = Replacement { eax: false, name: "SStrChr", at: 0x1503_3C00, starts: &[0x8B, 0xC1, 0x85, 0xC0, 0x75, 0x0A], pop: 0, handler: chr, check: Some(check_chr) };
 pub const CHR_R: Replacement = Replacement { eax: false, name: "SStrChrR", at: 0x1503_3C30, starts: &[0x85, 0xC9, 0x75, 0x0A, 0x6A, 0x57], pop: 0, handler: chr_r, check: Some(check_chr_r) };
 pub const CMP: Replacement = Replacement { eax: false, name: "SStrCmp", at: 0x1503_3C60, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp, check: Some(check) };

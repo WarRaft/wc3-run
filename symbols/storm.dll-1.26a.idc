@@ -344,7 +344,7 @@ static main() {
   set_name(0x15018a80, "SFileGetFileArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018a80, "#264 (lists)", 1);
   set_name(0x15018b30, "SFileGetArchiveName", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15018b30, "#275 (lists)", 1);
+  set_func_cmt(0x15018b30, "(archive, buffer, size): the archive's name (+8) copied out under the lock, 1; null buffer: error 0x57, 0. Replaced in wc3-run (game/sfile.rs). #275 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018b80, "Ordinal297", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018b80, "#297 (devilution)", 1);
   set_name(0x15018be0, "SFileGetFileCompressedSize", SN_NOWARN | SN_FORCE);
@@ -866,7 +866,7 @@ static main() {
   set_name(0x15035220, "SStrToFloat", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15035220, "A string read as a float (x87 result). #574 (checked) [replaced in wc3-run]", 1);
   set_name(0x15035460, "SStrToInt64", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15035460, "A string read as a 64-bit int. #577 (checked)", 1);
+  set_func_cmt(0x15035460, "A string read as a 64-bit int (EDX:EAX): digits 32 bits at a time, joined by powers of 10 on the x87 (+0.5, _ftol2). Replaced in wc3-run (game/storm.rs). #577 (checked) [replaced in wc3-run]", 1);
   set_name(0x150355e0, "Storm178", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150355e0, "#178 (export)", 1);
   set_name(0x150355f0, "Storm179", SN_NOWARN | SN_FORCE);

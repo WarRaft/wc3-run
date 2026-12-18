@@ -387,7 +387,7 @@
 15018a00	123	open	-	-	0	3	4	0	2	0	0	~SFile.cpp		SFileGetBasePath	KERNEL32!EnterCriticalSection,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,KERNEL32!LeaveCriticalSection					
 15018a80	71	open	-	-	0	1	2	0	1	0	0	~SFile.cpp		SFileGetFileArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15018ad0	90	open	-	-	1	0	2	0	1	0	0	~SFile.cpp		FUN_15018ad0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-15018b30	75	open	-	-	0	2	2	0	1	0	0	~SFile.cpp		SFileGetFileName	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
+15018b30	75	open	-	-	0	2	2	0	1	0	0	~SFile.cpp	replaced,replaced	SFileGetFileName	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 20000,shadow,loading	
 15018b80	85	open	-	-	0	2	2	0	1	0	0	~SFile.cpp		Ordinal297	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15018be0	63	open	-	-	0	0	2	0	1	0	0	~SFile.cpp		SFileGetFileCompressedSize	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 15018c20	92	open	-	-	6	0	3	0	1	0	0	~SFile.cpp		SFileGetFileSize	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection					
@@ -899,7 +899,7 @@
 15034ff0	5	tree	1	97	1	1	0	0	0	0	0			thunk_FUN_15034f80						
 15035000	540	open	-	-	0	3	0	0	1	0	67			SStrToDouble	KERNEL32!SetLastError					
 15035220	563	open	-	-	0	3	0	0	1	0	71		replaced	SStrToFloat	KERNEL32!SetLastError				self 400000,loading	
-15035460	282	open	-	-	0	4	0	0	0	0	16			SStrToInt64	KERNEL32!SetLastError					
+15035460	282	open	-	-	0	4	0	0	0	0	16		replaced	SStrToInt64	KERNEL32!SetLastError				self 200000,shadow,loading	
 15035580	86	open	-	-	15	1	2	0	1	0	0			FUN_15035580	KERNEL32!OutputDebugStringA,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent					
 150355e0	6	open	-	-	0	0	1	0	0	0	0			Storm178	KERNEL32!GetCurrentThreadId			jmp dword ptr [#]		
 150355f0	14	open	-	-	0	0	2	0	0	0	0			Storm179	KERNEL32!GetCurrentThread,KERNEL32!GetThreadPriority			call dword ptr [#];push eax;call dword ptr [#];ret		

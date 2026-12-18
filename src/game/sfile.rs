@@ -1257,3 +1257,98 @@ pub const UNLOAD_FILE: super::Replacement = super::Replacement {
     handler: unload,
     check: Some(check_unload),
 };
+
+/// `SFileGetArchiveName(archive, buffer, size)` (#275, 0x15018b30): the
+/// archive's name (+8) copied out under Storm's lock (SStrCopy: ours), 1;
+/// the buffer emptied first; a null buffer Storm's error 0x57, 0. A null
+/// archive (Storm reads address 8) is the original's.
+fn archive_name(c: &mut Call) -> u64 {
+    let (a, buf, size) = (c.arg(0), c.arg(1), c.arg(2));
+    if buf == 0 {
+        set_error(c.cpu, 0x57);
+        return 0;
+    }
+    if a == 0 {
+        let f = super::original_of(ARCHIVE_NAME.name).expect("the original's way");
+        return c.cpu.call(f, &[a, buf, size]) as u64;
+    }
+    unsafe { mem::write(buf, &[0]) };
+    import(c.cpu, ENTER, &[LOCK]);
+    c.cpu.call(STR_COPY, &[buf, a + 8, size]);
+    import(c.cpu, LEAVE, &[LOCK]);
+    1
+}
+
+/// SStrCopy(to, from, max).
+const STR_COPY: u32 = 0x1503_3CE0;
+
+/// Storm's and ours on names made up (empty, long, of bytes above 0x7f)
+/// in a page, sizes 0 to past the name, null buffers; the lock's and
+/// SetLastError's stand-ins noting their calls: what's returned, the
+/// page, the calls, Storm's error the same.
+fn check_archive_name(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(ARCHIVE_NAME.name).ok_or("no original")?;
+    let stand = |cpu: &mut dyn Cpu, which: u32, n: u32| cpu.thunk(4 * n as u16, Arc::new(move |c: &mut Call| seen(which, c, n))).map_err(|e| e.to_string());
+    let (enter, leave, error_s) = (stand(cpu, 0, 1)?, stand(cpu, 1, 1)?, stand(cpu, 4, 1)?);
+    let slots = [(ENTER, enter), (LEAVE, leave), (SET_LAST_ERROR, error_s)];
+    let kept: Vec<u32> = slots.iter().map(|&(s, _)| rd(s)).collect();
+    for &(s, t) in &slots {
+        wr(s, t);
+    }
+    let kept_error = rd(ERROR);
+    let ours_at = cpu.thunk(12, Arc::new(archive_name)).map_err(|e| e.to_string())?;
+    let page = mem::map(0, 0x2000, false).map_err(|e| e.to_string())?;
+    let (a, buf) = (page, page + 0x1000);
+    let mut fl = Floats(0x5EED_0275_0000_0001);
+    let n = 20_000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let len = match fl.bits() % 4 {
+            0 => 0,
+            1 => fl.bits() % 8,
+            2 => fl.bits() % 0x104,
+            _ => 0x100 + fl.bits() % 0x200,
+        };
+        let name: Vec<u8> = (0..len).map(|_| (fl.bits() % 255 + 1) as u8).collect();
+        let size = match fl.bits() % 4 {
+            0 => fl.bits() % 3,
+            1 => len + 1,
+            2 => fl.bits() % 0x300,
+            _ => 0x104,
+        };
+        let b = if i % 10 == 0 { 0 } else { buf + fl.bits() % 4 };
+        let set = || unsafe {
+            mem::write(page, &[0xAA; 0x2000]);
+            mem::write(a + 8, &name);
+            mem::write(a + 8 + len, &[0]);
+        };
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            set();
+            wr(ERROR, 0xDEAD);
+            let e = cpu.call(f, &[a, b, size]);
+            (e, rd(ERROR), unsafe { mem::slice(page, 0x2000) }.to_vec(), SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())))
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
+            r = Err(format!("SFileGetArchiveName(a name of {len}, {b:#x}, {size}): Storm's {} {:x} {:x?}, ours {} {:x} {:x?}; the page differs at {at:x?}", theirs.0, theirs.1, theirs.3, ours.0, ours.1, ours.3));
+            break;
+        }
+    }
+    mem::unmap(page);
+    for (&(s, _), &v) in slots.iter().zip(&kept) {
+        wr(s, v);
+    }
+    wr(ERROR, kept_error);
+    r
+}
+
+pub const ARCHIVE_NAME: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileGetArchiveName",
+    at: 0x1501_8B30,
+    starts: &[0x56, 0x8B, 0x74, 0x24, 0x0C, 0x85, 0xF6],
+    pop: 12,
+    handler: archive_name,
+    check: Some(check_archive_name),
+};
