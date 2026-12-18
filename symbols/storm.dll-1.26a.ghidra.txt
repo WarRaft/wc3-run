@@ -148,7 +148,9 @@ SFile_Decrypt 0x15017570 f
 SFile_HashString 0x150175e0 f
 SFile_InitCryptTable 0x15017650 f
 SFile_ReadAt 0x15017770 f
+SFile_ReadDisk 0x15017810 f
 SFile_FindHash 0x15017860 f
+SFile_InProgramDir 0x15017a90 f
 SFile_FindOnDisk 0x15017b50 f
 SFileRegisterLoadNotifyProc 0x15017c00 f
 SFileDdaInitialize 0x15017c20 f

@@ -301,8 +301,12 @@ static main() {
   set_func_cmt(0x15017650, "The crypt table (0x500 words) made, at 0x1504c2e4.", 1);
   set_name(0x15017770, "SFile_ReadAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017770, "(esi read*, ebx handle, edi pos (-1: where it is); +0x144 out, buffer, size, name): SetFilePointer, ReadFile, out = pos + read; a short read error 0x26; a failed one by the mode at 0x15049600 (a callback's retries, a fatal error).", 1);
+  set_name(0x15017810, "SFile_ReadDisk", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15017810, "(eax file; buffer, size, read*): SFile_ReadAt from where it is: all read, 1.", 1);
   set_name(0x15017860, "SFile_FindHash", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017860, "(ecx archive, eax name, bl platform; language): the hash entry: from the first hash's place to an empty one, a deleted one skipped; the locale's at once, else the last neutral or partly matching.", 1);
+  set_name(0x15017a90, "SFile_InProgramDir", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15017a90, "(ecx name, edi out; strip): the name (after its last '\\' for strip) in the program's folder (made once at 0x1504c310), _fullpath.", 1);
   set_name(0x15017b50, "SFile_FindOnDisk", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017b50, "(eax path; flags): a file on disk under the base path (direct access).", 1);
   set_name(0x15017c00, "SFileRegisterLoadNotifyProc", SN_NOWARN | SN_FORCE);
@@ -370,7 +374,7 @@ static main() {
   set_name(0x15019740, "SFile_DestroyArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019740, "(ecx archive): its file closed and tables freed when it shares none, unlinked.", 1);
   set_name(0x15019810, "SFileFileExists", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15019810, "#288 (devilution)", 1);
+  set_func_cmt(0x15019810, "(name): SFileFileExistsEx with no archive and SFileLoadFile's flags: 1 an archive's, 2 on disk, 0. Replaced in wc3-run (game/sfile.rs). #288 (checked) [replaced in wc3-run]", 1);
   set_name(0x15019890, "TSList_NewFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019890, "(ecx list 0x15049620; 1, 0, 0): a file's record made and linked.", 1);
   set_name(0x15019900, "SFile_DestroyFile", SN_NOWARN | SN_FORCE);
@@ -412,7 +416,7 @@ static main() {
   set_name(0x1501cf30, "SFileLoadFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501cf30, "(name, void** buffer, size*, extra, overlapped): SFileLoadFile2 with no archive and the direct-access flags. Replaced in wc3-run (game/sfile.rs). #279 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501cf90, "SFileLoadFileEx", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1501cf90, "#281 (lists)", 1);
+  set_func_cmt(0x1501cf90, "(archive, name, void** buffer, size*, extra, flags, overlapped): SFileLoadFile2. Replaced in wc3-run (game/sfile.rs), files on disk too. #281 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501cfc0, "SFile_LoadArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501cfc0, "(ecx archive, edx flags; requests, HANDLE*): the header found (every 0x200 bytes), sector size and buffer, the hash and block tables read and decrypted, spread, placed; put in the list by priority; the requests' thread made; (attributes) out of the lock.", 1);
   set_name(0x1501d380, "SFileDdaBegin", SN_NOWARN | SN_FORCE);

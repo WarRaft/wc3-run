@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10024 | 9817 | 207 |
-| `open` | 44574 | 43341 | 1233 |
+| `runtime-tree` | 10027 | 9818 | 209 |
+| `open` | 44571 | 43340 | 1231 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1770,21 +1770,23 @@ blockers, the first four of which `blocks` shows); then
 `SFileOpenFileAsArchive` (2682) and `SFileLoadFile` (1058), replaced too;
 then `SLogVWrite` (459) and `SStrChrR` (333), which moved 99 more;
 `SFileUnloadFile` (225) and `SStrChr` (174), 24 more;
-`SFileGetArchiveName` (174) and `SStrToInt64` (151), 13 more. Storm's
-that block most now: `SFileOpenArchive` (220, around the original),
-`SFileLoadFileEx` (152), `SFileFileExists` (109), `SFileCloseFile`
-(105), `SErrGetErrorStr` (103).
+`SFileGetArchiveName` (174) and `SStrToInt64` (151), 13 more;
+`SFileLoadFileEx` (152) and `SFileFileExists` (109), 3 more (the rest
+blocked by others too). Storm's that block most now: `SFileOpenArchive`
+(236, around the original), `SFileCloseFile` (105), `SErrGetErrorStr`
+(104), `SBigDel` (97), `SBigNew` (82).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 21 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 23 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SFileReadFileEx`, `SFileCloseArchive`, `SFileLoadFile`,
-`SFileUnloadFile`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
-`SLogVWrite`, and `SFileOpenArchive` around the original), all on by
-default; 20 self-tests, 1,566,596 inputs (the comparisons' and copy's
+`SFileLoadFileEx`, `SFileUnloadFile`, `SFileFileExists`,
+`SFileOpenFileAsArchive`, `SFileGetArchiveName`, `SLogVWrite`, and
+`SFileOpenArchive` around the original), all on by default; 22
+self-tests, 1,574,206 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1811,15 +1813,38 @@ way, the archive's sector cache (+0x11c) forgotten as Storm's
 SFileCloseFile does; the file's own handle, its sector table and buffer
 (allocated and freed by Storm) not made. Overlapped (the game loads
 almost every file so: Storm's thread reads it and sets the event) done
-at once, the event set. The original's: files on disk first (Storm's
-direct access), no archive, an overlapped read from elsewhere than 0, a
+at once, the event set. Files on disk (Storm's direct access, flags 1
+and 2; with no archive and none, 1): for each archive considered (none:
+once), unless its shared one's +0x114 says not, the name under its
+prefix looked for on disk before in it (0x15017b50: for 2 its file's
+name in the program's folder, then for 1 the name as it is when it
+starts at a root, else in the program's folder, that folder made once
+at 0x1504c310 as Storm makes it; `wsprintfA`, `_fullpath`,
+`GetFileAttributesA` through its imports: a file, not a folder), then
+opened by `CreateFileA`, the callback, `GetFileSize`, the buffer, read
+as SFileReadFileEx reads a file on disk (`ReadFile`, its I/O error mode
+on failing: its callback asked, Storm's fatal error, tried again; not
+all read, error 0x26), closed by `CloseHandle`; the file's record and
+its path's copy not made. `SFileLoadFileEx` (#281) the same with its
+archive (only it looked in; one not among them, error 2) and flags;
+`SFileFileExists` (#288) the same search, 1 an archive's, 2 on disk.
+The original's: no crypt table, flags & 4 (an archive's file by its
+handle), a file on disk overlapped, an overlapped read from elsewhere than 0, a
 block storm-rs doesn't read as Storm (in one unit), a CRC not
 `(attributes)`' (Storm's fatal error 0x85100083). Its self-test: 4000
 cases on two archives made by storm-rs (every kind of file, locales, a
 prefix, a disabled archive, a CRC wrong, overlapped, the callback),
 Storm's first, ours declining only where it should (a locale rule
 changed is caught); a HillsOfGlory replay: 1186 calls, none left to
-Storm, 698 turns the same. `SFileOpenFileAsArchive` (`game/sfile.rs`):
+Storm, 698 turns the same. The same self-test for `SFileLoadFileEx`
+(the archive 0, either, one not among them; flags 0, 1-3, 4, 5 and
+unused bits) and `SFileFileExists` (4000 each), files on disk among the
+names (by full paths, `War3.exe` in the program's folder and under a
+folder for 2, a folder, an empty file, a missing one), the archive's
++0x114 changed (a folder taken for a file, or the archive given ignored,
+caught); in the replay: 1 call of `SFileLoadFileEx` (the map, from
+disk, flags 1), 2233 of `SFileFileExists`, none left to Storm.
+`SFileOpenFileAsArchive` (`game/sfile.rs`):
 its own code in Rust (0x1501d600, the archive's loading 0x1501cfc0, its
 (attributes) 0x1501b970, the blocks spread 0x15018600, the tables'
 reading 0x15017770 and decryption 0x15017570), what it calls of Storm's

@@ -1142,9 +1142,23 @@
       "source": "ours"
     },
     {
+      "at": "0x15017810",
+      "name": "SFile_ReadDisk",
+      "about": "(eax file; buffer, size, read*): SFile_ReadAt from where it is: all read, 1.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15017860",
       "name": "SFile_FindHash",
       "about": "(ecx archive, eax name, bl platform; language): the hash entry: from the first hash's place to an empty one, a deleted one skipped; the locale's at once, else the last neutral or partly matching.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15017A90",
+      "name": "SFile_InProgramDir",
+      "about": "(ecx name, edi out; strip): the name (after its last '\\' for strip) in the program's folder (made once at 0x1504c310), _fullpath.",
       "status": "known",
       "source": "ours"
     },
@@ -1406,8 +1420,9 @@
     {
       "at": "0x15019810",
       "name": "SFileFileExists",
-      "status": "known",
-      "source": "devilution",
+      "about": "(name): SFileFileExistsEx with no archive and SFileLoadFile's flags: 1 an archive's, 2 on disk, 0. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 288,
       "imported": true
     },
@@ -1566,8 +1581,9 @@
     {
       "at": "0x1501CF90",
       "name": "SFileLoadFileEx",
-      "status": "known",
-      "source": "lists",
+      "about": "(archive, name, void** buffer, size*, extra, flags, overlapped): SFileLoadFile2. Replaced in wc3-run (game/sfile.rs), files on disk too.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 281,
       "imported": true
     },

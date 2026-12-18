@@ -395,8 +395,8 @@
 6f3b5120	open	-	-	33	native,replaced	DisplayCineFilter	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b5150	open	-	-	23	native,replaced	IsCineFilterDisplayed	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b5170	open	-	-	32	native,replaced	Preload	indirect
-6f3b5190	open	-	-	94	native,replaced	PreloadEnd	KERNEL32!GetTickCount,SFileFileExists,MSVCR80!atol,indirect
-6f3b51f0	open	-	-	28	native,replaced	PreloadStart	KERNEL32!GetTickCount,SFileFileExists,MSVCR80!atol,indirect
+6f3b5190	open	-	-	94	native,replaced	PreloadEnd	KERNEL32!GetTickCount,MSVCR80!atol,indirect,KERNEL32!EnterCriticalSection
+6f3b51f0	open	-	-	28	native,replaced	PreloadStart	KERNEL32!GetTickCount,MSVCR80!atol,indirect,KERNEL32!EnterCriticalSection
 6f3b5210	open	-	-	15	native,replaced	PreloadRefresh	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
 6f3b5220	open	-	-	70	native,replaced	PreloadEndEx	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
 6f3b5290	open	-	-	30	native,replaced	PreloadGenStart	KERNEL32!GetTickCount,SFileRegisterLoadNotifyProc
@@ -461,7 +461,7 @@
 6f3bbc00	open	-	-	34	native,replaced	RestartGame	indirect,SFileOpenArchive,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
 6f3bbc30	open	-	-	59	native,replaced	ChangeLevel	SFileOpenArchive,indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
 6f3bbe60	open	-	-	126	native,replaced	LoadGame	SFileOpenArchive,indirect,SStrStr,KERNEL32!DeleteFileA
-6f3bbee0	open	-	-	197	native,replaced	SaveGame	SStrStr,indirect,MSVCR80!atol,SFileFileExists
+6f3bbee0	open	-	-	197	native,replaced	SaveGame	SStrStr,indirect,MSVCR80!atol,SFileOpenArchive
 6f3bbfb0	open	-	-	180	native,replaced	RenameSaveDirectory	SStrStr,KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect
 6f3bc070	open	-	-	129	native,replaced	RemoveSaveDirectory	SStrStr,KERNEL32!RemoveDirectoryA,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc100	open	-	-	118	native,replaced	SaveGameExists	SStrStr,KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect

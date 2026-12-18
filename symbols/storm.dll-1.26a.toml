@@ -921,8 +921,9 @@ about = "(buffer): SFileLoadFile's buffer freed (SMemFree, SFile.cpp line 0x1404
 at = 0x1501CF90
 ordinal = 281
 name = "SFileLoadFileEx"
-source = "lists"
+source = "checked"
 imported = true
+about = "(archive, name, void** buffer, size*, extra, flags, overlapped): SFileLoadFile2. Replaced in wc3-run (game/sfile.rs), files on disk too."
 
 [[function]]
 at = 0x1501B330
@@ -964,8 +965,9 @@ source = "devilution"
 at = 0x15019810
 ordinal = 288
 name = "SFileFileExists"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(name): SFileFileExistsEx with no archive and SFileLoadFile's flags: 1 an archive's, 2 on disk, 0. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x150196E0
@@ -3067,3 +3069,15 @@ at = 0x15023200
 name = "SLog_Open"
 source = "ours"
 about = "(ecx flags, edx name; HANDLE*): its folders made, the file created (or appended to: flags & 4)."
+
+[[function]]
+at = 0x15017A90
+name = "SFile_InProgramDir"
+source = "ours"
+about = "(ecx name, edi out; strip): the name (after its last '\\' for strip) in the program's folder (made once at 0x1504c310), _fullpath."
+
+[[function]]
+at = 0x15017810
+name = "SFile_ReadDisk"
+source = "ours"
+about = "(eax file; buffer, size, read*): SFile_ReadAt from where it is: all read, 1."

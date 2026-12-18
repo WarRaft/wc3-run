@@ -358,11 +358,11 @@
 150175e0	99	open	-	-	3	0	1	0	1	0	0			SFile_HashString	MSVCR80!toupper					
 15017650	288	open	-	-	5	1	0	0	1	1	0	SFile.cpp		SFile_InitCryptTable	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15017770	160	open	-	-	4	2	3	1	2	0	0	~SFile.cpp		SFile_ReadAt	indirect,KERNEL32!GetLastError,KERNEL32!ReadFile,KERNEL32!SetFilePointer					
-15017810	77	open	-	-	4	1	0	0	0	0	0	~SFile.cpp		FUN_15017810	indirect,KERNEL32!GetLastError,KERNEL32!ReadFile,KERNEL32!SetFilePointer					
+15017810	77	open	-	-	4	1	0	0	0	0	0	~SFile.cpp		SFile_ReadDisk	indirect,KERNEL32!GetLastError,KERNEL32!ReadFile,KERNEL32!SetFilePointer					
 15017860	200	open	-	-	2	1	0	0	0	0	0	~SFile.cpp		SFile_FindHash	MSVCR80!toupper					
 15017930	95	open	-	-	2	0	0	1	0	0	0	~SFile.cpp		FUN_15017930	indirect					
 15017990	242	open	-	-	1	2	4	0	1	0	0	~SFile.cpp		FUN_15017990	KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetDriveTypeA,KERNEL32!GetVolumeInformationA,KERNEL32!SetLastError					
-15017a90	188	open	-	-	2	3	4	0	2	0	0	~SFile.cpp		FUN_15017a90	KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,MSVCR80!_fullpath,USER32!wsprintfA					
+15017a90	188	open	-	-	2	3	4	0	2	0	0	~SFile.cpp		SFile_InProgramDir	KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,MSVCR80!_fullpath,USER32!wsprintfA					
 15017b50	153	open	-	-	2	2	2	0	0	0	0	~SFile.cpp		SFile_FindOnDisk	KERNEL32!GetFileAttributesA,MSVCR80!strstr,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA					
 15017bf0	10	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		FUN_15017bf0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect		EXIT	mov eax,#;jmp #		
 15017c00	22	leaf	0	0	0	0	0	0	0	2	0	~SFile.cpp		SFileRegisterLoadNotifyProc						
@@ -400,7 +400,7 @@
 15019640	155	open	-	-	0	1	2	2	2	0	0	~SFile.cpp		SFileDdaSetVolume	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150196e0	93	open	-	-	3	3	2	0	2	0	0	~SFile.cpp		SFileFileExistsEx	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess					
 15019740	208	open	-	-	4	1	1	0	0	0	0	SFile.cpp		SFile_DestroyArchive	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-15019810	61	open	-	-	0	1	0	0	2	0	0	~SFile.cpp		SFileFileExists	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess					
+15019810	61	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileFileExists	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self 4000,shadow,loading	
 15019850	50	pure-leaf	0	0	4	0	0	0	0	0	0	~SFile.cpp		FUN_15019850						
 15019890	111	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		TSList_NewFile	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15019900	217	open	-	-	4	2	1	0	0	0	0	SFile.cpp		SFile_DestroyFile	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
@@ -434,8 +434,8 @@
 1501b970	1386	open	-	-	1	12	7	0	2	0	0	SFile.cpp		SFile_LoadAttributes	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!WaitForSingleObject					
 1501bef0	1228	open	-	-	1	9	7	0	2	0	0	~SFile.cpp		FUN_1501bef0	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer,KERNEL32!WaitForSingleObject					
 1501c3d0	2908	open	-	-	1	13	8	4	9	3	0	SFile.cpp		SFileDdaBeginEx	indirect,KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent,KERNEL32!SetFilePointer,KERNEL32!WaitForSingleObject					
-1501cf30	83	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileLoadFile	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3442,loading	
-1501cf90	45	open	-	-	0	1	0	0	0	0	0	~SFile.cpp		SFileLoadFileEx	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
+1501cf30	83	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileLoadFile	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3656,loading	
+1501cf90	45	open	-	-	0	1	0	0	0	0	0	~SFile.cpp	replaced	SFileLoadFileEx	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3396,loading	
 1501cfc0	955	open	-	-	2	10	7	0	5	4	0	SFile.cpp		SFile_LoadArchive	KERNEL32!CreateEventA,KERNEL32!CreateThread,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ReadFile,KERNEL32!SetFilePointer,KERNEL32!SetThreadPriority					
 1501d380	37	open	-	-	0	1	0	0	0	0	0	~SFile.cpp		SFileDdaBegin	indirect,KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection					
 1501d3b0	589	open	-	-	4	8	6	0	3	0	0	SFile.cpp	replaced	SFileOpenArchive	KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileAttributesA,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,MSVCR80!strstr				loading	
