@@ -571,16 +571,16 @@
 15022f00	164	open	-	-	9	0	3	0	2	0	0			SLog_Find	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualAlloc					
 15022fb0	73	runtime-tree	0	0	2	0	1	0	0	0	0			SLog_Indent						
 15023000	233	open	-	-	3	1	5	0	3	2	0			SLog_Time	KERNEL32!GetLocalTime,KERNEL32!GetTickCount,USER32!wsprintfA,KERNEL32!SetLastError					
-150230f0	86	open	-	-	1	0	2	0	2	0	0			FUN_150230f0	KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree					
+150230f0	86	open	-	-	1	0	2	0	2	0	0			SLog_Delete	KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree					
 15023150	173	open	-	-	1	4	4	0	2	0	0			SLog_PathOf	KERNEL32!EnterCriticalSection,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,KERNEL32!LeaveCriticalSection					
 15023200	181	open	-	-	4	3	2	0	1	0	0			SLog_Open	KERNEL32!CreateFileA,KERNEL32!SetFilePointer,KERNEL32!CreateDirectoryA,KERNEL32!SetLastError					
-150232c0	79	open	-	-	0	3	1	0	1	0	0			SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection					
-15023310	242	open	-	-	0	4	1	0	2	1	0			SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
+150232c0	79	open	-	-	0	3	1	0	1	0	0		replaced	SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
+15023310	242	open	-	-	0	4	1	0	2	1	0		replaced	SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self 2000,loading	
 15023410	729	open	-	-	0	6	4	0	2	0	0			SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers					
 150236f0	68	open	-	-	0	2	1	0	1	0	0			SLogFlush	KERNEL32!LeaveCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection					
 15023740	131	open	-	-	2	0	4	0	3	0	0			SLogFlushAll	KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!WriteFile					
 150237d0	45	open	-	-	0	1	2	0	2	0	0			SLogGetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-15023800	64	open	-	-	1	0	1	0	4	1	0			FUN_15023800	KERNEL32!InitializeCriticalSection					
+15023800	64	open	-	-	1	0	1	0	4	1	0			SLog_Init	KERNEL32!InitializeCriticalSection					
 15023840	6	leaf	0	0	0	0	0	0	1	0	0			SLog587				mov eax,[#];ret		
 15023850	220	open	-	-	0	5	2	0	1	0	0			SLogPend	KERNEL32!LeaveCriticalSection,MSVCR80!vsprintf,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
 15023930	70	open	-	-	0	1	1	0	1	0	0			SLog549	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					

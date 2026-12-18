@@ -2114,15 +2114,17 @@ source = "devilution"
 at = 0x150232C0
 ordinal = 541
 name = "SLogClose"
-source = "devilution"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (log) the logs' locks not made nothing; its buffer written and file closed, its record out of its list (SLog_Delete) and freed; SLog.cpp."
 
 [[function]]
 at = 0x15023310
 ordinal = 542
 name = "SLogCreate"
-source = "devilution"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (name, flags, log*) no log* or name error 0x57; flag 2 no name (flag 1 off), flag 1 its file opened now; the next handle (0x15055174), its record (SLog_Find made), the name, flags, time on; SLog.cpp."
 
 [[function]]
 at = 0x15023A20
@@ -2438,7 +2440,7 @@ ordinal = 587
 name = "SLog587"
 source = "ours"
 imported = true
-about = "Returns a word of the logs' (0x15055170). devilution: SStrStr, wrong."
+about = "Returns whether the logs' locks are made (0x15055170, SLog_Init's 1). devilution: SStrStr, wrong."
 
 [[function]]
 at = 0x15034950
@@ -3134,3 +3136,15 @@ at = 0x1502F360
 name = "SReg_QueryKey"
 source = "ours"
 about = "(eax size*, edx root, ecx path; name, type*, data, size): the key opened (KEY_READ), *size = size, RegQueryValueExA, closed; the system's error."
+
+[[function]]
+at = 0x150230F0
+name = "SLog_Delete"
+source = "ours"
+about = "(esi bucket, edx log): its record out of its list and freed (VirtualFree), the list's lock let go."
+
+[[function]]
+at = 0x15023800
+name = "SLog_Init"
+source = "ours"
+about = "The logs' four locks and the folder's made (InitializeCriticalSection), 0x15055170 1; once."

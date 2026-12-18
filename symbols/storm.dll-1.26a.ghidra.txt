@@ -282,6 +282,7 @@ SLog_Flush 0x15022eb0 f
 SLog_Find 0x15022f00 f
 SLog_Indent 0x15022fb0 f
 SLog_Time 0x15023000 f
+SLog_Delete 0x150230f0 f
 SLog_PathOf 0x15023150 f
 SLog_Open 0x15023200 f
 SLogClose 0x150232c0 f
@@ -290,6 +291,7 @@ SLogDump 0x15023410 f
 SLogFlush 0x150236f0 f
 SLogFlushAll 0x15023740 f
 SLogGetDirectory 0x150237d0 f
+SLog_Init 0x15023800 f
 SLog587 0x15023840 f
 SLogPend 0x15023850 f
 SLog549 0x15023930 f

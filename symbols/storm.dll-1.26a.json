@@ -2133,6 +2133,13 @@
       "source": "ours"
     },
     {
+      "at": "0x150230F0",
+      "name": "SLog_Delete",
+      "about": "(esi bucket, edx log): its record out of its list and freed (VirtualFree), the list's lock let go.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15023150",
       "name": "SLog_PathOf",
       "about": "(ebx name, edi buffer, eax size): a log's path: the name with a drive or '\\', else in the logs' folder or the program's.",
@@ -2149,16 +2156,18 @@
     {
       "at": "0x150232C0",
       "name": "SLogClose",
-      "status": "known",
-      "source": "devilution",
+      "about": "Replaced in wc3-run: (log) the logs' locks not made nothing; its buffer written and file closed, its record out of its list (SLog_Delete) and freed; SLog.cpp.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 541,
       "imported": true
     },
     {
       "at": "0x15023310",
       "name": "SLogCreate",
-      "status": "known",
-      "source": "devilution",
+      "about": "Replaced in wc3-run: (name, flags, log*) no log* or name error 0x57; flag 2 no name (flag 1 off), flag 1 its file opened now; the next handle (0x15055174), its record (SLog_Find made), the name, flags, time on; SLog.cpp.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 542,
       "imported": true
     },
@@ -2195,9 +2204,16 @@
       "imported": true
     },
     {
+      "at": "0x15023800",
+      "name": "SLog_Init",
+      "about": "The logs' four locks and the folder's made (InitializeCriticalSection), 0x15055170 1; once.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15023840",
       "name": "SLog587",
-      "about": "Returns a word of the logs' (0x15055170). devilution: SStrStr, wrong.",
+      "about": "Returns whether the logs' locks are made (0x15055170, SLog_Init's 1). devilution: SStrStr, wrong.",
       "status": "known",
       "source": "ours",
       "ordinal": 587,

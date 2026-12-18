@@ -1,5 +1,5 @@
-//! Storm.dll's logs' writing (1.26a: SLogVWrite #553, and under it what
-//! it calls of SLog.cpp) in Rust: Storm's steps as its code takes them;
+//! Storm.dll's logs (1.26a: SLogVWrite #553, SLogCreate #542, SLogClose
+//! #541, and under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
 //! what they call of the system (the logs' locks, the file's creation and
 //! writing, the time, the debugger's output) and of the C library
 //! (vsprintf, wsprintfA) through Storm's imports, its string functions
@@ -51,6 +51,21 @@ const GET_LOCAL_TIME: u32 = 0x1504_112C;
 const OUTPUT_DEBUG_STRING: u32 = 0x1504_11B8;
 const VSPRINTF: u32 = 0x1504_125C;
 const WSPRINTF: u32 = 0x1504_13E8;
+const VIRTUAL_ALLOC: u32 = 0x1504_10CC;
+const VIRTUAL_FREE: u32 = 0x1504_10C8;
+const CLOSE_HANDLE: u32 = 0x1504_1138;
+const SET_LAST_ERROR: u32 = 0x1504_119C;
+const GET_LAST_ERROR: u32 = 0x1504_110C;
+/// Storm's last error.
+const ERROR: u32 = 0x1504_C008;
+/// The logs' locks made (0x15023800: 1; their end 0).
+const READY: u32 = 0x1505_5170;
+/// The last log's handle.
+const LAST: u32 = 0x1505_5174;
+/// "" (the end of "    %s").
+const EMPTY: u32 = 0x1504_15FF;
+/// SErrSetLastError.
+const SET_ERROR: u32 = 0x1501_5720;
 /// SStrCopy(to, from, max), SStrPack(to, from, max).
 const STR_COPY: u32 = 0x1503_3CE0;
 const STR_PACK: u32 = 0x1503_3F20;
@@ -99,17 +114,39 @@ fn lock(bucket: u32) -> u32 {
 /// The log of handle `h` (0x15022f00, not made): its record with its
 /// list's lock held, or none.
 fn find(cpu: &mut dyn Cpu, h: u32) -> Option<u32> {
+    find_or_make(cpu, h, false)
+}
+
+/// The log of handle `h` (0x15022f00): its record with its list's lock
+/// held; none there and `make`: a record made (VirtualAlloc, 0x10124
+/// bytes: its handle, no next, no name, no file, nothing held) at its
+/// list's end; else (or none made) the lock let go, none.
+fn find_or_make(cpu: &mut dyn Cpu, h: u32, make: bool) -> Option<u32> {
     if h == 0 {
         return None;
     }
     let bucket = h & 3;
     import(cpu, ENTER, &[lock(bucket)]);
-    let mut r = rd(LISTS + 4 * bucket);
-    while r != 0 {
+    let mut slot = LISTS + 4 * bucket;
+    while rd(slot) != 0 {
+        let r = rd(slot);
         if rd(r) == h {
             return Some(r);
         }
-        r = rd(r + 4);
+        slot = r + 4;
+    }
+    if make {
+        let r = import(cpu, VIRTUAL_ALLOC, &[0, 0x10124, 0x1000, 4]);
+        wr(slot, r);
+        if r != 0 {
+            wr(r, h);
+            wr(r + 4, 0);
+            wb(r + 8, 0);
+            wr(r + 0x10C, u32::MAX);
+            wr(r + 0x114, 0);
+            wr(r + 0x118, 0);
+            return Some(r);
+        }
     }
     import(cpu, LEAVE, &[lock(bucket)]);
     None
@@ -318,6 +355,93 @@ fn vwrite(c: &mut Call) -> u64 {
     0
 }
 
+/// `SLogCreate(name, flags, log*)` (#542, 0x15023310): no log* or an
+/// empty name, error 0x57 and 0; log* 0; flag 2: no name (and flag 1
+/// off); flag 1: its file opened now (not: 0); the next handle, its
+/// record made, the file's handle, the name (SStrCopy, 0x104), the
+/// flags, the time on, no indent; 1. No record (no memory): log* 0, 0
+/// (the file opened left as it is). A null name (Storm reads it): None.
+fn create(cpu: &mut dyn Cpu, name: u32, flags: u32, out: u32) -> Option<u32> {
+    if name == 0 {
+        return None;
+    }
+    if out == 0 {
+        cpu.call(SET_ERROR, &[0x57]);
+        return Some(0);
+    }
+    wr(out, 0);
+    if rb(name) == 0 {
+        cpu.call(SET_ERROR, &[0x57]);
+        return Some(0);
+    }
+    let (name, flags) = if flags & 2 != 0 { (EMPTY, flags & !1) } else { (name, flags) };
+    let mut file = u32::MAX;
+    if flags & 1 != 0 {
+        let slot = crate::win::heap::alloc(4);
+        let ok = open(cpu, flags, name, slot);
+        file = rd(slot);
+        crate::win::heap::free(slot);
+        if !ok {
+            return Some(0);
+        }
+    }
+    let h = rd(LAST).wrapping_add(1);
+    wr(LAST, h);
+    wr(out, h);
+    let Some(r) = find_or_make(cpu, h, true) else {
+        wr(out, 0);
+        return Some(0);
+    };
+    wr(r + 0x10C, file);
+    cpu.call(STR_COPY, &[r + 8, name, 0x104]);
+    wr(r + 0x110, flags);
+    wr(r + 0x120, 1);
+    wr(r + 0x11C, 0);
+    import(cpu, LEAVE, &[lock(h & 3)]);
+    Some(1)
+}
+
+fn create_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2)];
+    match create(c.cpu, a[0], a[1], a[2]) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(CREATE.name).expect("the original's way");
+            c.cpu.call(original, &a) as u64
+        }
+    }
+}
+
+/// `SLogClose(log)` (#541, 0x150232c0): the logs' locks not made,
+/// nothing; its record found: its buffer written and its file closed
+/// (when opened), the record out of its list (0x150230f0) and freed
+/// (VirtualFree). EAX: 0 (no log), else what letting the lock go gave.
+fn close(cpu: &mut dyn Cpu, log: u32, eax: u32) -> u32 {
+    if rd(READY) == 0 {
+        return eax;
+    }
+    let Some(r) = find(cpu, log) else { return 0 };
+    if rd(r + 0x10C) != u32::MAX {
+        flush(cpu, r);
+        import(cpu, CLOSE_HANDLE, &[rd(r + 0x10C)]);
+    }
+    let bucket = log & 3;
+    let mut slot = LISTS + 4 * bucket;
+    while rd(slot) != 0 && rd(slot) != r {
+        slot = rd(slot) + 4;
+    }
+    if rd(slot) == r {
+        wr(slot, rd(r + 4));
+        import(cpu, VIRTUAL_FREE, &[r, 0, 0x8000]);
+    }
+    import(cpu, LEAVE, &[lock(bucket)])
+}
+
+fn close_r(c: &mut Call) -> u64 {
+    let (log, eax) = (c.arg(0), c.eax);
+    close(c.cpu, log, eax) as u64
+}
+
 thread_local! {
     /// What the stand-ins saw: (0 the tick asked, 1 the time, 2 the
     /// debugger's line) and its argument.
@@ -488,4 +612,149 @@ pub const VWRITE: super::Replacement = super::Replacement {
     pop: 12,
     handler: vwrite,
     check: Some(check),
+};
+
+/// SLogCreate's and SLogClose's: each case a log made and closed four
+/// ways (Storm's both, ours both, one of each), the last handle the same
+/// before each: names (in the logs' folder, absolute with folders to
+/// make, empty), flags (1 opened now, 2 no name, 4 appended to, unused
+/// ones), log* given or not, a buffer held at the close (written to its
+/// file), the logs' locks not made (the close nothing), handles of no
+/// log: what's returned, log*, the record (its place in its list, its
+/// fields), Storm's error and the system's, the lists after the close,
+/// the file's bytes.
+fn check_create_close(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
+    let set_folder = crate::loader::export(storm, "#585").ok_or("Storm has no #585")?;
+    let (s_create, s_close) = (super::original_of(CREATE.name).ok_or("no original")?, super::original_of(CLOSE.name).ok_or("no original")?);
+    let dir = std::env::temp_dir().join(format!("wc3run-slogc-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let guest_dir = crate::win::fs::guest(&dir);
+    let kept_folder = unsafe { mem::slice(FOLDER, 0x104) }.to_vec();
+    let folder = crate::win::new_cstr(&format!("{guest_dir}\\"));
+    cpu.call(set_folder, &[folder]);
+    let scratch = crate::win::heap::alloc(0x400);
+    let mut fl = super::softfloat::Floats(0x5EED_0542_0000_0001);
+    let n = 2000;
+    let first = rd(LAST);
+    let result = (|| -> Result<(), String> {
+        for t in 0..n {
+            let rel = [format!("plain{}.log", t % 3), format!("sub{}\\in/deep.log", t % 2), String::new(), "x.log".into(), "in/slash.log".into()][fl.bits() as usize % 5].clone();
+            // (A name with a '\\' and no drive is from the current
+            // folder, the game's: absolute here.)
+            let absolute = !rel.is_empty() && (fl.bits() % 2 == 0 || rel.contains('\\'));
+            let name = if absolute { format!("{guest_dir}\\abs\\{rel}") } else { rel.clone() };
+            let host = if absolute { dir.join("abs").join(rel.replace('\\', "/")) } else { dir.join(rel.replace('\\', "/")) };
+            let flags = match fl.bits() % 3 {
+                0 => fl.bits() % 0x20,
+                _ => [0, 1, 2, 3, 4, 5][fl.bits() as usize % 6],
+            };
+            let given = fl.bits() % 20 != 0;
+            let held: Vec<u8> = (0..[0, 5, 300][fl.bits() as usize % 3]).map(|i| b'a' + (i % 26) as u8).collect();
+            let ready = fl.bits() % 10 != 0;
+            let other = fl.bits() % 10 == 0;
+            let base = rd(LAST);
+            let pairing = 1 + fl.bits() as usize % 3;
+            let mut seen = Vec::new();
+            for way in [0usize, pairing] {
+                let (ours_create, ours_close) = (way & 1 != 0, way & 2 != 0);
+                let _ = std::fs::remove_file(&host);
+                if flags & 4 != 0 && !name.is_empty() {
+                    std::fs::create_dir_all(host.parent().unwrap()).ok();
+                    std::fs::write(&host, b"before\r\n").map_err(|e| e.to_string())?;
+                }
+                wr(LAST, base);
+                unsafe {
+                    mem::write(scratch, name.as_bytes());
+                    mem::write(scratch + name.len() as u32, &[0]);
+                }
+                let out = scratch + 0x3F0;
+                wr(out, 0xAAAA);
+                wr(ERROR, 0xDEAD);
+                import(cpu, SET_LAST_ERROR, &[0xBEEF]);
+                let o = if given { out } else { 0 };
+                let r = if ours_create { create(cpu, scratch, flags, o).ok_or("ours declined")? } else { cpu.call(s_create, &[scratch, flags, o]) };
+                let h = rd(out);
+                let mut f = vec![r, if given { h.wrapping_sub(base) } else { 0 }, rd(ERROR), import(cpu, GET_LAST_ERROR, &[])];
+                let mut name_got = Vec::new();
+                let record = if r != 0 && given {
+                    let mut at = 0;
+                    let mut x = rd(LISTS + 4 * (h & 3));
+                    while x != 0 && rd(x) != h {
+                        x = rd(x + 4);
+                        at += 1;
+                    }
+                    if x == 0 {
+                        return Err(format!("case {t}: no record of {h:#x}"));
+                    }
+                    f.extend([at, rd(x + 4), (rd(x + 0x10C) != u32::MAX) as u32, rd(x + 0x110), rd(x + 0x114), rd(x + 0x118), rd(x + 0x11C), rd(x + 0x120)]);
+                    name_got = crate::win::msvcr80::bytes(x + 8).to_vec();
+                    unsafe { mem::write(x + 0x124, &held) };
+                    wr(x + 0x114, held.len() as u32);
+                    Some(x)
+                } else {
+                    None
+                };
+                let target = if other { 0x7777_0000 + (fl.bits() % 2) } else if record.is_some() { h } else { 0 };
+                if !ready {
+                    wr(READY, 0);
+                }
+                wr(ERROR, 0xDEAD);
+                import(cpu, SET_LAST_ERROR, &[0xBEEF]);
+                if ours_close {
+                    close(cpu, target, 0);
+                } else {
+                    cpu.call(s_close, &[target]);
+                }
+                wr(READY, 1);
+                f.extend([rd(ERROR), import(cpu, GET_LAST_ERROR, &[])]);
+                let mut lists = Vec::new();
+                for b in 0..4 {
+                    let mut x = rd(LISTS + 4 * b);
+                    while x != 0 {
+                        lists.push(rd(x).wrapping_sub(base));
+                        x = rd(x + 4);
+                    }
+                }
+                // What the close left (not ready, another handle): Storm's.
+                if record.is_some() && (!ready || other) {
+                    cpu.call(s_close, &[h]);
+                }
+                let bytes = std::fs::read(&host).ok();
+                seen.push((f, name_got, lists, bytes));
+            }
+            if seen[0] != seen[1] {
+                return Err(format!("case {t} ({name:?}, flags {flags:#x}, log* given {given}, {} held, ready {ready}, another {other}, way {pairing}): Storm's {:x?}, ours {:x?}", held.len(), seen[0], seen[1]));
+            }
+            let _ = std::fs::remove_file(&host);
+        }
+        Ok(())
+    })();
+    wr(LAST, rd(LAST).max(first));
+    wr(READY, 1);
+    unsafe { mem::write(FOLDER, &kept_folder) };
+    crate::win::heap::free(folder);
+    crate::win::heap::free(scratch);
+    std::fs::remove_dir_all(&dir).ok();
+    result.map(|_| n)
+}
+
+pub const CREATE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogCreate",
+    at: 0x1502_3310,
+    starts: &[0x51, 0x8B, 0x44, 0x24, 0x08, 0x8A, 0x00, 0xF6, 0xD8],
+    pop: 12,
+    handler: create_r,
+    check: Some(check_create_close),
+};
+
+pub const CLOSE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogClose",
+    at: 0x1502_32C0,
+    starts: &[0x83, 0x3D, 0x70, 0x51, 0x05, 0x15, 0x00],
+    pop: 4,
+    handler: close_r,
+    check: Some(check_create_close),
 };
