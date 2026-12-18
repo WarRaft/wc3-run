@@ -759,8 +759,12 @@ static main() {
   set_func_cmt(0x1502f030, "#303 (devilution)", 1);
   set_name(0x1502f1b0, "StormSetOption", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f1b0, "#304 (devilution)", 1);
+  set_name(0x1502f360, "SReg_QueryKey", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1502f360, "(eax size*, edx root, ecx path; name, type*, data, size): the key opened (KEY_READ), *size = size, RegQueryValueExA, closed; the system's error.", 1);
   set_name(0x1502f3c0, "SRegGetBaseKey", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f3c0, "#427 (devilution)", 1);
+  set_name(0x1502f690, "SReg_Load", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1502f690, "(stdcall key, flags, size; esi size*, edi type*, ecx data, ebx name): type 4, size 0, the path (Software\\Blizzard Entertainment\\ or flag 2 Software\\Battle.net\\, flag 0x10 none, then the key: 0x104), HKCU's (unless flag 4) then HKLM's (unless flag 1) value; neither: SetLastError, 0.", 1);
   set_name(0x1502f900, "SRegDeleteValue", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f900, "#428 (lists)", 1);
   set_name(0x1502f940, "SRegDeleteKey", SN_NOWARN | SN_FORCE);
@@ -770,7 +774,7 @@ static main() {
   set_name(0x1502f9d0, "SRegLoadString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f9d0, "#422 (lists)", 1);
   set_name(0x1502fa80, "SRegLoadValue", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502fa80, "#423 (lists)", 1);
+  set_func_cmt(0x1502fa80, "Replaced in wc3-run: (key, name, flags, value*) by SReg_Load (0x100 bytes): a string by strtoul, a DWORD as it is; no key, name or value* error 0x57; SReg.cpp. #423 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fb50, "SRegSaveData", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fb50, "#424 (lists)", 1);
   set_name(0x1502fbb0, "SRegSaveString", SN_NOWARN | SN_FORCE);
@@ -864,7 +868,7 @@ static main() {
   set_name(0x15034930, "SStrUpper", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034930, "#510 (lists)", 1);
   set_name(0x15034940, "SStrLower", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15034940, "#579 (devilution)", 1);
+  set_func_cmt(0x15034940, "Replaced in wc3-run: the C library's _strlwr of it, it returned. #579 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034950, "SStrStr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034950, "The same function as #596: fastcall (string, sub), strncmp at each place. #588 (checked)", 1);
   set_name(0x150349d0, "SStrStrI", SN_NOWARN | SN_FORCE);

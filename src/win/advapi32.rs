@@ -126,6 +126,18 @@ pub fn set_dword(path: &str, name: &str, v: u32) {
     keys().get_or_insert_default().entry(path.to_string()).or_default().insert(name.to_ascii_lowercase(), (4, v.to_le_bytes().to_vec()));
 }
 
+/// A value put in a key (made if missing; `path` lowercase, as kept),
+/// not kept in `WC3RUN_REGISTRY`'s file: a self-test's.
+pub fn set_value(path: &str, name: &str, kind: u32, data: &[u8]) {
+    keys().get_or_insert_default().entry(path.to_string()).or_default().insert(name.to_ascii_lowercase(), (kind, data.to_vec()));
+}
+
+/// A key and those under it taken away (`path` lowercase): a self-test's.
+pub fn remove_key(path: &str) {
+    let under = format!("{path}\\");
+    keys().get_or_insert_default().retain(|k, _| k != path && !k.starts_with(&under));
+}
+
 pub fn get(name: &str) -> Imp {
     match name {
         "RegOpenKeyExA" => stdcall(5, |c| open(c, c.arg(0), c.arg(1), c.arg(4), false)),

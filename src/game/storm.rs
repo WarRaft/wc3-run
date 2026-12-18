@@ -1,7 +1,7 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
 //! SStrToInt #575, SStrToInt64 #577, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
-//! SStrChrR #570/#572)
+//! SStrChrR #570/#572, SStrLower #579)
 //! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
 //! _strnicmp, _vsnprintf ... ours already, `win/msvcr80.rs`): the game
@@ -912,6 +912,57 @@ fn check_chr_either(cpu: &mut dyn Cpu, name: &str, last: bool) -> Result<usize, 
     r
 }
 
+/// `SStrLower(s)` (#579, 0x15034940): the C library's `_strlwr` (the C
+/// locale's: A-Z alone, as `win/msvcr80.rs`' is) in place, `s` returned.
+/// A null string the original's.
+fn lower(c: &mut Call) -> u64 {
+    let s = c.arg(0);
+    if s == 0 {
+        return original(c, LOWER.name, &[s]);
+    }
+    lower_at(s) as u64
+}
+
+fn lower_at(s: u32) -> u32 {
+    let mut b = bytes(s).to_vec();
+    b.make_ascii_lowercase();
+    put_bytes(s, &b);
+    s
+}
+
+/// Ours and Storm's on the same strings at every alignment (letters of
+/// both cases, above 0x7f, none): what's returned, the page's bytes.
+fn check_lower(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(LOWER.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0579_0000_0001);
+    let n = 100_000;
+    let mut r = Ok(n);
+    let picks: [&[u8]; 4] = [b"abcXYZ@[`{", b"AZaz \t,", b"\x80\xC0\xC9\xFFA\x7F", b""];
+    for i in 0..n {
+        let a = chars(&mut fl, 60, picks[i % 4]);
+        let s = page + 0x100 + fl.bits() % 4;
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> (u32, Vec<u8>) {
+            unsafe {
+                mem::write(page, &[0xAA; 0x1000]);
+                mem::write(s, &a);
+                mem::write(s + a.len() as u32, &[0]);
+            }
+            let r = if ours { lower_at(s) } else { cpu.call(original, &[s]) };
+            (r, unsafe { mem::slice(page, 0x1000) }.to_vec())
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            r = Err(format!("SStrLower({a:x?} at {s:#x}): Storm's {:#x}, ours {:#x}{}", theirs.0, ours.0, if theirs.1 != ours.1 { ", the bytes differ" } else { "" }));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const LOWER: Replacement = Replacement { eax: false, name: "SStrLower", at: 0x1503_4940, starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xFF, 0x15, 0x4C, 0x12, 0x04, 0x15], pop: 4, handler: lower, check: Some(check_lower) };
 pub const TO_INT64: Replacement = Replacement { eax: false, name: "SStrToInt64", at: 0x1503_5460, starts: &[0x57, 0x8B, 0x7C, 0x24, 0x08, 0x85, 0xFF], pop: 4, handler: to_int64, check: Some(check_to_int64) };
 pub const CHR: Replacement = Replacement { eax: false, name: "SStrChr", at: 0x1503_3C00, starts: &[0x8B, 0xC1, 0x85, 0xC0, 0x75, 0x0A], pop: 0, handler: chr, check: Some(check_chr) };
 pub const CHR_R: Replacement = Replacement { eax: false, name: "SStrChrR", at: 0x1503_3C30, starts: &[0x85, 0xC9, 0x75, 0x0A, 0x6A, 0x57], pop: 0, handler: chr_r, check: Some(check_chr_r) };

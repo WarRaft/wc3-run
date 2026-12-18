@@ -765,17 +765,17 @@
 1502f020	8	leaf	0	0	1	0	0	0	1	1	0			FUN_1502f020		1502f010x2		add dword ptr [#],#;ret		
 1502f030	329	open	-	-	1	2	0	0	10	0	0			StormGetOption	KERNEL32!SetLastError,KERNEL32!CreateEventA,KERNEL32!CreateThread,KERNEL32!SetThreadPriority					
 1502f1b0	392	open	-	-	0	1	0	0	0	10	0			StormSetOption	KERNEL32!SetLastError					
-1502f360	83	open	-	-	1	0	3	0	0	0	0			FUN_1502f360	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
+1502f360	83	open	-	-	1	0	3	0	0	0	0			SReg_QueryKey	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
 1502f3c0	84	open	-	-	0	2	0	0	0	0	0			SRegGetBaseKey	KERNEL32!SetLastError					
 1502f420	308	open	-	-	1	3	4	0	1	0	0			FUN_1502f420	ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
 1502f560	304	open	-	-	1	3	4	0	1	0	0			FUN_1502f560	ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
-1502f690	323	open	-	-	3	4	4	0	1	0	0			FUN_1502f690	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA,KERNEL32!SetLastError					
+1502f690	323	open	-	-	3	4	4	0	1	0	0			SReg_Load	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA,KERNEL32!SetLastError					
 1502f7e0	277	open	-	-	3	3	5	0	1	0	0			FUN_1502f7e0	ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey,ADVAPI32!RegSetValueExA,KERNEL32!SetLastError					
 1502f900	54	open	-	-	0	2	0	0	0	0	0			SRegDeleteValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA					
 1502f940	34	open	-	-	0	2	0	0	0	0	0			SRegDeleteKey	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA					
 1502f970	87	open	-	-	1	2	0	0	0	0	0			SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
 1502f9d0	173	open	-	-	0	3	0	0	0	0	0			SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
-1502fa80	207	open	-	-	4	3	1	0	1	0	0			SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA					
+1502fa80	207	open	-	-	4	3	1	0	1	0	0		replaced	SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA				self 4000,shadow,loading	
 1502fb50	88	open	-	-	0	2	0	0	0	0	0			SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					
 1502fbb0	89	open	-	-	0	3	0	0	0	0	0			SRegSaveString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					
 1502fc10	64	open	-	-	0	2	0	0	0	0	0			SRegSaveValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					
@@ -884,7 +884,7 @@
 15034690	484	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_15034690						
 150348a0	136	open	-	-	5	2	0	0	1	0	0		replaced	SStrHashHT	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 100000,shadow,loading	
 15034930	15	open	-	-	0	0	1	0	0	0	0			SStrUpper	MSVCR80!_strupr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #		
-15034940	15	open	-	-	0	0	1	0	0	0	0			SStrLower	MSVCR80!_strlwr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #		
+15034940	15	open	-	-	0	0	1	0	0	0	0		replaced	SStrLower	MSVCR80!_strlwr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #	self 100000,loading	
 15034950	125	open	-	-	0	2	1	0	0	0	0			SStrStr	MSVCR80!strncmp,KERNEL32!SetLastError	15034950x2				
 150349d0	125	open	-	-	0	2	1	0	0	0	0			SStrStrI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15034950x2				
 15034a50	221	open	-	-	1	2	1	0	1	0	0			FUN_15034a50	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess					

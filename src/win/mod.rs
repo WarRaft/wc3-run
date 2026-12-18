@@ -4,7 +4,7 @@
 //! written (each DLL's `get`), else one that says it was called and stops.
 //! `WC3RUN_TRACE=1` logs every call to ours.
 
-mod advapi32;
+pub(crate) mod advapi32;
 mod clipboard;
 pub mod d3d8;
 mod gdi32;

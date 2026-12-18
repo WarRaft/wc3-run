@@ -1502,8 +1502,9 @@ imported = true
 at = 0x1502FA80
 ordinal = 423
 name = "SRegLoadValue"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (key, name, flags, value*) by SReg_Load (0x100 bytes): a string by strtoul, a DWORD as it is; no key, name or value* error 0x57; SReg.cpp."
 
 [[function]]
 at = 0x1502FB50
@@ -2376,8 +2377,9 @@ about = "(dst, max, format, ...): the variable arguments' address passed on (lea
 at = 0x15034940
 ordinal = 579
 name = "SStrLower"
-source = "devilution"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: the C library's _strlwr of it, it returned."
 
 [[function]]
 at = 0x15034520
@@ -3120,3 +3122,15 @@ at = 0x15003640
 name = "SBig_ConstructBuffer"
 source = "ours"
 about = "(ecx buffer): its 5 words 0."
+
+[[function]]
+at = 0x1502F690
+name = "SReg_Load"
+source = "ours"
+about = "(stdcall key, flags, size; esi size*, edi type*, ecx data, ebx name): type 4, size 0, the path (Software\\Blizzard Entertainment\\ or flag 2 Software\\Battle.net\\, flag 0x10 none, then the key: 0x104), HKCU's (unless flag 4) then HKLM's (unless flag 1) value; neither: SetLastError, 0."
+
+[[function]]
+at = 0x1502F360
+name = "SReg_QueryKey"
+source = "ours"
+about = "(eax size*, edx root, ecx path; name, type*, data, size): the key opened (KEY_READ), *size = size, RegQueryValueExA, closed; the system's error."

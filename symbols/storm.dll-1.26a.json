@@ -2825,11 +2825,25 @@
       "ordinal": 304
     },
     {
+      "at": "0x1502F360",
+      "name": "SReg_QueryKey",
+      "about": "(eax size*, edx root, ecx path; name, type*, data, size): the key opened (KEY_READ), *size = size, RegQueryValueExA, closed; the system's error.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1502F3C0",
       "name": "SRegGetBaseKey",
       "status": "known",
       "source": "devilution",
       "ordinal": 427
+    },
+    {
+      "at": "0x1502F690",
+      "name": "SReg_Load",
+      "about": "(stdcall key, flags, size; esi size*, edi type*, ecx data, ebx name): type 4, size 0, the path (Software\\Blizzard Entertainment\\ or flag 2 Software\\Battle.net\\, flag 0x10 none, then the key: 0x104), HKCU's (unless flag 4) then HKLM's (unless flag 1) value; neither: SetLastError, 0.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1502F900",
@@ -2867,8 +2881,9 @@
     {
       "at": "0x1502FA80",
       "name": "SRegLoadValue",
-      "status": "known",
-      "source": "lists",
+      "about": "Replaced in wc3-run: (key, name, flags, value*) by SReg_Load (0x100 bytes): a string by strtoul, a DWORD as it is; no key, name or value* error 0x57; SReg.cpp.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 423,
       "imported": true
     },
@@ -3249,8 +3264,9 @@
     {
       "at": "0x15034940",
       "name": "SStrLower",
-      "status": "known",
-      "source": "devilution",
+      "about": "Replaced in wc3-run: the C library's _strlwr of it, it returned.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 579,
       "imported": true
     },
