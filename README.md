@@ -1956,8 +1956,8 @@ SMemAlloc, the digits copied and the old freed, SBig's file, line -2;
 the new digits 0), the value in it, the digits as many as up to it;
 EAX where the lowest is, EDX the value. 10,000 numbers made up in a
 page with SMemReAlloc (failing, in place, elsewhere), SMemAlloc and
-SMemFree stand-ins (SMemReAlloc's flags, the step 0x40 not kept, the
-copy by the room: caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
+SMemFree stand-ins (SMemReAlloc's flags caught; the step 0x40 not
+kept with the copy by the room, together, caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
