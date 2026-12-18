@@ -11,6 +11,10 @@ static main() {
   set_func_cmt(0x15002fa0, "(ecx digits; n): the step it grows by: 0x40 at 0x40 and past (kept at +0xc), else the largest power of two not above n (1 at least).", 1);
   set_name(0x15002fe0, "SBig_Reallocate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15002fe0, "(ecx digits; m): room for m: SMemReAlloc in place (0x10), else SMemAlloc, the digits copied, the old freed (SBig's file, line -2).", 1);
+  set_name(0x15003070, "SBig_BytesReallocate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15003070, "(ecx bytes; m): SBig_Reallocate for bytes: SMemReAlloc in place (0x10), else SMemAlloc, the bytes copied, the old freed (the buffer's file, line -2).", 1);
+  set_name(0x150030f0, "SBig_BytesStep", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x150030f0, "(ecx bytes; n): SBig_Step for bytes: 0x100 at 0x100 and past (kept at +0xc), else the largest power of two not above n.", 1);
   set_name(0x15003240, "SBig_DestroyBuffer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003240, "(ecx buffer): its +8 freed (SMemFree, line -2).", 1);
   set_name(0x15003440, "SBigCompare", SN_NOWARN | SN_FORCE);
@@ -23,8 +27,12 @@ static main() {
   set_func_cmt(0x150035d0, "(ecx digits; n): the digit n past the lowest: room made (a multiple of SBig_Step, SBig_Reallocate), the new ones 0 (memset), the count up to it.", 1);
   set_name(0x15003640, "SBig_ConstructBuffer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003640, "(ecx buffer): its 5 words 0.", 1);
+  set_name(0x15004810, "SBig_SetBinary", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15004810, "(edi digits; bytes, n): as many digits as up to the lowest (room made, the new ones as they were), each byte added in at its place past the lowest (SBig_Reach).", 1);
   set_name(0x15004940, "SBig_SetUnsigned", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004940, "(edi digits; value): the lowest reached (SBig_Reach 0), the value in it, as many digits as up to it.", 1);
+  set_name(0x150049a0, "SBig_ToBytes", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x150049a0, "(ebx a byte array; digits): their bytes from the lowest put in, the highest digit's high zeros left out (grown by SBig_BytesStep, SBig_BytesReallocate).", 1);
   set_name(0x15004a70, "SBigAdd", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004a70, "#601 (devilution)", 1);
   set_name(0x15004a90, "SBigAnd", SN_NOWARN | SN_FORCE);
@@ -36,7 +44,7 @@ static main() {
   set_name(0x15004b30, "SBig_Destroy", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004b30, "(ecx big): +0x160 freed, its 16 temporaries at +0x14 (0x14 each) destroyed from the last, +8 freed.", 1);
   set_name(0x15004bc0, "SBigFromBinary", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15004bc0, "#609 (lists)", 1);
+  set_func_cmt(0x15004bc0, "Replaced in wc3-run: (big, bytes, n) by SBig_SetBinary (edi the digits). #609 (checked) [replaced in wc3-run]", 1);
   set_name(0x15004be0, "SBigFromStr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004be0, "#610 (devilution)", 1);
   set_name(0x15004bf0, "SBigFromStream", SN_NOWARN | SN_FORCE);
@@ -84,7 +92,7 @@ static main() {
   set_name(0x15005790, "SBigToBinaryArray", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005790, "#637 (devilution)", 1);
   set_name(0x150057f0, "SBigToBinaryBuffer", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150057f0, "#638 (lists)", 1);
+  set_func_cmt(0x150057f0, "Replaced in wc3-run: (big, out, size, written*): the buffer at +0x158 emptied and filled by SBig_ToBytes, as many as fit copied out. #638 (checked) [replaced in wc3-run]", 1);
   set_name(0x15005840, "SBigToBinaryPtr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005840, "#639 (devilution)", 1);
   set_name(0x15005880, "SBigToStrArray", SN_NOWARN | SN_FORCE);

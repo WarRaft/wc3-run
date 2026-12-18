@@ -22,7 +22,7 @@
 1501eed0	2	147	open	2	
 15022100	2	138	open	2	
 15034950	2	125	open	0	SStrStr,SStrStrI
-15003070	2	120	open	5	
+15003070	2	120	open	5	SBig_BytesReallocate
 150034c0	2	105	open	3	
 15036360	2	88	open	0	STransCreateI
 1501ec30	3	56	open	0	

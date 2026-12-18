@@ -3,13 +3,17 @@ Storm593 0x15002040 f
 Storm594 0x150021c0 f
 SBig_Step 0x15002fa0 f
 SBig_Reallocate 0x15002fe0 f
+SBig_BytesReallocate 0x15003070 f
+SBig_BytesStep 0x150030f0 f
 SBig_DestroyBuffer 0x15003240 f
 SBigCompare 0x15003440 f
 SBigIsEven 0x15003450 f
 SBigToUnsigned 0x15003490 f
 SBig_Reach 0x150035d0 f
 SBig_ConstructBuffer 0x15003640 f
+SBig_SetBinary 0x15004810 f
 SBig_SetUnsigned 0x15004940 f
+SBig_ToBytes 0x150049a0 f
 SBigAdd 0x15004a70 f
 SBigAnd 0x15004a90 f
 Storm654 0x15004ab0 f

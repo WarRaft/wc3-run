@@ -2582,8 +2582,9 @@ source = "devilution"
 at = 0x15004BC0
 ordinal = 609
 name = "SBigFromBinary"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (big, bytes, n) by SBig_SetBinary (edi the digits)."
 
 [[function]]
 at = 0x15004BE0
@@ -2767,8 +2768,9 @@ source = "devilution"
 at = 0x150057F0
 ordinal = 638
 name = "SBigToBinaryBuffer"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (big, out, size, written*): the buffer at +0x158 emptied and filled by SBig_ToBytes, as many as fit copied out."
 
 [[function]]
 at = 0x15005840
@@ -3179,3 +3181,27 @@ at = 0x15002FE0
 name = "SBig_Reallocate"
 source = "ours"
 about = "(ecx digits; m): room for m: SMemReAlloc in place (0x10), else SMemAlloc, the digits copied, the old freed (SBig's file, line -2)."
+
+[[function]]
+at = 0x15004810
+name = "SBig_SetBinary"
+source = "ours"
+about = "(edi digits; bytes, n): as many digits as up to the lowest (room made, the new ones as they were), each byte added in at its place past the lowest (SBig_Reach)."
+
+[[function]]
+at = 0x150049A0
+name = "SBig_ToBytes"
+source = "ours"
+about = "(ebx a byte array; digits): their bytes from the lowest put in, the highest digit's high zeros left out (grown by SBig_BytesStep, SBig_BytesReallocate)."
+
+[[function]]
+at = 0x150030F0
+name = "SBig_BytesStep"
+source = "ours"
+about = "(ecx bytes; n): SBig_Step for bytes: 0x100 at 0x100 and past (kept at +0xc), else the largest power of two not above n."
+
+[[function]]
+at = 0x15003070
+name = "SBig_BytesReallocate"
+source = "ours"
+about = "(ecx bytes; m): SBig_Reallocate for bytes: SMemReAlloc in place (0x10), else SMemAlloc, the bytes copied, the old freed (the buffer's file, line -2)."

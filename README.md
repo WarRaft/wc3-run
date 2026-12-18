@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10103 | 9872 | 231 |
-| `open` | 44495 | 43286 | 1209 |
+| `runtime-tree` | 10110 | 9877 | 233 |
+| `open` | 44488 | 43281 | 1207 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1782,15 +1782,15 @@ blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
 more; `SLogFlush` (19) and `SLog543` (19), 10 more; `SRegLoadString`
 (20) and `SErrIsDisplayingError` (19), 4 more; `SFileOpenFileEx` (18)
 and `SStrHash64` (16), 2 more (the rest blocked by `SFileOpenArchive`
-too); `SLogWrite` (16) and `SBigFromUnsigned` (15), 7 more. Storm's that
-block most now: `SFileOpenArchive` (257, around the original),
-`SBigToBinaryBuffer` (15), `SBigFromBinary` (13), `SBigPowMod` (12),
-`SStrUpper` (10), `SRegSaveString` (10).
+too); `SBigToBinaryBuffer` (15) and `SBigFromBinary` (13), 7 more.
+Storm's that block most now: `SFileOpenArchive` (257, around the
+original), `SBigPowMod` (12), `SStrUpper` (10), `SRegSaveString` (10),
+`SLog587` (10), `SFileSetFilePointer` (9).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 45 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 47 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1800,8 +1800,9 @@ twins' groups of 124 functions. Replaced: 45 (`SStrHashHT`, `SStrCmp`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
-`SBigDel`, `SBigFromUnsigned`, `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 44 self-tests, 1,876,452 inputs (the comparisons' and copy's
+`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`,
+`Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
+the original), all on by default; 46 self-tests, 1,896,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1957,7 +1958,21 @@ the new digits 0), the value in it, the digits as many as up to it;
 EAX where the lowest is, EDX the value. 10,000 numbers made up in a
 page with SMemReAlloc (failing, in place, elsewhere), SMemAlloc and
 SMemFree stand-ins (SMemReAlloc's flags caught; the step 0x40 not
-kept with the copy by the room, together, caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
+kept with the copy by the room, together, caught); none in the replay.
+`SBigToBinaryBuffer` (#638, `game/sbig.rs`): the number's buffer
+(+0x158, an array as the digits but of bytes: the step 0x100 at most,
+the buffer's file) emptied and the digits' bytes from the lowest put in
+(0x150049a0: the highest digit's high zeros left out), as many as the
+size copied out, how many in the last argument if given; EAX that
+argument. 10,000 numbers (up to 20 digits) with the SMem stand-ins (all
+the bytes kept, the step 0x40: caught); 1 call in the replay.
+`SBigFromBinary` (#609, by 0x15004810): the digits as many as up to the
+lowest (room made if more, the new ones left as they were), each byte
+added in at its place past the lowest, a digit reached for each; EAX
+as it falls, not compared. 10,000 numbers and 0-24 bytes with the
+stand-ins (the digits' count not set: caught; a digit's first byte
+added to what's there is the same, it's always just made 0); 3 calls.
+`SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
