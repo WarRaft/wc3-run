@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10080 | 9857 | 223 |
-| `open` | 44518 | 43301 | 1217 |
+| `runtime-tree` | 10090 | 9865 | 225 |
+| `open` | 44508 | 43293 | 1215 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1779,14 +1779,15 @@ blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
 (36), 3 more (the rest blocked by `SFileOpenArchive` too); `Storm406`
 (37) and `SFileGetFileSize` (31), 5 more; `SRegLoadValue` (29) and
 `SStrLower` (28), 8 more; `SLogCreate` (23) and `SLogClose` (21), 13
-more. Storm's that block most now: `SFileOpenArchive` (256, around the
-original), `SLogFlush` (19), `SLog543` (19), `SErrIsDisplayingError`
-(19), `SRegLoadString` (18), `SFileOpenFileEx` (18).
+more; `SLogFlush` (19) and `SLog543` (19), 10 more. Storm's that block
+most now: `SFileOpenArchive` (256, around the original),
+`SRegLoadString` (20), `SErrIsDisplayingError` (19), `SFileOpenFileEx`
+(18), `SStrHash64` (16), `SLogWrite` (16).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 37 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 39 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SFileOpenFile`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1794,9 +1795,10 @@ twins' groups of 124 functions. Replaced: 37 (`SStrHashHT`, `SStrCmp`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
-`SLogVWrite`, `SLogCreate`, `SLogClose`, `SErrGetErrorStr`, `SErrGetLastError`, `SBigNew`,
+`SLogVWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
+`SErrGetErrorStr`, `SErrGetLastError`, `SBigNew`,
 `SBigDel`, `Storm406`, `SRegLoadValue`, and `SFileOpenArchive` around
-the original), all on by default; 36 self-tests, 1,750,939 inputs (the comparisons' and copy's
+the original), all on by default; 38 self-tests, 1,754,939 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1906,7 +1908,15 @@ locks not made; a handle of no log: what's returned, log*, the record
 (its place, its fields, its name), the errors, the lists after, the
 file's bytes (the buffer not written at the close, the time off, the
 locks not looked at: caught); 2 and 1 calls in the replay.
-`SFileLoadFile` (`game/sfile.rs`): the file found as
+`SLogFlush` (#545): its buffer written to its file when opened
+(SLog_Flush), the lock let go; `SLog543` (#543): its time before each
+line on or off (+0x120); EAX of both 0 for no log, else what letting
+the lock go gave. One self-test: two logs made by Storm (opened at
+their creation or not, appended to), 500 steps each, each done to one
+by Storm's and to the other by ours (a buffer held flushed, the time
+set, a handle of no log): what's returned, the records, the buffers,
+the files at the end (2000 cases; the buffer not written, the word next
+to the time's set: caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first

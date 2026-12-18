@@ -2130,9 +2130,9 @@ about = "Replaced in wc3-run: (name, flags, log*) no log* or name error 0x57; fl
 at = 0x15023A20
 ordinal = 543
 name = "SLog543"
-source = "devilution"
+source = "checked"
 imported = true
-about = "(log, value): the log's word +0x120 set."
+about = "(log, on): the log's time before each line on or off (+0x120). Replaced in wc3-run (game/slog.rs)."
 
 [[function]]
 at = 0x15023410
@@ -2145,8 +2145,9 @@ imported = true
 at = 0x150236F0
 ordinal = 545
 name = "SLogFlush"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(log): its buffer written to its file when opened (SLog_Flush). Replaced in wc3-run (game/slog.rs)."
 
 [[function]]
 at = 0x15023740

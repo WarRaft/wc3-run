@@ -577,7 +577,7 @@
 150232c0	79	open	-	-	0	3	1	0	1	0	0		replaced	SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
 15023310	242	open	-	-	0	4	1	0	2	1	0		replaced	SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self 2000,loading	
 15023410	729	open	-	-	0	6	4	0	2	0	0			SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers					
-150236f0	68	open	-	-	0	2	1	0	1	0	0			SLogFlush	KERNEL32!LeaveCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection					
+150236f0	68	open	-	-	0	2	1	0	1	0	0		replaced	SLogFlush	KERNEL32!LeaveCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
 15023740	131	open	-	-	2	0	4	0	3	0	0			SLogFlushAll	KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!WriteFile					
 150237d0	45	open	-	-	0	1	2	0	2	0	0			SLogGetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15023800	64	open	-	-	1	0	1	0	4	1	0			SLog_Init	KERNEL32!InitializeCriticalSection					
@@ -586,7 +586,7 @@
 15023930	70	open	-	-	0	1	1	0	1	0	0			SLog549	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
 15023980	75	open	-	-	0	1	2	0	4	0	0			SLogSetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150239d0	73	open	-	-	0	1	1	0	1	0	0			SLogCriticalLog	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
-15023a20	57	open	-	-	0	1	1	0	1	0	0			SLog543	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
+15023a20	57	open	-	-	0	1	1	0	1	0	0		replaced	SLog543	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self 2000,shadow,loading	
 15023a60	286	open	-	-	1	6	3	0	2	0	0		replaced	SLogVWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers				self 2800,loading	
 15023b80	21	open	-	-	0	1	0	0	0	0	0			SLogWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers					
 15023ba0	376	open	-	-	1	2	7	0	5	1	0			FUN_15023ba0	KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree,KERNEL32!WriteFile					

@@ -582,7 +582,7 @@ static main() {
   set_name(0x15023410, "SLogDump", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023410, "#544 (devilution)", 1);
   set_name(0x150236f0, "SLogFlush", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150236f0, "#545 (devilution)", 1);
+  set_func_cmt(0x150236f0, "(log): its buffer written to its file when opened (SLog_Flush). Replaced in wc3-run (game/slog.rs). #545 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023740, "SLogFlushAll", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023740, "#546 (devilution)", 1);
   set_name(0x150237d0, "SLogGetDirectory", SN_NOWARN | SN_FORCE);
@@ -600,7 +600,7 @@ static main() {
   set_name(0x150239d0, "SLogCriticalLog", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150239d0, "#550 (devilution)", 1);
   set_name(0x15023a20, "SLog543", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15023a20, "(log, value): the log's word +0x120 set. #543 (devilution)", 1);
+  set_func_cmt(0x15023a20, "(log, on): the log's time before each line on or off (+0x120). Replaced in wc3-run (game/slog.rs). #543 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023a60, "SLogVWrite", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023a60, "(log, format, va_list): a line in the log (its file opened at the first), after its time and indent, \\r\\n after it; the buffer written at 0xc000. Replaced in wc3-run (game/slog.rs). #553 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023b80, "SLogWrite", SN_NOWARN | SN_FORCE);

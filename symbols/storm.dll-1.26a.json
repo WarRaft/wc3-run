@@ -2182,8 +2182,9 @@
     {
       "at": "0x150236F0",
       "name": "SLogFlush",
-      "status": "known",
-      "source": "devilution",
+      "about": "(log): its buffer written to its file when opened (SLog_Flush). Replaced in wc3-run (game/slog.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 545,
       "imported": true
     },
@@ -2252,9 +2253,9 @@
     {
       "at": "0x15023A20",
       "name": "SLog543",
-      "about": "(log, value): the log's word +0x120 set.",
-      "status": "known",
-      "source": "devilution",
+      "about": "(log, on): the log's time before each line on or off (+0x120). Replaced in wc3-run (game/slog.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 543,
       "imported": true
     },

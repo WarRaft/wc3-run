@@ -827,6 +827,7 @@
 6f519970	2	12	pure-leaf	2	Call_Chain
 6f6571b0	3	8	pure-leaf	0	Tiny_Const
 6f7711d0	2	12	pure-leaf	0	Call_Chain
+6f818520	3	8	runtime-tree	0	Unwind_Funclet
 6f069180	2	11	tree	1	Call_Chain
 6f128fc0	2	11	tree	4	Call_Chain
 6f2d64f0	2	11	tree	2	Call_Chain
@@ -2740,7 +2741,6 @@
 6f34fd80	3	8	open	4	Call_Chain
 6f3f8870	3	8	open	4	Call_Chain
 6f602660	3	8	open	4	Call_Chain
-6f818520	3	8	open	0	Unwind_Funclet
 6f0812c0	2	11	open	0	Call_Chain
 6f0daf40	2	11	open	1	Call_Chain
 6f113370	2	11	open	0	Call_Chain

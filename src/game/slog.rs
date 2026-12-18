@@ -1,5 +1,5 @@
 //! Storm.dll's logs (1.26a: SLogVWrite #553, SLogCreate #542, SLogClose
-//! #541, and under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
+//! #541, SLogFlush #545, SLog543 #543, and under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
 //! what they call of the system (the logs' locks, the file's creation and
 //! writing, the time, the debugger's output) and of the C library
 //! (vsprintf, wsprintfA) through Storm's imports, its string functions
@@ -442,6 +442,138 @@ fn close_r(c: &mut Call) -> u64 {
     close(c.cpu, log, eax) as u64
 }
 
+/// `SLogFlush(log)` (#545, 0x150236f0): its buffer written to its file
+/// (when opened: SLog_Flush). EAX: 0 (no log), else what letting the
+/// lock go gave.
+fn flush_log(cpu: &mut dyn Cpu, log: u32) -> u32 {
+    let Some(r) = find(cpu, log) else { return 0 };
+    if rd(r + 0x10C) != u32::MAX {
+        flush(cpu, r);
+    }
+    import(cpu, LEAVE, &[lock(log & 3)])
+}
+
+fn flush_r(c: &mut Call) -> u64 {
+    let log = c.arg(0);
+    flush_log(c.cpu, log) as u64
+}
+
+/// `SLog543(log, on)` (#543, 0x15023a20): its time before each line on
+/// or off (+0x120). EAX as SLogFlush's.
+fn set_time(cpu: &mut dyn Cpu, log: u32, on: u32) -> u32 {
+    let Some(r) = find(cpu, log) else { return 0 };
+    wr(r + 0x120, on);
+    import(cpu, LEAVE, &[lock(log & 3)])
+}
+
+fn set_time_r(c: &mut Call) -> u64 {
+    let (log, on) = (c.arg(0), c.arg(1));
+    set_time(c.cpu, log, on) as u64
+}
+
+/// SLogFlush's and SLog543's: two logs made by Storm in a folder of
+/// ours (their files opened at their creation or not, appended to or
+/// not), each step done to one by Storm's and to the other by ours: a
+/// buffer held (none, some, much) flushed, the time set (0, 1, any
+/// word), a handle of no log: what's returned, the records' fields, the
+/// buffer's bytes; at the end the files the same.
+fn check_flush_time(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
+    let export = |n: u32| crate::loader::export(storm, &format!("#{n}")).ok_or(format!("Storm has no #{n}"));
+    let (create, close, set_folder) = (export(542)?, export(541)?, export(585)?);
+    let (s_flush, s_time) = (super::original_of(FLUSH.name).ok_or("no original")?, super::original_of(TIME.name).ok_or("no original")?);
+    let dir = std::env::temp_dir().join(format!("wc3run-slogf-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let guest_dir = crate::win::fs::guest(&dir);
+    let kept_folder = unsafe { mem::slice(FOLDER, 0x104) }.to_vec();
+    let folder = crate::win::new_cstr(&format!("{guest_dir}\\"));
+    cpu.call(set_folder, &[folder]);
+    let scratch = crate::win::heap::alloc(0x10);
+    let mut fl = super::softfloat::Floats(0x5EED_0545_0000_0001);
+    let mut n = 0;
+    let result = (|| -> Result<(), String> {
+        for (k, flags) in [1u32, 0, 5, 1].into_iter().enumerate() {
+            let mut handles = [0u32; 2];
+            let mut files = Vec::new();
+            for (j, side) in ["s", "o"].iter().enumerate() {
+                let host = dir.join(format!("{side}{k}.log"));
+                if flags & 4 != 0 {
+                    std::fs::write(&host, b"before\r\n").map_err(|e| e.to_string())?;
+                }
+                files.push(host);
+                let name = crate::win::new_cstr(&format!("{side}{k}.log"));
+                if cpu.call(create, &[name, flags, scratch]) == 0 {
+                    return Err(format!("log {k}: Storm made none"));
+                }
+                handles[j] = rd(scratch);
+                crate::win::heap::free(name);
+            }
+            let rec = |h: u32| -> u32 {
+                let mut r = rd(LISTS + 4 * (h & 3));
+                while r != 0 && rd(r) != h {
+                    r = rd(r + 4);
+                }
+                r
+            };
+            let recs = [rec(handles[0]), rec(handles[1])];
+            for t in 0..500 {
+                let held: Vec<u8> = (0..[0, 1 + fl.bits() % 40, 0x1000 + fl.bits() % 0x8000][fl.bits() as usize % 3]).map(|i| b'a' + ((i + t) % 26) as u8).collect();
+                let flushing = fl.bits() % 2 == 0;
+                let on = [0, 1, fl.bits()][fl.bits() as usize % 3];
+                let no_log = fl.bits() % 10 == 0;
+                let mut seen = Vec::new();
+                for j in 0..2 {
+                    let r = recs[j];
+                    if flushing && !held.is_empty() {
+                        unsafe { mem::write(r + 0x124 + rd(r + 0x114), &held) };
+                        wr(r + 0x114, rd(r + 0x114) + held.len() as u32);
+                        wr(r + 0x118, rd(r + 0x114));
+                    }
+                    let h = if no_log { 0x7777_0000 + j as u32 } else { handles[j] };
+                    let ret = match (flushing, j) {
+                        (true, 0) => cpu.call(s_flush, &[h]),
+                        (true, _) => flush_log(cpu, h),
+                        (false, 0) => cpu.call(s_time, &[h, on]),
+                        (false, _) => set_time(cpu, h, on),
+                    };
+                    let f: Vec<u32> = [0x110, 0x114, 0x118, 0x11C, 0x120].iter().map(|&o| rd(r + o)).collect();
+                    let body = unsafe { mem::slice(r + 0x124, rd(r + 0x114).min(0x10000)) }.to_vec();
+                    seen.push((ret, f, body));
+                }
+                // The buffer kept under 0xc000 (a flush not asked for:
+                // written when the file's opened, else dropped).
+                for &r in &recs {
+                    if rd(r + 0x114) > 0x8000 {
+                        if rd(r + 0x10C) != u32::MAX {
+                            flush(cpu, r);
+                        } else {
+                            wr(r + 0x114, 0);
+                            wr(r + 0x118, 0);
+                        }
+                    }
+                }
+                if seen[0] != seen[1] {
+                    return Err(format!("log {k} (flags {flags}), step {t} (flush {flushing}, time {on:#x}, {} held, no log {no_log}): Storm's {:x?} {} bytes, ours {:x?} {} bytes", held.len(), (seen[0].0, &seen[0].1), seen[0].2.len(), (seen[1].0, &seen[1].1), seen[1].2.len()));
+                }
+                n += 1;
+            }
+            for h in handles {
+                cpu.call(close, &[h]);
+            }
+            let (a, b) = (std::fs::read(&files[0]).ok(), std::fs::read(&files[1]).ok());
+            if a != b {
+                return Err(format!("log {k}: the files differ ({:?} / {:?} bytes)", a.map(|v| v.len()), b.map(|v| v.len())));
+            }
+        }
+        Ok(())
+    })();
+    unsafe { mem::write(FOLDER, &kept_folder) };
+    crate::win::heap::free(folder);
+    crate::win::heap::free(scratch);
+    std::fs::remove_dir_all(&dir).ok();
+    result.map(|_| n)
+}
+
 thread_local! {
     /// What the stand-ins saw: (0 the tick asked, 1 the time, 2 the
     /// debugger's line) and its argument.
@@ -757,4 +889,24 @@ pub const CLOSE: super::Replacement = super::Replacement {
     pop: 4,
     handler: close_r,
     check: Some(check_create_close),
+};
+
+pub const FLUSH: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogFlush",
+    at: 0x1502_36F0,
+    starts: &[0x53, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x6A, 0x00, 0x8D, 0x5C, 0x24, 0x10, 0xE8, 0xFF, 0xF7],
+    pop: 4,
+    handler: flush_r,
+    check: Some(check_flush_time),
+};
+
+pub const TIME: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLog543",
+    at: 0x1502_3A20,
+    starts: &[0x53, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x6A, 0x00, 0x8D, 0x5C, 0x24, 0x10, 0xE8, 0xCF, 0xF4],
+    pop: 8,
+    handler: set_time_r,
+    check: Some(check_flush_time),
 };
