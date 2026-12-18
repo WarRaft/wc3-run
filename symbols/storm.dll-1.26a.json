@@ -1444,8 +1444,9 @@
     {
       "at": "0x150196E0",
       "name": "SFileFileExistsEx",
-      "status": "known",
-      "source": "devilution",
+      "about": "(archive, name, flags): SFile_Find in that archive (0 any): 1 an archive's, 2 on disk, 0. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 289,
       "imported": true
     },
@@ -1584,8 +1585,9 @@
     {
       "at": "0x1501B910",
       "name": "SFileReadFile",
-      "status": "known",
-      "source": "lists",
+      "about": "(file, buffer, size, read*, overlapped): SFileReadFileEx (#291) with no callback. Replaced in wc3-run (game/sfile.rs, game/mpq.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 269,
       "imported": true
     },

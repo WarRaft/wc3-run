@@ -288,7 +288,20 @@ pub(super) fn set_event(event: u32) {
 
 /// `SFileReadFileEx(file, buffer, size, read*, overlapped, ?, ?)`.
 fn read_file(c: &mut Call) -> u64 {
-    let args: Vec<u32> = (0..7).map(|i| c.arg(i)).collect();
+    let args: [u32; 7] = std::array::from_fn(|i| c.arg(i as u32));
+    read_ex(c.cpu, &args)
+}
+
+/// SFileReadFileEx's (file, buffer, size, read*, overlapped, callback,
+/// its argument): an archive's file by storm-rs (`read_at`), no file or
+/// buffer and a file on disk as Storm reads them (`sfile::read_plain`, not
+/// shadowed: a file's place on disk moves); else the original's.
+pub(super) fn read_ex(cpu: &mut dyn Cpu, args: &[u32; 7]) -> u64 {
+    if args[5] == 0 && args[6] == 0 && !super::shadowing() {
+        if let Some(r) = super::sfile::read_plain(cpu, args[0], args[1], args[2], args[3], args[4]) {
+            return r as u64;
+        }
+    }
     // (The last two: a completion's callback and its argument, Storm's
     // own asynchronous reading's: left to it.)
     // Shadowed, an overlapped one is the original's: its bytes come after
@@ -305,7 +318,7 @@ fn read_file(c: &mut Call) -> u64 {
         return 0;
     }
     let original = super::original_of(READ.name).expect("the original's way");
-    c.cpu.call(original, &args) as u64
+    cpu.call(original, args) as u64
 }
 
 /// An archive of every kind of file (packed, not, encrypted, its key

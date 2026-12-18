@@ -106,7 +106,7 @@ pub struct Replacement {
 /// original's needs DirectShow, so no movie's played.
 /// `SFileOpenArchive`, `SFileCloseArchive`: the original's, with a map's
 /// `assets.bni` beside it (`assets`).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "SFileFileExistsEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated: the string natives make a string in the JASS machine's
@@ -114,7 +114,7 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 /// (ours run and undone, then the original: the undoing knows writes,
 /// not a heap's state or the x87's). Their checks and the
 /// replays check them.
-const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
+const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
 
 fn all() -> Vec<Replacement> {
     let mut v = vec![
@@ -148,6 +148,8 @@ fn all() -> Vec<Replacement> {
         sbig::DEL,
         sbig::NEW,
         sfile::OPEN_FILE,
+        sfile::READ_FILE_R,
+        sfile::FILE_EXISTS_EX,
         storm::TO_INT64,
         movies::PLAY,
         names::FIND,

@@ -841,8 +841,9 @@ imported = true
 at = 0x1501B910
 ordinal = 269
 name = "SFileReadFile"
-source = "lists"
+source = "checked"
 imported = true
+about = "(file, buffer, size, read*, overlapped): SFileReadFileEx (#291) with no callback. Replaced in wc3-run (game/sfile.rs, game/mpq.rs)."
 
 [[function]]
 at = 0x15018C80
@@ -975,8 +976,9 @@ about = "(name): SFileFileExistsEx with no archive and SFileLoadFile's flags: 1 
 at = 0x150196E0
 ordinal = 289
 name = "SFileFileExistsEx"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(archive, name, flags): SFile_Find in that archive (0 any): 1 an archive's, 2 on disk, 0. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x1501B150

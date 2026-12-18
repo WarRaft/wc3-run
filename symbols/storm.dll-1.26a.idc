@@ -380,7 +380,7 @@ static main() {
   set_name(0x15019640, "SFileDdaSetVolume", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019640, "#261 (lists)", 1);
   set_name(0x150196e0, "SFileFileExistsEx", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150196e0, "#289 (devilution)", 1);
+  set_func_cmt(0x150196e0, "(archive, name, flags): SFile_Find in that archive (0 any): 1 an archive's, 2 on disk, 0. Replaced in wc3-run (game/sfile.rs). #289 (checked) [replaced in wc3-run]", 1);
   set_name(0x15019740, "SFile_DestroyArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019740, "(ecx archive): its file closed and tables freed when it shares none, unlinked.", 1);
   set_name(0x15019810, "SFileFileExists", SN_NOWARN | SN_FORCE);
@@ -416,7 +416,7 @@ static main() {
   set_name(0x1501b7e0, "SFileLoadFile2", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501b7e0, "(archive, name, void** buffer, size*, extra, flags, overlapped, ?): SFileOpenFileEx, a buffer of the size and extra (SMemAlloc, line 0xfe8), SFileReadFileEx's work, the zeros, SFileCloseFile. #292 (checked)", 1);
   set_name(0x1501b910, "SFileReadFile", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1501b910, "#269 (lists)", 1);
+  set_func_cmt(0x1501b910, "(file, buffer, size, read*, overlapped): SFileReadFileEx (#291) with no callback. Replaced in wc3-run (game/sfile.rs, game/mpq.rs). #269 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501b940, "SFileReadFileEx", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501b940, "#287 (devilution)", 1);
   set_name(0x1501b970, "SFile_LoadAttributes", SN_NOWARN | SN_FORCE);

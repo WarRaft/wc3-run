@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10051 | 9836 | 215 |
-| `open` | 44547 | 43322 | 1225 |
+| `runtime-tree` | 10054 | 9837 | 217 |
+| `open` | 44544 | 43321 | 1223 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1775,23 +1775,26 @@ then `SLogVWrite` (459) and `SStrChrR` (333), which moved 99 more;
 blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
 (104), 10 more; `SErrGetLastError` (105) and `SBigDel` (97), 10 more;
 `SFileOpenFile` (172) and `SBigNew` (103), 4 more (the rest blocked by
-`SFileReadFile` too). Storm's that block most now: `SFileOpenArchive`
-(250, around the original), `SFileReadFile` (181), `SFileFileExistsEx`
-(36), `SFileGetFileSize` (31), `SRegLoadValue` (29).
+`SFileReadFile` too); `SFileReadFile` (181) and `SFileFileExistsEx`
+(36), 3 more (the rest blocked by `SFileOpenArchive` too). Storm's that
+block most now: `SFileOpenArchive` (256, around the original),
+`Storm406` (37), `SFileGetFileSize` (31), `SRegLoadValue` (29),
+`SStrLower` (28).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 29 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 31 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
-`SStrChrR`, `SFileOpenFile`, `SFileReadFileEx`, `SFileCloseFile`,
+`SStrChrR`, `SFileOpenFile`, `SFileReadFile`, `SFileReadFileEx`,
+`SFileCloseFile`, `SFileFileExistsEx`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
 `SLogVWrite`, `SErrGetErrorStr`, `SErrGetLastError`, `SBigNew`,
 `SBigDel`, and `SFileOpenArchive` around the original), all on by
-default; 28 self-tests, 1,630,206 inputs (the comparisons' and copy's
+default; 30 self-tests, 1,637,939 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1836,7 +1839,23 @@ node, the path (SStrDup, line 0x11f4), the handle, 2; Storm's callback;
 SFileLoadFile's self-test (4000 cases), the record's fields, name and
 path compared and the file read through it whole (SFileReadFileEx), the
 archives' references after closing it (the CRC check set always,
-caught); 1394 calls in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
+caught); 1394 calls in the replay. `SFileReadFile` (#269): SFileReadFileEx's
+with no callback (`mpq::read_ex`), which now also reads what isn't an
+archive's file as Storm does (`sfile::read_plain`): `read` 0, no buffer
+error 0x57, nothing asked for (size 0) the OVERLAPPED's event set and 1,
+a file on disk not overlapped by `ReadFile` and the I/O error mode (not
+all read, 0x26), under Storm's lock; not shadowed (a place on disk
+moves); a null file (Storm reads its +0x110 and faults) and one on disk
+overlapped the original's. Its self-test: each file of SFileLoadFile's
+opened twice by Storm's SFileOpenFile, read in the same pieces (none, a
+few bytes, past the end, no buffer) by Storm's own SFileReadFileEx and
+ours: what's returned, the bytes, how many, the error, the record's
+places (0x26 left out, caught; reads past an archive file's end and
+of one in one unit are still the original's inside `read_at`, 3262 of
+them there); 788 calls in the replay, one read left to Storm (a CRC not
+(attributes)'). `SFileFileExistsEx` (#289): SFileFileExists' search with
+its archive and flags (flags & 4 the original's); SFileLoadFileEx's
+self-test cases (3756 ours, 244 with 4); 2 calls in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
