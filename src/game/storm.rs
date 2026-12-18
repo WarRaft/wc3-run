@@ -1,7 +1,7 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
 //! SStrToInt #575, SStrToInt64 #577, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
-//! SStrChrR #570/#572, SStrLower #579)
+//! SStrChrR #570/#572, SStrLower #579, SStrHash64 #580)
 //! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
 //! _strnicmp, _vsnprintf ... ours already, `win/msvcr80.rs`): the game
@@ -963,6 +963,83 @@ fn check_lower(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 pub const LOWER: Replacement = Replacement { eax: false, name: "SStrLower", at: 0x1503_4940, starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xFF, 0x15, 0x4C, 0x12, 0x04, 0x15], pop: 4, handler: lower, check: Some(check_lower) };
+/// SStrHash64's table: 16 words of 64 bits (Storm's .rdata).
+const HASH64_TABLE: u32 = 0x1504_3EF8;
+
+/// `SStrHash64(s, flags, seed_lo, seed_hi)` (#580, 0x15034520): Storm's
+/// hash of 64 bits. The seed 0x7fed7fed7fed7fed when 0, a second one
+/// 0xeeeeeeeeeeeeeeee; each character (flags & 1: as it is; else a-z
+/// upper, '/' '\\') its two halves' words added, the seed that xor the
+/// two seeds' sum, the second ×0x21 + the character + the seed + 3. 0
+/// made 1. A null string: error 0x57, 0 (the original's).
+fn hash64_at(s: u32, flags: u32, seed: u64) -> u64 {
+    let t = |i: u32| unsafe { mem::read_u32(HASH64_TABLE + 8 * i) as u64 | (mem::read_u32(HASH64_TABLE + 8 * i + 4) as u64) << 32 };
+    let mut a = if seed == 0 { 0x7FED_7FED_7FED_7FED } else { seed };
+    let mut b: u64 = 0xEEEE_EEEE_EEEE_EEEE;
+    for &c in bytes(s) {
+        let mut c = c as u32;
+        if flags & 1 == 0 {
+            if c.wrapping_sub(0x61) <= 0x19 {
+                c -= 0x20;
+            }
+            if c == 0x2F {
+                c = 0x5C;
+            }
+        }
+        a = t(c >> 4).wrapping_add(t(c & 0xF)) ^ a.wrapping_add(b);
+        b = b.wrapping_mul(0x21).wrapping_add(c as u64).wrapping_add(a).wrapping_add(3);
+    }
+    if a == 0 { 1 } else { a }
+}
+
+fn hash64(c: &mut Call) -> u64 {
+    let (s, flags, lo, hi) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
+    if s == 0 {
+        let f = super::original_of(HASH64.name).expect("the original's way");
+        let (a, d) = crate::hook::call_regs_edx(c.cpu, f, crate::hook::Regs32::default(), &[s, flags, lo, hi]);
+        return a as u64 | (d as u64) << 32;
+    }
+    hash64_at(s, flags, lo as u64 | (hi as u64) << 32)
+}
+
+/// Ours and Storm's on the same strings at every alignment (letters of
+/// both cases, '/', '\\', above 0x7f), flags 0, 1 and any, seeds 0, one
+/// half 0, any: EDX:EAX.
+fn check_hash64(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(HASH64.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0580_0000_0001);
+    let n = 100_000;
+    let mut r = Ok(n);
+    let picks: [&[u8]; 4] = [b"abzAZ/\\`{@[", b"Units\\Human/a.mdx", b"\x80\xFF\xE9a/", b""];
+    for i in 0..n {
+        let a = chars(&mut fl, 80, picks[i % 4]);
+        let s = page + 0x100 + fl.bits() % 4;
+        unsafe {
+            mem::write(page, &[0xAA; 0x1000]);
+            mem::write(s, &a);
+            mem::write(s + a.len() as u32, &[0]);
+        }
+        let flags = [0, 1, fl.bits()][fl.bits() as usize % 3];
+        let (lo, hi) = match fl.bits() % 4 {
+            0 => (0, 0),
+            1 => (fl.bits(), 0),
+            2 => (0, fl.bits()),
+            _ => (fl.bits(), fl.bits()),
+        };
+        let (ta, td) = crate::hook::call_regs_edx(cpu, original, crate::hook::Regs32::default(), &[s, flags, lo, hi]);
+        let theirs = ta as u64 | (td as u64) << 32;
+        let ours = hash64_at(s, flags, lo as u64 | (hi as u64) << 32);
+        if theirs != ours {
+            r = Err(format!("SStrHash64({a:x?}, {flags:#x}, {hi:#x}:{lo:#x}): Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const HASH64: Replacement = Replacement { eax: false, name: "SStrHash64", at: 0x1503_4520, starts: &[0x8B, 0x4C, 0x24, 0x04, 0x85, 0xC9, 0x75, 0x0E, 0x6A, 0x57], pop: 16, handler: hash64, check: Some(check_hash64) };
 pub const TO_INT64: Replacement = Replacement { eax: false, name: "SStrToInt64", at: 0x1503_5460, starts: &[0x57, 0x8B, 0x7C, 0x24, 0x08, 0x85, 0xFF], pop: 4, handler: to_int64, check: Some(check_to_int64) };
 pub const CHR: Replacement = Replacement { eax: false, name: "SStrChr", at: 0x1503_3C00, starts: &[0x8B, 0xC1, 0x85, 0xC0, 0x75, 0x0A], pop: 0, handler: chr, check: Some(check_chr) };
 pub const CHR_R: Replacement = Replacement { eax: false, name: "SStrChrR", at: 0x1503_3C30, starts: &[0x85, 0xC9, 0x75, 0x0A, 0x6A, 0x57], pop: 0, handler: chr_r, check: Some(check_chr_r) };

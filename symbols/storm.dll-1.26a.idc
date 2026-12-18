@@ -392,7 +392,7 @@ static main() {
   set_name(0x150199e0, "SFileOpenPathAsArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150199e0, "#300 (devilution)", 1);
   set_name(0x15019b60, "SFileOpenFileEx", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15019b60, "#268 (lists)", 1);
+  set_func_cmt(0x15019b60, "Replaced in wc3-run (flags & 4, an open file by its handle, the original's): (archive, name, flags, file*) found as SFileLoadFileEx finds, its record made; 1 an archive's, 2 on disk; SFile.cpp. #268 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a0a0, "SFileCloseFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501a0a0, "(file): unlinked, its references one less, destroyed at none (SFile_DestroyFile), 1. Replaced in wc3-run (game/sfile.rs). #253 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a130, "SFileOpenFile", SN_NOWARN | SN_FORCE);
@@ -866,7 +866,7 @@ static main() {
   set_name(0x15034440, "SStrHash", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034440, "#502 (lists)", 1);
   set_name(0x15034520, "SStrHash64", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15034520, "#580 (devilution)", 1);
+  set_func_cmt(0x15034520, "Replaced in wc3-run: (s, flags, seed_lo, seed_hi) a hash of 64 bits by the table at 0x15043ef8 (seed 0x7fed7fed7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\'); 0 made 1. #580 (checked) [replaced in wc3-run]", 1);
   set_name(0x150348a0, "SStrHashHT", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150348a0, "The first 1023 characters upper-cased, / as \\, hashed (Bob Jenkins' lookup2): replaced in wc3-run, self-test. #590 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034930, "SStrUpper", SN_NOWARN | SN_FORCE);

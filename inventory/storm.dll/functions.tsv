@@ -405,7 +405,7 @@
 15019890	111	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		TSList_NewFile	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15019900	217	open	-	-	4	2	1	0	0	0	0	SFile.cpp		SFile_DestroyFile	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150199e0	381	open	-	-	0	4	2	0	4	2	0	~SFile.cpp		SFileOpenPathAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess					
-15019b60	798	open	-	-	7	10	4	1	7	0	0	SFile.cpp		SFileOpenFileEx	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer					
+15019b60	798	open	-	-	7	10	4	1	7	0	0	SFile.cpp	replaced	SFileOpenFileEx	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer				self 3713,loading	
 15019e80	103	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		FUN_15019e80	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	15011ca0x7				
 15019ef0	81	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		FUN_15019ef0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15019f50	328	open	-	-	5	2	4	0	4	2	0	~SFile.cpp		FUN_15019f50	KERNEL32!EnterCriticalSection,KERNEL32!GetTickCount,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent					
@@ -880,7 +880,7 @@
 15034240	71	open	-	-	0	1	0	0	0	0	0			SStrToUnsigned	KERNEL32!SetLastError					
 15034290	423	open	-	-	2	1	0	0	0	0	0		replaced	SStrTokenize	KERNEL32!SetLastError				self 412917,shadow,loading	
 15034440	215	open	-	-	1	1	0	0	0	0	0			SStrHash	KERNEL32!SetLastError					
-15034520	365	open	-	-	0	2	0	0	0	0	0			SStrHash64	KERNEL32!SetLastError					
+15034520	365	open	-	-	0	2	0	0	0	0	0		replaced	SStrHash64	KERNEL32!SetLastError				self 100000,shadow,loading	
 15034690	484	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_15034690						
 150348a0	136	open	-	-	5	2	0	0	1	0	0		replaced	SStrHashHT	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 100000,shadow,loading	
 15034930	15	open	-	-	0	0	1	0	0	0	0			SStrUpper	MSVCR80!_strupr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #		

@@ -307,7 +307,7 @@
 6f3b3b70	open	-	-	32	native,replaced	EnableSelect	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3b90	open	-	-	31	native,replaced	EnableOcclusion	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3bb0	open	-	-	9	native,replaced	EnableWorldFogBoundary	MSVCR80!_CItan,MSVCR80!strtol,indirect,KERNEL32!WaitForSingleObject
-6f3b3bc0	open	-	-	28	native,replaced	Cheat	SStrHash64,indirect,MSVCR80!atof,MSVCR80!atoi
+6f3b3bc0	open	-	-	28	native,replaced	Cheat	indirect,MSVCR80!atof,MSVCR80!atoi,MSVCR80!strtoul
 6f3b3be0	open	-	-	17	native,replaced	ForceQuestDialogUpdate	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3c00	open	-	-	27	native,replaced	MultiboardSuppressDisplay	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3c20	open	-	-	88	native,replaced	SetStackedSound	indirect

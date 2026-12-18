@@ -1493,8 +1493,9 @@
     {
       "at": "0x15019B60",
       "name": "SFileOpenFileEx",
-      "status": "known",
-      "source": "lists",
+      "about": "Replaced in wc3-run (flags & 4, an open file by its handle, the original's): (archive, name, flags, file*) found as SFileLoadFileEx finds, its record made; 1 an archive's, 2 on disk; SFile.cpp.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 268,
       "imported": true
     },
@@ -3258,8 +3259,9 @@
     {
       "at": "0x15034520",
       "name": "SStrHash64",
-      "status": "known",
-      "source": "devilution",
+      "about": "Replaced in wc3-run: (s, flags, seed_lo, seed_hi) a hash of 64 bits by the table at 0x15043ef8 (seed 0x7fed7fed7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\'); 0 made 1.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 580,
       "imported": true
     },
