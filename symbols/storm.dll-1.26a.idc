@@ -248,7 +248,7 @@ static main() {
   set_name(0x15015610, "SErrGetLastError", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015610, "(): Storm's last error (0x1504c008). Replaced in wc3-run (game/serr.rs). #463 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015620, "SErrIsDisplayingError", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015620, "#563 (devilution)", 1);
+  set_func_cmt(0x15015620, "Replaced in wc3-run: whether SErrDisplayError is showing one (0x1504bfd4). #563 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015630, "SErrPrepareAppFatal", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015630, "#564 (devilution)", 1);
   set_name(0x150156a0, "SErrRegisterMessageSource", SN_NOWARN | SN_FORCE);
@@ -776,7 +776,7 @@ static main() {
   set_name(0x1502f970, "SRegLoadData", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f970, "#421 (lists)", 1);
   set_name(0x1502f9d0, "SRegLoadString", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502f9d0, "#422 (lists)", 1);
+  set_func_cmt(0x1502f9d0, "Replaced in wc3-run: (key, name, flags, buffer, size) by SReg_Load into the buffer: a string ended at min(size - 1, its size), a DWORD by SStrPrintf's %u; no key, name, buffer or size error 0x57; SReg.cpp. #422 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fa80, "SRegLoadValue", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fa80, "Replaced in wc3-run: (key, name, flags, value*) by SReg_Load (0x100 bytes): a string by strtoul, a DWORD as it is; no key, name or value* error 0x57; SReg.cpp. #423 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fb50, "SRegSaveData", SN_NOWARN | SN_FORCE);

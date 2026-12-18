@@ -318,7 +318,7 @@
 15015230	422	open	-	-	0	1	2	0	0	0	0			FUN_15015230	KERNEL32!FormatMessageA,KERNEL32!GetModuleHandleA,KERNEL32!SetLastError					
 15015530	223	open	-	-	0	5	5	0	2	0	0			SErrDisplayAppFatal	KERNEL32!ExitProcess,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA					
 15015610	6	leaf	0	0	34	0	0	0	1	0	0		replaced	SErrGetLastError				mov eax,[#];ret	self 1000,shadow,loading	
-15015620	6	leaf	0	0	0	0	0	0	1	0	0			SErrIsDisplayingError				mov eax,[#];ret		
+15015620	6	leaf	0	0	0	0	0	0	1	0	0		replaced	SErrIsDisplayingError				mov eax,[#];ret	self 1000,shadow,loading	
 15015630	105	open	-	-	0	0	6	0	3	3	0			SErrPrepareAppFatal	KERNEL32!EnterCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
 150156a0	126	open	-	-	0	0	7	0	4	1	0			SErrRegisterMessageSource	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
 15015720	19	open	-	-	191	0	1	0	0	1	0			SErrSetLastError	KERNEL32!SetLastError					
@@ -774,7 +774,7 @@
 1502f900	54	open	-	-	0	2	0	0	0	0	0			SRegDeleteValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA					
 1502f940	34	open	-	-	0	2	0	0	0	0	0			SRegDeleteKey	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA					
 1502f970	87	open	-	-	1	2	0	0	0	0	0			SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
-1502f9d0	173	open	-	-	0	3	0	0	0	0	0			SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
+1502f9d0	173	open	-	-	0	3	0	0	0	0	0		replaced	SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self 4000,shadow,loading	
 1502fa80	207	open	-	-	4	3	1	0	1	0	0		replaced	SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA				self 4000,shadow,loading	
 1502fb50	88	open	-	-	0	2	0	0	0	0	0			SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					
 1502fbb0	89	open	-	-	0	3	0	0	0	0	0			SRegSaveString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					

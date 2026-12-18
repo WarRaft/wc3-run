@@ -261,6 +261,45 @@ fn check_last_error(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
+/// Whether Storm's error is being shown (SErrDisplayError's, 0x1504bfd4).
+const DISPLAYING: u32 = 0x1504_BFD4;
+
+/// `SErrIsDisplayingError()` (#563, 0x15015620): its word.
+fn is_displaying(_c: &mut Call) -> u64 {
+    rd(DISPLAYING) as u64
+}
+
+/// SErrIsDisplayingError's: 1000 words made up (put back after).
+fn check_displaying(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(IS_DISPLAYING.name).ok_or("no original")?;
+    let kept = rd(DISPLAYING);
+    let mut fl = super::softfloat::Floats(0x5EED_0563_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for _ in 0..n {
+        let v = if fl.bits() % 2 == 0 { fl.bits() % 2 } else { fl.bits() };
+        wr(DISPLAYING, v);
+        let theirs = cpu.call(original, &[]);
+        let ours = rd(DISPLAYING);
+        if theirs != ours {
+            r = Err(format!("SErrIsDisplayingError with {v:#x}: Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    wr(DISPLAYING, kept);
+    r
+}
+
+pub const IS_DISPLAYING: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrIsDisplayingError",
+    at: 0x1501_5620,
+    starts: &[0xA1, 0xD4, 0xBF, 0x04, 0x15, 0xC3],
+    pop: 0,
+    handler: is_displaying,
+    check: Some(check_displaying),
+};
+
 pub const GET_LAST_ERROR: super::Replacement = super::Replacement {
     eax: false,
     name: "SErrGetLastError",

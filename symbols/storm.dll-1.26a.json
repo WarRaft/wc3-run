@@ -896,8 +896,9 @@
     {
       "at": "0x15015620",
       "name": "SErrIsDisplayingError",
-      "status": "known",
-      "source": "devilution",
+      "about": "Replaced in wc3-run: whether SErrDisplayError is showing one (0x1504bfd4).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 563,
       "imported": true
     },
@@ -2890,8 +2891,9 @@
     {
       "at": "0x1502F9D0",
       "name": "SRegLoadString",
-      "status": "known",
-      "source": "lists",
+      "about": "Replaced in wc3-run: (key, name, flags, buffer, size) by SReg_Load into the buffer: a string ended at min(size - 1, its size), a DWORD by SStrPrintf's %u; no key, name, buffer or size error 0x57; SReg.cpp.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 422,
       "imported": true
     },
