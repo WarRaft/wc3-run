@@ -5,6 +5,7 @@ SBig_DestroyBuffer 0x15003240 f
 SBigCompare 0x15003440 f
 SBigIsEven 0x15003450 f
 SBigToUnsigned 0x15003490 f
+SBig_ConstructBuffer 0x15003640 f
 SBigAdd 0x15004a70 f
 SBigAnd 0x15004a90 f
 Storm654 0x15004ab0 f
@@ -18,6 +19,7 @@ SBigInc 0x15004c60 f
 SBigIsOdd 0x15004c80 f
 SBigIsOne 0x15004cc0 f
 SBigIsZero 0x15004d00 f
+SBig_Construct 0x15004d20 f
 SBigNot 0x15004db0 f
 SBigOr 0x15004dd0 f
 SBigSet2Exp 0x15004df0 f

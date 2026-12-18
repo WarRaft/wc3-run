@@ -775,6 +775,112 @@ pub const LOAD_FILE_EX: super::Replacement = super::Replacement {
     check: Some(check_load_ex),
 };
 
+/// Storm's list of files (a TSList: its node made by TSList_NewFile,
+/// 0x15019890, thiscall (1, 0, 0)).
+const FILES: u32 = 0x1504_9620;
+const NEW_FILE: u32 = 0x1501_9890;
+/// SStrDup(string, file, line).
+const STR_DUP: u32 = 0x1503_4F00;
+
+/// `SFileOpenFileEx(archive, name, flags, file*)` as Storm does it
+/// (0x15019b60): the file found (`find`); one of an archive: its key, its
+/// sectors, their table (when packed or encrypted, line 0x122e), the
+/// record (Storm's node, the name copied, its buffer of 0x1000, line
+/// 0x1239; the archive's references one more), 1; one on disk: opened
+/// (CreateFileA), its record (the path copied by SStrDup, line 0x11f4,
+/// its handle), 2; Storm's callback for a file opened. No file* or name,
+/// Storm's error 0x57. None: the original's (a null name, flags & 4, no
+/// crypt table, too long a name with a prefix).
+fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32) -> Option<u32> {
+    if name == 0 || flags & 4 != 0 || rd(CRYPT) == 0 {
+        return None;
+    }
+    if out != 0 {
+        wr(out, 0);
+    }
+    let n = crate::win::msvcr80::bytes(name);
+    if out == 0 || n.is_empty() {
+        set_error(cpu, 0x57);
+        return Some(0);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let r = match find(cpu, n, archive, flags) {
+        None => {
+            import(cpu, LEAVE, &[LOCK]);
+            return None;
+        }
+        Some(Err(code)) => {
+            set_error(cpu, code);
+            0
+        }
+        Some(Ok(Found::Disk(path))) => {
+            let p = scratch(&path);
+            let h = call_import(cpu, CREATE_FILE, &[p, 0x8000_0000, 1, 0, 3, 0x800_0000, 0]);
+            let r = if h == u32::MAX {
+                0
+            } else {
+                let rec = crate::hook::call_regs(cpu, NEW_FILE, crate::hook::Regs32 { ecx: FILES, ..Default::default() }, &[1, 0, 0]);
+                cpu.call(STR_COPY, &[rec + 8, name, 0x104]);
+                let copy = cpu.call(STR_DUP, &[p, SFILE_CPP, 0x11F4]);
+                wr(rec + 0x10C, copy);
+                wr(rec + 0x110, h);
+                wr(rec + 0x144, 1);
+                wr(rec + 0x14C, 0);
+                wr(out, rec);
+                2
+            };
+            crate::win::heap::free(p);
+            r
+        }
+        Some(Ok(Found::Archive(a, entry))) => {
+            let k = key(n, a, entry);
+            let sector = rd(a + 0x124);
+            let sectors = rd(entry + 8).wrapping_add(sector).wrapping_sub(1) / sector;
+            let table = if rd(entry + 0xC) & 0xFF00 != 0 { cpu.call(ALLOC, &[4u32.wrapping_mul(sectors).wrapping_add(4), SFILE_CPP, 0x122E, 0]) } else { 0 };
+            let rec = crate::hook::call_regs(cpu, NEW_FILE, crate::hook::Regs32 { ecx: FILES, ..Default::default() }, &[1, 0, 0]);
+            cpu.call(STR_COPY, &[rec + 8, name, 0x104]);
+            for (off, v) in [(0x110, u32::MAX), (0x114, a), (0x118, entry), (0x11C, k), (0x128, sectors), (0x12C, table)] {
+                wr(rec + off, v);
+            }
+            let buf = cpu.call(ALLOC, &[0x1000, SFILE_CPP, 0x1239, 0]);
+            wr(rec + 0x138, buf);
+            wr(rec + 0x144, 1);
+            wr(rec + 0x150, 1);
+            wr(rec + 0x14C, if rd(entry + 0x18) != 0 { rd(CHECKING) } else { 0 });
+            wr(a + 0x148, rd(a + 0x148).wrapping_add(1));
+            wr(out, rec);
+            1
+        }
+    };
+    import(cpu, LEAVE, &[LOCK]);
+    let opened = rd(OPENED);
+    if r != 0 && opened != 0 {
+        cpu.call(opened, &[name, rd(OPENED + 4)]);
+    }
+    Some(r)
+}
+
+/// `SFileOpenFile(name, file*)` (#267, 0x1501a130): SFileOpenFileEx with
+/// no archive and SFileLoadFile's flags.
+fn open_file(c: &mut Call) -> u64 {
+    let (name, out) = (c.arg(0), c.arg(1));
+    if let Some(r) = open_file_ex(c.cpu, 0, name, direct_flags(), out) {
+        return r as u64;
+    }
+    let original = super::original_of(OPEN_FILE.name).expect("the original's way");
+    c.cpu.call(original, &[name, out]) as u64
+}
+
+pub const OPEN_FILE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileOpenFile",
+    at: 0x1501_A130,
+    starts: &[0x8B, 0x15, 0xF0, 0xC2, 0x04, 0x15],
+    pop: 8,
+    handler: open_file,
+    check: Some(check_open),
+};
+
 /// `SFileFileExists(name)` (#288, 0x15019810): SFileFileExistsEx (0x150196e0)
 /// with no archive and SFileLoadFile's flags: 1 an archive has it, 2 it's
 /// on disk; else 0 and Storm's error (an empty name 0x57). None: the
@@ -865,6 +971,13 @@ fn check_load_ex(cpu: &mut dyn Cpu) -> Result<usize, String> {
     check_loads(cpu, Which::LoadEx)
 }
 
+/// SFileOpenFile's: what's returned, the record (its fields, its name,
+/// its path, the file read through it whole by SFileReadFileEx), Storm's
+/// error, the callback, the archives' references after it's closed.
+fn check_open(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_loads(cpu, Which::Open)
+}
+
 /// SFileFileExists's: what's returned and Storm's error (no null name:
 /// Storm reads it).
 fn check_exists(cpu: &mut dyn Cpu) -> Result<usize, String> {
@@ -876,6 +989,7 @@ enum Which {
     Load,
     LoadEx,
     Exists,
+    Open,
 }
 
 fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
@@ -887,6 +1001,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
         Which::Load => LOAD_FILE.name,
         Which::LoadEx => LOAD_FILE_EX.name,
         Which::Exists => FILE_EXISTS.name,
+        Which::Open => OPEN_FILE.name,
     })
     .ok_or("no original")?;
     let dir = std::env::temp_dir().join(format!("wc3run-load-{}-{which:?}", std::process::id()));
@@ -953,7 +1068,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
     let result = (|| -> Result<(), String> {
         for t in 0..trials {
             let pick = fl.bits() as usize % pool.len();
-            let name = if fl.bits() % 40 == 0 && which != Which::Exists { 0 } else { names[pick] };
+            let name = if fl.bits() % 40 == 0 && !matches!(which, Which::Exists | Which::Open) { 0 } else { names[pick] };
             // SFileLoadFileEx's archive (one not among them: 0x1234) and flags.
             let archive = [0, a, b, 0x1234][fl.bits() as usize % 4];
             let flags = match fl.bits() % 6 {
@@ -963,6 +1078,8 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
             };
             let (buf, size) = (if fl.bits() % 40 == 0 { 0 } else { slots }, if fl.bits() % 5 == 0 { 0 } else { slots + 4 });
             let (buf, size) = if which == Which::Exists { (0, 0) } else { (buf, size) };
+            // SFileOpenFile's file*: given or not.
+            let out = if which == Which::Open && fl.bits() % 40 == 0 { 0 } else { slots };
             let extra = [0, 1, 4, 13][fl.bits() as usize % 4];
             let direct = if fl.bits() % 5 == 0 { 1 + fl.bits() % 3 } else { 0 };
             // An archive's +0x114: none of its names looked for on disk.
@@ -998,7 +1115,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                 2 => Some(0),
                 _ => Some(if fl.bits() % 4 == 0 { 1 + fl.bits() % 100 } else { 0 }),
             };
-            let overlapped = overlapped.filter(|_| which != Which::Exists);
+            let overlapped = overlapped.filter(|_| !matches!(which, Which::Exists | Which::Open));
             let with_callback = fl.bits() % 2 == 0;
             wr(OPENED, if with_callback { callback } else { 0 });
             wr(OPENED + 4, fl.bits());
@@ -1028,7 +1145,35 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                     (Which::LoadEx, false) => Some(cpu.call(original, &[archive, name, buf, size, extra, flags, ov])),
                     (Which::Exists, true) => file_exists(cpu, name),
                     (Which::Exists, false) => Some(cpu.call(original, &[name])),
+                    (Which::Open, true) => open_file_ex(cpu, 0, name, direct_flags(), out),
+                    (Which::Open, false) => Some(cpu.call(original, &[name, out])),
                 };
+                if which == Which::Open {
+                    let r = r?;
+                    let f = if out != 0 { rd(out) } else { 0 };
+                    let mut fields = vec![r, (f != 0) as u32, rd(ERROR), rd(a + 0x148), rd(b + 0x148)];
+                    let mut got = Vec::new();
+                    if r != 0 && f != 0 {
+                        for off in [0x114, 0x118, 0x11C, 0x128, 0x144, 0x14C, 0x150] {
+                            fields.push(rd(f + off));
+                        }
+                        fields.extend([(rd(f + 0x110) == u32::MAX) as u32, (rd(f + 0x12C) != 0) as u32, (rd(f + 0x138) != 0) as u32]);
+                        got.extend_from_slice(crate::win::msvcr80::bytes(f + 8));
+                        got.push(0);
+                        if rd(f + 0x10C) != 0 {
+                            got.extend_from_slice(crate::win::msvcr80::bytes(rd(f + 0x10C)));
+                        }
+                        let (whole, read) = (crate::win::heap::alloc(0x10000), crate::win::heap::alloc(4));
+                        let ok = cpu.call(READ_FILE_EX, &[f, whole, 0x10000, read, 0, 0, 0]);
+                        fields.extend([ok, rd(read)]);
+                        got.extend_from_slice(unsafe { mem::slice(whole, rd(read).min(0x10000)) });
+                        crate::win::heap::free(whole);
+                        crate::win::heap::free(read);
+                        cpu.call(CLOSE_FILE, &[f]);
+                        fields.extend([rd(a + 0x148), rd(b + 0x148)]);
+                    }
+                    return Some((r, fields, got, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))));
+                }
                 // Storm's thread: its event, then the file closed (the
                 // archive's references back).
                 let set = if ov != 0 && r.is_some() {
@@ -1070,7 +1215,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                 wr(at, !rd(at));
             }
             match ours {
-                None if (which == Which::Load && direct != 0 && overlapped.is_some()) || (which == Which::LoadEx && (flags & 4 != 0 || flags & 3 != 0 && overlapped.is_some())) || (which != Which::Exists && (pool[pick] == b"one.blp" || (corrupt_at.is_some() && checking != 0) || overlapped.is_some_and(|o| o != 0))) => declined += 1,
+                None if (which == Which::Load && direct != 0 && overlapped.is_some()) || (which == Which::LoadEx && (flags & 4 != 0 || flags & 3 != 0 && overlapped.is_some())) || (!matches!(which, Which::Exists | Which::Open) && (pool[pick] == b"one.blp" || (corrupt_at.is_some() && checking != 0) || overlapped.is_some_and(|o| o != 0))) => declined += 1,
                 None => return Err(format!("{}: ours declined", what())),
                 Some(o) if o != theirs => return Err(format!("{}: Storm's {:x?}, ours {:x?}", what(), (theirs.0, &theirs.1, theirs.2.len(), &theirs.3), (o.0, &o.1, o.2.len(), &o.3))),
                 Some(_) => n += 1,

@@ -15,6 +15,8 @@ static main() {
   set_func_cmt(0x15003450, "#616 (devilution)", 1);
   set_name(0x15003490, "SBigToUnsigned", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003490, "#646 (devilution)", 1);
+  set_name(0x15003640, "SBig_ConstructBuffer", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15003640, "(ecx buffer): its 5 words 0.", 1);
   set_name(0x15004a70, "SBigAdd", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004a70, "#601 (devilution)", 1);
   set_name(0x15004a90, "SBigAnd", SN_NOWARN | SN_FORCE);
@@ -41,6 +43,8 @@ static main() {
   set_func_cmt(0x15004cc0, "#618 (devilution)", 1);
   set_name(0x15004d00, "SBigIsZero", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004d00, "#620 (devilution)", 1);
+  set_name(0x15004d20, "SBig_Construct", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15004d20, "(ecx big): all 0x168 bytes 0 (its 16 temporaries by SBig_ConstructBuffer).", 1);
   set_name(0x15004db0, "SBigNot", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004db0, "#625 (devilution)", 1);
   set_name(0x15004dd0, "SBigOr", SN_NOWARN | SN_FORCE);
@@ -68,7 +72,7 @@ static main() {
   set_name(0x15005710, "SBigMod", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005710, "#621 (devilution)", 1);
   set_name(0x15005750, "SBigNew", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15005750, "#624 (lists)", 1);
+  set_func_cmt(0x15005750, "(big*): 0x168 bytes (SMemAlloc, line 0x52b) made 0 by SBig_Construct. Replaced in wc3-run (game/sbig.rs). #624 (checked) [replaced in wc3-run]", 1);
   set_name(0x15005790, "SBigToBinaryArray", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005790, "#637 (devilution)", 1);
   set_name(0x150057f0, "SBigToBinaryBuffer", SN_NOWARN | SN_FORCE);
@@ -392,7 +396,7 @@ static main() {
   set_name(0x1501a0a0, "SFileCloseFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501a0a0, "(file): unlinked, its references one less, destroyed at none (SFile_DestroyFile), 1. Replaced in wc3-run (game/sfile.rs). #253 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a130, "SFileOpenFile", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1501a130, "#267 (lists)", 1);
+  set_func_cmt(0x1501a130, "(name, file*): SFileOpenFileEx with no archive and SFileLoadFile's flags. Replaced in wc3-run (game/sfile.rs). #267 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a230, "SFileCloseArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501a230, "Replaced in wc3-run (assets.bni beside the original). #252 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a630, "SFileDdaDestroy", SN_NOWARN | SN_FORCE);

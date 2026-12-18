@@ -826,8 +826,9 @@ about = "Replaced in wc3-run (assets.bni beside the original); SFile.cpp."
 at = 0x1501A130
 ordinal = 267
 name = "SFileOpenFile"
-source = "lists"
+source = "checked"
 imported = true
+about = "(name, file*): SFileOpenFileEx with no archive and SFileLoadFile's flags. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15019B60
@@ -2663,8 +2664,9 @@ source = "devilution"
 at = 0x15005750
 ordinal = 624
 name = "SBigNew"
-source = "lists"
+source = "checked"
 imported = true
+about = "(big*): 0x168 bytes (SMemAlloc, line 0x52b) made 0 by SBig_Construct. Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x15004DB0
@@ -3103,3 +3105,15 @@ at = 0x15003240
 name = "SBig_DestroyBuffer"
 source = "ours"
 about = "(ecx buffer): its +8 freed (SMemFree, line -2)."
+
+[[function]]
+at = 0x15004D20
+name = "SBig_Construct"
+source = "ours"
+about = "(ecx big): all 0x168 bytes 0 (its 16 temporaries by SBig_ConstructBuffer)."
+
+[[function]]
+at = 0x15003640
+name = "SBig_ConstructBuffer"
+source = "ours"
+about = "(ecx buffer): its 5 words 0."

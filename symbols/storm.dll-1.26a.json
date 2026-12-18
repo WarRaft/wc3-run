@@ -58,6 +58,13 @@
       "ordinal": 646
     },
     {
+      "at": "0x15003640",
+      "name": "SBig_ConstructBuffer",
+      "about": "(ecx buffer): its 5 words 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15004A70",
       "name": "SBigAdd",
       "status": "known",
@@ -150,6 +157,13 @@
       "status": "known",
       "source": "devilution",
       "ordinal": 620
+    },
+    {
+      "at": "0x15004D20",
+      "name": "SBig_Construct",
+      "about": "(ecx big): all 0x168 bytes 0 (its 16 temporaries by SBig_ConstructBuffer).",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x15004DB0",
@@ -249,8 +263,9 @@
     {
       "at": "0x15005750",
       "name": "SBigNew",
-      "status": "known",
-      "source": "lists",
+      "about": "(big*): 0x168 bytes (SMemAlloc, line 0x52b) made 0 by SBig_Construct. Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 624,
       "imported": true
     },
@@ -1492,8 +1507,9 @@
     {
       "at": "0x1501A130",
       "name": "SFileOpenFile",
-      "status": "known",
-      "source": "lists",
+      "about": "(name, file*): SFileOpenFileEx with no archive and SFileLoadFile's flags. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 267,
       "imported": true
     },
