@@ -1,6 +1,7 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
-//! SStrToInt #575, SStrPack #503, SStrTokenize #504) in Rust. The first five are a
+//! SStrToInt #575, SStrPack #503, SStrTokenize #504, SStrChrR #570/#572)
+//! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
 //! _strnicmp, _vsnprintf ... ours already, `win/msvcr80.rs`): the game
 //! calls them millions of times as a map loads (its tables' names compared,
@@ -736,6 +737,56 @@ fn check_tokenize(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r.map(|()| n)
 }
 
+/// `SStrChrR(string, char)` (#570, #572: fastcall, ECX the string, DL
+/// the character): the last of it before the string's end, 0 none (the
+/// NUL never found); EDX as it was. A null string (Storm's error 0x57) is
+/// the original's.
+fn chr_r(c: &mut Call) -> u64 {
+    let (s, ch) = (c.ecx, c.edx as u8);
+    let r = if s == 0 {
+        let f = super::original_of(CHR_R.name).expect("the original's way");
+        crate::hook::call_fast(c.cpu, f, s, c.edx, &[])
+    } else {
+        bytes(s).iter().rposition(|&x| x == ch).map_or(0, |i| s + i as u32)
+    };
+    r as u64 | (c.edx as u64) << 32
+}
+
+/// Ours and Storm's on the same strings at every alignment (characters
+/// of each kind, above 0x7f, the one looked for in them or not, NUL).
+fn check_chr_r(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(CHR_R.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0572_0000_0001);
+    let n = 100_000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let a = chars(&mut fl, 60, PICKS[i % 4]);
+        let s = page + 0x100 + fl.bits() % 4;
+        let ch = match fl.bits() % 4 {
+            0 => 0,
+            1 => (fl.bits() % 256) as u8,
+            _ if !a.is_empty() => a[fl.bits() as usize % a.len()],
+            _ => b'a',
+        };
+        unsafe {
+            mem::write(page, &[0xAA; 0x1000]);
+            mem::write(s, &a);
+            mem::write(s + a.len() as u32, &[0]);
+        }
+        let edx = (fl.bits() & !0xFF) | ch as u32;
+        let theirs = crate::hook::call_fast(cpu, original, s, edx, &[]);
+        let ours = bytes(s).iter().rposition(|&x| x == ch).map_or(0, |k| s + k as u32);
+        if theirs != ours {
+            r = Err(format!("SStrChrR({a:x?} at {s:#x}, {ch:#x}): Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const CHR_R: Replacement = Replacement { eax: false, name: "SStrChrR", at: 0x1503_3C30, starts: &[0x85, 0xC9, 0x75, 0x0A, 0x6A, 0x57], pop: 0, handler: chr_r, check: Some(check_chr_r) };
 pub const CMP: Replacement = Replacement { eax: false, name: "SStrCmp", at: 0x1503_3C60, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp, check: Some(check) };
 pub const CMP_I: Replacement = Replacement { eax: false, name: "SStrCmpI", at: 0x1503_3CA0, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp_i, check: Some(check) };
 pub const COPY: Replacement = Replacement { eax: false, name: "SStrCopy", at: 0x1503_3CE0, starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: copy, check: Some(check) };

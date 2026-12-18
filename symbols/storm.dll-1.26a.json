@@ -2029,6 +2029,62 @@
       "ordinal": 159
     },
     {
+      "at": "0x15022D20",
+      "name": "SLog_RootLength",
+      "about": "(esi path): where its root ends: '/' 1, 'X:' 2, 'X:\\' 3, '\\\\host\\share\\' its length, else 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15022D90",
+      "name": "SLog_MakeFolders",
+      "about": "(path): the folders of a file's path made (CreateDirectoryA from the root's on), '/' made '\\'.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15022EB0",
+      "name": "SLog_Flush",
+      "about": "(esi log): its buffer written to its file, the file flushed.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15022F00",
+      "name": "SLog_Find",
+      "about": "(edi handle, ebx bucket*; create): a log's record in its list (handle & 3), its lock held; made (VirtualAlloc 0x10124) when asked.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15022FB0",
+      "name": "SLog_Indent",
+      "about": "(edi log): +0x11c spaces, at most 0x80.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15023000",
+      "name": "SLog_Time",
+      "about": "(esi log; put): the time before a line (made once a tick, wsprintfA), or as many spaces.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15023150",
+      "name": "SLog_PathOf",
+      "about": "(ebx name, edi buffer, eax size): a log's path: the name with a drive or '\\', else in the logs' folder or the program's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15023200",
+      "name": "SLog_Open",
+      "about": "(ecx flags, edx name; HANDLE*): its folders made, the file created (or appended to: flags & 4).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x150232C0",
       "name": "SLogClose",
       "status": "known",
@@ -2127,8 +2183,9 @@
     {
       "at": "0x15023A60",
       "name": "SLogVWrite",
-      "status": "known",
-      "source": "devilution",
+      "about": "(log, format, va_list): a line in the log (its file opened at the first), after its time and indent, \\r\\n after it; the buffer written at 0xc000. Replaced in wc3-run (game/slog.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 553,
       "imported": true
     },
@@ -2985,7 +3042,7 @@
       "at": "0x15033C30",
       "name": "SStrChrR",
       "about": "The same function as #572: fastcall (string, char), the last.",
-      "status": "known",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 570,
       "imported": true
@@ -2993,8 +3050,8 @@
     {
       "at": "0x15033C30",
       "name": "SStrChrR",
-      "about": "fastcall (string, char): the last; #570 the same.",
-      "status": "known",
+      "about": "fastcall (string, char): the last; #570 the same. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 572,
       "imported": true

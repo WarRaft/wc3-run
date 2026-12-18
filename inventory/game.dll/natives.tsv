@@ -278,8 +278,8 @@
 6f3b3400	open	-	-	38	native,replaced	SetOpCinematicAvailable	SStrToInt64,indirect,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA
 6f3b3430	open	-	-	33	native,replaced	SetTutorialCleared	SStrToInt64,indirect,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA
 6f3b3460	open	-	-	38	native,replaced	SetEdCinematicAvailable	SStrToInt64,indirect,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA
-6f3b3510	open	-	-	27	native,replaced	SetCustomCampaignButtonVisible	SFileGetArchiveName,SStrChrR,indirect,KERNEL32!CreateDirectoryA
-6f3b3530	open	-	-	23	native,replaced	GetCustomCampaignButtonVisible	SFileGetArchiveName,SStrChrR,indirect,KERNEL32!CreateDirectoryA
+6f3b3510	open	-	-	27	native,replaced	SetCustomCampaignButtonVisible	SFileGetArchiveName,indirect,KERNEL32!CreateDirectoryA,SStrChr
+6f3b3530	open	-	-	23	native,replaced	GetCustomCampaignButtonVisible	SFileGetArchiveName,indirect,KERNEL32!CreateDirectoryA,SStrChr
 6f3b3550	open	-	-	5	native,replaced	DoNotSaveReplay	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!DeleteFileA
 6f3b3660	open	-	-	23	native,replaced	ChooseRandomCreep	SStrChr,MSVCR80!_CItan,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3680	open	-	-	12	native,replaced	ChooseRandomNPBuilding	SStrChr,MSVCR80!_CItan,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -296,7 +296,7 @@
 6f3b38e0	open	-	-	175	native,replaced	ForceUIKey	indirect,SStrUpper,MSVCR80!atol,KERNEL32!GetLastError
 6f3b3990	open	-	-	113	native,replaced	ForceUICancel	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3a10	open	-	-	24	native,replaced	DisplayLoadDialog	indirect,MSVCR80!atol,USER32!GetActiveWindow,USER32!GetForegroundWindow
-6f3b3a30	open	-	-	27	native,replaced	SetReservedLocalHeroButtons	indirect,MSVCR80!atol,SStrChrR,KERNEL32!GetLastError
+6f3b3a30	open	-	-	27	native,replaced	SetReservedLocalHeroButtons	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3a50	open	-	-	24	native,replaced	GetAllyColorFilterState	MSVCR80!atol,indirect
 6f3b3a70	open	-	-	36	native,replaced	SetAllyColorFilterState	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,MSVCR80!atol
 6f3b3aa0	open	-	-	29	native,replaced	GetCreepCampFilterState	MSVCR80!atol,indirect
@@ -460,12 +460,12 @@
 6f3bbbe0	open	-	-	29	native,replaced	ReloadGame	indirect,SFileOpenArchive,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
 6f3bbc00	open	-	-	34	native,replaced	RestartGame	indirect,SFileOpenArchive,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
 6f3bbc30	open	-	-	59	native,replaced	ChangeLevel	SFileOpenArchive,indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
-6f3bbe60	open	-	-	126	native,replaced	LoadGame	SFileOpenArchive,indirect,SStrStr,SStrChrR
+6f3bbe60	open	-	-	126	native,replaced	LoadGame	SFileOpenArchive,indirect,SStrStr,KERNEL32!DeleteFileA
 6f3bbee0	open	-	-	197	native,replaced	SaveGame	SStrStr,indirect,MSVCR80!atol,SFileFileExists
-6f3bbfb0	open	-	-	180	native,replaced	RenameSaveDirectory	SStrStr,SStrChrR,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3bc070	open	-	-	129	native,replaced	RemoveSaveDirectory	SStrStr,SStrChrR,KERNEL32!RemoveDirectoryA,KERNEL32!GetLastError
-6f3bc100	open	-	-	118	native,replaced	SaveGameExists	SStrStr,SStrChrR,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3bc180	open	-	-	343	native,replaced	CopySaveGame	indirect,SStrStr,SStrChrR,KERNEL32!CopyFileA
+6f3bbfb0	open	-	-	180	native,replaced	RenameSaveDirectory	SStrStr,KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect
+6f3bc070	open	-	-	129	native,replaced	RemoveSaveDirectory	SStrStr,KERNEL32!RemoveDirectoryA,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3bc100	open	-	-	118	native,replaced	SaveGameExists	SStrStr,KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect
+6f3bc180	open	-	-	343	native,replaced	CopySaveGame	indirect,SStrStr,KERNEL32!CopyFileA,KERNEL32!CreateDirectoryA
 6f3bc2e0	open	-	-	46	native,replaced	SetFloatGameState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc310	open	-	-	53	native,replaced	GetFloatGameState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bc350	open	-	-	45	native,replaced	SetIntegerGameState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -594,7 +594,7 @@
 6f3c1ed0	open	-	-	38	native,replaced	GetTournamentFinishNowRule	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1f00	open	-	-	94	native,replaced	GetTournamentFinishNowPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1f60	open	-	-	21	native,replaced	GetTournamentScore	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c1f80	open	-	-	148	native,replaced	GetSaveBasicFilename	SStrChrR,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
+6f3c1f80	open	-	-	148	native,replaced	GetSaveBasicFilename	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3c2020	open	-	-	42	native,replaced	GetEventGameState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2050	open	-	-	40	native,replaced	GetEventPlayerState	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c2080	open	-	-	44	native,replaced	GetEventPlayerChatStringMatched	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit

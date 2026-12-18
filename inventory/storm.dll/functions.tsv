@@ -565,15 +565,15 @@
 15022bc0	165	open	-	-	2	6	2	0	3	0	0			FUN_15022bc0	KERNEL32!SetEvent,KERNEL32!WaitForSingleObject,KERNEL32!Sleep,KERNEL32!ResetEvent					
 15022c70	7	open	-	-	0	1	0	0	0	0	0			Storm160	KERNEL32!SetEvent,KERNEL32!WaitForSingleObject,KERNEL32!Sleep,KERNEL32!ResetEvent		EXIT	mov eax,ecx;jmp #		
 15022c80	156	open	-	-	0	6	2	0	2	1	0			Storm159	KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection					
-15022d20	102	open	-	-	1	2	0	0	0	0	0			FUN_15022d20	KERNEL32!SetLastError					
-15022d90	279	open	-	-	1	6	1	0	1	0	0			FUN_15022d90	KERNEL32!CreateDirectoryA,KERNEL32!SetLastError,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent					
-15022eb0	74	open	-	-	4	0	2	0	0	0	0			FUN_15022eb0	KERNEL32!FlushFileBuffers,KERNEL32!WriteFile					
-15022f00	164	open	-	-	9	0	3	0	2	0	0			FUN_15022f00	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualAlloc					
-15022fb0	73	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_15022fb0						
-15023000	233	open	-	-	3	1	5	0	3	2	0			FUN_15023000	KERNEL32!GetLocalTime,KERNEL32!GetTickCount,USER32!wsprintfA,KERNEL32!SetLastError					
+15022d20	102	open	-	-	1	2	0	0	0	0	0			SLog_RootLength	KERNEL32!SetLastError					
+15022d90	279	open	-	-	1	6	1	0	1	0	0			SLog_MakeFolders	KERNEL32!CreateDirectoryA,KERNEL32!SetLastError,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent					
+15022eb0	74	open	-	-	4	0	2	0	0	0	0			SLog_Flush	KERNEL32!FlushFileBuffers,KERNEL32!WriteFile					
+15022f00	164	open	-	-	9	0	3	0	2	0	0			SLog_Find	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualAlloc					
+15022fb0	73	runtime-tree	0	0	2	0	1	0	0	0	0			SLog_Indent						
+15023000	233	open	-	-	3	1	5	0	3	2	0			SLog_Time	KERNEL32!GetLocalTime,KERNEL32!GetTickCount,USER32!wsprintfA,KERNEL32!SetLastError					
 150230f0	86	open	-	-	1	0	2	0	2	0	0			FUN_150230f0	KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree					
-15023150	173	open	-	-	1	4	4	0	2	0	0			FUN_15023150	KERNEL32!EnterCriticalSection,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,KERNEL32!LeaveCriticalSection					
-15023200	181	open	-	-	4	3	2	0	1	0	0			FUN_15023200	KERNEL32!CreateFileA,KERNEL32!SetFilePointer,KERNEL32!CreateDirectoryA,KERNEL32!SetLastError					
+15023150	173	open	-	-	1	4	4	0	2	0	0			SLog_PathOf	KERNEL32!EnterCriticalSection,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,KERNEL32!LeaveCriticalSection					
+15023200	181	open	-	-	4	3	2	0	1	0	0			SLog_Open	KERNEL32!CreateFileA,KERNEL32!SetFilePointer,KERNEL32!CreateDirectoryA,KERNEL32!SetLastError					
 150232c0	79	open	-	-	0	3	1	0	1	0	0			SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection					
 15023310	242	open	-	-	0	4	1	0	2	1	0			SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
 15023410	729	open	-	-	0	6	4	0	2	0	0			SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers					
@@ -587,7 +587,7 @@
 15023980	75	open	-	-	0	1	2	0	4	0	0			SLogSetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150239d0	73	open	-	-	0	1	1	0	1	0	0			SLogCriticalLog	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
 15023a20	57	open	-	-	0	1	1	0	1	0	0			SLog543	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
-15023a60	286	open	-	-	1	6	3	0	2	0	0			SLogVWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers					
+15023a60	286	open	-	-	1	6	3	0	2	0	0		replaced	SLogVWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers				self 2800,loading	
 15023b80	21	open	-	-	0	1	0	0	0	0	0			SLogWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers					
 15023ba0	376	open	-	-	1	2	7	0	5	1	0			FUN_15023ba0	KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree,KERNEL32!WriteFile					
 15023d20	115	open	-	-	2	1	0	0	5	5	0			FUN_15023d20	KERNEL32!SetLastError					
@@ -866,7 +866,7 @@
 15033a30	398	open	-	-	2	8	2	0	1	0	0	SSignature.cpp		Storm651	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 15033bc0	59	open	-	-	0	3	0	0	0	0	0			Storm648	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15033c00	39	open	-	-	10	1	0	0	0	0	0			SStrChr	KERNEL32!SetLastError					
-15033c30	45	open	-	-	12	1	0	0	0	0	0			SStrChrR	KERNEL32!SetLastError					
+15033c30	45	open	-	-	12	1	0	0	0	0	0		replaced,replaced	SStrChrR	KERNEL32!SetLastError				self 100000,shadow,loading	
 15033c60	63	open	-	-	3	1	1	0	0	0	0		replaced	SStrCmp	MSVCR80!strncmp,KERNEL32!SetLastError	15033c60x2			self 1152,shadow,loading	
 15033ca0	63	open	-	-	4	1	1	0	0	0	0		replaced	SStrCmpI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15033c60x2			self 1152,shadow,loading	
 15033ce0	351	open	-	-	72	1	0	0	0	1	0		replaced	SStrCopy	KERNEL32!SetLastError				self 1152,shadow,loading	
