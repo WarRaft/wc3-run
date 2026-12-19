@@ -18,6 +18,7 @@ SBig_Reach 0x150035d0 f
 SBig_ConstructBuffer 0x15003640 f
 SBig_SetCount 0x15003660 f
 SBig_Trim 0x150036b0 f
+SBig_Add 0x15003880 f
 SBig_ShortDiv 0x15003b50 f
 SBig_MulDigit 0x15003cc0 f
 SBig_SetOne 0x150040a0 f

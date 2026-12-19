@@ -399,6 +399,49 @@ pub const SET_POINTER: super::Replacement = super::Replacement {
     check: Some(check_set_pointer),
 };
 
+/// `SFileGetFileArchive(file, archive*)` (#264, 0x15018a80): none to put
+/// it in, Storm's error 0x57 and 0; else 0 there first, the file's
+/// archive (+0x114, 0 for one on disk) in it under Storm's lock, 1.
+fn file_archive(cpu: &mut dyn Cpu, f: u32, out: u32) -> u32 {
+    if out == 0 {
+        set_error(cpu, 0x57);
+        return 0;
+    }
+    wr(out, 0);
+    import(cpu, ENTER, &[LOCK]);
+    wr(out, rd(f + 0x114));
+    import(cpu, LEAVE, &[LOCK]);
+    1
+}
+
+/// SFileGetFileArchive's replacement: a null file (Storm reads its
+/// +0x114) the original's.
+fn file_archive_r(c: &mut Call) -> u64 {
+    let (f, out) = (c.arg(0), c.arg(1));
+    if f == 0 && out != 0 {
+        let original = super::original_of(FILE_ARCHIVE.name).expect("the original's way");
+        return c.cpu.call(original, &[f, out]) as u64;
+    }
+    file_archive(c.cpu, f, out) as u64
+}
+
+/// SFileGetFileArchive's: of files opened by Storm's SFileOpenFile (in
+/// the archives, on disk), the place given or not: what's returned,
+/// what's put there, Storm's error.
+fn check_file_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_loads(cpu, Which::Archive)
+}
+
+pub const FILE_ARCHIVE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileGetFileArchive",
+    at: 0x1501_8A80,
+    starts: &[0x56, 0x8B, 0x74, 0x24, 0x0C, 0x85, 0xF6],
+    pop: 8,
+    handler: file_archive_r,
+    check: Some(check_file_archive),
+};
+
 pub const CLOSE_FILE_R: super::Replacement = super::Replacement {
     eax: false,
     name: "SFileCloseFile",
@@ -1228,6 +1271,7 @@ enum Which {
     Size,
     OpenEx,
     Pointer,
+    Archive,
 }
 
 fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
@@ -1245,6 +1289,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
         Which::Size => FILE_SIZE.name,
         Which::OpenEx => OPEN_FILE_EX_R.name,
         Which::Pointer => SET_POINTER.name,
+        Which::Archive => FILE_ARCHIVE.name,
     })
     .ok_or("no original")?;
     let dir = std::env::temp_dir().join(format!("wc3run-load-{}-{which:?}", std::process::id()));
@@ -1311,7 +1356,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
     let result = (|| -> Result<(), String> {
         for t in 0..trials {
             let pick = fl.bits() as usize % pool.len();
-            let name = if fl.bits() % 40 == 0 && !matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer) { 0 } else { names[pick] };
+            let name = if fl.bits() % 40 == 0 && !matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer | Which::Archive) { 0 } else { names[pick] };
             // SFileLoadFileEx's archive (one not among them: 0x1234) and flags.
             let archive = [0, a, b, 0x1234][fl.bits() as usize % 4];
             let flags = match fl.bits() % 6 {
@@ -1359,7 +1404,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                 2 => Some(0),
                 _ => Some(if fl.bits() % 4 == 0 { 1 + fl.bits() % 100 } else { 0 }),
             };
-            let overlapped = overlapped.filter(|_| !matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer));
+            let overlapped = overlapped.filter(|_| !matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer | Which::Archive));
             // SFileReadFile's pieces.
             let pieces: Vec<u32> = (0..1 + fl.bits() % 6).map(|_| match fl.bits() % 6 {
                 0 => 0,
@@ -1426,6 +1471,27 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                     (Which::OpenEx, false) => Some(cpu.call(original, &[archive, name, flags, out])),
                     (Which::ExistsEx, true) => file_exists_ex(cpu, archive, name, flags),
                     (Which::ExistsEx, false) => Some(cpu.call(original, &[archive, name, flags])),
+                    (Which::Archive, _) => {
+                        // Opened by Storm's; its archive by Storm's or ours.
+                        let open = super::original_of(OPEN_FILE.name).expect("SFileOpenFile's");
+                        let opened = cpu.call(open, &[name, slots]);
+                        let f = if opened != 0 { rd(slots) } else { 0 };
+                        let mut fields = vec![opened];
+                        if f != 0 {
+                            for given in [true, false] {
+                                let out = if given { slots + 4 } else { 0 };
+                                wr(slots + 4, 0xBBBB);
+                                wr(ERROR, 0xDEAD);
+                                let r = if ours { file_archive(cpu, f, out) } else { cpu.call(original, &[f, out]) };
+                                // The archive: which of the two, else as it is.
+                                let got = rd(slots + 4);
+                                fields.extend([r, if got == a { 1 } else if got == b { 2 } else { got }, rd(ERROR)]);
+                            }
+                            cpu.call(CLOSE_FILE, &[f]);
+                        }
+                        fields.extend([rd(a + 0x148), rd(b + 0x148)]);
+                        return Some((opened, fields, Vec::new(), SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))));
+                    }
                     (Which::Size, _) => {
                         // Opened by Storm's; its size by Storm's or ours.
                         let open = super::original_of(OPEN_FILE.name).expect("SFileOpenFile's");
@@ -1590,7 +1656,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                 wr(at, !rd(at));
             }
             match ours {
-                None if (which == Which::Load && direct != 0 && overlapped.is_some()) || (which == Which::LoadEx && (flags & 4 != 0 || flags & 3 != 0 && overlapped.is_some())) || (matches!(which, Which::ExistsEx | Which::OpenEx) && flags & 4 != 0) || (!matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer) && (pool[pick] == b"one.blp" || (corrupt_at.is_some() && checking != 0) || overlapped.is_some_and(|o| o != 0))) => declined += 1,
+                None if (which == Which::Load && direct != 0 && overlapped.is_some()) || (which == Which::LoadEx && (flags & 4 != 0 || flags & 3 != 0 && overlapped.is_some())) || (matches!(which, Which::ExistsEx | Which::OpenEx) && flags & 4 != 0) || (!matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer | Which::Archive) && (pool[pick] == b"one.blp" || (corrupt_at.is_some() && checking != 0) || overlapped.is_some_and(|o| o != 0))) => declined += 1,
                 None => return Err(format!("{}: ours declined", what())),
                 Some(o) if o != theirs => return Err(format!("{}: Storm's {:x?}, ours {:x?}", what(), (theirs.0, &theirs.1, theirs.2.len(), &theirs.3), (o.0, &o.1, o.2.len(), &o.3))),
                 Some(_) => n += 1,

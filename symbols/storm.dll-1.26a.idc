@@ -41,6 +41,8 @@ static main() {
   set_func_cmt(0x15003660, "(ecx digits; n): as many as the lowest + n, room made, the new ones as they were.", 1);
   set_name(0x150036b0, "SBig_Trim", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150036b0, "(ecx digits): the high 0 digits left out, down to the lowest.", 1);
+  set_name(0x15003880, "SBig_Add", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15003880, "(esi d; a, b): d = a + b, digit by digit with the carry; d's digits then as many as made.", 1);
   set_name(0x15003b50, "SBig_ShortDiv", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003b50, "(esi q; out, dividend, d lo, d hi): q = dividend / d for a digit, the remainder at out.", 1);
   set_name(0x15003cc0, "SBig_MulDigit", SN_NOWARN | SN_FORCE);
@@ -60,7 +62,7 @@ static main() {
   set_name(0x150049a0, "SBig_ToBytes", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150049a0, "(ebx a byte array; digits): their bytes from the lowest put in, the highest digit's high zeros left out (grown by SBig_BytesStep, SBig_BytesReallocate).", 1);
   set_name(0x15004a70, "SBigAdd", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15004a70, "#601 (devilution)", 1);
+  set_func_cmt(0x15004a70, "(d, a, b): SBig_Add (0x15003880, d in ESI). Replaced in wc3-run (game/sbig.rs). #601 (checked) [replaced in wc3-run]", 1);
   set_name(0x15004a90, "SBigAnd", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004a90, "#602 (devilution)", 1);
   set_name(0x15004ab0, "Storm654", SN_NOWARN | SN_FORCE);
@@ -406,7 +408,7 @@ static main() {
   set_name(0x15018a00, "SFileGetBasePath", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018a00, "#273 (devilution)", 1);
   set_name(0x15018a80, "SFileGetFileArchive", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15018a80, "#264 (lists)", 1);
+  set_func_cmt(0x15018a80, "(file, archive*): none: 0x57, 0; else 0 there, then the file's archive (+0x114) under the lock, 1. Replaced in wc3-run (game/sfile.rs). #264 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018b30, "SFileGetArchiveName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018b30, "(archive, buffer, size): the archive's name (+8) copied out under the lock, 1; null buffer: error 0x57, 0. Replaced in wc3-run (game/sfile.rs). #275 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018b80, "Ordinal297", SN_NOWARN | SN_FORCE);

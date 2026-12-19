@@ -804,8 +804,9 @@ imported = true
 at = 0x15018A80
 ordinal = 264
 name = "SFileGetFileArchive"
-source = "lists"
+source = "checked"
 imported = true
+about = "(file, archive*): none: 0x57, 0; else 0 there, then the file's archive (+0x114) under the lock, 1. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15018C20
@@ -2532,8 +2533,9 @@ source = "export"
 at = 0x15004A70
 ordinal = 601
 name = "SBigAdd"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(d, a, b): SBig_Add (0x15003880, d in ESI). Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x15004A90
@@ -3265,6 +3267,12 @@ at = 0x15003220
 name = "SBig_Digit"
 source = "ours"
 about = "(ecx digits; i): the digit i past the lowest, 0 past them."
+
+[[function]]
+at = 0x15003880
+name = "SBig_Add"
+source = "ours"
+about = "(esi d; a, b): d = a + b, digit by digit with the carry; d's digits then as many as made."
 
 [[function]]
 at = 0x15003260

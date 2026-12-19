@@ -894,6 +894,26 @@ fn sub(cpu: &mut dyn Cpu, d: u32, a: u32, b: u32) {
     }
 }
 
+/// `d = a + b` (0x15003880, `d` in ESI): digit by digit with the carry
+/// while either has one or a carry is left, `d`'s reached (new ones 0)
+/// for each; its digits then as many as were made (fewer too).
+fn add(cpu: &mut dyn Cpu, d: u32, a: u32, b: u32) {
+    let mut i = 0u32;
+    let mut carry = 0u64;
+    loop {
+        let (at, bt) = (low(a).wrapping_add(i), low(b).wrapping_add(i));
+        if carry == 0 && at >= rd(a + 4) && bt >= rd(b + 4) {
+            set_count(cpu, d, low(d).wrapping_add(i));
+            return;
+        }
+        let sum = word(a, at) as u64 + word(b, bt) as u64 + carry;
+        reach(cpu, d, i);
+        put(d, low(d).wrapping_add(i), sum as u32);
+        carry = sum >> 32;
+        i = i.wrapping_add(1);
+    }
+}
+
 /// `q = dd / d` for a digit (0x15003b50, q in ESI), the remainder at
 /// `out`.
 fn short_div(cpu: &mut dyn Cpu, q: u32, out: u32, dd: u32, d: u32) {
@@ -1132,19 +1152,23 @@ enum Op {
     PowMod,
     Mul,
     Compare,
+    Add,
 }
 
 /// Storm's and ours (`op`) on numbers made up in a region (as
 /// check_pow_mod's): SBigMul's `d`, `a`, `b` (0-8 digits; `d` sometimes
 /// one of them, `a` sometimes `b`), SBigCompare's `a`, `b` (0-6 digits,
 /// often the same digits at another lowest or with high 0 digits, or
-/// one digit off; sometimes one number): what's returned too.
+/// one digit off; sometimes one number), SBigAdd's as SBigMul's (all of
+/// a number's digits 0xffffffff at times, carries all the way up): what's
+/// returned too.
 fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
     use std::sync::Mutex;
     let (name, pop, ours): (&str, u16, fn(&mut Call) -> u64) = match op {
         Op::PowMod => (POW_MOD.name, 16, pow_mod),
         Op::Mul => (MUL.name, 12, mul_r),
         Op::Compare => (COMPARE.name, 8, compare_r),
+        Op::Add => (ADD.name, 12, add_r),
     };
     let original = super::original_of(name).ok_or("no original")?;
     const SIZE: u32 = 0x10_0000;
@@ -1179,6 +1203,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::PowMod => 0x5EED_0628_0000_0001,
         Op::Mul => 0x5EED_0622_0000_0001,
         Op::Compare => 0x5EED_0603_0000_0001,
+        Op::Add => 0x5EED_0601_0000_0001,
     });
     let n = if op == Op::PowMod { 2000 } else { 20_000 };
     let mut r = Ok(n);
@@ -1221,7 +1246,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         let lo = |fl: &mut super::softfloat::Floats| [0, 0, 0, 1][fl.bits() as usize % 4];
         let mut args: Vec<u32> = match op {
             Op::PowMod => Vec::new(),
-            Op::Mul => {
+            Op::Mul | Op::Add => {
                 let alias = fl.bits() % 8;
                 let a = if alias == 0 { d } else { others[0] };
                 let b = if alias == 1 { d } else if alias == 2 { a } else { others[1] };
@@ -1234,6 +1259,15 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                 if d != a && d != b {
                     let (w, l) = (fl.bits() % 6, lo(&mut fl));
                     number(&mut fl, &mut h, d, w, l, u32::MAX);
+                }
+                if op == Op::Add {
+                    for x in [a, b] {
+                        if fl.bits() % 3 == 0 {
+                            for k in low(x)..rd(x + 4) {
+                                put(x, k, u32::MAX);
+                            }
+                        }
+                    }
                 }
                 vec![d, a, b]
             }
@@ -1391,4 +1425,25 @@ pub const COMPARE: super::Replacement = super::Replacement {
     pop: 8,
     handler: compare_r,
     check: Some(check_compare),
+};
+
+/// `SBigAdd(d, a, b)` (#601, 0x15004a70): 0x15003880.
+fn add_r(c: &mut Call) -> u64 {
+    let (d, a, b) = (c.arg(0), c.arg(1), c.arg(2));
+    add(c.cpu, d, a, b);
+    0
+}
+
+fn check_add(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Add)
+}
+
+pub const ADD: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigAdd",
+    at: 0x1500_4A70,
+    starts: &[0x8B, 0x44, 0x24, 0x0C, 0x8B, 0x4C, 0x24, 0x08, 0x56, 0x8B, 0x74, 0x24, 0x08],
+    pop: 12,
+    handler: add_r,
+    check: Some(check_add),
 };

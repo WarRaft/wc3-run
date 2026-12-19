@@ -150,6 +150,13 @@
       "source": "ours"
     },
     {
+      "at": "0x15003880",
+      "name": "SBig_Add",
+      "about": "(esi d; a, b): d = a + b, digit by digit with the carry; d's digits then as many as made.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15003B50",
       "name": "SBig_ShortDiv",
       "about": "(esi q; out, dividend, d lo, d hi): q = dividend / d for a digit, the remainder at out.",
@@ -215,8 +222,9 @@
     {
       "at": "0x15004A70",
       "name": "SBigAdd",
-      "status": "known",
-      "source": "devilution",
+      "about": "(d, a, b): SBig_Add (0x15003880, d in ESI). Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 601,
       "imported": true
     },
@@ -1527,8 +1535,9 @@
     {
       "at": "0x15018A80",
       "name": "SFileGetFileArchive",
-      "status": "known",
-      "source": "lists",
+      "about": "(file, archive*): none: 0x57, 0; else 0 there, then the file's archive (+0x114) under the lock, 1. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 264,
       "imported": true
     },
