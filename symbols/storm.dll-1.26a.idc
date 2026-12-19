@@ -944,7 +944,7 @@ static main() {
   set_name(0x15034290, "SStrTokenize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034290, "#504 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15034440, "SStrHash", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15034440, "Replaced in wc3-run: (s, flags, seed) a hash of 32 bits by the table at 0x15043eb8 (its high half's word less its low half's; seed 0x7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\\\'); 0 made 1. #502 (checked) [replaced in wc3-run]", 1);
+  set_func_cmt(0x15034440, "Replaced in wc3-run: (s, flags, seed) a hash of 32 bits by the table at 0x15043eb8 (its high half's word less its low half's; seed 0x7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\'); 0 made 1. #502 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034520, "SStrHash64", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034520, "Replaced in wc3-run: (s, flags, seed_lo, seed_hi) a hash of 64 bits by the table at 0x15043ef8 (seed 0x7fed7fed7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\'); 0 made 1. #580 (checked) [replaced in wc3-run]", 1);
   set_name(0x150348a0, "SStrHashHT", SN_NOWARN | SN_FORCE);

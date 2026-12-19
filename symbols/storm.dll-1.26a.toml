@@ -1902,7 +1902,7 @@ ordinal = 502
 name = "SStrHash"
 source = "checked"
 imported = true
-about = "Replaced in wc3-run: (s, flags, seed) a hash of 32 bits by the table at 0x15043eb8 (its high half's word less its low half's; seed 0x7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\\\'); 0 made 1."
+about = "Replaced in wc3-run: (s, flags, seed) a hash of 32 bits by the table at 0x15043eb8 (its high half's word less its low half's; seed 0x7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\'); 0 made 1."
 
 [[function]]
 at = 0x15033F20
