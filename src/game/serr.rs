@@ -1,5 +1,6 @@
 //! Storm's SErr.cpp in Rust: SErrGetErrorStr (#462), SErrGetLastError
-//! (#463).
+//! (#463), SErrIsDisplayingError (#563), SErrDisplayError (#461; stage
+//! one: its dumps Storm's own, as they are).
 //!
 //! An error's text by the system's FormatMessageA: from the module of its
 //! facility (code >> 16 & 0xfff) when one is registered for it (Storm's
@@ -308,4 +309,597 @@ pub const GET_LAST_ERROR: super::Replacement = super::Replacement {
     pop: 0,
     handler: get_last_error,
     check: Some(check_last_error),
+};
+
+/// Storm is ending (SErrDisplayError's, before TerminateProcess): no more
+/// errors shown.
+const ENDING: u32 = 0x1504_C004;
+/// Storm's empty string.
+const NO_TEXT: u32 = 0x1504_15FF;
+/// LoadStringA's buffer for Storm's texts.
+const TEXT: u32 = 0x1504_C1A0;
+/// No dumps when set; the exception's record (SErrReportResourceLeak's ...
+/// the handler's: { record*, context* }), taken; the build's word; no
+/// minidump when set.
+const NO_DUMPS: u32 = 0x1505_7710;
+const EXCEPTION: u32 = 0x1504_BFB8;
+const BUILD: u32 = 0x1504_C198;
+const NO_MINIDUMP: u32 = 0x1504_C194;
+/// The error handlers' list: { _, next, handler(code, text, file, line, description) }.
+const HANDLERS: u32 = 0x1504_95BC;
+
+const LOG_FLUSH_ALL: u32 = 0x1502_3740;
+const GET_ERROR_STR_AT: u32 = 0x1501_5AF0;
+const STR_COPY: u32 = 0x1503_3CE0;
+const STR_CHR_R: u32 = 0x1503_3C30;
+const STR_PRINTF: u32 = 0x1503_4150;
+const INSTANCE: u32 = 0x1503_5900;
+const DEFAULT_WINDOW: u32 = 0x1502_6410;
+/// Storm's text `n` (0x15014cd0, n in ESI): its resource 0x5100 + n, else
+/// its own.
+const TEXT_OF: u32 = 0x1501_4CD0;
+/// A class's name out of its type descriptor's (0x15015a40, ESI the place).
+const DEMANGLE: u32 = 0x1501_5A40;
+/// The dumps' (stage one: Storm's own, as they are): dbghelp loaded, the
+/// lock entered as Storm makes it, the stack's return addresses, a path
+/// under Errors\, Error.txt written, its dumps, dbghelp let go (whether
+/// a minidump can be made), the minidump, dbghelp let go, a debugger
+/// there, the break into it.
+const DBGHELP_LOAD: u32 = 0x1500_2890;
+const ENTER_MADE: u32 = 0x1501_4DB0;
+const STACK_WALK: u32 = 0x1500_2BB0;
+const ERRORS_PATH: u32 = 0x1501_4FD0;
+const ERROR_TXT: u32 = 0x1501_5120;
+const DUMPS: u32 = 0x1500_2A20;
+const DBGHELP_RELEASE: u32 = 0x1500_2EA0;
+const MINIDUMP: u32 = 0x1500_2E10;
+const DBGHELP_FREE: u32 = 0x1500_28A0;
+const DEBUGGER: u32 = 0x1501_4E20;
+const BREAK: u32 = 0x1501_4D50;
+
+const GET_MODULE_FILE_NAME: u32 = 0x1504_1104;
+const FIND_FIRST_FILE: u32 = 0x1504_1160;
+const FIND_CLOSE: u32 = 0x1504_1164;
+const OUTPUT_DEBUG_STRING: u32 = 0x1504_11B8;
+const LOAD_STRING: u32 = 0x1504_13EC;
+const GET_LOCAL_TIME: u32 = 0x1504_112C;
+const CREATE_FILE: u32 = 0x1504_114C;
+const SET_FILE_POINTER: u32 = 0x1504_11B4;
+const WRITE_FILE: u32 = 0x1504_1148;
+const CLOSE_HANDLE: u32 = 0x1504_1138;
+const IS_WINDOW: u32 = 0x1504_13C0;
+const IS_WINDOW_VISIBLE: u32 = 0x1504_13C8;
+const MESSAGE_BOX: u32 = 0x1504_1354;
+const GET_VERSION: u32 = 0x1504_11B0;
+const GET_CURRENT_PROCESS: u32 = 0x1504_1110;
+const GET_EXIT_CODE_PROCESS: u32 = 0x1504_11AC;
+const TERMINATE_PROCESS: u32 = 0x1504_11A8;
+
+fn text_of(cpu: &mut dyn Cpu, n: u32) -> u32 {
+    crate::hook::call_regs(cpu, TEXT_OF, crate::hook::Regs32 { esi: n, ..Default::default() }, &[])
+}
+
+/// Storm's resource `id` into its buffer, else `own`'s text.
+fn resource(cpu: &mut dyn Cpu, id: u32, own: u32) -> u32 {
+    let instance = cpu.call(INSTANCE, &[]);
+    if import(cpu, LOAD_STRING, &[instance, id, TEXT, 0x100]) != 0 { TEXT } else { rd(own) }
+}
+
+fn len(p: u32) -> u32 {
+    crate::win::msvcr80::bytes(p).len() as u32
+}
+
+/// `SErrDisplayError(code, file, line, description, recoverable,
+/// exit code)` (#461, 0x15015e40): Storm's fatal error. None while it's
+/// ending or showing one (0). Else: the logs flushed; the program's name
+/// (its file's, without its extension); the error's text (Storm's text 0
+/// of none); a class's name for a file at lines -2 and -3; "file(line) :
+/// error n: text" to the debugger; the message (texts 1, 2, then by the
+/// line: 4 function, 5 object, 6 handle, 0xb file, 0xe exception for -1
+/// to -5, else 3 file and line; 7 expression for 0x85100000 else 8; then
+/// 9-0xd by a debugger there and recoverable). Dumps unless 0x15057710:
+/// the exception's record taken, a summary of 0x30 bytes appended to
+/// Errors\CrashSummaries.bin, Crash/Error.txt with its dumps, a minidump
+/// when dbghelp can and 0x1504c194 isn't set. Under the lock: the
+/// handlers in turn (one returning 0 answers as the default button),
+/// else the message box (the default window when it's there and
+/// visible). Break (a debugger): Storm's break, 1; keep running: 1; else
+/// ending, the process terminated with the exit code (not on NT when the
+/// process has already exited), 0.
+fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
+    let (code, line, recoverable, exit_code) = (a[0], a[2], a[4], a[5]);
+    if rd(ENDING) != 0 || rd(DISPLAYING) != 0 {
+        return 0;
+    }
+    wr(DISPLAYING, 1);
+    cpu.call(LOG_FLUSH_ALL, &[]);
+    let frame = crate::win::heap::alloc(0x1000);
+    let (exe, title, find, errstr, demangled) = (frame, frame + 0x108, frame + 0x210, frame + 0x350, frame + 0x450);
+    let (msg, path, time, rec, written, cell, dmp, slot) = (frame + 0x550, frame + 0xD50, frame + 0xE58, frame + 0xE68, frame + 0xE98, frame + 0xE9C, frame + 0xEA0, frame + 0xFA8);
+    let end = path;
+    unsafe {
+        mem::write(exe, &[0]);
+        mem::write(title, &[0]);
+    }
+    import(cpu, GET_MODULE_FILE_NAME, &[0, exe, 0x104]);
+    unsafe { mem::write(find, &[0u8; 0x140]) };
+    let h = import(cpu, FIND_FIRST_FILE, &[exe, find]);
+    if h != 0 {
+        import(cpu, FIND_CLOSE, &[h]);
+    }
+    cpu.call(STR_COPY, &[title, find + 0x2C, 0x104]);
+    if crate::hook::call_fast(cpu, STR_CHR_R, title, b'.' as u32, &[]) != 0 {
+        let dot = crate::hook::call_fast(cpu, STR_CHR_R, title, b'.' as u32, &[]);
+        unsafe { mem::write(dot, &[0]) };
+    }
+    unsafe { mem::write(errstr, &[0]) };
+    cpu.call(GET_ERROR_STR_AT, &[code, errstr, 0x100]);
+    if unsafe { mem::slice(errstr, 1) }[0] == 0 {
+        let f = text_of(cpu, 0);
+        cpu.call(STR_PRINTF, &[errstr, 0x100, f, code & 0xFFFF, code]);
+    }
+    let mut file = a[1];
+    let named = |f: u32| f != 0 && unsafe { mem::slice(f, 1) }[0] != 0;
+    if named(file) && (line == 0xFFFF_FFFE || line == 0xFFFF_FFFD) && crate::hook::call_regs(cpu, DEMANGLE, crate::hook::Regs32 { esi: demangled, ..Default::default() }, &[file, 0x100]) != 0 {
+        file = demangled;
+    }
+    let mut p = msg;
+    if file != 0 {
+        p += cpu.call(STR_COPY, &[msg, file, 0x800]);
+    }
+    if (line as i32) > 0 {
+        cpu.call(STR_PRINTF, &[p, end - p, 0x1504_35B0, line]);
+        p += len(p);
+    }
+    cpu.call(STR_PRINTF, &[p, end - p, 0x1504_35A0, code & 0xFFFF]);
+    p += len(p);
+    cpu.call(STR_COPY, &[p, errstr, end - p]);
+    import(cpu, OUTPUT_DEBUG_STRING, &[msg]);
+    let f = resource(cpu, 0x5101, 0x1504_32EC);
+    cpu.call(STR_PRINTF, &[msg, 0x800, f, errstr]);
+    p = msg + len(msg);
+    let f = resource(cpu, 0x5102, 0x1504_32F0);
+    cpu.call(STR_PRINTF, &[p, end - p, f, exe]);
+    p += len(p);
+    if named(file) {
+        let n = match line as i32 {
+            -5 => 0xE,
+            -4 => 0xB,
+            -3 => 6,
+            -2 => 5,
+            -1 => 4,
+            _ => 3,
+        };
+        let f = text_of(cpu, n);
+        if n == 3 {
+            cpu.call(STR_PRINTF, &[p, end - p, f, file, line]);
+        } else {
+            cpu.call(STR_PRINTF, &[p, end - p, f, file]);
+        }
+        p += len(p);
+    }
+    let description = if a[3] == 0 { NO_TEXT } else { a[3] };
+    let f = text_of(cpu, if code == 0x8510_0000 { 7 } else { 8 });
+    cpu.call(STR_PRINTF, &[p, end - p, f, description]);
+    p += len(p);
+    if rd(NO_DUMPS) == 0 {
+        cpu.call(DBGHELP_LOAD, &[]);
+        cpu.call(ENTER_MADE, &[LOCK2]);
+        let record = rd(EXCEPTION);
+        wr(EXCEPTION, 0);
+        import(cpu, LEAVE, &[LOCK2]);
+        let context = if record != 0 { rd(record + 4) } else { 0 };
+        import(cpu, GET_LOCAL_TIME, &[time]);
+        unsafe { mem::write(rec, &[0u8; 0x30]) };
+        wr(rec, 1);
+        wr(rec + 4, rd(BUILD));
+        if record != 0 {
+            wr(rec + 8, rd(rd(record)));
+            wr(rec + 0xC, rd(rd(record) + 0xC));
+        }
+        crate::hook::call_fast(cpu, STACK_WALK, (context == 0) as u32, context, &[rec + 0x10, 8]);
+        crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: path, edi: 0, ..Default::default() }, &[0x1504_33B0, 0x1504_33C0, 0x104]);
+        let h = import(cpu, CREATE_FILE, &[path, 0x4000_0000, 3, 0, 4, 0x80, 0]);
+        if h != u32::MAX {
+            if import(cpu, SET_FILE_POINTER, &[h, 0, 0, 2]) != u32::MAX {
+                import(cpu, WRITE_FILE, &[h, rec, 0x30, written, 0]);
+            }
+            import(cpu, CLOSE_HANDLE, &[h]);
+        }
+        let name = if context != 0 { 0x1504_3598 } else { 0x1504_3590 };
+        let h = crate::hook::call_fast(cpu, ERROR_TXT, name, time, &[msg]);
+        if h != u32::MAX {
+            crate::hook::call_fast(cpu, DUMPS, 0x4_0001, 0x1501_4E60, &[h, if context != 0 { 0 } else { 2 }, context]);
+            import(cpu, CLOSE_HANDLE, &[h]);
+        }
+        if cpu.call(DBGHELP_RELEASE, &[]) != 0 && rd(NO_MINIDUMP) == 0 {
+            crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: dmp, edi: time, ..Default::default() }, &[name, 0x1504_358C, 0x104]);
+            let h = import(cpu, CREATE_FILE, &[dmp, 0x4000_0000, 3, 0, 2, 0x80, 0]);
+            if h != u32::MAX {
+                wr(cell, 0x1504_C010);
+                crate::hook::call_fast(cpu, MINIDUMP, h, record, &[1, cell]);
+                import(cpu, CLOSE_HANDLE, &[h]);
+            }
+        }
+        cpu.call(DBGHELP_FREE, &[]);
+    }
+    // The question, the box's style, and what its answers mean: break,
+    // keep running (0 none), the default.
+    let debugger = cpu.call(DEBUGGER, &[]) != 0;
+    let (n, style, icon, ok, keep, brk) = match (debugger, recoverable != 0) {
+        (true, true) => (0xD, 0x103, 0x30, 7, 2, 6),
+        (true, false) => (0xC, 0x104, 0x10, 7, 0, 6),
+        (false, true) => (0xA, 0x101, 0x30, 2, 1, 0),
+        (false, false) => (9, 0, 0x10, 1, 0, 0),
+    };
+    let f = text_of(cpu, n);
+    cpu.call(STR_COPY, &[p, f, end - p]);
+    if import(cpu, INTERLOCKED_INCREMENT, &[ONCE]) == 0 {
+        import(cpu, INITIALIZE_CS, &[LOCK]);
+        import(cpu, INITIALIZE_CS, &[LOCK2]);
+    } else {
+        import(cpu, INTERLOCKED_DECREMENT, &[ONCE]);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let style = style | icon | 0x5_2000;
+    let default = if keep != 0 { keep } else { ok };
+    let mut answer = None;
+    let mut handler = rd(HANDLERS);
+    while (handler as i32) > 0 {
+        if cpu.call(rd(handler + 8), &[code, errstr, file, line, description]) == 0 {
+            answer = Some(default);
+            break;
+        }
+        handler = rd(handler + 4);
+    }
+    let answer = match answer {
+        Some(a) => a,
+        None => {
+            let mut window = cpu.call(DEFAULT_WINDOW, &[]);
+            if window != 0 && (import(cpu, IS_WINDOW, &[window]) == 0 || import(cpu, IS_WINDOW_VISIBLE, &[window]) == 0) {
+                window = 0;
+            }
+            import(cpu, MESSAGE_BOX, &[window, msg, title, style])
+        }
+    };
+    import(cpu, LEAVE, &[LOCK]);
+    let r = if answer == brk {
+        cpu.call(BREAK, &[]);
+        1
+    } else if answer == keep {
+        1
+    } else {
+        wr(ENDING, 1);
+        let exited = (import(cpu, GET_VERSION, &[]) as i32) < 0 && {
+            let process = import(cpu, GET_CURRENT_PROCESS, &[]);
+            import(cpu, GET_EXIT_CODE_PROCESS, &[process, slot]) != 0 && rd(slot) != 0x103
+        };
+        if !exited {
+            let process = import(cpu, GET_CURRENT_PROCESS, &[]);
+            import(cpu, TERMINATE_PROCESS, &[process, exit_code]);
+        }
+        0
+    };
+    wr(DISPLAYING, 0);
+    crate::win::heap::free(frame);
+    r
+}
+
+fn display_error_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5)];
+    display_error(c.cpu, a) as u64
+}
+
+thread_local! {
+    /// SErrDisplayError's test: the calls noted, and what the stand-ins answer.
+    static NOTED: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(Vec::new()) };
+    static ANSWERS: std::cell::RefCell<Answers> = std::cell::RefCell::new(Answers::default());
+}
+
+/// What SErrDisplayError's stand-ins answer (by the call's turn where
+/// there are more).
+#[derive(Default, Clone, Debug)]
+struct Answers {
+    created: Vec<u32>,
+    moved: u32,
+    error_txt: u32,
+    minidump: u32,
+    debugger: u32,
+    window: u32,
+    is_window: u32,
+    visible: u32,
+    answer: u32,
+    version: u32,
+    exit_ok: u32,
+    exit_code: u32,
+    handlers: Vec<u32>,
+}
+
+fn text(p: u32) -> String {
+    if p == 0 { "(null)".into() } else { String::from_utf8_lossy(crate::win::msvcr80::bytes(p)).into_owned() }
+}
+
+fn note(s: String) {
+    NOTED.with(|n| n.borrow_mut().push(s));
+}
+
+/// SErrDisplayError's: Storm's and ours with stand-ins noting the calls
+/// (strings by their text, the summary's and the time's bytes) for the
+/// system's (OutputDebugStringA, GetLocalTime, CreateFileA, SetFilePointer,
+/// WriteFile, CloseHandle, IsWindow, IsWindowVisible, MessageBoxA,
+/// GetVersion, GetCurrentProcess, GetExitCodeProcess, TerminateProcess:
+/// their import slots) and Storm's dumps and window (their first bytes:
+/// a jump), answering as each case says; handlers of the case's; from the
+/// same globals (ending, showing, no dumps, the exception's record made
+/// up or none, the build, no minidump, the locks). Codes (0x85100000,
+/// Storm's, the system's, none known), files (none, empty, a class's
+/// descriptor, long), lines -6 to 2 and more, descriptions (none, empty,
+/// long), recoverable or not: what's returned, the calls, the globals.
+fn check_display(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(DISPLAY.name).ok_or("no original")?;
+    let page = mem::map(0, 0x4000, false).map_err(|e| e.to_string())?;
+    let mut made: Vec<(u32, u16, Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>)> = Vec::new();
+    // The system's.
+    made.push((OUTPUT_DEBUG_STRING, 4, Arc::new(|c: &mut Call| {
+        note(format!("OutputDebugStringA {:?}", text(c.arg(0))));
+        0
+    })));
+    made.push((GET_LOCAL_TIME, 4, Arc::new(|c: &mut Call| {
+        note("GetLocalTime".into());
+        unsafe { mem::write(c.arg(0), &[0xE2, 0x07, 12, 0, 6, 0, 19, 0, 13, 0, 37, 0, 5, 0, 0x2A, 0]) };
+        0
+    })));
+    made.push((CREATE_FILE, 28, Arc::new(|c: &mut Call| {
+        let k = NOTED.with(|n| n.borrow().iter().filter(|s| s.starts_with("CreateFileA")).count());
+        note(format!("CreateFileA {:?} {:x} {:x} {:x} {:x} {:x} {:x}", text(c.arg(0)), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5), c.arg(6)));
+        ANSWERS.with(|a| a.borrow().created.get(k).copied().unwrap_or(u32::MAX)) as u64
+    })));
+    made.push((SET_FILE_POINTER, 16, Arc::new(|c: &mut Call| {
+        note(format!("SetFilePointer {:x} {:x} {:x} {:x}", c.arg(0), c.arg(1), c.arg(2), c.arg(3)));
+        ANSWERS.with(|a| a.borrow().moved) as u64
+    })));
+    made.push((WRITE_FILE, 20, Arc::new(|c: &mut Call| {
+        let b = unsafe { mem::slice(c.arg(1), c.arg(2).min(0x100)) }.to_vec();
+        note(format!("WriteFile {:x} {b:x?} {:x} {:x}", c.arg(0), c.arg(2), c.arg(4)));
+        wr(c.arg(3), c.arg(2));
+        1
+    })));
+    made.push((CLOSE_HANDLE, 4, Arc::new(|c: &mut Call| {
+        note(format!("CloseHandle {:x}", c.arg(0)));
+        1
+    })));
+    made.push((IS_WINDOW, 4, Arc::new(|c: &mut Call| {
+        note(format!("IsWindow {:x}", c.arg(0)));
+        ANSWERS.with(|a| a.borrow().is_window) as u64
+    })));
+    made.push((IS_WINDOW_VISIBLE, 4, Arc::new(|c: &mut Call| {
+        note(format!("IsWindowVisible {:x}", c.arg(0)));
+        ANSWERS.with(|a| a.borrow().visible) as u64
+    })));
+    made.push((MESSAGE_BOX, 16, Arc::new(|c: &mut Call| {
+        note(format!("MessageBoxA {:x} {:?} {:?} {:x}", c.arg(0), text(c.arg(1)), text(c.arg(2)), c.arg(3)));
+        ANSWERS.with(|a| a.borrow().answer) as u64
+    })));
+    made.push((GET_VERSION, 0, Arc::new(|_: &mut Call| {
+        note("GetVersion".into());
+        ANSWERS.with(|a| a.borrow().version) as u64
+    })));
+    made.push((GET_CURRENT_PROCESS, 0, Arc::new(|_: &mut Call| {
+        note("GetCurrentProcess".into());
+        0xFFFF_FFFF
+    })));
+    made.push((GET_EXIT_CODE_PROCESS, 8, Arc::new(|c: &mut Call| {
+        note(format!("GetExitCodeProcess {:x}", c.arg(0)));
+        let a = ANSWERS.with(|a| a.borrow().clone());
+        wr(c.arg(1), a.exit_code);
+        a.exit_ok as u64
+    })));
+    made.push((TERMINATE_PROCESS, 8, Arc::new(|c: &mut Call| {
+        note(format!("TerminateProcess {:x} {:x}", c.arg(0), c.arg(1)));
+        1
+    })));
+    let mut slots = Vec::new();
+    for (slot, pop, f) in made.drain(..) {
+        let t = cpu.thunk(pop, f).map_err(|e| e.to_string())?;
+        slots.push((slot, rd(slot)));
+        wr(slot, t);
+    }
+    // Storm's own (stage one: called as they are; here stand-ins).
+    let mut stood: Vec<(u32, u16, Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>)> = Vec::new();
+    stood.push((DBGHELP_LOAD, 0, Arc::new(|_: &mut Call| {
+        note("dbghelp load".into());
+        1
+    })));
+    stood.push((STACK_WALK, 8, Arc::new(|c: &mut Call| {
+        note(format!("stack walk {:x} {:x} {:x}", c.ecx, c.edx, c.arg(1)));
+        for k in 0..c.arg(1).min(8) {
+            wr(c.arg(0) + 4 * k, 0x1500_0000 + k);
+        }
+        c.arg(1) as u64
+    })));
+    stood.push((ERRORS_PATH, 12, Arc::new(|c: &mut Call| {
+        let time = if c.edi != 0 { format!("{:x?}", unsafe { mem::slice(c.edi, 16) }) } else { "none".into() };
+        note(format!("errors path {:?} {:?} {:x} {time}", text(c.arg(0)), text(c.arg(1)), c.arg(2)));
+        let p = format!("C:\\Errors\\{}.{}\0", text(c.arg(0)), text(c.arg(1)));
+        unsafe { mem::write(c.esi, p.as_bytes()) };
+        0
+    })));
+    stood.push((ERROR_TXT, 4, Arc::new(|c: &mut Call| {
+        note(format!("Error.txt {:?} {:x?} {:?}", text(c.ecx), unsafe { mem::slice(c.edx, 16) }, text(c.arg(0))));
+        ANSWERS.with(|a| a.borrow().error_txt) as u64
+    })));
+    stood.push((DUMPS, 12, Arc::new(|c: &mut Call| {
+        note(format!("dumps {:x} {:x} {:x} {:x} {:x}", c.ecx, c.edx, c.arg(0), c.arg(1), c.arg(2)));
+        0
+    })));
+    stood.push((DBGHELP_RELEASE, 0, Arc::new(|_: &mut Call| {
+        note("dbghelp release".into());
+        ANSWERS.with(|a| a.borrow().minidump) as u64
+    })));
+    stood.push((MINIDUMP, 8, Arc::new(|c: &mut Call| {
+        note(format!("minidump {:x} {:x} {:x} {:x}", c.ecx, c.edx, c.arg(0), rd(c.arg(1))));
+        1
+    })));
+    stood.push((DBGHELP_FREE, 0, Arc::new(|_: &mut Call| {
+        note("dbghelp free".into());
+        0
+    })));
+    stood.push((DEBUGGER, 0, Arc::new(|_: &mut Call| {
+        note("debugger".into());
+        ANSWERS.with(|a| a.borrow().debugger) as u64
+    })));
+    stood.push((BREAK, 0, Arc::new(|_: &mut Call| {
+        note("break".into());
+        0
+    })));
+    stood.push((DEFAULT_WINDOW, 0, Arc::new(|_: &mut Call| {
+        note("default window".into());
+        ANSWERS.with(|a| a.borrow().window) as u64
+    })));
+    let mut kept = Vec::new();
+    for (at, pop, f) in stood.drain(..) {
+        let t = cpu.thunk(pop, f).map_err(|e| e.to_string())?;
+        let mut j = [0xE9, 0, 0, 0, 0];
+        j[1..].copy_from_slice(&t.wrapping_sub(at + 5).to_le_bytes());
+        kept.push((at, unsafe { mem::slice(at, 5) }.to_vec()));
+        unsafe { mem::write(at, &j) };
+    }
+    // Handlers: each notes its call and answers the case's.
+    let mut handlers = Vec::new();
+    for k in 0..3usize {
+        let t = cpu
+            .thunk(20, Arc::new(move |c: &mut Call| {
+                note(format!("handler {k} {:x} {:?} {:?} {:x} {:?}", c.arg(0), text(c.arg(1)), text(c.arg(2)), c.arg(3), text(c.arg(4))));
+                ANSWERS.with(|a| a.borrow().handlers.get(k).copied().unwrap_or(1)) as u64
+            }))
+            .map_err(|e| e.to_string())?;
+        handlers.push(t);
+    }
+    let globals = [ENDING, DISPLAYING, NO_DUMPS, EXCEPTION, BUILD, NO_MINIDUMP, HANDLERS, ONCE, ERROR];
+    let kept_globals: Vec<u32> = globals.iter().map(|&g| rd(g)).collect();
+    let kept_locks = unsafe { mem::slice(LOCK2, LOCK + 0x18 - LOCK2) }.to_vec();
+    let mut fl = super::softfloat::Floats(0x5EED_0461_0000_0001);
+    let long = "w".repeat(3000);
+    let files = ["", ".?AUThing@@", ".?AVCWidget_@@", ".?AU", "storm\\SErr.cpp", long.as_str()];
+    let descriptions = ["", "something broke", long.as_str()];
+    let n = 3000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let code = [0x8510_0000, 0x8510_0083, 0x8510_006E, 0x8876_0001, 0x8000_4005, 5, 0, fl.bits()][fl.bits() as usize % 8];
+        let file = if fl.bits() % 6 == 0 { None } else { Some(files[fl.bits() as usize % files.len()]) };
+        let line = match fl.bits() % 4 {
+            0 => fl.bits(),
+            1 => [0x7FFF_FFFF, 0, 1, 2, 123][fl.bits() as usize % 5],
+            _ => ((fl.bits() % 9) as i32 - 6) as u32,
+        };
+        let description = if fl.bits() % 5 == 0 { None } else { Some(descriptions[fl.bits() as usize % descriptions.len()]) };
+        let recoverable = fl.bits() % 2;
+        let exit_code = fl.bits();
+        let state = [
+            (fl.bits() % 16 == 0) as u32,
+            (fl.bits() % 16 == 0) as u32,
+            (fl.bits() % 3 == 0) as u32,
+            fl.bits() % 3,
+            fl.bits(),
+            fl.bits() % 2,
+            fl.bits() % 4,
+        ];
+        let a = Answers {
+            created: (0..2).map(|_| if fl.bits() % 4 == 0 { u32::MAX } else { 0x100 + fl.bits() % 0x100 }).collect(),
+            moved: if fl.bits() % 4 == 0 { u32::MAX } else { 0x30 },
+            error_txt: if fl.bits() % 3 == 0 { u32::MAX } else { 0x200 },
+            minidump: fl.bits() % 2,
+            debugger: (fl.bits() % 3 == 0) as u32,
+            window: if fl.bits() % 2 == 0 { 0 } else { 0x0001_0010 },
+            is_window: (fl.bits() % 3 != 0) as u32,
+            visible: (fl.bits() % 3 != 0) as u32,
+            answer: [1, 2, 6, 7, 0, 3][fl.bits() as usize % 6],
+            version: if fl.bits() % 2 == 0 { 0x8000_0A04 } else { 0x0A28_0105 },
+            exit_ok: fl.bits() % 2,
+            exit_code: if fl.bits() % 2 == 0 { 0x103 } else { fl.bits() % 4 },
+            handlers: (0..3).map(|_| (fl.bits() % 3 != 0) as u32).collect(),
+        };
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> (u32, Vec<String>, Vec<u32>) {
+            ANSWERS.with(|x| *x.borrow_mut() = a.clone());
+            NOTED.with(|x| x.borrow_mut().clear());
+            unsafe { mem::write(page, &vec![0u8; 0x4000]) };
+            let mut at = page;
+            let mut put = |s: &str| {
+                let p = at;
+                unsafe {
+                    mem::write(p, s.as_bytes());
+                    mem::write(p + s.len() as u32, &[0]);
+                }
+                at += (s.len() as u32 + 0x10) & !0xF;
+                p
+            };
+            let fp = file.map_or(0, |f| put(f));
+            let dp = description.map_or(0, |d| put(d));
+            // The exception's record: { record*, context* }, the record
+            // its code first, its address at 0xc.
+            let er = match state[3] {
+                0 => 0,
+                k => {
+                    let (e, rc, cx) = (page + 0x3000, page + 0x3100, page + 0x3200);
+                    wr(rc, 0xC000_0005);
+                    wr(rc + 0xC, 0x6F12_3456);
+                    wr(e, rc);
+                    wr(e + 4, if k == 1 { 0 } else { cx });
+                    e
+                }
+            };
+            // Handlers: a list of 0-3 in the page.
+            let list = match state[6] {
+                0 => 0,
+                k => {
+                    let mut next = 0;
+                    for i in (0..k.min(3)).rev() {
+                        let node = page + 0x3400 + 0x10 * i;
+                        wr(node + 4, next);
+                        wr(node + 8, handlers[i as usize]);
+                        next = node;
+                    }
+                    next
+                }
+            };
+            for (g, v) in [(ENDING, state[0]), (DISPLAYING, state[1]), (NO_DUMPS, state[2]), (EXCEPTION, er), (BUILD, state[4]), (NO_MINIDUMP, state[5]), (HANDLERS, list), (ERROR, 0xDEAD)] {
+                wr(g, v);
+            }
+            let args = [code, fp, line, dp, recoverable, exit_code];
+            let r = if ours { display_error(cpu, args) } else { cpu.call(original, &args) };
+            let noted = NOTED.with(|x| std::mem::take(&mut *x.borrow_mut()));
+            let g = vec![rd(ENDING), rd(DISPLAYING), rd(EXCEPTION), rd(ERROR), rd(ONCE)];
+            (r, noted, g)
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            let at = theirs.1.iter().zip(&ours.1).position(|(x, y)| x != y);
+            let show = |v: &(u32, Vec<String>, Vec<u32>)| format!("{:#x}, {} calls, {:x?}; at the first difference {:?}", v.0, v.1.len(), v.2, at.and_then(|i| v.1.get(i)).map(|s| s.chars().take(300).collect::<String>()));
+            r = Err(format!("SErrDisplayError case {t} ({code:#x}, {:?}, {}, {:?}, {recoverable}, state {state:x?}, {a:?}): Storm's {}; ours {}", file.map(|f| f.chars().take(20).collect::<String>()), line as i32, description.map(|d| d.chars().take(20).collect::<String>()), show(&theirs), show(&ours)));
+            break;
+        }
+    }
+    for (g, v) in globals.iter().zip(kept_globals) {
+        wr(*g, v);
+    }
+    unsafe { mem::write(LOCK2, &kept_locks) };
+    for (slot, v) in slots {
+        wr(slot, v);
+    }
+    for (at, b) in kept {
+        unsafe { mem::write(at, &b) };
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const DISPLAY: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrDisplayError",
+    at: 0x1501_5E40,
+    starts: &[0x81, 0xEC, 0xA4, 0x0E, 0x00, 0x00, 0xA1, 0xF8, 0x9C, 0x04, 0x15],
+    pop: 24,
+    handler: display_error_r,
+    check: Some(check_display),
 };

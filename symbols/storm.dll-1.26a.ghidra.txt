@@ -1,6 +1,12 @@
 SCrc32 0x15001070 f
 Storm593 0x15002040 f
 Storm594 0x150021c0 f
+SErr_DbgHelpLoad 0x15002890 f
+SErr_DbgHelpFree 0x150028a0 f
+SErr_Dumps 0x15002a20 f
+SErr_StackWalk 0x15002bb0 f
+SErr_Minidump 0x15002e10 f
+SErr_DbgHelpRelease 0x15002ea0 f
 SBig_TopPtr 0x15002f80 f
 SBig_Step 0x15002fa0 f
 SBig_Reallocate 0x15002fe0 f
@@ -144,7 +150,13 @@ SDrawClearSurface 0x15014340 f
 SDrawManualInitialize 0x15014410 f
 SDrawMessageBox 0x150144a0 f
 SDrawAutoInitialize 0x15014630 f
+SErr_Text 0x15014cd0 f
 SErr_RegisterFacility 0x15014d00 f
+SErr_Break 0x15014d50 f
+SErr_EnterMade 0x15014db0 f
+SErr_DebuggerPresent 0x15014e20 f
+SErr_ErrorsPath 0x15014fd0 f
+SErr_ErrorTxt 0x15015120 f
 SErrDisplayAppFatal 0x15015530 f
 SErrGetLastError 0x15015610 f
 SErrIsDisplayingError 0x15015620 f
@@ -159,6 +171,7 @@ Storm471 0x15015820 f
 Ordinal557 0x15015a10 f
 Ordinal554 0x15015a20 f
 Ordinal150 0x15015a30 f
+SErr_ClassName 0x15015a40 f
 SErrGetErrorStr 0x15015af0 f
 SErrRegisterHandler 0x15015c00 f
 SErrDisplayError 0x15015e40 f

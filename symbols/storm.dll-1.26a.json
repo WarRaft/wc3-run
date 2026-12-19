@@ -29,6 +29,48 @@
       "ordinal": 594
     },
     {
+      "at": "0x15002890",
+      "name": "SErr_DbgHelpLoad",
+      "about": "dbghelp loaded (0x1504ba8c), its users one more.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150028A0",
+      "name": "SErr_DbgHelpFree",
+      "about": "dbghelp's users one less, freed at none.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15002A20",
+      "name": "SErr_Dumps",
+      "about": "(ecx flags, edx writer; file, skip, context): registers, stack, modules into the file.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15002BB0",
+      "name": "SErr_StackWalk",
+      "about": "(ecx skip, edx context; out, most): the stack's return addresses by frames, 100 at most.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15002E10",
+      "name": "SErr_Minidump",
+      "about": "(ecx file, edx exception; type, info*): a minidump by a thread of its own.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15002EA0",
+      "name": "SErr_DbgHelpRelease",
+      "about": "dbghelp's users one less (freed at none); whether it can make a minidump.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15002F80",
       "name": "SBig_TopPtr",
       "about": "(ecx digits): where the highest digit is, 0 when none.",
@@ -1061,9 +1103,51 @@
       "ordinal": 341
     },
     {
+      "at": "0x15014CD0",
+      "name": "SErr_Text",
+      "about": "(esi n): Storm's text n: its resource 0x5100 + n, else its own (0x150432e8's).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15014D00",
       "name": "SErr_RegisterFacility",
       "about": "(facility): a node { u16 facility, Storm's instance, next } (HeapAlloc) put at the end of the list at 0x1504bffc.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15014D50",
+      "name": "SErr_Break",
+      "about": "int 3 under an exception handler.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15014DB0",
+      "name": "SErr_EnterMade",
+      "about": "(lock): the locks made as Storm makes them (0x150495b0), the lock entered.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15014E20",
+      "name": "SErr_DebuggerPresent",
+      "about": "IsDebuggerPresent through KERNEL32.DLL loaded.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15014FD0",
+      "name": "SErr_ErrorsPath",
+      "about": "(esi out, edi time; name, ext, size): the program's folder\\Errors\\[time ]name.ext, Errors made.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15015120",
+      "name": "SErr_ErrorTxt",
+      "about": "(ecx name, edx time; message): Errors\\<time> name.txt made: its header, the message, the handler's text; its handle.",
       "status": "known",
       "source": "ours"
     },
@@ -1226,6 +1310,13 @@
       "ordinal": 560
     },
     {
+      "at": "0x15015A40",
+      "name": "SErr_ClassName",
+      "about": "(esi out; descriptor, size): a class's name out of its type descriptor's (.?AU/.?AV), 1; else 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15015AF0",
       "name": "SErrGetErrorStr",
       "about": "(code, buffer, size): FormatMessageA from its facility's module (SErr_RegisterFacility's list at 0x1504bffc) or the system's; 1/0. Replaced in wc3-run (game/serr.rs).",
@@ -1245,8 +1336,9 @@
     {
       "at": "0x15015E40",
       "name": "SErrDisplayError",
-      "status": "known",
-      "source": "lists",
+      "about": "(code, file, line, description, recoverable, exit code): Storm's fatal error: the message, CrashSummaries.bin, Crash/Error.txt and a minidump, the handlers or a message box, break/keep running (1) or TerminateProcess (0). Replaced in wc3-run, stage one: its dumps Storm's own (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 461,
       "imported": true
     },

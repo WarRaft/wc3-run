@@ -1667,8 +1667,9 @@ about = "Sets a word of SErr's (0x1504c198)."
 at = 0x15015E40
 ordinal = 461
 name = "SErrDisplayError"
-source = "lists"
+source = "checked"
 imported = true
+about = "(code, file, line, description, recoverable, exit code): Storm's fatal error: the message, CrashSummaries.bin, Crash/Error.txt and a minidump, the handlers or a message box, break/keep running (1) or TerminateProcess (0). Replaced in wc3-run, stage one: its dumps Storm's own (game/serr.rs)."
 
 [[function]]
 at = 0x15015AF0
@@ -3330,3 +3331,81 @@ at = 0x1502F7E0
 name = "SReg_Save"
 source = "ours"
 about = "(ecx key, edx name, ebx flags; type, data, size): the path as SReg_Load's, RegCreateKeyExA (HKCU, flag 4 HKLM; KEY_WRITE), RegSetValueExA, flag 8 RegFlushKey, RegCloseKey; any failing: closed (again), SetLastError, 0; else 1."
+
+[[function]]
+at = 0x15014CD0
+name = "SErr_Text"
+source = "ours"
+about = "(esi n): Storm's text n: its resource 0x5100 + n, else its own (0x150432e8's)."
+
+[[function]]
+at = 0x15015A40
+name = "SErr_ClassName"
+source = "ours"
+about = "(esi out; descriptor, size): a class's name out of its type descriptor's (.?AU/.?AV), 1; else 0."
+
+[[function]]
+at = 0x15002890
+name = "SErr_DbgHelpLoad"
+source = "ours"
+about = "dbghelp loaded (0x1504ba8c), its users one more."
+
+[[function]]
+at = 0x15014DB0
+name = "SErr_EnterMade"
+source = "ours"
+about = "(lock): the locks made as Storm makes them (0x150495b0), the lock entered."
+
+[[function]]
+at = 0x15002BB0
+name = "SErr_StackWalk"
+source = "ours"
+about = "(ecx skip, edx context; out, most): the stack's return addresses by frames, 100 at most."
+
+[[function]]
+at = 0x15014FD0
+name = "SErr_ErrorsPath"
+source = "ours"
+about = "(esi out, edi time; name, ext, size): the program's folder\\Errors\\[time ]name.ext, Errors made."
+
+[[function]]
+at = 0x15015120
+name = "SErr_ErrorTxt"
+source = "ours"
+about = "(ecx name, edx time; message): Errors\\<time> name.txt made: its header, the message, the handler's text; its handle."
+
+[[function]]
+at = 0x15002A20
+name = "SErr_Dumps"
+source = "ours"
+about = "(ecx flags, edx writer; file, skip, context): registers, stack, modules into the file."
+
+[[function]]
+at = 0x15002EA0
+name = "SErr_DbgHelpRelease"
+source = "ours"
+about = "dbghelp's users one less (freed at none); whether it can make a minidump."
+
+[[function]]
+at = 0x15002E10
+name = "SErr_Minidump"
+source = "ours"
+about = "(ecx file, edx exception; type, info*): a minidump by a thread of its own."
+
+[[function]]
+at = 0x150028A0
+name = "SErr_DbgHelpFree"
+source = "ours"
+about = "dbghelp's users one less, freed at none."
+
+[[function]]
+at = 0x15014E20
+name = "SErr_DebuggerPresent"
+source = "ours"
+about = "IsDebuggerPresent through KERNEL32.DLL loaded."
+
+[[function]]
+at = 0x15014D50
+name = "SErr_Break"
+source = "ours"
+about = "int 3 under an exception handler."

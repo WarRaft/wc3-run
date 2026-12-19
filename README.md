@@ -651,7 +651,8 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    one at a time. Each replaces the original at its address (a jump to a
    thunk) only if the bytes there are the ones known (another build is
    left alone); `WC3RUN_SELFTEST=1` first runs it against the original
-   on the same inputs (a differential check), `WC3RUN_ORIGINAL=1` keeps the
+   on the same inputs (a differential check; `WC3RUN_SELFTEST=<names>`,
+   a comma between: those only), `WC3RUN_ORIGINAL=1` keeps the
    original, and a replay with `WC3RUN_DESYNC=1` checks the whole game.
    They're off unless `WC3RUN_REPLACE=1`: each call of one is a switch out
    of the guest and back (millions a game for the software floats), slower
@@ -1787,16 +1788,18 @@ blocked by others too); `SFileSetFilePointer` (9) and `SStrStr` (8), 6
 more; `SBigMul` (8) and `SBigCompare` (8), 5 more; `SBigAdd` (8) and
 `SFileGetFileArchive` (7), 5 more; `SRegSaveValue` (6) and
 `SRegSaveData` (6), 2 more (the rest blocked by others too); `SBigSub`
-(5), 2 more. Storm's that block most now: `SFileOpenArchive` (260,
-around the original), `SFileOpenPathAsArchive` (6),
-`SFileEnableDirectAccess` (6), `SErrDisplayError` (6), `SStrHash` (5),
+(5), 2 more; `SErrDisplayError` (6) replaced in a first stage (its
+dumps Storm's own: around the original, still blocking). Storm's that
+block most now: `SFileOpenArchive` (260, around the original),
+`SFileOpenPathAsArchive` (6), `SFileEnableDirectAccess` (6),
+`SErrDisplayError` (6, its dumps), `SStrHash` (5),
 `SFileRegisterLoadNotifyProc` (5), `SStrVPrintf` (4), `SRgnDeleteRegion`
 (4).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 60 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 61 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1807,8 +1810,8 @@ twins' groups of 124 functions. Replaced: 60 (`SStrHashHT`, `SStrCmp`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
-`Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 59 self-tests, 2,193,452 inputs (the comparisons' and copy's
+`Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
+`SErrDisplayError` around the original), all on by default; 60 self-tests, 2,196,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2062,6 +2065,24 @@ SBigAdd's (`b` above `a` too, all of a number's digits 0 or 0xffffffff
 at times; the borrow shifted logically, `b`'s higher digits not seen,
 `d`'s count not set: caught, in a copy only SBigSub's wrapper calls, as
 SBigPowMod's division would hang on them first); none in the replay.
+`SErrDisplayError` (#461, `game/serr.rs`), stage one: none while Storm
+is ending or showing one; the logs flushed, the program's name, the
+error's text, a class's name for lines -2 and -3, the line to the
+debugger, the message (Storm's texts by the line, the code, a debugger
+there and recoverable); unless 0x15057710 the dumps, still Storm's own
+(CrashSummaries.bin's 0x30 bytes, Crash/Error.txt and its dumps, a
+minidump; named SErr_* in the symbols); the handlers, else the message
+box; break, keep running, or TerminateProcess. Its self-test: the
+system's calls (by their import slots) and Storm's dumps, window and
+debugger stand-ins noting them, 3000 cases (codes, files, lines -6 to
+2 and more, descriptions, recoverable; ending, showing, no dumps, an
+exception record or none, handlers answering; the files made or not,
+the box's answers, NT or not, exited or not): what's returned, the
+calls with their strings, the globals (the keep button wrong, always
+terminated, a handler's answer always OK, no class name at -3, the
+exception's address not in the summary, the window's visibility not
+asked, -4's text: caught). The stack walks start from our frames, not
+its. None in the replay. `WC3RUN_SELFTEST=<names>` checks those only.
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's

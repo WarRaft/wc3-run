@@ -5,7 +5,7 @@
 //! alone). `WC3RUN_REPLACE=1` puts them in (off by default: slower than the
 //! original's code); `WC3RUN_ORIGINAL=1` keeps them out all the same. `WC3RUN_SELFTEST=1` runs
 //! each one's differential check first: the original and ours on the same
-//! inputs, compared. A replay with `WC3RUN_DESYNC=1` checks them in a
+//! inputs, compared (`WC3RUN_SELFTEST=<names>`: those only). A replay with `WC3RUN_DESYNC=1` checks them in a
 //! whole game.
 
 pub mod features;
@@ -108,7 +108,7 @@ pub struct Replacement {
 /// original's needs DirectShow, so no movie's played.
 /// `SFileOpenArchive`, `SFileCloseArchive`: the original's, with a map's
 /// `assets.bni` beside it (`assets`).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "SFileFileExistsEx", "Storm406", "SFileGetFileSize", "SRegLoadValue", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SLog543", "SRegLoadString", "SErrIsDisplayingError", "SFileOpenFileEx", "SStrHash64", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SLog587", "SFileSetFilePointer", "SStrStr", "SBigMul", "SBigCompare", "SBigAdd", "SFileGetFileArchive", "SRegSaveValue", "SRegSaveData", "SBigSub", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "SFileFileExistsEx", "Storm406", "SFileGetFileSize", "SRegLoadValue", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SLog543", "SRegLoadString", "SErrIsDisplayingError", "SFileOpenFileEx", "SStrHash64", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SLog587", "SFileSetFilePointer", "SStrStr", "SBigMul", "SBigCompare", "SBigAdd", "SFileGetFileArchive", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated: the string natives make a string in the JASS machine's
@@ -116,7 +116,7 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 /// (ours run and undone, then the original: the undoing knows writes,
 /// not a heap's state or the x87's). Their checks and the
 /// replays check them.
-const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "Storm406", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SFileOpenFileEx", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SFileSetFilePointer", "SBigMul", "SBigAdd", "SRegSaveValue", "SRegSaveData", "SBigSub", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
+const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "Storm406", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SFileOpenFileEx", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SFileSetFilePointer", "SBigMul", "SBigAdd", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
 
 fn all() -> Vec<Replacement> {
     let mut v = vec![
@@ -178,6 +178,7 @@ fn all() -> Vec<Replacement> {
         sreg::SAVE_VALUE,
         sreg::SAVE_DATA,
         sbig::SUB,
+        serr::DISPLAY,
         sfile::OPEN_FILE,
         sfile::READ_FILE_R,
         sfile::FILE_EXISTS_EX,
@@ -304,9 +305,10 @@ pub fn set_site(at: u32) {
     SITE.set(at);
 }
 
-/// Replacements around the original (it does the work, ours adds to it):
-/// not counted as ours where the inventory asks what a tree needs.
-pub const AROUND_ORIGINAL: &[&str] = &["SFileOpenArchive"];
+/// Replacements around the original (it does the work, ours adds to it;
+/// SErrDisplayError: Storm's dumps as they are, stage one): not counted
+/// as ours where the inventory asks what a tree needs.
+pub const AROUND_ORIGINAL: &[&str] = &["SFileOpenArchive", "SErrDisplayError"];
 
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {
@@ -499,8 +501,14 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     if selftest {
         let list: Vec<_> = SWITCHES.lock().unwrap().iter().map(|(n, _, _, c)| (*n, *c)).collect();
         let mut done: Vec<&str> = Vec::new();
+        // WC3RUN_SELFTEST=<names> (a comma between): only those checked.
+        let only = std::env::var("WC3RUN_SELFTEST").unwrap_or_default();
+        let only: Vec<&str> = if only == "1" { Vec::new() } else { only.split(',').map(str::trim).filter(|n| !n.is_empty()).collect() };
         for (name, check) in list {
             let Some(check) = check else { continue };
+            if !only.is_empty() && !only.contains(&name) {
+                continue;
+            }
             // A family's sites (`stpl`): one name, checked once.
             if done.contains(&name) {
                 continue;
