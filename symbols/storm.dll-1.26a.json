@@ -1452,7 +1452,7 @@
     {
       "at": "0x15017650",
       "name": "SFile_InitCryptTable",
-      "about": "The crypt table (0x500 words) made, at 0x1504c2e4.",
+      "about": "(eax seed): the crypt table (0x500 words, SMemAlloc's the first time) made, at 0x1504c2e4. In Rust in wc3-run (game/sfile.rs init_crypt).",
       "status": "known",
       "source": "ours"
     },
@@ -1509,8 +1509,9 @@
     {
       "at": "0x15017C50",
       "name": "SFileEnableDirectAccess",
-      "status": "known",
-      "source": "lists",
+      "about": "(flags): Storm's direct access (0x1504c2f0), 1. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 263,
       "imported": true
     },
@@ -1769,8 +1770,9 @@
     {
       "at": "0x150199E0",
       "name": "SFileOpenPathAsArchive",
-      "status": "known",
-      "source": "devilution",
+      "about": "(archive, path, priority, flags, archive*): an archive of a folder in another (the path its prefix at +0x154, the other at +0x150), put in the list by priority; 1. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 300,
       "imported": true
     },

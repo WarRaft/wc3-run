@@ -1418,8 +1418,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10138 | 9892 | 246 |
-| `open` | 44460 | 43266 | 1194 |
+| `runtime-tree` | 10141 | 9893 | 248 |
+| `open` | 44457 | 43265 | 1192 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1789,21 +1789,22 @@ more; `SBigMul` (8) and `SBigCompare` (8), 5 more; `SBigAdd` (8) and
 `SFileGetFileArchive` (7), 5 more; `SRegSaveValue` (6) and
 `SRegSaveData` (6), 2 more (the rest blocked by others too); `SBigSub`
 (5), 2 more; `SErrDisplayError` (6) replaced in a first stage (its
-dumps Storm's own: around the original, still blocking). Storm's that
-block most now: `SFileOpenArchive` (260, around the original),
-`SFileOpenPathAsArchive` (6), `SFileEnableDirectAccess` (6),
-`SErrDisplayError` (6, its dumps), `SStrHash` (5),
-`SFileRegisterLoadNotifyProc` (5), `SStrVPrintf` (4), `SRgnDeleteRegion`
-(4).
+dumps Storm's own: around the original, still blocking);
+`SFileOpenPathAsArchive` (6) and `SFileEnableDirectAccess` (6), 3 more
+(the rest blocked by others too). Storm's that block most now:
+`SFileOpenArchive` (260, around the original), `SErrDisplayError` (6,
+its dumps), `SStrHash` (5), `SFileRegisterLoadNotifyProc` (5),
+`SStrVPrintf` (4), `SRgnDeleteRegion` (4), `SLogGetDirectory` (4),
+`SFileAuthenticateArchive` (4).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 61 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 63 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
-`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`,
+`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1811,7 +1812,7 @@ twins' groups of 124 functions. Replaced: 61 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 60 self-tests, 2,196,452 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 62 self-tests, 2,197,852 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2083,6 +2084,19 @@ terminated, a handler's answer always OK, no class name at -3, the
 exception's address not in the summary, the window's visibility not
 asked, -4's text: caught). The stack walks start from our frames, not
 its. None in the replay. `WC3RUN_SELFTEST=<names>` checks those only.
+`SFileOpenPathAsArchive` (#300, `game/sfile.rs`): no place or an empty
+path, error 0x57 and 0; under Storm's lock, the crypt table made first
+(SFile_InitCryptTable in Rust too: 0x500 words of seed * 125 + 3 mod
+0x2aaaab); no archive, 0x57 and 0; else a record of 0x25c bytes with
+the other's name and file, the other at +0x150 (one more reference),
+the priority, the path at +0x154 (a prefix), one reference, put in the
+list before the first of a priority not above its; 1. 400 cases on an
+archive opened by Storm's (paths, priorities, none, no place, the crypt
+table not made yet), then a file read through the new one and both
+closed by Storm's (an equal priority after, the reference not added,
+the file not copied, the seed wrong, an empty path taken: caught); 4
+calls in the replay. `SFileEnableDirectAccess` (#263): the flags at
+0x1504c2f0, 1; 1000 values (1 call).
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's

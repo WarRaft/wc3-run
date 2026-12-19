@@ -442,6 +442,256 @@ pub const FILE_ARCHIVE: super::Replacement = super::Replacement {
     check: Some(check_file_archive),
 };
 
+/// `SFileEnableDirectAccess(flags)` (#263, 0x15017c50): Storm's direct
+/// access (files on disk before the archives' and how), 1.
+fn enable_direct(c: &mut Call) -> u64 {
+    wr(DIRECT, c.arg(0));
+    1
+}
+
+/// SFileEnableDirectAccess's: 1000 values (put back after).
+fn check_enable_direct(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(ENABLE_DIRECT.name).ok_or("no original")?;
+    let kept = rd(DIRECT);
+    let t = cpu.thunk(4, Arc::new(enable_direct)).map_err(|e| e.to_string())?;
+    let mut fl = super::softfloat::Floats(0x5EED_0263_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for _ in 0..n {
+        let v = if fl.bits() % 2 == 0 { fl.bits() % 4 } else { fl.bits() };
+        wr(DIRECT, 0xDEAD);
+        let theirs = (cpu.call(original, &[v]), rd(DIRECT));
+        wr(DIRECT, 0xDEAD);
+        let ours = (cpu.call(t, &[v]), rd(DIRECT));
+        if theirs != ours {
+            r = Err(format!("SFileEnableDirectAccess({v:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    wr(DIRECT, kept);
+    r
+}
+
+pub const ENABLE_DIRECT: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileEnableDirectAccess",
+    at: 0x1501_7C50,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0xA3, 0xF0, 0xC2, 0x04, 0x15],
+    pop: 4,
+    handler: enable_direct,
+    check: Some(check_enable_direct),
+};
+
+/// Storm's crypt table made from `seed` (0x15017650, the seed in EAX;
+/// its memory SMemAlloc's the first time): 0x100 rows of 5, each word
+/// two steps of seed * 125 + 3 mod 0x2aaaab (the first's low half high).
+fn init_crypt(cpu: &mut dyn Cpu, mut seed: u32) {
+    if rd(CRYPT) == 0 {
+        let t = cpu.call(ALLOC, &[0x1400, SFILE_CPP, 0x340, 0]);
+        wr(CRYPT, t);
+    }
+    let t = rd(CRYPT);
+    for i in 0..0x100 {
+        for j in 0..5 {
+            let a = (seed * 0x7D + 3) % 0x2A_AAAB;
+            seed = (a * 0x7D + 3) % 0x2A_AAAB;
+            wr(t + 4 * (i + 0x100 * j), a << 16 | seed & 0xFFFF);
+        }
+    }
+}
+
+/// `SFileOpenPathAsArchive(archive, path, priority, flags, archive*)`
+/// (#300, 0x150199e0): an archive of a folder in another (its names under
+/// the path, a prefix): no place for it or an empty path, Storm's error
+/// 0x57 and 0; under Storm's lock (the crypt table made first): no
+/// archive, 0x57 and 0; else its record (0x25c bytes, Storm's) with the
+/// other's name and file, the other at +0x150 (one more reference), the
+/// priority, the path at +0x154, one reference; put in the archives'
+/// list before the first of a priority not above its (else last); 1. A
+/// null path (Storm reads it): None.
+fn open_path(cpu: &mut dyn Cpu, archive: u32, path: u32, priority: u32, out: u32) -> Option<u32> {
+    if path == 0 {
+        return None;
+    }
+    if out != 0 {
+        wr(out, 0);
+    }
+    if out == 0 || unsafe { mem::slice(path, 1) }[0] == 0 {
+        set_error(cpu, 0x57);
+        return Some(0);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    if rd(CRYPT) == 0 {
+        init_crypt(cpu, 0x10_0001);
+    }
+    if archive == 0 {
+        set_error(cpu, 0x57);
+        import(cpu, LEAVE, &[LOCK]);
+        return Some(0);
+    }
+    let rec = alloc(cpu, 0x25C, ARCHIVE_REC, u32::MAX - 1, 8);
+    if rec != 0 {
+        wr(rec, 0);
+        wr(rec + 4, 0);
+    }
+    cpu.call(STR_COPY, &[rec + 8, archive + 8, 0x104]);
+    wr(rec + 0x10C, rd(archive + 0x10C));
+    wr(rec + 0x150, archive);
+    wr(rec + 0x118, priority);
+    wr(rec + 0x258, 0);
+    cpu.call(STR_COPY, &[rec + 0x154, path, 0x7FFF_FFFF]);
+    wr(rec + 0x148, 1);
+    wr(archive + 0x148, rd(archive + 0x148).wrapping_add(1));
+    let mut before = rd(FIRST);
+    while (before as i32) > 0 && (rd(before + 0x118) as i32) > (priority as i32) {
+        before = rd(before + 4);
+    }
+    let at = if (before as i32) > 0 { before } else { ARCHIVES };
+    unlink(rec);
+    let prev = rd(at);
+    wr(rec, prev);
+    wr(rec + 4, rd(prev + 4));
+    wr(prev + 4, rec);
+    wr(at, rec);
+    wr(out, rec);
+    import(cpu, LEAVE, &[LOCK]);
+    Some(1)
+}
+
+fn open_path_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4)];
+    match open_path(c.cpu, a[0], a[1], a[2], a[4]) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(OPEN_PATH.name).expect("the original's way");
+            c.cpu.call(original, &a) as u64
+        }
+    }
+}
+
+/// SFileOpenPathAsArchive's: Storm's and ours on archives opened by
+/// Storm's (and none), paths (some, nested, empty), priorities (above,
+/// between, below, equal to the archives'; negative), the place given or
+/// not, the crypt table made or not (ours then compared with Storm's):
+/// what's returned, Storm's error, the record's fields and texts, its
+/// place in the list, the other's references; then a file read through
+/// the new archive by Storm's SFileOpenFileEx (its prefix) and both
+/// closed by Storm's.
+fn check_open_path(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use storm_rs::*;
+    let original = super::original_of(OPEN_PATH.name).ok_or("no original")?;
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
+    let export = |n: u32| crate::loader::export(storm, &format!("#{n}")).ok_or(format!("Storm has no #{n}"));
+    let open_archive = export(266)?;
+    let dir = std::env::temp_dir().join(format!("wc3run-path-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("p.mpq");
+    let mut b = archive::MpqArchiveBuilder::new(&path).options(archive::create::MpqCreateOptions::v1());
+    for (name, data) in [("Units\\a.txt", &b"under units"[..]), ("Units\\Sub\\b.txt", b"deeper"), ("top.txt", b"at the top")] {
+        b = b.add_file_localized(name, data.to_vec(), MPQ_FILE_EXISTS, 0);
+    }
+    b.build().map_err(|e| e.to_string())?;
+    let (name, slot) = (crate::win::new_cstr(&crate::win::fs::guest(&path)), crate::win::heap::alloc(0x400));
+    let ok = cpu.call(open_archive, &[name, 3, 0, slot]);
+    let parent = rd(slot);
+    crate::win::heap::free(name);
+    if ok == 0 {
+        return Err(format!("Storm can't open {}", path.display()));
+    }
+    let paths: Vec<&[u8]> = vec![b"Units", b"Units\\Sub", b"Units\\", b"", b"missing"];
+    let files: Vec<&[u8]> = vec![b"a.txt", b"b.txt", b"Sub\\b.txt", b"top.txt"];
+    let kept_crypt = rd(CRYPT);
+    let crypt_kept = unsafe { mem::slice(kept_crypt, 0x1400) }.to_vec();
+    let mut fl = super::softfloat::Floats(0x5EED_0300_0000_0001);
+    let n = 400;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let p = paths[fl.bits() as usize % paths.len()];
+        let f = files[fl.bits() as usize % files.len()];
+        let priority = [0u32, 1, 2, 3, 4, 0x100, u32::MAX, fl.bits()][fl.bits() as usize % 8];
+        let given = fl.bits() % 8 != 0;
+        let none = fl.bits() % 10 == 0;
+        let no_crypt = fl.bits() % 6 == 0;
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> (Vec<u32>, Vec<u8>) {
+            let (pp, fp, out, read) = (slot + 0x10, slot + 0x100, slot + 4, slot + 8);
+            unsafe {
+                mem::write(pp, p);
+                mem::write(pp + p.len() as u32, &[0]);
+                mem::write(fp, f);
+                mem::write(fp + f.len() as u32, &[0]);
+            }
+            if no_crypt {
+                wr(CRYPT, 0);
+            }
+            wr(ERROR, 0xDEAD);
+            wr(out, 0xBBBB);
+            let (a, o) = (if none { 0 } else { parent }, if given { out } else { 0 });
+            let refs = rd(parent + 0x148);
+            let r = if ours { open_path(cpu, a, pp, priority, o).unwrap_or(0xF00D) } else { cpu.call(original, &[a, pp, priority, 0, o]) };
+            let mut v = vec![r, rd(ERROR), rd(out), rd(parent + 0x148).wrapping_sub(refs)];
+            let mut bytes = Vec::new();
+            if no_crypt {
+                let made = rd(CRYPT);
+                bytes.extend_from_slice(unsafe { mem::slice(made, 0x1400) });
+                v.push((made != 0) as u32);
+                cpu.call(FREE, &[made, SFILE_CPP, 0, 0]);
+                wr(CRYPT, kept_crypt);
+            }
+            let rec = rd(out);
+            if r == 1 && given && rec != 0 && rec != 0xBBBB {
+                for off in [0x10C, 0x110, 0x114, 0x118, 0x148, 0x258] {
+                    v.push(rd(rec + off));
+                }
+                v.push((rd(rec + 0x150) == parent) as u32);
+                bytes.extend_from_slice(crate::win::msvcr80::bytes(rec + 8));
+                bytes.push(0);
+                bytes.extend_from_slice(crate::win::msvcr80::bytes(rec + 0x154));
+                // Its place: how many before it.
+                let (mut k, mut x) = (0, rd(FIRST));
+                while (x as i32) > 0 && x != rec {
+                    k += 1;
+                    x = rd(x + 4);
+                }
+                v.push(k);
+                let h = slot + 0x300;
+                let opened = cpu.call(OPEN_FILE_EX, &[rec, fp, 0, h]);
+                v.push(opened);
+                if opened != 0 {
+                    let buf = slot + 0x200;
+                    let got = cpu.call(READ_FILE_EX, &[rd(h), buf, 0x40, read, 0, 0, 0]);
+                    v.extend([got, rd(read)]);
+                    bytes.extend_from_slice(unsafe { mem::slice(buf, rd(read).min(0x40)) });
+                    cpu.call(CLOSE_FILE, &[rd(h)]);
+                }
+                cpu.call(CLOSE_ARCHIVE_AT, &[rec]);
+                v.push(rd(parent + 0x148).wrapping_sub(refs));
+            }
+            (v, bytes)
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            r = Err(format!("SFileOpenPathAsArchive case {t} ({:?}, {priority:#x}, given {given}, none {none}, no crypt {no_crypt}): Storm's {:x?}, ours {:x?}", String::from_utf8_lossy(p), theirs.0, ours.0));
+            break;
+        }
+    }
+    unsafe { mem::write(kept_crypt, &crypt_kept) };
+    cpu.call(CLOSE_ARCHIVE_AT, &[parent]);
+    crate::win::heap::free(slot);
+    let _ = std::fs::remove_dir_all(&dir);
+    r
+}
+
+pub const OPEN_PATH: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileOpenPathAsArchive",
+    at: 0x1501_99E0,
+    starts: &[0x8B, 0x4C, 0x24, 0x14, 0x83, 0xC8, 0xFF, 0x85, 0xC9],
+    pop: 20,
+    handler: open_path_r,
+    check: Some(check_open_path),
+};
+
 pub const CLOSE_FILE_R: super::Replacement = super::Replacement {
     eax: false,
     name: "SFileCloseFile",

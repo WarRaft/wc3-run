@@ -386,7 +386,7 @@ static main() {
   set_name(0x150175e0, "SFile_HashString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150175e0, "(eax name; kind): the MPQ hash, each character by the C library's toupper (signed), no '/' made '\\'.", 1);
   set_name(0x15017650, "SFile_InitCryptTable", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15017650, "The crypt table (0x500 words) made, at 0x1504c2e4.", 1);
+  set_func_cmt(0x15017650, "(eax seed): the crypt table (0x500 words, SMemAlloc's the first time) made, at 0x1504c2e4. In Rust in wc3-run (game/sfile.rs init_crypt).", 1);
   set_name(0x15017770, "SFile_ReadAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017770, "(esi read*, ebx handle, edi pos (-1: where it is); +0x144 out, buffer, size, name): SetFilePointer, ReadFile, out = pos + read; a short read error 0x26; a failed one by the mode at 0x15049600 (a callback's retries, a fatal error).", 1);
   set_name(0x15017810, "SFile_ReadDisk", SN_NOWARN | SN_FORCE);
@@ -402,7 +402,7 @@ static main() {
   set_name(0x15017c20, "SFileDdaInitialize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017c20, "#260 (lists)", 1);
   set_name(0x15017c50, "SFileEnableDirectAccess", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15017c50, "#263 (lists)", 1);
+  set_func_cmt(0x15017c50, "(flags): Storm's direct access (0x1504c2f0), 1. Replaced in wc3-run (game/sfile.rs). #263 (checked) [replaced in wc3-run]", 1);
   set_name(0x15017c70, "SFileEnableSeekOptimization", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017c70, "#286 (devilution)", 1);
   set_name(0x15017c80, "SFileSetAsyncBudget", SN_NOWARN | SN_FORCE);
@@ -468,7 +468,7 @@ static main() {
   set_name(0x15019900, "SFile_DestroyFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019900, "A file's own: its disk handle closed, the archive's cached sector forgotten (+0x11c), buffers freed, its archive released, unlinked.", 1);
   set_name(0x150199e0, "SFileOpenPathAsArchive", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150199e0, "#300 (devilution)", 1);
+  set_func_cmt(0x150199e0, "(archive, path, priority, flags, archive*): an archive of a folder in another (the path its prefix at +0x154, the other at +0x150), put in the list by priority; 1. Replaced in wc3-run (game/sfile.rs). #300 (checked) [replaced in wc3-run]", 1);
   set_name(0x15019b60, "SFileOpenFileEx", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15019b60, "Replaced in wc3-run (flags & 4, an open file by its handle, the original's): (archive, name, flags, file*) found as SFileLoadFileEx finds, its record made; 1 an archive's, 2 on disk; SFile.cpp. #268 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501a0a0, "SFileCloseFile", SN_NOWARN | SN_FORCE);

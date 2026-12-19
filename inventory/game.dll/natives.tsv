@@ -1060,8 +1060,8 @@
 6f3cb6c0	open	-	-	31	native,replaced	ItemPoolAddItemType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb6e0	open	-	-	26	native,replaced	ItemPoolRemoveItemType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb700	open	-	-	63	native,replaced	PlaceRandomItem	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt
-6f3cb740	open	-	-	43	native,replaced	StartMeleeAI	SFileEnableDirectAccess,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
-6f3cb770	open	-	-	40	native,replaced	StartCampaignAI	SFileEnableDirectAccess,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
+6f3cb740	open	-	-	43	native,replaced	StartMeleeAI	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection
+6f3cb770	open	-	-	40	native,replaced	StartCampaignAI	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection
 6f3cb7a0	open	-	-	32	native,replaced	CommandAI	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb7c0	open	-	-	27	native,replaced	PauseCompAI	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cb7e0	open	-	-	23	native,replaced	GetAIDifficulty	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue

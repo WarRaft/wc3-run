@@ -367,7 +367,7 @@
 15017bf0	10	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		FUN_15017bf0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect		EXIT	mov eax,#;jmp #		
 15017c00	22	leaf	0	0	0	0	0	0	0	2	0	~SFile.cpp		SFileRegisterLoadNotifyProc						
 15017c20	33	open	-	-	0	1	0	0	0	1	0	~SFile.cpp		SFileDdaInitialize	KERNEL32!SetLastError					
-15017c50	17	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileEnableDirectAccess		15017c50x2				
+15017c50	17	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp	replaced	SFileEnableDirectAccess		15017c50x2			self 1000,loading	
 15017c70	12	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileEnableSeekOptimization		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
 15017c80	12	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileSetAsyncBudget		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
 15017cb0	27	leaf	0	0	0	0	0	0	0	2	0	~SFile.cpp		SFileSetIoErrorMode						
@@ -404,7 +404,7 @@
 15019850	50	pure-leaf	0	0	4	0	0	0	0	0	0	~SFile.cpp		FUN_15019850						
 15019890	111	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		TSList_NewFile	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15019900	217	open	-	-	4	2	1	0	0	0	0	SFile.cpp		SFile_DestroyFile	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-150199e0	381	open	-	-	0	4	2	0	4	2	0	~SFile.cpp		SFileOpenPathAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess					
+150199e0	381	open	-	-	0	4	2	0	4	2	0	~SFile.cpp	replaced	SFileOpenPathAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self 400,loading	
 15019b60	798	open	-	-	7	10	4	1	7	0	0	SFile.cpp	replaced	SFileOpenFileEx	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer				self 3713,loading	
 15019e80	103	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		FUN_15019e80	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	15011ca0x7				
 15019ef0	81	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		FUN_15019ef0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					

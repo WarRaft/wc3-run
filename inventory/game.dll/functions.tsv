@@ -1,14 +1,14 @@
 # at	size	kind	reach	reach_bytes	callers	callees	imports	indirect	globals_read	globals_written	x87	file	status	name	blocks	twins	contract	shape	check	similar
 6f001000	24	runtime-tree	0	0	17	0	1	0	0	0	0		replaced	Call_Chain		6f001000x2			self 1021845,family 33907	
 6f001020	144	open	-	-	2	1	2	0	7	2	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
-6f0010b0	30	open	-	-	2	1	1	0	1	1	0		replaced	Call_Chain	SFileEnableDirectAccess				self 1021845,family 33907	
+6f0010b0	30	runtime-tree	1	7	2	1	1	0	1	1	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0010d0	6	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_Global				mov eax,[#];ret	self 38,family 37,shadow	
-6f0010e0	335	open	-	-	1	6	6	0	13	0	0		replaced	Call_Chain	SFileOpenArchive,SFileSetBasePath,SFileEnableDirectAccess,MSVCR80!atol				self 1021845,family 33907	
+6f0010e0	335	open	-	-	1	6	6	0	13	0	0		replaced	Call_Chain	SFileOpenArchive,SFileSetBasePath,MSVCR80!atol,SCmdGetString				self 1021845,family 33907	
 6f001240	89	runtime-tree	0	0	2	0	1	0	4	4	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0012a0	120	open	-	-	0	0	1	0	5	1	0		replaced	Call_Chain	Ordinal151				self 1021845,family 33907	
 6f001320	160	runtime-tree	0	0	2	0	3	0	11	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0013c0	176	runtime-tree	1	89	1	1	1	0	11	5	0		replaced	Call_Chain					self 1021845,family 33907	
-6f001480	248	open	-	-	1	3	2	0	11	0	0		replaced	Call_Chain	SFileOpenPathAsArchive,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
+6f001480	248	open	-	-	1	3	2	0	11	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f001590	6	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
 6f0015a0	6	leaf	0	0	3	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
 6f0015b0	6	pure-leaf	0	0	55	0	0	0	0	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
@@ -790,7 +790,7 @@
 6f01f380	189	open	-	-	2	6	0	0	1	0	15		replaced	Call_Chain	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f01f440	11	open	-	-	9	1	0	0	0	0	0			FUN_6f01f440	indirect,MSVCR80!_CItan,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT,READ	mov eax,edx;mov edx,ecx;mov ecx,eax;jmp #		
 6f01f500	5	open	-	-	1	1	0	0	0	0	0			thunk_FUN_6f01d8c0	indirect		EXIT,REGISTER			
-6f01f510	127	open	-	-	2	7	0	0	1	0	0		replaced	Data_PickFolder	SFileOpenPathAsArchive,SFileOpenArchive,indirect,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
+6f01f510	127	open	-	-	2	7	0	0	1	0	0		replaced	Data_PickFolder	SFileOpenArchive,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f01f590	6	leaf	0	0	18	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
 6f01f5a0	127	open	-	-	87	1	1	0	3	2	0		replaced	Call_Chain	MSVCR80!_CItan,MSVCR80!strtol,indirect,KERNEL32!WaitForSingleObject				self 1021845,family 33907	
 6f01f620	118	open	-	-	10	2	1	0	3	2	0		replaced	Call_Chain	MSVCR80!_CItan,MSVCR80!strtol,indirect,KERNEL32!WaitForSingleObject				self 1021845,family 33907	
@@ -33688,7 +33688,7 @@
 6f3af6f0	191	runtime-tree	2	155	0	1	1	0	0	0	0		replaced	Call_Chain		6f3af6f0x2			self 1021845,family 33907	
 6f3af7e0	184	open	-	-	5	2	2	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f3af7e0x6			self 1021845,family 33907	
 6f3af8d0	1459	open	-	-	2	56	1	2	3	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,SFileOpenArchive,KERNEL32!GetDiskFreeSpaceA				self 1021845,family 33907	
-6f3afe90	1286	open	-	-	0	70	1	2	3	2	14		replaced	Call_Chain	indirect,MSVCR80!atol,SFileOpenArchive,SFileOpenPathAsArchive				self 1021845,family 33907	
+6f3afe90	1286	open	-	-	0	70	1	2	3	2	14		replaced	Call_Chain	indirect,MSVCR80!atol,SFileOpenArchive,KERNEL32!GetTickCount				self 1021845,family 33907	
 6f3b03d0	194	open	-	-	1	4	1	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f3b03d0x3			self 1021845,family 33907	
 6f3b04a0	135	open	-	-	1	6	1	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f3b0530	135	open	-	-	1	6	1	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
@@ -33698,7 +33698,7 @@
 6f3b0720	8	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f34fd90x7		mov ecx,[ecx+#];jmp #	self 1021845,family 33907	
 6f3b0730	8	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f34fd90x7		mov ecx,[ecx+#];jmp #	self 1021845,family 33907	
 6f3b0740	8	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter	6f34fd90x7		mov ecx,[ecx+#];jmp #	self 1021845,family 33907	
-6f3b0750	1041	open	-	-	1	57	1	0	2	1	16		replaced	Call_Chain	MSVCR80!atol,indirect,SFileOpenArchive,SFileOpenPathAsArchive				self 1021845,family 33907	
+6f3b0750	1041	open	-	-	1	57	1	0	2	1	16		replaced	Call_Chain	MSVCR80!atol,indirect,SFileOpenArchive,KERNEL32!GetTickCount				self 1021845,family 33907	
 6f3b0b70	503	open	-	-	0	22	0	2	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f3b0e20	102	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f3b0e90	364	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
@@ -33860,7 +33860,7 @@
 6f3b3690	21	open	-	-	0	1	0	0	0	0	0		native,replaced	ChooseRandomItem	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
 6f3b36b0	20	open	-	-	0	1	0	0	0	0	0		native,replaced	ChooseRandomItemEx	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
 6f3b36d0	34	open	-	-	0	3	0	0	1	0	0		native,replaced	SetRandomSeed	KERNEL32!GetLastError,KERNEL32!TlsGetValue		EXIT		self 25633,family 1154	
-6f3b3700	142	open	-	-	2	6	0	0	1	0	0		replaced	Call_Chain	SFileEnableDirectAccess,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection				self 1021845,family 33907	
+6f3b3700	142	open	-	-	2	6	0	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f3b3790	50	open	-	-	0	3	0	0	0	0	0		native,replaced	SetDayNightModels	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
 6f3b37d0	60	open	-	-	0	3	0	0	0	0	0		native,replaced	SetSkyModel	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
 6f3b3810	37	open	-	-	0	2	0	0	0	0	2		native,replaced	ShowInterface	indirect,MSVCR80!atol,KERNEL32!GetTickCount,KERNEL32!GetLastError				self 25633,family 1154	
@@ -35047,8 +35047,8 @@
 6f3cb6c0	31	open	-	-	0	2	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	ItemPoolAddItemType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f3c4870x5			self 25633,family 1154	
 6f3cb6e0	26	open	-	-	0	2	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	ItemPoolRemoveItemType	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f3c12f0x19			self 25633,family 1154	
 6f3cb700	63	open	-	-	0	4	0	0	1	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	PlaceRandomItem	indirect,MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt				self 25633,family 1154	
-6f3cb740	43	open	-	-	0	3	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	StartMeleeAI	SFileEnableDirectAccess,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection				self 25633,family 1154	
-6f3cb770	40	open	-	-	0	3	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	StartCampaignAI	SFileEnableDirectAccess,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection				self 25633,family 1154	
+6f3cb740	43	open	-	-	0	3	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	StartMeleeAI	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 25633,family 1154	
+6f3cb770	40	open	-	-	0	3	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	StartCampaignAI	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 25633,family 1154	
 6f3cb7a0	32	open	-	-	0	2	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	CommandAI	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
 6f3cb7c0	27	open	-	-	0	2	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	PauseCompAI	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
 6f3cb7e0	23	open	-	-	0	1	0	0	0	0	0	~War3/Source/Game/JassWar3.cpp	native,replaced	GetAIDifficulty	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 25633,family 1154	
@@ -48934,7 +48934,7 @@
 6f5c3600	198	open	-	-	4	4	1	1	3	2	0	War3/Source/Glue/NetGlue.cpp	replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f5c36d0	195	open	-	-	2	4	1	1	3	2	0	War3/Source/Glue/NetGlue.cpp	replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!WaitForSingleObject				self 1021845,family 33907	
 6f5c37a0	2179	open	-	-	1	32	1	0	4	1	4		replaced	Call_Chain	SFileOpenArchive,indirect,MSVCR80!atol,MSVCR80!rand				self 1021845,family 33907	
-6f5c4030	233	open	-	-	0	14	0	0	1	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,SFileOpenArchive,SFileOpenPathAsArchive				self 1021845,family 33907	
+6f5c4030	233	open	-	-	0	14	0	0	1	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,SFileOpenArchive,KERNEL32!GetTickCount				self 1021845,family 33907	
 6f5c4120	165	open	-	-	0	8	0	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,SFileOpenArchive,MSVCR80!atol				self 1021845,family 33907	
 6f5c41d0	70	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!WaitForSingleObject				self 1021845,family 33907	
 6f5c4220	70	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!WaitForSingleObject				self 1021845,family 33907	
@@ -55969,7 +55969,7 @@
 6f6eb558	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SMemFree			READ			
 6f6eb55e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_293						
 6f6eb564	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_252						
-6f6eb56a	6	open	-	-	0	0	1	0	0	0	0			Ordinal_263	SFileEnableDirectAccess					
+6f6eb56a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_263						
 6f6eb570	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_253						
 6f6eb576	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_267						
 6f6eb57c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_266	SFileOpenArchive					
@@ -55978,7 +55978,7 @@
 6f6eb58e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_151	Ordinal151					
 6f6eb594	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_264						
 6f6eb59a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_268						
-6f6eb5a0	6	open	-	-	0	0	1	0	0	0	0			Ordinal_300	SFileOpenPathAsArchive					
+6f6eb5a0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_300						
 6f6eb5a6	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_578			READ			
 6f6eb5ac	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_465			READ			
 6f6eb5b2	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SMemAlloc						

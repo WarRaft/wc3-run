@@ -797,8 +797,9 @@ source = "lists"
 at = 0x15017C50
 ordinal = 263
 name = "SFileEnableDirectAccess"
-source = "lists"
+source = "checked"
 imported = true
+about = "(flags): Storm's direct access (0x1504c2f0), 1. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15018A80
@@ -1055,8 +1056,9 @@ source = "devilution"
 at = 0x150199E0
 ordinal = 300
 name = "SFileOpenPathAsArchive"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(archive, path, priority, flags, archive*): an archive of a folder in another (the path its prefix at +0x154, the other at +0x150), put in the list by priority; 1. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x150358B0
@@ -2982,7 +2984,7 @@ about = "(eax name; kind): the MPQ hash, each character by the C library's toupp
 at = 0x15017650
 name = "SFile_InitCryptTable"
 source = "ours"
-about = "The crypt table (0x500 words) made, at 0x1504c2e4."
+about = "(eax seed): the crypt table (0x500 words, SMemAlloc's the first time) made, at 0x1504c2e4. In Rust in wc3-run (game/sfile.rs init_crypt)."
 
 [[function]]
 at = 0x15017770
