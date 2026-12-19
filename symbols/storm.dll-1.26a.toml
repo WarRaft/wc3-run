@@ -2545,8 +2545,9 @@ source = "devilution"
 at = 0x15003440
 ordinal = 603
 name = "SBigCompare"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(a, b): a jump to SBig_Compare: -1, 0, 1. Replaced in wc3-run there (game/sbig.rs)."
 
 [[function]]
 at = 0x15005680
@@ -2669,8 +2670,9 @@ imported = true
 at = 0x15006650
 ordinal = 622
 name = "SBigMul"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(d, a, b): SBig_Mul with d's temporaries (d + 0x14). Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x15006670
@@ -3268,7 +3270,7 @@ about = "(ecx digits; i): the digit i past the lowest, 0 past them."
 at = 0x15003260
 name = "SBig_Compare"
 source = "ours"
-about = "(a, b): -1, 0, 1 as a is below, the same as, above b."
+about = "(a, b): -1, 0, 1 as a is below, the same as, above b. Replaced in wc3-run as SBigCompare (game/sbig.rs)."
 
 [[function]]
 at = 0x15003320

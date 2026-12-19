@@ -24,11 +24,11 @@ static main() {
   set_name(0x15003240, "SBig_DestroyBuffer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003240, "(ecx buffer): its +8 freed (SMemFree, line -2).", 1);
   set_name(0x15003260, "SBig_Compare", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15003260, "(a, b): -1, 0, 1 as a is below, the same as, above b.", 1);
+  set_func_cmt(0x15003260, "(a, b): -1, 0, 1 as a is below, the same as, above b. Replaced in wc3-run as SBigCompare (game/sbig.rs). [replaced in wc3-run]", 1);
   set_name(0x15003320, "SBig_TopBit", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003320, "(digits): the highest bit set, 0 when none.", 1);
   set_name(0x15003440, "SBigCompare", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15003440, "#603 (devilution)", 1);
+  set_func_cmt(0x15003440, "(a, b): a jump to SBig_Compare: -1, 0, 1. Replaced in wc3-run there (game/sbig.rs). #603 (checked)", 1);
   set_name(0x15003450, "SBigIsEven", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15003450, "#616 (devilution)", 1);
   set_name(0x15003490, "SBigToUnsigned", SN_NOWARN | SN_FORCE);
@@ -142,7 +142,7 @@ static main() {
   set_name(0x15006620, "SBigDel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15006620, "(big): its destructor (SBig_Destroy), then deleted. Replaced in wc3-run (game/sbig.rs). #606 (checked) [replaced in wc3-run]", 1);
   set_name(0x15006650, "SBigMul", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15006650, "#622 (devilution)", 1);
+  set_func_cmt(0x15006650, "(d, a, b): SBig_Mul with d's temporaries (d + 0x14). Replaced in wc3-run (game/sbig.rs). #622 (checked) [replaced in wc3-run]", 1);
   set_name(0x15006670, "SBigMulMod", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15006670, "#623 (devilution)", 1);
   set_name(0x150066c0, "SBigPow", SN_NOWARN | SN_FORCE);

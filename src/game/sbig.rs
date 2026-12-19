@@ -1123,8 +1123,30 @@ impl Heap {
 /// SMemAlloc and SMemFree stand-ins giving from a heap of the region
 /// and noting their calls: the calls, the region, the heap's top.
 fn check_pow_mod(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::PowMod)
+}
+
+/// The SBig functions checked on numbers made up in a region.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Op {
+    PowMod,
+    Mul,
+    Compare,
+}
+
+/// Storm's and ours (`op`) on numbers made up in a region (as
+/// check_pow_mod's): SBigMul's `d`, `a`, `b` (0-8 digits; `d` sometimes
+/// one of them, `a` sometimes `b`), SBigCompare's `a`, `b` (0-6 digits,
+/// often the same digits at another lowest or with high 0 digits, or
+/// one digit off; sometimes one number): what's returned too.
+fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
     use std::sync::Mutex;
-    let original = super::original_of(POW_MOD.name).ok_or("no original")?;
+    let (name, pop, ours): (&str, u16, fn(&mut Call) -> u64) = match op {
+        Op::PowMod => (POW_MOD.name, 16, pow_mod),
+        Op::Mul => (MUL.name, 12, mul_r),
+        Op::Compare => (COMPARE.name, 8, compare_r),
+    };
+    let original = super::original_of(name).ok_or("no original")?;
     const SIZE: u32 = 0x10_0000;
     let region = mem::map(0, SIZE, false).map_err(|e| e.to_string())?;
     let heap = Arc::new(Mutex::new(Heap { top: 0, end: 0, seed: 0, blocks: Default::default() }));
@@ -1152,9 +1174,13 @@ fn check_pow_mod(cpu: &mut dyn Cpu) -> Result<usize, String> {
         unsafe { mem::write(at, &j) };
         stands.push((at, kept));
     }
-    let ours_at = cpu.thunk(16, Arc::new(pow_mod)).map_err(|e| e.to_string())?;
-    let mut fl = super::softfloat::Floats(0x5EED_0628_0000_0001);
-    let n = 2000;
+    let ours_at = cpu.thunk(pop, Arc::new(ours)).map_err(|e| e.to_string())?;
+    let mut fl = super::softfloat::Floats(match op {
+        Op::PowMod => 0x5EED_0628_0000_0001,
+        Op::Mul => 0x5EED_0622_0000_0001,
+        Op::Compare => 0x5EED_0603_0000_0001,
+    });
+    let n = if op == Op::PowMod { 2000 } else { 20_000 };
     let mut r = Ok(n);
     let d = region + 0x100;
     let others = [region + 0x300, region + 0x320, region + 0x340];
@@ -1193,62 +1219,119 @@ fn check_pow_mod(cpu: &mut dyn Cpu) -> Result<usize, String> {
         }
         wr(d + 0x154, [0, 0, 0, 1, 2][fl.bits() as usize % 5]);
         let lo = |fl: &mut super::softfloat::Floats| [0, 0, 0, 1][fl.bits() as usize % 4];
-        let alias = fl.bits() % 8;
-        let base = if alias == 0 { d } else { others[0] };
-        let exp = if alias == 1 { d } else if alias == 2 { base } else { others[1] };
-        let m = if alias == 3 { d } else { others[2] };
-        {
-            let (w, l, top) = (fl.bits() % 9, lo(&mut fl), [u32::MAX, 0][fl.bits() as usize % 2]);
-            number(&mut fl, &mut h, base, w, l, top);
-        }
-        let mw = 1 + fl.bits() % 6;
-        let ml = lo(&mut fl);
-        let mtop = [u32::MAX, 0xFFFF, 0][fl.bits() as usize % 3];
-        let ds = number(&mut fl, &mut h, m, mw, ml, mtop);
-        if ds[0] == 0 || (mw == 1 && mtop == 0) {
-            wr(rd(m + 8) + 4 * ml, ds[0] | 1);
-        }
-        // base a multiple of mod (mod, or it a digit or two up) at times:
-        // the remainders then come to the divisor itself.
-        if base != d && fl.bits() % 4 == 0 {
-            let up = fl.bits() % 3;
-            let l = lo(&mut fl);
-            let ms: Vec<u32> = (0..mw).map(|k| rd(rd(m + 8) + 4 * (ml + k))).collect();
-            number(&mut fl, &mut h, base, up + mw, l, u32::MAX);
-            for k in 0..up + mw {
-                wr(rd(base + 8) + 4 * (l + k), if k < up { 0 } else { ms[(k - up) as usize] });
+        let mut args: Vec<u32> = match op {
+            Op::PowMod => Vec::new(),
+            Op::Mul => {
+                let alias = fl.bits() % 8;
+                let a = if alias == 0 { d } else { others[0] };
+                let b = if alias == 1 { d } else if alias == 2 { a } else { others[1] };
+                let (w, l, top) = (fl.bits() % 9, lo(&mut fl), [u32::MAX, 0, 1][fl.bits() as usize % 3]);
+                number(&mut fl, &mut h, a, w, l, top);
+                if b != a {
+                    let (w, l, top) = (fl.bits() % 9, lo(&mut fl), [u32::MAX, 0, 1][fl.bits() as usize % 3]);
+                    number(&mut fl, &mut h, b, w, l, top);
+                }
+                if d != a && d != b {
+                    let (w, l) = (fl.bits() % 6, lo(&mut fl));
+                    number(&mut fl, &mut h, d, w, l, u32::MAX);
+                }
+                vec![d, a, b]
             }
-        }
-        if exp != base && exp != m {
-            let (w, l, top) = (fl.bits() % 4, lo(&mut fl), [u32::MAX, 7, 1, 0x30][fl.bits() as usize % 4]);
-            number(&mut fl, &mut h, exp, w, l, top);
-            let top = rd(exp + 8).wrapping_add(4 * (rd(exp + 4).wrapping_sub(1)));
-            if w != 0 && rd(top) == 0 && fl.bits() % 2 == 0 {
-                wr(top, 1);
+            Op::Compare => {
+                let (a, b) = (others[0], if fl.bits() % 10 == 0 { others[0] } else { others[1] });
+                let (w, l, top) = (fl.bits() % 7, lo(&mut fl), [u32::MAX, 0, 1][fl.bits() as usize % 3]);
+                let ds = number(&mut fl, &mut h, a, w, l, top);
+                if b != a {
+                    let (w2, l2, top2) = (fl.bits() % 7, lo(&mut fl), [u32::MAX, 0, 1][fl.bits() as usize % 3]);
+                    match fl.bits() % 3 {
+                        // The same digits (high 0 ones more or fewer), one maybe off.
+                        0 | 1 => {
+                            let more = fl.bits() % 3;
+                            let mut same: Vec<u32> = ds.iter().copied().chain((0..more).map(|_| 0)).collect();
+                            if fl.bits() % 2 == 0 {
+                                while same.last() == Some(&0) {
+                                    same.pop();
+                                }
+                            }
+                            if !same.is_empty() && fl.bits() % 3 == 0 {
+                                let k = fl.bits() as usize % same.len();
+                                same[k] = same[k].wrapping_add([1, u32::MAX][fl.bits() as usize % 2]);
+                            }
+                            number(&mut fl, &mut h, b, same.len() as u32, l2, u32::MAX);
+                            for (k, &v) in same.iter().enumerate() {
+                                wr(rd(b + 8) + 4 * (l2 + k as u32), v);
+                            }
+                        }
+                        _ => {
+                            number(&mut fl, &mut h, b, w2, l2, top2);
+                        }
+                    }
+                }
+                vec![a, b]
             }
-        }
-        if d != base && d != exp && d != m {
-            let (w, l) = (fl.bits() % 6, lo(&mut fl));
-            number(&mut fl, &mut h, d, w, l, u32::MAX);
+        };
+        if op == Op::PowMod {
+            let alias = fl.bits() % 8;
+            let base = if alias == 0 { d } else { others[0] };
+            let exp = if alias == 1 { d } else if alias == 2 { base } else { others[1] };
+            let m = if alias == 3 { d } else { others[2] };
+            {
+                let (w, l, top) = (fl.bits() % 9, lo(&mut fl), [u32::MAX, 0][fl.bits() as usize % 2]);
+                number(&mut fl, &mut h, base, w, l, top);
+            }
+            let mw = 1 + fl.bits() % 6;
+            let ml = lo(&mut fl);
+            let mtop = [u32::MAX, 0xFFFF, 0][fl.bits() as usize % 3];
+            let ds = number(&mut fl, &mut h, m, mw, ml, mtop);
+            if ds[0] == 0 || (mw == 1 && mtop == 0) {
+                wr(rd(m + 8) + 4 * ml, ds[0] | 1);
+            }
+            // base a multiple of mod (mod, or it a digit or two up) at times:
+            // the remainders then come to the divisor itself.
+            if base != d && fl.bits() % 4 == 0 {
+                let up = fl.bits() % 3;
+                let l = lo(&mut fl);
+                let ms: Vec<u32> = (0..mw).map(|k| rd(rd(m + 8) + 4 * (ml + k))).collect();
+                number(&mut fl, &mut h, base, up + mw, l, u32::MAX);
+                for k in 0..up + mw {
+                    wr(rd(base + 8) + 4 * (l + k), if k < up { 0 } else { ms[(k - up) as usize] });
+                }
+            }
+            if exp != base && exp != m {
+                let (w, l, top) = (fl.bits() % 4, lo(&mut fl), [u32::MAX, 7, 1, 0x30][fl.bits() as usize % 4]);
+                number(&mut fl, &mut h, exp, w, l, top);
+                let top = rd(exp + 8).wrapping_add(4 * (rd(exp + 4).wrapping_sub(1)));
+                if w != 0 && rd(top) == 0 && fl.bits() % 2 == 0 {
+                    wr(top, 1);
+                }
+            }
+            if d != base && d != exp && d != m {
+                let (w, l) = (fl.bits() % 6, lo(&mut fl));
+                number(&mut fl, &mut h, d, w, l, u32::MAX);
+            }
+            args = vec![d, base, exp, m];
         }
         let start: Vec<u8> = unsafe { mem::slice(region, h.top - region) }.to_vec();
         let run = |cpu: &mut dyn Cpu, f: u32| {
             unsafe { mem::write(region, &start) };
             *heap.lock().unwrap() = h.clone();
-            cpu.call(f, &[d, base, exp, m]);
+            let r = cpu.call(f, &args);
+            let r = if op == Op::Compare { r } else { 0 };
             let top = heap.lock().unwrap().top;
-            (top, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), unsafe { mem::slice(region, top - region) }.to_vec())
+            (r, top, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), unsafe { mem::slice(region, top - region) }.to_vec())
         };
         let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
         if theirs != ours {
-            let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
-            let calls = theirs.1.iter().zip(&ours.1).position(|(x, y)| x != y);
+            let at = theirs.3.iter().zip(&ours.3).position(|(x, y)| x != y);
+            let calls = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
             r = Err(format!(
-                "case {i}: SBigPowMod (d {d:#x}, base {base:#x}, exp {exp:#x}, mod {m:#x}): Storm's heap to {:#x}, {} calls, ours {:#x}, {}; the calls differ at {calls:?}, the region at {at:x?}",
+                "case {i}: {name} {args:x?}: Storm's {:#x}, heap to {:#x}, {} calls, ours {:#x}, {:#x}, {}; the calls differ at {calls:?}, the region at {at:x?}",
                 theirs.0,
-                theirs.1.len(),
+                theirs.1,
+                theirs.2.len(),
                 ours.0,
-                ours.1.len()
+                ours.1,
+                ours.2.len()
             ));
             break;
         }
@@ -1266,4 +1349,46 @@ pub const POW_MOD: super::Replacement = super::Replacement {
     pop: 16,
     handler: pow_mod,
     check: Some(check_pow_mod),
+};
+
+/// `SBigMul(d, a, b)` (#622, 0x15006650): SBig_Mul with `d`'s
+/// temporaries.
+fn mul_r(c: &mut Call) -> u64 {
+    let (d, a, b) = (c.arg(0), c.arg(1), c.arg(2));
+    mul(c.cpu, d, a, b, d.wrapping_add(0x14));
+    0
+}
+
+fn check_mul(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Mul)
+}
+
+pub const MUL: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigMul",
+    at: 0x1500_6650,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x0C, 0x8D, 0x48, 0x14],
+    pop: 12,
+    handler: mul_r,
+    check: Some(check_mul),
+};
+
+/// `SBigCompare(a, b)` (#603, 0x15003440: a jump to SBig_Compare, where
+/// it's replaced, Storm's own callers with it): -1, 0, 1.
+fn compare_r(c: &mut Call) -> u64 {
+    compare(c.arg(0), c.arg(1)) as u32 as u64
+}
+
+fn check_compare(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Compare)
+}
+
+pub const COMPARE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigCompare",
+    at: 0x1500_3260,
+    starts: &[0x83, 0xEC, 0x0C, 0x53, 0x55, 0x8B, 0x6C, 0x24, 0x1C],
+    pop: 8,
+    handler: compare_r,
+    check: Some(check_compare),
 };

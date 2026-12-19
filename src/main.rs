@@ -609,9 +609,20 @@ fn inventory(dll: &Path, listing: &Path, out: Option<&Path>) -> Result<(), Strin
     }
     // Storm's exports by their names in `blocks` (symbols/storm.dll-1.26a.json);
     // those replaced in this build (each ordinal at a replacement's address,
-    // not one around the original) not what blocks.
+    // or a jump to one there, as SBigCompare's; not one around the
+    // original) not what blocks.
     let mut storm = std::collections::HashMap::new();
     let mut ours = std::collections::HashSet::new();
+    let storm_bytes = if file == "storm.dll" { Some(bytes.clone()) } else { std::fs::read(dll.with_file_name("storm.dll")).ok() };
+    let storm_pe = storm_bytes.as_deref().and_then(|b| wc3_run::pe::parse(b).ok());
+    // Where a jump (E9) at `at` goes, in Storm.dll.
+    let jump_to = |at: u32| -> Option<u32> {
+        let (b, pe) = (storm_bytes.as_deref()?, storm_pe.as_ref()?);
+        let rva = at.checked_sub(pe.image_base)?;
+        let s = pe.sections.iter().find(|s| s.va <= rva && rva + 5 <= s.va + s.raw_size)?;
+        let o = (s.raw + rva - s.va) as usize;
+        (b[o] == 0xE9).then(|| at.wrapping_add(5).wrapping_add(u32::from_le_bytes(b[o + 1..o + 5].try_into().unwrap())))
+    };
     if let Ok(t) = std::fs::read_to_string(root.join("symbols/storm.dll-1.26a.json")) {
         let v: serde_json::Value = serde_json::from_str(&t).map_err(|e| e.to_string())?;
         let replaced: std::collections::HashSet<u32> = wc3_run::game::replaced().into_iter().filter(|(_, n)| !wc3_run::game::AROUND_ORIGINAL.contains(n)).map(|(at, _)| at).collect();
@@ -619,7 +630,7 @@ fn inventory(dll: &Path, listing: &Path, out: Option<&Path>) -> Result<(), Strin
             if let (Some(o), Some(n)) = (f["ordinal"].as_u64(), f["name"].as_str()) {
                 storm.insert(o as u32, n.to_string());
                 let at = f["at"].as_str().and_then(|a| u32::from_str_radix(a.trim_start_matches("0x").trim_start_matches("0X"), 16).ok()).or(f["at"].as_u64().map(|a| a as u32));
-                if at.is_some_and(|at| replaced.contains(&at)) {
+                if at.is_some_and(|at| replaced.contains(&at) || jump_to(at).is_some_and(|t| replaced.contains(&t))) {
                     ours.insert(format!("STORM.DLL!Ordinal_{o}"));
                 }
             }

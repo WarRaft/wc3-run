@@ -46,7 +46,7 @@
 150031a0	120	open	-	-	1	3	0	0	0	0	0			FUN_150031a0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15003070x2				
 15003220	28	pure-leaf	0	0	4	0	0	0	0	0	0			SBig_Digit						
 15003240	23	open	-	-	2	1	0	0	0	0	0			SBig_DestroyBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-15003260	185	pure-leaf	0	0	5	0	0	0	0	0	0			SBig_Compare						
+15003260	185	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	SBig_Compare					self 20000,shadow,loading	
 15003320	138	pure-tree	1	28	1	1	0	0	0	0	0			SBig_TopBit						
 150033b0	142	pure-tree	1	28	1	1	0	0	0	0	0			FUN_150033b0						
 15003440	5	pure-tree	1	185	0	1	0	0	0	0	0			SBigCompare			EXIT			
@@ -123,7 +123,7 @@
 15005ea0	998	open	-	-	1	10	1	0	0	0	0			FUN_15005ea0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15006290	895	open	-	-	2	5	1	0	0	0	0			SBig_Square	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15006620	35	open	-	-	3	2	0	0	0	0	0		replaced	SBigDel	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError				self 10000,loading	
-15006650	27	open	-	-	0	1	0	0	0	0	0			SBigMul	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3				
+15006650	27	open	-	-	0	1	0	0	0	0	0		replaced	SBigMul	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3			self 20000,loading	
 15006670	76	open	-	-	0	2	0	0	0	0	0			SBigMulMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150066c0	28	open	-	-	0	1	0	0	0	0	0			SBigPow	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150066e0	27	open	-	-	0	1	0	0	0	0	0			SBigRand	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3				

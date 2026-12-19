@@ -54453,7 +54453,7 @@
 6f6b20c0	10	runtime-tree	2	55	1	1	0	0	1	0	0		replaced	Call_Chain		6f3309d0x25		mov ecx,#;jmp #	self 1021845,family 33907	
 6f6b20d0	150	open	-	-	2	2	3	0	2	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f6b2170	166	open	-	-	2	2	3	0	2	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
-6f6b2220	80	open	-	-	2	1	0	0	1	0	0		replaced	Call_Chain	SBigCompare,SBigAdd,SBigSub,SBigMul				self 1021845,family 33907	
+6f6b2220	80	open	-	-	2	1	0	0	1	0	0		replaced	Call_Chain	SBigAdd,SBigSub,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f6b2270	13	open	-	-	2	1	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess			push edx;push ecx;mov ecx,#;call #;ret	self 1021845,family 33907	
 6f6b2280	21	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6b22a0	15	open	-	-	4	1	0	0	0	0	0		replaced	Call_Chain	indirect			push esi;push #;push edx;mov esi,ecx;call #;mov eax,esi;pop esi;ret	self 1021845,family 33907	
@@ -56061,8 +56061,8 @@
 6f6eb870	219	open	-	-	2	5	1	0	2	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f6eb950	28	runtime-tree	1	20	2	1	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6eb970	147	open	-	-	2	5	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
-6f6eba10	270	open	-	-	1	10	0	0	0	0	0		replaced	Call_Chain	SBigCompare,SBigAdd,SBigSub,SBigMul				self 1021845,family 33907	
-6f6ebb20	201	open	-	-	1	9	0	0	0	0	0		replaced	Call_Chain	SBigCompare,SBigAdd,SBigMod,SBigMul				self 1021845,family 33907	
+6f6eba10	270	open	-	-	1	10	0	0	0	0	0		replaced	Call_Chain	SBigAdd,SBigSub,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
+6f6ebb20	201	open	-	-	1	9	0	0	0	0	0		replaced	Call_Chain	SBigAdd,SBigMod,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f6ebbf0	497	open	-	-	2	5	1	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f6ebdf0	114	open	-	-	1	4	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f6ebe70	8	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	xor eax,eax;cmp [ecx],eax;setne al;ret	self 1021845,family 33907	
@@ -56071,9 +56071,9 @@
 6f6ebf70	48	runtime-tree	1	7	1	1	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6ebfa0	103	open	-	-	1	6	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f6ec010	131	open	-	-	1	6	1	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
-6f6ec0a0	311	open	-	-	1	10	0	0	1	0	0		replaced	Call_Chain	SBigCompare,SBigAdd,SBigSub,SBigMul				self 1021845,family 33907	
+6f6ec0a0	311	open	-	-	1	10	0	0	1	0	0		replaced	Call_Chain	SBigAdd,SBigSub,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f6ec1e0	211	open	-	-	1	2	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
-6f6ec400	421	open	-	-	0	8	0	0	1	0	0		replaced	Call_Chain	SBigCompare,SBigAdd,SBigMod,SBigMul				self 1021845,family 33907	
+6f6ec400	421	open	-	-	0	8	0	0	1	0	0		replaced	Call_Chain	SBigAdd,SBigMod,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f6ec5f0	166	open	-	-	1	4	3	0	1	0	0		replaced	Call_Chain	MSVCR80!_time64,MSVCR80!rand,MSVCR80!srand,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f6ec6a0	47	runtime-tree	1	16	0	1	1	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6ec6d0	7	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	MSVCR80!_time64,MSVCR80!rand,MSVCR80!srand,KERNEL32!GetCurrentProcess			mov ecx,[ecx];jmp #	self 1021845,family 33907	
@@ -56085,13 +56085,13 @@
 6f6edd80	32	runtime-tree	0	0	6	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6edda0	37	runtime-tree	0	0	5	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6eddd0	54	runtime-tree	0	0	7	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
-6f6ede10	8	open	-	-	2	0	1	0	0	0	0		replaced	Call_Chain	SBigCompare			push edx;push ecx;call #;ret	self 1021845,family 33907	
-6f6ede20	57	open	-	-	3	0	4	0	0	0	0		replaced	Call_Chain	SBigCompare				self 1021845,family 33907	
+6f6ede10	8	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain				push edx;push ecx;call #;ret	self 1021845,family 33907	
+6f6ede20	57	runtime-tree	0	0	3	0	4	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6ede70	15	open	-	-	1	0	1	0	0	0	0		replaced	Call_Chain	SBigAdd	6f6ede70x2		mov eax,[esp+#];push eax;push edx;push ecx;call #;ret #	self 1021845,family 33907	
 6f6ede80	60	open	-	-	1	0	4	0	0	0	0		replaced	Call_Chain	SBigAdd	6f6ede80x2			self 1021845,family 33907	
 6f6edec0	15	open	-	-	1	0	1	0	0	0	0		replaced	Call_Chain	SBigSub	6f6ede70x2		mov eax,[esp+#];push eax;push edx;push ecx;call #;ret #	self 1021845,family 33907	
-6f6edf20	60	open	-	-	1	0	4	0	0	0	0		replaced	Call_Chain	SBigMul	6f6ede80x2			self 1021845,family 33907	
-6f6ee050	31	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	SBigMod,SBigMul				self 1021845,family 33907	
+6f6edf20	60	runtime-tree	0	0	1	0	4	0	0	0	0		replaced	Call_Chain		6f6ede80x2			self 1021845,family 33907	
+6f6ee050	31	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	SBigMod				self 1021845,family 33907	
 6f6ee070	20	runtime-tree	0	0	4	0	1	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6ee090	65	runtime-tree	0	0	1	0	4	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6ee0f0	7	runtime-tree	0	0	8	0	1	0	0	0	0		replaced	Call_Chain				push ecx;call #;ret	self 1021845,family 33907	
@@ -61153,10 +61153,10 @@
 6f7e8cea	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_612						
 6f7e8cf0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_609						
 6f7e8cf6	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_638						
-6f7e8cfc	6	open	-	-	0	0	1	0	0	0	0			Ordinal_603	SBigCompare					
+6f7e8cfc	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_603						
 6f7e8d08	6	open	-	-	0	0	1	0	0	0	0			Ordinal_601	SBigAdd					
 6f7e8d0e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_636	SBigSub					
-6f7e8d14	6	open	-	-	0	0	1	0	0	0	0			Ordinal_622	SBigMul					
+6f7e8d14	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_622						
 6f7e8d20	6	open	-	-	0	0	1	0	0	0	0			Ordinal_621	SBigMod					
 6f7e8d26	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_628						
 6f7e8d32	6	open	-	-	0	0	1	0	0	0	0			Ordinal_428	SRegDeleteValue					

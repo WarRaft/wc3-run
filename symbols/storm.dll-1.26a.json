@@ -87,8 +87,8 @@
     {
       "at": "0x15003260",
       "name": "SBig_Compare",
-      "about": "(a, b): -1, 0, 1 as a is below, the same as, above b.",
-      "status": "known",
+      "about": "(a, b): -1, 0, 1 as a is below, the same as, above b. Replaced in wc3-run as SBigCompare (game/sbig.rs).",
+      "status": "replaced",
       "source": "ours"
     },
     {
@@ -101,8 +101,9 @@
     {
       "at": "0x15003440",
       "name": "SBigCompare",
+      "about": "(a, b): a jump to SBig_Compare: -1, 0, 1. Replaced in wc3-run there (game/sbig.rs).",
       "status": "known",
-      "source": "devilution",
+      "source": "checked",
       "ordinal": 603,
       "imported": true
     },
@@ -516,8 +517,9 @@
     {
       "at": "0x15006650",
       "name": "SBigMul",
-      "status": "known",
-      "source": "devilution",
+      "about": "(d, a, b): SBig_Mul with d's temporaries (d + 0x14). Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 622,
       "imported": true
     },

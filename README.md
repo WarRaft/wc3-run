@@ -941,7 +941,7 @@ Kinds, of a function and all it calls:
 | `pure-leaf` | no calls, no globals: arguments and the memory they point to |
 | `leaf` | no calls, globals read or written |
 | `pure-tree` / `tree` | only calls inside Game.dll, closed (without / with globals) |
-| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) and the imports replaced in this build (Storm's in Rust, each ordinal at a replacement's address; not one around the original, `game::AROUND_ORIGINAL`: `SFileOpenArchive`) |
+| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) and the imports replaced in this build (Storm's in Rust, each ordinal at a replacement's address or a jump to one; not one around the original, `game::AROUND_ORIGINAL`: `SFileOpenArchive`) |
 | `open` | reaches an indirect call, another import, or a jump into a middle (`blocks` names them) |
 
 1.26a: 9502 pure leaves, 1435 leaves, 5121 pure trees, 1591 trees, 9850
@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10124 | 9885 | 239 |
-| `open` | 44474 | 43273 | 1201 |
+| `runtime-tree` | 10129 | 9888 | 241 |
+| `open` | 44469 | 43270 | 1199 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1784,15 +1784,15 @@ more; `SLogFlush` (19) and `SLog543` (19), 10 more; `SRegLoadString`
 and `SStrHash64` (16), 2 more (the rest blocked by `SFileOpenArchive`
 too); `SRegSaveString` (10) and `SLog587` (10), 2 more (the rest
 blocked by others too); `SFileSetFilePointer` (9) and `SStrStr` (8), 6
-more. Storm's that block most now: `SFileOpenArchive` (257, around the
-original), `SBigMul` (8), `SBigCompare` (8), `SBigAdd` (8),
+more; `SBigMul` (8) and `SBigCompare` (8), 5 more. Storm's that block
+most now: `SFileOpenArchive` (257, around the original), `SBigAdd` (8),
 `SFileGetFileArchive` (7), `SRegSaveValue` (6), `SRegSaveData` (6),
-`SFileEnableDirectAccess` (6).
+`SFileEnableDirectAccess` (6), `SErrDisplayError` (6).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 53 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 55 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1802,9 +1802,9 @@ twins' groups of 124 functions. Replaced: 53 (`SStrHashHT`, `SStrCmp`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
-`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SStrUpper`, `SRegSaveString`, `SLog587`,
+`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SStrUpper`, `SRegSaveString`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 52 self-tests, 2,105,452 inputs (the comparisons' and copy's
+the original), all on by default; 54 self-tests, 2,145,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2022,7 +2022,19 @@ where the other string starts (strncmp of its length at each place
 before the end: an empty one at the first, none in an empty string);
 a null one Storm's (error 0x57). 100,000 strings at every alignment,
 what's looked for taken out of them, changed a little, made up, empty
-(one more place, one less: caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
+(one more place, one less: caught); none in the replay. `SBigMul`
+(#622, `game/sbig.rs`): SBig_Mul (as SBigPowMod's) with `d`'s
+temporaries. `SBigCompare` (#603): a jump to SBig_Compare, replaced
+there (as SBigPowMod's compare; Storm's own callers get it too; a
+function that leaves by a jump isn't a replacement's, by its contract),
+and the inventory follows such a jump to say the ordinal is replaced.
+Both on SBigPowMod's region, heap and SMem stand-ins, 20,000 cases each:
+SBigMul's `d`, `a`, `b` 0-8 digits (`d` sometimes one of them, `a`
+sometimes `b`), SBigCompare's 0-6 (often the same digits at another
+lowest or with high 0 digits, one digit off, the same number); the
+wrong temporaries (a crash), the last carry lost, the lowest differing
+digit deciding, `b`'s higher digits not seen: caught. None in the
+replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
