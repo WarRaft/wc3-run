@@ -1580,8 +1580,9 @@
     {
       "at": "0x15018D30",
       "name": "SFileSetFilePointer",
-      "status": "known",
-      "source": "lists",
+      "about": "(file, distance, high*, method): a high word not 0: 0x57, -1. On disk: SetFilePointer (no high word); in an archive: +0x120 the distance as it is (0), from itself (1) or the block's size (2; before the start: 0), +0x13c/+0x140 0, the place. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 271,
       "imported": true
     },
@@ -3483,16 +3484,16 @@
     {
       "at": "0x15034950",
       "name": "SStrStr",
-      "about": "The same function as #596: fastcall (string, sub), strncmp at each place.",
-      "status": "known",
+      "about": "The same function as #596: fastcall (string, sub), strncmp at each place. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 588
     },
     {
       "at": "0x15034950",
       "name": "SStrStr",
-      "about": "fastcall (string, sub): the first place, strncmp at each; #588 the same.",
-      "status": "known",
+      "about": "fastcall (string, sub): the first place, strncmp at each; #588 the same. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 596,
       "imported": true

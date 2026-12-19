@@ -418,7 +418,7 @@ static main() {
   set_name(0x15018c80, "SFileSetBasePath", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018c80, "#270 (lists)", 1);
   set_name(0x15018d30, "SFileSetFilePointer", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15018d30, "#271 (lists)", 1);
+  set_func_cmt(0x15018d30, "(file, distance, high*, method): a high word not 0: 0x57, -1. On disk: SetFilePointer (no high word); in an archive: +0x120 the distance as it is (0), from itself (1) or the block's size (2; before the start: 0), +0x13c/+0x140 0, the place. Replaced in wc3-run (game/sfile.rs). #271 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018e20, "SFile_Find", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018e20, "(ecx entry*, edx archive; name, flags, archive*, path): the archives in priority order (a disabled one, +0x258, skipped; +0x150 the one shared; +0x154 a prefix), on disk first by flags & 3: 1 in an archive, 2 on disk, 0 none (error 2; 0x3ee an entry not existing).", 1);
   set_name(0x15019020, "SFileAuthenticateArchive", SN_NOWARN | SN_FORCE);
@@ -926,7 +926,7 @@ static main() {
   set_name(0x15034940, "SStrLower", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034940, "Replaced in wc3-run: the C library's _strlwr of it, it returned. #579 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034950, "SStrStr", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15034950, "The same function as #596: fastcall (string, sub), strncmp at each place. #588 (checked)", 1);
+  set_func_cmt(0x15034950, "The same function as #596: fastcall (string, sub), strncmp at each place. Replaced in wc3-run (game/storm.rs). #588 (checked) [replaced in wc3-run]", 1);
   set_name(0x150349d0, "SStrStrI", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150349d0, "The same function as #597: fastcall (string, sub), _strnicmp at each place. #589 (checked)", 1);
   set_name(0x15034d80, "Storm592", SN_NOWARN | SN_FORCE);

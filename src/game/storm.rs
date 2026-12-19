@@ -912,6 +912,82 @@ fn check_chr_either(cpu: &mut dyn Cpu, name: &str, last: bool) -> Result<usize, 
     r
 }
 
+/// The first place in the string at `s` where `sub` starts (strncmp of
+/// its length at each place before the end, so an empty one at the
+/// first), its address; 0 none (or the string empty).
+fn str_at(s: u32, sub: u32) -> u32 {
+    let (b, t) = (bytes(s), bytes(sub));
+    (0..b.len()).find(|&i| b[i..].starts_with(t)).map_or(0, |i| s + i as u32)
+}
+
+/// `SStrStr(string, sub)` (#588, #596, 0x15034950; fastcall, ECX the
+/// string, EDX what's looked for): EDX as it was. A null one (Storm's
+/// error 0x57) is the original's.
+fn str_r(c: &mut Call) -> u64 {
+    let (s, sub) = (c.ecx, c.edx);
+    let r = if s == 0 || sub == 0 {
+        let f = super::original_of(STR.name).expect("the original's way");
+        crate::hook::call_fast(c.cpu, f, s, sub, &[])
+    } else {
+        str_at(s, sub)
+    };
+    r as u64 | (c.edx as u64) << 32
+}
+
+/// Ours and Storm's on the same strings at every alignment: what's looked
+/// for taken out of the string (whole, a piece, at its end), changed a
+/// little, made up, empty; characters above 0x7f, few kinds (so it's
+/// often almost there).
+fn check_str(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(STR.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0588_0000_0001);
+    let n = 100_000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let a = if fl.bits() % 3 == 0 {
+            (0..fl.bits() % 40).map(|_| b"ab"[fl.bits() as usize % 2]).collect()
+        } else {
+            chars(&mut fl, 60, PICKS[i % 4])
+        };
+        let mut t: Vec<u8> = match fl.bits() % 5 {
+            0 if !a.is_empty() => {
+                let from = fl.bits() as usize % a.len();
+                let len = fl.bits() as usize % (a.len() - from + 1);
+                a[from..from + len].to_vec()
+            }
+            1 if !a.is_empty() => a[fl.bits() as usize % a.len()..].to_vec(),
+            2 => (0..fl.bits() % 5).map(|_| b"ab"[fl.bits() as usize % 2]).collect(),
+            3 => Vec::new(),
+            _ => chars(&mut fl, 8, PICKS[i % 4]),
+        };
+        if !t.is_empty() && fl.bits() % 4 == 0 {
+            let k = fl.bits() as usize % t.len();
+            t[k] = t[k].wrapping_add(1).max(1);
+        }
+        if fl.bits() % 8 == 0 {
+            t.push(b'z');
+        }
+        let s = page + 0x100 + fl.bits() % 4;
+        let sub = page + 0x800 + fl.bits() % 4;
+        unsafe {
+            mem::write(page, &[0xAA; 0x1000]);
+            mem::write(s, &a);
+            mem::write(s + a.len() as u32, &[0]);
+            mem::write(sub, &t);
+            mem::write(sub + t.len() as u32, &[0]);
+        }
+        let theirs = crate::hook::call_fast(cpu, original, s, sub, &[]);
+        let ours = str_at(s, sub);
+        if theirs != ours {
+            r = Err(format!("SStrStr({a:x?} at {s:#x}, {t:x?}): Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
 /// `SStrLower(s)` (#579, 0x15034940): the C library's `_strlwr` (the C
 /// locale's: A-Z alone, as `win/msvcr80.rs`' is) in place, `s` returned.
 /// A null string the original's.
@@ -1094,6 +1170,7 @@ pub const HASH64: Replacement = Replacement { eax: false, name: "SStrHash64", at
 pub const TO_INT64: Replacement = Replacement { eax: false, name: "SStrToInt64", at: 0x1503_5460, starts: &[0x57, 0x8B, 0x7C, 0x24, 0x08, 0x85, 0xFF], pop: 4, handler: to_int64, check: Some(check_to_int64) };
 pub const CHR: Replacement = Replacement { eax: false, name: "SStrChr", at: 0x1503_3C00, starts: &[0x8B, 0xC1, 0x85, 0xC0, 0x75, 0x0A], pop: 0, handler: chr, check: Some(check_chr) };
 pub const CHR_R: Replacement = Replacement { eax: false, name: "SStrChrR", at: 0x1503_3C30, starts: &[0x85, 0xC9, 0x75, 0x0A, 0x6A, 0x57], pop: 0, handler: chr_r, check: Some(check_chr_r) };
+pub const STR: Replacement = Replacement { eax: false, name: "SStrStr", at: 0x1503_4950, starts: &[0x51, 0x53, 0x8B, 0xDA, 0x8B, 0xC3, 0xF7, 0xD8], pop: 0, handler: str_r, check: Some(check_str) };
 pub const CMP: Replacement = Replacement { eax: false, name: "SStrCmp", at: 0x1503_3C60, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp, check: Some(check) };
 pub const CMP_I: Replacement = Replacement { eax: false, name: "SStrCmpI", at: 0x1503_3CA0, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp_i, check: Some(check) };
 pub const COPY: Replacement = Replacement { eax: false, name: "SStrCopy", at: 0x1503_3CE0, starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: copy, check: Some(check) };

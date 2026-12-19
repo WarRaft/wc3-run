@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10118 | 9881 | 237 |
-| `open` | 44480 | 43277 | 1203 |
+| `runtime-tree` | 10124 | 9885 | 239 |
+| `open` | 44474 | 43273 | 1201 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1783,18 +1783,20 @@ more; `SLogFlush` (19) and `SLog543` (19), 10 more; `SRegLoadString`
 (20) and `SErrIsDisplayingError` (19), 4 more; `SFileOpenFileEx` (18)
 and `SStrHash64` (16), 2 more (the rest blocked by `SFileOpenArchive`
 too); `SRegSaveString` (10) and `SLog587` (10), 2 more (the rest
-blocked by others too). Storm's that block most now: `SFileOpenArchive`
-(257, around the original), `SFileSetFilePointer` (9), `SStrStr` (8),
-`SBigMul` (8), `SBigCompare` (8), `SBigAdd` (8).
+blocked by others too); `SFileSetFilePointer` (9) and `SStrStr` (8), 6
+more. Storm's that block most now: `SFileOpenArchive` (257, around the
+original), `SBigMul` (8), `SBigCompare` (8), `SBigAdd` (8),
+`SFileGetFileArchive` (7), `SRegSaveValue` (6), `SRegSaveData` (6),
+`SFileEnableDirectAccess` (6).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 51 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 53 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
-`SStrChrR`, `SStrLower`, `SStrHash64`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
-`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`,
+`SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
+`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1802,7 +1804,7 @@ twins' groups of 124 functions. Replaced: 51 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SStrUpper`, `SRegSaveString`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 50 self-tests, 2,001,452 inputs (the comparisons' and copy's
+the original), all on by default; 52 self-tests, 2,105,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2003,7 +2005,24 @@ failing: closed, again when closing failed, the system's last error,
 heeded: caught; flushing can't fail in ours, so it isn't seen);
 `win/advapi32.rs` has RegFlushKey now. None in the replay. `SLog587`
 (#587, `game/slog.rs`): the logs' locks made (0x15055170); 1000 values;
-none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
+none in the replay. `SFileSetFilePointer` (#271, `game/sfile.rs`): a
+high word given and not 0, error 0x57 and -1; a file on disk, the
+system's SetFilePointer of its handle (no high word); one in an
+archive, its place (+0x120) the distance as it is (method 0, even
+negative), from where it is (1) or its block's size (2), there one
+before the start 0, another method none; +0x13c and +0x140 0, the place
+returned. Files opened by Storm's, read a little, then moved by every
+method (before the start, past the end, high words) and read again
+(not past an archive's file's end: Storm's read seeks the archive
+there, its fatal error 131; no CRC made wrong either, the same error):
+4000 cases (method 0 clamped like the others, the buffer not
+forgotten, the high word passed on: caught); 397 calls in the replay.
+`SStrStr` (#588, #596, `game/storm.rs`; fastcall): the first place
+where the other string starts (strncmp of its length at each place
+before the end: an empty one at the first, none in an empty string);
+a null one Storm's (error 0x57). 100,000 strings at every alignment,
+what's looked for taken out of them, changed a little, made up, empty
+(one more place, one less: caught); none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first
