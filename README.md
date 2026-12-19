@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10110 | 9877 | 233 |
-| `open` | 44488 | 43281 | 1207 |
+| `runtime-tree` | 10116 | 9881 | 235 |
+| `open` | 44482 | 43277 | 1205 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1782,15 +1782,15 @@ blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
 more; `SLogFlush` (19) and `SLog543` (19), 10 more; `SRegLoadString`
 (20) and `SErrIsDisplayingError` (19), 4 more; `SFileOpenFileEx` (18)
 and `SStrHash64` (16), 2 more (the rest blocked by `SFileOpenArchive`
-too); `SBigToBinaryBuffer` (15) and `SBigFromBinary` (13), 7 more.
-Storm's that block most now: `SFileOpenArchive` (257, around the
-original), `SBigPowMod` (12), `SStrUpper` (10), `SRegSaveString` (10),
-`SLog587` (10), `SFileSetFilePointer` (9).
+too); `SBigPowMod` (12) and `SStrUpper` (10), 6 more. Storm's that
+block most now: `SFileOpenArchive` (257, around the original),
+`SRegSaveString` (10), `SLog587` (10), `SFileSetFilePointer` (9),
+`SStrStr` (8), `SBigMul` (8).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 47 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 49 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1800,9 +1800,9 @@ twins' groups of 124 functions. Replaced: 47 (`SStrHashHT`, `SStrCmp`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
-`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`,
+`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SStrUpper`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 46 self-tests, 1,896,452 inputs (the comparisons' and copy's
+the original), all on by default; 48 self-tests, 1,998,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1972,7 +1972,27 @@ added in at its place past the lowest, a digit reached for each; EAX
 as it falls, not compared. 10,000 numbers and 0-24 bytes with the
 stand-ins (the digits' count not set: caught; a digit's first byte
 added to what's there is the same, it's always just made 0); 3 calls.
-`SFileLoadFile` (`game/sfile.rs`): the file found as
+`SStrUpper` (#510, `game/storm.rs`): `_strupr` in place, as
+SStrLower; 100,000 strings; 1 call. `SBigPowMod` (#628, `game/sbig.rs`,
+by 0x15006910 on the result's temporaries: 16 at +0x14, how many in
+use at +0x154): base^exp % mod two bits of exp at a time from the top
+(the top digit's high zero pairs left out), each two squared then
+multiplied by base, base² or base³ (% mod); 1 for an exp of none; in a
+temporary when the result is one of the others. SBig's arithmetic under
+it as Storm's, each array read and written when Storm's code does:
+multiplying, squaring (each product once, doubled in a 64-bit carry),
+Knuth's long division (both shifted for the divisor's top bit, each
+digit guessed by the top two over the divisor's top + 1 and made right
+by subtracting; one digit apart), shifts, a digit's product, the
+difference (a signed 64-bit borrow), comparing, the top bit, the high
+zeros left out, the digits copied in (SMemReAlloc, flags 0). 2000
+cases (temporaries with digits or none, 0-2 in use; base 0-8 digits, at
+times a multiple of mod; exp 0-3; mod 1-6; the result one of them) with
+SMem stand-ins giving from a heap of their own, the same each run
+(the doubling, the borrow, the carry, the copy's flags, the shifts'
+carried bits, the table, the guess made right on an equal remainder,
+the zeros left out, the result's digits set first, the zero pairs:
+caught, the borrow and the carry by never ending); 1 call. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first

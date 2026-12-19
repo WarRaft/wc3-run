@@ -1943,8 +1943,9 @@ about = "Replaced in wc3-run; self-test."
 at = 0x15034930
 ordinal = 510
 name = "SStrUpper"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: the C library's _strupr of it, it returned."
 
 [[function]]
 at = 0x15026370
@@ -2705,8 +2706,9 @@ source = "devilution"
 at = 0x15006B90
 ordinal = 628
 name = "SBigPowMod"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (d, base, exp, mod) by SBig_PowMod on d's temporaries (+0x14, in use at +0x154)."
 
 [[function]]
 at = 0x150066E0
@@ -3205,3 +3207,105 @@ at = 0x15003070
 name = "SBig_BytesReallocate"
 source = "ours"
 about = "(ecx bytes; m): SBig_Reallocate for bytes: SMemReAlloc in place (0x10), else SMemAlloc, the bytes copied, the old freed (the buffer's file, line -2)."
+
+[[function]]
+at = 0x15006910
+name = "SBig_PowMod"
+source = "ours"
+about = "(esi temporaries; d, base, exp, mod): base^exp % mod, two bits of exp at a time from the top, by base, base², base³ % mod; 1 for exp none."
+
+[[function]]
+at = 0x150036B0
+name = "SBig_Trim"
+source = "ours"
+about = "(ecx digits): the high 0 digits left out, down to the lowest."
+
+[[function]]
+at = 0x150040A0
+name = "SBig_SetOne"
+source = "ours"
+about = "(edi digits): 1: the digits up to the lowest, it 1."
+
+[[function]]
+at = 0x15005A70
+name = "SBig_Mul"
+source = "ours"
+about = "(d, a, b, temporaries): d = a * b, in a temporary when d is a or b."
+
+[[function]]
+at = 0x15006290
+name = "SBig_Square"
+source = "ours"
+about = "(d, a, temporaries): d = a * a, each two digits' product once, doubled in a 64-bit carry."
+
+[[function]]
+at = 0x15003130
+name = "SBig_Assign"
+source = "ours"
+about = "(ecx digits; n, from): room for exactly n (SMemReAlloc, flags 0), n words copied."
+
+[[function]]
+at = 0x15004F60
+name = "SBig_Div"
+source = "ours"
+about = "(eax dividend; q, r, divisor, temporaries): Knuth's long division, both shifted for the divisor's top bit; one digit by SBig_ShortDiv."
+
+[[function]]
+at = 0x15002F80
+name = "SBig_TopPtr"
+source = "ours"
+about = "(ecx digits): where the highest digit is, 0 when none."
+
+[[function]]
+at = 0x15003220
+name = "SBig_Digit"
+source = "ours"
+about = "(ecx digits; i): the digit i past the lowest, 0 past them."
+
+[[function]]
+at = 0x15003260
+name = "SBig_Compare"
+source = "ours"
+about = "(a, b): -1, 0, 1 as a is below, the same as, above b."
+
+[[function]]
+at = 0x15003320
+name = "SBig_TopBit"
+source = "ours"
+about = "(digits): the highest bit set, 0 when none."
+
+[[function]]
+at = 0x15003660
+name = "SBig_SetCount"
+source = "ours"
+about = "(ecx digits; n): as many as the lowest + n, room made, the new ones as they were."
+
+[[function]]
+at = 0x15003B50
+name = "SBig_ShortDiv"
+source = "ours"
+about = "(esi q; out, dividend, d lo, d hi): q = dividend / d for a digit, the remainder at out."
+
+[[function]]
+at = 0x15003CC0
+name = "SBig_MulDigit"
+source = "ours"
+about = "(esi d; s, m lo, m hi): d = s * m for a digit."
+
+[[function]]
+at = 0x15004100
+name = "SBig_Shl"
+source = "ours"
+about = "(edi d, eax bits; s): d = s << bits."
+
+[[function]]
+at = 0x150042B0
+name = "SBig_Shr"
+source = "ours"
+about = "(ebx s, eax bits; d): d = s >> bits."
+
+[[function]]
+at = 0x15004450
+name = "SBig_Sub"
+source = "ours"
+about = "(edi d; a, b): d = a - b, a signed 64-bit borrow."

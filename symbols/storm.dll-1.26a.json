@@ -29,6 +29,13 @@
       "ordinal": 594
     },
     {
+      "at": "0x15002F80",
+      "name": "SBig_TopPtr",
+      "about": "(ecx digits): where the highest digit is, 0 when none.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15002FA0",
       "name": "SBig_Step",
       "about": "(ecx digits; n): the step it grows by: 0x40 at 0x40 and past (kept at +0xc), else the largest power of two not above n (1 at least).",
@@ -57,9 +64,37 @@
       "source": "ours"
     },
     {
+      "at": "0x15003130",
+      "name": "SBig_Assign",
+      "about": "(ecx digits; n, from): room for exactly n (SMemReAlloc, flags 0), n words copied.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15003220",
+      "name": "SBig_Digit",
+      "about": "(ecx digits; i): the digit i past the lowest, 0 past them.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15003240",
       "name": "SBig_DestroyBuffer",
       "about": "(ecx buffer): its +8 freed (SMemFree, line -2).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15003260",
+      "name": "SBig_Compare",
+      "about": "(a, b): -1, 0, 1 as a is below, the same as, above b.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15003320",
+      "name": "SBig_TopBit",
+      "about": "(digits): the highest bit set, 0 when none.",
       "status": "known",
       "source": "ours"
     },
@@ -96,6 +131,62 @@
       "at": "0x15003640",
       "name": "SBig_ConstructBuffer",
       "about": "(ecx buffer): its 5 words 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15003660",
+      "name": "SBig_SetCount",
+      "about": "(ecx digits; n): as many as the lowest + n, room made, the new ones as they were.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150036B0",
+      "name": "SBig_Trim",
+      "about": "(ecx digits): the high 0 digits left out, down to the lowest.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15003B50",
+      "name": "SBig_ShortDiv",
+      "about": "(esi q; out, dividend, d lo, d hi): q = dividend / d for a digit, the remainder at out.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15003CC0",
+      "name": "SBig_MulDigit",
+      "about": "(esi d; s, m lo, m hi): d = s * m for a digit.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150040A0",
+      "name": "SBig_SetOne",
+      "about": "(edi digits): 1: the digits up to the lowest, it 1.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15004100",
+      "name": "SBig_Shl",
+      "about": "(edi d, eax bits; s): d = s << bits.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150042B0",
+      "name": "SBig_Shr",
+      "about": "(ebx s, eax bits; d): d = s >> bits.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15004450",
+      "name": "SBig_Sub",
+      "about": "(edi d; a, b): d = a - b, a signed 64-bit borrow.",
       "status": "known",
       "source": "ours"
     },
@@ -289,6 +380,13 @@
       "ordinal": 647
     },
     {
+      "at": "0x15004F60",
+      "name": "SBig_Div",
+      "about": "(eax dividend; q, r, divisor, temporaries): Knuth's long division, both shifted for the divisor's top bit; one digit by SBig_ShortDiv.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15005680",
       "name": "SBigCopy",
       "status": "known",
@@ -393,6 +491,20 @@
       "ordinal": 645
     },
     {
+      "at": "0x15005A70",
+      "name": "SBig_Mul",
+      "about": "(d, a, b, temporaries): d = a * b, in a temporary when d is a or b.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15006290",
+      "name": "SBig_Square",
+      "about": "(d, a, temporaries): d = a * a, each two digits' product once, doubled in a 64-bit carry.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15006620",
       "name": "SBigDel",
       "about": "(big): its destructor (SBig_Destroy), then deleted. Replaced in wc3-run (game/sbig.rs).",
@@ -438,6 +550,13 @@
       "ordinal": 635
     },
     {
+      "at": "0x15006910",
+      "name": "SBig_PowMod",
+      "about": "(esi temporaries; d, base, exp, mod): base^exp % mod, two bits of exp at a time from the top, by base, base², base³ % mod; 1 for exp none.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15006B70",
       "name": "SBigInvMod",
       "status": "known",
@@ -447,8 +566,9 @@
     {
       "at": "0x15006B90",
       "name": "SBigPowMod",
-      "status": "known",
-      "source": "lists",
+      "about": "Replaced in wc3-run: (d, base, exp, mod) by SBig_PowMod on d's temporaries (+0x14, in use at +0x154).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 628,
       "imported": true
     },
@@ -3337,8 +3457,9 @@
     {
       "at": "0x15034930",
       "name": "SStrUpper",
-      "status": "known",
-      "source": "lists",
+      "about": "Replaced in wc3-run: the C library's _strupr of it, it returned.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 510,
       "imported": true
     },

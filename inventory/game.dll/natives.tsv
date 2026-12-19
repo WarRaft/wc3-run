@@ -293,7 +293,7 @@
 6f3b3880	open	-	-	31	native,replaced	EnableUserControl	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b38a0	open	-	-	25	native,replaced	EnableUserUI	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b38c0	open	-	-	27	native,replaced	DisableRestartMission	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3b38e0	open	-	-	175	native,replaced	ForceUIKey	indirect,SStrUpper,MSVCR80!atol,KERNEL32!GetLastError
+6f3b38e0	open	-	-	175	native,replaced	ForceUIKey	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3990	open	-	-	113	native,replaced	ForceUICancel	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b3a10	open	-	-	24	native,replaced	DisplayLoadDialog	indirect,MSVCR80!atol,USER32!GetActiveWindow,USER32!GetForegroundWindow
 6f3b3a30	open	-	-	27	native,replaced	SetReservedLocalHeroButtons	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -414,7 +414,7 @@
 6f3baaf0	open	-	-	69	native,replaced	R2S	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3bab40	open	-	-	81	native,replaced	R2SW	MSVCR80!sprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3baba0	open	-	-	122	native,replaced	SubString	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3bac40	open	-	-	167	native,replaced	StringCase	SStrUpper,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
+6f3bac40	open	-	-	167	native,replaced	StringCase	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess
 6f3bacf0	open	-	-	123	native,replaced	GetLocalizedString	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess
 6f3bada0	open	-	-	31	native,replaced	SetMapName	indirect
 6f3badc0	open	-	-	31	native,replaced	SetMapDescription	indirect

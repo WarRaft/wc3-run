@@ -1,6 +1,6 @@
 //! Storm's SBig.cpp (its big numbers) in Rust: SBigNew (#624), SBigDel
 //! (#606), SBigFromUnsigned (#612), SBigFromBinary (#609),
-//! SBigToBinaryBuffer (#638).
+//! SBigToBinaryBuffer (#638), SBigPowMod (#628).
 //!
 //! A big number (0x168 bytes, SBigNew's): +8 its digits' buffer, +0x14
 //! 16 temporaries of 0x14 bytes (each +8 a buffer), +0x160 another
@@ -575,4 +575,695 @@ pub const FROM_BINARY: super::Replacement = super::Replacement {
     pop: 12,
     handler: from_binary,
     check: Some(check_from_binary),
+};
+
+// SBig's arithmetic under SBigPowMod, as Storm's: each array read and
+// written where and when Storm's code does (a number may be another
+// one given, or the result's), the digits grown by `reach` and
+// `set_count`. A number's temporaries: 16 at +0x14 (0x14 bytes each),
+// how many are in use at +0x154 (the temporaries' +0x140).
+
+fn get(x: u32, i: u32) -> u32 {
+    rd(rd(x + 8).wrapping_add(i.wrapping_mul(4)))
+}
+
+fn put(x: u32, i: u32, v: u32) {
+    wr(rd(x + 8).wrapping_add(i.wrapping_mul(4)), v)
+}
+
+/// The digit at `i` (where the lowest is counted in), 0 past them.
+fn word(x: u32, i: u32) -> u32 {
+    if i < rd(x + 4) { get(x, i) } else { 0 }
+}
+
+/// The digit `i` past the lowest (0x15003220).
+fn digit(x: u32, i: u32) -> u32 {
+    word(x, rd(x + 0x10).wrapping_add(i))
+}
+
+fn low(x: u32) -> u32 {
+    rd(x + 0x10)
+}
+
+/// The digits as many as `n` (0x15003660's): room made if more, the new
+/// ones as they were.
+fn set_count(cpu: &mut dyn Cpu, x: u32, n: u32) {
+    if rd(x + 4) < n {
+        room_for(cpu, x, n, &WORDS);
+    }
+    wr(x + 4, n);
+}
+
+/// The high 0 digits left out (0x150036b0), down to the lowest.
+fn trim(cpu: &mut dyn Cpu, x: u32) {
+    while rd(x + 4) != low(x) {
+        let c = rd(x + 4);
+        let top = if c == 0 { 0 } else { rd(x + 8).wrapping_add(4 * c).wrapping_sub(4) };
+        if rd(top) != 0 {
+            return;
+        }
+        set_count(cpu, x, c.wrapping_sub(1));
+    }
+}
+
+/// 1 (0x150040a0): the digits up to the lowest, it 1.
+fn set_one(cpu: &mut dyn Cpu, x: u32) {
+    set_count(cpu, x, low(x).wrapping_add(1));
+    reach(cpu, x, 0);
+    put(x, low(x), 1);
+}
+
+/// `n` digits from `from` (0x15003130): room for exactly them
+/// (SMemReAlloc, flags 0, unless there's none and none wanted), copied
+/// (none to a null place).
+fn assign(cpu: &mut dyn Cpu, x: u32, n: u32, from: u32) {
+    wr(x, n);
+    if rd(x + 8) != 0 || n != 0 {
+        let p = cpu.call(REALLOC, &[rd(x + 8), n.wrapping_mul(4), DIGITS_FILE, u32::MAX - 1, 0]);
+        wr(x + 8, p);
+    }
+    for i in 0..n {
+        let to = rd(x + 8).wrapping_add(4 * i);
+        if to != 0 {
+            wr(to, rd(from.wrapping_add(4 * i)));
+        }
+    }
+    wr(x + 4, n);
+}
+
+/// A temporary taken: the next of `t`'s.
+fn take(t: u32) -> u32 {
+    let n = rd(t + 0x140);
+    wr(t + 0x140, n.wrapping_add(1));
+    t.wrapping_add(n.wrapping_mul(0x14))
+}
+
+fn give_back(t: u32, n: u32) {
+    wr(t + 0x140, rd(t + 0x140).wrapping_sub(n));
+}
+
+/// A result made in a temporary put where it was wanted.
+fn settle(cpu: &mut dyn Cpu, d: u32, this: u32, t: u32) {
+    if d != this {
+        assign(cpu, d, rd(this + 4), rd(this + 8));
+        wr(d + 0xC, rd(this + 0xC));
+        wr(d + 0x10, low(this));
+        give_back(t, 1);
+    }
+}
+
+/// `d = a * b` (0x15005a70), in a temporary when `d` is one of them.
+fn mul(cpu: &mut dyn Cpu, d: u32, a: u32, b: u32, t: u32) {
+    let this = if d == a || d == b { take(t) } else { d };
+    set_count(cpu, this, low(this));
+    let mut i = 0u32;
+    if low(a) < rd(a + 4) {
+        loop {
+            let mut carry = 0u32;
+            let mut j = 0u32;
+            if low(b) < rd(b + 4) {
+                loop {
+                    let bj = word(b, low(b).wrapping_add(j));
+                    let k = i.wrapping_add(j);
+                    reach(cpu, this, k);
+                    let at = low(this).wrapping_add(k);
+                    let ai = digit(a, i);
+                    let v = ai as u64 * bj as u64 + get(this, at) as u64 + carry as u64;
+                    carry = (v >> 32) as u32;
+                    reach(cpu, this, k);
+                    put(this, low(this).wrapping_add(k), v as u32);
+                    j = j.wrapping_add(1);
+                    if j.wrapping_add(low(b)) >= rd(b + 4) {
+                        break;
+                    }
+                }
+            }
+            let k = j.wrapping_add(i);
+            reach(cpu, this, k);
+            put(this, low(this).wrapping_add(k), carry);
+            i = i.wrapping_add(1);
+            if low(a).wrapping_add(i) >= rd(a + 4) {
+                break;
+            }
+        }
+    }
+    settle(cpu, d, this, t);
+}
+
+/// `d = a * a` (0x15006290): each product of two digits once, doubled
+/// by adding it twice into a carry of 64 bits.
+fn square(cpu: &mut dyn Cpu, d: u32, a: u32, t: u32) {
+    let this = if d == a { take(t) } else { d };
+    set_count(cpu, this, low(this));
+    let mut i = 0u32;
+    if low(a) < rd(a + 4) {
+        loop {
+            let mut c = 0u64;
+            let mut j = 0u32;
+            loop {
+                let aj = word(a, low(a).wrapping_add(j));
+                let ai = digit(a, i);
+                let k = j.wrapping_add(i);
+                reach(cpu, this, k);
+                let p = ai as u64 * aj as u64;
+                let u2 = (get(this, low(this).wrapping_add(k)) as u64).wrapping_add(p);
+                if j < i {
+                    c = c.wrapping_add(p);
+                }
+                let u3 = c.wrapping_add(u2);
+                c = ((u3 < u2) as u64) << 32 | u3 >> 32;
+                reach(cpu, this, k);
+                put(this, low(this).wrapping_add(k), u3 as u32);
+                j = j.wrapping_add(1);
+                if j > i {
+                    break;
+                }
+            }
+            let k = j.wrapping_add(i);
+            reach(cpu, this, k);
+            put(this, low(this).wrapping_add(k), c as u32);
+            i = i.wrapping_add(1);
+            if rd(a + 4) <= low(a).wrapping_add(i) {
+                break;
+            }
+        }
+    }
+    settle(cpu, d, this, t);
+}
+
+/// -1, 0, 1 as `a` is below, the same as, above `b` (0x15003260).
+fn compare(a: u32, b: u32) -> i32 {
+    let bc = rd(b + 4);
+    let (mut ai, mut bi) = (low(a), low(b));
+    let mut r = 0;
+    loop {
+        let x = if ai < rd(a + 4) {
+            get(a, ai)
+        } else {
+            if bc <= bi {
+                return r;
+            }
+            0
+        };
+        let y = if bi < bc { get(b, bi) } else { 0 };
+        if x != y {
+            r = if y < x { 1 } else { -1 };
+        }
+        ai = ai.wrapping_add(1);
+        bi = bi.wrapping_add(1);
+    }
+}
+
+/// The highest bit set (0x15003320), 0 when none.
+fn top_bit(x: u32) -> u32 {
+    let mut w = rd(x + 4).wrapping_sub(low(x));
+    if w != 0 {
+        let mut at = low(x).wrapping_add(w);
+        loop {
+            at = at.wrapping_sub(1);
+            w = w.wrapping_sub(1);
+            if at < rd(x + 4) && get(x, at) != 0 {
+                let mut mask = 0x8000_0000u32;
+                let mut b = 32u32;
+                loop {
+                    b -= 1;
+                    if mask & digit(x, w) != 0 {
+                        return w.wrapping_mul(32).wrapping_add(b);
+                    }
+                    mask >>= 1;
+                    if b == 0 {
+                        break;
+                    }
+                }
+            }
+            if w == 0 {
+                break;
+            }
+        }
+    }
+    0
+}
+
+/// `d = s << sh` (0x15004100, d in EDI, sh in EAX), from the top.
+fn shl(cpu: &mut dyn Cpu, d: u32, s: u32, sh: u32) {
+    let (ws, b) = (sh >> 5, sh & 31);
+    let n = rd(s + 4).wrapping_sub(low(s)).wrapping_add(1).wrapping_add(ws);
+    if n != 0 {
+        let mut k = n.wrapping_sub(ws);
+        let mut j = n;
+        loop {
+            j = j.wrapping_sub(1);
+            let k5 = k.wrapping_sub(1);
+            let mut v = 0u32;
+            if ws <= j {
+                v = word(s, low(s).wrapping_add(k5)) << b;
+                if ws < j && b != 0 {
+                    let u = if k.wrapping_sub(2).wrapping_add(low(s)) < rd(s + 4) { rd(rd(s + 8).wrapping_add(k5.wrapping_add(low(s)).wrapping_mul(4)).wrapping_sub(4)) } else { 0 };
+                    v = v.wrapping_add(u >> (32 - b));
+                }
+            }
+            reach(cpu, d, j);
+            put(d, low(d).wrapping_add(j), v);
+            if j == 0 {
+                break;
+            }
+            k = k5;
+        }
+    }
+    set_count(cpu, d, low(d).wrapping_add(n));
+    trim(cpu, d);
+}
+
+/// `d = s >> sh` (0x150042b0, s in EBX, sh in EAX), from the bottom.
+fn shr(cpu: &mut dyn Cpu, d: u32, s: u32, sh: u32) {
+    let (ws, b) = (sh >> 5, sh & 31);
+    let mut i = 0u32;
+    while low(s).wrapping_add(i).wrapping_add(ws) < rd(s + 4) {
+        let (lo, cnt) = (low(s), rd(s + 4));
+        let at = lo.wrapping_add(i).wrapping_add(ws);
+        let mut v = if at < cnt { get(s, at) } else { 0 } >> b;
+        if b != 0 {
+            let at = lo.wrapping_add(i).wrapping_add(1).wrapping_add(ws);
+            let u = if at < cnt { get(s, at) } else { 0 };
+            v = v.wrapping_add(u << (32 - b));
+        }
+        reach(cpu, d, i);
+        put(d, low(d).wrapping_add(i), v);
+        i = i.wrapping_add(1);
+    }
+    set_count(cpu, d, low(d).wrapping_add(i));
+}
+
+/// `d = s * m` for a digit (0x15003cc0, d in ESI).
+fn mul_digit(cpu: &mut dyn Cpu, d: u32, s: u32, m: u32) {
+    let mut carry = 0u32;
+    let mut i = 0u32;
+    while carry != 0 || low(s).wrapping_add(i) < rd(s + 4) {
+        let p = word(s, low(s).wrapping_add(i)) as u64 * m as u64;
+        reach(cpu, d, i);
+        let v = p.wrapping_add(carry as u64);
+        carry = (v >> 32) as u32;
+        put(d, low(d).wrapping_add(i), v as u32);
+        i = i.wrapping_add(1);
+    }
+    set_count(cpu, d, low(d).wrapping_add(i));
+}
+
+/// `d = a - b` (0x15004450, d in EDI), the borrow signed of 64 bits,
+/// up to the longer.
+fn sub(cpu: &mut dyn Cpu, d: u32, a: u32, b: u32) {
+    let mut i = 0u32;
+    let mut acc = 0i64;
+    loop {
+        let at = low(a).wrapping_add(i);
+        let x = if at < rd(a + 4) {
+            get(a, at)
+        } else {
+            if rd(b + 4) <= low(b).wrapping_add(i) {
+                set_count(cpu, d, low(d).wrapping_add(i));
+                return;
+            }
+            0
+        };
+        let y = word(b, low(b).wrapping_add(i));
+        let sum = acc.wrapping_add(x as i64 - y as i64);
+        acc = sum >> 32;
+        reach(cpu, d, i);
+        put(d, low(d).wrapping_add(i), sum as u32);
+        i = i.wrapping_add(1);
+    }
+}
+
+/// `q = dd / d` for a digit (0x15003b50, q in ESI), the remainder at
+/// `out`.
+fn short_div(cpu: &mut dyn Cpu, q: u32, out: u32, dd: u32, d: u32) {
+    let n = rd(dd + 4).wrapping_sub(low(dd));
+    set_count(cpu, q, n.wrapping_add(low(q)));
+    let mut rem = 0u32;
+    let mut w = n;
+    while w != 0 {
+        w -= 1;
+        let x = word(dd, low(dd).wrapping_add(w));
+        let v = (rem as u64) << 32 | x as u64;
+        reach(cpu, q, w);
+        put(q, low(q).wrapping_add(w), (v / d as u64) as u32);
+        rem = (v % d as u64) as u32;
+    }
+    trim(cpu, q);
+    wr(out, rem);
+}
+
+/// `q = dd / dv`, `r` the remainder (0x15004f60, dd in EAX): the long
+/// division of Knuth's, both shifted for the divisor's top bit to be
+/// set, each digit of the quotient guessed by the top two over the
+/// divisor's top + 1 and made right by subtracting.
+fn div(cpu: &mut dyn Cpu, q: u32, r: u32, dv: u32, t: u32, dd: u32) {
+    trim(cpu, dd);
+    trim(cpu, dv);
+    let words = rd(dv + 4).wrapping_sub(low(dv));
+    let dw = rd(dd + 4).wrapping_sub(low(dd));
+    if words > dw {
+        if r != dd {
+            assign(cpu, r, rd(dd + 4), rd(dd + 8));
+        }
+        wr(r + 0xC, rd(dd + 0xC));
+        wr(r + 0x10, low(dd));
+        set_count(cpu, q, low(q));
+        return;
+    }
+    if words <= 1 {
+        let d = word(dv, low(dv));
+        reach(cpu, r, 0);
+        let out = rd(r + 8).wrapping_add(4 * low(r));
+        short_div(cpu, q, out, dd, d);
+        set_count(cpu, r, low(r).wrapping_add(1));
+        return;
+    }
+    let (t0, t1, t2) = (take(t), take(t), take(t));
+    let sh = 31 - (top_bit(dv) & 31);
+    shl(cpu, t0, dd, sh);
+    shl(cpu, t1, dv, sh);
+    reach(cpu, t1, words - 1);
+    let top = get(t1, low(t1).wrapping_add(words - 1)).wrapping_add(1);
+    let mut i = dw.wrapping_sub(words).wrapping_add(1);
+    set_count(cpu, q, low(q).wrapping_add(i));
+    while i != 0 {
+        i -= 1;
+        wr(q + 0x10, i);
+        if i != 0 {
+            reach(cpu, q, u32::MAX);
+        }
+        wr(t0 + 0x10, i);
+        if i != 0 {
+            reach(cpu, t0, u32::MAX);
+        }
+        reach(cpu, t0, words);
+        let p = rd(t0 + 8).wrapping_add(4 * low(t0).wrapping_add(words));
+        if top == 0 {
+            reach(cpu, q, 0);
+            put(q, low(q), rd(p));
+        } else {
+            reach(cpu, t0, words - 1);
+            let lo = get(t0, low(t0).wrapping_add(words - 1));
+            let v = ((rd(p) as u64) << 32).wrapping_add(lo as u64);
+            reach(cpu, q, 0);
+            put(q, low(q), (v / top as u64) as u32);
+        }
+        reach(cpu, q, 0);
+        if get(q, low(q)) != 0 {
+            reach(cpu, q, 0);
+            let qd = get(q, low(q));
+            mul_digit(cpu, t2, t1, qd);
+            sub(cpu, t0, t0, t2);
+        }
+        loop {
+            reach(cpu, t0, words);
+            if get(t0, low(t0).wrapping_add(words)) == 0 && compare(t0, t1) < 0 {
+                break;
+            }
+            reach(cpu, q, 0);
+            put(q, low(q), get(q, low(q)).wrapping_add(1));
+            sub(cpu, t0, t0, t1);
+        }
+    }
+    shr(cpu, r, t0, sh);
+    trim(cpu, r);
+    give_back(t, 3);
+}
+
+/// `SBigPowMod(d, base, exp, mod)` (#628, 0x15006b90, by 0x15006910 on
+/// d's temporaries): `base ^ exp % mod` by two bits of `exp` at a time
+/// from the top (the top digit's high zero pairs left out), with base,
+/// base², base³ (each % mod) to multiply by; 1 for an `exp` of none. In
+/// a temporary when `d` is one of the others. EAX as it falls (none, as
+/// Storm's).
+fn pow_mod_at(cpu: &mut dyn Cpu, d: u32, base: u32, exp: u32, m: u32) {
+    let t = d + 0x14;
+    trim(cpu, exp);
+    if rd(exp + 4) == low(exp) {
+        set_one(cpu, d);
+        return;
+    }
+    let (t0, t1, t2) = (take(t), take(t), take(t));
+    let acc = if d == base || d == exp || d == m { take(t) } else { d };
+    let sq = take(t);
+    mul(cpu, sq, base, base, t);
+    div(cpu, sq, t1, m, t, sq);
+    mul(cpu, sq, t1, base, t);
+    div(cpu, sq, t2, m, t, sq);
+    give_back(t, 1);
+    let table = [0, base, t1, t2];
+    set_one(cpu, acc);
+    let mut w = rd(exp + 4).wrapping_sub(low(exp));
+    if w != 0 {
+        let mut left = w.wrapping_add(1);
+        loop {
+            left = left.wrapping_sub(1);
+            w = w.wrapping_sub(1);
+            let mut e = word(exp, low(exp).wrapping_add(w));
+            let mut bits = 0x20u32;
+            let mut none = false;
+            if left == rd(exp + 4).wrapping_sub(low(exp)) && e & 0xC000_0000 == 0 {
+                loop {
+                    e = e.wrapping_mul(4);
+                    bits = bits.wrapping_sub(2);
+                    if e & 0xC000_0000 != 0 {
+                        break;
+                    }
+                }
+                none = bits == 0;
+            }
+            if !none {
+                let mut rounds = (bits.wrapping_sub(1) >> 1).wrapping_add(1);
+                loop {
+                    square(cpu, acc, acc, t);
+                    div(cpu, t0, acc, m, t, acc);
+                    square(cpu, acc, acc, t);
+                    div(cpu, t0, acc, m, t, acc);
+                    let k = (e >> 30) as usize;
+                    if k != 0 {
+                        let y = take(t);
+                        mul(cpu, y, acc, table[k], t);
+                        div(cpu, y, acc, m, t, y);
+                        give_back(t, 1);
+                    }
+                    e = e.wrapping_mul(4);
+                    rounds = rounds.wrapping_sub(1);
+                    if rounds == 0 {
+                        break;
+                    }
+                }
+            }
+            if w == 0 {
+                break;
+            }
+        }
+    }
+    settle(cpu, d, acc, t);
+    give_back(t, 3);
+}
+
+fn pow_mod(c: &mut Call) -> u64 {
+    let (d, base, exp, m) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
+    pow_mod_at(c.cpu, d, base, exp, m);
+    0
+}
+
+/// A heap the SMem stand-ins give from, the same each run: blocks past
+/// each other, each with some room past its size (by the seed); in
+/// place while that room lasts, else moved (SMemReAlloc's flags 0x10:
+/// refused); none past the end.
+#[derive(Clone)]
+struct Heap {
+    top: u32,
+    end: u32,
+    seed: u32,
+    blocks: std::collections::HashMap<u32, (u32, u32)>,
+}
+
+impl Heap {
+    fn alloc(&mut self, size: u32) -> u32 {
+        let cap = (size.wrapping_add(((size ^ self.seed) % 3) * 4).wrapping_add(7)) & !7;
+        let cap = cap.max(8);
+        if cap > self.end - self.top {
+            return 0;
+        }
+        let p = self.top;
+        self.top += cap;
+        self.blocks.insert(p, (size, cap));
+        p
+    }
+
+    fn realloc(&mut self, old: u32, size: u32, flags: u32) -> u32 {
+        let Some(&(had, cap)) = self.blocks.get(&old) else {
+            return if old == 0 && flags & 0x10 == 0 { self.alloc(size) } else { 0 };
+        };
+        if size <= cap {
+            self.blocks.insert(old, (size, cap));
+            return old;
+        }
+        if flags & 0x10 != 0 {
+            return 0;
+        }
+        let p = self.alloc(size);
+        if p != 0 {
+            let v = unsafe { mem::slice(old, had.min(size)) }.to_vec();
+            unsafe { mem::write(p, &v) };
+            self.blocks.remove(&old);
+        }
+        p
+    }
+}
+
+/// Storm's and ours on numbers made up in a region: `d`'s temporaries
+/// (none, or with digits of their own; 0-2 in use), base 0-8 digits, exp
+/// 0-3 (its top digit often small), mod 1-6 (the lowest not 0), each
+/// with its lowest at 0 or 1, high 0 digits sometimes, room past them;
+/// `d` sometimes one of them, base sometimes exp or a multiple of mod. SMemReAlloc,
+/// SMemAlloc and SMemFree stand-ins giving from a heap of the region
+/// and noting their calls: the calls, the region, the heap's top.
+fn check_pow_mod(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use std::sync::Mutex;
+    let original = super::original_of(POW_MOD.name).ok_or("no original")?;
+    const SIZE: u32 = 0x10_0000;
+    let region = mem::map(0, SIZE, false).map_err(|e| e.to_string())?;
+    let heap = Arc::new(Mutex::new(Heap { top: 0, end: 0, seed: 0, blocks: Default::default() }));
+    let mut stands = Vec::new();
+    for (k, &(at, pop)) in [(REALLOC, 20u16), (ALLOC, 16), (FREE, 16)].iter().enumerate() {
+        let h = heap.clone();
+        let t = cpu
+            .thunk(pop, Arc::new(move |c: &mut Call| {
+                let mut h = h.lock().unwrap();
+                let r = match k {
+                    0 => h.realloc(c.arg(0), c.arg(1), c.arg(4)),
+                    1 => h.alloc(c.arg(0)),
+                    _ => {
+                        h.blocks.remove(&c.arg(0));
+                        0
+                    }
+                };
+                SEEN.with(|s| s.borrow_mut().push([k as u32, c.arg(0), c.arg(1), c.arg(2) ^ c.arg(3).rotate_left(8) ^ if k == 0 { c.arg(4).rotate_left(16) } else { 0 }]));
+                r as u64
+            }))
+            .map_err(|e| e.to_string())?;
+        let mut j = [0xE9, 0, 0, 0, 0];
+        j[1..].copy_from_slice(&t.wrapping_sub(at + 5).to_le_bytes());
+        let kept: Vec<u8> = unsafe { mem::slice(at, 5) }.to_vec();
+        unsafe { mem::write(at, &j) };
+        stands.push((at, kept));
+    }
+    let ours_at = cpu.thunk(16, Arc::new(pow_mod)).map_err(|e| e.to_string())?;
+    let mut fl = super::softfloat::Floats(0x5EED_0628_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    let d = region + 0x100;
+    let others = [region + 0x300, region + 0x320, region + 0x340];
+    for i in 0..n {
+        let mut h = Heap { top: region + 0x1000, end: region + SIZE, seed: fl.bits(), blocks: Default::default() };
+        let bytes: Vec<u8> = (0..0x2000).map(|_| fl.bits() as u8).collect();
+        unsafe { mem::write(region, &bytes) };
+        // A number at `x`: `words` digits (`top` the highest's mask), its
+        // lowest at `lo`, room past them.
+        let number = |fl: &mut super::softfloat::Floats, h: &mut Heap, x: u32, words: u32, lo: u32, top: u32| -> Vec<u32> {
+            let count = lo + words;
+            let room = count + [0, 0, 1, 3][fl.bits() as usize % 4];
+            let data = if room == 0 { 0 } else { h.alloc(room * 4) };
+            let mut ds: Vec<u32> = (0..words).map(|_| fl.bits()).collect();
+            if let Some(t) = ds.last_mut() {
+                *t &= top;
+            }
+            for (k, &v) in ds.iter().enumerate() {
+                wr(data + 4 * (lo + k as u32), v);
+            }
+            for (o, v) in [(0, room), (4, count), (8, data), (0xC, [0, 0, 1, 4, 0x40][fl.bits() as usize % 5]), (0x10, lo)] {
+                wr(x + o, v);
+            }
+            ds
+        };
+        for k in 0..16 {
+            let tk = d + 0x14 + 0x14 * k;
+            if fl.bits() % 3 == 0 {
+                for o in (0..0x14).step_by(4) {
+                    wr(tk + o, 0);
+                }
+            } else {
+                let w = fl.bits() % 10;
+                number(&mut fl, &mut h, tk, w, 0, u32::MAX);
+            }
+        }
+        wr(d + 0x154, [0, 0, 0, 1, 2][fl.bits() as usize % 5]);
+        let lo = |fl: &mut super::softfloat::Floats| [0, 0, 0, 1][fl.bits() as usize % 4];
+        let alias = fl.bits() % 8;
+        let base = if alias == 0 { d } else { others[0] };
+        let exp = if alias == 1 { d } else if alias == 2 { base } else { others[1] };
+        let m = if alias == 3 { d } else { others[2] };
+        {
+            let (w, l, top) = (fl.bits() % 9, lo(&mut fl), [u32::MAX, 0][fl.bits() as usize % 2]);
+            number(&mut fl, &mut h, base, w, l, top);
+        }
+        let mw = 1 + fl.bits() % 6;
+        let ml = lo(&mut fl);
+        let mtop = [u32::MAX, 0xFFFF, 0][fl.bits() as usize % 3];
+        let ds = number(&mut fl, &mut h, m, mw, ml, mtop);
+        if ds[0] == 0 || (mw == 1 && mtop == 0) {
+            wr(rd(m + 8) + 4 * ml, ds[0] | 1);
+        }
+        // base a multiple of mod (mod, or it a digit or two up) at times:
+        // the remainders then come to the divisor itself.
+        if base != d && fl.bits() % 4 == 0 {
+            let up = fl.bits() % 3;
+            let l = lo(&mut fl);
+            let ms: Vec<u32> = (0..mw).map(|k| rd(rd(m + 8) + 4 * (ml + k))).collect();
+            number(&mut fl, &mut h, base, up + mw, l, u32::MAX);
+            for k in 0..up + mw {
+                wr(rd(base + 8) + 4 * (l + k), if k < up { 0 } else { ms[(k - up) as usize] });
+            }
+        }
+        if exp != base && exp != m {
+            let (w, l, top) = (fl.bits() % 4, lo(&mut fl), [u32::MAX, 7, 1, 0x30][fl.bits() as usize % 4]);
+            number(&mut fl, &mut h, exp, w, l, top);
+            let top = rd(exp + 8).wrapping_add(4 * (rd(exp + 4).wrapping_sub(1)));
+            if w != 0 && rd(top) == 0 && fl.bits() % 2 == 0 {
+                wr(top, 1);
+            }
+        }
+        if d != base && d != exp && d != m {
+            let (w, l) = (fl.bits() % 6, lo(&mut fl));
+            number(&mut fl, &mut h, d, w, l, u32::MAX);
+        }
+        let start: Vec<u8> = unsafe { mem::slice(region, h.top - region) }.to_vec();
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            unsafe { mem::write(region, &start) };
+            *heap.lock().unwrap() = h.clone();
+            cpu.call(f, &[d, base, exp, m]);
+            let top = heap.lock().unwrap().top;
+            (top, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), unsafe { mem::slice(region, top - region) }.to_vec())
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
+            let calls = theirs.1.iter().zip(&ours.1).position(|(x, y)| x != y);
+            r = Err(format!(
+                "case {i}: SBigPowMod (d {d:#x}, base {base:#x}, exp {exp:#x}, mod {m:#x}): Storm's heap to {:#x}, {} calls, ours {:#x}, {}; the calls differ at {calls:?}, the region at {at:x?}",
+                theirs.0,
+                theirs.1.len(),
+                ours.0,
+                ours.1.len()
+            ));
+            break;
+        }
+    }
+    mem::unmap(region);
+    unstand(stands);
+    r
+}
+
+pub const POW_MOD: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigPowMod",
+    at: 0x1500_6B90,
+    starts: &[0x8B, 0x4C, 0x24, 0x10, 0x8B, 0x54, 0x24, 0x0C, 0x8B, 0x44, 0x24, 0x04, 0x56],
+    pop: 16,
+    handler: pow_mod,
+    check: Some(check_pow_mod),
 };

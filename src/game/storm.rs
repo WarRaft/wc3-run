@@ -963,6 +963,57 @@ fn check_lower(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 pub const LOWER: Replacement = Replacement { eax: false, name: "SStrLower", at: 0x1503_4940, starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xFF, 0x15, 0x4C, 0x12, 0x04, 0x15], pop: 4, handler: lower, check: Some(check_lower) };
+/// `SStrUpper(s)` (#510, 0x15034930): the C library's `_strupr` (the C
+/// locale's: a-z alone) in place, `s` returned. A null string the
+/// original's.
+fn upper(c: &mut Call) -> u64 {
+    let s = c.arg(0);
+    if s == 0 {
+        return original(c, UPPER.name, &[s]);
+    }
+    upper_at(s) as u64
+}
+
+fn upper_at(s: u32) -> u32 {
+    let mut b = bytes(s).to_vec();
+    b.make_ascii_uppercase();
+    put_bytes(s, &b);
+    s
+}
+
+/// Ours and Storm's on the same strings at every alignment (letters of
+/// both cases, above 0x7f, none): what's returned, the page's bytes.
+fn check_upper(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(UPPER.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0510_0000_0001);
+    let n = 100_000;
+    let mut r = Ok(n);
+    let picks: [&[u8]; 4] = [b"abcXYZ@[`{", b"AZaz \t,", b"\x80\xE0\xE9\xFFa\x7F", b""];
+    for i in 0..n {
+        let a = chars(&mut fl, 60, picks[i % 4]);
+        let s = page + 0x100 + fl.bits() % 4;
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> (u32, Vec<u8>) {
+            unsafe {
+                mem::write(page, &[0xAA; 0x1000]);
+                mem::write(s, &a);
+                mem::write(s + a.len() as u32, &[0]);
+            }
+            let r = if ours { upper_at(s) } else { cpu.call(original, &[s]) };
+            (r, unsafe { mem::slice(page, 0x1000) }.to_vec())
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            r = Err(format!("SStrUpper({a:x?} at {s:#x}): Storm's {:#x}, ours {:#x}{}", theirs.0, ours.0, if theirs.1 != ours.1 { ", the bytes differ" } else { "" }));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const UPPER: Replacement = Replacement { eax: false, name: "SStrUpper", at: 0x1503_4930, starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xFF, 0x15, 0x9C, 0x12, 0x04, 0x15], pop: 4, handler: upper, check: Some(check_upper) };
 /// SStrHash64's table: 16 words of 64 bits (Storm's .rdata).
 const HASH64_TABLE: u32 = 0x1504_3EF8;
 
