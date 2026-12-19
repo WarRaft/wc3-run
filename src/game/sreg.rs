@@ -388,6 +388,60 @@ fn save_string(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, string: u32) 
     Some(save(cpu, &key, name, flags, 1, string, size))
 }
 
+/// Storm's empty data (SRegSaveData's when none is given).
+const NO_DATA: u32 = 0x1504_15FF;
+
+/// `SRegSaveData(key, name, flags, data, size)` (#424, 0x1502fb50): no
+/// key or name (empty ones), error 0x57 and 0; else `size` bytes at
+/// `data` (none: Storm's empty data) written as binary (3), with flag
+/// 0x80 as strings (7). A null key or name (Storm reads it): None.
+fn save_data(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, data: u32, size: u32) -> Option<u32> {
+    let Ok(key) = named(cpu, key, name)? else { return Some(0) };
+    let kind = ((flags & 0x80) | 0x60) >> 5;
+    Some(save(cpu, &key, name, flags, kind, if data == 0 { NO_DATA } else { data }, size))
+}
+
+/// `SRegSaveValue(key, name, flags, value)` (#426, 0x1502fc10): as
+/// SRegSaveData, the 4 bytes at `at` (Storm's: its argument's place on
+/// the stack) as a number (4).
+fn save_value(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, at: u32) -> Option<u32> {
+    let Ok(key) = named(cpu, key, name)? else { return Some(0) };
+    Some(save(cpu, &key, name, flags, 4, at, 4))
+}
+
+/// The key's characters when it and the name aren't empty; else Storm's
+/// error 0x57 (Err, 0 to return); a null one None (Storm reads it).
+fn named(cpu: &mut dyn Cpu, key: u32, name: u32) -> Option<Result<Vec<u8>, ()>> {
+    if key == 0 || name == 0 {
+        return None;
+    }
+    let key = crate::win::msvcr80::bytes(key).to_vec();
+    if key.is_empty() || unsafe { mem::slice(name, 1) }[0] == 0 {
+        set_error(cpu, 0x57);
+        return Some(Err(()));
+    }
+    Some(Ok(key))
+}
+
+fn save_data_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4)];
+    if a[0] != 0 && a[1] != 0 {
+        return save_data(c.cpu, a[0], a[1], a[2], a[3], a[4]).unwrap_or(0) as u64;
+    }
+    let original = super::original_of(SAVE_DATA.name).expect("the original's way");
+    c.cpu.call(original, &a) as u64
+}
+
+fn save_value_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    if a[0] != 0 && a[1] != 0 {
+        let at = c.esp + 16;
+        return save_value(c.cpu, a[0], a[1], a[2], at).unwrap_or(0) as u64;
+    }
+    let original = super::original_of(SAVE_VALUE.name).expect("the original's way");
+    c.cpu.call(original, &a) as u64
+}
+
 fn save_string_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
     match save_string(c.cpu, a[0], a[1], a[2], a[3]) {
@@ -405,8 +459,36 @@ fn save_string_r(c: &mut Call) -> u64 {
 /// empty, short, long, none; flags: each, together, unused): what's
 /// returned, Storm's error and the system's, the keys' values after.
 fn check_save_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_saves(cpu, Saving::String)
+}
+
+/// SRegSaveData's: as SRegSaveString's, the strings' bytes (with their
+/// 0 or not, fewer, none) as data, none given at times (Storm's empty
+/// data, 0-4 bytes), flag 0x80 too.
+fn check_save_data(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_saves(cpu, Saving::Data)
+}
+
+/// SRegSaveValue's: as SRegSaveString's, numbers.
+fn check_save_value(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_saves(cpu, Saving::Value)
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Saving {
+    String,
+    Data,
+    Value,
+}
+
+fn check_saves(cpu: &mut dyn Cpu, saving: Saving) -> Result<usize, String> {
     use crate::win::advapi32::{remove_key, values_under};
-    let original = super::original_of(SAVE_STRING.name).ok_or("no original")?;
+    let which = match saving {
+        Saving::String => SAVE_STRING.name,
+        Saving::Data => SAVE_DATA.name,
+        Saving::Value => SAVE_VALUE.name,
+    };
+    let original = super::original_of(which).ok_or("no original")?;
     let keys: Vec<String> = vec![
         "wc3run-selftest".into(),
         "WC3RUN-SelfTest".into(),
@@ -420,7 +502,11 @@ fn check_save_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
     let long = "s".repeat(500);
     let strings = ["", "x", "hello, world", long.as_str()];
     let scratch = crate::win::heap::alloc(0x600);
-    let mut fl = super::softfloat::Floats(0x5EED_0425_0000_0001);
+    let mut fl = super::softfloat::Floats(match saving {
+        Saving::String => 0x5EED_0425_0000_0001,
+        Saving::Data => 0x5EED_0424_0000_0001,
+        Saving::Value => 0x5EED_0426_0000_0001,
+    });
     let n = 2000;
     let mut r = Ok(n);
     for t in 0..n {
@@ -432,6 +518,21 @@ fn check_save_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
             0 => fl.bits() % 0x40,
             _ => [0, 2, 4, 8, 0x10, 0x12, 0x14, 0xC][fl.bits() as usize % 8],
         };
+        // SRegSaveData's size, flag 0x80; SRegSaveValue's number.
+        let (size, value) = if saving == Saving::String {
+            (0, 0)
+        } else {
+            let size = if !given { fl.bits() % 5 } else {
+                match fl.bits() % 4 {
+                    0 => string.len() as u32 + 1,
+                    1 => fl.bits() % (string.len() as u32 + 1),
+                    2 => 0,
+                    _ => string.len() as u32,
+                }
+            };
+            (size, fl.bits())
+        };
+        let flags = if saving == Saving::Data && fl.bits() % 3 == 0 { flags | 0x80 } else { flags };
         let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<([u32; 3], Vec<(String, String, u32, Vec<u8>)>)> {
             for k in TEST_KEYS {
                 remove_key(k);
@@ -448,7 +549,15 @@ fn check_save_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
             wr(ERROR, 0xDEAD);
             import(cpu, SET_LAST_ERROR, &[0xBEEF]);
             let sp = if given { s } else { 0 };
-            let r = if ours { save_string(cpu, k, nm, flags, sp)? } else { cpu.call(original, &[k, nm, flags, sp]) };
+            wr(s + 0x200, value);
+            let r = match (saving, ours) {
+                (Saving::String, true) => save_string(cpu, k, nm, flags, sp)?,
+                (Saving::String, false) => cpu.call(original, &[k, nm, flags, sp]),
+                (Saving::Data, true) => save_data(cpu, k, nm, flags, sp, size)?,
+                (Saving::Data, false) => cpu.call(original, &[k, nm, flags, sp, size]),
+                (Saving::Value, true) => save_value(cpu, k, nm, flags, s + 0x200)?,
+                (Saving::Value, false) => cpu.call(original, &[k, nm, flags, value]),
+            };
             let last = import(cpu, GET_LAST_ERROR, &[]);
             let vals = TEST_KEYS.iter().flat_map(|k| values_under(k)).collect();
             Some(([r, rd(ERROR), last], vals))
@@ -456,7 +565,7 @@ fn check_save_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
         let theirs = run(cpu, false);
         let ours = run(cpu, true);
         if theirs != ours {
-            r = Err(format!("SRegSaveString case {t} ({key:?}, {name:?}, {flags:#x}, {} bytes, given {given}): Storm's {:x?}, ours {:x?}", string.len(), theirs.map(|t| (t.0, t.1.len())), ours.map(|o| (o.0, o.1.len()))));
+            r = Err(format!("{which} case {t} ({key:?}, {name:?}, {flags:#x}, {} bytes, given {given}, size {size}, value {value:#x}): Storm's {:x?}, ours {:x?}", string.len(), theirs.map(|t| (t.0, t.1.len())), ours.map(|o| (o.0, o.1.len()))));
             break;
         }
     }
@@ -475,4 +584,24 @@ pub const SAVE_STRING: super::Replacement = super::Replacement {
     pop: 16,
     handler: save_string_r,
     check: Some(check_save_string),
+};
+
+pub const SAVE_DATA: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRegSaveData",
+    at: 0x1502_FB50,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8A, 0x01, 0xF6, 0xD8, 0x56],
+    pop: 20,
+    handler: save_data_r,
+    check: Some(check_save_data),
+};
+
+pub const SAVE_VALUE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRegSaveValue",
+    at: 0x1502_FC10,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8A, 0x01, 0xF6, 0xD8, 0x56],
+    pop: 16,
+    handler: save_value_r,
+    check: Some(check_save_value),
 };

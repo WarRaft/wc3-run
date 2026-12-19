@@ -1514,8 +1514,9 @@ about = "Replaced in wc3-run: (key, name, flags, value*) by SReg_Load (0x100 byt
 at = 0x1502FB50
 ordinal = 424
 name = "SRegSaveData"
-source = "lists"
+source = "checked"
 imported = true
+about = "(key, name, flags, data, size): no key or name: 0x57, 0; else SReg_Save as binary (3), with flag 0x80 strings (7); no data: Storm's empty data (0x150415ff). Replaced in wc3-run (game/sreg.rs)."
 
 [[function]]
 at = 0x1502FBB0
@@ -1529,8 +1530,9 @@ about = "Replaced in wc3-run: (key, name, flags, string): no key, name or string
 at = 0x1502FC10
 ordinal = 426
 name = "SRegSaveValue"
-source = "lists"
+source = "checked"
 imported = true
+about = "(key, name, flags, value): no key or name: 0x57, 0; else SReg_Save as a number (4), from its argument's place. Replaced in wc3-run (game/sreg.rs)."
 
 [[function]]
 at = 0x1502F3C0

@@ -3109,8 +3109,9 @@
     {
       "at": "0x1502FB50",
       "name": "SRegSaveData",
-      "status": "known",
-      "source": "lists",
+      "about": "(key, name, flags, data, size): no key or name: 0x57, 0; else SReg_Save as binary (3), with flag 0x80 strings (7); no data: Storm's empty data (0x150415ff). Replaced in wc3-run (game/sreg.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 424,
       "imported": true
     },
@@ -3126,8 +3127,9 @@
     {
       "at": "0x1502FC10",
       "name": "SRegSaveValue",
-      "status": "known",
-      "source": "lists",
+      "about": "(key, name, flags, value): no key or name: 0x57, 0; else SReg_Save as a number (4), from its argument's place. Replaced in wc3-run (game/sreg.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 426,
       "imported": true
     },

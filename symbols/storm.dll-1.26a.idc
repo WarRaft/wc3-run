@@ -834,11 +834,11 @@ static main() {
   set_name(0x1502fa80, "SRegLoadValue", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fa80, "Replaced in wc3-run: (key, name, flags, value*) by SReg_Load (0x100 bytes): a string by strtoul, a DWORD as it is; no key, name or value* error 0x57; SReg.cpp. #423 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fb50, "SRegSaveData", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502fb50, "#424 (lists)", 1);
+  set_func_cmt(0x1502fb50, "(key, name, flags, data, size): no key or name: 0x57, 0; else SReg_Save as binary (3), with flag 0x80 strings (7); no data: Storm's empty data (0x150415ff). Replaced in wc3-run (game/sreg.rs). #424 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fbb0, "SRegSaveString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fbb0, "Replaced in wc3-run: (key, name, flags, string): no key, name or string: error 0x57, 0; else SReg_Save as a string (1), its 0 too. #425 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fc10, "SRegSaveValue", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502fc10, "#426 (lists)", 1);
+  set_func_cmt(0x1502fc10, "(key, name, flags, value): no key or name: 0x57, 0; else SReg_Save as a number (4), from its argument's place. Replaced in wc3-run (game/sreg.rs). #426 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fc50, "SReg429", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fc50, "#429 (devilution)", 1);
   set_name(0x1502fdb0, "SReg430", SN_NOWARN | SN_FORCE);

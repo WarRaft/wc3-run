@@ -776,9 +776,9 @@
 1502f970	87	open	-	-	1	2	0	0	0	0	0			SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
 1502f9d0	173	open	-	-	0	3	0	0	0	0	0		replaced	SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self 4000,shadow,loading	
 1502fa80	207	open	-	-	4	3	1	0	1	0	0		replaced	SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA				self 4000,shadow,loading	
-1502fb50	88	open	-	-	0	2	0	0	0	0	0			SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					
+1502fb50	88	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
 1502fbb0	89	open	-	-	0	3	0	0	0	0	0		replaced	SRegSaveString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
-1502fc10	64	open	-	-	0	2	0	0	0	0	0			SRegSaveValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey					
+1502fc10	64	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
 1502fc50	344	open	-	-	0	5	4	0	1	0	0			SReg429	ADVAPI32!RegCloseKey,ADVAPI32!RegEnumKeyExA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
 1502fdb0	293	open	-	-	0	4	4	0	1	0	0			SReg430	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryInfoKeyA,KERNEL32!SetLastError					
 1502fee0	38	pure-leaf	0	0	1	0	0	0	0	0	8			FUN_1502fee0						
