@@ -2765,8 +2765,9 @@ source = "devilution"
 at = 0x15004EB0
 ordinal = 636
 name = "SBigSub"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(d, a, b): SBig_Sub (0x15004450, d in EDI). Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x15005790

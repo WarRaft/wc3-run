@@ -376,8 +376,9 @@
     {
       "at": "0x15004EB0",
       "name": "SBigSub",
-      "status": "known",
-      "source": "devilution",
+      "about": "(d, a, b): SBig_Sub (0x15004450, d in EDI). Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 636,
       "imported": true
     },

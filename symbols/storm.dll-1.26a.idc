@@ -104,7 +104,7 @@ static main() {
   set_name(0x15004e90, "SBigShr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004e90, "#634 (devilution)", 1);
   set_name(0x15004eb0, "SBigSub", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15004eb0, "#636 (devilution)", 1);
+  set_func_cmt(0x15004eb0, "(d, a, b): SBig_Sub (0x15004450, d in EDI). Replaced in wc3-run (game/sbig.rs). #636 (checked) [replaced in wc3-run]", 1);
   set_name(0x15004ed0, "SBigXor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004ed0, "#647 (devilution)", 1);
   set_name(0x15004f60, "SBig_Div", SN_NOWARN | SN_FORCE);

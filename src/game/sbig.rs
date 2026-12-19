@@ -1153,6 +1153,7 @@ enum Op {
     Mul,
     Compare,
     Add,
+    Sub,
 }
 
 /// Storm's and ours (`op`) on numbers made up in a region (as
@@ -1160,7 +1161,9 @@ enum Op {
 /// one of them, `a` sometimes `b`), SBigCompare's `a`, `b` (0-6 digits,
 /// often the same digits at another lowest or with high 0 digits, or
 /// one digit off; sometimes one number), SBigAdd's as SBigMul's (all of
-/// a number's digits 0xffffffff at times, carries all the way up): what's
+/// a number's digits 0xffffffff at times, carries all the way up),
+/// SBigSub's as SBigAdd's (`b` above `a` too: the borrow left over; all
+/// of a number's digits 0 or 0xffffffff, borrows all the way up): what's
 /// returned too.
 fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
     use std::sync::Mutex;
@@ -1169,6 +1172,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Mul => (MUL.name, 12, mul_r),
         Op::Compare => (COMPARE.name, 8, compare_r),
         Op::Add => (ADD.name, 12, add_r),
+        Op::Sub => (SUB.name, 12, sub_r),
     };
     let original = super::original_of(name).ok_or("no original")?;
     const SIZE: u32 = 0x10_0000;
@@ -1204,6 +1208,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Mul => 0x5EED_0622_0000_0001,
         Op::Compare => 0x5EED_0603_0000_0001,
         Op::Add => 0x5EED_0601_0000_0001,
+        Op::Sub => 0x5EED_0636_0000_0001,
     });
     let n = if op == Op::PowMod { 2000 } else { 20_000 };
     let mut r = Ok(n);
@@ -1246,7 +1251,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         let lo = |fl: &mut super::softfloat::Floats| [0, 0, 0, 1][fl.bits() as usize % 4];
         let mut args: Vec<u32> = match op {
             Op::PowMod => Vec::new(),
-            Op::Mul | Op::Add => {
+            Op::Mul | Op::Add | Op::Sub => {
                 let alias = fl.bits() % 8;
                 let a = if alias == 0 { d } else { others[0] };
                 let b = if alias == 1 { d } else if alias == 2 { a } else { others[1] };
@@ -1260,11 +1265,12 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                     let (w, l) = (fl.bits() % 6, lo(&mut fl));
                     number(&mut fl, &mut h, d, w, l, u32::MAX);
                 }
-                if op == Op::Add {
+                if op != Op::Mul {
                     for x in [a, b] {
                         if fl.bits() % 3 == 0 {
+                            let v = if op == Op::Sub && fl.bits() % 2 == 0 { 0 } else { u32::MAX };
                             for k in low(x)..rd(x + 4) {
-                                put(x, k, u32::MAX);
+                                put(x, k, v);
                             }
                         }
                     }
@@ -1446,4 +1452,25 @@ pub const ADD: super::Replacement = super::Replacement {
     pop: 12,
     handler: add_r,
     check: Some(check_add),
+};
+
+/// `SBigSub(d, a, b)` (#636, 0x15004eb0): 0x15004450.
+fn sub_r(c: &mut Call) -> u64 {
+    let (d, a, b) = (c.arg(0), c.arg(1), c.arg(2));
+    sub(c.cpu, d, a, b);
+    0
+}
+
+fn check_sub(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Sub)
+}
+
+pub const SUB: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigSub",
+    at: 0x1500_4EB0,
+    starts: &[0x8B, 0x44, 0x24, 0x0C, 0x8B, 0x4C, 0x24, 0x08, 0x57, 0x8B, 0x7C, 0x24, 0x08],
+    pop: 12,
+    handler: sub_r,
+    check: Some(check_sub),
 };
