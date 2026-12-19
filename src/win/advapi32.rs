@@ -132,6 +132,22 @@ pub fn set_value(path: &str, name: &str, kind: u32, data: &[u8]) {
     keys().get_or_insert_default().entry(path.to_string()).or_default().insert(name.to_ascii_lowercase(), (kind, data.to_vec()));
 }
 
+/// A key's and those under it's values (`path` lowercase), sorted: a
+/// self-test's.
+pub fn values_under(path: &str) -> Vec<(String, String, u32, Vec<u8>)> {
+    let under = format!("{path}\\");
+    let keys = keys();
+    let mut v: Vec<_> = keys
+        .as_ref()
+        .into_iter()
+        .flat_map(|k| k.iter())
+        .filter(|(k, _)| *k == path || k.starts_with(&under))
+        .flat_map(|(k, vals)| vals.iter().map(move |(n, (t, d))| (k.clone(), n.clone(), *t, d.clone())))
+        .collect();
+    v.sort();
+    v
+}
+
 /// A key and those under it taken away (`path` lowercase): a self-test's.
 pub fn remove_key(path: &str) {
     let under = format!("{path}\\");
@@ -192,6 +208,7 @@ pub fn get(name: &str) -> Imp {
             }
             0
         }),
+        "RegFlushKey" => stdcall(1, |c| if path_of(c.arg(0)).is_some() { 0 } else { 6 }),
         "RegDeleteValueA" => stdcall(2, |_| 0),
         "AllocateAndInitializeSid" => stdcall(11, |c| {
             unsafe { mem::write_u32(c.arg(10), heap::alloc(16)) };

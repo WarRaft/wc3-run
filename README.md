@@ -1417,8 +1417,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10116 | 9881 | 235 |
-| `open` | 44482 | 43277 | 1205 |
+| `runtime-tree` | 10118 | 9881 | 237 |
+| `open` | 44480 | 43277 | 1203 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1782,15 +1782,15 @@ blocked by others too); `SFileCloseFile` (105) and `SErrGetErrorStr`
 more; `SLogFlush` (19) and `SLog543` (19), 10 more; `SRegLoadString`
 (20) and `SErrIsDisplayingError` (19), 4 more; `SFileOpenFileEx` (18)
 and `SStrHash64` (16), 2 more (the rest blocked by `SFileOpenArchive`
-too); `SBigPowMod` (12) and `SStrUpper` (10), 6 more. Storm's that
-block most now: `SFileOpenArchive` (257, around the original),
-`SRegSaveString` (10), `SLog587` (10), `SFileSetFilePointer` (9),
-`SStrStr` (8), `SBigMul` (8).
+too); `SRegSaveString` (10) and `SLog587` (10), 2 more (the rest
+blocked by others too). Storm's that block most now: `SFileOpenArchive`
+(257, around the original), `SFileSetFilePointer` (9), `SStrStr` (8),
+`SBigMul` (8), `SBigCompare` (8), `SBigAdd` (8).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 49 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 51 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1800,9 +1800,9 @@ twins' groups of 124 functions. Replaced: 49 (`SStrHashHT`, `SStrCmp`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
-`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SStrUpper`,
+`SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SStrUpper`, `SRegSaveString`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` around
-the original), all on by default; 48 self-tests, 1,998,452 inputs (the comparisons' and copy's
+the original), all on by default; 50 self-tests, 2,001,452 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -1992,7 +1992,18 @@ SMem stand-ins giving from a heap of their own, the same each run
 (the doubling, the borrow, the carry, the copy's flags, the shifts'
 carried bits, the table, the guess made right on an equal remainder,
 the zeros left out, the result's digits set first, the zero pairs:
-caught, the borrow and the carry by never ending); 1 call. `SFileLoadFile` (`game/sfile.rs`): the file found as
+caught, the borrow and the carry by never ending); 1 call.
+`SRegSaveString` (#425, `game/sreg.rs`): no key, name (empty ones) or
+string, error 0x57 and 0; else written as a string (1) with its 0
+(0x1502f7e0: the path as for reading, RegCreateKeyExA in HKCU or with
+flag 4 HKLM, RegSetValueExA, with flag 8 RegFlushKey, RegCloseKey; any
+failing: closed, again when closing failed, the system's last error,
+0). 2000 cases written into the test's keys from nothing each time
+(keys, names, strings, flags; the size without the 0, flag 4 not
+heeded: caught; flushing can't fail in ours, so it isn't seen);
+`win/advapi32.rs` has RegFlushKey now. None in the replay. `SLog587`
+(#587, `game/slog.rs`): the logs' locks made (0x15055170); 1000 values;
+none in the replay. `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
 hash of the name through its crypt table, the hash table from the first

@@ -1,5 +1,6 @@
 //! Storm's SReg.cpp in Rust: SRegLoadValue (#423), a number from the
-//! registry, and SRegLoadString (#422), a string.
+//! registry, SRegLoadString (#422), a string, and SRegSaveString
+//! (#425).
 //!
 //! Storm's keys are under `Software\Blizzard Entertainment\` (or with
 //! flag 2 `Software\Battle.net\`; flag 0x10: the key as it is), looked
@@ -16,6 +17,9 @@ const GET_LAST_ERROR: u32 = 0x1504_110C;
 const REG_OPEN: u32 = 0x1504_101C;
 const REG_QUERY: u32 = 0x1504_1014;
 const REG_CLOSE: u32 = 0x1504_1000;
+const REG_CREATE: u32 = 0x1504_1024;
+const REG_SET: u32 = 0x1504_100C;
+const REG_FLUSH: u32 = 0x1504_1010;
 const STRTOUL: u32 = 0x1504_12B4;
 const HKCU: u32 = 0x8000_0001;
 const HKLM: u32 = 0x8000_0002;
@@ -329,4 +333,146 @@ pub const LOAD_STRING: super::Replacement = super::Replacement {
     pop: 20,
     handler: load_string_r,
     check: Some(check_load_string),
+};
+
+/// A value written as Storm writes it (0x1502f7e0): the key's path as
+/// for reading, made (RegCreateKeyExA, HKCU or with flag 4 HKLM,
+/// KEY_WRITE), the value set, with flag 8 the key flushed, closed; any
+/// of them failing: the key closed (again when closing failed), the
+/// system's last error, 0; else 1.
+fn save(cpu: &mut dyn Cpu, key: &[u8], name: u32, flags: u32, kind: u32, data: u32, size: u32) -> u32 {
+    let at = crate::win::heap::alloc(0x110);
+    let (handle, disposition, path_at) = (at, at + 4, at + 8);
+    let p = path(key, flags);
+    unsafe {
+        mem::write(path_at, &p);
+        mem::write(path_at + p.len() as u32, &[0]);
+    }
+    let root = if flags & 4 != 0 { HKLM } else { HKCU };
+    let mut err = import(cpu, REG_CREATE, &[root, path_at, 0, 0, 0, 0x2_0006, 0, handle, disposition]);
+    let mut ok = false;
+    if err == 0 {
+        err = import(cpu, REG_SET, &[rd(handle), name, 0, kind, data, size]);
+        if err == 0 && flags & 8 != 0 {
+            err = import(cpu, REG_FLUSH, &[rd(handle)]);
+        }
+        if err == 0 {
+            err = import(cpu, REG_CLOSE, &[rd(handle)]);
+            ok = err == 0;
+        }
+        if !ok {
+            import(cpu, REG_CLOSE, &[rd(handle)]);
+        }
+    }
+    if !ok {
+        import(cpu, SET_LAST_ERROR, &[err]);
+    }
+    crate::win::heap::free(at);
+    ok as u32
+}
+
+/// `SRegSaveString(key, name, flags, string)` (#425, 0x1502fbb0): no
+/// key, name (empty ones) or string, error 0x57 and 0; else the string
+/// written as a string (1), its 0 too. A null key or name (Storm reads
+/// it): None.
+fn save_string(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, string: u32) -> Option<u32> {
+    if key == 0 || name == 0 {
+        return None;
+    }
+    let key = crate::win::msvcr80::bytes(key).to_vec();
+    if key.is_empty() || unsafe { mem::slice(name, 1) }[0] == 0 || string == 0 {
+        set_error(cpu, 0x57);
+        return Some(0);
+    }
+    let size = crate::win::msvcr80::bytes(string).len() as u32 + 1;
+    Some(save(cpu, &key, name, flags, 1, string, size))
+}
+
+fn save_string_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    match save_string(c.cpu, a[0], a[1], a[2], a[3]) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(SAVE_STRING.name).expect("the original's way");
+            c.cpu.call(original, &a) as u64
+        }
+    }
+}
+
+/// Storm's and ours writing into the test's keys from nothing each time
+/// (keys: the test's, cased otherwise, under it, empty, a full path for
+/// flag 0x10, too long; names: some, cased otherwise, empty; strings:
+/// empty, short, long, none; flags: each, together, unused): what's
+/// returned, Storm's error and the system's, the keys' values after.
+fn check_save_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use crate::win::advapi32::{remove_key, values_under};
+    let original = super::original_of(SAVE_STRING.name).ok_or("no original")?;
+    let keys: Vec<String> = vec![
+        "wc3run-selftest".into(),
+        "WC3RUN-SelfTest".into(),
+        "wc3run-selftest\\sub".into(),
+        "".into(),
+        "Software\\Blizzard Entertainment\\wc3run-selftest".into(),
+        "Software\\Battle.net\\wc3run-selftest\\x".into(),
+        format!("wc3run-selftest\\{}", "k".repeat(300)),
+    ];
+    let names = ["v", "V", "Other Name", ""];
+    let long = "s".repeat(500);
+    let strings = ["", "x", "hello, world", long.as_str()];
+    let scratch = crate::win::heap::alloc(0x600);
+    let mut fl = super::softfloat::Floats(0x5EED_0425_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let key = &keys[fl.bits() as usize % keys.len()];
+        let name = names[fl.bits() as usize % names.len()];
+        let string = strings[fl.bits() as usize % strings.len()];
+        let given = fl.bits() % 10 != 0;
+        let flags = match fl.bits() % 3 {
+            0 => fl.bits() % 0x40,
+            _ => [0, 2, 4, 8, 0x10, 0x12, 0x14, 0xC][fl.bits() as usize % 8],
+        };
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<([u32; 3], Vec<(String, String, u32, Vec<u8>)>)> {
+            for k in TEST_KEYS {
+                remove_key(k);
+            }
+            let (k, nm, s) = (scratch, scratch + 0x180, scratch + 0x1A0);
+            unsafe {
+                mem::write(k, key.as_bytes());
+                mem::write(k + key.len() as u32, &[0]);
+                mem::write(nm, name.as_bytes());
+                mem::write(nm + name.len() as u32, &[0]);
+                mem::write(s, string.as_bytes());
+                mem::write(s + string.len() as u32, &[0]);
+            }
+            wr(ERROR, 0xDEAD);
+            import(cpu, SET_LAST_ERROR, &[0xBEEF]);
+            let sp = if given { s } else { 0 };
+            let r = if ours { save_string(cpu, k, nm, flags, sp)? } else { cpu.call(original, &[k, nm, flags, sp]) };
+            let last = import(cpu, GET_LAST_ERROR, &[]);
+            let vals = TEST_KEYS.iter().flat_map(|k| values_under(k)).collect();
+            Some(([r, rd(ERROR), last], vals))
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            r = Err(format!("SRegSaveString case {t} ({key:?}, {name:?}, {flags:#x}, {} bytes, given {given}): Storm's {:x?}, ours {:x?}", string.len(), theirs.map(|t| (t.0, t.1.len())), ours.map(|o| (o.0, o.1.len()))));
+            break;
+        }
+    }
+    crate::win::heap::free(scratch);
+    for k in TEST_KEYS {
+        remove_key(k);
+    }
+    r
+}
+
+pub const SAVE_STRING: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRegSaveString",
+    at: 0x1502_FBB0,
+    starts: &[0x55, 0x8B, 0x6C, 0x24, 0x0C, 0x8A, 0x4D, 0x00, 0x56],
+    pop: 16,
+    handler: save_string_r,
+    check: Some(check_save_string),
 };

@@ -140,7 +140,7 @@
 6f0058a0	275	open	-	-	2	5	4	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f0059c0	108	open	-	-	54	2	1	0	1	0	0			FUN_6f0059c0	MSVCR80!atol,indirect		READ			
 6f005a30	88	open	-	-	9	2	1	0	1	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
-6f005a90	284	open	-	-	3	5	4	0	1	0	0		replaced	Call_Chain	SRegSaveString,SRegSaveValue,MSVCR80!atol,indirect				self 1021845,family 33907	
+6f005a90	284	open	-	-	3	5	4	0	1	0	0		replaced	Call_Chain	SRegSaveValue,MSVCR80!atol,indirect,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f005bb0	163	open	-	-	9	6	0	0	1	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f005c60	117	open	-	-	1	6	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f005ce0	77	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect				self 1021845,family 33907	
@@ -173,7 +173,7 @@
 6f006580	99	open	-	-	0	1	2	0	1	0	0		replaced	Call_Chain	MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f0065f0	53	runtime-tree	5	324	0	1	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f006630	154	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
-6f0066d0	19	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect,SRegSaveString,SRegSaveValue,MSVCR80!atol		EXIT		self 1021845,family 33907	
+6f0066d0	19	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect,SRegSaveValue,MSVCR80!atol,KERNEL32!GetCurrentProcess		EXIT		self 1021845,family 33907	
 6f0066f0	30	open	-	-	1	5	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,KERNEL32!CreateDirectoryA		EXIT		self 1021845,family 33907	
 6f006710	27	open	-	-	0	5	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,MSS32!_AIL_shutdown@0		EXIT		self 1021845,family 33907	
 6f006740	6	leaf	0	0	6	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
@@ -184,9 +184,9 @@
 6f006b70	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain		6f006b70x9			self 1021845,family 33907	
 6f006bd0	143	runtime-tree	0	0	2	0	3	0	0	0	0		replaced	Call_Chain		6f006bd0x4			self 1021845,family 33907	
 6f006d40	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167			self 100000,family 167,shadow	
-6f006dc0	73	open	-	-	0	1	2	0	0	0	0		replaced	Call_Chain	SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
-6f006e10	91	open	-	-	0	1	3	0	0	0	0		replaced	Call_Chain	SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
-6f006e70	97	open	-	-	0	1	3	0	0	0	0		replaced	Call_Chain	SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
+6f006dc0	73	open	-	-	0	1	2	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
+6f006e10	91	open	-	-	0	1	3	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
+6f006e70	97	open	-	-	0	1	3	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f006f10	129	runtime-tree	0	0	1	0	3	0	0	0	0		replaced	TSGrowableArray_Reallocate4		6f006f10x98			self 100000,family 98	
 6f006fa0	53	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Frees_Deleting		6f006fa0x163			self 555,family 555	
 6f007020	174	open	-	-	1	6	2	0	0	1	0		replaced	Call_Chain	USER32!GetActiveWindow,USER32!GetForegroundWindow,USER32!MessageBoxA,SCmdGetBool				self 1021845,family 33907	
@@ -33986,7 +33986,7 @@
 6f3b5220	70	open	-	-	0	2	0	0	0	0	6		native,replaced	PreloadEndEx	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection				self 25633,family 1154	
 6f3b5290	30	open	-	-	0	1	2	0	0	0	0		native,replaced	PreloadGenStart	KERNEL32!GetTickCount,SFileRegisterLoadNotifyProc				self 25633,family 1154	
 6f3b52b0	22	open	-	-	0	2	1	0	0	0	0		native,replaced	PreloadGenClear	SFileRegisterLoadNotifyProc,indirect				self 25633,family 1154	
-6f3b52d0	36	open	-	-	0	3	0	0	0	0	0		native,replaced	PreloadGenEnd	KERNEL32!GetTickCount,SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 25633,family 1154	
+6f3b52d0	36	open	-	-	0	3	0	0	0	0	0		native,replaced	PreloadGenEnd	KERNEL32!GetTickCount,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 25633,family 1154	
 6f3b5310	258	open	-	-	0	8	0	0	0	0	0		native,replaced	Preloader	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 25633,family 1154	
 6f3b5420	5	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f3b5450	5	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
@@ -35621,7 +35621,7 @@
 6f3deb30	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167			self 100000,family 167,shadow	
 6f3deb90	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167			self 100000,family 167,shadow	
 6f3debf0	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167			self 100000,family 167,shadow	
-6f3defe0	79	open	-	-	0	1	2	0	0	0	0		replaced	Call_Chain	SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
+6f3defe0	79	open	-	-	0	1	2	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f3df050	240	runtime-tree	13	997	0	3	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f3df140	79	open	-	-	0	1	0	2	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f3df190	33	tree	2	128	4	1	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
@@ -35900,7 +35900,7 @@
 6f3e8190	280	open	-	-	0	2	0	3	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f3e82b0	548	tree	20	2338	0	7	0	0	0	0	0			FUN_6f3e82b0						
 6f3e84e0	155	open	-	-	1	1	0	0	2	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
-6f3e8580	572	open	-	-	0	5	8	1	2	1	0		replaced	Call_Chain	indirect,SFileRegisterLoadNotifyProc,SLog587,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
+6f3e8580	572	open	-	-	0	5	8	1	2	1	0		replaced	Call_Chain	indirect,SFileRegisterLoadNotifyProc,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f3e87c0	27	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f3e87e0	240	open	-	-	0	7	1	1	1	1	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f3e88d0	181	open	-	-	0	5	1	1	1	1	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
@@ -36369,7 +36369,7 @@
 6f3f8f00	38	open	-	-	3	1	1	0	0	0	0		replaced	Call_Chain	indirect	6f2dae30x28			self 1021845,family 33907	
 6f3f8f30	104	open	-	-	1	2	1	0	1	1	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f3f8fa0	190	open	-	-	0	5	0	0	2	1	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
-6f3f9060	958	open	-	-	1	5	8	0	2	1	4		replaced	Call_Chain	KERNEL32!GetTickCount,SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
+6f3f9060	958	open	-	-	1	5	8	0	2	1	4		replaced	Call_Chain	KERNEL32!GetTickCount,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f3f9420	119	open	-	-	0	2	1	0	2	1	0		replaced	Call_Chain	SFileRegisterLoadNotifyProc,indirect				self 1021845,family 33907	
 6f3f94a0	117	open	-	-	1	2	1	1	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f3f9520	128	open	-	-	1	1	1	2	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
@@ -46656,13 +46656,13 @@
 6f55f420	78	open	-	-	0	2	0	1	0	0	0		replaced	Call_Chain	indirect	6f55c2d0x10			self 1021845,family 33907	
 6f55f490	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239			self 2955,family 2799	
 6f55f4c0	27	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!GetCurrentProcess	6f55f4c0x2	EXIT		self 1021845,family 33907	
-6f55f4e0	1125	open	-	-	1	6	1	0	0	0	25			FUN_6f55f4e0	indirect,SRegSaveString,SRegSaveValue,MSVCR80!atol					
+6f55f4e0	1125	open	-	-	1	6	1	0	0	0	25			FUN_6f55f4e0	indirect,SRegSaveValue,MSVCR80!atol,KERNEL32!GetCurrentProcess					
 6f55f950	219	open	-	-	3	5	0	0	1	1	3		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f55fa40	42	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f55fa70	13	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f55fa70x10		push #;call #;mov eax,#;ret	self 1021845,family 33907	
 6f55fa80	13	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f34acb0x8		push #;call #;mov eax,#;ret	self 1021845,family 33907	
 6f55fa90	13	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!GetLastError,KERNEL32!TlsGetValue	6f55fa90x7		push #;call #;mov eax,#;ret	self 1021845,family 33907	
-6f55faa0	46	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetTickCount,SRegSaveString				self 1021845,family 33907	
+6f55faa0	46	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetTickCount,SRegSaveValue				self 1021845,family 33907	
 6f55fad0	707	open	-	-	2	7	0	0	0	0	15			FUN_6f55fad0	MSVCR80!atol,indirect,USER32!ClipCursor,USER32!GetCursorPos					
 6f55fda0	74	open	-	-	3	1	0	0	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f55fdf0	107	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
@@ -46821,7 +46821,7 @@
 6f567bb0	11	open	-	-	0	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f300210x156	EXIT	sub ecx,#;jmp #	self 1021845,family 33907	
 6f567bc0	148	open	-	-	1	4	1	0	2	1	0		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent				self 1021845,family 33907	
 6f567c60	40	open	-	-	1	1	1	0	0	0	0		replaced	Frees_Calling	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent	6f0018a0x2239			self 2955,family 2799	
-6f567c90	531	open	-	-	0	23	0	7	1	1	6		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!atol,SRegSaveString				self 1021845,family 33907	
+6f567c90	531	open	-	-	0	23	0	7	1	1	6		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,MSVCR80!atol,SRegSaveValue				self 1021845,family 33907	
 6f567f10	521	open	-	-	1	8	1	0	1	0	7			FUN_6f567f10	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter		ENTRY			
 6f568120	2492	open	-	-	0	23	0	11	2	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,MSVCR80!strtol,KERNEL32!GetLastError				self 1021845,family 33907	
 6f568ae0	141	open	-	-	1	4	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
@@ -52307,8 +52307,8 @@
 6f6562e0	1	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Tiny_Nothing				ret	self 485,family 485,shadow	
 6f6562f0	159	leaf	0	0	1	0	0	0	2	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6563a0	198	leaf	0	0	1	0	0	0	1	0	0			FUN_6f6563a0						
-6f656470	113	open	-	-	1	1	3	0	0	0	0		replaced	Call_Chain	SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
-6f6564f0	1682	open	-	-	0	7	1	0	1	0	32			FUN_6f6564f0	SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter					
+6f656470	113	open	-	-	1	1	3	0	0	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
+6f6564f0	1682	open	-	-	0	7	1	0	1	0	32			FUN_6f6564f0	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess					
 6f656ba0	74	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f656bf0	78	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f656c40	3	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Nothing				ret #	self 485,family 485,shadow	
@@ -53621,9 +53621,9 @@
 6f68a5a0	83	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f6898a0x14			self 1021845,family 33907	
 6f68a600	103	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f6897c0x13			self 1021845,family 33907	
 6f68a670	83	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f6898a0x14			self 1021845,family 33907	
-6f68a7f0	133	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	SRegSaveData,SRegSaveString,SRegDeleteKey,KERNEL32!ResetEvent				self 1021845,family 33907	
+6f68a7f0	133	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	SRegSaveData,SRegDeleteKey,KERNEL32!ResetEvent,KERNEL32!Sleep				self 1021845,family 33907	
 6f68a880	94	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	indirect,KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent	6f689760x13			self 1021845,family 33907	
-6f68a8e0	103	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	SRegSaveString,KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent	6f6897c0x13			self 1021845,family 33907	
+6f68a8e0	103	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f6897c0x13			self 1021845,family 33907	
 6f68a950	103	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f6897c0x13			self 1021845,family 33907	
 6f68a9c0	113	open	-	-	3	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f68a9c0x3			self 1021845,family 33907	
 6f68aa40	103	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f6897c0x13			self 1021845,family 33907	
@@ -53732,7 +53732,7 @@
 6f68e200	257	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!GetTickCount				self 1021845,family 33907	
 6f68e330	13	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain				push esi;mov esi,ecx;push esi;call #;mov eax,esi;pop esi;ret	self 1021845,family 33907	
 6f68e350	58	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain		6f68e350x2			self 1021845,family 33907	
-6f68e390	530	open	-	-	1	3	6	0	1	0	0			FUN_6f68e390	SRegSaveData,SRegSaveString,SRegDeleteKey,KERNEL32!CloseHandle		READ			
+6f68e390	530	open	-	-	1	3	6	0	1	0	0			FUN_6f68e390	SRegSaveData,SRegDeleteKey,KERNEL32!CloseHandle,KERNEL32!CreateFileA		READ			
 6f68e5e0	81	open	-	-	1	2	0	0	0	0	0			FUN_6f68e5e0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		READ			
 6f68e640	81	open	-	-	1	2	0	0	0	0	0			FUN_6f68e640	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		READ			
 6f68e6a0	7	open	-	-	1	0	0	1	0	0	0			FUN_6f68e6a0	indirect		REGISTER	jmp dword ptr [ecx*#+#]		
@@ -54418,7 +54418,7 @@
 6f6ae920	252	open	-	-	4	5	2	0	1	0	0	BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA,KERNEL32!WriteFile				self 1021845,family 33907	
 6f6aea70	186	open	-	-	1	4	0	0	2	1	0	~BattleNetChat.cpp		FUN_6f6aea70	indirect					
 6f6aeb50	99	open	-	-	1	6	0	0	2	1	0	~BattleNetChat.cpp		FUN_6f6aeb50	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!EnterCriticalSection		READ			
-6f6aebc0	417	open	-	-	1	7	4	0	2	1	0	BattleNetChat.cpp		FUN_6f6aebc0	SRegSaveString,KERNEL32!InitializeCriticalSection,KERNEL32!CreateFileA,KERNEL32!CloseHandle		READ			
+6f6aebc0	417	open	-	-	1	7	4	0	2	1	0	BattleNetChat.cpp		FUN_6f6aebc0	KERNEL32!InitializeCriticalSection,KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA		READ			
 6f6aed70	202	open	-	-	2	2	1	0	2	1	0	BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!InitializeCriticalSection,KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!DeleteFileA				self 1021845,family 33907	
 6f6aee40	263	open	-	-	1	5	1	0	1	0	0	~BattleNetChat.cpp		FUN_6f6aee40	indirect,KERNEL32!InitializeCriticalSection,KERNEL32!CreateFileA,KERNEL32!CloseHandle		READ			
 6f6aef50	652	open	-	-	0	7	5	0	2	1	0	BattleNetChat.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!InitializeCriticalSection,KERNEL32!CreateFileA				self 1021845,family 33907	
@@ -55987,7 +55987,7 @@
 6f6eb5c4	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_501			READ			
 6f6eb5ca	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SMemReAlloc						
 6f6eb5d0	6	open	-	-	0	0	1	0	0	0	0			Ordinal_426	SRegSaveValue					
-6f6eb5d6	6	open	-	-	0	0	1	0	0	0	0			Ordinal_425	SRegSaveString					
+6f6eb5d6	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_425						
 6f6eb5dc	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SStrDupA						
 6f6eb5e2	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SStrCmpI						
 6f6eb5e8	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_543						
@@ -55997,7 +55997,7 @@
 6f6eb600	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_280						
 6f6eb606	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_504						
 6f6eb60c	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_279						
-6f6eb612	6	open	-	-	0	0	1	0	0	0	0			Ordinal_587	SLog587					
+6f6eb612	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_587						
 6f6eb618	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_545						
 6f6eb61e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_572						
 6f6eb624	6	open	-	-	0	0	1	0	0	0	0			Ordinal_470	SErrUnregisterHandler					

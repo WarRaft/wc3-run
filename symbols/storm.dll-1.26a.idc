@@ -640,7 +640,7 @@ static main() {
   set_name(0x15023800, "SLog_Init", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023800, "The logs' four locks and the folder's made (InitializeCriticalSection), 0x15055170 1; once.", 1);
   set_name(0x15023840, "SLog587", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15023840, "Returns whether the logs' locks are made (0x15055170, SLog_Init's 1). devilution: SStrStr, wrong. #587 (ours)", 1);
+  set_func_cmt(0x15023840, "Replaced in wc3-run. Returns whether the logs' locks are made (0x15055170, SLog_Init's 1). devilution: SStrStr, wrong. #587 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023850, "SLogPend", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023850, "#547 (devilution)", 1);
   set_name(0x15023930, "SLog549", SN_NOWARN | SN_FORCE);
@@ -819,6 +819,8 @@ static main() {
   set_func_cmt(0x1502f3c0, "#427 (devilution)", 1);
   set_name(0x1502f690, "SReg_Load", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f690, "(stdcall key, flags, size; esi size*, edi type*, ecx data, ebx name): type 4, size 0, the path (Software\\Blizzard Entertainment\\ or flag 2 Software\\Battle.net\\, flag 0x10 none, then the key: 0x104), HKCU's (unless flag 4) then HKLM's (unless flag 1) value; neither: SetLastError, 0.", 1);
+  set_name(0x1502f7e0, "SReg_Save", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1502f7e0, "(ecx key, edx name, ebx flags; type, data, size): the path as SReg_Load's, RegCreateKeyExA (HKCU, flag 4 HKLM; KEY_WRITE), RegSetValueExA, flag 8 RegFlushKey, RegCloseKey; any failing: closed (again), SetLastError, 0; else 1.", 1);
   set_name(0x1502f900, "SRegDeleteValue", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f900, "#428 (lists)", 1);
   set_name(0x1502f940, "SRegDeleteKey", SN_NOWARN | SN_FORCE);
@@ -832,7 +834,7 @@ static main() {
   set_name(0x1502fb50, "SRegSaveData", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fb50, "#424 (lists)", 1);
   set_name(0x1502fbb0, "SRegSaveString", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502fbb0, "#425 (lists)", 1);
+  set_func_cmt(0x1502fbb0, "Replaced in wc3-run: (key, name, flags, string): no key, name or string: error 0x57, 0; else SReg_Save as a string (1), its 0 too. #425 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fc10, "SRegSaveValue", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502fc10, "#426 (lists)", 1);
   set_name(0x1502fc50, "SReg429", SN_NOWARN | SN_FORCE);

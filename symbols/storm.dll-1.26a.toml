@@ -1519,8 +1519,9 @@ imported = true
 at = 0x1502FBB0
 ordinal = 425
 name = "SRegSaveString"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (key, name, flags, string): no key, name or string: error 0x57, 0; else SReg_Save as a string (1), its 0 too."
 
 [[function]]
 at = 0x1502FC10
@@ -2445,9 +2446,9 @@ about = "(buffer, size): the logs' folder copied out. devilution: SStrStr, wrong
 at = 0x15023840
 ordinal = 587
 name = "SLog587"
-source = "ours"
+source = "checked"
 imported = true
-about = "Returns whether the logs' locks are made (0x15055170, SLog_Init's 1). devilution: SStrStr, wrong."
+about = "Replaced in wc3-run. Returns whether the logs' locks are made (0x15055170, SLog_Init's 1). devilution: SStrStr, wrong."
 
 [[function]]
 at = 0x15034950
@@ -3309,3 +3310,9 @@ at = 0x15004450
 name = "SBig_Sub"
 source = "ours"
 about = "(edi d; a, b): d = a - b, a signed 64-bit borrow."
+
+[[function]]
+at = 0x1502F7E0
+name = "SReg_Save"
+source = "ours"
+about = "(ecx key, edx name, ebx flags; type, data, size): the path as SReg_Load's, RegCreateKeyExA (HKCU, flag 4 HKLM; KEY_WRITE), RegSetValueExA, flag 8 RegFlushKey, RegCloseKey; any failing: closed (again), SetLastError, 0; else 1."

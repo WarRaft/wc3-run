@@ -401,7 +401,7 @@
 6f3b5220	open	-	-	70	native,replaced	PreloadEndEx	KERNEL32!GetTickCount,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection
 6f3b5290	open	-	-	30	native,replaced	PreloadGenStart	KERNEL32!GetTickCount,SFileRegisterLoadNotifyProc
 6f3b52b0	open	-	-	22	native,replaced	PreloadGenClear	SFileRegisterLoadNotifyProc,indirect
-6f3b52d0	open	-	-	36	native,replaced	PreloadGenEnd	KERNEL32!GetTickCount,SLog587,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent
+6f3b52d0	open	-	-	36	native,replaced	PreloadGenEnd	KERNEL32!GetTickCount,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3b5310	open	-	-	258	native,replaced	Preloader	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection
 6f3b7f60	open	-	-	402	native,replaced	IsUnitIdType	indirect
 6f3b81b0	open	-	-	243	native,replaced	SetTerrainFogEx	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue

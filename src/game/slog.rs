@@ -942,3 +942,41 @@ pub const WRITE: super::Replacement = super::Replacement {
     handler: write_r,
     check: Some(check_write),
 };
+
+/// `SLog587()` (#587, 0x15023840): whether the logs' locks are made
+/// (0x15055170, SLog_Init's 1).
+fn ready(_: &mut Call) -> u64 {
+    rd(READY) as u64
+}
+
+/// Storm's and ours with the word 0, 1 and anything: EAX the same; the
+/// word put back.
+fn check_ready(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(READY_R.name).ok_or("no original")?;
+    let ours = cpu.thunk(0, Arc::new(ready)).map_err(|e| e.to_string())?;
+    let kept = rd(READY);
+    let mut fl = super::softfloat::Floats(0x5EED_0587_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let v = [0, 1, fl.bits()][i % 3];
+        wr(READY, v);
+        let (theirs, o) = (cpu.call(original, &[]), cpu.call(ours, &[]));
+        if theirs != o {
+            r = Err(format!("SLog587 with {v:#x}: Storm's {theirs:#x}, ours {o:#x}"));
+            break;
+        }
+    }
+    wr(READY, kept);
+    r
+}
+
+pub const READY_R: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLog587",
+    at: 0x1502_3840,
+    starts: &[0xA1, 0x70, 0x51, 0x05, 0x15, 0xC3],
+    pop: 0,
+    handler: ready,
+    check: Some(check_ready),
+};
