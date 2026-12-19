@@ -137,7 +137,7 @@ pub fn body(code: &Code, entry: u32, starts: &BTreeSet<u32>) -> Body {
 
 /// The replacements that make their original's tail jumps themselves (a
 /// `jmp` out a call of theirs): their jumps not followed, not exits.
-const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain"];
+const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain", "SRgnDeleteRegion"];
 
 /// Families whose ours leaves ECX, EDX and EAX as the original does (ECX
 /// the thunk's put back, EDX and EAX the ops' registers, as they came where

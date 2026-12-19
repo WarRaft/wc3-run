@@ -432,6 +432,10 @@ SRegSaveString 0x1502fbb0 f
 SRegSaveValue 0x1502fc10 f
 SReg429 0x1502fc50 f
 SReg430 0x1502fdb0 f
+TSHashTable_Unlink 0x150301a0 f
+SRgnTable_Find 0x15031910 f
+SRgnTable_NextHandle 0x15031980 f
+SRgnTable_FreeRecord 0x15031e60 f
 SRgn521 0x15032390 f
 SRgn534 0x15032410 f
 SRgn523 0x15032530 f
@@ -447,7 +451,9 @@ SRgn539f 0x15032d20 f
 SRgn532i 0x15032e10 f
 SRgn540f 0x15032e60 f
 SRgn533i 0x15032fd0 f
+SRgnTable_Delete 0x15032ff0 f
 SRgnDeleteRegion 0x15033240 f
+SRgnTable_New 0x15033380 f
 SRgnCreateRegion 0x15033490 f
 SRgn527 0x15033520 f
 Storm653 0x150336a0 f
@@ -464,6 +470,7 @@ SStrCopy 0x15033ce0 f
 SStrLen 0x15033e50 f
 Storm598 0x15033ef0 f
 SStrPack 0x15033f20 f
+SStr_VPrintf 0x150340f0 f
 SStrPrintf 0x15034150 f
 SStrVPrintf 0x15034190 f
 SStrToInt 0x150341d0 f

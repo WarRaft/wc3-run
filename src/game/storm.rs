@@ -1245,6 +1245,136 @@ pub const CMP: Replacement = Replacement { eax: false, name: "SStrCmp", at: 0x15
 pub const CMP_I: Replacement = Replacement { eax: false, name: "SStrCmpI", at: 0x1503_3CA0, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x57], pop: 12, handler: cmp_i, check: Some(check) };
 pub const COPY: Replacement = Replacement { eax: false, name: "SStrCopy", at: 0x1503_3CE0, starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: copy, check: Some(check) };
 pub const LEN: Replacement = Replacement { eax: false, name: "SStrLen", at: 0x1503_3E50, starts: &[0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2], pop: 4, handler: len, check: Some(check) };
+/// `SStrVPrintf(dst, max, format, va_list)` (#581, 0x15034190):
+/// SStrPrintf's with the arguments given (Storm's 0x150340f0 the same
+/// for both): a null destination or format, error 0x57 and 0; max 0, 0;
+/// 0x7fffffff all of it; else at most max - 1 and a NUL; the characters
+/// written. Storm's own formatter on (0x15057718): the original's.
+fn vprintf_at(dst: u32, max: u32, fmt: u32, args: u32) -> Option<u32> {
+    if dst == 0 || fmt == 0 || unsafe { mem::read_u32(OWN_PRINTF) } != 0 {
+        return None;
+    }
+    if max == 0 {
+        return Some(0);
+    }
+    Some(with_format(bytes(fmt), args, |s| {
+        let n = if max == 0x7FFF_FFFF { s.len() } else { s.len().min(max as usize - 1) };
+        put_bytes(dst, &s[..n]);
+        n as u32
+    }))
+}
+
+fn vprintf(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    match vprintf_at(a[0], a[1], a[2], a[3]) {
+        Some(n) => n as u64,
+        None => original(c, VPRINTF.name, &a),
+    }
+}
+
+/// SStrVPrintf's, and SStrPrintf's on the same: formats of the game's
+/// kinds (%s %d %u %x %X %c %%, widths, precisions, flags, `*`) with
+/// arguments, every size around the result's length (0, 1, cut, exact,
+/// 0x7fffffff), a null destination or format: what's returned, Storm's
+/// error, the buffer's bytes. (The C library under Storm's is wc3-run's
+/// own: the formatting itself is checked against the game elsewhere.)
+fn check_vprintf(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    if unsafe { mem::read_u32(OWN_PRINTF) } != 0 {
+        return Err("Storm's own formatter is on".into());
+    }
+    let original = super::original_of(VPRINTF.name).ok_or("no original")?;
+    let printf_original = super::original_of(PRINTF.name).ok_or("no original")?;
+    let page = mem::map(0, 0x3000, false).map_err(|e| e.to_string())?;
+    let (fmt_at, dst, args, strs) = (page, page + 0x400, page + 0x800, page + 0xC00);
+    let printf_thunk = cpu.thunk(0, std::sync::Arc::new(printf)).map_err(|e| e.to_string())?;
+    let formats: [&[u8]; 12] = [b"", b"plain", b"%s_%d", b"%c_%s_%d_%d", b"%u%%", b"%08X|%-6x|%+d", b"[%*d]", b"%.3s/%5.2s", b"%#x %o", b"%-10s|", b"%d %d %d %d", b"%s\\%s.%s"];
+    let words: [&[u8]; 4] = [b"", b"Units", b"Human\\Footman", b"a very long string that goes on"];
+    let mut fl = Floats(0x5EED_0581_0000_0001);
+    let n = 20_000;
+    for t in 0..n {
+        let f = formats[t % formats.len()];
+        unsafe {
+            mem::write(fmt_at, f);
+            mem::write(fmt_at + f.len() as u32, &[0]);
+        }
+        let mut a = Vec::new();
+        for i in 0..8u32 {
+            let w = words[fl.bits() as usize % 4];
+            let at = strs + 0x40 * i;
+            unsafe {
+                mem::write(at, w);
+                mem::write(at + w.len() as u32, &[0]);
+            }
+            a.push(if fl.bits() % 2 == 0 { at } else { [0, 1, 0x41, 0xFFFF_FFFF, 12, fl.bits()][fl.bits() as usize % 6] });
+        }
+        // Strings where the format wants them.
+        let mut k = 0;
+        let mut i = 0;
+        while i < f.len() {
+            if f[i] == b'%' {
+                let mut j = i + 1;
+                while j < f.len() && !f[j].is_ascii_alphabetic() && f[j] != b'%' {
+                    if f[j] == b'*' {
+                        a[k] = fl.bits() % 12;
+                        k += 1;
+                    }
+                    j += 1;
+                }
+                if j < f.len() {
+                    if f[j] == b's' {
+                        a[k] = strs + 0x40 * (k as u32);
+                    }
+                    if f[j] != b'%' {
+                        k += 1;
+                    }
+                }
+                i = j + 1;
+            } else {
+                i += 1;
+            }
+        }
+        unsafe { mem::write(args, &a.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()) };
+        let full = super::super::win::msvcr80::format(f, args).len() as u32;
+        let max = match fl.bits() % 7 {
+            0 => 0,
+            1 => 1,
+            2 => full,
+            3 => full + 1,
+            4 => 1 + fl.bits() % (full + 2),
+            5 => 0x7FFF_FFFF,
+            _ => 0x200,
+        };
+        let (d, fp) = match fl.bits() % 20 {
+            0 => (0, fmt_at),
+            1 => (dst, 0),
+            _ => (dst, fmt_at),
+        };
+        for printf_too in [false, true] {
+            let run = |cpu: &mut dyn Cpu, ours: bool| {
+                unsafe { mem::write(dst, &[0xAA; 0x300]) };
+                super::sfile_error_set(0xDEAD);
+                let r = match (printf_too, ours) {
+                    (false, false) => cpu.call(original, &[d, max, fp, args]),
+                    (false, true) => vprintf_at(d, max, fp, args).unwrap_or_else(|| cpu.call(original, &[d, max, fp, args])),
+                    (true, false) => cpu.call(printf_original, &[&[d, max, fp][..], &a].concat()),
+                    (true, true) => cpu.call(printf_thunk, &[&[d, max, fp][..], &a].concat()),
+                };
+                (r, super::sfile_error(), unsafe { mem::slice(dst, 0x300) }.to_vec())
+            };
+            let theirs = run(cpu, false);
+            let ours = run(cpu, true);
+            if theirs != ours {
+                mem::unmap(page);
+                let name = if printf_too { "SStrPrintf" } else { "SStrVPrintf" };
+                return Err(format!("{name} case {t} ({:?}, max {max:#x}, dst {d:#x}, format {fp:#x}): Storm's {:#x} error {:#x} {:?}, ours {:#x} error {:#x} {:?}", String::from_utf8_lossy(f), theirs.0, theirs.1, String::from_utf8_lossy(&theirs.2[..64]), ours.0, ours.1, String::from_utf8_lossy(&ours.2[..64])));
+            }
+        }
+    }
+    mem::unmap(page);
+    Ok(2 * n)
+}
+
+pub const VPRINTF: Replacement = Replacement { eax: false, name: "SStrVPrintf", at: 0x1503_4190, starts: &[0x8B, 0x4C, 0x24, 0x0C, 0x57, 0x8B, 0x7C, 0x24, 0x08], pop: 0, handler: vprintf, check: Some(check_vprintf) };
 pub const PRINTF: Replacement = Replacement { eax: false, name: "SStrPrintf", at: 0x1503_4150, starts: &[0x8B, 0x4C, 0x24, 0x0C, 0x57, 0x8B, 0x7C, 0x24, 0x08], pop: 0, handler: printf, check: Some(check) };
 pub const TO_INT: Replacement = Replacement { eax: false, name: "SStrToInt", at: 0x1503_41D0, starts: &[0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2], pop: 4, handler: to_int, check: Some(check_to_int) };
 pub const TO_FLOAT: Replacement = Replacement { eax: false, name: "SStrToFloat", at: 0x1503_5220, starts: &[0x83, 0xEC, 0x08, 0x56, 0x8B, 0x74, 0x24, 0x10], pop: 4, handler: to_float, check: Some(check_to_float) };

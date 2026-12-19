@@ -774,13 +774,13 @@ const OPENED: u32 = 0x1504_C418;
 /// Its files checked against (attributes) (not 0: on).
 const CHECKING: u32 = 0x1505_7714;
 /// SErrSetLastError's own copy of the error, and SetLastError.
-const ERROR: u32 = 0x1504_C008;
+pub(super) const ERROR: u32 = 0x1504_C008;
 const SET_LAST_ERROR: u32 = 0x1504_119C;
 /// SMemAlloc(size, file, line, flags).
 const ALLOC: u32 = 0x1502_5F30;
 
 /// SErrSetLastError (0x15015720).
-fn set_error(cpu: &mut dyn Cpu, code: u32) {
+pub(super) fn set_error(cpu: &mut dyn Cpu, code: u32) {
     wr(ERROR, code);
     import(cpu, SET_LAST_ERROR, &[code]);
 }

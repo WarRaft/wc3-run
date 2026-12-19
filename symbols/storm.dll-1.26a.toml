@@ -2034,8 +2034,9 @@ imported = true
 at = 0x15033240
 ordinal = 525
 name = "SRgnDeleteRegion"
-source = "lists"
+source = "checked"
 imported = true
+about = "(handle): a null one, error 0x57; else the region table's (0x15057720) delete by handle (SRgnTable_Delete). Replaced in wc3-run (game/srgn.rs)."
 
 [[function]]
 at = 0x15033520
@@ -2413,8 +2414,7 @@ ordinal = 581
 name = "SStrVPrintf"
 source = "checked"
 imported = true
-about = "(dst, max, format, va_list): the va_list passed on (mov eax, [esp+14h]). devilution: SStrPrintf (swapped with #578)."
-
+about = "(dst, max, format, va_list): the va_list passed on (mov eax, [esp+14h]); replaced in wc3-run (game/storm.rs), self-test with SStrPrintf. devilution: SStrPrintf (swapped with #578)."
 [[function]]
 at = 0x15026550
 ordinal = 582
@@ -3413,3 +3413,45 @@ at = 0x15014D50
 name = "SErr_Break"
 source = "ours"
 about = "int 3 under an exception handler."
+
+[[function]]
+at = 0x15032FF0
+name = "SRgnTable_Delete"
+source = "ours"
+about = "(ecx table; handle): under its lock (+0x50) the handle's record found, unlinked, given to the vtable's first (the record to the free list)."
+
+[[function]]
+at = 0x15031910
+name = "SRgnTable_Find"
+source = "ours"
+about = "(ecx table; handle, +0x44): the handle's record by the hash (mask +0x24, buckets +0x1c of 12 bytes); 0 when none."
+
+[[function]]
+at = 0x15031E60
+name = "SRgnTable_FreeRecord"
+source = "ours"
+about = "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c)."
+
+[[function]]
+at = 0x15033380
+name = "SRgnTable_New"
+source = "ours"
+about = "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list."
+
+[[function]]
+at = 0x15031980
+name = "SRgnTable_NextHandle"
+source = "ours"
+about = "(ecx table): the next handle (+0x48 + 1, past ones in use once it wrapped)."
+
+[[function]]
+at = 0x150301A0
+name = "TSHashTable_Unlink"
+source = "ours"
+about = "(ecx table; record): its two links (+4, +0xc) out when linked."
+
+[[function]]
+at = 0x150340F0
+name = "SStr_VPrintf"
+source = "ours"
+about = "(edi dst, esi max, ecx format, eax va_list): 0 for max 0; vsprintf for 0x7fffffff; else _vsnprintf cut to max - 1 (Storm's own formatter when 0x15057718)."

@@ -3244,6 +3244,34 @@
       "ordinal": 430
     },
     {
+      "at": "0x150301A0",
+      "name": "TSHashTable_Unlink",
+      "about": "(ecx table; record): its two links (+4, +0xc) out when linked.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031910",
+      "name": "SRgnTable_Find",
+      "about": "(ecx table; handle, +0x44): the handle's record by the hash (mask +0x24, buckets +0x1c of 12 bytes); 0 when none.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031980",
+      "name": "SRgnTable_NextHandle",
+      "about": "(ecx table): the next handle (+0x48 + 1, past ones in use once it wrapped).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031E60",
+      "name": "SRgnTable_FreeRecord",
+      "about": "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15032390",
       "name": "SRgn521",
       "status": "known",
@@ -3351,12 +3379,27 @@
       "ordinal": 533
     },
     {
+      "at": "0x15032FF0",
+      "name": "SRgnTable_Delete",
+      "about": "(ecx table; handle): under its lock (+0x50) the handle's record found, unlinked, given to the vtable's first (the record to the free list).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15033240",
       "name": "SRgnDeleteRegion",
-      "status": "known",
-      "source": "lists",
+      "about": "(handle): a null one, error 0x57; else the region table's (0x15057720) delete by handle (SRgnTable_Delete). Replaced in wc3-run (game/srgn.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 525,
       "imported": true
+    },
+    {
+      "at": "0x15033380",
+      "name": "SRgnTable_New",
+      "about": "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x15033490",
@@ -3503,6 +3546,13 @@
       "imported": true
     },
     {
+      "at": "0x150340F0",
+      "name": "SStr_VPrintf",
+      "about": "(edi dst, esi max, ecx format, eax va_list): 0 for max 0; vsprintf for 0x7fffffff; else _vsnprintf cut to max - 1 (Storm's own formatter when 0x15057718).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15034150",
       "name": "SStrPrintf",
       "about": "(dst, max, format, ...): the variable arguments' address passed on (lea eax, [esp+18h]); replaced in wc3-run, self-test. BWAPI and devilution: SStrVPrintf (swapped with #581).",
@@ -3514,8 +3564,8 @@
     {
       "at": "0x15034190",
       "name": "SStrVPrintf",
-      "about": "(dst, max, format, va_list): the va_list passed on (mov eax, [esp+14h]). devilution: SStrPrintf (swapped with #578).",
-      "status": "known",
+      "about": "(dst, max, format, va_list): the va_list passed on (mov eax, [esp+14h]); replaced in wc3-run (game/storm.rs), self-test with SStrPrintf. devilution: SStrPrintf (swapped with #578).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 581,
       "imported": true
