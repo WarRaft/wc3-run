@@ -1090,6 +1090,76 @@ fn check_upper(cpu: &mut dyn Cpu) -> Result<usize, String> {
 }
 
 pub const UPPER: Replacement = Replacement { eax: false, name: "SStrUpper", at: 0x1503_4930, starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xFF, 0x15, 0x9C, 0x12, 0x04, 0x15], pop: 4, handler: upper, check: Some(check_upper) };
+/// SStrHash's table: 16 words (Storm's .rdata).
+const HASH_TABLE: u32 = 0x1504_3EB8;
+
+/// `SStrHash(s, flags, seed)` (#502, 0x15034440): Storm's hash of 32
+/// bits. The seed 0x7fed7fed when 0, a second one 0xeeeeeeee; each
+/// character (flags & 1: as it is; else a-z upper, '/' '\\') its high
+/// half's word less its low half's, the seed that xor the two seeds'
+/// sum, the second ×0x21 + the character + the seed + 3. 0 made 1. A null
+/// string: error 0x57, 0 (the original's).
+fn hash_at(s: u32, flags: u32, seed: u32) -> u32 {
+    let t = |i: u32| unsafe { mem::read_u32(HASH_TABLE + 4 * i) };
+    let mut a = if seed == 0 { 0x7FED_7FED } else { seed };
+    let mut b: u32 = 0xEEEE_EEEE;
+    for &c in bytes(s) {
+        let mut c = c as u32;
+        if flags & 1 == 0 {
+            if c.wrapping_sub(0x61) <= 0x19 {
+                c -= 0x20;
+            }
+            if c == 0x2F {
+                c = 0x5C;
+            }
+        }
+        a = t(c >> 4).wrapping_sub(t(c & 0xF)) ^ a.wrapping_add(b);
+        b = b.wrapping_mul(0x21).wrapping_add(c).wrapping_add(a).wrapping_add(3);
+    }
+    if a == 0 { 1 } else { a }
+}
+
+fn hash(c: &mut Call) -> u64 {
+    let (s, flags, seed) = (c.arg(0), c.arg(1), c.arg(2));
+    if s == 0 {
+        let f = super::original_of(HASH.name).expect("the original's way");
+        return c.cpu.call(f, &[s, flags, seed]) as u64;
+    }
+    hash_at(s, flags, seed) as u64
+}
+
+/// Ours and Storm's on the same strings at every alignment (letters of
+/// both cases, '/', '\\', above 0x7f, empty), flags 0, 1 and any, seeds
+/// 0 and any.
+fn check_hash(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(HASH.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0502_0000_0001);
+    let n = 100_000;
+    let mut r = Ok(n);
+    let picks: [&[u8]; 4] = [b"abzAZ/\\`{@[", b"Units\\Human/a.mdx", b"\x80\xFF\xE9a/", b""];
+    for i in 0..n {
+        let a = chars(&mut fl, 80, picks[i % 4]);
+        let s = page + 0x100 + fl.bits() % 4;
+        unsafe {
+            mem::write(page, &[0xAA; 0x1000]);
+            mem::write(s, &a);
+            mem::write(s + a.len() as u32, &[0]);
+        }
+        let flags = [0, 1, fl.bits()][fl.bits() as usize % 3];
+        let seed = if fl.bits() % 3 == 0 { 0 } else { fl.bits() };
+        let theirs = cpu.call(original, &[s, flags, seed]);
+        let ours = hash_at(s, flags, seed);
+        if theirs != ours {
+            r = Err(format!("SStrHash({a:x?}, {flags:#x}, {seed:#x}): Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const HASH: Replacement = Replacement { eax: false, name: "SStrHash", at: 0x1503_4440, starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x85, 0xF6, 0x75, 0x0D], pop: 12, handler: hash, check: Some(check_hash) };
 /// SStrHash64's table: 16 words of 64 bits (Storm's .rdata).
 const HASH64_TABLE: u32 = 0x1504_3EF8;
 

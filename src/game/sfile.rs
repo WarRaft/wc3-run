@@ -442,6 +442,57 @@ pub const FILE_ARCHIVE: super::Replacement = super::Replacement {
     check: Some(check_file_archive),
 };
 
+/// Storm's load notification: the function and its argument
+/// (SFileRegisterLoadNotifyProc's).
+const NOTIFY: u32 = 0x1504_C418;
+const NOTIFY_ARG: u32 = 0x1504_C41C;
+
+/// `SFileRegisterLoadNotifyProc(proc, arg)` (#295, 0x15017c00): both
+/// kept (0x1504c418, 0x1504c41c); returns what EAX had, the first.
+fn register_notify(c: &mut Call) -> u64 {
+    let (f, a) = (c.arg(0), c.arg(1));
+    wr(NOTIFY, f);
+    wr(NOTIFY_ARG, a);
+    f as u64
+}
+
+/// SFileRegisterLoadNotifyProc's: 1000 pairs (put back after).
+fn check_register_notify(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(REGISTER_NOTIFY.name).ok_or("no original")?;
+    let kept = (rd(NOTIFY), rd(NOTIFY_ARG));
+    let t = cpu.thunk(8, Arc::new(register_notify)).map_err(|e| e.to_string())?;
+    let mut fl = super::softfloat::Floats(0x5EED_0295_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for _ in 0..n {
+        let (f, a) = (if fl.bits() % 4 == 0 { 0 } else { fl.bits() }, if fl.bits() % 4 == 0 { 0 } else { fl.bits() });
+        let run = |cpu: &mut dyn Cpu, at: u32| {
+            wr(NOTIFY, 0xDEAD);
+            wr(NOTIFY_ARG, 0xBEEF);
+            let r = cpu.call(at, &[f, a]);
+            (r, rd(NOTIFY), rd(NOTIFY_ARG))
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, t));
+        if theirs != ours {
+            r = Err(format!("SFileRegisterLoadNotifyProc({f:#x}, {a:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    wr(NOTIFY, kept.0);
+    wr(NOTIFY_ARG, kept.1);
+    r
+}
+
+pub const REGISTER_NOTIFY: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileRegisterLoadNotifyProc",
+    at: 0x1501_7C00,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x4C, 0x24, 0x08, 0xA3, 0x18, 0xC4, 0x04, 0x15],
+    pop: 8,
+    handler: register_notify,
+    check: Some(check_register_notify),
+};
+
 /// `SFileEnableDirectAccess(flags)` (#263, 0x15017c50): Storm's direct
 /// access (files on disk before the archives' and how), 1.
 fn enable_direct(c: &mut Call) -> u64 {

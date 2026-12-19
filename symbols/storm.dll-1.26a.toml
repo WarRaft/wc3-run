@@ -1025,8 +1025,9 @@ imported = true
 at = 0x15017C00
 ordinal = 295
 name = "SFileRegisterLoadNotifyProc"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(proc, arg): Storm's load notification kept (0x1504c418, 0x1504c41c). Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15018BE0
@@ -1899,8 +1900,9 @@ about = "Replaced in wc3-run; self-test."
 at = 0x15034440
 ordinal = 502
 name = "SStrHash"
-source = "lists"
+source = "checked"
 imported = true
+about = "Replaced in wc3-run: (s, flags, seed) a hash of 32 bits by the table at 0x15043eb8 (its high half's word less its low half's; seed 0x7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\\\'); 0 made 1."
 
 [[function]]
 at = 0x15033F20

@@ -1494,8 +1494,9 @@
     {
       "at": "0x15017C00",
       "name": "SFileRegisterLoadNotifyProc",
-      "status": "known",
-      "source": "devilution",
+      "about": "(proc, arg): Storm's load notification kept (0x1504c418, 0x1504c41c). Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 295,
       "imported": true
     },
@@ -3548,8 +3549,9 @@
     {
       "at": "0x15034440",
       "name": "SStrHash",
-      "status": "known",
-      "source": "lists",
+      "about": "Replaced in wc3-run: (s, flags, seed) a hash of 32 bits by the table at 0x15043eb8 (its high half's word less its low half's; seed 0x7fed7fed when 0; flags & 1 case kept, else a-z upper and '/' '\\\\'); 0 made 1.",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 502,
       "imported": true
     },

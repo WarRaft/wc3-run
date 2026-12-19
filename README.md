@@ -1418,8 +1418,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10141 | 9893 | 248 |
-| `open` | 44457 | 43265 | 1192 |
+| `runtime-tree` | 10145 | 9895 | 250 |
+| `open` | 44453 | 43263 | 1190 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1791,20 +1791,21 @@ more; `SBigMul` (8) and `SBigCompare` (8), 5 more; `SBigAdd` (8) and
 (5), 2 more; `SErrDisplayError` (6) replaced in a first stage (its
 dumps Storm's own: around the original, still blocking);
 `SFileOpenPathAsArchive` (6) and `SFileEnableDirectAccess` (6), 3 more
-(the rest blocked by others too). Storm's that block most now:
+(the rest blocked by others too); `SStrHash` (5) and
+`SFileRegisterLoadNotifyProc` (5), 4 more. Storm's that block most now:
 `SFileOpenArchive` (260, around the original), `SErrDisplayError` (6,
-its dumps), `SStrHash` (5), `SFileRegisterLoadNotifyProc` (5),
-`SStrVPrintf` (4), `SRgnDeleteRegion` (4), `SLogGetDirectory` (4),
-`SFileAuthenticateArchive` (4).
+its dumps), `SStrVPrintf` (4), `SRgnDeleteRegion` (4),
+`SLogGetDirectory` (4), `SFileAuthenticateArchive` (4),
+`SErrUnregisterHandler` (4), `SCmdGetString` (4).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 63 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 65 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
-`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`,
+`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1812,7 +1813,7 @@ twins' groups of 124 functions. Replaced: 63 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 62 self-tests, 2,197,852 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 64 self-tests, 2,298,852 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2096,7 +2097,14 @@ table not made yet), then a file read through the new one and both
 closed by Storm's (an equal priority after, the reference not added,
 the file not copied, the seed wrong, an empty path taken: caught); 4
 calls in the replay. `SFileEnableDirectAccess` (#263): the flags at
-0x1504c2f0, 1; 1000 values (1 call).
+0x1504c2f0, 1; 1000 values (1 call). `SStrHash` (#502,
+`game/storm.rs`): SStrHash64's of 32 bits, by its own table at
+0x15043eb8 and a high half's word less a low half's (not added); 100000
+strings at every alignment, flags, seeds (the sum, no default seed, ×32,
+'/' kept: caught); 119424 calls in the replay.
+`SFileRegisterLoadNotifyProc` (#295): the function and its argument at
+0x1504c418/c41c, the first returned; 1000 pairs (the argument not kept:
+caught); none in the replay.
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
