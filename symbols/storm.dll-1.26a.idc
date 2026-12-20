@@ -450,7 +450,7 @@ static main() {
   set_name(0x15018e20, "SFile_Find", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018e20, "(ecx entry*, edx archive; name, flags, archive*, path): the archives in priority order (a disabled one, +0x258, skipped; +0x150 the one shared; +0x154 a prefix), on disk first by flags & 3: 1 in an archive, 2 on disk, 0 none (error 2; 0x3ee an entry not existing).", 1);
   set_name(0x15019020, "SFileAuthenticateArchive", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15019020, "CryptAcquireContextA and a resource of Blizzard_Storm: the archive's signature checked. #251 (checked)", 1);
+  set_func_cmt(0x15019020, "(archive, result*): SFileAuthenticateArchiveEx's, else the weak signature by CryptoAPI and BLIZZARDKEY (MD5, RSA). Replaced in wc3-run (game/sfile.rs). #251 (checked) [replaced in wc3-run]", 1);
   set_name(0x150194e0, "SFileDdaGetPos", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150194e0, "#258 (lists)", 1);
   set_name(0x15019580, "SFileDdaGetVolume", SN_NOWARN | SN_FORCE);
@@ -664,7 +664,7 @@ static main() {
   set_name(0x15023740, "SLogFlushAll", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023740, "#546 (devilution)", 1);
   set_name(0x150237d0, "SLogGetDirectory", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150237d0, "(buffer, size): the logs' folder copied out. devilution: SStrStr, wrong. #586 (ours)", 1);
+  set_func_cmt(0x150237d0, "(buffer, size): the logs' folder copied out under its lock. devilution: SStrStr, wrong. Replaced in wc3-run (game/slog.rs). #586 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023800, "SLog_Init", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023800, "The logs' four locks and the folder's made (InitializeCriticalSection), 0x15055170 1; once.", 1);
   set_name(0x15023840, "SLog587", SN_NOWARN | SN_FORCE);

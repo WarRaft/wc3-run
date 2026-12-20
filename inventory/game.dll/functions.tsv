@@ -180,7 +180,7 @@
 6f006750	228	open	-	-	1	10	0	0	1	0	0		replaced	IntroMovie_Play	indirect,MSVCR80!atol,USER32!CreateWindowExA,USER32!GetDesktopWindow				self 1021845,family 33907	
 6f006840	74	open	-	-	1	2	1	0	0	0	0		replaced	CommandLine_LoadFile	MSVCR80!strtol,SCmdGetString				self 1021845,family 33907	
 6f0068c0	228	open	-	-	4	3	4	0	1	0	0			ShowStartupError	USER32!GetActiveWindow,USER32!GetForegroundWindow,USER32!MessageBoxA,USER32!SetTimer					
-6f0069b0	46	open	-	-	0	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,SLogGetDirectory,indirect				self 1021845,family 33907	
+6f0069b0	46	open	-	-	0	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!DeleteFileA				self 1021845,family 33907	
 6f006b70	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain		6f006b70x9			self 1021845,family 33907	
 6f006bd0	143	runtime-tree	0	0	2	0	3	0	0	0	0		replaced	Call_Chain		6f006bd0x4			self 1021845,family 33907	
 6f006d40	53	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Pow2Capped21		6f003200x167			self 100000,family 167,shadow	
@@ -45736,7 +45736,7 @@
 6f53e260	61	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f53e2a0	180	open	-	-	2	7	0	3	1	0	0		replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,MSVCR80!_vsnprintf				self 1021845,family 33907	
 6f53e360	263	open	-	-	2	9	1	1	1	0	0		replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!MoveFileA				self 1021845,family 33907	
-6f53e470	159	open	-	-	1	2	2	0	1	0	0		replaced	Call_Chain	SLogGetDirectory,indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange				self 1021845,family 33907	
+6f53e470	159	open	-	-	1	2	2	0	1	0	0		replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!MoveFileA				self 1021845,family 33907	
 6f53e510	175	open	-	-	2	2	0	0	2	1	0		replaced	Call_Chain	indirect,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f53e5f0	26	runtime-tree	0	0	5	0	1	0	0	0	0		replaced	Frees_Fields					self 535,family 535	
 6f53e610	48	open	-	-	29	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!ResetEvent				self 1021845,family 33907	
@@ -45747,7 +45747,7 @@
 6f53e700	28	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f53e720	27	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!MoveFileA,KERNEL32!DeleteFileA	6f53e720x3			self 1021845,family 33907	
 6f53e740	27	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!CopyFileA,KERNEL32!DeleteFileA	6f53e720x3			self 1021845,family 33907	
-6f53e760	26	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,SLogGetDirectory,indirect	6f53e760x2			self 1021845,family 33907	
+6f53e760	26	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!DeleteFileA	6f53e760x2			self 1021845,family 33907	
 6f53e780	60	open	-	-	5	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f53e7c0	98	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f53e830	38	open	-	-	6	1	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
@@ -54951,9 +54951,9 @@
 6f6c41f0	27	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f6c41f0			READ			
 6f6c42b0	16	open	-	-	2	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!InterlockedCompareExchange	6f6bac90x3		mov eax,[esp+#];push eax;push edx;push ecx;call dword ptr [#];ret #	self 1021845,family 33907	
 6f6c42c0	255	open	-	-	2	0	12	0	0	0	0	W32/OsBattleNet.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!WriteFile				self 1021845,family 33907	
-6f6c43c0	393	open	-	-	1	2	7	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileAuthenticateArchive,SFileOpenArchive				self 1021845,family 33907	
-6f6c4550	335	open	-	-	1	2	9	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileAuthenticateArchive,SFileOpenArchive,SFileGetLocale				self 1021845,family 33907	
-6f6c46a0	1122	open	-	-	1	2	21	0	1	0	0	W32/OsBattleNet.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!CreateProcessA,KERNEL32!DeleteFileA,KERNEL32!WriteFile,SFileAuthenticateArchive,SFileOpenArchive				self 1021845,family 33907	
+6f6c43c0	393	open	-	-	1	2	7	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileOpenArchive				self 1021845,family 33907	
+6f6c4550	335	open	-	-	1	2	9	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileOpenArchive,SFileGetLocale				self 1021845,family 33907	
+6f6c46a0	1122	open	-	-	1	2	21	0	1	0	0	W32/OsBattleNet.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!CreateProcessA,KERNEL32!DeleteFileA,KERNEL32!WriteFile,SFileOpenArchive				self 1021845,family 33907	
 6f6c4b10	113	open	-	-	1	1	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTimeZoneInformation,KERNEL32!GetUserDefaultLangID,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f6c4b90	56	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetSystemTime,KERNEL32!SystemTimeToFileTime,KERNEL32!FileTimeToLocalFileTime				self 1021845,family 33907	
 6f6c4bd0	6	open	-	-	0	0	1	0	0	0	0			GetUserDefaultLCID	KERNEL32!GetUserDefaultLCID					
@@ -56042,7 +56042,7 @@
 6f6eb714	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_463						
 6f6eb71a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_269						
 6f6eb720	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_265						
-6f6eb726	6	open	-	-	0	0	1	0	0	0	0			Ordinal_586	SLogGetDirectory					
+6f6eb726	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_586						
 6f6eb72c	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_424						
 6f6eb732	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_502						
 6f6eb738	6	open	-	-	0	0	1	0	0	0	0			Ordinal_421	SRegLoadData					
@@ -56052,7 +56052,7 @@
 6f6eb750	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_606						
 6f6eb756	6	open	-	-	0	0	1	0	0	0	0			Ordinal_584	SRegDeleteKey					
 6f6eb75c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_471	Storm471					
-6f6eb762	6	open	-	-	0	0	1	0	0	0	0			Ordinal_251	SFileAuthenticateArchive					
+6f6eb762	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_251						
 6f6eb768	6	open	-	-	0	0	1	0	0	0	0			Ordinal_294	SFileGetLocale					
 6f6eb76e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_302	StormGetInstance					
 6f6eb774	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_271						

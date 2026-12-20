@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 pub enum Obj {
     File(Arc<Mutex<fs::File>>),
     Find(fs::Find),
+    /// A file's mapping (CreateFileMapping): the file, read-only.
+    Mapping(Arc<Mutex<fs::File>>),
     Event { manual: bool, set: bool },
     Mutex { owner: u32, count: u32 },
     Semaphore { count: u32, max: u32 },
@@ -86,6 +88,14 @@ pub fn open_files() -> Vec<(u32, String)> {
 pub fn file(h: u32) -> Option<Arc<Mutex<fs::File>>> {
     with(|t| match t.objs.get(&h) {
         Some(Obj::File(f)) => Some(f.clone()),
+        _ => None,
+    })
+}
+
+/// A mapping's file (CreateFileMapping's handle).
+pub fn mapping(h: u32) -> Option<Arc<Mutex<fs::File>>> {
+    with(|t| match t.objs.get(&h) {
+        Some(Obj::Mapping(f)) => Some(f.clone()),
         _ => None,
     })
 }
@@ -178,6 +188,7 @@ fn kind(o: &Obj) -> String {
     match o {
         Obj::File(_) => "a file".into(),
         Obj::Find(_) => "a search".into(),
+        Obj::Mapping(_) => "a file's mapping".into(),
         Obj::Event { manual, set } => format!("an event (manual {manual}, set {set})"),
         Obj::Mutex { owner, count } => format!("a mutex (owner {owner:#x}, count {count})"),
         Obj::Semaphore { count, max } => format!("a semaphore ({count} of {max})"),

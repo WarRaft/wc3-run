@@ -942,7 +942,7 @@ Kinds, of a function and all it calls:
 | `pure-leaf` | no calls, no globals: arguments and the memory they point to |
 | `leaf` | no calls, globals read or written |
 | `pure-tree` / `tree` | only calls inside Game.dll, closed (without / with globals) |
-| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) and the imports replaced in this build (Storm's in Rust, each ordinal at a replacement's address or a jump to one; not one around the original, `game::AROUND_ORIGINAL`: `SFileOpenArchive`) |
+| `runtime-tree` | closed but for the runtime (`inventory::RUNTIME`: Storm's SMem/SStr, `memset`, `memcpy`, `_ftol2` …) and the imports replaced in this build (Storm's in Rust, each ordinal at a replacement's address or a jump to one; not one around the original, `game::AROUND_ORIGINAL`: `SFileOpenArchive`, `SErrDisplayError`) |
 | `open` | reaches an indirect call, another import, or a jump into a middle (`blocks` names them) |
 
 1.26a: 9502 pure leaves, 1435 leaves, 5121 pure trees, 1591 trees, 9850
@@ -1418,8 +1418,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10149 | 9897 | 252 |
-| `open` | 44449 | 43261 | 1188 |
+| `runtime-tree` | 10151 | 9897 | 254 |
+| `open` | 44447 | 43261 | 1186 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1793,20 +1793,21 @@ dumps Storm's own: around the original, still blocking);
 `SFileOpenPathAsArchive` (6) and `SFileEnableDirectAccess` (6), 3 more
 (the rest blocked by others too); `SStrHash` (5) and
 `SFileRegisterLoadNotifyProc` (5), 4 more; `SStrVPrintf` (4) and
-`SRgnDeleteRegion` (4), 4 more. Storm's that block most now:
-`SFileOpenArchive` (260, around the original), `SErrDisplayError` (6,
-its dumps), `SLogGetDirectory` (4), `SFileAuthenticateArchive` (4),
-`SErrUnregisterHandler` (4), `SCmdGetString` (4), `SBigMod` (4),
-`SRgnCreateRegion` (3).
+`SRgnDeleteRegion` (4), 4 more; `SLogGetDirectory` (4) and
+`SFileAuthenticateArchive` (4), 2 more (the rest blocked by others too).
+Storm's that block most now: `SFileOpenArchive` (260, around the
+original), `SErrDisplayError` (6, its dumps), `SErrUnregisterHandler`
+(4), `SCmdGetString` (4), `SBigMod` (4), `SRgnCreateRegion` (3),
+`SRegLoadData` (3), `SRegDeleteKey` (3).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 67 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 69 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
-`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`,
+`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1814,7 +1815,7 @@ twins' groups of 124 functions. Replaced: 67 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 66 self-tests, 2,339,252 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 68 self-tests, 2,339,440 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2127,6 +2128,35 @@ delete skipped, no error for null: caught; a lookup taking a bucket's
 first: caught by a crash; the unlink before the delete is the delete's
 own again here: the table's links are at +0xc and +4). Its jump out
 made ours (contract TAILS). 4907 calls in the replay.
+`SFileAuthenticateArchive` (#251, `game/sfile.rs`): SFileAuthenticateArchiveEx
+(the strong signature, Storm's as it is) first; else no "(signature)",
+1 and error 0x4dc; the weak one (Storm's by CryptoAPI and the file
+mapped, ours by the file's bytes): stored as it is and over 8 bytes else
+2, its first word 0 else 3, the key Storm's resource BLIZZARDKEY (a
+PUBLICKEYBLOB), MD5 from the archive's start (+0x130) to its header's
+end with the signature's bytes zeros, RSA PKCS #1 v1.5: 0x15043738's
+and 1, else 2 and 0x4dc. Before it the emulator had neither CryptoAPI
+nor file mappings, so Storm's weak check always failed (at
+GetProcAddress) where Windows' checks: `win/crypt.rs` now has the
+CryptoAPI Storm asks for (a context, MD5, a PUBLICKEYBLOB imported, a
+signature verified; signing NTE_NO_KEY) and `win/resource.rs`
+FindResource and the rest and read-only CreateFileMapping /
+MapViewOfFile (the view a copy). Checked against Windows' own on the
+VM: a 512-bit key's signature, a changed byte of it or of the message
+(`crypt::tests::as_windows_verifies`, the vectors Windows gave). None
+of the game's 255 maps and archives has a weak signature (163 a strong
+one), so the self-test puts a test key's public key in BLIZZARDKEY for
+its time and signs archives with it (Storm's must say 1 for each, or
+the check fails): weak at 0 and after 0x200 bytes, the signature first
+or last, packed, of 8 bytes, of 136, none, and copies of 3 strongly
+signed melee maps; each as made, a data byte, the last byte, the
+signature, its first word changed, bytes after the archive: result,
+what's put (and a null place), error; 116 cases (the signature's bytes
+hashed, the first word not checked, the archive's start taken as 0, the
+hash to the file's end, a packed one taken: caught). None in the
+replay. `SLogGetDirectory` (#586, `game/slog.rs`): the logs' folder
+copied out as SStrCopy copies under its lock; 72 cases (the NUL's room
+not kept: caught); none in the replay.
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's

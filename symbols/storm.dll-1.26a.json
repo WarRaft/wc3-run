@@ -1702,8 +1702,8 @@
     {
       "at": "0x15019020",
       "name": "SFileAuthenticateArchive",
-      "about": "CryptAcquireContextA and a resource of Blizzard_Storm: the archive's signature checked.",
-      "status": "known",
+      "about": "(archive, result*): SFileAuthenticateArchiveEx's, else the weak signature by CryptoAPI and BLIZZARDKEY (MD5, RSA). Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 251,
       "imported": true
@@ -2487,9 +2487,9 @@
     {
       "at": "0x150237D0",
       "name": "SLogGetDirectory",
-      "about": "(buffer, size): the logs' folder copied out. devilution: SStrStr, wrong.",
-      "status": "known",
-      "source": "ours",
+      "about": "(buffer, size): the logs' folder copied out under its lock. devilution: SStrStr, wrong. Replaced in wc3-run (game/slog.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 586,
       "imported": true
     },

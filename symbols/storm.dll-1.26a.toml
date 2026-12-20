@@ -721,7 +721,7 @@ ordinal = 251
 name = "SFileAuthenticateArchive"
 source = "checked"
 imported = true
-about = "CryptAcquireContextA and a resource of Blizzard_Storm: the archive's signature checked."
+about = "(archive, result*): SFileAuthenticateArchiveEx's, else the weak signature by CryptoAPI and BLIZZARDKEY (MD5, RSA). Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x1501A230
@@ -2447,9 +2447,9 @@ about = "The logs' folder set (a backslash put at its end; 0x104 characters). de
 at = 0x150237D0
 ordinal = 586
 name = "SLogGetDirectory"
-source = "ours"
+source = "checked"
 imported = true
-about = "(buffer, size): the logs' folder copied out. devilution: SStrStr, wrong."
+about = "(buffer, size): the logs' folder copied out under its lock. devilution: SStrStr, wrong. Replaced in wc3-run (game/slog.rs)."
 
 [[function]]
 at = 0x15023840

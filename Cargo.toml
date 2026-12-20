@@ -29,6 +29,8 @@ jass-vm = { path = "../jass-vm" }
 # The one JASS compiler (strict JASS of a map, an AI: to jass-vm's bytecode).
 wc3-build = { path = "../wc3-build" }
 storm-rs = { git = "https://github.com/WarRaft/storm-rs", version = "0.1.0" }
+md-5 = "0.11.0"
+rsa = { version = "0.10.0", features = ["pkcs1v15"] }
 toml = "0.8"
 wgpu = { version = "30", default-features = false, features = ["wgsl"] }
 winit = "0.30"

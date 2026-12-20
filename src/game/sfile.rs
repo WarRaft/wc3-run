@@ -442,6 +442,324 @@ pub const FILE_ARCHIVE: super::Replacement = super::Replacement {
     check: Some(check_file_archive),
 };
 
+/// SFileAuthenticateArchive's: SFileAuthenticateArchiveEx (a strong
+/// signature, "NGIS" after the archive), its name "(signature)", the
+/// BLIZZARDKEY resource ("#256", its name at 0x15043734), and what a weak
+/// one that checks gives (0x15043738).
+const AUTH_EX: u32 = 0x1501_87C0;
+const SIGNATURE: &[u8] = b"(signature)";
+const KEY_NAME: u32 = 0x1504_3734;
+const KEY_TYPE: u32 = 0x1504_2E80;
+const WEAK_OK: u32 = 0x1504_3738;
+const STORM_INSTANCE: u32 = 0x1503_5900;
+const FIND_RESOURCE: u32 = 0x1504_1170;
+const LOAD_RESOURCE: u32 = 0x1504_116C;
+const LOCK_RESOURCE: u32 = 0x1504_1168;
+const SIZEOF_RESOURCE: u32 = 0x1504_1180;
+const FREE_RESOURCE: u32 = 0x1504_117C;
+
+/// A file's bytes by its handle (Storm's mapping of it: all of it), its
+/// pointer left as it was.
+fn file_bytes(h: u32) -> Option<Vec<u8>> {
+    let f = crate::win::sync::file(h)?;
+    let mut f = f.lock().unwrap();
+    let was = f.seek(std::io::SeekFrom::Current(0)).ok()?;
+    let mut v = vec![0; f.size().ok()? as usize];
+    let r = f.seek(std::io::SeekFrom::Start(0)).and_then(|_| f.read(&mut v));
+    let _ = f.seek(std::io::SeekFrom::Start(was));
+    r.ok()?;
+    Some(v)
+}
+
+/// The archive's "(signature)": its block's entry (Storm's extended
+/// table, 0x2c bytes: the position, ..., the size at +8, the flags at
+/// +0xc).
+fn signature_entry(a: u32) -> Option<u32> {
+    let i = hash_entry(a, SIGNATURE, 0, 0)?;
+    Some(rd(rd(a + 0x140) + 16 * i + 0xC).wrapping_mul(0x2C).wrapping_add(rd(a + 0x13C)))
+}
+
+/// `SFileAuthenticateArchive(archive, result*)` (#251, 0x15019020):
+/// SFileAuthenticateArchiveEx's when it says 1; else the result 0, and
+/// with no "(signature)", 1, Storm's error 0x4dc and 0. Its weak check
+/// (Storm's by CryptoAPI and the file mapped, here the file's bytes):
+/// the signature stored as it is (not packed, more than 8 bytes, a
+/// position), else 2; its first word 0, else 3; the key Storm's resource
+/// BLIZZARDKEY (a PUBLICKEYBLOB); the archive's MD5 from its start
+/// (+0x130) to the end its header says, the signature's bytes zeros; the
+/// signature (from its 8th byte) RSA's of it: the result 0x15043738's and
+/// 1, else 2. Not checked: error 0x4dc, 0. None (the original's): no
+/// archive, or a signature or end outside the file (Storm reads past its
+/// view).
+fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> Option<u32> {
+    if a == 0 {
+        return None;
+    }
+    let data = file_bytes(rd(a + 0x10C));
+    if let (Some(e), Some(d)) = (signature_entry(a), &data) {
+        let (pos, size, base) = (rd(e) as u64, rd(e + 8) as u64, rd(a + 0x130) as u64);
+        let end = rd(rd(a + 0x138) + 8) as u64 + base;
+        let len = d.len() as u64;
+        if pos != 0 && (pos < base || pos + size.max(4) > len || end > len && pos + size < end) {
+            return None;
+        }
+    }
+    if cpu.call(AUTH_EX, &[a, out, 0, 0, 0, 0]) != 0 {
+        return Some(1);
+    }
+    let put = |v: u32| {
+        if out != 0 {
+            wr(out, v);
+        }
+    };
+    put(0);
+    if signature_entry(a).is_none() {
+        put(1);
+        set_error(cpu, 0x4DC);
+        return Some(0);
+    }
+    let checked = (|| {
+        let d = data?;
+        let e = signature_entry(a)?;
+        let (pos, size, flags) = (rd(e), rd(e + 8), rd(e + 0xC));
+        if flags & 0x1_FF00 != 0 || size <= 8 || pos == 0 {
+            put(2);
+            return None;
+        }
+        let word = u32::from_le_bytes(d[pos as usize..pos as usize + 4].try_into().unwrap());
+        if word != 0 {
+            put(3);
+            return None;
+        }
+        let inst = cpu.call(STORM_INSTANCE, &[]);
+        let res = call_import(cpu, FIND_RESOURCE, &[inst, rd(KEY_NAME), KEY_TYPE]);
+        let inst = cpu.call(STORM_INSTANCE, &[]);
+        let loaded = call_import(cpu, LOAD_RESOURCE, &[inst, res]);
+        let locked = call_import(cpu, LOCK_RESOURCE, &[loaded]);
+        let key = if locked != 0 {
+            let inst = cpu.call(STORM_INSTANCE, &[]);
+            let n = call_import(cpu, SIZEOF_RESOURCE, &[inst, res]);
+            crate::win::crypt::public_key_blob(unsafe { mem::slice(locked, n) })
+        } else {
+            None
+        };
+        call_import(cpu, FREE_RESOURCE, &[loaded]);
+        let (n, exp) = key?;
+        use md5::{Digest, Md5};
+        let base = rd(a + 0x130);
+        let end = rd(rd(a + 0x138) + 8).wrapping_add(base);
+        let mut h = Md5::new();
+        h.update(&d[base as usize..pos as usize]);
+        h.update(vec![0u8; size as usize]);
+        if pos + size < end {
+            h.update(&d[(pos + size) as usize..end as usize]);
+        }
+        let sig = &d[pos as usize + 8..(pos + size) as usize];
+        if sig.len() == n.len() && crate::win::crypt::verify_md5(&n, exp, &h.finalize(), sig) {
+            put(rd(WEAK_OK));
+            Some(())
+        } else {
+            put(2);
+            None
+        }
+    })();
+    if checked.is_some() {
+        return Some(1);
+    }
+    set_error(cpu, 0x4DC);
+    Some(0)
+}
+
+fn authenticate_r(c: &mut Call) -> u64 {
+    let (a, out) = (c.arg(0), c.arg(1));
+    match authenticate(c.cpu, a, out) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(AUTHENTICATE.name).expect("the original's way");
+            c.cpu.call(original, &[a, out]) as u64
+        }
+    }
+}
+
+/// A test key's primes (512 bits, openssl's; e 65537): archives signed
+/// weakly by it, its public key put in Storm's BLIZZARDKEY for the check.
+const TEST_P: &str = "fcfb1b2bc5f3c8f0d6c145cd7bfe6b210523038873ed4cd871c902434bbd1f29";
+const TEST_Q: &str = "d2aeb2c343db09b21053147db2c14af62cd94ff74d44db578eec9936ea495819";
+
+fn unhex(s: &str) -> Vec<u8> {
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap()).collect()
+}
+
+/// SFileAuthenticateArchive's: Storm's (by our CryptoAPI and mappings)
+/// and ours on archives opened by Storm's: maps of Blizzard's strongly
+/// signed (SFileAuthenticateArchiveEx's), archives signed weakly by the
+/// test key (its public key in BLIZZARDKEY for the check, put back after;
+/// at 0 and after 0x200 bytes as maps are; the signature last or not),
+/// one packed, one of 8 bytes, none; each weak one as made (Storm's must
+/// say 1), its data, its signature, its first word or what's after the
+/// archive changed: the result, what's put (and a null place), Storm's
+/// error.
+fn check_authenticate(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use rsa::traits::PublicKeyParts;
+    use rsa::{BoxedUint, Pkcs1v15Sign, PrivateKey};
+    use storm_rs::*;
+    let original = super::original_of(AUTHENTICATE.name).ok_or("no original")?;
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
+    let open_archive = crate::loader::export(storm, "#266").ok_or("Storm has no #266")?;
+    // The key in BLIZZARDKEY.
+    let inst = cpu.call(STORM_INSTANCE, &[]);
+    let res = call_import(cpu, FIND_RESOURCE, &[inst, rd(KEY_NAME), KEY_TYPE]);
+    let loaded = call_import(cpu, LOAD_RESOURCE, &[inst, res]);
+    let key_at = call_import(cpu, LOCK_RESOURCE, &[loaded]);
+    let key_len = call_import(cpu, SIZEOF_RESOURCE, &[inst, res]);
+    if key_at == 0 || key_len != 84 {
+        return Err(format!("BLIZZARDKEY: at {key_at:#x}, {key_len} bytes (a 512-bit PUBLICKEYBLOB's 84 wanted)"));
+    }
+    let kept_key = unsafe { mem::slice(key_at, 84) }.to_vec();
+    let private = PrivateKey::from_p_q(BoxedUint::from_be_slice_vartime(&unhex(TEST_P)), BoxedUint::from_be_slice_vartime(&unhex(TEST_Q)), BoxedUint::from(65537u64)).map_err(|e| e.to_string())?;
+    let n = private.as_public_key().n().to_be_bytes().to_vec();
+    let n: Vec<u8> = n[n.len() - 64..].to_vec();
+    let mut blob = vec![6, 2, 0, 0, 0, 0xA4, 0, 0];
+    blob.extend_from_slice(b"RSA1");
+    blob.extend_from_slice(&512u32.to_le_bytes());
+    blob.extend_from_slice(&65537u32.to_le_bytes());
+    blob.extend(n.iter().rev());
+    unsafe { mem::write(key_at, &blob) };
+    let dir = std::env::temp_dir().join(format!("wc3run-auth-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let slot = crate::win::heap::alloc(0x40);
+    let r = (|| -> Result<usize, String> {
+        // name, prefix, the signature (data, flags), more files after it
+        let kinds: [(&str, usize, usize, u32, bool); 7] = [
+            ("weak.mpq", 0, 72, MPQ_FILE_EXISTS, false),
+            ("weak-prefix.mpq", 0x200, 72, MPQ_FILE_EXISTS, false),
+            ("weak-first.mpq", 0, 72, MPQ_FILE_EXISTS, true),
+            ("packed.mpq", 0, 72, MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS, false),
+            ("short.mpq", 0, 8, MPQ_FILE_EXISTS, false),
+            ("long.mpq", 0, 136, MPQ_FILE_EXISTS, false),
+            ("none.mpq", 0, 0, 0, false),
+        ];
+        let mut archives = Vec::new();
+        for (name, prefix, sig, flags, first) in kinds {
+            let path = dir.join(name);
+            let raw = dir.join(format!("raw-{name}"));
+            let mut b = archive::MpqArchiveBuilder::new(&raw).options(archive::create::MpqCreateOptions::v1());
+            if first && sig != 0 {
+                b = b.add_file_localized("(signature)", vec![0; sig], flags, 0);
+            }
+            for (f, d) in [("war3map.j", vec![b'j'; 3000]), ("Units\\a.txt", b"some text".to_vec())] {
+                b = b.add_file_localized(f, d, MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS, 0);
+            }
+            if !first && sig != 0 {
+                b = b.add_file_localized("(signature)", vec![0; sig], flags, 0);
+            }
+            b.build().map_err(|e| e.to_string())?;
+            let mut bytes = vec![0x5Au8; prefix];
+            bytes.extend(std::fs::read(&raw).map_err(|e| e.to_string())?);
+            std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+            archives.push((path, sig == 72 && flags == MPQ_FILE_EXISTS));
+        }
+        let game = crate::win::fs::game();
+        let mut maps: Vec<std::path::PathBuf> = ["(2)EchoIsles.w3x", "(4)LostTemple.w3m", "(2)Harrow.w3m"]
+            .iter()
+            .flat_map(|m| [game.join("Maps/Melee").join(m), game.join("Maps/Download").join(m), game.join("Maps/FrozenThrone").join(m)])
+            .filter(|p| p.exists())
+            .collect();
+        maps.truncate(3);
+        // Copies: the game's own files never written.
+        let maps: Vec<std::path::PathBuf> = maps
+            .iter()
+            .map(|m| {
+                let to = dir.join(m.file_name().unwrap());
+                std::fs::copy(m, &to).map(|_| to)
+            })
+            .collect::<Result<_, _>>()
+            .map_err(|e| e.to_string())?;
+        let mut n_cases = 0;
+        for (path, signs) in archives.iter().map(|(p, s)| (p.clone(), *s)).chain(maps.into_iter().map(|p| (p, false))) {
+            let name = crate::win::new_cstr(&crate::win::fs::guest(&path));
+            let ok = cpu.call(open_archive, &[name, 0, 0, slot]);
+            crate::win::heap::free(name);
+            if ok == 0 {
+                return Err(format!("Storm can't open {}", path.display()));
+            }
+            let a = rd(slot);
+            let mut bytes = std::fs::read(&path).map_err(|e| e.to_string())?;
+            let sig = signature_entry(a);
+            if signs {
+                // Signed by the test key as Storm hashes it.
+                let e = sig.ok_or("no (signature) found")?;
+                let (pos, size, base) = (rd(e) as usize, rd(e + 8) as usize, rd(a + 0x130) as usize);
+                let end = rd(rd(a + 0x138) + 8) as usize + base;
+                use md5::{Digest, Md5};
+                let mut h = Md5::new();
+                h.update(&bytes[base..pos]);
+                h.update(vec![0u8; size]);
+                if pos + size < end {
+                    h.update(&bytes[pos + size..end]);
+                }
+                let signed = [&crate::win::crypt::MD5_INFO[..], &h.finalize()].concat();
+                let mut s = private.sign(Pkcs1v15Sign::new_unprefixed(), &signed).map_err(|e| e.to_string())?;
+                s.reverse();
+                bytes[pos + 8..pos + 72].copy_from_slice(&s);
+            }
+            let signed_bytes = bytes.clone();
+            let changes: Vec<Box<dyn Fn(&mut Vec<u8>)>> = {
+                let e = sig.map(|e| (rd(e) as usize, rd(e + 8) as usize));
+                let base = rd(a + 0x130) as usize;
+                let end = rd(rd(a + 0x138) + 8) as usize + base;
+                let mut v: Vec<Box<dyn Fn(&mut Vec<u8>)>> = vec![Box::new(|_| {}), Box::new(move |b: &mut Vec<u8>| b.extend_from_slice(b"after the archive"))];
+                v.push(Box::new(move |b: &mut Vec<u8>| b[base + 0x40] ^= 1));
+                v.push(Box::new(move |b: &mut Vec<u8>| b[end - 1] ^= 0x80));
+                if let Some((pos, size)) = e {
+                    v.push(Box::new(move |b: &mut Vec<u8>| b[pos + 8 + (size.saturating_sub(9)) / 2] ^= 4));
+                    v.push(Box::new(move |b: &mut Vec<u8>| b[pos] = 1));
+                    v.push(Box::new(move |b: &mut Vec<u8>| b[pos + 4] ^= 0xFF));
+                }
+                v
+            };
+            for (k, change) in changes.iter().enumerate() {
+                let mut b = signed_bytes.clone();
+                change(&mut b);
+                std::fs::write(&path, &b).map_err(|e| e.to_string())?;
+                for place in [slot + 4, 0] {
+                    let run = |cpu: &mut dyn Cpu, ours: bool| {
+                        wr(slot + 4, 0xBBBB);
+                        wr(ERROR, 0xDEAD);
+                        let r = if ours { authenticate(cpu, a, place).unwrap_or_else(|| cpu.call(original, &[a, place])) } else { cpu.call(original, &[a, place]) };
+                        (r, rd(slot + 4), rd(ERROR))
+                    };
+                    let theirs = run(cpu, false);
+                    if signs && k == 0 && theirs.0 != 1 {
+                        return Err(format!("{}: Storm's says {theirs:x?} for its test signature (the check's signing isn't Storm's)", path.display()));
+                    }
+                    let ours = run(cpu, true);
+                    if theirs != ours {
+                        return Err(format!("SFileAuthenticateArchive {} change {k} place {place:#x}: Storm's {theirs:x?}, ours {ours:x?}", path.display()));
+                    }
+                    n_cases += 1;
+                }
+            }
+            cpu.call(CLOSE_ARCHIVE_AT, &[a]);
+        }
+        Ok(n_cases)
+    })();
+    unsafe { mem::write(key_at, &kept_key) };
+    crate::win::heap::free(slot);
+    let _ = std::fs::remove_dir_all(&dir);
+    r
+}
+
+pub const AUTHENTICATE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileAuthenticateArchive",
+    at: 0x1501_9020,
+    starts: &[0x83, 0xEC, 0x28, 0x55, 0x56, 0x8B, 0x74, 0x24, 0x38],
+    pop: 8,
+    handler: authenticate_r,
+    check: Some(check_authenticate),
+};
+
 /// Storm's load notification: the function and its argument
 /// (SFileRegisterLoadNotifyProc's).
 const NOTIFY: u32 = 0x1504_C418;

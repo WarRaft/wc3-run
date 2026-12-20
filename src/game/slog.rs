@@ -758,6 +758,82 @@ fn check_writes(cpu: &mut dyn Cpu, varargs: bool) -> Result<usize, String> {
     result.map(|_| n)
 }
 
+/// `SLogGetDirectory(buffer, size)` (#586, 0x150237d0): under the
+/// folder's lock, the logs' folder copied out as SStrCopy copies (at most
+/// size - 1 and a NUL). A null buffer: SStrCopy's (Storm's error).
+fn get_directory(cpu: &mut dyn Cpu, buf: u32, size: u32) {
+    import(cpu, ENTER, &[FOLDER_LOCK]);
+    if buf == 0 {
+        cpu.call(STR_COPY, &[buf, FOLDER, size]);
+    } else if size != 0 {
+        let s = crate::win::msvcr80::bytes(FOLDER);
+        let n = s.len().min(size as usize - 1);
+        unsafe {
+            mem::write(buf, &s[..n]);
+            mem::write(buf + n as u32, &[0]);
+        }
+    }
+    import(cpu, LEAVE, &[FOLDER_LOCK]);
+}
+
+fn get_directory_r(c: &mut Call) -> u64 {
+    let (buf, size) = (c.arg(0), c.arg(1));
+    get_directory(c.cpu, buf, size);
+    0
+}
+
+/// SLogGetDirectory's: folders (none, short, long, of 0x103), sizes
+/// around their length (0, 1, cut, exact, more), a null buffer: the
+/// buffer's bytes and Storm's error (the folder put back after).
+fn check_get_directory(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(GET_DIRECTORY.name).ok_or("no original")?;
+    let kept = unsafe { mem::slice(FOLDER, 0x104) }.to_vec();
+    let buf = crate::win::heap::alloc(0x200);
+    let folders: Vec<Vec<u8>> = vec![vec![], b"C:\\Games\\WC3\\Logs".to_vec(), b"x".to_vec(), vec![b'L'; 0x103]];
+    let mut fl = super::softfloat::Floats(0x5EED_0586_0000_0001);
+    let mut r = Ok(0);
+    'all: for f in &folders {
+        unsafe {
+            mem::write(FOLDER, &[0; 0x104]);
+            mem::write(FOLDER, f);
+        }
+        let l = f.len() as u32;
+        for size in [0, 1, 2, l.max(1) - 1, l, l + 1, 0x104, 0x200, 1 + fl.bits() % 0x200] {
+            for b in [buf, 0] {
+                let run = |cpu: &mut dyn Cpu, ours: bool| {
+                    unsafe { mem::write(buf, &[0xAA; 0x200]) };
+                    wr(ERROR, 0xDEAD);
+                    if ours {
+                        get_directory(cpu, b, size);
+                    } else {
+                        cpu.call(original, &[b, size]);
+                    }
+                    (rd(ERROR), unsafe { mem::slice(buf, 0x200) }.to_vec())
+                };
+                let (theirs, ours) = (run(cpu, false), run(cpu, true));
+                if theirs != ours {
+                    r = Err(format!("SLogGetDirectory({} bytes of folder, buffer {b:#x}, size {size}): Storm's error {:#x}, ours {:#x}; buffers {}", f.len(), theirs.0, ours.0, if theirs.1 == ours.1 { "the same" } else { "differ" }));
+                    break 'all;
+                }
+                r = r.map(|n| n + 1);
+            }
+        }
+    }
+    unsafe { mem::write(FOLDER, &kept) };
+    crate::win::heap::free(buf);
+    r
+}
+
+pub const GET_DIRECTORY: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogGetDirectory",
+    at: 0x1502_37D0,
+    starts: &[0x68, 0x7C, 0x52, 0x05, 0x15, 0xFF, 0x15, 0xF8, 0x10, 0x04, 0x15],
+    pop: 8,
+    handler: get_directory_r,
+    check: Some(check_get_directory),
+};
+
 pub const VWRITE: super::Replacement = super::Replacement {
     eax: false,
     name: "SLogVWrite",
