@@ -1,5 +1,11 @@
 //! Storm's regions (SRgn) in Rust: SRgnDeleteRegion #525, SRgnCreateRegion
-//! #524.
+//! #524, SRgn534 (SRgnCombineRectf), SRgn537f (SRgnGetBoundingRectf).
+//!
+//! A region's record: +0 its handle, +0x18 its rectangles (a growable
+//! array: +0x1c how many, +0x20 where; each 0x1c bytes: left, top,
+//! right, bottom as floats, +0x10 its parameter, +0x14 its sequence, +0x18
+//! flags, 0x10000 a hole), +0x48..+0x54 bounds kept (FLT_MAX: none yet),
+//! +0x58 the sequence, +0x5c changed.
 
 use super::softfloat::Floats;
 use crate::cpu::{Call, Cpu};
@@ -378,4 +384,337 @@ pub const CREATE_REGION: super::Replacement = super::Replacement {
     pop: 8,
     handler: create_r,
     check: Some(check_create),
+};
+
+/// -FLT_MAX.
+const NO_BOUND: u32 = 0x1504_3E64;
+/// The table's lookup's second argument (its place for the bucket).
+const FIND_AT: u32 = TABLE + 0x44;
+/// SRgnCombineRectf's (Storm's, not read further): a rectangle added
+/// (0x15030620; ECX the rectangles, ESI the rectangle; parameter,
+/// sequence, flags), and for the other modes its three steps (0x15030dc0;
+/// ECX the rectangles, EDX 0; count, 0, rectangle, parameter, sequence),
+/// (0x15030220; ESI the rectangles; mode), (0x15031360; EBX them).
+const ADD_RECT: u32 = 0x1503_0620;
+const COMBINE: u32 = 0x1503_0DC0;
+const APPLY_MODE: u32 = 0x1503_0220;
+const MERGE: u32 = 0x1503_1360;
+
+fn f(bits: u32) -> f32 {
+    f32::from_bits(bits)
+}
+
+/// A float as the FPU leaves it, loaded and stored: a signalling NaN made
+/// quiet.
+fn fpu(bits: u32) -> u32 {
+    if bits & 0x7F80_0000 == 0x7F80_0000 && bits & 0x7F_FFFF != 0 { bits | 0x40_0000 } else { bits }
+}
+
+/// A rectangle with no room (0x1502fee0's, and SRgnCombineRectf's for
+/// modes 2 and 6): right at or left of left, or bottom at or above top
+/// (NaNs: room).
+fn empty(rect: u32) -> bool {
+    f(rd(rect + 8)) <= f(rd(rect)) || f(rd(rect + 0xC)) <= f(rd(rect + 4))
+}
+
+/// `SRgn534(handle, rect*, param, mode)` (#534, 0x15032410: Storm's
+/// SRgnCombineRectf): no handle or rect, a mode not 1-6, error 0x57;
+/// else under the table's lock the region found: modes 2 (or) and 6 (copy)
+/// a rectangle with room added (6: flagged 0x10000, left out of the
+/// bounds) with the next sequence;
+/// the others (the rectangle with room: the sequence up) Storm's three
+/// steps; its bounds forgotten, marked changed.
+fn combine(cpu: &mut dyn Cpu, h: u32, rect: u32, param: u32, mode: u32) {
+    if h == 0 || rect == 0 || (mode as i32) < 1 || (mode as i32) > 6 {
+        super::sfile::set_error(cpu, 0x57);
+        return;
+    }
+    import(cpu, ENTER, &[TABLE + 0x50]);
+    let rec = find(h);
+    if rec != 0 {
+        let rects = rec + 0x18;
+        if mode == 2 || mode == 6 {
+            if !empty(rect) {
+                wr(rec + 0x58, rd(rec + 0x58).wrapping_add(1));
+                let flags = if mode == 6 { 0x1_0000 } else { 0 };
+                let r = crate::hook::Regs32 { ecx: rects, esi: rect, ..Default::default() };
+                crate::hook::call_regs(cpu, ADD_RECT, r, &[param, rd(rec + 0x58), flags]);
+            }
+        } else {
+            if !empty(rect) {
+                wr(rec + 0x58, rd(rec + 0x58).wrapping_add(1));
+                let r = crate::hook::Regs32 { ecx: rects, edx: 0, ..Default::default() };
+                crate::hook::call_regs(cpu, COMBINE, r, &[rd(rec + 0x1C), 0, rect, param, rd(rec + 0x58)]);
+            }
+            crate::hook::call_regs(cpu, APPLY_MODE, crate::hook::Regs32 { esi: rects, ..Default::default() }, &[mode]);
+            crate::hook::call_regs(cpu, MERGE, crate::hook::Regs32 { ebx: rects, ..Default::default() }, &[]);
+        }
+        let bound = rd(BOUND);
+        wr(rec + 0x5C, 1);
+        for o in [0x48, 0x4C, 0x50, 0x54] {
+            wr(rec + o, bound);
+        }
+    }
+    import(cpu, LEAVE, &[TABLE + 0x50]);
+}
+
+fn combine_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
+    combine(c.cpu, a[0], a[1], a[2], a[3]);
+    0
+}
+
+/// `SRgn537f(handle, rect*)` (#537, 0x15032580: Storm's
+/// SRgnGetBoundingRectf): no handle or rect, error 0x57; else the rect
+/// FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX, and under the table's lock the
+/// region found: over its rectangles not holes the least left and top
+/// (one at or under taken, NaNs too) and the most right and bottom (one
+/// not under taken, NaNs too), each through the FPU; then no room (right
+/// at or left of left, bottom at or above top): all 0. Not found: as
+/// first put.
+fn bounding(cpu: &mut dyn Cpu, h: u32, out: u32) {
+    if h == 0 || out == 0 {
+        super::sfile::set_error(cpu, 0x57);
+        return;
+    }
+    let (most, least) = (rd(BOUND), rd(NO_BOUND));
+    for (o, v) in [(0, most), (4, most), (8, least), (0xC, least)] {
+        wr(out + o, fpu(v));
+    }
+    import(cpu, ENTER, &[TABLE + 0x50]);
+    let rec = find(h);
+    if rec == 0 {
+        import(cpu, LEAVE, &[TABLE + 0x50]);
+        return;
+    }
+    let (n, data) = (rd(rec + 0x1C), rd(rec + 0x20));
+    for i in 0..n {
+        let r = data.wrapping_add(0x1C * i);
+        if rd(r + 0x18) & 0x1_0000 != 0 {
+            continue;
+        }
+        for o in [0, 4] {
+            let (v, cur) = (rd(r + o), rd(out + o));
+            wr(out + o, fpu(if !(f(v) > f(cur)) { v } else { cur }));
+        }
+        for o in [8, 0xC] {
+            let (v, cur) = (rd(r + o), rd(out + o));
+            wr(out + o, fpu(if f(v) < f(cur) { cur } else { v }));
+        }
+    }
+    import(cpu, LEAVE, &[TABLE + 0x50]);
+    if f(rd(out + 8)) <= f(rd(out)) || f(rd(out + 0xC)) <= f(rd(out + 4)) {
+        for o in [0, 4, 8, 0xC] {
+            wr(out + o, 0);
+        }
+    }
+}
+
+fn bounding_r(c: &mut Call) -> u64 {
+    let (h, out) = (c.arg(0), c.arg(1));
+    bounding(c.cpu, h, out);
+    0
+}
+
+/// Floats for rectangles: small whole numbers mostly (so they meet), and
+/// halves, -0, infinities, NaNs (quiet and signalling), FLT_MAX, tiny
+/// ones.
+fn coord(fl: &mut Floats) -> u32 {
+    match fl.bits() % 16 {
+        0 => [0x8000_0000, 0x7F80_0000, 0xFF80_0000, 0x7FC0_0000, 0x7FA0_0001, 0xFFC0_1234, 0x7F7F_FFFF, 0xFF7F_FFFF, 1, 0x8000_0001][fl.bits() as usize % 10],
+        1 => fl.bits(),
+        2 | 3 => ((fl.bits() % 40) as f32 / 2.0 - 5.0).to_bits(),
+        _ => ((fl.bits() % 12) as f32).to_bits(),
+    }
+}
+
+/// A rectangle (left, top, right, bottom) made up: often with room.
+fn rect_of(fl: &mut Floats) -> [u32; 4] {
+    let (l, t) = (coord(fl), coord(fl));
+    if fl.bits() % 3 == 0 {
+        [l, t, coord(fl), coord(fl)]
+    } else {
+        let w = (1 + fl.bits() % 6) as f32;
+        let h = (1 + fl.bits() % 6) as f32;
+        [l, t, (f(l) + w).to_bits(), (f(t) + h).to_bits()]
+    }
+}
+
+/// SRgn537f's: regions made by Storm (SRgnCreateRegion), their
+/// rectangles by Storm's SRgn534 (1-12 calls, any mode) or made up in a
+/// page (0-12, holes or not, any floats), Storm's bounds and ours from
+/// the same: the rect, Storm's error; no handle, no rect, a handle not
+/// there.
+fn check_bounding(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(BOUNDING.name).ok_or("no original")?;
+    let combine_s = super::original_of(COMBINE_RECT.name).ok_or("no original")?;
+    let slot = crate::win::heap::alloc(0x40);
+    let page = crate::win::heap::alloc(0x400);
+    let mut fl = Floats(0x5EED_0537_0000_0001);
+    let n = 3000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        cpu.call(CREATE, &[slot, 0]);
+        let h = rd(slot);
+        let rec = crate::hook::call_fast(cpu, FIND, TABLE, 0, &[h, FIND_AT]);
+        if h == 0 || rec == 0 {
+            r = Err("SRgn537f: Storm's SRgnCreateRegion made none".to_string());
+            break;
+        }
+        let made = fl.bits() % 3 == 0;
+        let kept = (rd(rec + 0x1C), rd(rec + 0x20));
+        if made {
+            let k = fl.bits() % 13;
+            for i in 0..k {
+                let rr = page + 0x1C * i;
+                for (j, v) in rect_of(&mut fl).into_iter().enumerate() {
+                    wr(rr + 4 * j as u32, v);
+                }
+                wr(rr + 0x10, fl.bits());
+                wr(rr + 0x14, i);
+                wr(rr + 0x18, if fl.bits() % 4 == 0 { 0x1_0000 } else { fl.bits() % 3 });
+            }
+            wr(rec + 0x1C, k);
+            wr(rec + 0x20, page);
+        } else {
+            for _ in 0..1 + fl.bits() % 12 {
+                let rr = rect_of(&mut fl);
+                for (j, v) in rr.into_iter().enumerate() {
+                    wr(slot + 8 + 4 * j as u32, v);
+                }
+                cpu.call(combine_s, &[h, slot + 8, fl.bits(), 1 + fl.bits() % 6]);
+            }
+        }
+        let (hh, outp) = match fl.bits() % 20 {
+            0 => (0, slot + 0x20),
+            1 => (h, 0),
+            2 => (h.wrapping_add(0x1000), slot + 0x20),
+            _ => (h, slot + 0x20),
+        };
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Vec<u32> {
+            unsafe { mem::write(slot + 0x20, &[0xAA; 0x10]) };
+            wr(super::sfile::ERROR, 0xDEAD);
+            if ours {
+                bounding(cpu, hh, outp);
+            } else {
+                cpu.call(original, &[hh, outp]);
+            }
+            vec![rd(slot + 0x20), rd(slot + 0x24), rd(slot + 0x28), rd(slot + 0x2C), rd(super::sfile::ERROR)]
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if made {
+            wr(rec + 0x1C, kept.0);
+            wr(rec + 0x20, kept.1);
+        }
+        crate::hook::call_fast(cpu, DELETE, TABLE, 0, &[h]);
+        if theirs != ours {
+            r = Err(format!("SRgn537f case {t} ({} rectangles, made up {made}, {hh:#x}, {outp:#x}): Storm's {theirs:x?}, ours {ours:x?}", rd(rec + 0x1C)));
+            break;
+        }
+    }
+    crate::win::heap::free(slot);
+    crate::win::heap::free(page);
+    r
+}
+
+/// SRgn534's: two regions made alike (Storm's SRgnCreateRegion, then the
+/// same 0-8 rectangles combined by Storm's), the next combined in one by
+/// Storm's and in the other by ours: the rectangles (how many, their
+/// bytes), the bounds kept and changed (both made up before), the
+/// sequence, Storm's error; modes
+/// 0-7, no handle, no rect, a handle not there.
+fn check_combine(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(COMBINE_RECT.name).ok_or("no original")?;
+    let slot = crate::win::heap::alloc(0x40);
+    let mut fl = Floats(0x5EED_0534_0000_0001);
+    let n = 3000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let mut hs = [0u32; 2];
+        for h in hs.iter_mut() {
+            cpu.call(CREATE, &[slot, 0]);
+            *h = rd(slot);
+        }
+        let recs: Vec<u32> = hs.iter().map(|&h| crate::hook::call_fast(cpu, FIND, TABLE, 0, &[h, FIND_AT])).collect();
+        if hs.contains(&0) || recs.contains(&0) {
+            r = Err("SRgn534: Storm's SRgnCreateRegion made none".to_string());
+            break;
+        }
+        for _ in 0..fl.bits() % 9 {
+            let rr = rect_of(&mut fl);
+            let (param, mode) = (fl.bits(), 1 + fl.bits() % 6);
+            for &h in &hs {
+                for (j, v) in rr.into_iter().enumerate() {
+                    wr(slot + 8 + 4 * j as u32, v);
+                }
+                cpu.call(original, &[h, slot + 8, param, mode]);
+            }
+        }
+        let rr = rect_of(&mut fl);
+        let param = fl.bits();
+        let mode = if fl.bits() % 10 == 0 { [0, 7, u32::MAX, 0x8000_0002][fl.bits() as usize % 4] } else { 1 + fl.bits() % 6 };
+        let which = fl.bits() % 20;
+        // The bounds kept and the mark made up (as SRgnGetBoundingRect's
+        // callers leave them).
+        let cache: Vec<u32> = (0..5).map(|_| fl.bits()).collect();
+        let run = |cpu: &mut dyn Cpu, k: usize| -> Vec<u32> {
+            let ours = k == 1;
+            let (h, rec) = (hs[k], recs[k]);
+            for (o, &v) in [0x48, 0x4C, 0x50, 0x54, 0x5C].iter().zip(&cache) {
+                wr(rec + o, v);
+            }
+            for (j, v) in rr.into_iter().enumerate() {
+                wr(slot + 8 + 4 * j as u32, v);
+            }
+            let (hh, rp) = match which {
+                0 => (0, slot + 8),
+                1 => (h, 0),
+                2 => (h.wrapping_add(0x1000), slot + 8),
+                _ => (h, slot + 8),
+            };
+            wr(super::sfile::ERROR, 0xDEAD);
+            if ours {
+                combine(cpu, hh, rp, param, mode);
+            } else {
+                cpu.call(original, &[hh, rp, param, mode]);
+            }
+            let (count, data) = (rd(rec + 0x1C), rd(rec + 0x20));
+            let mut v = vec![rd(super::sfile::ERROR), count, rd(rec + 0x48), rd(rec + 0x4C), rd(rec + 0x50), rd(rec + 0x54), rd(rec + 0x58), rd(rec + 0x5C)];
+            v.extend((0..count.min(0x1000) * 7).map(|i| rd(data + 4 * i)));
+            v
+        };
+        let theirs = run(cpu, 0);
+        let ours = run(cpu, 1);
+        for &h in &hs {
+            crate::hook::call_fast(cpu, DELETE, TABLE, 0, &[h]);
+        }
+        if theirs != ours {
+            let at = theirs.iter().zip(&ours).position(|(x, y)| x != y);
+            r = Err(format!("SRgn534 case {t} ({rr:x?}, {param:#x}, mode {mode:#x}, which {which}): Storm's and ours differ at {at:?}: Storm's {:x?}, ours {:x?}", &theirs[..theirs.len().min(24)], &ours[..ours.len().min(24)]));
+            break;
+        }
+    }
+    crate::win::heap::free(slot);
+    r
+}
+
+pub const COMBINE_RECT: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRgn534",
+    at: 0x1503_2410,
+    starts: &[0x53, 0x8B, 0x5C, 0x24, 0x14, 0x56, 0x8B, 0x74, 0x24, 0x10, 0x57],
+    pop: 16,
+    handler: combine_r,
+    check: Some(check_combine),
+};
+
+pub const BOUNDING: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRgn537f",
+    at: 0x1503_2580,
+    starts: &[0x56, 0x8B, 0x74, 0x24, 0x0C, 0x57, 0x8B, 0x7C, 0x24, 0x0C, 0x8B, 0xC7],
+    pop: 8,
+    handler: bounding_r,
+    check: Some(check_bounding),
 };

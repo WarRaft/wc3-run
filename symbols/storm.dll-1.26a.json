@@ -3279,9 +3279,44 @@
       "ordinal": 430
     },
     {
+      "at": "0x1502FEE0",
+      "name": "SRgn_RectEmpty",
+      "about": "(ecx rect): 1 when right <= left or bottom <= top (NaNs: room), else 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x150301A0",
       "name": "TSHashTable_Unlink",
       "about": "(ecx table; record): its two links (+4, +0xc) out when linked.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030220",
+      "name": "SRgn_CombineStep2",
+      "about": "(esi rectangles; mode): SRgnCombineRectf's second step for modes other than 2 and 6 (not read further).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030620",
+      "name": "SRgn_AddRect",
+      "about": "(ecx rectangles, esi rect; param, sequence, flags): a rectangle appended.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030DC0",
+      "name": "SRgn_CombineStep1",
+      "about": "(ecx rectangles, edx 0; count, 0, rect, param, sequence): SRgnCombineRectf's first step for modes other than 2 and 6 (not read further).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031360",
+      "name": "SRgn_CombineStep3",
+      "about": "(ebx rectangles): SRgnCombineRectf's last step for modes other than 2 and 6 (not read further).",
       "status": "known",
       "source": "ours"
     },
@@ -3316,8 +3351,9 @@
     {
       "at": "0x15032410",
       "name": "SRgn534",
-      "status": "known",
-      "source": "devilution",
+      "about": "SRgnCombineRectf(handle, rect*, param, mode 1-6): modes 2 and 6 a rectangle with room added (6 flagged 0x10000), the others combined, the mode applied, merged; bounds forgotten. Replaced in wc3-run (game/srgn.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 534,
       "imported": true
     },
@@ -3331,8 +3367,9 @@
     {
       "at": "0x15032580",
       "name": "SRgn537f",
-      "status": "known",
-      "source": "devilution",
+      "about": "SRgnGetBoundingRectf(handle, rect*): the least left/top and most right/bottom over the rectangles not flagged 0x10000; no room: all 0. Replaced in wc3-run (game/srgn.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 537,
       "imported": true
     },

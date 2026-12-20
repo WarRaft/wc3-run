@@ -2091,8 +2091,9 @@ source = "devilution"
 at = 0x15032410
 ordinal = 534
 name = "SRgn534"
-source = "devilution"
+source = "checked"
 imported = true
+about = "SRgnCombineRectf(handle, rect*, param, mode 1-6): modes 2 and 6 a rectangle with room added (6 flagged 0x10000), the others combined, the mode applied, merged; bounds forgotten. Replaced in wc3-run (game/srgn.rs)."
 
 [[function]]
 at = 0x150329C0
@@ -2110,8 +2111,9 @@ source = "devilution"
 at = 0x15032580
 ordinal = 537
 name = "SRgn537f"
-source = "devilution"
+source = "checked"
 imported = true
+about = "SRgnGetBoundingRectf(handle, rect*): the least left/top and most right/bottom over the rectangles not flagged 0x10000; no room: all 0. Replaced in wc3-run (game/srgn.rs)."
 
 [[function]]
 at = 0x15032C40
@@ -3163,6 +3165,36 @@ at = 0x15001000
 name = "SCrc32_Update"
 source = "ours"
 about = "(ecx data, edx size; crc*, flags): SCrc32's work: from *crc (none 0), flag 1 0xffffffff, flag 2 the bytes by the table at 0x15049000, flag 4 inverted; into *crc."
+
+[[function]]
+at = 0x1502FEE0
+name = "SRgn_RectEmpty"
+source = "ours"
+about = "(ecx rect): 1 when right <= left or bottom <= top (NaNs: room), else 0."
+
+[[function]]
+at = 0x15030620
+name = "SRgn_AddRect"
+source = "ours"
+about = "(ecx rectangles, esi rect; param, sequence, flags): a rectangle appended."
+
+[[function]]
+at = 0x15030DC0
+name = "SRgn_CombineStep1"
+source = "ours"
+about = "(ecx rectangles, edx 0; count, 0, rect, param, sequence): SRgnCombineRectf's first step for modes other than 2 and 6 (not read further)."
+
+[[function]]
+at = 0x15030220
+name = "SRgn_CombineStep2"
+source = "ours"
+about = "(esi rectangles; mode): SRgnCombineRectf's second step for modes other than 2 and 6 (not read further)."
+
+[[function]]
+at = 0x15031360
+name = "SRgn_CombineStep3"
+source = "ours"
+about = "(ebx rectangles): SRgnCombineRectf's last step for modes other than 2 and 6 (not read further)."
 
 [[function]]
 at = 0x15023DD0
