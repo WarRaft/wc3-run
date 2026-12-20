@@ -128,7 +128,7 @@ static main() {
   set_name(0x150056f0, "SBigGcd", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150056f0, "#613 (devilution)", 1);
   set_name(0x15005710, "SBigMod", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15005710, "#621 (devilution)", 1);
+  set_func_cmt(0x15005710, "(d, a, b): d = a mod b by SBig_Div, the quotient in one of d's temporaries. Replaced in wc3-run (game/sbig.rs). #621 (checked) [replaced in wc3-run]", 1);
   set_name(0x15005750, "SBigNew", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005750, "(big*): 0x168 bytes (SMemAlloc, line 0x52b) made 0 by SBig_Construct. Replaced in wc3-run (game/sbig.rs). #624 (checked) [replaced in wc3-run]", 1);
   set_name(0x15005790, "SBigToBinaryArray", SN_NOWARN | SN_FORCE);
@@ -916,7 +916,7 @@ static main() {
   set_name(0x15033380, "SRgnTable_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15033380, "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list.", 1);
   set_name(0x15033490, "SRgnCreateRegion", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15033490, "#524 (lists)", 1);
+  set_func_cmt(0x15033490, "(handle*, flags): flags must be 0 (else error 0x57); under the table's lock the next handle and its record (no rectangles, bounds FLT_MAX). Replaced in wc3-run (game/srgn.rs). #524 (checked) [replaced in wc3-run]", 1);
   set_name(0x15033520, "SRgn527", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15033520, "#527 (devilution)", 1);
   set_name(0x150336a0, "Storm653", SN_NOWARN | SN_FORCE);

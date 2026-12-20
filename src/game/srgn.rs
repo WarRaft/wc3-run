@@ -1,4 +1,5 @@
-//! Storm's regions (SRgn) in Rust: SRgnDeleteRegion #525.
+//! Storm's regions (SRgn) in Rust: SRgnDeleteRegion #525, SRgnCreateRegion
+//! #524.
 
 use super::softfloat::Floats;
 use crate::cpu::{Call, Cpu};
@@ -221,4 +222,160 @@ pub const DELETE_REGION: super::Replacement = super::Replacement {
     pop: 4,
     handler: delete_r,
     check: Some(check_delete),
+};
+
+/// The table's new record for a handle (0x15033380, ECX the table; the
+/// handle, 0, 0): Storm's (its buckets made or grown, the record by the
+/// vtable's second, linked).
+const NEW: u32 = 0x1503_3380;
+/// The handles' counter (+0x48) and whether it went round (+0x4c).
+const COUNTER: u32 = TABLE + 0x48;
+const WRAPPED: u32 = TABLE + 0x4C;
+/// FLT_MAX, a region's bounds at first.
+const BOUND: u32 = 0x1504_3E38;
+
+/// The next handle (0x15031980): the counter up (past 0, marked gone
+/// round), once round past those in use.
+fn next_handle() -> u32 {
+    loop {
+        let h = rd(COUNTER).wrapping_add(1);
+        wr(COUNTER, h);
+        if h == 0 {
+            wr(WRAPPED, 1);
+            continue;
+        }
+        if rd(WRAPPED) == 0 || find(h) == 0 {
+            return h;
+        }
+    }
+}
+
+/// `SRgnCreateRegion(handle*, flags)` (#524, 0x15033490): the place 0
+/// first; no place or flags not 0, Storm's error 0x57; else under the
+/// table's lock the next handle put there and its record made: handle,
+/// no rectangles (+0x1c, +0x2c, +0x3c), bounds FLT_MAX (+0x48..+0x54, by
+/// the FPU: the bytes as they are), +0x58 and +0x5c 0.
+fn create(cpu: &mut dyn Cpu, slot: u32, flags: u32) {
+    if slot != 0 {
+        wr(slot, 0);
+    }
+    if slot == 0 || flags != 0 {
+        super::sfile::set_error(cpu, 0x57);
+        return;
+    }
+    import(cpu, ENTER, &[TABLE + 0x50]);
+    let h = next_handle();
+    wr(slot, h);
+    let rec = crate::hook::call_fast(cpu, NEW, TABLE, 0, &[h, 0, 0]);
+    let bound = rd(BOUND);
+    wr(rec, h);
+    for o in [0x1C, 0x2C, 0x3C, 0x58, 0x5C] {
+        wr(rec + o, 0);
+    }
+    for o in [0x48, 0x4C, 0x50, 0x54] {
+        wr(rec + o, bound);
+    }
+    import(cpu, LEAVE, &[TABLE + 0x50]);
+}
+
+fn create_r(c: &mut Call) -> u64 {
+    let (slot, flags) = (c.arg(0), c.arg(1));
+    create(c.cpu, slot, flags);
+    0
+}
+
+/// SRgnCreateRegion's: Storm's and ours from the same counter (as it is,
+/// just under regions made before so that once round they're passed,
+/// and about to go round), runs of up to 30 calls (now and then no place
+/// or flags not 0): the places, Storm's error, the counter and its mark,
+/// each region found by Storm's lookup and its record's fields; each
+/// run's regions deleted by Storm's after, the counter put back.
+fn check_create(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(CREATE_REGION.name).ok_or("no original")?;
+    let slot = crate::win::heap::alloc(4);
+    let find = |cpu: &mut dyn Cpu, h: u32| crate::hook::call_fast(cpu, FIND, TABLE, 0, &[h, TABLE + 0x44]);
+    let delete = |cpu: &mut dyn Cpu, h: u32| {
+        crate::hook::call_fast(cpu, DELETE, TABLE, 0, &[h]);
+    };
+    let kept = (rd(COUNTER), rd(WRAPPED));
+    // Regions made before (Storm's), their handles in a row.
+    let made: Vec<u32> = (0..6).map(|_| {
+        cpu.call(original, &[slot, 0]);
+        rd(slot)
+    }).collect();
+    let mut fl = Floats(0x5EED_0524_0000_0001);
+    let n = 400;
+    let mut r = Ok(n);
+    if made.contains(&0) {
+        r = Err("SRgnCreateRegion: Storm's made none".to_string());
+    }
+    for t in 0..if r.is_ok() { n } else { 0 } {
+        let counter = match fl.bits() % 4 {
+            0 => kept.0,
+            1 => made[fl.bits() as usize % made.len()].wrapping_sub(1 + fl.bits() % 2),
+            2 => u32::MAX - fl.bits() % 4,
+            _ => fl.bits(),
+        };
+        let wrapped = fl.bits() % 2;
+        let calls: Vec<(u32, u32)> = (0..1 + fl.bits() % 30).map(|_| match fl.bits() % 12 {
+            0 => (0, fl.bits() % 2),
+            1 => (slot, 1 + fl.bits() % 4),
+            _ => (slot, 0),
+        }).collect();
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Vec<u32> {
+            wr(COUNTER, counter);
+            wr(WRAPPED, wrapped);
+            let mut v = Vec::new();
+            let mut hs = Vec::new();
+            for &(at, flags) in &calls {
+                if at != 0 {
+                    wr(at, 0xDEAD_BEEF);
+                }
+                wr(super::sfile::ERROR, 0xDEAD);
+                if ours {
+                    create(cpu, at, flags);
+                } else {
+                    cpu.call(original, &[at, flags]);
+                }
+                let h = if at != 0 { rd(at) } else { 0 };
+                v.extend([h, rd(super::sfile::ERROR), rd(COUNTER), rd(WRAPPED)]);
+                if at != 0 && flags == 0 {
+                    let rec = find(cpu, h);
+                    v.push((rec != 0) as u32);
+                    if rec != 0 {
+                        v.extend([0, 0x1C, 0x2C, 0x3C, 0x48, 0x4C, 0x50, 0x54, 0x58, 0x5C].map(|o| rd(rec + o)));
+                    }
+                    hs.push(h);
+                }
+            }
+            for &h in &hs {
+                delete(cpu, h);
+            }
+            v
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            let at = theirs.iter().zip(&ours).position(|(x, y)| x != y);
+            r = Err(format!("SRgnCreateRegion case {t} (counter {counter:#x}, wrapped {wrapped}, calls {calls:x?}): Storm's and ours differ at {at:?}: Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    for &h in &made {
+        delete(cpu, h);
+    }
+    wr(COUNTER, kept.0);
+    wr(WRAPPED, kept.1);
+    crate::win::heap::free(slot);
+    r
+}
+
+pub const CREATE_REGION: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRgnCreateRegion",
+    at: 0x1503_3490,
+    starts: &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x57, 0x33, 0xFF, 0x83, 0xC8, 0xFF, 0x3B],
+    pop: 8,
+    handler: create_r,
+    check: Some(check_create),
 };

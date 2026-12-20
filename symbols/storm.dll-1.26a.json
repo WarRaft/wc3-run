@@ -463,8 +463,9 @@
     {
       "at": "0x15005710",
       "name": "SBigMod",
-      "status": "known",
-      "source": "devilution",
+      "about": "(d, a, b): d = a mod b by SBig_Div, the quotient in one of d's temporaries. Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 621,
       "imported": true
     },
@@ -3413,8 +3414,9 @@
     {
       "at": "0x15033490",
       "name": "SRgnCreateRegion",
-      "status": "known",
-      "source": "lists",
+      "about": "(handle*, flags): flags must be 0 (else error 0x57); under the table's lock the next handle and its record (no rectangles, bounds FLT_MAX). Replaced in wc3-run (game/srgn.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 524,
       "imported": true
     },

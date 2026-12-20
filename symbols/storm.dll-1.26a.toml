@@ -2029,8 +2029,9 @@ source = "lists"
 at = 0x15033490
 ordinal = 524
 name = "SRgnCreateRegion"
-source = "lists"
+source = "checked"
 imported = true
+about = "(handle*, flags): flags must be 0 (else error 0x57); under the table's lock the next handle and its record (no rectangles, bounds FLT_MAX). Replaced in wc3-run (game/srgn.rs)."
 
 [[function]]
 at = 0x15033240
@@ -2674,8 +2675,9 @@ source = "devilution"
 at = 0x15005710
 ordinal = 621
 name = "SBigMod"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(d, a, b): d = a mod b by SBig_Div, the quotient in one of d's temporaries. Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x15006650

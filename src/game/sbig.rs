@@ -1154,6 +1154,7 @@ enum Op {
     Compare,
     Add,
     Sub,
+    Mod,
 }
 
 /// Storm's and ours (`op`) on numbers made up in a region (as
@@ -1173,6 +1174,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Compare => (COMPARE.name, 8, compare_r),
         Op::Add => (ADD.name, 12, add_r),
         Op::Sub => (SUB.name, 12, sub_r),
+        Op::Mod => (MOD.name, 12, mod_r),
     };
     let original = super::original_of(name).ok_or("no original")?;
     const SIZE: u32 = 0x10_0000;
@@ -1209,6 +1211,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Compare => 0x5EED_0603_0000_0001,
         Op::Add => 0x5EED_0601_0000_0001,
         Op::Sub => 0x5EED_0636_0000_0001,
+        Op::Mod => 0x5EED_0621_0000_0001,
     });
     let n = if op == Op::PowMod { 2000 } else { 20_000 };
     let mut r = Ok(n);
@@ -1251,7 +1254,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         let lo = |fl: &mut super::softfloat::Floats| [0, 0, 0, 1][fl.bits() as usize % 4];
         let mut args: Vec<u32> = match op {
             Op::PowMod => Vec::new(),
-            Op::Mul | Op::Add | Op::Sub => {
+            Op::Mul | Op::Add | Op::Sub | Op::Mod => {
                 let alias = fl.bits() % 8;
                 let a = if alias == 0 { d } else { others[0] };
                 let b = if alias == 1 { d } else if alias == 2 { a } else { others[1] };
@@ -1265,7 +1268,35 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                     let (w, l) = (fl.bits() % 6, lo(&mut fl));
                     number(&mut fl, &mut h, d, w, l, u32::MAX);
                 }
-                if op != Op::Mul {
+                if op == Op::Mod && b != d {
+                    // The divisor: 1-6 digits, not 0; the dividend at times
+                    // a multiple of it (it a digit or two up).
+                    let (bw, bl, btop) = (1 + fl.bits() % 6, lo(&mut fl), [u32::MAX, 0xFFFF, 1, 0][fl.bits() as usize % 4]);
+                    let ds = number(&mut fl, &mut h, b, bw, bl, btop);
+                    if ds[0] == 0 || (bw == 1 && btop == 0) {
+                        wr(rd(b + 8) + 4 * bl, ds[0] | 1);
+                    }
+                    if a != b && a != d && fl.bits() % 4 == 0 {
+                        let up = fl.bits() % 3;
+                        let l = lo(&mut fl);
+                        let bs: Vec<u32> = (0..bw).map(|k| rd(rd(b + 8) + 4 * (bl + k))).collect();
+                        number(&mut fl, &mut h, a, up + bw, l, u32::MAX);
+                        for k in 0..up + bw {
+                            wr(rd(a + 8) + 4 * (l + k), if k < up { 0 } else { bs[(k - up) as usize] });
+                        }
+                    }
+                }
+                if op == Op::Mod {
+                    // A divisor of 0 (a, or d as the divisor, made so): one digit 1.
+                    let x = b;
+                    if (low(x)..rd(x + 4)).all(|k| get(x, k) == 0) {
+                        if rd(x + 4) == low(x) {
+                            number(&mut fl, &mut h, x, 1, 0, 0);
+                        }
+                        put(x, low(x), 1);
+                    }
+                }
+                if op == Op::Add || op == Op::Sub {
                     for x in [a, b] {
                         if fl.bits() % 3 == 0 {
                             let v = if op == Op::Sub && fl.bits() % 2 == 0 { 0 } else { u32::MAX };
@@ -1473,4 +1504,29 @@ pub const SUB: super::Replacement = super::Replacement {
     pop: 12,
     handler: sub_r,
     check: Some(check_sub),
+};
+
+/// `SBigMod(d, a, b)` (#621, 0x15005710): `d = a mod b` by SBig_Div, its
+/// quotient in one of `d`'s temporaries (taken, given back).
+fn mod_r(c: &mut Call) -> u64 {
+    let (d, a, b) = (c.arg(0), c.arg(1), c.arg(2));
+    let t = d.wrapping_add(0x14);
+    let q = take(t);
+    div(c.cpu, q, d, b, t, a);
+    give_back(t, 1);
+    0
+}
+
+fn check_mod(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Mod)
+}
+
+pub const MOD: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigMod",
+    at: 0x1500_5710,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x81, 0x54, 0x01, 0x00, 0x00, 0x56],
+    pop: 12,
+    handler: mod_r,
+    check: Some(check_mod),
 };
