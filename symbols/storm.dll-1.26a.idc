@@ -685,12 +685,14 @@ static main() {
   set_func_cmt(0x15023a60, "(log, format, va_list): a line in the log (its file opened at the first), after its time and indent, \\r\\n after it; the buffer written at 0xc000. Replaced in wc3-run (game/slog.rs). #553 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023b80, "SLogWrite", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023b80, "Replaced in wc3-run: (log, format, ...) cdecl, SLogVWrite with the arguments after the format. #548 (checked) [replaced in wc3-run]", 1);
+  set_name(0x15023dd0, "SMem_NextHeap", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15023dd0, "(ebx held*; prev): from list prev&0xff on, each under its lock, the first heap in use whose id isn't prev met after one with prev; found: its list's lock held (*held the list), else -1.", 1);
   set_name(0x15024360, "SMemFindNextBlock", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024360, "#481 (devilution)", 1);
   set_name(0x15024530, "SMemCopy", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024530, "#491 (lists)", 1);
   set_name(0x150245e0, "SMemFindNextHeap", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150245e0, "Its string SMemFindNextHeap(). #482 (checked)", 1);
+  set_func_cmt(0x150245e0, "(prev, id*, info*): the heap after prev (SMem_NextHeap) into info (0x128 bytes: id, name, counts over the heaps with its id), its list's lock let go; not set up error 0x8510007d (shown when errors are). Replaced in wc3-run (game/smem.rs). #482 (checked) [replaced in wc3-run]", 1);
   set_name(0x15024880, "SMemFree", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024880, "Its string SMemFree(). #403 (checked)", 1);
   set_name(0x150249e0, "Storm406", SN_NOWARN | SN_FORCE);
@@ -708,7 +710,7 @@ static main() {
   set_name(0x15024ef0, "SMemHeapSize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15024ef0, "#490 (devilution)", 1);
   set_name(0x150250d0, "SMem496", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150250d0, "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names. #496 (devilution)", 1);
+  set_func_cmt(0x150250d0, "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names. Replaced in wc3-run (game/smem.rs). #496 (checked) [replaced in wc3-run]", 1);
   set_name(0x15025680, "SMemDumpState", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15025680, "#497 (devilution)", 1);
   set_name(0x15025960, "SMemHeapDestroy", SN_NOWARN | SN_FORCE);

@@ -199,7 +199,7 @@
 6f0077c0	82	runtime-tree	2	196	0	2	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f007890	47	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Frees_Fields		6f0075c0x152			self 535,family 535	
 6f007980	66	pure-leaf	0	0	11	0	0	0	0	0	0		replaced	TSList_UnlinkAll		6f003990x185			self 100000,family 185,shadow	
-6f007b00	141	open	-	-	2	13	3	0	2	4	0		replaced	Call_Chain	SMem496,indirect,KERNEL32!GetTickCount,KERNEL32!Sleep				self 1021845,family 33907	
+6f007b00	141	open	-	-	2	13	3	0	2	4	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,KERNEL32!EnterCriticalSection				self 1021845,family 33907	
 6f007b90	134	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Frees_Fields		6f007b90x78			self 535,family 535	
 6f007c20	61	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68			self 100000,family 68,shadow	
 6f007c60	135	open	-	-	3	1	0	1	0	0	0		replaced	TSHashTable_InternalClear	indirect	6f003b90x156			self 100000,family 156	
@@ -235,7 +235,7 @@
 6f0094f0	135	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f009580	413	open	-	-	1	14	1	0	2	1	4		replaced	Call_Chain	MSVCR80!atol,indirect,USER32!GetActiveWindow,USER32!GetForegroundWindow				self 1021845,family 33907	
 6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	Storm460,SErrRegisterHandler,SErrSetLogTitleString,SErrCatchUnhandledExceptions,Storm568				self 1021845,family 33907	
-6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,SLogSetDirectory,SMem496,indirect				self 1021845,family 33907	
+6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,SLogSetDirectory,indirect,KERNEL32!Sleep				self 1021845,family 33907	
 6f0098f0	29	leaf	0	0	16	0	0	0	2	0	0			FUN_6f0098f0						
 6f009910	8	leaf	0	0	3	0	0	0	1	0	0		replaced	Call_Chain		6f009910x4	REGISTER	mov eax,[ecx*#+#];ret	self 1021845,family 33907	
 6f009920	44	tree	1	8	2	1	0	0	1	1	0		replaced	Product_Detect					self 1021845,family 33907	
@@ -31393,7 +31393,7 @@
 6f33b820	27	pure-tree	1	17	1	1	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f33b850	10	open	-	-	0	0	0	1	0	0	0		replaced	Call_Chain	indirect			mov ecx,[ecx+#];mov eax,[ecx];mov eax,[eax+#];jmp eax	self 1021845,family 33907	
 6f33b860	185	open	-	-	1	3	2	0	2	1	6		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
-6f33b920	295	open	-	-	1	3	2	0	2	1	18		replaced	Call_Chain	SMemFindNextHeap,KERNEL32!GetTickCount,indirect,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
+6f33b920	295	open	-	-	1	3	2	0	2	1	18		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f33ba50	55	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f33ba90	18	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f33bab0	54	open	-	-	1	2	0	0	1	1	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
@@ -32303,7 +32303,7 @@
 6f36b180	223	open	-	-	2	3	1	1	4	6	0	~War3/Source/UI/COccupUI.cpp		FUN_6f36b180	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentProcess					
 6f36b260	227	open	-	-	1	4	1	0	7	2	0	War3/Source/UI/COccupUI.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f36b350	360	open	-	-	1	13	0	2	3	0	8		replaced	Call_Chain	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection				self 1021845,family 33907	
-6f36b4c0	66	open	-	-	0	3	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,SMemFindNextHeap,indirect,MSVCR80!atol				self 1021845,family 33907	
+6f36b4c0	66	open	-	-	0	3	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,MSVCR80!atol,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f36b510	123	open	-	-	0	7	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,MSVCR80!_CIpow,MSVCR80!_CIsqrt				self 1021845,family 33907	
 6f36b5b0	497	open	-	-	3	7	1	3	0	0	65		replaced	Call_Chain	indirect,MSVCR80!_CIfmod,MSVCR80!atol,KERNEL32!GetLastError				self 1021845,family 33907	
 6f36b7b0	363	open	-	-	1	9	0	2	0	0	12		replaced	Call_Chain	indirect				self 1021845,family 33907	
@@ -56001,7 +56001,7 @@
 6f6eb618	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_545						
 6f6eb61e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_572						
 6f6eb624	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_470						
-6f6eb62a	6	open	-	-	0	0	1	0	0	0	0			Ordinal_496	SMem496					
+6f6eb62a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_496						
 6f6eb630	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SStrHashHT						
 6f6eb636	6	open	-	-	0	0	1	0	0	0	0			Ordinal_272	SFileSetLocale					
 6f6eb63c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_568	Storm568					
@@ -56022,7 +56022,7 @@
 6f6eb696	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_574						
 6f6eb69c	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_570						
 6f6eb6a2	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_581						
-6f6eb6ae	6	open	-	-	0	0	1	0	0	0	0			Ordinal_482	SMemFindNextHeap					
+6f6eb6ae	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_482						
 6f6eb6b4	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_510						
 6f6eb6ba	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_295						
 6f6eb6c0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_579						

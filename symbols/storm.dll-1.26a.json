@@ -2577,6 +2577,13 @@
       "imported": true
     },
     {
+      "at": "0x15023DD0",
+      "name": "SMem_NextHeap",
+      "about": "(ebx held*; prev): from list prev&0xff on, each under its lock, the first heap in use whose id isn't prev met after one with prev; found: its list's lock held (*held the list), else -1.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15024360",
       "name": "SMemFindNextBlock",
       "status": "known",
@@ -2593,8 +2600,8 @@
     {
       "at": "0x150245E0",
       "name": "SMemFindNextHeap",
-      "about": "Its string SMemFindNextHeap().",
-      "status": "known",
+      "about": "(prev, id*, info*): the heap after prev (SMem_NextHeap) into info (0x128 bytes: id, name, counts over the heaps with its id), its list's lock let go; not set up error 0x8510007d (shown when errors are). Replaced in wc3-run (game/smem.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 482,
       "imported": true
@@ -2662,9 +2669,9 @@
     {
       "at": "0x150250D0",
       "name": "SMem496",
-      "about": "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names.",
-      "status": "known",
-      "source": "devilution",
+      "about": "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names. Replaced in wc3-run (game/smem.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 496,
       "imported": true
     },

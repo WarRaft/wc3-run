@@ -340,6 +340,7 @@ SLogCriticalLog 0x150239d0 f
 SLog543 0x15023a20 f
 SLogVWrite 0x15023a60 f
 SLogWrite 0x15023b80 f
+SMem_NextHeap 0x15023dd0 f
 SMemFindNextBlock 0x15024360 f
 SMemCopy 0x15024530 f
 SMemFindNextHeap 0x150245e0 f
