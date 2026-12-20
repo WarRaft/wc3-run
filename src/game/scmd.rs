@@ -1,10 +1,10 @@
 //! Storm's SCmd.cpp (the command line's arguments) in Rust: SCmdGetString
-//! (#474).
+//! (#474), SCmdGetBool (#472).
 //!
 //! The registered arguments are in two lists (TSLists of 12 bytes at
 //! 0x15049470 and 0x1504947c, their first nodes at +8), each node { +4
 //! the next (none: not above 0), +0xc the argument's id, +0x3c its string
-//! (none: 0) }.
+//! (none: 0), or its number }.
 
 use crate::cpu::{Call, Cpu};
 use crate::mem;
@@ -143,4 +143,89 @@ pub const GET_STRING: super::Replacement = super::Replacement {
     pop: 12,
     handler: get_string_h,
     check: Some(check),
+};
+
+/// SCmdGetNum's (0x1500a960): the first node with this id's +0x3c (the
+/// first list first); none, 0.
+fn get_num(id: u32) -> u32 {
+    for list in LISTS {
+        let mut node = rd(list + 8);
+        while (node as i32) > 0 {
+            if rd(node + 0xC) == id {
+                return rd(node + 0x3C);
+            }
+            node = rd(node + 4);
+        }
+    }
+    0
+}
+
+/// `SCmdGetBool(id)` (#472, 0x1500abf0): SCmdGetNum's not 0.
+fn get_bool(c: &mut Call) -> u64 {
+    (get_num(c.arg(0)) != 0) as u64
+}
+
+/// SCmdGetBool's: the game's lists as they are and made up (up to 6 nodes
+/// each, ids from a few, words 0, 1, any), ids of theirs and others:
+/// what's returned the same.
+fn check_bool(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(GET_BOOL.name).ok_or("no original")?;
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let kept: Vec<u32> = LISTS.iter().map(|&l| rd(l + 8)).collect();
+    let real: Vec<u32> = LISTS.iter().flat_map(|&l| {
+        let mut ids = Vec::new();
+        let mut node = rd(l + 8);
+        while (node as i32) > 0 && ids.len() < 100 {
+            ids.push(rd(node + 0xC));
+            node = rd(node + 4);
+        }
+        ids
+    }).collect();
+    let ids = [0u32, 1, 2, 3, 0x10, u32::MAX];
+    let mut fl = super::softfloat::Floats(0x5EED_0472_0000_0001);
+    let n = 4000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        let made = i % 4 != 0;
+        for (k, &list) in LISTS.iter().enumerate() {
+            if !made {
+                wr(list + 8, kept[k]);
+                continue;
+            }
+            let len = fl.bits() % 7;
+            let nodes: Vec<u32> = (0..len).map(|j| page + 0x100 + 0x400 * k as u32 + 0x80 * j).collect();
+            for (j, &node) in nodes.iter().enumerate() {
+                wr(node + 4, nodes.get(j + 1).copied().unwrap_or(!(list + 4)));
+                wr(node + 0xC, ids[fl.bits() as usize % ids.len()]);
+                wr(node + 0x3C, [0, 1, fl.bits(), 0x8000_0000][fl.bits() as usize % 4]);
+            }
+            wr(list + 8, nodes.first().copied().unwrap_or(!(list + 4)));
+        }
+        let id = match fl.bits() % 4 {
+            0 if !real.is_empty() => real[fl.bits() as usize % real.len()],
+            1 => fl.bits(),
+            _ => ids[fl.bits() as usize % ids.len()],
+        };
+        let theirs = cpu.call(original, &[id]);
+        let ours = (get_num(id) != 0) as u32;
+        if theirs != ours {
+            r = Err(format!("SCmdGetBool case {i} ({id:#x}) on {} lists: Storm's {theirs}, ours {ours}", if made { "made-up" } else { "the game's" }));
+            break;
+        }
+    }
+    for (k, &list) in LISTS.iter().enumerate() {
+        wr(list + 8, kept[k]);
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const GET_BOOL: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SCmdGetBool",
+    at: 0x1500_ABF0,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xE8],
+    pop: 4,
+    handler: get_bool,
+    check: Some(check_bool),
 };

@@ -1749,14 +1749,16 @@ imported = true
 at = 0x1500ABF0
 ordinal = 472
 name = "SCmdGetBool"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(id): SCmdGetNum's not 0. Replaced in wc3-run (game/scmd.rs)."
 
 [[function]]
 at = 0x1500A960
 ordinal = 473
 name = "SCmdGetNum"
 source = "devilution"
+about = "(id): the first registered argument with this id's +0x3c (two lists); none 0."
 
 [[function]]
 at = 0x1500A9A0
@@ -2477,7 +2479,7 @@ ordinal = 589
 name = "SStrStrI"
 source = "checked"
 imported = true
-about = "The same function as #597: fastcall (string, sub), _strnicmp at each place."
+about = "The same function as #597: fastcall (string, sub), _strnicmp at each place. Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x150348A0
@@ -2533,7 +2535,7 @@ ordinal = 597
 name = "SStrStrI"
 source = "checked"
 imported = true
-about = "fastcall (string, sub): the first place, _strnicmp at each; #589 the same."
+about = "fastcall (string, sub): the first place, _strnicmp at each; #589 the same. Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x15033EF0

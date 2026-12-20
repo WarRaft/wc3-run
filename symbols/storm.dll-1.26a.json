@@ -728,6 +728,7 @@
     {
       "at": "0x1500A960",
       "name": "SCmdGetNum",
+      "about": "(id): the first registered argument with this id's +0x3c (two lists); none 0.",
       "status": "known",
       "source": "devilution",
       "ordinal": 473
@@ -759,8 +760,9 @@
     {
       "at": "0x1500ABF0",
       "name": "SCmdGetBool",
-      "status": "known",
-      "source": "devilution",
+      "about": "(id): SCmdGetNum's not 0. Replaced in wc3-run (game/scmd.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 472,
       "imported": true
     },
@@ -3695,8 +3697,8 @@
     {
       "at": "0x150349D0",
       "name": "SStrStrI",
-      "about": "The same function as #597: fastcall (string, sub), _strnicmp at each place.",
-      "status": "known",
+      "about": "The same function as #597: fastcall (string, sub), _strnicmp at each place. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 589,
       "imported": true
@@ -3704,8 +3706,8 @@
     {
       "at": "0x150349D0",
       "name": "SStrStrI",
-      "about": "fastcall (string, sub): the first place, _strnicmp at each; #589 the same.",
-      "status": "known",
+      "about": "fastcall (string, sub): the first place, _strnicmp at each; #589 the same. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 597,
       "imported": true

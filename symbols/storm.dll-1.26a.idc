@@ -200,7 +200,7 @@ static main() {
   set_name(0x1500a8a0, "SCmdStringExists", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500a8a0, "#478 (devilution)", 1);
   set_name(0x1500a960, "SCmdGetNum", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500a960, "#473 (devilution)", 1);
+  set_func_cmt(0x1500a960, "(id): the first registered argument with this id's +0x3c (two lists); none 0. #473 (devilution)", 1);
   set_name(0x1500a9a0, "SCmdGetString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500a9a0, "(id, buffer, size): the first registered argument with this id (two lists) its string copied, 1; none 0; no buffer or size, error 0x57. Replaced in wc3-run (game/scmd.rs). #474 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500aa30, "Ordinal480", SN_NOWARN | SN_FORCE);
@@ -208,7 +208,7 @@ static main() {
   set_name(0x1500aad0, "SCmdRegisterArgList", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500aad0, "#476 (devilution)", 1);
   set_name(0x1500abf0, "SCmdGetBool", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500abf0, "#472 (devilution)", 1);
+  set_func_cmt(0x1500abf0, "(id): SCmdGetNum's not 0. Replaced in wc3-run (game/scmd.rs). #472 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500ac10, "SCmdProcess", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500ac10, "#475 (devilution)", 1);
   set_name(0x1500ad30, "SCmdProcessCommandLine", SN_NOWARN | SN_FORCE);
@@ -978,7 +978,7 @@ static main() {
   set_name(0x15034950, "SStrStr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034950, "The same function as #596: fastcall (string, sub), strncmp at each place. Replaced in wc3-run (game/storm.rs). #588 (checked) [replaced in wc3-run]", 1);
   set_name(0x150349d0, "SStrStrI", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150349d0, "The same function as #597: fastcall (string, sub), _strnicmp at each place. #589 (checked)", 1);
+  set_func_cmt(0x150349d0, "The same function as #597: fastcall (string, sub), _strnicmp at each place. Replaced in wc3-run (game/storm.rs). #589 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034d80, "Storm592", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034d80, "#592 (export)", 1);
   set_name(0x15034e00, "Storm591", SN_NOWARN | SN_FORCE);
