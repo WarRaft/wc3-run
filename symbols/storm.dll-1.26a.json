@@ -727,8 +727,9 @@
     {
       "at": "0x1500A9A0",
       "name": "SCmdGetString",
-      "status": "known",
-      "source": "devilution",
+      "about": "(id, buffer, size): the first registered argument with this id (two lists) its string copied, 1; none 0; no buffer or size, error 0x57. Replaced in wc3-run (game/scmd.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 474,
       "imported": true
     },
@@ -1334,6 +1335,13 @@
       "imported": true
     },
     {
+      "at": "0x15015D00",
+      "name": "SErr_DeleteHandler",
+      "about": "(this list, node): the handler's node unlinked and freed (HeapFree); the next node, none 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15015E40",
       "name": "SErrDisplayError",
       "about": "(code, file, line, description, recoverable, exit code): Storm's fatal error: the message, CrashSummaries.bin, Crash/Error.txt and a minidump, the handlers or a message box, break/keep running (1) or TerminateProcess (0). Replaced in wc3-run, stage one: its dumps Storm's own (game/serr.rs).",
@@ -1359,8 +1367,9 @@
     {
       "at": "0x15016800",
       "name": "SErrUnregisterHandler",
-      "status": "known",
-      "source": "devilution",
+      "about": "(handler): under the SErr lock each node of the handlers' list with it unlinked and freed. Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 470,
       "imported": true
     },

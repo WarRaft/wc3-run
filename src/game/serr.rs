@@ -903,3 +903,168 @@ pub const DISPLAY: super::Replacement = super::Replacement {
     handler: display_error_r,
     check: Some(check_display),
 };
+
+const HEAP_FREE: u32 = 0x1504_11A4;
+/// The handlers' list (a TSList): its links' offset, its end's link
+/// (prev, next: HANDLERS, the first).
+const HANDLERS_LIST: u32 = 0x1504_95B4;
+const HANDLERS_END: u32 = 0x1504_95B8;
+
+/// A handler's node taken out of the list and freed (0x15015d00): its
+/// neighbours joined, HeapFree on the process heap; the next node (none:
+/// 0).
+fn delete_handler(cpu: &mut dyn Cpu, node: u32) -> u32 {
+    let next = rd(node + 4);
+    let next = if (next as i32) <= 0 { 0 } else { next };
+    let prev = rd(node);
+    if prev != 0 {
+        let link = rd(node + 4);
+        let at = if (link as i32) > 0 { link.wrapping_add(node.wrapping_sub(rd(prev + 4))) } else { !link };
+        wr(at, prev);
+        wr(rd(node) + 4, rd(node + 4));
+        wr(node, 0);
+        wr(node + 4, 0);
+    }
+    let heap = import(cpu, GET_PROCESS_HEAP, &[]);
+    import(cpu, HEAP_FREE, &[heap, 0, node]);
+    next
+}
+
+/// `SErrUnregisterHandler(handler)` (#470, 0x15016800): under Storm's lock
+/// (made at the first use) each of the list's nodes with this handler
+/// taken out and freed.
+pub fn unregister(cpu: &mut dyn Cpu, handler: u32) {
+    if import(cpu, INTERLOCKED_INCREMENT, &[ONCE]) == 0 {
+        import(cpu, INITIALIZE_CS, &[LOCK]);
+        import(cpu, INITIALIZE_CS, &[LOCK2]);
+    } else {
+        import(cpu, INTERLOCKED_DECREMENT, &[ONCE]);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let mut node = rd(HANDLERS);
+    if (node as i32) <= 0 {
+        node = 0;
+    }
+    while (node as i32) > 0 {
+        node = if rd(node + 8) == handler { delete_handler(cpu, node) } else { rd(node + 4) };
+    }
+    import(cpu, LEAVE, &[LOCK]);
+}
+
+fn unregister_h(c: &mut Call) -> u64 {
+    let h = c.arg(0);
+    unregister(c.cpu, h);
+    0
+}
+
+/// Storm's and ours with the system's calls stand-ins that note them
+/// (the counter's, the locks', GetProcessHeap, HeapFree), from the same
+/// state: the counter, a list of up to 8 nodes made up in a page (their
+/// handlers from a few, so none, one or more match), the handler one of
+/// them or not. The calls, the page and the list's globals the same.
+fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(UNREGISTER.name).ok_or("no original")?;
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let note = |v: Vec<u32>| SEEN.with(|s| s.borrow_mut().push(v));
+    let mk = |cpu: &mut dyn Cpu, pop: u16, f: Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>| cpu.thunk(pop, f).map_err(|e| e.to_string());
+    let stands = [
+        (INTERLOCKED_INCREMENT, mk(cpu, 4, Arc::new(move |c: &mut Call| {
+            let v = rd(c.arg(0)).wrapping_add(1);
+            wr(c.arg(0), v);
+            note(vec![0, c.arg(0)]);
+            v as u64
+        }))?),
+        (INTERLOCKED_DECREMENT, mk(cpu, 4, Arc::new(move |c: &mut Call| {
+            let v = rd(c.arg(0)).wrapping_sub(1);
+            wr(c.arg(0), v);
+            note(vec![1, c.arg(0)]);
+            v as u64
+        }))?),
+        (INITIALIZE_CS, mk(cpu, 4, Arc::new(move |c: &mut Call| {
+            note(vec![2, c.arg(0)]);
+            0
+        }))?),
+        (ENTER, mk(cpu, 4, Arc::new(move |c: &mut Call| {
+            note(vec![3, c.arg(0)]);
+            0
+        }))?),
+        (LEAVE, mk(cpu, 4, Arc::new(move |c: &mut Call| {
+            note(vec![4, c.arg(0)]);
+            0
+        }))?),
+        (GET_PROCESS_HEAP, mk(cpu, 0, Arc::new(move |_c: &mut Call| {
+            note(vec![5]);
+            0x5150
+        }))?),
+        (HEAP_FREE, mk(cpu, 12, Arc::new(move |c: &mut Call| {
+            note(vec![6, c.arg(0), c.arg(1), c.arg(2)]);
+            1
+        }))?),
+    ];
+    let kept_slots: Vec<u32> = stands.iter().map(|&(s, _)| rd(s)).collect();
+    for &(s, t) in &stands {
+        wr(s, t);
+    }
+    let globals = [ONCE, HANDLERS_LIST, HANDLERS_END, HANDLERS];
+    let kept: Vec<u32> = globals.iter().map(|&g| rd(g)).collect();
+    let handlers = [0x6F00_1000u32, 0x6F00_2000, 0x6F00_3000, 0];
+    let mut fl = super::softfloat::Floats(0x5EED_0470_0000_0001);
+    let n = 5000;
+    let mut r = Ok(n);
+    for i in 0..n {
+        unsafe { mem::write(page, &[0xAA; 0x1000]) };
+        // The list: nodes of 12 bytes in the page, linked as Storm links
+        // them (each's prev the last's link, its next the next node or the
+        // end's link inverted).
+        let len = fl.bits() % 9;
+        let nodes: Vec<u32> = (0..len).map(|k| page + 0x100 + 0x20 * k + 4 * (fl.bits() % 4)).collect();
+        let mut prev = HANDLERS_END;
+        for (k, &node) in nodes.iter().enumerate() {
+            wr(node, prev);
+            wr(node + 4, nodes.get(k + 1).copied().unwrap_or(!HANDLERS_END));
+            wr(node + 8, handlers[fl.bits() as usize % 4]);
+            prev = node;
+        }
+        let state = [[u32::MAX, 0, 3][fl.bits() as usize % 3], 0, prev, nodes.first().copied().unwrap_or(!HANDLERS_END)];
+        let handler = if fl.bits() % 8 == 0 { fl.bits() } else { handlers[fl.bits() as usize % 4] };
+        let before: Vec<u8> = unsafe { mem::slice(page, 0x1000) }.to_vec();
+        let run = |cpu: &mut dyn Cpu, ours: bool| {
+            unsafe { mem::write(page, &before) };
+            for (&g, &v) in globals.iter().zip(&state) {
+                wr(g, v);
+            }
+            if ours {
+                unregister(cpu, handler);
+            } else {
+                cpu.call(original, &[handler]);
+            }
+            let g: Vec<u32> = globals.iter().map(|&g| rd(g)).collect();
+            (g, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), unsafe { mem::slice(page, 0x1000) }.to_vec())
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
+            r = Err(format!("case {i}: SErrUnregisterHandler({handler:#x}) on {len} nodes from {state:x?}: Storm's {:x?} {:x?}, ours {:x?} {:x?}; the page differs at {at:x?}", theirs.0, theirs.1, ours.0, ours.1));
+            break;
+        }
+    }
+    for (&(s, _), &v) in stands.iter().zip(&kept_slots) {
+        wr(s, v);
+    }
+    for (&g, &v) in globals.iter().zip(&kept) {
+        wr(g, v);
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const UNREGISTER: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrUnregisterHandler",
+    at: 0x1501_6800,
+    starts: &[0x56, 0x68, 0xB0, 0x95, 0x04, 0x15, 0xFF, 0x15, 0x30, 0x11, 0x04, 0x15],
+    pop: 4,
+    handler: unregister_h,
+    check: Some(check_unregister),
+};

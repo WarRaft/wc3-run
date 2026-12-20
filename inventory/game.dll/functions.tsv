@@ -3,7 +3,7 @@
 6f001020	144	open	-	-	2	1	2	0	7	2	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f0010b0	30	runtime-tree	1	7	2	1	1	0	1	1	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0010d0	6	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_Global				mov eax,[#];ret	self 38,family 37,shadow	
-6f0010e0	335	open	-	-	1	6	6	0	13	0	0		replaced	Call_Chain	SFileOpenArchive,SFileSetBasePath,MSVCR80!atol,SCmdGetString				self 1021845,family 33907	
+6f0010e0	335	open	-	-	1	6	6	0	13	0	0		replaced	Call_Chain	SFileOpenArchive,SFileSetBasePath,MSVCR80!atol,indirect				self 1021845,family 33907	
 6f001240	89	runtime-tree	0	0	2	0	1	0	4	4	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0012a0	120	open	-	-	0	0	1	0	5	1	0		replaced	Call_Chain	Ordinal151				self 1021845,family 33907	
 6f001320	160	runtime-tree	0	0	2	0	3	0	11	0	0		replaced	Call_Chain					self 1021845,family 33907	
@@ -178,7 +178,7 @@
 6f006710	27	open	-	-	0	5	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!Sleep,MSS32!_AIL_shutdown@0		EXIT		self 1021845,family 33907	
 6f006740	6	leaf	0	0	6	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
 6f006750	228	open	-	-	1	10	0	0	1	0	0		replaced	IntroMovie_Play	indirect,MSVCR80!atol,USER32!CreateWindowExA,USER32!GetDesktopWindow				self 1021845,family 33907	
-6f006840	74	open	-	-	1	2	1	0	0	0	0		replaced	CommandLine_LoadFile	MSVCR80!strtol,SCmdGetString				self 1021845,family 33907	
+6f006840	74	open	-	-	1	2	1	0	0	0	0		replaced	CommandLine_LoadFile	MSVCR80!strtol				self 1021845,family 33907	
 6f0068c0	228	open	-	-	4	3	4	0	1	0	0			ShowStartupError	USER32!GetActiveWindow,USER32!GetForegroundWindow,USER32!MessageBoxA,USER32!SetTimer					
 6f0069b0	46	open	-	-	0	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!DeleteFileA				self 1021845,family 33907	
 6f006b70	53	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain		6f006b70x9			self 1021845,family 33907	
@@ -199,7 +199,7 @@
 6f0077c0	82	runtime-tree	2	196	0	2	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f007890	47	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Frees_Fields		6f0075c0x152			self 535,family 535	
 6f007980	66	pure-leaf	0	0	11	0	0	0	0	0	0		replaced	TSList_UnlinkAll		6f003990x185			self 100000,family 185,shadow	
-6f007b00	141	open	-	-	2	13	3	0	2	4	0		replaced	Call_Chain	SErrUnregisterHandler,SMem496,indirect,KERNEL32!GetTickCount				self 1021845,family 33907	
+6f007b00	141	open	-	-	2	13	3	0	2	4	0		replaced	Call_Chain	SMem496,indirect,KERNEL32!GetTickCount,KERNEL32!Sleep				self 1021845,family 33907	
 6f007b90	134	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Frees_Fields		6f007b90x78			self 535,family 535	
 6f007c20	61	pure-leaf	0	0	3	0	0	0	0	0	0		replaced	TSList_UnlinkAll0		6f007c20x68			self 100000,family 68,shadow	
 6f007c60	135	open	-	-	3	1	0	1	0	0	0		replaced	TSHashTable_InternalClear	indirect	6f003b90x156			self 100000,family 156	
@@ -235,7 +235,7 @@
 6f0094f0	135	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f009580	413	open	-	-	1	14	1	0	2	1	4		replaced	Call_Chain	MSVCR80!atol,indirect,USER32!GetActiveWindow,USER32!GetForegroundWindow				self 1021845,family 33907	
 6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	Storm460,SErrRegisterHandler,SErrSetLogTitleString,SErrCatchUnhandledExceptions,Storm568				self 1021845,family 33907	
-6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,SLogSetDirectory,SErrUnregisterHandler,SMem496				self 1021845,family 33907	
+6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,SLogSetDirectory,SMem496,indirect				self 1021845,family 33907	
 6f0098f0	29	leaf	0	0	16	0	0	0	2	0	0			FUN_6f0098f0						
 6f009910	8	leaf	0	0	3	0	0	0	1	0	0		replaced	Call_Chain		6f009910x4	REGISTER	mov eax,[ecx*#+#];ret	self 1021845,family 33907	
 6f009920	44	tree	1	8	2	1	0	0	1	1	0		replaced	Product_Detect					self 1021845,family 33907	
@@ -42354,7 +42354,7 @@
 6f4c1550	290	open	-	-	10	8	3	0	5	0	0	FileCache.cpp		File_Load	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 6f4c1680	828	open	-	-	0	14	9	0	9	4	0	FileCache.cpp		FUN_6f4c1680	SCompDecompress,SCrc32,indirect,KERNEL32!EnterCriticalSection					
 6f4c19c0	7	open	-	-	2	0	1	0	0	0	0		replaced	Call_Chain	SCmdGetBool			push ecx;call #;ret	self 1021845,family 33907	
-6f4c19d0	22	open	-	-	3	0	1	0	1	0	0		replaced	Call_Chain	SCmdGetString				self 1021845,family 33907	
+6f4c19d0	22	runtime-tree	0	0	3	0	1	0	1	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f4c19f0	22	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	SCmdRegisterArgList,SCmdProcessCommandLine				self 1021845,family 33907	
 6f4c1a10	49	pure-leaf	0	0	9	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f4c1a50	1	pure-leaf	0	0	84	0	0	0	0	0	0		replaced	Tiny_Nothing				ret	self 485,family 485,shadow	
@@ -45046,7 +45046,7 @@
 6f526c20	25	open	-	-	2	0	0	1	1	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f526ca0	110	open	-	-	1	2	0	0	3	3	0		replaced	Call_Chain	indirect,USER32!EnumDisplayDevicesA,USER32!EnumDisplaySettingsA,KERNEL32!FreeLibrary				self 1021845,family 33907	
 6f526d10	216	open	-	-	1	5	1	2	2	5	0		replaced	Call_Chain	indirect,SErrRegisterHandler,USER32!ClipCursor,USER32!GetCursorPos				self 1021845,family 33907	
-6f526df0	94	open	-	-	1	1	1	2	1	4	0		replaced	Call_Chain	indirect,SErrUnregisterHandler,USER32!ClipCursor,USER32!GetCursorPos				self 1021845,family 33907	
+6f526df0	94	open	-	-	1	1	1	2	1	4	0		replaced	Call_Chain	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect				self 1021845,family 33907	
 6f526e50	190	open	-	-	1	4	0	3	5	0	0		replaced	Call_Chain	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect		EXIT		self 1021845,family 33907	
 6f526f10	76	open	-	-	2	5	1	0	0	0	0		replaced	GxMovie_Play	indirect,USER32!ClipCursor,USER32!GetCursorPos,USER32!GetWindowRect				loading	
 6f526f60	6	leaf	0	0	1	0	0	0	0	1	0		replaced	Call_Chain				mov [#],eax;ret	self 1021845,family 33907	
@@ -56000,7 +56000,7 @@
 6f6eb612	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_587						
 6f6eb618	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_545						
 6f6eb61e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_572						
-6f6eb624	6	open	-	-	0	0	1	0	0	0	0			Ordinal_470	SErrUnregisterHandler					
+6f6eb624	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_470						
 6f6eb62a	6	open	-	-	0	0	1	0	0	0	0			Ordinal_496	SMem496					
 6f6eb630	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SStrHashHT						
 6f6eb636	6	open	-	-	0	0	1	0	0	0	0			Ordinal_272	SFileSetLocale					
@@ -56033,7 +56033,7 @@
 6f6eb6de	6	open	-	-	0	0	1	0	0	0	0			Ordinal_551	SCompCompress					
 6f6eb6e4	6	open	-	-	0	0	1	0	0	0	0			Ordinal_552	SCompDecompress					
 6f6eb6ea	6	open	-	-	0	0	1	0	0	0	0			Ordinal_472	SCmdGetBool					
-6f6eb6f0	6	open	-	-	0	0	1	0	0	0	0			Ordinal_474	SCmdGetString					
+6f6eb6f0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_474						
 6f6eb6f6	6	open	-	-	0	0	1	0	0	0	0			Ordinal_479	SCmdProcessCommandLine					
 6f6eb6fc	6	open	-	-	0	0	1	0	0	0	0			Ordinal_476	SCmdRegisterArgList					
 6f6eb702	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_569						

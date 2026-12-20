@@ -188,7 +188,7 @@
 1500a8a0	60	leaf	0	0	0	0	0	0	4	0	0	~SCmd.cpp		SCmdStringExists						
 1500a8e0	124	open	-	-	1	2	0	0	4	1	0	SCmd.cpp		FUN_1500a8e0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 1500a960	60	leaf	0	0	1	0	0	0	4	0	0	~SCmd.cpp		SCmdGetNum						
-1500a9a0	129	open	-	-	0	2	0	0	4	0	0	~SCmd.cpp		SCmdGetString	KERNEL32!SetLastError					
+1500a9a0	129	open	-	-	0	2	0	0	4	0	0	~SCmd.cpp	replaced	SCmdGetString	KERNEL32!SetLastError				self 4000,loading	
 1500aa30	151	open	-	-	0	3	0	0	4	0	0	SCmd.cpp		Ordinal480	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 1500aad0	95	open	-	-	0	2	0	0	0	0	0			SCmdRegisterArgList	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 1500ab30	192	open	-	-	2	3	0	0	1	0	0			FUN_1500ab30	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
@@ -333,13 +333,13 @@
 15015a40	168	open	-	-	1	3	1	0	0	0	0			SErr_ClassName	MSVCR80!strpbrk,KERNEL32!SetLastError					
 15015af0	267	open	-	-	1	1	7	0	5	2	0		replaced	SErrGetErrorStr	KERNEL32!EnterCriticalSection,KERNEL32!FormatMessageA,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 20000,loading	
 15015c00	255	open	-	-	0	0	7	0	6	2	0			SErrRegisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
-15015d00	104	open	-	-	1	0	2	0	0	0	0			FUN_15015d00	KERNEL32!GetProcessHeap,KERNEL32!HeapFree					
+15015d00	104	open	-	-	1	0	2	0	0	0	0			SErr_DeleteHandler	KERNEL32!GetProcessHeap,KERNEL32!HeapFree					
 15015d70	78	open	-	-	1	1	0	0	0	0	0			FUN_15015d70	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1500a3f0x5				
 15015dc0	116	open	-	-	1	1	3	0	5	3	0			FUN_15015dc0	KERNEL32!DeleteCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapFree,KERNEL32!EnterCriticalSection					
 15015e40	2070	open	-	-	31	22	23	1	13	3	0		replaced	SErrDisplayError	indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!FindClose,KERNEL32!FindFirstFileA,KERNEL32!GetCurrentProcess,KERNEL32!GetExitCodeProcess,KERNEL32!GetLocalTime,KERNEL32!GetModuleFileNameA,KERNEL32!GetVersion,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,KERNEL32!SetFilePointer,KERNEL32!TerminateProcess,KERNEL32!WriteFile,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA				self 3000,loading	
 15016670	136	open	-	-	0	2	1	0	1	0	0			SErrDisplayErrorFmt	MSVCR80!_vsnprintf,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 15016700	254	open	-	-	2	4	1	0	4	1	0			SErrReportNamedResourceLeak	KERNEL32!OutputDebugStringA,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
-15016800	125	open	-	-	0	1	5	0	5	0	0			SErrUnregisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
+15016800	125	open	-	-	0	1	5	0	5	0	0		replaced	SErrUnregisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 5000,loading	
 15016a00	213	open	-	-	0	1	8	0	7	3	0			SErrCheckDebugSymbolLibrary	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!GetCurrentThreadId,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,MSVCR80!_vsnprintf		EXIT			
 15016ae0	12	open	-	-	0	0	1	0	0	0	0			SErrCatchUnhandledExceptions	KERNEL32!SetUnhandledExceptionFilter			push #;call dword ptr [#];ret		
 15016af0	15	open	-	-	6	1	0	0	0	0	0			SErrReportResourceLeak	KERNEL32!OutputDebugStringA,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA			mov eax,[esp+#];push #;push eax;call #;ret #		

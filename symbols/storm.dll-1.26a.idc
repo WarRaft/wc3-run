@@ -200,7 +200,7 @@ static main() {
   set_name(0x1500a960, "SCmdGetNum", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500a960, "#473 (devilution)", 1);
   set_name(0x1500a9a0, "SCmdGetString", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500a9a0, "#474 (devilution)", 1);
+  set_func_cmt(0x1500a9a0, "(id, buffer, size): the first registered argument with this id (two lists) its string copied, 1; none 0; no buffer or size, error 0x57. Replaced in wc3-run (game/scmd.rs). #474 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500aa30, "Ordinal480", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500aa30, "#480 (devilution)", 1);
   set_name(0x1500aad0, "SCmdRegisterArgList", SN_NOWARN | SN_FORCE);
@@ -353,6 +353,8 @@ static main() {
   set_func_cmt(0x15015af0, "(code, buffer, size): FormatMessageA from its facility's module (SErr_RegisterFacility's list at 0x1504bffc) or the system's; 1/0. Replaced in wc3-run (game/serr.rs). #462 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015c00, "SErrRegisterHandler", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015c00, "#469 (devilution)", 1);
+  set_name(0x15015d00, "SErr_DeleteHandler", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15015d00, "(this list, node): the handler's node unlinked and freed (HeapFree); the next node, none 0.", 1);
   set_name(0x15015e40, "SErrDisplayError", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015e40, "(code, file, line, description, recoverable, exit code): Storm's fatal error: the message, CrashSummaries.bin, Crash/Error.txt and a minidump, the handlers or a message box, break/keep running (1) or TerminateProcess (0). Replaced in wc3-run, stage one: its dumps Storm's own (game/serr.rs). #461 (checked) [replaced in wc3-run]", 1);
   set_name(0x15016670, "SErrDisplayErrorFmt", SN_NOWARN | SN_FORCE);
@@ -360,7 +362,7 @@ static main() {
   set_name(0x15016700, "SErrReportNamedResourceLeak", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15016700, "#466 (devilution)", 1);
   set_name(0x15016800, "SErrUnregisterHandler", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15016800, "#470 (devilution)", 1);
+  set_func_cmt(0x15016800, "(handler): under the SErr lock each node of the handlers' list with it unlinked and freed. Replaced in wc3-run (game/serr.rs). #470 (checked) [replaced in wc3-run]", 1);
   set_name(0x15016a00, "SErrCheckDebugSymbolLibrary", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15016a00, "#561 (devilution)", 1);
   set_name(0x15016ae0, "SErrCatchUnhandledExceptions", SN_NOWARN | SN_FORCE);

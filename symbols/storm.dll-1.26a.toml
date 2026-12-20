@@ -1732,8 +1732,9 @@ imported = true
 at = 0x15016800
 ordinal = 470
 name = "SErrUnregisterHandler"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(handler): under the SErr lock each node of the handlers' list with it unlinked and freed. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15015820
@@ -1759,8 +1760,9 @@ source = "devilution"
 at = 0x1500A9A0
 ordinal = 474
 name = "SCmdGetString"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(id, buffer, size): the first registered argument with this id (two lists) its string copied, 1; none 0; no buffer or size, error 0x57. Replaced in wc3-run (game/scmd.rs)."
 
 [[function]]
 at = 0x1500AC10
@@ -3335,6 +3337,12 @@ at = 0x1502F7E0
 name = "SReg_Save"
 source = "ours"
 about = "(ecx key, edx name, ebx flags; type, data, size): the path as SReg_Load's, RegCreateKeyExA (HKCU, flag 4 HKLM; KEY_WRITE), RegSetValueExA, flag 8 RegFlushKey, RegCloseKey; any failing: closed (again), SetLastError, 0; else 1."
+
+[[function]]
+at = 0x15015D00
+name = "SErr_DeleteHandler"
+source = "ours"
+about = "(this list, node): the handler's node unlinked and freed (HeapFree); the next node, none 0."
 
 [[function]]
 at = 0x15014CD0
