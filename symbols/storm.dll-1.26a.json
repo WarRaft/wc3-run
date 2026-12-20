@@ -1567,8 +1567,9 @@
     {
       "at": "0x15017CD0",
       "name": "SFileSetLocale",
-      "status": "known",
-      "source": "lists",
+      "about": "(locale): its low word the locale (0x1504c414; the platform's byte after kept); EAX's low word it. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 272,
       "imported": true
     },
@@ -1698,8 +1699,9 @@
     {
       "at": "0x15018C80",
       "name": "SFileSetBasePath",
-      "status": "known",
-      "source": "lists",
+      "about": "(path): the program's folder (0x1504c310) set under the files' lock, a backslash put after (SStrPack); empty: emptied (made again from the module's at the next use); too long: error 0xa1. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 270,
       "imported": true
     },

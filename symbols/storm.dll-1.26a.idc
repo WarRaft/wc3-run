@@ -416,7 +416,7 @@ static main() {
   set_name(0x15017cb0, "SFileSetIoErrorMode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017cb0, "#274 (lists)", 1);
   set_name(0x15017cd0, "SFileSetLocale", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15017cd0, "#272 (lists)", 1);
+  set_func_cmt(0x15017cd0, "(locale): its low word the locale (0x1504c414; the platform's byte after kept); EAX's low word it. Replaced in wc3-run (game/sfile.rs). #272 (checked) [replaced in wc3-run]", 1);
   set_name(0x15017ce0, "SFileGetLocale", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017ce0, "#294 (devilution)", 1);
   set_name(0x15017cf0, "SFileSetPlatform", SN_NOWARN | SN_FORCE);
@@ -448,7 +448,7 @@ static main() {
   set_name(0x15018c20, "SFileGetFileSize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018c20, "Replaced in wc3-run: the high word 0, then GetFileSize of a file on disk's handle or its block's size; SFile.cpp. #265 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018c80, "SFileSetBasePath", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15018c80, "#270 (lists)", 1);
+  set_func_cmt(0x15018c80, "(path): the program's folder (0x1504c310) set under the files' lock, a backslash put after (SStrPack); empty: emptied (made again from the module's at the next use); too long: error 0xa1. Replaced in wc3-run (game/sfile.rs). #270 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018d30, "SFileSetFilePointer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15018d30, "(file, distance, high*, method): a high word not 0: 0x57, -1. On disk: SetFilePointer (no high word); in an archive: +0x120 the distance as it is (0), from itself (1) or the block's size (2; before the start: 0), +0x13c/+0x140 0, the place. Replaced in wc3-run (game/sfile.rs). #271 (checked) [replaced in wc3-run]", 1);
   set_name(0x15018e20, "SFile_Find", SN_NOWARN | SN_FORCE);

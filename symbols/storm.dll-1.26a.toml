@@ -853,8 +853,9 @@ about = "(file, buffer, size, read*, overlapped): SFileReadFileEx (#291) with no
 at = 0x15018C80
 ordinal = 270
 name = "SFileSetBasePath"
-source = "lists"
+source = "checked"
 imported = true
+about = "(path): the program's folder (0x1504c310) set under the files' lock, a backslash put after (SStrPack); empty: emptied (made again from the module's at the next use); too long: error 0xa1. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15018D30
@@ -868,8 +869,9 @@ about = "(file, distance, high*, method): a high word not 0: 0x57, -1. On disk: 
 at = 0x15017CD0
 ordinal = 272
 name = "SFileSetLocale"
-source = "lists"
+source = "checked"
 imported = true
+about = "(locale): its low word the locale (0x1504c414; the platform's byte after kept); EAX's low word it. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15018A00

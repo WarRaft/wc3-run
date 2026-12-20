@@ -3,7 +3,7 @@
 6f001020	144	open	-	-	2	1	2	0	7	2	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f0010b0	30	runtime-tree	1	7	2	1	1	0	1	1	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0010d0	6	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_Global				mov eax,[#];ret	self 38,family 37,shadow	
-6f0010e0	335	open	-	-	1	6	6	0	13	0	0		replaced	Call_Chain	SFileOpenArchive,SFileSetBasePath,MSVCR80!atol,indirect				self 1021845,family 33907	
+6f0010e0	335	open	-	-	1	6	6	0	13	0	0		replaced	Call_Chain	SFileOpenArchive,MSVCR80!atol,indirect,KERNEL32!EnterCriticalSection				self 1021845,family 33907	
 6f001240	89	runtime-tree	0	0	2	0	1	0	4	4	0		replaced	Call_Chain					self 1021845,family 33907	
 6f0012a0	120	open	-	-	0	0	1	0	5	1	0		replaced	Call_Chain	Ordinal151				self 1021845,family 33907	
 6f001320	160	runtime-tree	0	0	2	0	3	0	11	0	0		replaced	Call_Chain					self 1021845,family 33907	
@@ -217,7 +217,7 @@
 6f0082e0	5	runtime-tree	2	183	1	1	0	0	0	0	0		replaced	Call_Chain			EXIT	jmp #	self 1021845,family 33907	
 6f008300	238	runtime-tree	3	437	2	3	0	0	0	0	0		replaced	TSGrowableArray_ListsSetCount		6f0045d0x155			self 100000,family 155	
 6f0083f0	48	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
-6f008420	927	open	-	-	0	41	5	0	2	2	9	Engine.cpp	replaced	Fdf_Start	SFileSetLocale,indirect,MSVCR80!atol,KERNEL32!GetTickCount				self 1021845,family 33907	
+6f008420	927	open	-	-	0	41	5	0	2	2	9	Engine.cpp	replaced	Fdf_Start	indirect,MSVCR80!atol,KERNEL32!GetTickCount,MSVCR80!srand				self 1021845,family 33907	
 6f0087c0	89	pure-tree	1	66	1	1	0	0	0	0	0		replaced	TSHashTable_New		6f0047b0x127			self 10000,family 127,shadow	
 6f0088e0	170	runtime-tree	0	0	0	0	1	0	0	0	0		replaced	Call_Chain		6f0088e0x24			self 1021845,family 33907	
 6f008990	40	runtime-tree	2	183	0	1	1	0	0	0	0		replaced	Frees_Calling		6f0018a0x2239			self 2955,family 2799	
@@ -55973,7 +55973,7 @@
 6f6eb570	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_253						
 6f6eb576	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_267						
 6f6eb57c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_266	SFileOpenArchive					
-6f6eb582	6	open	-	-	0	0	1	0	0	0	0			Ordinal_270	SFileSetBasePath					
+6f6eb582	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_270						
 6f6eb588	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_423						
 6f6eb58e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_151	Ordinal151					
 6f6eb594	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_264						
@@ -56003,7 +56003,7 @@
 6f6eb624	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_470						
 6f6eb62a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_496						
 6f6eb630	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SStrHashHT						
-6f6eb636	6	open	-	-	0	0	1	0	0	0	0			Ordinal_272	SFileSetLocale					
+6f6eb636	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_272						
 6f6eb63c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_568	Storm568					
 6f6eb642	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_469						
 6f6eb648	6	open	-	-	0	0	1	0	0	0	0			Ordinal_460	Storm460					

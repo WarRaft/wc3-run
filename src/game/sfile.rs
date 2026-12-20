@@ -2923,3 +2923,164 @@ pub const ARCHIVE_NAME: super::Replacement = super::Replacement {
     handler: archive_name,
     check: Some(check_archive_name),
 };
+
+/// `SFileSetLocale(locale)` (#272, 0x15017cd0): its low word put in the
+/// locale's word (the platform's byte after it kept); EAX that word over
+/// the caller's EAX's high word (Storm's `mov ax`).
+fn set_locale(c: &mut Call) -> u64 {
+    let v = c.arg(0) as u16;
+    unsafe { mem::write(LOCALE, &v.to_le_bytes()) };
+    ((c.eax & 0xFFFF_0000) | v as u32) as u64
+}
+
+/// SFileSetLocale's: locales (the game's, 0, made up with high words) over
+/// the locale and its platform's byte made up: the 4 bytes after and
+/// EAX's low word (its high word the caller's: neither call's here).
+fn check_set_locale(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(SET_LOCALE.name).ok_or("no original")?;
+    let kept = rd(LOCALE);
+    let ours_at = cpu.thunk(4, Arc::new(set_locale)).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x5EED_0272_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let v = match fl.bits() % 4 {
+            0 => [0, 0x409, 0x407, 0x419, 0x804][fl.bits() as usize % 5],
+            1 => fl.bits(),
+            _ => fl.bits() & 0xFFFF,
+        };
+        let before = fl.bits();
+        let theirs = {
+            wr(LOCALE, before);
+            let e = cpu.call(original, &[v]);
+            (e & 0xFFFF, rd(LOCALE))
+        };
+        let ours = {
+            wr(LOCALE, before);
+            let e = cpu.call(ours_at, &[v]);
+            (e & 0xFFFF, rd(LOCALE))
+        };
+        if theirs != ours {
+            r = Err(format!("SFileSetLocale case {t} ({v:#x} over {before:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    wr(LOCALE, kept);
+    r
+}
+
+pub const SET_LOCALE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileSetLocale",
+    at: 0x1501_7CD0,
+    starts: &[0x66, 0x8B, 0x44, 0x24, 0x04, 0x66, 0xA3, 0x14, 0xC4, 0x04, 0x15],
+    pop: 4,
+    handler: set_locale,
+    check: Some(check_set_locale),
+};
+
+/// `SFileSetBasePath(path)` (#270, 0x15018c80): no path, error 0x57 and
+/// 0; an empty one: the program's folder emptied (no lock: made again
+/// from the module's at the next use), 1; one with its backslash (one put
+/// after when it has none) and NUL over 0x104 bytes: error
+/// ERROR_BAD_PATHNAME (0xa1) and 0; else under the lock it the folder
+/// (SStrCopy), a backslash put after (SStrPack: the folder's last byte
+/// made 0 too), 1.
+fn set_base_path(cpu: &mut dyn Cpu, path: u32) -> u32 {
+    if path == 0 {
+        set_error(cpu, 0x57);
+        return 0;
+    }
+    let s = crate::win::msvcr80::bytes(path).to_vec();
+    if s.is_empty() {
+        unsafe { mem::write(PROGRAM_DIR, &[0]) };
+        return 1;
+    }
+    let ends = s.last() == Some(&b'\\');
+    if s.len() + !ends as usize + 1 > 0x104 {
+        set_error(cpu, 0xA1);
+        return 0;
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let mut v = s;
+    if !ends {
+        // SStrPack's: its last byte (0x103) a NUL first.
+        unsafe { mem::write(PROGRAM_DIR + 0x103, &[0]) };
+        v.push(b'\\');
+    }
+    v.push(0);
+    unsafe { mem::write(PROGRAM_DIR, &v) };
+    import(cpu, LEAVE, &[LOCK]);
+    1
+}
+
+fn set_base_path_r(c: &mut Call) -> u64 {
+    let path = c.arg(0);
+    set_base_path(c.cpu, path) as u64
+}
+
+/// SFileSetBasePath's: paths (none, empty, with and without a backslash,
+/// slashes, of 0x101-0x104 bytes with and without one, made up), the
+/// folder made up before: what's returned, Storm's error, the folder's
+/// 0x104 bytes and the 4 after (the folder put back after).
+fn check_set_base_path(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(SET_BASE_PATH.name).ok_or("no original")?;
+    let kept = unsafe { mem::slice(PROGRAM_DIR, 0x108) }.to_vec();
+    let buf = crate::win::heap::alloc(0x200);
+    let mut fl = Floats(0x5EED_0270_0000_0001);
+    let n = 3000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let path: Option<Vec<u8>> = match fl.bits() % 9 {
+            0 => None,
+            1 => Some(vec![]),
+            2 => Some(b"C:\\Games\\WC3\\".to_vec()),
+            3 => Some(b"C:/Games/WC3".to_vec()),
+            4 | 5 => {
+                let mut v = vec![b'p'; 0x100 + fl.bits() as usize % 6];
+                if fl.bits() % 2 == 0 {
+                    let l = v.len();
+                    v[l - 1] = b'\\';
+                }
+                Some(v)
+            }
+            _ => Some((0..fl.bits() % 40).map(|_| [b'a', b'\\', b'/', b':', 0xC1, b'Z'][fl.bits() as usize % 6]).collect()),
+        };
+        let before: Vec<u8> = (0..0x108).map(|_| fl.bits() as u8 | 1).collect();
+        let run = |cpu: &mut dyn Cpu, ours: bool| {
+            let p = match &path {
+                None => 0,
+                Some(v) => {
+                    unsafe {
+                        mem::write(buf, v);
+                        mem::write(buf + v.len() as u32, &[0]);
+                    }
+                    buf
+                }
+            };
+            unsafe { mem::write(PROGRAM_DIR, &before) };
+            wr(ERROR, 0xDEAD);
+            let ret = if ours { set_base_path(cpu, p) } else { cpu.call(original, &[p]) };
+            (ret, rd(ERROR), unsafe { mem::slice(PROGRAM_DIR, 0x108) }.to_vec())
+        };
+        let (theirs, ours) = (run(cpu, false), run(cpu, true));
+        if theirs != ours {
+            let at = theirs.2.iter().zip(&ours.2).position(|(a, b)| a != b);
+            r = Err(format!("SFileSetBasePath case {t} ({:?} bytes): Storm's {:#x} error {:#x}, ours {:#x} error {:#x}; the folder differs at {at:?}", path.as_ref().map(|v| v.len()), theirs.0, theirs.1, ours.0, ours.1));
+            break;
+        }
+    }
+    unsafe { mem::write(PROGRAM_DIR, &kept) };
+    crate::win::heap::free(buf);
+    r
+}
+
+pub const SET_BASE_PATH: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileSetBasePath",
+    at: 0x1501_8C80,
+    starts: &[0x56, 0x8B, 0x74, 0x24, 0x08, 0x85, 0xF6, 0x75, 0x0D],
+    pop: 4,
+    handler: set_base_path_r,
+    check: Some(check_set_base_path),
+};
