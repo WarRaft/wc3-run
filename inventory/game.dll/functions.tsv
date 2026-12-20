@@ -235,7 +235,7 @@
 6f0094f0	135	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f009580	413	open	-	-	1	14	1	0	2	1	4		replaced	Call_Chain	MSVCR80!atol,indirect,USER32!GetActiveWindow,USER32!GetForegroundWindow				self 1021845,family 33907	
 6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	Storm460,SErrSetLogTitleString,SErrCatchUnhandledExceptions,Storm568				self 1021845,family 33907	
-6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,SLogSetDirectory,indirect,KERNEL32!Sleep				self 1021845,family 33907	
+6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!Sleep,Storm460				self 1021845,family 33907	
 6f0098f0	29	leaf	0	0	16	0	0	0	2	0	0			FUN_6f0098f0						
 6f009910	8	leaf	0	0	3	0	0	0	1	0	0		replaced	Call_Chain		6f009910x4	REGISTER	mov eax,[ecx*#+#];ret	self 1021845,family 33907	
 6f009920	44	tree	1	8	2	1	0	0	1	1	0		replaced	Product_Detect					self 1021845,family 33907	
@@ -56009,7 +56009,7 @@
 6f6eb648	6	open	-	-	0	0	1	0	0	0	0			Ordinal_460	Storm460					
 6f6eb64e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_565	SErrSetLogTitleString					
 6f6eb654	6	open	-	-	0	0	1	0	0	0	0			Ordinal_567	SErrCatchUnhandledExceptions					
-6f6eb65a	6	open	-	-	0	0	1	0	0	0	0			Ordinal_585	SLogSetDirectory					
+6f6eb65a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_585						
 6f6eb660	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_289						
 6f6eb666	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_506						
 6f6eb66c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_576	SStrToUnsigned					
@@ -57179,7 +57179,7 @@
 6f71a220	60	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f71a260	68	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f71a3f0	25	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
-6f71a430	40	open	-	-	0	0	1	0	1	0	0			FUN_6f71a430	SRegDeleteValue					
+6f71a430	40	runtime-tree	0	0	0	0	1	0	1	0	0			FUN_6f71a430						
 6f71a5b0	81	runtime-tree	0	0	0	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f71a610	96	open	-	-	10	2	2	0	1	0	0		replaced	WEString_Resolve	MSVCR80!_vsnprintf,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f71a6d0	6	leaf	0	0	7	0	0	0	1	0	0		replaced	Tiny_Global				mov eax,[#];ret	self 38,family 37,shadow	
@@ -61159,7 +61159,7 @@
 6f7e8d14	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_622						
 6f7e8d20	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_621						
 6f7e8d26	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_628						
-6f7e8d32	6	open	-	-	0	0	1	0	0	0	0			Ordinal_428	SRegDeleteValue					
+6f7e8d32	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_428						
 6f7e8d38	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_406						
 6f7e8d3e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_291						
 6f7e8d44	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_524						

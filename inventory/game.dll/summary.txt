@@ -3,8 +3,8 @@ pure-leaf       9502     259611  9400
 leaf            1435      23940  1417
 pure-tree       5121     189342  4978
 tree            1591     145477  1537
-runtime-tree     10169     824555  9901
-open           44429    5122873  43257
+runtime-tree     10172     824607  9901
+open           44426    5122821  43257
 open, blocked by (among their first four): indirect 41606; KERNEL32!GetLastError 6689; KERNEL32!TlsGetValue 6142; KERNEL32!GetCurrentProcess 4005; KERNEL32!IsDebuggerPresent 3263; MSVCR80!atol 2778; MSVCR80!_vsnprintf 1842; KERNEL32!SetUnhandledExceptionFilter 1726; MSVCR80!strtol 1608; MSVCR80!isdigit 1574; KERNEL32!EnterCriticalSection 1443; KERNEL32!ResetEvent 1267; KERNEL32!WaitForSingleObject 1135; KERNEL32!LeaveCriticalSection 1065; KERNEL32!GetTickCount 1033; MSVCR80!_CIsqrt 1013;
 twins: 2799 groups of 37465 functions; closed: 1028 groups of 19509
 checked (70490 replaced or matched): contract 29; family 70317; loading 16; matched 13; self 70486; shadow 9889;

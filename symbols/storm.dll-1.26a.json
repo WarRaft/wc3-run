@@ -2546,9 +2546,9 @@
     {
       "at": "0x15023980",
       "name": "SLogSetDirectory",
-      "about": "The logs' folder set (a backslash put at its end; 0x104 characters). devilution: SStrStrI, wrong.",
-      "status": "known",
-      "source": "ours",
+      "about": "(path): the logs' folder set under its lock (SStrCopy 0x104; under 0x103 characters a backslash put at its end when not there). devilution: SStrStrI, wrong. Replaced in wc3-run (game/slog.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 585,
       "imported": true
     },
@@ -3173,6 +3173,13 @@
       "ordinal": 427
     },
     {
+      "at": "0x1502F420",
+      "name": "SReg_DeleteValue",
+      "about": "(ecx key, edx name; flags): SRegDeleteValue's work: the path, each root's key opened (KEY_READ), RegDeleteValueA, closed; the last error HKCU's failure, else HKLM's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1502F560",
       "name": "SReg_DeleteKey",
       "about": "(ecx key; flags): the path as SReg_Load makes it; HKCU (unless flag 4), HKLM (unless flag 1) each opened with no subkey (KEY_READ), RegDeleteKeyA, closed: 1 when either; else SetLastError (HKCU's failure first), 0.",
@@ -3196,8 +3203,9 @@
     {
       "at": "0x1502F900",
       "name": "SRegDeleteValue",
-      "status": "known",
-      "source": "lists",
+      "about": "(key, name, flags): the key opened under HKCU (unless 4) and HKLM (unless 1) with KEY_READ, RegDeleteValueA: on Windows always ERROR_ACCESS_DENIED (KEY_READ has no KEY_SET_VALUE), nothing deleted. Replaced in wc3-run (game/sreg.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 428,
       "imported": true
     },

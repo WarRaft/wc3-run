@@ -1548,8 +1548,9 @@ source = "devilution"
 at = 0x1502F900
 ordinal = 428
 name = "SRegDeleteValue"
-source = "lists"
+source = "checked"
 imported = true
+about = "(key, name, flags): the key opened under HKCU (unless 4) and HKLM (unless 1) with KEY_READ, RegDeleteValueA: on Windows always ERROR_ACCESS_DENIED (KEY_READ has no KEY_SET_VALUE), nothing deleted. Replaced in wc3-run (game/sreg.rs)."
 
 [[function]]
 at = 0x1502FC50
@@ -2448,9 +2449,9 @@ about = "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.n
 at = 0x15023980
 ordinal = 585
 name = "SLogSetDirectory"
-source = "ours"
+source = "checked"
 imported = true
-about = "The logs' folder set (a backslash put at its end; 0x104 characters). devilution: SStrStrI, wrong."
+about = "(path): the logs' folder set under its lock (SStrCopy 0x104; under 0x103 characters a backslash put at its end when not there). devilution: SStrStrI, wrong. Replaced in wc3-run (game/slog.rs)."
 
 [[function]]
 at = 0x150237D0
@@ -3165,6 +3166,12 @@ at = 0x15001000
 name = "SCrc32_Update"
 source = "ours"
 about = "(ecx data, edx size; crc*, flags): SCrc32's work: from *crc (none 0), flag 1 0xffffffff, flag 2 the bytes by the table at 0x15049000, flag 4 inverted; into *crc."
+
+[[function]]
+at = 0x1502F420
+name = "SReg_DeleteValue"
+source = "ours"
+about = "(ecx key, edx name; flags): SRegDeleteValue's work: the path, each root's key opened (KEY_READ), RegDeleteValueA, closed; the last error HKCU's failure, else HKLM's."
 
 [[function]]
 at = 0x1502FEE0

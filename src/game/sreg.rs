@@ -286,6 +286,191 @@ fn delete_key_r(c: &mut Call) -> u64 {
     }
 }
 
+const REG_DELETE_VALUE: u32 = 0x1504_1020;
+
+/// `SRegDeleteValue(key, name, flags)` (#428, 0x1502f900): no key or no
+/// name (empty ones), error 0x57 and 0; else (0x1502f420) the key's path
+/// (as for reading) opened under HKCU (unless flag 4) and HKLM (unless
+/// flag 1) with KEY_READ, RegDeleteValueA, closed: 1 when either deleted;
+/// else the system's last error HKCU's failure (when it failed), else
+/// HKLM's, and 0. KEY_READ has no KEY_SET_VALUE: on Windows always
+/// ERROR_ACCESS_DENIED, nothing deleted (checked on the VM). A null key or
+/// name (Storm reads them): None.
+fn delete_value(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32) -> Option<u32> {
+    if key == 0 || name == 0 {
+        return None;
+    }
+    let k = crate::win::msvcr80::bytes(key).to_vec();
+    if k.is_empty() || rd(name) & 0xFF == 0 {
+        set_error(cpu, 0x57);
+        return Some(0);
+    }
+    let at = crate::win::heap::alloc(0x110);
+    let (handle, path_at) = (at, at + 4);
+    let p = path(&k, flags);
+    unsafe {
+        mem::write(path_at, &p);
+        mem::write(path_at + p.len() as u32, &[0]);
+    }
+    let delete = |cpu: &mut dyn Cpu, root: u32| -> u32 {
+        let e = import(cpu, REG_OPEN, &[root, path_at, 0, READ, handle]);
+        if e != 0 {
+            return e;
+        }
+        let e = import(cpu, REG_DELETE_VALUE, &[rd(handle), name]);
+        import(cpu, REG_CLOSE, &[rd(handle)]);
+        e
+    };
+    let (mut cu, mut lm) = (0, 0);
+    let mut done = false;
+    if flags & 4 == 0 {
+        cu = delete(cpu, HKCU);
+        done = cu == 0;
+    }
+    if flags & 1 == 0 {
+        lm = delete(cpu, HKLM);
+        if lm == 0 {
+            crate::win::heap::free(at);
+            return Some(1);
+        }
+    }
+    crate::win::heap::free(at);
+    if done {
+        return Some(1);
+    }
+    import(cpu, SET_LAST_ERROR, &[if cu != 0 { cu } else { lm }]);
+    Some(0)
+}
+
+fn delete_value_r(c: &mut Call) -> u64 {
+    let (key, name, flags) = (c.arg(0), c.arg(1), c.arg(2));
+    match delete_value(c.cpu, key, name, flags) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(DELETE_VALUE.name).expect("the original's way");
+            c.cpu.call(original, &[key, name, flags]) as u64
+        }
+    }
+}
+
+/// SRegDeleteValue's: before each case values set in keys of HKCU and HKLM
+/// under both prefixes (some in one root only); keys (missing, empty,
+/// cased otherwise, doubled backslashes, too long), names (there, cased
+/// otherwise, missing, empty); flags: what's returned, Storm's error and
+/// the system's, the values left. Storm's opens with KEY_READ, so it
+/// deletes none (as on Windows); the check's own handle with
+/// KEY_SET_VALUE must delete one (the emulator's RegDeleteValueA not
+/// vacuous).
+fn check_delete_value(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use crate::win::advapi32::{set_value, values_under};
+    let original = super::original_of(DELETE_VALUE.name).ok_or("no original")?;
+    let [cu, lm, bcu, blm] = TEST_KEYS;
+    let made: Vec<(String, &str)> = vec![
+        (format!("{cu}\\a"), "v"),
+        (format!("{cu}\\a"), "w"),
+        (format!("{lm}\\a"), "v"),
+        (format!("{lm}\\b"), "v"),
+        (format!("{cu}\\c"), ""),
+        (format!("{bcu}\\a"), "v"),
+        (format!("{blm}\\d"), "v"),
+        (format!("{cu}\\{}", "k".repeat(200)), "v"),
+    ];
+    let keys: Vec<String> = vec![
+        "wc3run-selftest\\a".into(),
+        "WC3RUN-SelfTest\\A".into(),
+        "wc3run-selftest\\b".into(),
+        "wc3run-selftest\\c".into(),
+        "wc3run-selftest\\d".into(),
+        "wc3run-selftest\\\\a".into(),
+        "wc3run-selftest\\a\\".into(),
+        "wc3run-none".into(),
+        "".into(),
+        format!("wc3run-selftest\\{}", "k".repeat(200)),
+        format!("wc3run-selftest\\{}", "k".repeat(300)),
+    ];
+    let names = ["v", "V", "w", "none", ""];
+    let scratch = crate::win::heap::alloc(0x200);
+    let mut fl = super::softfloat::Floats(0x5EED_0428_0000_0001);
+    let n = 3000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let key = &keys[fl.bits() as usize % keys.len()];
+        let name = names[fl.bits() as usize % names.len()];
+        let flags = match fl.bits() % 4 {
+            0 => fl.bits() % 0x40,
+            1 => [0x10, 0x12, 0x11, 0x14][fl.bits() as usize % 4],
+            _ => fl.bits() % 8,
+        };
+        let full = fl.bits() % 2 == 0;
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<Vec<u32>> {
+            clear_test_keys();
+            for (i, (m, v)) in made.iter().enumerate() {
+                if full || i % 2 == 0 {
+                    set_value(m, v, 4, &[i as u8, 0, 0, 0]);
+                }
+            }
+            unsafe {
+                mem::write(scratch, key.as_bytes());
+                mem::write(scratch + key.len() as u32, &[0]);
+                mem::write(scratch + 0x180, name.as_bytes());
+                mem::write(scratch + 0x180 + name.len() as u32, &[0]);
+            }
+            wr(ERROR, 0xDEAD);
+            import(cpu, SET_LAST_ERROR, &[0xBEEF]);
+            let r = if ours { delete_value(cpu, scratch, scratch + 0x180, flags)? } else { cpu.call(original, &[scratch, scratch + 0x180, flags]) };
+            let last = import(cpu, GET_LAST_ERROR, &[]);
+            let mut v = vec![r, rd(ERROR), last];
+            for root in ["hkcu", "hklm"] {
+                for (k, n, _, d) in values_under(&format!("{root}\\software")) {
+                    if k.contains("wc3run-selftest") {
+                        v.push(k.len() as u32);
+                        v.push(n.len() as u32);
+                        v.push(d.len() as u32);
+                        v.extend(d.iter().map(|&b| b as u32));
+                    }
+                }
+            }
+            Some(v)
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            r = Err(format!("SRegDeleteValue case {t} ({key:?}, {name:?}, {flags:#x}, all made {full}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    // A handle with KEY_SET_VALUE deletes: the emulator's answer not
+    // always a failure.
+    if r.is_ok() {
+        clear_test_keys();
+        set_value(&made[0].0, "v", 4, &[1, 0, 0, 0]);
+        let p = b"Software\\Blizzard Entertainment\\wc3run-selftest\\a\0";
+        unsafe {
+            mem::write(scratch, p);
+            mem::write(scratch + 0x180, b"v\0");
+        }
+        let e = import(cpu, REG_OPEN, &[HKCU, scratch, 0, 0x2_0006, scratch + 0x100]);
+        let d = import(cpu, REG_DELETE_VALUE, &[rd(scratch + 0x100), scratch + 0x180]);
+        import(cpu, REG_CLOSE, &[rd(scratch + 0x100)]);
+        if e != 0 || d != 0 || !values_under(&made[0].0).is_empty() {
+            r = Err(format!("SRegDeleteValue: RegDeleteValueA with KEY_SET_VALUE deleted nothing (open {e}, delete {d})"));
+        }
+    }
+    crate::win::heap::free(scratch);
+    clear_test_keys();
+    r
+}
+
+pub const DELETE_VALUE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRegDeleteValue",
+    at: 0x1502_F900,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8A, 0x01, 0xF6, 0xD8, 0x56],
+    pop: 12,
+    handler: delete_value_r,
+    check: Some(check_delete_value),
+};
+
 /// SRegDeleteKey's: before each case keys made in HKCU and HKLM under both
 /// prefixes (one with a key under it, one with values, some in one root
 /// only); keys (missing, empty, cased otherwise, with backslashes doubled,

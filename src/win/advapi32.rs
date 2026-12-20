@@ -84,8 +84,20 @@ fn keep(keys: &HashMap<String, Values>) {
         log::warn!("the registry not kept in {}: {e}", f.display());
     }
 }
-/// Open key handles → paths.
+/// Open key handles → paths, and the rights each was opened with (the
+/// roots: all).
 static OPEN: Mutex<Option<HashMap<u32, String>>> = Mutex::new(None);
+static RIGHTS: Mutex<Option<HashMap<u32, u32>>> = Mutex::new(None);
+/// KEY_SET_VALUE; the rights RegOpenKeyA and RegCreateKeyA open with.
+const SET_VALUE: u32 = 2;
+const ALL_RIGHTS: u32 = 0xF_003F;
+
+fn rights_of(h: u32) -> u32 {
+    if h & 0x8000_0000 != 0 && path_of(h).is_some() {
+        return ALL_RIGHTS;
+    }
+    RIGHTS.lock().unwrap().as_ref().and_then(|r| r.get(&h).copied()).unwrap_or(0)
+}
 static NEXT: Mutex<u32> = Mutex::new(0x1000);
 
 fn path_of(h: u32) -> Option<String> {
@@ -98,7 +110,7 @@ fn path_of(h: u32) -> Option<String> {
     }
 }
 
-fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool) -> u64 {
+fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool, rights: u32) -> u64 {
     let Some(p) = path_of(parent) else { return 6 };
     let sub = cstr(sub).to_ascii_lowercase();
     let path = if sub.is_empty() { p } else { format!("{p}\\{}", sub.trim_matches('\\')) };
@@ -119,6 +131,7 @@ fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool) -> u64 {
     let h = *n;
     *n += 4;
     OPEN.lock().unwrap().get_or_insert_default().insert(h, path);
+    RIGHTS.lock().unwrap().get_or_insert_default().insert(h, rights);
     unsafe { mem::write_u32(out, h) };
     let _ = c;
     0
@@ -181,6 +194,27 @@ fn delete_key(parent: u32, sub: u32) -> u64 {
     r as u64
 }
 
+/// RegDeleteValueA as Windows answers (checked on the VM): a handle not
+/// opened with KEY_SET_VALUE ERROR_ACCESS_DENIED (before all else); a
+/// value not there (its name's case aside; "" the default one)
+/// ERROR_FILE_NOT_FOUND; else it gone.
+fn delete_value(h: u32, name: u32) -> u64 {
+    let Some(p) = path_of(h) else { return 6 };
+    if rights_of(h) & SET_VALUE == 0 {
+        return 5;
+    }
+    let name = if name == 0 { String::new() } else { cstr(name).to_ascii_lowercase() };
+    let mut keys = keys();
+    let keys = keys.get_or_insert_default();
+    if keys.get_mut(&p).and_then(|v| v.remove(&name)).is_none() {
+        return 2;
+    }
+    if p == GAME_KEY || p.starts_with(&format!("{GAME_KEY}\\")) {
+        keep(keys);
+    }
+    0
+}
+
 /// RegDeleteKeyA's answer on the keys, and the path it took.
 fn delete_in(keys: &mut HashMap<String, Values>, p: &str, sub: &str) -> (u32, String) {
     let sub = sub.to_ascii_lowercase();
@@ -210,18 +244,19 @@ fn delete_in(keys: &mut HashMap<String, Values>, p: &str, sub: &str) -> (u32, St
 
 pub fn get(name: &str) -> Imp {
     match name {
-        "RegOpenKeyExA" => stdcall(5, |c| open(c, c.arg(0), c.arg(1), c.arg(4), false)),
-        "RegOpenKeyA" => stdcall(3, |c| open(c, c.arg(0), c.arg(1), c.arg(2), false)),
+        "RegOpenKeyExA" => stdcall(5, |c| open(c, c.arg(0), c.arg(1), c.arg(4), false, c.arg(3))),
+        "RegOpenKeyA" => stdcall(3, |c| open(c, c.arg(0), c.arg(1), c.arg(2), false, ALL_RIGHTS)),
         "RegCreateKeyExA" => stdcall(9, |c| {
-            let r = open(c, c.arg(0), c.arg(1), c.arg(7), true);
+            let r = open(c, c.arg(0), c.arg(1), c.arg(7), true, c.arg(5));
             if c.arg(8) != 0 {
                 unsafe { mem::write_u32(c.arg(8), 2) };
             }
             r
         }),
-        "RegCreateKeyA" => stdcall(3, |c| open(c, c.arg(0), c.arg(1), c.arg(2), true)),
+        "RegCreateKeyA" => stdcall(3, |c| open(c, c.arg(0), c.arg(1), c.arg(2), true, ALL_RIGHTS)),
         "RegCloseKey" => stdcall(1, |c| {
             OPEN.lock().unwrap().get_or_insert_default().remove(&c.arg(0));
+            RIGHTS.lock().unwrap().get_or_insert_default().remove(&c.arg(0));
             0
         }),
         "RegQueryValueExA" => stdcall(6, |c| {
@@ -263,7 +298,7 @@ pub fn get(name: &str) -> Imp {
             0
         }),
         "RegFlushKey" => stdcall(1, |c| if path_of(c.arg(0)).is_some() { 0 } else { 6 }),
-        "RegDeleteValueA" => stdcall(2, |_| 0),
+        "RegDeleteValueA" => stdcall(2, |c| delete_value(c.arg(0), c.arg(1))),
         "RegDeleteKeyA" => stdcall(2, |c| delete_key(c.arg(0), c.arg(1))),
         "AllocateAndInitializeSid" => stdcall(11, |c| {
             unsafe { mem::write_u32(c.arg(10), heap::alloc(16)) };

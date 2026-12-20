@@ -678,7 +678,7 @@ static main() {
   set_name(0x15023930, "SLog549", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023930, "#549 (devilution)", 1);
   set_name(0x15023980, "SLogSetDirectory", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15023980, "The logs' folder set (a backslash put at its end; 0x104 characters). devilution: SStrStrI, wrong. #585 (ours)", 1);
+  set_func_cmt(0x15023980, "(path): the logs' folder set under its lock (SStrCopy 0x104; under 0x103 characters a backslash put at its end when not there). devilution: SStrStrI, wrong. Replaced in wc3-run (game/slog.rs). #585 (checked) [replaced in wc3-run]", 1);
   set_name(0x150239d0, "SLogCriticalLog", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150239d0, "#550 (devilution)", 1);
   set_name(0x15023a20, "SLog543", SN_NOWARN | SN_FORCE);
@@ -851,6 +851,8 @@ static main() {
   set_func_cmt(0x1502f360, "(eax size*, edx root, ecx path; name, type*, data, size): the key opened (KEY_READ), *size = size, RegQueryValueExA, closed; the system's error.", 1);
   set_name(0x1502f3c0, "SRegGetBaseKey", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f3c0, "#427 (devilution)", 1);
+  set_name(0x1502f420, "SReg_DeleteValue", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1502f420, "(ecx key, edx name; flags): SRegDeleteValue's work: the path, each root's key opened (KEY_READ), RegDeleteValueA, closed; the last error HKCU's failure, else HKLM's.", 1);
   set_name(0x1502f560, "SReg_DeleteKey", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f560, "(ecx key; flags): the path as SReg_Load makes it; HKCU (unless flag 4), HKLM (unless flag 1) each opened with no subkey (KEY_READ), RegDeleteKeyA, closed: 1 when either; else SetLastError (HKCU's failure first), 0.", 1);
   set_name(0x1502f690, "SReg_Load", SN_NOWARN | SN_FORCE);
@@ -858,7 +860,7 @@ static main() {
   set_name(0x1502f7e0, "SReg_Save", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f7e0, "(ecx key, edx name, ebx flags; type, data, size): the path as SReg_Load's, RegCreateKeyExA (HKCU, flag 4 HKLM; KEY_WRITE), RegSetValueExA, flag 8 RegFlushKey, RegCloseKey; any failing: closed (again), SetLastError, 0; else 1.", 1);
   set_name(0x1502f900, "SRegDeleteValue", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502f900, "#428 (lists)", 1);
+  set_func_cmt(0x1502f900, "(key, name, flags): the key opened under HKCU (unless 4) and HKLM (unless 1) with KEY_READ, RegDeleteValueA: on Windows always ERROR_ACCESS_DENIED (KEY_READ has no KEY_SET_VALUE), nothing deleted. Replaced in wc3-run (game/sreg.rs). #428 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502f940, "SRegDeleteKey", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f940, "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1): 1 when either; else HKCU's error first. devilution: SStrStrI, wrong. Replaced in wc3-run (game/sreg.rs). #584 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502f970, "SRegLoadData", SN_NOWARN | SN_FORCE);

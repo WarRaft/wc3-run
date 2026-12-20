@@ -782,6 +782,100 @@ fn get_directory_r(c: &mut Call) -> u64 {
     0
 }
 
+/// `SLogSetDirectory(path)` (#585, 0x15023980): under the folder's lock
+/// the path copied in (SStrCopy, 0x104 bytes: 0x103 at most); shorter than
+/// 0x103 and its last byte (the byte before the folder for an empty one)
+/// not a backslash: one put after. A null path (SStrCopy's own): None.
+fn set_directory(cpu: &mut dyn Cpu, path: u32) -> Option<()> {
+    if path == 0 {
+        return None;
+    }
+    import(cpu, ENTER, &[FOLDER_LOCK]);
+    let s = crate::win::msvcr80::bytes(path);
+    let n = s.len().min(0x103);
+    unsafe {
+        mem::write(FOLDER, &s[..n]);
+        mem::write(FOLDER + n as u32, &[0]);
+    }
+    let n = n as u32;
+    if n < 0x103 && unsafe { mem::slice(FOLDER + n - 1, 1)[0] } != b'\\' {
+        unsafe { mem::write(FOLDER + n, b"\\\0") };
+    }
+    import(cpu, LEAVE, &[FOLDER_LOCK]);
+    Some(())
+}
+
+fn set_directory_r(c: &mut Call) -> u64 {
+    let path = c.arg(0);
+    if set_directory(c.cpu, path).is_none() {
+        let original = super::original_of(SET_DIRECTORY.name).expect("the original's way");
+        c.cpu.call(original, &[path]);
+    }
+    0
+}
+
+/// SLogSetDirectory's: paths (empty, with and without a backslash at the
+/// end, slashes, of 0x101-0x104 and 300 bytes, made up), the folder and
+/// the byte before it made up before: the folder's 0x104 bytes and the
+/// byte before, Storm's error (the folder put back after).
+fn check_set_directory(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(SET_DIRECTORY.name).ok_or("no original")?;
+    let kept = unsafe { mem::slice(FOLDER - 1, 0x105) }.to_vec();
+    let buf = crate::win::heap::alloc(0x200);
+    let mut fl = super::softfloat::Floats(0x5EED_0585_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let path: Vec<u8> = match fl.bits() % 8 {
+            0 => vec![],
+            1 => b"C:\\Games\\WC3\\Logs\\".to_vec(),
+            2 => b"C:/Games/WC3/Logs/".to_vec(),
+            3 => vec![b'L'; [0x101, 0x102, 0x103, 0x104, 300][fl.bits() as usize % 5]],
+            4 => {
+                let mut v = vec![b'x'; 0x101 + fl.bits() as usize % 4];
+                let l = v.len();
+                v[l - 1] = b'\\';
+                v
+            }
+            _ => (0..fl.bits() % 40).map(|_| [b'a', b'\\', b'/', b'.', 0xC1, b'Z'][fl.bits() as usize % 6]).collect(),
+        };
+        let before: Vec<u8> = (0..0x105).map(|_| if fl.bits() % 4 == 0 { b'\\' } else { fl.bits() as u8 | 1 }).collect();
+        let run = |cpu: &mut dyn Cpu, ours: bool| {
+            unsafe {
+                mem::write(buf, &path);
+                mem::write(buf + path.len() as u32, &[0]);
+                mem::write(FOLDER - 1, &before);
+            }
+            wr(ERROR, 0xDEAD);
+            if ours {
+                set_directory(cpu, buf);
+            } else {
+                cpu.call(original, &[buf]);
+            }
+            (rd(ERROR), unsafe { mem::slice(FOLDER - 1, 0x105) }.to_vec())
+        };
+        let (theirs, ours) = (run(cpu, false), run(cpu, true));
+        if theirs != ours {
+            let at = theirs.1.iter().zip(&ours.1).position(|(a, b)| a != b);
+            r = Err(format!("SLogSetDirectory case {t} ({} bytes): Storm's error {:#x}, ours {:#x}; the folder differs at {at:?}", path.len(), theirs.0, ours.0));
+            break;
+        }
+    }
+    unsafe { mem::write(FOLDER - 1, &kept) };
+    crate::win::heap::free(buf);
+    r
+}
+
+pub const SET_DIRECTORY: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogSetDirectory",
+    at: 0x1502_3980,
+    starts: &[0x68, 0x7C, 0x52, 0x05, 0x15, 0xFF, 0x15, 0xF8, 0x10, 0x04, 0x15, 0x8B, 0x44, 0x24, 0x04],
+    pop: 4,
+    handler: set_directory_r,
+    check: Some(check_set_directory),
+};
+
 /// SLogGetDirectory's: folders (none, short, long, of 0x103), sizes
 /// around their length (0, 1, cut, exact, more), a null buffer: the
 /// buffer's bytes and Storm's error (the folder put back after).
