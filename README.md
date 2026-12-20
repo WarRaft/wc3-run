@@ -2430,6 +2430,80 @@ shadowed: its result is on the x87's stack, which the shadow doesn't
 undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
 `SStrPack` 12,282, `SStrToInt` 7982, `SStrToFloat` 5925.
 
+### Without Storm.dll: the steps
+
+The goal: Storm.dll not loaded at all (its code nowhere; Game.dll's,
+War3.exe's and worldedit.exe's imports of it all ours). Counted on
+2026-12-20 from the import tables and `ON_BY_DEFAULT`: Game.dll imports
+112 of Storm's functions, 94 replaced; War3.exe 51, 40; worldedit.exe
+76, 65. Two parts are left, and the second is the bigger:
+
+- **Exports not replaced** (20 together; 19 without worldedit's
+  `SMsgSetDefaultWindow`): `SMemAlloc`, `SMemFree`, `SMemReAlloc`,
+  `SMem399` (the heap: nearly everything the game allocates);
+  `SCmdRegisterArgList`, `SCmdProcessCommandLine`; `SCompCompress`;
+  `SBigDiv`, `SBigShl`, `SBigIsPrime`; `SStrDup`, `SStrToUnsigned`,
+  `SErrSetLastError`, `SLogDump`, `StormGetInstance`; #151, #460, #471,
+  #568 (not read yet).
+- **Storm inside replaced functions**: replacements still call Storm's
+  code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
+  serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
+  21 (dumps, dbghelp, the stack, the minidump), `sfile` 14
+  (`SFileOpenArchive` runs around the original: 261 Game.dll functions
+  wait on it), `srgn` 8 (the region table, SRgnCombineRectf's three
+  steps), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
+  and replaced ones called by address (`SStrCopy`, `SStrPack`,
+  `SStrPrintf`: only pointed at ours). And Storm's data: every
+  replacement reads and writes Storm's globals (locks, heaps, tables,
+  buffers at 0x1504xxxx).
+
+The steps, in this order (the risky ones first); each step as the
+replacements so far (a self-test against the original, mutants, the
+HillsOfGlory replay, `tests/maps` `jass`, `execute`, `saveload`, `cargo
+test`; symbols, Ghidra, inventories, this README), two to four
+functions a commit. The hours are guesses from 2026-12-20's pace (a
+pair 1-1.5 h, half of it the full runs); 30-45 h in all.
+
+1. **SMem** (6-10 h): `SMemAlloc`, `SMemFree`, `SMemReAlloc`, `SMem399`,
+   then the heap's own functions they call. First find who walks
+   Storm's heaps besides these (`SMemFindNextHeap` is ours; the blocks'
+   headers read elsewhere?): if anything does, the blocks' layout kept
+   exactly (this could double the time).
+2. **SFileOpenArchive whole** (6-10 h): no call to the original; the
+   archive's record as Storm's other code reads it (hash and block
+   tables, the crypt table at 0x1504c2e4, signatures through
+   `SFileAuthenticateArchive`'s Rust). Then `sfile`'s other addresses
+   (`NEW_FILE`, `OPEN_FILE_EX`, `READ_FILE_EX`, `REQUESTS_START` …).
+3. **Small exports** (6-9 h, about 6 pairs): `SBigDiv`, `SBigShl`,
+   `SBigIsPrime`; `SStrDup`, `SStrToUnsigned`; `SErrSetLastError`,
+   `SLogDump`, `StormGetInstance`; #151, #460, #471, #568 read and named
+   first.
+4. **SCmd** (2-3 h): `SCmdRegisterArgList`, `SCmdProcessCommandLine`
+   (the lists `game/scmd.rs` reads are theirs).
+5. **SComp** (4-6 h): `SCompCompress`'s way through the methods (as
+   `SCompDecompress`'s), then each method on storm-rs's (`compression/`:
+   PKWARE, zlib through flate2, Huffman, ADPCM; whether storm-rs
+   compresses PKWARE and Huffman: check). Checked on good data only:
+   on bad input a method's output hangs on memory (see `SCompDecompress`
+   above).
+6. **SErrDisplayError's dumps** (3-5 h): `ERROR_TXT`, `DUMPS`,
+   `STACK_WALK`, `MINIDUMP`, dbghelp's loading. Only on a crash; written
+   as Storm's, or (to agree first) our own report instead, 2-4 h less.
+7. **SRgn's insides** (2-4 h): the region table (`FIND`, `NEW`,
+   `DELETE`), `SRgn_AddRect`, `SRgn_CombineStep1-3`.
+8. **No Storm.dll** (3-5 h): addresses of Storm's code no replacement
+   needs any more (grep the `const`s above: none left); Storm's data
+   section mapped at its addresses with no code (or the state moved
+   into Rust); the loader giving the imports ours alone; then everything
+   run (self-tests have no original to compare with then: they move to
+   a run with Storm.dll, as a reference only). Hidden uses show here:
+   pointers into Storm's code kept in its data (callbacks, tables), an
+   archive's structures the game reads.
+
+Recount at each step: the import tables (a few lines of Python over
+the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =
+0x150[0-3]_?[0-9A-F]{3,4};" src/game/*.rs`.
+
 ## The display
 
 The game draws the display's own pixels: on a Retina display (scale 2) a
@@ -3649,4 +3723,6 @@ In order:
 5. **Fewer state changes a draw** (Rendering, Next): busy fights.
 6. Then the JASS VM in wc3-run (a sandbox against memory hacks) and our
    own host bot; later our own language on it.
+7. **Without Storm.dll**: the steps in "Without Storm.dll: the steps"
+   (SMem first, then SFileOpenArchive whole).
 
