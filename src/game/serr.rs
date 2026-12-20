@@ -963,9 +963,19 @@ fn unregister_h(c: &mut Call) -> u64 {
 /// handlers from a few, so none, one or more match), the handler one of
 /// them or not. The calls, the page and the list's globals the same.
 fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    let original = super::original_of(UNREGISTER.name).ok_or("no original")?;
+    check_handlers(cpu, false)
+}
+
+/// The handlers' checks: SErrUnregisterHandler's (above) and
+/// SErrRegisterHandler's (1-3 handlers put in one after another, each
+/// node from HeapAlloc: a stand-in giving places in the page after the
+/// list's; none is never given, Storm writes through a null one).
+fn check_handlers(cpu: &mut dyn Cpu, register: bool) -> Result<usize, String> {
+    let original = super::original_of(if register { REGISTER.name } else { UNREGISTER.name }).ok_or("no original")?;
     let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
     let note = |v: Vec<u32>| SEEN.with(|s| s.borrow_mut().push(v));
+    let next = Arc::new(std::sync::atomic::AtomicU32::new(0));
+    let n2 = next.clone();
     let mk = |cpu: &mut dyn Cpu, pop: u16, f: Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>| cpu.thunk(pop, f).map_err(|e| e.to_string());
     let stands = [
         (INTERLOCKED_INCREMENT, mk(cpu, 4, Arc::new(move |c: &mut Call| {
@@ -1000,6 +1010,10 @@ fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
             note(vec![6, c.arg(0), c.arg(1), c.arg(2)]);
             1
         }))?),
+        (HEAP_ALLOC, mk(cpu, 12, Arc::new(move |c: &mut Call| {
+            note(vec![7, c.arg(0), c.arg(1), c.arg(2)]);
+            (page + 0x800 + 0x10 * n2.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) as u64
+        }))?),
     ];
     let kept_slots: Vec<u32> = stands.iter().map(|&(s, _)| rd(s)).collect();
     for &(s, t) in &stands {
@@ -1008,7 +1022,7 @@ fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
     let globals = [ONCE, HANDLERS_LIST, HANDLERS_END, HANDLERS];
     let kept: Vec<u32> = globals.iter().map(|&g| rd(g)).collect();
     let handlers = [0x6F00_1000u32, 0x6F00_2000, 0x6F00_3000, 0];
-    let mut fl = super::softfloat::Floats(0x5EED_0470_0000_0001);
+    let mut fl = super::softfloat::Floats(if register { 0x5EED_0469_0000_0001 } else { 0x5EED_0470_0000_0001 });
     let n = 5000;
     let mut r = Ok(n);
     for i in 0..n {
@@ -1033,10 +1047,18 @@ fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
             for (&g, &v) in globals.iter().zip(&state) {
                 wr(g, v);
             }
-            if ours {
-                unregister(cpu, handler);
-            } else {
-                cpu.call(original, &[handler]);
+            next.store(0, std::sync::atomic::Ordering::Relaxed);
+            // SErrRegisterHandler: up to 3 handlers put in, one after another.
+            let times = if register { 1 + handler % 3 } else { 1 };
+            for k in 0..times {
+                let h = handler.wrapping_add(k);
+                match (register, ours) {
+                    (true, true) => register_handler(cpu, h),
+                    (false, true) => unregister(cpu, h),
+                    _ => {
+                        cpu.call(original, &[h]);
+                    }
+                }
             }
             let g: Vec<u32> = globals.iter().map(|&g| rd(g)).collect();
             (g, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), unsafe { mem::slice(page, 0x1000) }.to_vec())
@@ -1045,7 +1067,7 @@ fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
         let ours = run(cpu, true);
         if theirs != ours {
             let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
-            r = Err(format!("case {i}: SErrUnregisterHandler({handler:#x}) on {len} nodes from {state:x?}: Storm's {:x?} {:x?}, ours {:x?} {:x?}; the page differs at {at:x?}", theirs.0, theirs.1, ours.0, ours.1));
+            r = Err(format!("case {i}: {}({handler:#x}) on {len} nodes from {state:x?}: Storm's {:x?} {:x?}, ours {:x?} {:x?}; the page differs at {at:x?}", if register { "SErrRegisterHandler" } else { "SErrUnregisterHandler" }, theirs.0, theirs.1, ours.0, ours.1));
             break;
         }
     }
@@ -1058,6 +1080,75 @@ fn check_unregister(cpu: &mut dyn Cpu) -> Result<usize, String> {
     mem::unmap(page);
     r
 }
+
+/// `SErrRegisterHandler(handler)` (#469, 0x15015c00): under Storm's lock
+/// (made at the first use) a node of 12 bytes (HeapAlloc, zeroed) linked
+/// first in the handlers' list (unlinked before when it was linked, as
+/// Storm's TSList does), its handler at +8.
+pub fn register_handler(cpu: &mut dyn Cpu, handler: u32) {
+    if import(cpu, INTERLOCKED_INCREMENT, &[ONCE]) == 0 {
+        import(cpu, INITIALIZE_CS, &[LOCK]);
+        import(cpu, INITIALIZE_CS, &[LOCK2]);
+    } else {
+        import(cpu, INTERLOCKED_DECREMENT, &[ONCE]);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let heap = import(cpu, GET_PROCESS_HEAP, &[]);
+    let node = import(cpu, HEAP_ALLOC, &[heap, 4, 0xC]);
+    if node != 0 {
+        wr(node, 0);
+        wr(node + 4, 0);
+    }
+    for o in [0, 4, 8] {
+        wr(node + o, 0);
+    }
+    let link = if node == 0 { HANDLERS_END } else { node };
+    let prev = rd(link);
+    if prev != 0 {
+        let next = rd(link + 4);
+        let at = if (next as i32) > 0 { next.wrapping_add(link.wrapping_sub(rd(prev + 4))) } else { !next };
+        wr(at, prev);
+        wr(rd(link) + 4, rd(link + 4));
+        wr(link, 0);
+        wr(link + 4, 0);
+    }
+    wr(link, HANDLERS_END);
+    wr(link + 4, rd(HANDLERS));
+    let head = rd(HANDLERS);
+    let at = if (head as i32) > 0 {
+        let mut off = rd(HANDLERS_LIST);
+        if (off as i32) < 0 {
+            off = HANDLERS_END.wrapping_sub(rd(rd(HANDLERS_END) + 4));
+        }
+        head.wrapping_add(off)
+    } else {
+        !head
+    };
+    wr(at, link);
+    wr(HANDLERS, node);
+    wr(node + 8, handler);
+    import(cpu, LEAVE, &[LOCK]);
+}
+
+fn register_h(c: &mut Call) -> u64 {
+    let h = c.arg(0);
+    register_handler(c.cpu, h);
+    0
+}
+
+fn check_register(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_handlers(cpu, true)
+}
+
+pub const REGISTER: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrRegisterHandler",
+    at: 0x1501_5C00,
+    starts: &[0x56, 0x57, 0x68, 0xB0, 0x95, 0x04, 0x15, 0xFF, 0x15, 0x30, 0x11, 0x04, 0x15],
+    pop: 4,
+    handler: register_h,
+    check: Some(check_register),
+};
 
 pub const UNREGISTER: super::Replacement = super::Replacement {
     eax: false,

@@ -1380,3 +1380,122 @@ pub const TO_INT: Replacement = Replacement { eax: false, name: "SStrToInt", at:
 pub const TO_FLOAT: Replacement = Replacement { eax: false, name: "SStrToFloat", at: 0x1503_5220, starts: &[0x83, 0xEC, 0x08, 0x56, 0x8B, 0x74, 0x24, 0x10], pop: 4, handler: to_float, check: Some(check_to_float) };
 pub const PACK: Replacement = Replacement { eax: false, name: "SStrPack", at: 0x1503_3F20, starts: &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: pack, check: Some(check_pack) };
 pub const TOKENIZE: Replacement = Replacement { eax: false, name: "SStrTokenize", at: 0x1503_4290, starts: &[0x83, 0xEC, 0x10, 0x53, 0x56, 0x8B, 0x74, 0x24, 0x1C], pop: 20, handler: tokenize, check: Some(check_tokenize) };
+
+/// Storm's CRC table (0x15049000: CRC-32's, 0xedb88320).
+const CRC_TABLE: u32 = 0x1504_9000;
+
+fn rd(at: u32) -> u32 {
+    unsafe { mem::read_u32(at) }
+}
+
+fn wr(at: u32, v: u32) {
+    unsafe { mem::write_u32(at, v) }
+}
+
+/// `SCrc32(data, size, crc*, flags)` (#595, 0x15001070 by 0x15001000): from
+/// *crc (none: 0), flag 1 from 0xffffffff, flag 2 the data's bytes through
+/// Storm's table, flag 4 inverted; put back in *crc (when given) and
+/// returned.
+fn crc32_at(data: u32, size: u32, at: u32, flags: u32) -> u32 {
+    let mut crc = if at != 0 { rd(at) } else { 0 };
+    if flags & 1 != 0 {
+        crc = u32::MAX;
+    }
+    if flags & 2 != 0 && size != 0 {
+        let table = unsafe { mem::slice(CRC_TABLE, 0x400) }.to_vec();
+        for &b in unsafe { mem::slice(data, size) } {
+            let i = ((b as u32 ^ crc) & 0xFF) as usize * 4;
+            crc = crc >> 8 ^ u32::from_le_bytes([table[i], table[i + 1], table[i + 2], table[i + 3]]);
+        }
+    }
+    if flags & 4 != 0 {
+        crc = !crc;
+    }
+    if at != 0 {
+        wr(at, crc);
+    }
+    crc
+}
+
+fn crc32(c: &mut Call) -> u64 {
+    crc32_at(c.arg(0), c.arg(1), c.arg(2), c.arg(3)) as u64
+}
+
+/// SCrc32's: data of 0-0x2000 bytes made up (sizes 0, 1, ...), *crc given
+/// or not and made up, flags 0-7 and any; runs of calls carrying the crc
+/// as callers do (1|2, then 2s, 2|4): what's returned, *crc; the zlib
+/// CRC-32 of the data the same as Storm's 1|2|4 (the guard).
+fn check_crc32(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(CRC32.name).ok_or("no original")?;
+    let buf = crate::win::heap::alloc(0x2010);
+    let mut fl = Floats(0x5EED_0595_0000_0001);
+    let n = 20_000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let len = match fl.bits() % 4 {
+            0 => fl.bits() % 4,
+            1 => fl.bits() % 0x2000,
+            _ => fl.bits() % 0x40,
+        };
+        let data: Vec<u8> = (0..len).map(|_| fl.bits() as u8).collect();
+        unsafe { mem::write(buf + 0x10, &data) };
+        let start = fl.bits();
+        let given = fl.bits() % 8 != 0;
+        let split = fl.bits() % 3 == 0;
+        let steps: Vec<(u32, u32)> = if split {
+            // A run: the data in pieces.
+            let mut cuts: Vec<u32> = (0..fl.bits() % 4).map(|_| if len == 0 { 0 } else { fl.bits() % (len + 1) }).collect();
+            cuts.push(0);
+            cuts.push(len);
+            cuts.sort();
+            let k = cuts.len() - 1;
+            (0..k).map(|i| (cuts[i], (cuts[i + 1] - cuts[i]) | if i == 0 { 1 << 31 } else { 0 } | if i + 1 == k { 1 << 30 } else { 0 })).collect()
+        } else {
+            vec![(0, len)]
+        };
+        let flags_one = if fl.bits() % 2 == 0 { fl.bits() % 8 } else { fl.bits() };
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Vec<u32> {
+            wr(buf, start);
+            let at = if given { buf } else { 0 };
+            let mut v = Vec::new();
+            for &(from, sz) in &steps {
+                let (size, flags) = if !split {
+                    (sz, flags_one)
+                } else {
+                    (sz & 0x3FFF_FFFF, 2 | (sz >> 31) | (sz >> 30 & 1) << 2)
+                };
+                let args = [buf + 0x10 + from, size, at, flags];
+                v.push(if ours { crc32_at(args[0], args[1], args[2], args[3]) } else { cpu.call(original, &args) });
+                v.push(rd(buf));
+            }
+            v
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            r = Err(format!("SCrc32 case {t} ({len} bytes, start {start:#x}, given {given}, steps {steps:x?}, flags {flags_one:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+        if t % 100 == 0 {
+            wr(buf, 0);
+            let s = cpu.call(original, &[buf + 0x10, len, buf, 7]);
+            let want = !data.iter().fold(u32::MAX, |c, &b| (0..8).fold(c ^ b as u32, |c, _| if c & 1 != 0 { c >> 1 ^ 0xEDB8_8320 } else { c >> 1 }));
+            if s != want {
+                r = Err(format!("SCrc32: Storm's CRC-32 of {len} bytes {s:#x}, zlib's {want:#x}"));
+                break;
+            }
+        }
+    }
+    crate::win::heap::free(buf);
+    r
+}
+
+pub const CRC32: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SCrc32",
+    at: 0x1500_1070,
+    starts: &[0x8B, 0x44, 0x24, 0x10, 0x8B, 0x4C, 0x24, 0x0C, 0x8B, 0x54, 0x24, 0x08],
+    pop: 16,
+    handler: crc32,
+    check: Some(check_crc32),
+};

@@ -1726,8 +1726,9 @@ source = "lists"
 at = 0x15015C00
 ordinal = 469
 name = "SErrRegisterHandler"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(handler): under the SErr lock a node (HeapAlloc, 12 bytes) linked first in the handlers' list, the handler at +8. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15016800
@@ -2516,7 +2517,7 @@ ordinal = 595
 name = "SCrc32"
 source = "ours"
 imported = true
-about = "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts."
+about = "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts. Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x15034950
@@ -3154,6 +3155,12 @@ at = 0x15003640
 name = "SBig_ConstructBuffer"
 source = "ours"
 about = "(ecx buffer): its 5 words 0."
+
+[[function]]
+at = 0x15001000
+name = "SCrc32_Update"
+source = "ours"
+about = "(ecx data, edx size; crc*, flags): SCrc32's work: from *crc (none 0), flag 1 0xffffffff, flag 2 the bytes by the table at 0x15049000, flag 4 inverted; into *crc."
 
 [[function]]
 at = 0x15023DD0

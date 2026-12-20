@@ -1,6 +1,6 @@
 # at	size	kind	reach	reach_bytes	callers	callees	imports	indirect	globals_read	globals_written	x87	file	status	name	blocks	twins	contract	shape	check	similar
-15001000	90	leaf	0	0	7	0	0	0	1	0	0			FUN_15001000						
-15001070	26	tree	1	90	0	1	0	0	0	0	0			SCrc32						
+15001000	90	leaf	0	0	7	0	0	0	1	0	0			SCrc32_Update						
+15001070	26	tree	1	90	0	1	0	0	0	0	0		replaced	SCrc32					self 20000,loading	
 15001090	44	open	-	-	2	1	0	0	0	0	0			FUN_15001090	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150010c0	140	open	-	-	2	5	1	0	0	0	0			FUN_150010c0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 15001150	330	open	-	-	5	0	7	0	1	0	0			FUN_15001150	KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!InitializeCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!LoadLibraryA					
@@ -332,7 +332,7 @@
 15015a30	1	pure-leaf	0	0	9	0	0	0	0	0	0			Ordinal560				ret		
 15015a40	168	open	-	-	1	3	1	0	0	0	0			SErr_ClassName	MSVCR80!strpbrk,KERNEL32!SetLastError					
 15015af0	267	open	-	-	1	1	7	0	5	2	0		replaced	SErrGetErrorStr	KERNEL32!EnterCriticalSection,KERNEL32!FormatMessageA,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 20000,loading	
-15015c00	255	open	-	-	0	0	7	0	6	2	0			SErrRegisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
+15015c00	255	open	-	-	0	0	7	0	6	2	0		replaced	SErrRegisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 5000,loading	
 15015d00	104	open	-	-	1	0	2	0	0	0	0			SErr_DeleteHandler	KERNEL32!GetProcessHeap,KERNEL32!HeapFree					
 15015d70	78	open	-	-	1	1	0	0	0	0	0			FUN_15015d70	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1500a3f0x5				
 15015dc0	116	open	-	-	1	1	3	0	5	3	0			FUN_15015dc0	KERNEL32!DeleteCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapFree,KERNEL32!EnterCriticalSection					

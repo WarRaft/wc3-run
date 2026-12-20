@@ -1,8 +1,10 @@
 // storm.dll 1.26a: what's known (wc3-run, symbols/). Run in IDA: File > Script file.
 #include <idc.idc>
 static main() {
+  set_name(0x15001000, "SCrc32_Update", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15001000, "(ecx data, edx size; crc*, flags): SCrc32's work: from *crc (none 0), flag 1 0xffffffff, flag 2 the bytes by the table at 0x15049000, flag 4 inverted; into *crc.", 1);
   set_name(0x15001070, "SCrc32", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15001070, "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts. #595 (ours)", 1);
+  set_func_cmt(0x15001070, "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts. Replaced in wc3-run (game/storm.rs). #595 (ours) [replaced in wc3-run]", 1);
   set_name(0x15002040, "Storm593", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15002040, "#593 (export)", 1);
   set_name(0x150021c0, "Storm594", SN_NOWARN | SN_FORCE);
@@ -352,7 +354,7 @@ static main() {
   set_name(0x15015af0, "SErrGetErrorStr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015af0, "(code, buffer, size): FormatMessageA from its facility's module (SErr_RegisterFacility's list at 0x1504bffc) or the system's; 1/0. Replaced in wc3-run (game/serr.rs). #462 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015c00, "SErrRegisterHandler", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015c00, "#469 (devilution)", 1);
+  set_func_cmt(0x15015c00, "(handler): under the SErr lock a node (HeapAlloc, 12 bytes) linked first in the handlers' list, the handler at +8. Replaced in wc3-run (game/serr.rs). #469 (checked) [replaced in wc3-run]", 1);
   set_name(0x15015d00, "SErr_DeleteHandler", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015d00, "(this list, node): the handler's node unlinked and freed (HeapFree); the next node, none 0.", 1);
   set_name(0x15015e40, "SErrDisplayError", SN_NOWARN | SN_FORCE);

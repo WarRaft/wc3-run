@@ -6,10 +6,17 @@
   },
   "function": [
     {
+      "at": "0x15001000",
+      "name": "SCrc32_Update",
+      "about": "(ecx data, edx size; crc*, flags): SCrc32's work: from *crc (none 0), flag 1 0xffffffff, flag 2 the bytes by the table at 0x15049000, flag 4 inverted; into *crc.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15001070",
       "name": "SCrc32",
-      "about": "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts.",
-      "status": "known",
+      "about": "(data, size, crc pointer, flags): CRC-32 by a table; flag 1 starts at 0xffffffff, 2 adds the data, 4 inverts. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "ours",
       "ordinal": 595,
       "imported": true
@@ -1330,8 +1337,9 @@
     {
       "at": "0x15015C00",
       "name": "SErrRegisterHandler",
-      "status": "known",
-      "source": "devilution",
+      "about": "(handler): under the SErr lock a node (HeapAlloc, 12 bytes) linked first in the handlers' list, the handler at +8. Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 469,
       "imported": true
     },

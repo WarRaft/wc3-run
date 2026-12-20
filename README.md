@@ -1418,8 +1418,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10162 | 9900 | 262 |
-| `open` | 44436 | 43258 | 1178 |
+| `runtime-tree` | 10164 | 9900 | 264 |
+| `open` | 44434 | 43258 | 1176 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1800,20 +1800,21 @@ blocked by others too); `SBigMod` (4) and `SRgnCreateRegion` (3), 4
 more (the rest blocked by others too); `SRegLoadData` (3) and
 `SRegDeleteKey` (3), 2 more (the rest blocked by others too);
 `SMemFindNextHeap` (3) and `SMem496` (3), 2 more (the rest blocked by
-others too). Storm's that block most now: `SFileOpenArchive` (260,
-around the original), `SErrDisplayError` (6, its dumps),
-`SErrRegisterHandler` (3), `SCrc32` (3), `SCmdGetBool` (3), `SStrStrI`
-(2), `SRgn537f` (2), `SRgn534` (2), `SRegDeleteValue` (2),
-`SLogSetDirectory` (2).
+others too); `SErrRegisterHandler` (3) and `SCrc32` (3), 2 more (the
+rest blocked by others too). Storm's that block most now:
+`SFileOpenArchive` (260, around the original), `SErrDisplayError` (6,
+its dumps), `SCmdGetBool` (3), `SStrStrI` (2), `SRgn537f` (2),
+`SRgn534` (2), `SRegDeleteValue` (2), `SLogSetDirectory` (2),
+`SFileSetLocale` (2), `SFileSetBasePath` (2).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 77 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 79 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
-`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`, `SErrUnregisterHandler`, `SCmdGetString`, `SBigMod`, `SRgnCreateRegion`, `SRegLoadData`, `SRegDeleteKey`, `SMemFindNextHeap`, `SMem496`,
+`SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`, `SErrUnregisterHandler`, `SCmdGetString`, `SBigMod`, `SRgnCreateRegion`, `SRegLoadData`, `SRegDeleteKey`, `SMemFindNextHeap`, `SMem496`, `SErrRegisterHandler`, `SCrc32`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1821,7 +1822,7 @@ twins' groups of 124 functions. Replaced: 77 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 76 self-tests, 2,383,840 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 78 self-tests, 2,408,840 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2229,6 +2230,19 @@ error shown, the walk from list 0: caught); none in the replay.
 `SMem496` (#496): SMem's four flags from the value's bits the mask's
 low byte names, EAX as Storm leaves it; 4000 cases (flags 4 and 8
 swapped: caught); none in the replay.
+`SErrRegisterHandler` (#469, `game/serr.rs`): under SErr's lock (made
+at the first use) a node of 12 bytes (HeapAlloc, zeroed) linked first
+in the handlers' list as Storm's TSList links, its handler at +8;
+checked with SErrUnregisterHandler's stand-ins and lists, 1-3 handlers
+put in one after another: 5000 cases (the handler not stored, the lock
+kept, the list's head not moved: caught; the old head's link wrong:
+caught by a crash); 2 calls in the replay. `SCrc32` (#595,
+`game/storm.rs`): CRC-32 by Storm's table (0x15049000) from *crc (none:
+0), flag 1 from 0xffffffff, flag 2 the data, flag 4 inverted, into *crc
+and returned; data up to 0x2000 bytes, *crc given or not, any flags and
+runs carrying the crc in pieces: 20,000 cases, Storm's 1|2|4 zlib's
+CRC-32 (the guard) (flag 1 or 4 not taken, *crc not written: caught);
+none in the replay.
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
