@@ -1159,3 +1159,100 @@ pub const UNREGISTER: super::Replacement = super::Replacement {
     handler: unregister_h,
     check: Some(check_unregister),
 };
+
+/// The title the error box and dumps give (0x80 bytes).
+const LOG_TITLE: u32 = 0x1504_C010;
+
+/// `SErrSetLogTitleString(title)` (#565, 0x15015740): the locks made the
+/// first time (as SErrGetErrorStr's), under the first the title copied in
+/// (SStrCopy, 0x80 bytes: 0x7f at most). A null title: SStrCopy's own
+/// (error 0x57, nothing copied).
+fn set_log_title(cpu: &mut dyn Cpu, title: u32) {
+    if import(cpu, INTERLOCKED_INCREMENT, &[ONCE]) == 0 {
+        import(cpu, INITIALIZE_CS, &[LOCK]);
+        import(cpu, INITIALIZE_CS, &[LOCK2]);
+    } else {
+        import(cpu, INTERLOCKED_DECREMENT, &[ONCE]);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    if title == 0 {
+        cpu.call(STR_COPY, &[LOG_TITLE, title, 0x80]);
+    } else {
+        let t = crate::win::msvcr80::bytes(title);
+        let n = t.len().min(0x7F);
+        let mut v = t[..n].to_vec();
+        v.push(0);
+        unsafe { mem::write(LOG_TITLE, &v) };
+    }
+    import(cpu, LEAVE, &[LOCK]);
+}
+
+fn set_log_title_r(c: &mut Call) -> u64 {
+    let title = c.arg(0);
+    set_log_title(c.cpu, title);
+    0
+}
+
+/// SErrSetLogTitleString's: titles (none, empty, short, of 0x7e-0x81 and
+/// 300 bytes, made up) over the title's bytes made up: the 0x84 bytes
+/// from it, Storm's error, the once-count (the title put back after).
+fn check_set_log_title(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(SET_LOG_TITLE.name).ok_or("no original")?;
+    let kept = unsafe { mem::slice(LOG_TITLE, 0x84) }.to_vec();
+    let kept_error = rd(ERROR);
+    let buf = crate::win::heap::alloc(0x200);
+    let mut fl = super::softfloat::Floats(0x5EED_0565_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let title: Option<Vec<u8>> = match fl.bits() % 6 {
+            0 => None,
+            1 => Some(vec![]),
+            2 => Some(b"Warcraft III".to_vec()),
+            3 => Some(vec![b't'; [0x7E, 0x7F, 0x80, 0x81, 300][fl.bits() as usize % 5]]),
+            _ => Some((0..fl.bits() % 0x90).map(|_| (fl.bits() as u8).max(1)).collect()),
+        };
+        let before: Vec<u8> = (0..0x84).map(|_| fl.bits() as u8).collect();
+        let run = |cpu: &mut dyn Cpu, ours: bool| {
+            let p = match &title {
+                None => 0,
+                Some(v) => {
+                    unsafe {
+                        mem::write(buf, v);
+                        mem::write(buf + v.len() as u32, &[0]);
+                    }
+                    buf
+                }
+            };
+            unsafe { mem::write(LOG_TITLE, &before) };
+            wr(ERROR, 0xDEAD);
+            if ours {
+                set_log_title(cpu, p);
+            } else {
+                cpu.call(original, &[p]);
+            }
+            (rd(ERROR), rd(ONCE), unsafe { mem::slice(LOG_TITLE, 0x84) }.to_vec())
+        };
+        let (theirs, ours) = (run(cpu, false), run(cpu, true));
+        if theirs != ours {
+            let at = theirs.2.iter().zip(&ours.2).position(|(a, b)| a != b);
+            r = Err(format!("SErrSetLogTitleString case {t} ({:?} bytes): Storm's error {:#x} once {:#x}, ours {:#x} {:#x}; the title differs at {at:?}", title.as_ref().map(|v| v.len()), theirs.0, theirs.1, ours.0, ours.1));
+            break;
+        }
+    }
+    unsafe { mem::write(LOG_TITLE, &kept) };
+    wr(ERROR, kept_error);
+    crate::win::heap::free(buf);
+    r
+}
+
+pub const SET_LOG_TITLE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrSetLogTitleString",
+    at: 0x1501_5740,
+    starts: &[0x68, 0xB0, 0x95, 0x04, 0x15, 0xFF, 0x15, 0x30, 0x11, 0x04, 0x15],
+    pop: 4,
+    handler: set_log_title_r,
+    check: Some(check_set_log_title),
+};
+

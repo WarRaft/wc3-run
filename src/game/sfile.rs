@@ -3084,3 +3084,43 @@ pub const SET_BASE_PATH: super::Replacement = super::Replacement {
     handler: set_base_path_r,
     check: Some(check_set_base_path),
 };
+
+/// `SFileGetLocale()` (#294, 0x15017ce0): the locale's word in AX (EAX's
+/// high word the caller's: Storm's `mov ax`).
+fn get_locale(c: &mut Call) -> u64 {
+    let v = u16::from_le_bytes(unsafe { [mem::slice(LOCALE, 2)[0], mem::slice(LOCALE + 1, 1)[0]] });
+    ((c.eax & 0xFFFF_0000) | v as u32) as u64
+}
+
+/// SFileGetLocale's: the locale and the platform's byte made up: EAX's low
+/// word (its high word the caller's).
+fn check_get_locale(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(GET_LOCALE.name).ok_or("no original")?;
+    let kept = rd(LOCALE);
+    let ours_at = cpu.thunk(0, Arc::new(get_locale)).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x5EED_0294_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let v = if fl.bits() % 3 == 0 { [0, 0x409, 0x407, 0x419][fl.bits() as usize % 4] } else { fl.bits() };
+        wr(LOCALE, v);
+        let theirs = cpu.call(original, &[]) & 0xFFFF;
+        let ours = cpu.call(ours_at, &[]) & 0xFFFF;
+        if theirs != ours || rd(LOCALE) != v {
+            r = Err(format!("SFileGetLocale case {t} ({v:#x}): Storm's {theirs:#x}, ours {ours:#x}"));
+            break;
+        }
+    }
+    wr(LOCALE, kept);
+    r
+}
+
+pub const GET_LOCALE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileGetLocale",
+    at: 0x1501_7CE0,
+    starts: &[0x66, 0xA1, 0x14, 0xC4, 0x04, 0x15, 0xC3],
+    pop: 0,
+    handler: get_locale,
+    check: Some(check_get_locale),
+};

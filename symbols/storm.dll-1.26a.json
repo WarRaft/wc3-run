@@ -821,7 +821,7 @@
     {
       "at": "0x1500E090",
       "name": "SCompDecompress",
-      "status": "known",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 552,
       "imported": true
@@ -1212,8 +1212,9 @@
     {
       "at": "0x15015740",
       "name": "SErrSetLogTitleString",
-      "status": "known",
-      "source": "devilution",
+      "about": "(title): SErr's locks made the first time, under the first the title copied to 0x1504c010 (SStrCopy, 0x80). Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 565,
       "imported": true
     },
@@ -1394,7 +1395,7 @@
     {
       "at": "0x15016AE0",
       "name": "SErrCatchUnhandledExceptions",
-      "status": "known",
+      "status": "replaced",
       "source": "lists",
       "ordinal": 567,
       "imported": true
@@ -1576,8 +1577,9 @@
     {
       "at": "0x15017CE0",
       "name": "SFileGetLocale",
-      "status": "known",
-      "source": "devilution",
+      "about": "(): the locale's word (0x1504c414) in AX. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 294,
       "imported": true
     },

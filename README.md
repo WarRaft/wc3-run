@@ -1418,8 +1418,8 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10174 | 9901 | 273 |
-| `open` | 44424 | 43257 | 1167 |
+| `runtime-tree` | 10178 | 9901 | 277 |
+| `open` | 44420 | 43257 | 1163 |
 | all | 72247 | 70490 | 1757 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
@@ -1804,22 +1804,23 @@ others too); `SErrRegisterHandler` (3) and `SCrc32` (3), 2 more (the
 rest blocked by others too); `SCmdGetBool` (3) and `SStrStrI` (2), 3
 more (the rest blocked by others too); `SRgn537f` and `SRgn534` (2
 each), 2 more; `SRegDeleteValue` and `SLogSetDirectory` (2 each), 3
-more; `SFileSetLocale` and `SFileSetBasePath` (2 each), 2 more.
-Storm's that block most now: `SFileOpenArchive` (260, around the
-original), `SErrDisplayError` (6, its dumps), `SFileGetLocale` (2),
-`SErrSetLogTitleString` (2), `SErrCatchUnhandledExceptions` (2),
-`SCompDecompress` (2), `SCompCompress` (2), `SCmdRegisterArgList` (2),
-`SCmdProcessCommandLine` (2), `SStrToUnsigned` (1).
+more; `SFileSetLocale` and `SFileSetBasePath` (2 each), 2 more;
+`SFileGetLocale` and `SErrSetLogTitleString` (2 each), 4 more (the
+rest wait on `SFileOpenArchive` too). Storm's that block most now:
+`SFileOpenArchive` (261, around the original), `SErrDisplayError` (6,
+its dumps), `SCompCompress` (2), `SCmdRegisterArgList` (2),
+`SCmdProcessCommandLine` (2), `SStrToUnsigned` (1), and Shell32's
+folder dialog and ShellExecuteA (1 each).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 87 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 89 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
 `SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`, `SErrUnregisterHandler`, `SCmdGetString`, `SBigMod`, `SRgnCreateRegion`, `SRegLoadData`, `SRegDeleteKey`, `SMemFindNextHeap`, `SMem496`, `SErrRegisterHandler`, `SCrc32`, `SCmdGetBool`, `SStrStrI`, `SRgn537f`, `SRgn534`, `SRegDeleteValue`, `SLogSetDirectory`, `SFileSetLocale`,
-`SFileSetBasePath`,
+`SFileSetBasePath`, `SFileGetLocale`, `SErrSetLogTitleString`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1827,7 +1828,7 @@ twins' groups of 124 functions. Replaced: 87 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 86 self-tests, 2,528,840 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 88 self-tests, 2,532,840 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2295,7 +2296,14 @@ last byte; an empty path empties it with no lock; with its backslash
 and NUL over 0x104 bytes error 0xa1; paths around 0x104, the folder
 made up before: 3000 cases (0x105 allowed, the last NUL not put, every
 path taken as ending in a backslash, an empty one not emptying, error
-0x57: caught); none in the replay.
+0x57: caught); none in the replay. `SFileGetLocale` (#294): the
+locale's word in AX (EAX's high word the caller's); 2000 cases (the
+platform's byte read, the high byte lost: caught); none in the replay.
+`SErrSetLogTitleString` (#565, `game/serr.rs`): SErr's locks made the
+first time, under the first the title copied to 0x1504c010 (0x7f
+characters at most); titles around 0x80 and none (SStrCopy's error
+0x57) over made-up bytes: 2000 cases (0x80 copied, no NUL, none not
+erring, the once-count kept up: caught); 1 call in the replay.
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's

@@ -234,7 +234,7 @@
 6f009190	858	open	-	-	1	2	0	0	1	0	60		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f0094f0	135	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f009580	413	open	-	-	1	14	1	0	2	1	4		replaced	Call_Chain	MSVCR80!atol,indirect,USER32!GetActiveWindow,USER32!GetForegroundWindow				self 1021845,family 33907	
-6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	Storm460,SErrSetLogTitleString,SErrCatchUnhandledExceptions,Storm568				self 1021845,family 33907	
+6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	Storm460,Storm568,SFileOpenArchive,MSVCR80!atol				self 1021845,family 33907	
 6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!Sleep,Storm460				self 1021845,family 33907	
 6f0098f0	29	leaf	0	0	16	0	0	0	2	0	0			FUN_6f0098f0						
 6f009910	8	leaf	0	0	3	0	0	0	1	0	0		replaced	Call_Chain		6f009910x4	REGISTER	mov eax,[ecx*#+#];ret	self 1021845,family 33907	
@@ -42352,7 +42352,7 @@
 6f4c1490	118	open	-	-	3	4	3	0	2	0	0	~FileCache.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT		self 1021845,family 33907	
 6f4c1510	54	open	-	-	2	2	1	0	0	0	0	~FileCache.cpp	replaced	Call_Chain	indirect	6f4c1510x2			self 1021845,family 33907	
 6f4c1550	290	open	-	-	10	8	3	0	5	0	0	FileCache.cpp		File_Load	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-6f4c1680	828	open	-	-	0	14	9	0	9	4	0	FileCache.cpp		FUN_6f4c1680	SCompDecompress,indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
+6f4c1680	828	open	-	-	0	14	9	0	9	4	0	FileCache.cpp		FUN_6f4c1680	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetModuleFileNameA					
 6f4c19c0	7	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain				push ecx;call #;ret	self 1021845,family 33907	
 6f4c19d0	22	runtime-tree	0	0	3	0	1	0	1	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f4c19f0	22	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	SCmdRegisterArgList,SCmdProcessCommandLine				self 1021845,family 33907	
@@ -54952,7 +54952,7 @@
 6f6c42b0	16	open	-	-	2	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!InterlockedCompareExchange	6f6bac90x3		mov eax,[esp+#];push eax;push edx;push ecx;call dword ptr [#];ret #	self 1021845,family 33907	
 6f6c42c0	255	open	-	-	2	0	12	0	0	0	0	W32/OsBattleNet.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!WriteFile				self 1021845,family 33907	
 6f6c43c0	393	open	-	-	1	2	7	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileOpenArchive				self 1021845,family 33907	
-6f6c4550	335	open	-	-	1	2	9	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileOpenArchive,SFileGetLocale				self 1021845,family 33907	
+6f6c4550	335	open	-	-	1	2	9	1	1	0	0	~W32/OsBattleNet.cpp	replaced	Call_Chain	indirect,KERNEL32!DeleteFileA,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,SFileOpenArchive				self 1021845,family 33907	
 6f6c46a0	1122	open	-	-	1	2	21	0	1	0	0	W32/OsBattleNet.cpp	replaced	Call_Chain	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!CreateProcessA,KERNEL32!DeleteFileA,KERNEL32!WriteFile,SFileOpenArchive				self 1021845,family 33907	
 6f6c4b10	113	open	-	-	1	1	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTimeZoneInformation,KERNEL32!GetUserDefaultLangID,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f6c4b90	56	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	KERNEL32!GetSystemTime,KERNEL32!SystemTimeToFileTime,KERNEL32!FileTimeToLocalFileTime				self 1021845,family 33907	
@@ -56007,8 +56007,8 @@
 6f6eb63c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_568	Storm568					
 6f6eb642	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_469						
 6f6eb648	6	open	-	-	0	0	1	0	0	0	0			Ordinal_460	Storm460					
-6f6eb64e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_565	SErrSetLogTitleString					
-6f6eb654	6	open	-	-	0	0	1	0	0	0	0			Ordinal_567	SErrCatchUnhandledExceptions					
+6f6eb64e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_565						
+6f6eb654	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_567						
 6f6eb65a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_585						
 6f6eb660	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_289						
 6f6eb666	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_506						
@@ -56031,7 +56031,7 @@
 6f6eb6d2	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_553						
 6f6eb6d8	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_595						
 6f6eb6de	6	open	-	-	0	0	1	0	0	0	0			Ordinal_551	SCompCompress					
-6f6eb6e4	6	open	-	-	0	0	1	0	0	0	0			Ordinal_552	SCompDecompress					
+6f6eb6e4	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_552						
 6f6eb6ea	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_472						
 6f6eb6f0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_474						
 6f6eb6f6	6	open	-	-	0	0	1	0	0	0	0			Ordinal_479	SCmdProcessCommandLine					
@@ -56053,7 +56053,7 @@
 6f6eb756	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_584						
 6f6eb75c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_471	Storm471					
 6f6eb762	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_251						
-6f6eb768	6	open	-	-	0	0	1	0	0	0	0			Ordinal_294	SFileGetLocale					
+6f6eb768	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_294						
 6f6eb76e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_302	StormGetInstance					
 6f6eb774	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_271						
 6f6eb780	16	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				mov eax,ecx;mov dword ptr [eax],#;mov dword ptr [eax+#],#;ret	self 1021845,family 33907	

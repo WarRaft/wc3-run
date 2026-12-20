@@ -1020,8 +1020,9 @@ about = "(archive, name, priority, flags, HANDLE*): an archive in a file stored 
 at = 0x15017CE0
 ordinal = 294
 name = "SFileGetLocale"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(): the locale's word (0x1504c414) in AX. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15017C00
@@ -2302,8 +2303,9 @@ source = "devilution"
 at = 0x15015740
 ordinal = 565
 name = "SErrSetLogTitleString"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(title): SErr's locks made the first time, under the first the title copied to 0x1504c010 (SStrCopy, 0x80). Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15015530

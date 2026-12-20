@@ -224,7 +224,7 @@ static main() {
   set_name(0x1500db10, "SCompCompress", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500db10, "SComp.cpp. #551 (checked)", 1);
   set_name(0x1500e090, "SCompDecompress", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500e090, "#552 (devilution)", 1);
+  set_func_cmt(0x1500e090, "#552 (devilution) [replaced in wc3-run]", 1);
   set_name(0x1500f680, "SDlgEndDialog", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500f680, "#211 (lists)", 1);
   set_name(0x1500f6c0, "SDlgEndPaint", SN_NOWARN | SN_FORCE);
@@ -334,7 +334,7 @@ static main() {
   set_name(0x15015720, "SErrSetLastError", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015720, "#465 (lists)", 1);
   set_name(0x15015740, "SErrSetLogTitleString", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015740, "#565 (devilution)", 1);
+  set_func_cmt(0x15015740, "(title): SErr's locks made the first time, under the first the title copied to 0x1504c010 (SStrCopy, 0x80). Replaced in wc3-run (game/serr.rs). #565 (checked) [replaced in wc3-run]", 1);
   set_name(0x150157a0, "Storm568", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150157a0, "Sets a word of SErr's (0x1504c00c) under its lock. #568 (devilution)", 1);
   set_name(0x15015800, "SErrSuppressErrors", SN_NOWARN | SN_FORCE);
@@ -368,7 +368,7 @@ static main() {
   set_name(0x15016a00, "SErrCheckDebugSymbolLibrary", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15016a00, "#561 (devilution)", 1);
   set_name(0x15016ae0, "SErrCatchUnhandledExceptions", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15016ae0, "#567 (lists)", 1);
+  set_func_cmt(0x15016ae0, "#567 (lists) [replaced in wc3-run]", 1);
   set_name(0x15016af0, "SErrReportResourceLeak", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15016af0, "#467 (devilution)", 1);
   set_name(0x15016d20, "SEvtPushState", SN_NOWARN | SN_FORCE);
@@ -418,7 +418,7 @@ static main() {
   set_name(0x15017cd0, "SFileSetLocale", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017cd0, "(locale): its low word the locale (0x1504c414; the platform's byte after kept); EAX's low word it. Replaced in wc3-run (game/sfile.rs). #272 (checked) [replaced in wc3-run]", 1);
   set_name(0x15017ce0, "SFileGetLocale", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15017ce0, "#294 (devilution)", 1);
+  set_func_cmt(0x15017ce0, "(): the locale's word (0x1504c414) in AX. Replaced in wc3-run (game/sfile.rs). #294 (checked) [replaced in wc3-run]", 1);
   set_name(0x15017cf0, "SFileSetPlatform", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017cf0, "#278 (devilution)", 1);
   set_name(0x15017d00, "SFileUnloadFile", SN_NOWARN | SN_FORCE);
