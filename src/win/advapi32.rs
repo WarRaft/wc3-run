@@ -104,7 +104,11 @@ fn open(c: &Call, parent: u32, sub: u32, out: u32, create: bool) -> u64 {
     let path = if sub.is_empty() { p } else { format!("{p}\\{}", sub.trim_matches('\\')) };
     let mut keys = keys();
     let keys = keys.get_or_insert_default();
-    if !keys.contains_key(&path) {
+    // A root, or a key with keys under it (Windows keeps every key on the
+    // way; ours only those with values set or made): there.
+    let under = format!("{path}\\");
+    let there = keys.contains_key(&path) || !path.contains('\\') || keys.keys().any(|k| k.starts_with(&under));
+    if !there {
         if !create {
             log::debug!("RegOpenKey({path}): none");
             return 2;
@@ -152,6 +156,56 @@ pub fn values_under(path: &str) -> Vec<(String, String, u32, Vec<u8>)> {
 pub fn remove_key(path: &str) {
     let under = format!("{path}\\");
     keys().get_or_insert_default().retain(|k, _| k != path && !k.starts_with(&under));
+}
+
+/// Whether a key is there (`path` lowercase; it, or one under it): a
+/// self-test's.
+pub fn has_key(path: &str) -> bool {
+    let under = format!("{path}\\");
+    keys().as_ref().is_some_and(|k| k.keys().any(|k| k == path || k.starts_with(&under)))
+}
+
+/// RegDeleteKeyA as Windows answers (checked on the VM): the subkey's
+/// parts (empty ones, as a doubled or last backslash, dropped; a leading
+/// backslash ERROR_BAD_PATHNAME), none (the key itself) or one with keys
+/// under it ERROR_ACCESS_DENIED, one not there ERROR_FILE_NOT_FOUND; else
+/// it and its values gone.
+fn delete_key(parent: u32, sub: u32) -> u64 {
+    let Some(p) = path_of(parent) else { return 6 };
+    let mut keys = keys();
+    let keys = keys.get_or_insert_default();
+    let (r, path) = delete_in(keys, &p, &cstr(sub));
+    if r == 0 && (path == GAME_KEY || path.starts_with(&format!("{GAME_KEY}\\"))) {
+        keep(keys);
+    }
+    r as u64
+}
+
+/// RegDeleteKeyA's answer on the keys, and the path it took.
+fn delete_in(keys: &mut HashMap<String, Values>, p: &str, sub: &str) -> (u32, String) {
+    let sub = sub.to_ascii_lowercase();
+    if sub.starts_with('\\') {
+        return (161, String::new());
+    }
+    let parts: Vec<&str> = sub.split('\\').filter(|s| !s.is_empty()).collect();
+    if parts.is_empty() {
+        return (5, String::new());
+    }
+    let path = format!("{p}\\{}", parts.join("\\"));
+    let under = format!("{path}\\");
+    if keys.keys().any(|k| k.starts_with(&under)) {
+        return (5, path);
+    }
+    if keys.remove(&path).is_none() {
+        return (2, path);
+    }
+    // Its parent stays (ours kept only through the keys under it).
+    if let Some((parent, _)) = path.rsplit_once('\\')
+        && parent.contains('\\')
+    {
+        keys.entry(parent.to_string()).or_default();
+    }
+    (0, path)
 }
 
 pub fn get(name: &str) -> Imp {
@@ -210,6 +264,7 @@ pub fn get(name: &str) -> Imp {
         }),
         "RegFlushKey" => stdcall(1, |c| if path_of(c.arg(0)).is_some() { 0 } else { 6 }),
         "RegDeleteValueA" => stdcall(2, |_| 0),
+        "RegDeleteKeyA" => stdcall(2, |c| delete_key(c.arg(0), c.arg(1))),
         "AllocateAndInitializeSid" => stdcall(11, |c| {
             unsafe { mem::write_u32(c.arg(10), heap::alloc(16)) };
             1
@@ -227,6 +282,28 @@ pub fn get(name: &str) -> Imp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// RegDeleteKeyA's answers as Windows gave them on the VM (HKCU opened
+    /// with no subkey, KEY_READ).
+    #[test]
+    fn delete_key_as_windows() {
+        let mut k: HashMap<String, Values> = HashMap::new();
+        for p in ["a\\b", "c", "d", "e"] {
+            k.entry(format!("hkcu\\software\\wc3t\\{p}")).or_default();
+        }
+        k.get_mut("hkcu\\software\\wc3t\\e").unwrap().insert("v".into(), (4, vec![1, 0, 0, 0]));
+        let mut del = |s: &str| delete_in(&mut k, "hkcu", s).0;
+        assert_eq!(del("Software\\wc3t\\none"), 2);
+        assert_eq!(del("Software\\wc3t\\a"), 5);
+        assert_eq!(del("Software\\wc3t\\c"), 0);
+        assert_eq!(del("SOFTWARE\\WC3T\\A\\B"), 0);
+        assert_eq!(del("Software\\wc3t\\e"), 0);
+        assert_eq!(del("Software\\wc3t\\d\\"), 0);
+        assert_eq!(del("Software\\\\wc3t\\\\a"), 0);
+        assert_eq!(del("\\Software\\wc3t\\a"), 161);
+        assert_eq!(del(""), 5);
+        assert_eq!(del("Software\\wc3t-none\\x"), 2);
+    }
 
     #[test]
     fn the_game_key_kept_and_read_back() {

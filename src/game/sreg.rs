@@ -1,6 +1,7 @@
 //! Storm's SReg.cpp in Rust: SRegLoadValue (#423), a number from the
-//! registry, SRegLoadString (#422), a string, and SRegSaveString
-//! (#425).
+//! registry, SRegLoadString (#422), a string, SRegLoadData (#421), bytes,
+//! SRegSaveString (#425), SRegSaveData (#424), SRegSaveValue (#426) and
+//! SRegDeleteKey (#584).
 //!
 //! Storm's keys are under `Software\Blizzard Entertainment\` (or with
 //! flag 2 `Software\Battle.net\`; flag 0x10: the key as it is), looked
@@ -60,20 +61,27 @@ fn path(key: &[u8], flags: u32) -> Vec<u8> {
     p
 }
 
-/// A value read as Storm reads it (0x1502f690): its type 4 and size 0
+/// A value read as Storm reads it (0x1502f690): its size 0 and type 4
 /// first; HKCU's key, then HKLM's (0x1502f360),
 /// each opened, the size `cap`, the value queried, closed; neither: the
 /// last error the system's. Its type and size in `at`'s words (+0 type,
 /// +4 size, +8 the key's handle, +0xC the path), the value in `data`.
 fn load(cpu: &mut dyn Cpu, key: &[u8], name: u32, flags: u32, at: u32, data: u32, cap: u32) -> bool {
-    let (kind, size, handle, path_at) = (at, at + 4, at + 8, at + 0xC);
+    load_to(cpu, key, name, flags, at, at + 4, at + 8, data, cap)
+}
+
+/// `load` with the type and size where they're wanted (`scratch`: the
+/// key's handle, the path after it).
+#[allow(clippy::too_many_arguments)]
+fn load_to(cpu: &mut dyn Cpu, key: &[u8], name: u32, flags: u32, kind: u32, size: u32, scratch: u32, data: u32, cap: u32) -> bool {
+    let (handle, path_at) = (scratch, scratch + 4);
     let p = path(key, flags);
     unsafe {
         mem::write(path_at, &p);
         mem::write(path_at + p.len() as u32, &[0]);
     }
-    wr(kind, 4);
     wr(size, 0);
+    wr(kind, 4);
     let mut err = 0x3F3;
     let query = |cpu: &mut dyn Cpu, root: u32| -> u32 {
         let e = import(cpu, REG_OPEN, &[root, path_at, 0, READ, handle]);
@@ -175,6 +183,208 @@ fn load_string(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, buffer: u32, 
     Some(ok as u32)
 }
 
+/// `SRegLoadData(key, name, flags, buffer, size, bytes*)` (#421,
+/// 0x1502f970): no key or name (empty ones), error 0x57 and 0; else read
+/// into the buffer (`size` bytes at most), its size in bytes* (none: a
+/// word of Storm's own), its type in `kind` (Storm's: the name's place
+/// on the stack). A null key or name (Storm reads it): None.
+#[allow(clippy::too_many_arguments)]
+fn load_data(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, buffer: u32, size: u32, bytes: u32, kind: u32) -> Option<u32> {
+    let Ok(key) = named(cpu, key, name)? else { return Some(0) };
+    let at = crate::win::heap::alloc(0x120);
+    let bytes = if bytes == 0 { at + 0x110 } else { bytes };
+    let ok = load_to(cpu, &key, name, flags, kind, bytes, at, buffer, size);
+    crate::win::heap::free(at);
+    Some(ok as u32)
+}
+
+fn load_data_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5)];
+    let kind = c.esp + 8;
+    match load_data(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], kind) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(LOAD_DATA.name).expect("the original's way");
+            c.cpu.call(original, &a) as u64
+        }
+    }
+}
+
+pub const LOAD_DATA: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRegLoadData",
+    at: 0x1502_F970,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x8A, 0x08, 0xF6, 0xD9, 0x55],
+    pop: 24,
+    handler: load_data_r,
+    check: Some(check_load_data),
+};
+
+/// RegDeleteKeyA.
+const REG_DELETE_KEY: u32 = 0x1504_1018;
+
+/// `SRegDeleteKey(key, flags)` (#584, 0x1502f940): no key (an empty
+/// one), error 0x57 and 0; else its path (as for reading) deleted
+/// (0x1502f560) under HKCU (unless flag 4) and HKLM (unless flag 1), each
+/// root opened (KEY_READ, no subkey), RegDeleteKeyA, closed: 1 when
+/// either is deleted; else the system's last error HKCU's failure (when
+/// it failed), else HKLM's, and 0. A null key (Storm reads it): None.
+fn delete_key(cpu: &mut dyn Cpu, key: u32, flags: u32) -> Option<u32> {
+    if key == 0 {
+        return None;
+    }
+    let key = crate::win::msvcr80::bytes(key).to_vec();
+    if key.is_empty() {
+        set_error(cpu, 0x57);
+        return Some(0);
+    }
+    let at = crate::win::heap::alloc(0x110);
+    let (handle, path_at) = (at, at + 4);
+    let p = path(&key, flags);
+    unsafe {
+        mem::write(path_at, &p);
+        mem::write(path_at + p.len() as u32, &[0]);
+    }
+    let delete = |cpu: &mut dyn Cpu, root: u32| -> u32 {
+        let e = import(cpu, REG_OPEN, &[root, 0, 0, READ, handle]);
+        if e != 0 {
+            return e;
+        }
+        let e = import(cpu, REG_DELETE_KEY, &[rd(handle), path_at]);
+        import(cpu, REG_CLOSE, &[rd(handle)]);
+        e
+    };
+    let (mut cu, mut lm) = (0, 0);
+    let mut done = false;
+    if flags & 4 == 0 {
+        cu = delete(cpu, HKCU);
+        done = cu == 0;
+    }
+    if flags & 1 == 0 {
+        lm = delete(cpu, HKLM);
+        if lm == 0 {
+            crate::win::heap::free(at);
+            return Some(1);
+        }
+    }
+    crate::win::heap::free(at);
+    if done {
+        return Some(1);
+    }
+    import(cpu, SET_LAST_ERROR, &[if cu != 0 { cu } else { lm }]);
+    Some(0)
+}
+
+fn delete_key_r(c: &mut Call) -> u64 {
+    let (key, flags) = (c.arg(0), c.arg(1));
+    match delete_key(c.cpu, key, flags) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(DELETE_KEY.name).expect("the original's way");
+            c.cpu.call(original, &[key, flags]) as u64
+        }
+    }
+}
+
+/// SRegDeleteKey's: before each case keys made in HKCU and HKLM under both
+/// prefixes (one with a key under it, one with values, some in one root
+/// only); keys (missing, empty, cased otherwise, with backslashes doubled,
+/// last, first, a full path, too long, the parent of one); flags (each,
+/// together, unused): what's returned, Storm's error and the system's,
+/// which of the keys are still there; Storm's must delete some.
+fn check_delete_key(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use crate::win::advapi32::{has_key, set_value};
+    let original = super::original_of(DELETE_KEY.name).ok_or("no original")?;
+    let [cu, lm, bcu, blm] = TEST_KEYS;
+    let made: Vec<String> = vec![
+        format!("{cu}\\a"),
+        format!("{cu}\\a\\b"),
+        format!("{cu}\\c"),
+        format!("{lm}\\c"),
+        format!("{lm}\\d"),
+        format!("{cu}\\e"),
+        format!("{bcu}\\a"),
+        format!("{blm}\\f"),
+        format!("{cu}\\{}", "k".repeat(200)),
+    ];
+    let keys: Vec<String> = vec![
+        "wc3run-selftest\\a".into(),
+        "wc3run-selftest\\a\\b".into(),
+        "WC3RUN-SelfTest\\A\\B".into(),
+        "wc3run-selftest\\c".into(),
+        "wc3run-selftest\\d".into(),
+        "wc3run-selftest\\e".into(),
+        "wc3run-selftest\\f".into(),
+        "wc3run-selftest\\\\c".into(),
+        "wc3run-selftest\\c\\".into(),
+        "\\wc3run-selftest\\c".into(),
+        "wc3run-selftest".into(),
+        "wc3run-none".into(),
+        "wc3run-none\\x".into(),
+        "".into(),
+        "Software\\Blizzard Entertainment\\wc3run-selftest\\c".into(),
+        "Software\\Battle.net\\wc3run-selftest\\a".into(),
+        format!("wc3run-selftest\\{}", "k".repeat(200)),
+        format!("wc3run-selftest\\{}", "k".repeat(300)),
+    ];
+    let scratch = crate::win::heap::alloc(0x200);
+    let mut fl = super::softfloat::Floats(0x5EED_0584_0000_0001);
+    let n = 3000;
+    let mut r = Ok(n);
+    let mut deleted = 0;
+    for t in 0..n {
+        let key = &keys[fl.bits() as usize % keys.len()];
+        let flags = match fl.bits() % 4 {
+            0 => fl.bits() % 0x40,
+            1 => [0x10, 0x12, 0x11, 0x14][fl.bits() as usize % 4],
+            _ => fl.bits() % 8,
+        };
+        let full = fl.bits() % 2 == 0;
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<Vec<u32>> {
+            clear_test_keys();
+            for (i, m) in made.iter().enumerate() {
+                if full || i % 2 == 0 {
+                    set_value(m, "v", 4, &[i as u8, 0, 0, 0]);
+                }
+            }
+            unsafe {
+                mem::write(scratch, key.as_bytes());
+                mem::write(scratch + key.len() as u32, &[0]);
+            }
+            wr(ERROR, 0xDEAD);
+            import(cpu, SET_LAST_ERROR, &[0xBEEF]);
+            let r = if ours { delete_key(cpu, scratch, flags)? } else { cpu.call(original, &[scratch, flags]) };
+            let last = import(cpu, GET_LAST_ERROR, &[]);
+            let mut v = vec![r, rd(ERROR), last];
+            v.extend(made.iter().map(|m| has_key(m) as u32));
+            Some(v)
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        deleted += theirs.as_ref().is_some_and(|v| v[0] == 1) as u32;
+        if theirs != ours {
+            r = Err(format!("SRegDeleteKey case {t} ({key:?}, {flags:#x}, all made {full}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    crate::win::heap::free(scratch);
+    clear_test_keys();
+    if r.is_ok() && deleted == 0 {
+        return Err("SRegDeleteKey: Storm's deleted no key".to_string());
+    }
+    r
+}
+
+pub const DELETE_KEY: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SRegDeleteKey",
+    at: 0x1502_F940,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x80, 0x39, 0x00, 0x75, 0x0C],
+    pop: 8,
+    handler: delete_key_r,
+    check: Some(check_delete_key),
+};
+
 /// SStrPrintf (ours) and "%u".
 const STR_PRINTF: u32 = 0x1503_4150;
 const DECIMAL: u32 = 0x1504_3E34;
@@ -198,6 +408,13 @@ const TEST_KEYS: [&str; 4] = [
     "hklm\\software\\battle.net\\wc3run-selftest",
 ];
 
+/// The tests' keys taken away, and those flag 0x10 makes (no prefix).
+fn clear_test_keys() {
+    for k in TEST_KEYS.iter().chain(&["hkcu\\wc3run-selftest", "hklm\\wc3run-selftest"]) {
+        crate::win::advapi32::remove_key(k);
+    }
+}
+
 /// SRegLoadValue's: values put in HKCU and HKLM under both prefixes
 /// (DWORDs, strings strtoul reads or not, binary, one too long for the
 /// buffer, in one root or both), keys (missing, empty, cased otherwise,
@@ -205,19 +422,39 @@ const TEST_KEYS: [&str; 4] = [
 /// (each, together, unused), value* given or not: what's returned,
 /// value*, Storm's error and the system's.
 fn check_load_value(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_load(cpu, false)
+    check_load(cpu, Loading::Value)
 }
 
 /// SRegLoadString's: the same values, keys, names and flags, the buffer
 /// given or not, sizes from 0 to past the values: what's returned, the
 /// buffer's bytes (and past them), the errors.
 fn check_load_string(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_load(cpu, true)
+    check_load(cpu, Loading::String)
 }
 
-fn check_load(cpu: &mut dyn Cpu, string: bool) -> Result<usize, String> {
-    use crate::win::advapi32::{remove_key, set_value};
-    let original = super::original_of(if string { LOAD_STRING.name } else { LOAD_VALUE.name }).ok_or("no original")?;
+/// SRegLoadData's: the same values, keys, names and flags, the buffer and
+/// the bytes' place each given or not, sizes from 0 to past the values:
+/// what's returned, the buffer's bytes, the bytes' word, the errors.
+fn check_load_data(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_load(cpu, Loading::Data)
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Loading {
+    Value,
+    String,
+    Data,
+}
+
+fn check_load(cpu: &mut dyn Cpu, loading: Loading) -> Result<usize, String> {
+    use crate::win::advapi32::set_value;
+    let which = match loading {
+        Loading::Value => LOAD_VALUE.name,
+        Loading::String => LOAD_STRING.name,
+        Loading::Data => LOAD_DATA.name,
+    };
+    let string = loading == Loading::String;
+    let original = super::original_of(which).ok_or("no original")?;
     let long = vec![b'7'; 300];
     let [cu, lm, bcu, blm] = TEST_KEYS;
     let sub = format!("{cu}\\sub");
@@ -261,7 +498,11 @@ fn check_load(cpu: &mut dyn Cpu, string: bool) -> Result<usize, String> {
     let names = ["d", "D", "zero", "max", "open", "s1", "s2", "s3", "s4", "s5", "s6", "s7", "x", "bin", "long", "both", "lm", "missing", ""];
     let scratch = crate::win::heap::alloc(0x400);
     let buf = crate::win::heap::alloc(0x200);
-    let mut fl = super::softfloat::Floats(0x5EED_0423_0000_0001 ^ string as u64);
+    let mut fl = super::softfloat::Floats(match loading {
+        Loading::Value => 0x5EED_0423_0000_0001,
+        Loading::String => 0x5EED_0423_0000_0000,
+        Loading::Data => 0x5EED_0421_0000_0001,
+    });
     let n = 4000;
     let mut r = Ok(n);
     for t in 0..n {
@@ -274,6 +515,7 @@ fn check_load(cpu: &mut dyn Cpu, string: bool) -> Result<usize, String> {
         };
         let given = fl.bits() % 20 != 0;
         let size = [0, 1, 2, 3, 4, 5, 8, 11, 0x100, 0x140][fl.bits() as usize % 10];
+        let counted = fl.bits() % 5 != 0;
         let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<([u32; 4], Vec<u8>)> {
             let (k, nm, v) = (scratch, scratch + 0x200, scratch + 0x3F0);
             unsafe {
@@ -287,7 +529,11 @@ fn check_load(cpu: &mut dyn Cpu, string: bool) -> Result<usize, String> {
             import(cpu, SET_LAST_ERROR, &[0xBEEF]);
             let value = if given { v } else { 0 };
             unsafe { mem::write(buf, &[0xAA; 0x200]) };
-            let r = if string {
+            let r = if loading == Loading::Data {
+                let b = if given { buf } else { 0 };
+                let bytes = if counted { v } else { 0 };
+                if ours { load_data(cpu, k, nm, flags, b, size, bytes, scratch + 0x3F8)? } else { cpu.call(original, &[k, nm, flags, b, size, bytes]) }
+            } else if string {
                 let b = if given { buf } else { 0 };
                 if ours { load_string(cpu, k, nm, flags, b, size)? } else { cpu.call(original, &[k, nm, flags, b, size]) }
             } else if ours {
@@ -303,15 +549,13 @@ fn check_load(cpu: &mut dyn Cpu, string: bool) -> Result<usize, String> {
         if theirs != ours {
             let (th, ou) = (theirs.as_ref().map(|t| t.0), ours.as_ref().map(|o| o.0));
             let at = theirs.as_ref().zip(ours.as_ref()).and_then(|(a, b)| a.1.iter().zip(&b.1).position(|(x, y)| x != y));
-            r = Err(format!("{} case {t} ({key:?}, {name:?}, {flags:#x}, given {given}, size {size}): Storm's {th:x?}, ours {ou:x?}, bytes from {at:?}", if string { "SRegLoadString" } else { "SRegLoadValue" }));
+            r = Err(format!("{which} case {t} ({key:?}, {name:?}, {flags:#x}, given {given}, counted {counted}, size {size}): Storm's {th:x?}, ours {ou:x?}, bytes from {at:?}"));
             break;
         }
     }
     crate::win::heap::free(scratch);
     crate::win::heap::free(buf);
-    for k in TEST_KEYS {
-        remove_key(k);
-    }
+    clear_test_keys();
     r
 }
 
@@ -482,7 +726,7 @@ enum Saving {
 }
 
 fn check_saves(cpu: &mut dyn Cpu, saving: Saving) -> Result<usize, String> {
-    use crate::win::advapi32::{remove_key, values_under};
+    use crate::win::advapi32::values_under;
     let which = match saving {
         Saving::String => SAVE_STRING.name,
         Saving::Data => SAVE_DATA.name,
@@ -534,9 +778,7 @@ fn check_saves(cpu: &mut dyn Cpu, saving: Saving) -> Result<usize, String> {
         };
         let flags = if saving == Saving::Data && fl.bits() % 3 == 0 { flags | 0x80 } else { flags };
         let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<([u32; 3], Vec<(String, String, u32, Vec<u8>)>)> {
-            for k in TEST_KEYS {
-                remove_key(k);
-            }
+            clear_test_keys();
             let (k, nm, s) = (scratch, scratch + 0x180, scratch + 0x1A0);
             unsafe {
                 mem::write(k, key.as_bytes());
@@ -570,9 +812,7 @@ fn check_saves(cpu: &mut dyn Cpu, saving: Saving) -> Result<usize, String> {
         }
     }
     crate::win::heap::free(scratch);
-    for k in TEST_KEYS {
-        remove_key(k);
-    }
+    clear_test_keys();
     r
 }
 

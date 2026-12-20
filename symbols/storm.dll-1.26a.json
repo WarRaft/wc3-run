@@ -3156,6 +3156,13 @@
       "ordinal": 427
     },
     {
+      "at": "0x1502F560",
+      "name": "SReg_DeleteKey",
+      "about": "(ecx key; flags): the path as SReg_Load makes it; HKCU (unless flag 4), HKLM (unless flag 1) each opened with no subkey (KEY_READ), RegDeleteKeyA, closed: 1 when either; else SetLastError (HKCU's failure first), 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1502F690",
       "name": "SReg_Load",
       "about": "(stdcall key, flags, size; esi size*, edi type*, ecx data, ebx name): type 4, size 0, the path (Software\\Blizzard Entertainment\\ or flag 2 Software\\Battle.net\\, flag 0x10 none, then the key: 0x104), HKCU's (unless flag 4) then HKLM's (unless flag 1) value; neither: SetLastError, 0.",
@@ -3180,17 +3187,18 @@
     {
       "at": "0x1502F940",
       "name": "SRegDeleteKey",
-      "about": "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1). devilution: SStrStrI, wrong.",
-      "status": "known",
-      "source": "ours",
+      "about": "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1): 1 when either; else HKCU's error first. devilution: SStrStrI, wrong. Replaced in wc3-run (game/sreg.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 584,
       "imported": true
     },
     {
       "at": "0x1502F970",
       "name": "SRegLoadData",
-      "status": "known",
-      "source": "lists",
+      "about": "(key, name, flags, buffer, size, bytes*): read as SRegLoadValue reads (HKCU, then HKLM), the size in bytes*; empty key or name error 0x57. Replaced in wc3-run (game/sreg.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 421,
       "imported": true
     },

@@ -1494,8 +1494,9 @@ source = "devilution"
 at = 0x1502F970
 ordinal = 421
 name = "SRegLoadData"
-source = "lists"
+source = "checked"
 imported = true
+about = "(key, name, flags, buffer, size, bytes*): read as SRegLoadValue reads (HKCU, then HKLM), the size in bytes*; empty key or name error 0x57. Replaced in wc3-run (game/sreg.rs)."
 
 [[function]]
 at = 0x1502F9D0
@@ -2434,9 +2435,9 @@ source = "devilution"
 at = 0x1502F940
 ordinal = 584
 name = "SRegDeleteKey"
-source = "ours"
+source = "checked"
 imported = true
-about = "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1). devilution: SStrStrI, wrong."
+about = "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1): 1 when either; else HKCU's error first. devilution: SStrStrI, wrong. Replaced in wc3-run (game/sreg.rs)."
 
 [[function]]
 at = 0x15023980
@@ -3153,6 +3154,12 @@ at = 0x15003640
 name = "SBig_ConstructBuffer"
 source = "ours"
 about = "(ecx buffer): its 5 words 0."
+
+[[function]]
+at = 0x1502F560
+name = "SReg_DeleteKey"
+source = "ours"
+about = "(ecx key; flags): the path as SReg_Load makes it; HKCU (unless flag 4), HKLM (unless flag 1) each opened with no subkey (KEY_READ), RegDeleteKeyA, closed: 1 when either; else SetLastError (HKCU's failure first), 0."
 
 [[function]]
 at = 0x1502F690

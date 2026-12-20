@@ -847,6 +847,8 @@ static main() {
   set_func_cmt(0x1502f360, "(eax size*, edx root, ecx path; name, type*, data, size): the key opened (KEY_READ), *size = size, RegQueryValueExA, closed; the system's error.", 1);
   set_name(0x1502f3c0, "SRegGetBaseKey", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f3c0, "#427 (devilution)", 1);
+  set_name(0x1502f560, "SReg_DeleteKey", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1502f560, "(ecx key; flags): the path as SReg_Load makes it; HKCU (unless flag 4), HKLM (unless flag 1) each opened with no subkey (KEY_READ), RegDeleteKeyA, closed: 1 when either; else SetLastError (HKCU's failure first), 0.", 1);
   set_name(0x1502f690, "SReg_Load", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f690, "(stdcall key, flags, size; esi size*, edi type*, ecx data, ebx name): type 4, size 0, the path (Software\\Blizzard Entertainment\\ or flag 2 Software\\Battle.net\\, flag 0x10 none, then the key: 0x104), HKCU's (unless flag 4) then HKLM's (unless flag 1) value; neither: SetLastError, 0.", 1);
   set_name(0x1502f7e0, "SReg_Save", SN_NOWARN | SN_FORCE);
@@ -854,9 +856,9 @@ static main() {
   set_name(0x1502f900, "SRegDeleteValue", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f900, "#428 (lists)", 1);
   set_name(0x1502f940, "SRegDeleteKey", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502f940, "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1). devilution: SStrStrI, wrong. #584 (ours)", 1);
+  set_func_cmt(0x1502f940, "(key, flags): Software\\Blizzard Entertainment\\<key> (flag 2: Battle.net's) deleted in HKCU (unless flag 4) and HKLM (unless flag 1): 1 when either; else HKCU's error first. devilution: SStrStrI, wrong. Replaced in wc3-run (game/sreg.rs). #584 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502f970, "SRegLoadData", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1502f970, "#421 (lists)", 1);
+  set_func_cmt(0x1502f970, "(key, name, flags, buffer, size, bytes*): read as SRegLoadValue reads (HKCU, then HKLM), the size in bytes*; empty key or name error 0x57. Replaced in wc3-run (game/sreg.rs). #421 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502f9d0, "SRegLoadString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1502f9d0, "Replaced in wc3-run: (key, name, flags, buffer, size) by SReg_Load into the buffer: a string ended at min(size - 1, its size), a DWORD by SStrPrintf's %u; no key, name, buffer or size error 0x57; SReg.cpp. #422 (checked) [replaced in wc3-run]", 1);
   set_name(0x1502fa80, "SRegLoadValue", SN_NOWARN | SN_FORCE);

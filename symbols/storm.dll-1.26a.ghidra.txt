@@ -421,6 +421,7 @@ StormGetOption 0x1502f030 f
 StormSetOption 0x1502f1b0 f
 SReg_QueryKey 0x1502f360 f
 SRegGetBaseKey 0x1502f3c0 f
+SReg_DeleteKey 0x1502f560 f
 SReg_Load 0x1502f690 f
 SReg_Save 0x1502f7e0 f
 SRegDeleteValue 0x1502f900 f

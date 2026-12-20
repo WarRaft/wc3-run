@@ -768,12 +768,12 @@
 1502f360	83	open	-	-	1	0	3	0	0	0	0			SReg_QueryKey	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
 1502f3c0	84	open	-	-	0	2	0	0	0	0	0			SRegGetBaseKey	KERNEL32!SetLastError					
 1502f420	308	open	-	-	1	3	4	0	1	0	0			FUN_1502f420	ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
-1502f560	304	open	-	-	1	3	4	0	1	0	0			FUN_1502f560	ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
+1502f560	304	open	-	-	1	3	4	0	1	0	0			SReg_DeleteKey	ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
 1502f690	323	open	-	-	3	4	4	0	1	0	0			SReg_Load	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA,KERNEL32!SetLastError					
 1502f7e0	277	open	-	-	3	3	5	0	1	0	0			SReg_Save	ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey,ADVAPI32!RegSetValueExA,KERNEL32!SetLastError					
 1502f900	54	open	-	-	0	2	0	0	0	0	0			SRegDeleteValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA					
-1502f940	34	open	-	-	0	2	0	0	0	0	0			SRegDeleteKey	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA					
-1502f970	87	open	-	-	1	2	0	0	0	0	0			SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA					
+1502f940	34	open	-	-	0	2	0	0	0	0	0		replaced	SRegDeleteKey	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA				self 3000,loading	
+1502f970	87	open	-	-	1	2	0	0	0	0	0		replaced	SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self 4000,loading	
 1502f9d0	173	open	-	-	0	3	0	0	0	0	0		replaced	SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self 4000,shadow,loading	
 1502fa80	207	open	-	-	4	3	1	0	1	0	0		replaced	SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA				self 4000,shadow,loading	
 1502fb50	88	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
