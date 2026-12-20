@@ -191,7 +191,12 @@ pub fn get(name: &str) -> Imp {
             0
         }),
         "SetErrorMode" => stdcall(1, |_| 0),
-        "SetUnhandledExceptionFilter" => stdcall(1, |_| 0),
+        // The filter kept, the one before given back (as Windows); not
+        // called (exceptions are the emulator's).
+        "SetUnhandledExceptionFilter" => stdcall(1, |c| {
+            static FILTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            FILTER.swap(c.arg(0), std::sync::atomic::Ordering::Relaxed) as u64
+        }),
         "UnhandledExceptionFilter" => stdcall(1, |_| 0),
         "IsDebuggerPresent" => stdcall(0, |_| 0),
         "OutputDebugStringA" => stdcall(1, |c| {

@@ -2220,8 +2220,9 @@ about = "SComp.cpp."
 at = 0x1500E090
 ordinal = 552
 name = "SCompDecompress"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(out, size*, in, in size): SComp_Decompress with 0. Replaced in wc3-run (game/scomp.rs; the methods still Storm's)."
 
 [[function]]
 at = 0x15023A60
@@ -2317,8 +2318,9 @@ source = "devilution"
 at = 0x15016AE0
 ordinal = 567
 name = "SErrCatchUnhandledExceptions"
-source = "lists"
+source = "checked"
 imported = true
+about = "(): SetUnhandledExceptionFilter(SErr_UnhandledFilter); the one before returned. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x150157A0
@@ -3170,6 +3172,54 @@ at = 0x15001000
 name = "SCrc32_Update"
 source = "ours"
 about = "(ecx data, edx size; crc*, flags): SCrc32's work: from *crc (none 0), flag 1 0xffffffff, flag 2 the bytes by the table at 0x15049000, flag 4 inverted; into *crc."
+
+[[function]]
+at = 0x1500DD30
+name = "SComp_Decompress"
+source = "ours"
+about = "(out, size*, in, in size, last): the first byte's methods undone in turn (PKWARE 8, zlib 2, Huffman 1, ADPCM 0x80, 0x40), the work buffer and the output by turns; 0x34 refused."
+
+[[function]]
+at = 0x1500DA40
+name = "SComp_WorkBuffer"
+source = "ours"
+about = "(eax size, ebx kept*): the kept work buffer (made bigger) when free, else a new one."
+
+[[function]]
+at = 0x1500D590
+name = "SComp_Explode"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, last): PKWARE DCL (flag 8)."
+
+[[function]]
+at = 0x1500D8D0
+name = "SComp_Inflate"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, last): zlib (flag 2)."
+
+[[function]]
+at = 0x1500EB80
+name = "SComp_HuffmanDecode"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, last): Huffman (flag 1)."
+
+[[function]]
+at = 0x1500D9F0
+name = "SComp_AdpcmStereoDecode"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, last): IMA ADPCM stereo (flag 0x80)."
+
+[[function]]
+at = 0x1500D960
+name = "SComp_AdpcmMonoDecode"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, last): IMA ADPCM mono (flag 0x40)."
+
+[[function]]
+at = 0x15016880
+name = "SErr_UnhandledFilter"
+source = "ours"
+about = "Storm's unhandled exception filter (its dumps and box)."
 
 [[function]]
 at = 0x1502F420

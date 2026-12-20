@@ -1256,3 +1256,53 @@ pub const SET_LOG_TITLE: super::Replacement = super::Replacement {
     check: Some(check_set_log_title),
 };
 
+/// SetUnhandledExceptionFilter, and Storm's filter (its dumps and box).
+const SET_FILTER: u32 = 0x1504_11BC;
+const FILTER: u32 = 0x1501_6880;
+
+/// `SErrCatchUnhandledExceptions()` (#567, 0x15016ae0): Storm's filter
+/// set for exceptions nothing handles; the one before returned.
+fn catch_unhandled(c: &mut Call) -> u64 {
+    import(c.cpu, SET_FILTER, &[FILTER]) as u64
+}
+
+/// SErrCatchUnhandledExceptions's: filters set before (none, Storm's,
+/// made up): what's returned and the filter after (set again to read it;
+/// the one before the check put back).
+fn check_catch_unhandled(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(CATCH_UNHANDLED.name).ok_or("no original")?;
+    let ours_at = cpu.thunk(0, Arc::new(catch_unhandled)).map_err(|e| e.to_string())?;
+    let kept = import(cpu, SET_FILTER, &[0]);
+    let mut fl = super::softfloat::Floats(0x5EED_0567_0000_0001);
+    let n = 200;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let before = match fl.bits() % 3 {
+            0 => 0,
+            1 => FILTER,
+            _ => fl.bits(),
+        };
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            import(cpu, SET_FILTER, &[before]);
+            let ret = cpu.call(f, &[]);
+            (ret, import(cpu, SET_FILTER, &[0]))
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            r = Err(format!("SErrCatchUnhandledExceptions case {t} (before {before:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    import(cpu, SET_FILTER, &[kept]);
+    r
+}
+
+pub const CATCH_UNHANDLED: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrCatchUnhandledExceptions",
+    at: 0x1501_6AE0,
+    starts: &[0x68, 0x80, 0x68, 0x01, 0x15, 0xFF, 0x15, 0xBC, 0x11, 0x04, 0x15, 0xC3],
+    pop: 0,
+    handler: catch_unhandled,
+    check: Some(check_catch_unhandled),
+};

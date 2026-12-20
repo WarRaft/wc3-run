@@ -810,6 +810,41 @@
       "ordinal": 335
     },
     {
+      "at": "0x1500D590",
+      "name": "SComp_Explode",
+      "about": "(ecx out, edx size*; in, in size, last): PKWARE DCL (flag 8).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D8D0",
+      "name": "SComp_Inflate",
+      "about": "(ecx out, edx size*; in, in size, last): zlib (flag 2).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D960",
+      "name": "SComp_AdpcmMonoDecode",
+      "about": "(ecx out, edx size*; in, in size, last): IMA ADPCM mono (flag 0x40).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D9F0",
+      "name": "SComp_AdpcmStereoDecode",
+      "about": "(ecx out, edx size*; in, in size, last): IMA ADPCM stereo (flag 0x80).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500DA40",
+      "name": "SComp_WorkBuffer",
+      "about": "(eax size, ebx kept*): the kept work buffer (made bigger) when free, else a new one.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500DB10",
       "name": "SCompCompress",
       "about": "SComp.cpp.",
@@ -819,12 +854,27 @@
       "imported": true
     },
     {
+      "at": "0x1500DD30",
+      "name": "SComp_Decompress",
+      "about": "(out, size*, in, in size, last): the first byte's methods undone in turn (PKWARE 8, zlib 2, Huffman 1, ADPCM 0x80, 0x40), the work buffer and the output by turns; 0x34 refused.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500E090",
       "name": "SCompDecompress",
+      "about": "(out, size*, in, in size): SComp_Decompress with 0. Replaced in wc3-run (game/scomp.rs; the methods still Storm's).",
       "status": "replaced",
-      "source": "devilution",
+      "source": "checked",
       "ordinal": 552,
       "imported": true
+    },
+    {
+      "at": "0x1500EB80",
+      "name": "SComp_HuffmanDecode",
+      "about": "(ecx out, edx size*; in, in size, last): Huffman (flag 1).",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1500F680",
@@ -1386,6 +1436,13 @@
       "imported": true
     },
     {
+      "at": "0x15016880",
+      "name": "SErr_UnhandledFilter",
+      "about": "Storm's unhandled exception filter (its dumps and box).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15016A00",
       "name": "SErrCheckDebugSymbolLibrary",
       "status": "known",
@@ -1395,8 +1452,9 @@
     {
       "at": "0x15016AE0",
       "name": "SErrCatchUnhandledExceptions",
+      "about": "(): SetUnhandledExceptionFilter(SErr_UnhandledFilter); the one before returned. Replaced in wc3-run (game/serr.rs).",
       "status": "replaced",
-      "source": "lists",
+      "source": "checked",
       "ordinal": 567,
       "imported": true
     },

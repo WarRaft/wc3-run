@@ -1806,7 +1806,9 @@ more (the rest blocked by others too); `SRgn537f` and `SRgn534` (2
 each), 2 more; `SRegDeleteValue` and `SLogSetDirectory` (2 each), 3
 more; `SFileSetLocale` and `SFileSetBasePath` (2 each), 2 more;
 `SFileGetLocale` and `SErrSetLogTitleString` (2 each), 4 more (the
-rest wait on `SFileOpenArchive` too). Storm's that block most now:
+rest wait on `SFileOpenArchive` too); `SErrCatchUnhandledExceptions` and
+`SCompDecompress` (2 each), none more yet (theirs wait on
+`SFileOpenArchive` too). Storm's that block most now:
 `SFileOpenArchive` (261, around the original), `SErrDisplayError` (6,
 its dumps), `SCompCompress` (2), `SCmdRegisterArgList` (2),
 `SCmdProcessCommandLine` (2), `SStrToUnsigned` (1), and Shell32's
@@ -1815,12 +1817,13 @@ folder dialog and ShellExecuteA (1 each).
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 89 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 91 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
 `SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`, `SErrUnregisterHandler`, `SCmdGetString`, `SBigMod`, `SRgnCreateRegion`, `SRegLoadData`, `SRegDeleteKey`, `SMemFindNextHeap`, `SMem496`, `SErrRegisterHandler`, `SCrc32`, `SCmdGetBool`, `SStrStrI`, `SRgn537f`, `SRgn534`, `SRegDeleteValue`, `SLogSetDirectory`, `SFileSetLocale`,
 `SFileSetBasePath`, `SFileGetLocale`, `SErrSetLogTitleString`,
+`SErrCatchUnhandledExceptions`, `SCompDecompress`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1828,7 +1831,7 @@ twins' groups of 124 functions. Replaced: 89 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 88 self-tests, 2,532,840 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 90 self-tests, 2,536,040 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2304,6 +2307,26 @@ first time, under the first the title copied to 0x1504c010 (0x7f
 characters at most); titles around 0x80 and none (SStrCopy's error
 0x57) over made-up bytes: 2000 cases (0x80 copied, no NUL, none not
 erring, the once-count kept up: caught); 1 call in the replay.
+`SErrCatchUnhandledExceptions` (#567): Storm's filter set with
+SetUnhandledExceptionFilter, the one before returned; the emulator's
+SetUnhandledExceptionFilter now keeps the filter and gives the one
+before back (as Windows; still not called: exceptions are the
+emulator's); 200 cases (another filter: caught); 1 call in the replay.
+`SCompDecompress` (#552, `game/scomp.rs`): the way through a sector's
+methods in Rust (its checks, the copy when nothing's compressed, the
+first byte's flags, 0x34 refused, the work buffer kept between calls
+and made bigger or a new one when in use, the output and the work
+buffer by turns with the overlap rules, the size); the methods still
+Storm's: PKWARE DCL 8, zlib 2, Huffman 1, IMA ADPCM stereo 0x80 and
+mono 0x40 (sounds: ADPCM with Huffman), named in symbols. Sectors
+compressed by Storm's SCompCompress with each method and runs of two to
+four, made-up ones, room around the sizes, in place and overlapping,
+the work buffer free, in use, smaller: 3000 cases (what Storm stores
+uncompressed only copied: its first byte as flags gives the methods
+bad input, whose output then hangs on memory) (the order turned,
+the turns flipped (a crash), the overlap's choice, no last copy, no
+size, the work buffer kept in use, 0x34 taken, the room per step:
+caught); none in the replay (our MPQ reading decompresses in Rust).
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's

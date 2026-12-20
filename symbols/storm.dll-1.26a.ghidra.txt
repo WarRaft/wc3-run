@@ -108,8 +108,15 @@ SCodeExecute 0x1500b1a0 f
 SCodeDelete 0x1500b7b0 f
 SCodeCompile 0x1500c910 f
 SCodeGetPseudocode 0x1500cdb0 f
+SComp_Explode 0x1500d590 f
+SComp_Inflate 0x1500d8d0 f
+SComp_AdpcmMonoDecode 0x1500d960 f
+SComp_AdpcmStereoDecode 0x1500d9f0 f
+SComp_WorkBuffer 0x1500da40 f
 SCompCompress 0x1500db10 f
+SComp_Decompress 0x1500dd30 f
 SCompDecompress 0x1500e090 f
+SComp_HuffmanDecode 0x1500eb80 f
 SDlgEndDialog 0x1500f680 f
 SDlgEndPaint 0x1500f6c0 f
 SDlgSetCursor 0x1500f6f0 f
@@ -180,6 +187,7 @@ SErrDisplayError 0x15015e40 f
 SErrDisplayErrorFmt 0x15016670 f
 SErrReportNamedResourceLeak 0x15016700 f
 SErrUnregisterHandler 0x15016800 f
+SErr_UnhandledFilter 0x15016880 f
 SErrCheckDebugSymbolLibrary 0x15016a00 f
 SErrCatchUnhandledExceptions 0x15016ae0 f
 SErrReportResourceLeak 0x15016af0 f
