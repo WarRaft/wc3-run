@@ -3279,3 +3279,87 @@ at = 0x6F7B5160
 name = "Lights_New"
 conv = "stdcall"
 about = "A light in the list Lights_Near goes by (0x6FADBF58 how many, 0x6FADBF5C them): its handle."
+
+[[function]]
+at = 0x6F4DF470
+name = "Texture_LoadBlp"
+conv = "thiscall"
+about = "(the file; flags, how it's read): a CBlpTexture and its texture of the device, sized by Blp_FitDevice."
+
+[[function]]
+at = 0x6F4DF230
+name = "Texture_LoadTga"
+conv = "thiscall"
+about = "(the file; flags): a CTgaTexture; its size as it is (no Blp_FitDevice), its smaller levels made by the game."
+
+[[function]]
+at = 0x6F4DDFB0
+name = "Blp_FitDevice"
+conv = "stdcall"
+about = "(in, out width; in, out how many levels passed by), EBX the height: halved till both sides fit the device's largest (512)."
+
+[[function]]
+at = 0x6F4DF3A0
+name = "BlpTexture_Level"
+conv = "fastcall"
+about = "The device's questions of a BLP: ECX 0 read its levels (Blp_Levels; all black when one fails), 1 a level's pixels, 2 let go."
+
+[[function]]
+at = 0x6F4DDF90
+name = "Mips_Blank"
+conv = "stdcall"
+about = "Levels of a texture that didn't read."
+
+[[function]]
+at = 0x6F78A800
+name = "Blp_Open"
+conv = "thiscall"
+about = "(the file, how it's read): its header; +0x4B8 how many levels: 1 when the header's flag of mips (+0x20) is 0, else Mips_Count of its size."
+
+[[function]]
+at = 0x6F78B560
+name = "Blp_ReadLevels"
+conv = "thiscall"
+about = "(as, out the levels, the first): every level from that one; 0 when any fails. Room is made for all of them, those a file without mips lacks left as they were."
+
+[[function]]
+at = 0x6F78B4F0
+name = "Blp_Level"
+conv = "thiscall"
+about = "One level: Blp_PaletteMip or Blp_JpegMip."
+
+[[function]]
+at = 0x6F7B40B0
+name = "Mips_Count"
+conv = "fastcall"
+about = "How many levels a width and height have, down to 1 by 1."
+
+[[function]]
+at = 0x6F526510
+name = "Device_NewTexture"
+conv = "fastcall"
+about = "The device's +0xA8: (format, flags, whose, Level's function ...). Flags: 0, 1 filter (0 none, 1 linear without mips, 2 the nearest mip, 3 trilinear), 2, 3 whether it wraps, 0x10 one level only."
+
+[[function]]
+at = 0x6F52D710
+name = "GxD3d_Upload"
+conv = "thiscall"
+about = "A texture made and filled: every level down to 1 by 1 (filter 0, 1: the first alone), the first `miplevel` of them (+0xD4, the option) passed by."
+
+[[function]]
+at = 0x6F52D2F0
+name = "GxD3d_ReadCaps"
+conv = "thiscall"
+about = "What the device can: +0xB8 the largest side, D3D's MaxTextureWidth cut to 512."
+
+[[function]]
+at = 0x6F52AD00
+name = "GxGl_Create"
+conv = "thiscall"
+about = "OpenGL's device: its largest side (+0xB8) 512."
+
+[[function]]
+at = 0x6F527160
+name = "Gx_SetMipLevel"
+conv = "thiscall"
+about = "+0xD4: how many of a texture's first levels are passed by."
