@@ -3231,6 +3231,39 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
   `tests/maps/saveload` ask for it too: their `war3map.jvm` run, and
   saved and loaded.
 
+### The state a script leaves (`WC3RUN_STATE`)
+
+`WC3RUN_STATE=<file.json>` (with `WC3RUN_JASS=1`, the map's `war3map.j`
+on ours) writes what the map's script did in the game as jass-state's
+`State` (its objects with their calls, the calls on nothing, the
+globals' values, problems), the same file wc3-mcp's `jass_state` takes
+as `recorded` / `with_recorded`, so the game's state and its host's
+compare. `WC3RUN_STATE_SECONDS` (default 0): the game's time after
+`main`. `tests/state.sh <game> <map> <out.json> [seconds]` runs it in the
+background.
+
+- How ([`src/jass/record.rs`](src/jass/record.rs), `game.rs`): our
+  compile of the map's `war3map.j` gets two functions more,
+  `wc3run__state` (empty) and `wc3run__wait` (`TimerStart(CreateTimer(),
+  <seconds>, false, function wc3run__state)`); after `main` ours runs
+  `wc3run__wait` with recording paused, and when the game runs
+  `wc3run__state` the state is written and the process ends (0; 1 if the
+  file couldn't be written). Each native our VM asks the game for, and
+  each `ExecuteFunc`, goes to jass-state's `Recorder`, given the texts'
+  declarations.
+- The game waits for no key after loading (as `press_key=0`): no one's
+  there.
+- A map of its program alone (`war3map.jvm`, no `war3map.j`) isn't
+  recorded (a warning).
+- The seconds are the game's: a dialog shown in single player stops its
+  time (Diablo Tristram's mode choice), and no state is written.
+- `-loadfile` of a map outside the game's folder (a host's absolute
+  path; the game starts only maps in its own folder, and a path with
+  spaces isn't one argument): the game is given
+  `Maps\wc3run-loadfile.w3x` (or `.w3m`), which is that file
+  (`win::fs::alias`, as a save's long path); nothing written in the
+  game's folder.
+
 ## Saving and loading
 
 Saving and loading a game is checked against the game on Windows (the

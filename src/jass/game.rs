@@ -170,6 +170,10 @@ struct Game {
     strings: RefCell<HashMap<Rc<[u8]>, u32>>,
     /// Globals' names in guest memory (for the game's change callback).
     names: RefCell<HashMap<u32, u32>>,
+    /// The map's script's calls, its state asked for (`WC3RUN_STATE`,
+    /// [`super::record`]); not while ours run.
+    record: Option<RefCell<jass_state::Recorder>>,
+    paused: Cell<bool>,
 }
 
 thread_local! {
@@ -271,8 +275,20 @@ fn on_compile(c: &mut Call) -> u64 {
     let jvm = if what == MAP_SCRIPT { crate::game::features::program() } else { None };
     let (texts, how) = match jvm {
         Some(b) => (Rc::new(Source::Jvm(b)), "its war3map.jvm"),
-        None => (Rc::new(Source::Texts(pairs.iter().map(|(n, t)| (n.clone(), cbytes(*t))).collect())), "compiled by wc3-run"),
+        None => {
+            let mut texts: Vec<(String, Vec<u8>)> = pairs.iter().map(|(n, t)| (n.clone(), cbytes(*t))).collect();
+            // Its state asked for: the functions that time it added.
+            if what == MAP_SCRIPT && super::record::path().is_some() {
+                if let Some(t) = texts.iter_mut().find(|(n, _)| n.to_ascii_lowercase().ends_with("war3map.j")) {
+                    t.1 = super::record::appended(&t.1);
+                }
+            }
+            (Rc::new(Source::Texts(texts)), "compiled by wc3-run")
+        }
     };
+    if matches!(*texts, Source::Jvm(_)) && super::record::path().is_some() {
+        log::warn!("jass: WC3RUN_STATE: the map has only its war3map.jvm, no text to time its state with: not written");
+    }
     let program = match cached(&texts) {
         Ok(p) => p,
         Err(e) => {
@@ -397,6 +413,9 @@ fn leak_locals() -> bool {
 
 fn new_game(program: Rc<Program>, texts: Texts) -> Game {
     let n = program.natives.len();
+    // The map's script (not an AI's), with the functions of ours added.
+    let recorded = super::record::path().is_some() && program.function(super::record::STATE).is_some();
+    let source = texts.clone();
     let vm = Vm::new(program, REALS);
     vm.leak_locals.set(leak_locals());
     // A debugger's (`WC3RUN_DEBUG`): each statement told it.
@@ -411,6 +430,14 @@ fn new_game(program: Rc<Program>, texts: Texts) -> Game {
         natives: RefCell::new(vec![None; n]),
         strings: RefCell::new(HashMap::new()),
         names: RefCell::new(HashMap::new()),
+        record: recorded.then(|| {
+            let t: Vec<&[u8]> = match &*source {
+                Source::Texts(t) => t.iter().map(|(_, b)| b.as_slice()).collect(),
+                Source::Jvm(_) => Vec::new(),
+            };
+            RefCell::new(jass_state::Recorder::new(&t))
+        }),
+        paused: Cell::new(false),
     }
 }
 
@@ -561,6 +588,9 @@ impl Host for GameHost<'_> {
     /// The game's `ExecuteFunc` of the function's name (its lookup finds
     /// ours: `on_find`): a thread of its own, run as the game runs it.
     fn execute(&mut self, vm: &Vm, f: u32) -> Result<(), Stop> {
+        if let Some(rec) = self.game.record.as_ref().filter(|_| !self.game.paused.get()) {
+            rec.borrow_mut().execute(vm, f);
+        }
         self.addresses();
         let name: Rc<[u8]> = vm.program.functions[f as usize].name.as_bytes().into();
         let id = self.string_id(&Some(name));
@@ -620,6 +650,9 @@ impl Host for GameHost<'_> {
             crate::win::heap::free(block);
         }
         let v = self.value(native.returns, r);
+        if let Some(rec) = self.game.record.as_ref().filter(|_| !self.game.paused.get()) {
+            rec.borrow_mut().native(vm, &native.name, native.returns, &args, &v);
+        }
         if rd(self.t + 0x34) != 0 {
             return Err(Stop::Sleep(v));
         }
@@ -696,6 +729,11 @@ fn on_interpret(c: &mut Call) -> u64 {
     } else {
         None
     };
+    let named = start.map(|f| vm.program.functions[f as usize].name.as_str());
+    // The state's time come (`WC3RUN_STATE`): written, wc3-run ends.
+    if let Some(rec) = game.record.as_ref().filter(|_| named == Some(super::record::STATE)) {
+        super::record::write(&rec.borrow().state(vm));
+    }
     let mut th = match waiting {
         Some(th) => th,
         None => match start {
@@ -723,7 +761,12 @@ fn on_interpret(c: &mut Call) -> u64 {
         },
     };
     match vm.run(&mut th, &mut host, limit) {
-        Outcome::Done(v) => finish(&mut host, out, v),
+        Outcome::Done(v) => {
+            if named == Some("main") {
+                after_main(&mut host);
+            }
+            finish(&mut host, out, v)
+        }
         Outcome::Slept => {
             let n = game.next.get() + 1;
             game.next.set(n);
@@ -743,11 +786,34 @@ fn on_interpret(c: &mut Call) -> u64 {
             };
             if code >= 6 {
                 log::warn!("jass: a thread ended: {r:?}");
+                if let Some(rec) = &game.record {
+                    rec.borrow_mut().problems.push(format!("a thread ended: {r:?}"));
+                }
             }
             vm.end(th, &mut host);
             pop_thread(host.cpu);
             code
         }
+    }
+}
+
+/// `main` done, the state asked for (`WC3RUN_STATE`): written now (no
+/// seconds), else ours start the timer to it.
+fn after_main(host: &mut GameHost) {
+    let game = host.game;
+    let Some(rec) = &game.record else { return };
+    if super::record::seconds() <= 0.0 {
+        super::record::write(&rec.borrow().state(&game.vm));
+    }
+    let Some(f) = game.vm.program.function(super::record::WAIT) else { return };
+    game.paused.set(true);
+    let mut th = game.vm.thread(f, Vec::new(), host);
+    let r = game.vm.run(&mut th, host, u32::MAX);
+    game.paused.set(false);
+    if r == Outcome::Done(Value::Unset) {
+        log::info!("jass: main done, the state in {} s of the game's time", super::record::seconds());
+    } else {
+        log::warn!("jass: WC3RUN_STATE's timer not started: {r:?}");
     }
 }
 

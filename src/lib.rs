@@ -22,7 +22,7 @@ pub mod storm;
 pub mod symbols;
 pub mod win;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The game run on this thread, the process's main one (macOS wants its
 /// events there): `game` its folder (or a file in it: `War3.exe`, there or
@@ -36,6 +36,27 @@ use std::path::Path;
 /// (1.26a, +0x11e0) only writes its folder to the registry (nothing of the
 /// game's reads it), registers the movies' codec (blizzard.ax) and calls
 /// `Game.dll`'s `GameMain` with its handle: done here, so it isn't needed.
+/// `-loadfile` of a map outside the game's folder (a host's path: the
+/// game starts only maps it finds in its own folder, and a path with
+/// spaces is no one argument on its command line): the game given
+/// `Maps\wc3run-loadfile.<ext>`, which is that file (`win::fs::alias`;
+/// nothing written in the game's folder).
+fn map_outside(game: &Path, args: &[String]) -> Vec<String> {
+    let mut args = args.to_vec();
+    let Some(i) = args.iter().position(|a| a.eq_ignore_ascii_case("-loadfile")) else { return args };
+    let Some(p) = args.get(i + 1).map(PathBuf::from) else { return args };
+    let ext = p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+    let inside = std::fs::canonicalize(&p).ok().zip(std::fs::canonicalize(game).ok()).is_some_and(|(p, g)| p.starts_with(g));
+    if !p.is_absolute() || !p.is_file() || inside || !matches!(ext.as_str(), "w3x" | "w3m") {
+        return args;
+    }
+    let name = format!("Maps\\wc3run-loadfile.{ext}");
+    win::fs::alias(&name, p.clone());
+    log::info!("-loadfile {}: given to the game as {name}", p.display());
+    args[i + 1] = name;
+    args
+}
+
 pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), String> {
     use cpu::Cpu;
     win::host::init()?;
@@ -43,7 +64,8 @@ pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), 
     // A bare `War3.exe`: its parent is "", the current folder.
     let dir = if game.is_dir() { game } else { game.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")) };
     win::fs::set_game(dir);
-    win::set_command_line(args);
+    let args = map_outside(dir, args);
+    win::set_command_line(&args);
     loader::add_dir(dir);
     win::thread::set_image_base(loader::program(dir)?);
     let none = |name: &str| format!("no {name} in {}", dir.display());

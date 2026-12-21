@@ -149,7 +149,8 @@ pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
     let Asked { vm, press_key, program } = map_asks(path);
-    super::loading::set_press_key(press_key);
+    // The state asked for (`WC3RUN_STATE`): no one there to press a key.
+    super::loading::set_press_key(press_key && crate::jass::record::path().is_none());
     let asked = asked_features();
     if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) {
         log::info!("{}: {}", path.display(), if !vm { "the game's VM (vm=0)" } else if program.is_some() { "jass-vm (its war3map.jvm)" } else { "jass-vm" });

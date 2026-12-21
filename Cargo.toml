@@ -28,6 +28,9 @@ w3g-rs = { path = "../w3g-rs" }
 jass-vm = { path = "../jass-vm" }
 # The one JASS compiler (strict JASS of a map, an AI: to jass-vm's bytecode).
 wc3-build = { path = "../wc3-build" }
+# WC3RUN_STATE: the map's script's state as the game leaves it, as
+# jass_state gives it of a script with no game.
+jass-state = { path = "../jass-state" }
 storm-rs = { git = "https://github.com/WarRaft/storm-rs", version = "0.1.0" }
 md-5 = "0.11.0"
 rsa = { version = "0.10.0", features = ["pkcs1v15"] }
