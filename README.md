@@ -22,6 +22,9 @@ in its own window (macOS) or as a process.
   `tools/` (replays, ghidra), `examples/`.
   Another program's host (`../wc3-we`: World Editor with no window) gives
   functions of its own, asked before ours: `win::provide`.
+- **In other programs:** the launcher and VS Code's `wc3` have this library
+  in them and run the game by `user::run`, with the player's settings; this
+  binary is a developer's, with none.
 - **Run:** `wc3-run <the game's folder, or its War3.exe> [args]` (needed in
   it: `Game.dll`, `Storm.dll`, the archives); maps, saves and replays by
   `-loadfile` (never menu clicks in tests). Other commands: `storm`,

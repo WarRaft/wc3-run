@@ -20,6 +20,7 @@ pub mod os;
 pub mod pe;
 pub mod storm;
 pub mod symbols;
+pub mod user;
 pub mod win;
 
 use std::path::{Path, PathBuf};
