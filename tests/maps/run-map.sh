@@ -4,12 +4,14 @@
 #   tests/maps/run-map.sh <the game's folder> <map.w3x> <Logs\name.txt>
 game=$1 map=$2 log=$3
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 name=$(basename "$map")
 mkdir -p "$game/Maps/Test"
 cp "$map" "$game/Maps/Test/$name"
 logfile="$game/$(printf '%s' "$log" | tr '\\' /)"
 rm -f "$logfile"
-WC3RUN_ACTIVE=1 "$here/target/release/wc3-run" "$game/War3.exe" -window -loadfile "Maps\\Test\\$name" > /dev/null 2>&1 &
+WC3RUN_ACTIVE=1 "$release/wc3-run" "$game/War3.exe" -window -loadfile "Maps\\Test\\$name" > /dev/null 2>&1 &
 pid=$!
 i=0
 while [ ! -f "$logfile" ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done

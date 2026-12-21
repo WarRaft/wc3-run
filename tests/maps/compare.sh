@@ -7,7 +7,9 @@
 set -e
 game=$1 map=$2 log=$3
 here=$(cd "$(dirname "$0")/../.." && pwd)
-bin=$here/target/release/wc3-run
+. "$here/tests/release.sh"
+release=$(release_of "$here")
+bin=$release/wc3-run
 name=$(basename "$map")
 mkdir -p "$game/Maps/Test"
 cp "$map" "$game/Maps/Test/$name"

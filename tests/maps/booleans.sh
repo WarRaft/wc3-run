@@ -7,8 +7,10 @@
 #   tests/maps/booleans.sh <the game's folder>
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 map=$here/tests/maps/booleans/build/map.w3x
-bin=$here/target/release/wc3-run
+bin=$release/wc3-run
 tmp=$(mktemp -d)
 tab=$(printf '\t')
 "$here/tests/maps/run-map.sh" "$game" "$map" 'Logs\wc3run-booleans.txt' > "$tmp/all.txt"

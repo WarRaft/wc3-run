@@ -9,8 +9,10 @@
 #   tests/maps/literals.sh <the game's folder>
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 map=$here/tests/maps/literals/build/map.w3x
-bin=$here/target/release/wc3-run
+bin=$release/wc3-run
 tmp=$(mktemp -d)
 tab=$(printf '\t')
 report() {

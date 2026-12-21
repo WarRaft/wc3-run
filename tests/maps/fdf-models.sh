@@ -29,9 +29,11 @@ if [ "$map" = code-player ] && [ -z "$ALSO" ]; then
 	export ALSO="${ALSO}18800ms:key 59;"
 fi
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 mkdir -p "$game/Maps/Test" "$out"
 cp "$here/tests/maps/$map/build/map.w3x" "$game/Maps/Test/$map.w3x"
-exec python3 -I - "$game" "$out" "$here/target/release/wc3-run" "$map" <<'PY'
+exec python3 -I - "$game" "$out" "$release/wc3-run" "$map" <<'PY'
 import json, os, socket, subprocess, sys, time
 game, out, run, name = sys.argv[1:]
 for f in ("1.bmp", "2.bmp", "3.bmp", "tree.json"):

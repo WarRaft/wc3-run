@@ -8,6 +8,8 @@
 #   tests/maps/frame-values.sh <the game's folder>
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 logs="$game/Logs"
 mkdir -p "$game/Maps/Test"
 cp "$here/tests/maps/frame-values/build/map.w3x" "$game/Maps/Test/frame-values.w3x"
@@ -15,7 +17,7 @@ run() {
     want=$1
     shift
     rm -f "$logs/$want"
-    WC3RUN_ACTIVE=1 "$here/target/release/wc3-run" "$game/War3.exe" -window "$@" > /dev/null 2>&1 &
+    WC3RUN_ACTIVE=1 "$release/wc3-run" "$game/War3.exe" -window "$@" > /dev/null 2>&1 &
     pid=$!
     i=0
     while [ ! -f "$logs/$want" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done

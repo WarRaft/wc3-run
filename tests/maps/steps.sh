@@ -35,10 +35,12 @@ game=$1
 out=$2
 map=$3
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 mkdir -p "$game/Maps/Test" "$out"
 cp "$here/tests/maps/$map/build/map.w3x" "$game/Maps/Test/$map.w3x"
 [ "$map" = code-dialog ] && export WC3RUN_SIZE="${WC3RUN_SIZE:-640x480}"
-exec python3 -I - "$game" "$out" "$here/target/release/wc3-run" "$map" <<'PY'
+exec python3 -I - "$game" "$out" "$release/wc3-run" "$map" <<'PY'
 import glob, json, os, socket, subprocess, sys, time
 game, out, run, name = sys.argv[1:]
 for f in glob.glob(f"{out}/*.json") + glob.glob(f"{out}/*.bmp"): os.remove(f)

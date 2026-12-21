@@ -9,6 +9,8 @@
 #   tests/maps/frame-looks.sh <the game's folder>
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 logs="$game/Logs"
 shots="$here/tests/maps/frame-looks/build"
 mkdir -p "$game/Maps/Test"
@@ -18,7 +20,7 @@ run() {
     shift
     rm -f "$logs/wc3run-frame-looks-$want.txt" "$shots/$want.bmp" "$shots/$want-tip.bmp" "$shots/$want-simple-tip.bmp" "$shots/$want-caged.bmp" "$shots/$want-free.bmp"
     WC3RUN_ACTIVE=1 WC3RUN_SCRIPT="24000ms:move 1500 2050;25000ms:shot $shots/$want.bmp;26000ms:move 300 1310;27000ms:shot $shots/$want-tip.bmp;28000ms:move 1150 1330;29000ms:shot $shots/$want-simple-tip.bmp;29500ms:move 300 1310;30000ms:click 300 1310;31000ms:move 1500 2050;32000ms:shot $shots/$want-caged.bmp;33000ms:click 300 1310;34000ms:move 1500 2050;35000ms:shot $shots/$want-free.bmp" \
-        "$here/target/release/wc3-run" "$game/War3.exe" -window "$@" > /dev/null 2>&1 &
+        "$release/wc3-run" "$game/War3.exe" -window "$@" > /dev/null 2>&1 &
     pid=$!
     i=0
     while [ ! -f "$shots/$want-free.bmp" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done

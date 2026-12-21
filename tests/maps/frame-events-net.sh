@@ -8,7 +8,9 @@
 #   tests/maps/frame-events-net.sh <the game's folder> [a folder with common.j, blizzard.j]
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
-host="$here/../wc3-host/target/release/wc3-host"
+. "$here/tests/release.sh"
+release=$(release_of "$here")
+host="$(release_of "$here/../wc3-host")/wc3-host"
 scripts=${2:-$here/../website-rs/target/run/game}
 logs="$game/Logs"
 map="$here/tests/maps/frame-events-net/build/map.w3x"
@@ -21,7 +23,7 @@ WC3HOST_AUTOSTART=2 WC3HOST_UDP_PORTS=6112,6114 "$host" "$named" "$scripts" > "$
 pids=$!
 start() {
     RUST_LOG=${RUST_LOG:-wc3_run=info} WC3RUN_ACTIVE=1 WC3RUN_JOIN=$1 WC3RUN_UDP_PORT=$2 WC3RUN_SCRIPT=$3 \
-        "$here/target/release/wc3-run" "$game/War3.exe" -window > "$logs/wc3run-frame-events-net-$1.log" 2>&1 &
+        "$release/wc3-run" "$game/War3.exe" -window > "$logs/wc3run-frame-events-net-$1.log" 2>&1 &
     pids="$pids $!"
 }
 start One 6112 "$SCRIPT1"

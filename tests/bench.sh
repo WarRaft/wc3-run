@@ -10,6 +10,8 @@
 game=$1 replay=$2 seconds=${3:-110}
 [ -f "$game/War3.exe" ] && [ -f "$replay" ] || { sed -n 2,10p "$0"; exit 2; }
 here=$(cd "$(dirname "$0")/.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 name=$(basename "$replay" .w3g)
 out="$here/target/bench/$name"
 mkdir -p "$here/target/bench" "$game/Replay"
@@ -17,7 +19,7 @@ cp "$replay" "$game/Replay/bench-$name.w3g"
 : > "$out.log"
 [ -n "$PROFILE" ] && export WC3RUN_JITMAP="$out.jit"
 cd "$game" || exit 1
-WC3RUN_BACKGROUND=1 WC3RUN_FPS=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info "$here/target/release/wc3-run" "$game/War3.exe" -loadfile "Replay\\bench-$name.w3g" -window > "$out.log" 2>&1 &
+WC3RUN_BACKGROUND=1 WC3RUN_FPS=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info "$release/wc3-run" "$game/War3.exe" -loadfile "Replay\\bench-$name.w3g" -window > "$out.log" 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null' EXIT
 i=0

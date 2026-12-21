@@ -8,10 +8,12 @@
 game=$1
 out=$2
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 mkdir -p "$game/Maps/Test"
 cp "$here/tests/maps/fdf-layout/build/map.w3x" "$game/Maps/Test/fdf-layout.w3x"
 rm -f "$game/Logs/wc3run-fdf-layout.txt" "$out"
-exec python3 -I - "$game" "$out" "$here/target/release/wc3-run" <<'PY'
+exec python3 -I - "$game" "$out" "$release/wc3-run" <<'PY'
 import json, os, socket, subprocess, sys, time
 game, out, run = sys.argv[1:]
 listen = socket.create_server(("127.0.0.1", 0))

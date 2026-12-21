@@ -4,12 +4,14 @@
 # desync and shadow lines; exits 1 on a difference.
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 log=$(mktemp)
 mkdir -p "$game/Replay"
 cp "$2" "$game/Replay/wc3run-check-$$.w3g"
-turns=$("$here/target/release/wc3-run" replay "$2" 2>/dev/null | head -1 | sed -n 's/.* \([0-9]*\) turns,.*/\1/p')
+turns=$("$release/wc3-run" replay "$2" 2>/dev/null | head -1 | sed -n 's/.* \([0-9]*\) turns,.*/\1/p')
 WC3RUN_REPLACE=1 WC3RUN_SHADOW=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=400x300 WC3RUN_ACTIVE=1 \
-    "$here/target/release/wc3-run" "$game/War3.exe" -window -loadfile "Replay\\wc3run-check-$$.w3g" > "$log" 2>&1 &
+    "$release/wc3-run" "$game/War3.exe" -window -loadfile "Replay\\wc3run-check-$$.w3g" > "$log" 2>&1 &
 pid=$!
 i=0
 while kill -0 $pid 2>/dev/null && [ $i -lt 7200 ]; do

@@ -14,7 +14,9 @@
 #   [MODES="original jass windows"] tests/maps/saveload.sh <the game's folder>
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
-bin=$here/target/release/wc3-run
+. "$here/tests/release.sh"
+release=$(release_of "$here")
+bin=$release/wc3-run
 ssh="ssh -n -o BatchMode=yes -o LogLevel=ERROR -o ConnectTimeout=5 wc3vm"
 vm='C:\Games\WC3'
 out=$(mktemp -d)

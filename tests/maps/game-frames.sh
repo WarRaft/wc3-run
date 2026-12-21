@@ -7,11 +7,13 @@
 game=$1
 out=$2
 here=$(cd "$(dirname "$0")/../.." && pwd)
+. "$here/tests/release.sh"
+release=$(release_of "$here")
 logs="$game/Logs"
 mkdir -p "$game/Maps/Test" "$out"
 cp "$here/tests/maps/game-frames/build/map.w3x" "$game/Maps/Test/game-frames.w3x"
 rm -f "$logs"/wc3run-game-frames-*.txt
-WC3RUN_ACTIVE=1 "$here/target/release/wc3-run" "$game/War3.exe" -window -loadfile 'Maps\Test\game-frames.w3x' > "$out/log.txt" 2>&1 &
+WC3RUN_ACTIVE=1 "$release/wc3-run" "$game/War3.exe" -window -loadfile 'Maps\Test\game-frames.w3x' > "$out/log.txt" 2>&1 &
 pid=$!
 i=0
 while [ ! -f "$logs/wc3run-game-frames-building.txt" ] && [ $i -lt 90 ]; do sleep 1; i=$((i + 1)); done
