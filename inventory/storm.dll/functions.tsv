@@ -365,7 +365,7 @@
 15017810	77	open	-	-	4	1	0	0	0	0	0	~SFile.cpp		SFile_ReadDisk	indirect,KERNEL32!GetLastError,KERNEL32!ReadFile,KERNEL32!SetFilePointer					
 15017860	200	open	-	-	2	1	0	0	0	0	0	~SFile.cpp		SFile_FindHash	MSVCR80!toupper					
 15017930	95	open	-	-	2	0	0	1	0	0	0	~SFile.cpp		FUN_15017930	indirect					
-15017990	242	open	-	-	1	2	4	0	1	0	0	~SFile.cpp		FUN_15017990	KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetDriveTypeA,KERNEL32!GetVolumeInformationA,KERNEL32!SetLastError					
+15017990	242	open	-	-	1	2	4	0	1	0	0	~SFile.cpp		SFile_OnCd	KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetDriveTypeA,KERNEL32!GetVolumeInformationA,KERNEL32!SetLastError					
 15017a90	188	open	-	-	2	3	4	0	2	0	0	~SFile.cpp		SFile_InProgramDir	KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,MSVCR80!_fullpath,USER32!wsprintfA					
 15017b50	153	open	-	-	2	2	2	0	0	0	0	~SFile.cpp		SFile_FindOnDisk	KERNEL32!GetFileAttributesA,MSVCR80!strstr,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA					
 15017bf0	10	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		FUN_15017bf0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect		EXIT	mov eax,#;jmp #		
@@ -443,7 +443,7 @@
 1501cf90	45	open	-	-	0	1	0	0	0	0	0	~SFile.cpp	replaced	SFileLoadFileEx	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3420,loading	
 1501cfc0	955	open	-	-	2	10	7	0	5	4	0	SFile.cpp		SFile_LoadArchive	KERNEL32!CreateEventA,KERNEL32!CreateThread,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ReadFile,KERNEL32!SetFilePointer,KERNEL32!SetThreadPriority					
 1501d380	37	open	-	-	0	1	0	0	0	0	0	~SFile.cpp		SFileDdaBegin	indirect,KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection					
-1501d3b0	589	open	-	-	4	8	6	0	3	0	0	SFile.cpp	replaced	SFileOpenArchive	KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileAttributesA,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,MSVCR80!strstr				loading	
+1501d3b0	589	open	-	-	4	8	6	0	3	0	0	SFile.cpp	replaced	SFileOpenArchive	KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileAttributesA,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,MSVCR80!strstr				self 400,loading	
 1501d600	560	open	-	-	0	9	2	0	4	0	0	SFile.cpp	replaced	SFileOpenFileAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!GetFileAttributesA				self 600,loading	
 1501d830	16	leaf	0	0	0	0	0	0	0	1	0			Storm157				cmp byte ptr [esp+#],#;sete al;mov [#],al;ret #		
 1501d840	699	open	-	-	1	5	1	0	3	0	0			FUN_1501d840	MSVCR80!stat64i32,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					

@@ -1817,9 +1817,8 @@ and `SCmdProcessCommandLine` (2 each), 4 more; `SCompCompress` (2),
 `Storm471` (1), 1 more; `SErrSetLastError`, `SStrDup`, `Storm151`,
 `SBigDiv`, `SBigShl`, 2 more (the rest of theirs wait on others);
 `SLogDump`, `SBigIsPrime`; `SMemAlloc`, `SMemFree`, `SMemReAlloc`
-(the heap). Storm's that block most now:
-`SFileOpenArchive` (261, around the original), `SErrDisplayError` (6,
-its dumps), and (1 each) Shell32's folder dialog and ShellExecuteA.
+(the heap); `SFileOpenArchive` whole (2026-12-22). Storm's that block
+most now: `SErrDisplayError` (6, its dumps), and (1 each) Shell32's folder dialog and ShellExecuteA.
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
@@ -1841,8 +1840,8 @@ twins' groups of 124 functions. Replaced: 109 (`SStrHashHT`, `SStrCmp`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
-`Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 106 self-tests, 2,697,344 inputs (the comparisons' and copy's
+`Storm406`, `SRegLoadValue`, `SRegLoadString`, `SFileOpenArchive`, and
+`SErrDisplayError` around the original), all on by default; 107 self-tests, 2,697,744 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2438,6 +2437,19 @@ the lists' joining limit, the count of blocks beside free ones, no
 growing in place, always first in the list, the same size kept in
 place: each caught). A block freed twice later, or a big one's twice,
 breaks Storm's heap as ours (the check found it in Storm's first).
+`SFileOpenArchive` (#266, `game/sfile.rs` `open_archive`; `assets.rs`
+puts a map's `assets.bni` archive under it): the name a path as Storm
+makes it (as it is when it's a file, else as it is from the root, a
+drive's or a share's, or in the program's folder), flags & 1 only from
+the game's CD (Storm's test of the drive, its volume's flags and free
+space folded to 16 bits, called through its imports), CreateFileA, the
+record loaded as `SFileOpenFileAsArchive`'s (`load_archive`). Checked
+on storm-rs's MPQs, a map, the game's own by their names, junk, short,
+empty, a folder, missing, an empty name, no `out`, flags 0-7 and
+priorities 0-9 (400): what's returned, the error, `*out`, the record,
+its place and tables the same (+0x114's bit, CD only ignored, `*out`
+not cleared: caught; the program's folder in place of the name as it
+is isn't seen here, the game's current folder being its program's).
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
@@ -2556,8 +2568,8 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
   code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
   serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
   21 (dumps, dbghelp, the stack, the minidump), `sfile` 14
-  (`SFileOpenArchive` runs around the original: 261 Game.dll functions
-  wait on it), `srgn` 8 (the region table, SRgnCombineRectf's three
+  (`SFileOpenArchive` whole since 2026-12-22; left: TSList_NewFile,
+  the requests' thread, SFileAuthenticateArchiveEx), `srgn` 8 (the region table, SRgnCombineRectf's three
   steps), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
   and replaced ones called by address (`SStrCopy`, `SStrPack`,
   `SStrPrintf`: only pointed at ours). And Storm's data: every
@@ -2577,7 +2589,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    Storm's heaps besides these (`SMemFindNextHeap` is ours; the blocks'
    headers read elsewhere?): if anything does, the blocks' layout kept
    exactly (this could double the time).
-2. **SFileOpenArchive whole** (6-10 h): no call to the original; the
+2. **SFileOpenArchive whole** (6-10 h; the export done 2026-12-22, its
+   loading was already SFileOpenFileAsArchive's): no call to the original; the
    archive's record as Storm's other code reads it (hash and block
    tables, the crypt table at 0x1504c2e4, signatures through
    `SFileAuthenticateArchive`'s Rust). Then `sfile`'s other addresses

@@ -152,11 +152,11 @@ fn made(map: &Path) -> Option<PathBuf> {
     Some(to)
 }
 
-/// `SFileOpenArchive(name, priority, flags, HANDLE*)`.
+/// `SFileOpenArchive(name, priority, flags, HANDLE*)` (Storm's steps in
+/// Rust, `sfile::open_archive`), with a map's assets under it.
 fn open(c: &mut Call) -> u64 {
     let args: Vec<u32> = (0..4).map(|i| c.arg(i)).collect();
-    let original = super::original_of(OPEN_ARCHIVE.name).expect("the original's way");
-    let ok = c.cpu.call(original, &args);
+    let ok = super::sfile::open_archive(c.cpu, args[0], args[1], args[2], args[3]);
     if ok == 0 || args[0] == 0 || args[3] == 0 {
         return ok as u64;
     }
@@ -167,7 +167,7 @@ fn open(c: &mut Call) -> u64 {
     let map = unsafe { mem::read_u32(args[3]) };
     if let Some(ours) = made(&fs::host(&name)) {
         let (path, out) = (new_cstr(&fs::guest(&ours)), heap::alloc(4));
-        let opened = c.cpu.call(original, &[path, args[1].saturating_sub(1), 0, out]);
+        let opened = super::sfile::open_archive(c.cpu, path, args[1].saturating_sub(1), 0, out);
         let handle = unsafe { mem::read_u32(out) };
         heap::free(path);
         heap::free(out);
@@ -212,7 +212,7 @@ pub const OPEN_ARCHIVE: Replacement = Replacement {
     starts: &[0x81, 0xEC, 0x0C, 0x01, 0x00, 0x00],
     pop: 0x10,
     handler: open,
-    check: None,
+    check: Some(super::sfile::check_open_archive),
 };
 
 pub const CLOSE_ARCHIVE: Replacement = Replacement {

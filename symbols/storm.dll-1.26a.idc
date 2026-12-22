@@ -413,6 +413,8 @@ static main() {
   set_func_cmt(0x15017810, "(eax file; buffer, size, read*): SFile_ReadAt from where it is: all read, 1.", 1);
   set_name(0x15017860, "SFile_FindHash", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017860, "(ecx archive, eax name, bl platform; language): the hash entry: from the first hash's place to an empty one, a deleted one skipped; the locale's at once, else the last neutral or partly matching.", 1);
+  set_name(0x15017990, "SFile_OnCd", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15017990, "(path): its root's drive type, file system's flags & 4, file system name's first word, free clusters and bytes per sector xored and folded to 16 bits: 0x1f00 or 0x805 (the game's CD). Read for wc3-run's SFileOpenArchive (game/sfile.rs on_cd).", 1);
   set_name(0x15017a90, "SFile_InProgramDir", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15017a90, "(ecx name, edi out; strip): the name (after its last '\\' for strip) in the program's folder (made once at 0x1504c310), _fullpath.", 1);
   set_name(0x15017b50, "SFile_FindOnDisk", SN_NOWARN | SN_FORCE);
@@ -530,7 +532,7 @@ static main() {
   set_name(0x1501d380, "SFileDdaBegin", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501d380, "#254 (devilution)", 1);
   set_name(0x1501d3b0, "SFileOpenArchive", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1501d3b0, "Replaced in wc3-run (assets.bni beside the original); SFile.cpp. #266 (checked) [replaced in wc3-run]", 1);
+  set_func_cmt(0x1501d3b0, "(name, priority, flags, HANDLE*): the name a path (as it is, from the root or in the program's folder), flags & 1 only from a CD (SFile_OnCd), CreateFileA, the record AUARCHIVEREC loaded by SFile_LoadArchive. Replaced in wc3-run whole (game/sfile.rs open_archive; assets.bni beside it, game/assets.rs); SFile.cpp. #266 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501d600, "SFileOpenFileAsArchive", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501d600, "(archive, name, priority, flags, HANDLE*): an archive in a file stored as it is (War3_low.mpq); 1 even when it isn't one. Replaced in wc3-run (game/sfile.rs). #293 (checked) [replaced in wc3-run]", 1);
   set_name(0x1501d830, "Storm157", SN_NOWARN | SN_FORCE);

@@ -1566,6 +1566,13 @@
       "source": "ours"
     },
     {
+      "at": "0x15017990",
+      "name": "SFile_OnCd",
+      "about": "(path): its root's drive type, file system's flags & 4, file system name's first word, free clusters and bytes per sector xored and folded to 16 bits: 0x1f00 or 0x805 (the game's CD). Read for wc3-run's SFileOpenArchive (game/sfile.rs on_cd).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15017A90",
       "name": "SFile_InProgramDir",
       "about": "(ecx name, edi out; strip): the name (after its last '\\' for strip) in the program's folder (made once at 0x1504c310), _fullpath.",
@@ -2028,7 +2035,7 @@
     {
       "at": "0x1501D3B0",
       "name": "SFileOpenArchive",
-      "about": "Replaced in wc3-run (assets.bni beside the original); SFile.cpp.",
+      "about": "(name, priority, flags, HANDLE*): the name a path (as it is, from the root or in the program's folder), flags & 1 only from a CD (SFile_OnCd), CreateFileA, the record AUARCHIVEREC loaded by SFile_LoadArchive. Replaced in wc3-run whole (game/sfile.rs open_archive; assets.bni beside it, game/assets.rs); SFile.cpp.",
       "status": "replaced",
       "source": "checked",
       "ordinal": 266,

@@ -109,8 +109,8 @@ pub struct Replacement {
 /// checked call by call against the original over a whole loading
 /// (WC3RUN_SHADOW=1: none differed). `GxMovie_Play` (`movies`): the
 /// original's needs DirectShow, so no movie's played.
-/// `SFileOpenArchive`, `SFileCloseArchive`: the original's, with a map's
-/// `assets.bni` beside it (`assets`).
+/// `SFileOpenArchive`, `SFileCloseArchive`: Storm's steps in Rust
+/// (`sfile`), with a map's `assets.bni` beside it (`assets`).
 const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "SFileFileExistsEx", "Storm406", "SFileGetFileSize", "SRegLoadValue", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SLog543", "SRegLoadString", "SErrIsDisplayingError", "SFileOpenFileEx", "SStrHash64", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SLog587", "SFileSetFilePointer", "SStrStr", "SBigMul", "SBigCompare", "SBigAdd", "SFileGetFileArchive", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "SFileOpenPathAsArchive", "SFileEnableDirectAccess", "SStrHash", "SFileRegisterLoadNotifyProc", "SStrVPrintf", "SRgnDeleteRegion", "SLogGetDirectory", "SFileAuthenticateArchive", "SErrUnregisterHandler", "SCmdGetString", "SBigMod", "SRgnCreateRegion", "SRegLoadData", "SRegDeleteKey", "SMemFindNextHeap", "SMem496", "SErrRegisterHandler", "SCrc32", "SCmdGetBool", "SStrStrI", "SRgn537f", "SRgn534", "SRegDeleteValue", "SLogSetDirectory", "SFileSetLocale", "SFileSetBasePath", "SFileGetLocale", "SErrSetLogTitleString", "SErrCatchUnhandledExceptions", "SCompDecompress", "SStrToUnsigned", "SCmdRegisterArgList", "SCmdProcessCommandLine", "SCompCompress", "Storm568", "Storm460", "StormGetInstance", "Storm471", "SErrSetLastError", "SStrDup", "Storm151", "SBigDiv", "SBigShl", "SLogDump", "SBigIsPrime", "SMemAlloc", "SMemFree", "SMemReAlloc", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
 
 /// Not pure: they change the game's state (a table filled, its memory
@@ -359,7 +359,7 @@ pub fn set_site(at: u32) {
 /// Replacements around the original (it does the work, ours adds to it;
 /// SErrDisplayError: Storm's dumps as they are, stage one): not counted
 /// as ours where the inventory asks what a tree needs.
-pub const AROUND_ORIGINAL: &[&str] = &["SFileOpenArchive", "SErrDisplayError"];
+pub const AROUND_ORIGINAL: &[&str] = &["SErrDisplayError"];
 
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {

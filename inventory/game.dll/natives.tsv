@@ -457,11 +457,11 @@
 6f3bbb30	open	-	-	42	native,replaced	Player	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3bbb60	open	-	-	67	native,replaced	GetLocalPlayer	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3bbbb0	open	-	-	38	native,replaced	EndGame	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!_vsnprintf
-6f3bbbe0	open	-	-	29	native,replaced	ReloadGame	indirect,SFileOpenArchive,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
-6f3bbc00	open	-	-	34	native,replaced	RestartGame	indirect,SFileOpenArchive,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
-6f3bbc30	open	-	-	59	native,replaced	ChangeLevel	SFileOpenArchive,indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
-6f3bbe60	open	-	-	126	native,replaced	LoadGame	SFileOpenArchive,indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange
-6f3bbee0	open	-	-	197	native,replaced	SaveGame	indirect,MSVCR80!atol,SFileOpenArchive,KERNEL32!GetDiskFreeSpaceA
+6f3bbbe0	open	-	-	29	native,replaced	ReloadGame	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError
+6f3bbc00	open	-	-	34	native,replaced	RestartGame	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError
+6f3bbc30	open	-	-	59	native,replaced	ChangeLevel	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError
+6f3bbe60	open	-	-	126	native,replaced	LoadGame	indirect,KERNEL32!DeleteFileA,KERNEL32!InterlockedCompareExchange,KERNEL32!GetLastError
+6f3bbee0	open	-	-	197	native,replaced	SaveGame	indirect,MSVCR80!atol,KERNEL32!GetDiskFreeSpaceA,KERNEL32!GetModuleHandleA
 6f3bbfb0	open	-	-	180	native,replaced	RenameSaveDirectory	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!CreateDirectoryA
 6f3bc070	open	-	-	129	native,replaced	RemoveSaveDirectory	KERNEL32!RemoveDirectoryA,KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect
 6f3bc100	open	-	-	118	native,replaced	SaveGameExists	KERNEL32!GetLastError,KERNEL32!TlsGetValue,indirect,KERNEL32!CreateDirectoryA
