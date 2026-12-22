@@ -230,7 +230,7 @@ static main() {
   set_name(0x1500d6a0, "SComp_Compress2", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500d6a0, "zlib 1.1.4's compress2 on a stack arena (0x493e0 bytes, zalloc 0x1500d620): deflateInit_, deflate(Z_FINISH), deflateEnd; Z_BUF_ERROR when it didn't end.", 1);
   set_name(0x1500d790, "SComp_Deflate", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500d790, "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0.", 1);
+  set_func_cmt(0x1500d790, "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0. Read for wc3-run's SComp (game/scomp.rs zlib_pack, game/deflate.rs).", 1);
   set_name(0x1500d8d0, "SComp_Inflate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500d8d0, "(ecx out, edx size*; in, in size, last): zlib (flag 2).", 1);
   set_name(0x1500d960, "SComp_AdpcmMonoDecode", SN_NOWARN | SN_FORCE);

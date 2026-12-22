@@ -847,7 +847,7 @@
     {
       "at": "0x1500D790",
       "name": "SComp_Deflate",
-      "about": "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0.",
+      "about": "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0. Read for wc3-run's SComp (game/scomp.rs zlib_pack, game/deflate.rs).",
       "status": "known",
       "source": "ours"
     },

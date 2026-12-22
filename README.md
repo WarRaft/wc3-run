@@ -2463,11 +2463,20 @@ Storm reads them), Huffman by storm-rs (no input: the type and the end's
 code, as Storm's), PKWARE by Storm's implode in Rust (`implode`: its
 state SMemAlloc'd as Storm's and not zeroed, its work buffer and the
 places' table one piece read past the data as Storm reads it: the same
-bytes from the same memory); zlib's still Storm's (deflate 1.1.4: flate2
-makes other bytes). Checked one by one (1021 where Storm's packed
-smaller, every ADPCM case whatever it made, over the whole output area)
-and through SCompCompress's own check (3000); mutants caught (implode's
-far-pair limit, its look one byte on, ADPCM's bound on 0x81s).
+bytes from the same memory), zlib by zlib 1.1.4's deflate in Rust
+(`game/deflate.rs`: deflate.c's fast and lazy matchers, trees.c's trees
+and stored blocks; the header's level bits 1.1.4's; written as far as the
+room goes, `*size` kept when it didn't all fit, as Storm's one
+deflate(Z_FINISH)). Classic zlib 1.2 makes the same bytes as 1.1.4
+(269 of Storm's outputs: Python's zlib 1.2.12), so the port was checked
+outside the game too: 1769 inputs (Storm's, and up to 200 KB at every
+level: the window slid, blocks by the literal buffer) the same, mutants
+caught (TOO_FAR, good_match, the stored block's bound, send_tree's
+repeat). Checked one by one (1420: every ADPCM and zlib case whatever it
+made, over the whole output area; the others where Storm's packed
+smaller) and through SCompCompress's own check (3000); mutants caught
+(implode's far-pair limit, its look one byte on, ADPCM's bound on 0x81s,
+zlib's level 2, its `*size` on a stream over the room).
 `SFileAuthenticateArchiveEx` (`game/sfile.rs` `authenticate_ex`; Storm's
 SSig, #648-653, inside it): no key, Blizzard's (0x15043630, 0x100 bytes;
 0x15043730, 4); the archive's bytes and n_len + 4 more read through
@@ -2637,8 +2646,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    done).
 4. **SCmd** (2-3 h; done 2026-12-22): `SCmdRegisterArgList`, `SCmdProcessCommandLine`
    (the lists `game/scmd.rs` reads are theirs).
-5. **SComp** (4-6 h; 2026-12-22: every method's undoing ours, packing
-   ours but zlib's, Storm's deflate 1.1.4 next): `SCompCompress`'s way through the methods (as
+5. **SComp** (4-6 h; 2026-12-22: every method ours both ways; Storm's
+   left only on bad data and a Huffman packing over its room): `SCompCompress`'s way through the methods (as
    `SCompDecompress`'s), then each method on storm-rs's (`compression/`:
    PKWARE, zlib through flate2, Huffman, ADPCM; whether storm-rs
    compresses PKWARE and Huffman: check). Checked on good data only:

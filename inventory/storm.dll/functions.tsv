@@ -229,7 +229,7 @@
 1500d9f0	1	pure-leaf	0	0	0	0	0	0	0	0	0	~SComp.cpp		SComp_AdpcmStereoDecode				push esi		
 1500da10	43	open	-	-	1	1	0	0	1	1	0	SComp.cpp		FUN_1500da10	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 1500da40	206	open	-	-	2	2	3	0	4	3	0	SComp.cpp		SComp_WorkBuffer	KERNEL32!EnterCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess					
-1500db10	529	open	-	-	0	5	3	0	1	1	0	SComp.cpp	replaced	SCompCompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!ExitProcess				self 4021,loading	
+1500db10	529	open	-	-	0	5	3	0	1	1	0	SComp.cpp	replaced	SCompCompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!ExitProcess				self 4420,loading	
 1500dd30	487	open	-	-	2	5	3	0	1	1	0	SComp.cpp		SComp_Decompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 1500df20	362	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_1500df20						
 1500e090	30	open	-	-	0	1	0	0	0	0	0		replaced	SCompDecompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect				self 5000,loading	

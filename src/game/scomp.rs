@@ -5,8 +5,8 @@
 //! explode, Huffman and ADPCM, flate2's inflate; Storm's on bad input,
 //! where a method's output is what it made so far); packing, ADPCM mono
 //! 0x40 and stereo 0x80 (Storm's steps, `adpcm_pack`), Huffman 1
-//! (storm-rs's; Storm's when it passes the room), zlib 2 (Storm's still:
-//! its deflate 1.1.4's bytes), PKWARE 8 (Storm's implode, `implode`), in
+//! (storm-rs's; Storm's when it passes the room), zlib 2 (zlib 1.1.4's
+//! deflate, `deflate`), PKWARE 8 (Storm's implode, `implode`), in
 //! that order. 0x04, 0x10 (bzip2), 0x20 not known to 1.26a's: refused.
 
 use crate::cpu::{Call, Cpu};
@@ -505,6 +505,21 @@ fn pack_bytes(flag: u32, input: &[u8], room: usize, kind: u32, level: u32) -> Op
     Some((v, made, kind))
 }
 
+/// zlib's packing as Storm's method 2 (0x1500d790): level 1 as 9, 2 as
+/// 1, else the default; deflate 1.1.4 (`deflate`) with Z_FINISH once into
+/// the room: what fits written, and what's made when all of it did (else
+/// Z_BUF_ERROR: `*size` kept).
+fn zlib_pack(input: &[u8], room: usize, level: u32) -> (Vec<u8>, Option<u32>) {
+    let mut v = super::deflate::compress(input, match level {
+        1 => 9,
+        2 => 1,
+        _ => -1,
+    });
+    let made = (v.len() <= room).then_some(v.len() as u32);
+    v.truncate(room);
+    (v, made)
+}
+
 /// PKWARE's packing as Storm's method 8 (0x1500d4c0): ASCII when the
 /// type is 2, a dictionary by the input's size (0xc00 on 0x1000, 0x600
 /// on 0x800, else 0x400), its state SMemAlloc'd (not zeroed: implode
@@ -535,6 +550,15 @@ fn pack(cpu: &mut dyn Cpu, flag: u32, storm: u32, dst: u32, made: u32, src: u32,
         unsafe { mem::write(dst, &v) };
         wr(made, m);
         wr(kind_at, kind);
+        return;
+    }
+    if flag == 2 {
+        let (v, m) = zlib_pack(&input, rd(made) as usize, level);
+        unsafe { mem::write(dst, &v) };
+        if let Some(m) = m {
+            wr(made, m);
+        }
+        wr(kind_at, 0);
         return;
     }
     if flag == 8 {
@@ -588,17 +612,14 @@ fn check_pack(cpu: &mut dyn Cpu) -> Result<usize, String> {
         crate::hook::call_fast(cpu, packer, out, cells + 4, &[data, len, cells, level]);
         let (made, typ_left) = (rd(cells + 4), rd(cells));
         let theirs = unsafe { mem::slice(out, 0x1200) }.to_vec();
-        let exact = matches!(flag, 0x40 | 0x80);
-        if flag == 2 && made + 1 < len {
-            if let Some(d) = &dump {
-                let _ = std::fs::write(d.join(format!("z{t}-l{level}.in")), &v);
-                let _ = std::fs::write(d.join(format!("z{t}-l{level}.storm")), &theirs[..made as usize]);
-            }
-        }
-        if !exact && made + 1 >= len || flag == 2 {
+        let exact = matches!(flag, 0x40 | 0x80 | 2);
+        if !exact && made + 1 >= len {
             continue;
         }
-        let ours = if flag == 8 {
+        let ours = if flag == 2 {
+            let (o, m) = zlib_pack(&v, len as usize - 1, level);
+            Some((o, m.unwrap_or(len - 1), 0))
+        } else if flag == 8 {
             let o = pkware_pack(cpu, &v, len as usize - 1, typ == 2);
             let m = o.len() as u32;
             Some((o, m, 0))
