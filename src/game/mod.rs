@@ -35,6 +35,7 @@ mod slog;
 mod smem;
 mod sreg;
 mod scmd;
+mod implode;
 mod scomp;
 mod srgn;
 mod storm;

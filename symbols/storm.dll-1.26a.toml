@@ -3713,3 +3713,51 @@ at = 0x15017990
 name = "SFile_OnCd"
 source = "ours"
 about = "(path): its root's drive type, file system's flags & 4, file system name's first word, free clusters and bytes per sector xored and folded to 16 bits: 0x1f00 or 0x805 (the game's CD). Read for wc3-run's SFileOpenArchive (game/sfile.rs on_cd)."
+
+[[function]]
+at = 0x1500D4C0
+name = "SComp_Implode"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, type*, level): PKWARE DCL (flag 8): ASCII when *type is 2, the dictionary by the size (0xc00: 0x1000, 0x600: 0x800, else 0x400); *size what's written, *type 0. Read for wc3-run's SComp (game/scomp.rs pkware_pack)."
+
+[[function]]
+at = 0x1500D790
+name = "SComp_Deflate"
+source = "ours"
+about = "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0."
+
+[[function]]
+at = 0x1500D6A0
+name = "SComp_Compress2"
+source = "ours"
+about = "zlib 1.1.4's compress2 on a stack arena (0x493e0 bytes, zalloc 0x1500d620): deflateInit_, deflate(Z_FINISH), deflateEnd; Z_BUF_ERROR when it didn't end."
+
+[[function]]
+at = 0x1500CFA0
+name = "SComp_AdpcmEncode"
+source = "ours"
+about = "(out, room, in, size, channels, shift): IMA ADPCM; 0x81 steps bounded by the samples left. Read for wc3-run's SComp (game/scomp.rs adpcm_pack)."
+
+[[function]]
+at = 0x150390E0
+name = "PkImplode"
+source = "ours"
+about = "PKWARE DCL implode (read, write, work, param, type*, dict*): its tables set, then the work. Read for wc3-run's SComp (game/implode.rs)."
+
+[[function]]
+at = 0x15039280
+name = "PkImplode_Work"
+source = "ours"
+about = "(state): reads 0x1000 at a time, sorts the pairs' places, finds repetitions, writes the bits by 0x800."
+
+[[function]]
+at = 0x1503A240
+name = "z_deflateInit_"
+source = "ours"
+about = "zlib 1.1.4's deflateInit_ (\"1.1.4\")."
+
+[[function]]
+at = 0x1503A550
+name = "z_deflate"
+source = "ours"
+about = "zlib 1.1.4's deflate."

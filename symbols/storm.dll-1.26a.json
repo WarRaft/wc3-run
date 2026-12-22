@@ -817,9 +817,37 @@
       "ordinal": 335
     },
     {
+      "at": "0x1500CFA0",
+      "name": "SComp_AdpcmEncode",
+      "about": "(out, room, in, size, channels, shift): IMA ADPCM; 0x81 steps bounded by the samples left. Read for wc3-run's SComp (game/scomp.rs adpcm_pack).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D4C0",
+      "name": "SComp_Implode",
+      "about": "(ecx out, edx size*; in, in size, type*, level): PKWARE DCL (flag 8): ASCII when *type is 2, the dictionary by the size (0xc00: 0x1000, 0x600: 0x800, else 0x400); *size what's written, *type 0. Read for wc3-run's SComp (game/scomp.rs pkware_pack).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500D590",
       "name": "SComp_Explode",
       "about": "(ecx out, edx size*; in, in size, last): PKWARE DCL (flag 8).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D6A0",
+      "name": "SComp_Compress2",
+      "about": "zlib 1.1.4's compress2 on a stack arena (0x493e0 bytes, zalloc 0x1500d620): deflateInit_, deflate(Z_FINISH), deflateEnd; Z_BUF_ERROR when it didn't end.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D790",
+      "name": "SComp_Deflate",
+      "about": "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0.",
       "status": "known",
       "source": "ours"
     },
@@ -4277,6 +4305,34 @@
       "status": "known",
       "source": "devilution",
       "ordinal": 914
+    },
+    {
+      "at": "0x150390E0",
+      "name": "PkImplode",
+      "about": "PKWARE DCL implode (read, write, work, param, type*, dict*): its tables set, then the work. Read for wc3-run's SComp (game/implode.rs).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15039280",
+      "name": "PkImplode_Work",
+      "about": "(state): reads 0x1000 at a time, sorts the pairs' places, finds repetitions, writes the bits by 0x800.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503A240",
+      "name": "z_deflateInit_",
+      "about": "zlib 1.1.4's deflateInit_ (\"1.1.4\").",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503A550",
+      "name": "z_deflate",
+      "about": "zlib 1.1.4's deflate.",
+      "status": "known",
+      "source": "ours"
     }
   ],
   "global": []

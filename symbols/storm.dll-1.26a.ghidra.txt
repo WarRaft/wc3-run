@@ -108,7 +108,11 @@ SCodeExecute 0x1500b1a0 f
 SCodeDelete 0x1500b7b0 f
 SCodeCompile 0x1500c910 f
 SCodeGetPseudocode 0x1500cdb0 f
+SComp_AdpcmEncode 0x1500cfa0 f
+SComp_Implode 0x1500d4c0 f
 SComp_Explode 0x1500d590 f
+SComp_Compress2 0x1500d6a0 f
+SComp_Deflate 0x1500d790 f
 SComp_Inflate 0x1500d8d0 f
 SComp_AdpcmMonoDecode 0x1500d960 f
 SComp_AdpcmStereoDecode 0x1500d9f0 f
@@ -563,3 +567,7 @@ SUniConvertUTF16To911 0x15037a20 f
 SUniConvert912 0x15037a40 f
 SUniConvert913 0x15037a60 f
 SUniConvert914 0x15037a80 f
+PkImplode 0x150390e0 f
+PkImplode_Work 0x15039280 f
+z_deflateInit_ 0x1503a240 f
+z_deflate 0x1503a550 f

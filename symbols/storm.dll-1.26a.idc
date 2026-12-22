@@ -221,8 +221,16 @@ static main() {
   set_func_cmt(0x1500c910, "#331 (lists)", 1);
   set_name(0x1500cdb0, "SCodeGetPseudocode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500cdb0, "#335 (devilution)", 1);
+  set_name(0x1500cfa0, "SComp_AdpcmEncode", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1500cfa0, "(out, room, in, size, channels, shift): IMA ADPCM; 0x81 steps bounded by the samples left. Read for wc3-run's SComp (game/scomp.rs adpcm_pack).", 1);
+  set_name(0x1500d4c0, "SComp_Implode", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1500d4c0, "(ecx out, edx size*; in, in size, type*, level): PKWARE DCL (flag 8): ASCII when *type is 2, the dictionary by the size (0xc00: 0x1000, 0x600: 0x800, else 0x400); *size what's written, *type 0. Read for wc3-run's SComp (game/scomp.rs pkware_pack).", 1);
   set_name(0x1500d590, "SComp_Explode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500d590, "(ecx out, edx size*; in, in size, last): PKWARE DCL (flag 8).", 1);
+  set_name(0x1500d6a0, "SComp_Compress2", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1500d6a0, "zlib 1.1.4's compress2 on a stack arena (0x493e0 bytes, zalloc 0x1500d620): deflateInit_, deflate(Z_FINISH), deflateEnd; Z_BUF_ERROR when it didn't end.", 1);
+  set_name(0x1500d790, "SComp_Deflate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1500d790, "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0.", 1);
   set_name(0x1500d8d0, "SComp_Inflate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500d8d0, "(ecx out, edx size*; in, in size, last): zlib (flag 2).", 1);
   set_name(0x1500d960, "SComp_AdpcmMonoDecode", SN_NOWARN | SN_FORCE);
@@ -1131,4 +1139,12 @@ static main() {
   set_func_cmt(0x15037a60, "#913 (devilution)", 1);
   set_name(0x15037a80, "SUniConvert914", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15037a80, "#914 (devilution)", 1);
+  set_name(0x150390e0, "PkImplode", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x150390e0, "PKWARE DCL implode (read, write, work, param, type*, dict*): its tables set, then the work. Read for wc3-run's SComp (game/implode.rs).", 1);
+  set_name(0x15039280, "PkImplode_Work", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15039280, "(state): reads 0x1000 at a time, sorts the pairs' places, finds repetitions, writes the bits by 0x800.", 1);
+  set_name(0x1503a240, "z_deflateInit_", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1503a240, "zlib 1.1.4's deflateInit_ (\"1.1.4\").", 1);
+  set_name(0x1503a550, "z_deflate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x1503a550, "zlib 1.1.4's deflate.", 1);
 }

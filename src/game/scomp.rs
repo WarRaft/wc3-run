@@ -1,12 +1,13 @@
 //! Storm's compression (SComp) in Rust: SCompDecompress #552's way through
-//! a sector's methods (its first byte's flags), each method's own still
-//! Storm's: PKWARE DCL 8 (0x1500d590), zlib 2 (0x1500d8d0), Huffman 1
-//! (0x1500eb80), IMA ADPCM stereo 0x80 (0x1500d9f0) and mono 0x40
-//! (0x1500d960) (sounds: ADPCM with Huffman), in that order; 0x04, 0x10
-//! (bzip2), 0x20 not known to 1.26a's: refused. SCompCompress #551's the
-//! same way back (its methods: ADPCM mono 0x40 (0x1500d8f0), stereo 0x80
-//! (0x1500d980), Huffman 1 (0x1500eb10), zlib 2 (0x1500d790), PKWARE 8
-//! (0x1500d4c0), in that order).
+//! a sector's methods (its first byte's flags) and SCompCompress #551's
+//! the same way back, and the methods: undoing, PKWARE DCL 8, zlib 2,
+//! Huffman 1, IMA ADPCM stereo 0x80 and mono 0x40, in that order (storm-rs's
+//! explode, Huffman and ADPCM, flate2's inflate; Storm's on bad input,
+//! where a method's output is what it made so far); packing, ADPCM mono
+//! 0x40 and stereo 0x80 (Storm's steps, `adpcm_pack`), Huffman 1
+//! (storm-rs's; Storm's when it passes the room), zlib 2 (Storm's still:
+//! its deflate 1.1.4's bytes), PKWARE 8 (Storm's implode, `implode`), in
+//! that order. 0x04, 0x10 (bzip2), 0x20 not known to 1.26a's: refused.
 
 use crate::cpu::{Call, Cpu};
 use crate::mem;
@@ -131,7 +132,7 @@ fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u3
             dst = if dst.wrapping_add(n) <= work || work.wrapping_add(n) <= dst { work } else { out };
         }
         wr(made, room);
-        crate::hook::call_fast(cpu, method, dst, made, &[src, n, last]);
+        unpack(cpu, f, method, dst, made, src, n, last);
         n = rd(made);
         src = dst;
     }
@@ -150,6 +151,120 @@ fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u3
         import(cpu, LEAVE, &[WORK_LOCK]);
     }
     Some(1)
+}
+
+/// A method's undoing in Rust (storm-rs's: PKWARE's explode, Huffman,
+/// IMA ADPCM; zlib's inflate by flate2): `src`'s `n` bytes into `dst`, as
+/// much as `*made` has room for, `*made` what it made. Storm's answers on
+/// good data only (bad input: what it made so far).
+fn unpack_bytes(flag: u8, input: &[u8], room: usize) -> Option<Vec<u8>> {
+    use storm_rs::compression::{adpcm, huffman, pkware};
+    let mut v = match flag {
+        8 => pkware::explode(input, room).ok()?,
+        2 => {
+            let mut d = flate2::Decompress::new(true);
+            let mut out = vec![0u8; room];
+            match d.decompress(input, &mut out, flate2::FlushDecompress::Finish) {
+                Ok(flate2::Status::StreamEnd) => {
+                    out.truncate(d.total_out() as usize);
+                    out
+                }
+                _ => return None,
+            }
+        }
+        1 => huffman::decompress_huffman(input, room).ok()?,
+        0x80 => adpcm::decompress_adpcm(input, room, 2).ok()?,
+        0x40 => adpcm::decompress_adpcm(input, room, 1).ok()?,
+        _ => return None,
+    };
+    v.truncate(room);
+    Some(v)
+}
+
+/// One method undone: ours when it gives an answer, else Storm's.
+#[allow(clippy::too_many_arguments)]
+fn unpack(cpu: &mut dyn Cpu, flag: u8, storm: u32, dst: u32, made: u32, src: u32, n: u32, last: u32) {
+    let input = unsafe { mem::slice(src, n) }.to_vec();
+    match unpack_bytes(flag, &input, rd(made) as usize) {
+        Some(v) => {
+            unsafe { mem::write(dst, &v) };
+            wr(made, v.len() as u32);
+        }
+        None => {
+            crate::hook::call_fast(cpu, storm, dst, made, &[src, n, last]);
+        }
+    }
+}
+
+/// Each method's undoing, Storm's and ours, on what Storm's own packing
+/// made of text, runs, noise and 16-bit waves (PKWARE binary and ASCII
+/// of each dictionary, zlib's levels, Huffman's types 0-8, ADPCM's
+/// levels): `*made` and the bytes the same. Room: the size it was, and
+/// more.
+fn check_unpack(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x40000, false).map_err(|e| e.to_string())?;
+    let (data, packed, out, cells) = (page, page + 0x8000, page + 0x18000, page + 0x3FF00);
+    let mut fl = super::softfloat::Floats(0x5EED_0552_0000_0002);
+    let mut n = 0;
+    let mut r = Ok(());
+    let keep_going = std::env::var_os("WC3RUN_SCOMP_DUMP").is_some();
+    'cases: for t in 0..2000 {
+        let len = 2 + (fl.bits() % 0x1000 & !1);
+        let kind = fl.bits() % 4;
+        let v: Vec<u8> = (0..len)
+            .map(|i| match kind {
+                0 => b"The quick brown fox jumps over the lazy dog. "[i as usize % 45],
+                1 => (i / (1 + fl.bits() % 64)) as u8,
+                2 => fl.bits() as u8,
+                _ => (((i as f32 / 9.0).sin() * 9000.0) as i16).to_le_bytes()[i as usize % 2],
+            })
+            .collect();
+        unsafe { mem::write(data, &v) };
+        let k = fl.bits() as usize % PACKERS.len();
+        let (flag, packer) = PACKERS[k];
+        let (unflag, unpacker) = *METHODS.iter().find(|(f, _)| *f as u32 == flag).unwrap();
+        wr(cells, fl.bits() % 9);
+        wr(cells + 4, 0x10000);
+        crate::hook::call_fast(cpu, packer, packed, cells + 4, &[data, len, cells, fl.bits() % 4]);
+        let size = rd(cells + 4);
+        let room = if fl.bits() % 3 == 0 { len + fl.bits() % 0x100 } else { len };
+        let mut got = Vec::new();
+        for ours in [false, true] {
+            unsafe { mem::write(out, &[0xAA; 0x1200]) };
+            wr(cells + 8, room);
+            if ours {
+                let input = unsafe { mem::slice(packed, size) }.to_vec();
+                let Some(v) = unpack_bytes(unflag, &input, room as usize) else {
+                    r = Err(format!("method {flag:#x} case {t} ({len} bytes of kind {kind}, {size} packed, room {room}): ours gave no answer"));
+                    break 'cases;
+                };
+                unsafe { mem::write(out, &v) };
+                wr(cells + 8, v.len() as u32);
+            } else {
+                crate::hook::call_fast(cpu, unpacker, out, cells + 8, &[packed, size, 0]);
+            }
+            let made = rd(cells + 8);
+            got.push((made, unsafe { mem::slice(out, 0x1200) }.to_vec()));
+        }
+        if got[0] != got[1] {
+            if let Some(d) = std::env::var_os("WC3RUN_SCOMP_DUMP") {
+                let d = std::path::PathBuf::from(d);
+                let _ = std::fs::write(d.join(format!("m{flag:02x}-{t}.in")), unsafe { mem::slice(packed, size) });
+                let _ = std::fs::write(d.join(format!("m{flag:02x}-{t}.data")), &v);
+                let _ = std::fs::write(d.join(format!("m{flag:02x}-{t}.storm")), &got[0].1[..got[0].0.min(0x1200) as usize]);
+            }
+            let at = got[0].1.iter().zip(&got[1].1).position(|(x, y)| x != y);
+            if keep_going {
+                n += 0;
+                continue;
+            }
+            r = Err(format!("method {flag:#x} case {t} ({len} bytes of kind {kind}, {size} packed, room {room}): made {} / {}, bytes differ at {at:?}", got[0].0, got[1].0));
+            break 'cases;
+        }
+        n += 1;
+    }
+    mem::unmap(page);
+    r.map(|_| n)
 }
 
 fn decompress_r(c: &mut Call) -> u64 {
@@ -217,7 +332,7 @@ fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32,
             dst = if overlap(dst, work, n) { out.wrapping_add(1) } else { work };
         }
         wr(cells + 4, n.wrapping_sub(1));
-        crate::hook::call_fast(cpu, method, dst, cells + 4, &[src, n, cells, level]);
+        pack(cpu, f, method, dst, cells + 4, src, n, cells, level);
         let made = rd(cells + 4);
         if made.wrapping_add(1) < n {
             src = dst;
@@ -261,6 +376,259 @@ fn compress_r(c: &mut Call) -> u64 {
             c.cpu.call(original, &a) as u64
         }
     }
+}
+
+/// IMA ADPCM's steps and their changes by a sample's bits.
+const STEPS: [i32; 89] = [
+    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724,
+    796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350,
+    22385, 24623, 27086, 29794, 32767,
+];
+const STEP_CHANGES: [i32; 32] = [-1, 0, -1, 4, -1, 2, -1, 6, -1, 1, -1, 5, -1, 3, -1, 7, -1, 1, -1, 5, -1, 3, -1, 7, -1, 2, -1, 4, -1, 6, -1, 8];
+
+/// Storm's IMA ADPCM packing (0x1500cfa0): 16-bit samples of `channels`
+/// (taking turns) into a byte 0 and `shift` - 1, the first sample of each
+/// channel as it is, then a byte a sample: 0x80 (smaller than the step >>
+/// shift: the step down), 0x81s before it (the step up by 8, as many as
+/// the samples left over the bytes made at the start allow), else the
+/// sign 0x40 and `shift` - 1 bits of the difference over the step. Room
+/// under 2: 2, nothing written; the start past the room: its size,
+/// only the first two bytes written; a sample whose two bytes more would
+/// pass the room: what's made and 2 (written: what was). `input`: at
+/// least the first sample of each channel, read past `n` as Storm does.
+fn adpcm_pack(input: &[u8], n: u32, room: u32, channels: u32, shift: u32) -> (Vec<u8>, u32) {
+    let mut out = Vec::new();
+    if room < 2 {
+        return (out, 2);
+    }
+    out.extend_from_slice(&[0, (shift as u8).wrapping_sub(1)]);
+    if 2 * channels + 2 > room {
+        return (out, 2 * channels + 2);
+    }
+    let sample = |i: usize| i16::from_le_bytes([input[2 * i], input[2 * i + 1]]) as i32;
+    let (mut step, mut predicted) = ([0x2Cusize; 2], [0i32; 2]);
+    for c in 0..channels as usize {
+        let s = sample(c);
+        predicted[c.min(1)] = s;
+        out.extend_from_slice(&(s as i16).to_le_bytes());
+    }
+    let samples = n / 2;
+    let mut budget = ((n as i32 / 2) - out.len() as i32).max(0) as u32;
+    let mut ch = channels as usize - 1;
+    let mut i = channels;
+    if i >= samples {
+        return (out.clone(), out.len() as u32);
+    }
+    loop {
+        if out.len() as u32 + 2 > room {
+            return (out.clone(), out.len() as u32 + 2);
+        }
+        if channels == 2 {
+            ch = (ch == 0) as usize;
+        }
+        let s = sample(i as usize);
+        let p = predicted[ch];
+        let diff = (s - p).unsigned_abs();
+        let sign: u8 = if s >= p { 0 } else { 0x40 };
+        let mut size = STEPS[step[ch]] as u32;
+        if diff < size >> shift {
+            if step[ch] != 0 {
+                step[ch] -= 1;
+            }
+            out.push(0x80);
+        } else {
+            while diff > 2 * size {
+                if step[ch] >= 0x58 || budget == 0 {
+                    break;
+                }
+                step[ch] = (step[ch] + 8).min(0x58);
+                size = STEPS[step[ch]] as u32;
+                out.push(0x81);
+                budget -= 1;
+            }
+            let base = size >> (shift - 1);
+            let limit = (1u32 << (shift - 2)).min(0x20);
+            let (mut bits, mut acc, mut mask) = (0u32, 0u32, 1u32);
+            loop {
+                if acc.wrapping_add(size) <= diff {
+                    acc = acc.wrapping_add(size);
+                    bits |= mask;
+                }
+                if mask == limit {
+                    break;
+                }
+                size >>= 1;
+                mask <<= 1;
+            }
+            let d = (acc + base) as i32;
+            let v = if sign != 0 { (p - d).max(-0x8000) } else { (p + d).min(0x7FFF) };
+            out.push(sign | bits as u8);
+            let next = step[ch] as i32 + STEP_CHANGES[(bits & 0x1F) as usize];
+            predicted[ch] = v;
+            step[ch] = next.clamp(0, 0x58) as usize;
+        }
+        i += 1;
+        if i >= samples {
+            return (out.clone(), out.len() as u32);
+        }
+    }
+}
+
+/// A method's packing in Rust: `input` into as much as `room`: what it
+/// writes, what it says it made (more than the room: not smaller) and
+/// the type it leaves for those after (ADPCM's level gives Huffman its
+/// tree: 6, 7 or 8). None: Storm's way (zlib, PKWARE; Huffman's output
+/// past the room). Storm's ADPCM levels: 1-2 shift 4, 3 shift 6, else 5.
+fn pack_bytes(flag: u32, input: &[u8], room: usize, kind: u32, level: u32) -> Option<(Vec<u8>, u32, u32)> {
+    use storm_rs::compression::huffman;
+    let fits = |v: Vec<u8>| (v.len() <= room).then(|| {
+        let n = v.len() as u32;
+        (v, n)
+    });
+    let (v, made, kind) = match flag {
+        0x40 | 0x80 => {
+            let (shift, kind) = match level {
+                1 | 2 => (4, 6),
+                3 => (6, 8),
+                _ => (5, 7),
+            };
+            let (v, made) = adpcm_pack(input, input.len() as u32, room as u32, if flag == 0x80 { 2 } else { 1 }, shift);
+            (v, made, kind)
+        }
+        1 => {
+            let (v, n) = fits(huffman::compress_huffman_type(input, kind as u8).ok()?)?;
+            (v, n, kind)
+        }
+        // zlib (Storm's deflate 1.1.4) and PKWARE's implode: Storm's still.
+        _ => return None,
+    };
+    Some((v, made, kind))
+}
+
+/// PKWARE's packing as Storm's method 8 (0x1500d4c0): ASCII when the
+/// type is 2, a dictionary by the input's size (0xc00 on 0x1000, 0x600
+/// on 0x800, else 0x400), its state SMemAlloc'd (not zeroed: implode
+/// reads past its data, `implode`) and freed as Storm does; what fits the
+/// room written.
+fn pkware_pack(cpu: &mut dyn Cpu, input: &[u8], room: usize, ascii: bool) -> Vec<u8> {
+    let state = cpu.call(ALLOC, &[0x8DD8, FILE, 0x440, 0]);
+    let memory = unsafe { mem::slice(state + 0x27CC, 0x660C) }.to_vec();
+    let dict = if input.len() >= 0xC00 { 0x1000 } else if input.len() >= 0x600 { 0x800 } else { 0x400 };
+    let v = super::implode::implode(input, ascii, dict, room, &memory);
+    cpu.call(FREE, &[state, FILE, 0x467, 0]);
+    v
+}
+
+/// One method's packing: ours when it gives an answer, else Storm's.
+#[allow(clippy::too_many_arguments)]
+fn pack(cpu: &mut dyn Cpu, flag: u32, storm: u32, dst: u32, made: u32, src: u32, n: u32, kind_at: u32, level: u32) {
+    let input = unsafe { mem::slice(src, n) }.to_vec();
+    if matches!(flag, 0x40 | 0x80) {
+        let (shift, kind) = match level {
+            1 | 2 => (4, 6),
+            3 => (6, 8),
+            _ => (5, 7),
+        };
+        let channels = if flag == 0x80 { 2 } else { 1 };
+        let memory = unsafe { mem::slice(src, n.max(2 * channels)) }.to_vec();
+        let (v, m) = adpcm_pack(&memory, n, rd(made), channels, shift);
+        unsafe { mem::write(dst, &v) };
+        wr(made, m);
+        wr(kind_at, kind);
+        return;
+    }
+    if flag == 8 {
+        let v = pkware_pack(cpu, &input, rd(made) as usize, rd(kind_at) == 2);
+        unsafe { mem::write(dst, &v) };
+        wr(made, v.len() as u32);
+        wr(kind_at, 0);
+        return;
+    }
+    match pack_bytes(flag, &input, rd(made) as usize, rd(kind_at), level) {
+        Some((v, m, kind)) => {
+            unsafe { mem::write(dst, &v) };
+            wr(made, m);
+            wr(kind_at, kind);
+        }
+        None => {
+            crate::hook::call_fast(cpu, storm, dst, made, &[src, n, kind_at, level]);
+        }
+    }
+}
+
+/// Each method's packing, Storm's and ours, on text, runs, noise and
+/// 16-bit waves, each type (0-8) and level (0-3), room one less than the
+/// input: when Storm's made it smaller, ours the same bytes, size and
+/// type left.
+fn check_pack(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x40000, false).map_err(|e| e.to_string())?;
+    let (data, out, cells) = (page, page + 0x18000, page + 0x3FF00);
+    let mut fl = super::softfloat::Floats(0x5EED_0551_0000_0002);
+    let mut n = 0;
+    let mut r = Ok(());
+    let dump = std::env::var_os("WC3RUN_SCOMP_DUMP").map(std::path::PathBuf::from);
+    let mut bad = [0u32; 0x100];
+    for t in 0..2000 {
+        let len = 2 + (fl.bits() % 0x1000 & !1);
+        let kind = fl.bits() % 4;
+        let v: Vec<u8> = (0..len)
+            .map(|i| match kind {
+                0 => b"The quick brown fox jumps over the lazy dog. "[i as usize % 45],
+                1 => (i / (1 + fl.bits() % 64)) as u8,
+                2 => fl.bits() as u8,
+                _ => (((i as f32 / 9.0).sin() * 9000.0) as i16).to_le_bytes()[i as usize % 2],
+            })
+            .collect();
+        unsafe { mem::write(data, &v) };
+        let (flag, packer) = PACKERS[fl.bits() as usize % PACKERS.len()];
+        let (typ, level) = (fl.bits() % 9, fl.bits() % 4);
+        wr(cells, typ);
+        wr(cells + 4, len - 1);
+        unsafe { mem::write(out, &[0xAA; 0x1200]) };
+        crate::hook::call_fast(cpu, packer, out, cells + 4, &[data, len, cells, level]);
+        let (made, typ_left) = (rd(cells + 4), rd(cells));
+        let theirs = unsafe { mem::slice(out, 0x1200) }.to_vec();
+        let exact = matches!(flag, 0x40 | 0x80);
+        if flag == 2 && made + 1 < len {
+            if let Some(d) = &dump {
+                let _ = std::fs::write(d.join(format!("z{t}-l{level}.in")), &v);
+                let _ = std::fs::write(d.join(format!("z{t}-l{level}.storm")), &theirs[..made as usize]);
+            }
+        }
+        if !exact && made + 1 >= len || flag == 2 {
+            continue;
+        }
+        let ours = if flag == 8 {
+            let o = pkware_pack(cpu, &v, len as usize - 1, typ == 2);
+            let m = o.len() as u32;
+            Some((o, m, 0))
+        } else {
+            pack_bytes(flag, &v, len as usize - 1, typ, level)
+        };
+        let ours = ours.map(|(o, m, k)| {
+            let mut area = o;
+            area.resize(0x1200.max(area.len()), 0xAA);
+            area.truncate(0x1200);
+            (area, m, k)
+        });
+        if ours.as_ref() != Some(&(theirs.clone(), made, typ_left)) {
+            if let Some(d) = &dump {
+                let _ = std::fs::write(d.join(format!("p{flag:02x}-t{typ}-l{level}-{t}.data")), &v);
+                let _ = std::fs::write(d.join(format!("p{flag:02x}-t{typ}-l{level}-{t}.storm")), &theirs[..(made as usize).min(0x1200)]);
+                bad[flag as usize] += 1;
+                continue;
+            }
+            let at = ours.as_ref().and_then(|(o, _, _)| o.iter().zip(&theirs).position(|(x, y)| x != y));
+            r = Err(format!("method {flag:#x} case {t} ({len} bytes of kind {kind}, type {typ}, level {level}): Storm's {made} made type {typ_left}, ours {:?}, first different byte {at:?}", ours.as_ref().map(|(_, m, k)| (*m, *k))));
+            break;
+        }
+        n += 1;
+    }
+    mem::unmap(page);
+    if dump.is_some() && bad.iter().any(|&b| b != 0) {
+        return Err(format!("differing: {:?}", bad.iter().enumerate().filter(|(_, b)| **b != 0).collect::<Vec<_>>()));
+    }
+    r.map(|_| n)
 }
 
 /// SCompCompress's: SCompDecompress's data (text, runs, noise, a 16-bit
@@ -367,7 +735,7 @@ pub const COMPRESS_R: super::Replacement = super::Replacement {
     starts: &[0x8B, 0x44, 0x24, 0x08, 0x83, 0xEC, 0x08, 0x55, 0x8B, 0x6C, 0x24, 0x18],
     pop: 28,
     handler: compress_r,
-    check: Some(check_compress),
+    check: Some(check_pack_and_compress),
 };
 
 /// SCompDecompress's: data (text, runs, noise, a WAV-like 16-bit wave)
@@ -499,5 +867,15 @@ pub const DECOMPRESS: super::Replacement = super::Replacement {
     starts: &[0x8B, 0x44, 0x24, 0x10, 0x8B, 0x4C, 0x24, 0x0C, 0x8B, 0x54, 0x24, 0x08],
     pop: 16,
     handler: decompress_r,
-    check: Some(check_decompress),
+    check: Some(check_unpack_and_decompress),
 };
+
+fn check_unpack_and_decompress(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let n = check_unpack(cpu)?;
+    Ok(n + check_decompress(cpu)?)
+}
+
+fn check_pack_and_compress(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let n = check_pack(cpu)?;
+    Ok(n + check_compress(cpu)?)
+}

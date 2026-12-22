@@ -2859,7 +2859,7 @@ checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
 [[package]]
 name = "storm-rs"
 version = "0.1.0"
-source = "git+https://github.com/WarRaft/storm-rs#bf710586f2f3e91192aa178c696e1ece79a3e758"
+source = "git+https://github.com/WarRaft/storm-rs#55b98de2bf60091340f0743efda95d6a77bda41e"
 dependencies = [
  "byteorder",
  "bzip2",
@@ -3532,6 +3532,7 @@ dependencies = [
  "cranelift-native",
  "crc32fast",
  "env_logger",
+ "flate2",
  "iced-x86",
  "jass-vm",
  "libc",
@@ -3543,6 +3544,7 @@ dependencies = [
  "rustc-hash 2.1.3",
  "serde",
  "serde_json",
+ "sha1",
  "storm-rs",
  "swash",
  "symphonia",
