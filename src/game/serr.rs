@@ -1306,3 +1306,114 @@ pub const CATCH_UNHANDLED: super::Replacement = super::Replacement {
     handler: catch_unhandled,
     check: Some(check_catch_unhandled),
 };
+
+/// A word of SErr's set under its lock by Storm568 (read when an error's
+/// shown).
+const WORD_568: u32 = 0x1504_C00C;
+
+/// `Storm568(v)` (#568, 0x150157a0): SErr's locks made the first time
+/// (its counter from -1), then the word at 0x1504c00c set to `v` under
+/// the first.
+fn storm568(c: &mut Call) -> u64 {
+    let v = c.arg(0);
+    if import(c.cpu, INTERLOCKED_INCREMENT, &[ONCE]) == 0 {
+        import(c.cpu, INITIALIZE_CS, &[LOCK]);
+        import(c.cpu, INITIALIZE_CS, &[LOCK2]);
+    } else {
+        import(c.cpu, INTERLOCKED_DECREMENT, &[ONCE]);
+    }
+    import(c.cpu, ENTER, &[LOCK]);
+    wr(WORD_568, v);
+    import(c.cpu, LEAVE, &[LOCK]);
+    0
+}
+
+/// `Storm460(v)` (#460, 0x15015810): the build number an error's record
+/// takes (0x1504c198) set; `v` left in EAX.
+fn storm460(c: &mut Call) -> u64 {
+    wr(BUILD, c.arg(0));
+    c.arg(0) as u64
+}
+
+/// `StormGetInstance()` (#302, 0x15035900): Storm's module.
+fn get_instance(_: &mut Call) -> u64 {
+    rd(MODULE) as u64
+}
+
+/// The three's: each on words of any kind (0, 1, small, any, the top
+/// bit), the globals they write and the counter compared (the locks
+/// already made, as the game has them), all put back after.
+fn check_small(cpu: &mut dyn Cpu, name: &str, handler: fn(&mut Call) -> u64, args: usize, seen: &[u32]) -> Result<usize, String> {
+    let original = super::original_of(name).ok_or("no original")?;
+    let ours_at = cpu.thunk(4 * args as u16, Arc::new(handler)).map_err(|e| e.to_string())?;
+    let kept: Vec<u32> = seen.iter().map(|&g| rd(g)).collect();
+    let mut fl = super::softfloat::Floats(0x5EED_0460_0000_0001 ^ args as u64 ^ seen[0] as u64);
+    let n = 1000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let v = [0, 1, fl.bits() % 0x10000, fl.bits(), 0x8000_0000 | fl.bits()][fl.bits() as usize % 5];
+        let before = fl.bits();
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            for &g in seen {
+                if g != ONCE {
+                    wr(g, before);
+                }
+            }
+            let ret = cpu.call(f, &[v][..args]);
+            let mut out = vec![ret];
+            out.extend(seen.iter().map(|&g| rd(g)));
+            out
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            r = Err(format!("{name} case {t} ({v:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    for (&g, v) in seen.iter().zip(kept) {
+        wr(g, v);
+    }
+    r
+}
+
+fn check_568(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_small(cpu, STORM_568.name, storm568, 1, &[WORD_568, ONCE])
+}
+
+fn check_460(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_small(cpu, STORM_460.name, storm460, 1, &[BUILD])
+}
+
+fn check_instance(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_small(cpu, GET_INSTANCE.name, get_instance, 0, &[MODULE])
+}
+
+pub const STORM_568: super::Replacement = super::Replacement {
+    eax: false,
+    name: "Storm568",
+    at: 0x1501_57A0,
+    starts: &[0x68, 0xB0, 0x95, 0x04, 0x15, 0xFF, 0x15, 0x30, 0x11, 0x04, 0x15],
+    pop: 4,
+    handler: storm568,
+    check: Some(check_568),
+};
+
+pub const STORM_460: super::Replacement = super::Replacement {
+    eax: false,
+    name: "Storm460",
+    at: 0x1501_5810,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0xA3, 0x98, 0xC1, 0x04, 0x15, 0xC2, 0x04, 0x00],
+    pop: 4,
+    handler: storm460,
+    check: Some(check_460),
+};
+
+pub const GET_INSTANCE: super::Replacement = super::Replacement {
+    eax: false,
+    name: "StormGetInstance",
+    at: 0x1503_5900,
+    starts: &[0xA1, 0x34, 0x8E, 0x05, 0x15, 0xC3],
+    pop: 0,
+    handler: get_instance,
+    check: Some(check_instance),
+};

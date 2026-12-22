@@ -234,8 +234,8 @@
 6f009190	858	open	-	-	1	2	0	0	1	0	60		replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f0094f0	135	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f009580	413	open	-	-	1	14	1	0	2	1	4		replaced	Call_Chain	MSVCR80!atol,indirect,USER32!GetActiveWindow,USER32!GetForegroundWindow				self 1021845,family 33907	
-6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	Storm460,Storm568,SFileOpenArchive,MSVCR80!atol				self 1021845,family 33907	
-6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!Sleep,Storm460				self 1021845,family 33907	
+6f009720	292	open	-	-	1	26	5	0	0	0	0		replaced	Call_Chain	SFileOpenArchive,MSVCR80!atol,indirect,USER32!CreateWindowExA				self 1021845,family 33907	
+6f009850	156	open	-	-	0	9	3	0	1	0	0		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!Sleep,SFileOpenArchive				self 1021845,family 33907	
 6f0098f0	29	leaf	0	0	16	0	0	0	2	0	0			FUN_6f0098f0						
 6f009910	8	leaf	0	0	3	0	0	0	1	0	0		replaced	Call_Chain		6f009910x4	REGISTER	mov eax,[ecx*#+#];ret	self 1021845,family 33907	
 6f009920	44	tree	1	8	2	1	0	0	1	1	0		replaced	Product_Detect					self 1021845,family 33907	
@@ -54992,7 +54992,7 @@
 6f6c5730	148	open	-	-	1	1	3	0	3	3	0	W32/Time.cpp	replaced	Call_Chain	KERNEL32!Sleep,KERNEL32!ResetEvent,MSVCR80!_beginthreadex,KERNEL32!CreateEventA				self 1021845,family 33907	
 6f6c57d0	121	runtime-tree	0	0	5	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6c5860	11	open	-	-	2	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!GetModuleFileNameA			push edx;push ecx;push #;call dword ptr [#];ret	self 1021845,family 33907	
-6f6c5870	15	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!GetModuleFileNameA,StormGetInstance			push edx;push ecx;call #;push eax;call dword ptr [#];ret	self 1021845,family 33907	
+6f6c5870	15	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!GetModuleFileNameA			push edx;push ecx;call #;push eax;call dword ptr [#];ret	self 1021845,family 33907	
 6f6c5880	55	open	-	-	1	0	1	0	3	0	0		replaced	Call_Chain	KERNEL32!GetModuleFileNameA				self 1021845,family 33907	
 6f6c58c0	70	runtime-tree	0	0	1	0	1	0	4	2	0		replaced	Call_Chain					self 1021845,family 33907	
 6f6c5910	37	leaf	0	0	1	0	0	0	2	2	0		replaced	Call_Chain					self 1021845,family 33907	
@@ -56005,9 +56005,9 @@
 6f6eb62a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_496						
 6f6eb630	6	runtime-tree	0	0	0	0	1	0	0	0	0			jmp_SStrHashHT						
 6f6eb636	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_272						
-6f6eb63c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_568	Storm568					
+6f6eb63c	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_568						
 6f6eb642	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_469						
-6f6eb648	6	open	-	-	0	0	1	0	0	0	0			Ordinal_460	Storm460					
+6f6eb648	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_460						
 6f6eb64e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_565						
 6f6eb654	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_567						
 6f6eb65a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_585						
@@ -56055,7 +56055,7 @@
 6f6eb75c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_471	Storm471					
 6f6eb762	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_251						
 6f6eb768	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_294						
-6f6eb76e	6	open	-	-	0	0	1	0	0	0	0			Ordinal_302	StormGetInstance					
+6f6eb76e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_302						
 6f6eb774	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_271						
 6f6eb780	16	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain				mov eax,ecx;mov dword ptr [eax],#;mov dword ptr [eax+#],#;ret	self 1021845,family 33907	
 6f6eb790	212	open	-	-	2	4	1	0	1	0	0		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	

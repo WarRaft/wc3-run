@@ -350,11 +350,11 @@ static main() {
   set_name(0x15015740, "SErrSetLogTitleString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015740, "(title): SErr's locks made the first time, under the first the title copied to 0x1504c010 (SStrCopy, 0x80). Replaced in wc3-run (game/serr.rs). #565 (checked) [replaced in wc3-run]", 1);
   set_name(0x150157a0, "Storm568", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150157a0, "Sets a word of SErr's (0x1504c00c) under its lock. #568 (devilution)", 1);
+  set_func_cmt(0x150157a0, "(v): SErr's locks made the first time, then a word of SErr's (0x1504c00c) set under the first. Replaced in wc3-run (game/serr.rs). #568 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15015800, "SErrSuppressErrors", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015800, "#468 (lists)", 1);
   set_name(0x15015810, "Storm460", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015810, "Sets a word of SErr's (0x1504c198). #460 (devilution)", 1);
+  set_func_cmt(0x15015810, "(v): the build number an error's record takes (0x1504c198) set, v left in EAX. Replaced in wc3-run (game/serr.rs). #460 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15015820, "Storm471", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015820, "#471 (devilution)", 1);
   set_name(0x15015a10, "Ordinal557", SN_NOWARN | SN_FORCE);
@@ -1030,7 +1030,7 @@ static main() {
   set_name(0x150358b0, "StormDestroy", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150358b0, "#301 (lists)", 1);
   set_name(0x15035900, "StormGetInstance", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15035900, "#302 (devilution)", 1);
+  set_func_cmt(0x15035900, "(): Storm's module (0x15058e34). Replaced in wc3-run (game/serr.rs). #302 (checked) [replaced in wc3-run]", 1);
   set_name(0x15035970, "SMem399", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15035970, "#399 (devilution)", 1);
   set_name(0x15035e30, "STransBlt", SN_NOWARN | SN_FORCE);

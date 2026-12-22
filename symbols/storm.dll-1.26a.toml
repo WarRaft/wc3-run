@@ -1074,8 +1074,9 @@ source = "lists"
 at = 0x15035900
 ordinal = 302
 name = "StormGetInstance"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(): Storm's module (0x15058e34). Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x1502F030
@@ -1669,7 +1670,7 @@ ordinal = 460
 name = "Storm460"
 source = "devilution"
 imported = true
-about = "Sets a word of SErr's (0x1504c198)."
+about = "(v): the build number an error's record takes (0x1504c198) set, v left in EAX. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15015E40
@@ -2332,7 +2333,7 @@ ordinal = 568
 name = "Storm568"
 source = "devilution"
 imported = true
-about = "Sets a word of SErr's (0x1504c00c) under its lock."
+about = "(v): SErr's locks made the first time, then a word of SErr's (0x1504c00c) set under the first. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15033C00

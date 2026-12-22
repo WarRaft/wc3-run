@@ -1275,8 +1275,8 @@
     {
       "at": "0x150157A0",
       "name": "Storm568",
-      "about": "Sets a word of SErr's (0x1504c00c) under its lock.",
-      "status": "known",
+      "about": "(v): SErr's locks made the first time, then a word of SErr's (0x1504c00c) set under the first. Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 568,
       "imported": true
@@ -1291,8 +1291,8 @@
     {
       "at": "0x15015810",
       "name": "Storm460",
-      "about": "Sets a word of SErr's (0x1504c198).",
-      "status": "known",
+      "about": "(v): the build number an error's record takes (0x1504c198) set, v left in EAX. Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 460,
       "imported": true
@@ -3908,8 +3908,9 @@
     {
       "at": "0x15035900",
       "name": "StormGetInstance",
-      "status": "known",
-      "source": "devilution",
+      "about": "(): Storm's module (0x15058e34). Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 302,
       "imported": true
     },

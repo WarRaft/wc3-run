@@ -326,9 +326,9 @@
 150156a0	126	open	-	-	0	0	7	0	4	1	0			SErrRegisterMessageSource	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
 15015720	19	open	-	-	191	0	1	0	0	1	0			SErrSetLastError	KERNEL32!SetLastError					
 15015740	95	open	-	-	0	1	5	0	4	0	0		replaced	SErrSetLogTitleString	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 2000,loading	
-150157a0	84	open	-	-	1	0	5	0	3	1	0			Storm568	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
+150157a0	84	open	-	-	1	0	5	0	3	1	0		replaced	Storm568	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 1000,loading	
 15015800	12	leaf	0	0	0	0	0	0	0	1	0			SErrSuppressErrors		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
-15015810	12	leaf	0	0	0	0	0	0	0	1	0			Storm460		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
+15015810	12	leaf	0	0	0	0	0	0	0	1	0		replaced	Storm460		15015800x4		mov eax,[esp+#];mov [#],eax;ret #	self 1000,loading	
 15015820	484	open	-	-	0	2	4	0	1	0	0			Storm471	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!DeleteFileA,KERNEL32!ReadFile					
 15015a10	3	pure-leaf	0	0	0	0	0	0	0	0	0			Ordinal557				ret #		
 15015a20	3	pure-leaf	0	0	1	0	0	0	0	0	0			Ordinal558				ret #		
@@ -915,7 +915,7 @@
 150356b0	421	open	-	-	1	4	4	0	8	1	0	W32/SThread.cpp		FUN_150356b0	KERNEL32!CreateThread,KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!ResumeThread					
 15035860	27	open	-	-	1	1	0	0	0	0	0			Storm177	KERNEL32!CreateThread,KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!ResumeThread					
 150358b0	70	open	-	-	2	14	0	0	0	0	0			StormDestroy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-15035900	6	leaf	0	0	10	0	0	0	1	0	0			StormGetInstance				mov eax,[#];ret		
+15035900	6	leaf	0	0	10	0	0	0	1	0	0		replaced	StormGetInstance				mov eax,[#];ret	self 1000,shadow,loading	
 15035910	94	open	-	-	1	4	1	0	1	2	0			FUN_15035910	KERNEL32!SetUnhandledExceptionFilter,MSVCR80!strtoul,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess					
 15035970	88	open	-	-	1	3	0	0	0	0	0			SMem399	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 150359e0	65	open	-	-	1	1	0	0	2	2	0	STrans.cpp		FUN_150359e0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
