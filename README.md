@@ -2300,6 +2300,29 @@ the cut again: caught; not seen: the step from 8 instead of 9, as the
 room goes 4 to 8 and never misses 8; a piece's NaNs not made quiet, as
 a piece with a NaN is never kept; an old piece's flag 1, as step 2
 clears flags); 13128 calls in the replay.
+The regions' table is ours too (2026-12-22; Storm's generic
+TSExportTableSync code read for it): a record made (0x15033380: the
+buckets made at first, 4; the chains' count down 3 and up one for each
+record in the bucket, past 13 the buckets doubled, under 0x1fff: the
+records moved to a list on Storm's stack, the bucket array made bigger,
+SMemReAlloc in place or a new block with the lists made again, each
+record put at its bucket's end; the record the first free one, else the
+first block's next with +4..+0x10 and +0x18..+0x44 cleared, else a new
+block of 0x18 bytes first in the blocks' list with room for 16, 32, 64
+... records; first in its bucket, last in the table's list), a record
+freed (0x15031e60: out of the table's list, first in the free ones, its
+arrays kept), the delete by handle (0x15032ff0). Their rehash's list is
+where Storm's stack has it (0x48 under SRgnCreateRegion's ESP, the
+frames kept from the calls made meanwhile). Checked on two tables made
+new as Storm's static one (its constructor, vtable, lock): runs of up to
+300 records made (any handles, alike in their low bits, many in one
+bucket) and deleted, by Storm's code in one and ours in the other, after
+each the two tables' every word, their buckets', blocks' and records'
+as what they point at (a record by its block and place): 60 runs (masks
+3 to 0x7ff, up to 3 blocks); mutants caught (13 as 14, a record last in
+its bucket, the block size tripled); not seen: a record's +0x44 not
+cleared (SMem's new blocks are zero), the old buckets not emptied when
+the array moves (they're empty by then).
 `SRegDeleteValue` (#428, `game/sreg.rs`): the key's path opened under
 HKCU and HKLM (flags 4 and 1 leave one out) with KEY_READ,
 RegDeleteValueA, closed, the last error HKCU's failure first. KEY_READ
@@ -2673,9 +2696,9 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 6. **SErrDisplayError's dumps** (3-5 h): `ERROR_TXT`, `DUMPS`,
    `STACK_WALK`, `MINIDUMP`, dbghelp's loading. Only on a crash; written
    as Storm's, or (to agree first) our own report instead, 2-4 h less.
-7. **SRgn's insides** (2-4 h; 2026-12-22: `SRgn_AddRect`,
-   `SRgn_CombineStep1-3` ours): the region table (`FIND`, `NEW`,
-   `DELETE`) left.
+7. **SRgn's insides** (done 2026-12-22): `SRgn_AddRect`,
+   `SRgn_CombineStep1-3`, the region table (`FIND`, `NEW`, `DELETE`,
+   the vtable's two, the buckets, the blocks) ours.
 8. **No Storm.dll** (3-5 h): addresses of Storm's code no replacement
    needs any more (grep the `const`s above: none left); Storm's data
    section mapped at its addresses with no code (or the state moved

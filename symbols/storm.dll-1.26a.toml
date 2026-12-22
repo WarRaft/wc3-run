@@ -3562,7 +3562,7 @@ about = "int 3 under an exception handler."
 at = 0x15032FF0
 name = "SRgnTable_Delete"
 source = "ours"
-about = "(ecx table; handle): under its lock (+0x50) the handle's record found, unlinked, given to the vtable's first (the record to the free list)."
+about = "(ecx table; handle): under its lock (+0x50) the handle's record found, unlinked, given to the vtable's first (the record to the free list). Read for wc3-run's SRgn (game/srgn.rs table_delete)."
 
 [[function]]
 at = 0x15031910
@@ -3574,13 +3574,13 @@ about = "(ecx table; handle, +0x44): the handle's record by the hash (mask +0x24
 at = 0x15031E60
 name = "SRgnTable_FreeRecord"
 source = "ours"
-about = "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c)."
+about = "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c). Read for wc3-run's SRgn (game/srgn.rs free_record)."
 
 [[function]]
 at = 0x15033380
 name = "SRgnTable_New"
 source = "ours"
-about = "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list."
+about = "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list. Read for wc3-run's SRgn (game/srgn.rs new_entry)."
 
 [[function]]
 at = 0x15031980
@@ -3767,3 +3767,63 @@ at = 0x15030330
 name = "SRgn_GrowOne"
 source = "ours"
 about = "(ecx rectangles): one more rectangle's place: past the room, the next multiple of the step (0x1502ff70: the size's highest bit under 9, else 9 kept) by 0x1502ffb0 (SMemReAlloc in place, else a new block, copied, the old freed). Read for wc3-run's SRgn (game/srgn.rs grow_one)."
+
+[[function]]
+at = 0x15033050
+name = "SRgnTable_NewRecord"
+source = "ours"
+about = "(ecx table; bucket, 0, 0): the vtable's second: the first free record, else the first block's next (0x15032070), else a new block (0x18 bytes, room for the block size's records, the size doubled); put first in the bucket. Read for wc3-run's SRgn (game/srgn.rs new_record)."
+
+[[function]]
+at = 0x15032070
+name = "SRgnTable_TakeRecord"
+source = "ours"
+about = "(ecx block): its next record, +4..+0x10 and +0x18..+0x44 cleared. Read for wc3-run's SRgn (game/srgn.rs take_record)."
+
+[[function]]
+at = 0x15031F20
+name = "SRgnTable_GrowRecords"
+source = "ours"
+about = "(ecx block; n): room for n records (0x60 bytes each): SMemReAlloc in place, else a new block, the records copied by their copy constructor (0x15031db0), the old ones destroyed and freed. Read for wc3-run's SRgn (game/srgn.rs grow_records)."
+
+[[function]]
+at = 0x150331A0
+name = "SRgnTable_GrowCheck"
+source = "ours"
+about = "(ecx table; bucket): under 0x1fff buckets the chains' count down 3, up one for each record in the bucket, past 13 the buckets doubled (0x150321c0). Read for wc3-run's SRgn (game/srgn.rs grow_check)."
+
+[[function]]
+at = 0x150321C0
+name = "SRgnTable_Rehash"
+source = "ours"
+about = "(ecx table; n): the records moved to a list on the stack, the buckets made n (0x15031b10), each put at its bucket's end. Read for wc3-run's SRgn (game/srgn.rs rehash)."
+
+[[function]]
+at = 0x15031B10
+name = "SRgnTable_ResizeBuckets"
+source = "ours"
+about = "(ecx bucket array; n): more: room the next multiple of the step (0x15030160: under 0x15 the highest bit, else 0x15), the new lists empty; fewer: those past emptied. Read for wc3-run's SRgn (game/srgn.rs resize_buckets)."
+
+[[function]]
+at = 0x150316B0
+name = "SRgnTable_ReallocBuckets"
+source = "ours"
+about = "(ecx bucket array; room): SMemReAlloc in place, else a new block with the lists made again empty and the old ones emptied, freed. Read for wc3-run's SRgn (game/srgn.rs realloc_buckets)."
+
+[[function]]
+at = 0x15032160
+name = "SRgnTable_Init"
+source = "ours"
+about = "(ecx table): mask 3, four buckets of offset 4. Read for wc3-run's SRgn (game/srgn.rs init_table)."
+
+[[function]]
+at = 0x150304F0
+name = "TSList_Clear"
+source = "ours"
+about = "(ecx list): its first one's link taken out while there's one."
+
+[[function]]
+at = 0x15031D10
+name = "SRgnTable_Ctor"
+source = "ours"
+about = "(ecx table): the hash's base (0x150319c0), the free list (offset 4), the blocks' (offset 0x10), the block size 16."

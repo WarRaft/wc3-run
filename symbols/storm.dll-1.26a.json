@@ -3549,6 +3549,13 @@
       "source": "ours"
     },
     {
+      "at": "0x150304F0",
+      "name": "TSList_Clear",
+      "about": "(ecx list): its first one's link taken out while there's one.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15030620",
       "name": "SRgn_AddRect",
       "about": "(ecx rectangles, esi rect; param, sequence, flags): a rectangle appended (0x15030330 its place). Read for wc3-run's SRgn (game/srgn.rs add_rect).",
@@ -3570,6 +3577,13 @@
       "source": "ours"
     },
     {
+      "at": "0x150316B0",
+      "name": "SRgnTable_ReallocBuckets",
+      "about": "(ecx bucket array; room): SMemReAlloc in place, else a new block with the lists made again empty and the old ones emptied, freed. Read for wc3-run's SRgn (game/srgn.rs realloc_buckets).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15031910",
       "name": "SRgnTable_Find",
       "about": "(ecx table; handle, +0x44): the handle's record by the hash (mask +0x24, buckets +0x1c of 12 bytes); 0 when none.",
@@ -3584,9 +3598,51 @@
       "source": "ours"
     },
     {
+      "at": "0x15031B10",
+      "name": "SRgnTable_ResizeBuckets",
+      "about": "(ecx bucket array; n): more: room the next multiple of the step (0x15030160: under 0x15 the highest bit, else 0x15), the new lists empty; fewer: those past emptied. Read for wc3-run's SRgn (game/srgn.rs resize_buckets).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031D10",
+      "name": "SRgnTable_Ctor",
+      "about": "(ecx table): the hash's base (0x150319c0), the free list (offset 4), the blocks' (offset 0x10), the block size 16.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15031E60",
       "name": "SRgnTable_FreeRecord",
-      "about": "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c).",
+      "about": "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c). Read for wc3-run's SRgn (game/srgn.rs free_record).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031F20",
+      "name": "SRgnTable_GrowRecords",
+      "about": "(ecx block; n): room for n records (0x60 bytes each): SMemReAlloc in place, else a new block, the records copied by their copy constructor (0x15031db0), the old ones destroyed and freed. Read for wc3-run's SRgn (game/srgn.rs grow_records).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15032070",
+      "name": "SRgnTable_TakeRecord",
+      "about": "(ecx block): its next record, +4..+0x10 and +0x18..+0x44 cleared. Read for wc3-run's SRgn (game/srgn.rs take_record).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15032160",
+      "name": "SRgnTable_Init",
+      "about": "(ecx table): mask 3, four buckets of offset 4. Read for wc3-run's SRgn (game/srgn.rs init_table).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150321C0",
+      "name": "SRgnTable_Rehash",
+      "about": "(ecx table; n): the records moved to a list on the stack, the buckets made n (0x15031b10), each put at its bucket's end. Read for wc3-run's SRgn (game/srgn.rs rehash).",
       "status": "known",
       "source": "ours"
     },
@@ -3702,7 +3758,21 @@
     {
       "at": "0x15032FF0",
       "name": "SRgnTable_Delete",
-      "about": "(ecx table; handle): under its lock (+0x50) the handle's record found, unlinked, given to the vtable's first (the record to the free list).",
+      "about": "(ecx table; handle): under its lock (+0x50) the handle's record found, unlinked, given to the vtable's first (the record to the free list). Read for wc3-run's SRgn (game/srgn.rs table_delete).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15033050",
+      "name": "SRgnTable_NewRecord",
+      "about": "(ecx table; bucket, 0, 0): the vtable's second: the first free record, else the first block's next (0x15032070), else a new block (0x18 bytes, room for the block size's records, the size doubled); put first in the bucket. Read for wc3-run's SRgn (game/srgn.rs new_record).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150331A0",
+      "name": "SRgnTable_GrowCheck",
+      "about": "(ecx table; bucket): under 0x1fff buckets the chains' count down 3, up one for each record in the bucket, past 13 the buckets doubled (0x150321c0). Read for wc3-run's SRgn (game/srgn.rs grow_check).",
       "status": "known",
       "source": "ours"
     },
@@ -3718,7 +3788,7 @@
     {
       "at": "0x15033380",
       "name": "SRgnTable_New",
-      "about": "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list.",
+      "about": "(ecx table; handle, ...): a record for the handle (a free one or new) in its bucket and the list. Read for wc3-run's SRgn (game/srgn.rs new_entry).",
       "status": "known",
       "source": "ours"
     },

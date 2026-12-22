@@ -43,11 +43,15 @@ const FIND: u32 = 0x1503_1910;
 /// walked (each record's handle at +0, the next by the link at the
 /// bucket's offset); 0 when none.
 fn find(h: u32) -> u32 {
-    let mask = rd(TABLE + 0x24);
+    find_in(TABLE, h)
+}
+
+fn find_in(t: u32, h: u32) -> u32 {
+    let mask = rd(t + 0x24);
     if mask == u32::MAX {
         return 0;
     }
-    let bucket = rd(TABLE + 0x1C).wrapping_add(12 * (h & mask));
+    let bucket = rd(t + 0x1C).wrapping_add(12 * (h & mask));
     let mut e = rd(bucket + 8);
     while (e as i32) > 0 {
         if rd(e) == h {
@@ -92,10 +96,398 @@ fn delete(cpu: &mut dyn Cpu, h: u32) -> Option<()> {
         unlink(rec + 4);
         unlink(rec + 0xC);
     }
-    let f = rd(rd(TABLE));
-    crate::hook::call_fast(cpu, f, TABLE, 0, &[rec]);
+    vt_free(cpu, TABLE, rec);
     import(cpu, LEAVE, &[TABLE + 0x50]);
     Some(())
+}
+
+/// The table's delete by handle (0x15032ff0) on table `t`: under its
+/// lock its record found (one there: else Storm's reads the null record),
+/// taken out of the hash (+4, +0xc when linked) and given to its
+/// vtable's first.
+fn table_delete(cpu: &mut dyn Cpu, t: u32, h: u32) {
+    import(cpu, ENTER, &[t + 0x50]);
+    let rec = find_in(t, h);
+    if rd(rec + 8) != 0 {
+        unlink(rec + 4);
+        unlink(rec + 0xC);
+    }
+    vt_free(cpu, t, rec);
+    import(cpu, LEAVE, &[t + 0x50]);
+}
+
+// The table (TSExportTableSync of regions, its code Storm's generic
+// one): +0 vtable (a record freed, made), +4 its records' list (the
+// link's offset; head +8, +0xc), +0x10 a count for the chains' length,
+// +0x14 the buckets (a growable array: room, count, where, step; 12
+// bytes each, a list: offset 4, head), +0x24 mask (-1: none yet), +0x28
+// the free records' list (offset 4; head +0x2c, +0x30), +0x34 how many
+// records the next block has (doubled each), +0x38 the blocks' list
+// (offset 0x10; head +0x3c, +0x40). A block: 0x18 bytes, a growable
+// array of records (0x60 bytes each) and its link. A link: the previous
+// link, then the next record (or the list's head's address inverted at
+// the end).
+
+const VT_FREE: u32 = 0x1503_1E60;
+const VT_NEW: u32 = 0x1503_3050;
+const TAKE_RECORD: u32 = 0x1503_2070;
+const GROW_RECORDS: u32 = 0x1503_1F20;
+const BLOCK_NAME: u32 = 0x1504_9AF0;
+const RECORDS_NAME: u32 = 0x1504_9A6C;
+const BUCKETS_NAME: u32 = 0x1504_9A38;
+const LINE: u32 = 0xFFFF_FFFE;
+
+/// A list's link of `rec`: at the list's offset in it; none, the head.
+fn link_at(list: u32, rec: u32) -> u32 {
+    if rec != 0 { rd(list).wrapping_add(rec) } else { list + 4 }
+}
+
+/// Link `l` (of `rec`) put first in `list`.
+fn link_to_head(list: u32, l: u32, rec: u32) {
+    let head = list + 4;
+    wr(l, head);
+    wr(l + 4, rd(head + 4));
+    let next = rd(head + 4);
+    if (next as i32) > 0 {
+        let mut off = rd(list);
+        if (off as i32) < 0 {
+            off = head.wrapping_sub(rd(rd(head) + 4));
+        }
+        wr(next.wrapping_add(off), l);
+    } else {
+        wr(!next, l);
+    }
+    wr(head + 4, rec);
+}
+
+/// Link `l` (of `rec`) put last in the list whose head is `head`.
+fn link_to_tail(head: u32, l: u32, rec: u32) {
+    let last = rd(head);
+    wr(l, last);
+    wr(l + 4, rd(last + 4));
+    wr(last + 4, rec);
+    wr(head, l);
+}
+
+/// A list emptied (0x150304f0): its first one's link taken out while
+/// there's one (a link not in a list: Storm's spins; here, stopped).
+fn clear_list(list: u32) {
+    loop {
+        let next = rd(list + 8);
+        if (next as i32) <= 0 {
+            return;
+        }
+        let l = rd(list).wrapping_add(next);
+        if rd(l) == 0 {
+            return;
+        }
+        unlink(l);
+    }
+}
+
+/// A bucket's list made empty with the offset 4.
+fn init_bucket(b: u32) {
+    wr(b + 4, b + 4);
+    wr(b, 4);
+    wr(b + 8, !(b + 4));
+}
+
+/// The buckets' array (`a`) holding `room` (0x150316b0): those past it
+/// emptied; SMemReAlloc in place, else a new block with the lists made
+/// again empty (their offsets kept) and the old ones emptied and freed.
+fn realloc_buckets(cpu: &mut dyn Cpu, a: u32, room: u32) {
+    let (old, count) = (rd(a + 8), rd(a + 4));
+    for i in room..count {
+        let b = old.wrapping_add(12 * i);
+        clear_list(b);
+        unlink(b + 4);
+    }
+    wr(a, room);
+    let p = super::smem::realloc(cpu, old, room.wrapping_mul(12), BUCKETS_NAME, LINE, 0x10);
+    wr(a + 8, p);
+    if p != 0 {
+        return;
+    }
+    let p = super::smem::alloc(cpu, room.wrapping_mul(12), BUCKETS_NAME, LINE, 0);
+    wr(a + 8, p);
+    if old == 0 {
+        return;
+    }
+    for i in 0..room.min(count) {
+        let (nb, ob) = (p.wrapping_add(12 * i), old.wrapping_add(12 * i));
+        if nb != 0 {
+            wr(nb + 4, 0);
+            wr(nb + 8, 0);
+            let off = rd(ob);
+            wr(nb + 4, nb + 4);
+            wr(nb, off);
+            wr(nb + 8, !(nb + 4));
+        }
+        clear_list(ob);
+        unlink(ob + 4);
+    }
+    super::smem::free(cpu, old, BUCKETS_NAME, LINE);
+}
+
+/// The buckets' array (`a`) made `n` long (0x15031b10): more, the room
+/// the next multiple of the step (none: `n`'s highest bit under 0x15,
+/// else 0x15 kept), the new lists empty (offset 0xdddddddd); fewer, those
+/// past emptied.
+fn resize_buckets(cpu: &mut dyn Cpu, a: u32, n: u32) {
+    let count = rd(a + 4);
+    if n > count {
+        if n > rd(a) {
+            let mut step = rd(a + 0xC);
+            if step == 0 {
+                step = if n >= 0x15 {
+                    wr(a + 0xC, 0x15);
+                    0x15
+                } else {
+                    let mut m = n;
+                    while m & (m - 1) != 0 {
+                        m &= m - 1;
+                    }
+                    m.max(1)
+                };
+            }
+            let room = if n % step != 0 { n - n % step + step } else { n };
+            realloc_buckets(cpu, a, room);
+        }
+        for i in rd(a + 4)..n {
+            let b = rd(a + 8).wrapping_add(12 * i);
+            if b != 0 {
+                wr(b + 8, 0);
+                wr(b + 4, b + 4);
+                wr(b, 0xDDDD_DDDD);
+                wr(b + 8, !(b + 4));
+            }
+        }
+    } else {
+        for i in n..count {
+            let b = rd(a + 8).wrapping_add(12 * i);
+            clear_list(b);
+            unlink(b + 4);
+        }
+    }
+    wr(a + 4, n);
+}
+
+/// The buckets made (0x15032160): mask 3, four, each not of offset 4
+/// emptied and made so.
+fn init_table(cpu: &mut dyn Cpu, t: u32) {
+    wr(t + 0x24, 3);
+    resize_buckets(cpu, t + 0x14, 4);
+    let mut i = 0;
+    while i <= rd(t + 0x24) {
+        let b = rd(t + 0x1C).wrapping_add(12 * i);
+        if rd(b) != 4 {
+            clear_list(b);
+            init_bucket(b);
+        }
+        i += 1;
+    }
+}
+
+/// Link `l` taken out of its list's neighbours (the head's own's way:
+/// left as it is).
+fn unlink_kept(l: u32) {
+    let prev = rd(l);
+    if prev == 0 {
+        return;
+    }
+    let next = rd(l + 4);
+    let at = if (next as i32) > 0 { next.wrapping_add(l.wrapping_sub(rd(prev + 4))) } else { !next };
+    wr(at, prev);
+    wr(prev + 4, next);
+}
+
+/// A list's head made empty (itself the last link, itself inverted next).
+fn init_head(head: u32) {
+    wr(head, head);
+    wr(head + 4, !head);
+}
+
+/// The records put in `n` buckets (0x150321c0): each moved to the end of
+/// a list on Storm's stack (`tmp`: its offset, head), the buckets made
+/// `n` (those not of offset 4 emptied and made so), mask `n` - 1, each
+/// moved to the end of its bucket; then the list's head taken out of its
+/// neighbours (itself, empty).
+fn rehash(cpu: &mut dyn Cpu, t: u32, n: u32, tmp: u32) {
+    let buckets = rd(t + 0x24).wrapping_add(1);
+    wr(tmp, 0xDDDD_DDDD);
+    init_head(tmp + 4);
+    clear_list(tmp);
+    wr(tmp, 4);
+    init_head(tmp + 4);
+    for i in 0..buckets {
+        loop {
+            let b = rd(t + 0x1C).wrapping_add(12 * i);
+            let e = rd(b + 8);
+            if (e as i32) <= 0 {
+                break;
+            }
+            let l = rd(tmp).wrapping_add(e);
+            unlink(l);
+            link_to_tail(tmp + 4, l, e);
+        }
+    }
+    resize_buckets(cpu, t + 0x14, n);
+    for i in 0..n {
+        let b = rd(t + 0x1C).wrapping_add(12 * i);
+        if rd(b) != 4 {
+            clear_list(b);
+            init_bucket(b);
+        }
+    }
+    wr(t + 0x24, n.wrapping_sub(1));
+    loop {
+        let e = rd(tmp + 8);
+        if (e as i32) <= 0 {
+            break;
+        }
+        let b = rd(t + 0x1C).wrapping_add(12 * (rd(e) & rd(t + 0x24)));
+        let l = rd(b).wrapping_add(e);
+        unlink(l);
+        link_to_tail(b + 4, l, e);
+    }
+    clear_list(tmp);
+    unlink_kept(tmp + 4);
+}
+
+/// Whether the buckets were made more (0x150331a0): under 0x1fff
+/// buckets, the count down 3 (not under 0), up one for each record in
+/// bucket `idx`; past 13, twice the buckets (the count 0).
+fn grow_check(cpu: &mut dyn Cpu, t: u32, idx: u32, tmp: u32) -> bool {
+    if rd(t + 0x24) >= 0x1FFF {
+        return false;
+    }
+    let c = rd(t + 0x10);
+    wr(t + 0x10, if c > 3 { c - 3 } else { 0 });
+    let mut e = rd(rd(t + 0x1C).wrapping_add(12 * idx) + 8);
+    while (e as i32) > 0 {
+        wr(t + 0x10, rd(t + 0x10).wrapping_add(1));
+        if rd(t + 0x10) > 0xD {
+            let n = rd(t + 0x24).wrapping_mul(2).wrapping_add(2);
+            wr(t + 0x10, 0);
+            rehash(cpu, t, n, tmp);
+            return true;
+        }
+        let b = rd(t + 0x1C).wrapping_add(12 * idx);
+        e = rd(link_at(b, e) + 4);
+    }
+    false
+}
+
+/// A block's next record (0x15032070, its room not full: else Storm's):
+/// +4..+0x10 and +0x18..+0x44 0.
+fn take_record(cpu: &mut dyn Cpu, blk: u32) -> u32 {
+    let n = rd(blk + 4);
+    if n.wrapping_add(1) > rd(blk) {
+        return crate::hook::call_fast(cpu, TAKE_RECORD, blk, 0, &[]);
+    }
+    let rec = rd(blk + 8).wrapping_add(n.wrapping_mul(0x60));
+    wr(blk + 4, n + 1);
+    if rec == 0 {
+        return 0;
+    }
+    for o in (4..=0x10).step_by(4).chain((0x18..=0x44).step_by(4)) {
+        wr(rec + o, 0);
+    }
+    rec
+}
+
+/// A new block's room for `n` records (0x15031f20, the block empty: else
+/// Storm's): SMemReAlloc of none in place, else SMemAlloc.
+fn grow_records(cpu: &mut dyn Cpu, b: u32, n: u32) {
+    if rd(b + 4) != 0 || rd(b + 8) != 0 {
+        crate::hook::call_fast(cpu, GROW_RECORDS, b, 0, &[n]);
+        return;
+    }
+    wr(b, n);
+    let mut p = super::smem::realloc(cpu, 0, n.wrapping_mul(0x60), RECORDS_NAME, LINE, 0x10);
+    wr(b + 8, p);
+    if p == 0 {
+        p = super::smem::alloc(cpu, n.wrapping_mul(0x60), RECORDS_NAME, LINE, 0);
+        wr(b + 8, p);
+    }
+}
+
+/// The vtable's record made (0x15033050) for `bucket`: the first free
+/// one, else the first block's next, else a new block first in the list
+/// (0x18 bytes, room for the block size's records, the size doubled);
+/// put first in the bucket. 0 when SMem gave none (Storm's: no check).
+fn new_record(cpu: &mut dyn Cpu, t: u32, bucket: u32) -> u32 {
+    let rec = loop {
+        let free = rd(t + 0x30);
+        if (free as i32) > 0 {
+            break free;
+        }
+        let blk = rd(t + 0x40);
+        if (blk as i32) > 0 && rd(blk) != rd(blk + 4) {
+            break take_record(cpu, blk);
+        }
+        let b = super::smem::alloc(cpu, 0x18, BLOCK_NAME, LINE, 8);
+        if b == 0 {
+            return 0;
+        }
+        for o in (0..0x18).step_by(4) {
+            wr(b + o, 0);
+        }
+        let l = rd(t + 0x38).wrapping_add(b);
+        unlink(l);
+        link_to_head(t + 0x38, l, b);
+        let need = rd(b + 4).wrapping_add(rd(t + 0x34));
+        if need > rd(b) {
+            grow_records(cpu, b, need);
+        }
+        wr(t + 0x34, rd(t + 0x34).wrapping_mul(2));
+    };
+    if rec == 0 {
+        return 0;
+    }
+    let l = link_at(bucket, rec);
+    unlink(l);
+    link_to_head(bucket, l, rec);
+    rec
+}
+
+/// The table's new record for handle `h` (0x15033380): the buckets made
+/// at first, made more when the bucket's chains are long, the record
+/// made by the vtable's second and put last in the table's list. `tmp`:
+/// where Storm's rehash has its list (its stack).
+fn new_entry(cpu: &mut dyn Cpu, t: u32, h: u32, tmp: u32) -> u32 {
+    if rd(t + 0x24) == u32::MAX {
+        init_table(cpu, t);
+    }
+    let mut idx = h & rd(t + 0x24);
+    if grow_check(cpu, t, idx, tmp) {
+        idx = h & rd(t + 0x24);
+    }
+    let bucket = rd(t + 0x1C).wrapping_add(12 * idx);
+    let f = rd(rd(t) + 4);
+    let rec = if f == VT_NEW { new_record(cpu, t, bucket) } else { crate::hook::call_fast(cpu, f, t, 0, &[bucket, 0, 0]) };
+    let l = link_at(t + 4, rec);
+    unlink(l);
+    link_to_tail(t + 8, l, rec);
+    rec
+}
+
+/// The vtable's record freed (0x15031e60): out of the table's list, first
+/// in the free ones (its arrays kept).
+fn free_record(t: u32, rec: u32) {
+    unlink(link_at(t + 4, rec));
+    let l = link_at(t + 0x28, rec);
+    unlink(l);
+    link_to_head(t + 0x28, l, rec);
+}
+
+fn vt_free(cpu: &mut dyn Cpu, t: u32, rec: u32) {
+    let f = rd(rd(t));
+    if f == VT_FREE {
+        free_record(t, rec);
+    } else {
+        crate::hook::call_fast(cpu, f, t, 0, &[rec]);
+    }
 }
 
 fn delete_r(c: &mut Call) -> u64 {
@@ -261,7 +653,7 @@ fn next_handle() -> u32 {
 /// table's lock the next handle put there and its record made: handle,
 /// no rectangles (+0x1c, +0x2c, +0x3c), bounds FLT_MAX (+0x48..+0x54, by
 /// the FPU: the bytes as they are), +0x58 and +0x5c 0.
-fn create(cpu: &mut dyn Cpu, slot: u32, flags: u32) {
+fn create(cpu: &mut dyn Cpu, slot: u32, flags: u32, tmp: u32) {
     if slot != 0 {
         wr(slot, 0);
     }
@@ -272,7 +664,7 @@ fn create(cpu: &mut dyn Cpu, slot: u32, flags: u32) {
     import(cpu, ENTER, &[TABLE + 0x50]);
     let h = next_handle();
     wr(slot, h);
-    let rec = crate::hook::call_fast(cpu, NEW, TABLE, 0, &[h, 0, 0]);
+    let rec = new_entry(cpu, TABLE, h, tmp);
     let bound = rd(BOUND);
     wr(rec, h);
     for o in [0x1C, 0x2C, 0x3C, 0x58, 0x5C] {
@@ -284,9 +676,22 @@ fn create(cpu: &mut dyn Cpu, slot: u32, flags: u32) {
     import(cpu, LEAVE, &[TABLE + 0x50]);
 }
 
+/// Where Storm's rehash has its list when SRgnCreateRegion's ESP (its
+/// return address) is `esp`: SRgnCreateRegion's 3 pushes and New's 3
+/// arguments and return, New's 3 pushes and its argument and return, the
+/// check's push and argument and return, the rehash's 0x14 of locals and
+/// 4 pushes, the list 0x18 above: 0x48 below.
+const TMP_BELOW: u32 = 0x48;
+/// The stack Storm's code takes under SRgnCreateRegion's ESP till the
+/// rehash's own calls.
+const FRAMES: u32 = 0x60;
+
 fn create_r(c: &mut Call) -> u64 {
     let (slot, flags) = (c.arg(0), c.arg(1));
-    create(c.cpu, slot, flags);
+    let tmp = c.esp - TMP_BELOW;
+    c.cpu.reserve(FRAMES);
+    create(c.cpu, slot, flags, tmp);
+    c.cpu.release();
     0
 }
 
@@ -339,7 +744,7 @@ fn check_create(cpu: &mut dyn Cpu) -> Result<usize, String> {
                 }
                 wr(super::sfile::ERROR, 0xDEAD);
                 if ours {
-                    create(cpu, at, flags);
+                    super::call_ours(cpu, CREATE_REGION.name, &[at, flags]);
                 } else {
                     cpu.call(original, &[at, flags]);
                 }
@@ -376,6 +781,120 @@ fn check_create(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
+/// A table made as Storm's static one is (0x150401e0): Storm's
+/// constructor (0x15031d10), the vtable, the lock (InitializeCriticalSection).
+fn new_table(cpu: &mut dyn Cpu) -> u32 {
+    let t = crate::win::heap::alloc(0x80);
+    unsafe { mem::write(t, &[0; 0x80]) };
+    crate::hook::call_fast(cpu, 0x1503_1D10, t, 0, &[]);
+    wr(t, rd(TABLE));
+    import(cpu, 0x1504_10FC, &[t + 0x50]);
+    t
+}
+
+/// A table's state without addresses: every word of the table, its
+/// buckets, its blocks and their records (each record by its block's
+/// place in the blocks' list and its own in the block) as what it points
+/// at (a record, a block, a bucket, the table, each inverted; Storm's
+/// stack and SMem's blocks alike, "other").
+fn table_state(t: u32) -> Vec<u64> {
+    let mut ranges: Vec<(u32, u32, u64)> = vec![(t, 0x80, 1 << 40)];
+    let (bd, bc) = (rd(t + 0x1C), rd(t + 0x18));
+    if bd != 0 {
+        ranges.push((bd, 12 * bc, 2 << 40));
+    }
+    let mut blocks = Vec::new();
+    let mut b = rd(t + 0x40);
+    while (b as i32) > 0 && blocks.len() < 64 {
+        blocks.push(b);
+        b = rd(b + 0x14);
+    }
+    for (j, &b) in blocks.iter().enumerate() {
+        ranges.push((b, 0x18, (3 << 40) | ((j as u64) << 24)));
+        if rd(b + 8) != 0 {
+            ranges.push((rd(b + 8), 0x60 * rd(b + 4), (4 << 40) | ((j as u64) << 24)));
+        }
+    }
+    let tok = |v: u32| -> u64 {
+        for inv in [false, true] {
+            let x = if inv { !v } else { v };
+            for &(at, len, tag) in &ranges {
+                if x >= at && x < at.wrapping_add(len) {
+                    return tag | ((inv as u64) << 39) | (x - at) as u64;
+                }
+            }
+        }
+        if v == 0 || v < 0x1_0000 || v == 0xDDDD_DDDD { v as u64 } else { 5 << 40 }
+    };
+    let mut out: Vec<u64> = (1..0x11).map(|i| tok(rd(t + 4 * i))).collect();
+    for i in 0..3 * bc {
+        out.push(tok(rd(bd + 4 * i)));
+    }
+    for &b in &blocks {
+        out.extend((0..6).map(|i| tok(rd(b + 4 * i))));
+        for k in 0..rd(b + 4) {
+            let rec = rd(b + 8) + 0x60 * k;
+            out.extend((0..0x18).map(|i| tok(rd(rec + 4 * i))));
+        }
+    }
+    out
+}
+
+/// The table's code (0x15033380 its new record, 0x15032ff0 its delete
+/// by handle, the vtable's two, the buckets made, made more, the blocks):
+/// two tables made new, runs of up to 300 records made (handles alike in
+/// their low bits, many in a bucket, or any) and deleted (those there)
+/// by Storm's in one and ours in the other: after each, both tables'
+/// state (`table_state`).
+fn check_table(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let mut fl = Floats(0x5EED_0524_7AB1_0001);
+    let tmp = crate::win::heap::alloc(0x10);
+    let n = 60;
+    let mut r = Ok(n);
+    'cases: for t in 0..n {
+        let (a, b) = (new_table(cpu), new_table(cpu));
+        let mut live: Vec<u32> = Vec::new();
+        let ops = 1 + fl.bits() % 300;
+        let low = fl.bits() % 3;
+        for k in 0..ops {
+            let del = !live.is_empty() && fl.bits() % 3 == 0;
+            let h = if del {
+                live.remove(fl.bits() as usize % live.len())
+            } else {
+                let h = match low {
+                    0 => fl.bits(),
+                    1 => (fl.bits() << 6) | (fl.bits() % 3),
+                    _ => fl.bits() % 0x40 + 1,
+                };
+                live.push(h);
+                h
+            };
+            if del {
+                crate::hook::call_fast(cpu, DELETE, a, 0, &[h]);
+                table_delete(cpu, b, h);
+            } else {
+                let x = crate::hook::call_fast(cpu, NEW, a, 0, &[h, 0, 0]);
+                let y = new_entry(cpu, b, h, tmp);
+                wr(x, h);
+                wr(y, h);
+            }
+            let (sa, sb) = (table_state(a), table_state(b));
+            if sa != sb {
+                let at = sa.iter().zip(&sb).position(|(x, y)| x != y);
+                r = Err(format!("SRgn's table case {t} op {k} ({} {h:#x}): Storm's and ours differ at {at:?} of {}: Storm's {:x?}, ours {:x?}", if del { "delete" } else { "new" }, sa.len(), &sa[at.unwrap_or(0).saturating_sub(2)..sa.len().min(at.unwrap_or(0) + 6)], &sb[at.unwrap_or(0).saturating_sub(2)..sb.len().min(at.unwrap_or(0) + 6)]));
+                break 'cases;
+            }
+        }
+    }
+    crate::win::heap::free(tmp);
+    r
+}
+
+fn check_create_and_table(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let n = check_table(cpu)?;
+    Ok(n + check_create(cpu)?)
+}
+
 pub const CREATE_REGION: super::Replacement = super::Replacement {
     eax: false,
     name: "SRgnCreateRegion",
@@ -383,7 +902,7 @@ pub const CREATE_REGION: super::Replacement = super::Replacement {
     starts: &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x57, 0x33, 0xFF, 0x83, 0xC8, 0xFF, 0x3B],
     pop: 8,
     handler: create_r,
-    check: Some(check_create),
+    check: Some(check_create_and_table),
 };
 
 /// -FLT_MAX.

@@ -747,6 +747,21 @@ pub fn enable_for_game(name: &str) {
     }
 }
 
+/// A replacement called as the guest calls it (through its address, its
+/// switch on for the call): its frames where the original's are.
+pub fn call_ours(cpu: &mut dyn Cpu, name: &str, args: &[u32]) -> Option<u32> {
+    let (at, flag) = {
+        let g = SWITCHES.lock().unwrap();
+        let (_, at, sw, _) = g.iter().find(|(n, ..)| *n == name)?;
+        (*at, sw.flag)
+    };
+    let was = unsafe { crate::mem::slice(flag, 1) }[0];
+    unsafe { crate::mem::write(flag, &[1]) };
+    let r = cpu.call(at, args);
+    unsafe { crate::mem::write(flag, &[was]) };
+    Some(r)
+}
+
 /// A replacement on or off while the game runs (a map's features, a test):
 /// false when there's none of that name.
 pub fn set_enabled(name: &str, on: bool) -> bool {

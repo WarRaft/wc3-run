@@ -800,7 +800,7 @@
 15030390	103	open	-	-	2	1	0	0	0	0	0			FUN_15030390	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15030400	112	open	-	-	2	1	0	0	0	0	0			FUN_15030400	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15030480	104	open	-	-	2	1	0	0	0	0	0			FUN_15030480	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-150304f0	66	pure-leaf	0	0	21	0	0	0	0	0	0			FUN_150304f0						
+150304f0	66	pure-leaf	0	0	21	0	0	0	0	0	0			TSList_Clear						
 15030540	77	open	-	-	1	2	0	0	0	0	0			FUN_15030540	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect		EXIT			
 15030590	135	open	-	-	8	1	0	1	0	0	0			FUN_15030590	indirect					
 15030620	51	open	-	-	1	1	0	0	0	0	0			SRgn_AddRect	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
@@ -813,7 +813,7 @@
 15031510	60	pure-tree	1	66	3	1	0	0	0	0	0			FUN_15031510		15028ef0x2				
 15031550	194	open	-	-	3	1	0	0	0	0	0			FUN_15031550	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15031620	133	open	-	-	1	2	0	0	0	0	0			FUN_15031620	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-150316b0	318	open	-	-	1	4	0	0	0	0	0			FUN_150316b0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501e3c0x2				
+150316b0	318	open	-	-	1	4	0	0	0	0	0			SRgnTable_ReallocBuckets	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501e3c0x2				
 150317f0	148	open	-	-	1	3	0	0	0	0	0			FUN_150317f0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15031890	117	open	-	-	3	2	0	0	0	0	0			FUN_15031890	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501e590x3				
 15031910	86	pure-leaf	0	0	10	0	0	0	0	0	0			SRgnTable_Find						
@@ -822,19 +822,19 @@
 150319c0	89	pure-tree	1	66	1	1	0	0	0	0	0			FUN_150319c0		1501ea40x3				
 15031a20	31	open	-	-	0	2	0	0	0	0	0			FUN_15031a20	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	15031a20x2				
 15031a40	205	open	-	-	0	1	0	0	0	0	0			FUN_15031a40	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
-15031b10	238	open	-	-	2	3	0	0	0	0	0			FUN_15031b10	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501e950x2				
+15031b10	238	open	-	-	2	3	0	0	0	0	0			SRgnTable_ResizeBuckets	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501e950x2				
 15031c00	147	open	-	-	2	3	0	0	2	1	0			FUN_15031c00	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError	1501eb90x3				
 15031ca0	56	open	-	-	0	2	0	0	0	0	0			FUN_15031ca0	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError	1501ec30x3				
 15031ce0	40	open	-	-	0	2	0	0	0	0	0			FUN_15031ce0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501ec70x4				
-15031d10	96	pure-tree	2	155	0	2	0	0	0	0	0			FUN_15031d10						
+15031d10	96	pure-tree	2	155	0	2	0	0	0	0	0			SRgnTable_Ctor						
 15031d70	53	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_15031d70						
 15031db0	165	open	-	-	1	3	0	0	0	0	0			FUN_15031db0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15031e60	186	pure-leaf	0	0	0	0	0	0	0	0	0			SRgnTable_FreeRecord						
-15031f20	335	open	-	-	2	5	0	0	0	0	0			FUN_15031f20	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-15032070	136	open	-	-	1	2	0	0	0	0	0			FUN_15032070	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
+15031f20	335	open	-	-	2	5	0	0	0	0	0			SRgnTable_GrowRecords	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
+15032070	136	open	-	-	1	2	0	0	0	0	0			SRgnTable_TakeRecord	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15032100	91	open	-	-	3	2	0	0	0	0	0			FUN_15032100	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-15032160	78	open	-	-	1	2	0	0	0	0	0			FUN_15032160	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501eca0x2				
-150321c0	461	open	-	-	1	2	0	0	0	0	0			FUN_150321c0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501ed00x2				
+15032160	78	open	-	-	1	2	0	0	0	0	0			SRgnTable_Init	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501eca0x2				
+150321c0	461	open	-	-	1	2	0	0	0	0	0			SRgnTable_Rehash	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501ed00x2				
 15032390	1	pure-leaf	0	0	0	0	0	0	0	0	0			SRgn521			EXIT	push esi		
 15032410	286	open	-	-	1	7	2	0	3	0	13		replaced	SRgn534	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self 3000,loading	
 15032530	80	open	-	-	0	2	0	0	0	0	8			SRgn523	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect	15032530x2				
@@ -851,8 +851,8 @@
 15032e60	357	open	-	-	1	2	2	0	3	0	69			SRgn540f	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15032fd0	31	open	-	-	0	1	0	0	0	0	4			SRgn533i	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError	15032d00x2				
 15032ff0	87	open	-	-	0	2	2	1	0	0	0			SRgnTable_Delete	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-15033050	327	open	-	-	0	3	0	0	0	0	0			FUN_15033050	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
-150331a0	147	open	-	-	1	1	0	0	0	0	0			FUN_150331a0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501eed0x2				
+15033050	327	open	-	-	0	3	0	0	0	0	0			SRgnTable_NewRecord	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
+150331a0	147	open	-	-	1	1	0	0	0	0	0			SRgnTable_GrowCheck	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501eed0x2				
 15033240	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	SRgnDeleteRegion			EXIT		self 400,loading	
 15033270	164	open	-	-	2	4	0	0	0	0	0			FUN_15033270	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect		EXIT			
 15033320	35	open	-	-	0	3	0	0	0	0	0			FUN_15033320	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
@@ -860,7 +860,7 @@
 15033380	155	open	-	-	2	2	0	1	0	0	0			SRgnTable_New	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError	1501ef70x2				
 15033420	43	open	-	-	1	3	0	0	3	1	0			FUN_15033420	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15033450	52	open	-	-	0	2	1	0	0	0	0			FUN_15033450	KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-15033490	141	open	-	-	0	3	2	0	2	0	5		replaced	SRgnCreateRegion	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self 400,loading	
+15033490	141	open	-	-	0	3	2	0	2	0	5		replaced	SRgnCreateRegion	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self 460,loading	
 15033520	184	open	-	-	0	5	2	0	3	0	0			SRgn527	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess					
 150335e0	22	open	-	-	1	4	0	0	0	0	0			FUN_150335e0	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement					
 15033600	10	open	-	-	1	2	0	0	0	0	0			FUN_15033600	KERNEL32!InitializeCriticalSection,MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey			call #;jmp #		
