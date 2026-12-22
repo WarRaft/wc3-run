@@ -796,7 +796,7 @@
 150301a0	118	pure-leaf	0	0	1	0	0	0	0	0	0			TSHashTable_Unlink						
 15030220	129	pure-leaf	0	0	1	0	0	0	0	0	6			SRgn_CombineStep2						
 150302c0	106	pure-leaf	0	0	4	0	0	0	0	0	0			FUN_150302c0						
-15030330	82	open	-	-	1	2	0	0	0	0	0			FUN_15030330	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
+15030330	82	open	-	-	1	2	0	0	0	0	0			SRgn_GrowOne	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15030390	103	open	-	-	2	1	0	0	0	0	0			FUN_15030390	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15030400	112	open	-	-	2	1	0	0	0	0	0			FUN_15030400	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15030480	104	open	-	-	2	1	0	0	0	0	0			FUN_15030480	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					

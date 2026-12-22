@@ -3537,28 +3537,35 @@
     {
       "at": "0x15030220",
       "name": "SRgn_CombineStep2",
-      "about": "(esi rectangles; mode): SRgnCombineRectf's second step for modes other than 2 and 6 (not read further).",
+      "about": "(esi rectangles; mode): by the flags (1 old, 2 new) rectangles gone for and, diff, xor, mode 5; flags 0 after. Read for wc3-run's SRgn (game/srgn.rs apply_mode).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030330",
+      "name": "SRgn_GrowOne",
+      "about": "(ecx rectangles): one more rectangle's place: past the room, the next multiple of the step (0x1502ff70: the size's highest bit under 9, else 9 kept) by 0x1502ffb0 (SMemReAlloc in place, else a new block, copied, the old freed). Read for wc3-run's SRgn (game/srgn.rs grow_one).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x15030620",
       "name": "SRgn_AddRect",
-      "about": "(ecx rectangles, esi rect; param, sequence, flags): a rectangle appended.",
+      "about": "(ecx rectangles, esi rect; param, sequence, flags): a rectangle appended (0x15030330 its place). Read for wc3-run's SRgn (game/srgn.rs add_rect).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x15030DC0",
       "name": "SRgn_CombineStep1",
-      "about": "(ecx rectangles, edx 0; count, 0, rect, param, sequence): SRgnCombineRectf's first step for modes other than 2 and 6 (not read further).",
+      "about": "(ecx rectangles, edx i; end, flag, rect, param, sequence): the new rectangle against those from i to end: the same flagged 2, one overlapped cut in five pieces (recursive), none: appended (flags 1, 3). Read for wc3-run's SRgn (game/srgn.rs combine1, split).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x15031360",
       "name": "SRgn_CombineStep3",
-      "about": "(ebx rectangles): SRgnCombineRectf's last step for modes other than 2 and 6 (not read further).",
+      "about": "(ebx rectangles): rectangles with no room out, the last in their place. Read for wc3-run's SRgn (game/srgn.rs drop_empty).",
       "status": "known",
       "source": "ours"
     },

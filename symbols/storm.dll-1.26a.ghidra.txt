@@ -471,6 +471,7 @@ SReg430 0x1502fdb0 f
 SRgn_RectEmpty 0x1502fee0 f
 TSHashTable_Unlink 0x150301a0 f
 SRgn_CombineStep2 0x15030220 f
+SRgn_GrowOne 0x15030330 f
 SRgn_AddRect 0x15030620 f
 SRgn_CombineStep1 0x15030dc0 f
 SRgn_CombineStep3 0x15031360 f

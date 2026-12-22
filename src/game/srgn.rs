@@ -390,15 +390,221 @@ pub const CREATE_REGION: super::Replacement = super::Replacement {
 const NO_BOUND: u32 = 0x1504_3E64;
 /// The table's lookup's second argument (its place for the bucket).
 const FIND_AT: u32 = TABLE + 0x44;
-/// SRgnCombineRectf's (Storm's, not read further): a rectangle added
-/// (0x15030620; ECX the rectangles, ESI the rectangle; parameter,
-/// sequence, flags), and for the other modes its three steps (0x15030dc0;
-/// ECX the rectangles, EDX 0; count, 0, rectangle, parameter, sequence),
-/// (0x15030220; ESI the rectangles; mode), (0x15031360; EBX them).
-const ADD_RECT: u32 = 0x1503_0620;
-const COMBINE: u32 = 0x1503_0DC0;
-const APPLY_MODE: u32 = 0x1503_0220;
-const MERGE: u32 = 0x1503_1360;
+
+/// The rectangles' growable array (TSGrowableArray<_SOURCE>, at a
+/// record's +0x18): +0 room, +4 how many, +8 where, +0xc the step (0: by
+/// the size); 0x1c bytes each. Its type's name as SMem's "file".
+const SOURCE_NAME: u32 = 0x1504_99F0;
+
+/// One more rectangle's place (0x15030330): past the room, the room made
+/// the next multiple of the step (none: the size's highest bit under 9,
+/// else 9, kept) by 0x1502ffb0: SMemReAlloc in place (0x10), else a new
+/// block, the rectangles copied (no more than the new room) and the old
+/// one freed.
+fn grow_one(cpu: &mut dyn Cpu, a: u32) -> u32 {
+    let need = rd(a + 4).wrapping_add(1);
+    if need > rd(a) {
+        let mut step = rd(a + 0xC);
+        if step == 0 {
+            step = if need >= 9 {
+                wr(a + 0xC, 9);
+                9
+            } else {
+                let mut n = need;
+                while n & (n - 1) != 0 {
+                    n &= n - 1;
+                }
+                n.max(1)
+            };
+        }
+        let room = if need % step != 0 { need - need % step + step } else { need };
+        let old = rd(a + 8);
+        wr(a, room);
+        let bytes = room.wrapping_mul(0x1C);
+        let p = super::smem::realloc(cpu, old, bytes, SOURCE_NAME, 0xFFFF_FFFE, 0x10);
+        wr(a + 8, p);
+        if p == 0 {
+            let p = super::smem::alloc(cpu, bytes, SOURCE_NAME, 0xFFFF_FFFE, 0);
+            wr(a + 8, p);
+            if old != 0 {
+                let n = room.min(rd(a + 4));
+                if p != 0 {
+                    let v = unsafe { mem::slice(old, n * 0x1C) }.to_vec();
+                    unsafe { mem::write(p, &v) };
+                }
+                super::smem::free(cpu, old, SOURCE_NAME, 0xFFFF_FFFE);
+            }
+        }
+    }
+    let n = rd(a + 4);
+    wr(a + 4, n + 1);
+    rd(a + 8).wrapping_add(n * 0x1C)
+}
+
+/// SRgn_AddRect (0x15030620): a rectangle at the array's end: its four
+/// floats as they are, the parameter, sequence, flags.
+fn add_rect(cpu: &mut dyn Cpu, a: u32, rect: u32, param: u32, seq: u32, flags: u32) {
+    let at = grow_one(cpu, a);
+    for i in 0..4 {
+        wr(at + 4 * i, rd(rect + 4 * i));
+    }
+    wr(at + 0x10, param);
+    wr(at + 0x14, seq);
+    wr(at + 0x18, flags);
+}
+
+/// SRgn_CombineStep2 (0x15030220): the mode on each rectangle's flags
+/// (1 in the region before, 2 in the new): 1 (and) gone without 2, 3
+/// (diff) gone with 2, 4 (xor) with either, 5 with 1; 2 and 6 none. Gone:
+/// FLT_MAX four times, parameter 0, sequence -1. Flags 0 after.
+fn apply_mode(a: u32, mode: u32) {
+    let bound = rd(BOUND);
+    for i in 0..rd(a + 4) {
+        let r = rd(a + 8).wrapping_add(i * 0x1C);
+        let fl = rd(r + 0x18);
+        let gone = match mode {
+            1 => fl & 2 == 0,
+            3 => fl & 2 != 0,
+            4 => fl & 3 != 0,
+            5 => fl & 1 != 0,
+            _ => false,
+        };
+        if gone {
+            for o in [0, 4, 8, 0xC] {
+                wr(r + o, bound);
+            }
+            wr(r + 0x10, 0);
+            wr(r + 0x14, u32::MAX);
+        }
+        wr(r + 0x18, 0);
+    }
+}
+
+fn floats(r: [u32; 4]) -> [f32; 4] {
+    r.map(f32::from_bits)
+}
+
+/// Whether rectangle `p` and `q` overlap (each side strictly: NaNs don't).
+fn overlap(p: [f32; 4], q: [f32; 4]) -> bool {
+    q[2] > p[0] && q[3] > p[1] && q[0] < p[2] && q[1] < p[3]
+}
+
+/// SRgn_CombineStep1 (0x15030dc0, ECX the rectangles, EDX `i`; `end`,
+/// `flag`, the rectangle, parameter, sequence): the new rectangle `s`
+/// against those from `i` to `end` (those there before): one it overlaps
+/// the same (by ==) flagged 2 (and `flag` set); one it overlaps otherwise
+/// cut (`split`), and that's all; none, `s` added (parameter, sequence;
+/// flags 1, 3 with `flag`), as it is.
+fn combine1(cpu: &mut dyn Cpu, a: u32, mut i: u32, end: u32, mut flag: bool, s: [u32; 4], param: u32, seq: u32) {
+    let sf = floats(s);
+    while i < end {
+        let r = rd(a + 8).wrapping_add(i * 0x1C);
+        let rf = floats([rd(r), rd(r + 4), rd(r + 8), rd(r + 0xC)]);
+        if overlap(sf, rf) {
+            if sf == rf {
+                wr(r + 0x18, rd(r + 0x18) | 2);
+                flag = true;
+            } else {
+                split(cpu, a, i, end, flag, s, param, seq);
+                return;
+            }
+        }
+        i += 1;
+    }
+    let at = grow_one(cpu, a);
+    for (j, v) in s.into_iter().enumerate() {
+        wr(at + 4 * j as u32, v);
+    }
+    wr(at + 0x10, param);
+    wr(at + 0x14, seq);
+    wr(at + 0x18, if flag { 3 } else { 1 });
+}
+
+/// Step 1's cut of `s` and the rectangle at `i` (`r`) they overlap in:
+/// five pieces of the two through the FPU (the band above the lower top,
+/// the band under the upper bottom, left, right, the middle), each with
+/// room: in `s`, step 1 again from `i + 1` (flagged when in `r` too or
+/// `flag`); in `r`, added with `r`'s parameter, sequence and flags (but
+/// 1, 2; 2 when in `s` too). `r` then gone: FLT_MAX four times, parameter
+/// 0, sequence -1, flags 0.
+fn split(cpu: &mut dyn Cpu, a: u32, i: u32, end: u32, flag: bool, s: [u32; 4], param: u32, seq: u32) {
+    let r0 = rd(a + 8).wrapping_add(i * 0x1C);
+    let rb = [rd(r0), rd(r0 + 4), rd(r0 + 8), rd(r0 + 0xC)];
+    let (sf, rf) = (floats(s), floats(rb));
+    let pick = |c: bool| c as usize;
+    let min_left = pick(rf[0] < sf[0]);
+    let max_left = pick(sf[0] < rf[0]);
+    let min_top = pick(rf[1] < sf[1]);
+    let max_top = pick(sf[1] < rf[1]);
+    let min_right = pick(rf[2] < sf[2]);
+    let max_right = pick(sf[2] < rf[2]);
+    let min_bottom = pick(rf[3] < sf[3]);
+    let max_bottom = pick(sf[3] < rf[3]);
+    let both = [s, rb];
+    let q = |k: usize, j: usize| fpu(both[k][j]);
+    let pieces = [
+        [q(min_top, 0), q(min_top, 1), q(min_top, 2), q(max_top, 1)],
+        [q(max_bottom, 0), q(min_bottom, 3), q(max_bottom, 2), q(max_bottom, 3)],
+        [q(min_left, 0), q(max_top, 1), q(max_left, 0), q(min_bottom, 3)],
+        [q(min_right, 2), q(max_top, 1), q(max_right, 2), q(min_bottom, 3)],
+        [q(max_left, 0), q(max_top, 1), q(min_right, 2), q(min_bottom, 3)],
+    ];
+    let inside: Vec<(bool, bool)> = pieces
+        .iter()
+        .map(|&p| {
+            let pf = floats(p);
+            if pf[2] <= pf[0] || pf[3] <= pf[1] {
+                (false, false)
+            } else {
+                (overlap(pf, sf), overlap(pf, rf))
+            }
+        })
+        .collect();
+    for (k, &p) in pieces.iter().enumerate() {
+        let (in_s, in_r) = inside[k];
+        if in_s {
+            combine1(cpu, a, i + 1, end, flag || in_r, p, param, seq);
+        }
+        if in_r {
+            let r = rd(a + 8).wrapping_add(i * 0x1C);
+            let (rp, rs, rfl) = (rd(r + 0x10), rd(r + 0x14), rd(r + 0x18));
+            let at = grow_one(cpu, a);
+            for (j, v) in p.into_iter().enumerate() {
+                wr(at + 4 * j as u32, v);
+            }
+            wr(at + 0x10, rp);
+            wr(at + 0x14, rs);
+            wr(at + 0x18, (rfl & !3) | if in_s { 2 } else { 0 });
+        }
+    }
+    let r = rd(a + 8).wrapping_add(i * 0x1C);
+    let bound = rd(BOUND);
+    for o in [0, 4, 8, 0xC] {
+        wr(r + o, bound);
+    }
+    wr(r + 0x10, 0);
+    wr(r + 0x14, u32::MAX);
+    wr(r + 0x18, 0);
+}
+
+/// SRgn_CombineStep3 (0x15031360): rectangles with no room (`empty`,
+/// by the FPU's compare: NaNs keep) taken out, the last one put in each
+/// one's place (itself when it's the last) and looked at again.
+fn drop_empty(a: u32) {
+    let mut i = 0;
+    while i < rd(a + 4) {
+        let data = rd(a + 8);
+        let r = data.wrapping_add(i * 0x1C);
+        if empty(r) {
+            let n = rd(a + 4);
+            let last = unsafe { mem::slice(data.wrapping_add((n - 1) * 0x1C), 0x1C) }.to_vec();
+            unsafe { mem::write(r, &last) };
+            wr(a + 4, n - 1);
+        } else {
+            i += 1;
+        }
+    }
+}
 
 fn f(bits: u32) -> f32 {
     f32::from_bits(bits)
@@ -422,8 +628,8 @@ fn empty(rect: u32) -> bool {
 /// else under the table's lock the region found: modes 2 (or) and 6 (copy)
 /// a rectangle with room added (6: flagged 0x10000, left out of the
 /// bounds) with the next sequence;
-/// the others (the rectangle with room: the sequence up) Storm's three
-/// steps; its bounds forgotten, marked changed.
+/// the others (the rectangle with room: the sequence up) the three
+/// steps (`combine1`, `apply_mode`, `drop_empty`); its bounds forgotten, marked changed.
 fn combine(cpu: &mut dyn Cpu, h: u32, rect: u32, param: u32, mode: u32) {
     if h == 0 || rect == 0 || (mode as i32) < 1 || (mode as i32) > 6 {
         super::sfile::set_error(cpu, 0x57);
@@ -437,17 +643,16 @@ fn combine(cpu: &mut dyn Cpu, h: u32, rect: u32, param: u32, mode: u32) {
             if !empty(rect) {
                 wr(rec + 0x58, rd(rec + 0x58).wrapping_add(1));
                 let flags = if mode == 6 { 0x1_0000 } else { 0 };
-                let r = crate::hook::Regs32 { ecx: rects, esi: rect, ..Default::default() };
-                crate::hook::call_regs(cpu, ADD_RECT, r, &[param, rd(rec + 0x58), flags]);
+                add_rect(cpu, rects, rect, param, rd(rec + 0x58), flags);
             }
         } else {
             if !empty(rect) {
                 wr(rec + 0x58, rd(rec + 0x58).wrapping_add(1));
-                let r = crate::hook::Regs32 { ecx: rects, edx: 0, ..Default::default() };
-                crate::hook::call_regs(cpu, COMBINE, r, &[rd(rec + 0x1C), 0, rect, param, rd(rec + 0x58)]);
+                let s = [rd(rect), rd(rect + 4), rd(rect + 8), rd(rect + 0xC)];
+                combine1(cpu, rects, 0, rd(rec + 0x1C), false, s, param, rd(rec + 0x58));
             }
-            crate::hook::call_regs(cpu, APPLY_MODE, crate::hook::Regs32 { esi: rects, ..Default::default() }, &[mode]);
-            crate::hook::call_regs(cpu, MERGE, crate::hook::Regs32 { ebx: rects, ..Default::default() }, &[]);
+            apply_mode(rects, mode);
+            drop_empty(rects);
         }
         let bound = rd(BOUND);
         wr(rec + 0x5C, 1);
@@ -641,7 +846,18 @@ fn check_combine(cpu: &mut dyn Cpu) -> Result<usize, String> {
             r = Err("SRgn534: Storm's SRgnCreateRegion made none".to_string());
             break;
         }
-        for _ in 0..fl.bits() % 9 {
+        // A record's taken again from the table's free ones with its
+        // array as it was (room, place, step): both made new, alike.
+        for &rec in &recs {
+            let data = rd(rec + 0x20);
+            if data != 0 {
+                super::smem::free(cpu, data, SOURCE_NAME, 0xFFFF_FFFE);
+            }
+            for o in [0x18, 0x1C, 0x20, 0x24] {
+                wr(rec + o, 0);
+            }
+        }
+        for _ in 0..fl.bits() % if t % 4 == 0 { 30 } else { 9 } {
             let rr = rect_of(&mut fl);
             let (param, mode) = (fl.bits(), 1 + fl.bits() % 6);
             for &h in &hs {
@@ -680,7 +896,7 @@ fn check_combine(cpu: &mut dyn Cpu) -> Result<usize, String> {
                 cpu.call(original, &[hh, rp, param, mode]);
             }
             let (count, data) = (rd(rec + 0x1C), rd(rec + 0x20));
-            let mut v = vec![rd(super::sfile::ERROR), count, rd(rec + 0x48), rd(rec + 0x4C), rd(rec + 0x50), rd(rec + 0x54), rd(rec + 0x58), rd(rec + 0x5C)];
+            let mut v = vec![rd(super::sfile::ERROR), count, rd(rec + 0x18), rd(rec + 0x24), rd(rec + 0x48), rd(rec + 0x4C), rd(rec + 0x50), rd(rec + 0x54), rd(rec + 0x58), rd(rec + 0x5C)];
             v.extend((0..count.min(0x1000) * 7).map(|i| rd(data + 4 * i)));
             v
         };

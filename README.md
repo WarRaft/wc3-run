@@ -2278,11 +2278,28 @@ Storm's SRgn534 or made up (holes, infinities, NaNs): 3000 cases (no
 quieting, a NaN not taken, holes counted, no room kept: caught); 6564
 calls in the replay. `SRgn534` (#534, SRgnCombineRectf): modes 2 and 6
 a rectangle with room added (6 flagged 0x10000) with the next sequence,
-the other modes through Storm's three steps (not read further), the
-bounds forgotten; two regions made alike, the next rectangle combined by
+the other modes through three steps, the bounds forgotten. The steps
+and the array are ours (2026-12-22): a rectangle's place (the room the
+next multiple of the step: the size's highest bit under 9, else 9 kept;
+SMemReAlloc in place, else a new block, copied, the old freed), step 1
+(`combine1`: the new rectangle against those there before, one the same
+flagged 2, one overlapped cut in five pieces of the two through the FPU,
+those in the new one cut again further on, those in the old one added
+with its parameter, sequence and flags, the old one gone; none
+overlapped: added, flags 1 or 3), step 2 (`apply_mode`: and, diff, xor,
+the fifth by the flags 1 and 2; flags 0 after), step 3 (`drop_empty`:
+rectangles with no room taken out, the last put in their place). A
+region deleted keeps its array in the table's free records, so a new
+region starts with the old room: the check gives both regions new,
+empty arrays. Two regions made alike, the next rectangle combined by
 Storm's in one and ours in the other, the bounds and mark made up
-before: 3000 cases (an empty one added, the sequence kept, the bounds
-kept, mode 7 taken: caught); 13128 calls in the replay.
+before, the array's room and step compared too: 3000 cases (an empty one
+added, the sequence kept, the bounds kept, mode 7 taken, step 2's xor,
+step 3's look past the one put in, a piece's edge, a piece's flag for
+the cut again: caught; not seen: the step from 8 instead of 9, as the
+room goes 4 to 8 and never misses 8; a piece's NaNs not made quiet, as
+a piece with a NaN is never kept; an old piece's flag 1, as step 2
+clears flags); 13128 calls in the replay.
 `SRegDeleteValue` (#428, `game/sreg.rs`): the key's path opened under
 HKCU and HKLM (flags 4 and 1 leave one out) with KEY_READ,
 RegDeleteValueA, closed, the last error HKCU's failure first. KEY_READ
@@ -2656,8 +2673,9 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 6. **SErrDisplayError's dumps** (3-5 h): `ERROR_TXT`, `DUMPS`,
    `STACK_WALK`, `MINIDUMP`, dbghelp's loading. Only on a crash; written
    as Storm's, or (to agree first) our own report instead, 2-4 h less.
-7. **SRgn's insides** (2-4 h): the region table (`FIND`, `NEW`,
-   `DELETE`), `SRgn_AddRect`, `SRgn_CombineStep1-3`.
+7. **SRgn's insides** (2-4 h; 2026-12-22: `SRgn_AddRect`,
+   `SRgn_CombineStep1-3` ours): the region table (`FIND`, `NEW`,
+   `DELETE`) left.
 8. **No Storm.dll** (3-5 h): addresses of Storm's code no replacement
    needs any more (grep the `const`s above: none left); Storm's data
    section mapped at its addresses with no code (or the state moved
