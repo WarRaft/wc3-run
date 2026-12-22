@@ -2750,8 +2750,10 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    on bad input a method's output hangs on memory (see `SCompDecompress`
    above).
 6. **SErrDisplayError's dumps** (3-5 h): `ERROR_TXT`, `DUMPS`,
-   `STACK_WALK`, `MINIDUMP`, dbghelp's loading. Only on a crash; written
-   as Storm's, or (to agree first) our own report instead, 2-4 h less.
+   `STACK_WALK`, `MINIDUMP`, dbghelp's loading. Only on a crash. Decided
+   (2026-12-23): written as Storm's (ERROR.TXT in its format, the Dumps
+   folder, a minidump when dbghelp.dll is there), not our own report
+   instead; wc3-run's crash report stays on the console as it is.
 7. **SRgn's insides** (done 2026-12-22): `SRgn_AddRect`,
    `SRgn_CombineStep1-3`, the region table (`FIND`, `NEW`, `DELETE`,
    the vtable's two, the buckets, the blocks) ours.
