@@ -2520,13 +2520,10 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
 112 of Storm's functions, 94 replaced; War3.exe 51, 40; worldedit.exe
 76, 65. Two parts are left, and the second is the bigger:
 
-- **Exports not replaced** (20 together; 19 without worldedit's
-  `SMsgSetDefaultWindow`): `SMemAlloc`, `SMemFree`, `SMemReAlloc`,
-  `SMem399` (the heap: nearly everything the game allocates);
-  `SCmdRegisterArgList`, `SCmdProcessCommandLine`; `SCompCompress`;
-  `SBigDiv`, `SBigShl`, `SBigIsPrime`; `SStrDup`, `SStrToUnsigned`,
-  `SErrSetLastError`, `SLogDump`, `StormGetInstance`; #151, #460, #471,
-  #568 (not read yet).
+- **Exports not replaced** (20 on 2026-12-20; 5 on 2026-12-22, 4
+  without worldedit's `SMsgSetDefaultWindow`): `SMemAlloc`, `SMemFree`,
+  `SMemReAlloc`, `SMem399` (the heap: nearly everything the game
+  allocates).
 - **Storm inside replaced functions**: replacements still call Storm's
   code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
   serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
