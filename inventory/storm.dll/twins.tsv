@@ -8,10 +8,10 @@
 15017c50	2	17	leaf	3	SFileEnableDirectAccess,SMsgSetDefaultWindow
 1503fb00	3	11	pure-tree	0	Unwind@1503fb00,Unwind@1503fd80,Unwind@1503fdc0
 1502f010	2	8	leaf	2	SMem_CountAlloc,SMem_CountFree
-1501ed00	2	461	open	2	
+1501ed00	2	461	open	2	SRgnTable_Rehash
 15011ca0	7	103	open	10	
-1501e3c0	2	318	open	2	
-1501e950	2	238	open	4	
+1501e3c0	2	318	open	2	SRgnTable_ReallocBuckets
+1501e950	2	238	open	4	SRgnTable_ResizeBuckets
 1501eb90	3	147	open	4	
 1500a3f0	5	78	open	6	
 15022190	2	194	open	2	
@@ -19,7 +19,7 @@
 1501e590	3	117	open	9	
 15022680	2	163	open	2	
 1501ef70	2	155	open	4	SRgnTable_New
-1501eed0	2	147	open	2	
+1501eed0	2	147	open	2	SRgnTable_GrowCheck
 15022100	2	138	open	2	
 15034950	2	125	open	0	SStrStr,SStrStrI
 15003070	2	120	open	5	SBig_BytesReallocate
@@ -29,7 +29,7 @@
 1501ec70	4	40	open	0	
 15032530	2	80	open	0	SRgn523,SRgn528i
 15003530	2	79	open	3	
-1501eca0	2	78	open	2	
+1501eca0	2	78	open	2	SRgnTable_Init
 15021ff0	2	78	open	12	
 15026490	2	69	open	1	SMsgPopRegisterState,SMsgPushRegisterState
 15033c60	2	63	open	7	SStrCmp,SStrCmpI
