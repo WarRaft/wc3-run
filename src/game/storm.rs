@@ -173,6 +173,7 @@ fn nulls(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
         ("SStrPrintf", &[0, 5, fmt, 7]), ("SStrPrintf", &[d, 5, 0, 7]),
         ("SStrVPrintf", &[0, 5, fmt, 0]), ("SStrVPrintf", &[d, 5, 0, 0]),
         ("SStrTokenize", &[spz, d, 5, white, 0]), ("SStrTokenize", &[sp, d, 5, 0, 0]), ("SStrTokenize", &[sp, 0, 5, white, 0]),
+        ("SStrToInt64", &[0]), ("SStrHash", &[0, 0, 0]), ("SStrHash", &[0, 1, 7]), ("SStrHash64", &[0, 0, 0, 0]), ("SStrHash64", &[0, 1, 7, 9]),
     ];
     for (name, args) in cases {
         let original = super::original_of(name).ok_or("no original")?;
@@ -190,7 +191,19 @@ fn nulls(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
             return Err(format!("{name}{args:x?}: Storm's {:#x} error {:#x}, ours {:#x} error {:#x}", theirs.0, theirs.1, ours.0, ours.1));
         }
     }
-    Ok(cases.len())
+    // The fastcall ones (ECX, EDX).
+    let fast: &[(&Replacement, u32, u32)] = &[(&CHR, 0, 0x41), (&CHR_R, 0, 0x41), (&STR, 0, a), (&STR, a, 0), (&STR, 0, 0), (&STR_I, 0, a), (&STR_I, a, 0), (&STR_I, 0, 0)];
+    for (r, ecx, edx) in fast {
+        let original = super::original_of(r.name).ok_or("no original")?;
+        super::sfile_error_set(0xDEAD);
+        let theirs = (crate::hook::call_fast(cpu, original, *ecx, *edx, &[]), super::sfile_error());
+        super::sfile_error_set(0xDEAD);
+        let ours = (super::with_on(r.name, || crate::hook::call_fast(cpu, r.at, *ecx, *edx, &[])), super::sfile_error());
+        if theirs != ours {
+            return Err(format!("{}({ecx:#x}, {edx:#x}): Storm's {:#x} error {:#x}, ours {:#x} error {:#x}", r.name, theirs.0, theirs.1, ours.0, ours.1));
+        }
+    }
+    Ok(cases.len() + fast.len())
 }
 
 /// A digit as Storm takes it: the character signed, less '0', unsigned
@@ -466,13 +479,12 @@ fn parse_int64(x: &mut X87, s: &[u8]) -> u64 {
     if neg { v.wrapping_neg() } else { v }
 }
 
-/// EDX:EAX. A null string (Storm's error 0x57) is the original's.
+/// EDX:EAX. A null string: Storm's error 0x57, 0.
 fn to_int64(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        let f = super::original_of(TO_INT64.name).expect("the original's way");
-        let (a, d) = crate::hook::call_regs_edx(c.cpu, f, crate::hook::Regs32::default(), &[s]);
-        return a as u64 | (d as u64) << 32;
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     parse_int64(&mut X87::new(), &bytes(s))
 }
@@ -781,14 +793,15 @@ fn in_set(set: u32, c: u8) -> bool {
 /// ends a token that keeps its whitespace (a quote after a token's first
 /// characters ends it, left for the next); `*quoted` (when given) whether
 /// one was. A null `*s`, `whitespace` or `buffer` (with a size): Storm's
-/// error 0x57, EAX what SErrSetLastError left (a null `s` the original's:
-/// it reads through it). EAX `quoted`, as Storm leaves it.
+/// error 0x57, EAX what SErrSetLastError left (a null `s` read first: a
+/// fault). EAX `quoted`, as Storm leaves it.
 fn tokenize(c: &mut Call) -> u64 {
     let a = c.args();
     match tokenize_at(a[0], a[1], a[2], a[3], a[4]) {
         Some(eax) => eax as u64,
         None if a[0] != 0 => c.cpu.call(SET_LAST_ERROR, &[0x57]) as u64,
-        None => original(c, TOKENIZE.name, &a[..5]),
+        // A null `s`: Storm reads `*s` first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 
@@ -961,13 +974,12 @@ fn chr_at(s: u32, ch: u8, last: bool) -> u32 {
 }
 
 /// `SStrChr`/`SStrChrR(string, char)` (fastcall, ECX the string, DL the
-/// character): EDX as it was. A null string (Storm's error 0x57) is the
-/// original's.
-fn chr_either(c: &mut Call, name: &str, last: bool) -> u64 {
+/// character): EDX as it was. A null string: Storm's error 0x57, 0.
+fn chr_either(c: &mut Call, last: bool) -> u64 {
     let (s, ch) = (c.ecx, c.edx as u8);
     let r = if s == 0 {
-        let f = super::original_of(name).expect("the original's way");
-        crate::hook::call_fast(c.cpu, f, s, c.edx, &[])
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        0
     } else {
         chr_at(s, ch, last)
     };
@@ -976,12 +988,12 @@ fn chr_either(c: &mut Call, name: &str, last: bool) -> u64 {
 
 /// `SStrChr` (#569, #571): the first.
 fn chr(c: &mut Call) -> u64 {
-    chr_either(c, CHR.name, false)
+    chr_either(c, false)
 }
 
 /// `SStrChrR` (#570, #572): the last.
 fn chr_r(c: &mut Call) -> u64 {
-    chr_either(c, CHR_R.name, true)
+    chr_either(c, true)
 }
 
 fn check_chr(cpu: &mut dyn Cpu) -> Result<usize, String> {
@@ -1036,13 +1048,13 @@ fn str_at(s: u32, sub: u32) -> u32 {
 }
 
 /// `SStrStr(string, sub)` (#588, #596, 0x15034950; fastcall, ECX the
-/// string, EDX what's looked for): EDX as it was. A null one (Storm's
-/// error 0x57) is the original's.
+/// string, EDX what's looked for): EDX as it was. A null one: Storm's
+/// error 0x57, 0.
 fn str_r(c: &mut Call) -> u64 {
     let (s, sub) = (c.ecx, c.edx);
     let r = if s == 0 || sub == 0 {
-        let f = super::original_of(STR.name).expect("the original's way");
-        crate::hook::call_fast(c.cpu, f, s, sub, &[])
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        0
     } else {
         str_at(s, sub)
     };
@@ -1059,12 +1071,12 @@ fn str_i_at(s: u32, sub: u32) -> u32 {
 
 /// `SStrStrI(string, sub)` (#589, #597, 0x150349d0; fastcall, ECX the
 /// string, EDX what's looked for): SStrStr's with `_strnicmp`. EDX as it
-/// was; a null one (Storm's error 0x57) the original's.
+/// was; a null one: Storm's error 0x57, 0.
 fn str_i_r(c: &mut Call) -> u64 {
     let (s, sub) = (c.ecx, c.edx);
     let r = if s == 0 || sub == 0 {
-        let f = super::original_of(STR_I.name).expect("the original's way");
-        crate::hook::call_fast(c.cpu, f, s, sub, &[])
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        0
     } else {
         str_i_at(s, sub)
     };
@@ -1281,8 +1293,8 @@ fn hash_at(s: u32, flags: u32, seed: u32) -> u32 {
 fn hash(c: &mut Call) -> u64 {
     let (s, flags, seed) = (c.arg(0), c.arg(1), c.arg(2));
     if s == 0 {
-        let f = super::original_of(HASH.name).expect("the original's way");
-        return c.cpu.call(f, &[s, flags, seed]) as u64;
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     hash_at(s, flags, seed) as u64
 }
@@ -1351,9 +1363,8 @@ fn hash64_at(s: u32, flags: u32, seed: u64) -> u64 {
 fn hash64(c: &mut Call) -> u64 {
     let (s, flags, lo, hi) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
     if s == 0 {
-        let f = super::original_of(HASH64.name).expect("the original's way");
-        let (a, d) = crate::hook::call_regs_edx(c.cpu, f, crate::hook::Regs32::default(), &[s, flags, lo, hi]);
-        return a as u64 | (d as u64) << 32;
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     hash64_at(s, flags, lo as u64 | (hi as u64) << 32)
 }

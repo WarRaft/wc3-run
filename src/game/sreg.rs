@@ -146,10 +146,8 @@ fn load_value_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
     match load_value(c.cpu, a[0], a[1], a[2], a[3]) {
         Some(r) => r as u64,
-        None => {
-            let original = super::original_of(LOAD_VALUE.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
+        // A null key or name: Storm reads it first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 
@@ -158,7 +156,7 @@ fn load_value_r(c: &mut Call) -> u64 {
 /// into the buffer (`size` bytes at most): a string (1) ended at the
 /// smaller of size - 1 and its size, a DWORD (4) as SStrPrintf's "%u"
 /// of it, another type as it came (not ended); 1. A null key or name
-/// (Storm reads it): None.
+/// (Storm reads it first): None, a fault.
 fn load_string(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, buffer: u32, size: u32) -> Option<u32> {
     if key == 0 || name == 0 {
         return None;
@@ -187,7 +185,7 @@ fn load_string(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, buffer: u32, 
 /// 0x1502f970): no key or name (empty ones), error 0x57 and 0; else read
 /// into the buffer (`size` bytes at most), its size in bytes* (none: a
 /// word of Storm's own), its type in `kind` (Storm's: the name's place
-/// on the stack). A null key or name (Storm reads it): None.
+/// on the stack). A null key or name (Storm reads it first): None, a fault.
 #[allow(clippy::too_many_arguments)]
 fn load_data(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, buffer: u32, size: u32, bytes: u32, kind: u32) -> Option<u32> {
     let Ok(key) = named(cpu, key, name)? else { return Some(0) };
@@ -203,10 +201,8 @@ fn load_data_r(c: &mut Call) -> u64 {
     let kind = c.esp + 8;
     match load_data(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], kind) {
         Some(r) => r as u64,
-        None => {
-            let original = super::original_of(LOAD_DATA.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
+        // A null key or name: Storm reads it first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 
@@ -228,7 +224,7 @@ const REG_DELETE_KEY: u32 = 0x1504_1018;
 /// (0x1502f560) under HKCU (unless flag 4) and HKLM (unless flag 1), each
 /// root opened (KEY_READ, no subkey), RegDeleteKeyA, closed: 1 when
 /// either is deleted; else the system's last error HKCU's failure (when
-/// it failed), else HKLM's, and 0. A null key (Storm reads it): None.
+/// it failed), else HKLM's, and 0. A null key (Storm reads it first): None, a fault.
 fn delete_key(cpu: &mut dyn Cpu, key: u32, flags: u32) -> Option<u32> {
     if key == 0 {
         return None;
@@ -279,10 +275,8 @@ fn delete_key_r(c: &mut Call) -> u64 {
     let (key, flags) = (c.arg(0), c.arg(1));
     match delete_key(c.cpu, key, flags) {
         Some(r) => r as u64,
-        None => {
-            let original = super::original_of(DELETE_KEY.name).expect("the original's way");
-            c.cpu.call(original, &[key, flags]) as u64
-        }
+        // A null key or name: Storm reads it first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 
@@ -295,7 +289,7 @@ const REG_DELETE_VALUE: u32 = 0x1504_1020;
 /// else the system's last error HKCU's failure (when it failed), else
 /// HKLM's, and 0. KEY_READ has no KEY_SET_VALUE: on Windows always
 /// ERROR_ACCESS_DENIED, nothing deleted (checked on the VM). A null key or
-/// name (Storm reads them): None.
+/// name (Storm reads them first): None, a fault.
 fn delete_value(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32) -> Option<u32> {
     if key == 0 || name == 0 {
         return None;
@@ -346,10 +340,8 @@ fn delete_value_r(c: &mut Call) -> u64 {
     let (key, name, flags) = (c.arg(0), c.arg(1), c.arg(2));
     match delete_value(c.cpu, key, name, flags) {
         Some(r) => r as u64,
-        None => {
-            let original = super::original_of(DELETE_VALUE.name).expect("the original's way");
-            c.cpu.call(original, &[key, name, flags]) as u64
-        }
+        // A null key or name: Storm reads it first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 
@@ -578,10 +570,8 @@ fn load_string_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4)];
     match load_string(c.cpu, a[0], a[1], a[2], a[3], a[4]) {
         Some(r) => r as u64,
-        None => {
-            let original = super::original_of(LOAD_STRING.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
+        // A null key or name: Storm reads it first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 
@@ -823,7 +813,7 @@ const NO_DATA: u32 = 0x1504_15FF;
 /// `SRegSaveData(key, name, flags, data, size)` (#424, 0x1502fb50): no
 /// key or name (empty ones), error 0x57 and 0; else `size` bytes at
 /// `data` (none: Storm's empty data) written as binary (3), with flag
-/// 0x80 as strings (7). A null key or name (Storm reads it): None.
+/// 0x80 as strings (7). A null key or name (Storm reads it first): None, a fault.
 fn save_data(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, data: u32, size: u32) -> Option<u32> {
     let Ok(key) = named(cpu, key, name)? else { return Some(0) };
     let kind = ((flags & 0x80) | 0x60) >> 5;
@@ -839,7 +829,7 @@ fn save_value(cpu: &mut dyn Cpu, key: u32, name: u32, flags: u32, at: u32) -> Op
 }
 
 /// The key's characters when it and the name aren't empty; else Storm's
-/// error 0x57 (Err, 0 to return); a null one None (Storm reads it).
+/// error 0x57 (Err, 0 to return); a null one None (Storm reads it first: a fault).
 fn named(cpu: &mut dyn Cpu, key: u32, name: u32) -> Option<Result<Vec<u8>, ()>> {
     if key == 0 || name == 0 {
         return None;
@@ -857,8 +847,8 @@ fn save_data_r(c: &mut Call) -> u64 {
     if a[0] != 0 && a[1] != 0 {
         return save_data(c.cpu, a[0], a[1], a[2], a[3], a[4]).unwrap_or(0) as u64;
     }
-    let original = super::original_of(SAVE_DATA.name).expect("the original's way");
-    c.cpu.call(original, &a) as u64
+    // A null key or name: Storm reads it first (a fault).
+    super::fault_read(c.cpu, 0) as u64
 }
 
 fn save_value_r(c: &mut Call) -> u64 {
@@ -867,18 +857,16 @@ fn save_value_r(c: &mut Call) -> u64 {
         let at = c.esp + 16;
         return save_value(c.cpu, a[0], a[1], a[2], at).unwrap_or(0) as u64;
     }
-    let original = super::original_of(SAVE_VALUE.name).expect("the original's way");
-    c.cpu.call(original, &a) as u64
+    // A null key or name: Storm reads it first (a fault).
+    super::fault_read(c.cpu, 0) as u64
 }
 
 fn save_string_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
     match save_string(c.cpu, a[0], a[1], a[2], a[3]) {
         Some(r) => r as u64,
-        None => {
-            let original = super::original_of(SAVE_STRING.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
+        // A null key or name: Storm reads it first (a fault).
+        None => super::fault_read(c.cpu, 0) as u64,
     }
 }
 

@@ -93,28 +93,28 @@ fn overlap(a: u32, b: u32, n: u32) -> bool {
 /// result copied to the output (not there yet), its size in `*size`, the
 /// work buffer given back (the kept one freed for others, a new one
 /// freed), 1. A null size: read first, as Storm does (a fault).
-fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, last: u32) -> Option<u32> {
+fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, last: u32) -> u32 {
     if size_at == 0 {
-        return Some(super::fault_read(cpu, 0));
+        return super::fault_read(cpu, 0);
     }
     let room = rd(size_at);
     if out == 0 || input == 0 || in_size == 0 || room < in_size {
         wr(ERROR, 0x57);
         import(cpu, SET_LAST_ERROR, &[0x57]);
-        return Some(0);
+        return 0;
     }
     if in_size == room {
         if out != input {
             unsafe { mem::copy(out, input, in_size) };
         }
-        return Some(1);
+        return 1;
     }
     let flags = unsafe { mem::slice(input, 1)[0] };
     let mut src = input + 1;
     let mut n = in_size - 1;
     let mut steps = METHODS.iter().filter(|(f, _)| flags & f != 0).count() as u32;
     if flags & UNKNOWN != 0 {
-        return Some(0);
+        return 0;
     }
     let (mut work, mut kept) = (0, false);
     if steps >= 2 || (steps != 0 && overlap(out, src, n)) {
@@ -149,7 +149,7 @@ fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u3
         }
         import(cpu, LEAVE, &[WORK_LOCK]);
     }
-    Some(1)
+    1
 }
 
 /// A method's undoing in Rust (storm-rs's: PKWARE's explode, Huffman,
@@ -268,13 +268,7 @@ fn check_unpack(cpu: &mut dyn Cpu) -> Result<usize, String> {
 
 fn decompress_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
-    match decompress(c.cpu, a[0], a[1], a[2], a[3], 0) {
-        Some(r) => r as u64,
-        None => {
-            let original = super::original_of(DECOMPRESS.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
-    }
+    decompress(c.cpu, a[0], a[1], a[2], a[3], 0) as u64
 }
 
 /// SCompCompress(out, size*, in, in size, methods, type, level).
@@ -301,17 +295,17 @@ const PACKERS: [(u32, u32); 5] = [(0x40, 0x1500_D8F0), (0x80, 0x1500_D980), (1, 
 /// alone), else what's left copied as it is; its size in `*size`; the
 /// work buffer given back. A null size: read first, as Storm does (a
 /// fault).
-fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, mut methods: u32, kind: u32, level: u32) -> Option<u32> {
+fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, mut methods: u32, kind: u32, level: u32) -> u32 {
     if size_at == 0 {
-        return Some(super::fault_read(cpu, 0));
+        return super::fault_read(cpu, 0);
     }
     if out == 0 || input == 0 || rd(size_at) < in_size {
         wr(ERROR, 0x57);
         import(cpu, SET_LAST_ERROR, &[0x57]);
-        return Some(0);
+        return 0;
     }
     if methods & !(0x40 | 0x80 | 1 | 2 | 8) != 0 {
-        return Some(0);
+        return 0;
     }
     let mut steps = PACKERS.iter().filter(|(f, _)| methods & f != 0).count() as u32;
     let (mut work, mut kept) = (0, false);
@@ -364,18 +358,12 @@ fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32,
         }
         import(cpu, LEAVE, &[WORK_LOCK]);
     }
-    Some(1)
+    1
 }
 
 fn compress_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5), c.arg(6)];
-    match compress(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], a[6]) {
-        Some(r) => r as u64,
-        None => {
-            let original = super::original_of(COMPRESS_R.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
-    }
+    compress(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], a[6]) as u64
 }
 
 /// IMA ADPCM's steps and their changes by a sample's bits.
@@ -725,7 +713,7 @@ fn check_compress(cpu: &mut dyn Cpu) -> Result<usize, String> {
             wr(size_at, room);
             wr(ERROR, 0xDEAD);
             let args = [dst, size_at, src, len, m, typ, 0];
-            let ret = if ours { compress(cpu, dst, size_at, src, len, m, typ, 0)? } else { cpu.call(original, &args) };
+            let ret = if ours { compress(cpu, dst, size_at, src, len, m, typ, 0) } else { cpu.call(original, &args) };
             let mut v = vec![ret, rd(size_at), rd(ERROR), rd(WORK_SIZE), rd(WORK_USER), (rd(WORK) != 0) as u32];
             let bytes = unsafe { mem::slice(area, 0x12000) };
             v.extend(bytes.chunks(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])));
@@ -855,7 +843,7 @@ fn check_decompress(cpu: &mut dyn Cpu) -> Result<usize, String> {
             }
             wr(size_at, room);
             wr(ERROR, 0xDEAD);
-            let ret = if ours { decompress(cpu, dst, size_at, src, in_size, 0)? } else { cpu.call(original, &[dst, size_at, src, in_size]) };
+            let ret = if ours { decompress(cpu, dst, size_at, src, in_size, 0) } else { cpu.call(original, &[dst, size_at, src, in_size]) };
             let mut v = vec![ret, rd(size_at), rd(ERROR), rd(WORK_SIZE), rd(WORK_USER), (rd(WORK) != 0) as u32];
             let bytes = unsafe { mem::slice(out, 0x9000) };
             v.extend(bytes.chunks(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])));

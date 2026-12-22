@@ -1957,7 +1957,7 @@ name, error 0x57 and 0 (log* 0 first); flag 2 no name and flag 1 off
 opens it; failing: 0); the next handle (0x15055174), its record made at
 its list's end (VirtualAlloc 0x10124, as 0x15022f00 makes it), the
 file's handle, the name (SStrCopy), the flags, the time on, no indent;
-1; a null name (Storm reads it) the original's. `SLogClose` (#541): the
+1; a null name read first, as Storm does (a fault). `SLogClose` (#541): the
 logs' locks not made (0x15055170: SLog_Init's), nothing; its record
 found, its buffer written and file closed (when opened), out of its
 list and freed (VirtualFree), the lock let go. One self-test for both:
@@ -2357,7 +2357,8 @@ name taken, flag 4 or 1 not heeded, HKLM's error first: caught); none
 in the replay. `SLogSetDirectory` (#585, `game/slog.rs`): the path
 copied in under the folder's lock (0x103 characters at most), shorter
 than 0x103 and not ending in a backslash: one put after (the byte
-before the folder read for an empty one); paths around 0x103, the
+before the folder read for an empty one; a null one SStrCopy's error
+0x57, nothing copied); paths around 0x103 (now and then a null one), the
 folder and the byte before made up: 2000 cases (0x103 given a
 backslash, every one given one, 0x104 copied: caught); 1 call in the
 replay. `SFileSetLocale` (#272, `game/sfile.rs`): the argument's low
@@ -2640,14 +2641,17 @@ when one is needed), in its order: the header found every 0x200 bytes
 from the file's place (0x1000 read at a time), the record put before the
 first archive of a priority not above its, Storm's quirks kept (1
 returned when the file isn't an archive, the file then left open; flag 1
-without requests: closed again, error 0xf). The original's: files on
-disk first (direct access). Its self-test: 600 cases on an archive of
+without requests: closed again, error 0xf). Opened with SFileLoadFile's
+flags (direct access): one on disk closed, its path looked for again
+(Storm doesn't use it) and the name opened by SFileOpenArchive with the
+priority and flags. Its self-test: 600 cases on an archive of
 archives made by storm-rs (with and without (attributes), a header after
 0x600 bytes, one packed, bytes that aren't one, a file too short, a name
-missing; priorities around two archives, flags 1 and 4, the callback):
+missing; MPQs on disk by full paths; priorities around two archives,
+flags 1 and 4, direct access 0-3, the callback):
 the archive made compared whole (place, header, tables, blocks, the file
 it keeps), the references and errors (a priority compared `>=` is
-caught). In the game: War3X_low.mpq, War3_low.mpq, a map, L.mpq (5
+caught; the priority of one on disk changed, caught). In the game: War3X_low.mpq, War3_low.mpq, a map, L.mpq (5
 calls in a HillsOfGlory replay, none left to Storm, 698 turns the
 same). `SStrChr` and `SStrChrR` (`game/storm.rs`, fastcall: ECX the
 string, DL the character; EDX given back as it came): the first and the
@@ -2813,9 +2817,20 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    the crypt table made when it isn't; null names faults; the loads'
    rest by Storm's own steps over ours (`load_steps`); SCmdProcess's
    message past Storm's buffer ends the process as Storm's cookie check
-   (`stack_overrun`). Still Storm's: SFileReadFileEx's reads `read_at`
-   leaves (a file on disk overlapped, read by Storm's requests' thread;
-   a callback; a block storm-rs doesn't give).
+   (`stack_overrun`). Then the rest of the null pointers: SStrToInt64,
+   SStrChr(R), SStrStr(I), SStrHash, SStrHash64 (error 0x57, 0: 13 more
+   null cases in SStrCmp's self-test, the fastcall ones through ECX and
+   EDX); SMemFindNextHeap's null info, SLogCreate's null name, the
+   SReg functions' null key or name, SFileReadFileEx's null file with
+   something to read (each read first by Storm: a fault);
+   SLogSetDirectory's null path (SStrCopy's error, nothing copied);
+   SFileOpenFileAsArchive with direct access (above). Still Storm's:
+   SFileReadFileEx's reads `read_at` leaves (a file on disk overlapped,
+   read by Storm's requests' thread; a callback; a block storm-rs doesn't
+   give); SComp's methods on bad data (zlib's `uncompress` leaves `*size`
+   as it was and what it wrote so far; explode's, Huffman's and ADPCM's
+   partial output) and Huffman's packing past its room; SStrPrintf with
+   Storm's own formatter on; SStrTokenize's null `s`.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

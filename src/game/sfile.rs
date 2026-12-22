@@ -1222,13 +1222,7 @@ fn open_path(cpu: &mut dyn Cpu, archive: u32, path: u32, priority: u32, out: u32
 
 fn open_path_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4)];
-    match open_path(c.cpu, a[0], a[1], a[2], a[4]) {
-        Some(r) => r as u64,
-        None => {
-            let original = super::original_of(OPEN_PATH.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
-    }
+    open_path(c.cpu, a[0], a[1], a[2], a[4]).unwrap_or(0) as u64
 }
 
 /// SFileOpenPathAsArchive's: Storm's and ours on archives opened by
@@ -1638,11 +1632,12 @@ fn read_disk(cpu: &mut dyn Cpu, handle: u32, buf: u32, len: u32, name: u32) -> (
 /// `read` 0; no buffer, Storm's error 0x57, 0; nothing asked for (size
 /// 0), the OVERLAPPED's event set (SetEvent), 1; a file on disk read not
 /// overlapped as Storm reads it (`read_disk`, the record's name for the
-/// I/O error's callback), how many read given. Under Storm's lock. None:
-/// an archive's file, one on disk overlapped (Storm reads that as an
-/// archive's), a null file (Storm reads its +0x110).
+/// I/O error's callback), how many read given; a null file with
+/// something to read: its +0x110 read under the lock (a fault). Under
+/// Storm's lock. None: an archive's file, one on disk overlapped (Storm
+/// reads that as an archive's).
 pub(super) fn read_plain(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u32> {
-    if f == 0 || buf != 0 && size != 0 && (rd(f + 0x110) == u32::MAX || overlapped != 0) {
+    if f != 0 && buf != 0 && size != 0 && (rd(f + 0x110) == u32::MAX || overlapped != 0) {
         return None;
     }
     if read != 0 {
@@ -1658,6 +1653,8 @@ pub(super) fn read_plain(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u
             import(cpu, SET_EVENT, &[rd(overlapped + 0x10)]);
         }
         1
+    } else if f == 0 {
+        return Some(super::fault_read(cpu, 0x110));
     } else {
         let (ok, n) = read_disk(cpu, rd(f + 0x110), buf, size, f + 8);
         if read != 0 {
@@ -2748,6 +2745,8 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
 
 /// SFileOpenFileEx(archive, name, flags, file*) and SFileCloseFile(file).
 const OPEN_FILE_EX: u32 = 0x1501_9B60;
+/// SFileOpenArchive (ours, by its address).
+const OPEN_ARCHIVE: u32 = 0x1501_D3B0;
 const CLOSE_FILE: u32 = 0x1501_A0A0;
 /// SFileReadFileEx (#291: ours, `mpq`, when it's on).
 const READ_FILE_EX: u32 = 0x1501_B370;
@@ -2980,16 +2979,14 @@ fn load_attributes(cpu: &mut dyn Cpu, rec: u32, blocks: u32, n: u32) {
 /// priority, one reference, the file it's in kept (+0x14c), its header's
 /// buffer, where it starts and ends in the other's file; loaded
 /// (`load_archive`): 1 even when that fails, as Storm returns. A file
-/// packed or encrypted: closed, Storm's error 0x3ee, 0. None: the
-/// original's (files on disk first, or no archive: Storm's ways of a file
-/// on disk).
+/// packed or encrypted: closed, Storm's error 0x3ee, 0. Opened with
+/// SFileLoadFile's flags: one found on disk is closed, its path looked
+/// for again (as Storm does, not used) and the name opened as an archive
+/// of its own (SFileOpenArchive with the priority and `flags`).
 pub fn open_file_as_archive(cpu: &mut dyn Cpu, archive: u32, name: u32, priority: u32, flags: u32, out: u32) -> Option<u32> {
-    let direct = rd(DIRECT);
-    if direct & 3 != 0 || (rd(FIRST) as i32 <= 0 && direct == 0) {
-        return None;
-    }
     let slot = crate::win::heap::alloc(4);
-    let opened = cpu.call(OPEN_FILE_EX, &[archive, name, 0, slot]);
+    wr(slot, 0);
+    let opened = open_file_ex(cpu, archive, name, direct_flags(), slot);
     let f = rd(slot);
     crate::win::heap::free(slot);
     if opened == 0 {
@@ -2997,11 +2994,11 @@ pub fn open_file_as_archive(cpu: &mut dyn Cpu, archive: u32, name: u32, priority
     }
     import(cpu, ENTER, &[LOCK]);
     if rd(f + 0x110) != u32::MAX {
-        // (Not without Storm's direct access, whose way this isn't.)
-        log::error!("SFileOpenFileAsArchive: {} opened on disk", String::from_utf8_lossy(crate::win::msvcr80::bytes(name)));
         cpu.call(CLOSE_FILE, &[f]);
         import(cpu, LEAVE, &[LOCK]);
-        return Some(0);
+        let n = crate::win::msvcr80::bytes(name).to_vec();
+        on_disk(cpu, &n, direct_flags());
+        return Some(cpu.call(OPEN_ARCHIVE, &[name, priority, flags, out]));
     }
     let entry = rd(f + 0x118);
     if rd(entry + 0xC) & 0x1_FF00 != 0 {
@@ -3041,11 +3038,7 @@ pub fn open_file_as_archive(cpu: &mut dyn Cpu, archive: u32, name: u32, priority
 fn open_as_archive(c: &mut Call) -> u64 {
     let args: Vec<u32> = (0..5).map(|i| c.arg(i)).collect();
     log::debug!("SFileOpenFileAsArchive({:#x}, {}, {}, {:#x})", args[0], String::from_utf8_lossy(crate::win::msvcr80::bytes(args[1])), args[2], args[3]);
-    if let Some(r) = open_file_as_archive(c.cpu, args[0], args[1], args[2], args[3], args[4]) {
-        return r as u64;
-    }
-    let original = super::original_of(OPEN_FILE_AS_ARCHIVE.name).expect("the original's way");
-    c.cpu.call(original, &args) as u64
+    open_file_as_archive(c.cpu, args[0], args[1], args[2], args[3], args[4]).unwrap_or(0) as u64
 }
 
 pub const OPEN_FILE_AS_ARCHIVE: super::Replacement = super::Replacement {
@@ -3298,6 +3291,12 @@ fn describe(rec: u32) -> Vec<u32> {
         a = rd(a + 4);
     }
     v.push(place);
+    // An archive on disk (no file of another kept): SFileOpenArchive's,
+    // its record alone (not its file's handle).
+    if rd(rec + 0x14C) == 0 {
+        v[0x10C / 4] = 0;
+        return v;
+    }
     let header = rd(rec + 0x138);
     v.extend((0..8).map(|i| rd(header + 4 * i)));
     let (hashes, blocks) = (rd(header + 0x18), rd(header + 0x1C));
@@ -3318,7 +3317,8 @@ fn describe(rec: u32) -> Vec<u32> {
 /// (Storm's error), bytes that aren't an MPQ (not found in the file: Storm
 /// frees it and leaves the file open), a file too short, a name missing;
 /// in any archive or the first, priorities below, between and above the
-/// two, flags 1 and 4, Storm's callback for files opened: what's returned,
+/// two, flags 1 and 4, direct access 0-3 (MPQs on disk among the names),
+/// Storm's callback for files opened: what's returned,
 /// Storm's error, the archive made (its place, header, tables, blocks
 /// with their (attributes), the file it keeps), the archives'
 /// references and the callback's calls the same.
@@ -3368,8 +3368,12 @@ pub fn check_open_as_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
         }
     }
     let (p, q) = (handles[0], handles[1]);
-    let pool = ["War3_low.mpq", "war3_LOW.MPQ", "plain.mpq", "later.mpq", "packed.mpq", "junk.mpq", "tiny.mpq", "missing.mpq"];
+    // With direct access on, archives on disk too (by their full paths:
+    // opened as archives of their own).
+    let on_disk = |n: &str| crate::win::fs::guest(&dir.join(n));
+    let pool: Vec<String> = ["War3_low.mpq", "war3_LOW.MPQ", "plain.mpq", "later.mpq", "packed.mpq", "junk.mpq", "tiny.mpq", "missing.mpq"].iter().map(|s| s.to_string()).chain([on_disk("i1"), on_disk("i2"), on_disk("none")]).collect();
     let names: Vec<u32> = pool.iter().map(|s| crate::win::new_cstr(s)).collect();
+    let direct_kept = rd(DIRECT);
     let callback = cpu.thunk(8, Arc::new(|c: &mut Call| seen(9, c, 2))).map_err(|e| e.to_string())?;
     let out = crate::win::heap::alloc(4);
     let kept = [rd(OPENED), rd(OPENED + 4)];
@@ -3381,6 +3385,8 @@ pub fn check_open_as_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
             let archive = if fl.bits() % 3 == 0 { p } else { 0 };
             let priority = fl.bits() % 8;
             let flags = [0, 1, 4, 5][fl.bits() as usize % 4];
+            let direct = [0, 0, 1, 2, 3][fl.bits() as usize % 5];
+            wr(DIRECT, direct);
             wr(OPENED, if fl.bits() % 2 == 0 { callback } else { 0 });
             wr(OPENED + 4, fl.bits());
             let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<(u32, Vec<u32>, Vec<u32>, Vec<Vec<u32>>)> {
@@ -3404,7 +3410,7 @@ pub fn check_open_as_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
             if ours != theirs {
                 let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
                 return Err(format!(
-                    "case {t}: {} (priority {priority}, flags {flags}, in {archive:#x}): Storm's {:x?}, ours {:x?}; the archives made differ at word {at:?} ({} / {} words)",
+                    "case {t}: {} (priority {priority}, flags {flags}, direct {direct}, in {archive:#x}): Storm's {:x?}, ours {:x?}; the archives made differ at word {at:?} ({} / {} words)",
                     pool[pick],
                     (theirs.0, &theirs.1, &theirs.3),
                     (ours.0, &ours.1, &ours.3),
@@ -3418,6 +3424,7 @@ pub fn check_open_as_archive(cpu: &mut dyn Cpu) -> Result<usize, String> {
     })();
     wr(OPENED, kept[0]);
     wr(OPENED + 4, kept[1]);
+    wr(DIRECT, direct_kept);
     for h in [p, q] {
         cpu.call(CLOSE_ARCHIVE_AT, &[h]);
     }

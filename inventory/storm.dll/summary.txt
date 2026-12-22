@@ -8,5 +8,5 @@ open             884     205498  97
 open, blocked by (among their first four): KERNEL32!EnterCriticalSection 528; KERNEL32!LeaveCriticalSection 513; KERNEL32!SetLastError 410; indirect 352; KERNEL32!ExitProcess 210; KERNEL32!CloseHandle 56; KERNEL32!GetCurrentProcess 38; KERNEL32!GetTickCount 32; KERNEL32!InitializeCriticalSection 32; KERNEL32!InterlockedIncrement 26; KERNEL32!CreateFileA 25; KERNEL32!IsDebuggerPresent 25; KERNEL32!InterlockedDecrement 22; ADVAPI32!RegCloseKey 19; KERNEL32!CreateEventA 18; KERNEL32!GetFileSize 18;
 twins: 47 groups of 124 functions; closed: 10 groups of 32
 checked (112 replaced or matched): loading 112; self 110; shadow 34;
-self-tests: 110 (a family's once), 2707656 inputs, 0 differ
+self-tests: 110 (a family's once), 2707721 inputs, 0 differ
 x87 (hardware floats) in 30 functions; 20 source files name 391 functions

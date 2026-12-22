@@ -220,28 +220,28 @@ fn next_heap(cpu: &mut dyn Cpu, prev: u32, held: &mut u32) -> u32 {
 /// 0x7fffffff, +8 its name (SStrCopy, 0x104), and over it and the heaps
 /// after it in its list with that id: +0x114 its +0x2c and +0x34, +0x118
 /// +0x30 and +0x34, +0x120 +0x14, +0x124 +0x18; its list's lock let go;
-/// 1. A null info (Storm reads it): None.
-fn find_next(cpu: &mut dyn Cpu, prev: u32, id: u32, info: u32) -> Option<u32> {
+/// 1. A null info: read (a fault), as Storm reads its size first.
+fn find_next(cpu: &mut dyn Cpu, prev: u32, id: u32, info: u32) -> u32 {
     if rd(READY) == 0 {
         super::sfile::set_error(cpu, 0x8510_007D);
         if rd(SHOW_ERRORS) != 0 {
             cpu.call(DISPLAY_ERROR, &[0x8510_007D, FIND_NEXT_NAME, u32::MAX, 0, 1, 1]);
         }
-        return Some(0);
+        return 0;
     }
     if info == 0 {
-        return None;
+        return super::fault_read(cpu, 0);
     }
     if id == 0 || rd(info) != 0x128 {
         super::sfile::set_error(cpu, 0x57);
-        return Some(0);
+        return 0;
     }
     import(cpu, MEMSET, &[info + 4, 0, 0x124]);
     let mut held = u32::MAX;
     let mut h = next_heap(cpu, prev, &mut held);
     if h == 0 {
         wr(id, 0);
-        return Some(0);
+        return 0;
     }
     wr(id, rd(h + 4));
     wr(info + 4, rd(h + 4));
@@ -261,18 +261,12 @@ fn find_next(cpu: &mut dyn Cpu, prev: u32, id: u32, info: u32) -> Option<u32> {
     if held != u32::MAX {
         import(cpu, LEAVE, &[HEAP_LOCKS + 0x18 * held]);
     }
-    Some(1)
+    1
 }
 
 fn find_next_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2)];
-    match find_next(c.cpu, a[0], a[1], a[2]) {
-        Some(r) => r as u64,
-        None => {
-            let original = super::original_of(FIND_NEXT.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
-    }
+    find_next(c.cpu, a[0], a[1], a[2]) as u64
 }
 
 thread_local! {
@@ -423,7 +417,7 @@ fn check_find_next(cpu: &mut dyn Cpu) -> Result<usize, String> {
                 wr(READY, 0);
             }
             let idp = if given { id } else { 0 };
-            let v = if ours { find_next(cpu, prev, idp, info) } else { Some(cpu.call(original, &[prev, idp, info])) };
+            let v = if ours { Some(find_next(cpu, prev, idp, info)) } else { Some(cpu.call(original, &[prev, idp, info])) };
             if unready {
                 wr(READY, kept.0);
                 wr(SHOW_ERRORS, kept.1);

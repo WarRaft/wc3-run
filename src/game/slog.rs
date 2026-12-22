@@ -463,10 +463,11 @@ fn vwrite(c: &mut Call) -> u64 {
 /// off); flag 1: its file opened now (not: 0); the next handle, its
 /// record made, the file's handle, the name (SStrCopy, 0x104), the
 /// flags, the time on, no indent; 1. No record (no memory): log* 0, 0
-/// (the file opened left as it is). A null name (Storm reads it): None.
+/// (the file opened left as it is). A null name: read (a fault), as
+/// Storm reads its first byte first.
 fn create(cpu: &mut dyn Cpu, name: u32, flags: u32, out: u32) -> Option<u32> {
     if name == 0 {
-        return None;
+        return Some(super::fault_read(cpu, 0));
     }
     if out == 0 {
         cpu.call(SET_ERROR, &[0x57]);
@@ -506,13 +507,7 @@ fn create(cpu: &mut dyn Cpu, name: u32, flags: u32, out: u32) -> Option<u32> {
 
 fn create_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2)];
-    match create(c.cpu, a[0], a[1], a[2]) {
-        Some(r) => r as u64,
-        None => {
-            let original = super::original_of(CREATE.name).expect("the original's way");
-            c.cpu.call(original, &a) as u64
-        }
-    }
+    create(c.cpu, a[0], a[1], a[2]).unwrap_or(0) as u64
 }
 
 /// `SLogClose(log)` (#541, 0x150232c0): the logs' locks not made,
@@ -903,18 +898,22 @@ fn get_directory_r(c: &mut Call) -> u64 {
 /// `SLogSetDirectory(path)` (#585, 0x15023980): under the folder's lock
 /// the path copied in (SStrCopy, 0x104 bytes: 0x103 at most); shorter than
 /// 0x103 and its last byte (the byte before the folder for an empty one)
-/// not a backslash: one put after. A null path (SStrCopy's own): None.
+/// not a backslash: one put after. A null path: SStrCopy's error 0x57,
+/// the folder not copied (0 long: its byte before looked at).
 fn set_directory(cpu: &mut dyn Cpu, path: u32) -> Option<()> {
-    if path == 0 {
-        return None;
-    }
     import(cpu, ENTER, &[FOLDER_LOCK]);
-    let s = crate::win::msvcr80::bytes(path);
-    let n = s.len().min(0x103);
-    unsafe {
-        mem::write(FOLDER, &s[..n]);
-        mem::write(FOLDER + n as u32, &[0]);
-    }
+    let n = if path == 0 {
+        cpu.call(SET_ERROR, &[0x57]);
+        0
+    } else {
+        let s = crate::win::msvcr80::bytes(path);
+        let n = s.len().min(0x103);
+        unsafe {
+            mem::write(FOLDER, &s[..n]);
+            mem::write(FOLDER + n as u32, &[0]);
+        }
+        n
+    };
     let n = n as u32;
     if n < 0x103 && unsafe { mem::slice(FOLDER + n - 1, 1)[0] } != b'\\' {
         unsafe { mem::write(FOLDER + n, b"\\\0") };
@@ -925,10 +924,7 @@ fn set_directory(cpu: &mut dyn Cpu, path: u32) -> Option<()> {
 
 fn set_directory_r(c: &mut Call) -> u64 {
     let path = c.arg(0);
-    if set_directory(c.cpu, path).is_none() {
-        let original = super::original_of(SET_DIRECTORY.name).expect("the original's way");
-        c.cpu.call(original, &[path]);
-    }
+    set_directory(c.cpu, path);
     0
 }
 
@@ -965,10 +961,12 @@ fn check_set_directory(cpu: &mut dyn Cpu) -> Result<usize, String> {
                 mem::write(FOLDER - 1, &before);
             }
             wr(ERROR, 0xDEAD);
+            // Now and then a null path.
+            let p = if path.len() % 7 == 3 { 0 } else { buf };
             if ours {
-                set_directory(cpu, buf);
+                set_directory(cpu, p);
             } else {
-                cpu.call(original, &[buf]);
+                cpu.call(original, &[p]);
             }
             (rd(ERROR), unsafe { mem::slice(FOLDER - 1, 0x105) }.to_vec())
         };
