@@ -576,9 +576,9 @@ fn report(cpu: &mut dyn Cpu, code: u32, word: u32, report: u32) {
         0x8510_006D => (1, 0x5202),
         _ => return,
     };
-    // (Storm's message has 256 bytes: a word of 238 characters or more
-    // runs over it and its stack's cookie ends the process; ours has the
-    // room wsprintf can fill.)
+    // (Storm's message has 256 bytes: a message of 256 characters or more
+    // runs over it onto its stack's cookie, and the process ends when it
+    // returns; ours has the room wsprintf can fill, then ends it so.)
     let frame = crate::win::heap::alloc(0x620);
     let (text, msg, info) = (frame, frame + 0x100, frame + 0x600);
     unsafe { mem::write(text, &[0]) };
@@ -600,7 +600,11 @@ fn report(cpu: &mut dyn Cpu, code: u32, word: u32, report: u32) {
         wr(info + 4 * j as u32, v);
     }
     cpu.call(report, &[info]);
+    let long = str_len(cpu, msg) >= 0x100;
     crate::win::heap::free(frame);
+    if long {
+        super::stack_overrun(cpu, "SCmdProcess's error message");
+    }
 }
 
 /// The node after `from` (in its list) whose name is the longest of more

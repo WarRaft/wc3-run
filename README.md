@@ -1918,8 +1918,9 @@ places (0x26 left out, caught; reads past an archive file's end and
 of one in one unit are still the original's inside `read_at`, 3262 of
 them there); 788 calls in the replay, one read left to Storm (a CRC not
 (attributes)'). `SFileFileExistsEx` (#289): SFileFileExists' search with
-its archive and flags (flags & 4 the original's); SFileLoadFileEx's
-self-test cases (3756 ours, 244 with 4); 2 calls in the replay.
+its archive and flags (flags & 4: a packed or encrypted one not found,
+0x3ee; a null name read, a fault; the crypt table made first when it
+isn't); SFileLoadFileEx's self-test cases (4000); 2 calls in the replay.
 `SFileGetFileSize` (#265): the high word 0 (when given), under Storm's
 lock a file on disk's handle (`GetFileSize` through Storm's import, the
 high word its) or an archive's file's block's size (high 0); a null file
@@ -1989,10 +1990,13 @@ not printed, the string ended at size: caught); 12 calls in the replay.
 `SErrIsDisplayingError` (#563, `game/serr.rs`): whether SErrDisplayError
 is showing one (0x1504bfd4); 1000 values; 16,259 calls.
 `SFileOpenFileEx` (#268, `game/sfile.rs`): SFileOpenFile's
-`open_file_ex` with its archive and flags (flags & 4, a file opened by
-its handle, the original's); SFileOpenFile's self-test with
-SFileLoadFileEx's archives and flags (3713 ours, 287 with 4; the
-archive ignored, caught); 265 calls in the replay. `SStrHash64` (#580,
+`open_file_ex` with its archive and flags (flags & 4: the system's
+handle in `*file`, not a record: on disk the file, 2; in an archive the
+archive's file opened again and moved to the block's place, 1; a null
+name a fault; the crypt table made first when it isn't);
+SFileOpenFile's self-test with SFileLoadFileEx's archives and flags
+(4300, flags & 4's handle's place compared; the archive ignored, the
+move dropped: caught); 265 calls in the replay. `SStrHash64` (#580,
 `game/storm.rs`): Storm's hash of 64 bits by its table (16 words at
 0x15043ef8): the seed 0x7fed7fed7fed7fed when 0, a second
 0xeeeeeeeeeeeeeeee, for each character (flags & 1: as it is, else a-z
@@ -2424,8 +2428,11 @@ response files there and not, a callback that refuses, extra and error
 functions logging what they get: the result, Storm's error, the lists,
 the variables and the log the same (case ignored, the value not passed
 on to the same id, a required one let through: caught). Storm's own
-faults left out: a word of 238 characters or more runs over its 256-byte
-message (its stack's cookie ends the process; ours has room), and a
+faults left out: a message of 256 characters or more runs over its
+256-byte buffer onto its stack's cookie, which ends the process (ours
+has room, then ends it as Storm's cookie check does:
+`game::stack_overrun`, the exception filter cleared and
+TerminateProcess with 0xc0000409; words capped at 237 in the test), and a
 switch's word with a flag's rest matched again goes past the word's end
 by the whole name into its stack's leftovers (ours stops at the end; 2
 of the 3000 lines, counted and not compared).
@@ -2599,14 +2606,20 @@ all read, error 0x26), closed by `CloseHandle`; the file's record and
 its path's copy not made. `SFileLoadFileEx` (#281) the same with its
 archive (only it looked in; one not among them, error 2) and flags;
 `SFileFileExists` (#288) the same search, 1 an archive's, 2 on disk.
-The original's: no crypt table, flags & 4 (an archive's file by its
-handle), a file on disk overlapped, an overlapped read from elsewhere than 0, a
-block storm-rs doesn't read as Storm (in one unit), a CRC not
-`(attributes)`' (Storm's fatal error 0x85100083). Its self-test: 4000
+The rest (no crypt table, flags & 4, a file on disk overlapped, an
+overlapped read from elsewhere than 0, a block storm-rs doesn't read as
+Storm, a CRC not `(attributes)`') by Storm's own steps (0x1501b7e0)
+with ours: SFileOpenFileEx, the size under the lock, SMemAlloc of it
+and `extra` (line 0xfe8), SFileReadFileEx, the zeros, SMemFree on a
+failed read (0xffe), SFileCloseFile (`load_steps`); flags & 4's handle
+read as a record is a fault there (Windows maps nothing in the first 64
+KB). Not run in the self-test: a CRC wrong with the check on (Storm's
+fatal error 0x85100083 may end it), flags & 4 found (the fault), a file
+on disk overlapped (Storm's requests' thread reads it: seconds a case,
+still Storm's code: `read_at`'s "a file on disk"). Its self-test: 4000
 cases on two archives made by storm-rs (every kind of file, locales, a
 prefix, a disabled archive, a CRC wrong, overlapped, the callback),
-Storm's first, ours declining only where it should (a locale rule
-changed is caught); a HillsOfGlory replay: 1186 calls, none left to
+Storm's first (a locale rule changed is caught); a HillsOfGlory replay: 1186 calls, none left to
 Storm, 698 turns the same. The same self-test for `SFileLoadFileEx`
 (the archive 0, either, one not among them; flags 0, 1-3, 4, 5 and
 unused bits) and `SFileFileExists` (4000 each), files on disk among the
@@ -2791,6 +2804,18 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    a page, zeros after): a signature past that view, after the archive
    is found unsigned, a fault — ours since (all the same in the
    self-tests).
+   Then SFileOpenFileEx, SFileOpenFile, SFileFileExists(Ex) and
+   SFileLoadFile(Ex) without the originals: Storm's lookup (0x15018e20)
+   total (under a prefix the name put together as Storm's buffer of
+   0x104 takes it: the prefix and the name each cut at 0x103, a longer
+   whole written down, as Storm then writes over it looking on disk);
+   flags & 4 (the system's handle; packed or encrypted ones not found);
+   the crypt table made when it isn't; null names faults; the loads'
+   rest by Storm's own steps over ours (`load_steps`); SCmdProcess's
+   message past Storm's buffer ends the process as Storm's cookie check
+   (`stack_overrun`). Still Storm's: SFileReadFileEx's reads `read_at`
+   leaves (a file on disk overlapped, read by Storm's requests' thread;
+   a callback; a block storm-rs doesn't give).
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

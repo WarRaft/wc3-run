@@ -1456,10 +1456,13 @@ enum Found {
 /// archive), the name under its prefix on disk first for `flags` & 3
 /// (unless its shared one's +0x114 says not), then in it; else Storm's
 /// error (2: nothing has it, 0x3ee: its entry's block isn't one that
-/// exists). Flags & 4 (an archive's file by its handle) the callers' to
-/// leave to the original. None: it's the original's (too long a name with
-/// a prefix).
-fn find(cpu: &mut dyn Cpu, name: &[u8], only: u32, flags: u32) -> Option<Result<Found, u32>> {
+/// exists, or with flags & 4 one packed or encrypted). Under a prefix the
+/// name is put together in Storm's buffer of 0x104 (the prefix and the
+/// name each up to 0x103 characters): a longer one runs on into the
+/// buffer of the path on disk after it (not up to the stack's cookie),
+/// which Storm then writes when it looks on disk (written down: ours looks
+/// up the name whole).
+fn find(cpu: &mut dyn Cpu, name: &[u8], only: u32, flags: u32) -> Result<Found, u32> {
     let (language, platform) = unsafe { (u16::from_le_bytes([mem::slice(LOCALE, 1)[0], mem::slice(LOCALE + 1, 1)[0]]), mem::slice(LOCALE + 2, 1)[0]) };
     let first = rd(FIRST);
     let mut a = if (first as i32) > 0 { first } else { 0 };
@@ -1472,15 +1475,15 @@ fn find(cpu: &mut dyn Cpu, name: &[u8], only: u32, flags: u32) -> Option<Result<
             let looked = if prefix.is_empty() {
                 name
             } else {
-                if prefix.len() + 1 + name.len() > 0x103 {
-                    return None;
-                }
-                full = [prefix, b"\\", name].concat();
+                full = [&prefix[..prefix.len().min(0x103)], b"\\", &name[..name.len().min(0x103)]].concat();
                 &full
             };
             if flags & 3 != 0 && (at == 0 || rd(at + 0x114) == 0) {
+                if looked.len() >= 0x104 {
+                    log::warn!("{}: {} characters under a prefix, looked for on disk: Storm's path there writes over the name's end", String::from_utf8_lossy(looked), looked.len());
+                }
                 if let Some(path) = on_disk(cpu, looked, flags) {
-                    return Some(Ok(Found::Disk(path)));
+                    return Ok(Found::Disk(path));
                 }
             }
             if a == 0 {
@@ -1489,10 +1492,10 @@ fn find(cpu: &mut dyn Cpu, name: &[u8], only: u32, flags: u32) -> Option<Result<
             if let Some(i) = hash_entry(at, looked, language, platform) {
                 let block = rd(rd(at + 0x140) + (i << 4) + 0xC);
                 let entry = block.wrapping_mul(0x2C).wrapping_add(rd(at + 0x13C));
-                if (rd(entry + 0xC) as i32) >= 0 {
-                    return Some(Err(0x3EE));
+                if (rd(entry + 0xC) as i32) >= 0 || flags & 4 != 0 && rd(entry + 0xC) & 0x1_FF00 != 0 {
+                    return Err(0x3EE);
                 }
-                return Some(Ok(Found::Archive(at, entry)));
+                return Ok(Found::Archive(at, entry));
             }
         }
         if a == 0 {
@@ -1503,7 +1506,7 @@ fn find(cpu: &mut dyn Cpu, name: &[u8], only: u32, flags: u32) -> Option<Result<
             break;
         }
     }
-    Some(Err(2))
+    Err(2)
 }
 
 /// The C library's and the system's that Storm calls for files on disk.
@@ -1685,12 +1688,9 @@ fn key(name: &[u8], a: u32, entry: u32) -> u32 {
 /// of it and `extra` more, the file read into it, the zeros, closed (the
 /// archive's sector kept for a file +0x11c forgotten); the found
 /// file's bytes storm-rs's (`mpq`); an overlapped read (the game's
-/// loading's way) done at once, its event set. None: it's the original's
-/// (files on disk first, or no archive; overlapped from elsewhere than
-/// 0; the crypt table not
-/// made; a block storm-rs doesn't read as Storm, its CRC not
-/// (attributes)').
-pub fn load_file(cpu: &mut dyn Cpu, name: u32, buffer: u32, size: u32, extra: u32, overlapped: u32) -> Option<u32> {
+/// loading's way) done at once, its event set. The rest by Storm's own
+/// steps with ours (`load_steps`).
+pub fn load_file(cpu: &mut dyn Cpu, name: u32, buffer: u32, size: u32, extra: u32, overlapped: u32) -> u32 {
     load_file2(cpu, 0, name, buffer, size, extra, direct_flags(), overlapped)
 }
 
@@ -1704,23 +1704,25 @@ fn direct_flags() -> u32 {
 /// SFileLoadFile2 (0x1501b7e0): SFileLoadFileEx's (archive, name,
 /// buffer, size, extra, flags, overlapped), `archive` 0 any. A file on
 /// disk (flags & 3): opened (CreateFileA), Storm's callback, its size,
-/// the buffer, read as Storm reads one, closed. Flags & 4 (an archive's
-/// file by its handle) the original's, and a file on disk overlapped.
-pub fn load_file2(cpu: &mut dyn Cpu, archive: u32, name: u32, buffer: u32, size: u32, extra: u32, flags: u32, overlapped: u32) -> Option<u32> {
+/// the buffer, read as Storm reads one, closed. The rest (flags & 4, no
+/// crypt table yet, an overlapped read not from 0, a file on disk
+/// overlapped, a block storm-rs can't give, a CRC not (attributes)'s):
+/// Storm's own steps with ours (`load_steps`).
+pub fn load_file2(cpu: &mut dyn Cpu, archive: u32, name: u32, buffer: u32, size: u32, extra: u32, flags: u32, overlapped: u32) -> u32 {
     if flags & 4 != 0 || rd(CRYPT) == 0 {
-        return None;
+        return load_steps(cpu, archive, name, buffer, size, extra, flags, overlapped);
     }
     // Overlapped: read from its +8 (+12 the high half) by Storm's thread,
     // its event (+0x10) set when it's done; here at once. From 0 only.
     if overlapped != 0 && (rd(overlapped + 8) != 0 || rd(overlapped + 12) != 0) {
-        return None;
+        return load_steps(cpu, archive, name, buffer, size, extra, flags, overlapped);
     }
     if buffer == 0 || name == 0 {
         if buffer != 0 {
             wr(buffer, 0);
         }
         set_error(cpu, 0x57);
-        return Some(0);
+        return 0;
     }
     let n = crate::win::msvcr80::bytes(name);
     if n.is_empty() {
@@ -1729,31 +1731,27 @@ pub fn load_file2(cpu: &mut dyn Cpu, archive: u32, name: u32, buffer: u32, size:
             wr(size, 0);
         }
         set_error(cpu, 0x57);
-        return Some(0);
+        return 0;
     }
     import(cpu, ENTER, &[LOCK]);
     let found = match find(cpu, n, archive, flags) {
-        None => {
-            import(cpu, LEAVE, &[LOCK]);
-            return None;
-        }
-        Some(Ok(Found::Disk(path))) => {
+        Ok(Found::Disk(path)) => {
             if overlapped != 0 {
                 import(cpu, LEAVE, &[LOCK]);
-                return None;
+                return load_steps(cpu, archive, name, buffer, size, extra, flags, overlapped);
             }
-            return Some(load_disk(cpu, &path, name, buffer, size, extra));
+            return load_disk(cpu, &path, name, buffer, size, extra);
         }
-        Some(Err(code)) => {
+        Err(code) => {
             wr(buffer, 0);
             if size != 0 {
                 wr(size, 0);
             }
             set_error(cpu, code);
             import(cpu, LEAVE, &[LOCK]);
-            return Some(0);
+            return 0;
         }
-        Some(Ok(Found::Archive(a, entry))) => (a, entry),
+        Ok(Found::Archive(a, entry)) => (a, entry),
     };
     let (a, entry) = found;
     let len = rd(entry + 8);
@@ -1762,14 +1760,15 @@ pub fn load_file2(cpu: &mut dyn Cpu, archive: u32, name: u32, buffer: u32, size:
     } else {
         let Some(d) = super::mpq::block_bytes(a, entry, key(n, a, entry), false).filter(|d| d.len() as u32 == len) else {
             import(cpu, LEAVE, &[LOCK]);
-            return None;
+            return load_steps(cpu, archive, name, buffer, size, extra, flags, overlapped);
         };
-        // The check against (attributes): a CRC not its is Storm's error.
+        // The check against (attributes): a CRC not its, Storm's steps
+        // (its read ends in the fatal error).
         let crc = rd(entry + 0x18);
         if crc != 0 && rd(CHECKING) != 0 && crc32fast::hash(&d) != crc {
             log::debug!("{}: its CRC isn't (attributes)'s", String::from_utf8_lossy(n));
             import(cpu, LEAVE, &[LOCK]);
-            return None;
+            return load_steps(cpu, archive, name, buffer, size, extra, flags, overlapped);
         }
         Some(d)
     };
@@ -1803,7 +1802,72 @@ pub fn load_file2(cpu: &mut dyn Cpu, archive: u32, name: u32, buffer: u32, size:
     import(cpu, ENTER, &[LOCK]);
     wr(a + 0x11C, 0);
     import(cpu, LEAVE, &[LOCK]);
-    Some((p != 0) as u32)
+    (p != 0) as u32
+}
+
+/// SFileLoadFile2 as Storm does it (0x1501b7e0), with ours for what it
+/// calls: no buffer or name, error 0x57 (`*buffer` 0 first when given);
+/// `*buffer` and `*size` 0; the file opened (SFileOpenFileEx); its size
+/// (on disk the system's GetFileSize of its handle, else its block's,
+/// under the lock; flags & 4's `*file` is the system's handle, read as a
+/// record: a fault);
+/// that and `extra` allocated (line 0xfe8), read (SFileReadFileEx, the
+/// OVERLAPPED given on), `extra` zeros after, `*buffer` and `*size`; not
+/// read, the block freed (line 0xffe); the file closed; whether
+/// `*buffer` is set.
+fn load_steps(cpu: &mut dyn Cpu, archive: u32, name: u32, buffer: u32, size: u32, extra: u32, flags: u32, overlapped: u32) -> u32 {
+    if buffer != 0 {
+        wr(buffer, 0);
+    }
+    if buffer == 0 || name == 0 {
+        set_error(cpu, 0x57);
+        return 0;
+    }
+    if size != 0 {
+        wr(size, 0);
+    }
+    let slot = crate::win::heap::alloc(4);
+    wr(slot, 0);
+    let opened = open_file_ex(cpu, archive, name, flags, slot);
+    let f = rd(slot);
+    crate::win::heap::free(slot);
+    if opened != 0 && flags & 4 != 0 {
+        // The system's handle read as a record: Windows maps nothing in
+        // the first 64 KB, where handles are; a fault (reported at 0:
+        // here the guest's memory there may be mapped).
+        import(cpu, ENTER, &[LOCK]);
+        return super::fault_read(cpu, 0);
+    }
+    if opened != 0 {
+        import(cpu, ENTER, &[LOCK]);
+        let field = |cpu: &mut dyn Cpu, at: u32| if mem::readable(at, 4) { rd(at) } else { super::fault_read(cpu, at) };
+        let len = if field(cpu, f + 0x110) != u32::MAX {
+            import(cpu, LEAVE, &[LOCK]);
+            let h = rd(f + 0x110);
+            call_import(cpu, GET_FILE_SIZE, &[h, 0])
+        } else {
+            let e = rd(f + 0x118);
+            let l = field(cpu, e + 8);
+            import(cpu, LEAVE, &[LOCK]);
+            l
+        };
+        let p = cpu.call(ALLOC, &[len.wrapping_add(extra), SFILE_CPP, 0xFE8, 0]);
+        if super::mpq::read_ex(cpu, &[f, p, len, 0, overlapped, 0, 0]) != 0 {
+            if extra != 0 {
+                unsafe { mem::write(p.wrapping_add(len), &vec![0u8; extra as usize]) };
+            }
+            wr(buffer, p);
+            if size != 0 {
+                wr(size, len);
+            }
+        } else if p != 0 {
+            free(cpu, p, SFILE_CPP, 0xFFE);
+        }
+    }
+    if f != 0 {
+        cpu.call(CLOSE_FILE, &[f]);
+    }
+    (rd(buffer) != 0) as u32
 }
 
 /// SFileLoadFile2's for a file on disk, from inside the lock (SFileOpenFileEx's).
@@ -1851,24 +1915,14 @@ fn load_disk(cpu: &mut dyn Cpu, path: &[u8], name: u32, buffer: u32, size: u32, 
 
 fn load(c: &mut Call) -> u64 {
     let args: Vec<u32> = (0..5).map(|i| c.arg(i)).collect();
-    if let Some(r) = load_file(c.cpu, args[0], args[1], args[2], args[3], args[4]) {
-        return r as u64;
-    }
-    log::debug!("SFileLoadFile({}) left to Storm (direct {}, first {:#x}, crypt {:#x}, overlapped {:#x})", String::from_utf8_lossy(crate::win::msvcr80::bytes(args[0])), rd(DIRECT), rd(FIRST), rd(CRYPT), args[4]);
-    let original = super::original_of(LOAD_FILE.name).expect("the original's way");
-    c.cpu.call(original, &args) as u64
+    load_file(c.cpu, args[0], args[1], args[2], args[3], args[4]) as u64
 }
 
 /// `SFileLoadFileEx(archive, name, buffer, size, extra, flags,
 /// overlapped)` (#281, 0x1501cf90).
 fn load_ex(c: &mut Call) -> u64 {
     let a: Vec<u32> = (0..7).map(|i| c.arg(i)).collect();
-    if let Some(r) = load_file2(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], a[6]) {
-        return r as u64;
-    }
-    log::debug!("SFileLoadFileEx({:#x}, {}, flags {:#x}) left to Storm (crypt {:#x}, overlapped {:#x})", a[0], String::from_utf8_lossy(crate::win::msvcr80::bytes(a[1])), a[5], rd(CRYPT), a[6]);
-    let original = super::original_of(LOAD_FILE_EX.name).expect("the original's way");
-    c.cpu.call(original, &a) as u64
+    load_file2(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], a[6]) as u64
 }
 
 pub const LOAD_FILE_EX: super::Replacement = super::Replacement {
@@ -1966,35 +2020,50 @@ const STR_DUP: u32 = 0x1503_4F00;
 /// 0x1239; the archive's references one more), 1; one on disk: opened
 /// (CreateFileA), its record (the path copied by SStrDup, line 0x11f4,
 /// its handle), 2; Storm's callback for a file opened. No file* or name,
-/// Storm's error 0x57. None: the original's (a null name, flags & 4, no
-/// crypt table, too long a name with a prefix).
-fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32) -> Option<u32> {
-    if name == 0 || flags & 4 != 0 || rd(CRYPT) == 0 {
-        return None;
-    }
+/// Storm's error 0x57; a null name read (a fault). The crypt table made
+/// first when it isn't. Flags & 4: the system's handle in `*file`, not a
+/// record (on disk: the file opened, 2; in an archive: the archive's file
+/// opened again and moved to the block's place, 1; not opened, error 2).
+fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32) -> u32 {
     if out != 0 {
         wr(out, 0);
+    }
+    if name == 0 {
+        return super::fault_read(cpu, 0);
     }
     let n = crate::win::msvcr80::bytes(name);
     if out == 0 || n.is_empty() {
         set_error(cpu, 0x57);
-        return Some(0);
+        return 0;
     }
     import(cpu, ENTER, &[LOCK]);
+    if rd(CRYPT) == 0 {
+        init_crypt(cpu, 0x10_0001);
+    }
     let r = match find(cpu, n, archive, flags) {
-        None => {
-            import(cpu, LEAVE, &[LOCK]);
-            return None;
-        }
-        Some(Err(code)) => {
+        Err(code) => {
             set_error(cpu, code);
             0
         }
-        Some(Ok(Found::Disk(path))) => {
+        Ok(Found::Archive(a, entry)) if flags & 4 != 0 => {
+            let h = call_import(cpu, CREATE_FILE, &[a + 8, 0x8000_0000, 1, 0, 3, 0x800_0000, 0]);
+            wr(out, h);
+            if h != u32::MAX {
+                call_import(cpu, SET_FILE_POINTER, &[h, rd(entry), 0, 0]);
+                1
+            } else {
+                set_error(cpu, 2);
+                0
+            }
+        }
+        Ok(Found::Disk(path)) => {
             let p = scratch(&path);
             let h = call_import(cpu, CREATE_FILE, &[p, 0x8000_0000, 1, 0, 3, 0x800_0000, 0]);
             let r = if h == u32::MAX {
                 0
+            } else if flags & 4 != 0 {
+                wr(out, h);
+                2
             } else {
                 let rec = new_file(cpu);
                 cpu.call(STR_COPY, &[rec + 8, name, 0x104]);
@@ -2009,7 +2078,7 @@ fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32
             crate::win::heap::free(p);
             r
         }
-        Some(Ok(Found::Archive(a, entry))) => {
+        Ok(Found::Archive(a, entry)) => {
             let k = key(n, a, entry);
             let sector = rd(a + 0x124);
             let sectors = rd(entry + 8).wrapping_add(sector).wrapping_sub(1) / sector;
@@ -2034,18 +2103,14 @@ fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32
     if r != 0 && opened != 0 {
         cpu.call(opened, &[name, rd(OPENED + 4)]);
     }
-    Some(r)
+    r
 }
 
 /// `SFileOpenFile(name, file*)` (#267, 0x1501a130): SFileOpenFileEx with
 /// no archive and SFileLoadFile's flags.
 fn open_file(c: &mut Call) -> u64 {
     let (name, out) = (c.arg(0), c.arg(1));
-    if let Some(r) = open_file_ex(c.cpu, 0, name, direct_flags(), out) {
-        return r as u64;
-    }
-    let original = super::original_of(OPEN_FILE.name).expect("the original's way");
-    c.cpu.call(original, &[name, out]) as u64
+    open_file_ex(c.cpu, 0, name, direct_flags(), out) as u64
 }
 
 pub const OPEN_FILE: super::Replacement = super::Replacement {
@@ -2058,15 +2123,10 @@ pub const OPEN_FILE: super::Replacement = super::Replacement {
     check: Some(check_open),
 };
 
-/// `SFileOpenFileEx(archive, name, flags, file*)` (#268): ours above;
-/// what it declines the original's.
+/// `SFileOpenFileEx(archive, name, flags, file*)` (#268): ours above.
 fn open_file_ex_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
-    if let Some(r) = open_file_ex(c.cpu, a[0], a[1], a[2], a[3]) {
-        return r as u64;
-    }
-    let original = super::original_of(OPEN_FILE_EX_R.name).expect("the original's way");
-    c.cpu.call(original, &a) as u64
+    open_file_ex(c.cpu, a[0], a[1], a[2], a[3]) as u64
 }
 
 /// SFileOpenFileEx's: SFileOpenFile's self-test with SFileLoadFileEx's
@@ -2094,32 +2154,34 @@ fn check_open_ex_and_new_file(cpu: &mut dyn Cpu) -> Result<usize, String> {
 
 /// `SFileFileExists(name)` (#288, 0x15019810): SFileFileExistsEx (0x150196e0)
 /// with no archive and SFileLoadFile's flags: 1 an archive has it, 2 it's
-/// on disk; else 0 and Storm's error (an empty name 0x57). None: the
-/// original's (the crypt table not made, a null name).
-fn file_exists(cpu: &mut dyn Cpu, name: u32) -> Option<u32> {
+/// on disk; else 0 and Storm's error (an empty name 0x57).
+fn file_exists(cpu: &mut dyn Cpu, name: u32) -> u32 {
     file_exists_ex(cpu, 0, name, direct_flags())
 }
 
 /// `SFileFileExistsEx(archive, name, flags)` (#289, 0x150196e0): in that
-/// archive (0 any). Flags & 4 (packed ones not found) the original's.
-fn file_exists_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32) -> Option<u32> {
-    if rd(CRYPT) == 0 || name == 0 || flags & 4 != 0 {
-        return None;
+/// archive (0 any); flags & 4 a packed or encrypted one not found
+/// (0x3ee). A null name read (a fault); the crypt table made first when
+/// it isn't.
+fn file_exists_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32) -> u32 {
+    if name == 0 {
+        return super::fault_read(cpu, 0);
     }
     let n = crate::win::msvcr80::bytes(name);
     if n.is_empty() {
         set_error(cpu, 0x57);
-        return Some(0);
+        return 0;
     }
     import(cpu, ENTER, &[LOCK]);
-    let r = find(cpu, n, archive, flags);
-    let r = match r {
-        None => None,
-        Some(Ok(Found::Archive(..))) => Some(1),
-        Some(Ok(Found::Disk(_))) => Some(2),
-        Some(Err(code)) => {
+    if rd(CRYPT) == 0 {
+        init_crypt(cpu, 0x10_0001);
+    }
+    let r = match find(cpu, n, archive, flags) {
+        Ok(Found::Archive(..)) => 1,
+        Ok(Found::Disk(_)) => 2,
+        Err(code) => {
             set_error(cpu, code);
-            Some(0)
+            0
         }
     };
     import(cpu, LEAVE, &[LOCK]);
@@ -2128,20 +2190,12 @@ fn file_exists_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32) -> Opt
 
 fn exists(c: &mut Call) -> u64 {
     let name = c.arg(0);
-    if let Some(r) = file_exists(c.cpu, name) {
-        return r as u64;
-    }
-    let original = super::original_of(FILE_EXISTS.name).expect("the original's way");
-    c.cpu.call(original, &[name]) as u64
+    file_exists(c.cpu, name) as u64
 }
 
 fn exists_ex(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2)];
-    if let Some(r) = file_exists_ex(c.cpu, a[0], a[1], a[2]) {
-        return r as u64;
-    }
-    let original = super::original_of(FILE_EXISTS_EX.name).expect("the original's way");
-    c.cpu.call(original, &a) as u64
+    file_exists_ex(c.cpu, a[0], a[1], a[2]) as u64
 }
 
 pub const FILE_EXISTS_EX: super::Replacement = super::Replacement {
@@ -2448,17 +2502,17 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                     None => (0, 0),
                 };
                 let r = match (which, ours) {
-                    (Which::Load, true) => load_file(cpu, name, buf, size, extra, ov),
+                    (Which::Load, true) => Some(load_file(cpu, name, buf, size, extra, ov)),
                     (Which::Load, false) => Some(cpu.call(original, &[name, buf, size, extra, ov])),
-                    (Which::LoadEx, true) => load_file2(cpu, archive, name, buf, size, extra, flags, ov),
+                    (Which::LoadEx, true) => Some(load_file2(cpu, archive, name, buf, size, extra, flags, ov)),
                     (Which::LoadEx, false) => Some(cpu.call(original, &[archive, name, buf, size, extra, flags, ov])),
-                    (Which::Exists, true) => file_exists(cpu, name),
+                    (Which::Exists, true) => Some(file_exists(cpu, name)),
                     (Which::Exists, false) => Some(cpu.call(original, &[name])),
-                    (Which::Open, true) => open_file_ex(cpu, 0, name, direct_flags(), out),
+                    (Which::Open, true) => Some(open_file_ex(cpu, 0, name, direct_flags(), out)),
                     (Which::Open, false) => Some(cpu.call(original, &[name, out])),
-                    (Which::OpenEx, true) => open_file_ex(cpu, archive, name, flags, out),
+                    (Which::OpenEx, true) => Some(open_file_ex(cpu, archive, name, flags, out)),
                     (Which::OpenEx, false) => Some(cpu.call(original, &[archive, name, flags, out])),
-                    (Which::ExistsEx, true) => file_exists_ex(cpu, archive, name, flags),
+                    (Which::ExistsEx, true) => Some(file_exists_ex(cpu, archive, name, flags)),
                     (Which::ExistsEx, false) => Some(cpu.call(original, &[archive, name, flags])),
                     (Which::Archive, _) => {
                         // Opened by Storm's; its archive by Storm's or ours.
@@ -2583,7 +2637,11 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                     let f = if out != 0 { rd(out) } else { 0 };
                     let mut fields = vec![r, (f != 0) as u32, rd(ERROR), rd(a + 0x148), rd(b + 0x148)];
                     let mut got = Vec::new();
-                    if r != 0 && f != 0 {
+                    if r != 0 && f != 0 && which == Which::OpenEx && flags & 4 != 0 {
+                        // The system's handle: where it stands, then closed.
+                        fields.extend([(f != u32::MAX) as u32, call_import(cpu, SET_FILE_POINTER, &[f, 0, 0, 1])]);
+                        call_import(cpu, CLOSE_HANDLE, &[f]);
+                    } else if r != 0 && f != 0 {
                         for off in [0x114, 0x118, 0x11C, 0x128, 0x144, 0x14C, 0x150] {
                             fields.push(rd(f + off));
                         }
@@ -2634,9 +2692,17 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                 }
                 Some((r, fields, got, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()))))
             };
-            // Ours first: one it declines isn't the original's to run here
-            // (a CRC not (attributes)'s is Storm's fatal error).
-            let ours = run(cpu, true);
+            // Ours first: one it declines isn't the original's to run here.
+            // A load with a CRC made wrong and the check on not run at all:
+            // its read may end in Storm's fatal error (the process ended).
+            // Nor SFileLoadFileEx's flags & 4: a file found, its handle is
+            // read as a record (a fault). Nor a file on disk looked for
+            // overlapped: Storm reads it by its requests' thread (still
+            // Storm's), seconds a case.
+            let fatal = matches!(which, Which::Load | Which::LoadEx) && corrupt_at.is_some() && checking != 0
+                || which == Which::LoadEx && flags & 4 != 0
+                || overlapped.is_some() && (which == Which::Load && direct != 0 || which == Which::LoadEx && flags & 3 != 0);
+            let ours = if fatal { None } else { run(cpu, true) };
             let theirs = if ours.is_some() { run(cpu, false).expect("the original's") } else { Default::default() };
             let what = || format!("{which:?} case {t}: {:?} (no disk {no_disk}, locale {language:#x}/{platform}, prefix {prefix}, direct {direct}, checking {checking}, a CRC wrong {}, archive {archive:#x}, flags {flags:#x})", String::from_utf8_lossy(if name == 0 { b"(null)" } else { pool[pick] }), corrupt_at.is_some());
             unsafe { mem::write(table, &table_kept) };
@@ -2645,7 +2711,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
                 wr(at, !rd(at));
             }
             match ours {
-                None if (which == Which::Load && direct != 0 && overlapped.is_some()) || (which == Which::LoadEx && (flags & 4 != 0 || flags & 3 != 0 && overlapped.is_some())) || (matches!(which, Which::ExistsEx | Which::OpenEx) && flags & 4 != 0) || (!matches!(which, Which::Exists | Which::Open | Which::ExistsEx | Which::Read | Which::Size | Which::OpenEx | Which::Pointer | Which::Archive) && (pool[pick] == b"one.blp" || (corrupt_at.is_some() && checking != 0) || overlapped.is_some_and(|o| o != 0))) => declined += 1,
+                None if fatal => declined += 1,
                 None => return Err(format!("{}: ours declined", what())),
                 Some(o) if o != theirs => return Err(format!("{}: Storm's {:x?}, ours {:x?}", what(), (theirs.0, &theirs.1, theirs.2.len(), &theirs.3), (o.0, &o.1, o.2.len(), &o.3))),
                 Some(_) => n += 1,
@@ -2666,7 +2732,7 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
         crate::win::heap::free(p);
     }
     std::fs::remove_dir_all(&dir).ok();
-    log::debug!("{which:?}: {declined} left to the original");
+    log::debug!("{which:?}: {declined} not run (a fatal error or a fault)");
     result.map(|_| n)
 }
 

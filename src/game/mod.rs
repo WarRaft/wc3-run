@@ -680,6 +680,19 @@ pub fn fault_read(cpu: &mut dyn Cpu, at: u32) -> u32 {
     hook::call_regs(cpu, stub, hook::Regs32 { ecx: at, ..Default::default() }, &[])
 }
 
+/// Storm's stack cookie found overwritten (MSVC's __report_gsfailure,
+/// 0x15038c3f, where Storm's own code would run over its buffer): the
+/// unhandled-exception filter cleared, the process ended with 0xc0000409
+/// (TerminateProcess). (Not UnhandledExceptionFilter's report: no filter
+/// is left to call.)
+pub fn stack_overrun(cpu: &mut dyn Cpu, what: &str) -> u32 {
+    log::error!("{what}: Storm's stack buffer runs over (onto its cookie): the process ends, as Storm's would (0xc0000409)");
+    let slot = |at: u32| unsafe { mem::read_u32(at) };
+    cpu.call(slot(0x1504_11BC), &[0]);
+    let process = cpu.call(slot(0x1504_1110), &[]);
+    cpu.call(slot(0x1504_11A8), &[process, 0xC000_0409])
+}
+
 /// The call left to the original: run once, nothing compared.
 pub fn decline() {
     DECLINED.set(true);
