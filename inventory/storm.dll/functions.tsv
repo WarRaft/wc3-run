@@ -134,7 +134,7 @@
 15006b70	27	open	-	-	0	1	0	0	0	0	0			SBigInvMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3				
 15006b90	33	open	-	-	1	1	0	0	0	0	0		replaced	SBigPowMod	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 2000,loading	
 15006bc0	1322	open	-	-	2	12	1	0	0	0	0			FUN_15006bc0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15007100	17	open	-	-	0	1	0	0	0	0	0			SBigIsPrime	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
+15007100	17	open	-	-	0	1	0	0	0	0	0		replaced	SBigIsPrime	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self 3000,loading	
 15007120	408	open	-	-	1	10	0	0	0	0	0			FUN_15007120	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150072c0	32	open	-	-	0	1	0	0	0	0	0			SBigFindPrime	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150072e0	14	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_150072e0				mov eax,[esp+#];lea eax,[eax+eax*#+#];lea eax,[ecx+eax*#];ret #		

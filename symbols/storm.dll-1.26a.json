@@ -638,7 +638,8 @@
     {
       "at": "0x15007100",
       "name": "SBigIsPrime",
-      "status": "known",
+      "about": "(n): odd, no odd prime to 1021 dividing it (or it one), Miller-Rabin with 3 to 17 below it, Fermat with 2. Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 619,
       "imported": true

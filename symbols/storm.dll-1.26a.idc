@@ -174,7 +174,7 @@ static main() {
   set_name(0x15006b90, "SBigPowMod", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15006b90, "Replaced in wc3-run: (d, base, exp, mod) by SBig_PowMod on d's temporaries (+0x14, in use at +0x154). #628 (checked) [replaced in wc3-run]", 1);
   set_name(0x15007100, "SBigIsPrime", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15007100, "#619 (devilution)", 1);
+  set_func_cmt(0x15007100, "(n): odd, no odd prime to 1021 dividing it (or it one), Miller-Rabin with 3 to 17 below it, Fermat with 2. Replaced in wc3-run (game/sbig.rs). #619 (devilution) [replaced in wc3-run]", 1);
   set_name(0x150072c0, "SBigFindPrime", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150072c0, "#608 (devilution)", 1);
   set_name(0x15007440, "SBltGetSCode", SN_NOWARN | SN_FORCE);

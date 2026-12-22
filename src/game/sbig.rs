@@ -916,7 +916,7 @@ fn add(cpu: &mut dyn Cpu, d: u32, a: u32, b: u32) {
 
 /// `q = dd / d` for a digit (0x15003b50, q in ESI), the remainder at
 /// `out`.
-fn short_div(cpu: &mut dyn Cpu, q: u32, out: u32, dd: u32, d: u32) {
+fn short_div(cpu: &mut dyn Cpu, q: u32, out: u32, dd: u32, d: u32) -> u32 {
     let n = rd(dd + 4).wrapping_sub(low(dd));
     set_count(cpu, q, n.wrapping_add(low(q)));
     let mut rem = 0u32;
@@ -930,7 +930,10 @@ fn short_div(cpu: &mut dyn Cpu, q: u32, out: u32, dd: u32, d: u32) {
         rem = (v % d as u64) as u32;
     }
     trim(cpu, q);
-    wr(out, rem);
+    if out != 0 {
+        wr(out, rem);
+    }
+    rem
 }
 
 /// `q = dd / dv`, `r` the remainder (0x15004f60, dd in EAX): the long
@@ -1017,8 +1020,7 @@ fn div(cpu: &mut dyn Cpu, q: u32, r: u32, dv: u32, t: u32, dd: u32) {
 /// base², base³ (each % mod) to multiply by; 1 for an `exp` of none. In
 /// a temporary when `d` is one of the others. EAX as it falls (none, as
 /// Storm's).
-fn pow_mod_at(cpu: &mut dyn Cpu, d: u32, base: u32, exp: u32, m: u32) {
-    let t = d + 0x14;
+fn pow_mod_at(cpu: &mut dyn Cpu, d: u32, base: u32, exp: u32, m: u32, t: u32) {
     trim(cpu, exp);
     if rd(exp + 4) == low(exp) {
         set_one(cpu, d);
@@ -1083,9 +1085,159 @@ fn pow_mod_at(cpu: &mut dyn Cpu, d: u32, base: u32, exp: u32, m: u32) {
     give_back(t, 3);
 }
 
+/// `d = s - v` for a digit (0x15004390, d in EBX): from the lowest while
+/// `s` has digits, the borrow signed of 64 bits (left over at the end).
+fn sub_digit(cpu: &mut dyn Cpu, d: u32, s: u32, v: u32) {
+    let mut acc = (v as i64).wrapping_neg();
+    let mut i = 0u32;
+    while low(s).wrapping_add(i) < rd(s + 4) {
+        let sum = acc.wrapping_add(get(s, low(s).wrapping_add(i)) as i64);
+        acc = sum >> 32;
+        reach(cpu, d, i);
+        put(d, low(d).wrapping_add(i), sum as u32);
+        i = i.wrapping_add(1);
+    }
+    set_count(cpu, d, low(d).wrapping_add(i));
+}
+
+/// The lowest bit set (0x150033b0), 0 when none.
+fn low_bit(x: u32) -> u32 {
+    let n = rd(x + 4).wrapping_sub(low(x));
+    let mut b = 0u32;
+    while b < n {
+        let at = low(x).wrapping_add(b);
+        if at < rd(x + 4) && get(x, at) != 0 {
+            for bit in 0..32 {
+                if digit(x, b) & (1 << bit) != 0 {
+                    return b.wrapping_mul(32).wrapping_add(bit);
+                }
+            }
+        }
+        b = b.wrapping_add(1);
+    }
+    0
+}
+
+/// Whether it's one digit, 1.
+fn is_one(x: u32) -> bool {
+    rd(x + 4).wrapping_sub(low(x)) == 1 && low(x) < rd(x + 4) && get(x, low(x)) == 1
+}
+
+/// One digit, `v` (inlined: the lowest reached, it `v`, the digits up to it).
+fn set_digit(cpu: &mut dyn Cpu, x: u32, v: u32) {
+    reach(cpu, x, 0);
+    put(x, low(x), v);
+    set_count(cpu, x, low(x).wrapping_add(1));
+}
+
+/// The primes Storm tries: 2, then the 171 odd ones to 1021.
+const PRIMES: u32 = 0x1504_1BA4;
+
+/// Whether `n` is prime (0x15006bc0, on `t`'s temporaries, 4 taken): odd
+/// and none of the 171 odd primes divides it (or it's one of them); then
+/// (whatever came) n - 1 = 2^s * b; Miller-Rabin's rounds with the odd
+/// primes 3 to 17 below it; a Fermat's with 2 (2^n mod n = 2).
+fn is_prime_at(cpu: &mut dyn Cpu, n: u32, t: u32) -> u32 {
+    let k = rd(t + 0x140);
+    let at = |i: u32| t.wrapping_add(k.wrapping_add(i).wrapping_mul(0x14));
+    let (a, b, c, dd) = (at(0), at(1), at(2), at(3));
+    wr(t + 0x140, k.wrapping_add(4));
+    let mut ok = 1u32;
+    trim(cpu, n);
+    trim(cpu, n);
+    if rd(n + 4) == low(n) || word(n, low(n)) & 1 == 0 {
+        ok = 0;
+    }
+    let mut i = 0;
+    while ok != 0 && i < 171 {
+        let p = rd(PRIMES + 4 + 4 * i);
+        if short_div(cpu, c, 0, n, p) == 0 {
+            trim(cpu, c);
+            if !is_one(c) {
+                ok = 0;
+            }
+        }
+        i += 1;
+    }
+    sub_digit(cpu, a, n, 1);
+    if b != a {
+        assign(cpu, b, rd(a + 4), rd(a + 8));
+    }
+    wr(b + 0xC, rd(a + 0xC));
+    wr(b + 0x10, low(a));
+    let s = low_bit(b);
+    if s != 0 {
+        shr(cpu, b, b, s);
+    }
+    if ok != 0 {
+        for j in 0..6 {
+            set_digit(cpu, dd, rd(PRIMES + 4 + 4 * j));
+            if compare(dd, n) >= 0 {
+                break;
+            }
+            pow_mod_at(cpu, c, dd, b, n, t);
+            trim(cpu, c);
+            if !is_one(c) && compare(c, a) != 0 {
+                let mut r = 0u32;
+                loop {
+                    r = r.wrapping_add(1);
+                    if r == s {
+                        ok = 0;
+                        break;
+                    }
+                    let e = take(t);
+                    mul(cpu, e, c, c, t);
+                    div(cpu, e, c, n, t, e);
+                    give_back(t, 1);
+                    trim(cpu, c);
+                    if is_one(c) {
+                        ok = 0;
+                        break;
+                    }
+                    if compare(c, a) == 0 {
+                        break;
+                    }
+                }
+            }
+            if ok == 0 {
+                break;
+            }
+        }
+    }
+    if ok != 0 {
+        set_digit(cpu, dd, rd(PRIMES));
+        pow_mod_at(cpu, c, dd, n, n, t);
+        if compare(c, dd) != 0 {
+            ok = 0;
+        }
+    }
+    give_back(t, 4);
+    ok
+}
+
+/// `SBigIsPrime(n)` (#619, 0x15007100): on its own temporaries.
+fn is_prime_r(c: &mut Call) -> u64 {
+    let n = c.arg(0);
+    is_prime_at(c.cpu, n, n.wrapping_add(0x14)) as u64
+}
+
+fn check_is_prime(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::IsPrime)
+}
+
+pub const IS_PRIME: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigIsPrime",
+    at: 0x1500_7100,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0x8D, 0x48, 0x14, 0x51, 0x50, 0xE8],
+    pop: 4,
+    handler: is_prime_r,
+    check: Some(check_is_prime),
+};
+
 fn pow_mod(c: &mut Call) -> u64 {
     let (d, base, exp, m) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
-    pow_mod_at(c.cpu, d, base, exp, m);
+    pow_mod_at(c.cpu, d, base, exp, m, d + 0x14);
     0
 }
 
@@ -1157,6 +1309,7 @@ enum Op {
     Mod,
     Div,
     Shl,
+    IsPrime,
 }
 
 /// Storm's and ours (`op`) on numbers made up in a region (as
@@ -1179,6 +1332,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Mod => (MOD.name, 12, mod_r),
         Op::Div => (DIV.name, 12, div_r),
         Op::Shl => (SHL.name, 12, shl_r),
+        Op::IsPrime => (IS_PRIME.name, 4, is_prime_r),
     };
     let original = super::original_of(name).ok_or("no original")?;
     const SIZE: u32 = 0x10_0000;
@@ -1218,8 +1372,13 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Mod => 0x5EED_0621_0000_0001,
         Op::Div => 0x5EED_0607_0000_0001,
         Op::Shl => 0x5EED_0633_0000_0001,
+        Op::IsPrime => 0x5EED_0619_0000_0001,
     });
-    let n = if op == Op::PowMod { 2000 } else { 20_000 };
+    let n = match op {
+        Op::PowMod => 2000,
+        Op::IsPrime => 3000,
+        _ => 20_000,
+    };
     let mut r = Ok(n);
     let d = region + 0x100;
     let others = [region + 0x300, region + 0x320, region + 0x340];
@@ -1313,6 +1472,36 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                     }
                 }
                 vec![d, a, b]
+            }
+            Op::IsPrime => {
+                // Primes and composites known (strong pseudoprimes to the
+                // bases Storm tries among them), or made up: 0-4 digits,
+                // most odd.
+                const KNOWN: [u128; 26] = [
+                    0, 1, 2, 3, 5, 9, 15, 1021, 1023, 1031, 561, 1105, 1729, 2047, 1_373_653, 25_326_001, 3_215_031_751, 1_042_441, 1_065_023,
+                    2_147_483_647, 4_294_967_291, 18_446_744_073_709_551_557, (1 << 61) - 1, (1 << 89) - 1, 341_550_071_728_321, 4_294_967_291 * 4_294_967_279,
+                ];
+                let l = lo(&mut fl);
+                if fl.bits() % 5 < 2 {
+                    let v = KNOWN[fl.bits() as usize % KNOWN.len()];
+                    let mut ds: Vec<u32> = (0..4).map(|k| (v >> (32 * k)) as u32).collect();
+                    while ds.last() == Some(&0) {
+                        ds.pop();
+                    }
+                    let more = fl.bits() % 3 / 2;
+                    number(&mut fl, &mut h, d, ds.len() as u32 + more, l, u32::MAX);
+                    for k in 0..ds.len() as u32 + more {
+                        wr(rd(d + 8) + 4 * (l + k), ds.get(k as usize).copied().unwrap_or(0));
+                    }
+                } else {
+                    let (w, top) = (fl.bits() % 5, [u32::MAX, 0xFFFF, 0xFF, 1][fl.bits() as usize % 4]);
+                    number(&mut fl, &mut h, d, w, l, top);
+                    if w != 0 && fl.bits() % 6 != 0 {
+                        let at = rd(d + 8) + 4 * l;
+                        wr(at, rd(at) | 1);
+                    }
+                }
+                vec![d]
             }
             Op::Shl => {
                 // d, s (d sometimes s), the shift: 0-99, whole digits at times.
@@ -1408,7 +1597,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
             unsafe { mem::write(region, &start) };
             *heap.lock().unwrap() = h.clone();
             let r = cpu.call(f, &args);
-            let r = if op == Op::Compare { r } else { 0 };
+            let r = if matches!(op, Op::Compare | Op::IsPrime) { r } else { 0 };
             let top = heap.lock().unwrap().top;
             (r, top, SEEN.with(|s| std::mem::take(&mut *s.borrow_mut())), unsafe { mem::slice(region, top - region) }.to_vec())
         };
