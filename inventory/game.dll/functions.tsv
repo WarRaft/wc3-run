@@ -54378,7 +54378,7 @@
 6f6abc10	89	runtime-tree	0	0	0	0	1	0	0	0	0	~BattleNetChat.cpp	replaced	TSLink_DeletingDtor		6f4d5c80x36			self 100000,family 36	
 6f6abc70	260	open	-	-	1	6	0	0	0	0	0	~BattleNetChat.cpp		FUN_6f6abc70	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		READ			
 6f6abd80	61	pure-leaf	0	0	4	0	0	0	0	0	0	~BattleNetChat.cpp	replaced	Call_Chain					self 1021845,family 33907	
-6f6abdc0	1040	open	-	-	0	14	1	0	2	1	0	~BattleNetChat.cpp	replaced	Call_Chain	Storm471,indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection				self 1021845,family 33907	
+6f6abdc0	1040	open	-	-	0	14	1	0	2	1	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f6ac1e0	218	open	-	-	0	4	1	0	2	1	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f6ac2c0	190	open	-	-	0	6	0	0	1	0	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f6ac380	114	open	-	-	0	6	0	0	0	0	0	~BattleNetChat.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
@@ -56052,7 +56052,7 @@
 6f6eb74a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_624						
 6f6eb750	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_606						
 6f6eb756	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_584						
-6f6eb75c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_471	Storm471					
+6f6eb75c	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_471						
 6f6eb762	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_251						
 6f6eb768	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_294						
 6f6eb76e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_302						

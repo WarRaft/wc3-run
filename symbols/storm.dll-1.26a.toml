@@ -1749,6 +1749,7 @@ ordinal = 471
 name = "Storm471"
 source = "devilution"
 imported = true
+about = "(buffer, max, delete): Errors\\CrashSummaries.bin's 0x30-byte records read into the buffer, one the same past its first word counted up there (the first word a count), at most max; delete: the file deleted after. How many. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x1500ABF0

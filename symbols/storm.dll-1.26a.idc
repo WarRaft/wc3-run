@@ -356,7 +356,7 @@ static main() {
   set_name(0x15015810, "Storm460", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015810, "(v): the build number an error's record takes (0x1504c198) set, v left in EAX. Replaced in wc3-run (game/serr.rs). #460 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15015820, "Storm471", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015820, "#471 (devilution)", 1);
+  set_func_cmt(0x15015820, "(buffer, max, delete): Errors\\CrashSummaries.bin's 0x30-byte records read into the buffer, one the same past its first word counted up there (the first word a count), at most max; delete: the file deleted after. How many. Replaced in wc3-run (game/serr.rs). #471 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15015a10, "Ordinal557", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015a10, "#557 (devilution)", 1);
   set_name(0x15015a20, "Ordinal554", SN_NOWARN | SN_FORCE);

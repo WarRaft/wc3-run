@@ -329,7 +329,7 @@
 150157a0	84	open	-	-	1	0	5	0	3	1	0		replaced	Storm568	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 1000,loading	
 15015800	12	leaf	0	0	0	0	0	0	0	1	0			SErrSuppressErrors		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
 15015810	12	leaf	0	0	0	0	0	0	0	1	0		replaced	Storm460		15015800x4		mov eax,[esp+#];mov [#],eax;ret #	self 1000,loading	
-15015820	484	open	-	-	0	2	4	0	1	0	0			Storm471	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!DeleteFileA,KERNEL32!ReadFile					
+15015820	484	open	-	-	0	2	4	0	1	0	0		replaced	Storm471	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!DeleteFileA,KERNEL32!ReadFile				self 2000,loading	
 15015a10	3	pure-leaf	0	0	0	0	0	0	0	0	0			Ordinal557				ret #		
 15015a20	3	pure-leaf	0	0	1	0	0	0	0	0	0			Ordinal558				ret #		
 15015a30	1	pure-leaf	0	0	9	0	0	0	0	0	0			Ordinal560				ret		

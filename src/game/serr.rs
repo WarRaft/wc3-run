@@ -1417,3 +1417,178 @@ pub const GET_INSTANCE: super::Replacement = super::Replacement {
     handler: get_instance,
     check: Some(check_instance),
 };
+
+const READ_FILE: u32 = 0x1504_1150;
+const DELETE_FILE: u32 = 0x1504_11A0;
+
+/// `Storm471(buffer, max, delete)` (#471, 0x15015820): the crash
+/// summaries SErrDisplayError adds to (Errors\CrashSummaries.bin, by
+/// ERRORS_PATH as it writes it) read back: with a buffer and a max, the
+/// file opened to read (shared, as it is) and its 0x30-byte records read
+/// in turn, while there's room: one the same as one in the buffer already
+/// past its first word (that one's count) counts it up, else it goes at
+/// the end with a count of 1; a short read or a failed one ends it. Then
+/// with `delete` the file deleted. How many records the buffer has.
+fn summaries(cpu: &mut dyn Cpu, buffer: u32, max: u32, delete: u32) -> u32 {
+    let path = crate::win::heap::alloc(0x104 + 0x30 + 4);
+    let (rec, got) = (path + 0x104, path + 0x104 + 0x30);
+    crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: path, edi: 0, ..Default::default() }, &[0x1504_33B0, 0x1504_33C0, 0x104]);
+    let mut n = 0u32;
+    if buffer != 0 && max != 0 {
+        let h = import(cpu, CREATE_FILE, &[path, 0x8000_0000, 3, 0, 3, 0x80, 0]);
+        if h != u32::MAX {
+            while n < max {
+                if import(cpu, READ_FILE, &[h, rec, 0x30, got, 0]) == 0 || rd(got) != 0x30 {
+                    break;
+                }
+                let found = (0..n).find(|&j| {
+                    let e = buffer + 0x30 * j;
+                    wr(rec, rd(e));
+                    unsafe { mem::slice(e, 0x30) == mem::slice(rec, 0x30) }
+                });
+                match found {
+                    Some(j) => wr(buffer + 0x30 * j, rd(buffer + 0x30 * j).wrapping_add(1)),
+                    None => {
+                        wr(rec, 1);
+                        let r = unsafe { mem::slice(rec, 0x30) }.to_vec();
+                        unsafe { mem::write(buffer + 0x30 * n, &r) };
+                        n += 1;
+                    }
+                }
+            }
+            import(cpu, CLOSE_HANDLE, &[h]);
+        }
+    }
+    if delete != 0 {
+        import(cpu, DELETE_FILE, &[path]);
+    }
+    crate::win::heap::free(path);
+    n
+}
+
+fn summaries_h(c: &mut Call) -> u64 {
+    let (buffer, max, delete) = (c.arg(0), c.arg(1), c.arg(2));
+    summaries(c.cpu, buffer, max, delete) as u64
+}
+
+thread_local! {
+    /// The made-up CrashSummaries.bin (its bytes, how far read), whether
+    /// it opens, and a read failing at a turn.
+    static SUMMARIES: std::cell::RefCell<(Vec<u8>, usize, bool, usize)> = const { std::cell::RefCell::new((Vec::new(), 0, true, usize::MAX)) };
+}
+
+/// Storm471's: Storm's and ours with CreateFileA, ReadFile, CloseHandle
+/// and DeleteFileA standing in (noting each call: the path's text, the
+/// arguments), the file made up: none, empty, 1 to 40 records of a few
+/// kinds (so some are the same past the first word, some differ in one
+/// byte anywhere), a tail short of a record, a read failing; buffers of
+/// room 0 to 20 records (full of 0xAA before), none; delete or not. What's
+/// returned, the calls and the buffer's bytes the same.
+fn check_summaries(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(STORM_471.name).ok_or("no original")?;
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let mut made: Vec<(u32, u16, Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>)> = Vec::new();
+    made.push((CREATE_FILE, 28, Arc::new(|c: &mut Call| {
+        note(format!("CreateFileA {:?} {:x} {:x} {:x} {:x} {:x} {:x}", text(c.arg(0)), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5), c.arg(6)));
+        SUMMARIES.with(|s| s.borrow_mut().1 = 0);
+        if SUMMARIES.with(|s| s.borrow().2) { 0x4711 } else { u32::MAX as u64 }
+    })));
+    made.push((READ_FILE, 20, Arc::new(|c: &mut Call| {
+        note(format!("ReadFile {:x} {:x} {:x}", c.arg(0), c.arg(2), c.arg(4)));
+        SUMMARIES.with(|s| {
+            let mut s = s.borrow_mut();
+            let turn = NOTED.with(|n| n.borrow().iter().filter(|l| l.starts_with("ReadFile")).count()) - 1;
+            if turn == s.3 {
+                wr(c.arg(3), 0);
+                return 0;
+            }
+            let k = (c.arg(2) as usize).min(s.0.len() - s.1);
+            let b = s.0[s.1..s.1 + k].to_vec();
+            unsafe { mem::write(c.arg(1), &b) };
+            s.1 += k;
+            wr(c.arg(3), k as u32);
+            1
+        })
+    })));
+    made.push((CLOSE_HANDLE, 4, Arc::new(|c: &mut Call| {
+        note(format!("CloseHandle {:x}", c.arg(0)));
+        1
+    })));
+    made.push((DELETE_FILE, 4, Arc::new(|c: &mut Call| {
+        note(format!("DeleteFileA {:?}", text(c.arg(0))));
+        1
+    })));
+    let mut slots = Vec::new();
+    for (slot, pop, f) in made.drain(..) {
+        let t = cpu.thunk(pop, f).map_err(|e| e.to_string())?;
+        slots.push((slot, rd(slot)));
+        wr(slot, t);
+    }
+    let mut fl = super::softfloat::Floats(0x5EED_0471_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        // The records: a few kinds, each a count, the build, the code,
+        // the place, the stack; one in four changed in a byte.
+        let kinds: Vec<[u8; 0x30]> = (0..1 + fl.bits() % 4).map(|_| {
+            let mut k = [0u8; 0x30];
+            for b in k.iter_mut() {
+                *b = fl.bits() as u8;
+            }
+            k
+        }).collect();
+        let count = match fl.bits() % 8 {
+            0 => 0,
+            _ => 1 + fl.bits() % 40,
+        };
+        let mut file = Vec::new();
+        for _ in 0..count {
+            let mut k = kinds[fl.bits() as usize % kinds.len()];
+            k[0..4].copy_from_slice(&fl.bits().to_le_bytes());
+            if fl.bits() % 4 == 0 {
+                k[4 + fl.bits() as usize % 0x2C] ^= 1 << (fl.bits() % 8);
+            }
+            file.extend_from_slice(&k);
+        }
+        if fl.bits() % 5 == 0 {
+            file.extend((0..1 + fl.bits() % 0x2F).map(|_| fl.bits() as u8));
+        }
+        let opens = fl.bits() % 10 != 0;
+        let fails = if fl.bits() % 6 == 0 { (fl.bits() % (count + 1)) as usize } else { usize::MAX };
+        let max = match fl.bits() % 6 {
+            0 => 0,
+            _ => fl.bits() % 21,
+        };
+        let buffer = if fl.bits() % 12 == 0 { 0 } else { page };
+        let delete = fl.bits() % 2;
+        let run = |cpu: &mut dyn Cpu, ours: bool| {
+            unsafe { mem::write(page, &[0xAA; 0x1000]) };
+            NOTED.with(|n| n.borrow_mut().clear());
+            SUMMARIES.with(|s| *s.borrow_mut() = (file.clone(), 0, opens, fails));
+            let ret = if ours { summaries(cpu, buffer, max, delete) } else { cpu.call(original, &[buffer, max, delete]) };
+            (ret, NOTED.with(|n| n.borrow().clone()), unsafe { mem::slice(page, 0x1000) }.to_vec())
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        if theirs != ours {
+            let at = theirs.2.iter().zip(&ours.2).position(|(x, y)| x != y);
+            r = Err(format!("Storm471 case {t} ({count} records, max {max}, buffer {buffer:#x}, delete {delete}, opens {opens}, fails at {fails}): Storm's {} {:?}, ours {} {:?}; the buffer differs at {at:x?}", theirs.0, theirs.1, ours.0, ours.1));
+            break;
+        }
+    }
+    for (slot, v) in slots {
+        wr(slot, v);
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const STORM_471: super::Replacement = super::Replacement {
+    eax: false,
+    name: "Storm471",
+    at: 0x1501_5820,
+    starts: &[0x81, 0xEC, 0x4C, 0x01, 0x00, 0x00, 0xA1, 0xF8, 0x9C, 0x04, 0x15],
+    pop: 12,
+    handler: summaries_h,
+    check: Some(check_summaries),
+};
