@@ -612,6 +612,17 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     glyphs::install(cpu);
     sounds::install(cpu);
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
+    // WC3RUN_STORM_REACHED=<file>: Storm's code that still runs from here
+    // (its .text watched), for leaving Storm.dll behind.
+    if let Some(file) = std::env::var_os("WC3RUN_STORM_REACHED")
+        && let Some(base) = loader::find("storm.dll")
+    {
+        let pe = base + unsafe { mem::read_u32(base + 0x3c) };
+        let first = pe + 0x18 + unsafe { mem::read_u16(pe + 0x14) } as u32;
+        let (va, len) = unsafe { (mem::read_u32(first + 12), mem::read_u32(first + 8)) };
+        log::info!("Storm's code watched: {:#x}+{len:#x}", base + va);
+        crate::cpu::emu::watch(base + va, len, file.into());
+    }
     // The checks call through the replacements too: the game's calls from here.
     for (_, c) in COUNTS.lock().unwrap().iter() {
         c.store(0, std::sync::atomic::Ordering::Relaxed);
@@ -760,6 +771,20 @@ pub fn call_ours(cpu: &mut dyn Cpu, name: &str, args: &[u32]) -> Option<u32> {
     let r = cpu.call(at, args);
     unsafe { crate::mem::write(flag, &[was]) };
     Some(r)
+}
+
+/// `f` run with a replacement on (its switch as it was after).
+pub fn with_on<R>(name: &str, f: impl FnOnce() -> R) -> R {
+    let flag = SWITCHES.lock().unwrap().iter().find(|(n, ..)| *n == name).map(|(_, _, sw, _)| sw.flag);
+    let was = flag.map(|fl| unsafe { crate::mem::slice(fl, 1) }[0]);
+    if let Some(fl) = flag {
+        unsafe { crate::mem::write(fl, &[1]) };
+    }
+    let r = f();
+    if let (Some(fl), Some(w)) = (flag, was) {
+        unsafe { crate::mem::write(fl, &[w]) };
+    }
+    r
 }
 
 /// A replacement on or off while the game runs (a map's features, a test):

@@ -222,6 +222,7 @@ SFileSetLocale 0x15017cd0 f
 SFileGetLocale 0x15017ce0 f
 SFileSetPlatform 0x15017cf0 f
 SFileUnloadFile 0x15017d00 f
+SFile_ReadWholeSectors 0x15017dc0 f
 SFile_CachedSector 0x150182b0 f
 SFile_ReadSectors 0x15018340 f
 SFile_SpreadBlocks 0x15018600 f
@@ -248,11 +249,15 @@ TSList_NewFile 0x15019890 f
 SFile_DestroyFile 0x15019900 f
 SFileOpenPathAsArchive 0x150199e0 f
 SFileOpenFileEx 0x15019b60 f
+SFile_QueueRequests 0x15019f50 f
 SFileCloseFile 0x1501a0a0 f
 SFileOpenFile 0x1501a130 f
 SFileCloseArchive 0x1501a230 f
+SFile_DdaStreams 0x1501a300 f
 SFileDdaDestroy 0x1501a630 f
 SFileDestroy 0x1501a7e0 f
+SFile_TakeRequest 0x1501aad0 f
+SFile_RequestsThread 0x1501abd0 f
 SFileCancelRequest 0x1501b030 f
 SFileReadFileEx2 0x1501b150 f
 SFileDdaEnd 0x1501b270 f

@@ -1702,6 +1702,13 @@
       "imported": true
     },
     {
+      "at": "0x15017DC0",
+      "name": "SFile_ReadWholeSectors",
+      "about": "Whole sectors read and unpacked into the caller's buffer; one unpacked with the ADPCM methods (byte & 0xc0) stops the CRC check (state 1).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x150182B0",
       "name": "SFile_CachedSector",
       "about": "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it.",
@@ -1914,6 +1921,13 @@
       "imported": true
     },
     {
+      "at": "0x15019F50",
+      "name": "SFile_QueueRequests",
+      "about": "A read on an archive with requests (+0x110): queued in pieces of [0x150495fc] (0x20000) bytes for the requests thread.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1501A0A0",
       "name": "SFileCloseFile",
       "about": "(file): unlinked, its references one less, destroyed at none (SFile_DestroyFile), 1. Replaced in wc3-run (game/sfile.rs).",
@@ -1941,6 +1955,13 @@
       "imported": true
     },
     {
+      "at": "0x1501A300",
+      "name": "SFile_DdaStreams",
+      "about": "The requests thread's walk over the Dda streams (list first at [0x15049640]).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1501A630",
       "name": "SFileDdaDestroy",
       "status": "known",
@@ -1953,6 +1974,20 @@
       "status": "known",
       "source": "lists",
       "ordinal": 262
+    },
+    {
+      "at": "0x1501AAD0",
+      "name": "SFile_TakeRequest",
+      "about": "The requests thread's next queued request (queue first at [0x15049618]), read.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1501ABD0",
+      "name": "SFile_RequestsThread",
+      "about": "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then).",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1501B030",

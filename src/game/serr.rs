@@ -407,6 +407,7 @@ fn len(p: u32) -> u32 {
 /// process has already exited), 0.
 fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
     let (code, line, recoverable, exit_code) = (a[0], a[2], a[4], a[5]);
+    CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if rd(ENDING) != 0 || rd(DISPLAYING) != 0 {
         return 0;
     }
@@ -582,6 +583,23 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
     wr(DISPLAYING, 0);
     crate::win::heap::free(frame);
     r
+}
+
+/// SErrDisplayError's calls (ours), for the checks of what calls it.
+static CALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// `f` run as if an error were being shown (SErrDisplayError, ours for
+/// the while, returning 0 at once), and how many times SErrDisplayError
+/// was called meanwhile: for checking code that ends in Storm's fatal
+/// error.
+pub fn quietly<R>(f: impl FnOnce() -> R) -> (R, u32) {
+    let was = rd(DISPLAYING);
+    wr(DISPLAYING, 1);
+    let before = CALLS.load(std::sync::atomic::Ordering::Relaxed);
+    let r = super::with_on(DISPLAY.name, f);
+    let n = CALLS.load(std::sync::atomic::Ordering::Relaxed) - before;
+    wr(DISPLAYING, was);
+    (r, n)
 }
 
 fn display_error_r(c: &mut Call) -> u64 {

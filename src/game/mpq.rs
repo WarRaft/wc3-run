@@ -28,10 +28,15 @@
 //! An overlapped (asynchronous) read, which Storm queues for its own thread
 //! (`AUREQUEST`) to read and set its event, is done at once, the event set.
 //!
+//! A read that ends the check with a CRC not (attributes)'s is done too,
+//! then Storm's fatal error 0x85100083 (SErrDisplayError, the file's
+//! name, line -4) as Storm gives it: after a read made at once (an archive
+//! not read by requests, or one not overlapped); not after an overlapped
+//! one its thread reads (it gives it only to a read with a callback).
+//!
 //! What it doesn't do is the original's: a file on disk, a read with a
-//! completion's callback, a read past the end, one whose CRC isn't
-//! (attributes)'s, an archive or block storm-rs sees otherwise than Storm,
-//! a flag this Storm doesn't know.
+//! completion's callback, a read past the end, an archive or block
+//! storm-rs sees otherwise than Storm, a flag this Storm doesn't know.
 
 use super::Replacement;
 use crate::cpu::{Call, Cpu};
@@ -53,6 +58,9 @@ static ARCHIVES: Mutex<Option<HashMap<(u32, String), Option<Arc<MpqArchive>>>>> 
 /// Files read lately (an archive, a block, its key): their bytes.
 static FILES: Mutex<Vec<((u32, u32, u32), Arc<Vec<u8>>)>> = Mutex::new(Vec::new());
 const KEPT: usize = 8;
+
+/// Files' sectors' compression methods (an archive, a block, its key).
+static METHODS: Mutex<Vec<((u32, u32, u32), Arc<Vec<Option<u8>>>)>> = Mutex::new(Vec::new());
 
 fn archive(a: u32) -> Option<Arc<MpqArchive>> {
     let path = String::from_utf8_lossy(&bytes(a + 8)).into_owned();
@@ -86,6 +94,7 @@ pub fn forget(a: u32) {
         m.retain(|(h, _), _| *h != a);
     }
     FILES.lock().unwrap().retain(|((h, _, _), _)| *h != a);
+    METHODS.lock().unwrap().retain(|((h, _, _), _)| *h != a);
 }
 
 /// The bytes of the file whose handle is `f`, if storm-rs reads it as
@@ -144,9 +153,12 @@ pub(super) fn block_bytes(a: u32, entry: u32, key: u32, keep: bool) -> Option<Ar
 
 /// `size` bytes of file `f` into `buf` (`read` told how many), as Storm
 /// reads them; None when it's the original's to do.
-fn read_into(f: u32, buf: u32, size: u32, read: u32) -> Option<u64> {
-    read_at(f, buf, size, read, 0)
+fn read_into(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32) -> Option<u64> {
+    read_at(cpu, f, buf, size, read, 0)
 }
+
+/// SErrDisplayError (ours, by its address).
+const DISPLAY_ERROR: u32 = 0x1501_5E40;
 
 /// `read_into`, or with `overlapped` (an OVERLAPPED: +8 where to read
 /// from, +0x10 an event) as Storm reads asynchronously: its requests
@@ -160,8 +172,10 @@ fn read_into(f: u32, buf: u32, size: u32, read: u32) -> Option<u64> {
 /// most 0x1000), that much into its buffer, the rest given from it; else
 /// straight in. Each piece read goes into the check against (attributes).
 /// All worked out before anything is written: a read that's Storm's (past
-/// the end, its CRC not (attributes)'s) leaves the handle as it was.
-fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u64> {
+/// the end) leaves the handle as it was. The check ended with a CRC not
+/// (attributes)'s: all written, then Storm's fatal error (not after an
+/// overlapped read of an archive read by requests; shadowed: Storm's).
+fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u64> {
     let why = |w: &str| {
         log::debug!("read of {size} bytes left to Storm: {w}");
         None
@@ -215,35 +229,50 @@ fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u6
         }
         out.extend_from_slice(&piece[..rest as usize]);
     }
-    // The check against (attributes): its state after this read.
-    let crc = (field(0x14c) != 0).then(|| {
-        let (mut reg, mut state, mut seen) = (field(0x148), field(0x150), field(0x154));
-        if !piece.is_empty() {
-            if at == 0 {
-                (reg, seen, state) = (u32::MAX, 0, 2);
-            }
-            if state != 1 && seen != at {
-                state = 1;
-            }
-            if state == 2 {
-                let mut h = crc32fast::Hasher::new_with_initial(!reg);
-                h.update(piece);
-                reg = !h.finalize();
-                seen = seen.wrapping_add(piece.len() as u32);
-            }
+    // Storm's reading of the piece (its ReadSectors, 0x15018340): one
+    // call; for an archive read by requests, one a request of
+    // [0x150495fc] bytes from where it starts, its thread's, in turn.
+    let arch = field(0x114);
+    let sector = unsafe { mem::read_u32(arch + 0x124) };
+    let calls: Vec<(u32, u32)> = if piece.is_empty() {
+        Vec::new()
+    } else if unsafe { mem::read_u32(arch + 0x110) } != 0 {
+        let each = unsafe { mem::read_u32(REQUEST_SIZE) }.max(1);
+        (0..(piece.len() as u32).div_ceil(each)).map(|k| (at + k * each, (piece.len() as u32 - k * each).min(each))).collect()
+    } else {
+        vec![(at, piece.len() as u32)]
+    };
+    let checking = field(0x14c) != 0;
+    let methods = (checking && unsafe { mem::read_u32(field(0x118) + 0xC) } & 0xFF00 == 0x200).then(|| file_methods(f)).flatten();
+    let mut sim = Sectors {
+        f,
+        data: &data,
+        sector,
+        packed: unsafe { mem::read_u32(field(0x118) + 0xC) } & 0xFF00 != 0,
+        checking,
+        lossy: &|p: u32| methods.as_ref().is_some_and(|m| m.get((p / sector) as usize).copied().flatten().is_some_and(|b| b & 0xC0 != 0)),
+        crc: (field(0x148), field(0x150), field(0x154)),
+        cache: unsafe { (mem::read_u32(arch + 0x11C), mem::read_u32(arch + 0x120), mem::read_u32(arch + 0x12C)) },
+        cached: false,
+    };
+    for &(p, n) in &calls {
+        sim.read(p, n);
+        // After each: the whole file seen in order, the check ended.
+        if checking && sim.crc.1 == 2 && sim.crc.2 == len {
+            sim.crc = (!sim.crc.0, 4, sim.crc.2);
         }
-        if state == 2 && seen == len {
-            (reg, state) = (!reg, 4);
-        }
-        (reg, state, seen)
-    });
-    if let Some((reg, 4, _)) = crc
-        && reg != unsafe { mem::read_u32(field(0x118) + 0x18) }
-    {
-        // (War3X.mpq's (attributes) has 27 of its sounds' wrong, the bytes
-        // Storm's and storm-rs's the same: Storm's error to give.)
-        log::debug!("{}: its CRC isn't (attributes)'s", String::from_utf8_lossy(&bytes(f + 8)));
-        return why("its CRC isn't (attributes)'s");
+    }
+    let crc = checking.then_some(sim.crc);
+    let cache = sim.cached.then_some(sim.cache);
+    // (War3X.mpq's (attributes) has 27 of its sounds' wrong: packed by
+    // ADPCM, which loses, so Storm gives up checking them.)
+    let wrong = matches!(crc, Some((reg, 4, _)) if reg != unsafe { mem::read_u32(field(0x118) + 0x18) });
+    let fatal = wrong && (overlapped == 0 || unsafe { mem::read_u32(arch + 0x110) } == 0);
+    if fatal && super::shadowing() {
+        return why("its CRC isn't (attributes)'s, shadowed");
+    }
+    if wrong {
+        log::debug!("{}: its CRC isn't (attributes)'s{}", String::from_utf8_lossy(&bytes(f + 8)), if fatal { ": Storm's fatal error" } else { "" });
     }
     log::trace!("read of {size} bytes by storm-rs");
     unsafe {
@@ -260,6 +289,12 @@ fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u6
         if read != 0 {
             mem::write(read, &size.to_le_bytes());
         }
+        if let Some((file, at, n)) = cache {
+            mem::write(arch + 0x11C, &file.to_le_bytes());
+            mem::write(arch + 0x120, &at.to_le_bytes());
+            mem::write(arch + 0x12C, &n.to_le_bytes());
+            mem::write(mem::read_u32(arch + 0x128), &data[at as usize..((at + n) as usize).min(data.len())]);
+        }
         if let Some((reg, state, seen)) = crc {
             mem::write(f + 0x148, &reg.to_le_bytes());
             mem::write(f + 0x150, &state.to_le_bytes());
@@ -269,7 +304,128 @@ fn read_at(f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u6
     if overlapped != 0 {
         set_event(unsafe { mem::read_u32(overlapped + 0x10) });
     }
+    if fatal {
+        cpu.call(DISPLAY_ERROR, &[0x8510_0083, f + 8, (-4i32) as u32, 0, 0, 1]);
+    }
     Some(1)
+}
+
+/// A request's size (Storm's thread reads an archive's file in these).
+const REQUEST_SIZE: u32 = 0x1504_95FC;
+
+/// Storm's ReadSectors (0x15018340) as it touches the check against
+/// (attributes) and the archive's one sector kept unpacked (+0x11c the
+/// file, +0x120 its place, +0x12c its size, +0x128 its buffer): a read
+/// from 0 starts the check (the register ~0, seen 0, state 2); then a
+/// head up to a sector's end by the kept sector, whole sectors unpacked,
+/// a tail by the kept sector, each part first giving the check up when
+/// it isn't where it has seen to, its bytes into the CRC in state 2. A
+/// sector unpacked (whole, or kept anew) whose methods are ADPCM's (0x40,
+/// 0x80: they lose) gives it up (15017dc0).
+struct Sectors<'a> {
+    f: u32,
+    data: &'a [u8],
+    sector: u32,
+    /// Packed or imploded (flags & 0xff00).
+    packed: bool,
+    checking: bool,
+    lossy: &'a dyn Fn(u32) -> bool,
+    crc: (u32, u32, u32),
+    cache: (u32, u32, u32),
+    cached: bool,
+}
+
+impl Sectors<'_> {
+    fn at(&mut self, p: u32) {
+        if self.checking && self.crc.1 != 1 && self.crc.2 != p {
+            self.crc.1 = 1;
+        }
+    }
+
+    fn unpacked(&mut self, s: u32) {
+        if self.checking && self.crc.1 != 1 && (self.lossy)(s) {
+            self.crc.1 = 1;
+        }
+    }
+
+    fn add(&mut self, p: u32, n: u32) {
+        if self.checking && self.crc.1 == 2 {
+            let mut h = crc32fast::Hasher::new_with_initial(!self.crc.0);
+            h.update(&self.data[p as usize..(p + n) as usize]);
+            self.crc.0 = !h.finalize();
+            self.crc.2 = self.crc.2.wrapping_add(n);
+        }
+    }
+
+    /// The kept sector at `s` (the file's, else unpacked and kept): its size.
+    fn kept(&mut self, s: u32) -> u32 {
+        if self.cache.0 == self.f && self.cache.1 == s {
+            return self.cache.2;
+        }
+        // (A packed file's last sector kept as a whole one: what Storm asked for.)
+        self.cache = (self.f, s, if self.packed { self.sector } else { self.sector.min(self.data.len() as u32 - s) });
+        self.cached = true;
+        self.unpacked(s);
+        self.cache.2
+    }
+
+    fn read(&mut self, pos: u32, n: u32) {
+        let len = self.data.len() as u32;
+        if pos >= len {
+            return;
+        }
+        let (mut p, mut left) = (pos, n.min(len - pos));
+        if self.checking && p == 0 {
+            self.crc = (u32::MAX, 2, 0);
+        }
+        let s = self.sector;
+        if p % s != 0 {
+            self.at(p);
+            let got = self.kept(p - p % s);
+            let k = left.min(s - p % s);
+            self.add(p, k);
+            (p, left) = (p + k, left - k);
+            if got != s || left == 0 {
+                return;
+            }
+        }
+        if left == 0 {
+            return;
+        }
+        self.at(p);
+        let whole = left & !(s - 1);
+        for k in (0..whole).step_by(s as usize) {
+            self.unpacked(p + k);
+        }
+        self.add(p, whole);
+        (p, left) = (p + whole, left - whole);
+        if left == 0 {
+            return;
+        }
+        self.at(p);
+        let got = self.kept(p);
+        self.add(p, left.min(got));
+    }
+}
+
+/// Its sectors' compression methods (storm-rs), for the file whose handle
+/// is `f`; kept as its bytes are.
+fn file_methods(f: u32) -> Option<Arc<Vec<Option<u8>>>> {
+    let (a, entry, key) = unsafe { (mem::read_u32(f + 0x114), mem::read_u32(f + 0x118), mem::read_u32(f + 0x11c)) };
+    let m = archive(a)?;
+    let off = entry.checked_sub(unsafe { mem::read_u32(a + 0x13c) })?;
+    let index = off / 0x2c;
+    let id = (a, index, key);
+    let mut kept = METHODS.lock().unwrap();
+    if let Some((_, v)) = kept.iter().find(|(k, _)| *k == id) {
+        return Some(v.clone());
+    }
+    let v = Arc::new(m.block_sector_methods(index, key).ok()?);
+    if kept.len() == KEPT {
+        kept.remove(0);
+    }
+    kept.push((id, v.clone()));
+    Some(v)
 }
 
 /// An OVERLAPPED's event (if it has one) set: what Storm's thread does
@@ -307,7 +463,7 @@ pub(super) fn read_ex(cpu: &mut dyn Cpu, args: &[u32; 7]) -> u64 {
     // Shadowed, an overlapped one is the original's: its bytes come after
     // it returns, from its thread, nothing to compare ours with then.
     if args[5] == 0 && args[6] == 0 && !(args[4] != 0 && super::shadowing()) {
-        if let Some(r) = read_at(args[0], args[1], args[2], args[3], args[4]) {
+        if let Some(r) = read_at(cpu, args[0], args[1], args[2], args[3], args[4]) {
             return r;
         }
     } else {
@@ -319,6 +475,46 @@ pub(super) fn read_ex(cpu: &mut dyn Cpu, args: &[u32; 7]) -> u64 {
     }
     let original = super::original_of(READ.name).expect("the original's way");
     cpu.call(original, args) as u64
+}
+
+/// A file of `name` in sectors of `sector` bytes as Blizzard's packed
+/// sounds are (Storm gives up checking them): a sine's samples, its first
+/// and sixth sectors by zlib, the rest by ADPCM (mono, method 0x40);
+/// stored, and its bytes as they unpack (ADPCM loses).
+fn lossy_file(name: &str, sector: usize) -> Result<(storm_rs::archive::carry::RawFile, Vec<u8>), String> {
+    use storm_rs::*;
+    let samples: Vec<u8> = (0..20_000u32).flat_map(|i| (((i as f32 * 0.05).sin() * 12000.0) as i16).to_le_bytes()).collect();
+    let n = samples.len().div_ceil(sector);
+    let mut stored = vec![0u8; (n + 1) * 4];
+    let mut unpacked = Vec::new();
+    for i in 0..n {
+        let part = &samples[i * sector..((i + 1) * sector).min(samples.len())];
+        let packed = if i == 0 || i == 5 { compression::compress(part, MPQ_COMPRESSION_ZLIB) } else { compression::adpcm::compress_adpcm(part, 1).map(|d| [&[0x40u8][..], &d].concat()) }.map_err(|e| e.to_string())?;
+        let off = stored.len() as u32;
+        stored[i * 4..i * 4 + 4].copy_from_slice(&off.to_le_bytes());
+        if packed.len() < part.len() {
+            unpacked.extend(compression::decompress(&packed, part.len(), MPQ_FILE_COMPRESS).map_err(|e| e.to_string())?);
+            stored.extend(packed);
+        } else {
+            unpacked.extend_from_slice(part);
+            stored.extend_from_slice(part);
+        }
+    }
+    let end = stored.len() as u32;
+    stored[n * 4..n * 4 + 4].copy_from_slice(&end.to_le_bytes());
+    let hash = MpqHash { hash_check_a: hash_string(name, MPQ_HASH_NAME_A), hash_check_b: hash_string(name, MPQ_HASH_NAME_B), locale: 0, platform: 0, flags: 0, block_index: 0 };
+    let raw = archive::carry::RawFile {
+        entries: vec![(hash, vec![hash_string(name, MPQ_HASH_TABLE_INDEX) % 16])],
+        table: 16,
+        data: stored,
+        file_size: samples.len() as u32,
+        flags: MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS,
+        keyed: None,
+        crc32: crc32fast::hash(&unpacked),
+        file_time: 0,
+        md5: [0; 16],
+    };
+    Ok((raw, unpacked))
 }
 
 /// An archive of every kind of file (packed, not, encrypted, its key
@@ -346,7 +542,11 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     for (name, data, flags) in &files {
         b = b.add_file_with_flags(*name, data.clone(), *flags);
     }
+    let (raw, unpacked) = lossy_file("lossy.wav", 0x1000)?;
+    b = b.add_raw(raw);
     b.build().map_err(|e| e.to_string())?;
+    let mut files = files;
+    files.push(("lossy.wav", unpacked, MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS));
     let name = crate::win::new_cstr(&crate::win::fs::guest(&path));
     let out = crate::win::heap::alloc(4);
     if cpu.call(open_archive, &[name, 0, 0, out]) == 0 {
@@ -371,7 +571,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                 for &part in &parts {
                     let (ba, bb, ra, rb) = (crate::win::heap::alloc(part + 4), crate::win::heap::alloc(part + 4), crate::win::heap::alloc(4), crate::win::heap::alloc(4));
                     let theirs = cpu.call(original, &[a, ba, part, ra, 0, 0, 0]);
-                    let ours = read_into(b, bb, part, rb).map(|r| r as u32);
+                    let ours = read_into(cpu, b, bb, part, rb).map(|r| r as u32);
                     let (pa, pb) = unsafe { (mem::read_u32(a + 0x120), mem::read_u32(b + 0x120)) };
                     let (ga, gb) = unsafe { (mem::read_u32(ra), mem::read_u32(rb)) };
                     let (da, db) = unsafe { (mem::slice(ba, ga).to_vec(), mem::slice(bb, gb).to_vec()) };
@@ -400,6 +600,50 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                         break;
                     }
                 }
+                // In a row on one handle, Storm's all, then ours (the
+                // archive's kept sector found again): the same each time,
+                // the kept sector too.
+                if parts.len() == 1 && *flags & !KNOWN == 0 {
+                    let seek = export(271)?;
+                    let run = |cpu: &mut dyn Cpu, f: u32, ours: bool| -> Vec<(u32, u32, u32, Vec<u8>, [u32; 5], (bool, u32, u32, Vec<u8>))> {
+                        let arch = unsafe { mem::read_u32(f + 0x114) };
+                        cpu.call(seek, &[f, 0, 0, 0]);
+                        let mut pos = 0;
+                        let mut v = Vec::new();
+                        // (Twice from 0 over a sector's end: the second
+                        // time its tail's sector kept, not unpacked again.)
+                        for (k, want) in [0x1010u32, 0x1010, 0x10, 0x2000, 0x20, 0x3000, 0x40, 0x1001, len].into_iter().enumerate() {
+                            if k < 2 {
+                                cpu.call(seek, &[f, 0, 0, 0]);
+                                pos = 0;
+                            }
+                            let part = want.min(len - pos);
+                            if part == 0 {
+                                break;
+                            }
+                            let (bf, rf) = (crate::win::heap::alloc(part + 4), crate::win::heap::alloc(4));
+                            let r = if ours { read_into(cpu, f, bf, part, rf).unwrap_or(0xDEAD) } else { cpu.call(original, &[f, bf, part, rf, 0, 0, 0]) as u64 } as u32;
+                            let got = unsafe { mem::read_u32(rf) };
+                            let w = unsafe { [0x13c, 0x140, 0x148, 0x150, 0x154].map(|k| mem::read_u32(f + k)) };
+                            let kept = unsafe { (mem::read_u32(arch + 0x11c) == f, mem::read_u32(arch + 0x120), mem::read_u32(arch + 0x12c), mem::slice(mem::read_u32(arch + 0x128), mem::read_u32(arch + 0x12c).min(len.saturating_sub(mem::read_u32(arch + 0x120)))).to_vec()) };
+                            v.push((r, unsafe { mem::read_u32(f + 0x120) }, got, unsafe { mem::slice(bf, got) }.to_vec(), w, kept));
+                            crate::win::heap::free(bf);
+                            crate::win::heap::free(rf);
+                            pos += part;
+                        }
+                        v
+                    };
+                    let theirs = run(cpu, a, false);
+                    let ours = run(cpu, b, true);
+                    for (i, (t, o)) in theirs.iter().zip(&ours).enumerate() {
+                        if t != o {
+                            return Err(format!("{fname}: in a row, read {i}: Storm returned {} at {:#x} read {} words {:x?} kept ({}, {:#x}, {:#x}); ours {} at {:#x} read {} words {:x?} kept ({}, {:#x}, {:#x}); bytes the same {}, kept bytes the same {}", t.0, t.1, t.2, t.4, t.5.0, t.5.1, t.5.2, o.0, o.1, o.2, o.4, o.5.0, o.5.1, o.5.2, t.3 == o.3, t.5.3 == o.5.3));
+                        }
+                        n += 1;
+                    }
+                    cpu.call(seek, &[a, 0, 0, 0]);
+                    cpu.call(seek, &[b, 0, 0, 0]);
+                }
                 // Overlapped: Storm's thread reads it and sets the event; ours at once.
                 for (at, part) in [(0, len.min(3000)), (len / 3, len / 2), (len - 7, 7)] {
                     if *flags & !KNOWN != 0 {
@@ -417,7 +661,7 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                     let (pa, pb) = unsafe { (mem::read_u32(a + 0x120), mem::read_u32(b + 0x120)) };
                     let theirs = cpu.call(original, &[a, ba, part, ra, oa, 0, 0]);
                     let done = crate::win::sync::wait(&[ea], false, 10_000) == 0;
-                    let ours = read_at(b, bb, part, rb, ob).map(|r| r as u32);
+                    let ours = read_at(cpu, b, bb, part, rb, ob).map(|r| r as u32);
                     let set = crate::win::sync::wait(&[eb], false, 0) == 0;
                     let (bytes_same, read_same, ov_same) = unsafe { (mem::slice(ba, part) == mem::slice(bb, part), mem::read_u32(ra) == mem::read_u32(rb), mem::slice(oa, 16) == mem::slice(ob, 16)) };
                     let same = bytes_same && read_same && ov_same;
@@ -441,28 +685,65 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
                     crate::win::heap::free(p);
                 }
             }
-            // A CRC not (attributes)'s: the read is Storm's, the handle untouched.
+            // A CRC not (attributes)'s: read whole, in two parts, and
+            // overlapped from 0, by Storm and by ours, SErrDisplayError
+            // quieted: the bytes, the handles' words and its calls the same.
             if *flags & !KNOWN == 0 {
-                let (fs, fh, bb) = (crate::win::new_cstr(fname), crate::win::heap::alloc(4), crate::win::heap::alloc(len + 4));
-                cpu.call(open_file, &[h, fs, 0, fh]);
-                let f = unsafe { mem::read_u32(fh) };
-                if f != 0 && unsafe { mem::read_u32(f + 0x14c) } != 0 {
-                    let entry = unsafe { mem::read_u32(f + 0x118) };
-                    let right = unsafe { mem::read_u32(entry + 0x18) };
-                    let before = unsafe { mem::slice(f, 0x158).to_vec() };
-                    unsafe { mem::write(entry + 0x18, &(!right).to_le_bytes()) };
-                    let ours = read_into(f, bb, len, 0);
-                    let after = unsafe { mem::slice(f, 0x158).to_vec() };
-                    unsafe { mem::write(entry + 0x18, &right.to_le_bytes()) };
-                    if ours.is_some() || before != after {
-                        return Err(format!("{fname}: its CRC wrong, ours read it ({ours:?}) or changed its handle"));
+                let fs = crate::win::new_cstr(fname);
+                for (k, pieces) in [vec![len], vec![len / 2, len - len / 2], vec![0]].into_iter().enumerate() {
+                    let (fa, fb) = (crate::win::heap::alloc(4), crate::win::heap::alloc(4));
+                    cpu.call(open_file, &[h, fs, 0, fa]);
+                    cpu.call(open_file, &[h, fs, 0, fb]);
+                    let (a, b) = unsafe { (mem::read_u32(fa), mem::read_u32(fb)) };
+                    if a == 0 || b == 0 || unsafe { mem::read_u32(a + 0x14c) } == 0 {
+                        for f in [a, b] {
+                            if f != 0 {
+                                cpu.call(close_file, &[f]);
+                            }
+                        }
+                        crate::win::heap::free(fa);
+                        crate::win::heap::free(fb);
+                        break;
                     }
-                    n += 1;
+                    let entry = unsafe { mem::read_u32(a + 0x118) };
+                    let right = unsafe { mem::read_u32(entry + 0x18) };
+                    unsafe { mem::write(entry + 0x18, &(!right).to_le_bytes()) };
+                    let (ba, bb, ra, rb, oa, ob) = (crate::win::heap::alloc(len + 4), crate::win::heap::alloc(len + 4), crate::win::heap::alloc(4), crate::win::heap::alloc(4), crate::win::heap::alloc(20), crate::win::heap::alloc(20));
+                    let mut out = Ok(());
+                    for (i, &part) in pieces.iter().enumerate() {
+                        let over = k == 2;
+                        let part = if over { len } else { part };
+                        let (ea, eb) = (crate::win::sync::add(crate::win::sync::Obj::Event { manual: true, set: false }), crate::win::sync::add(crate::win::sync::Obj::Event { manual: true, set: false }));
+                        for (o, e) in [(oa, ea), (ob, eb)] {
+                            unsafe {
+                                mem::write(o, &[0u8; 20]);
+                                mem::write(o + 0x10, &e.to_le_bytes());
+                            }
+                        }
+                        let (theirs, nt) = super::serr::quietly(|| cpu.call(original, &[a, ba, part, ra, if over { oa } else { 0 }, 0, 0]));
+                        if over {
+                            crate::win::sync::wait(&[ea], false, 10_000);
+                        }
+                        let (ours, no) = super::serr::quietly(|| read_at(cpu, b, bb, part, rb, if over { ob } else { 0 }).map(|r| r as u32));
+                        let words = |f: u32| unsafe { [0x120, 0x13c, 0x140, 0x148, 0x150, 0x154].map(|w| mem::read_u32(f + w)) };
+                        let same = unsafe { mem::slice(ba, len) == mem::slice(bb, len) && mem::read_u32(ra) == mem::read_u32(rb) };
+                        if ours != Some(theirs) || nt != no || words(a) != words(b) || !same {
+                            out = Err(format!("{fname}: its CRC wrong, piece {i} of {k} ({part} bytes): Storm returned {theirs} and called SErrDisplayError {nt} times, words {:x?}; ours {ours:?}, {no}, {:x?}; bytes and read the same {same}", words(a), words(b)));
+                            break;
+                        }
+                        n += 1;
+                        crate::win::sync::close(ea);
+                        crate::win::sync::close(eb);
+                    }
+                    unsafe { mem::write(entry + 0x18, &right.to_le_bytes()) };
+                    cpu.call(close_file, &[a]);
+                    cpu.call(close_file, &[b]);
+                    for p in [fa, fb, ba, bb, ra, rb, oa, ob] {
+                        crate::win::heap::free(p);
+                    }
+                    out?;
                 }
-                cpu.call(close_file, &[f]);
-                for p in [fs, fh, bb] {
-                    crate::win::heap::free(p);
-                }
+                crate::win::heap::free(fs);
             }
         }
         if checked == 0 {

@@ -799,15 +799,32 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    set. Read as Storm does to the byte: its buffer (a small read fills it
    with the rest of the sector, at most 0x1000) and its check against
    `(attributes)` as it reads (the CRC so far, given up on a read out of
-   order, compared at the end) kept as Storm keeps them. Archives in
+   order, compared at the end) kept as Storm keeps them, as its
+   ReadSectors (0x15018340) does it: a part up to a sector's end and the
+   tail by the archive's one sector kept unpacked (+0x11c the file,
+   +0x120 its place, +0x12c its size: a packed file's last one kept as a
+   whole sector, +0x128 its buffer; kept by ours too), whole sectors
+   unpacked; a sector unpacked whose methods are ADPCM's (0x40, 0x80,
+   storm-rs `block_sector_methods`) gives the check up (they lose: why
+   War3X.mpq's (attributes) has 27 sounds "wrong"); an archive read by
+   requests read a request of [0x150495fc] bytes at a time. A CRC not
+   (attributes)'s at the end: the read done, then Storm's fatal error
+   0x85100083 (SErrDisplayError, the file, line -4), not after an
+   overlapped read of an archive read by requests (its thread gives it
+   only to a read with a callback). Archives in
    another's file (War3.mpq's War3_low.mpq, War3X.mpq's War3X_low.mpq and
    C.mpq) opened where Storm found them (storm-rs `open_at`). Left to
-   Storm: a file on disk, one whose CRC isn't `(attributes)`'s (its error
-   to give: War3X.mpq's has 27 sounds' wrong, the bytes the same), flags
+   Storm: a file on disk, flags
    1.26a's Storm doesn't read (in one unit: it reads none). Checked: its
-   selftest (an archive of every kind made by storm-rs, read whole, in
-   parts and overlapped by Storm and by ours, a CRC made wrong: 77 the
-   same), a whole loading shadowed (none differing). Last Guards: 2519
+   selftest (an archive of every kind made by storm-rs and a sound packed
+   as Blizzard's, its first and sixth sectors by zlib and the rest by
+   ADPCM, through `add_raw`; read whole, in parts and overlapped by Storm
+   and by ours, in a row on one handle each, the archive's kept sector
+   too; a CRC made wrong, whole, in two parts, overlapped, SErrDisplayError
+   quieted (`serr::quietly`): 150 the same; mutants: no fatal error, none
+   after an overlapped read, no ADPCM rule, the kept sector never found
+   again, a packed last sector kept by its size, all caught), a whole
+   loading shadowed (none differing). Last Guards: 2519
    reads of 2723 ours; to its first frames 15 → 13 s. Found on the way: storm-rs's
    builder wrote a file asked in one unit in sectors (fixed there); the
    contracts' check read only Game.dll's code (Storm's and ijl15's
@@ -2699,7 +2716,7 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 7. **SRgn's insides** (done 2026-12-22): `SRgn_AddRect`,
    `SRgn_CombineStep1-3`, the region table (`FIND`, `NEW`, `DELETE`,
    the vtable's two, the buckets, the blocks) ours.
-8. **No Storm.dll** (3-5 h): addresses of Storm's code no replacement
+8. **No Storm.dll** (3-5 h; begun 2026-12-22): addresses of Storm's code no replacement
    needs any more (grep the `const`s above: none left); Storm's data
    section mapped at its addresses with no code (or the state moved
    into Rust); the loader giving the imports ours alone; then everything
@@ -2707,6 +2724,17 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    a run with Storm.dll, as a reference only). Hidden uses show here:
    pointers into Storm's code kept in its data (callbacks, tables), an
    archive's structures the game reads.
+   What of Storm's code still runs, measured: `WC3RUN_STORM_REACHED=<file>`
+   (after the replacements are in, Storm's .text watched: its code made
+   old, each block of it decoded again written down with the instruction
+   before it and [esp]; `cpu::emu::watch`). On the HillsOfGlory replay
+   and `tests/maps` (2026-12-22), the replacements' own jumps aside: the
+   one read ours left to Storm (War3XMainGlueScreen.wav, its CRC not
+   (attributes)'s) and all it ran (ReadSectors, SComp's unpacking, zlib's
+   inflate, SCrc32, the requests' thread's reading) — ours since (above);
+   `SCmdRegisterArgument` and `SCmdProcess` with their helpers (once, at
+   the start); the requests' thread (0x1501abd0, waiting: nothing comes
+   to it now); `memcpy` called by its address.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

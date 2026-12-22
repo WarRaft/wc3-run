@@ -381,6 +381,37 @@ pub extern "C" fn note_call(site: u32, target: u32) {
     }
 }
 
+/// Code watched (`watch`): its start and length in a word each, 0: none.
+static WATCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// From here on, each block of `at..at + len` decoded (its code made old
+/// now, so whatever ran of it before is decoded again) is written to
+/// `file`: `<block> <the instruction before> <[esp]>` (hex), the first
+/// time the pair of the first two is seen: which of a module's code still
+/// runs (`WC3RUN_STORM_REACHED`: Storm's, its replacements in).
+pub fn watch(at: u32, len: u32, file: std::path::PathBuf) {
+    let _ = WATCH_FILE.set(std::sync::Mutex::new((std::collections::HashSet::new(), std::fs::File::create(file).ok())));
+    WATCH.store(at as u64 | (len as u64) << 32, std::sync::atomic::Ordering::Relaxed);
+    written(at, len);
+}
+
+static WATCH_FILE: std::sync::OnceLock<std::sync::Mutex<(std::collections::HashSet<u64>, Option<std::fs::File>)>> = std::sync::OnceLock::new();
+
+#[cold]
+fn watched(eip: u32, before: u32, esp: u32) {
+    use std::io::Write;
+    let Some(m) = WATCH_FILE.get() else { return };
+    let mut g = m.lock().unwrap();
+    let (seen, file) = &mut *g;
+    if seen.insert((eip as u64) << 32 | before as u64)
+        && let Some(f) = file
+    {
+        let top = if crate::mem::readable(esp, 4) { unsafe { crate::mem::read_u32(esp) } } else { 0 };
+        let _ = writeln!(f, "{eip:x} {before:x} {top:x}");
+        let _ = f.flush();
+    }
+}
+
 /// Jumps to `at..at + len`, and to the first 64 KB (nothing is mapped
 /// there: a method's pointer 0 or a small number), go to `to` (0, 0, 0:
 /// none).
@@ -450,6 +481,10 @@ fn run() {
             let b = match blocks.get(&eip) {
                 Some(b) if b.current() => b,
                 _ => {
+                    let w = WATCH.load(std::sync::atomic::Ordering::Relaxed);
+                    if w != 0 && eip.wrapping_sub(w as u32) < (w >> 32) as u32 {
+                        watched(eip, s.recent[(s.next + 15) & 15], s.r[ESP]);
+                    }
                     blocks.insert(eip, Block::decode(eip));
                     &blocks[&eip]
                 }
