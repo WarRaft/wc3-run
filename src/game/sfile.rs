@@ -442,16 +442,13 @@ pub const FILE_ARCHIVE: super::Replacement = super::Replacement {
     check: Some(check_file_archive),
 };
 
-/// SFileAuthenticateArchive's: SFileAuthenticateArchiveEx (a strong
-/// signature, "NGIS" after the archive), its name "(signature)", the
-/// BLIZZARDKEY resource ("#256", its name at 0x15043734), and what a weak
-/// one that checks gives (0x15043738).
-const AUTH_EX: u32 = 0x1501_87C0;
+/// SFileAuthenticateArchive's: its name "(signature)", the BLIZZARDKEY
+/// resource ("#256", its name at 0x15043734), and what a weak one that
+/// checks gives (0x15043738).
 const SIGNATURE: &[u8] = b"(signature)";
 const KEY_NAME: u32 = 0x1504_3734;
 const KEY_TYPE: u32 = 0x1504_2E80;
 const WEAK_OK: u32 = 0x1504_3738;
-const STORM_INSTANCE: u32 = 0x1503_5900;
 const FIND_RESOURCE: u32 = 0x1504_1170;
 const LOAD_RESOURCE: u32 = 0x1504_116C;
 const LOCK_RESOURCE: u32 = 0x1504_1168;
@@ -504,7 +501,7 @@ fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> Option<u32> {
             return None;
         }
     }
-    if cpu.call(AUTH_EX, &[a, out, 0, 0, 0, 0]) != 0 {
+    if authenticate_ex(cpu, a, out, 0, 0, 0, 0) != 0 {
         return Some(1);
     }
     let put = |v: u32| {
@@ -531,13 +528,13 @@ fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> Option<u32> {
             put(3);
             return None;
         }
-        let inst = cpu.call(STORM_INSTANCE, &[]);
+        let inst = rd(super::serr::MODULE);
         let res = call_import(cpu, FIND_RESOURCE, &[inst, rd(KEY_NAME), KEY_TYPE]);
-        let inst = cpu.call(STORM_INSTANCE, &[]);
+        let inst = rd(super::serr::MODULE);
         let loaded = call_import(cpu, LOAD_RESOURCE, &[inst, res]);
         let locked = call_import(cpu, LOCK_RESOURCE, &[loaded]);
         let key = if locked != 0 {
-            let inst = cpu.call(STORM_INSTANCE, &[]);
+            let inst = rd(super::serr::MODULE);
             let n = call_import(cpu, SIZEOF_RESOURCE, &[inst, res]);
             crate::win::crypt::public_key_blob(unsafe { mem::slice(locked, n) })
         } else {
@@ -607,7 +604,7 @@ fn check_authenticate(cpu: &mut dyn Cpu) -> Result<usize, String> {
     let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
     let open_archive = crate::loader::export(storm, "#266").ok_or("Storm has no #266")?;
     // The key in BLIZZARDKEY.
-    let inst = cpu.call(STORM_INSTANCE, &[]);
+    let inst = rd(super::serr::MODULE);
     let res = call_import(cpu, FIND_RESOURCE, &[inst, rd(KEY_NAME), KEY_TYPE]);
     let loaded = call_import(cpu, LOAD_RESOURCE, &[inst, res]);
     let key_at = call_import(cpu, LOCK_RESOURCE, &[loaded]);
@@ -748,6 +745,279 @@ fn check_authenticate(cpu: &mut dyn Cpu) -> Result<usize, String> {
     crate::win::heap::free(slot);
     let _ = std::fs::remove_dir_all(&dir);
     r
+}
+
+/// Blizzard's key of strong signatures: its modulus (0x100 bytes) and
+/// exponent (4), little-endian.
+const STRONG_N: u32 = 0x1504_3630;
+const STRONG_E: u32 = 0x1504_3730;
+
+/// Little-endian numbers as 32-bit words: `a` >= `b`.
+fn ge(a: &[u32], b: &[u32]) -> bool {
+    for i in (0..a.len()).rev() {
+        if a[i] != b[i] {
+            return a[i] > b[i];
+        }
+    }
+    true
+}
+
+fn sub_in(a: &mut [u32], b: &[u32]) {
+    let mut borrow = 0u64;
+    for i in 0..a.len() {
+        let d = (a[i] as u64).wrapping_sub(b[i] as u64).wrapping_sub(borrow);
+        a[i] = d as u32;
+        borrow = (d >> 63) & 1;
+    }
+}
+
+/// `r` = 2r + bit, less `m` when it's not below it (r < m before).
+fn double_mod(r: &mut [u32], bit: u32, m: &[u32]) {
+    let mut carry = bit;
+    for w in r.iter_mut() {
+        let next = *w >> 31;
+        *w = *w << 1 | carry;
+        carry = next;
+    }
+    if ge(r, m) {
+        sub_in(r, m);
+    }
+}
+
+fn bits(x: &[u32]) -> impl DoubleEndedIterator<Item = u32> + '_ {
+    (0..x.len() * 32).rev().map(move |i| x[i / 32] >> (i % 32) & 1)
+}
+
+fn words(b: &[u8], n: usize) -> Vec<u32> {
+    let mut v = vec![0u32; n];
+    for (i, &x) in b.iter().enumerate() {
+        v[i / 4] |= (x as u32) << (8 * (i % 4));
+    }
+    v
+}
+
+/// `base` ^ `exp` mod `m`, all little-endian bytes (Storm's SBigPowMod
+/// as its strong signatures use it); `m` 0: 0.
+fn pow_mod_bytes(base: &[u8], exp: &[u8], m: &[u8]) -> Vec<u8> {
+    let n = m.len().max(base.len()).div_ceil(4) + 1;
+    let m = words(m, n);
+    if m.iter().all(|&w| w == 0) {
+        return Vec::new();
+    }
+    let reduce = |x: &[u32]| {
+        let mut r = vec![0u32; n];
+        for b in bits(x) {
+            double_mod(&mut r, b, &m);
+        }
+        r
+    };
+    let mul = |a: &[u32], b: &[u32]| {
+        let mut r = vec![0u32; n];
+        for bit in bits(b) {
+            double_mod(&mut r, 0, &m);
+            if bit != 0 {
+                let mut carry = 0u64;
+                for i in 0..n {
+                    let s = r[i] as u64 + a[i] as u64 + carry;
+                    r[i] = s as u32;
+                    carry = s >> 32;
+                }
+                if ge(&r, &m) {
+                    sub_in(&mut r, &m);
+                }
+            }
+        }
+        r
+    };
+    let b = reduce(&words(base, n));
+    let mut r = reduce(&words(&[1], n));
+    for bit in bits(&words(exp, exp.len().div_ceil(4))) {
+        r = mul(&r, &r);
+        if bit != 0 {
+            r = mul(&r, &b);
+        }
+    }
+    r.iter().flat_map(|w| w.to_le_bytes()).collect()
+}
+
+/// `SFileAuthenticateArchiveEx(archive, result*, n, n_len, e, e_len)` as
+/// Storm does it (0x150187c0; Storm649-653 its signature's context): no
+/// key (`n` and `e` null), Blizzard's; `*result` 0; under Storm's lock
+/// the archive's file read from where the archive starts (+0x130) over
+/// its size (its header's +8) and `n_len` + 4 bytes more, 0x10000 at a
+/// time (SMemAlloc's buffer), its pointer put back after (not when a read
+/// fell short). The last `n_len` + 4 bytes read "NGIS" and a signature,
+/// all before them SHA-1's: the signature ^ e mod n (little-endian) the
+/// digest, 0xbb to the last byte, 0x0b: `*result` 5 and 1, else 1 and 0.
+pub fn authenticate_ex(cpu: &mut dyn Cpu, a: u32, out: u32, n_at: u32, n_len: u32, e_at: u32, e_len: u32) -> u32 {
+    let (n_at, n_len, e_at, e_len) = if n_at == 0 && e_at == 0 { (STRONG_N, 0x100, STRONG_E, 4) } else { (n_at, n_len, e_at, e_len) };
+    let cap = n_len.wrapping_add(4);
+    let local = crate::win::heap::alloc(8);
+    let (out, got) = (if out == 0 { local } else { out }, local + 4);
+    wr(out, 0);
+    import(cpu, ENTER, &[LOCK]);
+    let buf = alloc(cpu, 0x1_0000, SFILE_CPP, 0xB31, 0);
+    let h = rd(a + 0x10C);
+    let mut data = Vec::new();
+    let was = call_import(cpu, SET_FILE_POINTER, &[h, 0, 0, 1]);
+    if was != u32::MAX && call_import(cpu, SET_FILE_POINTER, &[h, rd(a + 0x130), 0, 0]) != u32::MAX {
+        let mut total = cap.wrapping_add(rd(rd(a + 0x138) + 8));
+        let mut whole = true;
+        while total != 0 {
+            let chunk = total.min(0x1_0000);
+            wr(got, 0);
+            if call_import(cpu, READ_FILE, &[h, buf, chunk, got, 0]) == 0 || rd(got) != chunk {
+                whole = false;
+                break;
+            }
+            data.extend_from_slice(unsafe { mem::slice(buf, chunk) });
+            total -= chunk;
+        }
+        if whole {
+            call_import(cpu, SET_FILE_POINTER, &[h, was, 0, 0]);
+        }
+    }
+    free(cpu, buf, SFILE_CPP, 0xB57);
+    import(cpu, LEAVE, &[LOCK]);
+    let tail = data.len().min(cap as usize);
+    let (signed, kept) = data.split_at(data.len() - tail);
+    let ok = tail == cap as usize && kept.starts_with(b"NGIS") && {
+        use sha1::{Digest, Sha1};
+        let mut want = vec![0xBBu8; (n_len as usize).max(20)];
+        want[n_len as usize - 1] = 0x0B;
+        want[..20].copy_from_slice(&Sha1::digest(signed));
+        let n = unsafe { mem::slice(n_at, n_len) };
+        let e = if e_len == 0 { &[][..] } else { unsafe { mem::slice(e_at, e_len) } };
+        let mut m = pow_mod_bytes(&kept[4..], e, n);
+        m.resize(n_len as usize, 0);
+        m[..] == want[..n_len as usize]
+    };
+    let r = if ok { 5 } else { 1 };
+    wr(out, r);
+    crate::win::heap::free(local);
+    ok as u32
+}
+
+fn authenticate_ex_r(c: &mut Call) -> u64 {
+    let v: Vec<u32> = (0..6).map(|i| c.arg(i)).collect();
+    authenticate_ex(c.cpu, v[0], v[1], v[2], v[3], v[4], v[5]) as u64
+}
+
+pub const AUTHENTICATE_EX: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SFileAuthenticateArchiveEx",
+    at: 0x1501_87C0,
+    starts: &[0x83, 0xEC, 0x08, 0x83, 0x7C, 0x24, 0x14, 0x00, 0x75, 0x27],
+    pop: 0x18,
+    handler: authenticate_ex_r,
+    check: Some(check_authenticate_ex),
+};
+
+/// Storm's and ours on Blizzard's maps (copies: strongly signed) and
+/// archives storm-rs made, "NGIS" and a signature after them by a key of
+/// exponent 1 (the signature its own message), at 0 and after 0x200
+/// bytes: as made, a byte of the data or the signature changed, "NGIX",
+/// the signature cut short, bytes after it, none; Blizzard's key, the
+/// test key (its exponent 1 in 4 bytes and in 1), a key with no exponent
+/// (null, and of no bytes),
+/// no result's place: what's returned, `*result`, the file's pointer
+/// after, Storm's error the same.
+fn check_authenticate_ex(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use sha1::{Digest, Sha1};
+    use storm_rs::*;
+    let original = super::original_of(AUTHENTICATE_EX.name).ok_or("no original")?;
+    let dir = std::env::temp_dir().join(format!("wc3run-authex-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let n_len = 0x80usize;
+    let n_bytes: Vec<u8> = (0..n_len).map(|i| if i == n_len - 1 { 0xF7 } else { (i * 37 + 11) as u8 }).collect();
+    let key = crate::win::heap::alloc(n_len as u32 + 8);
+    unsafe {
+        mem::write(key, &n_bytes);
+        mem::write(key + n_len as u32, &[1, 0, 0, 0, 1, 0, 0, 0]);
+    }
+    let mut files = Vec::new();
+    let raw = dir.join("raw.mpq");
+    archive::MpqArchiveBuilder::new(&raw)
+        .options(archive::create::MpqCreateOptions::v1())
+        .add_file_with_flags("war3map.j", vec![b'j'; 70_000], MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS)
+        .add_file_with_flags("a.txt", b"text".to_vec(), MPQ_FILE_EXISTS)
+        .build()
+        .map_err(|e| e.to_string())?;
+    let mpq = std::fs::read(&raw).map_err(|e| e.to_string())?;
+    let size = u32::from_le_bytes(mpq[8..12].try_into().unwrap()) as usize;
+    for prefix in [0usize, 0x200] {
+        let mut want = vec![0xBBu8; n_len];
+        want[n_len - 1] = 0x0B;
+        want[..20].copy_from_slice(&Sha1::digest(&mpq[..size]));
+        let signed = [vec![0x5A; prefix], mpq[..size].to_vec(), b"NGIS".to_vec(), want].concat();
+        let changes: [(&str, Box<dyn Fn(&mut Vec<u8>)>); 7] = [
+            ("signed", Box::new(|_| {})),
+            ("data", Box::new(move |b: &mut Vec<u8>| b[prefix + 0x300] ^= 1)),
+            ("signature", Box::new(move |b: &mut Vec<u8>| b[prefix + size + 4 + 30] ^= 2)),
+            ("ngix", Box::new(move |b: &mut Vec<u8>| b[prefix + size + 3] = b'X')),
+            ("short", Box::new(move |b: &mut Vec<u8>| b.truncate(prefix + size + 40))),
+            ("after", Box::new(|b: &mut Vec<u8>| b.extend_from_slice(b"more bytes"))),
+            ("none", Box::new(move |b: &mut Vec<u8>| b.truncate(prefix + size))),
+        ];
+        for (what, change) in changes {
+            let mut b = signed.clone();
+            change(&mut b);
+            let path = dir.join(format!("{what}-{prefix}.mpq"));
+            std::fs::write(&path, &b).map_err(|e| e.to_string())?;
+            files.push(path);
+        }
+    }
+    let game = crate::win::fs::game();
+    for m in ["(2)EchoIsles.w3x", "(4)LostTemple.w3m", "(2)Harrow.w3m", "(8)Northshire.w3m"] {
+        for sub in ["Maps/Melee", "Maps/Download", "Maps/FrozenThrone"] {
+            let from = game.join(sub).join(m);
+            if from.exists() {
+                let to = dir.join(m);
+                std::fs::copy(&from, &to).map_err(|e| e.to_string())?;
+                files.push(to);
+                break;
+            }
+        }
+    }
+    let slot = crate::win::heap::alloc(8);
+    let mut n = 0;
+    let r = (|| -> Result<(), String> {
+        for path in &files {
+            let name = crate::win::new_cstr(&crate::win::fs::guest(path));
+            let ok = open_archive(cpu, name, 0, 0, slot);
+            crate::win::heap::free(name);
+            if ok == 0 {
+                return Err(format!("can't open {}", path.display()));
+            }
+            let a = rd(slot);
+            let h = rd(a + 0x10C);
+            let keys: [[u32; 4]; 5] = [[0, 0, 0, 0], [key, n_len as u32, key + n_len as u32, 4], [key, n_len as u32, key + n_len as u32 + 4, 1], [key, n_len as u32, 0, 0], [key, n_len as u32, key + n_len as u32, 0]];
+            for (k, kv) in keys.iter().enumerate() {
+                for to in [slot + 4, 0] {
+                    let run = |cpu: &mut dyn Cpu, ours: bool| {
+                        call_import(cpu, SET_FILE_POINTER, &[h, 0x33, 0, 0]);
+                        wr(ERROR, 0xDEAD);
+                        wr(slot + 4, 0xAAAA);
+                        let args = [a, to, kv[0], kv[1], kv[2], kv[3]];
+                        let r = if ours { authenticate_ex(cpu, args[0], args[1], args[2], args[3], args[4], args[5]) } else { cpu.call(original, &args) };
+                        (r, rd(slot + 4), call_import(cpu, SET_FILE_POINTER, &[h, 0, 0, 1]), rd(ERROR))
+                    };
+                    let theirs = run(cpu, false);
+                    let ours = run(cpu, true);
+                    if theirs != ours {
+                        return Err(format!("{} key {k} result at {to:#x}: Storm's {theirs:x?}, ours {ours:x?}", path.display()));
+                    }
+                    n += 1;
+                }
+            }
+            cpu.call(CLOSE_ARCHIVE_AT, &[a]);
+        }
+        Ok(())
+    })();
+    crate::win::heap::free(slot);
+    crate::win::heap::free(key);
+    std::fs::remove_dir_all(&dir).ok();
+    r.map(|_| n)
 }
 
 pub const AUTHENTICATE: super::Replacement = super::Replacement {
@@ -1588,10 +1858,81 @@ pub const LOAD_FILE_EX: super::Replacement = super::Replacement {
     check: Some(check_load_ex),
 };
 
-/// Storm's list of files (a TSList: its node made by TSList_NewFile,
-/// 0x15019890, thiscall (1, 0, 0)).
+/// Storm's list of files (a TSList: its link's offset, then its
+/// terminator's link), and the name its nodes are SMemAlloc'd by.
 const FILES: u32 = 0x1504_9620;
-const NEW_FILE: u32 = 0x1501_9890;
+const FILE_REC: u32 = 0x1504_9674;
+
+/// A node linked into a TSList after the link `at` (0x15028c70 with a
+/// node unlinked and "after"): its link points back at `at` and on at
+/// what `at` pointed at, which points back at it (a terminator's ~link,
+/// else a node at the list's offset: Storm's own, or the distance of
+/// `at` from its node when that's negative); `at` on at it.
+fn link_after(list: u32, at: u32, node: u32) {
+    let next = rd(at + 4);
+    wr(node, at);
+    wr(node + 4, next);
+    let back = if (next as i32) <= 0 {
+        !next
+    } else {
+        let off = rd(list);
+        next.wrapping_add(if (off as i32) >= 0 { off } else { at.wrapping_sub(rd(rd(at) + 4)) })
+    };
+    wr(back, node);
+    wr(at + 4, node);
+}
+
+/// Storm's record of a file (TSList_NewFile, 0x15019890, as SFile calls
+/// it: thiscall on the files' list, (1, 0, 0)): 0x158 bytes SMemAlloc'd
+/// zeroed, its own disk file none (+0x110 -1), first in the list.
+fn new_file(cpu: &mut dyn Cpu) -> u32 {
+    let rec = alloc(cpu, 0x158, FILE_REC, u32::MAX - 1, 8);
+    if rec != 0 {
+        for off in [0, 4, 0x10C, 0x114, 0x12C, 0x138] {
+            wr(rec + off, 0);
+        }
+        wr(rec + 0x110, u32::MAX);
+        link_after(FILES, FILES + 4, rec);
+    }
+    rec
+}
+
+/// Storm's TSList_NewFile and ours, one after the other, 300 times on
+/// the files' list as it is (and SMemAlloc's memory full of what was
+/// there): each record's bytes, its links and its neighbours' links back
+/// at it the same (one only, the other let go between: the same place).
+pub fn check_new_file(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    const ORIGINAL: u32 = 0x1501_9890;
+    let starts = [0x8B, 0x44, 0x24, 0x0C, 0x56, 0x57, 0x83, 0xC8, 0x08];
+    if unsafe { mem::slice(ORIGINAL, 9) } != starts {
+        return Err("TSList_NewFile isn't Storm 1.26a's".into());
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let mut n = 0;
+    let result = (|| -> Result<(), String> {
+        for t in 0..300 {
+            let mut got = Vec::new();
+            for ours in [false, true] {
+                let head = rd(FILES + 8);
+                let rec = if ours { new_file(cpu) } else { crate::hook::call_regs(cpu, ORIGINAL, crate::hook::Regs32 { ecx: FILES, ..Default::default() }, &[1, 0, 0]) };
+                let mut v: Vec<u32> = (0..0x158 / 4).map(|i| rd(rec + 4 * i)).collect();
+                let next = rd(rec + 4);
+                v.extend([rd(FILES + 8) == rec, rd(rec) == FILES + 4, next == head, if (next as i32) > 0 { rd(next) == rec } else { rd(!next) == rec }].map(u32::from));
+                got.push(v);
+                unlink(rec);
+                free(cpu, rec, FILE_REC, u32::MAX - 1);
+            }
+            if got[0] != got[1] {
+                let at = got[0].iter().zip(&got[1]).position(|(x, y)| x != y);
+                return Err(format!("case {t}: the records differ at word {at:?}: Storm's {:x?}, ours {:x?}", &got[0][got[0].len() - 4..], &got[1][got[1].len() - 4..]));
+            }
+            n += 1;
+        }
+        Ok(())
+    })();
+    import(cpu, LEAVE, &[LOCK]);
+    result.map(|_| n)
+}
 /// SStrDup(string, file, line).
 const STR_DUP: u32 = 0x1503_4F00;
 
@@ -1632,7 +1973,7 @@ fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32
             let r = if h == u32::MAX {
                 0
             } else {
-                let rec = crate::hook::call_regs(cpu, NEW_FILE, crate::hook::Regs32 { ecx: FILES, ..Default::default() }, &[1, 0, 0]);
+                let rec = new_file(cpu);
                 cpu.call(STR_COPY, &[rec + 8, name, 0x104]);
                 let copy = cpu.call(STR_DUP, &[p, SFILE_CPP, 0x11F4]);
                 wr(rec + 0x10C, copy);
@@ -1650,7 +1991,7 @@ fn open_file_ex(cpu: &mut dyn Cpu, archive: u32, name: u32, flags: u32, out: u32
             let sector = rd(a + 0x124);
             let sectors = rd(entry + 8).wrapping_add(sector).wrapping_sub(1) / sector;
             let table = if rd(entry + 0xC) & 0xFF00 != 0 { cpu.call(ALLOC, &[4u32.wrapping_mul(sectors).wrapping_add(4), SFILE_CPP, 0x122E, 0]) } else { 0 };
-            let rec = crate::hook::call_regs(cpu, NEW_FILE, crate::hook::Regs32 { ecx: FILES, ..Default::default() }, &[1, 0, 0]);
+            let rec = new_file(cpu);
             cpu.call(STR_COPY, &[rec + 8, name, 0x104]);
             for (off, v) in [(0x110, u32::MAX), (0x114, a), (0x118, entry), (0x11C, k), (0x128, sectors), (0x12C, table)] {
                 wr(rec + off, v);
@@ -1719,8 +2060,14 @@ pub const OPEN_FILE_EX_R: super::Replacement = super::Replacement {
     starts: &[0x81, 0xEC, 0x1C, 0x01, 0x00, 0x00, 0xA1, 0xF8, 0x9C, 0x04, 0x15],
     pop: 16,
     handler: open_file_ex_r,
-    check: Some(check_open_ex),
+    check: Some(check_open_ex_and_new_file),
 };
+
+/// SFileOpenFileEx's check, after TSList_NewFile's (ours under it).
+fn check_open_ex_and_new_file(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let n = check_new_file(cpu).map_err(|e| format!("TSList_NewFile: {e}"))?;
+    Ok(n + check_open_ex(cpu)?)
+}
 
 /// `SFileFileExists(name)` (#288, 0x15019810): SFileFileExistsEx (0x150196e0)
 /// with no archive and SFileLoadFile's flags: 1 an archive has it, 2 it's

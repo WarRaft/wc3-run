@@ -1823,7 +1823,7 @@ most now: `SErrDisplayError` (6, its dumps), and (1 each) Shell32's folder dialo
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 109 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 111 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1834,14 +1834,14 @@ twins' groups of 124 functions. Replaced: 109 (`SStrHashHT`, `SStrCmp`,
 `Storm460`, `Storm568`, `StormGetInstance`, `Storm471`,
 `SErrSetLastError`, `SStrDup`, `Storm151`, `SBigDiv`, `SBigShl`,
 `SLogDump`, `SBigIsPrime`, `SMemAlloc`, `SMemFree`, `SMemReAlloc`,
-`SFileCloseArchive`,
+`SFileAuthenticateArchiveEx`, `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
 `SLogVWrite`, `SLogWrite`, `SLogCreate`, `SLogClose`, `SLogFlush`, `SLog543`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, `SFileOpenArchive`, and
-`SErrDisplayError` around the original), all on by default; 107 self-tests, 2,697,744 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 108 self-tests, 2,698,204 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2450,6 +2450,21 @@ priorities 0-9 (400): what's returned, the error, `*out`, the record,
 its place and tables the same (+0x114's bit, CD only ignored, `*out`
 not cleared: caught; the program's folder in place of the name as it
 is isn't seen here, the game's current folder being its program's).
+`SFileAuthenticateArchiveEx` (`game/sfile.rs` `authenticate_ex`; Storm's
+SSig, #648-653, inside it): no key, Blizzard's (0x15043630, 0x100 bytes;
+0x15043730, 4); the archive's bytes and n_len + 4 more read through
+Storm's imports 0x10000 at a time, the file's pointer put back; the last
+n_len + 4 "NGIS" and a signature, the rest SHA-1's; the signature ^ e
+mod n (little-endian, our own `pow_mod_bytes`) the digest, 0xbb to the
+last byte, 0x0b: result 5 and 1, else 1 and 0. Checked on Blizzard's
+maps and storm-rs's archives signed by a key of exponent 1 (as made, a
+byte of the data or the signature, "NGIX", short, more after, none; at
+0 and 0x200), five keys, a null result (160): the same (no "NGIS" test,
+the padding's last byte, the pointer not put back, the exponent
+ignored: caught). TSList_NewFile (0x15019890, as SFile calls it:
+`new_file`, a file's record first in Storm's list) checked under
+SFileOpenFileEx's (300 records: the bytes and the links the same; its
++0x110 and the back link: caught).
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
@@ -2568,8 +2583,11 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
   code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
   serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
   21 (dumps, dbghelp, the stack, the minidump), `sfile` 14
-  (`SFileOpenArchive` whole since 2026-12-22; left: TSList_NewFile,
-  the requests' thread, SFileAuthenticateArchiveEx), `srgn` 8 (the region table, SRgnCombineRectf's three
+  (`SFileOpenArchive`, TSList_NewFile, `SFileAuthenticateArchiveEx`
+  ours since 2026-12-22; the rest replaced ones called by address, and
+  the requests' thread, 0x1501abd0: Storm's async reading,
+  `SFileReadFileEx2` and Dda's streams, made only for an archive read by
+  requests, on a CD or opened with flags & 2), `srgn` 8 (the region table, SRgnCombineRectf's three
   steps), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
   and replaced ones called by address (`SStrCopy`, `SStrPack`,
   `SStrPrintf`: only pointed at ours). And Storm's data: every
@@ -2589,8 +2607,9 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    Storm's heaps besides these (`SMemFindNextHeap` is ours; the blocks'
    headers read elsewhere?): if anything does, the blocks' layout kept
    exactly (this could double the time).
-2. **SFileOpenArchive whole** (6-10 h; the export done 2026-12-22, its
-   loading was already SFileOpenFileAsArchive's): no call to the original; the
+2. **SFileOpenArchive whole** (6-10 h; done 2026-12-22 with
+   SFileAuthenticateArchiveEx and TSList_NewFile; left of `sfile`: the
+   requests' thread): no call to the original; the
    archive's record as Storm's other code reads it (hash and block
    tables, the crypt table at 0x1504c2e4, signatures through
    `SFileAuthenticateArchive`'s Rust). Then `sfile`'s other addresses

@@ -1697,7 +1697,8 @@
     {
       "at": "0x150187C0",
       "name": "SFileAuthenticateArchiveEx",
-      "status": "known",
+      "about": "(archive, result*, n, n_len, e, e_len): no key, Blizzard's (0x15043630, 0x100; 0x15043730, 4); the archive's bytes and n_len+4 more read 0x10000 at a time, the last n_len+4 'NGIS' and a signature, the rest SHA-1's; sig^e mod n = digest, 0xbb..., 0x0b: *result 5, 1; else 1, 0. Replaced in wc3-run (game/sfile.rs authenticate_ex).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 299
     },
@@ -1855,7 +1856,7 @@
     {
       "at": "0x15019890",
       "name": "TSList_NewFile",
-      "about": "(ecx list 0x15049620; 1, 0, 0): a file's record made and linked.",
+      "about": "(ecx list 0x15049620; where, size more, flags): 0x158 + size SMemAlloc'd (flags | 8), zeroed, +0x110 -1; where nonzero: linked by 0x15028c70. Ours as SFile calls it (game/sfile.rs new_file).",
       "status": "known",
       "source": "ours"
     },
@@ -3705,6 +3706,7 @@
     {
       "at": "0x150336A0",
       "name": "Storm653",
+      "about": "(ecx ctx): its n_len + 4 (the bytes kept after the signed ones).",
       "status": "known",
       "source": "export",
       "ordinal": 653
@@ -3712,6 +3714,7 @@
     {
       "at": "0x150336B0",
       "name": "Storm650",
+      "about": "SSig's update (ecx ctx, edx data; len): all but the last n_len+4 bytes into SHA-1, those kept.",
       "status": "known",
       "source": "export",
       "ordinal": 650
@@ -3719,6 +3722,7 @@
     {
       "at": "0x15033760",
       "name": "Storm649",
+      "about": "SSig's context made (ecx ctx*, edx n_len; e_len): 0x78 bytes: n_len, e_len, count, n_len+4, its tail buffer, SHA-1 at +0x18. Its work is in wc3-run's SFileAuthenticateArchiveEx.",
       "status": "known",
       "source": "export",
       "ordinal": 649
@@ -3726,6 +3730,7 @@
     {
       "at": "0x150337C0",
       "name": "Storm652",
+      "about": "SSig's (not read whole): a buffer's SHA-1 padded as Storm651 wants (0xbb, 0x0b) through two keys' SBigPowMod (0x15001090/0x150010c0), the two compared; the same: 'NGIS' and the result put after the data.",
       "status": "known",
       "source": "export",
       "ordinal": 652
@@ -3733,6 +3738,7 @@
     {
       "at": "0x15033A30",
       "name": "Storm651",
+      "about": "SSig's verify (ecx ctx, edx n; e): the kept bytes 'NGIS' and a signature; sig^e mod n (SBigPowMod) the SHA-1 digest, 0xbb..., 0x0b; the context freed.",
       "status": "known",
       "source": "export",
       "ordinal": 651
@@ -3740,6 +3746,7 @@
     {
       "at": "0x15033BC0",
       "name": "Storm648",
+      "about": "SSig's whole verify of a buffer: Storm649, Storm650, Storm651.",
       "status": "known",
       "source": "export",
       "ordinal": 648

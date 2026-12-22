@@ -21,7 +21,7 @@ const LOCK2: u32 = 0x1504_BFBC;
 const LIST: u32 = 0x1504_BFFC;
 const REGISTERED: u32 = 0x1504_C000;
 /// Storm's module (its instance).
-const MODULE: u32 = 0x1505_8E34;
+pub(super) const MODULE: u32 = 0x1505_8E34;
 const ERROR: u32 = 0x1504_C008;
 
 const INTERLOCKED_INCREMENT: u32 = 0x1504_1130;
@@ -333,7 +333,6 @@ const GET_ERROR_STR_AT: u32 = 0x1501_5AF0;
 const STR_COPY: u32 = 0x1503_3CE0;
 const STR_CHR_R: u32 = 0x1503_3C30;
 const STR_PRINTF: u32 = 0x1503_4150;
-const INSTANCE: u32 = 0x1503_5900;
 const DEFAULT_WINDOW: u32 = 0x1502_6410;
 /// Storm's text `n` (0x15014cd0, n in ESI): its resource 0x5100 + n, else
 /// its own.
@@ -381,7 +380,7 @@ fn text_of(cpu: &mut dyn Cpu, n: u32) -> u32 {
 
 /// Storm's resource `id` into its buffer, else `own`'s text.
 fn resource(cpu: &mut dyn Cpu, id: u32, own: u32) -> u32 {
-    let instance = cpu.call(INSTANCE, &[]);
+    let instance = rd(MODULE);
     if import(cpu, LOAD_STRING, &[instance, id, TEXT, 0x100]) != 0 { TEXT } else { rd(own) }
 }
 
