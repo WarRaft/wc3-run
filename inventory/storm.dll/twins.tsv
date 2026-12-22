@@ -7,7 +7,7 @@
 1503fb57	2	23	pure-tree	0	Unwind@1503fb57,Unwind@1503fb6e
 15017c50	2	17	leaf	3	SFileEnableDirectAccess,SMsgSetDefaultWindow
 1503fb00	3	11	pure-tree	0	Unwind@1503fb00,Unwind@1503fd80,Unwind@1503fdc0
-1502f010	2	8	leaf	2	
+1502f010	2	8	leaf	2	SMem_CountAlloc,SMem_CountFree
 1501ed00	2	461	open	2	
 15011ca0	7	103	open	10	
 1501e3c0	2	318	open	2	

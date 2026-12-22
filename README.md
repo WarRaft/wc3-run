@@ -1816,14 +1816,15 @@ and `SCmdProcessCommandLine` (2 each), 4 more; `SCompCompress` (2),
 1 more; `Storm460`, `Storm568` and `StormGetInstance` (1 each), 3 more;
 `Storm471` (1), 1 more; `SErrSetLastError`, `SStrDup`, `Storm151`,
 `SBigDiv`, `SBigShl`, 2 more (the rest of theirs wait on others);
-`SLogDump`, `SBigIsPrime`. Storm's that block most now:
+`SLogDump`, `SBigIsPrime`; `SMemAlloc`, `SMemFree`, `SMemReAlloc`
+(the heap). Storm's that block most now:
 `SFileOpenArchive` (261, around the original), `SErrDisplayError` (6,
 its dumps), and (1 each) Shell32's folder dialog and ShellExecuteA.
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 106 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 109 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1833,7 +1834,7 @@ twins' groups of 124 functions. Replaced: 106 (`SStrHashHT`, `SStrCmp`,
 `SCmdRegisterArgList`, `SCmdProcessCommandLine`, `SCompCompress`,
 `Storm460`, `Storm568`, `StormGetInstance`, `Storm471`,
 `SErrSetLastError`, `SStrDup`, `Storm151`, `SBigDiv`, `SBigShl`,
-`SLogDump`, `SBigIsPrime`,
+`SLogDump`, `SBigIsPrime`, `SMemAlloc`, `SMemFree`, `SMemReAlloc`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1841,7 +1842,7 @@ twins' groups of 124 functions. Replaced: 106 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 105 self-tests, 2,696,844 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 106 self-tests, 2,697,344 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2409,6 +2410,34 @@ composites known (Carmichael's, strong pseudoprimes to 2-7 and to 2-17,
 2^61-1, 2^89-1, a product of two 32-bit primes) and made up (0-4 digits,
 most odd), what's returned too (a round more, the Fermat left out:
 caught).
+`SMemAlloc` (#401), `SMemFree` (#403), `SMemReAlloc` (#405)
+(`game/smem.rs`): Storm's heap whole, laid out as Storm's (the heaps'
+records and blocks as `smem.rs` describes them: Storm's other SMem code
+and the game's `SMemFindNextHeap` read them): a caller's heap by its
+key (SStrHash of file and line, cached), made on first use (64 KiB
+reserved, committed by 4 KiB) and put before the first of its key; a
+block the best fit from its size's list or the next nonempty one, else
+from the top (past the reserve a heap of twice it, the old one no
+longer carved from); big ones (past 0xfe7b or with SMem's flag 4) with
+their bytes VirtualAlloc'd apart; frees to the top or the lists, the
+lists made again when 4 or more blocks are beside free ones; emptied
+heaps released by the next caller of another; reallocation shrinking
+or growing in place (over free blocks and the top), else moved (flag
+0x10: none). Only the three exports are replaced: Storm's own callers
+of the insides (`SMemHeapAlloc` ...) still run Storm's, on the same
+data. One check for the three (500 cases of 20-160 steps by three
+callers, two in one list; sizes from 0 to big, frees in any order,
+freed twice right after, inside a block, none; reallocations of every
+kind; SMem's flags 1, 4, 8, no-in-place, its errors shown or not):
+VirtualAlloc and VirtualFree stand-ins giving out one region the same
+each run (the checking thread's calls only), SErrDisplayError's noting;
+each step's result, Storm's error and the calls, at the end the region
+byte for byte, the lists' heads, the emptied marks, the key's cache and
+the counts' changes: the same (the best fit's threshold growing by 8,
+the lists' joining limit, the count of blocks beside free ones, no
+growing in place, always first in the list, the same size kept in
+place: each caught). A block freed twice later, or a big one's twice,
+breaks Storm's heap as ours (the check found it in Storm's first).
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
@@ -2520,10 +2549,9 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
 112 of Storm's functions, 94 replaced; War3.exe 51, 40; worldedit.exe
 76, 65. Two parts are left, and the second is the bigger:
 
-- **Exports not replaced** (20 on 2026-12-20; 5 on 2026-12-22, 4
-  without worldedit's `SMsgSetDefaultWindow`): `SMemAlloc`, `SMemFree`,
-  `SMemReAlloc`, `SMem399` (the heap: nearly everything the game
-  allocates).
+- **Exports not replaced** (20 on 2026-12-20; 2 on 2026-12-22, 1
+  without worldedit's `SMsgSetDefaultWindow`): `SMem399` (War3.exe's: a
+  switch of four, its cases 2-4 SMem's dump and Storm's leak checks).
 - **Storm inside replaced functions**: replacements still call Storm's
   code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
   serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
@@ -2543,7 +2571,8 @@ test`; symbols, Ghidra, inventories, this README), two to four
 functions a commit. The hours are guesses from 2026-12-20's pace (a
 pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 
-1. **SMem** (6-10 h): `SMemAlloc`, `SMemFree`, `SMemReAlloc`, `SMem399`,
+1. **SMem** (6-10 h; the three done 2026-12-22, the layout kept:
+   `SMem399` left): `SMemAlloc`, `SMemFree`, `SMemReAlloc`, `SMem399`,
    then the heap's own functions they call. First find who walks
    Storm's heaps besides these (`SMemFindNextHeap` is ours; the blocks'
    headers read elsewhere?): if anything does, the blocks' layout kept

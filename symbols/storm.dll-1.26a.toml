@@ -1408,7 +1408,7 @@ ordinal = 401
 name = "SMemAlloc"
 source = "checked"
 imported = true
-about = "Its string SMemAlloc()."
+about = "(size, file, line, flags): under its list's lock a block of the caller's heap (by SMem_Key; made when none); emptied heaps released after when the last emptied isn't this one. Replaced in wc3-run (game/smem.rs)."
 
 [[function]]
 at = 0x15024880
@@ -1416,7 +1416,7 @@ ordinal = 403
 name = "SMemFree"
 source = "checked"
 imported = true
-about = "Its string SMemFree()."
+about = "(p, file, line, flags): the block checked ('mo' before it, not free, its mark after), let go under its heap's list's lock; 1. Replaced in wc3-run (game/smem.rs)."
 
 [[function]]
 at = 0x15024AD0
@@ -1430,7 +1430,7 @@ ordinal = 405
 name = "SMemReAlloc"
 source = "checked"
 imported = true
-about = "Its string SMemReAlloc()."
+about = "(p, size, file, line, flags): none or a bad block: SMemAlloc; else in place (shrunk or grown over free blocks and the top) or moved (flag 0x10: none). Replaced in wc3-run (game/smem.rs)."
 
 [[function]]
 at = 0x150249E0
@@ -3592,3 +3592,111 @@ at = 0x150340F0
 name = "SStr_VPrintf"
 source = "ours"
 about = "(edi dst, esi max, ecx format, eax va_list): 0 for max 0; vsprintf for 0x7fffffff; else _vsnprintf cut to max - 1 (Storm's own formatter when 0x15057718)."
+
+[[function]]
+at = 0x15023D20
+name = "SMem_Key"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (esi file, edi line): SStrHash(file, 1, line) (no file: the line), high bit off, 0 made 1; the last one cached."
+
+[[function]]
+at = 0x15023E60
+name = "SMem_Report"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (esi code; file, line): Storm's error set, shown when SMem's errors are."
+
+[[function]]
+at = 0x15023EB0
+name = "SMem_HeapCreate"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax name; line, key, list, step, commit, reserve): the heap reserved and committed (either failing: the end), its record, put before the first heap with its key, else first."
+
+[[function]]
+at = 0x15024040
+name = "SMem_Sizes"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (ecx size, edx big*, esi mark*; total*, pad*): big (flag 4 or past 0xfe7b), a mark after it (flag 1, not big), the block's size (8-aligned) and padding."
+
+[[function]]
+at = 0x150240B0
+name = "SMem_SetPage"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (): the page's size from GetSystemInfo, up to a power of two."
+
+[[function]]
+at = 0x150240E0
+name = "SMem_FreeBlock"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (edi block, esi heap): a big one's bytes released; to the top when last, else first in its list; the heap emptied: all free, marked for release."
+
+[[function]]
+at = 0x15024210
+name = "SMem_Commit"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (edi heap, eax need): more committed by its step, the reserved at most."
+
+[[function]]
+at = 0x15024260
+name = "SMem_Release"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax block, ecx heap, ebx p): filled with 0xdd (flag 8), SMem's bytes less its size, counted, freed."
+
+[[function]]
+at = 0x150242C0
+name = "SMem_Split"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (ecx block, edi total*, ebx heap; pad*): the rest to the top when last, a free block when 0x10 or more, else padding."
+
+[[function]]
+at = 0x15025120
+name = "SMem_Coalesce"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax heap): the free lists made again, free blocks joined to the free one before them (to 0xffff)."
+
+[[function]]
+at = 0x15025320
+name = "SMem_ReleaseEmptied"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (): each marked list's emptied heaps of the game's keys released."
+
+[[function]]
+at = 0x150253B0
+name = "SMem_GrowInPlace"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax heap; block, old, new): within its size, or the free blocks after it or the top taken, the rest cut off, the lists rebuilt."
+
+[[function]]
+at = 0x15025530
+name = "SMem_Shrink"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax heap; block, old, new): cut to its new size."
+
+[[function]]
+at = 0x15025A00
+name = "SMem_Carve"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax heap; size, flags): the best fit from its list or the next nonempty one, else from the top (a heap twice the size made past its reserve); big ones' bytes VirtualAlloc'd."
+
+[[function]]
+at = 0x15025CC0
+name = "SMem_BlockAlloc"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax heap, ebx held*; flags, size): SMem_Carve or the end; zeroed (flag 8) or 0xee; counted."
+
+[[function]]
+at = 0x15025E00
+name = "SMem_ReallocIn"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (eax size; held*, heap, p, block, flags): in place (shrunk, grown) or a new block, the bytes copied, the old let go; grown: zeroed or 0xee."
+
+[[function]]
+at = 0x1502F010
+name = "SMem_CountAlloc"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (): [0x150576f8] += 1."
+
+[[function]]
+at = 0x1502F020
+name = "SMem_CountFree"
+source = "ours"
+about = "Read for wc3-run's SMem (game/smem.rs). (): [0x150576f4] += 1."

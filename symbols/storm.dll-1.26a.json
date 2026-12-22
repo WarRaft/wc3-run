@@ -2659,9 +2659,72 @@
       "imported": true
     },
     {
+      "at": "0x15023D20",
+      "name": "SMem_Key",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (esi file, edi line): SStrHash(file, 1, line) (no file: the line), high bit off, 0 made 1; the last one cached.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15023DD0",
       "name": "SMem_NextHeap",
       "about": "(ebx held*; prev): from list prev&0xff on, each under its lock, the first heap in use whose id isn't prev met after one with prev; found: its list's lock held (*held the list), else -1.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15023E60",
+      "name": "SMem_Report",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (esi code; file, line): Storm's error set, shown when SMem's errors are.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15023EB0",
+      "name": "SMem_HeapCreate",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax name; line, key, list, step, commit, reserve): the heap reserved and committed (either failing: the end), its record, put before the first heap with its key, else first.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15024040",
+      "name": "SMem_Sizes",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (ecx size, edx big*, esi mark*; total*, pad*): big (flag 4 or past 0xfe7b), a mark after it (flag 1, not big), the block's size (8-aligned) and padding.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150240B0",
+      "name": "SMem_SetPage",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (): the page's size from GetSystemInfo, up to a power of two.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150240E0",
+      "name": "SMem_FreeBlock",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (edi block, esi heap): a big one's bytes released; to the top when last, else first in its list; the heap emptied: all free, marked for release.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15024210",
+      "name": "SMem_Commit",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (edi heap, eax need): more committed by its step, the reserved at most.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15024260",
+      "name": "SMem_Release",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax block, ecx heap, ebx p): filled with 0xdd (flag 8), SMem's bytes less its size, counted, freed.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150242C0",
+      "name": "SMem_Split",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (ecx block, edi total*, ebx heap; pad*): the rest to the top when last, a free block when 0x10 or more, else padding.",
       "status": "known",
       "source": "ours"
     },
@@ -2691,8 +2754,8 @@
     {
       "at": "0x15024880",
       "name": "SMemFree",
-      "about": "Its string SMemFree().",
-      "status": "known",
+      "about": "(p, file, line, flags): the block checked ('mo' before it, not free, its mark after), let go under its heap's list's lock; 1. Replaced in wc3-run (game/smem.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 403,
       "imported": true
@@ -2758,6 +2821,34 @@
       "imported": true
     },
     {
+      "at": "0x15025120",
+      "name": "SMem_Coalesce",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax heap): the free lists made again, free blocks joined to the free one before them (to 0xffff).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15025320",
+      "name": "SMem_ReleaseEmptied",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (): each marked list's emptied heaps of the game's keys released.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x150253B0",
+      "name": "SMem_GrowInPlace",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax heap; block, old, new): within its size, or the free blocks after it or the top taken, the rest cut off, the lists rebuilt.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15025530",
+      "name": "SMem_Shrink",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax heap; block, old, new): cut to its new size.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15025680",
       "name": "SMemDumpState",
       "status": "known",
@@ -2772,10 +2863,31 @@
       "ordinal": 487
     },
     {
+      "at": "0x15025A00",
+      "name": "SMem_Carve",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax heap; size, flags): the best fit from its list or the next nonempty one, else from the top (a heap twice the size made past its reserve); big ones' bytes VirtualAlloc'd.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15025CC0",
+      "name": "SMem_BlockAlloc",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax heap, ebx held*; flags, size): SMem_Carve or the end; zeroed (flag 8) or 0xee; counted.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15025E00",
+      "name": "SMem_ReallocIn",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (eax size; held*, heap, p, block, flags): in place (shrunk, grown) or a new block, the bytes copied, the old let go; grown: zeroed or 0xee.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15025F30",
       "name": "SMemAlloc",
-      "about": "Its string SMemAlloc().",
-      "status": "known",
+      "about": "(size, file, line, flags): under its list's lock a block of the caller's heap (by SMem_Key; made when none); emptied heaps released after when the last emptied isn't this one. Replaced in wc3-run (game/smem.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 401,
       "imported": true
@@ -2797,8 +2909,8 @@
     {
       "at": "0x15026230",
       "name": "SMemReAlloc",
-      "about": "Its string SMemReAlloc().",
-      "status": "known",
+      "about": "(p, size, file, line, flags): none or a bad block: SMemAlloc; else in place (shrunk or grown over free blocks and the top) or moved (flag 0x10: none). Replaced in wc3-run (game/smem.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 405,
       "imported": true
@@ -3215,6 +3327,20 @@
       "status": "known",
       "source": "lists",
       "ordinal": 101
+    },
+    {
+      "at": "0x1502F010",
+      "name": "SMem_CountAlloc",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (): [0x150576f8] += 1.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1502F020",
+      "name": "SMem_CountFree",
+      "about": "Read for wc3-run's SMem (game/smem.rs). (): [0x150576f4] += 1.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1502F030",
