@@ -714,8 +714,9 @@
     {
       "at": "0x1500A200",
       "name": "SCmdRegisterArgument",
+      "about": "(flags, id, name, ..., variable): 8 words, stdcall; a node of 0x40 bytes (SMemAlloc) at the end of one of the two lists (flags & 0x3000000: 0 the second), the name (under 16 characters) copied in; 0x1000000 sets the flag at 0x1504bb00.",
       "status": "known",
-      "source": "devilution",
+      "source": "checked",
       "ordinal": 477
     },
     {
@@ -752,8 +753,9 @@
     {
       "at": "0x1500AAD0",
       "name": "SCmdRegisterArgList",
-      "status": "known",
-      "source": "devilution",
+      "about": "(list, count): each entry of 16 bytes (flags, id, name, the variable) given to SCmdRegisterArgument(flags, id, name, 0, 0, 1, -1, variable), the first failing ends it with 0; all 1; no list, error 0x57 and 0. Replaced in wc3-run (game/scmd.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 476,
       "imported": true
     },
@@ -769,15 +771,17 @@
     {
       "at": "0x1500AC10",
       "name": "SCmdProcess",
+      "about": "(line, skip the first word, a, b): 4 words, stdcall; the line's words matched to the registered arguments; b: an unknown one shown (error 0x8510006d); no line, error 0x57 and 0.",
       "status": "known",
-      "source": "devilution",
+      "source": "checked",
       "ordinal": 475
     },
     {
       "at": "0x1500AD30",
       "name": "SCmdProcessCommandLine",
-      "status": "known",
-      "source": "devilution",
+      "about": "(a, b): SCmdProcess(GetCommandLineA(), 1, a, b), the program's name skipped. Replaced in wc3-run (game/scmd.rs).",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 479,
       "imported": true
     },
@@ -3725,8 +3729,8 @@
     {
       "at": "0x15034240",
       "name": "SStrToUnsigned",
-      "about": "A string read as an unsigned int.",
-      "status": "known",
+      "about": "A string read as an unsigned int: the digits, wrapping at 32 bits, no sign; none 0; a null pointer error 0x57. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 576,
       "imported": true

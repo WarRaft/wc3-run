@@ -1776,20 +1776,23 @@ about = "(id, buffer, size): the first registered argument with this id (two lis
 at = 0x1500AC10
 ordinal = 475
 name = "SCmdProcess"
-source = "devilution"
+source = "checked"
+about = "(line, skip the first word, a, b): 4 words, stdcall; the line's words matched to the registered arguments; b: an unknown one shown (error 0x8510006d); no line, error 0x57 and 0."
 
 [[function]]
 at = 0x1500AAD0
 ordinal = 476
 name = "SCmdRegisterArgList"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(list, count): each entry of 16 bytes (flags, id, name, the variable) given to SCmdRegisterArgument(flags, id, name, 0, 0, 1, -1, variable), the first failing ends it with 0; all 1; no list, error 0x57 and 0. Replaced in wc3-run (game/scmd.rs)."
 
 [[function]]
 at = 0x1500A200
 ordinal = 477
 name = "SCmdRegisterArgument"
-source = "devilution"
+source = "checked"
+about = "(flags, id, name, ..., variable): 8 words, stdcall; a node of 0x40 bytes (SMemAlloc) at the end of one of the two lists (flags & 0x3000000: 0 the second), the name (under 16 characters) copied in; 0x1000000 sets the flag at 0x1504bb00."
 
 [[function]]
 at = 0x1500A8A0
@@ -1801,8 +1804,9 @@ source = "devilution"
 at = 0x1500AD30
 ordinal = 479
 name = "SCmdProcessCommandLine"
-source = "devilution"
+source = "checked"
 imported = true
+about = "(a, b): SCmdProcess(GetCommandLineA(), 1, a, b), the program's name skipped. Replaced in wc3-run (game/scmd.rs)."
 
 [[function]]
 at = 0x1500AA30
@@ -2390,7 +2394,7 @@ ordinal = 576
 name = "SStrToUnsigned"
 source = "checked"
 imported = true
-about = "A string read as an unsigned int."
+about = "A string read as an unsigned int: the digits, wrapping at 32 bits, no sign; none 0; a null pointer error 0x57. Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x15035460

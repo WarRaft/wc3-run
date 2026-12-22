@@ -1,6 +1,6 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
-//! SStrToInt #575, SStrToInt64 #577, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
+//! SStrToInt #575, SStrToUnsigned #576, SStrToInt64 #577, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
 //! SStrChrR #570/#572, SStrLower #579, SStrHash64 #580)
 //! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
@@ -153,6 +153,52 @@ fn parse_int(s: &[u8]) -> u32 {
         i += 1;
     }
     if neg { v.wrapping_neg() } else { v }
+}
+
+/// `SStrToUnsigned(s)` (#576): the digits (wrapping at 32 bits), no
+/// sign; 0 when none.
+fn parse_unsigned(s: &[u8]) -> u32 {
+    let mut v = 0u32;
+    for &c in s.iter().take_while(|&&c| digit(c) < 10) {
+        v = v.wrapping_mul(10).wrapping_add(digit(c));
+    }
+    v
+}
+
+fn to_unsigned(c: &mut Call) -> u64 {
+    let s = c.arg(0);
+    if s == 0 {
+        return original(c, TO_UNSIGNED.name, &[s]);
+    }
+    parse_unsigned(&bytes(s)) as u64
+}
+
+/// SStrToUnsigned's: SStrToInt's 100,000 strings (signs, digits past 32
+/// bits, bytes over 0x7F, none), and Storm's own.
+fn check_to_unsigned(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let original = super::original_of(TO_UNSIGNED.name).ok_or("no original")?;
+    let mut fl = Floats(0x5EED_0576_0000_0001);
+    let mut r = Ok(0);
+    for i in 0..100_000 {
+        let mut s = number_text(&mut fl, i);
+        if i % 7 == 0 {
+            s.retain(|&c| c != b'-');
+        }
+        unsafe {
+            mem::write(page, &s);
+            mem::write(page + s.len() as u32, &[0]);
+        }
+        let theirs = cpu.call(original, &[page]);
+        let ours = parse_unsigned(&s);
+        if theirs != ours {
+            r = Err(format!("SStrToUnsigned({:?}): Storm's {theirs}, ours {ours}", String::from_utf8_lossy(&s)));
+            break;
+        }
+        r = Ok(i + 1);
+    }
+    mem::unmap(page);
+    r
 }
 
 fn to_int(c: &mut Call) -> u64 {
@@ -1419,6 +1465,7 @@ fn check_vprintf(cpu: &mut dyn Cpu) -> Result<usize, String> {
 
 pub const VPRINTF: Replacement = Replacement { eax: false, name: "SStrVPrintf", at: 0x1503_4190, starts: &[0x8B, 0x4C, 0x24, 0x0C, 0x57, 0x8B, 0x7C, 0x24, 0x08], pop: 0, handler: vprintf, check: Some(check_vprintf) };
 pub const PRINTF: Replacement = Replacement { eax: false, name: "SStrPrintf", at: 0x1503_4150, starts: &[0x8B, 0x4C, 0x24, 0x0C, 0x57, 0x8B, 0x7C, 0x24, 0x08], pop: 0, handler: printf, check: Some(check) };
+pub const TO_UNSIGNED: Replacement = Replacement { eax: false, name: "SStrToUnsigned", at: 0x1503_4240, starts: &[0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2, 0x75, 0x0C], pop: 4, handler: to_unsigned, check: Some(check_to_unsigned) };
 pub const TO_INT: Replacement = Replacement { eax: false, name: "SStrToInt", at: 0x1503_41D0, starts: &[0x8B, 0x54, 0x24, 0x04, 0x85, 0xD2], pop: 4, handler: to_int, check: Some(check_to_int) };
 pub const TO_FLOAT: Replacement = Replacement { eax: false, name: "SStrToFloat", at: 0x1503_5220, starts: &[0x83, 0xEC, 0x08, 0x56, 0x8B, 0x74, 0x24, 0x10], pop: 4, handler: to_float, check: Some(check_to_float) };
 pub const PACK: Replacement = Replacement { eax: false, name: "SStrPack", at: 0x1503_3F20, starts: &[0x8B, 0x44, 0x24, 0x04, 0x8B, 0x54, 0x24, 0x08], pop: 12, handler: pack, check: Some(check_pack) };

@@ -42355,7 +42355,7 @@
 6f4c1680	828	open	-	-	0	14	9	0	9	4	0	FileCache.cpp		FUN_6f4c1680	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetModuleFileNameA					
 6f4c19c0	7	runtime-tree	0	0	2	0	1	0	0	0	0		replaced	Call_Chain				push ecx;call #;ret	self 1021845,family 33907	
 6f4c19d0	22	runtime-tree	0	0	3	0	1	0	1	0	0		replaced	Call_Chain					self 1021845,family 33907	
-6f4c19f0	22	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	SCmdRegisterArgList,SCmdProcessCommandLine				self 1021845,family 33907	
+6f4c19f0	22	runtime-tree	0	0	1	0	2	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f4c1a10	49	pure-leaf	0	0	9	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f4c1a50	1	pure-leaf	0	0	84	0	0	0	0	0	0		replaced	Tiny_Nothing				ret	self 485,family 485,shadow	
 6f4c1a60	76	runtime-tree	0	0	1150	0	1	0	0	0	0	CDataAllocator.cpp	replaced	Call_Chain					self 1021845,family 33907	
@@ -42422,7 +42422,7 @@
 6f4c34f0	27	open	-	-	8	1	0	0	1	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1021845,family 33907	
 6f4c3510	17	runtime-tree	0	0	1	0	1	0	0	0	0	Prop.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4c3530	20	runtime-tree	0	0	1	0	1	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
-6f4c3550	6	leaf	0	0	0	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
+6f4c3550	6	leaf	0	0	1	0	0	0	1	0	0		replaced	Tiny_Const				mov eax,#;ret	self 5674,family 5674,shadow	
 6f4c3560	50	open	-	-	2	0	1	0	1	1	0			FUN_6f4c3560	MSVCR80!_vsnprintf					
 6f4c3660	25	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f4c3680	14	pure-leaf	0	0	6	0	0	0	0	0	0		replaced	Call_Chain				mov eax,[ecx+#];test eax,eax;jle short #;mov eax,[eax+#];ret;xor eax,eax;ret	self 1021845,family 33907	
@@ -43203,10 +43203,10 @@
 6f4ddee0	36	runtime-tree	1	15	1	1	2	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4ddf10	55	pure-leaf	0	0	2	0	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4ddf50	53	pure-tree	1	55	2	1	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
-6f4ddf90	17	runtime-tree	5	360	0	1	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
-6f4ddfb0	97	tree	2	70	2	1	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
-6f4de020	141	open	-	-	1	2	0	0	0	0	0	~Texture.cpp	replaced	Blp_Levels	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
-6f4de0b0	227	open	-	-	1	5	0	0	2	1	0	~Texture.cpp	replaced	Call_Chain	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
+6f4ddf90	17	runtime-tree	5	360	1	1	0	0	0	0	0	~Texture.cpp	replaced	Mips_Blank					self 1021845,family 33907	
+6f4ddfb0	97	tree	2	70	2	1	0	0	0	0	0	~Texture.cpp	replaced	Blp_FitDevice					self 1021845,family 33907	
+6f4de020	141	open	-	-	2	2	0	0	0	0	0	~Texture.cpp	replaced	Blp_Levels	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
+6f4de0b0	227	open	-	-	2	5	0	0	2	1	0	~Texture.cpp	replaced	Call_Chain	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
 6f4de1a0	1	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	Tiny_Nothing				ret	self 485,family 485,shadow	
 6f4de1b0	23	runtime-tree	0	0	7	0	1	0	0	0	0	Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4de1e0	4	pure-leaf	0	0	18	0	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain			REGISTER	mov eax,[ecx+#];ret	self 1021845,family 33907	
@@ -43215,7 +43215,7 @@
 6f4de230	150	pure-tree	1	449	1	1	0	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4de2d0	130	runtime-tree	3	153	2	3	1	0	0	0	0	Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4de360	120	runtime-tree	4	283	0	3	1	0	0	0	0	~Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
-6f4de3e0	23	runtime-tree	0	0	0	0	1	0	0	0	0	Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
+6f4de3e0	23	runtime-tree	0	0	1	0	1	0	0	0	0	Texture.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f4de4f0	43	open	-	-	1	0	0	2	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f4de520	7	open	-	-	2	0	0	1	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect			mov eax,[ecx];mov edx,[eax+#];jmp edx	self 1021845,family 33907	
 6f4de8c0	53	pure-leaf	0	0	1	0	0	0	0	0	0	~Texture.cpp	replaced	Pow2Capped21		6f003200x167			self 100000,family 167,shadow	
@@ -43239,8 +43239,9 @@
 6f4ded10	532	open	-	-	1	8	2	0	2	1	0	~Texture.cpp	replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f4def30	358	open	-	-	1	9	0	0	1	0	0	~Texture.cpp	replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
 6f4df0a0	204	open	-	-	1	4	0	0	2	1	0	~Texture.cpp	replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
-6f4df230	355	open	-	-	1	7	3	0	2	1	0	~Texture.cpp	replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
-6f4df470	468	open	-	-	1	9	3	0	2	1	0	~Texture.cpp	replaced	Call_Chain	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
+6f4df230	355	open	-	-	1	7	3	0	2	1	0	~Texture.cpp	replaced	Texture_LoadTga	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
+6f4df3a0	194	open	-	-	0	5	0	1	1	1	0	~Texture.cpp		BlpTexture_Level	indirect,MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree					
+6f4df470	468	open	-	-	1	9	3	0	2	1	0	~Texture.cpp	replaced	Texture_LoadBlp	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter				self 1021845,family 33907	
 6f4df670	133	open	-	-	2	3	0	1	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect,MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree				self 1021845,family 33907	
 6f4df700	43	open	-	-	3	1	0	1	0	0	0	~Texture.cpp	replaced	Call_Chain	indirect,MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree				self 1021845,family 33907	
 6f4df730	77	runtime-tree	1	21	2	1	1	0	0	0	0	~Texture.cpp	replaced	Call_Chain			EXIT		self 1021845,family 33907	
@@ -45016,7 +45017,7 @@
 6f5264a0	16	open	-	-	1	0	0	1	1	0	0		replaced	Call_Chain	indirect			mov ecx,[#];mov eax,[ecx];mov edx,[eax+#];jmp edx	self 1021845,family 33907	
 6f5264d0	20	open	-	-	1	0	0	1	1	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f5264f0	26	open	-	-	5	1	0	1	1	0	0		replaced	Call_Chain	indirect,MSVCR80!_clearfp,MSVCR80!_control87		EXIT		self 1021845,family 33907	
-6f526510	58	open	-	-	9	0	0	1	1	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
+6f526510	58	open	-	-	9	0	0	1	1	0	0		replaced	Device_NewTexture	indirect				self 1021845,family 33907	
 6f526550	28	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f526570	14	tree	2	175	1	1	0	0	1	0	0		replaced	Call_Chain		6f5260b0x5		push edx;push ecx;mov ecx,[#];call #;ret	self 1021845,family 33907	
 6f5265a0	20	open	-	-	8	0	0	1	1	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
@@ -45062,7 +45063,7 @@
 6f527050	12	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain				add dword ptr [ecx+#],#;mov dword ptr [ecx+#],#;ret	self 1021845,family 33907	
 6f527060	115	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
 6f5270e0	115	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
-6f527160	13	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #	self 59,family 59,shadow	
+6f527160	13	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Gx_SetMipLevel				mov eax,[esp+#];mov [ecx+#],eax;ret #	self 59,family 59,shadow	
 6f527170	13	pure-leaf	0	0	2	0	0	0	0	0	2		replaced	Call_Chain				fld st,dword ptr [esp+#];fstp dword ptr [ecx+#],st;ret #	self 1021845,family 33907	
 6f527180	13	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_Setter				mov eax,[esp+#];mov [ecx+#],eax;ret #	self 59,family 59,shadow	
 6f527190	60	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain					self 1021845,family 33907	
@@ -45190,7 +45191,7 @@
 6f52a9f0	351	open	-	-	0	2	3	0	1	0	35		replaced	Call_Chain	GDI32!SetDeviceGammaRamp,MSVCR80!_CIpow,MSVCR80!rand,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f52ab50	143	open	-	-	0	1	1	0	0	0	10		replaced	Call_Chain	USER32!MapWindowPoints				self 1021845,family 33907	
 6f52abe0	282	open	-	-	1	0	6	0	1	0	0		replaced	Call_Chain	KERNEL32!GetModuleHandleA,USER32!CreateWindowExA,USER32!LoadCursorA,USER32!LoadImageA,USER32!RegisterClassExA				self 1021845,family 33907	
-6f52ad00	254	open	-	-	0	4	3	1	1	2	0		replaced	Call_Chain	indirect,GDI32!GetDeviceGammaRamp,USER32!SetFocus,USER32!ShowWindow				self 1021845,family 33907	
+6f52ad00	254	open	-	-	0	4	3	1	1	2	0		replaced	GxGl_Create	indirect,GDI32!GetDeviceGammaRamp,USER32!SetFocus,USER32!ShowWindow				self 1021845,family 33907	
 6f52ae00	391	open	-	-	1	4	3	0	1	0	0		replaced	Call_Chain	USER32!EnumDisplayDevicesA,USER32!EnumDisplaySettingsA,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1021845,family 33907	
 6f52af90	7	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	Tiny_Getter				mov eax,[ecx+#];ret	self 143,family 143,shadow	
 6f52afa0	240	open	-	-	1	1	0	0	0	0	5		replaced	Call_Chain	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 1021845,family 33907	
@@ -45236,13 +45237,13 @@
 6f52d110	374	open	-	-	0	3	2	1	1	0	35		replaced	Call_Chain	indirect,MSVCR80!_CIpow,MSVCR80!rand,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
 6f52d290	26	open	-	-	3	2	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!FreeLibrary,USER32!SetWindowLongA		EXIT		self 1021845,family 33907	
 6f52d2b0	49	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetModuleHandleA,USER32!DestroyWindow,USER32!UnregisterClassA				self 1021845,family 33907	
-6f52d2f0	484	open	-	-	2	4	0	3	1	0	0		replaced	Call_Chain	indirect,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,KERNEL32!FreeLibrary				self 1021845,family 33907	
+6f52d2f0	484	open	-	-	2	4	0	3	1	0	0		replaced	GxD3d_ReadCaps	indirect,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,KERNEL32!FreeLibrary				self 1021845,family 33907	
 6f52d4e0	130	open	-	-	0	3	0	1	0	0	0		replaced	Call_Chain	indirect,KERNEL32!GetModuleHandleA,USER32!CreateWindowExA,USER32!LoadCursorA				self 1021845,family 33907	
 6f52d570	142	open	-	-	0	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!FreeLibrary,USER32!SetWindowLongA,KERNEL32!GetProcAddress				self 1021845,family 33907	
 6f52d600	85	open	-	-	0	1	0	2	0	0	0		replaced	Call_Chain	indirect	6f52d600x2			self 1021845,family 33907	
 6f52d660	36	open	-	-	0	1	0	1	0	0	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
 6f52d690	116	open	-	-	3	1	0	1	2	5	0		replaced	Call_Chain	indirect				self 1021845,family 33907	
-6f52d710	1673	open	-	-	0	1	1	10	5	1	0			FUN_6f52d710	indirect					
+6f52d710	1673	open	-	-	0	1	1	10	5	1	0			GxD3d_Upload	indirect					
 6f52de70	24	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain		6f52de70x2			self 1021845,family 33907	
 6f52de90	49	pure-tree	1	24	1	1	0	0	0	0	0		replaced	Call_Chain		6f52de90x2			self 1021845,family 33907	
 6f52ded0	77	pure-leaf	0	0	3	0	0	0	0	0	15		replaced	Call_Chain					self 1021845,family 33907	
@@ -56012,7 +56013,7 @@
 6f6eb65a	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_585						
 6f6eb660	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_289						
 6f6eb666	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_506						
-6f6eb66c	6	open	-	-	0	0	1	0	0	0	0			Ordinal_576	SStrToUnsigned					
+6f6eb66c	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_576						
 6f6eb672	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_275						
 6f6eb678	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_281						
 6f6eb67e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_288						
@@ -56034,8 +56035,8 @@
 6f6eb6e4	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_552						
 6f6eb6ea	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_472						
 6f6eb6f0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_474						
-6f6eb6f6	6	open	-	-	0	0	1	0	0	0	0			Ordinal_479	SCmdProcessCommandLine					
-6f6eb6fc	6	open	-	-	0	0	1	0	0	0	0			Ordinal_476	SCmdRegisterArgList					
+6f6eb6f6	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_479						
+6f6eb6fc	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_476						
 6f6eb702	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_569						
 6f6eb708	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_577			READ			
 6f6eb70e	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_462						
@@ -59331,13 +59332,13 @@
 6f78a4c0	155	open	-	-	1	2	0	1	0	0	0		replaced	TSHashTable_Insert	indirect	6f005500x139			self 100000,family 139	
 6f78a5f0	328	open	-	-	3	11	3	0	3	1	0		replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f78a740	90	runtime-tree	1	48	5	1	1	0	0	0	0	blp.cpp	replaced	Call_Chain					self 1021845,family 33907	
-6f78a800	158	open	-	-	3	3	1	0	0	0	0	~blp.cpp	replaced	Call_Chain	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
+6f78a800	158	open	-	-	3	3	1	0	0	0	0	~blp.cpp	replaced	Blp_Open	indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1021845,family 33907	
 6f78a980	32	pure-leaf	0	0	1	0	0	0	0	0	0	~blp.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f78aa10	142	runtime-tree	0	0	1	0	1	0	0	0	0	blp.cpp	replaced	Blp_PaletteMipAlpha8					self 1021845,family 33907	
 6f78aaa0	2046	open	-	-	1	2	1	0	4	0	0	blp.cpp		Blp_PaletteMip	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess					
 6f78b2c0	559	open	-	-	1	2	6	0	1	0	0	blp.cpp	replaced	Blp_JpegMip	IJL15!ijlFree,IJL15!ijlInit,IJL15!ijlRead,KERNEL32!GetCurrentProcess				self 1021845,family 33907	
-6f78b4f0	109	open	-	-	2	3	0	0	0	0	0	~blp.cpp	replaced	Call_Chain	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
-6f78b560	200	open	-	-	1	2	1	0	0	0	0	blp.cpp	replaced	Call_Chain	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
+6f78b4f0	109	open	-	-	2	3	0	0	0	0	0	~blp.cpp	replaced	Blp_Level	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
+6f78b560	200	open	-	-	1	2	1	0	0	0	0	blp.cpp	replaced	Blp_ReadLevels	MSVCR80!_clearfp,MSVCR80!_control87,IJL15!ijlFree,IJL15!ijlInit				self 1021845,family 33907	
 6f78b628	6	open	-	-	0	0	1	0	0	0	0			ijlFree	IJL15!ijlFree					
 6f78b62e	6	open	-	-	0	0	1	0	0	0	0			ijlRead	IJL15!ijlRead					
 6f78b634	6	open	-	-	0	0	1	0	0	0	0			ijlInit	IJL15!ijlInit					
@@ -60180,7 +60181,7 @@
 6f7b3fc0	39	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain			REGISTER		self 1021845,family 33907	
 6f7b4010	86	pure-tree	1	39	2	1	0	0	0	0	0			FUN_6f7b4010			ENTRY			
 6f7b4070	53	pure-tree	2	125	1	1	0	0	0	0	0			FUN_6f7b4070			ENTRY			
-6f7b40b0	45	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Call_Chain		6f4de200x2			self 1021845,family 33907	
+6f7b40b0	45	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Mips_Count		6f4de200x2			self 1021845,family 33907	
 6f7b40e0	137	runtime-tree	4	223	2	3	1	0	0	0	0	funcs.cpp	replaced	Call_Chain					self 1021845,family 33907	
 6f7b41b0	449	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f7b41b0						
 6f7b4380	28	tree	1	80	0	1	0	0	1	0	2		replaced	Call_Chain					self 1021845,family 33907	

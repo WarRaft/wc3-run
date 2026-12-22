@@ -3,11 +3,11 @@ pure-leaf       9502     259611  9400
 leaf            1435      23940  1417
 pure-tree       5121     189342  4978
 tree            1591     145477  1537
-runtime-tree     10178     824643  9901
-open           44420    5122785  43257
-open, blocked by (among their first four): indirect 41606; KERNEL32!GetLastError 6689; KERNEL32!TlsGetValue 6142; KERNEL32!GetCurrentProcess 4005; KERNEL32!IsDebuggerPresent 3263; MSVCR80!atol 2779; MSVCR80!_vsnprintf 1842; KERNEL32!SetUnhandledExceptionFilter 1726; MSVCR80!strtol 1608; MSVCR80!isdigit 1574; KERNEL32!EnterCriticalSection 1444; KERNEL32!ResetEvent 1267; KERNEL32!WaitForSingleObject 1135; KERNEL32!LeaveCriticalSection 1065; KERNEL32!GetTickCount 1033; MSVCR80!_CIsqrt 1013;
+runtime-tree     10182     824683  9902
+open           44417    5122939  43256
+open, blocked by (among their first four): indirect 41607; KERNEL32!GetLastError 6689; KERNEL32!TlsGetValue 6142; KERNEL32!GetCurrentProcess 4005; KERNEL32!IsDebuggerPresent 3263; MSVCR80!atol 2779; MSVCR80!_vsnprintf 1842; KERNEL32!SetUnhandledExceptionFilter 1726; MSVCR80!strtol 1608; MSVCR80!isdigit 1574; KERNEL32!EnterCriticalSection 1444; KERNEL32!ResetEvent 1267; KERNEL32!WaitForSingleObject 1135; KERNEL32!LeaveCriticalSection 1065; KERNEL32!GetTickCount 1033; MSVCR80!_CIsqrt 1013;
 twins: 2799 groups of 37465 functions; closed: 1028 groups of 19509
 checked (70490 replaced or matched): contract 29; family 70317; loading 16; matched 13; self 70486; shadow 9889;
 byte-matched: 13 of 17; SoftFloat_Add 96.2%; SoftFloat_Sub 94.3%; SoftFloat_Ceil 74.3%; SoftFloat_Floor 54.2%;
 self-tests: 270 (a family's once), 31795708 inputs, 0 differ
-x87 (hardware floats) in 4259 functions; 261 source files name 7595 functions
+x87 (hardware floats) in 4259 functions; 261 source files name 7596 functions

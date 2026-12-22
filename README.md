@@ -1421,9 +1421,9 @@ counts a function whatever family took it):
 | `leaf` | 1435 | 1417 | 18 |
 | `pure-tree` | 5121 | 4978 | 143 |
 | `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10178 | 9901 | 277 |
-| `open` | 44420 | 43257 | 1163 |
-| all | 72247 | 70490 | 1757 |
+| `runtime-tree` | 10182 | 9902 | 280 |
+| `open` | 44417 | 43256 | 1161 |
+| all | 72248 | 70490 | 1758 |
 | JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1811,22 +1811,23 @@ more; `SFileSetLocale` and `SFileSetBasePath` (2 each), 2 more;
 `SFileGetLocale` and `SErrSetLogTitleString` (2 each), 4 more (the
 rest wait on `SFileOpenArchive` too); `SErrCatchUnhandledExceptions` and
 `SCompDecompress` (2 each), none more yet (theirs wait on
-`SFileOpenArchive` too). Storm's that block most now:
+`SFileOpenArchive` too); `SStrToUnsigned` (1), `SCmdRegisterArgList`
+and `SCmdProcessCommandLine` (2 each), 4 more. Storm's that block most now:
 `SFileOpenArchive` (261, around the original), `SErrDisplayError` (6,
-its dumps), `SCompCompress` (2), `SCmdRegisterArgList` (2),
-`SCmdProcessCommandLine` (2), `SStrToUnsigned` (1), and Shell32's
-folder dialog and ShellExecuteA (1 each).
+its dumps), `SCompCompress` (2), and Shell32's folder dialog and
+ShellExecuteA (1 each).
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 91 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 94 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
 `SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`, `SErrUnregisterHandler`, `SCmdGetString`, `SBigMod`, `SRgnCreateRegion`, `SRegLoadData`, `SRegDeleteKey`, `SMemFindNextHeap`, `SMem496`, `SErrRegisterHandler`, `SCrc32`, `SCmdGetBool`, `SStrStrI`, `SRgn537f`, `SRgn534`, `SRegDeleteValue`, `SLogSetDirectory`, `SFileSetLocale`,
 `SFileSetBasePath`, `SFileGetLocale`, `SErrSetLogTitleString`,
-`SErrCatchUnhandledExceptions`, `SCompDecompress`,
+`SErrCatchUnhandledExceptions`, `SCompDecompress`, `SStrToUnsigned`,
+`SCmdRegisterArgList`, `SCmdProcessCommandLine`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1834,7 +1835,7 @@ twins' groups of 124 functions. Replaced: 91 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 90 self-tests, 2,536,040 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 93 self-tests, 2,639,044 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2330,6 +2331,21 @@ bad input, whose output then hangs on memory) (the order turned,
 the turns flipped (a crash), the overlap's choice, no last copy, no
 size, the work buffer kept in use, 0x34 taken, the room per step:
 caught); none in the replay (our MPQ reading decompresses in Rust).
+`SStrToUnsigned` (#576, `game/storm.rs`): SStrToInt's without the sign
+(the digits, wrapping at 32 bits; none 0; a null pointer the
+original's): SStrToInt's 100,000 strings, a seventh of them with their
+`-` taken out: 100,000 cases (a `-` skipped: caught). `SCmdRegisterArgList`
+(#476, `game/scmd.rs`): each 16-byte entry (flags, id, name, the
+variable) given to Storm's SCmdRegisterArgument (#477, named: 8 words,
+a node in one of the two lists by flags & 0x3000000), the first failing
+ending it with 0; no list, error 0x57. The lists put back before each run
+(their 12 bytes, the last link's 8, the flag at 0x1504bb00) and compared
+node by node after: entries of the flags SCmdRegisterArgument tells
+apart, names of 0 to 20 characters (16 and more refused), counts 0 to
+all: 3000 cases (going on past a failure: caught).
+`SCmdProcessCommandLine` (#479): `SCmdProcess(GetCommandLineA(), 1, a,
+b)` (SCmdProcess #475 named: 4 words); on the lists made empty, nothing
+shown (`b` 0; an argument's callback isn't run twice): 4 cases.
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's

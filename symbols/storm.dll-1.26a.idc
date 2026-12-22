@@ -196,7 +196,7 @@ static main() {
   set_name(0x15009dc0, "SBmpSaveImage", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15009dc0, "#324 (lists)", 1);
   set_name(0x1500a200, "SCmdRegisterArgument", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500a200, "#477 (devilution)", 1);
+  set_func_cmt(0x1500a200, "(flags, id, name, ..., variable): 8 words, stdcall; a node of 0x40 bytes (SMemAlloc) at the end of one of the two lists (flags & 0x3000000: 0 the second), the name (under 16 characters) copied in; 0x1000000 sets the flag at 0x1504bb00. #477 (checked)", 1);
   set_name(0x1500a8a0, "SCmdStringExists", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500a8a0, "#478 (devilution)", 1);
   set_name(0x1500a960, "SCmdGetNum", SN_NOWARN | SN_FORCE);
@@ -206,13 +206,13 @@ static main() {
   set_name(0x1500aa30, "Ordinal480", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500aa30, "#480 (devilution)", 1);
   set_name(0x1500aad0, "SCmdRegisterArgList", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500aad0, "#476 (devilution)", 1);
+  set_func_cmt(0x1500aad0, "(list, count): each entry of 16 bytes (flags, id, name, the variable) given to SCmdRegisterArgument(flags, id, name, 0, 0, 1, -1, variable), the first failing ends it with 0; all 1; no list, error 0x57 and 0. Replaced in wc3-run (game/scmd.rs). #476 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500abf0, "SCmdGetBool", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500abf0, "(id): SCmdGetNum's not 0. Replaced in wc3-run (game/scmd.rs). #472 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500ac10, "SCmdProcess", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500ac10, "#475 (devilution)", 1);
+  set_func_cmt(0x1500ac10, "(line, skip the first word, a, b): 4 words, stdcall; the line's words matched to the registered arguments; b: an unknown one shown (error 0x8510006d); no line, error 0x57 and 0. #475 (checked)", 1);
   set_name(0x1500ad30, "SCmdProcessCommandLine", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500ad30, "#479 (devilution)", 1);
+  set_func_cmt(0x1500ad30, "(a, b): SCmdProcess(GetCommandLineA(), 1, a, b), the program's name skipped. Replaced in wc3-run (game/scmd.rs). #479 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500b1a0, "SCodeExecute", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500b1a0, "#334 (lists)", 1);
   set_name(0x1500b7b0, "SCodeDelete", SN_NOWARN | SN_FORCE);
@@ -990,7 +990,7 @@ static main() {
   set_name(0x150341d0, "SStrToInt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150341d0, "A string read as an int. #575 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034240, "SStrToUnsigned", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15034240, "A string read as an unsigned int. #576 (checked)", 1);
+  set_func_cmt(0x15034240, "A string read as an unsigned int: the digits, wrapping at 32 bits, no sign; none 0; a null pointer error 0x57. Replaced in wc3-run (game/storm.rs). #576 (checked) [replaced in wc3-run]", 1);
   set_name(0x15034290, "SStrTokenize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034290, "#504 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15034440, "SStrHash", SN_NOWARN | SN_FORCE);

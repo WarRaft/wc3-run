@@ -535,7 +535,7 @@
 6f820d92	4	23	pure-tree	0	Unwind_Funclet
 6f407280	2	45	runtime-tree	0	Call_Chain
 6f474890	2	45	tree	6	Call_Chain
-6f4de200	2	45	pure-leaf	6	Call_Chain
+6f4de200	2	45	pure-leaf	6	Call_Chain,Mips_Count
 6f519830	2	45	runtime-tree	6	Call_Chain
 6f519870	2	45	runtime-tree	3	Call_Chain
 6f51b1b0	2	45	pure-tree	3	Call_Chain
