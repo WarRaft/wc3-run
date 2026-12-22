@@ -2768,11 +2768,15 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    the string functions' null pointers left to the originals (SStrCmp,
    SStrCmpI: error 0x57 and the pointers' difference; SStrCopy, SStrLen,
    SStrPack, SStrToInt, SStrToUnsigned: error 0x57 and 0; SStrToFloat:
-   0.0 loaded; SStrLower/SStrUpper: the C library's given the null) —
-   ours since. Left to the originals still (not met fenced so far):
-   SStrPrintf/SStrVPrintf with Storm's own formatter on or a null,
-   SStrTokenize's nulls, and the `expect("the original's way")` paths
-   of `sfile`, `slog`, `fields`, `jpeg`.
+   0.0 loaded; SStrLower/SStrUpper: the C library's given the null;
+   SStrPrintf/SStrVPrintf: error 0x57 and 0; SStrTokenize's null `*s`,
+   whitespace or buffer with a size: error 0x57) — ours since, 22 null
+   cases in SStrCmp's self-test (Storm's error and result; the
+   tokenizer's error dropped: caught). Left to the originals still (not
+   met fenced so far): SStrPrintf/SStrVPrintf with Storm's own formatter
+   on (0x15057718), SStrTokenize's null `s` (both read through it), and
+   the `expect("the original's way")` paths of `sfile`, `slog`,
+   `fields`, `jpeg`.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

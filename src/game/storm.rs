@@ -79,7 +79,12 @@ const OWN_PRINTF: u32 = 0x1505_7718;
 /// NUL (all of them for 0x7fffffff); the characters written.
 fn printf(c: &mut Call) -> u64 {
     let (dst, max, fmt) = (c.arg(0), c.arg(1), c.arg(2));
-    if dst == 0 || fmt == 0 || unsafe { mem::read_u32(OWN_PRINTF) } != 0 {
+    if dst == 0 || fmt == 0 {
+        // Storm's: error 0x57, 0.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
+    }
+    if unsafe { mem::read_u32(OWN_PRINTF) } != 0 {
         // The original, its variable arguments passed on (16 words: more
         // than the game's formats take).
         let mut args = vec![dst, max, fmt];
@@ -139,8 +144,53 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
             }
         }
     }
+    let r = nulls(cpu, page);
     mem::unmap(page);
-    Ok(n)
+    Ok(n + r?)
+}
+
+/// The string functions given null pointers (each that can be, alone and
+/// together; SStrTokenize's null `*s`, whitespace, buffer with a size),
+/// Storm's and ours: what's returned and Storm's error the same. Not
+/// SStrLower/SStrUpper's (both give it to the C library's) nor a null `s`
+/// of SStrTokenize's (both read through it).
+fn nulls(cpu: &mut dyn Cpu, page: u32) -> Result<usize, String> {
+    let (a, d, fmt, white, sp, spz) = (page + 0x1000, page + 0x1100, page + 0x1200, page + 0x1300, page + 0x1400, page + 0x1404);
+    unsafe {
+        mem::write(a, b"word\0");
+        mem::write(fmt, b"%d\0");
+        mem::write(white, b" \0");
+        mem::write_u32(sp, a);
+        mem::write_u32(spz, 0);
+    }
+    let cases: &[(&str, &[u32])] = &[
+        ("SStrCmp", &[0, a, 5]), ("SStrCmp", &[a, 0, 5]), ("SStrCmp", &[0, 0, 5]),
+        ("SStrCmpI", &[0, a, 5]), ("SStrCmpI", &[a, 0, 5]), ("SStrCmpI", &[0, 0, 5]),
+        ("SStrCopy", &[0, a, 5]), ("SStrCopy", &[d, 0, 5]), ("SStrCopy", &[0, 0, 0]),
+        ("SStrLen", &[0]),
+        ("SStrPack", &[0, a, 5]), ("SStrPack", &[d, 0, 5]),
+        ("SStrToInt", &[0]), ("SStrToUnsigned", &[0]), ("SStrToFloat", &[0]),
+        ("SStrPrintf", &[0, 5, fmt, 7]), ("SStrPrintf", &[d, 5, 0, 7]),
+        ("SStrVPrintf", &[0, 5, fmt, 0]), ("SStrVPrintf", &[d, 5, 0, 0]),
+        ("SStrTokenize", &[spz, d, 5, white, 0]), ("SStrTokenize", &[sp, d, 5, 0, 0]), ("SStrTokenize", &[sp, 0, 5, white, 0]),
+    ];
+    for (name, args) in cases {
+        let original = super::original_of(name).ok_or("no original")?;
+        super::sfile_error_set(0xDEAD);
+        let theirs = (cpu.call(original, args), super::sfile_error());
+        if *name == "SStrToFloat" {
+            x87::pop();
+        }
+        super::sfile_error_set(0xDEAD);
+        let ours = (super::call_ours(cpu, name, args).ok_or("no replacement")?, super::sfile_error());
+        if *name == "SStrToFloat" {
+            x87::pop();
+        }
+        if theirs != ours {
+            return Err(format!("{name}{args:x?}: Storm's {:#x} error {:#x}, ours {:#x} error {:#x}", theirs.0, theirs.1, ours.0, ours.1));
+        }
+    }
+    Ok(cases.len())
 }
 
 /// A digit as Storm takes it: the character signed, less '0', unsigned
@@ -730,12 +780,14 @@ fn in_set(set: u32, c: u8) -> bool {
 /// over); `s` moved on. With '"' among the whitespace a quote begins and
 /// ends a token that keeps its whitespace (a quote after a token's first
 /// characters ends it, left for the next); `*quoted` (when given) whether
-/// one was. A null `*s`, `whitespace` or `buffer` (with a size) left to
-/// the original (Storm's error). EAX `quoted`, as Storm leaves it.
+/// one was. A null `*s`, `whitespace` or `buffer` (with a size): Storm's
+/// error 0x57, EAX what SErrSetLastError left (a null `s` the original's:
+/// it reads through it). EAX `quoted`, as Storm leaves it.
 fn tokenize(c: &mut Call) -> u64 {
     let a = c.args();
     match tokenize_at(a[0], a[1], a[2], a[3], a[4]) {
         Some(eax) => eax as u64,
+        None if a[0] != 0 => c.cpu.call(SET_LAST_ERROR, &[0x57]) as u64,
         None => original(c, TOKENIZE.name, &a[..5]),
     }
 }
@@ -1376,6 +1428,11 @@ fn vprintf(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
     match vprintf_at(a[0], a[1], a[2], a[3]) {
         Some(n) => n as u64,
+        // Storm's: error 0x57, 0.
+        None if a[0] == 0 || a[2] == 0 => {
+            c.cpu.call(SET_LAST_ERROR, &[0x57]);
+            0
+        }
         None => original(c, VPRINTF.name, &a),
     }
 }
