@@ -3,7 +3,10 @@
 //! Storm's: PKWARE DCL 8 (0x1500d590), zlib 2 (0x1500d8d0), Huffman 1
 //! (0x1500eb80), IMA ADPCM stereo 0x80 (0x1500d9f0) and mono 0x40
 //! (0x1500d960) (sounds: ADPCM with Huffman), in that order; 0x04, 0x10
-//! (bzip2), 0x20 not known to 1.26a's: refused.
+//! (bzip2), 0x20 not known to 1.26a's: refused. SCompCompress #551's the
+//! same way back (its methods: ADPCM mono 0x40 (0x1500d8f0), stereo 0x80
+//! (0x1500d980), Huffman 1 (0x1500eb10), zlib 2 (0x1500d790), PKWARE 8
+//! (0x1500d4c0), in that order).
 
 use crate::cpu::{Call, Cpu};
 use crate::mem;
@@ -162,6 +165,210 @@ fn decompress_r(c: &mut Call) -> u64 {
 
 /// SCompCompress(out, size*, in, in size, methods, type, level).
 const COMPRESS: u32 = 0x1500_DB10;
+
+/// The methods in the order they're done (Storm's table at 0x15042c3c):
+/// their flag, Storm's function (fastcall: ECX the output, EDX its size's
+/// place (in: room, out: made); input, its size, the type's place, the
+/// level).
+const PACKERS: [(u32, u32); 5] = [(0x40, 0x1500_D8F0), (0x80, 0x1500_D980), (1, 0x1500_EB10), (2, 0x1500_D790), (8, 0x1500_D4C0)];
+
+/// `SCompCompress(out, size*, in, in size, methods, type, level)` (#551,
+/// 0x1500db10): no output or input, or less room (`*size`) than input,
+/// error 0x57 and 0; a method not known (past 0x40, 0x80, 1, 2, 8), 0.
+/// Two methods or more, or one whose output (after the flags' byte) would
+/// overlap the input: a work buffer of the input's size. Each method
+/// asked for, in the table's order, from what the last made (the input
+/// first) into the work buffer or the output's second byte by turns (the
+/// last into the output; one that would overlap what it reads the other,
+/// or the output when the work buffer overlaps too), room one less than
+/// what it reads: kept when it made it smaller, else dropped from the
+/// flags (what it read goes on). Then the flags' byte before it (when any
+/// method's left; what's in the output's second byte already, the byte
+/// alone), else what's left copied as it is; its size in `*size`; the
+/// work buffer given back. A null size (Storm reads it): None.
+fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, mut methods: u32, kind: u32, level: u32) -> Option<u32> {
+    if size_at == 0 {
+        return None;
+    }
+    if out == 0 || input == 0 || rd(size_at) < in_size {
+        wr(ERROR, 0x57);
+        import(cpu, SET_LAST_ERROR, &[0x57]);
+        return Some(0);
+    }
+    if methods & !(0x40 | 0x80 | 1 | 2 | 8) != 0 {
+        return Some(0);
+    }
+    let mut steps = PACKERS.iter().filter(|(f, _)| methods & f != 0).count() as u32;
+    let (mut work, mut kept) = (0, false);
+    if steps >= 2 || (steps != 0 && overlap(out, input, in_size)) {
+        (work, kept) = work_buffer(cpu, in_size);
+    }
+    let (mut src, mut n) = (input, in_size);
+    // The type's place (a method may change it for those after) and the room.
+    let cells = crate::win::heap::alloc(8);
+    wr(cells, kind);
+    for &(f, method) in &PACKERS {
+        if methods & f == 0 {
+            continue;
+        }
+        steps -= 1;
+        let mut dst = if steps & 1 != 0 { work } else { out.wrapping_add(1) };
+        if overlap(dst, src, n) {
+            dst = if overlap(dst, work, n) { out.wrapping_add(1) } else { work };
+        }
+        wr(cells + 4, n.wrapping_sub(1));
+        crate::hook::call_fast(cpu, method, dst, cells + 4, &[src, n, cells, level]);
+        let made = rd(cells + 4);
+        if made.wrapping_add(1) < n {
+            src = dst;
+            n = made;
+        } else {
+            methods &= !f;
+        }
+    }
+    crate::win::heap::free(cells);
+    if src != out {
+        if src == out.wrapping_add(1) {
+            unsafe { mem::write(out, &[methods as u8]) };
+            n += 1;
+        } else if methods != 0 {
+            cpu.call(MEMCPY, &[out.wrapping_add(1), src, n]);
+            unsafe { mem::write(out, &[methods as u8]) };
+            n += 1;
+        } else {
+            cpu.call(MEMCPY, &[out, src, n]);
+        }
+    }
+    wr(size_at, n);
+    if work != 0 {
+        import(cpu, ENTER, &[WORK_LOCK]);
+        if kept {
+            wr(WORK_USER, 0);
+        } else {
+            cpu.call(FREE, &[work, FILE, 0x647, 0]);
+        }
+        import(cpu, LEAVE, &[WORK_LOCK]);
+    }
+    Some(1)
+}
+
+fn compress_r(c: &mut Call) -> u64 {
+    let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5), c.arg(6)];
+    match compress(c.cpu, a[0], a[1], a[2], a[3], a[4], a[5], a[6]) {
+        Some(r) => r as u64,
+        None => {
+            let original = super::original_of(COMPRESS_R.name).expect("the original's way");
+            c.cpu.call(original, &a) as u64
+        }
+    }
+}
+
+/// SCompCompress's: SCompDecompress's data (text, runs, noise, a 16-bit
+/// wave; up to 4 KB, sometimes 1 byte or none) with each method, pairs and
+/// runs of three to five, methods not known; room as much as the input,
+/// more, less; the output apart, the same as the input, one byte before
+/// or after it, overlapping; the work buffer free, in use, smaller (made
+/// bigger); types 0 to 2 (ADPCM's); no output, no input. What's returned,
+/// `*size`, the output's bytes, Storm's error, the work buffer's size and
+/// whether in use. Storm's must compress some.
+fn check_compress(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(COMPRESS_R.name).ok_or("no original")?;
+    let page = mem::map(0, 0x40000, false).map_err(|e| e.to_string())?;
+    let (data, size_at, area) = (page, page + 0x3FFF0, page + 0x10000);
+    let kept = [rd(WORK_USER)];
+    let mut fl = super::softfloat::Floats(0x5EED_0551_0000_0001);
+    let methods: [u32; 18] = [2, 8, 1, 0x41, 0x81, 0x40, 0x80, 0x0A, 0x03, 0x09, 0x42, 0x0B, 0x43, 0x83, 0x4B, 0xCB, 0x10, 0x24];
+    let n = 3000;
+    let mut r = Ok(n);
+    let mut smaller = 0;
+    for t in 0..n {
+        let len = match fl.bits() % 20 {
+            0 => fl.bits() % 2,
+            _ => 2 + (fl.bits() % 0x1000 & !1),
+        };
+        let kind = fl.bits() % 4;
+        let v: Vec<u8> = (0..len)
+            .map(|i| match kind {
+                0 => b"The quick brown fox jumps over the lazy dog. "[i as usize % 45],
+                1 => (i / (1 + fl.bits() % 64)) as u8,
+                2 => fl.bits() as u8,
+                _ => (((i as f32 / 9.0).sin() * 9000.0) as i16).to_le_bytes()[i as usize % 2],
+            })
+            .collect();
+        unsafe { mem::write(data, &v) };
+        let m = methods[fl.bits() as usize % methods.len()];
+        let room = match fl.bits() % 8 {
+            0 => len.saturating_sub(1),
+            1 => len,
+            _ => len + fl.bits() % 0x200,
+        };
+        // Where the input and the output are in the area.
+        let (src, dst) = match fl.bits() % 7 {
+            0 => (area, area),
+            1 => (area + 1, area),
+            2 => (area, area + 1),
+            3 => (area, area + 0x100),
+            4 => (area + 0x100, area),
+            _ => (area, area + 0x9000),
+        };
+        let (dst, src) = match fl.bits() % 40 {
+            0 => (0, src),
+            1 => (dst, 0),
+            _ => (dst, src),
+        };
+        let work_state = fl.bits() % 4;
+        let typ = fl.bits() % 3;
+        let run = |cpu: &mut dyn Cpu, ours: bool| -> Option<Vec<u32>> {
+            unsafe {
+                mem::write(area, &[0xAA; 0x12000]);
+                if src != 0 {
+                    mem::write(src, &v);
+                }
+            }
+            match work_state {
+                0 => wr(WORK_USER, 0),
+                1 => wr(WORK_USER, 0x1234),
+                _ => {}
+            }
+            if rd(WORK) != 0 {
+                unsafe { mem::write(rd(WORK), &vec![0x55; rd(WORK_SIZE) as usize]) };
+            }
+            wr(size_at, room);
+            wr(ERROR, 0xDEAD);
+            let args = [dst, size_at, src, len, m, typ, 0];
+            let ret = if ours { compress(cpu, dst, size_at, src, len, m, typ, 0)? } else { cpu.call(original, &args) };
+            let mut v = vec![ret, rd(size_at), rd(ERROR), rd(WORK_SIZE), rd(WORK_USER), (rd(WORK) != 0) as u32];
+            let bytes = unsafe { mem::slice(area, 0x12000) };
+            v.extend(bytes.chunks(4).map(|c| u32::from_le_bytes([c[0], c[1], c[2], c[3]])));
+            Some(v)
+        };
+        let theirs = run(cpu, false);
+        let ours = run(cpu, true);
+        smaller += theirs.as_ref().is_some_and(|v| v[0] == 1 && v[1] < len) as u32;
+        if theirs != ours {
+            let (a, b) = (theirs.unwrap_or_default(), ours.unwrap_or_default());
+            let at = a.iter().zip(&b).position(|(x, y)| x != y);
+            r = Err(format!("SCompCompress case {t} (methods {m:#x}, {len} bytes, room {room:#x}, in {src:#x} out {dst:#x}, work {work_state}): Storm's and ours differ at word {at:?}: Storm's {:x?}, ours {:x?}", &a[..a.len().min(6)], &b[..b.len().min(6)]));
+            break;
+        }
+    }
+    wr(WORK_USER, kept[0]);
+    mem::unmap(page);
+    if r.is_ok() && smaller == 0 {
+        return Err("SCompCompress: Storm's made nothing smaller".to_string());
+    }
+    r
+}
+
+pub const COMPRESS_R: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SCompCompress",
+    at: COMPRESS,
+    starts: &[0x8B, 0x44, 0x24, 0x08, 0x83, 0xEC, 0x08, 0x55, 0x8B, 0x6C, 0x24, 0x18],
+    pop: 28,
+    handler: compress_r,
+    check: Some(check_compress),
+};
 
 /// SCompDecompress's: data (text, runs, noise, a WAV-like 16-bit wave)
 /// compressed by Storm's SCompCompress with each method, pairs and runs

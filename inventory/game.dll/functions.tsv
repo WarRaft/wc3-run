@@ -42277,7 +42277,7 @@
 6f4bec20	52	open	-	-	4	3	0	0	2	2	0	~FileCache.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT		self 1021845,family 33907	
 6f4bec60	18	open	-	-	1	2	0	0	0	0	0	~FileCache.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GlobalMemoryStatus		EXIT		self 1021845,family 33907	
 6f4bec80	91	open	-	-	1	3	0	0	3	0	0	~FileCache.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT		self 1021845,family 33907	
-6f4bece0	857	open	-	-	0	15	7	0	9	3	0	FileCache.cpp		FUN_6f4bece0	SCompCompress,indirect,KERNEL32!CreateFileA,KERNEL32!CloseHandle					
+6f4bece0	857	open	-	-	0	15	7	0	9	3	0	FileCache.cpp		FUN_6f4bece0	indirect,KERNEL32!CreateFileA,KERNEL32!CloseHandle,KERNEL32!WriteFile					
 6f4bf040	130	runtime-tree	0	0	3	0	2	0	0	0	0	~FileCache.cpp	replaced	TSHashTable_PtrName		6f008250x52			self 100000,family 33,shadow	
 6f4bf0d0	130	runtime-tree	0	0	5	0	2	0	0	0	0	~FileCache.cpp	replaced	TSHashTable_PtrName		6f008250x52			self 100000,family 33,shadow	
 6f4bf160	130	runtime-tree	0	0	2	0	2	0	0	0	0	~FileCache.cpp	replaced	TSHashTable_PtrName		6f008250x52			self 100000,family 33,shadow	
@@ -56031,7 +56031,7 @@
 6f6eb6cc	6	open	-	-	0	0	1	0	0	0	0			Ordinal_461	SErrDisplayError					
 6f6eb6d2	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_553						
 6f6eb6d8	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_595						
-6f6eb6de	6	open	-	-	0	0	1	0	0	0	0			Ordinal_551	SCompCompress					
+6f6eb6de	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_551						
 6f6eb6e4	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_552						
 6f6eb6ea	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_472						
 6f6eb6f0	6	runtime-tree	0	0	0	0	1	0	0	0	0			Ordinal_474						

@@ -2218,7 +2218,7 @@ ordinal = 551
 name = "SCompCompress"
 source = "checked"
 imported = true
-about = "SComp.cpp."
+about = "(out, size*, in, in size, methods, type, level): the methods (ADPCM mono 0x40, stereo 0x80, Huffman 1, zlib 2, PKWARE 8, in that order) by turns through the work buffer, one that doesn't make it smaller dropped, the flags' byte first; error 0x57 on no buffer or too little room, 0 on a method not known. Replaced in wc3-run (game/scomp.rs)."
 
 [[function]]
 at = 0x1500E090

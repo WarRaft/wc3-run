@@ -232,7 +232,7 @@ static main() {
   set_name(0x1500da40, "SComp_WorkBuffer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500da40, "(eax size, ebx kept*): the kept work buffer (made bigger) when free, else a new one.", 1);
   set_name(0x1500db10, "SCompCompress", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1500db10, "SComp.cpp. #551 (checked)", 1);
+  set_func_cmt(0x1500db10, "(out, size*, in, in size, methods, type, level): the methods (ADPCM mono 0x40, stereo 0x80, Huffman 1, zlib 2, PKWARE 8, in that order) by turns through the work buffer, one that doesn't make it smaller dropped, the flags' byte first; error 0x57 on no buffer or too little room, 0 on a method not known. Replaced in wc3-run (game/scomp.rs). #551 (checked) [replaced in wc3-run]", 1);
   set_name(0x1500dd30, "SComp_Decompress", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1500dd30, "(out, size*, in, in size, last): the first byte's methods undone in turn (PKWARE 8, zlib 2, Huffman 1, ADPCM 0x80, 0x40), the work buffer and the output by turns; 0x34 refused.", 1);
   set_name(0x1500e090, "SCompDecompress", SN_NOWARN | SN_FORCE);
