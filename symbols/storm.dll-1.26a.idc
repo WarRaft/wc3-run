@@ -540,7 +540,7 @@ static main() {
   set_name(0x1501a7e0, "SFileDestroy", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501a7e0, "#262 (lists)", 1);
   set_name(0x1501aad0, "SFile_TakeRequest", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x1501aad0, "The requests thread's next queued request (queue first at [0x15049618]), read.", 1);
+  set_func_cmt(0x1501aad0, "The requests thread's next queued request (queue first at [0x1504961c]), read.", 1);
   set_name(0x1501abd0, "SFile_RequestsThread", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x1501abd0, "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then).", 1);
   set_name(0x1501b030, "SFileCancelRequest", SN_NOWARN | SN_FORCE);

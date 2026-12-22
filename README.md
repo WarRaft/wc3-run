@@ -2689,7 +2689,7 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
   21 (dumps, dbghelp, the stack, the minidump), `sfile` 14
   (`SFileOpenArchive`, TSList_NewFile, `SFileAuthenticateArchiveEx`
   ours since 2026-12-22; the rest replaced ones called by address, and
-  the requests' thread, 0x1501abd0: Storm's async reading,
+  the requests' thread, 0x1501abd0 (its idle loop ours since): Storm's async reading,
   `SFileReadFileEx2` and Dda's streams, made only for an archive read by
   requests, on a CD or opened with flags & 2), `srgn` 8 (the region table, SRgnCombineRectf's three
   steps), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
@@ -2754,7 +2754,25 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    inflate, SCrc32, the requests' thread's reading) — ours since (above);
    `SCmdRegisterArgument` and `SCmdProcess` with their helpers (once, at
    the start) — ours since; the requests' thread (0x1501abd0, waiting:
-   nothing comes to it now); `memcpy` called by its address.
+   nothing comes to it now) and `memcpy` called by its address — ours
+   since: the thread's start is ours (`requests_thread`: its event waited
+   for 250 ms a turn till the stop flag 0x1504c300, cleared then; a
+   request queued, a done one or a Dda stream there, and Storm's thread
+   goes on, written down once: none of ours queues, nothing makes a
+   stream), `mem::copy` for memcpy (MSVC's memcpy is its memmove: the
+   two may overlap).
+   Then fenced: `WC3RUN_STORM_FENCE=1` fills Storm's .text with int3 after
+   the replacements are in, their jumps alone kept, so anything still
+   reaching Storm's code stops the game at once (the emulator's int3
+   names the stack's first words: who called). First found (2026-12-22):
+   the string functions' null pointers left to the originals (SStrCmp,
+   SStrCmpI: error 0x57 and the pointers' difference; SStrCopy, SStrLen,
+   SStrPack, SStrToInt, SStrToUnsigned: error 0x57 and 0; SStrToFloat:
+   0.0 loaded; SStrLower/SStrUpper: the C library's given the null) —
+   ours since. Left to the originals still (not met fenced so far):
+   SStrPrintf/SStrVPrintf with Storm's own formatter on or a null,
+   SStrTokenize's nulls, and the `expect("the original's way")` paths
+   of `sfile`, `slog`, `fields`, `jpeg`.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

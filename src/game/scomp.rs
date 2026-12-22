@@ -39,11 +39,10 @@ const WORK: u32 = 0x1504_BB24;
 const WORK_USER: u32 = 0x1504_BB28;
 const WORK_LOCK: u32 = 0x1504_BB2C;
 /// ".\\SComp.cpp", SMemAlloc(size, file, line, flags), SMemFree(p, file,
-/// line, flags), Storm's memcpy (cdecl).
+/// line, flags).
 const FILE: u32 = 0x1504_2C8C;
 const ALLOC: u32 = 0x1502_5F30;
 const FREE: u32 = 0x1502_4880;
-const MEMCPY: u32 = 0x1503_86F8;
 const ENTER: u32 = 0x1504_10F8;
 const LEAVE: u32 = 0x1504_10E8;
 const GET_CURRENT_THREAD_ID: u32 = 0x1504_1144;
@@ -106,7 +105,7 @@ fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u3
     }
     if in_size == room {
         if out != input {
-            cpu.call(MEMCPY, &[out, input, in_size]);
+            unsafe { mem::copy(out, input, in_size) };
         }
         return Some(1);
     }
@@ -138,7 +137,7 @@ fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u3
     }
     crate::win::heap::free(made);
     if src != out {
-        cpu.call(MEMCPY, &[out, src, n]);
+        unsafe { mem::copy(out, src, n) };
     }
     wr(size_at, n);
     if work != 0 {
@@ -347,11 +346,11 @@ fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32,
             unsafe { mem::write(out, &[methods as u8]) };
             n += 1;
         } else if methods != 0 {
-            cpu.call(MEMCPY, &[out.wrapping_add(1), src, n]);
+            unsafe { mem::copy(out.wrapping_add(1), src, n) };
             unsafe { mem::write(out, &[methods as u8]) };
             n += 1;
         } else {
-            cpu.call(MEMCPY, &[out, src, n]);
+            unsafe { mem::copy(out, src, n) };
         }
     }
     wr(size_at, n);

@@ -613,6 +613,28 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     typing::install(cpu);
     glyphs::install(cpu);
     sounds::install(cpu);
+    // WC3RUN_STORM_FENCE=1: Storm's code gone but for the replacements'
+    // jumps (int3 everywhere else), so whatever still runs of it stops the
+    // game at once, saying where from: for leaving Storm.dll behind.
+    if std::env::var("WC3RUN_STORM_FENCE").is_ok_and(|v| v == "1")
+        && let Some(base) = loader::find("storm.dll")
+    {
+        let pe = base + unsafe { mem::read_u32(base + 0x3c) };
+        let first = pe + 0x18 + unsafe { mem::read_u16(pe + 0x14) } as u32;
+        let (va, len) = unsafe { (mem::read_u32(first + 12), mem::read_u32(first + 8)) };
+        let (from, to) = (base + va, base + va + len);
+        let mut code = vec![0xCCu8; len as usize];
+        let mut kept = 0;
+        for at in hook::jumps() {
+            if at >= from && at + 5 <= to {
+                let i = (at - from) as usize;
+                code[i..i + 5].copy_from_slice(unsafe { mem::slice(at, 5) });
+                kept += 1;
+            }
+        }
+        unsafe { mem::write(from, &code) };
+        log::info!("Storm's code fenced: {from:#x}+{len:#x} int3 but for {kept} replacements' jumps");
+    }
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
     // WC3RUN_STORM_REACHED=<file>: Storm's code that still runs from here
     // (its .text watched), for leaving Storm.dll behind.

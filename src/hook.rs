@@ -15,7 +15,16 @@ pub fn replace(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler) -> io::
     let mut j = [0xE9, 0, 0, 0, 0];
     j[1..].copy_from_slice(&t.wrapping_sub(addr + 5).to_le_bytes());
     unsafe { mem::write(addr, &j) };
+    JUMPS.lock().unwrap().push(addr);
     Ok(())
+}
+
+/// Where a replacement's jump was written (`replace`, the switches).
+static JUMPS: std::sync::Mutex<Vec<u32>> = std::sync::Mutex::new(Vec::new());
+
+/// The starts a replacement's 5-byte jump was written over.
+pub fn jumps() -> Vec<u32> {
+    JUMPS.lock().unwrap().clone()
 }
 
 /// A function's original code still callable after its start is
@@ -249,6 +258,7 @@ fn switchable_with(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on:
         mem::write(addr, &j);
     }
     OVERWRITTEN.lock().unwrap().entry(addr).or_insert(was);
+    JUMPS.lock().unwrap().push(addr);
     Ok(Switch { flag, original })
 }
 

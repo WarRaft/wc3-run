@@ -2672,7 +2672,7 @@ const SET_THREAD_PRIORITY: u32 = 0x1504_11DC;
 /// The head of Storm's list of archives (a TSLink: its first at +4).
 const ARCHIVES: u32 = 0x1504_960C;
 /// Storm's thread of requests (its handle, its id, its event), and where
-/// it starts.
+/// Storm's starts (ours: [`requests_thread`]; Storm's when work comes).
 const REQUESTS: u32 = 0x1504_C2FC;
 const REQUESTS_ID: u32 = 0x1504_C2F8;
 const REQUESTS_EVENT: u32 = 0x1504_C308;
@@ -2813,7 +2813,8 @@ fn load_archive(cpu: &mut dyn Cpu, rec: u32, flags: u32, out: u32) -> u32 {
         if rd(REQUESTS) == 0 {
             let event = cpu.call(rd(CREATE_EVENT), &[0, 0, 0, 0]);
             wr(REQUESTS_EVENT, event);
-            let thread = cpu.call(rd(CREATE_THREAD), &[0, 0, REQUESTS_START, 0, 0, REQUESTS_ID]);
+            let start = requests_start(cpu);
+            let thread = cpu.call(rd(CREATE_THREAD), &[0, 0, start, 0, 0, REQUESTS_ID]);
             wr(REQUESTS, thread);
             cpu.call(rd(SET_THREAD_PRIORITY), &[thread, 1]);
         }
@@ -3744,3 +3745,40 @@ pub const STORM_151: super::Replacement = super::Replacement {
     handler: storm151,
     check: Some(check_151),
 };
+
+/// The requests' thread's stop flag, its queue, its list of done
+/// requests, its Dda streams (each list's first at these), and
+/// WaitForSingleObject.
+const REQUESTS_STOP: u32 = 0x1504_C300;
+const REQUESTS_QUEUE: u32 = 0x1504_961C;
+const REQUESTS_DONE: u32 = 0x1504_9634;
+const DDA_STREAMS: u32 = 0x1504_9640;
+const WAIT: u32 = 0x1504_113C;
+
+/// Our start of the requests' thread (its address made once).
+fn requests_start(cpu: &mut dyn Cpu) -> u32 {
+    static AT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *AT.get_or_init(|| cpu.thunk(4, Arc::new(requests_thread)).expect("the requests' thread's start"))
+}
+
+/// The requests' thread (Storm's 0x1501abd0) while nothing comes to it:
+/// each turn its event waited for 250 ms, until the stop flag is set
+/// (cleared then, 0 returned). Our reads never queue (they're read
+/// whole, at once), no one makes a Dda stream (nothing imports those
+/// ordinals): a request, a done one or a stream there, and Storm's
+/// thread goes on from here (written down once).
+fn requests_thread(c: &mut Call) -> u64 {
+    let param = c.arg(0);
+    loop {
+        if rd(REQUESTS_STOP) != 0 {
+            wr(REQUESTS_STOP, 0);
+            return 0;
+        }
+        if [REQUESTS_QUEUE, REQUESTS_DONE, DDA_STREAMS].iter().any(|&l| (rd(l) as i32) > 0) {
+            static ONCE: std::sync::Once = std::sync::Once::new();
+            ONCE.call_once(|| log::warn!("the requests' thread: work came (queue {:#x}, done {:#x}, Dda {:#x}): Storm's thread goes on", rd(REQUESTS_QUEUE), rd(REQUESTS_DONE), rd(DDA_STREAMS)));
+            return c.cpu.call(REQUESTS_START, &[param]) as u64;
+        }
+        c.cpu.call(rd(WAIT), &[rd(REQUESTS_EVENT), 0xFA]);
+    }
+}

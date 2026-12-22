@@ -28,7 +28,9 @@ fn original(c: &mut Call, name: &str, args: &[u32]) -> u64 {
 fn cmp(c: &mut Call) -> u64 {
     let (a, b, n) = (c.arg(0), c.arg(1), c.arg(2));
     if a == 0 || b == 0 {
-        return original(c, CMP.name, &[a, b, n]);
+        // Storm's: error 0x57, the pointers' difference.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return a.wrapping_sub(b) as u64;
     }
     cmp_at(a, b, n as usize, false) as u32 as u64
 }
@@ -36,7 +38,9 @@ fn cmp(c: &mut Call) -> u64 {
 fn cmp_i(c: &mut Call) -> u64 {
     let (a, b, n) = (c.arg(0), c.arg(1), c.arg(2));
     if a == 0 || b == 0 {
-        return original(c, CMP_I.name, &[a, b, n]);
+        // Storm's: error 0x57, the pointers' difference.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return a.wrapping_sub(b) as u64;
     }
     cmp_at(a, b, n as usize, true) as u32 as u64
 }
@@ -45,7 +49,9 @@ fn cmp_i(c: &mut Call) -> u64 {
 fn copy(c: &mut Call) -> u64 {
     let (dst, src, max) = (c.arg(0), c.arg(1), c.arg(2));
     if dst == 0 || src == 0 {
-        return original(c, COPY.name, &[dst, src, max]);
+        // Storm's: error 0x57, nothing copied.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     if max == 0 {
         return 0;
@@ -59,7 +65,9 @@ fn copy(c: &mut Call) -> u64 {
 fn len(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        return original(c, LEN.name, &[s]);
+        // Storm's: error 0x57, 0.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     bytes(s).len() as u64
 }
@@ -168,7 +176,9 @@ fn parse_unsigned(s: &[u8]) -> u32 {
 fn to_unsigned(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        return original(c, TO_UNSIGNED.name, &[s]);
+        // Storm's: error 0x57, 0.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     parse_unsigned(&bytes(s)) as u64
 }
@@ -204,7 +214,9 @@ fn check_to_unsigned(cpu: &mut dyn Cpu) -> Result<usize, String> {
 fn to_int(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        return original(c, TO_INT.name, &[s]);
+        // Storm's: error 0x57, 0.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     parse_int(&bytes(s)) as u64
 }
@@ -352,7 +364,10 @@ fn parse_float(x: &mut X87, s: &[u8]) -> u32 {
 fn to_float(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        return original(c, TO_FLOAT.name, &[s]);
+        // Storm's: error 0x57, 0.0 loaded.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        x87::push(0.0);
+        return 0;
     }
     let v = parse_float(&mut X87::new(), &bytes(s));
     x87::push(f32::from_bits(v) as f64);
@@ -687,7 +702,9 @@ fn pack_at(dst: u32, src: u32, max: u32) -> u32 {
 fn pack(c: &mut Call) -> u64 {
     let (dst, src, max) = (c.arg(0), c.arg(1), c.arg(2));
     if dst == 0 || src == 0 {
-        return original(c, PACK.name, &[dst, src, max]);
+        // Storm's: error 0x57, 0.
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
     }
     if max == 0 {
         return 0;
@@ -1078,11 +1095,12 @@ fn check_str_either(cpu: &mut dyn Cpu, folded: bool) -> Result<usize, String> {
 
 /// `SStrLower(s)` (#579, 0x15034940): the C library's `_strlwr` (the C
 /// locale's: A-Z alone, as `win/msvcr80.rs`' is) in place, `s` returned.
-/// A null string the original's.
+/// A null string to the C library's, as Storm gives it.
 fn lower(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        return original(c, LOWER.name, &[s]);
+        // Storm's: the C library's _strlwr given it (its import).
+        return c.cpu.call(unsafe { mem::read_u32(STRLWR_IMPORT) }, &[s]) as u64;
     }
     lower_at(s) as u64
 }
@@ -1128,12 +1146,13 @@ fn check_lower(cpu: &mut dyn Cpu) -> Result<usize, String> {
 
 pub const LOWER: Replacement = Replacement { eax: false, name: "SStrLower", at: 0x1503_4940, starts: &[0x8B, 0x44, 0x24, 0x04, 0x50, 0xFF, 0x15, 0x4C, 0x12, 0x04, 0x15], pop: 4, handler: lower, check: Some(check_lower) };
 /// `SStrUpper(s)` (#510, 0x15034930): the C library's `_strupr` (the C
-/// locale's: a-z alone) in place, `s` returned. A null string the
-/// original's.
+/// locale's: a-z alone) in place, `s` returned. A null string to the C
+/// library's, as Storm gives it.
 fn upper(c: &mut Call) -> u64 {
     let s = c.arg(0);
     if s == 0 {
-        return original(c, UPPER.name, &[s]);
+        // Storm's: the C library's _strupr given it (its import).
+        return c.cpu.call(unsafe { mem::read_u32(STRUPR_IMPORT) }, &[s]) as u64;
     }
     upper_at(s) as u64
 }
@@ -1591,11 +1610,13 @@ pub const CRC32: super::Replacement = super::Replacement {
 };
 
 /// SMemAlloc(size, file, line, flags), SMemFree(p, file, line, flags),
-/// Storm's memcpy (cdecl), SErrSetLastError.
+/// SErrSetLastError.
 const SMEM_ALLOC: u32 = 0x1502_5F30;
 const SMEM_FREE: u32 = 0x1502_4880;
-const MEMCPY: u32 = 0x1503_86F8;
 const SET_LAST_ERROR: u32 = 0x1501_5720;
+/// Storm's imports of the C library's _strlwr and _strupr.
+const STRLWR_IMPORT: u32 = 0x1504_124C;
+const STRUPR_IMPORT: u32 = 0x1504_129C;
 
 /// `SStrDup(s, file, line)` (#507, 0x15034f00): no string, Storm's error
 /// 0x57 and 0; else a block of its length and the NUL by SMemAlloc (the
@@ -1608,7 +1629,7 @@ fn dup(c: &mut Call) -> u64 {
     }
     let n = bytes(s).len() as u32 + 1;
     let p = c.cpu.call(SMEM_ALLOC, &[n, file, line, 0]);
-    c.cpu.call(MEMCPY, &[p, s, n]);
+    unsafe { mem::copy(p, s, n) };
     p as u64
 }
 

@@ -3148,7 +3148,7 @@ about = "The requests thread's walk over the Dda streams (list first at [0x15049
 at = 0x1501AAD0
 name = "SFile_TakeRequest"
 source = "ours"
-about = "The requests thread's next queued request (queue first at [0x15049618]), read."
+about = "The requests thread's next queued request (queue first at [0x1504961c]), read."
 
 [[function]]
 at = 0x15018600

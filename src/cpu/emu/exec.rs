@@ -775,7 +775,13 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             s.r[EAX] = t as u32;
             s.r[EDX] = (t >> 32) as u32;
         }
-        M::Int3 => panic!("emu: int3 at {:#x}", ins.ip32()),
+        M::Int3 => {
+            // The stack's first words (return addresses among them): who
+            // got here (an int3 is a fence's, WC3RUN_STORM_FENCE).
+            let esp = s.r[ESP];
+            let words: Vec<String> = (0..12u32).filter(|i| crate::mem::readable(esp + 4 * i, 4)).map(|i| crate::loader::describe(unsafe { crate::mem::read_u32(esp + 4 * i) })).collect();
+            panic!("emu: int3 at {:#x}; the stack: {}", ins.ip32(), words.join(", "))
+        }
         _ if ins.condition_code() != ConditionCode::None => {
             let c = s.cond(ins.condition_code());
             match m {

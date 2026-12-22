@@ -168,6 +168,17 @@ pub unsafe fn write(at: u32, bytes: &[u8]) {
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), at as usize as *mut u8, bytes.len()) }
 }
 
+/// Copies `len` bytes of the guest's memory from `from` to `to`, the two
+/// free to overlap (as the C library's memmove, and MSVC's memcpy, which is
+/// the same code).
+///
+/// # Safety
+/// Both ranges must be mapped, `to`'s writable.
+pub unsafe fn copy(to: u32, from: u32, len: u32) {
+    let bytes = unsafe { slice(from, len) }.to_vec();
+    unsafe { write(to, &bytes) }
+}
+
 // A journal of this thread's writes to the guest's memory (the shadow
 // checks: a replacement run, what it wrote noted and undone, the original
 // run, the two compared). Frames nest: a write goes to the innermost.
