@@ -114,7 +114,7 @@ static main() {
   set_name(0x15004e20, "SBigSetZero", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004e20, "#632 (devilution)", 1);
   set_name(0x15004e70, "SBigShl", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15004e70, "#633 (devilution)", 1);
+  set_func_cmt(0x15004e70, "(d, s, n): d = s << n. Replaced in wc3-run (game/sbig.rs). #633 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15004e90, "SBigShr", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15004e90, "#634 (devilution)", 1);
   set_name(0x15004eb0, "SBigSub", SN_NOWARN | SN_FORCE);
@@ -126,7 +126,7 @@ static main() {
   set_name(0x15005680, "SBigCopy", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15005680, "#604 (devilution)", 1);
   set_name(0x150056b0, "SBigDiv", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x150056b0, "#607 (devilution)", 1);
+  set_func_cmt(0x150056b0, "(q, a, b): q = a / b, the remainder in one of q's temporaries. Replaced in wc3-run (game/sbig.rs). #607 (devilution) [replaced in wc3-run]", 1);
   set_name(0x150056f0, "SBigGcd", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150056f0, "#613 (devilution)", 1);
   set_name(0x15005710, "SBigMod", SN_NOWARN | SN_FORCE);
@@ -346,7 +346,7 @@ static main() {
   set_name(0x150156a0, "SErrRegisterMessageSource", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150156a0, "#464 (devilution)", 1);
   set_name(0x15015720, "SErrSetLastError", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15015720, "#465 (lists)", 1);
+  set_func_cmt(0x15015720, "(code): Storm's last error (0x1504c008) and SetLastError's set. Replaced in wc3-run (game/serr.rs). #465 (lists) [replaced in wc3-run]", 1);
   set_name(0x15015740, "SErrSetLogTitleString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015740, "(title): SErr's locks made the first time, under the first the title copied to 0x1504c010 (SStrCopy, 0x80). Replaced in wc3-run (game/serr.rs). #565 (checked) [replaced in wc3-run]", 1);
   set_name(0x150157a0, "Storm568", SN_NOWARN | SN_FORCE);
@@ -447,8 +447,8 @@ static main() {
   set_func_cmt(0x15018600, "(ecx blocks; count): the block table's 0x10 bytes each spread to 0x2c, the last first, the rest zeros.", 1);
   set_name(0x150187c0, "SFileAuthenticateArchiveEx", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150187c0, "#299 (devilution)", 1);
-  set_name(0x15018960, "Ordinal151", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15018960, "(archive, release): the archive's word at +600 one more (release 0) or one less, under SFile's lock. #151 (devilution)", 1);
+  set_name(0x15018960, "Storm151", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15018960, "(archive, release): the archive's references (+0x258) one more (release 0) or one less, under SFile's lock; 1. Replaced in wc3-run (game/sfile.rs). #151 (devilution) [replaced in wc3-run]", 1);
   set_name(0x150189a0, "SFileGetArchiveInfo", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150189a0, "#277 (devilution)", 1);
   set_name(0x15018a00, "SFileGetBasePath", SN_NOWARN | SN_FORCE);
@@ -1012,7 +1012,7 @@ static main() {
   set_name(0x15034e00, "Storm591", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15034e00, "#591 (export)", 1);
   set_name(0x15034f00, "SStrDup", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15034f00, "#507 (devilution)", 1);
+  set_func_cmt(0x15034f00, "(s, file, line): a copy in a block of SMemAlloc's (the caller's file and line); none, error 0x57 and 0. Replaced in wc3-run (game/storm.rs). #507 (devilution) [replaced in wc3-run]", 1);
   set_name(0x15035000, "SStrToDouble", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15035000, "#573 (devilution)", 1);
   set_name(0x15035220, "SStrToFloat", SN_NOWARN | SN_FORCE);

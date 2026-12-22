@@ -1589,3 +1589,68 @@ pub const CRC32: super::Replacement = super::Replacement {
     handler: crc32,
     check: Some(check_crc32),
 };
+
+/// SMemAlloc(size, file, line, flags), SMemFree(p, file, line, flags),
+/// Storm's memcpy (cdecl), SErrSetLastError.
+const SMEM_ALLOC: u32 = 0x1502_5F30;
+const SMEM_FREE: u32 = 0x1502_4880;
+const MEMCPY: u32 = 0x1503_86F8;
+const SET_LAST_ERROR: u32 = 0x1501_5720;
+
+/// `SStrDup(s, file, line)` (#507, 0x15034f00): no string, Storm's error
+/// 0x57 and 0; else a block of its length and the NUL by SMemAlloc (the
+/// caller's file and line, flags 0) with it copied in.
+fn dup(c: &mut Call) -> u64 {
+    let (s, file, line) = (c.arg(0), c.arg(1), c.arg(2));
+    if s == 0 {
+        c.cpu.call(SET_LAST_ERROR, &[0x57]);
+        return 0;
+    }
+    let n = bytes(s).len() as u32 + 1;
+    let p = c.cpu.call(SMEM_ALLOC, &[n, file, line, 0]);
+    c.cpu.call(MEMCPY, &[p, s, n]);
+    p as u64
+}
+
+/// SStrDup's: strings of 0 to 300 characters (any byte but NUL), names
+/// and lines of the game's and others; no string. The copy's bytes and
+/// the block's header before it (SMem's: its size and heap, which the
+/// file and line choose) the same, Storm's error; both freed after.
+fn check_dup(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(DUP.name).ok_or("no original")?;
+    let ours_at = cpu.thunk(12, std::sync::Arc::new(dup)).map_err(|e| e.to_string())?;
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let names = [page + 0x800, page + 0x900, 0x1504_373C];
+    unsafe {
+        mem::write(page + 0x800, b"..\\Test\\Dup.cpp\0");
+        mem::write(page + 0x900, b"other.cpp\0");
+    }
+    let mut fl = Floats(0x5EED_0507_0000_0001);
+    let n = 2000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let len = if fl.bits() % 4 == 0 { fl.bits() % 301 } else { fl.bits() % 24 };
+        let text: Vec<u8> = (0..len).map(|_| 1 + (fl.bits() % 255) as u8).chain([0]).collect();
+        unsafe { mem::write(page, &text) };
+        let s = if fl.bits() % 15 == 0 { 0 } else { page };
+        let (file, line) = (names[fl.bits() as usize % 3], [0, 1, 0x50, fl.bits() % 3000][fl.bits() as usize % 4]);
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            super::sfile_error_set(0xDEAD);
+            let p = cpu.call(f, &[s, file, line]);
+            let got = if p != 0 { unsafe { (mem::slice(p, len + 1).to_vec(), mem::slice(p - 8, 8).to_vec()) } } else { (Vec::new(), Vec::new()) };
+            if p != 0 {
+                cpu.call(SMEM_FREE, &[p, file, line, 0]);
+            }
+            ((p != 0) as u32, super::sfile_error(), got)
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            r = Err(format!("SStrDup case {t} ({len} characters, string {s:#x}, line {line}): Storm's {:?}, ours {:?}", (theirs.0, theirs.1, &theirs.2 .1), (ours.0, ours.1, &ours.2 .1)));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const DUP: Replacement = Replacement { eax: false, name: "SStrDup", at: 0x1503_4F00, starts: &[0x53, 0x8B, 0x5C, 0x24, 0x08, 0x85, 0xDB, 0x75, 0x0D], pop: 12, handler: dup, check: Some(check_dup) };

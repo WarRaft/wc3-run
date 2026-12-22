@@ -3124,3 +3124,52 @@ pub const GET_LOCALE: super::Replacement = super::Replacement {
     handler: get_locale,
     check: Some(check_get_locale),
 };
+
+/// `Storm151(archive, release)` (#151, 0x15018960): under SFile's lock the
+/// archive's references (+0x258) one more (release 0) or one less; 1.
+fn storm151(c: &mut Call) -> u64 {
+    let (archive, release) = (c.arg(0), c.arg(1));
+    import(c.cpu, ENTER, &[LOCK]);
+    let at = archive.wrapping_add(0x258);
+    wr(at, rd(at).wrapping_add(if release == 0 { 1 } else { u32::MAX }));
+    import(c.cpu, LEAVE, &[LOCK]);
+    1
+}
+
+/// Storm151's: made-up archives' words (0, 1, any, wrapping), release 0,
+/// 1, any: what's returned and the word.
+fn check_151(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(STORM_151.name).ok_or("no original")?;
+    let ours_at = cpu.thunk(8, Arc::new(storm151)).map_err(|e| e.to_string())?;
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let mut fl = Floats(0x5EED_0151_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let word = [0, 1, u32::MAX, fl.bits()][fl.bits() as usize % 4];
+        let release = [0, 1, fl.bits()][fl.bits() as usize % 3];
+        let archive = page + 4 * (fl.bits() % 0x100);
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            wr(archive + 0x258, word);
+            let ret = cpu.call(f, &[archive, release]);
+            (ret, rd(archive + 0x258))
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            r = Err(format!("Storm151 case {t} ({word:#x}, release {release:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    mem::unmap(page);
+    r
+}
+
+pub const STORM_151: super::Replacement = super::Replacement {
+    eax: false,
+    name: "Storm151",
+    at: 0x1501_8960,
+    starts: &[0x68, 0x20, 0xC4, 0x04, 0x15, 0xFF, 0x15, 0xF8, 0x10, 0x04, 0x15],
+    pop: 8,
+    handler: storm151,
+    check: Some(check_151),
+};

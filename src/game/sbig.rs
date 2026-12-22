@@ -1155,6 +1155,8 @@ enum Op {
     Add,
     Sub,
     Mod,
+    Div,
+    Shl,
 }
 
 /// Storm's and ours (`op`) on numbers made up in a region (as
@@ -1175,6 +1177,8 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Add => (ADD.name, 12, add_r),
         Op::Sub => (SUB.name, 12, sub_r),
         Op::Mod => (MOD.name, 12, mod_r),
+        Op::Div => (DIV.name, 12, div_r),
+        Op::Shl => (SHL.name, 12, shl_r),
     };
     let original = super::original_of(name).ok_or("no original")?;
     const SIZE: u32 = 0x10_0000;
@@ -1212,6 +1216,8 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         Op::Add => 0x5EED_0601_0000_0001,
         Op::Sub => 0x5EED_0636_0000_0001,
         Op::Mod => 0x5EED_0621_0000_0001,
+        Op::Div => 0x5EED_0607_0000_0001,
+        Op::Shl => 0x5EED_0633_0000_0001,
     });
     let n = if op == Op::PowMod { 2000 } else { 20_000 };
     let mut r = Ok(n);
@@ -1254,7 +1260,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
         let lo = |fl: &mut super::softfloat::Floats| [0, 0, 0, 1][fl.bits() as usize % 4];
         let mut args: Vec<u32> = match op {
             Op::PowMod => Vec::new(),
-            Op::Mul | Op::Add | Op::Sub | Op::Mod => {
+            Op::Mul | Op::Add | Op::Sub | Op::Mod | Op::Div => {
                 let alias = fl.bits() % 8;
                 let a = if alias == 0 { d } else { others[0] };
                 let b = if alias == 1 { d } else if alias == 2 { a } else { others[1] };
@@ -1268,7 +1274,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                     let (w, l) = (fl.bits() % 6, lo(&mut fl));
                     number(&mut fl, &mut h, d, w, l, u32::MAX);
                 }
-                if op == Op::Mod && b != d {
+                if matches!(op, Op::Mod | Op::Div) && b != d {
                     // The divisor: 1-6 digits, not 0; the dividend at times
                     // a multiple of it (it a digit or two up).
                     let (bw, bl, btop) = (1 + fl.bits() % 6, lo(&mut fl), [u32::MAX, 0xFFFF, 1, 0][fl.bits() as usize % 4]);
@@ -1286,7 +1292,7 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                         }
                     }
                 }
-                if op == Op::Mod {
+                if matches!(op, Op::Mod | Op::Div) {
                     // A divisor of 0 (a, or d as the divisor, made so): one digit 1.
                     let x = b;
                     if (low(x)..rd(x + 4)).all(|k| get(x, k) == 0) {
@@ -1307,6 +1313,21 @@ fn check_big(cpu: &mut dyn Cpu, op: Op) -> Result<usize, String> {
                     }
                 }
                 vec![d, a, b]
+            }
+            Op::Shl => {
+                // d, s (d sometimes s), the shift: 0-99, whole digits at times.
+                let s = if fl.bits() % 6 == 0 { d } else { others[0] };
+                let (w, l, top) = (fl.bits() % 9, lo(&mut fl), [u32::MAX, 0, 1, 0x8000_0000][fl.bits() as usize % 4]);
+                number(&mut fl, &mut h, s, w, l, top);
+                if s != d {
+                    let (w, l) = (fl.bits() % 6, lo(&mut fl));
+                    number(&mut fl, &mut h, d, w, l, u32::MAX);
+                }
+                let sh = match fl.bits() % 4 {
+                    0 => 32 * (fl.bits() % 4),
+                    _ => fl.bits() % 100,
+                };
+                vec![d, s, sh]
             }
             Op::Compare => {
                 let (a, b) = (others[0], if fl.bits() % 10 == 0 { others[0] } else { others[1] });
@@ -1529,4 +1550,50 @@ pub const MOD: super::Replacement = super::Replacement {
     pop: 12,
     handler: mod_r,
     check: Some(check_mod),
+};
+
+/// `SBigDiv(q, a, b)` (#607, 0x150056b0): `q = a / b` by SBig_Div, the
+/// remainder in one of `q`'s temporaries (taken, given back).
+fn div_r(c: &mut Call) -> u64 {
+    let (q, a, b) = (c.arg(0), c.arg(1), c.arg(2));
+    let t = q.wrapping_add(0x14);
+    let r = take(t);
+    div(c.cpu, q, r, b, t, a);
+    give_back(t, 1);
+    0
+}
+
+fn check_div(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Div)
+}
+
+pub const DIV: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigDiv",
+    at: 0x1500_56B0,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x8B, 0x81, 0x54, 0x01, 0x00, 0x00, 0x56, 0x8D, 0x71, 0x14],
+    pop: 12,
+    handler: div_r,
+    check: Some(check_div),
+};
+
+/// `SBigShl(d, s, n)` (#633, 0x15004e70): `d = s << n` (0x15004100).
+fn shl_r(c: &mut Call) -> u64 {
+    let (d, s, n) = (c.arg(0), c.arg(1), c.arg(2));
+    shl(c.cpu, d, s, n);
+    0
+}
+
+fn check_shl(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_big(cpu, Op::Shl)
+}
+
+pub const SHL: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SBigShl",
+    at: 0x1500_4E70,
+    starts: &[0x8B, 0x44, 0x24, 0x08, 0x57, 0x8B, 0x7C, 0x24, 0x08, 0x50, 0x8B, 0x44, 0x24, 0x14],
+    pop: 12,
+    handler: shl_r,
+    check: Some(check_shl),
 };

@@ -1592,3 +1592,51 @@ pub const STORM_471: super::Replacement = super::Replacement {
     handler: summaries_h,
     check: Some(check_summaries),
 };
+
+/// `SErrSetLastError(code)` (#465, 0x15015720): Storm's last error
+/// (0x1504c008) and the system's (SetLastError, its tail) set; EAX
+/// SetLastError's.
+fn set_last_error(c: &mut Call) -> u64 {
+    let code = c.arg(0);
+    wr(ERROR, code);
+    import(c.cpu, SET_LAST_ERROR, &[code]) as u64
+}
+
+/// SErrSetLastError's: codes of any kind; Storm's error and the system's
+/// (GetLastError) after, what's returned; both put back.
+fn check_set_last_error(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(SET_LAST.name).ok_or("no original")?;
+    let ours_at = cpu.thunk(4, Arc::new(set_last_error)).map_err(|e| e.to_string())?;
+    // GetLastError's slot.
+    let get_last = rd(0x1504_110C);
+    let kept = (rd(ERROR), cpu.call(get_last, &[]));
+    let mut fl = super::softfloat::Floats(0x5EED_0465_0000_0001);
+    let n = 1000;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let code = [0, 0x57, 2, 0x8510_0000 | fl.bits() % 0x100, fl.bits()][fl.bits() as usize % 5];
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            wr(ERROR, 0xDEAD);
+            let ret = cpu.call(f, &[code]);
+            (ret, rd(ERROR), cpu.call(get_last, &[]))
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        if theirs != ours {
+            r = Err(format!("SErrSetLastError case {t} ({code:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    wr(ERROR, kept.0);
+    import(cpu, SET_LAST_ERROR, &[kept.1]);
+    r
+}
+
+pub const SET_LAST: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SErrSetLastError",
+    at: 0x1501_5720,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0xA3, 0x08, 0xC0, 0x04, 0x15, 0x89, 0x44, 0x24, 0x04],
+    pop: 4,
+    handler: set_last_error,
+    check: Some(check_set_last_error),
+};

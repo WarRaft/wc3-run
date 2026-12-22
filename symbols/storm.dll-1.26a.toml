@@ -320,10 +320,10 @@ source = "devilution"
 [[function]]
 at = 0x15018960
 ordinal = 151
-name = "Ordinal151"
+name = "Storm151"
 source = "devilution"
 imported = true
-about = "(archive, release): the archive's word at +600 one more (release 0) or one less, under SFile's lock."
+about = "(archive, release): the archive's references (+0x258) one more (release 0) or one less, under SFile's lock; 1. Replaced in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15021FA0
@@ -1708,6 +1708,7 @@ ordinal = 465
 name = "SErrSetLastError"
 source = "lists"
 imported = true
+about = "(code): Storm's last error (0x1504c008) and SetLastError's set. Replaced in wc3-run (game/serr.rs)."
 
 [[function]]
 at = 0x15016700
@@ -1948,6 +1949,7 @@ ordinal = 507
 name = "SStrDup"
 source = "devilution"
 imported = true
+about = "(s, file, line): a copy in a block of SMemAlloc's (the caller's file and line); none, error 0x57 and 0. Replaced in wc3-run (game/storm.rs)."
 
 [[function]]
 at = 0x15033C60
@@ -2606,6 +2608,7 @@ ordinal = 607
 name = "SBigDiv"
 source = "devilution"
 imported = true
+about = "(q, a, b): q = a / b, the remainder in one of q's temporaries. Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x150072C0
@@ -2776,6 +2779,7 @@ ordinal = 633
 name = "SBigShl"
 source = "devilution"
 imported = true
+about = "(d, s, n): d = s << n. Replaced in wc3-run (game/sbig.rs)."
 
 [[function]]
 at = 0x15004E90

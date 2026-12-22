@@ -221,7 +221,7 @@ SFile_CachedSector 0x150182b0 f
 SFile_ReadSectors 0x15018340 f
 SFile_SpreadBlocks 0x15018600 f
 SFileAuthenticateArchiveEx 0x150187c0 f
-Ordinal151 0x15018960 f
+Storm151 0x15018960 f
 SFileGetArchiveInfo 0x150189a0 f
 SFileGetBasePath 0x15018a00 f
 SFileGetFileArchive 0x15018a80 f

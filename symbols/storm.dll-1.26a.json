@@ -410,7 +410,8 @@
     {
       "at": "0x15004E70",
       "name": "SBigShl",
-      "status": "known",
+      "about": "(d, s, n): d = s << n. Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 633,
       "imported": true
@@ -455,7 +456,8 @@
     {
       "at": "0x150056B0",
       "name": "SBigDiv",
-      "status": "known",
+      "about": "(q, a, b): q = a / b, the remainder in one of q's temporaries. Replaced in wc3-run (game/sbig.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 607,
       "imported": true
@@ -1258,7 +1260,8 @@
     {
       "at": "0x15015720",
       "name": "SErrSetLastError",
-      "status": "known",
+      "about": "(code): Storm's last error (0x1504c008) and SetLastError's set. Replaced in wc3-run (game/serr.rs).",
+      "status": "replaced",
       "source": "lists",
       "ordinal": 465,
       "imported": true
@@ -1692,9 +1695,9 @@
     },
     {
       "at": "0x15018960",
-      "name": "Ordinal151",
-      "about": "(archive, release): the archive's word at +600 one more (release 0) or one less, under SFile's lock.",
-      "status": "known",
+      "name": "Storm151",
+      "about": "(archive, release): the archive's references (+0x258) one more (release 0) or one less, under SFile's lock; 1. Replaced in wc3-run (game/sfile.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 151,
       "imported": true
@@ -3841,7 +3844,8 @@
     {
       "at": "0x15034F00",
       "name": "SStrDup",
-      "status": "known",
+      "about": "(s, file, line): a copy in a block of SMemAlloc's (the caller's file and line); none, error 0x57 and 0. Replaced in wc3-run (game/storm.rs).",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 507,
       "imported": true
