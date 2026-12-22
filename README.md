@@ -1914,9 +1914,11 @@ overlapped the original's. Its self-test: each file of SFileLoadFile's
 opened twice by Storm's SFileOpenFile, read in the same pieces (none, a
 few bytes, past the end, no buffer) by Storm's own SFileReadFileEx and
 ours: what's returned, the bytes, how many, the error, the record's
-places (0x26 left out, caught; reads past an archive file's end and
-of one in one unit are still the original's inside `read_at`, 3262 of
-them there); 788 calls in the replay, one read left to Storm (a CRC not
+places (0x26 left out, caught; reads of one in one unit are still the
+original's inside `read_at`; past an archive file's end ours: what's
+there read, ReadSectors stopping at the end, the place, buffer and
+`*read` moved by it, Storm's error 0x26 and 0, the check's end not
+looked at; the place moved by what was asked, caught); 788 calls in the replay, one read left to Storm (a CRC not
 (attributes)'). `SFileFileExistsEx` (#289): SFileFileExists' search with
 its archive and flags (flags & 4: a packed or encrypted one not found,
 0x3ee; a null name read, a fault; the crypt table made first when it
@@ -2826,8 +2828,9 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    SLogSetDirectory's null path (SStrCopy's error, nothing copied);
    SFileOpenFileAsArchive with direct access (above). Still Storm's:
    SFileReadFileEx's reads `read_at` leaves (a file on disk overlapped,
-   read by Storm's requests' thread; a callback; a block storm-rs doesn't
-   give); SComp's methods on bad data (zlib's `uncompress` leaves `*size`
+   or past an archive file's end by requests: Storm's requests' thread;
+   a callback; a block storm-rs doesn't give, as one in one unit; past
+   the end otherwise ours now); SComp's methods on bad data (zlib's `uncompress` leaves `*size`
    as it was and what it wrote so far; explode's, Huffman's and ADPCM's
    partial output) and Huffman's packing past its room; SStrPrintf with
    Storm's own formatter on; SStrTokenize's null `s`.

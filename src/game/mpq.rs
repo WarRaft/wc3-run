@@ -171,8 +171,11 @@ const DISPLAY_ERROR: u32 = 0x1501_5E40;
 /// to +0x140) has; then, the rest less than what's left of the sector (at
 /// most 0x1000), that much into its buffer, the rest given from it; else
 /// straight in. Each piece read goes into the check against (attributes).
-/// All worked out before anything is written: a read that's Storm's (past
-/// the end) leaves the handle as it was. The check ended with a CRC not
+/// Past the file's end: what's there read (ReadSectors stops at its end),
+/// given, its place and `*read` moved by it, then Storm's error 0x26 and 0
+/// (the check's end not looked at). All worked out before anything is
+/// written: a read that's Storm's leaves the handle as it was. The check
+/// ended with a CRC not
 /// (attributes)'s: all written, then Storm's fatal error (not after an
 /// overlapped read of an archive read by requests; shadowed: Storm's).
 fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u64> {
@@ -217,18 +220,21 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
             return why("no buffer of Storm's");
         }
         let want = if ahead { chunk } else { rest };
-        if at >= len {
-            return why("past its end");
-        }
-        piece = &data[at as usize..(at as usize + want as usize).min(data.len())];
-        if (piece.len() as u32) < rest {
-            return why("past its end");
+        // ReadSectors reads to the file's end at most (nothing from past
+        // it). Short, by requests: their thread's way, Storm's.
+        piece = if at >= len { &[] } else { &data[at as usize..(at as usize + want as usize).min(data.len())] };
+        if (piece.len() as u32) < rest && unsafe { mem::read_u32(field(0x114) + 0x110) } != 0 {
+            return why("past its end, by requests");
         }
         if ahead {
             fill = Some(piece);
         }
-        out.extend_from_slice(&piece[..rest as usize]);
+        out.extend_from_slice(&piece[..(rest as usize).min(piece.len())]);
     }
+    // Less than asked for: Storm's error 0x26, 0 (the check's end not
+    // looked at).
+    let copied = rest.min(piece.len() as u32);
+    let short = copied < rest;
     // Storm's reading of the piece (its ReadSectors, 0x15018340): one
     // call; for an archive read by requests, one a request of
     // [0x150495fc] bytes from where it starts, its thread's, in turn.
@@ -266,7 +272,7 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
     let cache = sim.cached.then_some(sim.cache);
     // (War3X.mpq's (attributes) has 27 of its sounds' wrong: packed by
     // ADPCM, which loses, so Storm gives up checking them.)
-    let wrong = matches!(crc, Some((reg, 4, _)) if reg != unsafe { mem::read_u32(field(0x118) + 0x18) });
+    let wrong = !short && matches!(crc, Some((reg, 4, _)) if reg != unsafe { mem::read_u32(field(0x118) + 0x18) });
     let fatal = wrong && (overlapped == 0 || unsafe { mem::read_u32(arch + 0x110) } == 0);
     if fatal && super::shadowing() {
         return why("its CRC isn't (attributes)'s, shadowed");
@@ -279,15 +285,15 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
         mem::write(buf, &out);
         if let Some(fill) = fill {
             mem::write(buffer, fill);
-            (from, to) = (rest, fill.len() as u32);
+            (from, to) = (copied, fill.len() as u32);
         }
         if overlapped == 0 {
-            mem::write(f + 0x120, &(pos + rest).to_le_bytes());
+            mem::write(f + 0x120, &(pos + copied).to_le_bytes());
             mem::write(f + 0x13c, &from.to_le_bytes());
             mem::write(f + 0x140, &to.to_le_bytes());
         }
         if read != 0 {
-            mem::write(read, &size.to_le_bytes());
+            mem::write(read, &(out.len() as u32).to_le_bytes());
         }
         if let Some((file, at, n)) = cache {
             mem::write(arch + 0x11C, &file.to_le_bytes());
@@ -303,6 +309,10 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
     }
     if overlapped != 0 {
         set_event(unsafe { mem::read_u32(overlapped + 0x10) });
+    }
+    if short {
+        super::sfile::set_error(cpu, 0x26);
+        return Some(0);
     }
     if fatal {
         cpu.call(DISPLAY_ERROR, &[0x8510_0083, f + 8, (-4i32) as u32, 0, 0, 1]);
