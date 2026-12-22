@@ -715,12 +715,82 @@
       "ordinal": 324
     },
     {
+      "at": "0x15009DF0",
+      "name": "SCmd_SetFlag",
+      "about": "(eax node, ecx word, edx &used): '-' off, '+' on (1 read), else on unless flags & 1; the value and the variable lose the mask, then get set when on.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15009E60",
+      "name": "SCmd_SetNumber",
+      "about": "(eax node, edi word; &used): strtol (flags & 1) or strtoul, base 0, into +0x3c; read up to where it stopped; the variable given up to 4 bytes of it.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15009EE0",
+      "name": "SCmd_SetString",
+      "about": "(edi node, esi word; &used): the old string freed, a copy (SMemAlloc) into +0x3c; the variable given it, at most its size.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15009F50",
+      "name": "SCmd_Report",
+      "about": "(edi code, ebx word; error): 0x6e, 0x85100065, 0x8510006d's messages (resources 0x5203, 0x5201, 0x5202, else its own) with the word, then '\\n'; Storm's error set; error({code, word, message}). The message has 256 bytes: a word of 238 characters or more runs over it.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500A080",
+      "name": "SCmd_ResponseFile",
+      "about": "(eax name; ...): the file read whole (CreateFileA, SMemAlloc), its words read as the line's; not opened, error 0x6e.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500A140",
+      "name": "SCmd_FindNamed",
+      "about": "(eax from, edi name; min): the node from `from` on with the longest name of `min` characters or more that the name starts with (strncmp with flags & 0x100, else _strnicmp).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500A200",
       "name": "SCmdRegisterArgument",
-      "about": "(flags, id, name, ..., variable): 8 words, stdcall; a node of 0x40 bytes (SMemAlloc) at the end of one of the two lists (flags & 0x3000000: 0 the second), the name (under 16 characters) copied in; 0x1000000 sets the flag at 0x1504bb00.",
-      "status": "known",
+      "about": "(flags, id, name, variable, size, set, mask, callback): 8 words, stdcall; a node of 0x40 bytes (SMemAlloc) at the end of one of the two lists (flags & 0x3000000: 0 the second), the name (under 16 characters) copied in; 0x1000000 sets the flag at 0x1504bb00. Replaced in wc3-run (game/scmd.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 477
+    },
+    {
+      "at": "0x1500A440",
+      "name": "SCmd_Give",
+      "about": "(ebx node, eax word, edx &used): the value set by type, seen (+0x38), the callback ({flags, id, name, variable, set, mask, value}, word: 0 refuses), then every other node of its id and type in both lists given the same value.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500A5A0",
+      "name": "SCmd_GivePending",
+      "about": "(esi pending, word, &used): the waiting switch and each node after it matching its name given the word; the most read.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500A620",
+      "name": "SCmd_Switch",
+      "about": "(ecx text, edx pending; error): the switches named in the word, the longest first (the name matched before kept, a character at a time less); goes past by the whole name, the word's end too then.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500A7C0",
+      "name": "SCmd_Word",
+      "about": "One word: '@' a response file, '-' or '/' a switch, a waiting switch's value, the next positional one's, extra(word), or error 0x85100065.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1500A8A0",
@@ -763,6 +833,13 @@
       "imported": true
     },
     {
+      "at": "0x1500AB30",
+      "name": "SCmd_Words",
+      "about": "(ecx &line, edx pending; positional, extra, error): SStrTokenize's words (256 characters) read in turn; the first refused ends it; 1 when the line was read through.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500ABF0",
       "name": "SCmdGetBool",
       "about": "(id): SCmdGetNum's not 0. Replaced in wc3-run (game/scmd.rs).",
@@ -774,8 +851,8 @@
     {
       "at": "0x1500AC10",
       "name": "SCmdProcess",
-      "about": "(line, skip the first word, a, b): 4 words, stdcall; the line's words matched to the registered arguments; b: an unknown one shown (error 0x8510006d); no line, error 0x57 and 0.",
-      "status": "known",
+      "about": "(line, skip the first word, extra, error): 4 words, stdcall; the line's words (SStrTokenize's) given to the registered arguments: '@' a response file's, '-' or '/' a switch's, else a waiting switch's value, the next positional one's, extra(word), or error 0x85100065; then a required one left: error 0x8510006d. error({code, word, message}). No line, error 0x57 and 0. Replaced in wc3-run (game/scmd.rs).",
+      "status": "replaced",
       "source": "checked",
       "ordinal": 475
     },

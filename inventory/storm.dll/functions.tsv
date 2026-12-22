@@ -173,28 +173,28 @@
 15009950	455	open	-	-	1	6	3	0	0	0	0	~SBmp.cpp		SBmpSaveImageEx	KERNEL32!CloseHandle,KERNEL32!CreateFileA,MSVCR80!_stricmp,KERNEL32!WriteFile					
 15009b20	668	open	-	-	0	10	0	1	0	0	0	SBmp.cpp		SBmpAllocLoadImage	indirect,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize					
 15009dc0	40	open	-	-	1	1	0	0	0	0	0			SBmpSaveImage	KERNEL32!CloseHandle,KERNEL32!CreateFileA,MSVCR80!_stricmp,KERNEL32!WriteFile					
-15009df0	97	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_15009df0						
-15009e60	117	open	-	-	1	1	3	0	0	0	0			FUN_15009e60	MSVCR80!strtol,MSVCR80!strtoul,KERNEL32!SetLastError					
-15009ee0	100	open	-	-	1	4	0	0	0	0	0	SCmd.cpp		FUN_15009ee0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15009f50	304	open	-	-	4	5	3	1	1	0	0	~SCmd.cpp		FUN_15009f50	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
-1500a080	190	open	-	-	1	4	4	0	0	0	0	SCmd.cpp		FUN_1500a080	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!GetFileSize,KERNEL32!ReadFile					
-1500a140	115	open	-	-	2	1	2	0	0	0	0	~SCmd.cpp		FUN_1500a140	MSVCR80!_strnicmp,MSVCR80!strncmp,KERNEL32!SetLastError					
+15009df0	97	pure-leaf	0	0	1	0	0	0	0	0	0			SCmd_SetFlag						
+15009e60	117	open	-	-	1	1	3	0	0	0	0			SCmd_SetNumber	MSVCR80!strtol,MSVCR80!strtoul,KERNEL32!SetLastError					
+15009ee0	100	open	-	-	1	4	0	0	0	0	0	SCmd.cpp		SCmd_SetString	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
+15009f50	304	open	-	-	4	5	3	1	1	0	0	~SCmd.cpp		SCmd_Report	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
+1500a080	190	open	-	-	1	4	4	0	0	0	0	SCmd.cpp		SCmd_ResponseFile	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!GetFileSize,KERNEL32!ReadFile					
+1500a140	115	open	-	-	2	1	2	0	0	0	0	~SCmd.cpp		SCmd_FindNamed	MSVCR80!_strnicmp,MSVCR80!strncmp,KERNEL32!SetLastError					
 1500a1c0	61	pure-leaf	0	0	4	0	0	0	0	0	0	~SCmd.cpp		FUN_1500a1c0						
-1500a200	493	open	-	-	1	4	0	0	5	5	0	~SCmd.cpp		SCmdRegisterArgument	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
+1500a200	493	open	-	-	1	4	0	0	5	5	0	~SCmd.cpp	replaced	SCmdRegisterArgument	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self 3000,loading	
 1500a3f0	78	open	-	-	1	1	0	0	0	0	0	~SCmd.cpp		FUN_1500a3f0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1500a3f0x5				
-1500a440	342	open	-	-	2	7	0	1	4	0	0	SCmd.cpp		FUN_1500a440	indirect,MSVCR80!strtol,MSVCR80!strtoul,KERNEL32!EnterCriticalSection					
-1500a5a0	117	open	-	-	2	2	0	0	0	0	0	~SCmd.cpp		FUN_1500a5a0	MSVCR80!_strnicmp,MSVCR80!strncmp,indirect,MSVCR80!strtol					
-1500a620	406	open	-	-	1	7	0	0	2	0	0	~SCmd.cpp		FUN_1500a620	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
-1500a7c0	220	open	-	-	1	6	0	1	0	0	0	~SCmd.cpp		FUN_1500a7c0	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
+1500a440	342	open	-	-	2	7	0	1	4	0	0	SCmd.cpp		SCmd_Give	indirect,MSVCR80!strtol,MSVCR80!strtoul,KERNEL32!EnterCriticalSection					
+1500a5a0	117	open	-	-	2	2	0	0	0	0	0	~SCmd.cpp		SCmd_GivePending	MSVCR80!_strnicmp,MSVCR80!strncmp,indirect,MSVCR80!strtol					
+1500a620	406	open	-	-	1	7	0	0	2	0	0	~SCmd.cpp		SCmd_Switch	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
+1500a7c0	220	open	-	-	1	6	0	1	0	0	0	~SCmd.cpp		SCmd_Word	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
 1500a8a0	60	leaf	0	0	0	0	0	0	4	0	0	~SCmd.cpp		SCmdStringExists						
 1500a8e0	124	open	-	-	1	2	0	0	4	1	0	SCmd.cpp		FUN_1500a8e0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 1500a960	60	leaf	0	0	1	0	0	0	4	0	0	~SCmd.cpp		SCmdGetNum						
 1500a9a0	129	open	-	-	0	2	0	0	4	0	0	~SCmd.cpp	replaced	SCmdGetString	KERNEL32!SetLastError				self 4000,loading	
 1500aa30	151	open	-	-	0	3	0	0	4	0	0	SCmd.cpp		Ordinal480	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 1500aad0	95	open	-	-	0	2	0	0	0	0	0		replaced	SCmdRegisterArgList	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self 3000,loading	
-1500ab30	192	open	-	-	2	3	0	0	1	0	0			FUN_1500ab30	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
+1500ab30	192	open	-	-	2	3	0	0	1	0	0			SCmd_Words	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
 1500abf0	19	tree	1	60	0	1	0	0	0	0	0		replaced	SCmdGetBool					self 4000,shadow,loading	
-1500ac10	275	open	-	-	1	5	0	0	2	0	0			SCmdProcess	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
+1500ac10	275	open	-	-	1	5	0	0	2	0	0		replaced	SCmdProcess	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA				self 2998,loading	
 1500ad30	27	open	-	-	0	1	1	0	0	0	0		replaced	SCmdProcessCommandLine	KERNEL32!GetCommandLineA,indirect,MSVCR80!strstr,USER32!LoadStringA				self 4,loading	
 1500ad50	75	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_1500ad50						
 1500ada0	371	open	-	-	0	2	1	0	0	0	0			FUN_1500ada0	USER32!wsprintfA,KERNEL32!SetLastError					

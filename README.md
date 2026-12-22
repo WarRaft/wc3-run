@@ -1840,14 +1840,14 @@ most now: `SErrDisplayError` (6, its dumps), and (1 each) Shell32's folder dialo
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 111 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 117 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
 `SFileCloseFile`, `SFileFileExistsEx`, `SFileGetFileSize`, `SFileSetFilePointer`, `SFileGetFileArchive`, `SFileOpenPathAsArchive`, `SFileEnableDirectAccess`, `SFileRegisterLoadNotifyProc`, `SStrHash`, `SStrVPrintf`, `SRgnDeleteRegion`, `SLogGetDirectory`, `SFileAuthenticateArchive`, `SErrUnregisterHandler`, `SCmdGetString`, `SBigMod`, `SRgnCreateRegion`, `SRegLoadData`, `SRegDeleteKey`, `SMemFindNextHeap`, `SMem496`, `SErrRegisterHandler`, `SCrc32`, `SCmdGetBool`, `SStrStrI`, `SRgn537f`, `SRgn534`, `SRegDeleteValue`, `SLogSetDirectory`, `SFileSetLocale`,
 `SFileSetBasePath`, `SFileGetLocale`, `SErrSetLogTitleString`,
 `SErrCatchUnhandledExceptions`, `SCompDecompress`, `SStrToUnsigned`,
-`SCmdRegisterArgList`, `SCmdProcessCommandLine`, `SCompCompress`,
+`SCmdRegisterArgList`, `SCmdProcessCommandLine`, `SCmdRegisterArgument`, `SCmdProcess`, `SCompCompress`,
 `Storm460`, `Storm568`, `StormGetInstance`, `Storm471`,
 `SErrSetLastError`, `SStrDup`, `Storm151`, `SBigDiv`, `SBigShl`,
 `SLogDump`, `SBigIsPrime`, `SMemAlloc`, `SMemFree`, `SMemReAlloc`,
@@ -2409,6 +2409,26 @@ all: 3000 cases (going on past a failure: caught).
 `SCmdProcessCommandLine` (#479): `SCmdProcess(GetCommandLineA(), 1, a,
 b)` (SCmdProcess #475 named: 4 words); on the lists made empty, nothing
 shown (`b` 0; an argument's callback isn't run twice): 4 cases.
+`SCmdRegisterArgument` (#477): refused (0x57) for a name of 16
+characters or more, a size without a variable, a required one after an
+optional one, a switch without a name, a flag's variable not of 4 bytes;
+else the node (0x40 bytes, SMemAlloc) linked last, its fields as Storm
+lays them: 3000 cases of every kind, type, name, variable and size on
+empty lists, the nodes compared field by field (none required after an
+optional one, a flag's set ignored: caught). `SCmdProcess` (#475) with
+all its helpers (the setters, the longest name's lookup, the waiting
+switch, a response file, the error's message): on Storm's
+SCmdRegisterArgument's 1 to 8 arguments, 3000 lines of switches ('-'
+'/', '=' ':', flags run together, '+' '-'), numbers, quoted words,
+response files there and not, a callback that refuses, extra and error
+functions logging what they get: the result, Storm's error, the lists,
+the variables and the log the same (case ignored, the value not passed
+on to the same id, a required one let through: caught). Storm's own
+faults left out: a word of 238 characters or more runs over its 256-byte
+message (its stack's cookie ends the process; ours has room), and a
+switch's word with a flag's rest matched again goes past the word's end
+by the whole name into its stack's leftovers (ours stops at the end; 2
+of the 3000 lines, counted and not compared).
 `SCompCompress` (#551, `game/scomp.rs`): SCompDecompress's way back in
 Rust (its checks: no buffer or less room than input 0x57, a method not
 known 0 with no error; a work buffer of the input's size for two
@@ -2701,8 +2721,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 3. **Small exports** (done 2026-12-22: `SBigIsPrime`, `SLogDump`, `SStrToUnsigned`, `StormGetInstance`, `SStrDup`,
    `SErrSetLastError`, `SBigDiv`, `SBigShl`, #151, #460, #471, #568
    done).
-4. **SCmd** (2-3 h; done 2026-12-22): `SCmdRegisterArgList`, `SCmdProcessCommandLine`
-   (the lists `game/scmd.rs` reads are theirs).
+4. **SCmd** (2-3 h; done 2026-12-22): `SCmdRegisterArgList`, `SCmdProcessCommandLine`,
+   `SCmdRegisterArgument`, `SCmdProcess` (and their helpers).
 5. **SComp** (4-6 h; 2026-12-22: every method ours both ways; Storm's
    left only on bad data and a Huffman packing over its room): `SCompCompress`'s way through the methods (as
    `SCompDecompress`'s), then each method on storm-rs's (`compression/`:
@@ -2733,8 +2753,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    (attributes)'s) and all it ran (ReadSectors, SComp's unpacking, zlib's
    inflate, SCrc32, the requests' thread's reading) — ours since (above);
    `SCmdRegisterArgument` and `SCmdProcess` with their helpers (once, at
-   the start); the requests' thread (0x1501abd0, waiting: nothing comes
-   to it now); `memcpy` called by its address.
+   the start) — ours since; the requests' thread (0x1501abd0, waiting:
+   nothing comes to it now); `memcpy` called by its address.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =
