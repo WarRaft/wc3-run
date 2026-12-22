@@ -2175,6 +2175,7 @@ ordinal = 544
 name = "SLogDump"
 source = "devilution"
 imported = true
+about = "(log, data, size): a hex dump of the bytes, lines of 8 (offset, hex, the characters), after the time's room and indent. Replaced in wc3-run (game/slog.rs)."
 
 [[function]]
 at = 0x150236F0

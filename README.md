@@ -1815,14 +1815,15 @@ rest wait on `SFileOpenArchive` too); `SErrCatchUnhandledExceptions` and
 and `SCmdProcessCommandLine` (2 each), 4 more; `SCompCompress` (2),
 1 more; `Storm460`, `Storm568` and `StormGetInstance` (1 each), 3 more;
 `Storm471` (1), 1 more; `SErrSetLastError`, `SStrDup`, `Storm151`,
-`SBigDiv`, `SBigShl`, 2 more (the rest of theirs wait on others). Storm's that block most now:
+`SBigDiv`, `SBigShl`, 2 more (the rest of theirs wait on others);
+`SLogDump`. Storm's that block most now:
 `SFileOpenArchive` (261, around the original), `SErrDisplayError` (6,
 its dumps), and (1 each) Shell32's folder dialog and ShellExecuteA.
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
 locks, `SetLastError`, `ExitProcess` as much as indirect calls); 47
-twins' groups of 124 functions. Replaced: 104 (`SStrHashHT`, `SStrCmp`,
+twins' groups of 124 functions. Replaced: 105 (`SStrHashHT`, `SStrCmp`,
 `SStrCmpI`, `SStrCopy`, `SStrLen`, `SStrPrintf`, `SStrToInt`,
 `SStrToInt64`, `SStrToFloat`, `SStrPack`, `SStrTokenize`, `SStrChr`,
 `SStrChrR`, `SStrLower`, `SStrHash64`, `SStrStr`, `SFileOpenFile`, `SFileOpenFileEx`, `SFileReadFile`, `SFileReadFileEx`,
@@ -1832,6 +1833,7 @@ twins' groups of 124 functions. Replaced: 104 (`SStrHashHT`, `SStrCmp`,
 `SCmdRegisterArgList`, `SCmdProcessCommandLine`, `SCompCompress`,
 `Storm460`, `Storm568`, `StormGetInstance`, `Storm471`,
 `SErrSetLastError`, `SStrDup`, `Storm151`, `SBigDiv`, `SBigShl`,
+`SLogDump`,
 `SFileCloseArchive`,
 `SFileLoadFile`, `SFileLoadFileEx`, `SFileUnloadFile`,
 `SFileFileExists`, `SFileOpenFileAsArchive`, `SFileGetArchiveName`,
@@ -1839,7 +1841,7 @@ twins' groups of 124 functions. Replaced: 104 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, and `SFileOpenArchive` and
-`SErrDisplayError` around the original), all on by default; 103 self-tests, 2,691,044 inputs (the comparisons' and copy's
+`SErrDisplayError` around the original), all on by default; 104 self-tests, 2,693,844 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2394,6 +2396,11 @@ or one less under SFile's lock: 1000 cases (the sign turned: caught).
 one of the quotient's temporaries; `SBigShl` (#633): SBig_Shl; check_big's
 numbers (SBigMod's for SBigDiv, shifts 0-99 for SBigShl): 20,000 cases
 each (the temporary not given back, the shift one off: caught).
+`SLogDump` (#544, `game/slog.rs`): the bytes as lines of 8 ("%04x: ",
+"%02x " each, the characters, '.' for others, ' ' for 0 and past the
+end) after the time's room and indent; SLogVWrite's check given bytes
+of any value, 0 to 200, instead of lines: 2800 dumps, the records and
+files compared (the characters' gap moved, 0 shown as '.': caught).
 `SFileLoadFile` (`game/sfile.rs`): the file found as
 SFileOpenFileEx finds it (the archives in priority order, a disabled one
 skipped, an archive opened again by the one it shares, a prefix, Storm's
@@ -2541,8 +2548,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    tables, the crypt table at 0x1504c2e4, signatures through
    `SFileAuthenticateArchive`'s Rust). Then `sfile`'s other addresses
    (`NEW_FILE`, `OPEN_FILE_EX`, `READ_FILE_EX`, `REQUESTS_START` …).
-3. **Small exports** (6-9 h, about 6 pairs): `SBigIsPrime`; `SLogDump`
-   (2026-12-22: `SStrToUnsigned`, `StormGetInstance`, `SStrDup`,
+3. **Small exports** (6-9 h, about 6 pairs): `SBigIsPrime`
+   (2026-12-22: `SLogDump`, `SStrToUnsigned`, `StormGetInstance`, `SStrDup`,
    `SErrSetLastError`, `SBigDiv`, `SBigShl`, #151, #460, #471, #568
    done).
 4. **SCmd** (2-3 h; done 2026-12-22): `SCmdRegisterArgList`, `SCmdProcessCommandLine`

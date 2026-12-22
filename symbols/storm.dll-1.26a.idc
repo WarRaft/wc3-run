@@ -678,7 +678,7 @@ static main() {
   set_name(0x15023310, "SLogCreate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15023310, "Replaced in wc3-run: (name, flags, log*) no log* or name error 0x57; flag 2 no name (flag 1 off), flag 1 its file opened now; the next handle (0x15055174), its record (SLog_Find made), the name, flags, time on; SLog.cpp. #542 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023410, "SLogDump", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15023410, "#544 (devilution)", 1);
+  set_func_cmt(0x15023410, "(log, data, size): a hex dump of the bytes, lines of 8 (offset, hex, the characters), after the time's room and indent. Replaced in wc3-run (game/slog.rs). #544 (devilution) [replaced in wc3-run]", 1);
   set_name(0x150236f0, "SLogFlush", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x150236f0, "(log): its buffer written to its file when opened (SLog_Flush). Replaced in wc3-run (game/slog.rs). #545 (checked) [replaced in wc3-run]", 1);
   set_name(0x15023740, "SLogFlushAll", SN_NOWARN | SN_FORCE);

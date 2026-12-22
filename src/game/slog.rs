@@ -69,6 +69,14 @@ const SET_ERROR: u32 = 0x1501_5720;
 /// SStrCopy(to, from, max), SStrPack(to, from, max).
 const STR_COPY: u32 = 0x1503_3CE0;
 const STR_PACK: u32 = 0x1503_3F20;
+/// SLogDump's texts: "%04x: ", "%02x ", "   ", "  ", "%c", " ", ".".
+const DUMP_OFFSET: u32 = 0x1504_3B1C;
+const DUMP_HEX: u32 = 0x1504_3B14;
+const DUMP_NO_HEX: u32 = 0x1504_3B10;
+const DUMP_GAP: u32 = 0x1504_3B0C;
+const DUMP_CHAR: u32 = 0x1504_3B08;
+const DUMP_SPACE: u32 = 0x1504_3B04;
+const DUMP_DOT: u32 = 0x1504_390C;
 
 fn rd(at: u32) -> u32 {
     unsafe { mem::read_u32(at) }
@@ -349,6 +357,101 @@ pub fn write(cpu: &mut dyn Cpu, log: u32, format: u32, args: u32) {
     import(cpu, LEAVE, &[lock(bucket)]);
 }
 
+/// `SLogDump(log, data, size)` (#544, 0x15023410): the bytes as lines
+/// of 8, each after its time's room (spaces) and indent: "%04x: ", each
+/// byte "%02x " (past the end three spaces), two more after each 4th,
+/// then each byte as itself (0x20-0x7e), '.' (others) or ' ' (0, past
+/// the end), one more ' ' after each byte 3 of 8 in; "\r\n". Its file
+/// opened as SLogVWrite's; given to the debugger when Storm does; the
+/// buffer written at 0xc000 after all of it.
+fn dump(cpu: &mut dyn Cpu, log: u32, data: u32, size: u32) {
+    let Some(r) = find(cpu, log) else { return };
+    let bucket = log & 3;
+    if rd(r + 0x10C) == u32::MAX && !open(cpu, rd(r + 0x110), r + 8, r + 0x10C) {
+        wb(r + 8, 0);
+        import(cpu, LEAVE, &[lock(bucket)]);
+        return;
+    }
+    let end = |r: u32| r + 0x124 + rd(r + 0x114);
+    let grow = |r: u32, n: u32| wr(r + 0x114, rd(r + 0x114).wrapping_add(n));
+    let mut start = 0u32;
+    while start < size {
+        time(cpu, r, false);
+        indent(r);
+        import(cpu, WSPRINTF, &[end(r), DUMP_OFFSET, start]);
+        grow(r, len(end(r)));
+        let stop = start.wrapping_add(8);
+        let mut i = start;
+        while i < stop {
+            if i < size {
+                import(cpu, WSPRINTF, &[end(r), DUMP_HEX, rb(data.wrapping_add(i)) as u32]);
+                grow(r, len(end(r)));
+            } else {
+                let n = cpu.call(STR_COPY, &[end(r), DUMP_NO_HEX, 0x7FFF_FFFF]);
+                grow(r, n);
+            }
+            if i & 3 == 3 {
+                let n = cpu.call(STR_COPY, &[end(r), DUMP_GAP, 0x7FFF_FFFF]);
+                grow(r, n);
+            }
+            i += 1;
+        }
+        let mut i = start;
+        while i < stop {
+            let b = if i < size { Some(rb(data.wrapping_add(i))) } else { None };
+            match b {
+                Some(b) if b.wrapping_sub(0x20) <= 0x5E => {
+                    import(cpu, WSPRINTF, &[end(r), DUMP_CHAR, b as u32]);
+                    grow(r, len(end(r)));
+                }
+                b => {
+                    let text = if matches!(b, Some(b) if b != 0) { DUMP_DOT } else { DUMP_SPACE };
+                    let n = cpu.call(STR_COPY, &[end(r), text, 0x7FFF_FFFF]);
+                    grow(r, n);
+                }
+            }
+            if i & 7 == 3 {
+                let n = cpu.call(STR_COPY, &[end(r), DUMP_SPACE, 0x7FFF_FFFF]);
+                grow(r, n);
+            }
+            i += 1;
+        }
+        let nl = unsafe { mem::slice(NEW_LINE, 3) }.to_vec();
+        unsafe { mem::write(end(r), &nl) };
+        grow(r, 2);
+        start = stop;
+    }
+    if rd(TO_DEBUGGER) != 0 {
+        import(cpu, OUTPUT_DEBUG_STRING, &[r + 0x124 + rd(r + 0x118)]);
+    }
+    let n = rd(r + 0x114);
+    wr(r + 0x118, n);
+    if n >= 0xC000 {
+        flush(cpu, r);
+    }
+    import(cpu, LEAVE, &[lock(bucket)]);
+}
+
+fn dump_r(c: &mut Call) -> u64 {
+    let (log, data, size) = (c.arg(0), c.arg(1), c.arg(2));
+    dump(c.cpu, log, data, size);
+    0
+}
+
+fn check_dump(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_writes(cpu, 2)
+}
+
+pub const DUMP: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SLogDump",
+    at: 0x1502_3410,
+    starts: &[0x53, 0x56, 0x57, 0x8B, 0x7C, 0x24, 0x10, 0x6A, 0x00, 0x8D, 0x5C, 0x24, 0x14],
+    pop: 12,
+    handler: dump_r,
+    check: Some(check_dump),
+};
+
 fn vwrite(c: &mut Call) -> u64 {
     let (log, format, args) = (c.arg(0), c.arg(1), c.arg(2));
     write(c.cpu, log, format, args);
@@ -599,23 +702,26 @@ thread_local! {
 /// records (but the file's handle and name's folder), what the debugger
 /// was given and at the end the files the same.
 pub fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_writes(cpu, false)
+    check_writes(cpu, 0)
 }
 
 /// SLogWrite's: SLogVWrite's, Storm's SLogWrite given the arguments
 /// themselves.
 fn check_write(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_writes(cpu, true)
+    check_writes(cpu, 1)
 }
 
-fn check_writes(cpu: &mut dyn Cpu, varargs: bool) -> Result<usize, String> {
+/// `mode`: 0 SLogVWrite's, 1 SLogWrite's, 2 SLogDump's (bytes of any
+/// value, 0 to 200 of them, given instead of the line).
+fn check_writes(cpu: &mut dyn Cpu, mode: u8) -> Result<usize, String> {
+    let varargs = mode == 1;
     let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
     let export = |n: u32| crate::loader::export(storm, &format!("#{n}")).ok_or(format!("Storm has no #{n}"));
     let (create, close, set_folder) = (export(542)?, export(541)?, export(585)?);
-    let original = super::original_of(if varargs { WRITE.name } else { VWRITE.name }).ok_or("no original")?;
+    let original = super::original_of([VWRITE.name, WRITE.name, DUMP.name][mode as usize]).ok_or("no original")?;
     // Ours as the game calls it (its arguments on the stack).
     let ours_write = cpu.thunk(0, Arc::new(write_r)).map_err(|e| e.to_string())?;
-    let dir = std::env::temp_dir().join(format!("wc3run-slog{}-{}", if varargs { "w" } else { "" }, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("wc3run-slog{}-{}", ["", "w", "d"][mode as usize], std::process::id()));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let guest_dir = crate::win::fs::guest(&dir);
     let tick = cpu.thunk(0, Arc::new(|_c: &mut Call| {
@@ -643,7 +749,7 @@ fn check_writes(cpu: &mut dyn Cpu, varargs: bool) -> Result<usize, String> {
     let kept = (rd(TO_DEBUGGER), unsafe { mem::slice(FOLDER, 0x104) }.to_vec());
     let folder = crate::win::new_cstr(&format!("{guest_dir}\\"));
     cpu.call(set_folder, &[folder]);
-    let mut fl = super::softfloat::Floats(0x5EED_0553_0000_0001);
+    let mut fl = super::softfloat::Floats(if mode == 2 { 0x5EED_0544_0000_0001 } else { 0x5EED_0553_0000_0001 });
     let mut n = 0;
     let scratch = crate::win::heap::alloc(0x400);
     let text = crate::win::heap::alloc(0x3000);
@@ -711,6 +817,11 @@ fn check_writes(cpu: &mut dyn Cpu, varargs: bool) -> Result<usize, String> {
                 }
                 wr(TO_DEBUGGER, to_debugger);
                 let no_log = fl.bits() % 25 == 0;
+                let dump_size = if fl.bits() % 12 == 0 { 0 } else { fl.bits() % 201 };
+                if mode == 2 {
+                    let b: Vec<u8> = (0..dump_size).map(|_| fl.bits() as u8).collect();
+                    unsafe { mem::write(text, &b) };
+                }
                 let mut runs = Vec::new();
                 let tick_before = rd(TICK);
                 for (j, &r) in [rs, ro].iter().enumerate() {
@@ -719,7 +830,14 @@ fn check_writes(cpu: &mut dyn Cpu, varargs: bool) -> Result<usize, String> {
                     let h = if no_log { 0x7777_0000 + j as u32 * 4 } else { handles[j] };
                     // The same tick before each (its time made again by each).
                     wr(TICK, tick_before);
-                    if varargs {
+                    if mode == 2 {
+                        let dsize = dump_size;
+                        if j == 0 {
+                            cpu.call(original, &[h, text, dsize]);
+                        } else {
+                            dump(cpu, h, text, dsize);
+                        }
+                    } else if varargs {
                         cpu.call(if j == 0 { original } else { ours_write }, &[h, scratch, a[0], a[1], a[2], a[3]]);
                     } else if j == 0 {
                         cpu.call(original, &[h, scratch, va]);

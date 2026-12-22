@@ -581,7 +581,7 @@
 15023200	181	open	-	-	4	3	2	0	1	0	0			SLog_Open	KERNEL32!CreateFileA,KERNEL32!SetFilePointer,KERNEL32!CreateDirectoryA,KERNEL32!SetLastError					
 150232c0	79	open	-	-	0	3	1	0	1	0	0		replaced	SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
 15023310	242	open	-	-	0	4	1	0	2	1	0		replaced	SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self 2000,loading	
-15023410	729	open	-	-	0	6	4	0	2	0	0			SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers					
+15023410	729	open	-	-	0	6	4	0	2	0	0		replaced	SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers				self 2800,loading	
 150236f0	68	open	-	-	0	2	1	0	1	0	0		replaced	SLogFlush	KERNEL32!LeaveCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
 15023740	131	open	-	-	2	0	4	0	3	0	0			SLogFlushAll	KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!WriteFile					
 150237d0	45	open	-	-	0	1	2	0	2	0	0		replaced	SLogGetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 72,loading	
