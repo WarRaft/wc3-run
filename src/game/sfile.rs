@@ -134,6 +134,12 @@ fn close_file(cpu: &mut dyn Cpu, f: u32) {
 /// `SFileCloseArchive(a)` for an archive that isn't null: 1.
 pub fn close_archive(cpu: &mut dyn Cpu, a: u32) -> u32 {
     import(cpu, ENTER, &[LOCK]);
+    if a == 0 {
+        // Storm's for a null one: its list's own link taken out.
+        unlink(ARCHIVES);
+        import(cpu, LEAVE, &[LOCK]);
+        return 1;
+    }
     let file = rd(a + 0x14C);
     if file != 0 {
         close_file(cpu, file);
@@ -274,13 +280,15 @@ fn check_close(cpu: &mut dyn Cpu, file_only: bool) -> Result<usize, String> {
     r
 }
 
-/// `SFileCloseFile(file)` (#253, 0x1501a0a0): 1. A null file (Storm
-/// takes its list's own link out) the original's.
+/// `SFileCloseFile(file)` (#253, 0x1501a0a0): 1. A null file: Storm
+/// takes its list's own link out (0x15049624), as ours.
 fn close_file_r(c: &mut Call) -> u64 {
     let f = c.arg(0);
     if f == 0 {
-        let original = super::original_of(CLOSE_FILE_R.name).expect("the original's way");
-        return c.cpu.call(original, &[f]) as u64;
+        import(c.cpu, ENTER, &[LOCK]);
+        unlink(FILES_HEAD);
+        import(c.cpu, LEAVE, &[LOCK]);
+        return 1;
     }
     close_file(c.cpu, f);
     1
@@ -304,13 +312,16 @@ fn file_size(cpu: &mut dyn Cpu, f: u32, high: u32) -> u32 {
     }
 }
 
-/// SFileGetFileSize's replacement: a null file the original's (Storm
-/// reads its +0x110).
+/// SFileGetFileSize's replacement: a null file as Storm's (the high word
+/// 0, the lock taken, its +0x110 read: a fault).
 fn file_size_r(c: &mut Call) -> u64 {
     let (f, high) = (c.arg(0), c.arg(1));
     if f == 0 {
-        let original = super::original_of(FILE_SIZE.name).expect("the original's way");
-        return c.cpu.call(original, &[f, high]) as u64;
+        if high != 0 {
+            wr(high, 0);
+        }
+        import(c.cpu, ENTER, &[LOCK]);
+        return super::fault_read(c.cpu, 0x110) as u64;
     }
     file_size(c.cpu, f, high) as u64
 }
@@ -369,13 +380,14 @@ fn set_pointer(cpu: &mut dyn Cpu, f: u32, distance: u32, high: u32, method: u32)
     at
 }
 
-/// SFileSetFilePointer's replacement: a null file (Storm reads its
-/// +0x110) the original's.
+/// SFileSetFilePointer's replacement: a null file (with no high word
+/// asked for) as Storm's (the lock taken, its +0x110 read: a fault).
 fn set_pointer_r(c: &mut Call) -> u64 {
     let (f, distance, high, method) = (c.arg(0), c.arg(1), c.arg(2), c.arg(3));
     if f == 0 && (high == 0 || rd(high) == 0) {
-        let original = super::original_of(SET_POINTER.name).expect("the original's way");
-        return c.cpu.call(original, &[f, distance, high, method]) as u64;
+        import(c.cpu, ENTER, &[LOCK]);
+        let _ = (distance, method);
+        return super::fault_read(c.cpu, 0x110) as u64;
     }
     set_pointer(c.cpu, f, distance, high, method) as u64
 }
@@ -414,13 +426,14 @@ fn file_archive(cpu: &mut dyn Cpu, f: u32, out: u32) -> u32 {
     1
 }
 
-/// SFileGetFileArchive's replacement: a null file (Storm reads its
-/// +0x114) the original's.
+/// SFileGetFileArchive's replacement: a null file as Storm's (`*out`
+/// 0, the lock taken, its +0x114 read: a fault).
 fn file_archive_r(c: &mut Call) -> u64 {
     let (f, out) = (c.arg(0), c.arg(1));
     if f == 0 && out != 0 {
-        let original = super::original_of(FILE_ARCHIVE.name).expect("the original's way");
-        return c.cpu.call(original, &[f, out]) as u64;
+        wr(out, 0);
+        import(c.cpu, ENTER, &[LOCK]);
+        return super::fault_read(c.cpu, 0x114) as u64;
     }
     file_archive(c.cpu, f, out) as u64
 }
@@ -485,24 +498,33 @@ fn signature_entry(a: u32) -> Option<u32> {
 /// BLIZZARDKEY (a PUBLICKEYBLOB); the archive's MD5 from its start
 /// (+0x130) to the end its header says, the signature's bytes zeros; the
 /// signature (from its 8th byte) RSA's of it: the result 0x15043738's and
-/// 1, else 2. Not checked: error 0x4dc, 0. None (the original's): no
-/// archive, or a signature or end outside the file (Storm reads past its
-/// view).
-fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> Option<u32> {
+/// 1, else 2. Not checked: error 0x4dc, 0. No archive: Ex's (a fault).
+/// The file seen as Storm's view of it maps it (zeros past its end to the
+/// page's): a signature or end past that, Storm reads outside its view
+/// (a fault, after the result's 0).
+fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> u32 {
     if a == 0 {
-        return None;
+        return authenticate_ex(cpu, a, out, 0, 0, 0, 0);
     }
-    let data = file_bytes(rd(a + 0x10C));
-    if let (Some(e), Some(d)) = (signature_entry(a), &data) {
+    let mut data = file_bytes(rd(a + 0x10C));
+    let mut outside = false;
+    if let (Some(e), Some(d)) = (signature_entry(a), &mut data) {
+        let view = (d.len() as u64).div_ceil(0x1000) * 0x1000;
         let (pos, size, base) = (rd(e) as u64, rd(e + 8) as u64, rd(a + 0x130) as u64);
         let end = rd(rd(a + 0x138) + 8) as u64 + base;
-        let len = d.len() as u64;
-        if pos != 0 && (pos < base || pos + size.max(4) > len || end > len && pos + size < end) {
-            return None;
-        }
+        let flags = rd(e + 0xC);
+        let read = flags & 0x1_FF00 == 0 && size > 8 && pos != 0;
+        outside = read && (pos < base || pos + size.max(4) > view || end > view && pos + size < end);
+        d.resize(view as usize, 0);
     }
     if authenticate_ex(cpu, a, out, 0, 0, 0, 0) != 0 {
-        return Some(1);
+        return 1;
+    }
+    if outside {
+        if out != 0 {
+            wr(out, 0);
+        }
+        return super::fault_read(cpu, 0);
     }
     let put = |v: u32| {
         if out != 0 {
@@ -513,7 +535,7 @@ fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> Option<u32> {
     if signature_entry(a).is_none() {
         put(1);
         set_error(cpu, 0x4DC);
-        return Some(0);
+        return 0;
     }
     let checked = (|| {
         let d = data?;
@@ -561,21 +583,15 @@ fn authenticate(cpu: &mut dyn Cpu, a: u32, out: u32) -> Option<u32> {
         }
     })();
     if checked.is_some() {
-        return Some(1);
+        return 1;
     }
     set_error(cpu, 0x4DC);
-    Some(0)
+    0
 }
 
 fn authenticate_r(c: &mut Call) -> u64 {
     let (a, out) = (c.arg(0), c.arg(1));
-    match authenticate(c.cpu, a, out) {
-        Some(r) => r as u64,
-        None => {
-            let original = super::original_of(AUTHENTICATE.name).expect("the original's way");
-            c.cpu.call(original, &[a, out]) as u64
-        }
-    }
+    authenticate(c.cpu, a, out) as u64
 }
 
 /// A test key's primes (512 bits, openssl's; e 65537): archives signed
@@ -723,7 +739,7 @@ fn check_authenticate(cpu: &mut dyn Cpu) -> Result<usize, String> {
                     let run = |cpu: &mut dyn Cpu, ours: bool| {
                         wr(slot + 4, 0xBBBB);
                         wr(ERROR, 0xDEAD);
-                        let r = if ours { authenticate(cpu, a, place).unwrap_or_else(|| cpu.call(original, &[a, place])) } else { cpu.call(original, &[a, place]) };
+                        let r = if ours { authenticate(cpu, a, place) } else { cpu.call(original, &[a, place]) };
                         (r, rd(slot + 4), rd(ERROR))
                     };
                     let theirs = run(cpu, false);
@@ -857,6 +873,10 @@ pub fn authenticate_ex(cpu: &mut dyn Cpu, a: u32, out: u32, n_at: u32, n_len: u3
     wr(out, 0);
     import(cpu, ENTER, &[LOCK]);
     let buf = alloc(cpu, 0x1_0000, SFILE_CPP, 0xB31, 0);
+    if a == 0 {
+        // Storm's: its file's handle read through the null (a fault).
+        return super::fault_read(cpu, 0x10C);
+    }
     let h = rd(a + 0x10C);
     let mut data = Vec::new();
     let was = call_import(cpu, SET_FILE_POINTER, &[h, 0, 0, 1]);
@@ -1147,10 +1167,13 @@ fn init_crypt(cpu: &mut dyn Cpu, mut seed: u32) {
 /// other's name and file, the other at +0x150 (one more reference), the
 /// priority, the path at +0x154, one reference; put in the archives'
 /// list before the first of a priority not above its (else last); 1. A
-/// null path (Storm reads it): None.
+/// null path: `*out` 0, then read as Storm reads it (a fault).
 fn open_path(cpu: &mut dyn Cpu, archive: u32, path: u32, priority: u32, out: u32) -> Option<u32> {
     if path == 0 {
-        return None;
+        if out != 0 {
+            wr(out, 0);
+        }
+        return Some(super::fault_read(cpu, 0));
     }
     if out != 0 {
         wr(out, 0);
@@ -2669,6 +2692,8 @@ const READ_FILE: u32 = 0x1504_1150;
 const CREATE_EVENT: u32 = 0x1504_11E0;
 const CREATE_THREAD: u32 = 0x1504_1140;
 const SET_THREAD_PRIORITY: u32 = 0x1504_11DC;
+/// The link of Storm's list of open files (its own, in the list).
+const FILES_HEAD: u32 = 0x1504_9624;
 /// The head of Storm's list of archives (a TSLink: its first at +4).
 const ARCHIVES: u32 = 0x1504_960C;
 /// Storm's thread of requests (its handle, its id, its event), and where
@@ -3412,8 +3437,11 @@ fn archive_name(c: &mut Call) -> u64 {
         return 0;
     }
     if a == 0 {
-        let f = super::original_of(ARCHIVE_NAME.name).expect("the original's way");
-        return c.cpu.call(f, &[a, buf, size]) as u64;
+        // Storm's: the buffer's first byte 0, the lock taken, the name
+        // copied from address 8 (a fault).
+        unsafe { mem::write(buf, &[0]) };
+        import(c.cpu, ENTER, &[LOCK]);
+        return super::fault_read(c.cpu, 8) as u64;
     }
     unsafe { mem::write(buf, &[0]) };
     import(c.cpu, ENTER, &[LOCK]);

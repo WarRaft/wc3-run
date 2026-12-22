@@ -2777,6 +2777,20 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    on (0x15057718), SStrTokenize's null `s` (both read through it), and
    the `expect("the original's way")` paths of `sfile`, `slog`,
    `fields`, `jpeg`.
+   Null handles: where Storm reads through one it faults, and a fault
+   must be the guest's (the crash report), not Rust's (a host SIGBUS):
+   `game::fault_read` reads the address by a guest stub (`mov eax,[ecx];
+   ret`). So SFileGetFileSize, SFileSetFilePointer, SFileGetFileArchive,
+   SFileGetArchiveName, SFileAuthenticateArchiveEx with a null handle,
+   SFileOpenPathAsArchive with a null path and SCompDecompress or
+   SCompCompress with a null size (Storm writes what it can first: the
+   high word 0, `*out` 0, the name's first byte, under the lock); a null
+   file or archive closed takes its list's link out (Storm's own unlink:
+   the link at 0, nothing in its list) and returns 1;
+   SFileAuthenticateArchive reads its file as Storm's view (rounded up to
+   a page, zeros after): a signature past that view, after the archive
+   is found unsigned, a fault — ours since (all the same in the
+   self-tests).
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

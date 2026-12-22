@@ -667,6 +667,19 @@ pub fn shadowing() -> bool {
     SHADOWING.get()
 }
 
+/// A read through a bad pointer where Storm's code reads through it (a
+/// null handle's field): made by the guest (a stub of ours, `mov eax,
+/// [ecx]; ret`), so it faults as Storm's would, with the guest's stack.
+pub fn fault_read(cpu: &mut dyn Cpu, at: u32) -> u32 {
+    static STUB: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    let stub = *STUB.get_or_init(|| {
+        let page = mem::map(0, 0x1000, true).expect("a page for the fault's stub");
+        unsafe { mem::write(page, &[0x8B, 0x01, 0xC3]) };
+        page
+    });
+    hook::call_regs(cpu, stub, hook::Regs32 { ecx: at, ..Default::default() }, &[])
+}
+
 /// The call left to the original: run once, nothing compared.
 pub fn decline() {
     DECLINED.set(true);

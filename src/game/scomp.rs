@@ -92,10 +92,10 @@ fn overlap(a: u32, b: u32, n: u32) -> bool {
 /// other), each given `*size`'s room and leaving its size; the last
 /// result copied to the output (not there yet), its size in `*size`, the
 /// work buffer given back (the kept one freed for others, a new one
-/// freed), 1. A null size (Storm reads it): None.
+/// freed), 1. A null size: read first, as Storm does (a fault).
 fn decompress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, last: u32) -> Option<u32> {
     if size_at == 0 {
-        return None;
+        return Some(super::fault_read(cpu, 0));
     }
     let room = rd(size_at);
     if out == 0 || input == 0 || in_size == 0 || room < in_size {
@@ -299,10 +299,11 @@ const PACKERS: [(u32, u32); 5] = [(0x40, 0x1500_D8F0), (0x80, 0x1500_D980), (1, 
 /// flags (what it read goes on). Then the flags' byte before it (when any
 /// method's left; what's in the output's second byte already, the byte
 /// alone), else what's left copied as it is; its size in `*size`; the
-/// work buffer given back. A null size (Storm reads it): None.
+/// work buffer given back. A null size: read first, as Storm does (a
+/// fault).
 fn compress(cpu: &mut dyn Cpu, out: u32, size_at: u32, input: u32, in_size: u32, mut methods: u32, kind: u32, level: u32) -> Option<u32> {
     if size_at == 0 {
-        return None;
+        return Some(super::fault_read(cpu, 0));
     }
     if out == 0 || input == 0 || rd(size_at) < in_size {
         wr(ERROR, 0x57);

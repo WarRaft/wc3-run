@@ -182,13 +182,12 @@ fn open(c: &mut Call) -> u64 {
 }
 
 /// `SFileCloseArchive(HANDLE)` (Storm's steps in Rust, `sfile`; a null
-/// handle the original's): ours with the map's; what storm-rs keeps of
+/// handle as Storm's: its list's own link out): ours with the map's; what storm-rs keeps of
 /// each forgotten (`mpq::forget`).
 fn close(c: &mut Call) -> u64 {
     let h = c.arg(0);
     if h == 0 {
-        let original = super::original_of(CLOSE_ARCHIVE.name).expect("the original's way");
-        return c.cpu.call(original, &[h]) as u64;
+        return super::sfile::close_archive(c.cpu, 0) as u64;
     }
     let ours = {
         let mut open = OPEN.lock().unwrap();

@@ -875,14 +875,14 @@
 15033bc0	59	open	-	-	0	3	0	0	0	0	0			Storm648	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15033c00	39	open	-	-	10	1	0	0	0	0	0		replaced,replaced	SStrChr	KERNEL32!SetLastError				self 100000,shadow,loading	
 15033c30	45	open	-	-	12	1	0	0	0	0	0		replaced,replaced	SStrChrR	KERNEL32!SetLastError				self 100000,shadow,loading	
-15033c60	63	open	-	-	3	1	1	0	0	0	0		replaced	SStrCmp	MSVCR80!strncmp,KERNEL32!SetLastError	15033c60x2			self 1152,shadow,loading	
-15033ca0	63	open	-	-	4	1	1	0	0	0	0		replaced	SStrCmpI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15033c60x2			self 1152,shadow,loading	
-15033ce0	351	open	-	-	73	1	0	0	0	1	0		replaced	SStrCopy	KERNEL32!SetLastError				self 1152,shadow,loading	
-15033e50	154	open	-	-	37	1	0	0	0	1	0		replaced	SStrLen	KERNEL32!SetLastError				self 1152,shadow,loading	
+15033c60	63	open	-	-	3	1	1	0	0	0	0		replaced	SStrCmp	MSVCR80!strncmp,KERNEL32!SetLastError	15033c60x2			self 1174,shadow,loading	
+15033ca0	63	open	-	-	4	1	1	0	0	0	0		replaced	SStrCmpI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15033c60x2			self 1174,shadow,loading	
+15033ce0	351	open	-	-	73	1	0	0	0	1	0		replaced	SStrCopy	KERNEL32!SetLastError				self 1174,shadow,loading	
+15033e50	154	open	-	-	37	1	0	0	0	1	0		replaced	SStrLen	KERNEL32!SetLastError				self 1174,shadow,loading	
 15033ef0	48	open	-	-	0	1	0	0	0	0	0			Storm598	KERNEL32!SetLastError					
 15033f20	449	open	-	-	21	1	0	0	0	1	0		replaced	SStrPack	KERNEL32!SetLastError				self 100000,shadow,loading	
 150340f0	85	open	-	-	2	2	2	0	1	0	0			SStr_VPrintf	MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf,MSVCR80!strstr					
-15034150	53	open	-	-	6	2	0	0	0	0	0		replaced	SStrPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 1152,shadow,loading	
+15034150	53	open	-	-	6	2	0	0	0	0	0		replaced	SStrPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 1174,shadow,loading	
 15034190	53	open	-	-	0	2	0	0	0	0	0		replaced	SStrVPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 40000,shadow,loading	
 150341d0	98	open	-	-	2	1	0	0	0	0	0		replaced	SStrToInt	KERNEL32!SetLastError				self 100000,shadow,loading	
 15034240	71	open	-	-	0	1	0	0	0	0	0		replaced	SStrToUnsigned	KERNEL32!SetLastError				self 100000,shadow,loading	
