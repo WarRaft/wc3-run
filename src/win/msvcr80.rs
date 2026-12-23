@@ -773,9 +773,8 @@ pub fn get(name: &str) -> Imp {
         // An `__except (_XcptFilter(...))`: not one of the runtime's own
         // (EXCEPTION_CONTINUE_SEARCH).
         "_XcptFilter" | "__CppXcptFilter" => cdecl(|_| 0),
-        // (The handlers of the guest's exceptions, `_except_handler4_common`
-        // and `__CxxFrameHandler3`, aren't here: no exception is ever
-        // dispatched to the guest, so nothing calls them.)
+        // The handlers of the guest's exceptions.
+        "_except_handler4_common" | "__CxxFrameHandler3" => super::seh::frame_handler(name),
         "_amsg_exit" | "abort" | "_purecall" | "_invoke_watson" | "?terminate@@YAXXZ" => {
             let n = name.to_string();
             cdecl(move |c| {

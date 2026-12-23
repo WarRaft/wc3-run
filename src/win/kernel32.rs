@@ -191,13 +191,6 @@ pub fn get(name: &str) -> Imp {
             0
         }),
         "SetErrorMode" => stdcall(1, |_| 0),
-        // The filter kept, the one before given back (as Windows); not
-        // called (exceptions are the emulator's).
-        "SetUnhandledExceptionFilter" => stdcall(1, |c| {
-            static FILTER: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            FILTER.swap(c.arg(0), std::sync::atomic::Ordering::Relaxed) as u64
-        }),
-        "UnhandledExceptionFilter" => stdcall(1, |_| 0),
         "IsDebuggerPresent" => stdcall(0, |_| 0),
         "OutputDebugStringA" => stdcall(1, |c| {
             log::info!("debug: {}", cstr(c.arg(0)).trim_end());
@@ -935,20 +928,6 @@ pub fn get(name: &str) -> Imp {
             (c.arg(0) != 0 && !mem::readable(c.arg(0), c.arg(1).clamp(1, 4096))) as u64
         }),
         "lstrlenA" => stdcall(1, |c| cstr(c.arg(0)).len() as u64),
-
-        "RaiseException" => stdcall(4, |c| {
-            // MSVC's "set thread name" for a debugger: with none, the
-            // raiser's own __except takes it at once and goes on.
-            if c.arg(0) == 0x406D_1388 {
-                let info = c.arg(3);
-                if info != 0 && unsafe { mem::read_u32(info) } == 0x1000 {
-                    log::debug!("thread named {:?}", cstr(unsafe { mem::read_u32(info + 4) }));
-                }
-                return 0;
-            }
-            eprintln!("RaiseException({:#x}) from {}", c.arg(0), super::caller(c));
-            std::process::exit(4)
-        }),
         _ => None,
     }
 }

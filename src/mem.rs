@@ -28,6 +28,7 @@ static GUARDS: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
 /// Makes `at..at + len` of a region handed out a guard (no access).
 pub fn guard(at: u32, len: u32) {
     GUARDS.lock().unwrap().push((at, at + len));
+    crate::cpu::emu::mapped(at, len, false);
     crate::os::guard(at as usize, len as usize);
 }
 
@@ -79,6 +80,7 @@ fn free(used: &BTreeMap<u32, u32>, at: u32, len: u32) -> bool {
 fn take(used: &mut BTreeMap<u32, u32>, at: u32, len: u32, exec: bool) -> io::Result<()> {
     crate::os::commit(at as usize, len as usize, exec)?;
     crate::cpu::emu::written(at, len);
+    crate::cpu::emu::mapped(at, len, true);
     used.insert(at, at + len);
     Ok(())
 }
@@ -128,6 +130,7 @@ pub fn unmap(at: u32) {
     if let Some(end) = used.as_mut().and_then(|u| u.remove(&at)) {
         GUARDS.lock().unwrap().retain(|&(s, _)| !(at..end).contains(&s));
         crate::cpu::emu::written(at, end - at);
+        crate::cpu::emu::mapped(at, end - at, false);
         crate::os::decommit(at as usize, (end - at) as usize);
     }
 }

@@ -3,6 +3,7 @@
 //! that's known: checked against compat32).
 
 use super::{fpu, State, EAX, EBX, ECX, EDI, EDX, ESI, ESP, LOCK};
+use crate::win::seh::{self, DIVIDE_BY_ZERO, INTEGER_OVERFLOW};
 use iced_x86::{ConditionCode, Instruction, Mnemonic, OpKind, Register};
 
 pub const CF: u32 = 0x1;
@@ -279,6 +280,15 @@ fn sext(v: u32, size: u32) -> i64 {
     }
 }
 
+/// `ins` can't be done (nothing of it is yet): the guest's exception if
+/// it's wanted, else the emulator stops, saying `what`.
+#[cold]
+fn fault(s: &mut State, ins: &Instruction, code: u32, what: &str) {
+    if !seh::fault(s, ins.ip32(), code, &[]) {
+        panic!("emu: {what} at {:#x}", ins.ip32());
+    }
+}
+
 pub fn exec(s: &mut State, ins: &Instruction) {
     use Mnemonic as M;
     let m = ins.mnemonic();
@@ -519,18 +529,22 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             };
             let bits = size * 8;
             let n = (hi as u64) << bits | lo as u64;
+            if d == 0 {
+                return fault(s, ins, DIVIDE_BY_ZERO, "divide by zero");
+            }
             let (q, r) = if m == M::Div {
-                assert!(d != 0, "emu: divide by zero at {:#x}", ins.ip32());
                 let q = n / d as u64;
-                assert!(q <= mask(size) as u64, "emu: divide overflow at {:#x}", ins.ip32());
+                if q > mask(size) as u64 {
+                    return fault(s, ins, INTEGER_OVERFLOW, "divide overflow");
+                }
                 (q as u32, (n % d as u64) as u32)
             } else {
                 let n = if bits == 32 { n as i64 } else { ((n << (64 - 2 * bits)) as i64) >> (64 - 2 * bits) };
                 let d = sext(d, size);
-                assert!(d != 0, "emu: divide by zero at {:#x}", ins.ip32());
-                let q = n / d;
-                assert!(q == sext(q as u32 & mask(size), size), "emu: divide overflow at {:#x}", ins.ip32());
-                (q as u32 & mask(size), (n % d) as u32 & mask(size))
+                match n.checked_div(d) {
+                    Some(q) if q == sext(q as u32 & mask(size), size) => (q as u32 & mask(size), (n % d) as u32 & mask(size)),
+                    _ => return fault(s, ins, INTEGER_OVERFLOW, "divide overflow"),
+                }
             };
             match size {
                 1 => s.r[EAX] = s.r[EAX] & !0xFFFF | r << 8 | q,
@@ -775,6 +789,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             s.r[EAX] = t as u32;
             s.r[EDX] = (t >> 32) as u32;
         }
+        M::Int3 if seh::fault(s, ins.ip32(), seh::BREAKPOINT, &[0]) => {}
         M::Int3 => {
             // The stack's first words (return addresses among them): who
             // got here (an int3 is a fence's, WC3RUN_STORM_FENCE).
@@ -782,6 +797,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             let words: Vec<String> = (0..12u32).filter(|i| crate::mem::readable(esp + 4 * i, 4)).map(|i| crate::loader::describe(unsafe { crate::mem::read_u32(esp + 4 * i) })).collect();
             panic!("emu: int3 at {:#x}; the stack: {}", ins.ip32(), words.join(", "))
         }
+        M::Ud2 if seh::fault(s, ins.ip32(), seh::ILLEGAL_INSTRUCTION, &[]) => {}
         _ if ins.condition_code() != ConditionCode::None => {
             let c = s.cond(ins.condition_code());
             match m {

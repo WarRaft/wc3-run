@@ -298,6 +298,11 @@ pub fn enabled() -> bool {
 /// A thunk's handler, for compiled code (the run loop's way: EIP where it
 /// returns to).
 unsafe extern "C" fn thunk_one(s: *mut State, index: u32) {
+    // The guest past the handler that started this run: EIP is the thunk's,
+    // which no code is found for, and the run loop, returned to, ends.
+    if unsafe { (*s).past() } {
+        return;
+    }
     if super::stats::on() {
         super::stats::THUNK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         super::stats::THUNKS[index as usize & 65535].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -343,6 +348,29 @@ extern "C" fn words_set(to: u32, v: u32, n: u32, step: u32) {
         unsafe { (to as usize as *mut u32).write_unaligned(v) };
         to = to.wrapping_add(step);
     }
+}
+
+/// An instruction of compiled code about to touch a page not mapped (its
+/// state put back as before it): 1 if it's become the guest's exception.
+unsafe extern "C" fn memory_fault_one(s: *mut State, ins: *const Instruction) -> u32 {
+    unsafe { super::memory_fault(&mut *s, &*ins) as u32 }
+}
+
+/// Whether a string instruction with these registers would.
+unsafe extern "C" fn bad_string(ins: *const Instruction, esi: u32, edi: u32, ecx: u32, down: u32) -> u32 {
+    let ins = unsafe { &*ins };
+    let size = (ins.memory_size().size() as u32).max(1);
+    let n = if ins.has_rep_prefix() || ins.has_repne_prefix() { ecx } else { 1 };
+    if n == 0 {
+        return 0;
+    }
+    let last = (n - 1).wrapping_mul(size);
+    let bad = |a: u32| !super::is_mapped(a) || !super::is_mapped(if down != 0 { a.wrapping_sub(last) } else { a.wrapping_add(last).wrapping_add(size - 1) });
+    (0..ins.op_count()).any(|i| match ins.op_kind(i) {
+        OpKind::MemoryESEDI => bad(edi),
+        OpKind::MemorySegESI => bad(esi),
+        _ => false,
+    }) as u32
 }
 
 /// The interpreter's one instruction, for compiled code.
@@ -598,6 +626,7 @@ fn plan(ins: &[Instruction]) -> Option<Plan> {
 /// control's rounding to nearest and 24-bit precision, TOP's move, each
 /// register's state, its variable, whether it's read (or set) and
 /// whether set since read.
+#[derive(Clone)]
 struct Virt {
     top: Value,
     empty: Value,
@@ -869,6 +898,9 @@ struct Translator<'a> {
     again: Option<(cranelift_codegen::ir::Block, u32)>,
     /// The x87 stretch being done on variables.
     fpu: Option<Virt>,
+    /// Each access to memory checked before it's made
+    /// ([`super::check_faults`]).
+    checked: bool,
 }
 
 const FLAGS: usize = 8;
@@ -1107,7 +1139,7 @@ impl<'a> Translator<'a> {
     fn new(mut b: FunctionBuilder<'a>, ptr: types::Type, host: CallConv, again: Option<(cranelift_codegen::ir::Block, u32)>) -> Self {
         let regs = std::array::from_fn(|_| b.declare_var(types::I32));
         let flags = b.declare_var(types::I32);
-        Translator { b, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9], host, again, fpu: None }
+        Translator { b, ptr, regs, flags, loaded: [false; 9], dirty: [false; 9], host, again, fpu: None, checked: super::checked() && again.is_some() }
     }
 
     fn var(&self, n: usize) -> Variable {
@@ -1617,6 +1649,13 @@ impl<'a> Translator<'a> {
         }
         for (k, i) in ins.iter().enumerate() {
             let next = i.next_ip32();
+            if self.checked {
+                // (An x87 stretch's start first: it may leave the block.)
+                if let Some(plan) = plans[k].take() {
+                    self.x87_begin(plan, i.ip32());
+                }
+                self.check(i);
+            }
             if let Some(x) = x87(i) {
                 if let Some(plan) = plans[k] {
                     self.x87_begin(plan, i.ip32());
@@ -1662,6 +1701,74 @@ impl<'a> Translator<'a> {
                 self.exit(n, c);
             }
         }
+    }
+
+    /// `i`'s access to memory looked at first ([`super::check_faults`]): its
+    /// page mapped (a byte's load and a branch), or the state put back and
+    /// the guest's exception raised, the block left; not one anybody
+    /// wants: on, to the host's own fault. Its first byte's page only: one
+    /// running into an unmapped page is the host's fault. The stack's
+    /// (ESP's) and the TEB's aren't looked at.
+    fn check(&mut self, i: &'static Instruction) {
+        use Mnemonic as M;
+        if matches!(i.mnemonic(), M::Lea | M::Nop | M::Prefetchnta | M::Prefetcht0 | M::Prefetcht1 | M::Prefetcht2 | M::Prefetchw) {
+            return;
+        }
+        let of = |k: OpKind| (0..i.op_count()).any(|n| i.op_kind(n) == k);
+        let ins = i as *const Instruction as i64;
+        let bad = if of(OpKind::Memory) {
+            let (base, index) = (i.memory_base(), i.memory_index());
+            let fixed = base == Register::None && index == Register::None;
+            if i.memory_segment() == Register::FS || base == Register::ESP && index == Register::None || fixed && super::is_mapped(i.memory_displacement32()) {
+                return;
+            }
+            let a = self.address(i);
+            let pages = self.b.ins().iconst(self.ptr, super::MAPPED_PAGES.as_ptr() as usize as i64);
+            let page = self.b.ins().ushr_imm_u(a, 12);
+            let page = self.b.ins().uextend(self.ptr, page);
+            let at = self.b.ins().iadd(pages, page);
+            let is = self.b.ins().uload8(types::I32, MemFlagsData::trusted(), at, 0);
+            self.b.ins().icmp_imm_s(IntCC::Equal, is, 0)
+        } else if of(OpKind::MemoryESEDI) || of(OpKind::MemorySegESI) {
+            // (A search counted whole here: `memory_fault` looks at its start
+            // alone and has it go on.)
+            let args = [self.b.ins().iconst(self.ptr, ins), self.load(6), self.load(7), self.load(1), self.flag(DF)];
+            let r = self.call_for(bad_string as *const (), &args);
+            self.b.ins().icmp_imm_s(IntCC::NotEqual, r, 0)
+        } else {
+            return;
+        };
+        let (cold, on) = (self.b.create_block(), self.b.create_block());
+        self.b.ins().brif(bad, cold, &[], on, &[]);
+        self.b.set_cold_block(cold);
+        self.b.switch_to_block(cold);
+        let state = (self.loaded, self.dirty, self.fpu.clone());
+        self.spill();
+        let eip = self.iconst(i.ip32());
+        self.set_eip(eip);
+        let st_ = self.b.ins().get_pinned_reg(self.ptr);
+        let p = self.b.ins().iconst(self.ptr, ins);
+        let raised = self.call_for(memory_fault_one as *const (), &[st_, p]);
+        let leave = self.b.create_block();
+        self.b.ins().brif(raised, leave, &[], on, &[]);
+        self.b.switch_to_block(leave);
+        self.leave();
+        (self.loaded, self.dirty, self.fpu) = state;
+        self.b.switch_to_block(on);
+    }
+
+    /// A call of a function of the host's giving a u32, with `args` alone.
+    fn call_for(&mut self, f: *const (), args: &[Value]) -> Value {
+        let mut sig = Signature::new(self.host);
+        for &a in args {
+            let t = self.b.func.dfg.value_type(a);
+            sig.params.push(AbiParam::new(t));
+        }
+        sig.returns.push(AbiParam::new(types::I32));
+        let sig = self.b.import_signature(sig);
+        let f = self.b.ins().iconst(self.ptr, f as usize as i64);
+        let call = self.b.ins().call_indirect(sig, f, args);
+        self.b.inst_results(call)[0]
     }
 
     /// A region's jump (the last instruction of `node`'s block) to the

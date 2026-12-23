@@ -201,6 +201,10 @@ impl Loader {
         if pe.dirs.get(pe::DIR_TLS).is_some_and(|d| d.0 != 0) {
             log::warn!("{name} has TLS data (not set up yet)");
         }
+        // Another's than the game's: it may have handlers for its faults.
+        if win::seh::foreign_module(name) {
+            crate::cpu::emu::check_faults();
+        }
         let (exports, ordinals) = exports(&pe, base);
         self.modules.push(Module {
             name: name.to_string(),
