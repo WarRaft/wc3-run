@@ -649,6 +649,12 @@ pub fn probes_from_env_once(cpu: &mut dyn Cpu) {
                     s += &format!(" {n}={t:?}");
                 }
             }
+            // The strings its stack's top points to: a function's arguments.
+            for i in 0..4 {
+                if let Some(t) = text_at(unsafe { mem::read_u32(r.esp + 4 * i) }) {
+                    s += &format!(" [esp+{:x}]={t:?}", 4 * i);
+                }
+            }
             eprintln!("{s}");
             // WC3RUN_PROBE_MEM=ebx+c:200,ecx+0:40 → the bytes there (hex).
             if let Ok(spec) = std::env::var("WC3RUN_PROBE_MEM") {

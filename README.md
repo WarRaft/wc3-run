@@ -151,6 +151,11 @@ AngelScript 2.1.0.90, the DLLs' code read; not tried on Windows):
   needs the JASS machine's number, kept once `config` is done;
 - `Jass::B2S(a == b)` of handles gives `false`: a `bool`'s upper bytes go to
   the native as they are, and UjAPI's `B2S` compares the word with 1;
+- the script run is `Scripts\war3map.as`, the root's `war3map.as` only
+  without it; an `#include` is looked for beside its file only (the map,
+  then the same path in the game's folder), so a script written for the
+  root doesn't build from `Scripts\` (its author's v3.1d_Rework has both,
+  the same text: it runs with `Scripts\war3map.as` removed);
 - `TriggerSleepAction` stops a function the game called (a trigger's action)
   for good: only `createThread`'s threads are woken.
 
