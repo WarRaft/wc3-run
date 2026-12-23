@@ -14,7 +14,8 @@ in its own window (macOS) or as a process.
   32-bit as a test reference only; `diff.rs`, `forms.rs`), `mem.rs`,
   `pe.rs`, `loader.rs`, `win/` (the Windows API in Rust: `kernel32`,
   `user32`, `gdi32`, `d3d8/` on wgpu, `opengl32`, `mss32`, `wsock32`,
-  `net`, `sound`, `midi`, `x87` …; `host/`: running in a host's window),
+  `net`, `sound`, `midi`, `x87` …; for a mod's DLLs `files`, `nls`,
+  `process`, `slim`, `tls`, `virtual_mem`, `version`: below; `host/`: running in a host's window),
   `game/` (replaced functions: `softfloat`, `softmath`, `view`, `glyphs`,
   `stages`, `load_save`, `join`, `stpl` …), `inventory.rs`, `jass/` (our JASS VM's host), `hook.rs`,
   `storm.rs`, `contract.rs`, `symbols.rs`, `fonts.rs`, `crash.rs`.
@@ -34,7 +35,7 @@ in its own window (macOS) or as a process.
   DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
-  `forms.rs`, `winsock.rs`, `compat32.rs`); in-game maps
+  `forms.rs`, `winsock.rs`, `kernel32.rs`, `ujapi.rs`, `compat32.rs`); in-game maps
   `tests/maps/*.sh` (`assets`, `literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
   VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
@@ -117,6 +118,36 @@ does instead of ending the process.
   client area, `size` its pixels; its events its own. The game active
   while the host's window is the foreground one (a child's focus goes to
   the host's fields: its `Focused` events ignored).
+
+### A mod's DLLs
+
+A DLL built with today's MSVC (UjAPI's, its C runtime in it) asks Windows
+for more than the game does; `win/` has it, each part in a file of its own:
+
+- `files`: files by wide names and by handle, and opening one whichever way
+  it's named (paths are `fs`'s alone; a device's name, `\\.\pipe\...`,
+  `CONOUT$`, is no file). `nls`: code pages 1252 (the system's), 437, UTF-8,
+  Latin-1, ASCII, no other; the one locale, en-US.
+- `slim`: SRW locks (their state in the guest's word), condition variables,
+  interlocked lists. `tls`: fiber-local slots, and a module's
+  `__declspec(thread)` variables (`fs:[0x2C]`: an array of the TEB's own,
+  apart from TlsAlloc's slots).
+- `virtual_mem`: VirtualAlloc and the rest. Pages' protections are notes:
+  `VirtualQuery` and VirtualProtect's old one tell them truly (a module's
+  sections as its headers say), nothing enforces them.
+- `process`: modules, the environment (the guest's own, empty as it
+  starts), its own memory, `ExitThread` (its thread's first call made to
+  return; in a callback the thread sleeps for good). Refused, with Windows'
+  error: other processes, consoles, named pipes, a running thread
+  suspended, another thread's registers.
+- `version`: a file's version resource (Game.dll's 1.26.0.6401).
+- `resource`: shared memory by name (CreateFileMapping of no file) is the
+  process' own: a mod's DLLs find each other by it.
+
+A name the C runtime asks for and does without (`api-ms-win-*`,
+`GetTempPath2W`, `AppPolicy*`) is NULL. `tests/ujapi.rs`: every import of
+UjAPI's DLLs is there (`WC3_UJAPI`, else `../UjAPI/UjAPIFiles`; exceptions
+apart).
 
 ## Layers
 
