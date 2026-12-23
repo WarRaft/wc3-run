@@ -17,7 +17,10 @@ fn main() {
         Some("map-script") if args.len() == 5 || args.len() == 6 && args[5] == "all" => {
             map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4]), args.len() == 6)
         }
-        Some("dis") if args.len() == 2 => dis(Path::new(&args[1])),
+        Some("dis") if args.len() == 2 || args.len() == 3 => match args.get(2).map_or(Some(0), |a| u32::from_str_radix(a.trim_start_matches("0x"), 16).ok()) {
+            Some(ip) => dis(Path::new(&args[1]), ip),
+            None => Err("dis <file> [ip, hex]".into()),
+        },
         Some("ini") if args.len() >= 3 => ini(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
         Some("fdf") if args.len() >= 3 => fdf(Path::new(&args[1]), &args[2], &args[3..]),
         Some("contract") if args.len() == 2 => contract(Path::new(&args[1]), false),
@@ -753,16 +756,18 @@ fn contract(dll: &Path, all: bool) -> Result<(), String> {
 
 /// A file of 32-bit x86 code, an instruction a line (Intel syntax, its
 /// addresses from 0): for the matching scripts.
-fn dis(file: &Path) -> Result<(), String> {
+/// `dis <file> [ip]`: the file's bytes as x86 (32-bit), from `ip` (hex: a
+/// function cut out of a module, at its address).
+fn dis(file: &Path, ip: u32) -> Result<(), String> {
     use iced_x86::{Decoder, DecoderOptions, Formatter, IntelFormatter};
     let bytes = std::fs::read(file).map_err(|e| format!("{}: {e}", file.display()))?;
-    let mut d = Decoder::with_ip(32, &bytes, 0, DecoderOptions::NONE);
+    let mut d = Decoder::with_ip(32, &bytes, ip as u64, DecoderOptions::NONE);
     let mut f = IntelFormatter::new();
     let mut s = String::new();
     for i in d.iter() {
         s.clear();
         f.format(&i, &mut s);
-        println!("{:04x}  {s}", i.ip32());
+        println!("{:08x}  {s}", i.ip32());
     }
     Ok(())
 }

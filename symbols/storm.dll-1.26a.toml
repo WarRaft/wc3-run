@@ -3580,79 +3580,247 @@ about = "(this list, node): the handler's node unlinked and freed (HeapFree); th
 at = 0x15014CD0
 name = "SErr_Text"
 source = "ours"
-about = "(esi n): Storm's text n: its resource 0x5100 + n, else its own (0x150432e8's)."
+about = "(esi n): Storm's text n: its resource 0x5100 + n (LoadStringA into 0x1504c1a0), else its own (0x150432e8's). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15015A40
 name = "SErr_ClassName"
 source = "ours"
-about = "(esi out; descriptor, size): a class's name out of its type descriptor's (.?AU/.?AV), 1; else 0."
+about = "(esi out; descriptor, size): a class's name out of its type descriptor's (.?AU/.?AV, six characters at least): the name without the underscores before its '?'/'@', \" (\", the descriptor, \")\"; 1, else 0. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15002890
 name = "SErr_DbgHelpLoad"
 source = "ours"
-about = "dbghelp loaded (0x1504ba8c), its users one more."
+about = "dbghelp loaded (SErr_DbgHelpInit on 0x1504ba8c), its users one more. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15014DB0
 name = "SErr_EnterMade"
 source = "ours"
-about = "(lock): the locks made as Storm makes them (0x150495b0), the lock entered."
+about = "(lock): the locks made as Storm makes them (0x150495b0), the lock entered. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15002BB0
 name = "SErr_StackWalk"
 source = "ours"
-about = "(ecx skip, edx context; out, most): the stack's return addresses by frames, 100 at most."
+about = "(ecx skip, edx context; out, most): the return addresses of the context's frames, else its own frame's (skip one more), by EBP, 100 frames at most; how many. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15014FD0
 name = "SErr_ErrorsPath"
 source = "ours"
-about = "(esi out, edi time; name, ext, size): the program's folder\\Errors\\[time ]name.ext, Errors made."
+about = "(esi out, edi time; name, ext, size): the program's folder\\Errors\\[time ]name.ext (name none: ' Log'), Errors made (left out when it can't be and isn't there). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15015120
 name = "SErr_ErrorTxt"
 source = "ours"
-about = "(ecx name, edx time; message): Errors\\<time> name.txt made: its header, the message, the handler's text; its handle."
+about = "(ecx name, edx time; message): Errors\\<time> name.txt made: its header (SErr_Header, the log's title), the message (SErr_WriteText), the callback's text (0x1504c00c), its path kept (0x1504c090); its handle, or -1. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15002A20
 name = "SErr_Dumps"
 source = "ours"
-about = "(ecx flags, edx writer; file, skip, context): registers, stack, modules into the file."
+about = "(ecx flags, edx writer; ctx, skip, context): one at a time (0x1504ba88): flags 0 or odd 0x6a0000 (and 0x110000 with a context), 0x800000 brings 0x400000; without a context its own frame (skip one more, no registers or code); a long dash line, registers (0x10000), the manual trace (0x80000), dbghelp's (0x420000), memory (0x300000), a long dash line, the heap's blocks. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15002EA0
 name = "SErr_DbgHelpRelease"
 source = "ours"
-about = "dbghelp's users one less (freed at none); whether it can make a minidump."
+about = "dbghelp loaded, whether its MiniDumpWriteDump is there, its users one less (freed at none); failed to load: 0, the count stays. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15002E10
 name = "SErr_Minidump"
 source = "ours"
-about = "(ecx file, edx exception; type, info*): a minidump by a thread of its own."
+about = "(ecx file, edx exception pointers; count, strings): one at a time: SErr_MinidumpThread run by CreateThread and waited for; its result. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x150028A0
 name = "SErr_DbgHelpFree"
 source = "ours"
-about = "dbghelp's users one less, freed at none."
+about = "dbghelp's users one less, freed at none (its lock deleted). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15014E20
 name = "SErr_DebuggerPresent"
 source = "ours"
-about = "IsDebuggerPresent through KERNEL32.DLL loaded."
+about = "IsDebuggerPresent through KERNEL32.DLL loaded (freed after); 0 without it. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15014D50
 name = "SErr_Break"
 source = "ours"
-about = "int 3 under an exception handler."
+about = "an empty __try in 1.26a: nothing done. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001150
+name = "SErr_DbgHelpInit"
+source = "ours"
+about = "(ecx the struct 0x1504ba8c): its users one more; loaded: 1; else under its lock (0x1504ba70, made) dbghelp.dll and 12 functions (MiniDumpWriteDump may be missing), else freed, the lock deleted, 0. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150012A0
+name = "SErr_DbgHelpDrop"
+source = "ours"
+about = "(ecx the struct): its users one less, at none the module freed and its lock deleted. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150012E0
+name = "SErr_Rule"
+source = "ours"
+about = "(edi writer, ebx ctx; char, long): a line of 0x28 or 0x4e of the char. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001340
+name = "SErr_Section"
+source = "ours"
+about = "(esi writer, edi ctx; title): an empty line, 40 dashes, the title indented, 40 dashes, an empty line. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001410
+name = "SErr_HexDump"
+source = "ours"
+about = "(ecx ctx, edx address; writer, size, star): 16 bytes a line (address, four groups, the characters); star: a line marking the address in its row first; a row not readable ends it. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001630
+name = "SErr_BaseName"
+source = "ours"
+about = "(ebx path): after its last '/', '\\' or ':'. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001680
+name = "SErr_ExeLine"
+source = "ours"
+about = "(esi writer, edi ctx): Exe: and the program's file. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150016D0
+name = "SErr_TimeLine"
+source = "ours"
+about = "(eax time; writer, ctx): Time: month day, year, a 12 hour clock, milliseconds, AM/PM. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001740
+name = "SErr_UserLine"
+source = "ours"
+about = "(esi writer, edi ctx): User: GetUserNameA's, else <unknown>. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150017C0
+name = "SErr_ComputerLine"
+source = "ours"
+about = "(esi writer, edi ctx): Computer: GetComputerNameA's (0x10), else <unknown>. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001830
+name = "SErr_MemoryDump"
+source = "ours"
+about = "(ecx writer, eax ctx, ebx eip; flags, esp): Memory Dump: 0x10 bytes of code at EIP (0x100000), 0x400 of the stack at ESP (0x200000). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150018E0
+name = "SErr_ByBase"
+source = "ours"
+about = "qsort's compare of two modules by their base (+0x100). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001910
+name = "SErr_ModuleFound"
+source = "ours"
+about = "SymEnumerateModules' callback: the name (or <unknown>) and base into the list (a count, entries of 0x104); on while under 0x100. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001970
+name = "SErr_SymbolFound"
+source = "ours"
+about = "SymEnumerateSymbols' callback: a symbol's line through the writer in the context; 1. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150019A0
+name = "SErr_ModuleLine"
+source = "ours"
+about = "(ebx base, esi writer, edi ctx; flags, name): the module's range and image name by SymGetModuleInfo, or ??????????; its symbols with 0x800000. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001AA0
+name = "SErr_LogicalAddress"
+source = "ours"
+about = "(ecx address, eax size; name, section, offset): the module's file (VirtualQuery's allocation base), the section and offset by its section headers. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001BA0
+name = "SErr_SymbolInfo"
+source = "ours"
+about = "(ecx file, edx line; address, module, symbol, displacement): by SymGetModuleInfo, SymGetSymFromAddr, SymGetLineFromAddr; bits of what failed (1 module, 2 line, 4 symbol). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001DC0
+name = "SErr_FrameLine"
+source = "ours"
+about = "(esi STACKFRAME, edi writer; flags, ctx): what failed (flags' top bit), the address, module, symbol+offset, the parameters (0x40000), the file and line. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15001F20
+name = "SErr_SymInitialize"
+source = "ours"
+about = "(esi process): SymInitialize with the program's folder, invading. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15002300
+name = "SErr_LeakFound"
+source = "ours"
+about = "SMem399's callback: a block's line (size, count, file(line)); the writer's result. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15002330
+name = "SErr_Leaks"
+source = "ours"
+about = "(esi writer, edi ctx): when Storm tracks its heap's blocks (0x15055358) SMem399's walk, a line a block, a dash line. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150023A0
+name = "SErr_SymbolsTrace"
+source = "ours"
+about = "(ecx ctx; flags, writer, eip, ebp, esp, skip): Stack Trace (Using DBGHELP.DLL): StackWalk's frames (0x20000), the modules by base (0x400000), or why not. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15002680
+name = "SErr_ManualTrace"
+source = "ours"
+about = "(ecx writer, edx ctx; eip, ebp, skip): Stack Trace (Manual) by EBP: address, frame, section:offset, module. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15002780
+name = "SErr_Registers"
+source = "ours"
+about = "(ecx writer, eax ctx, ebx context): x86 Registers. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x150028F0
+name = "SErr_Header"
+source = "ours"
+about = "(ecx flags, edx writer; ctx, title, time): one at a time: 78 '=', the title (2), Exe: (4), Time: (8), User: (0x20), Computer: (0x10), 78 '-'; flags 0 or odd 0x3c (and 2 with a title). Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15002CC0
+name = "SErr_MinidumpThread"
+source = "ours"
+about = "(params: file, exception pointers, thread id, result, count, strings): dbghelp loaded, MiniDumpWriteDump (0x40) with the exception's information and the strings as user streams 0x1000 on (16 at most); the result in the params. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15014E60
+name = "SErr_WriteLine"
+source = "ours"
+about = "(ctx file, format, ...): the line formatted (0x7fd), \"\\r\\n\" packed after, WriteFile. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
+
+[[function]]
+at = 0x15014F10
+name = "SErr_WriteText"
+source = "ours"
+about = "(file, text): \"\\r\\n\" first, each \\n made \\r\\n, \\r\\n at its end unless it ends in \\n; WriteFile. Read for wc3-run's SErrDisplayError (game/sdump.rs)."
 
 [[function]]
 at = 0x15032FF0

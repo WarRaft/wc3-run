@@ -31,6 +31,7 @@ mod objects;
 mod sfile;
 mod sbig;
 mod serr;
+mod sdump;
 mod slog;
 mod smem;
 mod sreg;
@@ -361,10 +362,10 @@ pub fn set_site(at: u32) {
     SITE.set(at);
 }
 
-/// Replacements around the original (it does the work, ours adds to it;
-/// SErrDisplayError: Storm's dumps as they are, stage one): not counted
-/// as ours where the inventory asks what a tree needs.
-pub const AROUND_ORIGINAL: &[&str] = &["SErrDisplayError"];
+/// Replacements around the original (it does the work, ours adds to it):
+/// not counted as ours where the inventory asks what a tree needs. None
+/// now (SErrDisplayError was, its dumps Storm's till 2026-12-23).
+pub const AROUND_ORIGINAL: &[&str] = &[];
 
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {

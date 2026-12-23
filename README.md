@@ -1809,7 +1809,8 @@ more; `SBigMul` (8) and `SBigCompare` (8), 5 more; `SBigAdd` (8) and
 `SFileGetFileArchive` (7), 5 more; `SRegSaveValue` (6) and
 `SRegSaveData` (6), 2 more (the rest blocked by others too); `SBigSub`
 (5), 2 more; `SErrDisplayError` (6) replaced in a first stage (its
-dumps Storm's own: around the original, still blocking);
+dumps Storm's own: around the original), whole since 2026-12-23 (its
+dumps ours, `game/sdump.rs`);
 `SFileOpenPathAsArchive` (6) and `SFileEnableDirectAccess` (6), 3 more
 (the rest blocked by others too); `SStrHash` (5) and
 `SFileRegisterLoadNotifyProc` (5), 4 more; `SStrVPrintf` (4) and
@@ -1835,7 +1836,7 @@ and `SCmdProcessCommandLine` (2 each), 4 more; `SCompCompress` (2),
 `SBigDiv`, `SBigShl`, 2 more (the rest of theirs wait on others);
 `SLogDump`, `SBigIsPrime`; `SMemAlloc`, `SMemFree`, `SMemReAlloc`
 (the heap); `SFileOpenArchive` whole (2026-12-22). Storm's that block
-most now: `SErrDisplayError` (6, its dumps), and (1 each) Shell32's folder dialog and ShellExecuteA.
+most now: (1 each) Shell32's folder dialog and ShellExecuteA.
 
 `inventory/storm.dll/` (1.26a): 1084 functions, 231 KB; 93 pure leaves,
 45 leaves, 40 pure trees, 8 trees, 16 runtime trees, 883 open (Storm's
@@ -1858,7 +1859,7 @@ twins' groups of 124 functions. Replaced: 117 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, `SFileOpenArchive`, and
-`SErrDisplayError` around the original), all on by default; 108 self-tests, 2,698,204 inputs (the comparisons' and copy's
+`SErrDisplayError` with its dumps), all on by default; 110 self-tests, 2,709,722 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2118,24 +2119,57 @@ SBigAdd's (`b` above `a` too, all of a number's digits 0 or 0xffffffff
 at times; the borrow shifted logically, `b`'s higher digits not seen,
 `d`'s count not set: caught, in a copy only SBigSub's wrapper calls, as
 SBigPowMod's division would hang on them first); none in the replay.
-`SErrDisplayError` (#461, `game/serr.rs`), stage one: none while Storm
+`SErrDisplayError` (#461, `game/serr.rs`): none while Storm
 is ending or showing one; the logs flushed, the program's name, the
 error's text, a class's name for lines -2 and -3, the line to the
 debugger, the message (Storm's texts by the line, the code, a debugger
-there and recoverable); unless 0x15057710 the dumps, still Storm's own
-(CrashSummaries.bin's 0x30 bytes, Crash/Error.txt and its dumps, a
-minidump; named SErr_* in the symbols); the handlers, else the message
-box; break, keep running, or TerminateProcess. Its self-test: the
-system's calls (by their import slots) and Storm's dumps, window and
-debugger stand-ins noting them, 3000 cases (codes, files, lines -6 to
+there and recoverable); unless 0x15057710 the dumps (CrashSummaries.bin's
+0x30 bytes, Crash/Error.txt and its dumps, a minidump); the handlers,
+else the message box; break (Storm's: an empty `__try` in 1.26a, nothing
+done), keep running, or TerminateProcess. The dumps (2026-12-23,
+`game/sdump.rs`, Storm's steps one by one, named SErr_* in the symbols):
+Errors\ under the program's folder (made, or left out of the path when
+it can't be and isn't there), Error.txt or Crash.txt with the time
+first: the header (78 '=', the log's title, Exe:, Time: on a 12 hour
+clock, User:, Computer:, 78 '-'), the message (its lines ended "\r\n"),
+the more text Storm's callback gives (0x1504c00c), then the dumps:
+with the exception's context its x86 registers and the code at EIP in
+hex; the frames by EBP (Stack Trace (Manual): address, frame, section
+and offset by the module's section headers, the module's file); by
+dbghelp.dll (LoadLibraryA: the game's folder has none, so "Couldn't
+load DBGHELP.DLL, error: 126"; with one, StackWalk's frames, their
+symbols and lines, the modules loaded by base, their symbols with
+0x800000); the stack in hex (0x400 bytes, ESP marked); Storm's heap's
+blocks when it tracks them (0x15055358, through SMem399, War3.exe's,
+still Storm's). The minidump (MiniDumpWriteDump 0x40, the log's title a
+user stream) written by a thread of its own as Storm's (its start ours).
+Each line through a writer: Storm's (0x15014e60) ours, a line into the
+file; another's called as Storm calls it. Without the exception's
+context Storm walks from its own frame (frames of Storm's code first,
+skipped by a count one more): ours from where SErrDisplayError was
+called (its return address, the caller's EBP and ESP), the count one
+less, which comes to the same frames as SErrDisplayError keeps the
+caller's EBP; the stack's hex dump starts at the caller's ESP (Storm's
+at its own, its locals first). Its self-test: the
+system's calls (by their import slots) and Storm's steps (at their
+addresses), window and debugger stand-ins noting them, 3000 cases (codes, files, lines -6 to
 2 and more, descriptions, recoverable; ending, showing, no dumps, an
 exception record or none, handlers answering; the files made or not,
 the box's answers, NT or not, exited or not): what's returned, the
 calls with their strings, the globals (the keep button wrong, always
 terminated, a handler's answer always OK, no class name at -3, the
 exception's address not in the summary, the window's visibility not
-asked, -4's text: caught). The stack walks start from our frames, not
-its. None in the replay. `WC3RUN_SELFTEST=<names>` checks those only.
+asked, -4's text: caught); then the steps, 2000 cases, each Storm's
+and ours with the system's calls and a dbghelp.dll made up of
+stand-ins (found or not, one missing, StackWalk's frames, symbols,
+lines, modules, the minidump's streams, its thread run at once): the
+header, a path under Errors\, Error.txt, the dumps with a context
+(every part's flags, Storm's writer and a guest's, busy), the return
+addresses of a context's frames, the minidump, whether one can be
+made, a debugger, Storm's texts: what's returned, the calls, what's
+written, Storm's globals (a hex dump's bytes shifted: caught). The
+stack walks without a context start from our frames, not its. None in
+the replay. `WC3RUN_SELFTEST=<names>` checks those only.
 `SFileOpenPathAsArchive` (#300, `game/sfile.rs`): no place or an empty
 path, error 0x57 and 0; under Storm's lock, the crypt table made first
 (SFile_InitCryptTable in Rust too: 0x500 words of seed * 125 + 3 mod
@@ -2705,7 +2739,9 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
 - **Storm inside replaced functions**: replacements still call Storm's
   code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
   serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
-  21 (dumps, dbghelp, the stack, the minidump), `sfile` 14
+  21 (dumps, dbghelp, the stack, the minidump; ours since 2026-12-23,
+  left: `SMem399` for Storm's heap's blocks, and the steps' addresses
+  where its self-test puts stand-ins), `sfile` 14
   (`SFileOpenArchive`, TSList_NewFile, `SFileAuthenticateArchiveEx`
   ours since 2026-12-22; the rest replaced ones called by address, and
   the requests' thread, 0x1501abd0 (its idle loop ours since): Storm's async reading,
@@ -2749,11 +2785,11 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    compresses PKWARE and Huffman: check). Checked on good data only:
    on bad input a method's output hangs on memory (see `SCompDecompress`
    above).
-6. **SErrDisplayError's dumps** (3-5 h): `ERROR_TXT`, `DUMPS`,
-   `STACK_WALK`, `MINIDUMP`, dbghelp's loading. Only on a crash. Decided
-   (2026-12-23): written as Storm's (ERROR.TXT in its format, the Dumps
-   folder, a minidump when dbghelp.dll is there), not our own report
-   instead; wc3-run's crash report stays on the console as it is.
+6. **SErrDisplayError's dumps** (done 2026-12-23, `game/sdump.rs`):
+   `ERROR_TXT`, `DUMPS`, `STACK_WALK`, `MINIDUMP`, dbghelp's loading.
+   Only on a crash. Written as Storm's (Error.txt in its format, the
+   Errors folder, a minidump when dbghelp.dll is there), not our own
+   report instead; wc3-run's crash report stays on the console as it is.
 7. **SRgn's insides** (done 2026-12-22): `SRgn_AddRect`,
    `SRgn_CombineStep1-3`, the region table (`FIND`, `NEW`, `DELETE`,
    the vtable's two, the buckets, the blocks) ours.

@@ -1,6 +1,6 @@
 //! Storm's SErr.cpp in Rust: SErrGetErrorStr (#462), SErrGetLastError
-//! (#463), SErrIsDisplayingError (#563), SErrDisplayError (#461; stage
-//! one: its dumps Storm's own, as they are).
+//! (#463), SErrIsDisplayingError (#563), SErrDisplayError (#461; its
+//! report and dumps in `sdump`).
 //!
 //! An error's text by the system's FormatMessageA: from the module of its
 //! facility (code >> 16 & 0xfff) when one is registered for it (Storm's
@@ -334,18 +334,12 @@ const STR_COPY: u32 = 0x1503_3CE0;
 const STR_CHR_R: u32 = 0x1503_3C30;
 const STR_PRINTF: u32 = 0x1503_4150;
 const DEFAULT_WINDOW: u32 = 0x1502_6410;
-/// Storm's text `n` (0x15014cd0, n in ESI): its resource 0x5100 + n, else
-/// its own.
-const TEXT_OF: u32 = 0x1501_4CD0;
-/// A class's name out of its type descriptor's (0x15015a40, ESI the place).
-const DEMANGLE: u32 = 0x1501_5A40;
-/// The dumps' (stage one: Storm's own, as they are): dbghelp loaded, the
-/// lock entered as Storm makes it, the stack's return addresses, a path
-/// under Errors\, Error.txt written, its dumps, dbghelp let go (whether
-/// a minidump can be made), the minidump, dbghelp let go, a debugger
-/// there, the break into it.
+/// Storm's steps of the dumps (ours in `sdump`; these where
+/// check_display puts its stand-ins): dbghelp loaded, the stack's return
+/// addresses, a path under Errors\, Error.txt written, its dumps,
+/// dbghelp let go (whether a minidump can be made), the minidump, dbghelp
+/// let go, a debugger there, the break into it.
 const DBGHELP_LOAD: u32 = 0x1500_2890;
-const ENTER_MADE: u32 = 0x1501_4DB0;
 const STACK_WALK: u32 = 0x1500_2BB0;
 const ERRORS_PATH: u32 = 0x1501_4FD0;
 const ERROR_TXT: u32 = 0x1501_5120;
@@ -375,7 +369,28 @@ const GET_EXIT_CODE_PROCESS: u32 = 0x1504_11AC;
 const TERMINATE_PROCESS: u32 = 0x1504_11A8;
 
 fn text_of(cpu: &mut dyn Cpu, n: u32) -> u32 {
-    crate::hook::call_regs(cpu, TEXT_OF, crate::hook::Regs32 { esi: n, ..Default::default() }, &[])
+    super::sdump::text_of(cpu, n)
+}
+
+thread_local! {
+    /// check_display's: Storm's steps of SErrDisplayError called at their
+    /// addresses (where its stand-ins are), for both sides.
+    static STOOD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn stood() -> bool {
+    STOOD.with(|s| s.get())
+}
+
+/// The lock `cs` entered (0x15014db0), the two made the first time.
+fn enter_made(cpu: &mut dyn Cpu, cs: u32) {
+    if import(cpu, INTERLOCKED_INCREMENT, &[ONCE]) == 0 {
+        import(cpu, INITIALIZE_CS, &[LOCK]);
+        import(cpu, INITIALIZE_CS, &[LOCK2]);
+    } else {
+        import(cpu, INTERLOCKED_DECREMENT, &[ONCE]);
+    }
+    import(cpu, ENTER, &[cs]);
 }
 
 /// Storm's resource `id` into its buffer, else `own`'s text.
@@ -405,7 +420,12 @@ fn len(p: u32) -> u32 {
 /// visible). Break (a debugger): Storm's break, 1; keep running: 1; else
 /// ending, the process terminated with the exit code (not on NT when the
 /// process has already exited), 0.
-fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
+///
+/// `own`: where it was called from (the return address, the caller's EBP
+/// and ESP), the frames' start without the exception's context.
+fn display_error(cpu: &mut dyn Cpu, a: [u32; 6], own: [u32; 3]) -> u32 {
+    use super::sdump;
+    let st = stood();
     let (code, line, recoverable, exit_code) = (a[0], a[2], a[4], a[5]);
     CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     if rd(ENDING) != 0 || rd(DISPLAYING) != 0 {
@@ -440,7 +460,7 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
     }
     let mut file = a[1];
     let named = |f: u32| f != 0 && unsafe { mem::slice(f, 1) }[0] != 0;
-    if named(file) && (line == 0xFFFF_FFFE || line == 0xFFFF_FFFD) && crate::hook::call_regs(cpu, DEMANGLE, crate::hook::Regs32 { esi: demangled, ..Default::default() }, &[file, 0x100]) != 0 {
+    if named(file) && (line == 0xFFFF_FFFE || line == 0xFFFF_FFFD) && sdump::class_name(cpu, demangled, file, 0x100) != 0 {
         file = demangled;
     }
     let mut p = msg;
@@ -483,8 +503,12 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
     cpu.call(STR_PRINTF, &[p, end - p, f, description]);
     p += len(p);
     if rd(NO_DUMPS) == 0 {
-        cpu.call(DBGHELP_LOAD, &[]);
-        cpu.call(ENTER_MADE, &[LOCK2]);
+        if st {
+            cpu.call(DBGHELP_LOAD, &[]);
+        } else {
+            sdump::dbghelp_load(cpu);
+        }
+        enter_made(cpu, LOCK2);
         let record = rd(EXCEPTION);
         wr(EXCEPTION, 0);
         import(cpu, LEAVE, &[LOCK2]);
@@ -497,8 +521,13 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
             wr(rec + 8, rd(rd(record)));
             wr(rec + 0xC, rd(rd(record) + 0xC));
         }
-        crate::hook::call_fast(cpu, STACK_WALK, (context == 0) as u32, context, &[rec + 0x10, 8]);
-        crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: path, edi: 0, ..Default::default() }, &[0x1504_33B0, 0x1504_33C0, 0x104]);
+        if st {
+            crate::hook::call_fast(cpu, STACK_WALK, (context == 0) as u32, context, &[rec + 0x10, 8]);
+            crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: path, edi: 0, ..Default::default() }, &[0x1504_33B0, 0x1504_33C0, 0x104]);
+        } else {
+            sdump::stack_walk(cpu, (context == 0) as u32, context, rec + 0x10, 8, own);
+            sdump::errors_path(cpu, path, 0, 0x1504_33B0, 0x1504_33C0, 0x104);
+        }
         let h = import(cpu, CREATE_FILE, &[path, 0x4000_0000, 3, 0, 4, 0x80, 0]);
         if h != u32::MAX {
             if import(cpu, SET_FILE_POINTER, &[h, 0, 0, 2]) != u32::MAX {
@@ -507,25 +536,43 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
             import(cpu, CLOSE_HANDLE, &[h]);
         }
         let name = if context != 0 { 0x1504_3598 } else { 0x1504_3590 };
-        let h = crate::hook::call_fast(cpu, ERROR_TXT, name, time, &[msg]);
+        let h = if st { crate::hook::call_fast(cpu, ERROR_TXT, name, time, &[msg]) } else { sdump::error_txt(cpu, name, time, msg) };
         if h != u32::MAX {
-            crate::hook::call_fast(cpu, DUMPS, 0x4_0001, 0x1501_4E60, &[h, if context != 0 { 0 } else { 2 }, context]);
+            let skip = if context != 0 { 0 } else { 2 };
+            if st {
+                crate::hook::call_fast(cpu, DUMPS, 0x4_0001, sdump::WRITER, &[h, skip, context]);
+            } else {
+                sdump::dumps(cpu, 0x4_0001, sdump::Out { writer: sdump::WRITER, ctx: h }, skip, context, own);
+            }
             import(cpu, CLOSE_HANDLE, &[h]);
         }
-        if cpu.call(DBGHELP_RELEASE, &[]) != 0 && rd(NO_MINIDUMP) == 0 {
-            crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: dmp, edi: time, ..Default::default() }, &[name, 0x1504_358C, 0x104]);
+        let can = if st { cpu.call(DBGHELP_RELEASE, &[]) != 0 } else { sdump::dbghelp_release(cpu) };
+        if can && rd(NO_MINIDUMP) == 0 {
+            if st {
+                crate::hook::call_regs(cpu, ERRORS_PATH, crate::hook::Regs32 { esi: dmp, edi: time, ..Default::default() }, &[name, 0x1504_358C, 0x104]);
+            } else {
+                sdump::errors_path(cpu, dmp, time, name, 0x1504_358C, 0x104);
+            }
             let h = import(cpu, CREATE_FILE, &[dmp, 0x4000_0000, 3, 0, 2, 0x80, 0]);
             if h != u32::MAX {
-                wr(cell, 0x1504_C010);
-                crate::hook::call_fast(cpu, MINIDUMP, h, record, &[1, cell]);
+                wr(cell, sdump::TITLE);
+                if st {
+                    crate::hook::call_fast(cpu, MINIDUMP, h, record, &[1, cell]);
+                } else {
+                    sdump::minidump(cpu, h, record, 1, cell);
+                }
                 import(cpu, CLOSE_HANDLE, &[h]);
             }
         }
-        cpu.call(DBGHELP_FREE, &[]);
+        if st {
+            cpu.call(DBGHELP_FREE, &[]);
+        } else {
+            sdump::dbghelp_drop(cpu);
+        }
     }
     // The question, the box's style, and what its answers mean: break,
     // keep running (0 none), the default.
-    let debugger = cpu.call(DEBUGGER, &[]) != 0;
+    let debugger = (if st { cpu.call(DEBUGGER, &[]) } else { sdump::debugger(cpu) }) != 0;
     let (n, style, icon, ok, keep, brk) = match (debugger, recoverable != 0) {
         (true, true) => (0xD, 0x103, 0x30, 7, 2, 6),
         (true, false) => (0xC, 0x104, 0x10, 7, 0, 6),
@@ -563,8 +610,11 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6]) -> u32 {
         }
     };
     import(cpu, LEAVE, &[LOCK]);
+    // Storm's break (0x15014d50): an empty __try in 1.26a, nothing done.
     let r = if answer == brk {
-        cpu.call(BREAK, &[]);
+        if st {
+            cpu.call(BREAK, &[]);
+        }
         1
     } else if answer == keep {
         1
@@ -604,7 +654,8 @@ pub fn quietly<R>(f: impl FnOnce() -> R) -> (R, u32) {
 
 fn display_error_r(c: &mut Call) -> u64 {
     let a = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4), c.arg(5)];
-    display_error(c.cpu, a) as u64
+    let own = [rd(c.esp), c.ebp, c.esp + 4];
+    display_error(c.cpu, a, own) as u64
 }
 
 thread_local! {
@@ -773,6 +824,7 @@ fn check_display(cpu: &mut dyn Cpu) -> Result<usize, String> {
         note("default window".into());
         ANSWERS.with(|a| a.borrow().window) as u64
     })));
+    STOOD.with(|s| s.set(true));
     let mut kept = Vec::new();
     for (at, pop, f) in stood.drain(..) {
         let t = cpu.thunk(pop, f).map_err(|e| e.to_string())?;
@@ -883,7 +935,7 @@ fn check_display(cpu: &mut dyn Cpu) -> Result<usize, String> {
                 wr(g, v);
             }
             let args = [code, fp, line, dp, recoverable, exit_code];
-            let r = if ours { display_error(cpu, args) } else { cpu.call(original, &args) };
+            let r = if ours { display_error(cpu, args, [0; 3]) } else { cpu.call(original, &args) };
             let noted = NOTED.with(|x| std::mem::take(&mut *x.borrow_mut()));
             let g = vec![rd(ENDING), rd(DISPLAYING), rd(EXCEPTION), rd(ERROR), rd(ONCE)];
             (r, noted, g)
@@ -901,6 +953,7 @@ fn check_display(cpu: &mut dyn Cpu) -> Result<usize, String> {
         wr(*g, v);
     }
     unsafe { mem::write(LOCK2, &kept_locks) };
+    STOOD.with(|s| s.set(false));
     for (slot, v) in slots {
         wr(slot, v);
     }
@@ -908,7 +961,9 @@ fn check_display(cpu: &mut dyn Cpu) -> Result<usize, String> {
         unsafe { mem::write(at, &b) };
     }
     mem::unmap(page);
-    r
+    // Its steps (`sdump`), each against Storm's.
+    let n = r?;
+    Ok(n + super::sdump::check(cpu)?)
 }
 
 pub const DISPLAY: super::Replacement = super::Replacement {
