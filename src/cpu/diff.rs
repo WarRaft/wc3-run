@@ -10,9 +10,10 @@
 //! An instruction whose input another thread wrote meanwhile isn't checked.
 //!
 //! MMX compared as the MMX registers (the x87's mantissas), not as x87
-//! values. Not compared: SSE (the processor's `cpuid` has it, so the
-//! game takes those paths here; the emulator's hasn't, and it doesn't take
-//! them), `cpuid` and `rdtsc` (the emulator's own answers), a
+//! values. SSE and SSE2 compared too, the XMM registers and MXCSR (the
+//! processor's `cpuid` has them, so the game takes those paths here; under
+//! the emulator only a module told of them does). Not compared: what's
+//! after SSE2 and `rcpps`, `rsqrtps` (an approximation of each maker's own), `cpuid` and `rdtsc` (the emulator's own answers), a
 //! `rep` string instruction (the processor traps each repetition), segment
 //! registers' selectors, `fnstenv`'s and `fnsave`'s pointers, the x87's
 //! exception bits and C1 (but after `fxam` and `fprem`). Known to differ:
@@ -67,12 +68,20 @@ pub(super) struct X87 {
     pub mm: [u64; 8],
 }
 
+/// The XMM registers and MXCSR as the processor has them.
+#[derive(Clone, Copy)]
+pub(super) struct Sse {
+    pub xmm: [u128; 8],
+    pub mxcsr: u32,
+}
+
 /// A thread's state before an instruction.
 struct Before {
     eip: u32,
     r: [u32; 8],
     flags: u32,
     x87: X87,
+    sse: Sse,
     ins: Instruction,
     check: Check,
     /// The memory it writes: where and its bytes.
@@ -202,6 +211,11 @@ fn x87(fs: &Fs) -> X87 {
     X87 { cw, sw, valid: fs.__fpu_ftw, st, mm }
 }
 
+fn sse(fs: &Fs) -> Sse {
+    let regs = [&fs.__fpu_xmm0, &fs.__fpu_xmm1, &fs.__fpu_xmm2, &fs.__fpu_xmm3, &fs.__fpu_xmm4, &fs.__fpu_xmm5, &fs.__fpu_xmm6, &fs.__fpu_xmm7];
+    Sse { xmm: regs.map(|r| u128::from_le_bytes(r.__xmm_reg.map(|b| b as u8))), mxcsr: fs.__fpu_mxcsr }
+}
+
 fn string(ins: &Instruction) -> bool {
     (0..ins.op_count()).any(|i| matches!(ins.op_kind(i), OpKind::MemoryESEDI | OpKind::MemorySegESI | OpKind::MemoryESDI | OpKind::MemorySegSI))
 }
@@ -220,10 +234,11 @@ fn before(t: &mut Tracer, ss: &Ss, fs: &Fs) -> Option<Before> {
     let r = registers(ss);
     use Mnemonic as M;
     let segment = (0..ins.op_count()).any(|i| ins.op_kind(i) == OpKind::Register && ins.op_register(i).is_segment_register());
-    let simd = ins.cpuid_features().iter().any(|f| {
-        let f = format!("{f:?}");
-        ["SSE", "SSSE", "AVX", "D3NOW", "_3DNOW"].iter().any(|p| f.starts_with(p))
-    });
+    let simd = matches!(ins.mnemonic(), M::Rcpss | M::Rcpps | M::Rsqrtss | M::Rsqrtps)
+        || ins.cpuid_features().iter().any(|f| {
+            let f = format!("{f:?}");
+            !matches!(f.as_str(), "SSE" | "SSE2") && ["SSE", "SSSE", "AVX", "D3NOW", "_3DNOW"].iter().any(|p| f.starts_with(p))
+        });
     let check = match ins.mnemonic() {
         _ if simd => Check::No,
         M::Cpuid | M::Rdtsc | M::Int3 | M::Int => Check::No,
@@ -255,7 +270,7 @@ fn before(t: &mut Tracer, ss: &Ss, fs: &Fs) -> Option<Before> {
             }
         }
     }
-    Some(Before { eip, r, flags: ss.__rflags as u32, x87: x87(fs), ins, check, memory, read_only })
+    Some(Before { eip, r, flags: ss.__rflags as u32, x87: x87(fs), sse: sse(fs), ins, check, memory, read_only })
 }
 
 /// The flags the instruction leaves undefined (not compared); `ecx` before it.
@@ -309,9 +324,10 @@ pub(super) struct Native {
     pub r: [u32; 8],
     pub flags: u32,
     pub x87: X87,
+    pub sse: Sse,
 }
 
-/// Where the emulator's registers, flags and x87 after an instruction
+/// Where the emulator's registers, flags, x87 and XMM ones after an instruction
 /// aren't the processor's (`ecx` before it: a shift's count).
 pub(super) fn differences(ins: &Instruction, ecx: u32, n: &Native, e: &State) -> Vec<String> {
     let mut d = Vec::new();
@@ -353,6 +369,14 @@ pub(super) fn differences(ins: &Instruction, ecx: u32, n: &Native, e: &State) ->
             d.push(format!("st({i}) {:e}, emulated {:e}", nx.st[i as usize], f.st(i)));
         }
     }
+    for i in 0..8 {
+        if e.xmm[i] != n.sse.xmm[i] {
+            d.push(format!("xmm{i} {:#034x}, emulated {:#034x}", n.sse.xmm[i], e.xmm[i]));
+        }
+    }
+    if e.mxcsr != n.sse.mxcsr {
+        d.push(format!("mxcsr {:#x}, emulated {:#x}", n.sse.mxcsr, e.mxcsr));
+    }
     d
 }
 
@@ -385,6 +409,7 @@ fn check(t: &mut Tracer, b: Before, ss: &Ss, fs: &Fs) {
     e.fs = t.teb;
     e.fpu.load(b.x87.cw, b.x87.sw, b.x87.valid, b.x87.st);
     e.fpu.mm = b.x87.mm;
+    (e.xmm, e.mxcsr) = (b.sse.xmm, b.sse.mxcsr);
     let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| emu::step(e))).is_ok();
     let emulated = read(&b.memory);
     put(&b.memory, &native);
@@ -393,7 +418,7 @@ fn check(t: &mut Tracer, b: Before, ss: &Ss, fs: &Fs) {
     if !ok {
         d.push("the emulator panicked".to_string());
     } else {
-        d = differences(&b.ins, b.r[1], &Native { eip: neip, r: nr, flags: nflags, x87: nx }, e);
+        d = differences(&b.ins, b.r[1], &Native { eip: neip, r: nr, flags: nflags, x87: nx, sse: sse(fs) }, e);
         if b.check == Check::All {
             for (((a, _), n), em) in b.memory.iter().zip(&native).zip(&emulated) {
                 if n != em {

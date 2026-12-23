@@ -206,8 +206,10 @@ impl Loader {
         if pe.dirs.get(pe::DIR_TLS).is_some_and(|d| d.0 != 0) {
             win::tls::module(base, pe.dirs[pe::DIR_TLS].0).map_err(|e| format!("{name}: {e}"))?;
         }
-        // Another's than the game's: it may have handlers for its faults.
+        // Another's than the game's: it may have handlers for its faults,
+        // and its C runtime asks for SSE2 (the game's code isn't told).
         if win::seh::foreign_module(name) {
+            crate::cpu::emu::sse::sees_sse2(base, pe.image_size);
             crate::cpu::emu::check_faults();
         }
         let (exports, ordinals) = exports(&pe, base);

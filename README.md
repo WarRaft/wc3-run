@@ -35,7 +35,7 @@ in its own window (macOS) or as a process.
   DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
-  `forms.rs`, `winsock.rs`, `kernel32.rs`, `ujapi.rs`, `compat32.rs`,
+  `forms.rs`, `sse.rs`, `winsock.rs`, `kernel32.rs`, `ujapi.rs`, `compat32.rs`,
   `seh.rs`); in-game maps
   `tests/maps/*.sh` (`assets`, `literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
@@ -121,6 +121,20 @@ does instead of ending the process.
   the host's fields: its `Focused` events ignored).
 
 ### A mod's DLLs
+
+**UjAPI's original DLLs run in the emulator** (`src/mods.rs`; off unless
+asked): `WC3RUN_MODS=<.../UjAPIFiles/UjAPI.dll>[:<.../Modules/AngelScript.dll>...]`
+(`;` between on Windows), whole paths, the files anywhere. No launcher:
+they're loaded before `GameMain`, and UjAPI.dll's pipe
+(`\\.\pipe\UjAPI_Warcraft_Server`) has our message waiting in it, the one
+that starts its natives (`startnatives`: it opens the `UjAPI.mpq` beside it,
+whose common.j declares them; without the message it loads and does
+nothing). With a mod the game's code is its own: no replacement of ours, the
+game's JASS VM, none of our natives (`mods::on`). A map with UjAPI's natives
+isn't in our VM's sandbox. UjAPI makes a folder `UjAPI` in the game's.
+Tried: the menu, a map calling its natives (units, effects, frames, text),
+a common map's script the same lines as without it. Next: AngelScript maps
+(its pipe's messages), our replacements back one at a time.
 
 A DLL built with today's MSVC (UjAPI's, its C runtime in it) asks Windows
 for more than the game does; `win/` has it, each part in a file of its own:
@@ -302,6 +316,26 @@ without touching the rest.
      (five in the code, read from data: not run); a value past a double's
      range (the x87's is wider) isn't checked. The chat replay under the
      emulator after it: 169 turns the same.
+     **SSE and SSE2** (`cpu/emu/sse.rs`), for a DLL that isn't the game's
+     (a mod's, built by a newer MSVC, which has no way without them): the
+     XMM registers and MXCSR in the guest thread's state, every
+     instruction of the two (and of MMX), the arithmetic in integers with
+     MXCSR's rounding, flushing and flags exact, so the same on x86-64 and
+     arm64. CPUID still says none of it to the game: only code in a module
+     the loader names by `emu::sse::sees_sse2(base, size)` (before its
+     first code runs) is told of MMX, SSE and SSE2; nobody is of SSE3 or
+     AVX, which aren't known. Checked as the rest by `tests/forms.rs`:
+     every form of MMX, SSE and SSE2, and every one UjAPI.dll and its
+     AngelScript.dll have (but what's behind their CPUID checks: SSSE3,
+     SSE4.2, AVX). Known to differ, and only said there: the x87's
+     functions by the host's libm (`fsin`, `fptan`, `fyl2x` ...; Game.dll
+     has none), `fprem` of far apart operands. Not as the processor: an
+     unmasked exception isn't raised, `movaps` of an unaligned address
+     doesn't fault, `rcpps` and `rsqrtps` are the rounded value.
+     Compiled (`cpu/emu/jit/sse.rs`): the moves, the bitwise ones, the
+     scalar arithmetic, compares and conversions, by the host's own
+     operation where it surely gives the same bits and flags; packed
+     arithmetic and shuffles are the interpreter's.
   3. **Fast**: decoded blocks kept (done: `cpu/emu/mod.rs`; a block from
      an address to its first jump, call or return; a page code was
      decoded from is marked, a write to it, the guest's or the host's,

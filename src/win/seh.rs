@@ -322,16 +322,30 @@ fn put_context(s: &State, at: u32, eip: u32, r: [u32; 8]) {
     }
 }
 
-/// SSE: the xmm registers go here. ExtendedRegisters is `fxsave`'s 512
-/// bytes: MXCSR at 24, XMM0 to XMM7 from 160, 16 bytes each; with them the
-/// context's flags get CONTEXT_EXTENDED_REGISTERS (0x20). Till the emulator
-/// has them: MXCSR as a thread starts, the flag not set.
-fn put_xmm(_s: &State, ctx: u32) {
-    wr(ctx + CTX_EXTENDED + 24, 0x1F80);
+/// The CONTEXT's flag of its ExtendedRegisters.
+const CTX_XMM: u32 = 0x1_0020;
+
+/// The xmm registers in ExtendedRegisters: `fxsave`'s 512 bytes, MXCSR at
+/// 24, XMM0 to XMM7 from 160, 16 bytes each.
+fn put_xmm(s: &State, ctx: u32) {
+    wr(ctx, rd(ctx) | CTX_XMM);
+    wr(ctx + CTX_EXTENDED + 24, s.mxcsr);
+    for (i, x) in s.xmm.iter().enumerate() {
+        unsafe { mem::write(ctx + CTX_EXTENDED + 160 + 16 * i as u32, &x.to_le_bytes()) };
+    }
 }
 
-/// SSE: and are put back here, when the context's flags have 0x20.
-fn take_xmm(_s: &mut State, _ctx: u32) {}
+/// And put back, when the context's flags have them.
+fn take_xmm(s: &mut State, ctx: u32) {
+    if rd(ctx) & CTX_XMM != CTX_XMM {
+        return;
+    }
+    s.mxcsr = rd(ctx + CTX_EXTENDED + 24) & 0xFFFF;
+    for (i, x) in s.xmm.iter_mut().enumerate() {
+        let at = ctx + CTX_EXTENDED + 160 + 16 * i as u32;
+        *x = (0..4).fold(0, |v, k| v | (rd(at + 4 * k) as u128) << (32 * k));
+    }
+}
 
 /// The context at `at` gone on with (NtContinue): the parts its flags name,
 /// the rest as it is.

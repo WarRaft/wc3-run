@@ -4,6 +4,9 @@
 //! x87's mantissa: an MMX instruction sets the x87's TOP to 0 and every
 //! register full, `emms` every one empty. Kept as 64 bits of their own
 //! (`Fpu::mm`): the x87's value of a register MMX wrote isn't a double.
+//! What the game doesn't have (a module told of SSE2 may) is done as
+//! SSE2's of the same name (`sse::integers`); what has an XMM register or
+//! converts to or from MMX's is `sse`'s.
 
 use super::exec::{read, write};
 use super::State;
@@ -89,6 +92,14 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         return;
     }
     s.fpu.mmx();
+    if m == M::Maskmovq {
+        let to = s.r[super::EDI].wrapping_add(if ins.memory_segment() == Register::FS { s.fs } else { 0 });
+        let (v, mask) = (get(s, ins, 1), get(s, ins, 2));
+        for i in (0..8).filter(|i| mask >> (8 * i + 7) & 1 != 0) {
+            write(to.wrapping_add(i), 1, (v >> (8 * i)) as u32);
+        }
+        return;
+    }
     let a = get(s, ins, 0);
     let b = get(s, ins, 1);
     let shift = |bits: u32, f: &dyn Fn(u64, u32) -> u64| {
@@ -115,7 +126,18 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             let p = |i: u32| sext(x >> (16 * i) & 0xFFFF, 16) * sext(y >> (16 * i) & 0xFFFF, 16);
             (p(0) + p(1)) as u64
         }),
-        _ => panic!("emu: no instruction {m:?} ({ins}) at {:#x}", ins.ip32()),
+        M::Movntq => b,
+        M::Pshufw => super::sse::shuffled(b as u128, 16, 0, ins.immediate8()) as u64,
+        M::Pmovmskb => super::sse::signs(b as u128, 8, 64) as u64,
+        M::Pextrw => b >> (16 * (ins.immediate8() & 3)) & 0xFFFF,
+        M::Pinsrw => {
+            let at = 16 * (ins.immediate8() & 3);
+            a & !(0xFFFF << at) | (b & 0xFFFF) << at
+        }
+        _ => match super::sse::integers(m, a as u128, b as u128, 64) {
+            Some(v) => v as u64,
+            None => panic!("emu: no instruction {m:?} ({ins}) at {:#x}", ins.ip32()),
+        },
     };
     put(s, ins, v);
 }

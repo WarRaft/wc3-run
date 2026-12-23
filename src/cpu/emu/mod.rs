@@ -10,7 +10,8 @@
 //!   `mem::write`, `map`, `unmap`) makes its generation the next one, and a
 //!   block of a page whose generation isn't its own is decoded again.
 //! - The integer instructions with their flags exact (`exec`), the x87 in
-//!   software (`fpu`): the precision and rounding its control word says.
+//!   software (`fpu`): the precision and rounding its control word says;
+//!   SSE and SSE2 (`sse`) for the modules told of them.
 //! - Guest memory is the host's at the same addresses (`mem`): the guest's
 //!   loads and stores are the host's.
 //! - Host to guest ([`Cpu::call`]): the arguments and a return address no
@@ -32,6 +33,7 @@ pub mod exec;
 pub mod fpu;
 pub mod jit;
 pub mod mmx;
+pub mod sse;
 
 use super::{Call, Cpu, Handler};
 use crate::mem;
@@ -82,7 +84,7 @@ pub(super) const BLOCK: usize = 64;
 pub(crate) static CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 pub(super) static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
 /// A page that's code or before one (1; never cleared): compiled code's
-/// stores (8 bytes at most: in their first byte's page or the next) look
+/// stores (16 bytes at most: in their first byte's page or the next) look
 /// at their first byte's page here only, [`written`] then telling.
 pub(super) static NEAR_CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 
@@ -215,6 +217,9 @@ pub struct State {
     /// FS's base: the thread's TEB.
     pub fs: u32,
     pub fpu: fpu::Fpu,
+    /// The XMM registers and MXCSR (`sse`).
+    pub xmm: [u128; 8],
+    pub mxcsr: u32,
     stack_top: u32,
     /// The ESP of the thunk whose handler started the run going on (none:
     /// the largest). The guest at or above it has left that handler's call
@@ -254,6 +259,8 @@ impl State {
             flags: 0x202,
             fs: teb,
             fpu: fpu::Fpu::default(),
+            xmm: [0; 8],
+            mxcsr: sse::MXCSR,
             stack_top,
             over: u32::MAX,
             base: u32::MAX,
@@ -424,7 +431,10 @@ impl Cpu for Emu {
     fn call(&mut self, addr: u32, args: &[u32]) -> u32 {
         let s = state().expect("no guest thread on this host thread (Cpu::thread)");
         let top = s.sps.last().copied().unwrap_or(s.stack_top);
-        let saved = (s.r, s.eip, s.flags);
+        // The XMM registers too (a call made in the middle of a function
+        // that has them in use); MXCSR stays as the guest left it, as the
+        // x87's control word.
+        let saved = (s.r, s.eip, s.flags, s.xmm);
         let mut sp = top - 4 * args.len() as u32;
         for (i, a) in args.iter().enumerate() {
             unsafe { mem::write_u32(sp + 4 * i as u32, *a) };
@@ -444,7 +454,7 @@ impl Cpu for Emu {
             std::panic::resume_unwind(Box::new(Left));
         }
         let eax = s.r[EAX];
-        (s.r, s.eip, s.flags) = saved;
+        (s.r, s.eip, s.flags, s.xmm) = saved;
         eax
     }
 
