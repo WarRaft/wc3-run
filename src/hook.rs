@@ -362,6 +362,16 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
     Ok(())
 }
 
+/// A depth of calls within calls put back when the call ends, returned
+/// from or left (an exception caught past it: `cpu::emu::Left`).
+struct Depth(&'static std::thread::LocalKey<std::cell::Cell<u32>>, u32);
+
+impl Drop for Depth {
+    fn drop(&mut self) {
+        self.0.set(self.1);
+    }
+}
+
 /// Calls `func` with these registers (EAX too) and stack arguments through
 /// a stub written once (one for each depth of calls within calls), the
 /// values in a page of data: `push ebx; push esi; push edi; push ebp; mov
@@ -472,7 +482,8 @@ fn stub_call(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32], in
         p.get()
     });
     let code = if in_place { placed } else { code };
-    let depth = DEPTH.with(|d| d.replace(d.get() + 1));
+    let _back = Depth(&DEPTH, DEPTH.get());
+    let depth = DEPTH.replace(DEPTH.get() + 1);
     assert!(depth < DEPTHS, "calls nested too deep (calling {func:#x})");
     assert!(args.len() as u32 <= (DATA - ARGS) / 4, "{} arguments (calling {func:#x})", args.len());
     let d = data + depth * DATA;
@@ -492,7 +503,6 @@ fn stub_call(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32], in
     let r = cpu.call(code + depth * CODE, &[]);
     LAST_EDX.set(unsafe { p.add(8).read_unaligned() });
     LAST_ECX.set(unsafe { p.add(9).read_unaligned() });
-    DEPTH.with(|d| d.set(depth));
     r
 }
 
@@ -592,7 +602,8 @@ pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32])
         }
         p.get()
     });
-    let depth = DEPTH.with(|d| d.replace(d.get() + 1));
+    let _back = Depth(&DEPTH, DEPTH.get());
+    let depth = DEPTH.replace(DEPTH.get() + 1);
     assert!(depth < DEPTHS, "calls nested too deep");
     let at = data + depth * 16;
     // (Straight: data of ours, not code, nothing for a shadowed call's
@@ -603,9 +614,7 @@ pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32])
         p.add(1).write_unaligned(edx);
         p.add(2).write_unaligned(func);
     }
-    let r = cpu.call(code + depth * 32, args);
-    DEPTH.with(|d| d.set(depth));
-    r
+    cpu.call(code + depth * 32, args)
 }
 
 /// A string a register points to, if it looks like one (debugging).

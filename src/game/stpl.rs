@@ -686,6 +686,14 @@ thread_local! {
 pub fn hash_resize(this: u32, n: u32, set_count: impl FnOnce(u32, u32)) {
     let depth = HOLD_DEPTH.get();
     HOLD_DEPTH.set(depth + 1);
+    // Put back however it ends (an exception may leave it).
+    struct Back(usize);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            HOLD_DEPTH.set(self.0);
+        }
+    }
+    let _back = Back(depth);
     let hold = HOLD.with(|h| {
         let mut h = h.borrow_mut();
         while h.len() <= depth {
@@ -733,7 +741,6 @@ pub fn hash_resize(this: u32, n: u32, set_count: impl FnOnce(u32, u32)) {
         link_last(b.wrapping_add(4), link, node);
     }
     unlink_all(hold);
-    HOLD_DEPTH.set(depth);
 }
 
 fn hash_resize_h(c: &mut Call) -> u64 {

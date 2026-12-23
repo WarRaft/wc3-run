@@ -766,32 +766,52 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         }
         M::Fnstenv | M::Fstenv | M::Fnsave | M::Fsave => {
             let a = s.addr(ins);
-            store_env(&s.fpu, a);
             if matches!(m, M::Fnsave | M::Fsave) {
-                for i in 0..8 {
-                    unsafe { crate::mem::write(a + 28 + 10 * i, &to_ext(s.fpu.st(i))) };
-                }
+                save(&s.fpu, a);
                 s.fpu.init();
+            } else {
+                store_env(&s.fpu, a);
             }
         }
         M::Fldenv | M::Frstor => {
             let a = s.addr(ins);
-            s.fpu.cw = control(read(a, 2) as u16);
-            let sw = read(a + 4, 2) as u16;
-            s.fpu.sw = sw & !0x3800;
-            s.fpu.top = (sw >> 11 & 7) as u32;
-            let tags = read(a + 8, 2);
-            s.fpu.empty = (0..8).filter(|i| tags >> (2 * i) & 3 == 3).fold(0, |e, i| e | 1 << i);
             if m == M::Frstor {
-                for i in 0..8u32 {
-                    let v = from_ext(unsafe { std::slice::from_raw_parts((a + 28 + 10 * i) as usize as *const u8, 10) });
-                    let p = s.fpu.phys(i);
-                    s.fpu.st[p] = v;
-                }
+                restore(&mut s.fpu, a);
+            } else {
+                load_env(&mut s.fpu, a);
             }
         }
         _ => panic!("emu: no instruction {m:?} ({ins}) at {:#x}", ins.ip32()),
     }
+}
+
+/// `fnsave`'s 108 bytes: the environment, ST(0)..ST(7) (the FPU as it is).
+/// A CONTEXT's FloatSave is these.
+pub fn save(f: &Fpu, a: u32) {
+    store_env(f, a);
+    for i in 0..8 {
+        unsafe { crate::mem::write(a + 28 + 10 * i, &to_ext(f.st(i))) };
+    }
+}
+
+/// `frstor`: what [`save`] wrote.
+pub fn restore(f: &mut Fpu, a: u32) {
+    load_env(f, a);
+    for i in 0..8u32 {
+        let v = from_ext(unsafe { std::slice::from_raw_parts((a + 28 + 10 * i) as usize as *const u8, 10) });
+        let p = f.phys(i);
+        f.st[p] = v;
+    }
+}
+
+/// `fldenv`'s: the control, status and tag words.
+fn load_env(f: &mut Fpu, a: u32) {
+    f.cw = control(read(a, 2) as u16);
+    let sw = read(a + 4, 2) as u16;
+    f.sw = sw & !0x3800;
+    f.top = (sw >> 11 & 7) as u32;
+    let tags = read(a + 8, 2);
+    f.empty = (0..8).filter(|i| tags >> (2 * i) & 3 == 3).fold(0, |e, i| e | 1 << i);
 }
 
 /// `fnstenv`'s 28 bytes (32-bit protected mode): the control, status and
