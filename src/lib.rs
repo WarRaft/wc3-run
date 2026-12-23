@@ -68,7 +68,7 @@ pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), 
     // A bare `War3.exe`: its parent is "", the current folder.
     let dir = if game.is_dir() { game } else { game.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new(".")) };
     win::fs::set_game(dir);
-    let args = map_outside(dir, args);
+    let args = map_outside(dir, &mods::take(args));
     win::set_command_line(&args);
     loader::add_dir(dir);
     win::thread::set_image_base(loader::program(dir)?);

@@ -124,7 +124,8 @@ does instead of ending the process.
 
 **UjAPI's original DLLs run in the emulator** (`src/mods.rs`; off unless
 asked): `WC3RUN_MODS=<.../UjAPIFiles/UjAPI.dll>[:<.../Modules/AngelScript.dll>...]`
-(`;` between on Windows), whole paths, the files anywhere. No launcher:
+(`;` between on Windows), or `-mod <path>` in the arguments, whole paths,
+the files anywhere. No launcher:
 they're loaded before `GameMain`, and UjAPI.dll's pipe
 (`\\.\pipe\UjAPI_Warcraft_Server`) has our message waiting in it, the one
 that starts its natives (`startnatives`: it opens the `UjAPI.mpq` beside it,

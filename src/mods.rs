@@ -3,7 +3,8 @@
 //! modules are, before `GameMain`.
 //!
 //! `WC3RUN_MODS`: their paths, between them what PATH has between its
-//! folders (`:`, on Windows `;`), loaded in that order. They hook the
+//! folders (`:`, on Windows `;`), loaded in that order; or `-mod <path>` in
+//! the arguments, each its own (not given to the game). They hook the
 //! game's functions at their addresses, as we do: so with them the game's
 //! code is its own (as by `WC3RUN_ORIGINAL=1`), its script run by its own VM,
 //! our natives not there.
@@ -77,9 +78,27 @@ pub fn pipe(name: &str) -> Option<Arc<Pipe>> {
     UJAPI.lock().unwrap().clone()
 }
 
+/// The arguments' (`-mod <path>`).
+static ARGS: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Takes each `-mod <path>` out of the game's arguments.
+pub fn take(args: &[String]) -> Vec<String> {
+    let mut rest = Vec::new();
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        if a.eq_ignore_ascii_case("-mod") {
+            ARGS.lock().unwrap().extend(it.next().map(PathBuf::from));
+        } else {
+            rest.push(a.clone());
+        }
+    }
+    rest
+}
+
 /// The DLLs asked for; none: no mod, all as ever.
 pub fn asked() -> Vec<PathBuf> {
-    std::env::var_os("WC3RUN_MODS").map(|v| std::env::split_paths(&v).filter(|p| !p.as_os_str().is_empty()).collect()).unwrap_or_default()
+    let env = std::env::var_os("WC3RUN_MODS").map(|v| std::env::split_paths(&v).filter(|p| !p.as_os_str().is_empty()).collect::<Vec<_>>());
+    env.unwrap_or_default().into_iter().chain(ARGS.lock().unwrap().iter().cloned()).collect()
 }
 
 /// Whether the game runs with a mod's DLLs.
