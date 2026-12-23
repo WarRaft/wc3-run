@@ -387,12 +387,34 @@ pub fn get(name: &str) -> Imp {
 
         // Pipes
         "CreateNamedPipeA" => stdcall(8, |c| {
+            // A mod's own, its launcher (we) at the other end.
+            if let Some(p) = crate::mods::pipe(&cstr(c.arg(0))) {
+                set_last_error(0);
+                return sync::add(sync::Obj::Pipe(p)) as u64;
+            }
             log::debug!("CreateNamedPipe({}): refused", cstr(c.arg(0)));
             set_last_error(ERROR_ACCESS_DENIED);
             INVALID
         }),
-        "ConnectNamedPipe" => refused(2, name, ERROR_INVALID_HANDLE),
-        "DisconnectNamedPipe" => refused(1, name, ERROR_INVALID_HANDLE),
+        // Its launcher is there while it has something to say; no other
+        // comes after.
+        "ConnectNamedPipe" => stdcall(2, |c| {
+            let Some(p) = sync::pipe(c.arg(0)) else {
+                set_last_error(ERROR_INVALID_HANDLE);
+                return 0;
+            };
+            while p.is_empty() {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+            1
+        }),
+        "DisconnectNamedPipe" => stdcall(1, |c| {
+            if sync::pipe(c.arg(0)).is_some() {
+                return 1;
+            }
+            set_last_error(ERROR_INVALID_HANDLE);
+            0
+        }),
         "SetNamedPipeHandleState" => stdcall(4, |c| {
             if sync::pipe(c.arg(0)).is_some() {
                 return 1;

@@ -198,8 +198,10 @@ pub fn post(m: Msg, thread_id: Option<u32>) -> bool {
 
 pub fn set_timer(hwnd: u32, id: u32, ms: u32, proc_: u32) -> u32 {
     let every = Duration::from_millis(ms.max(10) as u64);
-    let thread = thread::id();
     with(|s| {
+        // The window's thread's, whichever sets it (a mod's own thread the
+        // game window's).
+        let thread = s.windows.get(&hwnd).map_or_else(thread::id, |w| w.thread);
         s.timers.retain(|t| !(t.hwnd == hwnd && t.id == id));
         s.timers.push(Timer { hwnd, id, every, next: Instant::now() + every, proc_, thread });
     });
@@ -262,4 +264,23 @@ pub fn write_msg(at: u32, m: &Msg) {
 
 pub fn read_msg(at: u32) -> Msg {
     unsafe { Msg { hwnd: mem::read_u32(at), msg: mem::read_u32(at + 4), wparam: mem::read_u32(at + 8), lparam: mem::read_u32(at + 12) } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A timer is the window's thread's, not the one's that sets it
+    /// (AngelScript.dll's own thread sets the game window's).
+    #[test]
+    fn a_timer_is_its_windows_threads() {
+        let w = Window {
+            class: String::new(), proc_: 0, thread: 77, parent: 0, style: 0, ex_style: 0, rect: (0, 0, 0, 0),
+            visible: false, user: 0, id: 0, instance: 0, extra: Vec::new(), title: String::new(),
+        };
+        let h = add(w);
+        assert_eq!(set_timer(h, 1000, 100, 5), 1000);
+        assert_eq!(with(|s| s.timers.iter().find(|t| t.hwnd == h).map(|t| t.thread)), Some(77));
+        remove(h);
+    }
 }

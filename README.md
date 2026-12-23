@@ -134,8 +134,25 @@ nothing). With a mod the game's code is its own: no replacement of ours, the
 game's JASS VM, none of our natives (`mods::on`). A map with UjAPI's natives
 isn't in our VM's sandbox. UjAPI makes a folder `UjAPI` in the game's.
 Tried: the menu, a map calling its natives (units, effects, frames, text),
-a common map's script the same lines as without it. Next: AngelScript maps
-(its pipe's messages), our replacements back one at a time.
+a common map's script the same lines as without it. Next: our replacements
+back one at a time.
+
+**AngelScript maps** (`Modules/AngelScript.dll` after UjAPI.dll): it makes
+its own pipe (`\\.\pipe\UjAPI_AngelScript_Client`) and waits there for our
+`UjAPIstartAngelScript`, then sets its natives up by a timer of the game's
+window (a timer runs on the window's thread, whoever sets it), and runs a
+map's `war3map.as` (the root's or `Scripts\`'s; no `war3map.j` needed).
+Tried: a map of ours (`[build] script=as`) against the same one in JASS, and
+its author's Anime Character Fight v3.1d up to its "press any key"; such a map loads in
+10 to 15 s here (the JIT meeting the compiler). UjAPI's own (1.1.41.415 with
+AngelScript 2.1.0.90, the DLLs' code read; not tried on Windows):
+
+- a string given to a native in `config` closes the game: `Jass_MakeString`
+  needs the JASS machine's number, kept once `config` is done;
+- `Jass::B2S(a == b)` of handles gives `false`: a `bool`'s upper bytes go to
+  the native as they are, and UjAPI's `B2S` compares the word with 1;
+- `TriggerSleepAction` stops a function the game called (a trigger's action)
+  for good: only `createThread`'s threads are woken.
 
 A DLL built with today's MSVC (UjAPI's, its C runtime in it) asks Windows
 for more than the game does; `win/` has it, each part in a file of its own:
@@ -154,8 +171,9 @@ for more than the game does; `win/` has it, each part in a file of its own:
 - `process`: modules, the environment (the guest's own, empty as it
   starts), its own memory, `ExitThread` (its thread's first call made to
   return; in a callback the thread sleeps for good). Refused, with Windows'
-  error: other processes, consoles, named pipes, a running thread
-  suspended, another thread's registers.
+  error: other processes, consoles, others' named pipes, a running thread
+  suspended, another thread's registers. A loaded mod's own pipes are ours
+  (`mods::pipe`).
 - `version`: a file's version resource (Game.dll's 1.26.0.6401).
 - `resource`: shared memory by name (CreateFileMapping of no file) is the
   process' own: a mod's DLLs find each other by it.

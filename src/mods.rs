@@ -19,6 +19,9 @@ use std::time::Duration;
 /// launcher tells it to there.
 const UJAPI_PIPE: &str = r"\\.\pipe\UjAPI_Warcraft_Server";
 
+/// AngelScript.dll's pipe: it makes it itself and waits for its launcher.
+const ANGELSCRIPT_PIPE: &str = r"\\.\pipe\UjAPI_AngelScript_Client";
+
 /// A mod's launcher at the other end of its pipe: what's told is there from
 /// the start.
 #[derive(Default)]
@@ -37,6 +40,11 @@ impl Pipe {
             *t = b;
         }
         n
+    }
+
+    /// Whether nothing's left to read (its launcher has nothing to say).
+    pub fn is_empty(&self) -> bool {
+        self.state.lock().unwrap().0.is_empty()
     }
 
     /// The bytes there are to read.
@@ -68,14 +76,34 @@ fn start_natives() -> Vec<u8> {
     m
 }
 
-static UJAPI: Mutex<Option<Arc<Pipe>>> = Mutex::new(None);
+/// AngelScript.dll's: as UjAPI.dll's, kind 1 with four settings (a byte
+/// each, all off: a console and what it shows) and its word. It then waits
+/// for the game's window, sets its natives up there by a timer, and runs a
+/// map's `Scripts\war3map.as` (its `config` and `main`).
+fn start_angelscript() -> Vec<u8> {
+    let word = b"UjAPIstartAngelScript";
+    let mut m = Vec::new();
+    m.extend((4 + 4 + 4 + 2 + word.len() as u32).to_le_bytes());
+    m.extend([1, 0, 0, 0]);
+    m.extend([0; 4]);
+    m.extend((word.len() as u16).to_le_bytes());
+    m.extend(word);
+    m
+}
+
+/// The loaded mods' pipes by name.
+static PIPES: Mutex<Vec<(&str, Arc<Pipe>)>> = Mutex::new(Vec::new());
 
 /// The pipe of this name, if it's a loaded mod's launcher's.
 pub fn pipe(name: &str) -> Option<Arc<Pipe>> {
-    if !name.eq_ignore_ascii_case(UJAPI_PIPE) {
-        return None;
-    }
-    UJAPI.lock().unwrap().clone()
+    PIPES.lock().unwrap().iter().find(|(n, _)| name.eq_ignore_ascii_case(n)).map(|(_, p)| p.clone())
+}
+
+/// A pipe with `message` waiting in it.
+fn told(name: &'static str, message: Vec<u8>) -> Arc<Pipe> {
+    let p = Arc::new(Pipe { state: Mutex::new((message.into(), false)), ..Default::default() });
+    PIPES.lock().unwrap().push((name, p.clone()));
+    p
 }
 
 /// The arguments' (`-mod <path>`).
@@ -114,11 +142,10 @@ pub fn load(cpu: &mut dyn Cpu) -> Result<(), String> {
         let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).ok_or_else(|| format!("WC3RUN_MODS: {}: a whole path is needed", path.display()))?;
         loader::add_dir(dir);
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let ujapi = name.eq_ignore_ascii_case("ujapi.dll").then(|| {
-            let p = Arc::new(Pipe { state: Mutex::new((start_natives().into(), false)), ..Default::default() });
-            *UJAPI.lock().unwrap() = Some(p.clone());
-            p
-        });
+        let ujapi = name.eq_ignore_ascii_case("ujapi.dll").then(|| told(UJAPI_PIPE, start_natives()));
+        if name.eq_ignore_ascii_case("angelscript.dll") {
+            told(ANGELSCRIPT_PIPE, start_angelscript());
+        }
         let base = loader::load(cpu, &name, false)?.ok_or_else(|| format!("no {}", path.display()))?;
         log::info!("mod: {name} at {base:#x}");
         // Done before the game starts, as with its launcher (the game's
