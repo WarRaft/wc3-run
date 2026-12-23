@@ -73,7 +73,7 @@ fn environment_block() -> String {
     s
 }
 
-/// Runs of other handles than the process' own aren't memory of ours.
+/// Whether a process' handle is the guest's own (no other can be had).
 fn ours(process: u32) -> bool {
     process == PROCESS
 }

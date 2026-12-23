@@ -431,7 +431,7 @@ pub fn get(name: &str) -> Imp {
             put_u64(c.arg(0), START.get_or_init(Instant::now).elapsed().as_micros() as u64);
             1
         }),
-        "GetSystemTimeAsFileTime" => stdcall(1, |c| {
+        "GetSystemTimeAsFileTime" | "GetSystemTimePreciseAsFileTime" => stdcall(1, |c| {
             put_u64(c.arg(0), now_filetime());
             0
         }),

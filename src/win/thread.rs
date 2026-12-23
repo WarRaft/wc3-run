@@ -40,7 +40,15 @@ fn peb() -> io::Result<u32> {
         return Ok(p);
     }
     let p = mem::map(0, 0x1000, false)?;
-    unsafe { mem::write_u32(p + 0x18, PROCESS_HEAP) };
+    unsafe {
+        mem::write_u32(p + 0x18, PROCESS_HEAP);
+        // The process' parameters (a C runtime reads their flags as a
+        // thread of its own ends): normalized, no more said.
+        mem::write_u32(p + 0x10, p + 0x800);
+        mem::write_u32(p + 0x800, 0x298);
+        mem::write_u32(p + 0x804, 0x298);
+        mem::write_u32(p + 0x808, 1);
+    }
     Ok(*PEB.get_or_init(|| p))
 }
 

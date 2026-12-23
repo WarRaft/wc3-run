@@ -2,13 +2,15 @@
 //! Game.dll it is in by it: 1.26.0.6401).
 //!
 //! The block given is the resource as it is in the file, its texts UTF-16,
-//! and as many bytes after it: the ANSI functions' texts are put there, at
-//! twice the block's length less nothing (a text's place moved by the
-//! block's length), so they live as long as the block, as Windows' do.
+//! and as many bytes after it: the ANSI functions' texts are put there (a
+//! text's place moved by the block's length), so they live as long as the
+//! block, as Windows' do.
 
 use super::nls::wstr;
 use super::*;
 use crate::pe;
+use std::path::PathBuf;
+use std::time::SystemTime;
 
 const RT_VERSION: u32 = 16;
 
@@ -90,15 +92,26 @@ fn find(b: &[u8], path: &str) -> Option<Node> {
 fn block(name: &str) -> Option<Vec<u8>> {
     let named = (!name.contains(['\\', '/'])).then(|| loader::find(name).and_then(loader::path)).flatten();
     let path = named.unwrap_or_else(|| fs::host(name));
-    let Ok(file) = std::fs::read(&path) else {
+    let Ok(m) = std::fs::metadata(&path) else {
         set_last_error(ERROR_FILE_NOT_FOUND);
         return None;
     };
-    let r = resource(&file).filter(|r| node(r, 0).is_some_and(|n| n.key == "VS_VERSION_INFO"));
-    if r.is_none() {
+    // Read once while the file stays the same: UjAPI asks of Game.dll (12
+    // MB) hundreds of times as it starts.
+    static READ: Mutex<Vec<(PathBuf, Option<SystemTime>, u64, Option<Vec<u8>>)>> = Mutex::new(Vec::new());
+    let (time, len) = (m.modified().ok(), m.len());
+    let mut read = READ.lock().unwrap_or_else(|e| e.into_inner());
+    let i = read.iter().position(|r| r.0 == path && r.1 == time && r.2 == len).unwrap_or_else(|| {
+        let file = std::fs::read(&path).unwrap_or_default();
+        let found = resource(&file).filter(|r| node(r, 0).is_some_and(|n| n.key == "VS_VERSION_INFO")).map(<[u8]>::to_vec);
+        read.retain(|r| r.0 != path);
+        read.push((path, time, len, found));
+        read.len() - 1
+    });
+    if read[i].3.is_none() {
         set_last_error(1812); // ERROR_RESOURCE_DATA_NOT_FOUND
     }
-    Some(r?.to_vec())
+    read[i].3.clone()
 }
 
 /// The size told for a block: its bytes, and the ANSI texts' room.
