@@ -35,7 +35,8 @@ in its own window (macOS) or as a process.
   DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
-  `forms.rs`, `winsock.rs`, `kernel32.rs`, `ujapi.rs`, `compat32.rs`); in-game maps
+  `forms.rs`, `winsock.rs`, `kernel32.rs`, `ujapi.rs`, `compat32.rs`,
+  `seh.rs`); in-game maps
   `tests/maps/*.sh` (`assets`, `literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
   VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
@@ -148,6 +149,60 @@ A name the C runtime asks for and does without (`api-ms-win-*`,
 `GetTempPath2W`, `AppPolicy*`) is NULL. `tests/ujapi.rs`: every import of
 UjAPI's DLLs is there (`WC3_UJAPI`, else `../UjAPI/UjAPIFiles`; exceptions
 apart).
+
+### Exceptions
+
+Windows' structured exceptions for the guest (`win/seh.rs`; the emulator
+only: compat32 stops at a `RaiseException` as before). The game itself
+raises none; a mod's DLL with MSVC's runtime inside (UjAPI, AngelScript)
+throws C++ exceptions through them: `__CxxFrameHandler3` and
+`_except_handler4` are its own guest code, `RaiseException`, `RtlUnwind`,
+the walk of `fs:[0]` and the unhandled exceptions' filter ours.
+
+- **No host frame is held while a handler runs.** A handler that catches
+  doesn't return: it calls `RtlUnwind` and jumps into the catch with
+  another ESP. Called from Rust, each throw would leave a run of the
+  emulator on the host's stack. So the thunks only write the
+  EXCEPTION_RECORD, the CONTEXT and the dispatch's few words on the guest's
+  stack and say where the guest goes on (`emu::go_on`); the handler's
+  return address is a thunk too, which makes the next step. (The other way,
+  the walk written as guest code, would be the same with its logic in
+  machine code by hand.)
+- **A handler of ours in the middle** (guest, a function of ours, its
+  callback, a throw there caught by the first): its frame lives as long as
+  it would on Windows, till ESP is above it. `State::over` is the ESP it was
+  called with; the first thunk the guest calls from at or above it, or a
+  return to the host that's an outer run's, ends the inner run: compiled
+  code and the interpreter's loop return, and the Rust frames between
+  `Cpu::call` and the thunk alone are unwound (`Left`: no panic's message;
+  locals dropped, locks let go; a std Mutex it held is poisoned). So
+  `longjmp` and hand-written frames that never call `RtlUnwind` work too,
+  and thousands of throws in a loop take no more of the host's stack. The
+  compare costs a thunk's call about 4 ns with the rest (16 → 20).
+- **Faults** (bad reads, writes and calls 0xC0000005, division
+  0xC0000094/95, an instruction that's none 0xC000001D, `int3` 0x80000003)
+  are given to the guest only when the chain has a handler, or the filter
+  is, of neither the game's modules nor ours; else nothing changes and
+  `crash.rs` reports as ever. Once a module that isn't the game's is loaded
+  (`emu::check_faults`) all code is made again with each access's page
+  looked up first (a byte's load and a branch; ESP's and FS' left out), so
+  the registers are exact with no signal caught, on every system. With the
+  game alone the code is as it was. Still the host's fault, and the report:
+  a bad pointer given to a function of ours, an access that only runs into
+  an unmapped page (compiled code), the stack's overflow; page protections
+  aren't looked at.
+- **Nobody's**: the exception's code, module and offset, registers and
+  stack as `crash.rs` has them, a C++ one's type (and `what()`) from its
+  ThrowInfo; exit code 4. Storm's own filter isn't called.
+- **The game's frames passed**: `__CxxFrameHandler3` of msvcr80 in Rust runs
+  the destructors (Game.dll and Storm.dll have 7528 such functions and no
+  `catch`). A function of theirs replaced in Rust whose frame was left out
+  has none run: what it held leaks.
+- **Not there**: vectored handlers; the xmm registers in the CONTEXT
+  (`put_xmm`, `take_xmm` in `seh.rs` are their place).
+
+`tests/seh.rs` with a DLL of hand-written frames (`tests/seh/seh.c`, built
+by its `build.sh`, the DLL kept), all of it compiled and interpreted.
 
 ## Layers
 
@@ -409,9 +464,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    its name beside the game: repacks carry msvcr80.dll, d3d8.dll
    (wrappers); the real msvcr80 wants functions of kernel32 the game never
    does. msvcr80 (`win/msvcr80.rs`): everything Game.dll and Storm.dll
-   import, the files too (`FILE *`: `stdio` there), but
-   `_except_handler4_common` and `__CxxFrameHandler3`: no exception is
-   dispatched to the guest, so nothing calls them. `GetProcAddress` gives
+   import, the files too (`FILE *`: `stdio` there);
+   `_except_handler4_common` and `__CxxFrameHandler3` in `win/seh.rs`
+   (above, "Exceptions"). `GetProcAddress` gives
    NULL for a function there's none of; an import of one stops the game
    when it's called (`missing:`).
 3. **Guest to host** — done: a thunk (`Cpu::thunk`) is guest code that
@@ -1333,8 +1388,9 @@ found `__alloca_probe_16` once it decoded). An SEH frame (`push -1; push handler
 fs:[0]; push eax`, `mov fs:[0]` of its record, put back at the end) and
 the `/GS` cookie (`xor r, esp` of `__security_cookie`, pushed or kept in
 a local, `__security_check_cookie` at the end): no ops, their words
-locals (wc3-run delivers no exception: `RaiseException` stops the
-process, a fault is its crash report; nothing reads them). A call takes
+locals (the game raises no exception and a fault of its own is the crash
+report; a mod's exception passing such a function finds no frame of it
+and runs none of its destructors: "Exceptions"). A call takes
 the pushes its callee pops (every `ret` of it the same; none: the
 functions its jumps out of it go to; an import's, or its jump stub's
 `jmp [slot]`: Storm's by its export's first `ret` in Storm.dll's
@@ -2454,8 +2510,8 @@ erring, the once-count kept up: caught); 1 call in the replay.
 `SErrCatchUnhandledExceptions` (#567): Storm's filter set with
 SetUnhandledExceptionFilter, the one before returned; the emulator's
 SetUnhandledExceptionFilter now keeps the filter and gives the one
-before back (as Windows; still not called: exceptions are the
-emulator's); 200 cases (another filter: caught); 1 call in the replay.
+before back (as Windows; Storm's still not called: `win/seh.rs`); 200
+cases (another filter: caught); 1 call in the replay.
 Storm's filter itself ours since 2026-12-23 (0x15016880, a thunk set
 in its place): the exception's name (Storm's table of 22, else ntdll's
 FormatMessageA, else "unknown exception"), "0x<code> (<name>) at

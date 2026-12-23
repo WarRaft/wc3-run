@@ -9,6 +9,7 @@ mod clipboard;
 mod files;
 pub(crate) mod crypt;
 mod resource;
+pub mod seh;
 pub mod d3d8;
 mod gdi32;
 pub mod host;
@@ -102,7 +103,7 @@ fn import_or(cpu: &mut dyn Cpu, dll: &str, name: &str, stop: bool) -> io::Result
     let provided = PROVIDED.get().and_then(|get| get(dll.trim_end_matches(".dll"), name));
     let found = match dll.trim_end_matches(".dll") {
         _ if provided.is_some() => provided,
-        "kernel32" | "ntdll" => [kernel32::get, resource::get, files::get, process::get, nls::get, slim::get, tls::get, virtual_mem::get].iter().find_map(|get| get(name)),
+        "kernel32" | "ntdll" => [kernel32::get, seh::get, resource::get, files::get, process::get, nls::get, slim::get, tls::get, virtual_mem::get].iter().find_map(|get| get(name)),
         "version" => version::get(name),
         "msvcr80" => msvcr80::get(name),
         "advapi32" => advapi32::get(name).or_else(|| crypt::get(name)),

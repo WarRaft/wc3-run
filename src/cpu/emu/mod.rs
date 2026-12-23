@@ -19,6 +19,11 @@
 //! - Guest to host: a thunk is an address in [`THUNKS`]; the interpreter,
 //!   getting there, calls its handler with the guest's ESP, ECX, EDX ...,
 //!   then returns for it (EDX:EAX, the arguments `stdcall` pops popped).
+//! - An exception caught past a handler of ours (guest, handler, guest
+//!   again, a throw there caught by the first): the guest just goes on with
+//!   its ESP above the handler's, from within the inner run. That run and
+//!   the handler are then left ([`Left`]) at the next thunk or [`RETURN`]
+//!   the guest gets to: see [`State::over`].
 //! - Threads: each guest thread is a host thread with registers, an FPU
 //!   and a table of decoded instructions of its own; FS's base its TEB.
 //!   `lock`ed instructions (and `xchg` with memory) under one lock.
@@ -41,9 +46,9 @@ use std::sync::Mutex;
 /// interpreter stops.
 pub(super) const RETURN: u32 = 0x1000_0000;
 /// The thunks' addresses: `THUNK_SIZE` bytes each (`int3`s, never run).
-pub(super) const THUNKS: u32 = 0x1001_0000;
+pub const THUNKS: u32 = 0x1001_0000;
 pub(super) const THUNK_SIZE: u32 = 16;
-pub(super) const THUNKS_SIZE: u32 = 0x40_0000;
+pub const THUNKS_SIZE: u32 = 0x40_0000;
 
 /// The thunks' handlers and what they pop (made once, kept for good:
 /// each thread reads its own copy of the list, no lock per call).
@@ -136,7 +141,8 @@ impl Block {
         self.pages.iter().all(|&(p, g)| GENERATION[p as usize].load(Ordering::Relaxed) == g)
     }
 
-    fn decode(eip: u32) -> Block {
+    /// None: no instruction decodes at `eip`.
+    fn decode(eip: u32) -> Option<Block> {
         let first = eip >> 12;
         let mut pages = [(first, mark(first)); 2];
         let mut ins = Vec::new();
@@ -151,7 +157,7 @@ impl Block {
             if i.is_invalid() {
                 // Run up to it, then said where it is.
                 if ins.is_empty() {
-                    panic!("emu: no instruction decodes at {at:#x}: {:02x?}", &bytes[..8]);
+                    return None;
                 }
                 break;
             }
@@ -161,7 +167,7 @@ impl Block {
                 break;
             }
         }
-        Block { ins: ins.into(), pages, runs: Cell::new(0), code: jit::Slot::default() }
+        Some(Block { ins: ins.into(), pages, runs: Cell::new(0), code: jit::Slot::default() })
     }
 }
 
@@ -210,6 +216,17 @@ pub struct State {
     pub fs: u32,
     pub fpu: fpu::Fpu,
     stack_top: u32,
+    /// The ESP of the thunk whose handler started the run going on (none:
+    /// the largest). The guest at or above it has left that handler's call
+    /// for good: a catch, a longjmp. As on Windows, where the handler's
+    /// frame would be the same stack's: gone when ESP is above it.
+    over: u32,
+    /// Where the run going on, and the run around it, had [`RETURN`] put
+    /// (none: the largest): whose return a [`RETURN`] is.
+    base: u32,
+    outer: u32,
+    /// The ESP of the thunk being handled (none: the largest).
+    handled: u32,
     /// The guest's ESP at each thunk being handled (innermost last).
     sps: Vec<u32>,
     cache: Vec<Slot>,
@@ -238,6 +255,10 @@ impl State {
             fs: teb,
             fpu: fpu::Fpu::default(),
             stack_top,
+            over: u32::MAX,
+            base: u32::MAX,
+            outer: u32::MAX,
+            handled: u32::MAX,
             sps: Vec::new(),
             cache: vec![empty; CACHE],
             blocks: RefCell::new(Blocks::default()),
@@ -249,6 +270,13 @@ impl State {
         });
         s.fast_at = s.fast.as_ptr() as usize;
         s
+    }
+
+    /// Whether the guest, at a thunk, is past the handler that started the
+    /// run going on (its ESP above, on the thread's own stack).
+    #[inline]
+    fn past(&self) -> bool {
+        self.r[ESP] >= self.over && self.r[ESP] <= self.stack_top
     }
 
     /// The last instructions run, the oldest first.
@@ -275,6 +303,105 @@ thread_local! {
 pub fn state() -> Option<&'static mut State> {
     let p = STATE.with(Cell::get);
     unsafe { p.as_mut() }
+}
+
+/// A handler's call of the guest that won't return: the guest went on past
+/// the handler (an exception caught above it). Thrown by [`Cpu::call`] and
+/// caught by [`thunk`], so only the handler's own Rust frames are unwound
+/// (its locals dropped, its locks let go): compiled code and the
+/// interpreter's run are left by returning.
+struct Left;
+
+/// Whether the guest's accesses to memory are checked before they're made
+/// ([`check_faults`]).
+static CHECKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The pages the guest may use (1: `mem`'s, no guards), for the checks.
+pub(super) static MAPPED_PAGES: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
+
+/// `at..at + len` (whole pages) mapped, or not any more.
+pub fn mapped(at: u32, len: u32, yes: bool) {
+    if len == 0 {
+        return;
+    }
+    for p in at >> 12..=(at + (len - 1)) >> 12 {
+        MAPPED_PAGES[p as usize].store(yes as u8, Ordering::Relaxed);
+    }
+}
+
+fn is_mapped(at: u32) -> bool {
+    MAPPED_PAGES[(at >> 12) as usize].load(Ordering::Relaxed) != 0
+}
+
+/// From here on every instruction's access to memory is checked before
+/// it's made, in the interpreter and in compiled code, and a bad one may
+/// become the guest's exception (`win::seh::fault`), its registers exact.
+/// Off (nothing but the game loaded) the code is as it always was, and a
+/// bad access the host's own fault (`crash`).
+pub fn check_faults() {
+    if CHECKED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    // Compiled without the checks: old.
+    for p in 0..1u32 << 20 {
+        written(p << 12, 1);
+    }
+}
+
+pub(super) fn checked() -> bool {
+    CHECKED.load(Ordering::Relaxed)
+}
+
+/// The access `ins` would make to a page not mapped: where, and whether it
+/// writes. A string instruction's: its first element's and its last's (the
+/// processor would do those before the bad one first). The stack's own
+/// (`push`, `ret`) isn't looked at.
+fn bad_access(s: &State, ins: &Instruction) -> Option<(u32, bool)> {
+    use iced_x86::{Mnemonic as M, OpKind};
+    if matches!(ins.mnemonic(), M::Lea | M::Nop | M::Prefetchnta | M::Prefetcht0 | M::Prefetcht1 | M::Prefetcht2 | M::Prefetchw) {
+        return None;
+    }
+    for i in 0..ins.op_count() {
+        let (first, last) = match ins.op_kind(i) {
+            OpKind::Memory => {
+                let a = s.addr(ins);
+                (a, a.wrapping_add((ins.memory_size().size() as u32).max(1) - 1))
+            }
+            k @ (OpKind::MemoryESEDI | OpKind::MemorySegESI) => {
+                let size = (ins.memory_size().size() as u32).max(1);
+                let a = s.r[if k == OpKind::MemoryESEDI { EDI } else { ESI }];
+                let repeats = ins.has_rep_prefix() || ins.has_repne_prefix();
+                let n = if repeats { s.r[ECX] } else { 1 };
+                // A search (`repne scasb`) stops where it finds: only its
+                // start is sure.
+                let n = if matches!(ins.mnemonic(), M::Scasb | M::Scasw | M::Scasd | M::Cmpsb | M::Cmpsw | M::Cmpsd) { n.min(1) } else { n };
+                if n == 0 {
+                    continue;
+                }
+                let end = a.wrapping_add((n - 1).wrapping_mul(size));
+                if s.flags & exec::DF != 0 { (a, a.wrapping_sub((n - 1).wrapping_mul(size))) } else { (a, end.wrapping_add(size - 1)) }
+            }
+            _ => continue,
+        };
+        if let Some(at) = [first, last].into_iter().find(|&a| !is_mapped(a)) {
+            // A page's start, when the access only runs into it.
+            let at = if at == first { at } else { at & !0xFFF };
+            let mut info = iced_x86::InstructionInfoFactory::new();
+            use iced_x86::OpAccess as A;
+            let write = matches!(info.info(ins).op_access(i), A::Write | A::CondWrite | A::ReadWrite | A::ReadCondWrite);
+            return Some((at, write));
+        }
+    }
+    None
+}
+
+/// `ins` (not run yet, the state as before it) would touch memory that
+/// isn't there: the guest's exception, if it's wanted (true: EIP where the
+/// guest goes on).
+#[cold]
+pub(super) fn memory_fault(s: &mut State, ins: &Instruction) -> bool {
+    let Some((at, write)) = bad_access(s, ins) else { return false };
+    crate::win::seh::fault(s, ins.ip32(), crate::win::seh::ACCESS_VIOLATION, &[write as u32, at])
 }
 
 /// A handle on the process's guest.
@@ -306,8 +433,16 @@ impl Cpu for Emu {
         unsafe { mem::write_u32(sp, RETURN) };
         s.r[ESP] = sp;
         s.eip = addr;
-        run();
+        let runs = (s.over, s.base, s.outer);
+        (s.over, s.outer, s.base) = (s.handled, s.base, sp);
+        let returned = run();
         let s = state().unwrap();
+        (s.over, s.base, s.outer) = runs;
+        if !returned {
+            // The registers are where the guest goes on, in the run around
+            // the handler that called this. No panic: its hook isn't run.
+            std::panic::resume_unwind(Box::new(Left));
+        }
         let eax = s.r[EAX];
         (s.r, s.eip, s.flags) = saved;
         eax
@@ -425,14 +560,18 @@ pub fn trapped() -> u32 {
     TRAPPED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
-fn run() {
+/// False: the guest has left the handler that started this run ([`Left`]),
+/// its state where it goes on.
+fn run() -> bool {
     let sp = STATE.with(Cell::get);
     let mut interpret = false;
     loop {
         let s = unsafe { &mut *sp };
         let eip = s.eip;
         if eip == RETURN {
-            return;
+            // The run's own, unless it was popped from where the run
+            // around it had its.
+            return s.r[ESP] <= s.outer;
         }
         let trap = TRAP.load(std::sync::atomic::Ordering::Relaxed);
         if trap != 0 && (eip.wrapping_sub(trap as u32) < (trap >> 32) as u32 || eip < 0x1_0000) {
@@ -441,6 +580,9 @@ fn run() {
             continue;
         }
         if eip.wrapping_sub(THUNKS) < THUNKS_SIZE {
+            if s.past() {
+                return false;
+            }
             if stats::on() {
                 stats::THUNK.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 stats::THUNKS[((eip - THUNKS) / THUNK_SIZE) as usize & 65535].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -476,16 +618,21 @@ fn run() {
         let s = unsafe { &mut *sp };
         // The block's instructions (or code) held apart from the table (a
         // thunk's handler may call back into the guest and decode again).
-        let (ins, code) = {
+        let found = 'find: {
             let mut blocks = s.blocks.borrow_mut();
             let b = match blocks.get(&eip) {
                 Some(b) if b.current() => b,
                 _ => {
+                    // Nothing there to run (a null pointer called).
+                    if checked() && !is_mapped(eip) {
+                        break 'find Err(true);
+                    }
                     let w = WATCH.load(std::sync::atomic::Ordering::Relaxed);
                     if w != 0 && eip.wrapping_sub(w as u32) < (w >> 32) as u32 {
                         watched(eip, s.recent[(s.next + 15) & 15], s.r[ESP]);
                     }
-                    blocks.insert(eip, Block::decode(eip));
+                    let Some(block) = Block::decode(eip) else { break 'find Err(false) };
+                    blocks.insert(eip, block);
                     &blocks[&eip]
                 }
             };
@@ -502,7 +649,14 @@ fn run() {
             if let Some(code) = code {
                 s.fast[slot] = Fast { eip, code: Some(code) };
             }
-            (b.ins.clone(), code)
+            Ok((b.ins.clone(), code))
+        };
+        let (ins, code) = match found {
+            Ok(f) => f,
+            Err(unmapped) => {
+                nothing_at(s, eip, unmapped);
+                continue;
+            }
         };
         if let Some(code) = code
             && !interpret
@@ -524,8 +678,17 @@ fn run() {
         if stats::on() {
             stats::INTERPRETED.fetch_add(ins.len() as u64, std::sync::atomic::Ordering::Relaxed);
         }
+        let checked = checked();
         for i in ins.iter() {
             let s = unsafe { &mut *sp };
+            if checked && bad_access(s, i).is_some() {
+                s.recent[s.next] = i.ip32();
+                s.next = (s.next + 1) & 15;
+                s.eip = i.ip32();
+                if memory_fault(s, i) {
+                    break;
+                }
+            }
             let next = i.next_ip32();
             s.recent[s.next] = i.ip32();
             s.next = (s.next + 1) & 15;
@@ -535,6 +698,19 @@ fn run() {
                 break;
             }
         }
+    }
+}
+
+/// No instruction at `eip` (its page `unmapped`, or bytes that are none):
+/// the guest's exception if it's wanted, else as it always was, the host's
+/// fault or the emulator's word.
+#[cold]
+fn nothing_at(s: &mut State, eip: u32, unmapped: bool) {
+    use crate::win::seh;
+    let raised = if unmapped { seh::fault(s, eip, seh::ACCESS_VIOLATION, &[0, eip]) } else { seh::fault(s, eip, seh::ILLEGAL_INSTRUCTION, &[]) };
+    if !raised {
+        let bytes: [u8; 8] = std::array::from_fn(|i| exec::read(eip.wrapping_add(i as u32), 1) as u8);
+        panic!("emu: no instruction decodes at {eip:#x}: {bytes:02x?}");
     }
 }
 
@@ -602,6 +778,15 @@ fn fetch(s: &mut State, eip: u32) -> Instruction {
 thread_local! {
     /// A handler's tail jump ([`tail`]): where to, the registers.
     static TAIL: Cell<Option<(u32, [u32; 8])>> = const { Cell::new(None) };
+    /// [`go_on`]'s: where to, the registers, the flags.
+    static GO_ON: Cell<Option<(u32, [u32; 8], u32)>> = const { Cell::new(None) };
+}
+
+/// The handler running doesn't return to its caller: the guest goes on at
+/// `eip` with `regs` (ESP too) and `flags` (`win::seh`: an exception's
+/// handler called, a context continued).
+pub fn go_on(eip: u32, regs: [u32; 8], flags: u32) {
+    GO_ON.set(Some((eip, regs, flags)));
 }
 
 /// The handler running ends as a tail jump: on to `to` with `regs` (but
@@ -617,11 +802,29 @@ pub(super) fn thunk(sp: *mut State, index: u32) {
     let s = unsafe { &mut *sp };
     let esp = s.r[ESP];
     let saved = s.r;
+    let (held, handled) = (s.sps.len(), std::mem::replace(&mut s.handled, esp));
     s.sps.push(esp);
     let mut cpu = Emu(());
-    let value = handler(&mut Call { esp, eax: s.r[EAX], ecx: s.r[ECX], edx: s.r[EDX], ebx: s.r[EBX], esi: s.r[ESI], edi: s.r[EDI], ebp: s.r[EBP], cpu: &mut cpu });
+    let mut call = Call { esp, eax: s.r[EAX], ecx: s.r[ECX], edx: s.r[EDX], ebx: s.r[EBX], esi: s.r[ESI], edi: s.r[EDI], ebp: s.r[EBP], cpu: &mut cpu };
+    let value = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| handler(&mut call)));
     let s = unsafe { &mut *sp };
-    s.sps.pop();
+    // (What the handler reserved and didn't release too, when it was left.)
+    s.sps.truncate(held);
+    s.handled = handled;
+    let value = match value {
+        Ok(v) => v,
+        Err(e) if e.is::<Left>() => {
+            // The guest is where it goes on already; whether that's past
+            // the run around this too, its next thunk or RETURN tells.
+            s.link = 0;
+            return;
+        }
+        Err(e) => std::panic::resume_unwind(e),
+    };
+    if let Some((to, regs, flags)) = GO_ON.take() {
+        (s.r, s.eip, s.flags) = (regs, to, flags);
+        return;
+    }
     if let Some((to, regs)) = TAIL.take() {
         s.r = regs;
         s.r[ESP] = esp;
