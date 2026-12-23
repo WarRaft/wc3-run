@@ -1,0 +1,42 @@
+name: cargo-cache
+description: >
+  What cargo built and downloaded, kept between the runs of a workflow; for
+  wc3-run and the projects cloned beside it (wc3-launcher, wc3-rs).
+  Swatinem/rust-cache drops everything older than a week once Cargo.lock
+  changes, and the next run builds every dependency anew; this keeps it.
+  `prune` is a step of its own, the last before the job ends:
+      - run: python3 "$CARGO_CACHE_ACTION/prune.py"
+        shell: bash
+  Cargo is called from bash (a shim on the PATH says what a build used).
+inputs:
+  name: { description: "What is built, one cache each (a job on main and a release's of one name share it)", required: true }
+  project: { description: "The folder of the Cargo.lock, from the workspace", required: true }
+  target: { description: "Its target folder, from the workspace", required: true }
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: python3 "$GITHUB_ACTION_PATH/setup.py" "$GITHUB_ACTION_PATH" "${{ inputs.project }}" "${{ inputs.target }}"
+    # Only main's are saved: a tag's is seen by no other run, and takes of
+    # the repository's 10 GB.
+    - if: github.ref == 'refs/heads/main'
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git/db
+          ${{ inputs.target }}/*/build
+          ${{ inputs.target }}/*/*/build
+        key: cargo-${{ inputs.name }}-${{ steps.key.outputs.rustc }}-${{ steps.key.outputs.lock }}
+        restore-keys: cargo-${{ inputs.name }}-${{ steps.key.outputs.rustc }}-
+    - if: github.ref != 'refs/heads/main'
+      uses: actions/cache/restore@v6
+      with:
+        path: |
+          ~/.cargo/registry
+          ~/.cargo/git/db
+          ${{ inputs.target }}/*/build
+          ${{ inputs.target }}/*/*/build
+        key: cargo-${{ inputs.name }}-${{ steps.key.outputs.rustc }}-${{ steps.key.outputs.lock }}
+        restore-keys: cargo-${{ inputs.name }}-${{ steps.key.outputs.rustc }}-
