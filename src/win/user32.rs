@@ -80,7 +80,7 @@ pub fn get(name: &str) -> Imp {
                 let a = c.arg(0);
                 let o = if ex { 4 } else { 0 };
                 let r = |i: u32| unsafe { mem::read_u32(a + o + 4 * i) };
-                let class = window::Class { style: r(0), proc_: r(1), extra: r(3), instance: r(4), cursor: r(6) };
+                let class = window::Class { name: if r(9) < 0x10000 { window::class_name(r(9)) } else { cstr(r(9)) }, style: r(0), proc_: r(1), extra: r(3), instance: r(4), cursor: r(6) };
                 let n = window::class_name(r(9));
                 log::debug!("RegisterClass({n}) style {:#x} proc {}", class.style, loader::describe(class.proc_));
                 window::register(n, class) as u64
@@ -369,6 +369,25 @@ pub fn get(name: &str) -> Imp {
             *n as u64
         }),
 
+        "GetClassNameA" => stdcall(3, |c| {
+            let Some(w) = window::window(c.arg(0)) else {
+                set_last_error(1400); // ERROR_INVALID_WINDOW_HANDLE
+                return 0;
+            };
+            put_cstr(c.arg(1), c.arg(2), &window::class(&w.class).map_or(w.class, |k| k.name)) as u64
+        }),
+        // (callback, its argument): the game's top windows, no program's
+        // else, till it says 0.
+        "EnumWindows" => stdcall(2, |c| {
+            let (f, arg) = (c.arg(0), c.arg(1));
+            for h in window::windows() {
+                if window::window(h).is_some_and(|w| w.parent == 0 && w.style & 0x4000_0000 == 0) && c.cpu.call(f, &[h, arg]) == 0 {
+                    return 0;
+                }
+            }
+            1
+        }),
+
         // Messages
         "PeekMessageA" => stdcall(5, |c| {
             super::host::pump();
@@ -435,11 +454,92 @@ pub fn get(name: &str) -> Imp {
             }
             1
         }),
+        // One monitor, the display.
+        "MonitorFromWindow" => stdcall(2, |c| if c.arg(1) != 0 || window::window(c.arg(0)).is_some() { MONITOR as u64 } else { 0 }),
+        // MONITORINFO (40 bytes): its rectangle, the work area the same, the
+        // primary one; MONITORINFOEX (72) its name too.
+        "GetMonitorInfoA" => stdcall(2, |c| {
+            let at = c.arg(1);
+            let size = unsafe { mem::read_u32(at) };
+            if c.arg(0) != MONITOR || size < 40 {
+                set_last_error(if size < 40 { 87 } else { 1461 }); // ERROR_INVALID_MONITOR_HANDLE
+                return 0;
+            }
+            let (w, h) = screen();
+            for (i, v) in [0, 0, w, h, 0, 0, w, h, 1].into_iter().enumerate() {
+                unsafe { mem::write_u32(at + 4 + 4 * i as u32, v) };
+            }
+            if size >= 72 {
+                put_cstr(at + 40, 32, "\\\\.\\DISPLAY1");
+            }
+            1
+        }),
+        // The system's keys and mouse aren't the guest's to stop.
+        "BlockInput" => stdcall(1, |_| {
+            set_last_error(5);
+            0
+        }),
+        "MapVirtualKeyA" => stdcall(2, |c| map_key(c.arg(0), c.arg(1)) as u64),
         "ChangeDisplaySettingsA" => stdcall(2, |_| 0),
         _ => None,
     }
 }
 
+/// The US keyboard's keys: scan code, virtual key, the character with no
+/// Shift (letters big, as Windows gives them; 0: none).
+const SCANS: [(u8, u8, u8); 83] = [
+    (0x01, 0x1B, 0x1B), (0x02, b'1', b'1'), (0x03, b'2', b'2'), (0x04, b'3', b'3'), (0x05, b'4', b'4'), (0x06, b'5', b'5'), (0x07, b'6', b'6'),
+    (0x08, b'7', b'7'), (0x09, b'8', b'8'), (0x0A, b'9', b'9'), (0x0B, b'0', b'0'), (0x0C, 0xBD, b'-'), (0x0D, 0xBB, b'='), (0x0E, 0x08, 0x08),
+    (0x0F, 0x09, 0x09), (0x10, b'Q', b'Q'), (0x11, b'W', b'W'), (0x12, b'E', b'E'), (0x13, b'R', b'R'), (0x14, b'T', b'T'), (0x15, b'Y', b'Y'),
+    (0x16, b'U', b'U'), (0x17, b'I', b'I'), (0x18, b'O', b'O'), (0x19, b'P', b'P'), (0x1A, 0xDB, b'['), (0x1B, 0xDD, b']'), (0x1C, 0x0D, 0x0D),
+    (0x1D, 0x11, 0), (0x1E, b'A', b'A'), (0x1F, b'S', b'S'), (0x20, b'D', b'D'), (0x21, b'F', b'F'), (0x22, b'G', b'G'), (0x23, b'H', b'H'),
+    (0x24, b'J', b'J'), (0x25, b'K', b'K'), (0x26, b'L', b'L'), (0x27, 0xBA, b';'), (0x28, 0xDE, b'\''), (0x29, 0xC0, b'`'), (0x2A, 0x10, 0),
+    (0x2B, 0xDC, b'\\'), (0x2C, b'Z', b'Z'), (0x2D, b'X', b'X'), (0x2E, b'C', b'C'), (0x2F, b'V', b'V'), (0x30, b'B', b'B'), (0x31, b'N', b'N'),
+    (0x32, b'M', b'M'), (0x33, 0xBC, b','), (0x34, 0xBE, b'.'), (0x35, 0xBF, b'/'), (0x37, 0x6A, b'*'), (0x38, 0x12, 0), (0x39, 0x20, b' '),
+    (0x3A, 0x14, 0), (0x3B, 0x70, 0), (0x3C, 0x71, 0), (0x3D, 0x72, 0), (0x3E, 0x73, 0), (0x3F, 0x74, 0), (0x40, 0x75, 0), (0x41, 0x76, 0),
+    (0x42, 0x77, 0), (0x43, 0x78, 0), (0x44, 0x79, 0), (0x45, 0x90, 0), (0x46, 0x91, 0), (0x47, 0x24, 0), (0x48, 0x26, 0), (0x49, 0x21, 0),
+    (0x4A, 0x6D, b'-'), (0x4B, 0x25, 0), (0x4C, 0x0C, 0), (0x4D, 0x27, 0), (0x4E, 0x6B, b'+'), (0x4F, 0x23, 0), (0x50, 0x28, 0), (0x51, 0x22, 0),
+    (0x52, 0x2D, 0), (0x53, 0x2E, 0), (0x57, 0x7A, 0),
+];
+/// Keys told apart by side, and those with a scan code another has: their
+/// virtual key and scan code only.
+const OTHER_SCANS: [(u8, u8); 19] = [
+    (0xA0, 0x2A), (0xA1, 0x36), (0xA2, 0x1D), (0xA3, 0x1D), (0xA4, 0x38), (0xA5, 0x38), (0x7B, 0x58), (0x5B, 0x5B), (0x5C, 0x5C), (0x6F, 0x35),
+    (0x60, 0x52), (0x61, 0x4F), (0x62, 0x50), (0x63, 0x51), (0x64, 0x4B), (0x65, 0x4C), (0x66, 0x4D), (0x67, 0x47), (0x68, 0x48),
+];
+
+/// MapVirtualKey on the US keyboard: `kind` 0 a key's scan code, 1 a scan
+/// code's key, 2 a key's character, 3 a scan code's key with its side.
+fn map_key(code: u32, kind: u32) -> u32 {
+    let by_scan = |s: u32| SCANS.iter().find(|k| k.0 as u32 == s).map(|k| k.1 as u32);
+    let sided = |s: u32| OTHER_SCANS.iter().find(|k| k.1 as u32 == s).map(|k| k.0 as u32);
+    match kind {
+        0 | 4 => SCANS.iter().find(|k| k.1 as u32 == code).map(|k| k.0 as u32).or_else(|| match code {
+            0x69 => Some(0x49), // the number pad's 9
+            0x6E => Some(0x53),
+            _ => OTHER_SCANS.iter().find(|k| k.0 as u32 == code).map(|k| k.1 as u32),
+        }),
+        1 => by_scan(code).or(match code {
+            0x36 => Some(0x10), // the right Shift
+            0x58 | 0x5B | 0x5C => sided(code),
+            _ => None,
+        }),
+        2 => SCANS.iter().find(|k| k.1 as u32 == code).map(|k| k.2 as u32).or(match code {
+            0x60..=0x69 => Some(code - 0x30),
+            0x6E => Some(b'.' as u32),
+            0x6F => Some(b'/' as u32),
+            _ => None,
+        }),
+        3 => match code {
+            0x1D | 0x2A | 0x36 | 0x38 | 0x58 | 0x5B | 0x5C => sided(code),
+            _ => by_scan(code),
+        },
+        _ => None,
+    }
+    .unwrap_or(0)
+}
+
+const MONITOR: u32 = 0x1_0001;
 const DESKTOP: u32 = 0x10000;
 /// A window's DC: this plus its HWND.
 const DC: u32 = super::opengl32::DC_BASE;

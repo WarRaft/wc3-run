@@ -17,6 +17,8 @@ pub struct Msg {
 
 #[derive(Clone)]
 pub struct Class {
+    /// As it was registered (it's found with no case).
+    pub name: String,
     pub proc_: u32,
     pub style: u32,
     pub instance: u32,
