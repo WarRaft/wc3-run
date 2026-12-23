@@ -2203,7 +2203,7 @@
     {
       "at": "0x15019F50",
       "name": "SFile_QueueRequests",
-      "about": "A read on an archive with requests (+0x110): queued in pieces of [0x150495fc] (0x20000) bytes for the requests thread.",
+      "about": "(edi file; pos, buffer, base buffer, 0, 0, obj, size, ms, sync, event, free, wake, callback): an AUREQUEST (0x44, SMemAlloc'd) put last in the queue (0x15049614): +8 event, +0xc file, +0x10 pos, +0x14 pos (an archive's file: halved plus its block's place), +0x18 GetTickCount + ms, +0x1c sync, +0x20 buffer, +0x24 base, +0x30 obj, +0x34 size, +0x38 free, +0x40 callback; the file's references one more; wake: the thread's event set. SFileReadFileEx queues a read on an archive with requests (+0x110) or of a file on disk overlapped in pieces of [0x150495fc] (0x20000) bytes. A file on disk overlapped in Rust in wc3-run (game/sfile.rs read_disk_overlapped, read at once).",
       "status": "known",
       "source": "ours"
     },
@@ -2249,6 +2249,13 @@
       "ordinal": 256
     },
     {
+      "at": "0x1501A720",
+      "name": "SFile_ReleaseRequest",
+      "about": "(ecx request): its file's references one less (+0x144; destroyed at none), its +0x30 object's (+0x4c) the same, unlinked; the caller SMemFrees it (\"delete\", -1).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1501A7E0",
       "name": "SFileDestroy",
       "status": "known",
@@ -2266,6 +2273,13 @@
       "at": "0x1501ABD0",
       "name": "SFile_RequestsThread",
       "about": "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1501AF30",
+      "name": "SFile_StartRequests",
+      "about": "The requests thread made when there's none ([0x1504c2fc] 0): CreateEventA (auto-reset) at 0x1504c308, CreateThread at SFile_RequestsThread (id 0x1504c2f8), SetThreadPriority 1. In Rust in wc3-run (game/sfile.rs ensure_requests, its start ours).",
       "status": "known",
       "source": "ours"
     },
@@ -3857,9 +3871,37 @@
       "source": "ours"
     },
     {
+      "at": "0x150302C0",
+      "name": "SRgn_UnlinkRecord",
+      "about": "(ecx record): its links taken out, +0xc then +4. Read for wc3-run's SRgn (game/srgn.rs destroy_record).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15030330",
       "name": "SRgn_GrowOne",
       "about": "(ecx rectangles): one more rectangle's place: past the room, the next multiple of the step (0x1502ff70: the size's highest bit under 9, else 9 kept) by 0x1502ffb0 (SMemReAlloc in place, else a new block, copied, the old freed). Read for wc3-run's SRgn (game/srgn.rs grow_one).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030390",
+      "name": "SRgn_CopySources",
+      "about": "(ecx array; count, source): room count, SMemReAlloc (moving) unless it had none and needs none, each _SOURCE (0x1c bytes) copied. Read for wc3-run's SRgn (game/srgn.rs copy_array).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030400",
+      "name": "SRgn_CopyRectfs",
+      "about": "(ecx array; count, source): as 0x15030390 with RECTFs (0x10 bytes). Read for wc3-run's SRgn (game/srgn.rs copy_array).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15030480",
+      "name": "SRgn_CopyFoundParams",
+      "about": "(ecx array; count, source): as 0x15030390 with _FOUNDPARAMs (8 bytes). Read for wc3-run's SRgn (game/srgn.rs copy_array).",
       "status": "known",
       "source": "ours"
     },
@@ -3927,6 +3969,20 @@
       "source": "ours"
     },
     {
+      "at": "0x15031D70",
+      "name": "SRgnTable_RecordStep",
+      "about": "(ecx block; n): from 8 on 8 (kept at +0xc), else n's highest bit (none: 1). Read for wc3-run's SRgn (game/srgn.rs record_step).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15031DB0",
+      "name": "SRgn_CopyRecord",
+      "about": "(ecx record; source): +4..+0x10 cleared (+0, +0x14 not written), its three arrays (+0x18 _SOURCE, +0x28 RECTF, +0x38 _FOUNDPARAM) made copies, their steps and +0x48..+0x5c copied. Read for wc3-run's SRgn (game/srgn.rs copy_record).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15031E60",
       "name": "SRgnTable_FreeRecord",
       "about": "(ecx table; record): out of the table's list (+4's offset) and into the free one (+0x28's, +0x2c). Read for wc3-run's SRgn (game/srgn.rs free_record).",
@@ -3936,14 +3992,14 @@
     {
       "at": "0x15031F20",
       "name": "SRgnTable_GrowRecords",
-      "about": "(ecx block; n): room for n records (0x60 bytes each): SMemReAlloc in place, else a new block, the records copied by their copy constructor (0x15031db0), the old ones destroyed and freed. Read for wc3-run's SRgn (game/srgn.rs grow_records).",
+      "about": "(ecx block; n): room for n records (0x60 bytes each): SMemReAlloc in place, else a new block, the records copied by their copy constructor (0x15031db0), the old ones destroyed (arrays freed, 0x150302c0) and freed; those past n destroyed first. Read for wc3-run's SRgn (game/srgn.rs grow_records).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x15032070",
       "name": "SRgnTable_TakeRecord",
-      "about": "(ecx block): its next record, +4..+0x10 and +0x18..+0x44 cleared. Read for wc3-run's SRgn (game/srgn.rs take_record).",
+      "about": "(ecx block): its room full, room for one more made the next multiple of the step (+0xc; none: 0x15031d70) by 0x15031f20; its next record, +4..+0x10 and +0x18..+0x44 cleared. Read for wc3-run's SRgn (game/srgn.rs take_record).",
       "status": "known",
       "source": "ours"
     },

@@ -1859,7 +1859,7 @@ twins' groups of 124 functions. Replaced: 117 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, `SFileOpenArchive`, and
-`SErrDisplayError` with its dumps), all on by default; 110 self-tests, 2,710,722 inputs (the comparisons' and copy's
+`SErrDisplayError` with its dumps), all on by default; 110 self-tests, 2,712,469 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2267,7 +2267,12 @@ bounds FLT_MAX); runs of up to 30 calls from the counter as it is, just
 under regions in use, about to go round: the places, error, counter,
 each record's fields by Storm's lookup; 400 cases (the place not
 cleared, going round not marked, handles in use not passed, the bounds
-0: caught); 4405 calls in the replay.
+0: caught); 4405 calls in the replay. The table's records taken and grown
+(SRgnTable_TakeRecord, GrowRecords, RecordStep, CopyRecord, its arrays
+copied and freed as Storm's) in Rust too: `check_records`, 2000 blocks
+made twice (counts, rooms, steps, linked or not, arrays of 0-4) against
+Storm's 0x15032070 (the step not stored, an element's last word not
+copied: caught).
 `SRegLoadData` (#421, `game/sreg.rs`): as SRegLoadValue reads (HKCU,
 then HKLM), into the buffer, its size in bytes* (none: a word of
 Storm's), its type where Storm keeps it (the name's place on the
@@ -2758,8 +2763,10 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
   ours since 2026-12-22; the rest replaced ones called by address, and
   the requests' thread, 0x1501abd0 (its idle loop ours since): Storm's async reading,
   `SFileReadFileEx2` and Dda's streams, made only for an archive read by
-  requests, on a CD or opened with flags & 2), `srgn` 8 (the region table, SRgnCombineRectf's three
-  steps), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
+  requests, on a CD or opened with flags & 2), `srgn` (the table's
+  records, their vtable's two, taking and growing them ours since
+  2026-12-23; left: `DELETE` for a handle not in the table, the rest
+  only the self-tests' reference), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
   and replaced ones called by address (`SStrCopy`, `SStrPack`,
   `SStrPrintf`: only pointed at ours). And Storm's data: every
   replacement reads and writes Storm's globals (locks, heaps, tables,
@@ -2876,9 +2883,25 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    SReg functions' null key or name, SFileReadFileEx's null file with
    something to read (each read first by Storm: a fault);
    SLogSetDirectory's null path (SStrCopy's error, nothing copied);
-   SFileOpenFileAsArchive with direct access (above). Still Storm's:
-   SFileReadFileEx's reads `read_at` leaves (a file on disk overlapped,
-   or past an archive file's end by requests: Storm's requests' thread;
+   SFileOpenFileAsArchive with direct access (above). A file on disk read
+   overlapped (`sfile::read_disk_overlapped`): Storm's steps with its
+   requests' thread's done at once: `*read` 0 and left so, the thread
+   made when there's none (SFile_StartRequests 0x1501af30, its start
+   ours), the read cut in requests of [0x150495fc] bytes (each an
+   AUREQUEST SMemAlloc'd under the lock, GetTickCount, the file's
+   references one more; the last with the OVERLAPPED's event, the
+   thread's event set), then each read as the thread takes them (a file
+   on disk has no archive: by their places, the first first) by
+   SFile_ReadAt (SetFilePointer, ReadFile; a short one error 0x26 in
+   Storm's copy only, the system's being the thread's), freed (references
+   one less, SMemFree "delete" -1), the last's event set. Checked in
+   SFileReadFileEx's self-test against Storm's thread (8 cases: one
+   request, one exactly, one over by a byte, three, the last short, from
+   past the end, no `read`: the result, the event, the bytes, `*read`,
+   the error's copy, the handle's place after, references, the
+   OVERLAPPED the same; the requests read last first: caught). Still
+   Storm's: SFileReadFileEx's reads `read_at` leaves (past an archive
+   file's end by requests: Storm's requests' thread;
    a callback; a block storm-rs doesn't give, as one in one unit; past
    the end otherwise ours now); SComp's methods on bad data (zlib's `uncompress` leaves `*size`
    as it was and what it wrote so far; explode's, Huffman's and ADPCM's

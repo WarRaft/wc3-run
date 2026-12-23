@@ -1591,19 +1591,34 @@ fn on_disk(cpu: &mut dyn Cpu, name: &[u8], flags: u32) -> Option<Vec<u8>> {
     path
 }
 
-/// A file on disk read whole as SFileReadFileEx reads one (0x15017770):
-/// ReadFile from where it is; failing, the I/O error mode's way (its
-/// callback asked with the name, the error and the tries; Storm's fatal
-/// error; tried again). The bytes read: all (else Storm's error 0x26).
+/// A file on disk read whole as SFileReadFileEx reads one (0x15017810):
+/// SFile_ReadAt from where it is.
 fn read_disk(cpu: &mut dyn Cpu, handle: u32, buf: u32, len: u32, name: u32) -> (bool, u32) {
+    read_disk_at(cpu, handle, u32::MAX, buf, len, name, false)
+}
+
+/// SFile_ReadAt (0x15017770): ReadFile, from `at` (SetFilePointer before
+/// each try; -1: from where it is); failing, the I/O error mode's way (its
+/// callback asked with the name, the error and the tries; Storm's fatal
+/// error; tried again). The bytes read: all (else Storm's error 0x26;
+/// `thread`: as its requests' thread sets it, Storm's copy alone, the
+/// system's last error being that thread's).
+fn read_disk_at(cpu: &mut dyn Cpu, handle: u32, at: u32, buf: u32, len: u32, name: u32, thread: bool) -> (bool, u32) {
     let read = crate::win::heap::alloc(4);
     let mut tries = 0;
     let ok = loop {
         wr(read, 0);
+        if at != u32::MAX {
+            call_import(cpu, SET_FILE_POINTER, &[handle, at, 0, 0]);
+        }
         let r = call_import(cpu, READ_FILE, &[handle, buf, len, read, 0]);
         if r != 0 {
             if rd(read) != len {
-                set_error(cpu, 0x26);
+                if thread {
+                    wr(ERROR, 0x26);
+                } else {
+                    set_error(cpu, 0x26);
+                }
             }
             break rd(read) == len;
         }
@@ -1667,6 +1682,161 @@ pub(super) fn read_plain(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u
 }
 
 const SET_EVENT: u32 = 0x1504_11D8;
+/// GetTickCount, and the name Storm's requests are SMemAlloc'd by
+/// ("AUREQUEST").
+const GET_TICK_COUNT: u32 = 0x1504_1174;
+const REQUEST_REC: u32 = 0x1504_96A4;
+
+/// SFileReadFileEx's (0x1501b370) overlapped read of a file on disk
+/// (`f`'s +0x110 its handle; a buffer, something to read, no completion
+/// callback): Storm's steps, its requests' thread's done at once. `*read`
+/// 0 (and left so: Storm counts nothing for a queued read); under its
+/// lock the requests' thread made when there's none (`ensure_requests`),
+/// the read cut in requests of [0x150495fc] bytes from the OVERLAPPED's
+/// +8 (SFile_QueueRequests, 0x15019f50, each under the lock again: an
+/// AUREQUEST SMemAlloc'd, GetTickCount for its deadline, the file's
+/// references one more; the last with the OVERLAPPED's event, and the
+/// thread's event set), 1. Then as the thread reads them (0x1501abd0, its
+/// choice SFile_TakeRequest 0x1501aad0: a file on disk has no archive,
+/// so by their places, the first first): each by SFile_ReadAt from its
+/// place (SetFilePointer, ReadFile; a short one Storm's error 0x26 in its
+/// copy), freed under the lock (the file's references one less, SMemFree
+/// "delete" -1), the last's event set. None: no requests' size (Storm
+/// divides by it), a request record not made (Storm writes over its
+/// queue's head then).
+pub(super) fn read_disk_overlapped(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u32> {
+    let each = rd(super::mpq::REQUEST_SIZE);
+    if each == 0 || f == 0 || buf == 0 || size == 0 || overlapped == 0 || rd(f + 0x110) == u32::MAX {
+        return None;
+    }
+    if read != 0 {
+        wr(read, 0);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    ensure_requests(cpu);
+    let event = rd(overlapped + 0x10);
+    let from = rd(overlapped + 8);
+    let n = size.wrapping_add(each - 1) / each;
+    let mut queued = Vec::with_capacity(n as usize);
+    for k in 0..n {
+        let last = k + 1 == n;
+        let at = from.wrapping_add(k.wrapping_mul(each));
+        let piece = each.min(size - k * each);
+        import(cpu, ENTER, &[LOCK]);
+        let req = alloc(cpu, 0x44, REQUEST_REC, u32::MAX - 1, 8);
+        if req == 0 {
+            import(cpu, LEAVE, &[LOCK]);
+            import(cpu, LEAVE, &[LOCK]);
+            for (r, _, _, _) in queued {
+                wr(f + 0x144, rd(f + 0x144).wrapping_sub(1));
+                free(cpu, r, DELETE, u32::MAX);
+            }
+            return None;
+        }
+        let tick = call_import(cpu, GET_TICK_COUNT, &[]);
+        let fields = [0, 0, if last { event } else { 0 }, f, at, at, tick.wrapping_add(0x7FFF_FFFF), 0, buf + k * each, buf, 0, 0, 0, piece, 1, 0, 0];
+        for (i, v) in fields.into_iter().enumerate() {
+            wr(req + 4 * i as u32, v);
+        }
+        wr(f + 0x144, rd(f + 0x144).wrapping_add(1));
+        import(cpu, LEAVE, &[LOCK]);
+        if last {
+            import(cpu, SET_EVENT, &[rd(REQUESTS_EVENT)]);
+        }
+        queued.push((req, at, buf + k * each, piece));
+    }
+    import(cpu, LEAVE, &[LOCK]);
+    for (req, at, to, piece) in queued {
+        let (_, got) = read_disk_at(cpu, rd(f + 0x110), at, to, piece, f + 8, true);
+        wr(req + 0x3C, got);
+        import(cpu, ENTER, &[LOCK]);
+        let refs = rd(f + 0x144).wrapping_sub(1);
+        wr(f + 0x144, refs);
+        let event = rd(req + 8);
+        free(cpu, req, DELETE, u32::MAX);
+        import(cpu, LEAVE, &[LOCK]);
+        if event != 0 {
+            import(cpu, SET_EVENT, &[event]);
+        }
+    }
+    Some(1)
+}
+
+/// SFileReadFileEx's overlapped read of a file on disk, Storm's (`original`:
+/// its requests' thread reads it; its event waited for) and ours
+/// (`read_disk_overlapped`), on a file made here opened twice (each its
+/// own handle): one request, a request's size exactly, over one by a
+/// byte, several, the last short, past the end, from past the end, a
+/// read arg's null: what's returned, the event set, the buffer (and the
+/// bytes after it), `*read`, Storm's error's copy, the handle's place on
+/// disk after, the file's place and references, the OVERLAPPED (its
+/// event its own) the same.
+pub(super) fn check_disk_overlapped(cpu: &mut dyn Cpu, original: u32) -> Result<usize, String> {
+    let dir = std::env::temp_dir().join(format!("wc3run-ondisk-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("ondisk.bin");
+    let len = 0x6_0000u32;
+    let bytes: Vec<u8> = (0..len).map(|i| (i.wrapping_mul(2_654_435_761) >> 13) as u8).collect();
+    std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
+    let name = crate::win::new_cstr(&crate::win::fs::guest(&path));
+    let slot = crate::win::heap::alloc(4);
+    let mut files = [0u32; 2];
+    for f in files.iter_mut() {
+        wr(slot, 0);
+        if open_file_ex(cpu, 0, name, 1, slot) != 2 {
+            crate::win::heap::free(slot);
+            return Err("the file on disk not opened".into());
+        }
+        *f = rd(slot);
+    }
+    crate::win::heap::free(slot);
+    let each = rd(super::mpq::REQUEST_SIZE);
+    let cases = [(0, 0x10, true), (0x123, 0x1000, true), (0, each, true), (5, each + 1, true), (0x1000, 2 * each + 0x777, true), (len - 0x800, 0x2000, true), (len + 0x10, 0x10, true), (7, 0x300, false)];
+    let mut n = 0;
+    let result = (|| -> Result<(), String> {
+        for (i, &(at, size, with_read)) in cases.iter().enumerate() {
+            let mut got = Vec::new();
+            for (k, &f) in files.iter().enumerate() {
+                let (b, r, o) = (crate::win::heap::alloc(size + 4), crate::win::heap::alloc(4), crate::win::heap::alloc(20));
+                let e = crate::win::sync::add(crate::win::sync::Obj::Event { manual: true, set: false });
+                unsafe {
+                    mem::write(b, &vec![0xCCu8; size as usize + 4]);
+                    mem::write(o, &[0u8; 20]);
+                }
+                wr(r, 0x55);
+                wr(o + 8, at);
+                wr(o + 0x10, e);
+                wr(ERROR, 0xC0DE);
+                let h = rd(f + 0x110);
+                call_import(cpu, SET_FILE_POINTER, &[h, 0x33, 0, 0]);
+                let read = if with_read { r } else { 0 };
+                let ret = if k == 0 { cpu.call(original, &[f, b, size, read, o, 0, 0]) } else { read_disk_overlapped(cpu, f, b, size, read, o).unwrap_or(0xF00D) };
+                let set = crate::win::sync::wait(&[e], false, 30_000) == 0;
+                let place = call_import(cpu, SET_FILE_POINTER, &[h, 0, 0, 1]);
+                got.push((ret, set, unsafe { mem::slice(b, size + 4) }.to_vec(), rd(r), rd(ERROR), place, rd(f + 0x120), rd(f + 0x144), unsafe { mem::slice(o, 16) }.to_vec(), rd(o + 0x10) == e));
+                crate::win::sync::close(e);
+                for p in [b, r, o] {
+                    crate::win::heap::free(p);
+                }
+            }
+            let (t, o) = (&got[0], &got[1]);
+            if t != o {
+                return Err(format!(
+                    "case {i} ({size:#x} bytes at {at:#x}): Storm returned {} (set {}), read {:#x}, error {:#x}, the handle at {:#x}, place {:#x}, references {}; ours {} ({}), {:#x}, {:#x}, {:#x}, {:#x}, {}; bytes the same {}, OVERLAPPED the same {}",
+                    t.0, t.1, t.3, t.4, t.5, t.6, t.7, o.0, o.1, o.3, o.4, o.5, o.6, o.7, t.2 == o.2, t.8 == o.8 && t.9 == o.9
+                ));
+            }
+            n += 1;
+        }
+        Ok(())
+    })();
+    for f in files {
+        cpu.call(CLOSE_FILE, &[f]);
+    }
+    crate::win::heap::free(name);
+    std::fs::remove_dir_all(&dir).ok();
+    result.map(|_| n)
+}
 
 /// A file's key as Storm makes it (0x15019b60): of its name after the
 /// last ':' and of that after the last '\', adjusted by its place in the
@@ -2900,14 +3070,7 @@ fn load_archive(cpu: &mut dyn Cpu, rec: u32, flags: u32, out: u32) -> u32 {
     wr(prev + 4, rec);
     wr(at, rec);
     if rd(rec + 0x110) != 0 {
-        if rd(REQUESTS) == 0 {
-            let event = cpu.call(rd(CREATE_EVENT), &[0, 0, 0, 0]);
-            wr(REQUESTS_EVENT, event);
-            let start = requests_start(cpu);
-            let thread = cpu.call(rd(CREATE_THREAD), &[0, 0, start, 0, 0, REQUESTS_ID]);
-            wr(REQUESTS, thread);
-            cpu.call(rd(SET_THREAD_PRIORITY), &[thread, 1]);
-        }
+        ensure_requests(cpu);
     } else if flags & 1 != 0 {
         cpu.call(CLOSE_ARCHIVE_AT, &[rec]);
         set_error(cpu, 0xF);
@@ -2918,6 +3081,20 @@ fn load_archive(cpu: &mut dyn Cpu, rec: u32, flags: u32, out: u32) -> u32 {
     load_attributes(cpu, rec, blocks, n);
     import(cpu, ENTER, &[LOCK]);
     1
+}
+
+/// The requests' thread made when there's none (0x1501af30): its event
+/// (CreateEventA, auto-reset), the thread (CreateThread, its start ours:
+/// [`requests_thread`]), its priority above normal.
+fn ensure_requests(cpu: &mut dyn Cpu) {
+    if rd(REQUESTS) == 0 {
+        let event = cpu.call(rd(CREATE_EVENT), &[0, 0, 0, 0]);
+        wr(REQUESTS_EVENT, event);
+        let start = requests_start(cpu);
+        let thread = cpu.call(rd(CREATE_THREAD), &[0, 0, start, 0, 0, REQUESTS_ID]);
+        wr(REQUESTS, thread);
+        cpu.call(rd(SET_THREAD_PRIORITY), &[thread, 1]);
+    }
 }
 
 /// An archive's (attributes) into its blocks (0x1501b970): opened in it,

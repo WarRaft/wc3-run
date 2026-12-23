@@ -321,7 +321,7 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
 }
 
 /// A request's size (Storm's thread reads an archive's file in these).
-const REQUEST_SIZE: u32 = 0x1504_95FC;
+pub(super) const REQUEST_SIZE: u32 = 0x1504_95FC;
 
 /// Storm's ReadSectors (0x15018340) as it touches the check against
 /// (attributes) and the archive's one sector kept unpacked (+0x11c the
@@ -465,6 +465,13 @@ fn read_file(c: &mut Call) -> u64 {
 pub(super) fn read_ex(cpu: &mut dyn Cpu, args: &[u32; 7]) -> u64 {
     if args[5] == 0 && args[6] == 0 && !super::shadowing() {
         if let Some(r) = super::sfile::read_plain(cpu, args[0], args[1], args[2], args[3], args[4]) {
+            return r as u64;
+        }
+    }
+    // A file on disk overlapped: Storm's requests' thread's reading, done
+    // at once (not shadowed: the original's comes from its thread later).
+    if args[6] == 0 && !super::shadowing() {
+        if let Some(r) = super::sfile::read_disk_overlapped(cpu, args[0], args[1], args[2], args[3], args[4]) {
             return r as u64;
         }
     }
@@ -767,7 +774,10 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     // (Its archive forgotten: its handle's address may come again.)
     forget(h);
     std::fs::remove_dir_all(&dir).ok();
-    result.map(|_| n)
+    result?;
+    let m = super::sfile::check_disk_overlapped(cpu, original).map_err(|e| format!("a file on disk overlapped: {e}"))?;
+    log::info!("SFileReadFileEx: a file on disk overlapped, {m} cases the same as Storm's thread's");
+    Ok(n + m)
 }
 
 pub const READ: Replacement = Replacement {

@@ -130,8 +130,6 @@ fn table_delete(cpu: &mut dyn Cpu, t: u32, h: u32) {
 
 const VT_FREE: u32 = 0x1503_1E60;
 const VT_NEW: u32 = 0x1503_3050;
-const TAKE_RECORD: u32 = 0x1503_2070;
-const GROW_RECORDS: u32 = 0x1503_1F20;
 const BLOCK_NAME: u32 = 0x1504_9AF0;
 const RECORDS_NAME: u32 = 0x1504_9A6C;
 const BUCKETS_NAME: u32 = 0x1504_9A38;
@@ -378,15 +376,38 @@ fn grow_check(cpu: &mut dyn Cpu, t: u32, idx: u32, tmp: u32) -> bool {
     false
 }
 
-/// A block's next record (0x15032070, its room not full: else Storm's):
-/// +4..+0x10 and +0x18..+0x44 0.
-fn take_record(cpu: &mut dyn Cpu, blk: u32) -> u32 {
-    let n = rd(blk + 4);
-    if n.wrapping_add(1) > rd(blk) {
-        return crate::hook::call_fast(cpu, TAKE_RECORD, blk, 0, &[]);
+/// The records' step for `n` (0x15031d70, ECX the block): from 8 on, 8
+/// (kept at +0xc); else `n`'s highest bit (none: 1).
+fn record_step(blk: u32, n: u32) -> u32 {
+    if n >= 8 {
+        wr(blk + 0xC, 8);
+        return 8;
     }
-    let rec = rd(blk + 8).wrapping_add(n.wrapping_mul(0x60));
-    wr(blk + 4, n + 1);
+    let mut m = n;
+    while m & m.wrapping_sub(1) != 0 {
+        m &= m - 1;
+    }
+    m.max(1)
+}
+
+/// A block's next record (0x15032070): its room full, room for one more
+/// made the next multiple of the step (none: `record_step`); then +4..+0x10
+/// and +0x18..+0x44 0 (none at all: 0).
+fn take_record(cpu: &mut dyn Cpu, blk: u32) -> u32 {
+    let mut n = rd(blk + 4).wrapping_add(1);
+    if n > rd(blk) {
+        let mut step = rd(blk + 0xC);
+        if step == 0 {
+            step = record_step(blk, n);
+        }
+        if n % step != 0 {
+            n = step.wrapping_sub(n % step).wrapping_add(n);
+        }
+        grow_records(cpu, blk, n);
+    }
+    let c = rd(blk + 4);
+    let rec = rd(blk + 8).wrapping_add(c.wrapping_mul(0x60));
+    wr(blk + 4, c.wrapping_add(1));
     if rec == 0 {
         return 0;
     }
@@ -396,55 +417,133 @@ fn take_record(cpu: &mut dyn Cpu, blk: u32) -> u32 {
     rec
 }
 
-/// A new block's room for `n` records (0x15031f20, the block empty: else
-/// Storm's): SMemReAlloc of none in place, else SMemAlloc.
-fn grow_records(cpu: &mut dyn Cpu, b: u32, n: u32) {
-    if rd(b + 4) != 0 || rd(b + 8) != 0 {
-        crate::hook::call_fast(cpu, GROW_RECORDS, b, 0, &[n]);
-        return;
+/// A record's three arrays (+0x18 its rectangles of 0x1c bytes, +0x28
+/// RECTFs of 0x10, +0x38 found parameters of 8): the offset, an element's
+/// size, SMem's name.
+const RECORD_ARRAYS: [(u32, u32, u32); 3] = [(0x18, 0x1C, SOURCE_NAME), (0x28, 0x10, RECTF_NAME), (0x38, 8, FOUND_NAME)];
+const RECTF_NAME: u32 = 0x1504_9A08;
+const FOUND_NAME: u32 = 0x1504_9A1C;
+
+/// A record destroyed (as 0x15031f20 does it): its arrays freed (the
+/// last first), then its links taken out (0x150302c0: +0xc, then +4).
+fn destroy_record(cpu: &mut dyn Cpu, rec: u32) {
+    for &(o, _, name) in RECORD_ARRAYS.iter().rev() {
+        let p = rd(rec + o + 8);
+        if p != 0 {
+            super::smem::free(cpu, p, name, LINE);
+        }
     }
-    wr(b, n);
-    let mut p = super::smem::realloc(cpu, 0, n.wrapping_mul(0x60), RECORDS_NAME, LINE, 0x10);
-    wr(b + 8, p);
-    if p == 0 {
-        p = super::smem::alloc(cpu, n.wrapping_mul(0x60), RECORDS_NAME, LINE, 0);
-        wr(b + 8, p);
+    unlink(rec + 0xC);
+    unlink(rec + 4);
+}
+
+/// An array (`a`: room, count, where, step) made a copy of `count`
+/// elements of `size` at `src` (0x15030390, 0x15030400, 0x15030480): the
+/// room `count`, SMemReAlloc (moving) unless it had none and needs none,
+/// each element copied.
+fn copy_array(cpu: &mut dyn Cpu, a: u32, count: u32, src: u32, size: u32, name: u32) {
+    wr(a, count);
+    if rd(a + 8) != 0 || count != 0 {
+        let p = super::smem::realloc(cpu, rd(a + 8), count.wrapping_mul(size), name, LINE, 0);
+        wr(a + 8, p);
+    }
+    for i in 0..count {
+        let d = rd(a + 8).wrapping_add(i.wrapping_mul(size));
+        if d != 0 {
+            let s = src.wrapping_add(i.wrapping_mul(size));
+            for w in (0..size).step_by(4) {
+                wr(d + w, rd(s + w));
+            }
+        }
+    }
+    wr(a + 4, count);
+}
+
+/// A record copied to `dst` (0x15031db0): +4..+0x10 0 (+0 and +0x14 not
+/// written), its arrays empty and made copies (their steps kept),
+/// +0x48..+0x5c copied.
+fn copy_record(cpu: &mut dyn Cpu, dst: u32, src: u32) {
+    for o in (4..=0x10).step_by(4) {
+        wr(dst + o, 0);
+    }
+    for &(o, size, name) in &RECORD_ARRAYS {
+        let a = dst + o;
+        wr(a, 0);
+        wr(a + 4, 0);
+        wr(a + 8, 0);
+        copy_array(cpu, a, rd(src + o + 4), rd(src + o + 8), size, name);
+        wr(a + 0xC, rd(src + o + 0xC));
+    }
+    for o in (0x48..=0x5C).step_by(4) {
+        wr(dst + o, rd(src + o));
     }
 }
 
-/// The vtable's record made (0x15033050) for `bucket`: the first free
-/// one, else the first block's next, else a new block first in the list
-/// (0x18 bytes, room for the block size's records, the size doubled);
-/// put first in the bucket. 0 when SMem gave none (Storm's: no check).
-fn new_record(cpu: &mut dyn Cpu, t: u32, bucket: u32) -> u32 {
-    let rec = loop {
-        let free = rd(t + 0x30);
-        if (free as i32) > 0 {
-            break free;
-        }
-        let blk = rd(t + 0x40);
-        if (blk as i32) > 0 && rd(blk) != rd(blk + 4) {
-            break take_record(cpu, blk);
-        }
-        let b = super::smem::alloc(cpu, 0x18, BLOCK_NAME, LINE, 8);
-        if b == 0 {
-            return 0;
-        }
-        for o in (0..0x18).step_by(4) {
-            wr(b + o, 0);
-        }
-        let l = rd(t + 0x38).wrapping_add(b);
-        unlink(l);
-        link_to_head(t + 0x38, l, b);
-        let need = rd(b + 4).wrapping_add(rd(t + 0x34));
-        if need > rd(b) {
-            grow_records(cpu, b, need);
-        }
-        wr(t + 0x34, rd(t + 0x34).wrapping_mul(2));
-    };
-    if rec == 0 {
-        return 0;
+/// A block's room made `n` records (0x15031f20): those past `n`
+/// destroyed; SMemReAlloc in place, else a new block (SMemAlloc) with
+/// those there copied into it, destroyed and the old block freed.
+fn grow_records(cpu: &mut dyn Cpu, b: u32, n: u32) {
+    let old = rd(b + 8);
+    let mut i = n;
+    while i < rd(b + 4) {
+        destroy_record(cpu, old.wrapping_add(i.wrapping_mul(0x60)));
+        i += 1;
     }
+    wr(b, n);
+    let p = super::smem::realloc(cpu, old, n.wrapping_mul(0x60), RECORDS_NAME, LINE, 0x10);
+    wr(b + 8, p);
+    if p != 0 {
+        return;
+    }
+    let p = super::smem::alloc(cpu, n.wrapping_mul(0x60), RECORDS_NAME, LINE, 0);
+    wr(b + 8, p);
+    if old == 0 {
+        return;
+    }
+    for i in 0..n.min(rd(b + 4)) {
+        let src = old.wrapping_add(i.wrapping_mul(0x60));
+        let dst = rd(b + 8).wrapping_add(i.wrapping_mul(0x60));
+        if dst != 0 {
+            copy_record(cpu, dst, src);
+        }
+        destroy_record(cpu, src);
+    }
+    super::smem::free(cpu, old, RECORDS_NAME, LINE);
+}
+
+/// The vtable's record made (0x15033050) for `bucket`: the first free
+/// one, else the first block's next (blocks not full), else a new block
+/// first in the list (0x18 bytes, room for the block size's records, the
+/// size doubled) and the blocks looked at again; put first in the bucket
+/// (a null record: the bucket's head, as Storm's). 0 when SMem gave no
+/// block (Storm's: no check, it crashes).
+fn new_record(cpu: &mut dyn Cpu, t: u32, bucket: u32) -> u32 {
+    let free = rd(t + 0x30);
+    let rec = if (free as i32) > 0 {
+        free
+    } else {
+        loop {
+            let blk = rd(t + 0x40);
+            if (blk as i32) > 0 && rd(blk) != rd(blk + 4) {
+                break take_record(cpu, blk);
+            }
+            let b = super::smem::alloc(cpu, 0x18, BLOCK_NAME, LINE, 8);
+            if b == 0 {
+                return 0;
+            }
+            for o in (0..0x18).step_by(4) {
+                wr(b + o, 0);
+            }
+            let l = rd(t + 0x38).wrapping_add(b);
+            unlink(l);
+            link_to_head(t + 0x38, l, b);
+            let need = rd(b + 4).wrapping_add(rd(t + 0x34));
+            if need > rd(b) {
+                grow_records(cpu, b, need);
+            }
+            wr(t + 0x34, rd(t + 0x34).wrapping_mul(2));
+        }
+    };
     let l = link_at(bucket, rec);
     unlink(l);
     link_to_head(bucket, l, rec);
@@ -890,8 +989,179 @@ fn check_table(cpu: &mut dyn Cpu) -> Result<usize, String> {
     r
 }
 
+/// Storm's block's next record (0x15032070, ECX the block): its check's.
+const TAKE_RECORD: u32 = 0x1503_2070;
+
+/// A block made up from `seed` for `take_record`'s check (the same one
+/// twice): its room (the count, more, or less), count, step (0 or 1-12),
+/// records of words made up, those under the count with their three
+/// arrays (SMem's, up to 4 elements made up, or none) and linked or not
+/// at +4 and +0xc into `ctx`'s two lists (offset 4, head +4; offset 0xc,
+/// head +0x10). None at all (count and room 0) at times.
+fn made_block(cpu: &mut dyn Cpu, seed: u64, ctx: u32) -> u32 {
+    let mut fl = Floats(seed);
+    wr(ctx, 4);
+    init_head(ctx + 4);
+    wr(ctx + 0xC, 0xC);
+    init_head(ctx + 0x10);
+    let b = crate::win::heap::alloc(0x18);
+    unsafe { mem::write(b, &[0; 0x18]) };
+    let count = fl.bits() % 20;
+    let room = match fl.bits() % 4 {
+        0 => count + 1 + fl.bits() % 3,
+        1 => count.saturating_sub(1 + fl.bits() % 3),
+        _ => count,
+    };
+    let step = if fl.bits() % 2 == 0 { 0 } else { 1 + fl.bits() % 12 };
+    let all = room.max(count);
+    let data = if all == 0 && fl.bits() % 2 == 0 { 0 } else { super::smem::alloc(cpu, all.max(1) * 0x60, RECORDS_NAME, LINE, 0) };
+    wr(b, room);
+    wr(b + 4, count);
+    wr(b + 8, data);
+    wr(b + 0xC, step);
+    for i in 0..all {
+        let rec = data + i * 0x60;
+        for w in 0..0x18 {
+            wr(rec + 4 * w, fl.bits());
+        }
+        if i >= count {
+            continue;
+        }
+        for o in (4..=0x10).step_by(4) {
+            wr(rec + o, 0);
+        }
+        for &(o, size, name) in &RECORD_ARRAYS {
+            let c = fl.bits() % 5;
+            let p = if c == 0 && fl.bits() % 2 == 0 { 0 } else { super::smem::alloc(cpu, c.max(1) * size, name, LINE, 0) };
+            for w in (0..c * size).step_by(4) {
+                wr(p + w, fl.bits());
+            }
+            wr(rec + o, if p == 0 { 0 } else { c + fl.bits() % 3 });
+            wr(rec + o + 4, if p == 0 { 0 } else { c });
+            wr(rec + o + 8, p);
+            wr(rec + o + 0xC, fl.bits() % 10);
+        }
+        if fl.bits() % 4 != 0 {
+            link_to_tail(ctx + 4, rec + 4, rec);
+        }
+        if fl.bits() % 4 != 0 {
+            link_to_tail(ctx + 0x10, rec + 0xC, rec);
+        }
+    }
+    b
+}
+
+/// A made-up block's state after its next record was taken (`rec`):
+/// its words, `ctx`'s lists, each record's words with its arrays'
+/// elements, as what they point at (`ctx`, a record, inverted); the words
+/// no one wrote left out (a moved record's +0 and +0x14, a new record's
+/// +0, +0x14 and +0x48.. when the room was made more).
+fn block_state(b: u32, ctx: u32, rec: u32, grown: bool, moved: bool) -> Vec<u64> {
+    let (data, count) = (rd(b + 8), rd(b + 4));
+    let ranges = [(ctx, 0x20, 1u64 << 40), (data, 0x60 * count, 2 << 40)];
+    let tok = |v: u32| -> u64 {
+        for inv in [false, true] {
+            let x = if inv { !v } else { v };
+            for &(at, len, tag) in &ranges {
+                if x >= at && x < at.wrapping_add(len) {
+                    return tag | ((inv as u64) << 39) | (x - at) as u64;
+                }
+            }
+        }
+        v as u64
+    };
+    let mut out = vec![rd(b) as u64, count as u64, (data != 0) as u64, rd(b + 0xC) as u64, rd(b + 0x10) as u64, rd(b + 0x14) as u64, tok(rec)];
+    out.extend((0..6).map(|i| tok(rd(ctx + 4 * i))));
+    for k in 0..count {
+        let r = data + 0x60 * k;
+        let new = k + 1 == count;
+        for w in 0..0x18u32 {
+            let o = 4 * w;
+            if (o == 0 || o == 0x14) && (moved || (new && grown)) || (o >= 0x48 && new && grown) {
+                continue;
+            }
+            if RECORD_ARRAYS.iter().any(|&(a, _, _)| o == a + 8) {
+                out.push((rd(r + o) != 0) as u64);
+                continue;
+            }
+            out.push(tok(rd(r + o)));
+        }
+        for &(o, size, _) in &RECORD_ARRAYS {
+            let p = rd(r + o + 8);
+            if p != 0 {
+                out.extend((0..rd(r + o + 4) * size / 4).map(|i| rd(p + 4 * i) as u64));
+            }
+        }
+    }
+    out
+}
+
+/// A made-up block's SMem blocks given back: its records' arrays (those
+/// under the count but the new one), its records.
+fn free_block(cpu: &mut dyn Cpu, b: u32) {
+    let (data, count) = (rd(b + 8), rd(b + 4));
+    for k in 0..count.saturating_sub(1) {
+        for &(o, _, name) in &RECORD_ARRAYS {
+            let p = rd(data + 0x60 * k + o + 8);
+            if p != 0 {
+                super::smem::free(cpu, p, name, LINE);
+            }
+        }
+    }
+    if data != 0 {
+        super::smem::free(cpu, data, RECORDS_NAME, LINE);
+    }
+    crate::win::heap::free(b);
+}
+
+/// A block's next record (0x15032070: the room made more by 0x15031d70's
+/// step and 0x15031f20, in place or the records copied by 0x15031db0 and
+/// their arrays by 0x15030390/400/480, the old destroyed): blocks made
+/// up alike (`made_block`), Storm's on one, ours on the other, their
+/// states compared (`block_state`). SMem moving one block's records and
+/// not the other's (its heaps as the runs before left them): not
+/// compared, counted; at least half must be.
+fn check_records(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let n = 2000;
+    let (ca, cb) = (crate::win::heap::alloc(0x20), crate::win::heap::alloc(0x20));
+    let mut fl = Floats(0x5EED_2070_1F20_0001);
+    let (mut done, mut moves) = (0, 0);
+    let mut r = Ok(0);
+    for t in 0..n {
+        let seed = (fl.bits() as u64) << 32 | fl.bits() as u64;
+        let (a, b) = (made_block(cpu, seed, ca), made_block(cpu, seed, cb));
+        let (room, olda, oldb) = (rd(a), rd(a + 8), rd(b + 8));
+        let x = crate::hook::call_fast(cpu, TAKE_RECORD, a, 0, &[]);
+        let y = take_record(cpu, b);
+        let grown = rd(a) != room || rd(b) != room;
+        let (ma, mb) = (olda != 0 && rd(a + 8) != olda, oldb != 0 && rd(b + 8) != oldb);
+        if ma == mb {
+            let (sa, sb) = (block_state(a, ca, x, grown, ma), block_state(b, cb, y, grown, mb));
+            if sa != sb {
+                let at = sa.iter().zip(&sb).position(|(x, y)| x != y).unwrap_or(sa.len().min(sb.len()));
+                r = Err(format!("SRgn's next record case {t} (seed {seed:#x}, room {room}, moved {ma}): Storm's and ours differ at {at} of {}/{}: Storm's {:x?}, ours {:x?}", sa.len(), sb.len(), &sa[at.saturating_sub(2)..sa.len().min(at + 6)], &sb[at.saturating_sub(2)..sb.len().min(at + 6)]));
+            }
+            done += 1;
+            moves += ma as usize;
+        }
+        free_block(cpu, a);
+        free_block(cpu, b);
+        if r.is_err() {
+            break;
+        }
+    }
+    crate::win::heap::free(ca);
+    crate::win::heap::free(cb);
+    r?;
+    if done < n / 2 || moves == 0 {
+        return Err(format!("SRgn's next record: {done} of {n} cases compared ({moves} moved)"));
+    }
+    Ok(done)
+}
+
 fn check_create_and_table(cpu: &mut dyn Cpu) -> Result<usize, String> {
     let n = check_table(cpu)?;
+    let n = n + check_records(cpu)?;
     Ok(n + check_create(cpu)?)
 }
 
