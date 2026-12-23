@@ -34,7 +34,7 @@ pub fn command_line() -> &'static str {
 static SYSTEM_DLLS: Mutex<Vec<String>> = Mutex::new(Vec::new());
 const SYSTEM_BASE: u32 = 0x7F00_0000;
 
-fn system_dll(name: &str) -> u32 {
+pub fn system_dll(name: &str) -> u32 {
     let n = name.rsplit(['\\', '/']).next().unwrap_or(name).to_ascii_lowercase();
     let n = if n.contains('.') { n } else { n + ".dll" };
     let mut l = SYSTEM_DLLS.lock().unwrap();
@@ -61,10 +61,32 @@ pub fn is_system(name: &str) -> bool {
     )
 }
 
-fn module_path(h: u32) -> Option<String> {
+/// A module's path for the guest: in the game's folder (a mod's in a folder
+/// of its own there too), else where the host has it; a system one's.
+pub fn module_path(h: u32) -> Option<String> {
     let base = if h == 0 { loader::find("war3.exe").or_else(|| loader::find("worldedit.exe"))? } else { h };
-    let p = loader::path(base)?;
-    Some(format!("{}\\{}", fs::ROOT, p.file_name()?.to_string_lossy()))
+    let Some(p) = loader::path(base) else { return Some(format!("C:\\Windows\\System32\\{}", system_dll_name(base)?)) };
+    if let Ok(inside) = p.strip_prefix(fs::game()) {
+        return Some(format!("{}\\{}", fs::ROOT, inside.to_string_lossy().replace('/', "\\")));
+    }
+    Some(fs::guest(&p))
+}
+
+/// LoadLibrary: a module of the game's folder's, or a system one we have.
+pub fn load_library(c: &mut Call, name: &str) -> u64 {
+    match loader::load(c.cpu, name, false) {
+        Ok(Some(b)) => b as u64,
+        Ok(None) if is_system(name) => system_dll(name) as u64,
+        Ok(None) => {
+            log::warn!("LoadLibrary({name}): none");
+            set_last_error(126);
+            0
+        }
+        Err(e) => {
+            log::error!("LoadLibrary({name}): {e}");
+            0
+        }
+    }
 }
 
 fn ticks() -> u64 {
@@ -235,13 +257,6 @@ pub fn get(name: &str) -> Imp {
         "IsProcessorFeaturePresent" => stdcall(1, |c| matches!(c.arg(0), 2 | 3 | 6 | 7 | 10) as u64),
         "GetACP" => stdcall(0, |_| 1252),
         "GetOEMCP" => stdcall(0, |_| 437),
-        "GetCPInfo" => stdcall(2, |c| {
-            let mut b = [0u8; 20];
-            b[0] = 1;
-            b[4] = b'?';
-            unsafe { mem::write(c.arg(1), &b) };
-            1
-        }),
         "GetUserDefaultLCID" | "GetSystemDefaultLCID" | "GetThreadLocale" => stdcall(0, |_| 0x409),
         "GetSystemDefaultUILanguage" | "GetUserDefaultUILanguage" | "GetUserDefaultLangID" | "GetSystemDefaultLangID" => stdcall(0, |_| 0x409),
         "GetLocaleInfoA" => stdcall(4, |_| 0),
@@ -293,31 +308,13 @@ pub fn get(name: &str) -> Imp {
             unsafe { mem::write(c.arg(0), &b) };
             0
         }),
-        "GetEnvironmentStringsW" | "GetEnvironmentStrings" | "GetEnvironmentStringsA" => stdcall(0, |_| heap::alloc(4) as u64),
-        "FreeEnvironmentStringsW" | "FreeEnvironmentStringsA" => stdcall(1, |c| heap::free(c.arg(0)) as u64),
-        "GetEnvironmentVariableA" => stdcall(3, |c| {
-            set_last_error(203);
-            let _ = c;
-            0
-        }),
-        "SetEnvironmentVariableA" => stdcall(2, |_| 1),
         "GetCurrentProcess" => stdcall(0, |_| INVALID),
         "GetCurrentThread" => stdcall(0, |_| 0xFFFF_FFFE),
         "GetCurrentProcessId" => stdcall(0, |_| std::process::id() as u64),
         "GetCurrentThreadId" => stdcall(0, |_| thread::id() as u64),
-        "ExitProcess" | "TerminateProcess" => stdcall(1, |c| {
+        "ExitProcess" => stdcall(1, |c| {
             log::info!("ExitProcess({:#x})", c.arg(0));
             super::exit(c.arg(0) as i32)
-        }),
-        "GetStdHandle" => stdcall(1, |c| {
-            static STD: OnceLock<[u32; 3]> = OnceLock::new();
-            let h = STD.get_or_init(|| [sync::add(Obj::Other("stdin")), sync::add(Obj::Other("stdout")), sync::add(Obj::Other("stderr"))]);
-            match c.arg(0) as i32 {
-                -10 => h[0] as u64,
-                -11 => h[1] as u64,
-                -12 => h[2] as u64,
-                _ => INVALID,
-            }
         }),
         "GetFileType" => stdcall(1, |c| if sync::file(c.arg(0)).is_some() { 1 } else { 2 }),
         "SetHandleCount" => stdcall(1, |c| c.arg(0) as u64),
@@ -334,8 +331,7 @@ pub fn get(name: &str) -> Imp {
             if c.arg(0) == 0 {
                 return loader::find("war3.exe").unwrap_or(0x400000) as u64;
             }
-            let n = cstr(c.arg(0));
-            loader::find(&n).map(|b| b as u64).unwrap_or_else(|| if is_system(&n) { system_dll(&n) as u64 } else { 0 })
+            process::module_handle(&cstr(c.arg(0)))
         }),
         "GetModuleFileNameA" => stdcall(3, |c| match module_path(c.arg(0)) {
             Some(p) => put_cstr(c.arg(1), c.arg(2), &p) as u64,
@@ -345,19 +341,7 @@ pub fn get(name: &str) -> Imp {
             let n = if name == "LoadLibraryA" { 1 } else { 3 };
             stdcall(n, |c| {
                 let name = cstr(c.arg(0));
-                match loader::load(c.cpu, &name, false) {
-                    Ok(Some(b)) => b as u64,
-                    Ok(None) if is_system(&name) => system_dll(&name) as u64,
-                    Ok(None) => {
-                        log::warn!("LoadLibrary({name}): none");
-                        set_last_error(126);
-                        0
-                    }
-                    Err(e) => {
-                        log::error!("LoadLibrary({name}): {e}");
-                        0
-                    }
-                }
+                load_library(c, &name)
             })
         }
         "FreeLibrary" | "DisableThreadLibraryCalls" => stdcall(1, |_| 1),
@@ -398,32 +382,6 @@ pub fn get(name: &str) -> Imp {
         "GlobalLock" => stdcall(1, |c| c.arg(0) as u64),
         "GlobalUnlock" => stdcall(1, |_| 1),
         "GlobalSize" => stdcall(1, |c| heap::size(c.arg(0)).unwrap_or(0) as u64),
-        "VirtualAlloc" => stdcall(4, |c| {
-            let (at, size, kind) = (c.arg(0), c.arg(1), c.arg(2));
-            if at != 0 && kind & 0x2000 == 0 {
-                // Committing what was reserved: it's all mapped.
-                return (at & !0xFFF) as u64;
-            }
-            match mem::map(at, size, true) {
-                Ok(a) => a as u64,
-                Err(e) => {
-                    log::warn!("VirtualAlloc({at:#x}, {size:#x}, {kind:#x}): {e}");
-                    0
-                }
-            }
-        }),
-        "VirtualFree" => stdcall(3, |c| {
-            if c.arg(2) & 0x8000 != 0 {
-                mem::unmap(c.arg(0));
-            }
-            1
-        }),
-        "VirtualProtect" => stdcall(4, |c| {
-            if c.arg(3) != 0 {
-                unsafe { mem::write_u32(c.arg(3), 0x40) };
-            }
-            1
-        }),
 
         // Thread-local storage
         "TlsAlloc" => stdcall(0, |_| {
@@ -437,6 +395,7 @@ pub fn get(name: &str) -> Imp {
             }
         }),
         "TlsFree" => stdcall(1, |c| {
+            tls::slot_freed(c.arg(0) & 63);
             *TLS_USED.lock().unwrap() &= !(1u64 << (c.arg(0) & 63));
             1
         }),
@@ -463,6 +422,7 @@ pub fn get(name: &str) -> Imp {
 
         // Time
         "GetTickCount" => stdcall(0, |_| ticks() as u32 as u64),
+        "GetTickCount64" => stdcall(0, |_| ticks()),
         "QueryPerformanceFrequency" => stdcall(1, |c| {
             put_u64(c.arg(0), 1_000_000);
             1
@@ -604,7 +564,6 @@ pub fn get(name: &str) -> Imp {
                 _ => false,
             }) as u64
         }),
-        "CreateSemaphoreA" => stdcall(4, |c| sync::add_named(&cstr(c.arg(3)), Obj::Semaphore { count: c.arg(1), max: c.arg(2) }) as u64),
         "ReleaseSemaphore" => stdcall(3, |c| {
             let (n, prev) = (c.arg(1), c.arg(2));
             sync::change(c.arg(0), |o| match o {
@@ -662,41 +621,6 @@ pub fn get(name: &str) -> Imp {
         }),
 
         // Files
-        "CreateFileA" => stdcall(7, |c| {
-            let name = cstr(c.arg(0));
-            let (access, disposition) = (c.arg(1), c.arg(4));
-            let path = fs::host(&name);
-            let write = access & 0x4000_0000 != 0;
-            let mut o = std::fs::OpenOptions::new();
-            o.read(true).write(write);
-            match disposition {
-                1 => o.create_new(true),               // CREATE_NEW
-                2 => o.create(true).truncate(true),    // CREATE_ALWAYS
-                4 => o.create(true),                   // OPEN_ALWAYS
-                5 => o.truncate(true),                 // TRUNCATE_EXISTING
-                _ => &mut o,                           // OPEN_EXISTING
-            };
-            if write && disposition != 3
-                && let Some(p) = path.parent() {
-                    let _ = std::fs::create_dir_all(p);
-                }
-            match o.open(&path) {
-                Ok(f) => {
-                    log::debug!("CreateFile({name}) → {}", path.display());
-                    let lower = name.to_ascii_lowercase();
-                    if !write && (lower.ends_with(".w3x") || lower.ends_with(".w3m")) {
-                        crate::game::features::map_opened(&path);
-                    }
-                    set_last_error(0);
-                    sync::add(Obj::File(Arc::new(Mutex::new(fs::File { f, name: name.clone() })))) as u64
-                }
-                Err(e) => {
-                    log::debug!("CreateFile({name}) → {}: {e}", path.display());
-                    set_last_error(if e.kind() == std::io::ErrorKind::AlreadyExists { 80 } else { ERROR_FILE_NOT_FOUND });
-                    INVALID
-                }
-            }
-        }),
         "ReadFile" => stdcall(5, |c| {
             let Some(f) = sync::file(c.arg(0)) else {
                 set_last_error(ERROR_INVALID_HANDLE);
@@ -863,74 +787,6 @@ pub fn get(name: &str) -> Imp {
         "FindClose" => stdcall(1, |c| sync::close(c.arg(0)) as u64),
 
         // Strings
-        "MultiByteToWideChar" => stdcall(6, |c| {
-            let (src, len, dst, cap) = (c.arg(2), c.arg(3) as i32, c.arg(4), c.arg(5));
-            let s: Vec<u8> = if len < 0 { cstr(src).bytes().chain([0]).collect() } else { unsafe { mem::slice(src, len as u32) }.to_vec() };
-            if cap == 0 {
-                return s.len() as u64;
-            }
-            let n = s.len().min(cap as usize);
-            let w: Vec<u8> = s[..n].iter().flat_map(|&b| (b as u16).to_le_bytes()).collect();
-            unsafe { mem::write(dst, &w) };
-            n as u64
-        }),
-        "WideCharToMultiByte" => stdcall(8, |c| {
-            let (src, len, dst, cap) = (c.arg(2), c.arg(3) as i32, c.arg(4), c.arg(5));
-            let mut w = Vec::new();
-            let mut i = 0;
-            loop {
-                if len >= 0 && i >= len as u32 {
-                    break;
-                }
-                let ch = unsafe { mem::read_u16(src + 2 * i) };
-                w.push(if ch < 256 { ch as u8 } else { b'?' });
-                i += 1;
-                if len < 0 && ch == 0 {
-                    break;
-                }
-            }
-            if cap == 0 {
-                return w.len() as u64;
-            }
-            let n = w.len().min(cap as usize);
-            unsafe { mem::write(dst, &w[..n]) };
-            n as u64
-        }),
-        "GetStringTypeW" => stdcall(4, |c| {
-            for i in 0..c.arg(2) {
-                let ch = unsafe { mem::read_u16(c.arg(1) + 2 * i) };
-                let b = char::from_u32(ch as u32).unwrap_or('\0');
-                let mut t = 0u16;
-                if b.is_uppercase() { t |= 1 }
-                if b.is_lowercase() { t |= 2 }
-                if b.is_ascii_digit() { t |= 4 }
-                if b.is_whitespace() { t |= 8 }
-                if b.is_ascii_punctuation() { t |= 0x10 }
-                if b.is_control() { t |= 0x20 }
-                if b == ' ' { t |= 0x40 }
-                if b.is_ascii_hexdigit() { t |= 0x80 }
-                if b.is_alphabetic() { t |= 0x100 }
-                unsafe { mem::write(c.arg(3) + 2 * i, &t.to_le_bytes()) };
-            }
-            1
-        }),
-        "LCMapStringW" => stdcall(6, |c| {
-            let (flags, src, len, dst, cap) = (c.arg(1), c.arg(2), c.arg(3) as i32, c.arg(4), c.arg(5));
-            let n = if len < 0 { (0..).find(|&i| unsafe { mem::read_u16(src + 2 * i) } == 0).unwrap() + 1 } else { len as u32 };
-            if cap == 0 {
-                return n as u64;
-            }
-            for i in 0..n.min(cap) {
-                let ch = unsafe { mem::read_u16(src + 2 * i) };
-                let m = match char::from_u32(ch as u32) {
-                    Some(x) if flags & 0x200 != 0 => x.to_uppercase().next().unwrap_or(x) as u32 as u16,
-                    Some(x) if flags & 0x100 != 0 => x.to_lowercase().next().unwrap_or(x) as u32 as u16,
-                    _ => ch,
-                };
-                unsafe { mem::write(dst + 2 * i, &m.to_le_bytes()) };
-            }
-            n.min(cap) as u64
-        }),
         "IsBadReadPtr" | "IsBadWritePtr" | "IsBadCodePtr" | "IsBadStringPtr" => stdcall(if name == "IsBadCodePtr" { 1 } else { 2 }, |c| {
             (c.arg(0) != 0 && !mem::readable(c.arg(0), c.arg(1).clamp(1, 4096))) as u64
         }),

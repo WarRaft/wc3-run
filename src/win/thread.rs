@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 thread_local! {
     static TEB: Cell<u32> = const { Cell::new(0) };
+    static SPAWNED: Cell<bool> = const { Cell::new(false) };
 }
 
 static PEB: OnceLock<u32> = OnceLock::new();
@@ -27,6 +28,11 @@ pub fn teb() -> u32 {
 /// The current guest thread's id.
 pub fn id() -> u32 {
     unsafe { mem::read_u32(teb() + 0x24) }
+}
+
+/// Whether the current thread is one the guest made ([`spawn`]).
+pub fn spawned() -> bool {
+    SPAWNED.get()
 }
 
 fn peb() -> io::Result<u32> {
@@ -53,9 +59,9 @@ fn new(stack: u32) -> io::Result<(u32, u32)> {
         mem::write_u32(teb + 0x18, teb);
         mem::write_u32(teb + 0x20, std::process::id());
         mem::write_u32(teb + 0x24, NEXT_ID.fetch_add(1, Ordering::Relaxed));
-        mem::write_u32(teb + 0x2C, teb + 0xE10); // TLS slots
         mem::write_u32(teb + 0x30, peb()?);
     }
+    super::tls::thread_made(teb);
     Ok((teb, top - 16))
 }
 
@@ -95,7 +101,9 @@ pub fn spawn(start: u32, param: u32, stack: u32, suspended: bool) -> io::Result<
         let mut cpu = cpu::new().expect("the guest");
         enter(&mut cpu, teb, top).expect("a guest thread");
         log::debug!("thread {id} starts at {start:#x}");
+        SPAWNED.set(true);
         let code = cpu.call(start, &[param]);
+        super::tls::thread_ends(&mut cpu);
         log::debug!("thread {id} ends: {code:#x}");
         sync::thread_ended(handle, code);
     })?;
@@ -110,6 +118,7 @@ pub fn host(name: String, f: impl FnOnce(&mut dyn Cpu) + Send + 'static) -> io::
         let mut cpu = cpu::new().expect("the guest");
         enter(&mut cpu, teb, top).expect("a guest thread");
         f(&mut cpu);
+        super::tls::thread_ends(&mut cpu);
     })?;
     Ok(())
 }

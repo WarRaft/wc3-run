@@ -153,6 +153,46 @@ pub fn readable(at: u32, len: u32) -> bool {
     true
 }
 
+/// What a page is part of (`VirtualQuery`).
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Kind {
+    Free,
+    /// Handed out.
+    Ours,
+    /// The host's own, or below the range: never handed out.
+    System,
+}
+
+pub struct Region {
+    pub start: u32,
+    pub end: u32,
+    pub kind: Kind,
+}
+
+/// The region a page below [`HIGH`] is in: one handed out, or the free
+/// place between two.
+pub fn region(at: u32) -> Region {
+    if at < LOW {
+        return Region { start: 0, end: LOW, kind: Kind::System };
+    }
+    let used = USED.lock().unwrap();
+    let Some(used) = used.as_ref() else { return Region { start: LOW, end: HIGH, kind: Kind::Free } };
+    let before = used.range(..=at).next_back().map(|(&s, &e)| (s, e));
+    if let Some((start, end)) = before
+        && end > at
+    {
+        let system = SYSTEM.lock().unwrap().iter().any(|&(s, e)| (s..e).contains(&at));
+        return Region { start, end, kind: if system { Kind::System } else { Kind::Ours } };
+    }
+    let end = used.range(at..).next().map_or(HIGH, |(&s, _)| s);
+    Region { start: before.map_or(LOW, |b| b.1), end, kind: Kind::Free }
+}
+
+/// Whether the page at `at` is a guard ([`guard`]).
+pub fn guarded(at: u32) -> bool {
+    GUARDS.lock().unwrap().iter().any(|&(s, e)| (s..e).contains(&at))
+}
+
 /// The regions handed out (start, end), for scanning (debugging).
 pub fn regions() -> Vec<(u32, u32)> {
     USED.lock().unwrap().as_ref().map(|u| u.iter().map(|(&s, &e)| (s, e)).collect()).unwrap_or_default()

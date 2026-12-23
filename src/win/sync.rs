@@ -12,6 +12,8 @@ pub enum Obj {
     Find(fs::Find),
     /// A file's mapping (CreateFileMapping): the file, read-only.
     Mapping(Arc<Mutex<fs::File>>),
+    /// Memory shared by name (CreateFileMapping of no file).
+    Section(Arc<super::resource::Section>),
     Event { manual: bool, set: bool },
     Mutex { owner: u32, count: u32 },
     Semaphore { count: u32, max: u32 },
@@ -100,6 +102,14 @@ pub fn mapping(h: u32) -> Option<Arc<Mutex<fs::File>>> {
     })
 }
 
+/// A shared memory's (CreateFileMapping of no file).
+pub fn section(h: u32) -> Option<Arc<super::resource::Section>> {
+    with(|t| match t.objs.get(&h) {
+        Some(Obj::Section(s)) => Some(s.clone()),
+        _ => None,
+    })
+}
+
 pub fn with_find<R>(h: u32, f: impl FnOnce(&mut fs::Find) -> R) -> Option<R> {
     with(|t| match t.objs.get_mut(&h) {
         Some(Obj::Find(x)) => Some(f(x)),
@@ -124,6 +134,40 @@ pub fn change(h: u32, f: impl FnOnce(&mut Obj) -> bool) -> bool {
 
 pub fn new_thread(id: u32, resumed: bool) -> u32 {
     add(Obj::Thread { id, resumed, code: None })
+}
+
+/// A thread's id by its handle, and a handle by its id.
+pub fn thread_id(h: u32) -> Option<u32> {
+    with(|t| match t.objs.get(&h) {
+        Some(Obj::Thread { id, .. }) => Some(*id),
+        _ => None,
+    })
+}
+
+pub fn thread_handle(of: u32) -> Option<u32> {
+    with(|t| t.objs.iter().find(|(_, o)| matches!(o, Obj::Thread { id, .. } if *id == of)).map(|(h, _)| *h))
+}
+
+/// `SuspendThread` of the calling thread (`me`: asleep till another resumes
+/// it) or of one that hasn't begun: how many times it was suspended before.
+/// None: one that runs, which can't be stopped from here.
+pub fn suspend(h: u32, me: u32) -> Option<u32> {
+    let mut before = None;
+    change(h, |o| {
+        if let Obj::Thread { id, resumed, code: None } = o {
+            if !*resumed {
+                before = Some(1);
+            } else if *id == me {
+                *resumed = false;
+                before = Some(0);
+            }
+        }
+        true
+    });
+    if before == Some(0) {
+        wait_resumed(h);
+    }
+    before
 }
 
 pub fn wait_resumed(h: u32) {
@@ -189,6 +233,7 @@ fn kind(o: &Obj) -> String {
         Obj::File(_) => "a file".into(),
         Obj::Find(_) => "a search".into(),
         Obj::Mapping(_) => "a file's mapping".into(),
+        Obj::Section(_) => "shared memory".into(),
         Obj::Event { manual, set } => format!("an event (manual {manual}, set {set})"),
         Obj::Mutex { owner, count } => format!("a mutex (owner {owner:#x}, count {count})"),
         Obj::Semaphore { count, max } => format!("a semaphore ({count} of {max})"),
@@ -330,7 +375,7 @@ const CS_SLEEPERS: u32 = 16;
 /// reads and writes too, under one lock: whole, and ordered as the atomic
 /// ones (the lock's release publishes what the owner wrote in the
 /// section). A field is always one or the other: its address never moves.
-enum CsField {
+pub(super) enum CsField {
     Atomic(&'static std::sync::atomic::AtomicU32),
     Unaligned(*mut u32),
 }
@@ -340,7 +385,7 @@ static UNALIGNED: Mutex<()> = Mutex::new(());
 
 impl CsField {
     /// The field at host address `at`.
-    fn at(at: usize) -> CsField {
+    pub(super) fn at(at: usize) -> CsField {
         if at.is_multiple_of(4) {
             CsField::Atomic(unsafe { &*(at as *const std::sync::atomic::AtomicU32) })
         } else {
@@ -356,21 +401,21 @@ impl CsField {
         r
     }
 
-    fn load(&self, o: std::sync::atomic::Ordering) -> u32 {
+    pub(super) fn load(&self, o: std::sync::atomic::Ordering) -> u32 {
         match self {
             CsField::Atomic(a) => a.load(o),
             CsField::Unaligned(p) => Self::locked(*p, |v| (v, v)),
         }
     }
 
-    fn store(&self, v: u32, o: std::sync::atomic::Ordering) {
+    pub(super) fn store(&self, v: u32, o: std::sync::atomic::Ordering) {
         match self {
             CsField::Atomic(a) => a.store(v, o),
             CsField::Unaligned(p) => Self::locked(*p, |_| (v, ())),
         }
     }
 
-    fn fetch_add(&self, v: u32, o: std::sync::atomic::Ordering) -> u32 {
+    pub(super) fn fetch_add(&self, v: u32, o: std::sync::atomic::Ordering) -> u32 {
         match self {
             CsField::Atomic(a) => a.fetch_add(v, o),
             CsField::Unaligned(p) => Self::locked(*p, |old| (old.wrapping_add(v), old)),
@@ -384,7 +429,7 @@ impl CsField {
         }
     }
 
-    fn compare_exchange(&self, old: u32, new: u32, ok: std::sync::atomic::Ordering, fail: std::sync::atomic::Ordering) -> Result<u32, u32> {
+    pub(super) fn compare_exchange(&self, old: u32, new: u32, ok: std::sync::atomic::Ordering, fail: std::sync::atomic::Ordering) -> Result<u32, u32> {
         match self {
             CsField::Atomic(a) => a.compare_exchange(old, new, ok, fail),
             CsField::Unaligned(p) => Self::locked(*p, |cur| if cur == old { (new, Ok(old)) } else { (cur, Err(cur)) }),
@@ -396,11 +441,12 @@ fn cs_field(cs: u32, off: u32) -> CsField {
     CsField::at((cs + off) as usize)
 }
 
-type Parking = Arc<(Mutex<()>, Condvar)>;
+pub(super) type Parking = Arc<(Mutex<()>, Condvar)>;
 
-/// A section's place to sleep, made the first time it's contended (kept:
-/// the guest's sections live as long as their memory).
-fn parking(cs: u32) -> Parking {
+/// A section's place to sleep (a slim lock's, a condition variable's:
+/// `slim`), made the first time it's contended (kept: the guest's sections
+/// live as long as their memory).
+pub(super) fn parking(cs: u32) -> Parking {
     static ALL: Mutex<Option<HashMap<u32, Parking>>> = Mutex::new(None);
     ALL.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).entry(cs).or_default().clone()
 }

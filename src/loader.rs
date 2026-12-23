@@ -87,6 +87,11 @@ pub fn loaded(addr: u32) -> bool {
     LOADER.lock().unwrap().modules.iter().any(|m| addr >= m.base && addr - m.base < m.size)
 }
 
+/// The base of the module `addr` is in, if one is.
+pub fn base_of(addr: u32) -> Option<u32> {
+    LOADER.lock().unwrap().modules.iter().find(|m| addr >= m.base && addr - m.base < m.size).map(|m| m.base)
+}
+
 /// The program's module, with no file of its own: War3.exe at its base,
 /// headers and nothing more (no code: [`crate::play`] does what it did).
 pub fn program(dir: &std::path::Path) -> Result<u32, String> {
@@ -199,7 +204,7 @@ impl Loader {
             relocate(&pe, base, base.wrapping_sub(pe.image_base)).map_err(|e| format!("{name}: {e}"))?;
         }
         if pe.dirs.get(pe::DIR_TLS).is_some_and(|d| d.0 != 0) {
-            log::warn!("{name} has TLS data (not set up yet)");
+            win::tls::module(base, pe.dirs[pe::DIR_TLS].0).map_err(|e| format!("{name}: {e}"))?;
         }
         let (exports, ordinals) = exports(&pe, base);
         self.modules.push(Module {

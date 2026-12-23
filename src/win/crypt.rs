@@ -154,6 +154,14 @@ pub fn get(name: &str) -> Imp {
             }
             1
         }),
+        // RtlGenRandom (a C runtime's rand_s, std::random_device): bytes of
+        // the host's, by the keys it gives its hash tables.
+        "SystemFunction036" => stdcall(2, |c| {
+            use std::hash::{BuildHasher, RandomState};
+            let v: Vec<u8> = (0..c.arg(1).div_ceil(8)).flat_map(|i| RandomState::new().hash_one(i).to_le_bytes()).take(c.arg(1) as usize).collect();
+            unsafe { mem::write(c.arg(0), &v) };
+            1
+        }),
         "CryptSignHashA" => stdcall(6, |_| fail(NTE_NO_KEY)),
         _ => None,
     }

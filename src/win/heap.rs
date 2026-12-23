@@ -75,6 +75,7 @@ pub fn free(at: u32) -> bool {
     let h = h.get_or_insert_with(new);
     match h.sizes.remove(&at) {
         Some(size) if size > BIG => {
+            super::virtual_mem::forget(at, at + size);
             mem::unmap(at);
             true
         }
