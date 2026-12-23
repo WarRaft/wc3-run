@@ -148,6 +148,9 @@ pub fn load(cpu: &mut dyn Cpu) -> Result<(), String> {
         }
         let base = loader::load(cpu, &name, false)?.ok_or_else(|| format!("no {}", path.display()))?;
         log::info!("mod: {name} at {base:#x}");
+        if name.eq_ignore_ascii_case("angelscript.dll") {
+            crate::ujapi_fixes::angelscript(cpu, base)?;
+        }
         // Done before the game starts, as with its launcher (the game's
         // process waits suspended).
         if let Some(p) = ujapi {

@@ -333,6 +333,11 @@ pub fn probe_mut(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
     install_probe(cpu, addr, len, move |r, _| handler(r))
 }
 
+/// Both: it may change the registers and call guest code.
+pub fn probe_mut_cpu(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut Regs, &mut dyn Cpu) + Send + Sync + 'static) -> io::Result<()> {
+    install_probe(cpu, addr, len, handler)
+}
+
 fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut Regs, &mut dyn Cpu) + Send + Sync + 'static) -> io::Result<()> {
     assert!(len >= 5);
     let t = cpu.thunk(0, Arc::new(move |c| {

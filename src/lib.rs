@@ -21,6 +21,7 @@ pub mod os;
 pub mod pe;
 pub mod storm;
 pub mod symbols;
+mod ujapi_fixes;
 pub mod user;
 pub mod win;
 

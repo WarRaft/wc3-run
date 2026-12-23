@@ -144,20 +144,31 @@ window (a timer runs on the window's thread, whoever sets it), and runs a
 map's `war3map.as` (the root's or `Scripts\`'s; no `war3map.j` needed).
 Tried: a map of ours (`[build] script=as`) against the same one in JASS, and
 its author's Anime Character Fight v3.1d up to its "press any key"; such a map loads in
-10 to 15 s here (the JIT meeting the compiler). UjAPI's own (1.1.41.415 with
-AngelScript 2.1.0.90, the DLLs' code read; not tried on Windows):
+10 to 15 s here (the JIT meeting the compiler). The script run is
+the root's `war3map.as`, else `Scripts\war3map.as`.
 
-- a string given to a native in `config` closes the game: `Jass_MakeString`
-  needs the JASS machine's number, kept once `config` is done;
-- `Jass::B2S(a == b)` of handles gives `false`: a `bool`'s upper bytes go to
-  the native as they are, and UjAPI's `B2S` compares the word with 1;
-- the script run is `Scripts\war3map.as`, the root's `war3map.as` only
-  without it; an `#include` is looked for beside its file only (the map,
-  then the same path in the game's folder), so a script written for the
-  root doesn't build from `Scripts\` (its author's v3.1d_Rework has both,
-  the same text: it runs with `Scripts\war3map.as` removed);
-- `TriggerSleepAction` stops a function the game called (a trigger's action)
-  for good: only `createThread`'s threads are woken.
+**Fixes to UjAPI's DLLs** (`src/ujapi_fixes.rs`, all of them there): its
+author tests on the original game, compatibility with ours is ours to see
+to. We ship one certain version (UjAPI 1.1.41.415, AngelScript.dll
+2.1.0.90) and write over it in memory as it loads, their files unchanged;
+no switch of their own, UjAPI's presence is the one. Each knows the bytes it
+replaces: another version's run without it, with a warning ("not fixed").
+With a new version, look each up again. A map that needs one doesn't run
+with UjAPI elsewhere until its author has it too. Fixed:
+
+- the script run: theirs is `Scripts\war3map.as` before the root's; the
+  root's first, as the game has `war3map.j` (Anime Character Fight
+  v3.1d_Rework has both, `Scripts\`'s with no `config` nor `main`);
+- `#include`: theirs looks beside its file only; then from the map's root;
+- a native's `bool` is 0 or 1: its upper bytes went on to the next native,
+  and `B2S(a == b)` of handles, its word compared with 1, was `false`;
+- `TriggerSleepAction` in a function the game calls (a trigger's action):
+  only `createThread`'s threads were woken; the function is made one. What
+  the game answers of the event (`GetTriggerUnit()`) isn't kept over the
+  sleep, as in `createThread`: take it before;
+- a string given to a native in `config` closed the game: `Jass_MakeString`
+  needs the JASS machine's number, kept only once `config` was done.
+  (wc3-build still writes no names in `config`, for UjAPI elsewhere.)
 
 A DLL built with today's MSVC (UjAPI's, its C runtime in it) asks Windows
 for more than the game does; `win/` has it, each part in a file of its own:
