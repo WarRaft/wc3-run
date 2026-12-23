@@ -328,12 +328,12 @@ const NO_MINIDUMP: u32 = 0x1504_C194;
 /// The error handlers' list: { _, next, handler(code, text, file, line, description) }.
 const HANDLERS: u32 = 0x1504_95BC;
 
-const LOG_FLUSH_ALL: u32 = 0x1502_3740;
 const GET_ERROR_STR_AT: u32 = 0x1501_5AF0;
 const STR_COPY: u32 = 0x1503_3CE0;
 const STR_CHR_R: u32 = 0x1503_3C30;
 const STR_PRINTF: u32 = 0x1503_4150;
 const DEFAULT_WINDOW: u32 = 0x1502_6410;
+const DEFAULT_WINDOW_IS: u32 = 0x1505_73A0;
 /// Storm's steps of the dumps (ours in `sdump`; these where
 /// check_display puts its stand-ins): dbghelp loaded, the stack's return
 /// addresses, a path under Errors\, Error.txt written, its dumps,
@@ -432,7 +432,7 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6], own: [u32; 3]) -> u32 {
         return 0;
     }
     wr(DISPLAYING, 1);
-    cpu.call(LOG_FLUSH_ALL, &[]);
+    super::slog::flush_all(cpu);
     let frame = crate::win::heap::alloc(0x1000);
     let (exe, title, find, errstr, demangled) = (frame, frame + 0x108, frame + 0x210, frame + 0x350, frame + 0x450);
     let (msg, path, time, rec, written, cell, dmp, slot) = (frame + 0x550, frame + 0xD50, frame + 0xE58, frame + 0xE68, frame + 0xE98, frame + 0xE9C, frame + 0xEA0, frame + 0xFA8);
@@ -602,7 +602,8 @@ fn display_error(cpu: &mut dyn Cpu, a: [u32; 6], own: [u32; 3]) -> u32 {
     let answer = match answer {
         Some(a) => a,
         None => {
-            let mut window = cpu.call(DEFAULT_WINDOW, &[]);
+            // SMsgGetDefaultWindow (0x15026410): Storm's word.
+            let mut window = if st { cpu.call(DEFAULT_WINDOW, &[]) } else { rd(DEFAULT_WINDOW_IS) };
             if window != 0 && (import(cpu, IS_WINDOW, &[window]) == 0 || import(cpu, IS_WINDOW_VISIBLE, &[window]) == 0) {
                 window = 0;
             }
@@ -1331,11 +1332,95 @@ pub const SET_LOG_TITLE: super::Replacement = super::Replacement {
 /// SetUnhandledExceptionFilter, and Storm's filter (its dumps and box).
 const SET_FILTER: u32 = 0x1504_11BC;
 const FILTER: u32 = 0x1501_6880;
+const GET_MODULE_HANDLE: u32 = 0x1504_1114;
+const NTDLL: u32 = 0x1504_33D8;
+const UNKNOWN_EXCEPTION: u32 = 0x1504_33C4;
+const FMT_EXCEPTION: u32 = 0x1504_35FC;
+
+/// Storm's names of exceptions (0x15015230's switch): the code's.
+const EXCEPTIONS: [(u32, u32); 23] = [
+    (0x8000_0001, 0x1504_3544),
+    (0x8000_0002, 0x1504_3568),
+    (0x8000_0003, 0x1504_355C),
+    (0x8000_0004, 0x1504_3550),
+    (0xC000_0005, 0x1504_3530),
+    (0xC000_0006, 0x1504_3448),
+    (0xC000_0008, 0x1504_33E4),
+    (0xC000_001D, 0x1504_3434),
+    (0xC000_0025, 0x1504_3418),
+    (0xC000_0026, 0x1504_33F4),
+    (0xC000_008C, 0x1504_3518),
+    (0xC000_008D, 0x1504_3500),
+    (0xC000_008E, 0x1504_34EC),
+    (0xC000_008F, 0x1504_34D8),
+    (0xC000_0090, 0x1504_34C0),
+    (0xC000_0091, 0x1504_34B0),
+    (0xC000_0092, 0x1504_34A0),
+    (0xC000_0093, 0x1504_3490),
+    (0xC000_0094, 0x1504_347C),
+    (0xC000_0095, 0x1504_346C),
+    (0xC000_0096, 0x1504_3458),
+    (0xC000_00FD, 0x1504_3408),
+    (0, 0),
+];
+
+/// An exception's name into `buf` (0x15015230, `size`): Storm's, else
+/// ntdll's message (FormatMessageA), else "unknown exception".
+fn exception_name(cpu: &mut dyn Cpu, code: u32, buf: u32, size: u32) {
+    if let Some(&(_, name)) = EXCEPTIONS.iter().find(|(c, n)| *c == code && *n != 0) {
+        cpu.call(STR_COPY, &[buf, name, size]);
+        return;
+    }
+    let m = import(cpu, GET_MODULE_HANDLE, &[NTDLL]);
+    if m == 0 || import(cpu, FORMAT_MESSAGE, &[0xA00, m, code, 0, buf, size, 0]) == 0 {
+        cpu.call(STR_COPY, &[buf, UNKNOWN_EXCEPTION, size]);
+    }
+}
+
+/// Storm's filter of exceptions nothing handles (0x15016880, ours: a
+/// thunk in its place): "0x<code> (<name>) at <cs>:<address>" as the
+/// file, an access violation's text (Storm's 0xf: where, what, read or
+/// written) as the description; the exception's pointers kept for the
+/// dumps (0x1504bfb8, unless some are), SErrDisplayError(0x85100084,
+/// file, -5, text, not recoverable, exit code 1); 0.
+fn filter(c: &mut Call) -> u64 {
+    let ptrs = c.arg(0);
+    let cpu = &mut *c.cpu;
+    let rec = rd(ptrs);
+    let code = rd(rec);
+    let l = crate::win::heap::alloc(0x280);
+    unsafe { mem::write(l, &[0u8; 0x280]) };
+    let (name, file, desc, tmp) = (l + 4, l + 0x2C, l + 0x7C, l + 0x17C);
+    exception_name(cpu, code, name, 0x28);
+    cpu.call(STR_PRINTF, &[file, 0x50, FMT_EXCEPTION, code, name, rd(rd(ptrs + 4) + 0xBC), rd(rec + 0xC)]);
+    unsafe { mem::write(desc, &[0]) };
+    if code == 0xC000_0005 && rd(rec + 0x10) == 2 {
+        let f = resource(cpu, 0x510F, 0x1504_3324);
+        cpu.call(STR_COPY, &[tmp, f, 0x100]);
+        let what = text_of(cpu, if rd(rec + 0x14) != 0 { 0x11 } else { 0x10 });
+        cpu.call(STR_PRINTF, &[desc, 0x100, tmp, rd(rec + 0xC), rd(rec + 0x18), what]);
+    }
+    enter_made(cpu, LOCK2);
+    if rd(EXCEPTION) == 0 {
+        wr(EXCEPTION, ptrs);
+    }
+    import(cpu, LEAVE, &[LOCK2]);
+    cpu.call(DISPLAY.at, &[0x8510_0084, file, 0xFFFF_FFFB, desc, 0, 1]);
+    crate::win::heap::free(l);
+    0
+}
+
+/// Our filter's address (a thunk, made once).
+fn filter_at(cpu: &mut dyn Cpu) -> u32 {
+    static AT: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *AT.get_or_init(|| cpu.thunk(4, Arc::new(filter)).expect("Storm's filter"))
+}
 
 /// `SErrCatchUnhandledExceptions()` (#567, 0x15016ae0): Storm's filter
-/// set for exceptions nothing handles; the one before returned.
+/// (ours) set for exceptions nothing handles; the one before returned.
 fn catch_unhandled(c: &mut Call) -> u64 {
-    import(c.cpu, SET_FILTER, &[FILTER]) as u64
+    let f = filter_at(c.cpu);
+    import(c.cpu, SET_FILTER, &[f]) as u64
 }
 
 /// SErrCatchUnhandledExceptions's: filters set before (none, Storm's,
@@ -1359,13 +1444,129 @@ fn check_catch_unhandled(cpu: &mut dyn Cpu) -> Result<usize, String> {
             let ret = cpu.call(f, &[]);
             (ret, import(cpu, SET_FILTER, &[0]))
         };
-        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        let (theirs, mut ours) = (run(cpu, original), run(cpu, ours_at));
+        // Ours sets ours in Storm's place.
+        if ours.1 == filter_at(cpu) {
+            ours.1 = FILTER;
+        }
         if theirs != ours {
             r = Err(format!("SErrCatchUnhandledExceptions case {t} (before {before:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
             break;
         }
     }
     import(cpu, SET_FILTER, &[kept]);
+    let n = r?;
+    Ok(n + check_filter(cpu)?)
+}
+
+/// Storm's filter and ours, with stand-ins noting the system's calls
+/// (LoadStringA, GetModuleHandleA, FormatMessageA answering as the case
+/// says, the locks) and SErrDisplayError (a jump at its address): every
+/// code Storm names and others (ntdll's message or none), access
+/// violations of two parameters or not, read or written, the exception's
+/// pointers kept or some there, the locks made or not: what's returned,
+/// the calls with their strings, the kept pointers.
+fn check_filter(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let page = mem::map(0, 0x1000, false).map_err(|e| e.to_string())?;
+    let mut made: Vec<(u32, u16, Arc<dyn Fn(&mut Call) -> u64 + Send + Sync>)> = Vec::new();
+    made.push((LOAD_STRING, 16, Arc::new(|c: &mut Call| {
+        note(format!("LoadStringA {:x} {:x} {:x}", c.arg(0), c.arg(1), c.arg(3)));
+        if ANSWERS.with(|a| a.borrow().answer) & 1 == 0 {
+            return 0;
+        }
+        let t = format!("text {:x}: %08X %08X %s\0", c.arg(1));
+        unsafe { mem::write(c.arg(2), t.as_bytes()) };
+        t.len() as u64 - 1
+    })));
+    made.push((GET_MODULE_HANDLE, 4, Arc::new(|c: &mut Call| {
+        note(format!("GetModuleHandleA {:?}", text(c.arg(0))));
+        if ANSWERS.with(|a| a.borrow().answer) & 2 == 0 { 0 } else { 0x7700_0000 }
+    })));
+    made.push((FORMAT_MESSAGE, 28, Arc::new(|c: &mut Call| {
+        note(format!("FormatMessageA {:x} {:x} {:x} {:x} {:x} {:x}", c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(5), c.arg(6)));
+        if ANSWERS.with(|a| a.borrow().answer) & 4 == 0 {
+            return 0;
+        }
+        unsafe { mem::write(c.arg(4), b"ntdll's words\0") };
+        13
+    })));
+    for (slot, name) in [(INTERLOCKED_INCREMENT, "inc"), (INTERLOCKED_DECREMENT, "dec")] {
+        made.push((slot, 4, Arc::new(move |c: &mut Call| {
+            let v = if name == "inc" { rd(c.arg(0)).wrapping_add(1) } else { rd(c.arg(0)).wrapping_sub(1) };
+            wr(c.arg(0), v);
+            note(format!("{name} {:x} {v:x}", c.arg(0)));
+            v as u64
+        })));
+    }
+    for (slot, name) in [(INITIALIZE_CS, "InitializeCriticalSection"), (ENTER, "EnterCriticalSection"), (LEAVE, "LeaveCriticalSection")] {
+        made.push((slot, 4, Arc::new(move |c: &mut Call| {
+            note(format!("{name} {:x}", c.arg(0)));
+            0
+        })));
+    }
+    let mut slots = Vec::new();
+    for (slot, pop, f) in made.drain(..) {
+        let t = cpu.thunk(pop, f).map_err(|e| e.to_string())?;
+        slots.push((slot, rd(slot)));
+        wr(slot, t);
+    }
+    let display = cpu
+        .thunk(24, Arc::new(|c: &mut Call| {
+            note(format!("SErrDisplayError {:x} {:?} {:x} {:?} {:x} {:x}", c.arg(0), text(c.arg(1)), c.arg(2), text(c.arg(3)), c.arg(4), c.arg(5)));
+            0
+        }))
+        .map_err(|e| e.to_string())?;
+    let kept_display = unsafe { mem::slice(DISPLAY.at, 5) }.to_vec();
+    let mut j = [0xE9, 0, 0, 0, 0];
+    j[1..].copy_from_slice(&display.wrapping_sub(DISPLAY.at + 5).to_le_bytes());
+    unsafe { mem::write(DISPLAY.at, &j) };
+    let ours_at = filter_at(cpu);
+    let kept = [rd(EXCEPTION), rd(ONCE)];
+    let kept_text = unsafe { mem::slice(TEXT, 0x100) }.to_vec();
+    let mut fl = super::softfloat::Floats(0x5EED_6880_0000_0001);
+    let n = 1000usize;
+    let mut r = Ok(n);
+    for t in 0..n {
+        let code = if t < EXCEPTIONS.len() - 1 { EXCEPTIONS[t].0 } else { [0xC000_0005, 0xC000_0007, 0x8000_0000, 0xE06D_7363, fl.bits()][fl.bits() as usize % 5] };
+        let params = [2, 2, 1, 0][fl.bits() as usize % 4];
+        let rw = fl.bits() % 2;
+        let answer = fl.bits() % 8;
+        let had = if fl.bits() % 4 == 0 { 0x1234_5678 } else { 0 };
+        let once = [0xFFFF_FFFF, 0, 1][fl.bits() as usize % 3];
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            ANSWERS.with(|a| a.borrow_mut().answer = answer);
+            NOTED.with(|x| x.borrow_mut().clear());
+            unsafe { mem::write(page, &[0u8; 0x1000]) };
+            let (ptrs, rec, ctx) = (page, page + 0x100, page + 0x200);
+            wr(ptrs, rec);
+            wr(ptrs + 4, ctx);
+            wr(rec, code);
+            wr(rec + 0xC, 0x6F12_3456);
+            wr(rec + 0x10, params);
+            wr(rec + 0x14, rw);
+            wr(rec + 0x18, 0x0BAD_F00D);
+            wr(ctx + 0xBC, 0x1B);
+            wr(EXCEPTION, had);
+            wr(ONCE, once);
+            let ret = cpu.call(f, &[ptrs]);
+            (ret, NOTED.with(|x| std::mem::take(&mut *x.borrow_mut())), rd(EXCEPTION), rd(ONCE))
+        };
+        let (theirs, ours) = (run(cpu, FILTER), run(cpu, ours_at));
+        if theirs != ours {
+            r = Err(format!("Storm's filter case {t} ({code:#x}, {params}, {rw}, answers {answer}, had {had:#x}, once {once:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    unsafe {
+        mem::write(DISPLAY.at, &kept_display);
+        mem::write(TEXT, &kept_text);
+    }
+    wr(EXCEPTION, kept[0]);
+    wr(ONCE, kept[1]);
+    for (slot, v) in slots {
+        wr(slot, v);
+    }
+    mem::unmap(page);
     r
 }
 

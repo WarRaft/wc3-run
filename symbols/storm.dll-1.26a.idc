@@ -421,6 +421,8 @@ static main() {
   set_func_cmt(0x15014fd0, "(esi out, edi time; name, ext, size): the program's folder\\Errors\\[time ]name.ext (name none: ' Log'), Errors made (left out when it can't be and isn't there). Read for wc3-run's SErrDisplayError (game/sdump.rs).", 1);
   set_name(0x15015120, "SErr_ErrorTxt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015120, "(ecx name, edx time; message): Errors\\<time> name.txt made: its header (SErr_Header, the log's title), the message (SErr_WriteText), the callback's text (0x1504c00c), its path kept (0x1504c090); its handle, or -1. Read for wc3-run's SErrDisplayError (game/sdump.rs).", 1);
+  set_name(0x15015230, "SErr_ExceptionName", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x15015230, "(esi code, ebx buf, edi size): Storm's name of the code (22), else ntdll's FormatMessageA, else unknown exception. Read for wc3-run's SErrCatchUnhandledExceptions/SErrDisplayError (game/serr.rs, game/slog.rs).", 1);
   set_name(0x15015530, "SErrDisplayAppFatal", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15015530, "#566 (devilution)", 1);
   set_name(0x15015610, "SErrGetLastError", SN_NOWARN | SN_FORCE);
@@ -466,7 +468,7 @@ static main() {
   set_name(0x15016800, "SErrUnregisterHandler", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15016800, "(handler): under the SErr lock each node of the handlers' list with it unlinked and freed. Replaced in wc3-run (game/serr.rs). #470 (checked) [replaced in wc3-run]", 1);
   set_name(0x15016880, "SErr_UnhandledFilter", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x15016880, "Storm's unhandled exception filter (its dumps and box).", 1);
+  set_func_cmt(0x15016880, "(exception pointers): the exception's name and place as the file, an access violation's text, the pointers kept (0x1504bfb8), SErrDisplayError(0x85100084, file, -5, text, 0, 1); 0. Read for wc3-run's filter (game/serr.rs).", 1);
   set_name(0x15016a00, "SErrCheckDebugSymbolLibrary", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x15016a00, "#561 (devilution)", 1);
   set_name(0x15016ae0, "SErrCatchUnhandledExceptions", SN_NOWARN | SN_FORCE);

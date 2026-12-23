@@ -1521,6 +1521,13 @@
       "source": "ours"
     },
     {
+      "at": "0x15015230",
+      "name": "SErr_ExceptionName",
+      "about": "(esi code, ebx buf, edi size): Storm's name of the code (22), else ntdll's FormatMessageA, else unknown exception. Read for wc3-run's SErrCatchUnhandledExceptions/SErrDisplayError (game/serr.rs, game/slog.rs).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15015530",
       "name": "SErrDisplayAppFatal",
       "status": "known",
@@ -1748,7 +1755,7 @@
     {
       "at": "0x15016880",
       "name": "SErr_UnhandledFilter",
-      "about": "Storm's unhandled exception filter (its dumps and box).",
+      "about": "(exception pointers): the exception's name and place as the file, an access violation's text, the pointers kept (0x1504bfb8), SErrDisplayError(0x85100084, file, -5, text, 0, 1); 0. Read for wc3-run's filter (game/serr.rs).",
       "status": "known",
       "source": "ours"
     },

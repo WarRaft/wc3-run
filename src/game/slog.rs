@@ -551,6 +551,23 @@ fn flush_log(cpu: &mut dyn Cpu, log: u32) -> u32 {
     import(cpu, LEAVE, &[lock(log & 3)])
 }
 
+/// Every log flushed (0x15023740, SErrDisplayError's first step): each
+/// list under its lock, each log with a file and something held written
+/// and flushed.
+pub(super) fn flush_all(cpu: &mut dyn Cpu) {
+    for bucket in 0..4 {
+        import(cpu, ENTER, &[lock(bucket)]);
+        let mut r = rd(LISTS + 4 * bucket);
+        while r != 0 {
+            if rd(r + 0x10C) != u32::MAX && rd(r + 0x114) != 0 {
+                flush(cpu, r);
+            }
+            r = rd(r + 4);
+        }
+        import(cpu, LEAVE, &[lock(bucket)]);
+    }
+}
+
 fn flush_r(c: &mut Call) -> u64 {
     let log = c.arg(0);
     flush_log(c.cpu, log) as u64

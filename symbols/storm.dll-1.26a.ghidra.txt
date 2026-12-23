@@ -208,6 +208,7 @@ SErr_WriteLine 0x15014e60 f
 SErr_WriteText 0x15014f10 f
 SErr_ErrorsPath 0x15014fd0 f
 SErr_ErrorTxt 0x15015120 f
+SErr_ExceptionName 0x15015230 f
 SErrDisplayAppFatal 0x15015530 f
 SErrGetLastError 0x15015610 f
 SErrIsDisplayingError 0x15015620 f

@@ -1859,7 +1859,7 @@ twins' groups of 124 functions. Replaced: 117 (`SStrHashHT`, `SStrCmp`,
 `SErrGetErrorStr`, `SErrGetLastError`, `SErrIsDisplayingError`, `SBigNew`,
 `SBigDel`, `SBigFromUnsigned`, `SBigFromBinary`, `SBigToBinaryBuffer`, `SBigPowMod`, `SBigMul`, `SBigCompare`, `SBigAdd`, `SBigSub`, `SStrUpper`, `SRegSaveString`, `SRegSaveData`, `SRegSaveValue`, `SLog587`,
 `Storm406`, `SRegLoadValue`, `SRegLoadString`, `SFileOpenArchive`, and
-`SErrDisplayError` with its dumps), all on by default; 110 self-tests, 2,709,722 inputs (the comparisons' and copy's
+`SErrDisplayError` with its dumps), all on by default; 110 self-tests, 2,710,722 inputs (the comparisons' and copy's
 only 1152 each; `SStrToInt` 100,000, `SStrToFloat` 100,000 in four
 control words: 24 and 53 bits, to nearest, down, to zero; `SStrPack`
 100,000 at every alignment, the page and the mask compared;
@@ -2420,6 +2420,18 @@ SetUnhandledExceptionFilter, the one before returned; the emulator's
 SetUnhandledExceptionFilter now keeps the filter and gives the one
 before back (as Windows; still not called: exceptions are the
 emulator's); 200 cases (another filter: caught); 1 call in the replay.
+Storm's filter itself ours since 2026-12-23 (0x15016880, a thunk set
+in its place): the exception's name (Storm's table of 22, else ntdll's
+FormatMessageA, else "unknown exception"), "0x<code> (<name>) at
+<cs>:<address>" as the file, an access violation of two parameters
+Storm's text 0xf (where, what, read or written) as the description, the
+exception's pointers kept for the dumps unless some are,
+SErrDisplayError(0x85100084, file, -5, text, 0, 1); 1000 cases against
+Storm's (every code it names, others, ntdll's message or none, the
+pointers kept or there, the locks made or not; SErrDisplayError a
+stand-in at its address). SErrDisplayError's first step, every log
+flushed (0x15023740), and the default window (SMsgGetDefaultWindow,
+0x15026410: Storm's word 0x150573a0) ours too.
 `SCompDecompress` (#552, `game/scomp.rs`): the way through a sector's
 methods in Rust (its checks, the copy when nothing's compressed, the
 first byte's flags, 0x34 refused, the work buffer kept between calls

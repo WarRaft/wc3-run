@@ -318,7 +318,7 @@
 15014f10	177	open	-	-	1	2	1	0	1	0	0			SErr_WriteText	KERNEL32!WriteFile,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter					
 15014fd0	322	open	-	-	3	5	5	0	1	0	0			SErr_ErrorsPath	KERNEL32!CreateDirectoryA,KERNEL32!GetFileAttributesA,KERNEL32!GetLastError,KERNEL32!GetModuleFileNameA,MSVCR80!sprintf					
 15015120	264	open	-	-	1	6	2	1	4	0	0			SErr_ErrorTxt	indirect,KERNEL32!CreateFileA,KERNEL32!GetLocalTime,KERNEL32!InterlockedDecrement					
-15015230	422	open	-	-	1	1	2	0	0	0	0			FUN_15015230	KERNEL32!FormatMessageA,KERNEL32!GetModuleHandleA,KERNEL32!SetLastError					
+15015230	422	open	-	-	1	1	2	0	0	0	0			SErr_ExceptionName	KERNEL32!FormatMessageA,KERNEL32!GetModuleHandleA,KERNEL32!SetLastError					
 15015530	223	open	-	-	0	5	5	0	2	0	0			SErrDisplayAppFatal	KERNEL32!ExitProcess,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA					
 15015610	6	leaf	0	0	34	0	0	0	1	0	0		replaced	SErrGetLastError				mov eax,[#];ret	self 1000,shadow,loading	
 15015620	6	leaf	0	0	0	0	0	0	1	0	0		replaced	SErrIsDisplayingError				mov eax,[#];ret	self 1000,shadow,loading	
@@ -345,7 +345,7 @@
 15016800	125	open	-	-	0	1	5	0	5	0	0		replaced	SErrUnregisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 5000,loading	
 15016880	384	open	-	-	0	7	6	0	6	1	0			SErr_UnhandledFilter	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,USER32!LoadStringA					
 15016a00	213	open	-	-	0	1	8	0	7	3	0			SErrCheckDebugSymbolLibrary	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!GetCurrentThreadId,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,MSVCR80!_vsnprintf		EXIT			
-15016ae0	12	open	-	-	0	0	1	0	0	0	0		replaced	SErrCatchUnhandledExceptions	KERNEL32!SetUnhandledExceptionFilter			push #;call dword ptr [#];ret	self 200,loading	
+15016ae0	12	open	-	-	0	0	1	0	0	0	0		replaced	SErrCatchUnhandledExceptions	KERNEL32!SetUnhandledExceptionFilter			push #;call dword ptr [#];ret	self 1200,loading	
 15016af0	15	open	-	-	6	1	0	0	0	0	0			SErrReportResourceLeak	KERNEL32!OutputDebugStringA,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA			mov eax,[esp+#];push #;push eax;call #;ret #		
 15016b00	57	leaf	0	0	6	0	0	0	2	0	0			FUN_15016b00			REGISTER			
 15016b40	161	open	-	-	1	1	0	0	0	0	0	SEvt.cpp		FUN_15016b40	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
