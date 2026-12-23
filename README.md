@@ -2848,9 +2848,14 @@ window of 1440x1080 points is 2880x2160 pixels, and the game is told that
 size (the registry's `Video\\reswidth`, `resheight`, its display modes, the
 size Windows gives a window made with `CW_USEDEFAULT`, which is what it
 renders at in a window), so its text is drawn at that size, sharp, not
-drawn at 800x600 and stretched. The window is 4:3, three quarters of the
-display's height; `WC3RUN_SIZE=WxH` sets it in points. The mouse comes in
-the game's pixels.
+drawn at 800x600 and stretched. With `-window` the window is 4:3, three
+quarters of the display's height; `WC3RUN_SIZE=WxH` sets it in points.
+Without it, as the game: the whole screen (borderless), the game at the
+screen's pixels (not in a host's window, nor with `WC3RUN_BACKGROUND`).
+A window made larger or smaller (maximized) keeps drawing: the surface
+follows it, the back buffer drawn in its middle, its proportions kept
+(`host::view`), the mouse mapped back. The mouse comes in the game's
+pixels.
 
 ## The original's behaviour and extensions
 

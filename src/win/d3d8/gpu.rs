@@ -3456,6 +3456,13 @@ pub fn present() {
     }
     let mut guard = GPU.lock().unwrap();
     let Some(g) = guard.as_mut() else { return };
+    // The window made larger or smaller: the surface its size (else it
+    // stays outdated and nothing more is shown).
+    let want = host::surface_size().unwrap_or(g.size);
+    if (g.config.width, g.config.height) != want {
+        (g.config.width, g.config.height) = want;
+        g.surface.configure(&g.device, &g.config);
+    }
     let frame = match g.surface.get_current_texture() {
         w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
         w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {
@@ -3481,6 +3488,9 @@ pub fn present() {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
+            // The back buffer in the surface's middle, its proportions kept.
+            let (ox, oy, zoom) = host::view();
+            p.set_viewport(ox as f32, oy as f32, g.size.0 as f32 * zoom as f32, g.size.1 as f32 * zoom as f32, 0.0, 1.0);
             // Joining: black till the loading screen (`join::hiding`),
             // what it waits for said on it.
             if !crate::game::join::hiding() {

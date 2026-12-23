@@ -201,6 +201,55 @@ fn press(hwnd: u32, down: u32) -> u32 {
 /// Physical pixels a logical one (Retina: 2).
 static SCALE: Mutex<f64> = Mutex::new(1.0);
 
+/// No `-window`: the game on the whole screen, at the screen's pixels.
+static FULLSCREEN: AtomicBool = AtomicBool::new(false);
+
+/// Whether the game runs on the whole screen: its command line had no
+/// `-window` (set before [`init`]).
+pub fn set_fullscreen(on: bool) {
+    FULLSCREEN.store(on, Ordering::Relaxed);
+}
+
+fn fullscreen() -> bool {
+    // In a host's window (the launcher's): its place, never the screen.
+    #[cfg(windows)]
+    if PARENT.get().is_some() {
+        return false;
+    }
+    FULLSCREEN.load(Ordering::Relaxed) && !background() && embedded().is_none()
+}
+
+/// The game's window's back buffer (its pixels when it was made) and its
+/// surface now (a window made larger, the whole screen): the buffer drawn
+/// in the surface's middle, its proportions kept.
+static BUFFER: Mutex<(u32, u32)> = Mutex::new((0, 0));
+static SURFACE: Mutex<Option<(u32, u32)>> = Mutex::new(None);
+
+/// The game's window's surface in pixels, once it's not what it was made.
+pub fn surface_size() -> Option<(u32, u32)> {
+    *SURFACE.lock().unwrap()
+}
+
+/// Where the back buffer is drawn in the surface: its corner and how much
+/// larger (1 while the window is as it was made).
+pub fn view() -> (f64, f64, f64) {
+    let (bw, bh) = *BUFFER.lock().unwrap();
+    match surface_size() {
+        Some((sw, sh)) if bw > 0 && bh > 0 => {
+            let zoom = (sw as f64 / bw as f64).min(sh as f64 / bh as f64);
+            ((sw as f64 - bw as f64 * zoom) / 2.0, (sh as f64 - bh as f64 * zoom) / 2.0, zoom)
+        }
+        _ => (0.0, 0.0, 1.0),
+    }
+}
+
+/// A point of the window (its pixels) as the game's.
+fn to_game(x: f64, y: f64) -> (i32, i32) {
+    let (ox, oy, zoom) = view();
+    let s = scale();
+    (((x - ox) / zoom / s) as i32, ((y - oy) / zoom / s) as i32)
+}
+
 /// The cursor in the game's window (logical pixels).
 /// The guest's window the host shows (the game's): where its client area
 /// is on the screen, for the cursor's screen position.
@@ -362,7 +411,11 @@ fn find_display(el: Option<&mut EventLoop<()>>) -> Display {
         let (w, h) = v.split_once('x')?;
         Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
     });
+    // No `-window`: the screen's size (the game on the whole of it).
     let (pw, ph) = points.unwrap_or_else(|| {
+        if fullscreen() {
+            return (width as f64 / scale, height as f64 / scale);
+        }
         let h = (height as f64 / scale * 0.75 / 8.0).round() * 8.0;
         (h * 4.0 / 3.0, h)
     });
@@ -649,9 +702,14 @@ pub fn window_handle(hwnd: u32) -> Result<(RawWindowHandle, RawDisplayHandle, (u
         let w = x.app.windows.get(&hwnd).ok_or_else(|| format!("no host window for {hwnd:#x}"))?;
         let h = w.window_handle().map_err(|e| e.to_string())?.as_raw();
         let d = w.display_handle().map_err(|e| e.to_string())?.as_raw();
-        let size = w.inner_size();
-        log::info!("GPU surface on {hwnd:#x}: {}x{} pixels", size.width, size.height);
-        Ok((h, d, (size.width.max(1), size.height.max(1))))
+        // The back buffer's size: the window's when it was made (it may
+        // be larger by now: the surface follows it at present).
+        let size = match *BUFFER.lock().unwrap() {
+            (0, _) | (_, 0) => (w.inner_size().width.max(1), w.inner_size().height.max(1)),
+            b => b,
+        };
+        log::info!("GPU surface on {hwnd:#x}: {}x{} pixels", size.0, size.1);
+        Ok((h, d, size))
     })
 }
 
@@ -1088,8 +1146,8 @@ pub fn cage(to: Option<[i32; 4]>) {
 /// the keyboard (else it's another program's).
 fn warp(w: &Window, x: i32, y: i32) {
     if w.has_focus() {
-        let s = scale();
-        let _ = w.set_cursor_position(winit::dpi::PhysicalPosition::new((x as f64 + 0.5) * s, (y as f64 + 0.5) * s));
+        let (s, (ox, oy, zoom)) = (scale(), view());
+        let _ = w.set_cursor_position(winit::dpi::PhysicalPosition::new(ox + (x as f64 + 0.5) * s * zoom, oy + (y as f64 + 0.5) * s * zoom));
     }
 }
 
@@ -1208,8 +1266,10 @@ impl ApplicationHandler for App {
             // The game's size is in the display's pixels: the window that
             // many pixels (points times the display's scale).
             let s = win_scale_for(el);
-            let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w as f64 / s, h as f64 / s)).with_resizable(false);
+            let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w as f64 / s, h as f64 / s));
             let attrs = if background() { attrs.with_visible(false).with_active(false) } else { attrs };
+            // No `-window`: the whole screen (the game at its pixels).
+            let attrs = if fullscreen() { attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(el.primary_monitor()))) } else { attrs };
             // Linux: the window is the game's (`org.warraft.Game`, the
             // launcher's desktop entry names it), not "Unknown".
             #[cfg(target_os = "linux")]
@@ -1238,6 +1298,8 @@ impl ApplicationHandler for App {
                     // the size asked).
                     let px = win.inner_size().width as f64 / w.max(1) as f64;
                     *SCALE.lock().unwrap() = px;
+                    *BUFFER.lock().unwrap() = (win.inner_size().width.max(1), win.inner_size().height.max(1));
+                    *SURFACE.lock().unwrap() = None;
                     log::info!("host window for {hwnd:#x}: {w}x{h}, {}x{} pixels", win.inner_size().width, win.inner_size().height);
                     // A process's new window comes to the front on Windows,
                     // and is told so (the game sleeps 50 ms a frame while
@@ -1318,7 +1380,9 @@ impl ApplicationHandler for App {
             }
             WindowEvent::CursorLeft { .. } => {
                 if let Some(w) = self.windows.get(&hwnd) {
-                    let (sw, sh) = (w.inner_size().width as f64 / scale(), w.inner_size().height as f64 / scale());
+                    let _ = w;
+                    let (bw, bh) = *BUFFER.lock().unwrap();
+                    let (sw, sh) = (bw as f64 / scale(), bh as f64 / scale());
                     let (x, y) = cursor();
                     CURSOR.0.store(x.clamp(32, (sw as i32 - 32).max(32)), Ordering::Relaxed);
                     CURSOR.1.store(y.clamp(32, (sh as i32 - 32).max(32)), Ordering::Relaxed);
@@ -1336,9 +1400,14 @@ impl ApplicationHandler for App {
                 input_activates(hwnd);
                 self.window_event(_el, id, event);
             }
+            // Made larger (the whole screen): the surface that size, the
+            // game drawn in its middle.
+            WindowEvent::Resized(size) if SHOWN.load(Ordering::Relaxed) == hwnd && size.width > 0 && size.height > 0 => {
+                let made = *BUFFER.lock().unwrap();
+                *SURFACE.lock().unwrap() = ((size.width, size.height) != made).then_some((size.width, size.height));
+            }
             WindowEvent::CursorMoved { position, .. } => {
-                let s = scale();
-                let (x, y) = ((position.x / s) as i32, (position.y / s) as i32);
+                let (x, y) = to_game(position.x, position.y);
                 mouse_moved(hwnd, x, y);
                 if let Some((x, y)) = out_of_cage(x, y, false)
                     && let Some(w) = self.windows.get(&hwnd)

@@ -60,6 +60,8 @@ fn map_outside(game: &Path, args: &[String]) -> Vec<String> {
 
 pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), String> {
     use cpu::Cpu;
+    // As the game: `-window` a window, else the whole screen.
+    win::host::set_fullscreen(!args.iter().any(|a| a.eq_ignore_ascii_case("-window")));
     win::host::init()?;
     win::thread::main_thread(cpu).map_err(|e| e.to_string())?;
     // A bare `War3.exe`: its parent is "", the current folder.
