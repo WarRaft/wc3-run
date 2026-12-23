@@ -659,14 +659,15 @@ pub fn exec(s: &mut State, ins: &Instruction) {
                 }
             }
         }
-        M::Bsf | M::Bsr => {
+        // `tzcnt` is `rep bsf` where it isn't known (CPUID doesn't say it is).
+        M::Bsf | M::Bsr | M::Tzcnt => {
             let size = s.size(ins, 0);
             let v = s.get(s.loc(ins, 1), size);
             if v == 0 {
                 s.flags |= ZF;
             } else {
                 s.flags &= !ZF;
-                let r = if m == M::Bsf { v.trailing_zeros() } else { 31 - v.leading_zeros() };
+                let r = if m != M::Bsr { v.trailing_zeros() } else { 31 - v.leading_zeros() };
                 let l = s.loc(ins, 0);
                 s.put(l, size, r);
             }
@@ -769,7 +770,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
         M::Stc => s.flags |= CF,
         M::Cmc => s.flags ^= CF,
         M::Nop | M::Wait | M::Pause | M::Lfence | M::Sfence | M::Mfence | M::Prefetchnta | M::Prefetcht0 | M::Prefetcht1 | M::Prefetcht2 => {}
-        M::Cpuid => cpuid(s),
+        M::Cpuid => cpuid(s, super::sse::seen_from(ins.ip32())),
         M::Rdtsc => {
             let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos() as u64;
             s.r[EAX] = t as u32;
@@ -805,6 +806,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
                 _ => fpu::exec(s, ins),
             }
         }
+        _ if super::sse::is_sse(ins) => super::sse::exec(s, ins),
         _ if super::mmx::is_mmx(ins) => super::mmx::exec(s, ins),
         _ => fpu::exec(s, ins),
     }
@@ -944,11 +946,14 @@ fn string(s: &mut State, ins: &Instruction) {
 }
 
 /// CPUID as a Pentium Pro's with the x87 and nothing newer: the game's
-/// MMX, SSE and 3DNow! paths left alone.
-fn cpuid(s: &mut State) {
+/// MMX, SSE and 3DNow! paths left alone. Run by a module told of SSE2
+/// ([`super::sse::sees_sse2`]) a Pentium M's: MMX, SSE and SSE2, nothing
+/// after (no FXSR: `fxsave` isn't known).
+fn cpuid(s: &mut State, sse2: bool) {
     let (a, b, c, d) = match s.r[EAX] {
         0 => (1, u32::from_le_bytes(*b"Genu"), u32::from_le_bytes(*b"ntel"), u32::from_le_bytes(*b"ineI")),
         // Family 6, the FPU, TSC, CX8, CMOV.
+        1 if sse2 => (0x0000_06D8, 0, 0, 0x0680_8111),
         1 => (0x0000_0611, 0, 0, 0x0000_8111),
         _ => (0, 0, 0, 0),
     };
