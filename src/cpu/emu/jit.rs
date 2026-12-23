@@ -9,7 +9,8 @@
 //! - The usual integer instructions are translated (`mov`, `lea`, `push`,
 //!   `pop`, arithmetic and logic with their flags, shifts by a constant,
 //!   `imul`, `setcc`, `cmovcc`, jumps, calls, returns, `movsd` and
-//!   `stosd` with their repeats); any other is the
+//!   `stosd` with their repeats), SSE's moves and scalars (`jit/sse.rs`);
+//!   any other is the
 //!   interpreter's (a call of [`exec_one`] with the instruction), after
 //!   which the block is left if EIP isn't the next instruction's.
 //! - The registers and the flags are variables while the block runs:
@@ -38,6 +39,8 @@
 //!
 //! The results are the interpreter's, flag for flag (`tests/forms.rs` with
 //! `WC3_FORMS_JIT=1` checks every form compiled against the processor).
+
+mod sse;
 
 use super::exec::{self, AF, CF, DF, OF, PF, SF, ZF};
 use super::fpu;
@@ -613,7 +616,9 @@ struct Virt {
 /// The interpreter's function for an instruction `exec` would hand on:
 /// the x87's, MMX's, else `exec` itself.
 fn interpreter(ins: &Instruction) -> unsafe extern "C" fn(*mut State, *const Instruction) {
-    if super::mmx::is_mmx(ins) {
+    if super::sse::is_sse(ins) {
+        sse::sse_one
+    } else if super::mmx::is_mmx(ins) {
         mmx_one
     } else if format!("{:?}", ins.mnemonic()).starts_with('F') {
         fpu_one
@@ -947,7 +952,8 @@ fn flags_of(ins: &Instruction) -> Option<(u32, u32)> {
         M::Clc | M::Stc => (0, CF),
         M::Cmc => (CF, CF),
         M::Cld | M::Std => (0, DF),
-        M::Movsd | M::Stosd => (DF, 0),
+        _ if sse::sets_flags(ins) => (0, ARITH),
+        M::Movsd | M::Stosd if string(ins) => (DF, 0),
         _ if ins.condition_code() != ConditionCode::None => (cond_reads(ins.condition_code()), 0),
         _ => (0, 0),
     })
@@ -1058,7 +1064,7 @@ fn string(ins: &Instruction) -> bool {
 /// Whether the translation knows the instruction (else the interpreter runs it).
 pub fn translated(ins: &Instruction) -> bool {
     use Mnemonic as M;
-    if x87(ins).is_some() {
+    if x87(ins).is_some() || sse::translated(ins) {
         return true;
     }
     // `rep ret`: a return (the prefix does nothing).
@@ -1349,6 +1355,7 @@ impl<'a> Translator<'a> {
             2 => written_n::<2>,
             4 => written_n::<4>,
             8 => written_n::<8>,
+            16 => written_n::<16>,
             _ => unreachable!("a compiled store of {size} bytes"),
         };
         let f = self.b.ins().iconst(self.ptr, f as *const () as usize as i64);
@@ -2421,6 +2428,10 @@ impl<'a> Translator<'a> {
         use Mnemonic as M;
         let m = ins.mnemonic();
         let next = ins.next_ip32();
+        if sse::translated(ins) {
+            self.sse(ins, need);
+            return false;
+        }
         match m {
             M::Mov => {
                 let size = Self::size(ins, 0);

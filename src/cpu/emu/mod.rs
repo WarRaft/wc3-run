@@ -79,7 +79,7 @@ pub(super) const BLOCK: usize = 64;
 pub(crate) static CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 pub(super) static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
 /// A page that's code or before one (1; never cleared): compiled code's
-/// stores (8 bytes at most: in their first byte's page or the next) look
+/// stores (16 bytes at most: in their first byte's page or the next) look
 /// at their first byte's page here only, [`written`] then telling.
 pub(super) static NEAR_CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 

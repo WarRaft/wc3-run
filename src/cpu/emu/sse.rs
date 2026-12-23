@@ -201,7 +201,7 @@ pub enum Op {
 }
 
 impl Op {
-    fn from(n: u32) -> Op {
+    pub fn from(n: u32) -> Op {
         [Op::Add, Op::Sub, Op::Mul, Op::Div, Op::Sqrt][n as usize]
     }
 }
@@ -457,6 +457,40 @@ fn estimate(root: bool, v: u64) -> u64 {
     }
     let r = (if root { 1.0 / x.sqrt() } else { 1.0 / x }) as f32;
     SINGLE.daz(r.to_bits() as u64, DAZ)
+}
+
+// The scalars for compiled code, where it can't do them itself: on the
+// state's register `dst` (its low lane) and its MXCSR.
+
+fn format(double: bool) -> Format {
+    if double { DOUBLE } else { SINGLE }
+}
+
+fn lane(s: &State, i: usize, double: bool) -> u64 {
+    if double { s.xmm[i] as u64 } else { s.xmm[i] as u32 as u64 }
+}
+
+fn set_lane(s: &mut State, i: usize, double: bool, v: u64) {
+    let m = low(if double { 64 } else { 32 });
+    s.xmm[i] = s.xmm[i] & !m | v as u128 & m;
+}
+
+pub(super) fn arith_with(s: &mut State, op: u32, double: bool, dst: usize, b: u64) {
+    let v = arith(Op::from(op), format(double), lane(s, dst, double), b, &mut s.mxcsr);
+    set_lane(s, dst, double, v);
+}
+
+pub(super) fn compare_with(s: &mut State, double: bool, quiet: bool, a: usize, b: u64) -> u32 {
+    ordered_flags(format(double), quiet, lane(s, a, double), b, &mut s.mxcsr)
+}
+
+pub(super) fn to_int_with(s: &mut State, double: bool, v: u64) -> u32 {
+    to_int(format(double), v, true, &mut s.mxcsr)
+}
+
+pub(super) fn convert_with(s: &mut State, to_double: bool, int: bool, dst: usize, v: u64) {
+    let v = if int { from_int(format(to_double), v as u32, &mut s.mxcsr) } else { converted(format(!to_double), format(to_double), v, &mut s.mxcsr) };
+    set_lane(s, dst, to_double, v);
 }
 
 // The registers' lanes.

@@ -34,7 +34,7 @@ in its own window (macOS) or as a process.
   DESYNC, FPS, SCRIPT, RENDERER, JOIN, UDP_PORT, SIZE, SHOT …), each
   explained where it's used below.
 - **Test:** `cargo test` (`tests/matching.rs`, `x87.rs`, `fonts.rs`,
-  `forms.rs`, `winsock.rs`, `compat32.rs`); in-game maps
+  `forms.rs`, `sse.rs`, `winsock.rs`, `compat32.rs`); in-game maps
   `tests/maps/*.sh` (`assets`, `literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
   VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
@@ -216,6 +216,26 @@ without touching the rest.
      (five in the code, read from data: not run); a value past a double's
      range (the x87's is wider) isn't checked. The chat replay under the
      emulator after it: 169 turns the same.
+     **SSE and SSE2** (`cpu/emu/sse.rs`), for a DLL that isn't the game's
+     (a mod's, built by a newer MSVC, which has no way without them): the
+     XMM registers and MXCSR in the guest thread's state, every
+     instruction of the two (and of MMX), the arithmetic in integers with
+     MXCSR's rounding, flushing and flags exact, so the same on x86-64 and
+     arm64. CPUID still says none of it to the game: only code in a module
+     the loader names by `emu::sse::sees_sse2(base, size)` (before its
+     first code runs) is told of MMX, SSE and SSE2; nobody is of SSE3 or
+     AVX, which aren't known. Checked as the rest by `tests/forms.rs`:
+     every form of MMX, SSE and SSE2, and every one UjAPI.dll and its
+     AngelScript.dll have (but what's behind their CPUID checks: SSSE3,
+     SSE4.2, AVX). Known to differ, and only said there: the x87's
+     functions by the host's libm (`fsin`, `fptan`, `fyl2x` ...; Game.dll
+     has none), `fprem` of far apart operands. Not as the processor: an
+     unmasked exception isn't raised, `movaps` of an unaligned address
+     doesn't fault, `rcpps` and `rsqrtps` are the rounded value.
+     Compiled (`cpu/emu/jit/sse.rs`): the moves, the bitwise ones, the
+     scalar arithmetic, compares and conversions, by the host's own
+     operation where it surely gives the same bits and flags; packed
+     arithmetic and shuffles are the interpreter's.
   3. **Fast**: decoded blocks kept (done: `cpu/emu/mod.rs`; a block from
      an address to its first jump, call or return; a page code was
      decoded from is marked, a write to it, the guest's or the host's,
