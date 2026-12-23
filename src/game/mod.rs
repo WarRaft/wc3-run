@@ -586,7 +586,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     // switch out of the guest and back, slower than the original's code;
     // they're for checking and porting, a player gains nothing yet.
     let want = std::env::var("WC3RUN_REPLACE").unwrap_or_default();
-    let original = std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty());
+    let original = crate::mods::on() || std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty());
     let mut on = 0;
     for (name, at, sw, _) in SWITCHES.lock().unwrap().iter() {
         // WC3RUN_SKIP=<names>: those left off (the defaults too).

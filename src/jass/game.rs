@@ -199,6 +199,10 @@ fn switch(on: bool) {
 /// ours against replays of maps that don't ask: never a player's choice
 /// in a game played, its players would desync).
 fn active() -> bool {
+    // A mod's DLL works in the game's own VM.
+    if crate::mods::on() {
+        return false;
+    }
     match std::env::var("WC3RUN_JASS").as_deref() {
         Ok("0") => false,
         Ok("1") => true,

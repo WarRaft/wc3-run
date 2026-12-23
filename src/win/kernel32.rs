@@ -615,6 +615,13 @@ pub fn get(name: &str) -> Imp {
 
         // Files
         "ReadFile" => stdcall(5, |c| {
+            if let Some(p) = sync::pipe(c.arg(0)) {
+                let n = p.read(unsafe { std::slice::from_raw_parts_mut(c.arg(1) as usize as *mut u8, c.arg(2) as usize) });
+                if c.arg(3) != 0 {
+                    unsafe { mem::write_u32(c.arg(3), n as u32) };
+                }
+                return 1;
+            }
             let Some(f) = sync::file(c.arg(0)) else {
                 set_last_error(ERROR_INVALID_HANDLE);
                 return 0;
@@ -649,6 +656,13 @@ pub fn get(name: &str) -> Imp {
             1
         }),
         "WriteFile" => stdcall(5, |c| {
+            // What a mod tells its launcher: nothing we need.
+            if sync::pipe(c.arg(0)).is_some() {
+                if c.arg(3) != 0 {
+                    unsafe { mem::write_u32(c.arg(3), c.arg(2)) };
+                }
+                return 1;
+            }
             let data = unsafe { mem::slice(c.arg(1), c.arg(2)) };
             // WC3RUN_STACK_ON=<part of a name>: who writes it (the return
             // addresses in the game's code on the guest's stack).

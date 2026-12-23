@@ -49,6 +49,10 @@ fn error_of(e: &std::io::Error, path: &Path) -> u32 {
 
 /// CreateFile, whichever way the name came: its handle, or INVALID.
 pub fn create(name: &str, access: u32, disposition: u32, flags: u32) -> u64 {
+    if let Some(pipe) = crate::mods::pipe(name) {
+        set_last_error(0);
+        return sync::add(Obj::Pipe(pipe)) as u64;
+    }
     if device(name) {
         log::debug!("CreateFile({name}): a device, none here");
         set_last_error(ERROR_FILE_NOT_FOUND);

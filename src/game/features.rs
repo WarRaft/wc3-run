@@ -224,6 +224,10 @@ fn register_native(cpu: &mut dyn Cpu, n: &Native) {
 
 /// Hooks the game's start (once Game.dll is loaded).
 pub fn install(cpu: &mut dyn Cpu) {
+    // A mod's DLL has natives of its own, some by the same names.
+    if crate::mods::on() {
+        return;
+    }
     let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
     let o = original.clone();
     let handler = std::sync::Arc::new(move |c: &mut Call| on_register_common(c, o.load(std::sync::atomic::Ordering::Relaxed)));

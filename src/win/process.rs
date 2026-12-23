@@ -393,8 +393,27 @@ pub fn get(name: &str) -> Imp {
         }),
         "ConnectNamedPipe" => refused(2, name, ERROR_INVALID_HANDLE),
         "DisconnectNamedPipe" => refused(1, name, ERROR_INVALID_HANDLE),
-        "SetNamedPipeHandleState" => refused(4, name, ERROR_INVALID_HANDLE),
-        "PeekNamedPipe" => refused(6, name, ERROR_INVALID_HANDLE),
+        "SetNamedPipeHandleState" => stdcall(4, |c| {
+            if sync::pipe(c.arg(0)).is_some() {
+                return 1;
+            }
+            set_last_error(ERROR_INVALID_HANDLE);
+            0
+        }),
+        // Only how much there is (no one asks for the bytes themselves).
+        "PeekNamedPipe" => stdcall(6, |c| {
+            let Some(p) = sync::pipe(c.arg(0)) else {
+                set_last_error(ERROR_INVALID_HANDLE);
+                return 0;
+            };
+            let n = p.waiting() as u32;
+            for (at, v) in [(c.arg(3), 0), (c.arg(4), n), (c.arg(5), n)] {
+                if at != 0 {
+                    unsafe { mem::write_u32(at, v) };
+                }
+            }
+            1
+        }),
 
         // A console: a window's program has none, and gets none
         "AllocConsole" => refused(0, name, ERROR_ACCESS_DENIED),

@@ -21,6 +21,8 @@ pub enum Obj {
     /// An I/O completion port: completions (bytes, key, OVERLAPPED*,
     /// status: 0, or the error).
     Port(std::collections::VecDeque<(u32, u32, u32, u32)>),
+    /// The pipe of a mod's launcher, which we are.
+    Pipe(Arc<crate::mods::Pipe>),
     /// A handle that does nothing (stdin, a port not used yet ...).
     Other(&'static str),
 }
@@ -85,6 +87,14 @@ pub fn close(h: u32) -> bool {
 /// The files open now: their handle, the name the guest opened them by.
 pub fn open_files() -> Vec<(u32, String)> {
     with(|t| t.objs.iter().filter_map(|(h, o)| if let Obj::File(f) = o { Some((*h, f.lock().unwrap().name.clone())) } else { None }).collect())
+}
+
+/// The launcher's pipe behind a handle.
+pub fn pipe(h: u32) -> Option<Arc<crate::mods::Pipe>> {
+    with(|t| match t.objs.get(&h) {
+        Some(Obj::Pipe(p)) => Some(p.clone()),
+        _ => None,
+    })
 }
 
 pub fn file(h: u32) -> Option<Arc<Mutex<fs::File>>> {
@@ -231,6 +241,7 @@ thread_local! {
 fn kind(o: &Obj) -> String {
     match o {
         Obj::File(_) => "a file".into(),
+        Obj::Pipe(_) => "a pipe".into(),
         Obj::Find(_) => "a search".into(),
         Obj::Mapping(_) => "a file's mapping".into(),
         Obj::Section(_) => "shared memory".into(),

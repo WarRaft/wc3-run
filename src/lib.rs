@@ -16,6 +16,7 @@ pub mod inventory;
 pub mod jass;
 pub mod loader;
 pub mod mem;
+pub mod mods;
 pub mod os;
 pub mod pe;
 pub mod storm;
@@ -79,6 +80,7 @@ pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), 
         cpu.call(start, &[]);
     }
     let base = loader::load(cpu, "game.dll", false)?.ok_or_else(|| none("Game.dll"))?;
+    mods::load(cpu)?;
     let main = loader::export(base, "GameMain").ok_or("Game.dll has no GameMain")?;
     log::info!("running GameMain from {}", loader::describe(main));
     let code = cpu.call(main, &[base]);
