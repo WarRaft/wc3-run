@@ -708,6 +708,10 @@ BODY_ARGS = False
 # where a run decided.
 FLIP = set()
 CHOICES = []
+# A `sub esp, n` past the first instruction, nothing on the stack yet, is a
+# call's arguments' room (`sub esp, 8; fstp [esp+4]; fstp [esp]; call T`
+# in a function without locals), not the locals: a function's last tries.
+ARGS_ROOM = False
 REG_KEEP = False
 # The fewest words pushed for a virtual call (function, vtable offset,
 # object's register), by the call's address, and whether a method is
@@ -1321,7 +1325,7 @@ def step(at, b, k, st, nargs, size):
         return go(14, None)
     # sub esp, n: the locals (first, or after the SEH record); under a
     # page (more is `__alloca_probe`'s; the check's stack is 0x10000).
-    if o in (0x81, 0x83) and m == 0xEC and (k == 0 or (k == 14 and st.frame == 12 and st.depth == 3) or (st.frame == 0 and st.depth == 0 and not st.saved and not st.cookie)):
+    if o in (0x81, 0x83) and m == 0xEC and (k == 0 or (k == 14 and st.frame == 12 and st.depth == 3) or (st.frame == 0 and st.depth == 0 and not st.saved and not st.cookie and not ARGS_ROOM)):
         v, ln = (b[k + 2], 3) if o == 0x83 else (u32(b, k + 2), 6)
         if v % 4 or not 0 < v < 0x1000:
             raise No
@@ -2812,15 +2816,21 @@ def site(at, nargs):
 
 def site_as(at, nargs):
     """Every try (`decode_site`); all failed, again with LATER_ALL."""
-    global LATER_ALL
+    global LATER_ALL, ARGS_ROOM
+    keep = LATER_ALL, ARGS_ROOM
     try:
-        return decode_site(at, nargs)
-    except No:
-        LATER_ALL = True
+        LATER_ALL = ARGS_ROOM = False
         try:
             return decode_site(at, nargs)
-        finally:
-            LATER_ALL = False
+        except No as e:
+            for LATER_ALL, ARGS_ROOM in ((True, False), (False, True), (True, True)):
+                try:
+                    return decode_site(at, nargs)
+                except No:
+                    pass
+            raise e
+    finally:
+        LATER_ALL, ARGS_ROOM = keep
 
 
 def decode_site(at, nargs):
@@ -2906,6 +2916,10 @@ def decode_site(at, nargs):
     kept = {o[1] for j, o in enumerate(ops) if o[0] == 'StoreLocal' and o[2] == 4 and j and ops[j - 1][0] == 'Local' and ops[j - 1][1] == 4}
     if any(o[0] == 'LoadLocal' and o[2] in kept for o in ops):
         raise No('a stack address read back')
+    if ARGS_ROOM and any(o[0] == 'Drop' for o in ops) and any(o[0] == 'Call' and o[2] & KEEP for o in ops):
+        # Words made by `sub esp` a call was given and left, dropped at the
+        # end: the locals after all (0x6F525F90, a method's words not known).
+        raise No('the locals taken for arguments')
     if ex[1] is None:
         if ALL:
             # Its exits all tail jumps through pointers: what it pops is
@@ -2991,7 +3005,12 @@ HOOKED = set()
 for _m in ('game/view.rs', 'game/glyphs.rs', 'game/sounds.rs', 'game/stages.rs', 'game/typing.rs', 'game/features.rs', 'game/drawers.rs', 'jass/game.rs'):
     _f = os.path.join(_root, 'src', _m)
     if os.path.exists(_f):
-        HOOKED |= {int(x.replace('_', ''), 16) for x in re.findall(r'const [A-Z0-9_]+: (?:u32 = |\(u32, [^=]*= \()(0x6F[0-9A-Fa-f_]+)[;,]', open(_f).read())}
+        _t = '\n'.join(x.split('//')[0] for x in open(_f).read().split('\n'))
+        for _n, _a in re.findall(r'const ([A-Z0-9_]+): (?:u32 = |\(u32, [^=]*= \()(0x6F[0-9A-Fa-f_]+)[;,]', _t):
+            # One only called (`hook::call_fast(cpu, X, ...)`) isn't patched
+            # or read: ours is called as well.
+            if len(re.findall(rf'\b{_n}\b', _t)) - 1 != len(re.findall(rf'hook::call_\w+\([^,()]*, {_n},', _t)) or f'pub const {_n}:' in _t:
+                HOOKED.add(int(_a.replace('_', ''), 16))
 
 
 def hooked(at):

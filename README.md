@@ -1614,12 +1614,12 @@ counts a function whatever family took it):
 |---|---:|---:|---:|
 | `pure-leaf` | 9502 | 9473 | 29 |
 | `leaf` | 1435 | 1429 | 6 |
-| `pure-tree` | 5121 | 5108 | 13 |
+| `pure-tree` | 5121 | 5111 | 10 |
 | `tree` | 1591 | 1582 | 9 |
-| `runtime-tree` | 10191 | 10042 | 149 |
-| `open` | 44408 | 44018 | 390 |
-| all | 72248 | 71652 | 596 |
-| JASS natives (`natives.tsv`) | 1291 | 1276 | 15 |
+| `runtime-tree` | 10191 | 10045 | 146 |
+| `open` | 44408 | 44057 | 351 |
+| all | 72248 | 71697 | 551 |
+| JASS natives (`natives.tsv`) | 1291 | 1288 | 3 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first, counted before 2026-12-24,
@@ -1738,8 +1738,21 @@ already, `all` keeps one), none different.
   by `sub esp, 12` and not written yet: old return addresses there, zeros
   in ours. Nobody should read them, but no check can say so.
 
+Then (2026-12-25): 45 sites more, 12 of them natives, none different.
+- `ARGS_ROOM`, a function's last tries: a `sub esp, n` past the first
+  instruction with nothing on the stack is a call's arguments' room
+  (`sub esp, 8; fstp [esp+4]; fstp [esp]; call T` in a function without
+  locals), not the locals. Not one a call leaves and the end drops: those
+  are the locals (0x6F525F90: the check saw it).
+- `HOOKED` no longer counts a function our hooks only call
+  (`hook::call_fast(cpu, X, ...)`): 20 of the JASS VM's and the glyphs'.
+- The check's `FAULTED` could stay set after its last input, and the game
+  going on after a self-test (never a player's) had every replacement stop
+  at its first call: 0x6F4C34D0, the thread's tables, gave 0 and the game
+  crashed as it started. `run` looks at it only within the check now.
+
 What's left by what stops it (2026-12-24, 811 of Game.dll's before the
-133 above, 596 now): compared
+133 above, 551 now): compared
 on no input ~175; an import's thunk 149 (left as they are); other hooks'
 own code 38; `call pops more than pushed` 40; a register its callers read
 not known at its end (the cookie's, mostly) 28; a callee's pops not known

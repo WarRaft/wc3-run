@@ -923,7 +923,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 if PROBE.get() && CALLS.get() > CALLS_MOST.max(ops.len() as u32) {
                     fault(7);
                 }
-                if FAULTED.get() {
+                // (Only the check's: its last input may leave it set, and the
+                // game goes on after it.)
+                if PROBE.get() && FAULTED.get() {
                     return (0, 0, 0);
                 }
                 if RECORD.get()

@@ -2364,14 +2364,14 @@
       "at": "0x6F3B45D0",
       "name": "SetCameraPosition",
       "conv": "(RR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3B4610",
       "name": "SetCameraQuickPosition",
       "conv": "(RR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -4216,7 +4216,7 @@
       "at": "0x6F3C19C0",
       "name": "MoveRectTo",
       "conv": "(Hrect;RR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -5714,7 +5714,7 @@
       "at": "0x6F3C5FA0",
       "name": "SetUnitPathing",
       "conv": "(Hunit;B)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -8437,7 +8437,7 @@
       "at": "0x6F3CCCA0",
       "name": "SetSoundDistances",
       "conv": "(Hsound;RR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -8535,14 +8535,14 @@
       "at": "0x6F3CCF80",
       "name": "RegisterStackedSound",
       "conv": "(Hsound;BRR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3CCFB0",
       "name": "UnregisterStackedSound",
       "conv": "(Hsound;BRR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -8983,7 +8983,7 @@
       "at": "0x6F3D0A20",
       "name": "Rect",
       "conv": "(RRRR)Hrect;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -9123,7 +9123,7 @@
       "at": "0x6F3D2090",
       "name": "GetSpellTargetLoc",
       "conv": "()Hlocation;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -9340,21 +9340,21 @@
       "at": "0x6F3D3E90",
       "name": "GetCameraTargetPositionLoc",
       "conv": "()Hlocation;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3D3EE0",
       "name": "GetCameraEyePositionLoc",
       "conv": "()Hlocation;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3D3F30",
       "name": "ExecuteFunc",
       "conv": "(S)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -9522,7 +9522,7 @@
       "at": "0x6F449CE0",
       "name": "JassThread_Pop",
       "about": "The current thread taken off it.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9530,7 +9530,7 @@
       "name": "JassThread_ById",
       "conv": "fastcall",
       "about": "A thread by its number.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9586,7 +9586,7 @@
       "name": "Natives_Find",
       "conv": "fastcall",
       "about": "A native's record by name: +0x1C the function, +0x20 how many arguments, +0x24 the signature.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9594,7 +9594,7 @@
       "name": "JassThread_Push",
       "conv": "fastcall",
       "about": "The thread (ECX) made the current one: TLS slot 5's stack (+0xC the array, +0x14 how many).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9689,7 +9689,7 @@
       "name": "JassFrame_Free",
       "conv": "thiscall",
       "about": "A frame back to the pool (0x6FAB728C).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9697,7 +9697,7 @@
       "name": "JassFunctions_Find",
       "conv": "thiscall",
       "about": "A function's record by name ([t+0x2884]): its bytecode at +0x18.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9721,7 +9721,7 @@
       "name": "JassFrame_Release",
       "conv": "thiscall",
       "about": "A frame's values let go (the thread on the stack).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9752,7 +9752,7 @@
       "name": "JassVM_CodeArg",
       "conv": "thiscall",
       "about": "A code argument made of a bytecode address.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9768,7 +9768,7 @@
       "name": "JassVM_Intern",
       "conv": "thiscall",
       "about": "A string's id in a thread's table by its characters (held).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10873,7 +10873,7 @@
       "name": "File_Unload",
       "conv": "fastcall",
       "about": "ECX a buffer of File_Load's, EDX 1: SFileUnloadFile.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10889,7 +10889,7 @@
       "name": "Stream_WriteU32",
       "conv": "thiscall",
       "about": "A number written.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10897,7 +10897,7 @@
       "name": "Stream_WriteU32s",
       "conv": "thiscall",
       "about": "Numbers written: where they are, how many.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10905,7 +10905,7 @@
       "name": "Stream_Readable",
       "conv": "thiscall",
       "about": "Are bytes there: where, how many.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10913,7 +10913,7 @@
       "name": "Stream_ReadU32",
       "conv": "thiscall",
       "about": "A number read: where it goes.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10921,7 +10921,7 @@
       "name": "Net_Global",
       "conv": "fastcall",
       "about": "ECX an index: the object there (0xE the net provider in use, 0 if none).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11305,7 +11305,7 @@
       "name": "Gx_SetLightFade",
       "conv": "stdcall",
       "about": "(a, b) how every light weakens with the distance and its square: 0 and 0.0005, set once (0x6F00970D).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -13348,7 +13348,7 @@
       "name": "Fonts_Find",
       "conv": "thiscall",
       "about": "A font loaded before, by its name.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -13364,7 +13364,7 @@
       "name": "FT_Get_Char_Index",
       "conv": "fastcall",
       "about": "(face, char).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -13372,7 +13372,7 @@
       "name": "FT_Set_Pixel_Sizes",
       "conv": "fastcall",
       "about": "(face, width; height).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     }
   ],

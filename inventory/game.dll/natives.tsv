@@ -353,8 +353,8 @@
 6f3b4510	open	-	-	19	native,replaced	SetUbersplatRender	MSVCR80!_CItan,MSVCR80!strtol,indirect,KERNEL32!WaitForSingleObject
 6f3b4530	open	-	-	19	native,replaced	SetUbersplatRenderAlways	MSVCR80!_CItan,MSVCR80!strtol,indirect,KERNEL32!WaitForSingleObject
 6f3b4570	open	-	-	92	native,replaced	SetDoodadAnimation	indirect,MSVCR80!_CIsqrt,MSVCR80!qsort,MSVCR80!_CItan
-6f3b45d0	open	-	-	55	native	SetCameraPosition	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3b4610	open	-	-	63	native	SetCameraQuickPosition	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3b45d0	open	-	-	55	native,replaced	SetCameraPosition	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3b4610	open	-	-	63	native,replaced	SetCameraQuickPosition	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b4650	open	-	-	91	native,replaced	PingMinimap	indirect,MSVCR80!atol,MSVCR80!_CIpow,MSVCR80!_CIsqrt
 6f3b46b0	open	-	-	35	native,replaced	ResetToGameCamera	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3b46e0	open	-	-	27	native,replaced	StopCamera	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -569,7 +569,7 @@
 6f3c1960	open	-	-	23	native,replaced	GetRectMinY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1980	open	-	-	23	native,replaced	GetRectMaxX	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c19a0	open	-	-	23	native,replaced	GetRectMaxY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c19c0	open	-	-	43	native	MoveRectTo	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c19c0	open	-	-	43	native,replaced	MoveRectTo	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c19f0	open	-	-	54	native,replaced	MoveRectToLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1a30	open	-	-	117	native,replaced	SetFogStateRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c1ab0	open	-	-	104	native,replaced	SetFogStateRadius	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -777,7 +777,7 @@
 6f3c5f10	open	-	-	44	native,replaced	SetUnitRescuable	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c5f40	open	-	-	26	native,replaced	SetUnitRescueRange	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c5f60	open	-	-	53	native,replaced	SetUnitColor	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c5fa0	open	-	-	139	native	SetUnitPathing	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c5fa0	open	-	-	139	native,replaced	SetUnitPathing	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c6180	open	-	-	17	native,replaced	QueueUnitAnimation	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3c61a0	open	-	-	17	native,replaced	SetUnitAnimation	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
 6f3c61c0	open	-	-	35	native,replaced	SetUnitAnimationWithRarity	indirect,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter
@@ -1157,7 +1157,7 @@
 6f3ccc40	open	-	-	26	native,replaced	SetSoundVolume	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccc60	open	-	-	31	native,replaced	SetSoundPitch	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccc80	open	-	-	26	native,replaced	SetSoundPlayPosition	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3ccca0	open	-	-	43	native	SetSoundDistances	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3ccca0	open	-	-	43	native,replaced	SetSoundDistances	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cccd0	open	-	-	31	native,replaced	SetSoundDistanceCutoff	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cccf0	open	-	-	59	native,replaced	SetSoundConeAngles	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccd30	open	-	-	84	native,replaced	SetSoundConeOrientation	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1171,8 +1171,8 @@
 6f3ccf20	open	-	-	23	native,replaced	GetSoundDuration	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccf40	open	-	-	23	native,replaced	GetSoundIsPlaying	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccf60	open	-	-	23	native,replaced	GetSoundIsLoading	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3ccf80	open	-	-	48	native	RegisterStackedSound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3ccfb0	open	-	-	48	native	UnregisterStackedSound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3ccf80	open	-	-	48	native,replaced	RegisterStackedSound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3ccfb0	open	-	-	48	native,replaced	UnregisterStackedSound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3ccfe0	open	-	-	95	native,replaced	AddWeatherEffect	indirect,MSVCR80!_CItan,MSVCR80!_vsnprintf,MSVCR80!rand
 6f3cd240	open	-	-	26	native,replaced	DestroyEffect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3cd260	open	-	-	59	native,replaced	AddSpecialEffectLoc	indirect,MSVCR80!_CItan,MSVCR80!_CIsqrt,MSVCR80!strtol
@@ -1235,7 +1235,7 @@
 6f3d0710	open	-	-	279	native,replaced	Or	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0830	open	-	-	245	native,replaced	Not	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0930	open	-	-	240	native,replaced	CreateRegion	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d0a20	open	-	-	417	native	Rect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d0a20	open	-	-	417	native,replaced	Rect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0bd0	open	-	-	388	native,replaced	RectFromLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0d60	open	-	-	259	native,replaced	GetWorldBounds	indirect,MSVCR80!_CItan,MSVCR80!strtol,KERNEL32!WaitForSingleObject
 6f3d0e70	open	-	-	276	native,replaced	CreateFogModifierRect	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1255,7 +1255,7 @@
 6f3d1dd0	open	-	-	281	native,replaced	TriggerRegisterPlayerUnitEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d1ef0	open	-	-	241	native,replaced	TriggerRegisterPlayerChatEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d1ff0	open	-	-	148	native,replaced	GetOrderPointLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d2090	open	-	-	273	native	GetSpellTargetLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d2090	open	-	-	273	native,replaced	GetSpellTargetLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d21b0	open	-	-	262	native,replaced	TriggerRegisterUnitStateEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d22c0	open	-	-	225	native,replaced	TriggerRegisterDeathEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d23b0	open	-	-	279	native,replaced	TriggerRegisterUnitEvent	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
@@ -1286,7 +1286,7 @@
 6f3d3c30	open	-	-	263	native,replaced	CreateMIDISound	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d3d40	open	-	-	241	native,replaced	CreateCameraSetup	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d3e40	open	-	-	71	native,replaced	CameraSetupGetDestPositionLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d3e90	open	-	-	65	native	GetCameraTargetPositionLoc	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d3ee0	open	-	-	65	native	GetCameraEyePositionLoc	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3d3f30	open	-	-	189	native	ExecuteFunc	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!InterlockedCompareExchange
+6f3d3e90	open	-	-	65	native,replaced	GetCameraTargetPositionLoc	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d3ee0	open	-	-	65	native,replaced	GetCameraEyePositionLoc	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3d3f30	open	-	-	189	native,replaced	ExecuteFunc	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!InterlockedCompareExchange
 6f3d4000	open	-	-	23	native,replaced	SetTeams	indirect
