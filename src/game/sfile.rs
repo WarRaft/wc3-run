@@ -13,8 +13,9 @@
 //! A file: +0 its link, +0x10c, +0x12c, +0x138 its buffers, +0x110 its own
 //! disk file, +0x114 its archive, +0x144 its references.
 //!
-//! A null archive (Storm unlinks a list's head of its own then) is the
-//! original's.
+//! A read by Storm's own steps, its sectors, its requests and their thread
+//! at the end (`read_steps`, `requests_thread`). Storm's code is reached by
+//! the self-tests alone, as what ours is compared with.
 
 use super::softfloat::Floats;
 use crate::cpu::{Call, Cpu};
@@ -1390,6 +1391,11 @@ pub(super) fn set_error(cpu: &mut dyn Cpu, code: u32) {
     import(cpu, SET_LAST_ERROR, &[code]);
 }
 
+/// SetLastError(0), Storm's copy left.
+pub(super) fn clear_system_error(cpu: &mut dyn Cpu) {
+    import(cpu, SET_LAST_ERROR, &[0]);
+}
+
 /// Storm's hash of a name (0x150175e0): its characters upper-cased (the C
 /// library's toupper of each, signed: the ASCII letters) through the crypt
 /// table's `kind`-th part.
@@ -1594,16 +1600,18 @@ fn on_disk(cpu: &mut dyn Cpu, name: &[u8], flags: u32) -> Option<Vec<u8>> {
 /// A file on disk read whole as SFileReadFileEx reads one (0x15017810):
 /// SFile_ReadAt from where it is.
 fn read_disk(cpu: &mut dyn Cpu, handle: u32, buf: u32, len: u32, name: u32) -> (bool, u32) {
-    read_disk_at(cpu, handle, u32::MAX, buf, len, name, false)
+    read_disk_at(cpu, handle, u32::MAX, buf, len, name, 0, false)
 }
 
 /// SFile_ReadAt (0x15017770): ReadFile, from `at` (SetFilePointer before
 /// each try; -1: from where it is); failing, the I/O error mode's way (its
 /// callback asked with the name, the error and the tries; Storm's fatal
-/// error; tried again). The bytes read: all (else Storm's error 0x26;
+/// error; tried again). At `place` (not 0: an archive's +0x144) where it
+/// has read to, each try. The bytes read: all (else Storm's error 0x26;
 /// `thread`: as its requests' thread sets it, Storm's copy alone, the
 /// system's last error being that thread's).
-fn read_disk_at(cpu: &mut dyn Cpu, handle: u32, at: u32, buf: u32, len: u32, name: u32, thread: bool) -> (bool, u32) {
+#[allow(clippy::too_many_arguments)]
+fn read_disk_at(cpu: &mut dyn Cpu, handle: u32, at: u32, buf: u32, len: u32, name: u32, place: u32, thread: bool) -> (bool, u32) {
     let read = crate::win::heap::alloc(4);
     let mut tries = 0;
     let ok = loop {
@@ -1612,6 +1620,9 @@ fn read_disk_at(cpu: &mut dyn Cpu, handle: u32, at: u32, buf: u32, len: u32, nam
             call_import(cpu, SET_FILE_POINTER, &[handle, at, 0, 0]);
         }
         let r = call_import(cpu, READ_FILE, &[handle, buf, len, read, 0]);
+        if place != 0 {
+            wr(place, rd(read).wrapping_add(at));
+        }
         if r != 0 {
             if rd(read) != len {
                 if thread {
@@ -1747,7 +1758,7 @@ pub(super) fn read_disk_overlapped(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u3
     }
     import(cpu, LEAVE, &[LOCK]);
     for (req, at, to, piece) in queued {
-        let (_, got) = read_disk_at(cpu, rd(f + 0x110), at, to, piece, f + 8, true);
+        let (_, got) = read_disk_at(cpu, rd(f + 0x110), at, to, piece, f + 8, 0, true);
         wr(req + 0x3C, got);
         import(cpu, ENTER, &[LOCK]);
         let refs = rd(f + 0x144).wrapping_sub(1);
@@ -1790,6 +1801,7 @@ pub(super) fn check_disk_overlapped(cpu: &mut dyn Cpu, original: u32) -> Result<
         *f = rd(slot);
     }
     crate::win::heap::free(slot);
+    thread_of(cpu, true);
     let each = rd(super::mpq::REQUEST_SIZE);
     let cases = [(0, 0x10, true), (0x123, 0x1000, true), (0, each, true), (5, each + 1, true), (0x1000, 2 * each + 0x777, true), (len - 0x800, 0x2000, true), (len + 0x10, 0x10, true), (7, 0x300, false)];
     let mut n = 0;
@@ -1830,6 +1842,7 @@ pub(super) fn check_disk_overlapped(cpu: &mut dyn Cpu, original: u32) -> Result<
         }
         Ok(())
     })();
+    thread_of(cpu, false);
     for f in files {
         cpu.call(CLOSE_FILE, &[f]);
     }
@@ -2864,8 +2877,8 @@ fn check_loads(cpu: &mut dyn Cpu, which: Which) -> Result<usize, String> {
             // its read may end in Storm's fatal error (the process ended).
             // Nor SFileLoadFileEx's flags & 4: a file found, its handle is
             // read as a record (a fault). Nor a file on disk looked for
-            // overlapped: Storm reads it by its requests' thread (still
-            // Storm's), seconds a case.
+            // overlapped: Storm reads it by its requests' thread,
+            // seconds a case (`check_steps` has those reads).
             let fatal = matches!(which, Which::Load | Which::LoadEx) && corrupt_at.is_some() && checking != 0
                 || which == Which::LoadEx && flags & 4 != 0
                 || overlapped.is_some() && (which == Which::Load && direct != 0 || which == Which::LoadEx && flags & 3 != 0);
@@ -2932,7 +2945,7 @@ const FILES_HEAD: u32 = 0x1504_9624;
 /// The head of Storm's list of archives (a TSLink: its first at +4).
 const ARCHIVES: u32 = 0x1504_960C;
 /// Storm's thread of requests (its handle, its id, its event), and where
-/// Storm's starts (ours: [`requests_thread`]; Storm's when work comes).
+/// Storm's starts (ours: [`requests_thread`]; Storm's in a self-test only).
 const REQUESTS: u32 = 0x1504_C2FC;
 const REQUESTS_ID: u32 = 0x1504_C2F8;
 const REQUESTS_EVENT: u32 = 0x1504_C308;
@@ -3679,7 +3692,7 @@ pub const UNLOAD_FILE: super::Replacement = super::Replacement {
 /// `SFileGetArchiveName(archive, buffer, size)` (#275, 0x15018b30): the
 /// archive's name (+8) copied out under Storm's lock (SStrCopy: ours), 1;
 /// the buffer emptied first; a null buffer Storm's error 0x57, 0. A null
-/// archive (Storm reads address 8) is the original's.
+/// archive: address 8 read, as Storm does (a fault).
 fn archive_name(c: &mut Call) -> u64 {
     let (a, buf, size) = (c.arg(0), c.arg(1), c.arg(2));
     if buf == 0 {
@@ -4029,6 +4042,13 @@ pub const STORM_151: super::Replacement = super::Replacement {
 /// WaitForSingleObject.
 const REQUESTS_STOP: u32 = 0x1504_C300;
 const REQUESTS_QUEUE: u32 = 0x1504_961C;
+/// Its last link (where a request is put), the one being read.
+const REQUESTS_LAST: u32 = 0x1504_9618;
+const REQUESTS_NOW: u32 = 0x1504_C304;
+/// Whether it chooses by the place on disk; its bytes a second (0: as
+/// fast as it can: SFileSetIoRate's).
+const REQUESTS_BY_PLACE: u32 = 0x1504_9604;
+const REQUESTS_RATE: u32 = 0x1504_C30C;
 const REQUESTS_DONE: u32 = 0x1504_9634;
 const DDA_STREAMS: u32 = 0x1504_9640;
 const WAIT: u32 = 0x1504_113C;
@@ -4039,24 +4059,991 @@ fn requests_start(cpu: &mut dyn Cpu) -> u32 {
     *AT.get_or_init(|| cpu.thunk(4, Arc::new(requests_thread)).expect("the requests' thread's start"))
 }
 
-/// The requests' thread (Storm's 0x1501abd0) while nothing comes to it:
-/// each turn its event waited for 250 ms, until the stop flag is set
-/// (cleared then, 0 returned). Our reads never queue (they're read
-/// whole, at once), no one makes a Dda stream (nothing imports those
-/// ordinals): a request, a done one or a stream there, and Storm's
-/// thread goes on from here (written down once).
+/// The self-tests' alone: the requests' thread runs Storm's code
+/// (0x1501abd0) rather than ours.
+static STORMS_THREAD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The requests' thread (Storm's 0x1501abd0), each turn: the queue's
+/// next request (`take_request`) read under no lock (`serve`); none, or
+/// the last one too lately for the rate asked ([0x1504c30c] bytes a
+/// second), its event waited for (250 ms, or till it's time); until the
+/// stop flag is set (cleared then, 0 returned). What queues: our
+/// SFileReadFileEx's (`read_steps`) alone.
+///
+/// Not done: Dda's streams (their list, their done ones' events, a
+/// request's +0x28 and +0x30). Only #255-#261, #283, #287 and #290 make or
+/// feed them, and neither Game.dll, War3.exe nor worldedit.exe imports one
+/// of these: a stream there is an error in the log (once), left alone.
 fn requests_thread(c: &mut Call) -> u64 {
-    let param = c.arg(0);
-    loop {
-        if rd(REQUESTS_STOP) != 0 {
-            wr(REQUESTS_STOP, 0);
-            return 0;
-        }
-        if [REQUESTS_QUEUE, REQUESTS_DONE, DDA_STREAMS].iter().any(|&l| (rd(l) as i32) > 0) {
+    if STORMS_THREAD.load(std::sync::atomic::Ordering::SeqCst) {
+        let param = c.arg(0);
+        return c.cpu.call(REQUESTS_START, &[param]) as u64;
+    }
+    let cpu = &mut *c.cpu;
+    let mut before = call_import(cpu, GET_TICK_COUNT, &[]);
+    // The last request's archive and its place on disk.
+    let (mut archive, mut place) = (0, 0);
+    while rd(REQUESTS_STOP) == 0 {
+        let now = call_import(cpu, GET_TICK_COUNT, &[]);
+        let rate = rd(REQUESTS_RATE);
+        let gap = if rate != 0 { rd(super::mpq::REQUEST_SIZE).wrapping_mul(1000) / rate } else { 0 };
+        import(cpu, ENTER, &[LOCK]);
+        if [REQUESTS_DONE, DDA_STREAMS].iter().any(|&l| (rd(l) as i32) > 0) {
             static ONCE: std::sync::Once = std::sync::Once::new();
-            ONCE.call_once(|| log::warn!("the requests' thread: work came (queue {:#x}, done {:#x}, Dda {:#x}): Storm's thread goes on", rd(REQUESTS_QUEUE), rd(REQUESTS_DONE), rd(DDA_STREAMS)));
-            return c.cpu.call(REQUESTS_START, &[param]) as u64;
+            ONCE.call_once(|| log::error!("the requests' thread: a Dda stream (done {:#x}, streams {:#x}): not done by ours", rd(REQUESTS_DONE), rd(DDA_STREAMS)));
         }
-        c.cpu.call(rd(WAIT), &[rd(REQUESTS_EVENT), 0xFA]);
+        let (near, urgent) = take_request(cpu, archive, place);
+        let req = if urgent != 0 {
+            urgent
+        } else if near != 0 && now.wrapping_sub(before) >= gap {
+            near
+        } else {
+            import(cpu, LEAVE, &[LOCK]);
+            let ms = if near != 0 { gap.wrapping_sub(now).wrapping_add(before) } else { 0xFA };
+            call_import(cpu, WAIT, &[rd(REQUESTS_EVENT), ms]);
+            continue;
+        };
+        (before, archive, place) = (now, rd(rd(req + 0xC) + 0x114), rd(req + 0x14));
+        wr(REQUESTS_NOW, req);
+        unlink(req);
+        import(cpu, LEAVE, &[LOCK]);
+        serve(cpu, req);
+    }
+    wr(REQUESTS_STOP, 0);
+    0
+}
+
+/// The queue's next request (SFile_TakeRequest, 0x1501aad0): the nearest
+/// on disk to the last one's place (in its archive on from a sector before
+/// it, then from the archive's start, then another archive's; the last of
+/// them without [0x15049604]) and the one due soonest when that's in a
+/// second (a read waited for always is; 0 when not). A piece of a read
+/// isn't taken while the piece before it is queued just before it.
+fn take_request(cpu: &mut dyn Cpu, archive: u32, place: u32) -> (u32, u32) {
+    let now = call_import(cpu, GET_TICK_COUNT, &[]);
+    let (mut near, mut best) = (0, u32::MAX);
+    let (mut urgent, mut soonest) = (0, i32::MAX);
+    let mut r = rd(REQUESTS_QUEUE);
+    while (r as i32) > 0 {
+        let base = rd(r + 0x24);
+        let previous = rd(rd(rd(r)) + 4);
+        if base == 0 || (previous as i32) <= 0 || rd(previous + 0x24) != base {
+            let way = if rd(REQUESTS_BY_PLACE) == 0 || rd(r + 0x30) != 0 {
+                None
+            } else {
+                let a = rd(rd(r + 0xC) + 0x114);
+                let from = if a != 0 { place.saturating_sub(rd(a + 0x124)) } else { 0 };
+                let at = rd(r + 0x14);
+                Some(if a != archive {
+                    0xFFFF_FFFE
+                } else if at < from {
+                    at.wrapping_add(0x800_0000)
+                } else {
+                    at - from
+                })
+            };
+            if way.is_none_or(|w| w <= best) {
+                (near, best) = (r, way.unwrap_or(0));
+            }
+            let mut due = rd(r + 0x18).wrapping_sub(now) as i32;
+            if rd(r + 0x1C) != 0 {
+                due = due.min(1000);
+            }
+            if due < soonest {
+                (urgent, soonest) = (r, due);
+            }
+        }
+        r = rd(r + 4);
+    }
+    (near, if soonest <= 1000 { urgent } else { 0 })
+}
+
+/// A request taken off the queue, read as the requests' thread does: an
+/// archive's file by its sectors (its check ended when it's all seen),
+/// one on disk by SFile_ReadAt; how much at +0x3c. Its completion (+0x40,
+/// its first word a function) called with the read's buffer, what's read
+/// from its start to this request's end, and itself (first Storm's fatal
+/// error when the file's CRC isn't (attributes)'s). Freed under the lock
+/// unless it's waited for (+0x38 0: the reader frees it); its event set.
+fn serve(cpu: &mut dyn Cpu, req: u32) {
+    let field = |k: u32| rd(req + k);
+    let (f, to, len) = (field(0xC), field(0x20), field(0x34));
+    let got = if to == 0 {
+        0
+    } else if rd(f + 0x110) == u32::MAX {
+        let n = read_sectors(cpu, f, to, field(0x10), len);
+        end_check(f);
+        n
+    } else {
+        read_disk_at(cpu, rd(f + 0x110), field(0x10), to, len, f + 8, 0, false).1
+    };
+    wr(req + 0x3C, got);
+    let done = field(0x40);
+    if done != 0 && rd(done) != 0 {
+        wrong_check(cpu, f);
+        let base = field(0x24);
+        cpu.call(rd(done), &[base, field(0x3C).wrapping_add(field(0x20)).wrapping_sub(base), done]);
+    }
+    let event = field(8);
+    import(cpu, ENTER, &[LOCK]);
+    if field(0x38) != 0 {
+        release_request(cpu, req);
+    }
+    wr(REQUESTS_NOW, 0);
+    import(cpu, LEAVE, &[LOCK]);
+    if event != 0 {
+        import(cpu, SET_EVENT, &[event]);
     }
 }
+
+/// A request done with (SFile_ReleaseRequest, 0x1501a720, and its
+/// SMemFree): its file's references one less (the last: destroyed),
+/// unlinked, freed.
+fn release_request(cpu: &mut dyn Cpu, req: u32) {
+    let f = rd(req + 0xC);
+    if f != 0 {
+        let n = rd(f + 0x144).wrapping_sub(1);
+        wr(f + 0x144, n);
+        if n == 0 {
+            destroy_file(cpu, f);
+            free(cpu, f, DELETE, u32::MAX);
+        }
+    }
+    unlink(req);
+    free(cpu, req, DELETE, u32::MAX);
+}
+
+/// `f` under Storm's lock of its archives and files.
+pub(super) fn locked<R>(cpu: &mut dyn Cpu, f: impl FnOnce(&mut dyn Cpu) -> R) -> R {
+    import(cpu, ENTER, &[LOCK]);
+    let r = f(cpu);
+    import(cpu, LEAVE, &[LOCK]);
+    r
+}
+
+/// SFileReadFileEx (0x1501b370) by Storm's own steps, from inside: what
+/// `mpq::read_at` leaves (a block storm-rs doesn't give, a read by
+/// requests past the file's end, a completion's callback); an archive's
+/// file, or one on disk overlapped, with a buffer and something to read.
+/// What Storm's buffer (+0x138) has first; then less than what's left of
+/// the sector (0x1000 at most) through that buffer, else straight; the
+/// archive's file read here under the lock, or, for one read by requests
+/// or on disk, queued in requests of [0x150495fc] bytes for its thread:
+/// overlapped 1 at once (`*read` left 0), else the last one waited for
+/// out of the lock (the ones before it taken as whole). `done` (Storm's
+/// seventh argument, a completion: its first word a function) goes with
+/// the last request; a read not queued never calls it. Short: Storm's
+/// error 0x26, 0.
+pub(super) fn read_steps(cpu: &mut dyn Cpu, f: u32, to: u32, size: u32, read: u32, overlapped: u32, done: u32) -> u32 {
+    if read != 0 {
+        wr(read, 0);
+    }
+    import(cpu, ENTER, &[LOCK]);
+    let (mut to, mut size) = (to, size);
+    let (buffer, from, end) = (rd(f + 0x138), rd(f + 0x13C), rd(f + 0x140));
+    if buffer != 0 && from < end && overlapped == 0 {
+        let n = size.min(end - from);
+        unsafe { mem::copy(to, buffer + from, n) };
+        wr(f + 0x120, rd(f + 0x120).wrapping_add(n));
+        wr(f + 0x13C, from + n);
+        (to, size) = (to + n, size - n);
+        if read != 0 {
+            wr(read, n);
+        }
+    }
+    if size != 0 {
+        let a = rd(f + 0x114);
+        let (mut into, mut want) = (to, size);
+        if overlapped == 0 {
+            let sector = rd(a + 0x124);
+            let chunk = (sector - (rd(f + 0x120) & (sector - 1))).min(0x1000);
+            if size < chunk {
+                (into, want) = (buffer, chunk);
+            }
+        }
+        let at = if overlapped != 0 { rd(overlapped + 8) } else { rd(f + 0x120) };
+        let got = if rd(f + 0x110) == u32::MAX && rd(a + 0x110) == 0 {
+            let n = read_sectors(cpu, f, into, at, want);
+            end_check(f);
+            if overlapped != 0 && rd(overlapped + 0x10) != 0 {
+                import(cpu, SET_EVENT, &[rd(overlapped + 0x10)]);
+            }
+            n
+        } else {
+            ensure_requests(cpu);
+            let waited = overlapped == 0;
+            let event = if waited { call_import(cpu, CREATE_EVENT, &[0, 1, 0, 0]) } else { rd(overlapped + 0x10) };
+            let each = rd(super::mpq::REQUEST_SIZE).max(1);
+            let pieces = want.div_ceil(each);
+            let (mut req, mut whole) = (0, 0u32);
+            for k in 0..pieces {
+                let (off, last) = (k * each, k + 1 == pieces);
+                let n = each.min(want - off);
+                let on_last = |v: u32| if last { v } else { 0 };
+                req = queue_request(cpu, f, at.wrapping_add(off), into + off, into, n, waited, on_last(event), !(waited && last), last, on_last(done));
+                if !last {
+                    whole += n;
+                }
+            }
+            import(cpu, LEAVE, &[LOCK]);
+            if !waited {
+                return 1;
+            }
+            call_import(cpu, WAIT, &[event, u32::MAX]);
+            import(cpu, ENTER, &[LOCK]);
+            import(cpu, CLOSE_HANDLE, &[event]);
+            let n = whole.wrapping_add(rd(req + 0x3C));
+            release_request(cpu, req);
+            n
+        };
+        let given = size.min(got);
+        if into != to {
+            unsafe { mem::copy(to, into, given) };
+            wr(f + 0x13C, given);
+            wr(f + 0x140, got);
+        }
+        if overlapped == 0 {
+            wr(f + 0x120, rd(f + 0x120).wrapping_add(given));
+        }
+        if read != 0 {
+            wr(read, rd(read).wrapping_add(given));
+        }
+        if given != size {
+            set_error(cpu, 0x26);
+            import(cpu, LEAVE, &[LOCK]);
+            return 0;
+        }
+    }
+    wrong_check(cpu, f);
+    import(cpu, LEAVE, &[LOCK]);
+    1
+}
+
+/// An AUREQUEST put last in the queue (SFile_QueueRequests, 0x15019f50;
+/// no Dda stream's): `n` bytes from `at` into `to`, of a read into
+/// `base`; `waited`: due in a second at most; `freed`: by the thread;
+/// `wake`: its event set.
+#[allow(clippy::too_many_arguments)]
+fn queue_request(cpu: &mut dyn Cpu, f: u32, at: u32, to: u32, base: u32, n: u32, waited: bool, event: u32, freed: bool, wake: bool, done: u32) -> u32 {
+    import(cpu, ENTER, &[LOCK]);
+    let req = alloc(cpu, 0x44, REQUEST_REC, u32::MAX - 1, 8);
+    if req == 0 {
+        // Storm writes through it.
+        return super::fault_read(cpu, 8);
+    }
+    let prev = rd(REQUESTS_LAST);
+    wr(req, prev);
+    wr(req + 4, rd(prev + 4));
+    wr(prev + 4, req);
+    wr(REQUESTS_LAST, req);
+    let place = if rd(f + 0x110) == u32::MAX { (at >> 1).wrapping_add(rd(rd(f + 0x118))) } else { at };
+    let due = call_import(cpu, GET_TICK_COUNT, &[]).wrapping_add(0x7FFF_FFFF);
+    for (k, v) in [(8, event), (0xC, f), (0x10, at), (0x14, place), (0x18, due), (0x1C, waited as u32), (0x20, to), (0x24, base), (0x28, 0), (0x2C, 0), (0x30, 0), (0x34, n), (0x38, freed as u32), (0x40, done)] {
+        wr(req + k, v);
+    }
+    wr(f + 0x144, rd(f + 0x144).wrapping_add(1));
+    import(cpu, LEAVE, &[LOCK]);
+    if wake {
+        import(cpu, SET_EVENT, &[rd(REQUESTS_EVENT)]);
+    }
+    req
+}
+
+/// The check against (attributes) ended when the whole file is seen in
+/// order: its register inverted, state 4.
+fn end_check(f: u32) {
+    if rd(f + 0x14C) != 0 && rd(f + 0x150) == 2 && rd(f + 0x154) == rd(rd(f + 0x118) + 8) {
+        wr(f + 0x148, !rd(f + 0x148));
+        wr(f + 0x150, 4);
+    }
+}
+
+/// Storm's fatal error for a check ended with a CRC not (attributes)'s.
+fn wrong_check(cpu: &mut dyn Cpu, f: u32) {
+    if rd(f + 0x14C) != 0 && rd(f + 0x150) == 4 && rd(f + 0x148) != rd(rd(f + 0x118) + 0x18) {
+        cpu.call(FATAL, &[0x8510_0083, f + 8, (-4i32) as u32, 0, 0, 1]);
+    }
+}
+
+/// The check given up (state 1) when `at` isn't where it has seen to.
+fn check_at(f: u32, at: u32) {
+    if rd(f + 0x14C) != 0 && rd(f + 0x150) != 1 && rd(f + 0x154) != at {
+        wr(f + 0x150, 1);
+    }
+}
+
+/// `n` bytes at `p` into the check.
+fn check_add(f: u32, p: u32, n: u32) {
+    if rd(f + 0x14C) != 0 && rd(f + 0x150) == 2 {
+        let mut h = crc32fast::Hasher::new_with_initial(!rd(f + 0x148));
+        if n != 0 {
+            h.update(unsafe { mem::slice(p, n) });
+        }
+        wr(f + 0x148, !h.finalize());
+        wr(f + 0x154, rd(f + 0x154).wrapping_add(n));
+    }
+}
+
+/// SFile_ReadSectors (0x15018340): `n` bytes of an archive's file from
+/// `at` into `to` (to its end at most): a head up to a sector's end out
+/// of the archive's kept sector, whole sectors straight, a tail out of
+/// the kept one; each into the check. How many.
+fn read_sectors(cpu: &mut dyn Cpu, f: u32, to: u32, at: u32, n: u32) -> u32 {
+    let size = rd(rd(f + 0x118) + 8);
+    if size <= at {
+        return 0;
+    }
+    let (mut to, mut at, mut n) = (to, at, n.min(size - at));
+    if rd(f + 0x14C) != 0 && at == 0 {
+        wr(f + 0x148, u32::MAX);
+        wr(f + 0x154, 0);
+        wr(f + 0x150, 2);
+    }
+    let a = rd(f + 0x114);
+    let sector = rd(a + 0x124);
+    let off = at & (sector - 1);
+    let mut head = 0;
+    if off != 0 {
+        check_at(f, at);
+        let kept = kept_sector(cpu, f, at - off);
+        head = n.min(sector - off);
+        unsafe { mem::copy(to, rd(a + 0x128) + off, head) };
+        check_add(f, to, head);
+        (to, n) = (to + head, n - head);
+        if kept != sector || n == 0 {
+            return head.min(kept.saturating_sub(off));
+        }
+        at += head;
+    }
+    let mut whole = 0;
+    if n != 0 {
+        check_at(f, at);
+        let asked = n & !(sector - 1);
+        whole = whole_sectors(cpu, f, at, to, asked);
+        check_add(f, to, whole);
+        (to, at, n) = (to + asked, at + asked, n - asked);
+        if asked != whole || n == 0 {
+            return whole + head;
+        }
+    }
+    let mut tail = 0;
+    if n != 0 {
+        check_at(f, at);
+        let kept = kept_sector(cpu, f, at);
+        unsafe { mem::copy(to, rd(a + 0x128), n) };
+        tail = n.min(kept);
+        check_add(f, to, tail);
+    }
+    tail + whole + head
+}
+
+/// SFile_CachedSector (0x150182b0): the archive's kept sector (+0x11c the
+/// file, +0x120 its place, +0x12c its size, +0x128 its bytes) made the
+/// file's one at `at` when it isn't: its size.
+fn kept_sector(cpu: &mut dyn Cpu, f: u32, at: u32) -> u32 {
+    let a = rd(f + 0x114);
+    if rd(a + 0x11C) != f || rd(a + 0x120) != at {
+        let entry = rd(f + 0x118);
+        let (sector, size) = (rd(a + 0x124), rd(entry + 8));
+        // (A packed one's last asked for whole.)
+        let want = if at + sector > size && rd(entry + 0xC) & 0xFF00 == 0 { size - at } else { sector };
+        wr(a + 0x11C, f);
+        wr(a + 0x120, at);
+        let n = whole_sectors(cpu, f, at, rd(a + 0x128), want);
+        wr(a + 0x12C, n);
+    }
+    rd(a + 0x12C)
+}
+
+/// SFile_ReadWholeSectors (0x15017dc0): the sectors from `at` (a
+/// sector's start) of `n` bytes read from the archive's file, decrypted
+/// and unpacked into `to`: how many bytes. A packed file's table of
+/// sectors read the first time (+0x130; one short or out of order: 0, as
+/// a file in one unit, which has none, mostly ends). Sectors read short:
+/// the whole ones among them. Of the block's flags only the methods'
+/// (0xff00), encrypted and adjusted key's are looked at.
+fn whole_sectors(cpu: &mut dyn Cpu, f: u32, at: u32, to: u32, n: u32) -> u32 {
+    let a = rd(f + 0x114);
+    let (sector, handle) = (rd(a + 0x124), rd(a + 0x10C));
+    if at & (sector - 1) != 0 {
+        set_error(cpu, 0x57);
+        return 0;
+    }
+    if n == 0 {
+        return 0;
+    }
+    let entry = rd(f + 0x118);
+    let (pos, size, flags) = (rd(entry), rd(entry + 8), rd(entry + 0xC));
+    let (packed, encrypted) = (flags & 0xFF00, flags & 0x1_0000 != 0);
+    let (count, table, key) = (rd(f + 0x128), rd(f + 0x12C), rd(f + 0x11C));
+    let start = |i: u32| rd(table + 4 * i);
+    if packed != 0 && rd(f + 0x130) == 0 {
+        let (ok, got) = read_disk_at(cpu, handle, pos, table, 4 * count + 4, a + 8, a + 0x144, false);
+        if !ok {
+            return 0;
+        }
+        if encrypted {
+            decrypt(table, got, key.wrapping_sub(1));
+        }
+        if (0..count).any(|i| start(i) > start(i + 1)) {
+            return 0;
+        }
+        wr(f + 0x130, 1);
+    }
+    let first = at / sector;
+    let (place, stored) = if packed != 0 { (start(first), start((at + n) / sector).wrapping_sub(start(first))) } else { (at, n) };
+    let raw = if packed != 0 { alloc(cpu, stored.wrapping_add(4), SFILE_CPP, 0x382, 0) } else { to };
+    let (_, got) = read_disk_at(cpu, handle, pos.wrapping_add(place), raw, stored, a + 8, a + 0x144, false);
+    let made = if got >= stored {
+        n
+    } else if packed != 0 {
+        sector * (first + 1..=count).take_while(|&i| got >= start(i).wrapping_sub(place)).count() as u32
+    } else {
+        got
+    };
+    let sectors = first..count.min(first + made.div_ceil(sector));
+    if encrypted {
+        let mut off = 0;
+        for i in sectors.clone() {
+            let len = if packed != 0 {
+                start(i + 1).wrapping_sub(start(i))
+            } else {
+                let tail = if i == count - 1 { size & (sector - 1) } else { 0 };
+                (made - off).min(sector).min(if tail != 0 { tail } else { u32::MAX })
+            };
+            decrypt(raw + off, len & !3, key.wrapping_add(i));
+            off += len;
+        }
+    }
+    if packed != 0 {
+        let (mut from, mut into) = (raw, to);
+        for i in sectors {
+            let len = start(i + 1).wrapping_sub(start(i));
+            let room = if i != count - 1 || size != 0 && size & (sector - 1) == 0 { sector } else { size & (sector - 1) };
+            if room <= len {
+                if raw != to {
+                    unsafe { mem::copy(into, from, room) };
+                }
+            } else if packed == 0x100 {
+                explode(cpu, into, from, len, to + n - into);
+            } else if packed == 0x200 {
+                // ADPCM's lose: the check given up.
+                if rd(f + 0x14C) != 0 && rd(f + 0x150) != 1 && unsafe { mem::slice(from, 1)[0] } & 0xC0 != 0 {
+                    wr(f + 0x150, 1);
+                }
+                let cell = crate::win::heap::alloc(4);
+                wr(cell, room);
+                let ok = cpu.call(DECOMPRESS, &[into, cell, from, len]);
+                crate::win::heap::free(cell);
+                if ok == 0 {
+                    cpu.call(FATAL, &[0x8510_0083, a + 8, (-4i32) as u32, 0, 0, 1]);
+                }
+            }
+            (from, into) = (from + len, into + room);
+        }
+    }
+    if raw != to {
+        free(cpu, raw, SFILE_CPP, 0x3EF);
+    }
+    made
+}
+
+/// SCompDecompress(out, size*, in, in size) (ours, by its address;
+/// Storm's sectors go to what's under it, 0x1500dd30, with a name that no
+/// method looks at).
+const DECOMPRESS: u32 = 0x1500_E090;
+
+/// An imploded sector (0x15017d30: the DCL's explode straight, what it
+/// returns not looked at) by SCompDecompress's method 8, the same code of
+/// Storm's: what it gives, up to `room` (what's left of the read; Storm's
+/// has no bound: bad data that unpacks to more runs over what follows).
+fn explode(cpu: &mut dyn Cpu, to: u32, from: u32, len: u32, room: u32) {
+    // (As much input as room would be a copy, more an error.)
+    let whole = room.max(len + 2);
+    let page = crate::win::heap::alloc(8 + len + whole);
+    let (input, out) = (page + 4, page + 8 + len);
+    wr(page, whole);
+    unsafe {
+        mem::write(input, &[8]);
+        mem::copy(input + 1, from, len);
+    }
+    if cpu.call(DECOMPRESS, &[out, page, input, len + 1]) != 0 {
+        unsafe { mem::copy(to, out, rd(page).min(room)) };
+    }
+    crate::win::heap::free(page);
+}
+
+/// The requests' thread ended (as SFileDestroy ends it) and begun again,
+/// Storm's code in it (`storms`) or ours.
+fn thread_of(cpu: &mut dyn Cpu, storms: bool) {
+    if rd(REQUESTS) != 0 {
+        wr(REQUESTS_STOP, 1);
+        import(cpu, SET_EVENT, &[rd(REQUESTS_EVENT)]);
+        call_import(cpu, WAIT, &[rd(REQUESTS), 10_000]);
+        for h in [REQUESTS_EVENT, REQUESTS] {
+            import(cpu, CLOSE_HANDLE, &[rd(h)]);
+            wr(h, 0);
+        }
+        wr(REQUESTS_STOP, 0);
+    }
+    STORMS_THREAD.store(storms, std::sync::atomic::Ordering::SeqCst);
+    ensure_requests(cpu);
+}
+
+/// One read of [`check_steps`].
+#[derive(Clone, Copy, Debug)]
+struct TestRead {
+    /// SFileSetFilePointer's place first.
+    seek: Option<u32>,
+    /// Overlapped from here; with an event.
+    over: Option<(u32, bool)>,
+    size: u32,
+    read: bool,
+    /// 0 none, 1 a completion, 2 one with no function.
+    done: u32,
+}
+
+/// Who reads in [`check_steps`]: Storm, our steps alone, all of ours.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Reader {
+    Storm,
+    Steps,
+    Ours,
+}
+
+/// A file of an MPQ put together of its sectors as they're stored (each
+/// smaller than what it unpacks to, or that itself), encrypted or not by
+/// `flags`' word; `crcs`: one place more in its table (sectors' CRCs).
+fn raw_file(name: &str, bytes: &[u8], stored: &[Vec<u8>], flags: u32, crcs: bool) -> storm_rs::archive::carry::RawFile {
+    use storm_rs::*;
+    let words = stored.len() + 1 + crcs as usize;
+    let mut data = vec![0u8; words * 4];
+    for (i, s) in stored.iter().enumerate() {
+        let at = data.len() as u32;
+        data[i * 4..i * 4 + 4].copy_from_slice(&at.to_le_bytes());
+        data.extend_from_slice(s);
+    }
+    let end = data.len() as u32;
+    data[stored.len() * 4..stored.len() * 4 + 4].copy_from_slice(&end.to_le_bytes());
+    if crcs {
+        for s in stored {
+            data.extend_from_slice(&adler2(s).to_le_bytes());
+        }
+        let end = data.len() as u32;
+        data[words * 4 - 4..words * 4].copy_from_slice(&end.to_le_bytes());
+    }
+    let hash = MpqHash { hash_check_a: hash_string(name, MPQ_HASH_NAME_A), hash_check_b: hash_string(name, MPQ_HASH_NAME_B), locale: 0, platform: 0, flags: 0, block_index: 0 };
+    archive::carry::RawFile {
+        entries: vec![(hash, vec![hash_string(name, MPQ_HASH_TABLE_INDEX) % 32])],
+        table: 32,
+        data,
+        file_size: bytes.len() as u32,
+        flags,
+        keyed: None,
+        crc32: crc32fast::hash(bytes),
+        file_time: 0,
+        md5: [0; 16],
+    }
+}
+
+/// Adler-32 (an MPQ's sectors' CRC).
+fn adler2(s: &[u8]) -> u32 {
+    let (a, b) = s.iter().fold((1u32, 0u32), |(a, b), &x| ((a + x as u32) % 65521, (b + a + x as u32) % 65521));
+    b << 16 | a
+}
+
+/// SFileReadFileEx whole, Storm's (`original`, its thread running Storm's
+/// code) against our steps alone and all of ours (our thread): files of
+/// every kind (stored, packed, imploded, encrypted, with sectors' CRCs, in
+/// one unit; one of three requests) in an archive made here, read at once
+/// and by requests, their block's entry as it is and spoilt (its CRC;
+/// flags of one unit, of CRCs and a patch, both methods, imploded for
+/// packed; its place 7 bytes on, at the archive's end; its size twice),
+/// one with sectors of bad data and of an unknown method, one the archive
+/// is cut in at a sector's end,
+/// and one on disk: reads in a row on a handle (from its place, moved
+/// before, past the end; overlapped, with an event and without; a
+/// completion). The same: what's returned, `*read`, the buffer and what's
+/// after it, Storm's error and the system's, the handle's words and its
+/// buffer, the archive's kept sector and references, the OVERLAPPED, the
+/// event, the completion's calls (buffer, size, argument, on the
+/// requests' thread), SErrDisplayError's, the queue empty after. Then
+/// several queued at once, the lock held: the order they're done in.
+pub(super) fn check_steps(cpu: &mut dyn Cpu, original: u32) -> Result<usize, String> {
+    use storm_rs::*;
+    let dir = std::env::temp_dir().join(format!("wc3run-steps-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join("steps.mpq");
+    let bytes = |n: u32| -> Vec<u8> { (0..n).map(|i| if i / 3000 % 2 == 0 { (i % 13) as u8 } else { (i.wrapping_mul(2_654_435_761) >> 9) as u8 }).collect() };
+    let big = bytes(20_000);
+    let (e, p) = (MPQ_FILE_EXISTS, MPQ_FILE_EXISTS | MPQ_FILE_COMPRESS);
+    let files: Vec<(&str, Vec<u8>, u32)> = vec![
+        ("stored", bytes(9_000), e),
+        ("sealed", bytes(9_001), e | MPQ_FILE_ENCRYPTED),
+        ("packed", big.clone(), p),
+        ("secret", big.clone(), p | MPQ_FILE_ENCRYPTED | MPQ_FILE_KEY_V2),
+        ("exact", bytes(8192), p),
+        ("large", bytes(0x4_1234), p | MPQ_FILE_ENCRYPTED),
+        ("largest", bytes(0x5_0000), e),
+        ("one", big[..5000].to_vec(), p | MPQ_FILE_SINGLE_UNIT),
+        ("oneless", big[..3000].to_vec(), p | MPQ_FILE_SINGLE_UNIT),
+        ("oneraw", bytes(6000), e | MPQ_FILE_SINGLE_UNIT),
+    ];
+    let mut names: Vec<(&str, u32)> = files.iter().map(|(n, d, _)| (*n, d.len() as u32)).collect();
+    let mut b = archive::MpqArchiveBuilder::new(&path).options(archive::create::MpqCreateOptions::v1().create_attributes(true));
+    for (name, data, flags) in &files {
+        b = b.add_file_with_flags(*name, data.clone(), *flags);
+    }
+    // Sectors with CRCs, and imploded ones (Storm's own packing, its
+    // method's byte off).
+    let zlib: Vec<Vec<u8>> = big.chunks(0x1000).map(|c| compression::compress(c, MPQ_COMPRESSION_ZLIB).ok().filter(|d| d.len() < c.len()).unwrap_or(c.to_vec())).collect();
+    b = b.add_raw(raw_file("crcs", &big, &zlib, p | MPQ_FILE_SECTOR_CRC, true));
+    let storm = crate::loader::find("storm.dll").ok_or("no Storm")?;
+    let compress = crate::loader::export(storm, "#551").ok_or("Storm has no #551")?;
+    let page = crate::win::heap::alloc(0x3000);
+    let imploded: Vec<Vec<u8>> = big
+        .chunks(0x1000)
+        .map(|c| {
+            unsafe { mem::write(page, c) };
+            wr(page + 0x2FF0, c.len() as u32);
+            let ok = cpu.call(compress, &[page + 0x1000, page + 0x2FF0, page, c.len() as u32, 8, 0, 0]);
+            let n = rd(page + 0x2FF0);
+            if ok != 0 && n < c.len() as u32 { unsafe { mem::slice(page + 0x1001, n - 1) }.to_vec() } else { c.to_vec() }
+        })
+        .collect();
+    crate::win::heap::free(page);
+    if imploded.iter().all(|s| s.len() == 0x1000) {
+        return Err("no sector imploded".into());
+    }
+    b = b.add_raw(raw_file("imploded", &big, &imploded, e | MPQ_FILE_IMPLODE, false));
+    // Sectors spoilt: a method 1.26a's doesn't know, zlib's bytes changed.
+    let mut bad = zlib.clone();
+    for (i, s) in bad.iter_mut().enumerate().filter(|(_, s)| s.len() < 0x1000) {
+        let at = if i == 0 { s.len() / 2 } else { 0 };
+        s[at] = if i == 0 { !s[at] } else { 0x10 };
+    }
+    b = b.add_raw(raw_file("bad", &big, &bad, p, false));
+    b.build().map_err(|e| e.to_string())?;
+    names.extend([("crcs", big.len() as u32), ("imploded", big.len() as u32), ("bad", big.len() as u32)]);
+    std::fs::write(dir.join("ondisk.bin"), bytes(0x4_1000)).map_err(|e| e.to_string())?;
+
+    let packed = std::fs::read(&path).map_err(|e| e.to_string())?;
+    let slot = crate::win::heap::alloc(4);
+    let name = crate::win::new_cstr(&crate::win::fs::guest(&path));
+    let r = open_archive(cpu, name, 0, 0, slot);
+    crate::win::heap::free(name);
+    let arch = rd(slot);
+    if r == 0 {
+        return Err("the archive not opened".into());
+    }
+    let disk_name = crate::win::new_cstr(&crate::win::fs::guest(&dir.join("ondisk.bin")));
+    let calls: Arc<std::sync::Mutex<Vec<(u32, u32, u32, u32)>>> = Default::default();
+    let noted = calls.clone();
+    let done = cpu
+        .thunk(
+            12,
+            Arc::new(move |c: &mut Call| {
+                let id = call_import(c.cpu, GET_THREAD_ID, &[]);
+                noted.lock().unwrap().push((c.arg(0), c.arg(1), c.arg(2), id));
+                0
+            }),
+        )
+        .map_err(|e| e.to_string())?;
+    let rate = rd(REQUESTS_RATE);
+    let mut fl = Floats(0x5EED_0291_0000_0001);
+    let result = (|| -> Result<usize, String> {
+        let mut n = 0;
+        let mut fatal = 0;
+        // What a run saw: how it went, and the words the two ways of ours
+        // may leave otherwise than Storm (its place in the file, the table).
+        type Seen = (Vec<u32>, Vec<Vec<u8>>, Vec<u32>);
+        let run = |cpu: &mut dyn Cpu, who: Reader, name: u32, only: u32, reads: &[TestRead], requests: bool| -> Result<Vec<Seen>, String> {
+            for (k, v) in [(0x110, requests as u32), (0x11C, 0), (0x120, 0), (0x12C, 0), (0x144, 0)] {
+                wr(arch + k, v);
+            }
+            unsafe { mem::write(rd(arch + 0x128), &vec![0xEE; rd(arch + 0x124) as usize]) };
+            wr(slot, 0);
+            if open_file_ex(cpu, only, name, if only == 0 { 1 } else { 0 }, slot) == 0 {
+                return Err("a file not opened".into());
+            }
+            let f = rd(slot);
+            if rd(f + 0x138) != 0 {
+                unsafe { mem::write(rd(f + 0x138), &[0xEE; 0x1000]) };
+            }
+            let mut all = Vec::new();
+            for t in reads {
+                if let Some(at) = t.seek {
+                    set_pointer(cpu, f, at, 0, 0);
+                }
+                let cells = crate::win::heap::alloc(0x40);
+                let (read, over, cb) = (cells, cells + 8, cells + 0x20);
+                let to = crate::win::heap::alloc(t.size + 16);
+                unsafe {
+                    mem::write(cells, &[0u8; 0x40]);
+                    mem::write(to, &vec![0xCC; t.size as usize + 16]);
+                }
+                wr(read, 0x55);
+                wr(cb, if t.done == 1 { done } else { 0 });
+                let mut event = 0;
+                if let Some((at, with)) = t.over {
+                    wr(over + 8, at);
+                    // (The high half of its place: not looked at.)
+                    wr(over + 12, at & 1);
+                    if with {
+                        event = crate::win::sync::add(crate::win::sync::Obj::Event { manual: true, set: false });
+                    }
+                    wr(over + 16, event);
+                }
+                calls.lock().unwrap().clear();
+                set_error(cpu, 0xC0DE);
+                let args = [f, to, t.size, if t.read { read } else { 0 }, if t.over.is_some() { over } else { 0 }, 0x77, if t.done != 0 { cb } else { 0 }];
+                let (r, shown) = super::serr::quietly(|| {
+                    let r = match who {
+                        Reader::Storm => cpu.call(original, &args),
+                        Reader::Ours => super::mpq::read_ex(cpu, &args) as u32,
+                        Reader::Steps => match read_plain(cpu, f, args[1], args[2], args[3], args[4]) {
+                            Some(r) => r,
+                            None => read_steps(cpu, f, args[1], args[2], args[3], args[4], args[6]),
+                        },
+                    };
+                    let error = call_import(cpu, GET_LAST_ERROR, &[]);
+                    if event != 0 {
+                        call_import(cpu, WAIT, &[event, 30_000]);
+                    }
+                    let till = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                    while (rd(REQUESTS_QUEUE) as i32) > 0 || rd(REQUESTS_NOW) != 0 {
+                        if std::time::Instant::now() > till {
+                            break;
+                        }
+                        std::thread::yield_now();
+                    }
+                    (r, error)
+                });
+                let set = event == 0 || crate::win::sync::wait(&[event], false, 0) == 0;
+                let mut v = vec![r.0, r.1, shown, set as u32, (rd(REQUESTS_QUEUE) as i32 > 0) as u32, rd(read), rd(ERROR)];
+                v.extend([0x120, 0x128, 0x13C, 0x140, 0x144, 0x148, 0x14C, 0x150, 0x154].map(|k| rd(f + k)));
+                for &(base, len, arg, id) in calls.lock().unwrap().iter() {
+                    v.extend([base.wrapping_sub(to), len, arg.wrapping_sub(cells), (id == rd(REQUESTS_ID)) as u32]);
+                }
+                let mut b = vec![unsafe { mem::slice(to, t.size + 16) }.to_vec(), unsafe { mem::slice(over, 16) }.to_vec()];
+                let mut own = Vec::new();
+                if only != 0 {
+                    b.push(unsafe { mem::slice(rd(f + 0x138), 0x1000) }.to_vec());
+                    v.extend([(rd(arch + 0x11C) == f) as u32, rd(arch + 0x120), rd(arch + 0x12C), rd(arch + 0x148)]);
+                    // (Past the file's end in the kept sector: what was there.)
+                    let kept = unsafe { mem::slice(rd(arch + 0x128), rd(arch + 0x124)) };
+                    let valid = rd(arch + 0x12C).min(rd(rd(f + 0x118) + 8).saturating_sub(rd(arch + 0x120)));
+                    b.push(kept[..valid as usize].to_vec());
+                    own.extend([rd(arch + 0x144), rd(f + 0x130), crc32fast::hash(kept)]);
+                    if rd(f + 0x130) != 0 {
+                        own.extend((0..=rd(f + 0x128)).map(|i| rd(rd(f + 0x12C) + 4 * i)));
+                    }
+                }
+                all.push((v, b, own));
+                if event != 0 {
+                    crate::win::sync::close(event);
+                }
+                crate::win::heap::free(to);
+                crate::win::heap::free(cells);
+            }
+            close_file(cpu, f);
+            Ok(all)
+        };
+        let spoils = 9;
+        for (which, &(fname, len)) in names.iter().chain([&("on disk", 0x4_1000), &("crcs", big.len() as u32)]).enumerate() {
+            let on_disk = which == names.len();
+            let cut = which > names.len();
+            let gname = if on_disk { disk_name } else { crate::win::new_cstr(fname) };
+            let entry = if on_disk {
+                0
+            } else {
+                match find(cpu, fname.as_bytes(), arch, 0) {
+                    Ok(Found::Archive(_, e)) => e,
+                    _ => return Err(format!("{fname} not found")),
+                }
+            };
+            if cut {
+                // The archive cut where the file's third sector would start.
+                let at = rd(entry) as usize;
+                let third = u32::from_le_bytes(packed[at + 8..at + 12].try_into().unwrap());
+                std::fs::OpenOptions::new().write(true).open(&path).and_then(|f| f.set_len((at as u32 + third) as u64)).map_err(|e| e.to_string())?;
+                super::mpq::forget(arch);
+            }
+            for spoil in 0..if on_disk || cut { 1 } else { spoils } {
+                let was: Vec<u32> = if on_disk { Vec::new() } else { (0..11).map(|i| rd(entry + 4 * i)).collect() };
+                let set = |k: u32, v: u32| wr(entry + k, v);
+                match spoil {
+                    1 => set(0x18, !was[6]),
+                    2 => set(0xC, was[3] ^ 0x100_0000),
+                    3 => set(0xC, was[3] | 0x410_0000),
+                    4 => set(0xC, was[3] | 0x300),
+                    5 => set(0xC, was[3] & !0xFF00 | 0x100),
+                    6 => set(0, was[0] + 7),
+                    7 => set(0, rd(arch + 0x134) - 0x800),
+                    8 => set(8, was[2] * 2),
+                    _ => {}
+                }
+                // A table that isn't one, by chance in order with a sector
+                // of more than memory has: Storm's SMemAlloc ends the game
+                // (ours calls the same).
+                if !on_disk && rd(entry + 0xC) & 0xFF00 != 0 {
+                    let at = rd(entry) as usize;
+                    let len = 4 * rd(entry + 8).div_ceil(0x1000) + 4;
+                    let got = packed.get(at..(at + len as usize).min(packed.len())).unwrap_or_default();
+                    let table = crate::win::heap::alloc(len);
+                    unsafe { mem::write(table, got) };
+                    if rd(entry + 0xC) & 0x1_0000 != 0 {
+                        decrypt(table, got.len() as u32, key(fname.as_bytes(), arch, entry).wrapping_sub(1));
+                    }
+                    let t: Vec<u32> = (0..got.len() as u32 / 4).map(|i| rd(table + 4 * i)).collect();
+                    crate::win::heap::free(table);
+                    if t.windows(2).all(|w| w[0] <= w[1]) && t.last().is_some_and(|l| l - t[0] > 0x100_0000) {
+                        log::info!("{fname}, spoilt {spoil}: not read (sectors of {:#x} bytes)", t[t.len() - 1] - t[0]);
+                        for (i, v) in was.iter().enumerate() {
+                            wr(entry + 4 * i as u32, *v);
+                        }
+                        continue;
+                    }
+                }
+                for mode in 0..3 {
+                    // At once, by requests, by requests with a rate (some 2 ms each).
+                    let requests = mode != 0;
+                    wr(REQUESTS_RATE, if mode == 2 { 0x400_0000 } else { 0 });
+                    let rows: Vec<Vec<TestRead>> = (0..if len > 0x2_0000 { 6 } else { 5 })
+                        .map(|_| {
+                            (0..5)
+                                .map(|_| {
+                                    let size = match fl.bits() % 8 {
+                                        0 => 1 + fl.bits() % 16,
+                                        1 => len,
+                                        2 => 0x1000,
+                                        3 => len + 1 + fl.bits() % 0x2000,
+                                        4 => 0x2_0000 + fl.bits() % 0x2_1000,
+                                        _ => 1 + fl.bits() % 0x2800,
+                                    };
+                                    let mut place = || match fl.bits() % 4 {
+                                        0 => 0,
+                                        1 => (fl.bits() % (len / 0x1000 + 1)) * 0x1000,
+                                        2 => len - 1 - fl.bits() % 0x20,
+                                        _ => fl.bits() % (len + 0x100),
+                                    };
+                                    let (a, b) = (place(), place());
+                                    let over = on_disk || fl.bits() % 3 == 0;
+                                    TestRead { seek: (fl.bits() % 3 == 0 && !on_disk).then_some(a), over: over.then_some((b, fl.bits() % 2 == 0)), size, read: fl.bits() % 5 != 0, done: [0, 0, 1, 1, 2][fl.bits() as usize % 5] }
+                                })
+                                .collect()
+                        })
+                        .collect();
+                    let only = if on_disk { 0 } else { arch };
+                    let mut seen: Vec<Vec<Vec<Seen>>> = Vec::new();
+                    for who in [Reader::Storm, Reader::Steps, Reader::Ours] {
+                        thread_of(cpu, who == Reader::Storm);
+                        log::debug!("{fname}, spoilt {spoil}, mode {mode}: {who:?}");
+                        let got: Result<Vec<_>, _> = rows.iter().map(|row| run(cpu, who, gname, only, row, requests)).collect();
+                        seen.push(got.map_err(|e| format!("{fname}: {e}"))?);
+                    }
+                    for (who, ours) in [(Reader::Steps, &seen[1]), (Reader::Ours, &seen[2])] {
+                        for (row, (t, o)) in seen[0].iter().zip(ours).enumerate() {
+                            for (i, (t, o)) in t.iter().zip(o).enumerate() {
+                                if t.0 != o.0 || t.1 != o.1 || who == Reader::Steps && t.2 != o.2 {
+                                    let at: Vec<_> = t.1.iter().zip(&o.1).map(|(x, y)| x.iter().zip(y).position(|(x, y)| x != y)).collect();
+                                    return Err(format!(
+                                        "{fname}, spoilt {spoil}, mode {mode}, row {row} read {i} of {:x?} ({who:?}): Storm's {:x?}, ours {:x?}; the buffer, OVERLAPPED, handle's buffer and kept sector differ at {at:x?}; the rest {:x?} / {:x?}",
+                                        &rows[row][..=i],
+                                        t.0,
+                                        o.0,
+                                        &t.2[..t.2.len().min(8)],
+                                        &o.2[..o.2.len().min(8)]
+                                    ));
+                                }
+                                fatal += (t.0[2] != 0) as usize;
+                                n += 1;
+                            }
+                        }
+                    }
+                }
+                for (i, v) in was.iter().enumerate() {
+                    wr(entry + 4 * i as u32, *v);
+                }
+            }
+            if !on_disk {
+                crate::win::heap::free(gname);
+            }
+        }
+        wr(REQUESTS_RATE, 0);
+        // The order several queued are done in: by place, and not.
+        wr(arch + 0x110, 1);
+        let by_place = rd(REQUESTS_BY_PLACE);
+        let mut handles = Vec::new();
+        for (fname, only) in [("largest", arch), ("large", arch), ("packed", arch), ("", 0)] {
+            let g = if only == 0 { disk_name } else { crate::win::new_cstr(fname) };
+            wr(slot, 0);
+            if open_file_ex(cpu, only, g, if only == 0 { 1 } else { 0 }, slot) == 0 {
+                return Err(format!("{fname} not opened"));
+            }
+            handles.push(rd(slot));
+            if only != 0 {
+                crate::win::heap::free(g);
+            }
+        }
+        let mut orders = 0;
+        for t in 0..60 {
+            wr(REQUESTS_BY_PLACE, (t % 4 != 0) as u32);
+            let reads: Vec<(usize, u32, u32)> = (0..7).map(|_| (fl.bits() as usize % 4, fl.bits() % 0x4000, 1 + if fl.bits() % 3 == 0 { 0x2_0000 } else { fl.bits() % 0x1000 })).collect();
+            let mut got = Vec::new();
+            for storms in [true, false] {
+                thread_of(cpu, storms);
+                calls.lock().unwrap().clear();
+                let mem_at = crate::win::heap::alloc(7 * 0x30);
+                let mut buffers = Vec::new();
+                import(cpu, ENTER, &[LOCK]);
+                for (i, &(h, at, size)) in reads.iter().enumerate() {
+                    let over = mem_at + 0x30 * i as u32;
+                    unsafe { mem::write(over, &[0u8; 0x30]) };
+                    wr(over + 8, at);
+                    wr(over + 0x20, done);
+                    let to = crate::win::heap::alloc(size);
+                    buffers.push(to);
+                    let args = [handles[h], to, size, 0, over, 0, over + 0x20];
+                    if storms {
+                        cpu.call(original, &args);
+                    } else {
+                        super::mpq::read_ex(cpu, &args);
+                    }
+                }
+                import(cpu, LEAVE, &[LOCK]);
+                let till = std::time::Instant::now() + std::time::Duration::from_secs(30);
+                while calls.lock().unwrap().len() < reads.len() && std::time::Instant::now() < till || rd(REQUESTS_NOW) != 0 {
+                    std::thread::yield_now();
+                }
+                got.push(calls.lock().unwrap().iter().map(|c| ((c.2 - mem_at) / 0x30, c.1)).collect::<Vec<_>>());
+                for b in buffers.into_iter().chain([mem_at]) {
+                    crate::win::heap::free(b);
+                }
+            }
+            if got[0] != got[1] || got[0].len() != reads.len() {
+                return Err(format!("the order of {reads:x?}: Storm's {:x?}, ours {:x?}", got[0], got[1]));
+            }
+            orders += got[0].iter().enumerate().any(|(i, c)| c.0 != i as u32) as usize;
+            n += 1;
+        }
+        wr(REQUESTS_BY_PLACE, by_place);
+        for f in handles {
+            close_file(cpu, f);
+        }
+        log::info!("SFileReadFileEx by Storm's steps: {n} reads the same ({fatal} with a fatal error, {orders} of 60 queues not done in their order)");
+        Ok(n)
+    })();
+    wr(REQUESTS_RATE, rate);
+    thread_of(cpu, false);
+    wr(arch + 0x110, 0);
+    cpu.call(CLOSE_ARCHIVE_AT, &[arch]);
+    super::mpq::forget(arch);
+    crate::win::heap::free(slot);
+    crate::win::heap::free(disk_name);
+    std::fs::remove_dir_all(&dir).ok();
+    result
+}
+
+/// GetCurrentThreadId.
+const GET_THREAD_ID: u32 = 0x1504_1144;
