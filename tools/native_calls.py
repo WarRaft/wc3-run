@@ -7,6 +7,9 @@ count from the registration's signature) and, with --all, every other
 function (src/game/call_chains_sites.rs; its stack words as far as
 `[esp+k]` reaches, a tail call's as many as T pops, a cdecl T's 8).
 
+The listings are `objdump -d --no-show-raw-insn <dll>`'s, in AT&T syntax
+(Intel's gives far fewer sites: the cookie's check isn't seen).
+
 Each site: (address, its stack words, the bytes it pops, the ops). The
 function's instructions are followed from its start over its branches
 (within its size), each one's state (the stack's depth, the pushes not
@@ -74,7 +77,7 @@ process, a fault is its crash report), so nothing reads them.
 
 Only functions whose contract is clean (inventory's contract column
 empty or EXIT: their tail jumps are ours, `contract.rs`'s TAILS)."""
-import bisect, os, re, struct, sys
+import bisect, multiprocessing, os, re, struct, sys
 d = open(sys.argv[1], 'rb').read()
 pe = struct.unpack_from('<I', d, 0x3c)[0]
 nsec = struct.unpack_from('<H', d, pe + 6)[0]
@@ -176,6 +179,20 @@ for l in open(os.path.join(here, '..', 'inventory', 'game.dll', 'functions.tsv')
         continue
     r = l.rstrip('\n').split('\t')
     fn[int(r[0], 16)] = r
+# The unwind funclets: what the C++ runtime calls with the frame's EBP to
+# destroy a local as an exception passes, from the functions' unwind maps
+# (FuncInfo: 0x19930520.., the states, the map's address; each state's
+# funclet in the map). EBP is their argument. The common ones are
+# `unwind.rs`'s.
+FUNCLETS = set()
+for vs, va, rs, raw in secs:
+    for m in re.finditer(rb'[\x20-\x22]\x05\x93\x19', d[raw:raw + rs], re.S):
+        if m.start() % 4:
+            continue
+        n, p = struct.unpack_from('<II', d, raw + m.start() + 4)
+        e = code(p, 8 * n) if 0 < n < 0x1000 else None
+        if e is not None and len(e) == 8 * n:
+            FUNCLETS |= {struct.unpack_from('<I', e, 8 * i + 4)[0] for i in range(n)} & set(fn)
 # The CRT's helpers moving their caller's ESP (`__alloca_probe` is
 # `_chkstk`; the SEH prolog/epilog): not a call ours can make.
 STACK = {a for a, r in fn.items() if r[14].startswith(('__alloca_probe', '__chkstk', '__SEH_prolog', '__SEH_epilog', '__EH_prolog'))}
@@ -241,7 +258,7 @@ if _storm and _stormasm:
     funcs = rva_off(sd, ssecs, struct.unpack_from('<I', sd, k + 28)[0])
     sl = []
     for l in open(_stormasm[0]):
-        m = re.match(r'^([0-9a-f]{8}):\s+(?:[0-9a-f]{2} )+\s*\t(.*)', l)
+        m = re.match(r'^([0-9a-f]{8}):\s+(?:[0-9a-f]{2} )*\s*\t(.*)', l)
         if m:
             sl.append((int(m.group(1), 16), m.group(2)))
     saddr = [a for a, _ in sl]
@@ -584,6 +601,8 @@ def bounds(a, c):
 def decode(at, nargs, size):
     b = code(at, size + 16)
     states = {0: St()}
+    if at in FUNCLETS:
+        states[0].known |= {5}
     instrs = {}
     work = [0]
     exits = set()
@@ -860,6 +879,11 @@ def later_takes(at, b, j, n):
     return False
 
 
+def gone_with(st, v):
+    """Whether `add esp, v` takes the pushed words and all the locals."""
+    return st.pushed < KEEP and st.frame and v == 4 * st.pushed + st.frame and not st.saved and not st.cookie and not st.fp
+
+
 def take(st, p, b, j, t=None):
     """A call (b[j] the instruction after it) of a callee popping p:
     its pushes (n), the bytes it pops, the length of an `add esp` after
@@ -887,6 +911,11 @@ def take(st, p, b, j, t=None):
             # esp` decoded on its own.
             return 0, 0, 0
         if m > st.pushed:
+            if st.took and st.took[1] == m - st.pushed:
+                raise Leave(st.took[0])
+            if st.pushed and gone_with(st, 4 * m):
+                # Its words and the locals at once: the `add esp`'s own.
+                return st.pushed | KEEP, 0, 0
             raise No('add esp after a call: not its pushes')
         st.depth -= m
         st.pushed -= m
@@ -993,10 +1022,13 @@ def step(at, b, k, st, nargs, size):
             wrote(2)
             return go(ln, None)
         if b[k + ln:k + ln + 2] == b'\x83\xC4':
-            if b[k + ln + 2] != 4 * n:
+            v = b[k + ln + 2]
+            if v == 4 * n:
+                ln += 3
+                pop = 0
+            elif not (n and v == st.frame and not st.saved and not st.cookie and not st.fp):
                 raise No
-            ln += 3
-            pop = 0
+            # (Else the method pops its words, the locals gone after it.)
         elif n and n < KEEP and 0 < later_part(at, b, k + ln, n) < n:
             # A direct call a few loads and pushes later pops more than
             # pushed since: those of the n are its, the method the rest.
@@ -1672,6 +1704,13 @@ def step(at, b, k, st, nargs, size):
                     st.depth -= v // 4
                     st.pushed -= v // 4
                     return go(3 if o == 0x83 else 6, None)
+                if gone_with(st, v):
+                    ops.append(('Drop', st.pushed))
+                    st.depth -= v // 4
+                    st.pushed = st.frame = 0
+                    return go(3 if o == 0x83 else 6, None)
+                if st.took and v % 4 == 0 and st.took[1] == v // 4 - st.pushed:
+                    raise Leave(st.took[0])
             if r == 4:
                 # add esp, n: the locals gone (all else popped).
                 if sub == 0 and st.frame and not st.pushed and not st.saved and not st.cookie:
@@ -2306,6 +2345,16 @@ def step(at, b, k, st, nargs, size):
         ops.append(('PushVal',) + src + (4 * st.depth,))
         st.pushed += 1
         return go(1 + ln)
+    # pop eax/ecx/edx of a word pushed (`push a; call f; pop ecx`): as the
+    # callee left it there. The last tries' only: `push ecx` first is mostly
+    # the locals' word, popped below.
+    if LATER_ALL and 0x58 <= o <= 0x5A and 0 < st.pushed < KEEP:
+        ops.append(('LoadLocal', o - 0x58, st.frame - 4 * st.depth))
+        ops.append(('Drop', 1))
+        st.depth -= 1
+        st.pushed -= 1
+        wrote(o - 0x58)
+        return go(1, None)
     # pop: the cookie's word, or the last kept register
     if 0x58 <= o <= 0x5F and not st.pushed:
         r = o - 0x58
@@ -2413,6 +2462,8 @@ def step(at, b, k, st, nargs, size):
     if o in (0xC3, 0xC2):
         if st.pushed or st.saved or st.frame or st.cookie:
             raise No
+        if exact(at) and (not {0, 1, 2} <= st.known or 9 in st.known):
+            raise No('a register its callers read not known at its end')
         if 0 not in st.known or 9 in st.known:
             # EAX not known here (the cookie's `xor eax, esp` left in it,
             # `__alloca_probe`'s): what's returned is nothing to the
@@ -2535,13 +2586,21 @@ def decode_site(at, nargs):
 
 def clean(r):
     """The contract: its tail jumps (EXIT) ours, callers reading what it
-    leaves as it came (REGISTER) ours too; not READ (callers read ECX or
-    EDX it writes: ours's thunk puts them back) nor ENTRY; nor EXIT and
-    REGISTER both (the inventory's contract stops at a tail jump: what
-    it calls "left as it came" its tail's may write).
+    leaves as it came (REGISTER) or wrote (READ) ours too (`exact`); not
+    ENTRY (a jump into the bytes ours's switch overwrites).
     """
-    k = set(filter(None, r[17].split(',')))
-    return k <= {'EXIT', 'REGISTER'} and k != {'EXIT', 'REGISTER'}
+    return 'ENTRY' not in r[17].split(',')
+
+
+def exact(at):
+    """A function its callers read ECX, EDX or EAX of as it wrote them
+    (READ), or as it left them with a tail jump out (EXIT and REGISTER:
+    the inventory's contract stops there, its tail's may write them): ours
+    leaves each as the original does (`REGS`), the others' thunk puts the
+    caller's ECX back.
+    """
+    k = set(fn[at][17].split(',')) if at in fn else set()
+    return 'READ' in k or {'EXIT', 'REGISTER'} <= k
 
 
 def fmt(o):
@@ -2608,14 +2667,21 @@ def hooked(at):
 
 out = []
 if ALL:
-    for at, r in sorted(fn.items()):
-        if at in sigs or at in UNCHECKED or not clean(r) or r[14].startswith('Unwind') or hooked(at):
-            continue
-        try:
-            ops, pop = site(at, 16)
-        except (No, IndexError, struct.error, KeyError, TypeError):
-            continue
-        out.append((at, r[14], words(ops, pop, at), pop, ops))
+    def some(ats):
+        part = []
+        for at in ats:
+            try:
+                ops, pop = site(at, 16)
+            except (No, IndexError, struct.error, KeyError, TypeError):
+                continue
+            part.append((at, fn[at][14], words(ops, pop, at), pop, ops))
+        return part
+    todo = [at for at, r in sorted(fn.items()) if not (at in sigs or at in UNCHECKED or not clean(r) or r[14] == 'Unwind_Funclet' or hooked(at))]
+    # In processes, each piece's a new one (what a piece keeps, NOARGS and
+    # the like, never depends on which came before it).
+    with multiprocessing.get_context('fork').Pool(max(1, (os.cpu_count() or 2) - 2), maxtasksperchild=1) as pool:
+        for part in pool.imap(some, [todo[i:i + 500] for i in range(0, len(todo), 500)], 1):
+            out += part
 else:
     for at, (name, sig) in sorted(sigs.items()):
         r = fn.get(at)
@@ -2649,4 +2715,8 @@ for at, name, nargs, pop, ops in out:
         print(f"    // {name}")
     print(f"    (0x{at:08X}, {nargs}, {pop}, &[{', '.join(fmt(o) for o in ops)}]),")
 print("];")
-print(len(out), file=sys.stderr)
+print()
+print("/// Those leaving ECX as the original does, not the caller's (their callers")
+print("/// read it, or their tail's callee may write it).")
+print(f"pub const REGS: &[u32] = &[{', '.join(f'0x{at:08X}' for at, *_ in out if exact(at))}];")
+print(len(out), sum(exact(at) for at, *_ in out), file=sys.stderr)

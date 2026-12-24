@@ -788,6 +788,8 @@ fn fetch(s: &mut State, eip: u32) -> Instruction {
 thread_local! {
     /// A handler's tail jump ([`tail`]): where to, the registers.
     static TAIL: Cell<Option<(u32, [u32; 8])>> = const { Cell::new(None) };
+    /// ECX as the handler leaves it ([`leave_ecx`]).
+    static ECX_OUT: Cell<Option<u32>> = const { Cell::new(None) };
     /// [`go_on`]'s: where to, the registers, the flags.
     static GO_ON: Cell<Option<(u32, [u32; 8], u32)>> = const { Cell::new(None) };
 }
@@ -804,6 +806,13 @@ pub fn go_on(eip: u32, regs: [u32; 8], flags: u32) {
 /// whose exits are all `jmp r`: what it pops is its target's).
 pub fn tail(to: u32, regs: [u32; 8]) {
     TAIL.set(Some((to, regs)));
+}
+
+/// The handler running returns with this in ECX (else the caller's is put
+/// back): a function whose callers read what it leaves there. Said last,
+/// right before it returns.
+pub fn leave_ecx(v: u32) {
+    ECX_OUT.set(Some(v));
 }
 
 /// A thunk reached: its handler called as the guest called it.
@@ -846,6 +855,9 @@ pub(super) fn thunk(sp: *mut State, index: u32) {
     s.r[ESP] = esp + 4 + *pop as u32;
     s.r[EAX] = value as u32;
     s.r[EDX] = (value >> 32) as u32;
+    if let Some(v) = ECX_OUT.take() {
+        s.r[ECX] = v;
+    }
 }
 
 /// The lock `lock`ed instructions take.

@@ -8,7 +8,7 @@
 //! own arguments.
 
 use super::Replacement;
-use super::native_calls_sites::SITES;
+use super::native_calls_sites::{REGS, SITES};
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
 
@@ -401,7 +401,7 @@ impl Flags {
 /// `top`: the return address's place (an aligned frame's base), the pushes
 /// `Push`'s bytes below it. `call(f, registers, how)`: `Ok(k)` the k words
 /// pushed last its arguments, in place; `Err(args)` these (a tail call's).
-pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], Result<u32, Vec<u32>>) -> (u32, u32, u32)) -> (u32, u32) {
+pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, mut call: impl FnMut(u32, [u32; 8], Result<u32, Vec<u32>>) -> (u32, u32, u32)) -> (u32, u32, u32) {
     // A site whose exits are all tail jumps through pointers: its own (the
     // check's runs call the target and return).
     let real_tail = REAL_TAIL.replace(false) && !PROBE.get();
@@ -443,7 +443,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
         steps += 1;
         if steps > STEPS && PROBE.get() {
             fault(3);
-            return (0, 0);
+            return (0, 0, 0);
         }
         if tracing {
             log::trace!(target: "wc3_run::game::native_calls::ops", "{pc:#x} {op:x?} {r:x?}");
@@ -626,7 +626,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     }
                     None if PROBE.get() => {
                         fault(4);
-                        return (0, 0);
+                        return (0, 0, 0);
                     }
                     None => panic!("a division the original faults on (#DE): {:#x}:{:#x} by {d:#x}", r[2], r[0]),
                 }
@@ -723,7 +723,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     _ => unreachable!(),
                 }
                 if PROBE.get() && FAULTED.get() {
-                    return (0, 0);
+                    return (0, 0, 0);
                 }
             }
             Op::Drop(_) => {}
@@ -740,7 +740,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 let count = if rep != 0 { r[1] } else { 1 };
                 if PROBE.get() && count > STEPS {
                     fault(5);
-                    return (0, 0);
+                    return (0, 0, 0);
                 }
                 let movs = matches!(op, Op::Movs(..));
                 for _ in 0..count {
@@ -757,7 +757,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                         wr8(r[7], v)
                     }
                     if PROBE.get() && FAULTED.get() {
-                        return (0, 0);
+                        return (0, 0, 0);
                     }
                     if movs {
                         r[6] = r[6].wrapping_add(sz);
@@ -807,7 +807,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     fault(7);
                 }
                 if FAULTED.get() {
-                    return (0, 0);
+                    return (0, 0, 0);
                 }
                 if RECORD.get()
                     && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) | Op::CallGlobal(_, _, pop) = op
@@ -826,14 +826,13 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     // A `TAIL_ONLY` site's jump to a function whose exits
                     // are all such: on to it, ESP as it came.
                     TAIL_TO.set(Some((f, r)));
-                    return (0, 0);
+                    return (0, 0, 0);
                 }
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
                 }
                 ESP.set(0);
-                let (eax, _, edx) = call(f, r, Err(args()));
-                return (eax, edx);
+                return call(f, r, Err(args()));
             }
             Op::TailReg(_) | Op::TailGlobal(_) => {
                 let f = match op {
@@ -843,11 +842,11 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 };
                 if PROBE.get() && !(low()..code()).contains(&f) {
                     fault(8);
-                    return (0, 0);
+                    return (0, 0, 0);
                 }
                 if real_tail {
                     TAIL_TO.set(Some((f, r)));
-                    return (0, 0);
+                    return (0, 0, 0);
                 }
                 if RECORD.get() {
                     CALL_OPS.with_borrow_mut(|v| v.push(pc - 1));
@@ -856,15 +855,14 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     METHODS.with_borrow_mut(|m| m.push((pop, n)));
                 }
                 ESP.set(0);
-                let (eax, _, edx) = call(f, r, Err(args()));
-                return (eax, edx);
+                return call(f, r, Err(args()));
             }
             Op::EaxUndef => EAX_UNDEF.set(true),
             Op::Probe(d, ret) => {
                 wr(esp.wrapping_sub(d + 8), r[1]);
                 wr(esp.wrapping_sub(d + 4), ret);
             }
-            Op::Ret | Op::RetN(_) => return (r[0], r[2]),
+            Op::Ret | Op::RetN(_) => return (r[0], r[1], r[2]),
             Op::Frame(_) | Op::AlignFrame(..) => {}
             Op::EspAddr(d, o) => r[d as usize] = esp.wrapping_add(o),
             Op::Esp(b) => ESP.set(b),
@@ -875,7 +873,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::RestoreReg(d) => r[d as usize] = kept[d as usize],
         }
     }
-    (r[0], r[2])
+    (r[0], r[1], r[2])
 }
 
 fn alu(kind: u32, a: u32, b: u32) -> u32 {
@@ -908,16 +906,35 @@ fn chain_h(c: &mut Call) -> u64 {
     run_site(c, super::call_chains_sites::SITES)
 }
 
+/// A site its callers read ECX or EDX of (or its tail's callee may write
+/// what they take for left alone): every register as the original leaves it.
+fn exact(at: u32) -> bool {
+    REGS.binary_search(&at).is_ok() || super::call_chains_sites::REGS.binary_search(&at).is_ok()
+}
+
+fn exact_native_h(c: &mut Call) -> u64 {
+    run_site_as(c, SITES, true)
+}
+
+fn exact_chain_h(c: &mut Call) -> u64 {
+    run_site_as(c, super::call_chains_sites::SITES, true)
+}
+
 fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
+    run_site_as(c, sites, false)
+}
+
+fn run_site_as(c: &mut Call, sites: &[Site], exact: bool) -> u64 {
     let Ok(k) = sites.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
     let (_, n, pop, ops) = sites[k];
     REAL_TAIL.set(pop == TAIL_ONLY);
-    exec(c, n, ops)
+    exec(c, n, ops, exact)
 }
 
 /// A site's ops for a call to it: its locals where the original has them
-/// (below the return address), the guest's calls below them.
-fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
+/// (below the return address), the guest's calls below them; `exact`, ECX
+/// left as the ops leave it (`REGS`), not the caller's.
+fn exec(c: &mut Call, n: u32, ops: &[Op], exact: bool) -> u64 {
     // The locals: `size` bytes below the return address; an aligned
     // frame's below the aligned base (`bias` bytes below the return
     // address: EBP's word and the padding), which the calls' `Esp` count
@@ -950,7 +967,7 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
     let mut held = size;
     cpu.reserve(held);
     ESP.set(size - bias);
-    let (eax, edx) = run(ops, n, c.esp, c.esp - bias, regs, frame, |f, r, how| {
+    let (eax, ecx, edx) = run(ops, n, c.esp, c.esp - bias, regs, frame, |f, r, how| {
         // In place: the function's return address right under the k words
         // pushed last, as the original's call puts it. A tail call's
         // arguments: the stub's return address the word above them; with
@@ -978,6 +995,8 @@ fn exec(c: &mut Call, n: u32, ops: &[Op]) -> u64 {
     cpu.release();
     if let Some((f, r)) = TAIL_TO.take() {
         crate::cpu::emu::tail(f, r);
+    } else if exact {
+        crate::cpu::emu::leave_ecx(ecx);
     }
     eax as u64 | (edx as u64) << 32
 }
@@ -1014,8 +1033,8 @@ thread_local! {
     /// Ours's last run returned by a `ret` EAX isn't known at (`EaxUndef`).
     static EAX_UNDEF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static METHOD_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-    /// The site the check's thunk for ours runs: its stack words, ops.
-    static OURS: std::cell::Cell<(u32, &'static [Op])> = const { std::cell::Cell::new((0, &[])) };
+    /// The site the check's thunk for ours runs: its stack words, ops, whether `exact`.
+    static OURS: std::cell::Cell<(u32, &'static [Op], bool)> = const { std::cell::Cell::new((0, &[], false)) };
 }
 
 thread_local! {
@@ -1234,11 +1253,21 @@ fn global(op: Op) -> Option<u32> {
 /// function, ECX, EDX, EBX, ESI, EDI, the arguments), EAX, the object's
 /// bytes and the globals after compared.
 fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_sites(cpu, SITES)
+    check_sites(cpu, &of(SITES, false))
+}
+
+/// The sites `exact` or not.
+fn of(sites: &[Site], which: bool) -> Vec<Site> {
+    sites.iter().copied().filter(|s| exact(s.0) == which).collect()
+}
+
+/// Every site leaving its own ECX, of both lists.
+fn check_exact(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_sites(cpu, &[of(SITES, true), of(super::call_chains_sites::SITES, true)].concat())
 }
 
 fn check_chains(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_sites(cpu, super::call_chains_sites::SITES)
+    check_sites(cpu, &of(super::call_chains_sites::SITES, false))
 }
 
 fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
@@ -1321,7 +1350,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     let from = std::env::var("WC3RUN_CHECK_FROM").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
     // WC3RUN_CHECK_TO=<hex>: up to there (one site: both the same).
     let to = std::env::var("WC3RUN_CHECK_TO").ok().and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(u32::MAX);
-    let mut pass: Vec<Site> = sites.iter().copied().filter(|&(at, _, pop, ops)| at >= from && at <= to && runs(ops, pop)).collect();
+    let mut pass: Vec<Site> = sites.iter().copied().filter(|&(at, _, pop, ops)| at >= from && at <= to && runs(at, ops, pop)).collect();
     for (i, &byte) in FILLS.iter().enumerate() {
         let last = i + 1 == FILLS.len();
         FILL.set(byte);
@@ -1339,8 +1368,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                         .thunk(
                             pop,
                             std::sync::Arc::new(|c: &mut Call| {
-                                let (n, ops) = OURS.get();
-                                exec(c, n, ops)
+                                let (n, ops, exact) = OURS.get();
+                                exec(c, n, ops, exact)
                             }),
                         )
                         .map_err(|e| e.to_string())?;
@@ -1348,7 +1377,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     t
                 }
             };
-            OURS.set((n, ops));
+            let exact = exact(at);
+            OURS.set((n, ops, exact));
             for op in ops {
                 if let Op::RetN(k) = *op
                     && k != pop as u32
@@ -1594,7 +1624,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 EAX_UNDEF.set(false);
                 // The x87 as it was before each run, compared after.
                 let fpu0 = crate::cpu::emu::state().map(|s| s.fpu.clone());
-                let o = hook::call_regs_eax(cpu, ours_at, eax, regs, &args);
+                // EBP too (an unwind funclet's frame), both sides of it mixed.
+                hook::CALL_EBP.set(Some(object + 0x2000));
+                let (o, oc, od) = hook::call_regs_out(cpu, ours_at, eax, regs, &args);
                 let fo = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
                 if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
                     s.fpu = f.clone();
@@ -1624,7 +1656,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 CALLS.set(0);
                 METHOD_AT.set(0);
                 log::trace!("{at:#x}: the original");
-                let t = hook::call_regs_eax(cpu, original, eax, regs, &args);
+                hook::CALL_EBP.set(Some(object + 0x2000));
+                let (t, tc, td) = hook::call_regs_out(cpu, original, eax, regs, &args);
                 let ft = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
                 if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
                     s.fpu = f.clone();
@@ -1645,6 +1678,10 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
                 if (t != o && !EAX_UNDEF.get()) || theirs != ours {
                     r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): EAX the original {t:#x}, ours {o:#x}; calls the original {theirs:x?}, ours {ours:x?}"));
+                    break;
+                }
+                if exact && (tc, td) != (oc, od) {
+                    r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): ECX, EDX the original {tc:#x}, {td:#x}, ours {oc:#x}, {od:#x}"));
                     break;
                 }
                 if ft != fo {
@@ -1716,14 +1753,21 @@ fn x87(ops: &[Op]) -> bool {
     })
 }
 
-/// A site this backend runs: an x87 one on the emulator only.
-fn runs(ops: &[Op], pop: u16) -> bool {
-    !(x87(ops) || pop == TAIL_ONLY) || crate::cpu::emulated()
+/// A site this backend runs: an x87 one, and one leaving its own ECX, on
+/// the emulator only.
+fn runs(at: u32, ops: &[Op], pop: u16) -> bool {
+    !(x87(ops) || pop == TAIL_ONLY || exact(at)) || crate::cpu::emulated()
 }
 
 pub fn all() -> Vec<Replacement> {
-    let mut v: Vec<Replacement> = SITES.iter().filter(|s| runs(s.3, s.2)).map(|&(at, _, pop, _)| Replacement { name: "Native_Calls", at, starts: &[], pop: thunk_pop(pop), handler: native_h, check: Some(check), eax: false }).collect();
-    v.extend(super::call_chains_sites::SITES.iter().filter(|s| runs(s.3, s.2)).map(|&(at, _, pop, _)| Replacement { name: "Call_Chain", at, starts: &[], pop: thunk_pop(pop), handler: chain_h, check: Some(check_chains), eax: false }));
+    let family = |sites: &'static [Site], name: &'static str, h: fn(&mut Call) -> u64, exact_h: fn(&mut Call) -> u64, check: fn(&mut dyn Cpu) -> Result<usize, String>| {
+        sites.iter().filter(|s| runs(s.0, s.3, s.2)).map(move |&(at, _, pop, _)| {
+            let (name, handler, check) = if exact(at) { (crate::contract::EXACT, exact_h, check_exact as fn(&mut dyn Cpu) -> Result<usize, String>) } else { (name, h, check) };
+            Replacement { name, at, starts: &[], pop: thunk_pop(pop), handler, check: Some(check), eax: false }
+        })
+    };
+    let mut v: Vec<Replacement> = family(SITES, "Native_Calls", native_h, exact_native_h, check).collect();
+    v.extend(family(super::call_chains_sites::SITES, "Call_Chain", chain_h, exact_chain_h, check_chains));
     // WC3RUN_DESYNC: the function its probe is in (the turn's checksum
     // computed there) left the original's.
     if std::env::var_os("WC3RUN_DESYNC").is_some() {

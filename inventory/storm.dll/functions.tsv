@@ -1,6 +1,6 @@
 # at	size	kind	reach	reach_bytes	callers	callees	imports	indirect	globals_read	globals_written	x87	file	status	name	blocks	twins	contract	shape	check	similar
 15001000	90	leaf	0	0	7	0	0	0	1	0	0			SCrc32_Update						
-15001070	26	tree	1	90	0	1	0	0	0	0	0		replaced	SCrc32					self,loading	
+15001070	26	tree	1	90	0	1	0	0	0	0	0		replaced	SCrc32					self 20000,loading	
 15001090	44	open	-	-	2	1	0	0	0	0	0			FUN_15001090	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150010c0	140	open	-	-	2	5	1	0	0	0	0			FUN_150010c0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 15001150	330	open	-	-	6	0	7	0	1	0	0			SErr_DbgHelpInit	KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!FreeLibrary,KERNEL32!GetProcAddress,KERNEL32!InitializeCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!LoadLibraryA					
@@ -50,7 +50,7 @@
 150031a0	120	open	-	-	1	3	0	0	0	0	0			FUN_150031a0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15003070x2				
 15003220	28	pure-leaf	0	0	4	0	0	0	0	0	0			SBig_Digit						
 15003240	23	open	-	-	2	1	0	0	0	0	0			SBig_DestroyBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-15003260	185	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	SBig_Compare					self,shadow,loading	
+15003260	185	pure-leaf	0	0	5	0	0	0	0	0	0		replaced	SBig_Compare					self 20000,shadow,loading	
 15003320	138	pure-tree	1	28	1	1	0	0	0	0	0			SBig_TopBit						
 150033b0	142	pure-tree	1	28	1	1	0	0	0	0	0			FUN_150033b0						
 15003440	5	pure-tree	1	185	0	1	0	0	0	0	0			SBigCompare			EXIT			
@@ -82,15 +82,15 @@
 150048d0	106	open	-	-	1	4	0	0	0	0	0			FUN_150048d0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004940	90	open	-	-	2	3	0	0	0	0	0			SBig_SetUnsigned	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150049a0	199	open	-	-	6	2	0	0	0	0	0			SBig_ToBytes	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15004a70	24	open	-	-	0	1	0	0	0	0	0		replaced	SBigAdd	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004a70x4			self,loading	
+15004a70	24	open	-	-	0	1	0	0	0	0	0		replaced	SBigAdd	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004a70x4			self 20000,loading	
 15004a90	24	open	-	-	0	1	0	0	0	0	0			SBigAnd	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004a70x4				
 15004ab0	82	open	-	-	0	2	0	0	0	0	0			Storm654	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004b10	21	open	-	-	0	1	0	0	0	0	0			SBigDec	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004b30	130	open	-	-	1	2	0	0	2	1	0			SBig_Destroy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError					
-15004bc0	24	open	-	-	2	1	0	0	0	0	0		replaced	SBigFromBinary	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004bc0x2			self,loading	
+15004bc0	24	open	-	-	2	1	0	0	0	0	0		replaced	SBigFromBinary	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004bc0x2			self 10000,loading	
 15004be0	16	open	-	-	0	1	0	0	0	0	0			SBigFromStr	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError			mov eax,[esp+#];mov ecx,[esp+#];call #;ret #		
 15004bf0	66	open	-	-	0	2	0	0	0	0	0			SBigFromStream	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15004c40	19	open	-	-	0	1	0	0	0	0	0		replaced	SBigFromUnsigned	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004c40x2			self,loading	
+15004c40	19	open	-	-	0	1	0	0	0	0	0		replaced	SBigFromUnsigned	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004c40x2			self 10000,loading	
 15004c60	24	open	-	-	0	1	0	0	0	0	0			SBigInc	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004c80	60	open	-	-	0	1	0	0	0	0	0			SBigIsOdd	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004cc0	51	open	-	-	0	1	0	0	0	0	0			SBigIsOne	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
@@ -101,21 +101,21 @@
 15004df0	19	open	-	-	0	1	0	0	0	0	0			SBigSet2Exp	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15004e10	14	open	-	-	0	1	0	0	0	0	0			SBigSetOne	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError			push edi;mov edi,[esp+#];call #;pop edi;ret #		
 15004e20	71	open	-	-	0	2	0	0	0	0	0			SBigSetZero	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15004e70	23	open	-	-	0	1	0	0	0	0	0		replaced	SBigShl	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self,loading	
+15004e70	23	open	-	-	0	1	0	0	0	0	0		replaced	SBigShl	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self 20000,loading	
 15004e90	23	open	-	-	0	1	0	0	0	0	0			SBigShr	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15004eb0	24	open	-	-	0	1	0	0	0	0	0		replaced	SBigSub	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004bc0x2			self,loading	
+15004eb0	24	open	-	-	0	1	0	0	0	0	0		replaced	SBigSub	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004bc0x2			self 20000,loading	
 15004ed0	24	open	-	-	0	1	0	0	0	0	0			SBigXor	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15004a70x4				
 15004ef0	105	open	-	-	1	2	0	0	0	0	0			FUN_15004ef0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	150034c0x2				
 15004f60	1029	open	-	-	9	15	1	0	0	0	0			SBig_Div	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15005370	323	open	-	-	2	4	0	0	0	0	0			FUN_15005370	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150054c0	446	open	-	-	3	4	0	0	0	0	0			FUN_150054c0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15005680	46	open	-	-	0	1	0	0	0	0	0			SBigCopy	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-150056b0	57	open	-	-	0	1	0	0	0	0	0		replaced	SBigDiv	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self,loading	
+150056b0	57	open	-	-	0	1	0	0	0	0	0		replaced	SBigDiv	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self 20000,loading	
 150056f0	27	open	-	-	0	1	0	0	0	0	0			SBigGcd	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-15005710	57	open	-	-	0	1	0	0	0	0	0		replaced	SBigMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self,loading	
-15005750	53	open	-	-	3	2	0	0	0	0	0	SBig.cpp	replaced	SBigNew	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self,loading	
+15005710	57	open	-	-	0	1	0	0	0	0	0		replaced	SBigMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self 20000,loading	
+15005750	53	open	-	-	3	2	0	0	0	0	0	SBig.cpp	replaced	SBigNew	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self 1000,loading	
 15005790	88	open	-	-	0	3	0	0	0	0	0			SBigToBinaryArray	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-150057f0	79	open	-	-	1	1	1	0	0	0	0		replaced	SBigToBinaryBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self,loading	
+150057f0	79	open	-	-	1	1	1	0	0	0	0		replaced	SBigToBinaryBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self 10000,loading	
 15005840	58	open	-	-	0	1	0	0	0	0	0			SBigToBinaryPtr	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15005880	85	open	-	-	0	3	0	0	0	0	0			SBigToStrArray	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150058e0	49	open	-	-	0	2	0	0	0	0	0			SBigToStrBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
@@ -127,8 +127,8 @@
 15005dd0	195	open	-	-	1	2	0	0	0	0	0			FUN_15005dd0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15005ea0	998	open	-	-	1	10	1	0	0	0	0			FUN_15005ea0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15006290	895	open	-	-	2	5	1	0	0	0	0			SBig_Square	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15006620	35	open	-	-	3	2	0	0	0	0	0		replaced	SBigDel	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError				self,loading	
-15006650	27	open	-	-	0	1	0	0	0	0	0		replaced	SBigMul	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3			self,loading	
+15006620	35	open	-	-	3	2	0	0	0	0	0		replaced	SBigDel	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!SetLastError				self 10000,loading	
+15006650	27	open	-	-	0	1	0	0	0	0	0		replaced	SBigMul	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3			self 20000,loading	
 15006670	76	open	-	-	0	2	0	0	0	0	0			SBigMulMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150066c0	28	open	-	-	0	1	0	0	0	0	0			SBigPow	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 150066e0	27	open	-	-	0	1	0	0	0	0	0			SBigRand	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3				
@@ -136,9 +136,9 @@
 15006720	484	open	-	-	1	9	0	0	0	0	0			FUN_15006720	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 15006910	590	open	-	-	2	6	0	0	0	0	0			SBig_PowMod	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15006b70	27	open	-	-	0	1	0	0	0	0	0			SBigInvMod	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError	15006650x3				
-15006b90	33	open	-	-	1	1	0	0	0	0	0		replaced	SBigPowMod	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
+15006b90	33	open	-	-	1	1	0	0	0	0	0		replaced	SBigPowMod	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 2000,loading	
 15006bc0	1322	open	-	-	2	12	1	0	0	0	0			FUN_15006bc0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
-15007100	17	open	-	-	0	1	0	0	0	0	0		replaced	SBigIsPrime	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self,loading	
+15007100	17	open	-	-	0	1	0	0	0	0	0		replaced	SBigIsPrime	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError				self 3000,loading	
 15007120	408	open	-	-	1	10	0	0	0	0	0			FUN_15007120	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150072c0	32	open	-	-	0	1	0	0	0	0	0			SBigFindPrime	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,KERNEL32!SetLastError					
 150072e0	14	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_150072e0				mov eax,[esp+#];lea eax,[eax+eax*#+#];lea eax,[ecx+eax*#];ret #		
@@ -154,7 +154,7 @@
 15007c60	117	pure-leaf	0	0	2	0	0	0	0	0	0			FUN_15007c60						
 15007ce0	192	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_15007ce0						
 15007db0	665	runtime-tree	0	0	2	0	1	0	0	0	0			FUN_15007db0						
-150080a0	522	open	-	-	1	9	0	0	1	0	0	SBmp.cpp		FUN_150080a0	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer		ENTRY			
+150080a0	522	open	-	-	1	9	0	0	1	0	0	SBmp.cpp		FUN_150080a0	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer					
 150082b0	245	runtime-tree	3	974	2	3	0	0	0	0	0	~SBmp.cpp		FUN_150082b0						
 150083b0	396	open	-	-	1	1	1	0	1	0	0	~SBmp.cpp		FUN_150083b0	KERNEL32!WriteFile,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter					
 15008540	158	open	-	-	3	1	1	0	0	0	0	~SBmp.cpp		FUN_15008540	KERNEL32!SetLastError					
@@ -184,7 +184,7 @@
 1500a080	190	open	-	-	1	4	4	0	0	0	0	SCmd.cpp		SCmd_ResponseFile	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!GetFileSize,KERNEL32!ReadFile					
 1500a140	115	open	-	-	2	1	2	0	0	0	0	~SCmd.cpp		SCmd_FindNamed	MSVCR80!_strnicmp,MSVCR80!strncmp,KERNEL32!SetLastError					
 1500a1c0	61	pure-leaf	0	0	4	0	0	0	0	0	0	~SCmd.cpp		FUN_1500a1c0						
-1500a200	493	open	-	-	1	4	0	0	5	5	0	~SCmd.cpp	replaced	SCmdRegisterArgument	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self,loading	
+1500a200	493	open	-	-	1	4	0	0	5	5	0	~SCmd.cpp	replaced	SCmdRegisterArgument	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self 3000,loading	
 1500a3f0	78	open	-	-	1	1	0	0	0	0	0	~SCmd.cpp		FUN_1500a3f0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1500a3f0x5				
 1500a440	342	open	-	-	2	7	0	1	4	0	0	SCmd.cpp		SCmd_Give	indirect,MSVCR80!strtol,MSVCR80!strtoul,KERNEL32!EnterCriticalSection					
 1500a5a0	117	open	-	-	2	2	0	0	0	0	0	~SCmd.cpp		SCmd_GivePending	MSVCR80!_strnicmp,MSVCR80!strncmp,indirect,MSVCR80!strtol					
@@ -193,13 +193,13 @@
 1500a8a0	60	leaf	0	0	0	0	0	0	4	0	0	~SCmd.cpp		SCmdStringExists						
 1500a8e0	124	open	-	-	1	2	0	0	4	1	0	SCmd.cpp		FUN_1500a8e0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 1500a960	60	leaf	0	0	1	0	0	0	4	0	0	~SCmd.cpp		SCmdGetNum						
-1500a9a0	129	open	-	-	0	2	0	0	4	0	0	~SCmd.cpp	replaced	SCmdGetString	KERNEL32!SetLastError				self,loading	
+1500a9a0	129	open	-	-	0	2	0	0	4	0	0	~SCmd.cpp	replaced	SCmdGetString	KERNEL32!SetLastError				self 4000,loading	
 1500aa30	151	open	-	-	0	3	0	0	4	0	0	SCmd.cpp		Ordinal480	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
-1500aad0	95	open	-	-	0	2	0	0	0	0	0		replaced	SCmdRegisterArgList	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self,loading	
+1500aad0	95	open	-	-	0	2	0	0	0	0	0		replaced	SCmdRegisterArgList	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self 3000,loading	
 1500ab30	192	open	-	-	2	3	0	0	1	0	0			SCmd_Words	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA					
-1500abf0	19	tree	1	60	0	1	0	0	0	0	0		replaced	SCmdGetBool					self,shadow,loading	
-1500ac10	275	open	-	-	1	5	0	0	2	0	0		replaced	SCmdProcess	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA				self,loading	
-1500ad30	27	open	-	-	0	1	1	0	0	0	0		replaced	SCmdProcessCommandLine	KERNEL32!GetCommandLineA,indirect,MSVCR80!strstr,USER32!LoadStringA				self,loading	
+1500abf0	19	tree	1	60	0	1	0	0	0	0	0		replaced	SCmdGetBool					self 4000,shadow,loading	
+1500ac10	275	open	-	-	1	5	0	0	2	0	0		replaced	SCmdProcess	indirect,MSVCR80!strstr,USER32!LoadStringA,USER32!wsprintfA				self 2998,loading	
+1500ad30	27	open	-	-	0	1	1	0	0	0	0		replaced	SCmdProcessCommandLine	KERNEL32!GetCommandLineA,indirect,MSVCR80!strstr,USER32!LoadStringA				self 4,loading	
 1500ad50	75	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_1500ad50						
 1500ada0	371	open	-	-	0	2	1	0	0	0	0			FUN_1500ada0	USER32!wsprintfA,KERNEL32!SetLastError					
 1500af20	27	open	-	-	0	1	0	0	0	0	0			FUN_1500af20	KERNEL32!SetLastError					
@@ -238,10 +238,10 @@
 1500d9f0	1	pure-leaf	0	0	0	0	0	0	0	0	0	~SComp.cpp		SComp_AdpcmStereoDecode				push esi		
 1500da10	43	open	-	-	1	1	0	0	1	1	0	SComp.cpp		SComp_FreeWorkBuffer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 1500da40	206	open	-	-	2	2	3	0	4	3	0	SComp.cpp		SComp_WorkBuffer	KERNEL32!EnterCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess					
-1500db10	529	open	-	-	0	5	3	0	1	1	0	SComp.cpp	replaced	SCompCompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!ExitProcess				self,loading	
+1500db10	529	open	-	-	0	5	3	0	1	1	0	SComp.cpp	replaced	SCompCompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!ExitProcess				self 13000,loading	
 1500dd30	487	open	-	-	2	5	3	0	1	1	0	SComp.cpp		SComp_Decompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 1500df20	362	pure-leaf	0	0	1	0	0	0	0	0	0			Huff_DecodeValue						
-1500e090	30	open	-	-	0	1	0	0	0	0	0		replaced	SCompDecompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect				self,loading	
+1500e090	30	open	-	-	0	1	0	0	0	0	0		replaced	SCompDecompress	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect				self 34448,loading	
 1500e0b0	16	pure-leaf	0	0	0	0	0	0	0	0	0			HuffNode_Ctor				mov eax,ecx;mov dword ptr [eax],#;mov dword ptr [eax+#],#;ret		
 1500e0c0	1003	runtime-tree	0	0	2	0	1	0	0	0	0			Huff_BuildTree						
 1500e4c0	249	pure-leaf	0	0	3	0	0	0	0	0	0			Huff_IncWeight						
@@ -331,32 +331,32 @@
 15015120	264	open	-	-	1	6	2	1	4	0	0			SErr_ErrorTxt	indirect,KERNEL32!CreateFileA,KERNEL32!GetLocalTime,KERNEL32!InterlockedDecrement					
 15015230	422	open	-	-	1	1	2	0	0	0	0			SErr_ExceptionName	KERNEL32!FormatMessageA,KERNEL32!GetModuleHandleA,KERNEL32!SetLastError					
 15015530	223	open	-	-	0	5	5	0	2	0	0			SErrDisplayAppFatal	KERNEL32!ExitProcess,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA					
-15015610	6	leaf	0	0	34	0	0	0	1	0	0		replaced	SErrGetLastError				mov eax,[#];ret	self,shadow,loading	
-15015620	6	leaf	0	0	0	0	0	0	1	0	0		replaced	SErrIsDisplayingError				mov eax,[#];ret	self,shadow,loading	
+15015610	6	leaf	0	0	34	0	0	0	1	0	0		replaced	SErrGetLastError				mov eax,[#];ret	self 1000,shadow,loading	
+15015620	6	leaf	0	0	0	0	0	0	1	0	0		replaced	SErrIsDisplayingError				mov eax,[#];ret	self 1000,shadow,loading	
 15015630	105	open	-	-	0	0	6	0	3	3	0			SErrPrepareAppFatal	KERNEL32!EnterCriticalSection,KERNEL32!GetCurrentThreadId,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
 150156a0	126	open	-	-	0	0	7	0	4	1	0			SErrRegisterMessageSource	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection					
-15015720	19	open	-	-	191	0	1	0	0	1	0		replaced	SErrSetLastError	KERNEL32!SetLastError				self,loading	
-15015740	95	open	-	-	0	1	5	0	4	0	0		replaced	SErrSetLogTitleString	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self,loading	
-150157a0	84	open	-	-	1	0	5	0	3	1	0		replaced	Storm568	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self,loading	
+15015720	19	open	-	-	191	0	1	0	0	1	0		replaced	SErrSetLastError	KERNEL32!SetLastError				self 1000,loading	
+15015740	95	open	-	-	0	1	5	0	4	0	0		replaced	SErrSetLogTitleString	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 2000,loading	
+150157a0	84	open	-	-	1	0	5	0	3	1	0		replaced	Storm568	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 1000,loading	
 15015800	12	leaf	0	0	1	0	0	0	0	1	0			SErrSuppressErrors		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
-15015810	12	leaf	0	0	0	0	0	0	0	1	0		replaced	Storm460		15015800x4		mov eax,[esp+#];mov [#],eax;ret #	self,loading	
-15015820	484	open	-	-	0	2	4	0	1	0	0		replaced	Storm471	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!DeleteFileA,KERNEL32!ReadFile				self,loading	
+15015810	12	leaf	0	0	0	0	0	0	0	1	0		replaced	Storm460		15015800x4		mov eax,[esp+#];mov [#],eax;ret #	self 1000,loading	
+15015820	484	open	-	-	0	2	4	0	1	0	0		replaced	Storm471	KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!DeleteFileA,KERNEL32!ReadFile				self 2000,loading	
 15015a10	3	pure-leaf	0	0	0	0	0	0	0	0	0			Ordinal557				ret #		
 15015a20	3	pure-leaf	0	0	1	0	0	0	0	0	0			Ordinal558				ret #		
 15015a30	1	pure-leaf	0	0	9	0	0	0	0	0	0			Ordinal560				ret		
 15015a40	168	open	-	-	1	3	1	0	0	0	0			SErr_ClassName	MSVCR80!strpbrk,KERNEL32!SetLastError					
-15015af0	267	open	-	-	1	1	7	0	5	2	0		replaced	SErrGetErrorStr	KERNEL32!EnterCriticalSection,KERNEL32!FormatMessageA,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
-15015c00	255	open	-	-	0	0	7	0	6	2	0		replaced	SErrRegisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self,loading	
+15015af0	267	open	-	-	1	1	7	0	5	2	0		replaced	SErrGetErrorStr	KERNEL32!EnterCriticalSection,KERNEL32!FormatMessageA,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 20000,loading	
+15015c00	255	open	-	-	0	0	7	0	6	2	0		replaced	SErrRegisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapAlloc,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 5000,loading	
 15015d00	104	open	-	-	1	0	2	0	0	0	0			SErr_DeleteHandler	KERNEL32!GetProcessHeap,KERNEL32!HeapFree					
 15015d70	78	open	-	-	1	1	0	0	0	0	0			FUN_15015d70	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1500a3f0x5				
 15015dc0	116	open	-	-	1	1	3	0	5	3	0			FUN_15015dc0	KERNEL32!DeleteCriticalSection,KERNEL32!GetProcessHeap,KERNEL32!HeapFree,KERNEL32!EnterCriticalSection					
-15015e40	2070	open	-	-	32	22	23	1	13	3	0		replaced	SErrDisplayError	indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!FindClose,KERNEL32!FindFirstFileA,KERNEL32!GetCurrentProcess,KERNEL32!GetExitCodeProcess,KERNEL32!GetLocalTime,KERNEL32!GetModuleFileNameA,KERNEL32!GetVersion,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,KERNEL32!SetFilePointer,KERNEL32!TerminateProcess,KERNEL32!WriteFile,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA				self,loading	
+15015e40	2070	open	-	-	32	22	23	1	13	3	0		replaced	SErrDisplayError	indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!FindClose,KERNEL32!FindFirstFileA,KERNEL32!GetCurrentProcess,KERNEL32!GetExitCodeProcess,KERNEL32!GetLocalTime,KERNEL32!GetModuleFileNameA,KERNEL32!GetVersion,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,KERNEL32!SetFilePointer,KERNEL32!TerminateProcess,KERNEL32!WriteFile,USER32!IsWindow,USER32!IsWindowVisible,USER32!LoadStringA,USER32!MessageBoxA				self 5000,loading	
 15016670	136	open	-	-	0	2	1	0	1	0	0			SErrDisplayErrorFmt	MSVCR80!_vsnprintf,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 15016700	254	open	-	-	2	4	1	0	4	1	0			SErrReportNamedResourceLeak	KERNEL32!OutputDebugStringA,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
-15016800	125	open	-	-	0	1	5	0	5	0	0		replaced	SErrUnregisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self,loading	
+15016800	125	open	-	-	0	1	5	0	5	0	0		replaced	SErrUnregisterHandler	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection				self 5000,loading	
 15016880	384	open	-	-	0	7	6	0	6	1	0			SErr_UnhandledFilter	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,USER32!LoadStringA					
 15016a00	213	open	-	-	0	1	8	0	7	3	0			SErrCheckDebugSymbolLibrary	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!GetCurrentThreadId,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement,KERNEL32!LeaveCriticalSection,MSVCR80!_vsnprintf		EXIT			
-15016ae0	12	open	-	-	0	0	1	0	0	0	0		replaced	SErrCatchUnhandledExceptions	KERNEL32!SetUnhandledExceptionFilter			push #;call dword ptr [#];ret	self,loading	
+15016ae0	12	open	-	-	0	0	1	0	0	0	0		replaced	SErrCatchUnhandledExceptions	KERNEL32!SetUnhandledExceptionFilter			push #;call dword ptr [#];ret	self 1200,loading	
 15016af0	15	open	-	-	6	1	0	0	0	0	0			SErrReportResourceLeak	KERNEL32!OutputDebugStringA,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA			mov eax,[esp+#];push #;push eax;call #;ret #		
 15016b00	57	leaf	0	0	6	0	0	0	2	0	0			FUN_15016b00			REGISTER			
 15016b40	161	open	-	-	1	1	0	0	0	0	0	SEvt.cpp		FUN_15016b40	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
@@ -382,55 +382,55 @@
 15017a90	188	open	-	-	2	3	4	0	2	0	0	~SFile.cpp		SFile_InProgramDir	KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,MSVCR80!_fullpath,USER32!wsprintfA					
 15017b50	153	open	-	-	2	2	2	0	0	0	0	~SFile.cpp		SFile_FindOnDisk	KERNEL32!GetFileAttributesA,MSVCR80!strstr,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA					
 15017bf0	10	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		FUN_15017bf0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect		EXIT	mov eax,#;jmp #		
-15017c00	22	leaf	0	0	0	0	0	0	0	2	0	~SFile.cpp	replaced	SFileRegisterLoadNotifyProc					self,loading	
+15017c00	22	leaf	0	0	0	0	0	0	0	2	0	~SFile.cpp	replaced	SFileRegisterLoadNotifyProc					self 1000,loading	
 15017c20	33	open	-	-	0	1	0	0	0	1	0	~SFile.cpp		SFileDdaInitialize	KERNEL32!SetLastError					
-15017c50	17	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp	replaced	SFileEnableDirectAccess		15017c50x2			self,loading	
+15017c50	17	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp	replaced	SFileEnableDirectAccess		15017c50x2			self 1000,loading	
 15017c70	12	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileEnableSeekOptimization		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
 15017c80	12	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileSetAsyncBudget		15015800x4		mov eax,[esp+#];mov [#],eax;ret #		
 15017c90	1	pure-leaf	0	0	0	0	0	0	0	0	0	~SFile.cpp		SFileSetDataChunkSize			EXIT			
 15017cb0	27	leaf	0	0	0	0	0	0	0	2	0	~SFile.cpp		SFileSetIoErrorMode						
-15017cd0	14	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp	replaced	SFileSetLocale				mov ax,[esp+#];mov [#],ax;ret #	self,loading	
-15017ce0	7	leaf	0	0	0	0	0	0	1	0	0	~SFile.cpp	replaced	SFileGetLocale				mov ax,[#];ret	self,shadow,loading	
+15017cd0	14	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp	replaced	SFileSetLocale				mov ax,[esp+#];mov [#],ax;ret #	self 2000,loading	
+15017ce0	7	leaf	0	0	0	0	0	0	1	0	0	~SFile.cpp	replaced	SFileGetLocale				mov ax,[#];ret	self 2000,shadow,loading	
 15017cf0	12	leaf	0	0	0	0	0	0	0	1	0	~SFile.cpp		SFileSetPlatform				mov al,[esp+#];mov [#],al;ret #		
-15017d00	46	open	-	-	0	2	0	0	0	0	0	SFile.cpp	replaced	SFileUnloadFile	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect				self,loading	
+15017d00	46	open	-	-	0	2	0	0	0	0	0	SFile.cpp	replaced	SFileUnloadFile	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect				self 1000,loading	
 15017d30	134	open	-	-	1	2	2	0	2	1	0	SFile.cpp		SFile_ExplodeSector	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 15017dc0	1252	open	-	-	2	8	1	0	0	0	0	SFile.cpp		SFile_ReadWholeSectors	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 150182b0	138	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		SFile_CachedSector	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 15018340	696	open	-	-	5	3	1	0	0	0	0	~SFile.cpp		SFile_ReadSectors	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect					
 15018600	134	runtime-tree	0	0	1	0	1	0	0	0	0	~SFile.cpp		SFile_SpreadBlocks						
 15018690	289	open	-	-	1	0	4	3	3	0	0	~SFile.cpp		FUN_15018690	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-150187c0	404	open	-	-	1	6	4	0	1	0	0	SFile.cpp	replaced	SFileAuthenticateArchiveEx	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ReadFile,KERNEL32!SetFilePointer				self,loading	
-15018960	53	open	-	-	0	0	2	0	1	0	0	~SFile.cpp	replaced	Storm151	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self,loading	
+150187c0	404	open	-	-	1	6	4	0	1	0	0	SFile.cpp	replaced	SFileAuthenticateArchiveEx	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ReadFile,KERNEL32!SetFilePointer				self 160,loading	
+15018960	53	open	-	-	0	0	2	0	1	0	0	~SFile.cpp	replaced	Storm151	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1000,loading	
 150189a0	96	open	-	-	0	0	2	0	1	0	0	~SFile.cpp		SFileGetArchiveInfo	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 15018a00	123	open	-	-	0	3	4	0	2	0	0	~SFile.cpp		SFileGetBasePath	KERNEL32!EnterCriticalSection,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,KERNEL32!LeaveCriticalSection					
-15018a80	71	open	-	-	0	1	2	0	1	0	0	~SFile.cpp	replaced	SFileGetFileArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,shadow,loading	
+15018a80	71	open	-	-	0	1	2	0	1	0	0	~SFile.cpp	replaced	SFileGetFileArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 4000,shadow,loading	
 15018ad0	90	open	-	-	1	0	2	0	1	0	0	~SFile.cpp		FUN_15018ad0	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-15018b30	75	open	-	-	0	2	2	0	1	0	0	~SFile.cpp	replaced,replaced	SFileGetFileName	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,shadow,loading	
+15018b30	75	open	-	-	0	2	2	0	1	0	0	~SFile.cpp	replaced,replaced	SFileGetFileName	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 20000,shadow,loading	
 15018b80	85	open	-	-	0	2	2	0	1	0	0	~SFile.cpp		Ordinal297	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15018be0	63	open	-	-	0	0	2	0	1	0	0	~SFile.cpp		SFileGetFileCompressedSize	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-15018c20	92	open	-	-	6	0	3	0	1	0	0	~SFile.cpp	replaced	SFileGetFileSize	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection				self,shadow,loading	
-15018c80	176	open	-	-	1	4	2	0	2	1	0	~SFile.cpp	replaced	SFileSetBasePath	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
-15018d30	230	open	-	-	6	1	3	0	1	0	0	~SFile.cpp	replaced	SFileSetFilePointer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer,KERNEL32!SetLastError				self,loading	
+15018c20	92	open	-	-	6	0	3	0	1	0	0	~SFile.cpp	replaced	SFileGetFileSize	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection				self 4000,shadow,loading	
+15018c80	176	open	-	-	1	4	2	0	2	1	0	~SFile.cpp	replaced	SFileSetBasePath	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3000,loading	
+15018d30	230	open	-	-	6	1	3	0	1	0	0	~SFile.cpp	replaced	SFileSetFilePointer	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer,KERNEL32!SetLastError				self 4000,loading	
 15018e20	498	open	-	-	2	5	0	0	4	0	0	~SFile.cpp		SFile_Find	KERNEL32!SetLastError,MSVCR80!toupper,KERNEL32!GetFileAttributesA,MSVCR80!strstr					
-15019020	1203	open	-	-	2	6	12	12	0	0	0	SFile.cpp	replaced	SFileAuthenticateArchive	indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileMappingA,KERNEL32!FindResourceA,KERNEL32!FreeLibrary,KERNEL32!FreeResource,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,KERNEL32!LoadResource,KERNEL32!LockResource,KERNEL32!MapViewOfFile,KERNEL32!SizeofResource,KERNEL32!UnmapViewOfFile				self,loading	
+15019020	1203	open	-	-	2	6	12	12	0	0	0	SFile.cpp	replaced	SFileAuthenticateArchive	indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileMappingA,KERNEL32!FindResourceA,KERNEL32!FreeLibrary,KERNEL32!FreeResource,KERNEL32!GetProcAddress,KERNEL32!LoadLibraryA,KERNEL32!LoadResource,KERNEL32!LockResource,KERNEL32!MapViewOfFile,KERNEL32!SizeofResource,KERNEL32!UnmapViewOfFile				self 116,loading	
 150194e0	145	open	-	-	0	2	2	0	2	0	0	~SFile.cpp		SFileDdaGetPos	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15019580	192	open	-	-	0	1	2	2	2	0	0	~SFile.cpp		SFileDdaGetVolume	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15019640	155	open	-	-	0	1	2	2	2	0	0	~SFile.cpp		SFileDdaSetVolume	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-150196e0	93	open	-	-	3	3	2	0	2	0	0	~SFile.cpp	replaced	SFileFileExistsEx	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self,shadow,loading	
+150196e0	93	open	-	-	3	3	2	0	2	0	0	~SFile.cpp	replaced	SFileFileExistsEx	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self 4000,shadow,loading	
 15019740	208	open	-	-	4	1	1	0	0	0	0	SFile.cpp		SFile_DestroyArchive	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-15019810	61	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileFileExists	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self,shadow,loading	
+15019810	61	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileFileExists	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self 4000,shadow,loading	
 15019850	50	pure-leaf	0	0	4	0	0	0	0	0	0	~SFile.cpp		FUN_15019850						
 15019890	111	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		TSList_NewFile	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15019900	217	open	-	-	4	2	1	0	0	0	0	SFile.cpp		SFile_DestroyFile	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-150199e0	381	open	-	-	0	4	2	0	4	2	0	~SFile.cpp	replaced	SFileOpenPathAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self,loading	
-15019b60	798	open	-	-	7	10	4	1	7	0	0	SFile.cpp	replaced	SFileOpenFileEx	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer				self,loading	
+150199e0	381	open	-	-	0	4	2	0	4	2	0	~SFile.cpp	replaced	SFileOpenPathAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess				self 400,loading	
+15019b60	798	open	-	-	7	10	4	1	7	0	0	SFile.cpp	replaced	SFileOpenFileEx	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer				self 4300,loading	
 15019e80	103	open	-	-	1	1	0	0	0	0	0	~SFile.cpp		TSList_DeleteDone	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	15011ca0x7				
 15019ef0	81	open	-	-	1	2	0	0	0	0	0	~SFile.cpp		FUN_15019ef0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15019f50	328	open	-	-	5	2	4	0	4	2	0	~SFile.cpp		SFile_QueueRequests	KERNEL32!EnterCriticalSection,KERNEL32!GetTickCount,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent					
-1501a0a0	131	open	-	-	9	2	2	0	3	2	0	~SFile.cpp	replaced	SFileCloseFile	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError				self,loading	
-1501a130	66	open	-	-	2	1	0	0	2	0	0	~SFile.cpp	replaced	SFileOpenFile	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self,loading	
+1501a0a0	131	open	-	-	9	2	2	0	3	2	0	~SFile.cpp	replaced	SFileCloseFile	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError				self 20000,loading	
+1501a130	66	open	-	-	2	1	0	0	2	0	0	~SFile.cpp	replaced	SFileOpenFile	indirect,KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 4000,loading	
 1501a180	173	open	-	-	4	2	0	1	2	1	0	~SFile.cpp		SFile_DestroyDdaStream	indirect,KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-1501a230	194	open	-	-	5	3	2	0	3	0	0	~SFile.cpp	replaced	SFileCloseArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError				self,loading	
+1501a230	194	open	-	-	5	3	2	0	3	0	0	~SFile.cpp	replaced	SFileCloseArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!SetLastError				self 20000,loading	
 1501a300	807	open	-	-	1	2	1	3	4	0	0	~SFile.cpp		SFile_DdaStreams	indirect,KERNEL32!EnterCriticalSection,KERNEL32!GetTickCount,KERNEL32!LeaveCriticalSection					
 1501a630	232	open	-	-	1	2	3	0	5	2	0	~SFile.cpp		SFileDdaDestroy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!WaitForSingleObject,indirect					
 1501a720	187	open	-	-	9	3	0	0	2	1	0	~SFile.cpp		SFile_ReleaseRequest	KERNEL32!CloseHandle,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect					
@@ -445,22 +445,22 @@
 1501b150	287	open	-	-	0	4	2	0	4	2	0	~SFile.cpp		SFileReadFileEx2	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!CloseHandle					
 1501b270	191	open	-	-	1	3	2	0	3	0	0	~SFile.cpp		SFileDdaEnd	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!CloseHandle					
 1501b330	64	open	-	-	0	2	1	0	1	0	0	~SFile.cpp		SFilePrioritizeRequest	KERNEL32!SetEvent,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
-1501b370	1127	open	-	-	5	9	7	0	2	0	0	~SFile.cpp	replaced	SFileReadFileEx	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent,KERNEL32!WaitForSingleObject				self,shadow,loading	
+1501b370	1127	open	-	-	5	9	7	0	2	0	0	~SFile.cpp	replaced	SFileReadFileEx	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent,KERNEL32!WaitForSingleObject				self 17889,shadow,loading	
 1501b7e0	304	open	-	-	2	6	4	0	1	0	0	SFile.cpp		SFileLoadFile2	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-1501b910	37	open	-	-	7	1	0	0	0	0	0	~SFile.cpp	replaced	SFileReadFile	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self,loading	
+1501b910	37	open	-	-	7	1	0	0	0	0	0	~SFile.cpp	replaced	SFileReadFile	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 4000,loading	
 1501b940	40	open	-	-	0	1	0	0	0	0	0	~SFile.cpp		SFileReadFileEx	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 1501b970	1386	open	-	-	1	12	7	0	2	0	0	SFile.cpp		SFile_LoadAttributes	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!WaitForSingleObject					
 1501bef0	1228	open	-	-	1	9	7	0	2	0	0	~SFile.cpp		FUN_1501bef0	KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetFilePointer,KERNEL32!WaitForSingleObject					
 1501c3d0	2908	open	-	-	1	13	8	4	9	3	0	SFile.cpp		SFileDdaBeginEx	indirect,KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent,KERNEL32!SetFilePointer,KERNEL32!WaitForSingleObject					
-1501cf30	83	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileLoadFile	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
-1501cf90	45	open	-	-	0	1	0	0	0	0	0	~SFile.cpp	replaced	SFileLoadFileEx	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
+1501cf30	83	open	-	-	0	1	0	0	2	0	0	~SFile.cpp	replaced	SFileLoadFile	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3381,loading	
+1501cf90	45	open	-	-	0	1	0	0	0	0	0	~SFile.cpp	replaced	SFileLoadFileEx	KERNEL32!EnterCriticalSection,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 2908,loading	
 1501cfc0	955	open	-	-	2	10	7	0	5	4	0	SFile.cpp		SFile_LoadArchive	KERNEL32!CreateEventA,KERNEL32!CreateThread,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ReadFile,KERNEL32!SetFilePointer,KERNEL32!SetThreadPriority					
 1501d380	37	open	-	-	0	1	0	0	0	0	0	~SFile.cpp		SFileDdaBegin	indirect,KERNEL32!CloseHandle,KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection					
-1501d3b0	589	open	-	-	4	8	6	0	3	0	0	SFile.cpp	replaced	SFileOpenArchive	KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileAttributesA,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,MSVCR80!strstr				self,loading	
-1501d600	560	open	-	-	0	9	2	0	4	0	0	SFile.cpp	replaced	SFileOpenFileAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!GetFileAttributesA				self,loading	
+1501d3b0	589	open	-	-	4	8	6	0	3	0	0	SFile.cpp	replaced	SFileOpenArchive	KERNEL32!CreateFileA,KERNEL32!EnterCriticalSection,KERNEL32!GetFileAttributesA,KERNEL32!GetFileSize,KERNEL32!LeaveCriticalSection,MSVCR80!strstr				self 400,loading	
+1501d600	560	open	-	-	0	9	2	0	4	0	0	SFile.cpp	replaced	SFileOpenFileAsArchive	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!GetFileAttributesA				self 600,loading	
 1501d830	16	leaf	0	0	0	0	0	0	0	1	0			Storm157				cmp byte ptr [esp+#],#;sete al;mov [#],al;ret #		
 1501d840	699	open	-	-	1	5	1	0	3	0	0			FUN_1501d840	MSVCR80!stat64i32,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-1501db00	120	open	-	-	2	3	0	0	0	0	0	SFile2.cpp		FUN_1501db00	KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect		ENTRY			
+1501db00	120	open	-	-	2	3	0	0	0	0	0	SFile2.cpp		FUN_1501db00	KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect					
 1501db80	183	open	-	-	3	1	1	0	0	0	0	~SFile2.cpp		FUN_1501db80	MSVCR80!fread,indirect					
 1501dc40	30	open	-	-	0	1	0	0	0	0	0	SFile2.cpp		Storm191	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 1501dc60	58	open	-	-	0	1	0	0	0	0	0	~SFile2.cpp		Storm163	KERNEL32!SetLastError					
@@ -592,21 +592,21 @@
 150230f0	86	open	-	-	1	0	2	0	2	0	0			SLog_Delete	KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree					
 15023150	173	open	-	-	1	4	4	0	2	0	0			SLog_PathOf	KERNEL32!EnterCriticalSection,KERNEL32!GetModuleFileNameA,KERNEL32!GetModuleHandleA,KERNEL32!LeaveCriticalSection					
 15023200	181	open	-	-	4	3	2	0	1	0	0			SLog_Open	KERNEL32!CreateFileA,KERNEL32!SetFilePointer,KERNEL32!CreateDirectoryA,KERNEL32!SetLastError					
-150232c0	79	open	-	-	0	3	1	0	1	0	0		replaced	SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self,loading	
-15023310	242	open	-	-	0	4	1	0	2	1	0		replaced	SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self,loading	
-15023410	729	open	-	-	0	6	4	0	2	0	0		replaced	SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers				self,loading	
-150236f0	68	open	-	-	0	2	1	0	1	0	0		replaced	SLogFlush	KERNEL32!LeaveCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self,loading	
+150232c0	79	open	-	-	0	3	1	0	1	0	0		replaced	SLogClose	KERNEL32!CloseHandle,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
+15023310	242	open	-	-	0	4	1	0	2	1	0		replaced	SLogCreate	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self 2000,loading	
+15023410	729	open	-	-	0	6	4	0	2	0	0		replaced	SLogDump	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,USER32!wsprintfA,KERNEL32!FlushFileBuffers				self 2800,loading	
+150236f0	68	open	-	-	0	2	1	0	1	0	0		replaced	SLogFlush	KERNEL32!LeaveCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!WriteFile,KERNEL32!EnterCriticalSection				self 2000,loading	
 15023740	131	open	-	-	3	0	4	0	3	0	0			SLogFlushAll	KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!WriteFile					
-150237d0	45	open	-	-	0	1	2	0	2	0	0		replaced	SLogGetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
+150237d0	45	open	-	-	0	1	2	0	2	0	0		replaced	SLogGetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 72,loading	
 15023800	64	open	-	-	1	0	1	0	4	1	0			SLog_Init	KERNEL32!InitializeCriticalSection					
-15023840	6	leaf	0	0	0	0	0	0	1	0	0		replaced	SLog587				mov eax,[#];ret	self,shadow,loading	
+15023840	6	leaf	0	0	0	0	0	0	1	0	0		replaced	SLog587				mov eax,[#];ret	self 1000,shadow,loading	
 15023850	220	open	-	-	0	5	2	0	1	0	0			SLogPend	KERNEL32!LeaveCriticalSection,MSVCR80!vsprintf,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
 15023930	70	open	-	-	0	1	1	0	1	0	0			SLog549	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
-15023980	75	open	-	-	0	1	2	0	4	0	0		replaced	SLogSetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
+15023980	75	open	-	-	0	1	2	0	4	0	0		replaced	SLogSetDirectory	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 2000,loading	
 150239d0	73	open	-	-	0	1	1	0	1	0	0			SLogCriticalLog	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc					
-15023a20	57	open	-	-	0	1	1	0	1	0	0		replaced	SLog543	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self,shadow,loading	
-15023a60	286	open	-	-	1	6	3	0	2	0	0		replaced	SLogVWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers				self,loading	
-15023b80	21	open	-	-	0	1	0	0	0	0	0		replaced	SLogWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers				self,loading	
+15023a20	57	open	-	-	0	1	1	0	1	0	0		replaced	SLog543	KERNEL32!LeaveCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!VirtualAlloc				self 2000,shadow,loading	
+15023a60	286	open	-	-	1	6	3	0	2	0	0		replaced	SLogVWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers				self 2800,loading	
+15023b80	21	open	-	-	0	1	0	0	0	0	0		replaced	SLogWrite	KERNEL32!LeaveCriticalSection,KERNEL32!OutputDebugStringA,MSVCR80!vsprintf,KERNEL32!FlushFileBuffers				self 2800,loading	
 15023ba0	376	open	-	-	1	2	7	0	5	1	0			FUN_15023ba0	KERNEL32!CloseHandle,KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree,KERNEL32!WriteFile					
 15023d20	115	open	-	-	2	1	0	0	5	5	0			SMem_Key	KERNEL32!SetLastError					
 15023da0	43	open	-	-	1	0	1	0	1	0	0			FUN_15023da0	KERNEL32!EnterCriticalSection					
@@ -624,10 +624,10 @@
 15024320	64	open	-	-	1	2	0	0	2	0	0			SMem_LeakCheck	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 15024360	460	open	-	-	0	3	3	0	4	0	0			SMemFindNextBlock	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15024530	171	open	-	-	0	1	3	0	2	0	0			SMemCopy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-150245e0	308	open	-	-	1	4	2	0	3	0	0		replaced	SMemFindNextHeap	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle				self,loading	
+150245e0	308	open	-	-	1	4	2	0	3	0	0		replaced	SMemFindNextHeap	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle				self 4000,loading	
 15024720	352	open	-	-	1	4	2	0	3	0	0			SMem_FindNextCaller	KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle					
 15024880	343	open	-	-	154	4	2	0	3	0	0		replaced	SMemFree	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				loading	
-150249e0	38	leaf	0	0	0	0	0	0	1	0	0		replaced	Storm406					self,loading	
+150249e0	38	leaf	0	0	0	0	0	0	1	0	0		replaced	Storm406					self 1000,loading	
 15024a10	76	open	-	-	0	3	0	0	2	0	0			SMemGetHeapByCaller	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 15024a60	103	open	-	-	0	2	0	0	2	0	0			SMemGetHeapByPtr	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 15024ad0	317	open	-	-	0	3	0	0	2	0	0			SMemGetSize	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
@@ -635,7 +635,7 @@
 15024da0	335	open	-	-	0	4	2	0	3	0	0			SMemHeapFree	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15024ef0	311	open	-	-	0	3	0	0	2	0	0			SMemHeapSize	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA					
 15025030	147	open	-	-	1	1	1	0	6	3	0			SMem_Init	KERNEL32!InitializeCriticalSection,MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey					
-150250d0	80	leaf	0	0	0	0	0	0	0	4	0		replaced	SMem496					self,loading	
+150250d0	80	leaf	0	0	0	0	0	0	0	4	0		replaced	SMem496					self 4000,loading	
 15025120	315	pure-leaf	0	0	2	0	0	0	0	0	0			SMem_Coalesce						
 15025260	183	open	-	-	2	2	3	0	1	0	0			FUN_15025260	KERNEL32!OutputDebugStringA,KERNEL32!VirtualFree,USER32!wsprintfA,KERNEL32!GetCurrentProcess					
 15025320	135	open	-	-	2	0	3	0	5	3	0			SMem_ReleaseEmptied	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!VirtualFree					
@@ -648,7 +648,7 @@
 15025a00	700	open	-	-	1	7	1	0	3	0	0			SMem_Carve	KERNEL32!VirtualAlloc,KERNEL32!ExitProcess,KERNEL32!SetLastError,indirect					
 15025cc0	308	open	-	-	3	3	3	0	4	2	0			SMem_BlockAlloc	KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect,KERNEL32!CloseHandle					
 15025e00	302	open	-	-	2	4	2	0	3	1	0			SMem_ReallocIn	KERNEL32!VirtualFree,KERNEL32!VirtualAlloc,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
-15025f30	226	open	-	-	115	5	3	0	4	1	0		replaced	SMemAlloc	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect				self,loading	
+15025f30	226	open	-	-	115	5	3	0	4	1	0		replaced	SMemAlloc	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect				self 500,loading	
 15026020	227	open	-	-	1	3	3	0	4	1	0			SMemHeapAlloc	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15026110	284	open	-	-	0	7	1	0	2	1	0			SMemHeapRealloc	KERNEL32!ExitProcess,KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle					
 15026230	313	open	-	-	17	5	3	0	3	1	0		replaced	SMemReAlloc	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				loading	
@@ -658,7 +658,7 @@
 15026420	107	open	-	-	0	1	1	0	5	0	0			SDrawGetClientRect	USER32!GetClientRect,KERNEL32!SetLastError					
 15026490	69	open	-	-	0	1	0	0	0	0	0			SMsgPopRegisterState	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	15026490x2				
 150264e0	69	open	-	-	1	1	0	0	0	0	0			SMsgPushRegisterState	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!ExitProcess,indirect	15026490x2				
-15026530	17	leaf	0	0	3	0	0	0	0	1	0		replaced	SMsgSetDefaultWindow		15017c50x2			self,loading	
+15026530	17	leaf	0	0	3	0	0	0	0	1	0		replaced	SMsgSetDefaultWindow		15017c50x2			self 1000,loading	
 15026550	1	pure-leaf	0	0	0	0	0	0	0	0	0			SDrawSetClientRect			EXIT			
 15026590	127	open	-	-	6	1	0	0	2	2	0			FUN_15026590	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15026610	103	open	-	-	1	1	0	0	0	0	0			FUN_15026610	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	15011ca0x7				
@@ -790,14 +790,14 @@
 1502f560	304	open	-	-	1	3	4	0	1	0	0			SReg_DeleteKey	ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
 1502f690	323	open	-	-	3	4	4	0	1	0	0			SReg_Load	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA,KERNEL32!SetLastError					
 1502f7e0	277	open	-	-	3	3	5	0	1	0	0			SReg_Save	ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey,ADVAPI32!RegSetValueExA,KERNEL32!SetLastError					
-1502f900	54	open	-	-	0	2	0	0	0	0	0		replaced	SRegDeleteValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA				self,loading	
-1502f940	34	open	-	-	0	2	0	0	0	0	0		replaced	SRegDeleteKey	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA				self,loading	
-1502f970	87	open	-	-	1	2	0	0	0	0	0		replaced	SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self,loading	
-1502f9d0	173	open	-	-	0	3	0	0	0	0	0		replaced	SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self,shadow,loading	
-1502fa80	207	open	-	-	4	3	1	0	1	0	0		replaced	SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA				self,shadow,loading	
-1502fb50	88	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self,loading	
-1502fbb0	89	open	-	-	0	3	0	0	0	0	0		replaced	SRegSaveString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self,loading	
-1502fc10	64	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self,loading	
+1502f900	54	open	-	-	0	2	0	0	0	0	0		replaced	SRegDeleteValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteValueA,ADVAPI32!RegOpenKeyExA				self 3000,loading	
+1502f940	34	open	-	-	0	2	0	0	0	0	0		replaced	SRegDeleteKey	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegDeleteKeyA,ADVAPI32!RegOpenKeyExA				self 3000,loading	
+1502f970	87	open	-	-	1	2	0	0	0	0	0		replaced	SRegLoadData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self 4000,loading	
+1502f9d0	173	open	-	-	0	3	0	0	0	0	0		replaced	SRegLoadString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryValueExA				self 4000,shadow,loading	
+1502fa80	207	open	-	-	4	3	1	0	1	0	0		replaced	SRegLoadValue	MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA				self 4000,shadow,loading	
+1502fb50	88	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveData	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
+1502fbb0	89	open	-	-	0	3	0	0	0	0	0		replaced	SRegSaveString	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
+1502fc10	64	open	-	-	0	2	0	0	0	0	0		replaced	SRegSaveValue	KERNEL32!SetLastError,ADVAPI32!RegCloseKey,ADVAPI32!RegCreateKeyExA,ADVAPI32!RegFlushKey				self 2000,loading	
 1502fc50	344	open	-	-	0	5	4	0	1	0	0			SReg429	ADVAPI32!RegCloseKey,ADVAPI32!RegEnumKeyExA,ADVAPI32!RegOpenKeyExA,KERNEL32!SetLastError					
 1502fdb0	293	open	-	-	0	4	4	0	1	0	0			SReg430	ADVAPI32!RegCloseKey,ADVAPI32!RegOpenKeyExA,ADVAPI32!RegQueryInfoKeyA,KERNEL32!SetLastError					
 1502fee0	38	pure-leaf	0	0	1	0	0	0	0	0	8			SRgn_RectEmpty						
@@ -849,9 +849,9 @@
 15032160	78	open	-	-	1	2	0	0	0	0	0			SRgnTable_Init	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501eca0x2				
 150321c0	461	open	-	-	1	2	0	0	0	0	0			SRgnTable_Rehash	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501ed00x2				
 15032390	1	pure-leaf	0	0	0	0	0	0	0	0	0			SRgn521			EXIT	push esi		
-15032410	286	open	-	-	1	7	2	0	3	0	13		replaced	SRgn534	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self,loading	
+15032410	286	open	-	-	1	7	2	0	3	0	13		replaced	SRgn534	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self 3000,loading	
 15032530	80	open	-	-	0	2	0	0	0	0	8			SRgn523	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,indirect	15032530x2				
-15032580	981	open	-	-	1	2	2	0	3	0	194		replaced	SRgn537f	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self,loading	
+15032580	981	open	-	-	1	2	2	0	3	0	194		replaced	SRgn537f	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError				self 3000,loading	
 15032960	95	open	-	-	0	3	0	0	0	0	4			SRgn530i	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 150329c0	245	open	-	-	1	4	2	0	3	0	8			SRgn535f	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,MSVCR80!qsort					
 15032ac0	80	open	-	-	0	2	0	0	0	0	8			SRgn528i	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,MSVCR80!qsort	15032530x2				
@@ -866,14 +866,14 @@
 15032ff0	87	open	-	-	0	2	2	1	0	0	0			SRgnTable_Delete	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection					
 15033050	327	open	-	-	0	3	0	0	0	0	0			SRgnTable_NewRecord	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 150331a0	147	open	-	-	1	1	0	0	0	0	0			SRgnTable_GrowCheck	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501eed0x2				
-15033240	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	SRgnDeleteRegion			EXIT		self,loading	
+15033240	1	pure-leaf	0	0	0	0	0	0	0	0	0		replaced	SRgnDeleteRegion			EXIT		self 400,loading	
 15033270	164	open	-	-	2	4	0	0	0	0	0			FUN_15033270	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect		EXIT			
 15033320	35	open	-	-	0	3	0	0	0	0	0			FUN_15033320	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15033350	40	open	-	-	0	2	0	0	0	0	0			FUN_15033350	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1501ec70x4				
 15033380	155	open	-	-	2	2	0	1	0	0	0			SRgnTable_New	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError	1501ef70x2				
 15033420	43	open	-	-	1	3	0	0	3	1	0			FUN_15033420	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15033450	52	open	-	-	0	2	1	0	0	0	0			FUN_15033450	KERNEL32!DeleteCriticalSection,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
-15033490	141	open	-	-	0	3	2	0	2	0	5		replaced	SRgnCreateRegion	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self,loading	
+15033490	141	open	-	-	0	3	2	0	2	0	5		replaced	SRgnCreateRegion	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect				self 2199,loading	
 15033520	184	open	-	-	0	5	2	0	3	0	0			SRgn527	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,KERNEL32!ExitProcess					
 150335e0	22	open	-	-	1	4	0	0	0	0	0			FUN_150335e0	KERNEL32!EnterCriticalSection,KERNEL32!InitializeCriticalSection,KERNEL32!InterlockedDecrement,KERNEL32!InterlockedIncrement					
 15033600	10	open	-	-	1	2	0	0	0	0	0			Storm_Attach	KERNEL32!InitializeCriticalSection,MSVCR80!strtoul,KERNEL32!SetLastError,ADVAPI32!RegCloseKey			call #;jmp #		
@@ -886,41 +886,41 @@
 150337c0	609	open	-	-	0	9	2	0	1	0	0	~SSignature.cpp		Storm652	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 15033a30	398	open	-	-	2	8	2	0	1	0	0	SSignature.cpp		Storm651	indirect,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection					
 15033bc0	59	open	-	-	0	3	0	0	0	0	0			Storm648	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
-15033c00	39	open	-	-	10	1	0	0	0	0	0		replaced,replaced	SStrChr	KERNEL32!SetLastError				self,shadow,loading	
-15033c30	45	open	-	-	12	1	0	0	0	0	0		replaced,replaced	SStrChrR	KERNEL32!SetLastError				self,shadow,loading	
-15033c60	63	open	-	-	3	1	1	0	0	0	0		replaced	SStrCmp	MSVCR80!strncmp,KERNEL32!SetLastError	15033c60x2			self,shadow,loading	
-15033ca0	63	open	-	-	4	1	1	0	0	0	0		replaced	SStrCmpI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15033c60x2			self,shadow,loading	
-15033ce0	351	open	-	-	73	1	0	0	0	1	0		replaced	SStrCopy	KERNEL32!SetLastError				self,shadow,loading	
-15033e50	154	open	-	-	37	1	0	0	0	1	0		replaced	SStrLen	KERNEL32!SetLastError				self,shadow,loading	
+15033c00	39	open	-	-	10	1	0	0	0	0	0		replaced,replaced	SStrChr	KERNEL32!SetLastError				self 100000,shadow,loading	
+15033c30	45	open	-	-	12	1	0	0	0	0	0		replaced,replaced	SStrChrR	KERNEL32!SetLastError				self 100000,shadow,loading	
+15033c60	63	open	-	-	3	1	1	0	0	0	0		replaced	SStrCmp	MSVCR80!strncmp,KERNEL32!SetLastError	15033c60x2			self 1187,shadow,loading	
+15033ca0	63	open	-	-	4	1	1	0	0	0	0		replaced	SStrCmpI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15033c60x2			self 1187,shadow,loading	
+15033ce0	351	open	-	-	73	1	0	0	0	1	0		replaced	SStrCopy	KERNEL32!SetLastError				self 1187,shadow,loading	
+15033e50	154	open	-	-	37	1	0	0	0	1	0		replaced	SStrLen	KERNEL32!SetLastError				self 1187,shadow,loading	
 15033ef0	48	open	-	-	0	1	0	0	0	0	0			Storm598	KERNEL32!SetLastError					
-15033f20	449	open	-	-	22	1	0	0	0	1	0		replaced	SStrPack	KERNEL32!SetLastError				self,shadow,loading	
+15033f20	449	open	-	-	22	1	0	0	0	1	0		replaced	SStrPack	KERNEL32!SetLastError				self 100000,shadow,loading	
 150340f0	85	open	-	-	2	2	2	0	1	0	0			SStr_VPrintf	MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf,MSVCR80!strstr					
-15034150	53	open	-	-	6	2	0	0	0	0	0		replaced	SStrPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self,shadow,loading	
-15034190	53	open	-	-	0	2	0	0	0	0	0		replaced	SStrVPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self,shadow,loading	
-150341d0	98	open	-	-	2	1	0	0	0	0	0		replaced	SStrToInt	KERNEL32!SetLastError				self,shadow,loading	
-15034240	71	open	-	-	0	1	0	0	0	0	0		replaced	SStrToUnsigned	KERNEL32!SetLastError				self,shadow,loading	
-15034290	423	open	-	-	2	1	0	0	0	0	0		replaced	SStrTokenize	KERNEL32!SetLastError				self,shadow,loading	
-15034440	215	open	-	-	1	1	0	0	0	0	0		replaced	SStrHash	KERNEL32!SetLastError				self,shadow,loading	
-15034520	365	open	-	-	0	2	0	0	0	0	0		replaced	SStrHash64	KERNEL32!SetLastError				self,shadow,loading	
+15034150	53	open	-	-	6	2	0	0	0	0	0		replaced	SStrPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 1187,shadow,loading	
+15034190	53	open	-	-	0	2	0	0	0	0	0		replaced	SStrVPrintf	KERNEL32!SetLastError,MSVCR80!_vsnprintf,MSVCR80!vsprintf,MSVCR80!_snprintf				self 40000,shadow,loading	
+150341d0	98	open	-	-	2	1	0	0	0	0	0		replaced	SStrToInt	KERNEL32!SetLastError				self 100000,shadow,loading	
+15034240	71	open	-	-	0	1	0	0	0	0	0		replaced	SStrToUnsigned	KERNEL32!SetLastError				self 100000,shadow,loading	
+15034290	423	open	-	-	2	1	0	0	0	0	0		replaced	SStrTokenize	KERNEL32!SetLastError				self 412917,shadow,loading	
+15034440	215	open	-	-	1	1	0	0	0	0	0		replaced	SStrHash	KERNEL32!SetLastError				self 100000,shadow,loading	
+15034520	365	open	-	-	0	2	0	0	0	0	0		replaced	SStrHash64	KERNEL32!SetLastError				self 100000,shadow,loading	
 15034690	484	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_15034690						
-150348a0	136	open	-	-	5	2	0	0	1	0	0		replaced	SStrHashHT	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self,shadow,loading	
-15034930	15	open	-	-	0	0	1	0	0	0	0		replaced	SStrUpper	MSVCR80!_strupr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #	self,loading	
-15034940	15	open	-	-	0	0	1	0	0	0	0		replaced	SStrLower	MSVCR80!_strlwr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #	self,loading	
-15034950	125	open	-	-	0	2	1	0	0	0	0		replaced,replaced	SStrStr	MSVCR80!strncmp,KERNEL32!SetLastError	15034950x2			self,shadow,loading	
-150349d0	125	open	-	-	0	2	1	0	0	0	0		replaced,replaced	SStrStrI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15034950x2			self,shadow,loading	
+150348a0	136	open	-	-	5	2	0	0	1	0	0		replaced	SStrHashHT	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess				self 100000,shadow,loading	
+15034930	15	open	-	-	0	0	1	0	0	0	0		replaced	SStrUpper	MSVCR80!_strupr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #	self 100000,loading	
+15034940	15	open	-	-	0	0	1	0	0	0	0		replaced	SStrLower	MSVCR80!_strlwr	15034930x2		mov eax,[esp+#];push eax;call dword ptr [#];pop ecx;ret #	self 100000,loading	
+15034950	125	open	-	-	0	2	1	0	0	0	0		replaced,replaced	SStrStr	MSVCR80!strncmp,KERNEL32!SetLastError	15034950x2			self 100000,shadow,loading	
+150349d0	125	open	-	-	0	2	1	0	0	0	0		replaced,replaced	SStrStrI	MSVCR80!_strnicmp,KERNEL32!SetLastError	15034950x2			self 100000,shadow,loading	
 15034a50	221	open	-	-	1	2	1	0	1	0	0			SStr_WithCommas	KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent,KERNEL32!SetUnhandledExceptionFilter,KERNEL32!TerminateProcess					
 15034b30	136	open	-	-	1	3	0	0	3	2	0	SStr.cpp		FUN_15034b30	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect		EXIT			
 15034bc0	181	open	-	-	1	3	1	0	4	3	0	SStr.cpp		FUN_15034bc0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError					
 15034c80	252	open	-	-	3	4	1	0	8	4	0	~SStr.cpp		FUN_15034c80	MSVCR80!strncmp,KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess					
 15034d80	113	open	-	-	1	4	0	0	3	2	0	~SStr.cpp		Storm592	KERNEL32!SetLastError,MSVCR80!strncmp,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess					
 15034e00	252	open	-	-	1	5	0	0	6	5	0	SStr.cpp		Storm591	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
-15034f00	74	open	-	-	5	3	1	0	0	0	0		replaced	SStrDup	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self,loading	
+15034f00	74	open	-	-	5	3	1	0	0	0	0		replaced	SStrDup	KERNEL32!SetLastError,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection				self 2000,loading	
 15034f50	48	pure-leaf	0	0	3	0	0	0	0	0	9			FUN_15034f50						
 15034f80	97	leaf	0	0	1	0	0	0	1	1	13			SStr_InitPowers						
 15034ff0	5	tree	1	97	1	1	0	0	0	0	0			SStr_InitPowers						
 15035000	540	open	-	-	0	3	0	0	1	0	67			SStrToDouble	KERNEL32!SetLastError					
-15035220	563	open	-	-	0	3	0	0	1	0	71		replaced	SStrToFloat	KERNEL32!SetLastError				self,loading	
-15035460	282	open	-	-	0	4	0	0	0	0	16		replaced	SStrToInt64	KERNEL32!SetLastError				self,shadow,loading	
+15035220	563	open	-	-	0	3	0	0	1	0	71		replaced	SStrToFloat	KERNEL32!SetLastError				self 400000,loading	
+15035460	282	open	-	-	0	4	0	0	0	0	16		replaced	SStrToInt64	KERNEL32!SetLastError				self 200000,shadow,loading	
 15035580	86	open	-	-	15	1	2	0	1	0	0			FUN_15035580	KERNEL32!OutputDebugStringA,MSVCR80!_vsnprintf,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent					
 150355e0	6	open	-	-	0	0	1	0	0	0	0			Storm178	KERNEL32!GetCurrentThreadId			jmp dword ptr [#]		
 150355f0	14	open	-	-	0	0	2	0	0	0	0			Storm179	KERNEL32!GetCurrentThread,KERNEL32!GetThreadPriority			call dword ptr [#];push eax;call dword ptr [#];ret		
@@ -929,9 +929,9 @@
 15035860	27	open	-	-	1	1	0	0	0	0	0			Storm177	KERNEL32!CreateThread,KERNEL32!GetCurrentThreadId,KERNEL32!LeaveCriticalSection,KERNEL32!ResumeThread					
 15035880	33	open	-	-	0	2	0	1	1	0	0			Storm_FirstFilter	indirect,KERNEL32!EnterCriticalSection,KERNEL32!FlushFileBuffers,KERNEL32!LeaveCriticalSection					
 150358b0	70	open	-	-	2	14	0	0	0	0	0			StormDestroy	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
-15035900	6	leaf	0	0	10	0	0	0	1	0	0		replaced	StormGetInstance				mov eax,[#];ret	self,shadow,loading	
+15035900	6	leaf	0	0	10	0	0	0	1	0	0		replaced	StormGetInstance				mov eax,[#];ret	self 1000,shadow,loading	
 15035910	94	open	-	-	1	4	1	0	1	2	0			Storm_Main	KERNEL32!SetUnhandledExceptionFilter,MSVCR80!strtoul,KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess					
-15035970	88	open	-	-	1	3	0	0	0	0	0		replaced	SMem399	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA				self,loading	
+15035970	88	open	-	-	1	3	0	0	0	0	0		replaced	SMem399	KERNEL32!SetLastError,indirect,KERNEL32!CloseHandle,KERNEL32!CreateFileA				self 6000,loading	
 150359e0	65	open	-	-	1	1	0	0	2	2	0	STrans.cpp		FUN_150359e0	KERNEL32!EnterCriticalSection,KERNEL32!ExitProcess,KERNEL32!LeaveCriticalSection,indirect					
 15035a30	141	open	-	-	1	2	1	0	0	0	0	STrans.cpp		FUN_15035a30	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect					
 15035ac0	519	pure-leaf	0	0	1	0	0	0	0	0	0	~STrans.cpp		FUN_15035ac0						
@@ -1011,7 +1011,7 @@
 150386fe	6	open	-	-	0	0	1	0	0	0	0			purecall	MSVCR80!purecall					
 15038730	22	pure-tree	1	43	4	1	0	0	0	0	0			__alloca_probe_16			EXIT			
 15038746	22	pure-tree	1	43	0	1	0	0	0	0	0			__alloca_probe_8			EXIT			
-15038760	28	tree	1	117	2	1	0	0	1	0	1			FUN_15038760			ENTRY			
+15038760	28	tree	1	117	2	1	0	0	1	0	1			FUN_15038760						
 15038796	117	pure-leaf	0	0	2	0	0	0	0	0	9			FUN_15038796			READ			
 15038858	451	open	-	-	1	1	9	2	8	5	0			FUN_15038858	indirect,KERNEL32!InterlockedCompareExchange,KERNEL32!InterlockedExchange,KERNEL32!Sleep,MSVCR80!_amsg_exit,MSVCR80!decode_pointer,MSVCR80!encoded_null,MSVCR80!free,MSVCR80!initterm,MSVCR80!initterm_e					
 15038a1b	240	open	-	-	1	5	0	3	1	1	0			___DllMainCRTStartup	indirect,KERNEL32!SetUnhandledExceptionFilter,MSVCR80!strtoul,KERNEL32!EnterCriticalSection					
@@ -1086,12 +1086,12 @@
 1503fa70	8	pure-tree	1	50	0	1	0	0	0	0	0			Unwind@1503fa70		1503fa10x8	EXIT	mov ecx,[ebp-#];jmp #		
 1503faa0	8	pure-tree	1	50	0	1	0	0	0	0	0			Unwind@1503faa0		1503fa10x8	EXIT	mov ecx,[ebp-#];jmp #		
 1503fad0	17	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fad0						
-1503fb00	11	pure-tree	2	126	0	1	0	0	0	0	0			Unwind@1503fb00		1503fb00x3	ENTRY	mov ecx,[ebp-#];add ecx,#;jmp #		
+1503fb00	11	pure-tree	2	126	0	1	0	0	0	0	0			Unwind@1503fb00		1503fb00x3		mov ecx,[ebp-#];add ecx,#;jmp #		
 1503fb0b	11	open	-	-	0	1	0	0	0	0	0			Unwind@1503fb0b	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1503fb0bx3	EXIT	mov ecx,[ebp-#];add ecx,#;jmp #		
 1503fb40	23	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fb40						
 1503fb57	23	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fb57		1503fb57x2				
 1503fb6e	23	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fb6e		1503fb57x2				
-1503fbc0	8	open	-	-	0	1	0	0	0	0	0			Unwind@1503fbc0	KERNEL32!DeleteCriticalSection	1503fa10x8	ENTRY	mov ecx,[ebp-#];jmp #		
+1503fbc0	8	open	-	-	0	1	0	0	0	0	0			Unwind@1503fbc0	KERNEL32!DeleteCriticalSection	1503fa10x8		mov ecx,[ebp-#];jmp #		
 1503fbf0	8	open	-	-	0	1	0	0	0	0	0			Unwind@1503fbf0	KERNEL32!LeaveCriticalSection,KERNEL32!CloseHandle,KERNEL32!FreeLibrary,KERNEL32!ResetEvent	1503fa10x8	EXIT	mov ecx,[ebp-#];jmp #		
 1503fc20	8	pure-tree	1	50	0	1	0	0	0	0	0			Unwind@1503fc20		1503fa10x8	EXIT	mov ecx,[ebp-#];jmp #		
 1503fc28	24	open	-	-	0	1	0	0	0	0	0			Unwind@1503fc28	indirect	1503fc28x2				
@@ -1102,7 +1102,7 @@
 1503fce0	17	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fce0						
 1503fd10	17	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fd10						
 1503fd40	17	pure-tree	1	1	0	1	0	0	0	0	0			Unwind@1503fd40						
-1503fd80	11	pure-tree	2	126	0	1	0	0	0	0	0			Unwind@1503fd80		1503fb00x3	ENTRY	mov ecx,[ebp-#];add ecx,#;jmp #		
+1503fd80	11	pure-tree	2	126	0	1	0	0	0	0	0			Unwind@1503fd80		1503fb00x3		mov ecx,[ebp-#];add ecx,#;jmp #		
 1503fd8b	11	open	-	-	0	1	0	0	0	0	0			Unwind@1503fd8b	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1503fb0bx3	EXIT	mov ecx,[ebp-#];add ecx,#;jmp #		
 1503fdc0	11	pure-tree	2	126	0	1	0	0	0	0	0			Unwind@1503fdc0		1503fb00x3		mov ecx,[ebp-#];add ecx,#;jmp #		
 1503fdcb	11	open	-	-	0	1	0	0	0	0	0			Unwind@1503fdcb	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetLastError,indirect	1503fb0bx3	EXIT	mov ecx,[ebp-#];add ecx,#;jmp #		

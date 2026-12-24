@@ -5,7 +5,10 @@
 //! read, a field's address. Their numbers are in `tiny_sites.rs`, read from
 //! the DLL's code (a replaced one's first bytes are a jump). Left: EAX as
 //! the original's (a store's: 0, the original's the caller's, which no
-//! caller reads: the contract), EDX as it came.
+//! caller reads: the contract), EDX as it came. AL's, AX's and `or eax`'s
+//! have the caller's EAX as the call gives it (`Call::eax`), not through
+//! `hook::switchable_eax`: that one puts the return address in ECX, and
+//! `mov ax, [ecx+n]` read the code there (until 2026-12-24).
 
 use super::Replacement;
 use super::tiny_sites::SITES;
@@ -105,7 +108,8 @@ fn tiny_h(c: &mut Call) -> u64 {
     let at = super::site();
     let Ok(k) = SITES.binary_search_by_key(&at, |s| s.0) else { return (c.edx as u64) << 32 };
     let (_, kind, a, b, _) = SITES[k];
-    let (eax, edx) = run(kind, a, b, c.ecx, c.edx, |i| c.arg(i));
+    // 20..22: EAX's other bits are the caller's (their argument 0).
+    let (eax, edx) = run(kind, a, b, c.ecx, c.edx, |i| if matches!(kind, 20..=22) { c.eax } else { c.arg(i) });
     eax as u64 | (edx as u64) << 32
 }
 
@@ -130,8 +134,9 @@ fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
         super::stpl::away(seed, page)
     };
     let regs = |ecx: u32, edx: u32| hook::Regs32 { ecx, edx, ..Default::default() };
+    let mut thunks = std::collections::HashMap::new();
     let mut r = Ok(sites.len());
-    for &&(at, _, a, b, _) in &sites {
+    for &&(at, _, a, b, pop) in &sites {
         let edx = next();
         if global {
             let keep = rd(a);
@@ -183,10 +188,18 @@ fn check(cpu: &mut dyn Cpu, kind: u8) -> Result<usize, String> {
         let (t, te, o, oe) = if matches!(kind, 20..=22) {
             // EAX's other bits the caller's: given in EAX, ours its first
             // argument.
+            // Ours by a thunk, as the game calls it (EAX and this in their
+            // registers); ECX compared too.
             let e = next();
-            let t = hook::call_regs_eax(cpu, at, e, regs(pa, edx), &[arg_t, arg_t, arg_t]);
-            let (o, _) = run(kind, a, b, pb, edx, |i| if i == 0 { e } else { arg_o });
-            (t, edx, o, edx)
+            let ours = *thunks.entry(pop).or_insert(cpu.thunk(pop, std::sync::Arc::new(tiny_h)).map_err(|e| e.to_string())?);
+            let (t, tc, te) = hook::call_regs_out(cpu, at, e, regs(pa, edx), &[arg_t, arg_t, arg_t]);
+            super::SITE.set(at);
+            let (o, oc, oe) = hook::call_regs_out(cpu, ours, e, regs(pb, edx), &[arg_o, arg_o, arg_o]);
+            if tc - pa != oc - pb {
+                r = Err(format!("{at:#x}: ECX the original {tc:#x} of {pa:#x}, ours {oc:#x} of {pb:#x}"));
+                break;
+            }
+            (t, te, o, oe)
         } else {
             let (t, te) = hook::call_regs_edx(cpu, at, regs(pa, edx), &[arg_t, arg_t, arg_t]);
             let (o, oe) = run(kind, a, b, pb, edx, |_| arg_o);
@@ -261,7 +274,7 @@ pub fn all() -> Vec<Replacement> {
                 28 => ("Tiny_StoreOut", &[0x8B, 0x44, 0x24, 0x04, 0xC7, 0x00], check28),
                 _ => ("Tiny_Getter2", &[0x8B, 0x41], check29),
             };
-            Replacement { name, at, starts, pop, handler: tiny_h, check: Some(check), eax: matches!(kind, 20..=22) }
+            Replacement { name, at, starts, pop, handler: tiny_h, check: Some(check), eax: false }
         })
         .collect()
 }

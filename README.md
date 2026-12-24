@@ -1497,10 +1497,10 @@ itself: not this family (the check's stand-in would be its own start). ECX and E
 (`hook::call_regs_out`), as the original reads them. Natives: the
 argument count from the registration's signature, cdecl. The others:
 the stack words as far as `[esp+k]` reaches (a cdecl tail call's: 8);
-the inventory's contract EXIT or REGISTER (READ: callers read ECX or
-EDX it writes, ours's thunk puts them back; ENTRY; not EXIT and
-REGISTER both: the inventory's contract stops at a tail jump, what it
-calls "left as it came" the tail's callee may write). `contract.rs`'s
+the inventory's contract anything but ENTRY; with READ (callers read ECX
+or EDX it writes), or EXIT and REGISTER both (the inventory's contract
+stops at a tail jump, what it calls "left as it came" the tail's callee
+may write), a `Call_Chain_Regs`, leaving ECX too as the original does. `contract.rs`'s
 KEEPS: REGISTER isn't a problem for these (ours leaves ECX, EDX, EAX as
 the original does); its tails followed, it still finds one (a store's
 `jmp` within the function taken for a tail) and selftest leaves that
@@ -1607,22 +1607,23 @@ wc3-launcher's `tests/taken.ps1` (`TAKEN=6F000000`).
 ### What's left, and the next families
 
 `inventory/game.dll/summary.txt` after the straight x86 functions'
-long jcc, local bytes, the original's ESP and mixed-object checks (1.26a; replaced
+contracts let in and the unwinding funclets (2026-12-24; 1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9400 | 102 |
-| `leaf` | 1435 | 1417 | 18 |
-| `pure-tree` | 5121 | 4978 | 143 |
-| `tree` | 1591 | 1537 | 54 |
-| `runtime-tree` | 10189 | 9903 | 286 |
-| `open` | 44410 | 43255 | 1155 |
-| all | 72248 | 70490 | 1758 |
-| JASS natives (`natives.tsv`) | 1291 | 1261 | 30 |
+| `pure-leaf` | 9502 | 9416 | 86 |
+| `leaf` | 1435 | 1421 | 14 |
+| `pure-tree` | 5121 | 5099 | 22 |
+| `tree` | 1591 | 1571 | 20 |
+| `runtime-tree` | 10191 | 9993 | 198 |
+| `open` | 44408 | 43654 | 754 |
+| all | 72248 | 71154 | 1094 |
+| JASS natives (`natives.tsv`) | 1291 | 1276 | 15 |
 
 The next families: what stops `native_calls.py` on the functions with a
-clean contract not replaced yet (most first; a scratch script running
+clean contract not replaced yet (most first, counted before 2026-12-24,
+whose own count is right below; a scratch script running
 `site()` on each and counting the `No`s by where they're raised; of
 `site()`'s tries the one that got farthest):
 
@@ -1636,6 +1637,53 @@ clean contract not replaced yet (most first; a scratch script running
 | EBP read as it came (a funclet's); `push ebp` mid-way | ~150 | `unwind.rs`'s for funclets |
 | a method's call right over the locals, none pushed (its arguments may be the locals; a direct call's and an import's done 2026-12-09: the check notes up to 4 words over the return address, not the locals' top one, the cookie's, `seen_words`: 43 sites and 5 natives) | ~5 | the methods' stand-in to note them too |
 | switches not bounded; `ret n` where the rest pop otherwise | ~130 | look first |
+
+Then (2026-12-24): the contracts that kept functions out. ENTRY is only a
+jump into the 5 bytes ours's switch overwrites (one past them runs the
+original's code as it is, with what its source has): 184 functions had
+the word, 6 have it now. READ (callers read ECX, EDX or EAX it wrote) and
+EXIT with REGISTER: a family of its own, `Call_Chain_Regs`
+(`contract::EXACT`, the sites files' `REGS`), its thunk leaving ECX as
+the ops do (`emu::leave_ecx`; the emulator only), the check comparing
+ECX and EDX too; the decoder takes one only where all three are known at
+each `ret`. 336 functions and 15 natives more (209 of them
+`Call_Chain_Regs`), none different. And the tool runs `--all` in
+processes (2 minutes, not 25), each piece's a new one, its output the
+same whatever the order; its listings' form is in its docstring (Intel's
+syntax loses 36,000 sites without a word).
+
+Found on the way (2026-12-24): `Tiny_Ax` (`mov ax, [ecx+n]; ret`, 4
+sites, since 2026-12-07) read its field from the code at its return
+address: `hook::switchable_eax` puts that in ECX. Its self-test ran
+`tiny::run`, not the switch's way in, and hog.w3g never minded;
+win-losttemple-ai.w3g with `WC3RUN_REPLACE=1` ended in a SIGBUS (a sprite's
+pointer) at frame 300. The caller's EAX is now `Call::eax`'s, and these
+kinds are checked through a thunk, as the game calls them. So: a stage is
+checked on every `../tools/replays/win-*.w3g`, not hog.w3g alone (four at
+once, 5 minutes; each needs its map in the game's Maps\Melee: without it
+the menu stays, and that looks like a pass, so look for "turns the
+same").
+
+The same day: the unwinding funclets `unwind.rs` doesn't know (260 of
+277). `native_calls.py` finds them all by the functions' unwind maps
+(`FUNCLETS`: the FuncInfo's magic), takes EBP as known at their start, and
+the check gives both sides a made-up EBP (`hook::CALL_EBP`). And 55
+functions more: an `add esp` taking the pushed words and the locals at
+once, or words a method before left (`Leave`); `pop ecx` of a pushed word
+(the last tries only: first it's the locals').
+
+SRgn's check (`block_state`) called a made-up word that happened to be an
+address in one block a difference (seen once): each word is compared by
+itself too now.
+
+What's left by what stops it (2026-12-24, 1094 of Game.dll's): compared
+on no input 455; an import's thunk 149 (left as they are); other hooks'
+own code 38; `call pops more than pushed` 40; a register its callers read
+not known at its end (the cookie's, mostly) 28; a callee's pops not known
+28; a stack address read back 20; `mov [m], esp` 19; a `pop` of a kept
+register where words pushed are thought left ~70; flags not known at a
+`jcc` or `sbb` (`neg r16`, flags as the caller's) ~20; the frame's cookie
+in a kept EBP or an SEH frame ~20; the rest under 10 each.
 
 Then (2026-12-17): a method's words taken by several direct calls
 after it: `later_part` adds up what each pops past what was pushed

@@ -1055,22 +1055,24 @@ fn made_block(cpu: &mut dyn Cpu, seed: u64, ctx: u32) -> u32 {
 /// its words, `ctx`'s lists, each record's words with its arrays'
 /// elements, as what they point at (`ctx`, a record, inverted); the words
 /// no one wrote left out (a moved record's +0 and +0x14, a new record's
-/// +0, +0x14 and +0x48.. when the room was made more).
-fn block_state(b: u32, ctx: u32, rec: u32, grown: bool, moved: bool) -> Vec<u64> {
+/// +0, +0x14 and +0x48.. when the room was made more). Each with the word
+/// itself: a made-up one may happen to be an address in one block.
+fn block_state(b: u32, ctx: u32, rec: u32, grown: bool, moved: bool) -> Vec<(u64, u32)> {
     let (data, count) = (rd(b + 8), rd(b + 4));
     let ranges = [(ctx, 0x20, 1u64 << 40), (data, 0x60 * count, 2 << 40)];
-    let tok = |v: u32| -> u64 {
+    let plain = |v: u32| (v as u64, v);
+    let tok = |v: u32| -> (u64, u32) {
         for inv in [false, true] {
             let x = if inv { !v } else { v };
             for &(at, len, tag) in &ranges {
                 if x >= at && x < at.wrapping_add(len) {
-                    return tag | ((inv as u64) << 39) | (x - at) as u64;
+                    return (tag | ((inv as u64) << 39) | (x - at) as u64, v);
                 }
             }
         }
-        v as u64
+        plain(v)
     };
-    let mut out = vec![rd(b) as u64, count as u64, (data != 0) as u64, rd(b + 0xC) as u64, rd(b + 0x10) as u64, rd(b + 0x14) as u64, tok(rec)];
+    let mut out = vec![plain(rd(b)), plain(count), plain((data != 0) as u32), plain(rd(b + 0xC)), plain(rd(b + 0x10)), plain(rd(b + 0x14)), tok(rec)];
     out.extend((0..6).map(|i| tok(rd(ctx + 4 * i))));
     for k in 0..count {
         let r = data + 0x60 * k;
@@ -1081,7 +1083,7 @@ fn block_state(b: u32, ctx: u32, rec: u32, grown: bool, moved: bool) -> Vec<u64>
                 continue;
             }
             if RECORD_ARRAYS.iter().any(|&(a, _, _)| o == a + 8) {
-                out.push((rd(r + o) != 0) as u64);
+                out.push(plain((rd(r + o) != 0) as u32));
                 continue;
             }
             out.push(tok(rd(r + o)));
@@ -1089,7 +1091,7 @@ fn block_state(b: u32, ctx: u32, rec: u32, grown: bool, moved: bool) -> Vec<u64>
         for &(o, size, _) in &RECORD_ARRAYS {
             let p = rd(r + o + 8);
             if p != 0 {
-                out.extend((0..rd(r + o + 4) * size / 4).map(|i| rd(p + 4 * i) as u64));
+                out.extend((0..rd(r + o + 4) * size / 4).map(|i| plain(rd(p + 4 * i))));
             }
         }
     }
@@ -1137,8 +1139,9 @@ fn check_records(cpu: &mut dyn Cpu) -> Result<usize, String> {
         let (ma, mb) = (olda != 0 && rd(a + 8) != olda, oldb != 0 && rd(b + 8) != oldb);
         if ma == mb {
             let (sa, sb) = (block_state(a, ca, x, grown, ma), block_state(b, cb, y, grown, mb));
-            if sa != sb {
-                let at = sa.iter().zip(&sb).position(|(x, y)| x != y).unwrap_or(sa.len().min(sb.len()));
+            let differ = |(x, y): (&(u64, u32), &(u64, u32))| x.0 != y.0 && x.1 != y.1;
+            if sa.len() != sb.len() || sa.iter().zip(&sb).any(differ) {
+                let at = sa.iter().zip(&sb).position(differ).unwrap_or(sa.len().min(sb.len()));
                 r = Err(format!("SRgn's next record case {t} (seed {seed:#x}, room {room}, moved {ma}): Storm's and ours differ at {at} of {}/{}: Storm's {:x?}, ours {:x?}", sa.len(), sb.len(), &sa[at.saturating_sub(2)..sa.len().min(at + 6)], &sb[at.saturating_sub(2)..sb.len().min(at + 6)]));
             }
             done += 1;

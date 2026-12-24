@@ -6,8 +6,9 @@
 //!   and every address the relocations name (a function pointer, a vtable,
 //!   a switch's jump table). One inside a replaced function's body that
 //!   isn't its start is a hidden entry: the compiler sharing a tail, a
-//!   jump into its middle. The first bytes are overwritten by the jump to
-//!   ours; one into the rest runs the original's code with our state.
+//!   jump into its middle. The first 5 bytes are overwritten by the jump
+//!   to ours: one into them is a problem; one into the rest runs the
+//!   original's code, as it is, with what the jump's source has.
 //! - **Exits.** The body: what's reached from the start by jumps and falls,
 //!   to its returns. A jump leaving it (a tail call, code shared with
 //!   another function) or one through a register or memory (a switch).
@@ -137,12 +138,17 @@ pub fn body(code: &Code, entry: u32, starts: &BTreeSet<u32>) -> Body {
 
 /// The replacements that make their original's tail jumps themselves (a
 /// `jmp` out a call of theirs): their jumps not followed, not exits.
-const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain", "SRgnDeleteRegion"];
+const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain", EXACT, "SRgnDeleteRegion"];
 
 /// Families whose ours leaves ECX, EDX and EAX as the original does (ECX
 /// the thunk's put back, EDX and EAX the ops' registers, as they came where
 /// the original leaves them): callers reading them after aren't a problem.
-const KEEPS: &[&str] = &["Native_Calls", "Call_Chain"];
+const KEEPS: &[&str] = &["Native_Calls", "Call_Chain", EXACT];
+
+/// Those of them that give ECX too as the original leaves it (their thunk
+/// doesn't put the caller's back): what callers read after is never a
+/// problem.
+pub const EXACT: &str = "Call_Chain_Regs";
 
 /// [`body`]; `tails`, every unconditional jump a tail call (a call).
 pub fn body_tails(code: &Code, entry: u32, starts: &BTreeSet<u32>, tails: bool) -> Body {
@@ -383,6 +389,12 @@ pub fn check(code: &Code, replaced: &[(u32, &'static str)]) -> Vec<Report> {
                 if b.tables.iter().any(|&(s, e)| (s..e).contains(&from)) {
                     continue;
                 }
+                // Past the jump to ours: the original's code goes on there,
+                // whole, with what its source has.
+                if !b.at.contains(&from) && !(at + 1..at + 5).contains(&a) {
+                    lines.push(format!("{a:#x} from {from:#x} ({kind}): entered past the bytes overwritten, the original's code"));
+                    continue;
+                }
                 if !b.at.contains(&from) {
                     problems += 1;
                     lines.push(format!("ENTRY in the middle: {a:#x} from {from:#x} ({kind})"));
@@ -438,7 +450,7 @@ pub fn check(code: &Code, replaced: &[(u32, &'static str)]) -> Vec<Report> {
                 if at_sites.len() > 6 { " ..." } else { "" },
                 if kept { " (the original leaves it as it came: ours must too)" } else { " (the original writes it: what it leaves there is read)" }
             ));
-            if !kept {
+            if !kept && name != EXACT {
                 problems += 1;
             }
         }
