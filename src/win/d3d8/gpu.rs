@@ -2752,18 +2752,30 @@ fn waves_texture(device: &w::Device, queue: &w::Queue) -> w::TextureView {
 fn blit_wgsl(sharpness: f32) -> String {
     format!(r#"
 @group(0) @binding(0) var t: texture_2d<f32>;
+struct V {{ @builtin(position) pos: vec4f, @location(0) uv: vec2f }}
 @vertex
-fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {{
+fn vs(@builtin(vertex_index) i: u32) -> V {{
     let p = vec2f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0);
-    return vec4f(p, 0.0, 1.0);
+    return V(vec4f(p, 0.0, 1.0), vec2f(p.x + 1.0, 1.0 - p.y) / 2.0);
 }}
 fn px(p: vec2i, dx: i32, dy: i32) -> vec3f {{
     let size = vec2i(textureDimensions(t));
     return textureLoad(t, clamp(p + vec2i(dx, dy), vec2i(0), size - 1), 0).rgb;
 }}
 @fragment
-fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {{
-    let p = vec2i(pos.xy);
+fn fs(v: V) -> @location(0) vec4f {{
+    // The picture's pixel here: one each, or (a window made larger or
+    // smaller) between four, each sharpened first.
+    let at = v.uv * vec2f(textureDimensions(t));
+    if (abs(fwidth(at.x) - 1.0) < 1e-3) {{
+        return sharp(vec2i(at));
+    }}
+    let c = floor(at - 0.5);
+    let k = at - 0.5 - c;
+    let q = vec2i(c);
+    return mix(mix(sharp(q), sharp(q + vec2i(1, 0)), k.x), mix(sharp(q + vec2i(0, 1)), sharp(q + vec2i(1, 1)), k.x), k.y);
+}}
+fn sharp(p: vec2i) -> vec4f {{
     let e = px(p, 0, 0);
     let sharpness = {sharpness:?};
     if (sharpness <= 0.0) {{

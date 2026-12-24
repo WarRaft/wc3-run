@@ -81,6 +81,14 @@ pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), 
         cpu.call(start, &[]);
     }
     let base = loader::load(cpu, "game.dll", false)?.ok_or_else(|| none("Game.dll"))?;
+    // Ours in place of the game's functions are written for its addresses.
+    for (name, at, is) in [("Storm.dll", 0x1500_0000, storm), ("Game.dll", 0x6F00_0000, base)] {
+        if is != at {
+            let e = format!("{name} must be at {at:#x}, which something else in this process has taken (an overlay, an antivirus?): it's at {is:#x}");
+            log::error!("{e}");
+            return Err(e);
+        }
+    }
     mods::load(cpu)?;
     let main = loader::export(base, "GameMain").ok_or("Game.dll has no GameMain")?;
     log::info!("running GameMain from {}", loader::describe(main));

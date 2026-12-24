@@ -109,6 +109,8 @@ pub fn pump(hwnd: u32) {
             }
         }
         if hwnd != 0 {
+            // The view made larger or smaller (its window's whole screen).
+            super::surface_is(size(v).1);
             let win: *mut AnyObject = msg_send![v, window];
             let key: bool = !win.is_null() && msg_send![win, isKeyWindow];
             if KEY.replace(Some(key)) != Some(key) {
@@ -142,12 +144,13 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                 let p: Pair = msg_send![ev, locationInWindow];
                 let nil: *mut AnyObject = std::ptr::null_mut();
                 let q: Pair = msg_send![v, convertPoint: p, fromView: nil];
-                let ((bw, bh), _) = size(v);
+                let ((bw, bh), (pw, _)) = size(v);
+                let back = pw as f64 / bw.max(1.0);
                 let inside = q.0 >= 0.0 && q.1 >= 0.0 && q.0 < bw && q.1 < bh;
                 let g = display().game;
                 // The view's y is up from its bottom; the game's down from its top.
-                let x = ((q.0 * g.0 as f64 / bw) as i32).clamp(0, g.0 as i32 - 1);
-                let y = (((bh - q.1) * g.1 as f64 / bh) as i32).clamp(0, g.1 as i32 - 1);
+                let (x, y) = super::to_game(q.0 * back, (bh - q.1) * back);
+                let (x, y) = (x.clamp(0, g.0 as i32 - 1), y.clamp(0, g.1 as i32 - 1));
                 let key: bool = msg_send![vw, isKeyWindow];
                 cursor_hidden(inside && key);
                 let button = match ty {
@@ -159,7 +162,8 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                     5 | 6 | 7 | 27 if inside || super::is_caged() || super::BUTTONS.load(Ordering::Relaxed) != 0 => {
                         mouse_moved(hwnd, x, y);
                         if key && let Some((x, y)) = super::out_of_cage(x, y, !inside) {
-                            warp(v, x as f64 * bw / g.0 as f64, bh - y as f64 * bh / g.1 as f64);
+                            let (x, y) = super::from_game(x, y);
+                            warp(v, x / back, bh - y / back);
                         }
                     }
                     1 | 3 | 25 if inside => {
@@ -191,6 +195,13 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                 // The app's own: Cmd+Q, Cmd+H, Cmd+M.
                 if flags & COMMAND != 0 && matches!(code, 0x0C | 0x04 | 0x2E) {
                     return false;
+                }
+                // Ctrl+Cmd+F: the whole screen, as in every program.
+                if flags & COMMAND != 0 && flags & CONTROL != 0 && code == 0x03 {
+                    if ty == 10 {
+                        super::toggle_fullscreen();
+                    }
+                    return true;
                 }
                 let Some(k) = vk(code) else { return true };
                 input_activates(hwnd);

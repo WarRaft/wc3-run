@@ -114,6 +114,33 @@ pub fn move_to(x: i32, y: i32) {
     }
 }
 
+/// The game's place in the host's window now: another than it was made at
+/// once the host's window is (the whole screen).
+static NOW: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+
+/// The place's size (logical pixels).
+pub fn size() -> (f64, f64) {
+    NOW.lock().unwrap().or(parent().map(|p| p.size)).unwrap_or((1.0, 1.0))
+}
+
+/// The game's surface put elsewhere in the host's window, another size
+/// (logical pixels): the game drawn as large as fits.
+pub fn resize(at: (i32, i32), size: (f64, f64)) {
+    let Some(p) = parent() else { return };
+    *NOW.lock().unwrap() = Some(size);
+    let px = pixels(&Parent { size, ..*p });
+    match SURFACE.lock().unwrap().as_ref() {
+        Some(Surface::Wayland(s)) => s.resize(at, size),
+        Some(Surface::X11 { xlib, display, window }) => unsafe {
+            let d = *display as *mut x11_dl::xlib::Display;
+            (xlib.XMoveResizeWindow)(d, *window, (at.0 as f64 * p.scale).round() as i32, (at.1 as f64 * p.scale).round() as i32, px.0, px.1);
+            (xlib.XFlush)(d);
+        },
+        None => {}
+    }
+    super::surface_is(px);
+}
+
 /// The surface's handles for the GPU, its size in pixels.
 pub fn handles() -> Result<(RawWindowHandle, RawDisplayHandle, (u32, u32)), String> {
     created()?;
@@ -170,7 +197,7 @@ mod wayland {
         parent: WlSurface,
         surface: WlSurface,
         sub: WlSubsurface,
-        _viewport: Option<WpViewport>,
+        viewport: Option<WpViewport>,
         _queue: EventQueue<State>,
     }
 
@@ -211,11 +238,19 @@ mod wayland {
             // half made then): its buffer kept as it is.
             parent.commit();
             conn.flush().map_err(|e| e.to_string())?;
-            Ok(Sub { display, conn, parent, surface, sub, _viewport: viewport, _queue: queue })
+            Ok(Sub { display, conn, parent, surface, sub, viewport, _queue: queue })
         }
 
         pub fn surface_ptr(&self) -> usize {
             self.surface.id().as_ptr() as usize
+        }
+
+        pub fn resize(&self, at: (i32, i32), size: (f64, f64)) {
+            // (Its size with the game's next frame, the first of that size.)
+            if let Some(v) = &self.viewport {
+                v.set_destination(size.0.round() as i32, size.1.round() as i32);
+            }
+            self.move_to(at.0, at.1);
         }
 
         pub fn move_to(&self, x: i32, y: i32) {

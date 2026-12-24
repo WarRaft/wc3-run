@@ -64,7 +64,7 @@ pub fn run(program: &str, args: &[String]) -> i32 {
         eprintln!("usage: {program} run <the game's folder, or its War3.exe> [the game's arguments]");
         return 2;
     };
-    crate::os::big_stack();
+    crate::os::process_ready();
     for (k, v) in env() {
         if std::env::var_os(k).is_none() {
             // SAFETY: the process's first thread, alone yet.

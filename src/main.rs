@@ -52,7 +52,7 @@ fn main() {
 }
 
 fn run(exe: &Path, args: &[String]) -> Result<(), String> {
-    wc3_run::os::big_stack();
+    wc3_run::os::process_ready();
     // The guest's memory first: AppKit (winit) maps into the low 4 GB.
     let mut cpu = cpu::new().map_err(|e| e.to_string())?;
     wc3_run::crash::install();

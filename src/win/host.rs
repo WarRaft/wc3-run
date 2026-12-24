@@ -62,6 +62,23 @@ pub fn embed_in(parent: isize, at: (i32, i32), size: (u32, u32)) {
     let _ = PARENT.set((parent, at, size));
 }
 
+/// The game's child window put elsewhere in the host's (its whole screen,
+/// or back): its pixels, at the next turn of the events. The game drawn as
+/// large as fits, its picture the size it was made.
+#[cfg(windows)]
+pub fn embed_resize(at: (i32, i32), size: (u32, u32)) {
+    *PLACE.lock().unwrap() = Some((at, size));
+}
+
+#[cfg(windows)]
+static PLACE: Mutex<Option<((i32, i32), (u32, u32))>> = Mutex::new(None);
+
+/// The same (Linux): logical pixels, at once.
+#[cfg(target_os = "linux")]
+pub fn embed_resize(at: (i32, i32), size: (f64, f64)) {
+    embed_linux::resize(at, size);
+}
+
 #[cfg(windows)]
 static PARENT: OnceLock<(isize, (i32, i32), (u32, u32))> = OnceLock::new();
 
@@ -74,9 +91,9 @@ pub fn embed_mouse(x: f64, y: f64) {
         return;
     }
     let g = display().game;
-    let gx = ((x * g.0 as f64 / vw) as i32).clamp(0, g.0 as i32 - 1);
-    let gy = ((y * g.1 as f64 / vh) as i32).clamp(0, g.1 as i32 - 1);
-    mouse_moved(hwnd, gx, gy);
+    let (sw, sh) = surface_size().unwrap_or(g);
+    let (gx, gy) = to_game(x * sw as f64 / vw, y * sh as f64 / vh);
+    mouse_moved(hwnd, gx.clamp(0, g.0 as i32 - 1), gy.clamp(0, g.1 as i32 - 1));
 }
 
 /// The pointer left the widget: where it was, kept off the edges (at an
@@ -131,7 +148,7 @@ pub fn embed_focused(f: bool) {
 /// The widget's logical size, when the game is in one.
 fn embed_size() -> Option<(f64, f64)> {
     #[cfg(target_os = "linux")]
-    return embedded().map(|p| p.size);
+    return embedded().map(|_| embed_linux::size());
     #[cfg(not(target_os = "linux"))]
     None
 }
@@ -210,6 +227,24 @@ pub fn set_fullscreen(on: bool) {
     FULLSCREEN.store(on, Ordering::Relaxed);
 }
 
+/// What Alt+Enter does in a host's window (its whole screen, or back): the
+/// host's, called from the events' turn: it only asks its own loop for it.
+pub fn on_fullscreen_key(f: fn()) {
+    let _ = ON_FULLSCREEN.set(f);
+}
+
+static ON_FULLSCREEN: OnceLock<fn()> = OnceLock::new();
+/// Alt+Enter in a window of our own: done at the events' turn.
+static TOGGLE: AtomicBool = AtomicBool::new(false);
+
+/// The whole screen asked for, or the window back.
+fn toggle_fullscreen() {
+    match ON_FULLSCREEN.get() {
+        Some(f) => f(),
+        None => TOGGLE.store(true, Ordering::Relaxed),
+    }
+}
+
 fn fullscreen() -> bool {
     // In a host's window (the launcher's): its place, never the screen.
     #[cfg(windows)]
@@ -241,6 +276,19 @@ pub fn view() -> (f64, f64, f64) {
         }
         _ => (0.0, 0.0, 1.0),
     }
+}
+
+/// The surface is `size` now (a host's window made larger or smaller).
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+fn surface_is(size: (u32, u32)) {
+    *SURFACE.lock().unwrap() = (size != *BUFFER.lock().unwrap()).then_some(size);
+}
+
+/// A point of the game's as the window's (its pixels).
+#[cfg(target_os = "macos")]
+fn from_game(x: i32, y: i32) -> (f64, f64) {
+    let (ox, oy, zoom) = view();
+    (ox + (x as f64 + 0.5) * zoom, oy + (y as f64 + 0.5) * zoom)
 }
 
 /// A point of the window (its pixels) as the game's.
@@ -531,6 +579,7 @@ fn pump_after(gap: Duration) {
     }
     HOST.with_borrow_mut(|h| {
         if let Some(h) = h {
+            h.app.screen_asked();
             match h.el.as_mut() {
                 Some(el) => {
                     let _ = el.pump_app_events(Some(Duration::ZERO), &mut h.app);
@@ -582,6 +631,7 @@ pub fn create_window(hwnd: u32, w: u32, h: u32, title: &str) {
         if SHOWN.load(Ordering::Relaxed) == 0 {
             log::info!("the game's window {hwnd:#x} ({w}x{h}) in the host's view, {:?} pixels", embed::size(v).1);
             embed::created(v);
+            *BUFFER.lock().unwrap() = embed::size(v).1;
             CURSOR.0.store(w as i32 / 2, Ordering::Relaxed);
             CURSOR.1.store(h as i32 / 2, Ordering::Relaxed);
             window::post(Msg { hwnd, msg: 0x1C, wparam: 1, lparam: 0 }, None);
@@ -598,6 +648,7 @@ pub fn create_window(hwnd: u32, w: u32, h: u32, title: &str) {
             if let Err(e) = embed_linux::created() {
                 log::error!("the game's surface in the host's window: {e}");
             }
+            *BUFFER.lock().unwrap() = display().game;
             log::info!("the game's window {hwnd:#x} ({w}x{h}) in the host's window");
             CURSOR.0.store(w as i32 / 2, Ordering::Relaxed);
             CURSOR.1.store(h as i32 / 2, Ordering::Relaxed);
@@ -1191,6 +1242,13 @@ fn mouse_wheel(hwnd: u32, d: i32) {
 fn key(hwnd: u32, k: u32, pressed: bool, text: Option<&str>) {
     let post = |msg: u32, wparam: u32, lparam: u32| window::post(Msg { hwnd, msg, wparam, lparam }, None);
     let was = KEYS[k as usize].swap(pressed, Ordering::Relaxed);
+    // Alt+Enter: the whole screen, or the window back; not the game's.
+    if k == 0x0D && key_down(0x12) {
+        if pressed && !was {
+            toggle_fullscreen();
+        }
+        return;
+    }
     let lparam = 1 | if pressed { if was { 0x4000_0000 } else { 0 } } else { 0xC000_0000 };
     let alt = key_down(0x12);
     let msg = match (pressed, alt || k == 0x12 || k == 0x79) {
@@ -1445,6 +1503,34 @@ impl ApplicationHandler for App {
 }
 
 impl App {
+    /// What was asked for the game's window since the last turn: another
+    /// place in the host's (`embed_resize`), the whole screen or back
+    /// (Alt+Enter in a window of our own).
+    fn screen_asked(&self) {
+        let toggle = TOGGLE.swap(false, Ordering::Relaxed);
+        #[cfg(windows)]
+        let place = PLACE.lock().unwrap().take();
+        let Some(w) = self.windows.get(&SHOWN.load(Ordering::Relaxed)) else { return };
+        #[cfg(windows)]
+        if let Some((at, size)) = place {
+            w.set_outer_position(winit::dpi::PhysicalPosition::new(at.0, at.1));
+            let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(size.0, size.1));
+        }
+        if toggle && !background() {
+            if w.fullscreen().is_none() {
+                w.set_fullscreen(Some(winit::window::Fullscreen::Borderless(w.current_monitor())));
+                return;
+            }
+            w.set_fullscreen(None);
+            // Begun on the whole screen: a window three quarters of its height.
+            let d = display();
+            if fullscreen() {
+                let h = d.height as f64 * 0.75;
+                let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(h * d.game.0 as f64 / d.game.1.max(1) as f64, h));
+            }
+        }
+    }
+
     /// Whether the game's window (one of its own) has the keyboard, asked of
     /// the system each turn, not only told by its events: macOS may say a
     /// new window lost the focus as it got it, and nothing after (the game

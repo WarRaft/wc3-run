@@ -119,6 +119,14 @@ does instead of ending the process.
   client area, `size` its pixels; its events its own. The game active
   while the host's window is the foreground one (a child's focus goes to
   the host's fields: its `Focused` events ignored).
+- **The host's window made larger or smaller** (its whole screen):
+  `embed_resize(at, size)` (Windows: pixels; Linux: logical; macOS: the
+  view's own size, followed at each pump). The game keeps the resolution
+  it started with: its picture is scaled into the new size, its shape kept
+  (black beside it), the mouse the same way back. Alt+Enter (macOS:
+  Ctrl+Cmd+F too) isn't the game's: `on_fullscreen_key(f)`, called from
+  inside a pump: post, don't act there. The game's own window goes
+  borderless on its monitor itself.
 
 ### A mod's DLLs
 
@@ -1581,8 +1589,20 @@ host SIGSEGV just under the stack, `frees_h`, HillsOfGlory): 64 MB, by
 the program's header on macOS (`-stack_size`) and Windows (`--stack`,
 `/STACK`: build.rs, the binaries'; a program running the game in its own
 main thread, the launcher, does the same), on Linux by the limit raised
-and the process started again once (`os::big_stack`,
+and the process started again once (`os::process_ready`,
 `WC3RUN_BIG_STACK`). Guest and host threads are given 64 MB.
+
+**Storm.dll and Game.dll at their own addresses, always** (0x15000000,
+0x6F000000). The loader can relocate a module, but the replacements and
+their tables name the game's places by whole addresses (some 363,000 of
+them), so a moved Game.dll crashes at once: the launcher 0.0.30 did on a
+Windows where something had that place before `main` (`game.dll at
+0x1410000 (relocated)`). On Windows `os::process_ready` (first in `main`)
+looks at the places; one taken, the program starts itself again suspended,
+takes them in the child before any code of it runs, waits and exits with
+its code (`WC3RUN_ROOM`; one job: the parent killed, the child goes too).
+Not to be had even so: `play()` says it instead of running. Tested by
+wc3-launcher's `tests/taken.ps1` (`TAKEN=6F000000`).
 
 ### What's left, and the next families
 
