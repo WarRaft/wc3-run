@@ -40,7 +40,7 @@ static main() {
   set_name(0x6f2ab130, "Room_SameLevel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ab130, "Cells_Room's callback: is the cliff's level there that of the place asked. [replaced in wc3-run]", 1);
   set_name(0x6f2db0f0, "Ai_LoadScript", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2db0f0, "A computer player's AI: common.j, common.ai and its script compiled, a machine of its own.", 1);
+  set_func_cmt(0x6f2db0f0, "A computer player's AI: common.j, common.ai and its script compiled, a machine of its own. [replaced in wc3-run]", 1);
   set_name(0x6f2dc050, "jass_DebugBreak", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2dc050, "(I)V [replaced in wc3-run]", 1);
   set_name(0x6f2dc060, "jass_DisplayText", SN_NOWARN | SN_FORCE);
@@ -2674,7 +2674,7 @@ static main() {
   set_name(0x6f3efcc0, "Group_EachOf", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3efcc0, "thiscall: A callback for a group's first n units. [replaced in wc3-run]", 1);
   set_name(0x6f3f5120, "Group_PointOrder", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3f5120, "thiscall: A point order for a group: its first 12 units, as one move request (CMoveReq).", 1);
+  set_func_cmt(0x6f3f5120, "thiscall: A point order for a group: its first 12 units, as one move request (CMoveReq). [replaced in wc3-run]", 1);
   set_name(0x6f405540, "Footprint_ByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f405540, "CPathingFootprint.cpp: a pathing texture by its name, else loaded. [replaced in wc3-run]", 1);
   set_name(0x6f405660, "Footprint_B", SN_NOWARN | SN_FORCE);
@@ -3262,7 +3262,7 @@ static main() {
   set_name(0x6f58caa0, "CScoreScreen_Show", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f58caa0, "thiscall: Arg 1: shown (its frames filled, +0x1a0 set once); 0: hidden. The main menu after it is the one that was there: under WC3RUN_JOIN never shown (+0x5d0), so black: join.rs closes the game then. [replaced in wc3-run]", 1);
   set_name(0x6f5934f0, "Menu_SetScreen", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5934f0, "fastcall: ECX a screen's row in the table 0x6FA8B108 (its name and maker), EDX 0: the menu switched to it; 0xE Load Saved Game.", 1);
+  set_func_cmt(0x6f5934f0, "fastcall: ECX a screen's row in the table 0x6FA8B108 (its name and maker), EDX 0: the menu switched to it; 0xE Load Saved Game. [replaced in wc3-run]", 1);
   set_name(0x6f594a60, "CScoreScreen_Ok", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f594a60, "thiscall: The screen left: its +0x1a4 freed, two frames hidden and shown, then 0x6f58caa0(0). [replaced in wc3-run]", 1);
   set_name(0x6f599e10, "LoadGame_Open", SN_NOWARN | SN_FORCE);

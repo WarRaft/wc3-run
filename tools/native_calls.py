@@ -529,6 +529,7 @@ for i, a in enumerate(order):
     x = lines[a].split('#')[0].strip()
     if a in fn and re.match(r'cmpl\s+0x6f[0-9a-f]{6}, %ecx$', x) and i + 2 < len(order) and lines[order[i + 1]].startswith('jne') and 'ret' in lines[order[i + 2]]:
         COOKIE_CHECK = a
+        COOKIE = int(x.split()[1].rstrip(','), 16)
         break
 
 # The conditions a flag state allows (x86's cc numbers): after `cmp`,
@@ -537,6 +538,17 @@ for i, a in enumerate(order):
 # sign.
 ALL_CCS = set(range(16))
 CCS = {'z': {4, 5}, 'cmp': ALL_CCS, 'add': ALL_CCS, 'logic': ALL_CCS, 'zs': {4, 5, 8, 9}}
+
+
+def both_flags(a, b):
+    """The flags where two ways meet: what holds of both (ours keeps the
+    values themselves, so each way's are right for the conditions both
+    allow)."""
+    if a == b:
+        return a
+    if a is None or b is None:
+        return None
+    return 'z' if 'z' in (a, b) else 'zs' if 'zs' in (a, b) else 'cmp'
 
 
 def alu_flags(kind):
@@ -635,7 +647,7 @@ def decode(at, nargs, size):
                 raise No('the stack differs where ways meet')
             # 9 (EAX's upper bits not ours) if either way's.
             known = (old.known & s2.known) | ((old.known | s2.known) & {9})
-            flags = old.flags if old.flags == s2.flags else None
+            flags = both_flags(old.flags, s2.flags)
             written = old.written | s2.written
             lim = old.lim if old.lim == s2.lim else bounds(old.lim, s2.lim)
             if known != old.known or flags != old.flags or written != old.written or lim != old.lim:
@@ -1365,6 +1377,11 @@ def step(at, b, k, st, nargs, size):
         if st.cookie != 1:
             raise No
         st.cookie = 0
+        if exact(at):
+            # Checked, ECX is the cookie itself (the stored word xor'd back,
+            # the check leaves it): its callers get it so.
+            ops.append(('Global', 1, COOKIE))
+            wrote(1)
         return go(5, None)
     # mov r, r/m
     if o == 0x8B and (m >> 3) & 7 in REGS:
@@ -1445,10 +1462,11 @@ def step(at, b, k, st, nargs, size):
     if o == 0x89 and m >> 6 != 3 and (m >> 3) & 7 == 4 and st.pushed and st.pushed < KEEP:
         n0 = len(ops)
         (kind, x, y), ln = mem_at(k + 1)
-        if kind != 4 or len(ops) != n0:
+        if kind not in (4, 5) or len(ops) != n0:
             raise No
         ops.append(('Local', 4, st.frame - 4 * st.depth))
-        ops.append(('StoreLocal', y, 4))
+        # (Or an argument's slot, the caller's word no longer wanted.)
+        ops.append(('StoreLocal' if kind == 4 else 'StoreArg', y, 4))
         return go(1 + ln)
     if o in (0x89, 0x88) and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
@@ -1637,6 +1655,25 @@ def step(at, b, k, st, nargs, size):
             ops.append(('Imm', 4, in_image(u32(b, k + 2))))
             ops.append(('StoreW', 4, 0, 0))
             return go(6)
+        # imul r16, r16 / imul r16, r16, imm (its flags not known)
+        if (o2 == 0x0F and m2 == 0xAF and b[k + 3] >> 6 == 3 or o2 in (0x69, 0x6B) and m2 >> 6 == 3):
+            m3 = b[k + 3] if o2 == 0x0F else m2
+            d, r = (m3 >> 3) & 7, m3 & 7
+            if d not in REGS or r not in REGS:
+                raise No
+            need(d)
+            need(r)
+            if o2 == 0x0F:
+                ops.append(('AluW', 17, d, 0, r, 0))
+                ln = 4
+            else:
+                if d != r:
+                    ops.append(('MovW', d, 0, r, 0))
+                v = struct.unpack_from('<H', b, k + 3)[0] if o2 == 0x69 else s8(b, k + 3) & 0xFFFF
+                ops.append(('AluW', 17, d, 1, v, 0))
+                ln = 5 if o2 == 0x69 else 4
+            wrote(d)
+            return go(ln, None)
         # movzx r16, r8 / m8: the byte into register 4, then the word
         if o2 == 0x0F and m2 == 0xB6 and (b[k + 3] >> 3) & 7 in REGS:
             m3 = b[k + 3]
@@ -2523,6 +2560,14 @@ def step(at, b, k, st, nargs, size):
             st.depth -= 1
             st.known = st.known - ({r, 8} if r == 0 else {r})
             st.written = st.written | {r}
+            if exact(at) and r == 1:
+                # What its callers get: the cookie xor'd with the ESP it was
+                # pushed at.
+                ops.append(('Local', 1, st.frame - 4 * st.depth))
+                ops.append(('Global', 4, COOKIE))
+                ops.append(('Alu', 6, 1, 0, 4, 0))
+                wrote(1)
+                return go(1, None)
             return go(1)
         if st.saved and st.saved[-1] == r and not st.cookie and r == 5 and st.fp > 0:
             # EBP kept in an aligned frame: the frame's again.

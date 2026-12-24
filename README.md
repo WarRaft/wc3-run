@@ -1615,10 +1615,10 @@ counts a function whatever family took it):
 | `pure-leaf` | 9502 | 9473 | 29 |
 | `leaf` | 1435 | 1429 | 6 |
 | `pure-tree` | 5121 | 5108 | 13 |
-| `tree` | 1591 | 1579 | 12 |
-| `runtime-tree` | 10191 | 10041 | 150 |
-| `open` | 44408 | 43935 | 473 |
-| all | 72248 | 71565 | 683 |
+| `tree` | 1591 | 1582 | 9 |
+| `runtime-tree` | 10191 | 10042 | 149 |
+| `open` | 44408 | 44018 | 390 |
+| all | 72248 | 71652 | 596 |
 | JASS natives (`natives.tsv`) | 1291 | 1276 | 15 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1725,8 +1725,21 @@ Then (2026-12-24): 133 sites more, none different (and six taken out, below).
   `TriggerSleepAction`, by the real clock, isn't over by the map's dump
   (`asleep [0]`; with the older replacements too).
 
+Then (2026-12-24): 88 sites more (87 functions: 0x6F012CF0 was `stpl`'s
+already, `all` keeps one), none different.
+- ECX as a function with a cookie leaves it, for callers that read it
+  (47): checked by `__security_check_cookie`, it's the cookie itself (the
+  stored word xor'd back); popped with an SEH frame's cookie, the cookie
+  xor'd with the ESP it was pushed at, which is ours too. Compared.
+- Flags where two ways meet (`both_flags`): what holds of both kinds
+  (`and` on one, `inc` on the other: zero and sign), not nothing.
+- `mov [esp+k], esp` into an argument's slot; `imul r16`.
+- 0x6F2AF6A0 left the original's: it calls a method over three words made
+  by `sub esp, 12` and not written yet: old return addresses there, zeros
+  in ours. Nobody should read them, but no check can say so.
+
 What's left by what stops it (2026-12-24, 811 of Game.dll's before the
-133 above, 683 now): compared
+133 above, 596 now): compared
 on no input ~175; an import's thunk 149 (left as they are); other hooks'
 own code 38; `call pops more than pushed` 40; a register its callers read
 not known at its end (the cookie's, mostly) 28; a callee's pops not known

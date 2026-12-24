@@ -149,7 +149,7 @@
       "at": "0x6F2DB0F0",
       "name": "Ai_LoadScript",
       "about": "A computer player's AI: common.j, common.ai and its script compiled, a machine of its own.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9384,7 +9384,7 @@
       "name": "Group_PointOrder",
       "conv": "thiscall",
       "about": "A point order for a group: its first 12 units, as one move request (CMoveReq).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11665,7 +11665,7 @@
       "name": "Menu_SetScreen",
       "conv": "fastcall",
       "about": "ECX a screen's row in the table 0x6FA8B108 (its name and maker), EDX 0: the menu switched to it; 0xE Load Saved Game.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
