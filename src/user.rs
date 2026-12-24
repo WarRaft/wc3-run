@@ -18,6 +18,7 @@ pub const GRAPHICS: &[(&str, &str)] = &[
     ("ambient_occlusion", "WC3RUN_SSAO"),
     ("reflections", "WC3RUN_REFLECTIONS"),
     ("pixel_lights", "WC3RUN_PIXEL_LIGHTS"),
+    ("all_lights", "WC3RUN_ALL_LIGHTS"),
     ("smooth_foliage", "WC3RUN_A2C"),
 ];
 

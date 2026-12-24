@@ -11,6 +11,7 @@ mod device;
 mod gpu;
 pub use gpu::LAST_DRAWS;
 pub mod layers;
+mod lights;
 mod res;
 
 use super::*;

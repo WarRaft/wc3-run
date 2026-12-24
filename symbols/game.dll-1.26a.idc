@@ -3669,6 +3669,10 @@ static main() {
   set_func_cmt(0x6f7a85c0, "A material's layer: its filter mode taken as it is, not checked. [replaced in wc3-run]", 1);
   set_name(0x6f7b40b0, "Mips_Count", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b40b0, "fastcall: How many levels a width and height have, down to 1 by 1. [replaced in wc3-run]", 1);
+  set_name(0x6f7b43d0, "Lights_Touch", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7b43d0, "fastcall: (a light) it's going to change: the list's count of changes (0x6FADBF4C), by which Lights_Near keeps its cells, and its own (+0x24) up; the light. [replaced in wc3-run]", 1);
+  set_name(0x6f7b4400, "Lights_SetMost", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7b4400, "fastcall: (how many) the most lights Lights_Near sets (0x6FAAC960), 8 at most; the option's: 8, 4, 1 (0x6F002A12). [replaced in wc3-run]", 1);
   set_name(0x6f7b5160, "Lights_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b5160, "stdcall: A light in the list Lights_Near goes by (0x6FADBF58 how many, 0x6FADBF5C them): its handle. [replaced in wc3-run]", 1);
   set_name(0x6f7b5f20, "Lights_Near", SN_NOWARN | SN_FORCE);

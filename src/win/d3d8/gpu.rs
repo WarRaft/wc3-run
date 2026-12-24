@@ -214,6 +214,13 @@ fn pixel_lights_on() -> bool {
     *ON.get_or_init(|| env_on("WC3RUN_PIXEL_LIGHTS"))
 }
 
+/// All the world's point lights by the pixel (`lights`), not the 8 the
+/// game set for the draw (`WC3RUN_ALL_LIGHTS=0`).
+fn all_lights_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| env_on("WC3RUN_ALL_LIGHTS"))
+}
+
 /// Alpha to coverage on the alpha-tested (`WC3RUN_A2C=0`: cut as the game
 /// does), with more than one sample.
 fn a2c_on() -> bool {
@@ -375,6 +382,9 @@ struct Gpu {
     cam_pass_group: w::BindGroup,
     shadow_pass_group: w::BindGroup,
     s_buf: w::Buffer,
+    /// The world's point lights (`lights`): the grid's cells, the lights.
+    light_cells: w::Texture,
+    light_buf: w::Buffer,
     shadow_pipes: FastMap<ShadowKey, w::RenderPipeline>,
     world: World,
     /// The fog's textures (the game's fog of war and its shadows in one:
@@ -431,6 +441,15 @@ impl Drop for Spent {
         SPENT[self.0].fetch_add(self.1.elapsed().as_nanos() as u64, Ordering::Relaxed);
     }
 }
+/// The GPU's time measured (`WC3RUN_GPU_TIME=1`): each batch waited for
+/// before and after it's submitted (slower: a bench only).
+fn gpu_timed() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WC3RUN_GPU_TIME").is_ok_and(|v| v != "0"))
+}
+/// Its nanoseconds since the last line of the log.
+static GPU_SPENT: AtomicU64 = AtomicU64::new(0);
+
 static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
 static DUMP: AtomicBool = AtomicBool::new(false);
 /// How many draws the last frame had (the game's own, not the cursor's).
@@ -582,6 +601,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupLayoutEntry { binding: 7, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
             w::BindGroupLayoutEntry { binding: 8, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: true }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 9, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
+            w::BindGroupLayoutEntry { binding: 10, visibility: w::ShaderStages::VERTEX_FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Uint, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
+            w::BindGroupLayoutEntry { binding: 11, visibility: w::ShaderStages::VERTEX_FRAGMENT, ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: std::num::NonZeroU64::new(lights::SIZE) }, count: None },
         ],
     });
     let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
@@ -693,6 +714,18 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             cache: None,
         })
     });
+    let light_cells = device.create_texture(&w::TextureDescriptor {
+        label: Some("lights' cells"),
+        size: w::Extent3d { width: lights::WIDTH, height: lights::HEIGHT, depth_or_array_layers: 1 },
+        mip_level_count: 1,
+        sample_count: 1,
+        dimension: w::TextureDimension::D2,
+        format: w::TextureFormat::Rgba32Uint,
+        usage: w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_DST,
+        view_formats: &[],
+    });
+    let light_view = light_cells.create_view(&Default::default());
+    let light_buf = device.create_buffer(&w::BufferDescriptor { label: Some("lights"), size: lights::SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let group2 = |label: &str, depth: &w::TextureView| {
         device.create_bind_group(&w::BindGroupDescriptor {
             label: Some(label),
@@ -708,6 +741,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
                 w::BindGroupEntry { binding: 7, resource: w::BindingResource::Sampler(&waves_sampler) },
                 w::BindGroupEntry { binding: 8, resource: w::BindingResource::TextureView(&ao_blur_view) },
                 w::BindGroupEntry { binding: 9, resource: w::BindingResource::Sampler(&scene_sampler) },
+                w::BindGroupEntry { binding: 10, resource: w::BindingResource::TextureView(&light_view) },
+                w::BindGroupEntry { binding: 11, resource: light_buf.as_entire_binding() },
             ],
         })
     };
@@ -800,6 +835,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         cam_pass_group,
         shadow_pass_group,
         s_buf,
+        light_cells,
+        light_buf,
         shadow_pipes: FastMap::default(),
         world: World::default(),
         fog: Default::default(),
@@ -853,6 +890,11 @@ impl Gpu {
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
         let cmds = std::mem::take(&mut self.cmds);
         let world = std::mem::take(&mut self.world);
+        if let Some((cells, list)) = lights::take() {
+            let size = self.light_cells.size();
+            self.queue.write_texture(self.light_cells.as_image_copy(), &cells, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * size.width), rows_per_image: None }, size);
+            self.queue.write_buffer(&self.light_buf, 0, &list);
+        }
         if !cmds.is_empty() {
             let light = if shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
             // The occlusion made this batch (its world's camera known).
@@ -1003,7 +1045,16 @@ impl Gpu {
             }
         }
         self.belt.finish();
-        self.queue.submit([up.finish(), enc.finish()]);
+        let bufs = [up.finish(), enc.finish()];
+        let started = gpu_timed().then(|| {
+            let _ = self.device.poll(w::PollType::wait_indefinitely());
+            std::time::Instant::now()
+        });
+        self.queue.submit(bufs);
+        if let Some(t) = started {
+            let _ = self.device.poll(w::PollType::wait_indefinitely());
+            GPU_SPENT.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
         self.belt.recall();
         // Its buffers mapped again as the GPU is done with them.
         let _ = self.device.poll(w::PollType::Poll);
@@ -2009,7 +2060,7 @@ struct U {
 }
 struct S { light: mat4x4f, params: vec4f, on: vec4u }
 struct Light { d: vec4f, s: vec4f, a: vec4f, p: vec4f, dir: vec4f, att: vec4f, spot: vec4f }
-struct L { l: array<Light, 8> }
+struct L { l: array<Light, 8>, view: mat4x4f }
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(1) var<uniform> lt: L;
 @group(1) @binding(0) var t0: texture_2d<f32>;
@@ -2030,6 +2081,11 @@ struct L { l: array<Light, 8> }
 @group(2) @binding(7) var wsamp: sampler;
 @group(2) @binding(8) var aot: texture_2d<f32>;
 @group(2) @binding(9) var aos: sampler;
+// `lights`: a grid of them; the grid's corner and their falloff, their
+// places and reaches, diffuse (.w: they've ambient) and ambient colours.
+struct Lights { grid: vec4f, at: array<vec4f, 255>, d: array<vec4f, 255>, a: array<vec4f, 255> }
+@group(2) @binding(10) var cells: texture_2d<u32>;
+@group(2) @binding(11) var<uniform> ls: Lights;
 
 // How much of the sun reaches a point (1 all): the shadow map compared
 // at 9 places around it, each filtered (a soft edge).
@@ -2216,6 +2272,41 @@ fn fs(i: Out) -> @location(0) vec4f {
     return ffp(i);
 }
 
+// The world's point lights at a point (its normal the world's): the near
+// part of the ones within 300 of it (the pixel's), or the rest of all that
+// reach it (the vertex's: it changes slowly): their sum is the whole, each
+// fading to nothing at its reach.
+fn world_lights(at: vec3f, n: vec3f, md: vec3f, ma: vec3f, near: bool) -> vec3f {
+    var ad = vec3f(0.0);
+    var aa = vec3f(0.0);
+    // Cells of 256 with 4 texels each, or of 128 with 2, below them.
+    let cell = vec2i(floor((at.xy - ls.grid.xy) / select(256.0, 128.0, near)));
+    if (any(cell < vec2i(0)) || any(cell >= vec2i(select(64, 128, near)))) { return ad; }
+    let texels = select(4, 2, near);
+    for (var t = 0; t < texels; t++) {
+        let four = textureLoad(cells, vec2i(texels * cell.x + t, cell.y + select(0, 64, near)), 0);
+        for (var k = 0u; k < 16u; k++) {
+            let l = (four[k / 4u] >> (8u * (k % 4u))) & 255u;
+            if (l == 255u) { return ma * aa + md * ad; }
+            let p = ls.at[l];
+            let v = p.xyz - at;
+            let d2 = dot(v, v);
+            let d = ls.d[l];
+            let c = dot(n, v);
+            if (d2 >= p.w * p.w || (c <= 0.0 && d.w == 0.0)) { continue; }
+            let q = d2 / (300.0 * 300.0);
+            let share = select(0.0, (1.0 - q * q) * (1.0 - q * q), q < 1.0);
+            let e = d2 / (p.w * p.w);
+            let edge = 1.0 - e * e;
+            let dist = sqrt(d2);
+            let att = select(1.0 - share, share, near) * edge * edge / (1.0 + ls.grid.z * dist + ls.grid.w * d2);
+            ad += att * max(c, 0.0) / max(dist, 1e-20) * d.rgb;
+            if (d.w != 0.0) { aa += att * ls.a[l].rgb; }
+        }
+    }
+    return ma * aa + md * ad;
+}
+
 // The diffuse and ambient light of the point and spot lights at a pixel
 // (D3D8's per-vertex terms, by the pixel's place and normal).
 fn pixel_lights(i: Out) -> vec3f {
@@ -2223,6 +2314,12 @@ fn pixel_lights(i: Out) -> vec3f {
     if (dot(n, n) > 0.0) { n = normalize(n); }
     var ad = vec3f(0.0);
     var aa = vec3f(0.0);
+    if ((u.ex.x & 64u) != 0u) {
+        // All the world's that reach this cell of the grid, each fading to
+        // nothing at its reach (no edge where a cell hasn't it).
+        let wn = n * mat3x3f(lt.view[0].xyz, lt.view[1].xyz, lt.view[2].xyz);
+        return i.pe + world_lights(i.wpos, wn, i.md, i.ma, true);
+    }
     for (var k = 0u; k < u.flags.w; k++) {
         let l = lt.l[k];
         if (l.p.w == 3.0) { continue; }
@@ -2505,7 +2602,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     let at = s.rfind("    o.d = dif;").unwrap();
     s.insert_str(at, if l.rhw { "    o.dn = dif;\n    o.sn = spe;\n" } else { "    o.dn = dn;\n    o.sn = sn;\n" });
     let at = s.rfind("    o.d = dif;").unwrap();
-    s.insert_str(at, "    o.pe = pe;\n    o.pn = n;\n    o.md = pmd;\n    o.ma = pma;\n");
+    s.insert_str(at, "    o.pe = pe;\n    if ((u.ex.x & 64u) != 0u) {\n        // Its place in the view isn't asked for then.\n        let wn = select(vec3f(0.0), normalize(n), dot(n, n) > 0.0) * mat3x3f(lt.view[0].xyz, lt.view[1].xyz, lt.view[2].xyz);\n        o.pe = world_lights(o.wpos, wn, pmd, pma, false);\n    }\n    o.pn = n;\n    o.md = pmd;\n    o.ma = pma;\n");
     if !l.rhw {
         // The shadow pass: the vertex where the sun sees it, the first
         // stage's coordinates for its alpha.
@@ -2829,9 +2926,24 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         3 => 3,
         _ => 0,
     };
-    let lights: Vec<_> = {
+    let mut lights: Vec<_> = {
         d.lights.values().filter(|l| l.on).take(8).map(|l| l.raw).collect()
     };
+    // Drawn by the world's camera; lit by its point lights by the pixel;
+    // by all the world's instead of the ones set, when those are the
+    // world's (the sun put back if they left it out).
+    let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
+    let px = world && lit && pixel_lights_on() && lights.iter().any(|raw| raw[0] != 3);
+    let all = px && all_lights_on() && {
+        let v = &d.view;
+        let eye = [0, 1, 2].map(|i| -(0..3).map(|j| v[12 + j] * v[4 * i + j]).sum::<f32>());
+        let f = |raw: &[u32; 26], i: usize| f32::from_bits(raw[i]);
+        let falloff = lights.iter().find(|raw| raw[0] != 3).map_or([0.0; 2], |raw| [f(raw, 22), f(raw, 23)]);
+        lights::worlds(lights.iter().filter(|raw| raw[0] != 3).map(|raw| [f(raw, 13), f(raw, 14), f(raw, 15)]), eye, falloff)
+    };
+    if all && lights.len() < 8 && lights.iter().all(|raw| raw[0] != 3) {
+        lights.extend(lights::sun());
+    }
     let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5;
     words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, if lit { lights.len() as u32 } else { 0 }]);
     let source = |s: u32| -> u32 {
@@ -2846,7 +2958,6 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     for x in &sc {
         words(&mut u, x);
     }
-    let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
     if world {
         host::loading(false);
     }
@@ -2869,14 +2980,13 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's
     // reflections (4), ambient occlusion (8), alpha to coverage (16), the
-    // point and spot lights by the pixel (32); the time in ms (its ripples).
-    let px = world && lit && pixel_lights_on() && lights.iter().any(|raw| raw[0] != 3);
+    // point and spot lights by the pixel (32), all the world's (64); the time in ms (its ripples).
     static START: OnceLock<std::time::Instant> = OnceLock::new();
     let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
     // The water: the projection's _33 and _43 (the depth buffer's values to
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5, if water { ms } else { 0 }, a, b]);
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5 | (all as u32) << 6, if water { ms } else { 0 }, a, b]);
     let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
     let mut lb = Vec::with_capacity(if lit { lights.len() * 80 } else { 0 });
     if lit {
@@ -2896,6 +3006,10 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
             floats(&mut lb, &[dv[0], dv[1], dv[2], r(19)]);
             floats(&mut lb, &[r(21), r(22), r(23), r(20)]);
             floats(&mut lb, &[(r(24) / 2.0).cos(), (r(25) / 2.0).cos(), 0.0, 0.0]);
+        }
+        if all {
+            lb.resize(8 * 112, 0);
+            floats(&mut lb, &d.view);
         }
     }
     const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
@@ -3566,6 +3680,9 @@ pub fn present() {
             a.3 = a.3.max(g.sent[0] + g.sent[1] + g.sent[2]);
         }
         if N.fetch_add(1, Ordering::Relaxed) % 300 == 299 {
+            if gpu_timed() {
+                log::info!("the GPU: {:.2} ms a present", GPU_SPENT.swap(0, Ordering::Relaxed) as f64 / 300e6);
+            }
             log::info!("wgpu over 300 presents: {:.2} ms a present recording draws, {:.2} ms encoding and submitting; at most {} draws, {} batches; {} pipelines, {} textures, {} static buffers; sent a present {} KB streamed, {} KB uniforms, {} KB static (at most {} KB)", a.4[0] as f64 / 300e6, a.4[1] as f64 / 300e6, a.0, a.1 / 300, g.pipes.len(), g.texs.len(), g.bufs.len(), a.2[0] / 300 / 1024, a.2[1] / 300 / 1024, a.2[2] / 300 / 1024, a.3 / 1024);
             *a = (0, 0, [0; 3], 0, [0; 2]);
         }

@@ -4241,6 +4241,31 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
   attenuation, the spot's cone), to the colours with and without the sun
   (the shadows, the occlusion after it as before). Adding to what was
   clamped is the same as clamping the sum: every term is positive.
+- **Every light of the world** (done; `src/win/d3d8/lights.rs`;
+  `WC3RUN_ALL_LIGHTS=0`: as many as the game sets; the launcher's "Every
+  light source at once"). The game lights each piece of the ground and
+  each model by a few lights only: `Lights_Near` (+0x7b5f20) takes the
+  strongest at the middle of a cell 1024 a side, the sun one of them, 8,
+  4 or 1 by the "Lights" option (+0x7b4400; 4 with nothing kept in the
+  registry). Diablo's coffin room has 38 lights: each thing had 3 of
+  them, the candles nearer than a crystal were dark, and what's lit
+  changed at the cells' edges. Ours: the game's list (+0xadbf58 how
+  many, +0xadbf5c them) read once a batch, its point lights put in two
+  grids around the camera (a texture of their numbers, a uniform buffer
+  of them; 255 in all, the strongest there first): cells 256 a side with
+  all that reach them (64 at most), cells 128 with those within 300 (32).
+  Each light is split smoothly by the distance: the near part is the
+  pixel's, the rest, which changes slowly, the vertex's; the sum is the
+  game's falloff (1 + 0.0005 d²), fading to nothing where the light is
+  under 2/255, so nothing shows at a cell's edge. Only for a draw whose
+  point lights set are the list's (a portrait has its own), and with the
+  lights by the pixel on; the specular is still the set ones', by the
+  vertex. If the set ones left the sun out, it's put back. The game's
+  list is only read: nothing of its state changes (the dungeon's replay:
+  every turn the same). The GPU's time (`WC3RUN_GPU_TIME=1` with
+  `WC3RUN_FPS=1`: each batch waited for; a Radeon 5500 XT, 2880x2160,
+  MSAA 4): the coffin room 12 ms, 16.5 with every light (30 with all by
+  the pixel), the bridge's fight 17.2 and 20.9.
 - **Alpha to coverage** (done; `WC3RUN_A2C=0` cuts as the game does,
   off without MSAA). The alpha test cuts leaves, grass, fences, a
   unit's cape at a pixel's centre, and MSAA, which smooths a triangle's

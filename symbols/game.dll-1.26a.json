@@ -13259,6 +13259,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F7B43D0",
+      "name": "Lights_Touch",
+      "conv": "fastcall",
+      "about": "(a light) it's going to change: the list's count of changes (0x6FADBF4C), by which Lights_Near keeps its cells, and its own (+0x24) up; the light.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B4400",
+      "name": "Lights_SetMost",
+      "conv": "fastcall",
+      "about": "(how many) the most lights Lights_Near sets (0x6FAAC960), 8 at most; the option's: 8, 4, 1 (0x6F002A12).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7B5160",
       "name": "Lights_New",
       "conv": "stdcall",

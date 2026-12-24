@@ -1832,6 +1832,8 @@ Blp_ReadLevels 0x6f78b560 f
 Mdx_ReadCollision 0x6f793950 f
 Mdx_ReadLayer 0x6f7a85c0 f
 Mips_Count 0x6f7b40b0 f
+Lights_Touch 0x6f7b43d0 f
+Lights_SetMost 0x6f7b4400 f
 Lights_New 0x6f7b5160 f
 Lights_Near 0x6f7b5f20 f
 Matrix_Perspective 0x6f7b66f0 f
