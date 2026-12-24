@@ -298,6 +298,13 @@ WSOCK = {int(o): nm for o, nm in re.findall(r'(\d+) => "(\w+)"', open(os.path.jo
 # them as they are): their arguments, from their declarations
 # (WINAPI/APIENTRY).
 WIN_ARGS = {
+    'glLightf': 3, 'glMaterialfv': 3, 'glTexParameteri': 3, 'glPixelStorei': 2, 'glTexImage2D': 9,
+    'glTexSubImage2D': 9, 'glTexEnvi': 3, 'glBlendFunc': 2, 'glAlphaFunc': 2, 'glFogf': 2, 'glTexGeni': 3,
+    'glColorMaterial': 2, 'glPolygonOffset': 2, 'wglSwapLayerBuffers': 2, 'glScissor': 4, 'glNormal3fv': 1,
+    'GetSysColorBrush': 1, 'DrawTextA': 5, 'CreateAcceleratorTableA': 2, 'IsDialogMessageA': 2, 'DrawFocusRect': 2,
+    'CreatePen': 3, 'SetTextAlign': 2, 'SetBkMode': 2, 'ImageList_BeginDrag': 4, 'ImageList_DragEnter': 3,
+    'GetTimeFormatA': 6, 'SHGetPathFromIDListA': 2, 'ImmGetCompositionStringA': 4, 'ImmNotifyIME': 4,
+    'ImmGetCandidateListA': 4, 'ImmGetConversionStatus': 3, 'ImmGetOpenStatus': 1,
     'glLoadMatrixf': 1, 'glEnable': 1, 'glClear': 1, 'glReadPixels': 7, 'glDepthRange': 4, 'glFinish': 0,
     'glColorPointer': 4, 'glNormalPointer': 3, 'glGetIntegerv': 2, 'glBindTexture': 2, 'glFogfv': 2,
     'glDrawBuffer': 1, 'wglDeleteContext': 1, 'GetClipboardData': 1, 'CloseClipboard': 0,
@@ -529,7 +536,7 @@ for i, a in enumerate(order):
 # overflow 0) all but parity; after `inc`, `dec`, `neg`, shifts zero and
 # sign.
 ALL_CCS = set(range(16))
-CCS = {'cmp': ALL_CCS, 'add': ALL_CCS, 'logic': ALL_CCS, 'zs': {4, 5, 8, 9}}
+CCS = {'z': {4, 5}, 'cmp': ALL_CCS, 'add': ALL_CCS, 'logic': ALL_CCS, 'zs': {4, 5, 8, 9}}
 
 
 def alu_flags(kind):
@@ -748,18 +755,46 @@ ARG_REACH = 64
 def noargs(t):
     """T reads no stack word of its caller's (its ops say: decoded, none
     read, none popped); None of a function not decoded."""
-    global PUSH_LOCAL
+    global PUSH_LOCAL, ASSIGN
     if t not in NOARGS:
         NOARGS[t] = False  # while it's decoded: a recursion's not known
-        keep = PUSH_LOCAL
+        keep, assign = PUSH_LOCAL, ASSIGN
+        ASSIGN = None
         try:
             ops, pop = site(t, 16)
             NOARGS[t] = pop != TAIL_ONLY and words(ops, pop, t) == 0
         except (No, IndexError, struct.error, KeyError, TypeError):
             pass
         finally:
-            PUSH_LOCAL = keep
+            PUSH_LOCAL, ASSIGN = keep, assign
     return NOARGS[t]
+
+
+# Whose `ret`s differ by a part of its own it calls (a `__finally`'s).
+POPS = {0x6F4F44D0: 12}
+
+
+def pops_of(t):
+    """`pops`; not known by its `ret`s alone (its exits tail jumps to
+    different places): what its decode ends with."""
+    global PUSH_LOCAL, ASSIGN, BODY_ARGS, REG_KEEP, USE_FEWEST, LATER_ALL
+    p = pops(t)
+    if p is None and t not in POPS and t in fn and t not in STACK and not vthunk(t) and not tail_only(t):
+        POPS[t] = None  # while it's decoded
+        keep = (PUSH_LOCAL, ASSIGN, BODY_ARGS, REG_KEEP, USE_FEWEST, LATER_ALL, list(CHOICES), set(FLIP))
+        PUSH_LOCAL = BODY_ARGS = REG_KEEP = USE_FEWEST = LATER_ALL = False
+        ASSIGN = None
+        try:
+            q = site(t, 16)[1]
+            POPS[t] = q if q != TAIL_ONLY else None
+        except (No, IndexError, struct.error, KeyError, TypeError):
+            pass
+        finally:
+            PUSH_LOCAL, ASSIGN, BODY_ARGS, REG_KEEP, USE_FEWEST, LATER_ALL, c, f = keep
+            CHOICES[:] = c
+            FLIP.clear()
+            FLIP.update(f)
+    return POPS.get(t) if p is None else p
 
 
 def under(st, p, t=None):
@@ -986,6 +1021,18 @@ def step(at, b, k, st, nargs, size):
             # later call; cdecl an `add esp` after, or all left).
             d0 = st.depth
             n, pop, l2 = take(st, METHOD_POPS[at + k], b, k + ln)
+            ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
+            ops.append(op + (n, pop))
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln + l2, None)
+        if ASSIGN is not None and st.pushed < KEEP:
+            if st.pushed and at + k not in ASSIGN:
+                raise Choice(at + k, st.pushed)
+            d0 = st.depth
+            under(st, None)
+            n, pop, l2 = take(st, ASSIGN.get(at + k, 0), b, k + ln)
             ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
             ops.append(op + (n, pop))
             wrote(0)
@@ -1414,7 +1461,17 @@ def step(at, b, k, st, nargs, size):
             return go(2)
         (kind, x, y), ln = mem_at(k + 1)
         if o == 0x88 and r not in (0, 1, 2, 3):
-            raise No
+            # ah..bh: the byte into register 4 first.
+            if kind != 2 or x == 4:
+                raise No
+            ops.append(('Movzx', 4, r - 4, 8 | 8 << 8))
+            ops.append(('StoreByte', x, y, 4))
+            return go(1 + ln)
+        if o == 0x88 and kind == 6:
+            # A global's byte: its address in register 4 (its page made the
+            # check's own once it's written, `make_at`).
+            ops.append(('Imm', 4, x))
+            kind, x, y = 2, 4, 0
         if o == 0x88 and kind in (4, 5):
             # A byte of a local or an argument: its address in register 4
             # (a global's not: the check finds the globals written by
@@ -1452,7 +1509,7 @@ def step(at, b, k, st, nargs, size):
                 ops.append(('Local', 4, y))
             elif kind == 5:
                 ops.append(('ArgAddr', 4, y))
-            elif kind == 6 and not write:
+            elif kind == 6:
                 ops.append(('Imm', 4, x))
             elif kind != 2:
                 raise No
@@ -1557,7 +1614,29 @@ def step(at, b, k, st, nargs, size):
             need(m2 & 7)
             ops.append(('AluW', 15 if rg == 3 else 16, m2 & 7, 1, 0, 0))
             wrote(m2 & 7)
+            # neg's: `cmp 0, r`'s.
+            return go(3, 'cmp' if rg == 3 else None)
+        # shl/shr r16, cl
+        if o2 == 0xD3 and m2 >> 6 == 3 and rg in (4, 5) and m2 & 7 in REGS:
+            need(m2 & 7)
+            need(1)
+            ops.append(('AluW', 10 if rg == 4 else 11, m2 & 7, 0, 1, 0))
+            wrote(m2 & 7)
             return go(3, None)
+        # movsw, stosw
+        if o2 in (0xA5, 0xAB):
+            for r in ((6,) if o2 == 0xA5 else (0,)) + (7,):
+                need(r)
+            ops.append(('Movs' if o2 == 0xA5 else 'Stos', 2, 0))
+            for r in ((6,) if o2 == 0xA5 else ()) + (7,):
+                wrote(r)
+            return go(2)
+        # mov word [g], ax
+        if o2 == 0xA3:
+            need(0)
+            ops.append(('Imm', 4, in_image(u32(b, k + 2))))
+            ops.append(('StoreW', 4, 0, 0))
+            return go(6)
         # movzx r16, r8 / m8: the byte into register 4, then the word
         if o2 == 0x0F and m2 == 0xB6 and (b[k + 3] >> 3) & 7 in REGS:
             m3 = b[k + 3]
@@ -1587,6 +1666,9 @@ def step(at, b, k, st, nargs, size):
         if o == 0xC6:
             if kind in (4, 5):
                 ops.append(('Local', 4, y) if kind == 4 else ('ArgAddr', 4, y))
+                kind, x, y = 2, 4, 0
+            if kind == 6:
+                ops.append(('Imm', 4, x))
                 kind, x, y = 2, 4, 0
             if kind != 2:
                 raise No
@@ -2156,6 +2238,70 @@ def step(at, b, k, st, nargs, size):
         ops.append(('Alu', 17, r) + src)
         wrote(r)
         return go(2 + ln, None)
+    # adc/sbb [m], imm8
+    if o == 0x83 and m >> 6 != 3 and (m >> 3) & 7 in (2, 3):
+        if st.flags not in ('cmp', 'add', 'logic'):
+            raise No('adc/sbb on flags not known')
+        (kk, x, y), ln = mem_at(k + 1)
+        if kk != 2:
+            raise No
+        ops.append(('AluMemAt', 24 if (m >> 3) & 7 == 2 else 25, x, y, 1, s8(b, k + 1 + ln) & 0xFFFFFFFF))
+        return go(2 + ln, None)
+    # lock ...: other threads' too, so each done at once (Interlocked*'s)
+    if o == 0xF0:
+        o2, m2 = b[k + 1], b[k + 2]
+        if o2 in (0x83, 0x87) and m2 >> 6 != 3:
+            rg = (m2 >> 3) & 7
+            if o2 == 0x83 and rg in (2, 3) and st.flags not in ('cmp', 'add', 'logic'):
+                raise No('adc/sbb on flags not known')
+            if o2 == 0x83 and rg == 7:
+                raise No
+            (kk, x, y), ln = mem_at(k + 2)
+            if kk != 2:
+                raise No
+            if o2 == 0x87:
+                need(rg)
+                ops.append(('Xchg', x, y, rg))
+                wrote(rg)
+                return go(2 + ln)
+            ops.append(('AluMemAt', {2: 24, 3: 25}.get(rg, rg), x, y, 1, s8(b, k + 2 + ln) & 0xFFFFFFFF))
+            return go(3 + ln, None if rg in (2, 3) else alu_flags(rg))
+        if o2 == 0x0F and m2 in (0xC1, 0xB1, 0xC7) and b[k + 3] >> 6 != 3:
+            rg = (b[k + 3] >> 3) & 7
+            (kk, x, y), ln = mem_at(k + 3)
+            if kk != 2 or (m2 == 0xC7 and rg != 1) or (m2 != 0xC7 and rg not in REGS):
+                raise No
+            for r in {0xC1: (rg,), 0xB1: (0, rg), 0xC7: (0, 1, 2, 3)}[m2]:
+                need(r)
+            ops.append({0xC1: ('Xadd', x, y, rg), 0xB1: ('Cmpxchg', x, y, rg), 0xC7: ('Cmpxchg8b', x, y)}[m2])
+            for r in {0xC1: (rg,), 0xB1: (0,), 0xC7: (0, 2)}[m2]:
+                wrote(r)
+            return go(3 + ln, {0xC1: 'add', 0xB1: 'cmp', 0xC7: 'z'}[m2])
+        raise No
+    # shld/shrd r, r, imm8 / cl
+    if o == 0x0F and m in (0xA4, 0xA5, 0xAC, 0xAD) and b[k + 2] >> 6 == 3:
+        d, r = b[k + 2] & 7, (b[k + 2] >> 3) & 7
+        if d not in REGS or r not in REGS:
+            raise No
+        need(d)
+        need(r)
+        if m & 1:
+            need(1)
+        ops.append(('Shd', int(m >= 0xAC), d, r, 0x100 if m & 1 else b[k + 3]))
+        wrote(d)
+        return go(3 if m & 1 else 4, None)
+    # bswap r
+    if o == 0x0F and 0xC8 <= m <= 0xCF and m - 0xC8 in REGS:
+        need(m - 0xC8)
+        ops.append(('Bswap', m - 0xC8))
+        wrote(m - 0xC8)
+        return go(2)
+    # mul/imul r8: AX
+    if o == 0xF6 and m >> 6 == 3 and (m >> 3) & 7 in (4, 5) and m & 7 in (0, 1, 2, 3):
+        need(0)
+        need(m & 7)
+        ops.append(('Mul8', int((m >> 3) & 7 == 5), m & 7))
+        return go(2, None)
     # sbb r8, r8: 0 or 0xFF by the carry (the rest kept)
     if o in (0x1A, 0x18) and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in (0, 1, 2, 3):
         if st.flags not in ('cmp', 'add', 'logic'):
@@ -2183,6 +2329,16 @@ def step(at, b, k, st, nargs, size):
                 raise No
             src, ln = operand(k + 1)
             kind = 24 if o == 0x13 else 25
+        elif m >> 6 != 3 and (m >> 3) & 7 in REGS:
+            # adc/sbb [m], r
+            if st.flags not in ('cmp', 'add', 'logic'):
+                raise No('adc/sbb on flags not known')
+            need((m >> 3) & 7)
+            (kk, x, y), ln = mem_at(k + 1)
+            if kk != 2:
+                raise No
+            ops.append(('AluMemAt', 24 if o == 0x11 else 25, x, y, 0, (m >> 3) & 7))
+            return go(1 + ln, None)
         else:
             if m >> 6 != 3 or m & 7 not in REGS or (m >> 3) & 7 not in REGS:
                 raise No
@@ -2218,9 +2374,13 @@ def step(at, b, k, st, nargs, size):
         low(r)
         if m >> 6 == 3:
             if m & 7 not in (0, 1, 2, 3):
-                raise No
-            need(m & 7)
-            src, ln = (0, m & 7, 0), 1
+                # ah..bh
+                need(m & 3)
+                ops.append(('Movzx', 4, m & 3, 8 | 8 << 8))
+                src, ln = (0, 4, 0), 1
+            else:
+                need(m & 7)
+                src, ln = (0, m & 7, 0), 1
         else:
             src, ln = operand(k + 1, byte=True)
         ops.append(('SetLow', r) + src)
@@ -2272,7 +2432,7 @@ def step(at, b, k, st, nargs, size):
         tt = (at + t) & 0xFFFFFFFF
         if tt == at:
             raise No('recursion')
-        p = pops(tt)
+        p = pops_of(tt)
         if p is None and tail_only(tt):
             # A function whose exits are all tail jumps through pointers:
             # pops as they (TAIL_ONLY), as a `jmp r` of ours.
@@ -2417,7 +2577,7 @@ def step(at, b, k, st, nargs, size):
             # function whose exits are all such jumps (ESP there as it
             # came): a method's call (all the pushes, as `call [vt+o]`).
             return method(('Call', t), 5)
-        n, pop, ln = take(st, pops(t), b, k + 5, t)
+        n, pop, ln = take(st, pops_of(t), b, k + 5, t)
         ln += 5
         ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
         ops.append(('Call', t, n, pop))
@@ -2478,7 +2638,134 @@ def step(at, b, k, st, nargs, size):
     raise No(k)
 
 
+class Choice(Exception):
+    """A method's call (`at`) whose pops aren't assigned yet (`solve`)."""
+
+    def __init__(self, at, words):
+        self.at, self.words = at, words
+
+
+# `solve`'s: the methods' calls' pops tried now, by their address; None:
+# not solving.
+ASSIGN = None
+# The most decodes of one function `solve` makes.
+SOLVE_MOST = 600
+
+
+def vtables():
+    """What the methods at each offset of Game.dll's vtables may pop: runs
+    of functions' addresses in .rdata, each from an address the code (or
+    data) names, on to the first word that isn't one (two side by side are
+    taken for one longer, so an offset's set is only the larger)."""
+    vs, va, rs, raw = next(s for s in secs if s[1] <= 0x86d000 < s[1] + s[0])
+    lo, blob = base + va, d[raw:raw + rs]
+    w = struct.unpack(f'<{len(blob) // 4}I', blob[:len(blob) // 4 * 4])
+    named = {int(x, 16) for y in lines.values() for x in re.findall(r'\$0x([0-9a-f]{8})', y)}
+    sets = {}
+    for i in range(len(w)):
+        if lo + 4 * i not in named or w[i] not in fn:
+            continue
+        j = i
+        while j < len(w) and w[j] in fn:
+            p = pops_of(w[j])
+            sets.setdefault(4 * (j - i), set()).add(p)
+            j += 1
+    return sets
+
+
+VTABLES = None
+
+
+def may_pop(a, words):
+    """What the method called at a may pop of the words pushed."""
+    global VTABLES
+    if VTABLES is None:
+        VTABLES = vtables()
+    off = method_offset(a)
+    all_ = [4 * n for n in range(words, -1, -1)]
+    s = VTABLES.get(off) if off is not None else None
+    if s is None or None in s:
+        return all_
+    return [p for p in all_ if p in s]
+
+
+def method_offset(a):
+    """The vtable offset of the call at a (`call [r+o]`; `mov r, [q+o]`
+    before `call r`); None if not seen."""
+    k = method_key(a)
+    if k is not None:
+        return k[0]
+    m = re.match(r'calll\s+\*(0x[0-9a-f]+)?\(%e[a-z]{2}\)$', lines[a].split('#')[0].strip())
+    return int(m.group(1) or '0', 16) if m else None
+
+
+def solve(at, nargs):
+    """A function whose methods' words no try balanced: every way its
+    methods may pop (`may_pop`) tried; taken if one alone decodes, whatever
+    the other choices (a push kept or an argument). The stack balances
+    then in no other way, so it isn't a guess (one of several is:
+    0x6F061AA0's vtable+0xEC, hog.w3g faulted)."""
+    global ASSIGN, PUSH_LOCAL, BODY_ARGS
+    keep = (ASSIGN, PUSH_LOCAL, BODY_ARGS)
+    found, n = {}, 0
+    outer = set(LEAVE)
+    LEAVE.clear()
+    try:
+        for PUSH_LOCAL, BODY_ARGS in ((False, False), (True, False), (False, True), (True, True)):
+            work = [{}]
+            while work:
+                ASSIGN = work.pop()
+                n += 1
+                if n > SOLVE_MOST:
+                    raise No('too many ways its methods may pop')
+                REACH.pop(at, None)
+                try:
+                    ops, ex = decode(at, nargs, extent(at))
+                except Choice as c:
+                    a = ASSIGN
+                    work.extend({**a, c.at: p} for p in may_pop(c.at, c.words))
+                    continue
+                except No:
+                    continue
+                kept = {o[1] for j, o in enumerate(ops) if o[0] == 'StoreLocal' and o[2] == 4 and j and ops[j - 1][0] == 'Local' and ops[j - 1][1] == 4}
+                if any(o[0] == 'LoadLocal' and o[2] in kept for o in ops):
+                    continue
+                key = tuple(sorted(ASSIGN.items()))
+                if key not in found:
+                    found[key] = (ops, ex, REACH.get(at))
+                if len(found) > 1:
+                    raise No('its methods may pop in several ways')
+        if not found:
+            raise No('no way its methods may pop')
+        (ops, ex, reach), = found.values()
+        if reach is None:
+            REACH.pop(at, None)
+        else:
+            REACH[at] = reach
+        if ex[1] is None:
+            raise No('no way its methods may pop')
+        return ops, ex[1]
+    finally:
+        ASSIGN, PUSH_LOCAL, BODY_ARGS = keep
+        LEAVE.clear()
+        LEAVE.update(outer)
+
+
 def site(at, nargs):
+    """Every try (`decode_site`); all failed, again with LATER_ALL; then
+    the ways its methods may pop (`solve`)."""
+    try:
+        return site_as(at, nargs)
+    except No as e:
+        if at in STACK or ASSIGN is not None:
+            raise
+        try:
+            return solve(at, nargs)
+        except No as e2:
+            raise e2 if e2.args and 'several' in str(e2.args[0]) else e
+
+
+def site_as(at, nargs):
     """Every try (`decode_site`); all failed, again with LATER_ALL."""
     global LATER_ALL
     try:
@@ -2651,15 +2938,15 @@ if os.path.exists(_m):
 
 # Addresses wc3-run's other hooks patch or read (`const X: u32 =
 # 0x6F...` in their modules: view, glyphs, sounds, stages, typing,
-# features, the JASS VM's): a function holding one is left as it is (a
+# features, drawers, the JASS VM's; a probe's as `(u32, bytes)`): a function holding one is left as it is (a
 # switch over its first bytes, even off, is what they'd find there, and
 # ours on skips a hook in its body).
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOKED = set()
-for _m in ('game/view.rs', 'game/glyphs.rs', 'game/sounds.rs', 'game/stages.rs', 'game/typing.rs', 'game/features.rs', 'jass/game.rs'):
+for _m in ('game/view.rs', 'game/glyphs.rs', 'game/sounds.rs', 'game/stages.rs', 'game/typing.rs', 'game/features.rs', 'game/drawers.rs', 'jass/game.rs'):
     _f = os.path.join(_root, 'src', _m)
     if os.path.exists(_f):
-        HOOKED |= {int(x.replace('_', ''), 16) for x in re.findall(r'const [A-Z0-9_]+: u32 = (0x6F[0-9A-Fa-f_]+);', open(_f).read())}
+        HOOKED |= {int(x.replace('_', ''), 16) for x in re.findall(r'const [A-Z0-9_]+: (?:u32 = |\(u32, [^=]*= \()(0x6F[0-9A-Fa-f_]+)[;,]', open(_f).read())}
 
 
 def hooked(at):

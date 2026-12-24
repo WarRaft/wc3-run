@@ -69,6 +69,23 @@ pub enum Op {
     StoreWImm(u32, u32, u32),
     /// `op r16, w` (add 0, or 1, and 4, sub 5, xor 6)
     AluW(u32, u32, u32, u32, u32),
+    /// `op [s+o], (0 register x / 1 constant x)` at once for other threads
+    /// too (`lock`; add 0, or 1, and 4, sub 5, xor 6, adc 24, sbb 25)
+    AluMemAt(u32, u32, u32, u32, u32),
+    /// `lock xadd [s+o], r`
+    Xadd(u32, u32, u32),
+    /// `xchg [s+o], r`
+    Xchg(u32, u32, u32),
+    /// `lock cmpxchg [s+o], r` (EAX)
+    Cmpxchg(u32, u32, u32),
+    /// `lock cmpxchg8b [s+o]` (EDX:EAX, ECX:EBX; after it only ZF read)
+    Cmpxchg8b(u32, u32),
+    /// `shld` (0) / `shrd` (1) `d, s, c` (c 0x100: CL)
+    Shd(u32, u32, u32, u32),
+    /// `bswap r`
+    Bswap(u32),
+    /// `mul`/`imul r8` (signed: 1): AX = AL * r8
+    Mul8(u32, u32),
     /// `cmp a16, b16`
     CmpW(u32, u32, u32, u32, u32, u32),
     /// `test a16, b16`
@@ -342,6 +359,16 @@ fn wr8(a: u32, v: u32) {
     }
 }
 
+/// The word at `a` made `f` of it, no other thread's write between (the
+/// emulator's own `lock`); what it was.
+fn at_once(a: u32, f: impl Fn(u32) -> u32) -> u32 {
+    if !fine_w(a, 4) {
+        return 0;
+    }
+    mem::journal(a, 4);
+    crate::cpu::emu::exec::atomic(a, 4, f).0
+}
+
 /// What set the flags: `cmp`/`sub`, `add`, the rest (the logic ops:
 /// carry and overflow 0; `inc`, `dec`, `neg`, shifts: those not asked).
 #[derive(Clone, Copy, Default, PartialEq)]
@@ -503,7 +530,64 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 let b = w16(&r, k, x, y);
                 let res = alu(kind, a, b) & 0xFFFF;
                 r[d as usize] = r[d as usize] & !0xFFFF | res;
-                fl = Flags { a, b, res, by: by(kind), byte: false, word: true };
+                // neg: `cmp 0, a`'s flags.
+                fl = if kind == 15 {
+                    Flags { a: 0, b: a, res, by: By::Sub, byte: false, word: true }
+                } else {
+                    Flags { a, b, res, by: by(kind), byte: false, word: true }
+                };
+            }
+            Op::AluMemAt(kind, s, o, k, x) => {
+                let b = if k == 0 { r[x as usize] } else { x };
+                let carry = fl.carry() as u32;
+                let f = |a: u32| match kind {
+                    24 => a.wrapping_add(b).wrapping_add(carry),
+                    25 => a.wrapping_sub(b).wrapping_sub(carry),
+                    _ => alu(kind, a, b),
+                };
+                let a = at_once(r[s as usize].wrapping_add(o), f);
+                fl = Flags { a, b, res: f(a), by: by(kind), byte: false, word: false };
+            }
+            Op::Xadd(s, o, v) => {
+                let b = r[v as usize];
+                let a = at_once(r[s as usize].wrapping_add(o), |a| a.wrapping_add(b));
+                r[v as usize] = a;
+                fl = Flags { a, b, res: a.wrapping_add(b), by: By::Add, byte: false, word: false };
+            }
+            Op::Xchg(s, o, v) => {
+                let b = r[v as usize];
+                r[v as usize] = at_once(r[s as usize].wrapping_add(o), |_| b);
+            }
+            Op::Cmpxchg(s, o, v) => {
+                let (want, new) = (r[0], r[v as usize]);
+                let a = at_once(r[s as usize].wrapping_add(o), |a| if a == want { new } else { a });
+                r[0] = a;
+                fl = Flags { a: want, b: a, res: want.wrapping_sub(a), by: By::Sub, byte: false, word: false };
+            }
+            Op::Cmpxchg8b(s, o) => {
+                let at = r[s as usize].wrapping_add(o);
+                let (want, new) = (r[0] as u64 | (r[2] as u64) << 32, r[3] as u64 | (r[1] as u64) << 32);
+                let was = if !fine_w(at, 8) {
+                    0
+                } else {
+                    mem::journal(at, 8);
+                    crate::cpu::emu::exec::atomic8(at, want, new)
+                };
+                (r[0], r[2]) = (was as u32, (was >> 32) as u32);
+                fl = Flags { a: 0, b: 0, res: (was != want) as u32, by: By::Other, byte: false, word: false };
+            }
+            Op::Shd(right, d, s, c) => {
+                let c = if c == 0x100 { r[1] } else { c } & 31;
+                let (a, b) = (r[d as usize], r[s as usize]);
+                if c != 0 {
+                    r[d as usize] = if right == 1 { a >> c | b << (32 - c) } else { a << c | b >> (32 - c) };
+                }
+            }
+            Op::Bswap(d) => r[d as usize] = r[d as usize].swap_bytes(),
+            Op::Mul8(signed, s) => {
+                let (a, b) = (r[0], r[s as usize]);
+                let v = if signed != 0 { (a as i8 as i32 * b as i8 as i32) as u32 } else { (a & 0xFF) * (b & 0xFF) };
+                r[0] = a & !0xFFFF | v & 0xFFFF;
             }
             Op::CmpW(k, x, y, k2, x2, y2) | Op::TestW(k, x, y, k2, x2, y2) => {
                 let (a, b) = (w16(&r, k, x, y), w16(&r, k2, x2, y2));
@@ -764,11 +848,15 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                         r[0]
                     } else if sz == 4 {
                         rd(r[6])
+                    } else if sz == 2 {
+                        rd16(r[6])
                     } else {
                         rd8(r[6])
                     };
                     if sz == 4 {
                         wr(r[7], v)
+                    } else if sz == 2 {
+                        wr16(r[7], v)
                     } else {
                         wr8(r[7], v)
                     }
@@ -1173,6 +1261,7 @@ fn derefs(op: Op) -> u32 {
     let m = |k: u32, x: u32| if k == 2 || k == 3 { 1 << x } else { 0 };
     match op {
         Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::AluMemB(_, s, ..) | Op::AluMemW(_, s, ..) | Op::AluMemBR(_, s, ..) | Op::AluMemWR(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
+        Op::AluMemAt(_, s, ..) | Op::Xadd(s, ..) | Op::Xchg(s, ..) | Op::Cmpxchg(s, ..) | Op::Cmpxchg8b(s, _) => 1 << s,
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
         Op::CallReg(s, ..) | Op::TailReg(s) => 1 << s,

@@ -58,6 +58,27 @@ pub fn read(a: u32, size: u32) -> u32 {
     }
 }
 
+/// The 8 bytes at `a` made `new` if they are `want`, as one step (`lock
+/// cmpxchg8b`); what they were.
+pub fn atomic8(a: u32, want: u64, new: u64) -> u64 {
+    if a.is_multiple_of(8) {
+        super::written(a, 8);
+        // SAFETY: the guest's memory, mapped, 8-aligned.
+        let at = unsafe { std::sync::atomic::AtomicU64::from_ptr(a as usize as *mut u64) };
+        match at.compare_exchange(want, new, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst) {
+            Ok(o) | Err(o) => o,
+        }
+    } else {
+        let _g = LOCK.lock().unwrap();
+        let old = (read(a + 4, 4) as u64) << 32 | read(a, 4) as u64;
+        if old == want {
+            write(a, 4, new as u32);
+            write(a + 4, 4, (new >> 32) as u32);
+        }
+        old
+    }
+}
+
 /// A locked read-modify-write of the guest's memory, atomic as on x86:
 /// against every other access, the plain stores of other threads included
 /// (a lock released by `mov [x], 0` while another thread's `lock cmpxchg`
@@ -65,7 +86,7 @@ pub fn read(a: u32, size: u32) -> u32 {
 /// such words). `f` makes the new value of the old (and may set flags);
 /// done again if another thread changed it meanwhile. Unaligned: the
 /// global lock (as good as it gets).
-fn atomic(a: u32, size: u32, mut f: impl FnMut(u32) -> u32) -> (u32, u32) {
+pub fn atomic(a: u32, size: u32, mut f: impl FnMut(u32) -> u32) -> (u32, u32) {
     use std::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, Ordering::SeqCst};
     super::written(a, size);
     let p = a as usize;
@@ -620,22 +641,7 @@ pub fn exec(s: &mut State, ins: &Instruction) {
             let a = s.addr(ins);
             let want = (s.r[EDX] as u64) << 32 | s.r[EAX] as u64;
             let new = (s.r[ECX] as u64) << 32 | s.r[EBX] as u64;
-            let old = if a.is_multiple_of(8) {
-                super::written(a, 8);
-                // SAFETY: the guest's memory, mapped, 8-aligned.
-                let at = unsafe { std::sync::atomic::AtomicU64::from_ptr(a as usize as *mut u64) };
-                match at.compare_exchange(want, new, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst) {
-                    Ok(o) | Err(o) => o,
-                }
-            } else {
-                let _g = LOCK.lock().unwrap();
-                let old = (read(a + 4, 4) as u64) << 32 | read(a, 4) as u64;
-                if old == want {
-                    write(a, 4, s.r[EBX]);
-                    write(a + 4, 4, s.r[ECX]);
-                }
-                old
-            };
+            let old = atomic8(a, want, new);
             if old == want {
                 s.flags |= ZF;
             } else {

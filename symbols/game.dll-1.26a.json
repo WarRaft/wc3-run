@@ -25,7 +25,7 @@
       "name": "ShowStartupError",
       "conv": "fastcall",
       "about": "A message box of the error ECX (from ui\\startupstrings.txt; 4: no product, i.e. no CD key read from the MPQs), then the game ends.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -380,21 +380,21 @@
       "at": "0x6F2DD4F0",
       "name": "GetEnemyExpansion",
       "conv": "()Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F2DD530",
       "name": "GetExpansionPeon",
       "conv": "()Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F2DD570",
       "name": "GetAllianceTarget",
       "conv": "()Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -611,14 +611,14 @@
       "at": "0x6F2DDD20",
       "name": "GetEnemyBase",
       "conv": "()Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F2DDD60",
       "name": "GetMegaTarget",
       "conv": "()Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -905,14 +905,14 @@
       "at": "0x6F2E2E40",
       "name": "GetExpansionFoe",
       "conv": "()Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F2E2E80",
       "name": "GetBuilding",
       "conv": "(Hplayer;)Hunit;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -1078,7 +1078,7 @@
       "at": "0x6F36D3E0",
       "name": "CommandCard_FreePlace",
       "about": "Where a button goes: its place, the first free after it, else the first before.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -1615,7 +1615,7 @@
       "at": "0x6F3B2DE0",
       "name": "IsItemIdSellable",
       "conv": "(I)B",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -1643,7 +1643,7 @@
       "at": "0x6F3B2E20",
       "name": "GetUnitPointValueByType",
       "conv": "(I)I",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -2455,14 +2455,14 @@
       "at": "0x6F3B4930",
       "name": "CameraSetTargetNoise",
       "conv": "(RR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3B49E0",
       "name": "CameraSetSourceNoise",
       "conv": "(RR)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -2814,7 +2814,7 @@
       "name": "Jass_StringChars",
       "conv": "stdcall",
       "about": "A string object's characters, a TRIGSTR_n one looked up in the map's strings (StringLength and StringCase use it; S2I, S2R, SubString, StringHash read the object directly: [obj+8] the body, +0x1c the characters).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -3696,7 +3696,7 @@
       "at": "0x6F3BCA90",
       "name": "AddSpecialEffect",
       "conv": "(SRR)Heffect;",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -4762,7 +4762,7 @@
       "at": "0x6F3C3E70",
       "name": "TriggerClearConditions",
       "conv": "(Htrigger;)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -6176,7 +6176,7 @@
       "at": "0x6F3C7C80",
       "name": "IsUnitDetected",
       "conv": "(Hunit;Hplayer;)B",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -6225,7 +6225,7 @@
       "at": "0x6F3C8020",
       "name": "IsUnit",
       "conv": "(Hunit;Hunit;)B",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -9398,7 +9398,7 @@
       "at": "0x6F405660",
       "name": "Footprint_B",
       "about": "CPathingFootprint.cpp, beside Footprint_A. Not read through.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9800,7 +9800,7 @@
       "name": "JassVM_RunCode",
       "conv": "thiscall",
       "about": "Code with arguments (records of 0x10 bytes).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -9830,7 +9830,7 @@
       "at": "0x6F464460",
       "name": "Jass_Parse",
       "about": "The JASS compiler's parser (yacc's: Jass2/Nodes.h made by it); with Jass_Lex some 7% of a big map's loading.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10115,7 +10115,7 @@
       "name": "Cluster_Widths",
       "conv": "thiscall",
       "about": "How many stand in a row of each rank (a table by how many there are, whether there's another rank, whether they're big), the greatest width.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10155,7 +10155,7 @@
       "name": "ClusterGen_Join",
       "conv": "thiscall",
       "about": "A candidate joins a cluster, then all within 40 cells of it, one from another: by the wide way's length (Wide_Length, 60 looks) when both go on the ground, else straight; with flag 0x100 of +0x100: 90 and 150.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10423,7 +10423,7 @@
       "name": "Path_MaySearch",
       "conv": "thiscall",
       "about": "Has it been 10 ticks since its last search (0 fine, 1 wide)? One whose player has looked less than 64 (32) times has no wait.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10695,7 +10695,7 @@
       "at": "0x6F4A14D0",
       "name": "Cells_Fits2",
       "about": "Size class 2: cells c-1..c+1.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11033,7 +11033,7 @@
       "name": "Sprite_SetColor",
       "conv": "fastcall",
       "about": "EDX: whether to bring it up to it now; the colour.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11096,7 +11096,7 @@
       "name": "BlpTexture_Level",
       "conv": "fastcall",
       "about": "The device's questions of a BLP: ECX 0 read its levels (Blp_Levels; all black when one fails), 1 a level's pixels, 2 let go.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11128,7 +11128,7 @@
       "name": "Light_SetVector",
       "conv": "fastcall",
       "about": "EDX 4 its direction; three floats, 0.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11199,7 +11199,7 @@
       "name": "Particles_Draw",
       "conv": "fastcall",
       "about": "An emitter drawn: its matrix and states, its quads (Particles_Fill).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11236,14 +11236,14 @@
       "at": "0x6F50B1A0",
       "name": "Scene_DrawOpaque",
       "about": "0x6FACBBE0 how many, 0x6FACBBE4 the entries, 0x14 bytes each: sorted, drawn.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
       "at": "0x6F50B3A0",
       "name": "Scene_DrawTranslucent",
       "about": "0x6FACBBF0 how many, 0x6FACBBF4 the entries, 0x18 bytes each.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -11448,7 +11448,7 @@
       "name": "GxD3d_Light",
       "conv": "thiscall",
       "about": "(index, D3DLIGHT8, on): +0x14F8, 0x74 bytes each, by a hash.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11713,7 +11713,7 @@
       "name": "MainMenu_OnShow",
       "conv": "thiscall",
       "about": "The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11879,7 +11879,7 @@
       "at": "0x6F5F0490",
       "name": "Fdf_ParseFrame",
       "about": "The Frame block: its type, name, INHERITS, then Fdf_ParseStatements.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11950,7 +11950,7 @@
       "at": "0x6F5FD650",
       "name": "Frame_Render",
       "about": "(EDI the frame) a CFrame drawn by its vtable's +0x2C, +0x30, +0x34, its models flushed before its children.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -12030,7 +12030,7 @@
       "name": "Control_State",
       "conv": "thiscall",
       "about": "Is a bit of +0x1D4 set.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12227,7 +12227,7 @@
       "at": "0x6F60D1B0",
       "name": "SimpleTop_DrawBatch",
       "about": "A batch's items drawn, one draw each; then its texts.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -12442,7 +12442,7 @@
       "name": "HandleTable_Find",
       "conv": "thiscall",
       "about": "ECX a table (0x6FACEA68): the object of a key, its bucket (key & 7, a lock each at +0x20 + 12 * bucket) locked while looked in. Hung both of a game's threads under the emulator's old locked instructions.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12458,7 +12458,7 @@
       "name": "HandleTable_UseOther",
       "conv": "fastcall",
       "about": "ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12497,7 +12497,7 @@
       "name": "Atomic_Increment",
       "conv": "fastcall",
       "about": "lock xadd [ECX], 1: the new value.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12505,7 +12505,7 @@
       "name": "Atomic_Decrement",
       "conv": "fastcall",
       "about": "lock xadd [ECX], -1: the new value.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12513,7 +12513,7 @@
       "name": "Atomic_Add",
       "conv": "fastcall",
       "about": "lock xadd [ECX], EDX: the old value.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12521,7 +12521,7 @@
       "name": "Atomic_Sub",
       "conv": "fastcall",
       "about": "lock xadd [ECX], -EDX: the old value.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12529,7 +12529,7 @@
       "name": "Atomic_Exchange",
       "conv": "fastcall",
       "about": "lock xchg [ECX], EDX: the old value.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12537,7 +12537,7 @@
       "name": "Atomic_CompareExchange",
       "conv": "fastcall",
       "about": "lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -13287,7 +13287,7 @@
       "name": "Lights_Near",
       "conv": "thiscall",
       "about": "(how many; x, y, z): the lights strongest at a cell (1024 a side, its middle), set; a cell's kept for the frame. A light's strength there: its ambient's + its own / (1 + a d + b d^2), a and b Gx_SetLightFade's.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -13332,7 +13332,7 @@
       "at": "0x6F7C60E0",
       "name": "Font_DrawStrings",
       "about": "A font's strings drawn.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {

@@ -19,10 +19,10 @@ pub fn replace(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler) -> io::
     Ok(())
 }
 
-/// Where a replacement's jump was written (`replace`, the switches).
+/// Where a hook's jump was written (`replace`, the switches, the probes).
 static JUMPS: std::sync::Mutex<Vec<u32>> = std::sync::Mutex::new(Vec::new());
 
-/// The starts a replacement's 5-byte jump was written over.
+/// The places a hook's jump was written over so far.
 pub fn jumps() -> Vec<u32> {
     JUMPS.lock().unwrap().clone()
 }
@@ -364,6 +364,7 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
     j[0] = 0xE9;
     j[1..5].copy_from_slice(&code.wrapping_sub(addr + 5).to_le_bytes());
     unsafe { mem::write(addr, &j) };
+    JUMPS.lock().unwrap().push(addr);
     Ok(())
 }
 

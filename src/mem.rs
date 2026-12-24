@@ -235,7 +235,7 @@ thread_local! {
     static JOURNALING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-fn journal(at: u32, len: usize) {
+pub fn journal(at: u32, len: usize) {
     if !JOURNALING.get() {
         return;
     }

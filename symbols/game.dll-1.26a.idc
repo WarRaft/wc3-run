@@ -6,7 +6,7 @@ static main() {
   set_name(0x6f006840, "CommandLine_LoadFile", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f006840, "cdecl: -gametype (id 6, strtol, 1 if none) and -loadfile (id 5) kept for the main menu (0x6f57da00: path to 0x6faccd70, type to 0x6fa8b104). The options' table at 0x6f954558 (Storm's SCmd: d3d opengl swtnl classic datadir loadfile gametype fullscreen window). [replaced in wc3-run]", 1);
   set_name(0x6f0068c0, "ShowStartupError", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f0068c0, "fastcall: A message box of the error ECX (from ui\\startupstrings.txt; 4: no product, i.e. no CD key read from the MPQs), then the game ends.", 1);
+  set_func_cmt(0x6f0068c0, "fastcall: A message box of the error ECX (from ui\\startupstrings.txt; 4: no product, i.e. no CD key read from the MPQs), then the game ends. [replaced in wc3-run]", 1);
   set_name(0x6f008420, "Fdf_Start", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f008420, "The engine's start (Engine.cpp): FramedefErrors.log opened, UI\\FrameDef\\FrameDef.toc loaded. [replaced in wc3-run]", 1);
   set_name(0x6f009920, "Product_Detect", SN_NOWARN | SN_FORCE);
@@ -106,11 +106,11 @@ static main() {
   set_name(0x6f2dd4b0, "jass_SetUpgrade", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2dd4b0, "(I)B [replaced in wc3-run]", 1);
   set_name(0x6f2dd4f0, "jass_GetEnemyExpansion", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2dd4f0, "()Hunit;", 1);
+  set_func_cmt(0x6f2dd4f0, "()Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2dd530, "jass_GetExpansionPeon", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2dd530, "()Hunit;", 1);
+  set_func_cmt(0x6f2dd530, "()Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2dd570, "jass_GetAllianceTarget", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2dd570, "()Hunit;", 1);
+  set_func_cmt(0x6f2dd570, "()Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2dd5b0, "jass_ClearHarvestAI", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2dd5b0, "()V [replaced in wc3-run]", 1);
   set_name(0x6f2dd5e0, "jass_HarvestGold", SN_NOWARN | SN_FORCE);
@@ -172,9 +172,9 @@ static main() {
   set_name(0x6f2ddcf0, "jass_WaitGetEnemyBase", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ddcf0, "()B [replaced in wc3-run]", 1);
   set_name(0x6f2ddd20, "jass_GetEnemyBase", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2ddd20, "()Hunit;", 1);
+  set_func_cmt(0x6f2ddd20, "()Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2ddd60, "jass_GetMegaTarget", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2ddd60, "()Hunit;", 1);
+  set_func_cmt(0x6f2ddd60, "()Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2ddda0, "jass_RemoveInjuries", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ddda0, "()V [replaced in wc3-run]", 1);
   set_name(0x6f2dde00, "jass_RemoveSiege", SN_NOWARN | SN_FORCE);
@@ -256,9 +256,9 @@ static main() {
   set_name(0x6f2e2df0, "jass_GetExpansionY", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2e2df0, "()I [replaced in wc3-run]", 1);
   set_name(0x6f2e2e40, "jass_GetExpansionFoe", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2e2e40, "()Hunit;", 1);
+  set_func_cmt(0x6f2e2e40, "()Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2e2e80, "jass_GetBuilding", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f2e2e80, "(Hplayer;)Hunit;", 1);
+  set_func_cmt(0x6f2e2e80, "(Hplayer;)Hunit; [replaced in wc3-run]", 1);
   set_name(0x6f2e2f00, "jass_SuicidePlayer", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2e2f00, "(Hplayer;B)B [replaced in wc3-run]", 1);
   set_name(0x6f2e2f90, "jass_SuicidePlayerUnits", SN_NOWARN | SN_FORCE);
@@ -304,7 +304,7 @@ static main() {
   set_name(0x6f36beb0, "TimeOfDay_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36beb0, "thiscall: CTimeOfDayIndicator's (a CSpriteFrame): the skin's TimeOfDayIndicator model. [replaced in wc3-run]", 1);
   set_name(0x6f36d3e0, "CommandCard_FreePlace", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f36d3e0, "Where a button goes: its place, the first free after it, else the first before.", 1);
+  set_func_cmt(0x6f36d3e0, "Where a button goes: its place, the first free after it, else the first before. [replaced in wc3-run]", 1);
   set_name(0x6f36f8d0, "PortraitButton_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36f8d0, "thiscall: CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1). [replaced in wc3-run]", 1);
   set_name(0x6f372cb0, "CommandCard_Fill", SN_NOWARN | SN_FORCE);
@@ -456,7 +456,7 @@ static main() {
   set_name(0x6f3b2dd0, "jass_IsItemIdPowerup", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b2dd0, "(I)B [replaced in wc3-run]", 1);
   set_name(0x6f3b2de0, "jass_IsItemIdSellable", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3b2de0, "(I)B", 1);
+  set_func_cmt(0x6f3b2de0, "(I)B [replaced in wc3-run]", 1);
   set_name(0x6f3b2df0, "jass_IsItemIdPawnable", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b2df0, "(I)B [replaced in wc3-run]", 1);
   set_name(0x6f3b2e00, "jass_GetFoodMade", SN_NOWARN | SN_FORCE);
@@ -464,7 +464,7 @@ static main() {
   set_name(0x6f3b2e10, "jass_GetFoodUsed", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b2e10, "(I)I [replaced in wc3-run]", 1);
   set_name(0x6f3b2e20, "jass_GetUnitPointValueByType", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3b2e20, "(I)I", 1);
+  set_func_cmt(0x6f3b2e20, "(I)I [replaced in wc3-run]", 1);
   set_name(0x6f3b2e90, "jass_IsHeroUnitId", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b2e90, "(I)B [replaced in wc3-run]", 1);
   set_name(0x6f3b3270, "jass_AddItemToAllStock", SN_NOWARN | SN_FORCE);
@@ -696,9 +696,9 @@ static main() {
   set_name(0x6f3b48f0, "jass_AdjustCameraField", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b48f0, "(Hcamerafield;RR)V [replaced in wc3-run]", 1);
   set_name(0x6f3b4930, "jass_CameraSetTargetNoise", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3b4930, "(RR)V", 1);
+  set_func_cmt(0x6f3b4930, "(RR)V [replaced in wc3-run]", 1);
   set_name(0x6f3b49e0, "jass_CameraSetSourceNoise", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3b49e0, "(RR)V", 1);
+  set_func_cmt(0x6f3b49e0, "(RR)V [replaced in wc3-run]", 1);
   set_name(0x6f3b4a70, "jass_CameraSetTargetNoiseEx", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b4a70, "(RRB)V [replaced in wc3-run]", 1);
   set_name(0x6f3b4b20, "jass_CameraSetSourceNoiseEx", SN_NOWARN | SN_FORCE);
@@ -798,7 +798,7 @@ static main() {
   set_name(0x6f3baa20, "Jass_MakeString", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3baa20, "fastcall: ECX characters: their string's number in the JASS machine's table (0 for none); what string natives return. [replaced in wc3-run]", 1);
   set_name(0x6f3baa40, "Jass_StringChars", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3baa40, "stdcall: A string object's characters, a TRIGSTR_n one looked up in the map's strings (StringLength and StringCase use it; S2I, S2R, SubString, StringHash read the object directly: [obj+8] the body, +0x1c the characters).", 1);
+  set_func_cmt(0x6f3baa40, "stdcall: A string object's characters, a TRIGSTR_n one looked up in the map's strings (StringLength and StringCase use it; S2I, S2R, SubString, StringHash read the object directly: [obj+8] the body, +0x1c the characters). [replaced in wc3-run]", 1);
   set_name(0x6f3baaa0, "jass_I2S", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3baaa0, "(I)S [replaced in wc3-run]", 1);
   set_name(0x6f3baaf0, "jass_R2S", SN_NOWARN | SN_FORCE);
@@ -1050,7 +1050,7 @@ static main() {
   set_name(0x6f3bc9e0, "jass_CreateDefeatCondition", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bc9e0, "()Hdefeatcondition; [replaced in wc3-run]", 1);
   set_name(0x6f3bca90, "jass_AddSpecialEffect", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3bca90, "(SRR)Heffect;", 1);
+  set_func_cmt(0x6f3bca90, "(SRR)Heffect; [replaced in wc3-run]", 1);
   set_name(0x6f3bcab0, "jass_GetAbilityEffect", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bcab0, "(SHeffecttype;I)S [replaced in wc3-run]", 1);
   set_name(0x6f3bcae0, "jass_AddSpellEffectById", SN_NOWARN | SN_FORCE);
@@ -1354,7 +1354,7 @@ static main() {
   set_name(0x6f3c3e40, "jass_TriggerRemoveCondition", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c3e40, "(Htrigger;Htriggercondition;)V [replaced in wc3-run]", 1);
   set_name(0x6f3c3e70, "jass_TriggerClearConditions", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3c3e70, "(Htrigger;)V", 1);
+  set_func_cmt(0x6f3c3e70, "(Htrigger;)V [replaced in wc3-run]", 1);
   set_name(0x6f3c3e90, "jass_TriggerAddAction", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c3e90, "(Htrigger;C)Htriggeraction; [replaced in wc3-run]", 1);
   set_name(0x6f3c3ed0, "jass_TriggerRemoveAction", SN_NOWARN | SN_FORCE);
@@ -1758,7 +1758,7 @@ static main() {
   set_name(0x6f3c7c20, "jass_UnitRemoveType", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c7c20, "(Hunit;Hunittype;)B [replaced in wc3-run]", 1);
   set_name(0x6f3c7c80, "jass_IsUnitDetected", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3c7c80, "(Hunit;Hplayer;)B", 1);
+  set_func_cmt(0x6f3c7c80, "(Hunit;Hplayer;)B [replaced in wc3-run]", 1);
   set_name(0x6f3c7cc0, "jass_IsUnitInvisible", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c7cc0, "(Hunit;Hplayer;)B [replaced in wc3-run]", 1);
   set_name(0x6f3c7d00, "jass_IsUnitFogged", SN_NOWARN | SN_FORCE);
@@ -1772,7 +1772,7 @@ static main() {
   set_name(0x6f3c7e90, "jass_IsUnitType", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c7e90, "(Hunit;Hunittype;)B [replaced in wc3-run]", 1);
   set_name(0x6f3c8020, "jass_IsUnit", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3c8020, "(Hunit;Hunit;)B", 1);
+  set_func_cmt(0x6f3c8020, "(Hunit;Hunit;)B [replaced in wc3-run]", 1);
   set_name(0x6f3c8040, "jass_KillUnit", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c8040, "(Hunit;)V [replaced in wc3-run]", 1);
   set_name(0x6f3c8060, "jass_RemoveUnit", SN_NOWARN | SN_FORCE);
@@ -2678,7 +2678,7 @@ static main() {
   set_name(0x6f405540, "Footprint_ByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f405540, "CPathingFootprint.cpp: a pathing texture by its name, else loaded. [replaced in wc3-run]", 1);
   set_name(0x6f405660, "Footprint_B", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f405660, "CPathingFootprint.cpp, beside Footprint_A. Not read through.", 1);
+  set_func_cmt(0x6f405660, "CPathingFootprint.cpp, beside Footprint_A. Not read through. [replaced in wc3-run]", 1);
   set_name(0x6f409e00, "Sight_Cells", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f409e00, "thiscall: What a unit sees: cells from the middle out, each past two nearer ones; trees and cliffs hide (wc3-rs's moves.sight.rs). [replaced in wc3-run]", 1);
   set_name(0x6f421690, "UnitList_Add", SN_NOWARN | SN_FORCE);
@@ -2780,7 +2780,7 @@ static main() {
   set_name(0x6f45e9d0, "JassVM_Interpret", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f45e9d0, "thiscall: (thread; address, where the value goes, limit, flag; pops 16): runs the bytecode. 1 done, 2 the limit passed, 3 asleep, 4 aborted, 7 an error. Every run of a script comes here.", 1);
   set_name(0x6f45fa30, "JassVM_RunCode", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f45fa30, "thiscall: Code with arguments (records of 0x10 bytes).", 1);
+  set_func_cmt(0x6f45fa30, "thiscall: Code with arguments (records of 0x10 bytes). [replaced in wc3-run]", 1);
   set_name(0x6f45fd00, "JassVM_Resume", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f45fd00, "thiscall: A sleeping thread goes on: Interpret([t+0x20], 0, 300000, 0). [replaced in wc3-run]", 1);
   set_name(0x6f45ff30, "Jass_Lex", SN_NOWARN | SN_FORCE);
@@ -2788,7 +2788,7 @@ static main() {
   set_name(0x6f463e20, "String_Unescape", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f463e20, "A string's escapes (\\ ' \" r n b f t) made characters; any other escape loops forever (the lexer refuses them first).", 1);
   set_name(0x6f464460, "Jass_Parse", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f464460, "The JASS compiler's parser (yacc's: Jass2/Nodes.h made by it); with Jass_Lex some 7% of a big map's loading.", 1);
+  set_func_cmt(0x6f464460, "The JASS compiler's parser (yacc's: Jass2/Nodes.h made by it); with Jass_Lex some 7% of a big map's loading. [replaced in wc3-run]", 1);
   set_name(0x6f466330, "JassLex_Decimal", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f466330, "thiscall: An integer literal: digits into 32 bits, wrapping (2147483648 is -2147483648, 12345678901234567890 -350287150). [replaced in wc3-run]", 1);
   set_name(0x6f466370, "JassLex_Octal", SN_NOWARN | SN_FORCE);
@@ -2860,7 +2860,7 @@ static main() {
   set_name(0x6f4920f0, "ClusterGroup_Pace", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4920f0, "fastcall: Takes the members' +0x90 into the group's common pace (+0x7C's +0x28): the greatest. Not read through. [replaced in wc3-run]", 1);
   set_name(0x6f492150, "Cluster_Widths", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f492150, "thiscall: How many stand in a row of each rank (a table by how many there are, whether there's another rank, whether they're big), the greatest width.", 1);
+  set_func_cmt(0x6f492150, "thiscall: How many stand in a row of each rank (a table by how many there are, whether there's another rank, whether they're big), the greatest width. [replaced in wc3-run]", 1);
   set_name(0x6f4922b0, "Cluster_Slots", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4922b0, "fastcall: Each member's place in the formation (+0xC, from the point): by ranks (Cluster_Ranks), rows as wide as the widest rank (Cluster_Widths, Rank_Rows), the mean taken off, turned by the heading (Cluster_TurnSlots). [replaced in wc3-run]", 1);
   set_name(0x6f4923e0, "Cluster_NextPoint", SN_NOWARN | SN_FORCE);
@@ -2870,7 +2870,7 @@ static main() {
   set_name(0x6f4924d0, "Cluster_Init", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4924d0, "thiscall: A CPrCluster made ready for an order: its way's wide one used (its +0x88 | 0x400000), goals and paces cleared; places given at its first point (Cluster_NextPoint). [replaced in wc3-run]", 1);
   set_name(0x6f4927f0, "ClusterGen_Join", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4927f0, "thiscall: A candidate joins a cluster, then all within 40 cells of it, one from another: by the wide way's length (Wide_Length, 60 looks) when both go on the ground, else straight; with flag 0x100 of +0x100: 90 and 150.", 1);
+  set_func_cmt(0x6f4927f0, "thiscall: A candidate joins a cluster, then all within 40 cells of it, one from another: by the wide way's length (Wide_Length, 60 looks) when both go on the ground, else straight; with flag 0x100 of +0x100: 90 and 150. [replaced in wc3-run]", 1);
   set_name(0x6f492c90, "Cluster_WideWay", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f492c90, "thiscall: The wide way of a cluster looked for again when its goal's in another cell of two. [replaced in wc3-run]", 1);
   set_name(0x6f493010, "Cluster_Apply", SN_NOWARN | SN_FORCE);
@@ -2940,7 +2940,7 @@ static main() {
   set_name(0x6f49ac40, "PathQueues_Tick", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f49ac40, "PathQueue_Tick for all players' queues. [replaced in wc3-run]", 1);
   set_name(0x6f49aca0, "Path_MaySearch", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f49aca0, "thiscall: Has it been 10 ticks since its last search (0 fine, 1 wide)? One whose player has looked less than 64 (32) times has no wait.", 1);
+  set_func_cmt(0x6f49aca0, "thiscall: Has it been 10 ticks since its last search (0 fine, 1 wide)? One whose player has looked less than 64 (32) times has no wait. [replaced in wc3-run]", 1);
   set_name(0x6f49afa0, "PathQueue_Drop", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f49afa0, "thiscall: Out of the line. [replaced in wc3-run]", 1);
   set_name(0x6f49b050, "Vec2_LengthClamped", SN_NOWARN | SN_FORCE);
@@ -3010,7 +3010,7 @@ static main() {
   set_name(0x6f4a1350, "Cells_Fits1", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4a1350, "Size class 1: cells c-1..c, both axes. [replaced in wc3-run]", 1);
   set_name(0x6f4a14d0, "Cells_Fits2", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4a14d0, "Size class 2: cells c-1..c+1.", 1);
+  set_func_cmt(0x6f4a14d0, "Size class 2: cells c-1..c+1. [replaced in wc3-run]", 1);
   set_name(0x6f4a1660, "Cells_Fits3", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4a1660, "Size class 3: cells c-2..c+1. [replaced in wc3-run]", 1);
   set_name(0x6f4a1ea0, "Cells_Who", SN_NOWARN | SN_FORCE);
@@ -3100,7 +3100,7 @@ static main() {
   set_name(0x6f4d2d70, "Sprite_MeetsSegment", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d2d70, "thiscall: (EDX the first end; the second, 0, where the part goes) its model's sphere, then its triangles. [replaced in wc3-run]", 1);
   set_name(0x6f4d3220, "Sprite_SetColor", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4d3220, "fastcall: EDX: whether to bring it up to it now; the colour.", 1);
+  set_func_cmt(0x6f4d3220, "fastcall: EDX: whether to bring it up to it now; the colour. [replaced in wc3-run]", 1);
   set_name(0x6f4d32e0, "Sprite_SetReplaceable", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d32e0, "fastcall: ECX the sprite, EDX a texture; its number. [replaced in wc3-run]", 1);
   set_name(0x6f4d4340, "SpriteUber_Animate", SN_NOWARN | SN_FORCE);
@@ -3116,7 +3116,7 @@ static main() {
   set_name(0x6f4df230, "Texture_LoadTga", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4df230, "thiscall: (the file; flags): a CTgaTexture; its size as it is (no Blp_FitDevice), its smaller levels made by the game. [replaced in wc3-run]", 1);
   set_name(0x6f4df3a0, "BlpTexture_Level", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4df3a0, "fastcall: The device's questions of a BLP: ECX 0 read its levels (Blp_Levels; all black when one fails), 1 a level's pixels, 2 let go.", 1);
+  set_func_cmt(0x6f4df3a0, "fastcall: The device's questions of a BLP: ECX 0 read its levels (Blp_Levels; all black when one fails), 1 a level's pixels, 2 let go. [replaced in wc3-run]", 1);
   set_name(0x6f4df470, "Texture_LoadBlp", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4df470, "thiscall: (the file; flags, how it's read): a CBlpTexture and its texture of the device, sized by Blp_FitDevice. [replaced in wc3-run]", 1);
   set_name(0x6f4e3be0, "Texture_Load", SN_NOWARN | SN_FORCE);
@@ -3124,7 +3124,7 @@ static main() {
   set_name(0x6f4e82c0, "Light_SetColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e82c0, "fastcall: EDX 0 ambient, 1 its own; three floats: blue, green, red. [replaced in wc3-run]", 1);
   set_name(0x6f4e82d0, "Light_SetVector", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4e82d0, "fastcall: EDX 4 its direction; three floats, 0.", 1);
+  set_func_cmt(0x6f4e82d0, "fastcall: EDX 4 its direction; three floats, 0. [replaced in wc3-run]", 1);
   set_name(0x6f4e8380, "Light_SetNumber", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e8380, "fastcall: EDX 2 its ambient's strength, 3 its own. [replaced in wc3-run]", 1);
   set_name(0x6f4ea030, "Light_On", SN_NOWARN | SN_FORCE);
@@ -3142,7 +3142,7 @@ static main() {
   set_name(0x6f4f44d0, "Particles_Fill", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f44d0, "thiscall: All an emitter's particles' quads (Particle_Quad), sorted by depth when the flag 0x10 is on.", 1);
   set_name(0x6f4f4630, "Particles_Draw", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4f4630, "fastcall: An emitter drawn: its matrix and states, its quads (Particles_Fill).", 1);
+  set_func_cmt(0x6f4f4630, "fastcall: An emitter drawn: its matrix and states, its quads (Particles_Fill). [replaced in wc3-run]", 1);
   set_name(0x6f4f59c0, "Particle_LookAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f59c0, "thiscall: A segment's colour, size and head and tail cells at an age. [replaced in wc3-run]", 1);
   set_name(0x6f509260, "Model_Sphere", SN_NOWARN | SN_FORCE);
@@ -3152,9 +3152,9 @@ static main() {
   set_name(0x6f50a5e0, "Scene_AddTranslucentA", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50a5e0, "An entry put in the translucent list, by how far it is (EAX where it stands). [replaced in wc3-run]", 1);
   set_name(0x6f50b1a0, "Scene_DrawOpaque", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f50b1a0, "0x6FACBBE0 how many, 0x6FACBBE4 the entries, 0x14 bytes each: sorted, drawn. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f50b1a0, "0x6FACBBE0 how many, 0x6FACBBE4 the entries, 0x14 bytes each: sorted, drawn.", 1);
   set_name(0x6f50b3a0, "Scene_DrawTranslucent", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f50b3a0, "0x6FACBBF0 how many, 0x6FACBBF4 the entries, 0x18 bytes each. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f50b3a0, "0x6FACBBF0 how many, 0x6FACBBF4 the entries, 0x18 bytes each.", 1);
   set_name(0x6f50b490, "Scene_AddTranslucentB", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50b490, "fastcall: As Scene_AddTranslucentA (ECX where it stands). [replaced in wc3-run]", 1);
   set_name(0x6f50b570, "Scene_Flush", SN_NOWARN | SN_FORCE);
@@ -3206,7 +3206,7 @@ static main() {
   set_name(0x6f52e4f0, "GxD3d_SettleTextures", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f52e4f0, "thiscall: The two stages (textures +0x398, operations +0x390) and the blending (+0x3A0). [replaced in wc3-run]", 1);
   set_name(0x6f52e760, "GxD3d_Light", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f52e760, "thiscall: (index, D3DLIGHT8, on): +0x14F8, 0x74 bytes each, by a hash.", 1);
+  set_func_cmt(0x6f52e760, "thiscall: (index, D3DLIGHT8, on): +0x14F8, 0x74 bytes each, by a hash. [replaced in wc3-run]", 1);
   set_name(0x6f52e830, "GxD3d_SettleLights", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f52e830, "thiscall: The 8 lights changed (+0x4C8 of each) as D3DLIGHT8s, or all when their fade did (Gx_SetLightFade): attenuation 1, a, b, range 10000, colours by 1/255 and the strengths. [replaced in wc3-run]", 1);
   set_name(0x6f52ef90, "GxD3d_Settle", SN_NOWARN | SN_FORCE);
@@ -3274,7 +3274,7 @@ static main() {
   set_name(0x6f5a38f0, "LoadingScreen_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5a38f0, "thiscall: Its frames found: LoadingBackground, LoadingBar ... [replaced in wc3-run]", 1);
   set_name(0x6f5a3ef0, "MainMenu_OnShow", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5a3ef0, "thiscall: The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype).", 1);
+  set_func_cmt(0x6f5a3ef0, "thiscall: The main menu as it shows: -loadfile's path (0x6faccd70) left by the command line is started here (.w3g a replay, .wgc, else a map: 0x6f5c49c0 with -gametype). [replaced in wc3-run]", 1);
   set_name(0x6f5bc750, "Movie_Play", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5bc750, "fastcall: A movie (ECX) with captions (EDX, if any) played, its size by the settings, the picture put back after. [replaced in wc3-run]", 1);
   set_name(0x6f5bc8a0, "Movie_File", SN_NOWARN | SN_FORCE);
@@ -3318,7 +3318,7 @@ static main() {
   set_name(0x6f5eff40, "Fdf_ParseBlockC", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5eff40, "As Fdf_ParseBlockA, another kind.", 1);
   set_name(0x6f5f0490, "Fdf_ParseFrame", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5f0490, "The Frame block: its type, name, INHERITS, then Fdf_ParseStatements.", 1);
+  set_func_cmt(0x6f5f0490, "The Frame block: its type, name, INHERITS, then Fdf_ParseStatements. [replaced in wc3-run]", 1);
   set_name(0x6f5fa970, "Frame_ByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5fa970, "fastcall: A CFrame by name and context. [replaced in wc3-run]", 1);
   set_name(0x6f5fad60, "Frame_SetFontObject", SN_NOWARN | SN_FORCE);
@@ -3336,7 +3336,7 @@ static main() {
   set_name(0x6f5fbaa0, "Observer_Tell", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5fbaa0, "thiscall: A frame's event told to those registered (CObserver): an event's +8 id, +0xC frame. 0x40090064 clicked, ..65 let go, ..66 over or away, 0x400B0064 Enter, ..65 text, 0x400C0064 checked, 0x40100064 slider, 0x40130064 menu. [replaced in wc3-run]", 1);
   set_name(0x6f5fd650, "Frame_Render", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5fd650, "(EDI the frame) a CFrame drawn by its vtable's +0x2C, +0x30, +0x34, its models flushed before its children. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f5fd650, "(EDI the frame) a CFrame drawn by its vtable's +0x2C, +0x30, +0x34, its models flushed before its children.", 1);
   set_name(0x6f5fdec0, "Frame_SetAlpha", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5fdec0, "thiscall: Its and its children's (the alpha; 1: even if it's the same). [replaced in wc3-run]", 1);
   set_name(0x6f5fe690, "Layer_Show", SN_NOWARN | SN_FORCE);
@@ -3356,7 +3356,7 @@ static main() {
   set_name(0x6f601e10, "Control_StateOff", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f601e10, "thiscall: CControl's +0x1D4. [replaced in wc3-run]", 1);
   set_name(0x6f601e40, "Control_State", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f601e40, "thiscall: Is a bit of +0x1D4 set.", 1);
+  set_func_cmt(0x6f601e40, "thiscall: Is a bit of +0x1D4 set. [replaced in wc3-run]", 1);
   set_name(0x6f601f20, "Control_Clicked", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f601f20, "thiscall: The click told (the mouse's button). [replaced in wc3-run]", 1);
   set_name(0x6f603220, "SimpleButton_SetTexture", SN_NOWARN | SN_FORCE);
@@ -3406,7 +3406,7 @@ static main() {
   set_name(0x6f60d0e0, "SimpleTop_Compare", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60d0e0, "The order of a batch's items: their +4 (qsort's). [replaced in wc3-run]", 1);
   set_name(0x6f60d1b0, "SimpleTop_DrawBatch", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f60d1b0, "A batch's items drawn, one draw each; then its texts. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f60d1b0, "A batch's items drawn, one draw each; then its texts.", 1);
   set_name(0x6f60da20, "FontString_SetFont", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60da20, "thiscall: The font's file, its height, its flags. [replaced in wc3-run]", 1);
   set_name(0x6f60daf0, "FontString_SetAlignAcross", SN_NOWARN | SN_FORCE);
@@ -3460,11 +3460,11 @@ static main() {
   set_name(0x6f62a580, "Observer_Has", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f62a580, "Is anyone registered for an event. [replaced in wc3-run]", 1);
   set_name(0x6f62af10, "HandleTable_Find", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f62af10, "thiscall: ECX a table (0x6FACEA68): the object of a key, its bucket (key & 7, a lock each at +0x20 + 12 * bucket) locked while looked in. Hung both of a game's threads under the emulator's old locked instructions.", 1);
+  set_func_cmt(0x6f62af10, "thiscall: ECX a table (0x6FACEA68): the object of a key, its bucket (key & 7, a lock each at +0x20 + 12 * bucket) locked while looked in. Hung both of a game's threads under the emulator's old locked instructions. [replaced in wc3-run]", 1);
   set_name(0x6f62b170, "HandleTable_Use", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f62b170, "thiscall: ESI the key: HandleTable_Find in 0x6FACEA68 (after Net_Global 0), then 0x6F6323E0 on what it found. The main thread's way into the lock when it hung. [replaced in wc3-run]", 1);
   set_name(0x6f62b250, "HandleTable_UseOther", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f62b250, "fastcall: ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung.", 1);
+  set_func_cmt(0x6f62b250, "fastcall: ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung. [replaced in wc3-run]", 1);
   set_name(0x6f65ce60, "NetProvider_SetGameList", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f65ce60, "thiscall: vtable +0x18 (max games, filter): the filter's 0x30 bytes copied (+0x20, +0x24 players from, to; +0x28 flags wanted of +0x2c's); the list (+0x60c, a node: +4 next, +8 id, +0x28 the address, +0x4c the game's record) keeps none till it's set. [replaced in wc3-run]", 1);
   set_name(0x6f65d580, "Lan_Join", SN_NOWARN | SN_FORCE);
@@ -3474,17 +3474,17 @@ static main() {
   set_name(0x6f663700, "Lan_OnPacket", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f663700, "Port 6112's packets: GAMEINFO (0x30) and the rest. [replaced in wc3-run]", 1);
   set_name(0x6f6c4060, "Atomic_Increment", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f6c4060, "fastcall: lock xadd [ECX], 1: the new value.", 1);
+  set_func_cmt(0x6f6c4060, "fastcall: lock xadd [ECX], 1: the new value. [replaced in wc3-run]", 1);
   set_name(0x6f6c4070, "Atomic_Decrement", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f6c4070, "fastcall: lock xadd [ECX], -1: the new value.", 1);
+  set_func_cmt(0x6f6c4070, "fastcall: lock xadd [ECX], -1: the new value. [replaced in wc3-run]", 1);
   set_name(0x6f6c4080, "Atomic_Add", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f6c4080, "fastcall: lock xadd [ECX], EDX: the old value.", 1);
+  set_func_cmt(0x6f6c4080, "fastcall: lock xadd [ECX], EDX: the old value. [replaced in wc3-run]", 1);
   set_name(0x6f6c4090, "Atomic_Sub", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f6c4090, "fastcall: lock xadd [ECX], -EDX: the old value.", 1);
+  set_func_cmt(0x6f6c4090, "fastcall: lock xadd [ECX], -EDX: the old value. [replaced in wc3-run]", 1);
   set_name(0x6f6c40a0, "Atomic_Exchange", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f6c40a0, "fastcall: lock xchg [ECX], EDX: the old value.", 1);
+  set_func_cmt(0x6f6c40a0, "fastcall: lock xchg [ECX], EDX: the old value. [replaced in wc3-run]", 1);
   set_name(0x6f6c40b0, "Atomic_CompareExchange", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f6c40b0, "fastcall: lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value.", 1);
+  set_func_cmt(0x6f6c40b0, "fastcall: lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value. [replaced in wc3-run]", 1);
   set_name(0x6f6c73e0, "Mpeg_ReadHeader", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6c73e0, "An MPEG frame's header read.", 1);
   set_name(0x6f6cdea0, "Sleep_ECX", SN_NOWARN | SN_FORCE);
@@ -3676,7 +3676,7 @@ static main() {
   set_name(0x6f7b5160, "Lights_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b5160, "stdcall: A light in the list Lights_Near goes by (0x6FADBF58 how many, 0x6FADBF5C them): its handle. [replaced in wc3-run]", 1);
   set_name(0x6f7b5f20, "Lights_Near", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f7b5f20, "thiscall: (how many; x, y, z): the lights strongest at a cell (1024 a side, its middle), set; a cell's kept for the frame. A light's strength there: its ambient's + its own / (1 + a d + b d^2), a and b Gx_SetLightFade's.", 1);
+  set_func_cmt(0x6f7b5f20, "thiscall: (how many; x, y, z): the lights strongest at a cell (1024 a side, its middle), set; a cell's kept for the frame. A light's strength there: its ambient's + its own / (1 + a d + b d^2), a and b Gx_SetLightFade's. [replaced in wc3-run]", 1);
   set_name(0x6f7b66f0, "Matrix_Perspective", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b66f0, "A projection's matrix made. [replaced in wc3-run]", 1);
   set_name(0x6f7b7510, "Sphere_InView", SN_NOWARN | SN_FORCE);
@@ -3688,7 +3688,7 @@ static main() {
   set_name(0x6f7b86c0, "Triangles_MeetSegment", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b86c0, "fastcall: A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.", 1);
   set_name(0x6f7c60e0, "Font_DrawStrings", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f7c60e0, "A font's strings drawn. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f7c60e0, "A font's strings drawn.", 1);
   set_name(0x6f7c7cc0, "Glyph_Render", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7c7cc0, "fastcall: (face, most rows; char, baseline, out, flags): 0 when the face has none.", 1);
   set_name(0x6f7c8430, "Fonts_Find", SN_NOWARN | SN_FORCE);

@@ -524,6 +524,10 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     let broken: Vec<u32> = if selftest { contracts_broken() } else { Vec::new() };
     // Every replacement's function made switchable, the original's way on
     // (its code through a trampoline: a compare and two jumps more).
+    // Not one hooked already (`join`, `load_save`, put in as game.dll is
+    // loaded): the hook's jump would be the original's way, and ours on
+    // would never get to it (a family's sites have no `starts` to tell).
+    let hooked: std::collections::HashSet<u32> = hook::jumps().into_iter().collect();
     for r in all() {
         if broken.contains(&r.at) {
             log::error!("{}: its contract with the rest of the code isn't kept (wc3-run contract): left as it is", r.name);
@@ -535,6 +539,10 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         }
         // Storm's put in as it was loaded, its code gone (`sstart`).
         if sstart::gone() && loader::base_of(r.at) == loader::find("storm.dll") {
+            continue;
+        }
+        if hooked.contains(&r.at) {
+            log::info!("{}: {} has a hook of ours: left as it is", r.name, loader::describe(r.at));
             continue;
         }
         let here = unsafe { mem::slice(r.at, r.starts.len() as u32) };

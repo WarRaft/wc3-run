@@ -1612,13 +1612,13 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9450 | 52 |
+| `pure-leaf` | 9502 | 9473 | 29 |
 | `leaf` | 1435 | 1429 | 6 |
-| `pure-tree` | 5121 | 5103 | 18 |
-| `tree` | 1591 | 1577 | 14 |
-| `runtime-tree` | 10191 | 10030 | 161 |
-| `open` | 44408 | 43848 | 560 |
-| all | 72248 | 71437 | 811 |
+| `pure-tree` | 5121 | 5108 | 13 |
+| `tree` | 1591 | 1579 | 12 |
+| `runtime-tree` | 10191 | 10041 | 150 |
+| `open` | 44408 | 43935 | 473 |
+| all | 72248 | 71565 | 683 |
 | JASS natives (`natives.tsv`) | 1291 | 1276 | 15 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1697,7 +1697,36 @@ quarter of the sites each): 2 minutes, not 5. The 177 left: a null or small
 pointer read (~70), writes into the game's memory (~37), loops that don't
 end (~60).
 
-What's left by what stops it (2026-12-24, 811 of Game.dll's): compared
+Then (2026-12-24): 133 sites more, none different (and six taken out, below).
+- Rare instructions (77): `Interlocked*`'s (`lock xadd`, `cmpxchg`,
+  `cmpxchg8b`, `add`/`adc`; by the emulator's own `atomic`, so other
+  threads' writes aren't lost), `shld`/`shrd`, `bswap`, `mul r8`, `movsw`,
+  `shr r16, cl`, `adc [m]`, ah..bh stored, bytes and words into globals
+  (`StoreByte` through register 4; compared once the page is the check's
+  own), `neg r16`'s carry.
+- The methods' real pops where no try balanced (`solve`, 56 with the next
+  item): each method's call may pop what the methods at its offset do in
+  any of Game.dll's vtables (`vtables`, a set too large rather than too
+  small), every combination is decoded, and one is taken only if no other
+  decodes. That's not the guess that faulted hog.w3g. On 1200 random sites
+  already in place it gave the same decode for 1106 and refused 94 (several
+  ways, or none).
+- `pops_of`: a callee whose exits are tail jumps to different places pops
+  what its own decode ends with; 33 imports' arguments declared.
+- A replacement over a hook of ours hides it, and no self-test sees that
+  (the function itself is right): with 0x6F5A3EF0 (the main menu shown)
+  ours, `-loadfile` of a save stopped at the menu, `load_save`'s hook,
+  put in before, being "the original". So `install_once` leaves alone what
+  has a hook already (`hook::jumps`, the probes' too), and the tool's
+  `HOOKED` reads the probes' addresses (`stages`, `drawers`): five
+  functions with one in their body were ours and are the original's again.
+- tests/maps/saveload.sh is run with nothing heavy beside it: after a slow
+  load the game catches up (2 s of its time in 0.1 s), and
+  `TriggerSleepAction`, by the real clock, isn't over by the map's dump
+  (`asleep [0]`; with the older replacements too).
+
+What's left by what stops it (2026-12-24, 811 of Game.dll's before the
+133 above, 683 now): compared
 on no input ~175; an import's thunk 149 (left as they are); other hooks'
 own code 38; `call pops more than pushed` 40; a register its callers read
 not known at its end (the cookie's, mostly) 28; a callee's pops not known
