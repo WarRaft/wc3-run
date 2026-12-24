@@ -2969,13 +2969,15 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    done).
 4. **SCmd** (2-3 h; done 2026-12-22): `SCmdRegisterArgList`, `SCmdProcessCommandLine`,
    `SCmdRegisterArgument`, `SCmdProcess` (and their helpers).
-5. **SComp** (4-6 h; 2026-12-22: every method ours both ways; Storm's
-   left only on bad data and a Huffman packing over its room): `SCompCompress`'s way through the methods (as
-   `SCompDecompress`'s), then each method on storm-rs's (`compression/`:
-   PKWARE, zlib through flate2, Huffman, ADPCM; whether storm-rs
-   compresses PKWARE and Huffman: check). Checked on good data only:
-   on bad input a method's output hangs on memory (see `SCompDecompress`
-   above).
+5. **SComp** (done 2026-12-24: every method ours both ways, on bad data
+   too: `game/unpack.rs` (explode, zlib 1.1.4's inflate, ADPCM),
+   `game/huff.rs`, `game/deflate.rs`, `game/implode.rs`; Storm's called by
+   the self-tests only). A bad input's output is what was made till it went
+   wrong; zlib leaves `*size` as it was; Huffman reads on past its input; a
+   Huffman tree with no room for one more byte faults as Storm's. Differs:
+   a zlib distance from before the start gives 0, where Storm copies its
+   stack's memory. Huffman types 9-255 (bad input only) read Storm's data
+   at 0x15042140 + type*0x102, as Storm does.
 6. **SErrDisplayError's dumps** (done 2026-12-23, `game/sdump.rs`):
    `ERROR_TXT`, `DUMPS`, `STACK_WALK`, `MINIDUMP`, dbghelp's loading.
    Only on a crash. Written as Storm's (Error.txt in its format, the
@@ -3071,9 +3073,7 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    Storm's: SFileReadFileEx's reads `read_at` leaves (past an archive
    file's end by requests: Storm's requests' thread;
    a callback; a block storm-rs doesn't give, as one in one unit; past
-   the end otherwise ours now); SComp's methods on bad data (zlib's `uncompress` leaves `*size`
-   as it was and what it wrote so far; explode's, Huffman's and ADPCM's
-   partial output) and Huffman's packing past its room.
+   the end otherwise ours now).
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

@@ -4229,3 +4229,273 @@ at = 0x15025030
 name = "SMem_Init"
 source = "ours"
 about = "Once: its three flags from the registry (\"Internal\"), its 256 lists' locks, 0x1505536c 1: set up."
+
+[[function]]
+at = 0x1500D240
+name = "SComp_AdpcmUnpack"
+source = "ours"
+about = "(eax out, ecx in size, room, in, channels): made."
+
+[[function]]
+at = 0x1500D440
+name = "SComp_PkwareRead"
+source = "ours"
+about = "(buffer, size*, context): explode's and implode's input."
+
+[[function]]
+at = 0x1500D480
+name = "SComp_PkwareWrite"
+source = "ours"
+about = "(buffer, size*, context): their output."
+
+[[function]]
+at = 0x1500D7F0
+name = "SComp_Uncompress"
+source = "ours"
+about = "(ecx out, esi size*, in, in size): zlib's uncompress."
+
+[[function]]
+at = 0x1500D620
+name = "SComp_ZAlloc"
+source = "ours"
+about = "(ecx opaque, edx items, size): from the caller's stack buffer, else SMemAlloc."
+
+[[function]]
+at = 0x1500D670
+name = "SComp_ZFree"
+source = "ours"
+about = "(ecx opaque, edx block)."
+
+[[function]]
+at = 0x1500DA10
+name = "SComp_FreeWorkBuffer"
+source = "ours"
+about = "The kept work buffer freed (Storm unloaded)."
+
+[[function]]
+at = 0x1500CEC0
+name = "HuffBits_Put"
+source = "ours"
+about = "(ecx bits, value, count)."
+
+[[function]]
+at = 0x1500CF10
+name = "HuffBits_Flush"
+source = "ours"
+about = "(ecx bits)."
+
+[[function]]
+at = 0x1500CF50
+name = "Huff_PutCode"
+source = "ours"
+about = "(ecx tree, bits, value)."
+
+[[function]]
+at = 0x1500DF20
+name = "Huff_DecodeValue"
+source = "ours"
+about = "(ecx tree, bits)."
+
+[[function]]
+at = 0x1500E0B0
+name = "HuffNode_Ctor"
+source = "ours"
+about = "(ecx node)."
+
+[[function]]
+at = 0x1500E0C0
+name = "Huff_BuildTree"
+source = "ours"
+about = "(ecx tree, type): from the type's weights (0x15042140, 0x102 bytes each)."
+
+[[function]]
+at = 0x1500E4C0
+name = "Huff_IncWeight"
+source = "ours"
+about = "(ecx tree, node)."
+
+[[function]]
+at = 0x1500E630
+name = "Huff_InsertBranch"
+source = "ours"
+about = "(ecx tree, value)."
+
+[[function]]
+at = 0x1500E5C0
+name = "Huff_Ctor"
+source = "ours"
+about = "(ecx tree)."
+
+[[function]]
+at = 0x1500E7D0
+name = "Huff_Dtor"
+source = "ours"
+about = "(ecx tree)."
+
+[[function]]
+at = 0x1500E870
+name = "Huff_Decompress"
+source = "ours"
+about = "(ecx tree, out, room, bits)."
+
+[[function]]
+at = 0x1500E970
+name = "Huff_Compress"
+source = "ours"
+about = "(ecx tree, bits, in, size, type)."
+
+[[function]]
+at = 0x15039BC0
+name = "explode"
+source = "ours"
+about = "(read, write, work, param): PKWARE DCL's."
+
+[[function]]
+at = 0x15039D40
+name = "Explode_Expand"
+source = "ours"
+about = "(work)."
+
+[[function]]
+at = 0x15039E40
+name = "Explode_DecodeLit"
+source = "ours"
+about = "(work)."
+
+[[function]]
+at = 0x15039FF0
+name = "Explode_DecodeDist"
+source = "ours"
+about = "(work, length)."
+
+[[function]]
+at = 0x1503A070
+name = "Explode_WasteBits"
+source = "ours"
+about = "(work, count)."
+
+[[function]]
+at = 0x1503A100
+name = "Explode_GenDecodeTabs"
+source = "ours"
+about = "(count, bits, codes, table)."
+
+[[function]]
+at = 0x1503A140
+name = "Explode_GenAscTabs"
+source = "ours"
+about = "(work)."
+
+[[function]]
+at = 0x1503BA50
+name = "inflate"
+source = "ours"
+about = "zlib 1.1.4's (stream, flush)."
+
+[[function]]
+at = 0x1503BA30
+name = "inflateInit_"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503B8C0
+name = "inflateInit2_"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503B880
+name = "inflateEnd"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503BE40
+name = "zcalloc"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503BE60
+name = "zcfree"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503D990
+name = "inflate_blocks_reset"
+source = "ours"
+about = "zlib 1.1.4's (by its calls and zlib's source; its body not read)."
+
+[[function]]
+at = 0x1503DA00
+name = "inflate_blocks_new"
+source = "ours"
+about = "zlib 1.1.4's (by its calls and zlib's source; its body not read)."
+
+[[function]]
+at = 0x1503DAB0
+name = "inflate_blocks"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503E680
+name = "inflate_blocks_free"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503E6F0
+name = "inflate_codes_new"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503E730
+name = "inflate_codes"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503EDF0
+name = "inflate_codes_free"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503EE00
+name = "inflate_trees_bits"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503EEB0
+name = "huft_build"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503F360
+name = "inflate_trees_dynamic"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503F4C0
+name = "inflate_trees_fixed"
+source = "ours"
+about = "zlib 1.1.4's (by its calls and zlib's source; its body not read)."
+
+[[function]]
+at = 0x1503F4F0
+name = "inflate_flush"
+source = "ours"
+about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x1503F630
+name = "inflate_fast"
+source = "ours"
+about = "zlib 1.1.4's."
