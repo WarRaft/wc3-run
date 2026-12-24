@@ -2631,7 +2631,8 @@ def words(ops, pop, at):
 # (`native_calls_unchecked.txt`, from the selftest's debug log).
 UNCHECKED = set()
 _u = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_unchecked.txt')
-if os.path.exists(_u):
+# (`--unchecked`: put in all the same, to list them anew.)
+if os.path.exists(_u) and '--unchecked' not in sys.argv:
     UNCHECKED = {int(x, 16) for x in open(_u).read().split() if not x.startswith('#')}
 
 # What a method's call pops where the original's run showed what it

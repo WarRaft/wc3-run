@@ -919,7 +919,7 @@
 6f46a6e0	36	85	open	74	Call_Chain
 6f54db90	15	197	open	16	Call_Chain
 6f291a60	45	61	open	2	Call_Chain
-6f695a70	15	171	open	15	
+6f695a70	15	171	open	15	Call_Chain
 6f467c50	36	69	open	36	Call_Chain
 6f7e96e0	308	8	open	0	Unwind_Funclet
 6f3beeb0	34	68	open	34	Call_Chain
@@ -961,7 +961,7 @@
 6f01f7d0	14	88	open	58	Call_Chain
 6f2faf90	6	204	open	7	Call_Chain
 6f689760	13	94	open	15	Call_Chain
-6f695b20	7	172	open	7	
+6f695b20	7	172	open	7	Call_Chain
 6f3c2de0	4	295	open	0	GetOrderTarget,GetOrderTargetDestructable,GetOrderTargetItem,GetOrderTargetUnit
 6f7e9c40	146	8	open	0	Unwind_Funclet
 6f3c3760	3	388	open	0	GetSpellTargetDestructable,GetSpellTargetItem,GetSpellTargetUnit
@@ -992,7 +992,7 @@
 6f795350	4	241	open	11	Call_Chain
 6f2d9350	12	79	open	12	Call_Chain
 6f55b7f0	4	235	open	0	Call_Chain
-6f696cb0	5	185	open	5	
+6f696cb0	5	185	open	5	Call_Chain
 6f109970	2	462	open	0	Call_Chain
 6f7e9c78	115	8	open	0	Unwind_Funclet
 6f0a3d90	9	102	open	12	Call_Chain
@@ -1190,11 +1190,11 @@
 6f64db50	6	67	open	0	Call_Chain
 6f7100c0	6	67	open	0	Frees_Calling
 6f3ca6e0	5	80	open	0	SyncStoredInteger,SyncStoredReal,SyncStoredBoolean,SyncStoredUnit
-6f6a2550	2	200	open	2	
+6f6a2550	2	200	open	2	Call_Chain
 6f065930	6	66	open	0	Call_Chain
 6f319240	3	131	open	2	Call_Chain
 6f51ac10	2	196	open	3	Call_Chain
-6f696140	2	196	open	2	
+6f696140	2	196	open	2	Call_Chain
 6f7ecc80	49	8	open	0	Unwind_Funclet
 6f0a59f0	3	130	open	3	Call_Chain
 6f14f350	2	195	open	0	Call_Chain
@@ -1223,7 +1223,7 @@
 6f402a80	12	31	open	12	Call_Chain
 6f402670	2	185	open	4	Call_Chain
 6f053e20	3	123	open	0	Call_Chain
-6f6964f0	2	184	open	2	
+6f6964f0	2	184	open	2	Call_Chain
 6f7f10d8	46	8	open	0	Unwind_Funclet
 6f0650d0	4	91	open	4	Call_Chain
 6f0fc9c0	4	91	open	8	Call_Chain
@@ -1243,7 +1243,7 @@
 6f065e40	3	118	open	3	Call_Chain
 6f6f48d0	2	177	open	2	Call_Chain
 6f05d1a0	4	88	open	7	Call_Chain
-6f6ad620	2	176	open	2	
+6f6ad620	2	176	open	2	Call_Chain
 6f8411c8	16	22	open	0	Call_Chain
 6f33c340	2	174	open	0	Call_Chain
 6f5e1e30	4	87	open	0	Call_Chain
@@ -1730,7 +1730,7 @@
 6f3b9fd0	4	39	open	0	Call_Chain
 6f3cbb20	2	78	open	0	DestroyQuest,DestroyDefeatCondition
 6f4c1e20	2	78	open	214	Call_Chain
-6f4e8160	6	26	open	6	
+6f4e8160	6	26	open	6	Call_Chain
 6f57c980	2	78	open	5	Call_Chain
 6f585640	2	78	open	0	Call_Chain
 6f6d8a70	2	78	open	12	Call_Chain
@@ -1928,7 +1928,7 @@
 6f287c60	2	61	open	0	Call_Chain
 6f3c8360	2	61	open	0	UnitHasBuffsEx,UnitCountBuffsEx
 6f3e2840	2	61	open	0	Call_Chain
-6f4e8010	2	61	open	2	
+6f4e8010	2	61	open	2	Call_Chain
 6f520260	2	61	open	2	Call_Chain
 6f5203a0	2	61	open	2	Call_Chain
 6f688360	2	61	open	2	Call_Chain
@@ -1962,7 +1962,7 @@
 6f1621b0	2	57	open	0	Call_Chain
 6f25bd20	2	57	open	15	Call_Chain
 6f3b3370	3	38	open	0	SetCampaignAvailable,SetOpCinematicAvailable,SetEdCinematicAvailable
-6f4e8090	2	57	open	2	
+6f4e8090	2	57	open	2	Call_Chain
 6f585e10	2	57	open	2	Call_Chain
 6f0ddfa0	2	56	open	0	Call_Chain
 6f198e20	2	56	open	0	Call_Chain

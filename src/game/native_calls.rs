@@ -262,12 +262,27 @@ fn fault(why: u8) {
 
 thread_local! {
     static WHY: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+    /// The first address of the run where nothing is (0: none).
+    static NOWHERE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+fn nowhere(a: u32, n: u32) {
+    if FAULTED.get() {
+        return;
+    }
+    if !mem::readable(a, n) {
+        NOWHERE.set(if mem::readable(a, 1) { a.wrapping_add(n - 1) } else { a });
+    } else if DATA.contains(&a) {
+        // A write into Game.dll's own data (`mov [t + eax*4], ecx`).
+        NOWHERE.set(a);
+    }
 }
 
 fn fine(a: u32, n: u32) -> bool {
     if !PROBE.get() || mem::readable(a, n) {
         return true;
     }
+    nowhere(a, n);
     fault(1);
     false
 }
@@ -302,6 +317,7 @@ fn fine_w(a: u32, n: u32) -> bool {
         return true;
     }
     if !WRITABLE.with_borrow(|w| w.iter().any(|&(lo, hi)| lo <= a && a.wrapping_add(n) <= hi && a.wrapping_add(n) >= a)) {
+        nowhere(a, n);
         fault(2);
         return false;
     }
@@ -797,19 +813,33 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 // A method not the object's (nowhere in it, nor in the first
                 // 64 KB, which go to its stand-in too): the game's code on
                 // the check's inputs (the original's too): not run.
-                if PROBE.get() && matches!(op, Op::CallReg(..) | Op::CallMem(..) | Op::CallGlobal(..)) && !(low()..code()).contains(&f) && f >= 0x1_0000 {
-                    fault(6);
+                // But a method of Game.dll's the check put a stand-in at
+                // (`PATCHED`): as a direct call's.
+                let mut patched = false;
+                if PROBE.get()
+                    && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) | Op::CallGlobal(_, _, pop) = op
+                    && !(low()..code()).contains(&f)
+                    && f >= 0x1_0000
+                {
+                    patched = PATCHED.with_borrow(|p| p.contains(&(f, pop)));
+                    if !patched {
+                        if !FAULTED.get() && PATCHED.with_borrow(|p| p.iter().all(|m| m.0 != f)) {
+                            METHOD_IN.set(Some((f, pop, k)));
+                        }
+                        fault(6);
+                    }
                 }
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
                 // answers, written into the object, are the methods' NOP
                 // slide's bytes then: `enter`): as a loop not ending.
-                if PROBE.get() && CALLS.get() > CALLS_MOST {
+                if PROBE.get() && CALLS.get() > CALLS_MOST.max(ops.len() as u32) {
                     fault(7);
                 }
                 if FAULTED.get() {
                     return (0, 0, 0);
                 }
                 if RECORD.get()
+                    && !patched
                     && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) | Op::CallGlobal(_, _, pop) = op
                 {
                     METHODS.with_borrow_mut(|m| m.push((pop, k)));
@@ -1011,6 +1041,14 @@ thread_local! {
     static ZERO_AT: std::cell::Cell<u32> = const { std::cell::Cell::new(u32::MAX) };
     /// The check's: this round's stand-ins answer small numbers (an
     /// index, a count), each call its own, from this one.
+    /// Game.dll's methods a stand-in is put at for the site (through a table
+    /// the function itself wrote into the object, a constructor's), what
+    /// each pops; and the one the last run stopped at (its pop, its words).
+    static PATCHED: std::cell::RefCell<Vec<(u32, u32)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static METHOD_IN: std::cell::Cell<Option<(u32, u32, u32)>> = const { std::cell::Cell::new(None) };
+    /// Past PLAIN, in every other round: answers of every kind (0 often: a
+    /// list's end, a search's nothing).
+    static MIXED_ANSWERS: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     static SMALL_ANSWERS: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     /// The check's: the function each stand-in stands for now.
     static SLOTS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
@@ -1066,11 +1104,41 @@ const KEEP: u32 = 0x100;
 /// The check's rounds of mixed objects for each site.
 const ROUNDS: u64 = 24;
 /// The most rounds of mixed objects for a site none of ROUNDS reached.
-const ROUNDS_MOST: u64 = 128;
+const ROUNDS_MOST: u64 = 384;
+/// The rounds past ROUNDS of the same kind; the ones after them take
+/// everything else: memory made where nothing is (`MADE_MOST`), stand-ins
+/// at Game.dll's methods (`PATCHED`), answers and words of other mixes.
+const PLAIN: u64 = 128;
 /// The check's: the most ops ours runs on an input.
 const STEPS: u32 = 100_000;
 /// The most calls of the check's stand-ins one run of ours makes.
 const CALLS_MOST: u32 = 256;
+/// Past PLAIN, a site few were compared of: memory made where the input
+/// reads or writes and nothing is (`[t + i*0x16C]`, `i` a pointer's size),
+/// `MADE_LEN` around it, the input run again, up to `MADE_MOST` pieces.
+const MADE_MOST: usize = 48;
+const MADE_LEN: u32 = 0x8000;
+
+/// Game.dll's `.data` (written, no code): a piece of it is kept, given back
+/// before each run and after the site.
+const DATA: std::ops::Range<u32> = 0x6FA4_F000..0x6FAE_8000;
+/// Game.dll's code.
+const TEXT: std::ops::Range<u32> = 0x6F00_1000..0x6F86_C60A;
+/// Rounds go on past ROUNDS until so many inputs are compared.
+const ENOUGH: usize = 8;
+
+/// Such a piece at `a`: its start, its length; None in the first 64 KB (a
+/// method there is the trap's) or where something is.
+fn make_at(a: u32) -> Option<(u32, u32)> {
+    if DATA.contains(&a) {
+        return Some((a & !0xFFF, 0x1000));
+    }
+    let at = a & !0x3FFF;
+    if a < 0x1_0000 {
+        return None;
+    }
+    [MADE_LEN, 0x4000].into_iter().find(|&len| mem::map_at(at, len, false).is_ok()).map(|len| (at, len))
+}
 /// The check's objects' bytes, a pass of the sites with each: every word
 /// of the object, and of the stack below. 0x90: a negative word (a link
 /// the end of its list, its `not` the list's owner in the game's DLL:
@@ -1224,6 +1292,15 @@ fn answer() -> u32 {
     CALLS.set(k + 1);
     if k == ZERO_AT.get() {
         0
+    } else if let Some(seed) = MIXED_ANSWERS.get() {
+        let x = (seed.wrapping_mul(0x9E37_79B9) ^ k.wrapping_mul(0x85EB_CA6B)).wrapping_mul(0xC2B2_AE35);
+        match x >> 28 {
+            0..=6 => 0,
+            7 | 8 => 1,
+            9 => (x >> 20) % 16,
+            10 => u32::MAX,
+            _ => object() + 0x100 + 4 * k,
+        }
     } else if let Some(b) = SMALL_ANSWERS.get() {
         (b + 5 * k) % 16
     } else {
@@ -1525,25 +1602,44 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             // Seeded (a round past the first ones): the object's first 16 KB of
             // words mixed (the object, 0, 1, small, 16 bits, a word of it), so
             // the ways 0x90909090 never takes are taken too.
+            let made_at = std::cell::RefCell::new(Vec::<(u32, u32)>::new());
+            let data_was = std::cell::RefCell::new(Vec::<(u32, Vec<u8>)>::new());
             let fresh = |seed: u64| unsafe {
                 mem::write(low(), &blank);
                 if seed != 0 {
                     let mut x = seed ^ (at as u64) << 20;
-                    for i in 0..0x1000u32 {
+                    let mut word = || {
                         x ^= x << 13;
                         x ^= x >> 7;
                         x ^= x << 17;
                         let r = (x >> 16) as u32;
-                        let v = match r % 8 {
+                        // Past PLAIN some rounds mostly the object, some
+                        // mostly small numbers.
+                        let r = match (seed > PLAIN, seed % 3) {
+                            (true, 1) if (r >> 20) % 4 != 0 => r & !7,
+                            (true, 2) if (r >> 20) % 2 != 0 => r & !7 | 5,
+                            _ => r,
+                        };
+                        match r % 8 {
                             0..=2 => object,
                             3 => 0,
                             4 => 1,
                             5 => (r >> 3) % 16,
                             6 => (r >> 3) & 0xFFFF,
                             _ => object + 4 * ((r >> 3) % 0x400),
-                        };
-                        mem::write_u32(object + 4 * i, v);
+                        }
+                    };
+                    for i in 0..0x1000u32 {
+                        mem::write_u32(object + 4 * i, word());
                     }
+                    for &(a, len) in made_at.borrow().iter().filter(|m| !DATA.contains(&m.0)) {
+                        for i in 0..len / 4 {
+                            mem::write_u32(a + 4 * i, word());
+                        }
+                    }
+                }
+                for (a, was) in data_was.borrow().iter() {
+                    mem::write(*a, was);
                 }
                 mem::write(code, &jump);
                 // The globals the object, or in one of each 4 mixed rounds
@@ -1562,7 +1658,11 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
             };
             let after = || {
-                let bytes = unsafe { mem::slice(low(), LEN) }.to_vec();
+                let mut bytes = unsafe { mem::slice(low(), LEN) }.to_vec();
+                // The pieces made (after the object's in what's compared).
+                for &(a, len) in made_at.borrow().iter() {
+                    bytes.extend_from_slice(unsafe { mem::slice(a, len) });
+                }
                 let g: Vec<u32> = gs.iter().map(|&(g, _)| rd(g)).collect();
                 (bytes, g)
             };
@@ -1576,13 +1676,18 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             let mut zeros = vec![u32::MAX];
             let mut next = 0;
             let mut seed = 0u64;
+            let mut within = 0;
             loop {
+                if seed <= ROUNDS {
+                    within = total - before;
+                }
                 // Then rounds of mixed objects, no call answered 0.
                 let zero = if next < zeros.len() {
                     next += 1;
                     zeros[next - 1]
-                } else if seed < ROUNDS || (total == before && seed < ROUNDS_MOST) {
-                    // Past ROUNDS only while none was compared.
+                } else if seed < ROUNDS || (within == 0 && total - before < ENOUGH && seed < ROUNDS_MOST) {
+                    // Past ROUNDS only for a site none was compared of
+                    // within them, till a few are.
                     seed += 1;
                     u32::MAX
                 } else {
@@ -1604,6 +1709,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // eax*4]` after a call; not the globals' round: `t` may be
                 // one).
                 let eax = if seed % 4 == 2 { small(2) } else { object + 0x180 };
+                MIXED_ANSWERS.set((seed > PLAIN && seed % 2 == 0).then_some(seed as u32));
                 SMALL_ANSWERS.set((seed % 4 == 0 && seed != 0).then_some(seed as u32 / 4 % 16));
                 ZERO_AT.set(zero);
                 // Ours first: where it reads or writes where nothing is, the
@@ -1612,12 +1718,17 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 hook::call_regs(cpu, fill, regs, &[]);
                 // The stack: ours's own (`exec`'s) below its return address,
                 // and its arguments.
-                WRITABLE.with_borrow_mut(|w| w.truncate(1 + gs.len()));
+                WRITABLE.with_borrow_mut(|w| {
+                    w.truncate(1 + gs.len());
+                    w.extend(made_at.borrow().iter().map(|&(a, len)| (a, a + len)));
+                });
                 CALLS.set(0);
                 log::trace!("{at:#x}: ours, 0 at {zero}");
                 RECORD.set(true);
                 PROBE.set(true);
                 FAULTED.set(false);
+                NOWHERE.set(0);
+                METHOD_IN.set(None);
                 CALL_OPS.with_borrow_mut(Vec::clear);
                 METHODS.with_borrow_mut(Vec::clear);
                 METHOD_AT.set(0);
@@ -1636,6 +1747,37 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 let mut ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
                 let (om, og) = after();
                 if FAULTED.get() {
+                    if seed > PLAIN && NOWHERE.get() != 0 && made_at.borrow().len() < MADE_MOST {
+                        if let Some(m) = make_at(NOWHERE.get()).filter(|m| !made_at.borrow().contains(m)) {
+                            if DATA.contains(&m.0) {
+                                // As it was: this run wrote none of it,
+                                // but the globals set (put back over it
+                                // after the site).
+                                data_was.borrow_mut().push((m.0, unsafe { mem::slice(m.0, m.1) }.to_vec()));
+                            }
+                            made_at.borrow_mut().push(m);
+                            // The same round again.
+                            seed -= 1;
+                            continue;
+                        }
+                    }
+                    if seed > PLAIN
+                        && let Some((f, pop, k)) = METHOD_IN.get()
+                        && (TEXT.contains(&f) && f != at && kept.iter().all(|(g, _)| *g != f))
+                        && let Ok(t) = stand(cpu, kept.len() + imports.len() + 1, f, pop, k)
+                    {
+                        let mut j = [0xE9, 0, 0, 0, 0];
+                        j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
+                        let mut k5 = [0u8; 5];
+                        unsafe {
+                            k5.copy_from_slice(std::slice::from_raw_parts(f as usize as *const u8, 5));
+                            mem::write(f, &j);
+                        }
+                        kept.push((f, k5));
+                        PATCHED.with_borrow_mut(|p| p.push((f, pop)));
+                        seed -= 1;
+                        continue;
+                    }
                     skipped += 1;
                     whys[WHY.get() as usize & 15] += 1;
                     // The first run left out too (a loop on till a call
@@ -1698,6 +1840,12 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
                 total += 1;
             }
+            for (a, was) in data_was.take() {
+                unsafe { mem::write(a, &was) };
+            }
+            for (a, _) in made_at.take().into_iter().filter(|m| !DATA.contains(&m.0)) {
+                mem::unmap(a);
+            }
             if total == before {
                 left.push((at, n, pop, ops));
                 if last {
@@ -1705,7 +1853,9 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 }
             }
             crate::cpu::emu::trap(0, 0, 0);
+            MIXED_ANSWERS.set(None);
             SMALL_ANSWERS.set(None);
+            PATCHED.with_borrow_mut(Vec::clear);
             SELF_TO.set((0, 0));
             for (g, v) in imports.into_iter().rev() {
                 wr(g, v);

@@ -1607,18 +1607,18 @@ wc3-launcher's `tests/taken.ps1` (`TAKEN=6F000000`).
 ### What's left, and the next families
 
 `inventory/game.dll/summary.txt` after the straight x86 functions'
-contracts let in and the unwinding funclets (2026-12-24; 1.26a; replaced
+contracts let in, the unwinding funclets and the unchecked sites (2026-12-24; 1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9416 | 86 |
-| `leaf` | 1435 | 1421 | 14 |
-| `pure-tree` | 5121 | 5099 | 22 |
-| `tree` | 1591 | 1571 | 20 |
-| `runtime-tree` | 10191 | 9993 | 198 |
-| `open` | 44408 | 43654 | 754 |
-| all | 72248 | 71154 | 1094 |
+| `pure-leaf` | 9502 | 9450 | 52 |
+| `leaf` | 1435 | 1429 | 6 |
+| `pure-tree` | 5121 | 5103 | 18 |
+| `tree` | 1591 | 1577 | 14 |
+| `runtime-tree` | 10191 | 10030 | 161 |
+| `open` | 44408 | 43848 | 560 |
+| all | 72248 | 71437 | 811 |
 | JASS natives (`natives.tsv`) | 1291 | 1276 | 15 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1676,8 +1676,29 @@ SRgn's check (`block_state`) called a made-up word that happened to be an
 address in one block a difference (seen once): each word is compared by
 itself too now.
 
-What's left by what stops it (2026-12-24, 1094 of Game.dll's): compared
-on no input 455; an import's thunk 149 (left as they are); other hooks'
+Then (2026-12-24): the unchecked sites, 479 to 177 (302 more, none
+different; 283 of them in the inventory's list of functions). A site none of the first 128 rounds compared (`PLAIN`) gets 256
+more, until 8 inputs are compared (`ENOUGH`), in which the check gives the
+code what it stops at and runs the same round again:
+- memory made where it reads or writes and nothing is (`make_at`: an index
+  of a pointer's size), the same for both sides, compared and unmapped
+  after; a page of Game.dll's `.data` it writes is kept and given back;
+- a stand-in at a method of Game.dll's reached through a table the function
+  itself wrote (`PATCHED`: constructors, `mov [esi], vtable; ... call
+  [eax+0x18]`), as at a direct call's;
+- answers of every kind (`MIXED_ANSWERS`: 0 in 7 of 16, a list's end), words
+  mostly the object or mostly small numbers.
+More than 256 calls are fine where the function has more ops than that.
+The rounds up to 128 stay as they were: some sites are compared only there.
+`native_calls.py --unchecked` puts the listed ones in to try them anew; for
+a quick build, put only those into `call_chains_sites.rs` (43 s, their check
+75 s). Call_Chain's check in 4 processes by `WC3RUN_CHECK_FROM`/`_TO` (a
+quarter of the sites each): 2 minutes, not 5. The 177 left: a null or small
+pointer read (~70), writes into the game's memory (~37), loops that don't
+end (~60).
+
+What's left by what stops it (2026-12-24, 811 of Game.dll's): compared
+on no input ~175; an import's thunk 149 (left as they are); other hooks'
 own code 38; `call pops more than pushed` 40; a register its callers read
 not known at its end (the cookie's, mostly) 28; a callee's pops not known
 28; a stack address read back 20; `mov [m], esp` 19; a `pop` of a kept
