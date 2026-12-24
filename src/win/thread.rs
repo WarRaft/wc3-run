@@ -82,6 +82,15 @@ fn enter(cpu: &mut dyn Cpu, teb: u32, top: u32) -> io::Result<()> {
     Ok(())
 }
 
+/// The thread running, its guest's part ended: its stack and TEB given
+/// back, as Windows does (a megabyte a thread of the guest's 4 GB).
+fn gone() {
+    let teb = TEB.replace(0);
+    let bottom = unsafe { mem::read_u32(teb + 0x08) } - 0x1000;
+    mem::unmap(bottom);
+    mem::unmap(teb);
+}
+
 /// Makes this host thread the guest's main thread; its TEB.
 pub fn main_thread(cpu: &mut dyn Cpu) -> io::Result<u32> {
     let (teb, top) = new(1 << 20)?;
@@ -112,6 +121,7 @@ pub fn spawn(start: u32, param: u32, stack: u32, suspended: bool) -> io::Result<
         SPAWNED.set(true);
         let code = cpu.call(start, &[param]);
         super::tls::thread_ends(&mut cpu);
+        gone();
         log::debug!("thread {id} ends: {code:#x}");
         sync::thread_ended(handle, code);
     })?;
@@ -127,6 +137,7 @@ pub fn host(name: String, f: impl FnOnce(&mut dyn Cpu) + Send + 'static) -> io::
         enter(&mut cpu, teb, top).expect("a guest thread");
         f(&mut cpu);
         super::tls::thread_ends(&mut cpu);
+        gone();
     })?;
     Ok(())
 }

@@ -1076,9 +1076,51 @@
       "ordinal": 335
     },
     {
+      "at": "0x1500CEC0",
+      "name": "HuffBits_Put",
+      "about": "(ecx bits, value, count).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500CF10",
+      "name": "HuffBits_Flush",
+      "about": "(ecx bits).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500CF50",
+      "name": "Huff_PutCode",
+      "about": "(ecx tree, bits, value).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500CFA0",
       "name": "SComp_AdpcmEncode",
       "about": "(out, room, in, size, channels, shift): IMA ADPCM; 0x81 steps bounded by the samples left. Read for wc3-run's SComp (game/scomp.rs adpcm_pack).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D240",
+      "name": "SComp_AdpcmUnpack",
+      "about": "(eax out, ecx in size, room, in, channels): made.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D440",
+      "name": "SComp_PkwareRead",
+      "about": "(buffer, size*, context): explode's and implode's input.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D480",
+      "name": "SComp_PkwareWrite",
+      "about": "(buffer, size*, context): their output.",
       "status": "known",
       "source": "ours"
     },
@@ -1097,6 +1139,20 @@
       "source": "ours"
     },
     {
+      "at": "0x1500D620",
+      "name": "SComp_ZAlloc",
+      "about": "(ecx opaque, edx items, size): from the caller's stack buffer, else SMemAlloc.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D670",
+      "name": "SComp_ZFree",
+      "about": "(ecx opaque, edx block).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500D6A0",
       "name": "SComp_Compress2",
       "about": "zlib 1.1.4's compress2 on a stack arena (0x493e0 bytes, zalloc 0x1500d620): deflateInit_, deflate(Z_FINISH), deflateEnd; Z_BUF_ERROR when it didn't end.",
@@ -1107,6 +1163,13 @@
       "at": "0x1500D790",
       "name": "SComp_Deflate",
       "about": "(ecx out, edx size*; in, in size, type*, level): zlib (flag 2): level 1 as 9, 2 as 1, else the default; *size total_out on success (else kept), *type 0. Read for wc3-run's SComp (game/scomp.rs zlib_pack, game/deflate.rs).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500D7F0",
+      "name": "SComp_Uncompress",
+      "about": "(ecx out, esi size*, in, in size): zlib's uncompress.",
       "status": "known",
       "source": "ours"
     },
@@ -1128,6 +1191,13 @@
       "at": "0x1500D9F0",
       "name": "SComp_AdpcmStereoDecode",
       "about": "(ecx out, edx size*; in, in size, last): IMA ADPCM stereo (flag 0x80).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500DA10",
+      "name": "SComp_FreeWorkBuffer",
+      "about": "The kept work buffer freed (Storm unloaded).",
       "status": "known",
       "source": "ours"
     },
@@ -1155,6 +1225,13 @@
       "source": "ours"
     },
     {
+      "at": "0x1500DF20",
+      "name": "Huff_DecodeValue",
+      "about": "(ecx tree, bits).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1500E090",
       "name": "SCompDecompress",
       "about": "(out, size*, in, in size): SComp_Decompress with 0. Replaced in wc3-run (game/scomp.rs; the methods still Storm's).",
@@ -1162,6 +1239,62 @@
       "source": "checked",
       "ordinal": 552,
       "imported": true
+    },
+    {
+      "at": "0x1500E0B0",
+      "name": "HuffNode_Ctor",
+      "about": "(ecx node).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E0C0",
+      "name": "Huff_BuildTree",
+      "about": "(ecx tree, type): from the type's weights (0x15042140, 0x102 bytes each).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E4C0",
+      "name": "Huff_IncWeight",
+      "about": "(ecx tree, node).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E5C0",
+      "name": "Huff_Ctor",
+      "about": "(ecx tree).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E630",
+      "name": "Huff_InsertBranch",
+      "about": "(ecx tree, value).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E7D0",
+      "name": "Huff_Dtor",
+      "about": "(ecx tree).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E870",
+      "name": "Huff_Decompress",
+      "about": "(ecx tree, out, room, bits).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1500E970",
+      "name": "Huff_Compress",
+      "about": "(ecx tree, bits, in, size, type).",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1500EB80",
@@ -1482,6 +1615,13 @@
       "at": "0x15014DB0",
       "name": "SErr_EnterMade",
       "about": "(lock): the locks made as Storm makes them (0x150495b0), the lock entered. Read for wc3-run's SErrDisplayError (game/sdump.rs).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15014DF0",
+      "name": "SErr_InitMinidumps",
+      "about": "0x15057700 1; \"Internal\", \"No Minidumps\" of the registry into 0x1504c194.",
       "status": "known",
       "source": "ours"
     },
@@ -1832,6 +1972,20 @@
       "ordinal": 372
     },
     {
+      "at": "0x15017500",
+      "name": "SFile_ExplodeRead",
+      "about": "cdecl (buffer, size*, context).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15017540",
+      "name": "SFile_ExplodeWrite",
+      "about": "cdecl (buffer, size*, context).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15017570",
       "name": "SFile_Decrypt",
       "about": "(ecx key, eax bytes, edx data): the MPQ decryption through the crypt table's fifth part (+0x1000).",
@@ -1982,23 +2136,30 @@
       "imported": true
     },
     {
+      "at": "0x15017D30",
+      "name": "SFile_ExplodeSector",
+      "about": "stdcall (out, in, in size): always 1, under the lock 0x1504c438.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15017DC0",
       "name": "SFile_ReadWholeSectors",
-      "about": "Whole sectors read and unpacked into the caller's buffer; one unpacked with the ADPCM methods (byte & 0xc0) stops the CRC check (state 1).",
+      "about": "Whole sectors read and unpacked into the caller's buffer; one unpacked with the ADPCM methods (byte & 0xc0) stops the CRC check (state 1). In Rust in wc3-run (game/sfile.rs).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x150182B0",
       "name": "SFile_CachedSector",
-      "about": "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it.",
+      "about": "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it. In Rust in wc3-run (game/sfile.rs).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x15018340",
       "name": "SFile_ReadSectors",
-      "about": "A file's sectors read and unpacked (the archive's sector cache).",
+      "about": "A file's sectors read and unpacked (the archive's sector cache). In Rust in wc3-run (game/sfile.rs).",
       "status": "known",
       "source": "ours"
     },
@@ -2201,9 +2362,16 @@
       "imported": true
     },
     {
+      "at": "0x15019E80",
+      "name": "TSList_DeleteDone",
+      "about": "(ecx list; node): unlinked and freed; gives the next.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15019F50",
       "name": "SFile_QueueRequests",
-      "about": "(edi file; pos, buffer, base buffer, 0, 0, obj, size, ms, sync, event, free, wake, callback): an AUREQUEST (0x44, SMemAlloc'd) put last in the queue (0x15049614): +8 event, +0xc file, +0x10 pos, +0x14 pos (an archive's file: halved plus its block's place), +0x18 GetTickCount + ms, +0x1c sync, +0x20 buffer, +0x24 base, +0x30 obj, +0x34 size, +0x38 free, +0x40 callback; the file's references one more; wake: the thread's event set. SFileReadFileEx queues a read on an archive with requests (+0x110) or of a file on disk overlapped in pieces of [0x150495fc] (0x20000) bytes. A file on disk overlapped in Rust in wc3-run (game/sfile.rs read_disk_overlapped, read at once).",
+      "about": "(edi file; pos, buffer, base buffer, 0, 0, obj, size, ms, sync, event, free, wake, callback): an AUREQUEST (0x44, SMemAlloc'd) put last in the queue (0x15049614): +8 event, +0xc file, +0x10 pos, +0x14 pos (an archive's file: halved plus its block's place), +0x18 GetTickCount + ms, +0x1c sync, +0x20 buffer, +0x24 base, +0x30 obj, +0x34 size, +0x38 free, +0x40 callback; the file's references one more; wake: the thread's event set. SFileReadFileEx queues a read on an archive with requests (+0x110) or of a file on disk overlapped in pieces of [0x150495fc] (0x20000) bytes. A file on disk overlapped in Rust in wc3-run (game/sfile.rs read_disk_overlapped, read at once). In Rust in wc3-run (game/sfile.rs).",
       "status": "known",
       "source": "ours"
     },
@@ -2224,6 +2392,13 @@
       "source": "checked",
       "ordinal": 267,
       "imported": true
+    },
+    {
+      "at": "0x1501A180",
+      "name": "SFile_DestroyDdaStream",
+      "about": "(ecx stream); by its callers, its body not read.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1501A230",
@@ -2251,7 +2426,7 @@
     {
       "at": "0x1501A720",
       "name": "SFile_ReleaseRequest",
-      "about": "(ecx request): its file's references one less (+0x144; destroyed at none), its +0x30 object's (+0x4c) the same, unlinked; the caller SMemFrees it (\"delete\", -1).",
+      "about": "(ecx request): its file's references one less (+0x144; destroyed at none), its +0x30 object's (+0x4c) the same, unlinked; the caller SMemFrees it (\"delete\", -1). In Rust in wc3-run (game/sfile.rs).",
       "status": "known",
       "source": "ours"
     },
@@ -2265,14 +2440,14 @@
     {
       "at": "0x1501AAD0",
       "name": "SFile_TakeRequest",
-      "about": "The requests thread's next queued request (queue first at [0x1504961c]), read.",
+      "about": "stdcall (last archive, last place, nearest*, most urgent*; ebx = due in ms*): chooses the requests thread's next queued request (first at [0x1504961c]), by its place on disk when [0x15049604]; doesn't read it. In Rust in wc3-run (game/sfile.rs take_request).",
       "status": "known",
       "source": "ours"
     },
     {
       "at": "0x1501ABD0",
       "name": "SFile_RequestsThread",
-      "about": "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then).",
+      "about": "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then). In Rust in wc3-run (game/sfile.rs requests_thread), Dda's streams aside.",
       "status": "known",
       "source": "ours"
     },
@@ -2505,6 +2680,13 @@
       "status": "known",
       "source": "export",
       "ordinal": 174
+    },
+    {
+      "at": "0x1501EA40",
+      "name": "SFileTable_Ctor",
+      "about": "(ecx table): as SRgnTable_BaseCtor, 0x1504c874's.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x1501FD00",
@@ -3094,6 +3276,13 @@
       "source": "ours"
     },
     {
+      "at": "0x15024320",
+      "name": "SMem_LeakCheck",
+      "about": "SMem399's 4: empty in 1.26a but for SMem not set up (error 0x8510007d).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15024360",
       "name": "SMemFindNextBlock",
       "status": "known",
@@ -3115,6 +3304,13 @@
       "source": "checked",
       "ordinal": 482,
       "imported": true
+    },
+    {
+      "at": "0x15024720",
+      "name": "SMem_FindNextCaller",
+      "about": "(prev, id*, info*): SMemFindNextHeap's with allocations, frees and reallocations too (its info 0x134 bytes).",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x15024880",
@@ -3177,6 +3373,13 @@
       "ordinal": 490
     },
     {
+      "at": "0x15025030",
+      "name": "SMem_Init",
+      "about": "Once: its three flags from the registry (\"Internal\"), its 256 lists' locks, 0x1505536c 1: set up.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x150250D0",
       "name": "SMem496",
       "about": "(value, mask): four of SMem's flags set from the value's bits (1, 2, 4, 8) the mask names. Replaced in wc3-run (game/smem.rs).",
@@ -3219,6 +3422,13 @@
       "status": "known",
       "source": "devilution",
       "ordinal": 497
+    },
+    {
+      "at": "0x150257B0",
+      "name": "SMem_WalkCallers",
+      "about": "(kind, callback, context by address): kind 0: the callback with each caller's record (SMem_FindNextCaller's sums, line, name), no lock held; SMem399's 2.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x15025960",
@@ -3325,7 +3535,7 @@
     {
       "at": "0x15026530",
       "name": "SMsgSetDefaultWindow",
-      "status": "known",
+      "status": "replaced",
       "source": "devilution",
       "ordinal": 517
     },
@@ -3955,6 +4165,13 @@
       "source": "ours"
     },
     {
+      "at": "0x150319C0",
+      "name": "SRgnTable_BaseCtor",
+      "about": "(ecx table): TSHashTable's: the list (offset 0xc) empty, counts 0, the mask -1.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15031B10",
       "name": "SRgnTable_ResizeBuckets",
       "about": "(ecx bucket array; n): more: room the next multiple of the step (0x15030160: under 0x15 the highest bit, else 0x15), the new lists empty; fewer: those past emptied. Read for wc3-run's SRgn (game/srgn.rs resize_buckets).",
@@ -4178,6 +4395,20 @@
       "status": "known",
       "source": "devilution",
       "ordinal": 527
+    },
+    {
+      "at": "0x15033600",
+      "name": "Storm_Attach",
+      "about": "SLog_Init, SMem_Init.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15033610",
+      "name": "Storm_DllMain",
+      "about": "(module, reason, reserved): SLog_Init, the C runtime's, StormDestroy as it's unloaded.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x150336A0",
@@ -4446,6 +4677,13 @@
       "imported": true
     },
     {
+      "at": "0x15034A50",
+      "name": "SStr_WithCommas",
+      "about": "(ecx buffer, edx size, a 64-bit number): its digits by threes with commas, at most 0x20 of size used; divided signed (a negative one's digits '0' less each); one that doesn't fit: '*'s.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15034D80",
       "name": "Storm592",
       "status": "known",
@@ -4467,6 +4705,13 @@
       "source": "devilution",
       "ordinal": 507,
       "imported": true
+    },
+    {
+      "at": "0x15034F80",
+      "name": "SStr_InitPowers",
+      "about": "SStrToFloat's powers of ten at 0x150577d0: 0-9 times ten to -1 ... -20, doubles.",
+      "status": "known",
+      "source": "ours"
     },
     {
       "at": "0x15035000",
@@ -4522,6 +4767,13 @@
       "ordinal": 177
     },
     {
+      "at": "0x15035880",
+      "name": "Storm_FirstFilter",
+      "about": "(exception pointers): SErrSuppressErrors(1), every log flushed, the filter before it called; 0.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x150358B0",
       "name": "StormDestroy",
       "status": "known",
@@ -4538,10 +4790,17 @@
       "imported": true
     },
     {
+      "at": "0x15035910",
+      "name": "Storm_Main",
+      "about": "(module, reason, reserved): the module kept (0x15058e34), Storm_FirstFilter set, SStrToFloat's powers, SErr_InitMinidumps; loaded later than the start (reserved 0) the MPQ crypt table from seed 0x10000100.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x15035970",
       "name": "SMem399",
-      "status": "known",
-      "source": "devilution",
+      "status": "replaced",
+      "source": "checked",
       "ordinal": 399
     },
     {
@@ -4755,6 +5014,13 @@
       "ordinal": 914
     },
     {
+      "at": "0x150380D0",
+      "name": "STable_Ctor",
+      "about": "(ecx table): as SRgnTable_BaseCtor, 0x15058e4c's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x150390E0",
       "name": "PkImplode",
       "about": "PKWARE DCL implode (read, write, work, param, type*, dict*): its tables set, then the work. Read for wc3-run's SComp (game/implode.rs).",
@@ -4769,6 +5035,55 @@
       "source": "ours"
     },
     {
+      "at": "0x15039BC0",
+      "name": "explode",
+      "about": "(read, write, work, param): PKWARE DCL's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15039D40",
+      "name": "Explode_Expand",
+      "about": "(work).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15039E40",
+      "name": "Explode_DecodeLit",
+      "about": "(work).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x15039FF0",
+      "name": "Explode_DecodeDist",
+      "about": "(work, length).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503A070",
+      "name": "Explode_WasteBits",
+      "about": "(work, count).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503A100",
+      "name": "Explode_GenDecodeTabs",
+      "about": "(count, bits, codes, table).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503A140",
+      "name": "Explode_GenAscTabs",
+      "about": "(work).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
       "at": "0x1503A240",
       "name": "z_deflateInit_",
       "about": "zlib 1.1.4's deflateInit_ (\"1.1.4\").",
@@ -4779,6 +5094,139 @@
       "at": "0x1503A550",
       "name": "z_deflate",
       "about": "zlib 1.1.4's deflate.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503B880",
+      "name": "inflateEnd",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503B8C0",
+      "name": "inflateInit2_",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503BA30",
+      "name": "inflateInit_",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503BA50",
+      "name": "inflate",
+      "about": "zlib 1.1.4's (stream, flush).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503BE40",
+      "name": "zcalloc",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503BE60",
+      "name": "zcfree",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503D990",
+      "name": "inflate_blocks_reset",
+      "about": "zlib 1.1.4's (by its calls and zlib's source; its body not read).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503DA00",
+      "name": "inflate_blocks_new",
+      "about": "zlib 1.1.4's (by its calls and zlib's source; its body not read).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503DAB0",
+      "name": "inflate_blocks",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503E680",
+      "name": "inflate_blocks_free",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503E6F0",
+      "name": "inflate_codes_new",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503E730",
+      "name": "inflate_codes",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503EDF0",
+      "name": "inflate_codes_free",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503EE00",
+      "name": "inflate_trees_bits",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503EEB0",
+      "name": "huft_build",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503F360",
+      "name": "inflate_trees_dynamic",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503F4C0",
+      "name": "inflate_trees_fixed",
+      "about": "zlib 1.1.4's (by its calls and zlib's source; its body not read).",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503F4F0",
+      "name": "inflate_flush",
+      "about": "zlib 1.1.4's.",
+      "status": "known",
+      "source": "ours"
+    },
+    {
+      "at": "0x1503F630",
+      "name": "inflate_fast",
+      "about": "zlib 1.1.4's.",
       "status": "known",
       "source": "ours"
     }

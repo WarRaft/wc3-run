@@ -599,7 +599,13 @@ pub fn install_once(cpu: &mut dyn Cpu) {
             }
             done.push(name);
             log::debug!("{name}: checking");
-            match check(cpu) {
+            let before = mem::handed_out();
+            let checked = check(cpu);
+            let left = mem::handed_out().saturating_sub(before) >> 20;
+            if left >= 16 {
+                log::warn!("{name}: its check leaves {left} MB behind");
+            }
+            match checked {
                 Ok(n) => log::info!("{name}: the same as the original on {n} inputs"),
                 Err(e) => {
                     log::error!("{name}: differs from the original: {e}; left off");

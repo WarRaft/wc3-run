@@ -3112,25 +3112,25 @@ about = "(eax path; flags): a file on disk under the base path (direct access)."
 at = 0x15018340
 name = "SFile_ReadSectors"
 source = "ours"
-about = "A file's sectors read and unpacked (the archive's sector cache)."
+about = "A file's sectors read and unpacked (the archive's sector cache). In Rust in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x150182B0
 name = "SFile_CachedSector"
 source = "ours"
-about = "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it."
+about = "(esi file, edx offset): the archive's cached sector (+0x11c file, +0x120 offset, +0x12c length, +0x128 bytes), read when not it. In Rust in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15017DC0
 name = "SFile_ReadWholeSectors"
 source = "ours"
-about = "Whole sectors read and unpacked into the caller's buffer; one unpacked with the ADPCM methods (byte & 0xc0) stops the CRC check (state 1)."
+about = "Whole sectors read and unpacked into the caller's buffer; one unpacked with the ADPCM methods (byte & 0xc0) stops the CRC check (state 1). In Rust in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x15019F50
 name = "SFile_QueueRequests"
 source = "ours"
-about = "(edi file; pos, buffer, base buffer, 0, 0, obj, size, ms, sync, event, free, wake, callback): an AUREQUEST (0x44, SMemAlloc'd) put last in the queue (0x15049614): +8 event, +0xc file, +0x10 pos, +0x14 pos (an archive's file: halved plus its block's place), +0x18 GetTickCount + ms, +0x1c sync, +0x20 buffer, +0x24 base, +0x30 obj, +0x34 size, +0x38 free, +0x40 callback; the file's references one more; wake: the thread's event set. SFileReadFileEx queues a read on an archive with requests (+0x110) or of a file on disk overlapped in pieces of [0x150495fc] (0x20000) bytes. A file on disk overlapped in Rust in wc3-run (game/sfile.rs read_disk_overlapped, read at once)."
+about = "(edi file; pos, buffer, base buffer, 0, 0, obj, size, ms, sync, event, free, wake, callback): an AUREQUEST (0x44, SMemAlloc'd) put last in the queue (0x15049614): +8 event, +0xc file, +0x10 pos, +0x14 pos (an archive's file: halved plus its block's place), +0x18 GetTickCount + ms, +0x1c sync, +0x20 buffer, +0x24 base, +0x30 obj, +0x34 size, +0x38 free, +0x40 callback; the file's references one more; wake: the thread's event set. SFileReadFileEx queues a read on an archive with requests (+0x110) or of a file on disk overlapped in pieces of [0x150495fc] (0x20000) bytes. A file on disk overlapped in Rust in wc3-run (game/sfile.rs read_disk_overlapped, read at once). In Rust in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x1501AF30
@@ -3142,13 +3142,13 @@ about = "The requests thread made when there's none ([0x1504c2fc] 0): CreateEven
 at = 0x1501A720
 name = "SFile_ReleaseRequest"
 source = "ours"
-about = "(ecx request): its file's references one less (+0x144; destroyed at none), its +0x30 object's (+0x4c) the same, unlinked; the caller SMemFrees it (\"delete\", -1)."
+about = "(ecx request): its file's references one less (+0x144; destroyed at none), its +0x30 object's (+0x4c) the same, unlinked; the caller SMemFrees it (\"delete\", -1). In Rust in wc3-run (game/sfile.rs)."
 
 [[function]]
 at = 0x1501ABD0
 name = "SFile_RequestsThread"
 source = "ours"
-about = "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then)."
+about = "The requests thread: sets the done list's events, walks the Dda streams, takes a queued request; waits 250 ms on [0x1504c308] when none; ends when 0x1504c300 is set (cleared then). In Rust in wc3-run (game/sfile.rs requests_thread), Dda's streams aside."
 
 [[function]]
 at = 0x1501A300
@@ -3160,7 +3160,7 @@ about = "The requests thread's walk over the Dda streams (list first at [0x15049
 at = 0x1501AAD0
 name = "SFile_TakeRequest"
 source = "ours"
-about = "The requests thread's next queued request (queue first at [0x1504961c]), read."
+about = "stdcall (last archive, last place, nearest*, most urgent*; ebx = due in ms*): chooses the requests thread's next queued request (first at [0x1504961c]), by its place on disk when [0x15049604]; doesn't read it. In Rust in wc3-run (game/sfile.rs take_request)."
 
 [[function]]
 at = 0x15018600
@@ -4499,3 +4499,33 @@ at = 0x1503F630
 name = "inflate_fast"
 source = "ours"
 about = "zlib 1.1.4's."
+
+[[function]]
+at = 0x15017D30
+name = "SFile_ExplodeSector"
+source = "ours"
+about = "stdcall (out, in, in size): always 1, under the lock 0x1504c438."
+
+[[function]]
+at = 0x15017500
+name = "SFile_ExplodeRead"
+source = "ours"
+about = "cdecl (buffer, size*, context)."
+
+[[function]]
+at = 0x15017540
+name = "SFile_ExplodeWrite"
+source = "ours"
+about = "cdecl (buffer, size*, context)."
+
+[[function]]
+at = 0x15019E80
+name = "TSList_DeleteDone"
+source = "ours"
+about = "(ecx list; node): unlinked and freed; gives the next."
+
+[[function]]
+at = 0x1501A180
+name = "SFile_DestroyDdaStream"
+source = "ours"
+about = "(ecx stream); by its callers, its body not read."

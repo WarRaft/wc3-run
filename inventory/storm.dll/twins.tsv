@@ -1,15 +1,15 @@
 # first	count	size	kind	callers	names
-1501ea40	3	89	pure-tree	1	
+1501ea40	3	89	pure-tree	1	SFileTable_Ctor,SRgnTable_BaseCtor,STable_Ctor
 15028ef0	2	60	pure-tree	3	
 15037a40	3	29	pure-tree	0	SUniConvert912,SUniConvert913,SUniConvert914
 150379e0	3	26	pure-tree	0	SUniConvertUTF16To909,SUniConvertUTF16To910,SUniConvertUTF16To911
-15015800	4	12	leaf	0	SErrSuppressErrors,Storm460,SFileEnableSeekOptimization,SFileSetAsyncBudget
+15015800	4	12	leaf	1	SErrSuppressErrors,Storm460,SFileEnableSeekOptimization,SFileSetAsyncBudget
 1503fb57	2	23	pure-tree	0	Unwind@1503fb57,Unwind@1503fb6e
 15017c50	2	17	leaf	3	SFileEnableDirectAccess,SMsgSetDefaultWindow
 1503fb00	3	11	pure-tree	0	Unwind@1503fb00,Unwind@1503fd80,Unwind@1503fdc0
 1502f010	2	8	leaf	2	SMem_CountAlloc,SMem_CountFree
 1501ed00	2	461	open	2	SRgnTable_Rehash
-15011ca0	7	103	open	10	
+15011ca0	7	103	open	10	TSList_DeleteDone
 1501e3c0	2	318	open	2	SRgnTable_ReallocBuckets
 1501e950	2	238	open	4	SRgnTable_ResizeBuckets
 1501eb90	3	147	open	4	

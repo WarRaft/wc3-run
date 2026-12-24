@@ -124,6 +124,11 @@ pub fn map(at: u32, len: u32, exec: bool) -> io::Result<u32> {
     Ok(at)
 }
 
+/// How much is handed out (bytes): what a check left behind is seen by it.
+pub fn handed_out() -> u64 {
+    USED.lock().unwrap().as_ref().map_or(0, |u| u.iter().map(|(&s, &e)| (e - s) as u64).sum())
+}
+
 /// Gives back a region from [`map`] or [`map_at`] (the reservation kept).
 pub fn unmap(at: u32) {
     let mut used = USED.lock().unwrap();

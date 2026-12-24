@@ -2932,13 +2932,13 @@ War3.exe's and worldedit.exe's imports of it all ours). Counted on
   left: the steps' addresses
   where its self-test puts stand-ins), `sfile` 14
   (`SFileOpenArchive`, TSList_NewFile, `SFileAuthenticateArchiveEx`
-  ours since 2026-12-22; the rest replaced ones called by address, and
-  the requests' thread, 0x1501abd0 (its idle loop ours since): Storm's async reading,
-  `SFileReadFileEx2` and Dda's streams, made only for an archive read by
-  requests, on a CD or opened with flags & 2), `srgn` (the table's
+  ours since 2026-12-22; the requests' thread since 2026-12-24;
+  the rest replaced ones called by address; not done: Dda's streams, made
+  by ordinals 255-261, 283, 287, 290, which no program of the game's
+  imports), `srgn` (the table's
   records, their vtable's two, taking and growing them ours since
   2026-12-23; left: `DELETE` for a handle not in the table, the rest
-  only the self-tests' reference), `scomp` (the methods), and everywhere `SMemAlloc`/`SMemFree`
+  only the self-tests' reference), `scomp` (its self-tests' reference), and everywhere `SMemAlloc`/`SMemFree`
   and replaced ones called by address (`SStrCopy`, `SStrPack`,
   `SStrPrintf`: only pointed at ours). And Storm's data: every
   replacement reads and writes Storm's globals (locks, heaps, tables,
@@ -2958,8 +2958,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    headers read elsewhere?): if anything does, the blocks' layout kept
    exactly (this could double the time).
 2. **SFileOpenArchive whole** (6-10 h; done 2026-12-22 with
-   SFileAuthenticateArchiveEx and TSList_NewFile; left of `sfile`: the
-   requests' thread): no call to the original; the
+   SFileAuthenticateArchiveEx and TSList_NewFile; the requests' thread
+   2026-12-24): no call to the original; the
    archive's record as Storm's other code reads it (hash and block
    tables, the crypt table at 0x1504c2e4, signatures through
    `SFileAuthenticateArchive`'s Rust). Then `sfile`'s other addresses
@@ -3006,10 +3006,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    the start) — ours since; the requests' thread (0x1501abd0, waiting:
    nothing comes to it now) and `memcpy` called by its address — ours
    since: the thread's start is ours (`requests_thread`: its event waited
-   for 250 ms a turn till the stop flag 0x1504c300, cleared then; a
-   request queued, a done one or a Dda stream there, and Storm's thread
-   goes on, written down once: none of ours queues, nothing makes a
-   stream), `mem::copy` for memcpy (MSVC's memcpy is its memmove: the
+   for 250 ms a turn till the stop flag 0x1504c300, cleared then; the queued
+   requests served since 2026-12-24, below), `mem::copy` for memcpy (MSVC's memcpy is its memmove: the
    two may overlap).
    Then fenced (its .text int3 but for our jumps; since 2026-12-24 how
    it always runs, above). First found (2026-12-22):
@@ -3069,11 +3067,26 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    request, one exactly, one over by a byte, three, the last short, from
    past the end, no `read`: the result, the event, the bytes, `*read`,
    the error's copy, the handle's place after, references, the
-   OVERLAPPED the same; the requests read last first: caught). Still
-   Storm's: SFileReadFileEx's reads `read_at` leaves (past an archive
-   file's end by requests: Storm's requests' thread;
-   a callback; a block storm-rs doesn't give, as one in one unit; past
-   the end otherwise ours now).
+   OVERLAPPED the same; the requests read last first: caught). SFileReadFileEx's
+   reads `read_at` leaves are ours since 2026-12-24 (`sfile::read_steps`:
+   Storm's steps on the archive's own file: ReadSectors, the kept sector,
+   whole sectors decrypted and unpacked): a block in one unit (1.26a has
+   no such flag: its bytes read as a table of sectors, mostly out of
+   order: nothing read, error 0x26), with sectors' CRCs (no harm), spoilt,
+   past the end by requests, a completion (the seventh argument, a pointer
+   to a function (buffer, bytes, itself); only a queued read calls it, on
+   the requests' thread; the sixth isn't looked at). By requests they are
+   queued as Storm's and our `requests_thread` serves them
+   (`take_request`: the nearest on disk, one waited for first; the rate
+   0x1504c30c); a Dda stream there: an error in the log. Checked in
+   SFileReadFileEx's self-test against Storm's code on Storm's thread
+   (about 17,700 reads: 13 files and one on disk, at once, by requests,
+   with a rate, the block's entry spoilt 8 ways, 60 queues' order); the
+   HillsOfGlory replay the same with every archive read forced through the
+   steps, and through the thread. Differs: an overlapped read with no
+   completion is done at once, its event set as it returns; an imploded
+   sector of bad data unpacking past the read's end is cut there, where
+   Storm overruns the caller's memory.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =
