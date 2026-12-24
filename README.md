@@ -3992,6 +3992,19 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   texel the fog's black plus the shadows' blue-black, 0x0C0C18 at 0x82
   alpha where whole; the alpha that goes with its blue removed). ~8% of
   the frame rate (Lost Temple: 144 to 133).
+- **Shadows of the lamps, where there's no sun** (`WC3RUN_LAMP_SHADOWS=0`:
+  none): the sun is a light in the map's day and night models
+  (`SetDayNightModels`), so a map that sets them to "" (The Castle) or to
+  ones without a light has none, and is lit by its point lights alone. The
+  sun's shadow map, unused then, is an atlas: the 8 lamps nearest to what
+  the camera looks at (`lights.rs`), the 6 faces of a cube each, tiles of
+  512, drawn from the casters each lamp reaches (by their balls: a
+  draw's vertices' box; not the lamp's own model, around it, nor big
+  pieces of the ground, on which lamps stand). Those lamps' light is
+  all the pixel's (`lamp_lights`), a shadow's strength 1.7 times the
+  sun's; the farthest fade out before another takes their place. Not the
+  `.shd` nor the units' round ones instead, and no sun made up: it would
+  light a map meant to be dark (user, 2026-12-24).
 - **The same light in a menu** (`WC3RUN_MENU_LIGHT=1`: the game's): a
   paused game (a menu open, the window without the focus: the world's
   frame +0x31c) has its sun taken away by the game, light preset 3 (grey

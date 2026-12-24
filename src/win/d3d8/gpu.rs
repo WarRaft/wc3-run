@@ -74,6 +74,15 @@ const DEPTH: w::TextureFormat = w::TextureFormat::Depth24PlusStencil8;
 const SHADOW: u32 = 4096;
 const SHADOW_FORMAT: w::TextureFormat = w::TextureFormat::Depth32Float;
 const S_SIZE: u64 = 256;
+/// The lamps' tiles in the shadow map: the side, how many a row, and in
+/// all (6 a lamp). COMMON_WGSL's `lamplit` has these numbers too.
+const LAMP_TILE: u32 = 512;
+const LAMP_ROW: u32 = SHADOW / LAMP_TILE;
+const LAMP_FACES: usize = 6 * lights::LAMPS;
+/// Nearer than this to a lamp nothing casts its shadow; a face sees a bit
+/// more than its quarter (its edges filtered).
+const LAMP_NEAR: f32 = 16.0;
+const LAMP_SCALE: f32 = 0.98;
 /// The ambient occlusion's uniforms: the camera's inverse, the camera,
 /// the reach and strength; towards the sun and the contact shadows'
 /// length (0: none).
@@ -207,6 +216,12 @@ fn shadow_strength() -> f32 {
     }
 }
 
+/// The lamps' shadows where there's no sun (`WC3RUN_LAMP_SHADOWS=0`: none).
+fn lamp_shadows_on() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| env_on("WC3RUN_LAMP_SHADOWS"))
+}
+
 /// The point and spot lights lit by the pixel on the world's lit things
 /// (`WC3RUN_PIXEL_LIGHTS=0`: by the vertex, as the game does).
 fn pixel_lights_on() -> bool {
@@ -292,6 +307,9 @@ struct DrawCmd {
     pipe: w::RenderPipeline,
     /// A caster: its shadow pipeline's key.
     caster: Option<ShadowKey>,
+    /// Where it is, how far it goes (known where lamps cast shadows; none:
+    /// it casts none of theirs).
+    ball: Option<([f32; 3], f32)>,
     uo: u32,
     lo: u32,
     group: w::BindGroup,
@@ -362,6 +380,9 @@ struct Gpu {
     clear_shader: w::ShaderModule,
     clears: HashMap<(bool, bool), w::RenderPipeline>,
     shadow_view: w::TextureView,
+    /// The lamps' faces: their matrices, a group each.
+    lamp_buf: w::Buffer,
+    lamp_groups: Vec<w::BindGroup>,
     /// The last batch's picture with water (what its reflections find).
     scene: w::Texture,
     shadow_layout: w::PipelineLayout,
@@ -632,6 +653,13 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let s_buf = device.create_buffer(&w::BufferDescriptor { label: Some("shadow"), size: S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let compare_sampler = device.create_sampler(&w::SamplerDescriptor { label: Some("shadow"), mag_filter: w::FilterMode::Linear, min_filter: w::FilterMode::Linear, compare: Some(w::CompareFunction::LessEqual), ..Default::default() });
     let shadow_pass_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("shadow pass"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource: s_buf.as_entire_binding() }] });
+    let lamp_buf = device.create_buffer(&w::BufferDescriptor { label: Some("lamps"), size: LAMP_FACES as u64 * S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    let lamp_groups = (0..LAMP_FACES as u64)
+        .map(|i| {
+            let resource = w::BindingResource::Buffer(w::BufferBinding { buffer: &lamp_buf, offset: i * S_SIZE, size: std::num::NonZeroU64::new(S_SIZE) });
+            device.create_bind_group(&w::BindGroupDescriptor { label: Some("a lamp's face"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource }] })
+        })
+        .collect();
     // The casters drawn from the camera (the reflections' depth).
     let cam_buf = device.create_buffer(&w::BufferDescriptor { label: Some("camera depth"), size: S_SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let cam_pass_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("camera depth"), layout: &bgl_s, entries: &[w::BindGroupEntry { binding: 0, resource: cam_buf.as_entire_binding() }] });
@@ -821,6 +849,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         clear_shader,
         clears: HashMap::new(),
         shadow_view,
+        lamp_buf,
+        lamp_groups,
         scene,
         shadow_layout,
         shadow_group,
@@ -890,13 +920,18 @@ impl Gpu {
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
         let cmds = std::mem::take(&mut self.cmds);
         let world = std::mem::take(&mut self.world);
-        if let Some((cells, list)) = lights::take() {
+        let mut lamps = Vec::new();
+        if let Some((cells, list, l)) = lights::take() {
+            lamps = l;
             let size = self.light_cells.size();
             self.queue.write_texture(self.light_cells.as_image_copy(), &cells, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * size.width), rows_per_image: None }, size);
             self.queue.write_buffer(&self.light_buf, 0, &list);
         }
         if !cmds.is_empty() {
-            let light = if shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
+            if !shadows() {
+                lamps.clear();
+            }
+            let light = if lamps.is_empty() && shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
             // The occlusion made this batch (its world's camera known).
             let ao_inv = world.camera.filter(|_| (ssao_on() || contact_on()) && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
             let mut sb = Vec::with_capacity(S_SIZE as usize);
@@ -907,8 +942,10 @@ impl Gpu {
                     words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, 0]);
                 }
                 None => {
-                    floats(&mut sb, &[0.0; 20]);
-                    words(&mut sb, &[0, ao_inv.is_some() as u32 * ssao_on() as u32, 0, 0]);
+                    floats(&mut sb, &[0.0; 16]);
+                    // Stronger than the sun's: other lamps light a shadow.
+                    floats(&mut sb, &[1.0 / SHADOW as f32, 0.0, (1.7 * shadow_strength()).min(1.0), 0.0]);
+                    words(&mut sb, &[0, ao_inv.is_some() as u32 * ssao_on() as u32, lamps.len() as u32, 0]);
                 }
             }
             self.queue.write_buffer(&self.s_buf, 0, &sb);
@@ -982,6 +1019,9 @@ impl Gpu {
                         bound.draw(&mut p, d);
                     }
                 }
+            }
+            if !lamps.is_empty() {
+                self.lamp_shadows(&mut enc, &cmds, &lamps);
             }
             let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
                 label: Some("batch"),
@@ -1306,6 +1346,57 @@ impl Gpu {
         p
     }
 
+    /// The lamps' shadow maps: 6 faces of a cube each, tiles of the sun's
+    /// map (there's none), by the casters near each.
+    fn lamp_shadows(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], lamps: &[lights::Lamp]) {
+        let mut faces = vec![0u8; LAMP_FACES * S_SIZE as usize];
+        for (i, l) in lamps.iter().enumerate() {
+            for f in 0..6 {
+                let mut b = Vec::with_capacity(64);
+                floats(&mut b, &lamp_space(l, f));
+                faces[(6 * i + f) * S_SIZE as usize..][..64].copy_from_slice(&b);
+            }
+        }
+        self.queue.write_buffer(&self.lamp_buf, 0, &faces);
+        let casters: Vec<(&DrawCmd, w::RenderPipeline, [f32; 3], f32)> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                Cmd::Draw(d) => d.caster.zip(d.ball).map(|(k, (at, r))| (d, self.shadow_pipeline(k), at, r)),
+                _ => None,
+            })
+            .collect();
+        let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+            label: Some("lamps' shadows"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if log::log_enabled!(log::Level::Trace) {
+            let draws = cmds.iter().filter(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())).count();
+            log::trace!("lamps' shadows: {} casters of {draws}", casters.len());
+            for l in lamps {
+                log::trace!("  a lamp {:?}, reach {}: {:?}", l.at, l.reach, casters.iter().filter(|(_, _, at, r)| lamp_blocked(l, *at, *r)).map(|(_, _, at, r)| (at.map(|x| x as i32), *r as i32)).collect::<Vec<_>>());
+            }
+        }
+        for (i, l) in lamps.iter().enumerate() {
+            let near: Vec<_> = casters.iter().filter(|(_, _, at, r)| lamp_blocked(l, *at, *r)).collect();
+            for f in 0..6 {
+                let tile = (6 * i + f) as u32;
+                p.set_viewport((tile % LAMP_ROW * LAMP_TILE) as f32, (tile / LAMP_ROW * LAMP_TILE) as f32, LAMP_TILE as f32, LAMP_TILE as f32, 0.0, 1.0);
+                let mut bound = Bound::default();
+                for (d, pipe, at, r) in &near {
+                    if on_face(l, f, *at, *r) {
+                        bound.pipeline(&mut p, pipe);
+                        bound.groups(&mut p, &self.group0, d, &self.lamp_groups[tile as usize]);
+                        bound.draw(&mut p, d);
+                    }
+                }
+            }
+        }
+    }
+
     /// A caster's pipeline in the shadow pass: its vertices as the
     /// picture's, depth only (biased by its slope), both faces, the alpha
     /// test's holes kept (leaves).
@@ -1574,6 +1665,63 @@ fn light_space(w: &World) -> Option<([f32; 16], f32)> {
         1.0,
     ];
     Some((m, depth))
+}
+
+/// A cube's face: ahead, right, up (x, -x, y, -y, z, -z; `lamplit`'s too).
+fn lamp_face(f: usize) -> [[f32; 3]; 3] {
+    const X: [f32; 3] = [1.0, 0.0, 0.0];
+    const Y: [f32; 3] = [0.0, 1.0, 0.0];
+    const Z: [f32; 3] = [0.0, 0.0, 1.0];
+    let (a, r, u) = [(X, Y, Z), (Y, X, Z), (Z, X, Y)][f / 2];
+    [if f % 2 == 0 { a } else { a.map(|x| -x) }, r, u]
+}
+
+/// A lamp's view by a face (a matrix as `light_space`'s, w the distance
+/// ahead): the depth 0 at LAMP_NEAR, 1 at its reach.
+fn lamp_space(l: &lights::Lamp, f: usize) -> [f32; 16] {
+    let [a, r, u] = lamp_face(f);
+    let dot = |v: [f32; 3]| (0..3).map(|k| v[k] * l.at[k]).sum::<f32>();
+    let q = l.reach / (l.reach - LAMP_NEAR);
+    let s = LAMP_SCALE;
+    let mut m = [0.0; 16];
+    for k in 0..3 {
+        m[4 * k..4 * k + 4].copy_from_slice(&[s * r[k], s * u[k], q * a[k], a[k]]);
+    }
+    m[12..].copy_from_slice(&[-s * dot(r), -s * dot(u), -q * (dot(a) + LAMP_NEAR), -dot(a)]);
+    m
+}
+
+/// Whether a caster is lit by a lamp and in its way: not the lamp's own
+/// model, which is around it.
+fn lamp_blocked(l: &lights::Lamp, at: [f32; 3], r: f32) -> bool {
+    let d = (0..3).map(|k| (at[k] - l.at[k]).powi(2)).sum::<f32>().sqrt();
+    l.reach > 2.0 * LAMP_NEAR && d < l.reach + r && !(d < r && r < 250.0)
+}
+
+/// Whether a ball is in a face's quarter.
+fn on_face(l: &lights::Lamp, f: usize, at: [f32; 3], r: f32) -> bool {
+    let [a, x, y] = lamp_face(f);
+    let dot = |v: [f32; 3]| (0..3).map(|k| v[k] * (at[k] - l.at[k])).sum::<f32>();
+    // Its sides' planes, 45 degrees (and the filter's edge: a little more).
+    dot(a) + r * 1.5 > dot(x).abs().max(dot(y).abs()) * LAMP_SCALE
+}
+
+/// A draw's ball in the world: its vertices' box, by its world matrix.
+fn ball(bytes: &[u8], stride: u32, world: &[f32; 16]) -> Option<([f32; 3], f32)> {
+    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+    for v in bytes.chunks_exact(stride.max(12) as usize) {
+        for k in 0..3 {
+            let x = f32::from_le_bytes(v[4 * k..4 * k + 4].try_into().unwrap());
+            (lo[k], hi[k]) = (lo[k].min(x), hi[k].max(x));
+        }
+    }
+    if !(0..3).all(|k| lo[k] <= hi[k] && lo[k].is_finite() && hi[k].is_finite()) {
+        return None;
+    }
+    let c: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
+    let half = (0..3).map(|k| (hi[k] - lo[k]).powi(2)).sum::<f32>().sqrt() / 2.0;
+    let scale = (0..3).map(|i| (0..3).map(|j| world[4 * i + j].powi(2)).sum::<f32>()).fold(0.0, f32::max).sqrt();
+    Some((std::array::from_fn(|j| (0..3).map(|i| c[i] * world[4 * i + j]).sum::<f32>() + world[12 + j]), half * scale))
 }
 
 fn pad4(v: &mut Vec<u8>) {
@@ -2103,6 +2251,42 @@ fn sunlit(wp: vec3f) -> f32 {
     return 1.0 - sh.params.z * (1.0 - sum / 9.0);
 }
 
+// How much of a lamp's light reaches a point (1 all), `v` from the lamp:
+// its tile of the shadow map (6 a lamp, 8 a row, 512 of 4096), as `sunlit`.
+fn lamplit(lamp: u32, v: vec3f, n: vec3f, far: f32) -> f32 {
+    // A little off the surface: it isn't in its own shadow.
+    let p = v + n * (2.0 + 0.008 * length(v));
+    let a = abs(p);
+    var face = 4u;
+    var m = p.z;
+    var xy = p.xy;
+    if (a.x >= a.y && a.x >= a.z) {
+        face = 0u;
+        m = p.x;
+        xy = p.yz;
+    } else if (a.y >= a.z) {
+        face = 2u;
+        m = p.y;
+        xy = p.xz;
+    }
+    if (m < 0.0) { face += 1u; }
+    m = abs(m);
+    if (m <= 16.0) { return 1.0; }
+    let tile = 6u * lamp + face;
+    let c = 0.98 * xy / m;
+    let edge = 2.5 / 512.0;
+    let uv = clamp(vec2f(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), vec2f(edge), vec2f(1.0 - edge));
+    let corner = vec2f(f32(tile % 8u), f32(tile / 8u));
+    let d = far / (far - 16.0) * (1.0 - 16.0 / (m * 0.995 - 1.0));
+    var sum = 0.0;
+    for (var y = -1; y <= 1; y++) {
+        for (var x = -1; x <= 1; x++) {
+            sum += textureSampleCompareLevel(smap, scmp, (corner + uv) / 8.0 + vec2f(f32(x), f32(y)) * sh.params.x * 1.5, d);
+        }
+    }
+    return sum / 9.0;
+}
+
 fn expand(v: vec4f, n: u32) -> vec4f {
     switch n {
         case 1u: { return vec4f(v.x, 1.0, 0.0, 0.0); }
@@ -2294,6 +2478,8 @@ fn world_lights(at: vec3f, n: vec3f, md: vec3f, ma: vec3f, near: bool) -> vec3f 
             let d = ls.d[l];
             let c = dot(n, v);
             if (d2 >= p.w * p.w || (c <= 0.0 && d.w == 0.0)) { continue; }
+            // The lamps with shadows: the pixel's whole (`lamp_lights`).
+            if (l < sh.on.z) { continue; }
             let q = d2 / (300.0 * 300.0);
             let share = select(0.0, (1.0 - q * q) * (1.0 - q * q), q < 1.0);
             let e = d2 / (p.w * p.w);
@@ -2302,6 +2488,30 @@ fn world_lights(at: vec3f, n: vec3f, md: vec3f, ma: vec3f, near: bool) -> vec3f 
             let att = select(1.0 - share, share, near) * edge * edge / (1.0 + ls.grid.z * dist + ls.grid.w * d2);
             ad += att * max(c, 0.0) / max(dist, 1e-20) * d.rgb;
             if (d.w != 0.0) { aa += att * ls.a[l].rgb; }
+        }
+    }
+    return ma * aa + md * ad;
+}
+
+// The lamps with shadows (the first of the lights) at a pixel: all of
+// their light, as `world_lights`' two parts together.
+fn lamp_lights(at: vec3f, n: vec3f, md: vec3f, ma: vec3f) -> vec3f {
+    var ad = vec3f(0.0);
+    var aa = vec3f(0.0);
+    for (var l = 0u; l < sh.on.z; l++) {
+        let p = ls.at[l];
+        let v = p.xyz - at;
+        let d2 = dot(v, v);
+        if (d2 >= p.w * p.w) { continue; }
+        let c = dot(n, v);
+        let e = d2 / (p.w * p.w);
+        let dist = sqrt(d2);
+        let att = (1.0 - e * e) * (1.0 - e * e) / (1.0 + ls.grid.z * dist + ls.grid.w * d2);
+        let a = ls.a[l];
+        aa += att * a.rgb;
+        if (c > 0.0) {
+            let open = 1.0 - sh.params.z * a.w * (1.0 - lamplit(l, -v, n, p.w));
+            ad += att * open * c / max(dist, 1e-20) * ls.d[l].rgb;
         }
     }
     return ma * aa + md * ad;
@@ -2318,7 +2528,7 @@ fn pixel_lights(i: Out) -> vec3f {
         // All the world's that reach this cell of the grid, each fading to
         // nothing at its reach (no edge where a cell hasn't it).
         let wn = n * mat3x3f(lt.view[0].xyz, lt.view[1].xyz, lt.view[2].xyz);
-        return i.pe + world_lights(i.wpos, wn, i.md, i.ma, true);
+        return i.pe + world_lights(i.wpos, wn, i.md, i.ma, true) + lamp_lights(i.wpos, wn, i.md, i.ma);
     }
     for (var k = 0u; k < u.flags.w; k++) {
         let l = lt.l[k];
@@ -2848,6 +3058,7 @@ struct Snap {
     /// Its world matrix the identity (the ground; what's skinned on the
     /// CPU).
     identity: bool,
+    world_matrix: [f32; 16],
     camera: [f32; 16],
     /// The first directional light's direction (in the world).
     sun: Option<[f32; 3]>,
@@ -2951,7 +3162,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         let eye = [0, 1, 2].map(|i| -(0..3).map(|j| v[12 + j] * v[4 * i + j]).sum::<f32>());
         let f = |raw: &[u32; 26], i: usize| f32::from_bits(raw[i]);
         let falloff = lights.iter().find(|raw| raw[0] != 3).map_or([0.0; 2], |raw| [f(raw, 22), f(raw, 23)]);
-        lights::worlds(lights.iter().filter(|raw| raw[0] != 3).map(|raw| [f(raw, 13), f(raw, 14), f(raw, 15)]), eye, falloff)
+        lights::worlds(lights.iter().filter(|raw| raw[0] != 3).map(|raw| [f(raw, 13), f(raw, 14), f(raw, 15)]), eye, [v[2], v[6], v[10]], falloff, shadows() && lamp_shadows_on())
     };
     if all && lights.len() < 8 && lights.iter().all(|raw| raw[0] != 3) {
         lights.extend(lights::sun());
@@ -3025,7 +3236,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         }
     }
     const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1 }
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, world_matrix: d.world, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1 }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -3415,9 +3626,26 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     // Casters: the shadows' and the reflections' depth.
     let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then_some(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip });
+    let ball = if caster.is_some() && lights::lamps_on() {
+        let set = |first: u32, n: u32| {
+            let (m, size, _) = vertex_mem(s.stream.0)?;
+            let from = first * stride;
+            ball(unsafe { mem::slice(m + from, (n * stride).min(size.saturating_sub(from))) }, stride, &s.world_matrix)
+        };
+        let b = match src {
+            Src::Stream { start } => set(start, n),
+            Src::Indexed { min, num, .. } => set(s.indices.1 + min, num),
+            Src::Up { data, stride: st } => ball(unsafe { mem::slice(data, n * st) }, st, &s.world_matrix),
+            Src::IndexedUp { min, num, data, stride: st, .. } => ball(unsafe { mem::slice(data + min * st, num * st) }, st, &s.world_matrix),
+        };
+        // The ground doesn't: lamps stand on it, some in it.
+        b.filter(|(_, r)| !(s.identity && *r > 350.0))
+    } else {
+        None
+    };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao }));
+    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, ball, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao }));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
         let tex = (s.textures[0] != 0 && !s.stage0_off).then(|| views[0].clone());
         v.add(&tris, tex, s.key.blend, crate::game::drawers::current(), size);

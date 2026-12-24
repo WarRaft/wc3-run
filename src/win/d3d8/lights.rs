@@ -38,8 +38,24 @@ pub const SIZE: u64 = 16 * (1 + 3 * MOST as u64);
 /// shader's `world_lights`: 300).
 const NEAR: f32 = 300.0;
 
+/// A lamp farther than this from what the camera looks at has no shadows.
+const LAMPS_WITHIN: f32 = 3000.0;
+
 /// A light below this (of 1) isn't seen: how far it reaches.
 const FAINT: f32 = 2.0 / 255.0;
+
+/// The lamps that cast shadows where there's no sun: the nearest to what
+/// the camera looks at, the farthest of them fading out (no jump as
+/// another takes its place).
+pub const LAMPS: usize = 8;
+
+/// A lamp with shadows: its place, its reach. The first of the lights'
+/// uniforms, their ambient's .w how much of the shadow (above 0).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Lamp {
+    pub at: [f32; 3],
+    pub reach: f32,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Light {
@@ -73,8 +89,11 @@ struct State {
     stale: bool,
     lights: Vec<Light>,
     /// The texture's, not yet taken.
-    texels: Option<(Vec<u8>, Vec<u8>)>,
+    texels: Option<Texels>,
 }
+
+/// The cells, the lights, the lamps with shadows.
+type Texels = (Vec<u8>, Vec<u8>, Vec<Lamp>);
 
 static STATE: Mutex<State> = Mutex::new(State { stale: true, lights: Vec::new(), texels: None });
 
@@ -148,7 +167,8 @@ fn grid(lights: &[&Light], reaches: &[f32], at: &impl Fn(&Light, f32, f32) -> f3
 
 /// The texture of the lights around `eye`, the ones that count most there
 /// if they're too many.
-fn texels(lights: &[Light], eye: [f32; 2], falloff: [f32; 2]) -> (Vec<u8>, Vec<u8>) {
+/// (`lamps`: the point the nearest ones to have shadows, if they do.)
+fn texels(lights: &[Light], eye: [f32; 2], falloff: [f32; 2], lamps: Option<[f32; 3]>) -> Texels {
     let at = |l: &Light, x: f32, y: f32| {
         let d2 = (l.at[0] - x).powi(2) + (l.at[1] - y).powi(2);
         l.strength() / (1.0 + falloff[0] * d2.sqrt() + falloff[1] * d2)
@@ -157,6 +177,14 @@ fn texels(lights: &[Light], eye: [f32; 2], falloff: [f32; 2]) -> (Vec<u8>, Vec<u
     if near.len() > MOST {
         near.sort_by(|a, b| at(b, eye[0], eye[1]).total_cmp(&at(a, eye[0], eye[1])));
         near.truncate(MOST);
+    }
+    let mut shares = Vec::new();
+    if let Some(c) = lamps {
+        let away = |l: &Light| (0..3).map(|k| (l.at[k] - c[k]).powi(2)).sum::<f32>().sqrt();
+        near.sort_by(|a, b| away(a).total_cmp(&away(b)));
+        // Gone where the first without them begins, whole a quarter nearer.
+        let end = near.get(LAMPS).map_or(f32::MAX, |l| away(l)).min(LAMPS_WITHIN);
+        shares = near.iter().take(LAMPS).map(|l| ((end - away(l)) / (0.25 * end)).clamp(0.0, 1.0)).take_while(|&s| s > 0.0).collect();
     }
     let corner = eye.map(|x| ((x / CELL).floor() - (SIDE / 2) as f32) * CELL);
     let mut list = vec![0u8; SIZE as usize];
@@ -171,23 +199,48 @@ fn texels(lights: &[Light], eye: [f32; 2], falloff: [f32; 2]) -> (Vec<u8>, Vec<u
         let r = l.reach(falloff);
         put(1 + i, [l.at[0], l.at[1], l.at[2], r]);
         put(1 + MOST + i, [l.diffuse[0], l.diffuse[1], l.diffuse[2], if l.ambient == [0.0; 3] { 0.0 } else { 1.0 }]);
-        put(1 + 2 * MOST + i, [l.ambient[0], l.ambient[1], l.ambient[2], 0.0]);
+        put(1 + 2 * MOST + i, [l.ambient[0], l.ambient[1], l.ambient[2], shares.get(i).copied().unwrap_or(0.0)]);
         reaches.push(r);
     }
     let mut out = grid(&near, &reaches, &at, corner, CELL, SIDE, A_CELL);
     let close: Vec<f32> = reaches.iter().map(|r| r.min(NEAR)).collect();
     out.extend(grid(&near, &close, &at, corner, CELL / 2.0, NEAR_SIDE, A_NEAR));
-    (out, list)
+    let lamps = near.iter().zip(&reaches).take(shares.len()).map(|(l, &reach)| Lamp { at: l.at, reach }).collect();
+    (out, list, lamps)
+}
+
+/// Whether lamps cast shadows, as last seen (a batch's first casters come
+/// before its lights are read).
+static LAMPS_ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn lamps_on() -> bool {
+    LAMPS_ON.load(Ordering::Relaxed)
+}
+
+/// Where the camera looks: its ray at the height of the lights around.
+fn looked_at(lights: &[Light], eye: [f32; 3], ahead: [f32; 3]) -> [f32; 3] {
+    let around = |l: &&Light| (l.at[0] - eye[0]).hypot(l.at[1] - eye[1]) < 4000.0;
+    let (n, sum) = lights.iter().filter(around).fold((0.0, 0.0), |(n, z), l| (n + 1.0, z + l.at[2]));
+    let z = if n > 0.0 { sum / n } else { 0.0 };
+    let t = if ahead[2] < -0.05 { ((z - eye[2]) / ahead[2]).clamp(0.0, 4000.0) } else { 1000.0 };
+    std::array::from_fn(|k| eye[k] + t * ahead[k])
 }
 
 /// Whether the point lights set for a draw (their places) are the world's
 /// list's: then all of the list's light it. The first of a batch reads the
-/// list and makes the texture.
-pub fn worlds(set: impl Iterator<Item = [f32; 3]>, eye: [f32; 3], falloff: [f32; 2]) -> bool {
+/// list and makes the texture. `ahead`: the camera's way; `shadows`: the
+/// lamps have them where no sun shines.
+pub fn worlds(set: impl Iterator<Item = [f32; 3]>, eye: [f32; 3], ahead: [f32; 3], falloff: [f32; 2], shadows: bool) -> bool {
     let mut s = STATE.lock().unwrap();
     if std::mem::replace(&mut s.stale, false) {
         s.lights = read();
-        s.texels = Some(texels(&s.lights, [eye[0], eye[1]], falloff));
+        let lamps = (shadows && !listed(true).any(|l| l.strength() > FAINT)).then(|| looked_at(&s.lights, eye, ahead));
+        let t = texels(&s.lights, [eye[0], eye[1]], falloff, lamps);
+        for l in s.lights.iter().filter(|_| log::log_enabled!(log::Level::Trace)) {
+            log::trace!("a light at {:?}: diffuse {:?}, ambient {:?}", l.at, l.diffuse, l.ambient);
+        }
+        LAMPS_ON.store(!t.2.is_empty(), Ordering::Relaxed);
+        s.texels = Some(t);
         static SAID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         if SAID.fetch_max(s.lights.len(), Ordering::Relaxed) < s.lights.len() {
             log::debug!("lights: {} in the world", s.lights.len());
@@ -198,7 +251,7 @@ pub fn worlds(set: impl Iterator<Item = [f32; 3]>, eye: [f32; 3], falloff: [f32;
 }
 
 /// The batch's cells and lights, if it has one; the next batch reads the list anew.
-pub fn take() -> Option<(Vec<u8>, Vec<u8>)> {
+pub fn take() -> Option<Texels> {
     let mut s = STATE.lock().unwrap();
     s.stale = true;
     s.texels.take()
@@ -231,7 +284,8 @@ mod tests {
 
     #[test]
     fn a_cell_has_the_lights_that_reach_it() {
-        let (t, _) = texels(&[light(10.0, 10.0, 1.0), light(3000.0, 10.0, 1.0)], [0.0, 0.0], [0.0, 0.0005]);
+        let (t, _, lamps) = texels(&[light(10.0, 10.0, 1.0), light(3000.0, 10.0, 1.0)], [0.0, 0.0], [0.0, 0.0005], None);
+        assert!(lamps.is_empty());
         let c = SIDE / 2;
         assert_eq!(cell(&t, c, c), [0]);
         assert_eq!(cell(&t, c + 11, c), [1]);
@@ -246,8 +300,25 @@ mod tests {
     fn too_many_the_strongest_there() {
         let mut all: Vec<Light> = (0..300).map(|_| light(100.0, 100.0, 0.5)).collect();
         all.push(light(120.0, 100.0, 5.0));
-        let (t, _) = texels(&all, [0.0, 0.0], [0.0, 0.0005]);
+        let (t, _, _) = texels(&all, [0.0, 0.0], [0.0, 0.0005], None);
         let c = cell(&t, SIDE / 2, SIDE / 2);
         assert_eq!((c.len(), c[0]), (A_CELL, 0));
+    }
+
+    #[test]
+    fn the_nearest_lamps_have_shadows() {
+        let share = |t: &[u8], i: usize| f32::from_le_bytes(t[16 * (1 + 2 * MOST + i) + 12..][..4].try_into().unwrap());
+        let all: Vec<Light> = (0..12).rev().map(|i| light(100.0 * i as f32, 0.0, 1.0)).collect();
+        let (_, l, lamps) = texels(&all, [0.0, 0.0], [0.0, 0.0005], Some([0.0, 0.0, 100.0]));
+        assert_eq!(lamps.iter().map(|l| l.at[0]).collect::<Vec<_>>(), [0.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0]);
+        assert_eq!((share(&l, 0), share(&l, 6), share(&l, 7), share(&l, 8)), (1.0, 1.0, 0.5, 0.0));
+        // Few: all of them, whole.
+        assert_eq!(texels(&all[9..], [0.0, 0.0], [0.0, 0.0005], Some([0.0, 0.0, 100.0])).2.len(), 3);
+    }
+
+    #[test]
+    fn the_camera_looks_at_the_lights_height() {
+        let c = looked_at(&[light(0.0, 0.0, 1.0)], [0.0, -1000.0, 1100.0], [0.0, 0.7071, -0.7071]);
+        assert!((c[1]).abs() < 1.0 && (c[2] - 100.0).abs() < 1.0, "{c:?}");
     }
 }
