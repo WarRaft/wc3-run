@@ -1401,7 +1401,7 @@ source = "lists"
 at = 0x15035970
 ordinal = 399
 name = "SMem399"
-source = "devilution"
+source = "checked"
 
 [[function]]
 at = 0x15025F30
@@ -4145,3 +4145,87 @@ at = 0x15031D10
 name = "SRgnTable_Ctor"
 source = "ours"
 about = "(ecx table): the hash's base (0x150319c0), the free list (offset 4), the blocks' (offset 0x10), the block size 16."
+
+[[function]]
+at = 0x15034A50
+name = "SStr_WithCommas"
+source = "ours"
+about = "(ecx buffer, edx size, a 64-bit number): its digits by threes with commas, at most 0x20 of size used; divided signed (a negative one's digits '0' less each); one that doesn't fit: '*'s."
+
+[[function]]
+at = 0x150257B0
+name = "SMem_WalkCallers"
+source = "ours"
+about = "(kind, callback, context by address): kind 0: the callback with each caller's record (SMem_FindNextCaller's sums, line, name), no lock held; SMem399's 2."
+
+[[function]]
+at = 0x15024320
+name = "SMem_LeakCheck"
+source = "ours"
+about = "SMem399's 4: empty in 1.26a but for SMem not set up (error 0x8510007d)."
+
+[[function]]
+at = 0x15024720
+name = "SMem_FindNextCaller"
+source = "ours"
+about = "(prev, id*, info*): SMemFindNextHeap's with allocations, frees and reallocations too (its info 0x134 bytes)."
+
+[[function]]
+at = 0x15033610
+name = "Storm_DllMain"
+source = "ours"
+about = "(module, reason, reserved): SLog_Init, the C runtime's, StormDestroy as it's unloaded."
+
+[[function]]
+at = 0x15033600
+name = "Storm_Attach"
+source = "ours"
+about = "SLog_Init, SMem_Init."
+
+[[function]]
+at = 0x15035910
+name = "Storm_Main"
+source = "ours"
+about = "(module, reason, reserved): the module kept (0x15058e34), Storm_FirstFilter set, SStrToFloat's powers, SErr_InitMinidumps; loaded later than the start (reserved 0) the MPQ crypt table from seed 0x10000100."
+
+[[function]]
+at = 0x15035880
+name = "Storm_FirstFilter"
+source = "ours"
+about = "(exception pointers): SErrSuppressErrors(1), every log flushed, the filter before it called; 0."
+
+[[function]]
+at = 0x15034F80
+name = "SStr_InitPowers"
+source = "ours"
+about = "SStrToFloat's powers of ten at 0x150577d0: 0-9 times ten to -1 ... -20, doubles."
+
+[[function]]
+at = 0x15014DF0
+name = "SErr_InitMinidumps"
+source = "ours"
+about = "0x15057700 1; \"Internal\", \"No Minidumps\" of the registry into 0x1504c194."
+
+[[function]]
+at = 0x150319C0
+name = "SRgnTable_BaseCtor"
+source = "ours"
+about = "(ecx table): TSHashTable's: the list (offset 0xc) empty, counts 0, the mask -1."
+
+[[function]]
+at = 0x1501EA40
+name = "SFileTable_Ctor"
+source = "ours"
+about = "(ecx table): as SRgnTable_BaseCtor, 0x1504c874's."
+
+[[function]]
+at = 0x150380D0
+name = "STable_Ctor"
+source = "ours"
+about = "(ecx table): as SRgnTable_BaseCtor, 0x15058e4c's."
+
+[[function]]
+at = 0x15025030
+name = "SMem_Init"
+source = "ours"
+about = "Once: its three flags from the registry (\"Internal\"), its 256 lists' locks, 0x1505536c 1: set up."

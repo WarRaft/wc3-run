@@ -66,8 +66,15 @@ pub fn load(cpu: &mut dyn Cpu, name: &str, at_start: bool) -> Result<Option<u32>
     crate::game::load_save::install_once(cpu);
     for (entry, base, name) in inits {
         log::debug!("DllMain {name}");
+        let storm = name.eq_ignore_ascii_case("storm.dll");
+        if storm && crate::game::sstart::start(cpu, base, at_start)? {
+            continue;
+        }
         if cpu.call(entry, &[base, 1, at_start as u32]) == 0 {
             return Err(format!("{name}: DllMain failed"));
+        }
+        if storm {
+            crate::game::sstart::check_after();
         }
     }
     // After DllMain: the constants Game.dll computes as it starts (the

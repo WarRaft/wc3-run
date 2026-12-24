@@ -2297,8 +2297,7 @@ dbghelp.dll (LoadLibraryA: the game's folder has none, so "Couldn't
 load DBGHELP.DLL, error: 126"; with one, StackWalk's frames, their
 symbols and lines, the modules loaded by base, their symbols with
 0x800000); the stack in hex (0x400 bytes, ESP marked); Storm's heap's
-blocks when it tracks them (0x15055358, through SMem399, War3.exe's,
-still Storm's). The minidump (MiniDumpWriteDump 0x40, the log's title a
+blocks when it tracks them (0x15055358, through SMem399, ours). The minidump (MiniDumpWriteDump 0x40, the log's title a
 user stream) written by a thread of its own as Storm's (its start ours).
 Each line through a writer: Storm's (0x15014e60) ours, a line into the
 file; another's called as Storm calls it. Without the exception's
@@ -2901,20 +2900,36 @@ undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
 
 ### Without Storm.dll: the steps
 
+**Now (2026-12-24): Storm.dll runs without its code** (`game/sstart.rs`).
+As it's loaded (Game.dll's, War3.exe's and worldedit.exe's Storm alike) its
+.text becomes int3 all over but for the jumps to ours, and its DllMain is
+ours too (SLog's locks, its objects' constructors, the filter of
+exceptions, "No Minidumps" of the registry; checked word by word against
+Storm's own in WC3RUN_SELFTEST). Every export those three import is ours.
+What isn't ours and is called all the same stops the game at the int3, the
+stack's first words named. The code stays where something needs it, the log
+says why ("Storm's code left in: ..."): `WC3RUN_STORM=1`,
+`WC3RUN_SELFTEST`, `WC3RUN_SHADOW`, `WC3RUN_ORIGINAL`, a function of its in
+`WC3RUN_SKIP`, a mod's DLLs (UjAPI imports what it likes of it), `wc3-run
+storm`/`storm-diff` (the reference reader), another build.
+**Left for no Storm.dll at all**: its file is still read for its .rdata and
+.data (strings, tables, the registry's keys, its state at 0x1504_9000 on),
+its exports' addresses and its import table; that state into Rust or a
+block of ours, then the loader giving Storm's imports without the file.
+
 The goal: Storm.dll not loaded at all (its code nowhere; Game.dll's,
 War3.exe's and worldedit.exe's imports of it all ours). Counted on
 2026-12-20 from the import tables and `ON_BY_DEFAULT`: Game.dll imports
 112 of Storm's functions, 94 replaced; War3.exe 51, 40; worldedit.exe
 76, 65. Two parts are left, and the second is the bigger:
 
-- **Exports not replaced** (20 on 2026-12-20; 2 on 2026-12-22, 1
-  without worldedit's `SMsgSetDefaultWindow`): `SMem399` (War3.exe's: a
-  switch of four, its cases 2-4 SMem's dump and Storm's leak checks).
+- **Exports not replaced** (20 on 2026-12-20; none since 2026-12-24:
+  `SMem399`, `SMsgSetDefaultWindow` the last).
 - **Storm inside replaced functions**: replacements still call Storm's
   code by its address (57 `const` addresses in `game/{sbig,scmd,scomp,
   serr,sfile,slog,smem,sreg,srgn}.rs`, some the same): `SErrDisplayError`
   21 (dumps, dbghelp, the stack, the minidump; ours since 2026-12-23,
-  left: `SMem399` for Storm's heap's blocks, and the steps' addresses
+  left: the steps' addresses
   where its self-test puts stand-ins), `sfile` 14
   (`SFileOpenArchive`, TSList_NewFile, `SFileAuthenticateArchiveEx`
   ours since 2026-12-22; the rest replaced ones called by address, and
@@ -2937,7 +2952,7 @@ functions a commit. The hours are guesses from 2026-12-20's pace (a
 pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 
 1. **SMem** (6-10 h; the three done 2026-12-22, the layout kept:
-   `SMem399` left): `SMemAlloc`, `SMemFree`, `SMemReAlloc`, `SMem399`,
+   `SMem399` on 2026-12-24): `SMemAlloc`, `SMemFree`, `SMemReAlloc`, `SMem399`,
    then the heap's own functions they call. First find who walks
    Storm's heaps besides these (`SMemFindNextHeap` is ours; the blocks'
    headers read elsewhere?): if anything does, the blocks' layout kept
@@ -2994,10 +3009,8 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    goes on, written down once: none of ours queues, nothing makes a
    stream), `mem::copy` for memcpy (MSVC's memcpy is its memmove: the
    two may overlap).
-   Then fenced: `WC3RUN_STORM_FENCE=1` fills Storm's .text with int3 after
-   the replacements are in, their jumps alone kept, so anything still
-   reaching Storm's code stops the game at once (the emulator's int3
-   names the stack's first words: who called). First found (2026-12-22):
+   Then fenced (its .text int3 but for our jumps; since 2026-12-24 how
+   it always runs, above). First found (2026-12-22):
    the string functions' null pointers left to the originals (SStrCmp,
    SStrCmpI: error 0x57 and the pointers' difference; SStrCopy, SStrLen,
    SStrPack, SStrToInt, SStrToUnsigned: error 0x57 and 0; SStrToFloat:
@@ -3005,11 +3018,9 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    SStrPrintf/SStrVPrintf: error 0x57 and 0; SStrTokenize's null `*s`,
    whitespace or buffer with a size: error 0x57) — ours since, 22 null
    cases in SStrCmp's self-test (Storm's error and result; the
-   tokenizer's error dropped: caught). Left to the originals still (not
-   met fenced so far): SStrPrintf/SStrVPrintf with Storm's own formatter
-   on (0x15057718), SStrTokenize's null `s` (both read through it), and
-   the `expect("the original's way")` paths of `sfile`, `slog`,
-   `fields`, `jpeg`.
+   tokenizer's error dropped: caught). Storm's own formatter (0x15057718)
+   isn't ported: only StormSetOption (#304) turns it on, which nothing
+   imports.
    Null handles: where Storm reads through one it faults, and a fault
    must be the guest's (the crash report), not Rust's (a host SIGBUS):
    `game::fault_read` reads the address by a guest stub (`mov eax,[ecx];
@@ -3062,8 +3073,7 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
    a callback; a block storm-rs doesn't give, as one in one unit; past
    the end otherwise ours now); SComp's methods on bad data (zlib's `uncompress` leaves `*size`
    as it was and what it wrote so far; explode's, Huffman's and ADPCM's
-   partial output) and Huffman's packing past its room; SStrPrintf with
-   Storm's own formatter on; SStrTokenize's null `s`.
+   partial output) and Huffman's packing past its room.
 
 Recount at each step: the import tables (a few lines of Python over
 the PE files, as on 2026-12-20) and `grep -E "const [A-Z_0-9]+: u32 =

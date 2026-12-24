@@ -40,6 +40,7 @@ mod deflate;
 mod implode;
 mod scomp;
 mod srgn;
+pub mod sstart;
 mod storm;
 pub mod glyphs;
 pub mod join;
@@ -114,7 +115,7 @@ pub struct Replacement {
 /// original's needs DirectShow, so no movie's played.
 /// `SFileOpenArchive`, `SFileCloseArchive`: Storm's steps in Rust
 /// (`sfile`), with a map's `assets.bni` beside it (`assets`).
-const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "SFileFileExistsEx", "Storm406", "SFileGetFileSize", "SRegLoadValue", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SLog543", "SRegLoadString", "SErrIsDisplayingError", "SFileOpenFileEx", "SStrHash64", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SLog587", "SFileSetFilePointer", "SStrStr", "SBigMul", "SBigCompare", "SBigAdd", "SFileGetFileArchive", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "SFileOpenPathAsArchive", "SFileEnableDirectAccess", "SStrHash", "SFileRegisterLoadNotifyProc", "SStrVPrintf", "SRgnDeleteRegion", "SLogGetDirectory", "SFileAuthenticateArchive", "SErrUnregisterHandler", "SCmdGetString", "SBigMod", "SRgnCreateRegion", "SRegLoadData", "SRegDeleteKey", "SMemFindNextHeap", "SMem496", "SErrRegisterHandler", "SCrc32", "SCmdGetBool", "SStrStrI", "SRgn537f", "SRgn534", "SRegDeleteValue", "SLogSetDirectory", "SFileSetLocale", "SFileSetBasePath", "SFileGetLocale", "SErrSetLogTitleString", "SErrCatchUnhandledExceptions", "SCompDecompress", "SStrToUnsigned", "SCmdRegisterArgList", "SCmdProcessCommandLine", "SCmdRegisterArgument", "SCmdProcess", "SCompCompress", "Storm568", "Storm460", "StormGetInstance", "Storm471", "SErrSetLastError", "SStrDup", "Storm151", "SBigDiv", "SBigShl", "SLogDump", "SBigIsPrime", "SMemAlloc", "SMemFree", "SMemReAlloc", "SFileAuthenticateArchiveEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
+const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrHashHT", "SStrCmp", "SStrCmpI", "SStrCopy", "SStrLen", "SStrPrintf", "SStrToInt", "SStrToFloat", "SStrPack", "SStrTokenize", "Names_Find", "Slk_Value", "SFileReadFileEx", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SStrChrR", "SStrChr", "SFileUnloadFile", "SFileGetArchiveName", "SStrToInt64", "SFileLoadFileEx", "SFileFileExists", "SFileCloseFile", "SErrGetErrorStr", "SErrGetLastError", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "SFileFileExistsEx", "Storm406", "SFileGetFileSize", "SRegLoadValue", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SLog543", "SRegLoadString", "SErrIsDisplayingError", "SFileOpenFileEx", "SStrHash64", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SLog587", "SFileSetFilePointer", "SStrStr", "SBigMul", "SBigCompare", "SBigAdd", "SFileGetFileArchive", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "SFileOpenPathAsArchive", "SFileEnableDirectAccess", "SStrHash", "SFileRegisterLoadNotifyProc", "SStrVPrintf", "SRgnDeleteRegion", "SLogGetDirectory", "SFileAuthenticateArchive", "SErrUnregisterHandler", "SCmdGetString", "SBigMod", "SRgnCreateRegion", "SRegLoadData", "SRegDeleteKey", "SMemFindNextHeap", "SMem496", "SErrRegisterHandler", "SCrc32", "SCmdGetBool", "SStrStrI", "SRgn537f", "SRgn534", "SRegDeleteValue", "SLogSetDirectory", "SFileSetLocale", "SFileSetBasePath", "SFileGetLocale", "SErrSetLogTitleString", "SErrCatchUnhandledExceptions", "SCompDecompress", "SStrToUnsigned", "SCmdRegisterArgList", "SCmdProcessCommandLine", "SCmdRegisterArgument", "SCmdProcess", "SCompCompress", "Storm568", "Storm460", "StormGetInstance", "Storm471", "SErrSetLastError", "SStrDup", "Storm151", "SBigDiv", "SBigShl", "SLogDump", "SBigIsPrime", "SMemAlloc", "SMemFree", "SMemReAlloc", "SMem399", "SMsgSetDefaultWindow", "SFileAuthenticateArchiveEx", "LevelValue", "Slk_Cell", "Object_Text", "Object_Int", "Profile_Index", "Object_IndexId", "Object_TextAt", "Object_IntAt", "Meta_Data", "Meta_Profile", "Object_ListHas", "GxMovie_Play"];
 
 /// Not pure: they change the game's state (a table filled, its memory
 /// allocated: the string natives make a string in the JASS machine's
@@ -122,7 +123,7 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 /// (ours run and undone, then the original: the undoing knows writes,
 /// not a heap's state or the x87's). Their checks and the
 /// replays check them.
-const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "Storm406", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SFileOpenFileEx", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SFileSetFilePointer", "SBigMul", "SBigAdd", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "SFileOpenPathAsArchive", "SFileEnableDirectAccess", "SFileRegisterLoadNotifyProc", "SRgnDeleteRegion", "SLogGetDirectory", "SFileAuthenticateArchive", "SErrUnregisterHandler", "SCmdGetString", "SBigMod", "SRgnCreateRegion", "SRegLoadData", "SRegDeleteKey", "SMemFindNextHeap", "SMem496", "SErrRegisterHandler", "SCrc32", "SRgn537f", "SRgn534", "SRegDeleteValue", "SLogSetDirectory", "SFileSetLocale", "SFileSetBasePath", "SErrSetLogTitleString", "SErrCatchUnhandledExceptions", "SCompDecompress", "SCmdRegisterArgList", "SCmdProcessCommandLine", "SCmdRegisterArgument", "SCmdProcess", "SCompCompress", "Storm568", "Storm460", "Storm471", "SErrSetLastError", "SStrDup", "Storm151", "SBigDiv", "SBigShl", "SLogDump", "SBigIsPrime", "SMemAlloc", "SMemFree", "SMemReAlloc", "SFileAuthenticateArchiveEx", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
+const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "Storm406", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SFileOpenFileEx", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SFileSetFilePointer", "SBigMul", "SBigAdd", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "SFileOpenPathAsArchive", "SFileEnableDirectAccess", "SFileRegisterLoadNotifyProc", "SRgnDeleteRegion", "SLogGetDirectory", "SFileAuthenticateArchive", "SErrUnregisterHandler", "SCmdGetString", "SBigMod", "SRgnCreateRegion", "SRegLoadData", "SRegDeleteKey", "SMemFindNextHeap", "SMem496", "SErrRegisterHandler", "SCrc32", "SRgn537f", "SRgn534", "SRegDeleteValue", "SLogSetDirectory", "SFileSetLocale", "SFileSetBasePath", "SErrSetLogTitleString", "SErrCatchUnhandledExceptions", "SCompDecompress", "SCmdRegisterArgList", "SCmdProcessCommandLine", "SCmdRegisterArgument", "SCmdProcess", "SCompCompress", "Storm568", "Storm460", "Storm471", "SErrSetLastError", "SStrDup", "Storm151", "SBigDiv", "SBigShl", "SLogDump", "SBigIsPrime", "SMemAlloc", "SMemFree", "SMemReAlloc", "SMem399", "SMsgSetDefaultWindow", "SFileAuthenticateArchiveEx", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain"];
 
 fn all() -> Vec<Replacement> {
     let mut v = vec![
@@ -207,6 +208,8 @@ fn all() -> Vec<Replacement> {
         sreg::DELETE_KEY,
         smem::FIND_NEXT,
         smem::SET_FLAGS,
+        smem::STORM_399,
+        serr::SET_DEFAULT_WINDOW,
         serr::REGISTER,
         storm::CRC32,
         scmd::GET_BOOL,
@@ -480,6 +483,24 @@ fn contracts_broken() -> Vec<u32> {
     broken
 }
 
+/// A replacement's handler with what's asked to be noted of its calls
+/// (WC3RUN_COUNTS, WC3RUN_CALLERS).
+fn noted(r: &Replacement) -> crate::cpu::Handler {
+    let (h, at, name) = (r.handler, r.at, r.name);
+    let count = std::env::var_os("WC3RUN_COUNTS").is_some().then(|| counter(name));
+    let traced = callers_traced(name);
+    std::sync::Arc::new(move |c: &mut crate::cpu::Call| {
+        SITE.set(at);
+        if let Some(count) = count {
+            count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+        if traced {
+            note_caller(name, unsafe { mem::read_u32(c.esp) });
+        }
+        h(c)
+    })
+}
+
 /// The replacements put in once Game.dll is loaded (called after loads).
 pub fn install_once(cpu: &mut dyn Cpu) {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -508,6 +529,10 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         }
         // A library that isn't loaded (ijl15.dll: ours in its place).
         if !loader::loaded(r.at) {
+            continue;
+        }
+        // Storm's put in as it was loaded, its code gone (`sstart`).
+        if sstart::gone() && loader::base_of(r.at) == loader::find("storm.dll") {
             continue;
         }
         let here = unsafe { mem::slice(r.at, r.starts.len() as u32) };
@@ -614,28 +639,6 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     typing::install(cpu);
     glyphs::install(cpu);
     sounds::install(cpu);
-    // WC3RUN_STORM_FENCE=1: Storm's code gone but for the replacements'
-    // jumps (int3 everywhere else), so whatever still runs of it stops the
-    // game at once, saying where from: for leaving Storm.dll behind.
-    if std::env::var("WC3RUN_STORM_FENCE").is_ok_and(|v| v == "1")
-        && let Some(base) = loader::find("storm.dll")
-    {
-        let pe = base + unsafe { mem::read_u32(base + 0x3c) };
-        let first = pe + 0x18 + unsafe { mem::read_u16(pe + 0x14) } as u32;
-        let (va, len) = unsafe { (mem::read_u32(first + 12), mem::read_u32(first + 8)) };
-        let (from, to) = (base + va, base + va + len);
-        let mut code = vec![0xCCu8; len as usize];
-        let mut kept = 0;
-        for at in hook::jumps() {
-            if at >= from && at + 5 <= to {
-                let i = (at - from) as usize;
-                code[i..i + 5].copy_from_slice(unsafe { mem::slice(at, 5) });
-                kept += 1;
-            }
-        }
-        unsafe { mem::write(from, &code) };
-        log::info!("Storm's code fenced: {from:#x}+{len:#x} int3 but for {kept} replacements' jumps");
-    }
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
     // WC3RUN_STORM_REACHED=<file>: Storm's code that still runs from here
     // (its .text watched), for leaving Storm.dll behind.

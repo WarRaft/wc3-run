@@ -1913,3 +1913,42 @@ pub const SET_LAST: super::Replacement = super::Replacement {
     handler: set_last_error,
     check: Some(check_set_last_error),
 };
+
+/// `SMsgSetDefaultWindow(window)` (#517, worldedit.exe's): Storm's word
+/// the error's message box takes its window from; 1.
+fn set_default_window(c: &mut Call) -> u64 {
+    wr(DEFAULT_WINDOW_IS, c.arg(0));
+    1
+}
+
+/// Its word and answer, Storm's and ours, on 1000 windows.
+fn check_set_default_window(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    let original = super::original_of(SET_DEFAULT_WINDOW.name).ok_or("no original")?;
+    let ours_at = cpu.thunk(4, Arc::new(set_default_window)).map_err(|e| e.to_string())?;
+    let kept = rd(DEFAULT_WINDOW_IS);
+    let mut fl = super::softfloat::Floats(0x5EED_0517_0000_0001);
+    let mut r = Ok(1000);
+    for _ in 0..1000 {
+        let w = fl.bits();
+        let [theirs, ours] = [original, ours_at].map(|f| {
+            wr(DEFAULT_WINDOW_IS, !w);
+            (cpu.call(f, &[w]), rd(DEFAULT_WINDOW_IS))
+        });
+        if theirs != ours {
+            r = Err(format!("SMsgSetDefaultWindow({w:#x}): Storm's {theirs:x?}, ours {ours:x?}"));
+            break;
+        }
+    }
+    wr(DEFAULT_WINDOW_IS, kept);
+    r
+}
+
+pub const SET_DEFAULT_WINDOW: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SMsgSetDefaultWindow",
+    at: 0x1502_6530,
+    starts: &[0x8B, 0x44, 0x24, 0x04, 0xA3, 0xA0, 0x73, 0x05, 0x15],
+    pop: 4,
+    handler: set_default_window,
+    check: Some(check_set_default_window),
+};

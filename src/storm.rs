@@ -44,6 +44,7 @@ impl Storm {
         win::thread::main_thread(cpu).map_err(|e| e.to_string())?;
         win::fs::set_game(&dir);
         loader::add_dir(&dir);
+        crate::game::sstart::keep();
         let base = loader::load(cpu, &name, true)?.ok_or_else(|| format!("no {name} in {}", dir.display()))?;
         let s = Self { base };
         cpu.call(s.f(SET_LOCALE), &[locale()]);

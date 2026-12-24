@@ -473,6 +473,279 @@ pub const FIND_NEXT: super::Replacement = super::Replacement {
     check: Some(check_find_next),
 };
 
+/// SMem399's walk's names ("SMemDumpHeaps"'s and its leak check's, as
+/// Storm's error shows them).
+const WALK_NAME: u32 = 0x1504_3C80;
+const LEAK_CHECK_NAME: u32 = 0x1504_3B2C;
+
+/// SMem not set up: Storm's error 0x8510007d (shown when its errors are).
+fn unready(cpu: &mut dyn Cpu, name: u32) -> bool {
+    if rd(READY) != 0 {
+        return false;
+    }
+    super::sfile::set_error(cpu, 0x8510_007D);
+    if rd(SHOW_ERRORS) != 0 {
+        cpu.call(DISPLAY_ERROR, &[0x8510_007D, name, u32::MAX, 0, 1, 1]);
+    }
+    true
+}
+
+/// SMem's callers one by one (0x150257b0): `kind` 1: 0; no callback:
+/// error 0x57 and 0; `kind` 0: for each id (a file and line's heaps,
+/// `next_heap`'s order) `found(ctx, record)` (stdcall) with no lock held:
+/// +0 its heaps, +4 allocations (their +0x38), +8 frees (+0x3c), +0xc
+/// reallocations (+0x40), +0x10 blocks (+0x14), +0x14 their bytes
+/// (+0x18), +0x18 committed and big blocks' bytes (+0x2c, +0x34), +0x1c
+/// reserved and big (+0x30, +0x34), +0x20 the line, +0x24 the name (0x100
+/// with its NUL): the sums over the id's heaps in its list from the first
+/// on, the line and name its first's; 1 (another `kind` too).
+fn walk_callers(cpu: &mut dyn Cpu, kind: u32, found: u32, ctx: u32) -> u32 {
+    if unready(cpu, WALK_NAME) {
+        return 0;
+    }
+    if found == 0 {
+        super::sfile::set_error(cpu, 0x57);
+        return 0;
+    }
+    if kind != 0 {
+        return (kind != 1) as u32;
+    }
+    let rec = crate::win::heap::alloc(0x124);
+    let mut prev = 0;
+    loop {
+        let mut held = u32::MAX;
+        let mut h = next_heap(cpu, prev, &mut held);
+        if h == 0 {
+            break;
+        }
+        prev = rd(h + 4);
+        let mut sums = [0u32; 8];
+        wr(rec + 0x20, rd(h + 0x68));
+        cpu.call(STR_COPY, &[rec + 0x24, h + 0x6C, 0x100]);
+        while h != 0 {
+            if rd(h + 4) == prev {
+                let big = rd(h + 0x34);
+                let of = [1, rd(h + 0x38), rd(h + 0x3C), rd(h + 0x40), rd(h + 0x14), rd(h + 0x18), rd(h + 0x2C).wrapping_add(big), rd(h + 0x30).wrapping_add(big)];
+                for (sum, v) in sums.iter_mut().zip(of) {
+                    *sum = sum.wrapping_add(v);
+                }
+            }
+            h = rd(h);
+        }
+        for (i, v) in (0..).zip(sums) {
+            wr(rec + 4 * i, v);
+        }
+        if held != u32::MAX {
+            import(cpu, LEAVE, &[HEAP_LOCKS + 0x18 * held]);
+        }
+        cpu.call(found, &[ctx, rec]);
+    }
+    crate::win::heap::free(rec);
+    1
+}
+
+/// A number with commas by threes into `out` of `size` (0x15034a50; no
+/// more than 0x20 used): divided by ten signed, so a negative one's
+/// digits are '0' less each ("+" for 5); one that doesn't fit: `size` - 1
+/// '*'s (a size of 0: 2^32 - 1 of them, a fault, as Storm's); 0 written
+/// whatever the size. Storm's copy takes a byte too many, the last
+/// remainder's top one: 0xFF after a negative number, else a NUL (after 0
+/// what its stack had there; ours a NUL).
+fn with_commas(cpu: &mut dyn Cpu, mut v: i64, out: u32, size: u32) {
+    let size = size.min(0x20);
+    let negative = v < 0;
+    let mut digits = Vec::new();
+    let mut run = 0;
+    if v == 0 {
+        digits.push(b'0');
+    }
+    while v != 0 {
+        if digits.len() as i64 >= size as i64 - 1 {
+            import(cpu, MEMSET, &[out, b'*' as u32, size.wrapping_sub(1)]);
+            wb(out.wrapping_add(size).wrapping_sub(1), 0);
+            return;
+        }
+        digits.push(b'0'.wrapping_add((v % 10) as u8));
+        v /= 10;
+        run += 1;
+        if run == 3 && v != 0 {
+            digits.push(b',');
+            run = 0;
+        }
+    }
+    digits.reverse();
+    digits.extend([if negative { 0xFF } else { 0 }, 0]);
+    unsafe { mem::write(out, &digits) };
+}
+
+/// `SMem399(what, ...)` (0x15035970, cdecl): 1 `*a` = 0 and 1; 2 the
+/// callers one by one (`walk_callers`: `a`, `b`, `c`); 3 the 64-bit
+/// number `a`, `b` with commas into `c` of `d` bytes, 1; 4 SMem's leak
+/// check, empty in 1.26a: 1 (SMem not set up, its error and 0); another,
+/// 0.
+fn storm_399(c: &mut Call) -> u64 {
+    let [what, a, b, x, y] = [c.arg(0), c.arg(1), c.arg(2), c.arg(3), c.arg(4)];
+    match what {
+        1 => {
+            if a == 0 {
+                return super::fault_read(c.cpu, 0) as u64;
+            }
+            wr(a, 0);
+            1
+        }
+        2 => walk_callers(c.cpu, a, b, x) as u64,
+        3 => {
+            with_commas(c.cpu, (a as u64 | (b as u64) << 32) as i64, x, y);
+            1
+        }
+        4 => !unready(c.cpu, LEAK_CHECK_NAME) as u64,
+        _ => 0,
+    }
+}
+
+/// SMem399's, Storm's and ours: every `what` around the four; numbers of
+/// every length, both signs, sizes 1 to 0x28; the callers with no
+/// callback, kinds 0 to 2, SMem not set up, its errors shown or not; the
+/// game's heaps as they are (their lists' locks held, so no other
+/// thread's changes them), then made-up ones (500 cases: ids of their
+/// list, an id's heaps side by side): what's returned, Storm's error,
+/// the callback's every record, the buffer.
+fn check_399(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    use std::sync::Arc;
+    thread_local! {
+        static SEEN: std::cell::RefCell<Vec<(u32, Vec<u8>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    let original = super::original_of(STORM_399.name).ok_or("no original")?;
+    let e = |e: std::io::Error| e.to_string();
+    let ours_at = cpu.thunk(0, Arc::new(storm_399)).map_err(e)?;
+    let found = cpu
+        .thunk(8, Arc::new(|c: &mut Call| {
+            let rec = c.arg(1);
+            let mut v = unsafe { mem::slice(rec, 0x24) }.to_vec();
+            v.extend(crate::win::msvcr80::bytes(rec + 0x24));
+            SEEN.with(|s| s.borrow_mut().push((c.arg(0), v)));
+            0
+        }))
+        .map_err(e)?;
+    let display = cpu
+        .thunk(24, Arc::new(|c: &mut Call| {
+            let v = (0..6).flat_map(|i| c.arg(i).to_le_bytes()).collect();
+            SEEN.with(|s| s.borrow_mut().push((u32::MAX, v)));
+            0
+        }))
+        .map_err(e)?;
+    let mut jump = [0xE9u8, 0, 0, 0, 0];
+    jump[1..].copy_from_slice(&display.wrapping_sub(DISPLAY_ERROR + 5).to_le_bytes());
+    let kept_display: Vec<u8> = unsafe { mem::slice(DISPLAY_ERROR, 5) }.to_vec();
+    unsafe { mem::write(DISPLAY_ERROR, &jump) };
+    let page = crate::win::heap::alloc(0x40);
+    let made = crate::win::heap::alloc(0x8000);
+    for list in 0..0x100 {
+        import(cpu, ENTER, &[HEAP_LOCKS + 0x18 * list]);
+    }
+    let kept_lists: Vec<u8> = unsafe { mem::slice(HEAPS, 0x400) }.to_vec();
+    let kept = (rd(READY), rd(SHOW_ERRORS));
+    let mut fl = super::softfloat::Floats(0x5EED_0399_0000_0001);
+    let n = 6000;
+    let mut r = Ok(n);
+    let mut walked = 0;
+    for t in 0..n {
+        let mut ready = true;
+        let args: [u32; 5] = if t < 3 {
+            [2, 0, found, 0x1234_5678 + t as u32, 0]
+        } else if t < 5000 {
+            let v = (fl.bits() as u64 | (fl.bits() as u64) << 32) as i64 >> (fl.bits() % 64);
+            let v = [v, v, v, v % 1_000_000, [0, 999, 1000, -1, i64::MIN, i64::MAX][fl.bits() as usize % 6]][fl.bits() as usize % 5];
+            [3, v as u32, (v >> 32) as u32, page, 1 + fl.bits() % 0x28]
+        } else if t < 5500 {
+            ready = fl.bits() % 4 != 0;
+            match fl.bits() % 4 {
+                0 => [1, page, 0, 0, 0],
+                1 => [2, 1 + fl.bits() % 2, found, 0, 0],
+                2 => [2, fl.bits() % 3, 0, 0, 0],
+                _ => [[0, 4, 5, u32::MAX][fl.bits() as usize % 4], 0, 0, 0, 0],
+            }
+        } else {
+            unsafe { mem::write(HEAPS, &[0; 0x400]) };
+            unsafe { mem::write(made, &vec![0u8; 0x8000]) };
+            let mut at = made;
+            for list in [0u32, 1, 2, 5, 0x7F, 0xFF] {
+                let (mut next, mut key) = (0, list | 0x5000);
+                for _ in 0..fl.bits() % 7 {
+                    let h = at;
+                    at += 0x200;
+                    if fl.bits() % 2 == 0 {
+                        key += 0x100;
+                    }
+                    wr(h, next);
+                    wr(h + 4, key);
+                    wr(h + 0x10, (fl.bits() % 4 != 0) as u32);
+                    for o in [0x14, 0x18, 0x2C, 0x30, 0x34, 0x38, 0x3C, 0x40, 0x68] {
+                        wr(h + o, fl.bits());
+                    }
+                    let len = [0, 5, 0xFF, 0x100, 0x110][fl.bits() as usize % 5];
+                    let name: Vec<u8> = (0..len).map(|_| 0x21 + (fl.bits() % 0x5E) as u8).chain([0]).collect();
+                    unsafe { mem::write(h + 0x6C, &name) };
+                    next = h;
+                }
+                wr(HEAPS + 4 * list, next);
+            }
+            [2, 0, found, t as u32, 0]
+        };
+        let show = fl.bits() % 2;
+        let run = |cpu: &mut dyn Cpu, f: u32| {
+            unsafe { mem::write(page, &[0xAA; 0x40]) };
+            wr(super::sfile::ERROR, 0xDEAD);
+            if !ready {
+                wr(SHOW_ERRORS, show);
+                wr(READY, 0);
+            }
+            let v = cpu.call(f, &args);
+            wr(READY, kept.0);
+            wr(SHOW_ERRORS, kept.1);
+            let seen = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
+            // (After a 0 what Storm's stack had.)
+            if args[..3] == [3, 0, 0] {
+                unsafe { mem::write(page + 1, &[0, 0]) };
+            }
+            (v, rd(super::sfile::ERROR), unsafe { mem::slice(page, 0x40) }.to_vec(), seen)
+        };
+        let (theirs, ours) = (run(cpu, original), run(cpu, ours_at));
+        walked += theirs.3.len();
+        if theirs != ours {
+            let at = theirs.3.iter().zip(&ours.3).position(|(a, b)| a != b);
+            r = Err(format!(
+                "SMem399 case {t} ({args:x?}, ready {ready}, show {show}): Storm's {:x?} {} records, ours {:x?} {}; the first other {at:?}: {:x?}",
+                (theirs.0, theirs.1, &theirs.2),
+                theirs.3.len(),
+                (ours.0, ours.1, &ours.2),
+                ours.3.len(),
+                at.map(|i| (&theirs.3[i], &ours.3[i]))
+            ));
+            break;
+        }
+    }
+    unsafe { mem::write(HEAPS, &kept_lists) };
+    for list in (0..0x100).rev() {
+        import(cpu, LEAVE, &[HEAP_LOCKS + 0x18 * list]);
+    }
+    log::info!("SMem399: {walked} records and errors compared");
+    unsafe { mem::write(DISPLAY_ERROR, &kept_display) };
+    crate::win::heap::free(made);
+    crate::win::heap::free(page);
+    r
+}
+
+pub const STORM_399: super::Replacement = super::Replacement {
+    eax: false,
+    name: "SMem399",
+    at: 0x1503_5970,
+    starts: &[0x8B, 0x4C, 0x24, 0x04, 0x83, 0xC1, 0xFF, 0x33, 0xC0],
+    pop: 0,
+    handler: storm_399,
+    check: Some(check_399),
+};
+
 // SMem's heap: SMemAlloc, SMemFree, SMemReAlloc and what they call, laid
 // out as Storm's (its heaps' records and blocks read by Storm's other code
 // and by the game through SMemFindNextHeap).

@@ -20,11 +20,6 @@ use crate::win::msvcr80::{bytes, cmp_at, put_bytes, with_format};
 use crate::win::x87;
 use crate::mem;
 
-fn original(c: &mut Call, name: &str, args: &[u32]) -> u64 {
-    let f = super::original_of(name).expect("the original's way");
-    c.cpu.call(f, args) as u64
-}
-
 fn cmp(c: &mut Call) -> u64 {
     let (a, b, n) = (c.arg(0), c.arg(1), c.arg(2));
     if a == 0 || b == 0 {
@@ -72,7 +67,9 @@ fn len(c: &mut Call) -> u64 {
     bytes(s).len() as u64
 }
 
-/// Storm's own formatter instead of the C library's when this is set.
+/// Storm's own formatter instead of the C library's when this is set:
+/// never (only StormSetOption #304 sets it, which nothing imports; a mod's
+/// DLL may, but with a mod Storm is all its own).
 const OWN_PRINTF: u32 = 0x1505_7718;
 
 /// `SStrPrintf(dst, max, format, ...)`: at most `max - 1` characters and a
@@ -83,13 +80,6 @@ fn printf(c: &mut Call) -> u64 {
         // Storm's: error 0x57, 0.
         c.cpu.call(SET_LAST_ERROR, &[0x57]);
         return 0;
-    }
-    if unsafe { mem::read_u32(OWN_PRINTF) } != 0 {
-        // The original, its variable arguments passed on (16 words: more
-        // than the game's formats take).
-        let mut args = vec![dst, max, fmt];
-        args.extend((0..16).map(|i| c.arg(3 + i)));
-        return original(c, PRINTF.name, &args);
     }
     if max == 0 {
         return 0;
@@ -1420,9 +1410,9 @@ pub const LEN: Replacement = Replacement { eax: false, name: "SStrLen", at: 0x15
 /// SStrPrintf's with the arguments given (Storm's 0x150340f0 the same
 /// for both): a null destination or format, error 0x57 and 0; max 0, 0;
 /// 0x7fffffff all of it; else at most max - 1 and a NUL; the characters
-/// written. Storm's own formatter on (0x15057718): the original's.
+/// written.
 fn vprintf_at(dst: u32, max: u32, fmt: u32, args: u32) -> Option<u32> {
-    if dst == 0 || fmt == 0 || unsafe { mem::read_u32(OWN_PRINTF) } != 0 {
+    if dst == 0 || fmt == 0 {
         return None;
     }
     if max == 0 {
@@ -1440,11 +1430,10 @@ fn vprintf(c: &mut Call) -> u64 {
     match vprintf_at(a[0], a[1], a[2], a[3]) {
         Some(n) => n as u64,
         // Storm's: error 0x57, 0.
-        None if a[0] == 0 || a[2] == 0 => {
+        None => {
             c.cpu.call(SET_LAST_ERROR, &[0x57]);
             0
         }
-        None => original(c, VPRINTF.name, &a),
     }
 }
 
