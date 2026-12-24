@@ -19,7 +19,7 @@
 //! goes into the CRC (the reflected one, table at 0x15049000, its register
 //! kept as is) and into seen; seen the whole file, the register inverted,
 //! state 4; in state 4 a CRC not the block's is Storm's error 0x85100083.
-//! Done here the same, a read that would end in that error left to Storm.
+//! Done here the same.
 //! An archive: +8 its path, +0x10c its file's handle, +0x130 where the
 //! MPQ starts in its file,
 //! +0x13c its blocks (0x2c bytes each: where, packed size, size, flags,
@@ -34,9 +34,13 @@
 //! not read by requests, or one not overlapped); not after an overlapped
 //! one its thread reads (it gives it only to a read with a callback).
 //!
-//! What it doesn't do is the original's: a file on disk, a read with a
-//! completion's callback, a read past the end, an archive or block
-//! storm-rs sees otherwise than Storm, a flag this Storm doesn't know.
+//! What it leaves goes by Storm's own steps in Rust (`sfile::read_steps`:
+//! the sectors read from the archive's file, decrypted, unpacked; requests
+//! queued for the thread): a completion's callback, a read by requests past
+//! the end, an archive or block storm-rs sees otherwise than Storm, bad
+//! data, a flag this Storm doesn't know (a file in one unit, sectors'
+//! CRCs, a patch's). Storm's code is only the self-tests' reference (and
+//! what a shadowed call left alone runs).
 
 use super::Replacement;
 use crate::cpu::{Call, Cpu};
@@ -48,8 +52,9 @@ use storm_rs::MpqArchive;
 
 /// The flags this Storm reads by (exists, imploded, compressed, encrypted,
 /// its key adjusted): a file with another (in one unit, sectors' CRCs, a
-/// patch's, deleted) is the original's (1.26a's Storm reads none of them
-/// as storm-rs would: one in one unit it doesn't read at all).
+/// patch's, deleted) goes by Storm's steps (`sfile::read_steps`: 1.26a's
+/// Storm doesn't look at them: sectors' CRCs do no harm, a file in one
+/// unit has no table of sectors, what's there read as one).
 const KNOWN: u32 = 0x8000_0000 | 0x100 | 0x200 | 0x1_0000 | 0x2_0000;
 
 /// The archives opened, by Storm's archive and its path.
@@ -80,7 +85,7 @@ fn archive(a: u32) -> Option<Arc<MpqArchive>> {
                     Some(Arc::new(m))
                 }
                 Err(e) => {
-                    log::warn!("{path}: storm-rs can't open it ({} at {at:#x}: {e}): read by Storm", host.display());
+                    log::warn!("{path}: storm-rs can't open it ({} at {at:#x}: {e}): read by Storm's steps", host.display());
                     None
                 }
             }
@@ -136,7 +141,7 @@ pub(super) fn block_bytes(a: u32, entry: u32, key: u32, keep: bool) -> Option<Ar
     let data = match m.read_block_keyed(index, key) {
         Ok(d) => Arc::new(d),
         Err(e) => {
-            log::warn!("{}: block {index}: storm-rs can't read it ({e}): read by Storm", m.path);
+            log::warn!("{}: block {index}: storm-rs can't read it ({e}): read by Storm's steps", m.path);
             return None;
         }
     };
@@ -152,7 +157,7 @@ pub(super) fn block_bytes(a: u32, entry: u32, key: u32, keep: bool) -> Option<Ar
 }
 
 /// `size` bytes of file `f` into `buf` (`read` told how many), as Storm
-/// reads them; None when it's the original's to do.
+/// reads them; None when it's for Storm's steps (`sfile::read_steps`).
 fn read_into(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32) -> Option<u64> {
     read_at(cpu, f, buf, size, read, 0)
 }
@@ -162,10 +167,11 @@ const DISPLAY_ERROR: u32 = 0x1501_5E40;
 
 /// `read_into`, or with `overlapped` (an OVERLAPPED: +8 where to read
 /// from, +0x10 an event) as Storm reads asynchronously: its requests
-/// queued for its thread, which reads them, adds what it read to `read`
-/// (0 first) and sets the event (the file's place not moved, nothing of
-/// the OVERLAPPED written, its buffer not used); done at once here, the
-/// event set.
+/// queued for its thread, which reads them and sets the event (`*read`
+/// left 0; an archive not read by requests is read at once, `*read` how
+/// much; the file's place not moved, nothing of the OVERLAPPED written,
+/// the high half of its place not looked at, its buffer not used); done
+/// at once here, the event set.
 ///
 /// Read as Storm does (#291): first what its buffer (+0x138, from +0x13c
 /// to +0x140) has; then, the rest less than what's left of the sector (at
@@ -180,7 +186,7 @@ const DISPLAY_ERROR: u32 = 0x1501_5E40;
 /// overlapped read of an archive read by requests; shadowed: Storm's).
 fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped: u32) -> Option<u64> {
     let why = |w: &str| {
-        log::debug!("read of {size} bytes left to Storm: {w}");
+        log::debug!("read of {size} bytes left to Storm's steps: {w}");
         None
     };
     if f == 0 || buf == 0 || size == 0 {
@@ -203,9 +209,6 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
     let at = if overlapped == 0 {
         pos
     } else {
-        if unsafe { mem::read_u32(overlapped + 12) } != 0 {
-            return why("past 4 GB");
-        }
         unsafe { mem::read_u32(overlapped + 8) }
     };
     // What's read from the archive this time: into Storm's buffer, or straight.
@@ -293,7 +296,9 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
             mem::write(f + 0x140, &to.to_le_bytes());
         }
         if read != 0 {
-            mem::write(read, &(out.len() as u32).to_le_bytes());
+            // (Queued, Storm counts nothing.)
+            let n = if overlapped != 0 && mem::read_u32(arch + 0x110) != 0 { 0 } else { out.len() as u32 };
+            mem::write(read, &n.to_le_bytes());
         }
         if let Some((file, at, n)) = cache {
             mem::write(arch + 0x11C, &file.to_le_bytes());
@@ -306,6 +311,10 @@ fn read_at(cpu: &mut dyn Cpu, f: u32, buf: u32, size: u32, read: u32, overlapped
             mem::write(f + 0x150, &state.to_le_bytes());
             mem::write(f + 0x154, &seen.to_le_bytes());
         }
+    }
+    if overlapped == 0 && !calls.is_empty() && unsafe { mem::read_u32(arch + 0x110) } != 0 {
+        // (Storm makes an event to wait on: CreateEventA clears it.)
+        super::sfile::clear_system_error(cpu);
     }
     if overlapped != 0 {
         set_event(unsafe { mem::read_u32(overlapped + 0x10) });
@@ -458,40 +467,42 @@ fn read_file(c: &mut Call) -> u64 {
     read_ex(c.cpu, &args)
 }
 
-/// SFileReadFileEx's (file, buffer, size, read*, overlapped, callback,
-/// its argument): an archive's file by storm-rs (`read_at`), no file or
-/// buffer and a file on disk as Storm reads them (`sfile::read_plain`, not
-/// shadowed: a file's place on disk moves); else the original's.
+/// SFileReadFileEx's (file, buffer, size, read*, overlapped, one Storm
+/// doesn't look at, a completion): no file or buffer and a file on disk
+/// as Storm reads them (`sfile::read_plain`), one on disk overlapped
+/// (`sfile::read_disk_overlapped`), an archive's file by storm-rs
+/// (`read_at`, under Storm's lock); what these leave, and a read queued
+/// with a completion (only a queued one calls it), by Storm's steps
+/// (`sfile::read_steps`).
 pub(super) fn read_ex(cpu: &mut dyn Cpu, args: &[u32; 7]) -> u64 {
-    if args[5] == 0 && args[6] == 0 && !super::shadowing() {
-        if let Some(r) = super::sfile::read_plain(cpu, args[0], args[1], args[2], args[3], args[4]) {
-            return r as u64;
-        }
-    }
-    // A file on disk overlapped: Storm's requests' thread's reading, done
-    // at once (not shadowed: the original's comes from its thread later).
-    if args[6] == 0 && !super::shadowing() {
-        if let Some(r) = super::sfile::read_disk_overlapped(cpu, args[0], args[1], args[2], args[3], args[4]) {
-            return r as u64;
-        }
-    }
-    // (The last two: a completion's callback and its argument, Storm's
-    // own asynchronous reading's: left to it.)
-    // Shadowed, an overlapped one is the original's: its bytes come after
-    // it returns, from its thread, nothing to compare ours with then.
-    if args[5] == 0 && args[6] == 0 && !(args[4] != 0 && super::shadowing()) {
-        if let Some(r) = read_at(cpu, args[0], args[1], args[2], args[3], args[4]) {
-            return r;
-        }
-    } else {
-        log::debug!("read left to Storm: a callback");
-    }
+    let [f, buf, size, read, overlapped, unused, done] = *args;
     if super::shadowing() {
+        // A file's place on disk moves, a queued read's bytes come later:
+        // the original's, nothing compared.
+        if unused == 0 && done == 0 && overlapped == 0 {
+            if let Some(r) = read_at(cpu, f, buf, size, read, 0) {
+                return r;
+            }
+        }
         super::decline();
         return 0;
     }
-    let original = super::original_of(READ.name).expect("the original's way");
-    cpu.call(original, args) as u64
+    if let Some(r) = super::sfile::read_plain(cpu, f, buf, size, read, overlapped) {
+        return r as u64;
+    }
+    let word = |at: u32| unsafe { mem::read_u32(at) };
+    let on_disk = word(f + 0x110) != u32::MAX;
+    if done == 0 || !on_disk && word(word(f + 0x114) + 0x110) == 0 {
+        let r = if on_disk {
+            super::sfile::read_disk_overlapped(cpu, f, buf, size, read, overlapped).map(u64::from)
+        } else {
+            super::sfile::locked(cpu, |cpu| read_at(cpu, f, buf, size, read, overlapped))
+        };
+        if let Some(r) = r {
+            return r;
+        }
+    }
+    super::sfile::read_steps(cpu, f, buf, size, read, overlapped, done) as u64
 }
 
 /// A file of `name` in sectors of `sector` bytes as Blizzard's packed
@@ -777,7 +788,8 @@ fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
     result?;
     let m = super::sfile::check_disk_overlapped(cpu, original).map_err(|e| format!("a file on disk overlapped: {e}"))?;
     log::info!("SFileReadFileEx: a file on disk overlapped, {m} cases the same as Storm's thread's");
-    Ok(n + m)
+    let k = super::sfile::check_steps(cpu, original)?;
+    Ok(n + m + k)
 }
 
 pub const READ: Replacement = Replacement {
