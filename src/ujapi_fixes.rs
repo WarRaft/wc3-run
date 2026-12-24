@@ -9,12 +9,15 @@
 //! - `#include`: beside its file, as theirs, then from the map's root
 //!   ([`include`]).
 //! - A native's `bool` is 0 or 1 ([`boolean`]).
-//! - `TriggerSleepAction` in a function the game calls ([`sleep`]).
+//! - `TriggerSleepAction` in a function the game calls ([`sleep`]), what the
+//!   game answers of its event the same after it ([`wake`]).
 //! - Strings given to natives in `config` ([`config`]).
 
 use crate::cpu::Cpu;
 use crate::hook::{self, Regs};
+use crate::win::heap;
 use crate::{loader, mem};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 /// Where AngelScript.dll's addresses below count from (its file's base).
@@ -29,6 +32,10 @@ const SCRIPT: u32 = 0x1014_66A3;
 const RESULT: u32 = 0x1006_E1BF;
 /// CContextMgr's sleep of the running context (ECX the milliseconds).
 const SLEEP: u32 = 0x1000_39B0;
+/// The manager's running of a thread's context (EDI) once its time comes:
+/// before it, and after (EAX how it ended).
+const RUN: u32 = 0x1000_3FA7;
+const RAN: u32 = 0x1000_3FAE;
 /// What runs the map's `main`.
 const MAIN: u32 = 0x1014_67B0;
 /// The pointer to Storm's SFileFileExistsEx.
@@ -46,6 +53,19 @@ const PUSH: u32 = 0x1000_4650;
 /// machine made): ESI the machine's number, [ESP] the object that keeps it.
 const RUN_CONFIG: u32 = 0x6F3B_547E;
 
+/// Game.dll's: what it answers of an event (`GetTriggerUnit()` ..., 15 of
+/// them, each a stack) kept for a sleeping thread, of an object with where
+/// they're kept at +8: held, put back, taken off again, let go.
+const EVENT_HOLD: u32 = 0x6F44_5050;
+const EVENT_PUT: u32 = 0x6F44_50B0;
+const EVENT_TAKE: u32 = 0x6F44_50F0;
+const EVENT_FREE: u32 = 0x6F44_5080;
+/// One of them now: (which), of the game's handles (its table's object).
+const EVENT: u32 = 0x6F42_80B0;
+const HANDLES: u32 = 0x6F3A_8060;
+const EVENTS: u32 = 15;
+/// The game's object with the JASS machine.
+const JASS: u32 = 0x6FAB_65F4;
 /// `asCDataType`'s token of a `bool` in this version.
 const TOKEN_BOOL: u32 = 69;
 /// The manager's user data's number in a context.
@@ -53,6 +73,11 @@ const MANAGER_DATA: u32 = 0x3EA;
 
 /// Whether the map's `config` is what runs (till its `main`).
 static IN_CONFIG: AtomicBool = AtomicBool::new(false);
+
+/// The sleeping contexts' events (the context, the object), and the one
+/// whose context runs.
+static ASLEEP: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
+static AWAKE: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
 /// AngelScript.dll's fixes, it loaded at `base`.
 pub fn angelscript(cpu: &mut dyn Cpu, base: u32) -> Result<(), String> {
@@ -64,6 +89,8 @@ pub fn angelscript(cpu: &mut dyn Cpu, base: u32) -> Result<(), String> {
     fix(cpu, "#include from the map's root", at(INCLUDE), &[0x55, 0x8B, 0xEC, 0x6A, 0xFF], move |r, c| include(r, c, at(EXISTS), page))?;
     fix(cpu, "a native's bool", at(RESULT), &[0x8B, 0x4D, 0xCC, 0x89, 0x81, 0x88, 0x01, 0, 0], |r, _| boolean(r))?;
     fix(cpu, "TriggerSleepAction", at(SLEEP), &[0x55, 0x8B, 0xEC, 0x51, 0x56], move |_, c| sleep(c, at, cell))?;
+    fix(cpu, "an event after a sleep", at(RUN), &[0x8B, 0x07, 0x8B, 0xCF, 0xFF, 0x50, 0x14], |r, c| wake(r, c))?;
+    fix(cpu, "an event after a sleep, done", at(RAN), &[0x6A, 0x00, 0x8B, 0xF8, 0x8D, 0x4D, 0xF8], |_, c| woken(c))?;
     fix(cpu, "strings in config", RUN_CONFIG, &[0x68, 0xE0, 0x93, 0x04, 0x00], |r, _| config(r))?;
     fix(cpu, "main", at(MAIN), &[0x55, 0x8B, 0xEC, 0x6A, 0xFF], |_, _| IN_CONFIG.store(false, Relaxed))
 }
@@ -157,6 +184,28 @@ fn sleep(cpu: &mut dyn Cpu, at: impl Fn(u32) -> u32, cell: u32) {
     if context == 0 || hook::call_fast(cpu, word(word(context) + 0xD8), context, 0, &[MANAGER_DATA]) != manager {
         return;
     }
+    // The event's answers as they are now (one asleep before and stopped
+    // since, its place taken: let go).
+    let kept = heap::alloc(12 + 4 * EVENTS);
+    let handles = hook::call_this(cpu, HANDLES, word(JASS));
+    unsafe { mem::write(kept, &[0; 12]) };
+    unsafe { mem::write_u32(kept + 8, kept + 12) };
+    for i in 0..EVENTS {
+        let now = hook::call_fast(cpu, EVENT, handles, 0, &[i]);
+        unsafe { mem::write_u32(kept + 12 + 4 * i, now) };
+    }
+    hook::call_this(cpu, EVENT_HOLD, kept);
+    let before = {
+        let mut asleep = ASLEEP.lock().unwrap();
+        let i = asleep.iter().position(|a| a.0 == context);
+        let before = i.map(|i| asleep.swap_remove(i).1);
+        asleep.push((context, kept));
+        before
+    };
+    if let Some(k) = before {
+        hook::call_this(cpu, EVENT_FREE, k);
+        heap::free(k);
+    }
     // A thread: when it wakes, its coroutines (a vector), the one now,
     // whether the context is kept once done.
     let threads = (word(manager)..word(manager + 4)).step_by(4).map(word);
@@ -173,11 +222,38 @@ fn sleep(cpu: &mut dyn Cpu, at: impl Fn(u32) -> u32, cell: u32) {
     }
 }
 
+/// A context slept and runs again: the event's answers it had are the game's
+/// till it stops, as the game's own does for a JASS thread.
+fn wake(r: &Regs, cpu: &mut dyn Cpu) {
+    let kept = {
+        let mut asleep = ASLEEP.lock().unwrap();
+        asleep.iter().position(|a| a.0 == r.edi).map_or(0, |i| asleep.swap_remove(i).1)
+    };
+    if kept != 0 {
+        hook::call_this(cpu, EVENT_PUT, kept);
+    }
+    AWAKE.lock().unwrap().push(kept);
+}
+
+/// It stopped (done, or asleep again with its own kept by [`sleep`]).
+fn woken(cpu: &mut dyn Cpu) {
+    let kept = AWAKE.lock().unwrap().pop().unwrap_or(0);
+    if kept != 0 {
+        hook::call_fast(cpu, EVENT_TAKE, kept, 0, &[0]);
+        hook::call_this(cpu, EVENT_FREE, kept);
+        heap::free(kept);
+    }
+}
+
 /// The JASS machine's number kept before `config` runs, not after: a
 /// string given to a native there is made in that machine, and without its
 /// number the game closed.
 fn config(r: &Regs) {
     IN_CONFIG.store(true, Relaxed);
+    // Another map's: its handles went with it.
+    ASLEEP.lock().unwrap().drain(..).for_each(|(_, k)| {
+        heap::free(k);
+    });
     unsafe { mem::write_u32(mem::read_u32(r.esp) + 8, r.esi) };
 }
 

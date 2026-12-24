@@ -9487,6 +9487,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F445050",
+      "name": "JassSleep_HoldEvents",
+      "conv": "thiscall",
+      "about": "+8 the 15 answers of an event (GetTriggerUnit ..., handles) kept for a sleeping thread: a reference to each.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F445080",
+      "name": "JassSleep_ReleaseEvents",
+      "conv": "thiscall",
+      "about": "Their references let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4450B0",
+      "name": "JassSleep_PushEvents",
+      "conv": "thiscall",
+      "about": "They're the game's answers again (pushed on its 15 stacks, a reference each) as the thread wakes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4450F0",
+      "name": "JassSleep_PopEvents",
+      "conv": "thiscall",
+      "about": "The 15 stacks' tops off, their references let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F449CE0",
       "name": "JassThread_Pop",
       "about": "The current thread taken off it.",

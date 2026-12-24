@@ -1348,6 +1348,10 @@ Response_Pop 0x6f42dee0 f
 Response_Push 0x6f430db0 f
 Sync_Send 0x6f43fef0 f
 Save_ReadInfo 0x6f443860 f
+JassSleep_HoldEvents 0x6f445050 f
+JassSleep_ReleaseEvents 0x6f445080 f
+JassSleep_PushEvents 0x6f4450b0 f
+JassSleep_PopEvents 0x6f4450f0 f
 JassThread_Pop 0x6f449ce0 f
 JassThread_ById 0x6f449d10 f
 JassNames_Get 0x6f44b2c0 f

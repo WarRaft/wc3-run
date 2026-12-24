@@ -143,7 +143,8 @@ its own pipe (`\\.\pipe\UjAPI_AngelScript_Client`) and waits there for our
 window (a timer runs on the window's thread, whoever sets it), and runs a
 map's `war3map.as` (the root's or `Scripts\`'s; no `war3map.j` needed).
 Tried: a map of ours (`[build] script=as`) against the same one in JASS, and
-its author's Anime Character Fight v3.1d up to its "press any key"; such a map loads in
+its author's Anime Character Fight v3.1d_Rework into the game (the hero
+picker, a hero picked by `WC3RUN_SCRIPT`, not played on); such a map loads in
 10 to 15 s here (the JIT meeting the compiler). The script run is
 the root's `war3map.as`, else `Scripts\war3map.as`.
 
@@ -163,9 +164,9 @@ with UjAPI elsewhere until its author has it too. Fixed:
 - a native's `bool` is 0 or 1: its upper bytes went on to the next native,
   and `B2S(a == b)` of handles, its word compared with 1, was `false`;
 - `TriggerSleepAction` in a function the game calls (a trigger's action):
-  only `createThread`'s threads were woken; the function is made one. What
-  the game answers of the event (`GetTriggerUnit()`) isn't kept over the
-  sleep, as in `createThread`: take it before;
+  only `createThread`'s threads were woken; the function is made one, and what
+  the game answers of the event (`GetTriggerUnit()`) is after the sleep as
+  it was before, by the game's own functions for a sleeping JASS thread;
 - a string given to a native in `config` closed the game: `Jass_MakeString`
   needs the JASS machine's number, kept only once `config` was done.
   (wc3-build still writes no names in `config`, for UjAPI elsewhere.)

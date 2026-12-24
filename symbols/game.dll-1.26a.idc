@@ -2701,6 +2701,14 @@ static main() {
   set_func_cmt(0x6f43fef0, "fastcall: The sync command sent (a cache's name, a mission's; a key's). [replaced in wc3-run]", 1);
   set_name(0x6f443860, "Save_ReadInfo", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f443860, "A save's information read, for its screen. [replaced in wc3-run]", 1);
+  set_name(0x6f445050, "JassSleep_HoldEvents", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f445050, "thiscall: +8 the 15 answers of an event (GetTriggerUnit ..., handles) kept for a sleeping thread: a reference to each. [replaced in wc3-run]", 1);
+  set_name(0x6f445080, "JassSleep_ReleaseEvents", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f445080, "thiscall: Their references let go. [replaced in wc3-run]", 1);
+  set_name(0x6f4450b0, "JassSleep_PushEvents", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4450b0, "thiscall: They're the game's answers again (pushed on its 15 stacks, a reference each) as the thread wakes. [replaced in wc3-run]", 1);
+  set_name(0x6f4450f0, "JassSleep_PopEvents", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4450f0, "thiscall: The 15 stacks' tops off, their references let go. [replaced in wc3-run]", 1);
   set_name(0x6f449ce0, "JassThread_Pop", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f449ce0, "The current thread taken off it.", 1);
   set_name(0x6f449d10, "JassThread_ById", SN_NOWARN | SN_FORCE);
