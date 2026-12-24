@@ -546,6 +546,9 @@ fn pump_after(gap: Duration) {
             if PARENT.get().is_some() {
                 foreground_check();
             }
+            if h.el.is_some() {
+                h.app.focus_check();
+            }
             if QUIT.swap(false, Ordering::Relaxed)
                 && let Some(hwnd) = h.app.windows.keys().min().copied().or(Some(SHOWN.load(Ordering::Relaxed)).filter(|&w| w != 0)) {
                     log::info!("quit asked: the game's window closed");
@@ -1439,6 +1442,44 @@ impl ApplicationHandler for App {
             _ => {}
         }
     }
+}
+
+impl App {
+    /// Whether the game's window (one of its own) has the keyboard, asked of
+    /// the system each turn, not only told by its events: macOS may say a
+    /// new window lost the focus as it got it, and nothing after (the game
+    /// then slept 50 ms a frame till a click). It has it: the game active.
+    /// It had it and hasn't now: in the background. Not having it alone says
+    /// nothing (a click may have made the game active: `input_activates`).
+    fn focus_check(&self) {
+        thread_local! {
+            static HAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+        }
+        #[cfg(windows)]
+        if PARENT.get().is_some() {
+            return;
+        }
+        let hwnd = SHOWN.load(Ordering::Relaxed);
+        let Some(w) = self.windows.get(&hwnd) else { return };
+        let has = w.has_focus() && app_active();
+        let had = HAD.replace(has);
+        let active = ACTIVE.load(Ordering::Relaxed);
+        if has && !active || had && !has && active && self.layers.is_none() {
+            focused(hwnd, has);
+        }
+    }
+}
+
+/// Whether this program is the one in front (macOS: its window may be the
+/// key one while another program is).
+fn app_active() -> bool {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        msg_send![app, isActive]
+    }
+    #[cfg(not(target_os = "macos"))]
+    true
 }
 
 /// Windows, the game a child of the host's window: active while the host's

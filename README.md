@@ -666,9 +666,10 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    Game.dll +0x6c68e8), but not while a map loads (from its file opened to
    the first frame drawing a world in perspective): a melee map took 12 s
    in the background, 4 to 6 s in front, and does now either way; macOS may say a new window
-   lost the focus as it got it, so a click or a key in a window the game
-   thinks is in the background makes it active (WM_ACTIVATEAPP), as on
-   Windows. The system's cursor is hidden over the window (the game
+   lost the focus as it got it, so whether the window has the keyboard is
+   asked of the system each turn of the events too (`App::focus_check`),
+   and a click or a key in a window the game thinks is in the background
+   makes it active (WM_ACTIVATEAPP), as on Windows. The system's cursor is hidden over the window (the game
    draws its own; its class's, BlizzardCursor.cur, shows nothing).
    Text is typed in any language (`game/typing.rs`): the game's window
    is ANSI, and its procedure (+0x6c6aa0) makes a `WM_CHAR`'s byte a
