@@ -122,6 +122,13 @@ fn stage_of(entry: u32, list: u32, size: u32, k: usize) -> u32 {
     ADDED.lock().unwrap().iter().find(|(_, r)| (r[2 * k]..r[2 * k + 1]).contains(&i)).map_or(NONE, |a| a.0)
 }
 
+/// The stage of an opaque entry, now the one being drawn (`scene`).
+pub fn opaque(entry: u32) -> u32 {
+    let s = stage_of(entry, OPAQUE, 0x14, 0);
+    CURRENT.store(s, Ordering::Relaxed);
+    s
+}
+
 fn starts_at(at: u32, bytes: &[u8]) -> bool {
     (unsafe { mem::slice(at, bytes.len() as u32) }) == bytes
 }

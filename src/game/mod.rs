@@ -86,6 +86,7 @@ pub mod vectors;
 pub mod typing;
 pub mod platforms;
 mod registers;
+mod scene;
 mod device;
 pub mod view;
 
@@ -654,6 +655,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     platforms::install(cpu);
     registers::install(cpu);
     device::install(cpu);
+    scene::install(cpu);
     typing::install(cpu);
     glyphs::install(cpu);
     sounds::install(cpu);

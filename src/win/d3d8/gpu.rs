@@ -306,6 +306,7 @@ struct ShadowKey {
 
 /// A draw recorded (the batch's commands are encoded at its submit: the
 /// shadow pass needs the batch's casters before its first draw).
+#[derive(Clone)]
 struct DrawCmd {
     pipe: w::RenderPipeline,
     /// A caster: its shadow pipeline.
@@ -1493,8 +1494,13 @@ fn ball(bytes: &[u8], stride: u32, world: &[f32; 16]) -> Option<([f32; 3], f32)>
     }
     let c: [f32; 3] = std::array::from_fn(|k| (lo[k] + hi[k]) / 2.0);
     let half = (0..3).map(|k| (hi[k] - lo[k]).powi(2)).sum::<f32>().sqrt() / 2.0;
+    Some(ball_in((c, half), world))
+}
+
+/// A mesh's ball where `world` puts it.
+fn ball_in((c, half): ([f32; 3], f32), world: &[f32; 16]) -> ([f32; 3], f32) {
     let scale = (0..3).map(|i| (0..3).map(|j| world[4 * i + j].powi(2)).sum::<f32>()).fold(0.0, f32::max).sqrt();
-    Some((std::array::from_fn(|j| (0..3).map(|i| c[i] * world[4 * i + j]).sum::<f32>() + world[12 + j]), half * scale))
+    (std::array::from_fn(|j| (0..3).map(|i| c[i] * world[4 * i + j]).sum::<f32>() + world[12 + j]), half * scale)
 }
 
 fn pad4(v: &mut Vec<u8>) {
@@ -2844,6 +2850,10 @@ struct Snap {
     ortho: bool,
     /// Its first texture stage's colour off (the vertices' colours alone).
     stage0_off: bool,
+    /// The camera's matrices, and where in `u` the world's is.
+    view: [f32; 16],
+    proj: [f32; 16],
+    world_at: usize,
 }
 
 fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
@@ -2973,6 +2983,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // Ambient occlusion on the world's opaque things: the ground, doodads,
     // units, destructibles, buildings.
     let ao = world && lit && key.zwrite && (ssao_on() || contact_on()) && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
+    let world_at = u.len();
     floats(&mut u, &d.world);
     // ex: receives the sun's shadow (1), blended (2), the water's
     // reflections (4), ambient occlusion (8), alpha to coverage (16), the
@@ -3008,8 +3019,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
             floats(&mut lb, &d.view);
         }
     }
-    const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, world_matrix: d.world, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1 }
+    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, world_matrix: d.world, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1, view: d.view, proj: d.proj, world_at }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -3401,26 +3411,33 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     // Casters: the shadows' and the reflections' depth.
     let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then(|| g.shadow_pipeline(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip }));
-    let ball = if caster.is_some() && lights::lamps_on() {
+    let ball_by = |world: &[f32; 16]| {
         let set = |first: u32, n: u32| {
             let (m, size, _) = vertex_mem(s.stream.0)?;
             let from = first * stride;
-            ball(unsafe { mem::slice(m + from, (n * stride).min(size.saturating_sub(from))) }, stride, &s.world_matrix)
+            ball(unsafe { mem::slice(m + from, (n * stride).min(size.saturating_sub(from))) }, stride, world)
         };
-        let b = match src {
+        match src {
             Src::Stream { start } => set(start, n),
             Src::Indexed { min, num, .. } => set(s.indices.1 + min, num),
-            Src::Up { data, stride: st } => ball(unsafe { mem::slice(data, n * st) }, st, &s.world_matrix),
-            Src::IndexedUp { min, num, data, stride: st, .. } => ball(unsafe { mem::slice(data + min * st, num * st) }, st, &s.world_matrix),
-        };
+            Src::Up { data, stride: st } => ball(unsafe { mem::slice(data, n * st) }, st, world),
+            Src::IndexedUp { min, num, data, stride: st, .. } => ball(unsafe { mem::slice(data + min * st, num * st) }, st, world),
+        }
+    };
+    let ball = if caster.is_some() && lights::lamps_on() {
         // The ground doesn't: lamps stand on it, some in it.
-        b.filter(|(_, r)| !(s.identity && *r > 350.0))
+        ball_by(&s.world_matrix).filter(|(_, r)| !(s.identity && *r > 350.0))
     } else {
         None
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    g.cmds.push(Cmd::Draw(DrawCmd { pipe, caster, ball, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao }));
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao };
+    if let Some(kept) = KEPT.lock().unwrap().as_mut() {
+        let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
+        kept.push(Drawn { cmd: cmd.clone(), u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch });
+    }
+    g.cmds.push(Cmd::Draw(cmd));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
         let tex = (s.textures[0] != 0 && !s.stage0_off).then(|| views[0].clone());
         v.add(&tris, tex, s.key.blend, crate::game::drawers::current(), size);
@@ -3736,4 +3753,146 @@ fn waiting_picture(text: &str, w: u32, h: u32) -> (u32, u32, Vec<u8>) {
         }
     }
     (rows, top, px)
+}
+
+const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+
+/// A draw of the game's kept, to be drawn again at another place
+/// (`game::scene`): its command and its uniforms.
+pub struct Drawn {
+    cmd: DrawCmd,
+    u: Vec<u8>,
+    l: Vec<u8>,
+    view: [f32; 16],
+    proj: [f32; 16],
+    world_at: usize,
+    /// Its ball before the world's matrix, if it has one.
+    local: Option<([f32; 3], f32)>,
+    /// Lit by the lights the game chose for its place, not by all the
+    /// world's: another place has others.
+    one_by_one: bool,
+    /// A vertex's bytes.
+    stride: usize,
+    /// The batch its vertices and lights are in.
+    batch: u64,
+}
+
+/// The draws being kept (`keep`).
+static KEPT: Mutex<Option<Vec<Drawn>>> = Mutex::new(None);
+
+/// Whether draws may be made again by `draw_copies` (our renderer, no
+/// layers view: that takes each draw's own).
+pub fn copies() -> bool {
+    on() && !super::layers::on()
+}
+
+/// The draws from here to `kept` kept.
+pub fn keep() {
+    *KEPT.lock().unwrap() = Some(Vec::new());
+}
+
+pub fn kept() -> Vec<Drawn> {
+    KEPT.lock().unwrap().take().unwrap_or_default()
+}
+
+impl Drawn {
+    /// Its uniforms at another place.
+    fn uniforms(&self, world: &[f32; 16]) -> Vec<u8> {
+        let wv = device::mul(world, &self.view);
+        let mut u = Vec::with_capacity(U_SIZE as usize);
+        floats(&mut u, &device::mul(&wv, &self.proj));
+        floats(&mut u, &wv);
+        u.extend_from_slice(&self.u[128..self.world_at]);
+        floats(&mut u, world);
+        u.extend_from_slice(&self.u[self.world_at + 64..]);
+        u
+    }
+}
+
+/// `drawn` once more, with `world` its matrix. False: not drawn (its batch
+/// is over or full, its lights are its place's): the game's to draw.
+pub fn draw_copies(drawn: &[Drawn], world: &[f32; 16]) -> bool {
+    let _spent = Spent(0, std::time::Instant::now());
+    let mut g = GPU.lock().unwrap();
+    let Some(g) = g.as_mut() else { return false };
+    let room = g.uni.len() as u64 + drawn.len() as u64 * U_SIZE <= UNIFORMS;
+    if !room || drawn.iter().any(|d| d.batch != g.batch || d.one_by_one) {
+        return false;
+    }
+    for d in drawn {
+        let uo = g.uniform(&d.uniforms(world), false);
+        let ball = d.local.map(|b| ball_in(b, world));
+        g.draws += 1;
+        g.cmds.push(Cmd::Draw(DrawCmd { uo, ball, ..d.cmd.clone() }));
+    }
+    true
+}
+
+/// What `draw_copies` would draw (the check's); none: it wouldn't.
+pub fn copied(drawn: &[Drawn], world: &[f32; 16]) -> Option<Vec<Drawn>> {
+    let batch = with(|g| g.batch)?;
+    if drawn.iter().any(|d| d.batch != batch || d.one_by_one) {
+        return None;
+    }
+    Some(drawn.iter().map(|d| Drawn { cmd: DrawCmd { ball: d.local.map(|b| ball_in(b, world)), ..d.cmd.clone() }, u: d.uniforms(world), l: d.l.clone(), ..*d }).collect())
+}
+
+/// Whether two runs of draws are the same: the commands, the vertices and
+/// indices, the uniforms (the lights chosen for the place aside where all
+/// the world's light it). False: in another batch, not compared.
+pub fn same(ours: &[Drawn], theirs: &[Drawn]) -> Result<bool, String> {
+    if ours.len() != theirs.len() {
+        return Err(format!("{} draws, the game's {}", ours.len(), theirs.len()));
+    }
+    let g = GPU.lock().unwrap();
+    let Some(g) = g.as_ref() else { return Ok(false) };
+    for (a, b) in ours.iter().zip(theirs) {
+        if b.batch != g.batch || a.batch != b.batch {
+            return Ok(false);
+        }
+        let (x, y) = (&a.cmd, &b.cmd);
+        if x.pipe != y.pipe || x.caster != y.caster || x.group != y.group {
+            return Err("another pipeline or textures".into());
+        }
+        if x.count != y.count || x.viewport != y.viewport || x.water != y.water || x.ao != y.ao || x.ibuf.is_some() != y.ibuf.is_some() {
+            return Err(format!("another draw: {} of {}", x.count, y.count));
+        }
+        let near = |a: f32, b: f32| (a - b).abs() <= 1e-3 * a.abs().max(b.abs()).max(1.0);
+        if !match (x.ball, y.ball) {
+            (Some((p, r)), Some((q, s))) => near(r, s) && (0..3).all(|k| near(p[k], q[k])),
+            (p, q) => p.is_none() && q.is_none(),
+        } {
+            return Err(format!("another ball: {:?}, the game's {:?}", x.ball, y.ball));
+        }
+        let all = a.u[a.world_at + 64] & 64 != 0;
+        let lights = a.world_at - 96;
+        for i in (0..a.u.len().max(b.u.len())).step_by(4) {
+            let (p, q) = (a.u.get(i..i + 4), b.u.get(i..i + 4));
+            // How many lights the game set.
+            if p != q && !(all && i == lights + 12) {
+                return Err(format!("the uniform at {i} (of {}, the world's matrix at {}): {p:?}, the game's {q:?}", a.u.len(), a.world_at));
+            }
+        }
+        if !all && a.l != b.l {
+            return Err("other lights".into());
+        }
+        // The vertices each index names.
+        if let (Some(i), Some(j)) = (&x.ibuf, &y.ibuf)
+            && i.0 == g.stream_buf && j.0 == g.stream_buf && x.vbuf.0 == g.stream_buf && y.vbuf.0 == g.stream_buf && i.2 == j.2
+        {
+            let w = if i.2 == w::IndexFormat::Uint32 { 4 } else { 2 };
+            let vertex = |d: &Drawn, k: u32| {
+                let at = (d.cmd.first + k) as usize * w;
+                let v = g.stream[at..at + w].iter().rev().fold(0u32, |v, b| v << 8 | *b as u32);
+                let at = (v as i64 + d.cmd.base as i64) as usize * d.stride;
+                &g.stream[at..at + d.stride]
+            };
+            if a.stride != b.stride || (0..x.count).any(|k| vertex(a, k) != vertex(b, k)) {
+                return Err("other vertices".into());
+            }
+        } else {
+            return Err("its vertices aren't the stream's".into());
+        }
+    }
+    Ok(true)
 }

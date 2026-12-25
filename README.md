@@ -4196,6 +4196,18 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   batch may use goes with the next batch's copies (`uploads`), never by
   `queue.write_buffer`. The dungeon's bench: 22-24.6 to 26-29.3 frames a
   second in the fight, 35 to 44 before it, every turn the same.
+- **Copies of models** (`game/scene.rs`, `WC3RUN_SCENE`): the scene's
+  opaque list (`Scene_DrawOpaque`) is walked by ours. The first piece of a
+  kind (its vertices, material, colours, layers' alphas, stage) in a flush
+  is drawn by the game and its draw kept (`d3d8::Drawn`); the rest of the
+  kind are that draw with their own matrix, nothing asked of the game's
+  device. No material is read into states by us, so none can be read
+  wrong. Pieces with bones or moving coordinates stay the game's.
+  `=check`: the game draws all, each copy ours would make compared with
+  it (pipeline, textures, uniforms, lights, every vertex): 134,000 on Lost
+  Temple and 124,000 in the dungeon, all the same (a matrix put wrong on
+  purpose: every one caught). Two thirds of the opaque pieces are copies;
+  the dungeon's fight 7% faster, 1 MB of vertices a frame less.
 - **One picture on every backend** (Metal, Vulkan, DX12, GL/GLES:
   `WGPU_BACKEND=gl` etc. picks one): the depth buffer is read by the
   occlusion, its blur and the water's reflections as an unfilterable
@@ -4395,18 +4407,30 @@ So in order:
 2. `gpu::draw` cheaper (`snap`: 5.6%): what a draw shares with the one
    before (the lights' block, the states, the matrices not touched) not
    made again;
-3. `Scene_DrawOpaque` (+0x50b1a0) ours: the list's models drawn straight
-   from their geosets, not through `GxD3d`: a mesh a static buffer, its
-   copies one instanced draw (world matrix, colour, lights each), bones a
-   palette the vertex shader skins with. To read first: an entry's 0x14
-   bytes and what draws one;
-4. `Scene_DrawTranslucent` (+0x50b3a0) the same, neighbours joined;
+3. `Scene_DrawOpaque` ours: done for copies without bones (above). Left:
+   the copies one instanced draw (for the GPU and the render thread);
+   the pieces with bones (a fifth of the list): the mesh kept, the bones'
+   matrices a palette the vertex shader skins with (`Scene_Place`: the
+   geoset's +0xF0 how many); moving coordinates;
+4. `Scene_DrawTranslucent` (+0x50b3a0) the same: 485 of the bridge's
+   draws, their order kept (`kind` and `Drawn` serve as they are; kind 0
+   entries are models', the rest effects', particles');
 5. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
    `Particle_LookAt`: 3 to 4%): their quads made in the vertex shader;
 6. `Lights_Near` (2%) not asked where every light is ours already;
 7. the bones' animation (8%) in Rust, to the bit (heights over platforms
    and attachments read it), then in worker threads for what's only drawn;
 8. the ground, its water and the fog of war as buffers of our own.
+
+**Smoother than the game's steps.** Measured on Lost Temple (2026-12-25,
+the first bone's matrix of every skinned piece, frame by frame): units'
+places and poses change once in 25 ms, 40 times a second, whatever the
+frame rate; at 65 to 70 frames a second a third to two fifths of the
+frames show a unit exactly as the one before. So, once the pieces with
+bones are drawn by ours (3): the matrices of the last two steps kept, the
+picture between them (a step late; the camera and the cursor not); then
+the scene drawn from such a snapshot in a thread of its own, at a rate of
+its own. Nothing of it is written back: the game's state can't tell.
 
 What isn't drawing (scripts, orders, paths) stays the frame's floor.
 
