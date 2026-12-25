@@ -230,6 +230,7 @@ pub fn on_exit(f: fn(i32)) {
 /// The game leaves (`ExitProcess`, `exit`): the host's way, else the
 /// process ends.
 pub fn exit(code: i32) -> ! {
+    d3d8::settle();
     if let Some(f) = ON_EXIT.get() {
         f(code);
     }

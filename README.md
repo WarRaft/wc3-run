@@ -4185,6 +4185,17 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   30-50 frames a second with the synchronization above; what's left is
   the game's own code (a third), encoding ~1500 draws (a third) and our
   Direct3D layer (a fifth).
+- **The render thread** (`win/d3d8/render.rs`; `WC3RUN_RENDER_THREAD=0`:
+  all in the game's thread): the game's thread records a frame's draws
+  (`gpu::draw`: their state, vertices, uniforms copied), the passes are
+  encoded, submitted and shown in a thread of their own while the game
+  works on its next frame. At most one frame waits: a present waits for
+  the one before. Whatever else uses the queue or the picture (a shot, the
+  layers view, joining's words, the surface configured again) waits for
+  the thread first (`Handle::settle`); a write into a buffer or texture a
+  batch may use goes with the next batch's copies (`uploads`), never by
+  `queue.write_buffer`. The dungeon's bench: 22-24.6 to 26-29.3 frames a
+  second in the fight, 35 to 44 before it, every turn the same.
 - **One picture on every backend** (Metal, Vulkan, DX12, GL/GLES:
   `WGPU_BACKEND=gl` etc. picks one): the depth buffer is read by the
   occlusion, its blur and the water's reflections as an unfilterable
@@ -4356,6 +4367,35 @@ Not yet: the models of the other classes (the portrait, the time of
 day).
 
 ### Next
+
+**The whole drawing in Rust, on the GPU** (the user's aim, 2026-12-25).
+Where the bridge's fight goes now (2026-12-25, `PROFILE=50`, of the
+game's thread before the render thread): the game's code 62% (drawing the
+world: 15%; bones, heights, orders, the rest: 38%; scripts: 7%), our
+recording 9.6% (4.4 ms, ~1000 draws), encoding and showing 11.7% (5.7 ms).
+Multiplying the vertices by their bones is 0.6% alone: skinning on the GPU
+is worth it for what it opens (a mesh kept on the GPU, its copies one
+instanced draw, no vertices streamed), not by itself. In order:
+
+1. done: the render thread (above);
+2. models drawn by us from the scene's lists (`Scene_DrawOpaque`
+   +0x50b1a0, `Scene_DrawTranslucent` +0x50b3a0): each model's geosets
+   static buffers on the GPU, its bones' matrices a palette, the vertex
+   shader skins; `GxD3d`'s states and `settle` no longer asked a draw.
+   `device::fill` has all a skinned draw needs (positions, normals, bones'
+   numbers, matrices), the place to start: a draw keyed by its sources'
+   addresses, compared with the CPU's vertices (`=check`);
+3. a mesh's copies one instanced draw (a quarter of the draws have the
+   same state as the one before; the shadows', the reflections' and the
+   lamps' passes gain as much again);
+4. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
+   `Particle_LookAt`: 3 to 4%): their quads made in the vertex shader;
+5. `Lights_Near` (2%) not asked where every light is ours already;
+6. the bones' animation (8%) in Rust, to the bit (heights over platforms
+   and attachments read it), then in worker threads for what's only drawn;
+7. the ground, its water and the fog of war as buffers of our own.
+
+What isn't drawing (scripts, orders, paths) stays the frame's floor.
 
 **A busy dungeon's frames (Diablo III beta), where it stands on
 2026-12-15.** The bench: `tests/bench.sh <the game's folder>

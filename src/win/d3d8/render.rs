@@ -1,0 +1,529 @@
+//! The render thread: what the game's thread recorded (`gpu`: a batch's
+//! draws, their vertices and uniforms) encoded into the frame's passes,
+//! submitted and shown here, while the game works on its next frame. (wgpu's
+//! encoding, its validation and the driver's work were a seventh of a busy
+//! frame of the game's one thread.)
+//!
+//! - One frame waits at most: a present whose frame before isn't done
+//!   waits for it, so what's seen is never further behind the game.
+//! - In order: a batch's copies (textures, static buffers), its vertices
+//!   and uniforms, its passes. Nothing else writes by the queue but after
+//!   `settle` (the layers view, joining's words).
+//! - The game's memory isn't read here: what a draw needs is copied when
+//!   it's recorded.
+//! - `WC3RUN_RENDER_THREAD=0`: done at once in the game's thread, as before.
+
+use super::*;
+use std::sync::mpsc::{Receiver, Sender, channel};
+
+/// A batch.
+pub struct Job {
+    pub cmds: Vec<Cmd>,
+    pub world: World,
+    pub lights: Option<(Vec<u8>, Vec<u8>, Vec<lights::Lamp>)>,
+    pub stream: Vec<u8>,
+    pub uni: Vec<u8>,
+    pub up: Option<Upload>,
+    pub end: Option<End>,
+}
+
+/// A frame's end: the picture shown in the window.
+pub struct End {
+    /// Where in the surface, how much larger (`host::view`).
+    pub view: (f64, f64, f64),
+    /// The game's picture hidden: black, or these words on it.
+    pub hidden: Option<Option<(w::Texture, w::BindGroup)>>,
+    /// Its file, read back.
+    pub shot: Option<std::path::PathBuf>,
+}
+
+/// Copies to do before a batch, their bytes in a staging belt.
+pub struct Upload {
+    pub enc: w::CommandEncoder,
+    pub belt: w::util::StagingBelt,
+}
+
+impl Upload {
+    pub fn write(&mut self, buf: &w::Buffer, data: &[u8]) {
+        if let Some(size) = w::BufferSize::new(data.len() as u64) {
+            self.belt.write_buffer(&mut self.enc, buf, 0, size).copy_from_slice(data);
+        }
+    }
+}
+
+/// A batch done: what it was in, to be used again.
+struct Done {
+    stream: Vec<u8>,
+    uni: Vec<u8>,
+    belt: Option<w::util::StagingBelt>,
+}
+
+enum Way {
+    Thread(Sender<Job>, Receiver<Done>),
+    Here(Box<Out>),
+}
+
+/// The game's thread's side.
+pub struct Handle {
+    way: Way,
+    /// Batches handed over and not done.
+    waiting: usize,
+    outdated: std::sync::Arc<AtomicBool>,
+    buffers: Vec<(Vec<u8>, Vec<u8>)>,
+    belts: Vec<w::util::StagingBelt>,
+}
+
+pub fn start(mut out: Out) -> Handle {
+    let outdated = out.outdated.clone();
+    let way = if std::env::var("WC3RUN_RENDER_THREAD").is_ok_and(|v| v == "0") {
+        Way::Here(Box::new(out))
+    } else {
+        let (jobs, theirs) = channel::<Job>();
+        let (done, ours) = channel();
+        let made = std::thread::Builder::new().name("render".into()).spawn(move || {
+            for job in theirs {
+                #[cfg(target_os = "macos")]
+                let d = objc2::rc::autoreleasepool(|_| out.batch(job));
+                #[cfg(not(target_os = "macos"))]
+                let d = out.batch(job);
+                if done.send(d).is_err() {
+                    break;
+                }
+            }
+        });
+        made.expect("the render thread");
+        Way::Thread(jobs, ours)
+    };
+    Handle { way, waiting: 0, outdated, buffers: Vec::new(), belts: Vec::new() }
+}
+
+impl Handle {
+    fn done(&mut self, mut d: Done) {
+        d.stream.clear();
+        d.uni.clear();
+        self.buffers.push((d.stream, d.uni));
+        self.belts.extend(d.belt);
+    }
+
+    pub fn send(&mut self, job: Job) {
+        if job.end.is_some() {
+            self.settle();
+        }
+        match &mut self.way {
+            Way::Here(out) => {
+                let d = out.batch(job);
+                self.done(d);
+            }
+            Way::Thread(jobs, _) => {
+                jobs.send(job).ok().expect("the render thread is there");
+                self.waiting += 1;
+            }
+        }
+    }
+
+    /// Waits till every batch handed over is submitted.
+    pub fn settle(&mut self) {
+        while self.waiting > 0 {
+            let Way::Thread(_, done) = &self.way else { return };
+            let d = done.recv().expect("the render thread is there");
+            self.waiting -= 1;
+            self.done(d);
+        }
+    }
+
+    /// Empty buffers for the next batch's stream and uniforms.
+    pub fn buffers(&mut self) -> (Vec<u8>, Vec<u8>) {
+        self.buffers.pop().unwrap_or_else(|| (Vec::with_capacity(STREAM as usize), Vec::with_capacity(UNIFORMS as usize)))
+    }
+
+    pub fn upload(&mut self, device: &w::Device) -> Upload {
+        let belt = self.belts.pop().unwrap_or_else(|| w::util::StagingBelt::new(device.clone(), 1 << 20));
+        Upload { enc: device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("copies") }), belt }
+    }
+
+    /// The window's surface is to be configured again (asked once).
+    pub fn outdated(&self) -> bool {
+        self.outdated.swap(false, Ordering::Relaxed)
+    }
+}
+
+/// What the passes are drawn with.
+pub struct Out {
+    pub outdated: std::sync::Arc<AtomicBool>,
+    pub device: w::Device,
+    pub queue: w::Queue,
+    pub surface: std::sync::Arc<w::Surface<'static>>,
+    pub color: w::Texture,
+    pub size: (u32, u32),
+    pub blit: w::RenderPipeline,
+    pub stream_buf: w::Buffer,
+    /// What carries the stream and the uniforms to the GPU each batch: its
+    /// staging buffers kept and used again (`queue.write_buffer` made a
+    /// Metal buffer a call and freed it: a sixth of a busy frame went to
+    /// that and to copying into its fresh pages).
+    pub belt: w::util::StagingBelt,
+    /// The multisampled picture (resolved into `color` at each pass's end).
+    pub ms_view: Option<w::TextureView>,
+    pub depth_view: w::TextureView,
+    pub group0: w::BindGroup,
+    pub clear_group: w::BindGroup,
+    pub shadow_view: w::TextureView,
+    /// The lamps' faces: their matrices, a group each.
+    pub lamp_buf: w::Buffer,
+    pub lamp_groups: Vec<w::BindGroup>,
+    /// The last batch's picture with water (what its reflections find).
+    pub scene: w::Texture,
+    pub shadow_group: w::BindGroup,
+    /// `shadow_group` with the last picture's depth (the water's draws).
+    pub water_group: w::BindGroup,
+    pub depth_half: w::TextureView,
+    /// The ambient occlusion (a quarter of the picture's size), then
+    /// blurred to half (`depth_half`'s; what the world's draws read).
+    pub ao_view: w::TextureView,
+    pub ao_blur_view: w::TextureView,
+    pub ao_buf: w::Buffer,
+    /// The occlusion's pass (reads the blurred: unused there) and the
+    /// blur's (reads the occlusion).
+    pub ao_groups: [w::BindGroup; 2],
+    pub ao_pipes: [w::RenderPipeline; 2],
+    pub cam_buf: w::Buffer,
+    pub cam_pass_group: w::BindGroup,
+    pub shadow_pass_group: w::BindGroup,
+    pub s_buf: w::Buffer,
+    /// The world's point lights (`lights`): the grid's cells, the lights.
+    pub light_cells: w::Texture,
+    pub light_buf: w::Buffer,
+    pub uni_buf: w::Buffer,
+    pub blit_group: w::BindGroup,
+    pub color_view: w::TextureView,
+}
+
+/// The window's picture and a shot's bytes.
+type Shown = (Option<w::SurfaceTexture>, Option<w::Buffer>);
+
+impl Out {
+    /// The batch's commands encoded (the sun's shadow map first, from its
+    /// casters, then the picture), its data written, its commands
+    /// submitted, the picture shown at a frame's end.
+    fn batch(&mut self, job: Job) -> Done {
+        let _spent = Spent(1, std::time::Instant::now());
+        let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
+        let Job { cmds, world, lights, stream, uni, up, end } = job;
+        let mut lamps = Vec::new();
+        if let Some((cells, list, l)) = lights {
+            lamps = l;
+            let size = self.light_cells.size();
+            self.queue.write_texture(self.light_cells.as_image_copy(), &cells, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * size.width), rows_per_image: None }, size);
+            self.queue.write_buffer(&self.light_buf, 0, &list);
+        }
+        if !cmds.is_empty() {
+            if !shadows() {
+                lamps.clear();
+            }
+            let light = if lamps.is_empty() && shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
+            // The occlusion made this batch (its world's camera known).
+            let ao_inv = world.camera.filter(|_| (ssao_on() || contact_on()) && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
+            let mut sb = Vec::with_capacity(S_SIZE as usize);
+            match &light {
+                Some((m, depth)) => {
+                    floats(&mut sb, m);
+                    floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
+                    words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, 0]);
+                }
+                None => {
+                    floats(&mut sb, &[0.0; 16]);
+                    // Stronger than the sun's: other lamps light a shadow.
+                    floats(&mut sb, &[1.0 / SHADOW as f32, 0.0, (1.7 * shadow_strength()).min(1.0), 0.0]);
+                    words(&mut sb, &[0, ao_inv.is_some() as u32 * ssao_on() as u32, lamps.len() as u32, 0]);
+                }
+            }
+            self.queue.write_buffer(&self.s_buf, 0, &sb);
+            // The water's reflections: the casters' depth from the camera.
+            if let (true, Some(camera)) = (ao_inv.is_some() || cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)), world.camera) {
+                let mut cb = Vec::with_capacity(S_SIZE as usize);
+                floats(&mut cb, &camera);
+                floats(&mut cb, &[0.0; 4]);
+                words(&mut cb, &[0; 4]);
+                self.queue.write_buffer(&self.cam_buf, 0, &cb);
+                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some("camera depth"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.depth_half, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                let mut bound = Bound::default();
+                for c in &cmds {
+                    if let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c {
+                        bound.pipeline(&mut p, pipe);
+                        bound.groups(&mut p, &self.group0, d, &self.cam_pass_group);
+                        bound.draw(&mut p, d);
+                    }
+                }
+            }
+            if let Some((camera, inv)) = ao_inv {
+                let (radius, strength) = ssao_params();
+                let mut ab = Vec::with_capacity(AO_SIZE as usize);
+                floats(&mut ab, &inv);
+                floats(&mut ab, &camera);
+                floats(&mut ab, &[radius, if ssao_on() { strength } else { 0.0 }, 0.0, 0.0]);
+                // Towards the sun (the light's way turned), how far.
+                let to_sun = world.sun.map(|d| d.map(|x| -x)).filter(|d| d.iter().map(|x| x * x).sum::<f32>() > 1e-12).filter(|_| contact_on() && light.is_some());
+                let n = to_sun.map(|d| d.iter().map(|x| x * x).sum::<f32>().sqrt()).unwrap_or(1.0);
+                let d = to_sun.unwrap_or([0.0; 3]);
+                floats(&mut ab, &[d[0] / n, d[1] / n, d[2] / n, if to_sun.is_some() { contact_length() } else { 0.0 }]);
+                floats(&mut ab, &[0.0; 4]);
+                self.queue.write_buffer(&self.ao_buf, 0, &ab);
+                for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
+                    let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                        label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
+                        color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
+                        depth_stencil_attachment: None,
+                        timestamp_writes: None,
+                        occlusion_query_set: None,
+                        multiview_mask: None,
+                    });
+                    p.set_pipeline(&self.ao_pipes[k]);
+                    p.set_bind_group(0, &self.ao_groups[k], &[]);
+                    p.draw(0..3, 0..1);
+                }
+            }
+            if light.is_some() {
+                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some("shadow"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                let mut bound = Bound::default();
+                for c in &cmds {
+                    if let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c {
+                        bound.pipeline(&mut p, pipe);
+                        bound.groups(&mut p, &self.group0, d, &self.shadow_pass_group);
+                        bound.draw(&mut p, d);
+                    }
+                }
+            }
+            if !lamps.is_empty() {
+                self.lamp_shadows(&mut enc, &cmds, &lamps);
+            }
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("batch"),
+                color_attachments: &[Some(w::RenderPassColorAttachment {
+                    view: self.ms_view.as_ref().unwrap_or(&self.color_view),
+                    depth_slice: None,
+                    resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
+                    ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
+                })],
+                depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
+                    view: &self.depth_view,
+                    depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                    stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            let (sw, sh) = self.size;
+            let mut was_water = false;
+            let mut bound = Bound::default();
+            for c in &cmds {
+                let water = matches!(c, Cmd::Draw(d) if d.water);
+                was_water |= water;
+                match c {
+                    Cmd::Draw(d) => {
+                        bound.viewport(&mut p, d.viewport, (sw, sh));
+                        bound.pipeline(&mut p, &d.pipe);
+                        bound.groups(&mut p, &self.group0, d, if d.water { &self.water_group } else { &self.shadow_group });
+                        bound.draw(&mut p, d);
+                    }
+                    Cmd::Clear { pipe, at, rects } => {
+                        p.set_pipeline(pipe);
+                        p.set_bind_group(0, &self.clear_group, &[*at]);
+                        for &(x, y, wd, ht) in rects {
+                            p.set_viewport(x, y, wd, ht, 0.0, 1.0);
+                            p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
+                            p.draw(0..3, 0..1);
+                        }
+                        bound.forget();
+                    }
+                }
+            }
+            drop(p);
+            if was_water {
+                // The picture the water's reflections take their colours
+                // from, the next frame.
+                enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
+            }
+        }
+        let mut shown = None;
+        if let Some(end) = &end {
+            shown = self.end(&mut enc, end);
+        }
+        // The data copied in before the batch's commands (encoders of
+        // their own, submitted first).
+        let mut data = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("upload") });
+        for (bytes, buf) in [(&stream, &self.stream_buf), (&uni, &self.uni_buf)] {
+            if let Some(size) = w::BufferSize::new(bytes.len() as u64) {
+                self.belt.write_buffer(&mut data, buf, 0, size).copy_from_slice(bytes);
+            }
+        }
+        self.belt.finish();
+        let (up, mut belt) = up.map(|u| (u.enc.finish(), u.belt)).unzip();
+        if let Some(b) = &mut belt {
+            b.finish();
+        }
+        let bufs = up.into_iter().chain([data.finish(), enc.finish()]);
+        let started = gpu_timed().then(|| {
+            let _ = self.device.poll(w::PollType::wait_indefinitely());
+            std::time::Instant::now()
+        });
+        self.queue.submit(bufs);
+        if let Some(t) = started {
+            let _ = self.device.poll(w::PollType::wait_indefinitely());
+            GPU_SPENT.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
+        self.belt.recall();
+        if let Some(b) = &mut belt {
+            b.recall();
+        }
+        if let Some((frame, readback)) = shown {
+            if let Some(f) = frame {
+                self.queue.present(f);
+            }
+            if let (Some(path), Some(b)) = (end.and_then(|e| e.shot), readback) {
+                self.write_shot(&path, &b);
+            }
+        }
+        // Its buffers mapped again as the GPU is done with them.
+        let _ = self.device.poll(w::PollType::Poll);
+        Done { stream, uni, belt }
+    }
+
+    /// A frame's end: the back buffer copied to the window, and read back
+    /// for a shot.
+    fn end(&mut self, enc: &mut w::CommandEncoder, end: &End) -> Option<Shown> {
+        let frame = match self.surface.get_current_texture() {
+            w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
+            w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {
+                self.outdated.store(true, Ordering::Relaxed);
+                None
+            }
+            _ => None,
+        };
+        if let Some(f) = &frame {
+            let view = f.texture.create_view(&Default::default());
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("present"),
+                color_attachments: &[Some(w::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::BLACK), store: w::StoreOp::Store } })],
+                depth_stencil_attachment: None,
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            // The back buffer in the surface's middle, its proportions kept.
+            let (ox, oy, zoom) = end.view;
+            p.set_viewport(ox as f32, oy as f32, self.size.0 as f32 * zoom as f32, self.size.1 as f32 * zoom as f32, 0.0, 1.0);
+            let group = match &end.hidden {
+                None => Some(&self.blit_group),
+                Some(words) => words.as_ref().map(|(_, group)| group),
+            };
+            if let Some(group) = group {
+                p.set_pipeline(&self.blit);
+                p.set_bind_group(0, group, &[]);
+                p.draw(0..3, 0..1);
+            }
+        }
+        let readback = end.shot.as_ref().map(|_| {
+            let ((pw, ph), row) = (self.size, self.shot_row());
+            let b = self.device.create_buffer(&w::BufferDescriptor { label: Some("shot"), size: (row * ph) as u64, usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ, mapped_at_creation: false });
+            // What's shown: joining's words while the game's hidden.
+            let texture = match &end.hidden {
+                Some(Some((t, _))) => t,
+                _ => &self.color,
+            };
+            enc.copy_texture_to_buffer(
+                w::TexelCopyTextureInfo { texture, mip_level: 0, origin: w::Origin3d::ZERO, aspect: w::TextureAspect::All },
+                w::TexelCopyBufferInfo { buffer: &b, layout: w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(ph) } },
+                w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+            );
+            b
+        });
+        Some((frame, readback))
+    }
+
+    /// A shot's row of bytes in its buffer.
+    fn shot_row(&self) -> u32 {
+        (self.size.0 * 4).div_ceil(256) * 256
+    }
+
+    fn write_shot(&self, path: &std::path::Path, b: &w::Buffer) {
+        let ((pw, ph), row) = (self.size, self.shot_row());
+        let done = std::sync::Arc::new(AtomicBool::new(false));
+        let d2 = done.clone();
+        b.slice(..).map_async(w::MapMode::Read, move |_| d2.store(true, Ordering::SeqCst));
+        let _ = self.device.poll(w::PollType::wait_indefinitely());
+        if let (true, Ok(data)) = (done.load(Ordering::SeqCst), b.slice(..).get_mapped_range()) {
+            let mut px = Vec::with_capacity((pw * ph * 4) as usize);
+            for y in 0..ph {
+                px.extend_from_slice(&data[(y * row) as usize..][..(pw * 4) as usize]);
+            }
+            drop(data);
+            host::write_bmp(path, pw, ph, &px, true);
+        }
+    }
+
+    /// The lamps' shadow maps: 6 faces of a cube each, tiles of the sun's
+    /// map (there's none), by the casters near each.
+    fn lamp_shadows(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], lamps: &[lights::Lamp]) {
+        let mut faces = vec![0u8; LAMP_FACES * S_SIZE as usize];
+        for (i, l) in lamps.iter().enumerate() {
+            for f in 0..6 {
+                let mut b = Vec::with_capacity(64);
+                floats(&mut b, &lamp_space(l, f));
+                faces[(6 * i + f) * S_SIZE as usize..][..64].copy_from_slice(&b);
+            }
+        }
+        self.queue.write_buffer(&self.lamp_buf, 0, &faces);
+        let casters: Vec<(&DrawCmd, &w::RenderPipeline, [f32; 3], f32)> = cmds
+            .iter()
+            .filter_map(|c| match c {
+                Cmd::Draw(d) => d.caster.as_ref().zip(d.ball).map(|(pipe, (at, r))| (d, pipe, at, r)),
+                _ => None,
+            })
+            .collect();
+        let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+            label: Some("lamps' shadows"),
+            color_attachments: &[],
+            depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        if log::log_enabled!(log::Level::Trace) {
+            let draws = cmds.iter().filter(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())).count();
+            log::trace!("lamps' shadows: {} casters of {draws}", casters.len());
+            for l in lamps {
+                log::trace!("  a lamp {:?}, reach {}: {:?}", l.at, l.reach, casters.iter().filter(|(_, _, at, r)| lamp_blocked(l, *at, *r)).map(|(_, _, at, r)| (at.map(|x| x as i32), *r as i32)).collect::<Vec<_>>());
+            }
+        }
+        for (i, l) in lamps.iter().enumerate() {
+            let near: Vec<_> = casters.iter().filter(|(_, _, at, r)| lamp_blocked(l, *at, *r)).collect();
+            for f in 0..6 {
+                let tile = (6 * i + f) as u32;
+                p.set_viewport((tile % LAMP_ROW * LAMP_TILE) as f32, (tile / LAMP_ROW * LAMP_TILE) as f32, LAMP_TILE as f32, LAMP_TILE as f32, 0.0, 1.0);
+                let mut bound = Bound::default();
+                for (d, pipe, at, r) in &near {
+                    if on_face(l, f, *at, *r) {
+                        bound.pipeline(&mut p, pipe);
+                        bound.groups(&mut p, &self.group0, d, &self.lamp_groups[tile as usize]);
+                        bound.draw(&mut p, d);
+                    }
+                }
+            }
+        }
+    }
+}
