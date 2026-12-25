@@ -84,6 +84,14 @@ fn find(h: u32, name: u32, kind: u32) -> u32 {
     found.unwrap_or(0)
 }
 
+/// A module's resource by its type's number and its name: its bytes.
+pub fn bytes(base: u32, kind: u32, name: &str) -> Option<Vec<u8>> {
+    let p = new_cstr(name);
+    let e = find(base, p, kind);
+    super::heap::free(p);
+    (e != 0).then(|| unsafe { mem::slice(base + rd(e), rd(e + 4)) }.to_vec())
+}
+
 /// Shared memory: its views are the memory itself, there while a handle or
 /// a view of it is.
 pub struct Section {

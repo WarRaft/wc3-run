@@ -27,7 +27,7 @@ in its own window (macOS) or as a process.
   in them and run the game by `user::run`, with the player's settings; this
   binary is a developer's, with none.
 - **Run:** `wc3-run <the game's folder, or its War3.exe> [args]` (needed in
-  it: `Game.dll`, `Storm.dll`, the archives); maps, saves and replays by
+  it: `Game.dll`, the archives); maps, saves and replays by
   `-loadfile` (never menu clicks in tests). Other commands: `storm`,
   `storm-diff`, `storm-diff-one` (Storm.dll as the reference MPQ reader),
   `replay`, `map-script`, `dis`, `ini` (the game's BNI parser on a file),
@@ -3110,24 +3110,40 @@ undo. A melee replay (HillsOfGlory) calls `SStrTokenize` 41,611 times,
 
 ### Without Storm.dll: the steps
 
-**Now (2026-12-24): Storm.dll runs without its code** (`game/sstart.rs`).
-As it's loaded (Game.dll's, War3.exe's and worldedit.exe's Storm alike) its
-.text becomes int3 all over but for the jumps to ours, and its DllMain is
-ours too (SLog's locks, its objects' constructors, the filter of
-exceptions, "No Minidumps" of the registry; checked word by word against
-Storm's own in WC3RUN_SELFTEST). Every export those three import is ours.
-What isn't ours and is called all the same stops the game at the int3, the
-stack's first words named. The code stays where something needs it, the log
-says why ("Storm's code left in: ..."): `WC3RUN_STORM=1`,
-`WC3RUN_SELFTEST`, `WC3RUN_SHADOW`, `WC3RUN_ORIGINAL`, a function of its in
-`WC3RUN_SKIP`, a mod's DLLs (UjAPI imports what it likes of it), `wc3-run
-storm`/`storm-diff` (the reference reader), another build.
-**Left for no Storm.dll at all**: its file is still read for its .rdata and
-.data (strings, tables, the registry's keys, its state at 0x1504_9000 on),
-its exports' addresses and its import table; that state into Rust or a
-block of ours, then the loader giving Storm's imports without the file.
+**Done (2026-12-25): the game, War3.exe's start and World Editor
+(`wc3-we`) run with no Storm.dll**: its file isn't read and needn't be in the
+folder. `game/sstart.rs` puts a module of ours at its place (`image`,
+0x1500_0000):
+- its exports at Storm's addresses (459), a jump into ours at each of the 114
+  functions replaced, int3 else. Every export those three import is ours;
+  another one called stops the game at the int3, the stack's first words
+  named;
+- what ours read of the file, in `game/storm_image.rs` (made by
+  `tools/storm_image.py <Storm.dll>`): the 94 imports they call through, the
+  strings and tables of its .rdata by the constants in `src/game`, its .data as
+  it starts, the weak signature's key (its one resource looked for). The rest
+  of its .rdata is 0xCC. A new constant of Storm's: run the tool again (`cargo
+  test storm_image` fails till then);
+- its DllMain ours (`attach`): SLog's locks, its objects' constructors, the
+  filter of exceptions, "No Minidumps" of the registry.
 
-The goal: Storm.dll not loaded at all (its code nowhere; Game.dll's,
+Ours keep Storm's state at its addresses (0x1504_9000 on): the self-tests
+compare it with the original's.
+
+The file is loaded where something needs its code, the log says why
+("Storm.dll's file is used: ..."): `WC3RUN_STORM=1`, `WC3RUN_SELFTEST`,
+`WC3RUN_SHADOW`, `WC3RUN_ORIGINAL`, a function of its in `WC3RUN_SKIP`, a mod's
+DLLs (UjAPI imports what it likes of it), `wc3-run storm`/`storm-diff` (the
+reference reader), a Game.dll that isn't 1.26a's (its TimeDateStamp).
+`WC3RUN_SELFTEST` checks the image against the file (parts, exports, imports,
+the key) and our DllMain against Storm's, word by word.
+
+Differs: Huffman weights of types 9-255 (bad data only) were Storm's memory
+at 0x15042140 + type*0x102, of which the image has only what's used.
+
+What follows is how it was got to, by steps; the numbers are of their dates.
+
+The goal was: Storm.dll not loaded at all (its code nowhere; Game.dll's,
 War3.exe's and worldedit.exe's imports of it all ours). Counted on
 2026-12-20 from the import tables and `ON_BY_DEFAULT`: Game.dll imports
 112 of Storm's functions, 94 replaced; War3.exe 51, 40; worldedit.exe
@@ -3196,7 +3212,7 @@ pair 1-1.5 h, half of it the full runs); 30-45 h in all.
 7. **SRgn's insides** (done 2026-12-22): `SRgn_AddRect`,
    `SRgn_CombineStep1-3`, the region table (`FIND`, `NEW`, `DELETE`,
    the vtable's two, the buckets, the blocks) ours.
-8. **No Storm.dll** (3-5 h; begun 2026-12-22): addresses of Storm's code no replacement
+8. **No Storm.dll** (done 2026-12-25; begun 2026-12-22): addresses of Storm's code no replacement
    needs any more (grep the `const`s above: none left); Storm's data
    section mapped at its addresses with no code (or the state moved
    into Rust); the loader giving the imports ours alone; then everything

@@ -8,7 +8,7 @@ pub(crate) mod advapi32;
 mod clipboard;
 mod files;
 pub(crate) mod crypt;
-mod resource;
+pub(crate) mod resource;
 pub mod seh;
 pub mod d3d8;
 mod gdi32;

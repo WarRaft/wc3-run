@@ -44,6 +44,7 @@ mod unpack;
 mod srgn;
 pub mod sstart;
 mod storm;
+mod storm_image;
 pub mod glyphs;
 pub mod join;
 pub mod load_save;
@@ -538,7 +539,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         if !loader::loaded(r.at) {
             continue;
         }
-        // Storm's put in as it was loaded, its code gone (`sstart`).
+        // Storm's: put in already, there's no Storm.dll (`sstart`).
         if sstart::gone() && loader::base_of(r.at) == loader::find("storm.dll") {
             continue;
         }

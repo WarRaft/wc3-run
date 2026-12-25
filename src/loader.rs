@@ -36,6 +36,11 @@ fn file_name(name: &str) -> String {
     if n.contains('.') { n } else { n + ".dll" }
 }
 
+/// The file `name` (lowercase) in the first of `dirs` that has it.
+pub fn file_in(dirs: &[PathBuf], name: &str) -> Option<PathBuf> {
+    dirs.iter().find_map(|d| std::fs::read_dir(d).ok()?.flatten().find(|e| e.file_name().to_string_lossy().to_ascii_lowercase() == name).map(|e| e.path()))
+}
+
 /// The module of the game's named `name` (a path or a name), loaded with
 /// what it imports and initialized (`DllMain`) if it wasn't; its base.
 /// `Ok(None)`: no such file of the game's.
@@ -162,9 +167,7 @@ pub fn describe(addr: u32) -> String {
 
 impl Loader {
     fn find_file(&self, name: &str) -> Option<PathBuf> {
-        self.dirs.iter().find_map(|d| {
-            std::fs::read_dir(d).ok()?.flatten().find(|e| e.file_name().to_string_lossy().to_ascii_lowercase() == name).map(|e| e.path())
-        })
+        file_in(&self.dirs, name)
     }
 
     fn load(&mut self, cpu: &mut dyn Cpu, name: &str, inits: &mut Vec<(u32, u32, String)>) -> Result<Option<u32>, String> {
@@ -178,6 +181,15 @@ impl Loader {
         // Intel's JPEG library too (game/jpeg.rs) unless WC3RUN_IJL=1.
         if name.eq_ignore_ascii_case("ijl15.dll") && !std::env::var("WC3RUN_IJL").is_ok_and(|v| v == "1") {
             return Ok(None);
+        }
+        // Storm.dll too (game/sstart.rs) unless its file is needed.
+        if name.eq_ignore_ascii_case("storm.dll")
+            && let Some(m) = crate::game::sstart::image(cpu, &self.dirs)?
+        {
+            let path = self.find_file(name).or_else(|| Some(self.dirs.first()?.join("Storm.dll"))).unwrap_or_default();
+            self.modules.push(Module { name: name.to_string(), path, base: m.base, size: m.size, exports: HashMap::new(), ordinals: m.ordinals });
+            inits.push((0, m.base, name.to_string()));
+            return Ok(Some(m.base));
         }
         let Some(path) = self.find_file(name) else { return Ok(None) };
         // The system's are ours even when the game's folder has one (a

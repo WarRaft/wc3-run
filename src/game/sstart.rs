@@ -1,26 +1,35 @@
-//! Storm.dll without its code: its .text int3 all over but for the jumps
-//! into what's ours, its DllMain ours too. What's still of the file: its
-//! headers and exports (the imports of it bound to its addresses), its
-//! .rdata and .data (its strings, its state, where ours read and write
-//! them), its import table.
+//! The game without Storm.dll: its file isn't read, a module of ours is at
+//! its place (`image`). Its exports are at Storm's addresses, a jump into
+//! ours at each function that's ours and int3 all over else; its strings,
+//! tables and data as they start are `storm_image`'s, at Storm's addresses
+//! too (ours keep its state there); its DllMain is ours (`attach`).
 //!
-//! Its code stays where something needs it (`needed`): `WC3RUN_STORM=1`,
-//! the checks against it (WC3RUN_SELFTEST, WC3RUN_SHADOW), its functions
-//! asked for (WC3RUN_ORIGINAL, one of its names in WC3RUN_SKIP), a mod's
-//! DLLs (they hook and import what they like of it), Storm run alone as
-//! the reference reader (`crate::storm`), a build other than 1.26a's.
+//! The file itself is loaded where something needs its code (`needed`):
+//! `WC3RUN_STORM=1`, the checks against it (WC3RUN_SELFTEST,
+//! WC3RUN_SHADOW), its functions asked for (WC3RUN_ORIGINAL, one of its
+//! names in WC3RUN_SKIP), a mod's DLLs (they hook and import what they
+//! like of it), Storm run alone as the reference reader (`crate::storm`),
+//! a Game.dll other than 1.26a's.
 //!
 //! Something of Storm not ours that's called (an export neither Game.dll,
 //! War3.exe nor worldedit.exe imports): its int3 stops the game, the crash
-//! report naming the place and who called.
+//! report naming the place and who called. What `storm_image` hasn't of its
+//! .rdata is 0xCC too.
 
-use super::{Replacement, sreg};
+use super::{Replacement, sreg, storm_image};
 use crate::cpu::{Call, Cpu};
-use crate::{hook, mem};
+use crate::{hook, mem, win};
+use std::collections::HashMap;
+use std::io::Read;
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 const BASE: u32 = 0x1500_0000;
+const SIZE: u32 = 0x6_1000;
+const CODE: std::ops::Range<u32> = 0x1500_1000..0x1504_1000;
+/// Its resources (one: the weak signature's key).
+const RESOURCES: u32 = 0x1505_A000;
 const DATA: u32 = 0x1504_9000;
 const DATA_END: u32 = 0x1505_91C8;
 
@@ -33,7 +42,7 @@ pub fn keep() {
     KEPT.store(true, Ordering::Relaxed);
 }
 
-/// Whether Storm runs without its code (once it's loaded).
+/// Whether the game runs without Storm.dll (once it would be loaded).
 pub fn gone() -> bool {
     GONE.load(Ordering::Relaxed)
 }
@@ -42,8 +51,8 @@ fn set(name: &str) -> bool {
     std::env::var(name).is_ok_and(|v| !v.is_empty() && v != "0")
 }
 
-/// Why Storm's code is needed, if it is.
-fn needed(ours: &[Replacement]) -> Option<String> {
+/// Why Storm's file is needed, if it is; the game's folders `dirs`.
+fn needed(ours: &[Replacement], dirs: &[PathBuf]) -> Option<String> {
     if KEPT.load(Ordering::Relaxed) {
         return Some("Storm itself is run".into());
     }
@@ -58,39 +67,162 @@ fn needed(ours: &[Replacement]) -> Option<String> {
     if crate::mods::on() {
         return Some("a mod's DLLs".into());
     }
-    ours.iter().find(|r| unsafe { mem::slice(r.at, r.starts.len() as u32) } != r.starts).map(|r| format!("another build: not the bytes known at {}", r.name))
+    (game_built(dirs) != Some(GAME_1_26A)).then(|| "Game.dll isn't 1.26a's".into())
 }
 
-/// Storm just mapped and bound, its DllMain not run: its code taken out
-/// and ours put in, its DllMain done. False: its code needed, all left as
-/// it is.
-pub fn start(cpu: &mut dyn Cpu, base: u32, at_start: bool) -> Result<bool, String> {
-    let pe = base + unsafe { mem::read_u32(base + 0x3c) };
-    let first = pe + 0x18 + unsafe { mem::read_u16(pe + 0x14) } as u32;
-    let (va, len) = unsafe { (mem::read_u32(first + 12), mem::read_u32(first + 8)) };
-    let (from, to) = (base + va, base + va + len);
-    if base != BASE {
-        log::info!("Storm's code left in: not at its place ({base:#x})");
-        return Ok(false);
+/// When 1.26a's Game.dll was built (its PE header's TimeDateStamp).
+const GAME_1_26A: u32 = 0x4D83_BB00;
+
+/// The TimeDateStamp of the Game.dll in the game's folders.
+fn game_built(dirs: &[PathBuf]) -> Option<u32> {
+    let path = crate::loader::file_in(dirs, "game.dll")?;
+    let mut head = Vec::new();
+    std::fs::File::open(path).ok()?.take(0x1000).read_to_end(&mut head).ok()?;
+    let word = |at: usize| head.get(at..at + 4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
+    word(word(0x3C)? as usize + 8)
+}
+
+/// Storm's functions that are ours.
+fn ours() -> Vec<Replacement> {
+    super::all().into_iter().filter(|r| CODE.contains(&r.at)).collect()
+}
+
+/// What the loader keeps of a module.
+pub struct Image {
+    pub base: u32,
+    pub size: u32,
+    pub ordinals: HashMap<u32, u32>,
+}
+
+/// The module in Storm.dll's place, its DllMain not run (`start`). None:
+/// the file is needed.
+pub fn image(cpu: &mut dyn Cpu, dirs: &[PathBuf]) -> Result<Option<Image>, String> {
+    let ours = ours();
+    if let Some(why) = needed(&ours, dirs) {
+        log::info!("Storm.dll's file is used: {why}");
+        return Ok(None);
     }
-    let ours: Vec<Replacement> = super::all().into_iter().filter(|r| (from..to).contains(&r.at)).collect();
-    let why = needed(&ours).or_else(|| (!at_start).then(|| "loaded later than the start".into()));
-    if let Some(why) = why {
-        log::info!("Storm's code left in: {why}");
-        if set("WC3RUN_SELFTEST") && at_start {
-            check(cpu, base)?;
-        }
-        return Ok(false);
+    if let Err(e) = mem::map_at(BASE, SIZE, true) {
+        log::info!("Storm.dll's file is used: its place ({BASE:#x}) is taken: {e}");
+        return Ok(None);
     }
-    unsafe { mem::write(from, &vec![0xCCu8; len as usize]) };
+    headers();
+    unsafe { mem::write(CODE.start, &vec![0xCCu8; (DATA - CODE.start) as usize]) };
+    for (at, bytes) in storm_image::PARTS {
+        unsafe { mem::write(*at, bytes) };
+    }
+    for (slot, dll, name) in storm_image::IMPORTS {
+        wr(*slot, win::import(cpu, dll, name).map_err(|e| format!("storm.dll: {dll}!{name}: {e}"))?);
+    }
+    resources();
     for r in &ours {
         assert!(!r.eax, "{}: takes EAX", r.name);
         hook::replace(cpu, r.at, r.pop, super::noted(r)).map_err(|e| format!("{}: {e}", r.name))?;
     }
-    attach(cpu, base);
     GONE.store(true, Ordering::Relaxed);
-    log::info!("Storm.dll without its code: {} functions ours", ours.len());
-    Ok(true)
+    log::info!("no Storm.dll: ours at {BASE:#x}, {} functions", ours.len());
+    Ok(Some(Image { base: BASE, size: SIZE, ordinals: storm_image::EXPORTS.iter().map(|&(o, at)| (o as u32, at)).collect() }))
+}
+
+/// The module's headers: a DLL's, its sections, its resources.
+fn headers() {
+    const PE: u32 = BASE + 0x80;
+    let sections = storm_image::SECTIONS;
+    unsafe {
+        mem::write(BASE, b"MZ");
+        mem::write(PE, b"PE\0\0\x4C\x01");
+        mem::write(PE + 6, &(sections.len() as u16).to_le_bytes());
+    }
+    wr(BASE + 0x3C, 0x80);
+    // The optional header's size; a DLL, an executable image, 32 bits.
+    wr(PE + 0x14, 0x2102_00E0);
+    // PE32, its base, alignments, sizes, a window's program's, directories.
+    for (at, v) in [(0x18, 0x10B), (0x34, BASE), (0x38, 0x1000), (0x3C, 0x1000), (0x50, SIZE), (0x54, 0x1000), (0x5C, 2), (0x74, 16)] {
+        wr(PE + at, v);
+    }
+    wr(PE + 0x88, RESOURCES - BASE);
+    wr(PE + 0x8C, 0x100);
+    for (i, (name, at, size)) in sections.iter().enumerate() {
+        let s = PE + 0xF8 + 0x28 * i as u32;
+        unsafe { mem::write(s, name.as_bytes()) };
+        wr(s + 8, *size);
+        wr(s + 12, at - BASE);
+        let kind = match *name {
+            ".text" => 0x6000_0020,
+            ".data" => 0xC000_0040,
+            _ => 0x4000_0040,
+        };
+        wr(s + 0x24, kind);
+    }
+}
+
+/// The resources' directory: the type 256, in it the key's name, in it the
+/// language 0x409, its data.
+fn resources() {
+    const SUB: u32 = 0x8000_0000;
+    let (kind, name, language, entry, text, key) = (0, 0x18, 0x30, 0x48, 0x58, 0x80);
+    let dir = |at: u32, named: u32, id: u32, to: u32| {
+        // How many by name, how many by number: one of them.
+        wr(RESOURCES + at + 12, if named != 0 { 1 } else { 1 << 16 });
+        wr(RESOURCES + at + 16, id);
+        wr(RESOURCES + at + 20, to);
+    };
+    dir(kind, 0, 256, name | SUB);
+    dir(name, 1, text | SUB, language | SUB);
+    dir(language, 0, 0x409, entry);
+    wr(RESOURCES + entry, RESOURCES - BASE + key);
+    wr(RESOURCES + entry + 4, storm_image::KEY.len() as u32);
+    let mut t = vec![storm_image::KEY_NAME.len() as u16];
+    t.extend(storm_image::KEY_NAME.encode_utf16());
+    let t: Vec<u8> = t.iter().flat_map(|c| c.to_le_bytes()).collect();
+    unsafe {
+        mem::write(RESOURCES + text, &t);
+        mem::write(RESOURCES + key, storm_image::KEY);
+    }
+}
+
+/// Storm's DllMain, if ours is to be done: true. False: its file is what's
+/// loaded, its own DllMain to be called (ours checked against it with
+/// WC3RUN_SELFTEST).
+pub fn start(cpu: &mut dyn Cpu, base: u32, at_start: bool) -> Result<bool, String> {
+    if gone() {
+        attach(cpu, base);
+        return Ok(true);
+    }
+    if set("WC3RUN_SELFTEST") && at_start && base == BASE {
+        check_image(cpu);
+        check(cpu, base)?;
+    }
+    Ok(false)
+}
+
+/// `storm_image` against the file as it's mapped: its parts, its exports,
+/// the imports' slots, the key.
+fn check_image(cpu: &mut dyn Cpu) {
+    let mut differ = Vec::new();
+    for (at, bytes) in storm_image::PARTS {
+        if unsafe { mem::slice(*at, bytes.len() as u32) } != *bytes {
+            differ.push(format!("{at:#x}"));
+        }
+    }
+    for (o, at) in storm_image::EXPORTS {
+        if crate::loader::export(BASE, &format!("#{o}")) != Some(*at) {
+            differ.push(format!("#{o}"));
+        }
+    }
+    for (slot, dll, name) in storm_image::IMPORTS {
+        if win::import(cpu, dll, name).ok() != Some(rd(*slot)) {
+            differ.push(format!("{dll}!{name}"));
+        }
+    }
+    if win::resource::bytes(BASE, 256, storm_image::KEY_NAME) != Some(storm_image::KEY.to_vec()) {
+        differ.push(storm_image::KEY_NAME.into());
+    }
+    if differ.is_empty() {
+        log::info!("Storm's image: the same as the file in {} parts, {} exports, {} imports", storm_image::PARTS.len(), storm_image::EXPORTS.len(), storm_image::IMPORTS.len());
+    } else {
+        log::error!("Storm's image: differs from the file: {}", differ.join(", "));
+    }
 }
 
 fn rd(at: u32) -> u32 {
@@ -290,5 +422,38 @@ pub fn check_after() {
         log::info!("Storm's DllMain: the same as the original on {same} words");
     } else {
         log::error!("Storm's DllMain: differs from the original: {} words: {}", differ.len(), differ[..differ.len().min(20)].join("; "));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every address of Storm's .rdata in src/game is in `storm_image`
+    /// (else tools/storm_image.py is to be run again).
+    #[test]
+    fn storm_image_has_what_is_used() {
+        let has = |a: u32| {
+            storm_image::IMPORTS.iter().any(|(s, ..)| *s == a) || storm_image::PARTS.iter().any(|(at, b)| (*at..at + b.len() as u32).contains(&a))
+        };
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/game");
+        let mut missing = Vec::new();
+        for f in std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()) {
+            if f.extension().is_none_or(|e| e != "rs") || f.ends_with("storm_image.rs") {
+                continue;
+            }
+            let text = std::fs::read_to_string(&f).unwrap();
+            for line in text.lines().filter_map(|l| l.split("//").next()) {
+                for (i, _) in line.match_indices("0x1504") {
+                    let hex: String = line[i + 2..].chars().filter(|c| *c != '_').take_while(char::is_ascii_hexdigit).collect();
+                    let Ok(a) = u32::from_str_radix(&hex, 16) else { continue };
+                    // The Huffman weights past the nine types (bad data).
+                    if (CODE.end..DATA).contains(&a) && a != 0x1504_2140 && !has(a) {
+                        missing.push(format!("{}: {a:#x}", f.file_name().unwrap().to_string_lossy()));
+                    }
+                }
+            }
+        }
+        assert!(missing.is_empty(), "{missing:?}");
     }
 }
