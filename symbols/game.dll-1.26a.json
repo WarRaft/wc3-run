@@ -9618,7 +9618,7 @@
       "name": "Jass_RegisterNative",
       "conv": "fastcall",
       "about": "(ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub).",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10369,7 +10369,7 @@
       "at": "0x6F49A470",
       "name": "Wide_Trace",
       "about": "The wide way's points back from a node: a square's middle + 0.25 (0x6FAAE4D4 / 1, 0x6FAAE4B8; in squares of two, so the middle of a cell), the ends as given.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -10782,7 +10782,7 @@
       "name": "Cells_Trace",
       "conv": "thiscall",
       "about": "The way back from a node: cells' middles, the ends as given when in their cells.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11858,14 +11858,14 @@
       "at": "0x6F5EED50",
       "name": "Fdf_ParseBlockA",
       "about": "A block's parser (one by kind): a switch on the words' ids.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
       "at": "0x6F5EF570",
       "name": "Fdf_ParseBlockB",
       "about": "As Fdf_ParseBlockA, another kind.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -13325,7 +13325,7 @@
       "name": "Triangles_MeetSegment",
       "conv": "fastcall",
       "about": "A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {

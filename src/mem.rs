@@ -211,7 +211,6 @@ pub fn regions() -> Vec<(u32, u32)> {
 /// # Safety
 /// `at..at + bytes.len()` must be mapped and writable.
 pub unsafe fn write(at: u32, bytes: &[u8]) {
-    journal(at, bytes.len());
     crate::cpu::emu::written(at, bytes.len() as u32);
     unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), at as usize as *mut u8, bytes.len()) }
 }
@@ -231,40 +230,106 @@ pub unsafe fn copy(to: u32, from: u32, len: u32) {
 // checks: a replacement run, what it wrote noted and undone, the original
 // run, the two compared). Frames nest: a write goes to the innermost.
 thread_local! {
-    static JOURNALS: std::cell::RefCell<Vec<Vec<(u32, Vec<u8>)>>> = const { std::cell::RefCell::new(Vec::new()) };
+    static JOURNALS: std::cell::RefCell<Vec<Journal>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// How much more it takes.
+    static JOURNAL_LEFT: std::cell::Cell<usize> = const { std::cell::Cell::new(usize::MAX) };
     static JOURNALING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
+/// Writes in order, their bytes one after the other: what they overwrote,
+/// what they wrote (as far as [`journal_fill`] was called).
+#[derive(Default)]
+pub struct Journal {
+    /// Where, how many bytes, from where in `old` and `new`.
+    pub writes: Vec<(u32, u32, u32)>,
+    pub old: Vec<u8>,
+    pub new: Vec<u8>,
+}
+
+impl Journal {
+    pub fn bytes(of: &[u8], w: (u32, u32, u32)) -> &[u8] {
+        &of[w.2 as usize..(w.2 + w.1) as usize]
+    }
+}
+
+#[inline]
 pub fn journal(at: u32, len: usize) {
     if !JOURNALING.get() {
         return;
     }
-    let old = unsafe { std::slice::from_raw_parts(at as usize as *const u8, len) }.to_vec();
+    let left = JOURNAL_LEFT.get();
+    if left == 0 {
+        return;
+    }
+    JOURNAL_LEFT.set(left.saturating_sub(1 + len / 16));
+    let old = unsafe { std::slice::from_raw_parts(at as usize as *const u8, len) };
     JOURNALS.with_borrow_mut(|j| {
         if let Some(top) = j.last_mut() {
-            top.push((at, old));
+            top.writes.push((at, len as u32, top.old.len() as u32));
+            top.old.extend_from_slice(old);
         }
     });
 }
 
 /// Writes from here noted (with what they overwrote) till [`journal_end`].
 pub fn journal_begin() {
-    JOURNALS.with_borrow_mut(|j| j.push(Vec::new()));
+    JOURNAL_LEFT.set(usize::MAX);
+    JOURNALS.with_borrow_mut(|j| j.push(Journal::default()));
     JOURNALING.set(true);
 }
 
-/// The writes since the matching [`journal_begin`]: (where, what was there
-/// before), in order.
-pub fn journal_end() -> Vec<(u32, Vec<u8>)> {
+/// The journal begun takes `most` from here (writes, and their every 16
+/// bytes), then no more ([`journal_full`]).
+pub fn journal_most(most: usize) {
+    JOURNAL_LEFT.set(most);
+}
+
+/// Whether the journal took no more (what's noted isn't all).
+pub fn journal_full() -> bool {
+    JOURNAL_LEFT.get() == 0
+}
+
+/// The writes noted so far in the innermost journal.
+pub fn journal_len() -> usize {
+    JOURNALS.with_borrow(|j| j.last().map_or(0, |t| t.writes.len()))
+}
+
+/// What the writes noted since the last such call wrote, read now they're
+/// made (another thread may write there later). Nothing there any more (a
+/// block given back to the system): as it was.
+pub fn journal_fill() {
+    JOURNALS.with_borrow_mut(|j| {
+        let Some(top) = j.last_mut() else { return };
+        while top.new.len() < top.old.len() {
+            let done = top.new.len() as u32;
+            let k = top.writes.partition_point(|w| w.2 < done);
+            let Some(&(at, len, from)) = top.writes[k..].iter().find(|w| w.1 != 0) else { return };
+            if len <= 16 || readable(at, len) {
+                let now = unsafe { std::slice::from_raw_parts(at as usize as *const u8, len as usize) };
+                top.new.extend_from_slice(now);
+            } else {
+                top.new.extend_from_slice(&top.old[from as usize..(from + len) as usize]);
+            }
+        }
+    });
+}
+
+/// The writes since the matching [`journal_begin`].
+pub fn journal_take() -> Journal {
     let (top, more) = JOURNALS.with_borrow_mut(|j| (j.pop().unwrap_or_default(), !j.is_empty()));
     JOURNALING.set(more);
     top
 }
 
+/// [`journal_take`]'s: (where, what was there before), in order.
+pub fn journal_end() -> Vec<(u32, Vec<u8>)> {
+    let j = journal_take();
+    j.writes.iter().map(|&w| (w.0, Journal::bytes(&j.old, w).to_vec())).collect()
+}
+
 /// # Safety
 /// `at..at + 4` must be mapped and writable.
 pub unsafe fn write_u32(at: u32, v: u32) {
-    journal(at, 4);
     crate::cpu::emu::written(at, 4);
     unsafe { (at as usize as *mut u32).write_unaligned(v) }
 }

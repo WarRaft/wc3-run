@@ -699,6 +699,7 @@ pub fn get(name: &str) -> Imp {
         "fread" => cdecl(|c| {
             let (size, n) = (c.arg(1), c.arg(2));
             let Some(len) = size.checked_mul(n).filter(|l| *l != 0) else { return 0 };
+            crate::mem::journal(c.arg(0), len as usize);
             let buf = unsafe { std::slice::from_raw_parts_mut(c.arg(0) as usize as *mut u8, len as usize) };
             stdio::read(c.arg(3), buf) as u64 / size as u64
         }),
@@ -810,10 +811,12 @@ pub fn get(name: &str) -> Imp {
         }),
         "_msize" => cdecl(|c| heap::size(c.arg(0)).unwrap_or(0) as u64),
         "memcpy" | "memmove" => cdecl(|c| {
+            crate::mem::journal(c.arg(0), c.arg(2) as usize);
             unsafe { std::ptr::copy(c.arg(1) as usize as *const u8, c.arg(0) as usize as *mut u8, c.arg(2) as usize) };
             c.arg(0) as u64
         }),
         "memset" => cdecl(|c| {
+            crate::mem::journal(c.arg(0), c.arg(2) as usize);
             unsafe { std::ptr::write_bytes(c.arg(0) as usize as *mut u8, c.arg(1) as u8, c.arg(2) as usize) };
             c.arg(0) as u64
         }),

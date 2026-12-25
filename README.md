@@ -1548,7 +1548,8 @@ ours's writes for the original to read. Loops: ours runs at most
 original's would hang the check, so it isn't run). A site the check
 compared on no input at all isn't put in: its address goes in
 `tools/native_calls_unchecked.txt` (from the selftest's debug log, "no
-input compared"), which the generator leaves out; about 1720 so, 820
+input compared"), which the generator leaves out (but those the live
+check compared, `native_calls_live.txt`); about 1720 so, 820
 of them with no loop (every input faulting ours). An import's slot
 holds a stand-in for the while (and isn't made the object as a global
 read is: a slot both called and read, `mov esi, [slot]; call esi`, once
@@ -1607,18 +1608,18 @@ wc3-launcher's `tests/taken.ps1` (`TAKEN=6F000000`).
 ### What's left, and the next families
 
 `inventory/game.dll/summary.txt` after the straight x86 functions'
-contracts let in, the unwinding funclets and the unchecked sites (2026-12-24; 1.26a; replaced
+contracts let in, the unwinding funclets, the unchecked sites and the live check (2026-12-25; 1.26a; replaced
 counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9473 | 29 |
+| `pure-leaf` | 9502 | 9474 | 28 |
 | `leaf` | 1435 | 1429 | 6 |
-| `pure-tree` | 5121 | 5111 | 10 |
-| `tree` | 1591 | 1582 | 9 |
-| `runtime-tree` | 10191 | 10045 | 146 |
-| `open` | 44408 | 44057 | 351 |
-| all | 72248 | 71697 | 551 |
+| `pure-tree` | 5121 | 5114 | 7 |
+| `tree` | 1591 | 1583 | 8 |
+| `runtime-tree` | 10191 | 10059 | 132 |
+| `open` | 44408 | 44122 | 286 |
+| all | 72248 | 71781 | 467 |
 | JASS natives (`natives.tsv`) | 1291 | 1288 | 3 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -2061,6 +2062,15 @@ tests/maps/jass.sh`, `execute.sh`, `saveload.sh` (the same); then
 pattern its own parent shell's command line holds (it kills itself). A
 crash in the game with a new family: bisect its sites (a temporary
 range variable over the sites' list) and read the culprit's listing.
+
+The live check (2026-12-25; `WC3RUN_LIVE`, under "Shadow checks"): 84 of
+the 181 sites no self-test compares on any input, compared on the game's
+own calls, over 6 whole replays and 51 test maps, a save and its load,
+none different; they're in `tools/native_calls_live.txt`, which the
+generator takes out of the unchecked. 95 more were never called there,
+and 0x6F2AF6A0 (a word left on the stack differs) and 0x6F38DBE0 (never
+compared whole) stay the original's. The same runs compared 7,403 functions
+already in: no difference that wasn't the check's own.
 
 ### Storm.dll: its ordinals named
 
@@ -3328,6 +3338,20 @@ turns the same. (It found two replacements returning in EAX what the
 original doesn't, where no caller reads it: Grid_CellOf leaves b's clamped
 cell, SinCos the cosine's bits; ours do too now.) Unlike a replay's
 checksum, a difference here is the call that made it.
+
+**The live check** (`WC3RUN_LIVE=1`, with `WC3RUN_REPLACE`; or a file of
+addresses: only those): the same for any function made of ops
+(`native_calls.py`), pure or not. The original runs once, interpreted, on
+the game's own call, and is recorded (`emu::tape`: every call it makes,
+with its registers and words, what came back, every byte written, by
+others too); the game keeps its result. Ours then runs on a view of
+memory as it was (`game/live.rs`), its calls answered from the tape, and
+is compared: each call's target, registers and words, the memory
+written, EAX, EDX and the x87 stack. The first 16 calls of each function
+and every 2^n-th after; one too long for the tape is left out and
+counted. Two sites spoiled on purpose were each caught at the first call.
+The log has a line a function (`live 0x...: calls, compared, differ,
+left`).
 
 **The reference on Windows** (`tests/windows/`): a Windows VM runs the
 original game over SSH (its desktop session through scheduled tasks); a

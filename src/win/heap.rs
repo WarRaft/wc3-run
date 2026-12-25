@@ -48,6 +48,7 @@ pub fn alloc(size: u32) -> u32 {
     let mut h = HEAP.lock().unwrap();
     let h = h.get_or_insert_with(new);
     let a = if let Some(a) = h.free.get_mut(c).and_then(|f| f.pop()) {
+        mem::journal(a, csize as usize);
         unsafe { std::ptr::write_bytes(a as usize as *mut u8, 0, csize as usize) };
         a
     } else {
@@ -104,6 +105,7 @@ pub fn realloc(at: u32, size: u32) -> u32 {
     }
     let new = alloc(size);
     if new != 0 {
+        mem::journal(new, old.min(size) as usize);
         unsafe { std::ptr::copy_nonoverlapping(at as usize as *const u8, new as usize as *mut u8, old.min(size) as usize) };
         free(at);
     }

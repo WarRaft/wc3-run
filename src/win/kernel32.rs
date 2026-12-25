@@ -139,6 +139,7 @@ fn put_u64(at: u32, v: u64) {
 }
 
 fn atomic(at: u32) -> &'static AtomicU32 {
+    mem::journal(at, 4);
     unsafe { &*(at as usize as *const AtomicU32) }
 }
 
@@ -626,6 +627,7 @@ pub fn get(name: &str) -> Imp {
                 set_last_error(ERROR_INVALID_HANDLE);
                 return 0;
             };
+            mem::journal(c.arg(1), c.arg(2) as usize);
             let buf = unsafe { std::slice::from_raw_parts_mut(c.arg(1) as usize as *mut u8, c.arg(2) as usize) };
             let ov = c.arg(4);
             let n = {

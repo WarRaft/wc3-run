@@ -31,6 +31,7 @@
 
 pub mod exec;
 pub mod fpu;
+pub mod tape;
 pub mod jit;
 pub mod mmx;
 pub mod sse;
@@ -91,6 +92,7 @@ pub(super) static NEAR_CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 
 /// `len` bytes at `at` written: their pages' code (if any) is old.
 #[inline]
 pub fn written(at: u32, len: u32) {
+    mem::journal(at, len as usize);
     let (first, last) = (at >> 12, at.wrapping_add(len.max(1) - 1) >> 12);
     let marked = |p: u32| CODE[p as usize].load(Ordering::Relaxed) != 0;
     if !marked(first) && (first == last || !marked(last)) {
@@ -193,7 +195,7 @@ pub(super) fn fast_slot(eip: u32) -> usize {
 
 /// A multiplicative hash of a block's address.
 #[derive(Default)]
-struct AddressHash(u64);
+pub struct AddressHash(u64);
 
 impl std::hash::Hasher for AddressHash {
     fn finish(&self) -> u64 {
@@ -244,6 +246,8 @@ pub struct State {
     /// The cell of the jump compiled code last left by, for the code at
     /// EIP (0: none).
     pub(super) link: usize,
+    /// What the function being recorded does ([`tape`]).
+    tape: Option<Box<tape::Tape>>,
     /// The last instructions' addresses (`trail`), for a crash's report.
     recent: [u32; 16],
     next: usize,
@@ -272,6 +276,7 @@ impl State {
             fast: vec![Fast { eip: 0, code: None }; FAST],
             fast_at: 0,
             link: 0,
+            tape: None,
             recent: [0; 16],
             next: 0,
         });
@@ -578,6 +583,15 @@ fn run() -> bool {
     loop {
         let s = unsafe { &mut *sp };
         let eip = s.eip;
+        if let Some(t) = &mut s.tape {
+            if mem::journal_full() {
+                s.tape = None;
+            } else {
+                mem::journal_fill();
+                t.turn(&s.r, eip, &s.fpu);
+                interpret = true;
+            }
+        }
         if eip == RETURN {
             // The run's own, unless it was popped from where the run
             // around it had its.
@@ -704,7 +718,14 @@ fn run() -> bool {
             s.next = (s.next + 1) & 15;
             s.eip = next;
             exec::exec(s, i);
+            if s.tape.is_some() {
+                mem::journal_fill();
+            }
             if s.eip != next {
+                if let Some(mut t) = s.tape.take() {
+                    t.jumped(s, i);
+                    s.tape = Some(t);
+                }
                 break;
             }
         }

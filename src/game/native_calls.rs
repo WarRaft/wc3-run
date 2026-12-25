@@ -10,6 +10,7 @@
 use super::Replacement;
 use super::native_calls_sites::{REGS, SITES};
 use crate::cpu::{Call, Cpu};
+use super::live;
 use crate::{hook, mem};
 
 /// An op (r, s: registers by number: EAX 0, ECX 1, EDX 2, EBX 3, EBP 5,
@@ -304,7 +305,26 @@ fn fine(a: u32, n: u32) -> bool {
     false
 }
 
+/// `WC3RUN_LIVE`'s: ours's reads and writes, on its view of the memory.
+#[cold]
+fn live_rd(a: u32, n: u32) -> u32 {
+    live::read(a, n).unwrap_or_else(|| {
+        fault(1);
+        0
+    })
+}
+
+#[cold]
+fn live_wr(a: u32, n: u32, v: u32) {
+    if !live::write(a, n, v) {
+        fault(2);
+    }
+}
+
 fn rd(a: u32) -> u32 {
+    if PROBE.get() && live::on() {
+        return live_rd(a, 4);
+    }
     if !fine(a, 4) {
         return 0;
     }
@@ -312,6 +332,9 @@ fn rd(a: u32) -> u32 {
 }
 
 fn rd8(a: u32) -> u32 {
+    if PROBE.get() && live::on() {
+        return live_rd(a, 1);
+    }
     if !fine(a, 1) {
         return 0;
     }
@@ -319,6 +342,9 @@ fn rd8(a: u32) -> u32 {
 }
 
 fn rd16(a: u32) -> u32 {
+    if PROBE.get() && live::on() {
+        return live_rd(a, 2);
+    }
     if !fine(a, 2) {
         return 0;
     }
@@ -342,18 +368,27 @@ fn fine_w(a: u32, n: u32) -> bool {
 }
 
 fn wr(a: u32, v: u32) {
+    if PROBE.get() && live::on() {
+        return live_wr(a, 4, v);
+    }
     if fine_w(a, 4) {
         unsafe { mem::write_u32(a, v) }
     }
 }
 
 fn wr16(a: u32, v: u32) {
+    if PROBE.get() && live::on() {
+        return live_wr(a, 2, v);
+    }
     if fine_w(a, 2) {
         unsafe { mem::write(a, &(v as u16).to_le_bytes()) }
     }
 }
 
 fn wr8(a: u32, v: u32) {
+    if PROBE.get() && live::on() {
+        return live_wr(a, 1, v);
+    }
     if fine_w(a, 1) {
         unsafe { mem::write(a, &[v as u8]) }
     }
@@ -362,6 +397,11 @@ fn wr8(a: u32, v: u32) {
 /// The word at `a` made `f` of it, no other thread's write between (the
 /// emulator's own `lock`); what it was.
 fn at_once(a: u32, f: impl Fn(u32) -> u32) -> u32 {
+    if live::on() {
+        let was = rd(a);
+        wr(a, f(was));
+        return was;
+    }
     if !fine_w(a, 4) {
         return 0;
     }
@@ -484,7 +524,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
         // words, a count of 0x90909090) cut, the input left out (the
         // original not run on it).
         steps += 1;
-        if steps > STEPS && PROBE.get() {
+        if steps > STEPS && PROBE.get() && !live::on() {
             fault(3);
             return (0, 0, 0);
         }
@@ -567,7 +607,14 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::Cmpxchg8b(s, o) => {
                 let at = r[s as usize].wrapping_add(o);
                 let (want, new) = (r[0] as u64 | (r[2] as u64) << 32, r[3] as u64 | (r[1] as u64) << 32);
-                let was = if !fine_w(at, 8) {
+                let was = if live::on() {
+                    let was = rd(at) as u64 | (rd(at + 4) as u64) << 32;
+                    if was == want {
+                        wr(at, new as u32);
+                        wr(at + 4, (new >> 32) as u32);
+                    }
+                    was
+                } else if !fine_w(at, 8) {
                     0
                 } else {
                     mem::journal(at, 8);
@@ -838,7 +885,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             }
             Op::Movs(sz, rep) | Op::Stos(sz, rep) => {
                 let count = if rep != 0 { r[1] } else { 1 };
-                if PROBE.get() && count > STEPS {
+                if PROBE.get() && count > STEPS && !live::on() {
                     fault(5);
                     return (0, 0, 0);
                 }
@@ -879,7 +926,12 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             }
             Op::Push(s, d) => wr(top.wrapping_sub(d), r[s as usize]),
             Op::PushImm(c, d) => wr(top.wrapping_sub(d), c),
-            Op::Room(d) => wr(top.wrapping_sub(d), 0),
+            // (`live`: what the original has there, the stack's leavings.)
+            Op::Room(d) => {
+                if !live::on() {
+                    wr(top.wrapping_sub(d), 0)
+                }
+            }
             Op::PushVal(k, x, y, d) => {
                 let v = val(&r, k, x, y);
                 wr(top.wrapping_sub(d), v)
@@ -905,6 +957,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 // (`PATCHED`): as a direct call's.
                 let mut patched = false;
                 if PROBE.get()
+                    && !live::on()
                     && let Op::CallReg(_, _, pop) | Op::CallMem(_, _, _, pop) | Op::CallGlobal(_, _, pop) = op
                     && !(low()..code()).contains(&f)
                     && f >= 0x1_0000
@@ -920,7 +973,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
                 // answers, written into the object, are the methods' NOP
                 // slide's bytes then: `enter`): as a loop not ending.
-                if PROBE.get() && CALLS.get() > CALLS_MOST.max(ops.len() as u32) {
+                if PROBE.get() && !live::on() && CALLS.get() > CALLS_MOST.max(ops.len() as u32) {
                     fault(7);
                 }
                 // (Only the check's: its last input may leave it set, and the
@@ -960,7 +1013,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                     Op::TailGlobal(g) => rd(g),
                     _ => unreachable!(),
                 };
-                if PROBE.get() && !(low()..code()).contains(&f) {
+                if PROBE.get() && !live::on() && !(low()..code()).contains(&f) {
                     fault(8);
                     return (0, 0, 0);
                 }
@@ -978,6 +1031,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 return call(f, r, Err(args()));
             }
             Op::EaxUndef => EAX_UNDEF.set(true),
+            // (`live`: the original's `_chkstk` was called from its
+            // trampoline: another return address.)
+            Op::Probe(..) if live::on() => {}
             Op::Probe(d, ret) => {
                 wr(esp.wrapping_sub(d + 8), r[1]);
                 wr(esp.wrapping_sub(d + 4), ret);
@@ -1047,8 +1103,61 @@ fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
 fn run_site_as(c: &mut Call, sites: &[Site], exact: bool) -> u64 {
     let Ok(k) = sites.binary_search_by_key(&super::site(), |s| s.0) else { return (c.edx as u64) << 32 };
     let (_, n, pop, ops) = sites[k];
+    if live::wanted(sites[k].0) {
+        return live::check(c, sites[k].0, n, ops, exact);
+    }
     REAL_TAIL.set(pop == TAIL_ONLY);
     exec(c, n, ops, exact)
+}
+
+/// The bytes of a site's locals below the return address at `esp`, and of
+/// them those above an aligned frame's base.
+fn locals(ops: &[Op], esp: u32) -> (u32, u32) {
+    match ops.first() {
+        Some(&Op::Frame(k)) => (k, 0),
+        Some(&Op::AlignFrame(a, k)) => {
+            let top = (esp - 4) & !(a - 1);
+            (esp - top + k, esp - top)
+        }
+        _ => (0, 0),
+    }
+}
+
+/// What [`run_live`] came to: EAX, ECX, EDX, whether EAX isn't known, why
+/// it stopped before its end.
+pub struct Live {
+    pub regs: (u32, u32, u32),
+    pub eax_undef: bool,
+    pub stopped: Option<String>,
+}
+
+/// A site's ops on `live`'s view, as [`exec`] runs them; `call` (the
+/// function, the registers, ESP at the call, its words) answers its calls
+/// (None: stop).
+pub fn run_live(ops: &[Op], n: u32, regs: [u32; 8], mut call: impl FnMut(u32, [u32; 8], u32, Result<u32, Vec<u32>>) -> Option<(u32, u32, u32)>) -> Live {
+    let esp = regs[4];
+    let (size, bias) = locals(ops, esp);
+    PROBE.set(true);
+    FAULTED.set(false);
+    EAX_UNDEF.set(false);
+    if bias != 0 {
+        wr(esp - 4, regs[5]);
+    }
+    ESP.set(size - bias);
+    let mut stopped = false;
+    let mut r0 = regs;
+    r0[4] = 0;
+    let regs = run(ops, n, esp, esp - bias, r0, esp - size, |f, r, how| {
+        let words = 4 * how.as_ref().copied().unwrap_or(0);
+        call(f, r, esp - bias - ESP.get() - words, how).unwrap_or_else(|| {
+            stopped = true;
+            fault(0);
+            (0, 0, 0)
+        })
+    });
+    PROBE.set(false);
+    let why = (FAULTED.replace(false) && !stopped).then(|| format!("ours stopped ({})", WHY.get()));
+    Live { regs, eax_undef: EAX_UNDEF.replace(false), stopped: why }
 }
 
 /// A site's ops for a call to it: its locals where the original has them
@@ -1059,14 +1168,7 @@ fn exec(c: &mut Call, n: u32, ops: &[Op], exact: bool) -> u64 {
     // frame's below the aligned base (`bias` bytes below the return
     // address: EBP's word and the padding), which the calls' `Esp` count
     // from.
-    let (size, bias) = match ops.first() {
-        Some(&Op::Frame(k)) => (k, 0),
-        Some(&Op::AlignFrame(a, k)) => {
-            let top = (c.esp - 4) & !(a - 1);
-            (c.esp - top + k, c.esp - top)
-        }
-        _ => (0, 0),
-    };
+    let (size, bias) = locals(ops, c.esp);
     let regs = [c.eax, c.ecx, c.edx, c.ebx, 0, c.ebp, c.esi, c.edi];
     let frame = c.esp - size;
     if PROBE.get() {

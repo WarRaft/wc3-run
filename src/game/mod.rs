@@ -59,6 +59,7 @@ mod wrappers;
 mod ctors;
 mod pooldel;
 mod unwind;
+mod live;
 mod native_calls;
 mod native_calls_sites;
 pub mod assets;
@@ -802,6 +803,12 @@ type CheckFn = Option<fn(&mut dyn Cpu) -> Result<usize, String>>;
 
 /// The switchable functions: name, address, switch, check.
 static SWITCHES: std::sync::Mutex<Vec<(&'static str, u32, hook::Switch, CheckFn)>> = std::sync::Mutex::new(Vec::new());
+
+/// The way on to the original of the replacement at `at`.
+pub fn original_at(at: u32) -> Option<u32> {
+    static BY: std::sync::OnceLock<std::collections::HashMap<u32, u32>> = std::sync::OnceLock::new();
+    BY.get_or_init(|| SWITCHES.lock().unwrap().iter().map(|(_, at, sw, _)| (*at, sw.original)).collect()).get(&at).copied()
+}
 
 /// What's on outside a game's features (WC3RUN_REPLACE), and what failed
 /// its check (never on).

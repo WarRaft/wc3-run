@@ -777,8 +777,10 @@ pub fn desync_check_once(cpu: &mut dyn Cpu) {
                 continue;
             }
             still += 1;
-            if still == 5 && now != (0, 0) {
-                log::info!("desync check: {} turns the same, {} different (no turn for 5 s)", now.0, now.1);
+            // (Slow with every call recorded.)
+            let most = if std::env::var_os("WC3RUN_LIVE").is_some() { 60 } else { 5 };
+            if still == most && now != (0, 0) {
+                log::info!("desync check: {} turns the same, {} different (no turn for {most} s)", now.0, now.1);
                 std::process::exit(if now.1 == 0 { 0 } else { 1 });
             }
         }

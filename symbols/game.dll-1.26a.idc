@@ -2734,7 +2734,7 @@ static main() {
   set_name(0x6f4549e0, "JassThread_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4549e0, "thiscall: (the program, whether a machine of its own and not one's thread): 0x28A8 bytes, +0x50 its 256 registers of 0x28. [replaced in wc3-run]", 1);
   set_name(0x6f455110, "Jass_RegisterNative", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f455110, "fastcall: (ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub).", 1);
+  set_func_cmt(0x6f455110, "fastcall: (ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub). [replaced in wc3-run]", 1);
   set_name(0x6f455250, "Jass_Load", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f455250, "fastcall: (the stream, the save's version; 4 more): the JASS state read, nothing compiled again.", 1);
   set_name(0x6f455760, "JassVM_New", SN_NOWARN | SN_FORCE);
@@ -2926,7 +2926,7 @@ static main() {
   set_name(0x6f49a240, "Wide_Begin", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f49a240, "fastcall: The first node's (+0xC4) estimate (+0x18 of it), then opened, then 0x6F49A170. [replaced in wc3-run]", 1);
   set_name(0x6f49a470, "Wide_Trace", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f49a470, "The wide way's points back from a node: a square's middle + 0.25 (0x6FAAE4D4 / 1, 0x6FAAE4B8; in squares of two, so the middle of a cell), the ends as given.", 1);
+  set_func_cmt(0x6f49a470, "The wide way's points back from a node: a square's middle + 0.25 (0x6FAAE4D4 / 1, 0x6FAAE4B8; in squares of two, so the middle of a cell), the ends as given. [replaced in wc3-run]", 1);
   set_name(0x6f49a640, "Wide_Find", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f49a640, "thiscall: A* over free squares of 2 to 16 cells, no units, 400 looks (wc3-rs's moves.cells.rs is it in Rust). [replaced in wc3-run]", 1);
   set_name(0x6f49a800, "Wide_Way", SN_NOWARN | SN_FORCE);
@@ -3034,7 +3034,7 @@ static main() {
   set_name(0x6f4a2ea0, "Cells_Search", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4a2ea0, "fastcall: Cells_Find's loop: the node come to, -1 none. [replaced in wc3-run]", 1);
   set_name(0x6f4a2f30, "Cells_Trace", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f4a2f30, "thiscall: The way back from a node: cells' middles, the ends as given when in their cells.", 1);
+  set_func_cmt(0x6f4a2f30, "thiscall: The way back from a node: cells' middles, the ends as given when in their cells. [replaced in wc3-run]", 1);
   set_name(0x6f4a3420, "Cells_RoomRing", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4a3420, "Cells_Room's ring of cells, from the bottom left (CreateUnit, SetUnitPosition, summons). [replaced in wc3-run]", 1);
   set_name(0x6f4a39f0, "Cells_Touch", SN_NOWARN | SN_FORCE);
@@ -3312,9 +3312,9 @@ static main() {
   set_name(0x6f5ebfa0, "FrameDef_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5ebfa0, "A definition made by its type's name's hash (Storm #590); one not known looked for among those registered (0x6FACD580). [replaced in wc3-run]", 1);
   set_name(0x6f5eed50, "Fdf_ParseBlockA", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5eed50, "A block's parser (one by kind): a switch on the words' ids.", 1);
+  set_func_cmt(0x6f5eed50, "A block's parser (one by kind): a switch on the words' ids. [replaced in wc3-run]", 1);
   set_name(0x6f5ef570, "Fdf_ParseBlockB", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5ef570, "As Fdf_ParseBlockA, another kind.", 1);
+  set_func_cmt(0x6f5ef570, "As Fdf_ParseBlockA, another kind. [replaced in wc3-run]", 1);
   set_name(0x6f5eff40, "Fdf_ParseBlockC", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5eff40, "As Fdf_ParseBlockA, another kind.", 1);
   set_name(0x6f5f0490, "Fdf_ParseFrame", SN_NOWARN | SN_FORCE);
@@ -3686,7 +3686,7 @@ static main() {
   set_name(0x6f7b8120, "Matrix_LookAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7b8120, "A view's matrix made. [replaced in wc3-run]", 1);
   set_name(0x6f7b86c0, "Triangles_MeetSegment", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f7b86c0, "fastcall: A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.", 1);
+  set_func_cmt(0x6f7b86c0, "fastcall: A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which. [replaced in wc3-run]", 1);
   set_name(0x6f7c60e0, "Font_DrawStrings", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7c60e0, "A font's strings drawn.", 1);
   set_name(0x6f7c7cc0, "Glyph_Render", SN_NOWARN | SN_FORCE);

@@ -2980,6 +2980,12 @@ _u = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_unch
 # (`--unchecked`: put in all the same, to list them anew.)
 if os.path.exists(_u) and '--unchecked' not in sys.argv:
     UNCHECKED = {int(x, 16) for x in open(_u).read().split() if not x.startswith('#')}
+    # But those the live check compared (`native_calls_live.txt`, from
+    # WC3RUN_LIVE's log: ours against the original on the game's own
+    # calls): put in.
+    _v = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'native_calls_live.txt')
+    if os.path.exists(_v):
+        UNCHECKED -= {int(l.split()[0], 16) for l in open(_v) if l.strip() and not l.startswith('#')}
 
 # What a method's call pops where the original's run showed what it
 # reaches (`native_calls_methods.txt`, from WC3RUN_CALLS): every callee
