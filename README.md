@@ -4203,15 +4203,36 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   moving coordinates, stage) in a flush is drawn by the game and its draw
   kept (`d3d8::Drawn`); the rest of the kind are that draw with their own
   matrix, nothing asked of the game's device. No material is read into
-  states by us, so none can be read wrong. Pieces with bones stay the
-  game's, as do the translucent list's particles and others.
+  states by us, so none can be read wrong. A piece with bones is a copy
+  with its bones' matrices (below). The translucent list's particles and
+  others stay the game's.
   `=check`: the game draws all, each copy ours would make compared with
   it (pipeline, textures, uniforms, lights, every vertex), and the
   translucent's order with its `qsort`'s: 486,000 opaque copies and 96,000
-  translucent ones on the dungeon, Lost Temple and Harrow, all the same (a
-  matrix put wrong on purpose: every one caught). Copies are 42 to 75% of
+  translucent ones on the dungeon, Lost Temple and Harrow, then those with
+  bones (527,000 and 91,000 with them), all the same (a
+  matrix put wrong on purpose: every one caught). Copies are 51 to 84% of
   the opaque pieces, half of the translucent ones; the dungeon's fight 27
   to 30.5 frames a second, 1.2 MB of vertices a present less.
+- **Bones by the GPU** (`win/d3d8/skin.rs`, `WC3RUN_SKIN`): the game
+  multiplies each vertex by its bone's matrix on the CPU every frame
+  (`GxD3d_FillVertices`; one bone a vertex, a group's bones mixed in one
+  matrix before). Ours copies the mesh as the model has it to the GPU
+  once, the bone's number after each vertex, and a draw brings the
+  matrices alone: a uniform block of 256 at most (12 KB: GL has room for
+  it too), moved in the vertex shader, in the shadows' too. A mesh is
+  known by its contents (hashed once a frame), so a model unloaded and
+  another in its memory can't be mixed up. The vertices aren't written in
+  the game's buffer at all: what stands for them ends when a *vertex*
+  buffer is locked again (the indices' is locked between the vertices and
+  the draw: ending it there drew what was never written, seen only in the
+  picture, the data's check all right). The layers view keeps the CPU's.
+  `=check`: every vertex the shader would make compared with the CPU's:
+  12.9 million on the dungeon, Lost Temple and Harrow, all the same. By
+  itself it's little: 28.3 to 29.4 frames a second in the dungeon's fight
+  (three runs each, near their spread), 250 KB of vertices a present less.
+  What it's for: a unit's pose is now its matrices alone (below, *Smoother
+  than the game's steps*).
 - **One picture on every backend** (Metal, Vulkan, DX12, GL/GLES:
   `WGPU_BACKEND=gl` etc. picks one): the depth buffer is read by the
   occlusion, its blur and the water's reflections as an unfilterable
@@ -4411,11 +4432,9 @@ So in order:
 2. `gpu::draw` cheaper (`snap`: 5.6%): what a draw shares with the one
    before (the lights' block, the states, the matrices not touched) not
    made again;
-3. `Scene_DrawOpaque` ours: done for copies without bones (above). Left:
-   the copies one instanced draw (for the GPU and the render thread);
-   the pieces with bones (a tenth to a seventh of the list): the mesh kept,
-   the bones' matrices a palette the vertex shader skins with
-   (`Scene_Place`: the geoset's +0xF0 how many);
+3. `Scene_DrawOpaque` ours: done for copies, with bones and without
+   (above). Left: the copies one instanced draw (for the GPU and the
+   render thread);
 4. `Scene_DrawTranslucent` the same: done for its models' pieces. They are
    only a fifth to a third of it: the rest is particles and ribbons, so
    the next gain there is 5;
@@ -4430,8 +4449,8 @@ So in order:
 the first bone's matrix of every skinned piece, frame by frame): units'
 places and poses change once in 25 ms, 40 times a second, whatever the
 frame rate; at 65 to 70 frames a second a third to two fifths of the
-frames show a unit exactly as the one before. So, once the pieces with
-bones are drawn by ours (3): the matrices of the last two steps kept, the
+frames show a unit exactly as the one before. The pieces with bones
+are drawn by ours now (3), so next: the matrices of the last two steps kept, the
 picture between them (a step late; the camera and the cursor not); then
 the scene drawn from such a snapshot in a thread of its own, at a rate of
 its own. Nothing of it is written back: the game's state can't tell.

@@ -1598,6 +1598,8 @@ Model_AnimateBones 0x6f524440 f
 Gx_SetLightFade 0x6f526080 f
 Gx_LightFade 0x6f5260b0 f
 Gx_SetLook 0x6f5260e0 f
+Gx_SetSkinned 0x6f526190 f
+Gx_SetFormat 0x6f5261b0 f
 Device_BeginFrame 0x6f526300 f
 Gx_Vertices 0x6f526330 f
 Gx_Indices 0x6f5263d0 f

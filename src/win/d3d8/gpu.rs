@@ -44,6 +44,8 @@ use wgpu as w;
 
 #[path = "render.rs"]
 mod render;
+#[path = "skin.rs"]
+pub mod skin;
 
 /// A raw display handle for wgpu's instance (the GL backend needs it,
 /// especially on Wayland); the window outlives the device.
@@ -293,6 +295,8 @@ struct PipeKey {
     /// Alpha to coverage: the alpha test's edge spread over the pixel's
     /// samples (`ffp`, `u.ex.x & 16`).
     a2c: bool,
+    /// Its bones by the GPU (`skin`).
+    skinned: bool,
 }
 
 /// What a caster's pipeline in the shadow pass fixes.
@@ -302,6 +306,7 @@ struct ShadowKey {
     stride: u32,
     topology: u8,
     strip: u8,
+    skinned: bool,
 }
 
 /// A draw recorded (the batch's commands are encoded at its submit: the
@@ -316,6 +321,8 @@ struct DrawCmd {
     ball: Option<([f32; 3], f32)>,
     uo: u32,
     lo: u32,
+    /// Its bones' matrices (`skin`; 0: none).
+    po: u32,
     group: w::BindGroup,
     vbuf: (w::Buffer, u64),
     ibuf: Option<(w::Buffer, u64, w::IndexFormat)>,
@@ -386,7 +393,8 @@ struct Gpu {
     /// the shadows taken out).
     fog: std::collections::HashSet<u32>,
     blit: w::RenderPipeline,
-    shaders: HashMap<(u32, bool), w::ShaderModule>,
+    shaders: HashMap<(u32, bool, bool), w::ShaderModule>,
+    meshes: skin::Meshes,
     pipes: FastMap<PipeKey, w::RenderPipeline>,
     samplers: FastMap<SamplerKey, w::Sampler>,
     groups: FastMap<([u64; 4], [SamplerKey; 4]), w::BindGroup>,
@@ -403,6 +411,7 @@ struct Gpu {
     /// `uni` and length (compared there: no copy kept).
     last_u: Option<(u32, usize)>,
     last_l: Option<(u32, usize)>,
+    last_p: Option<(u32, std::sync::Arc<Vec<f32>>)>,
     cmds: Vec<Cmd>,
     batch: u64,
     batches: u32,
@@ -568,7 +577,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: true, min_binding_size: std::num::NonZeroU64::new(size) },
         count: None,
     };
-    let bgl0 = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("uniforms"), entries: &[uniform(0, U_SIZE), uniform(1, L_SIZE)] });
+    let bgl0 = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("uniforms"), entries: &[uniform(0, U_SIZE), uniform(1, L_SIZE), uniform(2, skin::P_SIZE)] });
     let mut e1 = Vec::new();
     for i in 0..4 {
         e1.push(w::BindGroupLayoutEntry {
@@ -755,7 +764,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let uni_buf = device.create_buffer(&w::BufferDescriptor { label: Some("uniforms"), size: UNIFORMS, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let stream_buf = device.create_buffer(&w::BufferDescriptor { label: Some("stream"), size: STREAM, usage: w::BufferUsages::VERTEX | w::BufferUsages::INDEX | w::BufferUsages::COPY_DST, mapped_at_creation: false });
     let binding = |b: u32, size: u64| w::BindGroupEntry { binding: b, resource: w::BindingResource::Buffer(w::BufferBinding { buffer: &uni_buf, offset: 0, size: std::num::NonZeroU64::new(size) }) };
-    let group0 = device.create_bind_group(&w::BindGroupDescriptor { label: Some("uniforms"), layout: &bgl0, entries: &[binding(0, U_SIZE), binding(1, L_SIZE)] });
+    let group0 = device.create_bind_group(&w::BindGroupDescriptor { label: Some("uniforms"), layout: &bgl0, entries: &[binding(0, U_SIZE), binding(1, L_SIZE), binding(2, skin::P_SIZE)] });
 
     let clear_bgl = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor { label: Some("clear"), entries: &[uniform(0, 32)] });
     let clear_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("clear"), bind_group_layouts: &[Some(&clear_bgl)], immediate_size: 0 });
@@ -863,6 +872,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         fog: Default::default(),
         blit,
         shaders: HashMap::new(),
+        meshes: Default::default(),
         pipes: FastMap::default(),
         samplers: FastMap::default(),
         groups: FastMap::default(),
@@ -875,6 +885,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         up: None,
         last_u: None,
         last_l: None,
+        last_p: None,
         cmds: Vec::new(),
         batch: 1,
         batches: 0,
@@ -920,6 +931,7 @@ impl Gpu {
         self.out.send(job);
         self.last_u = None;
         self.last_l = None;
+        self.last_p = None;
         self.batch += 1;
         self.batches += 1;
     }
@@ -1065,16 +1077,16 @@ impl Gpu {
         s
     }
 
-    fn shader(&mut self, fvf: u32, flat: bool) -> w::ShaderModule {
-        if let Some(s) = self.shaders.get(&(fvf, flat)) {
+    fn shader(&mut self, fvf: u32, flat: bool, skinned: bool) -> w::ShaderModule {
+        if let Some(s) = self.shaders.get(&(fvf, flat, skinned)) {
             return s.clone();
         }
-        let src = shader_source(fvf, flat);
+        let src = shader_source(fvf, flat, skinned);
         if std::env::var_os("WC3RUN_WGSL").is_some() {
             log::info!("shader for fvf {fvf:#x}:\n{src}");
         }
         let s = self.device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ffp"), source: w::ShaderSource::Wgsl(src.into()) });
-        self.shaders.insert((fvf, flat), s.clone());
+        self.shaders.insert((fvf, flat, skinned), s.clone());
         s
     }
 
@@ -1082,9 +1094,8 @@ impl Gpu {
         if let Some(p) = self.pipes.get(&k) {
             return p.clone();
         }
-        let module = self.shader(k.fvf, k.flat);
-        let l = Layout::of(k.fvf);
-        let attrs = l.attributes();
+        let module = self.shader(k.fvf, k.flat, k.skinned);
+        let attrs = Layout::of(k.fvf).attributes(k.skinned);
         let blend = blend_state(k.blend);
         let topology = match k.topology {
             1 => w::PrimitiveTopology::PointList,
@@ -1178,8 +1189,8 @@ impl Gpu {
         if let Some(p) = self.shadow_pipes.get(&k) {
             return p.clone();
         }
-        let module = self.shader(k.fvf, false);
-        let attrs = Layout::of(k.fvf).attributes();
+        let module = self.shader(k.fvf, false, k.skinned);
+        let attrs = Layout::of(k.fvf).attributes(k.skinned);
         let topology = match k.topology {
             5 => w::PrimitiveTopology::TriangleStrip,
             _ => w::PrimitiveTopology::TriangleList,
@@ -1233,7 +1244,7 @@ impl Gpu {
 #[derive(Default)]
 struct Bound {
     pipe: Option<w::RenderPipeline>,
-    g0: Option<(u32, u32)>,
+    g0: Option<(u32, u32, u32)>,
     g1: Option<w::BindGroup>,
     g2: Option<w::BindGroup>,
     vb: Option<(w::Buffer, u64)>,
@@ -1252,9 +1263,9 @@ impl Bound {
     /// The draw's bind groups: its uniforms' offsets in `group0`, its
     /// textures, the pass's own third.
     fn groups(&mut self, p: &mut w::RenderPass<'_>, group0: &w::BindGroup, d: &DrawCmd, third: &w::BindGroup) {
-        if self.g0 != Some((d.uo, d.lo)) {
-            p.set_bind_group(0, group0, &[d.uo, d.lo]);
-            self.g0 = Some((d.uo, d.lo));
+        if self.g0 != Some((d.uo, d.lo, d.po)) {
+            p.set_bind_group(0, group0, &[d.uo, d.lo, d.po]);
+            self.g0 = Some((d.uo, d.lo, d.po));
         }
         if self.g1.as_ref() != Some(&d.group) {
             p.set_bind_group(1, &d.group, &[]);
@@ -1767,7 +1778,7 @@ impl Layout {
         &self.tex_at[..self.sets]
     }
 
-    fn attributes(&self) -> Vec<w::VertexAttribute> {
+    fn attributes(&self, skinned: bool) -> Vec<w::VertexAttribute> {
         let mut a = vec![w::VertexAttribute { format: if self.rhw { w::VertexFormat::Float32x4 } else { w::VertexFormat::Float32x3 }, offset: 0, shader_location: 0 }];
         if let (Some(o), false) = (self.normal, self.rhw) {
             a.push(w::VertexAttribute { format: w::VertexFormat::Float32x3, offset: o as u64, shader_location: 1 });
@@ -1786,6 +1797,9 @@ impl Layout {
                 _ => w::VertexFormat::Float32x4,
             };
             a.push(w::VertexAttribute { format, offset: o as u64, shader_location: 4 + i as u32 });
+        }
+        if skinned {
+            a.push(w::VertexAttribute { format: w::VertexFormat::Uint32, offset: self.stride as u64, shader_location: 12 });
         }
         a
     }
@@ -2423,7 +2437,7 @@ fn ffp(i: Out) -> vec4f {
 
 /// The shader of a vertex format: its inputs, the vertex stage for them
 /// (generated), the fragment stage (common).
-fn shader_source(fvf: u32, flat: bool) -> String {
+fn shader_source(fvf: u32, flat: bool, skinned: bool) -> String {
     use std::fmt::Write;
     let l = Layout::of(fvf);
     let fl = if flat { "@interpolate(flat) " } else { "" };
@@ -2448,12 +2462,26 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     for (i, &(_, n)) in l.tex().iter().enumerate() {
         let _ = writeln!(s, "    @location({}) t{i}: {},", 4 + i, ty(n));
     }
+    if skinned {
+        s.push_str("    @location(12) b: u32,\n");
+    }
     s.push_str("}\n");
+    // (Skinned: a draw over the same mesh at the same depth, by another
+    // shader, is to be at the same.)
+    let inv = if skinned { "@invariant " } else { "" };
     let _ = write!(
         s,
-        "struct Out {{\n    @builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n    @location(10) pe: vec3f,\n    @location(11) pn: vec3f,\n    @location(12) md: vec3f,\n    @location(13) ma: vec3f,\n}}\n"
+        "struct Out {{\n    {inv}@builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n    @location(10) pe: vec3f,\n    @location(11) pn: vec3f,\n    @location(12) md: vec3f,\n    @location(13) ma: vec3f,\n}}\n"
     );
     s.push_str(COMMON_WGSL);
+    // The vertex moved by its bone (`skin`).
+    let (arg, moved) = if skinned {
+        s.push_str("struct Bones { m: array<vec4f, 768> }\n@group(0) @binding(2) var<uniform> bones: Bones;\n");
+        s.push_str("fn boned(b: u32, v: vec4f) -> vec3f { return vec3f(dot(v, bones.m[3u * b]), dot(v, bones.m[3u * b + 1u]), dot(v, bones.m[3u * b + 2u])); }\n");
+        ("g", format!("    var i = g;\n    i.p = boned(g.b, vec4f(g.p, 1.0));\n{}", if l.normal.is_some() { "    i.n = boned(g.b, vec4f(g.n, 0.0));\n" } else { "" }))
+    } else {
+        ("i", String::new())
+    };
     // A texture set by its number, as 4 components.
     s.push_str("fn tset(i: In, k: u32) -> vec4f {\n    switch k {\n");
     for (k, &(_, n)) in l.tex().iter().enumerate() {
@@ -2471,7 +2499,7 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     s.push_str("        case 3u: { let e = normalize(pe); c = vec4f(e - 2.0 * dot(n, e) * n, 1.0); }\n");
     s.push_str("        default: { c = tset(i, b.z & 0xffffu); }\n    }\n");
     s.push_str("    let cnt = (b.w >> 8u) & 255u;\n    if (cnt != 0u) {\n        c = u.tex[st] * c;\n        if ((b.w & 0x10000u) != 0u) {\n            let q = c[cnt - 1u];\n            if (q != 0.0) { c = vec4f(c.xy / q, c.zw); }\n        }\n    }\n    return c;\n}\n");
-    s.push_str("@vertex\nfn vs(i: In) -> Out {\n    var o: Out;\n");
+    let _ = write!(s, "@vertex\nfn vs({arg}: In) -> Out {{\n{moved}    var o: Out;\n");
     let _ = writeln!(s, "    var dif = {};", if l.diffuse.is_some() { "i.d.zyxw" } else { "vec4f(1.0)" });
     let _ = writeln!(s, "    var spe = {};", if l.specular.is_some() { "i.s.zyxw" } else { "vec4f(0.0)" });
     // The material's diffuse and ambient colours, for the lights lit by the
@@ -2600,9 +2628,11 @@ fn shader_source(fvf: u32, flat: bool) -> String {
     @builtin(position) pos: vec4f,
     @location(0) c0: vec4f,
 }
-@vertex
-fn vs_shadow(i: In) -> SOut {
-    var o: SOut;
+",
+        );
+        let _ = write!(s, "@vertex\nfn vs_shadow({arg}: In) -> SOut {{\n{moved}");
+        s.push_str(
+            "    var o: SOut;
     let p4 = vec4f(i.p, 1.0);
     o.pos = sh.light * (u.world * p4);
     o.c0 = coords(i, 0u, (u.wv * p4).xyz, vec3f(0.0, 0.0, 1.0));
@@ -2875,6 +2905,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         wire: rs(8) == 2,
         water: false,
         a2c: false,
+        skinned: false,
     };
     let wv = device::mul(&d.world, &d.view);
     let wvp = device::mul(&wv, &d.proj);
@@ -3226,11 +3257,17 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         }
         _ => (None, None),
     };
+    // Vertices the GPU is to move by their bones.
+    let skinned = match src {
+        Src::Indexed { min, num, .. } if vstatic.is_none() => vertex_mem(s.stream.0).and_then(|(m, _, _)| skin::standing(m + (s.indices.1 + min) * stride, num, stride)),
+        _ => None,
+    };
     let need = match src {
+        _ if skinned.is_some() => 0,
         Src::Stream { .. } | Src::Up { .. } => n as u64 * stride.max(64) as u64,
         Src::Indexed { num, .. } | Src::IndexedUp { num, .. } => num as u64 * stride.max(64) as u64,
     } + 12 * n as u64 + 64 + stride as u64;
-    g.room(U_SIZE + L_SIZE);
+    g.room(U_SIZE + L_SIZE + if skinned.is_some() { 2 * skin::P_SIZE } else { 0 });
     g.room_stream(need);
     let batch = g.batch;
     for at in s.textures {
@@ -3248,6 +3285,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     enum At {
         Stream(u64),
         Own(u32),
+        Mesh,
     }
     let (vat, iat, first, count_n, base, wide): (At, Option<At>, u32, u32, i32, bool);
     let fan_list = |n: u32| -> Vec<u32> { (1..n - 1).flat_map(|i| [0, i, i + 1]).collect() };
@@ -3287,6 +3325,14 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             if let Some(b) = vstatic {
                 vat = At::Own(b);
                 base = basev as i32;
+            } else if let Some((k, first)) = &skinned {
+                vat = At::Mesh;
+                base = (k.mesh.first + first) as i32 - min as i32;
+                if ground {
+                    let (lo, hi) = k.bounds();
+                    let corners: Vec<u8> = lo.iter().chain(&hi).flat_map(|x| x.to_le_bytes()).collect();
+                    grow(&mut g.world, &corners, 12);
+                }
             } else {
                 let from = (basev + min) * stride;
                 let bytes = unsafe { mem::slice(vmem + from, (num * stride).min(vsize.saturating_sub(from))) };
@@ -3354,9 +3400,14 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     if let Src::Up { stride: st, .. } | Src::IndexedUp { stride: st, .. } = src {
         key.stride = st;
     }
+    if skinned.is_some() {
+        key.skinned = true;
+        key.stride += 4;
+    }
     let pipe = g.pipeline(key);
     let uo = g.uniform(&s.u, false);
     let lo = g.uniform(&s.l, true);
+    let po = skinned.as_ref().map_or(0, |(k, _)| g.palette(&k.palette));
     let group = {
         let k = (ids, s.samplers);
         if let Some(b) = g.groups.get(&k) {
@@ -3395,6 +3446,10 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             Some(b) => (b, 0),
             None => return,
         },
+        At::Mesh => match &skinned {
+            Some((k, _)) => (k.mesh.buf.clone(), 0),
+            None => return,
+        },
     };
     // Streamed indices bound at 0 too: their offset the first index.
     let mut first = first;
@@ -3407,16 +3462,20 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             Some(b) => Some((b, 0)),
             None => return,
         },
+        Some(At::Mesh) => return,
         None => None,
     };
     // Casters: the shadows' and the reflections' depth.
-    let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then(|| g.shadow_pipeline(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip }));
+    let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then(|| g.shadow_pipeline(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip, skinned: key.skinned }));
     let ball_by = |world: &[f32; 16]| {
         let set = |first: u32, n: u32| {
             let (m, size, _) = vertex_mem(s.stream.0)?;
             let from = first * stride;
             ball(unsafe { mem::slice(m + from, (n * stride).min(size.saturating_sub(from))) }, stride, world)
         };
+        if let Some((k, _)) = &skinned {
+            return k.ball().map(|b| ball_in(b, world));
+        }
         match src {
             Src::Stream { start } => set(start, n),
             Src::Indexed { min, num, .. } => set(s.indices.1 + min, num),
@@ -3424,18 +3483,20 @@ pub fn draw(kind: u32, count: u32, src: Src) {
             Src::IndexedUp { min, num, data, stride: st, .. } => ball(unsafe { mem::slice(data + min * st, num * st) }, st, world),
         }
     };
-    let ball = if caster.is_some() && lights::lamps_on() {
+    let lamps = caster.is_some() && lights::lamps_on();
+    let ball = if lamps {
         // The ground doesn't: lamps stand on it, some in it.
-        ball_by(&s.world_matrix).filter(|(_, r)| !(s.identity && *r > 350.0))
+        ball_by(&s.world_matrix).filter(|(_, r)| !(s.identity && *r > GROUND))
     } else {
         None
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    let cmd = DrawCmd { pipe, caster, ball, uo, lo, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao };
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao };
     if let Some(kept) = KEPT.lock().unwrap().as_mut() {
         let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
-        kept.push(Drawn { cmd: cmd.clone(), u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch });
+        let skin = skinned.map(|(k, _)| k);
+        kept.push(Drawn { cmd: cmd.clone(), u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch, skin, lamps, world: s.world_matrix });
     }
     g.cmds.push(Cmd::Draw(cmd));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
@@ -3590,6 +3651,7 @@ pub fn clear(rects: &[(i32, i32, i32, i32)], flags: u32, argb: u32, z: f32) {
 /// Present: the batch submitted with the back buffer copied to the
 /// window (and read back for a shot).
 pub fn present() {
+    skin::next_frame();
     host::frame_tick();
     {
         static F: AtomicU64 = AtomicU64::new(0);
@@ -3755,6 +3817,8 @@ fn waiting_picture(text: &str, w: u32, h: u32) -> (u32, u32, Vec<u8>) {
     (rows, top, px)
 }
 
+/// A thing in the world's own place larger than this is the ground.
+const GROUND: f32 = 350.0;
 const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0];
 
 /// A draw of the game's kept, to be drawn again at another place
@@ -3775,6 +3839,19 @@ pub struct Drawn {
     stride: usize,
     /// The batch its vertices and lights are in.
     batch: u64,
+    /// Its bones by the GPU: another's are other matrices.
+    skin: Option<skin::Skin>,
+    /// It casts the lamps' shadows (it has a ball); its world matrix.
+    lamps: bool,
+    world: [f32; 16],
+}
+
+/// Where a copy of a draw is: its matrix, or its bones' (where the game has
+/// them).
+#[derive(Clone, Copy)]
+pub enum Place {
+    World([f32; 16]),
+    Bones(u32),
 }
 
 /// The draws being kept (`keep`).
@@ -3809,32 +3886,57 @@ impl Drawn {
     }
 }
 
-/// `drawn` once more, with `world` its matrix. False: not drawn (its batch
-/// is over or full, its lights are its place's): the game's to draw.
-pub fn draw_copies(drawn: &[Drawn], world: &[f32; 16]) -> bool {
+/// `drawn` once more, at `place`. None: it can't be (its batch is over or
+/// full, its lights are its place's): the game's to draw.
+fn moved(g: &Gpu, drawn: &[Drawn], place: Place) -> Option<Vec<Drawn>> {
+    let bones = matches!(place, Place::Bones(_));
+    let room = g.uni.len() as u64 + drawn.len() as u64 * U_SIZE + 2 * skin::P_SIZE <= UNIFORMS;
+    if !room || drawn.iter().any(|d| d.batch != g.batch || d.one_by_one || d.skin.is_some() != bones) {
+        return None;
+    }
+    // One palette for all the draws of one mesh (its layers).
+    let mut last: Option<skin::Skin> = None;
+    Some(
+        drawn
+            .iter()
+            .map(|d| {
+                let cmd = d.cmd.clone();
+                match (place, &d.skin) {
+                    (Place::Bones(at), Some(k)) => {
+                        let skin = match last.take() {
+                            Some(l) if std::sync::Arc::ptr_eq(&l.mesh, &k.mesh) => l,
+                            _ => skin::Skin::new(k.mesh.clone(), at),
+                        };
+                        last = Some(skin.clone());
+                        let ball = if d.lamps { skin.ball().map(|b| ball_in(b, &d.world)).filter(|(_, r)| !(d.world == IDENTITY && *r > GROUND)) } else { None };
+                        Drawn { cmd: DrawCmd { ball, ..cmd }, u: d.u.clone(), l: d.l.clone(), skin: Some(skin), ..*d }
+                    }
+                    (Place::World(world), _) => Drawn { cmd: DrawCmd { ball: d.local.map(|b| ball_in(b, &world)), ..cmd }, u: d.uniforms(&world), l: d.l.clone(), skin: None, ..*d },
+                    (Place::Bones(_), None) => unreachable!(),
+                }
+            })
+            .collect(),
+    )
+}
+
+/// `drawn` once more, at `place`. False: not drawn (`moved`).
+pub fn draw_copies(drawn: &[Drawn], place: Place) -> bool {
     let _spent = Spent(0, std::time::Instant::now());
     let mut g = GPU.lock().unwrap();
     let Some(g) = g.as_mut() else { return false };
-    let room = g.uni.len() as u64 + drawn.len() as u64 * U_SIZE <= UNIFORMS;
-    if !room || drawn.iter().any(|d| d.batch != g.batch || d.one_by_one) {
-        return false;
-    }
-    for d in drawn {
-        let uo = g.uniform(&d.uniforms(world), false);
-        let ball = d.local.map(|b| ball_in(b, world));
+    let Some(all) = moved(g, drawn, place) else { return false };
+    for d in all {
+        let uo = g.uniform(&d.u, false);
+        let po = d.skin.as_ref().map_or(0, |k| g.palette(&k.palette));
         g.draws += 1;
-        g.cmds.push(Cmd::Draw(DrawCmd { uo, ball, ..d.cmd.clone() }));
+        g.cmds.push(Cmd::Draw(DrawCmd { uo, po, ..d.cmd }));
     }
     true
 }
 
 /// What `draw_copies` would draw (the check's); none: it wouldn't.
-pub fn copied(drawn: &[Drawn], world: &[f32; 16]) -> Option<Vec<Drawn>> {
-    let batch = with(|g| g.batch)?;
-    if drawn.iter().any(|d| d.batch != batch || d.one_by_one) {
-        return None;
-    }
-    Some(drawn.iter().map(|d| Drawn { cmd: DrawCmd { ball: d.local.map(|b| ball_in(b, world)), ..d.cmd.clone() }, u: d.uniforms(world), l: d.l.clone(), ..*d }).collect())
+pub fn copied(drawn: &[Drawn], place: Place) -> Option<Vec<Drawn>> {
+    with(|g| moved(g, drawn, place)).flatten()
 }
 
 /// Whether two runs of draws are the same: the commands, the vertices and
@@ -3876,18 +3978,29 @@ pub fn same(ours: &[Drawn], theirs: &[Drawn]) -> Result<bool, String> {
         if !all && a.l != b.l {
             return Err("other lights".into());
         }
-        // The vertices each index names.
+        // The bones, then the vertices each index names.
+        if let (Some(p), Some(q)) = (&a.skin, &b.skin) {
+            if !std::sync::Arc::ptr_eq(&p.mesh, &q.mesh) || p.palette.iter().zip(q.palette.iter()).any(|(a, b)| a.to_bits() != b.to_bits()) {
+                return Err("other bones".into());
+            }
+        } else if a.skin.is_some() || b.skin.is_some() {
+            return Err("only one has bones".into());
+        }
+        let meshes = a.skin.is_some() && x.vbuf == y.vbuf;
         if let (Some(i), Some(j)) = (&x.ibuf, &y.ibuf)
-            && i.0 == g.stream_buf && j.0 == g.stream_buf && x.vbuf.0 == g.stream_buf && y.vbuf.0 == g.stream_buf && i.2 == j.2
+            && i.0 == g.stream_buf && j.0 == g.stream_buf && (meshes || x.vbuf.0 == g.stream_buf && y.vbuf.0 == g.stream_buf) && i.2 == j.2
         {
             let w = if i.2 == w::IndexFormat::Uint32 { 4 } else { 2 };
-            let vertex = |d: &Drawn, k: u32| {
+            let number = |d: &Drawn, k: u32| {
                 let at = (d.cmd.first + k) as usize * w;
                 let v = g.stream[at..at + w].iter().rev().fold(0u32, |v, b| v << 8 | *b as u32);
-                let at = (v as i64 + d.cmd.base as i64) as usize * d.stride;
+                (v as i64 + d.cmd.base as i64) as usize
+            };
+            let vertex = |d: &Drawn, k: u32| {
+                let at = number(d, k) * d.stride;
                 &g.stream[at..at + d.stride]
             };
-            if a.stride != b.stride || (0..x.count).any(|k| vertex(a, k) != vertex(b, k)) {
+            if a.stride != b.stride || (0..x.count).any(|k| if meshes { number(a, k) != number(b, k) } else { vertex(a, k) != vertex(b, k) }) {
                 return Err("other vertices".into());
             }
         } else {

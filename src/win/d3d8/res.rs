@@ -350,6 +350,9 @@ pub fn create_buffer(cpu: &mut dyn Cpu, index: bool, size: u32, usage: u32, fvf_
     let mut methods = resource(if index { 6 } else { 5 });
     methods.extend(vec![
         ("Lock", 5, m(|c| {
+            if with(c.arg(0), |o| matches!(o, Obj::Vertices(_))) == Some(true) {
+                super::gpu::skin::over();
+            }
             // (offset, size, BYTE** data, flags)
             let p = with(c.arg(0), |o| match o {
                 Obj::Vertices(b) | Obj::Indices(b) => {

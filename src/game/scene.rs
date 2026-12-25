@@ -13,9 +13,11 @@
 //!
 //! A piece: its matrix (+8, a number in the table 0x6FACBC68, -1 none), its
 //! geoset (+0xC), hidden (+0x10, the translucent's), its model's instance
-//! (+0x14). A geoset: normals (+0x4C), positions (+0x58), coordinates
-//! (+0x94), indices (+0xC8, +0xCC, +0xE0), +0x104 its bones (none: the
-//! piece's matrix moves it), +0x108 its material in the instance's (+0x30),
+//! (+0x14). A geoset: how many vertices (+0xC), positions (+0x10), normals
+//! (+0x58), each one's bone (+0x4C, +0x48 how many), coordinates (+0x94),
+//! indices (+0xC8, +0xCC, +0xE0), +0x104 a vertex's bones (none: the
+//! piece's matrix moves it; one: the matrices from the piece's on are its
+//! bones', +0xF0 how many), +0x108 its material in the instance's (+0x30),
 //! +0x11C its colour in the instance's (+0x20, 0x10 each). A material: how
 //! many looks (+0xC), where (+0x10, 0x24 bytes each: at +4 the 0x18 the
 //! device is given), its layers (+0x38). A layer (0x2C bytes): the numbers
@@ -29,8 +31,8 @@
 //! flush is drawn by the game and what it drew kept (`d3d8::Drawn`); the
 //! others are that with their own matrix: no states asked, no vertices
 //! written. The kind is everything the game's draw reads but the matrix
-//! (`kind`), so nothing of its materials is guessed here. Pieces with bones
-//! (their vertices moved on the CPU) are the game's.
+//! (`kind`), so nothing of its materials is guessed here. A piece with bones
+//! is a copy with its own bones' matrices (`d3d8::skin`).
 //!
 //! Only the picture: nothing here is read by the game's state.
 //! `WC3RUN_SCENE=0`: the game's loops; `=check`: the game draws every one,
@@ -38,7 +40,7 @@
 //! flushes), and the translucent's order with its.
 
 use crate::cpu::{Call, Cpu};
-use crate::win::d3d8::{self, Drawn};
+use crate::win::d3d8::{self, Drawn, Place};
 use crate::{hook, mem};
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -101,7 +103,8 @@ type Kind = Vec<u32>;
 fn kind(piece: u32, of: &[u32], layer: Option<u32>) -> Option<Kind> {
     let (geoset, instance) = (rd(piece + 0xC), rd(piece + 0x14));
     let states = rd(instance + 0x94);
-    if rd(geoset + 0x104) != 0 {
+    let bones = rd(geoset + 0x104);
+    if bones != 0 && (!d3d8::skin::on_gpu() || rd(piece + 8) == u32::MAX) {
         return None;
     }
     let material = rd(rd(instance + 0x30) + 4 * rd(geoset + 0x108));
@@ -113,10 +116,10 @@ fn kind(piece: u32, of: &[u32], layer: Option<u32>) -> Option<Kind> {
     }
     let mut k = Vec::with_capacity(96);
     k.extend_from_slice(of);
-    k.extend([states, n, looks]);
+    k.extend([states, n, looks, bones]);
     // Its colours, its vertices and indices.
     k.extend(words::<2>(rd(instance + 0x20) + 0x10 * rd(geoset + 0x11C)));
-    k.extend([0x48, 0x4C, 0x58, 0x94, 0xC8, 0xCC, 0xE0].map(|at| rd(geoset + at)));
+    k.extend([0xC, 0x10, 0x48, 0x4C, 0x58, 0x94, 0xC8, 0xCC, 0xE0].map(|at| rd(geoset + at)));
     // Its material: the looks' and the layers' own words (each instance
     // has a copy of the same: where it is isn't in the kind).
     let (alphas, moved) = (rd(instance + 0x50), rd(instance + 0xA0));
@@ -145,6 +148,11 @@ fn matrix(piece: u32) -> [f32; 16] {
     }
     let m = words::<12>(rd(MATRICES) + 0x30 * m).map(f32::from_bits);
     [m[0], m[1], m[2], 0.0, m[3], m[4], m[5], 0.0, m[6], m[7], m[8], 0.0, m[9], m[10], m[11], 1.0]
+}
+
+/// Where a piece is: its matrix, or its bones' (one after another there).
+fn place(piece: u32) -> Place {
+    if rd(rd(piece + 0xC) + 0x104) != 0 { Place::Bones(rd(MATRICES) + 0x30 * rd(piece + 8)) } else { Place::World(matrix(piece)) }
 }
 
 /// The order they're drawn in, the game's (+0x5083c0): those of all their
@@ -190,10 +198,10 @@ thread_local! {
 /// A piece drawn: `game`'s draw kept as its kind's first, or a copy of it.
 fn piece(c: &mut Call, p: &mut Pieces, list: usize, at: u32, k: Kind, check: bool, game: &dyn Fn(&mut dyn Cpu)) {
     let count = &mut p.counts[list];
-    let world = matrix(at);
+    let place = place(at);
     if let Some(drawn) = p.kinds.get(&k) {
         if check {
-            let ours = d3d8::copied(drawn, &world);
+            let ours = d3d8::copied(drawn, place);
             d3d8::keep();
             game(c.cpu);
             let theirs = d3d8::kept();
@@ -210,7 +218,7 @@ fn piece(c: &mut Call, p: &mut Pieces, list: usize, at: u32, k: Kind, check: boo
             }
             return;
         }
-        if d3d8::draw_copies(drawn, &world) {
+        if d3d8::draw_copies(drawn, place) {
             count[3] += 1;
             return;
         }

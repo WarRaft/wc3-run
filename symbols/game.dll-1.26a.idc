@@ -3201,6 +3201,10 @@ static main() {
   set_func_cmt(0x6f5260b0, "fastcall: (out a, out b) Gx_SetLightFade's. [replaced in wc3-run]", 1);
   set_name(0x6f5260e0, "Gx_SetLook", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5260e0, "fastcall: The device's +0x98: a layer's 0x18 bytes (flags, operations, textures, blending). [replaced in wc3-run]", 1);
+  set_name(0x6f526190, "Gx_SetSkinned", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f526190, "fastcall: The device's +0x60: a vertex's bones (the geoset's +0x104: 0 none, 1). [replaced in wc3-run]", 1);
+  set_name(0x6f5261b0, "Gx_SetFormat", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5261b0, "fastcall: The device's +0x64: the vertices' format, 0 to 5 (colours if odd; none, one, two sets of coordinates). [replaced in wc3-run]", 1);
   set_name(0x6f526300, "Device_BeginFrame", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f526300, "The device's (0x6FACBD40) vtable's +0x38; 0 without one: nothing's to be drawn. [replaced in wc3-run]", 1);
   set_name(0x6f526330, "Gx_Vertices", SN_NOWARN | SN_FORCE);
@@ -3214,7 +3218,7 @@ static main() {
   set_name(0x6f526670, "Gx_SetWorld", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f526670, "fastcall: The device's +0x54: the world's matrix (12 numbers). [replaced in wc3-run]", 1);
   set_name(0x6f526690, "Gx_SetBones", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f526690, "fastcall: (how many, the matrices) the device's +0x58. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f526690, "fastcall: (how many: the geoset's +0xF0; the matrices, from the piece's on) the device's +0x58. [replaced in wc3-run]", 1);
   set_name(0x6f526f10, "GxMovie_Play", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f526f10, "fastcall: Plays a movie's file (EDX) with its captions; 0 at once if there's no such file. [replaced in wc3-run]", 1);
   set_name(0x6f527160, "Gx_SetMipLevel", SN_NOWARN | SN_FORCE);

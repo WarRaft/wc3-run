@@ -45,8 +45,12 @@ pub struct Upload {
 
 impl Upload {
     pub fn write(&mut self, buf: &w::Buffer, data: &[u8]) {
+        self.write_at(buf, 0, data);
+    }
+
+    pub fn write_at(&mut self, buf: &w::Buffer, at: u64, data: &[u8]) {
         if let Some(size) = w::BufferSize::new(data.len() as u64) {
-            self.belt.write_buffer(&mut self.enc, buf, 0, size).copy_from_slice(data);
+            self.belt.write_buffer(&mut self.enc, buf, at, size).copy_from_slice(data);
         }
     }
 }

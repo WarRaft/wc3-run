@@ -8,12 +8,14 @@
 //!   Ours looks them up the same way in the same tables (other code of the
 //!   game's uses them too) and calls the same functions of the device's.
 //! - +0x530e00 writes a draw's vertices in the device's buffer, one at a
-//!   time, each bone's multiplied by its matrix. The game has its own
+//!   time, each bone's multiplied by its matrix (by the GPU where it can:
+//!   `d3d8::skin`, nothing written then). The game has its own
 //!   quicker ways with SSE and MMX, left alone by what `cpuid` says. Ours
 //!   is the plain one; a position may differ from it in a float's last
 //!   bit (it's only drawn).
 
 use crate::cpu::{Call, Cpu};
+use crate::win::d3d8;
 use crate::{hook, mem};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -235,6 +237,10 @@ fn fill(c: &mut Call) -> u64 {
     if n == 0 {
         return 0;
     }
+    let given = d3d8::skin::Given { count: n, format, positions: p, normals: n3, colours: col, bones, uv0: t0, uv1: t1 };
+    if skinned != 0 && d3d8::skin::give(to, given, matrices) {
+        return 0;
+    }
     crate::cpu::emu::written(to, n.wrapping_mul(size));
     let at = |p: (u32, u32), i: u32| p.0.wrapping_add(p.1.wrapping_mul(i));
     for i in 0..n {
@@ -262,6 +268,9 @@ fn fill(c: &mut Call) -> u64 {
                 put(v + uv1, words::<2>(at(t1, i)));
             }
         }
+    }
+    if skinned != 0 {
+        d3d8::skin::check(to, &given);
     }
     0
 }

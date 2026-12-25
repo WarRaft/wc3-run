@@ -2616,10 +2616,22 @@ conv = "fastcall"
 about = "The device's +0x54: the world's matrix (12 numbers)."
 
 [[function]]
+at = 0x6F526190
+name = "Gx_SetSkinned"
+conv = "fastcall"
+about = "The device's +0x60: a vertex's bones (the geoset's +0x104: 0 none, 1)."
+
+[[function]]
+at = 0x6F5261B0
+name = "Gx_SetFormat"
+conv = "fastcall"
+about = "The device's +0x64: the vertices' format, 0 to 5 (colours if odd; none, one, two sets of coordinates)."
+
+[[function]]
 at = 0x6F526690
 name = "Gx_SetBones"
 conv = "fastcall"
-about = "(how many, the matrices) the device's +0x58."
+about = "(how many: the geoset's +0xF0; the matrices, from the piece's on) the device's +0x58."
 
 [[function]]
 at = 0x6F5260E0
