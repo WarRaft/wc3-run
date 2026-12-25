@@ -3149,6 +3149,10 @@ static main() {
   set_func_cmt(0x6f508300, "(all) the coordinates' matrices changed (0x6FAB8328) made the identity again. [replaced in wc3-run]", 1);
   set_name(0x6f5083c0, "Scene_Before", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5083c0, "fastcall: Whether an opaque entry goes before another: all layers at once, then the alpha-tested (both by geoset, order in it), the rest by look (texture first), geoset. [replaced in wc3-run]", 1);
+  set_name(0x6f508620, "Scene_DrawObject", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f508620, "(ESI the object) a translucent entry of kind 4: its own function (+0xC), given +0x18. [replaced in wc3-run]", 1);
+  set_name(0x6f5086d0, "Scene_Farther", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5086d0, "qsort's comparison of the translucent: the priority (+4) up, the distance squared (+8) down.", 1);
   set_name(0x6f508fb0, "Geoset_GiveVertices", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f508fb0, "(EBX the material, ESI the geoset, EDI the layer) its vertices to the device (Gx_Vertices). [replaced in wc3-run]", 1);
   set_name(0x6f509050, "Material_SameLayers", SN_NOWARN | SN_FORCE);
@@ -3171,6 +3175,8 @@ static main() {
   set_func_cmt(0x6f50aee0, "(EAX the piece, EDI the instance; the layer, its look set, vertices given anew; pops 12) one layer of a geoset. [replaced in wc3-run]", 1);
   set_name(0x6f50b060, "Scene_DrawLayers", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50b060, "(EAX the piece; the instance, the layer, vertices given anew; pops 12) all a geoset's layers: Scene_DrawSame when they show at once, else Scene_DrawEach. [replaced in wc3-run]", 1);
+  set_name(0x6f50b120, "Scene_DrawPiece", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f50b120, "(EAX the piece, EDI its instance) a translucent one: nothing if hidden (+0x10) or its colour's alpha is 0; Scene_Place, its layers, the world's matrix put back. [replaced in wc3-run]", 1);
   set_name(0x6f50b1a0, "Scene_DrawOpaque", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50b1a0, "0x6FACBBE0 how many, 0x6FACBBE4 the entries, 0x14 bytes each: sorted, drawn.", 1);
   set_name(0x6f50b3a0, "Scene_DrawTranslucent", SN_NOWARN | SN_FORCE);

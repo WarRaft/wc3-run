@@ -129,6 +129,13 @@ pub fn opaque(entry: u32) -> u32 {
     s
 }
 
+/// The same of a translucent one.
+pub fn translucent(entry: u32) -> u32 {
+    let s = stage_of(entry, TRANSLUCENT, 0x18, 1);
+    CURRENT.store(s, Ordering::Relaxed);
+    s
+}
+
 fn starts_at(at: u32, bytes: &[u8]) -> bool {
     (unsafe { mem::slice(at, bytes.len() as u32) }) == bytes
 }

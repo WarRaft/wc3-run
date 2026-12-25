@@ -2525,6 +2525,21 @@ name = "Scene_DrawOpaque"
 about = "0x6FACBBE0 how many, 0x6FACBBE4 the entries, 0x14 bytes each: sorted, drawn."
 
 [[function]]
+at = 0x6F50B120
+name = "Scene_DrawPiece"
+about = "(EAX the piece, EDI its instance) a translucent one: nothing if hidden (+0x10) or its colour's alpha is 0; Scene_Place, its layers, the world's matrix put back."
+
+[[function]]
+at = 0x6F508620
+name = "Scene_DrawObject"
+about = "(ESI the object) a translucent entry of kind 4: its own function (+0xC), given +0x18."
+
+[[function]]
+at = 0x6F5086D0
+name = "Scene_Farther"
+about = "qsort's comparison of the translucent: the priority (+4) up, the distance squared (+8) down."
+
+[[function]]
 at = 0x6F5083C0
 name = "Scene_Before"
 conv = "fastcall"

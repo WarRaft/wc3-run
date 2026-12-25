@@ -1572,6 +1572,8 @@ Particles_Draw 0x6f4f4630 f
 Particle_LookAt 0x6f4f59c0 f
 Scene_ResetCoordinates 0x6f508300 f
 Scene_Before 0x6f5083c0 f
+Scene_DrawObject 0x6f508620 f
+Scene_Farther 0x6f5086d0 f
 Geoset_GiveVertices 0x6f508fb0 f
 Material_SameLayers 0x6f509050 f
 Model_Sphere 0x6f509260 f
@@ -1583,6 +1585,7 @@ Scene_DrawSame 0x6f50ac70 f
 Scene_DrawEach 0x6f50ad00 f
 Scene_DrawLayer 0x6f50aee0 f
 Scene_DrawLayers 0x6f50b060 f
+Scene_DrawPiece 0x6f50b120 f
 Scene_DrawOpaque 0x6f50b1a0 f
 Scene_DrawTranslucent 0x6f50b3a0 f
 Scene_AddTranslucentB 0x6f50b490 f

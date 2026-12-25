@@ -4197,17 +4197,21 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   `queue.write_buffer`. The dungeon's bench: 22-24.6 to 26-29.3 frames a
   second in the fight, 35 to 44 before it, every turn the same.
 - **Copies of models** (`game/scene.rs`, `WC3RUN_SCENE`): the scene's
-  opaque list (`Scene_DrawOpaque`) is walked by ours. The first piece of a
-  kind (its vertices, material, colours, layers' alphas, stage) in a flush
-  is drawn by the game and its draw kept (`d3d8::Drawn`); the rest of the
-  kind are that draw with their own matrix, nothing asked of the game's
-  device. No material is read into states by us, so none can be read
-  wrong. Pieces with bones or moving coordinates stay the game's.
+  opaque and translucent lists (`Scene_DrawOpaque`,
+  `Scene_DrawTranslucent`) are walked by ours, in the game's order. The
+  first piece of a kind (its vertices, material, colours, layers' alphas,
+  moving coordinates, stage) in a flush is drawn by the game and its draw
+  kept (`d3d8::Drawn`); the rest of the kind are that draw with their own
+  matrix, nothing asked of the game's device. No material is read into
+  states by us, so none can be read wrong. Pieces with bones stay the
+  game's, as do the translucent list's particles and others.
   `=check`: the game draws all, each copy ours would make compared with
-  it (pipeline, textures, uniforms, lights, every vertex): 134,000 on Lost
-  Temple and 124,000 in the dungeon, all the same (a matrix put wrong on
-  purpose: every one caught). Two thirds of the opaque pieces are copies;
-  the dungeon's fight 7% faster, 1 MB of vertices a frame less.
+  it (pipeline, textures, uniforms, lights, every vertex), and the
+  translucent's order with its `qsort`'s: 486,000 opaque copies and 96,000
+  translucent ones on the dungeon, Lost Temple and Harrow, all the same (a
+  matrix put wrong on purpose: every one caught). Copies are 42 to 75% of
+  the opaque pieces, half of the translucent ones; the dungeon's fight 27
+  to 30.5 frames a second, 1.2 MB of vertices a present less.
 - **One picture on every backend** (Metal, Vulkan, DX12, GL/GLES:
   `WGPU_BACKEND=gl` etc. picks one): the depth buffer is read by the
   occlusion, its blur and the water's reflections as an unfilterable
@@ -4409,12 +4413,12 @@ So in order:
    made again;
 3. `Scene_DrawOpaque` ours: done for copies without bones (above). Left:
    the copies one instanced draw (for the GPU and the render thread);
-   the pieces with bones (a fifth of the list): the mesh kept, the bones'
-   matrices a palette the vertex shader skins with (`Scene_Place`: the
-   geoset's +0xF0 how many); moving coordinates;
-4. `Scene_DrawTranslucent` (+0x50b3a0) the same: 485 of the bridge's
-   draws, their order kept (`kind` and `Drawn` serve as they are; kind 0
-   entries are models', the rest effects', particles');
+   the pieces with bones (a tenth to a seventh of the list): the mesh kept,
+   the bones' matrices a palette the vertex shader skins with
+   (`Scene_Place`: the geoset's +0xF0 how many);
+4. `Scene_DrawTranslucent` the same: done for its models' pieces. They are
+   only a fifth to a third of it: the rest is particles and ribbons, so
+   the next gain there is 5;
 5. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
    `Particle_LookAt`: 3 to 4%): their quads made in the vertex shader;
 6. `Lights_Near` (2%) not asked where every light is ours already;

@@ -11226,6 +11226,20 @@
       "source": "manual"
     },
     {
+      "at": "0x6F508620",
+      "name": "Scene_DrawObject",
+      "about": "(ESI the object) a translucent entry of kind 4: its own function (+0xC), given +0x18.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5086D0",
+      "name": "Scene_Farther",
+      "about": "qsort's comparison of the translucent: the priority (+4) up, the distance squared (+8) down.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F508FB0",
       "name": "Geoset_GiveVertices",
       "about": "(EBX the material, ESI the geoset, EDI the layer) its vertices to the device (Gx_Vertices).",
@@ -11302,6 +11316,13 @@
       "at": "0x6F50B060",
       "name": "Scene_DrawLayers",
       "about": "(EAX the piece; the instance, the layer, vertices given anew; pops 12) all a geoset's layers: Scene_DrawSame when they show at once, else Scene_DrawEach.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F50B120",
+      "name": "Scene_DrawPiece",
+      "about": "(EAX the piece, EDI its instance) a translucent one: nothing if hidden (+0x10) or its colour's alpha is 0; Scene_Place, its layers, the world's matrix put back.",
       "status": "replaced",
       "source": "manual"
     },

@@ -1,31 +1,41 @@
-//! The scene's opaque models drawn: Game.dll 1.26a +0x50b1a0
-//! (`Scene_DrawOpaque`), a list of what the world's stages put there
-//! (`stages`), sorted and drawn at the scene's flush.
+//! The scene's models drawn: Game.dll 1.26a +0x50b1a0
+//! (`Scene_DrawOpaque`) and +0x50b3a0 (`Scene_DrawTranslucent`), two lists
+//! of what the world's stages put there (`stages`), sorted and drawn at
+//! the scene's flush.
 //!
-//! An entry (0x14 bytes): the piece (+0), its flags (+4; both low bits:
-//! all its layers at once, else the one +8), its order in the geoset
+//! An opaque entry (0x14 bytes): the piece (+0), its flags (+4; both low
+//! bits: all its layers at once, else the one +8), its order in the geoset
 //! (+0xC), its layer's look (+0x10: 0x18 bytes, the texture at +0xC). A
-//! piece: its matrix (+8, a number in the table 0x6FACBC68, -1 none), its
-//! geoset (+0xC), its model's instance (+0x14). A geoset: normals (+0x4C),
-//! positions (+0x58), coordinates (+0x94), indices (+0xC8, +0xCC, +0xE0),
-//! +0x104 its bones (none: the piece's matrix moves it), +0x108 its
-//! material in the instance's (+0x30), +0x11C its colour in the instance's
-//! (+0x20, 0x10 each). The instance's layers' alphas are at +0x50, a
-//! layer's (0x2C bytes) number of them at +0x1C.
+//! translucent one (0x18 bytes): what it is (+0; 0 a piece with all its
+//! layers, the rest particles, ribbons and others of their own), its
+//! priority (+4), how far it is, squared (+8), the thing (+0xC): the lower
+//! priorities first, the farther first.
+//!
+//! A piece: its matrix (+8, a number in the table 0x6FACBC68, -1 none), its
+//! geoset (+0xC), hidden (+0x10, the translucent's), its model's instance
+//! (+0x14). A geoset: normals (+0x4C), positions (+0x58), coordinates
+//! (+0x94), indices (+0xC8, +0xCC, +0xE0), +0x104 its bones (none: the
+//! piece's matrix moves it), +0x108 its material in the instance's (+0x30),
+//! +0x11C its colour in the instance's (+0x20, 0x10 each). A material: how
+//! many looks (+0xC), where (+0x10, 0x24 bytes each: at +4 the 0x18 the
+//! device is given), its layers (+0x38). A layer (0x2C bytes): the numbers
+//! of its coordinates' matrices (+0xC, from the instance's +0xA0, used if
+//! +0x24 is 12 or more and the instance's +0x94 has 0x10), of its alpha in
+//! the instance's (+0x50) at +0x1C.
 //!
 //! The game goes through its device for each: lights, states, vertices
-//! written in a buffer, though in a dungeon 350 pieces are 40 different
-//! ones at different places. Here the first of each kind in a flush is
-//! drawn by the game and what it drew kept (`d3d8::Drawn`); the others are
-//! that with their own matrix: no states asked, no vertices written. The
-//! kind is everything the game's draw reads but the matrix (`kind`), so
-//! nothing of its materials is guessed here. Pieces with bones (their
-//! vertices moved on the CPU) and with moving coordinates are the game's.
+//! written in a buffer, though in a dungeon 350 opaque pieces are 40
+//! different ones at different places. Here the first of each kind in a
+//! flush is drawn by the game and what it drew kept (`d3d8::Drawn`); the
+//! others are that with their own matrix: no states asked, no vertices
+//! written. The kind is everything the game's draw reads but the matrix
+//! (`kind`), so nothing of its materials is guessed here. Pieces with bones
+//! (their vertices moved on the CPU) are the game's.
 //!
 //! Only the picture: nothing here is read by the game's state.
-//! `WC3RUN_SCENE=0`: the game's loop; `=check`: the game draws every one,
+//! `WC3RUN_SCENE=0`: the game's loops; `=check`: the game draws every one,
 //! what ours would have drawn compared with it (its log every 1000
-//! flushes).
+//! flushes), and the translucent's order with its.
 
 use crate::cpu::{Call, Cpu};
 use crate::win::d3d8::{self, Drawn};
@@ -34,6 +44,21 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+
+const DRAW_TRANSLUCENT: u32 = 0x6F50_B3A0;
+const TRANSLUCENT_STARTS: [u8; 9] = [0x8B, 0x0D, 0xF0, 0xBB, 0xAC, 0x6F, 0x81, 0xF9, 0x10];
+/// Its things drawn: a piece (EAX it, EDI the instance), then what's of
+/// their own (ECX it), and one with ESI it.
+const DRAW_PIECE: u32 = 0x6F50_B120;
+const DRAW_OTHERS: [u32; 3] = [0x6F4F_4D70, 0x6F4F_4630, 0x6F7E_6460];
+const DRAW_OBJECT: u32 = 0x6F50_8620;
+const TRANSLUCENT_COUNT: u32 = 0x6FAC_BBF0;
+const TRANSLUCENT_LIST: u32 = 0x6FAC_BBF4;
+const TRANSLUCENT_DRAWN: u32 = 0x6FAC_BBCC;
+/// The game's sort, for the check: its own array, `qsort`, what compares.
+const SORTED: u32 = 0x6FAB_8348;
+const QSORT: u32 = 0x6F86_D3C0;
+const FARTHER: u32 = 0x6F50_86D0;
 
 const DRAW_OPAQUE: u32 = 0x6F50_B1A0;
 const STARTS: [u8; 12] = [0x8B, 0x0D, 0xE0, 0xBB, 0xAC, 0x6F, 0x83, 0xEC, 0x14, 0x57, 0x33, 0xFF];
@@ -57,6 +82,7 @@ const MOST: u32 = 10000;
 const MATRICES: u32 = 0x6FAC_BC68;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
+static TRANSLUCENT_ORIGINAL: AtomicU32 = AtomicU32::new(0);
 
 #[inline]
 fn rd(a: u32) -> u32 {
@@ -70,34 +96,43 @@ fn words<const N: usize>(a: u32) -> [u32; N] {
 /// All that the game's draw of a piece reads, its matrix aside.
 type Kind = Vec<u32>;
 
-/// An entry's kind; none: the game's to draw.
-fn kind(entry: u32, stage: u32) -> Option<Kind> {
-    let (piece, flags, layer, look) = (rd(entry), rd(entry + 4) & 3, rd(entry + 8), rd(entry + 0x10));
+/// A piece's kind: `of` what the list says of it (its stage, flags), one
+/// of its layers or all. None: the game's to draw.
+fn kind(piece: u32, of: &[u32], layer: Option<u32>) -> Option<Kind> {
     let (geoset, instance) = (rd(piece + 0xC), rd(piece + 0x14));
     let states = rd(instance + 0x94);
-    if rd(geoset + 0x104) != 0 || states & 0x10 != 0 {
+    if rd(geoset + 0x104) != 0 {
         return None;
     }
-    let all = flags == 3;
     let material = rd(rd(instance + 0x30) + 4 * rd(geoset + 0x108));
     let layers = rd(material + 0x38);
     let (n, first) = (rd(layers + 0xC), rd(layers + 0x10));
-    if n > 16 || layer >= n {
+    let (looks, look) = (rd(material + 0xC), rd(material + 0x10));
+    if n > 16 || looks > 16 || layer.is_some_and(|l| l >= n || l >= looks) {
         return None;
     }
-    let mut k = Vec::with_capacity(64);
-    k.extend([stage, flags, layer, states]);
-    k.extend(words::<6>(look));
-    // Its colours, its vertices and indices, its material (each instance
-    // has its own of the same: +0x10 points into it, its address left out).
+    let mut k = Vec::with_capacity(96);
+    k.extend_from_slice(of);
+    k.extend([states, n, looks]);
+    // Its colours, its vertices and indices.
     k.extend(words::<2>(rd(instance + 0x20) + 0x10 * rd(geoset + 0x11C)));
     k.extend([0x48, 0x4C, 0x58, 0x94, 0xC8, 0xCC, 0xE0].map(|at| rd(geoset + at)));
-    k.extend(words::<14>(material).iter().enumerate().filter(|(i, _)| *i != 4).map(|(_, w)| w));
-    let alphas = rd(instance + 0x50);
-    for i in if all { 0..n } else { layer..layer + 1 } {
-        let at = first + 0x2C * i;
-        k.extend(words::<11>(at));
-        k.push(unsafe { mem::slice(alphas + rd(at + 0x1C), 1) }[0] as u32);
+    // Its material: the looks' and the layers' own words (each instance
+    // has a copy of the same: where it is isn't in the kind).
+    let (alphas, moved) = (rd(instance + 0x50), rd(instance + 0xA0));
+    for i in layer.map_or(0..n.min(looks), |l| l..l + 1) {
+        k.extend(words::<9>(look + 0x24 * i));
+        let l = words::<11>(first + 0x2C * i);
+        k.extend(l);
+        k.push(unsafe { mem::slice(alphas + l[7], 1) }[0] as u32);
+        for c in 0..2 {
+            if states & 0x10 != 0 && l[9 + c] as i32 >= 12 {
+                if moved == u32::MAX {
+                    return None;
+                }
+                k.extend(words::<12>(rd(MATRICES) + 0x30 * (moved + l[3 + c])));
+            }
+        }
     }
     Some(k)
 }
@@ -138,77 +173,83 @@ fn game(cpu: &mut dyn Cpu, entry: u32) {
     hook::call_fast(cpu, RESET_COORDINATES, 0, 0, &[0]);
 }
 
-fn draw(c: &mut Call, check: bool) -> u64 {
+/// What a flush has drawn, by kinds, and the check's counts.
+#[derive(Default)]
+struct Pieces {
+    kinds: HashMap<Kind, Vec<Drawn>>,
+    flushes: u64,
+    /// Opaque, translucent: the entries, the pieces with bones, what
+    /// isn't a piece, the copies, those not the same (the check's).
+    counts: [[u64; 5]; 2],
+}
+
+thread_local! {
+    static PIECES: RefCell<Pieces> = RefCell::default();
+}
+
+/// A piece drawn: `game`'s draw kept as its kind's first, or a copy of it.
+fn piece(c: &mut Call, p: &mut Pieces, list: usize, at: u32, k: Kind, check: bool, game: &dyn Fn(&mut dyn Cpu)) {
+    let count = &mut p.counts[list];
+    let world = matrix(at);
+    if let Some(drawn) = p.kinds.get(&k) {
+        if check {
+            let ours = d3d8::copied(drawn, &world);
+            d3d8::keep();
+            game(c.cpu);
+            let theirs = d3d8::kept();
+            // (None, false: another batch, nothing to compare.)
+            let same = ours.map_or(Ok(false), |o| d3d8::same(&o, &theirs));
+            if same != Ok(false) {
+                count[3] += 1;
+            }
+            if let Err(e) = same {
+                count[4] += 1;
+                if count[4] <= 20 {
+                    log::error!("scene: a copy of list {list}, stage {}: {e}", k[0]);
+                }
+            }
+            return;
+        }
+        if d3d8::draw_copies(drawn, &world) {
+            count[3] += 1;
+            return;
+        }
+    }
+    d3d8::keep();
+    game(c.cpu);
+    p.kinds.insert(k, d3d8::kept());
+}
+
+fn opaque(c: &mut Call, check: bool) -> u64 {
     if !d3d8::copies() {
         return hook::call_fast(c.cpu, ORIGINAL.load(Ordering::Relaxed), c.ecx, c.edx, &[]) as u64;
     }
-    let n = rd(COUNT);
+    let n = rd(COUNT).min(MOST);
     if n == 0 {
         return 0;
     }
-    let n = n.min(MOST);
     unsafe { mem::write_u32(DRAWN, n) };
     let list = rd(LIST);
     let mut entries: Vec<_> = (0..n).map(|i| list + 0x14 * i).map(|e| (order(e), e)).collect();
     entries.sort();
-    thread_local! {
-        static KINDS: RefCell<HashMap<Kind, Vec<Drawn>>> = RefCell::default();
-        /// Flushes, entries, the game's own to draw, copies, those that
-        /// differ (the check's).
-        static COUNTS: RefCell<[u64; 5]> = const { RefCell::new([0; 5]) };
-    }
-    let mut kinds = KINDS.take();
-    let mut counts = COUNTS.take();
-    counts[0] += 1;
-    counts[1] += n as u64;
+    let mut p = PIECES.take();
+    p.counts[0][0] += n as u64;
     for (_, entry) in entries {
         let stage = super::stages::opaque(entry);
-        let Some(k) = kind(entry, stage) else {
-            counts[2] += 1;
-            game(c.cpu, entry);
-            continue;
-        };
-        let world = matrix(rd(entry));
-        if let Some(drawn) = kinds.get(&k) {
-            if check {
-                let ours = d3d8::copied(drawn, &world);
-                d3d8::keep();
+        let [at, flags, layer] = words::<3>(entry);
+        let flags = flags & 3;
+        let mut of = [stage, flags, layer, 0, 0, 0, 0, 0, 0];
+        of[3..].copy_from_slice(&words::<6>(rd(entry + 0x10)));
+        match kind(at, &of, (flags != 3).then_some(layer)) {
+            Some(k) => piece(c, &mut p, 0, at, k, check, &|cpu| game(cpu, entry)),
+            None => {
+                p.counts[0][1] += 1;
                 game(c.cpu, entry);
-                let theirs = d3d8::kept();
-                match ours.map(|o| d3d8::same(&o, &theirs)) {
-                    Some(Ok(true)) => counts[3] += 1,
-                    Some(Err(e)) => {
-                        counts[3] += 1;
-                        counts[4] += 1;
-                        if counts[4] <= 20 {
-                            log::error!("scene: a copy of stage {stage}, flags {}: {e}", k[1]);
-                        }
-                    }
-                    // Another batch: nothing to compare.
-                    _ => {}
-                }
-                continue;
-            }
-            if d3d8::draw_copies(drawn, &world) {
-                counts[3] += 1;
-                continue;
             }
         }
-        d3d8::keep();
-        game(c.cpu, entry);
-        kinds.insert(k, d3d8::kept());
     }
-    kinds.clear();
-    if counts[0].is_multiple_of(1000) {
-        let line = format!("scene: {} flushes, {} opaque pieces, {} the game's (bones, moving coordinates), {} copies", counts[0], counts[1], counts[2], counts[3]);
-        if check {
-            log::info!("{line}, {} of them not the same", counts[4]);
-        } else {
-            log::debug!("{line}");
-        }
-    }
-    KINDS.set(kinds);
-    COUNTS.set(counts);
+    p.kinds.clear();
+    PIECES.set(p);
     if rd(GIVEN) != 0 {
         hook::call_fast(c.cpu, INDICES_DONE, 0, 0, &[]);
         hook::call_fast(c.cpu, VERTICES_DONE, 0, 0, &[]);
@@ -217,19 +258,96 @@ fn draw(c: &mut Call, check: bool) -> u64 {
     0
 }
 
+/// The game's draw of a translucent entry.
+fn game_translucent(cpu: &mut dyn Cpu, entry: u32) {
+    let [what, _, _, thing, ecx, edx] = words::<6>(entry);
+    let none = hook::Regs32::default();
+    match what {
+        0 => {
+            let edi = rd(thing + 0x14);
+            hook::call_regs_eax(cpu, DRAW_PIECE, thing, hook::Regs32 { edi, ..none }, &[]);
+        }
+        1..=3 => {
+            hook::call_fast(cpu, DRAW_OTHERS[what as usize - 1], thing, 0, &[]);
+        }
+        4 => {
+            hook::call_regs(cpu, DRAW_OBJECT, hook::Regs32 { esi: thing, ..none }, &[]);
+        }
+        5 => {
+            hook::call_fast(cpu, thing, ecx, edx, &[]);
+        }
+        _ => {}
+    }
+    hook::call_fast(cpu, RESET_COORDINATES, 0, 0, &[0]);
+}
+
+fn translucent(c: &mut Call, check: bool) -> u64 {
+    if !d3d8::copies() {
+        return hook::call_fast(c.cpu, TRANSLUCENT_ORIGINAL.load(Ordering::Relaxed), c.ecx, c.edx, &[]) as u64;
+    }
+    let n = rd(TRANSLUCENT_COUNT).min(MOST);
+    unsafe { mem::write_u32(TRANSLUCENT_DRAWN, n) };
+    let list = rd(TRANSLUCENT_LIST);
+    // Those as far as one another in the list's order, as the game's.
+    let mut entries: Vec<_> = (0..n).map(|i| list + 0x18 * i).map(|e| (rd(e + 4) as i32, f32::from_bits(rd(e + 8)), e)).collect();
+    entries.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.total_cmp(&a.1)));
+    if check && n > 0 {
+        for i in 0..n {
+            unsafe { mem::write_u32(SORTED + 4 * i, list + 0x18 * i) };
+        }
+        c.cpu.call(rd(QSORT), &[SORTED, n, 4, FARTHER]);
+        if let Some(i) = (0..n).find(|i| rd(SORTED + 4 * i) != entries[*i as usize].2) {
+            log::error!("scene: the translucent's order: another at {i} of {n}");
+        }
+    }
+    let mut p = PIECES.take();
+    p.flushes += 1;
+    p.counts[1][0] += n as u64;
+    for (_, _, entry) in entries {
+        let stage = super::stages::translucent(entry);
+        let at = rd(entry + 0xC);
+        if rd(entry) != 0 {
+            p.counts[1][2] += 1;
+        } else if rd(at + 0x10) != 0 {
+            continue;
+        } else if let Some(k) = kind(at, &[stage, u32::MAX], None) {
+            piece(c, &mut p, 1, at, k, check, &|cpu| game_translucent(cpu, entry));
+            continue;
+        } else {
+            p.counts[1][1] += 1;
+        }
+        game_translucent(c.cpu, entry);
+    }
+    p.kinds.clear();
+    if p.flushes.is_multiple_of(1000) {
+        let line = |[all, bones, others, copies, bad]: [u64; 5]| format!("{all} ({bones} with bones, {others} not pieces, {copies} copies{})", if check { format!(", {bad} not the same") } else { String::new() });
+        let line = format!("scene: {} flushes; opaque {}; translucent {}", p.flushes, line(p.counts[0]), line(p.counts[1]));
+        if check {
+            log::info!("{line}");
+        } else {
+            log::debug!("{line}");
+        }
+    }
+    PIECES.set(p);
+    0
+}
+
 pub fn install(cpu: &mut dyn Cpu) {
     let how = std::env::var("WC3RUN_SCENE").unwrap_or_default();
     if how == "0" {
         return;
     }
-    let now = unsafe { mem::slice(DRAW_OPAQUE, STARTS.len() as u32) };
-    if now != STARTS {
-        log::error!("scene: Game.dll's {DRAW_OPAQUE:#x} isn't what's expected");
-        return;
-    }
     let check = how == "check";
-    match hook::switchable(cpu, DRAW_OPAQUE, 0, Arc::new(move |c: &mut Call| draw(c, check)), true) {
-        Ok(s) => ORIGINAL.store(s.original, Ordering::Relaxed),
-        Err(e) => log::error!("scene: {e}"),
+    type Ours = fn(&mut Call, bool) -> u64;
+    let hooks: [(u32, &[u8], Ours, &AtomicU32); 2] = [(DRAW_OPAQUE, &STARTS, opaque, &ORIGINAL), (DRAW_TRANSLUCENT, &TRANSLUCENT_STARTS, translucent, &TRANSLUCENT_ORIGINAL)];
+    for (at, starts, ours, original) in hooks {
+        if unsafe { mem::slice(at, starts.len() as u32) } != starts {
+            log::error!("scene: Game.dll's {at:#x} isn't what's expected");
+            continue;
+        }
+        match hook::switchable(cpu, at, 0, Arc::new(move |c: &mut Call| ours(c, check)), true) {
+            Ok(s) => original.store(s.original, Ordering::Relaxed),
+            Err(e) => log::error!("scene: {at:#x}: {e}"),
+        }
     }
 }
