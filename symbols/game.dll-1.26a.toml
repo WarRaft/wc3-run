@@ -2378,6 +2378,102 @@ conv = "fastcall"
 about = "(ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out."
 
 [[function]]
+at = 0x6F741250
+name = "Terrain_LiftVertex"
+conv = "cdecl"
+about = "A height (and normal) between a cell's four corners, by its place in it."
+
+[[function]]
+at = 0x6F747110
+name = "Terrain_IsRampTop"
+conv = "thiscall"
+about = "Is the point level with the highest ramp point beside it, others lower."
+
+[[function]]
+at = 0x6F74B920
+name = "Terrain_RampPoint"
+conv = "thiscall"
+about = "What a point is of a ramp: -1 none, 0 top or bottom, 1 middle, 2 where two meet (w3e-rs's ramps.rs)."
+
+[[function]]
+at = 0x6F74BAE0
+name = "Terrain_PointLetter"
+conv = "thiscall"
+about = "A point's letter in a ramp's model: H L R S !, no ramp's A B."
+
+[[function]]
+at = 0x6F750810
+name = "Terrain_CellIsRamp"
+conv = "thiscall"
+about = "Has the cell a ramp's middle (R, S) at a corner."
+
+[[function]]
+at = 0x6F750AB0
+name = "Terrain_RampRise"
+conv = "thiscall"
+about = "How far a ramp takes a point up."
+
+[[function]]
+at = 0x6F750C00
+name = "Terrain_CellIsRampGround"
+conv = "thiscall"
+about = "Two middles or one S: the ramp's own cell, drawn as ground."
+
+[[function]]
+at = 0x6F750CB0
+name = "Terrain_RampSide"
+conv = "thiscall"
+about = "The cell's row in the ramp models' table (0x6F981450)."
+
+[[function]]
+at = 0x6F750D30
+name = "Terrain_CellUnderRampSide"
+conv = "thiscall"
+about = "Is the cell under a ramp side's model (its own or the cell's beside it)."
+
+[[function]]
+at = 0x6F750DB0
+name = "Terrain_RampSideCliff"
+conv = "thiscall"
+about = "The cliff texture of a ramp's side: its highest point's."
+
+[[function]]
+at = 0x6F7523C0
+name = "Terrain_PointHeight"
+conv = "thiscall"
+about = "A point's height: 1 its layer, 2 the ramp's rise, 4 the deformations over it."
+
+[[function]]
+at = 0x6F754FC0
+name = "Terrain_CellHasNoGround"
+conv = "thiscall"
+about = "Is a cell under a cliff, a ramp's side or a special doodad."
+
+[[function]]
+at = 0x6F7686C0
+name = "Terrain_PlaceCliff"
+conv = "thiscall"
+about = "Puts a cliff's model, its layers no more than two apart."
+
+[[function]]
+at = 0x6F768AE0
+name = "Terrain_PlaceRampSide"
+conv = "thiscall"
+about = "Puts a ramp side's model (CliffTrans)."
+
+[[function]]
+at = 0x6F76B240
+name = "Terrain_CliffGrounds"
+conv = "thiscall"
+about = "The corners' ground textures beside cliffs and ramps."
+
+[[function]]
+at = 0x6F76B4E0
+name = "Terrain_BrushRamp"
+conv = "thiscall"
+about = "World Editor's ramp brush."
+
+[[function]]
 at = 0x6F7B86C0
 name = "Triangles_MeetSegment"
 conv = "fastcall"

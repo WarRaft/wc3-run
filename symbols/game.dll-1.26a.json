@@ -9618,7 +9618,7 @@
       "name": "Jass_RegisterNative",
       "conv": "fastcall",
       "about": "(ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub).",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -10369,7 +10369,7 @@
       "at": "0x6F49A470",
       "name": "Wide_Trace",
       "about": "The wide way's points back from a node: a square's middle + 0.25 (0x6FAAE4D4 / 1, 0x6FAAE4B8; in squares of two, so the middle of a cell), the ends as given.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -10782,7 +10782,7 @@
       "name": "Cells_Trace",
       "conv": "thiscall",
       "about": "The way back from a node: cells' middles, the ends as given when in their cells.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -11858,14 +11858,14 @@
       "at": "0x6F5EED50",
       "name": "Fdf_ParseBlockA",
       "about": "A block's parser (one by kind): a switch on the words' ids.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
       "at": "0x6F5EF570",
       "name": "Fdf_ParseBlockB",
       "about": "As Fdf_ParseBlockA, another kind.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -13169,10 +13169,98 @@
       "source": "manual"
     },
     {
+      "at": "0x6F741250",
+      "name": "Terrain_LiftVertex",
+      "conv": "cdecl",
+      "about": "A height (and normal) between a cell's four corners, by its place in it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F747110",
+      "name": "Terrain_IsRampTop",
+      "conv": "thiscall",
+      "about": "Is the point level with the highest ramp point beside it, others lower.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F74B920",
+      "name": "Terrain_RampPoint",
+      "conv": "thiscall",
+      "about": "What a point is of a ramp: -1 none, 0 top or bottom, 1 middle, 2 where two meet (w3e-rs's ramps.rs).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F74BAE0",
+      "name": "Terrain_PointLetter",
+      "conv": "thiscall",
+      "about": "A point's letter in a ramp's model: H L R S !, no ramp's A B.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F74CBB0",
       "name": "Terrain_WaterDepthColor",
       "conv": "thiscall",
       "about": "A point's water colour by its depth (tables at +0x9DC: shallow, deep).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F750810",
+      "name": "Terrain_CellIsRamp",
+      "conv": "thiscall",
+      "about": "Has the cell a ramp's middle (R, S) at a corner.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F750AB0",
+      "name": "Terrain_RampRise",
+      "conv": "thiscall",
+      "about": "How far a ramp takes a point up.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F750C00",
+      "name": "Terrain_CellIsRampGround",
+      "conv": "thiscall",
+      "about": "Two middles or one S: the ramp's own cell, drawn as ground.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F750CB0",
+      "name": "Terrain_RampSide",
+      "conv": "thiscall",
+      "about": "The cell's row in the ramp models' table (0x6F981450).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F750D30",
+      "name": "Terrain_CellUnderRampSide",
+      "conv": "thiscall",
+      "about": "Is the cell under a ramp side's model (its own or the cell's beside it).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F750DB0",
+      "name": "Terrain_RampSideCliff",
+      "conv": "thiscall",
+      "about": "The cliff texture of a ramp's side: its highest point's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7523C0",
+      "name": "Terrain_PointHeight",
+      "conv": "thiscall",
+      "about": "A point's height: 1 its layer, 2 the ramp's rise, 4 the deformations over it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13185,10 +13273,50 @@
       "source": "manual"
     },
     {
+      "at": "0x6F754FC0",
+      "name": "Terrain_CellHasNoGround",
+      "conv": "thiscall",
+      "about": "Is a cell under a cliff, a ramp's side or a special doodad.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F75C550",
       "name": "Normals_Compute",
       "about": "Normals computed as the terrain's loaded.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7686C0",
+      "name": "Terrain_PlaceCliff",
+      "conv": "thiscall",
+      "about": "Puts a cliff's model, its layers no more than two apart.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F768AE0",
+      "name": "Terrain_PlaceRampSide",
+      "conv": "thiscall",
+      "about": "Puts a ramp side's model (CliffTrans).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F76B240",
+      "name": "Terrain_CliffGrounds",
+      "conv": "thiscall",
+      "about": "The corners' ground textures beside cliffs and ramps.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F76B4E0",
+      "name": "Terrain_BrushRamp",
+      "conv": "thiscall",
+      "about": "World Editor's ramp brush.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -13325,7 +13453,7 @@
       "name": "Triangles_MeetSegment",
       "conv": "fastcall",
       "about": "A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
