@@ -1613,13 +1613,13 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9487 | 15 |
+| `pure-leaf` | 9502 | 9489 | 13 |
 | `leaf` | 1435 | 1429 | 6 |
-| `pure-tree` | 5121 | 5115 | 6 |
+| `pure-tree` | 5121 | 5117 | 4 |
 | `tree` | 1591 | 1586 | 5 |
-| `runtime-tree` | 10191 | 10073 | 118 |
-| `open` | 44408 | 44205 | 203 |
-| all | 72248 | 71895 | 353 |
+| `runtime-tree` | 10191 | 10074 | 117 |
+| `open` | 44408 | 44242 | 166 |
+| all | 72248 | 71937 | 311 |
 | JASS natives (`natives.tsv`) | 1291 | 1289 | 2 |
 
 The next families: what stops `native_calls.py` on the functions with a
@@ -1721,10 +1721,11 @@ Then (2026-12-24): 133 sites more, none different (and six taken out, below).
   has a hook already (`hook::jumps`, the probes' too), and the tool's
   `HOOKED` reads the probes' addresses (`stages`, `drawers`): five
   functions with one in their body were ours and are the original's again.
-- tests/maps/saveload.sh is run with nothing heavy beside it: after a slow
-  load the game catches up (2 s of its time in 0.1 s), and
-  `TriggerSleepAction`, by the real clock, isn't over by the map's dump
-  (`asleep [0]`; with the older replacements too).
+- After a slow load the game catches up (2 s of its time in 0.1 s), and
+  `TriggerSleepAction`, by the real clock, isn't over by the 3rd second:
+  tests/maps/saveload writes its sleeping thread's line once it's over
+  (2026-12-25; before, a busy machine gave `asleep [0]`, whatever the
+  replacements).
 
 Then (2026-12-24): 88 sites more (87 functions: 0x6F012CF0 was `stpl`'s
 already, `all` keeps one), none different.
@@ -2099,6 +2100,32 @@ Then (2026-12-25): 114 functions more, a native among them, none different.
 Left of the unchecked: three recursions whose copy can't be made
 (0x6F60B930, 0x6F7D5CD0, 0x6F7E0880), a decoder fed by a table
 (0x6F6563A0), the rest long functions reading many tables.
+
+Then (2026-12-25): 51 functions more, none different, and the methods'
+pops looked at by their objects' vtables, which found old ones wrong.
+- `a_class`: the methods called of one object (its register written once
+  in the function: `one_object`) must all be of one vtable, each popping
+  what that vtable's does; the function's own object's of a vtable it's
+  in. The self-test can't see it: its stand-ins pop what ours says. Of
+  the 60,000 in place, 22 had a method popping what no vtable's does (a
+  getter given its own argument and the next one's: `call [vt+0x12C]`
+  taking both words of X's and Y's, the second's address a word off,
+  0x6F153A00): 13 decode right now, 9 are the original's again until
+  something says which way. `solve` keeps the rule too, and so finds one
+  way where it had several.
+- `virtual`: a virtual call is one seen whole (`mov v, [obj]; mov f,
+  [v+o]; mov ecx, obj; call f`): a structure's pointer to a function
+  (FreeType's tables) has no vtable's pops. A table's run goes on over
+  functions the inventory hasn't (their pops not known).
+- An `add esp` two ways come to isn't taken with the call before it
+  (`JUMPED`); a tail call whose callee's pops aren't known pops as the
+  function's other exits; `mov [esp+k], esp` is refused only where that
+  very word is read back (`read_back`); `mov edi, edi` writes nothing.
+- A switch's bound kept into its cases, or on a local's or argument's
+  word; EAX with the cookie left in it computed where callers read it.
+- A build in a copied target folder may keep the other tree's library (its
+  sources older than the copy): `touch src/lib.rs`, or the control run is
+  the same program.
 
 ### Storm.dll: its ordinals named
 

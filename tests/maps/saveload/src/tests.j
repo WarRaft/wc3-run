@@ -2,7 +2,7 @@
 // map saves itself; at 3 it writes what it has (globals, a hashtable, a
 // unit walking since the start, a timer, a thread asleep across the save,
 // the random generator's next numbers, Player 1's AI counting into its
-// gold: map/wc3run-saveload.ai) to Logs\wc3run-saveload-saved.txt.
+// gold: map/wc3run-saveload.ai; the thread's once it's over) to Logs\wc3run-saveload-saved.txt.
 // The save loaded (wc3-run: -loadfile of it; Wine: from the menu, Single
 // Player, Load Saved Game, Load Game; LoadGame from a map started by
 // -loadfile, and -loadfile of a save, don't load in the game itself), the
@@ -20,10 +20,28 @@ library SaveLoadTests initializer Init
         private timer clock
         private integer array numbers
         private integer asleep = 0
+        private integer waited = 0
     endglobals
 
     private function Out takes string tag, string value returns nothing
         call Preload(tag + " [" + value + "]")
+    endfunction
+
+    // The thread asleep last, once it's over: TriggerSleepAction goes by the
+    // real clock, and a game that loaded slowly catches up, its 3 seconds
+    // over before the thread's 2 (60 of its seconds at most).
+    private function Finish takes nothing returns nothing
+        set waited = waited + 1
+        if asleep == 0 and waited < 600 then
+            return
+        endif
+        call PauseTimer(GetExpiredTimer())
+        call Out("asleep", I2S(asleep))
+        if loaded then
+            call PreloadGenEnd("Logs\\wc3run-saveload-loaded.txt")
+        else
+            call PreloadGenEnd("Logs\\wc3run-saveload-saved.txt")
+        endif
     endfunction
 
     private function Dump takes nothing returns nothing
@@ -41,7 +59,6 @@ library SaveLoadTests initializer Init
         call Out("walker facing", R2SW(GetUnitFacing(walker), 1, 4))
         call Out("walker life", R2SW(GetWidgetLife(walker), 1, 4))
         call Out("clock", R2SW(TimerGetRemaining(clock), 1, 4))
-        call Out("asleep", I2S(asleep))
         call Out("ai gold", I2S(GetPlayerState(Player(1), PLAYER_STATE_RESOURCE_GOLD)))
         call Out("array", I2S(numbers[0]) + " " + I2S(numbers[7]) + " " + I2S(numbers[8190]))
         loop
@@ -50,11 +67,7 @@ library SaveLoadTests initializer Init
             set i = i + 1
         endloop
         call Out("loaded", I2S(0))
-        if loaded then
-            call PreloadGenEnd("Logs\\wc3run-saveload-loaded.txt")
-        else
-            call PreloadGenEnd("Logs\\wc3run-saveload-saved.txt")
-        endif
+        call TimerStart(CreateTimer(), 0.1, true, function Finish)
     endfunction
 
     private function Tick takes nothing returns nothing

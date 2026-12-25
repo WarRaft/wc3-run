@@ -617,6 +617,10 @@ def bounds(a, c):
     return None
 
 
+# What the methods' calls of the last decode pop, by their address.
+POPPED = {}
+
+
 def decode(at, nargs, size):
     b = code(at, size + 16)
     states = {0: St()}
@@ -656,6 +660,12 @@ def decode(at, nargs, size):
     # A tail jump through a pointer (`jmp r`, `jmp [g]`) pops as the
     # function's other exits (its callers clean up as they say; the
     # methods' stub then pops as the function's `ret n`).
+    if ('pop', 'tail') in exits:
+        exits.discard(('pop', 'tail'))
+        if len(exits) != 1 or ('pop', 'any') in exits:
+            raise No('a tail call whose pops are not known')
+        (_, p), = exits
+        instrs = {k: ([o[:2] + (p,) if o[0] == 'Tail' and o[2] is None else o for o in i[0]],) + i[1:] for k, i in instrs.items()}
     if ('pop', 'any') in exits:
         exits.discard(('pop', 'any'))
         if not exits:
@@ -664,6 +674,8 @@ def decode(at, nargs, size):
             raise No('exits pop differently')
     if len(exits) != 1:
         raise No('exits pop differently')
+    POPPED.clear()
+    POPPED.update({at + k: o[-1] for k, i in instrs.items() for o in i[0] if o[0] in ('CallReg', 'CallMem')})
     keys = sorted(instrs)
     for i in range(len(keys) - 1):
         if keys[i] + instrs[keys[i]][2] > keys[i + 1]:
@@ -831,6 +843,12 @@ def under(st, p, t=None):
         raise No('a call over the locals')
 
 
+# Where the listing's jumps go: an `add esp` there isn't taken with the
+# call before it (`call a; jmp L; ...; call b; L: add esp, 24`: both ways'
+# words dropped by the one instruction).
+JUMPED = {int(m[1], 16) for x in lines.values() for m in [re.match(r'j[a-z]+\s+(?:0x)?([0-9a-f]+)', x)] if m}
+
+
 def modrm_len(b, j):
     """The length of the ModRM at b[j] with its SIB and displacement."""
     mm = b[j]
@@ -939,7 +957,7 @@ def gone_with(st, v):
     return st.pushed < KEEP and st.frame and v == 4 * st.pushed + st.frame and not st.saved and not st.cookie and not st.fp
 
 
-def take(st, p, b, j, t=None):
+def take(at, st, p, b, j, t=None):
     """A call (b[j] the instruction after it) of a callee popping p:
     its pushes (n), the bytes it pops, the length of an `add esp` after
     it taken with it. Stdcall: the p / 4 pushed last. Cdecl (p 0) with an
@@ -955,7 +973,7 @@ def take(st, p, b, j, t=None):
     under(st, p, t)
     # An `add esp` after a stdcall callee isn't its: earlier calls' words
     # (`Drop`) or the locals, decoded on its own.
-    if b[j:j + 2] == b'\x83\xC4' and p == 0:
+    if b[j:j + 2] == b'\x83\xC4' and p == 0 and at + j not in JUMPED:
         if b[j + 2] % 4:
             raise No
         m = b[j + 2] // 4
@@ -1040,7 +1058,7 @@ def step(at, b, k, st, nargs, size):
             # direct call's (stdcall the last pushed, the rest left for a
             # later call; cdecl an `add esp` after, or all left).
             d0 = st.depth
-            n, pop, l2 = take(st, METHOD_POPS[at + k], b, k + ln)
+            n, pop, l2 = take(at, st, METHOD_POPS[at + k], b, k + ln)
             ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
             ops.append(op + (n, pop))
             wrote(0)
@@ -1052,7 +1070,7 @@ def step(at, b, k, st, nargs, size):
                 raise Choice(at + k, st.pushed)
             d0 = st.depth
             under(st, None)
-            n, pop, l2 = take(st, ASSIGN.get(at + k, 0), b, k + ln)
+            n, pop, l2 = take(at, st, ASSIGN.get(at + k, 0), b, k + ln)
             ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
             ops.append(op + (n, pop))
             wrote(0)
@@ -1084,6 +1102,14 @@ def step(at, b, k, st, nargs, size):
             ops.append(op + (f, 4 * f))
             st.depth -= f
             st.pushed -= f
+            wrote(0)
+            wrote(1)
+            wrote(2)
+            return go(ln, None)
+        if n and b[k + ln:k + ln + 2] == b'\x83\xC4' and at + k + ln in JUMPED and b[k + ln + 2] == 4 * n:
+            # An `add esp` another way comes to as well: decoded on its own.
+            ops.append(('Esp', 4 * (st.depth - n)))
+            ops.append(op + (n | KEEP, 0))
             wrote(0)
             wrote(1)
             wrote(2)
@@ -1194,7 +1220,7 @@ def step(at, b, k, st, nargs, size):
                     ops.append(('Local', 4, rel + st.frame))
                 elif rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs:
                     ops.append(('ArgAddr', 4, (rel - 4) // 4))
-                elif -st.frame - 0x20 <= rel < -st.frame and st.frame and not st.pushed:
+                elif -st.frame - (0x40 if LATER_ALL else 0x20) <= rel < -st.frame and st.frame and not st.pushed:
                     # An index from 1 up (`[esp+eax-1]`, a string's last
                     # byte): the place from the locals' start all the same.
                     ops.append(('Local', 4, rel + st.frame))
@@ -1228,11 +1254,19 @@ def step(at, b, k, st, nargs, size):
             # top right under EBP's word.
             if st.fp == 4 and -st.frame <= dd < 0:
                 return (4, 0, st.frame + dd), ln
+            if LATER_ALL and dd >= 8 and (dd - 8) // 4 < nargs:
+                # An argument's byte: its place in register 4.
+                ops.append(('ArgAddr', 4, (dd - 8) // 4))
+                return (2, 4, (dd - 8) % 4), ln
             raise No('[ebp+d]')
         if md == 0 and rm == 5:
             g = u32(b, j + 1)
             # A global in a section of the image (`mov edx, [0x10]` once:
             # code never run, the check's saving it read the host's 0x10).
+            if LATER_ALL and g < 0x10000:
+                # (There, a pointer's as any other: a fault on both sides.)
+                ops.append(('Imm', 4, g))
+                return (2, 4, 0), 5
             in_image(g)
             return (6, g, 0), 5
         if rm not in REGS:
@@ -1279,7 +1313,7 @@ def step(at, b, k, st, nargs, size):
         has it."""
         if r == 0:
             low(0)
-        elif r in st.saved and r not in st.written:
+        elif r in st.saved and (r not in st.written or LATER_ALL):
             wrote(r)
         else:
             need(r)
@@ -1299,6 +1333,8 @@ def step(at, b, k, st, nargs, size):
             base, ix = rm, 4
         dl = {0: 0, 1: 1, 2: 4}[md]
         if ix == 4 and base == rg and not (md == 0 and base == 5) and not any(b[j:j + dl]):
+            if st.lim and st.lim[3] == k:
+                st.lim = st.lim[:3] + (j + dl,)
             return go(j + dl - k)
     # An aligned frame: push ebp; mov ebp, esp; and esp, -A; sub esp, N.
     # Without the `and`: EBP's frame, A 4 (the locals right under EBP's
@@ -1385,6 +1421,15 @@ def step(at, b, k, st, nargs, size):
     # The cookie: xor r, esp (its value not ours), then pushed or kept.
     if o == 0x33 and m in (0xC4, 0xCC, 0xD4) and not st.cookie:
         r = (m >> 3) & 7
+        if exact(at):
+            # Left in the register to the end on some way: what its callers
+            # get, ESP ours too.
+            ops.append(('Local', r, st.frame - 4 * st.depth))
+            ops.append(('Global', 4, COOKIE))
+            ops.append(('Alu', 6, r, 0, 4, 0))
+            wrote(r)
+            st.cookie = 1
+            return go(2, None)
         st.known = st.known - ({r, 8} if r == 0 else {r})
         st.written = st.written | {r}
         st.cookie = 1
@@ -1437,13 +1482,19 @@ def step(at, b, k, st, nargs, size):
         if m >> 6 == 3:
             if m & 7 not in REGS:
                 raise No
-            need(m & 7)
+            if r != m & 7:
+                need(m & 7)
             ops.append(('Move', r, m & 7))
-            wrote(r)
+            if r != m & 7:
+                wrote(r)
+            # (`mov edi, edi`, a loop's padding, writes nothing.)
             return go(2)
         (kind, x, y), ln = mem_at(k + 1)
         ops.append({5: ('Arg', r, y), 4: ('LoadLocal', r, y), 6: ('Global', r, x), 2: ('Field', r, x, y)}[kind])
         wrote(r)
+        if st.lim and st.lim[0] == 'n' and st.lim[3] == k and st.lim[1] == (kind, y):
+            st.lim = ('n', r, st.lim[2], k + 1 + ln)
+            return go(1 + ln)
         return go(1 + ln)
     if o == 0xA1:
         ops.append(('Global', 0, in_image(u32(b, k + 1))))
@@ -1530,7 +1581,8 @@ def step(at, b, k, st, nargs, size):
             if o == 0x88 or m & 7 not in REGS:
                 raise No
             ops.append(('Move', m & 7, r))
-            wrote(m & 7)
+            if r != m & 7:
+                wrote(m & 7)
             return go(2)
         (kind, x, y), ln = mem_at(k + 1)
         if o == 0x88 and kind == 6:
@@ -1932,6 +1984,11 @@ def step(at, b, k, st, nargs, size):
             v, il = u32(b, k + 1 + ln), 4
         if sub == 7:
             ops.append(('CmpB' if o == 0x80 else 'Cmp',) + dst + (1, v, 0))
+            if LATER_ALL and o != 0x80 and dst[0] in (4, 5):
+                # A local's or an argument's bound: the register's it's
+                # loaded in next (`cmp [esp+k], n; ja; mov ecx, [esp+k];
+                # jmp [T + ecx*4]`).
+                st.lim = ('cmp', (dst[0], dst[2]), v, k + 1 + ln + il)
             return go(1 + ln + il, 'cmp')
         if dst[0] in (4, 5):
             # A local's or an argument's word: its address in register 4.
@@ -2377,10 +2434,13 @@ def step(at, b, k, st, nargs, size):
         if st.flags not in ('cmp', 'add', 'logic'):
             raise No('adc/sbb on flags not known')
         (kk, x, y), ln = mem_at(k + 1)
+        if kk in (4, 5):
+            ops.append(('Local', 4, y) if kk == 4 else ('ArgAddr', 4, y))
+            kk, x, y = 2, 4, 0
         if kk != 2:
             raise No
         ops.append(('AluMemAt', 24 if (m >> 3) & 7 == 2 else 25, x, y, 1, s8(b, k + 1 + ln) & 0xFFFFFFFF))
-        return go(2 + ln, None)
+        return go(2 + ln, 'zs')
     # lock ...: other threads' too, so each done at once (Interlocked*'s)
     if o == 0xF0:
         o2, m2 = b[k + 1], b[k + 2]
@@ -2580,7 +2640,11 @@ def step(at, b, k, st, nargs, size):
             ops.append(('Tail', tt, TAIL_ONLY))
             return ops, [], ln, ('pop', 'any')
         if p is None:
-            raise No
+            # Its own exits not known (not decoded): it pops as this
+            # function's others, whose callers clean up one way (`decode`
+            # puts it in).
+            ops.append(('Tail', tt, None))
+            return ops, [], ln, ('pop', 'tail')
         ops.append(('Tail', tt, p))
         return ops, [], ln, ('pop', p)
     # jmp [T + r*4]: a switch (r bounded just before), its table's
@@ -2601,7 +2665,12 @@ def step(at, b, k, st, nargs, size):
         ops.extend(('Jmp', ('label', t)) for t in ts)
         nx = []
         for t in sorted(set(ts)):
-            nx.append((t, st.copy()))
+            to = st.copy()
+            if LATER_ALL:
+                # Its index still bounded there (`switch: mov ecx, c; jmp
+                # switch2`, the same register's).
+                to.lim = lim[:3] + (t,)
+            nx.append((t, to))
         return ops, nx, 7, None
     # jmp r
     if o == 0xFF and m >> 6 == 3 and (m >> 3) & 7 == 4 and m & 7 in REGS:
@@ -2734,7 +2803,7 @@ def step(at, b, k, st, nargs, size):
             # function whose exits are all such jumps (ESP there as it
             # came): a method's call (all the pushes, as `call [vt+o]`).
             return method(('Call', t), 5)
-        n, pop, ln = take(st, pops_of(t), b, k + 5, t)
+        n, pop, ln = take(at, st, pops_of(t), b, k + 5, t)
         ln += 5
         ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
         ops.append(('Call', t, n, pop))
@@ -2753,7 +2822,7 @@ def step(at, b, k, st, nargs, size):
             src, l2 = mem_at(k + 1)
             if src[0] == 6 and src[1] in IMPORTS:
                 d0 = st.depth
-                n, pop, ln = take(st, import_pops(src[1]), b, k + 1 + l2)
+                n, pop, ln = take(at, st, import_pops(src[1]), b, k + 1 + l2)
                 ln += 1 + l2
                 ops.append(('Esp', 4 * (d0 - (n & ~KEEP))))
                 ops.append(('CallImport', src[1], n, pop))
@@ -2809,28 +2878,132 @@ ASSIGN = None
 SOLVE_MOST = 600
 
 
+def in_text(a):
+    """a in the image's code (its first section)."""
+    vs, va, _, _ = secs[0]
+    return base + va <= a < base + va + vs
+
+
+def virtual(a):
+    """The virtual call at a, seen whole: (its vtable offset, the object's
+    register): `mov v, [obj]; [mov f, [v+o];] mov ecx, obj; call f / [v+o]`
+    in the instructions before it, in any order. None if not so: a
+    structure's pointer to a function isn't (FreeType's tables)."""
+    i = bisect.bisect_left(order, a)
+    text = lambda j: lines[order[j]].split('#')[0].strip()
+    m = re.match(r'calll\s+\*(0x[0-9a-f]+)?\(%(e[a-z]{2})\)$', text(i))
+    r = re.match(r'calll\s+\*%(e[a-z]{2})$', text(i))
+    off, table, f, obj, holder = None, None, None, None, None
+    if m:
+        off, table = int(m[1] or '0', 16), m[2]
+    elif r:
+        f = r[1]
+    else:
+        return None
+    for j in range(1, 14):
+        if i - j < 0 or order[i - j] in fn and j > 1 and order[i - j + 1] in fn:
+            break
+        y = text(i - j)
+        if y.startswith(('ret', 'j')) or y.startswith('call') and (obj is None or table is not None or f is None):
+            break
+        w = re.search(r'%(e?[a-d][xlh]|e?[sd]i|e?bp)$', y)
+        w = None if w is None or y.startswith(('push', 'cmp', 'test')) else w[1]
+        if w is None:
+            continue
+        if f is not None and w == f:
+            mm = re.match(r'movl\s+(0x[0-9a-f]+)?\(%(e[a-z]{2})\), ', y)
+            if not mm:
+                return None
+            off, table, f = int(mm[1] or '0', 16), mm[2], None
+        elif table is not None and w == table:
+            mm = re.match(r'movl\s+\(%(e[a-z]{2})\), ', y)
+            if not mm:
+                return None
+            holder, table = mm[1], ''
+            if holder == 'ecx' and obj is None:
+                return (off, 'ecx')
+        elif obj is None and w == 'ecx':
+            mm = re.match(r'movl\s+%(e[a-z]{2}), %ecx$', y)
+            if not mm:
+                return None
+            obj = mm[1]
+        if holder and obj:
+            return (off, obj) if holder == obj else None
+    return None
+
+
 def vtables():
     """What the methods at each offset of Game.dll's vtables may pop: runs
     of functions' addresses in .rdata, each from an address the code (or
-    data) names, on to the first word that isn't one (two side by side are
-    taken for one longer, so an offset's set is only the larger)."""
+    data) names, on to the first word that isn't code's (two side by side
+    are taken for one longer, so an offset's set is only the larger; a
+    function the inventory hasn't pops who knows what)."""
     vs, va, rs, raw = next(s for s in secs if s[1] <= 0x86d000 < s[1] + s[0])
     lo, blob = base + va, d[raw:raw + rs]
     w = struct.unpack(f'<{len(blob) // 4}I', blob[:len(blob) // 4 * 4])
     named = {int(x, 16) for y in lines.values() for x in re.findall(r'\$0x([0-9a-f]{8})', y)}
     sets = {}
+    TABLES.clear()
     for i in range(len(w)):
         if lo + 4 * i not in named or w[i] not in fn:
             continue
         j = i
-        while j < len(w) and w[j] in fn:
-            p = pops_of(w[j])
+        TABLES.append((set(), []))
+        while j < len(w) and in_text(w[j]):
+            p = pops_of(w[j]) if w[j] in fn else None
+            TABLES[-1][0].add(w[j])
+            TABLES[-1][1].append(p)
             sets.setdefault(4 * (j - i), set()).add(p)
             j += 1
     return sets
 
 
 VTABLES = None
+# Each vtable (`vtables`): its methods, and what they pop.
+TABLES = []
+
+
+def one_object(at):
+    """{a method's call: (its vtable offset, the object's name)} of the
+    calls whose object's in EBX, EBP, ESI or EDI, written once in the
+    function (pops aside): the calls of one name are the same object's, so
+    one vtable's. The name's 'this' for the function's own (`mov esi, ecx`
+    with ECX as it came), if nothing calls the function but by a vtable."""
+    i, e = bisect.bisect_left(order, at), at + extent(at)
+    writes, src, calls, ecx = {}, {}, {}, True
+    while i < len(order) and order[i] < e:
+        x = lines[order[i]].split('#')[0].split('<')[0].strip()
+        m = re.search(r'%(e?(?:bx|bp|si|di)|b[lh])$', x)
+        if m and not x.startswith(('cmp', 'test', 'push', 'pop')):
+            r = {'b': 'ebx', 's': 'esi', 'd': 'edi'}.get(m[1].replace('e', '')[0]) if 'bp' not in m[1] else 'ebp'
+            writes[r] = writes.get(r, 0) + 1
+            y = re.match(r'movl\s+%ecx, %(e..)$', x)
+            src[r] = 'this' if y and ecx else r
+        if x.startswith(('xchg', 'cmpxchg', 'stos', 'movs', 'rep', 'lods', 'scas', 'cmps')):
+            for r in ('ebx', 'ebp', 'esi', 'edi'):
+                writes[r] = writes.get(r, 0) + 2
+        if x.startswith('call') or re.search(r'%(ecx|cx|cl|ch)$', x) and not x.startswith(('cmp', 'test', 'push')):
+            ecx = False
+        if x.startswith('call'):
+            calls[order[i]] = virtual(order[i])
+        i += 1
+    here = int(fn[at][5]) == 0 and any(at in t[0] for t in TABLES)
+    out = {}
+    for a, k in calls.items():
+        if k is not None and writes.get(k[1]) == 1:
+            out[a] = (k[0], ('this', at) if src[k[1]] == 'this' and here else k[1])
+    return out
+
+
+def a_class(assign, objects):
+    """Whether, for each object, a vtable has methods popping what `assign`
+    says at every offset called."""
+    want = {}
+    for a, p in assign.items():
+        if a in objects:
+            off, name = objects[a]
+            want.setdefault(name, []).append((off // 4, p))
+    return all(any((not isinstance(name, tuple) or name[1] in fs) and all(i < len(ps) and ps[i] in (p, None) for i, p in w) for fs, ps in TABLES) for name, w in want.items())
 
 
 def may_pop(a, words):
@@ -2838,7 +3011,8 @@ def may_pop(a, words):
     global VTABLES
     if VTABLES is None:
         VTABLES = vtables()
-    off = method_offset(a)
+    v = virtual(a)
+    off = v[0] if v else None
     all_ = [4 * n for n in range(words, -1, -1)]
     s = VTABLES.get(off) if off is not None else None
     if s is None or None in s:
@@ -2846,14 +3020,30 @@ def may_pop(a, words):
     return [p for p in all_ if p in s]
 
 
-def method_offset(a):
-    """The vtable offset of the call at a (`call [r+o]`; `mov r, [q+o]`
-    before `call r`); None if not seen."""
-    k = method_key(a)
-    if k is not None:
-        return k[0]
-    m = re.match(r'calll\s+\*(0x[0-9a-f]+)?\(%e[a-z]{2}\)$', lines[a].split('#')[0].strip())
-    return int(m.group(1) or '0', 16) if m else None
+def read_back(ops):
+    """Whether a `LoadLocal` reads a word `mov [esp+k], esp` stored, not
+    one stored there since, but into a register nothing reads after it (a
+    `pop ecx` before the `ret`)."""
+    from_ = [j for j, o in enumerate(ops) if o[0] == 'StoreLocal' and o[2] == 4 and j and ops[j - 1][0] == 'Local' and ops[j - 1][1] == 4]
+    for j in from_:
+        slot, seen, work = ops[j][1], set(), [j + 1]
+        while work:
+            i = work.pop()
+            if i in seen or i >= len(ops):
+                continue
+            seen.add(i)
+            o = ops[i]
+            if o[0] in ('StoreLocal', 'StoreLocalImm') and o[1] == slot:
+                continue
+            if o[0] == 'LoadLocal' and o[2] == slot and not (i + 1 < len(ops) and ops[i + 1][0] in ('Ret', 'RetN')):
+                return True
+            if o[0] in ('Ret', 'RetN', 'Tail', 'TailReg', 'TailGlobal', 'TailImport'):
+                continue
+            if o[0] == 'Switch':
+                work.extend(range(i + 1, i + 1 + o[2]))
+                continue
+            work.extend(o[1:][-1:] if o[0] == 'Jmp' else [i + 1, o[-1]] if o[0] == 'Jcc' else [i + 1])
+    return False
 
 
 def solve(at, nargs):
@@ -2862,13 +3052,16 @@ def solve(at, nargs):
     the other choices (a push kept or an argument). The stack balances
     then in no other way, so it isn't a guess (one of several is:
     0x6F061AA0's vtable+0xEC, hog.w3g faulted)."""
-    global ASSIGN, PUSH_LOCAL, BODY_ARGS
-    keep = (ASSIGN, PUSH_LOCAL, BODY_ARGS)
+    global ASSIGN, PUSH_LOCAL, BODY_ARGS, LATER_ALL
+    keep = (ASSIGN, PUSH_LOCAL, BODY_ARGS, LATER_ALL)
     found, n = {}, 0
+    objects = one_object(at)
     outer = set(LEAVE)
     LEAVE.clear()
     try:
-        for PUSH_LOCAL, BODY_ARGS in ((False, False), (True, False), (False, True), (True, True)):
+        for LATER_ALL, PUSH_LOCAL, BODY_ARGS in [(x, p, a) for x in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]:
+            if LATER_ALL and found:
+                break
             work = [{}]
             while work:
                 ASSIGN = work.pop()
@@ -2880,12 +3073,11 @@ def solve(at, nargs):
                     ops, ex = decode(at, nargs, extent(at))
                 except Choice as c:
                     a = ASSIGN
-                    work.extend({**a, c.at: p} for p in may_pop(c.at, c.words))
+                    work.extend(x for x in ({**a, c.at: p} for p in may_pop(c.at, c.words)) if a_class(x, objects))
                     continue
                 except No:
                     continue
-                kept = {o[1] for j, o in enumerate(ops) if o[0] == 'StoreLocal' and o[2] == 4 and j and ops[j - 1][0] == 'Local' and ops[j - 1][1] == 4}
-                if any(o[0] == 'LoadLocal' and o[2] in kept for o in ops):
+                if read_back(ops) or not a_class(POPPED, objects):
                     continue
                 key = tuple(sorted(ASSIGN.items()))
                 if key not in found:
@@ -2903,7 +3095,7 @@ def solve(at, nargs):
             raise No('no way its methods may pop')
         return ops, ex[1]
     finally:
-        ASSIGN, PUSH_LOCAL, BODY_ARGS = keep
+        ASSIGN, PUSH_LOCAL, BODY_ARGS, LATER_ALL = keep
         LEAVE.clear()
         LEAVE.update(outer)
 
@@ -2992,6 +3184,10 @@ def decode_site(at, nargs):
                             ops, ex = decode(at, nargs, extent(at))
                             if any(n > (fewest(t, a) if fewest(t, a) is not None else n) for t, calls in TOOK.items() if t[0] == at for a, n in calls.items()):
                                 raise No('a method given different words')
+                            if VTABLES is not None and not a_class(POPPED, one_object(at)):
+                                # (The check can't see it: its stand-ins pop
+                                # what ours says.)
+                                raise No('a method popping as no vtable of its object says')
                             break
                         except Leave as e:
                             # Known by the later call's pops, not tried:
@@ -3006,6 +3202,8 @@ def decode_site(at, nargs):
                     if e.args != ('runs past its end',) or extent_far(at) == extent(at):
                         raise
                     ops, ex = decode(at, nargs, extent_far(at))
+                    if VTABLES is not None and not a_class(POPPED, one_object(at)):
+                        raise No('a method popping as no vtable of its object says')
                 break
             except No as e:
                 if first is None or (e.args and isinstance(e.args[0], int) and not (first.args and isinstance(first.args[0], int) and first.args[0] >= e.args[0])):
@@ -3021,8 +3219,7 @@ def decode_site(at, nargs):
     # A local given the pushed words' address (`mov [esp+k], esp`): for the
     # unwinding's code; read back by the function itself, it's a pointer
     # into the stack its later calls reuse (to the check, their leavings).
-    kept = {o[1] for j, o in enumerate(ops) if o[0] == 'StoreLocal' and o[2] == 4 and j and ops[j - 1][0] == 'Local' and ops[j - 1][1] == 4}
-    if any(o[0] == 'LoadLocal' and o[2] in kept for o in ops):
+    if read_back(ops):
         raise No('a stack address read back')
     if ARGS_ROOM and any(o[0] == 'Drop' for o in ops) and any(o[0] == 'Call' and o[2] & KEEP for o in ops):
         # Words made by `sub esp` a call was given and left, dropped at the
@@ -3131,6 +3328,7 @@ def hooked(at):
     return any(at <= h < at + extent(at) for h in HOOKED)
 
 
+VTABLES = vtables()
 out = []
 if ALL:
     def some(ats):
