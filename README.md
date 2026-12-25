@@ -4373,27 +4373,40 @@ Where the bridge's fight goes now (2026-12-25, `PROFILE=50`, of the
 game's thread before the render thread): the game's code 62% (drawing the
 world: 15%; bones, heights, orders, the rest: 38%; scripts: 7%), our
 recording 9.6% (4.4 ms, ~1000 draws), encoding and showing 11.7% (5.7 ms).
-Multiplying the vertices by their bones is 0.6% alone: skinning on the GPU
-is worth it for what it opens (a mesh kept on the GPU, its copies one
-instanced draw, no vertices streamed), not by itself. In order:
+Measured there, a frame of ~1040 draws (counted 2026-12-25, one in 200):
+
+- 76 to 101 have bones; ~850 of the world's are still meshes, each
+  written again every frame though 1 or 2 a frame are new to the GPU:
+  skinning by itself is little (0.6%), meshes kept on the GPU are nearly
+  all of what's streamed;
+- the opaque still ones are 353 draws of 40 different (mesh, coordinates,
+  textures, states): instanced, a ninth. The blended ones (485) must keep
+  their order: only neighbours join (of all the still ones 342 are the
+  same as the one before);
+- on Lost Temple: ~385 draws, 130 opaque still of 47 to 53 different.
+
+Fewer wgpu draws alone give no frames now: encoding them is the render
+thread's (5 ms of a frame's 35), the GPU isn't what's waited for. The
+game's thread gains only where the game's own walk over each draw (its
+states, `settle`, `fill`, `gpu::draw`: a quarter of the frame) isn't made.
+So in order:
 
 1. done: the render thread (above);
-2. models drawn by us from the scene's lists (`Scene_DrawOpaque`
-   +0x50b1a0, `Scene_DrawTranslucent` +0x50b3a0): each model's geosets
-   static buffers on the GPU, its bones' matrices a palette, the vertex
-   shader skins; `GxD3d`'s states and `settle` no longer asked a draw.
-   `device::fill` has all a skinned draw needs (positions, normals, bones'
-   numbers, matrices), the place to start: a draw keyed by its sources'
-   addresses, compared with the CPU's vertices (`=check`);
-3. a mesh's copies one instanced draw (a quarter of the draws have the
-   same state as the one before; the shadows', the reflections' and the
-   lamps' passes gain as much again);
-4. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
+2. `gpu::draw` cheaper (`snap`: 5.6%): what a draw shares with the one
+   before (the lights' block, the states, the matrices not touched) not
+   made again;
+3. `Scene_DrawOpaque` (+0x50b1a0) ours: the list's models drawn straight
+   from their geosets, not through `GxD3d`: a mesh a static buffer, its
+   copies one instanced draw (world matrix, colour, lights each), bones a
+   palette the vertex shader skins with. To read first: an entry's 0x14
+   bytes and what draws one;
+4. `Scene_DrawTranslucent` (+0x50b3a0) the same, neighbours joined;
+5. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
    `Particle_LookAt`: 3 to 4%): their quads made in the vertex shader;
-5. `Lights_Near` (2%) not asked where every light is ours already;
-6. the bones' animation (8%) in Rust, to the bit (heights over platforms
+6. `Lights_Near` (2%) not asked where every light is ours already;
+7. the bones' animation (8%) in Rust, to the bit (heights over platforms
    and attachments read it), then in worker threads for what's only drawn;
-7. the ground, its water and the fog of war as buffers of our own.
+8. the ground, its water and the fog of war as buffers of our own.
 
 What isn't drawing (scripts, orders, paths) stays the frame's floor.
 
