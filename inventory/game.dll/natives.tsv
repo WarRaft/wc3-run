@@ -854,7 +854,7 @@
 6f3c8040	open	-	-	31	native,replaced	KillUnit	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8060	open	-	-	41	native,replaced	RemoveUnit	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8090	open	-	-	74	native,replaced	IsUnitInRange	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3c80e0	open	-	-	89	native	IsUnitInRangeXY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3c80e0	open	-	-	89	native,replaced	IsUnitInRangeXY	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8140	open	-	-	66	native,replaced	IsUnitInRangeLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c8190	open	-	-	47	native,replaced	GetOwningPlayer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3c81c0	open	-	-	48	native,replaced	UnitShareVision	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue

@@ -60,6 +60,10 @@ pub enum Op {
     StoreFieldImm(u32, u32, u32),
     /// `mov [s+o], r8`
     StoreByte(u32, u32, u32),
+    /// `mov [s+o], ah..bh`: r's bits 8 to 16
+    StoreByteHigh(u32, u32, u32),
+    /// `setcc byte [s+o]` (x86's condition number)
+    StoreCC(u32, u32, u32),
     /// 16 bits (the 66 prefix). An operand (k, x, y): k 0 register x's
     /// low word, 1 the constant x, 2 the word at [x+y].
     /// `mov r16, w` (the register's high word kept)
@@ -503,6 +507,8 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             3 => rd8(r[x as usize].wrapping_add(y)),
             4 => rd(frame.wrapping_add(y)),
             5 => rd(arg(y)),
+            // ah..bh
+            9 => r[x as usize] >> 8 & 0xFF,
             _ => rd(x),
         }
     };
@@ -562,6 +568,8 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::StoreField(s, o, v) => wr(r[s as usize].wrapping_add(o), r[v as usize]),
             Op::StoreFieldImm(s, o, c) => wr(r[s as usize].wrapping_add(o), c),
             Op::StoreByte(s, o, v) => wr8(r[s as usize].wrapping_add(o), r[v as usize]),
+            Op::StoreByteHigh(s, o, v) => wr8(r[s as usize].wrapping_add(o), r[v as usize] >> 8 & 0xFF),
+            Op::StoreCC(s, o, cc) => wr8(r[s as usize].wrapping_add(o), fl.cc(cc) as u32),
             Op::MovW(d, k, x, y) => r[d as usize] = r[d as usize] & !0xFFFF | w16(&r, k, x, y),
             Op::StoreW(s, o, v) => wr16(r[s as usize].wrapping_add(o), r[v as usize] & 0xFFFF),
             Op::StoreWImm(s, o, c) => wr16(r[s as usize].wrapping_add(o), c & 0xFFFF),
@@ -652,6 +660,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 let b = val(&r, k, x, y);
                 // sbb r, r; adc, sbb (the carry in; the flags after not
                 // read, the decoder's).
+                let carry = fl.carry() as u32;
                 let res = match kind {
                     18 => if fl.carry() { u32::MAX } else { 0 },
                     24 => a.wrapping_add(b).wrapping_add(fl.carry() as u32),
@@ -664,6 +673,9 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 } else if kind == 15 {
                     // neg: the flags of `0 - a`.
                     fl = Flags { a: 0, b: a, res, by: By::Sub, byte: false, word: false };
+                } else if kind == 18 {
+                    // sbb r, r: of `0 - the carry`.
+                    fl = Flags { a: 0, b: carry, res, by: By::Sub, byte: false, word: false };
                 } else if kind != 16 {
                     fl = Flags { a, b, res, by: by(kind), byte: false, word: false };
                 }
@@ -671,6 +683,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
             Op::AluB(kind, d, k, x, y) => {
                 let a = r[d as usize] & 0xFF;
                 let b = val(&r, k, x, y) & 0xFF;
+                let carry = fl.carry() as u32;
                 // sar of a byte: its sign.
                 let res = if kind == 18 {
                     if fl.carry() { 0xFF } else { 0 }
@@ -682,6 +695,8 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 r[d as usize] = r[d as usize] & !0xFF | res;
                 if kind == 15 {
                     fl = Flags { a: 0, b: a, res, by: By::Sub, byte: true, word: false };
+                } else if kind == 18 {
+                    fl = Flags { a: 0, b: carry, res, by: By::Sub, byte: true, word: false };
                 } else if kind != 16 {
                     fl = Flags { a, b, res, by: by(kind), byte: true, word: false };
                 }
@@ -973,7 +988,7 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 // Calls past CALLS_MOST: a loop the 0x90 fill makes long (its
                 // answers, written into the object, are the methods' NOP
                 // slide's bytes then: `enter`): as a loop not ending.
-                if PROBE.get() && !live::on() && CALLS.get() > CALLS_MOST.max(ops.len() as u32) {
+                if PROBE.get() && !live::on() && CALLS.get() > if WIDE.get().is_some() { CALLS_WIDE } else { CALLS_MOST }.max(ops.len() as u32) {
                     fault(7);
                 }
                 // (Only the check's: its last input may leave it set, and the
@@ -1242,6 +1257,10 @@ thread_local! {
     /// list's end, a search's nothing).
     static MIXED_ANSWERS: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
     static SMALL_ANSWERS: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    /// A wide round's number (`ROUNDS_WIDE`).
+    static WIDE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    /// The site's return address's place (`fill_out`: its locals below it).
+    static STACK_TOP: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
     /// The check's: the function each stand-in stands for now.
     static SLOTS: std::cell::RefCell<Vec<u32>> = const { std::cell::RefCell::new(Vec::new()) };
     /// The check's: the ops' calls made (their indices), noted when on.
@@ -1301,10 +1320,17 @@ const ROUNDS_MOST: u64 = 384;
 /// everything else: memory made where nothing is (`MADE_MOST`), stand-ins
 /// at Game.dll's methods (`PATCHED`), answers and words of other mixes.
 const PLAIN: u64 = 128;
+/// The rounds past ROUNDS_MOST, for a site still compared on none (`WIDE`):
+/// each register, argument and word of the stack below a small number or
+/// the object by itself (a count in EBX, a local a callee was to fill), and
+/// the stand-ins write as the callees would (`fill_out`).
+const ROUNDS_WIDE: u64 = ROUNDS_MOST + 640;
 /// The check's: the most ops ours runs on an input.
 const STEPS: u32 = 100_000;
 /// The most calls of the check's stand-ins one run of ours makes.
 const CALLS_MOST: u32 = 256;
+/// As `CALLS_MOST`, in the wide rounds (a loop of a constant count).
+const CALLS_WIDE: u32 = 4096;
 /// Past PLAIN, a site few were compared of: memory made where the input
 /// reads or writes and nothing is (`[t + i*0x16C]`, `i` a pointer's size),
 /// `MADE_LEN` around it, the input run again, up to `MADE_MOST` pieces.
@@ -1318,6 +1344,60 @@ const DATA: std::ops::Range<u32> = 0x6FA4_F000..0x6FAE_8000;
 const TEXT: std::ops::Range<u32> = 0x6F00_1000..0x6F86_C60A;
 /// Rounds go on past ROUNDS until so many inputs are compared.
 const ENOUGH: usize = 8;
+
+/// A wide round's word: by the round, the place, the index.
+fn wide(seed: u32, a: u32, i: u32) -> u32 {
+    // splitmix64's end: not a linear one (xorshift alone: two registers'
+    // kinds then the same or opposite in every round).
+    let mut x = ((seed as u64) << 40 | (a as u64) << 16 | i as u64).wrapping_add(0x9E37_79B9_7F4A_7C15);
+    x = (x ^ x >> 30).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ x >> 27).wrapping_mul(0x94D0_49BB_1331_11EB);
+    (x ^ x >> 31) as u32
+}
+
+/// A small number (a count, an index) or the object.
+fn small_or_object(h: u32) -> u32 {
+    if h % 32 == 31 {
+        u32::MAX
+    } else if h % 2 == 0 {
+        (h >> 8) % 16
+    } else { object() + 0x40 * ((h >> 8) % 8) }
+}
+
+/// What a callee would write, by the stand-ins in the wide rounds: a word
+/// at each pointer into the caller's locals it's given (`lea ecx, [esp+k];
+/// push ecx; call read`), and in one of each 2 the words that are 0 (in one
+/// of each 8 all) of the first 16 at each one into the object (a buffer
+/// allocated: `mov [esi+8], 0; call grow; mov ecx, [esi+8]; mov [ecx], 0`).
+/// The original's and ours's calls are given the same, so each writes the
+/// same.
+fn fill_out(esp: u32, words: &[u32]) {
+    let Some(seed) = WIDE.get() else { return };
+    let k = CALLS.get();
+    for (i, &a) in words.iter().enumerate() {
+        if a % 4 != 0 {
+            continue;
+        }
+        if a > esp && a < STACK_TOP.get() {
+            unsafe { mem::write_u32(a, small_or_object(wide(seed, k, i as u32))) };
+            // A small object's of its fields too, those 0 (an array's
+            // `{capacity, count, data}` cleared, then grown by the callee).
+            for w in 1..4 {
+                let p = a + 4 * w;
+                if seed % 4 != 0 && p < STACK_TOP.get() && unsafe { mem::read_u32(p) } == 0 {
+                    unsafe { mem::write_u32(p, object() + 0x40 * w) };
+                }
+            }
+        } else if seed % 2 == 0 && a >= low() && a < code() - 0x40 {
+            for w in 0..16 {
+                let h = wide(seed, k, 0x100 * (i as u32 + 1) + w);
+                if unsafe { mem::read_u32(a + 4 * w) } == 0 || seed % 8 == 4 {
+                    unsafe { mem::write_u32(a + 4 * w, if h % 4 == 3 { h >> 16 } else { small_or_object(h >> 2) }) };
+                }
+            }
+        }
+    }
+}
 
 /// Such a piece at `a`: its start, its length; None in the first 64 KB (a
 /// method there is the trap's) or where something is.
@@ -1364,7 +1444,7 @@ const COOKIE: u32 = 0x6FAA_E140;
 fn derefs(op: Op) -> u32 {
     let m = |k: u32, x: u32| if k == 2 || k == 3 { 1 << x } else { 0 };
     match op {
-        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::AluMemB(_, s, ..) | Op::AluMemW(_, s, ..) | Op::AluMemBR(_, s, ..) | Op::AluMemWR(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
+        Op::Field(_, s, _) | Op::FieldB(_, s, _) | Op::FieldW(_, s, _) | Op::StoreField(s, ..) | Op::StoreFieldImm(s, ..) | Op::StoreByte(s, ..) | Op::StoreByteHigh(s, ..) | Op::StoreCC(s, ..) | Op::StoreByteImm(s, ..) | Op::StoreW(s, ..) | Op::StoreWImm(s, ..) | Op::AluMem(_, s, ..) | Op::AluMemB(_, s, ..) | Op::AluMemW(_, s, ..) | Op::AluMemBR(_, s, ..) | Op::AluMemWR(_, s, ..) | Op::CallMem(s, ..) => 1 << s,
         Op::AluMemAt(_, s, ..) | Op::Xadd(s, ..) | Op::Xchg(s, ..) | Op::Cmpxchg(s, ..) | Op::Cmpxchg8b(s, _) => 1 << s,
         Op::MovW(_, 2, x, _) | Op::AluW(_, _, 2, x, _) => 1 << x,
         Op::CmpW(k, x, _, k2, x2, _) | Op::TestW(k, x, _, k2, x2, _) => (if k == 2 { 1 << x } else { 0 }) | (if k2 == 2 { 1 << x2 } else { 0 }),
@@ -1544,14 +1624,16 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     // A stand-in for each (the site's k-th function, pop, count): the
     // function it notes the site's (`SLOTS`), so few thunks for all.
     let mut stands = std::collections::HashMap::new();
-    let mut stand = |cpu: &mut dyn Cpu, slot: usize, f: u32, pop: u32, n: u32| -> Result<u32, String> {
+    // (`least` the words every call of it is given: `fill_out` looks at no
+    // more, what's past a call's own being the frame's, ours not the original's.)
+    let mut stand = |cpu: &mut dyn Cpu, slot: usize, f: u32, pop: u32, n: u32, least: u32| -> Result<u32, String> {
         SLOTS.with_borrow_mut(|s| {
             if s.len() <= slot {
                 s.resize(slot + 1, 0);
             }
             s[slot] = f;
         });
-        if let Some(&t) = stands.get(&(slot, pop, n)) {
+        if let Some(&t) = stands.get(&(slot, pop, n, least)) {
             return Ok(t);
         }
         let t = cpu
@@ -1561,13 +1643,14 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     let f = SLOTS.with_borrow(|s| s[slot]);
                     let mut v = vec![f, c.ecx, c.edx, c.ebx, c.esi, c.edi];
                     v.extend((0..n).map(|i| c.arg(i)));
+                    fill_out(c.esp + 4 * n, &[&v[1..3], &v[6..6 + least as usize]].concat());
                     SEEN.with(|s| s.borrow_mut().push(v));
                     // EDX left as it came (ECX too: the thunk's).
                     answer() as u64 | (c.edx as u64) << 32
                 }),
             )
             .map_err(|e| e.to_string())?;
-        stands.insert((slot, pop, n), t);
+        stands.insert((slot, pop, n, least), t);
         Ok(t)
     };
     // The object: 0x90909090 (or 0x50505050), in 128 KB of its bytes. Every word of it
@@ -1595,6 +1678,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // The method's own address (its vtable's word), not the stub's.
                 let mut v = vec![crate::cpu::emu::trapped(), c.ecx, c.edx, c.ebx, c.esi, c.edi];
                 v.extend((0..n).map(|i| c.arg(i)));
+                fill_out(c.esp + 4 * n, &[&v[1..3], &v[6..]].concat());
                 SEEN.with(|s| s.borrow_mut().push(v));
                 answer() as u64 | (c.edx as u64) << 32
             }),
@@ -1611,6 +1695,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             0,
             std::sync::Arc::new(|c: &mut Call| {
                 unsafe { mem::write(c.esp - 0x10000, &[FILL.get(); 0x10000]) };
+                if let Some(seed) = WIDE.get() {
+                    // The locals of most: 4 KB of them.
+                    for i in 1..0x400 {
+                        unsafe { mem::write_u32(c.esp - 4 * i, small_or_object(wide(seed, 0, i))) };
+                    }
+                    STACK_TOP.set(c.esp);
+                }
                 0
             }),
         )
@@ -1682,17 +1773,16 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 if f == at || kept.iter().any(|(g, _)| *g == f) {
                     continue;
                 }
-                let most = ops
+                let given = || ops
                     .iter()
                     .enumerate()
                     .filter_map(|(i, o)| match *o {
                         Op::Call(g, ..) if g == f => Some(seen_words(ops, i)),
                         Op::Tail(g, _) if g == f => Some(n),
                         _ => None,
-                    })
-                    .max()
-                    .unwrap_or(0);
-                let t = match stand(cpu, kept.len() + 1, f, pop, most) {
+                    });
+                let (most, least) = (given().max().unwrap_or(0), given().min().unwrap_or(0));
+                let t = match stand(cpu, kept.len() + 1, f, pop, most, least) {
                     Ok(t) => t,
                     Err(e) => {
                         // The functions patched so far put back first.
@@ -1719,7 +1809,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             if let Some(&Op::Call(_, _, spop)) = ops.iter().find(|o| matches!(**o, Op::Call(f, ..) if f == at)) {
                 let most = ops.iter().filter_map(|o| if let Op::Call(g, k, _) = *o && g == at { Some(k & !KEEP) } else { None }).max().unwrap_or(0);
                 // A slot of its own (the callees' and imports' count from 1).
-                let copy = stand(cpu, SELF_SLOT, at, spop, most).ok().and_then(|t| hook::moved_whole_calling(at, Some(t)).map(|c| (t, c)));
+                let copy = stand(cpu, SELF_SLOT, at, spop, most, most.min(spop / 4)).ok().and_then(|t| hook::moved_whole_calling(at, Some(t)).map(|c| (t, c)));
                 let Some((t, c)) = copy else {
                     for (f, k5) in kept.into_iter().rev() {
                         unsafe { mem::write(f, &k5) };
@@ -1739,17 +1829,16 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 if imports.iter().any(|(h, _)| *h == g) {
                     continue;
                 }
-                let most = ops
+                let given = || ops
                     .iter()
                     .enumerate()
                     .filter_map(|(i, o)| match *o {
                         Op::CallImport(h, ..) if h == g => Some(seen_words(ops, i)),
                         Op::TailImport(h, _) if h == g => Some(n),
                         _ => None,
-                    })
-                    .max()
-                    .unwrap_or(0);
-                let t = match stand(cpu, kept.len() + imports.len() + 1, g, pop, most) {
+                    });
+                let (most, least) = (given().max().unwrap_or(0), given().min().unwrap_or(0));
+                let t = match stand(cpu, kept.len() + imports.len() + 1, g, pop, most, least) {
                     Ok(t) => t,
                     Err(e) => {
                         for (g, v) in imports.into_iter().rev() {
@@ -1825,6 +1914,20 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     for i in 0..0x1000u32 {
                         mem::write_u32(object + 4 * i, word());
                     }
+                    // A wide round: nearly all of the object (a count at its
+                    // 0x5460th byte), -1 among the words (a list's end).
+                    if let Some(w) = WIDE.get() {
+                        for i in 0..0x3800u32 {
+                            let h = wide(w, 2, i);
+                            let v = match h % 8 {
+                                0 => 0,
+                                1 => u32::MAX,
+                                2 => h >> 16,
+                                _ => small_or_object(h >> 3),
+                            };
+                            mem::write_u32(object + 4 * i, v);
+                        }
+                    }
                     for &(a, len) in made_at.borrow().iter().filter(|m| !DATA.contains(&m.0)) {
                         for i in 0..len / 4 {
                             mem::write_u32(a + 4 * i, word());
@@ -1878,7 +1981,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 let zero = if next < zeros.len() {
                     next += 1;
                     zeros[next - 1]
-                } else if seed < ROUNDS || (within == 0 && total - before < ENOUGH && seed < ROUNDS_MOST) {
+                } else if seed < ROUNDS || (within == 0 && total - before < ENOUGH && seed < ROUNDS_MOST) || (total == before && seed < ROUNDS_WIDE) {
                     // Past ROUNDS only for a site none was compared of
                     // within them, till a few are.
                     seed += 1;
@@ -1891,6 +1994,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // Some mixed rounds give small numbers (an index, a count)
                 // instead: the arguments in one of each 4, ECX and EDX in
                 // another (the ways a pointer never takes).
+                WIDE.set((seed > ROUNDS_MOST).then_some(seed as u32));
                 let small = |i: u32| (seed as u32 / 4 + 3 * i) % 16;
                 let args: Vec<u32> = (0..n).map(|i| if seed % 4 == 3 { small(i) } else { object + 0x800 + 0x10 * i + 4 * (zero.wrapping_add(1) % 4) }).collect();
                 // ECX, EDX, EBX, ESI, EDI into it too (a method's this is read,
@@ -1902,6 +2006,13 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                 // eax*4]` after a call; not the globals' round: `t` may be
                 // one).
                 let eax = if seed % 4 == 2 { small(2) } else { object + 0x180 };
+                let (args, regs, eax) = match WIDE.get() {
+                    Some(w) => {
+                        let v = |i: u32| small_or_object(wide(w, 1, i));
+                        ((0..n).map(|i| v(8 + i)).collect(), hook::Regs32 { ecx: v(1), edx: v(2), ebx: v(3), esi: v(4), edi: v(5) }, v(0))
+                    }
+                    None => (args, regs, eax),
+                };
                 MIXED_ANSWERS.set((seed > PLAIN && seed % 2 == 0).then_some(seed as u32));
                 SMALL_ANSWERS.set((seed % 4 == 0 && seed != 0).then_some(seed as u32 / 4 % 16));
                 ZERO_AT.set(zero);
@@ -1957,7 +2068,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     if seed > PLAIN
                         && let Some((f, pop, k)) = METHOD_IN.get()
                         && (TEXT.contains(&f) && f != at && kept.iter().all(|(g, _)| *g != f))
-                        && let Ok(t) = stand(cpu, kept.len() + imports.len() + 1, f, pop, k)
+                        && let Ok(t) = stand(cpu, kept.len() + imports.len() + 1, f, pop, k, k.min(pop / 4))
                     {
                         let mut j = [0xE9, 0, 0, 0, 0];
                         j[1..].copy_from_slice(&t.wrapping_sub(f + 5).to_le_bytes());
@@ -2047,6 +2158,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             }
             crate::cpu::emu::trap(0, 0, 0);
             MIXED_ANSWERS.set(None);
+            WIDE.set(None);
             SMALL_ANSWERS.set(None);
             PATCHED.with_borrow_mut(Vec::clear);
             SELF_TO.set((0, 0));

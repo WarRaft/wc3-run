@@ -442,7 +442,7 @@
 6f288c70	4	32	tree	0	Call_Chain
 6f621ca0	2	64	runtime-tree	0	Call_Chain
 6f0200c0	2	63	pure-tree	6	Call_Chain
-6f599680	2	63	runtime-tree	0	
+6f599680	2	63	runtime-tree	0	Call_Chain
 6f7e4a90	3	42	runtime-tree	0	Call_Chain
 6f02df80	4	31	runtime-tree	0	Call_Chain
 6f005e80	2	61	runtime-tree	0	Call_Chain
@@ -460,7 +460,7 @@
 6f414a70	2	59	tree	0	Call_Chain
 6f5485a0	2	59	runtime-tree	0	Frees_Deleting
 6f548710	2	59	runtime-tree	0	Frees_Deleting
-6f7cd290	2	59	pure-leaf	5	
+6f7cd290	2	59	pure-leaf	5	Call_Chain
 6f268830	3	39	tree	3	Data4218_Field,UnitData_Field,ItemData_Field
 6f268890	3	39	tree	7	Data4218_Field,UnitData_Field,ItemData_Field
 6f2688c0	3	39	tree	4	Data4218_Field,UnitData_Field,ItemData_Field
@@ -1551,7 +1551,7 @@
 6f068950	10	20	open	4	Call_Chain
 6f1cadd0	2	100	open	0	Call_Chain
 6f4c7600	2	100	open	3	Call_Chain
-6f554430	2	100	open	2	
+6f554430	2	100	open	2	Call_Chain
 6f002220	2	99	open	8	Call_Chain
 6f05cee0	2	99	open	2	Call_Chain
 6f1ce120	2	99	open	0	Call_Chain

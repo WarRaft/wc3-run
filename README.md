@@ -1613,14 +1613,14 @@ counts a function whatever family took it):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9474 | 28 |
+| `pure-leaf` | 9502 | 9487 | 15 |
 | `leaf` | 1435 | 1429 | 6 |
-| `pure-tree` | 5121 | 5114 | 7 |
-| `tree` | 1591 | 1583 | 8 |
-| `runtime-tree` | 10191 | 10059 | 132 |
-| `open` | 44408 | 44122 | 286 |
-| all | 72248 | 71781 | 467 |
-| JASS natives (`natives.tsv`) | 1291 | 1288 | 3 |
+| `pure-tree` | 5121 | 5115 | 6 |
+| `tree` | 1591 | 1586 | 5 |
+| `runtime-tree` | 10191 | 10073 | 118 |
+| `open` | 44408 | 44205 | 203 |
+| all | 72248 | 71895 | 353 |
+| JASS natives (`natives.tsv`) | 1291 | 1289 | 2 |
 
 The next families: what stops `native_calls.py` on the functions with a
 clean contract not replaced yet (most first, counted before 2026-12-24,
@@ -2071,6 +2071,34 @@ generator takes out of the unchecked. 95 more were never called there,
 and 0x6F2AF6A0 (a word left on the stack differs) and 0x6F38DBE0 (never
 compared whole) stay the original's. The same runs compared 7,403 functions
 already in: no difference that wasn't the check's own.
+
+Then (2026-12-25): 114 functions more, a native among them, none different.
+- Rare instructions (54): ah..bh stored, compared and or'd (operand kind
+  9), `mov r16, c`, `shl`/`shr r16, c`, `setcc [m]`, `mov [g], al`, `mul
+  [m]`, `shl [m], cl`, `push esp`, `adc`/`sbb` of globals and locals,
+  `[esp + r*s - 1]`; `sbb r, r` leaves its carry (`sbb ecx, ecx; sbb ecx,
+  -1`: strcmp's end); a cookie xor'd with EBP; frames aligned to 32 and
+  64; a method called right over the locals (the last tries: the `add esp`
+  after it says it popped none).
+- The self-test's wide rounds (`WIDE`; 640 more, only for a site compared
+  on none): 34 of the unchecked left out now, not 97.
+  Each register, argument, local and nearly every word of the object is a
+  small number, -1 or the object by itself, and the stand-ins write as
+  callees do (`fill_out`: a word at a pointer to a local they're given, the
+  zeros of an object). The choice must not be linear (xorshift alone gave
+  ECX and EDX kinds that always differed the same way), and `fill_out`
+  looks only at the words every call of the function is given (`least`:
+  what's past them is the frame's, ours not the original's; it made one
+  false difference and 8 false comparisons).
+- Quick while working: `--only=<file>` decodes just the functions listed
+  (seconds to 2 minutes, not 4), only those in `call_chains_sites.rs` (a
+  build of 50 s), `WC3RUN_SELFTEST=Call_Chain` in 4 processes (20 s). Then
+  everything once (the whole self-test 11 minutes beside the replays, 4
+  in 4 processes).
+
+Left of the unchecked: three recursions whose copy can't be made
+(0x6F60B930, 0x6F7D5CD0, 0x6F7E0880), a decoder fed by a table
+(0x6F6563A0), the rest long functions reading many tables.
 
 ### Storm.dll: its ordinals named
 

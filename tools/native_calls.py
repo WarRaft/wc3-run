@@ -697,7 +697,7 @@ KEEP = 0x100
 LOADS = ('Move', 'LoadLocal', 'Arg', 'Field', 'FieldB', 'FieldW', 'Imm', 'Global', 'Lea', 'Local', 'ArgAddr', 'Movzx')
 # The x87's ops that change neither EFLAGS nor a general register.
 X87_QUIET = ('FLd', 'FILd', 'FLdSt', 'FConst', 'FArith', 'FArithSt', 'FSt', 'FISt', 'FStSt', 'FCom', 'FComSt', 'FXch', 'FChs', 'FLdcw', 'FStcw')
-STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm', 'StoreW', 'StoreWImm')
+STORES = ('StoreGlobalImm', 'StoreLocal', 'StoreLocalImm', 'StoreArg', 'StoreArgImm', 'StoreField', 'StoreFieldImm', 'StoreGlobal', 'StoreByte', 'StoreByteImm', 'StoreW', 'StoreWImm', 'StoreByteHigh', 'StoreCC')
 PUSH_LOCAL = False
 BODY_ARGS = False
 # A push of EBX/EBP/ESI/EDI not yet written decided the other way than
@@ -822,7 +822,11 @@ def under(st, p, t=None):
         return
     # A direct call's (or an import's) are noted by the check (its
     # stand-in the words over its return address: `seen_words`); a
-    # method's aren't.
+    # method's aren't. (The last tries take it: the locals end right where
+    # the function's own `add esp` says only if the method popped none, and
+    # what it reads there is the original's place, ours the same.)
+    if LATER_ALL and not st.fp:
+        return
     if p is None and not st.pushed and st.frame and 4 * st.depth == st.frame and not st.saved and not st.cookie:
         raise No('a call over the locals')
 
@@ -1190,6 +1194,10 @@ def step(at, b, k, st, nargs, size):
                     ops.append(('Local', 4, rel + st.frame))
                 elif rel >= 4 and rel % 4 == 0 and (rel - 4) // 4 < nargs:
                     ops.append(('ArgAddr', 4, (rel - 4) // 4))
+                elif -st.frame - 0x20 <= rel < -st.frame and st.frame and not st.pushed:
+                    # An index from 1 up (`[esp+eax-1]`, a string's last
+                    # byte): the place from the locals' start all the same.
+                    ops.append(('Local', 4, rel + st.frame))
                 else:
                     raise No('[esp+r*s]')
                 ops.append(('Scaled', 4, 4, ix, sc))
@@ -1256,6 +1264,26 @@ def step(at, b, k, st, nargs, size):
             kind = 3
         return (kind, x, y), ln
 
+    def place(j):
+        """The memory at ModRM b[j] as (register, offset, its length): a
+        local's, an argument's or a global's address in register 4."""
+        (kind, x, y), ln = mem_at(j)
+        if kind != 2:
+            ops.append(('Local', 4, y) if kind == 4 else ('ArgAddr', 4, y) if kind == 5 else ('Imm', 4, x))
+            x, y = 4, 0
+        return x, y, ln
+
+    def low16(r):
+        """r's low word written alone: EAX as in `low`; a kept register its
+        push has just freed, its upper half the caller's, as the original
+        has it."""
+        if r == 0:
+            low(0)
+        elif r in st.saved and r not in st.written:
+            wrote(r)
+        else:
+            need(r)
+
     # Padding (before a loop's head): nop; lea r, [r] (r ESP too: no
     # index, no displacement but zeros).
     if o == 0x90:
@@ -1276,7 +1304,7 @@ def step(at, b, k, st, nargs, size):
     # Without the `and`: EBP's frame, A 4 (the locals right under EBP's
     # word, [ebp-d] theirs).
     if k == 0 and b[0:3] == b'\x55\x8B\xEC':
-        if b[3:5] == b'\x83\xE4' and b[5] in (0xF8, 0xF0):
+        if b[3:5] == b'\x83\xE4' and b[5] in (0xF8, 0xF0, 0xE0, 0xC0):
             a, j = 256 - b[5], 6
         else:
             a, j = 4, 3
@@ -1361,6 +1389,16 @@ def step(at, b, k, st, nargs, size):
         st.written = st.written | {r}
         st.cookie = 1
         return go(2, None)
+    # The same with EBP, the frame's (`xor eax, ebp; mov [ebp-4], eax`).
+    if o == 0x33 and m in (0xC5, 0xCD, 0xD5) and st.fp > 0 and 5 not in st.written and not st.cookie:
+        r = (m >> 3) & 7
+        st.known = st.known - ({r, 8} if r == 0 else {r})
+        st.written = st.written | {r}
+        st.cookie = 1
+        return go(2, None)
+    if st.cookie == 1 and o == 0x89 and st.fp == 4 and m & 0xC7 == 0x45 and -st.frame <= s8(b, k + 2) < 0:
+        st.cookie = 0
+        return go(3)
     if st.cookie == 1 and 0x50 <= o <= 0x57 and not st.pushed:
         st.cookie = 2
         st.depth += 1
@@ -1414,6 +1452,12 @@ def step(at, b, k, st, nargs, size):
     if o == 0xA3:
         need(0)
         ops.append(('StoreGlobal', in_image(u32(b, k + 1)), 0))
+        return go(5)
+    # mov [g], al
+    if o == 0xA2:
+        need(0)
+        ops.append(('Imm', 4, in_image(u32(b, k + 1))))
+        ops.append(('StoreByte', 4, 0, 0))
         return go(5)
     # mov al, [g]: the low byte only (its address in register 4)
     if o == 0xA0:
@@ -1472,6 +1516,13 @@ def step(at, b, k, st, nargs, size):
         # (Or an argument's slot, the caller's word no longer wanted.)
         ops.append(('StoreLocal' if kind == 4 else 'StoreArg', y, 4))
         return go(1 + ln)
+    # mov [m], ah..bh
+    if o == 0x88 and m >> 6 != 3 and (m >> 3) & 7 >= 4:
+        r = (m >> 3) & 3
+        need(r)
+        x, y, ln = place(k + 1)
+        ops.append(('StoreByteHigh', x, y, r))
+        return go(1 + ln)
     if o in (0x89, 0x88) and (m >> 3) & 7 in REGS:
         r = (m >> 3) & 7
         need(r)
@@ -1482,13 +1533,6 @@ def step(at, b, k, st, nargs, size):
             wrote(m & 7)
             return go(2)
         (kind, x, y), ln = mem_at(k + 1)
-        if o == 0x88 and r not in (0, 1, 2, 3):
-            # ah..bh: the byte into register 4 first.
-            if kind != 2 or x == 4:
-                raise No
-            ops.append(('Movzx', 4, r - 4, 8 | 8 << 8))
-            ops.append(('StoreByte', x, y, 4))
-            return go(1 + ln)
         if o == 0x88 and kind == 6:
             # A global's byte: its address in register 4 (its page made the
             # check's own once it's written, `make_at`).
@@ -1542,10 +1586,24 @@ def step(at, b, k, st, nargs, size):
         if o2 == 0x90:
             return go(2)  # xchg ax, ax: padding
         rg = (m2 >> 3) & 7
+        # mov r16, imm16
+        if 0xB8 <= o2 <= 0xBF and o2 - 0xB8 in REGS:
+            low16(o2 - 0xB8)
+            ops.append(('MovW', o2 - 0xB8, 1, struct.unpack_from('<H', b, k + 2)[0], 0))
+            return go(4)
+        # shl/shr r/m16, imm (C1) or 1 (D1)
+        if o2 in (0xC1, 0xD1) and rg in (4, 5):
+            (kk, x, y), ln = w16(k + 2, True)
+            v, il = (b[k + 2 + ln] & 31, 1) if o2 == 0xC1 else (1, 0)
+            if v == 0:
+                raise No
+            kind = 10 if rg == 4 else 11
+            ops.append(('AluW', kind, x, 1, v, 0) if kk == 0 else ('AluMemW', kind, x, y, v))
+            return go(2 + ln + il, 'zs')
         # mov r16, r/m16
         if o2 == 0x8B and rg in REGS:
-            need(rg)
             (kk, x, y), ln = w16(k + 2, False)
+            low16(rg)
             ops.append(('MovW', rg, kk, x, y))
             return go(2 + ln)
         # mov r/m16, r16
@@ -1555,7 +1613,7 @@ def step(at, b, k, st, nargs, size):
                 d = m2 & 7
                 if d not in REGS:
                     raise No
-                need(d)
+                low16(d)
                 ops.append(('MovW', d, 0, rg, 0))
                 return go(2 + 1)
             (kk, x, y), ln = w16(k + 2, True)
@@ -1682,7 +1740,6 @@ def step(at, b, k, st, nargs, size):
         if o2 == 0x0F and m2 == 0xB6 and (b[k + 3] >> 3) & 7 in REGS:
             m3 = b[k + 3]
             d = (m3 >> 3) & 7
-            need(d)
             if m3 >> 6 == 3:
                 s = m3 & 7
                 need(s & 3)
@@ -1691,8 +1748,8 @@ def step(at, b, k, st, nargs, size):
             else:
                 src, ln = operand(k + 3, True)
                 ops.append(('FieldB', 4, src[1], src[2]))
+            low16(d)
             ops.append(('MovW', d, 0, 4, 0))
-            wrote(d)
             return go(3 + ln)
         # mov ax, word [g]
         if o2 == 0xA1:
@@ -1788,17 +1845,20 @@ def step(at, b, k, st, nargs, size):
         need(m & 7)
         ops.append(('CmpB', 0, m & 7, 0, 1, b[k + 2], 0))
         return go(3, 'cmp')
+    # cmp ah..bh, imm
+    if o == 0x80 and m >= 0xFC:
+        need(m & 3)
+        ops.append(('CmpB', 9, m & 3, 0, 1, b[k + 2], 0))
+        return go(3, 'cmp')
     # ALU/cmp r/m, imm (81 imm32, 83 imm8, 80 byte: cmp only)
     if o in (0x81, 0x83, 0x80) and (m >> 3) & 7 in (0, 1, 4, 5, 6, 7):
         sub = (m >> 3) & 7
         if o == 0x80 and m >> 6 != 3 and sub != 7:
             # add/or/and/sub/xor byte [m], c (flags: the byte's)
             dst, ln = mem_at(k + 1)
-            if dst[0] == 4:
-                ops.append(('Local', 4, dst[2]))
-                dst = (2, 4, 0)
             if dst[0] != 2:
-                raise No('alu byte [g], c')
+                ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]) if dst[0] == 5 else ('Imm', 4, dst[1]))
+                dst = (2, 4, 0)
             ops.append(('AluMemB', sub, dst[1], dst[2], b[k + 1 + ln]))
             return go(2 + ln, alu_flags(sub))
         if o == 0x80 and (m >> 6 == 3 or sub != 7):
@@ -1912,6 +1972,23 @@ def step(at, b, k, st, nargs, size):
     # sub, 32 xor; 3A cmp) and r/m8, r8 with a register (00, 08, 20, 28,
     # 30; 38 cmp), op al, c (04, 0C, 24, 2C, 34), op r8, c (80 /n), neg
     # and not r8 (F6 /3, /2): `AluB`, the rest of the register kept.
+    if o in (0x38, 0x3A, 0x84) + (0x02, 0x0A, 0x22, 0x2A, 0x32, 0x00, 0x08, 0x20, 0x28, 0x30) and m >> 6 == 3 and (m & 4 or m & 0x20):
+        # ah..bh among them (kind 9), read only: written by none of
+        # 1.26a's left.
+        def half(r):
+            need(r & 3)
+            return (0, r, 0) if r < 4 else (9, r - 4, 0)
+        d, src = half((m >> 3) & 7), half(m & 7)
+        if o in (0x38, 0x84) or not o & 2:
+            d, src = src, d
+        if o in (0x38, 0x3A, 0x84):
+            ops.append(('TestB' if o == 0x84 else 'CmpB',) + d + src)
+            return go(2, 'logic' if o == 0x84 else 'cmp')
+        if d[0] != 0:
+            raise No
+        sub = o >> 3
+        ops.append(('AluB', sub, d[1]) + src)
+        return go(2, alu_flags(sub))
     B8 = {0x00: 0, 0x02: 0, 0x08: 1, 0x0A: 1, 0x20: 4, 0x22: 4, 0x28: 5, 0x2A: 5, 0x30: 6, 0x32: 6}
     if o in B8 or o in (0x38, 0x3A):
         r = (m >> 3) & 7
@@ -2051,6 +2128,12 @@ def step(at, b, k, st, nargs, size):
             raise No
         ops.append(('AluMem', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], dst[1], dst[2], v))
         return go(1 + ln + il, 'zs')
+    # shl/shr/sar dword [m], cl: flags not known after
+    if o == 0xD3 and m >> 6 != 3 and (m >> 3) & 7 in (4, 5, 7):
+        need(1)
+        x, y, ln = place(k + 1)
+        ops.append(('AluMemReg', {4: 10, 5: 11, 7: 12}[(m >> 3) & 7], x, y, 1))
+        return go(1 + ln, None)
     # rol/ror r, imm (C1 /0, /1) or 1 (D1): flags not known after (x86
     # keeps ZF and SF, sets CF and OF; ours changes none)
     if o in (0xC1, 0xD1) and m >> 6 == 3 and (m >> 3) & 7 in (0, 1) and m & 7 in REGS:
@@ -2201,6 +2284,15 @@ def step(at, b, k, st, nargs, size):
             raise No
         return go(2)
     # mul/imul r: EDX:EAX EAX times r (flags not known)
+    if o == 0xF7 and m >> 6 != 3 and (m >> 3) & 7 in (4, 5):
+        # (Of memory: read into register 4 first.)
+        need(0)
+        src, ln = operand(k + 1)
+        ops.append(('Load', 4) + src)
+        ops.append(('Mul', int((m >> 3) & 7 == 5), 4))
+        wrote(0)
+        wrote(2)
+        return go(1 + ln, None)
     if o == 0xF7 and m >> 6 == 3 and (m >> 3) & 7 in (4, 5) and m & 7 in REGS:
         need(0)
         need(m & 7)
@@ -2256,8 +2348,9 @@ def step(at, b, k, st, nargs, size):
         if dst[0] in (4, 5):
             ops.append(('Local', 4, dst[2]) if dst[0] == 4 else ('ArgAddr', 4, dst[2]))
             dst = (2, 4, 0)
-        if dst[0] != 2:
-            raise No('inc [g]')
+        if dst[0] == 6:
+            ops.append(('AluGlobal', 0, dst[1], 1 if (m >> 3) & 7 == 0 else 0xFFFFFFFF))
+            return go(1 + ln, 'zs')
         ops.append(('AluMem', 0, dst[1], dst[2], 1 if (m >> 3) & 7 == 0 else 0xFFFFFFFF))
         return go(1 + ln, 'zs')
     # imul r, r/m, imm (69 imm32, 6B imm8); imul r, r/m (0F AF)
@@ -2349,14 +2442,16 @@ def step(at, b, k, st, nargs, size):
             raise No('sbb on flags not known')
         need(m & 7)
         ops.append(('AluB', 18, m & 7, 0, m & 7, 0))
-        return go(2, 'zs')
+        return go(2, 'cmp')
     # sbb r, r: 0 or -1 by the carry
     if o in (0x1B, 0x19) and m >> 6 == 3 and m & 7 == (m >> 3) & 7 and m & 7 in REGS:
         if st.flags not in ('cmp', 'add', 'logic'):
             raise No('sbb on flags not known')
         ops.append(('Alu', 18, m & 7, 0, m & 7, 0))
         wrote(m & 7)
-        return go(2, 'zs')
+        # The flags of `0 - the carry`: the carry again (`sbb ecx, ecx; sbb
+        # ecx, -1`, strcmp's end).
+        return go(2, 'cmp')
     # adc/sbb r, r/m (13/1B), r/m, r of registers (11/19), r, imm (83 /2,
     # /3): Alu 24/25, the carry in from the flags before (known: a cmp's,
     # an add's, a logic op's); the flags after not known.
@@ -2375,11 +2470,9 @@ def step(at, b, k, st, nargs, size):
             if st.flags not in ('cmp', 'add', 'logic'):
                 raise No('adc/sbb on flags not known')
             need((m >> 3) & 7)
-            (kk, x, y), ln = mem_at(k + 1)
-            if kk != 2:
-                raise No
+            x, y, ln = place(k + 1)
             ops.append(('AluMemAt', 24 if o == 0x11 else 25, x, y, 0, (m >> 3) & 7))
-            return go(1 + ln, None)
+            return go(1 + ln, 'zs')
         else:
             if m >> 6 != 3 or m & 7 not in REGS or (m >> 3) & 7 not in REGS:
                 raise No
@@ -2391,7 +2484,7 @@ def step(at, b, k, st, nargs, size):
         need(d)
         ops.append(('Alu', kind, d) + src)
         wrote(d)
-        return go(1 + ln, None)
+        return go(1 + ln, 'zs')
     # mov ah..bh, r/m8 / imm8 (B4+r): bits 8 to 16 (SetHigh; a source of
     # al..bl, memory or a constant)
     if (o == 0x8A and (m >> 3) & 7 in (4, 5, 6, 7)) or 0xB4 <= o <= 0xB7:
@@ -2439,6 +2532,13 @@ def step(at, b, k, st, nargs, size):
         ops.append(('SetCC', b[k + 2] & 7, cc))
         st.written = st.written | {b[k + 2] & 7}
         return go(3)
+    # setcc [m]
+    if o == 0x0F and 0x90 <= m <= 0x9F and b[k + 2] >> 6 != 3:
+        if m - 0x90 not in CCS.get(st.flags, ()):
+            raise No
+        x, y, ln = place(k + 2)
+        ops.append(('StoreCC', x, y, m - 0x90))
+        return go(2 + ln)
     # jcc
     if 0x70 <= o <= 0x7F or (o == 0x0F and 0x80 <= m <= 0x8F):
         cc, ln, t = (o - 0x70, 2, k + 2 + s8(b, k + 1)) if o != 0x0F else (m - 0x80, 6, k + 6 + s32(b, k + 2))
@@ -2533,6 +2633,14 @@ def step(at, b, k, st, nargs, size):
         need(o - 0x50)
         st.depth += 1
         ops.append(('Push', o - 0x50, 4 * st.depth))
+        st.pushed += 1
+        return go(1)
+    if o == 0x54 and st.pushed < KEEP:
+        # push esp: the address of the word over it (an object built in
+        # its pushed place).
+        ops.append(('Local', 4, st.frame - 4 * st.depth))
+        st.depth += 1
+        ops.append(('Push', 4, 4 * st.depth))
         st.pushed += 1
         return go(1)
     if o in (0x6A, 0x68):
@@ -3035,10 +3143,17 @@ if ALL:
             part.append((at, fn[at][14], words(ops, pop, at), pop, ops))
         return part
     todo = [at for at, r in sorted(fn.items()) if not (at in sigs or at in UNCHECKED or not clean(r) or r[14] == 'Unwind_Funclet' or hooked(at))]
+    # --only=<file>: only the functions listed there (the rest taken from
+    # the sites file as they are: a new instruction's a few functions).
+    only = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('--only=')]
+    if only:
+        want = {int(x.split()[0], 16) for x in open(only[0]) if x.strip()}
+        todo = [at for at in todo if at in want]
     # In processes, each piece's a new one (what a piece keeps, NOARGS and
     # the like, never depends on which came before it).
+    step_ = 20 if only else 500
     with multiprocessing.get_context('fork').Pool(max(1, (os.cpu_count() or 2) - 2), maxtasksperchild=1) as pool:
-        for part in pool.imap(some, [todo[i:i + 500] for i in range(0, len(todo), 500)], 1):
+        for part in pool.imap(some, [todo[i:i + step_] for i in range(0, len(todo), step_)], 1):
             out += part
 else:
     for at, (name, sig) in sorted(sigs.items()):
