@@ -3398,6 +3398,10 @@ every map with common.j's): Reforged's API (`BlzGetOriginFrame`,
 button bars, the peon bar; where the two give a number different
 meanings, Reforged's), on Game.dll's own frame functions (CLayoutFrame's
 at +0x606770 ..., a CFrame's layout at +0xB4).
+- **`BlzGetLocalClientWidth`/`Height` are the window's size in the
+  system's pixels** (points: 1440, not 2880, for a window of 1440 points
+  on a display of a scale of 2), as a map lays its interface out by
+  them; the game itself is told the display's own (`frames::window`).
 - **`jvm.j`, the one list of what jvm gives** (types, natives,
   constants: the frames', `BlzEnableCursor`, `WC3RunVersion`): its
   natives and wc3-run's registered ones the same, with their signatures,
@@ -4173,8 +4177,9 @@ on the GPU, its blending the game's; under them the world as it was
 before the first (the back buffer copied there). The game's window is
 drawn as before. The camera turns round the world's picture's middle
 (the base, fixed: the layers stacked over it, however many there are,
-don't move it). Drag on a frame (the editor there, `WC3RUN_INSPECT`,
-the frame with points) moves it in its layer's plane, the point under
+don't move it). Drag on the selected frame (the editor there,
+`WC3RUN_INSPECT`, the frame with points; one not selected is never
+moved: a click selects it first) moves it in its layer's plane, the point under
 the pointer staying under it: each of its points moved as much (what
 it's set to kept), made at each present, the editor told when it's let
 go (`dragged`, its points before and after). The selected
@@ -4207,6 +4212,10 @@ drag there through the editor's connection (`inspector::Gesture`:
 `{"cmd":"gesture","id":<frame>}` a click, `"by":[dx,dy]` a drag,
 `"handle":"RIGHT"` a resize by it once the frame's selected): the place
 in the window is found by the frame, hidden too (`WC3RUN_BACKGROUND`).
+The game itself is pressed and seen the same way: `{"cmd":"mouse","do":
+"click","at":[x,y]}`, `{"cmd":"key","key":"0x1B"}`, `{"cmd":"shot",
+"path"}` (what `WC3RUN_SCRIPT`'s steps do). The editor's told where the
+game is as it changes (`{"event":"state"}`: `menu`, `loading`, `game`).
 With `WC3RUN_SHOT` the frames drawn are logged.
 
 The frame tree (`src/game/inspector.rs`): every frame the game has, a
@@ -4218,7 +4227,8 @@ class by its RTTI (`CGlueTextButtonWar3`), rectangle (its CLayoutFrame's
 shown. The origin frames and every simple frame's children (+0x120) are
 in it too, shown or not (the command card's and the items' buttons have
 no names), an origin frame with what `BlzGetOriginFrame` finds it by
-(`origin`: the kind's constant, the index). A frame with no name is said
+(`origin`: the kind's constant, the index), and each child with the
+number `BlzFrameGetChild` finds it by (`child`; a region has none). A frame with no name is said
 as its nearest named ancestor's way down. `WC3RUN_INSPECT=<port>` gives it to the editor (VS Code's "WC3
 Frames", listening on 127.0.0.1 at that port, as `WC3RUN_DEBUG`): the
 tree when it changed (looked at twice a second), a frame clicked in the

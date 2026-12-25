@@ -387,17 +387,11 @@ pub fn children_of(p: u32, complex: bool) -> Vec<u32> {
 /// made shifts no other's, so a nameless child's number stays its own.
 static PLACES: std::sync::Mutex<(u32, std::collections::BTreeMap<u32, Vec<u32>>)> = std::sync::Mutex::new((0, std::collections::BTreeMap::new()));
 
-/// A frame's children's places, brought up to now: the gone 0, the new
-/// after the others. Asked before its children are changed, too.
-pub(super) fn places(p: u32, complex: bool) -> Vec<u32> {
+/// The children's places in `v` brought up to now: the gone 0, the new
+/// after the others.
+fn placed(v: &mut Vec<u32>, p: u32, complex: bool) {
     let is = |f: u32| !crate::game::inspector::class(f).is_empty();
     let now = children_of(p, complex);
-    let mut all = PLACES.lock().unwrap();
-    let ui = rd(GAME_UI);
-    if all.0 != ui {
-        *all = (ui, Default::default());
-    }
-    let v = all.1.entry(p).or_default();
     for c in v.iter_mut().filter(|c| **c != 0 && !now.contains(c)) {
         // Moved to another parent, or gone.
         let there = is(*c) && {
@@ -413,6 +407,29 @@ pub(super) fn places(p: u32, complex: bool) -> Vec<u32> {
             v.push(c);
         }
     }
+}
+
+/// What [`places`] would give, nothing kept (Edit UI looks, the map's own
+/// first look stays the one that numbers them).
+pub(super) fn places_now(p: u32, complex: bool) -> Vec<u32> {
+    let mut v = {
+        let all = PLACES.lock().unwrap();
+        if all.0 == rd(GAME_UI) { all.1.get(&p).cloned().unwrap_or_default() } else { Vec::new() }
+    };
+    placed(&mut v, p, complex);
+    v
+}
+
+/// A frame's children's places, brought up to now ([`placed`]). Asked
+/// before its children are changed, too.
+pub(super) fn places(p: u32, complex: bool) -> Vec<u32> {
+    let mut all = PLACES.lock().unwrap();
+    let ui = rd(GAME_UI);
+    if all.0 != ui {
+        *all = (ui, Default::default());
+    }
+    let v = all.1.entry(p).or_default();
+    placed(v, p, complex);
     v.clone()
 }
 
@@ -1962,12 +1979,21 @@ fn enable_cursor(c: &mut Call) -> u64 {
     0
 }
 
+/// The window's size as a map is told it: in the system's own pixels
+/// (points), not the display's (a Retina window of 1440 points: 1440, not
+/// 2880): what it lays out by it comes out as big as it's meant.
+fn logical(pixels: f32) -> u64 {
+    // The window's pixels to a game's, over the display's to a point.
+    let points = crate::win::host::scale() / crate::win::host::display().scale.max(0.1);
+    (pixels as f64 * points).round() as i32 as u32 as u64
+}
+
 fn client_width(_: &mut Call) -> u64 {
-    real(WINDOW_WIDTH) as i32 as u32 as u64
+    logical(window().0)
 }
 
 fn client_height(_: &mut Call) -> u64 {
-    real(WINDOW_HEIGHT) as i32 as u32 as u64
+    logical(window().1)
 }
 
 pub const NATIVES: &[Native] = &[

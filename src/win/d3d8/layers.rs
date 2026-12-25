@@ -433,7 +433,13 @@ impl View {
             {
                 c.moving = Some((f, (x, y), layer * spacing, Some(corner)));
             } else {
-                match frame {
+                // Only the selected one's dragged (a part of it: all of it):
+                // a press on another turns the view, or picks it.
+                let chosen = |f: u32| match self.picked {
+                    Picked::Frame(p) | Picked::Tree(p) if p == f || crate::game::inspector::subtree(p).contains(&f) => p,
+                    _ => 0,
+                };
+                match frame.map(|(f, z)| (if f != 0 { chosen(f) } else { 0 }, z)) {
                     Some((f, z)) if f != 0 && c.down.is_some() && crate::game::inspector::drag_start(f, None) => {
                         c.moving = Some((f, (x, y), z * spacing, None));
                         drop(c);

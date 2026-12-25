@@ -67,6 +67,7 @@ native BlzGetTriggerFrameValue takes nothing returns real
 native BlzGetTriggerFrameText takes nothing returns string
 native BlzFrameClick takes framehandle frame returns nothing
 native BlzEnableCursor takes boolean enable returns nothing
+// The window's size in the system's own pixels (a display of a scale of 2: half its pixels).
 native BlzGetLocalClientWidth takes nothing returns integer
 native BlzGetLocalClientHeight takes nothing returns integer
 native WC3RunVersion takes nothing returns integer

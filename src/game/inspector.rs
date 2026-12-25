@@ -20,7 +20,14 @@
 //! "points"?: [as the tree's], "size"?: [width, height], "visible"?,
 //! "text"?, "textures"?}` (made by the game's own functions at the next present,
 //! answered `{"event": "applied", "seq", "error"}`, the tree sent again
-//! then and after the next frame, laid out).
+//! then and after the next frame, laid out). `{"cmd": "mouse", "seq",
+//! "do": "move" | "click" | "rclick" | "dclick", "at": [x, y]}`: the mouse
+//! in the game's window (0.8 × 0.6), `{"cmd": "key", "seq", "key": "0x1B"}`
+//! a key (a virtual key's number), both answered `applied` once given;
+//! `{"cmd": "shot", "path"}`: the frame's picture written there (a BMP).
+//! To it also `{"event": "state", "state"}` when it changes: `menu`,
+//! `loading` (a map's loading screen), `game` (the map's interface is
+//! made).
 //!
 //! From Game.dll 1.26a's memory:
 //!
@@ -82,6 +89,9 @@ pub struct Node {
     pub context: u32,
     /// How `BlzGetOriginFrame` finds it, if it does: the kind, the index.
     pub origin: Option<(u32, u32)>,
+    /// The number `BlzFrameGetChild` finds it by under its parent (a
+    /// region: none).
+    pub child: Option<u32>,
     pub class: String,
     pub simple: bool,
     pub visible: bool,
@@ -333,6 +343,7 @@ pub fn tree() -> Vec<Node> {
             name: n.map(|n| n.name.clone()),
             context: n.map_or(0, |n| n.context),
             origin: origins.get(&f).map(|&(k, i, _)| (k, i)),
+            child: None,
             class: class(f),
             simple: s,
             visible: if s { rd(f + 0x94) != 0 } else { rd(f + 0xB0) & 1 == 0 },
@@ -356,9 +367,10 @@ pub fn tree() -> Vec<Node> {
             continue;
         }
         let n = node(f);
-        let s = n.simple;
+        let (s, context) = (n.simple, n.context);
         out.push(n);
-        // A simple frame's regions first, as FDF has them.
+        // A simple frame's regions first, as FDF has them (their context
+        // the frame's: `BlzGetFrameByName` finds them so).
         if s {
             for (r, layer) in regions(f) {
                 if !seen.insert(r) {
@@ -371,7 +383,7 @@ pub fn tree() -> Vec<Node> {
                 {
                     textures.push(("File", t));
                 }
-                out.push(Node { id: r, parent: f, name: None, context: 0, origin: None, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), level: rd(f + 0x84) as i32, points: Vec::new(), textures, text: None, model: None });
+                out.push(Node { id: r, parent: f, name: None, context, origin: None, child: None, class, simple: true, visible: true, rect: [real(r + 0x48), real(r + 0x44), real(r + 0x50), real(r + 0x4C)], size: [real(r + 0x58), real(r + 0x5C)], layer: Some(layer), level: rd(f + 0x84) as i32, points: Vec::new(), textures, text: None, model: None });
             }
         }
         if let Some(c) = kids.get(&f) {
@@ -382,6 +394,12 @@ pub fn tree() -> Vec<Node> {
     // address, a CFrame's +0xB4) and textures (a CBackdropFrame's +0x178
     // the background, +0x17C the edge).
     let ids: HashMap<u32, u32> = out.iter().map(|n| (if n.simple { n.id } else { n.id + 0xB4 }, n.id)).collect();
+    // Each child's number among its parent's.
+    let mut placed: HashMap<u32, Vec<u32>> = HashMap::new();
+    for n in out.iter_mut().filter(|n| n.parent != 0 && n.layer.is_none()) {
+        let all = placed.entry(n.parent).or_insert_with(|| super::frames::places_now(n.parent, !n.simple));
+        n.child = all.iter().position(|&c| c == n.id).map(|i| i as u32);
+    }
     for n in &mut out {
         n.points = points(if n.simple { n.id } else { n.id + 0xB4 }, &ids);
         // A CTextFrame's text at +0x1E8, a CSimpleFontString's at +0x9C
@@ -1096,6 +1114,33 @@ impl Gesture {
     }
 }
 
+/// The mouse or a key asked for (`mouse`, `key`), given at the next frame.
+fn input(v: &serde_json::Value) -> Result<(), String> {
+    let step = if v["cmd"] == "key" {
+        let k = v["key"].as_str().and_then(|k| u32::from_str_radix(k.trim_start_matches("0x"), 16).ok()).filter(|k| (1..256).contains(k)).ok_or("key: a virtual key's number (0x1B)")?;
+        vec!["key".into(), format!("{k:x}")]
+    } else {
+        let what = v["do"].as_str().filter(|d| matches!(*d, "move" | "click" | "rclick" | "dclick")).ok_or("do: move, click, rclick or dclick")?;
+        let at = |i: usize, most: f64| v["at"][i].as_f64().filter(|a| (0.0..=most).contains(a)).map(|a| a / most).ok_or("at: [x, y] within 0.8 × 0.6");
+        // (Parts of the window, y from its top; never its very edge.)
+        let (x, y) = (at(0, 0.8)?.min(0.9999), (1.0 - at(1, 0.6)?).min(0.9999));
+        vec![what.into(), format!("{x:.5}"), format!("{y:.5}")]
+    };
+    crate::win::host::act_words(step);
+    Ok(())
+}
+
+/// Where the game is: `menu`, `loading`, `game`.
+fn state() -> &'static str {
+    if crate::win::host::is_loading() {
+        "loading"
+    } else if super::frames::has_ui() {
+        "game"
+    } else {
+        "menu"
+    }
+}
+
 /// The next gesture asked for, once `place` finds where it's made (its
 /// frame drawn, its handle there); else it waits.
 pub fn gesture<T>(place: impl FnOnce(&Gesture) -> Option<T>) -> Option<T> {
@@ -1148,6 +1193,13 @@ fn editor() -> Option<&'static Editor> {
                         *e.selected.lock().unwrap() = Some(v["id"].as_u64().unwrap_or(0) as u32);
                     } else if v["cmd"] == "set" {
                         e.edits.lock().unwrap().push(v);
+                    } else if v["cmd"] == "mouse" || v["cmd"] == "key" {
+                        let r = input(&v);
+                        let _ = e.out.send(serde_json::json!({"event": "applied", "seq": v["seq"], "error": r.err()}).to_string());
+                    } else if v["cmd"] == "shot" {
+                        if let Some(p) = v["path"].as_str() {
+                            crate::win::host::act_words(vec!["shot".into(), p.into()]);
+                        }
                     } else if v["cmd"] == "gesture" {
                         match Gesture::of(&v) {
                             Some(g) => e.gestures.lock().unwrap().push(g),
@@ -1183,6 +1235,13 @@ pub fn presented() {
     if N.fetch_add(1, Ordering::Relaxed) % 30 != 0 && !again {
         return;
     }
+    static STATE: Mutex<&str> = Mutex::new("");
+    let state = state();
+    if std::mem::replace(&mut *STATE.lock().unwrap(), state) != state
+        && let Some(e) = on().then(editor).flatten()
+    {
+        let _ = e.out.send(serde_json::json!({"event": "state", "state": state}).to_string());
+    }
     let nodes = tree();
     let mut last = LAST.lock().unwrap();
     if *last == nodes {
@@ -1207,7 +1266,7 @@ pub fn presented() {
                 let textures: Vec<serde_json::Value> = n.textures.iter().map(|(f, t)| serde_json::json!({"field": f, "file": t})).collect();
                 let size = n.size.map(|v| (v as f64 * 100000.0).round() / 100000.0);
                 let origin = n.origin.map(|(k, i)| serde_json::json!({"kind": super::frames::origin_name(k), "index": i}));
-                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "origin": origin, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "level": n.level, "points": points, "textures": textures, "text": n.text, "model": n.model})
+                serde_json::json!({"id": n.id, "parent": n.parent, "name": n.name, "context": n.context, "origin": origin, "child": n.child, "class": n.class, "simple": n.simple, "visible": n.visible, "rect": r, "size": size, "layer": n.layer, "level": n.level, "points": points, "textures": textures, "text": n.text, "model": n.model})
             })
             .collect();
         let _ = e.out.send(serde_json::json!({"event": "tree", "frames": frames}).to_string());

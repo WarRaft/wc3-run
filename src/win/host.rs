@@ -993,6 +993,11 @@ pub fn act(step: &str) {
     ACTS.lock().unwrap().push(step.split_whitespace().map(String::from).collect());
 }
 
+/// [`act`] with its words given (a path with spaces in it).
+pub fn act_words(step: Vec<String>) {
+    ACTS.lock().unwrap().push(step);
+}
+
 /// Whether the game was last told its window is active.
 static ACTIVE: AtomicBool = AtomicBool::new(true);
 
