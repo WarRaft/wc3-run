@@ -10,6 +10,7 @@
 
 use super::*;
 use std::sync::Mutex;
+use std::sync::atomic::AtomicU64;
 
 /// The game's list: how many, and the pointers.
 const COUNT: u32 = 0x6FAD_BF58;
@@ -88,14 +89,29 @@ struct State {
     /// To be read again: a new batch.
     stale: bool,
     lights: Vec<Light>,
-    /// The texture's, not yet taken.
-    texels: Option<Texels>,
+    /// The batch's, not yet taken.
+    around: Option<Around>,
+}
+
+/// What a batch's cells are made of, by the render thread (`texels`): 4% of
+/// a busy frame, the game's thread's before.
+pub struct Around {
+    lights: Vec<Light>,
+    eye: [f32; 2],
+    falloff: [f32; 2],
+    lamps: Option<[f32; 3]>,
+}
+
+impl Around {
+    pub fn texels(&self) -> Texels {
+        texels(&self.lights, self.eye, self.falloff, self.lamps)
+    }
 }
 
 /// The cells, the lights, the lamps with shadows.
-type Texels = (Vec<u8>, Vec<u8>, Vec<Lamp>);
+pub type Texels = (Vec<u8>, Vec<u8>, Vec<Lamp>);
 
-static STATE: Mutex<State> = Mutex::new(State { stale: true, lights: Vec::new(), texels: None });
+static STATE: Mutex<State> = Mutex::new(State { stale: true, lights: Vec::new(), around: None });
 
 /// The lights of the game's list that are on: the suns (`at` where they
 /// shine) or the points.
@@ -136,31 +152,40 @@ fn read() -> Vec<Light> {
 /// A grid's cells, `most` bytes each: the numbers of the lights that reach
 /// it, the strongest at its middle if they're more.
 fn grid(lights: &[&Light], reaches: &[f32], at: &impl Fn(&Light, f32, f32) -> f32, corner: [f32; 2], size: f32, side: usize, most: usize) -> Vec<u8> {
-    let mut cells: Vec<Vec<u8>> = vec![Vec::new(); side * side];
+    // The numbers first, as many as a cell has; the cells with more apart.
+    let mut out = vec![255u8; side * side * most];
+    let mut full = vec![0u8; side * side];
+    let mut over: std::collections::HashMap<usize, Vec<u8>> = std::collections::HashMap::new();
     for (i, (l, &r)) in lights.iter().zip(reaches).enumerate() {
         let cell = |x: f32, k: usize| ((x - corner[k]) / size).floor().clamp(-1.0, side as f32) as i32;
+        // How far the light is from a row or a column (squared).
+        let away = |c: i32, k: usize| {
+            let lo = corner[k] + c as f32 * size;
+            let d = l.at[k] - l.at[k].clamp(lo, lo + size);
+            d * d
+        };
         for y in cell(l.at[1] - r, 1).max(0)..=cell(l.at[1] + r, 1).min(side as i32 - 1) {
+            let dy = away(y, 1);
             for x in cell(l.at[0] - r, 0).max(0)..=cell(l.at[0] + r, 0).min(side as i32 - 1) {
                 // The cell's nearest point to the light within its reach.
-                let away = [(x, 0), (y, 1)].map(|(c, k)| {
-                    let lo = corner[k] + c as f32 * size;
-                    l.at[k] - l.at[k].clamp(lo, lo + size)
-                });
-                if away[0] * away[0] + away[1] * away[1] < r * r {
-                    cells[y as usize * side + x as usize].push(i as u8);
+                if away(x, 0) + dy < r * r {
+                    let c = y as usize * side + x as usize;
+                    let n = full[c] as usize;
+                    if n < most {
+                        out[c * most + n] = i as u8;
+                        full[c] += 1;
+                    } else {
+                        over.entry(c).or_insert_with(|| out[c * most..(c + 1) * most].to_vec()).push(i as u8);
+                    }
                 }
             }
         }
     }
-    let mut out = vec![255u8; side * side * most];
-    for (c, list) in cells.iter_mut().enumerate() {
-        if list.len() > most {
-            let [x, y] = [c % side, c / side].map(|c| (c as f32 + 0.5) * size);
-            let score = |i: u8| at(lights[i as usize], corner[0] + x, corner[1] + y);
-            list.sort_by(|&a, &b| score(b).total_cmp(&score(a)));
-            list.truncate(most);
-        }
-        out[c * most..c * most + list.len()].copy_from_slice(list);
+    for (c, mut list) in over {
+        let [x, y] = [c % side, c / side].map(|c| (c as f32 + 0.5) * size);
+        let score = |i: u8| at(lights[i as usize], corner[0] + x, corner[1] + y);
+        list.sort_by(|&a, &b| score(b).total_cmp(&score(a)));
+        out[c * most..(c + 1) * most].copy_from_slice(&list[..most]);
     }
     out
 }
@@ -235,12 +260,12 @@ pub fn worlds(set: impl Iterator<Item = [f32; 3]>, eye: [f32; 3], ahead: [f32; 3
     if std::mem::replace(&mut s.stale, false) {
         s.lights = read();
         let lamps = (shadows && !listed(true).any(|l| l.strength() > FAINT)).then(|| looked_at(&s.lights, eye, ahead));
-        let t = texels(&s.lights, [eye[0], eye[1]], falloff, lamps);
         for l in s.lights.iter().filter(|_| log::log_enabled!(log::Level::Trace)) {
             log::trace!("a light at {:?}: diffuse {:?}, ambient {:?}", l.at, l.diffuse, l.ambient);
         }
-        LAMPS_ON.store(!t.2.is_empty(), Ordering::Relaxed);
-        s.texels = Some(t);
+        let within = |c: [f32; 3]| s.lights.iter().any(|l| (0..3).map(|k| (l.at[k] - c[k]).powi(2)).sum::<f32>() < LAMPS_WITHIN * LAMPS_WITHIN);
+        LAMPS_ON.store(lamps.is_some_and(within), Ordering::Relaxed);
+        s.around = Some(Around { lights: s.lights.clone(), eye: [eye[0], eye[1]], falloff, lamps });
         static SAID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         if SAID.fetch_max(s.lights.len(), Ordering::Relaxed) < s.lights.len() {
             log::debug!("lights: {} in the world", s.lights.len());
@@ -250,11 +275,19 @@ pub fn worlds(set: impl Iterator<Item = [f32; 3]>, eye: [f32; 3], ahead: [f32; 3
     set.peek().is_some() && set.all(|p| s.lights.iter().any(|l| l.at == p))
 }
 
-/// The batch's cells and lights, if it has one; the next batch reads the list anew.
-pub fn take() -> Option<Texels> {
+/// The batches handed over: another, the list read again.
+static BATCH: AtomicU64 = AtomicU64::new(0);
+
+pub fn batch() -> u64 {
+    BATCH.load(Ordering::Relaxed)
+}
+
+/// The batch's lights, if it has them; the next batch reads the list anew.
+pub fn take() -> Option<Around> {
     let mut s = STATE.lock().unwrap();
     s.stale = true;
-    s.texels.take()
+    BATCH.fetch_add(1, Ordering::Relaxed);
+    s.around.take()
 }
 
 #[cfg(test)]
@@ -320,5 +353,39 @@ mod tests {
     fn the_camera_looks_at_the_lights_height() {
         let c = looked_at(&[light(0.0, 0.0, 1.0)], [0.0, -1000.0, 1100.0], [0.0, 0.7071, -0.7071]);
         assert!((c[1]).abs() < 1.0 && (c[2] - 100.0).abs() < 1.0, "{c:?}");
+    }
+
+    /// The cells as they're meant: each asked every light.
+    #[test]
+    fn every_cell_has_the_ones_within() {
+        let mut seed = 7u32;
+        let mut next = |n: u32| {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            (seed >> 8) % n
+        };
+        for most in [2, 8, 64] {
+            let all: Vec<Light> = (0..60).map(|_| light(next(6000) as f32 - 3000.0, next(6000) as f32 - 3000.0, 1.0 + next(100) as f32)).collect();
+            let refs: Vec<&Light> = all.iter().collect();
+            let reaches: Vec<f32> = all.iter().map(|_| next(1500) as f32).collect();
+            let at = |l: &Light, x: f32, y: f32| l.strength() / (1.0 + (l.at[0] - x).hypot(l.at[1] - y));
+            let (corner, size, side) = ([-2048.0, -2048.0], 256.0, 16);
+            let got = grid(&refs, &reaches, &at, corner, size, side, most);
+            for c in 0..side * side {
+                let lo = [corner[0] + (c % side) as f32 * size, corner[1] + (c / side) as f32 * size];
+                let mut want: Vec<u8> = (0..all.len())
+                    .filter(|&i| {
+                        let d = [0, 1].map(|k| all[i].at[k] - all[i].at[k].clamp(lo[k], lo[k] + size));
+                        d[0] * d[0] + d[1] * d[1] < reaches[i] * reaches[i]
+                    })
+                    .map(|i| i as u8)
+                    .collect();
+                if want.len() > most {
+                    let score = |i: u8| at(&all[i as usize], lo[0] + size / 2.0, lo[1] + size / 2.0);
+                    want.sort_by(|&a, &b| score(b).total_cmp(&score(a)));
+                }
+                want.resize(most, 255);
+                assert_eq!(got[c * most..(c + 1) * most], want[..], "cell {c}");
+            }
+        }
     }
 }

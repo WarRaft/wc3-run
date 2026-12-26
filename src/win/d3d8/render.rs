@@ -25,7 +25,7 @@ pub struct Job {
     pub cursor: (f32, f32),
     pub orders: Vec<transition::Order>,
     pub world: World,
-    pub lights: Option<(Vec<u8>, Vec<u8>, Vec<lights::Lamp>)>,
+    pub lights: Option<lights::Around>,
     pub stream: Vec<u8>,
     pub uni: Vec<u8>,
     pub up: Option<Upload>,
@@ -225,7 +225,7 @@ impl Out {
             cmds.append(&mut top);
         }
         let mut lamps = Vec::new();
-        if let Some((cells, list, l)) = lights {
+        if let Some((cells, list, l)) = lights.map(|l| l.texels()) {
             lamps = l;
             let size = self.light_cells.size();
             self.queue.write_texture(self.light_cells.as_image_copy(), &cells, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * size.width), rows_per_image: None }, size);

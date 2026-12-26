@@ -15,7 +15,7 @@ use crate::gl;
 
 const IDENTITY: [f32; 16] = [1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Copy, Default, PartialEq)]
 pub(super) struct Light {
     pub(super) raw: [u32; 26],
     pub(super) on: bool,
@@ -44,6 +44,9 @@ pub(super) struct Dev {
     pub(super) back: u32,
     pub(super) depth: u32,
     pub(super) state_blocks: u32,
+    /// How many times the lights or the view changed (what's lit is kept
+    /// till then).
+    pub(super) lit_by: u64,
 }
 
 static DEV: Mutex<Option<Dev>> = Mutex::new(None);
@@ -128,12 +131,30 @@ fn write_m(at: u32, m: &[f32; 16]) {
     }
 }
 
+/// The view set.
+fn look(d: &mut Dev, m: [f32; 16]) {
+    if d.view.map(f32::to_bits) != m.map(f32::to_bits) {
+        d.view = m;
+        d.lit_by += 1;
+    }
+}
+
+/// A light changed: one off is another only once it's on.
+fn light(d: &mut Dev, i: u32, f: impl FnOnce(&mut Light)) {
+    let l = d.lights.entry(i).or_default();
+    let was = *l;
+    f(l);
+    if *l != was && (l.on || was.on) {
+        d.lit_by += 1;
+    }
+}
+
 pub(super) fn mul(a: &[f32; 16], b: &[f32; 16]) -> [f32; 16] {
     // Row-major a * b (D3D's order).
     let mut r = [0f32; 16];
     for i in 0..4 {
         for j in 0..4 {
-            r[i * 4 + j] = (0..4).map(|k| a[i * 4 + k] * b[k * 4 + j]).sum();
+            r[i * 4 + j] = a[i * 4] * b[j] + a[i * 4 + 1] * b[4 + j] + a[i * 4 + 2] * b[8 + j] + a[i * 4 + 3] * b[12 + j];
         }
     }
     r
@@ -203,6 +224,7 @@ pub fn create(c: &mut Call) -> u64 {
         back,
         depth,
         state_blocks: 0,
+        lit_by: 0,
     });
     put(c.arg(6), at);
     D3D_OK
@@ -847,7 +869,7 @@ fn methods() -> Vec<Method> {
         ("SetTransform", 3, m(|c| {
             let mtx = read_m(c.arg(2));
             with(|d| match c.arg(1) {
-                2 => d.view = mtx,
+                2 => look(d, mtx),
                 3 => d.proj = mtx,
                 256 => d.world = mtx,
                 t @ 16..=23 => d.tex_m[(t - 16) as usize] = mtx,
@@ -869,7 +891,7 @@ fn methods() -> Vec<Method> {
         ("MultiplyTransform", 3, m(|c| {
             let mtx = read_m(c.arg(2));
             with(|d| match c.arg(1) {
-                2 => d.view = mul(&mtx, &d.view),
+                2 => look(d, mul(&mtx, &d.view)),
                 3 => d.proj = mul(&mtx, &d.proj),
                 256 => d.world = mul(&mtx, &d.world),
                 _ => {}
@@ -902,12 +924,12 @@ fn methods() -> Vec<Method> {
         })),
         ("SetLight", 3, m(|c| {
             let raw: [u32; 26] = std::array::from_fn(|i| unsafe { mem::read_u32(c.arg(2) + 4 * i as u32) });
-            with(|d| d.lights.entry(c.arg(1)).or_default().raw = raw);
+            with(|d| light(d, c.arg(1), |l| l.raw = raw));
             D3D_OK
         })),
         ("GetLight", 3, None),
         ("LightEnable", 3, m(|c| {
-            with(|d| d.lights.entry(c.arg(1)).or_default().on = c.arg(2) != 0);
+            with(|d| light(d, c.arg(1), |l| l.on = c.arg(2) != 0));
             D3D_OK
         })),
         ("GetLightEnable", 3, None),

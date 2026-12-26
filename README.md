@@ -4485,9 +4485,10 @@ states, `settle`, `fill`, `gpu::draw`: a quarter of the frame) isn't made.
 So in order:
 
 1. done: the render thread (above);
-2. `gpu::draw` cheaper (`snap`: 5.6%): what a draw shares with the one
-   before (the lights' block, the states, the matrices not touched) not
-   made again;
+2. done: `gpu::draw` cheaper: with every light on, `snap` 8% of a busy
+   frame to 1.9, all of `draw` 12.3 to 7.1 ("What a draw takes" below).
+   Left of `snap`: half is the lights' block made anew where the game sets
+   other lights (a cell of its own a thing);
 3. `Scene_DrawOpaque` ours: done for copies, with bones and without
    (above). Left: the copies one instanced draw (for the GPU and the
    render thread);
@@ -4582,6 +4583,17 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
   0.22 million of Lost Temple and Booty Bay, 5000 emitters made up (turning
   ones, which no replay had): every vertex the same. `tools/share.py` gives
   a part's share of a profile.
+- **What a draw takes** (`snap` in `src/win/d3d8/gpu.rs`;
+  `WC3RUN_SNAP=check`: what's kept compared with it made again): what
+  lights it (`Lit`) kept till a light, the view or the batch is another
+  (`Dev::lit_by`); the unlit ones between ask nothing. The grid of the
+  world's lights (3.6% of the frame) is made by the render thread, which
+  has the time (`lights::Around`), with no vector a cell. 2026-12-26: 300,000
+  draws of the dungeon, 0 differ; two pictures of the same fight look the
+  same. Four pairs of runs in turn: 0 to 13% more frames a second, about 5
+  on average; melee maps no different. The game's thread is still what
+  holds the frame (96% busy, 0.2% waiting for the render thread, itself a
+  fifth busy): moving work to that thread pays.
 - **The lights near a thing** (`src/game/near.rs`; `WC3RUN_NEAR=0`: the
   game's own; `=check`: both, compared): `Lights_Near`, the choice of a
   cell's strongest, once a frame each; the cells' table and lists stay the

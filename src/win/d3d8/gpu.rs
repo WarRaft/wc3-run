@@ -2862,23 +2862,115 @@ pub enum Src {
     IndexedUp { min: u32, num: u32, indices: u32, wide: bool, data: u32, stride: u32 },
 }
 
+// Numbers' bytes as they are in memory (little-endian everywhere we are).
 fn words(v: &mut Vec<u8>, w: &[u32]) {
-    for x in w {
-        v.extend_from_slice(&x.to_le_bytes());
-    }
+    v.extend_from_slice(unsafe { std::slice::from_raw_parts(w.as_ptr().cast(), 4 * w.len()) });
 }
 
 fn floats(v: &mut Vec<u8>, f: &[f32]) {
-    for x in f {
-        v.extend_from_slice(&x.to_le_bytes());
+    v.extend_from_slice(unsafe { std::slice::from_raw_parts(f.as_ptr().cast(), 4 * f.len()) });
+}
+
+/// What lights a draw: the same for the next ones till a light, the view or
+/// the batch is another (`Dev::lit_by`).
+#[derive(Clone, PartialEq, Debug)]
+struct Lit {
+    /// The lights' uniforms.
+    l: Arc<Vec<u8>>,
+    count: u32,
+    /// The first directional one's way (in the world).
+    sun: Option<[f32; 3]>,
+    /// Its point lights by the pixel; all the world's.
+    px: bool,
+    all: bool,
+}
+
+/// What `Lit` is by: the device's lights, the batch, the world's, the
+/// shadows on.
+type LitBy = (u64, u64, bool, bool);
+
+/// `WC3RUN_SNAP=check`: what's kept compared with it made again.
+fn lit(d: &Dev, on: bool, world: bool) -> Lit {
+    static NONE: OnceLock<Lit> = OnceLock::new();
+    if !on {
+        // Between the lit ones: they keep theirs.
+        return NONE.get_or_init(|| Lit { l: Arc::new(Vec::new()), count: 0, sun: None, px: false, all: false }).clone();
     }
+    static KEPT: Mutex<Option<(LitBy, Lit)>> = Mutex::new(None);
+    static CHECK: OnceLock<bool> = OnceLock::new();
+    static SEEN: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+    let mut kept = KEPT.lock().unwrap();
+    let by = |batch| (d.lit_by, batch, world, shadows());
+    if let Some((k, l)) = kept.as_ref()
+        && *k == by(lights::batch())
+    {
+        if *CHECK.get_or_init(|| std::env::var("WC3RUN_SNAP").is_ok_and(|v| v == "check")) {
+            let again = lit_anew(d, world);
+            if again != *l && SEEN[1].fetch_add(1, Ordering::Relaxed) < 20 {
+                log::warn!("snap: other lights kept than there are: {l:?}, now {again:?}");
+            }
+            let n = SEEN[0].fetch_add(1, Ordering::Relaxed) + 1;
+            if n % 100_000 == 0 {
+                log::info!("snap: {n} draws' lights kept, {} made, {} differ", SEEN[2].load(Ordering::Relaxed), SEEN[1].load(Ordering::Relaxed));
+            }
+        }
+        return l.clone();
+    }
+    SEEN[2].fetch_add(1, Ordering::Relaxed);
+    let l = lit_anew(d, world);
+    *kept = Some((by(lights::batch()), l.clone()));
+    l
+}
+
+fn lit_anew(d: &Dev, world: bool) -> Lit {
+    let mut lights: Vec<_> = {
+        d.lights.values().filter(|l| l.on).take(8).map(|l| l.raw).collect()
+    };
+    // Lit by its point lights by the pixel; by all the world's instead of
+    // the ones set, when those are the world's (the sun put back if they
+    // left it out).
+    let px = world && pixel_lights_on() && lights.iter().any(|raw| raw[0] != 3);
+    let all = px && all_lights_on() && {
+        let v = &d.view;
+        let eye = [0, 1, 2].map(|i| -(0..3).map(|j| v[12 + j] * v[4 * i + j]).sum::<f32>());
+        let f = |raw: &[u32; 26], i: usize| f32::from_bits(raw[i]);
+        let falloff = lights.iter().find(|raw| raw[0] != 3).map_or([0.0; 2], |raw| [f(raw, 22), f(raw, 23)]);
+        lights::worlds(lights.iter().filter(|raw| raw[0] != 3).map(|raw| [f(raw, 13), f(raw, 14), f(raw, 15)]), eye, [v[2], v[6], v[10]], falloff, shadows() && lamp_shadows_on())
+    };
+    if all && lights.len() < 8 && lights.iter().all(|raw| raw[0] != 3) {
+        lights.extend(lights::sun());
+    }
+    let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
+    let mut lb = Vec::with_capacity(if all { L_SIZE as usize } else { lights.len() * 112 });
+    for raw in &lights {
+        let r = |i: usize| f32::from_bits(raw[i]);
+        let view = &d.view;
+        let pos = [r(13), r(14), r(15)];
+        let p = [0, 1, 2].map(|j| pos[0] * view[j] + pos[1] * view[4 + j] + pos[2] * view[8 + j] + view[12 + j]);
+        let dir = [r(16), r(17), r(18)];
+        let mut dv = [0, 1, 2].map(|j| dir[0] * view[j] + dir[1] * view[4 + j] + dir[2] * view[8 + j]);
+        let len = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
+        if len > 0.0 {
+            dv = dv.map(|x| x / len);
+        }
+        floats(&mut lb, &[r(1), r(2), r(3), r(4), r(5), r(6), r(7), r(8), r(9), r(10), r(11), r(12)]);
+        floats(&mut lb, &[p[0], p[1], p[2], raw[0] as f32]);
+        floats(&mut lb, &[dv[0], dv[1], dv[2], r(19)]);
+        floats(&mut lb, &[r(21), r(22), r(23), r(20)]);
+        floats(&mut lb, &[(r(24) / 2.0).cos(), (r(25) / 2.0).cos(), 0.0, 0.0]);
+    }
+    if all {
+        lb.resize(8 * 112, 0);
+        floats(&mut lb, &d.view);
+    }
+    Lit { l: Arc::new(lb), count: lights.len() as u32, sun, px, all }
 }
 
 /// What a draw takes from the device's state.
 struct Snap {
     key: PipeKey,
     u: Vec<u8>,
-    l: Vec<u8>,
+    l: Arc<Vec<u8>>,
     textures: [u32; 4],
     samplers: [SamplerKey; 4],
     viewport: [u32; 6],
@@ -2988,26 +3080,11 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         3 => 3,
         _ => 0,
     };
-    let mut lights: Vec<_> = {
-        d.lights.values().filter(|l| l.on).take(8).map(|l| l.raw).collect()
-    };
-    // Drawn by the world's camera; lit by its point lights by the pixel;
-    // by all the world's instead of the ones set, when those are the
-    // world's (the sun put back if they left it out).
+    // Drawn by the world's camera.
     let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
-    let px = world && lit && pixel_lights_on() && lights.iter().any(|raw| raw[0] != 3);
-    let all = px && all_lights_on() && {
-        let v = &d.view;
-        let eye = [0, 1, 2].map(|i| -(0..3).map(|j| v[12 + j] * v[4 * i + j]).sum::<f32>());
-        let f = |raw: &[u32; 26], i: usize| f32::from_bits(raw[i]);
-        let falloff = lights.iter().find(|raw| raw[0] != 3).map_or([0.0; 2], |raw| [f(raw, 22), f(raw, 23)]);
-        lights::worlds(lights.iter().filter(|raw| raw[0] != 3).map(|raw| [f(raw, 13), f(raw, 14), f(raw, 15)]), eye, [v[2], v[6], v[10]], falloff, shadows() && lamp_shadows_on())
-    };
-    if all && lights.len() < 8 && lights.iter().all(|raw| raw[0] != 3) {
-        lights.extend(lights::sun());
-    }
+    let Lit { l: lb, count, sun, px, all } = self::lit(d, lit, world);
     let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5;
-    words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, if lit { lights.len() as u32 } else { 0 }]);
+    words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, count]);
     let source = |s: u32| -> u32 {
         let has = match s {
             1 => l.diffuse.is_some(),
@@ -3050,31 +3127,6 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
     words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5 | (all as u32) << 6, if water { ms } else { 0 }, a, b]);
-    let sun = lights.iter().find(|raw| raw[0] == 3).map(|raw| [f32::from_bits(raw[16]), f32::from_bits(raw[17]), f32::from_bits(raw[18])]);
-    let mut lb = Vec::with_capacity(if lit { lights.len() * 80 } else { 0 });
-    if lit {
-        for raw in &lights {
-            let r = |i: usize| f32::from_bits(raw[i]);
-            let view = &d.view;
-            let pos = [r(13), r(14), r(15)];
-            let p = [0, 1, 2].map(|j| pos[0] * view[j] + pos[1] * view[4 + j] + pos[2] * view[8 + j] + view[12 + j]);
-            let dir = [r(16), r(17), r(18)];
-            let mut dv = [0, 1, 2].map(|j| dir[0] * view[j] + dir[1] * view[4 + j] + dir[2] * view[8 + j]);
-            let len = (dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]).sqrt();
-            if len > 0.0 {
-                dv = dv.map(|x| x / len);
-            }
-            floats(&mut lb, &[r(1), r(2), r(3), r(4), r(5), r(6), r(7), r(8), r(9), r(10), r(11), r(12)]);
-            floats(&mut lb, &[p[0], p[1], p[2], raw[0] as f32]);
-            floats(&mut lb, &[dv[0], dv[1], dv[2], r(19)]);
-            floats(&mut lb, &[r(21), r(22), r(23), r(20)]);
-            floats(&mut lb, &[(r(24) / 2.0).cos(), (r(25) / 2.0).cos(), 0.0, 0.0]);
-        }
-        if all {
-            lb.resize(8 * 112, 0);
-            floats(&mut lb, &d.view);
-        }
-    }
     Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, world_matrix: d.world, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1, view: d.view, proj: d.proj, world_at }
 }
 
@@ -3851,7 +3903,7 @@ const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1
 pub struct Drawn {
     cmd: DrawCmd,
     u: Vec<u8>,
-    l: Vec<u8>,
+    l: Arc<Vec<u8>>,
     view: [f32; 16],
     proj: [f32; 16],
     world_at: usize,
