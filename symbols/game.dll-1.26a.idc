@@ -19,6 +19,8 @@ static main() {
   set_func_cmt(0x6f011390, "thiscall: A random generator's step: [this] the value, [this+4] four byte offsets into Random_Table moved back by 4, 12, 24, 28 (wrapping at 0xbc, 0xd4, 0xec, 0xf4); the words there rotated by 1, 2, 3 (one not) and xored, added to the value: returned. Everything the game and its simulation draw. [replaced in wc3-run]", 1);
   set_name(0x6f011550, "Vec3_Normalize", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f011550, "thiscall: Made 1 long. [replaced in wc3-run]", 1);
+  set_name(0x6f0116a0, "Platforms_Unplace", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f0116a0, "fastcall: (the platforms' list): each one's sprite no longer placed; once a frame. [replaced in wc3-run]", 1);
   set_name(0x6f0116e0, "Platforms_Meet", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f0116e0, "thiscall: (ECX the list: +4 how many, +8 entries of 0x2c; a segment's two ends, where the nearest's part goes) every walkable model tried. [replaced in wc3-run]", 1);
   set_name(0x6f011780, "Platforms_HeightAt", SN_NOWARN | SN_FORCE);
@@ -3113,6 +3115,10 @@ static main() {
   set_func_cmt(0x6f4d3220, "fastcall: EDX: whether to bring it up to it now; the colour. [replaced in wc3-run]", 1);
   set_name(0x6f4d32e0, "Sprite_SetReplaceable", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d32e0, "fastcall: ECX the sprite, EDX a texture; its number. [replaced in wc3-run]", 1);
+  set_name(0x6f4d3380, "Sprite_Unplace", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4d3380, "fastcall: Its mark of being placed (+0x28 & 0x200000) taken off: what asks of it next places it. [replaced in wc3-run]", 1);
+  set_name(0x6f4d4100, "SpriteSmall_Animate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4d4100, "thiscall: (the time passed, ?, ?, placed out of view too): the step of the sprites of the table 0x6F954DD4, as SpriteUber_Animate. [replaced in wc3-run]", 1);
   set_name(0x6f4d4340, "SpriteUber_Animate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d4340, "thiscall: CSpriteUber's own at its vtable's +0xC: by it one is told from other sprites. Not read through. [replaced in wc3-run]", 1);
   set_name(0x6f4d7e50, "Sprite_Animate", SN_NOWARN | SN_FORCE);
@@ -3209,8 +3215,12 @@ static main() {
   set_func_cmt(0x6f50b790, "fastcall: (ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out. [replaced in wc3-run]", 1);
   set_name(0x6f50ba80, "Instance_Draw", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50ba80, "fastcall: A model instance's all: its pieces, emitters, ribbons, objects, and those attached. [replaced in wc3-run]", 1);
+  set_name(0x6f50bbd0, "Instance_InView", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f50bbd0, "fastcall: (the instance, its matrix, with what's attached): its sphere is in view. [replaced in wc3-run]", 1);
   set_name(0x6f50bfc0, "Model_MeetsSegment", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50bfc0, "fastcall: (ECX the instance, EDX the first end; the scale, the second end, 0, where the part goes, with its attached models). [replaced in wc3-run]", 1);
+  set_name(0x6f50d240, "Instance_Place", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f50d240, "fastcall: (the instance, its matrix, its scale, two colours): its matrix kept, its bones and what's attached placed. [replaced in wc3-run]", 1);
   set_name(0x6f50dbd0, "Model_MakeLight", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50dbd0, "stdcall: (out; ESI the model's LITE) a light of it: its kind, colours and strengths; its attenuation isn't read. [replaced in wc3-run]", 1);
   set_name(0x6f5103f0, "Layer_Mode", SN_NOWARN | SN_FORCE);

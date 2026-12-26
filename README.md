@@ -4546,7 +4546,8 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
    map's triggers cost the most isn't known yet;
 3. our drawing: the present 8 to 10%, recording the draws 7 to 8%
    ("Fewer state changes a draw" below);
-4. the heights over platforms, still 4 to 5%: a grid over the list;
+4. the heights over platforms, 7% to 2 (below); what's left is the
+   spheres' reads, model by model: a grid over the list would win 1%;
 5. done: the lights near a thing, the particles' quads (below);
 6. a search in grid cells (+0x4a8240) 1.5%, a group's enumeration
    (+0x3e7610) 1%: the game's state, to the bit.
@@ -4561,7 +4562,18 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
   18 to 40 frames a second there; 160,000 walks checked, none differ (510
   met a model), and a fight on a bridge (the bench below) every turn the
   same. `WC3RUN_FPS=1` logs the heights and the models tried a
-  frame. A map that still has too many: a grid over the list is next.
+  frame. Then (2026-12-26) the first height of each frame was found to
+  place all of them anew (the game takes the mark off once a frame,
+  `Platforms_Unplace`), those out of sight too, 1 ms a frame: a model the
+  segment is far from is left unplaced now, as on a map where nothing
+  asks. And the triangles are ours (`src/game/triangles.rs`;
+  `WC3RUN_TRIANGLES=0`, `=check`), for what's under the cursor too. 7.1%
+  of a busy frame to 2.1; the placing didn't move elsewhere (the
+  animation's functions fell by as much). Checked in the dungeon: 140,000
+  walks (25,000 met a model) and 310,000 models' triangles (89,000 met),
+  then 130,000 more, half of them as the cursor asks, none differ; every
+  turn the same. Frames a second: within the runs' noise (5%). A map that
+  still has too many: a grid over the list is next.
 - **The bones** (`src/game/bones.rs`; `WC3RUN_BONES=0`: the game's own;
   `=check`: each node by both, compared): a model's tree of nodes
   (`Model_AnimateBones`), its tracks, quaternions and matrices. To the

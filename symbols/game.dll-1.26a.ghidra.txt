@@ -7,6 +7,7 @@ Product_ReadKeys 0x6f009950 f
 Sha1_Block 0x6f00b3a0 f
 Random_Next 0x6f011390 f
 Vec3_Normalize 0x6f011550 f
+Platforms_Unplace 0x6f0116a0 f
 Platforms_Meet 0x6f0116e0 f
 Platforms_HeightAt 0x6f011780 f
 Ground_HeightOver 0x6f0126f0 f
@@ -1554,6 +1555,8 @@ Table_Parse 0x6f4d23e0 f
 Sprite_MeetsSegment 0x6f4d2d70 f
 Sprite_SetColor 0x6f4d3220 f
 Sprite_SetReplaceable 0x6f4d32e0 f
+Sprite_Unplace 0x6f4d3380 f
+SpriteSmall_Animate 0x6f4d4100 f
 SpriteUber_Animate 0x6f4d4340 f
 Sprite_Animate 0x6f4d7e50 f
 Mips_Blank 0x6f4ddf90 f
@@ -1602,7 +1605,9 @@ Scene_AddTranslucentB 0x6f50b490 f
 Scene_Flush 0x6f50b570 f
 Model_TrianglesMeet 0x6f50b790 f
 Instance_Draw 0x6f50ba80 f
+Instance_InView 0x6f50bbd0 f
 Model_MeetsSegment 0x6f50bfc0 f
+Instance_Place 0x6f50d240 f
 Model_MakeLight 0x6f50dbd0 f
 Layer_Mode 0x6f5103f0 f
 MatrixStack_WholeSize 0x6f511790 f

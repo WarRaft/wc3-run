@@ -2381,6 +2381,7 @@ about = "(ECX the instance, EDX the first end; the scale, the second end, 0, whe
 at = 0x6F50B790
 name = "Model_TrianglesMeet"
 conv = "fastcall"
+status = "replaced"
 about = "(ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out."
 
 [[function]]
@@ -2483,12 +2484,14 @@ about = "World Editor's ramp brush."
 at = 0x6F7B86C0
 name = "Triangles_MeetSegment"
 conv = "fastcall"
+status = "replaced"
 about = "A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which."
 
 [[function]]
 at = 0x6F7B75A0
 name = "Triangle_MeetsRay"
 conv = "fastcall"
+status = "replaced"
 about = "(ECX from, EDX along; three corners, where the part goes) Moller-Trumbore, from either side."
 
 [[function]]
@@ -3797,6 +3800,36 @@ at = 0x6F50BA80
 name = "Instance_Draw"
 conv = "fastcall"
 about = "A model instance's all: its pieces, emitters, ribbons, objects, and those attached."
+
+[[function]]
+at = 0x6F0116A0
+name = "Platforms_Unplace"
+conv = "fastcall"
+about = "(the platforms' list): each one's sprite no longer placed; once a frame."
+
+[[function]]
+at = 0x6F4D3380
+name = "Sprite_Unplace"
+conv = "fastcall"
+about = "Its mark of being placed (+0x28 & 0x200000) taken off: what asks of it next places it."
+
+[[function]]
+at = 0x6F4D4100
+name = "SpriteSmall_Animate"
+conv = "thiscall"
+about = "(the time passed, ?, ?, placed out of view too): the step of the sprites of the table 0x6F954DD4, as SpriteUber_Animate."
+
+[[function]]
+at = 0x6F50BBD0
+name = "Instance_InView"
+conv = "fastcall"
+about = "(the instance, its matrix, with what's attached): its sphere is in view."
+
+[[function]]
+at = 0x6F50D240
+name = "Instance_Place"
+conv = "fastcall"
+about = "(the instance, its matrix, its scale, two colours): its matrix kept, its bones and what's attached placed."
 
 [[function]]
 at = 0x6F524440
