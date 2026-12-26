@@ -122,7 +122,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 6;
+const VERSION: u32 = 7;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);
@@ -330,6 +330,9 @@ fn on_compile(c: &mut Call) -> u64 {
     // A program's id may be one let go before.
     PROGRAMS.with(|p| p.borrow_mut().remove(&r));
     if r != 0 {
+        if what == MAP_SCRIPT {
+            crate::game::screen::script(&program);
+        }
         log::info!("jass: {what} ({name}) {how} ({} functions): its VMs ours", program.functions.len());
         PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (program, texts)));
     }
@@ -916,6 +919,7 @@ fn on_save(c: &mut Call) -> u64 {
     }
     // The UI's frames the script made (ours, not the game's).
     crate::game::frames::save(&mut w);
+    crate::game::screen::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1003,6 +1007,7 @@ fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
         GAMES.with(|g| g.borrow_mut().insert(key, Rc::new(game)));
     }
     crate::game::frames::load(&mut r)?;
+    crate::game::screen::load(&mut r)?;
     Ok(waiting)
 }
 

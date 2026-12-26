@@ -46,6 +46,8 @@ use wgpu as w;
 mod render;
 #[path = "skin.rs"]
 pub mod skin;
+#[path = "transition.rs"]
+pub mod transition;
 
 /// A raw display handle for wgpu's instance (the GL backend needs it,
 /// especially on Wayland); the window outlives the device.
@@ -413,6 +415,11 @@ struct Gpu {
     last_l: Option<(u32, usize)>,
     last_p: Option<(u32, std::sync::Arc<Vec<f32>>)>,
     cmds: Vec<Cmd>,
+    /// The cursor's draws, over everything (`transition`), and where it is.
+    top: Vec<Cmd>,
+    cursor: (f32, f32),
+    /// What the script asked of the screen.
+    orders: Vec<transition::Order>,
     batch: u64,
     batches: u32,
     /// Bytes written to the GPU this frame: streamed vertices and indices,
@@ -520,7 +527,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         sample_count: 1,
         dimension: w::TextureDimension::D2,
         format: COLOR,
-        usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_SRC,
+        usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING | w::TextureUsages::COPY_SRC | w::TextureUsages::COPY_DST,
         view_formats: &[],
     });
     let ms_view = (samples > 1).then(|| {
@@ -845,6 +852,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         uni_buf,
         blit_group,
         color_view,
+        screen: transition::Screen::new(&device, samples),
     });
     *GPU.lock().unwrap() = Some(Gpu {
         instance,
@@ -887,6 +895,9 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         last_l: None,
         last_p: None,
         cmds: Vec::new(),
+        top: Vec::new(),
+        cursor: (0.0, 0.0),
+        orders: Vec::new(),
         batch: 1,
         batches: 0,
         sent: [0; 3],
@@ -921,6 +932,9 @@ impl Gpu {
         let (stream, uni) = self.out.buffers();
         let job = render::Job {
             cmds: std::mem::take(&mut self.cmds),
+            top: std::mem::take(&mut self.top),
+            cursor: self.cursor,
+            orders: std::mem::take(&mut self.orders),
             world: std::mem::take(&mut self.world),
             lights: lights::take(),
             stream: std::mem::replace(&mut self.stream, stream),
@@ -943,8 +957,19 @@ impl Gpu {
     }
 
     fn flush(&mut self) {
-        if !self.cmds.is_empty() {
+        if !self.cmds.is_empty() || !self.top.is_empty() {
             self.submit(None);
+        }
+    }
+
+    /// A draw recorded: the cursor's apart (`transition`).
+    fn record(&mut self, c: Cmd) {
+        if transition::is_cursor() {
+            let (at, s) = (host::cursor(), host::scale() as f32);
+            self.cursor = (at.0 as f32 * s, at.1 as f32 * s);
+            self.top.push(c);
+        } else {
+            self.cmds.push(c);
         }
     }
 
@@ -3498,7 +3523,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         let skin = skinned.map(|(k, _)| k);
         kept.push(Drawn { cmd: cmd.clone(), u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch, skin, lamps, world: s.world_matrix });
     }
-    g.cmds.push(Cmd::Draw(cmd));
+    g.record(Cmd::Draw(cmd));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
         let tex = (s.textures[0] != 0 && !s.stage0_off).then(|| views[0].clone());
         v.add(&tris, tex, s.key.blend, crate::game::drawers::current(), size);
@@ -3645,7 +3670,7 @@ pub fn clear(rects: &[(i32, i32, i32, i32)], flags: u32, argb: u32, z: f32) {
     g.uni.extend_from_slice(&b);
     g.uni.resize(at as usize + 256, 0);
     let rects: Vec<_> = rects.iter().map(|&(x0, y0, x1, y1)| g.rect(x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32)).filter(|r| r.2 >= 1.0 && r.3 >= 1.0).collect();
-    g.cmds.push(Cmd::Clear { pipe, at, rects });
+    g.record(Cmd::Clear { pipe, at, rects });
 }
 
 /// Present: the batch submitted with the back buffer copied to the
@@ -3929,7 +3954,7 @@ pub fn draw_copies(drawn: &[Drawn], place: Place) -> bool {
         let uo = g.uniform(&d.u, false);
         let po = d.skin.as_ref().map_or(0, |k| g.palette(&k.palette));
         g.draws += 1;
-        g.cmds.push(Cmd::Draw(DrawCmd { uo, po, ..d.cmd }));
+        g.record(Cmd::Draw(DrawCmd { uo, po, ..d.cmd }));
     }
     true
 }

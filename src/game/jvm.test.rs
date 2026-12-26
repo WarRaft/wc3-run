@@ -33,6 +33,7 @@ fn jvm_j_is_what_wc3_run_gives() {
         .iter()
         .flat_map(|f| f.natives)
         .chain(crate::game::frames::NATIVES)
+        .chain(crate::game::screen::NATIVES)
         .map(|n| (n.name.to_string(), n.signature.to_string()))
         .collect();
     assert_eq!(declared, registered, "jvm.j's natives (left) and wc3-run's (right)");

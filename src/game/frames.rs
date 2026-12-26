@@ -198,7 +198,8 @@ pub(super) fn origin_name(kind: u32) -> Option<&'static str> {
     super::jvm::JVM_J.lines().find(|l| l.trim_end().ends_with(&made))?.split_whitespace().nth(2)
 }
 
-fn text(cpu: &mut dyn Cpu, id: u32) -> String {
+/// A script's string.
+pub(super) fn text(cpu: &mut dyn Cpu, id: u32) -> String {
     let p = cpu.call(STRING_TEXT, &[id]);
     if p == 0 { String::new() } else { unsafe { mem::read_text(p) } }
 }

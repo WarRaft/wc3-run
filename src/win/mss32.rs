@@ -456,7 +456,7 @@ fn open_output() -> bool {
 }
 
 /// A file by the game's callbacks (Storm's: MPQs, the map).
-fn read_file(cpu: &mut dyn Cpu, name: u32) -> Option<Vec<u8>> {
+pub fn read_file(cpu: &mut dyn Cpu, name: u32) -> Option<Vec<u8>> {
     let [open, close, seek, read] = with(|m| m.files);
     if open == 0 {
         return std::fs::read(fs::host(&unsafe { mem::read_cstr(name) })).ok();

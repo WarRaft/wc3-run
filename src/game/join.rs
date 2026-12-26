@@ -48,7 +48,7 @@ const LIST_SIZE: u32 = 0x18;
 const LOADING_SCREEN: u32 = 0x6F5A_38F0;
 
 /// The score screen's constructor and destructor (ECX the screen, a CFrame).
-const SCORE_MADE: u32 = 0x6F57_E750;
+pub(super) const SCORE_MADE: u32 = 0x6F57_E750;
 const SCORE_GONE: u32 = 0x6F57_E790;
 
 /// The score screen (0: none: not yet, or gone).
@@ -152,6 +152,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     // `mov eax, [esp+4]; push esi; push 0`; `mov [ecx], its vtable`.
     let made = hook::probe(cpu, SCORE_MADE, 7, |r| {
         SCORE.store(r.ecx, Ordering::Relaxed);
+        super::screen::forget();
     });
     let gone = hook::probe(cpu, SCORE_GONE, 6, |r| {
         let _ = SCORE.compare_exchange(r.ecx, 0, Ordering::Relaxed, Ordering::Relaxed);

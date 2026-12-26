@@ -19,6 +19,11 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 /// A batch.
 pub struct Job {
     pub cmds: Vec<Cmd>,
+    /// The cursor's draws and where it is; the screen's orders
+    /// (`transition`).
+    pub top: Vec<Cmd>,
+    pub cursor: (f32, f32),
+    pub orders: Vec<transition::Order>,
     pub world: World,
     pub lights: Option<(Vec<u8>, Vec<u8>, Vec<lights::Lamp>)>,
     pub stream: Vec<u8>,
@@ -200,6 +205,7 @@ pub struct Out {
     pub uni_buf: w::Buffer,
     pub blit_group: w::BindGroup,
     pub color_view: w::TextureView,
+    pub screen: transition::Screen,
 }
 
 /// The window's picture and a shot's bytes.
@@ -212,7 +218,12 @@ impl Out {
     fn batch(&mut self, job: Job) -> Done {
         let _spent = Spent(1, std::time::Instant::now());
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
-        let Job { cmds, world, lights, stream, uni, up, end } = job;
+        let Job { mut cmds, mut top, cursor, orders, world, lights, stream, uni, up, end } = job;
+        self.screen_orders(&mut enc, orders);
+        if end.is_none() {
+            // A batch full in the middle of the cursor's draws.
+            cmds.append(&mut top);
+        }
         let mut lamps = Vec::new();
         if let Some((cells, list, l)) = lights {
             lamps = l;
@@ -331,33 +342,10 @@ impl Out {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            let (sw, sh) = self.size;
-            let mut was_water = false;
-            let mut bound = Bound::default();
-            for c in &cmds {
-                let water = matches!(c, Cmd::Draw(d) if d.water);
-                was_water |= water;
-                match c {
-                    Cmd::Draw(d) => {
-                        bound.viewport(&mut p, d.viewport, (sw, sh));
-                        bound.pipeline(&mut p, &d.pipe);
-                        bound.groups(&mut p, &self.group0, d, if d.water { &self.water_group } else { &self.shadow_group });
-                        bound.draw(&mut p, d);
-                    }
-                    Cmd::Clear { pipe, at, rects } => {
-                        p.set_pipeline(pipe);
-                        p.set_bind_group(0, &self.clear_group, &[*at]);
-                        for &(x, y, wd, ht) in rects {
-                            p.set_viewport(x, y, wd, ht, 0.0, 1.0);
-                            p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
-                            p.draw(0..3, 0..1);
-                        }
-                        bound.forget();
-                    }
-                }
-            }
+            self.draws(&mut p, &cmds);
             drop(p);
-            if was_water {
+            if cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)) {
+                let (sw, sh) = self.size;
                 // The picture the water's reflections take their colours
                 // from, the next frame.
                 enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
@@ -365,6 +353,7 @@ impl Out {
         }
         let mut shown = None;
         if let Some(end) = &end {
+            self.screen_end(&mut enc, &top, cursor);
             shown = self.end(&mut enc, end);
         }
         // The data copied in before the batch's commands (encoders of
@@ -405,6 +394,32 @@ impl Out {
         // Its buffers mapped again as the GPU is done with them.
         let _ = self.device.poll(w::PollType::Poll);
         Done { stream, uni, belt }
+    }
+
+    /// A pass's draws, one after another.
+    pub(super) fn draws(&self, p: &mut w::RenderPass<'_>, cmds: &[Cmd]) {
+        let (sw, sh) = self.size;
+        let mut bound = Bound::default();
+        for c in cmds {
+            match c {
+                Cmd::Draw(d) => {
+                    bound.viewport(p, d.viewport, (sw, sh));
+                    bound.pipeline(p, &d.pipe);
+                    bound.groups(p, &self.group0, d, if d.water { &self.water_group } else { &self.shadow_group });
+                    bound.draw(p, d);
+                }
+                Cmd::Clear { pipe, at, rects } => {
+                    p.set_pipeline(pipe);
+                    p.set_bind_group(0, &self.clear_group, &[*at]);
+                    for &(x, y, wd, ht) in rects {
+                        p.set_viewport(x, y, wd, ht, 0.0, 1.0);
+                        p.set_scissor_rect(x as u32, y as u32, wd as u32, ht as u32);
+                        p.draw(0..3, 0..1);
+                    }
+                    bound.forget();
+                }
+            }
+        }
     }
 
     /// A frame's end: the back buffer copied to the window, and read back

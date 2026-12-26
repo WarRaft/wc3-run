@@ -74,6 +74,15 @@ native WC3RunVersion takes nothing returns integer
 native FrameSetLight takes framehandle frame, real x, real y, real z, integer color, integer ambient returns nothing
 native FrameClearLight takes framehandle frame returns nothing
 native FrameHold takes framehandle frame, integer what, boolean hold returns nothing
+// The screen frozen and brought back by a transition (https://gl-transitions.com): ScreenTransitionName first, it sets the parameters to their defaults.
+native ScreenFreeze takes nothing returns nothing
+native ScreenTransitionName takes string name returns boolean
+native ScreenTransitionTime takes real seconds returns nothing
+native ScreenTransitionRealParam takes string param, real value returns boolean
+native ScreenTransitionVectorParam takes string param, real x, real y returns boolean
+native ScreenTransitionColorParam takes string param, integer red, integer green, integer blue, integer alpha returns boolean
+native ScreenTransitionTextureParam takes string param, string path returns boolean
+native ScreenTransitionStart takes nothing returns nothing
 
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)

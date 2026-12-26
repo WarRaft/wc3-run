@@ -162,6 +162,7 @@ pub fn map_opened(path: &std::path::Path) {
     crate::win::d3d8::set_map_graphics(&crate::win::d3d8::MapGraphics::default());
     // Frames are a game's: none of the last carried in (a load sets its own).
     super::frames::forget();
+    super::screen::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -199,7 +200,7 @@ fn on_register_common(c: &mut Call, original: u32) -> u64 {
         }
     }
     // jvm's natives, for every map.
-    for n in super::frames::NATIVES {
+    for n in super::frames::NATIVES.iter().chain(super::screen::NATIVES) {
         register_native(c.cpu, n);
     }
     r as u64
@@ -236,4 +237,5 @@ pub fn install(cpu: &mut dyn Cpu) {
         Err(e) => log::error!("features: the game's start at {}: {e}", loader::describe(REGISTER_COMMON)),
     }
     super::frames::install(cpu);
+    super::screen::install(cpu);
 }
