@@ -1,5 +1,6 @@
-//! Loads PE modules into the guest: the game's own (`Storm.dll`,
-//! `Game.dll` ... found in the game's folders) mapped at their bases,
+//! Loads PE modules into the guest: the game's own (`Game.dll`,
+//! `mss32.dll` ... found in the game's folders; Storm.dll is normally
+//! `game::sstart`'s image, its file not read) mapped at their bases,
 //! relocated, their imports bound; the system's DLLs are ours (`win`).
 
 use crate::cpu::Cpu;

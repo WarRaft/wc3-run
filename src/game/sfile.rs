@@ -1,7 +1,9 @@
 //! Storm.dll's closing of an archive (1.26a: SFileCloseArchive #252, and
 //! under it SFileCloseFile #253's work for an archive in another's file)
 //! and its loading of a file whole (SFileLoadFile #279, below: finding it
-//! as SFileOpenFileEx #268 does) in Rust: Storm's steps as its code takes them; what they call of the
+//! as SFileOpenFileEx #268 does) in Rust: Storm's steps as its code takes them; and the
+//! rest of SFile: opening archives and files, SFileReadFile, sizes and
+//! pointers, signatures, the locale, the base path. What they call of the
 //! system (its lock, `CloseHandle`) through Storm's imports and its memory
 //! freed by its SMemFree (#403: Storm's own heap), in the same order.
 //!

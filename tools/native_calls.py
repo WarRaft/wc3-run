@@ -16,7 +16,7 @@ function's instructions are followed from its start over its branches
 yet a call's, the locals' bytes, the kept registers, the cookie) the same
 however it's reached, a register read only where every way there wrote
 it; the ops in address order, a jump an op's index. Registers by number:
-EAX 0, ECX 1, EDX 2, EBX 3, ESI 6, EDI 7. An operand (kind, x, y): 0
+EAX 0, ECX 1, EDX 2, EBX 3, EBP 5, ESI 6, EDI 7. An operand (kind, x, y): 0
 register x, 1 the constant x, 2 the dword at register x + y, 3 the byte
 there, 4 the local at y, 5 the argument y, 6 the dword at x (a global).
 
@@ -94,7 +94,8 @@ def code(at, k):
 
 
 def in_image(g):
-    """g in a section of the image, or No."""
+    """g in a section of the image, or No (`mov edx, [0x10]` in code never
+    run had the check's saving of globals read the host's 0x10)."""
     if not any(base + va <= g < base + va + vs for vs, va, rs, raw in secs):
         raise No('a global out of the image')
     return g
@@ -2997,7 +2998,8 @@ def one_object(at):
 
 def a_class(assign, objects):
     """Whether, for each object, a vtable has methods popping what `assign`
-    says at every offset called."""
+    says at every offset called. (0x6F153A00: a getter given its own argument
+    and the next one's, the second's address a word off, passed the self-test.)"""
     want = {}
     for a, p in assign.items():
         if a in objects:
@@ -3310,7 +3312,8 @@ if os.path.exists(_m):
 # 0x6F...` in their modules: view, glyphs, sounds, stages, typing,
 # features, drawers, the JASS VM's; a probe's as `(u32, bytes)`): a function holding one is left as it is (a
 # switch over its first bytes, even off, is what they'd find there, and
-# ours on skips a hook in its body).
+# ours on skips a hook in its body: 0x6F5A3EF0, the main menu shown, once
+# hid `load_save`'s, and `-loadfile` of a save stopped at the menu).
 _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOKED = set()
 for _m in ('game/view.rs', 'game/glyphs.rs', 'game/sounds.rs', 'game/stages.rs', 'game/typing.rs', 'game/features.rs', 'game/drawers.rs', 'jass/game.rs'):

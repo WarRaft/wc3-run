@@ -1,6 +1,10 @@
 //! Storm's SErr.cpp in Rust: SErrGetErrorStr (#462), SErrGetLastError
 //! (#463), SErrIsDisplayingError (#563), SErrDisplayError (#461; its
-//! report and dumps in `sdump`).
+//! report and dumps in `sdump`), SErrRegisterHandler (#469),
+//! SErrUnregisterHandler (#470), SErrSetLastError (#465),
+//! SErrSetLogTitleString (#565), SErrCatchUnhandledExceptions (#567) with
+//! Storm's filter (0x15016880), Storm460, Storm471, Storm568,
+//! StormGetInstance (#302), SMsgSetDefaultWindow (#517).
 //!
 //! An error's text by the system's FormatMessageA: from the module of its
 //! facility (code >> 16 & 0xfff) when one is registered for it (Storm's

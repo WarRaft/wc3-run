@@ -1,0 +1,560 @@
+# The original's behaviour and extensions
+
+What wc3-run replaces of the game's and how that's checked, what it gives a
+map beyond the original (a map's assets, the frames' and the screen's
+natives), and the game's own reading of its files. A source file's own
+comment (`//!`) says how it works inside and isn't repeated here.
+
+## Faithful and extensions
+
+The original's behaviour must stay: for every map that doesn't ask for
+more, for replays, for playing with original clients. Two kinds of
+replacement, kept apart:
+
+- **Faithful** (`src/game`): the original's behaviour exactly, never more.
+  Each is proved: its bytes matched (`matching/`), its Rust checked against
+  the matched source on the host (`tests/matching.rs`), its contract with
+  the rest of the code (`wc3-run contract`), the game's tests (replays,
+  `tests/maps/*`, against Wine). They're there for speed and to leave
+  Game.dll behind one function at a time; turning one on changes nothing a
+  game can see.
+- **Extensions**: what the original never did: our natives, and named
+  features (below).
+
+Rules for an extension:
+
+- What every player must have alike is read from the map by every client
+  before the game's first turn (`war3map.bni`, below).
+- Determinism: what it computes goes into the game's checksum like anything
+  else, so it must be the same on every client (no host floats where the
+  game uses its software ones).
+- An extension's handler can call the original or the faithful replacement
+  for what it doesn't change.
+
+### Switches
+
+Every replaced function's start jumps to a stub of guest code, `cmp byte
+[flag], 0; je original; jmp thunk`:
+
+- The flag 0 runs the original's own code through its **trampoline**: its
+  first instructions, at least the 5 bytes the jump overwrote, moved by
+  iced-x86's BlockEncoder (relative jumps and calls fixed), then a jump
+  back. Nothing of the call is touched. 1 runs the replacement.
+- A flag is a byte of guest memory, written at any time from any thread
+  (`game::set_enabled(name, on)`). `game::original_of(name)` is the
+  trampoline, callable whatever the flag says.
+- A trampoline is refused (the function left as it is) when the function
+  returns or jumps away within its first 5 bytes (but a return followed by
+  int3 padding is moved whole), or jumps back into them and can't be moved
+  whole.
+
+What's on (`src/game/mod.rs`): `ON_BY_DEFAULT`'s, those that make loading
+faster or that the game needs; the rest off, a call of a replacement being
+slower than the original's code.
+
+- `WC3RUN_REPLACE=1` (or `all`, or names with commas) turns the others on.
+- `WC3RUN_ORIGINAL=1`: none at all.
+- `WC3RUN_SKIP=<names>`: those left off, the defaults too.
+
+## Checks against the original
+
+- **The self-test** (`WC3RUN_SELFTEST=1`, or names): each replacement that
+  has a check against its original on the same inputs, the original reached
+  through its trampoline, so the trampolines are checked too. One that
+  differs stays off.
+- **Shadow** (`WC3RUN_SHADOW=1`, with `WC3RUN_REPLACE`): on the live game,
+  every call of a pure replacement (one with a check; not those of
+  `NOT_PURE`, as the string natives, which make strings in the JASS
+  machine, nor one taking EAX).
+  - Ours runs with its writes to the guest's memory journaled
+    (`mem::journal_begin`/`end`: what each write overwrote, frames nesting)
+    and undone, then the original on the same registers and stack, whose
+    result the game keeps. The value returned and every byte ours wrote are
+    compared; a difference is logged with the call's registers, arguments
+    and caller, and counted by function.
+  - Unlike a replay's checksum, a difference here is the call that made it.
+    It also catches what no caller reads: what the original leaves in EAX.
+  - The undoing knows writes, not a heap's state or the x87's.
+- **Live** (`WC3RUN_LIVE=1`, or a file of addresses: only those; with
+  `WC3RUN_REPLACE`; `src/game/live.rs`): the same for any function made of
+  ops (`native_calls.py`), pure or not. The original runs once, recorded
+  (`emu::tape`), ours on a view of memory as it was, its calls answered from
+  the tape. Compared: each call's target, registers and words, the memory
+  written, EAX, EDX and the x87 stack. One too long for the tape is left out
+  and counted. A line a function in the log: `live 0x...: calls, compared,
+  differ, left`.
+- **The reference on Windows** (`tests/windows/`): a Windows VM runs the
+  original game over SSH (its desktop session through scheduled tasks). A
+  game of computers (a `.wgc`) is recorded there and its replay played here
+  turn by turn with every replacement on and shadowed: `(2)HillsOfGlory`,
+  `(2)PlunderIsle` and six more maps of 2 to 4 computers of every race, the
+  same. A `.wgc`'s speed above 100% makes a replay that doesn't play back
+  (in the game's own code too): record at 1.
+
+## What a map asks: `war3map.bni`
+
+The map's own file, technical only: what every player must run the map with
+alike or they desync (user, 2026-12-11). wc3-rs's build writes it from the
+project's `wc3.bni`; `src/game/features.rs` reads it, as the game reads its
+`.txt` tables, when the game opens the map's file (the last map opened is
+the one played: the menus open maps to list them, and run no script).
+
+- `[jass] vm=1|0` (the build's `vm`): the script run by our VM or the
+  game's ([jass-vm.md](jass-vm.md)).
+- `[loading] press_key=0` (the build's `press_key`): the game begun once
+  loaded, `LOADING_PRESS_A_KEY` not waited on (`src/game/loading.rs`).
+
+The drawing (shadows, their strength, reflections, SSAO, contact shadows)
+is the player's (`WC3RUN_*`, the launcher's), never this file's. Our shadows
+off for a map give back the game's of buildings and trees (`.shd`), not the
+units' round ones (an option read at the start).
+
+## Features
+
+`WC3RUN_FEATURES=wc3run,replacements` (`src/game/features.rs`): ours to
+test, never a map's: a map has no say in them (user, 2026-12-11). As a map
+opens, their replacements are switched on (on top of `WC3RUN_REPLACE`, the
+rest reset) and the game's set is kept (`features::has`).
+
+- `wc3run`: the native `WC3RunVersion` returns 1.
+- `replacements`: every faithful replacement on.
+
+**Natives can't wait for a map**: the game registers them once, as it starts
+(after common.j's: `src/game/features.rs`). So a feature's native is always
+registered, and in a game without the feature does nothing (0, null). A map
+declares one in its script (`native WC3RunVersion takes nothing returns
+integer`); on an original client its script doesn't load (no such native).
+
+Checked: `tests/maps/features.sh` (the map `tests/maps/features`).
+
+## A map's assets
+
+`src/game/assets.rs`: what a map's `assets.bni` makes (wc3-build `assets`:
+the store's models and textures from the user's `assets` folder, the game's
+models in other textures) is put in an archive of its own, opened as the
+map's is, a priority under it and over the game's. So every way the game
+reads a file finds `bundle:<hash>.mdx`.
+
+- The game opens a unit's model and an icon without an extension; an
+  effect's only with one, its own too.
+- What's missing of the store's files is downloaded by the host
+  (`fetch_by`: the launcher's; plain wc3-run asks no network) and waited for
+  in the loading screen's state 0 (`src/game/loading.rs`). An archive isn't
+  made while they're coming, nor kept as the one with them.
+- `WC3RUN_SKIP=SFileOpenArchive` runs without it.
+
+Checked: `tests/maps/assets.sh`.
+
+## The UI's frames
+
+jvm's natives (`src/game/frames.rs`), registered for every map with
+common.j's, on Game.dll's own frame functions: Reforged's API, and UjAPI's
+origin frames where Reforged has none (from 23 on: the time of day, the
+info, command, resource and upper button bars, the peon bar; where the two
+give a number different meanings, Reforged's).
+
+### `jvm.j`
+
+The one list of what jvm gives: types, natives, constants (the frames',
+`BlzEnableCursor`, `WC3RunVersion`). **A native added is added here.**
+
+- `src/game/jvm.test.rs` holds wc3-run to it: the same natives with the
+  same signatures, its `ORIGIN_FRAME_*` the kinds `frames::origin` finds
+  (`frames::ORIGIN_KINDS`: any other none).
+- wc3-rs's editor and its build for jvm read it (a map's code declares none
+  of it).
+- warraft.org's posts describe it. `tools/jvm-site.sh` says where the two
+  differ: one in `jvm.j` without a post or its `jvm` mark, a post marked
+  `jvm` that `jvm.j` hasn't (a mark anyone may put changes nothing).
+
+### Handles, and what's kept
+
+- **A `framehandle` is ours**: a number below the game's handles
+  (0x100000), whose references the game doesn't count and never syncs. So a
+  frame may be asked for and changed in one player's game alone
+  (`GetLocalPlayer()`), the game's handle ids not shifted.
+- **Its number is what it is**, not when it was asked for, so it's the same
+  for every player whatever each asked first. A frame got another way has
+  the same number:
+  - an origin frame's is 1 + kind × 256 + index (read back from the number);
+  - a named one's a hash of its name and context (the next free on a clash);
+  - one the map made is its own (`Ref::Made`: the name, the context, how
+    many of them were made before): two of one name and context are two
+    frames, as in Reforged. One its definition made in it is found in it
+    (`Ref::In`);
+  - else (no name, or the name finds another) its parent's number and the
+    place there it was first seen at (a sibling moved or destroyed doesn't
+    shift it).
+- **What the script made and set is kept**, and put on the UI again whenever
+  the game makes another (a load), before the game draws or changes it: after
+  CGameUI's constructor (its frames), again as it's first shown (its dialogs
+  made, their texts by their FDF; Alliances' title), and as the script runs
+  (`Interpret`) if the UI's another. The frames made come first, in order,
+  then the rest.
+- It's in a save, after our VMs ([jass-vm.md](jass-vm.md)), so a loaded game
+  has the frames as the script left them.
+
+### Finding, placing, showing
+
+`BlzGetOriginFrame`, `BlzGetFrameByName`, `BlzFrameSetPoint`,
+`SetAbsPoint`, `ClearAllPoints`, `SetAllPoints`, `SetSize`, `GetWidth`,
+`GetHeight`, `SetVisible` (each `BlzFrame...`), `BlzFrameIsVisible`,
+`ConvertOriginFrameType`, `ConvertFramePointType`,
+`BlzGetLocalClientWidth`/`Height`.
+
+- `BlzGetLocalClientWidth`/`Height` are the window's size in the system's
+  pixels (points: 1440, not 2880, for a window of 1440 points on a display
+  of a scale of 2), as a map lays its interface out by them. The game itself
+  is told the display's own (`frames::window`).
+
+### Text, textures, models
+
+`BlzFrameSetText`, `BlzFrameGetText`, `BlzFrameSetTexture`,
+`BlzFrameSetModel`: as Edit UI sets them (`src/game/inspector.rs`).
+
+- **Text**: a text frame's, a simple frame's String's. A text button's
+  (TEXTBUTTON, GLUETEXTBUTTON) is its ButtonText's.
+- **Texture**: a simple frame's Texture's file, a backdrop's background, a
+  status bar's BarTexture (a bar given no value is 50 of 0 to 100: half of it
+  drawn), a simple button's icon: its normal state's, the pushed one following
+  it, the disabled one the game's.
+- `blend` is its blending; Reforged's tiling `flag` isn't had.
+- **Model**: a sprite frame's, by the camera `cameraIndex`.
+- A missing texture or model is refused (said in the log, nothing changed).
+- A simple frame's String or Texture is found by its FDF name and its
+  frame's context too, by the frame tree (their names aren't in the
+  game's tables): `InfoPanelIconValue` 2 is the armor's,
+  `InfoPanelIconBackdrop` its icon.
+
+### The map's own frames
+
+`BlzLoadTOCFile`, `BlzCreateFrame`, `BlzCreateSimpleFrame`,
+`BlzCreateFrameByType`, `BlzDestroyFrame` (`src/game/fdf.rs`,
+`src/game/frames.rs`).
+
+- **A TOC** is read into the game's own tables of definitions, the game's
+  kept, once a run (the tables are the process's). The map's archive is
+  open, so its files are read. What the game says of it
+  (FramedefErrors.log's) goes to wc3-run's log (`frames::fdf_status`): an
+  error stops the rest of the file.
+- **Inheriting**: a TOC's file inherits from its own frames and those of the
+  files it names by `IncludeFile` alone, not from the TOC's others or the
+  game's. For the game's templates it says `IncludeFile
+  "UI\FrameDef\UI\EscMenuTemplates.fdf",`, as the game's own files do.
+- **`DecorateFileNames`** makes a file's name a key of the skin
+  (`war3skins.txt`): a path with it is no texture.
+- **By a name**: made as the game makes its own. A frame's owner is a frame; a
+  simple frame's a simple frame or the GameUI. Null if there is no such
+  definition.
+- **By a type**: a definition of ours inheriting the template asked for, from
+  what TOCs have read (a TOC with EscMenuTemplates.fdf for its templates),
+  null if it isn't there. As Reforged's, it inherits the template's children
+  (a ScriptDialogButton's text). A type the game hasn't: `unrecognized
+  frametype` in the log, null.
+- **`BlzGetFrameByName`** gives the last made of a name that's there, its
+  children too (their names in the FDF, a simple frame's Strings and
+  Textures). The game's own table forgets a name as any frame of it is
+  destroyed; ours doesn't. The game's own frame of a name the map takes
+  keeps its number.
+- **Destroyed** as the game does a frame that failed to be made (its
+  deleting destructor): no longer found by name. A String or Texture is
+  refused (not a frame of its own).
+- In the map's initialization, before there is a UI, a frame is made as the
+  UI is.
+
+### Parents, children, names
+
+`BlzFrameGetParent`, `BlzFrameSetParent`, `BlzFrameGetChildrenCount`,
+`BlzFrameGetChild`, `BlzFrameGetName`.
+
+- Children are in the order they were put there. A simple frame's Strings
+  and Textures aren't children (no parent given either), but have names.
+- A frame goes under another of its kind only (a simple frame under the
+  GameUI too); under itself or a child of its own it's refused.
+- The change is kept among the frames made, in order: a child taken out of a
+  frame destroyed after lives after a load too.
+
+### Events
+
+`BlzTriggerRegisterFrameEvent`, `BlzGetTriggerFrame`,
+`BlzGetTriggerFrameEvent`, `BlzGetTriggerFrameValue`,
+`BlzGetTriggerFrameText`, `BlzFrameClick` (`src/game/frame_events.rs`: how
+they're heard, sent and run).
+
+- **Synced**: an event goes to every player in a turn, as the game's
+  SyncStoredInteger sends a missing value; there the triggers registered run,
+  conditions and all, `GetTriggerPlayer` the player. The original game does
+  nothing at that command. Nothing is sent in a replay, which has it.
+- The text is 255 bytes at most. An event's data is there till the trigger
+  waits (as `GetClickedButton`).
+- Registered till the frame's destroyed; saved.
+- **Null** for a frame that tells no such event: a BACKDROP, a STATUSBAR; a
+  DIALOG has only its OK and Cancel, a simple button a click, over and away.
+  Any control takes any control's event, a TEXT too, told or not. Null too:
+  `FRAMEEVENT_MOUSE_DOWN`, `_DOUBLECLICK`, `_SPRITE_ANIM_UPDATE` (the game's
+  frames have none).
+- **The mouse's order**: over, released, clicked, away. A disabled control
+  tells all but the click; a check box its check, no click.
+- A TEXT over a button takes the mouse from it, a BACKDROP doesn't.
+- A slider's value put in by a new range is told.
+- A button clicked keeps the keyboard (the game's own focus): Enter clicks
+  it again, till `BlzFrameSetFocus(button, false)`.
+
+### Values and state
+
+`BlzFrameSetValue`, `BlzFrameGetValue`, `BlzFrameSetMinMaxValue`,
+`BlzFrameSetStepSize`, `BlzFrameSetEnable`, `BlzFrameGetEnable`,
+`BlzFrameSetFocus`, `BlzFrameSetAlpha`, `BlzFrameGetAlpha`,
+`BlzFrameSetTextSizeLimit`, `BlzFrameGetTextSizeLimit`
+(`src/game/frame_values.rs`).
+
+- Kept and saved, but the keyboard's focus (the player's).
+- A value is kept as the frame took it (within its range; an item out of a
+  menu refused).
+- A slider's, a popup menu's value and an edit box's text
+  (`BlzFrameSetText`) set by the script tell their event as the player's
+  would, if they're others than before: set in every game, one event from
+  each player.
+- A slider with no step, or a step of 0, is dragged to any value.
+- Disabled: no click, `BlzFrameClick`'s neither, the keyboard taken; a
+  slider's thumb too.
+- Alpha: the frame and all its children.
+- No text limit: 0 (the game's 0xFFFFFF00).
+
+### Looks
+
+`BlzFrameSetScale`, `BlzFrameSetTextColor`, `BlzFrameSetVertexColor`,
+`BlzConvertColor`, `BlzFrameSetFont`, `BlzFrameSetTextAlignment`,
+`BlzFrameSetLevel` (`src/game/frame_looks.rs`).
+
+- **The last set wins, after a load too**: scale and alpha are the
+  children's as well, and alpha and colour are one field of a String and a
+  Texture, so those four are kept with when they were set and put again in
+  that order over every frame (`State::looks`).
+- **Scale**: absolute, each child's set to it too; over 0; a text's height
+  scaled with it (the game itself doesn't).
+- **Vertex colour**: a model's (a SPRITE, its alpha beside it), a simple
+  frame's Strings and Textures; a BACKDROP has none (refused, said in the
+  log).
+- **Font**: a file there isn't is refused. A frame given a font loses the
+  FIXEDSIZE style, so its text is of the height asked for at any resolution.
+- **Level**: a frame's priority (its alpha kept: Reforged loses it). A simple
+  frame's is 0 to 9, one of CSimpleTop's ten lists (beyond, the nearest;
+  Reforged crashes), its children moved with it.
+- **A model is no team's**: its team glow (replaceable 2: a portrait's
+  background, a hero's glow) would be a white rectangle coloured by what
+  lights it. `no_team_glow` (`src/game/inspector.rs`) gives it
+  `Textures\Black32.blp`.
+
+### Tooltips
+
+`BlzFrameSetTooltip` (`src/game/frame_looks.rs`): any kind of frame as the
+tooltip of a frame or a simple button; null takes it off; one frame's at
+once. Whether it's visible is each player's own.
+
+Ours, not CFrame's own: that one changes the frames' tree in one player's
+game alone.
+
+### Animations and text areas
+
+- **`BlzFrameSetSpriteAnimate`**: the game's own function (0x6F4D7E50), its
+  flags and its 26 words (birth, death, stand ...) Reforged's. Kept since
+  the one that took the others' place, 64 at most, and played from the first
+  again after a load; another model forgets them.
+- **`BlzFrameAddText`**: a text area keeps as many lines as it shows
+  (TextAreaMaxLines, 1024 at most), put again after a load.
+  `BlzFrameSetText` empties it first; `BlzFrameGetText` gives what was set,
+  the lines joined by `\n`. The game's template is
+  `EscMenuTextAreaTemplate`.
+- **Scrolled** (`src/game/frame_scroll.rs`): an area's value
+  (`BlzFrameSetValue`; elsewhere only its nameless bar has one,
+  `BlzFrameGetChild`) is how many lines are under those seen: 0 the last
+  ones. The value waits till the game has drawn the area. Lines added later
+  don't move a scrolled one (its value grows). Saved as it is, scrolled by
+  the player too, once the script has set it; its setting tells no event.
+
+### The mouse: the cage, the cursor
+
+- **`BlzFrameCageMouse`** (`src/game/frame_cage.rs`): the cursor held in the
+  frame's rectangle by the host (`host::cage`), the system's put back while
+  the window has the keyboard. Let out by `false` on the same frame, and
+  while the frame is hidden or gone. The player's own.
+- **`BlzEnableCursor`** (Reforged's): the GameUI's cursor shown or hidden as
+  `EnableUserControl` does it, kept and put again as the frames are. The game
+  may hide or show it after (`EnableUserControl`, a cinematic). In cinematic
+  mode a dialog's buttons answer the mouse but no cursor is drawn (on Windows
+  the same): a map shows it with this.
+
+### Light: `FrameSetLight`
+
+`FrameSetLight(frame, x, y, z, color, ambient)`, `FrameClearLight` (jvm's
+own; `src/game/frame_light.rs`): the light on the models in a frame. The
+game lights only its own (the portrait, cinematics, the score screen), so
+without it what light falls on in a map's frame is black. UjAPI has none: its
+own code lights every model alike.
+
+- The way it goes (the portrait's: -1, 0.8, -1), its colour and the ambient
+  one's (0xAARRGGBB, the alpha not read; the portrait's: 0xFFFFFFFF,
+  0xFF545454).
+- On the frame and every frame in it, the nearest one's: a frame's own over
+  its parent's, over the game's too (the portrait's, given back by
+  `FrameClearLight`). Not with `NOSHADING`. Kept in a save.
+
+### Held: `FrameHold`
+
+`FrameHold(frame, what, hold)` (jvm's own; `src/game/holds.rs`;
+`FRAME_HOLD_TEXT` 1, `_TEXTURE` 2, `_MODEL` 4, `_POINTS` 8, `_VISIBLE` 16):
+what the script set held against the game's own changes.
+
+- The game's call on a held frame isn't made; what it wanted is kept, and put
+  when the hold ends (the script's state of it the game's again). The
+  script's own and Edit UI's go through.
+- One held hidden stays hidden as its parent's shown.
+- Kept in a save, held again on the loaded game's UI.
+- `WC3RUN_HOLD_TRACE=n`: the game's first n calls of the setters in the log
+  (which it changes a frame by).
+
+### Checked
+
+Each script's own comment says what it does; a save loaded gives the same in
+all of them.
+
+- `tests/maps/frames.sh`: finding, texts, textures, models, holds, a TOC's
+  frames and those by a type, parents and children.
+- `tests/maps/game-frames.sh`: the game's own tree as the script finds it.
+- `tests/maps/frame-events.sh`; two players:
+  `tests/maps/frame-events-net.sh` (joined to `wc3-host`, no turn's checksum
+  differs). What triggers do to frames, against wc3-rs's Console:
+  `tests/maps/code-events` (by `fdf-models.sh`).
+- `tests/maps/frame-values.sh`, `tests/maps/frame-looks.sh` (tooltips and
+  the cage too; its two pictures are to be looked at).
+- The mouse's own events, by `WC3RUN_SCRIPT`'s mouse and keys: over, away,
+  released, the wheel, a slider dragged by steps, an edit box, a popup menu.
+- Edemium (`../Edemium`, whose memory hack's UI made these natives) runs on
+  them.
+
+## The screen's transitions
+
+jvm's own (`src/game/screen.rs`, the drawing `src/win/d3d8/transition.rs`):
+`ScreenFreeze` keeps the last picture on the screen while the game goes on
+beneath, `ScreenTransitionStart` goes from it to the live game by one of
+https://gl-transitions.com's 501 (the `gl-transitions` crate's WGSL), set
+before by `ScreenTransitionName`, `Time`, `RealParam` (a float, an int, a
+bool), `VectorParam`, `ColorParam`, `TextureParam`.
+
+- Only the picture, nothing of the game's state: it may be one player's. What
+  a native returns is by the names alone, the same for every player.
+- `Name` puts every parameter to its default. A name not there: false, and
+  `Start` is a plain `Fade`. `Start` with no `Freeze` takes the last frame. A
+  picture nobody takes away goes after 30 s. The time is the real clock's.
+- A parameter's `@range` holds (clamped, said in the log): a shader's loops
+  are bounded by it, so a map can't stop a player's GPU. ColorPhase's
+  `fromStep`, `toStep` (a vec4, no colour) can't be set.
+- The cursor is drawn over it all, recorded apart only for a map whose script
+  calls these; so it isn't in the picture.
+- The shader is compiled on a thread from `Name` on (0.15 to 0.45 s the first
+  time on Metal); the frozen picture stays till it's ready.
+- A save keeps the name, the time and the parameters, not a frozen picture.
+- Licences: MIT, two BSD (`licenses/gl-transitions.md`, in every binary;
+  `wc3-run licenses`).
+
+Checked: `tests/maps/transitions.sh`; `tests/maps/transitions-saves.sh <game
+folder>` (2 minutes: a replay with one player's transition, saves made in
+the middle of one); unit tests (all 501 compiled, their start the one
+picture and their end the other).
+
+## The game's reading of its files
+
+### `.txt` tables (BNI)
+
+`wc3-run ini <game> <file> [section:key ...]`: Game.dll's own parser alone
+(+0x4d18d0 a table made, +0x4d26d0 → +0x4d23e0 the file parsed, +0x4d2360
+its values split, +0x4d1eb0 a key read back: ECX the table, EAX the key, ESI
+the index, the stack the section). What it gives is bni-rs's reference
+(`bni-rs/test/game`, `make.py`):
+
+- the line's first character decides (no indentation), `//` only starts a
+  line, nothing trimmed;
+- `[` without `]` is no header; a key's first character is never its `=`;
+  names in any case;
+- a repeated key's fields are added (the first wins); an empty value is no
+  setting.
+
+**The game reads its tables with ours** (`src/game/tables.rs`,
+`Table_Parse`, on by default; `WC3RUN_ORIGINAL=1` keeps the game's). A text
+not UTF-8 is left to the original. Checked by `WC3RUN_SELFTEST` on texts of
+every rule; not shadowed (it fills a table).
+
+### FDF
+
+`wc3-run fdf <game> <file.toc> [frame ...]`: Game.dll alone, its archives
+opened (`WC3RUN_FDF_MPQ=<mpq>` over them: test files), the glue's 7 frame
+types registered as the engine's start does (+0x5d84b0, the table at
++0x875bf0), the toc read as the engine reads FrameDef.toc (+0x5c8510: its
+tables of strings +0xacd214, +0xacd23c and of frames +0xacd264 emptied, then
++0x5d8de0), what it says given; each frame named is then looked up
+(+0x5c7920) and said with its type's number and the types whose statements it
+takes (+0x48, fdf-rs's `types.txt`).
+
+How it reads (the UI project's README has the rest):
+
+- keywords in their case only (a file starting `frame` gives nothing and
+  says nothing), frame types in any case;
+- an error stops the rest of its file (the frame it was in kept);
+- `INHERITS` only of a frame above;
+- only a toc's files' top-level frames are in the table (an `IncludeFile`'s
+  and children aren't);
+- a `String` whose `Font` isn't a file crashes the game as it's measured
+  (+0x60cfb0): its simple frame's `DecorateFileNames` is what makes a skin's
+  name one.
+
+What the game gives, for fdf-rs and wc3-rs to be checked against:
+
+- **What it reads, written again**: `WC3RUN_FDF_DUMP=1`, as FDF, from its
+  tokenizer's tokens (+0x5f0b1f), its dispatcher's top-level words
+  (+0x5d44e5) and its frames' parser (+0x5f0490), each file between `//
+  file` and `// end of file` (+0x5d4527, +0x5d4631), the log in place:
+  fdf-rs reads the game's files the same.
+- **The layout of its own frames**: `tests/maps/fdf-layout.sh <game>
+  <out.json>`: every in-game frame its FDF files define (`src/names.j`, made
+  by `gen.py`; `skip.txt`: QuestDialog, whose class the game crashes making
+  twice), for fdf-rs's `layout.rs`.
+- **The models an FDF names**: `tests/maps/fdf-models.sh <game> <out
+  folder>` (its map built first: `wc3 build --project
+  tests/maps/fdf-models`): a frame for each way to say one, the tree,
+  pictures and a dump of the drawing, for wc3-rs's Frames view (UI's README,
+  "Models in an FDF").
+- **Frames made by code**: the same script, `code-frames` its third
+  argument, for wc3-rs's Console view of a function that makes frames.
+
+### JPEG textures
+
+`src/game/jpeg.rs`: ijl15.dll isn't loaded, nor needed; its three functions
+Game.dll imports (`ijlInit`, `ijlFree`, `ijlRead`) are ours, decoded by
+blp-rs's `ijl` as the library does, to the byte (emulated, the library was
+most of a map's loading).
+
+- Any Huffman JPEG of 8 bits (one to four channels, subsampled, several
+  scans, progressive, restarts); the channels it has not are left as they
+  were in the bitmap. One with no end (EOI) or broken is refused, as the
+  library does.
+- Known difference: a progressive one asked for in a bitmap over a block
+  larger than itself, past the picture's edge.
+- `WC3RUN_IJL=1` loads the library from the game's folder, its `ijlRead`
+  replaced (`WC3RUN_ORIGINAL=1`: not); with `WC3RUN_SHADOW=1` the library
+  decodes, ours too, compared. Any JPEGs: `examples/ijl.rs`.
+
+## Left
+
+- The features in saves, replays and the lobby: a replay opens its map, so
+  has its features; a client without one isn't refused yet.
+- A map's say in the drawing: natives (shadows off with the camera in a
+  building ...), over the player's, reset as a map opens (`MapGraphics`).
+- A language of our own on our VM, later (wc3-rs's README, "Running the
+  script ourselves").
+- Transitions: on Windows compiled, not run; Linux not at all; the 30 s end
+  not checked in the game.
+- Not checked in the game: a dialog's OK and Cancel; a STATUSBAR's value (a
+  model's); a SIMPLEBUTTON's own texts; a font's second flag; an animation's
+  flags but 0 and 2; the system's cursor put back by the cage (a hand's
+  mouse, the launcher's view, Windows and Linux).

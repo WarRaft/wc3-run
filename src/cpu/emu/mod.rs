@@ -1,6 +1,6 @@
 //! The guest emulated: its x86 code interpreted, an instruction at a time,
 //! by the host whatever it is (x86-64 or arm64; macOS, Windows, Linux). The
-//! backend for every system (README, "The CPU layer"); compat32 the
+//! backend for every system (docs/cpu.md); compat32 the
 //! reference it's checked against.
 //!
 //! - Instructions are decoded by iced-x86 into blocks (from an address to
@@ -27,7 +27,10 @@
 //!   the guest gets to: see [`State::over`].
 //! - Threads: each guest thread is a host thread with registers, an FPU
 //!   and a table of decoded instructions of its own; FS's base its TEB.
-//!   `lock`ed instructions (and `xchg` with memory) under one lock.
+//!   `lock`ed instructions (and `xchg` with memory) are the host's atomics
+//!   on the guest's word itself; only an unaligned one takes the lock (a
+//!   lock for all loses the plain stores other threads make meanwhile:
+//!   Game.dll's locks hung).
 
 pub mod exec;
 pub mod fpu;

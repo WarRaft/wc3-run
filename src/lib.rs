@@ -35,7 +35,8 @@ use std::path::{Path, PathBuf};
 /// host that shows the game in a view of its own says which first
 /// ([`win::host::embed`], macOS).
 ///
-/// Of the game's programs only `Storm.dll` and `Game.dll` run. War3.exe
+/// Of the game's programs only `Game.dll` runs (`Storm.dll` where
+/// its file is asked for: `game::sstart`). War3.exe
 /// (1.26a, +0x11e0) only writes its folder to the registry (nothing of the
 /// game's reads it), registers the movies' codec (blizzard.ax) and calls
 /// `Game.dll`'s `GameMain` with its handle: done here, so it isn't needed.

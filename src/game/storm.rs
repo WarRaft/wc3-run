@@ -1,14 +1,17 @@
 //! Storm.dll's string functions (1.26a, by ordinal: SStrCopy #501, SStrLen
 //! #506, SStrCmp #508, SStrCmpI #509, SStrPrintf #578, SStrToFloat #574,
 //! SStrToInt #575, SStrToUnsigned #576, SStrToInt64 #577, SStrPack #503, SStrTokenize #504, SStrChr #569/#571,
-//! SStrChrR #570/#572, SStrLower #579, SStrHash64 #580)
+//! SStrChrR #570/#572, SStrLower #579, SStrUpper #510, SStrHash #502,
+//! SStrHash64 #580, SStrStr #588/#596, SStrStrI #589/#597, SStrVPrintf #581,
+//! SStrDup #507, SCrc32 #595)
 //! in Rust. The first five are a
 //! check of its pointers around the C library's function (strncmp,
 //! _strnicmp, _vsnprintf ... ours already, `win/msvcr80.rs`): the game
 //! calls them millions of times as a map loads (its tables' names compared,
 //! copied, made), and each was Storm's code emulated and the library's
-//! called from it. A null pointer (Storm's error, SErrSetLastError) is
-//! left to the original. SStrToFloat and SStrToInt are Storm's own
+//! called from it. A null pointer: Storm's error 0x57 and its
+//! result (`nulls` checks them); SStrLower and SStrUpper give it to the C
+//! library's. SStrToFloat and SStrToInt are Storm's own
 //! (below): the numbers Game.dll reads most (its tables' cells); SStrPack
 //! and SStrTokenize too.
 

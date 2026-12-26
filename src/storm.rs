@@ -4,7 +4,7 @@
 //!
 //! Storm is loaded as if at the process's start (`DllMain`'s `lpReserved`
 //! not NULL): loaded later it builds its crypt table from another seed and
-//! finds nothing (see the README).
+//! finds nothing (docs/storm-dll.md).
 
 use crate::cpu::Cpu;
 use crate::win::{self, heap};

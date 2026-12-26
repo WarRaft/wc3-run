@@ -1,5 +1,5 @@
-//! msvcr80, the C runtime (`cdecl`). In the host for now; the hot ones
-//! (`toupper`, `memcpy` ...) to become guest code of ours (see README).
+//! msvcr80, the C runtime (`cdecl`). In the host; the hot ones
+//! (`toupper`, `memcpy` ...) are called straight from compiled code.
 //!
 //! Floating point: a `double` comes on the stack (two words) and goes back
 //! in the x87's ST(0); the `_CI*` functions take theirs in ST(0) (and

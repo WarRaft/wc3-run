@@ -1,7 +1,7 @@
 //! Storm's SReg.cpp in Rust: SRegLoadValue (#423), a number from the
 //! registry, SRegLoadString (#422), a string, SRegLoadData (#421), bytes,
-//! SRegSaveString (#425), SRegSaveData (#424), SRegSaveValue (#426) and
-//! SRegDeleteKey (#584).
+//! SRegSaveString (#425), SRegSaveData (#424), SRegSaveValue (#426),
+//! SRegDeleteKey (#584) and SRegDeleteValue (#428).
 //!
 //! Storm's keys are under `Software\Blizzard Entertainment\` (or with
 //! flag 2 `Software\Battle.net\`; flag 0x10: the key as it is), looked

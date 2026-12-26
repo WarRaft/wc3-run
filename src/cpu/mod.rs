@@ -2,7 +2,7 @@
 //!
 //! The rest of wc3-run sees the processor only through [`Cpu`]: it never
 //! jumps into guest code itself or assumes the guest's stack is its own, so
-//! a backend can be swapped for another (see the README, "The CPU layer").
+//! a backend can be swapped for another (docs/cpu.md).
 //!
 //! - [`emu`]: the emulator (interpreted, then compiled): every system.
 //! - `compat32` (macOS only): an x86-64 host runs the guest natively in a

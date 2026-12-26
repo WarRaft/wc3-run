@@ -17,7 +17,7 @@ use crate::{hook, mem};
 /// ESI 6, EDI 7; 4 a scaled index's address, ours only). An operand is three words (kind, x, y): 0 register x, 1 the
 /// constant x, 2 the dword at register x + y, 3 the byte there, 4 the
 /// local at y, 5 the argument y, 6 the dword at x. A jump's target is an
-/// op's index (always further on).
+/// op's index.
 #[derive(Clone, Copy, Debug)]
 pub enum Op {
     /// `mov r, [esp+k]`: the argument i.
@@ -177,7 +177,8 @@ pub enum Op {
     EaxUndef,
     /// `__alloca_probe`'s leavings (after `Frame`): ECX and its return
     /// address, 8 and 4 bytes under the place `d` bytes below the
-    /// function's return address (its `push ecx`, its call's).
+    /// function's return address (its `push ecx`, its call's). A function
+    /// may read the first as a local its callee writes (0x6F5C25C0).
     Probe(u32, u32),
     /// `jmp [g]`: a tail call of a function's pointer in a global (not
     /// an import's slot)
@@ -276,7 +277,11 @@ pub enum Op {
 /// The check's: whether `a..a + n` may be read or written (not: the
 /// original faults there too; ours goes on reading 0, noted).
 /// The check's: an input ours leaves out, and why (`fault`'s numbers,
-/// counted over the sites with none compared).
+/// counted over the sites with none compared): 0 a call given up inside
+/// ours, 1 a read where nothing is, 2 a write outside the object, the
+/// globals and the stack, 3 past `STEPS`, 4 a divide's fault, 5 a `rep`
+/// count past `STEPS`, 6 a method not the object's, 7 past `CALLS_MOST`, 8
+/// a tail jump through a pointer not the object's.
 fn fault(why: u8) {
     FAULTED.set(true);
     WHY.set(why);
@@ -1437,7 +1442,9 @@ fn code() -> u32 {
     low() + LEN - 0x20
 }
 const LEN: u32 = 0x2_0000;
-/// 1.26a's `__security_cookie`.
+/// 1.26a's `__security_cookie`. Not made a small number in the globals'
+/// round: its zero bytes ended a string read past a buffer at the original's
+/// cookie word, which ours hasn't (0x6F7E2B50).
 const COOKIE: u32 = 0x6FAA_E140;
 
 /// The registers an op reads memory through (a 0 there: a fault).

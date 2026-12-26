@@ -1,5 +1,7 @@
 //! Storm.dll's logs (1.26a: SLogVWrite #553, SLogCreate #542, SLogClose
-//! #541, SLogFlush #545, SLog543 #543, SLogWrite #548, and under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
+//! #541, SLogFlush #545, SLog543 #543, SLogWrite #548,
+//! SLogDump #544, SLogSetDirectory #585, SLogGetDirectory #586, SLog587, and
+//! under them what they call of SLog.cpp) in Rust: Storm's steps as its code takes them;
 //! what they call of the system (the logs' locks, the file's creation and
 //! writing, the time, the debugger's output) and of the C library
 //! (vsprintf, wsprintfA) through Storm's imports, its string functions

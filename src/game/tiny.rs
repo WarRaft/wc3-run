@@ -1,6 +1,6 @@
 //! Game.dll's tiny functions of a few shapes, one handler for all
 //! (`tools/tiny.py`: the shapes of `wc3-run inventory`, pure leaves whose
-//! contract is clean): a constant returned (`mov eax, a; ret [n]`, 4595),
+//! contract is clean): a constant returned (`mov eax, a; ret [n]`, most of them),
 //! a constant stored at this (+b), a field set from an argument, a field
 //! read, a field's address. Their numbers are in `tiny_sites.rs`, read from
 //! the DLL's code (a replaced one's first bytes are a jump). Left: EAX as

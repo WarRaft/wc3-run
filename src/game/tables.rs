@@ -10,7 +10,8 @@
 //! copies its strings into the table's own. Ours reads the text with bni-rs
 //! and puts the same fields in the same order through the same +0x4d2230:
 //! the table is the one the game makes. A text not UTF-8 is left to the
-//! original.
+//! original. Not shadowed: it fills a table, and `WC3RUN_SHADOW`'s undoing
+//! knows writes, not a heap.
 
 use super::Replacement;
 use crate::cpu::{Call, Cpu};

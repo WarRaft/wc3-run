@@ -1,7 +1,6 @@
 //! Storm.dll's reading of a file in an MPQ archive (1.26a: #291, the
 //! reading under SFileReadFile #269 and SFileLoadFile #279) by storm-rs:
-//! the first of our own loading's replacements (README, "Our own
-//! loading"). Storm still finds the file (its archives, their priorities,
+//! the first of our own loading's replacements (docs/windows-api.md, "A map's loading"). Storm still finds the file (its archives, their priorities,
 //! the locale) and keeps its handle; what it reads is storm-rs's, the
 //! archive opened once, a file's bytes unpacked once and kept while it's
 //! read (a map loads ~1400 files whole and reads ~1200 in parts).

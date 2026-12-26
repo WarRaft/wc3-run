@@ -9,7 +9,7 @@
 //! `frees_sites.rs`, read from the DLL's code. EAX as the original's (a
 //! field's value, SMemFree's or the call's answer, 0, this); EDX as it
 //! came (the original's what its last call left: no caller reads it, the
-//! contract).
+//! contract; one site is left for it: the caller at 0x6F67012C reads it).
 
 use super::Replacement;
 use super::frees_sites::SITES;

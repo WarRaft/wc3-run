@@ -1,6 +1,6 @@
 //! Windows and messages, as user32 has them: classes, windows (HWND) with
 //! the game's window procedures, a message queue per thread, timers.
-//! The host's own window comes later (its events pumped in here).
+//! The host's own window is `host`'s (its events pumped in here).
 
 use super::*;
 use std::collections::VecDeque;

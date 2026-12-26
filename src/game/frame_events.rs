@@ -42,7 +42,9 @@ const CANCEL: u32 = 14;
 const ACCEPT: u32 = 15;
 const TEXT_ENTER: u32 = 16;
 
-/// The game's event for one of ours (None: it has none).
+/// The game's event for one of ours (None: it has none). Its 0x4009006A
+/// comes with a single click too: the game tells no double click. A release
+/// is told only with the control's style 4.
 fn game_event(event: u32) -> Option<u32> {
     Some(match event {
         CLICK => 0x4009_0064,

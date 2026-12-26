@@ -1,6 +1,8 @@
 //! Storm's SMem.cpp in Rust: Storm406 (#406), how many bytes its heaps
 //! have given out, SMem496 (#496), its flags, and SMemFindNextHeap
-//! (#482), its heaps one by one.
+//! (#482), its heaps one by one; and the heap itself: SMemAlloc (#401),
+//! SMemFree (#403), SMemReAlloc (#405), SMem399 (its layout: "SMem's heap",
+//! below).
 //!
 //! SMem keeps one word of it (0x1505535c): SMemAlloc adds a block's
 //! size (0x15025de6, 0x15025e80), SMemFree takes it away (0x150242a8).

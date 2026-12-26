@@ -1,5 +1,4 @@
-//! user32. Windows themselves come later (a window of the host's); for now
-//! what the game asks before it makes one.
+//! user32: what the game asks but of its windows (`window`).
 
 use super::window::{self, Msg, Send_};
 use super::*;

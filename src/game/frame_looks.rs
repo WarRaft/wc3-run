@@ -95,6 +95,7 @@ fn texts(f: u32) -> Result<Vec<u32>, String> {
 }
 
 /// The scale of a frame and its children (each child's its own from now).
+/// A text's height (+0x34) isn't scaled by the game: done here.
 pub fn set_scale(cpu: &mut dyn Cpu, f: u32, complex: bool, scale: f32) -> Result<(), String> {
     if !(scale.is_finite() && scale > 0.0) {
         return Err(format!("scale {scale}"));
@@ -142,6 +143,8 @@ pub fn set_text_color(cpu: &mut dyn Cpu, f: u32, color: u32) -> Result<(), Strin
     Ok(())
 }
 
+/// A FIXEDSIZE text is drawn by its font's picture, 32 pixels high at most:
+/// the style is taken off, for the height to hold at any resolution.
 pub fn set_font(cpu: &mut dyn Cpu, f: u32, file: &str, height: f32, flags: u32) -> Result<(), String> {
     if !(height.is_finite() && height > 0.0) {
         return Err(format!("height {height}"));
@@ -324,7 +327,9 @@ fn is_over(f: u32, complex: bool) -> bool {
 }
 
 /// A frame's tooltip put on it: hidden till the mouse is over the frame,
-/// never under the mouse itself.
+/// never under the mouse itself. Not CFrame's own tooltip (+0x38,
+/// +0x5ff800): it moves the tooltip under another parent in the game of the
+/// player whose mouse it is alone, and destroys it when another is set.
 pub fn set_tooltip(cpu: &mut dyn Cpu, (f, complex): (u32, bool), (tip, tip_complex): (u32, bool)) -> Result<(), String> {
     if !complex && !is_a(f, "CSimpleButton") {
         return Err(format!("the mouse isn't over a {} (a frame's, a simple button's tooltip)", class(f)));

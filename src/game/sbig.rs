@@ -1,6 +1,8 @@
 //! Storm's SBig.cpp (its big numbers) in Rust: SBigNew (#624), SBigDel
 //! (#606), SBigFromUnsigned (#612), SBigFromBinary (#609),
-//! SBigToBinaryBuffer (#638), SBigPowMod (#628).
+//! SBigToBinaryBuffer (#638), SBigPowMod (#628), SBigMul (#622),
+//! SBigCompare (#603), SBigAdd (#601), SBigSub (#636), SBigMod (#621),
+//! SBigDiv (#607), SBigShl (#633), SBigIsPrime (#619).
 //!
 //! A big number (0x168 bytes, SBigNew's): +8 its digits' buffer, +0x14
 //! 16 temporaries of 0x14 bytes (each +8 a buffer), +0x160 another
