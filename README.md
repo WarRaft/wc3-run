@@ -77,17 +77,14 @@ written in `docs/`.
 2026-12-25). The game's one thread holds the frame
 ([performance](docs/performance.md)), so in order:
 
-1. **Copies of a model in one instanced draw** (`game/scene.rs`; the dungeon's
-   353 opaque still draws are 40 different): for the GPU and the render
-   thread, little for the game's.
-2. **The ground, its water and the fog of war as buffers of our own**, not
+1. **The ground, its water and the fog of war as buffers of our own**, not
    written again each frame.
-3. **What stands over a smooth unit moved with it**: health bars (stage 15,
+2. **What stands over a smooth unit moved with it**: health bars (stage 15,
    `CPreselectUI`, `CStatBar`; where they're put isn't found yet: not in
    +0x3647a0, +0x364a50), selection circles, particles tremble by a step.
-4. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
+3. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
    what frees the frame from the game's thread. Nothing written back.
-5. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
+4. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
    a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
    the camera's natives a map calls 50 times a second 1.2%; the device not told its 8
    lights where every light is ours (most of `Lights_Near`'s 1.7%); the
@@ -95,6 +92,11 @@ written in `docs/`.
    1.9%); a grid over the platforms' list 1%.
 
 **With it:**
+
+- What holds the frame, measured again: with each batch waited for
+  (`WC3RUN_GPU_TIME=1`) the GPU takes 21 ms of a 21 ms frame in the dungeon's
+  fight, the same without multisampling; whether that's its work or the
+  waiting itself isn't known.
 
 - The frame rate measured again on an idle computer, the last released build
   against ours: the bones, the particles, the lamps, `snap` and the heights

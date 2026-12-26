@@ -28,7 +28,7 @@ pub use gpu::skin;
 pub use gpu::transition;
 /// The transition where the script names none.
 pub const FADE: &str = "Fade";
-pub use gpu::{copied, copies, draw_copies, keep, kept, same, Drawn, Place, dump_next, settle, shadows_fall, MapGraphics, CONTACT_LENGTH};
+pub use gpu::{copied, copies, draw_copies, draw_run, keep, kept, same, Drawn, Place, dump_next, settle, shadows_fall, MapGraphics, CONTACT_LENGTH};
 
 pub fn set_map_graphics(g: &MapGraphics) {
     gpu::set_map_graphics(g);

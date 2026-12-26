@@ -13,6 +13,7 @@ the game's state, so replays play turn for turn the same.
 | the fixed-function pipeline as shaders, buffers, textures | `src/win/d3d8/gpu.rs`, `res.rs`, `device.rs` | `WC3RUN_RENDERER=gl`: the OpenGL one, a reference |
 | the render thread: passes encoded, submitted, shown | `src/win/d3d8/render.rs` | `WC3RUN_RENDER_THREAD=0` |
 | copies of models: one drawn by the game, the rest by its draw | `src/game/scene.rs` | `WC3RUN_SCENE=0`, `=check` |
+| copies next to one another in one instanced draw, up to 64 (their matrices where a skinned draw's bones are) | `draw_run` in `src/win/d3d8/gpu.rs`, gathered by `src/game/scene.rs` | `WC3RUN_INSTANCES=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | bones by the GPU | `src/win/d3d8/skin.rs` | `WC3RUN_SKIN=0`, `=check` |
 | models drawn smooth between the game's 25 ms steps | `src/game/smooth.rs` | `WC3RUN_SMOOTH=0`, `=log` |
 | which stage of the world a draw is of | `src/game/stages.rs` | |
@@ -48,6 +49,10 @@ text. Outside them: the interface, the portrait.
 - **A copy's check compares data, not the picture**: vertices never written
   while the data was right were seen only on the screen. Look at a shot too
   (`WC3RUN_SHOT`, a script's `shot`).
+- **Copies in one draw keep the order**: a piece of several layers is drawn
+  layer by layer only if its first writes the depth of the whole mesh
+  (`by_layers`); blended ones join only neighbours. Every position is
+  `@invariant`: a layer drawn as copies lies on one drawn alone.
 - What stands for a skinned mesh's vertices ends when a *vertex* buffer is
   locked again; the indices' is locked between them and the draw.
 

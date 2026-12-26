@@ -95,3 +95,8 @@ Its scripts (2026-12-26): 3.4% of the time, the VM itself 0.6%. Blizzard.j's
 trigger of the map is 1.4 ms at once (6 before ours); the inventory's camera
 1.5%, 50 times a second: `PanCameraToTimed` 96 µs, `GetLocationZ` 38,
 `GetUnitLoc` 26, `SetCameraField` 22 a call.
+
+Copies in one instanced draw (2026-12-26): ~1040 draws are 710, Lost Temple's
+371 are 287; a quarter less of uniforms sent (980 to 740 KB), recording 1.64 to
+1.54 ms a frame. The render thread, the GPU's time and the frame rate stay as
+they were.

@@ -19,6 +19,8 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 /// A batch.
 pub struct Job {
     pub cmds: Vec<Cmd>,
+    /// The same with no copies in one draw (`WC3RUN_INSTANCES=check`).
+    pub apart: Vec<Cmd>,
     /// The cursor's draws and where it is; the screen's orders
     /// (`transition`).
     pub top: Vec<Cmd>,
@@ -218,7 +220,7 @@ impl Out {
     fn batch(&mut self, job: Job) -> Done {
         let _spent = Spent(1, std::time::Instant::now());
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
-        let Job { mut cmds, mut top, cursor, orders, world, lights, stream, uni, up, end } = job;
+        let Job { mut cmds, apart, mut top, cursor, orders, world, lights, stream, uni, up, end } = job;
         self.screen_orders(&mut enc, orders);
         if end.is_none() {
             // A batch full in the middle of the cursor's draws.
@@ -231,126 +233,11 @@ impl Out {
             self.queue.write_texture(self.light_cells.as_image_copy(), &cells, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * size.width), rows_per_image: None }, size);
             self.queue.write_buffer(&self.light_buf, 0, &list);
         }
+        let checked = self.both(&mut enc, &cmds, &apart, &world, &lamps, end.is_some());
         if !cmds.is_empty() {
-            if !shadows() {
-                lamps.clear();
-            }
-            let light = if lamps.is_empty() && shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(&world) } else { None };
-            // The occlusion made this batch (its world's camera known).
-            let ao_inv = world.camera.filter(|_| (ssao_on() || contact_on()) && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
-            let mut sb = Vec::with_capacity(S_SIZE as usize);
-            match &light {
-                Some((m, depth)) => {
-                    floats(&mut sb, m);
-                    floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
-                    words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, 0]);
-                }
-                None => {
-                    floats(&mut sb, &[0.0; 16]);
-                    // Stronger than the sun's: other lamps light a shadow.
-                    floats(&mut sb, &[1.0 / SHADOW as f32, 0.0, (1.7 * shadow_strength()).min(1.0), 0.0]);
-                    words(&mut sb, &[0, ao_inv.is_some() as u32 * ssao_on() as u32, lamps.len() as u32, 0]);
-                }
-            }
-            self.queue.write_buffer(&self.s_buf, 0, &sb);
-            // The water's reflections: the casters' depth from the camera.
-            if let (true, Some(camera)) = (ao_inv.is_some() || cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)), world.camera) {
-                let mut cb = Vec::with_capacity(S_SIZE as usize);
-                floats(&mut cb, &camera);
-                floats(&mut cb, &[0.0; 4]);
-                words(&mut cb, &[0; 4]);
-                self.queue.write_buffer(&self.cam_buf, 0, &cb);
-                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                    label: Some("camera depth"),
-                    color_attachments: &[],
-                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.depth_half, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
-                    timestamp_writes: None,
-                    occlusion_query_set: None,
-                    multiview_mask: None,
-                });
-                let mut bound = Bound::default();
-                for c in &cmds {
-                    if let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c {
-                        bound.pipeline(&mut p, pipe);
-                        bound.groups(&mut p, &self.group0, d, &self.cam_pass_group);
-                        bound.draw(&mut p, d);
-                    }
-                }
-            }
-            if let Some((camera, inv)) = ao_inv {
-                let (radius, strength) = ssao_params();
-                let mut ab = Vec::with_capacity(AO_SIZE as usize);
-                floats(&mut ab, &inv);
-                floats(&mut ab, &camera);
-                floats(&mut ab, &[radius, if ssao_on() { strength } else { 0.0 }, 0.0, 0.0]);
-                // Towards the sun (the light's way turned), how far.
-                let to_sun = world.sun.map(|d| d.map(|x| -x)).filter(|d| d.iter().map(|x| x * x).sum::<f32>() > 1e-12).filter(|_| contact_on() && light.is_some());
-                let n = to_sun.map(|d| d.iter().map(|x| x * x).sum::<f32>().sqrt()).unwrap_or(1.0);
-                let d = to_sun.unwrap_or([0.0; 3]);
-                floats(&mut ab, &[d[0] / n, d[1] / n, d[2] / n, if to_sun.is_some() { contact_length() } else { 0.0 }]);
-                floats(&mut ab, &[0.0; 4]);
-                self.queue.write_buffer(&self.ao_buf, 0, &ab);
-                for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
-                    let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                        label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
-                        color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
-                        depth_stencil_attachment: None,
-                        timestamp_writes: None,
-                        occlusion_query_set: None,
-                        multiview_mask: None,
-                    });
-                    p.set_pipeline(&self.ao_pipes[k]);
-                    p.set_bind_group(0, &self.ao_groups[k], &[]);
-                    p.draw(0..3, 0..1);
-                }
-            }
-            if light.is_some() {
-                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                    label: Some("shadow"),
-                    color_attachments: &[],
-                    depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
-                    timestamp_writes: None,
-                    occlusion_query_set: None,
-                    multiview_mask: None,
-                });
-                let mut bound = Bound::default();
-                for c in &cmds {
-                    if let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c {
-                        bound.pipeline(&mut p, pipe);
-                        bound.groups(&mut p, &self.group0, d, &self.shadow_pass_group);
-                        bound.draw(&mut p, d);
-                    }
-                }
-            }
-            if !lamps.is_empty() {
-                self.lamp_shadows(&mut enc, &cmds, &lamps);
-            }
-            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                label: Some("batch"),
-                color_attachments: &[Some(w::RenderPassColorAttachment {
-                    view: self.ms_view.as_ref().unwrap_or(&self.color_view),
-                    depth_slice: None,
-                    resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
-                    ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
-                })],
-                depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
-                    view: &self.depth_view,
-                    depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
-                    stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
-                }),
-                timestamp_writes: None,
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            self.draws(&mut p, &cmds);
-            drop(p);
-            if cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)) {
-                let (sw, sh) = self.size;
-                // The picture the water's reflections take their colours
-                // from, the next frame.
-                enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
-            }
+            self.picture(&mut enc, &cmds, &world, &lamps, true);
         }
+        let checked = checked.map(|before| (before, self.read(&mut enc)));
         let mut shown = None;
         if let Some(end) = &end {
             self.screen_end(&mut enc, &top, cursor);
@@ -375,6 +262,9 @@ impl Out {
             std::time::Instant::now()
         });
         self.queue.submit(bufs);
+        if let Some((a, b)) = checked {
+            self.compare(&a, &b, apart.len(), cmds.len());
+        }
         if let Some(t) = started {
             let _ = self.device.poll(w::PollType::wait_indefinitely());
             GPU_SPENT.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
@@ -396,6 +286,167 @@ impl Out {
         Done { stream, uni, belt }
     }
 
+    /// The passes of a batch's commands: the shadow maps, the occlusion,
+    /// the picture. `last`: what the next frame's water reflects is kept.
+    fn picture(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], world: &World, lamps: &[lights::Lamp], last: bool) {
+        let lamps = if shadows() { lamps } else { &[] };
+        let light = if lamps.is_empty() && shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(world) } else { None };
+        // The occlusion made this batch (its world's camera known).
+        let ao_inv = world.camera.filter(|_| (ssao_on() || contact_on()) && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.ao))).and_then(|c| invert(&c).map(|i| (c, i)));
+        let mut sb = Vec::with_capacity(S_SIZE as usize);
+        match &light {
+            Some((m, depth)) => {
+                floats(&mut sb, m);
+                floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
+                words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, 0]);
+            }
+            None => {
+                floats(&mut sb, &[0.0; 16]);
+                // Stronger than the sun's: other lamps light a shadow.
+                floats(&mut sb, &[1.0 / SHADOW as f32, 0.0, (1.7 * shadow_strength()).min(1.0), 0.0]);
+                words(&mut sb, &[0, ao_inv.is_some() as u32 * ssao_on() as u32, lamps.len() as u32, 0]);
+            }
+        }
+        self.queue.write_buffer(&self.s_buf, 0, &sb);
+        // The water's reflections: the casters' depth from the camera.
+        if let (true, Some(camera)) = (ao_inv.is_some() || cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)), world.camera) {
+            let mut cb = Vec::with_capacity(S_SIZE as usize);
+            floats(&mut cb, &camera);
+            floats(&mut cb, &[0.0; 4]);
+            words(&mut cb, &[0; 4]);
+            self.queue.write_buffer(&self.cam_buf, 0, &cb);
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("camera depth"),
+                color_attachments: &[],
+                depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.depth_half, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            let mut bound = Bound::default();
+            for c in cmds {
+                if let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c {
+                    bound.pipeline(&mut p, pipe);
+                    bound.groups(&mut p, &self.group0, d, &self.cam_pass_group);
+                    bound.draw(&mut p, d, 0..d.copies);
+                }
+            }
+        }
+        if let Some((camera, inv)) = ao_inv {
+            let (radius, strength) = ssao_params();
+            let mut ab = Vec::with_capacity(AO_SIZE as usize);
+            floats(&mut ab, &inv);
+            floats(&mut ab, &camera);
+            floats(&mut ab, &[radius, if ssao_on() { strength } else { 0.0 }, 0.0, 0.0]);
+            // Towards the sun (the light's way turned), how far.
+            let to_sun = world.sun.map(|d| d.map(|x| -x)).filter(|d| d.iter().map(|x| x * x).sum::<f32>() > 1e-12).filter(|_| contact_on() && light.is_some());
+            let n = to_sun.map(|d| d.iter().map(|x| x * x).sum::<f32>().sqrt()).unwrap_or(1.0);
+            let d = to_sun.unwrap_or([0.0; 3]);
+            floats(&mut ab, &[d[0] / n, d[1] / n, d[2] / n, if to_sun.is_some() { contact_length() } else { 0.0 }]);
+            floats(&mut ab, &[0.0; 4]);
+            self.queue.write_buffer(&self.ao_buf, 0, &ab);
+            for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
+                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
+                    color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                p.set_pipeline(&self.ao_pipes[k]);
+                p.set_bind_group(0, &self.ao_groups[k], &[]);
+                p.draw(0..3, 0..1);
+            }
+        }
+        if light.is_some() {
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some("shadow"),
+                color_attachments: &[],
+                depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
+                timestamp_writes: None,
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            let mut bound = Bound::default();
+            for c in cmds {
+                if let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c {
+                    bound.pipeline(&mut p, pipe);
+                    bound.groups(&mut p, &self.group0, d, &self.shadow_pass_group);
+                    bound.draw(&mut p, d, 0..d.copies);
+                }
+            }
+        }
+        if !lamps.is_empty() {
+            self.lamp_shadows(enc, cmds, lamps);
+        }
+        let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+            label: Some("batch"),
+            color_attachments: &[Some(w::RenderPassColorAttachment {
+                view: self.ms_view.as_ref().unwrap_or(&self.color_view),
+                depth_slice: None,
+                resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
+                ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
+            })],
+            depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
+                view: &self.depth_view,
+                depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+            }),
+            timestamp_writes: None,
+            occlusion_query_set: None,
+            multiview_mask: None,
+        });
+        self.draws(&mut p, cmds);
+        drop(p);
+        if last && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)) {
+            let (sw, sh) = self.size;
+            // The picture the water's reflections take their colours
+            // from, the next frame.
+            enc.copy_texture_to_texture(self.color.as_image_copy(), self.scene.as_image_copy(), w::Extent3d { width: sw, height: sh, depth_or_array_layers: 1 });
+        }
+    }
+
+    /// `WC3RUN_INSTANCES=check`: a frame in a hundred drawn first with every
+    /// copy a draw of its own; its picture, to be compared with. (One batch
+    /// that begins by clearing all: nothing of this is left in the other.)
+    fn both(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], apart: &[Cmd], world: &World, lamps: &[lights::Lamp], end: bool) -> Option<w::Buffer> {
+        static FRAMES: AtomicU32 = AtomicU32::new(0);
+        if !end || apart.len() == cmds.len() || !matches!(apart.first(), Some(Cmd::Clear { .. })) || !FRAMES.fetch_add(1, Ordering::Relaxed).is_multiple_of(100) {
+            return None;
+        }
+        self.picture(enc, apart, world, lamps, false);
+        Some(self.read(enc))
+    }
+
+    /// The picture as it is now, copied to a buffer.
+    fn read(&self, enc: &mut w::CommandEncoder) -> w::Buffer {
+        let ((pw, ph), row) = (self.size, self.shot_row());
+        let b = self.device.create_buffer(&w::BufferDescriptor { label: Some("compared"), size: (row * ph) as u64, usage: w::BufferUsages::COPY_DST | w::BufferUsages::MAP_READ, mapped_at_creation: false });
+        enc.copy_texture_to_buffer(
+            self.color.as_image_copy(),
+            w::TexelCopyBufferInfo { buffer: &b, layout: w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(row), rows_per_image: Some(ph) } },
+            w::Extent3d { width: pw, height: ph, depth_or_array_layers: 1 },
+        );
+        b
+    }
+
+    fn compare(&self, a: &w::Buffer, b: &w::Buffer, apart: usize, cmds: usize) {
+        for x in [a, b] {
+            x.slice(..).map_async(w::MapMode::Read, |_| {});
+        }
+        let _ = self.device.poll(w::PollType::wait_indefinitely());
+        let (Ok(a), Ok(b)) = (a.slice(..).get_mapped_range(), b.slice(..).get_mapped_range()) else { return };
+        let (mut other, mut most) = (0, 0);
+        for (p, q) in a.chunks_exact(4).zip(b.chunks_exact(4)) {
+            let by = p.iter().zip(q).map(|(x, y)| x.abs_diff(*y)).max().unwrap_or(0);
+            other += (by > 0) as u32;
+            most = most.max(by);
+        }
+        let line = format!("instances: a frame of {apart} draws by {cmds}: {other} pixels of {} differ, by {most} at most", a.len() / 4);
+        if other == 0 { log::info!("{line}") } else { log::warn!("{line}") }
+    }
+
     /// A pass's draws, one after another.
     pub(super) fn draws(&self, p: &mut w::RenderPass<'_>, cmds: &[Cmd]) {
         let (sw, sh) = self.size;
@@ -406,7 +457,7 @@ impl Out {
                     bound.viewport(p, d.viewport, (sw, sh));
                     bound.pipeline(p, &d.pipe);
                     bound.groups(p, &self.group0, d, if d.water { &self.water_group } else { &self.shadow_group });
-                    bound.draw(p, d);
+                    bound.draw(p, d, 0..d.copies);
                 }
                 Cmd::Clear { pipe, at, rects } => {
                     p.set_pipeline(pipe);
@@ -507,13 +558,20 @@ impl Out {
             }
         }
         self.queue.write_buffer(&self.lamp_buf, 0, &faces);
-        let casters: Vec<(&DrawCmd, &w::RenderPipeline, [f32; 3], f32)> = cmds
-            .iter()
-            .filter_map(|c| match c {
-                Cmd::Draw(d) => d.caster.as_ref().zip(d.ball).map(|(pipe, (at, r))| (d, pipe, at, r)),
-                _ => None,
-            })
-            .collect();
+        // Each copy by itself: a lamp has its own.
+        struct Caster<'a> {
+            d: &'a DrawCmd,
+            pipe: &'a w::RenderPipeline,
+            copy: u32,
+            at: [f32; 3],
+            r: f32,
+        }
+        let mut casters: Vec<Caster> = Vec::new();
+        for c in cmds {
+            let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c else { continue };
+            let balls = d.balls.as_ref().map_or(d.ball.as_slice(), |b| &b[..]);
+            casters.extend(balls.iter().zip(0..).map(|(&(at, r), copy)| Caster { d, pipe, copy, at, r }));
+        }
         let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
             label: Some("lamps' shadows"),
             color_attachments: &[],
@@ -526,21 +584,25 @@ impl Out {
             let draws = cmds.iter().filter(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())).count();
             log::trace!("lamps' shadows: {} casters of {draws}", casters.len());
             for l in lamps {
-                log::trace!("  a lamp {:?}, reach {}: {:?}", l.at, l.reach, casters.iter().filter(|(_, _, at, r)| lamp_blocked(l, *at, *r)).map(|(_, _, at, r)| (at.map(|x| x as i32), *r as i32)).collect::<Vec<_>>());
+                log::trace!("  a lamp {:?}, reach {}: {:?}", l.at, l.reach, casters.iter().filter(|c| lamp_blocked(l, c.at, c.r)).map(|c| (c.at.map(|x| x as i32), c.r as i32)).collect::<Vec<_>>());
             }
         }
         for (i, l) in lamps.iter().enumerate() {
-            let near: Vec<_> = casters.iter().filter(|(_, _, at, r)| lamp_blocked(l, *at, *r)).collect();
+            let near: Vec<_> = casters.iter().filter(|c| lamp_blocked(l, c.at, c.r)).collect();
             for f in 0..6 {
                 let tile = (6 * i + f) as u32;
                 p.set_viewport((tile % LAMP_ROW * LAMP_TILE) as f32, (tile / LAMP_ROW * LAMP_TILE) as f32, LAMP_TILE as f32, LAMP_TILE as f32, 0.0, 1.0);
                 let mut bound = Bound::default();
-                for (d, pipe, at, r) in &near {
-                    if on_face(l, f, *at, *r) {
-                        bound.pipeline(&mut p, pipe);
-                        bound.groups(&mut p, &self.group0, d, &self.lamp_groups[tile as usize]);
-                        bound.draw(&mut p, d);
+                let mut near = near.iter().filter(|c| on_face(l, f, c.at, c.r)).peekable();
+                while let Some(c) = near.next() {
+                    // Those next to one another in one draw.
+                    let mut end = c.copy + 1;
+                    while near.next_if(|n| std::ptr::eq(n.d, c.d) && n.copy == end).is_some() {
+                        end += 1;
                     }
+                    bound.pipeline(&mut p, c.pipe);
+                    bound.groups(&mut p, &self.group0, c.d, &self.lamp_groups[tile as usize]);
+                    bound.draw(&mut p, c.d, c.copy..end);
                 }
             }
         }

@@ -72,6 +72,8 @@ use std::sync::OnceLock;
 
 const U_SIZE: u64 = 1024;
 const L_SIZE: u64 = 1024;
+/// Where the flags are in it (`U.flags`).
+const FLAGS: usize = 128 + 256 + 9 * 16 + 8 * 16;
 const STREAM: u64 = 32 << 20;
 const UNIFORMS: u64 = 8 << 20;
 pub(super) const COLOR: w::TextureFormat = w::TextureFormat::Bgra8Unorm;
@@ -299,6 +301,29 @@ struct PipeKey {
     a2c: bool,
     /// Its bones by the GPU (`skin`).
     skinned: bool,
+    /// Several copies in one draw (`draw_run`).
+    copies: bool,
+}
+
+/// Whose matrices a draw's vertices are moved by: the draw's own, its
+/// bones' (`skin`), each copy's (`draw_run`).
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Moved {
+    Whole,
+    Bones,
+    Copies,
+}
+
+impl Moved {
+    fn of(skinned: bool, copies: bool) -> Moved {
+        if skinned {
+            Moved::Bones
+        } else if copies {
+            Moved::Copies
+        } else {
+            Moved::Whole
+        }
+    }
 }
 
 /// What a caster's pipeline in the shadow pass fixes.
@@ -309,6 +334,7 @@ struct ShadowKey {
     topology: u8,
     strip: u8,
     skinned: bool,
+    copies: bool,
 }
 
 /// A draw recorded (the batch's commands are encoded at its submit: the
@@ -323,8 +349,12 @@ struct DrawCmd {
     ball: Option<([f32; 3], f32)>,
     uo: u32,
     lo: u32,
-    /// Its bones' matrices (`skin`; 0: none).
+    /// Its bones' matrices (`skin`) or its copies' (0: none).
     po: u32,
+    /// How many copies it is, and each one's ball (more than one:
+    /// `draw_run`'s; `ball` is none then).
+    copies: u32,
+    balls: Option<Arc<Vec<([f32; 3], f32)>>>,
     group: w::BindGroup,
     vbuf: (w::Buffer, u64),
     ibuf: Option<(w::Buffer, u64, w::IndexFormat)>,
@@ -339,6 +369,7 @@ struct DrawCmd {
     ao: bool,
 }
 
+#[derive(Clone)]
 enum Cmd {
     Draw(DrawCmd),
     Clear { pipe: w::RenderPipeline, at: u32, rects: Vec<(f32, f32, f32, f32)> },
@@ -395,7 +426,7 @@ struct Gpu {
     /// the shadows taken out).
     fog: std::collections::HashSet<u32>,
     blit: w::RenderPipeline,
-    shaders: HashMap<(u32, bool, bool), w::ShaderModule>,
+    shaders: HashMap<(u32, bool, Moved), w::ShaderModule>,
     meshes: skin::Meshes,
     pipes: FastMap<PipeKey, w::RenderPipeline>,
     samplers: FastMap<SamplerKey, w::Sampler>,
@@ -415,6 +446,8 @@ struct Gpu {
     last_l: Option<(u32, usize)>,
     last_p: Option<(u32, std::sync::Arc<Vec<f32>>)>,
     cmds: Vec<Cmd>,
+    /// The same with every copy a draw of its own (`WC3RUN_INSTANCES=check`).
+    apart: Vec<Cmd>,
     /// The cursor's draws, over everything (`transition`), and where it is.
     top: Vec<Cmd>,
     cursor: (f32, f32),
@@ -895,6 +928,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         last_l: None,
         last_p: None,
         cmds: Vec::new(),
+        apart: Vec::new(),
         top: Vec::new(),
         cursor: (0.0, 0.0),
         orders: Vec::new(),
@@ -932,6 +966,7 @@ impl Gpu {
         let (stream, uni) = self.out.buffers();
         let job = render::Job {
             cmds: std::mem::take(&mut self.cmds),
+            apart: std::mem::take(&mut self.apart),
             top: std::mem::take(&mut self.top),
             cursor: self.cursor,
             orders: std::mem::take(&mut self.orders),
@@ -969,6 +1004,9 @@ impl Gpu {
             self.cursor = (at.0 as f32 * s, at.1 as f32 * s);
             self.top.push(c);
         } else {
+            if instances() == Instances::Check {
+                self.apart.push(c.clone());
+            }
             self.cmds.push(c);
         }
     }
@@ -1102,16 +1140,16 @@ impl Gpu {
         s
     }
 
-    fn shader(&mut self, fvf: u32, flat: bool, skinned: bool) -> w::ShaderModule {
-        if let Some(s) = self.shaders.get(&(fvf, flat, skinned)) {
+    fn shader(&mut self, fvf: u32, flat: bool, by: Moved) -> w::ShaderModule {
+        if let Some(s) = self.shaders.get(&(fvf, flat, by)) {
             return s.clone();
         }
-        let src = shader_source(fvf, flat, skinned);
+        let src = shader_source(fvf, flat, by);
         if std::env::var_os("WC3RUN_WGSL").is_some() {
             log::info!("shader for fvf {fvf:#x}:\n{src}");
         }
         let s = self.device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ffp"), source: w::ShaderSource::Wgsl(src.into()) });
-        self.shaders.insert((fvf, flat, skinned), s.clone());
+        self.shaders.insert((fvf, flat, by), s.clone());
         s
     }
 
@@ -1119,7 +1157,7 @@ impl Gpu {
         if let Some(p) = self.pipes.get(&k) {
             return p.clone();
         }
-        let module = self.shader(k.fvf, k.flat, k.skinned);
+        let module = self.shader(k.fvf, k.flat, Moved::of(k.skinned, k.copies));
         let attrs = Layout::of(k.fvf).attributes(k.skinned);
         let blend = blend_state(k.blend);
         let topology = match k.topology {
@@ -1214,7 +1252,7 @@ impl Gpu {
         if let Some(p) = self.shadow_pipes.get(&k) {
             return p.clone();
         }
-        let module = self.shader(k.fvf, false, k.skinned);
+        let module = self.shader(k.fvf, false, Moved::of(k.skinned, k.copies));
         let attrs = Layout::of(k.fvf).attributes(k.skinned);
         let topology = match k.topology {
             5 => w::PrimitiveTopology::TriangleStrip,
@@ -1316,7 +1354,8 @@ impl Bound {
         *self = Bound::default();
     }
 
-    fn draw(&mut self, p: &mut w::RenderPass<'_>, d: &DrawCmd) {
+    /// The draw's copies `which` (one: 0..1).
+    fn draw(&mut self, p: &mut w::RenderPass<'_>, d: &DrawCmd, which: std::ops::Range<u32>) {
         if self.vb.as_ref() != Some(&d.vbuf) {
             p.set_vertex_buffer(0, d.vbuf.0.slice(d.vbuf.1..));
             self.vb = Some(d.vbuf.clone());
@@ -1327,9 +1366,9 @@ impl Bound {
                     p.set_index_buffer(ib.0.slice(ib.1..), ib.2);
                     self.ib = Some(ib.clone());
                 }
-                p.draw_indexed(d.first..d.first + d.count, d.base, 0..1);
+                p.draw_indexed(d.first..d.first + d.count, d.base, which);
             }
-            None => p.draw(d.first..d.first + d.count, 0..1),
+            None => p.draw(d.first..d.first + d.count, which),
         }
     }
 }
@@ -2462,8 +2501,9 @@ fn ffp(i: Out) -> vec4f {
 
 /// The shader of a vertex format: its inputs, the vertex stage for them
 /// (generated), the fragment stage (common).
-fn shader_source(fvf: u32, flat: bool, skinned: bool) -> String {
+fn shader_source(fvf: u32, flat: bool, by: Moved) -> String {
     use std::fmt::Write;
+    let skinned = by == Moved::Bones;
     let l = Layout::of(fvf);
     let fl = if flat { "@interpolate(flat) " } else { "" };
     let mut s = String::new();
@@ -2491,9 +2531,10 @@ fn shader_source(fvf: u32, flat: bool, skinned: bool) -> String {
         s.push_str("    @location(12) b: u32,\n");
     }
     s.push_str("}\n");
-    // (Skinned: a draw over the same mesh at the same depth, by another
-    // shader, is to be at the same.)
-    let inv = if skinned { "@invariant " } else { "" };
+    // (A draw over the same mesh at the same depth, by another shader, is
+    // to be at the same: a skinned one, a layer drawn as copies and one
+    // alone.)
+    let inv = if l.rhw { "" } else { "@invariant " };
     let _ = write!(
         s,
         "struct Out {{\n    {inv}@builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n    @location(10) pe: vec3f,\n    @location(11) pn: vec3f,\n    @location(12) md: vec3f,\n    @location(13) ma: vec3f,\n}}\n"
@@ -2506,6 +2547,13 @@ fn shader_source(fvf: u32, flat: bool, skinned: bool) -> String {
         ("g", format!("    var i = g;\n    i.p = boned(g.b, vec4f(g.p, 1.0));\n{}", if l.normal.is_some() { "    i.n = boned(g.b, vec4f(g.n, 0.0));\n" } else { "" }))
     } else {
         ("i", String::new())
+    };
+    // Its matrices: the draw's, or its copy's.
+    let (arg, moved) = if by == Moved::Copies {
+        let _ = writeln!(s, "struct Copy {{ wvp: mat4x4f, wv: mat4x4f, world: mat4x4f }}\nstruct Copies {{ m: array<Copy, {COPIES}> }}\n@group(0) @binding(2) var<uniform> copies: Copies;");
+        ("@builtin(instance_index) which: u32, i".to_string(), "    let wvp = copies.m[which].wvp;\n    let wv = copies.m[which].wv;\n    let world = copies.m[which].world;\n".to_string())
+    } else {
+        (arg.to_string(), format!("{moved}    let wvp = u.wvp;\n    let wv = u.wv;\n    let world = u.world;\n"))
     };
     // A texture set by its number, as 4 components.
     s.push_str("fn tset(i: In, k: u32) -> vec4f {\n    switch k {\n");
@@ -2544,16 +2592,16 @@ fn shader_source(fvf: u32, flat: bool, skinned: bool) -> String {
     } else {
         s.push_str(
             "    let p4 = vec4f(i.p, 1.0);
-    var c = u.wvp * p4;
+    var c = wvp * p4;
     c.x += c.w / u.viewport.z;
     c.y -= c.w / u.viewport.w;
     o.pos = c;
-    let pe = (u.wv * p4).xyz;
-    o.wpos = (u.world * p4).xyz;
+    let pe = (wv * p4).xyz;
+    o.wpos = (world * p4).xyz;
 ",
         );
         if l.normal.is_some() {
-            s.push_str("    var n = (u.wv * vec4f(i.n, 0.0)).xyz;\n    if ((u.flags.x & 8u) != 0u && dot(n, n) > 0.0) { n = normalize(n); }\n");
+            s.push_str("    var n = (wv * vec4f(i.n, 0.0)).xyz;\n    if ((u.flags.x & 8u) != 0u && dot(n, n) > 0.0) { n = normalize(n); }\n");
         } else {
             s.push_str("    let n = vec3f(0.0);\n");
         }
@@ -2659,8 +2707,8 @@ fn shader_source(fvf: u32, flat: bool, skinned: bool) -> String {
         s.push_str(
             "    var o: SOut;
     let p4 = vec4f(i.p, 1.0);
-    o.pos = sh.light * (u.world * p4);
-    o.c0 = coords(i, 0u, (u.wv * p4).xyz, vec3f(0.0, 0.0, 1.0));
+    o.pos = sh.light * (world * p4);
+    o.c0 = coords(i, 0u, (wv * p4).xyz, vec3f(0.0, 0.0, 1.0));
     return o;
 }
 @fragment
@@ -3023,6 +3071,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         water: false,
         a2c: false,
         skinned: false,
+        copies: false,
     };
     let wv = device::mul(&d.world, &d.view);
     let wvp = device::mul(&wv, &d.proj);
@@ -3543,7 +3592,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         None => None,
     };
     // Casters: the shadows' and the reflections' depth.
-    let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then(|| g.shadow_pipeline(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip, skinned: key.skinned }));
+    let caster = (s.world && s.lit && s.zwrite && !fog && matches!(key.topology, 4 | 5)).then(|| g.shadow_pipeline(ShadowKey { fvf: key.fvf, stride: key.stride, topology: key.topology, strip: key.strip, skinned: key.skinned, copies: false }));
     let ball_by = |world: &[f32; 16]| {
         let set = |first: u32, n: u32| {
             let (m, size, _) = vertex_mem(s.stream.0)?;
@@ -3569,11 +3618,11 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao };
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, balls: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao };
     if let Some(kept) = KEPT.lock().unwrap().as_mut() {
         let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
         let skin = skinned.map(|(k, _)| k);
-        kept.push(Drawn { cmd: cmd.clone(), u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch, skin, lamps, world: s.world_matrix });
+        kept.push(Drawn { cmd: cmd.clone(), nth: g.cmds.len(), key, u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch, skin, lamps, world: s.world_matrix });
     }
     g.record(Cmd::Draw(cmd));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
@@ -3902,6 +3951,9 @@ const IDENTITY: [f32; 16] = [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1
 /// (`game::scene`): its command and its uniforms.
 pub struct Drawn {
     cmd: DrawCmd,
+    /// Its place in the batch's commands, its pipelines' keys.
+    nth: usize,
+    key: PipeKey,
     u: Vec<u8>,
     l: Arc<Vec<u8>>,
     view: [f32; 16],
@@ -3950,12 +4002,18 @@ pub fn kept() -> Vec<Drawn> {
 }
 
 impl Drawn {
+    /// The matrices of its uniforms' beginning at another place.
+    fn matrices(&self, world: &[f32; 16]) -> [[f32; 16]; 2] {
+        let wv = device::mul(world, &self.view);
+        [device::mul(&wv, &self.proj), wv]
+    }
+
     /// Its uniforms at another place.
     fn uniforms(&self, world: &[f32; 16]) -> Vec<u8> {
-        let wv = device::mul(world, &self.view);
         let mut u = Vec::with_capacity(U_SIZE as usize);
-        floats(&mut u, &device::mul(&wv, &self.proj));
-        floats(&mut u, &wv);
+        for m in self.matrices(world) {
+            floats(&mut u, &m);
+        }
         u.extend_from_slice(&self.u[128..self.world_at]);
         floats(&mut u, world);
         u.extend_from_slice(&self.u[self.world_at + 64..]);
@@ -4007,6 +4065,100 @@ pub fn draw_copies(drawn: &[Drawn], place: Place) -> bool {
         let po = d.skin.as_ref().map_or(0, |k| g.palette(&k.palette));
         g.draws += 1;
         g.record(Cmd::Draw(DrawCmd { uo, po, ..d.cmd }));
+    }
+    true
+}
+
+/// How many copies one draw is of at most: their matrices are where a
+/// skinned draw's bones are.
+const COPIES: usize = (skin::P_SIZE / COPY_SIZE) as usize;
+const COPY_SIZE: u64 = 3 * 64;
+
+/// `WC3RUN_INSTANCES`: copies in one draw; `=0` each a draw of its own;
+/// `=check` a frame in a hundred drawn both ways, the pictures compared.
+#[derive(Clone, Copy, PartialEq)]
+enum Instances {
+    Off,
+    On,
+    Check,
+}
+
+fn instances() -> Instances {
+    static HOW: OnceLock<Instances> = OnceLock::new();
+    *HOW.get_or_init(|| match std::env::var("WC3RUN_INSTANCES").as_deref() {
+        Ok("0") => Instances::Off,
+        Ok("check") => Instances::Check,
+        _ => Instances::On,
+    })
+}
+
+/// Whether each draw of a piece may be done for all the copies before the
+/// next draw: the first writes the depth of every pixel of the mesh, the
+/// others are over that very depth.
+fn by_layers(drawn: &[Drawn]) -> bool {
+    let Some((d, over)) = drawn.split_first() else { return false };
+    let whole = d.key.zwrite && d.key.zfunc == 4 && d.key.blend[0] == 0 && !d.key.a2c && d.u[FLAGS] & 32 == 0;
+    let mesh = |x: &Drawn| (x.cmd.count, x.key.topology, x.key.cull, x.key.bias, x.cmd.viewport.map(f32::to_bits), x.view.map(f32::to_bits), x.proj.map(f32::to_bits));
+    over.is_empty() || whole && over.iter().all(|x| matches!(x.key.zfunc, 3 | 4) && mesh(x) == mesh(d))
+}
+
+/// `drawn` at each of `places`, in as few draws as there can be: the copies
+/// of a model that come one after another, their matrices beside the
+/// uniforms of the first (drawn by the game right before: it goes in too).
+/// False: not drawn (as `draw_copies`).
+pub fn draw_run(drawn: &[Drawn], places: &[[f32; 16]]) -> bool {
+    let _spent = Spent(0, std::time::Instant::now());
+    let mut g = GPU.lock().unwrap();
+    let Some(g) = g.as_mut() else { return false };
+    if instances() == Instances::Off || super::transition::is_cursor() || !by_layers(drawn) {
+        return false;
+    }
+    let fits = |d: &Drawn| d.batch == g.batch && !d.one_by_one && d.skin.is_none() && !d.cmd.water;
+    let apart = if instances() == Instances::Check { (places.len() * drawn.len()) as u64 * U_SIZE } else { 0 };
+    if g.uni.len() as u64 + apart + (places.len() as u64 + 1) * COPY_SIZE + 2 * skin::P_SIZE > UNIFORMS || !drawn.iter().all(fits) {
+        return false;
+    }
+    // The first's own draws, if they're the last there: taken back.
+    let from = drawn[0].nth;
+    let last = from + drawn.len() == g.cmds.len() && drawn.iter().enumerate().all(|(i, d)| d.nth == from + i && matches!(&g.cmds[d.nth], Cmd::Draw(c) if c.uo == d.cmd.uo && c.copies == 1 && c.pipe == d.cmd.pipe));
+    if places.len() + (last as usize) < 2 {
+        return false;
+    }
+    if instances() == Instances::Check {
+        for place in places {
+            for d in drawn {
+                let uo = g.uniform(&d.uniforms(place), false);
+                g.apart.push(Cmd::Draw(DrawCmd { uo, ball: d.local.map(|b| ball_in(b, place)), ..d.cmd.clone() }));
+            }
+        }
+    }
+    if last {
+        g.cmds.truncate(from);
+        g.draws -= drawn.len() as u32;
+    }
+    let all: Vec<&[f32; 16]> = last.then_some(&drawn[0].world).into_iter().chain(places).collect();
+    let pipes: Vec<_> = drawn
+        .iter()
+        .map(|d| {
+            let k = PipeKey { copies: true, ..d.key };
+            let caster = d.cmd.caster.is_some().then(|| g.shadow_pipeline(ShadowKey { fvf: k.fvf, stride: k.stride, topology: k.topology, strip: k.strip, skinned: false, copies: true }));
+            (g.pipeline(k), caster)
+        })
+        .collect();
+    for some in all.chunks(COPIES) {
+        let po = g.uni.len() as u32;
+        for world in some {
+            for m in drawn[0].matrices(world) {
+                floats(&mut g.uni, &m);
+            }
+            floats(&mut g.uni, &world[..]);
+        }
+        g.uni.resize(g.uni.len().next_multiple_of(256), 0);
+        for (d, (pipe, caster)) in drawn.iter().zip(&pipes) {
+            let balls = d.local.map(|b| Arc::new(some.iter().map(|w| ball_in(b, w)).collect::<Vec<_>>()));
+            g.draws += 1;
+            g.cmds.push(Cmd::Draw(DrawCmd { pipe: pipe.clone(), caster: caster.clone(), ball: None, balls, po, copies: some.len() as u32, ..d.cmd.clone() }));
+        }
     }
     true
 }

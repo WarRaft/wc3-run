@@ -30,7 +30,8 @@
 //! different ones at different places. Here the first of each kind in a
 //! flush is drawn by the game and what it drew kept (`d3d8::Drawn`); the
 //! others are that with their own matrix: no states asked, no vertices
-//! written. The kind is everything the game's draw reads but the matrix
+//! written, and those that come one after another are one draw of several
+//! copies (`d3d8::draw_run`). The kind is everything the game's draw reads but the matrix
 //! (`kind`), so nothing of its materials is guessed here. A piece with bones
 //! is a copy with its own bones' matrices (`d3d8::skin`).
 //!
@@ -185,10 +186,63 @@ fn game(cpu: &mut dyn Cpu, entry: u32) {
 #[derive(Default)]
 struct Pieces {
     kinds: HashMap<Kind, Vec<Drawn>>,
+    /// Copies of one kind come one after another, not drawn yet: the kind,
+    /// their matrices, their entries.
+    run: (Kind, Vec<[f32; 16]>, Vec<u32>),
     flushes: u64,
     /// Opaque, translucent: the entries, the pieces with bones, what
     /// isn't a piece, the copies, those not the same (the check's).
     counts: [[u64; 5]; 2],
+}
+
+/// What the lists differ in: an entry's piece, its stage made the current
+/// one, the game's draw of it.
+struct List {
+    nth: usize,
+    piece: fn(u32) -> u32,
+    stage: fn(u32) -> u32,
+    game: fn(&mut dyn Cpu, u32),
+}
+
+const OPAQUE: List = List { nth: 0, piece: rd, stage: super::stages::opaque, game };
+const TRANSLUCENT: List = List { nth: 1, piece: |e| rd(e + 0xC), stage: super::stages::translucent, game: game_translucent };
+
+/// The copies that wait drawn (`d3d8::draw_run`), one by one if they can't
+/// be together. `then`: the entry drawn next.
+fn run_over(c: &mut Call, p: &mut Pieces, list: &List, then: Option<u32>) {
+    if p.run.1.is_empty() {
+        return;
+    }
+    let (k, places, entries) = std::mem::take(&mut p.run);
+    if p.kinds.get(&k).is_some_and(|drawn| d3d8::draw_run(drawn, &places)) {
+        p.counts[list.nth][3] += places.len() as u64;
+        return;
+    }
+    for e in entries {
+        (list.stage)(e);
+        piece(c, p, list, e, k.clone(), false);
+    }
+    if let Some(e) = then {
+        (list.stage)(e);
+    }
+}
+
+/// A piece to be drawn: with the copies before it if it's another of them.
+fn next(c: &mut Call, p: &mut Pieces, list: &List, entry: u32, k: Kind, check: bool) {
+    let same = !p.run.1.is_empty() && p.run.0 == k;
+    if !same {
+        run_over(c, p, list, Some(entry));
+    }
+    if !check
+        && (same || p.kinds.contains_key(&k))
+        && let Place::World(m) = place((list.piece)(entry))
+    {
+        p.run.0 = k;
+        p.run.1.push(m);
+        p.run.2.push(entry);
+        return;
+    }
+    piece(c, p, list, entry, k, check);
 }
 
 thread_local! {
@@ -196,14 +250,14 @@ thread_local! {
 }
 
 /// A piece drawn: `game`'s draw kept as its kind's first, or a copy of it.
-fn piece(c: &mut Call, p: &mut Pieces, list: usize, at: u32, k: Kind, check: bool, game: &dyn Fn(&mut dyn Cpu)) {
-    let count = &mut p.counts[list];
-    let place = place(at);
+fn piece(c: &mut Call, p: &mut Pieces, list: &List, entry: u32, k: Kind, check: bool) {
+    let count = &mut p.counts[list.nth];
+    let place = place((list.piece)(entry));
     if let Some(drawn) = p.kinds.get(&k) {
         if check {
             let ours = d3d8::copied(drawn, place);
             d3d8::keep();
-            game(c.cpu);
+            (list.game)(c.cpu, entry);
             let theirs = d3d8::kept();
             // (None, false: another batch, nothing to compare.)
             let same = ours.map_or(Ok(false), |o| d3d8::same(&o, &theirs));
@@ -213,7 +267,7 @@ fn piece(c: &mut Call, p: &mut Pieces, list: usize, at: u32, k: Kind, check: boo
             if let Err(e) = same {
                 count[4] += 1;
                 if count[4] <= 20 {
-                    log::error!("scene: a copy of list {list}, stage {}: {e}", k[0]);
+                    log::error!("scene: a copy of list {}, stage {}: {e}", list.nth, k[0]);
                 }
             }
             return;
@@ -224,7 +278,7 @@ fn piece(c: &mut Call, p: &mut Pieces, list: usize, at: u32, k: Kind, check: boo
         }
     }
     d3d8::keep();
-    game(c.cpu);
+    (list.game)(c.cpu, entry);
     p.kinds.insert(k, d3d8::kept());
 }
 
@@ -242,20 +296,36 @@ fn opaque(c: &mut Call, check: bool) -> u64 {
     entries.sort();
     let mut p = PIECES.take();
     p.counts[0][0] += n as u64;
-    for (_, entry) in entries {
+    // Those of one place in the order (one geoset's, however the game's
+    // sort left them) by their kinds: copies come together.
+    let mut all: Vec<((u32, [u32; 9]), usize, u32, Option<Kind>)> = Vec::with_capacity(entries.len());
+    let mut from = 0;
+    for (order, entry) in entries {
         let stage = super::stages::opaque(entry);
         let [at, flags, layer] = words::<3>(entry);
         let flags = flags & 3;
         let mut of = [stage, flags, layer, 0, 0, 0, 0, 0, 0];
         of[3..].copy_from_slice(&words::<6>(rd(entry + 0x10)));
-        match kind(at, &of, (flags != 3).then_some(layer)) {
-            Some(k) => piece(c, &mut p, 0, at, k, check, &|cpu| game(cpu, entry)),
+        let k = kind(at, &of, (flags != 3).then_some(layer));
+        if all.get(from).is_some_and(|f| f.0 != order) {
+            from = all.len();
+        }
+        let first = all[from..].iter().position(|x| x.3 == k && k.is_some()).map_or(all.len(), |i| all[from + i].1);
+        all.push((order, first, entry, k));
+    }
+    all.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+    for (_, _, entry, k) in all {
+        super::stages::opaque(entry);
+        match k {
+            Some(k) => next(c, &mut p, &OPAQUE, entry, k, check),
             None => {
+                run_over(c, &mut p, &OPAQUE, Some(entry));
                 p.counts[0][1] += 1;
                 game(c.cpu, entry);
             }
         }
     }
+    run_over(c, &mut p, &OPAQUE, None);
     p.kinds.clear();
     PIECES.set(p);
     if rd(GIVEN) != 0 {
@@ -319,13 +389,15 @@ fn translucent(c: &mut Call, check: bool) -> u64 {
         } else if rd(at + 0x10) != 0 {
             continue;
         } else if let Some(k) = kind(at, &[stage, u32::MAX], None) {
-            piece(c, &mut p, 1, at, k, check, &|cpu| game_translucent(cpu, entry));
+            next(c, &mut p, &TRANSLUCENT, entry, k, check);
             continue;
         } else {
             p.counts[1][1] += 1;
         }
+        run_over(c, &mut p, &TRANSLUCENT, Some(entry));
         game_translucent(c.cpu, entry);
     }
+    run_over(c, &mut p, &TRANSLUCENT, None);
     p.kinds.clear();
     if p.flushes.is_multiple_of(1000) {
         let line = |[all, bones, others, copies, bad]: [u64; 5]| format!("{all} ({bones} with bones, {others} not pieces, {copies} copies{})", if check { format!(", {bad} not the same") } else { String::new() });
