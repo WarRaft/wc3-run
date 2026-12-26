@@ -85,6 +85,7 @@ pub mod strings;
 pub mod tables;
 pub mod vectors;
 pub mod typing;
+pub mod near;
 pub mod particles;
 pub mod platforms;
 mod registers;
@@ -678,6 +679,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     platforms::install(cpu);
     bones::install(cpu);
     particles::install(cpu);
+    near::install(cpu);
     registers::install(cpu);
     device::install(cpu);
     scene::install(cpu);

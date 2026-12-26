@@ -2501,6 +2501,7 @@ about = "(EAX, ECX the ends, EDX the point; where the distance squared goes, whe
 at = 0x6F4B6D50
 name = "Matrix34_Point"
 conv = "fastcall"
+status = "replaced"
 about = "(ECX out, EDX the point; the 4 by 3 matrix)."
 
 [[function]]
@@ -3435,6 +3436,7 @@ about = "Room for so many in the dynamic buffer (0x4000), locked."
 at = 0x6F4F2CB0
 name = "Particle_Quad"
 conv = "thiscall"
+status = "replaced"
 about = "A particle's quads (its head, its tail): 4 vertices of 0x24 bytes and 6 indices each."
 
 [[function]]
@@ -3718,6 +3720,85 @@ conv = "cdecl"
 about = "EAX the node, EBX the instance: its matrix and how seen it is put with the instance's."
 
 [[function]]
+at = 0x6F7B55B0
+name = "LightCells_Find"
+conv = "thiscall"
+status = "replaced"
+about = "(the hash, &the cell's number): the cell, 0 none."
+
+[[function]]
+at = 0x6F7B5E50
+name = "LightCells_New"
+conv = "thiscall"
+about = "(the hash, 0, 0): a cell made and put in the table."
+
+[[function]]
+at = 0x6F7B4D30
+name = "LightHeap_Push"
+conv = "thiscall"
+status = "replaced"
+about = "(a light): put in the heap; directional ones first, then the stronger."
+
+[[function]]
+at = 0x6F7B4DB0
+name = "LightHeap_Pop"
+conv = "fastcall"
+status = "replaced"
+about = "The first light, taken out."
+
+[[function]]
+at = 0x6F4F43B0
+name = "ParticleHeap_Clear"
+conv = "fastcall"
+status = "replaced"
+about = "Emptied (its places start at 1)."
+
+[[function]]
+at = 0x6F4F38D0
+name = "ParticleHeap_Push"
+conv = "thiscall"
+status = "replaced"
+about = "(how deep, the particle)."
+
+[[function]]
+at = 0x6F4F3930
+name = "ParticleHeap_Pop"
+conv = "thiscall"
+status = "replaced"
+about = "(out): the farthest particle and how deep it is, taken out."
+
+[[function]]
+at = 0x6F4B6E10
+name = "Matrix34_Vector"
+conv = "fastcall"
+status = "replaced"
+about = "(out, four numbers, the matrix): the place taken as many times as the fourth."
+
+[[function]]
+at = 0x6F4F4020
+name = "Particles_Update"
+conv = "thiscall"
+about = "(the time passed): new ones born, the old aged, moved or dead; its room freed now and then when there are none."
+
+[[function]]
+at = 0x6F7E60F0
+name = "Ribbon_Update"
+conv = "thiscall"
+about = "(...): its old edges gone, new ones put, all moved and aged."
+
+[[function]]
+at = 0x6F7E6460
+name = "Ribbon_Draw"
+conv = "fastcall"
+about = "A ribbon drawn: its vertices are kept made (0x14 bytes each), nothing is written."
+
+[[function]]
+at = 0x6F50BA80
+name = "Instance_Draw"
+conv = "fastcall"
+about = "A model instance's all: its pieces, emitters, ribbons, objects, and those attached."
+
+[[function]]
 at = 0x6F524440
 name = "Model_AnimateBones"
 conv = "stdcall"
@@ -3728,6 +3809,7 @@ about = "A model's tree of nodes gone down with a stack of matrices (0x6FACBCCC)
 at = 0x6F7B5F20
 name = "Lights_Near"
 conv = "thiscall"
+status = "replaced"
 about = "(how many; x, y, z): the lights strongest at a cell (1024 a side, its middle), set; a cell's kept for the frame. A light's strength there: its ambient's + its own / (1 + a d + b d^2), a and b Gx_SetLightFade's."
 
 [[function]]
@@ -3758,12 +3840,14 @@ about = "A piece's water vertices' colours: by depth times the base (+0x324)."
 at = 0x6F4F59C0
 name = "Particle_LookAt"
 conv = "thiscall"
+status = "replaced"
 about = "A segment's colour, size and head and tail cells at an age."
 
 [[function]]
 at = 0x6F4F44D0
 name = "Particles_Fill"
 conv = "thiscall"
+status = "replaced"
 about = "All an emitter's particles' quads (Particle_Quad), sorted by depth when the flag 0x10 is on."
 
 [[function]]

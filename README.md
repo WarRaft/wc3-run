@@ -4498,7 +4498,9 @@ So in order:
    frame to 0.6. Not made in the vertex shader: what's left to win is under
    that 0.6%, for a second way through every pass (shadows, reflections).
    Ribbons need nothing: 0.02%;
-6. `Lights_Near` (2%) not asked where every light is ours already;
+6. done: `Lights_Near` ("The lights near a thing" below), 2.9% to 1.7.
+   What's left of it is mostly telling the device its 8 lights: not told
+   where every light is ours already would win that;
 7. done: the bones' animation (8% of the frame to about 2: "The bones"
    below). Worker threads for it aren't worth it any more: 2% at most to
    win, and what's attached and the heights must wait for it;
@@ -4544,8 +4546,7 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
 3. our drawing: the present 8 to 10%, recording the draws 7 to 8%
    ("Fewer state changes a draw" below);
 4. the heights over platforms, still 4 to 5%: a grid over the list;
-5. the lights near a thing (`Lights_Near`, +0x7b5f20) 2.5%: only drawn,
-   not to the bit (the particles' quads: done);
+5. done: the lights near a thing, the particles' quads (below);
 6. a search in grid cells (+0x4a8240) 1.5%, a group's enumeration
    (+0x3e7610) 1%: the game's state, to the bit.
 
@@ -4581,6 +4582,11 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
   0.22 million of Lost Temple and Booty Bay, 5000 emitters made up (turning
   ones, which no replay had): every vertex the same. `tools/share.py` gives
   a part's share of a profile.
+- **The lights near a thing** (`src/game/near.rs`; `WC3RUN_NEAR=0`: the
+  game's own; `=check`: both, compared): `Lights_Near`, the choice of a
+  cell's strongest, once a frame each; the cells' table and lists stay the
+  game's. 60,000 cells of the dungeon, up to 57 lights each: the same
+  lights in the same order, the same strengths.
 - **A JASS thread's registers** (`src/game/registers.rs`;
   `WC3RUN_REGISTERS=0`: the game's own): each run of a script's code made
   and ended 256 registers one by one (+0x4549e0, by the C runtime's

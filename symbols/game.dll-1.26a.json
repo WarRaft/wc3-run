@@ -10878,6 +10878,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4B6E10",
+      "name": "Matrix34_Vector",
+      "conv": "fastcall",
+      "about": "(out, four numbers, the matrix): the place taken as many times as the fourth.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4B70D0",
       "name": "Matrix34_Scale",
       "conv": "thiscall",
@@ -11219,11 +11227,43 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4F38D0",
+      "name": "ParticleHeap_Push",
+      "conv": "thiscall",
+      "about": "(how deep, the particle).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4F3930",
+      "name": "ParticleHeap_Pop",
+      "conv": "thiscall",
+      "about": "(out): the farthest particle and how deep it is, taken out.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4F4020",
+      "name": "Particles_Update",
+      "conv": "thiscall",
+      "about": "(the time passed): new ones born, the old aged, moved or dead; its room freed now and then when there are none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4F43B0",
+      "name": "ParticleHeap_Clear",
+      "conv": "fastcall",
+      "about": "Emptied (its places start at 1).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4F44D0",
       "name": "Particles_Fill",
       "conv": "thiscall",
       "about": "All an emitter's particles' quads (Particle_Quad), sorted by depth when the flag 0x10 is on.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -11400,6 +11440,14 @@
       "name": "Model_TrianglesMeet",
       "conv": "fastcall",
       "about": "(ECX the instance, EDX the first end; the second, where the part goes, with its attached models, unselectable geosets too): the nearest triangle; a geoset of alpha 0 left out.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F50BA80",
+      "name": "Instance_Draw",
+      "conv": "fastcall",
+      "about": "A model instance's all: its pieces, emitters, ribbons, objects, and those attached.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13904,10 +13952,42 @@
       "source": "manual"
     },
     {
+      "at": "0x6F7B4D30",
+      "name": "LightHeap_Push",
+      "conv": "thiscall",
+      "about": "(a light): put in the heap; directional ones first, then the stronger.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B4DB0",
+      "name": "LightHeap_Pop",
+      "conv": "fastcall",
+      "about": "The first light, taken out.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7B5160",
       "name": "Lights_New",
       "conv": "stdcall",
       "about": "A light in the list Lights_Near goes by (0x6FADBF58 how many, 0x6FADBF5C them): its handle.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B55B0",
+      "name": "LightCells_Find",
+      "conv": "thiscall",
+      "about": "(the hash, &the cell's number): the cell, 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B5E50",
+      "name": "LightCells_New",
+      "conv": "thiscall",
+      "about": "(the hash, 0, 0): a cell made and put in the table.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14017,6 +14097,22 @@
       "name": "Quat_Squad",
       "conv": "fastcall",
       "about": "(out, a; t, a's tangent, b's tangent, b).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7E60F0",
+      "name": "Ribbon_Update",
+      "conv": "thiscall",
+      "about": "(...): its old edges gone, new ones put, all moved and aged.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7E6460",
+      "name": "Ribbon_Draw",
+      "conv": "fastcall",
+      "about": "A ribbon drawn: its vertices are kept made (0x14 bytes each), nothing is written.",
       "status": "replaced",
       "source": "manual"
     },

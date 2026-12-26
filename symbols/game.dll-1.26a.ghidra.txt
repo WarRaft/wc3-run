@@ -1527,6 +1527,7 @@ Matrix33_FromQuat 0x6f4b15e0 f
 Vec2_AngleByLength 0x6f4b2de0 f
 Matrix34_Mul 0x6f4b6b30 f
 Matrix34_Point 0x6f4b6d50 f
+Matrix34_Vector 0x6f4b6e10 f
 Matrix34_Scale 0x6f4b70d0 f
 Matrix34_Rotate 0x6f4b7150 f
 Math_Isqrt 0x6f4babb0 f
@@ -1571,6 +1572,10 @@ Light_SetTime 0x6f4ea050 f
 Light_New 0x6f4eafe0 f
 Particle_Born 0x6f4f1a30 f
 Particle_Quad 0x6f4f2cb0 f
+ParticleHeap_Push 0x6f4f38d0 f
+ParticleHeap_Pop 0x6f4f3930 f
+Particles_Update 0x6f4f4020 f
+ParticleHeap_Clear 0x6f4f43b0 f
 Particles_Fill 0x6f4f44d0 f
 Particles_Draw 0x6f4f4630 f
 Particle_LookAt 0x6f4f59c0 f
@@ -1596,6 +1601,7 @@ Scene_DrawTranslucent 0x6f50b3a0 f
 Scene_AddTranslucentB 0x6f50b490 f
 Scene_Flush 0x6f50b570 f
 Model_TrianglesMeet 0x6f50b790 f
+Instance_Draw 0x6f50ba80 f
 Model_MeetsSegment 0x6f50bfc0 f
 Model_MakeLight 0x6f50dbd0 f
 Layer_Mode 0x6f5103f0 f
@@ -1914,7 +1920,11 @@ Mdx_ReadLayer 0x6f7a85c0 f
 Mips_Count 0x6f7b40b0 f
 Lights_Touch 0x6f7b43d0 f
 Lights_SetMost 0x6f7b4400 f
+LightHeap_Push 0x6f7b4d30 f
+LightHeap_Pop 0x6f7b4db0 f
 Lights_New 0x6f7b5160 f
+LightCells_Find 0x6f7b55b0 f
+LightCells_New 0x6f7b5e50 f
 Lights_Near 0x6f7b5f20 f
 Matrix_Perspective 0x6f7b66f0 f
 Sphere_InView 0x6f7b7510 f
@@ -1929,6 +1939,8 @@ FT_Get_Char_Index 0x6f7c9e50 f
 FT_Set_Pixel_Sizes 0x6f7cbbf0 f
 Quat_Slerp 0x6f7e4220 f
 Quat_Squad 0x6f7e44f0 f
+Ribbon_Update 0x6f7e60f0 f
+Ribbon_Draw 0x6f7e6460 f
 Matrix34_Free 0x6f7e71a0 f
 Random_Table 0x6f953650 l
 SoftFloat_ReciprocalTable 0x6f9774c8 l
