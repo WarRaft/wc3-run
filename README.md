@@ -77,23 +77,19 @@ written in `docs/`.
 2026-12-25). The game's one thread holds the frame
 ([performance](docs/performance.md)), so in order:
 
-1. **The map's scripts**, 10 to 13% of the dungeon's fight with the natives
-   they call, the biggest part left: which triggers and natives cost the most
-   first (by name: the VM knows its functions), then what to make quicker in
-   jass-vm or in the natives.
-2. **Copies of a model in one instanced draw** (`game/scene.rs`; the dungeon's
+1. **Copies of a model in one instanced draw** (`game/scene.rs`; the dungeon's
    353 opaque still draws are 40 different): for the GPU and the render
    thread, little for the game's.
-3. **The ground, its water and the fog of war as buffers of our own**, not
+2. **The ground, its water and the fog of war as buffers of our own**, not
    written again each frame.
-4. **What stands over a smooth unit moved with it**: health bars (stage 15,
+3. **What stands over a smooth unit moved with it**: health bars (stage 15,
    `CPreselectUI`, `CStatBar`; where they're put isn't found yet: not in
    +0x3647a0, +0x364a50), selection circles, particles tremble by a step.
-5. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
+4. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
    what frees the frame from the game's thread. Nothing written back.
-6. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
-   a search in grid cells (+0x4a8240) 1.5% and a group's enumeration
-   (+0x3e7610) 1%, both the game's state, to the bit; the device not told its 8
+5. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
+   a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
+   the camera's natives a map calls 50 times a second 1.2%; the device not told its 8
    lights where every light is ours (most of `Lights_Near`'s 1.7%); the
    lights' block made anew where the game sets other ones (half of `snap`'s
    1.9%); a grid over the platforms' list 1%.

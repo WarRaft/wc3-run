@@ -13,11 +13,13 @@ Platforms_HeightAt 0x6f011780 f
 Ground_HeightOver 0x6f0126f0 f
 Data_PickFolder 0x6f01f510 f
 Platforms_List 0x6f01f760 f
+Agent_ByHandle 0x6f03fa30 f
 Vec2_ScaleTo 0x6f07b870 f
 Vec2_FromAngle 0x6f10e370 f
 Grid_CellOf 0x6f192620 f
 Color_Multiply 0x6f266760 f
 Portrait_Model 0x6f27a950 f
+Unit_Owner 0x6f28b1d0 f
 Room_SameLevel 0x6f2ab130 f
 Ai_LoadScript 0x6f2db0f0 f
 jass_DebugBreak 0x6f2dc050 f
@@ -161,6 +163,7 @@ World_LightPreset 0x6f38c470 f
 World_DrawStage 0x6f395620 f
 World_Draw 0x6f395900 f
 Game_ScriptState 0x6f3a8060 f
+Script_Evaluate 0x6f3a8340 f
 Map_LoadScript 0x6f3b1970 f
 jass_ConvertRace 0x6f3b2600 f
 jass_ConvertAllianceType 0x6f3b2610 f
@@ -397,6 +400,7 @@ jass_SetImageColor 0x6f3b85b0 f
 jass_CreateUbersplat 0x6f3b85f0 f
 jass_PingMinimapEx 0x6f3b8660 f
 jass_SetCameraBounds 0x6f3b86f0 f
+BoolExpr_Run 0x6f3ba890 f
 Jass_MakeString 0x6f3baa20 f
 Jass_StringChars 0x6f3baa40 f
 jass_I2S 0x6f3baaa0 f
@@ -1335,6 +1339,9 @@ jass_GetCameraEyePositionLoc 0x6f3d3ee0 f
 jass_ExecuteFunc 0x6f3d3f30 f
 jass_SetTeams 0x6f3d4000 f
 Natives_RegisterCommon 0x6f3d4020 f
+Group_EnumInit 0x6f3e01c0 f
+Group_EnumUnit 0x6f3e7610 f
+Group_EnumOfPlayer 0x6f3e7c30 f
 Group_EachOf 0x6f3efcc0 f
 Group_PointOrder 0x6f3f5120 f
 Footprint_ByName 0x6f405540 f
@@ -1360,11 +1367,14 @@ JassNames_Get 0x6f44b2c0 f
 JassThread_Sleep 0x6f44b2f0 f
 Jass_Save 0x6f44b400 f
 JassVM_RunByName 0x6f44b640 f
+JassThread_Run 0x6f44b6a0 f
 JassRegister_Unlink 0x6f44b960 f
 JassRegister_Constructor 0x6f44cb20 f
+JassThread_New 0x6f44d9b0 f
 Natives_Find 0x6f44ea00 f
 JassThread_Push 0x6f44ea20 f
 JassThread_Destructor 0x6f44fe00 f
+JassThread_Destroy 0x6f453c50 f
 JassThread_Constructor 0x6f4549e0 f
 Jass_RegisterNative 0x6f455110 f
 Jass_Load 0x6f455250 f
@@ -1373,6 +1383,7 @@ Jass_Compile 0x6f458900 f
 Native_ReturnType 0x6f459150 f
 JassVM_String 0x6f459640 f
 JassVM_AcquireString 0x6f459660 f
+JassCode_At 0x6f459690 f
 JassVM_Acquire 0x6f459750 f
 JassRegister_Destructor 0x6f45a040 f
 JassFrame_Free 0x6f45ad70 f
@@ -1400,6 +1411,8 @@ JassLex_Hex 0x6f4663b0 f
 JassLex_Rawcode 0x6f466450 f
 JassLex_Real 0x6f466690 f
 JassLex_String 0x6f466770 f
+Agents_Walk 0x6f46d0b0 f
+Agents_WalkClass 0x6f46d1b0 f
 Vec4_Mul 0x6f47d5d0 f
 Clock_Of 0x6f483270 f
 Move_Tick 0x6f483300 f
@@ -1559,12 +1572,14 @@ Sprite_Unplace 0x6f4d3380 f
 SpriteSmall_Animate 0x6f4d4100 f
 SpriteUber_Animate 0x6f4d4340 f
 Sprite_Animate 0x6f4d7e50 f
+Texture_KindByExt 0x6f4dde80 f
 Mips_Blank 0x6f4ddf90 f
 Blp_FitDevice 0x6f4ddfb0 f
 Blp_Levels 0x6f4de020 f
 Texture_LoadTga 0x6f4df230 f
 BlpTexture_Level 0x6f4df3a0 f
 Texture_LoadBlp 0x6f4df470 f
+Texture_FindKept 0x6f4e1410 f
 Texture_Load 0x6f4e3be0 f
 Light_SetColor 0x6f4e82c0 f
 Light_SetVector 0x6f4e82d0 f
@@ -1609,6 +1624,8 @@ Instance_InView 0x6f50bbd0 f
 Model_MeetsSegment 0x6f50bfc0 f
 Instance_Place 0x6f50d240 f
 Model_MakeLight 0x6f50dbd0 f
+Model_TextureWrap 0x6f50f2f0 f
+Model_LoadTextures 0x6f510220 f
 Layer_Mode 0x6f5103f0 f
 MatrixStack_WholeSize 0x6f511790 f
 MatrixStack_WholeTurn 0x6f5117d0 f

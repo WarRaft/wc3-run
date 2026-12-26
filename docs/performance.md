@@ -10,6 +10,9 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
   `tools/profile.py` says where the time goes and `tools/share.py` a part's
   share (by our function's name or a range of the game's addresses). It also
   says whether every turn was the recorder's.
+- **The map's scripts**: `WC3RUN_SCRIPTS=1` logs every 20 s what the game runs
+  (triggers, callbacks) and the natives, each with its share, its calls, µs a
+  call, and which natives a function pays for; `=2` statements too, slower.
 - **The busy fight**: `../tools/replays/ours-diablo-dungeon.w3g` (Diablo III
   beta: 164 walkable models, hundreds of lamps). Its map,
   `ours-diablo-dungeon.w3x` beside it, goes into the game's folder as
@@ -43,6 +46,8 @@ own code emulated, over a thousand functions.
 | heights over platforms | `src/game/platforms.rs` | `WC3RUN_PLATFORMS=0`, `=check` | 40% in a hall of 164, 7.1 to 2.1 in the fight |
 | a model's triangles (heights, the cursor) | `src/game/triangles.rs` | `WC3RUN_TRIANGLES=0`, `=check` | 2 to 0.1% |
 | a JASS thread's registers | `src/game/registers.rs` | `WC3RUN_REGISTERS=0` | 10% to none |
+| a player's units put in a group | `src/game/enumerate.rs` | `WC3RUN_ENUMERATE=0`, `=check` | with the next, 5.8 to 0.8% |
+| a filter or condition that only looks, with no thread of the game's | `src/jass/plain.rs`, `on_evaluate` | `WC3RUN_LOOKS=0`, `=check` | |
 | what a draw sets, its vertices | `src/game/device.rs` | `WC3RUN_DEVICE=0` | |
 | what a draw takes from the device (`snap`) | `src/win/d3d8/gpu.rs` | `WC3RUN_SNAP=check` | 8 to 1.9%, all of `draw` 12.3 to 7.1 |
 
@@ -60,6 +65,9 @@ All of them checked in the game with nothing different, the turns too.
   (`Platforms_Unplace` takes the mark off): its animation's step, its bones.
   Ours leaves those far from the segment unplaced; what draws them or asks of
   them places them.
+
+- **A function "only looks" by a list of natives** (`LOOKS`): one goes in when
+  nothing it calls reads the running thread or the trigger's stack.
 
 ## Tried, or not worth it
 
@@ -81,3 +89,9 @@ A frame of the dungeon's fight, ~1040 draws (2026-12-25): 76 to 101 have
 bones; the opaque still ones are 353 draws of 40 different (mesh, textures,
 states); the 485 blended ones must keep their order, only neighbours join.
 Lost Temple: ~385 draws, 130 opaque still of 47 to 53 different.
+
+Its scripts (2026-12-26): 3.4% of the time, the VM itself 0.6%. Blizzard.j's
+`GetUnitsOfTypeIdAll` asks for the units of each of 16 players, so a mana
+trigger of the map is 1.4 ms at once (6 before ours); the inventory's camera
+1.5%, 50 times a second: `PanCameraToTimed` 96 µs, `GetLocationZ` 38,
+`GetUnitLoc` 26, `SetCameraField` 22 a call.

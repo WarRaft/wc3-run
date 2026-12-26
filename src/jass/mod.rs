@@ -4,4 +4,6 @@
 
 pub mod debug;
 pub mod game;
+pub mod plain;
 pub mod record;
+pub mod times;

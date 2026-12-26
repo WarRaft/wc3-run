@@ -78,6 +78,11 @@ const UNLOAD_FILE: u32 = 0x6F4B_C6B0;
 const NEW_VM: u32 = 0x6F45_5760;
 /// The interpreter: thiscall (a thread), ip, out, limit, flag; pops 16.
 const INTERPRET: u32 = 0x6F45_E9D0;
+/// A filter's or a condition's function run (thiscall: `[0x6FAB65F4]`; the
+/// code's number, where its value goes, where its thread's number is (0:
+/// one made for it), two flags, the trigger; pops 24): 1 done, else as the
+/// interpreter's.
+const EVALUATE: u32 = 0x6F3A_8340;
 /// The thread made current (ECX) and not (TLS slot 5's stack).
 const PUSH_THREAD: u32 = 0x6F44_EA20;
 const POP_THREAD: u32 = 0x6F44_9CE0;
@@ -133,6 +138,7 @@ static ORIGINAL_NEW_VM: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_SAVE: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_LOAD: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_FIND: AtomicU32 = AtomicU32::new(0);
+static ORIGINAL_EVALUATE: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_LOAD_FILE: AtomicU32 = AtomicU32::new(0);
 static SWITCH: std::sync::Mutex<Option<hook::Switch>> = std::sync::Mutex::new(None);
 
@@ -177,6 +183,8 @@ struct Game {
     /// [`super::record`]); not while ours run.
     record: Option<RefCell<jass_state::Recorder>>,
     paused: Cell<bool>,
+    /// Functions that only look ([`super::plain`]), those asked of.
+    looks: RefCell<HashMap<u32, bool>>,
 }
 
 thread_local! {
@@ -429,7 +437,7 @@ fn new_game(program: Rc<Program>, texts: Texts) -> Game {
     let vm = Vm::new(program, REALS);
     vm.leak_locals.set(leak_locals());
     // A debugger's (`WC3RUN_DEBUG`): each statement told it.
-    vm.debug.set(super::debug::enabled());
+    vm.debug.set(super::debug::enabled() || super::times::level() > 1);
     Game {
         texts,
         vm,
@@ -448,6 +456,7 @@ fn new_game(program: Rc<Program>, texts: Texts) -> Game {
             RefCell::new(jass_state::Recorder::new(&t))
         }),
         paused: Cell::new(false),
+        looks: RefCell::default(),
     }
 }
 
@@ -487,6 +496,9 @@ struct GameHost<'a> {
     cpu: &'a mut dyn Cpu,
     t: u32,
     game: &'a Game,
+    /// A function that only looks, run with no thread of the game's: no
+    /// native of its waits or ends it.
+    looks: bool,
 }
 
 /// Each function's bytecode address in the game's (once): its function's
@@ -593,6 +605,9 @@ impl GameHost<'_> {
 impl Host for GameHost<'_> {
     fn line(&mut self, vm: &Vm, t: &jass_vm::vm::Thread) {
         super::debug::line(vm, t);
+        if super::times::level() > 1 {
+            super::times::statement(t);
+        }
     }
 
     /// The game's `ExecuteFunc` of the function's name (its lookup finds
@@ -616,6 +631,7 @@ impl Host for GameHost<'_> {
     }
 
     fn native(&mut self, vm: &Vm, n: u32, args: Vec<Value>) -> Result<Value, Stop> {
+        let _times = super::times::begin(vm, super::times::What::Native(n));
         let native = &vm.program.natives[n as usize];
         let found = self.game.natives.borrow()[n as usize];
         let func = match found {
@@ -663,6 +679,9 @@ impl Host for GameHost<'_> {
         if let Some(rec) = self.game.record.as_ref().filter(|_| !self.game.paused.get()) {
             rec.borrow_mut().native(vm, &native.name, native.returns, &args, &v);
         }
+        if self.looks {
+            return Ok(v);
+        }
         if rd(self.t + 0x34) != 0 {
             return Err(Stop::Sleep(v));
         }
@@ -694,6 +713,72 @@ fn pop_thread(cpu: &mut dyn Cpu) {
     hook::call_fast(cpu, POP_THREAD, 0, 0, &[]);
 }
 
+/// A filter or a condition that only looks run by our VM at once, with no
+/// thread of the game's made for it ([`super::plain`]).
+fn on_evaluate(c: &mut Call) -> u64 {
+    let args: [u32; 6] = std::array::from_fn(|k| c.arg(k as u32));
+    let original = |c: &mut Call| hook::call_fast(c.cpu, ORIGINAL_EVALUATE.load(Ordering::Relaxed), c.ecx, 0, &args) as u64;
+    let [code, out, thread, ..] = args;
+    if rd(thread) != 0 {
+        return original(c);
+    }
+    let ours = look(c, code);
+    if !checking() {
+        return match ours {
+            Some(raw) => {
+                unsafe { mem::write_u32(out, raw) };
+                1
+            }
+            None => original(c),
+        };
+    }
+    let r = original(c);
+    if let Some(raw) = ours {
+        static SEEN: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
+        if (r, rd(out)) != (1, raw) && SEEN[1].fetch_add(1, Ordering::Relaxed) < 20 {
+            log::warn!("jass: a filter that only looks (code {code}): ours {raw:#x}, the game's {:#x}, ended {r}", rd(out));
+        }
+        let n = SEEN[0].fetch_add(1, Ordering::Relaxed) + 1;
+        if n % 100_000 == 0 {
+            log::info!("jass: {n} filters that only look checked, {} differ", SEEN[1].load(Ordering::Relaxed));
+        }
+    }
+    r
+}
+
+/// `WC3RUN_LOOKS=check`: such a function run both ways, compared (`=0`: the
+/// game's way alone).
+fn checking() -> bool {
+    static CHECK: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *CHECK.get_or_init(|| std::env::var("WC3RUN_LOOKS").is_ok_and(|v| v == "check"))
+}
+
+/// The value (as the game keeps it) of code number `code`'s function, if
+/// it's one of ours that only looks and it ends well.
+fn look(c: &mut Call, code: u32) -> Option<u32> {
+    let t = hook::call_fast(c.cpu, THREAD, rd(c.ecx + 8), 0, &[]);
+    let game = game_of(t).filter(|_| t != 0)?;
+    let vm = &game.vm;
+    if !vm.initialized.get() || vm.debug.get() {
+        return None;
+    }
+    let ip = rd(rd(rd(t + 0x2888) + 8) + 4 * code);
+    let f = *game.by_ip.borrow().get(&ip)?;
+    if !super::plain::only_looks(&vm.program, f, &mut game.looks.borrow_mut()) {
+        return None;
+    }
+    let mut host = GameHost { cpu: c.cpu, t, game: &game, looks: true };
+    let _times = super::times::begin(vm, super::times::What::Run(f));
+    let mut th = vm.thread(f, Vec::new(), &mut host);
+    match vm.run(&mut th, &mut host, u32::MAX) {
+        Outcome::Done(v) => Some(host.raw(&v)),
+        _ => {
+            vm.end(th, &mut host);
+            None
+        }
+    }
+}
+
 fn on_interpret(c: &mut Call) -> u64 {
     let t = c.ecx;
     let [ip, out, limit, flag, ..] = c.args();
@@ -714,7 +799,7 @@ fn on_interpret(c: &mut Call) -> u64 {
         pop_thread(c.cpu);
         return 2;
     }
-    let mut host = GameHost { cpu: c.cpu, t, game: &game };
+    let mut host = GameHost { cpu: c.cpu, t, game: &game, looks: false };
     host.addresses();
     let vm = &game.vm;
     if !vm.initialized.get() {
@@ -770,7 +855,11 @@ fn on_interpret(c: &mut Call) -> u64 {
             None => return finish(&mut host, out, Value::Unset),
         },
     };
-    match vm.run(&mut th, &mut host, limit) {
+    let ran = {
+        let _times = th.function().and_then(|f| super::times::begin(vm, super::times::What::Run(f)));
+        vm.run(&mut th, &mut host, limit)
+    };
+    match ran {
         Outcome::Done(v) => {
             if named == Some("main") {
                 after_main(&mut host);
@@ -1105,7 +1194,7 @@ fn on_load_file(c: &mut Call) -> u64 {
 /// asking for the feature is played.
 pub fn install(cpu: &mut dyn Cpu) {
     type Hook = (u32, u16, &'static AtomicU32, fn(&mut Call) -> u64);
-    let hooks: [Hook; 6] = [
+    let mut hooks: Vec<Hook> = vec![
         (LOAD_FILE, 8, &ORIGINAL_LOAD_FILE, on_load_file),
         (COMPILE, 8, &ORIGINAL_COMPILE, on_compile),
         (NEW_VM, 0, &ORIGINAL_NEW_VM, on_new_vm),
@@ -1113,6 +1202,9 @@ pub fn install(cpu: &mut dyn Cpu) {
         (LOAD, 16, &ORIGINAL_LOAD, on_load),
         (FIND, 4, &ORIGINAL_FIND, on_find),
     ];
+    if std::env::var("WC3RUN_LOOKS").as_deref() != Ok("0") {
+        hooks.push((EVALUATE, 24, &ORIGINAL_EVALUATE, on_evaluate));
+    }
     for (at, pop, original, f) in hooks {
         match hook::switchable(cpu, at, pop, Arc::new(f), true) {
             Ok(sw) => original.store(sw.original, Ordering::Relaxed),

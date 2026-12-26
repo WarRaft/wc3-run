@@ -118,6 +118,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F03FA30",
+      "name": "Agent_ByHandle",
+      "conv": "fastcall",
+      "about": "An object by its id's two halves (ECX, EDX) in the table at [0x6FAB7788]: rows at +0xc (+0x2c with the high bit set), -2 one in use, then the object, its +0x18 the second half; 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F07B870",
       "name": "Vec2_ScaleTo",
       "about": "A vector scaled to a length.",
@@ -151,6 +159,14 @@
       "at": "0x6F27A950",
       "name": "Portrait_Model",
       "about": "A unit's portrait: <its file>_portrait.mdx, else the model itself.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F28B1D0",
+      "name": "Unit_Owner",
+      "conv": "fastcall",
+      "about": "A unit's player's number: [this+0x58] (its class's method +0xec).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1162,6 +1178,14 @@
       "name": "Game_ScriptState",
       "conv": "fastcall",
       "about": "The script's state of a game (what's pushed by Response_Push).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3A8340",
+      "name": "Script_Evaluate",
+      "conv": "thiscall",
+      "about": "A filter's or a condition's function run: this [0x6FAB65F4]; the code's number, where its value goes, where its thread's number is (0: one is made for it and, when it has ended, destroyed), two flags, the trigger; pops 24. 1: done. One that only looks runs with no thread: src/jass/game.rs (on_evaluate).",
       "status": "replaced",
       "source": "manual"
     },
@@ -2816,6 +2840,13 @@
       "conv": "(RRRRRRRR)V",
       "status": "replaced",
       "source": "native"
+    },
+    {
+      "at": "0x6F3BA890",
+      "name": "BoolExpr_Run",
+      "about": "Script_Evaluate for a condition or a filter (its only caller).",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F3BAA20",
@@ -9388,6 +9419,29 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3E01C0",
+      "name": "Group_EnumInit",
+      "about": "An enumeration's fields set: its filter, the type, the player, how many.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3E7610",
+      "name": "Group_EnumUnit",
+      "conv": "fastcall",
+      "about": "Agents_Walk's callback for a group: (the unit, the enumeration: +0x38 the filter, +0x40 the type or -1, +0x44 the player or -1, +0x48 the most wanted or 0, +0x4c how many so far). One that fits is pushed as response 7 (GetFilterUnit), the filter asked, the unit added.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3E7C30",
+      "name": "Group_EnumOfPlayer",
+      "conv": "thiscall",
+      "about": "GroupEnumUnitsOfPlayer's: the player's number, the filter, how many (-1 all).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3EFCC0",
       "name": "Group_EachOf",
       "conv": "thiscall",
@@ -9582,6 +9636,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F44B6A0",
+      "name": "JassThread_Run",
+      "conv": "fastcall",
+      "about": "A thread started: (its number, the code's; 0, where the value goes, the most operations: 300000, two flags).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F44B960",
       "name": "JassRegister_Unlink",
       "conv": "fastcall",
@@ -9594,6 +9656,14 @@
       "name": "JassRegister_Constructor",
       "conv": "fastcall",
       "about": "All but its first word 0.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F44D9B0",
+      "name": "JassThread_New",
+      "conv": "fastcall",
+      "about": "A thread made (0x28a8 bytes) for the machine in ECX; its number, the last one given back first.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9618,6 +9688,14 @@
       "name": "JassThread_Destructor",
       "conv": "fastcall",
       "about": "Its registers ended, its tables too if its own.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F453C50",
+      "name": "JassThread_Destroy",
+      "conv": "fastcall",
+      "about": "A thread destroyed by its number, given back.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9681,6 +9759,13 @@
       "name": "JassVM_AcquireString",
       "conv": "thiscall",
       "about": "A string's reference taken.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F459690",
+      "name": "JassCode_At",
+      "about": "Where a code's number starts in the bytecode: [[thread+0x2888]+8][number].",
       "status": "replaced",
       "source": "manual"
     },
@@ -9894,6 +9979,21 @@
       "name": "JassLex_String",
       "conv": "thiscall",
       "about": "A string literal: its quotes cut, the text kept (0x6f454930).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F46D0B0",
+      "name": "Agents_Walk",
+      "conv": "fastcall",
+      "about": "Every live agent of a class: (the class's node, the callback; what it's given, the classes' table, whether its child classes' too; pops 12). The list from [[node+0x6c]+0x58]: +0x54 the agent, +8 the next. The callback (fastcall: the agent, what's given) ends the walk by 0. Replaced for a group's units: src/game/enumerate.rs.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F46D1B0",
+      "name": "Agents_WalkClass",
+      "about": "Agents_Walk of a class by its name.",
       "status": "replaced",
       "source": "manual"
     },
@@ -11125,6 +11225,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4DDE80",
+      "name": "Texture_KindByExt",
+      "about": "An image's kind by its path's extension.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4DDF90",
       "name": "Mips_Blank",
       "conv": "stdcall",
@@ -11168,6 +11275,13 @@
       "name": "Texture_LoadBlp",
       "conv": "thiscall",
       "about": "(the file; flags, how it's read): a CBlpTexture and its texture of the device, sized by Blp_FitDevice.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E1410",
+      "name": "Texture_FindKept",
+      "about": "A texture kept already, looked up.",
       "status": "replaced",
       "source": "manual"
     },
@@ -11504,6 +11618,20 @@
       "name": "Model_MakeLight",
       "conv": "stdcall",
       "about": "(out; ESI the model's LITE) a light of it: its kind, colours and strengths; its attenuation isn't read.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F50F2F0",
+      "name": "Model_TextureWrap",
+      "about": "A model's texture's wrap flags.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F510220",
+      "name": "Model_LoadTextures",
+      "about": "A model's textures loaded.",
       "status": "replaced",
       "source": "manual"
     },
