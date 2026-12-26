@@ -4497,8 +4497,9 @@ So in order:
 5. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
    `Particle_LookAt`: 3 to 4%): their quads made in the vertex shader;
 6. `Lights_Near` (2%) not asked where every light is ours already;
-7. the bones' animation (8%) in Rust, to the bit (heights over platforms
-   and attachments read it), then in worker threads for what's only drawn;
+7. done: the bones' animation (8% of the frame to about 2: "The bones"
+   below). Worker threads for it aren't worth it any more: 2% at most to
+   win, and what's attached and the heights must wait for it;
 8. the ground, its water and the fog of war as buffers of our own.
 
 **Smoother than the game's steps**: the models are (above). Left:
@@ -4535,10 +4536,7 @@ the 1631 turns the recorder's each time:
 Left, by its share of the frame now (no single thing is big any more; the
 game's own code emulated is 67 to 69% of it, over a thousand functions):
 
-1. the bones' animation, some 8%: `Model_AnimateBones` (+0x524440),
-   +0x522ea0, +0x512d40, +0x513260, +0x512ef0, +0x512a20, +0x513330,
-   `Matrix34_Mul` (+0x4b6b30). To the bit: where a bone is can reach the
-   game's state (heights over platforms, what's attached);
+1. done: the bones' animation, some 8% ("The bones" below);
 2. the scripts, some 10 to 13% with the natives they call: which of the
    map's triggers cost the most isn't known yet;
 3. our drawing: the present 8 to 10%, recording the draws 7 to 8%
@@ -4561,6 +4559,20 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
   met a model), and a fight on a bridge (the bench below) every turn the
   same. `WC3RUN_FPS=1` logs the heights and the models tried a
   frame. A map that still has too many: a grid over the list is next.
+- **The bones** (`src/game/bones.rs`; `WC3RUN_BONES=0`: the game's own;
+  `=check`: each node by both, compared): a model's tree of nodes
+  (`Model_AnimateBones`), its tracks, quaternions and matrices. To the
+  bit, since the heights over platforms and what's attached read them. The
+  game's FPU is at 53 bits, not 24 (`D3DCREATE_FPU_PRESERVE`): `f64`
+  between, `f32` only where the game stores one; taken for 24 bits first,
+  ours never ran (it asks the control word, else the game's code). Still
+  the game's, called on the same stack of matrices: billboards, turns a
+  script gives, what lights, emitters and attachments do with their
+  matrix. Checked 2026-12-26: 4.8 million nodes of the dungeon, 2.8 to 3.2
+  million of each of four melee replays (Lost Temple, Harrow, Duskwood,
+  Plunder Isle), none differ, every turn the recorder's. 8% of the frame
+  to 2 to 2.5%; frames a second in the dungeon by turns with the game's
+  own, the computer not idle: 32 to 37 against 30 to 35.
 - **A JASS thread's registers** (`src/game/registers.rs`;
   `WC3RUN_REGISTERS=0`: the game's own): each run of a script's code made
   and ended 256 registers one by one (+0x4549e0, by the C runtime's

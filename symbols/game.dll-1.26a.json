@@ -65,6 +65,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F011550",
+      "name": "Vec3_Normalize",
+      "conv": "thiscall",
+      "about": "Made 1 long.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0116E0",
       "name": "Platforms_Meet",
       "conv": "thiscall",
@@ -10839,6 +10847,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4B15E0",
+      "name": "Matrix33_FromQuat",
+      "conv": "thiscall",
+      "about": "(the quaternion; out).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4B2DE0",
       "name": "Vec2_AngleByLength",
       "about": "A vector's angle, its length known (the arccosine's table).",
@@ -10858,6 +10874,22 @@
       "name": "Matrix34_Point",
       "conv": "fastcall",
       "about": "(ECX out, EDX the point; the 4 by 3 matrix).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4B70D0",
+      "name": "Matrix34_Scale",
+      "conv": "thiscall",
+      "about": "(the matrix; three factors): its axes made longer.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4B7150",
+      "name": "Matrix34_Rotate",
+      "conv": "thiscall",
+      "about": "(the matrix; a quaternion): turned by it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -11240,6 +11272,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F508EA0",
+      "name": "Matrix34_Translate",
+      "conv": "thiscall",
+      "about": "(three): the stack's top moved along its axes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F508FB0",
       "name": "Geoset_GiveVertices",
       "about": "(EBX the material, ESI the geoset, EDI the layer) its vertices to the device (Gx_Vertices).",
@@ -11387,10 +11427,266 @@
       "source": "manual"
     },
     {
+      "at": "0x6F511790",
+      "name": "MatrixStack_WholeSize",
+      "conv": "stdcall",
+      "about": "(the size): the whole model's size in the place of the parents'.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5117D0",
+      "name": "MatrixStack_WholeTurn",
+      "conv": "thiscall",
+      "about": "(the instance): the whole model's axes in the place of the parents'.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5117F0",
+      "name": "MatrixStack_WholeBoth",
+      "conv": "thiscall",
+      "about": "(the instance): the whole model's axes and size in the place of the parents'.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F511820",
+      "name": "Track_KeyAt",
+      "conv": "fastcall",
+      "about": "(the track, the key from; the time): the last key not after it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F511880",
+      "name": "Track_KeyAtQuat",
+      "conv": "fastcall",
+      "about": "As Track_KeyAt, a quaternions' track.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F511C80",
+      "name": "MatrixStack_WholePlace",
+      "conv": "cdecl",
+      "about": "ESI the whole model's place, in the place of the parents'.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F512280",
+      "name": "Node_Seen",
+      "conv": "thiscall",
+      "about": "(the node; the animation): whether its bones are made now.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5129F0",
+      "name": "Track_KeyAfter",
+      "conv": "thiscall",
+      "about": "(the track; the sequence, a key): the next, the sequence's first after its last.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F512A20",
+      "name": "Track_Vector",
+      "conv": "fastcall",
+      "about": "(the track, the instance; the node's state, out, the value with no keys): 1 if it has keys.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F512D40",
+      "name": "Node_Translate",
+      "conv": "fastcall",
+      "about": "(the instance, the node; its pivot, its parent's): the matrix's place by the node's track.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F512EF0",
+      "name": "Track_Quat",
+      "conv": "fastcall",
+      "about": "(the track, the instance; the node's state, out): 1 if it has keys.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F513260",
+      "name": "Node_Rotate",
+      "conv": "fastcall",
+      "about": "(the instance, the node): the matrix turned by the node's track.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F513330",
+      "name": "Node_Scale",
+      "conv": "fastcall",
+      "about": "(the instance, the node): the matrix sized by the node's track.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5138B0",
+      "name": "MatrixStack_Axes",
+      "conv": "fastcall",
+      "about": "(three axes, the last on the stack): the stack's top turned by them.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F521BB0",
+      "name": "Node_InScreen",
+      "conv": "stdcall",
+      "about": "ESI the instance; a height: a bone 10 before the camera.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522290",
+      "name": "Quat_Normalize",
+      "conv": "thiscall",
+      "about": "Made 1 long.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5226B0",
+      "name": "Node_Billboard",
+      "conv": "cdecl",
+      "about": "EAX where the camera looks: the matrix faces it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522730",
+      "name": "Node_BillboardZ",
+      "conv": "cdecl",
+      "about": "EAX where the camera looks: faces it about its Z.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522800",
+      "name": "Node_BillboardY",
+      "conv": "cdecl",
+      "about": "ESI where the camera looks: faces it about its Y.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522910",
+      "name": "Node_BillboardX",
+      "conv": "cdecl",
+      "about": "ESI where the camera looks: faces it about its X.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522B80",
+      "name": "Node_CameraAnchored",
+      "conv": "cdecl",
+      "about": "EBX the instance, ESI the parent's pivot, EDI the node's: put towards the camera as far as it is from its parent.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522CD0",
+      "name": "Node_GivenTurn",
+      "conv": "thiscall",
+      "about": "(the instance; EAX the node): the turn a script gave it, 1 if any.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F522EA0",
+      "name": "Model_NodeMatrix",
+      "conv": "thiscall",
+      "about": "(the instance; EAX the parent's pivot; the node, its pivot): the node's matrix on the stack's top (0x6FACBCCC): its place, turn, size, what of its parents it doesn't take, blended.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F523490",
+      "name": "Node_PutWithSeen",
+      "conv": "cdecl",
+      "about": "EAX the node, EBX the instance: its matrix and how seen it is put with the instance's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5241F0",
+      "name": "Model_NodeDone",
+      "conv": "thiscall",
+      "about": "(the instance; EAX the node's pivot; the node): what a node does with its matrix by its kind (+0xb0): 0 nothing, 3 a bone (put with the instance's), 1, 2, 4 to 7 of their own (lights, emitters, what's attached: which is which not read yet).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F524440",
       "name": "Model_AnimateBones",
       "conv": "stdcall",
       "about": "A model's tree of nodes gone down with a stack of matrices (0x6FACBCCC).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F524C50",
+      "name": "Curve_Weight",
+      "conv": "cdecl",
+      "about": "EAX four coefficients; t: the polynomial's value, each step stored as a float.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F524E00",
+      "name": "Blend_Quat",
+      "conv": "fastcall",
+      "about": "(what from, the value; how long yet, of what): blended in place.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F525180",
+      "name": "Curve_Hermite",
+      "conv": "cdecl",
+      "about": "EBX the second key's value, EDI out; the first's, its out tangent, the second's in tangent, t.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5252C0",
+      "name": "Curve_Bezier",
+      "conv": "cdecl",
+      "about": "As Curve_Hermite.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F525400",
+      "name": "Vec3_Lerp",
+      "conv": "fastcall",
+      "about": "(b, a; t; EAX out).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5259C0",
+      "name": "Track_KeyInSequence",
+      "conv": "thiscall",
+      "about": "(the track; the sequence, the key from, the time): the last key not after it, of the sequence's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F525B60",
+      "name": "Blend_Vector",
+      "conv": "fastcall",
+      "about": "(what from, the value; how long yet, of what): blended in place.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13705,6 +14001,30 @@
       "name": "FT_Set_Pixel_Sizes",
       "conv": "fastcall",
       "about": "(face, width; height).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7E4220",
+      "name": "Quat_Slerp",
+      "conv": "fastcall",
+      "about": "(out, a; t, b): a line made 1 long from a cosine of 0.9, else the arc.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7E44F0",
+      "name": "Quat_Squad",
+      "conv": "fastcall",
+      "about": "(out, a; t, a's tangent, b's tangent, b).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7E71A0",
+      "name": "Matrix34_Free",
+      "conv": "fastcall",
+      "about": "(the matrix, what): what of the parents isn't taken: 1 the place, 2 the size, 4 the turn.",
       "status": "replaced",
       "source": "manual"
     }

@@ -8,6 +8,7 @@
 //! inputs, compared (`WC3RUN_SELFTEST=<names>`: those only). A replay with `WC3RUN_DESYNC=1` checks them in a
 //! whole game.
 
+pub mod bones;
 pub mod features;
 pub mod fdf;
 pub mod frame_cage;
@@ -655,6 +656,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     }
     view::install(cpu);
     platforms::install(cpu);
+    bones::install(cpu);
     registers::install(cpu);
     device::install(cpu);
     scene::install(cpu);
