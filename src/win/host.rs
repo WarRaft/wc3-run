@@ -864,7 +864,9 @@ fn find_replay(frame: u64) {
 /// `WC3RUN_SCRIPT=<frame>:<action>;...`: input as the host window's events
 /// give it, at those frames (debugging, tests); `<n>ms:<action>` at the
 /// first frame n milliseconds after the first (the frame rate is the
-/// machine's, uncapped: times, not frames, for menus). Actions (the game's pixels:
+/// machine's, uncapped: times, not frames, for menus); `+<n>ms:<action>`
+/// n milliseconds after the map is seen (its loading over, however long;
+/// no key is waited for then: no one's there to press it). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
 /// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `type <text>`, `shot <file.bmp>`, `close` (the
 /// window's close button).
@@ -873,8 +875,8 @@ fn find_replay(frame: u64) {
 /// 0.5 0.25`). A launcher with the game in its window gives steps as it
 /// goes ([`act`]).
 fn script(frame: u64) {
-    // (frame or milliseconds, in ms, the action, done)
-    static STEPS: OnceLock<Vec<(u64, bool, Vec<String>, std::sync::atomic::AtomicBool)>> = OnceLock::new();
+    // (when, the action, done)
+    static STEPS: OnceLock<Vec<(StepAt, Vec<String>, std::sync::atomic::AtomicBool)>> = OnceLock::new();
     static START: OnceLock<Instant> = OnceLock::new();
     let start = *START.get_or_init(Instant::now);
     let steps = STEPS.get_or_init(|| {
@@ -883,12 +885,7 @@ fn script(frame: u64) {
             .split(';')
             .filter_map(|s| {
                 let (f, a) = s.trim().split_once(':')?;
-                let f = f.trim();
-                let (n, ms) = match f.strip_suffix("ms") {
-                    Some(m) => (m.trim().parse().ok()?, true),
-                    None => (f.parse().ok()?, false),
-                };
-                Some((n, ms, a.split_whitespace().map(String::from).collect(), std::sync::atomic::AtomicBool::new(false)))
+                Some((step_at(f)?, a.split_whitespace().map(String::from).collect(), std::sync::atomic::AtomicBool::new(false)))
             })
             .collect()
     });
@@ -905,11 +902,16 @@ fn script(frame: u64) {
         }
     });
     let given: Vec<Vec<String>> = std::mem::take(&mut *ACTS.lock().unwrap());
-    let due = steps.iter().filter(|(n, ms, _, done)| {
-        let due = if *ms { *n <= elapsed } else { *n == frame };
+    let seen = SEEN.lock().unwrap().map(|t| t.elapsed().as_millis() as u64);
+    let due = steps.iter().filter(|(at, _, done)| {
+        let due = match *at {
+            StepAt::Frame(n) => n == frame,
+            StepAt::Start(ms) => ms <= elapsed,
+            StepAt::Map(ms) => seen.is_some_and(|t| ms <= t),
+        };
         due && !done.swap(true, Ordering::Relaxed)
     });
-    for a in due.map(|(_, _, a, _)| a).chain(&given) {
+    for a in due.map(|(_, a, _)| a).chain(&given) {
         // (The game in a host's window: no window of ours, the one shown.)
         let own = HOST.with_borrow(|x| x.as_ref().and_then(|x| x.app.windows.keys().min().copied()));
         let Some(hwnd) = own.or_else(|| Some(shown_window()).filter(|h| *h != 0)) else { return };
@@ -978,11 +980,42 @@ fn script(frame: u64) {
                 window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
             }
             Some("dump") => crate::win::d3d8::dump_next(),
-            Some("shot") => write_shot(frame, std::path::Path::new(a.get(1).map(|s| s.as_str()).unwrap_or("shot.bmp"))),
+            Some("shot") => write_shot(frame, std::path::Path::new(&if a.len() > 1 { a[1..].join(" ") } else { "shot.bmp".into() })),
             _ => log::warn!("script: {:?}?", a),
         }
     }
 }
+
+/// When a step of `WC3RUN_SCRIPT` is done: at a frame, milliseconds after
+/// the first one, after the map is seen.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum StepAt {
+    Frame(u64),
+    Start(u64),
+    Map(u64),
+}
+
+/// `120`, `7000ms`, `+2000ms`.
+fn step_at(text: &str) -> Option<StepAt> {
+    let text = text.trim();
+    let (since, rest) = text.strip_prefix('+').map_or((false, text), |r| (true, r));
+    match rest.strip_suffix("ms").map(|m| m.trim().parse().ok()) {
+        Some(n) if since => n.map(StepAt::Map),
+        Some(n) => n.map(StepAt::Start),
+        None if since => None,
+        None => rest.parse().ok().map(StepAt::Frame),
+    }
+}
+
+/// Whether `WC3RUN_SCRIPT` has steps since the map is seen: played with
+/// no one there.
+pub fn scripted() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var("WC3RUN_SCRIPT").is_ok_and(|s| s.split(';').any(|x| x.split_once(':').is_some_and(|(at, _)| matches!(step_at(at), Some(StepAt::Map(_)))))))
+}
+
+/// When the map played was first seen (its loading over).
+static SEEN: Mutex<Option<Instant>> = Mutex::new(None);
 
 /// Steps given as the game runs, done at the next frame.
 static ACTS: Mutex<Vec<Vec<String>>> = Mutex::new(Vec::new());
@@ -1016,6 +1049,7 @@ pub fn loading(on: bool) {
     if on && !was {
         *since = Some(std::time::Instant::now());
     } else if !on && was && let Some(t) = since.take() {
+        *SEEN.lock().unwrap() = Some(Instant::now());
         log::info!("map loaded in {:.1} s", t.elapsed().as_secs_f64());
     }
 }

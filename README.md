@@ -730,7 +730,9 @@ First run (2026-11-30, the 19 maps of `../maps` and the game's 108):
    pixels of the client area; a press's release comes 3 frames later,
    as a hand's, the press 3 after the cursor came: a button takes it only
    once the cursor's over it; numbers with a point are parts of the
-   window, `click 0.5 0.25`; a launcher gives steps as it goes,
+   window, `click 0.5 0.25`; `<n>ms:` instead of a frame: after the first
+   frame, `+<n>ms:` after the map is seen, its loading over (no key is
+   waited for then); a launcher gives steps as it goes,
    `host::act`; `type <text>`, `dclick`, `chord 11 56`: keys held together,
    Ctrl+V); `WC3RUN_ACTIVE=1`
    never tells the game
