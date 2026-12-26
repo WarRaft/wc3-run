@@ -87,6 +87,7 @@ pub mod vectors;
 pub mod typing;
 pub mod near;
 pub mod particles;
+pub mod triangles;
 pub mod platforms;
 mod registers;
 mod scene;
@@ -680,6 +681,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     bones::install(cpu);
     particles::install(cpu);
     near::install(cpu);
+    triangles::install(cpu);
     registers::install(cpu);
     device::install(cpu);
     scene::install(cpu);
