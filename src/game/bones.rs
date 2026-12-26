@@ -32,8 +32,7 @@
 use crate::cpu::{Call, Cpu};
 use crate::hook::{self, Regs32};
 use crate::{mem, win::x87};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// EBX the instance, EAX the root's parent's pivot, the root; pops 4.
 const ANIMATE: u32 = 0x6F52_4440;
@@ -66,12 +65,12 @@ type Q = [f32; 4];
 type M = [f32; 12];
 
 #[inline]
-fn rd(a: u32) -> u32 {
+pub(super) fn rd(a: u32) -> u32 {
     unsafe { mem::read_u32(a) }
 }
 
 #[inline]
-fn byte(a: u32) -> u8 {
+pub(super) fn byte(a: u32) -> u8 {
     unsafe { *(a as usize as *const u8) }
 }
 
@@ -81,7 +80,7 @@ fn wr(a: u32, v: u32) {
 }
 
 #[inline]
-fn get<const N: usize>(a: u32) -> [f32; N] {
+pub(super) fn get<const N: usize>(a: u32) -> [f32; N] {
     std::array::from_fn(|i| f32::from_bits(rd(a + 4 * i as u32)))
 }
 
@@ -94,12 +93,12 @@ fn put<const N: usize>(a: u32, v: &[f32; N]) {
 
 /// A float as the FPU has it, and stored.
 #[inline]
-fn d(x: f32) -> f64 {
+pub(super) fn d(x: f32) -> f64 {
     x as f64
 }
 
 #[inline]
-fn f(x: f64) -> f32 {
+pub(super) fn f(x: f64) -> f32 {
     x as f32
 }
 
@@ -135,7 +134,7 @@ fn length<const N: usize>(v: [f32; N]) -> f32 {
 }
 
 /// Made 1 long (+0x011550).
-fn unit<const N: usize>(v: [f32; N]) -> [f32; N] {
+pub(super) fn unit<const N: usize>(v: [f32; N]) -> [f32; N] {
     let r = 1.0 / length(v);
     v.map(|x| x * r)
 }
@@ -641,30 +640,14 @@ fn done_checked(c: &mut Call, original: u32) -> u64 {
     checked(c, original, "done", &places, byte(at + 0xB1) as u32, |_| done(instance, at, pivot))
 }
 
-/// One of the three put in the game's place.
-fn put_in(cpu: &mut dyn Cpu, at: u32, starts: &[u8], pop: u16, f: fn(&mut Call, u32) -> u64) {
-    // Its start may be a switch's jump by now (a call chain's, `mod.rs`).
-    let here = unsafe { mem::slice(at, starts.len() as u32) };
-    if here != starts && !(here[0] == 0xE9 && here[5..] == starts[5..]) {
-        log::error!("bones: Game.dll's {at:#x} isn't what's expected");
-        return;
-    }
-    let original = Arc::new(AtomicU32::new(0));
-    let o = original.clone();
-    match hook::switchable(cpu, at, pop, Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed))), true) {
-        Ok(s) => original.store(s.original, Ordering::Relaxed),
-        Err(e) => log::error!("bones: {at:#x}: {e}"),
-    }
-}
-
 /// `WC3RUN_BONES=0`: the game's own; `=check`: both, what differs logged.
 pub fn install(cpu: &mut dyn Cpu) {
     match std::env::var("WC3RUN_BONES").unwrap_or_default().as_str() {
         "0" => {}
         "check" => {
-            put_in(cpu, NODE, &NODE_STARTS, 8, node_checked);
-            put_in(cpu, DONE, &DONE_STARTS, 4, done_checked);
+            super::put_in(cpu, NODE, &NODE_STARTS, 8, node_checked);
+            super::put_in(cpu, DONE, &DONE_STARTS, 4, done_checked);
         }
-        _ => put_in(cpu, ANIMATE, &ANIMATE_STARTS, 4, animate),
+        _ => super::put_in(cpu, ANIMATE, &ANIMATE_STARTS, 4, animate),
     }
 }

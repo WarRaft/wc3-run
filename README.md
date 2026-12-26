@@ -4494,8 +4494,10 @@ So in order:
 4. `Scene_DrawTranslucent` the same: done for its models' pieces. They are
    only a fifth to a third of it: the rest is particles and ribbons, so
    the next gain there is 5;
-5. particles and ribbons (`Particles_Fill`, `Particle_Quad`,
-   `Particle_LookAt`: 3 to 4%): their quads made in the vertex shader;
+5. done: the particles' quads ("The particles" below), 6 to 7% of the
+   frame to 0.6. Not made in the vertex shader: what's left to win is under
+   that 0.6%, for a second way through every pass (shadows, reflections).
+   Ribbons need nothing: 0.02%;
 6. `Lights_Near` (2%) not asked where every light is ours already;
 7. done: the bones' animation (8% of the frame to about 2: "The bones"
    below). Worker threads for it aren't worth it any more: 2% at most to
@@ -4542,9 +4544,8 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
 3. our drawing: the present 8 to 10%, recording the draws 7 to 8%
    ("Fewer state changes a draw" below);
 4. the heights over platforms, still 4 to 5%: a grid over the list;
-5. the lights near a thing (`Lights_Near`, +0x7b5f20) 2.5%, the
-   particles' quads (`Particle_Quad`, +0x4f2cb0) 2%: only drawn, not to
-   the bit;
+5. the lights near a thing (`Lights_Near`, +0x7b5f20) 2.5%: only drawn,
+   not to the bit (the particles' quads: done);
 6. a search in grid cells (+0x4a8240) 1.5%, a group's enumeration
    (+0x3e7610) 1%: the game's state, to the bit.
 
@@ -4573,6 +4574,13 @@ game's own code emulated is 67 to 69% of it, over a thousand functions):
   Plunder Isle), none differ, every turn the recorder's. 8% of the frame
   to 2 to 2.5%; frames a second in the dungeon by turns with the game's
   own, the computer not idle: 32 to 37 against 30 to 35.
+- **The particles** (`src/game/particles.rs`; `WC3RUN_PARTICLES=0`: the
+  game's own; `=check`: both, compared): `Particles_Fill`, an emitter's
+  quads written where the game locked its vertices, sorted by the game's own
+  heap. Checked 2026-12-26: 3.9 million particles of the dungeon, 0.16 and
+  0.22 million of Lost Temple and Booty Bay, 5000 emitters made up (turning
+  ones, which no replay had): every vertex the same. `tools/share.py` gives
+  a part's share of a profile.
 - **A JASS thread's registers** (`src/game/registers.rs`;
   `WC3RUN_REGISTERS=0`: the game's own): each run of a script's code made
   and ended 256 registers one by one (+0x4549e0, by the C runtime's

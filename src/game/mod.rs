@@ -85,6 +85,7 @@ pub mod strings;
 pub mod tables;
 pub mod vectors;
 pub mod typing;
+pub mod particles;
 pub mod platforms;
 mod registers;
 mod scene;
@@ -509,6 +510,25 @@ fn noted(r: &Replacement) -> crate::cpu::Handler {
     })
 }
 
+/// A function of the game's with ours in its place (`f`: the call, where
+/// the original is), switched on: its start as expected, or a switch's jump
+/// by now (a call chain's), which ours goes over.
+fn put_in(cpu: &mut dyn Cpu, at: u32, starts: &[u8], pop: u16, f: fn(&mut crate::cpu::Call, u32) -> u64) {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicU32, Ordering};
+    let here = unsafe { mem::slice(at, starts.len() as u32) };
+    if here != starts && !(here[0] == 0xE9 && here[5..] == starts[5..]) {
+        log::error!("Game.dll's {at:#x} isn't what's expected: left as it is");
+        return;
+    }
+    let original = Arc::new(AtomicU32::new(0));
+    let o = original.clone();
+    match hook::switchable(cpu, at, pop, Arc::new(move |c: &mut crate::cpu::Call| f(c, o.load(Ordering::Relaxed))), true) {
+        Ok(s) => original.store(s.original, Ordering::Relaxed),
+        Err(e) => log::error!("{at:#x}: {e}"),
+    }
+}
+
 /// The replacements put in once Game.dll is loaded (called after loads).
 pub fn install_once(cpu: &mut dyn Cpu) {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -657,6 +677,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     view::install(cpu);
     platforms::install(cpu);
     bones::install(cpu);
+    particles::install(cpu);
     registers::install(cpu);
     device::install(cpu);
     scene::install(cpu);
