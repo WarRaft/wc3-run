@@ -160,6 +160,7 @@ impl Handle {
 
 /// What the passes are drawn with.
 pub struct Out {
+    pub times: Option<gpu_time::Times>,
     pub outdated: std::sync::Arc<AtomicBool>,
     pub device: w::Device,
     pub queue: w::Queue,
@@ -256,18 +257,14 @@ impl Out {
         if let Some(b) = &mut belt {
             b.finish();
         }
+        let times = self.times.as_ref().and_then(|t| t.resolve(&mut enc));
         let bufs = up.into_iter().chain([data.finish(), enc.finish()]);
-        let started = gpu_timed().then(|| {
-            let _ = self.device.poll(w::PollType::wait_indefinitely());
-            std::time::Instant::now()
-        });
         self.queue.submit(bufs);
         if let Some((a, b)) = checked {
             self.compare(&a, &b, apart.len(), cmds.len());
         }
-        if let Some(t) = started {
-            let _ = self.device.poll(w::PollType::wait_indefinitely());
-            GPU_SPENT.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        if let Some(t) = &self.times {
+            t.sent(times, end.is_some());
         }
         self.belt.recall();
         if let Some(b) = &mut belt {
@@ -316,10 +313,10 @@ impl Out {
             words(&mut cb, &[0; 4]);
             self.queue.write_buffer(&self.cam_buf, 0, &cb);
             let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                label: Some("camera depth"),
+                label: Some("the camera's depth"),
                 color_attachments: &[],
                 depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.depth_half, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
-                timestamp_writes: None,
+                timestamp_writes: self.times.as_ref().and_then(|t| t.pass("the camera's depth")),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -347,10 +344,10 @@ impl Out {
             self.queue.write_buffer(&self.ao_buf, 0, &ab);
             for (k, view) in [&self.ao_view, &self.ao_blur_view].into_iter().enumerate() {
                 let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                    label: Some(if k == 0 { "ambient occlusion" } else { "ambient occlusion's blur" }),
+                    label: Some(["occlusion", "occlusion's blur"][k]),
                     color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::WHITE), store: w::StoreOp::Store } })],
                     depth_stencil_attachment: None,
-                    timestamp_writes: None,
+                    timestamp_writes: self.times.as_ref().and_then(|t| t.pass(["occlusion", "occlusion's blur"][k])),
                     occlusion_query_set: None,
                     multiview_mask: None,
                 });
@@ -361,10 +358,10 @@ impl Out {
         }
         if light.is_some() {
             let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-                label: Some("shadow"),
+                label: Some("the sun's shadows"),
                 color_attachments: &[],
                 depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
-                timestamp_writes: None,
+                timestamp_writes: self.times.as_ref().and_then(|t| t.pass("the sun's shadows")),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -380,25 +377,36 @@ impl Out {
         if !lamps.is_empty() {
             self.lamp_shadows(enc, cmds, lamps);
         }
-        let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-            label: Some("batch"),
-            color_attachments: &[Some(w::RenderPassColorAttachment {
-                view: self.ms_view.as_ref().unwrap_or(&self.color_view),
-                depth_slice: None,
-                resolve_target: self.ms_view.as_ref().map(|_| &self.color_view),
-                ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
-            })],
-            depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
-                view: &self.depth_view,
-                depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
-                stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
-            }),
-            timestamp_writes: None,
-            occlusion_query_set: None,
-            multiview_mask: None,
-        });
-        self.draws(&mut p, cmds);
-        drop(p);
+        // One pass; its stages apart when the GPU's time is asked by them.
+        let stage = |c: &Cmd| if let Cmd::Draw(d) = c { gpu_time::stage(d.stage as u32) } else { gpu_time::stage(255) };
+        let mut rest = cmds;
+        while !rest.is_empty() {
+            let (part, name) = if gpu_time::level() > 1 {
+                let name = stage(&rest[0]);
+                (&rest[..rest.iter().position(|c| stage(c) != name).unwrap_or(rest.len())], name)
+            } else {
+                (rest, "the picture")
+            };
+            let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                label: Some(name),
+                color_attachments: &[Some(w::RenderPassColorAttachment {
+                    view: self.ms_view.as_ref().unwrap_or(&self.color_view),
+                    depth_slice: None,
+                    resolve_target: self.ms_view.as_ref().filter(|_| part.len() == rest.len()).map(|_| &self.color_view),
+                    ops: w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store },
+                })],
+                depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment {
+                    view: &self.depth_view,
+                    depth_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                    stencil_ops: Some(w::Operations { load: w::LoadOp::Load, store: w::StoreOp::Store }),
+                }),
+                timestamp_writes: self.times.as_ref().and_then(|t| t.pass(name)),
+                occlusion_query_set: None,
+                multiview_mask: None,
+            });
+            self.draws(&mut p, part);
+            rest = &rest[part.len()..];
+        }
         if last && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)) {
             let (sw, sh) = self.size;
             // The picture the water's reflections take their colours
@@ -490,7 +498,7 @@ impl Out {
                 label: Some("present"),
                 color_attachments: &[Some(w::RenderPassColorAttachment { view: &view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::BLACK), store: w::StoreOp::Store } })],
                 depth_stencil_attachment: None,
-                timestamp_writes: None,
+                timestamp_writes: self.times.as_ref().and_then(|t| t.pass("to the window")),
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
@@ -573,10 +581,10 @@ impl Out {
             casters.extend(balls.iter().zip(0..).map(|(&(at, r), copy)| Caster { d, pipe, copy, at, r }));
         }
         let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
-            label: Some("lamps' shadows"),
+            label: Some("the lamps' shadows"),
             color_attachments: &[],
             depth_stencil_attachment: Some(w::RenderPassDepthStencilAttachment { view: &self.shadow_view, depth_ops: Some(w::Operations { load: w::LoadOp::Clear(1.0), store: w::StoreOp::Store }), stencil_ops: None }),
-            timestamp_writes: None,
+            timestamp_writes: self.times.as_ref().and_then(|t| t.pass("the lamps' shadows")),
             occlusion_query_set: None,
             multiview_mask: None,
         });

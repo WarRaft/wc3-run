@@ -42,6 +42,8 @@ use raw_window_handle::{DisplayHandle, HandleError, HasDisplayHandle, RawDisplay
 use std::sync::atomic::{AtomicBool, AtomicU64};
 use wgpu as w;
 
+#[path = "gpu_time.rs"]
+mod gpu_time;
 #[path = "render.rs"]
 mod render;
 #[path = "skin.rs"]
@@ -367,6 +369,8 @@ struct DrawCmd {
     water: bool,
     /// Its sky light occluded (the world's opaque things).
     ao: bool,
+    /// The world's stage it's of (`game::stages`).
+    stage: u8,
 }
 
 #[derive(Clone)]
@@ -478,14 +482,6 @@ impl Drop for Spent {
         SPENT[self.0].fetch_add(self.1.elapsed().as_nanos() as u64, Ordering::Relaxed);
     }
 }
-/// The GPU's time measured (`WC3RUN_GPU_TIME=1`): each batch waited for
-/// before and after it's submitted (slower: a bench only).
-fn gpu_timed() -> bool {
-    static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var("WC3RUN_GPU_TIME").is_ok_and(|v| v != "0"))
-}
-/// Its nanoseconds since the last line of the log.
-static GPU_SPENT: AtomicU64 = AtomicU64::new(0);
 
 static NEXT_TEX: AtomicU64 = AtomicU64::new(1);
 static DUMP: AtomicBool = AtomicBool::new(false);
@@ -531,6 +527,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let surface = unsafe { instance.create_surface_unsafe(w::SurfaceTargetUnsafe::RawHandle { raw_display_handle: Some(display), raw_window_handle: handle }) }.map_err(|e| e.to_string())?;
     let adapter = pollster::block_on(instance.request_adapter(&w::RequestAdapterOptions { power_preference: w::PowerPreference::HighPerformance, compatible_surface: Some(&surface), force_fallback_adapter: false, apply_limit_buckets: false })).map_err(|e| e.to_string())?;
     let want = w::Features::TEXTURE_COMPRESSION_BC | w::Features::POLYGON_MODE_LINE;
+    let want = if gpu_time::level() > 0 { want | w::Features::TIMESTAMP_QUERY } else { want };
     let features = adapter.features() & want;
     let (device, queue) = pollster::block_on(adapter.request_device(&w::DeviceDescriptor { label: Some("d3d8"), required_features: features, required_limits: adapter.limits(), ..Default::default() })).map_err(|e| e.to_string())?;
     device.on_uncaptured_error(std::sync::Arc::new(|e| log::error!("wgpu: {e}")));
@@ -851,6 +848,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let belt = w::util::StagingBelt::new(device.clone(), 8 << 20);
     let surface = std::sync::Arc::new(surface);
     let out = render::start(render::Out {
+        times: gpu_time::Times::new(&device, &queue),
         outdated: Default::default(),
         device: device.clone(),
         queue: queue.clone(),
@@ -3618,7 +3616,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, balls: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao };
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, balls: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, stage: crate::game::stages::current() as u8 };
     if let Some(kept) = KEPT.lock().unwrap().as_mut() {
         let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
         let skin = skinned.map(|(k, _)| k);
@@ -3843,9 +3841,6 @@ pub fn present() {
             a.3 = a.3.max(g.sent[0] + g.sent[1] + g.sent[2]);
         }
         if N.fetch_add(1, Ordering::Relaxed) % 300 == 299 {
-            if gpu_timed() {
-                log::info!("the GPU: {:.2} ms a present", GPU_SPENT.swap(0, Ordering::Relaxed) as f64 / 300e6);
-            }
             log::info!("wgpu over 300 presents: {:.2} ms a present recording draws, {:.2} ms encoding and submitting; at most {} draws, {} batches; {} pipelines, {} textures, {} static buffers; sent a present {} KB streamed, {} KB uniforms, {} KB static (at most {} KB)", a.4[0] as f64 / 300e6, a.4[1] as f64 / 300e6, a.0, a.1 / 300, g.pipes.len(), g.texs.len(), g.bufs.len(), a.2[0] / 300 / 1024, a.2[1] / 300 / 1024, a.2[2] / 300 / 1024, a.3 / 1024);
             *a = (0, 0, [0; 3], 0, [0; 2]);
         }

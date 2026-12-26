@@ -10,6 +10,11 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
   `tools/profile.py` says where the time goes and `tools/share.py` a part's
   share (by our function's name or a range of the game's addresses). It also
   says whether every turn was the recorder's.
+- **The GPU**: `WC3RUN_GPU_TIME=1` logs each pass's time by its own clock,
+  `=2` the picture's by the world's stages; on a Mac with an AMD GPU
+  `tests/gpu-trace.sh <the game's folder> <replay>` does it by Metal's trace.
+  It counts what others take of the GPU apart: an IDE beside took 28% of it
+  once, and the frame rate with it.
 - **The map's scripts**: `WC3RUN_SCRIPTS=1` logs every 20 s what the game runs
   (triggers, callbacks) and the natives, each with its share, its calls, µs a
   call, and which natives a function pays for; `=2` statements too, slower.
@@ -32,11 +37,29 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
 
 ## What holds the frame
 
-The game's one thread: 96% busy in the dungeon's fight (2026-12-26), waiting
-for the render thread 0.2%, which is itself a fifth busy; the GPU isn't waited
-for. So what pays is work the game's thread doesn't do, or gives to the render
-thread; fewer wgpu draws alone give no frames. Two thirds of it is the game's
-own code emulated, over a thousand functions.
+In the dungeon's fight, at 2880x2160: **the GPU first**, 20 ms a frame (about
+47 frames a second, 2026-12-26); with 6 ms of it taken away (the lamps lit by
+the vertex) 56, three runs of three. Then the game's one thread, about 17 ms:
+work it doesn't do, or gives to the render thread; two thirds of it is the
+game's own code emulated, over a thousand functions. Fewer wgpu draws alone
+give no frames. (A thread's sample shows it busy, not that it's what holds the
+frame: the GPU's time is measured by itself.)
+
+The GPU's 20 ms (AMD Radeon Pro 5500 XT), all but 2.5 the picture's pixels:
+
+| What | ms | Known by |
+|---|---|---|
+| the lamps lit by the pixel (`world_lights`, `lamp_lights`) | 5.9 | `WC3RUN_PIXEL_LIGHTS=0` |
+| the sun's shadows: read 9 times a pixel 4.4, their map 0.9 | 5.3 | `WC3RUN_SHADOWS=0` |
+| occlusion, contact shadows, the camera's depth | 1.6 | their passes |
+| 4 textures read a pixel, bound or not | 1.0 | only those bound read: a trial |
+| multisampling | 0.9 | `WC3RUN_MSAA=1` |
+| anisotropic textures | 0.1 | `WC3RUN_ANISO=1` |
+| the rest of the picture | about 5 | |
+
+By stages the picture is: doodads 6.1, ground 5.0, fog of war 2.5, the
+interface 1.6, units 1.5, sky 1.0 (all of it drawn, though the ground covers
+most), the rest under 1.
 
 | Ours | Where | The game's own; compared | Share of the frame, before to now |
 |---|---|---|---|
@@ -99,4 +122,4 @@ trigger of the map is 1.4 ms at once (6 before ours); the inventory's camera
 Copies in one instanced draw (2026-12-26): ~1040 draws are 710, Lost Temple's
 371 are 287; a quarter less of uniforms sent (980 to 740 KB), recording 1.64 to
 1.54 ms a frame. The render thread, the GPU's time and the frame rate stay as
-they were.
+they were (the GPU's is the pixels').

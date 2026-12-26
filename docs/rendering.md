@@ -187,7 +187,8 @@ game asks as on Windows. `WC3RUN_SCRIPT`'s `close` does the same.
 ## Looking into it
 
 `WC3RUN_FPS=1`: frames, draws, batches, bytes sent, the heights over
-platforms; with `WC3RUN_GPU_TIME=1` the GPU's time (each batch waited for).
+platforms; with `WC3RUN_GPU_TIME=1` the GPU's time by pass
+(`src/win/d3d8/gpu_time.rs`).
 `WC3RUN_DRAWDUMP=<frame>`: that frame's draws (states, textures, lights,
 matrices, stage, the place in the game). `WC3RUN_WGSL=1`: the shaders.
 
