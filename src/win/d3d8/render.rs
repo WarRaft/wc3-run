@@ -69,6 +69,15 @@ struct Done {
     belt: Option<w::util::StagingBelt>,
 }
 
+/// Which of a draw's pipelines.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum By {
+    Own,
+    First,
+    Veil,
+    Plain,
+}
+
 enum Way {
     Thread(Sender<Job>, Receiver<Done>),
     Here(Box<Out>),
@@ -179,7 +188,11 @@ pub struct Out {
     pub depth_view: w::TextureView,
     pub group0: w::BindGroup,
     pub clear_group: w::BindGroup,
+    pub unveil: w::RenderPipeline,
     pub shadow_view: w::TextureView,
+    /// The sun's map in short (`RANGE_WGSL`): each pass's view, what it
+    /// reads, its pipeline. None: not on this GPU.
+    pub ranges: Option<[(w::TextureView, w::BindGroup, w::RenderPipeline); 2]>,
     /// The lamps' faces: their matrices, a group each.
     pub lamp_buf: w::Buffer,
     pub lamp_groups: Vec<w::BindGroup>,
@@ -236,7 +249,7 @@ impl Out {
         }
         let checked = self.both(&mut enc, &cmds, &apart, &world, &lamps, end.is_some());
         if !cmds.is_empty() {
-            self.picture(&mut enc, &cmds, &world, &lamps, true);
+            self.picture(&mut enc, &cmds, &world, &lamps, true, false);
         }
         let checked = checked.map(|before| (before, self.read(&mut enc)));
         let mut shown = None;
@@ -261,7 +274,7 @@ impl Out {
         let bufs = up.into_iter().chain([data.finish(), enc.finish()]);
         self.queue.submit(bufs);
         if let Some((a, b)) = checked {
-            self.compare(&a, &b, apart.len(), cmds.len());
+            self.compare(&a, &b, if apart.is_empty() { cmds.len() } else { apart.len() }, cmds.len());
         }
         if let Some(t) = &self.times {
             t.sent(times, end.is_some());
@@ -284,8 +297,9 @@ impl Out {
     }
 
     /// The passes of a batch's commands: the shadow maps, the occlusion,
-    /// the picture. `last`: what the next frame's water reflects is kept.
-    fn picture(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], world: &World, lamps: &[lights::Lamp], last: bool) {
+    /// the picture. `last`: what the next frame's water reflects is kept;
+    /// `plain`: by the shaders that spare nothing.
+    fn picture(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], world: &World, lamps: &[lights::Lamp], last: bool, plain: bool) {
         let lamps = if shadows() { lamps } else { &[] };
         let light = if lamps.is_empty() && shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(world) } else { None };
         // The occlusion made this batch (its world's camera known).
@@ -295,7 +309,7 @@ impl Out {
             Some((m, depth)) => {
                 floats(&mut sb, m);
                 floats(&mut sb, &[1.0 / SHADOW as f32, 4.0 / depth, shadow_strength(), 0.0]);
-                words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, 0]);
+                words(&mut sb, &[1, ao_inv.is_some() as u32 * (ssao_on() as u32 | (contact_on() as u32) << 1), 0, self.ranges.is_some() as u32]);
             }
             None => {
                 floats(&mut sb, &[0.0; 16]);
@@ -374,12 +388,53 @@ impl Out {
                 }
             }
         }
+        if light.is_some() && spare() != Spare::Off {
+            for (view, from, pipe) in self.ranges.iter().flatten() {
+                let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
+                    label: Some("the sun's map in short"),
+                    color_attachments: &[Some(w::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: w::Operations { load: w::LoadOp::Clear(w::Color::BLACK), store: w::StoreOp::Store } })],
+                    depth_stencil_attachment: None,
+                    timestamp_writes: self.times.as_ref().and_then(|t| t.pass("the sun's map in short")),
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                p.set_pipeline(pipe);
+                p.set_bind_group(0, from, &[]);
+                p.draw(0..3, 0..1);
+            }
+        }
         if !lamps.is_empty() {
             self.lamp_shadows(enc, cmds, lamps);
         }
+        // After a clear, before the draws up to the next one: the depth of
+        // what covers all behind it, then (`First::Veil`) none where
+        // something seen through is before it (`Spare`).
+        let mut steps: Vec<(&Cmd, By)> = Vec::with_capacity(2 * cmds.len());
+        let mut clear = None;
+        for run in cmds.chunk_by(|a, b| matches!(a, Cmd::Clear { .. }) == matches!(b, Cmd::Clear { .. })) {
+            if let (false, Some(clear)) = (plain, clear) {
+                // (Up to the first `odd`: the portrait's, after the world.)
+                let even = run.iter().take_while(|c| !matches!(c, Cmd::Draw(d) if d.odd));
+                let from = steps.len();
+                steps.extend(even.clone().filter(|c| matches!(c, Cmd::Draw(d) if d.ahead.is_some())).map(|c| (c, By::First)));
+                if steps.len() > from {
+                    let n = steps.len();
+                    steps.extend(even.filter(|c| matches!(c, Cmd::Draw(d) if d.veil.is_some())).map(|c| (c, By::Veil)));
+                    if steps.len() > n {
+                        steps.push((clear, By::Veil));
+                    }
+                }
+            }
+            clear = run.last().filter(|c| matches!(c, Cmd::Clear { far: true, .. }));
+            steps.extend(run.iter().map(|c| (c, if plain { By::Plain } else { By::Own })));
+        }
         // One pass; its stages apart when the GPU's time is asked by them.
-        let stage = |c: &Cmd| if let Cmd::Draw(d) = c { gpu_time::stage(d.stage as u32) } else { gpu_time::stage(255) };
-        let mut rest = cmds;
+        let stage = |c: &(&Cmd, By)| match c {
+            (_, By::First | By::Veil) => "the depth first",
+            (Cmd::Draw(d), _) => gpu_time::stage(d.stage as u32),
+            _ => gpu_time::stage(255),
+        };
+        let mut rest = &steps[..];
         while !rest.is_empty() {
             let (part, name) = if gpu_time::level() > 1 {
                 let name = stage(&rest[0]);
@@ -404,7 +459,7 @@ impl Out {
                 occlusion_query_set: None,
                 multiview_mask: None,
             });
-            self.draws(&mut p, part);
+            self.draws(&mut p, part.iter().copied());
             rest = &rest[part.len()..];
         }
         if last && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.water)) {
@@ -416,14 +471,17 @@ impl Out {
     }
 
     /// `WC3RUN_INSTANCES=check`: a frame in a hundred drawn first with every
-    /// copy a draw of its own; its picture, to be compared with. (One batch
+    /// copy a draw of its own, or (`WC3RUN_SPARE=check`) by the shaders that
+    /// spare nothing; its picture, to be compared with. (One batch
     /// that begins by clearing all: nothing of this is left in the other.)
     fn both(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], apart: &[Cmd], world: &World, lamps: &[lights::Lamp], end: bool) -> Option<w::Buffer> {
         static FRAMES: AtomicU32 = AtomicU32::new(0);
-        if !end || apart.len() == cmds.len() || !matches!(apart.first(), Some(Cmd::Clear { .. })) || !FRAMES.fetch_add(1, Ordering::Relaxed).is_multiple_of(100) {
+        let plain = spare() == Spare::Check;
+        let apart = if plain { cmds } else { apart };
+        if !end || !plain && apart.len() == cmds.len() || !matches!(apart.first(), Some(Cmd::Clear { .. })) || !FRAMES.fetch_add(1, Ordering::Relaxed).is_multiple_of(100) {
             return None;
         }
-        self.picture(enc, apart, world, lamps, false);
+        self.picture(enc, apart, world, lamps, false, plain);
         Some(self.read(enc))
     }
 
@@ -451,24 +509,31 @@ impl Out {
             other += (by > 0) as u32;
             most = most.max(by);
         }
-        let line = format!("instances: a frame of {apart} draws by {cmds}: {other} pixels of {} differ, by {most} at most", a.len() / 4);
+        let line = format!("{}: a frame of {apart} draws by {cmds}: {other} pixels of {} differ, by {most} at most", if spare() == Spare::Check { "spared" } else { "instances" }, a.len() / 4);
         if other == 0 { log::info!("{line}") } else { log::warn!("{line}") }
     }
 
     /// A pass's draws, one after another.
-    pub(super) fn draws(&self, p: &mut w::RenderPass<'_>, cmds: &[Cmd]) {
+    pub(super) fn draws<'a>(&self, p: &mut w::RenderPass<'_>, cmds: impl Iterator<Item = (&'a Cmd, By)>) {
         let (sw, sh) = self.size;
         let mut bound = Bound::default();
-        for c in cmds {
+        p.set_stencil_reference(1);
+        for (c, by) in cmds {
             match c {
                 Cmd::Draw(d) => {
+                    let pipe = match by {
+                        By::Own => &d.pipe,
+                        By::First => d.ahead.as_ref().map_or(&d.pipe, |(p, _)| p),
+                        By::Veil => d.veil.as_ref().unwrap_or(&d.pipe),
+                        By::Plain => d.plain.as_ref().unwrap_or(&d.pipe),
+                    };
                     bound.viewport(p, d.viewport, (sw, sh));
-                    bound.pipeline(p, &d.pipe);
+                    bound.pipeline(p, pipe);
                     bound.groups(p, &self.group0, d, if d.water { &self.water_group } else { &self.shadow_group });
                     bound.draw(p, d, 0..d.copies);
                 }
-                Cmd::Clear { pipe, at, rects } => {
-                    p.set_pipeline(pipe);
+                Cmd::Clear { pipe, at, rects, .. } => {
+                    p.set_pipeline(if by == By::Veil { &self.unveil } else { pipe });
                     p.set_bind_group(0, &self.clear_group, &[*at]);
                     for &(x, y, wd, ht) in rects {
                         p.set_viewport(x, y, wd, ht, 0.0, 1.0);

@@ -305,6 +305,41 @@ struct PipeKey {
     skinned: bool,
     /// Several copies in one draw (`draw_run`).
     copies: bool,
+    /// What isn't seen isn't computed (`spare`): its shader's `SPARE`.
+    spare: bool,
+    /// Its one texture's stage, when it has one: known to the shader.
+    one: Option<One>,
+    /// Its depth alone, before the picture (`spare`).
+    first: First,
+}
+
+/// The first stage of a draw of one texture: its colour's operation and two
+/// arguments, its alpha's (D3DTSS).
+type One = [u8; 6];
+
+/// What a shader's text is made by.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+struct ShaderKey {
+    fvf: u32,
+    flat: bool,
+    by: Moved,
+    spare: bool,
+    one: Option<One>,
+}
+
+/// A draw before the picture's own: only its depth, where it covers all
+/// that's behind it.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum First {
+    /// The picture's own.
+    No,
+    /// All of its pixels do (`fs_solid`).
+    Solid,
+    /// Those its texture leaves whole (`fs_first`).
+    Whole,
+    /// Not its depth: a mark (the stencil's) where it's seen through and
+    /// nothing whole is before it (`fs_veil`).
+    Veil,
 }
 
 /// Whose matrices a draw's vertices are moved by: the draw's own, its
@@ -356,6 +391,18 @@ struct DrawCmd {
     /// How many copies it is, and each one's ball (more than one:
     /// `draw_run`'s; `ball` is none then).
     copies: u32,
+    /// Its depth before the picture (`First`), and by which.
+    ahead: Option<(w::RenderPipeline, First)>,
+    /// It's seen through and writes its depth: where it's before all that's
+    /// whole, nothing is spared (`First::Veil`). What it's blended over was
+    /// drawn before it, and what's between them, drawn after, isn't seen:
+    /// ahead that would take away what is.
+    veil: Option<w::RenderPipeline>,
+    /// It writes a depth not nearer than what's there, or is seen through in
+    /// another way: none from it on goes before the picture.
+    odd: bool,
+    /// By the shader that spares nothing (`WC3RUN_SPARE=check`).
+    plain: Option<w::RenderPipeline>,
     balls: Option<Arc<Vec<([f32; 3], f32)>>>,
     group: w::BindGroup,
     vbuf: (w::Buffer, u64),
@@ -376,7 +423,8 @@ struct DrawCmd {
 #[derive(Clone)]
 enum Cmd {
     Draw(DrawCmd),
-    Clear { pipe: w::RenderPipeline, at: u32, rects: Vec<(f32, f32, f32, f32)> },
+    /// `far`: the depth too, to the farthest.
+    Clear { pipe: w::RenderPipeline, at: u32, rects: Vec<(f32, f32, f32, f32)>, far: bool },
 }
 
 /// What a batch tells of the world it draws: the camera (view by
@@ -430,7 +478,7 @@ struct Gpu {
     /// the shadows taken out).
     fog: std::collections::HashSet<u32>,
     blit: w::RenderPipeline,
-    shaders: HashMap<(u32, bool, Moved), w::ShaderModule>,
+    shaders: HashMap<ShaderKey, w::ShaderModule>,
     meshes: skin::Meshes,
     pipes: FastMap<PipeKey, w::RenderPipeline>,
     samplers: FastMap<SamplerKey, w::Sampler>,
@@ -646,6 +694,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
             w::BindGroupLayoutEntry { binding: 9, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::Filtering), count: None },
             w::BindGroupLayoutEntry { binding: 10, visibility: w::ShaderStages::VERTEX_FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Uint, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
             w::BindGroupLayoutEntry { binding: 11, visibility: w::ShaderStages::VERTEX_FRAGMENT, ty: w::BindingType::Buffer { ty: w::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: std::num::NonZeroU64::new(lights::SIZE) }, count: None },
+            w::BindGroupLayoutEntry { binding: 12, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None },
         ],
     });
     let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("d3d8"), bind_group_layouts: &[Some(&bgl0), Some(&bgl1), Some(&bgl2)], immediate_size: 0 });
@@ -776,6 +825,48 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     });
     let light_view = light_cells.create_view(&Default::default());
     let light_buf = device.create_buffer(&w::BufferDescriptor { label: Some("lights"), size: lights::SIZE, usage: w::BufferUsages::UNIFORM | w::BufferUsages::COPY_DST, mapped_at_creation: false });
+    // (None where its format can't be drawn to: GL.)
+    let ranges = adapter.get_texture_format_features(w::TextureFormat::Rg32Float).allowed_usages.contains(w::TextureUsages::RENDER_ATTACHMENT).then(|| {
+        let module = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("the sun's map in short"), source: w::ShaderSource::Wgsl(RANGE_WGSL.into()) });
+        let bgl = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
+            label: Some("the sun's map in short"),
+            entries: &[w::BindGroupLayoutEntry { binding: 0, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Texture { sample_type: w::TextureSampleType::Float { filterable: false }, view_dimension: w::TextureViewDimension::D2, multisampled: false }, count: None }, w::BindGroupLayoutEntry { binding: 1, visibility: w::ShaderStages::FRAGMENT, ty: w::BindingType::Sampler(w::SamplerBindingType::NonFiltering), count: None }],
+        });
+        let each = device.create_sampler(&w::SamplerDescriptor { label: Some("each texel"), ..Default::default() });
+        let layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("the sun's map in short"), bind_group_layouts: &[Some(&bgl)], immediate_size: 0 });
+        let made = |entry: &str, less: u32, from: &w::TextureView| {
+            let side = (side / less).max(1);
+            let format = w::TextureFormat::Rg32Float;
+            let view = device
+                .create_texture(&w::TextureDescriptor {
+                    label: Some("the sun's map in short"),
+                    size: w::Extent3d { width: side, height: side, depth_or_array_layers: 1 },
+                    mip_level_count: 1,
+                    sample_count: 1,
+                    dimension: w::TextureDimension::D2,
+                    format,
+                    usage: w::TextureUsages::RENDER_ATTACHMENT | w::TextureUsages::TEXTURE_BINDING,
+                    view_formats: &[],
+                })
+                .create_view(&Default::default());
+            let group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("the sun's map in short"), layout: &bgl, entries: &[w::BindGroupEntry { binding: 0, resource: w::BindingResource::TextureView(from) }, w::BindGroupEntry { binding: 1, resource: w::BindingResource::Sampler(&each) }] });
+            let pipe = device.create_render_pipeline(&w::RenderPipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&layout),
+                vertex: w::VertexState { module: &module, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+                primitive: Default::default(),
+                depth_stencil: None,
+                multisample: Default::default(),
+                fragment: Some(w::FragmentState { module: &module, entry_point: Some(entry), compilation_options: Default::default(), targets: &[Some(format.into())] }),
+                multiview_mask: None,
+                cache: None,
+            });
+            (view, group, pipe)
+        };
+        let four = made("fs_four", 4, &shadow_view);
+        let around = made("fs_around", 8, &four.0);
+        [four, around]
+    });
     let group2 = |label: &str, depth: &w::TextureView| {
         device.create_bind_group(&w::BindGroupDescriptor {
             label: Some(label),
@@ -793,6 +884,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
                 w::BindGroupEntry { binding: 9, resource: w::BindingResource::Sampler(&scene_sampler) },
                 w::BindGroupEntry { binding: 10, resource: w::BindingResource::TextureView(&light_view) },
                 w::BindGroupEntry { binding: 11, resource: light_buf.as_entire_binding() },
+                w::BindGroupEntry { binding: 12, resource: w::BindingResource::TextureView(ranges.as_ref().map_or(&no_depth, |r| &r[1].0)) },
             ],
         })
     };
@@ -807,6 +899,29 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let clear_layout = device.create_pipeline_layout(&w::PipelineLayoutDescriptor { label: Some("clear"), bind_group_layouts: &[Some(&clear_bgl)], immediate_size: 0 });
     let clear_group = device.create_bind_group(&w::BindGroupDescriptor { label: Some("clear"), layout: &clear_bgl, entries: &[binding(0, 32)] });
     let clear_shader = device.create_shader_module(w::ShaderModuleDescriptor { label: Some("clear"), source: w::ShaderSource::Wgsl(CLEAR_WGSL.into()) });
+    // The depth cleared again where it's marked, the mark taken off.
+    let unveil = device.create_render_pipeline(&w::RenderPipelineDescriptor {
+        label: Some("unveil"),
+        layout: Some(&clear_layout),
+        vertex: w::VertexState { module: &clear_shader, entry_point: Some("vs"), compilation_options: Default::default(), buffers: &[] },
+        primitive: Default::default(),
+        depth_stencil: Some(w::DepthStencilState {
+            format: DEPTH,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(w::CompareFunction::Always),
+            stencil: marked(w::CompareFunction::Equal, w::StencilOperation::Zero),
+            bias: Default::default(),
+        }),
+        multisample: w::MultisampleState { count: samples, ..Default::default() },
+        fragment: Some(w::FragmentState {
+            module: &clear_shader,
+            entry_point: Some("fs"),
+            compilation_options: Default::default(),
+            targets: &[Some(w::ColorTargetState { format: COLOR, blend: None, write_mask: w::ColorWrites::empty() })],
+        }),
+        multiview_mask: None,
+        cache: None,
+    });
 
     let blit_bgl = device.create_bind_group_layout(&w::BindGroupLayoutDescriptor {
         label: Some("blit"),
@@ -863,6 +978,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         group0,
         clear_group,
         shadow_view,
+        ranges,
+        unveil,
         lamp_buf,
         lamp_groups,
         scene,
@@ -1138,16 +1255,26 @@ impl Gpu {
         s
     }
 
-    fn shader(&mut self, fvf: u32, flat: bool, by: Moved) -> w::ShaderModule {
-        if let Some(s) = self.shaders.get(&(fvf, flat, by)) {
+    fn shader(&mut self, k: ShaderKey) -> w::ShaderModule {
+        if let Some(s) = self.shaders.get(&k) {
             return s.clone();
         }
-        let src = shader_source(fvf, flat, by);
+        let src = shader_source(k);
         if std::env::var_os("WC3RUN_WGSL").is_some() {
-            log::info!("shader for fvf {fvf:#x}:\n{src}");
+            log::info!("shader for fvf {:#x}:\n{src}", k.fvf);
         }
-        let s = self.device.create_shader_module(w::ShaderModuleDescriptor { label: Some("ffp"), source: w::ShaderSource::Wgsl(src.into()) });
-        self.shaders.insert((fvf, flat, by), s.clone());
+        let module = w::ShaderModuleDescriptor { label: Some("ffp"), source: w::ShaderSource::Wgsl(src.into()) };
+        let s = if k.spare {
+            // SAFETY: its loops all end by a count, its indices are in
+            // their arrays: stages under 4, lights under 8 and 255 (255 in
+            // a cell is none), a cell in its grid, copies under `COPIES`,
+            // bones a byte. (The checks, a counter in every loop and a
+            // clamp at every index, cost 2 ms of a busy frame's 16.)
+            unsafe { self.device.create_shader_module_trusted(module, w::ShaderRuntimeChecks::unchecked()) }
+        } else {
+            self.device.create_shader_module(module)
+        };
+        self.shaders.insert(k, s.clone());
         s
     }
 
@@ -1155,7 +1282,7 @@ impl Gpu {
         if let Some(p) = self.pipes.get(&k) {
             return p.clone();
         }
-        let module = self.shader(k.fvf, k.flat, Moved::of(k.skinned, k.copies));
+        let module = self.shader(ShaderKey { fvf: k.fvf, flat: k.flat, by: Moved::of(k.skinned, k.copies), spare: k.spare, one: k.one });
         let attrs = Layout::of(k.fvf).attributes(k.skinned);
         let blend = blend_state(k.blend);
         let topology = match k.topology {
@@ -1170,12 +1297,13 @@ impl Gpu {
             2 => Some(w::IndexFormat::Uint32),
             _ => None,
         });
+        let target = [Some(w::ColorTargetState { format: COLOR, blend: if k.first == First::No { blend } else { None }, write_mask: if k.first == First::No { w::ColorWrites::from_bits_truncate(mask_bits(k.mask)) } else { w::ColorWrites::empty() } })];
         let p = self.device.create_render_pipeline(&w::RenderPipelineDescriptor {
             label: Some("ffp"),
             layout: Some(&self.layout),
             vertex: w::VertexState {
                 module: &module,
-                entry_point: Some("vs"),
+                entry_point: Some(if k.first == First::No { "vs" } else { "vs_first" }),
                 compilation_options: Default::default(),
                 buffers: &[Some(w::VertexBufferLayout { array_stride: k.stride as u64, step_mode: w::VertexStepMode::Vertex, attributes: &attrs })],
             },
@@ -1194,17 +1322,23 @@ impl Gpu {
             },
             depth_stencil: Some(w::DepthStencilState {
                 format: DEPTH,
-                depth_write_enabled: Some(k.zwrite),
+                depth_write_enabled: Some(k.zwrite && k.first != First::Veil),
                 depth_compare: Some(compare(k.zfunc)),
-                stencil: Default::default(),
+                stencil: if k.first == First::Veil { marked(w::CompareFunction::Always, w::StencilOperation::Replace) } else { Default::default() },
                 bias: w::DepthBiasState { constant: -(k.bias as i32), slope_scale: 0.0, clamp: 0.0 },
             }),
-            multisample: w::MultisampleState { count: self.samples, alpha_to_coverage_enabled: k.a2c && self.samples > 1, ..Default::default() },
+            multisample: w::MultisampleState { count: self.samples, alpha_to_coverage_enabled: k.a2c && self.samples > 1 && k.first == First::No, ..Default::default() },
             fragment: Some(w::FragmentState {
                 module: &module,
-                entry_point: Some(if k.water { "fs_water" } else { "fs" }),
+                entry_point: Some(match k {
+                    PipeKey { first: First::Solid, .. } => "fs_solid",
+                    PipeKey { first: First::Whole, .. } => "fs_first",
+                    PipeKey { first: First::Veil, .. } => "fs_veil",
+                    PipeKey { water: true, .. } => "fs_water",
+                    _ => "fs",
+                }),
                 compilation_options: Default::default(),
-                targets: &[Some(w::ColorTargetState { format: COLOR, blend, write_mask: w::ColorWrites::from_bits_truncate(mask_bits(k.mask)) })],
+                targets: &target,
             }),
             multiview_mask: None,
             cache: None,
@@ -1250,7 +1384,7 @@ impl Gpu {
         if let Some(p) = self.shadow_pipes.get(&k) {
             return p.clone();
         }
-        let module = self.shader(k.fvf, false, Moved::of(k.skinned, k.copies));
+        let module = self.shader(ShaderKey { fvf: k.fvf, flat: false, by: Moved::of(k.skinned, k.copies), spare: spare() != Spare::Off, one: None });
         let attrs = Layout::of(k.fvf).attributes(k.skinned);
         let topology = match k.topology {
             5 => w::PrimitiveTopology::TriangleStrip,
@@ -1585,6 +1719,12 @@ fn pad4(v: &mut Vec<u8>) {
 fn mask_bits(m: u8) -> u32 {
     // D3D: 1 red, 2 green, 4 blue, 8 alpha; wgpu the same order.
     m as u32 & 0xF
+}
+
+/// The stencil's of `First::Veil`.
+fn marked(compare: w::CompareFunction, pass_op: w::StencilOperation) -> w::StencilState {
+    let face = w::StencilFaceState { compare, fail_op: w::StencilOperation::Keep, depth_fail_op: w::StencilOperation::Keep, pass_op };
+    w::StencilState { front: face, back: face, read_mask: 0xFF, write_mask: 0xFF }
 }
 
 fn compare(f: u8) -> w::CompareFunction {
@@ -2089,14 +2229,38 @@ struct L { l: array<Light, 8>, view: mat4x4f }
 struct Lights { grid: vec4f, at: array<vec4f, 255>, d: array<vec4f, 255>, a: array<vec4f, 255> }
 @group(2) @binding(10) var cells: texture_2d<u32>;
 @group(2) @binding(11) var<uniform> ls: Lights;
+@group(2) @binding(12) var srange: texture_2d<f32>; // `RANGE_WGSL`'s
 
 // How much of the sun reaches a point (1 all): the shadow map compared
 // at 9 places around it, each filtered (a soft edge).
+// (Its nine written out: a loop isn't unrolled, 1 ms.)
+fn nine(at: vec2f, d: f32) -> f32 {
+    let o = sh.params.x * 1.5;
+    return textureSampleCompareLevel(smap, scmp, at + vec2f(-o, -o), d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(0.0, -o), d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(o, -o), d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(-o, 0.0), d)
+        + textureSampleCompareLevel(smap, scmp, at, d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(o, 0.0), d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(-o, o), d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(0.0, o), d)
+        + textureSampleCompareLevel(smap, scmp, at + vec2f(o, o), d);
+}
+
 fn sunlit(wp: vec3f) -> f32 {
     let lp = sh.light * vec4f(wp, 1.0);
     let uv = vec2f(lp.x * 0.5 + 0.5, 0.5 - lp.y * 0.5);
     if (any(uv < vec2f(0.0)) || any(uv > vec2f(1.0)) || lp.z > 1.0) { return 1.0; }
     let d = lp.z - sh.params.y;
+    if (SPARE) {
+        // Nothing around is nearer to the sun, or all is.
+        if (sh.on.w != 0u) {
+            let r = textureLoad(srange, min(vec2i(uv * 512.0), vec2i(511)), 0).rg;
+            if (d <= r.x) { return 1.0; }
+            if (d > r.y) { return 1.0 - sh.params.z; }
+        }
+        return 1.0 - sh.params.z * (1.0 - nine(uv, d) / 9.0);
+    }
     var sum = 0.0;
     for (var y = -1; y <= 1; y++) {
         for (var x = -1; x <= 1; x++) {
@@ -2330,6 +2494,7 @@ fn world_lights(at: vec3f, n: vec3f, md: vec3f, ma: vec3f, near: bool) -> vec3f 
             let p = ls.at[l];
             let v = p.xyz - at;
             let d2 = dot(v, v);
+            if (SPARE && near && d2 >= 300.0 * 300.0) { continue; }
             let d = ls.d[l];
             let c = dot(n, v);
             if (d2 >= p.w * p.w || (c <= 0.0 && d.w == 0.0)) { continue; }
@@ -2404,46 +2569,48 @@ fn pixel_lights(i: Out) -> vec3f {
     return i.ma * aa + i.md * ad;
 }
 
-// The game's fixed-function pipeline's colour.
-fn ffp(i: Out) -> vec4f {
+// Alpha to coverage: the alpha around the reference spread over a pixel's
+// width (the edge where the test would cut it, the samples covered by how
+// far in).
+fn coverage(a: f32) -> f32 {
+    let r = f32((u.flags.y >> 8u) & 255u) / 255.0;
+    return (a - r) / max(fwidth(a), 1e-4) + 0.5;
+}
+
+// The alpha test.
+fn passes(a: f32) -> bool {
+    let av = u32(round(clamp(a, 0.0, 1.0) * 255.0));
+    let r = (u.flags.y >> 8u) & 255u;
+    switch u.flags.y & 255u {
+        case 1u: { return false; }
+        case 2u: { return av < r; }
+        case 3u: { return av == r; }
+        case 4u: { return av <= r; }
+        case 5u: { return av > r; }
+        case 6u: { return av != r; }
+        case 7u: { return av >= r; }
+        default: { return true; }
+    }
+}
+
+// The alpha of a draw of one texture, by it and the vertex's (`ffp`'s
+// first stage).
+fn one_alpha(t: vec4f, d: f32, sp: f32) -> f32 {
+    if (A0.w == 1u) { return clamp(d, 0.0, 1.0); }
+    let dd = vec4f(0.0, 0.0, 0.0, d);
+    let ss = vec4f(0.0, 0.0, 0.0, sp);
+    let no = vec4f(0.0);
+    return clamp(op(A0.w, arg(B0.x, dd, t, dd, ss, no), arg(B0.y, dd, t, dd, ss, no), no, dd, t, dd).a, 0.0, 1.0);
+}
+
+// The texture stages, whatever they are.
+fn stages(i: Out, dd: vec4f, ss: vec4f) -> vec4f {
     var tx = array<vec4f, 4>(
         textureSample(t0, s0, i.c0.xy),
         textureSample(t1, s1, i.c1.xy),
         textureSample(t2, s2, i.c2.xy),
         textureSample(t3, s3, i.c3.xy),
     );
-    // The point and spot lights lit by the pixel (as the vertex would,
-    // where the pixel is): added to the colours with and without the sun.
-    var id = i.d;
-    var idn = i.dn;
-    if ((u.ex.x & 32u) != 0u) {
-        let pl = pixel_lights(i);
-        id = vec4f(min(i.d.rgb + pl, vec3f(1.0)), i.d.a);
-        idn = vec4f(min(idn.rgb + pl, vec3f(1.0)), i.dn.a);
-    }
-    var dd = id;
-    var ss = i.s;
-    if ((u.ex.x & 1u) != 0u && sh.on.x != 0u) {
-        let f = sunlit(i.wpos);
-        dd = mix(idn, id, f);
-        ss = vec4f(mix(i.sn.rgb, i.s.rgb, f), i.s.a);
-    }
-    if ((u.ex.x & 8u) != 0u && sh.on.y != 0u) {
-        // The occlusion's place the world's (the draw's viewport); read
-        // between its texels (softer).
-        let o = textureSampleLevel(aot, aos, (i.pos.xy - u.viewport.xy) / u.viewport.zw, 0.0);
-        if ((sh.on.y & 2u) != 0u && (u.ex.x & 1u) != 0u) {
-            // The sun's light (what the shadow map left) as much as a
-            // short way towards it is open, by the shadows' strength.
-            let c = 1.0 - (1.0 - o.g) * sh.params.z;
-            dd = vec4f(idn.rgb + (dd.rgb - idn.rgb) * c, dd.a);
-            ss = vec4f(i.sn.rgb + (ss.rgb - i.sn.rgb) * c, ss.a);
-        }
-        if ((sh.on.y & 1u) != 0u) {
-            // The sky's light (all but the sun's) as much as gets here.
-            dd = vec4f(max(dd.rgb - idn.rgb * (1.0 - o.r), vec3f(0.0)), dd.a);
-        }
-    }
     var cur = dd;
     var tmp = vec4f(0.0);
     for (var s = 0u; s < 4u; s++) {
@@ -2460,6 +2627,71 @@ fn ffp(i: Out) -> vec4f {
         }
         cur = clamp(vec4f(rgb, al), vec4f(0.0), vec4f(1.0));
     }
+    return cur;
+}
+
+// The game's fixed-function pipeline's colour.
+fn ffp(i: Out) -> vec4f {
+    // One texture (nearly every draw; its stage known, `One`): its alpha is
+    // before the light, and whether its colour is black whatever the light.
+    let tested = (u.flags.x & 32u) != 0u;
+    let edged = tested && (u.ex.x & 16u) != 0u;
+    var t = vec4f(1.0);
+    var al = 1.0;
+    var cover = 1.0;
+    var dark = false;
+    if (ONE) {
+        t = textureSample(t0, s0, i.c0.xy);
+        al = one_alpha(t, i.d.a, i.s.a);
+        if (edged) {
+            cover = coverage(al);
+            if (cover <= 0.0) { return vec4f(0.0); }
+        } else if (tested && !passes(al)) {
+            discard;
+            return vec4f(0.0);
+        }
+        dark = (u.flags.x & 4u) == 0u && A0.x >= 4u && A0.x <= 6u && (A0.y == 2u || A0.z == 2u) && all(t.rgb == vec3f(0.0));
+    }
+    // The point and spot lights lit by the pixel (as the vertex would,
+    // where the pixel is): added to the colours with and without the sun.
+    var id = i.d;
+    var idn = i.dn;
+    if ((u.ex.x & 32u) != 0u && !dark) {
+        let pl = pixel_lights(i);
+        id = vec4f(min(i.d.rgb + pl, vec3f(1.0)), i.d.a);
+        idn = vec4f(min(idn.rgb + pl, vec3f(1.0)), i.dn.a);
+    }
+    var dd = id;
+    var ss = i.s;
+    // (No shadow is asked where the sun gives nothing.)
+    if ((u.ex.x & 1u) != 0u && sh.on.x != 0u && !dark && (!SPARE || any(id.rgb != idn.rgb) || any(i.s.rgb != i.sn.rgb))) {
+        let f = sunlit(i.wpos);
+        dd = mix(idn, id, f);
+        ss = vec4f(mix(i.sn.rgb, i.s.rgb, f), i.s.a);
+    }
+    if ((u.ex.x & 8u) != 0u && sh.on.y != 0u && !dark) {
+        // The occlusion's place the world's (the draw's viewport); read
+        // between its texels (softer).
+        let o = textureSampleLevel(aot, aos, (i.pos.xy - u.viewport.xy) / u.viewport.zw, 0.0);
+        if ((sh.on.y & 2u) != 0u && (u.ex.x & 1u) != 0u) {
+            // The sun's light (what the shadow map left) as much as a
+            // short way towards it is open, by the shadows' strength.
+            let c = 1.0 - (1.0 - o.g) * sh.params.z;
+            dd = vec4f(idn.rgb + (dd.rgb - idn.rgb) * c, dd.a);
+            ss = vec4f(i.sn.rgb + (ss.rgb - i.sn.rgb) * c, ss.a);
+        }
+        if ((sh.on.y & 1u) != 0u) {
+            // The sky's light (all but the sun's) as much as gets here.
+            dd = vec4f(max(dd.rgb - idn.rgb * (1.0 - o.r), vec3f(0.0)), dd.a);
+        }
+    }
+    var cur = dd;
+    if (ONE) {
+        let no = vec4f(0.0);
+        cur = vec4f(clamp(op(A0.x, arg(A0.y, dd, t, dd, ss, no), arg(A0.z, dd, t, dd, ss, no), no, dd, t, dd).rgb, vec3f(0.0), vec3f(1.0)), al);
+    } else {
+        cur = stages(i, dd, ss);
+    }
     if ((u.flags.x & 4u) != 0u) {
         cur = vec4f(min(cur.rgb + ss.rgb, vec3f(1.0)), cur.a);
     }
@@ -2469,37 +2701,18 @@ fn ffp(i: Out) -> vec4f {
         f = clamp(f, 0.0, 1.0);
         cur = vec4f(mix(u.fog_color.rgb, cur.rgb, f), cur.a);
     }
-    if ((u.flags.x & 32u) != 0u && (u.ex.x & 16u) != 0u) {
-        // Alpha to coverage: the alpha around the reference spread over
-        // a pixel's width (the edge where the test would cut it, the
-        // samples covered by how far in).
-        let r = f32((u.flags.y >> 8u) & 255u) / 255.0;
-        let w = max(fwidth(cur.a), 1e-4);
-        return vec4f(cur.rgb, clamp((cur.a - r) / w + 0.5, 0.0, 1.0));
+    if (edged) {
+        if (!ONE) { cover = coverage(cur.a); }
+        return vec4f(cur.rgb, clamp(cover, 0.0, 1.0));
     }
-    if ((u.flags.x & 32u) != 0u) {
-        let av = u32(round(clamp(cur.a, 0.0, 1.0) * 255.0));
-        let r = (u.flags.y >> 8u) & 255u;
-        var ok = true;
-        switch u.flags.y & 255u {
-            case 1u: { ok = false; }
-            case 2u: { ok = av < r; }
-            case 3u: { ok = av == r; }
-            case 4u: { ok = av <= r; }
-            case 5u: { ok = av > r; }
-            case 6u: { ok = av != r; }
-            case 7u: { ok = av >= r; }
-            default: { ok = true; }
-        }
-        if (!ok) { discard; }
-    }
+    if (!ONE && tested && !passes(cur.a)) { discard; }
     return cur;
 }
 "#;
 
 /// The shader of a vertex format: its inputs, the vertex stage for them
 /// (generated), the fragment stage (common).
-fn shader_source(fvf: u32, flat: bool, by: Moved) -> String {
+fn shader_source(ShaderKey { fvf, flat, by, spare, one }: ShaderKey) -> String {
     use std::fmt::Write;
     let skinned = by == Moved::Bones;
     let l = Layout::of(fvf);
@@ -2537,6 +2750,8 @@ fn shader_source(fvf: u32, flat: bool, by: Moved) -> String {
         s,
         "struct Out {{\n    {inv}@builtin(position) pos: vec4f,\n    @location(0) {fl}d: vec4f,\n    @location(1) {fl}s: vec4f,\n    @location(2) c0: vec4f,\n    @location(3) c1: vec4f,\n    @location(4) c2: vec4f,\n    @location(5) c3: vec4f,\n    @location(6) fog: f32,\n    @location(7) wpos: vec3f,\n    @location(8) {fl}dn: vec4f,\n    @location(9) {fl}sn: vec4f,\n    @location(10) pe: vec3f,\n    @location(11) pn: vec3f,\n    @location(12) md: vec3f,\n    @location(13) ma: vec3f,\n}}\n"
     );
+    let o = one.unwrap_or_default();
+    let _ = writeln!(s, "const SPARE: bool = {spare};\nconst ONE: bool = {};\nconst A0 = vec4u({}u, {}u, {}u, {}u);\nconst B0 = vec2u({}u, {}u);", one.is_some(), o[0], o[1], o[2], o[3], o[4], o[5]);
     s.push_str(COMMON_WGSL);
     // The vertex moved by its bone (`skin`).
     let (arg, moved) = if skinned {
@@ -2692,6 +2907,50 @@ fn shader_source(fvf: u32, flat: bool, by: Moved) -> String {
     let at = s.rfind("    o.d = dif;").unwrap();
     s.insert_str(at, "    o.pe = pe;\n    if ((u.ex.x & 64u) != 0u) {\n        // Its place in the view isn't asked for then.\n        let wn = select(vec3f(0.0), normalize(n), dot(n, n) > 0.0) * mat3x3f(lt.view[0].xyz, lt.view[1].xyz, lt.view[2].xyz);\n        o.pe = world_lights(o.wpos, wn, pmd, pma, false);\n    }\n    o.pn = n;\n    o.md = pmd;\n    o.ma = pma;\n");
     if !l.rhw {
+        // The depth before the picture: the same place as `vs`'s, to the
+        // bit; its pixels where nothing behind is seen through.
+        let _ = write!(s, "struct FOut {{\n    @invariant @builtin(position) pos: vec4f,\n    @location(0) c0: vec4f,\n    @location(1) {fl}a: vec2f,\n}}\n@vertex\nfn vs_first({arg}: In) -> FOut {{\n{moved}");
+        let _ = writeln!(s, "    let dif = {};", if l.diffuse.is_some() { "i.d.zyxw" } else { "vec4f(1.0)" });
+        let _ = writeln!(s, "    let spe = {};", if l.specular.is_some() { "i.s.zyxw" } else { "vec4f(0.0)" });
+        let _ = writeln!(s, "    let n = {};", if l.normal.is_some() { "(wv * vec4f(i.n, 0.0)).xyz" } else { "vec3f(0.0)" });
+        s.push_str(
+            "    var o: FOut;
+    let p4 = vec4f(i.p, 1.0);
+    var c = wvp * p4;
+    c.x += c.w / u.viewport.z;
+    c.y -= c.w / u.viewport.w;
+    o.pos = c;
+    var k = n;
+    if ((u.flags.x & 8u) != 0u && dot(n, n) > 0.0) { k = normalize(n); }
+    o.c0 = coords(i, 0u, (wv * p4).xyz, k);
+    o.a = vec2f(dif.a, spe.a);
+    if ((u.flags.x & 1u) != 0u) { o.a = clamp(vec2f(msrc(u.src.x, u.mat_d, dif, spe).a, spe.a), vec2f(0.0), vec2f(1.0)); }
+    return o;
+}
+@fragment
+fn fs_solid() -> @location(0) vec4f { return vec4f(0.0); }
+// (With something to spare: its texture's place may be a bit off `vs`'s,
+// and a pixel taken for whole here must be whole there.)
+@fragment
+fn fs_first(i: FOut) -> @location(0) vec4f {
+    let a = one_alpha(textureSample(t0, s0, i.c0.xy), i.a.x, i.a.y);
+    let tested = (u.flags.x & 32u) != 0u;
+    if ((u.ex.x & 16u) != 0u && tested) {
+        if (coverage(a) < 1.5) { discard; }
+    } else {
+        if (tested && !(passes(a - 0.01) && passes(a + 0.01))) { discard; }
+        if ((u.ex.x & 2u) != 0u && a < 0.99999) { discard; }
+    }
+    return vec4f(0.0);
+}
+@fragment
+fn fs_veil(i: FOut) -> @location(0) vec4f {
+    let a = one_alpha(textureSample(t0, s0, i.c0.xy), i.a.x, i.a.y);
+    if (a >= 0.99999 || ((u.flags.x & 32u) != 0u && !passes(a - 0.01) && !passes(a) && !passes(a + 0.01))) { discard; }
+    return vec4f(0.0);
+}
+",
+        );
         // The shadow pass: the vertex where the sun sees it, the first
         // stage's coordinates for its alpha.
         s.push_str(
@@ -2725,6 +2984,44 @@ fn fs_shadow(i: SOut) {
     }
     s
 }
+
+/// The sun's map in short: of each 8x8 texels of it and 4 around, the
+/// nearest and the farthest depth (the 9 samples of a pixel reach 2 texels
+/// away): a pixel nearer than all or farther than all needs no samples.
+/// Two passes: by 4x4, then those by 2x2 and 1 around.
+const RANGE_WGSL: &str = r#"
+@group(0) @binding(0) var map: texture_2d<f32>;
+@group(0) @binding(1) var each: sampler;
+@vertex
+fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+    return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
+}
+@fragment
+fn fs_four(@builtin(position) p: vec4f) -> @location(0) vec4f {
+    // (Four at a time.)
+    let at = 4.0 * floor(p.xy) + 1.0;
+    let one = 1.0 / vec2f(textureDimensions(map));
+    let a = textureGather(0, map, each, at * one);
+    let b = textureGather(0, map, each, (at + vec2f(2.0, 0.0)) * one);
+    let c = textureGather(0, map, each, (at + vec2f(0.0, 2.0)) * one);
+    let d = textureGather(0, map, each, (at + 2.0) * one);
+    let lo = min(min(a, b), min(c, d));
+    let hi = max(max(a, b), max(c, d));
+    let r = vec2f(min(min(lo.x, lo.y), min(lo.z, lo.w)), max(max(hi.x, hi.y), max(hi.z, hi.w)));
+    return vec4f(r, 0.0, 1.0);
+}
+@fragment
+fn fs_around(@builtin(position) p: vec4f) -> @location(0) vec4f {
+    let at = 2 * vec2i(p.xy) - 1;
+    let end = vec2i(textureDimensions(map)) - 1;
+    var r = vec2f(1.0, 0.0);
+    for (var k = 0; k < 16; k++) {
+        let d = textureLoad(map, clamp(at + vec2i(k & 3, k >> 2u), vec2i(0), end), 0).rg;
+        r = vec2f(min(r.x, d.x), max(r.y, d.y));
+    }
+    return vec4f(r, 0.0, 1.0);
+}
+"#;
 
 const CLEAR_WGSL: &str = r#"
 struct C { color: vec4f, z: vec4f }
@@ -3047,6 +3344,10 @@ struct Snap {
     view: [f32; 16],
     proj: [f32; 16],
     world_at: usize,
+    /// Whether its depth may go before the picture (`First`); whether it's
+    /// seen through there (`DrawCmd::veil`).
+    first: First,
+    veil: bool,
 }
 
 fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
@@ -3070,6 +3371,9 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         a2c: false,
         skinned: false,
         copies: false,
+        spare: spare() != Spare::Off,
+        one: None,
+        first: First::No,
     };
     let wv = device::mul(&d.world, &d.view);
     let wvp = device::mul(&wv, &d.proj);
@@ -3159,7 +3463,11 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // aren't.
     let a2c = world && a2c_on() && rs(15) != 0 && matches!(rs(25), 5 | 7) && rs(24) >= 128 && (rs(27) == 0 || (key.zwrite && rs(19) == 5 && rs(20) == 6)) && !water;
     let blend = if a2c { [0, key.blend[1], key.blend[2], key.blend[3]] } else { key.blend };
-    let key = PipeKey { water, a2c, blend, ..key };
+    // (An operation of a third argument, or a dot product as the alpha:
+    // the whole shader's.)
+    let stage = [sa[0][0], sa[0][1], sa[0][2], sa[0][3], sb[0][0], sb[0][1]];
+    let one = (spare() != Spare::Off && sb[0][3] & 1 != 0 && sa[0][0] != 1 && sa[1][0] == 1 && sa[0][0] < 25 && sa[0][3] < 24 && stage.iter().all(|&x| x < 256)).then(|| stage.map(|x| x as u8));
+    let key = PipeKey { water, a2c, blend, one, ..key };
     // Ambient occlusion on the world's opaque things: the ground, doodads,
     // units, destructibles, buildings.
     let ao = world && lit && key.zwrite && (ssao_on() || contact_on()) && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
@@ -3174,7 +3482,22 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
     words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5 | (all as u32) << 6, if water { ms } else { 0 }, a, b]);
-    Snap { key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, world_matrix: d.world, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1, view: d.view, proj: d.proj, world_at }
+    let tested = rs(15) != 0;
+    // Drawn whole where its alpha is 1: not blended, or by that alpha. Its
+    // alpha known by its one texture.
+    let whole = blend[0] == 0 || blend == [1, 5, 6, 1];
+    let ahead = world && spare() != Spare::Off && matches!(topology, 4 | 5) && key.zwrite && key.zfunc == 4 && key.mask & 7 == 7 && !key.wire && whole;
+    let veil = ahead && blend[0] != 0 && key.one.is_some();
+    let first = if !ahead || crate::game::stages::current() == 2 {
+        First::No
+    } else if blend[0] == 0 && !tested {
+        First::Solid
+    } else if key.one.is_some() {
+        First::Whole
+    } else {
+        First::No
+    };
+    Snap { first, veil, key, u, l: lb, textures, samplers, viewport: d.viewport, stream: d.stream, indices: d.indices, world, lit, zwrite: key.zwrite, identity: d.world == IDENTITY, world_matrix: d.world, camera: device::mul(&d.view, &d.proj), sun, water, ao, rhw: l.rhw, ortho: !l.rhw && d.proj[11] == 0.0, stage0_off: d.tss[0][1] == 1, view: d.view, proj: d.proj, world_at }
 }
 
 /// D3D's primitive type and count: the topology and the vertices (or
@@ -3529,6 +3852,10 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         key.stride += 4;
     }
     let pipe = g.pipeline(key);
+    let ahead = (s.first != First::No).then(|| (g.pipeline(PipeKey { first: s.first, ..key }), s.first));
+    let plain = (spare() == Spare::Check).then(|| g.pipeline(PipeKey { spare: false, one: None, ..key }));
+    let veil = s.veil.then(|| g.pipeline(PipeKey { first: First::Veil, ..key }));
+    let odd = key.zwrite && (!matches!(key.zfunc, 2..=4) || key.blend[0] != 0 && !s.veil);
     let uo = g.uniform(&s.u, false);
     let lo = g.uniform(&s.l, true);
     let po = skinned.as_ref().map_or(0, |(k, _)| g.palette(&k.palette));
@@ -3616,7 +3943,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, balls: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, stage: crate::game::stages::current() as u8 };
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, ahead, veil, odd, plain, balls: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, stage: crate::game::stages::current() as u8 };
     if let Some(kept) = KEPT.lock().unwrap().as_mut() {
         let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
         let skin = skinned.map(|(k, _)| k);
@@ -3769,7 +4096,7 @@ pub fn clear(rects: &[(i32, i32, i32, i32)], flags: u32, argb: u32, z: f32) {
     g.uni.extend_from_slice(&b);
     g.uni.resize(at as usize + 256, 0);
     let rects: Vec<_> = rects.iter().map(|&(x0, y0, x1, y1)| g.rect(x0 as f32, y0 as f32, (x1 - x0) as f32, (y1 - y0) as f32)).filter(|r| r.2 >= 1.0 && r.3 >= 1.0).collect();
-    g.record(Cmd::Clear { pipe, at, rects });
+    g.record(Cmd::Clear { pipe, at, rects, far: depth && z >= 1.0 });
 }
 
 /// Present: the batch submitted with the back buffer copied to the
@@ -4087,6 +4414,27 @@ fn instances() -> Instances {
     })
 }
 
+/// `WC3RUN_SPARE`: a pixel's light computed only where it's seen: the alpha
+/// test before it, black by its texture without it, what's behind the
+/// opaque not at all (their depth drawn first: `First`); `=0` each pixel of
+/// each draw's; `=check` a frame in a hundred both ways, the pictures
+/// compared.
+#[derive(Clone, Copy, PartialEq)]
+enum Spare {
+    Off,
+    On,
+    Check,
+}
+
+fn spare() -> Spare {
+    static HOW: OnceLock<Spare> = OnceLock::new();
+    *HOW.get_or_init(|| match std::env::var("WC3RUN_SPARE").as_deref() {
+        Ok("0") => Spare::Off,
+        Ok("check") => Spare::Check,
+        _ => Spare::On,
+    })
+}
+
 /// Whether each draw of a piece may be done for all the copies before the
 /// next draw: the first writes the depth of every pixel of the mesh, the
 /// others are over that very depth.
@@ -4137,7 +4485,10 @@ pub fn draw_run(drawn: &[Drawn], places: &[[f32; 16]]) -> bool {
         .map(|d| {
             let k = PipeKey { copies: true, ..d.key };
             let caster = d.cmd.caster.is_some().then(|| g.shadow_pipeline(ShadowKey { fvf: k.fvf, stride: k.stride, topology: k.topology, strip: k.strip, skinned: false, copies: true }));
-            (g.pipeline(k), caster)
+            let ahead = d.cmd.ahead.as_ref().map(|&(_, first)| (g.pipeline(PipeKey { first, ..k }), first));
+            let plain = d.cmd.plain.is_some().then(|| g.pipeline(PipeKey { spare: false, one: None, ..k }));
+            let veil = d.cmd.veil.is_some().then(|| g.pipeline(PipeKey { first: First::Veil, ..k }));
+            (g.pipeline(k), caster, ahead, veil, plain)
         })
         .collect();
     for some in all.chunks(COPIES) {
@@ -4149,10 +4500,10 @@ pub fn draw_run(drawn: &[Drawn], places: &[[f32; 16]]) -> bool {
             floats(&mut g.uni, &world[..]);
         }
         g.uni.resize(g.uni.len().next_multiple_of(256), 0);
-        for (d, (pipe, caster)) in drawn.iter().zip(&pipes) {
+        for (d, (pipe, caster, ahead, veil, plain)) in drawn.iter().zip(&pipes) {
             let balls = d.local.map(|b| Arc::new(some.iter().map(|w| ball_in(b, w)).collect::<Vec<_>>()));
             g.draws += 1;
-            g.cmds.push(Cmd::Draw(DrawCmd { pipe: pipe.clone(), caster: caster.clone(), ball: None, balls, po, copies: some.len() as u32, ..d.cmd.clone() }));
+            g.cmds.push(Cmd::Draw(DrawCmd { pipe: pipe.clone(), caster: caster.clone(), ahead: ahead.clone(), veil: veil.clone(), plain: plain.clone(), ball: None, balls, po, copies: some.len() as u32, ..d.cmd.clone() }));
         }
     }
     true
@@ -4232,4 +4583,36 @@ pub fn same(ours: &[Drawn], theirs: &[Drawn]) -> Result<bool, String> {
         }
     }
     Ok(true)
+}
+
+#[cfg(test)]
+mod shaders {
+    use super::*;
+
+    /// Every shader's text read and checked with no GPU (a wrong one draws
+    /// nothing, and nothing is the same as nothing: `WC3RUN_SPARE=check`).
+    #[test]
+    fn are_right() {
+        use w::naga::{front::wgsl, valid};
+        let right = |what: &str, text: &str| {
+            let module = wgsl::parse_str(text).unwrap_or_else(|e| panic!("{what}: {}", e.emit_to_string(text)));
+            valid::Validator::new(valid::ValidationFlags::all(), valid::Capabilities::all()).validate(&module).unwrap_or_else(|e| panic!("{what}: {}", e.emit_to_string(text)));
+        };
+        for (what, text) in [("occlusion", AO_WGSL), ("the sun's map in short", RANGE_WGSL), ("clear", CLEAR_WGSL)] {
+            right(what, text);
+        }
+        right("blit", &blit_wgsl(0.5));
+        // (A place; its normal, colour, texture; one the screen's; two sets.)
+        for fvf in [0x2, 0x112, 0x152, 0x142, 0x144, 0x212] {
+            for by in [Moved::Whole, Moved::Bones, Moved::Copies] {
+                for (spare, one) in [(false, None), (true, None), (true, Some([4, 2, 1, 4, 2, 1])), (true, Some([2, 2, 0, 1, 2, 1]))] {
+                    if fvf & 0xE == 4 && by != Moved::Whole {
+                        continue;
+                    }
+                    let k = ShaderKey { fvf, flat: fvf == 0x152, by, spare, one };
+                    right(&format!("fvf {fvf:#x}, spare {spare}, {one:?}"), &shader_source(k));
+                }
+            }
+        }
+    }
 }

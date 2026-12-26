@@ -37,29 +37,38 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
 
 ## What holds the frame
 
-In the dungeon's fight, at 2880x2160: **the GPU first**, 20 ms a frame (about
-47 frames a second, 2026-12-26); with 6 ms of it taken away (the lamps lit by
-the vertex) 56, three runs of three. Then the game's one thread, about 17 ms:
-work it doesn't do, or gives to the render thread; two thirds of it is the
-game's own code emulated, over a thousand functions. Fewer wgpu draws alone
-give no frames. (A thread's sample shows it busy, not that it's what holds the
-frame: the GPU's time is measured by itself.)
+In the dungeon's fight, at 2880x2160 (AMD Radeon Pro 5500 XT, 2026-12-27):
+**the game's one thread**, about 17 ms a frame (59 frames a second): work it
+doesn't do, or gives to the render thread, is what gives frames; two thirds of
+it is the game's own code emulated, over a thousand functions. Fewer wgpu draws
+alone give none. The GPU held it first till its pixels were made cheaper (46
+frames a second, three runs of three); now it takes 9.7 ms. (A thread's sample
+shows it busy, not that it's what holds the frame: the GPU's time is measured
+by itself.)
 
-The GPU's 20 ms (AMD Radeon Pro 5500 XT), all but 2.5 the picture's pixels:
+The same picture for half the GPU's time (`WC3RUN_SPARE=0`: as before, 19.9
+ms; `=check`: a frame in a hundred both ways, no pixel other):
 
-| What | ms | Known by |
-|---|---|---|
-| the lamps lit by the pixel (`world_lights`, `lamp_lights`) | 5.9 | `WC3RUN_PIXEL_LIGHTS=0` |
-| the sun's shadows: read 9 times a pixel 4.4, their map 0.9 | 5.3 | `WC3RUN_SHADOWS=0` |
-| occlusion, contact shadows, the camera's depth | 1.6 | their passes |
-| 4 textures read a pixel, bound or not | 1.0 | only those bound read: a trial |
-| multisampling | 0.9 | `WC3RUN_MSAA=1` |
-| anisotropic textures | 0.1 | `WC3RUN_ANISO=1` |
-| the rest of the picture | about 5 | |
+- **Shaders with no checks of wgpu's** (`create_shader_module_trusted`): a
+  counter in every loop, a clamp at every index cost 2 ms; a loop isn't
+  unrolled with it, the sun's 9 samples written out gave 1 more.
+- **One texture's stage known to the shader** (`One`): nearly every draw has
+  one, and the whole of D3D's stages with an array of 4 textures took the
+  registers. With the next the picture went from 13.5 to 7.5 ms.
+- **The sun's map in short** (`RANGE_WGSL`, 0.4 ms): the nearest and farthest
+  depth around each 8x8 texels: a pixel all in the sun or all in the shade
+  reads one texel, not 9 samples. Not on GL.
+- **The alpha test before the light**, black by its texture without it: the
+  fog of war's pass 2.5 to 0.4 ms.
+- **The depth of what's whole first** (`First`, about 1 ms): what's behind it
+  isn't lit. Where something seen through that writes its depth stands before
+  it, nothing is spared (`First::Veil`, by the stencil): without that a wall
+  between two layers of the ground took away the farther one, a few hundred
+  pixels at the edges off by a few of 255.
 
-By stages the picture is: doodads 6.1, ground 5.0, fog of war 2.5, the
-interface 1.6, units 1.5, sky 1.0 (all of it drawn, though the ground covers
-most), the rest under 1.
+The GPU's 9.7 ms: the picture 6.7 (doodads 1.9, ground 1.3, the depth first
+1.0, units 0.7, the interface 0.4, sky 0.3, fog of war 0.2), the sun's map 0.9
+and 0.4, occlusion with its blur 1.3, the camera's depth 0.3.
 
 | Ours | Where | The game's own; compared | Share of the frame, before to now |
 |---|---|---|---|

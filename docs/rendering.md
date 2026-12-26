@@ -14,6 +14,7 @@ the game's state, so replays play turn for turn the same.
 | the render thread: passes encoded, submitted, shown | `src/win/d3d8/render.rs` | `WC3RUN_RENDER_THREAD=0` |
 | copies of models: one drawn by the game, the rest by its draw | `src/game/scene.rs` | `WC3RUN_SCENE=0`, `=check` |
 | copies next to one another in one instanced draw, up to 64 (their matrices where a skinned draw's bones are) | `draw_run` in `src/win/d3d8/gpu.rs`, gathered by `src/game/scene.rs` | `WC3RUN_INSTANCES=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
+| a pixel's light only where it's seen: the depth of what's whole first, the alpha test before the light ([performance](performance.md)) | `Spare`, `First` in `src/win/d3d8/gpu.rs`, `render.rs` | `WC3RUN_SPARE=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | bones by the GPU | `src/win/d3d8/skin.rs` | `WC3RUN_SKIN=0`, `=check` |
 | models drawn smooth between the game's 25 ms steps | `src/game/smooth.rs` | `WC3RUN_SMOOTH=0`, `=log` |
 | which stage of the world a draw is of | `src/game/stages.rs` | |
@@ -53,6 +54,12 @@ text. Outside them: the interface, the portrait.
   layer by layer only if its first writes the depth of the whole mesh
   (`by_layers`); blended ones join only neighbours. Every position is
   `@invariant`: a layer drawn as copies lies on one drawn alone.
+- **A pixels' check that says 0 proves nothing alone**: look for `ERROR` in the
+  log (an invalid shader draws nothing both ways; `cargo test shaders` reads
+  them all with no GPU) and that the way checked is in the GPU's time by
+  stages.
+- **The depth drawn first is `vs`'s to the bit** (`vs_first`, `@invariant`):
+  what's changed in one's place is in the other's.
 - What stands for a skinned mesh's vertices ends when a *vertex* buffer is
   locked again; the indices' is locked between them and the draw.
 

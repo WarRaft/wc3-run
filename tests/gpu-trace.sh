@@ -18,6 +18,13 @@ until grep -q 'map loaded' "$out.log"; do
 done
 sleep "$at"
 rm -rf "$out.trace"
-xcrun xctrace record --template 'Metal System Trace' --attach "$(pgrep -P $bench wc3-run)" --time-limit 3s --output "$out.trace" > /dev/null 2>&1
+xcrun xctrace record --template 'Metal System Trace' --attach "$(pgrep -P $bench wc3-run)" --time-limit 3s --output "$out.trace" > /dev/null 2>&1 &
+trace=$!
+# (It waits for ever for a game that has ended.)
+{ sleep 45; kill $trace; } > /dev/null 2>&1 &
+disown
+guard=$!
+wait $trace
+kill $guard 2>/dev/null
 wait $bench
 xcrun xctrace export --input "$out.trace" --xpath '/trace-toc/run[@number="1"]/data/table[@schema="metal-gpu-intervals"]' > "$out.gpu.xml" && python3 -I "$here/tools/gpu_trace.py" "$out.gpu.xml"

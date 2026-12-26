@@ -412,7 +412,7 @@ impl Out {
                 p.set_bind_group(0, &pic.group, &[]);
                 p.draw(0..3, 0..1);
             }
-            self.draws(&mut p, top);
+            self.draws(&mut p, top.iter().map(|c| (c, super::render::By::Own)));
         }
         self.screen.under = under;
     }
