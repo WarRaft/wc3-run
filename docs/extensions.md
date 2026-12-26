@@ -550,8 +550,7 @@ most of a map's loading).
   has its features; a client without one isn't refused yet.
 - A map's say in the drawing: natives (shadows off with the camera in a
   building ...), over the player's, reset as a map opens (`MapGraphics`).
-- A language of our own on our VM, later (wc3-rs's README, "Running the
-  script ourselves").
+- A language of our own on our VM, later (wc3-rs's `docs/our-vm.md`).
 - Transitions: on Windows compiled, not run; Linux not at all; the 30 s end
   not checked in the game.
 - Not checked in the game: a dialog's OK and Cancel; a STATUSBAR's value (a
