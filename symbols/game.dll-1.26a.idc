@@ -3473,6 +3473,8 @@ static main() {
   set_func_cmt(0x6f60e740, "thiscall: A pointer to four bytes b, g, r, a (kept at +0x68 a, b, g, r). [replaced in wc3-run]", 1);
   set_name(0x6f60e770, "SimpleRegion_GetColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60e770, "thiscall: What SimpleRegion_SetColor set. [replaced in wc3-run]", 1);
+  set_name(0x6f60ea80, "SpriteFrame_Draw", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f60ea80, "thiscall: CSpriteFrame's draw (its vtable's +0x30; CCursorFrame's too, vtable 0x6F97063C): its models flushed. [replaced in wc3-run]", 1);
   set_name(0x6f60f360, "SpriteFrame_SetModel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60f360, "thiscall: CSpriteFrame's: the file, -1, 0. [replaced in wc3-run]", 1);
   set_name(0x6f610860, "Menu_Chosen", SN_NOWARN | SN_FORCE);

@@ -12484,6 +12484,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F60EA80",
+      "name": "SpriteFrame_Draw",
+      "conv": "thiscall",
+      "about": "CSpriteFrame's draw (its vtable's +0x30; CCursorFrame's too, vtable 0x6F97063C): its models flushed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F60F360",
       "name": "SpriteFrame_SetModel",
       "conv": "thiscall",

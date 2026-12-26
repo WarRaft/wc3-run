@@ -3563,6 +3563,38 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   +0x4e8380 a strength (EDX 2 the ambient's, 3 its own), +0x4e82c0 a
   colour (EDX 0 the ambient's, 1 its own: blue, green, red), +0x4e82d0
   its direction.
+- **The screen's transitions** (jvm's own; `src/game/screen.rs`, the
+  drawing `src/win/d3d8/transition.rs`): `ScreenFreeze` keeps the last
+  picture on the screen while the game goes on beneath,
+  `ScreenTransitionStart` goes from it to the live game by one of
+  https://gl-transitions.com's 501 (the `gl-transitions` crate's WGSL),
+  set before by `ScreenTransitionName`, `Time`, `RealParam` (a float, an
+  int, a bool), `VectorParam`, `ColorParam`, `TextureParam`.
+  - Only the picture: nothing of the game's state, so it may be one
+    player's; the mouse and the keys are the game's all the while. What a
+    native returns is by the names alone, the same for every player.
+  - `Name` puts every parameter to its default. A name not there: false,
+    and `Start` is a plain `Fade`. `Start` with no `Freeze` takes the last
+    frame. A picture nobody takes away goes after 30 s.
+  - A parameter's `@range` holds (clamped, said in the log): a shader's
+    loops are bounded by it, so a map can't stop a player's GPU.
+    ColorPhase's `fromStep`, `toStep` (a vec4, no colour) can't be set.
+  - The cursor (CCursorFrame's draw, its vtable's +0x30) is recorded
+    apart and drawn over it all, only for a map whose script calls these;
+    so it isn't in the picture. Its cost: none measured (Lost Temple's
+    replay, twice each).
+  - The shader is compiled on a thread from `Name` on (0.15 to 0.45 s the
+    first time on Metal); the frozen picture stays till it's ready.
+  - A save keeps the name, the time and the parameters, not a frozen
+    picture. The time is the real clock's.
+  - Checked: `tests/maps/transitions.sh` (what the natives return, the
+    cursor over the picture, the iris seen, a save's), the unit tests
+    (all 501 compiled, their start the one picture and their end the
+    other); 400 and 300 turns of replays the same. On a Mac only: for
+    Windows it's compiled, not run; Linux not at all. Not checked: the 30 s
+    end in the game.
+  - Licences: MIT, two BSD (`licenses/gl-transitions.md`, in every
+    binary; `wc3-run licenses`).
 - **`FrameHold(frame, what, hold)`** (jvm's own; `FRAME_HOLD_TEXT` 1,
   `_TEXTURE` 2, `_MODEL` 4, `_POINTS` 8, `_VISIBLE` 16): what the script
   set held against the game's own changes (`src/game/holds.rs`). The
@@ -4466,14 +4498,6 @@ So in order:
   found yet: not in `CStatBar`'s own functions +0x3647a0, +0x364a50);
 - the scene drawn from a snapshot in a thread of its own, at a rate of its
   own. Nothing of it is written back: the game's state can't tell.
-
-**Screen transitions** (the user's idea, 2026-12-26): a native freezes the
-last frame (without the cursor, which stays alive over it), another takes
-it away by a transition to the live game: gl-transitions' shaders (GLSL,
-each file its own licence and author: to be checked and kept) as WGSL.
-The game goes on beneath (a camera moved, a place changed unseen), only
-the picture: for one player if wanted. Input isn't turned off by it (the
-map's EnableUserControl); a freeze ends by itself after a time given.
 
 What isn't drawing (scripts, orders, paths) stays the frame's floor.
 

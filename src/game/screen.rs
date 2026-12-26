@@ -28,6 +28,11 @@ use gl_transitions::{Param, ParamType, ParamValues, Transition, Value};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
+/// The transitions' licences, to go with every binary they're in (the
+/// launcher's too: kept there though nothing reads it).
+#[used]
+pub static LICENSES: &str = include_str!("../../licenses/gl-transitions.md");
+
 /// The longest a transition goes, seconds.
 const LONGEST: f32 = 60.0;
 /// The most of a whole number the collection gives no range to.

@@ -13,6 +13,10 @@ fn main() {
     let r = match args.first().map(|s| s.as_str()) {
         Some("storm") if args.len() >= 3 => storm_read(Path::new(&args[1]), Path::new(&args[2]), &args[3..]),
         Some("storm-diff") if args.len() >= 3 => storm_diff(Path::new(&args[1]), &args[2..]),
+        Some("licenses") if args.len() == 1 => {
+            println!("{}", wc3_run::game::screen::LICENSES);
+            Ok(())
+        }
         Some("replay") if args.len() == 2 => replay_info(Path::new(&args[1])),
         Some("map-script") if args.len() == 5 || args.len() == 6 && args[5] == "all" => {
             map_script(Path::new(&args[1]), &args[2], &args[3], Path::new(&args[4]), args.len() == 6)
@@ -28,7 +32,7 @@ fn main() {
         Some("inventory") if args.len() == 3 || args.len() == 4 => inventory(Path::new(&args[1]), Path::new(&args[2]), args.get(3).map(Path::new)),
         Some("symbols") if args.len() >= 2 => symbols(Path::new(&args[1]), args.get(2).map(Path::new)),
         Some("storm-diff-one") if args.len() == 3 => storm_diff_one(Path::new(&args[1]), Path::new(&args[2])),
-        Some(exe) if !exe.starts_with("storm") && exe != "replay" && exe != "symbols" && exe != "inventory" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" && exe != "fdf" => run(Path::new(exe), &args[1..]),
+        Some(exe) if !exe.starts_with("storm") && exe != "licenses" && exe != "replay" && exe != "symbols" && exe != "inventory" && exe != "map-script" && exe != "contract" && exe != "dis" && exe != "ini" && exe != "fdf" => run(Path::new(exe), &args[1..]),
         _ => {
             eprintln!(
                 "usage: wc3-run <the game's folder, or its War3.exe> [the game's arguments]
@@ -40,6 +44,7 @@ fn main() {
        wc3-run ini <the game's folder> <file.txt> [<section>:<key>...]   (the file read by Game.dll's own parser of .txt tables: each key's values as the game gets them)
        wc3-run fdf <the game's folder> <file.toc> [<frame>...]   (the .toc and its .fdf files read by Game.dll's own loader: what it says, and each frame named whether it has it)
        wc3-run inventory <game.dll or storm.dll> <functions.tsv> [<folder>]   (the DLL's functions marked: Ghidra's listing by tools/ghidra/inventory.sh; default ./inventory/<dll>)
+       wc3-run licenses   (of what's in it: the screen's transitions)
        wc3-run symbols <game.dll or storm.dll> [<folder>]   (what's known of it: .json, .idc, .ghidra.txt; default ./symbols)"
             );
             std::process::exit(2);

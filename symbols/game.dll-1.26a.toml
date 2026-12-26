@@ -2180,6 +2180,12 @@ conv = "thiscall"
 about = "CScreenFrame's cursor (+0x16C), made when first asked."
 
 [[function]]
+at = 0x6F60EA80
+name = "SpriteFrame_Draw"
+conv = "thiscall"
+about = "CSpriteFrame's draw (its vtable's +0x30; CCursorFrame's too, vtable 0x6F97063C): its models flushed."
+
+[[function]]
 at = 0x6F2FC0F0
 name = "GameUI_EnableUserControl"
 conv = "thiscall"

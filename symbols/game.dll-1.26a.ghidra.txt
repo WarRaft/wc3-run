@@ -1734,6 +1734,7 @@ SimpleTexture_Set 0x6f60e090 f
 SimpleStatusBar_SetTexture 0x6f60e610 f
 SimpleRegion_SetColor 0x6f60e740 f
 SimpleRegion_GetColor 0x6f60e770 f
+SpriteFrame_Draw 0x6f60ea80 f
 SpriteFrame_SetModel 0x6f60f360 f
 Menu_Chosen 0x6f610860 f
 Menu_Choose 0x6f6109c0 f
