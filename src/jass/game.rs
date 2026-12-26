@@ -123,6 +123,9 @@ const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
 const VERSION: u32 = 7;
+/// The oldest read: 6 has no screen's transition (players' saves of the
+/// releases before it).
+const OLDEST: u32 = 6;
 
 static ORIGINAL: AtomicU32 = AtomicU32::new(0);
 static ORIGINAL_COMPILE: AtomicU32 = AtomicU32::new(0);
@@ -943,8 +946,8 @@ fn read_u32(cpu: &mut dyn Cpu, stream: u32) -> Option<u32> {
     (rd(stream + 0x14) == at + 4).then_some(v)
 }
 
-/// Ours after the game's in a save (else nothing read).
-fn read_ours(cpu: &mut dyn Cpu, stream: u32) -> Option<Result<Vec<u8>, String>> {
+/// Ours after the game's in a save, its version first (else nothing read).
+fn read_ours(cpu: &mut dyn Cpu, stream: u32) -> Option<Result<(u32, Vec<u8>), String>> {
     let at = rd(stream + 0x14);
     if read_u32(cpu, stream) != Some(MAGIC) {
         unsafe { mem::write_u32(stream + 0x14, at) };
@@ -952,8 +955,8 @@ fn read_ours(cpu: &mut dyn Cpu, stream: u32) -> Option<Result<Vec<u8>, String>> 
     }
     Some((|| {
         let version = read_u32(cpu, stream).ok_or("no version")?;
-        if version != VERSION {
-            return Err(format!("its version {version}, not {VERSION}"));
+        if !(OLDEST..=VERSION).contains(&version) {
+            return Err(format!("its version {version}, not {OLDEST} to {VERSION}"));
         }
         let len = read_u32(cpu, stream).ok_or("no length")?;
         // In parts: the stream holds a window of the save.
@@ -969,13 +972,13 @@ fn read_ours(cpu: &mut dyn Cpu, stream: u32) -> Option<Result<Vec<u8>, String>> 
             unsafe { mem::write_u32(stream + 0x14, at + n) };
         }
         bytes.truncate(len as usize);
-        Ok(bytes)
+        Ok((version, bytes))
     })())
 }
 
 /// Ours made again of what a save had: the script compiled, the globals
 /// and threads waiting set; each VM found by its id.
-fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
+fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, String> {
     let ids: HashMap<u32, u32> = threads(cpu).into_iter().map(|t| (rd(t + 0x2850), rd(t + 0x285C))).collect();
     let mut r = Reader(bytes);
     let mut waiting = 0;
@@ -1007,7 +1010,11 @@ fn restore(cpu: &mut dyn Cpu, bytes: &[u8]) -> Result<usize, String> {
         GAMES.with(|g| g.borrow_mut().insert(key, Rc::new(game)));
     }
     crate::game::frames::load(&mut r)?;
-    crate::game::screen::load(&mut r)?;
+    if version >= 7 {
+        crate::game::screen::load(&mut r)?;
+    } else {
+        crate::game::screen::forget();
+    }
     Ok(waiting)
 }
 
@@ -1023,7 +1030,7 @@ fn on_load(c: &mut Call) -> u64 {
         match read_ours(c.cpu, stream) {
             None => log::debug!("jass: the save has no VM of ours"),
             Some(Err(e)) => log::error!("jass: the save's VM of ours not read: {e}"),
-            Some(Ok(bytes)) => match restore(c.cpu, &bytes) {
+            Some(Ok((version, bytes))) => match restore(c.cpu, version, &bytes) {
                 Ok(n) => {
                     on = true;
                     log::info!("jass: the save's VM ours ({n} threads waiting)");

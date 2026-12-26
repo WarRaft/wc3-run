@@ -3590,7 +3590,11 @@ at +0x606770 ..., a CFrame's layout at +0xB4).
   - Checked: `tests/maps/transitions.sh` (what the natives return, the
     cursor over the picture, the iris seen, a save's), the unit tests
     (all 501 compiled, their start the one picture and their end the
-    other); 400 and 300 turns of replays the same. On a Mac only: for
+    other); 400 and 300 turns of replays the same.
+    `tests/maps/transitions-saves.sh <game folder>` (2 minutes): a replay
+    where one player has a transition the other hasn't goes on the same;
+    saves made with the picture frozen, in a transition's middle and by a
+    loaded game load, and go on to the next transition. On a Mac only: for
     Windows it's compiled, not run; Linux not at all. Not checked: the 30 s
     end in the game.
   - Licences: MIT, two BSD (`licenses/gl-transitions.md`, in every
@@ -4041,7 +4045,8 @@ switched off). `WC3RUN_JASS=0` turns ours off whatever the map says,
   with the program's bytecode, and a load (0x6F455250) doesn't compile
   the script again; a thread's address is saved as its distance from the
   bytecode's base (in 4-byte steps). After the game's state ours is
-  written, in the same stream: `WC3J`, a version, a length, then each VM
+  written, in the same stream: `WC3J`, a version (7; 6, without the
+  screen's transitions, is read too: `OLDEST`), a length, then each VM
   of ours (its id, its program's `war3map.jvm` or the script's texts, the globals and arrays, the
   threads waiting that the game still has: frames with their
   registers). A load reads it after the game's (no `WC3J` there: a save
@@ -4164,6 +4169,11 @@ a longer one is cut and not found (the menu lists only
 `Save\\wc3run-loadfile.w3z`, that our files take for it
 (`win::fs::alias`), nothing copied. Tests load saves this way
 (`saveload.sh`: where the map made it), not by keys.
+
+The game writes only the first `SaveGame` of a game (its flag at the
+JASS VM +0x3E4, set by the native, 0x6F3BBEE0): a map calling it twice has
+the first file alone, on Windows too (checked on the VM, with the game's
+VM and with ours). A game loaded from a save writes one again.
 
 The game's `S2I` is MSVCR80's `atoi`: Visual C++ 2005's CRT saturates
 (`2147483648`, `99999999999` are 2147483647; `-2147483649` is
