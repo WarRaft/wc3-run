@@ -4231,8 +4231,20 @@ OpenGL one kept as the reference (`WC3RUN_RENDERER=gl`):
   12.9 million on the dungeon, Lost Temple and Harrow, all the same. By
   itself it's little: 28.3 to 29.4 frames a second in the dungeon's fight
   (three runs each, near their spread), 250 KB of vertices a present less.
-  What it's for: a unit's pose is now its matrices alone (below, *Smoother
-  than the game's steps*).
+  What it's for: a unit's pose is now its matrices alone (*Smooth between
+  the game's steps*, below).
+- **Smooth between the game's steps** (`game/smooth.rs`,
+  `WC3RUN_SMOOTH=0` off): the game moves its models in steps of 25 ms
+  (its clock, `Clock_Of`'s, at [0x6FAB73D8]+0x54, and every pose with it),
+  the camera by the real time. Each piece of the world is drawn between
+  its last two steps, a step late; the time shown goes with the real one,
+  held between those two (nothing guessed), at a replay's speed too. The
+  matrices are put in the scene's table for the flush and taken out after:
+  the game reads that table too (what's under the cursor, the platforms).
+  `=log`, of what moves, how often it stood still from one frame to the
+  next: Lost Temple and Harrow at ~120 frames a second 65% and 65 to 67%,
+  now 1% and none; the dungeon at 35 to 55, 2.5 to 12%, now 0.2%. The
+  frame rate the same, the replays' turns the same.
 - **One picture on every backend** (Metal, Vulkan, DX12, GL/GLES:
   `WGPU_BACKEND=gl` etc. picks one): the depth buffer is read by the
   occlusion, its blur and the water's reflections as an unfilterable
@@ -4445,15 +4457,23 @@ So in order:
    and attachments read it), then in worker threads for what's only drawn;
 8. the ground, its water and the fog of war as buffers of our own.
 
-**Smoother than the game's steps.** Measured on Lost Temple (2026-12-25,
-the first bone's matrix of every skinned piece, frame by frame): units'
-places and poses change once in 25 ms, 40 times a second, whatever the
-frame rate; at 65 to 70 frames a second a third to two fifths of the
-frames show a unit exactly as the one before. The pieces with bones
-are drawn by ours now (3), so next: the matrices of the last two steps kept, the
-picture between them (a step late; the camera and the cursor not); then
-the scene drawn from such a snapshot in a thread of its own, at a rate of
-its own. Nothing of it is written back: the game's state can't tell.
+**Smoother than the game's steps**: the models are (above). Left:
+
+- the health bars (stage 15, the interface's: `CPreselectUI`,
+  `CStatBar`), selection circles, particles are where the game has them,
+  at most a step ahead of their unit, so over a smooth one they tremble:
+  to be moved by as much as their unit is (where the bars are put isn't
+  found yet: not in `CStatBar`'s own functions +0x3647a0, +0x364a50);
+- the scene drawn from a snapshot in a thread of its own, at a rate of its
+  own. Nothing of it is written back: the game's state can't tell.
+
+**Screen transitions** (the user's idea, 2026-12-26): a native freezes the
+last frame (without the cursor, which stays alive over it), another takes
+it away by a transition to the live game: gl-transitions' shaders (GLSL,
+each file its own licence and author: to be checked and kept) as WGSL.
+The game goes on beneath (a camera moved, a place changed unseen), only
+the picture: for one player if wanted. Input isn't turned off by it (the
+map's EnableUserControl); a freeze ends by itself after a time given.
 
 What isn't drawing (scripts, orders, paths) stays the frame's floor.
 

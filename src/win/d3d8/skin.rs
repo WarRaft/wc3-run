@@ -168,6 +168,11 @@ pub struct Meshes {
 
 static FRAME: AtomicU64 = AtomicU64::new(1);
 
+/// The frame being drawn (one more at each present).
+pub fn frame() -> u64 {
+    FRAME.load(Ordering::Relaxed)
+}
+
 pub fn next_frame() {
     FRAME.fetch_add(1, Ordering::Relaxed);
 }

@@ -108,7 +108,15 @@ fn draw_stage(c: &mut Call, original: u32) -> u64 {
 }
 
 fn flush(c: &mut Call, original: u32) -> u64 {
+    // The world's (not a portrait's, not the interface's models).
+    let world = !ADDED.lock().unwrap().is_empty();
+    if world {
+        super::smooth::before(crate::win::d3d8::skin::frame());
+    }
     let r = hook::call_fast(c.cpu, original, c.ecx, c.edx, &[]);
+    if world {
+        super::smooth::after();
+    }
     ADDED.lock().unwrap().clear();
     CURRENT.store(NONE, Ordering::Relaxed);
     r as u64

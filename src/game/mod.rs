@@ -87,6 +87,7 @@ pub mod typing;
 pub mod platforms;
 mod registers;
 mod scene;
+mod smooth;
 mod device;
 pub mod view;
 
