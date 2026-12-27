@@ -14192,6 +14192,21 @@
       "source": "manual"
     },
     {
+      "at": "0x6F742DE0",
+      "name": "Terrain_MixFogCell",
+      "about": "the fog of war and the shadow map's level of a cell, added (at most 255).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F742F30",
+      "name": "Terrain_JoinPieceFog",
+      "conv": "fastcall",
+      "about": "the mixed cells on both sides of each piece's edge made their average (rows, then columns), so the pieces' textures meet.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F743DB0",
       "name": "Terrain_PieceWater",
       "conv": "stdcall",
@@ -14216,6 +14231,29 @@
       "source": "manual"
     },
     {
+      "at": "0x6F7475D0",
+      "name": "FogTable_Fill",
+      "conv": "stdcall",
+      "about": "(a table, from, a colour, to, a colour) its colours between two of its entries.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F748250",
+      "name": "Terrain_SetFogTable",
+      "conv": "thiscall",
+      "about": "(0 terrain, 1 its boundary, 2 objects, 3 theirs; three colours) 256 colours: at 0, 0x80 and 0xFF.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F748890",
+      "name": "Terrain_SetCellLevel",
+      "about": "a cell of the shadow map: its level in the top bits, by the baked shadow (bit 0) and how many stamps cover it (bits 1-3): (n + 2) * 32, at most 0xE0.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F748930",
       "name": "Terrain_DrawCovers",
       "conv": "thiscall",
@@ -14228,6 +14266,14 @@
       "name": "Terrain_DrawLayer",
       "conv": "thiscall",
       "about": "(a layer, how it's blended, whether its look is set)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7493F0",
+      "name": "Terrain_StampShadow",
+      "conv": "thiscall",
+      "about": "(a stamp, the place, on) lays or takes a shadow's picture on the shadow map, a pixel a cell, unturned.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14256,6 +14302,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F74C480",
+      "name": "Terrain_LoadFogTables",
+      "conv": "fastcall",
+      "about": "the fog of war's and the shadows' colours (MiscData [FogOfWar]).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F74CAB0",
       "name": "Terrain_FogAt",
       "conv": "thiscall",
@@ -14268,6 +14322,21 @@
       "name": "Terrain_WaterDepthColor",
       "conv": "thiscall",
       "about": "A point's water colour by its depth (tables at +0x9DC: shallow, deep).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F74E170",
+      "name": "ShadowStamp_Load",
+      "conv": "stdcall",
+      "about": "(path, a stamp) its cells where the picture's alpha is over 0x80; its anchor the last pixel with red.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F74E280",
+      "name": "Terrain_LoadShadowMap",
+      "about": "war3map.shd into the shadow map's bit 0.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14344,6 +14413,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F751EE0",
+      "name": "Terrain_FillPieceFog",
+      "about": "a piece's texture of 16 by 16 cells: the fog of war and the shadows.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7523C0",
       "name": "Terrain_PointHeight",
       "conv": "thiscall",
@@ -14415,6 +14491,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F75EA60",
+      "name": "Terrain_MakePieceFogUVs",
+      "about": "u = x * 0.9375 + 0.0390625 over a piece.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F75ED60",
       "name": "Terrain_DrawPieceFog",
       "conv": "thiscall",
@@ -14467,6 +14550,13 @@
       "name": "Terrain_BrushRamp",
       "conv": "thiscall",
       "about": "World Editor's ramp brush.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F76DE70",
+      "name": "Terrain_LayShadow",
+      "about": "(a shadow's name, the place, on) its stamp, read once, laid or taken.",
       "status": "replaced",
       "source": "manual"
     },
