@@ -638,12 +638,15 @@ impl Out {
             copy: u32,
             at: [f32; 3],
             r: f32,
+            /// Only these of its indices (`DrawCmd::parts`).
+            some: Option<(u32, u32)>,
         }
         let mut casters: Vec<Caster> = Vec::new();
         for c in cmds {
             let Cmd::Draw(d @ DrawCmd { caster: Some(pipe), .. }) = c else { continue };
             let balls = d.balls.as_ref().map_or(d.ball.as_slice(), |b| &b[..]);
-            casters.extend(balls.iter().zip(0..).map(|(&(at, r), copy)| Caster { d, pipe, copy, at, r }));
+            casters.extend(balls.iter().zip(0..).map(|(&(at, r), copy)| Caster { d, pipe, copy, at, r, some: None }));
+            casters.extend(d.parts.iter().flat_map(|p| p.iter()).map(|&((at, r), first, count)| Caster { d, pipe, copy: 0, at, r, some: Some((first, count)) }));
         }
         let mut p = enc.begin_render_pass(&w::RenderPassDescriptor {
             label: Some("the lamps' shadows"),
@@ -670,12 +673,17 @@ impl Out {
                 while let Some(c) = near.next() {
                     // Those next to one another in one draw.
                     let mut end = c.copy + 1;
+                    let mut some = c.some.unwrap_or((c.d.first, c.d.count));
+                    while near.next_if(|n| c.some.is_some() && std::ptr::eq(n.d, c.d) && n.some.is_some_and(|s| s.0 == some.0 + some.1)).is_some_and(|n| {
+                        some.1 += n.some.map_or(0, |s| s.1);
+                        true
+                    }) {}
                     while near.next_if(|n| std::ptr::eq(n.d, c.d) && n.copy == end).is_some() {
                         end += 1;
                     }
                     bound.pipeline(&mut p, c.pipe);
                     bound.groups(&mut p, &self.group0, c.d, &self.lamp_groups[tile as usize]);
-                    bound.draw(&mut p, c.d, c.copy..end);
+                    bound.draw_some(&mut p, c.d, some.0..some.0 + some.1, c.copy..end);
                 }
             }
         }

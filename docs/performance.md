@@ -38,13 +38,28 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
 ## What holds the frame
 
 In the dungeon's fight, at 2880x2160 (AMD Radeon Pro 5500 XT, 2026-12-27):
-**the game's one thread**, about 17 ms a frame (59 frames a second): work it
+**the game's one thread**, about 15 ms a frame (67 frames a second): work it
 doesn't do, or gives to the render thread, is what gives frames; two thirds of
 it is the game's own code emulated, over a thousand functions. Fewer wgpu draws
 alone give none. The GPU held it first till its pixels were made cheaper (46
 frames a second, three runs of three); now it takes 9.7 ms. (A thread's sample
 shows it busy, not that it's what holds the frame: the GPU's time is measured
 by itself.)
+
+Its time by the world's stages is in the log with `WC3RUN_FPS=1` (`the game's
+thread by stages`; `tests/bench.sh` has it on), ms a frame, before and after
+`src/game/ground.rs` and `water.rs` (`WC3RUN_GROUND=0`: before):
+
+| Stage | The dungeon's fight | Lost Temple | Plunder Isle |
+|---|---|---|---|
+| ground | 1.63 -> 0.45 | 0.47 -> 0.21 | 0.44 -> 0.17 |
+| fog of war | 0.70 -> 0.46 | 0.42 -> 0.33 | 0.31 -> 0.22 |
+| water | 0.02 | 0.13 | 0.21 -> 0.15 |
+| frames a second | 60 -> 67 | 140 -> 149 | |
+
+What was slow is the game's way to a draw, not the vertices: written again each
+frame they're a small part, so they aren't kept in buffers of their own. What's
+left of the fog of war is mostly its textures, other ones nearly every frame.
 
 The same picture for half the GPU's time (`WC3RUN_SPARE=0`: as before, 19.9
 ms; `=check`: a frame in a hundred both ways, no pixel other):

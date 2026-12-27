@@ -1088,6 +1088,8 @@ fn fps(frame: u64) {
                 let a = |n: u64| n as f64 / (frame - f).max(1) as f64;
                 log::info!("platforms: {:.0} heights a frame, {:.0} models tried, {:.0} met", a(walks), a(tried), a(met));
             }
+            let stages: Vec<String> = crate::game::stages::spent().into_iter().map(|(n, ms)| format!("{} {:.2}", crate::win::d3d8::stage_name(n), ms / (frame - f).max(1) as f64)).collect();
+            log::info!("the game's thread by stages, ms a frame: {}", stages.join(", "));
             log::info!("{:.1} frames a second; the main thread's Sleep: {} calls, {} ms asked, {:.0} ms slept", (frame - f) as f64 / (now - t).as_secs_f64(), sl.0, sl.1, sl.2);
             LAST.set(Some((now, frame)));
         }

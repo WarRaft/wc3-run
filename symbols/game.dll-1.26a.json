@@ -104,6 +104,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F016BA0",
+      "name": "Stage_Draw",
+      "conv": "fastcall",
+      "about": "What a stage of the world draws itself or puts in the lists, by its number (World_DrawStage gives another).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F01F510",
       "name": "Data_PickFolder",
       "about": "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne.",
@@ -13870,10 +13878,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F72B330",
+      "name": "Terrain_SetLook",
+      "conv": "fastcall",
+      "about": "(a texture, 0, how it's blended) the look of the ground's next draws.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F72F5D0",
+      "name": "Terrain_Triangles",
+      "conv": "fastcall",
+      "about": "(3 a list or 4 a strip, how many; indices, whose count, by lines, their look) drawn.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F732360",
       "name": "GameTexture_Get",
       "conv": "fastcall",
       "about": "A texture of the game's files, kept by what asks (its path, 0; 0, 1).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F73B1C0",
+      "name": "Terrain_PieceLights",
+      "conv": "stdcall",
+      "about": "(a piece) the lights near its middle (Lights_Near).",
       "status": "replaced",
       "source": "manual"
     },
@@ -13894,10 +13926,50 @@
       "source": "manual"
     },
     {
+      "at": "0x6F743DB0",
+      "name": "Terrain_PieceWater",
+      "conv": "stdcall",
+      "about": "(a piece, which water) its mesh, 0x50 bytes each at +0x70; 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F747110",
       "name": "Terrain_IsRampTop",
       "conv": "thiscall",
       "about": "Is the point level with the highest ramp point beside it, others lower.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F747450",
+      "name": "Terrain_PointAt",
+      "conv": "thiscall",
+      "about": "(a place) the number of the ground's point nearest it; -1 off the map.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F748930",
+      "name": "Terrain_DrawCovers",
+      "conv": "thiscall",
+      "about": "(kind, 0 all, 1 all but the late, 2 the late) what lies over the ground (+0x2CC, 0xA0 bytes each): its shadows.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F748E00",
+      "name": "Terrain_DrawLayer",
+      "conv": "thiscall",
+      "about": "(a layer, how it's blended, whether its look is set)",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F74B620",
+      "name": "Terrain_TakeLayer",
+      "conv": "thiscall",
+      "about": "The first of the layers' heap (+0x154), by the byte of its order.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13914,6 +13986,14 @@
       "name": "Terrain_PointLetter",
       "conv": "thiscall",
       "about": "A point's letter in a ramp's model: H L R S !, no ramp's A B.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F74CAB0",
+      "name": "Terrain_FogAt",
+      "conv": "thiscall",
+      "about": "(a place, 0 or where to say it's by a cliff's edge) the fog of war's byte there.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13974,6 +14054,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F751C70",
+      "name": "Terrain_OrderLayers",
+      "conv": "fastcall",
+      "about": "The seen pieces' layers put in the heap (+0x154).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F751D20",
+      "name": "Terrain_DrawTiles",
+      "conv": "fastcall",
+      "about": "The ground's layers drawn in order (+0x6faa1734; else piece by piece).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F7523C0",
       "name": "Terrain_PointHeight",
       "conv": "thiscall",
@@ -13998,9 +14094,57 @@
       "source": "manual"
     },
     {
+      "at": "0x6F75B0D0",
+      "name": "Terrain_FillWater",
+      "conv": "thiscall",
+      "about": "(a piece, which water, where to put its picture) its vertices' places and coordinates now.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F75B240",
+      "name": "Terrain_DrawWater",
+      "conv": "thiscall",
+      "about": "(a piece, which water) from the see-through list, sorted by distance.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F75C550",
       "name": "Normals_Compute",
       "about": "Normals computed as the terrain's loaded.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F75CA30",
+      "name": "Terrain_DrawPieceCliffs",
+      "conv": "thiscall",
+      "about": "(a kind of cliffs of a piece) each with each of its textures.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F75ED60",
+      "name": "Terrain_DrawPieceFog",
+      "conv": "thiscall",
+      "about": "(a piece) the fog of war over its ground and its cliffs, by its own 16x16 texture.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F760E70",
+      "name": "Terrain_DrawCliffs",
+      "conv": "fastcall",
+      "about": "The seen pieces' cliffs.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F762720",
+      "name": "Terrain_DrawFog",
+      "conv": "thiscall",
+      "about": "(the fog of war, the ground's shadows, which) drawn.",
       "status": "replaced",
       "source": "manual"
     },

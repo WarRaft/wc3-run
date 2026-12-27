@@ -144,6 +144,11 @@ pub fn set_map_graphics(g: &MapGraphics) {
     MAP_CONTACT_LENGTH.store(g.contact_shadow_length.map_or(0, |v| v.clamp(CONTACT_LENGTH.0, CONTACT_LENGTH.1).to_bits()), Ordering::Relaxed);
 }
 
+/// A stage of the world's (`game::stages`) by its name.
+pub fn stage_name(n: u32) -> &'static str {
+    gpu_time::stage(n)
+}
+
 fn env_on(key: &str) -> bool {
     std::env::var(key).map(|v| v != "0").unwrap_or(true)
 }
@@ -404,6 +409,9 @@ struct DrawCmd {
     /// By the shader that spares nothing (`WC3RUN_SPARE=check`).
     plain: Option<w::RenderPipeline>,
     balls: Option<Arc<Vec<([f32; 3], f32)>>>,
+    /// Its parts that cast the lamps' shadows by themselves (`draw_parts`):
+    /// each one's ball, its first index and how many.
+    parts: Option<Arc<Vec<(([f32; 3], f32), u32, u32)>>>,
     group: w::BindGroup,
     vbuf: (w::Buffer, u64),
     ibuf: Option<(w::Buffer, u64, w::IndexFormat)>,
@@ -1181,6 +1189,42 @@ impl Gpu {
         }
     }
 
+    /// A texture of the game's fog of war (`upload`: its shadows left out):
+    /// anew if it wasn't known as one.
+    fn fog_texture(&mut self, at: u32) {
+        if self.fog.insert(at) {
+            res::with(at, |o| {
+                if let Obj::Texture(t) = o {
+                    t.dirty = true;
+                }
+            });
+        }
+    }
+
+    /// The textures' group; `views` those of `ids`.
+    fn group(&mut self, ids: [u64; 4], samplers: [SamplerKey; 4], views: &[w::TextureView]) -> w::BindGroup {
+        let k = (ids, samplers);
+        if let Some(b) = self.groups.get(&k) {
+            return b.clone();
+        }
+        if self.groups.len() > 4096 {
+            self.groups.clear();
+        }
+        let smp: Vec<w::Sampler> = samplers.iter().map(|&k| self.sampler(k)).collect();
+        let mut e = Vec::new();
+        for (i, v) in views.iter().enumerate().take(4) {
+            e.push(w::BindGroupEntry { binding: i as u32, resource: w::BindingResource::TextureView(v) });
+        }
+        for (i, s) in smp.iter().enumerate().take(4) {
+            e.push(w::BindGroupEntry { binding: 4 + i as u32, resource: w::BindingResource::Sampler(s) });
+        }
+        let b = self.device.create_bind_group(&w::BindGroupDescriptor { label: None, layout: &self.bgl1, entries: &e });
+        // Groups of the white texture only (id 0) aren't kept by an id
+        // another texture could take: ids are never reused.
+        self.groups.insert(k, b.clone());
+        b
+    }
+
     /// A texture's view, uploaded first if it changed.
     fn texture(&mut self, at: u32) -> Option<(u64, w::TextureView)> {
         let used = self.texs.get(&at).map(|t| t.batch == self.batch).unwrap_or(false);
@@ -1488,6 +1532,11 @@ impl Bound {
 
     /// The draw's copies `which` (one: 0..1).
     fn draw(&mut self, p: &mut w::RenderPass<'_>, d: &DrawCmd, which: std::ops::Range<u32>) {
+        self.draw_some(p, d, d.first..d.first + d.count, which);
+    }
+
+    /// Some of its vertices (or indices).
+    fn draw_some(&mut self, p: &mut w::RenderPass<'_>, d: &DrawCmd, some: std::ops::Range<u32>, which: std::ops::Range<u32>) {
         if self.vb.as_ref() != Some(&d.vbuf) {
             p.set_vertex_buffer(0, d.vbuf.0.slice(d.vbuf.1..));
             self.vb = Some(d.vbuf.clone());
@@ -1498,9 +1547,9 @@ impl Bound {
                     p.set_index_buffer(ib.0.slice(ib.1..), ib.2);
                     self.ib = Some(ib.clone());
                 }
-                p.draw_indexed(d.first..d.first + d.count, d.base, which);
+                p.draw_indexed(some, d.base, which);
             }
-            None => p.draw(d.first..d.first + d.count, which),
+            None => p.draw(some, which),
         }
     }
 }
@@ -3652,12 +3701,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     // The game's fog of war (16x16 textures over the ground, its shadows
     // in them too): uploaded without the shadows when we make our own.
     let fog = shadows() && s.world && s.identity && s.key.fvf == 0x112 && s.textures[0] != 0 && res::with(s.textures[0], |o| matches!(o, Obj::Texture(t) if t.fmt == 21 && t.levels[0].w == 16 && t.levels[0].h == 16)).unwrap_or(false);
-    if fog && g.fog.insert(s.textures[0]) {
-        res::with(s.textures[0], |o| {
-            if let Obj::Texture(t) = o {
-                t.dirty = true;
-            }
-        });
+    if fog {
+        g.fog_texture(s.textures[0]);
     }
     if s.world {
         g.world.camera.get_or_insert(s.camera);
@@ -3859,29 +3904,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let uo = g.uniform(&s.u, false);
     let lo = g.uniform(&s.l, true);
     let po = skinned.as_ref().map_or(0, |(k, _)| g.palette(&k.palette));
-    let group = {
-        let k = (ids, s.samplers);
-        if let Some(b) = g.groups.get(&k) {
-            b.clone()
-        } else {
-            if g.groups.len() > 4096 {
-                g.groups.clear();
-            }
-            let smp: Vec<w::Sampler> = s.samplers.iter().map(|&k| g.sampler(k)).collect();
-            let mut e = Vec::new();
-            for (i, v) in views.iter().enumerate().take(4) {
-                e.push(w::BindGroupEntry { binding: i as u32, resource: w::BindingResource::TextureView(v) });
-            }
-            for (i, s) in smp.iter().enumerate().take(4) {
-                e.push(w::BindGroupEntry { binding: 4 + i as u32, resource: w::BindingResource::Sampler(s) });
-            }
-            let b = g.device.create_bind_group(&w::BindGroupDescriptor { label: None, layout: &g.bgl1, entries: &e });
-            // Groups of the white texture only (id 0) aren't kept by an
-            // id another texture could take: ids are never reused.
-            g.groups.insert(k, b.clone());
-            b
-        }
-    };
+    let group = g.group(ids, s.samplers, &views);
     let [vx, vy, vw, vh, zn, zf] = s.viewport;
     let (x, y, wd, ht) = g.rect(vx as f32, vy as f32, vw as f32, vh as f32);
     if wd <= 0.0 || ht <= 0.0 {
@@ -3943,11 +3966,11 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, ahead, veil, odd, plain, balls: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, stage: crate::game::stages::current() as u8 };
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, ahead, veil, odd, plain, balls: None, parts: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, stage: crate::game::stages::current() as u8 };
     if let Some(kept) = KEPT.lock().unwrap().as_mut() {
         let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
         let skin = skinned.map(|(k, _)| k);
-        kept.push(Drawn { cmd: cmd.clone(), nth: g.cmds.len(), key, u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch, skin, lamps, world: s.world_matrix });
+        kept.push(Drawn { cmd: cmd.clone(), nth: g.cmds.len(), key, u: s.u.clone(), l: s.l.clone(), view: s.view, proj: s.proj, world_at: s.world_at, local, one_by_one: s.u[s.world_at + 64] & 96 == 32, stride: key.stride as usize, batch: g.batch, skin, samplers: s.samplers, alone: s.textures[1..] == [0; 3], fog, ground, lamps, world: s.world_matrix });
     }
     g.record(Cmd::Draw(cmd));
     if let (Some((tris, size)), Some(v)) = (layer, g.layers.as_mut()) {
@@ -4292,6 +4315,12 @@ pub struct Drawn {
     batch: u64,
     /// Its bones by the GPU: another's are other matrices.
     skin: Option<skin::Skin>,
+    /// Its first texture stages' samplers; the game's fog of war's; part of
+    /// the world's bounds.
+    samplers: [SamplerKey; 4],
+    alone: bool,
+    fog: bool,
+    ground: bool,
     /// It casts the lamps' shadows (it has a ball); its world matrix.
     lamps: bool,
     world: [f32; 16],
@@ -4507,6 +4536,202 @@ pub fn draw_run(drawn: &[Drawn], places: &[[f32; 16]]) -> bool {
         }
     }
     true
+}
+
+/// Triangles of the ground's (`game::ground`), where the game has them: in
+/// the world's own place, no colours.
+#[derive(Clone, Copy)]
+pub struct Part {
+    pub vertices: u32,
+    pub positions: u32,
+    pub normals: u32,
+    pub uv: u32,
+    /// A strip's indices, not a list's.
+    pub strip: bool,
+    pub count: u32,
+    pub indices: u32,
+}
+
+/// A vertex of a `Part`'s: position, normal, coordinates.
+const PART_FVF: u32 = 0x112;
+const PART_SIZE: usize = 32;
+
+impl Part {
+    fn write(&self, to: &mut Vec<u8>) {
+        let n = self.vertices;
+        let (p, q, t) = unsafe { (mem::slice(self.positions, 12 * n), mem::slice(self.normals, 12 * n), mem::slice(self.uv, 8 * n)) };
+        for ((p, q), t) in p.chunks_exact(12).zip(q.chunks_exact(12)).zip(t.chunks_exact(8)) {
+            to.extend_from_slice(p);
+            to.extend_from_slice(q);
+            to.extend_from_slice(t);
+        }
+    }
+
+    /// Its triangles as a list, its first vertex the number `from`.
+    fn list(&self, from: u32, to: &mut Vec<u32>) {
+        let i: Vec<u32> = unsafe { mem::slice(self.indices, 2 * self.count) }.chunks_exact(2).map(|b| from + u16::from_le_bytes([b[0], b[1]]) as u32).collect();
+        if self.strip {
+            // Every other one the other way round.
+            to.extend(i.windows(3).enumerate().flat_map(|(k, t)| if k % 2 == 0 { [t[0], t[1], t[2]] } else { [t[1], t[0], t[2]] }));
+        } else {
+            to.extend_from_slice(&i[..i.len() / 3 * 3]);
+        }
+    }
+}
+
+/// What a draw depends on of a texture but its picture: its size, levels,
+/// format. None: D3D has none there.
+pub type TextureKind = (u32, u32, usize, u32);
+
+pub fn texture_kind(at: u32) -> Option<TextureKind> {
+    res::with(at, |o| if let Obj::Texture(t) = o { Some((t.levels[0].w, t.levels[0].h, t.levels.len(), t.fmt)) } else { None }).flatten()
+}
+
+/// `parts` in one draw, with all else `d`'s but the texture. None: it can't
+/// be (`moved`). `alike`: the lights set for each are the same; else they
+/// must be all the world's.
+fn joined(g: &mut Gpu, d: &Drawn, texture: u32, parts: &[Part], alike: bool) -> Option<Drawn> {
+    if !(alike || d.u[d.world_at + 64] & 64 != 0) || !d.alone || d.skin.is_some() || d.cmd.water || d.world != IDENTITY || (d.key.fvf, d.stride) != (PART_FVF, PART_SIZE) || !matches!(d.key.topology, 4 | 5) || super::transition::is_cursor() {
+        return None;
+    }
+    if d.fog {
+        g.fog_texture(texture);
+    }
+    let (id, view) = g.texture(texture)?;
+    // (An upload may end the batch, as no room may.)
+    let vertices: usize = parts.iter().map(|p| p.vertices as usize * PART_SIZE).sum();
+    let indices: usize = parts.iter().map(|p| 12 * p.count as usize).sum();
+    if d.batch != g.batch || (g.stream.len() + vertices + indices + 256) as u64 > STREAM || g.uni.len() as u64 + U_SIZE + L_SIZE > UNIFORMS {
+        return None;
+    }
+    let batch = g.batch;
+    if let Some(t) = g.texs.get_mut(&texture) {
+        t.batch = batch;
+    }
+    let white = g.white.view.clone();
+    let group = g.group([id, 0, 0, 0], d.samplers, &[view, white.clone(), white.clone(), white]);
+    g.stream.resize(g.stream.len().next_multiple_of(PART_SIZE), 0);
+    let mut list = Vec::with_capacity(indices / 4);
+    let mut balls = Vec::new();
+    let mut before: Option<(&Part, u32)> = None;
+    for p in parts {
+        // (Parts of one cliff have the same vertices.)
+        let from = match before {
+            Some((b, from)) if (b.vertices, b.positions, b.normals, b.uv) == (p.vertices, p.positions, p.normals, p.uv) => from,
+            _ => {
+                let at = g.stream.len();
+                p.write(&mut g.stream);
+                if d.ground {
+                    grow(&mut g.world, &g.stream[at..], PART_SIZE as u32);
+                }
+                (at / PART_SIZE) as u32
+            }
+        };
+        before = Some((p, from));
+        let first = list.len() as u32;
+        p.list(from, &mut list);
+        if d.lamps {
+            let at = from as usize * PART_SIZE;
+            let b = ball(&g.stream[at..at + p.vertices as usize * PART_SIZE], PART_SIZE as u32, &IDENTITY).filter(|(_, r)| *r <= GROUND);
+            balls.extend(b.map(|b| (b, first, list.len() as u32 - first)));
+        }
+    }
+    let first = (g.put(&u32s(&list)) / 4) as u32;
+    balls.iter_mut().for_each(|b| b.1 += first);
+    let k = PipeKey { topology: 4, strip: 0, ..d.key };
+    let c = &d.cmd;
+    let cmd = DrawCmd {
+        pipe: g.pipeline(k),
+        caster: c.caster.is_some().then(|| g.shadow_pipeline(ShadowKey { fvf: k.fvf, stride: k.stride, topology: 4, strip: 0, skinned: false, copies: false })),
+        ahead: c.ahead.as_ref().map(|&(_, first)| (g.pipeline(PipeKey { first, ..k }), first)),
+        veil: c.veil.is_some().then(|| g.pipeline(PipeKey { first: First::Veil, ..k })),
+        plain: c.plain.is_some().then(|| g.pipeline(PipeKey { spare: false, one: None, ..k })),
+        uo: g.uniform(&d.u, false),
+        lo: g.uniform(&d.l, true),
+        ball: None,
+        parts: (!balls.is_empty()).then(|| Arc::new(balls)),
+        group,
+        vbuf: (g.stream_buf.clone(), 0),
+        ibuf: Some((g.stream_buf.clone(), 0, w::IndexFormat::Uint32)),
+        first,
+        count: list.len() as u32,
+        base: 0,
+        ..c.clone()
+    };
+    Some(Drawn { cmd, key: k, u: d.u.clone(), l: d.l.clone(), skin: None, local: None, ..*d })
+}
+
+/// `parts` drawn in one, with all else `d`'s but the texture (D3D's
+/// object). `fresh`: the game has just drawn the first of them (`d`), it
+/// goes in too. `alike`: as `joined`. False: nothing drawn.
+pub fn draw_parts(d: &Drawn, texture: u32, parts: &[Part], alike: bool, fresh: bool) -> bool {
+    let _spent = Spent(0, std::time::Instant::now());
+    let mut g = GPU.lock().unwrap();
+    let Some(g) = g.as_mut() else { return false };
+    // Taken back if it's the last there (the check of the copies keeps a
+    // list of its own: not there).
+    let last = fresh && instances() != Instances::Check && d.nth + 1 == g.cmds.len() && matches!(&g.cmds[d.nth], Cmd::Draw(c) if c.uo == d.cmd.uo && c.first == d.cmd.first && c.vbuf == d.cmd.vbuf);
+    let Some(all) = joined(g, d, texture, &parts[(fresh && !last) as usize..], alike) else { return false };
+    if last {
+        g.cmds.pop();
+        g.draws -= 1;
+    }
+    g.draws += 1;
+    g.record(Cmd::Draw(all.cmd));
+    true
+}
+
+/// What `draw_parts` would draw (the check's).
+pub fn parted(d: &Drawn, texture: u32, parts: &[Part], alike: bool) -> Option<Drawn> {
+    with(|g| joined(g, d, texture, parts, alike)).flatten()
+}
+
+/// Whether the triangles, their vertices and all they're drawn by are the
+/// same, ours a list, the game's a list or a strip. False: another batch.
+pub fn same_triangles(ours: &Drawn, theirs: &Drawn) -> Result<bool, String> {
+    let g = GPU.lock().unwrap();
+    let Some(g) = g.as_ref() else { return Ok(false) };
+    if ours.batch != g.batch || theirs.batch != g.batch {
+        return Ok(false);
+    }
+    let (x, y) = (&ours.cmd, &theirs.cmd);
+    if (PipeKey { topology: 4, strip: 0, ..theirs.key }) != ours.key {
+        return Err("another pipeline".into());
+    }
+    if x.group != y.group {
+        return Err("another texture".into());
+    }
+    if x.viewport != y.viewport || x.ao != y.ao || x.odd != y.odd || x.stage != y.stage || x.caster.is_some() != y.caster.is_some() || x.ahead.as_ref().map(|a| a.1) != y.ahead.as_ref().map(|a| a.1) || x.veil.is_some() != y.veil.is_some() {
+        return Err("drawn otherwise".into());
+    }
+    if x.parts.as_ref().map(|p| p[0].0) != y.ball {
+        return Err(format!("another ball: {:?}, the game's {:?}", x.parts, y.ball));
+    }
+    // (How many lights the game set, where all the world's light it.)
+    let count = ours.world_at - 96 + 12;
+    let all = ours.u[ours.world_at + 64] & 64 != 0;
+    if let Some(i) = (0..ours.u.len().max(theirs.u.len())).step_by(4).find(|&i| !(all && i == count) && ours.u.get(i..i + 4) != theirs.u.get(i..i + 4)) {
+        return Err(format!("the uniform at {i} of {}", ours.u.len()));
+    }
+    if !all && ours.l != theirs.l {
+        return Err("other lights".into());
+    }
+    let (Some(i), Some(j)) = (&x.ibuf, &y.ibuf) else { return Err("no indices".into()) };
+    if [&i.0, &j.0, &x.vbuf.0, &y.vbuf.0].iter().any(|b| **b != g.stream_buf) || theirs.stride != PART_SIZE {
+        return Err("not the stream's".into());
+    }
+    let vertex = |d: &DrawCmd, wide: bool, k: u32| {
+        let w = if wide { 4 } else { 2 };
+        let at = (d.first + k) as usize * w;
+        let n = g.stream[at..at + w].iter().rev().fold(0i64, |v, b| v << 8 | *b as i64) + d.base as i64;
+        &g.stream[n as usize * PART_SIZE..][..PART_SIZE]
+    };
+    let b: Vec<&[u8]> = (0..y.count).map(|k| vertex(y, j.2 == w::IndexFormat::Uint32, k)).collect();
+    let b: Vec<&[u8]> = if theirs.key.topology == 5 { b.windows(3).enumerate().flat_map(|(k, t)| if k % 2 == 0 { [t[0], t[1], t[2]] } else { [t[1], t[0], t[2]] }).collect() } else { b };
+    if b.len() != x.count as usize || (0..x.count).zip(&b).any(|(k, v)| vertex(x, true, k) != *v) {
+        return Err(format!("other triangles: {} vertices, the game's {}", x.count, b.len()));
+    }
+    Ok(true)
 }
 
 /// What `draw_copies` would draw (the check's); none: it wouldn't.

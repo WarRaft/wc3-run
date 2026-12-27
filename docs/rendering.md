@@ -13,6 +13,8 @@ the game's state, so replays play turn for turn the same.
 | the fixed-function pipeline as shaders, buffers, textures | `src/win/d3d8/gpu.rs`, `res.rs`, `device.rs` | `WC3RUN_RENDERER=gl`: the OpenGL one, a reference |
 | the render thread: passes encoded, submitted, shown | `src/win/d3d8/render.rs` | `WC3RUN_RENDER_THREAD=0` |
 | copies of models: one drawn by the game, the rest by its draw | `src/game/scene.rs` | `WC3RUN_SCENE=0`, `=check` |
+| the ground, its cliffs, the fog of war: the triangles of one texture in one draw | `src/game/ground.rs`, `draw_parts` in `src/win/d3d8/gpu.rs` | `WC3RUN_GROUND=0`, `=check` (every draw against the game's: triangles, texture, uniforms; the layers' order) |
+| the water's vertices | `src/game/water.rs` | by `WC3RUN_GROUND` |
 | copies next to one another in one instanced draw, up to 64 (their matrices where a skinned draw's bones are) | `draw_run` in `src/win/d3d8/gpu.rs`, gathered by `src/game/scene.rs` | `WC3RUN_INSTANCES=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | a pixel's light only where it's seen: the depth of what's whole first, the alpha test before the light ([performance](performance.md)) | `Spare`, `First` in `src/win/d3d8/gpu.rs`, `render.rs` | `WC3RUN_SPARE=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | bones by the GPU | `src/win/d3d8/skin.rs` | `WC3RUN_SKIN=0`, `=check` |
