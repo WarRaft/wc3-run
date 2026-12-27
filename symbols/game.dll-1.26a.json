@@ -334,6 +334,14 @@
       "source": "native"
     },
     {
+      "at": "0x6F2DC210",
+      "name": "GroundText_Around",
+      "conv": "thiscall",
+      "about": "Of a place (a character of the 256-wide text: its address, x, y) which of its 8 neighbours stop it, a bit each: not `.`, `+` nor `X`, or past the edge (this: the width +0, the height +0xc, the last row +0x10). Pops 0xc.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2DCDD0",
       "name": "CommandsWaiting",
       "conv": "()I",
@@ -843,6 +851,22 @@
       "conv": "(R)V",
       "status": "replaced",
       "source": "native"
+    },
+    {
+      "at": "0x6F2DE3F0",
+      "name": "GroundText_CloseNarrow",
+      "conv": "fastcall",
+      "about": "(ECX the text: the width +0, what to skip after a row +8, the height +0xc, 256 by 256 characters from +0x14): each `.` whose GroundText_Around has more than 2 by the table 0x6FA74FC8 made `X`, looked at in a copy of the whole text on the stack.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2DE6F0",
+      "name": "GroundText_MarkAs",
+      "conv": "thiscall",
+      "about": "(a table of 256): each `.` whose GroundText_Around the table says `@` for made `@`, looked at in a copy as GroundText_CloseNarrow. Pops 4.",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F2E0450",
@@ -9165,14 +9189,14 @@
       "at": "0x6F3CEBE0",
       "name": "SetCineFilterStartColor",
       "conv": "(IIII)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
       "at": "0x6F3CECD0",
       "name": "SetCineFilterEndColor",
       "conv": "(IIII)V",
-      "status": "known",
+      "status": "replaced",
       "source": "native"
     },
     {
@@ -10043,7 +10067,7 @@
       "name": "JassVM_Save",
       "conv": "thiscall",
       "about": "The main thread written to a save.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12781,6 +12805,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F5E6F20",
+      "name": "fd_scan_Ctor",
+      "conv": "thiscall",
+      "about": "fd_scan's constructor (the FDF's lexer, made by flex++): its two buffers of size + 1 (`No space for scanner!` and exit without them), stderr its output. Pops 8.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F5EAAB0",
       "name": "Fdf_ParseInherits",
       "about": "The base: a top-level frame read before, or one of its parent's children above; it must take the new frame's type's statements ((base+0x48) & 1 << type).",
@@ -14696,6 +14728,14 @@
       "name": "Blp_ReadLevels",
       "conv": "thiscall",
       "about": "(as, out the levels, the first): every level from that one; 0 when any fails. Room is made for all of them, those a file without mips lacks left as they were.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F78D6B0",
+      "name": "mdl_scan_Ctor",
+      "conv": "thiscall",
+      "about": "mdl_scan's constructor (the MDL's lexer): as fd_scan_Ctor. Pops 8.",
       "status": "replaced",
       "source": "manual"
     },

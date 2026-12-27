@@ -56,22 +56,22 @@ imports replaced in this build, but not a replacement around the original
 
 ### Totals
 
-`inventory/game.dll/summary.txt`, 1.26a, 2026-12-25 (replaced: by whatever
+`inventory/game.dll/summary.txt`, 1.26a, 2026-12-28 (replaced: by whatever
 family):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9502 | 9489 | 13 |
+| `pure-leaf` | 9503 | 9492 | 11 |
 | `leaf` | 1435 | 1429 | 6 |
 | `pure-tree` | 5121 | 5117 | 4 |
 | `tree` | 1591 | 1586 | 5 |
 | `runtime-tree` | 10191 | 10074 | 117 |
-| `open` | 44408 | 44242 | 166 |
-| all | 72248 | 71937 | 311 |
-| JASS natives (`natives.tsv`) | 1291 | 1289 | 2 |
+| `open` | 44408 | 44260 | 148 |
+| all | 72249 | 71958 | 291 |
+| JASS natives (`natives.tsv`) | 1291 | 1291 | 0 |
 
-Twins: 2799 groups of 37465 functions, 1028 (19509) closed. Self-tests: 271
-(a family's once), 31,820,328 inputs, none different.
+Twins: 2799 groups of 37465 functions, 1028 (19509) closed. Self-tests: 273
+(a family's once), 32,020,425 inputs, none different.
 
 ## Families
 
@@ -206,6 +206,11 @@ or passed it unseen. So:
   all of `--all` 4).
 - Only those in `call_chains_sites.rs`: a build of 50 s. Then their check
   alone, `WC3RUN_SELFTEST=Call_Chain`. Then everything once.
+- `asm=` and `stormasm=` want `objdump -d --no-show-raw-insn`'s AT&T syntax
+  (Intel's is refused: the pops read from it would all be 0).
+- `--all --why=<file>`: of each function listed there, what keeps it the
+  original's, and where its tries stopped (the instruction, the line of the
+  tool that refused, the stack's state, how many tries). A minute for 40.
 - `--unchecked` puts in the sites of `tools/native_calls_unchecked.txt`, to
   try them anew.
 - A build in a copied target folder may keep the other tree's library (its
@@ -315,13 +320,17 @@ command line holds (it kills itself).
 
 ## Left
 
-311 functions stay the original's, 149 of them imports' thunks, on purpose.
-The rest, by what stops them:
+291 functions stay the original's, 149 of them imports' thunks, on purpose.
+The rest, by what stops them (`--why` says it of each):
 
-- 34 sites compared on no input: three recursions whose copy can't be made
-  (0x6F60B930, 0x6F7D5CD0, 0x6F7E0880), a decoder fed by a table
-  (0x6F6563A0), long functions reading many tables; 0x6F2AF6A0 (a method over
-  words not written yet) and 0x6F38DBE0 (never compared whole) stay.
+- 0x6F2AF6A0: a method given words of the stack not written yet, so the
+  self-test tells it apart (the game's own calls went the same).
+- 21 sites compared on no input, which none of the replays, test maps, saves
+  or the menu calls either (`WC3RUN_LIVE`): three recursions whose copy can't
+  be made (0x6F60B930, 0x6F7D5CD0, 0x6F7E0880), a decoder fed by a table
+  (0x6F6563A0), OpenGL's drawing (0x6F5328A0), a kind of FDF block
+  the game's own files don't use (Fdf_ParseBlockC), the sound's end (0x6F6CBC80), long functions reading many
+  tables. A game that calls one is what's needed.
 - Methods whose pops nothing tells (`call pops more than pushed`, several
   ways): 9 of them were in, wrongly, and wait for something that says which.
 - Callees whose pops aren't known: both `ret` and `ret n`, tail jumps into
@@ -330,4 +339,3 @@ The rest, by what stops them:
   a stack address read back.
 - The SEH4 record (`push -2; push scope; push _except_handler4`).
 - Contracts: 6 with ENTRY; functions our other hooks patch.
-- Two natives: SetCineFilterStartColor, SetCineFilterEndColor.

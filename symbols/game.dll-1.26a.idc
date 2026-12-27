@@ -89,6 +89,8 @@ static main() {
   set_func_cmt(0x6f2dc0f0, "()B [replaced in wc3-run]", 1);
   set_name(0x6f2dc150, "jass_GetEnemyPower", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2dc150, "()I [replaced in wc3-run]", 1);
+  set_name(0x6f2dc210, "GroundText_Around", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2dc210, "thiscall: Of a place (a character of the 256-wide text: its address, x, y) which of its 8 neighbours stop it, a bit each: not `.`, `+` nor `X`, or past the edge (this: the width +0, the height +0xc, the last row +0x10). Pops 0xc. [replaced in wc3-run]", 1);
   set_name(0x6f2dcdd0, "jass_CommandsWaiting", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2dcdd0, "()I [replaced in wc3-run]", 1);
   set_name(0x6f2dce00, "jass_StopGathering", SN_NOWARN | SN_FORCE);
@@ -235,6 +237,10 @@ static main() {
   set_func_cmt(0x6f2de330, "(II)V [replaced in wc3-run]", 1);
   set_name(0x6f2de380, "jass_Sleep", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2de380, "(R)V [replaced in wc3-run]", 1);
+  set_name(0x6f2de3f0, "GroundText_CloseNarrow", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2de3f0, "fastcall: (ECX the text: the width +0, what to skip after a row +8, the height +0xc, 256 by 256 characters from +0x14): each `.` whose GroundText_Around has more than 2 by the table 0x6FA74FC8 made `X`, looked at in a copy of the whole text on the stack. [replaced in wc3-run]", 1);
+  set_name(0x6f2de6f0, "GroundText_MarkAs", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2de6f0, "thiscall: (a table of 256): each `.` whose GroundText_Around the table says `@` for made `@`, looked at in a copy as GroundText_CloseNarrow. Pops 4. [replaced in wc3-run]", 1);
   set_name(0x6f2e0450, "jass_GetLastCommand", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2e0450, "()I [replaced in wc3-run]", 1);
   set_name(0x6f2e0490, "jass_GetLastData", SN_NOWARN | SN_FORCE);
@@ -2604,9 +2610,9 @@ static main() {
   set_name(0x6f3cebc0, "jass_LoadTrackableHandle", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3cebc0, "(Hhashtable;II)Htrackable; [replaced in wc3-run]", 1);
   set_name(0x6f3cebe0, "jass_SetCineFilterStartColor", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3cebe0, "(IIII)V", 1);
+  set_func_cmt(0x6f3cebe0, "(IIII)V [replaced in wc3-run]", 1);
   set_name(0x6f3cecd0, "jass_SetCineFilterEndColor", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3cecd0, "(IIII)V", 1);
+  set_func_cmt(0x6f3cecd0, "(IIII)V [replaced in wc3-run]", 1);
   set_name(0x6f3d03b0, "jass_Location", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3d03b0, "(RR)Hlocation; [replaced in wc3-run]", 1);
   set_name(0x6f3d04b0, "jass_GetStartLocationLoc", SN_NOWARN | SN_FORCE);
@@ -2842,7 +2848,7 @@ static main() {
   set_name(0x6f45c0d0, "JassFrame_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f45c0d0, "A frame from the pool (0x6FAB728C). [replaced in wc3-run]", 1);
   set_name(0x6f45c810, "JassVM_Save", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f45c810, "thiscall: The main thread written to a save.", 1);
+  set_func_cmt(0x6f45c810, "thiscall: The main thread written to a save. [replaced in wc3-run]", 1);
   set_name(0x6f45ce50, "JassVM_CodeArg", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f45ce50, "thiscall: A code argument made of a bytecode address. [replaced in wc3-run]", 1);
   set_name(0x6f45d070, "JassVM_CallNative", SN_NOWARN | SN_FORCE);
@@ -3547,6 +3553,8 @@ static main() {
   set_func_cmt(0x6f5d8de0, "fastcall: A TOC's FDF files read into the tables, the tables kept: (the file, the strings' table; the frames', the status). [replaced in wc3-run]", 1);
   set_name(0x6f5d9430, "FrameDef_CopyFrom", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5d9430, "thiscall: INHERITS: all the base's values copied. [replaced in wc3-run]", 1);
+  set_name(0x6f5e6f20, "fd_scan_Ctor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5e6f20, "thiscall: fd_scan's constructor (the FDF's lexer, made by flex++): its two buffers of size + 1 (`No space for scanner!` and exit without them), stderr its output. Pops 8. [replaced in wc3-run]", 1);
   set_name(0x6f5eaab0, "Fdf_ParseInherits", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5eaab0, "The base: a top-level frame read before, or one of its parent's children above; it must take the new frame's type's statements ((base+0x48) & 1 << type). [replaced in wc3-run]", 1);
   set_name(0x6f5ebeb0, "Fdf_ParseStatements", SN_NOWARN | SN_FORCE);
@@ -4037,6 +4045,8 @@ static main() {
   set_func_cmt(0x6f78b4f0, "thiscall: One level: Blp_PaletteMip or Blp_JpegMip. [replaced in wc3-run]", 1);
   set_name(0x6f78b560, "Blp_ReadLevels", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f78b560, "thiscall: (as, out the levels, the first): every level from that one; 0 when any fails. Room is made for all of them, those a file without mips lacks left as they were. [replaced in wc3-run]", 1);
+  set_name(0x6f78d6b0, "mdl_scan_Ctor", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f78d6b0, "thiscall: mdl_scan's constructor (the MDL's lexer): as fd_scan_Ctor. Pops 8. [replaced in wc3-run]", 1);
   set_name(0x6f793950, "Mdx_ReadCollision", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f793950, "A collision shape's vertices by its kind: 0 two; 1 one and the next one's x, y; 2 one and a radius; 3 an x, y; any other none. [replaced in wc3-run]", 1);
   set_name(0x6f7a85c0, "Mdx_ReadLayer", SN_NOWARN | SN_FORCE);

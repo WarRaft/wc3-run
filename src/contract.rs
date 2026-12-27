@@ -145,6 +145,10 @@ const TAILS: &[&str] = &["Unwind_Funclet", "Native_Calls", "Call_Chain", EXACT, 
 /// the original leaves them): callers reading them after aren't a problem.
 const KEEPS: &[&str] = &["Native_Calls", "Call_Chain", EXACT];
 
+/// Those whose result is 64 bits, its high half in EDX, ours's too (the
+/// check compares it): callers read it.
+const IN_EDX: &[&str] = &["__alldiv", "__allrem", "__aulldiv"];
+
 /// Those of them that give ECX too as the original leaves it (their thunk
 /// doesn't put the caller's back): what callers read after is never a
 /// problem.
@@ -226,6 +230,8 @@ pub fn body_tails(code: &Code, entry: u32, starts: &BTreeSet<u32>, tails: bool) 
             }
             FlowControl::IndirectBranch => exits.push(format!("{a:#x}: an indirect jump ({i}): a switch's table, or a jump through memory")),
             FlowControl::Return => {}
+            // Right after `call [import]`: one that never returns (`exit`).
+            FlowControl::Interrupt if i.mnemonic() == Mnemonic::Int3 && at.contains(&(a - 6)) && code.at(a - 6).is_some_and(|c| c.flow_control() == FlowControl::IndirectCall && c.next_ip32() == a) => {}
             FlowControl::Interrupt if i.mnemonic() == Mnemonic::Int3 => exits.push(format!("{a:#x}: falls into int3 padding")),
             _ => exits.push(format!("{a:#x}: {i}")),
         }
@@ -450,7 +456,7 @@ pub fn check(code: &Code, replaced: &[(u32, &'static str)]) -> Vec<Report> {
                 if at_sites.len() > 6 { " ..." } else { "" },
                 if kept { " (the original leaves it as it came: ours must too)" } else { " (the original writes it: what it leaves there is read)" }
             ));
-            if !kept && name != EXACT {
+            if !kept && name != EXACT && !(*r == "edx" && IN_EDX.contains(&name)) {
                 problems += 1;
             }
         }

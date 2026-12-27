@@ -26,6 +26,34 @@ about = "A random generator's step: [this] the value, [this+4] four byte offsets
 # result, EDX a, the stack b (popped); the result's pointer returned.
 
 [[function]]
+at = 0x6F2DC210
+name = "GroundText_Around"
+conv = "thiscall"
+status = "replaced"
+about = "Of a place (a character of the 256-wide text: its address, x, y) which of its 8 neighbours stop it, a bit each: not `.`, `+` nor `X`, or past the edge (this: the width +0, the height +0xc, the last row +0x10). Pops 0xc."
+
+[[function]]
+at = 0x6F2DE3F0
+name = "GroundText_CloseNarrow"
+conv = "fastcall"
+status = "replaced"
+about = "(ECX the text: the width +0, what to skip after a row +8, the height +0xc, 256 by 256 characters from +0x14): each `.` whose GroundText_Around has more than 2 by the table 0x6FA74FC8 made `X`, looked at in a copy of the whole text on the stack."
+
+[[function]]
+at = 0x6F2DE6F0
+name = "GroundText_MarkAs"
+conv = "thiscall"
+status = "replaced"
+about = "(a table of 256): each `.` whose GroundText_Around the table says `@` for made `@`, looked at in a copy as GroundText_CloseNarrow. Pops 4."
+
+[[function]]
+at = 0x6F5E6F20
+name = "fd_scan_Ctor"
+conv = "thiscall"
+status = "replaced"
+about = "fd_scan's constructor (the FDF's lexer, made by flex++): its two buffers of size + 1 (`No space for scanner!` and exit without them), stderr its output. Pops 8."
+
+[[function]]
 at = 0x6F6EEC00
 name = "SoftFloat_Clz"
 conv = "fastcall"
@@ -2643,6 +2671,13 @@ about = "World Editor's ramp brush."
 at = 0x6F76DE70
 name = "Terrain_LayShadow"
 about = "(a shadow's name, the place, on) its stamp, read once, laid or taken."
+
+[[function]]
+at = 0x6F78D6B0
+name = "mdl_scan_Ctor"
+conv = "thiscall"
+status = "replaced"
+about = "mdl_scan's constructor (the MDL's lexer): as fd_scan_Ctor. Pops 8."
 
 [[function]]
 at = 0x6F7B86C0

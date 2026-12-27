@@ -647,6 +647,94 @@ fn check_bits16(cpu: &mut dyn Cpu) -> Result<usize, String> {
     )
 }
 
+/// Two 64-bit numbers on the stack, the low words first.
+fn two64(c: &Call) -> (u64, u64) {
+    let a = c.args();
+    (pair(a[0], a[1]), pair(a[2], a[3]))
+}
+
+/// Signed, toward 0; the least by -1 stays the least (it wraps).
+fn alldiv(a: u64, b: u64) -> u64 {
+    (a as i64).wrapping_div(b as i64) as u64
+}
+
+/// Signed: the rest has the dividend's sign.
+fn allrem(a: u64, b: u64) -> u64 {
+    (a as i64).wrapping_rem(b as i64) as u64
+}
+
+fn aulldiv(a: u64, b: u64) -> u64 {
+    a / b
+}
+
+/// MSVC's 64-bit divisions (by 0: a panic, the original's `div` a fault).
+fn alldiv_h(c: &mut Call) -> u64 {
+    let (a, b) = two64(c);
+    alldiv(a, b)
+}
+
+fn allrem_h(c: &mut Call) -> u64 {
+    let (a, b) = two64(c);
+    allrem(a, b)
+}
+
+fn aulldiv_h(c: &mut Call) -> u64 {
+    let (a, b) = two64(c);
+    aulldiv(a, b)
+}
+
+/// EAX and EDX of a 64-bit division: numbers of every length and sign, 1,
+/// -1, the least, and two next to each other among them.
+fn check_div(cpu: &mut dyn Cpu, at: u32, seed: u64, ours: fn(u64, u64) -> u64) -> Result<usize, String> {
+    let ab = Cell::new((0u64, 1u64));
+    check_with(
+        cpu,
+        seed,
+        100_000,
+        |rng, base| {
+            let mut one = || {
+                let v = pair(rng.next(), rng.next());
+                let v = match rng.next() % 8 {
+                    0 => 1,
+                    1 => u64::MAX,
+                    2 => 1 << 63,
+                    _ => v >> (rng.next() % 64),
+                };
+                if rng.next() % 2 == 0 { v.wrapping_neg() } else { v }
+            };
+            let (a, mut b) = (one(), one());
+            if rng.next() % 8 == 0 {
+                b = a.wrapping_add(rng.next() as u64 % 3).wrapping_sub(1);
+            }
+            ab.set((a, b.max(1)));
+            vec![base]
+        },
+        |cpu, base, _| {
+            let (a, b) = ab.get();
+            let (eax, edx) = hook::call_regs_edx(cpu, at, hook::Regs32::default(), &[a as u32, (a >> 32) as u32, b as u32, (b >> 32) as u32]);
+            wr(base, eax);
+            edx
+        },
+        |base, _| {
+            let (a, b) = ab.get();
+            let r = ours(a, b);
+            wr(base, r as u32);
+            (r >> 32) as u32
+        },
+    )
+}
+
+fn check_alldiv(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_div(cpu, 0x6F7E_1A10, 0x5EED_2023, alldiv)
+}
+
+fn check_allrem(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_div(cpu, 0x6F7E_1950, 0x5EED_2024, allrem)
+}
+
+fn check_aulldiv(cpu: &mut dyn Cpu) -> Result<usize, String> {
+    check_div(cpu, 0x6F7E_17F0, 0x5EED_2025, aulldiv)
+}
 
 /// Not put in: `__aullshr` (0x6F7E17A0, EDX:EAX >> CL): a switch that
 /// passes EAX takes ECX for its return address (`pop ecx; push eax; push
@@ -685,5 +773,8 @@ pub fn all() -> Vec<Replacement> {
         r("Stack_Top", 0x6F42_80B0, &[0x8B, 0x44, 0x24, 0x04, 0xC1, 0xE0, 0x04, 0x8D], 4, stack_top_h, check_stack_top),
         r("FourCC_Signed", 0x6F6F_19E0, &[0x0F, 0xBE, 0x41, 0x03, 0x0F, 0xBE, 0x51, 0x02], 0, fourcc_signed_h, check_fourcc_signed),
         r("Bits16", 0x6F4D_3200, &[0x83, 0x7C, 0x24, 0x04, 0x00, 0x74, 0x09, 0x0F], 4, bits16_h, check_bits16),
+        r("__alldiv", 0x6F7E_1A10, &[0x57, 0x56, 0x53, 0x33, 0xFF, 0x8B, 0x44, 0x24], 0x10, alldiv_h, check_alldiv),
+        r("__allrem", 0x6F7E_1950, &[0x53, 0x57, 0x33, 0xFF, 0x8B, 0x44, 0x24, 0x10], 0x10, allrem_h, check_allrem),
+        r("__aulldiv", 0x6F7E_17F0, &[0x53, 0x56, 0x8B, 0x44, 0x24, 0x18, 0x0B, 0xC0], 0x10, aulldiv_h, check_aulldiv),
     ]
 }

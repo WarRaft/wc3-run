@@ -42,6 +42,7 @@ jass_DebugUnitID 0x6f2dc0c0 f
 jass_DoAiScriptDebug 0x6f2dc0d0 f
 jass_CreepsOnMap 0x6f2dc0f0 f
 jass_GetEnemyPower 0x6f2dc150 f
+GroundText_Around 0x6f2dc210 f
 jass_CommandsWaiting 0x6f2dcdd0 f
 jass_StopGathering 0x6f2dce00 f
 jass_AddGuardPost 0x6f2dce30 f
@@ -115,6 +116,8 @@ jass_StartThread 0x6f2de2a0 f
 jass_SuicideUnitEx 0x6f2de2e0 f
 jass_SuicideUnit 0x6f2de330 f
 jass_Sleep 0x6f2de380 f
+GroundText_CloseNarrow 0x6f2de3f0 f
+GroundText_MarkAs 0x6f2de6f0 f
 jass_GetLastCommand 0x6f2e0450 f
 jass_GetLastData 0x6f2e0490 f
 jass_PopLastCommand 0x6f2e04d0 f
@@ -1771,6 +1774,7 @@ Fdf_Register 0x6f5d8370 f
 Fdf_LoadFile 0x6f5d8ca0 f
 Fdf_LoadToc 0x6f5d8de0 f
 FrameDef_CopyFrom 0x6f5d9430 f
+fd_scan_Ctor 0x6f5e6f20 f
 Fdf_ParseInherits 0x6f5eaab0 f
 Fdf_ParseStatements 0x6f5ebeb0 f
 FrameDef_New 0x6f5ebfa0 f
@@ -2016,6 +2020,7 @@ Blp_PaletteMip 0x6f78aaa0 f
 Blp_JpegMip 0x6f78b2c0 f
 Blp_Level 0x6f78b4f0 f
 Blp_ReadLevels 0x6f78b560 f
+mdl_scan_Ctor 0x6f78d6b0 f
 Mdx_ReadCollision 0x6f793950 f
 Mdx_ReadLayer 0x6f7a85c0 f
 Mips_Count 0x6f7b40b0 f

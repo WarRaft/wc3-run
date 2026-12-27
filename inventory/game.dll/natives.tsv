@@ -1226,8 +1226,8 @@
 6f3ceb80	open	-	-	19	native,replaced	LoadMultiboardHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3ceba0	open	-	-	19	native,replaced	LoadMultiboardItemHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
 6f3cebc0	open	-	-	19	native,replaced	LoadTrackableHandle	indirect,KERNEL32!GetLastError,KERNEL32!TlsGetValue,MSVCR80!isdigit
-6f3cebe0	open	-	-	235	native	SetCineFilterStartColor	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
-6f3cecd0	open	-	-	235	native	SetCineFilterEndColor	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3cebe0	open	-	-	235	native,replaced	SetCineFilterStartColor	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
+6f3cecd0	open	-	-	235	native,replaced	SetCineFilterEndColor	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d03b0	open	-	-	254	native,replaced	Location	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d04b0	open	-	-	73	native,replaced	GetStartLocationLoc	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue
 6f3d0500	open	-	-	232	native,replaced	CreateTimer	indirect,MSVCR80!isdigit,KERNEL32!GetLastError,KERNEL32!TlsGetValue

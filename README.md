@@ -100,7 +100,7 @@ half idle ([performance](docs/performance.md)), so in order:
 
 **Then**, by topic:
 
-- **Game.dll's rewrite**: 311 functions and two natives stay the original's
+- **Game.dll's rewrite**: 291 functions stay the original's, no native among them
   ([what stops them](docs/game-dll.md#left)); then ours run natively, till
   there's no guest.
 - **A map's loading**: the data's tables ours whole instead of the lookups one

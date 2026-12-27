@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """native_calls.py <game.dll> asm=<objdump listing> [storm=<Storm.dll>
-stormasm=<its listing>] [--all]: Game.dll's
+stormasm=<its listing>] [--all] [--why=<file>]: Game.dll's
 functions of x86 the decoder knows, as ops for `src/game/native_calls.rs`
 to run: the JASS natives (src/game/native_calls_sites.rs; the argument
 count from the registration's signature) and, with --all, every other
@@ -130,6 +130,9 @@ def argc(sig):
 
 
 ALL = '--all' in sys.argv
+for _a in sys.argv[2:]:
+    if _a.startswith(('asm=', 'stormasm=')) and 'dword ptr' in open(_a.split('=', 1)[1]).read(1 << 20):
+        sys.exit(f"{_a}: in Intel's syntax; objdump -d --no-show-raw-insn's AT&T is needed")
 
 
 class No(Exception):
@@ -622,6 +625,11 @@ def bounds(a, c):
 POPPED = {}
 
 
+# Where the tries of a function stopped: {(the instruction, the line here,
+# what it said): how many}.
+STOPS = {}
+
+
 def decode(at, nargs, size):
     b = code(at, size + 16)
     states = {0: St()}
@@ -633,7 +641,17 @@ def decode(at, nargs, size):
     while work:
         k = work.pop()
         st = states[k].copy()
-        ops, nxt, ln, ex = step(at, b, k, st, nargs, size)
+        try:
+            ops, nxt, ln, ex = step(at, b, k, st, nargs, size)
+        except (No, IndexError, struct.error, KeyError, TypeError) as e:
+            # (For --why: where the tries stopped, how many at each.)
+            line = e.__traceback__
+            while line.tb_next:
+                line = line.tb_next
+            where = STOPS.setdefault(at, {})
+            key = (at + k, line.tb_lineno, f"{e} {st.shape()}")
+            where[key] = where.get(key, 0) + 1
+            raise
         if any(o[0] in ('Call', 'CallReg', 'CallMem', 'CallGlobal', 'CallImport', 'Jcc', 'Jmp') for o in ops):
             for _, s2 in nxt:
                 s2.body = True
@@ -649,6 +667,8 @@ def decode(at, nargs, size):
                 work.append(k2)
                 continue
             if old.shape() != s2.shape():
+                where = STOPS.setdefault(at, {})
+                where[at + k2, 0, f'{old.shape()} {s2.shape()}'] = where.get((at + k2, 0, f'{old.shape()} {s2.shape()}'), 0) + 1
                 raise No('the stack differs where ways meet')
             # 9 (EAX's upper bits not ours) if either way's.
             known = (old.known & s2.known) | ((old.known | s2.known) & {9})
@@ -2776,14 +2796,14 @@ def step(at, b, k, st, nargs, size):
         raise No
     # mov eax, n; call __alloca_probe first, or after an SEH record's
     # 14 bytes: the locals, n bytes (its pages touched; EAX left not
-    # known). Up to 0xF000: the check's fill of the stack below is 0x10000.
+    # known). Up to 0x38000: the check's stack below (`DEEP`).
     first = k == 5 and b[0] == 0xB8 and st.depth == 0 and not st.frame
     seh = k == 19 and b[14] == 0xB8 and st.frame == 12 and st.depth == 3
     if o == 0xE8 and (first or seh) and not st.saved and not st.cookie:
         t = (at + k + 5 + s32(b, k + 1)) & 0xFFFFFFFF
         if t in fn and fn[t][14].startswith('__alloca_probe'):
             v = u32(b, k - 4)
-            if v % 4 or not 0 < v <= 0xF000:
+            if v % 4 or not 0 < v <= 0x38000:
                 raise No('locals too many')
             d0 = st.depth
             st.frame += v
@@ -2845,6 +2865,14 @@ def step(at, b, k, st, nargs, size):
             else:
                 op, ln = ('CallMem', src[1], src[2]), 1 + l2
         return method(op, ln)
+    # int3 right after `call [exit]`: never come to.
+    if o == 0xCC and k >= 6 and b[k - 6:k - 4] == b'\xFF\x15' and IMPORTS.get(u32(b, k - 4), ('',))[-1] == 'exit':
+        ops.append(('Never',))
+        return ops, [], 1, None
+    # rep ret: a ret.
+    if o == 0xF3 and m == 0xC3:
+        ops, nxt, _, ex = step(at, b, k + 1, st, nargs, size)
+        return ops, nxt, 2, ex
     # ret / ret n
     if o in (0xC3, 0xC2):
         if st.pushed or st.saved or st.frame or st.cookie:
@@ -3350,6 +3378,25 @@ if ALL:
     if only:
         want = {int(x.split()[0], 16) for x in open(only[0]) if x.strip()}
         todo = [at for at in todo if at in want]
+    # --why=<file>: of the functions listed there, what keeps each the
+    # original's; no sites written.
+    why = [a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('--why=')]
+    if why:
+        for at in (int(x.split()[0], 16) for x in open(why[0]) if x.strip()):
+            r = fn.get(at)
+            if r is None: said = 'not in the listing'
+            elif not clean(r): said = f'contract {r[17]}'
+            elif hooked(at): said = 'names an address our hooks take'
+            else:
+                try:
+                    site(at, 16)
+                    said = 'compared on no input' if at in UNCHECKED else 'decodes'
+                except (No, IndexError, struct.error, KeyError, TypeError) as e:
+                    said = f'{type(e).__name__}: {e}'
+                    for (k, line, what), n in sorted(STOPS.get(at, {}).items(), key=lambda x: -x[1])[:8]:
+                        said += f'\t{k:08x} line {line} {what} x{n}'
+            print(f"{at:08x}\t{r[1] if r else ''}\t{r[14] if r else ''}\t{said}", flush=True)
+        sys.exit()
     # In processes, each piece's a new one (what a piece keeps, NOARGS and
     # the like, never depends on which came before it).
     step_ = 20 if only else 500

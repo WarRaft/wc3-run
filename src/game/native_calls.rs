@@ -20,6 +20,8 @@ use crate::{hook, mem};
 /// op's index.
 #[derive(Clone, Copy, Debug)]
 pub enum Op {
+    /// After a call that never returns (`exit`): never come to.
+    Never,
     /// `mov r, [esp+k]`: the argument i.
     Arg(u32, u32),
     /// `lea r, [esp+k]`: the argument i's address.
@@ -1051,6 +1053,11 @@ pub fn run(ops: &[Op], n: u32, esp: u32, top: u32, regs: [u32; 8], frame: u32, m
                 return call(f, r, Err(args()));
             }
             Op::EaxUndef => EAX_UNDEF.set(true),
+            Op::Never => {
+                assert!(PROBE.get(), "past a call of `exit`");
+                fault(9);
+                return (0, 0, 0);
+            }
             // (`live`: the original's `_chkstk` was called from its
             // trampoline: another return address.)
             Op::Probe(..) if live::on() => {}
@@ -1130,6 +1137,12 @@ fn run_site_as(c: &mut Call, sites: &[Site], exact: bool) -> u64 {
     exec(c, n, ops, exact)
 }
 
+/// How far below a function's return address the check fills the stack and
+/// lets it write, its locals `size` bytes.
+fn deep(size: u32) -> u32 {
+    if size < 0xF000 { 0x10000 } else { (size + 0x4000).next_multiple_of(0x1000) }
+}
+
 /// The bytes of a site's locals below the return address at `esp`, and of
 /// them those above an aligned frame's base.
 fn locals(ops: &[Op], esp: u32) -> (u32, u32) {
@@ -1195,7 +1208,7 @@ fn exec(c: &mut Call, n: u32, ops: &[Op], exact: bool) -> u64 {
         // The check's: the stack ours may write, below its return address
         // (not the frames above it), and its arguments.
         WRITABLE.with_borrow_mut(|w| {
-            w.push((c.esp - 0x10000, c.esp));
+            w.push((c.esp - deep(size), c.esp));
             w.push((c.esp + 4, c.esp + 4 + 4 * n));
         });
     }
@@ -1288,6 +1301,8 @@ thread_local! {
     static EAX_UNDEF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     static METHOD_AT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// The site the check's thunk for ours runs: its stack words, ops, whether `exact`.
+/// `deep` of the site checked now.
+    static DEEP: std::cell::Cell<u32> = const { std::cell::Cell::new(0x10000) };
     static OURS: std::cell::Cell<(u32, &'static [Op], bool)> = const { std::cell::Cell::new((0, &[], false)) };
 }
 
@@ -1551,7 +1566,7 @@ fn tested(ops: &[Op], at: usize) -> bool {
             Op::Cdq => holds &= !0b100,
             Op::Movs(..) | Op::Stos(..) => holds &= !(1 << 1 | 1 << 6 | 1 << 7),
             Op::Call(..) | Op::CallReg(..) | Op::CallMem(..) | Op::CallImport(..) | Op::CallGlobal(..) => holds &= !0b111,
-            Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailImport(..) | Op::TailReg(_) | Op::TailGlobal(_) | Op::Switch(..) => return false,
+            Op::Never | Op::Ret | Op::RetN(_) | Op::Tail(..) | Op::TailImport(..) | Op::TailReg(_) | Op::TailGlobal(_) | Op::Switch(..) => return false,
             _ => {
                 if let Some(d) = writes(op) {
                     holds &= !(1 << d);
@@ -1701,7 +1716,8 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         .thunk(
             0,
             std::sync::Arc::new(|c: &mut Call| {
-                unsafe { mem::write(c.esp - 0x10000, &[FILL.get(); 0x10000]) };
+                let n = DEEP.get();
+                unsafe { mem::write(c.esp - n, &vec![FILL.get(); n as usize]) };
                 if let Some(seed) = WIDE.get() {
                     // The locals of most: 4 KB of them.
                     for i in 1..0x400 {
@@ -1747,6 +1763,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
             };
             let exact = exact(at);
             OURS.set((n, ops, exact));
+            DEEP.set(deep(locals(ops, 0x1000_0000).0));
             for op in ops {
                 if let Op::RetN(k) = *op
                     && k != pop as u32
