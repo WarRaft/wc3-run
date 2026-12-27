@@ -92,6 +92,21 @@ pub fn created(v: *mut AnyObject) {
     }
 }
 
+/// How often the screen the view is on is renewed, in 1000 s (the most, of
+/// one whose rate changes).
+pub fn rate(v: *mut AnyObject) -> Option<u32> {
+    autoreleasepool(|_| unsafe {
+        let win: *mut AnyObject = msg_send![v, window];
+        let screen: *mut AnyObject = if win.is_null() { std::ptr::null_mut() } else { msg_send![win, screen] };
+        // (macOS 12's.)
+        if screen.is_null() || !msg_send![screen, respondsToSelector: objc2::sel!(minimumRefreshInterval)] {
+            return None;
+        }
+        let secs: f64 = msg_send![screen, minimumRefreshInterval];
+        (secs > 0.0).then(|| (1000.0 / secs).round() as u32)
+    })
+}
+
 /// AppKit's events taken (all there are, none waited for).
 pub fn pump(hwnd: u32) {
     let Some(v) = view() else { return };

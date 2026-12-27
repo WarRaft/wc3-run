@@ -12,7 +12,7 @@ the game's state, so replays play turn for turn the same.
 |---|---|---|
 | the fixed-function pipeline as shaders, buffers, textures | `src/win/d3d8/gpu.rs`, `res.rs`, `device.rs` | `WC3RUN_RENDERER=gl`: the OpenGL one, a reference |
 | the render thread: passes encoded, submitted, shown | `src/win/d3d8/render.rs` | `WC3RUN_RENDER_THREAD=0` |
-| pictures at a beat of the render thread's own, what moves put farther between the game's frames; the camera a frame behind, the cursor where the system has it; **off** till seen moving by eye on every system | `src/win/d3d8/between.rs` | `WC3RUN_BETWEEN=1` (60 a second) or a rate, `=check` (the moves at the frame's own time against its uniforms, what they foretell against the next frame; `<shot>.between.bmp` beside a shot) |
+| pictures at a beat of the render thread's own, what moves put farther between the game's frames; the camera a frame behind, the cursor where the system has it; **off** till seen moving by eye on every system | `src/win/d3d8/between.rs` | `WC3RUN_BETWEEN=1` (the rate of the screen the window is on: `host::refresh_rate`) or a rate, `=check` (the moves at the frame's own time against its uniforms, what they foretell against the next frame; `<shot>.between.bmp` beside a shot) |
 | copies of models: one drawn by the game, the rest by its draw | `src/game/scene.rs` | `WC3RUN_SCENE=0`, `=check` |
 | the ground, its cliffs, the fog of war: the triangles of one texture in one draw | `src/game/ground.rs`, `draw_parts` in `src/win/d3d8/gpu.rs` | `WC3RUN_GROUND=0`, `=check` (every draw against the game's: triangles, texture, uniforms; the layers' order) |
 | the water's vertices | `src/game/water.rs` | by `WC3RUN_GROUND` |

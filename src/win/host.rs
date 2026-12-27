@@ -82,6 +82,13 @@ pub fn embed_resize(at: (i32, i32), size: (f64, f64)) {
 #[cfg(windows)]
 static PARENT: OnceLock<(isize, (i32, i32), (u32, u32))> = OnceLock::new();
 
+/// How often the screen the host's window is on is renewed, times a
+/// thousand seconds (Linux: only the host knows; 0: it doesn't either).
+#[cfg(target_os = "linux")]
+pub fn embed_rate(mhz: u32) {
+    rate_is(Some(mhz));
+}
+
 /// The host's widget under the game (Linux) gives the game its events:
 /// the pointer at `(x, y)` in the widget's logical pixels.
 pub fn embed_mouse(x: f64, y: f64) {
@@ -173,7 +180,7 @@ use objc2::{class, msg_send, msg_send_id};
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle, RawDisplayHandle, RawWindowHandle};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
@@ -433,6 +440,28 @@ pub struct Display {
 
 static DISPLAY: std::sync::OnceLock<Display> = std::sync::OnceLock::new();
 
+/// How often the screen the game's window is on is renewed, in 1000 s; 0:
+/// not known.
+static RATE: AtomicU32 = AtomicU32::new(0);
+
+/// The same, a second (any thread): 60 till it's known, or where the system
+/// doesn't say.
+pub fn refresh_rate() -> f64 {
+    match RATE.load(Ordering::Relaxed) {
+        0 => 60.0,
+        r => r as f64 / 1000.0,
+    }
+}
+
+/// (What no screen has isn't taken: a virtual one may say 0 or 1.)
+fn rate_is(mhz: Option<u32>) {
+    if let Some(r) = mhz.filter(|r| (20_000..=1_000_000).contains(r))
+        && RATE.swap(r, Ordering::Relaxed) != r
+    {
+        log::info!("the screen's rate: {} a second", refresh_rate());
+    }
+}
+
 pub fn display() -> Display {
     *DISPLAY.get().unwrap_or(&Display { width: 1920, height: 1080, scale: 1.0, game: (800, 600) })
 }
@@ -656,6 +685,7 @@ fn pump_after(gap: Duration) {
             if h.el.is_some() {
                 h.app.focus_check();
             }
+            h.app.rate_check();
             if QUIT.swap(false, Ordering::Relaxed)
                 && let Some(hwnd) = h.app.windows.keys().min().copied().or(Some(SHOWN.load(Ordering::Relaxed)).filter(|&w| w != 0)) {
                     log::info!("quit asked: the game's window closed");
@@ -1175,15 +1205,16 @@ impl Even {
             v.clear();
             s
         };
-        // Of the screen's 60 a second: those that have no new frame.
-        let (all, late): (f64, f64) = self.apart.iter().fold((0.0, 0.0), |(a, l), ms| (a + ms, l + (ms / (1000.0 / 60.0) - 1.0).max(0.0)));
+        // Of the screen's pictures: those that have no new frame.
+        let rate = refresh_rate();
+        let (all, late): (f64, f64) = self.apart.iter().fold((0.0, 0.0), |(a, l), ms| (a + ms, l + (ms * rate / 1000.0 - 1.0).max(0.0)));
         let [between, stepped] = &mut self.work;
         let s = format!(
-            "frames with a step: {}; between steps: {}; one to the next {}; {:.0}% of a 60 Hz screen's pictures had no new one",
+            "frames with a step: {}; between steps: {}; one to the next {}; {:.0}% of a {rate:.0} Hz screen's pictures had no new one",
             of(stepped),
             of(between),
             of(&mut self.apart),
-            100.0 * late / (all * 60.0 / 1000.0).max(1.0)
+            100.0 * late / (all * rate / 1000.0).max(1.0)
         );
         s
     }
@@ -1700,6 +1731,35 @@ impl App {
                 let h = d.height as f64 * 0.75;
                 let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(h * d.game.0 as f64 / d.game.1.max(1) as f64, h));
             }
+        }
+    }
+
+    /// The rate of the screen the window is on, asked every 2 seconds: no
+    /// event tells that the window is on another one, or its rate changed.
+    fn rate_check(&self) {
+        thread_local! {
+            static NEXT: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+        }
+        let hwnd = SHOWN.load(Ordering::Relaxed);
+        if hwnd == 0 || NEXT.get().is_some_and(|t| Instant::now() < t) {
+            return;
+        }
+        NEXT.set(Some(Instant::now() + Duration::from_secs(2)));
+        #[cfg(target_os = "macos")]
+        {
+            // (Not winit's: 59.99 is 59 by it.)
+            let own = || match self.windows.get(&hwnd)?.window_handle().ok()?.as_raw() {
+                RawWindowHandle::AppKit(h) => Some(h.ns_view.as_ptr() as *mut AnyObject),
+                _ => None,
+            };
+            if let Some(r) = embedded().or_else(own).and_then(embed::rate) {
+                rate_is(Some(r));
+                return;
+            }
+        }
+        // (A window out of sight is on none.)
+        if let Some(w) = self.windows.get(&hwnd) {
+            rate_is(w.current_monitor().or_else(|| w.primary_monitor()).and_then(|m| m.refresh_rate_millihertz()));
         }
     }
 

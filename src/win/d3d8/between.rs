@@ -16,7 +16,8 @@
 //! - **The cursor** (its draws come last, `transition`) is where the
 //!   system's is now, asked before each picture (Linux: as the game has it).
 //!   Another frame is drawn at once, as it comes.
-//! - **When**: a beat after the last picture, if the GPU is done with it;
+//! - **When**: a beat after the last picture, if the GPU is done with it,
+//!   or so quick that the next can be made meanwhile (`Flying::room`);
 //!   none when nothing has come and all that moves is where the last step
 //!   has it, the camera and the cursor too.
 //! - **A bar at the screen's edge** stays there, as the game holds it
@@ -28,7 +29,8 @@
 //!   `Handle::settle` drops the kept frame: the queue and the surface are
 //!   the game's thread's after it.
 //!
-//! `WC3RUN_BETWEEN=1` (60 a second) or a rate; `=check`: each frame's moves
+//! `WC3RUN_BETWEEN=1` (the rate of the screen the window is on,
+//! `host::refresh_rate`) or a rate; `=check`: each frame's moves
 //! at its own time compared with what's in it, and what it foretells with
 //! the next frame's; beside a shot, the next picture between as
 //! `<name>.between.bmp`. Off till it's seen moving by eye, and run on every
@@ -40,19 +42,41 @@ use crate::game::particles::{after, inverse};
 use crate::game::smooth::{Flow, Going, Taken};
 use std::time::{Duration, Instant};
 
-/// Pictures a second (0: none between), whether checked.
-fn how() -> (f64, bool) {
-    static HOW: OnceLock<(f64, bool)> = OnceLock::new();
+#[derive(Clone, Copy, PartialEq)]
+enum Rate {
+    /// None between.
+    Off,
+    /// As many as the screen shows.
+    Screen,
+    /// So many a second.
+    Of(f64),
+}
+
+/// How many pictures, whether checked.
+fn how() -> (Rate, bool) {
+    static HOW: OnceLock<(Rate, bool)> = OnceLock::new();
     *HOW.get_or_init(|| match std::env::var("WC3RUN_BETWEEN").as_deref() {
-        Ok("check") => (60.0, true),
-        Ok("1") => (60.0, false),
-        Ok(v) => (v.parse::<f64>().ok().filter(|r| r.is_finite()).unwrap_or(0.0).clamp(0.0, 1000.0), false),
-        Err(_) => (0.0, false),
+        Ok("check") => (Rate::Screen, true),
+        Ok("1") => (Rate::Screen, false),
+        Ok(v) => (v.parse::<f64>().ok().filter(|r| r.is_finite() && *r > 0.0).map_or(Rate::Off, |r| Rate::Of(r.min(1000.0))), false),
+        Err(_) => (Rate::Off, false),
     })
 }
 
 pub fn between() -> bool {
-    how().0 > 0.0
+    how().0 != Rate::Off
+}
+
+/// Pictures a second, now: the window may be on another screen by then.
+fn rate() -> f64 {
+    match how().0 {
+        Rate::Of(r) => r,
+        _ => host::refresh_rate(),
+    }
+}
+
+fn beat() -> Duration {
+    Duration::from_secs_f64(1.0 / rate())
 }
 
 /// What of a batch's uniforms moves.
@@ -439,14 +463,53 @@ fn cut(a: &[f32; 16], b: &[f32; 16], secs: f32) -> bool {
     }
 }
 
+/// The pictures the GPU has.
+struct Flying {
+    count: AtomicU32,
+    /// What one takes it, of late, microseconds; when it was last done.
+    each: AtomicU64,
+    done: Mutex<Instant>,
+    /// All of them, since `WC3RUN_FPS`' last word.
+    sum: AtomicU64,
+}
+
+impl Flying {
+    /// One handed over (`Device::poll` tells when it's done).
+    fn send(self: &Arc<Self>, queue: &w::Queue) {
+        self.count.fetch_add(1, Ordering::AcqRel);
+        let (own, from) = (self.clone(), Instant::now());
+        queue.on_submitted_work_done(move || {
+            let now = Instant::now();
+            // (It began on this one when it was done with the one before.)
+            let before = std::mem::replace(&mut *own.done.lock().unwrap(), now);
+            let took = now.saturating_duration_since(from.max(before)).as_micros() as u64;
+            own.sum.fetch_add(took, Ordering::Relaxed);
+            let each = own.each.load(Ordering::Relaxed);
+            own.each.store((each * 7 + took) / 8, Ordering::Relaxed);
+            own.count.fetch_sub(1, Ordering::AcqRel);
+        });
+    }
+
+    /// Whether it may be given one more: it has none, or one and is quick
+    /// enough for a picture a beat (`one`). A slower one would have a line
+    /// of them, what's seen further behind by each.
+    fn room(&self, one: Duration) -> bool {
+        match self.count.load(Ordering::Acquire) {
+            0 => true,
+            1 => Duration::from_micros(self.each.load(Ordering::Relaxed)) < one,
+            _ => false,
+        }
+    }
+}
+
 /// The render thread's.
 pub struct Between {
     pub kept: Option<Kept>,
     /// When the next picture is due.
     beat: Instant,
-    /// When a picture was last shown; whether the GPU is done with it.
+    /// When a picture was last shown.
     last: Instant,
-    done: Arc<AtomicBool>,
+    flying: Arc<Flying>,
     /// How late the frames come after their time was taken, seconds.
     lag: f64,
     camera: Camera,
@@ -457,7 +520,7 @@ pub struct Between {
 
 impl Default for Between {
     fn default() -> Self {
-        Between { kept: None, beat: Instant::now(), last: Instant::now(), done: Arc::new(AtomicBool::new(true)), lag: 0.0, camera: Camera::default(), shot: None, tally: Tally::default() }
+        Between { kept: None, beat: Instant::now(), last: Instant::now(), flying: Arc::new(Flying { count: AtomicU32::new(0), each: AtomicU64::new(0), done: Mutex::new(Instant::now()), sum: AtomicU64::new(0) }), lag: 0.0, camera: Camera::default(), shot: None, tally: Tally::default() }
     }
 }
 
@@ -473,11 +536,13 @@ struct Tally {
     /// Refreshes of the screen with nothing new; the moves of the last.
     empty: f64,
     moves: usize,
+    /// Seconds the render thread waited for the window's next picture.
+    wait: f64,
 }
 
 impl Default for Tally {
     fn default() -> Self {
-        Tally { since: Instant::now(), game: 0, first: 0, again: 0, lone: 0, empty: 0.0, moves: 0 }
+        Tally { since: Instant::now(), game: 0, first: 0, again: 0, lone: 0, empty: 0.0, moves: 0, wait: 0.0 }
     }
 }
 
@@ -485,32 +550,37 @@ impl Between {
     /// When the next picture is due; None: nothing to draw.
     pub fn due(&self) -> Option<Instant> {
         self.kept.as_ref()?;
-        Some(if self.done.load(Ordering::Acquire) { self.beat } else { self.beat.max(Instant::now() + Duration::from_millis(1)) })
+        Some(if self.flying.room(beat()) { self.beat } else { self.beat.max(Instant::now() + Duration::from_millis(1)) })
     }
 
     /// A picture begun: the next beat is one after this one's, not after
     /// the picture's end (unless this one came late by a whole one).
     fn begun(&mut self) {
-        let one = Duration::from_secs_f64(1.0 / how().0);
+        let one = beat();
         let now = Instant::now();
         self.beat = if now > self.beat + one { now + one } else { self.beat + one };
+    }
+
+    /// The window's next picture was waited for since `from`.
+    pub fn waited(&mut self, from: Instant) {
+        self.tally.wait += from.elapsed().as_secs_f64();
     }
 
     /// A picture shown.
     fn shown(&mut self, queue: &w::Queue) {
         let now = Instant::now();
         if between() {
-            let done = Arc::new(AtomicBool::new(false));
-            self.done = done.clone();
-            queue.on_submitted_work_done(move || done.store(true, Ordering::Release));
+            self.flying.send(queue);
         }
         static ON: OnceLock<bool> = OnceLock::new();
         if *ON.get_or_init(|| std::env::var_os("WC3RUN_FPS").is_some()) {
             let t = &mut self.tally;
-            t.empty += ((now - self.last).as_secs_f64() * 60.0 - 1.0).max(0.0);
+            t.empty += ((now - self.last).as_secs_f64() * rate() - 1.0).max(0.0);
             let secs = (now - t.since).as_secs_f64();
             if secs >= 5.0 {
-                log::info!("shown: {} of the game's {} frames, {} of them again, {} as they came; {} moves in the last, {:.1} ms late; {:.0}% of a 60 Hz screen's pictures had no new one", t.first, t.game, t.again, t.lone, t.moves, self.lag * 1e3, 100.0 * t.empty / (secs * 60.0));
+                let each = 1e3 / (t.first + t.again + t.lone).max(1) as f64;
+                log::info!("a picture: {:.1} ms of the GPU, {:.1} ms waiting for the window", self.flying.sum.swap(0, Ordering::Relaxed) as f64 / 1e6 * each, t.wait * each);
+                log::info!("shown: {} of the game's {} frames, {} of them again, {} as they came; {} moves in the last, {:.1} ms late; {:.0}% of a {:.0} Hz screen's pictures had no new one", t.first, t.game, t.again, t.lone, t.moves, self.lag * 1e3, 100.0 * t.empty / (secs * rate()), rate());
                 *t = Tally { since: now, ..Tally::default() };
             }
         }
@@ -563,7 +633,7 @@ impl Out {
     /// The kept frame's picture, what moves put where it is by now.
     pub fn again(&mut self) {
         let _ = self.device.poll(w::PollType::Poll);
-        if !self.between.done.load(Ordering::Acquire) {
+        if !self.between.flying.room(beat()) {
             return;
         }
         let Some(mut k) = self.between.kept.take() else { return };

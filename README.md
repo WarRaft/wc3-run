@@ -81,9 +81,10 @@ half idle ([performance](docs/performance.md)), so in order:
    what frees the frame from the game's thread. Nothing written back. There,
    off (`WC3RUN_BETWEEN=1`, `src/win/d3d8/between.rs`): all that
    moves goes along (models, circles, health bars, particles, ribbons, the
-   camera, the cursor). Before it's on: the screen's own rate instead of 60;
-   a look by eye at it moving; run on Linux and Windows (only compiled there),
-   Linux's cursor (as the game has it now).
+   camera, the cursor), as often as the window's screen is renewed. Before
+   it's on: a look by eye at it moving, on a quick screen too; Linux and
+   Windows on a real GPU (run there on the virtual machines' software ones
+   only); Linux's cursor (as the game has it now).
 2. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
    a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
    the camera's natives a map calls 50 times a second 1.2%; the device not told its 8

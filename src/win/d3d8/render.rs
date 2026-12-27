@@ -609,7 +609,10 @@ impl Out {
     /// A frame's end: the back buffer copied to the window, and read back
     /// for a shot.
     pub(super) fn end(&mut self, enc: &mut w::CommandEncoder, end: &End) -> Option<Shown> {
-        let frame = match self.surface.get_current_texture() {
+        let from = std::time::Instant::now();
+        let frame = self.surface.get_current_texture();
+        self.between.waited(from);
+        let frame = match frame {
             w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
             w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {
                 self.outdated.store(true, Ordering::Relaxed);
