@@ -868,7 +868,7 @@ fn find_replay(frame: u64) {
 /// n milliseconds after the map is seen (its loading over, however long;
 /// no key is waited for then: no one's there to press it). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
-/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `type <text>`, `shot <file.bmp>`, `close` (the
+/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held), `type <text>`, `shot <file.bmp>`, `close` (the
 /// window's close button).
 ///
 /// A place's numbers with a point in them are parts of the window (`click
@@ -964,6 +964,12 @@ fn script(frame: u64) {
                 let vk = a.get(1).and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).unwrap_or(0);
                 window::post(Msg { hwnd, msg: 0x100, wparam: vk, lparam: 1 }, None);
                 window::post(Msg { hwnd, msg: 0x101, wparam: vk, lparam: 0xC000_0001 }, None);
+            }
+            // Held till its `up` (`down 12`: Alt, the health bars shown).
+            Some(way @ ("down" | "up")) => {
+                if let Some(vk) = a.get(1).and_then(|v| u32::from_str_radix(v.trim_start_matches("0x"), 16).ok()).filter(|&v| v < 256) {
+                    key(hwnd, vk, way == "down", None);
+                }
             }
             // Held together: the last pressed with the ones before it (`chord 11 56`: Ctrl+V).
             Some("chord") => {

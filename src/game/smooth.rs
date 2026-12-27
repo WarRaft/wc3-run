@@ -14,18 +14,25 @@
 //!   gone farther than a thing goes in a step (a blink), is where it is;
 //!   one moved between the steps goes by the real time (the ghost of a
 //!   building under the cursor): left alone.
+//! - **What goes with a unit**: a picture on the ground (a selection circle,
+//!   a shadow, a map's image: `covers`), put between its own two places
+//!   before the game makes its triangles; a health bar (`bar`), the place
+//!   it's put over.
 //! - **The game's state isn't touched**: the table is read by the game too
 //!   (what's under the cursor, the heights on platforms), so what's put in
-//!   it for a flush of the scene is taken out right after.
-//! - A step late: 25 ms, for the models alone. Particles, health bars and
-//!   the ground's pictures are where the game has them.
+//!   it for a flush of the scene is taken out right after; a picture's place
+//!   the same.
+//! - A step late: 25 ms, all of these alike. Particles are where the game
+//!   has them.
 //!
 //! `WC3RUN_SMOOTH=0`: as the game draws. `=log`: how even the motion is.
 
-use crate::mem;
+use crate::cpu::{Call, Cpu};
+use crate::{hook, mem};
 use std::cell::RefCell;
 use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
 /// The clocks (`Clock_Of`): the game's time, how often it wrapped, by what.
@@ -142,6 +149,11 @@ struct Smooth {
     shown: f64,
     /// What's put in the table and what was there.
     put: Vec<(u32, Vec<Matrix>)>,
+    /// The ground's pictures by their number, the health bars by their unit.
+    covers: HashMap<(u32, u32), Past>,
+    bars: HashMap<(u32, u32), Past>,
+    /// Where each picture's triangles were last made for.
+    made: HashMap<u32, [u32; 3]>,
     log: Log,
 }
 
@@ -149,6 +161,15 @@ struct Smooth {
 /// uneven their way is: what the game has, what's drawn.
 #[derive(Default)]
 struct Log {
+    /// The models', the ground's pictures', the health bars'.
+    of: [Kind; 3],
+    /// How many times the game moved a picture or a bar and not the models
+    /// by it, or them and not it (they'd be shown a step apart); of how many.
+    apart: [(u64, u64); 2],
+}
+
+#[derive(Default)]
+struct Kind {
     moving: [u64; 2],
     stood: [u64; 2],
     last: HashMap<(u32, u32), [[f32; 3]; 2]>,
@@ -186,16 +207,7 @@ pub fn before(frame: u64) {
     let Some(step) = game_time() else { return };
     SMOOTH.with_borrow_mut(|s| {
         let now = real();
-        if s.frame != frame {
-            s.frame = frame;
-            s.shown = s.pace.show(now, step);
-            if frame.is_multiple_of(256) {
-                s.past.retain(|_, p| p.frame + 256 > frame);
-            }
-            if how() == 2 {
-                s.log.frame();
-            }
-        }
+        s.turn(frame, now, step);
         let table = rd(MATRICES);
         for (count, list, size, piece) in LISTS {
             for i in 0..rd(count).min(MOST) {
@@ -231,75 +243,254 @@ pub fn after() {
     });
 }
 
-impl Smooth {
-    fn piece(&mut self, key: (u32, u32), at: u32, there: &mut [Matrix], frame: u64, now: f64, step: f64) {
-        let shown = self.shown;
-        let p = match self.past.entry(key) {
-            std::collections::hash_map::Entry::Vacant(e) => {
-                e.insert(Past { was: there.to_vec(), is: there.to_vec(), was_at: step, is_at: step, frame, still: true, own: 0.0 });
-                return;
-            }
-            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
-        };
-        if p.frame == frame {
-            // Another entry of the same piece (its layers): done.
-            return;
+/// A thing now at `there`: `None` it's there, else how far it is on its way
+/// from `was` to `is` at the time shown.
+fn way(past: &mut HashMap<(u32, u32), Past>, key: (u32, u32), there: &[Matrix], frame: u64, now: f64, step: f64, shown: f64) -> Option<f32> {
+    let p = match past.entry(key) {
+        std::collections::hash_map::Entry::Vacant(e) => {
+            e.insert(Past { was: there.to_vec(), is: there.to_vec(), was_at: step, is_at: step, frame, still: true, own: 0.0 });
+            return None;
         }
-        // Out of sight for a while: as if just seen.
-        let fresh = p.is.len() != there.len() || p.frame + 30 < frame || step < p.is_at;
-        p.frame = frame;
-        if fresh {
-            p.was.clear();
-            p.was.extend_from_slice(there);
-            p.is.clone_from(&p.was);
-            (p.was_at, p.is_at, p.still) = (step, step, true);
-            return;
-        }
-        let same = p.is.as_slice() == &*there;
-        if step > p.is_at {
-            if same {
-                if !p.still {
-                    p.was.copy_from_slice(there);
-                }
-                p.still = true;
-            } else {
-                std::mem::swap(&mut p.was, &mut p.is);
-                p.is.copy_from_slice(there);
-                p.still = false;
-            }
-            (p.was_at, p.is_at) = (p.is_at, step);
-            let far = (0..3).map(|k| (p.is[0][9 + k] - p.was[0][9 + k]).powi(2)).sum::<f32>().sqrt() as f64;
-            if far > JUMP * (p.is_at - p.was_at) {
+        std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+    };
+    // Out of sight for a while: as if just seen.
+    let fresh = p.is.len() != there.len() || p.frame + 30 < frame || step < p.is_at;
+    p.frame = frame;
+    if fresh {
+        p.was.clear();
+        p.was.extend_from_slice(there);
+        p.is.clone_from(&p.was);
+        (p.was_at, p.is_at, p.still) = (step, step, true);
+        return None;
+    }
+    let same = p.is.as_slice() == there;
+    if step > p.is_at {
+        if same {
+            if !p.still {
                 p.was.copy_from_slice(there);
-                p.still = true;
             }
-        } else if !same {
-            // Between the steps: turned to the camera (its bones), or one
-            // that goes by the real time.
-            if p.is[0][9..] != there[0][9..] {
-                p.own = now + 1.0;
-            }
+            p.still = true;
+        } else {
+            std::mem::swap(&mut p.was, &mut p.is);
             p.is.copy_from_slice(there);
             p.still = false;
         }
-        let raw = [there[0][9], there[0][10], there[0][11]];
-        if !p.still && now > p.own && p.is_at > p.was_at {
-            let t = ((shown - p.was_at) / (p.is_at - p.was_at)).clamp(0.0, 1.0) as f32;
-            if t < 1.0 {
-                self.put.push((at, there.to_vec()));
-                for ((m, a), b) in there.iter_mut().zip(&p.was).zip(&p.is) {
-                    *m = if a == b { *b } else { between(a, b, t) };
-                }
+        (p.was_at, p.is_at) = (p.is_at, step);
+        let far = (0..3).map(|k| (p.is[0][9 + k] - p.was[0][9 + k]).powi(2)).sum::<f32>().sqrt() as f64;
+        if far > JUMP * (p.is_at - p.was_at) {
+            p.was.copy_from_slice(there);
+            p.still = true;
+        }
+    } else if !same {
+        // Between the steps: turned to the camera (its bones), or one
+        // that goes by the real time.
+        if p.is[0][9..] != there[0][9..] {
+            p.own = now + 1.0;
+        }
+        p.is.copy_from_slice(there);
+        p.still = false;
+    }
+    if p.still || now <= p.own || p.is_at <= p.was_at {
+        return None;
+    }
+    let t = ((shown - p.was_at) / (p.is_at - p.was_at)).clamp(0.0, 1.0) as f32;
+    (t < 1.0).then_some(t)
+}
+
+/// A thing that is a place alone.
+fn place(at: [f32; 3]) -> Matrix {
+    [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, at[0], at[1], at[2]]
+}
+
+impl Smooth {
+    /// The time shown at this frame, worked out by the first to ask, and
+    /// again if the game made a step since.
+    fn turn(&mut self, frame: u64, now: f64, step: f64) {
+        if self.frame == frame && self.pace.step == step {
+            return;
+        }
+        self.shown = self.pace.show(now, step);
+        if self.frame == frame {
+            return;
+        }
+        self.frame = frame;
+        if frame.is_multiple_of(256) {
+            for past in [&mut self.past, &mut self.covers, &mut self.bars] {
+                past.retain(|_, p| p.frame + 256 > frame);
             }
         }
         if how() == 2 {
-            self.log.now.insert(key, [raw, [there[0][9], there[0][10], there[0][11]]]);
+            self.log.frame();
+        }
+    }
+
+    /// Where a thing that is a place alone is shown.
+    fn shown_at(&mut self, bar: bool, key: u32, at: [f32; 3], frame: u64, now: f64, step: f64) -> [f32; 3] {
+        let past = if bar { &mut self.bars } else { &mut self.covers };
+        let key = (key, bar as u32);
+        let mut out = at;
+        if let Some(t) = way(past, key, &[place(at)], frame, now, step, self.shown) {
+            let p = &past[&key];
+            out = std::array::from_fn(|k| p.was[0][9 + k] + (p.is[0][9 + k] - p.was[0][9 + k]) * t);
+        }
+        if how() == 2 {
+            self.log.of[1 + bar as usize].now.insert(key, [at, out]);
+        }
+        out
+    }
+
+    fn piece(&mut self, key: (u32, u32), at: u32, there: &mut [Matrix], frame: u64, now: f64, step: f64) {
+        if self.past.get(&key).is_some_and(|p| p.frame == frame) {
+            // Another entry of the same piece (its layers): done.
+            return;
+        }
+        let raw = [there[0][9], there[0][10], there[0][11]];
+        if let Some(t) = way(&mut self.past, key, there, frame, now, step, self.shown) {
+            let p = &self.past[&key];
+            self.put.push((at, there.to_vec()));
+            for ((m, a), b) in there.iter_mut().zip(&p.was).zip(&p.is) {
+                *m = if a == b { *b } else { between(a, b, t) };
+            }
+        }
+        if how() == 2 {
+            self.log.of[0].now.insert(key, [raw, [there[0][9], there[0][10], there[0][11]]]);
+        }
+    }
+}
+
+/// Before the ground's pictures are made ready for a frame
+/// (`Terrain_ReadyCovers`): their count and address, one's size, its flags
+/// (there, shown, its triangles to be made), its place.
+const READY: (u32, [u8; 10]) = (0x6F75_ABD0, [0x51, 0x53, 0x8B, 0xD9, 0x8B, 0x83, 0xC8, 0x02, 0x00, 0x00]);
+const COVERS: (u32, u32, u32) = (0x2C8, 0x2CC, 0xA0);
+const FLAGS: u32 = 4;
+const PLACE: u32 = 0xC;
+const MAKE: u32 = 8;
+
+/// A unit's place for what's put over it on the screen
+/// (`Widget_BarPlace`), asked by `Widget_OnScreen` alone here.
+const OVER: (u32, [u8; 10]) = (0x6F33_3FB0, [0x6A, 0xFF, 0x68, 0xE8, 0xCF, 0x81, 0x6F, 0x64, 0xA1, 0x00]);
+const ASKED_FROM: u32 = 0x6F33_424D;
+
+static ORIGINALS: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
+
+fn read_place(at: u32) -> [f32; 3] {
+    std::array::from_fn(|k| f32::from_bits(rd(at + 4 * k as u32)))
+}
+
+fn write_place(at: u32, p: [f32; 3]) {
+    for (k, v) in p.into_iter().enumerate() {
+        unsafe { mem::write_u32(at + 4 * k as u32, v.to_bits()) };
+    }
+}
+
+/// The ground's pictures made ready where they're shown, their places the
+/// game's again after.
+fn covers(c: &mut Call) -> u64 {
+    let (terrain, seen) = (c.ecx, c.arg(0));
+    let frame = crate::win::d3d8::skin::frame();
+    let mut put: Vec<(u32, [f32; 3])> = Vec::new();
+    if let Some(step) = game_time() {
+        SMOOTH.with_borrow_mut(|s| {
+            let now = real();
+            s.turn(frame, now, step);
+            let (n, list) = (rd(terrain + COVERS.0), rd(terrain + COVERS.1));
+            for i in 0..n.min(MOST) {
+                let cover = list + COVERS.2 * i;
+                let flags = rd(cover + FLAGS);
+                if flags & 3 != 3 {
+                    continue;
+                }
+                let at = read_place(cover + PLACE);
+                let shown = s.shown_at(false, i, at, frame, now, step);
+                let bits = shown.map(f32::to_bits);
+                if shown != at {
+                    write_place(cover + PLACE, shown);
+                    put.push((cover + PLACE, at));
+                }
+                if s.made.insert(i, bits).is_some_and(|was| was != bits) {
+                    unsafe { mem::write_u32(cover + FLAGS, flags | MAKE) };
+                }
+            }
+        });
+    }
+    let r = hook::call_fast(c.cpu, ORIGINALS[0].load(Ordering::Relaxed), terrain, c.edx, &[seen]);
+    for (at, was) in put {
+        write_place(at, was);
+    }
+    r as u64
+}
+
+/// A unit's place, as it's shown when it's for its health bar.
+fn bar(c: &mut Call) -> u64 {
+    let (out, unit) = (c.ecx, c.edx);
+    let from = rd(c.esp);
+    let r = hook::call_fast(c.cpu, ORIGINALS[1].load(Ordering::Relaxed), out, unit, &[]);
+    if from != ASKED_FROM || unit == 0 {
+        return r as u64;
+    }
+    if let Some(step) = game_time() {
+        SMOOTH.with_borrow_mut(|s| {
+            let (now, frame) = (real(), crate::win::d3d8::skin::frame());
+            s.turn(frame, now, step);
+            write_place(out, s.shown_at(true, unit, read_place(out), frame, now, step));
+        });
+    }
+    r as u64
+}
+
+pub fn install(cpu: &mut dyn Cpu) {
+    if how() == 0 {
+        return;
+    }
+    type Ours = fn(&mut Call) -> u64;
+    let hooks: [((u32, [u8; 10]), u16, Ours); 2] = [(READY, 4, covers), (OVER, 0, bar)];
+    for (((at, starts), pop, ours), original) in hooks.into_iter().zip(&ORIGINALS) {
+        let now = unsafe { mem::slice(at, starts.len() as u32) };
+        // A chain of calls may already be ours there (`call_chains`).
+        if now != starts && now[0] != 0xE9 {
+            log::error!("smooth: Game.dll's {at:#x} isn't what's expected");
+            continue;
+        }
+        match hook::switchable(cpu, at, pop, Arc::new(ours), true) {
+            Ok(s) => original.store(s.original, Ordering::Relaxed),
+            Err(e) => log::error!("smooth: {at:#x}: {e}"),
         }
     }
 }
 
 impl Log {
     fn frame(&mut self) {
+        self.apart();
+        for (kind, name, most) in self.of.iter_mut().zip(["models", "ground's pictures", "health bars"]).zip([20_000, 2000, 2000]).map(|((k, n), m)| (k, n, m)) {
+            kind.frame(name, most);
+        }
+    }
+}
+
+impl Log {
+    fn apart(&mut self) {
+        let models: Vec<_> = self.of[0].now.iter().filter_map(|(k, is)| Some((is[0], self.of[0].last.get(k)?[0]))).collect();
+        for (which, name) in [(1, "ground's pictures"), (2, "health bars")] {
+            let (apart, count) = &mut self.apart[which - 1];
+            for (key, is) in &self.of[which].now {
+                let Some(was) = self.of[which].last.get(key).filter(|was| was[1] != is[1]) else { continue };
+                let mut by = models.iter().filter(|(m, _)| (m[0] - is[0][0]).hypot(m[1] - is[0][1]) < 50.0).map(|(m, w)| m != w).peekable();
+                if by.peek().is_some() {
+                    *apart += (by.any(|stepped| stepped) != (is[0] != was[0])) as u64;
+                    *count += 1;
+                }
+            }
+            if *count > 5000 {
+                log::info!("smooth: the {name} moved by the game in another frame than their models: {:.2}%", 100.0 * *apart as f64 / *count as f64);
+                (*apart, *count) = (0, 0);
+            }
+        }
+    }
+}
+
+impl Kind {
+    fn frame(&mut self, name: &str, most: u64) {
         let now = std::mem::take(&mut self.now);
         for (k, is) in &now {
             let Some(was) = self.last.get(k) else { continue };
@@ -314,9 +505,9 @@ impl Log {
             }
         }
         self.last = now;
-        if self.moving[0] > 20_000 {
+        if self.moving[0] > most {
             let share = |i: usize| 100.0 * self.stood[i] as f64 / self.moving[i] as f64;
-            log::info!("smooth: of what moves, stood still between two frames: the game's {:.1}%, ours {:.1}%", share(0), share(1));
+            log::info!("smooth: of the {name} that move, stood still between two frames: the game's {:.1}%, ours {:.1}%", share(0), share(1));
             (self.moving, self.stood) = ([0; 2], [0; 2]);
         }
     }

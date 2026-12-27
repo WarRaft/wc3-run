@@ -77,9 +77,8 @@ written in `docs/`.
 2026-12-25). In a busy fight the game's one thread holds the frame, the GPU
 half idle ([performance](docs/performance.md)), so in order:
 
-1. **What stands over a smooth unit moved with it**: health bars (stage 15,
-   `CPreselectUI`, `CStatBar`; where they're put isn't found yet: not in
-   +0x3647a0, +0x364a50), selection circles, particles tremble by a step.
+1. **Particles moved with a smooth unit**: they still tremble by a step
+   (circles and health bars go with it, `src/game/smooth.rs`).
 2. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
    what frees the frame from the game's thread. Nothing written back.
 3. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;

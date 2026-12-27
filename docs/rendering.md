@@ -18,7 +18,7 @@ the game's state, so replays play turn for turn the same.
 | copies next to one another in one instanced draw, up to 64 (their matrices where a skinned draw's bones are) | `draw_run` in `src/win/d3d8/gpu.rs`, gathered by `src/game/scene.rs` | `WC3RUN_INSTANCES=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | a pixel's light only where it's seen: the depth of what's whole first, the alpha test before the light ([performance](performance.md)) | `Spare`, `First` in `src/win/d3d8/gpu.rs`, `render.rs` | `WC3RUN_SPARE=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | bones by the GPU | `src/win/d3d8/skin.rs` | `WC3RUN_SKIN=0`, `=check` |
-| models drawn smooth between the game's 25 ms steps | `src/game/smooth.rs` | `WC3RUN_SMOOTH=0`, `=log` |
+| models, selection circles and the ground's other pictures, health bars drawn smooth between the game's 25 ms steps | `src/game/smooth.rs` | `WC3RUN_SMOOTH=0`, `=log` (how even they go; whether a circle and its unit step in one frame) |
 | which stage of the world a draw is of | `src/game/stages.rs` | |
 | models at the screen's edges, their shadows kept | `src/game/view.rs` | |
 | the lamps: every light of the world | `src/win/d3d8/lights.rs` | `WC3RUN_ALL_LIGHTS=0` |

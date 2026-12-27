@@ -691,6 +691,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     scene::install(cpu);
     ground::install(cpu);
     water::install(cpu);
+    smooth::install(cpu);
     typing::install(cpu);
     glyphs::install(cpu);
     sounds::install(cpu);
