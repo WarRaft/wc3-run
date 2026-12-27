@@ -52,7 +52,7 @@ by itself.)
 A frame with a step of the game's in it takes 5 ms more than one between, and
 a busy computer makes all of them longer: then the screen has nothing new at
 some of its refreshes. With the render thread's own beat
-(`WC3RUN_BETWEEN=1`, `src/win/d3d8/between.rs`; off yet) that's 7-8% of them
+(`src/win/d3d8/between.rs`) that's 7-8% of them
 where it was 26-28%, the game's thread at 47 frames a second both times; at 64
 there's nothing to win on a 60 Hz screen. Filling the gaps alone, each frame of the
 game's still drawn as it comes, was tried: 22% to 19%, the next frame comes

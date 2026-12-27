@@ -98,9 +98,14 @@ pub struct Handle {
     belts: Vec<w::util::StagingBelt>,
 }
 
+/// Whether it's a thread of its own.
+pub fn apart() -> bool {
+    !std::env::var("WC3RUN_RENDER_THREAD").is_ok_and(|v| v == "0")
+}
+
 pub fn start(mut out: Out) -> Handle {
     let outdated = out.outdated.clone();
-    let way = if std::env::var("WC3RUN_RENDER_THREAD").is_ok_and(|v| v == "0") {
+    let way = if !apart() {
         Way::Here(Box::new(out))
     } else {
         let (jobs, theirs) = channel::<Option<Job>>();

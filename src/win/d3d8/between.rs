@@ -29,12 +29,12 @@
 //!   `Handle::settle` drops the kept frame: the queue and the surface are
 //!   the game's thread's after it.
 //!
-//! `WC3RUN_BETWEEN=1` (the rate of the screen the window is on,
-//! `host::refresh_rate`) or a rate; `=check`: each frame's moves
+//! As often as the screen the window is on is renewed
+//! (`host::refresh_rate`); `WC3RUN_BETWEEN=<a rate>`; `=0`: each frame drawn
+//! as it comes (so too with no render thread); `=check`: each frame's moves
 //! at its own time compared with what's in it, and what it foretells with
 //! the next frame's; beside a shot, the next picture between as
-//! `<name>.between.bmp`. Off till it's seen moving by eye, and run on every
-//! system.
+//! `<name>.between.bmp`.
 
 use super::render::{End, Out};
 use super::*;
@@ -56,10 +56,11 @@ enum Rate {
 fn how() -> (Rate, bool) {
     static HOW: OnceLock<(Rate, bool)> = OnceLock::new();
     *HOW.get_or_init(|| match std::env::var("WC3RUN_BETWEEN").as_deref() {
+        // (No thread to draw them.)
+        _ if !super::render::apart() => (Rate::Off, false),
         Ok("check") => (Rate::Screen, true),
-        Ok("1") => (Rate::Screen, false),
+        Ok("1") | Err(_) => (Rate::Screen, false),
         Ok(v) => (v.parse::<f64>().ok().filter(|r| r.is_finite() && *r > 0.0).map_or(Rate::Off, |r| Rate::Of(r.min(1000.0))), false),
-        Err(_) => (Rate::Off, false),
     })
 }
 

@@ -78,13 +78,10 @@ written in `docs/`.
 half idle ([performance](docs/performance.md)), so in order:
 
 1. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
-   what frees the frame from the game's thread. Nothing written back. There,
-   off (`WC3RUN_BETWEEN=1`, `src/win/d3d8/between.rs`): all that
-   moves goes along (models, circles, health bars, particles, ribbons, the
-   camera, the cursor), as often as the window's screen is renewed. Before
-   it's on: a look by eye at it moving, on a quick screen too; Linux and
-   Windows on a real GPU (run there on the virtual machines' software ones
-   only); Linux's cursor (as the game has it now).
+   what frees the frame from the game's thread. There and on
+   (`src/win/d3d8/between.rs`). Left: Linux's cursor from the system (as the
+   game has it now); a look at a quick screen (over 60 Hz), and at Linux and
+   Windows with a real GPU.
 2. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
    a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
    the camera's natives a map calls 50 times a second 1.2%; the device not told its 8
