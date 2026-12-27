@@ -94,7 +94,7 @@ pub mod triangles;
 pub mod platforms;
 mod registers;
 mod scene;
-mod smooth;
+pub mod smooth;
 pub mod screen;
 mod device;
 pub mod view;

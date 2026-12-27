@@ -111,6 +111,13 @@ pub struct Skin {
     pub mesh: Arc<Mesh>,
     /// The matrices, 3 rows of 4 each (a vertex times a row).
     pub palette: Arc<Vec<f32>>,
+    /// Where the game has them.
+    pub from: u32,
+}
+
+/// The game's matrices as the palette's rows.
+pub fn rows(matrices: impl Iterator<Item = [f32; 12]>) -> Vec<f32> {
+    matrices.flat_map(|m| (0..3).flat_map(move |k| [m[k], m[3 + k], m[6 + k], m[9 + k]])).collect()
 }
 
 impl Skin {
@@ -118,14 +125,8 @@ impl Skin {
     /// place last).
     pub fn new(mesh: Arc<Mesh>, matrices: u32) -> Skin {
         let from = unsafe { mem::slice(matrices, 48 * mesh.bones) };
-        let mut palette = Vec::with_capacity(12 * mesh.bones as usize);
-        for m in from.chunks_exact(48) {
-            let m: [f32; 12] = std::array::from_fn(|i| f32::from_le_bytes(m[4 * i..4 * i + 4].try_into().unwrap()));
-            for k in 0..3 {
-                palette.extend([m[k], m[3 + k], m[6 + k], m[9 + k]]);
-            }
-        }
-        Skin { mesh, palette: Arc::new(palette) }
+        let palette = rows(from.chunks_exact(48).map(|m| std::array::from_fn(|i| f32::from_le_bytes(m[4 * i..4 * i + 4].try_into().unwrap()))));
+        Skin { mesh, palette: Arc::new(palette), from: matrices }
     }
 
     /// The box its vertices are in (a little more: each bone's box turned).
@@ -232,7 +233,8 @@ impl Gpu {
 
     /// A palette put with the uniforms (the last one again if the same):
     /// its offset. (`room` made for P_SIZE before.)
-    pub fn palette(&mut self, p: &Arc<Vec<f32>>) -> u32 {
+    pub fn palette(&mut self, k: &Skin) -> u32 {
+        let p = &k.palette;
         if let Some((at, last)) = &self.last_p
             && Arc::ptr_eq(last, p) {
                 return *at;
@@ -241,6 +243,9 @@ impl Gpu {
         floats(&mut self.uni, p);
         self.uni.resize(self.uni.len().next_multiple_of(256), 0);
         self.last_p = Some((at, p.clone()));
+        if between() && let Some(going) = crate::game::smooth::bones_going(k.from) {
+            self.moves.push(between::Move::Bones { at, count: p.len() / 12, going });
+        }
         at
     }
 }

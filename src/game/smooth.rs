@@ -53,7 +53,7 @@ fn rd(a: u32) -> u32 {
     unsafe { mem::read_u32(a) }
 }
 
-fn game_time() -> Option<f64> {
+pub fn game_time() -> Option<f64> {
     let c = rd(CLOCKS);
     if c == 0 {
         return None;
@@ -104,7 +104,70 @@ impl Pace {
     }
 }
 
-type Matrix = [f32; 12];
+pub type Matrix = [f32; 12];
+
+/// A piece put on its way for this flush: what the render thread puts
+/// farther on it (`d3d8::between`), told by the draws that use it.
+pub struct Going {
+    pub was: Vec<Matrix>,
+    pub is: Vec<Matrix>,
+    was_at: f64,
+    is_at: f64,
+}
+
+impl Going {
+    /// Its matrix `i` when `shown` is.
+    pub fn at(&self, i: usize, shown: f64) -> Matrix {
+        let (a, b) = (&self.was[i], &self.is[i]);
+        let t = ((shown - self.was_at) / (self.is_at - self.was_at)).clamp(0.0, 1.0) as f32;
+        if a == b || t >= 1.0 { *b } else { between(a, b, t) }
+    }
+}
+
+/// When a flush's pieces were put on their way.
+#[derive(Clone, Copy)]
+pub struct Taken {
+    /// The real moment.
+    pub at: Instant,
+    /// The time shown, the last step's (it goes no farther).
+    pub shown: f64,
+    pub step: f64,
+    /// The game's seconds in a real one.
+    pub speed: f64,
+}
+
+/// The pieces of this flush by where their matrices are in the table, and
+/// by the matrix of those that have one.
+#[derive(Default)]
+struct Ways {
+    by_place: HashMap<u32, Arc<Going>>,
+    by_matrix: HashMap<[u32; 12], Arc<Going>>,
+    taken: Option<Taken>,
+}
+
+thread_local! {
+    static WAYS: RefCell<Ways> = RefCell::default();
+}
+
+/// The piece whose bones' matrices are at `at` in the table.
+pub fn bones_going(at: u32) -> Option<Arc<Going>> {
+    WAYS.with_borrow(|w| w.by_place.get(&at).cloned())
+}
+
+/// The piece drawn with this world matrix (4 rows of 4).
+pub fn going(world: &[f32; 16]) -> Option<Arc<Going>> {
+    WAYS.with_borrow(|w| {
+        if w.by_matrix.is_empty() {
+            return None;
+        }
+        w.by_matrix.get(&std::array::from_fn(|i| world[i / 3 * 4 + i % 3].to_bits())).cloned()
+    })
+}
+
+/// The last flush's time, once.
+pub fn taken() -> Option<Taken> {
+    WAYS.with_borrow_mut(|w| w.taken.take())
+}
 
 /// A piece at the last two steps.
 struct Past {
@@ -234,6 +297,9 @@ pub fn before(frame: u64) {
                 s.piece((instance, geoset), table + 0x30 * slot, there, frame, now, step);
             }
         }
+        if crate::win::d3d8::between() {
+            WAYS.with_borrow_mut(|w| w.taken = Some(Taken { at: Instant::now(), shown: s.shown, step, speed: s.pace.speed() }));
+        }
     });
 }
 
@@ -243,6 +309,10 @@ pub fn after() {
         for (at, was) in s.put.drain(..) {
             unsafe { matrices(at, was.len() as u32) }.copy_from_slice(&was);
         }
+    });
+    WAYS.with_borrow_mut(|w| {
+        w.by_place.clear();
+        w.by_matrix.clear();
     });
 }
 
@@ -353,6 +423,15 @@ impl Smooth {
             self.put.push((at, there.to_vec()));
             for ((m, a), b) in there.iter_mut().zip(&p.was).zip(&p.is) {
                 *m = if a == b { *b } else { between(a, b, t) };
+            }
+            if crate::win::d3d8::between() {
+                let g = Arc::new(Going { was: p.was.clone(), is: p.is.clone(), was_at: p.was_at, is_at: p.is_at });
+                WAYS.with_borrow_mut(|w| {
+                    if there.len() == 1 {
+                        w.by_matrix.insert(there[0].map(f32::to_bits), g.clone());
+                    }
+                    w.by_place.insert(at, g);
+                });
             }
         }
         if how() == 2 {

@@ -29,6 +29,9 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
   compare two builds in turns, several times, look at the load first, and take
   a part's share of the profile, not one frame rate. A sample's own share of a
   guest function is right; what it calls inside the JIT isn't seen under it.
+- **How even it is**, with `WC3RUN_FPS=1` too: a frame's work with a step of
+  the game's (25 ms) and between steps, and how many of a 60 Hz screen's
+  pictures had nothing new (`shown:`, the render thread's: what's seen).
 - A game out of focus is paused: `WC3RUN_BACKGROUND=1` or `WC3RUN_ACTIVE=1`.
 - The fights of a melee replay: Auto Camera and speed 3X clicked by
   `WC3RUN_SCRIPT` (`2000:move 2563 1973;2002:click 2563 1973;2010:move 2405
@@ -45,6 +48,16 @@ alone give none. The GPU held it first till its pixels were made cheaper (46
 frames a second, three runs of three); now it takes 9.7 ms. (A thread's sample
 shows it busy, not that it's what holds the frame: the GPU's time is measured
 by itself.)
+
+A frame with a step of the game's in it takes 5 ms more than one between, and
+a busy computer makes all of them longer: then the screen has nothing new at
+some of its refreshes. With the render thread's own beat
+(`WC3RUN_BETWEEN=1`, `src/win/d3d8/between.rs`; off yet) that's 7-8% of them
+where it was 26-28%, the game's thread at 47 frames a second both times; at 64
+there's nothing to win on a 60 Hz screen. Filling the gaps alone, each frame of the
+game's still drawn as it comes, was tried: 22% to 19%, the next frame comes
+before a picture between is worth it. Whether the game's thread itself gets
+faster isn't known: the runs differed more by the computer's load.
 
 Its time by the world's stages is in the log with `WC3RUN_FPS=1` (`the game's
 thread by stages`; `tests/bench.sh` has it on), ms a frame, before and after

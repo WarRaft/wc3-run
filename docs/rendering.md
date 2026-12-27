@@ -12,6 +12,7 @@ the game's state, so replays play turn for turn the same.
 |---|---|---|
 | the fixed-function pipeline as shaders, buffers, textures | `src/win/d3d8/gpu.rs`, `res.rs`, `device.rs` | `WC3RUN_RENDERER=gl`: the OpenGL one, a reference |
 | the render thread: passes encoded, submitted, shown | `src/win/d3d8/render.rs` | `WC3RUN_RENDER_THREAD=0` |
+| pictures at a beat of the render thread's own, what moves put farther between the game's frames; **off** till all that moves goes along | `src/win/d3d8/between.rs` | `WC3RUN_BETWEEN=1` (60 a second) or a rate, `=check` (the moves at the frame's own time against its uniforms) |
 | copies of models: one drawn by the game, the rest by its draw | `src/game/scene.rs` | `WC3RUN_SCENE=0`, `=check` |
 | the ground, its cliffs, the fog of war: the triangles of one texture in one draw | `src/game/ground.rs`, `draw_parts` in `src/win/d3d8/gpu.rs` | `WC3RUN_GROUND=0`, `=check` (every draw against the game's: triangles, texture, uniforms; the layers' order) |
 | the water's vertices | `src/game/water.rs` | by `WC3RUN_GROUND` |

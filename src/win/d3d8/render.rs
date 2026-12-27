@@ -14,7 +14,7 @@
 //! - `WC3RUN_RENDER_THREAD=0`: done at once in the game's thread, as before.
 
 use super::*;
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 
 /// A batch.
 pub struct Job {
@@ -31,6 +31,10 @@ pub struct Job {
     pub stream: Vec<u8>,
     pub uni: Vec<u8>,
     pub up: Option<Upload>,
+    /// What of its uniforms moves till the game's next step, and when it
+    /// was put on its way (`between`).
+    pub moves: Vec<between::Move>,
+    pub taken: Option<crate::game::smooth::Taken>,
     pub end: Option<End>,
 }
 
@@ -78,8 +82,9 @@ pub(super) enum By {
     Plain,
 }
 
+/// None: the frame kept (`between`) is to be dropped, said when it is.
 enum Way {
-    Thread(Sender<Job>, Receiver<Done>),
+    Thread(Sender<Option<Job>>, Receiver<Option<Done>>),
     Here(Box<Out>),
 }
 
@@ -98,14 +103,34 @@ pub fn start(mut out: Out) -> Handle {
     let way = if std::env::var("WC3RUN_RENDER_THREAD").is_ok_and(|v| v == "0") {
         Way::Here(Box::new(out))
     } else {
-        let (jobs, theirs) = channel::<Job>();
+        let (jobs, theirs) = channel::<Option<Job>>();
         let (done, ours) = channel();
         let made = std::thread::Builder::new().name("render".into()).spawn(move || {
-            for job in theirs {
+            fn pooled<T>(f: impl FnOnce() -> T) -> T {
                 #[cfg(target_os = "macos")]
-                let d = objc2::rc::autoreleasepool(|_| out.batch(job));
+                return objc2::rc::autoreleasepool(|_| f());
                 #[cfg(not(target_os = "macos"))]
-                let d = out.batch(job);
+                f()
+            }
+            loop {
+                let job = match out.between.due() {
+                    None => theirs.recv().ok(),
+                    Some(at) => match theirs.recv_timeout(at.saturating_duration_since(std::time::Instant::now())) {
+                        Err(RecvTimeoutError::Timeout) => {
+                            pooled(|| out.again());
+                            continue;
+                        }
+                        job => job.ok(),
+                    },
+                };
+                let Some(job) = job else { break };
+                let d = match job {
+                    Some(job) => Some(pooled(|| out.batch(job))),
+                    None => {
+                        out.between.kept = None;
+                        None
+                    }
+                };
                 if done.send(d).is_err() {
                     break;
                 }
@@ -127,7 +152,7 @@ impl Handle {
 
     pub fn send(&mut self, job: Job) {
         if job.end.is_some() {
-            self.settle();
+            self.wait();
         }
         match &mut self.way {
             Way::Here(out) => {
@@ -135,19 +160,32 @@ impl Handle {
                 self.done(d);
             }
             Way::Thread(jobs, _) => {
-                jobs.send(job).ok().expect("the render thread is there");
+                jobs.send(Some(job)).ok().expect("the render thread is there");
                 self.waiting += 1;
             }
         }
     }
 
     /// Waits till every batch handed over is submitted.
-    pub fn settle(&mut self) {
+    fn wait(&mut self) {
         while self.waiting > 0 {
             let Way::Thread(_, done) = &self.way else { return };
             let d = done.recv().expect("the render thread is there");
             self.waiting -= 1;
-            self.done(d);
+            if let Some(d) = d {
+                self.done(d);
+            }
+        }
+    }
+
+    /// The same, and nothing is drawn there till the next one: the queue
+    /// and the surface are this thread's.
+    pub fn settle(&mut self) {
+        self.wait();
+        if between() && let Way::Thread(jobs, _) = &self.way {
+            jobs.send(None).ok().expect("the render thread is there");
+            self.waiting += 1;
+            self.wait();
         }
     }
 
@@ -222,6 +260,9 @@ pub struct Out {
     pub blit_group: w::BindGroup,
     pub color_view: w::TextureView,
     pub screen: transition::Screen,
+    pub between: between::Between,
+    /// A batch of this frame is done already.
+    pub begun: bool,
 }
 
 /// The window's picture and a shot's bytes.
@@ -234,7 +275,17 @@ impl Out {
     fn batch(&mut self, job: Job) -> Done {
         let _spent = Spent(1, std::time::Instant::now());
         let mut enc = self.device.create_command_encoder(&w::CommandEncoderDescriptor { label: Some("batch") });
-        let Job { mut cmds, apart, mut top, cursor, orders, world, lights, stream, uni, up, end } = job;
+        let Job { mut cmds, apart, mut top, cursor, orders, world, lights, stream, uni, up, moves, taken, end } = job;
+        // (What's there is another's now.)
+        self.between.kept = None;
+        let whole = matches!(cmds.first(), Some(Cmd::Clear { far: true, .. })) && spare() != Spare::Check && instances() != Instances::Check;
+        let plain = between() && whole && !self.begun && orders.is_empty() && end.as_ref().is_some_and(|e| e.hidden.is_none() && e.shot.is_none());
+        self.begun = end.is_none();
+        if let Some(t) = &taken {
+            between::check(&moves, t, &uni);
+        }
+        // Drawn at the next beat, or here.
+        let kept = taken.filter(|_| plain);
         self.screen_orders(&mut enc, orders);
         if end.is_none() {
             // A batch full in the middle of the cursor's draws.
@@ -247,13 +298,14 @@ impl Out {
             self.queue.write_texture(self.light_cells.as_image_copy(), &cells, w::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(16 * size.width), rows_per_image: None }, size);
             self.queue.write_buffer(&self.light_buf, 0, &list);
         }
-        let checked = self.both(&mut enc, &cmds, &apart, &world, &lamps, end.is_some());
-        if !cmds.is_empty() {
+        let view = end.as_ref().map(|e| e.view);
+        let checked = if kept.is_some() { None } else { self.both(&mut enc, &cmds, &apart, &world, &lamps, end.is_some()) };
+        if !cmds.is_empty() && kept.is_none() {
             self.picture(&mut enc, &cmds, &world, &lamps, true, false);
         }
         let checked = checked.map(|before| (before, self.read(&mut enc)));
         let mut shown = None;
-        if let Some(end) = &end {
+        if let Some(end) = end.as_ref().filter(|_| kept.is_none()) {
             self.screen_end(&mut enc, &top, cursor);
             shown = self.end(&mut enc, end);
         }
@@ -277,7 +329,7 @@ impl Out {
             self.compare(&a, &b, if apart.is_empty() { cmds.len() } else { apart.len() }, cmds.len());
         }
         if let Some(t) = &self.times {
-            t.sent(times, end.is_some());
+            t.sent(times, end.is_some() && kept.is_none());
         }
         self.belt.recall();
         if let Some(b) = &mut belt {
@@ -291,6 +343,11 @@ impl Out {
                 self.write_shot(&path, &b);
             }
         }
+        match (view, kept) {
+            (Some(view), Some(taken)) => self.between.keep(between::Kept { cmds, top, cursor, world, lamps, moves, taken, view, fresh: true }),
+            (Some(_), None) => self.between.came(&self.queue),
+            _ => {}
+        }
         // Its buffers mapped again as the GPU is done with them.
         let _ = self.device.poll(w::PollType::Poll);
         Done { stream, uni, belt }
@@ -299,7 +356,7 @@ impl Out {
     /// The passes of a batch's commands: the shadow maps, the occlusion,
     /// the picture. `last`: what the next frame's water reflects is kept;
     /// `plain`: by the shaders that spare nothing.
-    fn picture(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], world: &World, lamps: &[lights::Lamp], last: bool, plain: bool) {
+    pub(super) fn picture(&mut self, enc: &mut w::CommandEncoder, cmds: &[Cmd], world: &World, lamps: &[lights::Lamp], last: bool, plain: bool) {
         let lamps = if shadows() { lamps } else { &[] };
         let light = if lamps.is_empty() && shadows() && cmds.iter().any(|c| matches!(c, Cmd::Draw(d) if d.caster.is_some())) { light_space(world) } else { None };
         // The occlusion made this batch (its world's camera known).
@@ -548,7 +605,7 @@ impl Out {
 
     /// A frame's end: the back buffer copied to the window, and read back
     /// for a shot.
-    fn end(&mut self, enc: &mut w::CommandEncoder, end: &End) -> Option<Shown> {
+    pub(super) fn end(&mut self, enc: &mut w::CommandEncoder, end: &End) -> Option<Shown> {
         let frame = match self.surface.get_current_texture() {
             w::CurrentSurfaceTexture::Success(t) | w::CurrentSurfaceTexture::Suboptimal(t) => Some(t),
             w::CurrentSurfaceTexture::Outdated | w::CurrentSurfaceTexture::Lost => {

@@ -9,6 +9,7 @@
 
 mod device;
 mod gpu;
+pub use gpu::between;
 pub use gpu::LAST_DRAWS;
 pub mod layers;
 mod lights;

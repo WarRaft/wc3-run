@@ -46,6 +46,9 @@ use wgpu as w;
 mod gpu_time;
 #[path = "render.rs"]
 mod render;
+#[path = "between.rs"]
+mod between;
+pub use between::between;
 #[path = "skin.rs"]
 pub mod skin;
 #[path = "transition.rs"]
@@ -466,6 +469,8 @@ struct Gpu {
     device: w::Device,
     queue: w::Queue,
     surface: std::sync::Arc<w::Surface<'static>>,
+    /// What of this batch's uniforms moves till the game's next step.
+    moves: Vec<between::Move>,
     /// The render thread: what's recorded is encoded and submitted there.
     out: render::Handle,
     config: w::SurfaceConfiguration,
@@ -971,6 +976,8 @@ pub fn create(hwnd: u32) -> Result<(), String> {
     let belt = w::util::StagingBelt::new(device.clone(), 8 << 20);
     let surface = std::sync::Arc::new(surface);
     let out = render::start(render::Out {
+        between: Default::default(),
+        begun: false,
         times: gpu_time::Times::new(&device, &queue),
         outdated: Default::default(),
         device: device.clone(),
@@ -1033,6 +1040,7 @@ pub fn create(hwnd: u32) -> Result<(), String> {
         shadow_layout,
         shadow_pipes: FastMap::default(),
         world: World::default(),
+        moves: Vec::new(),
         fog: Default::default(),
         blit,
         shaders: HashMap::new(),
@@ -1098,6 +1106,8 @@ impl Gpu {
             stream: std::mem::replace(&mut self.stream, stream),
             uni: std::mem::replace(&mut self.uni, uni),
             up: self.up.take(),
+            moves: std::mem::take(&mut self.moves),
+            taken: end.as_ref().and_then(|_| crate::game::smooth::taken()),
             end,
         };
         self.out.send(job);
@@ -3902,8 +3912,11 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     let veil = s.veil.then(|| g.pipeline(PipeKey { first: First::Veil, ..key }));
     let odd = key.zwrite && (!matches!(key.zfunc, 2..=4) || key.blend[0] != 0 && !s.veil);
     let uo = g.uniform(&s.u, false);
+    if between() && s.world && skinned.is_none() {
+        g.going(uo, s.world_at, &s.world_matrix, &s.view, &s.proj);
+    }
     let lo = g.uniform(&s.l, true);
-    let po = skinned.as_ref().map_or(0, |(k, _)| g.palette(&k.palette));
+    let po = skinned.as_ref().map_or(0, |(k, _)| g.palette(k));
     let group = g.group(ids, s.samplers, &views);
     let [vx, vy, vw, vh, zn, zf] = s.viewport;
     let (x, y, wd, ht) = g.rect(vx as f32, vy as f32, vw as f32, vh as f32);
@@ -4413,7 +4426,10 @@ pub fn draw_copies(drawn: &[Drawn], place: Place) -> bool {
     let Some(all) = moved(g, drawn, place) else { return false };
     for d in all {
         let uo = g.uniform(&d.u, false);
-        let po = d.skin.as_ref().map_or(0, |k| g.palette(&k.palette));
+        if between() && let Place::World(world) = place {
+            g.going(uo, d.world_at, &world, &d.view, &d.proj);
+        }
+        let po = d.skin.as_ref().map_or(0, |k| g.palette(k));
         g.draws += 1;
         g.record(Cmd::Draw(DrawCmd { uo, po, ..d.cmd }));
     }
@@ -4523,6 +4539,10 @@ pub fn draw_run(drawn: &[Drawn], places: &[[f32; 16]]) -> bool {
     for some in all.chunks(COPIES) {
         let po = g.uni.len() as u32;
         for world in some {
+            if between() {
+                let at = g.uni.len() as u32;
+                g.going(at, 128, world, &drawn[0].view, &drawn[0].proj);
+            }
             for m in drawn[0].matrices(world) {
                 floats(&mut g.uni, &m);
             }

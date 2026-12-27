@@ -1075,6 +1075,61 @@ pub fn slept(ms: u32, took: Duration) {
     s.2 += took.as_secs_f64() * 1000.0;
 }
 
+/// The time this thread has worked, ms (not what others took of the
+/// processor); 0 where it isn't known.
+fn worked() -> f64 {
+    #[cfg(unix)]
+    {
+        let mut t = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+        // Safety: writes the one it's given.
+        if unsafe { libc::clock_gettime(libc::CLOCK_THREAD_CPUTIME_ID, &mut t) } == 0 {
+            return t.tv_sec as f64 * 1e3 + t.tv_nsec as f64 / 1e6;
+        }
+    }
+    0.0
+}
+
+/// How even the frames are (`WC3RUN_FPS`): each one's work in the game's
+/// thread, those with a step of the game's (25 ms of its time) apart from
+/// those between; the time from one to the next.
+#[derive(Default)]
+struct Even {
+    last: Option<(Instant, f64, f64)>,
+    work: [Vec<f64>; 2],
+    apart: Vec<f64>,
+}
+
+impl Even {
+    fn frame(&mut self) {
+        let (now, work, step) = (Instant::now(), worked(), crate::game::smooth::game_time().unwrap_or(0.0));
+        if let Some((t, w, s)) = self.last.replace((now, work, step)) {
+            self.work[(step != s) as usize].push(work - w);
+            self.apart.push((now - t).as_secs_f64() * 1e3);
+        }
+    }
+
+    fn told(&mut self) -> String {
+        let of = |v: &mut Vec<f64>| {
+            v.sort_by(f64::total_cmp);
+            let at = |k: f64| v.get((v.len() as f64 * k) as usize).copied().unwrap_or(0.0);
+            let s = format!("{} of {:.1} ms, a tenth over {:.1}", v.len(), at(0.5), at(0.9));
+            v.clear();
+            s
+        };
+        // Of the screen's 60 a second: those that have no new frame.
+        let (all, late): (f64, f64) = self.apart.iter().fold((0.0, 0.0), |(a, l), ms| (a + ms, l + (ms / (1000.0 / 60.0) - 1.0).max(0.0)));
+        let [between, stepped] = &mut self.work;
+        let s = format!(
+            "frames with a step: {}; between steps: {}; one to the next {}; {:.0}% of a 60 Hz screen's pictures had no new one",
+            of(stepped),
+            of(between),
+            of(&mut self.apart),
+            100.0 * late / (all * 60.0 / 1000.0).max(1.0)
+        );
+        s
+    }
+}
+
 /// Frames a second, logged every 5 seconds (`WC3RUN_FPS=1`).
 fn fps(frame: u64) {
     thread_local! {
@@ -1084,6 +1139,10 @@ fn fps(frame: u64) {
     if !*ON.get_or_init(|| std::env::var_os("WC3RUN_FPS").is_some()) {
         return;
     }
+    thread_local! {
+        static EVEN: std::cell::RefCell<Even> = std::cell::RefCell::default();
+    }
+    EVEN.with_borrow_mut(|e| e.frame());
     let now = Instant::now();
     match LAST.get() {
         None => LAST.set(Some((now, frame))),
@@ -1097,6 +1156,7 @@ fn fps(frame: u64) {
             let stages: Vec<String> = crate::game::stages::spent().into_iter().map(|(n, ms)| format!("{} {:.2}", crate::win::d3d8::stage_name(n), ms / (frame - f).max(1) as f64)).collect();
             log::info!("the game's thread by stages, ms a frame: {}", stages.join(", "));
             log::info!("{:.1} frames a second; the main thread's Sleep: {} calls, {} ms asked, {:.0} ms slept", (frame - f) as f64 / (now - t).as_secs_f64(), sl.0, sl.1, sl.2);
+            log::info!("{}", EVEN.with_borrow_mut(|e| e.told()));
             LAST.set(Some((now, frame)));
         }
         _ => {}
