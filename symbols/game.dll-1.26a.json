@@ -11438,6 +11438,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4E45A0",
+      "name": "Emitters_Pass",
+      "conv": "thiscall",
+      "about": "(the time passed, ..) every emitter's, those of models gone till their particles are.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4E82C0",
       "name": "Light_SetColor",
       "conv": "fastcall",
@@ -11501,6 +11509,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4F1E40",
+      "name": "Particle_Move",
+      "conv": "thiscall",
+      "about": "(a particle, the time passed) its place by its velocity and the emitter's gravity (+0x160).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4F2CB0",
       "name": "Particle_Quad",
       "conv": "thiscall",
@@ -11541,6 +11557,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4F4410",
+      "name": "Emitter_Pass",
+      "conv": "thiscall",
+      "about": "(the time passed) Particles_Update, if its model hasn't this time (flag 0x40).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4F4440",
+      "name": "Emitter_Put",
+      "conv": "thiscall",
+      "about": "(the time passed, its matrix) kept at +0x198, then Particles_Update.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4F44D0",
       "name": "Particles_Fill",
       "conv": "thiscall",
@@ -11553,6 +11585,14 @@
       "name": "Particles_Draw",
       "conv": "fastcall",
       "about": "An emitter drawn: its matrix and states, its quads (Particles_Fill).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4F5690",
+      "name": "ModelEmitter_Update",
+      "conv": "thiscall",
+      "about": "(the time passed, ..) an emitter of models (the old kind): new ones, the old moved.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14609,6 +14649,14 @@
       "name": "Quat_Squad",
       "conv": "fastcall",
       "about": "(out, a; t, a's tangent, b's tangent, b).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7E5960",
+      "name": "Ribbon_SetPlace",
+      "conv": "thiscall",
+      "about": "(its matrix) where its next edge is (+0x144), the last kept (+0x24).",
       "status": "replaced",
       "source": "manual"
     },

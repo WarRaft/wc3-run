@@ -17,11 +17,24 @@
 //! Only drawn, but each number is the game's (its operations `f64`'s,
 //! rounded where it stores a float), so the check can be exact.
 //! `WC3RUN_PARTICLES=0`: the game's; `=check`: both, compared.
+//!
+//! **Between the game's steps** (`smooth`): the game ages and moves an
+//! emitter's particles once a step (+0x4f4020, `Particles_Update`), those
+//! just born where the unit is by then, while the unit is still shown on its
+//! way there. So the particles as they were before the step are kept
+//! (`stepped`) and drawn as far on from it as the time shown is, moved as
+//! the game moves them (`on`): those born in the step aren't there yet, those
+//! that die in it still are. An emitter whose particles go with it (flag
+//! 0x200) has its matrix put between the steps too; a ribbon's edges, which
+//! it makes by the real time, are given the matrix its unit is shown by.
+//! Not with `WC3RUN_PARTICLES` 0 or check, nor `WC3RUN_SMOOTH=0`.
 
 use super::bones::{byte, d, f, get, rd, unit};
+use super::smooth;
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// ECX the emitter; its matrix, how many vertices and indices a particle
@@ -127,28 +140,65 @@ fn farthest_first(from: &[(f32, u32)]) -> Vec<(f32, u32)> {
     out
 }
 
+/// A particle as the game keeps it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Particle {
+    place: [f32; 3],
+    segment: u32,
+    goes: [f32; 3],
+    age: f32,
+}
+
+impl Particle {
+    fn at(p: u32) -> Particle {
+        Particle { place: get(p), segment: rd(p + 0xC), goes: get(p + 0x10), age: f32::from_bits(rd(p + 0x1C)) }
+    }
+
+    /// `t` seconds on (+0x4f1e40); `None` dead by then. `ends`: when each
+    /// segment but the last is over; `life`, `falls` the emitter's.
+    fn on(mut self, t: f32, ends: [f32; 2], life: f32, falls: f32) -> Option<Particle> {
+        self.age += t;
+        while self.segment < 2 && ends[self.segment as usize] < self.age {
+            self.segment += 1;
+        }
+        if self.age >= life || self.segment > 1 {
+            return None;
+        }
+        for k in 0..3 {
+            self.place[k] += self.goes[k] * t;
+        }
+        self.place[2] -= falls * t * t * 0.5;
+        self.goes[2] -= falls * t;
+        Some(self)
+    }
+}
+
+/// Those alive now, each with its number.
+fn alive(emitter: u32) -> impl Iterator<Item = (u32, Particle)> {
+    let (numbers, n, all) = (rd(emitter + 0x80), rd(emitter + 0x88), rd(emitter + 0x70));
+    (0..n).map(move |i| rd(numbers + 4 * i)).map(move |k| (k, Particle::at(all + 0x20 * k)))
+}
+
 /// The emitter's vertices and indices, as the game writes them.
-fn quads(emitter: u32, matrix: u32, vertices: &mut Vec<f32>, indices: &mut Vec<u16>) {
+fn quads(emitter: u32, particles: &[Particle], matrix: u32, vertices: &mut Vec<f32>, indices: &mut Vec<u16>) {
     let m: [f32; 12] = get(matrix);
     let float = |o: u32| f32::from_bits(rd(emitter + o));
-    let (alive, n, all) = (rd(emitter + 0x80), rd(emitter + 0x88), rd(emitter + 0x70));
     let flags = rd(emitter + 0x194);
     let (columns, shift) = (rd(emitter + 0x188).wrapping_sub(1), byte(emitter + 0xC) & 31);
     let (wide, high) = (float(0x10), float(0x14));
     let corners: [f32; 8] = get(emitter + 0x18);
     let (turns, long) = (float(0x168), float(0xB0));
     let segments: [Segment; 3] = std::array::from_fn(|i| Segment::of(emitter + 0xB4 + 0x54 * i as u32));
-    let particles = (0..n).map(|i| all + 0x20 * rd(alive + 4 * i));
     let order: Vec<u32> = if flags & 0x10 != 0 {
-        let far: Vec<_> = particles.map(|p| (by(&m, get(p), true)[2], p)).collect();
-        farthest_first(&far).into_iter().map(|(_, p)| p).collect()
+        let far: Vec<_> = particles.iter().zip(0..).map(|(p, i)| (by(&m, p.place, true)[2], i)).collect();
+        farthest_first(&far).into_iter().map(|(_, i)| i).collect()
     } else {
-        particles.collect()
+        (0..particles.len() as u32).collect()
     };
     let cell = |c: u32| ((c & columns) as f32 * wide, ((c as i32) >> shift) as f32 * high);
-    for p in order {
-        let (place, goes, age) = (by(&m, get(p), true), get::<3>(p + 0x10), f32::from_bits(rd(p + 0x1C)));
-        let segment = rd(p + 0xC) as usize;
+    for i in order {
+        let Particle { place, segment, goes, age } = particles[i as usize];
+        let (place, segment) = (by(&m, place, true), segment as usize);
         let looks;
         let (colour, size, head, tail) = match segments.get(segment) {
             Some(s) => s.at(age),
@@ -206,13 +256,21 @@ type Made = (Vec<f32>, Vec<u16>);
 
 thread_local! {
     static MADE: RefCell<Made> = RefCell::default();
+    /// The particles of the emitter being drawn, when they aren't those the
+    /// game has.
+    static AHEAD: RefCell<Option<std::rc::Rc<[Particle]>>> = const { RefCell::new(None) };
+    /// Each emitter's last step.
+    static STEPS: RefCell<HashMap<u32, Step>> = RefCell::default();
 }
 
 fn made(emitter: u32, matrix: u32, then: impl FnOnce(&Made)) {
     let mut m = MADE.take();
     m.0.clear();
     m.1.clear();
-    quads(emitter, matrix, &mut m.0, &mut m.1);
+    match AHEAD.with_borrow(|a| a.clone()) {
+        Some(ahead) => quads(emitter, &ahead, matrix, &mut m.0, &mut m.1),
+        None => quads(emitter, &alive(emitter).map(|(_, p)| p).collect::<Vec<_>>(), matrix, &mut m.0, &mut m.1),
+    }
     then(&m);
     MADE.set(m);
 }
@@ -228,6 +286,152 @@ fn fill(c: &mut Call, _: u32) -> u64 {
         mem::write(rd(emitter + 0xA4), bytes(i));
     });
     0
+}
+
+/// An emitter's last step: its particles before it, how much time passed
+/// for them, the game's time before and after.
+struct Step {
+    was: Vec<(u32, Particle)>,
+    passed: f32,
+    was_at: f64,
+    is_at: f64,
+    /// The frame it was in.
+    frame: u64,
+    /// Till then (the real time) it's one that goes by the real time.
+    own: f64,
+}
+
+/// (the time passed): `Particles_Update`; the most it takes at once.
+const UPDATE: (u32, [u8; 10]) = (0x6F4F_4020, [0xD9, 0xEE, 0x83, 0xEC, 0x0C, 0xD9, 0x44, 0x24, 0x10, 0x53]);
+const MOST_PASSED: u32 = 0x6F95_52E0;
+/// `Particles_Draw`.
+const DRAW: (u32, [u8; 10]) = (0x6F4F_4630, [0x81, 0xEC, 0xC4, 0x00, 0x00, 0x00, 0x53, 0x8B, 0xD9, 0x83]);
+/// (its matrix now): a ribbon's edge put there (`Ribbon_SetPlace`).
+const RIBBON: (u32, [u8; 10]) = (0x6F7E_5960, [0x8B, 0x81, 0x50, 0x01, 0x00, 0x00, 0x83, 0xEC, 0x0C, 0xA8]);
+const COUNT: u32 = 0x88;
+const PLACED: u32 = 0x198;
+
+fn stepped(c: &mut Call, original: u32) -> u64 {
+    let (emitter, passed) = (c.ecx, f32::from_bits(c.arg(0)));
+    if passed > 0.0
+        && let Some(m) = smooth::moment()
+    {
+        STEPS.with_borrow_mut(|steps| {
+            if steps.len() > 4096 {
+                steps.retain(|_, s| m.step - s.is_at < 1.0 && s.is_at <= m.step);
+            }
+            let s = steps.entry(emitter).or_insert_with(|| Step { was: Vec::new(), passed, was_at: 0.0, is_at: 0.0, frame: 0, own: 0.0 });
+            if s.is_at == m.step && s.frame != m.frame {
+                // Again in a step: by the real time (the interface's).
+                s.own = m.now + 1.0;
+            } else if s.is_at == m.step {
+                // Again in a frame: just made, run in. As it is till the next.
+                s.was_at = s.is_at;
+            } else {
+                // (Not stepped for a while: out of sight.)
+                s.was_at = if s.is_at < m.step && m.step - s.is_at < 0.1 { s.is_at } else { m.step - passed as f64 };
+            }
+            s.was.clear();
+            s.was.extend(alive(emitter));
+            s.passed = passed.min(f32::from_bits(rd(MOST_PASSED)));
+            (s.is_at, s.frame) = (m.step, m.frame);
+        });
+    }
+    let r = hook::call_fast(c.cpu, original, emitter, c.edx, &[passed.to_bits()]) as u64;
+    if passed > 0.0 && smooth::logged() {
+        compare(emitter);
+    }
+    r
+}
+
+/// Of an emitter (`WC3RUN_SMOOTH=log`): the particles a whole step on by
+/// ours against those the game has now.
+fn compare(emitter: u32) {
+    static SEEN: [AtomicU64; 3] = [const { AtomicU64::new(0) }; 3];
+    STEPS.with_borrow(|steps| {
+        let Some(s) = steps.get(&emitter) else { return };
+        let (ends, life, falls) = lasts(emitter);
+        let now: HashMap<u32, Particle> = alive(emitter).collect();
+        for (k, was) in &s.was {
+            let n = match (was.on(s.passed, ends, life, falls), now.get(k)) {
+                (Some(ours), Some(game)) if ours.segment == game.segment && (ours.age - game.age).abs() < 1e-5 && (0..3).all(|k| (ours.place[k] - game.place[k]).abs() < 0.01) => 0,
+                // (Its number may be a new one's already.)
+                (None, game) if game.is_none_or(|g| g.age < was.age) => 1,
+                _ => 2,
+            };
+            SEEN[n].fetch_add(1, Ordering::Relaxed);
+        }
+        let [on, dead, differ] = SEEN.each_ref().map(|n| n.load(Ordering::Relaxed));
+        if on + dead + differ > 50_000 {
+            log::info!("smooth: particles a step on: {on} as the game's, {dead} dead as in it, {differ} not the same");
+            SEEN.iter().for_each(|n| n.store(0, Ordering::Relaxed));
+        }
+    });
+}
+
+/// When its particles' segments are over, when they die, how they fall.
+fn lasts(emitter: u32) -> ([f32; 2], f32, f32) {
+    let float = |o: u32| f32::from_bits(rd(emitter + o));
+    ([float(0xE0), float(0x134)], float(0xAC), float(0x160))
+}
+
+/// The particles of an emitter as far on from before its last step as is
+/// shown; `None`: as the game has them.
+fn ahead(emitter: u32, m: &smooth::Moment) -> Option<Vec<Particle>> {
+    STEPS.with_borrow(|steps| {
+        let s = steps.get(&emitter).filter(|s| s.is_at == m.step && m.now > s.own && s.was_at < s.is_at)?;
+        let t = ((m.shown - s.was_at) / (s.is_at - s.was_at)).clamp(0.0, 1.0) as f32;
+        if t >= 1.0 {
+            return None;
+        }
+        let (ends, life, falls) = lasts(emitter);
+        let on = |p: &Particle| p.on(s.passed * t, ends, life, falls);
+        // (All dead: the game's room for them may be gone.)
+        let all = rd(emitter + 0x70);
+        if smooth::logged()
+            && all != 0
+            && rd(emitter + 0x194) & 0x200 == 0
+            && let Some((k, Some(p))) = s.was.first().map(|(k, p)| (k, on(p)))
+        {
+            smooth::note_particle((emitter, *k), get(all + 0x20 * k), p.place);
+        }
+        Some(s.was.iter().filter_map(|(_, p)| on(p)).collect())
+    })
+}
+
+fn draw(c: &mut Call, original: u32) -> u64 {
+    let emitter = c.ecx;
+    let Some(m) = smooth::moment() else { return hook::call_fast(c.cpu, original, emitter, c.edx, &[]) as u64 };
+    let count = rd(emitter + COUNT);
+    let with_it = (rd(emitter + 0x194) & 0x200 != 0).then(|| get::<12>(emitter + PLACED));
+    let put = |a: &[f32; 12]| unsafe { mem::write(emitter + PLACED, bytes(a)) };
+    if let Some(at) = &with_it {
+        put(&smooth::matrix(&m, false, emitter, *at));
+    }
+    let shown = ahead(emitter, &m);
+    let none = shown.as_ref().is_some_and(|s| s.is_empty());
+    if let Some(shown) = &shown {
+        unsafe { mem::write_u32(emitter + COUNT, shown.len() as u32) };
+    }
+    AHEAD.set(shown.map(Into::into));
+    if !none {
+        hook::call_fast(c.cpu, original, emitter, c.edx, &[]);
+    }
+    AHEAD.set(None);
+    unsafe { mem::write_u32(emitter + COUNT, count) };
+    if let Some(at) = &with_it {
+        put(at);
+    }
+    0
+}
+
+/// The matrix is the caller's own copy: changed where it is.
+fn ribbon(c: &mut Call, original: u32) -> u64 {
+    let (ribbon, at) = (c.ecx, c.arg(0));
+    if let Some(m) = smooth::moment() {
+        unsafe { mem::write(at, bytes(&smooth::matrix(&m, true, ribbon, get(at)))) };
+    }
+    hook::call_fast(c.cpu, original, ribbon, c.edx, &[at]) as u64
 }
 
 /// Emitters made up, for the ways a replay hasn't (turning, segments gone
@@ -335,6 +539,32 @@ pub fn install(cpu: &mut dyn Cpu) {
     match std::env::var("WC3RUN_PARTICLES").unwrap_or_default().as_str() {
         "0" => {}
         "check" => super::put_in(cpu, FILL, &FILL_STARTS, 12, checked),
-        _ => super::put_in(cpu, FILL, &FILL_STARTS, 12, fill),
+        _ => {
+            super::put_in(cpu, FILL, &FILL_STARTS, 12, fill);
+            if smooth::on() {
+                super::put_in(cpu, UPDATE.0, &UPDATE.1, 4, stepped);
+                super::put_in(cpu, DRAW.0, &DRAW.1, 0, draw);
+                super::put_in(cpu, RIBBON.0, &RIBBON.1, 4, ribbon);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_whole_step_on_is_the_games() {
+        let p = Particle { place: [1.0, 2.0, 3.0], segment: 0, goes: [10.0, 0.0, 40.0], age: 0.1 };
+        let on = |t| p.on(t, [0.12, 0.5], 1.0, 100.0);
+        let whole = on(0.025).unwrap();
+        assert_eq!((whole.segment, whole.goes[2]), (1, 37.5));
+        assert!((whole.place[2] - (3.0 + 1.0 - 0.03125)).abs() < 1e-6);
+        // Half and half: the same place.
+        let half = on(0.0125).unwrap().on(0.0125, [0.12, 0.5], 1.0, 100.0).unwrap();
+        assert!((half.place[2] - whole.place[2]).abs() < 1e-5 && (half.place[0] - whole.place[0]).abs() < 1e-5);
+        assert_eq!(on(0.95), None);
+        assert_eq!(on(0.45), None);
     }
 }

@@ -77,11 +77,9 @@ written in `docs/`.
 2026-12-25). In a busy fight the game's one thread holds the frame, the GPU
 half idle ([performance](docs/performance.md)), so in order:
 
-1. **Particles moved with a smooth unit**: they still tremble by a step
-   (circles and health bars go with it, `src/game/smooth.rs`).
-2. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
+1. **The scene drawn from a snapshot in a thread of its own**, at its own rate:
    what frees the frame from the game's thread. Nothing written back.
-3. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
+2. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
    a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
    the camera's natives a map calls 50 times a second 1.2%; the device not told its 8
    lights where every light is ours (most of `Lights_Near`'s 1.7%); the

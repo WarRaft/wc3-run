@@ -1599,6 +1599,7 @@ BlpTexture_Level 0x6f4df3a0 f
 Texture_LoadBlp 0x6f4df470 f
 Texture_FindKept 0x6f4e1410 f
 Texture_Load 0x6f4e3be0 f
+Emitters_Pass 0x6f4e45a0 f
 Light_SetColor 0x6f4e82c0 f
 Light_SetVector 0x6f4e82d0 f
 Light_SetNumber 0x6f4e8380 f
@@ -1607,13 +1608,17 @@ Light_Off 0x6f4ea040 f
 Light_SetTime 0x6f4ea050 f
 Light_New 0x6f4eafe0 f
 Particle_Born 0x6f4f1a30 f
+Particle_Move 0x6f4f1e40 f
 Particle_Quad 0x6f4f2cb0 f
 ParticleHeap_Push 0x6f4f38d0 f
 ParticleHeap_Pop 0x6f4f3930 f
 Particles_Update 0x6f4f4020 f
 ParticleHeap_Clear 0x6f4f43b0 f
+Emitter_Pass 0x6f4f4410 f
+Emitter_Put 0x6f4f4440 f
 Particles_Fill 0x6f4f44d0 f
 Particles_Draw 0x6f4f4630 f
+ModelEmitter_Update 0x6f4f5690 f
 Particle_LookAt 0x6f4f59c0 f
 Scene_ResetCoordinates 0x6f508300 f
 Scene_Before 0x6f5083c0 f
@@ -2004,6 +2009,7 @@ FT_Get_Char_Index 0x6f7c9e50 f
 FT_Set_Pixel_Sizes 0x6f7cbbf0 f
 Quat_Slerp 0x6f7e4220 f
 Quat_Squad 0x6f7e44f0 f
+Ribbon_SetPlace 0x6f7e5960 f
 Ribbon_Update 0x6f7e60f0 f
 Ribbon_Draw 0x6f7e6460 f
 Matrix34_Free 0x6f7e71a0 f

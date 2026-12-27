@@ -22,8 +22,8 @@
 //!   (what's under the cursor, the heights on platforms), so what's put in
 //!   it for a flush of the scene is taken out right after; a picture's place
 //!   the same.
-//! - A step late: 25 ms, all of these alike. Particles are where the game
-//!   has them.
+//! - Particles (`particles`) and ribbons go by the same time.
+//! - A step late: 25 ms, all of these alike.
 //!
 //! `WC3RUN_SMOOTH=0`: as the game draws. `=log`: how even the motion is.
 
@@ -152,6 +152,8 @@ struct Smooth {
     /// The ground's pictures by their number, the health bars by their unit.
     covers: HashMap<(u32, u32), Past>,
     bars: HashMap<(u32, u32), Past>,
+    /// The emitters' and the ribbons' matrices.
+    flows: HashMap<(u32, u32), Past>,
     /// Where each picture's triangles were last made for.
     made: HashMap<u32, [u32; 3]>,
     log: Log,
@@ -161,8 +163,9 @@ struct Smooth {
 /// uneven their way is: what the game has, what's drawn.
 #[derive(Default)]
 struct Log {
-    /// The models', the ground's pictures', the health bars'.
-    of: [Kind; 3],
+    /// The models', the ground's pictures', the health bars', the
+    /// particles', the ribbons'.
+    of: [Kind; 5],
     /// How many times the game moved a picture or a bar and not the models
     /// by it, or them and not it (they'd be shown a step apart); of how many.
     apart: [(u64, u64); 2],
@@ -315,7 +318,7 @@ impl Smooth {
         }
         self.frame = frame;
         if frame.is_multiple_of(256) {
-            for past in [&mut self.past, &mut self.covers, &mut self.bars] {
+            for past in [&mut self.past, &mut self.covers, &mut self.bars, &mut self.flows] {
                 past.retain(|_, p| p.frame + 256 > frame);
             }
         }
@@ -355,6 +358,61 @@ impl Smooth {
         if how() == 2 {
             self.log.of[0].now.insert(key, [raw, [there[0][9], there[0][10], there[0][11]]]);
         }
+    }
+}
+
+/// The time this frame shows.
+pub struct Moment {
+    pub frame: u64,
+    /// The real time, seconds.
+    pub now: f64,
+    /// The game's last step, and what's shown: no later, a step before it at
+    /// the most.
+    pub step: f64,
+    pub shown: f64,
+}
+
+pub fn on() -> bool {
+    how() != 0
+}
+
+pub fn logged() -> bool {
+    how() == 2
+}
+
+/// `None`: nothing's drawn between the steps.
+pub fn moment() -> Option<Moment> {
+    if how() == 0 {
+        return None;
+    }
+    let step = game_time()?;
+    let (frame, now) = (crate::win::d3d8::skin::frame(), real());
+    let shown = SMOOTH.with_borrow_mut(|s| {
+        s.turn(frame, now, step);
+        s.shown
+    });
+    Some(Moment { frame, now, step, shown })
+}
+
+/// An emitter's matrix (`ribbon`: a ribbon's) as it's shown.
+pub fn matrix(m: &Moment, ribbon: bool, key: u32, at: [f32; 12]) -> [f32; 12] {
+    SMOOTH.with_borrow_mut(|s| {
+        let key = (key, ribbon as u32);
+        let shown = way(&mut s.flows, key, &[at], m.frame, m.now, m.step, m.shown).map_or(at, |t| {
+            let p = &s.flows[&key];
+            between(&p.was[0], &p.is[0], t)
+        });
+        if ribbon && how() == 2 {
+            s.log.of[4].now.insert(key, [[at[9], at[10], at[11]], [shown[9], shown[10], shown[11]]]);
+        }
+        shown
+    })
+}
+
+/// A particle for the log: where the game has it, where it's shown.
+pub fn note_particle(key: (u32, u32), raw: [f32; 3], shown: [f32; 3]) {
+    if how() == 2 {
+        SMOOTH.with_borrow_mut(|s| s.log.of[3].now.insert(key, [raw, shown]));
     }
 }
 
@@ -462,7 +520,7 @@ pub fn install(cpu: &mut dyn Cpu) {
 impl Log {
     fn frame(&mut self) {
         self.apart();
-        for (kind, name, most) in self.of.iter_mut().zip(["models", "ground's pictures", "health bars"]).zip([20_000, 2000, 2000]).map(|((k, n), m)| (k, n, m)) {
+        for (kind, name, most) in self.of.iter_mut().zip(["models", "ground's pictures", "health bars", "particles", "ribbons"]).zip([20_000, 2000, 2000, 5000, 1000]).map(|((k, n), m)| (k, n, m)) {
             kind.frame(name, most);
         }
     }

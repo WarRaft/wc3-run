@@ -4252,6 +4252,42 @@ conv = "thiscall"
 about = "A new particle's place in the emitter's length and width, and its velocity."
 
 [[function]]
+at = 0x6F4F1E40
+name = "Particle_Move"
+conv = "thiscall"
+about = "(a particle, the time passed) its place by its velocity and the emitter's gravity (+0x160)."
+
+[[function]]
+at = 0x6F4F4410
+name = "Emitter_Pass"
+conv = "thiscall"
+about = "(the time passed) Particles_Update, if its model hasn't this time (flag 0x40)."
+
+[[function]]
+at = 0x6F4F4440
+name = "Emitter_Put"
+conv = "thiscall"
+about = "(the time passed, its matrix) kept at +0x198, then Particles_Update."
+
+[[function]]
+at = 0x6F4E45A0
+name = "Emitters_Pass"
+conv = "thiscall"
+about = "(the time passed, ..) every emitter's, those of models gone till their particles are."
+
+[[function]]
+at = 0x6F4F5690
+name = "ModelEmitter_Update"
+conv = "thiscall"
+about = "(the time passed, ..) an emitter of models (the old kind): new ones, the old moved."
+
+[[function]]
+at = 0x6F7E5960
+name = "Ribbon_SetPlace"
+conv = "thiscall"
+about = "(its matrix) where its next edge is (+0x144), the last kept (+0x24)."
+
+[[function]]
 at = 0x6F526080
 name = "Gx_SetLightFade"
 conv = "stdcall"

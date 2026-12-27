@@ -3203,6 +3203,8 @@ static main() {
   set_func_cmt(0x6f4e1410, "A texture kept already, looked up. [replaced in wc3-run]", 1);
   set_name(0x6f4e3be0, "Texture_Load", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e3be0, "fastcall: (the file, a CStatus; flags, 0, 1): one reference the caller's, or 0. [replaced in wc3-run]", 1);
+  set_name(0x6f4e45a0, "Emitters_Pass", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4e45a0, "thiscall: (the time passed, ..) every emitter's, those of models gone till their particles are. [replaced in wc3-run]", 1);
   set_name(0x6f4e82c0, "Light_SetColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e82c0, "fastcall: EDX 0 ambient, 1 its own; three floats: blue, green, red. [replaced in wc3-run]", 1);
   set_name(0x6f4e82d0, "Light_SetVector", SN_NOWARN | SN_FORCE);
@@ -3219,6 +3221,8 @@ static main() {
   set_func_cmt(0x6f4eafe0, "A light made: its handle. [replaced in wc3-run]", 1);
   set_name(0x6f4f1a30, "Particle_Born", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f1a30, "thiscall: A new particle's place in the emitter's length and width, and its velocity. [replaced in wc3-run]", 1);
+  set_name(0x6f4f1e40, "Particle_Move", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f1e40, "thiscall: (a particle, the time passed) its place by its velocity and the emitter's gravity (+0x160). [replaced in wc3-run]", 1);
   set_name(0x6f4f2cb0, "Particle_Quad", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f2cb0, "thiscall: A particle's quads (its head, its tail): 4 vertices of 0x24 bytes and 6 indices each. [replaced in wc3-run]", 1);
   set_name(0x6f4f38d0, "ParticleHeap_Push", SN_NOWARN | SN_FORCE);
@@ -3229,10 +3233,16 @@ static main() {
   set_func_cmt(0x6f4f4020, "thiscall: (the time passed): new ones born, the old aged, moved or dead; its room freed now and then when there are none. [replaced in wc3-run]", 1);
   set_name(0x6f4f43b0, "ParticleHeap_Clear", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f43b0, "fastcall: Emptied (its places start at 1). [replaced in wc3-run]", 1);
+  set_name(0x6f4f4410, "Emitter_Pass", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f4410, "thiscall: (the time passed) Particles_Update, if its model hasn't this time (flag 0x40). [replaced in wc3-run]", 1);
+  set_name(0x6f4f4440, "Emitter_Put", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f4440, "thiscall: (the time passed, its matrix) kept at +0x198, then Particles_Update. [replaced in wc3-run]", 1);
   set_name(0x6f4f44d0, "Particles_Fill", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f44d0, "thiscall: All an emitter's particles' quads (Particle_Quad), sorted by depth when the flag 0x10 is on. [replaced in wc3-run]", 1);
   set_name(0x6f4f4630, "Particles_Draw", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f4630, "fastcall: An emitter drawn: its matrix and states, its quads (Particles_Fill). [replaced in wc3-run]", 1);
+  set_name(0x6f4f5690, "ModelEmitter_Update", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4f5690, "thiscall: (the time passed, ..) an emitter of models (the old kind): new ones, the old moved. [replaced in wc3-run]", 1);
   set_name(0x6f4f59c0, "Particle_LookAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4f59c0, "thiscall: A segment's colour, size and head and tail cells at an age. [replaced in wc3-run]", 1);
   set_name(0x6f508300, "Scene_ResetCoordinates", SN_NOWARN | SN_FORCE);
@@ -4013,6 +4023,8 @@ static main() {
   set_func_cmt(0x6f7e4220, "fastcall: (out, a; t, b): a line made 1 long from a cosine of 0.9, else the arc. [replaced in wc3-run]", 1);
   set_name(0x6f7e44f0, "Quat_Squad", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7e44f0, "fastcall: (out, a; t, a's tangent, b's tangent, b). [replaced in wc3-run]", 1);
+  set_name(0x6f7e5960, "Ribbon_SetPlace", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7e5960, "thiscall: (its matrix) where its next edge is (+0x144), the last kept (+0x24). [replaced in wc3-run]", 1);
   set_name(0x6f7e60f0, "Ribbon_Update", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7e60f0, "thiscall: (...): its old edges gone, new ones put, all moved and aged. [replaced in wc3-run]", 1);
   set_name(0x6f7e6460, "Ribbon_Draw", SN_NOWARN | SN_FORCE);
