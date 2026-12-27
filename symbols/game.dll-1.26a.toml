@@ -4430,3 +4430,50 @@ at = 0x6F4450F0
 name = "JassSleep_PopEvents"
 conv = "thiscall"
 about = "The 15 stacks' tops off, their references let go."
+
+[[function]]
+at = 0x6F741D10
+name = "Cover_Draw"
+about = "One of the ground's pictures drawn (Gx_Vertices): its coordinates at +0x78, its places +0x68 or +0x58, its colours +0x88."
+
+[[function]]
+at = 0x6F609C00
+name = "SimpleFrame_AddRegions"
+about = "A simple frame's pictures and words added to a batch, by its layers (+0xE4, 0xC each)."
+
+[[function]]
+at = 0x6F60DEF0
+name = "TextureRegion_Item"
+about = "A picture's piece of a batch: its vertices (+0x94), its coordinates (+0xC4)."
+
+[[function]]
+at = 0x6F3798F0
+name = "CPreselectUI_Construct"
+about = "What's over the unit under the cursor."
+
+[[function]]
+at = 0x6F359CC0
+name = "CStatBar_Construct"
+about = "A bar over a unit."
+
+[[function]]
+at = 0x6F60D900
+name = "CSimpleTexture_Construct"
+about = "A simple frame's picture."
+
+[[function]]
+at = 0x6F7E5DA0
+name = "Ribbon_PutEdge"
+conv = "thiscall"
+about = "(its age, how far from the last place to this one, whether it stays): an edge of 2 vertices put at the head (+0x10), by the ends Ribbon_ReadyEnds made."
+
+[[function]]
+at = 0x6F7E5680
+name = "Ribbon_ReadyEnds"
+conv = "fastcall"
+about = "The ends of the way its next edges are put along (+0xA4..+0xE8), by the last two matrices. Called only when an edge is added: the newest stays where it was till then."
+
+[[function]]
+at = 0x6F7E5940
+name = "Ribbon_NextEdge"
+about = "An edge's number so many on, round the ring."

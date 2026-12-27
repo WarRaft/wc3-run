@@ -282,7 +282,7 @@ impl Out {
         let plain = between() && whole && !self.begun && orders.is_empty() && end.as_ref().is_some_and(|e| e.hidden.is_none() && e.shot.is_none());
         self.begun = end.is_none();
         if let Some(t) = &taken {
-            between::check(&moves, t, &uni);
+            between::check(&moves, t, &uni, &stream);
         }
         // Drawn at the next beat, or here.
         let kept = taken.filter(|_| plain);
@@ -339,13 +339,16 @@ impl Out {
             if let Some(f) = frame {
                 self.queue.present(f);
             }
-            if let (Some(path), Some(b)) = (end.and_then(|e| e.shot), readback) {
+            if let (Some(path), Some(b)) = (end.as_ref().and_then(|e| e.shot.clone()), readback) {
                 self.write_shot(&path, &b);
             }
         }
         match (view, kept) {
-            (Some(view), Some(taken)) => self.between.keep(between::Kept { cmds, top, cursor, world, lamps, moves, taken, view, fresh: true }),
-            (Some(_), None) => self.between.came(&self.queue),
+            (Some(view), Some(taken)) => {
+                let by = between::Drawn::of(&cmds, &top, &uni);
+                self.between.keep(between::Kept { cmds, top, cursor, world, lamps, moves, by, went: false, still: false, at: cursor, taken, view, fresh: true });
+            }
+            (Some(_), None) => self.between.came(&self.queue, end.and_then(|e| e.shot)),
             _ => {}
         }
         // Its buffers mapped again as the GPU is done with them.
@@ -660,7 +663,7 @@ impl Out {
         (self.size.0 * 4).div_ceil(256) * 256
     }
 
-    fn write_shot(&self, path: &std::path::Path, b: &w::Buffer) {
+    pub(super) fn write_shot(&self, path: &std::path::Path, b: &w::Buffer) {
         let ((pw, ph), row) = (self.size, self.shot_row());
         let done = std::sync::Arc::new(AtomicBool::new(false));
         let d2 = done.clone();

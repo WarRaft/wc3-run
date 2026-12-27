@@ -427,6 +427,8 @@ struct DrawCmd {
     water: bool,
     /// Its sky light occluded (the world's opaque things).
     ao: bool,
+    /// By the world's camera.
+    world: bool,
     /// The world's stage it's of (`game::stages`).
     stage: u8,
 }
@@ -440,9 +442,11 @@ enum Cmd {
 
 /// What a batch tells of the world it draws: the camera (view by
 /// projection), the sun's direction, the ground's bounds.
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct World {
     camera: Option<[f32; 16]>,
+    /// The camera's viewport (its width and height, the game's pixels).
+    seen: [f32; 2],
     sun: Option<[f32; 3]>,
     lo: Option<[f32; 3]>,
     hi: Option<[f32; 3]>,
@@ -3715,7 +3719,10 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         g.fog_texture(s.textures[0]);
     }
     if s.world {
-        g.world.camera.get_or_insert(s.camera);
+        if g.world.camera.is_none() {
+            g.world.camera = Some(s.camera);
+            g.world.seen = [s.viewport[2] as f32, s.viewport[3] as f32];
+        }
         if s.lit && g.world.sun.is_none() {
             g.world.sun = s.sun;
             *LAST_SUN.lock().unwrap() = s.sun;
@@ -3789,7 +3796,11 @@ pub fn draw(kind: u32, count: u32, src: Src) {
         Own(u32),
         Mesh,
     }
+    // Vertices written again as they go (`between`): what goes, and where
+    // in the stream they are.
+    let mut flow = None;
     let (vat, iat, first, count_n, base, wide): (At, Option<At>, u32, u32, i32, bool);
+    let goes = |at: u32| if between() { crate::game::smooth::vertices_going(at) } else { None };
     let fan_list = |n: u32| -> Vec<u32> { (1..n - 1).flat_map(|i| [0, i, i + 1]).collect() };
     match src {
         Src::Stream { start } => {
@@ -3805,7 +3816,9 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                     grow(&mut g.world, bytes, stride);
                 }
                 vat = At::Stream(0);
-                g.put_vertices(bytes, stride)
+                let at = g.put_vertices(bytes, stride);
+                flow = goes(mem + start * stride).map(|f| (f, at * stride, bytes.len()));
+                at
             };
             if fan {
                 let idx: Vec<u32> = fan_list(n).into_iter().map(|k| from + k).collect();
@@ -3842,7 +3855,9 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                     grow(&mut g.world, bytes, stride);
                 }
                 vat = At::Stream(0);
-                base = g.put_vertices(bytes, stride) as i32 - min as i32;
+                let at = g.put_vertices(bytes, stride);
+                flow = goes(vmem + from).map(|f| (f, at * stride, bytes.len()));
+                base = at as i32 - min as i32;
             }
             if fan {
                 let idx: Vec<u32> = fan_list(n).into_iter().map(|k| read_index(imem, iwide, start + k)).collect();
@@ -3915,6 +3930,9 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     if between() && s.world && skinned.is_none() {
         g.going(uo, s.world_at, &s.world_matrix, &s.view, &s.proj);
     }
+    if let Some((flow, at, len)) = flow {
+        g.flows(flow, at, len, stride, &s);
+    }
     let lo = g.uniform(&s.l, true);
     let po = skinned.as_ref().map_or(0, |(k, _)| g.palette(k));
     let group = g.group(ids, s.samplers, &views);
@@ -3979,7 +3997,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
     };
     let ibuf = ibuf.map(|(b, o)| (b, o, if wide { w::IndexFormat::Uint32 } else { w::IndexFormat::Uint16 }));
     let _ = (sw, sh);
-    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, ahead, veil, odd, plain, balls: None, parts: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, stage: crate::game::stages::current() as u8 };
+    let cmd = DrawCmd { pipe, caster, ball, uo, lo, po, copies: 1, ahead, veil, odd, plain, balls: None, parts: None, group, vbuf, ibuf, first, count: count_n, base, viewport: [x, y, wd, ht, zn.min(zf), zf.max(zn)], water: s.water, ao: s.ao, world: s.world, stage: crate::game::stages::current() as u8 };
     if let Some(kept) = KEPT.lock().unwrap().as_mut() {
         let local = cmd.ball.and_then(|_| ball_by(&IDENTITY));
         let skin = skinned.map(|(k, _)| k);

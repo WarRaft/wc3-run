@@ -331,6 +331,8 @@ static main() {
   set_func_cmt(0x6f334180, "fastcall: (a widget, out) its place, its height up, on the screen: its health bar's; 0 off it. [replaced in wc3-run]", 1);
   set_name(0x6f3579b0, "Portrait_Animate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3579b0, "The portrait's animation by words (\"Portrait\", \"Portrait Talk\"). [replaced in wc3-run]", 1);
+  set_name(0x6f359cc0, "CStatBar_Construct", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f359cc0, "A bar over a unit. [replaced in wc3-run]", 1);
   set_name(0x6f364a50, "StatBar_SetUnit", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f364a50, "thiscall: (a unit) how full the bar is and its colour, by what it's of (+0x138). [replaced in wc3-run]", 1);
   set_name(0x6f36beb0, "TimeOfDay_Constructor", SN_NOWARN | SN_FORCE);
@@ -345,6 +347,8 @@ static main() {
   set_func_cmt(0x6f3777d0, "The buttons' table by object and order: one added at its end as it's first met in the whole game, and kept. [replaced in wc3-run]", 1);
   set_name(0x6f378c80, "HealthBar_Name", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f378c80, "cdecl: The one text with a name and level over a bar, made when first asked. [replaced in wc3-run]", 1);
+  set_name(0x6f3798f0, "CPreselectUI_Construct", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3798f0, "What's over the unit under the cursor. [replaced in wc3-run]", 1);
   set_name(0x6f379a30, "HealthBar_Show", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f379a30, "thiscall: (a widget, whether with its name) a bar over it. [replaced in wc3-run]", 1);
   set_name(0x6f379d10, "HealthBar_Hide", SN_NOWARN | SN_FORCE);
@@ -3625,6 +3629,8 @@ static main() {
   set_func_cmt(0x6f609ad0, "thiscall: +0x94 cleared, and its children's. [replaced in wc3-run]", 1);
   set_name(0x6f609b50, "SimpleFrame_Show", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f609b50, "thiscall: +0x94 set: every simple frame in it shown too, one hidden by itself before as well. [replaced in wc3-run]", 1);
+  set_name(0x6f609c00, "SimpleFrame_AddRegions", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f609c00, "A simple frame's pictures and words added to a batch, by its layers (+0xE4, 0xC each). [replaced in wc3-run]", 1);
   set_name(0x6f60a6e0, "ScreenFrame_Cursor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60a6e0, "thiscall: CScreenFrame's cursor (+0x16C), made when first asked. [replaced in wc3-run]", 1);
   set_name(0x6f60c580, "SimpleTop_Batch", SN_NOWARN | SN_FORCE);
@@ -3635,12 +3641,16 @@ static main() {
   set_func_cmt(0x6f60d0e0, "The order of a batch's items: their +4 (qsort's). [replaced in wc3-run]", 1);
   set_name(0x6f60d1b0, "SimpleTop_DrawBatch", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60d1b0, "A batch's items drawn, one draw each; then its texts.", 1);
+  set_name(0x6f60d900, "CSimpleTexture_Construct", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f60d900, "A simple frame's picture. [replaced in wc3-run]", 1);
   set_name(0x6f60da20, "FontString_SetFont", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60da20, "thiscall: The font's file, its height, its flags. [replaced in wc3-run]", 1);
   set_name(0x6f60daf0, "FontString_SetAlignAcross", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60daf0, "thiscall: 1, 2, 4. [replaced in wc3-run]", 1);
   set_name(0x6f60db50, "FontString_SetAlignDown", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60db50, "thiscall: 8, 0x10, 0x20. [replaced in wc3-run]", 1);
+  set_name(0x6f60def0, "TextureRegion_Item", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f60def0, "A picture's piece of a batch: its vertices (+0x94), its coordinates (+0xC4). [replaced in wc3-run]", 1);
   set_name(0x6f60e090, "SimpleTexture_Set", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60e090, "thiscall: A file, flags: .blp added to a name without an extension; green when there's none. [replaced in wc3-run]", 1);
   set_name(0x6f60e610, "SimpleStatusBar_SetTexture", SN_NOWARN | SN_FORCE);
@@ -3893,6 +3903,8 @@ static main() {
   set_func_cmt(0x6f741a50, "thiscall: (a cover, a colour) (+0x48). [replaced in wc3-run]", 1);
   set_name(0x6f741ac0, "Terrain_ShowCover", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f741ac0, "thiscall: (a cover, whether) (flag 2). [replaced in wc3-run]", 1);
+  set_name(0x6f741d10, "Cover_Draw", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f741d10, "One of the ground's pictures drawn (Gx_Vertices): its coordinates at +0x78, its places +0x68 or +0x58, its colours +0x88. [replaced in wc3-run]", 1);
   set_name(0x6f743db0, "Terrain_PieceWater", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f743db0, "stdcall: (a piece, which water) its mesh, 0x50 bytes each at +0x70; 0 none. [replaced in wc3-run]", 1);
   set_name(0x6f747110, "Terrain_IsRampTop", SN_NOWARN | SN_FORCE);
@@ -4023,8 +4035,14 @@ static main() {
   set_func_cmt(0x6f7e4220, "fastcall: (out, a; t, b): a line made 1 long from a cosine of 0.9, else the arc. [replaced in wc3-run]", 1);
   set_name(0x6f7e44f0, "Quat_Squad", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7e44f0, "fastcall: (out, a; t, a's tangent, b's tangent, b). [replaced in wc3-run]", 1);
+  set_name(0x6f7e5680, "Ribbon_ReadyEnds", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7e5680, "fastcall: The ends of the way its next edges are put along (+0xA4..+0xE8), by the last two matrices. Called only when an edge is added: the newest stays where it was till then. [replaced in wc3-run]", 1);
+  set_name(0x6f7e5940, "Ribbon_NextEdge", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7e5940, "An edge's number so many on, round the ring. [replaced in wc3-run]", 1);
   set_name(0x6f7e5960, "Ribbon_SetPlace", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7e5960, "thiscall: (its matrix) where its next edge is (+0x144), the last kept (+0x24). [replaced in wc3-run]", 1);
+  set_name(0x6f7e5da0, "Ribbon_PutEdge", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7e5da0, "thiscall: (its age, how far from the last place to this one, whether it stays): an edge of 2 vertices put at the head (+0x10), by the ends Ribbon_ReadyEnds made. [replaced in wc3-run]", 1);
   set_name(0x6f7e60f0, "Ribbon_Update", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7e60f0, "thiscall: (...): its old edges gone, new ones put, all moved and aged. [replaced in wc3-run]", 1);
   set_name(0x6f7e6460, "Ribbon_Draw", SN_NOWARN | SN_FORCE);

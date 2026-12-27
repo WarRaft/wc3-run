@@ -35,6 +35,7 @@ use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 /// ECX the emitter; its matrix, how many vertices and indices a particle
@@ -179,16 +180,39 @@ fn alive(emitter: u32) -> impl Iterator<Item = (u32, Particle)> {
     (0..n).map(move |i| rd(numbers + 4 * i)).map(move |k| (k, Particle::at(all + 0x20 * k)))
 }
 
+/// What of an emitter its quads are made by, but its particles and matrix.
+struct Look {
+    emitter: u32,
+    flags: u32,
+    columns: u32,
+    shift: u32,
+    cell: [f32; 2],
+    corners: [f32; 8],
+    turns: f32,
+    long: f32,
+    segments: [Segment; 3],
+}
+
+impl Look {
+    fn of(emitter: u32) -> Look {
+        let float = |o: u32| f32::from_bits(rd(emitter + o));
+        Look {
+            emitter,
+            flags: rd(emitter + 0x194),
+            columns: rd(emitter + 0x188).wrapping_sub(1),
+            shift: byte(emitter + 0xC) as u32 & 31,
+            cell: [float(0x10), float(0x14)],
+            corners: get(emitter + 0x18),
+            turns: float(0x168),
+            long: float(0xB0),
+            segments: std::array::from_fn(|i| Segment::of(emitter + 0xB4 + 0x54 * i as u32)),
+        }
+    }
+}
+
 /// The emitter's vertices and indices, as the game writes them.
-fn quads(emitter: u32, particles: &[Particle], matrix: u32, vertices: &mut Vec<f32>, indices: &mut Vec<u16>) {
-    let m: [f32; 12] = get(matrix);
-    let float = |o: u32| f32::from_bits(rd(emitter + o));
-    let flags = rd(emitter + 0x194);
-    let (columns, shift) = (rd(emitter + 0x188).wrapping_sub(1), byte(emitter + 0xC) & 31);
-    let (wide, high) = (float(0x10), float(0x14));
-    let corners: [f32; 8] = get(emitter + 0x18);
-    let (turns, long) = (float(0x168), float(0xB0));
-    let segments: [Segment; 3] = std::array::from_fn(|i| Segment::of(emitter + 0xB4 + 0x54 * i as u32));
+fn quads(look: &Look, particles: &[Particle], m: [f32; 12], vertices: &mut Vec<f32>, indices: &mut Vec<u16>) {
+    let &Look { emitter, flags, columns, shift, cell: [wide, high], corners, turns, long, ref segments } = look;
     let order: Vec<u32> = if flags & 0x10 != 0 {
         let far: Vec<_> = particles.iter().zip(0..).map(|(p, i)| (by(&m, p.place, true)[2], i)).collect();
         farthest_first(&far).into_iter().map(|(_, i)| i).collect()
@@ -254,7 +278,68 @@ fn quads(emitter: u32, particles: &[Particle], matrix: u32, vertices: &mut Vec<f
 
 type Made = (Vec<f32>, Vec<u16>);
 
+/// An emitter on its way, for the render thread (`d3d8::between`): what its
+/// quads are made by, nothing of the game's memory.
+pub struct Going {
+    look: Look,
+    was: Vec<Particle>,
+    passed: f32,
+    was_at: f64,
+    is_at: f64,
+    lasts: ([f32; 2], f32, f32),
+    /// Its matrix with the camera's in it, when this was shown.
+    m: [f32; 12],
+    /// Its own that it goes with, then.
+    with_it: Option<([f32; 12], std::sync::Arc<smooth::Going>)>,
+}
+
+impl Going {
+    /// Its vertices when `shown` is: those that die by then are left out,
+    /// none is born in a step.
+    pub fn vertices(&self, shown: f64) -> Vec<f32> {
+        let t = ((shown - self.was_at) / (self.is_at - self.was_at)).clamp(0.0, 1.0) as f32;
+        let (ends, life, falls) = self.lasts;
+        let on: Vec<_> = self.was.iter().filter_map(|p| p.on(self.passed * t, ends, life, falls)).collect();
+        let m = match &self.with_it {
+            Some((then, going)) => {
+                let now = going.at(0, shown);
+                if now == *then { self.m } else { inverse(then).map_or(self.m, |back| after(&now, &after(&back, &self.m))) }
+            }
+            None => self.m,
+        };
+        let (mut v, mut i) = (Vec::new(), Vec::new());
+        quads(&self.look, &on, m, &mut v, &mut i);
+        v
+    }
+}
+
+/// `a`, then `b`.
+pub fn after(a: &[f32; 12], b: &[f32; 12]) -> [f32; 12] {
+    std::array::from_fn(|i| {
+        let (r, c) = (i / 3 * 3, i % 3);
+        a[r] * b[c] + a[r + 1] * b[3 + c] + a[r + 2] * b[6 + c] + if r == 9 { b[9 + c] } else { 0.0 }
+    })
+}
+
+pub fn inverse(m: &[f32; 12]) -> Option<[f32; 12]> {
+    let e = |r: usize, c: usize| m[3 * (r % 3) + c % 3];
+    // (By the next two rows and columns round: the signs with it.)
+    let minor = |r: usize, c: usize| e(r + 1, c + 1) * e(r + 2, c + 2) - e(r + 1, c + 2) * e(r + 2, c + 1);
+    let whole = (0..3).map(|c| e(0, c) * minor(0, c)).sum::<f32>();
+    if whole.abs() < 1e-12 {
+        return None;
+    }
+    let mut out: [f32; 12] = std::array::from_fn(|i| if i < 9 { minor(i % 3, i / 3) / whole } else { 0.0 });
+    for c in 0..3 {
+        out[9 + c] = -(0..3).map(|r| m[9 + r] * out[3 * r + c]).sum::<f32>();
+    }
+    Some(out)
+}
+
 thread_local! {
+    /// The emitter being drawn, for `Going`: what's there before its matrix
+    /// is known.
+    static GOES: RefCell<Option<Going>> = const { RefCell::new(None) };
     static MADE: RefCell<Made> = RefCell::default();
     /// The particles of the emitter being drawn, when they aren't those the
     /// game has.
@@ -268,8 +353,8 @@ fn made(emitter: u32, matrix: u32, then: impl FnOnce(&Made)) {
     m.0.clear();
     m.1.clear();
     match AHEAD.with_borrow(|a| a.clone()) {
-        Some(ahead) => quads(emitter, &ahead, matrix, &mut m.0, &mut m.1),
-        None => quads(emitter, &alive(emitter).map(|(_, p)| p).collect::<Vec<_>>(), matrix, &mut m.0, &mut m.1),
+        Some(ahead) => quads(&Look::of(emitter), &ahead, get(matrix), &mut m.0, &mut m.1),
+        None => quads(&Look::of(emitter), &alive(emitter).map(|(_, p)| p).collect::<Vec<_>>(), get(matrix), &mut m.0, &mut m.1),
     }
     then(&m);
     MADE.set(m);
@@ -285,6 +370,10 @@ fn fill(c: &mut Call, _: u32) -> u64 {
         mem::write(rd(emitter + 0xA0), bytes(v));
         mem::write(rd(emitter + 0xA4), bytes(i));
     });
+    if let Some(g) = GOES.take() {
+        let m = get(c.arg(0));
+        smooth::goes(rd(emitter + 0xA0), smooth::Flow::Quads(emitter, Arc::new(Going { m, ..g })));
+    }
     0
 }
 
@@ -306,6 +395,9 @@ const UPDATE: (u32, [u8; 10]) = (0x6F4F_4020, [0xD9, 0xEE, 0x83, 0xEC, 0x0C, 0xD
 const MOST_PASSED: u32 = 0x6F95_52E0;
 /// `Particles_Draw`.
 const DRAW: (u32, [u8; 10]) = (0x6F4F_4630, [0x81, 0xEC, 0xC4, 0x00, 0x00, 0x00, 0x53, 0x8B, 0xD9, 0x83]);
+/// (the time passed): a ribbon's edges put and aged (`Ribbon_Update`).
+const EDGES: (u32, [u8; 10]) = (0x6F7E_60F0, [0x83, 0xEC, 0x20, 0x56, 0x8B, 0xF1, 0xE8, 0x05, 0xED, 0xED]);
+
 /// (its matrix now): a ribbon's edge put there (`Ribbon_SetPlace`).
 const RIBBON: (u32, [u8; 10]) = (0x6F7E_5960, [0x8B, 0x81, 0x50, 0x01, 0x00, 0x00, 0x83, 0xEC, 0x0C, 0xA8]);
 const COUNT: u32 = 0x88;
@@ -415,9 +507,13 @@ fn draw(c: &mut Call, original: u32) -> u64 {
     }
     AHEAD.set(shown.map(Into::into));
     if !none {
+        if AHEAD.with_borrow(|a| a.is_some()) && crate::win::d3d8::between() {
+            GOES.set(goes(emitter, with_it.is_some(), m.now));
+        }
         hook::call_fast(c.cpu, original, emitter, c.edx, &[]);
     }
     AHEAD.set(None);
+    GOES.set(None);
     unsafe { mem::write_u32(emitter + COUNT, count) };
     if let Some(at) = &with_it {
         put(at);
@@ -425,13 +521,36 @@ fn draw(c: &mut Call, original: u32) -> u64 {
     0
 }
 
+/// The emitter on its way, but its whole matrix (`fill` knows it).
+fn goes(emitter: u32, with_it: bool, now: f64) -> Option<Going> {
+    let look = Look::of(emitter);
+    STEPS.with_borrow(|steps| {
+        let s = steps.get(&emitter)?;
+        let with_it = if with_it { smooth::flow_going(emitter, now).map(|g| (get(emitter + PLACED), g)) } else { None };
+        let was = s.was.iter().map(|(_, p)| *p).collect();
+        Some(Going { look, was, passed: s.passed, was_at: s.was_at, is_at: s.is_at, lasts: lasts(emitter), m: [0.0; 12], with_it })
+    })
+}
+
 /// The matrix is the caller's own copy: changed where it is.
 fn ribbon(c: &mut Call, original: u32) -> u64 {
     let (ribbon, at) = (c.ecx, c.arg(0));
     if let Some(m) = smooth::moment() {
-        unsafe { mem::write(at, bytes(&smooth::matrix(&m, true, ribbon, get(at)))) };
+        let shown = smooth::matrix(&m, true, ribbon, get(at));
+        unsafe { mem::write(at, bytes(&shown)) };
+        smooth::ribbon_goes(ribbon, &m, shown);
     }
     hook::call_fast(c.cpu, original, ribbon, c.edx, &[at]) as u64
+}
+
+fn ribbon_put(c: &mut Call, original: u32) -> u64 {
+    let (ribbon, passed) = (c.ecx, c.arg(0));
+    let ends = smooth::ribbon_ends(ribbon);
+    let r = hook::call_fast(c.cpu, original, ribbon, c.edx, &[passed]) as u64;
+    if smooth::ribbon_ends(ribbon) != ends {
+        smooth::ribbon_put(ribbon);
+    }
+    r
 }
 
 /// Emitters made up, for the ways a replay hasn't (turning, segments gone
@@ -545,6 +664,9 @@ pub fn install(cpu: &mut dyn Cpu) {
                 super::put_in(cpu, UPDATE.0, &UPDATE.1, 4, stepped);
                 super::put_in(cpu, DRAW.0, &DRAW.1, 0, draw);
                 super::put_in(cpu, RIBBON.0, &RIBBON.1, 4, ribbon);
+                if crate::win::d3d8::between() {
+                    super::put_in(cpu, EDGES.0, &EDGES.1, 4, ribbon_put);
+                }
             }
         }
     }

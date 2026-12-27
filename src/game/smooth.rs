@@ -143,6 +143,211 @@ struct Ways {
     by_place: HashMap<u32, Arc<Going>>,
     by_matrix: HashMap<[u32; 12], Arc<Going>>,
     taken: Option<Taken>,
+    /// By where their textures' coordinates are, this frame's (`frame`);
+    /// then, where their vertices are written for a draw and how those are.
+    by_uv: HashMap<u32, Flow>,
+    by_vertices: HashMap<u32, Flow>,
+    frame: u64,
+    /// The ribbons' matrices as last given; those their newest edges were
+    /// put by.
+    placed: HashMap<u32, Matrix>,
+    tips: HashMap<u32, Matrix>,
+}
+
+/// A ribbon on its way. The game puts its newest edge when it adds one (+0xF0
+/// a second), where its unit was shown then (`tip`), not each frame.
+#[derive(Clone)]
+pub struct Trail {
+    pub ribbon: u32,
+    pub going: Arc<Going>,
+    pub tip: Matrix,
+    /// How much its texture goes by in a second.
+    pub by_second: f32,
+}
+
+/// What's put over a unit: its frame, and where its pictures are together
+/// (the least, the most).
+#[derive(Clone, Copy)]
+pub struct Over {
+    frame: u32,
+    pub least: [f32; 2],
+    pub most: [f32; 2],
+}
+
+/// How far on the screen the game lets it go: it stays at the edge.
+const SCREEN: ([f32; 2], [f32; 2]) = ([-0.001, -0.001], [0.801, 0.601]);
+
+impl Over {
+    fn of(frame: u32) -> Over {
+        let (mut least, mut most) = ([f32::MAX; 2], [f32::MIN; 2]);
+        for region in regions(frame) {
+            for v in 0..4 {
+                let at = read_place(region + 0x94 + 0xC * v);
+                for k in 0..2 {
+                    least[k] = least[k].min(at[k]);
+                    most[k] = most[k].max(at[k]);
+                }
+            }
+        }
+        Over { frame, least, most }
+    }
+
+    /// How far it goes of `by` along `k`.
+    pub fn goes(&self, k: usize, by: f32) -> f32 {
+        let (low, high) = (SCREEN.0[k] - self.least[k], SCREEN.1[k] - self.most[k]);
+        // (Out of it already: nothing holds it.)
+        if low > 1e-4 || high < -1e-4 {
+            return by;
+        }
+        // At the edge: where it would be isn't known, it stays.
+        if low > -1e-5 || high < 1e-5 { 0.0 } else { by.clamp(low, high) }
+    }
+}
+
+/// A frame's shown pictures (by its 5 layers).
+fn regions(frame: u32) -> Vec<u32> {
+    let mut all = Vec::new();
+    for layer in 0..5 {
+        let mut node = rd(frame + 0xE4 + 0xC * layer);
+        let mut left = 16;
+        while node as i32 > 0 && left > 0 {
+            all.push(rd(node + 8));
+            node = rd(node + 4);
+            left -= 1;
+        }
+    }
+    all
+}
+
+/// A place on its way.
+#[derive(Clone, Copy)]
+pub struct Line {
+    was: [f32; 3],
+    is: [f32; 3],
+    was_at: f64,
+    is_at: f64,
+}
+
+impl Line {
+    pub fn at(&self, shown: f64) -> [f32; 3] {
+        let t = ((shown - self.was_at) / (self.is_at - self.was_at)).clamp(0.0, 1.0) as f32;
+        std::array::from_fn(|k| self.was[k] + (self.is[k] - self.was[k]) * t)
+    }
+}
+
+/// Vertices on their way: not by a matrix, so written again.
+#[derive(Clone)]
+pub enum Flow {
+    /// A picture on the ground: its triangles are the ground's own, only the
+    /// texture's coordinates go. Its number, its size.
+    Cover(u32, Line, [f32; 2]),
+    /// A quad of a health bar over its unit: that far on the screen as the
+    /// unit's place goes there. By its own coordinates' address.
+    Bar(u32, Line, Over),
+    /// A ribbon's: its newest edge (which it is) goes with its unit, the
+    /// others age.
+    Ribbon(Arc<Trail>, u32),
+    /// An emitter's.
+    Quads(u32, Arc<super::particles::Going>),
+}
+
+/// The vertices at `to` are to be a draw's.
+pub fn goes(to: u32, flow: Flow) {
+    WAYS.with_borrow_mut(|w| w.by_vertices.insert(to, flow));
+}
+
+/// Vertices with the coordinates at `uv` are written at `to`.
+pub fn written(to: u32, uv: u32) {
+    WAYS.with_borrow_mut(|w| {
+        w.by_vertices.remove(&to);
+        if let Some(f) = w.by_uv.get(&uv) {
+            let mut f = f.clone();
+            if let Flow::Ribbon(trail, edge) = &mut f {
+                let Some(tip) = w.tips.get(&trail.ribbon) else { return };
+                *trail = Arc::new(Trail { tip: *tip, ..Trail::clone(trail) });
+                *edge = rd(trail.ribbon + 0x10);
+            }
+            if let Flow::Bar(_, _, over) = &mut f {
+                *over = Over::of(over.frame);
+            }
+            w.by_vertices.insert(to, f);
+        }
+    });
+}
+
+/// What the draw with its first vertex at `at` is of.
+pub fn vertices_going(at: u32) -> Option<Flow> {
+    WAYS.with_borrow(|w| w.by_vertices.get(&at).cloned())
+}
+
+/// The game's vertex buffer is locked: others are written there.
+pub fn locked() {
+    WAYS.with_borrow_mut(|w| w.by_vertices.clear());
+}
+
+/// A ribbon given its unit's matrix (`matrix`): its vertices (+0x38, 0x14
+/// each, the coordinates at +0xC) on their way with it. Its texture goes by
+/// +0x50 * +0x54 a second.
+pub fn ribbon_goes(ribbon: u32, m: &Moment, at: Matrix) {
+    if !crate::win::d3d8::between() {
+        return;
+    }
+    WAYS.with_borrow_mut(|w| {
+        // (Those gone aren't told of.)
+        if w.placed.len() > 4096 {
+            w.placed.clear();
+            w.tips.clear();
+        }
+        w.placed.insert(ribbon, at);
+        // (A new one: none put.)
+        if rd(ribbon + 0x20) == 0 {
+            w.tips.remove(&ribbon);
+        }
+    });
+    if let Some(going) = going_of((ribbon, 1), m.now) {
+        let by = |o: u32| f32::from_bits(rd(ribbon + o));
+        let trail = Trail { ribbon, going, tip: at, by_second: by(0x50) * by(0x54) };
+        keep(rd(ribbon + 0x38) + 0xC, m.frame, Flow::Ribbon(Arc::new(trail), 0));
+    }
+}
+
+/// Where a ribbon's newest edge is worked out to be, both its ends (+0xC8,
+/// +0xE0).
+pub fn ribbon_ends(ribbon: u32) -> [[f32; 3]; 2] {
+    [read_place(ribbon + 0xC8), read_place(ribbon + 0xE0)]
+}
+
+/// A ribbon's newest edge was put by the last matrix it was given.
+pub fn ribbon_put(ribbon: u32) {
+    WAYS.with_borrow_mut(|w| match w.placed.get(&ribbon).copied() {
+        Some(p) => drop(w.tips.insert(ribbon, p)),
+        None => drop(w.tips.remove(&ribbon)),
+    });
+}
+
+/// By its textures' coordinates, till the frame's end.
+fn keep(uv: u32, frame: u64, flow: Flow) {
+    WAYS.with_borrow_mut(|w| {
+        if w.frame != frame {
+            w.frame = frame;
+            w.by_uv.clear();
+            w.by_vertices.clear();
+        }
+        w.by_uv.insert(uv, flow);
+    });
+}
+
+/// An emitter's matrix on its way, if it is.
+pub fn flow_going(emitter: u32, now: f64) -> Option<Arc<Going>> {
+    going_of((emitter, 0), now)
+}
+
+/// (One that goes by the real time isn't put on its way: `way`.)
+fn going_of(key: (u32, u32), now: f64) -> Option<Arc<Going>> {
+    SMOOTH.with_borrow(|s| {
+        let p = s.flows.get(&key).filter(|p| !p.still && now > p.own && p.is_at > p.was_at)?;
+        Some(Arc::new(Going { was: p.was.clone(), is: p.is.clone(), was_at: p.was_at, is_at: p.is_at }))
+    })
 }
 
 thread_local! {
@@ -162,6 +367,12 @@ pub fn going(world: &[f32; 16]) -> Option<Arc<Going>> {
         }
         w.by_matrix.get(&std::array::from_fn(|i| world[i / 3 * 4 + i % 3].to_bits())).cloned()
     })
+}
+
+/// The time this frame shows, as `taken`'s.
+pub fn now() -> Option<Taken> {
+    let m = moment()?;
+    Some(Taken { at: Instant::now(), shown: m.shown, step: m.step, speed: 1.0 })
 }
 
 /// The last flush's time, once.
@@ -215,6 +426,9 @@ struct Smooth {
     /// The ground's pictures by their number, the health bars by their unit.
     covers: HashMap<(u32, u32), Past>,
     bars: HashMap<(u32, u32), Past>,
+    /// The bars' ways of this frame, by their unit.
+    /// The height of the place it's shown at.
+    lines: HashMap<u32, (u64, Line, f32)>,
     /// The emitters' and the ribbons' matrices.
     flows: HashMap<(u32, u32), Past>,
     /// Where each picture's triangles were last made for.
@@ -398,18 +612,20 @@ impl Smooth {
     }
 
     /// Where a thing that is a place alone is shown.
-    fn shown_at(&mut self, bar: bool, key: u32, at: [f32; 3], frame: u64, now: f64, step: f64) -> [f32; 3] {
+    fn shown_at(&mut self, bar: bool, key: u32, at: [f32; 3], frame: u64, now: f64, step: f64) -> ([f32; 3], Option<Line>) {
         let past = if bar { &mut self.bars } else { &mut self.covers };
         let key = (key, bar as u32);
-        let mut out = at;
+        let (mut out, mut line) = (at, None);
         if let Some(t) = way(past, key, &[place(at)], frame, now, step, self.shown) {
             let p = &past[&key];
             out = std::array::from_fn(|k| p.was[0][9 + k] + (p.is[0][9 + k] - p.was[0][9 + k]) * t);
+            let place = |m: &Matrix| [m[9], m[10], m[11]];
+            line = Some(Line { was: place(&p.was[0]), is: place(&p.is[0]), was_at: p.was_at, is_at: p.is_at });
         }
         if how() == 2 {
             self.log.of[1 + bar as usize].now.insert(key, [at, out]);
         }
-        out
+        (out, line)
     }
 
     fn piece(&mut self, key: (u32, u32), at: u32, there: &mut [Matrix], frame: u64, now: f64, step: f64) {
@@ -509,7 +725,10 @@ const MAKE: u32 = 8;
 const OVER: (u32, [u8; 10]) = (0x6F33_3FB0, [0x6A, 0xFF, 0x68, 0xE8, 0xCF, 0x81, 0x6F, 0x64, 0xA1, 0x00]);
 const ASKED_FROM: u32 = 0x6F33_424D;
 
-static ORIGINALS: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
+const ON_SCREEN: (u32, [u8; 10]) = (0x6F33_3CB0, [0x81, 0xEC, 0xAC, 0x00, 0x00, 0x00, 0x53, 0x56, 0x57, 0x8B]);
+
+static ORIGINALS: [AtomicU32; 4] = [const { AtomicU32::new(0) }; 4];
+const PUT_OVER: (u32, [u8; 10]) = (0x6F37_BAB0, [0x6A, 0xFF, 0x68, 0x20, 0x16, 0x82, 0x6F, 0x64, 0xA1, 0x00]);
 
 fn read_place(at: u32) -> [f32; 3] {
     std::array::from_fn(|k| f32::from_bits(rd(at + 4 * k as u32)))
@@ -527,6 +746,7 @@ fn covers(c: &mut Call) -> u64 {
     let (terrain, seen) = (c.ecx, c.arg(0));
     let frame = crate::win::d3d8::skin::frame();
     let mut put: Vec<(u32, [f32; 3])> = Vec::new();
+    let mut going: Vec<(u32, u32, Line)> = Vec::new();
     if let Some(step) = game_time() {
         SMOOTH.with_borrow_mut(|s| {
             let now = real();
@@ -539,7 +759,8 @@ fn covers(c: &mut Call) -> u64 {
                     continue;
                 }
                 let at = read_place(cover + PLACE);
-                let shown = s.shown_at(false, i, at, frame, now, step);
+                let (shown, line) = s.shown_at(false, i, at, frame, now, step);
+                going.extend(line.map(|l| (cover, i, l)));
                 let bits = shown.map(f32::to_bits);
                 if shown != at {
                     write_place(cover + PLACE, shown);
@@ -554,6 +775,14 @@ fn covers(c: &mut Call) -> u64 {
     let r = hook::call_fast(c.cpu, ORIGINALS[0].load(Ordering::Relaxed), terrain, c.edx, &[seen]);
     for (at, was) in put {
         write_place(at, was);
+    }
+    if crate::win::d3d8::between() {
+        for (cover, i, line) in going {
+            let size = [0x20, 0x24].map(|o| f32::from_bits(rd(cover + o)));
+            if size.iter().all(|s| *s >= 1.0) {
+                keep(rd(cover + 0x78), frame, Flow::Cover(i, line, size));
+            }
+        }
     }
     r as u64
 }
@@ -570,10 +799,46 @@ fn bar(c: &mut Call) -> u64 {
         SMOOTH.with_borrow_mut(|s| {
             let (now, frame) = (real(), crate::win::d3d8::skin::frame());
             s.turn(frame, now, step);
-            write_place(out, s.shown_at(true, unit, read_place(out), frame, now, step));
+            let (shown, line) = s.shown_at(true, unit, read_place(out), frame, now, step);
+            write_place(out, shown);
+            // (One that stands goes on the screen too, with the camera.)
+            s.lines.insert(unit, (frame, line.unwrap_or(Line { was: shown, is: shown, was_at: 0.0, is_at: 1.0 }), shown[2]));
         });
     }
     r as u64
+}
+
+/// A health bar put over its unit (`HealthBar_Update`: +8 the unit, +0xC the
+/// frame): its frame's quads (five layers' lists of regions from +0xE4, a
+/// region's texture coordinates at its +0xC4) on their way with it.
+fn put_over(c: &mut Call) -> u64 {
+    let bar = c.ecx;
+    let r = hook::call_fast(c.cpu, ORIGINALS[2].load(Ordering::Relaxed), bar, c.edx, &[]);
+    let (unit, over) = (rd(bar + 8), rd(bar + 0xC));
+    let now = crate::win::d3d8::skin::frame();
+    let line = SMOOTH.with_borrow_mut(|s| s.lines.remove(&unit)).filter(|(frame, ..)| *frame == now);
+    if let Some((frame, mut line, low)) = line.filter(|_| over != 0 && rd(over + 0x94) != 0) {
+        // As high over it as it was put on the screen for.
+        let up = OVER_AT.get() - low;
+        line.was[2] += up;
+        line.is[2] += up;
+        for region in regions(over) {
+            let uv = region + 0xC4;
+            keep(uv, frame, Flow::Bar(uv, line, Over { frame: over, least: [0.0; 2], most: [0.0; 2] }));
+        }
+    }
+    r as u64
+}
+
+/// `World_OnScreen` (out, out; x, y, z): the last height asked for.
+fn on_screen(c: &mut Call) -> u64 {
+    let args = [c.arg(0), c.arg(1), c.arg(2)];
+    OVER_AT.set(f32::from_bits(args[2]));
+    hook::call_fast(c.cpu, ORIGINALS[3].load(Ordering::Relaxed), c.ecx, c.edx, &args) as u64
+}
+
+thread_local! {
+    static OVER_AT: std::cell::Cell<f32> = const { std::cell::Cell::new(0.0) };
 }
 
 pub fn install(cpu: &mut dyn Cpu) {
@@ -581,8 +846,9 @@ pub fn install(cpu: &mut dyn Cpu) {
         return;
     }
     type Ours = fn(&mut Call) -> u64;
-    let hooks: [((u32, [u8; 10]), u16, Ours); 2] = [(READY, 4, covers), (OVER, 0, bar)];
-    for (((at, starts), pop, ours), original) in hooks.into_iter().zip(&ORIGINALS) {
+    let hooks: [((u32, [u8; 10]), u16, Ours); 4] = [(READY, 4, covers), (OVER, 0, bar), (PUT_OVER, 0, put_over), (ON_SCREEN, 12, on_screen)];
+    let hooks = hooks.into_iter().zip(&ORIGINALS).take(if crate::win::d3d8::between() { 4 } else { 2 });
+    for (((at, starts), pop, ours), original) in hooks {
         let now = unsafe { mem::slice(at, starts.len() as u32) };
         // A chain of calls may already be ours there (`call_chains`).
         if now != starts && now[0] != 0xE9 {

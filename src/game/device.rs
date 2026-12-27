@@ -242,6 +242,9 @@ fn fill(c: &mut Call) -> u64 {
         return 0;
     }
     crate::cpu::emu::written(to, n.wrapping_mul(size));
+    if d3d8::between() {
+        super::smooth::written(to, t0.0);
+    }
     let at = |p: (u32, u32), i: u32| p.0.wrapping_add(p.1.wrapping_mul(i));
     for i in 0..n {
         let v = to + size * i;

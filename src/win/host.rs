@@ -310,8 +310,66 @@ pub fn shown_window() -> u32 {
 /// The cursor where the game's window puts it: in its client area's pixels.
 pub fn set_cursor(x: i32, y: i32) {
     let (x, y) = caged(x, y);
+    LIVE.store(false, Ordering::Relaxed);
     CURSOR.0.store(x, Ordering::Relaxed);
     CURSOR.1.store(y, Ordering::Relaxed);
+}
+
+/// Whether the game's cursor is where the system's is: its last move came
+/// from there, not from the game or a script.
+static LIVE: AtomicBool = AtomicBool::new(false);
+/// Where the window's inside is on the screen, pixels; a point's pixels.
+static INSIDE: Mutex<(f64, f64, f64)> = Mutex::new((0.0, 0.0, 1.0));
+
+/// Where the system's cursor is now, on the screen (any thread): sooner
+/// than its event, which waits for the game's next frame. None: not known
+/// on this system.
+fn system_cursor() -> Option<(f64, f64)> {
+    #[cfg(target_os = "macos")]
+    {
+        #[repr(C)]
+        struct Point(f64, f64);
+        #[link(name = "ApplicationServices", kind = "framework")]
+        unsafe extern "C" {
+            fn CGEventCreate(source: *const std::ffi::c_void) -> *const std::ffi::c_void;
+            fn CGEventGetLocation(event: *const std::ffi::c_void) -> Point;
+            fn CFRelease(what: *const std::ffi::c_void);
+        }
+        // Safety: an event of its own, let go after.
+        unsafe {
+            let e = CGEventCreate(std::ptr::null());
+            if e.is_null() {
+                return None;
+            }
+            let Point(x, y) = CGEventGetLocation(e);
+            CFRelease(e);
+            let point = INSIDE.lock().unwrap().2;
+            Some((x * point, y * point))
+        }
+    }
+    #[cfg(windows)]
+    {
+        let mut p = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
+        // Safety: writes the one it's given.
+        let ok = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut p) } != 0;
+        ok.then_some((p.x as f64, p.y as f64))
+    }
+    #[cfg(target_os = "linux")]
+    None
+}
+
+/// The game's cursor by where the system's is now, its pixels; as the game
+/// has it when that's not known, or the cursor is out of the window.
+pub fn cursor_now() -> (i32, i32) {
+    let had = cursor();
+    if !LIVE.load(Ordering::Relaxed) || background() {
+        return had;
+    }
+    let Some((x, y)) = system_cursor() else { return had };
+    let (ox, oy, _) = *INSIDE.lock().unwrap();
+    let (x, y) = to_game(x - ox, y - oy);
+    let (w, h) = display().game;
+    if x < 0 || y < 0 || x >= w as i32 || y >= h as i32 { had } else { caged(x, y) }
 }
 
 pub fn cursor() -> (i32, i32) {
@@ -926,6 +984,7 @@ fn script(frame: u64) {
         };
         let mv = |x: i32, y: i32, buttons: u32| {
             let (x, y) = caged(x, y);
+            LIVE.store(false, Ordering::Relaxed);
             CURSOR.0.store(x, Ordering::Relaxed);
             CURSOR.1.store(y, Ordering::Relaxed);
             window::post(Msg { hwnd, msg: 0x200, wparam: buttons, lparam: (y as u32) << 16 | x as u32 & 0xFFFF }, None);
@@ -1577,6 +1636,12 @@ impl ApplicationHandler for App {
             WindowEvent::CursorMoved { position, .. } => {
                 let (x, y) = to_game(position.x, position.y);
                 mouse_moved(hwnd, x, y);
+                if let Some(w) = self.windows.get(&hwnd)
+                    && let Ok(p) = w.inner_position()
+                {
+                    *INSIDE.lock().unwrap() = (p.x as f64, p.y as f64, w.scale_factor());
+                    LIVE.store(true, Ordering::Relaxed);
+                }
                 if let Some((x, y)) = out_of_cage(x, y, false)
                     && let Some(w) = self.windows.get(&hwnd)
                 {

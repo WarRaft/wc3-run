@@ -163,6 +163,7 @@ World_OnScreen 0x6f333cb0 f
 Widget_BarPlace 0x6f333fb0 f
 Widget_OnScreen 0x6f334180 f
 Portrait_Animate 0x6f3579b0 f
+CStatBar_Construct 0x6f359cc0 f
 StatBar_SetUnit 0x6f364a50 f
 TimeOfDay_Constructor 0x6f36beb0 f
 CommandCard_FreePlace 0x6f36d3e0 f
@@ -170,6 +171,7 @@ PortraitButton_Constructor 0x6f36f8d0 f
 CommandCard_Fill 0x6f372cb0 f
 CommandCard_ButtonOf 0x6f3777d0 f
 HealthBar_Name 0x6f378c80 f
+CPreselectUI_Construct 0x6f3798f0 f
 HealthBar_Show 0x6f379a30 f
 HealthBar_Hide 0x6f379d10 f
 HealthBars_Update 0x6f379ea0 f
@@ -1810,14 +1812,17 @@ SimpleFrame_SetName 0x6f608570 f
 SimpleFrame_SetParent 0x6f609980 f
 SimpleFrame_Hide 0x6f609ad0 f
 SimpleFrame_Show 0x6f609b50 f
+SimpleFrame_AddRegions 0x6f609c00 f
 ScreenFrame_Cursor 0x6f60a6e0 f
 SimpleTop_Batch 0x6f60c580 f
 FontString_SetText 0x6f60ca10 f
 SimpleTop_Compare 0x6f60d0e0 f
 SimpleTop_DrawBatch 0x6f60d1b0 f
+CSimpleTexture_Construct 0x6f60d900 f
 FontString_SetFont 0x6f60da20 f
 FontString_SetAlignAcross 0x6f60daf0 f
 FontString_SetAlignDown 0x6f60db50 f
+TextureRegion_Item 0x6f60def0 f
 SimpleTexture_Set 0x6f60e090 f
 SimpleStatusBar_SetTexture 0x6f60e610 f
 SimpleRegion_SetColor 0x6f60e740 f
@@ -1944,6 +1949,7 @@ Terrain_SetCoverHeight 0x6f741920 f
 Terrain_SetCoverPlace 0x6f741970 f
 Terrain_SetCoverColor 0x6f741a50 f
 Terrain_ShowCover 0x6f741ac0 f
+Cover_Draw 0x6f741d10 f
 Terrain_PieceWater 0x6f743db0 f
 Terrain_IsRampTop 0x6f747110 f
 Terrain_PointAt 0x6f747450 f
@@ -2009,7 +2015,10 @@ FT_Get_Char_Index 0x6f7c9e50 f
 FT_Set_Pixel_Sizes 0x6f7cbbf0 f
 Quat_Slerp 0x6f7e4220 f
 Quat_Squad 0x6f7e44f0 f
+Ribbon_ReadyEnds 0x6f7e5680 f
+Ribbon_NextEdge 0x6f7e5940 f
 Ribbon_SetPlace 0x6f7e5960 f
+Ribbon_PutEdge 0x6f7e5da0 f
 Ribbon_Update 0x6f7e60f0 f
 Ribbon_Draw 0x6f7e6460 f
 Matrix34_Free 0x6f7e71a0 f

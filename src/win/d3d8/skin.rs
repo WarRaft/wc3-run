@@ -297,6 +297,9 @@ static DRAWN: AtomicU64 = AtomicU64::new(0);
 /// indices': those come after the vertices, before the draw.)
 pub fn over() {
     *STANDS.lock().unwrap() = None;
+    if between() {
+        crate::game::smooth::locked();
+    }
 }
 
 /// The skin that stands for `n` vertices of `size` bytes at `at`, and which

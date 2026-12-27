@@ -70,7 +70,7 @@ pub fn tracked() -> bool {
 
 /// The game is about to draw its cursor, has drawn it.
 pub fn cursor(on: bool) {
-    CURSOR.store(on && tracked(), Ordering::Relaxed);
+    CURSOR.store(on && (tracked() || super::between()), Ordering::Relaxed);
 }
 
 pub(super) fn is_cursor() -> bool {
