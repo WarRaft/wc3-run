@@ -180,6 +180,7 @@ HealthBar_Update 0x6f37bab0 f
 Collision_SizeClass 0x6f38ada0 f
 Ray_PointAt 0x6f38b0b0 f
 World_LightPreset 0x6f38c470 f
+World_SetSky 0x6f390590 f
 World_DrawStage 0x6f395620 f
 World_Draw 0x6f395900 f
 Game_ScriptState 0x6f3a8060 f

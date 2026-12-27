@@ -364,7 +364,9 @@ static main() {
   set_name(0x6f38b0b0, "Ray_PointAt", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f38b0b0, "thiscall: (this, out, &s): out = this's origin (+0x78, +0x7c) + this's direction (+0x80, +0x84) * s. Pops 8. The most called of the simulation's vector work (900,000 SoftFloat_Mul calls in a game of 1500 turns). [replaced in wc3-run]", 1);
   set_name(0x6f38c470, "World_LightPreset", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f38c470, "(the preset, on) 0 the sky's, 1 the ground's, 2 the units', 3 a menu's: grey ambient, no sun. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f38c470, "(the preset, on) 0 the sky's (the lights of its own model, +0x354), 1 the ground's (+0x338), 2 the units' (+0x33c), 3 a menu's: grey ambient, no sun. [replaced in wc3-run]", 1);
+  set_name(0x6f390590, "World_SetSky", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f390590, "thiscall: (the model's path; 0 none) SetSkyModel's: the sky's sprite, +0x354, its animation going through the day. [replaced in wc3-run]", 1);
   set_name(0x6f395620, "World_DrawStage", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f395620, "thiscall: (the stage, the light's and the fog's preset, in a menu; pops 16): 0 the sky, 1 the ground, 2 the fog of war drawn, the rest's models put in the scene's lists.", 1);
   set_name(0x6f395900, "World_Draw", SN_NOWARN | SN_FORCE);
@@ -3942,7 +3944,7 @@ static main() {
   set_name(0x6f751c70, "Terrain_OrderLayers", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f751c70, "fastcall: The seen pieces' layers put in the heap (+0x154). [replaced in wc3-run]", 1);
   set_name(0x6f751d20, "Terrain_DrawTiles", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f751d20, "fastcall: The ground's layers drawn in order (+0x6faa1734; else piece by piece). [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f751d20, "fastcall: The ground's layers drawn in order (+0x6faa1734; else piece by piece) The first tile's isn't blended nor alpha tested; the others are blended by their alpha, nothing (nor depth) drawn under 4 of 255. [replaced in wc3-run]", 1);
   set_name(0x6f7523c0, "Terrain_PointHeight", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7523c0, "thiscall: A point's height: 1 its layer, 2 the ramp's rise, 4 the deformations over it. [replaced in wc3-run]", 1);
   set_name(0x6f752ab0, "Terrain_FillWaterColors", SN_NOWARN | SN_FORCE);

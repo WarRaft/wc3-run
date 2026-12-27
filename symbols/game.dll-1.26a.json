@@ -1311,7 +1311,15 @@
     {
       "at": "0x6F38C470",
       "name": "World_LightPreset",
-      "about": "(the preset, on) 0 the sky's, 1 the ground's, 2 the units', 3 a menu's: grey ambient, no sun.",
+      "about": "(the preset, on) 0 the sky's (the lights of its own model, +0x354), 1 the ground's (+0x338), 2 the units' (+0x33c), 3 a menu's: grey ambient, no sun.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F390590",
+      "name": "World_SetSky",
+      "conv": "thiscall",
+      "about": "(the model's path; 0 none) SetSkyModel's: the sky's sprite, +0x354, its animation going through the day.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14331,7 +14339,7 @@
       "at": "0x6F751D20",
       "name": "Terrain_DrawTiles",
       "conv": "fastcall",
-      "about": "The ground's layers drawn in order (+0x6faa1734; else piece by piece).",
+      "about": "The ground's layers drawn in order (+0x6faa1734; else piece by piece) The first tile's isn't blended nor alpha tested; the others are blended by their alpha, nothing (nor depth) drawn under 4 of 255.",
       "status": "replaced",
       "source": "manual"
     },
