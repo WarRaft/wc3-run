@@ -53,6 +53,8 @@ static main() {
   set_func_cmt(0x6f278d40, "fastcall: The unit's selection circles and shadow put where it is, at a platform's height. [replaced in wc3-run]", 1);
   set_name(0x6f27a950, "Portrait_Model", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f27a950, "A unit's portrait: <its file>_portrait.mdx, else the model itself. [replaced in wc3-run]", 1);
+  set_name(0x6f282160, "Unit_StandOnGround", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f282160, "thiscall: (where to) a unit's turn as a 3x3 matrix: along the ground under it (0x6F32D350's radius round it), held to its type's maxPitch and maxRoll; one below 0 is a turn of its own. [replaced in wc3-run]", 1);
   set_name(0x6f28b1d0, "Unit_Owner", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f28b1d0, "fastcall: A unit's player's number: [this+0x58] (its class's method +0xec). [replaced in wc3-run]", 1);
   set_name(0x6f2ab130, "Room_SameLevel", SN_NOWARN | SN_FORCE);
@@ -323,6 +325,12 @@ static main() {
   set_func_cmt(0x6f2fe9f0, "thiscall: CGameUI's: the game's own frames made. [replaced in wc3-run]", 1);
   set_name(0x6f30b050, "AnimationWords_Init", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f30b050, "The table of animations' words: 0 birth, 1 death, 2 stand ... 25. [replaced in wc3-run]", 1);
+  set_name(0x6f32d010, "UnitType_UberSplat", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f32d010, "fastcall: (a type) its uberSplat's name, of unitUI. [replaced in wc3-run]", 1);
+  set_name(0x6f32d2f0, "UnitType_MaxPitch", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f32d2f0, "fastcall: (a type) its maxPitch in radians: the table's are degrees (tried on a slope of 45). [replaced in wc3-run]", 1);
+  set_name(0x6f32d310, "UnitType_MaxRoll", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f32d310, "fastcall: (a type) its maxRoll in radians, as maxPitch. [replaced in wc3-run]", 1);
   set_name(0x6f333cb0, "World_OnScreen", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f333cb0, "fastcall: (out, out depth or 0; x, y, z) a place of the world on the interface's screen; 0 off it. [replaced in wc3-run]", 1);
   set_name(0x6f333fb0, "Widget_BarPlace", SN_NOWARN | SN_FORCE);
@@ -3911,6 +3919,10 @@ static main() {
   set_func_cmt(0x6f742de0, "the fog of war and the shadow map's level of a cell, added (at most 255). [replaced in wc3-run]", 1);
   set_name(0x6f742f30, "Terrain_JoinPieceFog", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f742f30, "fastcall: the mixed cells on both sides of each piece's edge made their average (rows, then columns), so the pieces' textures meet. [replaced in wc3-run]", 1);
+  set_name(0x6f743680, "UberSplat_Step", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f743680, "a splat's colour now: Start to Middle at birth, Middle while its building stands, Middle to End after. [replaced in wc3-run]", 1);
+  set_name(0x6f743a50, "Terrain_StepSplats", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f743a50, "fastcall: (the terrain) every splat a step on (UberSplat_Step). [replaced in wc3-run]", 1);
   set_name(0x6f743db0, "Terrain_PieceWater", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f743db0, "stdcall: (a piece, which water) its mesh, 0x50 bytes each at +0x70; 0 none. [replaced in wc3-run]", 1);
   set_name(0x6f747110, "Terrain_IsRampTop", SN_NOWARN | SN_FORCE);
@@ -3945,6 +3957,12 @@ static main() {
   set_func_cmt(0x6f74e170, "stdcall: (path, a stamp) its cells where the picture's alpha is over 0x80; its anchor the last pixel with red. [replaced in wc3-run]", 1);
   set_name(0x6f74e280, "Terrain_LoadShadowMap", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f74e280, "war3map.shd into the shadow map's bit 0. [replaced in wc3-run]", 1);
+  set_name(0x6f74e810, "Splats_Init", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f74e810, "thiscall: (a list of splats, 0x24 bytes; the terrain) empty (CTerrainUberSplats.cpp). [replaced in wc3-run]", 1);
+  set_name(0x6f74e920, "Terrain_Splats", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f74e920, "fastcall: (the terrain) its list of splats, made at the first ask. [replaced in wc3-run]", 1);
+  set_name(0x6f74e990, "Terrain_DrawSplats", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f74e990, "fastcall: (the terrain) the splats under buildings: Terrain_DrawCovers of kind 4, after the ground, before the shadow map; view flag 0x4000. [replaced in wc3-run]", 1);
   set_name(0x6f750810, "Terrain_CellIsRamp", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f750810, "thiscall: Has the cell a ramp's middle (R, S) at a corner. [replaced in wc3-run]", 1);
   set_name(0x6f750ab0, "Terrain_RampRise", SN_NOWARN | SN_FORCE);
@@ -3991,6 +4009,8 @@ static main() {
   set_func_cmt(0x6f760e70, "fastcall: The seen pieces' cliffs. [replaced in wc3-run]", 1);
   set_name(0x6f762720, "Terrain_DrawFog", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f762720, "thiscall: (the fog of war, the ground's shadows, which) drawn. [replaced in wc3-run]", 1);
+  set_name(0x6f762790, "Splats_Copy", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f762790, "thiscall: (the list, a splat's number) another like it. [replaced in wc3-run]", 1);
   set_name(0x6f7686c0, "Terrain_PlaceCliff", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7686c0, "thiscall: Puts a cliff's model, its layers no more than two apart. [replaced in wc3-run]", 1);
   set_name(0x6f768ae0, "Terrain_PlaceRampSide", SN_NOWARN | SN_FORCE);
@@ -4001,6 +4021,10 @@ static main() {
   set_func_cmt(0x6f76b4e0, "thiscall: World Editor's ramp brush. [replaced in wc3-run]", 1);
   set_name(0x6f76de70, "Terrain_LayShadow", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f76de70, "(a shadow's name, the place, on) its stamp, read once, laid or taken. [replaced in wc3-run]", 1);
+  set_name(0x6f76fa90, "UberSplat_Init", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f76fa90, "a splat of a row of Splats\\UberSplatData.slk: a cover of kind 4, 2 x Scale wide about its thing, blended by alpha whatever its BlendMode. [replaced in wc3-run]", 1);
+  set_name(0x6f76fc80, "UberSplat_New", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f76fc80, "thiscall: (the terrain; the row, where) a splat made (UberSplat_Init), its number. [replaced in wc3-run]", 1);
   set_name(0x6f78a800, "Blp_Open", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f78a800, "thiscall: (the file, how it's read): its header; +0x4B8 how many levels: 1 when the header's flag of mips (+0x20) is 0, else Mips_Count of its size. [replaced in wc3-run]", 1);
   set_name(0x6f78aa10, "Blp_PaletteMipAlpha8", SN_NOWARN | SN_FORCE);

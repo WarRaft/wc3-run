@@ -4549,3 +4549,73 @@ about = "The ends of the way its next edges are put along (+0xA4..+0xE8), by the
 at = 0x6F7E5940
 name = "Ribbon_NextEdge"
 about = "An edge's number so many on, round the ring."
+
+[[function]]
+at = 0x6F282160
+name = "Unit_StandOnGround"
+conv = "thiscall"
+about = "(where to) a unit's turn as a 3x3 matrix: along the ground under it (0x6F32D350's radius round it), held to its type's maxPitch and maxRoll; one below 0 is a turn of its own."
+
+[[function]]
+at = 0x6F32D010
+name = "UnitType_UberSplat"
+conv = "fastcall"
+about = "(a type) its uberSplat's name, of unitUI."
+
+[[function]]
+at = 0x6F32D2F0
+name = "UnitType_MaxPitch"
+conv = "fastcall"
+about = "(a type) its maxPitch in radians: the table's are degrees (tried on a slope of 45)."
+
+[[function]]
+at = 0x6F32D310
+name = "UnitType_MaxRoll"
+conv = "fastcall"
+about = "(a type) its maxRoll in radians, as maxPitch."
+
+[[function]]
+at = 0x6F743680
+name = "UberSplat_Step"
+about = "a splat's colour now: Start to Middle at birth, Middle while its building stands, Middle to End after."
+
+[[function]]
+at = 0x6F743A50
+name = "Terrain_StepSplats"
+conv = "fastcall"
+about = "(the terrain) every splat a step on (UberSplat_Step)."
+
+[[function]]
+at = 0x6F74E810
+name = "Splats_Init"
+conv = "thiscall"
+about = "(a list of splats, 0x24 bytes; the terrain) empty (CTerrainUberSplats.cpp)."
+
+[[function]]
+at = 0x6F74E920
+name = "Terrain_Splats"
+conv = "fastcall"
+about = "(the terrain) its list of splats, made at the first ask."
+
+[[function]]
+at = 0x6F74E990
+name = "Terrain_DrawSplats"
+conv = "fastcall"
+about = "(the terrain) the splats under buildings: Terrain_DrawCovers of kind 4, after the ground, before the shadow map; view flag 0x4000."
+
+[[function]]
+at = 0x6F762790
+name = "Splats_Copy"
+conv = "thiscall"
+about = "(the list, a splat's number) another like it."
+
+[[function]]
+at = 0x6F76FA90
+name = "UberSplat_Init"
+about = "a splat of a row of Splats\\UberSplatData.slk: a cover of kind 4, 2 x Scale wide about its thing, blended by alpha whatever its BlendMode."
+
+[[function]]
+at = 0x6F76FC80
+name = "UberSplat_New"
+conv = "thiscall"
+about = "(the terrain; the row, where) a splat made (UberSplat_Init), its number."

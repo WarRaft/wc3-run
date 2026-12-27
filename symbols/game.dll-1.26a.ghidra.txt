@@ -24,6 +24,7 @@ Grid_CellOf 0x6f192620 f
 Color_Multiply 0x6f266760 f
 Unit_MoveImages 0x6f278d40 f
 Portrait_Model 0x6f27a950 f
+Unit_StandOnGround 0x6f282160 f
 Unit_Owner 0x6f28b1d0 f
 Room_SameLevel 0x6f2ab130 f
 Widget_ShowBar 0x6f2c7460 f
@@ -159,6 +160,9 @@ GameUI_EnableUserControl 0x6f2fc0f0 f
 GameUI_ShowInterface 0x6f2fd5c0 f
 GameUI_Constructor 0x6f2fe9f0 f
 AnimationWords_Init 0x6f30b050 f
+UnitType_UberSplat 0x6f32d010 f
+UnitType_MaxPitch 0x6f32d2f0 f
+UnitType_MaxRoll 0x6f32d310 f
 World_OnScreen 0x6f333cb0 f
 Widget_BarPlace 0x6f333fb0 f
 Widget_OnScreen 0x6f334180 f
@@ -1953,6 +1957,8 @@ Terrain_ShowCover 0x6f741ac0 f
 Cover_Draw 0x6f741d10 f
 Terrain_MixFogCell 0x6f742de0 f
 Terrain_JoinPieceFog 0x6f742f30 f
+UberSplat_Step 0x6f743680 f
+Terrain_StepSplats 0x6f743a50 f
 Terrain_PieceWater 0x6f743db0 f
 Terrain_IsRampTop 0x6f747110 f
 Terrain_PointAt 0x6f747450 f
@@ -1970,6 +1976,9 @@ Terrain_FogAt 0x6f74cab0 f
 Terrain_WaterDepthColor 0x6f74cbb0 f
 ShadowStamp_Load 0x6f74e170 f
 Terrain_LoadShadowMap 0x6f74e280 f
+Splats_Init 0x6f74e810 f
+Terrain_Splats 0x6f74e920 f
+Terrain_DrawSplats 0x6f74e990 f
 Terrain_CellIsRamp 0x6f750810 f
 Terrain_RampRise 0x6f750ab0 f
 Terrain_CellIsRampGround 0x6f750c00 f
@@ -1993,11 +2002,14 @@ Terrain_MakePieceFogUVs 0x6f75ea60 f
 Terrain_DrawPieceFog 0x6f75ed60 f
 Terrain_DrawCliffs 0x6f760e70 f
 Terrain_DrawFog 0x6f762720 f
+Splats_Copy 0x6f762790 f
 Terrain_PlaceCliff 0x6f7686c0 f
 Terrain_PlaceRampSide 0x6f768ae0 f
 Terrain_CliffGrounds 0x6f76b240 f
 Terrain_BrushRamp 0x6f76b4e0 f
 Terrain_LayShadow 0x6f76de70 f
+UberSplat_Init 0x6f76fa90 f
+UberSplat_New 0x6f76fc80 f
 Blp_Open 0x6f78a800 f
 Blp_PaletteMipAlpha8 0x6f78aa10 f
 Blp_PaletteMip 0x6f78aaa0 f
