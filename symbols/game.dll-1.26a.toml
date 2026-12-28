@@ -4728,3 +4728,18 @@ at = 0x6F76FC80
 name = "UberSplat_New"
 conv = "thiscall"
 about = "(the terrain; the row, where) a splat made (UberSplat_Init), its number."
+
+# A map's files (src/game/preload.rs)
+
+[[function]]
+at = 0x6F3F9060
+name = "Preload_WriteFile"
+conv = "thiscall"
+status = "replaced"
+about = "(the preloaded names; a file's name; pops 4) PreloadGenEnd's: a script of `call Preload( \"...\" )` lines written by Storm's log functions to a file of any name; the lines' own line ends and quotes as they are (only backslashes doubled). Ours writes a map's texts only."
+
+[[function]]
+at = 0x6F3BBC70
+name = "Save_CustomPath"
+conv = "fastcall"
+about = "(a name of the script's, to; the size, a folder?, made anew?, that it's there) a save's path for SaveGame, CopySaveGame, RenameSaveDirectory ...: refused with `..` or `:` in it; else under CustomSaves\\<the map or campaign>\\ in the profile's folder."

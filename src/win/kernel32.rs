@@ -755,17 +755,17 @@ pub fn get(name: &str) -> Imp {
             }
         }),
         "SetFileAttributesA" => stdcall(2, |_| 1),
-        "DeleteFileA" => stdcall(1, |c| std::fs::remove_file(fs::host(&cstr(c.arg(0)))).is_ok() as u64),
-        "MoveFileA" => stdcall(2, |c| std::fs::rename(fs::host(&cstr(c.arg(0))), fs::host(&cstr(c.arg(1)))).is_ok() as u64),
-        "CopyFileA" => stdcall(3, |c| std::fs::copy(fs::host(&cstr(c.arg(0))), fs::host(&cstr(c.arg(1)))).is_ok() as u64),
-        "CreateDirectoryA" => stdcall(2, |c| match std::fs::create_dir_all(fs::host(&cstr(c.arg(0)))) {
-            Ok(()) => 1,
-            Err(_) => {
+        "DeleteFileA" => stdcall(1, |c| fs::to_write(&cstr(c.arg(0))).is_some_and(|p| std::fs::remove_file(p).is_ok()) as u64),
+        "MoveFileA" => stdcall(2, |c| fs::to_write(&cstr(c.arg(0))).zip(fs::to_write(&cstr(c.arg(1)))).is_some_and(|(a, b)| std::fs::rename(a, b).is_ok()) as u64),
+        "CopyFileA" => stdcall(3, |c| fs::to_write(&cstr(c.arg(1))).is_some_and(|to| std::fs::copy(fs::host(&cstr(c.arg(0))), to).is_ok()) as u64),
+        "CreateDirectoryA" => stdcall(2, |c| match fs::to_write(&cstr(c.arg(0))).map(std::fs::create_dir_all) {
+            Some(Ok(())) => 1,
+            _ => {
                 set_last_error(ERROR_ALREADY_EXISTS);
                 0
             }
         }),
-        "RemoveDirectoryA" => stdcall(1, |c| std::fs::remove_dir(fs::host(&cstr(c.arg(0)))).is_ok() as u64),
+        "RemoveDirectoryA" => stdcall(1, |c| fs::to_write(&cstr(c.arg(0))).is_some_and(|p| std::fs::remove_dir(p).is_ok()) as u64),
         "SetCurrentDirectoryA" => stdcall(1, |c| {
             log::debug!("SetCurrentDirectory({})", cstr(c.arg(0)));
             1

@@ -1215,7 +1215,7 @@
       "at": "0x6F331D00",
       "name": "Sound_WaitSilent",
       "conv": "fastcall",
-      "about": "Before a map loads: the menu's sounds waited out, 25 ms a time, at most 2.5 s, then stopped.",
+      "about": "Before a map loads: the menu's sounds waited out, 25 ms a time (5 of 127 off the music each), at most 2.5 s, then stopped.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3696,6 +3696,14 @@
       "conv": "(SB)V",
       "status": "replaced",
       "source": "native"
+    },
+    {
+      "at": "0x6F3BBC70",
+      "name": "Save_CustomPath",
+      "conv": "fastcall",
+      "about": "(a name of the script's, to; the size, a folder?, made anew?, that it's there) a save's path for SaveGame, CopySaveGame, RenameSaveDirectory ...: refused with `..` or `:` in it; else under CustomSaves\\<the map or campaign>\\ in the profile's folder.",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F3BBE60",
@@ -9696,6 +9704,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3F9060",
+      "name": "Preload_WriteFile",
+      "conv": "thiscall",
+      "about": "(the preloaded names; a file's name; pops 4) PreloadGenEnd's: a script of `call Preload( \"...\" )` lines written by Storm's log functions to a file of any name; the lines' own line ends and quotes as they are (only backslashes doubled). Ours writes a map's texts only.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F405540",
       "name": "Footprint_ByName",
       "about": "CPathingFootprint.cpp: a pathing texture by its name, else loaded.",
@@ -14677,7 +14693,8 @@
     {
       "at": "0x6F75C550",
       "name": "Normals_Compute",
-      "about": "Normals computed as the terrain's loaded.",
+      "conv": "stdcall",
+      "about": "(a piece, one beside it, a scratch list): the terrain's normals of both within 2 of a vertex of the first made one, as it's loaded.",
       "status": "replaced",
       "source": "manual"
     },

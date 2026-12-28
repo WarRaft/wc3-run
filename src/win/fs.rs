@@ -5,6 +5,11 @@
 //! (`~/.wc3-run/c`); drive Z is the host's whole file system (as Wine
 //! has it: `Z:\Users\...`). Names are matched without case, as on
 //! Windows.
+//!
+//! What the guest writes, moves or deletes is only in the game's folder and
+//! in drive C's ([`to_write`]), and never a program, a library or an
+//! archive: a map names files too (`PreloadGenEnd`, a save's name), and one
+//! that could name any would run what it likes on the player's computer.
 
 use std::fs;
 use std::io::{self, Read, Seek, SeekFrom, Write};
@@ -33,7 +38,8 @@ fn drive_c() -> PathBuf {
 pub fn full(path: &str) -> String {
     let p = path.replace('/', "\\");
     let p = if p.len() >= 2 && p.as_bytes()[1] == b':' {
-        p
+        // (`C:x`, from the drive's current folder: from its root here.)
+        if p.as_bytes().get(2).is_some_and(|&c| c != b'\\') { p.replacen(':', ":\\", 1) } else { p }
     } else if let Some(rest) = p.strip_prefix('\\') {
         format!("C:\\{rest}")
     } else {
@@ -94,6 +100,40 @@ pub fn host(path: &str) -> PathBuf {
         };
     }
     at
+}
+
+/// What systems run, or the game loads as a library or as its data, by the
+/// name alone: never the guest's to write.
+const NEVER: &[&str] = &[
+    "exe", "dll", "com", "scr", "bat", "cmd", "pif", "cpl", "msi", "msp", "msc", "lnk", "url", "scf", "inf", "reg", "hta", "chm", "jar", "ps1", "psm1", "psd1", "ps1xml", "vb", "vbs", "vbe",
+    "js", "jse", "ws", "wsf", "wsh", "sct", "sys", "drv", "ocx", "ax", "acm", "tlb", "manifest", "config", "local", // Windows
+    "sh", "bash", "zsh", "fish", "command", "tool", "terminal", "workflow", "app", "plist", "dylib", "so", "desktop", "service", "py", "pl", "rb", // the others
+    "mix", "asi", "m3d", "flt", "mpq", // the game's, Miles'
+];
+
+/// A name's extension, in lower case ("" for none), as Windows sees it: its
+/// last dots and spaces dropped.
+pub fn extension(path: &str) -> String {
+    let name = path.rsplit(['\\', '/']).next().unwrap_or("").trim_end_matches(['.', ' ']);
+    name.rsplit_once('.').map_or(String::new(), |n| n.1.to_ascii_lowercase())
+}
+
+/// The host's file for one the guest writes, moves or deletes; `None` when
+/// it isn't the guest's to: past the game's folder and drive C's, one of
+/// [`NEVER`]'s, a name Windows takes for another (a stream's `x.txt:y`, a
+/// last dot or space).
+pub fn to_write(path: &str) -> Option<PathBuf> {
+    let f = full(path);
+    if ALIASES.lock().unwrap().iter().any(|(g, _)| g.eq_ignore_ascii_case(&f)) {
+        return Some(host(path));
+    }
+    let (drive, rest) = f.split_at_checked(2)?;
+    let odd = |c: &str| c.ends_with(['.', ' ']) || c.contains(|c: char| c.is_control() || ":*?\"<>|".contains(c));
+    if drive.eq_ignore_ascii_case("Z:") || rest.split('\\').any(odd) || NEVER.contains(&extension(&f).as_str()) {
+        log::warn!("{path:?}: not written: not the game's to");
+        return None;
+    }
+    Some(host(path))
 }
 
 pub struct File {
@@ -191,4 +231,26 @@ pub fn attributes(m: &fs::Metadata) -> u32 {
 pub fn guest(path: &Path) -> String {
     let abs = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     format!("Z:{}", abs.to_string_lossy().replace('/', "\\"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn writes() {
+        for ok in ["Save\\Profile1\\a.w3z", "Logs\\x.txt", "x", "C:\\codes\\a.txt", "C:x.txt", "Maps/Download/My.Map v1.2.w3x", "..\\x.txt"] {
+            assert!(to_write(ok).is_some(), "{ok}");
+        }
+        for no in [
+            "Z:\\Users\\x\\.zshrc", "z:/x.txt", "Z:x.txt", "x.mix", "redist\\miles\\X.ASI", "x.exe.", "x.exe ", "x.bat . .", "x.exe:y.txt", "x.txt::$DATA", "a.\\x.txt", "War3Patch.mpq", "x.txt\n",
+            "x\\..\\..\\..\\a.lnk",
+        ] {
+            assert!(to_write(no).is_none(), "{no}");
+        }
+        // Never out of a drive.
+        for p in ["C:..\\..\\x", "C:\\..\\..\\x", "..\\..\\..\\x", "\\..\\x"] {
+            assert_eq!(full(p), "C:\\x", "{p}");
+        }
+    }
 }

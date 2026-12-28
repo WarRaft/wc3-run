@@ -82,6 +82,15 @@ source file's `//!` comment has its own details; here is what spans them.
 
 - **Paths** (`win/fs.rs`): the game's folder is `C:\Warcraft III`, other
   paths go under `~/.wc3-run/c`, `Z:` is the host's; names without case.
+- **What may be written** (`fs::to_write`, the one gate of every function
+  that makes, moves or deletes a file): only in the game's folder and in
+  drive C's, never on `Z:`, never a program, a library or an archive (by
+  the extension). A map names files too. `PreloadGenEnd`
+  (`game/preload.rs`) is narrower: texts only (`.txt`, `.pld`, `.ini`,
+  `.log`, `.sav`, `.dat`, `.csv`, `.json`, none). In the original it writes
+  any name, and Miles loads every `.mix`, `.asi`, `.m3d`, `.flt` in the
+  game's folder: a map's own code at the next start. Our Miles loads none.
+  A refused name is a warning in the log. Checked: `tests/maps/files.sh`.
 - `GetFileAttributes` says `redist\miles` is there: the game looks for it
   before any sound.
 - **The registry** is in memory; `WC3RUN_REGISTRY=<file>` keeps the game's

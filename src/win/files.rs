@@ -58,9 +58,18 @@ pub fn create(name: &str, access: u32, disposition: u32, flags: u32) -> u64 {
         set_last_error(ERROR_FILE_NOT_FOUND);
         return INVALID;
     }
-    let path = fs::host(name);
-    // GENERIC_WRITE, GENERIC_ALL, or FILE_WRITE_DATA, FILE_APPEND_DATA.
+    // GENERIC_WRITE, GENERIC_ALL, or FILE_WRITE_DATA, FILE_APPEND_DATA; one
+    // made or emptied is written too, whatever the access.
     let write = access & 0x5000_0006 != 0;
+    let path = if write || disposition != 3 {
+        let Some(p) = fs::to_write(name) else {
+            set_last_error(ERROR_ACCESS_DENIED);
+            return INVALID;
+        };
+        p
+    } else {
+        fs::host(name)
+    };
     let there = path.exists();
     // A folder is opened only by who says so (FILE_FLAG_BACKUP_SEMANTICS).
     if flags & 0x0200_0000 == 0 && path.is_dir() {
@@ -217,7 +226,7 @@ pub fn get(name: &str) -> Imp {
         "CreateFileW" => stdcall(7, |c| create(&path_of(c.arg(0)), c.arg(1), c.arg(4), c.arg(5))),
         // One folder, in one that's there.
         "CreateDirectoryW" => stdcall(2, |c| {
-            let p = fs::host(&path_of(c.arg(0)));
+            let Some(p) = fs::to_write(&path_of(c.arg(0))) else { return fail(ERROR_ACCESS_DENIED) };
             match std::fs::create_dir(&p) {
                 Ok(()) => 1,
                 Err(e) if e.kind() == ErrorKind::NotFound => fail(ERROR_PATH_NOT_FOUND),
@@ -225,7 +234,7 @@ pub fn get(name: &str) -> Imp {
             }
         }),
         "DeleteFileW" => stdcall(1, |c| {
-            let p = fs::host(&path_of(c.arg(0)));
+            let Some(p) = fs::to_write(&path_of(c.arg(0))) else { return fail(ERROR_ACCESS_DENIED) };
             std::fs::remove_file(&p).map_or_else(|e| fail(error_of(&e, &p)), |_| 1)
         }),
         "FindFirstFileW" => stdcall(2, |c| find_first(&path_of(c.arg(0)), c.arg(1))),

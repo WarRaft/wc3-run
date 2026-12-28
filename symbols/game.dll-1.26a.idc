@@ -338,7 +338,7 @@ static main() {
   set_name(0x6f32d310, "UnitType_MaxRoll", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f32d310, "fastcall: (a type) its maxRoll in radians, as maxPitch. [replaced in wc3-run]", 1);
   set_name(0x6f331d00, "Sound_WaitSilent", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f331d00, "fastcall: Before a map loads: the menu's sounds waited out, 25 ms a time, at most 2.5 s, then stopped. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f331d00, "fastcall: Before a map loads: the menu's sounds waited out, 25 ms a time (5 of 127 off the music each), at most 2.5 s, then stopped. [replaced in wc3-run]", 1);
   set_name(0x6f333cb0, "World_OnScreen", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f333cb0, "fastcall: (out, out depth or 0; x, y, z) a place of the world on the interface's screen; 0 off it. [replaced in wc3-run]", 1);
   set_name(0x6f333fb0, "Widget_BarPlace", SN_NOWARN | SN_FORCE);
@@ -1041,6 +1041,8 @@ static main() {
   set_func_cmt(0x6f3bbc00, "(B)V [replaced in wc3-run]", 1);
   set_name(0x6f3bbc30, "jass_ChangeLevel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bbc30, "(SB)V [replaced in wc3-run]", 1);
+  set_name(0x6f3bbc70, "Save_CustomPath", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3bbc70, "fastcall: (a name of the script's, to; the size, a folder?, made anew?, that it's there) a save's path for SaveGame, CopySaveGame, RenameSaveDirectory ...: refused with `..` or `:` in it; else under CustomSaves\\<the map or campaign>\\ in the profile's folder. [replaced in wc3-run]", 1);
   set_name(0x6f3bbe60, "jass_LoadGame", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bbe60, "(SB)V [replaced in wc3-run]", 1);
   set_name(0x6f3bbee0, "jass_SaveGame", SN_NOWARN | SN_FORCE);
@@ -2753,6 +2755,8 @@ static main() {
   set_func_cmt(0x6f3efcc0, "thiscall: A callback for a group's first n units. [replaced in wc3-run]", 1);
   set_name(0x6f3f5120, "Group_PointOrder", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3f5120, "thiscall: A point order for a group: its first 12 units, as one move request (CMoveReq). [replaced in wc3-run]", 1);
+  set_name(0x6f3f9060, "Preload_WriteFile", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3f9060, "thiscall: (the preloaded names; a file's name; pops 4) PreloadGenEnd's: a script of `call Preload( \"...\" )` lines written by Storm's log functions to a file of any name; the lines' own line ends and quotes as they are (only backslashes doubled). Ours writes a map's texts only. [replaced in wc3-run]", 1);
   set_name(0x6f405540, "Footprint_ByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f405540, "CPathingFootprint.cpp: a pathing texture by its name, else loaded. [replaced in wc3-run]", 1);
   set_name(0x6f405660, "Footprint_B", SN_NOWARN | SN_FORCE);
@@ -4030,7 +4034,7 @@ static main() {
   set_name(0x6f75b240, "Terrain_DrawWater", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f75b240, "thiscall: (a piece, which water) from the see-through list, sorted by distance. [replaced in wc3-run]", 1);
   set_name(0x6f75c550, "Normals_Compute", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f75c550, "Normals computed as the terrain's loaded. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f75c550, "stdcall: (a piece, one beside it, a scratch list): the terrain's normals of both within 2 of a vertex of the first made one, as it's loaded. [replaced in wc3-run]", 1);
   set_name(0x6f75ca30, "Terrain_DrawPieceCliffs", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f75ca30, "thiscall: (a kind of cliffs of a piece) each with each of its textures. [replaced in wc3-run]", 1);
   set_name(0x6f75ea60, "Terrain_MakePieceFogUVs", SN_NOWARN | SN_FORCE);

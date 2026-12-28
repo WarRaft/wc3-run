@@ -518,6 +518,7 @@ jass_EndGame 0x6f3bbbb0 f
 jass_ReloadGame 0x6f3bbbe0 f
 jass_RestartGame 0x6f3bbc00 f
 jass_ChangeLevel 0x6f3bbc30 f
+Save_CustomPath 0x6f3bbc70 f
 jass_LoadGame 0x6f3bbe60 f
 jass_SaveGame 0x6f3bbee0 f
 jass_RenameSaveDirectory 0x6f3bbfb0 f
@@ -1374,6 +1375,7 @@ Group_EnumUnit 0x6f3e7610 f
 Group_EnumOfPlayer 0x6f3e7c30 f
 Group_EachOf 0x6f3efcc0 f
 Group_PointOrder 0x6f3f5120 f
+Preload_WriteFile 0x6f3f9060 f
 Footprint_ByName 0x6f405540 f
 Footprint_B 0x6f405660 f
 Sight_Cells 0x6f409e00 f

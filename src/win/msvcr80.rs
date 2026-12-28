@@ -1188,7 +1188,9 @@ mod stdio {
             _ => return 0,
         };
         // (A folder opens on Unix, not on Windows.)
-        let f = match o.open(fs::host(name)) {
+        let path = if kind == 'r' && !plus { Some(fs::host(name)) } else { fs::to_write(name) };
+        let Some(path) = path else { return 0 };
+        let f = match o.open(path) {
             Ok(f) if f.metadata().is_ok_and(|m| !m.is_dir()) => f,
             r => {
                 log::debug!("fopen({name}, {mode}): {:?}", r.err());

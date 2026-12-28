@@ -54,6 +54,7 @@ pub mod load_save;
 pub mod jpeg;
 pub mod normals;
 pub mod pictures;
+pub mod preload;
 pub mod silence;
 pub mod natives;
 mod leaves;
@@ -721,6 +722,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     loading::install(cpu);
     trigger_strings::install(cpu);
     pictures::install(cpu);
+    preload::install(cpu);
     silence::install(cpu);
     crate::jass::game::install(cpu);
     stages::install(cpu);
