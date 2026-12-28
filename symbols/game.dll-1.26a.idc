@@ -373,6 +373,8 @@ static main() {
   set_func_cmt(0x6f37b7c0, "cdecl: A CPreselectUI, one let go before if there is. [replaced in wc3-run]", 1);
   set_name(0x6f37bab0, "HealthBar_Update", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f37bab0, "fastcall: The bar and the name put over its widget on the screen, hidden when it's not seen. [replaced in wc3-run]", 1);
+  set_name(0x6f383670, "Pref_MaxFps_Register", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f383670, "cdecl: the option `maxfps` (registry, Video; 200 when not there) and what's called when it changes: Engine_SetFrameInterval with 1000 / maxfps, whole ms. [replaced in wc3-run]", 1);
   set_name(0x6f38ada0, "Collision_SizeClass", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f38ada0, "How a unit's collision maps to its size class in cells, 0..3. [replaced in wc3-run]", 1);
   set_name(0x6f38b0b0, "Ray_PointAt", SN_NOWARN | SN_FORCE);
@@ -3719,10 +3721,16 @@ static main() {
   set_func_cmt(0x6f62a580, "Is anyone registered for an event. [replaced in wc3-run]", 1);
   set_name(0x6f62af10, "HandleTable_Find", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f62af10, "thiscall: ECX a table (0x6FACEA68): the object of a key, its bucket (key & 7, a lock each at +0x20 + 12 * bucket) locked while looked in. Hung both of a game's threads under the emulator's old locked instructions. [replaced in wc3-run]", 1);
+  set_name(0x6f62b040, "Engine_SetFrameInterval", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f62b040, "fastcall: (ECX ms, EDX the engine's context or 0): the least time between two frames, kept at +0x48; the engine's loop waits for it. [replaced in wc3-run]", 1);
   set_name(0x6f62b170, "HandleTable_Use", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f62b170, "thiscall: ESI the key: HandleTable_Find in 0x6FACEA68 (after Net_Global 0), then 0x6F6323E0 on what it found. The main thread's way into the lock when it hung. [replaced in wc3-run]", 1);
   set_name(0x6f62b250, "HandleTable_UseOther", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f62b250, "fastcall: ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung. [replaced in wc3-run]", 1);
+  set_name(0x6f62d710, "Engine_Idle", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f62d710, "stdcall: (ESI the context): the time since the last frame in seconds given to its listeners. [replaced in wc3-run]", 1);
+  set_name(0x6f630200, "Engine_Loop", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f630200, "fastcall: a thread's loop: waits (Event_Wait) till the next frame's time, then the timers, the game's step (Engine_Idle), the drawing. [replaced in wc3-run]", 1);
   set_name(0x6f65ce60, "NetProvider_SetGameList", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f65ce60, "thiscall: vtable +0x18 (max games, filter): the filter's 0x30 bytes copied (+0x20, +0x24 players from, to; +0x28 flags wanted of +0x2c's); the list (+0x60c, a node: +4 next, +8 id, +0x28 the address, +0x4c the game's record) keeps none till it's set. [replaced in wc3-run]", 1);
   set_name(0x6f65d580, "Lan_Join", SN_NOWARN | SN_FORCE);
@@ -3757,6 +3765,8 @@ static main() {
   set_func_cmt(0x6f6d81e0, "stdcall: EBX the lock word: adds the second argument by a compare-exchange loop (0x6F6D8080 the value to start from); the word before. The generation (>> 21) picks the event to wait on. [replaced in wc3-run]", 1);
   set_name(0x6f6d8240, "RWLock_SubCount", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6d8240, "stdcall: EBX the lock word: takes the second argument off by a compare-exchange loop; 1 if it was the last (0x6F6D80F0 then wakes the waiters). [replaced in wc3-run]", 1);
+  set_name(0x6f6d8470, "Event_Wait", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6d8470, "thiscall: (&handle, ms): WaitForSingleObject. [replaced in wc3-run]", 1);
   set_name(0x6f6d95d0, "RWLock_AcquireShared", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6d95d0, "stdcall: The lock (the stack): spun on (Atomic_Exchange, Thread_Yield), then counted in (RWLock_AddCount 0, 1) and waited for on the readers' event of its generation (0x6FAD5D8C), 60 s at a time. [replaced in wc3-run]", 1);
   set_name(0x6f6d96b0, "RWLock_Acquire", SN_NOWARN | SN_FORCE);
@@ -3907,6 +3917,8 @@ static main() {
   set_func_cmt(0x6f732360, "fastcall: A texture of the game's files, kept by what asks (its path, 0; 0, 1). [replaced in wc3-run]", 1);
   set_name(0x6f73b1c0, "Terrain_PieceLights", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f73b1c0, "stdcall: (a piece) the lights near its middle (Lights_Near). [replaced in wc3-run]", 1);
+  set_name(0x6f73b230, "Bytes_AddClamped", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f73b230, "fastcall: (ECX a, EDX a's row, b, b's row, out, out's row, &rect: top, left, bottom, right): out = a + b, at most 255 a byte, by MMX. 0, nothing done, when something isn't on 8 bytes. A piece's fog of war and its shadow map's level (Terrain_MixFogCell). [replaced in wc3-run]", 1);
   set_name(0x6f73b8a0, "Terrain_SetWaterColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f73b8a0, "thiscall: SetWaterBaseColor's colour kept (+0x324). [replaced in wc3-run]", 1);
   set_name(0x6f741250, "Terrain_LiftVertex", SN_NOWARN | SN_FORCE);

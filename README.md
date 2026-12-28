@@ -82,7 +82,8 @@ half idle ([performance](docs/performance.md)), so in order:
    (`src/win/d3d8/between.rs`). Left: Linux's cursor from the system (as the
    game has it now); a look at a quick screen (over 60 Hz), and at Linux and
    Windows with a real GPU.
-2. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
+2. Smaller, by share: macOS's events, taken up to 60 times a second on the
+   game's thread (`host::pump_after`), 5-6%; an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
    a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
    the camera's natives a map calls 50 times a second 1.2%; the device not told its 8
    lights where every light is ours (most of `Lights_Near`'s 1.7%); the
@@ -100,12 +101,12 @@ half idle ([performance](docs/performance.md)), so in order:
 
 **Then**, by topic:
 
-- **Game.dll's rewrite**: 291 functions stay the original's, no native among them
+- **Game.dll's rewrite**: 290 functions stay the original's, no native among them
   ([what stops them](docs/game-dll.md#left)). The rest run as Rust functions
   with no emulator between (`--features native`,
   [how](docs/game-dll.md#native-functions)), faster than the original under the
-  JIT. On in the releases of the extension and the launcher. Next: the
-  guest's code still run, by its share.
+  JIT. On in the releases of the extension and the launcher. The guest's
+  own code still run is 4-5% of a frame, no function of it 1%.
 - **A map's loading**: the data's tables ours whole instead of the lookups one
   by one ([windows-api](docs/windows-api.md#left)).
 - **A map's say in the drawing** as natives (`MapGraphics`), and what of the

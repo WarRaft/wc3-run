@@ -32654,7 +32654,7 @@
 6f383550	42	open	-	-	1	2	0	0	0	0	0		replaced	Call_Chain	MSVCR80!atol,indirect,KERNEL32!WaitForSingleObject,KERNEL32!EnterCriticalSection				self 1041159,family 35073	
 6f383580	10	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3309d0x25	EXIT	mov ecx,#;jmp #	self 1041159,family 35073	
 6f383610	35	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetLastError,KERNEL32!TlsGetValue				self 1041159,family 35073	
-6f383670	57	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect				self 1041159,family 35073	
+6f383670	57	open	-	-	1	1	0	0	0	0	0		replaced	Pref_MaxFps_Register	indirect				self 1041159,family 35073	
 6f3836b0	10	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	indirect	6f3309d0x25	EXIT	mov ecx,#;jmp #	self 1041159,family 35073	
 6f3836c0	106	open	-	-	15	4	0	0	1	0	2		replaced	Call_Chain	indirect,MSVCR80!atol,KERNEL32!GetCurrentProcess,KERNEL32!IsDebuggerPresent				self 1041159,family 35073	
 6f383810	7	pure-leaf	0	0	2	0	0	0	0	0	0		replaced	Tiny_StoreConst				mov dword ptr [ecx],#;ret	self 244,family 244,shadow	
@@ -51502,7 +51502,7 @@
 6f62aec0	65	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain		6f5fd5b0x13			self 1041159,family 35073	
 6f62af10	129	open	-	-	16	2	0	0	0	0	0		replaced	HandleTable_Find	KERNEL32!ResetEvent,KERNEL32!Sleep,KERNEL32!SetEvent,KERNEL32!GetCurrentThreadId	6f62af10x2	READ		self 4817,family 267	
 6f62afa0	60	pure-tree	1	65	0	1	0	0	0	0	0		replaced	Call_Chain		6f003c20x473			self 1041159,family 35073	
-6f62b040	85	open	-	-	1	3	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent,KERNEL32!Sleep				self 1041159,family 35073	
+6f62b040	85	open	-	-	1	3	0	0	2	0	0		replaced	Engine_SetFrameInterval	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent,KERNEL32!Sleep				self 1041159,family 35073	
 6f62b170	97	open	-	-	45	4	0	0	2	0	0		replaced	HandleTable_Use	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!ResetEvent,KERNEL32!Sleep				self 1041159,family 35073	
 6f62b1e0	112	open	-	-	2	5	0	0	2	0	0		replaced	Call_Chain	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f62b250	158	open	-	-	6	6	0	0	2	0	0		replaced	HandleTable_UseOther	KERNEL32!GetLastError,KERNEL32!TlsGetValue,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		READ		self 4817,family 267	
@@ -51595,7 +51595,7 @@
 6f62d440	37	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f62d470	30	open	-	-	0	2	0	0	0	0	0		replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection		EXIT		self 1041159,family 35073	
 6f62d6e0	40	open	-	-	2	1	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
-6f62d710	127	open	-	-	1	3	1	0	0	0	6		replaced	Call_Chain	KERNEL32!GetTickCount,indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
+6f62d710	127	open	-	-	1	3	1	0	0	0	6		replaced	Engine_Idle	KERNEL32!GetTickCount,indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f62d790	49	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f62d7d0	62	open	-	-	1	3	0	0	0	0	0		replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f62d880	40	open	-	-	0	1	1	0	0	0	0		replaced	Frees_Calling	KERNEL32!CloseHandle	6f0018a0x2239			self 2955,family 2799	
@@ -51653,7 +51653,7 @@
 6f62fe20	277	open	-	-	1	8	1	1	6	0	0	~EvtSched.cpp	replaced	Call_Chain	indirect,KERNEL32!GetTickCount,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f62ff40	188	open	-	-	1	4	0	0	5	0	0	~EvtSched.cpp	replaced	Call_Chain	KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection				self 1041159,family 35073	
 6f630000	512	open	-	-	1	7	0	0	7	0	0	~EvtSched.cpp	replaced	Call_Chain	indirect,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!SetEvent				self 1041159,family 35073	
-6f630200	573	open	-	-	1	29	3	0	6	0	0	~EvtSched.cpp	replaced	Call_Chain	KERNEL32!GetCurrentThreadId,KERNEL32!GetTickCount,KERNEL32!TlsSetValue,KERNEL32!GetLastError				self 1041159,family 35073	
+6f630200	573	open	-	-	1	29	3	0	6	0	0	~EvtSched.cpp	replaced	Engine_Loop	KERNEL32!GetCurrentThreadId,KERNEL32!GetTickCount,KERNEL32!TlsSetValue,KERNEL32!GetLastError				self 1041159,family 35073	
 6f630440	28	open	-	-	1	2	0	0	1	1	0	~EvtSched.cpp	replaced	Call_Chain	KERNEL32!GetCurrentThreadId,KERNEL32!GetTickCount,KERNEL32!TlsSetValue,KERNEL32!GetLastError				self 1041159,family 35073	
 6f630460	766	open	-	-	1	9	4	0	9	9	0	EvtSched.cpp	replaced	Call_Chain	KERNEL32!CreateEventA,KERNEL32!EnterCriticalSection,KERNEL32!LeaveCriticalSection,KERNEL32!GetCurrentThread				self 1041159,family 35073	
 6f630760	385	open	-	-	1	6	2	0	3	1	4	EvtSched.cpp	replaced	Call_Chain	KERNEL32!GetTickCount,KERNEL32!InitializeCriticalSection,indirect,KERNEL32!EnterCriticalSection				self 1041159,family 35073	
@@ -55473,7 +55473,7 @@
 6f6d83e0	37	open	-	-	1	0	2	0	0	0	0		replaced	Call_Chain	KERNEL32!DuplicateHandle,KERNEL32!GetCurrentProcess				self 1041159,family 35073	
 6f6d8410	9	pure-leaf	0	0	10	0	0	0	0	0	0		replaced	Call_Chain			REGISTER	mov eax,ecx;mov dword ptr [eax],#;ret	self 1041159,family 35073	
 6f6d8450	24	open	-	-	4	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!CloseHandle				self 1041159,family 35073	
-6f6d8470	17	open	-	-	12	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!WaitForSingleObject				self 1041159,family 35073	
+6f6d8470	17	open	-	-	12	0	1	0	0	0	0		replaced	Event_Wait	KERNEL32!WaitForSingleObject				self 1041159,family 35073	
 6f6d84b0	99	open	-	-	4	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!WaitForMultipleObjects				self 1041159,family 35073	
 6f6d8520	10	open	-	-	30	0	1	0	0	0	0		replaced	Call_Chain_Regs	KERNEL32!SetEvent	6f6d8520x2	READ	mov eax,[ecx];push eax;call dword ptr [#];ret	self 4817,family 267	
 6f6d8530	10	open	-	-	6	0	1	0	0	0	0		replaced	Call_Chain	KERNEL32!ResetEvent	6f6d8520x2		mov eax,[ecx];push eax;call dword ptr [#];ret	self 1041159,family 35073	
@@ -57708,7 +57708,7 @@
 6f73b180	58	leaf	0	0	3	0	0	0	2	0	12		replaced	Call_Chain			REGISTER		self 1041159,family 35073	
 6f73b1c0	77	open	-	-	4	2	0	0	0	0	4		replaced	Terrain_PieceLights	MSVCR80!_CIsqrt,MSVCR80!floor,indirect				self 1041159,family 35073	
 6f73b210	28	open	-	-	1	1	0	0	0	0	0		replaced	Call_Chain	MSVCR80!_CIcos,MSVCR80!_CIsin,MSVCR80!_CIsqrt,MSVCR80!_CIfmod				self 1041159,family 35073	
-6f73b230	205	pure-leaf	0	0	1	0	0	0	0	0	0			FUN_6f73b230						
+6f73b230	205	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Bytes_AddClamped					self 4000,shadow	
 6f73b350	23	tree	4	233	2	1	0	0	0	0	0		replaced	Call_Chain					self 1041159,family 35073	
 6f73b370	180	pure-leaf	0	0	1	0	0	0	0	0	0		replaced	Call_Chain					self 1041159,family 35073	
 6f73b440	16	open	-	-	4	1	0	0	0	0	0		replaced	Call_Chain	MSVCR80!rand			add ecx,#;xor edx,edx;call #;ret #	self 1041159,family 35073	

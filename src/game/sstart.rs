@@ -84,7 +84,7 @@ fn game_built(dirs: &[PathBuf]) -> Option<u32> {
 
 /// Storm's functions that are ours.
 fn ours() -> Vec<Replacement> {
-    super::all().into_iter().filter(|r| CODE.contains(&r.at)).collect()
+    super::all(false).into_iter().filter(|r| CODE.contains(&r.at)).collect()
 }
 
 /// What the loader keeps of a module.

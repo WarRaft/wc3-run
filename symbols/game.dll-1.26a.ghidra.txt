@@ -184,6 +184,7 @@ HealthBar_Hide 0x6f379d10 f
 HealthBars_Update 0x6f379ea0 f
 HealthBar_New 0x6f37b7c0 f
 HealthBar_Update 0x6f37bab0 f
+Pref_MaxFps_Register 0x6f383670 f
 Collision_SizeClass 0x6f38ada0 f
 Ray_PointAt 0x6f38b0b0 f
 World_LightPreset 0x6f38c470 f
@@ -1857,8 +1858,11 @@ Backdrop_Set 0x6f61f630 f
 StatusBar_SetRange 0x6f6277c0 f
 Observer_Has 0x6f62a580 f
 HandleTable_Find 0x6f62af10 f
+Engine_SetFrameInterval 0x6f62b040 f
 HandleTable_Use 0x6f62b170 f
 HandleTable_UseOther 0x6f62b250 f
+Engine_Idle 0x6f62d710 f
+Engine_Loop 0x6f630200 f
 NetProvider_SetGameList 0x6f65ce60 f
 Lan_Join 0x6f65d580 f
 NetLan_StartSearch 0x6f662e10 f
@@ -1876,6 +1880,7 @@ Sound_KindOf 0x6f6ce350 f
 Files_Enumerate 0x6f6d7880 f
 RWLock_AddCount 0x6f6d81e0 f
 RWLock_SubCount 0x6f6d8240 f
+Event_Wait 0x6f6d8470 f
 RWLock_AcquireShared 0x6f6d95d0 f
 RWLock_Acquire 0x6f6d96b0 f
 RWLock_Enter 0x6f6d9820 f
@@ -1951,6 +1956,7 @@ Terrain_SetLook 0x6f72b330 f
 Terrain_Triangles 0x6f72f5d0 f
 GameTexture_Get 0x6f732360 f
 Terrain_PieceLights 0x6f73b1c0 f
+Bytes_AddClamped 0x6f73b230 f
 Terrain_SetWaterColor 0x6f73b8a0 f
 Terrain_LiftVertex 0x6f741250 f
 Terrain_SetCoverOrigin 0x6f7418e0 f

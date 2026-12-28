@@ -1350,6 +1350,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F383670",
+      "name": "Pref_MaxFps_Register",
+      "conv": "cdecl",
+      "about": "the option `maxfps` (registry, Video; 200 when not there) and what's called when it changes: Engine_SetFrameInterval with 1000 / maxfps, whole ms.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F38ADA0",
       "name": "Collision_SizeClass",
       "about": "How a unit's collision maps to its size class in cells, 0..3.",
@@ -13454,6 +13462,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F62B040",
+      "name": "Engine_SetFrameInterval",
+      "conv": "fastcall",
+      "about": "(ECX ms, EDX the engine's context or 0): the least time between two frames, kept at +0x48; the engine's loop waits for it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F62B170",
       "name": "HandleTable_Use",
       "conv": "thiscall",
@@ -13466,6 +13482,22 @@
       "name": "HandleTable_UseOther",
       "conv": "fastcall",
       "about": "ECX the table's owner (else Net_Global 0), EDX a key: HandleTable_Find in 0x6FACEA68. A net thread's way into the lock when it hung.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F62D710",
+      "name": "Engine_Idle",
+      "conv": "stdcall",
+      "about": "(ESI the context): the time since the last frame in seconds given to its listeners.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F630200",
+      "name": "Engine_Loop",
+      "conv": "fastcall",
+      "about": "a thread's loop: waits (Event_Wait) till the next frame's time, then the timers, the game's step (Engine_Idle), the drawing.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13599,6 +13631,14 @@
       "name": "RWLock_SubCount",
       "conv": "stdcall",
       "about": "EBX the lock word: takes the second argument off by a compare-exchange loop; 1 if it was the last (0x6F6D80F0 then wakes the waiters).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6D8470",
+      "name": "Event_Wait",
+      "conv": "thiscall",
+      "about": "(&handle, ms): WaitForSingleObject.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14189,6 +14229,14 @@
       "name": "Terrain_PieceLights",
       "conv": "stdcall",
       "about": "(a piece) the lights near its middle (Lights_Near).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F73B230",
+      "name": "Bytes_AddClamped",
+      "conv": "fastcall",
+      "about": "(ECX a, EDX a's row, b, b's row, out, out's row, &rect: top, left, bottom, right): out = a + b, at most 255 a byte, by MMX. 0, nothing done, when something isn't on 8 bytes. A piece's fog of war and its shadow map's level (Terrain_MixFogCell).",
       "status": "replaced",
       "source": "manual"
     },

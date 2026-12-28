@@ -685,6 +685,36 @@ conv = "thiscall"
 about = "ECX the lock, the stack shared or not: RWLock_Acquire."
 
 [[function]]
+at = 0x6F383670
+name = "Pref_MaxFps_Register"
+conv = "cdecl"
+about = "the option `maxfps` (registry, Video; 200 when not there) and what's called when it changes: Engine_SetFrameInterval with 1000 / maxfps, whole ms."
+
+[[function]]
+at = 0x6F62B040
+name = "Engine_SetFrameInterval"
+conv = "fastcall"
+about = "(ECX ms, EDX the engine's context or 0): the least time between two frames, kept at +0x48; the engine's loop waits for it."
+
+[[function]]
+at = 0x6F630200
+name = "Engine_Loop"
+conv = "fastcall"
+about = "a thread's loop: waits (Event_Wait) till the next frame's time, then the timers, the game's step (Engine_Idle), the drawing."
+
+[[function]]
+at = 0x6F62D710
+name = "Engine_Idle"
+conv = "stdcall"
+about = "(ESI the context): the time since the last frame in seconds given to its listeners."
+
+[[function]]
+at = 0x6F6D8470
+name = "Event_Wait"
+conv = "thiscall"
+about = "(&handle, ms): WaitForSingleObject."
+
+[[function]]
 at = 0x6F62AF10
 name = "HandleTable_Find"
 conv = "thiscall"
@@ -4091,6 +4121,13 @@ at = 0x6F72F5D0
 name = "Terrain_Triangles"
 conv = "fastcall"
 about = "(3 a list or 4 a strip, how many; indices, whose count, by lines, their look) drawn."
+
+[[function]]
+at = 0x6F73B230
+name = "Bytes_AddClamped"
+conv = "fastcall"
+status = "replaced"
+about = "(ECX a, EDX a's row, b, b's row, out, out's row, &rect: top, left, bottom, right): out = a + b, at most 255 a byte, by MMX. 0, nothing done, when something isn't on 8 bytes. A piece's fog of war and its shadow map's level (Terrain_MixFogCell)."
 
 [[function]]
 at = 0x6F73B1C0

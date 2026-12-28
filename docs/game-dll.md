@@ -61,17 +61,17 @@ family):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9503 | 9492 | 11 |
+| `pure-leaf` | 9503 | 9493 | 10 |
 | `leaf` | 1435 | 1429 | 6 |
 | `pure-tree` | 5121 | 5117 | 4 |
 | `tree` | 1591 | 1586 | 5 |
 | `runtime-tree` | 10191 | 10074 | 117 |
 | `open` | 44408 | 44260 | 148 |
-| all | 72249 | 71958 | 291 |
+| all | 72249 | 71959 | 290 |
 | JASS natives (`natives.tsv`) | 1291 | 1291 | 0 |
 
-Twins: 2799 groups of 37465 functions, 1028 (19509) closed. Self-tests: 273
-(a family's once), 32,020,425 inputs, none different.
+Twins: 2799 groups of 37465 functions, 1028 (19509) closed. Self-tests: 274
+(a family's once), 32,024,425 inputs, none different.
 
 ## Families
 
@@ -381,7 +381,7 @@ command line holds (it kills itself).
 
 ## Left
 
-291 functions stay the original's, 149 of them imports' thunks, on purpose.
+290 functions stay the original's, 149 of them imports' thunks, on purpose.
 The rest, by what stops them (`--why` says it of each):
 
 - 0x6F2AF6A0: a method given words of the stack not written yet, so the

@@ -49,6 +49,13 @@ frames a second, three runs of three); now it takes 9.7 ms. (A thread's sample
 shows it busy, not that it's what holds the frame: the GPU's time is measured
 by itself.)
 
+**The game holds itself to 200 frames a second**: its option `maxfps`
+(registry, `Video`; 200 when it isn't there), a frame no sooner than 1000 /
+maxfps ms, whole, after the last (`Engine_Loop`, `Engine_SetFrameInterval`).
+A quiet melee map gets to 180-190 so, its thread asleep a quarter of the time: to
+measure one, `maxfps` in `WC3RUN_REGISTRY`'s file (`[hkcu\software\blizzard
+entertainment\warcraft iii\video]`, `maxfps=4,1000`).
+
 A frame with a step of the game's in it takes 5 ms more than one between, and
 a busy computer makes all of them longer: then the screen has nothing new at
 some of its refreshes. With the render thread's own beat
@@ -109,6 +116,7 @@ and 0.4, occlusion with its blur 1.3, the camera's depth 0.3.
 | a player's units put in a group | `src/game/enumerate.rs` | `WC3RUN_ENUMERATE=0`, `=check` | with the next, 5.8 to 0.8% |
 | a filter or condition that only looks, with no thread of the game's | `src/jass/plain.rs`, `on_evaluate` | `WC3RUN_LOOKS=0`, `=check` | |
 | what a draw sets, its vertices | `src/game/device.rs` | `WC3RUN_DEVICE=0` | |
+| the fog of war's bytes and the shadow map's added | `src/game/fog.rs` | the self-test | the emulator's MMX, 3.8% in the fight, 10.5 in a melee map, to 0.4 |
 | what a draw takes from the device (`snap`) | `src/win/d3d8/gpu.rs` | `WC3RUN_SNAP=check` | 8 to 1.9%, all of `draw` 12.3 to 7.1 |
 
 All of them checked in the game with nothing different, the turns too.

@@ -25,6 +25,7 @@ pub mod inspector;
 pub mod jvm;
 pub mod loading;
 mod fields;
+mod fog;
 mod movies;
 mod mpq;
 mod names;
@@ -142,7 +143,9 @@ const ON_BY_DEFAULT: &[&str] = &["Table_Parse", "ijlRead", "Fields_Find", "SStrH
 /// replays check them.
 const NOT_PURE: &[&str] = &["SStrToFloat", "I2S", "R2S", "R2SW", "SubString", "StringCase", "SFileOpenArchive", "SFileCloseArchive", "SFileLoadFile", "SFileOpenFileAsArchive", "SLogVWrite", "SFileUnloadFile", "SFileLoadFileEx", "SFileCloseFile", "SErrGetErrorStr", "SBigDel", "SBigNew", "SFileOpenFile", "SFileReadFile", "Storm406", "SStrLower", "SLogCreate", "SLogClose", "SLogFlush", "SFileOpenFileEx", "SLogWrite", "SBigFromUnsigned", "SBigToBinaryBuffer", "SBigFromBinary", "SBigPowMod", "SStrUpper", "SRegSaveString", "SFileSetFilePointer", "SBigMul", "SBigAdd", "SRegSaveValue", "SRegSaveData", "SBigSub", "SErrDisplayError", "SFileOpenPathAsArchive", "SFileEnableDirectAccess", "SFileRegisterLoadNotifyProc", "SRgnDeleteRegion", "SLogGetDirectory", "SFileAuthenticateArchive", "SErrUnregisterHandler", "SCmdGetString", "SBigMod", "SRgnCreateRegion", "SRegLoadData", "SRegDeleteKey", "SMemFindNextHeap", "SMem496", "SErrRegisterHandler", "SCrc32", "SRgn537f", "SRgn534", "SRegDeleteValue", "SLogSetDirectory", "SFileSetLocale", "SFileSetBasePath", "SErrSetLogTitleString", "SErrCatchUnhandledExceptions", "SCompDecompress", "SCmdRegisterArgList", "SCmdProcessCommandLine", "SCmdRegisterArgument", "SCmdProcess", "SCompCompress", "Storm568", "Storm460", "Storm471", "SErrSetLastError", "SStrDup", "Storm151", "SBigDiv", "SBigShl", "SLogDump", "SBigIsPrime", "SMemAlloc", "SMemFree", "SMemReAlloc", "SMem399", "SMsgSetDefaultWindow", "SFileAuthenticateArchiveEx", "Table_Parse", "GxMovie_Play", "TRefCnt_Release", "Frees_Deleting", "Frees_Fields", "Frees_Calling", "Wrap_StaticMethod", "TSList_Delete", "TSList_ArrayFree", "TSHashTable_MonitorFullness", "TSHashTable_InitBuckets", "TSGrowableArray_Reallocate4", "TSGrowableArray_Reallocate8", "TSGrowableArray_Reallocate12", "TSGrowableArray_Reallocate16", "TSGrowableArray_Reallocate20", "TSGrowableArray_Reallocate24", "TSGrowableArray_New4", "TSGrowableArray_New8", "TSGrowableArray_SetCountPod", "TSGrowableArray_ListsReallocate", "TSGrowableArray_ListsSetCount", "TSHashTable_InternalResize", "TSLink_DeletingDtor", "TSFixedArray_SetMax4", "TSFixedArray_Set4", "TSFixedArray_CopyCtor", "TSGrowableArray_CopyCtor", "Frees_Field0", "Ctor_BaseThenStores", "Pool_Delete", "Unwind_Funclet", "TRefCntPtr_AssignTyped", "TRefCntPtr_CtorTyped", "Pool_New", "TSHashTable_InternalClear", "TSHashTable_Destroy", "TSHashTable_Dtor", "Pool_NewVt", "TSHashTable_Insert", "Native_Calls", "Call_Chain", crate::contract::EXACT, "Tiny_Al", "Tiny_OrEax", "Tiny_Ax"];
 
-fn all() -> Vec<Replacement> {
+/// The replacements, one an address; `families`: the families' own sites too
+/// where a Rust function (`native`) stands for them in the game.
+fn all(families: bool) -> Vec<Replacement> {
     let mut v = vec![
         jpeg::READ,
         fields::FIND,
@@ -328,6 +331,7 @@ fn all() -> Vec<Replacement> {
         strings::SUB_STRING_N,
         strings::STRING_LENGTH_N,
         strings::STRING_CASE_N,
+        fog::ADD_CLAMPED,
         vectors::RAY_POINT,
         vectors::GRID_CELL,
         vectors::VEC4_MUL,
@@ -360,8 +364,8 @@ fn all() -> Vec<Replacement> {
     // an earlier replaces).
     // A family's site that's a Rust function too (`native`) is that one:
     // the others call it with no way through the emulator, no site looked
-    // up. Not in the self-test: the families' own checks.
-    if std::env::var_os("WC3RUN_SELFTEST").is_none() {
+    // up. Not in the self-test nor the inventory: the families' own checks.
+    if !families {
         let mut k = 0;
         v.retain(|r| {
             k += 1;
@@ -401,7 +405,7 @@ pub const AROUND_ORIGINAL: &[&str] = &[];
 
 /// What's replaced (where, the name): the coverage in `symbols`.
 pub fn replaced() -> Vec<(u32, &'static str)> {
-    all().iter().map(|r| (r.at, r.name)).collect()
+    all(true).iter().map(|r| (r.at, r.name)).collect()
 }
 
 /// How a replacement is checked, as this build knows it (the inventory's
@@ -420,7 +424,7 @@ pub struct Checked {
 
 /// Each replacement's [`Checked`].
 pub fn checks() -> Vec<Checked> {
-    let all = all();
+    let all = all(true);
     let mut sites: std::collections::HashMap<&str, u32> = std::collections::HashMap::new();
     for r in &all {
         *sites.entry(r.name).or_default() += 1;
@@ -574,7 +578,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     // loaded): the hook's jump would be the original's way, and ours on
     // would never get to it (a family's sites have no `starts` to tell).
     let hooked: std::collections::HashSet<u32> = hook::jumps().into_iter().collect();
-    for r in all() {
+    for r in all(selftest) {
         if broken.contains(&r.at) {
             log::error!("{}: its contract with the rest of the code isn't kept (wc3-run contract): left as it is", r.name);
             continue;
