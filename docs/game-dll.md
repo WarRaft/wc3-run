@@ -410,4 +410,5 @@ The rest, by what stops them (`--why` says it of each):
 - A register callers read not known at the end; flags not known at a `jcc`;
   a stack address read back.
 - The SEH4 record (`push -2; push scope; push _except_handler4`).
-- Contracts: 6 with ENTRY; functions our other hooks patch.
+- Functions our other hooks patch. (Contracts: none has an ENTRY; the few it
+  named were switches' tables read as code.)
