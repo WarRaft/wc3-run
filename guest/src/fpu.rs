@@ -1,5 +1,6 @@
 //! The x87 in software. A register is a double: in the precisions the game
-//! runs in (24 bits, which Direct3D sets, and Windows' 53) a double holds
+//! may run in (Windows' 53 bits: its Direct3D device is made with
+//! D3DCREATE_FPU_PRESERVE; 24 where one sets it) a double holds
 //! the x87's register exactly (but for the exponent's range: the x87's is
 //! wider). An addition, subtraction, multiplication, division or square
 //! root is done in doubles and its error found exactly (`TwoSum`, `fma`):
@@ -255,16 +256,14 @@ impl Fpu {
     }
 
     #[inline]
+    // `!(a >= b)`: a NaN too.
+    #[allow(clippy::neg_cmp_op_on_partial_ord)]
     pub fn compare(&mut self, a: f64, b: f64) {
-        let c = if a.is_nan() || b.is_nan() {
-            C3 | C2 | C0
-        } else if a > b {
-            0
-        } else if a < b {
-            C0
-        } else {
-            C3
-        };
+        // (No jumps: what's compared is seldom foreseen.)
+        let below = !(a >= b) as u16;
+        let unordered = (a.is_nan() | b.is_nan()) as u16;
+        let same = !((a < b) | (a > b)) as u16;
+        let c = below << 8 | unordered << 10 | same << 14;
         self.sw = self.sw & !(C3 | C2 | C1 | C0) | c;
     }
 }

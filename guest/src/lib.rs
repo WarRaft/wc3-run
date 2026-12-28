@@ -264,7 +264,8 @@ pub unsafe fn real(at: u32, code: u32) -> f64 {
 ///
 /// # Safety
 /// As [`wr`].
-#[inline]
+#[cold]
+#[inline(never)]
 pub unsafe fn fst(f: &mut Fpu, at: u32, code: u32, pop: u32) {
     unsafe {
         let v = f.get(0);
@@ -286,6 +287,8 @@ pub unsafe fn fst(f: &mut Fpu, at: u32, code: u32, pop: u32) {
 ///
 /// # Safety
 /// As [`wr`].
+#[cold]
+#[inline(never)]
 pub unsafe fn fist(f: &mut Fpu, at: u32, code: u32, pop: u32) {
     unsafe {
         let v = f.get(0);
@@ -300,6 +303,257 @@ pub unsafe fn fist(f: &mut Fpu, at: u32, code: u32, pop: u32) {
         }
         if pop != 0 {
             f.pop();
+        }
+    }
+}
+
+/// The x87 on variables: a stretch of a native function's x87 operations
+/// where its registers are full and empty as it needs them ([`ready`]) and,
+/// if it rounds, the control word says 53 bits (or 64, `fpu`'s the same), to
+/// nearest: the game's, which asks Direct3D to leave it so. An operation is
+/// then the host's on doubles. Else the operations above, one by one.
+pub mod fast {
+    use super::fpu::Fpu;
+    use super::{D, near, wr, wr16};
+
+    /// The registers `full` and `empty` (bit `i`: ST(i)) are so, and
+    /// (`rounds`) the control word 53 or 64 bits' and to nearest.
+    #[inline(always)]
+    pub fn ready(f: &Fpu, full: u8, empty: u8, rounds: bool) -> bool {
+        f.empty.rotate_right(f.top) & (full | empty) == empty && (!rounds || f.cw & 0xE00 == 0x200)
+    }
+
+    /// A stretch's end: TOP moved by `d`, the registers `clear` full now
+    /// and `set` empty (bit `i`: ST(i) at its start).
+    #[inline(always)]
+    pub fn leave(f: &mut Fpu, d: u32, clear: u8, set: u8) {
+        if clear | set != 0 {
+            f.empty = f.empty & !clear.rotate_left(f.top) | set.rotate_left(f.top);
+        }
+        if d != 0 {
+            f.top = (f.top + d) & 7;
+        }
+    }
+
+    /// `fld` of a float: a signaling NaN read quiet. (Said in bits: a
+    /// float made a double and back is for LLVM the float itself.)
+    ///
+    /// # Safety
+    /// The guest's memory.
+    #[inline(always)]
+    pub unsafe fn single(at: u32) -> f64 {
+        let b = unsafe { (*(at as usize as *const D)).0 };
+        let nan = b & 0x7FFF_FFFF > 0x7F80_0000;
+        f32::from_bits(if nan { b | 1 << 22 } else { b }) as f64
+    }
+
+    /// `fst` to a float, rounding to nearest (or of a float's value).
+    ///
+    /// # Safety
+    /// As [`wr`].
+    #[inline(always)]
+    pub unsafe fn to_single(at: u32, v: f64) {
+        unsafe { wr(at, (v as f32).to_bits()) }
+    }
+
+    /// `fst` to a double: a signaling NaN stored quiet.
+    ///
+    /// # Safety
+    /// As [`wr`].
+    #[inline(always)]
+    pub unsafe fn to_double(at: u32, v: f64) {
+        #[repr(C, packed)]
+        struct Q(u64);
+        let b = if v.is_nan() { v.to_bits() | 1 << 51 } else { v.to_bits() };
+        if near(at) {
+            super::code_near(at, 8);
+        }
+        unsafe { (*(at as usize as *mut Q)).0 = b }
+    }
+
+    /// `v` an integer of `code` bytes as the control word rounds.
+    #[inline]
+    pub fn integer(f: &Fpu, code: u32, v: f64) -> u64 {
+        // 1.5 · 2^52: added and taken away, a double's nearest integer
+        // (ties to even) where it's below 2^51.
+        const NEAREST: f64 = 6755399441055744.0;
+        let small = v.abs() < (1u64 << (code * 8 - 1).min(50)) as f64 - 1.0;
+        match f.cw >> 10 & 3 {
+            // SAFETY: in an i64's range.
+            3 if small => unsafe { v.to_int_unchecked::<i64>() as u64 },
+            0 if small => unsafe { (v + NEAREST - NEAREST).to_int_unchecked::<i64>() as u64 },
+            _ => super::fpu::to_int(f, v, code * 8, false),
+        }
+    }
+
+    /// `fist` to an integer of `code` bytes.
+    ///
+    /// # Safety
+    /// As [`wr`].
+    #[inline]
+    pub unsafe fn to_int(f: &Fpu, at: u32, code: u32, v: f64) {
+        let i = integer(f, code, v);
+        unsafe {
+            match code {
+                2 => wr16(at, i as u32),
+                4 => wr(at, i as u32),
+                _ => {
+                    wr(at, i as u32);
+                    wr(at.wrapping_add(4), (i >> 32) as u32);
+                }
+            }
+        }
+    }
+
+    /// `a op b` (x87's numbers, as `fpu::arith_with`'s: 0 +, 1 −, 2 − the
+    /// other way, 3 ·, 4 /, 5 / the other way).
+    #[inline(always)]
+    pub fn arith(op: u32, a: f64, b: f64) -> f64 {
+        match op {
+            0 => a + b,
+            1 => a - b,
+            2 => b - a,
+            3 => a * b,
+            4 => a / b,
+            _ => b / a,
+        }
+    }
+}
+
+/// The x87's operations one by one, for where [`fast`] isn't ready: seldom
+/// come to, so each a call, for the size of what calls them.
+pub mod slow {
+    use super::fpu::{self, Fpu};
+
+    #[cold]
+    #[inline(never)]
+    pub fn push(f: &mut Fpu, v: f64) {
+        f.push(v)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn load_st(f: &mut Fpu, i: u32) {
+        fpu::load_st(f, i)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn store_st(f: &mut Fpu, i: u32, pop: bool) {
+        fpu::store_st(f, i, pop)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn arith(f: &mut Fpu, op: u32, b: f64) {
+        fpu::arith_with(f, op, 0, b, false)
+    }
+
+    /// ST(dst) = ST(dst) op ST(i).
+    #[cold]
+    #[inline(never)]
+    pub fn arith_st(f: &mut Fpu, op: u32, dst: u32, i: u32, pop: bool) {
+        let b = f.get(i);
+        fpu::arith_with(f, op, dst, b, pop)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn compare(f: &mut Fpu, b: f64, pops: u32) {
+        fpu::compare_with(f, b, pops)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn compare_st(f: &mut Fpu, i: u32, pops: u32) {
+        let b = f.get(i);
+        fpu::compare_with(f, b, pops)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn exchange(f: &mut Fpu, i: u32) {
+        fpu::exchange(f, i)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub fn sign(f: &mut Fpu, abs: bool) {
+        fpu::sign(f, abs)
+    }
+
+    /// `real`, then `fld` (what it's read as: `real`'s code).
+    ///
+    /// # Safety
+    /// The guest's memory.
+    #[cold]
+    #[inline(never)]
+    pub unsafe fn load(f: &mut Fpu, at: u32, code: u32) {
+        f.push(unsafe { super::real(at, code) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fast;
+    use super::fpu::{self, Fpu};
+
+    /// xorshift: the values the same each run.
+    fn numbers() -> impl FnMut() -> u64 {
+        let mut x = 0x9E37_79B9_7F4A_7C15u64;
+        move || {
+            x ^= x << 13;
+            x ^= x >> 7;
+            x ^= x << 17;
+            x
+        }
+    }
+
+    const EDGES: [u32; 18] = [0, 0x8000_0000, 1, 0x7F_FFFF, 0x80_0000, 0x80_0001, 0x7F7F_FFFF, 0x7F80_0000, 0xFF80_0000, 0x7FC0_0000, 0xFFC0_1234, 0x3F80_0000, 0xBF80_0000, 0x3F7F_FFFF, 0x3F00_0000, 0x0080_0000, 0x2000_0000, 0x1FFF_FFFF];
+
+    /// The arithmetic on variables is the x87's of 53 bits, to nearest.
+    #[test]
+    fn arith() {
+        let mut next = numbers();
+        let slow = |op: u32, a: f64, b: f64| {
+            let mut f = Fpu { cw: 0x27F, ..Fpu::default() };
+            f.push(a);
+            fpu::arith_with(&mut f, op, 0, b, false);
+            f.st(0)
+        };
+        let mut one = |i: u32| -> f64 {
+            let r = next();
+            match i {
+                // A float of any bits, an edge, one near the least, a double.
+                0 => f32::from_bits(r as u32 | if r as u32 & 0x7FFF_FFFF > 0x7F80_0000 { 1 << 22 } else { 0 }) as f64,
+                1 => f32::from_bits(EDGES[r as usize % EDGES.len()]) as f64,
+                2 => f32::from_bits((r as u32 & 0x80FF_FFFF) | 0x1F80_0000) as f64,
+                3 => f32::from_bits((r as u32 & 0x807F_FFFF) | 0x3F80_0000) as f64,
+                _ => f64::from_bits(r),
+            }
+        };
+        for i in 0..3_000_000u32 {
+            let (a, b) = (one(i % 5), one(i / 5 % 5));
+            let op = i / 25 % 6;
+            let (x, y) = (slow(op, a, b), fast::arith(op, a, b));
+            assert_eq!(x.to_bits(), y.to_bits(), "{op}: {a:e} {b:e}: {x:e}, {y:e}");
+        }
+    }
+
+    /// `fist` as the control word rounds, at an integer's ends too.
+    #[test]
+    fn integers() {
+        let mut next = numbers();
+        let near = [0.5, 1.5, 2.5, -0.5, -1.5, 32767.4, 32767.5, -32768.5, 2147483647.4, 2147483647.5, -2147483648.5, 9.3e18, -9.3e18, 1e300, f64::NAN, f64::INFINITY, -0.0, 4503599627370495.5, 1125899906842623.5];
+        for i in 0..1_000_000usize {
+            let v = if i % 2 == 0 { near[i / 2 % near.len()] } else { (next() as i64 >> (next() % 64)) as f64 / 8.0 };
+            for rc in 0..4u16 {
+                let f = Fpu { cw: 0x7F | rc << 10, ..Fpu::default() };
+                for code in [2, 4, 8] {
+                    let mask = if code == 8 { u64::MAX } else { (1 << (code * 8)) - 1 };
+                    assert_eq!(fpu::to_int(&f, v, code * 8, false) & mask, fast::integer(&f, code, v) & mask, "{v} {rc} {code}");
+                }
+            }
         }
     }
 }

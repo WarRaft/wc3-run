@@ -249,6 +249,12 @@ original's code alone.
   of the program), so without their self-test: how the extension's and the
   launcher's releases are built (their own feature `native`). There all the
   replacements are on (`WC3RUN_REPLACE=0`: not), a mod's DLLs aside.
+- **The x87 in variables** through a stretch of a block with no call in it
+  (`guest`'s `fast`), where the registers are full and empty as it needs and
+  the control word is the game's: **53 bits**, to nearest (0x27F: its device
+  is made with `D3DCREATE_FPU_PRESERVE`, so Direct3D doesn't set 24). An
+  operation is then the host's on doubles. Else, and in the rare `slow`, one
+  by one on the registers.
 - **LLVM loses bits** (rustc 1.100, x86-64): `d & !0xFF | [d]` becomes a
   `movzbl` over `d`. What goes into a register's low part goes through
   `guest`'s `low8`, `low16`. No replay showed it; the self-test did
@@ -260,6 +266,9 @@ Frames a second with everything replaced (`WC3RUN_REPLACE=1`), 2026-12-28:
 |---|---:|---:|---:|
 | Lost Temple's replay | 153 | 18 | 190 |
 | the dungeon's fight | 65-94 | | 90-138 |
+
+The x87 in variables, the two programs in turn: the dungeon 103 -> 125 and
+105 -> 127 (means); Lost Temple as it was (182 to 185: something else holds it).
 
 ## The self-test
 

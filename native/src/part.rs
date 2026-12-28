@@ -5,8 +5,9 @@
 
 #![allow(unused, static_mut_refs, unsafe_op_in_unsafe_fn, clippy::all)]
 
+use wc3_guest::fast;
 use wc3_guest::fpu::{self, Fpu};
-use wc3_guest::{cc, div, fist, fst, go, idiv, low16, low8, movs, never, pair, real, stos, wr, wr16, wr8, D, F, TABLE, W};
+use wc3_guest::{cc, div, fist, fst, go, idiv, low16, low8, movs, never, pair, real, slow, stos, wr, wr16, wr8, D, F, TABLE, W};
 
 macro_rules! rd {
     ($a:expr) => {

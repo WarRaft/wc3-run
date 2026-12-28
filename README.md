@@ -104,9 +104,10 @@ half idle ([performance](docs/performance.md)), so in order:
   ([what stops them](docs/game-dll.md#left)). The rest run as Rust functions
   with no emulator between (`--features native`,
   [how](docs/game-dll.md#native-functions)), faster than the original under the
-  JIT. On in the releases of the extension
-  and the launcher. Next: the x87 in variables, not in the
-  emulator's registers; the guest's code still run, by its share.
+  JIT. On in the releases of the extension and the launcher. Next: the calls
+  through `emu::enter` (a fifth of the game's thread: the other families'
+  functions looked up by address, `Tiny_*` most) made direct too; then the
+  guest's code still run, by its share.
 - **A map's loading**: the data's tables ours whole instead of the lookups one
   by one ([windows-api](docs/windows-api.md#left)).
 - **A map's say in the drawing** as natives (`MapGraphics`), and what of the

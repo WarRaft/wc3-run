@@ -2035,7 +2035,8 @@ impl<'a> Translator<'a> {
             _ => self.b.ins().fdiv(x, y),
         };
         // At 24 bits: the operands of 24 bits, the result a float's normal
-        // range (or 0) as the float rounding gives it.
+        // range (or 0) as the float rounding gives it (its least aside: a
+        // value just below it has a bit less as a float).
         let (fa, fb) = (self.fits(a), self.fits(b));
         let both = self.and(fa, fb);
         let f = self.b.ins().fdemote(types::F32, r);
@@ -2043,7 +2044,7 @@ impl<'a> Translator<'a> {
         let m = self.b.ins().fabs(r24);
         let low = self.b.ins().f64const(f32::MIN_POSITIVE as f64);
         let high = self.b.ins().f64const(f32::MAX as f64);
-        let above = self.b.ins().fcmp(FloatCC::GreaterThanOrEqual, m, low);
+        let above = self.b.ins().fcmp(FloatCC::GreaterThan, m, low);
         let below = self.b.ins().fcmp(FloatCC::LessThanOrEqual, m, high);
         let normal = self.and(above, below);
         let zero = self.b.ins().f64const(0.0);

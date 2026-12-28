@@ -10,6 +10,11 @@
 //! `fr` its locals, `top` what its pushes count from; `fa fb fs` the last
 //! flags' operands and result, their kind known where they're read (`fk`
 //! where it isn't one).
+//!
+//! The x87 is in variables (`v0` ST(0) at its start, `v7` the first
+//! pushed) through a stretch of a block with no call in it, where its
+//! registers are full and empty as it needs them (`fast::ready`): written
+//! twice, so and one by one (`slow`).
 
 use std::collections::HashMap;
 use std::fmt::Write;
@@ -192,6 +197,288 @@ enum End {
     Switch(u32, Vec<usize>),
     /// A return, a tail call: said by its last op.
     Leave,
+}
+
+/// What's known going through a block: its flags' kind, the next call's ESP
+/// (`Op::Esp`, right before it).
+#[derive(Clone)]
+struct Now {
+    kind: Option<Kind>,
+    esp: Option<u32>,
+}
+
+/// What an x87 op does with the registers: those it reads, whether it
+/// pushes one, the one it writes, how many it pops; whether it rounds.
+struct X87 {
+    reads: Vec<u32>,
+    push: bool,
+    writes: Option<u32>,
+    pops: u32,
+    rounds: bool,
+}
+
+fn x87(op: &Op) -> Option<X87> {
+    let v = &op.1;
+    let x = |reads: &[u32], push: bool, writes: Option<u32>, pops: u32, rounds: bool| Some(X87 { reads: reads.to_vec(), push, writes, pops, rounds });
+    match op.0 {
+        "FLd" | "FILd" | "FConst" => x(&[], true, None, 0, false),
+        "FLdSt" => x(&[v[0]], true, None, 0, false),
+        "FArith" => x(&[0], false, Some(0), 0, true),
+        "FArithSt" => x(&[v[1], v[2]], false, Some(v[1]), (v[3] != 0) as u32, true),
+        // (A float stored rounds, unless it's known to be one: `plan`.)
+        "FSt" => x(&[0], false, None, (v[4] != 0) as u32, v[3] == 4),
+        "FISt" => x(&[0], false, None, (v[4] != 0) as u32, false),
+        "FStSt" => x(&[0], false, Some(v[0]), (v[1] != 0) as u32, false),
+        "FCom" => x(&[0], false, None, v[4], false),
+        "FComSt" => x(&[0, v[0]], false, None, v[1], false),
+        "FTst" => x(&[0], false, None, 0, false),
+        "FXch" => x(&[0, v[0]], false, Some(v[0]), 0, false),
+        "FChs" => x(&[0], false, Some(0), 0, false),
+        "FStsw" | "FLdcw" | "FStcw" => x(&[], false, None, 0, false),
+        _ => None,
+    }
+}
+
+/// An x87 register in a stretch, by its number from ST(0) at its start: as
+/// it was, full, empty.
+#[derive(Clone, Copy, PartialEq)]
+enum Reg {
+    Same,
+    Full,
+    Empty,
+}
+
+/// A stretch of x87 ops done on variables: the registers it needs full and
+/// empty, those it has a variable for, whether it rounds.
+struct Plan {
+    full: u8,
+    empty: u8,
+    uses: u8,
+    rounds: bool,
+}
+
+/// A stretch being written: TOP's move, each register's state and whether
+/// it's been set.
+struct Virt {
+    d: u32,
+    kind: [Reg; 8],
+    dirty: u8,
+}
+
+impl Virt {
+    fn new(plan: &Plan) -> Self {
+        Virt { d: 0, kind: std::array::from_fn(|q| if plan.full >> q & 1 != 0 { Reg::Full } else { Reg::Same }), dirty: 0 }
+    }
+
+    fn slot(&self, i: u32) -> usize {
+        (self.d + i) as usize & 7
+    }
+
+    fn set(&mut self, i: u32) {
+        let q = self.slot(i);
+        self.kind[q] = Reg::Full;
+        self.dirty |= 1 << q;
+    }
+
+    fn pop(&mut self, n: u32) {
+        for _ in 0..n {
+            self.kind[self.slot(0)] = Reg::Empty;
+            self.d = (self.d + 1) & 7;
+        }
+    }
+
+    fn real(at: String, code: u32) -> String {
+        if code == 4 { format!("fast::single({at})") } else { format!("real({at}, {code})") }
+    }
+
+    /// An op written, on the variables.
+    fn op(&mut self, op: &Op) -> String {
+        let v = &op.1;
+        let n = |i: usize| v[i];
+        let zero = self.slot(0);
+        match op.0 {
+            "FLd" | "FILd" | "FConst" | "FLdSt" => {
+                let value = match op.0 {
+                    "FConst" => format!("{}f64", n(0)),
+                    "FLdSt" => format!("v{}", self.slot(n(0))),
+                    _ => Self::real(place(n(0), n(1), n(2)), if op.0 == "FLd" { n(3) } else { 0x100 | n(3) }),
+                };
+                self.d = (self.d + 7) & 7;
+                self.set(0);
+                format!("v{} = {value};", self.slot(0))
+            }
+            "FArith" => {
+                self.set(0);
+                format!("let m = {}; v{zero} = fast::arith({}, v{zero}, m);", Self::real(place(n(1), n(2), n(3)), n(4)), n(0))
+            }
+            "FArithSt" => {
+                let (a, b) = (self.slot(n(1)), self.slot(n(2)));
+                self.set(n(1));
+                self.pop((n(3) != 0) as u32);
+                format!("v{a} = fast::arith({}, v{a}, v{b});", n(0))
+            }
+            "FSt" => {
+                self.pop((n(4) != 0) as u32);
+                format!("fast::{}({}, v{zero});", if n(3) == 4 { "to_single" } else { "to_double" }, place(n(0), n(1), n(2)))
+            }
+            "FISt" => {
+                self.pop((n(4) != 0) as u32);
+                format!("fast::to_int(&*f, {}, {}, v{zero});", place(n(0), n(1), n(2)), n(3))
+            }
+            "FStSt" => {
+                let to = self.slot(n(0));
+                self.set(n(0));
+                self.pop((n(1) != 0) as u32);
+                format!("v{to} = v{zero};")
+            }
+            "FCom" => {
+                self.pop(n(4));
+                format!("let m = {}; (*f).compare(v{zero}, m);", Self::real(place(n(0), n(1), n(2)), n(3)))
+            }
+            "FComSt" => {
+                let b = self.slot(n(0));
+                self.pop(n(1));
+                format!("(*f).compare(v{zero}, v{b});")
+            }
+            "FTst" => format!("(*f).compare(v{zero}, 0.0);"),
+            "FXch" => {
+                let b = self.slot(n(0));
+                self.set(n(0));
+                self.set(0);
+                format!("(v{zero}, v{b}) = (v{b}, v{zero});")
+            }
+            "FChs" => {
+                self.set(0);
+                if n(0) != 0 { format!("v{zero} = v{zero}.abs();") } else { format!("v{zero} = -v{zero};") }
+            }
+            "FStsw" => format!("a = low16(a, ((*f).sw & !0x3800) as u32 | (((*f).top + {}) & 7) << 11);", self.d),
+            "FLdcw" => format!("(*f).cw = fpu::control(rd16!({}) as u16);", place(n(0), n(1), n(2))),
+            "FStcw" => format!("wr16({}, (*f).cw as u32);", place(n(0), n(1), n(2))),
+            other => unreachable!("{other}"),
+        }
+    }
+
+    /// The registers put back: those set and still full, TOP, the empty bits.
+    fn leave(&self, plan: &Plan) -> String {
+        let mut s = String::new();
+        let (mut clear, mut set) = (0u8, 0u8);
+        for q in 0..8 {
+            let bit = 1u8 << q;
+            match self.kind[q] {
+                Reg::Full => {
+                    if self.dirty & bit != 0 {
+                        let _ = writeln!(s, "let m = (*f).phys({q}); (*f).st[m] = v{q};");
+                    }
+                    if plan.full & bit == 0 {
+                        clear |= bit;
+                    }
+                }
+                Reg::Empty if plan.empty & bit == 0 => set |= bit,
+                _ => {}
+            }
+        }
+        if self.d != 0 || clear | set != 0 {
+            let _ = writeln!(s, "fast::leave(&mut *f, {}, {clear:#x}, {set:#x});", self.d);
+        }
+        s
+    }
+}
+
+/// The plan of the stretch `ops[from..]` up to `to`, and where it ends:
+/// before a call, or before one that rounds after the control word's been
+/// set; past its last x87 op. No plan: it would fault whatever the
+/// registers (or has the control word's ops alone).
+fn stretch(ops: &[Op], from: usize, to: usize) -> (usize, Option<Plan>) {
+    let mut kind = [Reg::Same; 8];
+    // Whether a register's value is a float's (stored as one it's itself).
+    let mut float = [false; 8];
+    let mut p = Plan { full: 0, empty: 0, uses: 0, rounds: false };
+    let (mut d, mut end, mut good, mut set, mut any) = (0u32, from, true, false, false);
+    for i in from..to {
+        let op = &ops[i];
+        if op.0.starts_with("Call") {
+            break;
+        }
+        let Some(x) = x87(op) else { continue };
+        let slot = |d: u32, i: u32| (d + i) as usize & 7;
+        // A float's own value is stored as it is, whatever the rounding.
+        let rounds = x.rounds && !(op.0 == "FSt" && float[slot(d, 0)]);
+        if rounds && set {
+            break;
+        }
+        end = i + 1;
+        p.rounds |= rounds;
+        set |= op.0 == "FLdcw";
+        any |= x.push || !x.reads.is_empty();
+        for &k in &x.reads {
+            let q = slot(d, k);
+            p.uses |= 1 << q;
+            match kind[q] {
+                Reg::Same => {
+                    p.full |= 1 << q;
+                    kind[q] = Reg::Full;
+                }
+                Reg::Full => {}
+                Reg::Empty => good = false,
+            }
+        }
+        let top = float[slot(d, 0)];
+        if x.push {
+            let of = match op.0 {
+                "FConst" => true,
+                "FLdSt" => float[slot(d, op.1[0])],
+                "FLd" => op.1[3] == 4,
+                _ => op.1[3] == 2,
+            };
+            d = (d + 7) & 7;
+            let q = slot(d, 0);
+            match kind[q] {
+                Reg::Same => p.empty |= 1 << q,
+                Reg::Empty => {}
+                Reg::Full => good = false,
+            }
+            kind[q] = Reg::Full;
+            float[q] = of;
+            p.uses |= 1 << q;
+        }
+        if let Some(k) = x.writes {
+            let q = slot(d, k);
+            let was = float[q];
+            kind[q] = Reg::Full;
+            p.uses |= 1 << q;
+            float[q] = match op.0 {
+                "FArith" | "FArithSt" => false,
+                "FXch" => {
+                    float[slot(d, 0)] = was;
+                    top
+                }
+                _ => top,
+            };
+        }
+        for _ in 0..x.pops {
+            kind[slot(d, 0)] = Reg::Empty;
+            d = (d + 1) & 7;
+        }
+    }
+    (end, (good && any).then_some(p))
+}
+
+/// The stretches of a block's ops worth variables: (from, to, plan).
+fn stretches(ops: &[Op], from: usize, to: usize) -> Vec<(usize, usize, Plan)> {
+    let mut v = Vec::new();
+    let mut i = from;
+    while i < to {
+        if x87(&ops[i]).is_none() {
+            i += 1;
+            continue;
+        }
+        let (end, plan) = stretch(ops, i, to);
+        if let Some(p) = plan {
+            v.push((i, end, p));
+        }
+        i = end;
+    }
+    v
 }
 
 struct Block {
@@ -491,28 +778,55 @@ impl<'a> Function<'a> {
 
     fn block(&mut self, k: usize) {
         let (from, to) = (self.blocks[k].from, self.blocks[k].to);
-        let site = self.site;
-        let mut kind = self.kinds[k];
-        // The next call's ESP (`Op::Esp`, right before it in its block).
-        let mut esp = None;
+        let mut now = Now { kind: self.kinds[k], esp: None };
+        let ops = &self.site.ops;
+        let mut i = from;
+        for (start, end, plan) in stretches(ops, from, to) {
+            self.ops(i, start, &mut now, None);
+            // On variables, or one by one: the rest of the ops in it twice.
+            let _ = writeln!(self.out, "if fast::ready(&*f, {:#x}, {:#x}, {}) {{", plan.full, plan.empty, plan.rounds);
+            let mut v = Virt::new(&plan);
+            for q in 0..8 {
+                if plan.uses >> q & 1 != 0 {
+                    let from = if plan.full >> q & 1 != 0 { format!("(*f).st({q})") } else { "0f64".into() };
+                    let _ = writeln!(self.out, "let mut v{q} = {from};");
+                }
+            }
+            let mut other = now.clone();
+            self.ops(start, end, &mut other, Some(&mut v));
+            self.out.push_str(&v.leave(&plan));
+            self.out.push_str("} else {\n");
+            self.ops(start, end, &mut now, None);
+            self.out.push_str("}\n");
+            i = end;
+        }
+        self.ops(i, to, &mut now, None);
+        if from == to {
+            self.out.push_str("return ret!(a, c, d);\n");
+        }
+    }
+
+    /// The ops `from..to` of a block written, an x87 stretch's on its
+    /// variables (`virt`).
+    fn ops(&mut self, from: usize, to: usize, now: &mut Now, mut virt: Option<&mut Virt>) {
         for i in from..to {
-            let op = &site.ops[i];
+            let op = &self.site.ops[i];
             if op.0 == "Esp" {
-                esp = Some(op.1[0]);
+                now.esp = Some(op.1[0]);
                 continue;
             }
-            let s = self.op(op, kind, esp);
+            let s = match &mut virt {
+                Some(v) if x87(op).is_some() => v.op(op),
+                _ => self.op(op, now.kind, now.esp),
+            };
             self.out.push_str(&s);
             self.out.push('\n');
             if let Some(new) = sets(op) {
                 if self.mixed {
                     let _ = writeln!(self.out, "fk = {};", new.0 | new.1 << 2);
                 }
-                kind = Some(new);
+                now.kind = Some(new);
             }
-        }
-        if from == to {
-            self.out.push_str("return ret!(a, c, d);\n");
         }
     }
 
@@ -671,20 +985,20 @@ impl<'a> Function<'a> {
             }
             "Movs" => format!("let m = {}; movs(t, s, m, {2}); s = s.wrapping_add(m.wrapping_mul({2})); t = t.wrapping_add(m.wrapping_mul({2}));{1}", if n(1) != 0 { "c" } else { "1" }, if n(1) != 0 { " c = 0;" } else { "" }, n(0)),
             "Stos" => format!("let m = {}; stos(t, a, m, {2}); t = t.wrapping_add(m.wrapping_mul({2}));{1}", if n(1) != 0 { "c" } else { "1" }, if n(1) != 0 { " c = 0;" } else { "" }, n(0)),
-            "FLd" => format!("let m = real({}, {}); (*f).push(m);", place(n(0), n(1), n(2)), n(3)),
-            "FILd" => format!("let m = real({}, {}); (*f).push(m);", place(n(0), n(1), n(2)), 0x100 | n(3)),
-            "FLdSt" => format!("fpu::load_st(&mut *f, {});", n(0)),
-            "FConst" => format!("(*f).push({}f64);", n(0)),
-            "FArith" => format!("let m = real({}, {}); fpu::arith_with(&mut *f, {}, 0, m, false);", place(n(1), n(2), n(3)), n(4), n(0)),
-            "FArithSt" => format!("let m = (*f).get({}); fpu::arith_with(&mut *f, {}, {}, m, {});", n(2), n(0), n(1), n(3) != 0),
+            "FLd" => format!("slow::load(&mut *f, {}, {});", place(n(0), n(1), n(2)), n(3)),
+            "FILd" => format!("slow::load(&mut *f, {}, {});", place(n(0), n(1), n(2)), 0x100 | n(3)),
+            "FLdSt" => format!("slow::load_st(&mut *f, {});", n(0)),
+            "FConst" => format!("slow::push(&mut *f, {}f64);", n(0)),
+            "FArith" => format!("let m = real({}, {}); slow::arith(&mut *f, {}, m);", place(n(1), n(2), n(3)), n(4), n(0)),
+            "FArithSt" => format!("slow::arith_st(&mut *f, {}, {}, {}, {});", n(0), n(1), n(2), n(3) != 0),
             "FSt" => format!("fst(&mut *f, {}, {}, {});", place(n(0), n(1), n(2)), n(3), n(4)),
             "FISt" => format!("fist(&mut *f, {}, {}, {});", place(n(0), n(1), n(2)), n(3), n(4)),
-            "FStSt" => format!("fpu::store_st(&mut *f, {}, {});", n(0), n(1) != 0),
-            "FCom" => format!("let m = real({}, {}); fpu::compare_with(&mut *f, m, {});", place(n(0), n(1), n(2)), n(3), n(4)),
-            "FComSt" => format!("let m = (*f).get({}); fpu::compare_with(&mut *f, m, {});", n(0), n(1)),
-            "FTst" => "fpu::compare_with(&mut *f, 0.0, 0);".into(),
-            "FXch" => format!("fpu::exchange(&mut *f, {});", n(0)),
-            "FChs" => format!("fpu::sign(&mut *f, {});", n(0) != 0),
+            "FStSt" => format!("slow::store_st(&mut *f, {}, {});", n(0), n(1) != 0),
+            "FCom" => format!("let m = real({}, {}); slow::compare(&mut *f, m, {});", place(n(0), n(1), n(2)), n(3), n(4)),
+            "FComSt" => format!("slow::compare_st(&mut *f, {}, {});", n(0), n(1)),
+            "FTst" => "slow::compare(&mut *f, 0.0, 0);".into(),
+            "FXch" => format!("slow::exchange(&mut *f, {});", n(0)),
+            "FChs" => format!("slow::sign(&mut *f, {});", n(0) != 0),
             "FStsw" => "a = low16(a, (*f).sw() as u32);".into(),
             "FLdcw" => format!("(*f).cw = fpu::control(rd16!({}) as u16);", place(n(0), n(1), n(2))),
             "FStcw" => format!("wr16({}, (*f).cw as u32);", place(n(0), n(1), n(2))),
