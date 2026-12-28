@@ -284,7 +284,12 @@ pub fn set_switch(s: &Switch, on: bool) {
         // (Another hook over it since: theirs.)
         let mine = unsafe { mem::slice(s.at, 1)[0] == 0xE9 && s.at.wrapping_add(5).wrapping_add(mem::read_u32(s.at + 1)) == s.stub };
         crate::game::native::table(i, s.at, (on && mine).then_some(f));
-        crate::cpu::emu::native(s.thunk, f);
+        // (Not one that goes on to a method, its bytes popped the method's:
+        // the thunk would leave the guest's ESP short of them. The guest
+        // comes to it by its ops, which go on there with ESP as it came.)
+        if crate::game::native::takes(s.at) {
+            crate::cpu::emu::native(s.thunk, f);
+        }
     }
 }
 

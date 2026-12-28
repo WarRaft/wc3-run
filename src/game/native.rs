@@ -23,7 +23,13 @@ static SITES: LazyLock<HashMap<u32, (usize, u16, F)>> = LazyLock::new(|| {
         if std::env::var("WC3RUN_NATIVE").is_ok_and(|v| v == "0") || ["WC3RUN_COUNTS", "WC3RUN_CALLERS", "WC3RUN_SHADOW", "WC3RUN_LIVE"].into_iter().any(set) || !crate::cpu::emulated() {
             return HashMap::new();
         }
-        wc3_native::sites().enumerate().map(|(i, (at, pop, f))| (at, (i, pop, f))).collect()
+        // WC3RUN_NATIVE_OFF=<file>: those at its addresses (hex, one a line)
+        // done by their ops, as all are without: finding which goes wrong.
+        let off: std::collections::HashSet<u32> = std::env::var_os("WC3RUN_NATIVE_OFF")
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map(|t| t.lines().filter_map(|l| u32::from_str_radix(l.trim(), 16).ok()).collect())
+            .unwrap_or_default();
+        wc3_native::sites().enumerate().filter(|(_, (at, ..))| !off.contains(at)).map(|(i, (at, pop, f))| (at, (i, pop, f))).collect()
     }
     #[cfg(not(feature = "native"))]
     HashMap::new()

@@ -952,7 +952,7 @@ fn string(s: &mut State, ins: &Instruction) {
                 s.r[EDI] = s.r[EDI].wrapping_add(step);
                 stop = true;
             }
-            _ => panic!("emu: string instruction {ins}"),
+            _ => panic!("emu: string instruction {ins} at {:#x}, {:x?}; the stack: {}", ins.ip32(), s.r, crate::win::guest_stack(s.r[ESP], 256).join(", ")),
         }
         if !rep {
             return;

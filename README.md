@@ -41,7 +41,9 @@ in its own window (macOS) or as a process.
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
   VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
   reference `tests/wine/`; replays `../tools/replays`; a replay's frames a
-  second and profile `tests/bench.sh`, `tools/profile.py`.
+  second and profile `tests/bench.sh`, `tools/profile.py`;
+  a player's random input on a map `tests/player.sh` (before a release: the
+  interface's code is reached by nothing else).
 - **Related:** jass-vm (the VM), bni-rs (the game's BNI reading), blp-rs
   (ijl JPEG), w3g-rs (replays), storm-rs, wc3-launcher, wc3-host,
   ujapi-cpp (ports of this renderer), Waric (`../Waric`: the same game

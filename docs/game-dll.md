@@ -247,7 +247,10 @@ original's code alone.
   stays first.
 - **From the guest**: the switch's thunk runs it (`emu::native`).
 - Not made: the few sites with `lock`ed ops, and, called by the guest, those
-  whose pops are their target's (`TAIL_ONLY`).
+  whose pops are their target's (`TAIL_ONLY`). The guest comes to such a
+  one by its ops (a thunk pops a number of its own, and the guest's ESP
+  would be left short of the method's arguments); without the tables it's
+  the original's.
 - **The self-test** runs the native one on each input the ops were compared
   on, against the original too (its log's count of "the native functions'").
 - `WC3RUN_NATIVE=0`: the ops interpreted; so too with `WC3RUN_COUNTS`,
@@ -339,6 +342,11 @@ switch, where a check calls ours directly.
 - A crash or a desync in the game: `WC3RUN_SITES_OFF=<file>` leaves the
   sites at its addresses off, to bisect them; then read the culprit's
   listing. Another family's: a temporary range over its sites' list.
+- The native functions or their ops: `WC3RUN_NATIVE=0` first; if that's
+  well, `WC3RUN_NATIVE_OFF=<file>` has the sites at its addresses done by
+  their ops, to bisect. More than one may have to be off at once.
+- A fault only a player's input reaches: `tests/player.sh` (one seed, the
+  same input each time) with either file.
 - The trace target `wc3_run::game::native_calls::ops` logs each op run with
   the registers.
 
@@ -360,7 +368,10 @@ All of these, then commit and push:
 3. `WC3RUN_REPLACE=1` with `tests/maps/jass.sh`, `execute.sh`,
    `saveload.sh`: the same. Saveload's random lines differ from run to run,
    and Wine as the reference may fail its save (its files empty).
-4. `WC3RUN_SELFTEST_LOG=<the self-test's log> wc3-run inventory <game.dll>
+4. `tests/player.sh` on a map with an interface of its own (the dungeon's),
+   for the build with the tables and for the one without (the releases'): a
+   minute for four seeds.
+5. `WC3RUN_SELFTEST_LOG=<the self-test's log> wc3-run inventory <game.dll>
    <listing.tsv>` again (and Storm.dll's), `inventory/` committed.
 
 A script running these must not `pkill -f` a pattern its own parent shell's
