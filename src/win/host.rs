@@ -607,6 +607,7 @@ pub fn init() -> Result<(), String> {
     #[cfg(target_os = "macos")]
     if el.is_some() {
         quit_as_close();
+        turn::install();
     }
     HOST.with_borrow_mut(|h| *h = Some(Host { el, app: App::default() }));
     Ok(())
@@ -641,6 +642,71 @@ fn quit_as_close() {
     }
 }
 
+/// A turn of AppKit's loop as short as the events there are. winit's
+/// (`pump_app_events`) is `-[NSApplication run]`, ended by an empty event
+/// that it posts each time the loop is about to wait: AppKit asks the window
+/// server for the displays to make each, 1-3 ms a turn with nothing to take,
+/// and with the mouse moving hundreds of them pile up, 18 ms a turn. In our
+/// turns (`OURS`) `run` takes what there is and returns, and the empty
+/// events aren't posted; winit hears the same events by the same ways.
+#[cfg(target_os = "macos")]
+mod turn {
+    use super::{class, msg_send, AnyObject};
+    use objc2::runtime::{Bool, Sel};
+    use std::cell::Cell;
+    use std::sync::OnceLock;
+
+    thread_local! {
+        pub static OURS: Cell<bool> = const { Cell::new(false) };
+    }
+    type Run = unsafe extern "C" fn(*mut AnyObject, Sel);
+    type Post = unsafe extern "C" fn(*mut AnyObject, Sel, *mut AnyObject, Bool);
+    static THEIRS: OnceLock<(Run, Post)> = OnceLock::new();
+    /// NSEventTypeApplicationDefined: winit's empty one.
+    const APPLICATION_DEFINED: usize = 15;
+
+    unsafe extern "C" fn run(app: *mut AnyObject, sel: Sel) {
+        unsafe {
+            if !OURS.get() {
+                if let Some(t) = THEIRS.get() {
+                    t.0(app, sel);
+                }
+                return;
+            }
+            super::embed::each_event(app, |ev| {
+                let _: () = msg_send![app, sendEvent: ev];
+            });
+        }
+    }
+
+    unsafe extern "C" fn post(app: *mut AnyObject, sel: Sel, ev: *mut AnyObject, first: Bool) {
+        unsafe {
+            let ty: usize = msg_send![ev, type];
+            if OURS.get() && ty == APPLICATION_DEFINED {
+                return;
+            }
+            if let Some(t) = THEIRS.get() {
+                t.1(app, sel, ev, first);
+            }
+        }
+    }
+
+    /// Puts them in NSApplication, once (after winit's first turn, which
+    /// launches the application).
+    pub fn install() {
+        use objc2::ffi::{class_getInstanceMethod, method_getImplementation, method_setImplementation};
+        unsafe {
+            let cls = class!(NSApplication) as *const _ as *const objc2::ffi::objc_class;
+            let (r, p) = (class_getInstanceMethod(cls, objc2::sel!(run).as_ptr()), class_getInstanceMethod(cls, objc2::sel!(postEvent:atStart:).as_ptr()));
+            let (Some(tr), Some(tp)) = (method_getImplementation(r), method_getImplementation(p)) else { return };
+            if THEIRS.set((std::mem::transmute::<unsafe extern "C" fn(), Run>(tr), std::mem::transmute::<unsafe extern "C" fn(), Post>(tp))).is_ok() {
+                method_setImplementation(r as *mut _, Some(std::mem::transmute::<Run, unsafe extern "C" fn()>(run)));
+                method_setImplementation(p as *mut _, Some(std::mem::transmute::<Post, unsafe extern "C" fn()>(post)));
+            }
+        }
+    }
+}
+
 /// Takes the host's events (on the main thread; elsewhere nothing), when
 /// no frame has for 50 ms (see [`pump_frame`]).
 pub fn pump() {
@@ -648,10 +714,9 @@ pub fn pump() {
 }
 
 /// At a frame's end (Present, SwapBuffers): the host's events taken each
-/// frame. A turn of AppKit's loop lasts a display refresh (macOS ties it to
-/// the screen's update cycle), so it's done once a frame, not at each of
-/// the game's PeekMessage calls; those take them only when no frame has
-/// for 50 ms (a loading screen, a dialog).
+/// frame (no oftener than 16 ms), not at each of the game's PeekMessage
+/// calls; those take them only when no frame has for 50 ms (a loading
+/// screen, a dialog).
 pub fn pump_frame() {
     pump_after(Duration::from_millis(16));
 }
@@ -669,7 +734,13 @@ fn pump_after(gap: Duration) {
             h.app.screen_asked();
             match h.el.as_mut() {
                 Some(el) => {
+                    // (A window to make waits for winit's `new_events`: AppKit's
+                    // own loop calls that.)
+                    #[cfg(target_os = "macos")]
+                    turn::OURS.set(h.app.pending.is_empty());
                     let _ = el.pump_app_events(Some(Duration::ZERO), &mut h.app);
+                    #[cfg(target_os = "macos")]
+                    turn::OURS.set(false);
                 }
                 #[cfg(target_os = "macos")]
                 None => embed::pump(SHOWN.load(Ordering::Relaxed)),

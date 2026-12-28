@@ -56,6 +56,12 @@ A quiet melee map gets to 180-190 so, its thread asleep a quarter of the time: t
 measure one, `maxfps` in `WC3RUN_REGISTRY`'s file (`[hkcu\software\blizzard
 entertainment\warcraft iii\video]`, `maxfps=4,1000`).
 
+**The mouse moving counts**: macOS's events are taken on the game's thread, and
+a measure with a still mouse doesn't see what they cost. winit's own turn took
+13 ms with it moving, up to 60 times a second (the fight at 92 frames a second,
+not 163); ours (`host::turn`) takes 0.3 (167). `WC3RUN_FPS=1` logs it
+("pumping the host's events").
+
 A frame with a step of the game's in it takes 5 ms more than one between, and
 a busy computer makes all of them longer: then the screen has nothing new at
 some of its refreshes. With the render thread's own beat

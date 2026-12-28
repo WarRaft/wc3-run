@@ -82,8 +82,7 @@ half idle ([performance](docs/performance.md)), so in order:
    (`src/win/d3d8/between.rs`). Left: Linux's cursor from the system (as the
    game has it now); a look at a quick screen (over 60 Hz), and at Linux and
    Windows with a real GPU.
-2. Smaller, by share: macOS's events, taken up to 60 times a second on the
-   game's thread (`host::pump_after`), 5-6%; an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
+2. Smaller, by share: an emitter's step (`Particles_Update`, +0x4f4020) 0.9%;
    a search in grid cells (+0x4a8240) 1.5%, the game's state, to the bit;
    the camera's natives a map calls 50 times a second 1.2%; the device not told its 8
    lights where every light is ours (most of `Lights_Near`'s 1.7%); the

@@ -107,11 +107,9 @@ pub fn rate(v: *mut AnyObject) -> Option<u32> {
     })
 }
 
-/// AppKit's events taken (all there are, none waited for).
-pub fn pump(hwnd: u32) {
-    let Some(v) = view() else { return };
-    autoreleasepool(|_| unsafe {
-        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+/// Each of AppKit's events there are, none waited for.
+pub(super) unsafe fn each_event(app: *mut AnyObject, mut f: impl FnMut(*mut AnyObject)) {
+    unsafe {
         let past: *mut AnyObject = msg_send![class!(NSDate), distantPast];
         let mode: *mut AnyObject = msg_send![class!(NSString), stringWithUTF8String: c"kCFRunLoopDefaultMode".as_ptr()];
         loop {
@@ -119,10 +117,21 @@ pub fn pump(hwnd: u32) {
             if ev.is_null() {
                 break;
             }
+            f(ev);
+        }
+    }
+}
+
+/// AppKit's events taken (all there are, none waited for).
+pub fn pump(hwnd: u32) {
+    let Some(v) = view() else { return };
+    autoreleasepool(|_| unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        each_event(app, |ev| {
             if hwnd == 0 || !take(hwnd, v, ev) {
                 let _: () = msg_send![app, sendEvent: ev];
             }
-        }
+        });
         if hwnd != 0 {
             // The view made larger or smaller (its window's whole screen).
             super::surface_is(size(v).1);
