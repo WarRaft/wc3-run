@@ -221,7 +221,7 @@ pub struct Switch {
 /// its address (its number in their table, if it has one).
 fn hooked(at: u32) {
     if let Some((i, _)) = crate::game::native::of(at) {
-        crate::game::native::table(i, None);
+        crate::game::native::table(i, at, None);
     }
     JUMPS.lock().unwrap().push(at);
 }
@@ -283,7 +283,7 @@ pub fn set_switch(s: &Switch, on: bool) {
     if let Some((i, f)) = s.native {
         // (Another hook over it since: theirs.)
         let mine = unsafe { mem::slice(s.at, 1)[0] == 0xE9 && s.at.wrapping_add(5).wrapping_add(mem::read_u32(s.at + 1)) == s.stub };
-        crate::game::native::table(i, (on && mine).then_some(f));
+        crate::game::native::table(i, s.at, (on && mine).then_some(f));
         crate::cpu::emu::native(s.thunk, f);
     }
 }

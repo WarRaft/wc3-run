@@ -261,6 +261,9 @@ pub struct State {
     handled: u32,
     /// The guest's ESP at each thunk being handled (innermost last).
     sps: Vec<u32>,
+    /// How the handler running leaves, if not just by its value ([`go_on`],
+    /// [`tail`], [`leave_ecx`]).
+    leaves: Option<Leaves>,
     cache: Vec<Slot>,
     /// The blocks decoded on this thread, by their start.
     blocks: RefCell<Blocks>,
@@ -296,6 +299,7 @@ impl State {
             outer: u32::MAX,
             handled: u32::MAX,
             sps: Vec::new(),
+            leaves: None,
             cache: vec![empty; CACHE],
             blocks: RefCell::new(Blocks::default()),
             fast: vec![Fast { eip: 0, code: None }; FAST],
@@ -480,13 +484,23 @@ pub fn place(args: &[u32]) -> u32 {
 pub fn enter(addr: u32, regs: [u32; 8]) -> [u32; 8] {
     let s = state().expect("no guest thread on this host thread (Cpu::thread)");
     let sp = regs[ESP];
+    let mut to = ours(s, addr);
+    // (A native function leaves its caller's processor as it is.)
+    if let Some(f) = to.and_then(native_of) {
+        // The return address isn't used, but may be read: past the end of a
+        // buffer on the stack (0x6F7E2B50). No code there: no `written`.
+        unsafe { (sp as usize as *mut u32).write_unaligned(RETURN) };
+        let mut out = regs;
+        (out[EAX], out[ECX], out[EDX]) = unsafe { run_native(s, f, &regs, addr) };
+        return out;
+    }
     unsafe { mem::write_u32(sp, RETURN) };
     // The XMM registers too (a call made in the middle of a function that
     // has them in use); MXCSR stays as the guest left it, as the x87's
     // control word.
     let (r, eip, flags) = (s.r, s.eip, s.flags);
     (s.r, s.eip) = (regs, addr);
-    while let Some(index) = ours(s) {
+    while let Some(index) = to {
         if let Some(f) = native_of(index) {
             let mut out = s.r;
             (out[EAX], out[ECX], out[EDX]) = unsafe { run_native(s, f, &out, s.eip) };
@@ -505,22 +519,24 @@ pub fn enter(addr: u32, regs: [u32; 8]) -> [u32; 8] {
         let value = handler(&mut call);
         s.sps.truncate(held);
         s.handled = handled;
-        if let Some((to, regs, f)) = GO_ON.take() {
-            (s.r, s.eip, s.flags) = (regs, to, f);
-            break;
-        }
-        if let Some((to, regs)) = TAIL.take() {
-            s.r = regs;
-            s.r[ESP] = sp;
-            s.eip = to;
-            continue;
-        }
         let mut out = g;
+        match s.leaves.take() {
+            None => {}
+            Some(Leaves::Ecx(v)) => out[ECX] = v,
+            Some(Leaves::GoOn(at, regs, f)) => {
+                (s.r, s.eip, s.flags) = (regs, at, f);
+                break;
+            }
+            Some(Leaves::Tail(at, regs)) => {
+                s.r = regs;
+                s.r[ESP] = sp;
+                s.eip = at;
+                to = ours(s, at);
+                continue;
+            }
+        }
         out[EAX] = value as u32;
         out[EDX] = (value >> 32) as u32;
-        if let Some(v) = ECX_OUT.take() {
-            out[ECX] = v;
-        }
         (s.r, s.eip, s.flags) = (r, eip, flags);
         return out;
     }
@@ -540,19 +556,19 @@ pub fn enter(addr: u32, regs: [u32; 8]) -> [u32; 8] {
     out
 }
 
-/// The handler the guest would come to from EIP by nothing but jumps of
+/// The handler the guest would come to from `a` by nothing but jumps:
 /// ours (`hook::replace`'s, a switch's stub: `cmp byte [flag], 0; je; jmp`),
+/// an import's (`jmp [slot]`),
 /// read from the code as it is now, so whatever is hooked or switched is
 /// followed; none: the guest's own code (or a function being recorded,
 /// which the run loop does).
 #[inline]
-fn ours(s: &State) -> Option<u32> {
+fn ours(s: &State, mut a: u32) -> Option<u32> {
     if s.tape.is_some() {
         return None;
     }
     let trap = TRAP.load(std::sync::atomic::Ordering::Relaxed);
-    let mut a = s.eip;
-    for _ in 0..4 {
+    for _ in 0..6 {
         if a.wrapping_sub(THUNKS) < THUNKS_SIZE {
             if stats::on() {
                 stats::DIRECT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -566,6 +582,7 @@ fn ours(s: &State) -> Option<u32> {
         let word = |o: u32| unsafe { mem::read_u32(a + o) };
         a = match byte(0) {
             0xE9 => a.wrapping_add(5).wrapping_add(word(1)),
+            0xFF if byte(1) == 0x25 => unsafe { mem::read_u32(word(2)) },
             0x80 if byte(1) == 0x3D && word(6) & 0xFF_FFFF == 0x84_0F00 => {
                 if unsafe { *(word(2) as usize as *const u8) } == 0 {
                     return None;
@@ -929,34 +946,39 @@ fn fetch(s: &mut State, eip: u32) -> Instruction {
     ins
 }
 
-thread_local! {
-    /// A handler's tail jump ([`tail`]): where to, the registers.
-    static TAIL: Cell<Option<(u32, [u32; 8])>> = const { Cell::new(None) };
+/// A handler's way out other than its value.
+enum Leaves {
+    /// A tail jump ([`tail`]): where to, the registers.
+    Tail(u32, [u32; 8]),
     /// ECX as the handler leaves it ([`leave_ecx`]).
-    static ECX_OUT: Cell<Option<u32>> = const { Cell::new(None) };
+    Ecx(u32),
     /// [`go_on`]'s: where to, the registers, the flags.
-    static GO_ON: Cell<Option<(u32, [u32; 8], u32)>> = const { Cell::new(None) };
+    GoOn(u32, [u32; 8], u32),
+}
+
+fn leaves(by: Leaves) {
+    state().expect("no guest thread on this host thread (Cpu::thread)").leaves = Some(by);
 }
 
 /// The handler running doesn't return to its caller: the guest goes on at
 /// `eip` with `regs` (ESP too) and `flags` (`win::seh`: an exception's
 /// handler called, a context continued).
 pub fn go_on(eip: u32, regs: [u32; 8], flags: u32) {
-    GO_ON.set(Some((eip, regs, flags)));
+    leaves(Leaves::GoOn(eip, regs, flags));
 }
 
 /// The handler running ends as a tail jump: on to `to` with `regs` (but
 /// ESP), the return address and arguments left as they came (a function
 /// whose exits are all `jmp r`: what it pops is its target's).
 pub fn tail(to: u32, regs: [u32; 8]) {
-    TAIL.set(Some((to, regs)));
+    leaves(Leaves::Tail(to, regs));
 }
 
 /// The handler running returns with this in ECX (else the caller's is put
 /// back): a function whose callers read what it leaves there. Said last,
 /// right before it returns.
 pub fn leave_ecx(v: u32) {
-    ECX_OUT.set(Some(v));
+    leaves(Leaves::Ecx(v));
 }
 
 /// A thunk reached: its handler called as the guest called it.
@@ -1004,24 +1026,25 @@ pub(super) fn thunk(sp: *mut State, index: u32) {
         }
         Err(e) => std::panic::resume_unwind(e),
     };
-    if let Some((to, regs, flags)) = GO_ON.take() {
-        (s.r, s.eip, s.flags) = (regs, to, flags);
-        return;
-    }
-    if let Some((to, regs)) = TAIL.take() {
-        s.r = regs;
-        s.r[ESP] = esp;
-        s.eip = to;
-        return;
-    }
     s.r = saved;
+    match s.leaves.take() {
+        None => {}
+        Some(Leaves::Ecx(v)) => s.r[ECX] = v,
+        Some(Leaves::GoOn(to, regs, flags)) => {
+            (s.r, s.eip, s.flags) = (regs, to, flags);
+            return;
+        }
+        Some(Leaves::Tail(to, regs)) => {
+            s.r = regs;
+            s.r[ESP] = esp;
+            s.eip = to;
+            return;
+        }
+    }
     s.eip = unsafe { mem::read_u32(esp) };
     s.r[ESP] = esp + 4 + *pop as u32;
     s.r[EAX] = value as u32;
     s.r[EDX] = (value >> 32) as u32;
-    if let Some(v) = ECX_OUT.take() {
-        s.r[ECX] = v;
-    }
 }
 
 /// The lock `lock`ed instructions take.

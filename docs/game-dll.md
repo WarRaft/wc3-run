@@ -236,8 +236,15 @@ original's code alone.
 - **Calls**: a site calls another through `TABLE`: its function while its
   switch is on and nothing else is hooked there (`hook::set_switch`,
   `hook::hooked`), else `go`, `emu::enter`, which follows our jumps from any
-  address to a handler or a native function and only then runs the guest. The
-  other families' handlers call by the same way.
+  address (an import's `jmp [slot]` too) to a handler or a native function and
+  only then runs the guest. The other families' handlers call by the same way.
+  A call by a pointer (a method's) finds its function by the address
+  (`guest`'s `way`: a flat table, a pointer for each 16 bytes of the code).
+- **The families made from the DLL's code** (`tiny`, `ctors`, `frees`,
+  `wrappers`, `pooldel`, `stpl`, ...) have nearly all their sites in the op
+  tables too: there the native one is put in, not the family's handler. The
+  self-test puts in the families' (their own checks). What's written by hand
+  stays first.
 - **From the guest**: the switch's thunk runs it (`emu::native`).
 - Not made: the few sites with `lock`ed ops, and, called by the guest, those
   whose pops are their target's (`TAIL_ONLY`).
@@ -267,8 +274,9 @@ Frames a second with everything replaced (`WC3RUN_REPLACE=1`), 2026-12-28:
 | Lost Temple's replay | 153 | 18 | 190 |
 | the dungeon's fight | 65-94 | | 90-138 |
 
-The x87 in variables, the two programs in turn: the dungeon 103 -> 125 and
-105 -> 127 (means); Lost Temple as it was (182 to 185: something else holds it).
+Since then, means of two programs run in turn: the dungeon 104 -> 126 by the
+x87 in variables, 127 -> 145 by the calls past `emu::enter`; Lost Temple about
+180 all along (something other than the game's code holds it).
 
 ## The self-test
 

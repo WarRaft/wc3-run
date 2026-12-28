@@ -8,13 +8,14 @@
 //! locals and pushes are where the original has them, the word of its
 //! return address left as it is. It calls what's in [`TABLE`] for another
 //! site of the tables: that site's own function when it's on, else [`go`],
-//! wc3-run's way to any address (ours, or the guest's code emulated).
+//! wc3-run's way to any address (ours, or the guest's code emulated); a
+//! pointer's function by [`way`].
 
 pub mod fpu;
 
 use fpu::Fpu;
 use std::cell::UnsafeCell;
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 
 /// A value about to go into a register's low part, kept in a register of
 /// its own. LLVM (rustc 1.100, x86-64) makes `d & !0xFF | [d]` a `movzbl`
@@ -80,9 +81,37 @@ impl Table {
         unsafe { *(self.0.get() as *const F).add(i) }
     }
 
-    pub fn set(&self, i: usize, f: F) {
+    /// Site `i`, at `at`: `f`, or (none) by its address, [`go`].
+    pub fn set(&self, i: usize, at: u32, f: Option<F>) {
         assert!(i < SITES);
-        unsafe { (self.0.get() as *mut F).add(i).write(f) }
+        unsafe { (self.0.get() as *mut F).add(i).write(f.unwrap_or(go)) }
+        if let Some(a) = AT.get(place(at)) {
+            a.store(f.map_or(0, |f| f as usize), Ordering::Release);
+        }
+    }
+}
+
+/// Game.dll's code, as it's loaded.
+const CODE: std::ops::Range<u32> = 0x6F00_0000..0x6F87_0000;
+
+/// [`TABLE`]'s functions that are on by their addresses' 16 bytes (0: none):
+/// for a call by a pointer (a method's).
+static AT: [AtomicUsize; ((CODE.end - CODE.start) >> 4) as usize] = [const { AtomicUsize::new(0) }; ((CODE.end - CODE.start) >> 4) as usize];
+
+/// `at`'s place in [`AT`]; past its end: outside the code, or not at 16
+/// bytes (the few such sites go by [`go`]).
+#[inline(always)]
+fn place(at: u32) -> usize {
+    at.wrapping_sub(CODE.start).rotate_right(4) as usize
+}
+
+/// The way to the function at `at`: its own, or [`go`].
+#[inline(always)]
+pub fn way(at: u32) -> F {
+    match AT.get(place(at)).map_or(0, |a| a.load(Ordering::Relaxed)) {
+        0 => go,
+        // SAFETY: an `F` stored by `Table::set`.
+        f => unsafe { std::mem::transmute::<usize, F>(f) },
     }
 }
 

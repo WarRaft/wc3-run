@@ -852,7 +852,8 @@ impl<'a> Function<'a> {
             Some(i) => (format!("TABLE.get({i})"), format!("{t:#x}")),
             None => ("go".into(), format!("{t:#x}")),
         };
-        let any = |at: String| ("go".to_string(), at);
+        // (A block: its `m` its own, `at` read once, before the arguments.)
+        let any = |at: String| (format!("{{ to = {at}; way(to) }}"), "to".to_string());
         match op.0 {
             "Arg" => format!("{} = rd!({});", r(n(0)), arg(n(1))),
             "ArgAddr" => format!("{} = {};", r(n(0)), arg(n(1))),
@@ -1008,7 +1009,7 @@ impl<'a> Function<'a> {
 
     fn write(mut self) -> String {
         let at = self.site.at;
-        let _ = write!(self.out, "unsafe fn f{at:x}(f: *mut Fpu, ac: u64, db: u64, sd: u64, bs: u64, _: u32) -> (u64, u64) {{ unsafe {{\nregs!(ac, db, sd, bs => a c d b s t p e x fa fb fs kc kd kb kp ks kt);\n");
+        let _ = write!(self.out, "unsafe fn f{at:x}(f: *mut Fpu, ac: u64, db: u64, sd: u64, bs: u64, _: u32) -> (u64, u64) {{ unsafe {{\nregs!(ac, db, sd, bs => a c d b s t p e x fa fb fs kc kd kb kp ks kt);\nlet mut to = 0u32;\n");
         if self.mixed {
             self.out.push_str("let mut fk = 2 | 32 << 2;\n");
         }

@@ -39,6 +39,12 @@ pub fn of(at: u32) -> Option<(usize, F)> {
     SITES.get(&at).map(|&(i, _, f)| (i, f))
 }
 
+/// Whether the site at `at` can be its function alone: it's one, and the
+/// bytes it pops are known.
+pub fn takes(at: u32) -> bool {
+    SITES.get(&at).is_some_and(|&(_, pop, _)| pop != super::native_calls::TAIL_ONLY)
+}
+
 /// The sites there are and the bytes each pops, by address.
 #[cfg(not(feature = "tables"))]
 pub fn all() -> Vec<(u32, u16)> {
@@ -49,8 +55,8 @@ pub fn all() -> Vec<(u32, u16)> {
 
 /// The other natives' calls of site `i`: its function, or by its address
 /// (off, or hooked).
-pub fn table(i: usize, f: Option<F>) {
-    TABLE.set(i, f.unwrap_or(wc3_guest::go));
+pub fn table(i: usize, at: u32, f: Option<F>) {
+    TABLE.set(i, at, f);
 }
 
 /// The natives' way to any address (`wc3_guest::go`).

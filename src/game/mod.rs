@@ -334,6 +334,8 @@ fn all() -> Vec<Replacement> {
         vectors::LENGTH_CLAMPED,
         tables::PARSE,
     ];
+    // The families made from the DLL's code from here.
+    let made = v.len();
     v.extend(stpl::all());
     v.extend(natives_simple::all());
     v.extend(leaves::all());
@@ -356,6 +358,16 @@ fn all() -> Vec<Replacement> {
     }
     // One per address: the first (a family's generated sites may hold one
     // an earlier replaces).
+    // A family's site that's a Rust function too (`native`) is that one:
+    // the others call it with no way through the emulator, no site looked
+    // up. Not in the self-test: the families' own checks.
+    if std::env::var_os("WC3RUN_SELFTEST").is_none() {
+        let mut k = 0;
+        v.retain(|r| {
+            k += 1;
+            k <= made || native_calls::ops_of(r.handler) || !native::takes(r.at)
+        });
+    }
     let mut seen = std::collections::HashSet::new();
     v.retain(|r| {
         let first = seen.insert(r.at);
