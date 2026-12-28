@@ -20,6 +20,12 @@ Windows' exceptions. Each source file's `//!` comment has its own details.
 stack is its own, and reads guest memory through `mem`, so the backend can
 be changed without touching the rest.
 
+The one way around it is `cpu::emu::enter(address, registers)`: a call to a
+place of the game's where a function of ours stands goes to it with no guest
+code run (our jump and thunk are read, not run); any other is `run`. A site's
+native function ([how](game-dll.md#native-functions)) takes the same
+registers and the same guest stack.
+
 - **The emulator is the backend everywhere** (`cpu::emu`): macOS, Windows
   and Linux, x86-64 and arm64 hosts alike, 64-bit throughout. compat32 isn't
   possible on Windows x64 (below), and Rosetta 2 goes after macOS 27.

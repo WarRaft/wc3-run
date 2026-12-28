@@ -68,6 +68,31 @@ fn handler(index: u32) -> &'static (Handler, u16) {
     let p = HANDLERS[index as usize].load(std::sync::atomic::Ordering::Acquire);
     unsafe { p.as_ref() }.expect("a thunk's handler")
 }
+/// The thunks whose handler is a native function's too (`wc3_guest::F`,
+/// 0: none): called in its place.
+static NATIVE: [std::sync::atomic::AtomicUsize; (THUNKS_SIZE / THUNK_SIZE) as usize] = [const { std::sync::atomic::AtomicUsize::new(0) }; (THUNKS_SIZE / THUNK_SIZE) as usize];
+
+/// The thunk at `thunk` runs `f` in place of its handler (whose bytes
+/// popped are known: not `native_calls::TAIL_ONLY`'s).
+pub fn native(thunk: u32, f: wc3_guest::F) {
+    NATIVE[((thunk - THUNKS) / THUNK_SIZE) as usize].store(f as usize, Ordering::Release);
+}
+
+#[inline]
+fn native_of(index: u32) -> Option<wc3_guest::F> {
+    let f = NATIVE[index as usize].load(Ordering::Acquire);
+    // SAFETY: 0, or an `F` stored by `native`.
+    unsafe { std::mem::transmute(f) }
+}
+
+/// `f` with these registers: EAX, ECX, EDX back.
+#[inline]
+unsafe fn run_native(s: *mut State, f: wc3_guest::F, r: &[u32; 8], at: u32) -> (u32, u32, u32) {
+    use wc3_guest::pair;
+    let (ad, c) = unsafe { f(&raw mut (*s).fpu, pair(r[EAX], r[ECX]), pair(r[EDX], r[EBX]), pair(r[ESI], r[EDI]), pair(r[EBP], r[ESP]), at) };
+    (ad as u32, c as u32, (ad >> 32) as u32)
+}
+
 static MAPPED: std::sync::OnceLock<()> = std::sync::OnceLock::new();
 
 /// The registers in the order of their numbers in instructions.
@@ -87,10 +112,7 @@ pub(super) const BLOCK: usize = 64;
 /// page's generation (written since: the next one).
 pub(crate) static CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
 pub(super) static GENERATION: [AtomicU32; 1 << 20] = [const { AtomicU32::new(0) }; 1 << 20];
-/// A page that's code or before one (1; never cleared): compiled code's
-/// stores (16 bytes at most: in their first byte's page or the next) look
-/// at their first byte's page here only, [`written`] then telling.
-pub(super) static NEAR_CODE: [AtomicU8; 1 << 20] = [const { AtomicU8::new(0) }; 1 << 20];
+pub(super) use wc3_guest::NEAR_CODE;
 
 /// `len` bytes at `at` written: their pages' code (if any) is old.
 #[inline]
@@ -435,35 +457,133 @@ impl Emu {
     }
 }
 
+/// The arguments of a call from here pushed (the last one first); the
+/// address of the first.
+pub fn place(args: &[u32]) -> u32 {
+    let s = state().expect("no guest thread on this host thread (Cpu::thread)");
+    let top = s.sps.last().copied().unwrap_or(s.stack_top);
+    let sp = top - 4 * args.len() as u32;
+    for (i, a) in args.iter().enumerate() {
+        unsafe { mem::write_u32(sp + 4 * i as u32, *a) };
+    }
+    sp
+}
+
+/// Calls `addr` with these registers, ESP where its return address goes
+/// (its arguments above it already); the registers as it returned: EAX,
+/// ECX, EDX (the rest are the caller's to keep). The caller's own
+/// processor is as it was after.
+///
+/// A function of ours (a replacement that's on, a hook, an import) is
+/// called here and now, [`direct`]: no guest code, no turn of the run loop.
+/// Anything else is the guest's, [`run`] till it returns.
+pub fn enter(addr: u32, regs: [u32; 8]) -> [u32; 8] {
+    let s = state().expect("no guest thread on this host thread (Cpu::thread)");
+    let sp = regs[ESP];
+    unsafe { mem::write_u32(sp, RETURN) };
+    // The XMM registers too (a call made in the middle of a function that
+    // has them in use); MXCSR stays as the guest left it, as the x87's
+    // control word.
+    let (r, eip, flags) = (s.r, s.eip, s.flags);
+    (s.r, s.eip) = (regs, addr);
+    while let Some(index) = ours(s) {
+        if let Some(f) = native_of(index) {
+            let mut out = s.r;
+            (out[EAX], out[ECX], out[EDX]) = unsafe { run_native(s, f, &out, s.eip) };
+            (s.r, s.eip, s.flags) = (r, eip, flags);
+            return out;
+        }
+        let (handler, _) = handler(index);
+        let (held, handled) = (s.sps.len(), std::mem::replace(&mut s.handled, sp));
+        s.sps.push(sp);
+        let g = s.r;
+        let mut cpu = Emu(());
+        let mut call = Call { esp: sp, eax: g[EAX], ecx: g[ECX], edx: g[EDX], ebx: g[EBX], esi: g[ESI], edi: g[EDI], ebp: g[EBP], cpu: &mut cpu };
+        // (`Left` goes on through here: no guest code is between this
+        // handler and the one that called it, so no catch either; the thunk
+        // the run loop reached puts `sps` and `handled` back.)
+        let value = handler(&mut call);
+        s.sps.truncate(held);
+        s.handled = handled;
+        if let Some((to, regs, f)) = GO_ON.take() {
+            (s.r, s.eip, s.flags) = (regs, to, f);
+            break;
+        }
+        if let Some((to, regs)) = TAIL.take() {
+            s.r = regs;
+            s.r[ESP] = sp;
+            s.eip = to;
+            continue;
+        }
+        let mut out = g;
+        out[EAX] = value as u32;
+        out[EDX] = (value >> 32) as u32;
+        if let Some(v) = ECX_OUT.take() {
+            out[ECX] = v;
+        }
+        (s.r, s.eip, s.flags) = (r, eip, flags);
+        return out;
+    }
+    let xmm = s.xmm;
+    let runs = (s.over, s.base, s.outer);
+    (s.over, s.outer, s.base) = (s.handled, s.base, sp);
+    let returned = run();
+    let s = state().unwrap();
+    (s.over, s.base, s.outer) = runs;
+    if !returned {
+        // The registers are where the guest goes on, in the run around
+        // the handler that called this. No panic: its hook isn't run.
+        std::panic::resume_unwind(Box::new(Left));
+    }
+    let out = s.r;
+    (s.r, s.eip, s.flags, s.xmm) = (r, eip, flags, xmm);
+    out
+}
+
+/// The handler the guest would come to from EIP by nothing but jumps of
+/// ours (`hook::replace`'s, a switch's stub: `cmp byte [flag], 0; je; jmp`),
+/// read from the code as it is now, so whatever is hooked or switched is
+/// followed; none: the guest's own code (or a function being recorded,
+/// which the run loop does).
+#[inline]
+fn ours(s: &State) -> Option<u32> {
+    if s.tape.is_some() {
+        return None;
+    }
+    let trap = TRAP.load(std::sync::atomic::Ordering::Relaxed);
+    let mut a = s.eip;
+    for _ in 0..4 {
+        if a.wrapping_sub(THUNKS) < THUNKS_SIZE {
+            if stats::on() {
+                stats::DIRECT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            }
+            return Some((a - THUNKS) / THUNK_SIZE);
+        }
+        if a < 0x1_0000 || trap != 0 && a.wrapping_sub(trap as u32) < (trap >> 32) as u32 || checked() && !is_mapped(a) {
+            return None;
+        }
+        let byte = |o: u32| unsafe { *((a + o) as usize as *const u8) };
+        let word = |o: u32| unsafe { mem::read_u32(a + o) };
+        a = match byte(0) {
+            0xE9 => a.wrapping_add(5).wrapping_add(word(1)),
+            0x80 if byte(1) == 0x3D && word(6) & 0xFF_FFFF == 0x84_0F00 => {
+                if unsafe { *(word(2) as usize as *const u8) } == 0 {
+                    return None;
+                }
+                a + 13
+            }
+            _ => return None,
+        };
+    }
+    None
+}
+
 impl Cpu for Emu {
     fn call(&mut self, addr: u32, args: &[u32]) -> u32 {
         let s = state().expect("no guest thread on this host thread (Cpu::thread)");
-        let top = s.sps.last().copied().unwrap_or(s.stack_top);
-        // The XMM registers too (a call made in the middle of a function
-        // that has them in use); MXCSR stays as the guest left it, as the
-        // x87's control word.
-        let saved = (s.r, s.eip, s.flags, s.xmm);
-        let mut sp = top - 4 * args.len() as u32;
-        for (i, a) in args.iter().enumerate() {
-            unsafe { mem::write_u32(sp + 4 * i as u32, *a) };
-        }
-        sp -= 4;
-        unsafe { mem::write_u32(sp, RETURN) };
-        s.r[ESP] = sp;
-        s.eip = addr;
-        let runs = (s.over, s.base, s.outer);
-        (s.over, s.outer, s.base) = (s.handled, s.base, sp);
-        let returned = run();
-        let s = state().unwrap();
-        (s.over, s.base, s.outer) = runs;
-        if !returned {
-            // The registers are where the guest goes on, in the run around
-            // the handler that called this. No panic: its hook isn't run.
-            std::panic::resume_unwind(Box::new(Left));
-        }
-        let eax = s.r[EAX];
-        (s.r, s.eip, s.flags, s.xmm) = saved;
-        eax
+        let mut regs = s.r;
+        regs[ESP] = place(args) - 4;
+        enter(addr, regs)[EAX]
     }
 
     fn reserve(&mut self, bytes: u32) {
@@ -845,6 +965,26 @@ pub(super) fn thunk(sp: *mut State, index: u32) {
     let s = unsafe { &mut *sp };
     let esp = s.r[ESP];
     let saved = s.r;
+    if let Some(f) = native_of(index) {
+        // (A tail call out of it has the emulator's own word there.)
+        let back = unsafe { mem::read_u32(esp) };
+        let (held, handled) = (s.sps.len(), std::mem::replace(&mut s.handled, esp));
+        let value = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe { run_native(sp, f, &saved, 0) }));
+        let s = unsafe { &mut *sp };
+        s.sps.truncate(held);
+        s.handled = handled;
+        match value {
+            Ok((eax, ecx, edx)) => {
+                s.r = saved;
+                (s.r[EAX], s.r[ECX], s.r[EDX]) = (eax, ecx, edx);
+                s.r[ESP] = esp + 4 + *pop as u32;
+                s.eip = back;
+            }
+            Err(e) if e.is::<Left>() => s.link = 0,
+            Err(e) => std::panic::resume_unwind(e),
+        }
+        return;
+    }
     let (held, handled) = (s.sps.len(), std::mem::replace(&mut s.handled, esp));
     s.sps.push(esp);
     let mut cpu = Emu(());
@@ -898,6 +1038,8 @@ pub mod stats {
     pub static FAST: AtomicU64 = AtomicU64::new(0);
     pub static DECODED: AtomicU64 = AtomicU64::new(0);
     pub static THUNK: AtomicU64 = AtomicU64::new(0);
+    /// Ours called by ours, no guest between (`enter`).
+    pub static DIRECT: AtomicU64 = AtomicU64::new(0);
     pub static INTERPRETED: AtomicU64 = AtomicU64::new(0);
     pub static BLOCKS: AtomicU64 = AtomicU64::new(0);
     pub static CALLED: [AtomicU64; 4096] = [const { AtomicU64::new(0) }; 4096];
@@ -933,11 +1075,12 @@ pub mod stats {
                 .collect();
             log::info!("jit stats: thunks by import: {}", t.join(", "));
             log::info!(
-                "jit stats: compiled blocks run {} fast {} decoded {} thunks {} interpreted {}; compiled code's calls: {}",
+                "jit stats: compiled blocks run {} fast {} decoded {} thunks {} direct {} interpreted {}; compiled code's calls: {}",
                 BLOCKS.swap(0, Relaxed),
                 FAST.swap(0, Relaxed),
                 DECODED.swap(0, Relaxed),
                 THUNK.swap(0, Relaxed),
+                DIRECT.swap(0, Relaxed),
                 INTERPRETED.swap(0, Relaxed),
                 named.join(", ")
             );

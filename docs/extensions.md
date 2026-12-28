@@ -49,8 +49,8 @@ Every replaced function's start jumps to a stub of guest code, `cmp byte
   whole.
 
 What's on (`src/game/mod.rs`): `ON_BY_DEFAULT`'s, those that make loading
-faster or that the game needs; the rest off, a call of a replacement being
-slower than the original's code.
+faster or that the game needs; the rest off: without the `native` feature a function made of ops is slower than
+the original's code ([with it](game-dll.md#native-functions), faster).
 
 - `WC3RUN_REPLACE=1` (or `all`, or names with commas) turns the others on.
 - `WC3RUN_ORIGINAL=1`: none at all.

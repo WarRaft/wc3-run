@@ -1,0 +1,8 @@
+[package]
+name = "wc3-guest"
+version = "0.0.0"
+edition = "2024"
+description = "What wc3-run and the game's functions made native (wc3-native) share: the x87, the guest's memory, the way of a call."
+license = "CC0-1.0"
+
+[dependencies]

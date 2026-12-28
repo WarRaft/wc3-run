@@ -8,7 +8,8 @@
 //! own arguments.
 
 use super::Replacement;
-use super::native_calls_sites::{REGS, SITES};
+#[cfg(feature = "tables")]
+use super::{call_chains_sites as chains, native_calls_sites as natives};
 use crate::cpu::{Call, Cpu};
 use super::live;
 use crate::{hook, mem};
@@ -19,6 +20,7 @@ use crate::{hook, mem};
 /// local at y, 5 the argument y, 6 the dword at x. A jump's target is an
 /// op's index.
 #[derive(Clone, Copy, Debug)]
+#[cfg_attr(not(feature = "tables"), allow(dead_code))]
 pub enum Op {
     /// After a call that never returns (`exit`): never come to.
     Never,
@@ -1099,28 +1101,51 @@ fn alu(kind: u32, a: u32, b: u32) -> u32 {
     }
 }
 
+/// Built without the tables: nothing to interpret or to check.
+#[cfg(not(feature = "tables"))]
+mod natives {
+    pub const SITES: &[super::Site] = &[];
+    pub const REGS: &[u32] = &[];
+}
+#[cfg(not(feature = "tables"))]
+use natives as chains;
+
 type Site = (u32, u32, u16, &'static [Op]);
 
 fn native_h(c: &mut Call) -> u64 {
-    run_site(c, SITES)
+    run_site(c, natives::SITES)
 }
 
 fn chain_h(c: &mut Call) -> u64 {
-    run_site(c, super::call_chains_sites::SITES)
+    run_site(c, chains::SITES)
 }
 
 /// A site its callers read ECX or EDX of (or its tail's callee may write
 /// what they take for left alone): every register as the original leaves it.
 fn exact(at: u32) -> bool {
-    REGS.binary_search(&at).is_ok() || super::call_chains_sites::REGS.binary_search(&at).is_ok()
+    natives::REGS.binary_search(&at).is_ok() || chains::REGS.binary_search(&at).is_ok()
+}
+
+/// Whether a handler is one of the sites' (so `native` has it too, but
+/// one whose bytes popped its thunk doesn't know).
+pub fn ops_of(h: fn(&mut Call) -> u64) -> bool {
+    [native_h as fn(&mut Call) -> u64, chain_h, exact_native_h, exact_chain_h].into_iter().any(|o| std::ptr::fn_addr_eq(o, h))
+}
+
+/// Where a call of `at` goes: there, but the check's of a recursive site's
+/// own start to its stand-in (`SELF_TO`).
+#[inline]
+pub fn stands_for(at: u32) -> u32 {
+    let (me, to) = SELF_TO.get();
+    if me != 0 && at == me { to } else { at }
 }
 
 fn exact_native_h(c: &mut Call) -> u64 {
-    run_site_as(c, SITES, true)
+    run_site_as(c, natives::SITES, true)
 }
 
 fn exact_chain_h(c: &mut Call) -> u64 {
-    run_site_as(c, super::call_chains_sites::SITES, true)
+    run_site_as(c, chains::SITES, true)
 }
 
 fn run_site(c: &mut Call, sites: &[Site]) -> u64 {
@@ -1625,7 +1650,7 @@ fn global(op: Op) -> Option<u32> {
 /// function, ECX, EDX, EBX, ESI, EDI, the arguments), EAX, the object's
 /// bytes and the globals after compared.
 fn check(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_sites(cpu, &of(SITES, false))
+    check_sites(cpu, &of(natives::SITES, false))
 }
 
 /// The sites `exact` or not.
@@ -1635,11 +1660,11 @@ fn of(sites: &[Site], which: bool) -> Vec<Site> {
 
 /// Every site leaving its own ECX, of both lists.
 fn check_exact(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_sites(cpu, &[of(SITES, true), of(super::call_chains_sites::SITES, true)].concat())
+    check_sites(cpu, &[of(natives::SITES, true), of(chains::SITES, true)].concat())
 }
 
 fn check_chains(cpu: &mut dyn Cpu) -> Result<usize, String> {
-    check_sites(cpu, &of(super::call_chains_sites::SITES, false))
+    check_sites(cpu, &of(chains::SITES, false))
 }
 
 fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
@@ -1709,6 +1734,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     // Ours: a thunk (one for each pop) running `OURS`, called as the
     // original is, so its locals are where the original's are and its
     // calls reach the same stand-ins.
+    let (mut native_thunks, mut natives) = (std::collections::HashMap::<u16, u32>::new(), 0usize);
     let mut ours_thunks: std::collections::HashMap<u16, u32> = std::collections::HashMap::new();
     // The stack below: 0x90 bytes (the locals a call of a stand-in was
     // to make: the object too), by a thunk called as the site is.
@@ -1745,6 +1771,14 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
         for &(at, n, pop, ops) in &pass {
             log::trace!("{at:#x}");
             let pop = thunk_pop(pop);
+            let native_at = match native_thunks.get(&pop) {
+                Some(&t) => t,
+                None => {
+                    let t = cpu.thunk(thunk_pop(pop), std::sync::Arc::new(|_: &mut Call| unreachable!("a native's thunk"))).map_err(|e| e.to_string())?;
+                    native_thunks.insert(pop, t);
+                    t
+                }
+            };
             let ours_at = match ours_thunks.get(&pop) {
                 Some(&t) => t,
                 None => {
@@ -2167,6 +2201,47 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
                     break;
                 }
                 total += 1;
+                // The native one (`native`) on the same input, against the
+                // original too.
+                if let Some((_, f)) = super::native::of(at) {
+                    crate::cpu::emu::native(native_at, f);
+                    fresh(seed);
+                    hook::call_regs(cpu, fill, regs, &[]);
+                    CALLS.set(0);
+                    METHOD_AT.set(0);
+                    log::trace!("{at:#x}: the native one");
+                    hook::CALL_EBP.set(Some(object + 0x2000));
+                    let (o, oc, od) = hook::call_regs_out(cpu, native_at, eax, regs, &args);
+                    let fo = crate::cpu::emu::state().map(|s| s.fpu.snapshot());
+                    if let (Some(s), Some(f)) = (crate::cpu::emu::state(), &fpu0) {
+                        s.fpu = f.clone();
+                    }
+                    let mut ours = SEEN.with(|s| std::mem::take(&mut *s.borrow_mut()));
+                    let (om, og) = after();
+                    for (i, v) in theirs.iter().enumerate() {
+                        if let Some(o) = ours.get_mut(i) {
+                            o.truncate(v.len());
+                        }
+                    }
+                    let what = if t != o && !EAX_UNDEF.get() {
+                        format!("EAX {t:#x}, the native's {o:#x}")
+                    } else if theirs != ours {
+                        format!("calls {theirs:x?}, the native's {ours:x?}")
+                    } else if exact && (tc, td) != (oc, od) {
+                        format!("ECX, EDX {tc:#x}, {td:#x}, the native's {oc:#x}, {od:#x}")
+                    } else if ft != fo {
+                        format!("the x87 {ft:x?}, the native's {fo:x?}")
+                    } else if tg != og {
+                        format!("globals {tg:x?}, the native's {og:x?}")
+                    } else if let Some(i) = (0..tm.len()).find(|&i| tm[i] != om[i]) {
+                        format!("the object at {:#x}: {:x?}, the native's {:x?}", low() + i as u32, &tm[i..(i + 8).min(tm.len())], &om[i..(i + 8).min(om.len())])
+                    } else {
+                        natives += 1;
+                        continue;
+                    };
+                    r = Err(format!("{at:#x} (0 at call {zero}, round {seed}): the original's {what}"));
+                    break;
+                }
             }
             for (a, was) in data_was.take() {
                 unsafe { mem::write(a, &was) };
@@ -2201,7 +2276,7 @@ fn check_sites(cpu: &mut dyn Cpu, sites: &[Site]) -> Result<usize, String> {
     }
     FILL.set(FILLS[0]);
     let untried = pass.len();
-    log::info!("{} sites: {skipped} inputs where the original faults (or a loop doesn't end) left out; {untried} sites with none compared", sites.len());
+    log::info!("{} sites: {skipped} inputs where the original faults (or a loop doesn't end) left out; {untried} sites with none compared; {natives} inputs the native functions' too", sites.len());
     Ok(total)
 }
 
@@ -2245,8 +2320,11 @@ pub fn all() -> Vec<Replacement> {
             Replacement { name, at, starts: &[], pop: thunk_pop(pop), handler, check: Some(check), eax: false }
         })
     };
-    let mut v: Vec<Replacement> = family(SITES, "Native_Calls", native_h, exact_native_h, check).collect();
-    v.extend(family(super::call_chains_sites::SITES, "Call_Chain", chain_h, exact_chain_h, check_chains));
+    let mut v: Vec<Replacement> = family(natives::SITES, "Native_Calls", native_h, exact_native_h, check).collect();
+    v.extend(family(chains::SITES, "Call_Chain", chain_h, exact_chain_h, check_chains));
+    // Without the tables: those `native` has, run by it alone.
+    #[cfg(not(feature = "tables"))]
+    v.extend(super::native::all().into_iter().filter(|s| s.1 != TAIL_ONLY).map(|(at, pop)| Replacement { name: "Call_Chain", at, starts: &[], pop, handler: chain_h, check: None, eax: false }));
     // WC3RUN_DESYNC: the function its probe is in (the turn's checksum
     // computed there) left the original's.
     if std::env::var_os("WC3RUN_DESYNC").is_some() {

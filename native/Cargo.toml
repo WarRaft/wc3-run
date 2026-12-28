@@ -1,0 +1,19 @@
+[package]
+name = "wc3-native"
+version = "0.0.0"
+edition = "2024"
+description = "Game.dll's functions as Rust functions, made of wc3-run's op tables by build.rs, in eight parts."
+license = "CC0-1.0"
+# build.rs is the parts'.
+build = false
+
+[dependencies]
+wc3-guest = { path = "../guest" }
+wc3-native-0 = { path = "parts/0" }
+wc3-native-1 = { path = "parts/1" }
+wc3-native-2 = { path = "parts/2" }
+wc3-native-3 = { path = "parts/3" }
+wc3-native-4 = { path = "parts/4" }
+wc3-native-5 = { path = "parts/5" }
+wc3-native-6 = { path = "parts/6" }
+wc3-native-7 = { path = "parts/7" }

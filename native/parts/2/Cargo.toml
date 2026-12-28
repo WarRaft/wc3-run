@@ -1,0 +1,13 @@
+[package]
+name = "wc3-native-2"
+version = "0.0.0"
+edition = "2024"
+description = "An eighth of Game.dll's functions as Rust functions (wc3-native)."
+license = "CC0-1.0"
+build = "../../build.rs"
+
+[lib]
+path = "../../src/part.rs"
+
+[dependencies]
+wc3-guest = { path = "../../../guest" }

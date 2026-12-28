@@ -64,9 +64,12 @@ mod ctors;
 mod pooldel;
 mod unwind;
 mod live;
+pub mod native;
 mod native_calls;
+#[cfg(feature = "tables")]
 mod native_calls_sites;
 pub mod assets;
+#[cfg(feature = "tables")]
 mod call_chains_sites;
 mod unwind_sites;
 mod pooldel_sites;
@@ -610,8 +613,11 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         });
         let made = if r.eax { hook::switchable_eax(cpu, r.at, r.pop, handler, false) } else { hook::switchable(cpu, r.at, r.pop, handler, false) };
         match made {
-            Ok(sw) => {
+            Ok(mut sw) => {
                 original.store(sw.original, std::sync::atomic::Ordering::Relaxed);
+                if native_calls::ops_of(r.handler) {
+                    sw.native = native::of(r.at);
+                }
                 SWITCHES.lock().unwrap().push((r.name, r.at, sw, r.check))
             }
             Err(e) => log::error!("{}: {e}", r.name),

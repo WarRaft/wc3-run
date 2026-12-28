@@ -204,7 +204,7 @@ or passed it unseen. So:
 
 - `--only=<file>` decodes just the functions listed (seconds to 2 minutes;
   all of `--all` 4).
-- Only those in `call_chains_sites.rs`: a build of 50 s. Then their check
+- Only those in `call_chains_sites.rs`: a build of 50 s (without `native`). Then their check
   alone, `WC3RUN_SELFTEST=Call_Chain`. Then everything once.
 - `asm=` and `stormasm=` want `objdump -d --no-show-raw-insn`'s AT&T syntax
   (Intel's is refused: the pops read from it would all be 0).
@@ -216,6 +216,48 @@ or passed it unseen. So:
 - A build in a copied target folder may keep the other tree's library (its
   sources older than the copy): `touch src/lib.rs`, or the control run is
   the same program.
+
+## Native functions
+
+`--features native`: each site of straight x86 is a Rust function of the
+host's too, made of the same op tables as wc3-run is built
+(`native/build.rs`: its comment says how), and runs in place of its ops. One
+calls another with no emulator between; the emulator runs what's left of the
+original's code alone.
+
+- **`guest/`** (`wc3-guest`): what they and the emulator share: the x87, the
+  stores' look at pages with code, the way of a call (`F`), the table of the
+  sites' functions (`TABLE`). `native/parts/0..7`: an eighth of them each
+  (15 GB and 6 minutes for the compiler as one crate); `CARGO_BUILD_JOBS` for a
+  machine with little memory. `WC3_NATIVE_MOST=6000`: so many alone, spread
+  over the DLL, to try the generator.
+- **The same stack**: arguments, locals and pushes where the original has
+  them. Not so: the return address's word, left as it is.
+- **Calls**: a site calls another through `TABLE`: its function while its
+  switch is on and nothing else is hooked there (`hook::set_switch`,
+  `hook::hooked`), else `go`, `emu::enter`, which follows our jumps from any
+  address to a handler or a native function and only then runs the guest. The
+  other families' handlers call by the same way.
+- **From the guest**: the switch's thunk runs it (`emu::native`).
+- Not made: the few sites with `lock`ed ops, and, called by the guest, those
+  whose pops are their target's (`TAIL_ONLY`).
+- **The self-test** runs the native one on each input the ops were compared
+  on, against the original too (its log's count of "the native functions'").
+- `WC3RUN_NATIVE=0`: the ops interpreted; so too with `WC3RUN_COUNTS`,
+  `_CALLERS`, `_SHADOW` and `_LIVE`.
+- `--no-default-features --features native`: without the ops' tables (62 MB
+  of the program), so without their self-test: for a release.
+- **LLVM loses bits** (rustc 1.100, x86-64): `d & !0xFF | [d]` becomes a
+  `movzbl` over `d`. What goes into a register's low part goes through
+  `guest`'s `low8`, `low16`. No replay showed it; the self-test did
+  (0x6F683070).
+
+Frames a second with everything replaced (`WC3RUN_REPLACE=1`), 2026-12-28:
+
+| | the original, JIT | ours, ops | ours, native |
+|---|---:|---:|---:|
+| Lost Temple's replay | 153 | 18 | 190 |
+| the dungeon's fight | 65-94 | | 90-138 |
 
 ## The self-test
 
@@ -325,7 +367,7 @@ The rest, by what stops them (`--why` says it of each):
 
 - 0x6F2AF6A0: a method given words of the stack not written yet, so the
   self-test tells it apart (the game's own calls went the same).
-- 21 sites compared on no input, which none of the replays, test maps, saves
+- 22 sites compared on no input, which none of the replays, test maps, saves
   or the menu calls either (`WC3RUN_LIVE`): three recursions whose copy can't
   be made (0x6F60B930, 0x6F7D5CD0, 0x6F7E0880), a decoder fed by a table
   (0x6F6563A0), OpenGL's drawing (0x6F5328A0), a kind of FDF block

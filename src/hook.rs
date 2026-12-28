@@ -15,7 +15,7 @@ pub fn replace(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler) -> io::
     let mut j = [0xE9, 0, 0, 0, 0];
     j[1..].copy_from_slice(&t.wrapping_sub(addr + 5).to_le_bytes());
     unsafe { mem::write(addr, &j) };
-    JUMPS.lock().unwrap().push(addr);
+    hooked(addr);
     Ok(())
 }
 
@@ -208,6 +208,22 @@ fn jumps_into(addr: u32, len: u32) -> Option<u32> {
 pub struct Switch {
     pub flag: u32,
     pub original: u32,
+    /// The function, its stub (`flag`'s compare), the handler's thunk.
+    at: u32,
+    stub: u32,
+    thunk: u32,
+    /// The handler's own as a native function (`game::native`): called in
+    /// its place while the switch is on.
+    pub native: Option<(usize, wc3_guest::F)>,
+}
+
+/// The function at `at` has another hook from here: the natives call it by
+/// its address (its number in their table, if it has one).
+fn hooked(at: u32) {
+    if let Some((i, _)) = crate::game::native::of(at) {
+        crate::game::native::table(i, None);
+    }
+    JUMPS.lock().unwrap().push(at);
 }
 
 pub fn switchable(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on: bool) -> io::Result<Switch> {
@@ -258,12 +274,18 @@ fn switchable_with(cpu: &mut dyn Cpu, addr: u32, pop: u16, handler: Handler, on:
         mem::write(addr, &j);
     }
     OVERWRITTEN.lock().unwrap().entry(addr).or_insert(was);
-    JUMPS.lock().unwrap().push(addr);
-    Ok(Switch { flag, original })
+    hooked(addr);
+    Ok(Switch { flag, original, at: addr, stub, thunk: t, native: None })
 }
 
 pub fn set_switch(s: &Switch, on: bool) {
     unsafe { mem::write(s.flag, &[on as u8]) };
+    if let Some((i, f)) = s.native {
+        // (Another hook over it since: theirs.)
+        let mine = unsafe { mem::slice(s.at, 1)[0] == 0xE9 && s.at.wrapping_add(5).wrapping_add(mem::read_u32(s.at + 1)) == s.stub };
+        crate::game::native::table(i, (on && mine).then_some(f));
+        crate::cpu::emu::native(s.thunk, f);
+    }
 }
 
 /// `WC3RUN_STOP=0x6f0068c0,...`: the game stops when it gets to one of
@@ -364,7 +386,7 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
     j[0] = 0xE9;
     j[1..5].copy_from_slice(&code.wrapping_sub(addr + 5).to_le_bytes());
     unsafe { mem::write(addr, &j) };
-    JUMPS.lock().unwrap().push(addr);
+    hooked(addr);
     Ok(())
 }
 
@@ -403,6 +425,31 @@ pub fn call_in_place(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32) -> (u32,
 /// [`call_stub`]'s, `in_place`: no arguments pushed, the stub's own return
 /// address the function's (kept in its data, put back after).
 fn stub_call(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[u32], in_place: bool) -> u32 {
+    if crate::cpu::emulated() {
+        // No stub: the emulator takes the registers as they are. The
+        // stack as the stub has it: a word of its own above the arguments
+        // pushed, none in place.
+        use crate::cpu::emu::{self, EAX, EBP, EBX, ECX, EDI, EDX, ESI, ESP};
+        let mut regs = emu::state().expect("no guest thread on this host thread (Cpu::thread)").r;
+        let top = emu::place(&[]);
+        regs[ESP] = if in_place {
+            top - 4
+        } else {
+            let first = top - 4 - 4 * args.len() as u32;
+            for (i, a) in args.iter().enumerate() {
+                unsafe { mem::write_u32(first + 4 * i as u32, *a) };
+            }
+            first - 4
+        };
+        (regs[EAX], regs[ECX], regs[EDX], regs[EBX], regs[ESI], regs[EDI]) = (eax, r.ecx, r.edx, r.ebx, r.esi, r.edi);
+        if let Some(ebp) = CALL_EBP.take() {
+            regs[EBP] = ebp;
+        }
+        let out = emu::enter(func, regs);
+        LAST_EDX.set(out[EDX]);
+        LAST_ECX.set(out[ECX]);
+        return out[EAX];
+    }
     use std::cell::Cell;
     // As deep as `call_fast`: replacements calling replaced functions
     // through the guest nest (a list or tree walked by recursion).
@@ -579,6 +626,12 @@ pub fn call_regs_eax(cpu: &mut dyn Cpu, func: u32, eax: u32, r: Regs32, args: &[
 /// compiled again, a replacement calling back into the guest slower than
 /// the guest's own.
 pub fn call_fast(cpu: &mut dyn Cpu, func: u32, ecx: u32, edx: u32, args: &[u32]) -> u32 {
+    if crate::cpu::emulated() {
+        use crate::cpu::emu::{self, EAX, ECX, EDX, ESP};
+        let mut regs = emu::state().expect("no guest thread on this host thread (Cpu::thread)").r;
+        (regs[ESP], regs[ECX], regs[EDX]) = (emu::place(args) - 4, ecx, edx);
+        return emu::enter(func, regs)[EAX];
+    }
     use std::cell::Cell;
     // As deep as the data makes it: a tree of objects each deleting its
     // children (a deleting destructor replaced, its destructor the
