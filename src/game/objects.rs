@@ -260,7 +260,7 @@ const TEXT_AT_LAYERED: u32 = 0x6F71_4840;
 /// read here when that's `Object_TextAt` (or the layered one with no
 /// layers) and the row is kept, else the guest's own into a buffer of
 /// ours (good until the next call).
-fn field_text(cpu: &mut dyn Cpu, this: u32, id: u32, index: u32) -> &'static [u8] {
+pub(super) fn field_text(cpu: &mut dyn Cpu, this: u32, id: u32, index: u32) -> &'static [u8] {
     let get = rd(rd(this) + 0x14);
     if get == TEXT_AT.at || get == TEXT_AT_LAYERED && rd(this + 0x1CC) == 0 {
         let (field, level) = field_at(this, index);
@@ -311,16 +311,11 @@ fn profile_index_h(c: &mut Call) -> u64 {
 /// goes; pops 8) gives one and writes the other. Shadowed, that last way
 /// the original's (the game's own made if it wasn't yet: not undone).
 fn list_has(cpu: &mut dyn Cpu, this: u32, id: u32, other: u32, empty: u32, layer: u32) -> Option<u32> {
-    let has = |list: &[u8], id: u32| {
-        let b = id.to_le_bytes();
-        let needle = &b[..b.iter().position(|&c| c == 0).unwrap_or(4)];
-        needle.is_empty() || list.windows(needle.len()).any(|w| w == needle)
-    };
     let list = field_text(cpu, this, id, 0x17);
     if list.is_empty() {
         return Some(empty);
     }
-    if has(list, other) {
+    if list_names(list, other) {
         return Some(1);
     }
     if super::shadowing() {
@@ -328,6 +323,19 @@ fn list_has(cpu: &mut dyn Cpu, this: u32, id: u32, other: u32, empty: u32, layer
     }
     // (A copy: the calls below may read another field into the buffer.)
     let list = list.to_vec();
+    Some(layer_ids(cpu, layer, other).iter().any(|&id| list_names(&list, id)) as u32)
+}
+
+/// Whether a field's list of ids has one (+0x6f43f0: strstr of its four
+/// characters; 0 an empty string, in any list).
+pub(super) fn list_names(list: &[u8], id: u32) -> bool {
+    let b = id.to_le_bytes();
+    let needle = &b[..b.iter().position(|&c| c == 0).unwrap_or(4)];
+    needle.is_empty() || list.windows(needle.len()).any(|w| w == needle)
+}
+
+/// The two ids one goes by through a layer (0: the game's).
+pub(super) fn layer_ids(cpu: &mut dyn Cpu, layer: u32, id: u32) -> [u32; 2] {
     let layer = if layer != 0 { layer } else { hook::call_fast(cpu, GAME_LAYER, 0, 0, &[]) };
     let tmp = LAYER_TMP.with(|t| {
         if t.get() == 0 {
@@ -336,9 +344,8 @@ fn list_has(cpu: &mut dyn Cpu, this: u32, id: u32, other: u32, empty: u32, layer
         t.get()
     });
     unsafe { *(tmp as usize as *mut u32) = u32::MAX };
-    let one = hook::call_fast(cpu, LAYER_ID, layer, 0, &[other, tmp]);
-    let two = rd(tmp);
-    Some((has(&list, one) || has(&list, two)) as u32)
+    let one = hook::call_fast(cpu, LAYER_ID, layer, 0, &[id, tmp]);
+    [one, rd(tmp)]
 }
 
 /// The game's layer of ids (no arguments), an id through a layer.
