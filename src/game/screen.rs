@@ -4,6 +4,9 @@
 //! https://gl-transitions.com (the gl-transitions crate's shaders), set by
 //! `ScreenTransitionName`, `Time` and the parameters' natives before.
 //!
+//! - **While the map loads** (`main`'s calls, its loading screen shown) both
+//!   wait for the loading screen's end: the picture frozen is then its last
+//!   one, and the transition goes from it to the game (`begun`).
 //! - **Only the picture**: nothing of the game's changes, so a transition
 //!   may be one player's alone. The mouse and the keys are the game's all
 //!   the while: a map that wants none of them says so itself
@@ -37,6 +40,27 @@ pub static LICENSES: &str = include_str!("../../licenses/gl-transitions.md");
 const LONGEST: f32 = 60.0;
 /// The most of a whole number the collection gives no range to.
 const UNBOUNDED: f32 = 1000.0;
+
+/// What the script asked under the loading screen, done as it goes.
+static HELD: Mutex<Vec<transition::Order>> = Mutex::new(Vec::new());
+
+fn order(o: transition::Order) {
+    if super::loading::shown() { HELD.lock().unwrap().push(o) } else { transition::order(o) }
+}
+
+/// A picture is begun (BeginScene), perhaps the game's first: the loading
+/// screen's last one is to be there still at its end.
+pub fn scene() {
+    if !HELD.lock().unwrap().is_empty() {
+        transition::order(transition::Order::Hold);
+    }
+}
+
+/// The loading screen is gone, the game's first picture not shown yet: the
+/// one on the screen is the loading screen's last.
+pub fn begun() {
+    HELD.lock().unwrap().drain(..).for_each(transition::order);
+}
 
 struct Set {
     /// None: named none, or one that isn't there.
@@ -131,7 +155,7 @@ fn real(at: u32) -> f32 {
 
 fn freeze(_: &mut Call) -> u64 {
     transition::track(true);
-    transition::order(transition::Order::Freeze);
+    order(transition::Order::Freeze);
     0
 }
 
@@ -242,7 +266,8 @@ fn start(c: &mut Call) -> u64 {
         })
         .collect();
     transition::track(true);
-    transition::order(transition::Order::Start(Box::new(transition::Start { params, seconds, textures })));
+    transition::soon(params.transition());
+    order(transition::Order::Start(Box::new(transition::Start { params, seconds, textures })));
     0
 }
 
@@ -268,6 +293,7 @@ pub fn script(p: &jass_vm::vm::Program) {
 
 /// Another game, or its end: the picture its own, nothing set.
 pub fn forget() {
+    HELD.lock().unwrap().clear();
     transition::order(transition::Order::Clear);
     *SET.lock().unwrap() = Set { params: None, seconds: 1.0, files: Vec::new() };
 }
@@ -319,6 +345,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         }
     }
     let files = (0..r.u32()?).map(|_| Ok((text(r.bytes()?), text(r.bytes()?)))).collect::<Result<_, String>>()?;
+    HELD.lock().unwrap().clear();
     transition::order(transition::Order::Clear);
     *SET.lock().unwrap() = Set { params, seconds, files };
     Ok(())

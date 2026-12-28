@@ -105,7 +105,10 @@ the one played: the menus open maps to list them, and run no script).
 - `[jass] vm=1|0` (the build's `vm`): the script run by our VM or the
   game's ([jass-vm.md](jass-vm.md)).
 - `[loading] press_key=0` (the build's `press_key`): the game begun once
-  loaded, `LOADING_PRESS_A_KEY` not waited on (`src/game/loading.rs`).
+  loaded, `LOADING_PRESS_A_KEY` not waited on (`src/game/loading.rs`). The
+  script says it too, `EnableLoadingPressAKey(false)` in `main` (jvm's
+  native), over the file's; a save keeps it. Only a single-player map with a
+  loading screen of its own waits at all.
 
 The drawing (shadows, their strength, reflections, SSAO, contact shadows)
 is the player's (`WC3RUN_*`, the launcher's), never this file's. Our shadows
@@ -449,7 +452,13 @@ bool), `VectorParam`, `ColorParam`, `TextureParam`.
   a native returns is by the names alone, the same for every player.
 - `Name` puts every parameter to its default. A name not there: false, and
   `Start` is a plain `Fade`. `Start` with no `Freeze` takes the last frame. A
-  picture nobody takes away goes after 30 s. The time is the real clock's.
+  picture nobody takes away goes after 30 s. The time is the real clock's, a
+  frame at most 0.1 s of it: a long one doesn't take it over the whole length.
+- **From the loading screen to the game**: asked in `main` (the map still
+  loads), both wait for the loading screen's end, after the key if one is
+  waited for. `ScreenTransitionName`, `Time`, `Start` there is all it takes;
+  `ScreenFreeze` alone keeps the loading screen till a later `Start`. A saved
+  game loaded runs no `main`: nothing there.
 - A parameter's `@range` holds (clamped, said in the log): a shader's loops
   are bounded by it, so a map can't stop a player's GPU. ColorPhase's
   `fromStep`, `toStep` (a vec4, no colour) can't be set.

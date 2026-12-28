@@ -166,6 +166,7 @@ AnimationWords_Init 0x6f30b050 f
 UnitType_UberSplat 0x6f32d010 f
 UnitType_MaxPitch 0x6f32d2f0 f
 UnitType_MaxRoll 0x6f32d310 f
+Sound_WaitSilent 0x6f331d00 f
 World_OnScreen 0x6f333cb0 f
 Widget_BarPlace 0x6f333fb0 f
 Widget_OnScreen 0x6f334180 f
@@ -1743,11 +1744,13 @@ Net_SelectProvider 0x6f54f1b0 f
 Game_OnChecksumMessage 0x6f552c69 f
 MapList_AddEntry 0x6f56d320 f
 MapCache_ScanEntry 0x6f57b610 f
+LoadingScreen_End 0x6f57bf10 f
 Loading_Progress 0x6f57bff0 f
 CScoreScreen_Ctor 0x6f57e750 f
 CScoreScreen_Dtor 0x6f57e790 f
 Screen_RequestStart 0x6f580d00 f
 Cinematic_PortraitModel 0x6f5870c0 f
+Loading_Step 0x6f58a3f0 f
 LoadingScreen_SetState 0x6f58a410 f
 LoadingScreen_GoOn 0x6f58a640 f
 LoadingScreen_OnLoaded 0x6f58a680 f
@@ -1935,10 +1938,13 @@ Field_Type 0x6f6faa90 f
 Objects_LayerId 0x6f6fdc80 f
 Object_ListHas 0x6f6fec10 f
 Fields_SetCapacity 0x6f7047c0 f
+TriggerStrings_Room 0x6f706380 f
 Names_Find 0x6f706b40 f
 Fields_Add 0x6f706d10 f
 Fields_SetCount 0x6f706d80 f
 Fields_Merge 0x6f7087e0 f
+TriggerStrings_New 0x6f708cc0 f
+TriggerStrings_Read 0x6f70bd30 f
 Names_NewEntry 0x6f70ed80 f
 Object_LevelValue 0x6f711520 f
 Object_IndexId 0x6f711720 f

@@ -1212,6 +1212,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F331D00",
+      "name": "Sound_WaitSilent",
+      "conv": "fastcall",
+      "about": "Before a map loads: the menu's sounds waited out, 25 ms a time, at most 2.5 s, then stopped.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F333CB0",
       "name": "World_OnScreen",
       "conv": "fastcall",
@@ -1277,7 +1285,7 @@
       "name": "PortraitButton_Constructor",
       "conv": "thiscall",
       "about": "CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1).",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -6250,7 +6258,7 @@
       "at": "0x6F3C71B0",
       "name": "SetUnitAbilityLevel",
       "conv": "(Hunit;II)I",
-      "status": "replaced",
+      "status": "known",
       "source": "native"
     },
     {
@@ -11716,7 +11724,7 @@
       "at": "0x6F5086D0",
       "name": "Scene_Farther",
       "about": "qsort's comparison of the translucent: the priority (+4) up, the distance squared (+8) down.",
-      "status": "known",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -12181,7 +12189,7 @@
       "name": "Gx_SetLightFade",
       "conv": "stdcall",
       "about": "(a, b) how every light weakens with the distance and its square: 0 and 0.0005, set once (0x6F00970D).",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -12562,6 +12570,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F57BF10",
+      "name": "LoadingScreen_End",
+      "conv": "thiscall",
+      "about": "The loading screen's end: its global (0x6faccd6c) 0, in the frame that draws the game's first picture.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F57BFF0",
       "name": "Loading_Progress",
       "about": "Called as the map's loaded, a whole picture drawn each time (with VSync much of the loading is waiting here).",
@@ -12596,6 +12612,14 @@
       "at": "0x6F5870C0",
       "name": "Cinematic_PortraitModel",
       "about": "A cinematic's: _portrait.mdl, _portrait.mdx, .mdl.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F58A3F0",
+      "name": "Loading_Step",
+      "conv": "stdcall",
+      "about": "The loading bar on (a real), if there is a loading screen.",
       "status": "replaced",
       "source": "manual"
     },
@@ -12636,7 +12660,7 @@
       "name": "CScoreScreen_Show",
       "conv": "thiscall",
       "about": "Arg 1: shown (its frames filled, +0x1a0 set once); 0: hidden. The main menu after it is the one that was there: under WC3RUN_JOIN never shown (+0x5d0), so black: join.rs closes the game then.",
-      "status": "replaced",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -14070,6 +14094,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F706380",
+      "name": "TriggerStrings_Room",
+      "conv": "thiscall",
+      "about": "The map's strings' list (0x144 bytes each) given room for so many: all copied.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F706B40",
       "name": "Names_Find",
       "conv": "thiscall",
@@ -14098,6 +14130,22 @@
       "name": "Fields_Merge",
       "conv": "thiscall",
       "about": "Two lists of fields made one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F708CC0",
+      "name": "TriggerStrings_New",
+      "conv": "thiscall",
+      "about": "A new entry of the map's strings' list; full, it grows by 8 (ours: by as many as it has).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F70BD30",
+      "name": "TriggerStrings_Read",
+      "conv": "stdcall",
+      "about": "war3map.wts read into the list.",
       "status": "replaced",
       "source": "manual"
     },

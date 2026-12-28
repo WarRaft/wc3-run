@@ -337,6 +337,8 @@ static main() {
   set_func_cmt(0x6f32d2f0, "fastcall: (a type) its maxPitch in radians: the table's are degrees (tried on a slope of 45). [replaced in wc3-run]", 1);
   set_name(0x6f32d310, "UnitType_MaxRoll", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f32d310, "fastcall: (a type) its maxRoll in radians, as maxPitch. [replaced in wc3-run]", 1);
+  set_name(0x6f331d00, "Sound_WaitSilent", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f331d00, "fastcall: Before a map loads: the menu's sounds waited out, 25 ms a time, at most 2.5 s, then stopped. [replaced in wc3-run]", 1);
   set_name(0x6f333cb0, "World_OnScreen", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f333cb0, "fastcall: (out, out depth or 0; x, y, z) a place of the world on the interface's screen; 0 off it. [replaced in wc3-run]", 1);
   set_name(0x6f333fb0, "Widget_BarPlace", SN_NOWARN | SN_FORCE);
@@ -354,7 +356,7 @@ static main() {
   set_name(0x6f36d3e0, "CommandCard_FreePlace", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36d3e0, "Where a button goes: its place, the first free after it, else the first before. [replaced in wc3-run]", 1);
   set_name(0x6f36f8d0, "PortraitButton_Constructor", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f36f8d0, "thiscall: CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1). [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f36f8d0, "thiscall: CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1).", 1);
   set_name(0x6f372cb0, "CommandCard_Fill", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f372cb0, "The card filled in that table's order. [replaced in wc3-run]", 1);
   set_name(0x6f3777d0, "CommandCard_ButtonOf", SN_NOWARN | SN_FORCE);
@@ -1770,7 +1772,7 @@ static main() {
   set_name(0x6f3c7130, "jass_IncUnitAbilityLevel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c7130, "(Hunit;I)I [replaced in wc3-run]", 1);
   set_name(0x6f3c71b0, "jass_SetUnitAbilityLevel", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f3c71b0, "(Hunit;II)I [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f3c71b0, "(Hunit;II)I", 1);
   set_name(0x6f3c7290, "jass_GetUnitAbilityLevel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3c7290, "(Hunit;I)I [replaced in wc3-run]", 1);
   set_name(0x6f3c72f0, "jass_SetUnitInvulnerable", SN_NOWARN | SN_FORCE);
@@ -3274,7 +3276,7 @@ static main() {
   set_name(0x6f508620, "Scene_DrawObject", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f508620, "(ESI the object) a translucent entry of kind 4: its own function (+0xC), given +0x18. [replaced in wc3-run]", 1);
   set_name(0x6f5086d0, "Scene_Farther", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f5086d0, "qsort's comparison of the translucent: the priority (+4) up, the distance squared (+8) down.", 1);
+  set_func_cmt(0x6f5086d0, "qsort's comparison of the translucent: the priority (+4) up, the distance squared (+8) down. [replaced in wc3-run]", 1);
   set_name(0x6f508ea0, "Matrix34_Translate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f508ea0, "thiscall: (three): the stack's top moved along its axes. [replaced in wc3-run]", 1);
   set_name(0x6f508fb0, "Geoset_GiveVertices", SN_NOWARN | SN_FORCE);
@@ -3394,7 +3396,7 @@ static main() {
   set_name(0x6f525b60, "Blend_Vector", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f525b60, "fastcall: (what from, the value; how long yet, of what): blended in place. [replaced in wc3-run]", 1);
   set_name(0x6f526080, "Gx_SetLightFade", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f526080, "stdcall: (a, b) how every light weakens with the distance and its square: 0 and 0.0005, set once (0x6F00970D). [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f526080, "stdcall: (a, b) how every light weakens with the distance and its square: 0 and 0.0005, set once (0x6F00970D).", 1);
   set_name(0x6f5260b0, "Gx_LightFade", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5260b0, "fastcall: (out a, out b) Gx_SetLightFade's. [replaced in wc3-run]", 1);
   set_name(0x6f5260e0, "Gx_SetLook", SN_NOWARN | SN_FORCE);
@@ -3491,6 +3493,8 @@ static main() {
   set_func_cmt(0x6f56d320, "fastcall: Files_Enumerate's callback filling the map list of the create-game dialogs. [replaced in wc3-run]", 1);
   set_name(0x6f57b610, "MapCache_ScanEntry", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f57b610, "fastcall: Files_Enumerate's callback scanning Maps\\ (to 3 folders deep, 255 maps): a map file's header read. [replaced in wc3-run]", 1);
+  set_name(0x6f57bf10, "LoadingScreen_End", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f57bf10, "thiscall: The loading screen's end: its global (0x6faccd6c) 0, in the frame that draws the game's first picture. [replaced in wc3-run]", 1);
   set_name(0x6f57bff0, "Loading_Progress", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f57bff0, "Called as the map's loaded, a whole picture drawn each time (with VSync much of the loading is waiting here). [replaced in wc3-run]", 1);
   set_name(0x6f57e750, "CScoreScreen_Ctor", SN_NOWARN | SN_FORCE);
@@ -3501,6 +3505,8 @@ static main() {
   set_func_cmt(0x6f580d00, "thiscall: ECX the screen's +0x1BC; the screen, the path, the kind (0x200 a save), 0, 1, 0, 0, its +0x168, the player's name or 0; pops 0x24. [replaced in wc3-run]", 1);
   set_name(0x6f5870c0, "Cinematic_PortraitModel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5870c0, "A cinematic's: _portrait.mdl, _portrait.mdx, .mdl. [replaced in wc3-run]", 1);
+  set_name(0x6f58a3f0, "Loading_Step", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f58a3f0, "stdcall: The loading bar on (a real), if there is a loading screen. [replaced in wc3-run]", 1);
   set_name(0x6f58a410, "LoadingScreen_SetState", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f58a410, "thiscall: 2: \"press a key\". [replaced in wc3-run]", 1);
   set_name(0x6f58a640, "LoadingScreen_GoOn", SN_NOWARN | SN_FORCE);
@@ -3510,7 +3516,7 @@ static main() {
   set_name(0x6f58c9b0, "CScoreScreen_DeletingDtor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f58c9b0, "thiscall: CScoreScreen_Dtor, then freed (its arg & 1). [replaced in wc3-run]", 1);
   set_name(0x6f58caa0, "CScoreScreen_Show", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f58caa0, "thiscall: Arg 1: shown (its frames filled, +0x1a0 set once); 0: hidden. The main menu after it is the one that was there: under WC3RUN_JOIN never shown (+0x5d0), so black: join.rs closes the game then. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f58caa0, "thiscall: Arg 1: shown (its frames filled, +0x1a0 set once); 0: hidden. The main menu after it is the one that was there: under WC3RUN_JOIN never shown (+0x5d0), so black: join.rs closes the game then.", 1);
   set_name(0x6f5934f0, "Menu_SetScreen", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5934f0, "fastcall: ECX a screen's row in the table 0x6FA8B108 (its name and maker), EDX 0: the menu switched to it; 0xE Load Saved Game. [replaced in wc3-run]", 1);
   set_name(0x6f594a60, "CScoreScreen_Ok", SN_NOWARN | SN_FORCE);
@@ -3875,6 +3881,8 @@ static main() {
   set_func_cmt(0x6f6fec10, "thiscall: Has a field's list a value. [replaced in wc3-run]", 1);
   set_name(0x6f7047c0, "Fields_SetCapacity", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7047c0, "thiscall: A list of fields' room changed: its entries may move. [replaced in wc3-run]", 1);
+  set_name(0x6f706380, "TriggerStrings_Room", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f706380, "thiscall: The map's strings' list (0x144 bytes each) given room for so many: all copied. [replaced in wc3-run]", 1);
   set_name(0x6f706b40, "Names_Find", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f706b40, "thiscall: A name in a table of names, by Storm's hash. [replaced in wc3-run]", 1);
   set_name(0x6f706d10, "Fields_Add", SN_NOWARN | SN_FORCE);
@@ -3883,6 +3891,10 @@ static main() {
   set_func_cmt(0x6f706d80, "thiscall: How many entries a list of fields has: the last ones let go when fewer. [replaced in wc3-run]", 1);
   set_name(0x6f7087e0, "Fields_Merge", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7087e0, "thiscall: Two lists of fields made one. [replaced in wc3-run]", 1);
+  set_name(0x6f708cc0, "TriggerStrings_New", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f708cc0, "thiscall: A new entry of the map's strings' list; full, it grows by 8 (ours: by as many as it has). [replaced in wc3-run]", 1);
+  set_name(0x6f70bd30, "TriggerStrings_Read", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f70bd30, "stdcall: war3map.wts read into the list. [replaced in wc3-run]", 1);
   set_name(0x6f70ed80, "Names_NewEntry", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f70ed80, "thiscall: A new entry of a table (the hash, 0, 0). [replaced in wc3-run]", 1);
   set_name(0x6f711520, "Object_LevelValue", SN_NOWARN | SN_FORCE);

@@ -1,6 +1,7 @@
 // The screen's transitions (src/game/screen.rs; tests/maps/transitions.sh):
 // what the natives return, a picture frozen while the camera goes away
-// beneath, taken away by a transition; the settings kept in a save.
+// beneath, taken away by a transition; the settings kept in a save; from
+// the loading screen to the game by a blue iris.
 library Transitions initializer StartTransitions
     native ScreenFreeze     takes nothing returns nothing
     native ScreenTransitionName takes string name returns boolean
@@ -10,6 +11,7 @@ library Transitions initializer StartTransitions
     native ScreenTransitionColorParam takes string param, integer red, integer green, integer blue, integer alpha returns boolean
     native ScreenTransitionTextureParam takes string param, string path returns boolean
     native ScreenTransitionStart takes nothing returns nothing
+    native EnableLoadingPressAKey takes boolean enable returns nothing
 
     globals
         timer T = CreateTimer()
@@ -91,5 +93,12 @@ library Transitions initializer StartTransitions
         call TriggerAddCondition(t, Condition(function OnLoad))
         call TimerStart(CreateTimer(), 0, false, function Scene)
         call TimerStart(T, 2, false, function First)
+        // Its loading screen (its own) would wait for a key.
+        call EnableLoadingPressAKey(false)
+        // Asked while the map loads: from the loading screen to the game.
+        call ScreenTransitionName("CircleIris")
+        call ScreenTransitionColorParam("backColor", 0, 0, 255, 255)
+        call ScreenTransitionTime(1.5)
+        call ScreenTransitionStart()
     endfunction
 endlibrary

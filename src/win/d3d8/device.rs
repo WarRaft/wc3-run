@@ -777,6 +777,7 @@ fn methods() -> Vec<Method> {
         ("Present", 5, m(|c| {
             crate::game::join::frame(c.cpu);
             crate::game::loading::frame(c.cpu);
+            crate::game::loading::picture();
             crate::game::load_save::frame(c.cpu);
             crate::game::inspector::frame(c.cpu);
             crate::game::frame_cage::frame(c.cpu);
@@ -863,7 +864,10 @@ fn methods() -> Vec<Method> {
             put(c.arg(1), b);
             D3D_OK
         })),
-        ("BeginScene", 1, m(|_| D3D_OK)),
+        ("BeginScene", 1, m(|_| {
+            crate::game::screen::scene();
+            D3D_OK
+        })),
         ("EndScene", 1, m(|_| D3D_OK)),
         ("Clear", 7, m(clear)),
         ("SetTransform", 3, m(|c| {

@@ -95,6 +95,7 @@ pub mod enumerate;
 pub mod near;
 pub mod particles;
 pub mod triangles;
+mod trigger_strings;
 pub mod platforms;
 mod registers;
 mod scene;
@@ -714,6 +715,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     *FAILED.lock().unwrap() = failed;
     features::install(cpu);
     loading::install(cpu);
+    trigger_strings::install(cpu);
     crate::jass::game::install(cpu);
     stages::install(cpu);
     if crate::win::d3d8::layers::on() {

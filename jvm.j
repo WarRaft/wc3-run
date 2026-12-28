@@ -75,6 +75,7 @@ native FrameSetLight takes framehandle frame, real x, real y, real z, integer co
 native FrameClearLight takes framehandle frame returns nothing
 native FrameHold takes framehandle frame, integer what, boolean hold returns nothing
 // The screen frozen and brought back by a transition (https://gl-transitions.com): ScreenTransitionName first, it sets the parameters to their defaults.
+// Called in main, while the map loads, ScreenFreeze and ScreenTransitionStart wait for the loading screen's end: from it to the game.
 native ScreenFreeze takes nothing returns nothing
 native ScreenTransitionName takes string name returns boolean
 native ScreenTransitionTime takes real seconds returns nothing
@@ -83,6 +84,8 @@ native ScreenTransitionVectorParam takes string param, real x, real y returns bo
 native ScreenTransitionColorParam takes string param, integer red, integer green, integer blue, integer alpha returns boolean
 native ScreenTransitionTextureParam takes string param, string path returns boolean
 native ScreenTransitionStart takes nothing returns nothing
+// Called in main: whether the loaded map waits for a key or a click to begin (single player; it does by default if it has a loading screen of its own).
+native EnableLoadingPressAKey takes boolean enable returns nothing
 
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)

@@ -151,7 +151,7 @@ pub fn map_opened(path: &std::path::Path) {
     let Asked { vm, press_key, program } = map_asks(path);
     // The state asked for (`WC3RUN_STATE`), or played by a script: no one
     // there to press a key.
-    super::loading::set_press_key(press_key && crate::jass::record::path().is_none() && !crate::win::host::scripted());
+    super::loading::set_press_key(press_key, crate::jass::record::path().is_some() || crate::win::host::scripted());
     let asked = asked_features();
     if vm != VM.swap(vm, std::sync::atomic::Ordering::Relaxed) {
         log::info!("{}: {}", path.display(), if !vm { "the game's VM (vm=0)" } else if program.is_some() { "jass-vm (its war3map.jvm)" } else { "jass-vm" });
@@ -201,7 +201,7 @@ fn on_register_common(c: &mut Call, original: u32) -> u64 {
         }
     }
     // jvm's natives, for every map.
-    for n in super::frames::NATIVES.iter().chain(super::screen::NATIVES) {
+    for n in super::frames::NATIVES.iter().chain(super::screen::NATIVES).chain(super::loading::NATIVES) {
         register_native(c.cpu, n);
     }
     r as u64

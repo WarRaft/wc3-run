@@ -47,6 +47,24 @@ status = "replaced"
 about = "(a table of 256): each `.` whose GroundText_Around the table says `@` for made `@`, looked at in a copy as GroundText_CloseNarrow. Pops 4."
 
 [[function]]
+at = 0x6F331D00
+name = "Sound_WaitSilent"
+conv = "fastcall"
+about = "Before a map loads: the menu's sounds waited out, 25 ms a time, at most 2.5 s, then stopped."
+
+[[function]]
+at = 0x6F57BF10
+name = "LoadingScreen_End"
+conv = "thiscall"
+about = "The loading screen's end: its global (0x6faccd6c) 0, in the frame that draws the game's first picture."
+
+[[function]]
+at = 0x6F58A3F0
+name = "Loading_Step"
+conv = "stdcall"
+about = "The loading bar on (a real), if there is a loading screen."
+
+[[function]]
 at = 0x6F5E6F20
 name = "fd_scan_Ctor"
 conv = "thiscall"
@@ -400,6 +418,24 @@ at = 0x6F455110
 name = "Jass_RegisterNative"
 conv = "fastcall"
 about = "(ECX the function, EDX the name, stack the signature): a JASS native. Three tables call it: common.ai's (124, from +0x2e3d90), common.j's (1167, from +0x3d4025), and one for checking scripts (all at Jass_NativeStub)."
+
+[[function]]
+at = 0x6F706380
+name = "TriggerStrings_Room"
+conv = "thiscall"
+about = "The map's strings' list (0x144 bytes each) given room for so many: all copied."
+
+[[function]]
+at = 0x6F708CC0
+name = "TriggerStrings_New"
+conv = "thiscall"
+about = "A new entry of the map's strings' list; full, it grows by 8 (ours: by as many as it has)."
+
+[[function]]
+at = 0x6F70BD30
+name = "TriggerStrings_Read"
+conv = "stdcall"
+about = "war3map.wts read into the list."
 
 [[function]]
 at = 0x6F71D9D0

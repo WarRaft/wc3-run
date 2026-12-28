@@ -22,12 +22,19 @@ use std::time::Instant;
 /// A frozen picture nobody took away goes by itself.
 const LONGEST: f32 = 30.0;
 
+/// The most a transition goes on in one frame, seconds: a long one (the
+/// game's first after a load) doesn't take it over its whole length.
+const STEP: f32 = 0.1;
+
 /// What the script asked of the screen.
 pub enum Order {
     /// The last picture shown stays, unless one already does.
     Freeze,
     /// From the frozen picture (the last shown if there's none) to the game.
     Start(Box<Start>),
+    /// The last picture shown may be wanted at this frame's end: kept till
+    /// then if the frame's draws come in several batches.
+    Hold,
     /// The game's picture as it is (another game).
     Clear,
 }
@@ -206,8 +213,10 @@ struct Pic {
 struct Run {
     params: ParamValues,
     seconds: f32,
-    /// Its first frame shown.
-    begun: Option<Instant>,
+    /// How long it has gone on, and its last frame's time (none: no frame
+    /// shown yet).
+    gone: f32,
+    last: Option<Instant>,
     pipe: Pipe,
     uniforms: w::Buffer,
     group: w::BindGroup,
@@ -230,6 +239,8 @@ pub struct Screen {
     /// What the last frame's cursor hides, where.
     under: Option<(w::Texture, (u32, u32), w::Extent3d)>,
     frozen: Option<Frozen>,
+    /// `frozen` is there by [`Order::Hold`] alone.
+    hold: bool,
 }
 
 impl Screen {
@@ -250,7 +261,7 @@ impl Screen {
                 cache: None,
             })
         };
-        Screen { copy: pipe("game", false), cover: [pipe("game", true), pipe("made", true)], bgl, under: None, frozen: None }
+        Screen { copy: pipe("game", false), cover: [pipe("game", true), pipe("made", true)], bgl, under: None, frozen: None, hold: false }
     }
 
     fn pic(&self, device: &w::Device, label: &str, size: (u32, u32)) -> Pic {
@@ -308,10 +319,19 @@ fn progress(gone: f32, seconds: f32) -> f32 {
 
 impl Out {
     /// The script's orders, before the batch's draws (what's in `color` is
-    /// the last frame shown).
-    pub(super) fn screen_orders(&mut self, enc: &mut w::CommandEncoder, orders: Vec<Order>) {
+    /// the last frame shown, unless the frame began in a batch before).
+    /// `ends`: the frame ends with this batch.
+    pub(super) fn screen_orders(&mut self, enc: &mut w::CommandEncoder, orders: Vec<Order>, ends: bool) {
         for o in orders {
+            if !matches!(o, Order::Hold) {
+                self.screen.hold = false;
+            }
             match o {
+                Order::Hold if !ends && self.screen.frozen.is_none() => {
+                    self.freeze(enc);
+                    self.screen.hold = true;
+                }
+                Order::Hold => {}
                 Order::Clear => self.screen.frozen = None,
                 Order::Freeze => self.freeze(enc),
                 Order::Start(s) => {
@@ -319,6 +339,9 @@ impl Out {
                     self.start(&s);
                 }
             }
+        }
+        if ends && std::mem::take(&mut self.screen.hold) {
+            self.screen.frozen = None;
         }
     }
 
@@ -341,7 +364,7 @@ impl Out {
         let (live, mixed) = (self.screen.pic(&self.device, "live", self.size), self.screen.pic(&self.device, "mixed", self.size));
         let (uniforms, group) = bind(&self.device, &self.queue, s, &f.pic.view, &live.view);
         let pipe = slot(s.params.transition().name()).0;
-        self.screen.frozen.as_mut().unwrap().run = Some(Run { params: s.params.clone(), seconds: s.seconds, begun: None, pipe, uniforms, group, live, mixed });
+        self.screen.frozen.as_mut().unwrap().run = Some(Run { params: s.params.clone(), seconds: s.seconds, gone: 0.0, last: None, pipe, uniforms, group, live, mixed });
     }
 
     /// A frame's end: what's over the game's picture, then the cursor
@@ -358,8 +381,9 @@ impl Out {
         // time): the frozen picture till then.
         let ready = |r: &&mut Run| r.pipe.get().is_some();
         if let Some(r) = self.screen.frozen.as_mut().and_then(|f| f.run.as_mut()).filter(ready) {
-            let begun = *r.begun.get_or_insert_with(Instant::now);
-            let p = progress(begun.elapsed().as_secs_f32(), r.seconds);
+            let now = Instant::now();
+            r.gone += r.last.replace(now).map_or(0.0, |l| (now - l).as_secs_f32().min(STEP));
+            let p = progress(r.gone, r.seconds);
             if p >= 1.0 {
                 self.screen.frozen = None;
             } else if let Some(b) = r.params.uniform_buffer(p, self.size.0 as f32 / self.size.1 as f32) {

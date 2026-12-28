@@ -291,7 +291,7 @@ impl Out {
         }
         // Drawn at the next beat, or here.
         let kept = taken.filter(|_| plain);
-        self.screen_orders(&mut enc, orders);
+        self.screen_orders(&mut enc, orders, end.is_some());
         if end.is_none() {
             // A batch full in the middle of the cursor's draws.
             cmds.append(&mut top);
