@@ -1841,7 +1841,7 @@ fn upload(device: &w::Device, belt: &mut w::util::StagingBelt, up: &mut w::Comma
         _ => return None,
     };
     for (i, l) in t.levels.iter().enumerate() {
-        let data = unsafe { mem::slice(l.mem, l.size) };
+        let data = unsafe { mem::slice(l.mem(), l.size) };
         let (bytes, row, extent) = if native {
             let (bw, bh) = (l.w.div_ceil(4), l.h.div_ceil(4));
             (std::borrow::Cow::Borrowed(data), l.pitch, (bw * 4, bh * 4))

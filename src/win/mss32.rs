@@ -225,8 +225,27 @@ impl Voice {
     }
 }
 
+/// What a voice played, faded by the mixer itself (`take_over`).
+struct Fading {
+    /// The voice, and its source's number.
+    of: (u32, u32),
+    source: Option<Source>,
+    player: Option<midi::Player>,
+    pos: f64,
+    /// Its frames an output one.
+    step: f64,
+    loops: u32,
+    gains: (f32, f32),
+    /// What's left of it, 1 to 0.
+    left: f32,
+}
+
+/// A fade's seconds: the game's, 5 of 127 each 25 ms.
+const FADE: f64 = 127.0 / 5.0 * 0.025;
+
 struct Miles {
     voices: HashMap<u32, Voice>,
+    fading: Vec<Fading>,
     listener: u32,
     /// The game's open, close, seek and read callbacks.
     files: [u32; 4],
@@ -243,7 +262,7 @@ static MILES: Mutex<Option<Miles>> = Mutex::new(None);
 
 fn with<R>(f: impl FnOnce(&mut Miles) -> R) -> R {
     let mut m = MILES.lock().unwrap();
-    f(m.get_or_insert_with(|| Miles { voices: HashMap::new(), listener: 0, files: [0; 4], ends: None, out_rate: 48000.0, banks: Vec::new(), midi_volume: 127 }))
+    f(m.get_or_insert_with(|| Miles { voices: HashMap::new(), fading: Vec::new(), listener: 0, files: [0; 4], ends: None, out_rate: 48000.0, banks: Vec::new(), midi_volume: 127 }))
 }
 
 fn voice<R>(h: u32, f: impl FnOnce(&mut Voice) -> R) -> Option<R> {
@@ -305,18 +324,96 @@ fn gains(v: &Voice, listener: Option<&Voice>) -> (f32, f32) {
     }
 }
 
+/// What plays now goes on by itself, fading: the game may stop its voices
+/// at once (`game/silence.rs`).
+pub fn take_over() {
+    with(|m| {
+        let listener = m.voices.get(&m.listener).map(ears);
+        for (&h, v) in m.voices.iter_mut().filter(|(_, v)| v.status == SMP_PLAYING) {
+            let gains = gains(v, listener.as_ref());
+            let step = v.source.as_ref().map_or(0.0, |s| if v.rate != 0 { v.rate as f64 } else { s.rate() as f64 }) / m.out_rate;
+            let (source, player) = (v.source.take(), v.player.take());
+            if source.is_some() || player.is_some() {
+                m.fading.push(Fading { of: (h, v.serial), source, player, pos: v.pos, step, loops: v.loops, gains, left: 1.0 });
+            }
+        }
+    })
+}
+
+/// The voices the game left playing have back what was taken.
+pub fn give_back() {
+    with(|m| {
+        for i in (0..m.fading.len()).rev() {
+            let (h, serial) = m.fading[i].of;
+            if let Some(v) = m.voices.get_mut(&h).filter(|v| v.status == SMP_PLAYING && v.serial == serial && v.source.is_none() && v.player.is_none()) {
+                let f = m.fading.swap_remove(i);
+                (v.source, v.player, v.pos, v.loops) = (f.source, f.player, f.pos, f.loops);
+            }
+        }
+    })
+}
+
+/// A listener as `gains` takes it.
+fn ears(l: &Voice) -> Voice {
+    Voice { kind: Kind::Listener, at: l.at, forward: l.forward, up: l.up, ..Voice::new(Kind::Listener) }
+}
+
+impl Fading {
+    /// Added to `out`; whether there's more of it.
+    fn mix(&mut self, out: &mut [f32], channels: usize, out_rate: f64, midi_gain: f32, banks: &[Arc<midi::Bank>]) -> bool {
+        let less = (1.0 / (FADE * out_rate)) as f32;
+        if let Some(p) = &mut self.player {
+            // (A buffer at a time, a hundredth of a second.)
+            let ended = p.render(out, channels, out_rate, self.gains.0.max(self.gains.1) * self.left * midi_gain, banks);
+            self.left -= less * (out.len() / channels) as f32;
+            return !ended && self.left > 0.0;
+        }
+        let Some(src) = &mut self.source else { return false };
+        for f in out.chunks_mut(channels) {
+            if self.left <= 0.0 {
+                return false;
+            }
+            let a = match src.frame(self.pos as u64) {
+                Some(a) => a,
+                None if self.loops == 1 => return false,
+                None => {
+                    self.loops = self.loops.saturating_sub(1);
+                    self.pos = 0.0;
+                    let Some(a) = src.frame(0) else { return false };
+                    a
+                }
+            };
+            let i = self.pos as u64;
+            let b = src.frame(i + 1).unwrap_or(a);
+            let t = (self.pos - i as f64) as f32;
+            let l = (a[0] + (b[0] - a[0]) * t) * self.gains.0 * self.left;
+            let r = (a[1] + (b[1] - a[1]) * t) * self.gains.1 * self.left;
+            if channels == 1 {
+                f[0] += (l + r) / 2.0;
+            } else {
+                f[0] += l;
+                f[1] += r;
+            }
+            self.pos += self.step;
+            self.left -= less;
+        }
+        true
+    }
+}
+
 /// Nothing heard (the game mixes on): a host's (`host::set_muted`).
 pub static MUTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Fills `out` (`channels` interleaved): every voice playing, mixed.
 fn mix(m: &mut Miles, out: &mut [f32], channels: usize) {
     out.fill(0.0);
-    let listener = m.voices.get(&m.listener).map(|l| Voice { kind: Kind::Listener, at: l.at, forward: l.forward, up: l.up, ..Voice::new(Kind::Listener) });
+    let listener = m.voices.get(&m.listener).map(ears);
     let out_rate = m.out_rate;
     let mut ends = Vec::new();
     // The banks a program is looked for in: the last loaded first.
     let banks: Vec<Arc<midi::Bank>> = m.banks.iter().rev().map(|b| b.1.clone()).collect();
     let midi_gain = m.midi_volume.min(127) as f32 / 127.0;
+    m.fading.retain_mut(|f| f.mix(out, channels, out_rate, midi_gain, &banks));
     for (&h, v) in m.voices.iter_mut() {
         if v.status != SMP_PLAYING {
             continue;
@@ -1078,5 +1175,43 @@ pub fn get(decorated: &str) -> Imp {
             0
         }),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A voice taken over and ended by the game fades to nothing in the
+    /// game's time; one it left playing goes on where it was.
+    #[test]
+    fn taken_over() {
+        let voice = || Voice {
+            source: Some(Source::Memory { rate: 1000, frames: Arc::new(vec![[0.5, 0.5]; 100]) }),
+            status: SMP_PLAYING,
+            loops: 0,
+            pos: 40.0,
+            ..Voice::new(Kind::Sample)
+        };
+        with(|m| {
+            m.out_rate = 1000.0;
+            m.voices.insert(1, voice());
+            m.voices.insert(2, voice());
+        });
+        take_over();
+        with(|m| m.voices.remove(&1));
+        give_back();
+        with(|m| {
+            assert_eq!(m.fading.len(), 1);
+            assert!(m.voices[&2].source.is_some() && m.voices[&2].pos == 40.0);
+            m.voices.remove(&2);
+            let mut out = vec![0f32; 2 * 1000];
+            mix(m, &mut out, 2);
+            let left: Vec<f32> = out.iter().step_by(2).copied().collect();
+            assert!((left[0] - 0.5).abs() < 1e-3);
+            assert!(left.windows(2).all(|w| w[1] <= w[0]));
+            assert!((left[317] - 0.25).abs() < 0.01);
+            assert!(left[640..].iter().all(|&x| x == 0.0) && m.fading.is_empty());
+        });
     }
 }

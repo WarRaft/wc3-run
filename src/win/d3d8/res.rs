@@ -37,11 +37,23 @@ pub fn format(d3d: u32) -> Option<Fmt> {
 }
 
 pub struct Level {
-    pub mem: u32,
+    mem: u32,
+    /// What its pixels are made of on another thread.
+    picture: Option<std::sync::Arc<crate::game::pictures::Picture>>,
     pub pitch: u32,
     pub w: u32,
     pub h: u32,
     pub size: u32,
+}
+
+impl Level {
+    /// Its pixels, all there.
+    pub fn mem(&self) -> u32 {
+        if let Some(p) = &self.picture {
+            p.wait();
+        }
+        self.mem
+    }
 }
 
 fn level(fmt: u32, w: u32, h: u32) -> Level {
@@ -53,7 +65,7 @@ fn level(fmt: u32, w: u32, h: u32) -> Level {
         Some(f) => (w * f.bytes, w * f.bytes * h),
         None => (w * 4, w * 4 * h),
     };
-    Level { mem: heap::alloc(size.max(4)), pitch, w, h, size }
+    Level { mem: heap::alloc(size.max(4)), picture: None, pitch, w, h, size }
 }
 
 pub struct Texture {
@@ -135,7 +147,7 @@ fn release(at: u32) -> u64 {
     match gone {
         Some(Obj::Texture(t)) => {
             for l in t.levels {
-                heap::free(l.mem);
+                heap::free(l.mem());
             }
             if t.gl != 0 && !super::gpu::on() {
                 crate::gl::DeleteTextures(1, &t.gl);
@@ -143,7 +155,7 @@ fn release(at: u32) -> u64 {
         }
         Some(Obj::Surface(s)) => {
             if let Some(l) = s.own {
-                heap::free(l.mem);
+                heap::free(l.mem());
             }
             if let Some((t, _)) = s.of {
                 release(t);
@@ -180,7 +192,7 @@ fn resource(kind: u32) -> Vec<Method> {
 }
 
 fn lock_rect(l: &Level, fmt: u32, out: u32, rect: u32) {
-    let mut at = l.mem;
+    let mut at = l.mem();
     if rect != 0 {
         let (x, y) = unsafe { (mem::read_u32(rect), mem::read_u32(rect + 4)) };
         at += match format(fmt) {
@@ -284,14 +296,14 @@ pub fn surface(cpu: &mut dyn Cpu, s: Surface) -> u32 {
                 None => return D3DERR_INVALIDCALL,
             };
             let l = match (own, of) {
-                (Some((w, h, size, pitch, mem)), _) => Level { mem, pitch, w, h, size },
+                (Some((w, h, size, pitch, mem)), _) => Level { mem, picture: None, pitch, w, h, size },
                 (None, Some((t, lv))) => match with(t, |o| match o {
                     Obj::Texture(t) => t.levels.get(lv).map(|l| (l.w, l.h, l.size, l.pitch, l.mem)),
                     _ => None,
                 })
                 .flatten()
                 {
-                    Some((w, h, size, pitch, mem)) => Level { mem, pitch, w, h, size },
+                    Some((w, h, size, pitch, mem)) => Level { mem, picture: None, pitch, w, h, size },
                     None => return D3DERR_INVALIDCALL,
                 },
                 _ => return D3DERR_INVALIDCALL,
@@ -315,8 +327,9 @@ pub fn surface(cpu: &mut dyn Cpu, s: Surface) -> u32 {
             if let Some(((t, lv), fmt)) = r {
                 with(t, |o| {
                     if let Obj::Texture(t) = o
-                        && let Some(l) = t.levels.get(lv) {
+                        && let Some(l) = t.levels.get_mut(lv) {
                             lock_rect(l, fmt, c.arg(1), c.arg(2));
+                            l.picture = crate::game::pictures::place(l.mem, l.w, l.h, fmt);
                         }
                 });
             }
@@ -409,13 +422,13 @@ pub fn bind(at: u32) -> bool {
             gl::TexParameteri(gl::TEXTURE_2D, 0x813D, t.levels.len() as i32 - 1); // GL_TEXTURE_MAX_LEVEL
             if std::env::var_os("WC3RUN_TEXLOG").is_some() {
                 let l = &t.levels[0];
-                let d = unsafe { mem::slice(l.mem, l.size) };
+                let d = unsafe { mem::slice(l.mem(), l.size) };
                 let nz = d.iter().filter(|&&b| b != 0).count();
                 let alpha = if t.fmt == 21 { d.chunks(4).filter(|p| p[3] != 0).count() } else { 0 };
                 log::info!("upload {at:#x}: format {:#x} {}x{} {} levels, {nz} of {} bytes not 0, {alpha} pixels with alpha", t.fmt, l.w, l.h, t.levels.len(), l.size);
             }
             for (i, l) in t.levels.iter().enumerate() {
-                let p = l.mem as usize as *const u8;
+                let p = l.mem() as usize as *const u8;
                 if f.bytes == 0 {
                     gl::CompressedTexImage2D(gl::TEXTURE_2D, i as i32, f.internal, l.w as i32, l.h as i32, 0, l.size as i32, p);
                 } else {

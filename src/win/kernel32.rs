@@ -460,7 +460,7 @@ pub fn get(name: &str) -> Imp {
             }
             // Not while a map loads: it would take three times as long in
             // the background (macOS may take the focus from a new window).
-            let ms = if up == BACKGROUND_SLEEP && super::host::is_loading() { 0 } else { ms };
+            let ms = if up == BACKGROUND_SLEEP && super::host::is_loading() || crate::game::silence::hurry() { 0 } else { ms };
             let t = std::time::Instant::now();
             if ms == 0 { std::thread::yield_now() } else { std::thread::sleep(std::time::Duration::from_millis(ms as u64)) }
             if std::thread::current().name() == Some("main") {

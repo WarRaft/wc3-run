@@ -50,7 +50,7 @@ about = "(a table of 256): each `.` whose GroundText_Around the table says `@` f
 at = 0x6F331D00
 name = "Sound_WaitSilent"
 conv = "fastcall"
-about = "Before a map loads: the menu's sounds waited out, 25 ms a time, at most 2.5 s, then stopped."
+about = "Before a map loads: the menu's sounds waited out, 25 ms a time (5 of 127 off the music each), at most 2.5 s, then stopped."
 
 [[function]]
 at = 0x6F57BF10
@@ -3035,7 +3035,8 @@ about = "A BLP's mips to read; EAX, when not 0, where to say it has no alpha's b
 [[function]]
 at = 0x6F75C550
 name = "Normals_Compute"
-about = "Normals computed as the terrain's loaded."
+conv = "stdcall"
+about = "(a piece, one beside it, a scratch list): the terrain's normals of both within 2 of a vertex of the first made one, as it's loaded."
 
 [[function]]
 at = 0x6F6CE350

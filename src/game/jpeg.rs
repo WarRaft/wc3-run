@@ -65,7 +65,7 @@ fn decode(props: u32) -> Option<blp::ijl::Image> {
 
 /// The image put in a bitmap of `w` x `h` as the library puts it: its
 /// blocks as far as the bitmap goes, the channels it has.
-fn put(i: &blp::ijl::Image, out: &mut [u8], w: u32, h: u32) {
+pub(super) fn put(i: &blp::ijl::Image, out: &mut [u8], w: u32, h: u32) {
     let (row, from) = (w as usize * 4, i.full.0 as usize * 4);
     if row == 0 {
         return;
@@ -88,6 +88,10 @@ fn read(props: u32, io: u32) -> u64 {
     if !known(props, io) {
         log::error!("ijlRead: io {io}, not as Game.dll 1.26a asks: not done");
         return BAD_DATA;
+    }
+    let jpeg = unsafe { mem::slice(get(props, JPG_BYTES), get(props, JPG_SIZE_BYTES)) };
+    if super::pictures::later(jpeg, get(props, DIB_WIDTH), get(props, DIB_HEIGHT), get(props, DIB_BYTES)) {
+        return 0;
     }
     // Broken, or with no end: the library refuses it, the game has no such
     // texture.

@@ -129,19 +129,22 @@ All of them checked in the game with nothing different, the turns too.
 
 ## Loading a map
 
-The game's one thread, busy all the while (2026-12-28; the dungeon's map 6.0 s,
-the game's `WorldEditTestMap` of 57 MB 10.1 s):
+The game's one thread, busy all the while. Seconds (2026-12-28, a Mac): the
+dungeon's map 3.5, the game's `WorldEditTestMap` of 57 MB 5.7, a melee map
+with many units of its own 2.4 (8.7, 11.7 and 5.6 before what's below).
+
+| What | Where | Off, compared | Took |
+|---|---|---|---|
+| the strings: their list grew by 8 entries, copied whole each time, in each of some ten readings of `war3map.wts` | `src/game/trigger_strings.rs` | | up to 2.7 s |
+| an object's fields by name: every field asked again for each name and unit | `src/game/meta.rs` | `WC3RUN_META=check` | 1.2-2.4 s |
+| the textures' JPEG pictures: decoded on threads, waited for where they're drawn | `src/game/pictures.rs` | `WC3RUN_PICTURES=0` | 0.4-1.4 s |
+| the wait for the menu's sounds: the mixer fades them itself | `src/game/silence.rs` | `WC3RUN_SILENCE=0` | 0.7 s |
+| the cliffs' normals: each vertex compared with every one | `src/game/normals.rs` | `WC3RUN_NORMALS=0`, `=check` | up to 0.3 s |
 
 - **Not the vsync**: every step of the bar shows a picture, but the window's
   surface doesn't wait for the screen (`Immediate`, else `AutoNoVsync`); the
   thread waits for the render thread 1% of the time.
-- **The strings** (`src/game/trigger_strings.rs`): the list of `war3map.wts`
-  grew by 8 entries, copied whole each time, in each of some ten readings of
-  the file: 8.7 s before.
-- **0.65 s asleep** (8-12%): before the loading the game waits for the menu's
-  sounds to end (0x6F331D00, 25 ms a time, at most 2.5 s). The game's own.
-- What's left is spread: pictures decoded (`ijl::image`, 6-10%), objects'
-  fields by name (`names::find_name`, `strings::lookup2`), memory.
+- What's left is spread: the game's own functions, files unpacked, memory.
 
 To measure: `WC3RUN_FPS=1`, `map loaded in`, on a quiet computer (while a build
 ran, 24.6 s were read for 8.7); a map that waits for a key says it only after

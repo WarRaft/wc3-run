@@ -52,6 +52,9 @@ pub mod glyphs;
 pub mod join;
 pub mod load_save;
 pub mod jpeg;
+pub mod normals;
+pub mod pictures;
+pub mod silence;
 pub mod natives;
 mod leaves;
 mod chains;
@@ -276,6 +279,7 @@ fn all(families: bool) -> Vec<Replacement> {
         objects::TEXT_AT,
         objects::INT_AT,
         objects::LIST_HAS,
+        normals::COMPUTE,
         meta::DATA,
         meta::PROFILE,
         random::NEXT,
@@ -716,6 +720,8 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     features::install(cpu);
     loading::install(cpu);
     trigger_strings::install(cpu);
+    pictures::install(cpu);
+    silence::install(cpu);
     crate::jass::game::install(cpu);
     stages::install(cpu);
     if crate::win::d3d8::layers::on() {
