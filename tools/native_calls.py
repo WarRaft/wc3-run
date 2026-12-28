@@ -3130,6 +3130,46 @@ def solve(at, nargs):
         LEAVE.update(outer)
 
 
+def ways(at, nargs):
+    """Every way the methods the function calls may pop with which it
+    decodes and its objects have vtables, those reading back a stack address
+    too (0x6F407570: the true one, refused for it, and a wrong one, taken: a
+    map with a destructable that blocks sight crashed). [{call: bytes}]; None:
+    too many to try."""
+    global ASSIGN, PUSH_LOCAL, BODY_ARGS, LATER_ALL
+    keep = (ASSIGN, PUSH_LOCAL, BODY_ARGS, LATER_ALL)
+    found, n = [], 0
+    objects = one_object(at)
+    outer, reach = set(LEAVE), REACH.get(at)
+    LEAVE.clear()
+    try:
+        for LATER_ALL, PUSH_LOCAL, BODY_ARGS in [(x, p, a) for x in (False, True) for p, a in ((False, False), (True, False), (False, True), (True, True))]:
+            work = [{}]
+            while work:
+                ASSIGN = work.pop()
+                n += 1
+                if n > SOLVE_MOST:
+                    return None
+                try:
+                    decode(at, nargs, extent(at))
+                except Choice as c:
+                    a = ASSIGN
+                    work.extend(x for x in ({**a, c.at: p} for p in may_pop(c.at, c.words)) if a_class(x, objects))
+                    continue
+                except (No, IndexError, struct.error, KeyError, TypeError):
+                    continue
+                if a_class(POPPED, objects) and ASSIGN not in found:
+                    found.append(dict(ASSIGN))
+        return found
+    finally:
+        ASSIGN, PUSH_LOCAL, BODY_ARGS, LATER_ALL = keep
+        LEAVE.clear()
+        LEAVE.update(outer)
+        REACH.pop(at, None)
+        if reach is not None:
+            REACH[at] = reach
+
+
 def site(at, nargs):
     """Every try (`decode_site`); all failed, again with LATER_ALL; then
     the ways its methods may pop (`solve`)."""
@@ -3265,6 +3305,16 @@ def decode_site(at, nargs):
     return ops, ex[1]
 
 
+def sure(at, nargs, ops):
+    """The methods' pops of `ops` told: none, or one way alone (`ways`). A
+    function that decodes in several is left the original's (one in 80; no
+    run reached them whole, or `METHOD_POPS` would say)."""
+    if not any(o[0] in ('CallReg', 'CallMem') for o in ops):
+        return True
+    w = ways(at, nargs)
+    return w is not None and len(w) == 1
+
+
 def clean(r):
     """The contract: its tail jumps (EXIT) ours, callers reading what it
     leaves as it came (REGISTER) or wrote (READ) ours too (`exact`); not
@@ -3369,6 +3419,8 @@ if ALL:
                 ops, pop = site(at, 16)
             except (No, IndexError, struct.error, KeyError, TypeError):
                 continue
+            if not sure(at, 16, ops):
+                continue
             part.append((at, fn[at][14], words(ops, pop, at), pop, ops))
         return part
     todo = [at for at, r in sorted(fn.items()) if not (at in sigs or at in UNCHECKED or not clean(r) or r[14] == 'Unwind_Funclet' or hooked(at))]
@@ -3390,12 +3442,32 @@ if ALL:
             else:
                 try:
                     site(at, 16)
-                    said = 'compared on no input' if at in UNCHECKED else 'decodes'
+                    said = 'compared on no input' if at in UNCHECKED else 'decodes' if sure(at, 16, site(at, 16)[0]) else 'its methods may pop in several ways'
                 except (No, IndexError, struct.error, KeyError, TypeError) as e:
                     said = f'{type(e).__name__}: {e}'
                     for (k, line, what), n in sorted(STOPS.get(at, {}).items(), key=lambda x: -x[1])[:8]:
                         said += f'\t{k:08x} line {line} {what} x{n}'
             print(f"{at:08x}\t{r[1] if r else ''}\t{r[14] if r else ''}\t{said}", flush=True)
+        sys.exit()
+    # --ways: of each function decoded with methods' calls nothing says the
+    # pops of, the ways they may pop (`ways`); no sites written.
+    if '--ways' in sys.argv:
+        def count(ats):
+            said = []
+            for at in ats:
+                try:
+                    ops, pop = site(at, 16)
+                except (No, IndexError, struct.error, KeyError, TypeError):
+                    continue
+                if sure(at, 16, ops):
+                    continue
+                w = ways(at, 16)
+                said.append(f"{at:08x}\t{'many' if w is None else len(w)}\t{w[:6] if w else ''}")
+            return said
+        with multiprocessing.get_context('fork').Pool(max(1, (os.cpu_count() or 2) - 2), maxtasksperchild=8) as pool:
+            for said in pool.imap_unordered(count, [todo[i:i + 100] for i in range(0, len(todo), 100)], 1):
+                for l in said:
+                    print(l, flush=True)
         sys.exit()
     # In processes, each piece's a new one (what a piece keeps, NOARGS and
     # the like, never depends on which came before it).
@@ -3411,6 +3483,8 @@ else:
         try:
             ops, pop = site(at, argc(sig))
         except (No, IndexError, struct.error, KeyError, TypeError):
+            continue
+        if not sure(at, argc(sig), ops):
             continue
         # cdecl: none popped but a tail call's; a call at least.
         if pop != 0 and not any(o[0] == 'Tail' for o in ops):

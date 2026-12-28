@@ -61,17 +61,17 @@ family):
 
 | kind | functions | replaced | left |
 |---|---:|---:|---:|
-| `pure-leaf` | 9503 | 9493 | 10 |
-| `leaf` | 1435 | 1429 | 6 |
-| `pure-tree` | 5121 | 5117 | 4 |
+| `pure-leaf` | 9503 | 9494 | 9 |
+| `leaf` | 1435 | 1427 | 8 |
+| `pure-tree` | 5121 | 5118 | 3 |
 | `tree` | 1591 | 1586 | 5 |
-| `runtime-tree` | 10191 | 10074 | 117 |
-| `open` | 44408 | 44260 | 148 |
-| all | 72249 | 71959 | 290 |
+| `runtime-tree` | 10191 | 10076 | 115 |
+| `open` | 44408 | 43501 | 907 |
+| all | 72249 | 71202 | 1047 |
 | JASS natives (`natives.tsv`) | 1291 | 1291 | 0 |
 
-Twins: 2799 groups of 37465 functions, 1028 (19509) closed. Self-tests: 274
-(a family's once), 32,024,425 inputs, none different.
+Twins: 2799 groups of 37465 functions, 1028 (19509) closed. Self-tests: 275
+(a family's once), 32,119,616 inputs, none different.
 
 ## Families
 
@@ -95,8 +95,8 @@ out what an earlier family has.
 | constructors: the base's, then fields | `src/game/ctors.rs` | 957 | `tools/ctors.py` (`ctors_sites.rs`) |
 | deletes into a static pool | `src/game/pooldel.rs` | 1075 | `tools/pooldel.py` (`pooldel_sites.rs`) |
 | unwind funclets of the common shapes | `src/game/unwind.rs` | 10744 | `tools/unwind.py` (`unwind_sites.rs`) |
-| straight x86: natives (`Native_Calls`) | `src/game/native_calls.rs` | 1210 | `tools/native_calls.py` (`native_calls_sites.rs`) |
-| straight x86: the rest (`Call_Chain`, `Call_Chain_Regs`) | `src/game/native_calls.rs` | 59901 | the same with `--all` (`call_chains_sites.rs`) |
+| straight x86: natives (`Native_Calls`) | `src/game/native_calls.rs` | 1211 | `tools/native_calls.py` (`native_calls_sites.rs`) |
+| straight x86: the rest (`Call_Chain`, `Call_Chain_Regs`) | `src/game/native_calls.rs` | 59156 | the same with `--all` (`call_chains_sites.rs`) |
 
 Rules for a replacement:
 
@@ -198,12 +198,18 @@ or passed it unseen. So:
 - when no try balances, every combination the vtables allow is decoded and
   one is taken only if it's the only one (`solve`);
 - the same virtual call of the same object must take the same words
-  everywhere in the function (`FEWEST`, `TOOK`).
+  everywhere in the function (`FEWEST`, `TOOK`);
+- whatever decoded, every combination is then tried (`ways`, `sure`), those
+  refused for reading a stack address back too: a function with several, or
+  none, is the original's (767; `--all --ways` lists them). Such a one
+  crashed maps with a destructable that blocks sight (0x6F407570: the word
+  pushed was a later call's). A run over new maps with `WC3RUN_ORIGINAL=1
+  WC3RUN_CALLS=<file>` and `tests/player.sh`'s input tells more of them.
 
 ### Working on it
 
 - `--only=<file>` decodes just the functions listed (seconds to 2 minutes;
-  all of `--all` 4).
+  all of `--all` 5).
 - Only those in `call_chains_sites.rs`: a build of 50 s (without `native`). Then their check
   alone, `WC3RUN_SELFTEST=Call_Chain`. Then everything once.
 - `asm=` and `stormasm=` want `objdump -d --no-show-raw-insn`'s AT&T syntax
@@ -368,8 +374,9 @@ All of these, then commit and push:
 3. `WC3RUN_REPLACE=1` with `tests/maps/jass.sh`, `execute.sh`,
    `saveload.sh`: the same. Saveload's random lines differ from run to run,
    and Wine as the reference may fail its save (its files empty).
-4. `tests/player.sh` on a map with an interface of its own (the dungeon's),
-   for the build with the tables and for the one without (the releases'): a
+4. `tests/player.sh` on several maps, not one alone (the dungeon's, one with
+   an interface of its own, one with destructables that block sight), for the
+   build with the tables and for the one without (the releases'): a
    minute for four seeds.
 5. `WC3RUN_SELFTEST_LOG=<the self-test's log> wc3-run inventory <game.dll>
    <listing.tsv>` again (and Storm.dll's), `inventory/` committed.
