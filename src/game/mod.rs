@@ -2,8 +2,8 @@
 //!
 //! Each replaces the original at its address (a jump to a thunk), only if
 //! the bytes there are the ones known (game.dll 1.26a; another build is left
-//! alone). `WC3RUN_REPLACE=1` puts them in (off by default: slower than the
-//! original's code); `WC3RUN_ORIGINAL=1` keeps them out all the same. `WC3RUN_SELFTEST=1` runs
+//! alone). `WC3RUN_REPLACE=1` puts them in (0: not; unsaid: with the
+//! feature `native` alone, slower than the original's code without it); `WC3RUN_ORIGINAL=1` keeps them out all the same. `WC3RUN_SELFTEST=1` runs
 //! each one's differential check first: the original and ours on the same
 //! inputs, compared (`WC3RUN_SELFTEST=<names>`: those only). A replay with `WC3RUN_DESYNC=1` checks them in a
 //! whole game.
@@ -660,21 +660,32 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         }
     }
     // On: WC3RUN_REPLACE=1 (or all) every one, or names (a comma between);
-    // WC3RUN_ORIGINAL=1 none. Off by default: a call of a replacement is a
-    // switch out of the guest and back, slower than the original's code;
-    // they're for checking and porting, a player gains nothing yet.
-    let want = std::env::var("WC3RUN_REPLACE").unwrap_or_default();
+    // 0 only ON_BY_DEFAULT's; WC3RUN_ORIGINAL=1 none. Unsaid: every one
+    // where the sites are Rust functions (`native`: faster than the
+    // original's code), else 0 (interpreted: slower).
+    let want = std::env::var("WC3RUN_REPLACE").ok().filter(|v| !v.is_empty()).unwrap_or_else(|| if native::on() { "1" } else { "0" }.into());
     let original = crate::mods::on() || std::env::var("WC3RUN_ORIGINAL").is_ok_and(|v| !v.is_empty());
     let mut on = 0;
+    // (name, its first place, how many)
+    let mut replaced: Vec<(&str, u32, usize)> = Vec::new();
     for (name, at, sw, _) in SWITCHES.lock().unwrap().iter() {
         // WC3RUN_SKIP=<names>: those left off (the defaults too).
         let skipped = std::env::var("WC3RUN_SKIP").is_ok_and(|v| v.split(',').any(|n| n.trim() == *name));
         let asked = !skipped && (want == "1" || want == "all" || want.split(',').any(|n| n.trim() == *name) || ON_BY_DEFAULT.contains(name));
         if asked && !original && !failed.contains(name) {
             hook::set_switch(sw, true);
-            BASE_ON.lock().unwrap().push(name);
             on += 1;
-            log::info!("{name} replaced ({})", loader::describe(*at));
+            match replaced.iter_mut().find(|r| r.0 == *name) {
+                Some(r) => r.2 += 1,
+                None => replaced.push((name, *at, 1)),
+            }
+        }
+    }
+    for &(name, at, n) in &replaced {
+        BASE_ON.lock().unwrap().push(name);
+        match n {
+            1 => log::info!("{name} replaced ({})", loader::describe(at)),
+            n => log::info!("{name} replaced ({n} functions)"),
         }
     }
     *FAILED.lock().unwrap() = failed;

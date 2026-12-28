@@ -29,6 +29,11 @@ static SITES: LazyLock<HashMap<u32, (usize, u16, F)>> = LazyLock::new(|| {
     HashMap::new()
 });
 
+/// They're Rust functions in this program, and to be used.
+pub fn on() -> bool {
+    !SITES.is_empty()
+}
+
 /// A site's number and function, when they're to be used.
 pub fn of(at: u32) -> Option<(usize, F)> {
     SITES.get(&at).map(|&(i, _, f)| (i, f))

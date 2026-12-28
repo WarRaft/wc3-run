@@ -104,7 +104,8 @@ half idle ([performance](docs/performance.md)), so in order:
   ([what stops them](docs/game-dll.md#left)). The rest run as Rust functions
   with no emulator between (`--features native`,
   [how](docs/game-dll.md#native-functions)), faster than the original under the
-  JIT. Next: on by default in the releases; the x87 in variables, not in the
+  JIT. On in the releases of the extension
+  and the launcher. Next: the x87 in variables, not in the
   emulator's registers; the guest's code still run, by its share.
 - **A map's loading**: the data's tables ours whole instead of the lookups one
   by one ([windows-api](docs/windows-api.md#left)).

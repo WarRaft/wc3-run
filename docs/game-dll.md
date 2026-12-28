@@ -246,7 +246,9 @@ original's code alone.
 - `WC3RUN_NATIVE=0`: the ops interpreted; so too with `WC3RUN_COUNTS`,
   `_CALLERS`, `_SHADOW` and `_LIVE`.
 - `--no-default-features --features native`: without the ops' tables (62 MB
-  of the program), so without their self-test: for a release.
+  of the program), so without their self-test: how the extension's and the
+  launcher's releases are built (their own feature `native`). There all the
+  replacements are on (`WC3RUN_REPLACE=0`: not), a mod's DLLs aside.
 - **LLVM loses bits** (rustc 1.100, x86-64): `d & !0xFF | [d]` becomes a
   `movzbl` over `d`. What goes into a register's low part goes through
   `guest`'s `low8`, `low16`. No replay showed it; the self-test did
