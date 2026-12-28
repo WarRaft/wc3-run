@@ -352,6 +352,13 @@ fn all(families: bool) -> Vec<Replacement> {
     v.extend(pooldel::all());
     v.extend(unwind::all());
     v.extend(native_calls::all());
+    // Not a family's where a caller reads ECX or EDX after: its handler
+    // doesn't leave them as the original, the exact site does.
+    let mut k = 0;
+    v.retain(|r| {
+        k += 1;
+        k <= made || native_calls::ops_of(r.handler) || !native_calls::exact(r.at)
+    });
     // One check a name (a name's checked once: two families of one name
     // would leave one unchecked).
     let mut checks = std::collections::HashMap::new();

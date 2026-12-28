@@ -84,6 +84,7 @@ pub fn decode(bytes: &[u8], pe: &Pe) -> Result<Code, String> {
     }
     // The relocations: every absolute address the image holds.
     let end = start + t.virtual_size.max(t.raw_size);
+    let mut words = std::collections::HashSet::new();
     if let Some(&(rva, size)) = pe.dirs.get(5) {
         let off = |rva: u32| pe.sections.iter().find(|s| (s.va..s.va + s.raw_size).contains(&rva)).map(|s| (s.raw + rva - s.va) as usize);
         let mut p = rva;
@@ -101,6 +102,7 @@ pub fn decode(bytes: &[u8], pe: &Pe) -> Result<Code, String> {
                 }
                 let at_rva = page + (e & 0xFFF) as u32;
                 let Some(ao) = off(at_rva) else { continue };
+                words.insert(base + at_rva);
                 let v = u32::from_le_bytes(bytes[ao..ao + 4].try_into().unwrap());
                 if (start..end).contains(&v) {
                     refs.entry(v).or_default().push((base + at_rva, "pointer"));
@@ -109,6 +111,12 @@ pub fn decode(bytes: &[u8], pe: &Pe) -> Result<Code, String> {
             p += block;
         }
     }
+    // What decodes from within an absolute address is no instruction (that's
+    // an operand's word, or a switch's table swept as code): it goes nowhere.
+    for v in refs.values_mut() {
+        v.retain(|&(from, kind)| kind == "pointer" || !(0..4).any(|k| words.contains(&(from - k))));
+    }
+    refs.retain(|_, v| !v.is_empty());
     Ok(Code { bytes: data.to_vec(), base, text: (start, end), ins, refs })
 }
 
@@ -154,8 +162,10 @@ const IN_EDX: &[&str] = &["__alldiv", "__allrem", "__aulldiv"];
 /// problem.
 pub const EXACT: &str = "Call_Chain_Regs";
 
-/// [`body`]; `tails`, every unconditional jump a tail call (a call).
+/// [`body`]; `tails`, an unconditional jump out of the function (to before
+/// it, or to the next one's start or past it) a tail call (a call).
 pub fn body_tails(code: &Code, entry: u32, starts: &BTreeSet<u32>, tails: bool) -> Body {
+    let next_start = starts.range(entry + 1..).next().copied().unwrap_or(u32::MAX);
     let mut at = BTreeSet::new();
     let mut exits = Vec::new();
     let mut tables = Vec::new();
@@ -197,7 +207,7 @@ pub fn body_tails(code: &Code, entry: u32, starts: &BTreeSet<u32>, tails: bool) 
             }
             FlowControl::UnconditionalBranch => {
                 let t = i.near_branch32();
-                if tails {
+                if tails && !(entry..next_start).contains(&t) {
                     calls += 1;
                 } else if t != entry && starts.contains(&t) {
                     exits.push(format!("{a:#x}: jmp {t:#x}, another function's start (a tail call)"));

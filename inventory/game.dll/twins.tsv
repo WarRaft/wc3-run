@@ -10,7 +10,7 @@
 6f001e30	1075	18	runtime-tree	0	Wrap_StaticMethod
 6f0043f0	157	117	runtime-tree	785	TSList_ArrayFree
 6f003ff0	160	93	runtime-tree	0	TSList_Delete
-6f006f10	98	129	runtime-tree	369	TSGrowableArray_Reallocate4
+6f006f10	98	129	runtime-tree	369	TSGrowableArray_Reallocate4,Call_Chain_Regs,TSGrowableArray_Reallocate4
 6f00bff0	334	37	runtime-tree	0	Frees_Deleting
 6f003990	185	66	pure-leaf	1839	TSList_UnlinkAll
 6f0047b0	127	89	pure-tree	118	TSHashTable_New
@@ -887,7 +887,7 @@
 6f010420	1009	92	open	3192	TRefCntPtr_AssignTyped
 6f06ea40	448	207	open	495	Call_Chain
 6f0018a0	2239	40	open	170	Frees_Calling
-6f012cf0	1010	85	open	2071	TRefCntPtr_CtorTyped
+6f012cf0	1010	85	open	2071	Call_Chain_Regs,TRefCntPtr_CtorTyped
 6f0638e0	555	121	open	79	Call_Chain
 6f063980	424	120	open	40	Call_Chain
 6f06aef0	218	198	open	236	Call_Chain

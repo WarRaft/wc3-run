@@ -1122,7 +1122,7 @@ fn chain_h(c: &mut Call) -> u64 {
 
 /// A site its callers read ECX or EDX of (or its tail's callee may write
 /// what they take for left alone): every register as the original leaves it.
-fn exact(at: u32) -> bool {
+pub fn exact(at: u32) -> bool {
     natives::REGS.binary_search(&at).is_ok() || chains::REGS.binary_search(&at).is_ok()
 }
 

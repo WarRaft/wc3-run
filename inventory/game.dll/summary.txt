@@ -7,7 +7,7 @@ runtime-tree     10191     824851  10074
 open           44408    5122771  44260
 open, blocked by (among their first four): indirect 41608; KERNEL32!GetLastError 6699; KERNEL32!TlsGetValue 6151; KERNEL32!GetCurrentProcess 4018; KERNEL32!IsDebuggerPresent 3279; MSVCR80!atol 2781; MSVCR80!_vsnprintf 1846; KERNEL32!SetUnhandledExceptionFilter 1763; MSVCR80!strtol 1609; MSVCR80!isdigit 1574; KERNEL32!EnterCriticalSection 1447; KERNEL32!ResetEvent 1267; KERNEL32!WaitForSingleObject 1147; KERNEL32!LeaveCriticalSection 1067; KERNEL32!GetTickCount 1035; MSVCR80!_CIsqrt 1013;
 twins: 2799 groups of 37465 functions; closed: 1028 groups of 19509
-checked (71957 replaced or matched): contract 11; family 71780; loading 16; matched 13; self 71953; shadow 9893;
+checked (71957 replaced or matched): family 71780; loading 16; matched 13; self 71953; shadow 9893;
 byte-matched: 13 of 17; SoftFloat_Add 96.2%; SoftFloat_Sub 94.3%; SoftFloat_Ceil 74.3%; SoftFloat_Floor 54.2%;
 self-tests: 274 (a family's once), 32024425 inputs, 0 differ
 x87 (hardware floats) in 4260 functions; 261 source files name 7596 functions
