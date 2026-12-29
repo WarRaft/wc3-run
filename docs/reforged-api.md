@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 552
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 74 (all of them UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 114 (110 of them UjAPI's
 too).
 
 ## The stand
@@ -57,12 +57,14 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
 - `ITEM_TYPE_EQUIPMENT` is Reforged's 7, which moved `ITEM_TYPE_UNKNOWN` to 8
   and `ITEM_TYPE_ANY` to 9. Ours stay 1.26a's 7 and 8; the new one is 9
   (`ConvertItemType` gives back whatever number it's given).
-  `JASS_MAX_ARRAY_SIZE` (Reforged 32768) stays 8192. UjAPI has 1.26a's of the
+  `JASS_MAX_ARRAY_SIZE` (Reforged 32768) stays 8192 unless the build says
+  `array_size=32768`: then every array has as many, and the constant is it. UjAPI has 1.26a's of the
   first two; no other constant they both have differs.
 - `GroupAddUnit`, `GroupRemoveUnit` return a boolean in Reforged, nothing in
   1.26a and UjAPI: the only natives of 1.26a declared otherwise. 1.26a's stay.
-- `MathRound(0.49999997)` is 1 in UjAPI (a half added, then cut), 0 in ours;
-  a half goes away from zero in both.
+- `MathRound`: a half goes away from zero, in ours and in UjAPI. (Of the
+  literal `0.49999997` it's 1: the game's lexer makes 0.5 of it, and our VM
+  does too, [jass-vm.md](jass-vm.md).)
 - `BlzGroupAddGroupFast(a, b)` adds b's units to a, `...RemoveGroupFast(a, b)`
   takes b's out of a: UjAPI's, and what the arguments' names say; the site's
   posts say it the other way round.
@@ -75,15 +77,16 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
 
 ## The plan
 
-310 natives have UjAPI to compare with and come first; the 168 it lacks after,
+274 natives have UjAPI to compare with and come first; the 164 it lacks after,
 from what the game already has to what it hasn't at all.
 
 1. **The ground.** Done: the comparing map and its runner, the bits,
-   `MathRound`, the players' numbers (`GetBJ...`, `GetPlayerNeutral...`), the
-   groups (14). Left: `jvm.j`'s types and constants from the tables (43
-   types, 1410 globals; Blizzard.j's come with 9), each with the natives that
-   take them; the `Convert...`s; a test that `jvm.j` disagrees with Reforged's
-   tables only where it's said here.
+   `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
+   `Convert...`s and 1345 constants, held to the tables by a test
+   (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
+   59 constants wait for their natives, being of 1.26a's own types, whose
+   natives take them and don't know them: events (17), 13 players' colours,
+   the camera's fields (7), volume groups (7), a race; and 14 of the frames'.
 2. **Units and events:** units (26), damage events (8),
    players (5), triggers (7), queued orders (9).
 3. **Abilities and items:** a unit's ability by its handle, its cooldown, cost
@@ -106,7 +109,5 @@ from what the game already has to what it hasn't at all.
 
 ## To be decided
 
-- Arrays: 8192 as in 1.26a. A map's own setting for 32768 (Reforged's maps may
-  count on it)?
 - What isn't done yet: not declared, so the build says it (as now), or
   declared, doing nothing, with a warning of the build?

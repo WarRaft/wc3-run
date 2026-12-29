@@ -1,49 +1,49 @@
 type	reforged	ujapi	jvm
-abilitybooleanfield	handle	agentdatafield	
-abilitybooleanlevelarrayfield	handle	abilitybooleanlevelfield	
-abilitybooleanlevelfield	handle	abilitybooleanfield	
-abilityintegerfield	handle	agentdatafield	
-abilityintegerlevelarrayfield	handle	abilityintegerlevelfield	
-abilityintegerlevelfield	handle	abilityintegerfield	
-abilityrealfield	handle	agentdatafield	
-abilityreallevelarrayfield	handle	abilityreallevelfield	
-abilityreallevelfield	handle	abilityrealfield	
-abilitystringfield	handle	agentdatafield	
-abilitystringlevelarrayfield	handle	abilitystringlevelfield	
-abilitystringlevelfield	handle	abilitystringfield	
-animtype	handle	mappedtype	
-armortype	handle	handle	
-commandbuttoneffect	handle	handle	
-defensetype	handle	handle	
-equipmentType	handle		
-fogstyle	handle		
+abilitybooleanfield	handle	agentdatafield	handle
+abilitybooleanlevelarrayfield	handle	abilitybooleanlevelfield	handle
+abilitybooleanlevelfield	handle	abilitybooleanfield	handle
+abilityintegerfield	handle	agentdatafield	handle
+abilityintegerlevelarrayfield	handle	abilityintegerlevelfield	handle
+abilityintegerlevelfield	handle	abilityintegerfield	handle
+abilityrealfield	handle	agentdatafield	handle
+abilityreallevelarrayfield	handle	abilityreallevelfield	handle
+abilityreallevelfield	handle	abilityrealfield	handle
+abilitystringfield	handle	agentdatafield	handle
+abilitystringlevelarrayfield	handle	abilitystringlevelfield	handle
+abilitystringlevelfield	handle	abilitystringfield	handle
+animtype	handle	mappedtype	handle
+armortype	handle	handle	handle
+commandbuttoneffect	handle	handle	handle
+defensetype	handle	handle	handle
+equipmentType	handle		handle
+fogstyle	handle		handle
 frameeventtype	handle	handle	handle
 framehandle	agent	agent	agent
 framepointtype	handle	handle	handle
-heroattribute	handle	handle	
-itemTag	handle		
-itembooleanfield	handle	widgetbooleanfield	
-itemintegerfield	handle	widgetintegerfield	
-itemrealfield	handle	widgetrealfield	
-itemstringfield	handle	widgetstringfield	
-loadoutslot	handle		
-metakeytype	handle		
-minimapicon	handle	handle	
-mousebuttontype	handle	handle	
-movetype	handle	flagtype	
+heroattribute	handle	handle	handle
+itemTag	handle		handle
+itembooleanfield	handle	widgetbooleanfield	handle
+itemintegerfield	handle	widgetintegerfield	handle
+itemrealfield	handle	widgetrealfield	handle
+itemstringfield	handle	widgetstringfield	handle
+loadoutslot	handle		handle
+metakeytype	handle		handle
+minimapicon	handle	handle	handle
+mousebuttontype	handle	handle	handle
+movetype	handle	flagtype	handle
 originframetype	handle	handle	handle
-oskeytype	handle	handle	
-pathingflag	handle	flagtype	
-regentype	handle	handle	
-subanimtype	handle	animtype	
-targetflag	handle	flagtype	
+oskeytype	handle	handle	handle
+pathingflag	handle	flagtype	handle
+regentype	handle	handle	handle
+subanimtype	handle	animtype	handle
+targetflag	handle	flagtype	handle
 textaligntype	handle	handle	handle
-unitbooleanfield	handle	widgetbooleanfield	
-unitcategory	handle	flagtype	
-unitintegerfield	handle	widgetintegerfield	
-unitrealfield	handle	widgetrealfield	
-unitstringfield	handle	widgetstringfield	
-unitweaponbooleanfield	handle	agentdatafield	
-unitweaponintegerfield	handle	agentdatafield	
-unitweaponrealfield	handle	agentdatafield	
-unitweaponstringfield	handle	agentdatafield	
+unitbooleanfield	handle	widgetbooleanfield	handle
+unitcategory	handle	flagtype	handle
+unitintegerfield	handle	widgetintegerfield	handle
+unitrealfield	handle	widgetrealfield	handle
+unitstringfield	handle	widgetstringfield	handle
+unitweaponbooleanfield	handle	agentdatafield	handle
+unitweaponintegerfield	handle	agentdatafield	handle
+unitweaponrealfield	handle	agentdatafield	handle
+unitweaponstringfield	handle	agentdatafield	handle

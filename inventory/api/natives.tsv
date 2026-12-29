@@ -60,14 +60,14 @@ camera	CameraSetFocalDistance	(real) nothing		same			0
 camera	EnableCameraBlocker	(rect, boolean) nothing					1
 camera	GetCameraFieldControlledByInput	(camerafield) boolean					0
 camera	SetCameraFieldControlledByInput	(camerafield, boolean) nothing					1
-conversions	ConvertAnimType	(integer) animtype		same			0
-conversions	ConvertArmorType	(integer) armortype		same			0
-conversions	ConvertDefenseType	(integer) defensetype		same			0
-conversions	ConvertMoveType	(integer) movetype		same			0
-conversions	ConvertPathingFlag	(integer) pathingflag		same			0
-conversions	ConvertRegenType	(integer) regentype		same			0
-conversions	ConvertSubAnimType	(integer) subanimtype		same			0
-conversions	ConvertTargetFlag	(integer) targetflag		same			0
+conversions	ConvertAnimType	(integer) animtype		same	same		0
+conversions	ConvertArmorType	(integer) armortype		same	same		0
+conversions	ConvertDefenseType	(integer) defensetype		same	same		0
+conversions	ConvertMoveType	(integer) movetype		same	same		0
+conversions	ConvertPathingFlag	(integer) pathingflag		same	same		0
+conversions	ConvertRegenType	(integer) regentype		same	same		0
+conversions	ConvertSubAnimType	(integer) subanimtype		same	same		0
+conversions	ConvertTargetFlag	(integer) targetflag		same	same		0
 conversions	ConvertTextAlignType	(integer) textaligntype		same	same		0
 damage events	BlzGetEventDamageTarget	() unit		same			0
 damage events	BlzGetEventDamageType	() damagetype		same			0
@@ -173,9 +173,9 @@ equipment and bags	BlzUnitHasItemEquipped	(unit, item) boolean					0
 equipment and bags	BlzUnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean					0
 equipment and bags	BlzUnitItemInBagSlot	(unit, integer) item					6
 equipment and bags	BlzUnitItemInEquipmentSlot	(unit, loadoutslot) item					6
-equipment and bags	ConvertEquipmentType	(integer) equipmentType					0
-equipment and bags	ConvertItemTag	(integer) itemTag					0
-equipment and bags	ConvertLoadoutSlot	(integer) loadoutslot					5
+equipment and bags	ConvertEquipmentType	(integer) equipmentType			same		0
+equipment and bags	ConvertItemTag	(integer) itemTag			same		0
+equipment and bags	ConvertLoadoutSlot	(integer) loadoutslot			same		5
 equipment and bags	GetEquippedItem	() item					0
 equipment and bags	GetItemEquipmentType	(item) equipmentType					0
 equipment and bags	GetItemTag	(item) itemTag					0
@@ -247,30 +247,30 @@ fields	BlzSetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer, bool
 fields	BlzSetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer, integer) boolean		same			1
 fields	BlzSetUnitWeaponRealField	(unit, unitweaponrealfield, integer, real) boolean		same			1
 fields	BlzSetUnitWeaponStringField	(unit, unitweaponstringfield, integer, string) boolean		same			1
-fields	ConvertAbilityBooleanField	(integer) abilitybooleanfield		same			0
-fields	ConvertAbilityBooleanLevelArrayField	(integer) abilitybooleanlevelarrayfield		same			0
-fields	ConvertAbilityBooleanLevelField	(integer) abilitybooleanlevelfield		same			0
-fields	ConvertAbilityIntegerField	(integer) abilityintegerfield		same			0
-fields	ConvertAbilityIntegerLevelArrayField	(integer) abilityintegerlevelarrayfield		same			0
-fields	ConvertAbilityIntegerLevelField	(integer) abilityintegerlevelfield		same			0
-fields	ConvertAbilityRealField	(integer) abilityrealfield		same			0
-fields	ConvertAbilityRealLevelArrayField	(integer) abilityreallevelarrayfield		same			0
-fields	ConvertAbilityRealLevelField	(integer) abilityreallevelfield		same			0
-fields	ConvertAbilityStringField	(integer) abilitystringfield		same			0
-fields	ConvertAbilityStringLevelArrayField	(integer) abilitystringlevelarrayfield		same			0
-fields	ConvertAbilityStringLevelField	(integer) abilitystringlevelfield		same			0
-fields	ConvertItemBooleanField	(integer) itembooleanfield		same			0
-fields	ConvertItemIntegerField	(integer) itemintegerfield		same			0
-fields	ConvertItemRealField	(integer) itemrealfield		same			0
-fields	ConvertItemStringField	(integer) itemstringfield		same			0
-fields	ConvertUnitBooleanField	(integer) unitbooleanfield		same			0
-fields	ConvertUnitIntegerField	(integer) unitintegerfield		same			0
-fields	ConvertUnitRealField	(integer) unitrealfield		same			0
-fields	ConvertUnitStringField	(integer) unitstringfield		same			0
-fields	ConvertUnitWeaponBooleanField	(integer) unitweaponbooleanfield		same			0
-fields	ConvertUnitWeaponIntegerField	(integer) unitweaponintegerfield		same			0
-fields	ConvertUnitWeaponRealField	(integer) unitweaponrealfield		same			0
-fields	ConvertUnitWeaponStringField	(integer) unitweaponstringfield		same			0
+fields	ConvertAbilityBooleanField	(integer) abilitybooleanfield		same	same		0
+fields	ConvertAbilityBooleanLevelArrayField	(integer) abilitybooleanlevelarrayfield		same	same		0
+fields	ConvertAbilityBooleanLevelField	(integer) abilitybooleanlevelfield		same	same		0
+fields	ConvertAbilityIntegerField	(integer) abilityintegerfield		same	same		0
+fields	ConvertAbilityIntegerLevelArrayField	(integer) abilityintegerlevelarrayfield		same	same		0
+fields	ConvertAbilityIntegerLevelField	(integer) abilityintegerlevelfield		same	same		0
+fields	ConvertAbilityRealField	(integer) abilityrealfield		same	same		0
+fields	ConvertAbilityRealLevelArrayField	(integer) abilityreallevelarrayfield		same	same		0
+fields	ConvertAbilityRealLevelField	(integer) abilityreallevelfield		same	same		0
+fields	ConvertAbilityStringField	(integer) abilitystringfield		same	same		0
+fields	ConvertAbilityStringLevelArrayField	(integer) abilitystringlevelarrayfield		same	same		0
+fields	ConvertAbilityStringLevelField	(integer) abilitystringlevelfield		same	same		0
+fields	ConvertItemBooleanField	(integer) itembooleanfield		same	same		0
+fields	ConvertItemIntegerField	(integer) itemintegerfield		same	same		0
+fields	ConvertItemRealField	(integer) itemrealfield		same	same		0
+fields	ConvertItemStringField	(integer) itemstringfield		same	same		0
+fields	ConvertUnitBooleanField	(integer) unitbooleanfield		same	same		0
+fields	ConvertUnitIntegerField	(integer) unitintegerfield		same	same		0
+fields	ConvertUnitRealField	(integer) unitrealfield		same	same		0
+fields	ConvertUnitStringField	(integer) unitstringfield		same	same		0
+fields	ConvertUnitWeaponBooleanField	(integer) unitweaponbooleanfield		same	same		0
+fields	ConvertUnitWeaponIntegerField	(integer) unitweaponintegerfield		same	same		0
+fields	ConvertUnitWeaponRealField	(integer) unitweaponrealfield		same	same		0
+fields	ConvertUnitWeaponStringField	(integer) unitweaponstringfield		same	same		0
 fog	BlzSetTerrainFogColor	(real, real, real) nothing					1
 fog	BlzSetTerrainFogDensity	(real) nothing					1
 fog	BlzSetTerrainFogDrawOverSky	(boolean) nothing					1
@@ -282,7 +282,7 @@ fog	BlzSetTerrainFogMaxLinearDensity	(real) nothing					1
 fog	BlzSetTerrainFogStyle	(fogstyle) nothing					1
 fog	BlzSetTerrainFogZEnd	(real) nothing					1
 fog	BlzSetTerrainFogZStart	(real) nothing					1
-fog	ConvertFogStyle	(integer) fogstyle					1
+fog	ConvertFogStyle	(integer) fogstyle			same		1
 fog	SetTerrainFogExV	(integer, real, real, real, real, real, real, real, real, real, real) nothing					1
 frames	BlzCreateFrame	(string, framehandle, integer, integer) framehandle		same	same		0
 frames	BlzCreateFrameByType	(string, string, framehandle, string, integer) framehandle		same	same		0
@@ -388,8 +388,8 @@ input	BlzIsMetaKeyPressed	(integer) boolean					1
 input	BlzIsMouseButtonPressed	(mousebuttontype) boolean					1
 input	BlzSetMousePos	(integer, integer) nothing		same			0
 input	BlzTriggerRegisterPlayerKeyEvent	(trigger, player, oskeytype, integer, boolean) event		same			0
-input	ConvertMouseButtonType	(integer) mousebuttontype		same			0
-input	ConvertOsKeyType	(integer) oskeytype		same			0
+input	ConvertMouseButtonType	(integer) mousebuttontype		same	same		0
+input	ConvertOsKeyType	(integer) oskeytype		same	same		0
 input	GetDialogueSpeakerNameKey	(sound) string		same			2
 input	GetDialogueTextKey	(sound) string		same			2
 input	SetDialogueSpeakerNameKey	(sound, string) boolean		same			0
@@ -538,8 +538,8 @@ units	BlzUnitForceStopOrder	(unit, boolean) nothing		same			0
 units	BlzUnitHeal	(unit, unit, real, boolean, boolean) real					2
 units	BlzUnitInterruptAttack	(unit) nothing		same			0
 units	BlzUnitIsAlive	(unit) boolean		near		IsUnitAlive (unit) boolean	2
-units	ConvertHeroAttribute	(integer) heroattribute		same			0
-units	ConvertUnitCategory	(integer) unitcategory		same			0
+units	ConvertHeroAttribute	(integer) heroattribute		same	same		0
+units	ConvertUnitCategory	(integer) unitcategory		same	same		0
 units	CreateMinimapIconOnUnit	(unit, integer, integer, integer, string, fogstate) minimapicon		same			1
 water	BlzSetHDWaterColor	(integer, integer, integer) nothing					1
 water	BlzSetHDWaterColorOverride	(boolean) nothing					3

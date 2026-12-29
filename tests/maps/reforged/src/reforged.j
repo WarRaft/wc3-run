@@ -10,6 +10,7 @@ library ReforgedTests initializer Init
         private integer count = 0
         private group kept
         private boolean asleep = false
+        private integer array long
     endglobals
 
     private function Say takes string what, string value returns nothing
@@ -28,7 +29,14 @@ library ReforgedTests initializer Init
         call SayI("or of a negative", BlzBitOr(-16, 5))
         call SayI("xor", BlzBitXor(15, -1))
         call SayI("round 0.5", MathRound(0.5))
+        // (The literal is 0.5 to the game's lexer; the number itself, 0.)
         call SayI("round 0.49999997", MathRound(0.49999997))
+        call SayI("round just under 0.5", MathRound(I2R(16777215) / 33554432.0))
+        call SayI("0.49999997 * 2^25", R2I(0.49999997 * 33554432.0))
+        call SayI("0.1 * 2^27", R2I(0.1 * 134217728.0))
+        call SayI("3.14159 * 2^22", R2I(3.14159 * 4194304.0))
+        call SayI("0.03 * 2^29", R2I(0.03 * 536870912.0))
+        call SayI("522.35 * 2^14", R2I(522.35 * 16384.0))
         call SayI("round 1.5", MathRound(1.5))
         call SayI("round 2.5", MathRound(2.5))
         call SayI("round -0.5", MathRound(-0.5))
@@ -53,6 +61,20 @@ library ReforgedTests initializer Init
             set i = i + 1
         endloop
         return s
+    endfunction
+
+    private function Constants takes nothing returns nothing
+        call SayI("key A", GetHandleId(OSKEY_A))
+        call SayI("a field", GetHandleId(ABILITY_RLF_COOLDOWN))
+        call SayI("a unit's", GetHandleId(UNIT_IF_LEVEL))
+        call SayI("the left button", GetHandleId(MOUSE_BUTTON_TYPE_LEFT))
+        call SayI("a type of armour", GetHandleId(ConvertArmorType(3)))
+        call Say("the same", I2S(IntegerTertiaryOp(ConvertArmorType(3) == ARMOR_TYPE_WOOD, 1, 0)))
+        call SayI("arrays", JASS_MAX_ARRAY_SIZE)
+        set long[8191] = 1
+        set long[8192] = 2
+        set long[32767] = 3
+        set long[32768] = 4
     endfunction
 
     private function Make takes integer id returns unit
@@ -114,6 +136,7 @@ library ReforgedTests initializer Init
 
     private function Run takes nothing returns nothing
         call Numbers()
+        call Constants()
         call Groups()
     endfunction
 
@@ -129,6 +152,7 @@ library ReforgedTests initializer Init
         local integer i = 0
         call Say("asleep still", I2S(IntegerTertiaryOp(asleep, 1, 0)))
         call Again("after the save")
+        call Say("long", I2S(long[8191]) + " " + I2S(long[8192]) + " " + I2S(long[32767]) + " " + I2S(long[32768]))
         call SayI("add after the save", BlzGroupAddGroupFast(kept, CreateGroup()))
         call PreloadGenClear()
         call PreloadGenStart()

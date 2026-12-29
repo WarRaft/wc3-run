@@ -10,4 +10,5 @@ sources=src
 
 [build]
 script=jvm
+array_size=32768
 out=build/reforged.w3x

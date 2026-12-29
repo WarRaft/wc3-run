@@ -50,6 +50,53 @@ fn jvm_j_is_what_wc3_run_gives() {
     }
 }
 
+/// Reforged's constants of 1.26a's own types that jvm.j leaves out: the
+/// game's natives take them and don't know them (docs/reforged-api.md); the
+/// frames' ones frames.rs has nothing for.
+const LEFT_OUT: &[&str] = &["playercolor", "volumegroup", "camerafield", "playerevent", "playerunitevent", "unitevent", "gameevent", "racepreference", "originframetype", "frameeventtype"];
+
+/// Where jvm.j's isn't Reforged's: said in docs/reforged-api.md.
+const OTHERWISE: &[&str] = &["ITEM_TYPE_EQUIPMENT"];
+
+/// jvm.j against the comparison's tables (tools/api.py): a type, a native,
+/// a constant of Reforged's is declared as Reforged declares it, and what
+/// it leaves out of the types and constants is what's said.
+#[test]
+fn jvm_j_is_reforgeds() {
+    // A value as the tables write it: no spaces, numbers in decimal.
+    let value = |v: &str| {
+        let v: String = v.split_whitespace().collect();
+        match v.split_once('$').or_else(|| v.split_once("0x")) {
+            Some((before, hex)) => format!("{before}{})", u32::from_str_radix(hex.trim_end_matches(')'), 16).unwrap()),
+            None => v,
+        }
+    };
+    let (mut types, mut globals) = (std::collections::HashMap::new(), std::collections::HashMap::new());
+    for line in JVM_J.lines().map(str::trim) {
+        if let Some((name, of)) = line.strip_prefix("type ").and_then(|r| r.split_once(" extends ")) {
+            assert!(types.insert(name, of.to_string()).is_none(), "{name} twice");
+        } else if let Some((left, v)) = line.strip_prefix("constant ").and_then(|r| r.split_once(" = ")) {
+            let (ty, name) = left.split_once(' ').unwrap();
+            assert!(globals.insert(name, format!("{ty} {}", value(v))).is_none(), "{name} twice");
+        }
+    }
+    for row in include_str!("../../inventory/api/types.tsv").lines().skip(1) {
+        let c: Vec<&str> = row.split('\t').collect();
+        assert_eq!(types.get(c[0]).map(String::as_str), Some(c[1]), "type {}", c[0]);
+    }
+    for row in include_str!("../../inventory/api/globals.tsv").lines().skip(1) {
+        let c: Vec<&str> = row.split('\t').collect();
+        // Blizzard.j's come with its functions; 1.26a's own stay.
+        if c[1].is_empty() || !c[2].is_empty() || c[0].starts_with("bj_") || c[0].starts_with("gg_") || OTHERWISE.contains(&c[0]) {
+            continue;
+        }
+        match globals.get(c[0]) {
+            Some(v) => assert_eq!(v, c[1], "{}", c[0]),
+            None => assert!(LEFT_OUT.contains(&c[1].split(' ').next().unwrap()), "{} isn't in jvm.j", c[0]),
+        }
+    }
+}
+
 #[test]
 fn origin_kinds_by_their_constants() {
     for &k in crate::game::frames::ORIGIN_KINDS {

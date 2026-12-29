@@ -28,6 +28,11 @@ const COUNT: u32 = 0x10;
 const NEXT: u32 = 4;
 const UNIT: u32 = 8;
 
+/// A number as a value of one of Reforged's types: the number itself.
+fn convert(c: &mut Call) -> u64 {
+    c.arg(0) as u64
+}
+
 fn bit_and(c: &mut Call) -> u64 {
     (c.arg(0) & c.arg(1)) as u64
 }
@@ -142,4 +147,44 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzGroupUnitAt", signature: "(Hgroup;I)Hunit;", handler: group_unit_at },
     Native { name: "BlzGroupAddGroupFast", signature: "(Hgroup;Hgroup;)I", handler: add_group },
     Native { name: "BlzGroupRemoveGroupFast", signature: "(Hgroup;Hgroup;)I", handler: remove_group },
+    Native { name: "ConvertMouseButtonType", signature: "(I)Hmousebuttontype;", handler: convert },
+    Native { name: "ConvertAnimType", signature: "(I)Hanimtype;", handler: convert },
+    Native { name: "ConvertSubAnimType", signature: "(I)Hsubanimtype;", handler: convert },
+    Native { name: "ConvertOsKeyType", signature: "(I)Hoskeytype;", handler: convert },
+    Native { name: "ConvertAbilityIntegerField", signature: "(I)Habilityintegerfield;", handler: convert },
+    Native { name: "ConvertAbilityRealField", signature: "(I)Habilityrealfield;", handler: convert },
+    Native { name: "ConvertAbilityBooleanField", signature: "(I)Habilitybooleanfield;", handler: convert },
+    Native { name: "ConvertAbilityStringField", signature: "(I)Habilitystringfield;", handler: convert },
+    Native { name: "ConvertAbilityIntegerLevelField", signature: "(I)Habilityintegerlevelfield;", handler: convert },
+    Native { name: "ConvertAbilityRealLevelField", signature: "(I)Habilityreallevelfield;", handler: convert },
+    Native { name: "ConvertAbilityBooleanLevelField", signature: "(I)Habilitybooleanlevelfield;", handler: convert },
+    Native { name: "ConvertAbilityStringLevelField", signature: "(I)Habilitystringlevelfield;", handler: convert },
+    Native { name: "ConvertAbilityIntegerLevelArrayField", signature: "(I)Habilityintegerlevelarrayfield;", handler: convert },
+    Native { name: "ConvertAbilityRealLevelArrayField", signature: "(I)Habilityreallevelarrayfield;", handler: convert },
+    Native { name: "ConvertAbilityBooleanLevelArrayField", signature: "(I)Habilitybooleanlevelarrayfield;", handler: convert },
+    Native { name: "ConvertAbilityStringLevelArrayField", signature: "(I)Habilitystringlevelarrayfield;", handler: convert },
+    Native { name: "ConvertUnitIntegerField", signature: "(I)Hunitintegerfield;", handler: convert },
+    Native { name: "ConvertUnitRealField", signature: "(I)Hunitrealfield;", handler: convert },
+    Native { name: "ConvertUnitBooleanField", signature: "(I)Hunitbooleanfield;", handler: convert },
+    Native { name: "ConvertUnitStringField", signature: "(I)Hunitstringfield;", handler: convert },
+    Native { name: "ConvertUnitWeaponIntegerField", signature: "(I)Hunitweaponintegerfield;", handler: convert },
+    Native { name: "ConvertUnitWeaponRealField", signature: "(I)Hunitweaponrealfield;", handler: convert },
+    Native { name: "ConvertUnitWeaponBooleanField", signature: "(I)Hunitweaponbooleanfield;", handler: convert },
+    Native { name: "ConvertUnitWeaponStringField", signature: "(I)Hunitweaponstringfield;", handler: convert },
+    Native { name: "ConvertItemIntegerField", signature: "(I)Hitemintegerfield;", handler: convert },
+    Native { name: "ConvertItemRealField", signature: "(I)Hitemrealfield;", handler: convert },
+    Native { name: "ConvertItemBooleanField", signature: "(I)Hitembooleanfield;", handler: convert },
+    Native { name: "ConvertItemStringField", signature: "(I)Hitemstringfield;", handler: convert },
+    Native { name: "ConvertMoveType", signature: "(I)Hmovetype;", handler: convert },
+    Native { name: "ConvertTargetFlag", signature: "(I)Htargetflag;", handler: convert },
+    Native { name: "ConvertArmorType", signature: "(I)Harmortype;", handler: convert },
+    Native { name: "ConvertHeroAttribute", signature: "(I)Hheroattribute;", handler: convert },
+    Native { name: "ConvertDefenseType", signature: "(I)Hdefensetype;", handler: convert },
+    Native { name: "ConvertRegenType", signature: "(I)Hregentype;", handler: convert },
+    Native { name: "ConvertUnitCategory", signature: "(I)Hunitcategory;", handler: convert },
+    Native { name: "ConvertPathingFlag", signature: "(I)Hpathingflag;", handler: convert },
+    Native { name: "ConvertFogStyle", signature: "(I)Hfogstyle;", handler: convert },
+    Native { name: "ConvertEquipmentType", signature: "(I)HequipmentType;", handler: convert },
+    Native { name: "ConvertItemTag", signature: "(I)HitemTag;", handler: convert },
+    Native { name: "ConvertLoadoutSlot", signature: "(I)Hloadoutslot;", handler: convert },
 ];

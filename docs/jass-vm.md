@@ -41,11 +41,16 @@ functions and waiting threads, natives called, the save) is said in
 ## What the game's interpreter does, kept
 
 - Integers wrap; reals are the game's softfloat.
+- A real's literal is what the game's lexer makes of it (`JassLex_Real`):
+  the integer part + the fraction's digits / 10 to their count, in softfloat,
+  so not the nearest float (`0.49999997` is 0.5). The program carries the
+  digits, the VM works them out as it starts.
 - `==` of reals is a difference under 0.001, `!=` their bits.
 - A division by zero (an integer or a real) ends the thread; so does a
   variable read before it's set.
 - `not` is "not above zero"; `and`/`or` stop early.
-- Arrays of 8192: past them read as zero and not set.
+- Arrays of 8192, or of the build's `array_size=` (in the program; an array
+  declared with more has its own): past them read as zero and not set.
 - Handles are held by variables (set: the old let go, the new held, when they
   differ) and parameters, let go when a function returns.
 - A global's change is told on (TriggerRegisterVariableEvent's callback).

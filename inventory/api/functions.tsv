@@ -52,7 +52,7 @@ BlzSetTerrainFogHeightStartBJ	(real) nothing	new	BlzSetTerrainFogHeightStart	Blz
 BlzSetTerrainFogLinearEndBJ	(real) nothing	new	BlzSetTerrainFogLinearEnd	BlzSetTerrainFogLinearEnd
 BlzSetTerrainFogLinearStartBJ	(real) nothing	new	BlzSetTerrainFogLinearStart	BlzSetTerrainFogLinearStart
 BlzSetTerrainFogMaxLinearDensityBJ	(real) nothing	new	BlzSetTerrainFogMaxLinearDensity	BlzSetTerrainFogMaxLinearDensity
-BlzSetTerrainFogStyleBJ	(integer) nothing	new	BlzSetTerrainFogStyle ConvertFogStyle	BlzSetTerrainFogStyle ConvertFogStyle
+BlzSetTerrainFogStyleBJ	(integer) nothing	new	BlzSetTerrainFogStyle ConvertFogStyle	BlzSetTerrainFogStyle
 BlzSetTerrainFogZEndBJ	(real) nothing	new	BlzSetTerrainFogZEnd	BlzSetTerrainFogZEnd
 BlzSetTerrainFogZStartBJ	(real) nothing	new	BlzSetTerrainFogZStart	BlzSetTerrainFogZStart
 BlzSetUnitBooleanFieldBJ	(unit, unitbooleanfield, boolean) nothing	new	BlzSetUnitBooleanField	BlzSetUnitBooleanField
@@ -83,12 +83,12 @@ DestroyEffectAfterTimeBJ	(effect, real) nothing	new
 DestroyEffectAsyncBJ	() nothing	new		
 DisallowHeroGlowOnAllUnitsBJ	() nothing	new		
 DisallowHeroGlowOnUnitBJ	(unit) nothing	new	DisallowHeroGlowOnUnit	DisallowHeroGlowOnUnit
-GetEquipmentInventoryIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot ConvertLoadoutSlot
-GetEquipmentInventoryIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot
+GetEquipmentInventoryIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot
+GetEquipmentInventoryIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
 GetInventoryBagIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInBagSlot	BlzGetItemEquipmentType BlzUnitItemInBagSlot
 GetInventoryBagIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
-GetItemEquippedByHeroOfEquipmentTypeBJ	(unit, equipmentType) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot
-GetItemEquippedByHeroOfTypeBJ	(unit, integer) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot
+GetItemEquippedByHeroOfEquipmentTypeBJ	(unit, equipmentType) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
+GetItemEquippedByHeroOfTypeBJ	(unit, integer) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
 GetItemOfEquipmentTypeFromUnitBagBJ	(unit, equipmentType) item	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
 GetItemOfTypeFromUnitBagBJ	(unit, integer) item	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
 GetLastCreatedCommandButtonEffectBJ	() commandbuttoneffect	new		
@@ -136,7 +136,7 @@ TriggerRegisterTrainCommandEventBJ	(trigger, integer) event	new	TriggerRegisterC
 TriggerRegisterUpgradeCommandEventBJ	(trigger, integer) event	new	TriggerRegisterUpgradeCommandEvent	TriggerRegisterUpgradeCommandEvent
 UnitEquipItemByIdSwapped	(integer, unit) item	new	BlzUnitEquipItem	BlzUnitEquipItem
 UnitEquipItemSwapped	(item, unit) boolean	new	BlzUnitEquipItem	BlzUnitEquipItem
-UnitEquipmentCount	(unit) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot
+UnitEquipmentCount	(unit) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
 UnitExtendedInventoryCount	(unit) integer	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
 UnitExtendedInventorySizeBJ	(unit) integer	new	BlzUnitExtendedInventorySize	BlzUnitExtendedInventorySize
 UnitHasItemOfTypeBaggedBJ	(unit, integer) boolean	new		
