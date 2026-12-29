@@ -485,9 +485,9 @@ order, [reforged-api.md](reforged-api.md). A null or a bad index does nothing
 - The players' numbers are 1.26a's: `GetBJMaxPlayers` 12, `GetBJMaxPlayerSlots`
   16, `GetPlayerNeutralAggressive` 12, `GetBJPlayerNeutralVictim` 13,
   `GetBJPlayerNeutralExtra` 14, `GetPlayerNeutralPassive` 15.
-- A group's list: `BlzGroupGetSize`, `BlzGroupUnitAt` (the game's order: by
-  type, heroes first; a unit removed from the game still counts till the
-  group is gone through, null at its place). `BlzGroupAddGroupFast(a, b)` puts
+- A group's list: `BlzGroupGetSize`, `BlzGroupUnitAt` (the game's order,
+  not the one they were added in; a unit removed from the game still counts
+  after it's gone, null at its place). `BlzGroupAddGroupFast(a, b)` puts
   b's units in a, `BlzGroupRemoveGroupFast(a, b)` takes b's out of a; how many
   went in or out. A group with itself: adds none, removes all.
 - `ITEM_TYPE_EQUIPMENT`: a type of ours, 9; no item of the game's is of it.
