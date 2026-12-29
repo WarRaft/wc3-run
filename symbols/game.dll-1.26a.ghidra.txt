@@ -8,6 +8,7 @@ Sha1_Block 0x6f00b3a0 f
 Image_SetHeight 0x6f00d9a0 f
 Image_SetPlace 0x6f00d9c0 f
 Image_New 0x6f00da90 f
+World_CloseTilesetArchive 0x6f00e640 f
 Random_Next 0x6f011390 f
 Vec3_Normalize 0x6f011550 f
 Platforms_Unplace 0x6f0116a0 f
@@ -15,6 +16,7 @@ Platforms_Meet 0x6f0116e0 f
 Platforms_HeightAt 0x6f011780 f
 Ground_HeightOver 0x6f0126f0 f
 Stage_Draw 0x6f016ba0 f
+World_OpenTilesetArchive 0x6f01ddd0 f
 Data_PickFolder 0x6f01f510 f
 Platforms_List 0x6f01f760 f
 Agent_ByHandle 0x6f03fa30 f

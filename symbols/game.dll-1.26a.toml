@@ -4743,3 +4743,14 @@ at = 0x6F3BBC70
 name = "Save_CustomPath"
 conv = "fastcall"
 about = "(a name of the script's, to; the size, a folder?, made anew?, that it's there) a save's path for SaveGame, CopySaveGame, RenameSaveDirectory ...: refused with `..` or `:` in it; else under CustomSaves\\<the map or campaign>\\ in the profile's folder."
+
+[[function]]
+at = 0x6F01DDD0
+name = "World_OpenTilesetArchive"
+conv = "fastcall"
+about = "(the map) the archive of its tileset, `%c.mpq` by the letter its war3map.w3i says (its info's +0x444, after the flags; not war3map.w3e's), opened where it lies in the game's archives at priority 6, the one before closed."
+
+[[function]]
+at = 0x6F00E640
+name = "World_CloseTilesetArchive"
+about = "The tileset's archive (0x6FAAE654) closed."
