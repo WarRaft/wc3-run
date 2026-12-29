@@ -1,0 +1,555 @@
+theme	native	reforged	1.26a	ujapi	jvm	near	calls
+abilities	BlzAdjustUnitAbilityCooldownPercent	(unit, integer, real) nothing					0
+abilities	BlzAdjustUnitAbilityCooldownRemaining	(unit, integer, real) nothing					0
+abilities	BlzEndUnitAbilityCooldown	(unit, integer) nothing		same			0
+abilities	BlzGetAbilityActivatedIcon	(integer) string		same			0
+abilities	BlzGetAbilityActivatedPosX	(integer) integer		same			0
+abilities	BlzGetAbilityActivatedPosY	(integer) integer		same			0
+abilities	BlzGetAbilityCooldown	(integer, integer) real		same			0
+abilities	BlzGetAbilityIcon	(integer) string		same			0
+abilities	BlzGetAbilityId	(ability) integer		same			0
+abilities	BlzGetAbilityManaCost	(integer, integer) integer		same			0
+abilities	BlzGetAbilityPosX	(integer) integer		same			0
+abilities	BlzGetAbilityPosY	(integer) integer		same			0
+abilities	BlzGetItemAbility	(item, integer) ability		same			0
+abilities	BlzGetItemAbilityByIndex	(item, integer) ability		same			0
+abilities	BlzGetUnitAbility	(unit, integer) ability		same			0
+abilities	BlzGetUnitAbilityByIndex	(unit, integer) ability		same			0
+abilities	BlzGetUnitAbilityCooldown	(unit, integer, integer) real		same			0
+abilities	BlzGetUnitAbilityCooldownPercent	(unit, integer) real					0
+abilities	BlzGetUnitAbilityCooldownRemaining	(unit, integer) real		same			0
+abilities	BlzGetUnitAbilityManaCost	(unit, integer, integer) integer		same			0
+abilities	BlzGetUnitAttackCooldown	(unit, integer) real		same			0
+abilities	BlzGetUnitMaxMana	(unit) integer		same			0
+abilities	BlzItemAddAbility	(item, integer) boolean		same			1
+abilities	BlzItemRemoveAbility	(item, integer) boolean		same			1
+abilities	BlzResetUnitTalents	(unit) nothing					0
+abilities	BlzSetAbilityActivatedIcon	(integer, string) nothing		same			0
+abilities	BlzSetAbilityActivatedPosX	(integer, integer) nothing		same			0
+abilities	BlzSetAbilityActivatedPosY	(integer, integer) nothing		same			0
+abilities	BlzSetAbilityIcon	(integer, string) nothing		same			0
+abilities	BlzSetAbilityPosX	(integer, integer) nothing		same			0
+abilities	BlzSetAbilityPosY	(integer, integer) nothing		same			0
+abilities	BlzSetUnitAbilityCooldown	(unit, integer, integer, real) nothing		same			0
+abilities	BlzSetUnitAbilityCooldownPercent	(unit, integer, real) nothing					0
+abilities	BlzSetUnitAbilityCooldownRemaining	(unit, integer, real) nothing		near		SetAbilityRemainingCooldown (ability, real) nothing	0
+abilities	BlzSetUnitAbilityManaCost	(unit, integer, integer, integer) nothing		same			0
+abilities	BlzSetUnitAttackCooldown	(unit, real, integer) nothing		same			0
+abilities	BlzSetUnitMaxMana	(unit, integer) nothing		same			0
+abilities	BlzStartUnitAbilityCooldown	(unit, integer, real) nothing		same			0
+abilities	BlzUnitDisableAbility	(unit, integer, boolean, boolean) nothing		same			0
+abilities	BlzUnitHideAbility	(unit, integer, boolean) nothing		same			0
+camera	AddCameraBlocker	(rect) nothing					0
+camera	BlzCameraGetCameraType	() integer					0
+camera	BlzCameraSetCameraType	(integer) nothing					0
+camera	BlzCameraSetupApplyForceDurationSmooth	(camerasetup, boolean, real, real, real, real) nothing		same			1
+camera	BlzCameraSetupGetCameraType	(camerasetup) integer					0
+camera	BlzCameraSetupGetLabel	(camerasetup) string		same			0
+camera	BlzCameraSetupSetCameraType	(camerasetup, integer) nothing					0
+camera	BlzCameraSetupSetLabel	(camerasetup, string) nothing		same			0
+camera	BlzGetCameraAllowsHotkeyTargetLock	() boolean					0
+camera	BlzGetModelCinematicGameCurrentShot	() integer					0
+camera	BlzGetModelCinematicGameRemainingTime	() real					0
+camera	BlzGetModelCinematicGameShotCount	() integer					0
+camera	BlzPlayModelCinematicGameAtPosition	(string, real, real, real, real) nothing					0
+camera	BlzPreloadModelCinematicGame	(string) boolean					0
+camera	BlzSetCameraAllowsHotkeyTargetLock	(boolean) nothing					3
+camera	BlzSetCinematicEnabledDE	(boolean) nothing					0
+camera	CameraSetDepthOfFieldScale	(real) nothing		same			0
+camera	CameraSetFocalDistance	(real) nothing		same			0
+camera	EnableCameraBlocker	(rect, boolean) nothing					1
+camera	GetCameraFieldControlledByInput	(camerafield) boolean					0
+camera	SetCameraFieldControlledByInput	(camerafield, boolean) nothing					1
+conversions	ConvertAnimType	(integer) animtype		same			0
+conversions	ConvertArmorType	(integer) armortype		same			0
+conversions	ConvertDefenseType	(integer) defensetype		same			0
+conversions	ConvertMoveType	(integer) movetype		same			0
+conversions	ConvertPathingFlag	(integer) pathingflag		same			0
+conversions	ConvertRegenType	(integer) regentype		same			0
+conversions	ConvertSubAnimType	(integer) subanimtype		same			0
+conversions	ConvertTargetFlag	(integer) targetflag		same			0
+conversions	ConvertTextAlignType	(integer) textaligntype		same	same		0
+damage events	BlzGetEventDamageTarget	() unit		same			0
+damage events	BlzGetEventDamageType	() damagetype		same			0
+damage events	BlzGetUnitBaseDamage	(unit, integer) integer		same			0
+damage events	BlzSetEventDamage	(real) nothing		same			0
+damage events	BlzSetEventDamageType	(damagetype) boolean		same			0
+damage events	BlzSetUnitBaseDamage	(unit, integer, integer) nothing		same			0
+damage events	GetPlayerHandicapDamage	(player) real		same			1
+damage events	SetPlayerHandicapDamage	(player, real) nothing		same			1
+destructables	BlzCreateDeadDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable					0
+destructables	BlzCreateDeadDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableWithSkin	(integer, real, real, real, real, integer, integer) destructable		same			0
+destructables	BlzCreateDeadDestructableWithSkinColor	(integer, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableWithSkinPitchRoll	(integer, real, real, real, real, real, real, integer, integer) destructable					0
+destructables	BlzCreateDeadDestructableWithSkinPitchRollColor	(integer, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableZPitchRoll	(integer, real, real, real, real, real, real, real, integer) destructable					0
+destructables	BlzCreateDeadDestructableZPitchRollWithColor	(integer, real, real, real, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableZWithColor	(integer, real, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableZWithSkin	(integer, real, real, real, real, real, integer, integer) destructable		same			0
+destructables	BlzCreateDeadDestructableZWithSkinColor	(integer, real, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDeadDestructableZWithSkinPitchRoll	(integer, real, real, real, real, real, real, real, integer, integer) destructable					0
+destructables	BlzCreateDeadDestructableZWithSkinPitchRollColor	(integer, real, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable					0
+destructables	BlzCreateDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableWithSkin	(integer, real, real, real, real, integer, integer) destructable		same			0
+destructables	BlzCreateDestructableWithSkinColor	(integer, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableWithSkinPitchRoll	(integer, real, real, real, real, real, real, integer, integer) destructable					0
+destructables	BlzCreateDestructableWithSkinPitchRollColor	(integer, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableZPitchRoll	(integer, real, real, real, real, real, real, real, integer) destructable					0
+destructables	BlzCreateDestructableZPitchRollWithColor	(integer, real, real, real, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableZWithColor	(integer, real, real, real, real, real, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableZWithSkin	(integer, real, real, real, real, real, integer, integer) destructable		same			0
+destructables	BlzCreateDestructableZWithSkinColor	(integer, real, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	BlzCreateDestructableZWithSkinPitchRoll	(integer, real, real, real, real, real, real, real, integer, integer) destructable					0
+destructables	BlzCreateDestructableZWithSkinPitchRollColor	(integer, real, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
+destructables	SetDestructableColor	(destructable, playercolor) nothing					0
+destructables	SetDestructableVertexColor	(destructable, integer, integer, integer, integer) nothing					1
+doodads	BlzGetDoodadId	(integer) integer		near		GetDoodadTypeId (doodad) integer	0
+doodads	BlzGetDoodadIsUsingModelAxes	(integer) boolean					0
+doodads	BlzGetDoodadPitch	(integer) real		near		GetDoodadPitch (doodad) real	0
+doodads	BlzGetDoodadRoll	(integer) real		near		GetDoodadRoll (doodad) real	0
+doodads	BlzGetDoodadScaleX	(integer) real		near		GetDoodadMatrixScaleX (doodad) real	0
+doodads	BlzGetDoodadScaleY	(integer) real		near		GetDoodadMatrixScaleY (doodad) real	0
+doodads	BlzGetDoodadScaleZ	(integer) real		near		GetDoodadMatrixScaleZ (doodad) real	0
+doodads	BlzGetDoodadVariation	(integer) integer					0
+doodads	BlzGetDoodadX	(integer) real		near		GetDoodadX (doodad) real	0
+doodads	BlzGetDoodadY	(integer) real		near		GetDoodadY (doodad) real	0
+doodads	BlzGetDoodadYaw	(integer) real		near		GetDoodadYaw (doodad) real	0
+doodads	BlzGetDoodadZ	(integer) real		near		GetDoodadZ (doodad) real	0
+doodads	BlzGetNumDoodads	() integer					0
+doodads	BlzSetSingleDoodadAnimation	(integer, string, boolean) nothing		near		SetDoodadAnimationEx (doodad, string) nothing	1
+doodads	BlzSetSingleDoodadColor	(integer, playercolor) nothing					1
+doodads	SetDoodadColor	(real, real, real, integer, boolean, playercolor) nothing					1
+doodads	SetDoodadColorRect	(rect, integer, playercolor) nothing					1
+effects	AllowHeroGlowOnUnit	(unit) nothing					2
+effects	BlzGetLocalSpecialEffectX	(effect) real		same			0
+effects	BlzGetLocalSpecialEffectY	(effect) real		same			0
+effects	BlzGetLocalSpecialEffectZ	(effect) real		same			0
+effects	BlzGetSpecialEffectScale	(effect) real		same			0
+effects	BlzPlaySpecialEffect	(effect, animtype) nothing		same			0
+effects	BlzPlaySpecialEffectWithTimeScale	(effect, animtype, real) nothing		same			0
+effects	BlzQueueSpecialEffectAnimation	(effect, string) nothing		near		QueueSpecialEffectAnimation (effect, string) nothing	0
+effects	BlzRemoveEffect	(effect) nothing					2
+effects	BlzResetSpecialEffectMatrix	(effect) nothing		same			0
+effects	BlzSetSpecialEffectAlpha	(effect, integer) nothing		same			0
+effects	BlzSetSpecialEffectAnimation	(effect, string) nothing		near		SetSpecialEffectAnimation (effect, string) nothing	0
+effects	BlzSetSpecialEffectAnimationBlendTime	(effect, real) nothing					0
+effects	BlzSetSpecialEffectColor	(effect, integer, integer, integer) nothing		same			0
+effects	BlzSetSpecialEffectColorByPlayer	(effect, player) nothing		same			0
+effects	BlzSetSpecialEffectHeight	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectMatrixScale	(effect, real, real, real) nothing		same			0
+effects	BlzSetSpecialEffectOrientation	(effect, real, real, real) nothing		same			0
+effects	BlzSetSpecialEffectPitch	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectPosition	(effect, real, real, real) nothing		same			0
+effects	BlzSetSpecialEffectPositionLoc	(effect, location) nothing		same			0
+effects	BlzSetSpecialEffectRoll	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectScale	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectTime	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectTimeScale	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectX	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectY	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectYaw	(effect, real) nothing		same			0
+effects	BlzSetSpecialEffectZ	(effect, real) nothing		same			0
+effects	BlzSpecialEffectAddSubAnimation	(effect, subanimtype) nothing		same			0
+effects	BlzSpecialEffectClearSubAnimations	(effect) nothing		same			0
+effects	BlzSpecialEffectRemoveSubAnimation	(effect, subanimtype) nothing		same			0
+effects	DisallowHeroGlowOnUnit	(unit) nothing					2
+effects	HeroGlowIsAllowedOnUnit	(unit) boolean					1
+equipment and bags	BlzGetEquippedItem	() item					0
+equipment and bags	BlzGetItemEquipmentType	(item) equipmentType					2
+equipment and bags	BlzGetItemTag	(item) itemTag					0
+equipment and bags	BlzIsItemEquipped	(item) boolean					0
+equipment and bags	BlzIsItemInBag	(item) boolean					0
+equipment and bags	BlzUnitCanEquipItemOfEquipmentType	(unit, equipmentType) boolean					0
+equipment and bags	BlzUnitEquipItem	(unit, item) boolean					2
+equipment and bags	BlzUnitExtendedInventorySize	(unit) integer					1
+equipment and bags	BlzUnitHasAnyItemEquipped	(unit) boolean					0
+equipment and bags	BlzUnitHasItemBagged	(unit, item) boolean					0
+equipment and bags	BlzUnitHasItemEquipmentOfType	(unit, equipmentType) boolean					0
+equipment and bags	BlzUnitHasItemEquipped	(unit, item) boolean					0
+equipment and bags	BlzUnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean					0
+equipment and bags	BlzUnitItemInBagSlot	(unit, integer) item					6
+equipment and bags	BlzUnitItemInEquipmentSlot	(unit, loadoutslot) item					6
+equipment and bags	ConvertEquipmentType	(integer) equipmentType					0
+equipment and bags	ConvertItemTag	(integer) itemTag					0
+equipment and bags	ConvertLoadoutSlot	(integer) loadoutslot					5
+equipment and bags	GetEquippedItem	() item					0
+equipment and bags	GetItemEquipmentType	(item) equipmentType					0
+equipment and bags	GetItemTag	(item) itemTag					0
+equipment and bags	IsItemEquipped	(item) boolean					0
+equipment and bags	IsItemInBag	(item) boolean					0
+equipment and bags	UnitCanEquipItemOfEquipmentType	(unit, equipmentType) boolean					0
+equipment and bags	UnitEquipItem	(unit, item) boolean					0
+equipment and bags	UnitExtendedInventorySize	(unit) integer					0
+equipment and bags	UnitHasAnyItemEquiped	(unit) boolean					0
+equipment and bags	UnitHasItemBagged	(unit, item) boolean					0
+equipment and bags	UnitHasItemEquipmentOfType	(unit, equipmentType) boolean					0
+equipment and bags	UnitHasItemEquipped	(unit, item) boolean					0
+equipment and bags	UnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean					0
+equipment and bags	UnitItemInBagSlot	(unit, integer) item					0
+equipment and bags	UnitItemInEquipmentSlot	(unit, loadoutslot) item					0
+fields	BlzAddAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same			1
+fields	BlzAddAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same			1
+fields	BlzAddAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same			1
+fields	BlzAddAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, string) boolean		same			1
+fields	BlzGetAbilityBooleanField	(ability, abilitybooleanfield) boolean		same			0
+fields	BlzGetAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, integer) boolean		same			0
+fields	BlzGetAbilityBooleanLevelField	(ability, abilitybooleanlevelfield, integer) boolean		same			0
+fields	BlzGetAbilityIntegerField	(ability, abilityintegerfield) integer		same			0
+fields	BlzGetAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) integer		same			0
+fields	BlzGetAbilityIntegerLevelField	(ability, abilityintegerlevelfield, integer) integer		same			0
+fields	BlzGetAbilityRealField	(ability, abilityrealfield) real		same			0
+fields	BlzGetAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, integer) real		same			0
+fields	BlzGetAbilityRealLevelField	(ability, abilityreallevelfield, integer) real		same			0
+fields	BlzGetAbilityStringField	(ability, abilitystringfield) string		same			0
+fields	BlzGetAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, integer) string		same			0
+fields	BlzGetAbilityStringLevelField	(ability, abilitystringlevelfield, integer) string		same			0
+fields	BlzGetItemBooleanField	(item, itembooleanfield) boolean		same			0
+fields	BlzGetItemIntegerField	(item, itemintegerfield) integer		same			0
+fields	BlzGetItemRealField	(item, itemrealfield) real		same			0
+fields	BlzGetItemStringField	(item, itemstringfield) string		same			0
+fields	BlzGetUnitBooleanField	(unit, unitbooleanfield) boolean		same			0
+fields	BlzGetUnitIntegerField	(unit, unitintegerfield) integer		same			0
+fields	BlzGetUnitRealField	(unit, unitrealfield) real		same			0
+fields	BlzGetUnitStringField	(unit, unitstringfield) string		same			0
+fields	BlzGetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer) boolean		same			0
+fields	BlzGetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer) integer		same			0
+fields	BlzGetUnitWeaponRealField	(unit, unitweaponrealfield, integer) real		same			0
+fields	BlzGetUnitWeaponStringField	(unit, unitweaponstringfield, integer) string		same			0
+fields	BlzRemoveAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same			1
+fields	BlzRemoveAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same			1
+fields	BlzRemoveAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same			1
+fields	BlzRemoveAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, string) boolean		same			1
+fields	BlzSetAbilityBooleanField	(ability, abilitybooleanfield, boolean) boolean		same			1
+fields	BlzSetAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, integer, boolean) boolean		same			1
+fields	BlzSetAbilityBooleanLevelField	(ability, abilitybooleanlevelfield, integer, boolean) boolean		same			1
+fields	BlzSetAbilityIntegerField	(ability, abilityintegerfield, integer) boolean		same			1
+fields	BlzSetAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer, integer) boolean		same			1
+fields	BlzSetAbilityIntegerLevelField	(ability, abilityintegerlevelfield, integer, integer) boolean		same			1
+fields	BlzSetAbilityRealField	(ability, abilityrealfield, real) boolean		same			1
+fields	BlzSetAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, integer, real) boolean		same			1
+fields	BlzSetAbilityRealLevelField	(ability, abilityreallevelfield, integer, real) boolean		same			1
+fields	BlzSetAbilityStringField	(ability, abilitystringfield, string) boolean		same			1
+fields	BlzSetAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, integer, string) boolean		same			1
+fields	BlzSetAbilityStringLevelField	(ability, abilitystringlevelfield, integer, string) boolean		same			1
+fields	BlzSetItemBooleanField	(item, itembooleanfield, boolean) boolean		same			1
+fields	BlzSetItemIntegerField	(item, itemintegerfield, integer) boolean		same			1
+fields	BlzSetItemRealField	(item, itemrealfield, real) boolean		same			1
+fields	BlzSetItemStringField	(item, itemstringfield, string) boolean		same			1
+fields	BlzSetUnitBooleanField	(unit, unitbooleanfield, boolean) boolean		same			1
+fields	BlzSetUnitIntegerField	(unit, unitintegerfield, integer) boolean		same			1
+fields	BlzSetUnitRealField	(unit, unitrealfield, real) boolean		same			1
+fields	BlzSetUnitStringField	(unit, unitstringfield, string) boolean		same			1
+fields	BlzSetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer, boolean) boolean		same			1
+fields	BlzSetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer, integer) boolean		same			1
+fields	BlzSetUnitWeaponRealField	(unit, unitweaponrealfield, integer, real) boolean		same			1
+fields	BlzSetUnitWeaponStringField	(unit, unitweaponstringfield, integer, string) boolean		same			1
+fields	ConvertAbilityBooleanField	(integer) abilitybooleanfield		same			0
+fields	ConvertAbilityBooleanLevelArrayField	(integer) abilitybooleanlevelarrayfield		same			0
+fields	ConvertAbilityBooleanLevelField	(integer) abilitybooleanlevelfield		same			0
+fields	ConvertAbilityIntegerField	(integer) abilityintegerfield		same			0
+fields	ConvertAbilityIntegerLevelArrayField	(integer) abilityintegerlevelarrayfield		same			0
+fields	ConvertAbilityIntegerLevelField	(integer) abilityintegerlevelfield		same			0
+fields	ConvertAbilityRealField	(integer) abilityrealfield		same			0
+fields	ConvertAbilityRealLevelArrayField	(integer) abilityreallevelarrayfield		same			0
+fields	ConvertAbilityRealLevelField	(integer) abilityreallevelfield		same			0
+fields	ConvertAbilityStringField	(integer) abilitystringfield		same			0
+fields	ConvertAbilityStringLevelArrayField	(integer) abilitystringlevelarrayfield		same			0
+fields	ConvertAbilityStringLevelField	(integer) abilitystringlevelfield		same			0
+fields	ConvertItemBooleanField	(integer) itembooleanfield		same			0
+fields	ConvertItemIntegerField	(integer) itemintegerfield		same			0
+fields	ConvertItemRealField	(integer) itemrealfield		same			0
+fields	ConvertItemStringField	(integer) itemstringfield		same			0
+fields	ConvertUnitBooleanField	(integer) unitbooleanfield		same			0
+fields	ConvertUnitIntegerField	(integer) unitintegerfield		same			0
+fields	ConvertUnitRealField	(integer) unitrealfield		same			0
+fields	ConvertUnitStringField	(integer) unitstringfield		same			0
+fields	ConvertUnitWeaponBooleanField	(integer) unitweaponbooleanfield		same			0
+fields	ConvertUnitWeaponIntegerField	(integer) unitweaponintegerfield		same			0
+fields	ConvertUnitWeaponRealField	(integer) unitweaponrealfield		same			0
+fields	ConvertUnitWeaponStringField	(integer) unitweaponstringfield		same			0
+fog	BlzSetTerrainFogColor	(real, real, real) nothing					1
+fog	BlzSetTerrainFogDensity	(real) nothing					1
+fog	BlzSetTerrainFogDrawOverSky	(boolean) nothing					1
+fog	BlzSetTerrainFogHeightEnd	(real) nothing					1
+fog	BlzSetTerrainFogHeightStart	(real) nothing					1
+fog	BlzSetTerrainFogLinearEnd	(real) nothing					1
+fog	BlzSetTerrainFogLinearStart	(real) nothing					1
+fog	BlzSetTerrainFogMaxLinearDensity	(real) nothing					1
+fog	BlzSetTerrainFogStyle	(fogstyle) nothing					1
+fog	BlzSetTerrainFogZEnd	(real) nothing					1
+fog	BlzSetTerrainFogZStart	(real) nothing					1
+fog	ConvertFogStyle	(integer) fogstyle					1
+fog	SetTerrainFogExV	(integer, real, real, real, real, real, real, real, real, real, real) nothing					1
+frames	BlzCreateFrame	(string, framehandle, integer, integer) framehandle		same	same		0
+frames	BlzCreateFrameByType	(string, string, framehandle, string, integer) framehandle		same	same		0
+frames	BlzCreateSimpleFrame	(string, framehandle, integer) framehandle		same	same		0
+frames	BlzDestroyFrame	(framehandle) nothing		same	same		0
+frames	BlzEnableCursor	(boolean) nothing		same	same		0
+frames	BlzFrameAddText	(framehandle, string) nothing		same	same		0
+frames	BlzFrameCageMouse	(framehandle, boolean) nothing		same	same		0
+frames	BlzFrameClearAllPoints	(framehandle) nothing		same	same		0
+frames	BlzFrameClick	(framehandle) nothing		same	same		0
+frames	BlzFrameGetAlpha	(framehandle) integer		same	same		0
+frames	BlzFrameGetChild	(framehandle, integer) framehandle		same	same		0
+frames	BlzFrameGetChildrenCount	(framehandle) integer		same	same		0
+frames	BlzFrameGetEnable	(framehandle) boolean		same	same		0
+frames	BlzFrameGetHeight	(framehandle) real		same	same		0
+frames	BlzFrameGetName	(framehandle) string		same	same		0
+frames	BlzFrameGetParent	(framehandle) framehandle		same	same		0
+frames	BlzFrameGetText	(framehandle) string		same	same		0
+frames	BlzFrameGetTextSizeLimit	(framehandle) integer		same	same		0
+frames	BlzFrameGetValue	(framehandle) real		same	same		0
+frames	BlzFrameGetWidth	(framehandle) real		same	same		0
+frames	BlzFrameIsVisible	(framehandle) boolean		same	same		0
+frames	BlzFrameSetAbsPoint	(framehandle, framepointtype, real, real) nothing		same	same		0
+frames	BlzFrameSetAllPoints	(framehandle, framehandle) nothing		same	same		0
+frames	BlzFrameSetAlpha	(framehandle, integer) nothing		same	same		0
+frames	BlzFrameSetEnable	(framehandle, boolean) nothing		same	same		0
+frames	BlzFrameSetFocus	(framehandle, boolean) nothing		same	same		0
+frames	BlzFrameSetFont	(framehandle, string, real, integer) nothing		same	same		0
+frames	BlzFrameSetLevel	(framehandle, integer) nothing		same	same		0
+frames	BlzFrameSetMinMaxValue	(framehandle, real, real) nothing		same	same		0
+frames	BlzFrameSetModel	(framehandle, string, integer) nothing		same	same		0
+frames	BlzFrameSetParent	(framehandle, framehandle) nothing		same	same		0
+frames	BlzFrameSetPoint	(framehandle, framepointtype, framehandle, framepointtype, real, real) nothing		same	same		0
+frames	BlzFrameSetScale	(framehandle, real) nothing		same	same		0
+frames	BlzFrameSetSize	(framehandle, real, real) nothing		same	same		0
+frames	BlzFrameSetSpriteAnimate	(framehandle, integer, integer) nothing		same	same		0
+frames	BlzFrameSetStepSize	(framehandle, real) nothing		same	same		0
+frames	BlzFrameSetText	(framehandle, string) nothing		same	same		0
+frames	BlzFrameSetTextAlignment	(framehandle, textaligntype, textaligntype) nothing		same	same		0
+frames	BlzFrameSetTextColor	(framehandle, integer) nothing		same	same		0
+frames	BlzFrameSetTextSizeLimit	(framehandle, integer) nothing		same	same		0
+frames	BlzFrameSetTexture	(framehandle, string, integer, boolean) nothing		same	same		0
+frames	BlzFrameSetTooltip	(framehandle, framehandle) nothing		same	same		0
+frames	BlzFrameSetValue	(framehandle, real) nothing		same	same		0
+frames	BlzFrameSetVertexColor	(framehandle, integer) nothing		same	same		0
+frames	BlzFrameSetVisible	(framehandle, boolean) nothing		same	same		0
+frames	BlzFrameToPixelX	(real) integer					0
+frames	BlzFrameToPixelY	(real) integer					0
+frames	BlzGetAbilityActivatedExtendedTooltip	(integer, integer) string		same			0
+frames	BlzGetAbilityActivatedTooltip	(integer, integer) string		same			0
+frames	BlzGetAbilityExtendedTooltip	(integer, integer) string		same			0
+frames	BlzGetAbilityResearchExtendedTooltip	(integer, integer) string		same			0
+frames	BlzGetAbilityResearchTooltip	(integer, integer) string		same			0
+frames	BlzGetAbilityTooltip	(integer, integer) string		same			0
+frames	BlzGetFrameByName	(string, integer) framehandle		same	same		0
+frames	BlzGetHUDScale	() real					0
+frames	BlzGetItemExtendedTooltip	(item) string		same			0
+frames	BlzGetItemTooltip	(item) string		same			0
+frames	BlzGetOriginFrame	(originframetype, integer) framehandle		same	same		0
+frames	BlzGetTriggerFrame	() framehandle		same	same		0
+frames	BlzGetTriggerFrameEvent	() frameeventtype		same	same		0
+frames	BlzGetTriggerFrameText	() string		same	same		0
+frames	BlzGetTriggerFrameValue	() real		same	same		0
+frames	BlzHideOriginFrames	(boolean) nothing		same			0
+frames	BlzLockHUDScale	() nothing					0
+frames	BlzPixelToFrameX	(integer) real					0
+frames	BlzPixelToFrameY	(integer) real					0
+frames	BlzSetAbilityActivatedExtendedTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetAbilityActivatedTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetAbilityExtendedTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetAbilityResearchExtendedTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetAbilityResearchTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetAbilityTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetHUDScale	(integer) nothing					0
+frames	BlzSetItemExtendedTooltip	(item, string) nothing		same			0
+frames	BlzSetItemTooltip	(item, string) nothing		same			0
+frames	BlzTextAreaFrameSetAutoScroll	(framehandle, boolean) nothing					0
+frames	BlzTriggerRegisterFrameEvent	(trigger, framehandle, frameeventtype) event		same	same		0
+frames	BlzUnlockHUDScale	() nothing					0
+frames	ConvertFrameEventType	(integer) frameeventtype		same	same		0
+frames	ConvertFramePointType	(integer) framepointtype		same	same		0
+frames	ConvertOriginFrameType	(integer) originframetype		same	same		0
+frames	LoadFrameHandle	(hashtable, integer, integer) framehandle		same			0
+frames	SaveFrameHandle	(hashtable, integer, integer, framehandle) boolean		same			0
+groups	BlzGroupAddGroupFast	(group, group) integer		same			0
+groups	BlzGroupGetSize	(group) integer		same			0
+groups	BlzGroupRemoveGroupFast	(group, group) integer		same			0
+groups	BlzGroupUnitAt	(group, integer) unit		same			0
+groups	GroupAddUnit	(group, unit) boolean	(group, unit) nothing	other			6
+groups	GroupRemoveUnit	(group, unit) boolean	(group, unit) nothing	other			2
+input	BlzGetMouseFocusUnit	() unit		same			0
+input	BlzGetMouseScreenPosX	() integer					0
+input	BlzGetMouseScreenPosY	() integer					0
+input	BlzGetTriggerPlayerIsKeyDown	() boolean		same			0
+input	BlzGetTriggerPlayerKey	() oskeytype		same			0
+input	BlzGetTriggerPlayerMetaKey	() integer		same			0
+input	BlzGetTriggerPlayerMouseButton	() mousebuttontype		same			0
+input	BlzGetTriggerPlayerMousePosition	() location		same			0
+input	BlzGetTriggerPlayerMouseX	() real		same			0
+input	BlzGetTriggerPlayerMouseY	() real		same			0
+input	BlzIsKeyPressed	(oskeytype) boolean		near		IsKeyPressed (oskeytype) boolean	1
+input	BlzIsMetaKeyPressed	(integer) boolean					1
+input	BlzIsMouseButtonPressed	(mousebuttontype) boolean					1
+input	BlzSetMousePos	(integer, integer) nothing		same			0
+input	BlzTriggerRegisterPlayerKeyEvent	(trigger, player, oskeytype, integer, boolean) event		same			0
+input	ConvertMouseButtonType	(integer) mousebuttontype		same			0
+input	ConvertOsKeyType	(integer) oskeytype		same			0
+input	GetDialogueSpeakerNameKey	(sound) string		same			2
+input	GetDialogueTextKey	(sound) string		same			2
+input	SetDialogueSpeakerNameKey	(sound, string) boolean		same			0
+input	SetDialogueTextKey	(sound, string) boolean		same			0
+items	BlzGetAbsorbingItem	() item		same			0
+items	BlzGetItemDescription	(item) string		same			0
+items	BlzGetItemIconPath	(item) string		same			0
+items	BlzGetManipulatedItemWasAbsorbed	() boolean		same			0
+items	BlzGetStackingItemSource	() item		same			0
+items	BlzGetStackingItemTarget	() item		same			0
+items	BlzGetStackingItemTargetPreviousCharges	() integer		same			0
+items	BlzGetUnequippedItem	() item					0
+items	BlzSetItemColor	(item, playercolor) nothing					0
+items	BlzSetItemDescription	(item, string) nothing		same			0
+items	BlzSetItemIconPath	(item, string) nothing		same			0
+items	BlzSetItemName	(item, string) nothing		same			0
+items	BlzUnitUnequipItem	(unit, item) nothing					1
+items	BlzUnitUnequipItemFromSlot	(unit, loadoutslot) item					1
+items	ChooseRandomItemExWithFilter	(itemtype, integer, equipmentType, itemTag) integer					1
+items	ChooseRandomItemExWithFilterAndIncludes	(itemtype, integer, equipmentType, itemTag, boolean, boolean) integer					1
+items	GetUnequippedItem	() item					0
+items	SetItemColor	(item, playercolor) nothing					0
+items	UnitUnequipItem	(unit, item) nothing					0
+items	UnitUnequipItemFromSlot	(unit, loadoutslot) item					0
+other	AutomationSetTestType	(string) nothing		same			0
+other	AutomationTestEnd	() nothing		same			0
+other	AutomationTestStart	(string) nothing		same			0
+other	AutomationTestingFinished	() nothing		same			0
+other	BlzBitAnd	(integer, integer) integer		same			0
+other	BlzBitOr	(integer, integer) integer		same			0
+other	BlzBitXor	(integer, integer) integer		same			0
+other	BlzChangeMinimapTerrainTex	(string) boolean		same			0
+other	BlzConvertColor	(integer, integer, integer, integer) integer		same	same		0
+other	BlzDisplayChatMessage	(player, integer, string) nothing		same			0
+other	BlzEnableSelections	(boolean, boolean) nothing		same			0
+other	BlzEnableTargetIndicator	(boolean) nothing		same			0
+other	BlzEnableUIAutoPosition	(boolean) nothing		same			0
+other	BlzEndRecording	() nothing		same			0
+other	BlzGetAnimName	(animtype) string		same			0
+other	BlzGetLocalClientHeight	() integer		same	same		0
+other	BlzGetLocalClientWidth	() integer		same	same		0
+other	BlzGetLocale	() string		same			0
+other	BlzGetMinShadowCastingPointLightCount	() integer					0
+other	BlzHideCinematicPanels	(boolean) nothing		same			0
+other	BlzIsLocalClientActive	() boolean		same			0
+other	BlzIsSelectionCircleEnabled	() boolean		same			0
+other	BlzIsSelectionEnabled	() boolean		same			0
+other	BlzIsTargetIndicatorEnabled	() boolean		same			0
+other	BlzIsTerrainPathableEx	(real, real, pathingtype) boolean					0
+other	BlzQueueBuildOrderById	(unit, integer, real, real) boolean		same			0
+other	BlzQueueImmediateOrderById	(unit, integer) boolean		same			0
+other	BlzQueueInstantPointOrderById	(unit, integer, real, real, widget) boolean		same			0
+other	BlzQueueInstantTargetOrderById	(unit, integer, widget, widget) boolean		same			0
+other	BlzQueueNeutralImmediateOrderById	(player, unit, integer) boolean		same			0
+other	BlzQueueNeutralPointOrderById	(player, unit, integer, real, real) boolean		same			0
+other	BlzQueueNeutralTargetOrderById	(player, unit, integer, widget) boolean		same			0
+other	BlzQueuePointOrderById	(unit, integer, real, real) boolean		same			0
+other	BlzQueueTargetOrderById	(unit, integer, widget) boolean		same			0
+other	BlzSetMinShadowCastingPointLightCount	(integer) nothing					0
+other	BlzShowSkyBox	(boolean) nothing		same			0
+other	BlzShowTerrain	(boolean) nothing		same			0
+other	BlzStartRecording	(integer) nothing		same			0
+other	CreateCommandButtonEffect	(integer, string) commandbuttoneffect		same			4
+other	CreateLearnCommandButtonEffect	(integer) commandbuttoneffect		same			1
+other	CreateMinimapIcon	(real, real, integer, integer, integer, string, fogstate) minimapicon		same			1
+other	CreateMinimapIconAtLoc	(location, integer, integer, integer, string, fogstate) minimapicon		same			1
+other	CreateUpgradeCommandButtonEffect	(integer) commandbuttoneffect		same			1
+other	DestroyCommandButtonEffect	(commandbuttoneffect) nothing		same			0
+other	DestroyMinimapIcon	(minimapicon) nothing		same			0
+other	MathRound	(real) integer		same			1
+other	ParseTags	(string) string		same			0
+other	SetCinematicAudio	(boolean) nothing		same			1
+other	SetEnemyStartLocPrio	(integer, integer, integer, startlocprio) nothing		same			0
+other	SetEnemyStartLocPrioCount	(integer, integer) nothing		same			0
+other	SetMinimapIconOrphanDestroy	(minimapicon, boolean) nothing		same			1
+other	SetMinimapIconVisible	(minimapicon, boolean) nothing		same			0
+other	SetPortraitLight	(string) nothing		same			0
+players	BlzDecPlayerTechResearched	(player, integer, integer) nothing		same			0
+players	BlzForceHasPlayer	(force, player) boolean		same			0
+players	BlzGetPlayerTownHallCount	(player) integer		same			2
+players	GetBJMaxPlayerSlots	() integer		same			0
+players	GetBJMaxPlayers	() integer		same			0
+players	GetBJPlayerNeutralExtra	() integer		same			0
+players	GetBJPlayerNeutralVictim	() integer		same			0
+players	GetPlayerHandicapReviveTime	(player) real		same			1
+players	GetPlayerNeutralAggressive	() integer		same			0
+players	GetPlayerNeutralPassive	() integer		same			0
+players	SetPlayerHandicapReviveTime	(player, real) nothing		same			1
+skins	BlzCreateItemWithSkin	(integer, real, real, integer) item		same			0
+skins	BlzCreateUnitWithSkin	(player, integer, real, real, real, integer) unit		same			0
+skins	BlzGetItemSkin	(item) integer		same			0
+skins	BlzGetUnitSkin	(unit) integer		same			0
+skins	BlzSetItemSkin	(item, integer) nothing		same			0
+skins	BlzSetUnitSkin	(unit, integer) nothing		same			0
+skins	SetPlayerRaceSkin	(player, racepreference) nothing					0
+skins	SkinManagerGetLocalPath	(string) string		same			2
+sounds	BlzPauseThematicMusicOnFocusLost	(boolean) nothing					0
+sounds	BlzSetThematicMusicAbsoluteVolume	(integer) nothing					0
+sounds	SetSoundFacialAnimationGroupLabel	(sound, string) boolean		same			0
+sounds	SetSoundFacialAnimationLabel	(sound, string) boolean		same			0
+sounds	SetSoundFacialAnimationSetFilepath	(sound, string) boolean		same			0
+sounds	SetThematicMusicVolume	(integer) nothing		same			1
+sounds	StartSoundEx	(sound, boolean) nothing		same			0
+sync and saving	BlzGetTriggerSyncData	() string		same			0
+sync and saving	BlzGetTriggerSyncPrefix	() string		same			0
+sync and saving	BlzLoadTOCFile	(string) boolean		same	same		0
+sync and saving	BlzSendSyncData	(string, string) boolean		same			0
+sync and saving	BlzTriggerRegisterPlayerSyncEvent	(trigger, player, string, boolean) event		same			0
+sync and saving	SaveGameCheckpoint	(string, boolean) nothing		same			1
+sync and saving	SetMaxCheckpointSaves	(integer) nothing		same			0
+triggers	BlzGetEventAttackType	() attacktype		same			0
+triggers	BlzGetEventIsAttack	() boolean		same			0
+triggers	BlzGetEventWeaponType	() weapontype		same			0
+triggers	BlzSetEventAttackType	(attacktype) boolean		same			0
+triggers	BlzSetEventWeaponType	(weapontype) boolean		same			0
+triggers	BlzTriggerInterrupt	(trigger) nothing					0
+triggers	BlzTriggerIsRunning	(trigger) boolean					0
+triggers	TriggerRegisterCommandEvent	(trigger, integer, string) event		same			3
+triggers	TriggerRegisterUpgradeCommandEvent	(trigger, integer) event		same			1
+units	BlzGetLocalUnitZ	(unit) real		same			0
+units	BlzGetUnitAnimationDuration	(unit, string) real					0
+units	BlzGetUnitAnimationDurationByIndex	(unit, integer) real					0
+units	BlzGetUnitArmor	(unit) real		same			0
+units	BlzGetUnitCollisionSize	(unit) real		same			0
+units	BlzGetUnitDiceNumber	(unit, integer) integer		same			0
+units	BlzGetUnitDiceSides	(unit, integer) integer		same			0
+units	BlzGetUnitMaxHP	(unit) integer		same			0
+units	BlzGetUnitOrderCount	(unit) integer		same			0
+units	BlzGetUnitZ	(unit) real		same			0
+units	BlzIsUnitInvulnerable	(unit) boolean		same			0
+units	BlzIsUnitSelectable	(unit) boolean		same			0
+units	BlzPauseUnitEx	(unit, boolean) nothing		same			0
+units	BlzResetUnitAttack	(unit, integer) nothing					0
+units	BlzSetHeroProperName	(unit, string) nothing		same			0
+units	BlzSetUnitArmor	(unit, real) nothing		same			0
+units	BlzSetUnitDiceNumber	(unit, integer, integer) nothing		same			0
+units	BlzSetUnitDiceSides	(unit, integer, integer) nothing		same			0
+units	BlzSetUnitFacingEx	(unit, real) nothing		same			0
+units	BlzSetUnitMaxHP	(unit, integer) nothing		same			0
+units	BlzSetUnitName	(unit, string) nothing		same			0
+units	BlzShowUnitTeamGlow	(unit, boolean) nothing		same			0
+units	BlzUnitCancelTimedLife	(unit) nothing		same			0
+units	BlzUnitClearOrders	(unit, boolean) nothing		same			0
+units	BlzUnitEnableAuras	(unit, boolean, boolean) nothing					2
+units	BlzUnitForceStopOrder	(unit, boolean) nothing		same			0
+units	BlzUnitHeal	(unit, unit, real, boolean, boolean) real					2
+units	BlzUnitInterruptAttack	(unit) nothing		same			0
+units	BlzUnitIsAlive	(unit) boolean		near		IsUnitAlive (unit) boolean	2
+units	ConvertHeroAttribute	(integer) heroattribute		same			0
+units	ConvertUnitCategory	(integer) unitcategory		same			0
+units	CreateMinimapIconOnUnit	(unit, integer, integer, integer, string, fogstate) minimapicon		same			1
+water	BlzSetHDWaterColor	(integer, integer, integer) nothing					1
+water	BlzSetHDWaterColorOverride	(boolean) nothing					3
+water	BlzSetHDWaterEdgeSoftness	(integer) nothing					1
+water	BlzSetHDWaterEmissivity	(integer) nothing					1
+water	BlzSetHDWaterEnvMapStrength	(integer) nothing					1
+water	BlzSetHDWaterMaxOpacity	(integer) nothing					1
+water	BlzSetHDWaterMinOpacity	(integer) nothing					1
+water	BlzSetHDWaterReflectivity	(integer) nothing					1
+water	BlzSetHDWaterVertexDisplacement	(integer) nothing					1
+water	BlzSetHDWaterWaveStrength	(integer) nothing					1
+water	SetHDWaterParams	(integer, integer, integer, boolean, integer, integer, integer, integer, integer, integer, integer) nothing					0
+water	SetHDWaterParamsEx	(integer, integer, integer, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing					1

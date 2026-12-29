@@ -1,0 +1,49 @@
+type	reforged	ujapi	jvm
+abilitybooleanfield	handle	agentdatafield	
+abilitybooleanlevelarrayfield	handle	abilitybooleanlevelfield	
+abilitybooleanlevelfield	handle	abilitybooleanfield	
+abilityintegerfield	handle	agentdatafield	
+abilityintegerlevelarrayfield	handle	abilityintegerlevelfield	
+abilityintegerlevelfield	handle	abilityintegerfield	
+abilityrealfield	handle	agentdatafield	
+abilityreallevelarrayfield	handle	abilityreallevelfield	
+abilityreallevelfield	handle	abilityrealfield	
+abilitystringfield	handle	agentdatafield	
+abilitystringlevelarrayfield	handle	abilitystringlevelfield	
+abilitystringlevelfield	handle	abilitystringfield	
+animtype	handle	mappedtype	
+armortype	handle	handle	
+commandbuttoneffect	handle	handle	
+defensetype	handle	handle	
+equipmentType	handle		
+fogstyle	handle		
+frameeventtype	handle	handle	handle
+framehandle	agent	agent	agent
+framepointtype	handle	handle	handle
+heroattribute	handle	handle	
+itemTag	handle		
+itembooleanfield	handle	widgetbooleanfield	
+itemintegerfield	handle	widgetintegerfield	
+itemrealfield	handle	widgetrealfield	
+itemstringfield	handle	widgetstringfield	
+loadoutslot	handle		
+metakeytype	handle		
+minimapicon	handle	handle	
+mousebuttontype	handle	handle	
+movetype	handle	flagtype	
+originframetype	handle	handle	handle
+oskeytype	handle	handle	
+pathingflag	handle	flagtype	
+regentype	handle	handle	
+subanimtype	handle	animtype	
+targetflag	handle	flagtype	
+textaligntype	handle	handle	handle
+unitbooleanfield	handle	widgetbooleanfield	
+unitcategory	handle	flagtype	
+unitintegerfield	handle	widgetintegerfield	
+unitrealfield	handle	widgetrealfield	
+unitstringfield	handle	widgetstringfield	
+unitweaponbooleanfield	handle	agentdatafield	
+unitweaponintegerfield	handle	agentdatafield	
+unitweaponrealfield	handle	agentdatafield	
+unitweaponstringfield	handle	agentdatafield	

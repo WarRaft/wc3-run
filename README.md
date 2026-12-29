@@ -110,6 +110,9 @@ half idle ([performance](docs/performance.md)), so in order:
   own code still run is 4-5% of a frame, no function of it 1%.
 - **A map's loading**: the data's tables ours whole instead of the lookups one
   by one ([windows-api](docs/windows-api.md#left)).
+- **Reforged's API**: its 552 natives over 1.26a's, UjAPI's coverage (384) passed; 60
+  are here. The comparison (`tools/api.py`), the order and what's to be decided:
+  [reforged-api](docs/reforged-api.md#the-plan).
 - **A map's say in the drawing** as natives (`MapGraphics`), and what of the
   frames and transitions isn't checked in the game or on Windows and Linux
   ([extensions](docs/extensions.md#left)).
@@ -148,6 +151,7 @@ its code as the **guest**:
 | [docs/game-dll.md](docs/game-dll.md) | Game.dll's inventory, the families of replacements, their generator and checks |
 | [docs/storm-dll.md](docs/storm-dll.md) | the game without Storm.dll, each of its modules, Storm as the reference MPQ reader |
 | [docs/extensions.md](docs/extensions.md) | what the original never did: natives, frames, transitions, a map's features; the game's reading of tables, FDF, JPEG |
+| [docs/reforged-api.md](docs/reforged-api.md) | Reforged's natives in jvm: the comparison with UjAPI, the plan |
 | [docs/jass-vm.md](docs/jass-vm.md) | our JASS VM in the game, the debugger, a script's state |
 | [docs/saves.md](docs/saves.md) | saving and loading |
 | [docs/host.md](docs/host.md) | in another program's window, a mod's DLLs, the display |
