@@ -87,6 +87,22 @@ native ScreenTransitionStart takes nothing returns nothing
 // Called in main: whether the loaded map waits for a key or a click to begin (single player; it does by default if it has a loading screen of its own).
 native EnableLoadingPressAKey takes boolean enable returns nothing
 
+// Reforged's, as 1.26a has it: 12 players, 16 slots, the neutral ones 12 to 15.
+native BlzBitAnd takes integer x, integer y returns integer
+native BlzBitOr takes integer x, integer y returns integer
+native BlzBitXor takes integer x, integer y returns integer
+constant native MathRound takes real r returns integer
+constant native GetBJMaxPlayers takes nothing returns integer
+constant native GetBJMaxPlayerSlots takes nothing returns integer
+constant native GetBJPlayerNeutralVictim takes nothing returns integer
+constant native GetBJPlayerNeutralExtra takes nothing returns integer
+constant native GetPlayerNeutralPassive takes nothing returns integer
+constant native GetPlayerNeutralAggressive takes nothing returns integer
+native BlzGroupGetSize takes group whichGroup returns integer
+native BlzGroupUnitAt takes group whichGroup, integer index returns unit
+native BlzGroupAddGroupFast takes group whichGroup, group addGroup returns integer
+native BlzGroupRemoveGroupFast takes group whichGroup, group removeGroup returns integer
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
@@ -140,4 +156,6 @@ globals
     constant integer FRAME_HOLD_MODEL = 4
     constant integer FRAME_HOLD_POINTS = 8
     constant integer FRAME_HOLD_VISIBLE = 16
+    // Reforged's 7: 1.26a has 7 and 8 for ITEM_TYPE_UNKNOWN and ITEM_TYPE_ANY.
+    constant itemtype ITEM_TYPE_EQUIPMENT = ConvertItemType(9)
 endglobals

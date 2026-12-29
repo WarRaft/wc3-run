@@ -367,10 +367,10 @@ frames	ConvertFramePointType	(integer) framepointtype		same	same		0
 frames	ConvertOriginFrameType	(integer) originframetype		same	same		0
 frames	LoadFrameHandle	(hashtable, integer, integer) framehandle		same			0
 frames	SaveFrameHandle	(hashtable, integer, integer, framehandle) boolean		same			0
-groups	BlzGroupAddGroupFast	(group, group) integer		same			0
-groups	BlzGroupGetSize	(group) integer		same			0
-groups	BlzGroupRemoveGroupFast	(group, group) integer		same			0
-groups	BlzGroupUnitAt	(group, integer) unit		same			0
+groups	BlzGroupAddGroupFast	(group, group) integer		same	same		0
+groups	BlzGroupGetSize	(group) integer		same	same		0
+groups	BlzGroupRemoveGroupFast	(group, group) integer		same	same		0
+groups	BlzGroupUnitAt	(group, integer) unit		same	same		0
 groups	GroupAddUnit	(group, unit) boolean	(group, unit) nothing	other			6
 groups	GroupRemoveUnit	(group, unit) boolean	(group, unit) nothing	other			2
 input	BlzGetMouseFocusUnit	() unit		same			0
@@ -418,9 +418,9 @@ other	AutomationSetTestType	(string) nothing		same			0
 other	AutomationTestEnd	() nothing		same			0
 other	AutomationTestStart	(string) nothing		same			0
 other	AutomationTestingFinished	() nothing		same			0
-other	BlzBitAnd	(integer, integer) integer		same			0
-other	BlzBitOr	(integer, integer) integer		same			0
-other	BlzBitXor	(integer, integer) integer		same			0
+other	BlzBitAnd	(integer, integer) integer		same	same		0
+other	BlzBitOr	(integer, integer) integer		same	same		0
+other	BlzBitXor	(integer, integer) integer		same	same		0
 other	BlzChangeMinimapTerrainTex	(string) boolean		same			0
 other	BlzConvertColor	(integer, integer, integer, integer) integer		same	same		0
 other	BlzDisplayChatMessage	(player, integer, string) nothing		same			0
@@ -459,7 +459,7 @@ other	CreateMinimapIconAtLoc	(location, integer, integer, integer, string, fogst
 other	CreateUpgradeCommandButtonEffect	(integer) commandbuttoneffect		same			1
 other	DestroyCommandButtonEffect	(commandbuttoneffect) nothing		same			0
 other	DestroyMinimapIcon	(minimapicon) nothing		same			0
-other	MathRound	(real) integer		same			1
+other	MathRound	(real) integer		same	same		1
 other	ParseTags	(string) string		same			0
 other	SetCinematicAudio	(boolean) nothing		same			1
 other	SetEnemyStartLocPrio	(integer, integer, integer, startlocprio) nothing		same			0
@@ -470,13 +470,13 @@ other	SetPortraitLight	(string) nothing		same			0
 players	BlzDecPlayerTechResearched	(player, integer, integer) nothing		same			0
 players	BlzForceHasPlayer	(force, player) boolean		same			0
 players	BlzGetPlayerTownHallCount	(player) integer		same			2
-players	GetBJMaxPlayerSlots	() integer		same			0
-players	GetBJMaxPlayers	() integer		same			0
-players	GetBJPlayerNeutralExtra	() integer		same			0
-players	GetBJPlayerNeutralVictim	() integer		same			0
+players	GetBJMaxPlayerSlots	() integer		same	same		0
+players	GetBJMaxPlayers	() integer		same	same		0
+players	GetBJPlayerNeutralExtra	() integer		same	same		0
+players	GetBJPlayerNeutralVictim	() integer		same	same		0
 players	GetPlayerHandicapReviveTime	(player) real		same			1
-players	GetPlayerNeutralAggressive	() integer		same			0
-players	GetPlayerNeutralPassive	() integer		same			0
+players	GetPlayerNeutralAggressive	() integer		same	same		0
+players	GetPlayerNeutralPassive	() integer		same	same		0
 players	SetPlayerHandicapReviveTime	(player, real) nothing		same			1
 skins	BlzCreateItemWithSkin	(integer, real, real, integer) item		same			0
 skins	BlzCreateUnitWithSkin	(player, integer, real, real, real, integer) unit		same			0

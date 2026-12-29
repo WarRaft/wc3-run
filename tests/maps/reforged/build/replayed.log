@@ -1,0 +1,80 @@
+[2026-12-29T19:22:40.538Z INFO  wc3_run::win::host] display 5120x2880 pixels, scale 2; the game at 2880x2160
+[2026-12-29T19:22:40.580Z INFO  wc3_run::game::sstart] no Storm.dll: ours at 0x15000000, 114 functions
+[2026-12-29T19:22:40.593Z INFO  wc3_run::loader] game.dll at 0x6f000000
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Fields_Find replaced (game.dll+0x6fa2d0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] GxMovie_Play replaced (game.dll+0x526f10)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Names_Find replaced (game.dll+0x706b40)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Slk_Value replaced (game.dll+0x4cb320)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] LevelValue replaced (game.dll+0x711520)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Slk_Cell replaced (game.dll+0x4cb3f0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Object_Text replaced (game.dll+0x711770)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Object_Int replaced (game.dll+0x7117d0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Profile_Index replaced (game.dll+0x6f3ab0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Object_IndexId replaced (game.dll+0x711720)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Object_TextAt replaced (game.dll+0x711890)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Object_IntAt replaced (game.dll+0x7118c0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Object_ListHas replaced (game.dll+0x6fec10)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Meta_Data replaced (game.dll+0x7127a0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Meta_Profile replaced (game.dll+0x712430)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] Table_Parse replaced (game.dll+0x4d23e0)
+[2026-12-29T19:22:40.937Z INFO  wc3_run::game] 71194 functions switchable, 16 replaced (WC3RUN_REPLACE; Table_Parse, ijlRead, Fields_Find, SStrHashHT, SStrCmp, SStrCmpI, SStrCopy, SStrLen, SStrPrintf, SStrToInt, SStrToFloat, SStrPack, SStrTokenize, Names_Find, Slk_Value, SFileReadFileEx, SFileOpenArchive, SFileCloseArchive, SFileLoadFile, SFileOpenFileAsArchive, SLogVWrite, SStrChrR, SStrChr, SFileUnloadFile, SFileGetArchiveName, SStrToInt64, SFileLoadFileEx, SFileFileExists, SFileCloseFile, SErrGetErrorStr, SErrGetLastError, SBigDel, SBigNew, SFileOpenFile, SFileReadFile, SFileFileExistsEx, Storm406, SFileGetFileSize, SRegLoadValue, SStrLower, SLogCreate, SLogClose, SLogFlush, SLog543, SRegLoadString, SErrIsDisplayingError, SFileOpenFileEx, SStrHash64, SLogWrite, SBigFromUnsigned, SBigToBinaryBuffer, SBigFromBinary, SBigPowMod, SStrUpper, SRegSaveString, SLog587, SFileSetFilePointer, SStrStr, SBigMul, SBigCompare, SBigAdd, SFileGetFileArchive, SRegSaveValue, SRegSaveData, SBigSub, SErrDisplayError, SFileOpenPathAsArchive, SFileEnableDirectAccess, SStrHash, SFileRegisterLoadNotifyProc, SStrVPrintf, SRgnDeleteRegion, SLogGetDirectory, SFileAuthenticateArchive, SErrUnregisterHandler, SCmdGetString, SBigMod, SRgnCreateRegion, SRegLoadData, SRegDeleteKey, SMemFindNextHeap, SMem496, SErrRegisterHandler, SCrc32, SCmdGetBool, SStrStrI, SRgn537f, SRgn534, SRegDeleteValue, SLogSetDirectory, SFileSetLocale, SFileSetBasePath, SFileGetLocale, SErrSetLogTitleString, SErrCatchUnhandledExceptions, SCompDecompress, SStrToUnsigned, SCmdRegisterArgList, SCmdProcessCommandLine, SCmdRegisterArgument, SCmdProcess, SCompCompress, Storm568, Storm460, StormGetInstance, Storm471, SErrSetLastError, SStrDup, Storm151, SBigDiv, SBigShl, SLogDump, SBigIsPrime, SMemAlloc, SMemFree, SMemReAlloc, SMem399, SMsgSetDefaultWindow, SFileAuthenticateArchiveEx, LevelValue, Slk_Cell, Object_Text, Object_Int, Profile_Index, Object_IndexId, Object_TextAt, Object_IntAt, Meta_Data, Meta_Profile, Object_ListHas, GxMovie_Play by default)
+[2026-12-29T19:22:40.939Z INFO  wc3_run] running GameMain from game.dll+0x9850
+[2026-12-29T19:22:40.951Z INFO  wc3_run::game::mpq] War3.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3.mpq at 0x0)
+[2026-12-29T19:22:40.958Z INFO  wc3_run::game::mpq] War3X.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3X.mpq at 0x0)
+[2026-12-29T19:22:40.960Z INFO  wc3_run::game::mpq] War3XLocal.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3XLocal.mpq at 0x0)
+[2026-12-29T19:22:40.962Z INFO  wc3_run::game::mpq] War3X_low.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3X.mpq at 0x5cd0089)
+[2026-12-29T19:22:40.962Z INFO  wc3_run::game::mpq] War3_low.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3.mpq at 0x7697b67)
+[2026-12-29T19:22:41.032Z INFO  wc3_run::win::user32] CreateWindowEx(warcraft iii, "Warcraft III") 2880x2160 → 0x10010
+[2026-12-29T19:22:41.129Z INFO  wc3_run::win::host] host window for 0x10010: 2880x2160, 2880x2160 pixels at 1064,210
+[2026-12-29T19:22:41.130Z INFO  wc3_run::win::host] the screen's rate: 59.993 a second
+[2026-12-29T19:22:41.130Z INFO  wc3_run::win::d3d8::device] CreateDevice: behavior 0x42, FPU control word now 0x27f
+[2026-12-29T19:22:41.130Z INFO  wc3_run::win::host] GPU surface on 0x10010: 2880x2160 pixels
+[2026-12-29T19:22:41.130Z INFO  wc3_run::win::d3d8::gpu] wgpu: backends Backends(VULKAN | GL | METAL | DX12)
+[2026-12-29T19:22:41.138Z INFO  wc3_run::win::d3d8::gpu] wgpu: AMD Radeon Pro 5500 XT (Metal), surface 2880x2160 Bgra8Unorm Immediate, BC true, MSAA 4, anisotropy 16
+[2026-12-29T19:22:41.184Z INFO  wc3_run::win::d3d8::device] Direct3D 8 device on 0x10010: 2880x2160, format 22, windowed 1
+[2026-12-29T19:22:41.210Z INFO  wc3_run::win::host] host window 0x10010 focused: false
+[2026-12-29T19:22:41.214Z INFO  wc3_run::win::user32] CreateWindowEx(blockingwindow, "Warcraft III") 5120x2880 → 0x10014
+[2026-12-29T19:22:41.218Z INFO  wc3_run::game::mpq] War3Patch.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3Patch.mpq at 0x0)
+[2026-12-29T19:22:41.851Z INFO  wc3_run::win::mss32] mss32: mixing to 48000 Hz, 2 channels
+[2026-12-29T19:22:42.446Z INFO  wc3_run::game::features] /private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/Maps/acffin.w3x: jass-vm
+[2026-12-29T19:22:42.812Z INFO  wc3_run::game::mpq] Maps\Test\reforged.w3x: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/Maps/Test/reforged.w3x at 0x200)
+[2026-12-29T19:22:42.819Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:42.845Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:42.855Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:42.868Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:43.008Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:43.020Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:43.027Z INFO  wc3_run::jass::game] jass: the map's war3map.j: its war3map.jvm's declarations (10494 bytes)
+[2026-12-29T19:22:43.218Z INFO  wc3_run::jass::game] jass: the map's script (war3map.j) its war3map.jvm (75 functions): its VMs ours
+[2026-12-29T19:22:43.254Z INFO  wc3_run::game::mpq] Maps\Test\reforged.w3x: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/Maps/Test/reforged.w3x at 0x200)
+[2026-12-29T19:22:43.389Z INFO  wc3_run::game::mpq] L.mpq: read by storm-rs (/private/tmp/claude-501/s/364344862563/scratchpad/gpu-game/War3X.mpq at 0x52317b3)
+[2026-12-29T19:22:46.278Z INFO  wc3_run::win::host] map loaded in 3.8 s
+[2026-12-29T19:22:46.488Z INFO  wc3_run::hook] desync check: 1 turns the same
+[2026-12-29T19:22:46.829Z INFO  wc3_run::win::host] frame 100
+[2026-12-29T19:22:47.103Z WARN  wc3_run::win::sync] thread 0x7 has waited 5 s (from game.dll+0x6e6062, timeout 0xffffffff) for 0x21ac: an event (manual false, set false); the stack: game.dll+0x6e6062
+[2026-12-29T19:22:47.116Z WARN  wc3_run::win::sync] thread 0x11 has waited 5 s (from game.dll+0x6e6976, timeout 0xffffffff) for 0x21e4: an event (manual false, set false); the stack: game.dll+0x6e6976
+[2026-12-29T19:22:47.534Z INFO  wc3_run::win::host] frame 200
+[2026-12-29T19:22:47.893Z WARN  wc3_run::win::sync] thread 0x8 has waited 5 s (from game.dll+0x6e423d, timeout 0xffffffff) for 0x21b8: an event (manual false, set false); the stack: game.dll+0x6e423d game.dll+0x848fa0
+[2026-12-29T19:22:48.137Z INFO  wc3_run::win::host] frame 300
+[2026-12-29T19:22:48.732Z INFO  wc3_run::win::host] frame 400
+[2026-12-29T19:22:49.270Z INFO  wc3_run::win::host] frame 500
+[2026-12-29T19:22:49.813Z INFO  wc3_run::win::host] frame 600
+[2026-12-29T19:22:50.337Z INFO  wc3_run::win::host] frame 700
+[2026-12-29T19:22:50.867Z INFO  wc3_run::win::host] frame 800
+[2026-12-29T19:22:51.495Z INFO  wc3_run::win::host] frame 900
+[2026-12-29T19:22:52.038Z INFO  wc3_run::win::host] frame 1000
+[2026-12-29T19:22:52.572Z INFO  wc3_run::win::host] frame 1100
+[2026-12-29T19:22:52.851Z INFO  wc3_run::hook] desync check: 100 turns the same
+[2026-12-29T19:22:53.101Z INFO  wc3_run::win::host] frame 1200
+[2026-12-29T19:22:53.639Z INFO  wc3_run::win::host] frame 1300
+[2026-12-29T19:22:54.176Z INFO  wc3_run::win::host] frame 1400
+[2026-12-29T19:22:54.704Z INFO  wc3_run::win::host] frame 1500
+[2026-12-29T19:22:55.231Z INFO  wc3_run::win::host] frame 1600
+[2026-12-29T19:22:55.760Z INFO  wc3_run::win::host] frame 1700
+[2026-12-29T19:22:56.282Z INFO  wc3_run::win::host] frame 1800
+[2026-12-29T19:22:56.816Z INFO  wc3_run::win::host] frame 1900
+[2026-12-29T19:22:57.352Z INFO  wc3_run::win::host] frame 2000
+[2026-12-29T19:22:57.885Z INFO  wc3_run::win::host] frame 2100
+[2026-12-29T19:22:58.480Z INFO  wc3_run::win::host] map loaded in 0.3 s
+[2026-12-29T19:22:58.835Z INFO  wc3_run::win::host] frame 2200
+[2026-12-29T19:22:59.364Z INFO  wc3_run::win::host] frame 2300

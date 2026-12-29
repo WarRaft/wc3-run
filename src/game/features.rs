@@ -201,7 +201,7 @@ fn on_register_common(c: &mut Call, original: u32) -> u64 {
         }
     }
     // jvm's natives, for every map.
-    for n in super::frames::NATIVES.iter().chain(super::screen::NATIVES).chain(super::loading::NATIVES) {
+    for n in super::jvm::natives() {
         register_native(c.cpu, n);
     }
     r as u64

@@ -7,6 +7,12 @@
 /// jvm.j's text.
 pub const JVM_J: &str = include_str!("../../jvm.j");
 
+/// The natives it declares (but the features': `features::FEATURES`),
+/// registered for every map.
+pub fn natives() -> impl Iterator<Item = &'static super::features::Native> {
+    [super::frames::NATIVES, super::screen::NATIVES, super::loading::NATIVES, super::reforged::NATIVES].into_iter().flatten()
+}
+
 #[cfg(test)]
 #[path = "jvm.test.rs"]
 mod tests;

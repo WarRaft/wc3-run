@@ -101,6 +101,7 @@ pub mod particles;
 pub mod triangles;
 mod trigger_strings;
 pub mod platforms;
+pub mod reforged;
 mod registers;
 mod scene;
 pub mod smooth;

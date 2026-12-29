@@ -110,7 +110,7 @@ half idle ([performance](docs/performance.md)), so in order:
   own code still run is 4-5% of a frame, no function of it 1%.
 - **A map's loading**: the data's tables ours whole instead of the lookups one
   by one ([windows-api](docs/windows-api.md#left)).
-- **Reforged's API**: its 552 natives over 1.26a's, UjAPI's coverage (384) passed; 60
+- **Reforged's API**: its 552 natives over 1.26a's, UjAPI's coverage (384) passed; 74
   are here. The comparison (`tools/api.py`), the order and what's to be decided:
   [reforged-api](docs/reforged-api.md#the-plan).
 - **A map's say in the drawing** as natives (`MapGraphics`), and what of the

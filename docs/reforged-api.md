@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 552
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 60 (all of them UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 74 (all of them UjAPI's
 too).
 
 ## The stand
@@ -23,16 +23,29 @@ written by `Preload` files and compared:
 | UjAPI | its original DLLs in the emulator (`WC3RUN_MODS`, [host.md](host.md)), or `../ujapi-test` in the VM | the 384 it has |
 | Reforged | the user runs the same map; never disassembled | what UjAPI lacks, and where UjAPI is in doubt |
 
+Then ours by itself, with every group of natives: its replay (the same lines,
+every turn's checksum) and the save made in the middle, loaded (the same
+lines). `tests/maps/reforged.sh` does all of it but Reforged.
+
 ## Rules
 
-- Reforged's name, types, constants' numbers are taken as they are; UjAPI's
-  where Reforged has none. A matter in dispute is the map's choice
-  (`war3map.bni`) or said here.
+- **1.26a is the base** (the user, 2026-12-29): where Reforged moved
+  something 1.26a has (a constant's number, a limit, how many players), 1.26a's
+  stays; a constant that's new gets a number of ours if Reforged's is taken.
+  What a map means is the constant's name, not the number.
+- **They're jvm's**: declared only for a build for jvm (`[build] script=jvm`),
+  and for AngelScript of ours once it runs here. Another map of 1.26a doesn't
+  see them.
+- **Lua** goes by Reforged, which has it (not a must); **AngelScript** is
+  ours to support, as near UjAPI's as can be.
+- Names and types are Reforged's, UjAPI's where Reforged has none. A matter in
+  dispute is the map's choice (`war3map.bni`) or said here.
 - UjAPI's behaviour isn't Reforged's by itself: its signature is the same for
   all 384, what it does is compared.
 - A wrong argument (null, -1) never crashes: it does nothing, returns zero.
-- In `jvm.j` with its test and `docs/extensions.md` in the same commit; since
-  which jvm on the site's post (`tools/jvm-site.sh`).
+- Each native is in `jvm.j`, in `tests/maps/reforged` (a replay and a save
+  too), in [extensions.md](extensions.md), and has its post on the site
+  (`tools/jvm-site.sh` says which lack it).
 - What changes the game's state is the same for every player and is saved with
   the game; what is the player's own (mouse, screen, camera) says `@async`.
 
@@ -41,11 +54,18 @@ written by `Preload` files and compared:
 - Types that UjAPI has and 1.26a lacks differ in 30 by what they extend
   (`abilityintegerfield` an `agentdatafield`; Reforged: a `handle`). Reforged's
   are taken: a map of either compiles, unless it relies on UjAPI's inheritance.
-- Of the constants UjAPI and Reforged both have, 3 differ in value:
-  `ITEM_TYPE_UNKNOWN` (8; 1.26a and UjAPI 7) and `ITEM_TYPE_ANY` (9; 8), moved
-  by `ITEM_TYPE_EQUIPMENT`, and `JASS_MAX_ARRAY_SIZE` (32768; 1.26a 8192).
-- `GroupAddUnit`, `GroupRemoveUnit` return a boolean in Reforged (UjAPI:
-  nothing, as 1.26a): the only natives of 1.26a declared otherwise.
+- `ITEM_TYPE_EQUIPMENT` is Reforged's 7, which moved `ITEM_TYPE_UNKNOWN` to 8
+  and `ITEM_TYPE_ANY` to 9. Ours stay 1.26a's 7 and 8; the new one is 9
+  (`ConvertItemType` gives back whatever number it's given).
+  `JASS_MAX_ARRAY_SIZE` (Reforged 32768) stays 8192. UjAPI has 1.26a's of the
+  first two; no other constant they both have differs.
+- `GroupAddUnit`, `GroupRemoveUnit` return a boolean in Reforged, nothing in
+  1.26a and UjAPI: the only natives of 1.26a declared otherwise. 1.26a's stay.
+- `MathRound(0.49999997)` is 1 in UjAPI (a half added, then cut), 0 in ours;
+  a half goes away from zero in both.
+- `BlzGroupAddGroupFast(a, b)` adds b's units to a, `...RemoveGroupFast(a, b)`
+  takes b's out of a: UjAPI's, and what the arguments' names say; the site's
+  posts say it the other way round.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -55,15 +75,17 @@ written by `Preload` files and compared:
 
 ## The plan
 
-324 natives have UjAPI to compare with and come first; the 168 it lacks after,
+310 natives have UjAPI to compare with and come first; the 168 it lacks after,
 from what the game already has to what it hasn't at all.
 
-1. **The ground.** `jvm.j`'s types and constants from the tables (43 types,
-   1410 globals; Blizzard.j's come with 9), the `Convert...`s, the 9 `GetBJ...`, `GetPlayerNeutral...`,
-   bits and maths. The two `Group...Unit`. A test that `jvm.j` disagrees with
-   Reforged's tables nowhere. The comparing map and its runner on both sides.
-2. **Units and events:** units (26), damage events (8), groups (4),
-   players (the rest), triggers (7), queued orders (9).
+1. **The ground.** Done: the comparing map and its runner, the bits,
+   `MathRound`, the players' numbers (`GetBJ...`, `GetPlayerNeutral...`), the
+   groups (14). Left: `jvm.j`'s types and constants from the tables (43
+   types, 1410 globals; Blizzard.j's come with 9), each with the natives that
+   take them; the `Convert...`s; a test that `jvm.j` disagrees with Reforged's
+   tables only where it's said here.
+2. **Units and events:** units (26), damage events (8),
+   players (5), triggers (7), queued orders (9).
 3. **Abilities and items:** a unit's ability by its handle, its cooldown, cost
    (34); items (10), tooltips, icons and their places; skins (7).
 4. **Fields** (80 natives, some 1000 constants): one table of a field's code,
@@ -84,10 +106,7 @@ from what the game already has to what it hasn't at all.
 
 ## To be decided
 
-- `ConvertItemType(8)`: any type (1.26a, UjAPI) or unknown (Reforged)? By the
-  names nothing is lost; only a bare number differs. Proposed: Reforged's for a
-  map built for its `common.j`, 1.26a's otherwise.
-- Arrays of 32768: for every map on our VM, or by the map's setting? A map may
-  count on 8192. Proposed: the setting, on in new projects.
-- A native declared and doing nothing (8.), or not declared, so the build
-  says it? Proposed: declared, with a warning of the build.
+- Arrays: 8192 as in 1.26a. A map's own setting for 32768 (Reforged's maps may
+  count on it)?
+- What isn't done yet: not declared, so the build says it (as now), or
+  declared, doing nothing, with a warning of the build?

@@ -104,7 +104,7 @@ IsMetaKeyPressedBJ	(integer) boolean	new	BlzIsMetaKeyPressed	BlzIsMetaKeyPressed
 IsMouseButtonPressedBJ	(mousebuttontype) boolean	new	BlzIsMouseButtonPressed	BlzIsMouseButtonPressed
 MeleeGetAllyKeyStructureCount	(player) integer	calls	BlzGetPlayerTownHallCount	BlzGetPlayerTownHallCount
 MeleePlayerIsCrippled	(player) boolean	calls	BlzGetPlayerTownHallCount	BlzGetPlayerTownHallCount
-PercentToInt	(real, integer) integer	calls	MathRound	MathRound
+PercentToInt	(real, integer) integer	calls	MathRound	
 PlayDialogueFromSpeakerEx	(force, unit, integer, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
 PlayDialogueFromSpeakerTypeEx	(force, player, integer, location, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
 RemoveEffectAfterTimeBJ	(effect, real) nothing	new		

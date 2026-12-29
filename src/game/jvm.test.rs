@@ -32,9 +32,7 @@ fn jvm_j_is_what_wc3_run_gives() {
     let registered: std::collections::BTreeMap<String, String> = crate::game::features::FEATURES
         .iter()
         .flat_map(|f| f.natives)
-        .chain(crate::game::frames::NATIVES)
-        .chain(crate::game::screen::NATIVES)
-        .chain(crate::game::loading::NATIVES)
+        .chain(natives())
         .map(|n| (n.name.to_string(), n.signature.to_string()))
         .collect();
     assert_eq!(declared, registered, "jvm.j's natives (left) and wc3-run's (right)");
@@ -47,7 +45,7 @@ fn jvm_j_is_what_wc3_run_gives() {
     // Its types: each handle type a signature names declared in it (or the game's).
     for sig in registered.values() {
         for t in sig.split('H').skip(1).map(|s| s.split(';').next().unwrap()) {
-            assert!(["trigger", "event"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
+            assert!(["trigger", "event", "group", "unit"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
         }
     }
 }

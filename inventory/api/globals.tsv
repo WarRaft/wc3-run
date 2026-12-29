@@ -991,7 +991,7 @@ ITEM_IF_TINTING_COLOR_RED	itemintegerfield ConvertItemIntegerField('iclr')		item
 ITEM_RF_SCALING_VALUE	itemrealfield ConvertItemRealField('isca')		itemrealfield ConvertItemRealField('isca')	
 ITEM_SF_MODEL_USED	itemstringfield ConvertItemStringField('ifil')		itemstringfield ConvertItemStringField('ifil')	
 ITEM_TYPE_ANY	itemtype ConvertItemType(9)	itemtype ConvertItemType(8)	itemtype ConvertItemType(8)	
-ITEM_TYPE_EQUIPMENT	itemtype ConvertItemType(7)			
+ITEM_TYPE_EQUIPMENT	itemtype ConvertItemType(7)			itemtype ConvertItemType(9)
 ITEM_TYPE_UNKNOWN	itemtype ConvertItemType(8)	itemtype ConvertItemType(7)	itemtype ConvertItemType(7)	
 JASS_MAX_ARRAY_SIZE	integer 32768	integer 8192	integer GetJassArrayLimit()	
 METAKEY_ALT	integer 4			
