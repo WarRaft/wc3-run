@@ -68,6 +68,26 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
 - `BlzGroupAddGroupFast(a, b)` adds b's units to a, `...RemoveGroupFast(a, b)`
   takes b's out of a: UjAPI's, and what the arguments' names say; the site's
   posts say it the other way round.
+- Queued orders (`tests/maps/reforged-orders`), UjAPI 1.1.42.428's against
+  ours, which are the game's own Shift:
+  - of three moves queued its unit does the first and stops; ours all;
+  - a target order (`smart`) after a move, a hold between two moves aren't in
+    its count, an item isn't given; its `BlzQueueBuildOrderById` answers
+    false and nothing's built;
+  - it answers true for an order the unit hasn't, a dead unit, a null target;
+    ours what `Issue...` answers;
+  - its order events come for each call, and again as an order begins; ours as
+    one begins;
+  - `BlzUnitForceStopOrder` leaves its unit standing with the order still
+    counted; ours goes on to the next;
+  - `BlzUnitInterruptAttack` cuts the swing in both; UjAPI's unit then stands,
+    its order still the attack, ours swings again (jassdoc: "interrupts
+    unit's current attack"; Reforged not tried).
+- Command events: UjAPI's two natives return null, so nothing to compare with
+  (`tests/maps/reforged-commands`). Ours by their use in Reforged's Blizzard.j
+  (the ability `AHbu`, `Aque`, 0) and jassdoc's "button click". What Reforged
+  gives for `GetTriggerEventId`, for a button that can't be paid for and for
+  one shut isn't known.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same

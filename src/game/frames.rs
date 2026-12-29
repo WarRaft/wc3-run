@@ -929,6 +929,7 @@ const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 pub fn install(cpu: &mut dyn Cpu) {
     crate::game::holds::install_traced(cpu);
     crate::game::frame_events::install(cpu);
+    crate::game::reforged_orders::install(cpu);
     crate::game::frame_looks::install(cpu);
     for (at, again) in [(GAME_UI_NEW, false), (GAME_UI_DIALOGS, true)] {
         let original = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
@@ -1263,6 +1264,7 @@ pub fn forget() {
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::holds::clear();
     crate::game::frame_events::forget();
+    crate::game::reforged_orders::forget();
     crate::game::frame_looks::forget();
     CURSOR.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::frame_cage::CAGE.store(0, std::sync::atomic::Ordering::Relaxed);

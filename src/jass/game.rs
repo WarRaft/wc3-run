@@ -127,7 +127,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 8;
+const VERSION: u32 = 9;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -877,6 +877,12 @@ fn on_interpret(c: &mut Call) -> u64 {
         r => {
             let code = match &r {
                 Outcome::Limit => 2,
+                // (6: its thread is destroyed by who ran it.)
+                Outcome::Aborted if rd(t + 0x3C) == INTERRUPTED => {
+                    vm.end(th, &mut host);
+                    pop_thread(host.cpu);
+                    return 6;
+                }
                 Outcome::Aborted => 4,
                 // A value of another kind than its register's (a native
                 // giving one): as a variable read before it's set.
@@ -941,6 +947,22 @@ fn threads(cpu: &mut dyn Cpu) -> Vec<u32> {
         return Vec::new();
     }
     (0..rd(table + 0x8C)).map(|i| hook::call_fast(cpu, THREAD, i, 0, &[])).filter(|&t| t != 0).collect()
+}
+
+/// A thread's +0x3C, not 0 to end it as it goes on: ours (an execution of
+/// a trigger interrupted).
+const INTERRUPTED: u32 = 0x7763_0001;
+
+/// The game's thread of this number, if it runs now (or waits for what it
+/// called), told to end as it goes on: whether it does.
+pub fn interrupt(cpu: &mut dyn Cpu, number: u32) -> bool {
+    let table = hook::call_fast(cpu, TABLES, 5, 0, &[]);
+    let t = hook::call_fast(cpu, THREAD, number, 0, &[]);
+    if table == 0 || t == 0 || !(0..rd(table + 0x14)).any(|i| rd(rd(table + 0xC) + 4 * i) == t) {
+        return false;
+    }
+    unsafe { mem::write_u32(t + 0x3C, INTERRUPTED) };
+    true
 }
 
 /// Thread `t`'s number if it's one of ours waiting.
@@ -1013,6 +1035,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::frames::save(&mut w);
     crate::game::screen::save(&mut w);
     crate::game::loading::save(&mut w);
+    crate::game::reforged_orders::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1107,6 +1130,11 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     }
     if version >= 8 {
         crate::game::loading::load(&mut r)?;
+    }
+    if version >= 9 {
+        crate::game::reforged_orders::load(&mut r)?;
+    } else {
+        crate::game::reforged_orders::forget();
     }
     Ok(waiting)
 }

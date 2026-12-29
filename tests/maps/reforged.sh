@@ -7,6 +7,8 @@
 # at, not an error by itself; the replay's and the save's are.
 # Another map of the same make by MAP=reforged-units ... (its lines in
 # Logs\wc3run-<map>.txt, its save <map>.w3z).
+# A map with a file `keys` has the player's: a step of WC3RUN_SCRIPT a line,
+# pressed in every run but the replay's.
 #   [MAP=<map>] tests/maps/reforged.sh <the game's folder> [<UjAPI.dll>]
 # Build both maps first (wc3 build --project ...).
 game=$1
@@ -24,11 +26,14 @@ mkdir -p "$game/Maps/Test"
 cp "$out/$map.w3x" "$out/$map-ujapi.w3x" "$game/Maps/Test/"
 rm -f "$out"/*.txt "$out"/*.log "$replay" "$saves/$map.w3z"
 [ -f "$last" ] && mv "$last" "$out/LastReplay.was"
+keys=
+[ -f "$here/tests/maps/$map/keys" ] && keys=$(grep -v '^#' "$here/tests/maps/$map/keys" | tr '\n' ';')
 # <name> <-loadfile> <file awaited after the lines, or -> [VAR=..]
 run() {
     name=$1 file=$2 want=$3
     shift 3
     rm -f "$lines"
+    [ -n "$keys" ] && [ "$name" != replayed ] && set -- "$@" WC3RUN_SCRIPT="$keys"
     env WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info "$@" "$release/wc3-run" "$game/War3.exe" -window -loadfile "$file" > "$out/$name.log" 2>&1 &
     pid=$!
     i=0
