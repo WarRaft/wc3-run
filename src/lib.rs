@@ -63,6 +63,7 @@ fn map_outside(game: &Path, args: &[String]) -> Vec<String> {
 
 pub fn play(cpu: &mut cpu::Backend, game: &Path, args: &[String]) -> Result<(), String> {
     use cpu::Cpu;
+    let args = &win::host::window_args(args)?;
     // As the game: `-window` a window, else the whole screen.
     win::host::set_fullscreen(!args.iter().any(|a| a.eq_ignore_ascii_case("-window")));
     win::host::init()?;

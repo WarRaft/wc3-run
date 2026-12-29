@@ -143,9 +143,13 @@ renders at in a window), so its text is drawn at that size, sharp, not drawn
 at 800x600 and stretched.
 
 - With `-window` the window is 4:3, three quarters of the display's height;
-  `WC3RUN_SIZE=WxH` sets it in points.
+  `-windowsize W,H` sets it in points (`WC3RUN_SIZE=WxH` over it, a
+  test's), `-windowpos X,Y` its top left corner from the main screen's
+  (points, less than 0 on a screen to the left; Wayland lets no program
+  place its window). Ours, taken out of what the game is given.
 - Without it, as the game: the whole screen (borderless), the game at the
-  screen's pixels (not in a host's window, nor with `WC3RUN_BACKGROUND`).
+  screen's pixels (not in a host's window, nor with `WC3RUN_BACKGROUND`);
+  Alt+Enter goes to the window asked for.
 - A window made larger or smaller (maximized) keeps drawing: the surface
   follows it, the back buffer drawn in its middle, its proportions kept
   (`host::view`), the mouse mapped back. The mouse comes in the game's

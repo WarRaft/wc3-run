@@ -184,7 +184,7 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use winit::application::ApplicationHandler;
-use winit::dpi::LogicalSize;
+use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{KeyCode, PhysicalKey};
@@ -232,6 +232,55 @@ static FULLSCREEN: AtomicBool = AtomicBool::new(false);
 /// `-window` (set before [`init`]).
 pub fn set_fullscreen(on: bool) {
     FULLSCREEN.store(on, Ordering::Relaxed);
+}
+
+/// The size of the game's window asked for, in points, and the place of its
+/// top left corner on the screen.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct Asked {
+    size: Option<(f64, f64)>,
+    at: Option<(f64, f64)>,
+}
+
+static ASKED: Mutex<Asked> = Mutex::new(Asked { size: None, at: None });
+
+/// Takes `-windowsize W,H` and `-windowpos X,Y` out of the game's arguments
+/// (points; the place from the main screen's top left), before [`init`].
+/// The game itself has no such.
+pub fn window_args(args: &[String]) -> Result<Vec<String>, String> {
+    let (rest, asked) = asked_in(args)?;
+    *ASKED.lock().unwrap() = asked;
+    Ok(rest)
+}
+
+fn asked_in(args: &[String]) -> Result<(Vec<String>, Asked), String> {
+    let (mut rest, mut asked) = (Vec::new(), Asked::default());
+    let mut it = args.iter();
+    while let Some(a) = it.next() {
+        let size = a.eq_ignore_ascii_case("-windowsize");
+        if !size && !a.eq_ignore_ascii_case("-windowpos") {
+            rest.push(a.clone());
+            continue;
+        }
+        let v = it.next().and_then(|v| pair(v, ',')).filter(|v| !size || v.0 >= 1.0 && v.1 >= 1.0);
+        let v = v.ok_or_else(|| format!("{a} takes two numbers: {a} {}", if size { "800,600" } else { "10,20" }))?;
+        *(if size { &mut asked.size } else { &mut asked.at }) = Some(v);
+    }
+    Ok((rest, asked))
+}
+
+fn pair(v: &str, between: char) -> Option<(f64, f64)> {
+    let (a, b) = v.split_once(between)?;
+    Some((a.trim().parse::<i32>().ok()? as f64, b.trim().parse::<i32>().ok()? as f64))
+}
+
+/// The window's size asked for: `WC3RUN_SIZE=WxH`, else `-windowsize`.
+fn asked_size() -> Option<(f64, f64)> {
+    std::env::var("WC3RUN_SIZE").ok().and_then(|v| pair(&v, 'x')).or(ASKED.lock().unwrap().size)
+}
+
+fn asked_place() -> Option<LogicalPosition<f64>> {
+    ASKED.lock().unwrap().at.map(|(x, y)| LogicalPosition::new(x, y))
 }
 
 /// What Alt+Enter does in a host's window (its whole screen, or back): the
@@ -426,9 +475,9 @@ thread_local! {
 }
 
 /// The display: its size in pixels and its points' scale (a Retina one's
-/// 2), and the size the game renders at, in pixels (`WC3RUN_SIZE=WxH`
-/// the window in points; else 4:3, three quarters of the display's
-/// height): what it's told (the registry's resolution, the display modes)
+/// 2), and the size the game renders at, in pixels (the window's asked for,
+/// `-windowsize`; else 4:3, three quarters of the display's height; on the
+/// whole screen the screen's): what it's told (the registry's resolution, the display modes)
 /// so that it draws the display's own pixels, its text sharp.
 #[derive(Clone, Copy, Debug)]
 pub struct Display {
@@ -542,18 +591,16 @@ fn find_display(el: Option<&mut EventLoop<()>>) -> Display {
         return Display { width, height, scale, game };
     }
     let (width, height, scale) = el.and_then(main_screen).unwrap_or((1920, 1080, 1.0));
-    let points = std::env::var("WC3RUN_SIZE").ok().and_then(|v| {
-        let (w, h) = v.split_once('x')?;
-        Some((w.parse::<f64>().ok()?, h.parse::<f64>().ok()?))
-    });
-    // No `-window`: the screen's size (the game on the whole of it).
-    let (pw, ph) = points.unwrap_or_else(|| {
-        if fullscreen() {
-            return (width as f64 / scale, height as f64 / scale);
-        }
-        let h = (height as f64 / scale * 0.75 / 8.0).round() * 8.0;
-        (h * 4.0 / 3.0, h)
-    });
+    // No `-window`: the screen's size (the game on the whole of it), the
+    // size asked for the window's it goes back to.
+    let (pw, ph) = if fullscreen() {
+        (width as f64 / scale, height as f64 / scale)
+    } else {
+        asked_size().unwrap_or_else(|| {
+            let h = (height as f64 / scale * 0.75 / 8.0).round() * 8.0;
+            (h * 4.0 / 3.0, h)
+        })
+    };
     let game = ((pw * scale).round() as u32, (ph * scale).round() as u32);
     Display { width, height, scale, game }
 }
@@ -1597,6 +1644,10 @@ impl ApplicationHandler for App {
             let s = win_scale_for(el);
             let attrs = Window::default_attributes().with_title(title).with_inner_size(LogicalSize::new(w as f64 / s, h as f64 / s));
             let attrs = if background() { attrs.with_visible(false).with_active(false) } else { attrs };
+            let attrs = match asked_place() {
+                Some(at) if !fullscreen() => attrs.with_position(at),
+                _ => attrs,
+            };
             // No `-window`: the whole screen (the game at its pixels).
             let attrs = if fullscreen() { attrs.with_fullscreen(Some(winit::window::Fullscreen::Borderless(el.primary_monitor()))) } else { attrs };
             // Linux: the window is the game's (`org.warraft.Game`, the
@@ -1623,13 +1674,18 @@ impl ApplicationHandler for App {
             };
             match el.create_window(attrs) {
                 Ok(win) => {
+                    // (macOS takes the place it's made at for its inside's,
+                    // the title above it.)
+                    if let Some(at) = asked_place().filter(|_| !fullscreen()) {
+                        win.set_outer_position(at);
+                    }
                     // The window's pixels to a game's pixel (1 when it got
                     // the size asked).
                     let px = win.inner_size().width as f64 / w.max(1) as f64;
                     *SCALE.lock().unwrap() = px;
                     *BUFFER.lock().unwrap() = (win.inner_size().width.max(1), win.inner_size().height.max(1));
                     *SURFACE.lock().unwrap() = None;
-                    log::info!("host window for {hwnd:#x}: {w}x{h}, {}x{} pixels", win.inner_size().width, win.inner_size().height);
+                    log::info!("host window for {hwnd:#x}: {w}x{h}, {}x{} pixels{}", win.inner_size().width, win.inner_size().height, win.outer_position().map(|p| format!(" at {},{}", p.x, p.y)).unwrap_or_default());
                     // A process's new window comes to the front on Windows,
                     // and is told so (the game sleeps 50 ms a frame while
                     // it thinks it's in the background).
@@ -1796,11 +1852,20 @@ impl App {
                 return;
             }
             w.set_fullscreen(None);
-            // Begun on the whole screen: a window three quarters of its height.
+            // Begun on the whole screen: the window asked for, else one three
+            // quarters of its height.
             let d = display();
             if fullscreen() {
-                let h = d.height as f64 * 0.75;
-                let _ = w.request_inner_size(winit::dpi::PhysicalSize::new(h * d.game.0 as f64 / d.game.1.max(1) as f64, h));
+                let _ = match asked_size() {
+                    Some((pw, ph)) => w.request_inner_size(LogicalSize::new(pw, ph)),
+                    None => {
+                        let h = d.height as f64 * 0.75;
+                        w.request_inner_size(winit::dpi::PhysicalSize::new(h * d.game.0 as f64 / d.game.1.max(1) as f64, h))
+                    }
+                };
+                if let Some(at) = asked_place() {
+                    w.set_outer_position(at);
+                }
             }
         }
     }
@@ -1887,5 +1952,21 @@ fn foreground_check() {
     let fg = unsafe { GetForegroundWindow() } as isize == parent;
     if WAS.replace(Some(fg)) != Some(fg) {
         focused(hwnd, fg);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_windows_size_and_place_taken_out_of_the_arguments() {
+        let args = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        let (rest, asked) = asked_in(&args("-loadfile a.w3x -WindowSize 800,600 -windowpos -10,20 -window")).unwrap();
+        assert_eq!(rest, args("-loadfile a.w3x -window"));
+        assert_eq!(asked, Asked { size: Some((800.0, 600.0)), at: Some((-10.0, 20.0)) });
+        for wrong in ["-windowsize 800", "-windowsize 0,600", "-windowpos", "-windowpos a,b"] {
+            assert!(asked_in(&args(wrong)).is_err(), "{wrong}");
+        }
     }
 }
