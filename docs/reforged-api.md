@@ -59,7 +59,7 @@ written by `Preload` files and compared:
 from what the game already has to what it hasn't at all.
 
 1. **The ground.** `jvm.j`'s types and constants from the tables (43 types,
-   1469 globals), the `Convert...`s, the 9 `GetBJ...`, `GetPlayerNeutral...`,
+   1410 globals; Blizzard.j's come with 9), the `Convert...`s, the 9 `GetBJ...`, `GetPlayerNeutral...`,
    bits and maths. The two `Group...Unit`. A test that `jvm.j` disagrees with
    Reforged's tables nowhere. The comparing map and its runner on both sides.
 2. **Units and events:** units (26), damage events (8), groups (4),
