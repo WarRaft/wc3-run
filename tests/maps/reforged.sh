@@ -5,21 +5,24 @@
 # again: the game's replay (its lines, each turn's checksum) and the save the
 # map made of itself, loaded (its lines). A difference from UjAPI is looked
 # at, not an error by itself; the replay's and the save's are.
-#   tests/maps/reforged.sh <the game's folder> [<UjAPI.dll>]
+# Another map of the same make by MAP=reforged-units ... (its lines in
+# Logs\wc3run-<map>.txt, its save <map>.w3z).
+#   [MAP=<map>] tests/maps/reforged.sh <the game's folder> [<UjAPI.dll>]
 # Build both maps first (wc3 build --project ...).
 game=$1
+map=${MAP:-reforged}
 here=$(cd "$(dirname "$0")/../.." && pwd)
 . "$here/tests/release.sh"
 release=$(release_of "$here")
 ujapi=${2:-$here/../ujapi-test/release/$(cat "$here/../ujapi-test/release/current")/UjAPIFiles/UjAPI.dll}
-out="$here/tests/maps/reforged/build"
-lines="$game/Logs/wc3run-reforged.txt"
+out="$here/tests/maps/$map/build"
+lines="$game/Logs/wc3run-$map.txt"
 last="$game/Replay/LastReplay.w3g"
-replay="$game/Replay/wc3run-reforged.w3g"
-saves="$game/Save/Profile1/CustomSaves/reforged"
+replay="$game/Replay/wc3run-$map.w3g"
+saves="$game/Save/Profile1/CustomSaves/$map"
 mkdir -p "$game/Maps/Test"
-cp "$out"/reforged*.w3x "$game/Maps/Test/"
-rm -f "$out"/*.txt "$out"/*.log "$replay" "$saves/reforged.w3z"
+cp "$out/$map.w3x" "$out/$map-ujapi.w3x" "$game/Maps/Test/"
+rm -f "$out"/*.txt "$out"/*.log "$replay" "$saves/$map.w3z"
 [ -f "$last" ] && mv "$last" "$out/LastReplay.was"
 # <name> <-loadfile> <file awaited after the lines, or -> [VAR=..]
 run() {
@@ -37,12 +40,12 @@ run() {
     wait $pid 2>/dev/null
     sed -n 's/.*Preload( "\(.*\)" ).*/\1/p' "$lines" > "$out/$name.txt" 2>/dev/null || echo "$name: no lines"
 }
-run ours 'Maps\Test\reforged.w3x' "$last"
+run ours "Maps\\Test\\$map.w3x" "$last"
 if [ -s "$last" ]; then mv "$last" "$replay"; else echo "no replay written"; fi
-[ -s "$saves/reforged.w3z" ] || echo "no save written"
-run replayed 'Replay\wc3run-reforged.w3g' -
-run loaded 'Save\Profile1\CustomSaves\reforged\reforged.w3z' -
-run ujapi 'Maps\Test\reforged-ujapi.w3x' - WC3RUN_MODS="$ujapi"
+[ -s "$saves/$map.w3z" ] || echo "no save written"
+run replayed "Replay\\wc3run-$map.w3g" -
+run loaded "Save\\Profile1\\CustomSaves\\$map\\$map.w3z" -
+run ujapi "Maps\\Test\\$map-ujapi.w3x" - WC3RUN_MODS="$ujapi"
 [ -f "$out/LastReplay.was" ] && mv "$out/LastReplay.was" "$last"
 bad=0
 cat "$out/ours.txt"
@@ -50,7 +53,7 @@ cat "$out/ours.txt"
 for s in replayed loaded; do
     if diff "$out/ours.txt" "$out/$s.txt" > "$out/$s.diff"; then echo "$s: the same lines"; else echo "$s: NOT the same"; cat "$out/$s.diff"; bad=1; fi
 done
-grep -a "desync check" "$out/replayed.log" | tail -1 | grep -E " [1-9][0-9]* turns the same, 0 different|: [1-9][0-9]* turns the same$" || { echo "the replay's turns: not the same (see build/replayed.log)"; bad=1; }
+grep -a "desync check" "$out/replayed.log" | tail -1 | grep -E " [1-9][0-9]* turns the same, 0 different|: [1-9][0-9]* turns the same$" || { echo "the replay's turns: not the same (see its build/replayed.log)"; bad=1; }
 grep -ahE "ERROR|panicked|turn .* differs" "$out"/ours.log "$out"/replayed.log "$out"/loaded.log && bad=1
 echo "== ours (<) and UjAPI's (>)"
 diff "$out/ours.txt" "$out/ujapi.txt" && echo "the same"

@@ -4754,3 +4754,268 @@ about = "(the map) the archive of its tileset, `%c.mpq` by the letter its war3ma
 at = 0x6F00E640
 name = "World_CloseTilesetArchive"
 about = "The tileset's archive (0x6FAAE654) closed."
+
+# Units as Reforged's natives use them
+
+[[function]]
+at = 0x6F3BEA30
+name = "Group_Of"
+conv = "fastcall"
+about = "A group by its handle, 0 for none."
+
+[[function]]
+at = 0x6F3BDCB0
+name = "Unit_Of"
+conv = "fastcall"
+about = "A unit by its handle, 0 for none."
+
+[[function]]
+at = 0x6F3BE5B0
+name = "Widget_Of"
+conv = "fastcall"
+about = "A widget by its handle, 0 for none."
+
+[[function]]
+at = 0x6F3BD5F0
+name = "Force_Of"
+conv = "fastcall"
+about = "A force by its handle, 0 for none."
+
+[[function]]
+at = 0x6F3DAEC0
+name = "Group_Add"
+conv = "thiscall"
+about = "A unit put in a group."
+
+[[function]]
+at = 0x6F3DAEE0
+name = "Group_Remove"
+conv = "thiscall"
+about = "A unit taken out of a group."
+
+[[function]]
+at = 0x6F3DAEF0
+name = "Group_Has"
+conv = "thiscall"
+about = "Whether a unit is in a group."
+
+[[function]]
+at = 0x6F430C80
+name = "ScriptState_HandleOf"
+conv = "thiscall"
+about = "(the script's state, 0x6f3a8060; an object, 0): its handle for a script."
+
+[[function]]
+at = 0x6F3DFFC0
+name = "Force_Has"
+conv = "thiscall"
+about = "(the force; a player): whether they're in it, by a bit of the player's number (+0x30)."
+
+[[function]]
+at = 0x6F4773A0
+name = "Value_Now"
+conv = "thiscall"
+about = "(a value that grows by itself, a unit's life +0x98, mana +0xb8; where): the value."
+
+[[function]]
+at = 0x6F4773E0
+name = "Value_Most"
+conv = "thiscall"
+about = "(as 0x6f4773a0): the most it may be."
+
+[[function]]
+at = 0x6F477440
+name = "Value_Least"
+conv = "thiscall"
+about = "(as 0x6f4773a0): the least it may be."
+
+[[function]]
+at = 0x6F477350
+name = "Value_Set"
+conv = "thiscall"
+about = "(as 0x6f4773a0; a pointer to a real): the value set, within its limits."
+
+[[function]]
+at = 0x6F477400
+name = "Value_SetMost"
+conv = "thiscall"
+about = "(as 0x6f4773a0; a pointer to a real): the most it may be; a value over it cut."
+
+[[function]]
+at = 0x6F477460
+name = "Value_SetLeast"
+conv = "thiscall"
+about = "(as 0x6f4773a0; a pointer to a real): the least it may be."
+
+[[function]]
+at = 0x6F2A6440
+name = "Unit_Stop"
+conv = "thiscall"
+about = "(the unit, 0) +0x54 one more; the first time its orders stop: a stun, a pause."
+
+[[function]]
+at = 0x6F282B30
+name = "Unit_GoOn"
+conv = "fastcall"
+about = "+0x54 one less."
+
+[[function]]
+at = 0x6F2A81C0
+name = "Unit_Pause"
+conv = "fastcall"
+about = "PauseUnit's: its flag (+0x5c, 0x200000), then 0x6f2a6440."
+
+[[function]]
+at = 0x6F28CA50
+name = "Unit_Unpause"
+conv = "fastcall"
+about = "PauseUnit's back."
+
+[[function]]
+at = 0x6F0787D0
+name = "Unit_Ability"
+conv = "thiscall"
+about = "(the unit; the id, of its kind too, by its base's id, 1, 1): an ability or a buff of the unit's, 0 for none."
+
+[[function]]
+at = 0x6F079CC0
+name = "Unit_RemoveAbility"
+conv = "thiscall"
+about = "(the unit; the ability)."
+
+[[function]]
+at = 0x6F26FE20
+name = "Unit_ShowAgain"
+conv = "fastcall"
+about = "What the interface shows of a unit made anew."
+
+[[function]]
+at = 0x6F0C6940
+name = "Attack_Roll"
+conv = "thiscall"
+about = "CAbilityAttack::GetDamageAmount: by the weapon (+0x2b8) its dice (+0x88), sides (+0x94), base damage (+0xa0) and what's added (+0xac), 4 bytes a weapon; the cooldown is at +0x158, 8 bytes a weapon."
+
+[[function]]
+at = 0x6F32DBE0
+name = "Type_Name"
+conv = "fastcall"
+about = "(a unit's type, which of its names)."
+
+[[function]]
+at = 0x6F207BB0
+name = "Hero_Name"
+conv = "thiscall"
+about = "(the hero's ability, a unit's +0x1f0; where, how long): the hero's own name."
+
+[[function]]
+at = 0x6F346A20
+name = "Panel_ShowName"
+conv = "fastcall"
+about = "The name of the unit chosen, in its panel."
+
+[[function]]
+at = 0x6F34AEA0
+name = "UnitIcon_Show"
+conv = "thiscall"
+about = "(an icon among the many chosen; its unit at +0x6a0)."
+
+[[function]]
+at = 0x6F35B970
+name = "UnitHint_Show"
+conv = "thiscall"
+about = "(the hint over what's under the mouse; that)."
+
+[[function]]
+at = 0x6F030CF0
+name = "Hero_ReviveTime"
+conv = "fastcall"
+about = "(where, the hero): how long the revival takes, by the gameplay constants."
+
+[[function]]
+at = 0x6F314C80
+name = "Sprite_SetPlayerColor"
+conv = "fastcall"
+about = "(the sprite, the player; the colour): its replaceable textures 1, 2 (the team's glow)."
+
+[[function]]
+at = 0x6F26B890
+name = "Widget_SetColor"
+conv = "thiscall"
+about = "(the widget; the player, the colour): +0x24, its sprite's."
+
+[[function]]
+at = 0x6F40B340
+name = "Techs_Count"
+conv = "thiscall"
+about = "(the player; the id, 1 done ones, 8 those that stand for it, 0x10)."
+
+[[function]]
+at = 0x6F40FD30
+name = "Player_AddTech"
+conv = "thiscall"
+about = "(the player; the id, 0): one more, the player's told."
+
+[[function]]
+at = 0x6F40FDF0
+name = "Player_RemoveTech"
+conv = "thiscall"
+about = "(the player; the id): one less, the player's told."
+
+[[function]]
+at = 0x6F2B53E0
+name = "Tech_Apply"
+conv = "fastcall"
+about = "(the id, the player's number): an upgrade's effects put on the player's units; their count isn't."
+
+[[function]]
+at = 0x6F29A8C0
+name = "Types_Find"
+conv = "thiscall"
+about = "(the units' types, 0x6fab445c; the hash, a pointer to the type): its record: +0x19c the collision's size, +0x1f0 the occluder's height."
+
+[[function]]
+at = 0x6F4D61F0
+name = "Sprite_ChooseAnimations"
+conv = "thiscall"
+about = "(the model's data +0x18; how many words, the words, 0, a list): those of a model that suit the words best."
+
+[[function]]
+at = 0x6F50C370
+name = "Sprite_Interval"
+conv = "fastcall"
+about = "(the sprite's instance, +0x20, an animation's number; 32 bytes): its length in ms at +8."
+
+[[function]]
+at = 0x6F50C350
+name = "Sprite_Intervals"
+conv = "fastcall"
+about = "How many animations the instance's model has."
+
+[[function]]
+at = 0x6F3C0CE0
+name = "AnimationWords_Parse"
+about = "(ECX a script's string, EDI a list): its words' numbers."
+
+[[function]]
+at = 0x6F2B1D50
+name = "Upgrade_Of"
+conv = "fastcall"
+about = "(the id, the player's number): the player's upgrade, 0 for none; its level +0x2c."
+
+[[function]]
+at = 0x6F2B3350
+name = "Upgrade_Change"
+conv = "thiscall"
+about = "(the upgrade; from, to): its effects on the player's units taken from one level to another, back too."
+
+[[function]]
+at = 0x6F403860
+name = "Techs_Remove"
+conv = "thiscall"
+about = "(a player's technologies, +0x2d0; the id): +0x28 of its record one less; +0x1c, those done, not."
+
+[[function]]
+at = 0x6F4036B0
+name = "Techs_Record"
+conv = "thiscall"
+about = "(a player's technologies; the id, made if none): +0x18 the most allowed, +0x1c done, +0x20, +0x24 on the way, +0x28 there."

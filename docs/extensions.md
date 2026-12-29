@@ -492,6 +492,37 @@ order, [reforged-api.md](reforged-api.md). A null or a bad index does nothing
   went in or out. A group with itself: adds none, removes all.
 - `ITEM_TYPE_EQUIPMENT`: a type of ours, 9; no item of the game's is of it.
 
+### Units and players
+
+`src/game/reforged_units.rs`; checked by `MAP=reforged-units
+tests/maps/reforged.sh`. A unit removed or null: nothing done, 0. What the game
+has no place for (a name, a hidden glow, the handicap of revival) is ours, by
+the unit's numbers that a save keeps, and saved.
+
+- **Life, mana**: `BlzSetUnitMaxHP`, `BlzSetUnitMaxMana` set the most, a
+  value over it cut; what strength or intellect adds later is added to it.
+- **Armour, attack**: `BlzGetUnitArmor` the whole, `BlzSetUnitArmor` the
+  whole made that; the dice, their sides, the base damage and the cooldown by
+  the weapon, 0 or 1, without what's added in green.
+- **`BlzGetUnitZ`**, `BlzGetLocalUnitZ`: the ground's height (water, what's
+  walked on) and the type's occluder's, as Reforged's; UjAPI's hasn't the
+  latter. How high it flies isn't in it.
+- **`BlzPauseUnitEx`**: a count, as a stun's; `IsUnitPaused` doesn't tell it.
+- **`BlzIsUnitSelectable`**: the game's own mark: no for a locust and one
+  hidden (UjAPI's: yes). **`BlzIsUnitInvulnerable`**: a divine shield too.
+- **`BlzUnitCancelTimedLife`** kills, as Reforged's (UjAPI's lets it live).
+- **`BlzSetUnitName`**, `BlzSetHeroProperName`: that unit's, at once: in
+  `GetUnitName`, its panel, its icon among many, the hint over it.
+- **`BlzShowUnitTeamGlow`**: the glow's texture black; a change of the
+  colour or owner keeps it so.
+- **`BlzDecPlayerTechResearched`** takes an upgrade's effects off the units
+  too; a number below 1 does nothing.
+- **`BlzGetPlayerTownHallCount`**: a hall of the second tier counts 2, of the
+  third 3.
+- **`SetPlayerHandicapReviveTime`** multiplies the time of a hero's revival
+  begun after it (1 at first).
+- `BlzGetUnitAnimationDuration`: the first animation the words suit.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)
