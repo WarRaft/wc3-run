@@ -491,6 +491,21 @@ order, [reforged-api.md](reforged-api.md). A null or a bad index does nothing
   b's units in a, `BlzGroupRemoveGroupFast(a, b)` takes b's out of a; how many
   went in or out. A group with itself: adds none, removes all.
 - `ITEM_TYPE_EQUIPMENT`: a type of ours, 9; no item of the game's is of it.
+- Damage (`src/game/reforged_damage.rs`): `EVENT_UNIT_DAMAGING`,
+  `EVENT_PLAYER_UNIT_DAMAGING` before the armour and all else,
+  `EVENT_PLAYER_UNIT_DAMAGED` with 1.26a's `EVENT_UNIT_DAMAGED` after it,
+  before the life is taken; the player's first. In all four:
+  `BlzGetEventDamageTarget`, `BlzGet...` and `BlzSetEventDamage`,
+  `...DamageType`, `...AttackType`, `...WeaponType`, `BlzGetEventIsAttack` (no
+  for `UnitDamageTarget`). Types set in DAMAGED change nothing more. A damage
+  a DAMAGING's action sets to 0 or less is told by no DAMAGED; below 0, in
+  either, heals. A damage within an event's action is its own. After a wait
+  the getters answer as the event left it, the setters do nothing.
+- `SetPlayerHandicapDamage`: how many times the damage of the player's units
+  is, before DAMAGING tells it; 1 at first.
+- `BlzUnitHeal`: life added, at most to the whole; how much it was. The dead
+  aren't healed. The source, `isItem`, `applyStatBonuses` do nothing: 1.26a has
+  no bonuses of healing.
 
 ### Units and players
 

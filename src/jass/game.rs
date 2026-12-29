@@ -1014,6 +1014,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::screen::save(&mut w);
     crate::game::loading::save(&mut w);
     crate::game::reforged_units::save(&mut w);
+    crate::game::reforged_damage::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1111,6 +1112,9 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     }
     if version >= 9 {
         crate::game::reforged_units::load(cpu, &mut r)?;
+        crate::game::reforged_damage::load(&mut r)?;
+    } else {
+        crate::game::reforged_damage::forget();
     }
     Ok(waiting)
 }

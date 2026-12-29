@@ -1,0 +1,36 @@
+#!/bin/sh
+# A test map of tests/maps/reforged.sh run on UjAPI by its own launcher in the
+# Windows VM (some of UjAPI works only so, docs/reforged-api.md); its lines
+# (Logs\wc3run-<map>.txt) on the screen: into the map's ujapi/lines.txt, if
+# they differ from the emulator's.
+#   tests/windows/ujapi.sh <map> [<seconds, 60>]
+# The game is ujapi-test's copy (C:\Games\ujapi-test\WC3); ours there:
+# C:\Games\ujapi-lines, taken away after.
+set -eu
+map=$1 secs=${2:-60}
+cd "$(dirname "$0")/../.."
+file=tests/maps/$map/build/$map-ujapi.w3x
+rel=../ujapi-test/release/$(cat ../ujapi-test/release/current)
+[ -f "$file" ] || { echo "no $file: build tests/maps/$map/ujapi" >&2; exit 1; }
+vm() { ssh -n -o BatchMode=yes -o LogLevel=ERROR wc3vm "$@"; }
+if vm 'tasklist /fi "imagename eq war3.exe"' | grep -qi war3.exe; then echo "the VM already runs war3.exe" >&2; exit 1; fi
+to=$(mktemp -d)
+cp -R "$rel/UjAPIFiles" "$rel/UjAPILauncher.exe" "$to/"
+cp "$file" "$to/map.w3x"
+cat > "$to/run.cmd" <<C
+@cd /d %~dp0
+@copy /y map.w3x C:\\Games\\ujapi-test\\WC3\\Maps\\Test\\$map-ujapi.w3x >nul
+@UjAPILauncher.exe -launch -gamepath C:\\Games\\ujapi-test\\WC3\\War3.exe -window -loadfile Maps\\Test\\$map-ujapi.w3x
+C
+vm "mkdir C:\\Games\\ujapi-lines 2>nul & del C:\\Games\\ujapi-test\\WC3\\Logs\\wc3run-$map.txt 2>nul & exit 0"
+COPYFILE_DISABLE=1 tar -C "$to" -cf - . | ssh -o BatchMode=yes -o LogLevel=ERROR wc3vm 'tar -xf - -C C:/Games/ujapi-lines'
+rm -r "$to"
+vm 'schtasks /create /tn ujapilines /tr "cmd /c C:\Games\ujapi-lines\run.cmd" /sc once /st 00:00 /it /f >nul 2>&1 & schtasks /run /tn ujapilines >nul'
+i=0
+until vm "type C:\\Games\\ujapi-test\\WC3\\Logs\\wc3run-$map.txt 2>nul" | grep -q PreloadEnd; do
+    i=$((i + 2)); [ $i -lt "$secs" ] || { echo "no lines in $secs s" >&2; break; }
+    sleep 2
+done
+vm "type C:\\Games\\ujapi-test\\WC3\\Logs\\wc3run-$map.txt 2>nul" | tr -d '\r' | sed -n 's/.*Preload( "\(.*\)" ).*/\1/p'
+# Only what was started from our folders is ended.
+vm 'powershell -NoProfile -Command "Get-Process | Where-Object { $_.Path -like \"C:\Games\ujapi-test\WC3\*\" -or $_.Path -like \"C:\Games\ujapi-lines\*\" } | Stop-Process -Force; Start-Sleep 1" & schtasks /delete /tn ujapilines /f >nul 2>&1 & rmdir /s /q C:\Games\ujapi-lines & del C:\Games\ujapi-test\WC3\Maps\Test\'"$map"'-ujapi.w3x & exit 0'
