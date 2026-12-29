@@ -146,6 +146,77 @@ native BlzGroupUnitAt takes group whichGroup, integer index returns unit
 native BlzGroupAddGroupFast takes group whichGroup, group addGroup returns integer
 native BlzGroupRemoveGroupFast takes group whichGroup, group removeGroup returns integer
 
+// Reforged's: units.
+native BlzGetLocalUnitZ takes unit whichUnit returns real
+native BlzGetUnitZ takes unit whichUnit returns real
+native BlzGetUnitArmor takes unit whichUnit returns real
+native BlzSetUnitArmor takes unit whichUnit, real armorAmount returns nothing
+native BlzGetUnitCollisionSize takes unit whichUnit returns real
+native BlzGetUnitDiceNumber takes unit whichUnit, integer weaponIndex returns integer
+native BlzSetUnitDiceNumber takes unit whichUnit, integer diceNumber, integer weaponIndex returns nothing
+native BlzGetUnitDiceSides takes unit whichUnit, integer weaponIndex returns integer
+native BlzSetUnitDiceSides takes unit whichUnit, integer diceSides, integer weaponIndex returns nothing
+native BlzGetUnitBaseDamage takes unit whichUnit, integer weaponIndex returns integer
+native BlzSetUnitBaseDamage takes unit whichUnit, integer baseDamage, integer weaponIndex returns nothing
+native BlzGetUnitAttackCooldown takes unit whichUnit, integer weaponIndex returns real
+native BlzSetUnitAttackCooldown takes unit whichUnit, real cooldown, integer weaponIndex returns nothing
+native BlzGetUnitMaxHP takes unit whichUnit returns integer
+native BlzSetUnitMaxHP takes unit whichUnit, integer hp returns nothing
+native BlzGetUnitMaxMana takes unit whichUnit returns integer
+native BlzSetUnitMaxMana takes unit whichUnit, integer mana returns nothing
+native BlzIsUnitInvulnerable takes unit whichUnit returns boolean
+native BlzIsUnitSelectable takes unit whichUnit returns boolean
+native BlzPauseUnitEx takes unit whichUnit, boolean flag returns nothing
+native BlzResetUnitAttack takes unit whichUnit, integer weaponIndex returns nothing
+native BlzSetHeroProperName takes unit whichUnit, string heroProperName returns nothing
+native BlzSetUnitName takes unit whichUnit, string name returns nothing
+native BlzSetUnitFacingEx takes unit whichUnit, real facingAngle returns nothing
+native BlzShowUnitTeamGlow takes unit whichUnit, boolean show returns nothing
+native BlzUnitCancelTimedLife takes unit whichUnit returns nothing
+native BlzUnitIsAlive takes unit whichUnit returns boolean
+native BlzGetUnitAnimationDuration takes unit whichUnit, string whichAnimation returns real
+native BlzGetUnitAnimationDurationByIndex takes unit whichUnit, integer index returns real
+
+// Reforged's: players.
+native BlzDecPlayerTechResearched takes player whichPlayer, integer techid, integer levels returns nothing
+native BlzForceHasPlayer takes force whichForce, player whichPlayer returns boolean
+native BlzGetPlayerTownHallCount takes player whichPlayer returns integer
+constant native GetPlayerHandicapReviveTime takes player whichPlayer returns real
+constant native SetPlayerHandicapReviveTime takes player whichPlayer, real handicap returns nothing
+
+// Reforged's: damage's events.
+constant native GetPlayerHandicapDamage takes player whichPlayer returns real
+constant native SetPlayerHandicapDamage takes player whichPlayer, real handicap returns nothing
+native BlzGetEventDamageTarget takes nothing returns unit
+native BlzGetEventDamageType takes nothing returns damagetype
+native BlzSetEventDamage takes real damage returns nothing
+native BlzSetEventDamageType takes damagetype damageType returns boolean
+native BlzGetEventAttackType takes nothing returns attacktype
+native BlzSetEventAttackType takes attacktype attackType returns boolean
+native BlzGetEventWeaponType takes nothing returns weapontype
+native BlzSetEventWeaponType takes weapontype weaponType returns boolean
+native BlzGetEventIsAttack takes nothing returns boolean
+native BlzUnitHeal takes unit whichUnit, unit source, real life, boolean isItem, boolean applyStatBonuses returns real
+
+// Reforged's: orders and triggers.
+native BlzGetUnitOrderCount takes unit whichUnit returns integer
+native BlzUnitClearOrders takes unit whichUnit, boolean onlyQueued returns nothing
+native BlzUnitForceStopOrder takes unit whichUnit, boolean clearQueue returns nothing
+native BlzUnitInterruptAttack takes unit whichUnit returns nothing
+native BlzQueueImmediateOrderById takes unit whichUnit, integer order returns boolean
+native BlzQueuePointOrderById takes unit whichUnit, integer order, real x, real y returns boolean
+native BlzQueueTargetOrderById takes unit whichUnit, integer order, widget targetWidget returns boolean
+native BlzQueueInstantPointOrderById takes unit whichUnit, integer order, real x, real y, widget instantTargetWidget returns boolean
+native BlzQueueInstantTargetOrderById takes unit whichUnit, integer order, widget targetWidget, widget instantTargetWidget returns boolean
+native BlzQueueBuildOrderById takes unit whichPeon, integer unitId, real x, real y returns boolean
+native BlzQueueNeutralImmediateOrderById takes player forWhichPlayer,unit neutralStructure, integer unitId returns boolean
+native BlzQueueNeutralPointOrderById takes player forWhichPlayer,unit neutralStructure, integer unitId, real x, real y returns boolean
+native BlzQueueNeutralTargetOrderById takes player forWhichPlayer,unit neutralStructure, integer unitId, widget target returns boolean
+native TriggerRegisterCommandEvent takes trigger whichTrigger, integer whichAbility, string order returns event
+native TriggerRegisterUpgradeCommandEvent takes trigger whichTrigger, integer whichUpgrade returns event
+native BlzTriggerInterrupt takes trigger whichTrigger returns nothing
+native BlzTriggerIsRunning takes trigger whichTrigger returns boolean
+
 // Reforged's types' values: a number (or a field's code) as it is.
 constant native ConvertMouseButtonType takes integer i returns mousebuttontype
 constant native ConvertAnimType takes integer i returns animtype
@@ -243,6 +314,9 @@ globals
     constant integer FRAME_HOLD_VISIBLE = 16
     // Reforged's 7: 1.26a has 7 and 8 for ITEM_TYPE_UNKNOWN and ITEM_TYPE_ANY.
     constant itemtype ITEM_TYPE_EQUIPMENT = ConvertItemType(9)
+    constant playerunitevent EVENT_PLAYER_UNIT_DAMAGED = ConvertPlayerUnitEvent(308)
+    constant playerunitevent EVENT_PLAYER_UNIT_DAMAGING = ConvertPlayerUnitEvent(315)
+    constant unitevent EVENT_UNIT_DAMAGING = ConvertUnitEvent(314)
     // Reforged's of its types.
     constant mousebuttontype MOUSE_BUTTON_TYPE_LEFT = ConvertMouseButtonType(1)
     constant mousebuttontype MOUSE_BUTTON_TYPE_MIDDLE = ConvertMouseButtonType(2)
