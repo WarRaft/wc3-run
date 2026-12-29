@@ -89,7 +89,8 @@ compile the script again. After the game's state ours is written in the same
 stream: `WC3J`, a version (`VERSION`; read from `OLDEST` on), a length, then
 each VM of ours (its id, its program's `war3map.jvm` or the script's texts,
 the globals and arrays, the threads waiting that the game still has: frames
-with their registers), then the UI's frames and the screen's transitions
+with their registers), then the UI's frames, the screen's transitions, the loading screen's key, the
+damage's handicaps and events
 ([extensions.md](extensions.md)). A load makes the programs again and finds
 each VM by its id.
 

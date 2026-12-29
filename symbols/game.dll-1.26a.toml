@@ -4754,3 +4754,136 @@ about = "(the map) the archive of its tileset, `%c.mpq` by the letter its war3ma
 at = 0x6F00E640
 name = "World_CloseTilesetArchive"
 about = "The tileset's archive (0x6FAAE654) closed."
+
+# A unit's damage (src/game/reforged_damage.rs)
+
+[[function]]
+at = 0x6F2A40D0
+name = "Unit_TakeDamage"
+conv = "thiscall"
+status = "hooked"
+about = "(how much life it lost (a real's place), the damage's record, two more of a killing; pops 16) CUnit's vtable +0x120: what a unit goes through with a damage. Dead (+0x5C & 0x100): nothing. The immunities, the armour, the attack's and damage's types, at least 1; Unit_TellDamage; the life taken by what's left of the amount. The record (Damage_Init): the source, the weapon's type, +0xC flags (1 ranged, 0x20 the invulnerable too, 0x100 an attack), +0x10 the amount, +0x14 1 << the damage's type, +0x20 the attack's type. src/game/reforged_damage.rs."
+
+[[function]]
+at = 0x6F2556E0
+name = "Damage_Init"
+conv = "thiscall"
+about = "(the amount's place, 1 << the damage's type, the source, the flags, the weapon's type; pops 20) a damage's record (Unit_TakeDamage) made."
+
+[[function]]
+at = 0x6F29B730
+name = "Unit_TellDamage"
+about = "ESI the unit, EDI the record, EBX the amount's place, the source on the stack (pops 4): Unit_FireDamaged, then the unit's buffs (+0x170 of their vtables), which may change the amount. The place is g_RealZero itself where nothing is done."
+
+[[function]]
+at = 0x6F296D10
+name = "Unit_FireDamaged"
+conv = "thiscall"
+status = "hooked"
+about = "(the amount's place, the source; pops 8) EVENT_UNIT_DAMAGED (0x80234) told, if a trigger is there for it: its data (class 'udad': +0x30 the amount, +0x34 the source's id, +0x3C the unit's). Copied for DAMAGING of ours, its call of Unit_FireEvent hooked."
+
+[[function]]
+at = 0x6F285E10
+name = "Unit_FireEvent"
+conv = "thiscall"
+about = "(the event's number from 0x80200, its data; pops 8) a unit's triggers told of an event."
+
+[[function]]
+at = 0x6F416BA0
+name = "Player_FireEvent"
+conv = "thiscall"
+about = "(the event's number from 0x80200, its data; pops 8) a player's triggers told of an event."
+
+[[function]]
+at = 0x6F41D1D0
+name = "Player_FireUnitLoaded"
+conv = "thiscall"
+about = "(the unit, the transport; pops 8) EVENT_PLAYER_UNIT_LOADED (0x80233) told, if a trigger is there for it; its data +0x20 the player's id, +0x2C the unit's, +0x38 the other's. Copied for the player's DAMAGING and DAMAGED of ours."
+
+[[function]]
+at = 0x6F28B230
+name = "Unit_AddLife"
+conv = "thiscall"
+about = "(how much it got (a real's place), how much; pops 8) CUnit's vtable +0x128: life added (below 0 taken), within 0 and the unit's whole."
+
+[[function]]
+at = 0x6F3D23B0
+name = "jass_TriggerRegisterUnitEvent"
+conv = "cdecl"
+status = "hooked"
+about = "Takes events 52..88 and 281..297; 281..285 are told by nothing in the game (281 is DAMAGING of ours) but kept in a save with the others."
+
+[[function]]
+at = 0x6F3D1DD0
+name = "jass_TriggerRegisterPlayerUnitEvent"
+conv = "cdecl"
+status = "hooked"
+about = "Takes events 18..51 and 269..280; 278..280 are told by nothing in the game (279, 280 the player's DAMAGED and DAMAGING of ours) but kept in a save with the others."
+
+[[function]]
+at = 0x6F3BB2C0
+name = "jass_GetTriggerEventId"
+conv = "cdecl"
+status = "hooked"
+about = "The number the event has in the game, from 0x80200."
+
+[[function]]
+at = 0x6F3BB240
+name = "jass_GetTriggerUnit"
+conv = "cdecl"
+
+[[function]]
+at = 0x6F3C3C40
+name = "jass_GetEventDamage"
+conv = "cdecl"
+status = "hooked"
+about = "The data's +0x30, of EVENT_UNIT_DAMAGED's class only."
+
+[[function]]
+at = 0x6F3C3C60
+name = "jass_GetEventDamageSource"
+conv = "cdecl"
+status = "hooked"
+about = "The unit of the data's +0x34."
+
+[[function]]
+at = 0x6F3C1D60
+name = "Script_EventData"
+conv = "cdecl"
+about = "The data (an agent) of the event whose action or condition runs; 0 none."
+
+[[function]]
+at = 0x6F3BDCB0
+name = "Script_UnitOf"
+conv = "fastcall"
+about = "(a handle) its CUnit, 0 if none."
+
+[[function]]
+at = 0x6F2834E0
+name = "Unit_OwnerPlayer"
+conv = "thiscall"
+about = "The unit's CPlayer."
+
+[[function]]
+at = 0x6F0419C0
+name = "AgentId_Of"
+conv = "thiscall"
+about = "(the agent; pops 4) the agent's id (two words, -1 -1 none) written at ECX."
+
+[[function]]
+at = 0x6F4786B0
+name = "AgentId_Agent"
+conv = "thiscall"
+about = "The agent of the id at ECX, 0 if it's gone."
+
+[[function]]
+at = 0x6F430C80
+name = "Script_HandleOf"
+conv = "thiscall"
+about = "(the agent, 0; pops 8) ECX the script's state: the agent's handle, made if it has none."
+
+[[function]]
+at = 0x6F3C8850
+name = "jass_UnitDamageTarget"
+conv = "cdecl"
+about = "The attack's type below 8 (the table has 7), the weapon's below 25; the flags 0x100 (an attack), 1 (ranged)."

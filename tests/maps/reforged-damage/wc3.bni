@@ -1,0 +1,15 @@
+// Reforged's natives and events of damage in jvm (MAP=reforged-damage
+// tests/maps/reforged.sh), ours: what they give, written to Logs.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+sources=ours
+
+[build]
+script=jvm
+out=build/reforged-damage.w3x

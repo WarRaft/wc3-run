@@ -68,6 +68,23 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
 - `BlzGroupAddGroupFast(a, b)` adds b's units to a, `...RemoveGroupFast(a, b)`
   takes b's out of a: UjAPI's, and what the arguments' names say; the site's
   posts say it the other way round.
+- Damage. **UjAPI's events of it come only by its own launcher on Windows**
+  (`UjAPILauncher.exe -launch -gamepath <War3.exe> -window -loadfile <map>`):
+  by `WC3RUN_MODS` and by ujapi-test's launcher DAMAGING and the player's
+  DAMAGED are never told, and the types read are garbage. Why isn't known. Its
+  lines are kept (`tests/maps/reforged-damage/ujapi/lines.txt`, 1.1.42.428).
+  The events' order, amounts and types are the same as ours; what differs:
+  - set to 0 or less in DAMAGING, UjAPI still tells DAMAGED, of 0, and heals
+    nothing; Reforged (the post of `BlzSetEventDamage`) tells none, and a
+    negative one heals. Ours goes by Reforged;
+  - `BlzGetEventDamageTarget` is null in the player's events; ours is the unit;
+  - after a damage within an event's action UjAPI's getters give the inner's
+    amount and garbage types; ours the event's own;
+  - after a wait UjAPI's give garbage types, and its set changes what's read;
+    ours what the event left;
+  - the player's events lost their data in UjAPI from some point of the test
+    on (after types out of range were set); ours refuse such types;
+  - `Get`/`SetPlayerHandicapDamage` did nothing in UjAPI (always 0).
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -87,8 +104,7 @@ from what the game already has to what it hasn't at all.
    59 constants wait for their natives, being of 1.26a's own types, whose
    natives take them and don't know them: events (17), 13 players' colours,
    the camera's fields (7), volume groups (7), a race; and 14 of the frames'.
-2. **Units and events:** units (26), damage events (8),
-   players (5), triggers (7), queued orders (9).
+2. **Units and events:** damage (12 natives) done; units (26), players (3), triggers (7), queued orders (9).
 3. **Abilities and items:** a unit's ability by its handle, its cooldown, cost
    (34); items (10), tooltips, icons and their places; skins (7).
 4. **Fields** (80 natives, some 1000 constants): one table of a field's code,

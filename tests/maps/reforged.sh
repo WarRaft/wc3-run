@@ -5,6 +5,8 @@
 # again: the game's replay (its lines, each turn's checksum) and the save the
 # map made of itself, loaded (its lines). A difference from UjAPI is looked
 # at, not an error by itself; the replay's and the save's are.
+# Where UjAPI's lines are at hand (ujapi/lines.txt: what it gives only by its
+# own launcher, on Windows), they're taken in place of its run.
 # Another map of the same make by MAP=reforged-units ... (its lines in
 # Logs\wc3run-<map>.txt, its save <map>.w3z).
 #   [MAP=<map>] tests/maps/reforged.sh <the game's folder> [<UjAPI.dll>]
@@ -45,7 +47,7 @@ if [ -s "$last" ]; then mv "$last" "$replay"; else echo "no replay written"; fi
 [ -s "$saves/$map.w3z" ] || echo "no save written"
 run replayed "Replay\\wc3run-$map.w3g" -
 run loaded "Save\\Profile1\\CustomSaves\\$map\\$map.w3z" -
-run ujapi "Maps\\Test\\$map-ujapi.w3x" - WC3RUN_MODS="$ujapi"
+if [ -f "$out/../ujapi/lines.txt" ]; then cp "$out/../ujapi/lines.txt" "$out/ujapi.txt"; else run ujapi "Maps\\Test\\$map-ujapi.w3x" - WC3RUN_MODS="$ujapi"; fi
 [ -f "$out/LastReplay.was" ] && mv "$out/LastReplay.was" "$last"
 bad=0
 cat "$out/ours.txt"

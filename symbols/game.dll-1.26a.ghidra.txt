@@ -20,14 +20,22 @@ World_OpenTilesetArchive 0x6f01ddd0 f
 Data_PickFolder 0x6f01f510 f
 Platforms_List 0x6f01f760 f
 Agent_ByHandle 0x6f03fa30 f
+AgentId_Of 0x6f0419c0 f
 Vec2_ScaleTo 0x6f07b870 f
 Vec2_FromAngle 0x6f10e370 f
 Grid_CellOf 0x6f192620 f
+Damage_Init 0x6f2556e0 f
 Color_Multiply 0x6f266760 f
 Unit_MoveImages 0x6f278d40 f
 Portrait_Model 0x6f27a950 f
 Unit_StandOnGround 0x6f282160 f
+Unit_OwnerPlayer 0x6f2834e0 f
+Unit_FireEvent 0x6f285e10 f
 Unit_Owner 0x6f28b1d0 f
+Unit_AddLife 0x6f28b230 f
+Unit_FireDamaged 0x6f296d10 f
+Unit_TellDamage 0x6f29b730 f
+Unit_TakeDamage 0x6f2a40d0 f
 Room_SameLevel 0x6f2ab130 f
 Widget_ShowBar 0x6f2c7460 f
 Widget_Select 0x6f2c74e0 f
@@ -576,6 +584,7 @@ jass_GetTerrainType 0x6f3bced0 f
 jass_SetTerrainType 0x6f3bcf20 f
 jass_SetCinematicScene 0x6f3bcf80 f
 Player_Of 0x6f3bd4d0 f
+Script_UnitOf 0x6f3bdcb0 f
 Trigger_Of 0x6f3bdef0 f
 jass_RemoveLocation 0x6f3c0dd0 f
 jass_MoveLocation 0x6f3c0df0 f
@@ -653,6 +662,7 @@ jass_IsTriggerWaitOnSleeps 0x6f3c1cc0 f
 jass_GetTriggerEvalCount 0x6f3c1ce0 f
 jass_GetTriggerExecCount 0x6f3c1d00 f
 jass_GetTriggerDestructable 0x6f3c1d20 f
+Script_EventData 0x6f3c1d60 f
 jass_GetExpiredTimer 0x6f3c1d80 f
 jass_GetClickedButton 0x6f3c1de0 f
 jass_GetClickedDialog 0x6f3c1e30 f
@@ -1381,6 +1391,8 @@ Preload_WriteFile 0x6f3f9060 f
 Footprint_ByName 0x6f405540 f
 Footprint_B 0x6f405660 f
 Sight_Cells 0x6f409e00 f
+Player_FireEvent 0x6f416ba0 f
+Player_FireUnitLoaded 0x6f41d1d0 f
 UnitList_Add 0x6f421690 f
 UnitList_Clear 0x6f421980 f
 UnitList_At 0x6f421a20 f
@@ -1388,6 +1400,7 @@ UnitList_ToArray 0x6f421a80 f
 Handle_Ref 0x6f428080 f
 Handle_Unref 0x6f42dd40 f
 Response_Pop 0x6f42dee0 f
+Script_HandleOf 0x6f430c80 f
 Response_Push 0x6f430db0 f
 Sync_Send 0x6f43fef0 f
 Save_ReadInfo 0x6f443860 f
@@ -1447,6 +1460,7 @@ JassLex_Real 0x6f466690 f
 JassLex_String 0x6f466770 f
 Agents_Walk 0x6f46d0b0 f
 Agents_WalkClass 0x6f46d1b0 f
+AgentId_Agent 0x6f4786b0 f
 Vec4_Mul 0x6f47d5d0 f
 Clock_Of 0x6f483270 f
 Move_Tick 0x6f483300 f
