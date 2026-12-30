@@ -2,8 +2,8 @@
 # A replay played in wc3-run, every replacement on, checked turn by turn:
 #   [SHADOW=1] check.sh <game folder> <replay.w3g>
 # Prints the last desync line (and shadow's: each call of a pure one
-# compared too); exits 1 on a difference. Its map must be where the replay says, else no turn comes:
-# given up after 5 minutes and a second a turn.
+# compared too); exits 1 on a difference. Its map must be where the replay
+# says, else no turn comes: given up after 5 minutes and a second a turn.
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
 . "$here/tests/release.sh"

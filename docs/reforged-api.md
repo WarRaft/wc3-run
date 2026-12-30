@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 552
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 177 (166 of them UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 249 (229 of them UjAPI's
 too).
 
 ## The stand
@@ -181,8 +181,9 @@ from what the game already has to what it hasn't at all.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
    triggers (9), queued orders.
 3. **Abilities and items.** Done: a unit's ability by its handle, its cooldown,
-   cost, hidden, disabled, its auras (24). Left: items (10), tooltips, icons
-   and their places; skins (7).
+   cost, hidden, disabled, its auras (24); its texts, icons and places (24);
+   items' texts, skins, the interface's race (24). Items don't stack in 1.26a:
+   its natives of that answer null, 0, false.
 4. **Fields** (80 natives, some 1000 constants): one table of a field's code,
    its place in the object and type, as `inventory` has it, not a function
    each. A constant of an ability 1.26a hasn't answers zero, false.

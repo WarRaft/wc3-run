@@ -6,12 +6,12 @@ BlzAddAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, i
 BlzAddAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzAddAbilityRealLevelArrayField	BlzAddAbilityRealLevelArrayField
 BlzAddAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, string) nothing	new	BlzAddAbilityStringLevelArrayField	BlzAddAbilityStringLevelArrayField
 BlzAllUnitsEnableAurasBJ	(boolean, boolean) nothing	new		
-BlzAllUnitsEnableAurasBJEnum	() nothing	new	BlzUnitEnableAuras	BlzUnitEnableAuras
+BlzAllUnitsEnableAurasBJEnum	() nothing	new	BlzUnitEnableAuras	
 BlzClearHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	BlzSetHDWaterColorOverride
-BlzEnableAuras	(unit, boolean) nothing	new	BlzUnitEnableAuras	BlzUnitEnableAuras
+BlzEnableAuras	(unit, boolean) nothing	new	BlzUnitEnableAuras	
 BlzIsLastInstanceObjectFunctionSuccessful	() boolean	new		
-BlzItemAddAbilityBJ	(item, integer) nothing	new	BlzItemAddAbility	BlzItemAddAbility
-BlzItemRemoveAbilityBJ	(item, integer) nothing	new	BlzItemRemoveAbility	BlzItemRemoveAbility
+BlzItemAddAbilityBJ	(item, integer) nothing	new	BlzItemAddAbility	
+BlzItemRemoveAbilityBJ	(item, integer) nothing	new	BlzItemRemoveAbility	
 BlzRemoveAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, boolean) nothing	new	BlzRemoveAbilityBooleanLevelArrayField	BlzRemoveAbilityBooleanLevelArrayField
 BlzRemoveAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer) nothing	new	BlzRemoveAbilityIntegerLevelArrayField	BlzRemoveAbilityIntegerLevelArrayField
 BlzRemoveAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzRemoveAbilityRealLevelArrayField	BlzRemoveAbilityRealLevelArrayField
@@ -64,8 +64,8 @@ BlzSetUnitWeaponIntegerFieldBJ	(unit, unitweaponintegerfield, integer, integer) 
 BlzSetUnitWeaponRealFieldBJ	(unit, unitweaponrealfield, integer, real) nothing	new	BlzSetUnitWeaponRealField	BlzSetUnitWeaponRealField
 BlzSetUnitWeaponStringFieldBJ	(unit, unitweaponstringfield, integer, string) nothing	new	BlzSetUnitWeaponStringField	BlzSetUnitWeaponStringField
 CameraSetupApplyForPlayerSmooth	(boolean, camerasetup, player, real, real, real, real) nothing	new	BlzCameraSetupApplyForceDurationSmooth	BlzCameraSetupApplyForceDurationSmooth
-CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath	SkinManagerGetLocalPath
-CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath
+CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath	
+CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	SetMinimapIconOrphanDestroy
 ChooseRandomItemExWithFilterAndIncludesBJ	(integer, itemtype, equipmentType, itemTag, boolean, boolean) integer	new	ChooseRandomItemExWithFilterAndIncludes	ChooseRandomItemExWithFilterAndIncludes
 ChooseRandomItemExWithFilterBJ	(integer, itemtype, equipmentType, itemTag) integer	new	ChooseRandomItemExWithFilter	ChooseRandomItemExWithFilter
 CinematicModeExBJ	(boolean, force, real) nothing	calls	SetCinematicAudio	SetCinematicAudio

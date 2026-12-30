@@ -1,44 +1,44 @@
 theme	native	reforged	1.26a	ujapi	jvm	near	calls
-abilities	BlzAdjustUnitAbilityCooldownPercent	(unit, integer, real) nothing					0
-abilities	BlzAdjustUnitAbilityCooldownRemaining	(unit, integer, real) nothing					0
-abilities	BlzEndUnitAbilityCooldown	(unit, integer) nothing		same			0
-abilities	BlzGetAbilityActivatedIcon	(integer) string		same			0
-abilities	BlzGetAbilityActivatedPosX	(integer) integer		same			0
-abilities	BlzGetAbilityActivatedPosY	(integer) integer		same			0
-abilities	BlzGetAbilityCooldown	(integer, integer) real		same			0
-abilities	BlzGetAbilityIcon	(integer) string		same			0
-abilities	BlzGetAbilityId	(ability) integer		same			0
-abilities	BlzGetAbilityManaCost	(integer, integer) integer		same			0
-abilities	BlzGetAbilityPosX	(integer) integer		same			0
-abilities	BlzGetAbilityPosY	(integer) integer		same			0
-abilities	BlzGetItemAbility	(item, integer) ability		same			0
-abilities	BlzGetItemAbilityByIndex	(item, integer) ability		same			0
-abilities	BlzGetUnitAbility	(unit, integer) ability		same			0
-abilities	BlzGetUnitAbilityByIndex	(unit, integer) ability		same			0
-abilities	BlzGetUnitAbilityCooldown	(unit, integer, integer) real		same			0
-abilities	BlzGetUnitAbilityCooldownPercent	(unit, integer) real					0
-abilities	BlzGetUnitAbilityCooldownRemaining	(unit, integer) real		same			0
-abilities	BlzGetUnitAbilityManaCost	(unit, integer, integer) integer		same			0
+abilities	BlzAdjustUnitAbilityCooldownPercent	(unit, integer, real) nothing			same		0
+abilities	BlzAdjustUnitAbilityCooldownRemaining	(unit, integer, real) nothing			same		0
+abilities	BlzEndUnitAbilityCooldown	(unit, integer) nothing		same	same		0
+abilities	BlzGetAbilityActivatedIcon	(integer) string		same	same		0
+abilities	BlzGetAbilityActivatedPosX	(integer) integer		same	same		0
+abilities	BlzGetAbilityActivatedPosY	(integer) integer		same	same		0
+abilities	BlzGetAbilityCooldown	(integer, integer) real		same	same		0
+abilities	BlzGetAbilityIcon	(integer) string		same	same		0
+abilities	BlzGetAbilityId	(ability) integer		same	same		0
+abilities	BlzGetAbilityManaCost	(integer, integer) integer		same	same		0
+abilities	BlzGetAbilityPosX	(integer) integer		same	same		0
+abilities	BlzGetAbilityPosY	(integer) integer		same	same		0
+abilities	BlzGetItemAbility	(item, integer) ability		same	same		0
+abilities	BlzGetItemAbilityByIndex	(item, integer) ability		same	same		0
+abilities	BlzGetUnitAbility	(unit, integer) ability		same	same		0
+abilities	BlzGetUnitAbilityByIndex	(unit, integer) ability		same	same		0
+abilities	BlzGetUnitAbilityCooldown	(unit, integer, integer) real		same	same		0
+abilities	BlzGetUnitAbilityCooldownPercent	(unit, integer) real			same		0
+abilities	BlzGetUnitAbilityCooldownRemaining	(unit, integer) real		same	same		0
+abilities	BlzGetUnitAbilityManaCost	(unit, integer, integer) integer		same	same		0
 abilities	BlzGetUnitAttackCooldown	(unit, integer) real		same	same		0
 abilities	BlzGetUnitMaxMana	(unit) integer		same	same		0
-abilities	BlzItemAddAbility	(item, integer) boolean		same			1
-abilities	BlzItemRemoveAbility	(item, integer) boolean		same			1
+abilities	BlzItemAddAbility	(item, integer) boolean		same	same		1
+abilities	BlzItemRemoveAbility	(item, integer) boolean		same	same		1
 abilities	BlzResetUnitTalents	(unit) nothing					0
-abilities	BlzSetAbilityActivatedIcon	(integer, string) nothing		same			0
-abilities	BlzSetAbilityActivatedPosX	(integer, integer) nothing		same			0
-abilities	BlzSetAbilityActivatedPosY	(integer, integer) nothing		same			0
-abilities	BlzSetAbilityIcon	(integer, string) nothing		same			0
-abilities	BlzSetAbilityPosX	(integer, integer) nothing		same			0
-abilities	BlzSetAbilityPosY	(integer, integer) nothing		same			0
-abilities	BlzSetUnitAbilityCooldown	(unit, integer, integer, real) nothing		same			0
-abilities	BlzSetUnitAbilityCooldownPercent	(unit, integer, real) nothing					0
-abilities	BlzSetUnitAbilityCooldownRemaining	(unit, integer, real) nothing		near		SetAbilityRemainingCooldown (ability, real) nothing	0
-abilities	BlzSetUnitAbilityManaCost	(unit, integer, integer, integer) nothing		same			0
+abilities	BlzSetAbilityActivatedIcon	(integer, string) nothing		same	same		0
+abilities	BlzSetAbilityActivatedPosX	(integer, integer) nothing		same	same		0
+abilities	BlzSetAbilityActivatedPosY	(integer, integer) nothing		same	same		0
+abilities	BlzSetAbilityIcon	(integer, string) nothing		same	same		0
+abilities	BlzSetAbilityPosX	(integer, integer) nothing		same	same		0
+abilities	BlzSetAbilityPosY	(integer, integer) nothing		same	same		0
+abilities	BlzSetUnitAbilityCooldown	(unit, integer, integer, real) nothing		same	same		0
+abilities	BlzSetUnitAbilityCooldownPercent	(unit, integer, real) nothing			same		0
+abilities	BlzSetUnitAbilityCooldownRemaining	(unit, integer, real) nothing		near	same	SetAbilityRemainingCooldown (ability, real) nothing	0
+abilities	BlzSetUnitAbilityManaCost	(unit, integer, integer, integer) nothing		same	same		0
 abilities	BlzSetUnitAttackCooldown	(unit, real, integer) nothing		same	same		0
 abilities	BlzSetUnitMaxMana	(unit, integer) nothing		same	same		0
-abilities	BlzStartUnitAbilityCooldown	(unit, integer, real) nothing		same			0
-abilities	BlzUnitDisableAbility	(unit, integer, boolean, boolean) nothing		same			0
-abilities	BlzUnitHideAbility	(unit, integer, boolean) nothing		same			0
+abilities	BlzStartUnitAbilityCooldown	(unit, integer, real) nothing		same	same		0
+abilities	BlzUnitDisableAbility	(unit, integer, boolean, boolean) nothing		same	same		0
+abilities	BlzUnitHideAbility	(unit, integer, boolean) nothing		same	same		0
 camera	AddCameraBlocker	(rect) nothing					0
 camera	BlzCameraGetCameraType	() integer					0
 camera	BlzCameraSetCameraType	(integer) nothing					0
@@ -331,16 +331,16 @@ frames	BlzFrameSetVertexColor	(framehandle, integer) nothing		same	same		0
 frames	BlzFrameSetVisible	(framehandle, boolean) nothing		same	same		0
 frames	BlzFrameToPixelX	(real) integer					0
 frames	BlzFrameToPixelY	(real) integer					0
-frames	BlzGetAbilityActivatedExtendedTooltip	(integer, integer) string		same			0
-frames	BlzGetAbilityActivatedTooltip	(integer, integer) string		same			0
-frames	BlzGetAbilityExtendedTooltip	(integer, integer) string		same			0
-frames	BlzGetAbilityResearchExtendedTooltip	(integer, integer) string		same			0
-frames	BlzGetAbilityResearchTooltip	(integer, integer) string		same			0
-frames	BlzGetAbilityTooltip	(integer, integer) string		same			0
+frames	BlzGetAbilityActivatedExtendedTooltip	(integer, integer) string		same	same		0
+frames	BlzGetAbilityActivatedTooltip	(integer, integer) string		same	same		0
+frames	BlzGetAbilityExtendedTooltip	(integer, integer) string		same	same		0
+frames	BlzGetAbilityResearchExtendedTooltip	(integer, integer) string		same	same		0
+frames	BlzGetAbilityResearchTooltip	(integer, integer) string		same	same		0
+frames	BlzGetAbilityTooltip	(integer, integer) string		same	same		0
 frames	BlzGetFrameByName	(string, integer) framehandle		same	same		0
 frames	BlzGetHUDScale	() real					0
-frames	BlzGetItemExtendedTooltip	(item) string		same			0
-frames	BlzGetItemTooltip	(item) string		same			0
+frames	BlzGetItemExtendedTooltip	(item) string		same	same		0
+frames	BlzGetItemTooltip	(item) string		same	same		0
 frames	BlzGetOriginFrame	(originframetype, integer) framehandle		same	same		0
 frames	BlzGetTriggerFrame	() framehandle		same	same		0
 frames	BlzGetTriggerFrameEvent	() frameeventtype		same	same		0
@@ -350,15 +350,15 @@ frames	BlzHideOriginFrames	(boolean) nothing		same			0
 frames	BlzLockHUDScale	() nothing					0
 frames	BlzPixelToFrameX	(integer) real					0
 frames	BlzPixelToFrameY	(integer) real					0
-frames	BlzSetAbilityActivatedExtendedTooltip	(integer, string, integer) nothing		same			0
-frames	BlzSetAbilityActivatedTooltip	(integer, string, integer) nothing		same			0
-frames	BlzSetAbilityExtendedTooltip	(integer, string, integer) nothing		same			0
-frames	BlzSetAbilityResearchExtendedTooltip	(integer, string, integer) nothing		same			0
-frames	BlzSetAbilityResearchTooltip	(integer, string, integer) nothing		same			0
-frames	BlzSetAbilityTooltip	(integer, string, integer) nothing		same			0
+frames	BlzSetAbilityActivatedExtendedTooltip	(integer, string, integer) nothing		same	same		0
+frames	BlzSetAbilityActivatedTooltip	(integer, string, integer) nothing		same	same		0
+frames	BlzSetAbilityExtendedTooltip	(integer, string, integer) nothing		same	same		0
+frames	BlzSetAbilityResearchExtendedTooltip	(integer, string, integer) nothing		same	same		0
+frames	BlzSetAbilityResearchTooltip	(integer, string, integer) nothing		same	same		0
+frames	BlzSetAbilityTooltip	(integer, string, integer) nothing		same	same		0
 frames	BlzSetHUDScale	(integer) nothing					0
-frames	BlzSetItemExtendedTooltip	(item, string) nothing		same			0
-frames	BlzSetItemTooltip	(item, string) nothing		same			0
+frames	BlzSetItemExtendedTooltip	(item, string) nothing		same	same		0
+frames	BlzSetItemTooltip	(item, string) nothing		same	same		0
 frames	BlzTextAreaFrameSetAutoScroll	(framehandle, boolean) nothing					0
 frames	BlzTriggerRegisterFrameEvent	(trigger, framehandle, frameeventtype) event		same	same		0
 frames	BlzUnlockHUDScale	() nothing					0
@@ -394,24 +394,24 @@ input	GetDialogueSpeakerNameKey	(sound) string		same			2
 input	GetDialogueTextKey	(sound) string		same			2
 input	SetDialogueSpeakerNameKey	(sound, string) boolean		same			0
 input	SetDialogueTextKey	(sound, string) boolean		same			0
-items	BlzGetAbsorbingItem	() item		same			0
-items	BlzGetItemDescription	(item) string		same			0
-items	BlzGetItemIconPath	(item) string		same			0
-items	BlzGetManipulatedItemWasAbsorbed	() boolean		same			0
-items	BlzGetStackingItemSource	() item		same			0
-items	BlzGetStackingItemTarget	() item		same			0
-items	BlzGetStackingItemTargetPreviousCharges	() integer		same			0
+items	BlzGetAbsorbingItem	() item		same	same		0
+items	BlzGetItemDescription	(item) string		same	same		0
+items	BlzGetItemIconPath	(item) string		same	same		0
+items	BlzGetManipulatedItemWasAbsorbed	() boolean		same	same		0
+items	BlzGetStackingItemSource	() item		same	same		0
+items	BlzGetStackingItemTarget	() item		same	same		0
+items	BlzGetStackingItemTargetPreviousCharges	() integer		same	same		0
 items	BlzGetUnequippedItem	() item					0
-items	BlzSetItemColor	(item, playercolor) nothing					0
-items	BlzSetItemDescription	(item, string) nothing		same			0
-items	BlzSetItemIconPath	(item, string) nothing		same			0
-items	BlzSetItemName	(item, string) nothing		same			0
+items	BlzSetItemColor	(item, playercolor) nothing			same		0
+items	BlzSetItemDescription	(item, string) nothing		same	same		0
+items	BlzSetItemIconPath	(item, string) nothing		same	same		0
+items	BlzSetItemName	(item, string) nothing		same	same		0
 items	BlzUnitUnequipItem	(unit, item) nothing					1
 items	BlzUnitUnequipItemFromSlot	(unit, loadoutslot) item					1
 items	ChooseRandomItemExWithFilter	(itemtype, integer, equipmentType, itemTag) integer					1
 items	ChooseRandomItemExWithFilterAndIncludes	(itemtype, integer, equipmentType, itemTag, boolean, boolean) integer					1
 items	GetUnequippedItem	() item					0
-items	SetItemColor	(item, playercolor) nothing					0
+items	SetItemColor	(item, playercolor) nothing			same		0
 items	UnitUnequipItem	(unit, item) nothing					0
 items	UnitUnequipItemFromSlot	(unit, loadoutslot) item					0
 other	AutomationSetTestType	(string) nothing		same			0
@@ -478,14 +478,14 @@ players	GetPlayerHandicapReviveTime	(player) real		same	same		1
 players	GetPlayerNeutralAggressive	() integer		same	same		0
 players	GetPlayerNeutralPassive	() integer		same	same		0
 players	SetPlayerHandicapReviveTime	(player, real) nothing		same	same		1
-skins	BlzCreateItemWithSkin	(integer, real, real, integer) item		same			0
-skins	BlzCreateUnitWithSkin	(player, integer, real, real, real, integer) unit		same			0
-skins	BlzGetItemSkin	(item) integer		same			0
-skins	BlzGetUnitSkin	(unit) integer		same			0
-skins	BlzSetItemSkin	(item, integer) nothing		same			0
-skins	BlzSetUnitSkin	(unit, integer) nothing		same			0
-skins	SetPlayerRaceSkin	(player, racepreference) nothing					0
-skins	SkinManagerGetLocalPath	(string) string		same			2
+skins	BlzCreateItemWithSkin	(integer, real, real, integer) item		same	same		0
+skins	BlzCreateUnitWithSkin	(player, integer, real, real, real, integer) unit		same	same		0
+skins	BlzGetItemSkin	(item) integer		same	same		0
+skins	BlzGetUnitSkin	(unit) integer		same	same		0
+skins	BlzSetItemSkin	(item, integer) nothing		same	same		0
+skins	BlzSetUnitSkin	(unit, integer) nothing		same	same		0
+skins	SetPlayerRaceSkin	(player, racepreference) nothing			same		0
+skins	SkinManagerGetLocalPath	(string) string		same	same		2
 sounds	BlzPauseThematicMusicOnFocusLost	(boolean) nothing					0
 sounds	BlzSetThematicMusicAbsoluteVolume	(integer) nothing					0
 sounds	SetSoundFacialAnimationGroupLabel	(sound, string) boolean		same			0
@@ -533,7 +533,7 @@ units	BlzSetUnitName	(unit, string) nothing		same	same		0
 units	BlzShowUnitTeamGlow	(unit, boolean) nothing		same	same		0
 units	BlzUnitCancelTimedLife	(unit) nothing		same	same		0
 units	BlzUnitClearOrders	(unit, boolean) nothing		same	same		0
-units	BlzUnitEnableAuras	(unit, boolean, boolean) nothing					2
+units	BlzUnitEnableAuras	(unit, boolean, boolean) nothing			same		2
 units	BlzUnitForceStopOrder	(unit, boolean) nothing		same	same		0
 units	BlzUnitHeal	(unit, unit, real, boolean, boolean) real			same		2
 units	BlzUnitInterruptAttack	(unit) nothing		same	same		0
