@@ -99,9 +99,7 @@ fn texts(f: u32) -> Result<Vec<u32>, String> {
 }
 
 /// The scale of a frame and its children (each child's its own from now).
-/// A text's height (+0x34) isn't scaled by the game: done here. A simple
-/// frame's text's font (+0x90, its height with no scale) the game makes 0.6 as
-/// high each time (it takes a part of the screen for what it isn't): put back.
+/// A text's height (+0x34) isn't scaled by the game: done here.
 pub fn set_scale(cpu: &mut dyn Cpu, f: u32, complex: bool, scale: f32) -> Result<(), String> {
     if !(scale.is_finite() && scale > 0.0) {
         return Err(format!("scale {scale}"));
@@ -128,38 +126,42 @@ pub fn set_scale(cpu: &mut dyn Cpu, f: u32, complex: bool, scale: f32) -> Result
         }
         all.extend(frames::children_of(x, true));
     }
-    let strings: Vec<(u32, u32)> = if complex { Vec::new() } else { strings_in(f).into_iter().map(|t| (t, rd(t + STRING_HEIGHT))).collect() };
     let l = if complex { f + 0xB4 } else { f };
     hook::call_fast(cpu, rd(rd(l) + 0x14), l, 0, &[scale.to_bits()]);
-    for (t, height) in strings {
-        let font = rd(t + 0x8C);
-        if font == 0 || rd(t + STRING_HEIGHT) == height {
-            continue;
-        }
-        // Copied: the font let go as another's set.
-        let file = hook::call_fast(cpu, FONT_FILE, font, 0, &[]);
-        let at = frames::guest_cstr(super::frame_events::cstr(file));
-        hook::call_fast(cpu, STRING_FONT, t, 0, &[at, height, 0]);
-        crate::win::heap::free(at);
-    }
     for (x, height) in said {
         unsafe { mem::write_u32(x + 0x34, (height * scale).to_bits()) };
     }
     Ok(())
 }
 
-/// The texts of a simple frame, of those in it (itself, a text).
-fn strings_in(f: u32) -> Vec<u32> {
-    let (mut out, mut all) = (Vec::new(), vec![f]);
-    while let Some(x) = all.pop() {
-        if is_a(x, "CSimpleFontString") {
-            out.push(x);
-        } else if !is_a(x, "CSimpleRegion") {
-            all.extend(regions_of(x));
-            all.extend(frames::children_of(x, false));
+/// A CSimpleFontString's scale (thiscall), its own or that of the frame it's
+/// made in.
+const STRING_SCALE: u32 = 0x6F60_DCD0;
+
+/// A simple frame's text keeps its font's height with no scale (+0x90): the
+/// game makes it 0.6 of itself with each scale (it takes a part of the screen
+/// for what it isn't).
+fn keep_heights(cpu: &mut dyn Cpu) {
+    let original = Arc::new(AtomicU32::new(0));
+    let o = original.clone();
+    let handler: Handler = Arc::new(move |c: &mut Call| {
+        let (t, scale) = (c.ecx, c.arg(0));
+        let height = rd(t + STRING_HEIGHT);
+        let r = hook::call_fast(c.cpu, o.load(Ordering::Relaxed), t, c.edx, &[scale]);
+        let font = rd(t + 0x8C);
+        if font != 0 && rd(t + STRING_HEIGHT) != height {
+            // Copied: the font let go as another's set.
+            let file = hook::call_fast(c.cpu, FONT_FILE, font, 0, &[]);
+            let at = frames::guest_cstr(super::frame_events::cstr(file));
+            hook::call_fast(c.cpu, STRING_FONT, t, 0, &[at, height, 0]);
+            crate::win::heap::free(at);
         }
+        r as u64
+    });
+    match hook::switchable(cpu, STRING_SCALE, 4, handler, true) {
+        Ok(sw) => original.store(sw.original, Ordering::Relaxed),
+        Err(e) => log::error!("frames: a text's scale at {STRING_SCALE:#x}: {e}"),
     }
-    out
 }
 
 /// A frame's scale now.
@@ -436,6 +438,7 @@ pub fn forget() {
 
 /// Hooks the mouse over the frames (once Game.dll is loaded).
 pub fn install(cpu: &mut dyn Cpu) {
+    keep_heights(cpu);
     for (at, on) in MOUSE {
         let original = Arc::new(AtomicU32::new(0));
         let o = original.clone();
