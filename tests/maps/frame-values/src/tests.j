@@ -209,7 +209,8 @@ library FrameValueTests initializer Init
         call TriggerRegisterGameEvent(t, EVENT_GAME_LOADED)
         call TriggerAddCondition(t, Condition(function OnLoad))
         call TimerStart(CreateTimer(), 0.0, false, function Make)
-        call TimerStart(CreateTimer(), 0.5, false, function Dump)
+        // Later than what's told comes (by the net's turns).
+        call TimerStart(CreateTimer(), 1.2, false, function Dump)
         call TimerStart(CreateTimer(), 1.5, false, function Save)
         call TimerStart(CreateTimer(), 3.0, false, function WriteSaved)
     endfunction

@@ -58,7 +58,7 @@ library TransitionsSaves initializer Begin
     // A picture of one player's alone, by every native; strings made in it.
     private function Alone takes nothing returns nothing
         local string s
-        if BlzGetLocalClientWidth() > 1000 then
+        if BlzGetLocalClientWidth() == 1200 or BlzGetLocalClientWidth() == 2400 then
             call ScreenFreeze()
             set s = "Lu" + "maWipe"
             call ScreenTransitionName(s)
@@ -77,8 +77,13 @@ library TransitionsSaves initializer Begin
         call TimerStart(After, 10, false, function End)
     endfunction
 
+    // The window 640 wide (its pixels, twice as many on a display of scale 2).
+    private function Small takes nothing returns boolean
+        return BlzGetLocalClientWidth() == 640 or BlzGetLocalClientWidth() == 1280
+    endfunction
+
     private function Midway takes nothing returns nothing
-        if BlzGetLocalClientWidth() == 640 then
+        if Small() then
             call SaveGame("midway.w3z")
         endif
         if not Loaded then
@@ -92,7 +97,7 @@ library TransitionsSaves initializer Begin
     endfunction
 
     private function Frozen takes nothing returns nothing
-        if BlzGetLocalClientWidth() != 640 then
+        if not Small() then
             call SaveGame("frozen.w3z")
         endif
         call TimerStart(T, 1, false, function Go)

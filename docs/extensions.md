@@ -776,7 +776,8 @@ safe. What's set is saved.
 - The minimap placed by the script is drawn where it's placed: 1.26a makes its
   picture's place once, `frame_hud.rs` makes it again.
 - `BlzFrameSetScale` of a simple frame keeps its texts' size right: the game's
-  own function (`0x6F60DCD0`) makes the font 0.6 of itself each time.
+  own function (`0x6F60DCD0`) makes the font 0.6 of itself each time, also of a
+  text made in a frame already scaled.
 - `BlzChangeMinimapTerrainTex(path)`: any size, made 256 by 256; true if there
   is such a file.
 - `BlzDisplayChatMessage(player, to, text)`: 0 all, 1 allies, 2 observers, 3
