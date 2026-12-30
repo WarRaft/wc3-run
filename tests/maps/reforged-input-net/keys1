@@ -1,0 +1,9 @@
+# The first player's (WC3RUN_SCRIPT).
++6000ms:down 57
++6200ms:up 57
++6400ms:down 10
++6500ms:key 51
++6600ms:up 10
++7000ms:move 0.5 0.4
++7100ms:move 0.4 0.3
++7500ms:click 0.4 0.3

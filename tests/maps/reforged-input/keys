@@ -1,6 +1,6 @@
 # What the player presses (WC3RUN_SCRIPT, a step a line), by the time since
-# the map's seen (src/input.j). The save loaded is some 2 s on: the steps are as
-# far from the map's own times.
+# the map's seen (src/input.j). The save loaded is some 3 s on: the steps are
+# farther than that from the map's own times.
 +4400ms:down 57
 +4600ms:down 57
 +4700ms:up 57
@@ -16,31 +16,32 @@
 +5900ms:down 57
 +6000ms:up 57
 +6050ms:up 11
-+6080ms:key A1
++6080ms:down A1
++6100ms:up A1
 # The mouse: over the ground, its buttons.
 +6150ms:move 0.5 0.4
 +6250ms:move 0.4 0.3
 +6350ms:move 0.6 0.35
-+10200ms:click 0.5 0.4
-+10700ms:rclick 0.3 0.3
-+11200ms:mclick 0.6 0.5
++11200ms:click 0.5 0.4
++11700ms:rclick 0.3 0.3
++12200ms:mclick 0.6 0.5
 # Over the interface: the bar above, the panel below.
-+11700ms:click 0.5 0.01
-+12200ms:click 0.5 0.95
++12700ms:click 0.5 0.01
++13200ms:click 0.5 0.95
 # The chat: its letters aren't keys.
-+12900ms:key 0D
-+13200ms:key 57
-+13400ms:type w
-+13600ms:key 1B
-+14000ms:key 1B
-+14100ms:key 20
-+14200ms:key 27
-+14300ms:key 71
-+14400ms:key 65
++13900ms:key 0D
++14200ms:key 57
++14400ms:type w
++14600ms:key 1B
++15000ms:key 1B
++15100ms:key 20
++15200ms:key 27
++15300ms:key 71
++15400ms:key 65
 # A dialog, its button.
-+17700ms:key 57
-+18200ms:click 0.5 0.4
++19700ms:key 57
++20200ms:click 0.5 0.4
 # No control.
-+20800ms:key 57
-+21100ms:click 0.5 0.4
-+22400ms:key 57
++22800ms:key 57
++23100ms:click 0.5 0.4
++24400ms:key 57

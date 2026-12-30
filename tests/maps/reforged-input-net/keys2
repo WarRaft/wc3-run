@@ -1,0 +1,7 @@
+# The second player's (WC3RUN_SCRIPT).
++6000ms:key 41
++6100ms:key 57
++6300ms:key 42
++7000ms:move 0.6 0.5
++7050ms:move 0.7 0.5
++7400ms:rclick 0.6 0.5

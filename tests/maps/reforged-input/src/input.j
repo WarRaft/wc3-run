@@ -1,6 +1,6 @@
 // Reforged's keys, mouse, synced data: what the triggers are given as a
 // player presses, clicks, moves (../keys), a line each, the same in the
-// replay. At 1.5 s the map saves itself: loaded, the same keys give the same
+// replay. At 2.5 s the map saves itself: loaded, the same keys give the same
 // lines, by the triggers registered before it. What's asked of the player's
 // own (a key held now ...) isn't in a replay: own.j's, a file of its own.
 library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
@@ -13,6 +13,8 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         private real x = 0.0
         private real y = 0.0
         private string halves = ""
+        private string array last
+        private integer lasts = 0
         private integer chunks = 0
         private integer ordered = 0
         private dialog menu = null
@@ -23,6 +25,13 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
             return "yes"
         endif
         return "no"
+    endfunction
+
+    // What comes after a wait: written last, a wait's end being a turn sooner
+    // or later among the others.
+    private function SayLast takes string what, string value returns nothing
+        set last[lasts] = what + " [" + value + "]"
+        set lasts = lasts + 1
     endfunction
 
     private function Name takes trigger t returns string
@@ -60,7 +69,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
 
     private function KeyAndWait takes nothing returns nothing
         call TriggerSleepAction(0.3)
-        call Say(Name(GetTriggeringTrigger()) + ", after a wait", Keyed())
+        call SayLast(Name(GetTriggeringTrigger()) + ", after a wait", Keyed())
     endfunction
 
     private function Moused takes nothing returns string
@@ -83,7 +92,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
 
     private function MouseAndWait takes nothing returns nothing
         call TriggerSleepAction(0.3)
-        call Say(Name(GetTriggeringTrigger()) + ", after a wait", Moused())
+        call SayLast(Name(GetTriggeringTrigger()) + ", after a wait", Moused())
     endfunction
 
     private function Move takes nothing returns nothing
@@ -117,7 +126,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
 
     private function SyncAndWait takes nothing returns nothing
         call TriggerSleepAction(3.0)
-        call Say(Name(GetTriggeringTrigger()) + ", after a wait over the save", Synced())
+        call SayLast(Name(GetTriggeringTrigger()) + ", after a wait over the save", Synced())
     endfunction
 
     private function Chunk takes nothing returns nothing
@@ -238,6 +247,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call OnKey("Shift up, itself held", $10, 1, false)
         call OnKey("left Shift down", $A0, 0, true)
         call OnKey("left Shift down, itself held", $A0, 1, true)
+        call OnKey("right Shift down, itself held", $A1, 1, true)
         call OnKey("Escape down", $1B, 0, true)
         call OnKey("Enter down", $0D, 0, true)
         call OnKey("Space down", $20, 0, true)
@@ -277,7 +287,6 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
     endfunction
 
     private function Late takes nothing returns nothing
-        call DisableTrigger(of[registered - 1])
         call BlzSendSyncData("late", "kept over the save")
     endfunction
 
@@ -311,6 +320,13 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
     private function Write takes nothing returns nothing
         local integer i = 0
         call ReforgedOwn_Write()
+        loop
+            exitwhen i == lasts
+            set ReforgedLines_lines[ReforgedLines_count] = last[i]
+            set ReforgedLines_count = ReforgedLines_count + 1
+            set i = i + 1
+        endloop
+        set i = 0
         call PreloadGenClear()
         call PreloadGenStart()
         loop
@@ -341,16 +357,16 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call Outside()
         call Register()
         call At(0.1, function Send)
-        call At(1.3, function Sent)
-        call At(0.9, function Late)
-        call At(1.5, function Save)
-        call At(2.5, function After)
-        call At(9.6, function Moves)
-        call At(17.2, function Menu)
-        call At(19.2, function Off)
-        call At(20.8, function On2)
-        call At(22.6, function Write)
-        call At(24.6, function End)
+        call At(1.9, function Sent)
+        call At(2.0, function Late)
+        call At(2.5, function Save)
+        call At(3.0, function After)
+        call At(10.6, function Moves)
+        call At(19.2, function Menu)
+        call At(21.2, function Off)
+        call At(22.8, function On2)
+        call At(24.6, function Write)
+        call At(26.6, function End)
     endfunction
 
 endlibrary

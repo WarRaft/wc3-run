@@ -1266,7 +1266,10 @@ pub fn loading(on: bool) {
     if on && !was {
         *since = Some(std::time::Instant::now());
     } else if !on && was && let Some(t) = since.take() {
-        *SEEN.lock().unwrap() = Some(Instant::now());
+        // (A menu's scene isn't the map: a game joined comes after it.)
+        if !crate::game::frames::no_ui() {
+            *SEEN.lock().unwrap() = Some(Instant::now());
+        }
         log::info!("map loaded in {:.1} s", t.elapsed().as_secs_f64());
     }
 }
