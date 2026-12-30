@@ -11,6 +11,10 @@
 //! with one, and for any in it, the nearest above's. A frame's own takes
 //! the place of the game's (a portrait's); a frame the game lights keeps
 //! its light in a lit one.
+//!
+//! A frame may be lit by a model's lights in the same way: `SetPortraitLight`
+//! (`reforged_interface`), a model of the day's lights as
+//! `SetDayNightModels`' are.
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::{hook, mem};
@@ -52,10 +56,35 @@ pub struct Light {
     pub ambient: u32,
 }
 
-/// The game's lights by the frames they're of.
+/// A model of the day's lights, as the game makes its own (+0x390460): a
+/// sprite (ECX 1), its model (ECX it, EDX the file; the words, 0, 0, 0), what
+/// says how far it's animated (ECX it, EDX 0; a function, its ECX, a real)
+/// and the game's: the time of the day over its length (ECX the world's
+/// frame), its animation begun (`reforged_effects::begin`).
+const SPRITE: u32 = 0x6F4D_9830;
+const SPRITE_MODEL: u32 = 0x6F4D_8D60;
+const WORDS: u32 = 0x6F2C_8270;
+const SPRITE_TIME_BY: u32 = 0x6F4E_8720;
+const TIME_OF_DAY: u32 = 0x6F39_03F0;
+const STAND: u32 = 4;
+/// The scene of a frame's models (ECX it). A sprite animated (ECX it, EDX the
+/// scene; the seconds, 0), its lights turned on or off (ECX it, EDX 1 or 0).
+const SCENE_OF: u32 = 0x6F60_6890;
+const SPRITE_FRAME: u32 = 0x6F4D_2CF0;
+const SPRITE_LIGHTS: u32 = 0x6F4D_3500;
+
+/// What lights a frame: a light of the game's, a sprite with lights in it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum By {
+    Light(u32),
+    Model(u32),
+}
+
+/// The game's lights by the frames they're of, the models.
 static LIT: Mutex<Option<HashMap<u32, u32>>> = Mutex::new(None);
-/// The one on now (a frame being drawn), 0 none.
-static ON: AtomicU32 = AtomicU32::new(0);
+static MODELS: Mutex<Option<HashMap<u32, u32>>> = Mutex::new(None);
+/// The one on now (a frame being drawn).
+static ON: Mutex<Option<By>> = Mutex::new(None);
 
 fn rd(at: u32) -> u32 {
     unsafe { mem::read_u32(at) }
@@ -95,18 +124,56 @@ pub fn set(cpu: &mut dyn Cpu, f: u32, l: &Light) {
 pub fn clear(cpu: &mut dyn Cpu, f: u32) {
     let light = LIT.lock().unwrap().as_mut().and_then(|m| m.remove(&f));
     if let Some(l) = light {
-        if ON.load(Ordering::Relaxed) == l {
+        if *ON.lock().unwrap() == Some(By::Light(l)) {
             off(cpu);
         }
         hook::call_fast(cpu, LET_GO, l, 0, &[]);
     }
 }
 
-/// The light a frame's models are drawn by, and whether its own.
-fn light_of(f: u32) -> Option<(u32, bool)> {
-    let lit = LIT.lock().unwrap();
-    let lit = lit.as_ref().filter(|m| !m.is_empty())?;
-    if let Some(&l) = lit.get(&f) {
+/// Frame `f` lit by a model's lights, its animation gone through in a day of
+/// the game's (`world`: the world's frame, which knows it); "" by none.
+pub fn set_model(cpu: &mut dyn Cpu, f: u32, file: &str, world: u32) {
+    let had = MODELS.lock().unwrap().as_mut().and_then(|m| m.remove(&f));
+    if let Some(s) = had {
+        if *ON.lock().unwrap() == Some(By::Model(s)) {
+            off(cpu);
+        }
+        hook::call_fast(cpu, LET_GO, s, 0, &[]);
+    }
+    if file.is_empty() || world == 0 {
+        return;
+    }
+    install(cpu);
+    let s = hook::call_fast(cpu, SPRITE, 1, 0, &[]);
+    if s == 0 {
+        return;
+    }
+    let words = cpu.call(WORDS, &[]);
+    let at = super::frames::guest_cstr(file);
+    hook::call_fast(cpu, SPRITE_MODEL, s, at, &[words, 0, 0, 0]);
+    crate::win::heap::free(at);
+    hook::call_fast(cpu, SPRITE_TIME_BY, s, 0, &[TIME_OF_DAY, world, 0]);
+    let word = crate::win::heap::alloc(4);
+    unsafe { mem::write_u32(word, STAND) };
+    super::reforged_effects::begin(cpu, &[s, word, 1, 0]);
+    crate::win::heap::free(word);
+    MODELS.lock().unwrap().get_or_insert_default().insert(f, s);
+}
+
+/// What a frame's own is.
+fn own(f: u32) -> Option<By> {
+    let of = |all: &Mutex<Option<HashMap<u32, u32>>>| all.lock().unwrap().as_ref().and_then(|m| m.get(&f).copied());
+    of(&LIT).map(By::Light).or_else(|| of(&MODELS).map(By::Model))
+}
+
+/// What a frame's models are lit by, and whether its own.
+fn light_of(f: u32) -> Option<(By, bool)> {
+    let any = |all: &Mutex<Option<HashMap<u32, u32>>>| all.lock().unwrap().as_ref().is_some_and(|m| !m.is_empty());
+    if !any(&LIT) && !any(&MODELS) {
+        return None;
+    }
+    if let Some(l) = own(f) {
         return Some((l, true));
     }
     if rd(f + LIGHTS) as i32 > 0 {
@@ -117,7 +184,7 @@ fn light_of(f: u32) -> Option<(u32, bool)> {
         if at == 0 {
             return None;
         }
-        if let Some(&l) = lit.get(&at) {
+        if let Some(l) = own(at) {
             return Some((l, false));
         }
         at = rd(at + PARENT);
@@ -126,10 +193,12 @@ fn light_of(f: u32) -> Option<(u32, bool)> {
 }
 
 fn off(cpu: &mut dyn Cpu) {
-    let l = ON.swap(0, Ordering::Relaxed);
-    if l != 0 {
-        hook::call_fast(cpu, LIGHT_OFF, l, 0, &[]);
-    }
+    let on = ON.lock().unwrap().take();
+    match on {
+        Some(By::Light(l)) => hook::call_fast(cpu, LIGHT_OFF, l, 0, &[]),
+        Some(By::Model(s)) => hook::call_fast(cpu, SPRITE_LIGHTS, s, 0, &[]),
+        None => 0,
+    };
 }
 
 /// `f` run with no light of the game's in the frame.
@@ -165,9 +234,18 @@ fn install(cpu: &mut dyn Cpu) {
         };
         let drawn = if own { without(c.cpu, this, |cpu| hook::call_fast(cpu, original, this, edx, &args)) } else { hook::call_fast(c.cpu, original, this, edx, &args) };
         if drawn != 0 && rd(this + STYLE) & NO_SHADING == 0 {
-            hook::call_fast(c.cpu, LIGHT_TIME, light, 0, &[args[0]]);
-            hook::call_fast(c.cpu, LIGHT_ON, light, 0, &[]);
-            ON.store(light, Ordering::Relaxed);
+            match light {
+                By::Light(l) => {
+                    hook::call_fast(c.cpu, LIGHT_TIME, l, 0, &[args[0]]);
+                    hook::call_fast(c.cpu, LIGHT_ON, l, 0, &[]);
+                }
+                By::Model(s) => {
+                    let scene = hook::call_fast(c.cpu, SCENE_OF, this, 0, &[]);
+                    hook::call_fast(c.cpu, SPRITE_FRAME, s, scene, &[args[0], 0]);
+                    hook::call_fast(c.cpu, SPRITE_LIGHTS, s, 1, &[]);
+                }
+            }
+            *ON.lock().unwrap() = Some(light);
         }
         drawn as u64
     });
@@ -180,6 +258,7 @@ fn install(cpu: &mut dyn Cpu) {
     hooked(DESTROYED, 0, |c, original| {
         let (this, edx) = (c.ecx, c.edx);
         clear(c.cpu, this);
+        set_model(c.cpu, this, "", 0);
         hook::call_fast(c.cpu, original, this, edx, &[]) as u64
     });
 }

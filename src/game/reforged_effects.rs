@@ -450,8 +450,9 @@ fn animate(cpu: &mut dyn Cpu, s: u32, words: &[u32], how: u32) {
     heap::free(at);
 }
 
-/// `ANIMATE`, how long it lasts taken off the FPU.
-fn begin(cpu: &mut dyn Cpu, args: &[u32; 4]) {
+/// `ANIMATE` (a sprite, words, how many, how), how long it lasts taken off the
+/// FPU.
+pub(super) fn begin(cpu: &mut dyn Cpu, args: &[u32; 4]) {
     static STUB: AtomicU32 = AtomicU32::new(0);
     let mut stub = STUB.load(Ordering::Relaxed);
     if stub == 0 {

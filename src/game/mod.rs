@@ -19,6 +19,7 @@ pub mod frame_values;
 pub mod frames;
 pub mod ground;
 pub mod holds;
+pub mod frame_hud;
 pub mod frame_light;
 pub mod drawers;
 pub mod inspector;

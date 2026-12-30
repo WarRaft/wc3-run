@@ -1,0 +1,14 @@
+// Reforged's natives of the interface in jvm (MAP=reforged-interface tests/maps/reforged.sh), ours.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src,ours
+
+[build]
+script=jvm
+out=build/reforged-interface.w3x
