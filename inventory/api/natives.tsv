@@ -158,39 +158,39 @@ effects	BlzSpecialEffectClearSubAnimations	(effect) nothing		same	same		0
 effects	BlzSpecialEffectRemoveSubAnimation	(effect, subanimtype) nothing		same	same		0
 effects	DisallowHeroGlowOnUnit	(unit) nothing			same		2
 effects	HeroGlowIsAllowedOnUnit	(unit) boolean			same		1
-equipment and bags	BlzGetEquippedItem	() item					0
-equipment and bags	BlzGetItemEquipmentType	(item) equipmentType					2
-equipment and bags	BlzGetItemTag	(item) itemTag					0
-equipment and bags	BlzIsItemEquipped	(item) boolean					0
-equipment and bags	BlzIsItemInBag	(item) boolean					0
-equipment and bags	BlzUnitCanEquipItemOfEquipmentType	(unit, equipmentType) boolean					0
-equipment and bags	BlzUnitEquipItem	(unit, item) boolean					2
-equipment and bags	BlzUnitExtendedInventorySize	(unit) integer					1
-equipment and bags	BlzUnitHasAnyItemEquipped	(unit) boolean					0
-equipment and bags	BlzUnitHasItemBagged	(unit, item) boolean					0
-equipment and bags	BlzUnitHasItemEquipmentOfType	(unit, equipmentType) boolean					0
-equipment and bags	BlzUnitHasItemEquipped	(unit, item) boolean					0
-equipment and bags	BlzUnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean					0
-equipment and bags	BlzUnitItemInBagSlot	(unit, integer) item					6
-equipment and bags	BlzUnitItemInEquipmentSlot	(unit, loadoutslot) item					6
+equipment and bags	BlzGetEquippedItem	() item			same		0
+equipment and bags	BlzGetItemEquipmentType	(item) equipmentType			same		2
+equipment and bags	BlzGetItemTag	(item) itemTag			same		0
+equipment and bags	BlzIsItemEquipped	(item) boolean			same		0
+equipment and bags	BlzIsItemInBag	(item) boolean			same		0
+equipment and bags	BlzUnitCanEquipItemOfEquipmentType	(unit, equipmentType) boolean			same		0
+equipment and bags	BlzUnitEquipItem	(unit, item) boolean			same		2
+equipment and bags	BlzUnitExtendedInventorySize	(unit) integer			same		1
+equipment and bags	BlzUnitHasAnyItemEquipped	(unit) boolean			same		0
+equipment and bags	BlzUnitHasItemBagged	(unit, item) boolean			same		0
+equipment and bags	BlzUnitHasItemEquipmentOfType	(unit, equipmentType) boolean			same		0
+equipment and bags	BlzUnitHasItemEquipped	(unit, item) boolean			same		0
+equipment and bags	BlzUnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean			same		0
+equipment and bags	BlzUnitItemInBagSlot	(unit, integer) item			same		6
+equipment and bags	BlzUnitItemInEquipmentSlot	(unit, loadoutslot) item			same		6
 equipment and bags	ConvertEquipmentType	(integer) equipmentType			same		0
 equipment and bags	ConvertItemTag	(integer) itemTag			same		0
 equipment and bags	ConvertLoadoutSlot	(integer) loadoutslot			same		5
-equipment and bags	GetEquippedItem	() item					0
-equipment and bags	GetItemEquipmentType	(item) equipmentType					0
-equipment and bags	GetItemTag	(item) itemTag					0
-equipment and bags	IsItemEquipped	(item) boolean					0
-equipment and bags	IsItemInBag	(item) boolean					0
-equipment and bags	UnitCanEquipItemOfEquipmentType	(unit, equipmentType) boolean					0
-equipment and bags	UnitEquipItem	(unit, item) boolean					0
-equipment and bags	UnitExtendedInventorySize	(unit) integer					0
-equipment and bags	UnitHasAnyItemEquiped	(unit) boolean					0
-equipment and bags	UnitHasItemBagged	(unit, item) boolean					0
-equipment and bags	UnitHasItemEquipmentOfType	(unit, equipmentType) boolean					0
-equipment and bags	UnitHasItemEquipped	(unit, item) boolean					0
-equipment and bags	UnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean					0
-equipment and bags	UnitItemInBagSlot	(unit, integer) item					0
-equipment and bags	UnitItemInEquipmentSlot	(unit, loadoutslot) item					0
+equipment and bags	GetEquippedItem	() item			same		0
+equipment and bags	GetItemEquipmentType	(item) equipmentType			same		0
+equipment and bags	GetItemTag	(item) itemTag			same		0
+equipment and bags	IsItemEquipped	(item) boolean			same		0
+equipment and bags	IsItemInBag	(item) boolean			same		0
+equipment and bags	UnitCanEquipItemOfEquipmentType	(unit, equipmentType) boolean			same		0
+equipment and bags	UnitEquipItem	(unit, item) boolean			same		0
+equipment and bags	UnitExtendedInventorySize	(unit) integer			same		0
+equipment and bags	UnitHasAnyItemEquiped	(unit) boolean			same		0
+equipment and bags	UnitHasItemBagged	(unit, item) boolean			same		0
+equipment and bags	UnitHasItemEquipmentOfType	(unit, equipmentType) boolean			same		0
+equipment and bags	UnitHasItemEquipped	(unit, item) boolean			same		0
+equipment and bags	UnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean			same		0
+equipment and bags	UnitItemInBagSlot	(unit, integer) item			same		0
+equipment and bags	UnitItemInEquipmentSlot	(unit, loadoutslot) item			same		0
 fields	BlzAddAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same	same		1
 fields	BlzAddAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same	same		1
 fields	BlzAddAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same	same		1
@@ -401,19 +401,19 @@ items	BlzGetManipulatedItemWasAbsorbed	() boolean		same	same		0
 items	BlzGetStackingItemSource	() item		same	same		0
 items	BlzGetStackingItemTarget	() item		same	same		0
 items	BlzGetStackingItemTargetPreviousCharges	() integer		same	same		0
-items	BlzGetUnequippedItem	() item					0
+items	BlzGetUnequippedItem	() item			same		0
 items	BlzSetItemColor	(item, playercolor) nothing			same		0
 items	BlzSetItemDescription	(item, string) nothing		same	same		0
 items	BlzSetItemIconPath	(item, string) nothing		same	same		0
 items	BlzSetItemName	(item, string) nothing		same	same		0
-items	BlzUnitUnequipItem	(unit, item) nothing					1
-items	BlzUnitUnequipItemFromSlot	(unit, loadoutslot) item					1
-items	ChooseRandomItemExWithFilter	(itemtype, integer, equipmentType, itemTag) integer					1
-items	ChooseRandomItemExWithFilterAndIncludes	(itemtype, integer, equipmentType, itemTag, boolean, boolean) integer					1
-items	GetUnequippedItem	() item					0
+items	BlzUnitUnequipItem	(unit, item) nothing			same		1
+items	BlzUnitUnequipItemFromSlot	(unit, loadoutslot) item			same		1
+items	ChooseRandomItemExWithFilter	(itemtype, integer, equipmentType, itemTag) integer			same		1
+items	ChooseRandomItemExWithFilterAndIncludes	(itemtype, integer, equipmentType, itemTag, boolean, boolean) integer			same		1
+items	GetUnequippedItem	() item			same		0
 items	SetItemColor	(item, playercolor) nothing			same		0
-items	UnitUnequipItem	(unit, item) nothing					0
-items	UnitUnequipItemFromSlot	(unit, loadoutslot) item					0
+items	UnitUnequipItem	(unit, item) nothing			same		0
+items	UnitUnequipItemFromSlot	(unit, loadoutslot) item			same		0
 other	AutomationSetTestType	(string) nothing		same	same		0
 other	AutomationTestEnd	() nothing		same	same		0
 other	AutomationTestStart	(string) nothing		same	same		0

@@ -66,8 +66,8 @@ BlzSetUnitWeaponStringFieldBJ	(unit, unitweaponstringfield, integer, string) not
 CameraSetupApplyForPlayerSmooth	(boolean, camerasetup, player, real, real, real, real) nothing	new	BlzCameraSetupApplyForceDurationSmooth	
 CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath	
 CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	
-ChooseRandomItemExWithFilterAndIncludesBJ	(integer, itemtype, equipmentType, itemTag, boolean, boolean) integer	new	ChooseRandomItemExWithFilterAndIncludes	ChooseRandomItemExWithFilterAndIncludes
-ChooseRandomItemExWithFilterBJ	(integer, itemtype, equipmentType, itemTag) integer	new	ChooseRandomItemExWithFilter	ChooseRandomItemExWithFilter
+ChooseRandomItemExWithFilterAndIncludesBJ	(integer, itemtype, equipmentType, itemTag, boolean, boolean) integer	new	ChooseRandomItemExWithFilterAndIncludes	
+ChooseRandomItemExWithFilterBJ	(integer, itemtype, equipmentType, itemTag) integer	new	ChooseRandomItemExWithFilter	
 CinematicModeExBJ	(boolean, force, real) nothing	calls	SetCinematicAudio	
 ClearWantDestroyGroupBJ	() nothing	new		
 CreateBuildCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateCommandButtonEffect	
@@ -83,14 +83,14 @@ DestroyEffectAfterTimeBJ	(effect, real) nothing	new
 DestroyEffectAsyncBJ	() nothing	new		
 DisallowHeroGlowOnAllUnitsBJ	() nothing	new		
 DisallowHeroGlowOnUnitBJ	(unit) nothing	new	DisallowHeroGlowOnUnit	
-GetEquipmentInventoryIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot
-GetEquipmentInventoryIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
-GetInventoryBagIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInBagSlot	BlzGetItemEquipmentType BlzUnitItemInBagSlot
-GetInventoryBagIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
-GetItemEquippedByHeroOfEquipmentTypeBJ	(unit, equipmentType) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
-GetItemEquippedByHeroOfTypeBJ	(unit, integer) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
-GetItemOfEquipmentTypeFromUnitBagBJ	(unit, equipmentType) item	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
-GetItemOfTypeFromUnitBagBJ	(unit, integer) item	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
+GetEquipmentInventoryIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	
+GetEquipmentInventoryIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	
+GetInventoryBagIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInBagSlot	
+GetInventoryBagIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInBagSlot	
+GetItemEquippedByHeroOfEquipmentTypeBJ	(unit, equipmentType) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	
+GetItemEquippedByHeroOfTypeBJ	(unit, integer) item	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	
+GetItemOfEquipmentTypeFromUnitBagBJ	(unit, equipmentType) item	new	BlzUnitItemInBagSlot	
+GetItemOfTypeFromUnitBagBJ	(unit, integer) item	new	BlzUnitItemInBagSlot	
 GetLastCreatedCommandButtonEffectBJ	() commandbuttoneffect	new		
 GetLastCreatedMinimapIcon	() minimapicon	new		
 GetLastEquippedItem	() item	new		
@@ -134,18 +134,18 @@ TriggerRegisterCommonCommandEventBJ	(trigger, string) event	new	TriggerRegisterC
 TriggerRegisterPlayerMouseEventBJ	(trigger, player, integer) event	new		
 TriggerRegisterTrainCommandEventBJ	(trigger, integer) event	new	TriggerRegisterCommandEvent	
 TriggerRegisterUpgradeCommandEventBJ	(trigger, integer) event	new	TriggerRegisterUpgradeCommandEvent	
-UnitEquipItemByIdSwapped	(integer, unit) item	new	BlzUnitEquipItem	BlzUnitEquipItem
-UnitEquipItemSwapped	(item, unit) boolean	new	BlzUnitEquipItem	BlzUnitEquipItem
-UnitEquipmentCount	(unit) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
-UnitExtendedInventoryCount	(unit) integer	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
-UnitExtendedInventorySizeBJ	(unit) integer	new	BlzUnitExtendedInventorySize	BlzUnitExtendedInventorySize
+UnitEquipItemByIdSwapped	(integer, unit) item	new	BlzUnitEquipItem	
+UnitEquipItemSwapped	(item, unit) boolean	new	BlzUnitEquipItem	
+UnitEquipmentCount	(unit) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	
+UnitExtendedInventoryCount	(unit) integer	new	BlzUnitItemInBagSlot	
+UnitExtendedInventorySizeBJ	(unit) integer	new	BlzUnitExtendedInventorySize	
 UnitHasItemOfTypeBaggedBJ	(unit, integer) boolean	new		
 UnitHasItemOfTypeEquippedBJ	(unit, integer) boolean	new		
 UnitHealBJ	(unit, real) real	new	BlzUnitHeal	
 UnitHealFromOtherBJ	(unit, unit, real) real	new	BlzUnitHeal	
 UnitIsAliveBJ	(unit) boolean	new	BlzUnitIsAlive	
 UnitIsDeadBJ	(unit) boolean	new	BlzUnitIsAlive	
-UnitItemInBagSlotBJ	(unit, integer) item	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
-UnitItemInEquipmentSlotBJ	(unit, loadoutslot) item	new	BlzUnitItemInEquipmentSlot	BlzUnitItemInEquipmentSlot
-UnitUnequipItemFromSlotSwapped	(unit, loadoutslot) item	new	BlzUnitUnequipItemFromSlot	BlzUnitUnequipItemFromSlot
-UnitUnequipItemSwapped	(unit, item) nothing	new	BlzUnitUnequipItem	BlzUnitUnequipItem
+UnitItemInBagSlotBJ	(unit, integer) item	new	BlzUnitItemInBagSlot	
+UnitItemInEquipmentSlotBJ	(unit, loadoutslot) item	new	BlzUnitItemInEquipmentSlot	
+UnitUnequipItemFromSlotSwapped	(unit, loadoutslot) item	new	BlzUnitUnequipItemFromSlot	
+UnitUnequipItemSwapped	(unit, item) nothing	new	BlzUnitUnequipItem	

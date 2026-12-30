@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 554
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 497 (all of UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 535 (all of UjAPI's
 among them).
 
 ## The stand
@@ -359,7 +359,7 @@ from what the game already has to what it hasn't at all.
    abilities, two fields of an item). Left: Reforged's water (12: on our
    water), cinematics by a model. To be agreed on one by one; until then
    declared, doing nothing, said in the log once.
-9. **Reforged's Blizzard.j** (150 functions new or changed, 130 of them on
+9. **Reforged's Blizzard.j** (150 functions new or changed, 12 of them on
    natives jvm lacks): each as its natives come.
 
 ## To be decided
