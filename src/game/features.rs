@@ -177,6 +177,8 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_sounds::forget();
     super::reforged_camera::forget();
     super::reforged_interface::forget();
+    super::reforged_objects::forget();
+    super::reforged_world::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -265,4 +267,6 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::reforged_sounds::install(cpu);
     super::reforged_camera::install(cpu);
     super::reforged_interface::install(cpu);
+    super::reforged_objects::install(cpu);
+    super::reforged_world::install(cpu);
 }

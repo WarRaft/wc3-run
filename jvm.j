@@ -525,6 +525,86 @@ native LoadFrameHandle takes hashtable table, integer parentKey, integer childKe
 native SaveFrameHandle takes hashtable table, integer parentKey, integer childKey, framehandle whichFrameHandle returns boolean
 native SetPortraitLight takes string portraitDNCFile returns nothing
 
+// Reforged's: destructables, doodads.
+native BlzCreateDeadDestructablePitchRoll takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation returns destructable
+native BlzCreateDeadDestructablePitchRollWithColor takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDeadDestructableWithColor takes integer objectid, real x, real y, real face, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDeadDestructableWithSkin takes integer objectid, real x, real y, real face, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDeadDestructableWithSkinColor takes integer objectid, real x, real y, real face, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDeadDestructableWithSkinPitchRoll takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDeadDestructableWithSkinPitchRollColor takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDeadDestructableZPitchRoll takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation returns destructable
+native BlzCreateDeadDestructableZPitchRollWithColor takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDeadDestructableZWithColor takes integer objectid, real x, real y, real z, real face, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDeadDestructableZWithSkin takes integer objectid, real x, real y, real z, real face, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDeadDestructableZWithSkinColor takes integer objectid, real x, real y, real z, real face, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDeadDestructableZWithSkinPitchRoll takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDeadDestructableZWithSkinPitchRollColor takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDestructablePitchRoll takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation returns destructable
+native BlzCreateDestructablePitchRollWithColor takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDestructableWithColor takes integer objectid, real x, real y, real face, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDestructableWithSkin takes integer objectid, real x, real y, real face, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDestructableWithSkinColor takes integer objectid, real x, real y, real face, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDestructableWithSkinPitchRoll takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDestructableWithSkinPitchRollColor takes integer objectid, real x, real y, real face, real roll, real pitch, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDestructableZPitchRoll takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation returns destructable
+native BlzCreateDestructableZPitchRollWithColor takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDestructableZWithColor takes integer objectid, real x, real y, real z, real face, real scale, integer variation, playercolor color returns destructable
+native BlzCreateDestructableZWithSkin takes integer objectid, real x, real y, real z, real face, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDestructableZWithSkinColor takes integer objectid, real x, real y, real z, real face, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzCreateDestructableZWithSkinPitchRoll takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation, integer skinId returns destructable
+native BlzCreateDestructableZWithSkinPitchRollColor takes integer objectid, real x, real y, real z, real face, real roll, real pitch, real scale, integer variation, integer skinId, playercolor color returns destructable
+native BlzGetDoodadId takes integer index returns integer
+native BlzGetDoodadIsUsingModelAxes takes integer index returns boolean
+native BlzGetDoodadPitch takes integer index returns real
+native BlzGetDoodadRoll takes integer index returns real
+native BlzGetDoodadScaleX takes integer index returns real
+native BlzGetDoodadScaleY takes integer index returns real
+native BlzGetDoodadScaleZ takes integer index returns real
+native BlzGetDoodadVariation takes integer index returns integer
+native BlzGetDoodadX takes integer index returns real
+native BlzGetDoodadY takes integer index returns real
+native BlzGetDoodadYaw takes integer index returns real
+native BlzGetDoodadZ takes integer index returns real
+native BlzGetNumDoodads takes nothing returns integer
+native BlzSetSingleDoodadAnimation takes integer index, string animName, boolean animRandom returns nothing
+native BlzSetSingleDoodadColor takes integer index, playercolor whichColor returns nothing
+native SetDestructableColor takes destructable d, playercolor color returns nothing
+native SetDestructableVertexColor takes destructable whichDestructable, integer red, integer green, integer blue, integer alpha returns nothing
+native SetDoodadColor takes real x, real y, real radius, integer doodadID, boolean nearestOnly, playercolor whichColor returns nothing
+native SetDoodadColorRect takes rect r, integer doodadID, playercolor whichColor returns nothing
+
+// Reforged's: the fog, saving, the rest.
+native AutomationSetTestType takes string testType returns nothing
+native AutomationTestEnd takes nothing returns nothing
+native AutomationTestStart takes string testName returns nothing
+native AutomationTestingFinished takes nothing returns nothing
+native BlzEndRecording takes nothing returns nothing
+native BlzGetMinShadowCastingPointLightCount takes nothing returns integer
+native BlzIsTerrainPathableEx takes real x, real y, pathingtype t returns boolean
+native BlzResetUnitTalents takes unit whichUnit returns nothing
+native BlzSetCinematicEnabledDE takes boolean enable returns nothing
+native BlzSetMinShadowCastingPointLightCount takes integer count returns nothing
+native BlzSetTerrainFogColor takes real red, real green, real blue returns nothing
+native BlzSetTerrainFogDensity takes real density returns nothing
+native BlzSetTerrainFogDrawOverSky takes boolean drawOverSky returns nothing
+native BlzSetTerrainFogHeightEnd takes real heightEnd returns nothing
+native BlzSetTerrainFogHeightStart takes real heightStart returns nothing
+native BlzSetTerrainFogLinearEnd takes real linearEnd returns nothing
+native BlzSetTerrainFogLinearStart takes real linearStart returns nothing
+native BlzSetTerrainFogMaxLinearDensity takes real maxLinearDensity returns nothing
+native BlzSetTerrainFogStyle takes fogstyle style returns nothing
+native BlzSetTerrainFogZEnd takes real ZEnd returns nothing
+native BlzSetTerrainFogZStart takes real zStart returns nothing
+native BlzStartRecording takes integer fps returns nothing
+constant native ParseTags takes string taggedString returns string
+native SaveGameCheckpoint takes string saveFileName, boolean showWindow returns nothing
+native SetCinematicAudio takes boolean cinematicAudio returns nothing
+native SetEnemyStartLocPrio takes integer whichStartLoc, integer prioSlotIndex, integer otherStartLocIndex, startlocprio priority returns nothing
+native SetEnemyStartLocPrioCount takes integer whichStartLoc, integer prioSlotCount returns nothing
+native SetMaxCheckpointSaves takes integer maxCheckpointSaves returns nothing
+native SetTerrainFogExV takes integer style, real zstart, real zend, real density, real heightStart, real heightEnd, real linearStart, real linearEnd, real red, real green, real blue returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)

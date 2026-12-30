@@ -1054,6 +1054,8 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::reforged_sounds::save(&mut w);
     crate::game::reforged_camera::save(&mut w);
     crate::game::reforged_interface::save(&mut w);
+    crate::game::reforged_objects::save(&mut w);
+    crate::game::reforged_world::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1180,6 +1182,8 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_sounds::load(cpu, &mut r)?;
         crate::game::reforged_camera::load(cpu, &mut r)?;
         crate::game::reforged_interface::load(cpu, &mut r)?;
+        crate::game::reforged_objects::load(cpu, &mut r)?;
+        crate::game::reforged_world::load(cpu, &mut r)?;
     } else {
         crate::game::reforged_effects::forget();
         crate::game::reforged_marks::forget();
@@ -1187,6 +1191,8 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_sounds::forget();
         crate::game::reforged_camera::forget();
         crate::game::reforged_interface::forget();
+        crate::game::reforged_objects::forget();
+        crate::game::reforged_world::forget();
     }
     Ok(waiting)
 }
