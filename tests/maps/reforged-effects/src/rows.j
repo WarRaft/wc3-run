@@ -1,7 +1,7 @@
 // What's looked at: rows of effects before the camera, from the top: turned;
 // their sizes; their colours; their animations; those attached. The first of
 // each is as it was made.
-library ReforgedRows requires ReforgedLines
+library ReforgedRows requires ReforgedLines, ReforgedTurn
 
     globals
         public constant string FOOTMAN = "units\\human\\Footman\\Footman.mdl"
@@ -29,16 +29,16 @@ library ReforgedRows requires ReforgedLines
 
     private function Turned takes nothing returns nothing
         local effect e = One(700.0, 0)
-        call BlzSetSpecialEffectYaw(One(700.0, 1), 1.5708)
-        call BlzSetSpecialEffectPitch(One(700.0, 2), 0.7854)
-        call BlzSetSpecialEffectRoll(One(700.0, 3), 0.7854)
-        call BlzSetSpecialEffectOrientation(One(700.0, 4), 1.5708, 0.7854, 0.0)
-        call BlzSetSpecialEffectOrientation(One(700.0, 5), 0.7, 0.6, 0.9)
+        call BlzSetSpecialEffectYaw(One(700.0, 1), ReforgedTurn_BY * 1.5708)
+        call BlzSetSpecialEffectPitch(One(700.0, 2), ReforgedTurn_BY * 0.7854)
+        call BlzSetSpecialEffectRoll(One(700.0, 3), ReforgedTurn_BY * 0.7854)
+        call BlzSetSpecialEffectOrientation(One(700.0, 4), ReforgedTurn_BY * 1.5708, ReforgedTurn_BY * 0.7854, ReforgedTurn_BY * 0.0)
+        call BlzSetSpecialEffectOrientation(One(700.0, 5), ReforgedTurn_BY * 0.7, ReforgedTurn_BY * 0.6, ReforgedTurn_BY * 0.9)
         set e = One(700.0, 6)
-        call BlzSetSpecialEffectOrientation(e, 1.0, 1.0, 1.0)
-        call BlzSetSpecialEffectOrientation(e, 0.0, 0.0, 0.0)
+        call BlzSetSpecialEffectOrientation(e, ReforgedTurn_BY * 1.0, ReforgedTurn_BY * 1.0, ReforgedTurn_BY * 1.0)
+        call BlzSetSpecialEffectOrientation(e, ReforgedTurn_BY * 0.0, ReforgedTurn_BY * 0.0, ReforgedTurn_BY * 0.0)
         set e = One(700.0, 7)
-        call BlzSetSpecialEffectYaw(e, 1.5708)
+        call BlzSetSpecialEffectYaw(e, ReforgedTurn_BY * 1.5708)
         call BlzSetSpecialEffectMatrixScale(e, 2.0, 2.0, 2.0)
         call BlzResetSpecialEffectMatrix(e)
         set e = null
@@ -53,7 +53,7 @@ library ReforgedRows requires ReforgedLines
         set e = One(350.0, 5)
         call BlzSetSpecialEffectScale(e, 1.5)
         call BlzSetSpecialEffectMatrixScale(e, 1.0, 2.0, 0.5)
-        call BlzSetSpecialEffectYaw(e, 0.7854)
+        call BlzSetSpecialEffectYaw(e, ReforgedTurn_BY * 0.7854)
         set e = One(350.0, 6)
         call BlzSetSpecialEffectScale(e, -1.0)
         call BlzSetSpecialEffectZ(e, BlzGetLocalSpecialEffectZ(e) + 120.0)
@@ -113,8 +113,8 @@ library ReforgedRows requires ReforgedLines
         call BlzSetSpecialEffectAlpha(Worn(4), 100)
         call BlzSetSpecialEffectColorByPlayer(Worn(5), Player(3))
         set e = Worn(6)
-        call BlzSetSpecialEffectYaw(e, 1.5708)
-        call BlzSetSpecialEffectOrientation(e, 1.5708, 0.0, 0.0)
+        call BlzSetSpecialEffectYaw(e, ReforgedTurn_BY * 1.5708)
+        call BlzSetSpecialEffectOrientation(e, ReforgedTurn_BY * 1.5708, ReforgedTurn_BY * 0.0, ReforgedTurn_BY * 0.0)
         call BlzSetSpecialEffectX(e, 0.0)
         call BlzSetSpecialEffectHeight(e, 128.0)
         set e = Worn(7)

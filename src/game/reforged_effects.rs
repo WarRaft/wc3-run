@@ -70,11 +70,12 @@ const AFTER: u32 = 2;
 const CINEMATIC: u32 = 0x8000_0000;
 const THEIR_CINEMATIC: u32 = 0x80_0000;
 
-/// A model attached placed (EBX its instance; whether it's scaled, two
-/// colours) by the matrix on the stack's top; an instance's speed, with
-/// what's attached (fastcall: the instance, 1; a real).
+/// A model attached placed (EAX its place's number, EBX its instance;
+/// whether it's scaled, two colours); the places' matrices: how many there's
+/// room for, where they are; an instance's speed, with what's attached
+/// (fastcall: the instance, 1; a real).
 const PLACE_ATTACHED: u32 = 0x6F50_CD40;
-const TOP: u32 = 0x6FAC_BCCC;
+const PLACES: u32 = 0x6FAC_BC84;
 const MATRIX: u32 = 0x30;
 const INSTANCE_SPEED: u32 = 0x6F50_D480;
 
@@ -301,6 +302,7 @@ fn set_matrix(c: &mut Call) -> u64 {
     set_look(c, false, |l| l.size = [x, y, z])
 }
 
+/// Its turn stays (Reforged's goes too: a bug by its post).
 fn reset_matrix(c: &mut Call) -> u64 {
     set_look(c, false, |l| l.size = [1.0; 3])
 }
@@ -343,27 +345,26 @@ fn attached(cpu: &mut dyn Cpu, instance: u32) -> Option<(Id, u32)> {
     s.map(|s| (id, s))
 }
 
+/// (EAX, its place's number, is the first argument: `switchable_eax`.)
 fn on_place_attached(c: &mut Call, original: u32) -> u32 {
-    let instance = c.ebx;
-    let mut args = [c.arg(0), c.arg(1), c.arg(2)];
-    let regs = hook::Regs32 { ecx: c.ecx, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
-    let Some((id, s)) = attached(c.cpu, instance) else { return hook::call_regs(c.cpu, original, regs, &args) };
-    let whole = real(s + SCALE);
-    let size = kept(|k| k.looks.get(&id).map_or([1.0; 3], |l| l.size)).map(|v| v * whole);
-    if size == [1.0; 3] {
-        return hook::call_regs(c.cpu, original, regs, &args);
+    let (at, mut args) = (c.arg(0), [c.arg(1), c.arg(2), c.arg(3)]);
+    let regs = hook::Regs32 { ecx: 0, edx: c.edx, ebx: c.ebx, esi: c.esi, edi: c.edi };
+    let size = attached(c.cpu, c.ebx).map(|(id, s)| {
+        let whole = real(s + SCALE);
+        kept(|k| k.looks.get(&id).map_or([1.0; 3], |l| l.size)).map(|v| v * whole)
+    });
+    let Some(size) = size.filter(|v| *v != [1.0; 3] && rd(PLACES) != 0) else { return hook::call_regs_eax(c.cpu, original, at, regs, &args) };
+    // The place's axes longer for the call.
+    let matrix = rd(PLACES + 4) + at * MATRIX;
+    let was: Vec<u32> = (0..9).map(|i| rd(matrix + i * 4)).collect();
+    for (i, v) in (0u32..).zip(&was) {
+        wr(matrix + i * 4, (f32::from_bits(*v) * size[i as usize / 3]).to_bits());
     }
-    // The matrix it's placed by, its axes longer, on the stack for the call.
-    let from = rd(TOP);
-    let to = from + MATRIX;
-    for i in 0..MATRIX / 4 {
-        let by = size.get(i as usize / 3).copied().unwrap_or(1.0);
-        wr(to + i * 4, (real(from + i * 4) * by).to_bits());
-    }
-    wr(TOP, to);
     args[0] |= 4;
-    let r = hook::call_regs(c.cpu, original, regs, &args);
-    wr(TOP, from);
+    let r = hook::call_regs_eax(c.cpu, original, at, regs, &args);
+    // (The list may have grown elsewhere, a copy.)
+    let matrix = rd(PLACES + 4) + at * MATRIX;
+    was.iter().zip(0..).for_each(|(&v, i)| wr(matrix + i * 4, v));
     r
 }
 
@@ -576,7 +577,8 @@ pub fn install(cpu: &mut dyn Cpu) {
         let original = std::sync::Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed)) as u64);
-        match hook::switchable(cpu, at, pop, handler, false) {
+        let put = if at == PLACE_ATTACHED { hook::switchable_eax } else { hook::switchable };
+        match put(cpu, at, pop, handler, false) {
             Ok(sw) => {
                 original.store(sw.original, Ordering::Relaxed);
                 HOOKS.lock().unwrap().push(sw);
