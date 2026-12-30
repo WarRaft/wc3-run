@@ -3617,8 +3617,12 @@ static main() {
   set_func_cmt(0x6f40fd30, "thiscall: (the player; the id, 0): one more, the player's told. [replaced in wc3-run]", 1);
   set_name(0x6f40fdf0, "Player_RemoveTech", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f40fdf0, "thiscall: (the player; the id): one less, the player's told. [replaced in wc3-run]", 1);
+  set_name(0x6f415bf0, "Player_Save", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f415bf0, "thiscall: (this: a player; the stream): each event's triggers (0x8020B to 0x80233, 0x80305 to 0x80318, 0x80260, 0x80261; virtual +0x50), then its state. [replaced in wc3-run]", 1);
   set_name(0x6f416ba0, "Player_FireEvent", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f416ba0, "thiscall: (the event's number from 0x80200, its data; pops 8) a player's triggers told of an event. [replaced in wc3-run]", 1);
+  set_name(0x6f419720, "Player_Load", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f419720, "thiscall: (this: a player; the stream): what Player_Save wrote; the events from 0x80305 by the save's version, 0x178C. [replaced in wc3-run]", 1);
   set_name(0x6f41d1d0, "Player_FireUnitLoaded", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f41d1d0, "thiscall: (the unit, the transport; pops 8) EVENT_PLAYER_UNIT_LOADED (0x80233) told, if a trigger is there for it; its data +0x20 the player's id, +0x2C the unit's, +0x38 the other's. Copied for the player's DAMAGING and DAMAGED of ours. [replaced in wc3-run]", 1);
   set_name(0x6f41d410, "Player_TellPickUp", SN_NOWARN | SN_FORCE);

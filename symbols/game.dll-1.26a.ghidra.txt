@@ -1806,7 +1806,9 @@ Sight_Cells 0x6f409e00 f
 Techs_Count 0x6f40b340 f
 Player_AddTech 0x6f40fd30 f
 Player_RemoveTech 0x6f40fdf0 f
+Player_Save 0x6f415bf0 f
 Player_FireEvent 0x6f416ba0 f
+Player_Load 0x6f419720 f
 Player_FireUnitLoaded 0x6f41d1d0 f
 Player_TellPickUp 0x6f41d410 f
 Selection_Shown 0x6f41fa00 f

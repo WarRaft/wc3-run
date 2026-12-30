@@ -13120,10 +13120,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F415BF0",
+      "name": "Player_Save",
+      "conv": "thiscall",
+      "about": "(this: a player; the stream): each event's triggers (0x8020B to 0x80233, 0x80305 to 0x80318, 0x80260, 0x80261; virtual +0x50), then its state.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F416BA0",
       "name": "Player_FireEvent",
       "conv": "thiscall",
       "about": "(the event's number from 0x80200, its data; pops 8) a player's triggers told of an event.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F419720",
+      "name": "Player_Load",
+      "conv": "thiscall",
+      "about": "(this: a player; the stream): what Player_Save wrote; the events from 0x80305 by the save's version, 0x178C.",
       "status": "replaced",
       "source": "manual"
     },

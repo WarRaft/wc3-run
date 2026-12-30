@@ -119,6 +119,14 @@ const PLAYER_PICK_EVENT: u32 = 0x8_0231;
 const PLAYER_TELL_PICK: u32 = 0x6F41_D410;
 /// All of a unit's abilities taken off as it goes (fastcall).
 const STRIP: u32 = 0x6F07_9F40;
+/// A player written to a save, read from one (thiscall: the stream): each of
+/// its events' triggers by a method (thiscall: the stream, the event, 1024),
+/// up to the game's own last. The player's of an item taken off is past it.
+const SAVE_PLAYER: u32 = 0x6F41_5BF0;
+const LOAD_PLAYER: u32 = 0x6F41_9720;
+const M_SAVE_EVENT: u32 = 0x50;
+const M_LOAD_EVENT: u32 = 0x54;
+const PLAYER_UNEQUIP: u32 = 0x8_0200 + super::reforged_damage::UNEQUIP.1;
 /// A unit's type changed (thiscall, 40 bytes); its inventory and commands
 /// shown anew (fastcall).
 const CHANGE_TYPE: u32 = 0x6F2A_1F20;
@@ -901,6 +909,20 @@ fn on_level(c: &mut Call, original: u32) -> u32 {
     r
 }
 
+fn on_save_player(c: &mut Call, original: u32) -> u32 {
+    let (player, stream) = (c.ecx, c.arg(0));
+    let r = as_was(c, original, 1);
+    method(c.cpu, player, M_SAVE_EVENT, &[stream, PLAYER_UNEQUIP, 0x400]);
+    r
+}
+
+fn on_load_player(c: &mut Call, original: u32) -> u32 {
+    let (player, stream) = (c.ecx, c.arg(0));
+    let r = as_was(c, original, 1);
+    method(c.cpu, player, M_LOAD_EVENT, &[stream, PLAYER_UNEQUIP, 0x400]);
+    r
+}
+
 /// Whether what a native's second argument finds is the inventory of ours
 /// that a bag alone has: the script never sees it.
 fn hidden_one(c: &mut Call) -> Option<u32> {
@@ -1081,6 +1103,8 @@ const AROUND: &[(u32, u16, Around)] = &[
     (USE_TARGET, 0, on_use),
     (TO_SLOT_DONE, 4, on_to_slot),
     (MORPHS, 0, on_morphs),
+    (SAVE_PLAYER, 4, on_save_player),
+    (LOAD_PLAYER, 4, on_load_player),
 ];
 
 pub fn install(cpu: &mut dyn Cpu) {
