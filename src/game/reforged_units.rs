@@ -167,8 +167,10 @@ struct Kept {
     /// Units' names, heroes' own: the guest's text.
     names: HashMap<Id, u32>,
     proper: HashMap<Id, u32>,
-    /// The units whose glow is hidden.
+    /// The units whose glow is hidden; those not allowed theirs
+    /// (`DisallowHeroGlowOnUnit`, saved by `reforged_effects`).
     dim: HashSet<Id>,
+    unlit: HashSet<Id>,
     /// The handicap of revival by the player's number, where not 1.
     revive: HashMap<u32, f32>,
 }
@@ -218,7 +220,7 @@ fn id_of(unit: u32) -> Id {
 }
 
 /// The unit of a native's first argument, not one removed.
-fn unit(c: &mut Call) -> Option<u32> {
+pub(super) fn unit(c: &mut Call) -> Option<u32> {
     let handle = c.arg(0);
     let u = object(c.cpu, UNIT_OF, handle)?;
     agent(c.cpu, id_of(u)).map(|_| u)
@@ -566,28 +568,68 @@ fn no_glow(cpu: &mut dyn Cpu, sprite: u32) {
 
 fn team_glow(c: &mut Call) -> u64 {
     let Some(u) = unit(c) else { return 0 };
-    let (id, show) = (id_of(u), c.arg(1) != 0);
-    let sprite = rd(u + SPRITE);
+    let show = c.arg(1) != 0;
+    light(c.cpu, u, show, |k| &mut k.dim);
+    0
+}
+
+/// A unit's glow shown or hidden for one of the two reasons, hidden while
+/// there's either.
+fn light(cpu: &mut dyn Cpu, u: u32, show: bool, why: impl FnOnce(&mut Kept) -> &mut HashSet<Id>) {
+    let (id, sprite) = (id_of(u), rd(u + SPRITE));
+    let shown = kept(|k| {
+        let set = why(k);
+        let changed = if show { set.remove(&id) } else { set.insert(id) };
+        changed && !k.dim.contains(&id) && !k.unlit.contains(&id)
+    });
     if show {
-        if kept(|k| k.dim.remove(&id)) && sprite != 0 {
-            let owner = method(c.cpu, u, M_OWNER, &[]);
-            hook::call_fast(c.cpu, WIDGET_COLOR, u, 0, &[owner, rd(u + COLOR) & 0xFF]);
+        if shown && sprite != 0 {
+            let owner = method(cpu, u, M_OWNER, &[]);
+            hook::call_fast(cpu, WIDGET_COLOR, u, 0, &[owner, rd(u + COLOR) & 0xFF]);
         }
     } else {
-        kept(|k| k.dim.insert(id));
         switch(true);
         if sprite != 0 {
-            no_glow(c.cpu, sprite);
+            no_glow(cpu, sprite);
         }
     }
-    0
+}
+
+pub(super) fn allow_glow(cpu: &mut dyn Cpu, u: u32, allow: bool) {
+    light(cpu, u, allow, |k| &mut k.unlit);
+}
+
+pub(super) fn glow_allowed(u: u32) -> bool {
+    !kept(|k| k.unlit.contains(&id_of(u)))
+}
+
+pub(super) fn save_glow(w: &mut Vec<u8>) {
+    use jass_vm::vm::saved;
+    kept(|k| {
+        saved::u32(w, k.unlit.len() as u32);
+        for id in &k.unlit {
+            saved::u32(w, id.0);
+            saved::u32(w, id.1);
+        }
+    })
+}
+
+/// (After this file's own `load`.)
+pub(super) fn load_glow(cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        let id = (r.u32()?, r.u32()?);
+        if let Some(u) = agent(cpu, id).filter(|u| *u != 0) {
+            allow_glow(cpu, u, false);
+        }
+    }
+    Ok(())
 }
 
 /// A sprite given a player's colour: a hidden glow hidden again.
 fn on_player_color(c: &mut Call, original: u32) -> u32 {
     let (sprite, edx, color) = (c.ecx, c.edx, c.arg(0));
     let r = hook::call_fast(c.cpu, original, sprite, edx, &[color]);
-    let dim: Vec<Id> = kept(|k| k.dim.iter().copied().collect());
+    let dim: Vec<Id> = kept(|k| k.dim.union(&k.unlit).copied().collect());
     for id in dim {
         if agent(c.cpu, id).is_some_and(|u| u != 0 && rd(u + SPRITE) == sprite) {
             no_glow(c.cpu, sprite);
@@ -626,33 +668,43 @@ fn animation(c: &mut Call) -> u64 {
         return 0;
     }
     let s = c.arg(1);
-    let words = super::frames::guest_cstr(&super::frames::text(c.cpu, s));
-    const ROOM: u32 = 64;
-    let first = with_room(2 * (4 + ROOM) + 3 + 8, |at| {
-        let (list, found) = (at, at + (4 + ROOM) * 4);
-        let string = found + (4 + ROOM) * 4;
-        wr(string + 8, string + 12);
-        wr(string + 12 + 0x1C, words);
-        for l in [list, found] {
-            wr(l, ROOM);
-            wr(l + 8, l + 16);
-        }
-        hook::call_regs(c.cpu, WORDS, hook::Regs32 { ecx: string, edx: 0, ebx: 0, esi: 0, edi: list }, &[]);
-        let mut n = rd(list + 4);
-        if n == 0 || n > ROOM {
-            return None;
-        }
-        let own = hook::call_fast(c.cpu, TYPE_WORDS, rd(u + TYPE), 0, &[]);
-        for i in 0..own.min(ROOM - n) {
-            let w = hook::call_fast(c.cpu, TYPE_WORD, rd(u + TYPE), i, &[]);
-            wr(list + 16 + n * 4, w);
-            n += 1;
-        }
-        hook::call_fast(c.cpu, CHOOSE, model + 0x18, 0, &[n, list + 16, 0, found]);
+    let s = super::frames::text(c.cpu, s);
+    let mut words = words(c.cpu, &s);
+    if words.is_empty() {
+        return 0;
+    }
+    let own = hook::call_fast(c.cpu, TYPE_WORDS, rd(u + TYPE), 0, &[]);
+    for i in 0..own.min(ROOM - words.len() as u32) {
+        words.push(hook::call_fast(c.cpu, TYPE_WORD, rd(u + TYPE), i, &[]));
+    }
+    let first = with_room(4 + 2 * ROOM, |found| {
+        let list = found + (4 + ROOM) * 4;
+        wr(found, ROOM);
+        wr(found + 8, found + 16);
+        words.iter().zip(0..).for_each(|(&w, i)| wr(list + i * 4, w));
+        hook::call_fast(c.cpu, CHOOSE, model + 0x18, 0, &[words.len() as u32, list, 0, found]);
         (rd(found + 4) != 0).then(|| rd(rd(found + 8)))
     });
-    heap::free(words);
     first.map_or(0, |i| length(c.cpu, sprite, i).to_bits()) as u64
+}
+
+/// The most words of a text looked at.
+const ROOM: u32 = 64;
+
+/// The numbers of a text's words of animations, those the game knows.
+pub(super) fn words(cpu: &mut dyn Cpu, text: &str) -> Vec<u32> {
+    let text = super::frames::guest_cstr(text);
+    let found = with_room(4 + ROOM + 3 + 8, |list| {
+        let string = list + (4 + ROOM) * 4;
+        wr(string + 8, string + 12);
+        wr(string + 12 + 0x1C, text);
+        wr(list, ROOM);
+        wr(list + 8, list + 16);
+        hook::call_regs(cpu, WORDS, hook::Regs32 { ecx: string, edx: 0, ebx: 0, esi: 0, edi: list }, &[]);
+        (0..rd(list + 4)).take_while(|&i| i < ROOM).map(|i| rd(list + 16 + i * 4)).collect()
+    });
+    heap::free(text);
+    found
 }
 
 // Players.

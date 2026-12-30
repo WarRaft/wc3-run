@@ -768,6 +768,66 @@ are ([Events](#events)): every player at the same turn, a replay too. Checked by
   `BlzGetMouseFocusUnit`. `BlzSetMousePos` moves the system's pointer only of an
   active window.
 
+### Special effects, a hero's glow
+
+`src/game/reforged_effects.rs`; checked by
+`MAP=reforged-effects tests/maps/reforged.sh`, its looks by pictures (rows
+before the camera, the first of each unchanged). What's set holds from the
+moment the effect is made, and is saved. A null effect or one gone: nothing, 0.
+
+- **Local**: the setters may be called for one player (`GetLocalPlayer`):
+  an effect's place and looks aren't in the game's checksum. Making,
+  destroying and removing one may not.
+- **Place**: absolute. `BlzSetSpecialEffectHeight` is `...Z`; X, Y, Z and
+  `...PositionLoc` keep the other coordinates.
+- **Turn**: radians, by the right hand: the roll about the effect's x first,
+  the pitch about y, the yaw about z. A positive pitch leans it forward.
+- **Size**: `...Scale` times `...MatrixScale`; a negative scale mirrors it.
+  `BlzResetSpecialEffectMatrix` resets the matrix alone, not the turn.
+- **Colours**: each 0 to 255, else nothing's done. The alpha stays when the
+  colour is set.
+- **Animations**: `BlzPlaySpecialEffect` plays the kind with the tags added;
+  the ones by name take a text of words, as `SetUnitAnimation`, without the
+  tags. Speed 0 holds a frame, a negative one goes back to the animation's
+  start. `...Time` is seconds into the animation, `...AnimationBlendTime` 0 to 1.
+- **Attached to something**: its place and turn aren't changed (the getters
+  0), nor its colour and alpha, which are what it's on's. Scale, matrix,
+  speed, time, animations and the player's colour are its own.
+- `BlzRemoveEffect`: gone at once, without the animation of death.
+- **The glow** (`AllowHeroGlowOnUnit`, `DisallowHeroGlowOnUnit`) is the team
+  glow's texture, `BlzShowUnitTeamGlow`'s: seen only when both let it.
+- An attached effect recoloured with its unit (`SetUnitColor`) has its own
+  colour again in a loaded game: the game's own save, with no native of these too.
+
+### Icons on the minimap, effects on buttons
+
+`src/game/reforged_marks.rs`; checked by `MAP=reforged-marks
+tests/maps/reforged.sh`, its looks by pictures. Only pictures, nothing of the
+game's state: they may be made, hidden, destroyed for one player. Their handles
+are numbers of ours; saved.
+
+- **An icon** is a model as the game's pings are, over them and the camps'
+  marks. It takes no clicks. Off the map it's held at the edge, as a ping.
+- **`pingPath`**: a model (its `Stand` played), `.mdl` or `.mdx`, or a texture
+  (drawn 0.012 by 0.012, as the game's own marks). Null or `""`: the game's
+  ping, so Reforged's `CampaignMinimapIcon...BJ` show one (1.26a hasn't the marks
+  they ask `SkinManagerGetLocalPath` for). A file there isn't: a handle, nothing
+  seen, said in the log.
+- **The colour** multiplies the picture's: a white one takes it whole. A part's
+  lowest byte is taken, as `PingMinimapEx`.
+- **`fogVisibility`**: the least the player must know of the place:
+  `FOG_OF_WAR_MASKED` always seen, `_FOGGED` once explored, `_VISIBLE` while seen.
+  By the place, on a unit too: an invisible one's icon is seen.
+- **On a unit**: goes with it, hidden or not. Dead or removed: gone with
+  `SetMinimapIconOrphanDestroy(icon, true)`, else it stays (at first).
+- **`CreateCommandButtonEffect(id, order)`**: the light round a button whose
+  autocast is on (the skin's `CommandButtonAutocast`), on every button of that
+  ability and order while it's on the card, for whichever unit's selected. The
+  two are named as in `TriggerRegisterCommandEvent`; 0 any ability. With the
+  autocast on too, nothing more is seen. No such order: null.
+- **`CreateLearnCommandButtonEffect`** is on a skill's button in the hero's menu
+  of learning, `CreateUpgradeCommandButtonEffect` on an upgrade's.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

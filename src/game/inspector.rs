@@ -757,6 +757,14 @@ pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], bl
     Ok(())
 }
 
+/// Whether the game's files have a model: it reads the .mdx whichever it's
+/// named, so one of them there (a missing one leaves its sprite empty).
+pub(crate) fn has_model(cpu: &mut dyn Cpu, file: &str) -> Result<bool, String> {
+    let lower = file.to_ascii_lowercase();
+    let other = if let Some(b) = lower.strip_suffix(".mdl") { format!("{}.mdx", &file[..b.len()]) } else if let Some(b) = lower.strip_suffix(".mdx") { format!("{}.mdl", &file[..b.len()]) } else { String::new() };
+    Ok(game_has(cpu, file)? || !other.is_empty() && game_has(cpu, &other)?)
+}
+
 /// A CSpriteFrame's model (its .mdl or .mdx there, else refused; "":
 /// none) by its setter, `camera` the model's camera it's seen by
 /// (u32::MAX: none, as the game's own calls). Edit UI's and
@@ -766,14 +774,8 @@ pub(crate) fn set_model(cpu: &mut dyn Cpu, id: u32, file: &str, camera: u32) -> 
     if c != "CSpriteFrame" {
         return Err(format!("a {c} has no model of its own (a SPRITE's BackgroundArt)"));
     }
-    // The game reads a model's .mdx whichever it's named: one of them
-    // there, or none (a missing one would leave the frame empty).
-    if !file.is_empty() {
-        let lower = file.to_ascii_lowercase();
-        let other = if let Some(b) = lower.strip_suffix(".mdl") { format!("{}.mdx", &file[..b.len()]) } else if let Some(b) = lower.strip_suffix(".mdx") { format!("{}.mdl", &file[..b.len()]) } else { String::new() };
-        if !game_has(cpu, file)? && (other.is_empty() || !game_has(cpu, &other)?) {
-            return Err(format!("{file}: no such model in the game's files"));
-        }
+    if !file.is_empty() && !has_model(cpu, file)? {
+        return Err(format!("{file}: no such model in the game's files"));
     }
     let at = guest_str(file)?;
     call(cpu, SPRITE_SET_MODEL, id, &[at, camera, 0]);

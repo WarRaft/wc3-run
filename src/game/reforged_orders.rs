@@ -274,16 +274,17 @@ fn interrupt_attack(c: &mut Call) -> u64 {
     0
 }
 
-/// What a command event is registered for.
+/// A button of the command card: what a command event is registered for, an
+/// effect is shown on (`reforged_marks`).
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Command {
+pub(super) enum Command {
     /// An ability's button (0: any's) giving an order.
     Order { ability: u32, order: u32 },
     Upgrade(u32),
 }
 
 impl Command {
-    fn is(&self, ability: u32, order: u32) -> bool {
+    pub(super) fn is(&self, ability: u32, order: u32) -> bool {
         match *self {
             Command::Order { ability: a, order: o } => o == order && (a == 0 || a == ability),
             Command::Upgrade(code) => code == order,
@@ -320,11 +321,15 @@ fn register(c: &mut Call, command: Command) -> u64 {
     e as u64
 }
 
+/// An order by its name (a script's string), or a unit's code by its own
+/// (`UnitId2String`: what's built, trained).
+pub(super) fn order_of(cpu: &mut dyn Cpu, name: u32) -> Option<u32> {
+    [ORDER_ID, UNIT_ID].into_iter().map(|f| if name == 0 { 0 } else { cpu.call(f, &[name]) }).find(|id| *id != 0)
+}
+
 fn register_command(c: &mut Call) -> u64 {
     let [_, ability, order, ..] = c.args();
-    // An order's name, or a unit's (`UnitId2String`: what's built, trained).
-    let order = [ORDER_ID, UNIT_ID].into_iter().map(|f| if order == 0 { 0 } else { c.cpu.call(f, &[order]) }).find(|id| *id != 0);
-    let order = order.unwrap_or_else(|| {
+    let order = order_of(c.cpu, order).unwrap_or_else(|| {
         log::warn!("orders: TriggerRegisterCommandEvent: no such order: its event never comes");
         u32::MAX
     });
