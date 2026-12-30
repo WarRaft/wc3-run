@@ -384,6 +384,22 @@ All of these, then commit and push:
 A script running these must not `pkill -f` a pattern its own parent shell's
 command line holds (it kills itself).
 
+## The game's own faults
+
+Not ours, so left as they are: the same on Windows and here, by either
+JASS VM.
+
+- A copy of Metamorphosis (a map's ability made of `AEme`) given to a hero by
+  `UnitAddAbility` and ordered. `AEme` itself, its duration (`ahdu`) changed
+  too, has none of the three (2026-12-31, a copy of 4 s):
+  - the hero turns late, by the duration and 1.5 s more (7.5 s after the
+    order; `AEme`: 2 s), stays turned as long as it should and turns back;
+  - `RemoveUnit` of it after the duration (at 5 s: not yet turned) crashes the
+    game: 0x6F495ED0 reads `+0xAC` of the null that `Agent_ByHandle` gave its
+    caller 0x6F474CF0. Our host falls by the same read;
+  - a game saved while it is turned and loaded: it hadn't turned back 7 s
+    after it should have, when the map ended the watch.
+
 ## Tried and dropped
 
 - Guessing which of several methods in a row leaves its words for a later
