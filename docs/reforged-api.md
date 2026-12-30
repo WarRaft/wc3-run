@@ -300,10 +300,9 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
     lean the other way (as with effects);
   - its tint puts the colour's parts in other places (255, 60, 60, 255 is drawn
     see-through);
-  - `BlzGetDoodadYaw` is in degrees there, in ours in radians; it has no
-    variation.
-  Not known of Reforged: the unit of the yaw, and of the roll and pitch a
-  destructable is made with (ours: degrees), which way they lean.
+  - it has no variation.
+  Not known of Reforged: the unit of the yaw (ours: degrees, as there), and of the
+  roll and pitch a destructable is made with (ours: degrees), which way they lean.
 
 ## The plan
 

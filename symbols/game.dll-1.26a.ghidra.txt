@@ -218,6 +218,8 @@ Item_AddAbilities 0x6f2b9600 f
 Item_SetLight 0x6f2b9be0 f
 Item_ArmorSound 0x6f2ba0a0 f
 ItemTypes_Fill 0x6f2ba930 f
+GhostImage_Light 0x6f2c64d0 f
+GhostImage_Loaded 0x6f2c66b0 f
 GhostImage_Make 0x6f2c6e20 f
 Widget_ShowBar 0x6f2c7460 f
 Widget_Select 0x6f2c74e0 f
@@ -532,6 +534,7 @@ Pref_MaxFps_Register 0x6f383670 f
 Collision_SizeClass 0x6f38ada0 f
 Ray_PointAt 0x6f38b0b0 f
 World_LightPreset 0x6f38c470 f
+WorldFrame_ShowGhostImage 0x6f38ea30 f
 WorldFrame_DayPart 0x6f3903f0 f
 World_SetSky 0x6f390590 f
 WorldFrame_TargetArrows 0x6f390ee0 f

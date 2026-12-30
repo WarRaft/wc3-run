@@ -441,6 +441,10 @@ static main() {
   set_func_cmt(0x6f2ba0a0, "thiscall: A method: its type's. [replaced in wc3-run]", 1);
   set_name(0x6f2ba930, "ItemTypes_Fill", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ba930, "thiscall: An item's type's record. [replaced in wc3-run]", 1);
+  set_name(0x6f2c64d0, "GhostImage_Light", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2c64d0, "thiscall: (whether it's shown): the light of its place put into its sprite's colour, its shadow shown or not. [replaced in wc3-run]", 1);
+  set_name(0x6f2c66b0, "GhostImage_Loaded", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2c66b0, "fastcall: After a save's load: its shadow, texture, light, player's colour. [replaced in wc3-run]", 1);
   set_name(0x6f2c6e20, "GhostImage_Make", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2c6e20, "thiscall: (the widget, 4 more): the image left in the fog of what's seen no more. [replaced in wc3-run]", 1);
   set_name(0x6f2c7460, "Widget_ShowBar", SN_NOWARN | SN_FORCE);
@@ -1069,6 +1073,8 @@ static main() {
   set_func_cmt(0x6f38b0b0, "thiscall: (this, out, &s): out = this's origin (+0x78, +0x7c) + this's direction (+0x80, +0x84) * s. Pops 8. The most called of the simulation's vector work (900,000 SoftFloat_Mul calls in a game of 1500 turns). [replaced in wc3-run]", 1);
   set_name(0x6f38c470, "World_LightPreset", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f38c470, "(the preset, on) 0 the sky's (the lights of its own model, +0x354), 1 the ground's (+0x338), 2 the units' (+0x33c), 3 a menu's: grey ambient, no sun. [replaced in wc3-run]", 1);
+  set_name(0x6f38ea30, "WorldFrame_ShowGhostImage", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f38ea30, "thiscall: (the world's frame; the image): shown while those the screen looks for (+0x1F4, players' bits; whom each sees by: +0x1FC, 2 bytes each) don't see its place. [replaced in wc3-run]", 1);
   set_name(0x6f3903f0, "WorldFrame_DayPart", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3903f0, "fastcall: (the world's frame, where it goes): the time of the day over its length, what the day's light models are animated by. [replaced in wc3-run]", 1);
   set_name(0x6f390590, "World_SetSky", SN_NOWARN | SN_FORCE);

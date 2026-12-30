@@ -1747,6 +1747,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2C64D0",
+      "name": "GhostImage_Light",
+      "conv": "thiscall",
+      "about": "(whether it's shown): the light of its place put into its sprite's colour, its shadow shown or not.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C66B0",
+      "name": "GhostImage_Loaded",
+      "conv": "fastcall",
+      "about": "After a save's load: its shadow, texture, light, player's colour.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2C6E20",
       "name": "GhostImage_Make",
       "conv": "thiscall",
@@ -4097,6 +4113,14 @@
       "at": "0x6F38C470",
       "name": "World_LightPreset",
       "about": "(the preset, on) 0 the sky's (the lights of its own model, +0x354), 1 the ground's (+0x338), 2 the units' (+0x33c), 3 a menu's: grey ambient, no sun.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F38EA30",
+      "name": "WorldFrame_ShowGhostImage",
+      "conv": "thiscall",
+      "about": "(the world's frame; the image): shown while those the screen looks for (+0x1F4, players' bits; whom each sees by: +0x1FC, 2 bytes each) don't see its place.",
       "status": "replaced",
       "source": "manual"
     },

@@ -746,25 +746,32 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 `src/game/reforged_objects.rs`; checked by `MAP=reforged-objects
 tests/maps/reforged.sh`, its rows by pictures (dead, raised, loaded too); a game
 of two, one player's looks changed and no desync: `MAP=reforged-objects-net
-tests/maps/frame-events-net.sh`. The hooks are off till a look is given.
+tests/maps/frame-events-net.sh`; on a slope and in the fog of war, by pictures:
+`tests/maps/reforged-objects-fog`. The hooks are off till a look is given (but
+one that notes what's just made).
 
 - **`BlzCreate[Dead]Destructable...`** (28): the game's own creation, then the
   looks. They're kept as it dies, is raised, is loaded.
-- **A skin**: another destructable's model, texture, tint, shadow, animations and
-  name (`GetDestructableName` too), as Reforged's post says; the portrait, the
-  life, the pathing, the sounds and `GetDestructableTypeId` are the first
-  type's. The variation is the skin's, the last one it has if there are fewer. A
+- **A skin**: another destructable's model, texture, tint, shadow, animations
+  and the name in the hint under the mouse, as Reforged's post says. The
+  portrait, the life, the pathing, the sounds, `GetDestructableTypeId`,
+  `GetDestructableName` are the first type's: the same for all players when the
+  skins aren't. The variation is the skin's, the last one it has if there are fewer. A
   code of no destructable: nothing is seen, all the rest is there.
 - **Roll, pitch** in degrees, as the facing: drawn, with the shadow, the mouse
   finds it as it's seen; the pathing and the circle under it don't turn. On a
-  slope it leans from how the ground has it.
+  slope it leans from how its look stands there (the skin's `maxPitch`,
+  `maxRoll`).
+- **In the fog of war** a colour or a tint changed is seen once the place is:
+  till then it's as it was last seen, killed or removed there too, and in a save.
+  One changed at the very moment it's made is as it's made.
 - **`SetDestructableColor`** the team's colour in the model (0 to 15, else
   nothing), **`SetDestructableVertexColor`** in place of the type's tint, alpha
   drawn; each part is brought into 0 to 255.
 - **A doodad's number** is its place in the map's `war3map.doo` with the
   destructables of it left out, from 0; one there isn't: 0. The place is the
-  game's, which may be a little off the file's. `BlzGetDoodadYaw` is in radians, as in
-  the file. 1.26a's file has no pitch, roll or model's axes: 0, false.
+  game's, which may be a little off the file's. `BlzGetDoodadYaw` is in degrees, 0 to
+  360, as UjAPI's. 1.26a's file has no pitch, roll or model's axes: 0, false.
 - **`BlzSetSingleDoodadAnimation`** is `SetDoodadAnimation` for one; `SetDoodadColor`,
   `SetDoodadColorRect` find theirs as `SetDoodadAnimation`, `...Rect` do. The
   colour is kept for the model made anew, and saved.
