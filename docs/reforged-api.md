@@ -159,6 +159,27 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   that attached effects are lost; that the shadow, circle, tint, icon and
   portrait are the skin's too, and the missiles the type's, is ours, not known of
   Reforged. `SetPlayerRaceSkin`, `SetItemColor` UjAPI hasn't.
+- An ability's fields (`tests/maps/reforged-fields`: 860 constants, each got,
+  set, got; what some twenty do). What works in both works the same (heals,
+  damage, areas, auras, bonuses). Ours against UjAPI's:
+  - what 1.26a's metadata hasn't (139 constants): 0, false; UjAPI's give and
+    set another column of the ability;
+  - another ability's field, a real as a number, a level's field without a
+    level: refused; UjAPI's read and write the cell;
+  - texts and rawcodes of the data (`Ply2`, `Ncl6`, `Emeu`, buffs): work; UjAPI's
+    "Default String" or 0, mostly not set;
+  - what the ability took before: put right (the bag's size, Defend's speed,
+    the hero's levels to learn, two of `Hwe2`'s elementals, a rocket's
+    damage); in UjAPI the getter alone changes, and Defend slowed while raised
+    leaves the unit slower;
+  - levels added are as the last; UjAPI's are of zeros, and 0 or 1000 levels are
+    taken;
+  - `ABILITY_IF_CASTER_ATTACHMENTS`, `..._TARGET_ATTACHMENTS`: a set crashes UjAPI;
+  - the type's texts set by `BlzSetAbilityTooltip`: seen in the fields; not in
+    UjAPI's;
+  - lists: UjAPI's `...ArrayField` give a field's one value at any index, add and
+    remove nothing;
+  - of a removed ability 0; UjAPI's old values.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -186,7 +207,8 @@ from what the game already has to what it hasn't at all.
    its natives of that answer null, 0, false.
 4. **Fields** (80 natives, some 1000 constants): one table of a field's code,
    its place in the object and type, as `inventory` has it, not a function
-   each. A constant of an ability 1.26a hasn't answers zero, false.
+   each. A constant of an ability 1.26a hasn't answers zero, false. An
+   ability's (32): done.
 5. **Effects** (27), minimap icons, command buttons' effects.
 6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (5),
    the camera's (5), what stays of the frames (HUD, tooltips).

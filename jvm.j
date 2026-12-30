@@ -295,6 +295,66 @@ native BlzSetUnitSkin takes unit whichUnit, integer skinId returns nothing
 native SetPlayerRaceSkin takes player whichPlayer, racepreference whichRacePreference returns nothing
 native SkinManagerGetLocalPath takes string key returns string
 
+// Reforged's: an ability's fields.
+native BlzAddAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
+native BlzAddAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
+native BlzAddAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
+native BlzAddAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
+native BlzGetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField returns boolean
+native BlzGetAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, integer index returns boolean
+native BlzGetAbilityBooleanLevelField takes ability whichAbility, abilitybooleanlevelfield whichField, integer level returns boolean
+native BlzGetAbilityIntegerField takes ability whichAbility, abilityintegerfield whichField returns integer
+native BlzGetAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer index returns integer
+native BlzGetAbilityIntegerLevelField takes ability whichAbility, abilityintegerlevelfield whichField, integer level returns integer
+native BlzGetAbilityRealField takes ability whichAbility, abilityrealfield whichField returns real
+native BlzGetAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, integer index returns real
+native BlzGetAbilityRealLevelField takes ability whichAbility, abilityreallevelfield whichField, integer level returns real
+native BlzGetAbilityStringField takes ability whichAbility, abilitystringfield whichField returns string
+native BlzGetAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, integer index returns string
+native BlzGetAbilityStringLevelField takes ability whichAbility, abilitystringlevelfield whichField, integer level returns string
+native BlzRemoveAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
+native BlzRemoveAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
+native BlzRemoveAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
+native BlzRemoveAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
+native BlzSetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField, boolean value returns boolean
+native BlzSetAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, integer index, boolean value returns boolean
+native BlzSetAbilityBooleanLevelField takes ability whichAbility, abilitybooleanlevelfield whichField, integer level, boolean value returns boolean
+native BlzSetAbilityIntegerField takes ability whichAbility, abilityintegerfield whichField, integer value returns boolean
+native BlzSetAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer index, integer value returns boolean
+native BlzSetAbilityIntegerLevelField takes ability whichAbility, abilityintegerlevelfield whichField, integer level, integer value returns boolean
+native BlzSetAbilityRealField takes ability whichAbility, abilityrealfield whichField, real value returns boolean
+native BlzSetAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, integer index, real value returns boolean
+native BlzSetAbilityRealLevelField takes ability whichAbility, abilityreallevelfield whichField, integer level, real value returns boolean
+native BlzSetAbilityStringField takes ability whichAbility, abilitystringfield whichField, string value returns boolean
+native BlzSetAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, integer index, string value returns boolean
+native BlzSetAbilityStringLevelField takes ability whichAbility, abilitystringlevelfield whichField, integer level, string value returns boolean
+
+// Reforged's: fields of units, their weapons, items.
+native BlzGetItemBooleanField takes item whichItem, itembooleanfield whichField returns boolean
+native BlzGetItemIntegerField takes item whichItem, itemintegerfield whichField returns integer
+native BlzGetItemRealField takes item whichItem, itemrealfield whichField returns real
+native BlzGetItemStringField takes item whichItem, itemstringfield whichField returns string
+native BlzGetUnitBooleanField takes unit whichUnit, unitbooleanfield whichField returns boolean
+native BlzGetUnitIntegerField takes unit whichUnit, unitintegerfield whichField returns integer
+native BlzGetUnitRealField takes unit whichUnit, unitrealfield whichField returns real
+native BlzGetUnitStringField takes unit whichUnit, unitstringfield whichField returns string
+native BlzGetUnitWeaponBooleanField takes unit whichUnit, unitweaponbooleanfield whichField, integer index returns boolean
+native BlzGetUnitWeaponIntegerField takes unit whichUnit, unitweaponintegerfield whichField, integer index returns integer
+native BlzGetUnitWeaponRealField takes unit whichUnit, unitweaponrealfield whichField, integer index returns real
+native BlzGetUnitWeaponStringField takes unit whichUnit, unitweaponstringfield whichField, integer index returns string
+native BlzSetItemBooleanField takes item whichItem, itembooleanfield whichField, boolean value returns boolean
+native BlzSetItemIntegerField takes item whichItem, itemintegerfield whichField, integer value returns boolean
+native BlzSetItemRealField takes item whichItem, itemrealfield whichField, real value returns boolean
+native BlzSetItemStringField takes item whichItem, itemstringfield whichField, string value returns boolean
+native BlzSetUnitBooleanField takes unit whichUnit, unitbooleanfield whichField, boolean value returns boolean
+native BlzSetUnitIntegerField takes unit whichUnit, unitintegerfield whichField, integer value returns boolean
+native BlzSetUnitRealField takes unit whichUnit, unitrealfield whichField, real value returns boolean
+native BlzSetUnitStringField takes unit whichUnit, unitstringfield whichField, string value returns boolean
+native BlzSetUnitWeaponBooleanField takes unit whichUnit, unitweaponbooleanfield whichField, integer index, boolean value returns boolean
+native BlzSetUnitWeaponIntegerField takes unit whichUnit, unitweaponintegerfield whichField, integer index, integer value returns boolean
+native BlzSetUnitWeaponRealField takes unit whichUnit, unitweaponrealfield whichField, integer index, real value returns boolean
+native BlzSetUnitWeaponStringField takes unit whichUnit, unitweaponstringfield whichField, integer index, string value returns boolean
+
 // Reforged's types' values: a number (or a field's code) as it is.
 constant native ConvertMouseButtonType takes integer i returns mousebuttontype
 constant native ConvertAnimType takes integer i returns animtype

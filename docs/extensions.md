@@ -662,6 +662,42 @@ unit's numbers, and saved.
 - **`SkinManagerGetLocalPath`**: what the local player's interface has for a key
   of `war3skins.txt` (`"Cursor"`), "" for one it hasn't.
 
+### An ability's fields
+
+`src/game/reforged_fields.rs`; checked by `MAP=reforged-fields
+tests/maps/reforged.sh`, its scenes looked at. What a field is (column, type,
+whose) is read from the game's `Units\AbilityMetaData.slk`. What's set is one
+ability's of one unit, the same for every player: kept as it levels up, as the
+unit takes another shape, in a save; gone with the ability.
+
+- **How**: an ability has its type's data by a pointer of its own; with a field
+  set it's given a copy, and of the interface's record too. So nearly all of
+  the game sees what's set. What an ability takes once (a bonus on the unit, an
+  aura's range, Defend's speeds, Channel's order) is taken off and put on anew
+  as its present level's field is set. A few parts of the game ask by the type:
+  hooked (`AROUND`, `ROWS`), on once a field is set.
+- **Levels** are counted from 0. A level it hasn't, null, a field unknown, of
+  other abilities, of 1.26a's none (139 constants of Reforged's own): 0,
+  false, "", nothing set.
+- **The type is the field's**: a real asked as a number is 0. A rawcode is
+  taken as a number (`'hfoo'`) and as a text (`"hfoo"`).
+- **Cost and cooldown** are those of `BlzSetUnitAbilityManaCost`,
+  `...Cooldown`: one value.
+- **The type's texts** (`BlzSetAbilityTooltip` ...) are seen in every field not
+  set; one set is the ability's own.
+- **Name, icon, texts of learning**: one for all levels. **Models and
+  lightnings**: the whole list, parted by commas, at any level.
+- **Lists** (`...ArrayField`): rawcodes' lists (units, buffs `'abuf'`, effects
+  `'aeff'`) and models by their places from 0; `Add` at the end, `Remove` the
+  first such one, false if there's none. Another field is a list of one: `Get`,
+  `Set` at 0, no `Add`. Neither Reforged nor UjAPI has a constant of these types.
+- **`ABILITY_IF_LEVELS`**: from the level it has to 100; the new ones are as the
+  last, a hero learns them. `ABILITY_IF_REQUIRED_LEVEL`,
+  `ABILITY_IF_LEVEL_SKIP_REQUIREMENT` are what learning asks.
+- **Not set** (false): whether it's a hero's, an item's (the game never reads
+  the columns again); an orb's ability at its present level, a ward's duration:
+  taken as it's added, before a script has the ability.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

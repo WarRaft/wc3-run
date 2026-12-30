@@ -43,14 +43,14 @@ const UNIT_FLAGS: u32 = 0x5C;
 /// cools down), the next one's reference, its unit, its type, how many
 /// times it's disabled and hidden, its level (0 the first).
 const NUMBERS: u32 = 0xC;
-const FLAGS: u32 = 0x20;
+pub(super) const FLAGS: u32 = 0x20;
 const NEXT: u32 = 0x24;
-const UNIT: u32 = 0x30;
-const TYPE: u32 = 0x34;
-const DISABLED: u32 = 0x3C;
+pub(super) const UNIT: u32 = 0x30;
+pub(super) const TYPE: u32 = 0x34;
+pub(super) const DISABLED: u32 = 0x3C;
 const HIDDEN: u32 = 0x40;
-const LEVEL: u32 = 0x50;
-const WORKS: u32 = 2;
+pub(super) const LEVEL: u32 = 0x50;
+pub(super) const WORKS: u32 = 2;
 const COOLING: u32 = 0x200;
 /// A spell's: how long the whole of its cooldown is, the cooldown's timer.
 const WHOLE: u32 = 0xB4;
@@ -59,19 +59,19 @@ const TIMER: u32 = 0xD0;
 /// its cooldown by the level (where, the level), what's left of one now
 /// (where). A spell's: a cooldown begun (where the time is), ended.
 const M_CLASS: u32 = 0x1C;
-const M_STOP: u32 = 0xE0;
-const M_BEGIN: u32 = 0xE4;
-const M_WORKS_NOT: u32 = 0xC4;
-const M_WORKS: u32 = 0xC8;
+pub(super) const M_STOP: u32 = 0xE0;
+pub(super) const M_BEGIN: u32 = 0xE4;
+pub(super) const M_WORKS_NOT: u32 = 0xC4;
+pub(super) const M_WORKS: u32 = 0xC8;
 const M_COOLDOWN: u32 = 0x2EC;
 const M_LEFT: u32 = 0x2DC;
 const M_COOL: u32 = 0x3A4;
 const M_COOLED: u32 = 0x3A8;
 /// An ability's unit where it isn't kept in it yet (fastcall).
-const UNIT_FOUND: u32 = 0x6F47_2890;
+pub(super) const UNIT_FOUND: u32 = 0x6F47_2890;
 /// Whether a class is another's (fastcall), the classes.
 const IS_CLASS: u32 = 0x6F47_1910;
-const AN_ABILITY: u32 = u32::from_be_bytes(*b"abil");
+pub(super) const AN_ABILITY: u32 = u32::from_be_bytes(*b"abil");
 const A_SPELL: u32 = u32::from_be_bytes(*b"AAsp");
 const AN_AURA: u32 = u32::from_be_bytes(*b"aura");
 /// A timer begun (thiscall: the timer; where the time is, the event, whom
@@ -83,7 +83,7 @@ const COOLED: u32 = 0xD01BE;
 /// too, by its base, 1, 1), one taken off (thiscall: the unit; the
 /// ability), one made for a unit (fastcall: the unit, the id; the item or
 /// 0, 0, the item's slot): these before and after it (fastcall: the unit).
-const ABILITY: u32 = 0x6F07_87D0;
+pub(super) const ABILITY: u32 = 0x6F07_87D0;
 const TAKE: u32 = 0x6F07_9CC0;
 const MAKE: u32 = 0x6F24_CDF0;
 const MAKING: u32 = 0x6F2B_34D0;
@@ -91,23 +91,23 @@ const MADE: u32 = 0x6F2B_34A0;
 /// The commands of a unit shown anew (fastcall: the unit), an ability's
 /// button (fastcall: the ability).
 const SHOW_COMMANDS: u32 = 0x6F33_2830;
-const SHOW_BUTTON: u32 = 0x6F02_1270;
+pub(super) const SHOW_BUTTON: u32 = 0x6F02_1270;
 /// A spell that waits for its mana, or for what it would lack, set to do so
 /// again (fastcall).
 const WATCH_MANA: u32 = 0x6F05_C7D0;
 
 /// A type's record (fastcall: the id, 0): whether there is such a type, how
 /// many levels, each one's cost and cooldown.
-const TYPE_RECORD: u32 = 0x6F26_5ED0;
-const T_IS: u32 = 0x2C;
-const T_LEVELS: u32 = 0x50;
-const T_DATA: u32 = 0x54;
-const T_LEVEL: u32 = 0x68;
-const T_COST: u32 = 0x10;
-const T_COOLDOWN: u32 = 0x14;
+pub(super) const TYPE_RECORD: u32 = 0x6F26_5ED0;
+pub(super) const T_IS: u32 = 0x2C;
+pub(super) const T_LEVELS: u32 = 0x50;
+pub(super) const T_DATA: u32 = 0x54;
+pub(super) const T_LEVEL: u32 = 0x68;
+pub(super) const T_COST: u32 = 0x10;
+pub(super) const T_COOLDOWN: u32 = 0x14;
 /// An ability's cost (thiscall: the ability; the level), its cooldown
 /// (thiscall; where, the level): all of the game asks these.
-const COST_OF: u32 = 0x6F02_E840;
+pub(super) const COST_OF: u32 = 0x6F02_E840;
 const COOLDOWN_OF: u32 = 0x6F02_E890;
 
 /// An item's: the unit that carries it (a reference), how many abilities it
@@ -156,7 +156,7 @@ fn real(at: u32) -> f32 {
 }
 
 /// A word of the guest's for `f`, freed after.
-fn with_word<R>(v: u32, f: impl FnOnce(u32) -> R) -> R {
+pub(super) fn with_word<R>(v: u32, f: impl FnOnce(u32) -> R) -> R {
     let at = heap::alloc(4);
     wr(at, v);
     let r = f(at);
@@ -164,17 +164,17 @@ fn with_word<R>(v: u32, f: impl FnOnce(u32) -> R) -> R {
     r
 }
 
-fn method(cpu: &mut dyn Cpu, object: u32, m: u32, args: &[u32]) -> u32 {
+pub(super) fn method(cpu: &mut dyn Cpu, object: u32, m: u32, args: &[u32]) -> u32 {
     let f = rd(rd(object) + m);
     hook::call_fast(cpu, f, object, 0, args)
 }
 
-fn id_of(object: u32) -> Id {
+pub(super) fn id_of(object: u32) -> Id {
     (rd(object + NUMBERS), rd(object + NUMBERS + 4))
 }
 
 /// The object of an agent's numbers, if it's there still.
-fn agent(cpu: &mut dyn Cpu, id: Id) -> Option<u32> {
+pub(super) fn agent(cpu: &mut dyn Cpu, id: Id) -> Option<u32> {
     let a = hook::call_fast(cpu, AGENT, id.0, id.1, &[]);
     (a != 0 && rd(a + AGENT_KIND) == AN_AGENT && rd(a + AGENT_GONE) == 0).then(|| rd(a + AGENT_OBJECT)).filter(|o| *o != 0)
 }
@@ -194,7 +194,7 @@ fn first(c: &mut Call, of: u32) -> Option<u32> {
     agent(c.cpu, id_of(o))
 }
 
-fn is(cpu: &mut dyn Cpu, ability: u32, class: u32) -> bool {
+pub(super) fn is(cpu: &mut dyn Cpu, ability: u32, class: u32) -> bool {
     let own = method(cpu, ability, M_CLASS, &[]);
     hook::call_fast(cpu, IS_CLASS, own, class, &[]) != 0
 }
@@ -238,11 +238,16 @@ fn unit_ability_at(c: &mut Call) -> u64 {
     abilities(c.cpu, u).get(index).copied().map_or(0, |a| handle(c.cpu, a))
 }
 
-fn ability_id(c: &mut Call) -> u64 {
+/// The ability of a native's first argument, a handle of one there is still.
+pub(super) fn of_handle(c: &mut Call) -> Option<u32> {
     let h = c.arg(0);
     let state = hook::call_fast(c.cpu, SCRIPT_STATE, rd(GAME), 0, &[]);
     let a = hook::call_fast(c.cpu, OF_HANDLE, state, 0, &[h]);
-    if a == 0 || agent(c.cpu, id_of(a)) != Some(a) || !is(c.cpu, a, AN_ABILITY) { 0 } else { rd(a + TYPE) as u64 }
+    (a != 0 && agent(c.cpu, id_of(a)) == Some(a) && is(c.cpu, a, AN_ABILITY)).then_some(a)
+}
+
+fn ability_id(c: &mut Call) -> u64 {
+    of_handle(c).map_or(0, |a| rd(a + TYPE)) as u64
 }
 
 // An item's.
@@ -305,7 +310,7 @@ fn item_remove(c: &mut Call) -> u64 {
 
 // The cost, the cooldown.
 
-fn type_record(cpu: &mut dyn Cpu, id: u32) -> Option<u32> {
+pub(super) fn type_record(cpu: &mut dyn Cpu, id: u32) -> Option<u32> {
     // (The game makes a record of any id asked for, an empty one of a
     // wrong one.)
     Some(hook::call_fast(cpu, TYPE_RECORD, id, 0, &[])).filter(|r| id != 0 && *r != 0 && rd(r + T_IS) != 0)
@@ -333,7 +338,7 @@ fn unit_cost(c: &mut Call) -> u64 {
     hook::call_fast(c.cpu, COST_OF, a, 0, &[level]) as u64
 }
 
-fn cooldown_at(cpu: &mut dyn Cpu, ability: u32, level: u32) -> u32 {
+pub(super) fn cooldown_at(cpu: &mut dyn Cpu, ability: u32, level: u32) -> u32 {
     with_word(0, |at| {
         method(cpu, ability, M_COOLDOWN, &[at, level]);
         rd(at)
@@ -367,29 +372,38 @@ fn at_level(c: &mut Call) -> Option<(u32, u32)> {
 }
 
 fn set_unit_cost(c: &mut Call) -> u64 {
-    let Some((a, level)) = at_level(c) else { return 0 };
-    let to = c.arg(3);
-    own(a, |o| {
+    if let Some((a, level)) = at_level(c) {
+        let to = c.arg(3);
+        set_cost(c.cpu, a, level, to);
+    }
+    0
+}
+
+pub(super) fn set_cost(cpu: &mut dyn Cpu, ability: u32, level: u32, to: u32) {
+    own(ability, |o| {
         o.cost.insert(level, to);
     });
     switch(true);
     // It may be cast now, or not any more: its button's colour.
-    if is(c.cpu, a, A_SPELL) && rd(a + DISABLED) as i32 <= 0 {
-        hook::call_fast(c.cpu, WATCH_MANA, a, 0, &[]);
+    if is(cpu, ability, A_SPELL) && rd(ability + DISABLED) as i32 <= 0 {
+        hook::call_fast(cpu, WATCH_MANA, ability, 0, &[]);
     }
-    hook::call_fast(c.cpu, SHOW_BUTTON, a, 0, &[]);
-    0
+    hook::call_fast(cpu, SHOW_BUTTON, ability, 0, &[]);
 }
 
 fn set_unit_cooldown(c: &mut Call) -> u64 {
-    let Some((a, level)) = at_level(c) else { return 0 };
+    if let Some((a, level)) = at_level(c) {
+        set_cooldown(a, level, real(c.arg(3)));
+    }
+    0
+}
+
+pub(super) fn set_cooldown(ability: u32, level: u32, to: f32) {
     // (No NaN and nothing under 0, as the game reads a type's.)
-    let to = real(c.arg(3)).max(0.0).to_bits();
-    own(a, |o| {
-        o.cooldown.insert(level, to);
+    own(ability, |o| {
+        o.cooldown.insert(level, to.max(0.0).to_bits());
     });
     switch(true);
-    0
 }
 
 fn on_cost(c: &mut Call, original: u32) -> u32 {

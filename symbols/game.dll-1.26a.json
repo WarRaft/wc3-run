@@ -173,6 +173,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F02E4B0",
+      "name": "Ability_FindType",
+      "conv": "thiscall",
+      "about": "The ability's type's record found anew, kept at +0x54.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F02E640",
       "name": "Ability_OwnUI",
       "conv": "fastcall",
@@ -285,6 +293,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F03FF40",
+      "name": "Ability_TypeChanged",
+      "conv": "thiscall",
+      "about": "(the ability; the type): it becomes of another type, its record found.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F041700",
+      "name": "Ability_LevelUp",
+      "conv": "thiscall",
+      "about": "The base of the method +0x2E4: the level (+0x50) one more, what is of the level taken.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0419C0",
       "name": "AgentId_Of",
       "conv": "thiscall",
@@ -313,6 +337,14 @@
       "name": "Spell_EndCooldown",
       "conv": "thiscall",
       "about": "(this: a spell): the timer stopped, flag 0x200 off, the button shown anew (virtual +0x3A8).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F052B10",
+      "name": "Ability_Added",
+      "conv": "thiscall",
+      "about": "(the ability; 2): the base's part of being added to a unit: the type's record found, kept at +0x54.",
       "status": "replaced",
       "source": "manual"
     },
@@ -357,6 +389,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F063720",
+      "name": "AbilitySpell_LevelUp",
+      "conv": "thiscall",
+      "about": "The same of those that are cast.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F069170",
       "name": "Spell_CostNow",
       "conv": "thiscall",
@@ -385,6 +425,22 @@
       "name": "Vec2_ScaleTo",
       "about": "A vector scaled to a length.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F089100",
+      "name": "AbilityDefend_On",
+      "conv": "thiscall",
+      "about": "Defend raised: the speeds of its level.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0891E0",
+      "name": "AbilityDefend_Off",
+      "conv": "thiscall",
+      "about": "Defend lowered: its speeds given back.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -420,6 +476,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0E4300",
+      "name": "AbilityMorph_Shapes",
+      "conv": "thiscall",
+      "about": "(the ability; where to, where to): the two unit types an ability of another shape goes between, by its data.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F1B10",
+      "name": "AbilityMorph_KeepShapes",
+      "conv": "thiscall",
+      "about": "(the ability; the two types) kept in it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F10E370",
       "name": "Vec2_FromAngle",
       "about": "A vector by its length and angle.",
@@ -435,10 +507,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F19F440",
+      "name": "AbilityChannel_TargetKind",
+      "conv": "fastcall",
+      "about": "What ANcl is cast at, by DataB and DataC.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1AC760",
+      "name": "AbilityChannel_Added",
+      "conv": "thiscall",
+      "about": "ANcl added: its order (DataF1) found by its text, kept at +0x124; `channel` if none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F207B10",
       "name": "HeroAbilities_LearnButton",
       "conv": "fastcall",
       "about": "A button of the learn menu: Researchart, Researchbuttonpos.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F207B60",
+      "name": "Hero_SkillNextAt",
+      "conv": "thiscall",
+      "about": "(the hero; which skill, the level it has): the hero's level its next one asks. The skills' ids at +0xF4, levels at +0x10C, the first level's at +0x124.",
       "status": "replaced",
       "source": "manual"
     },
@@ -455,6 +551,30 @@
       "name": "HeroAbilities_Hint",
       "conv": "thiscall",
       "about": "(the order) The hint of the learn menu: the first level's texts, the level to learn put for %d.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F20A160",
+      "name": "Hero_AddStrength",
+      "conv": "thiscall",
+      "about": "As Hero_AddAgility.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F20A1E0",
+      "name": "Hero_AddAgility",
+      "conv": "thiscall",
+      "about": "(the hero, unit +0x1F0; how much, 0): the bonus.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F20A260",
+      "name": "Hero_AddIntelligence",
+      "conv": "thiscall",
+      "about": "As Hero_AddAgility.",
       "status": "replaced",
       "source": "manual"
     },
@@ -479,6 +599,30 @@
       "name": "Ability_DataAt",
       "conv": "thiscall",
       "about": "4 words filled, (the id): where an ability's data is; the 2nd and 3rd not 0: the game's; the 4th: the map's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2625F0",
+      "name": "AbilityData_Number",
+      "conv": "thiscall",
+      "about": "(where the type's data is, record +0x18; a column's name, `DataA1`): a column of AbilityData.slk as a whole number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F262760",
+      "name": "AbilityData_Real",
+      "conv": "thiscall",
+      "about": "As AbilityData_Number, a real.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2628E0",
+      "name": "AbilityData_Text",
+      "conv": "thiscall",
+      "about": "As AbilityData_Number, a text: for the columns of rawcodes and orders, which no row of the record keeps.",
       "status": "replaced",
       "source": "manual"
     },
@@ -535,6 +679,14 @@
       "name": "Unit_MoveImages",
       "conv": "fastcall",
       "about": "The unit's selection circles and shadow put where it is, at a platform's height.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F278F50",
+      "name": "Unit_AddMaxMana",
+      "conv": "thiscall",
+      "about": "The same of mana.",
       "status": "replaced",
       "source": "manual"
     },
@@ -820,6 +972,14 @@
       "name": "Room_SameLevel",
       "about": "Cells_Room's callback: is the cliff's level there that of the place asked.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2AC450",
+      "name": "Unit_AddMaxLife",
+      "conv": "thiscall",
+      "about": "(the unit; a real by pointer, 1): its most life more, the life by the share.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -2672,6 +2832,14 @@
       "name": "Script_Evaluate",
       "conv": "thiscall",
       "about": "A filter's or a condition's function run: this [0x6FAB65F4]; the code's number, where its value goes, where its thread's number is (0: one is made for it and, when it has ended, destroyed), two flags, the trigger; pops 24. 1: done. One that only looks runs with no thread: src/jass/game.rs (on_evaluate).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3A8DF0",
+      "name": "OrderNames_Find",
+      "conv": "thiscall",
+      "about": "(the table, *0x6FAB65F4; a text): the order's id, -1 if none.",
       "status": "replaced",
       "source": "manual"
     },
