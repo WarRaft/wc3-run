@@ -191,62 +191,62 @@ equipment and bags	UnitHasItemEquipped	(unit, item) boolean					0
 equipment and bags	UnitHasLoadoutSlotEmpty	(unit, loadoutslot) boolean					0
 equipment and bags	UnitItemInBagSlot	(unit, integer) item					0
 equipment and bags	UnitItemInEquipmentSlot	(unit, loadoutslot) item					0
-fields	BlzAddAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same			1
-fields	BlzAddAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same			1
-fields	BlzAddAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same			1
-fields	BlzAddAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, string) boolean		same			1
-fields	BlzGetAbilityBooleanField	(ability, abilitybooleanfield) boolean		same			0
-fields	BlzGetAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, integer) boolean		same			0
-fields	BlzGetAbilityBooleanLevelField	(ability, abilitybooleanlevelfield, integer) boolean		same			0
-fields	BlzGetAbilityIntegerField	(ability, abilityintegerfield) integer		same			0
-fields	BlzGetAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) integer		same			0
-fields	BlzGetAbilityIntegerLevelField	(ability, abilityintegerlevelfield, integer) integer		same			0
-fields	BlzGetAbilityRealField	(ability, abilityrealfield) real		same			0
-fields	BlzGetAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, integer) real		same			0
-fields	BlzGetAbilityRealLevelField	(ability, abilityreallevelfield, integer) real		same			0
-fields	BlzGetAbilityStringField	(ability, abilitystringfield) string		same			0
-fields	BlzGetAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, integer) string		same			0
-fields	BlzGetAbilityStringLevelField	(ability, abilitystringlevelfield, integer) string		same			0
-fields	BlzGetItemBooleanField	(item, itembooleanfield) boolean		same			0
-fields	BlzGetItemIntegerField	(item, itemintegerfield) integer		same			0
-fields	BlzGetItemRealField	(item, itemrealfield) real		same			0
-fields	BlzGetItemStringField	(item, itemstringfield) string		same			0
-fields	BlzGetUnitBooleanField	(unit, unitbooleanfield) boolean		same			0
-fields	BlzGetUnitIntegerField	(unit, unitintegerfield) integer		same			0
-fields	BlzGetUnitRealField	(unit, unitrealfield) real		same			0
-fields	BlzGetUnitStringField	(unit, unitstringfield) string		same			0
-fields	BlzGetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer) boolean		same			0
-fields	BlzGetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer) integer		same			0
-fields	BlzGetUnitWeaponRealField	(unit, unitweaponrealfield, integer) real		same			0
-fields	BlzGetUnitWeaponStringField	(unit, unitweaponstringfield, integer) string		same			0
-fields	BlzRemoveAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same			1
-fields	BlzRemoveAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same			1
-fields	BlzRemoveAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same			1
-fields	BlzRemoveAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, string) boolean		same			1
-fields	BlzSetAbilityBooleanField	(ability, abilitybooleanfield, boolean) boolean		same			1
-fields	BlzSetAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, integer, boolean) boolean		same			1
-fields	BlzSetAbilityBooleanLevelField	(ability, abilitybooleanlevelfield, integer, boolean) boolean		same			1
-fields	BlzSetAbilityIntegerField	(ability, abilityintegerfield, integer) boolean		same			1
-fields	BlzSetAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer, integer) boolean		same			1
-fields	BlzSetAbilityIntegerLevelField	(ability, abilityintegerlevelfield, integer, integer) boolean		same			1
-fields	BlzSetAbilityRealField	(ability, abilityrealfield, real) boolean		same			1
-fields	BlzSetAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, integer, real) boolean		same			1
-fields	BlzSetAbilityRealLevelField	(ability, abilityreallevelfield, integer, real) boolean		same			1
-fields	BlzSetAbilityStringField	(ability, abilitystringfield, string) boolean		same			1
-fields	BlzSetAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, integer, string) boolean		same			1
-fields	BlzSetAbilityStringLevelField	(ability, abilitystringlevelfield, integer, string) boolean		same			1
-fields	BlzSetItemBooleanField	(item, itembooleanfield, boolean) boolean		same			1
-fields	BlzSetItemIntegerField	(item, itemintegerfield, integer) boolean		same			1
-fields	BlzSetItemRealField	(item, itemrealfield, real) boolean		same			1
-fields	BlzSetItemStringField	(item, itemstringfield, string) boolean		same			1
-fields	BlzSetUnitBooleanField	(unit, unitbooleanfield, boolean) boolean		same			1
-fields	BlzSetUnitIntegerField	(unit, unitintegerfield, integer) boolean		same			1
-fields	BlzSetUnitRealField	(unit, unitrealfield, real) boolean		same			1
-fields	BlzSetUnitStringField	(unit, unitstringfield, string) boolean		same			1
-fields	BlzSetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer, boolean) boolean		same			1
-fields	BlzSetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer, integer) boolean		same			1
-fields	BlzSetUnitWeaponRealField	(unit, unitweaponrealfield, integer, real) boolean		same			1
-fields	BlzSetUnitWeaponStringField	(unit, unitweaponstringfield, integer, string) boolean		same			1
+fields	BlzAddAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same	same		1
+fields	BlzAddAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same	same		1
+fields	BlzAddAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same	same		1
+fields	BlzAddAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, string) boolean		same	same		1
+fields	BlzGetAbilityBooleanField	(ability, abilitybooleanfield) boolean		same	same		0
+fields	BlzGetAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, integer) boolean		same	same		0
+fields	BlzGetAbilityBooleanLevelField	(ability, abilitybooleanlevelfield, integer) boolean		same	same		0
+fields	BlzGetAbilityIntegerField	(ability, abilityintegerfield) integer		same	same		0
+fields	BlzGetAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) integer		same	same		0
+fields	BlzGetAbilityIntegerLevelField	(ability, abilityintegerlevelfield, integer) integer		same	same		0
+fields	BlzGetAbilityRealField	(ability, abilityrealfield) real		same	same		0
+fields	BlzGetAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, integer) real		same	same		0
+fields	BlzGetAbilityRealLevelField	(ability, abilityreallevelfield, integer) real		same	same		0
+fields	BlzGetAbilityStringField	(ability, abilitystringfield) string		same	same		0
+fields	BlzGetAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, integer) string		same	same		0
+fields	BlzGetAbilityStringLevelField	(ability, abilitystringlevelfield, integer) string		same	same		0
+fields	BlzGetItemBooleanField	(item, itembooleanfield) boolean		same	same		0
+fields	BlzGetItemIntegerField	(item, itemintegerfield) integer		same	same		0
+fields	BlzGetItemRealField	(item, itemrealfield) real		same	same		0
+fields	BlzGetItemStringField	(item, itemstringfield) string		same	same		0
+fields	BlzGetUnitBooleanField	(unit, unitbooleanfield) boolean		same	same		0
+fields	BlzGetUnitIntegerField	(unit, unitintegerfield) integer		same	same		0
+fields	BlzGetUnitRealField	(unit, unitrealfield) real		same	same		0
+fields	BlzGetUnitStringField	(unit, unitstringfield) string		same	same		0
+fields	BlzGetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer) boolean		same	same		0
+fields	BlzGetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer) integer		same	same		0
+fields	BlzGetUnitWeaponRealField	(unit, unitweaponrealfield, integer) real		same	same		0
+fields	BlzGetUnitWeaponStringField	(unit, unitweaponstringfield, integer) string		same	same		0
+fields	BlzRemoveAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, boolean) boolean		same	same		1
+fields	BlzRemoveAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer) boolean		same	same		1
+fields	BlzRemoveAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, real) boolean		same	same		1
+fields	BlzRemoveAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, string) boolean		same	same		1
+fields	BlzSetAbilityBooleanField	(ability, abilitybooleanfield, boolean) boolean		same	same		1
+fields	BlzSetAbilityBooleanLevelArrayField	(ability, abilitybooleanlevelarrayfield, integer, integer, boolean) boolean		same	same		1
+fields	BlzSetAbilityBooleanLevelField	(ability, abilitybooleanlevelfield, integer, boolean) boolean		same	same		1
+fields	BlzSetAbilityIntegerField	(ability, abilityintegerfield, integer) boolean		same	same		1
+fields	BlzSetAbilityIntegerLevelArrayField	(ability, abilityintegerlevelarrayfield, integer, integer, integer) boolean		same	same		1
+fields	BlzSetAbilityIntegerLevelField	(ability, abilityintegerlevelfield, integer, integer) boolean		same	same		1
+fields	BlzSetAbilityRealField	(ability, abilityrealfield, real) boolean		same	same		1
+fields	BlzSetAbilityRealLevelArrayField	(ability, abilityreallevelarrayfield, integer, integer, real) boolean		same	same		1
+fields	BlzSetAbilityRealLevelField	(ability, abilityreallevelfield, integer, real) boolean		same	same		1
+fields	BlzSetAbilityStringField	(ability, abilitystringfield, string) boolean		same	same		1
+fields	BlzSetAbilityStringLevelArrayField	(ability, abilitystringlevelarrayfield, integer, integer, string) boolean		same	same		1
+fields	BlzSetAbilityStringLevelField	(ability, abilitystringlevelfield, integer, string) boolean		same	same		1
+fields	BlzSetItemBooleanField	(item, itembooleanfield, boolean) boolean		same	same		1
+fields	BlzSetItemIntegerField	(item, itemintegerfield, integer) boolean		same	same		1
+fields	BlzSetItemRealField	(item, itemrealfield, real) boolean		same	same		1
+fields	BlzSetItemStringField	(item, itemstringfield, string) boolean		same	same		1
+fields	BlzSetUnitBooleanField	(unit, unitbooleanfield, boolean) boolean		same	same		1
+fields	BlzSetUnitIntegerField	(unit, unitintegerfield, integer) boolean		same	same		1
+fields	BlzSetUnitRealField	(unit, unitrealfield, real) boolean		same	same		1
+fields	BlzSetUnitStringField	(unit, unitstringfield, string) boolean		same	same		1
+fields	BlzSetUnitWeaponBooleanField	(unit, unitweaponbooleanfield, integer, boolean) boolean		same	same		1
+fields	BlzSetUnitWeaponIntegerField	(unit, unitweaponintegerfield, integer, integer) boolean		same	same		1
+fields	BlzSetUnitWeaponRealField	(unit, unitweaponrealfield, integer, real) boolean		same	same		1
+fields	BlzSetUnitWeaponStringField	(unit, unitweaponstringfield, integer, string) boolean		same	same		1
 fields	ConvertAbilityBooleanField	(integer) abilitybooleanfield		same	same		0
 fields	ConvertAbilityBooleanLevelArrayField	(integer) abilitybooleanlevelarrayfield		same	same		0
 fields	ConvertAbilityBooleanLevelField	(integer) abilitybooleanlevelfield		same	same		0

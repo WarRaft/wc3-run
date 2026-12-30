@@ -698,6 +698,47 @@ unit takes another shape, in a save; gone with the ability.
   the columns again); an orb's ability at its present level, a ward's duration:
   taken as it's added, before a script has the ability.
 
+### Fields of units, their weapons and items
+
+`src/game/reforged_unit_fields.rs`, one table of the 130 fields; checked by
+`MAP=reforged-unit-fields tests/maps/reforged.sh`, its looks by pictures.
+`BlzGetUnitIntegerField` and the like give what that unit, weapon (from 0) or
+item has now; the setters change it alone, not its type. What's kept is saved.
+
+- A value 1.26a has a native for is that native's: life, mana, speed, turn,
+  height, acquisition, attributes, names, charges, damage, dice, cooldown,
+  armour. Both getters agree.
+- A value the game asks the type for each time (level, bounty, cast point,
+  death time, sight by day, missiles, circle, shadow, marks on the minimap) is
+  kept for the one object, and the game's question answered with it. The hooks
+  are off till such a field is set.
+- **False, nothing done**: null, a code of no field or of another kind, a
+  weapon there isn't, a hero's field of another unit, a value out of its
+  range; and the fields that can't change, or that 1.26a hasn't:
+  `UNIT_BF_IS_A_BUILDING`, `UNIT_IF_PLACEMENT_PREVENTED_BY` (asked of the type
+  before there's a building), `UNIT_IF_LOOPING_FADE_IN_RATE`, `_OUT_RATE`,
+  `ITEM_BF_INCLUDE_AS_RANDOM_CHOICE`, `UNIT_BF_FORCE_DISPLAY_HP`,
+  `UNIT_BF_SHOW_AIR_TO_GROUND`, `UNIT_RF_FLY_MAX_HEIGHT` (these three 0, false).
+- **Another type** (a morph, an upgrade): what was set goes, the new type's is
+  there; the name stays, as of `BlzSetUnitName`, so do an attribute a level and
+  what armour was set over the type's. `BlzSetItemSkin` takes off an item's
+  model, scale and tint.
+- `UNIT_IF_MOVE_TYPE`: 1 foot, 2 fly, 4 horse, 8 hover, 16 float, 32 amphibious,
+  64 unbuildable. A unit on the ground isn't seen higher by
+  `UNIT_RF_FLY_HEIGHT` till it flies.
+- `UNIT_IF_HIT_POINTS_REGENERATION_TYPE`: 0 never, 1 always, 2 on blight, 3 by
+  day, 4 by night: at once. The rates are the unit's own, without what
+  attributes add.
+- `UNIT_RF_SIGHT_RADIUS`: by day, at once; by night the type's.
+- An attribute `_WITH_BONUS` set is the whole: the items' part taken off it. An
+  attribute a level (`UNIT_RF_STRENGTH_PER_LEVEL`) counts for the levels there
+  are too.
+- `UNIT_WEAPON_RF_ATTACK_RANGE`, `_PROJECTILE_SPEED` work. A model of the
+  missile, of an item is a file, `.mdl` or `.mdx`.
+- `ITEM_IF_COOLDOWN_GROUP`: an item cooling down goes on.
+- The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
+  the model, with no image. Pitch and roll are in degrees.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

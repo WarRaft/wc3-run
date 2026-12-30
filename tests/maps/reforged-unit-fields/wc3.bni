@@ -1,0 +1,13 @@
+// Reforged's natives of units', their weapons' and items' fields in jvm (MAP=reforged-unit-fields tests/maps/reforged.sh), ours.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=map
+
+[code]
+sources=src,reforged
+
+[build]
+script=jvm
+out=build/reforged-unit-fields.w3x

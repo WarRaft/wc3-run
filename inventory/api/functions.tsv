@@ -1,10 +1,10 @@
 function	reforged	what	new natives	jvm lacks
 AllowHeroGlowOnAllUnitsBJ	() nothing	new		
 AllowHeroGlowOnUnitBJ	(unit) nothing	new	AllowHeroGlowOnUnit	AllowHeroGlowOnUnit
-BlzAddAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, boolean) nothing	new	BlzAddAbilityBooleanLevelArrayField	BlzAddAbilityBooleanLevelArrayField
-BlzAddAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer) nothing	new	BlzAddAbilityIntegerLevelArrayField	BlzAddAbilityIntegerLevelArrayField
-BlzAddAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzAddAbilityRealLevelArrayField	BlzAddAbilityRealLevelArrayField
-BlzAddAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, string) nothing	new	BlzAddAbilityStringLevelArrayField	BlzAddAbilityStringLevelArrayField
+BlzAddAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, boolean) nothing	new	BlzAddAbilityBooleanLevelArrayField	
+BlzAddAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer) nothing	new	BlzAddAbilityIntegerLevelArrayField	
+BlzAddAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzAddAbilityRealLevelArrayField	
+BlzAddAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, string) nothing	new	BlzAddAbilityStringLevelArrayField	
 BlzAllUnitsEnableAurasBJ	(boolean, boolean) nothing	new		
 BlzAllUnitsEnableAurasBJEnum	() nothing	new	BlzUnitEnableAuras	
 BlzClearHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	BlzSetHDWaterColorOverride
@@ -12,22 +12,22 @@ BlzEnableAuras	(unit, boolean) nothing	new	BlzUnitEnableAuras
 BlzIsLastInstanceObjectFunctionSuccessful	() boolean	new		
 BlzItemAddAbilityBJ	(item, integer) nothing	new	BlzItemAddAbility	
 BlzItemRemoveAbilityBJ	(item, integer) nothing	new	BlzItemRemoveAbility	
-BlzRemoveAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, boolean) nothing	new	BlzRemoveAbilityBooleanLevelArrayField	BlzRemoveAbilityBooleanLevelArrayField
-BlzRemoveAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer) nothing	new	BlzRemoveAbilityIntegerLevelArrayField	BlzRemoveAbilityIntegerLevelArrayField
-BlzRemoveAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzRemoveAbilityRealLevelArrayField	BlzRemoveAbilityRealLevelArrayField
-BlzRemoveAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, string) nothing	new	BlzRemoveAbilityStringLevelArrayField	BlzRemoveAbilityStringLevelArrayField
-BlzSetAbilityBooleanFieldBJ	(ability, abilitybooleanfield, boolean) nothing	new	BlzSetAbilityBooleanField	BlzSetAbilityBooleanField
-BlzSetAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, integer, boolean) nothing	new	BlzSetAbilityBooleanLevelArrayField	BlzSetAbilityBooleanLevelArrayField
-BlzSetAbilityBooleanLevelFieldBJ	(ability, abilitybooleanlevelfield, integer, boolean) nothing	new	BlzSetAbilityBooleanLevelField	BlzSetAbilityBooleanLevelField
-BlzSetAbilityIntegerFieldBJ	(ability, abilityintegerfield, integer) nothing	new	BlzSetAbilityIntegerField	BlzSetAbilityIntegerField
-BlzSetAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer, integer) nothing	new	BlzSetAbilityIntegerLevelArrayField	BlzSetAbilityIntegerLevelArrayField
-BlzSetAbilityIntegerLevelFieldBJ	(ability, abilityintegerlevelfield, integer, integer) nothing	new	BlzSetAbilityIntegerLevelField	BlzSetAbilityIntegerLevelField
-BlzSetAbilityRealFieldBJ	(ability, abilityrealfield, real) nothing	new	BlzSetAbilityRealField	BlzSetAbilityRealField
-BlzSetAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, integer, real) nothing	new	BlzSetAbilityRealLevelArrayField	BlzSetAbilityRealLevelArrayField
-BlzSetAbilityRealLevelFieldBJ	(ability, abilityreallevelfield, integer, real) nothing	new	BlzSetAbilityRealLevelField	BlzSetAbilityRealLevelField
-BlzSetAbilityStringFieldBJ	(ability, abilitystringfield, string) nothing	new	BlzSetAbilityStringField	BlzSetAbilityStringField
-BlzSetAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, integer, string) nothing	new	BlzSetAbilityStringLevelArrayField	BlzSetAbilityStringLevelArrayField
-BlzSetAbilityStringLevelFieldBJ	(ability, abilitystringlevelfield, integer, string) nothing	new	BlzSetAbilityStringLevelField	BlzSetAbilityStringLevelField
+BlzRemoveAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, boolean) nothing	new	BlzRemoveAbilityBooleanLevelArrayField	
+BlzRemoveAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer) nothing	new	BlzRemoveAbilityIntegerLevelArrayField	
+BlzRemoveAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzRemoveAbilityRealLevelArrayField	
+BlzRemoveAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, string) nothing	new	BlzRemoveAbilityStringLevelArrayField	
+BlzSetAbilityBooleanFieldBJ	(ability, abilitybooleanfield, boolean) nothing	new	BlzSetAbilityBooleanField	
+BlzSetAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, integer, boolean) nothing	new	BlzSetAbilityBooleanLevelArrayField	
+BlzSetAbilityBooleanLevelFieldBJ	(ability, abilitybooleanlevelfield, integer, boolean) nothing	new	BlzSetAbilityBooleanLevelField	
+BlzSetAbilityIntegerFieldBJ	(ability, abilityintegerfield, integer) nothing	new	BlzSetAbilityIntegerField	
+BlzSetAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer, integer) nothing	new	BlzSetAbilityIntegerLevelArrayField	
+BlzSetAbilityIntegerLevelFieldBJ	(ability, abilityintegerlevelfield, integer, integer) nothing	new	BlzSetAbilityIntegerLevelField	
+BlzSetAbilityRealFieldBJ	(ability, abilityrealfield, real) nothing	new	BlzSetAbilityRealField	
+BlzSetAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, integer, real) nothing	new	BlzSetAbilityRealLevelArrayField	
+BlzSetAbilityRealLevelFieldBJ	(ability, abilityreallevelfield, integer, real) nothing	new	BlzSetAbilityRealLevelField	
+BlzSetAbilityStringFieldBJ	(ability, abilitystringfield, string) nothing	new	BlzSetAbilityStringField	
+BlzSetAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, integer, string) nothing	new	BlzSetAbilityStringLevelArrayField	
+BlzSetAbilityStringLevelFieldBJ	(ability, abilitystringlevelfield, integer, string) nothing	new	BlzSetAbilityStringLevelField	
 BlzSetHDWaterColorBJ	(real, real, real) nothing	new	BlzSetHDWaterColor BlzSetHDWaterColorOverride	BlzSetHDWaterColor BlzSetHDWaterColorOverride
 BlzSetHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	BlzSetHDWaterColorOverride
 BlzSetHDWaterEdgeSoftnessBJ	(integer) nothing	new	BlzSetHDWaterEdgeSoftness	BlzSetHDWaterEdgeSoftness
@@ -38,10 +38,10 @@ BlzSetHDWaterMinOpacityBJ	(integer) nothing	new	BlzSetHDWaterMinOpacity	BlzSetHD
 BlzSetHDWaterReflectivityBJ	(integer) nothing	new	BlzSetHDWaterReflectivity	BlzSetHDWaterReflectivity
 BlzSetHDWaterVertexDisplacementBJ	(integer) nothing	new	BlzSetHDWaterVertexDisplacement	BlzSetHDWaterVertexDisplacement
 BlzSetHDWaterWaveStrengthBJ	(integer) nothing	new	BlzSetHDWaterWaveStrength	BlzSetHDWaterWaveStrength
-BlzSetItemBooleanFieldBJ	(item, itembooleanfield, boolean) nothing	new	BlzSetItemBooleanField	BlzSetItemBooleanField
-BlzSetItemIntegerFieldBJ	(item, itemintegerfield, integer) nothing	new	BlzSetItemIntegerField	BlzSetItemIntegerField
-BlzSetItemRealFieldBJ	(item, itemrealfield, real) nothing	new	BlzSetItemRealField	BlzSetItemRealField
-BlzSetItemStringFieldBJ	(item, itemstringfield, string) nothing	new	BlzSetItemStringField	BlzSetItemStringField
+BlzSetItemBooleanFieldBJ	(item, itembooleanfield, boolean) nothing	new	BlzSetItemBooleanField	
+BlzSetItemIntegerFieldBJ	(item, itemintegerfield, integer) nothing	new	BlzSetItemIntegerField	
+BlzSetItemRealFieldBJ	(item, itemrealfield, real) nothing	new	BlzSetItemRealField	
+BlzSetItemStringFieldBJ	(item, itemstringfield, string) nothing	new	BlzSetItemStringField	
 BlzSetSingleDoodadAnimationBJ	(string, integer) nothing	new	BlzSetSingleDoodadAnimation	BlzSetSingleDoodadAnimation
 BlzSetSingleDoodadColorBJ	(playercolor, integer) nothing	new	BlzSetSingleDoodadColor	BlzSetSingleDoodadColor
 BlzSetTerrainFogColorBJ	(real, real, real) nothing	new	BlzSetTerrainFogColor	BlzSetTerrainFogColor
@@ -55,14 +55,14 @@ BlzSetTerrainFogMaxLinearDensityBJ	(real) nothing	new	BlzSetTerrainFogMaxLinearD
 BlzSetTerrainFogStyleBJ	(integer) nothing	new	BlzSetTerrainFogStyle ConvertFogStyle	BlzSetTerrainFogStyle
 BlzSetTerrainFogZEndBJ	(real) nothing	new	BlzSetTerrainFogZEnd	BlzSetTerrainFogZEnd
 BlzSetTerrainFogZStartBJ	(real) nothing	new	BlzSetTerrainFogZStart	BlzSetTerrainFogZStart
-BlzSetUnitBooleanFieldBJ	(unit, unitbooleanfield, boolean) nothing	new	BlzSetUnitBooleanField	BlzSetUnitBooleanField
-BlzSetUnitIntegerFieldBJ	(unit, unitintegerfield, integer) nothing	new	BlzSetUnitIntegerField	BlzSetUnitIntegerField
-BlzSetUnitRealFieldBJ	(unit, unitrealfield, real) nothing	new	BlzSetUnitRealField	BlzSetUnitRealField
-BlzSetUnitStringFieldBJ	(unit, unitstringfield, string) nothing	new	BlzSetUnitStringField	BlzSetUnitStringField
-BlzSetUnitWeaponBooleanFieldBJ	(unit, unitweaponbooleanfield, integer, boolean) nothing	new	BlzSetUnitWeaponBooleanField	BlzSetUnitWeaponBooleanField
-BlzSetUnitWeaponIntegerFieldBJ	(unit, unitweaponintegerfield, integer, integer) nothing	new	BlzSetUnitWeaponIntegerField	BlzSetUnitWeaponIntegerField
-BlzSetUnitWeaponRealFieldBJ	(unit, unitweaponrealfield, integer, real) nothing	new	BlzSetUnitWeaponRealField	BlzSetUnitWeaponRealField
-BlzSetUnitWeaponStringFieldBJ	(unit, unitweaponstringfield, integer, string) nothing	new	BlzSetUnitWeaponStringField	BlzSetUnitWeaponStringField
+BlzSetUnitBooleanFieldBJ	(unit, unitbooleanfield, boolean) nothing	new	BlzSetUnitBooleanField	
+BlzSetUnitIntegerFieldBJ	(unit, unitintegerfield, integer) nothing	new	BlzSetUnitIntegerField	
+BlzSetUnitRealFieldBJ	(unit, unitrealfield, real) nothing	new	BlzSetUnitRealField	
+BlzSetUnitStringFieldBJ	(unit, unitstringfield, string) nothing	new	BlzSetUnitStringField	
+BlzSetUnitWeaponBooleanFieldBJ	(unit, unitweaponbooleanfield, integer, boolean) nothing	new	BlzSetUnitWeaponBooleanField	
+BlzSetUnitWeaponIntegerFieldBJ	(unit, unitweaponintegerfield, integer, integer) nothing	new	BlzSetUnitWeaponIntegerField	
+BlzSetUnitWeaponRealFieldBJ	(unit, unitweaponrealfield, integer, real) nothing	new	BlzSetUnitWeaponRealField	
+BlzSetUnitWeaponStringFieldBJ	(unit, unitweaponstringfield, integer, string) nothing	new	BlzSetUnitWeaponStringField	
 CameraSetupApplyForPlayerSmooth	(boolean, camerasetup, player, real, real, real, real) nothing	new	BlzCameraSetupApplyForceDurationSmooth	BlzCameraSetupApplyForceDurationSmooth
 CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath	
 CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	SetMinimapIconOrphanDestroy

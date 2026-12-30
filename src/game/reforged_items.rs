@@ -547,6 +547,7 @@ fn dress(cpu: &mut dyn Cpu, widget: u32, skin: u32) {
         hook::call_fast(cpu, SET_SCALE, sprite, 0, &[to.1]);
     }
     if !unit {
+        super::reforged_unit_fields::item_dressed(widget);
         hook::call_fast(cpu, SET_TINT, sprite, 0, &[to.2]);
         show(cpu, widget);
         return;

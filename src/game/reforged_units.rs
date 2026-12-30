@@ -470,22 +470,29 @@ fn cancel_timed_life(c: &mut Call) -> u64 {
 // Names.
 
 fn name(c: &mut Call, proper: bool) -> u64 {
-    let Some(u) = unit(c) else { return 0 };
-    if proper && !is_hero(u) {
-        return 0;
+    if let Some(u) = unit(c) {
+        let s = c.arg(1);
+        let to = super::frames::text(c.cpu, s);
+        name_it(c.cpu, u, &to, proper);
     }
-    let s = c.arg(1);
-    let to = super::frames::text(c.cpu, s);
+    0
+}
+
+/// A unit's name, or a hero's own; false for no hero.
+pub fn name_it(cpu: &mut dyn Cpu, u: u32, to: &str, proper: bool) -> bool {
+    if proper && !is_hero(u) {
+        return false;
+    }
     let id = id_of(u);
     let old = kept(|k| {
         let names = if proper { &mut k.proper } else { &mut k.names };
-        names.insert(id, super::frames::guest_cstr(&to))
+        names.insert(id, super::frames::guest_cstr(to))
     });
     // (A text shown keeps no pointer to it.)
     old.map(heap::free);
     switch(true);
-    show_again(c.cpu, u);
-    0
+    show_again(cpu, u);
+    true
 }
 
 fn set_name(c: &mut Call) -> u64 {

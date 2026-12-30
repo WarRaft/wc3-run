@@ -1,8 +1,8 @@
 # Reforged's API in jvm
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
-constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 552
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 249 (229 of them UjAPI's
+constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 554
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 305 (285 of them UjAPI's
 too).
 
 ## The stand
@@ -180,6 +180,34 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   - lists: UjAPI's `...ArrayField` give a field's one value at any index, add and
     remove nothing;
   - of a removed ability 0; UjAPI's old values.
+- Fields of units, weapons, items (`tests/maps/reforged-unit-fields`). Where
+  the two differ, by the lines:
+  - UjAPI's set is the whole type's (the other unit of it gives the new value
+    too) of levels, bounties, regeneration's type, targeted as,
+    classification, cast point and backswing, death time, fog radius, priority,
+    turn rate, formation, orientation, run speed, pitch, roll, elevation,
+    scale, circle, shadow's sizes, the hidden marks, the building's flag, and
+    items' level, priority, armour, cooldown group. Ours: the one's.
+  - UjAPI answers false to sets it does (armour's sound, the hidden marks,
+    fades, scale, circle, shadow's sizes) and true to `UNIT_SF_NAME`, which
+    stays; `UNIT_SF_PROPER_NAMES` gives all the type's names, ours the hero's.
+  - Areas of effect and `UNIT_RF_PRIORITY` come from UjAPI as an integer's
+    bits, pitch and roll in radians, sight 650 whatever's set (what's seen
+    does change), a second weapon's missile as nothing.
+  - UjAPI sets classification with no effect on `IsUnitType`, takes 99 for a
+    defence type, sets a footman's strength; ours don't.
+  - `_WITH_BONUS` set 100 gives 106 there with a belt on, 100 here; an
+    attribute a level changes nothing there at a level already had.
+  - Of regeneration UjAPI gives the whole with the attributes' part (1.4 of an
+    archmage), ours the unit's own (0.25).
+  - A farm's weapon is set there with true and read 0; a unit not raisable is
+    raised all the same; what can't be built on is 0 of a farm, ours 8.
+  - The fade's rates can be set there (of the type); they do nothing after the
+    unit's made: ours refuses.
+  Reforged's posts say of the range, the missile's speed and the type of
+  regeneration that a set does nothing, and that an item's flags change one
+  another: ours work, each alone. UjAPI hasn't `UNIT_BF_FORCE_DISPLAY_HP`,
+  `UNIT_BF_SHOW_AIR_TO_GROUND`, `UNIT_RF_FLY_MAX_HEIGHT`.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -205,10 +233,10 @@ from what the game already has to what it hasn't at all.
    cost, hidden, disabled, its auras (24); its texts, icons and places (24);
    items' texts, skins, the interface's race (24). Items don't stack in 1.26a:
    its natives of that answer null, 0, false.
-4. **Fields** (80 natives, some 1000 constants): one table of a field's code,
-   its place in the object and type, as `inventory` has it, not a function
-   each. A constant of an ability 1.26a hasn't answers zero, false. An
-   ability's (32): done.
+4. **Fields.** Done: an ability's (32 natives, 860 constants, a copy of the
+   type's data for the one ability), units', their weapons' and items' (24
+   natives, 130 constants, one table). A constant of what 1.26a hasn't answers
+   zero, false.
 5. **Effects** (27), minimap icons, command buttons' effects.
 6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (5),
    the camera's (5), what stays of the frames (HUD, tooltips).
