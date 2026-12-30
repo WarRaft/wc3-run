@@ -249,7 +249,7 @@ fn abilities(text: &str, ours: &mut HashMap<u32, Ability>) -> String {
 fn fields(text: &str) -> String {
     let mut s = Sheet::new(text);
     let Some(like) = s.row("inv1") else { return s.done() };
-    for (field, of, most) in [("inv6", "AInx", "30"), ("equ1", "AEqu", "99999")] {
+    for (field, of, most) in [("inv6", "AInx,AIni", "30"), ("equ1", "AEqu", "99999")] {
         if s.row(field).is_none() {
             s.add(like, &[("ID", field), ("data", "6"), ("useSpecific", of), ("maxVal", most)]);
         }

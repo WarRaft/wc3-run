@@ -1,0 +1,16 @@
+// Items' types of equipment and tags from the columns of a map's own
+// Units\ItemData.slk (a few rows of ours, no more items in this game):
+// tests/maps/run-map.sh <the game's folder> <build/map.w3x> 'Logs\wc3run-reforged-equipment-table.txt'
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-equipment-table.w3x
