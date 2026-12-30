@@ -397,6 +397,54 @@ constant native ConvertEquipmentType takes integer i returns equipmentType
 constant native ConvertItemTag takes integer i returns itemTag
 constant native ConvertLoadoutSlot takes integer i returns loadoutslot
 
+// Reforged's: special effects, a hero's glow.
+native AllowHeroGlowOnUnit takes unit whichUnit returns nothing
+native BlzGetLocalSpecialEffectX takes effect whichEffect returns real
+native BlzGetLocalSpecialEffectY takes effect whichEffect returns real
+native BlzGetLocalSpecialEffectZ takes effect whichEffect returns real
+native BlzGetSpecialEffectScale takes effect whichEffect returns real
+native BlzPlaySpecialEffect takes effect whichEffect, animtype whichAnim returns nothing
+native BlzPlaySpecialEffectWithTimeScale takes effect whichEffect, animtype whichAnim, real timeScale returns nothing
+native BlzQueueSpecialEffectAnimation takes effect whichEffect, string whichAnimation returns nothing
+native BlzRemoveEffect takes effect whichEffect returns nothing
+native BlzResetSpecialEffectMatrix takes effect whichEffect returns nothing
+native BlzSetSpecialEffectAlpha takes effect whichEffect, integer alpha returns nothing
+native BlzSetSpecialEffectAnimation takes effect whichEffect, string whichAnimation returns nothing
+native BlzSetSpecialEffectAnimationBlendTime takes effect whichEffect, real blendTime returns nothing
+native BlzSetSpecialEffectColor takes effect whichEffect, integer r, integer g, integer b returns nothing
+native BlzSetSpecialEffectColorByPlayer takes effect whichEffect, player whichPlayer returns nothing
+native BlzSetSpecialEffectHeight takes effect whichEffect, real height returns nothing
+native BlzSetSpecialEffectMatrixScale takes effect whichEffect, real x, real y, real z returns nothing
+native BlzSetSpecialEffectOrientation takes effect whichEffect, real yaw, real pitch, real roll returns nothing
+native BlzSetSpecialEffectPitch takes effect whichEffect, real pitch returns nothing
+native BlzSetSpecialEffectPosition takes effect whichEffect, real x, real y, real z returns nothing
+native BlzSetSpecialEffectPositionLoc takes effect whichEffect, location loc returns nothing
+native BlzSetSpecialEffectRoll takes effect whichEffect, real roll returns nothing
+native BlzSetSpecialEffectScale takes effect whichEffect, real scale returns nothing
+native BlzSetSpecialEffectTime takes effect whichEffect, real time returns nothing
+native BlzSetSpecialEffectTimeScale takes effect whichEffect, real timeScale returns nothing
+native BlzSetSpecialEffectX takes effect whichEffect, real x returns nothing
+native BlzSetSpecialEffectY takes effect whichEffect, real y returns nothing
+native BlzSetSpecialEffectYaw takes effect whichEffect, real yaw returns nothing
+native BlzSetSpecialEffectZ takes effect whichEffect, real z returns nothing
+native BlzSpecialEffectAddSubAnimation takes effect whichEffect, subanimtype whichSubAnim returns nothing
+native BlzSpecialEffectClearSubAnimations takes effect whichEffect returns nothing
+native BlzSpecialEffectRemoveSubAnimation takes effect whichEffect, subanimtype whichSubAnim returns nothing
+native DisallowHeroGlowOnUnit takes unit whichUnit returns nothing
+native HeroGlowIsAllowedOnUnit takes unit whichUnit returns boolean
+
+// Reforged's: icons on the minimap, effects on command buttons.
+native CreateCommandButtonEffect takes integer abilityId, string order returns commandbuttoneffect
+native CreateLearnCommandButtonEffect takes integer abilityId returns commandbuttoneffect
+native CreateMinimapIcon takes real x, real y, integer red, integer green, integer blue, string pingPath, fogstate fogVisibility returns minimapicon
+native CreateMinimapIconAtLoc takes location where, integer red, integer green, integer blue, string pingPath, fogstate fogVisibility returns minimapicon
+native CreateMinimapIconOnUnit takes unit whichUnit, integer red, integer green, integer blue, string pingPath, fogstate fogVisibility returns minimapicon
+native CreateUpgradeCommandButtonEffect takes integer whichUprgade returns commandbuttoneffect
+native DestroyCommandButtonEffect takes commandbuttoneffect whichEffect returns nothing
+native DestroyMinimapIcon takes minimapicon pingId returns nothing
+native SetMinimapIconOrphanDestroy takes minimapicon whichMinimapIcon, boolean doDestroy returns nothing
+native SetMinimapIconVisible takes minimapicon whichMinimapIcon, boolean visible returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
