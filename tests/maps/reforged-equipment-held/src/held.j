@@ -1,7 +1,8 @@
 // What becomes of bagged and worn items, a line each, to
-// Logs\wc3run-reforged-equipment-held.txt at 14 s: a backpack that gives the
+// Logs\wc3run-reforged-equipment-held.txt at 14.6 s: a backpack that gives the
 // bag lost in every way, an item that becomes another where it is, pawned,
-// given, dropped at death. At 9 s it saves itself; at 17 s the game ends.
+// given, dropped at death. At 13.6 s it saves itself, no hero turned (one
+// that is, loaded, doesn't turn back in time); at 17 s the game ends.
 library ReforgedHeld initializer Init
 
     globals
@@ -440,9 +441,9 @@ library ReforgedHeld initializer Init
         call At(6.4, function Trade3)
         call At(0.4, function Turns)
         call At(8.5, function Turned1)
-        call At(13.8, function Turned2)
-        call At(9.0, function Save)
-        call At(14.0, function Write)
+        call At(13.4, function Turned2)
+        call At(13.6, function Save)
+        call At(14.6, function Write)
         call At(17.0, function End)
         set t = null
     endfunction
