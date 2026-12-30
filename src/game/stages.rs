@@ -83,6 +83,9 @@ pub fn is(stage: Stage) -> bool {
     current() == stage as u32
 }
 
+/// The stages a map has turned off, a bit each (`reforged_camera`).
+pub static HIDDEN: AtomicU32 = AtomicU32::new(0);
+
 const DRAW_STAGE: u32 = 0x6F39_5620;
 /// Its first bytes in 1.26a: `cmp dword [esp+0x10], 0; push ebx; push esi;
 /// mov esi, ecx`.
@@ -122,6 +125,9 @@ fn draw_stage(c: &mut Call, original: u32) -> u64 {
     let mut args = [c.arg(0), c.arg(1), c.arg(2), c.arg(3)];
     if !*MENU_LIGHT {
         args[3] = 0;
+    }
+    if args[0] < 32 && HIDDEN.load(Ordering::Relaxed) >> args[0] & 1 != 0 {
+        return 0;
     }
     let [o0, t0] = counts();
     let before = turn(args[0]);
