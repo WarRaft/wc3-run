@@ -1,0 +1,14 @@
+// The terrain's fog by Reforged's natives, a way each second (its looks by
+// shots: tests/maps/reforged-fog/shots.sh).
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-fog.w3x

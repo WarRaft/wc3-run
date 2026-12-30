@@ -14,6 +14,7 @@ pub use gpu::LAST_DRAWS;
 pub mod layers;
 mod lights;
 mod res;
+pub mod terrain_fog;
 
 use super::*;
 use std::sync::atomic::{AtomicU32, Ordering};

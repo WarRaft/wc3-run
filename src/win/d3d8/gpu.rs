@@ -76,6 +76,8 @@ pub fn on() -> bool {
 use std::sync::OnceLock;
 
 const U_SIZE: u64 = 1024;
+/// Where in them the fog is: its colour, then its numbers.
+const FOG_AT: usize = 480;
 const L_SIZE: u64 = 1024;
 /// Where the flags are in it (`U.flags`).
 const FLAGS: usize = 128 + 256 + 9 * 16 + 8 * 16;
@@ -2263,6 +2265,7 @@ struct U {
     sc: array<vec4u, 4>,
     world: mat4x4f,
     ex: vec4u,
+    more: array<vec4f, 3>, // `terrain_fog`'s
 }
 struct S { light: mat4x4f, params: vec4f, on: vec4u }
 struct Light { d: vec4f, s: vec4f, a: vec4f, p: vec4f, dir: vec4f, att: vec4f, spot: vec4f }
@@ -2761,6 +2764,7 @@ fn ffp(i: Out) -> vec4f {
     if ((u.flags.x & 2u) != 0u) {
         var f = i.s.a;
         if ((u.flags.z & 255u) != 0u) { f = fog_factor(i.fog); }
+        if ((u.flags.x & 64u) != 0u) { f = fog_more(i.fog, i.wpos); }
         f = clamp(f, 0.0, 1.0);
         cur = vec4f(mix(u.fog_color.rgb, cur.rgb, f), cur.a);
     }
@@ -2816,6 +2820,7 @@ fn shader_source(ShaderKey { fvf, flat, by, spare, one }: ShaderKey) -> String {
     let o = one.unwrap_or_default();
     let _ = writeln!(s, "const SPARE: bool = {spare};\nconst ONE: bool = {};\nconst A0 = vec4u({}u, {}u, {}u, {}u);\nconst B0 = vec2u({}u, {}u);", one.is_some(), o[0], o[1], o[2], o[3], o[4], o[5]);
     s.push_str(COMMON_WGSL);
+    s.push_str(super::terrain_fog::WGSL);
     // The vertex moved by its bone (`skin`).
     let (arg, moved) = if skinned {
         s.push_str("struct Bones { m: array<vec4f, 768> }\n@group(0) @binding(2) var<uniform> bones: Bones;\n");
@@ -3456,6 +3461,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // D3DMATERIAL8 is diffuse, ambient, specular, emissive: U has them in
     // that order.
     floats(&mut u, &c(rs(139)));
+    debug_assert_eq!(u.len(), FOG_AT);
     floats(&mut u, &c(rs(34)));
     floats(&mut u, &[f32::from_bits(rs(36)), f32::from_bits(rs(37)), f32::from_bits(rs(38)), m(16)]);
     floats(&mut u, &c(rs(60)));
@@ -3496,8 +3502,24 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     };
     // Drawn by the world's camera.
     let world = !l.rhw && d.proj[11] != 0.0 && (d.height == 0 || 2 * d.viewport[3] >= d.height);
+    // The terrain's fog with what a map added to it; the sky under it, whose
+    // draws have none of the game's.
+    let stage = crate::game::stages::current();
+    let sky = stage == crate::game::stages::Stage::Sky as u32;
+    let more = super::terrain_fog::now().filter(|m| world && stage != crate::game::stages::NONE && if sky { m.sky } else { fog_on });
+    let (mut fog_on, mut fog_mode) = (fog_on, fog_mode);
+    if let Some(game) = more.filter(|_| sky).and_then(|_| crate::game::reforged_world::game_fog()) {
+        fog_on = true;
+        fog_mode = [3, 1, 2][game.style.min(2) as usize];
+        // (Added to what's there: nothing of its own.)
+        let color = if rs(27) != 0 && rs(20) == 2 { 0 } else { game.color };
+        let mut v = Vec::new();
+        floats(&mut v, &c(color));
+        floats(&mut v, &[game.start, game.end, game.density]);
+        u[FOG_AT..FOG_AT + v.len()].copy_from_slice(&v);
+    }
     let Lit { l: lb, count, sun, px, all } = self::lit(d, lit, world);
-    let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5;
+    let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5 | (more.is_some() as u32) << 6 | ((more.is_some() && sky) as u32) << 7;
     words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, count]);
     let source = |s: u32| -> u32 {
         let has = match s {
@@ -3545,6 +3567,9 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
     words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5 | (all as u32) << 6, if water { ms } else { 0 }, a, b]);
+    if let Some(m) = &more {
+        floats(&mut u, &m.words(&d.view));
+    }
     let tested = rs(15) != 0;
     // Drawn whole where its alpha is 1: not blended, or by that alpha. Its
     // alpha known by its one texture.
