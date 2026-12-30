@@ -5320,3 +5320,209 @@ at = 0x6F445870
 name = "TriggerExecution_SoundTick"
 conv = "fastcall"
 about = "The timer of one that waits for a sound (+0x94, till +0x98 ms before its end): goes off again, or wakes it (TriggerExecution_SendWake)."
+
+# Abilities: cost, cooldown, disabled and hidden, an item's
+
+[[function]]
+at = 0x6F02E840
+name = "Ability_Cost"
+conv = "thiscall"
+about = "int (this: an ability; int level, 0 the first): its type's mana cost of the level (pops 4). The only way the game asks it: the cast, the button's hint, the autocast."
+
+[[function]]
+at = 0x6F02E890
+name = "Ability_Cooldown"
+conv = "thiscall"
+about = "(this: an ability; out real*, int level): its type's cooldown of the level (virtual +0x2EC; pops 8)."
+
+[[function]]
+at = 0x6F037E70
+name = "Spell_CooldownLeft"
+conv = "thiscall"
+about = "(this: a spell; out real*): what's left of its cooldown (virtual +0x2DC): 0 unless flag 0x200 of +0x20, by the timer at +0xD0."
+
+[[function]]
+at = 0x6F037EB0
+name = "Spell_CooldownDone"
+conv = "thiscall"
+about = "(this: a spell; out real*): how much of its cooldown is over, 0 to 1 (virtual +0x2E0): 1 - left / +0xB4. What the button's clock shows."
+
+[[function]]
+at = 0x6F050B70
+name = "Spell_BeginCooldown"
+conv = "thiscall"
+about = "(this: a spell; real* time): flag 0x200, the timer at +0xD0 begun (event 0xD01BE), the whole kept at +0xB0 (virtual +0x3A4)."
+
+[[function]]
+at = 0x6F050BC0
+name = "Spell_EndCooldown"
+conv = "thiscall"
+about = "(this: a spell): the timer stopped, flag 0x200 off, the button shown anew (virtual +0x3A8)."
+
+[[function]]
+at = 0x6F069170
+name = "Spell_CostNow"
+conv = "thiscall"
+about = "int (this: a spell): its cost at the level it has, +0x50 (virtual +0x3D4)."
+
+[[function]]
+at = 0x6F050880
+name = "Spell_WhyNot"
+conv = "thiscall"
+about = "Why it can't be cast now, an error's number (virtual +0x3DC): 0xDD disabled, 0xD1 no mana, 0xD2 cools down."
+
+[[function]]
+at = 0x6F037E10
+name = "Spell_ResetCooldown"
+conv = "thiscall"
+about = "(this: a spell): its timer begun anew with no time left (UnitResetCooldown, each spell)."
+
+[[function]]
+at = 0x6F05C840
+name = "Spell_EffectBegun"
+conv = "thiscall"
+about = "(this: a spell): the mana taken, the cooldown begun: an item's by Item_BeginCooldown."
+
+[[function]]
+at = 0x6F0E3F30
+name = "Inventory_BeginCooldown"
+conv = "thiscall"
+about = "The cooldown of an item's spell: of all the items of its group."
+
+[[function]]
+at = 0x6F2B7040
+name = "Item_BeginCooldown"
+conv = "thiscall"
+about = "A cooldown begun on an item's abilities."
+
+[[function]]
+at = 0x6F052B60
+name = "Ability_Disable"
+conv = "thiscall"
+about = "(this: an ability; bool hide, int count): +0x3C (and +0x40 to hide) more by the count, unless virtual +0xCC refuses (auras do); the first time its virtual +0xE0 stops it (pops 8)."
+
+[[function]]
+at = 0x6F052BC0
+name = "Ability_Enable"
+conv = "thiscall"
+about = "(this: an ability; bool hide, int count): Ability_Disable undone: less by the count, at 0 virtual +0xE4 begins it (pops 8)."
+
+[[function]]
+at = 0x6F03FE20
+name = "Ability_Hide"
+conv = "thiscall"
+about = "+0x40 one more: its button isn't shown."
+
+[[function]]
+at = 0x6F03FE30
+name = "Ability_Unhide"
+conv = "thiscall"
+about = "+0x40 one less."
+
+[[function]]
+at = 0x6F021270
+name = "Ability_ShowButton"
+conv = "fastcall"
+about = "(ability): the commands shown anew if its unit is selected."
+
+[[function]]
+at = 0x6F471910
+name = "Class_Is"
+conv = "fastcall"
+about = "bool (class, base): whether a class ('AAsp' a spell, 'aura', 'abil': an agent's virtual +0x1C) is the base or comes of it."
+
+[[function]]
+at = 0x6F02FB30
+name = "Aura_Stop"
+conv = "thiscall"
+about = "(this: an aura): its timer stopped (virtual +0xE0)."
+
+[[function]]
+at = 0x6F053B30
+name = "Aura_Begin"
+conv = "thiscall"
+about = "(this: an aura): its timer begun (virtual +0xE4)."
+
+[[function]]
+at = 0x6F265ED0
+name = "AbilityType_Record"
+conv = "fastcall"
+about = "(id, 0): an ability type's record, made if there is none: +0x2C 0 for an unknown type, +0x3C its levels, +0x50 how many levels at +0x54, of 0x68 bytes: +0 targets, +4 cast time, +8 +0xC durations, +0x10 cost, +0x14 cooldown, +0x18 area, +0x1C range, +0x20 the data A to I."
+
+[[function]]
+at = 0x6F428050
+name = "Script_OfHandle"
+conv = "thiscall"
+about = "(this: the script's state; handle): the handle's agent, 0 for none."
+
+[[function]]
+at = 0x6F3BEB50
+name = "Script_ItemOf"
+conv = "fastcall"
+about = "(handle): an item by its handle, 0 for none."
+
+[[function]]
+at = 0x6F2B34D0
+name = "Unit_AddingAbility"
+conv = "fastcall"
+about = "(unit): before an ability is made for it."
+
+[[function]]
+at = 0x6F2B34A0
+name = "Unit_AddedAbility"
+conv = "fastcall"
+about = "(unit): after it."
+
+[[function]]
+at = 0x6F24CDF0
+name = "Unit_MakeAbility"
+conv = "fastcall"
+about = "(unit, id; item or 0, 0, the item's slot): an ability made and added to a unit (pops 12)."
+
+[[function]]
+at = 0x6F332830
+name = "Unit_ShowCommands"
+conv = "fastcall"
+about = "(unit): its commands shown anew if it's selected."
+
+[[function]]
+at = 0x6F2B9600
+name = "Item_AddAbilities"
+conv = "thiscall"
+about = "(this: an item): taken, the abilities of its type made for the unit, at most 4: references at +0x9C, 12 bytes each."
+
+[[function]]
+at = 0x6F2B7E60
+name = "Item_RemoveAbilities"
+conv = "thiscall"
+about = "(this: an item): dropped, its abilities taken off the unit."
+
+[[function]]
+at = 0x6F2B64D0
+name = "Item_Slot"
+conv = "fastcall"
+about = "(item): its slot in the inventory of the unit that carries it."
+
+[[function]]
+at = 0x6F05C7D0
+name = "Spell_WatchMana"
+conv = "fastcall"
+about = "(spell): set to be told when the mana suffices for it."
+
+[[function]]
+at = 0x6F472890
+name = "Agent_Unit"
+conv = "fastcall"
+about = "(ability): its unit by the agents, 0 for none."
+
+[[function]]
+at = 0x6F4778F0
+name = "Timer_Begin"
+conv = "thiscall"
+about = "(this: a timer; real* time, int event, the agent told, 0, 0) (pops 20)."
+
+[[function]]
+at = 0x6F477D30
+name = "Timer_Stop"
+conv = "thiscall"
+about = "(this: a timer)."

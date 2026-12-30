@@ -567,6 +567,36 @@ the unit's numbers that a save keeps, and saved.
   begun after it (1 at first).
 - `BlzGetUnitAnimationDuration`: the first animation the words suit.
 
+### Abilities
+
+`src/game/reforged_abilities.rs`; checked by `MAP=reforged-abilities
+tests/maps/reforged.sh`. Null, an id there isn't, a level out of range: nothing
+done, 0. A level is counted from 0. What's set is one ability's of one unit: it
+stays as the ability levels up, as the unit takes another shape, in a save; it
+goes with the ability.
+
+- **By the handle**: `BlzGetUnitAbility` finds as `GetUnitAbilityLevel` does.
+  `BlzGetUnitAbilityByIndex` gives all the game keeps in the unit's list, the
+  last added at 0: `Amov`, `Aatk`, `AInv`, buffs too, so an index moves as they
+  come and go. `BlzGetAbilityId` of a removed one is 0.
+- **An item's** abilities are only while a unit carries it: `BlzItemAddAbility`
+  is false on the ground and over 4 of them. Dropped and taken again the item
+  has its type's.
+- **Cost, cooldown**: the game asks two functions for them, `Ability_Cost` and
+  `Ability_Cooldown`, hooked once one is set: the cast, the button and the
+  autocast see what's set. A cooldown under 0 is 0, a cost
+  under 0 gives mana. A cooldown that goes on isn't
+  changed by `BlzSetUnitAbilityCooldown`.
+- **The cooldown now**: `...Remaining` in seconds, `...Percent` the share left
+  of the whole, 0 to 1. Set over the whole, the whole grows to it. With none
+  going on, a share is of the cooldown its level has. A passive has none.
+- **`BlzUnitDisableAbility`**, `BlzUnitHideAbility`: two counts, one of the
+  disabling, one of the hiding: true adds 1, false takes 1 off, not under 0 nor
+  what the game itself disabled. A hidden one can't be ordered, as the game has
+  it; a cooldown goes on while disabled.
+- **`BlzUnitEnableAuras`** isn't counted; it's of the auras the unit has then.
+  `affectsUI` hides their buttons too.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)
