@@ -20,7 +20,7 @@ use crate::cpu::{Call, Cpu};
 use crate::game::features::Native;
 use crate::{hook, mem, win::heap};
 use jass_vm::vm::saved;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -130,6 +130,9 @@ const PLAYER_UNEQUIP: u32 = 0x8_0200 + super::reforged_damage::UNEQUIP.1;
 /// A unit's type changed (thiscall, 40 bytes); its inventory and commands
 /// shown anew (fastcall).
 const CHANGE_TYPE: u32 = 0x6F2A_1F20;
+/// An item's type changed where it is (thiscall: the item; the type): what
+/// the ability `AIri` does.
+const CHANGE_ITEM: u32 = 0x6F2B_91D0;
 const SHOW_ITEMS: u32 = 0x6F33_29B0;
 const SHOW_COMMANDS: u32 = 0x6F33_2830;
 /// The natives that change a unit's ability's level.
@@ -142,6 +145,7 @@ const ABILITY_LEVEL: u32 = 0x6F3C_7290;
 /// unit's items.
 const ORDER_ITEM: u32 = 0x6F28_6390;
 const DROP_POINT: u32 = 0x6F3C_8F30;
+const DROP_TARGET: u32 = 0x6F3C_8FA0;
 const USE_ITEM: u32 = 0x6F3C_9090;
 const USE_POINT: u32 = 0x6F3C_9100;
 const USE_TARGET: u32 = 0x6F3C_9170;
@@ -198,8 +202,9 @@ static ON: AtomicBool = AtomicBool::new(false);
 static HOOKS: Mutex<Vec<hook::Switch>> = Mutex::new(Vec::new());
 /// Items change places: they don't come and go, nothing's told.
 static MOVING: AtomicU32 = AtomicU32::new(0);
-/// A unit's type changes: what it holds is looked at after.
+/// A step isn't done yet (`whole`); the units to be looked at after.
 static CHANGING: AtomicU32 = AtomicU32::new(0);
+static UNSETTLED: Mutex<BTreeSet<Id>> = Mutex::new(BTreeSet::new());
 /// The game's functions that tell of the equipment (`tells`).
 static TELLS: Mutex<[u32; 2]> = Mutex::new([0; 2]);
 
@@ -241,28 +246,64 @@ fn of_type(id: u32) -> Option<Ability> {
     DATA.lock().unwrap().as_ref()?.abilities.get(&id).copied()
 }
 
+/// A step of the game's or of ours: what a unit no longer has a place for is
+/// looked at when it's done, not amid it.
+fn whole<R>(cpu: &mut dyn Cpu, f: impl FnOnce(&mut dyn Cpu) -> R) -> R {
+    CHANGING.fetch_add(1, Ordering::Relaxed);
+    let r = f(cpu);
+    if CHANGING.fetch_sub(1, Ordering::Relaxed) == 1 {
+        while let Some(u) = pop() {
+            if let Some(u) = agent(cpu, u) {
+                settle(cpu, u);
+            }
+        }
+    }
+    r
+}
+
+fn pop() -> Option<Id> {
+    UNSETTLED.lock().unwrap().pop_first()
+}
+
 /// The unit's ability of a kind of ours, the last added.
 fn ours(cpu: &mut dyn Cpu, unit: u32, kind: Ability) -> Option<u32> {
     // (8: it's being taken off.)
     abilities(cpu, unit).into_iter().find(|a| rd(a + FLAGS) & 8 == 0 && of_type(rd(a + TYPE)) == Some(kind))
 }
 
+/// The largest of the unit's bags (an ability of its own, an item's): its
+/// ability, how many places it has. One `but` gives isn't counted.
+fn bag(cpu: &mut dyn Cpu, unit: u32, but: u32) -> Option<(u32, u32)> {
+    if !on() || rd(unit + UNIT_FLAGS) & ILLUSION != 0 {
+        return None;
+    }
+    let of_it: Vec<u32> = if but == 0 { Vec::new() } else { (0..rd(but + I_SLOTS).min(4)).filter_map(|i| referred(cpu, but + I_SLOT + i * 12)).collect() };
+    let mut best = None;
+    for a in abilities(cpu, unit) {
+        // (8: it's being taken off.)
+        if rd(a + FLAGS) & 8 != 0 || of_type(rd(a + TYPE)) != Some(Ability::Bag) || of_it.contains(&a) {
+            continue;
+        }
+        let Some(r) = type_record(cpu, rd(a + TYPE)) else { continue };
+        let level = rd(r + T_DATA) + rd(a + LEVEL) * T_LEVEL;
+        // Its own field (data F), else the table's (data A).
+        let (own, table) = (real(level + 0x34), real(level + 0x20));
+        let size = (if own >= 1.0 { own } else { table }).clamp(1.0, BAG_MOST as f32) as u32;
+        if best.is_none_or(|(_, n)| size > n) {
+            best = Some((a, size));
+        }
+    }
+    best
+}
+
 /// How many places the unit's bag has, 0 for no bag.
 pub fn bag_size(cpu: &mut dyn Cpu, unit: u32) -> u32 {
-    if !on() || rd(unit + UNIT_FLAGS) & ILLUSION != 0 {
-        return 0;
-    }
-    let Some(a) = ours(cpu, unit, Ability::Bag) else { return 0 };
-    let Some(r) = type_record(cpu, rd(a + TYPE)) else { return 0 };
-    let level = rd(r + T_DATA) + rd(a + LEVEL) * T_LEVEL;
-    // Its own field (data F), else the table's (data A).
-    let (own, table) = (real(level + 0x34), real(level + 0x20));
-    (if own >= 1.0 { own } else { table }).clamp(1.0, BAG_MOST as f32) as u32
+    bag(cpu, unit, 0).map_or(0, |b| b.1)
 }
 
 /// The ability (its type) that gives the unit its bag, 0 for none.
 pub fn bag_ability(cpu: &mut dyn Cpu, unit: u32) -> u32 {
-    if on() { ours(cpu, unit, Ability::Bag).map_or(0, |a| rd(a + TYPE)) } else { 0 }
+    bag(cpu, unit, 0).map_or(0, |b| rd(b.0 + TYPE))
 }
 
 /// Whether the unit can wear equipment: it has the slots, and a bag.
@@ -326,6 +367,11 @@ pub fn worn(cpu: &mut dyn Cpu, unit: u32, slot: u32) -> u32 {
     at(cpu, unit, Place::Worn(slot))
 }
 
+/// Whether an item is in a bag: it has no abilities there.
+pub(super) fn is_bagged(item: u32) -> bool {
+    on() && matches!(kept(item), Some((_, Place::Bag(_))))
+}
+
 /// The place of ours an item is in, and its unit's numbers.
 fn kept(item: u32) -> Option<(Id, Place)> {
     KEPT.lock().unwrap().items.get(&id_of(item)).copied()
@@ -351,8 +397,9 @@ fn free_slot(cpu: &mut dyn Cpu, unit: u32) -> Option<Place> {
     (0..n).find(|s| fast(cpu, IN_SLOT, i, &[*s]) == 0).map(Place::Slot)
 }
 
-fn free_bag(cpu: &mut dyn Cpu, unit: u32) -> Option<Place> {
-    let n = bag_size(cpu, unit);
+/// A free place of the bag for an item: none for the one that gives the bag.
+fn free_bag(cpu: &mut dyn Cpu, unit: u32, item: u32) -> Option<Place> {
+    let n = bag(cpu, unit, item).map_or(0, |b| b.1);
     (0..n).map(Place::Bag).find(|p| kept_at(unit, *p).is_none())
 }
 
@@ -360,7 +407,7 @@ fn free_bag(cpu: &mut dyn Cpu, unit: u32) -> Option<Place> {
 fn fits(cpu: &mut dyn Cpu, unit: u32, item: u32, to: Place) -> bool {
     match to {
         Place::Slot(s) => inventory(unit) != 0 && s < fast(cpu, SIZE, inventory(unit), &[]),
-        Place::Bag(s) => s < bag_size(cpu, unit),
+        Place::Bag(s) => s < bag(cpu, unit, item).map_or(0, |b| b.1),
         Place::Worn(s) => can_wear(cpu, unit) && slots_of(kind(cpu, item)).contains(&s),
     }
 }
@@ -555,7 +602,7 @@ fn shown(cpu: &mut dyn Cpu, unit: u32) {
 fn moved(cpu: &mut dyn Cpu, unit: u32, moves: &[(u32, Option<Place>, Place)]) {
     let u = id_of(unit);
     let ids: Vec<Id> = moves.iter().map(|m| id_of(m.0)).collect();
-    quietly(|| {
+    whole(cpu, |cpu| quietly(|| {
         for (item, from, _) in moves {
             if let Some(p) = from {
                 lift(cpu, unit, *item, *p);
@@ -564,7 +611,7 @@ fn moved(cpu: &mut dyn Cpu, unit: u32, moves: &[(u32, Option<Place>, Place)]) {
         for (item, _, to) in moves {
             put(cpu, unit, *item, *to);
         }
-    });
+    }));
     shown(cpu, unit);
     for (m, i) in moves.iter().zip(&ids) {
         if m.1.is_none() {
@@ -600,6 +647,8 @@ pub enum Move {
     ToSlot(u32, u32),
     /// Dropped at a point by the game's order (the unit goes there).
     Drop(u32, f32, f32),
+    /// Given to a hero, pawned at a shop (item, whom), by the game's order.
+    Give(u32, u32),
     /// Used by the game's order: with no target, at a unit, an item or a
     /// destructable, at a point. False: it can't be so. A bagged one's spell
     /// is made by then in every game, whatever this gives: the interface may
@@ -638,6 +687,7 @@ pub fn act(cpu: &mut dyn Cpu, unit: u32, what: Move) -> bool {
         Move::ToBag(item, slot) => change(cpu, unit, item, Place::Bag(slot)),
         Move::ToSlot(item, slot) => change(cpu, unit, item, Place::Slot(slot)),
         Move::Drop(item, x, y) => ordered(cpu, unit, item, DROP_POINT, Target::Point(x, y)),
+        Move::Give(item, to) => ordered(cpu, unit, item, DROP_TARGET, Target::Widget(to)),
         Move::Use(item) => ordered(cpu, unit, item, USE_ITEM, Target::None),
         Move::UseTarget(item, to) => ordered(cpu, unit, item, USE_TARGET, Target::Widget(to)),
         Move::UsePoint(item, x, y) => ordered(cpu, unit, item, USE_POINT, Target::Point(x, y)),
@@ -663,7 +713,7 @@ fn ordered(cpu: &mut dyn Cpu, unit: u32, item: u32, native: u32, at: Target) -> 
     if !matches!(mine(cpu, unit, item), Some(Some(_))) {
         return false;
     }
-    if native != DROP_POINT {
+    if native != DROP_POINT && native != DROP_TARGET {
         ready(cpu, unit, item);
     }
     let (u, i) = (handle(cpu, unit), handle(cpu, item));
@@ -693,7 +743,7 @@ fn equip(cpu: &mut dyn Cpu, unit: u32, item: u32) -> bool {
     if old != 0 {
         let room = match from {
             Some(p @ Place::Bag(_)) => Some(p),
-            _ => free_bag(cpu, unit).or_else(|| free_slot(cpu, unit)).or(from),
+            _ => free_bag(cpu, unit, old).or_else(|| free_slot(cpu, unit)).or(from),
         };
         let Some(room) = room else { return false };
         moves.push((old, Some(Place::Worn(to)), room));
@@ -704,7 +754,7 @@ fn equip(cpu: &mut dyn Cpu, unit: u32, item: u32) -> bool {
 
 /// A worn item to the bag, else the inventory, else the ground.
 fn unequip(cpu: &mut dyn Cpu, unit: u32, item: u32, from: Place) {
-    match free_bag(cpu, unit).or_else(|| free_slot(cpu, unit)) {
+    match free_bag(cpu, unit, item).or_else(|| free_slot(cpu, unit)) {
         Some(to) => moved(cpu, unit, &[(item, Some(from), to)]),
         None => {
             fast(cpu, TO_FEET, unit, &[item]);
@@ -727,7 +777,7 @@ fn change(cpu: &mut dyn Cpu, unit: u32, item: u32, to: Place) -> bool {
     if other != 0 {
         let room = match from {
             Some(p) if fits(cpu, unit, other, p) => Some(p),
-            Some(_) => free_bag(cpu, unit).or_else(|| free_slot(cpu, unit)),
+            Some(_) => free_bag(cpu, unit, other).or_else(|| free_slot(cpu, unit)),
             None => None,
         };
         let Some(room) = room else { return false };
@@ -740,12 +790,15 @@ fn change(cpu: &mut dyn Cpu, unit: u32, item: u32, to: Place) -> bool {
 /// What a unit's abilities no longer hold finds a place, or falls: after one
 /// of them went, or changed.
 fn settle(cpu: &mut dyn Cpu, unit: u32) {
+    let u = id_of(unit);
     if CHANGING.load(Ordering::Relaxed) != 0 {
+        UNSETTLED.lock().unwrap().insert(u);
         return;
     }
     companion(cpu, unit);
-    let u = id_of(unit);
-    let all: Vec<(Id, Place)> = KEPT.lock().unwrap().items.iter().filter(|(_, v)| v.0 == u).map(|(i, v)| (*i, v.1)).collect();
+    let mut all: Vec<(Id, Place)> = KEPT.lock().unwrap().items.iter().filter(|(_, v)| v.0 == u).map(|(i, v)| (*i, v.1)).collect();
+    // (What's worn first to where there's room.)
+    all.sort_by_key(|(_, p)| match p { Place::Bag(s) => 100 + s, Place::Worn(s) | Place::Slot(s) => *s });
     if all.is_empty() {
         return;
     }
@@ -756,7 +809,7 @@ fn settle(cpu: &mut dyn Cpu, unit: u32) {
             _ => wears,
         };
         let Some(item) = agent(cpu, id).filter(|i| !holds && kept(*i) == Some((u, p))) else { continue };
-        match free_bag(cpu, unit) {
+        match free_bag(cpu, unit, item).or_else(|| free_slot(cpu, unit)) {
             Some(to) => moved(cpu, unit, &[(item, Some(p), to)]),
             None => {
                 fall(cpu, unit, item);
@@ -823,6 +876,12 @@ fn as_was(c: &mut Call, original: u32, n: u32) -> u32 {
     hook::call_fast(c.cpu, original, ecx, edx, &args)
 }
 
+fn as_a_whole(c: &mut Call, original: u32, n: u32) -> u32 {
+    let args: Vec<u32> = (0..n).map(|i| c.arg(i)).collect();
+    let (ecx, edx) = (c.ecx, c.edx);
+    whole(c.cpu, |cpu| hook::call_fast(cpu, original, ecx, edx, &args))
+}
+
 fn on_has(c: &mut Call, original: u32) -> u32 {
     let (unit, item) = (unit_of(c.ecx), c.arg(0));
     if item != 0 && unit != 0 && kept_by(unit, item).is_some() { 1 } else { as_was(c, original, 1) }
@@ -830,7 +889,7 @@ fn on_has(c: &mut Call, original: u32) -> u32 {
 
 fn on_remove(c: &mut Call, original: u32) -> u32 {
     let (unit, item) = (unit_of(c.ecx), c.arg(0));
-    let Some(p) = (if item == 0 || unit == 0 { None } else { kept_by(unit, item) }) else { return as_was(c, original, 1) };
+    let Some(p) = (if item == 0 || unit == 0 { None } else { kept_by(unit, item) }) else { return as_a_whole(c, original, 1) };
     let (u, i) = (id_of(unit), id_of(item));
     // Its going is told by the game's own (`REMOVE_ABILITIES`), after.
     if matches!(p, Place::Worn(_)) && MOVING.load(Ordering::Relaxed) == 0 {
@@ -839,7 +898,7 @@ fn on_remove(c: &mut Call, original: u32) -> u32 {
             return 0;
         }
     }
-    lift(c.cpu, unit, item, p);
+    whole(c.cpu, |cpu| lift(cpu, unit, item, p));
     shown(c.cpu, unit);
     1
 }
@@ -852,12 +911,12 @@ fn on_remove_abilities(c: &mut Call, original: u32) -> u32 {
         k.items.remove(&id_of(item));
         k.lent.retain(|u, i| *u != unit || *i != id_of(item));
     }
-    as_was(c, original, 0)
+    as_a_whole(c, original, 0)
 }
 
 fn on_full(c: &mut Call, original: u32) -> u32 {
     let unit = unit_of(c.ecx);
-    (as_was(c, original, 0) != 0 && (unit == 0 || free_bag(c.cpu, unit).is_none())) as u32
+    (as_was(c, original, 0) != 0 && (unit == 0 || free_bag(c.cpu, unit, 0).is_none())) as u32
 }
 
 fn on_put_free(c: &mut Call, original: u32) -> u32 {
@@ -866,7 +925,7 @@ fn on_put_free(c: &mut Call, original: u32) -> u32 {
     if r != 0 || unit == 0 || item == 0 {
         return r;
     }
-    let Some(to) = free_bag(c.cpu, unit) else { return r };
+    let Some(to) = free_bag(c.cpu, unit, item) else { return r };
     let (u, i) = (id_of(unit), id_of(item));
     put(c.cpu, unit, item, to);
     shown(c.cpu, unit);
@@ -881,32 +940,37 @@ fn on_tell(c: &mut Call, original: u32) -> u32 {
 fn on_take(c: &mut Call, original: u32) -> u32 {
     let (unit, ability) = (c.ecx, c.arg(0));
     let looks = ability != 0 && (of_type(rd(ability + TYPE)).is_some() || inventory(unit) == ability && rd(ability + TYPE) != data::COMPANION);
-    let r = as_was(c, original, 1);
-    if looks {
-        settle(c.cpu, unit);
-    }
-    r
+    let args = [ability];
+    let edx = c.edx;
+    whole(c.cpu, |cpu| {
+        let r = hook::call_fast(cpu, original, unit, edx, &args);
+        if looks {
+            settle(cpu, unit);
+        }
+        r
+    })
 }
 
 fn on_make(c: &mut Call, original: u32) -> u32 {
     let (unit, id) = (c.ecx, c.edx);
     let was = inventory(unit);
     let r = as_was(c, original, 3);
-    if r != 0 && id != data::COMPANION && CHANGING.load(Ordering::Relaxed) == 0 && (of_type(id) == Some(Ability::Bag) || inventory(unit) != was) {
-        companion(c.cpu, unit);
+    if r != 0 && id != data::COMPANION && (of_type(id) == Some(Ability::Bag) || inventory(unit) != was) {
+        settle(c.cpu, unit);
     }
     r
 }
 
 fn on_level(c: &mut Call, original: u32) -> u32 {
     let args: Vec<u32> = c.args().iter().take(3).copied().collect();
-    let r = c.cpu.call(original, &args);
-    if let Some(u) = first(c, UNIT_OF)
-        && of_type(args[1]).is_some()
-    {
-        settle(c.cpu, u);
-    }
-    r
+    let u = first(c, UNIT_OF).filter(|_| of_type(args[1]).is_some());
+    whole(c.cpu, |cpu| {
+        let r = cpu.call(original, &args);
+        if let Some(u) = u {
+            settle(cpu, u);
+        }
+        r
+    })
 }
 
 fn on_save_player(c: &mut Call, original: u32) -> u32 {
@@ -937,12 +1001,12 @@ fn on_add_ability(c: &mut Call, original: u32) -> u32 {
     let Some(u) = hidden_one(c) else { return c.cpu.call(original, &args) };
     // (Out of the way of the real one; there again if none comes.)
     let i = inventory(u);
-    CHANGING.fetch_add(1, Ordering::Relaxed);
-    fast(c.cpu, TAKE, u, &[i]);
-    let r = c.cpu.call(original, &args);
-    CHANGING.fetch_sub(1, Ordering::Relaxed);
-    settle(c.cpu, u);
-    r
+    whole(c.cpu, |cpu| {
+        fast(cpu, TAKE, u, &[i]);
+        let r = cpu.call(original, &args);
+        settle(cpu, u);
+        r
+    })
 }
 
 fn on_remove_ability(c: &mut Call, original: u32) -> u32 {
@@ -961,23 +1025,62 @@ fn on_change_type(c: &mut Call, original: u32) -> u32 {
     } else {
         Vec::new()
     };
-    CHANGING.fetch_add(1, Ordering::Relaxed);
-    let r = as_was(c, original, 10);
-    CHANGING.fetch_sub(1, Ordering::Relaxed);
-    if hero(unit) {
+    let args: Vec<u32> = (0..10).map(|i| c.arg(i)).collect();
+    let edx = c.edx;
+    whole(c.cpu, |cpu| {
+        let r = hook::call_fast(cpu, original, unit, edx, &args);
         for (kind, id, level) in had {
-            if ours(c.cpu, unit, kind).is_none() {
-                fast(c.cpu, MAKING, unit, &[]);
-                let a = hook::call_fast(c.cpu, MAKE, unit, id, &[0, 0, 0]);
-                fast(c.cpu, MADE, unit, &[]);
+            if hero(unit) && ours(cpu, unit, kind).is_none() {
+                fast(cpu, MAKING, unit, &[]);
+                let a = hook::call_fast(cpu, MAKE, unit, id, &[0, 0, 0]);
+                fast(cpu, MADE, unit, &[]);
                 if a != 0 {
                     wr(a + LEVEL, level);
                 }
             }
         }
+        settle(cpu, unit);
+        r
+    })
+}
+
+/// An item becomes another type where it is: a bagged one gives as little as
+/// before, a worn one what its new type does; one of no such slot is taken
+/// off.
+fn on_change_item(c: &mut Call, original: u32) -> u32 {
+    let (item, edx, to) = (c.ecx, c.edx, c.arg(0));
+    let held = kept(item).and_then(|(u, p)| agent(c.cpu, u).map(|u| (u, p)));
+    let Some((unit, p)) = held.filter(|_| rd(item + I_TYPE) != to) else { return as_was(c, original, 1) };
+    let i = id_of(item);
+    whole(c.cpu, |cpu| {
+        if let Place::Worn(_) = p {
+            return hook::call_fast(cpu, original, item, edx, &[to]);
+        }
+        // Nobody's for that while: the game makes the abilities of an item
+        // some unit holds.
+        take_abilities(cpu, unit, item);
+        {
+            let mut k = KEPT.lock().unwrap();
+            if k.lent.get(&id_of(unit)) == Some(&i) {
+                k.lent.remove(&id_of(unit));
+            }
+        }
+        let holder = (rd(item + HOLDER), rd(item + HOLDER + 4));
+        wr(item + HOLDER, NONE);
+        wr(item + HOLDER + 4, NONE);
+        let r = hook::call_fast(cpu, original, item, edx, &[to]);
+        wr(item + HOLDER, holder.0);
+        wr(item + HOLDER + 4, holder.1);
+        r
+    });
+    if let Place::Worn(s) = p
+        && kept_by(unit, item) == Some(p)
+        && !slots_of(kind(c.cpu, item)).contains(&s)
+    {
+        unequip(c.cpu, unit, item, p);
     }
-    settle(c.cpu, unit);
-    r
+    shown(c.cpu, unit);
+    0
 }
 
 /// The items of a unit's that are ours.
@@ -990,20 +1093,22 @@ fn all_of(cpu: &mut dyn Cpu, unit: u32) -> Vec<u32> {
 
 /// A unit's death: what falls of an inventory falls of ours.
 fn on_died(c: &mut Call, original: u32) -> u32 {
-    let i = c.ecx;
-    let unit = unit_of(i);
-    if unit != 0 && rd(unit + UNIT_FLAGS) & ILLUSION == 0 && hook::call_fast(c.cpu, HAS_WORKING, unit, REINCARNATES, &[]) == 0 {
-        let drops = with_word(0, |at| {
-            fast(c.cpu, DATA_B, i, &[at, rd(i + LEVEL)]);
-            real(at) != 0.0
-        });
-        for item in all_of(c.cpu, unit) {
-            if drops || rd(item + FLAGS) & DROPS != 0 {
-                if rd(i + FLAGS) & GOING != 0 { fast(c.cpu, DESTROY, item, &[]) } else { fast(c.cpu, TO_FEET, unit, &[item]) };
+    let (i, edx) = (c.ecx, c.edx);
+    whole(c.cpu, |cpu| {
+        let unit = unit_of(i);
+        if unit != 0 && rd(unit + UNIT_FLAGS) & ILLUSION == 0 && hook::call_fast(cpu, HAS_WORKING, unit, REINCARNATES, &[]) == 0 {
+            let drops = with_word(0, |at| {
+                fast(cpu, DATA_B, i, &[at, rd(i + LEVEL)]);
+                real(at) != 0.0
+            });
+            for item in all_of(cpu, unit) {
+                if drops || rd(item + FLAGS) & DROPS != 0 {
+                    if rd(i + FLAGS) & GOING != 0 { fast(cpu, DESTROY, item, &[]) } else { fast(cpu, TO_FEET, unit, &[item]) };
+                }
             }
         }
-    }
-    as_was(c, original, 0)
+        hook::call_fast(cpu, original, i, edx, &[])
+    })
 }
 
 /// All of a unit's abilities taken off: it goes, its items with it, as those
@@ -1012,6 +1117,7 @@ fn on_strip(c: &mut Call, original: u32) -> u32 {
     let unit = c.ecx;
     CHANGING.fetch_add(1, Ordering::Relaxed);
     let u = id_of(unit);
+    // (What's looked at later isn't: the unit is no more.)
     for item in all_of(c.cpu, unit) {
         let i = id_of(item);
         if matches!(kept_by(unit, item), Some(Place::Worn(_))) {
@@ -1024,6 +1130,7 @@ fn on_strip(c: &mut Call, original: u32) -> u32 {
         }
     }
     let r = as_was(c, original, 0);
+    UNSETTLED.lock().unwrap().remove(&u);
     CHANGING.fetch_sub(1, Ordering::Relaxed);
     r
 }
@@ -1074,7 +1181,8 @@ fn on_to_slot(c: &mut Call, original: u32) -> u32 {
             return 0;
         }
     }
-    as_was(c, original, 1)
+    // (Out of one slot, then in another: a bag it gives isn't gone.)
+    as_a_whole(c, original, 1)
 }
 
 const AROUND: &[(u32, u16, Around)] = &[
@@ -1094,6 +1202,7 @@ const AROUND: &[(u32, u16, Around)] = &[
     (REMOVE_ABILITY, 0, on_remove_ability),
     (ABILITY_LEVEL, 0, on_remove_ability),
     (CHANGE_TYPE, 40, on_change_type),
+    (CHANGE_ITEM, 4, on_change_item),
     (DIED, 0, on_died),
     (STRIP, 0, on_strip),
     (COOL, 12, on_cool),
@@ -1175,6 +1284,7 @@ pub fn forget() {
     k.lent.clear();
     MOVING.store(0, Ordering::Relaxed);
     CHANGING.store(0, Ordering::Relaxed);
+    UNSETTLED.lock().unwrap().clear();
 }
 
 pub fn save(w: &mut Vec<u8>) {

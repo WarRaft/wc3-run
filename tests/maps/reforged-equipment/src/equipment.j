@@ -17,10 +17,6 @@ library ReforgedEquipment initializer Init
         private item potion
         private item far
         private string events = ""
-        private playerunitevent onWorn = ConvertPlayerUnitEvent(321)
-        private playerunitevent onOff = ConvertPlayerUnitEvent(323)
-        private unitevent onUnitWorn = ConvertUnitEvent(320)
-        private unitevent onUnitOff = ConvertUnitEvent(322)
     endglobals
 
     private function SayB takes string what, boolean value returns nothing
@@ -73,20 +69,20 @@ library ReforgedEquipment initializer Init
     private function Event takes nothing returns nothing
         local eventid e = GetTriggerEventId()
         local item i = GetManipulatedItem()
-        if e == onWorn then
+        if e == EVENT_PLAYER_UNIT_EQUIP_ITEM then
             set events = events + " +worn"
             set i = BlzGetEquippedItem()
-        elseif e == onOff then
+        elseif e == EVENT_PLAYER_UNIT_UNEQUIP_ITEM then
             set events = events + " -worn"
             set i = BlzGetUnequippedItem()
         elseif e == EVENT_PLAYER_UNIT_PICKUP_ITEM then
             set events = events + " +"
         elseif e == EVENT_PLAYER_UNIT_DROP_ITEM then
             set events = events + " -"
-        elseif e == onUnitWorn then
+        elseif e == EVENT_UNIT_EQUIP_ITEM then
             set events = events + " +unit"
             set i = GetEquippedItem()
-        elseif e == onUnitOff then
+        elseif e == EVENT_UNIT_UNEQUIP_ITEM then
             set events = events + " -unit"
             set i = GetUnequippedItem()
         elseif e == EVENT_PLAYER_UNIT_USE_ITEM then
@@ -258,8 +254,8 @@ library ReforgedEquipment initializer Init
         set hero = CreateUnit(Player(0), 'H000', 0.0, 0.0, 0.0)
         set other = CreateUnit(Player(0), 'Hpal', 200.0, 0.0, 0.0)
         set foot = CreateUnit(Player(0), 'h002', 0.0, 500.0, 0.0)
-        call TriggerRegisterUnitEvent(told, foot, onUnitWorn)
-        call TriggerRegisterUnitEvent(told, foot, onUnitOff)
+        call TriggerRegisterUnitEvent(told, foot, EVENT_UNIT_EQUIP_ITEM)
+        call TriggerRegisterUnitEvent(told, foot, EVENT_UNIT_UNEQUIP_ITEM)
         call UnitAddItem(other, CreateItem('I005', 0.0, 0.0))
         set events = ""
         call Fields()
@@ -378,8 +374,8 @@ library ReforgedEquipment initializer Init
     private function Init takes nothing returns nothing
         local trigger t = CreateTrigger()
         set told = t
-        call TriggerRegisterPlayerUnitEvent(t, Player(0), onWorn, null)
-        call TriggerRegisterPlayerUnitEvent(t, Player(0), onOff, null)
+        call TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_EQUIP_ITEM, null)
+        call TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_UNEQUIP_ITEM, null)
         call TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_PICKUP_ITEM, null)
         call TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_DROP_ITEM, null)
         call TriggerRegisterPlayerUnitEvent(t, Player(0), EVENT_PLAYER_UNIT_USE_ITEM, null)
