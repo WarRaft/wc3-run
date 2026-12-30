@@ -118,9 +118,11 @@ library ReforgedInterface initializer Init requires ReforgedLines, ReforgedInter
     endfunction
 
     private function Hide takes nothing returns nothing
+        // (None is, with nobody chosen: in a replay.)
+        local boolean was = BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0))
         call BlzHideOriginFrames(true)
         call SayB("hidden, the minimap shown", BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_MINIMAP, 0)))
-        call SayB("a button shown", BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0)))
+        call SayB("a button shown as it was", BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0)) == was)
     endfunction
 
     // (What's chosen changes: nothing hidden comes back.)

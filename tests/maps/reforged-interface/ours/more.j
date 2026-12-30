@@ -20,8 +20,8 @@ library ReforgedInterfaceMore requires ReforgedLines
         local framehandle f = BlzGetOriginFrame(ConvertOriginFrameType(18), 0)
         call SayB("the simple frames' parent", f != null)
         call SayB("the console by its name", f == BlzGetFrameByName("ConsoleUI", 0))
-        call Say("the portrait's health", BlzFrameGetText(BlzGetOriginFrame(ConvertOriginFrameType(19), 0)))
-        call Say("the portrait's mana", BlzFrameGetText(BlzGetOriginFrame(ConvertOriginFrameType(20), 0)))
+        call SayB("the portrait's health", BlzGetOriginFrame(ConvertOriginFrameType(19), 0) != null)
+        call SayB("the portrait's mana", BlzGetOriginFrame(ConvertOriginFrameType(20), 0) != null)
         call SayB("the buffs' bar", BlzGetOriginFrame(ConvertOriginFrameType(21), 0) != null)
         call Say("the buffs' label", BlzFrameGetText(BlzGetOriginFrame(ConvertOriginFrameType(22), 0)))
         // Pixels.

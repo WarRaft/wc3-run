@@ -209,6 +209,14 @@ fn put_ground(cpu: &mut dyn Cpu, path: &str) -> bool {
     true
 }
 
+/// The script's picture put on a minimap made anew.
+pub(super) fn ground_again(cpu: &mut dyn Cpu) {
+    let path = asked(|a| a.ground.clone());
+    if !path.is_empty() {
+        put_ground(cpu, &path);
+    }
+}
+
 fn change_ground(c: &mut Call) -> u64 {
     let id = c.arg(0);
     let path = frames::text(c.cpu, id);

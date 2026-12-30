@@ -160,12 +160,20 @@ const BOTTOM_LEFT: u32 = 6;
 /// minimap, the portrait, the clock (its model goes from the screen's corner),
 /// the resource bar, the upper buttons.
 const STAND: &[(u32, Points)] = &[
-    (8, &[(BOTTOM_LEFT, BOTTOM_LEFT, 0.009_38, 0.006_87), (TOP_RIGHT, BOTTOM_LEFT, 0.148_75, 0.145)]),
-    (16, &[(BOTTOM_LEFT, BOTTOM_LEFT, 0.2075, 0.030_63)]),
+    (MINIMAP, &[(BOTTOM_LEFT, BOTTOM_LEFT, 0.009_38, 0.006_87), (TOP_RIGHT, BOTTOM_LEFT, 0.148_75, 0.145)]),
+    (PORTRAIT, &[(BOTTOM_LEFT, BOTTOM_LEFT, 0.2075, 0.030_63), (TOP_RIGHT, BOTTOM_LEFT, 0.2975, 0.116_25)]),
     (23, &[(BOTTOM_LEFT, BOTTOM_LEFT, 0.0, 0.0)]),
     (28, &[(TOP_RIGHT, TOP_RIGHT, 0.0, 0.0)]),
     (31, &[(TOP_LEFT, TOP_LEFT, 0.0, 0.0)]),
 ];
+/// The lights of the hero bar's buttons (by the buttons).
+const HERO_LIGHT: u32 = 6;
+const HERO_LIGHTS: u32 = 7;
+/// The portrait: its model isn't drawn with a scale, so it's only made smaller.
+const PORTRAIT: u32 = 16;
+/// The minimap and its method (thiscall) that makes its picture by its place.
+const MINIMAP: u32 = 8;
+const MINIMAP_MAKE: usize = 57;
 /// The clock, that stands by the screen's top.
 const CLOCK: u32 = 23;
 /// The world's frame, its bottom and top as the game has it.
@@ -203,9 +211,14 @@ fn put_scale(cpu: &mut dyn Cpu) {
         };
         scaled(cpu, console, false);
         place(cpu, console, false, &[(BOTTOM_LEFT, across(0.0), 0.0), (TOP_RIGHT, across(0.8), 0.6)]);
+        for i in 0..HERO_LIGHTS {
+            if let Some((p, complex)) = frames::origin(HERO_LIGHT, i) {
+                scaled(cpu, p, complex);
+            }
+        }
         for &(kind, points) in STAND {
             let Some((p, complex)) = frames::origin(kind, 0) else { continue };
-            if complex {
+            if complex && kind != PORTRAIT {
                 scaled(cpu, p, true);
             }
             // (One the script has placed stays there.)
@@ -220,8 +233,66 @@ fn put_scale(cpu: &mut dyn Cpu) {
             };
             place(cpu, p, complex, &points.iter().map(of).collect::<Vec<_>>());
         }
+        if let Some((map, _)) = frames::origin(MINIMAP, 0) {
+            let make = rd(rd(map) + 4 * MINIMAP_MAKE as u32);
+            hook::call_fast(cpu, make, map, 0, &[]);
+        }
         put_world(cpu);
+        backing(cpu, ui, s < 1.0);
     });
+    super::reforged_interface::ground_again(cpu);
+}
+
+/// What's black behind the console's holes (the commands) while the world has
+/// the whole window, by the console's left bottom: not the portrait's, drawn
+/// before the console and with its own black.
+const BACKING: [[f32; 4]; 4] = [[0.0, 0.0, 0.2, 0.112], [0.2, 0.0, 0.305, 0.029], [0.305, 0.0, 0.79, 0.112], [0.61, 0.112, 0.79, 0.133]];
+const BLACK: &str = "Textures\\Black32.blp";
+/// The game's memory (stdcall: how much, a file, a line, 0) for a picture; one
+/// made (thiscall: a simple frame, its layer, shown).
+const ALLOC: u32 = 0x6F6E_B5B2;
+const PICTURE_SIZE: u32 = 0xE8;
+const PICTURE_NEW: u32 = 0x6F60_D900;
+/// The lowest layer, BACKGROUND.
+const BEHIND: u32 = 0;
+
+/// The interface they are of, the pictures.
+static BACKINGS: Mutex<(u32, Vec<u32>)> = Mutex::new((0, Vec::new()));
+
+fn backing(cpu: &mut dyn Cpu, ui: u32, on: bool) {
+    let mut b = BACKINGS.lock().unwrap();
+    if b.0 != ui {
+        *b = (ui, Vec::new());
+    }
+    let console = rd(ui + CONSOLE);
+    if on && b.1.is_empty() {
+        for [left, bottom, right, top] in BACKING {
+            let at = cpu.call(ALLOC, &[PICTURE_SIZE, 0, 0, 0]) as u32;
+            if at == 0 {
+                return;
+            }
+            let p = hook::call_fast(cpu, PICTURE_NEW, at, 0, &[console, BEHIND, 1]);
+            if let Err(e) = inspector::set_textures(cpu, p, &[("File", BLACK)], None) {
+                log::warn!("BlzSetHUDScale: {e}");
+            }
+            hook::call_fast(cpu, frames::SET_POINT, p, 0, &[BOTTOM_LEFT, console, BOTTOM_LEFT, left.to_bits(), bottom.to_bits(), 1]);
+            hook::call_fast(cpu, frames::SET_POINT, p, 0, &[TOP_RIGHT, console, BOTTOM_LEFT, right.to_bits(), top.to_bits(), 1]);
+            b.1.push(p);
+        }
+    }
+    // (With the console hidden, hidden till it's shown.)
+    let mut was = WAS.lock().unwrap();
+    for &p in &b.1 {
+        let alpha = if on { 255 } else { 0 };
+        match was.as_mut().filter(|w| w.ui == ui) {
+            Some(w) => {
+                w.art.retain(|a| a.0 != p);
+                w.art.push((p, alpha));
+                frame_values::set_alpha(cpu, p, false, 0);
+            }
+            None => frame_values::set_alpha(cpu, p, false, alpha as u32),
+        }
+    }
 }
 
 /// The world's frame the whole window with the console narrower, else as the
@@ -272,6 +343,7 @@ pub fn lock_scale(_: &mut Call) -> u64 {
 
 pub fn forget() {
     *WAS.lock().unwrap() = None;
+    *BACKINGS.lock().unwrap() = (0, Vec::new());
     HIDE.store(false, Ordering::Relaxed);
     KEEP.store(false, Ordering::Relaxed);
     SCALE.store(100, Ordering::Relaxed);
