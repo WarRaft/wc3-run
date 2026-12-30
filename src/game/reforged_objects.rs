@@ -56,7 +56,8 @@ const MAX_PITCH: u32 = 0x98;
 /// A type's model (fastcall: where to, how much room; the type, the
 /// variation, whether the one that moves, whether dead).
 const MODEL: u32 = 0x6F26_8E20;
-/// A type with no model to be seen: for a skin that's no destructable.
+/// A type with no model to be seen: for a skin that's no destructable, as
+/// Reforged's post says.
 const NOTHING: u32 = u32::from_be_bytes(*b"YTpb");
 
 /// A destructable's look brought up: the model that moves put (thiscall: a
@@ -438,7 +439,9 @@ fn on_ghost(c: &mut Call, original: u32) -> u32 {
     as_skin(c.cpu, args[0], &look, |cpu| hook::call_fast(cpu, original, ghost, edx, &args))
 }
 
-/// The name of one that's in a register, where all who ask have it.
+/// A skin gives its name too (Reforged's post: "skin and hover name, but not
+/// portrait"). The type alone is told here; the one asked of is in a
+/// register, where all who ask have it.
 fn on_name(c: &mut Call, original: u32) -> u32 {
     let (of, edx) = (c.ecx, c.edx);
     let skin = [c.eax, c.edi, c.esi, c.ebx].into_iter().find_map(|d| look_at(d).filter(|l| l.skin != 0 && rd(d + TYPE) == of)).map_or(of, |l| l.skin);

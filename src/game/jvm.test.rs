@@ -45,7 +45,7 @@ fn jvm_j_is_what_wc3_run_gives() {
     // Its types: each handle type a signature names declared in it (or the game's).
     for sig in registered.values() {
         for t in sig.split('H').skip(1).map(|s| s.split(';').next().unwrap()) {
-            assert!(["trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect", "hashtable"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
+            assert!(["trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect", "hashtable", "destructable"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
         }
     }
 }

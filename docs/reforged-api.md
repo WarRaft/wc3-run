@@ -292,6 +292,19 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   Reforged: the scale's least and whether the hero bar goes with it, which way a
   pixel's y goes (ours: the mouse's), the names for numbers past `portrait`.
 
+- Destructables, doodads (`tests/maps/reforged-objects`), UjAPI by its own
+  launcher too: the same. The doodads' count, order, codes, places and scales
+  agree. Else:
+  - `BlzCreate...WithSkin` give null there for any skin; ours make one. The other
+    26 it hasn't: pitch and roll are set there after, by natives of its own, and
+    lean the other way (as with effects);
+  - its tint puts the colour's parts in other places (255, 60, 60, 255 is drawn
+    see-through);
+  - `BlzGetDoodadYaw` is in degrees there, in ours in radians; it has no
+    variation.
+  Not known of Reforged: the unit of the yaw, and of the roll and pitch a
+  destructable is made with (ours: degrees), which way they lean.
+
 ## The plan
 
 274 natives have UjAPI to compare with and come first; the 164 it lacks after,
@@ -320,9 +333,8 @@ from what the game already has to what it hasn't at all.
    events); sounds done (11);
    the camera's done (18, its 7 fields); the interface done (24: HUD, tooltips,
    chosen units).
-7. **What UjAPI lacks and the game has:** doodads (17), destructables with
-   colour and turned (26), fog (13),
-   abilities (6), units (6), input (5), triggers (2).
+7. **What UjAPI lacks and the game has:** doodads (17), destructables (30)
+   done; fog (13), abilities (6), units (6), input (5), triggers (2).
 8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
    system of its own, state saved, an interface), Reforged's water (12: on our
    water), cinematics by a model. To be agreed on one by one; until then
