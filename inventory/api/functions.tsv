@@ -63,7 +63,7 @@ BlzSetUnitWeaponBooleanFieldBJ	(unit, unitweaponbooleanfield, integer, boolean) 
 BlzSetUnitWeaponIntegerFieldBJ	(unit, unitweaponintegerfield, integer, integer) nothing	new	BlzSetUnitWeaponIntegerField	
 BlzSetUnitWeaponRealFieldBJ	(unit, unitweaponrealfield, integer, real) nothing	new	BlzSetUnitWeaponRealField	
 BlzSetUnitWeaponStringFieldBJ	(unit, unitweaponstringfield, integer, string) nothing	new	BlzSetUnitWeaponStringField	
-CameraSetupApplyForPlayerSmooth	(boolean, camerasetup, player, real, real, real, real) nothing	new	BlzCameraSetupApplyForceDurationSmooth	BlzCameraSetupApplyForceDurationSmooth
+CameraSetupApplyForPlayerSmooth	(boolean, camerasetup, player, real, real, real, real) nothing	new	BlzCameraSetupApplyForceDurationSmooth	
 CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath	
 CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	
 ChooseRandomItemExWithFilterAndIncludesBJ	(integer, itemtype, equipmentType, itemTag, boolean, boolean) integer	new	ChooseRandomItemExWithFilterAndIncludes	ChooseRandomItemExWithFilterAndIncludes
@@ -110,12 +110,12 @@ PlayDialogueFromSpeakerTypeEx	(force, player, integer, location, sound, integer,
 RemoveEffectAfterTimeBJ	(effect, real) nothing	new		
 RemoveEffectAsyncBJ	() nothing	new	BlzRemoveEffect	
 RemoveEffectBJ	(effect) nothing	new	BlzRemoveEffect	
-ResetToGameCameraForPlayer	(player, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	BlzSetCameraAllowsHotkeyTargetLock
+ResetToGameCameraForPlayer	(player, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	
 SaveGameCheckPointBJ	(string, boolean) nothing	new	SaveGameCheckpoint	SaveGameCheckpoint
-SetCameraBlockerForPlayerBJ	(rect, boolean, player) nothing	new	EnableCameraBlocker	EnableCameraBlocker
-SetCameraFieldControlledByInputForPlayer	(player, camerafield, boolean) nothing	new	SetCameraFieldControlledByInput	SetCameraFieldControlledByInput
-SetCameraOrientControllerForPlayerBJ	(player, unit, real, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	BlzSetCameraAllowsHotkeyTargetLock
-SetCameraTargetControllerNoZForPlayer	(player, unit, real, real, boolean) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	BlzSetCameraAllowsHotkeyTargetLock
+SetCameraBlockerForPlayerBJ	(rect, boolean, player) nothing	new	EnableCameraBlocker	
+SetCameraFieldControlledByInputForPlayer	(player, camerafield, boolean) nothing	new	SetCameraFieldControlledByInput	
+SetCameraOrientControllerForPlayerBJ	(player, unit, real, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	
+SetCameraTargetControllerNoZForPlayer	(player, unit, real, real, boolean) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	
 SetDestructableVertexColorBJ	(destructable, real, real, real, real) nothing	new	SetDestructableVertexColor	SetDestructableVertexColor
 SetDoodadColorBJ	(playercolor, integer, real, location) nothing	new	SetDoodadColor	SetDoodadColor
 SetDoodadColorRectBJ	(playercolor, integer, rect) nothing	new	SetDoodadColorRect	SetDoodadColorRect

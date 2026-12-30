@@ -45,7 +45,7 @@ fn jvm_j_is_what_wc3_run_gives() {
     // Its types: each handle type a signature names declared in it (or the game's).
     for sig in registered.values() {
         for t in sig.split('H').skip(1).map(|s| s.split(';').next().unwrap()) {
-            assert!(["trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
+            assert!(["trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect", "hashtable"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
         }
     }
 }
@@ -53,7 +53,7 @@ fn jvm_j_is_what_wc3_run_gives() {
 /// Reforged's constants of 1.26a's own types that jvm.j leaves out: the
 /// game's natives take them and don't know them (docs/reforged-api.md); the
 /// frames' ones frames.rs has nothing for.
-const LEFT_OUT: &[&str] = &["playercolor", "playerunitevent", "unitevent", "gameevent", "racepreference", "originframetype", "frameeventtype"];
+const LEFT_OUT: &[&str] = &["playercolor", "playerunitevent", "unitevent", "gameevent", "racepreference", "frameeventtype"];
 
 /// Where jvm.j's isn't Reforged's: said in docs/reforged-api.md.
 const OTHERWISE: &[&str] = &["ITEM_TYPE_EQUIPMENT"];

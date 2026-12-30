@@ -39,27 +39,27 @@ abilities	BlzSetUnitMaxMana	(unit, integer) nothing		same	same		0
 abilities	BlzStartUnitAbilityCooldown	(unit, integer, real) nothing		same	same		0
 abilities	BlzUnitDisableAbility	(unit, integer, boolean, boolean) nothing		same	same		0
 abilities	BlzUnitHideAbility	(unit, integer, boolean) nothing		same	same		0
-camera	AddCameraBlocker	(rect) nothing					0
-camera	BlzCameraGetCameraType	() integer					0
-camera	BlzCameraSetCameraType	(integer) nothing					0
-camera	BlzCameraSetupApplyForceDurationSmooth	(camerasetup, boolean, real, real, real, real) nothing		same			1
-camera	BlzCameraSetupGetCameraType	(camerasetup) integer					0
-camera	BlzCameraSetupGetLabel	(camerasetup) string		same			0
-camera	BlzCameraSetupSetCameraType	(camerasetup, integer) nothing					0
-camera	BlzCameraSetupSetLabel	(camerasetup, string) nothing		same			0
-camera	BlzGetCameraAllowsHotkeyTargetLock	() boolean					0
+camera	AddCameraBlocker	(rect) nothing			same		0
+camera	BlzCameraGetCameraType	() integer			same		0
+camera	BlzCameraSetCameraType	(integer) nothing			same		0
+camera	BlzCameraSetupApplyForceDurationSmooth	(camerasetup, boolean, real, real, real, real) nothing		same	same		1
+camera	BlzCameraSetupGetCameraType	(camerasetup) integer			same		0
+camera	BlzCameraSetupGetLabel	(camerasetup) string		same	same		0
+camera	BlzCameraSetupSetCameraType	(camerasetup, integer) nothing			same		0
+camera	BlzCameraSetupSetLabel	(camerasetup, string) nothing		same	same		0
+camera	BlzGetCameraAllowsHotkeyTargetLock	() boolean			same		0
 camera	BlzGetModelCinematicGameCurrentShot	() integer					0
 camera	BlzGetModelCinematicGameRemainingTime	() real					0
 camera	BlzGetModelCinematicGameShotCount	() integer					0
 camera	BlzPlayModelCinematicGameAtPosition	(string, real, real, real, real) nothing					0
 camera	BlzPreloadModelCinematicGame	(string) boolean					0
-camera	BlzSetCameraAllowsHotkeyTargetLock	(boolean) nothing					3
+camera	BlzSetCameraAllowsHotkeyTargetLock	(boolean) nothing			same		3
 camera	BlzSetCinematicEnabledDE	(boolean) nothing					0
-camera	CameraSetDepthOfFieldScale	(real) nothing		same			0
-camera	CameraSetFocalDistance	(real) nothing		same			0
-camera	EnableCameraBlocker	(rect, boolean) nothing					1
-camera	GetCameraFieldControlledByInput	(camerafield) boolean					0
-camera	SetCameraFieldControlledByInput	(camerafield, boolean) nothing					1
+camera	CameraSetDepthOfFieldScale	(real) nothing		same	same		0
+camera	CameraSetFocalDistance	(real) nothing		same	same		0
+camera	EnableCameraBlocker	(rect, boolean) nothing			same		1
+camera	GetCameraFieldControlledByInput	(camerafield) boolean			same		0
+camera	SetCameraFieldControlledByInput	(camerafield, boolean) nothing			same		1
 conversions	ConvertAnimType	(integer) animtype		same	same		0
 conversions	ConvertArmorType	(integer) armortype		same	same		0
 conversions	ConvertDefenseType	(integer) defensetype		same	same		0
@@ -329,8 +329,8 @@ frames	BlzFrameSetTooltip	(framehandle, framehandle) nothing		same	same		0
 frames	BlzFrameSetValue	(framehandle, real) nothing		same	same		0
 frames	BlzFrameSetVertexColor	(framehandle, integer) nothing		same	same		0
 frames	BlzFrameSetVisible	(framehandle, boolean) nothing		same	same		0
-frames	BlzFrameToPixelX	(real) integer					0
-frames	BlzFrameToPixelY	(real) integer					0
+frames	BlzFrameToPixelX	(real) integer			same		0
+frames	BlzFrameToPixelY	(real) integer			same		0
 frames	BlzGetAbilityActivatedExtendedTooltip	(integer, integer) string		same	same		0
 frames	BlzGetAbilityActivatedTooltip	(integer, integer) string		same	same		0
 frames	BlzGetAbilityExtendedTooltip	(integer, integer) string		same	same		0
@@ -338,7 +338,7 @@ frames	BlzGetAbilityResearchExtendedTooltip	(integer, integer) string		same	same
 frames	BlzGetAbilityResearchTooltip	(integer, integer) string		same	same		0
 frames	BlzGetAbilityTooltip	(integer, integer) string		same	same		0
 frames	BlzGetFrameByName	(string, integer) framehandle		same	same		0
-frames	BlzGetHUDScale	() real					0
+frames	BlzGetHUDScale	() real			same		0
 frames	BlzGetItemExtendedTooltip	(item) string		same	same		0
 frames	BlzGetItemTooltip	(item) string		same	same		0
 frames	BlzGetOriginFrame	(originframetype, integer) framehandle		same	same		0
@@ -346,27 +346,27 @@ frames	BlzGetTriggerFrame	() framehandle		same	same		0
 frames	BlzGetTriggerFrameEvent	() frameeventtype		same	same		0
 frames	BlzGetTriggerFrameText	() string		same	same		0
 frames	BlzGetTriggerFrameValue	() real		same	same		0
-frames	BlzHideOriginFrames	(boolean) nothing		same			0
-frames	BlzLockHUDScale	() nothing					0
-frames	BlzPixelToFrameX	(integer) real					0
-frames	BlzPixelToFrameY	(integer) real					0
+frames	BlzHideOriginFrames	(boolean) nothing		same	same		0
+frames	BlzLockHUDScale	() nothing			same		0
+frames	BlzPixelToFrameX	(integer) real			same		0
+frames	BlzPixelToFrameY	(integer) real			same		0
 frames	BlzSetAbilityActivatedExtendedTooltip	(integer, string, integer) nothing		same	same		0
 frames	BlzSetAbilityActivatedTooltip	(integer, string, integer) nothing		same	same		0
 frames	BlzSetAbilityExtendedTooltip	(integer, string, integer) nothing		same	same		0
 frames	BlzSetAbilityResearchExtendedTooltip	(integer, string, integer) nothing		same	same		0
 frames	BlzSetAbilityResearchTooltip	(integer, string, integer) nothing		same	same		0
 frames	BlzSetAbilityTooltip	(integer, string, integer) nothing		same	same		0
-frames	BlzSetHUDScale	(integer) nothing					0
+frames	BlzSetHUDScale	(integer) nothing			same		0
 frames	BlzSetItemExtendedTooltip	(item, string) nothing		same	same		0
 frames	BlzSetItemTooltip	(item, string) nothing		same	same		0
-frames	BlzTextAreaFrameSetAutoScroll	(framehandle, boolean) nothing					0
+frames	BlzTextAreaFrameSetAutoScroll	(framehandle, boolean) nothing			same		0
 frames	BlzTriggerRegisterFrameEvent	(trigger, framehandle, frameeventtype) event		same	same		0
-frames	BlzUnlockHUDScale	() nothing					0
+frames	BlzUnlockHUDScale	() nothing			same		0
 frames	ConvertFrameEventType	(integer) frameeventtype		same	same		0
 frames	ConvertFramePointType	(integer) framepointtype		same	same		0
 frames	ConvertOriginFrameType	(integer) originframetype		same	same		0
-frames	LoadFrameHandle	(hashtable, integer, integer) framehandle		same			0
-frames	SaveFrameHandle	(hashtable, integer, integer, framehandle) boolean		same			0
+frames	LoadFrameHandle	(hashtable, integer, integer) framehandle		same	same		0
+frames	SaveFrameHandle	(hashtable, integer, integer, framehandle) boolean		same	same		0
 groups	BlzGroupAddGroupFast	(group, group) integer		same	same		0
 groups	BlzGroupGetSize	(group) integer		same	same		0
 groups	BlzGroupRemoveGroupFast	(group, group) integer		same	same		0
@@ -421,23 +421,23 @@ other	AutomationTestingFinished	() nothing		same			0
 other	BlzBitAnd	(integer, integer) integer		same	same		0
 other	BlzBitOr	(integer, integer) integer		same	same		0
 other	BlzBitXor	(integer, integer) integer		same	same		0
-other	BlzChangeMinimapTerrainTex	(string) boolean		same			0
+other	BlzChangeMinimapTerrainTex	(string) boolean		same	same		0
 other	BlzConvertColor	(integer, integer, integer, integer) integer		same	same		0
-other	BlzDisplayChatMessage	(player, integer, string) nothing		same			0
-other	BlzEnableSelections	(boolean, boolean) nothing		same			0
-other	BlzEnableTargetIndicator	(boolean) nothing		same			0
-other	BlzEnableUIAutoPosition	(boolean) nothing		same			0
+other	BlzDisplayChatMessage	(player, integer, string) nothing		same	same		0
+other	BlzEnableSelections	(boolean, boolean) nothing		same	same		0
+other	BlzEnableTargetIndicator	(boolean) nothing		same	same		0
+other	BlzEnableUIAutoPosition	(boolean) nothing		same	same		0
 other	BlzEndRecording	() nothing		same			0
-other	BlzGetAnimName	(animtype) string		same			0
+other	BlzGetAnimName	(animtype) string		same	same		0
 other	BlzGetLocalClientHeight	() integer		same	same		0
 other	BlzGetLocalClientWidth	() integer		same	same		0
-other	BlzGetLocale	() string		same			0
+other	BlzGetLocale	() string		same	same		0
 other	BlzGetMinShadowCastingPointLightCount	() integer					0
-other	BlzHideCinematicPanels	(boolean) nothing		same			0
-other	BlzIsLocalClientActive	() boolean		same			0
-other	BlzIsSelectionCircleEnabled	() boolean		same			0
-other	BlzIsSelectionEnabled	() boolean		same			0
-other	BlzIsTargetIndicatorEnabled	() boolean		same			0
+other	BlzHideCinematicPanels	(boolean) nothing		same	same		0
+other	BlzIsLocalClientActive	() boolean		same	same		0
+other	BlzIsSelectionCircleEnabled	() boolean		same	same		0
+other	BlzIsSelectionEnabled	() boolean		same	same		0
+other	BlzIsTargetIndicatorEnabled	() boolean		same	same		0
 other	BlzIsTerrainPathableEx	(real, real, pathingtype) boolean					0
 other	BlzQueueBuildOrderById	(unit, integer, real, real) boolean		same	same		0
 other	BlzQueueImmediateOrderById	(unit, integer) boolean		same	same		0
@@ -449,8 +449,8 @@ other	BlzQueueNeutralTargetOrderById	(player, unit, integer, widget) boolean		sa
 other	BlzQueuePointOrderById	(unit, integer, real, real) boolean		same	same		0
 other	BlzQueueTargetOrderById	(unit, integer, widget) boolean		same	same		0
 other	BlzSetMinShadowCastingPointLightCount	(integer) nothing					0
-other	BlzShowSkyBox	(boolean) nothing		same			0
-other	BlzShowTerrain	(boolean) nothing		same			0
+other	BlzShowSkyBox	(boolean) nothing		same	same		0
+other	BlzShowTerrain	(boolean) nothing		same	same		0
 other	BlzStartRecording	(integer) nothing		same			0
 other	CreateCommandButtonEffect	(integer, string) commandbuttoneffect		same	same		4
 other	CreateLearnCommandButtonEffect	(integer) commandbuttoneffect		same	same		1
@@ -466,7 +466,7 @@ other	SetEnemyStartLocPrio	(integer, integer, integer, startlocprio) nothing		sa
 other	SetEnemyStartLocPrioCount	(integer, integer) nothing		same			0
 other	SetMinimapIconOrphanDestroy	(minimapicon, boolean) nothing		same	same		1
 other	SetMinimapIconVisible	(minimapicon, boolean) nothing		same	same		0
-other	SetPortraitLight	(string) nothing		same			0
+other	SetPortraitLight	(string) nothing		same	same		0
 players	BlzDecPlayerTechResearched	(player, integer, integer) nothing		same	same		0
 players	BlzForceHasPlayer	(force, player) boolean		same	same		0
 players	BlzGetPlayerTownHallCount	(player) integer		same	same		2

@@ -1,0 +1,17 @@
+// The same code for UjAPI, whose common.j declares the natives; what it
+// lacks (ours/) is src/'s here, saying so.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../../features/map
+root=../map
+
+[code]
+sources=../src,src
+
+[build]
+out=../build/reforged-interface-ujapi.w3x
+
+[test]
+ujapi=1

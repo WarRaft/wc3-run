@@ -1643,6 +1643,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2C8270",
+      "name": "Sprite_Words",
+      "conv": "cdecl",
+      "about": "The animations' words (stand, walk ...), made when first asked for.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2CA800",
       "name": "Command_ToUnits",
       "about": "A player's order for what's selected, unit by unit: with Shift the order's flag 4 and Unit_AppendOrder, else Unit_GiveOrder.",
@@ -2565,6 +2573,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F4790",
+      "name": "GameUI_Tooltip",
+      "conv": "fastcall",
+      "about": "The interface's tooltip (+0x1C8), made if it isn't yet.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2F4820",
+      "name": "GameUI_UberTooltip",
+      "conv": "fastcall",
+      "about": "The interface's big tooltip (+0x1CC), made if it isn't yet.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F5ED0",
       "name": "GameUI_Camera",
       "conv": "thiscall",
@@ -2609,6 +2633,22 @@
       "name": "GameUI_CameraToUnit",
       "conv": "thiscall",
       "about": "(a unit): a group's (0x6F382150), a hero's (0x6F376910) key pressed twice, an idle worker's (0x6F3575F0), the portrait (0x6F346FF0); unless a unit's followed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2F9290",
+      "name": "GameUI_EnableSelect",
+      "conv": "thiscall",
+      "about": "Units chosen by the player (+0x2A0), their circles shown (+0x2A4): the two; off, what's chosen is let go. EnableSelect's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2FB480",
+      "name": "GameUI_ChatLine",
+      "conv": "thiscall",
+      "about": "A line of the chat: the player's number, the text, to whom (0 all, 1 allies, 2 observers, 3 one: the prefix; any other none), its seconds. 159 bytes with the prefix and the name. Needs +0x1AC, +0x3EC (the chat's frame).",
       "status": "replaced",
       "source": "manual"
     },
@@ -2975,7 +3015,7 @@
     },
     {
       "at": "0x6F30FFE0",
-      "name": "Sprite_Words",
+      "name": "Interface_AnimationWords",
       "about": "The interface's table of animations' words, made as first asked for.",
       "status": "replaced",
       "source": "manual"
@@ -3762,6 +3802,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F36E8B0",
+      "name": "Minimap_Make",
+      "conv": "thiscall",
+      "about": "CMinimap's pictures and measures (+0x644 its rectangle, +0x654 on the ways between it, the world and the pixels) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F36F8D0",
       "name": "PortraitButton_Constructor",
       "conv": "thiscall",
@@ -3917,10 +3965,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3903F0",
+      "name": "WorldFrame_DayPart",
+      "conv": "fastcall",
+      "about": "(the world's frame, where it goes): the time of the day over its length, what the day's light models are animated by.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F390590",
       "name": "World_SetSky",
       "conv": "thiscall",
       "about": "(the model's path; 0 none) SetSkyModel's: the sky's sprite, +0x354, its animation going through the day.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F390EE0",
+      "name": "WorldFrame_TargetArrows",
+      "conv": "thiscall",
+      "about": "The arrows where units are sent: the place, the colour.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14437,6 +14501,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4C6480",
+      "name": "Screen_FromParts",
+      "conv": "fastcall",
+      "about": "(where x goes, where y goes; parts of the screen 0 to 1): x by 0.8, y by 0.6.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4CB300",
       "name": "Slk_Columns",
       "about": "A table's (SLK) columns.",
@@ -14465,6 +14537,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4CC3F0",
+      "name": "Font_File",
+      "conv": "fastcall",
+      "about": "(the font): its file's path.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D18D0",
       "name": "Table_New",
       "about": "A table of sections and fields made.",
@@ -14489,6 +14569,14 @@
       "at": "0x6F4D23E0",
       "name": "Table_Parse",
       "about": "A profile's text (Units\\*.txt) read into a table.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D2CF0",
+      "name": "Sprite_Frame",
+      "conv": "fastcall",
+      "about": "(a sprite, the scene; the seconds, 0): animated.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14558,6 +14646,14 @@
       "name": "Sprite_Unplace",
       "conv": "fastcall",
       "about": "Its mark of being placed (+0x28 & 0x200000) taken off: what asks of it next places it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3500",
+      "name": "Sprite_Lights",
+      "conv": "fastcall",
+      "about": "(a sprite, on): its model's lights turned on or off.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14656,6 +14752,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4DE1B0",
+      "name": "Picture_Free",
+      "conv": "thiscall",
+      "about": "Picture_Load's let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4DF230",
       "name": "Texture_LoadTga",
       "conv": "thiscall",
@@ -14731,6 +14835,14 @@
       "name": "Light_SetNumber",
       "conv": "fastcall",
       "about": "EDX 2 its ambient's strength, 3 its own.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E8720",
+      "name": "Sprite_TimeBy",
+      "conv": "thiscall",
+      "about": "A sprite's time in its animation given by a function: it, what it's told, 0.",
       "status": "replaced",
       "source": "manual"
     },
@@ -16333,6 +16445,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F605CC0",
+      "name": "Layout_Invalidate",
+      "conv": "thiscall",
+      "about": "(now): a layout's rectangle is to be worked out again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F605D90",
       "name": "Layout_SetWidth",
       "conv": "thiscall",
@@ -16377,6 +16497,14 @@
       "name": "Layout_SetAllPoints",
       "conv": "thiscall",
       "about": "All as another frame's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F606890",
+      "name": "Frame_Scene",
+      "conv": "thiscall",
+      "about": "The scene a frame's models are drawn in (+0x140).",
       "status": "replaced",
       "source": "manual"
     },
@@ -16540,6 +16668,14 @@
       "name": "FontString_SetAlignDown",
       "conv": "thiscall",
       "about": "8, 0x10, 0x20.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60DCD0",
+      "name": "SimpleFontString_SetScale",
+      "conv": "thiscall",
+      "about": "(the scale): a simple frame's text. Its font's height (+0x90) becomes 0.6 of itself each time: a bug of 1.26a's.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17599,6 +17735,14 @@
       "at": "0x6F71D9D0",
       "name": "Jass_NativeStub",
       "about": "What every native of the script checking table points to.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F727C00",
+      "name": "Picture_Load",
+      "conv": "fastcall",
+      "about": "(a path without its extension, where the width goes; where the height goes): .tga, then .blp; an object with its pixels' address first, 4 bytes each, or 0.",
       "status": "replaced",
       "source": "manual"
     },

@@ -210,10 +210,10 @@ The one list of what jvm gives: types, natives, constants (the frames',
 `ConvertOriginFrameType`, `ConvertFramePointType`,
 `BlzGetLocalClientWidth`/`Height`.
 
-- `BlzGetLocalClientWidth`/`Height` are the window's size in the system's
-  pixels (points: 1440, not 2880, for a window of 1440 points on a display
-  of a scale of 2), as a map lays its interface out by them. The game itself
-  is told the display's own (`frames::window`).
+- `BlzGetLocalClientWidth`/`Height` are the window's size in the game's pixels
+  (its GetClientRect; `frames::window`): the display's own (2880 for a window of
+  1440 points at a scale of 2), one with `BlzGetMouseScreenPosX`,
+  `BlzSetMousePos`, `BlzFrameToPixelX`.
 
 ### Text, textures, models
 
@@ -738,6 +738,69 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 - `ITEM_IF_COOLDOWN_GROUP`: an item cooling down goes on.
 - The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
   the model, with no image. Pitch and roll are in degrees.
+
+### The interface: hidden, scaled, chosen units
+
+`src/game/reforged_interface.rs`, `frame_hud.rs` (hidden, points, the scale),
+`frame_light.rs` (the portrait), `frame_scroll.rs` (text areas). Checked by
+`tests/maps/reforged-interface`; a game of two, one player's interface changed
+and no desync: `MAP=reforged-interface-net tests/maps/frame-events-net.sh`.
+Each is the player's own: nothing of the game's state, so `GetLocalPlayer()` is
+safe. What's set is saved.
+
+- **`BlzHideOriginFrames(true)`** hides the minimap and its buttons, the
+  portrait, the clock, the hero bar, the info and resource bars, the upper
+  buttons, the idle workers, the console's pictures. The command buttons, the
+  chat and the messages stay, as in UjAPI; where the console was it's black (the
+  world's frame isn't made bigger). A frame shown by the script while hidden is
+  shown. `false`: all as it was. Hiding also
+  keeps the script's places, as `BlzEnableUIAutoPosition(false)` does.
+- **`BlzEnableUIAutoPosition(false)`**: the game's frames the script has placed
+  aren't moved back by the game. In 1.26a that's the multiboard, the leaderboard
+  and the timer dialog: each time one is shown the game puts it at the top right
+  again. Their size stays the game's (a leaderboard grows with its rows). A
+  script reaches them as children of `ORIGIN_FRAME_GAME_UI`, by
+  `BlzFrameGetName`. The buttons, the portrait and the minimap the game doesn't
+  place again on a new choice, so there it changes nothing.
+- **`BlzSetHUDScale(n)`**: hundredths, 50 to 100 (others the nearest);
+  `BlzGetHUDScale` 0.5 to 1. The console, the bars at the top, the minimap, the
+  portrait and the clock are smaller and nearer the middle, the world has the
+  whole window. The hero bar and the idle workers stay at the left edge. A frame
+  the script has placed stays where it is. Black pictures (`BACKING`) are behind
+  the console's holes, the portrait's only with nobody in it. `BlzLockHUDScale`,
+  `BlzUnlockHUDScale` do nothing: 1.26a's options have no such setting.
+- `BlzEnableSelections(select, circles)` is 1.26a's `EnableSelect`; the two
+  getters see that one's too. For one player only it's safe, as in 1.26a: what's
+  let go is told to all games. `BlzEnableTargetIndicator(false)`: no arrows where
+  units are sent.
+- The minimap placed by the script is drawn where it's placed: 1.26a makes its
+  picture's place once, `frame_hud.rs` makes it again.
+- `BlzFrameSetScale` of a simple frame keeps its texts' size right: the game's
+  own function (`0x6F60DCD0`) makes the font 0.6 of itself each time.
+- `BlzChangeMinimapTerrainTex(path)`: any size, made 256 by 256; true if there
+  is such a file.
+- `BlzDisplayChatMessage(player, to, text)`: 0 all, 1 allies, 2 observers, 3
+  one; any other no prefix. 159 bytes with the prefix and the name. No player or
+  a null text: nothing.
+- `SetPortraitLight(model)`: the portrait lit by a light model, as the
+  `DNC...Unit` ones, by the time of the day; `""` the game's own again.
+- `SaveFrameHandle`, `LoadFrameHandle`: the game's hashtable, in the place of a
+  text tag's (`HaveSavedHandle` sees it).
+- `BlzFrameToPixelX`/`Y`, `BlzPixelToFrameX`/`Y`: the game's pixels, as
+  `BlzGetLocalClientWidth`'s and the mouse's, from the window's top left. The
+  whole width is 0.8, a wide window's too. A frame's y goes up: 0.6 is pixel 0.
+- `BlzTextAreaFrameSetAutoScroll(f, false)`: a text added leaves the area where
+  it is.
+- `BlzGetLocale`: `enUS`, `ruRU` ..., by the language of the game's texts
+  (`UI\TipStrings.txt`). `BlzIsLocalClientActive`: the window has the
+  keyboard. The two differ from player to player.
+- `BlzGetAnimName`: `birth`, `stand` ..., small letters; `""` for one there
+  isn't.
+- **Origin frames** new here: a hero button's light (6), the two tooltips (11,
+  12), the chat (13), the messages (14), the message above the panel (15), the
+  simple frames' parent (18), the portrait's texts (19, 20: null until this
+  player has had a unit in the portrait, so not the same for every player), the
+  buffs' bar and its label (21, 22).
 
 ### Keys, the mouse, synced data
 

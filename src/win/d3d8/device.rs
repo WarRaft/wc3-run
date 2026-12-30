@@ -782,6 +782,7 @@ fn methods() -> Vec<Method> {
             crate::game::inspector::frame(c.cpu);
             crate::game::frame_cage::frame(c.cpu);
             crate::game::frame_scroll::frame(c.cpu);
+            crate::game::frame_hud::frame(c.cpu);
             crate::game::reforged_input::frame(c.cpu);
             if super::gpu::on() {
                 super::gpu::present();

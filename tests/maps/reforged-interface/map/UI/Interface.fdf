@@ -1,0 +1,6 @@
+IncludeFile "UI\FrameDef\UI\EscMenuTemplates.fdf",
+
+Frame "TEXTAREA" "InterfaceAreaTemplate" INHERITS WITHCHILDREN "EscMenuTextAreaTemplate" {
+    FrameFont "Fonts\FRIZQT__.TTF", 0.011, "",
+    TextAreaMaxLines 32,
+}

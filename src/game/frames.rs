@@ -62,6 +62,12 @@ const RENAME: u32 = 0x6F60_68A0;
 const SIMPLE_RENAME: u32 = 0x6F60_8570;
 /// CGameUI's root of simple frames (the console's parent).
 const SIMPLE_ROOT: u32 = 0x428;
+/// The GameUI's two tooltips (their words), made when first asked for
+/// (fastcall).
+const TOOLTIP: u32 = 0x1C8 / 4;
+const UBER_TOOLTIP: u32 = 0x1CC / 4;
+const MAKE_TOOLTIP: u32 = 0x6F2F_4790;
+const MAKE_UBER_TOOLTIP: u32 = 0x6F2F_4820;
 
 /// How a frame is found.
 #[derive(Clone, PartialEq)]
@@ -141,10 +147,10 @@ fn real(at: u32) -> f32 {
 
 /// The origin frames' kinds [`origin`] finds (jvm.j's `ORIGIN_FRAME_*`,
 /// checked by `src/game/jvm.rs`'s test).
-pub const ORIGIN_KINDS: &[u32] = &[0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 16, 17, 23, 26, 27, 28, 31, 32, 33];
+pub const ORIGIN_KINDS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 26, 27, 28, 31, 32, 33];
 
 /// The frame and whether it's a CFrame (its layout at +0xB4).
-fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
+pub(super) fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
     let ui = rd(GAME_UI);
     if ui == 0 || !ORIGIN_KINDS.contains(&kind) {
         return None;
@@ -153,6 +159,7 @@ fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
     // A button of a panel (the command card, the hero bar): its rows.
     let panel = |bar: u32, row: u32, col: u32| rd(rd(rd(bar + 0x154) + 16 * row + 8) + 4 * col);
     let hero = |i: u32| panel(w(247), i, 0);
+    let buffs = || rd(rd(w(241) + 76 * 4) + 91 * 4);
     let system = |i: u32| [78, 76, 77, 88].get(i as usize).map(|k| rd(w(244) + 4 * k));
     let (p, complex) = match kind {
         0 => (ui, true),
@@ -161,12 +168,24 @@ fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
         3 => (hero(i), false),
         4 => (rd(hero(i) + 115 * 4), false),
         5 => (rd(hero(i) + 116 * 4), false),
+        // Its light while there are skills to learn, in a CFrame of its own.
+        6 => (rd(hero(i) + 118 * 4), true),
         7 if i < 6 => (rd(rd(rd(w(241) + 82 * 4) + 76 * 4) + 4 * (2 * i + 1)), false),
         8 => (w(240), true),
         9 if i < 5 => (w(258 + i), false),
         10 | 32 => (system(i)?, false),
+        11 => (w(TOOLTIP), false),
+        12 => (w(UBER_TOOLTIP), false),
+        13 => (w(251), false),
+        14 => (w(250), false),
+        15 => (w(252), false),
         16 => (w(253), true),
         17 => (w(239), true),
+        18 => (rd(ui + SIMPLE_ROOT), false),
+        // The console's lines by the portrait, made as the first unit is in it.
+        19 | 20 => (rd(w(253) + 0x240 + 4 * (kind - 19)), false),
+        21 => (buffs(), false),
+        22 => (rd(buffs() + 87 * 4), false),
         23 => (w(254), true),
         26 => (w(241), false),
         27 => (w(242), false),
@@ -176,6 +195,19 @@ fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
         _ => return None,
     };
     (p != 0).then_some((p, complex))
+}
+
+/// A tooltip of the game's made, if it isn't yet.
+fn made_by_now(cpu: &mut dyn Cpu, kind: u32) {
+    let ui = rd(GAME_UI);
+    let (at, make) = match kind {
+        11 => (TOOLTIP, MAKE_TOOLTIP),
+        12 => (UBER_TOOLTIP, MAKE_UBER_TOOLTIP),
+        _ => return,
+    };
+    if ui != 0 && rd(ui + 4 * at) == 0 {
+        hook::call_fast(cpu, make, ui, 0, &[]);
+    }
 }
 
 /// Every origin frame there is now: its kind, index, whether it's a
@@ -353,7 +385,10 @@ pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
     // An origin frame's number says which (a save's too, the table empty).
     let r = if (1..NAMED).contains(&h) { Ref::Origin((h - 1) / 256, (h - 1) % 256) } else { FRAMES.lock().unwrap().get(&h)?.clone() };
     match r {
-        Ref::Origin(k, i) => origin(k, i),
+        Ref::Origin(k, i) => {
+            made_by_now(cpu, k);
+            origin(k, i)
+        }
         Ref::Name(n, ctx) => by_name(cpu, &n, ctx),
         Ref::Made(..) => BORN.lock().unwrap().made.get(&h).map(|m| m.1[0]).filter(|f| f.0 != 0),
         Ref::In(made, n) => within(made, &n),
@@ -552,6 +587,13 @@ struct State {
     hold: u32,
     /// The light on the models in it (`FrameSetLight`, `frame_light`).
     light: Option<crate::game::frame_light::Light>,
+}
+
+impl State {
+    /// Whether its points or size are the script's.
+    fn placed(&self) -> bool {
+        self.cleared || self.all.is_some() || self.size.is_some() || !self.points.is_empty()
+    }
 }
 
 const ALPHA: u32 = 0;
@@ -856,6 +898,35 @@ fn hold_again(cpu: &mut dyn Cpu, h: u32, what: u32) {
     }
 }
 
+/// What the script asked of a frame of the game's: shown or hidden, whether
+/// that's held (`FrameHold`).
+pub(super) fn visible_asked(cpu: &mut dyn Cpu, p: u32, complex: bool) -> (Option<bool>, bool) {
+    let all: Vec<(u32, Option<bool>, u32)> = STATES.lock().unwrap().iter().filter(|(_, s)| s.visible.is_some() || s.hold != 0).map(|(&h, s)| (h, s.visible, s.hold)).collect();
+    let (_, visible, hold) = all.into_iter().find(|&(h, ..)| frame(cpu, h) == Some((p, complex))).unwrap_or_default();
+    (visible, hold & crate::game::holds::VISIBLE != 0)
+}
+
+/// Whether the script has placed a frame of the game's.
+pub(super) fn placed_by_script(cpu: &mut dyn Cpu, p: u32, complex: bool) -> bool {
+    let all: Vec<u32> = STATES.lock().unwrap().iter().filter(|(_, s)| s.placed()).map(|(&h, _)| h).collect();
+    all.into_iter().any(|h| frame(cpu, h) == Some((p, complex)))
+}
+
+/// Every frame the script has placed held there, or no more (not one it
+/// holds itself): the game's own placing meanwhile isn't made up for.
+pub(super) fn hold_places(cpu: &mut dyn Cpu, on: bool) {
+    use crate::game::holds::{self, PLACE, POINTS};
+    let all: Vec<u32> = STATES.lock().unwrap().iter().filter(|(_, s)| s.placed() && s.hold & POINTS == 0).map(|(&h, _)| h).collect();
+    for h in all {
+        let Some((p, complex)) = frame(cpu, h) else { continue };
+        if on {
+            holds::hold(cpu, p, complex, PLACE);
+        } else {
+            holds::release(p, complex, PLACE);
+        }
+    }
+}
+
 /// A simple frame's String or Texture.
 fn region(p: u32) -> bool {
     matches!(crate::game::inspector::class(p).as_str(), "CSimpleFontString" | "CSimpleTexture")
@@ -917,6 +988,8 @@ pub fn settle(cpu: &mut dyn Cpu) {
         hold_again(cpu, *h, s.hold);
     }
     crate::game::frame_events::listen_all(cpu);
+    crate::game::frame_hud::settle(cpu);
+    crate::game::reforged_interface::settle(cpu);
     match CURSOR.load(std::sync::atomic::Ordering::Relaxed) {
         0 => {}
         c => put_cursor(cpu, c == 2),
@@ -1007,6 +1080,14 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.looks = s.looks.iter().filter(|(k, v)| before.looks.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
     }
     put(cpu, h, &one);
+    if one.placed() {
+        if let Some((p, _)) = frame(cpu, h) {
+            crate::game::frame_hud::placed(p);
+        }
+        if crate::game::frame_hud::keeps_places() {
+            hold_again(cpu, h, crate::game::holds::PLACE);
+        }
+    }
 }
 
 /// The frames' numbers and states, for a save.
@@ -1284,6 +1365,7 @@ fn convert(c: &mut Call) -> u64 {
 
 fn get_origin_frame(c: &mut Call) -> u64 {
     let (kind, i) = (c.arg(0), c.arg(1));
+    made_by_now(c.cpu, kind);
     if origin(kind, i).is_none() && rd(GAME_UI) != 0 {
         return 0;
     }
@@ -1418,6 +1500,7 @@ fn add_text(c: &mut Call) -> u64 {
         return 0;
     }
     change(c.cpu, f, |s| s.added.push(t));
+    crate::game::frame_scroll::added(f);
     let most = match rd(p + 0x1F8) {
         0 => 1024,
         n => n.min(1024) as usize,
@@ -1522,12 +1605,11 @@ fn is_visible(c: &mut Call) -> u64 {
     settle(c.cpu);
     // A CFrame's own (its +0xB0's bit 0: hidden), a CSimpleFrame's
     // (+0x94: shown); a String or Texture: its frame's.
-    match frame(c.cpu, f) {
-        Some((p, true)) => (rd(p + 0xB0) & 1 == 0) as u64,
-        Some((p, false)) if region(p) => 1,
-        Some((p, false)) => (rd(p + 0x94) != 0) as u64,
-        None => 0,
-    }
+    frame(c.cpu, f).is_some_and(|(p, complex)| is_shown(p, complex)) as u64
+}
+
+pub(super) fn is_shown(p: u32, complex: bool) -> bool {
+    if complex { rd(p + 0xB0) & 1 == 0 } else { region(p) || rd(p + 0x94) != 0 }
 }
 
 /// What a native sets, put each time (the player, the game change it
@@ -1988,21 +2070,14 @@ fn enable_cursor(c: &mut Call) -> u64 {
     0
 }
 
-/// The window's size as a map is told it: in the system's own pixels
-/// (points), not the display's (a Retina window of 1440 points: 1440, not
-/// 2880): what it lays out by it comes out as big as it's meant.
-fn logical(pixels: f32) -> u64 {
-    // The window's pixels to a game's, over the display's to a point.
-    let points = crate::win::host::scale() / crate::win::host::display().scale.max(0.1);
-    (pixels as f64 * points).round() as i32 as u32 as u64
-}
-
+/// The window's size as the game has it (its GetClientRect): the pixels of the
+/// mouse's natives and of `BlzFrameToPixelX` too, the display's own.
 fn client_width(_: &mut Call) -> u64 {
-    logical(window().0)
+    window().0 as u32 as u64
 }
 
 fn client_height(_: &mut Call) -> u64 {
-    logical(window().1)
+    window().1 as u32 as u64
 }
 
 pub const NATIVES: &[Native] = &[
