@@ -626,6 +626,42 @@ who saves.
 - `null` is `""`: an empty text, a button with no picture. No such type,
   none for it (a unit's activated icon): `""`, 0, nothing set.
 
+### Items, skins, the interface's race
+
+`src/game/reforged_items.rs`; checked by `MAP=reforged-items
+tests/maps/reforged.sh`, its scenes looked at. What's kept is by the item's or
+unit's numbers, and saved.
+
+- **An item's own texts**: that item's alone, at once in the inventory, over the
+  item on the ground, in its panel; kept when dropped, given. `BlzSetItemName`
+  is the name, in `GetItemName` too; `BlzSetItemTooltip` the title of the hint in
+  the inventory (without it the name), `BlzSetItemExtendedTooltip` its text,
+  `BlzSetItemDescription` the panel's, `BlzSetItemIconPath` the icon ("": the
+  type's again). They may differ between players. The getter of the tooltip
+  gives till then the type's "Purchase ...", which the shop has. The hint takes
+  63 bytes of a title, 511 of a text: the game's own room.
+- **Stacking**: 1.26a's items don't stack: `BlzGetAbsorbingItem`,
+  `BlzGetStackingItemSource`, `BlzGetStackingItemTarget` null, the charges 0, not
+  absorbed.
+- **`SetItemColor`**, `BlzSetItemColor`: the team's colour in the model of the
+  item on the ground (`flag`); a colour out of 0 to 15 does nothing.
+- **`BlzSetUnitSkin`**, `BlzCreateUnitWithSkin`: another type's model, scale,
+  tint, shadow, circle, mark on the ground, words of animations, sounds, icon and
+  portrait. The name, the missiles and all that counts (collision, attack, speed)
+  stay the type's: the game goes the same, to the last digit. A scale or a tint
+  the script gave stays. Effects attached are lost; the animation begins anew.
+  Its own type's code takes the skin off; an unknown one does nothing. A unit
+  that morphs or upgrades takes the new type's look, and `BlzGetUnitSkin` gives
+  that type.
+- **`BlzSetItemSkin`**, `BlzCreateItemWithSkin`: another item's model, scale, tint
+  and icon; a unit's code does nothing.
+- **`SetPlayerRaceSkin`**: the interface of a race for that player, before it's
+  made: in `config` (in the map's own, or a `function config` of the project's
+  code); later nothing. Human, orc, night elf, undead, demon; another
+  preference: the player's own.
+- **`SkinManagerGetLocalPath`**: what the local player's interface has for a key
+  of `war3skins.txt` (`"Cursor"`), "" for one it hasn't.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

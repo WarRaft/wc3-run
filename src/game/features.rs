@@ -168,7 +168,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_damage::forget();
     super::reforged_abilities::forget();
     super::reforged_texts::forget();
-    super::reforged_items::forget();
+    super::reforged_items::map_opened(path);
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {

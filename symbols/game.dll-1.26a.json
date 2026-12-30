@@ -515,6 +515,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F26B9E0",
+      "name": "Widget_SetModel",
+      "conv": "thiscall",
+      "about": "(the widget; the file, 1: what's attached taken off): method +0x88.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F26FE20",
       "name": "Unit_ShowAgain",
       "conv": "fastcall",
@@ -578,6 +586,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F283830",
+      "name": "Unit_SetShadow",
+      "conv": "thiscall",
+      "about": "(the unit; whether, 0): its shadow's images, +0x25c, +0x260.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2840A0",
       "name": "Unit_DropTask",
       "conv": "thiscall",
@@ -590,6 +606,22 @@
       "name": "Unit_CanImmediate",
       "conv": "thiscall",
       "about": "(an order, a player, flags): 0 or 0xDC if one of its abilities takes it; else a reason (0xDD none). For a point 0x6F279560, a target 0x6F279630, an instant point 0x6F279720, an instant target 0x6F279800 (the inventory's alone).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F285910",
+      "name": "Unit_AddTypeWords",
+      "conv": "thiscall",
+      "about": "(the unit; a type): the type's words of animations (Animprops) with the unit's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F285950",
+      "name": "Unit_RemoveTypeWords",
+      "conv": "thiscall",
+      "about": "(the unit; a type).",
       "status": "replaced",
       "source": "manual"
     },
@@ -634,6 +666,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F28E170",
+      "name": "Unit_PlaceUberSplat",
+      "conv": "fastcall",
+      "about": "By its type, +0x2d0; the one before taken off.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F294A40",
       "name": "Order_NewImmediate",
       "about": "An order made (its number, 0xD0000 + n, at +0x24; +0x20 its flags: 4 given with Shift; +0x2C the next). With a point 0x6F294B30, with a target and a point 0x6F294D40, an instant one 0x6F294E40.",
@@ -645,6 +685,14 @@
       "name": "Unit_EndTasks",
       "conv": "thiscall",
       "about": "What the unit does ended (0xD0144 told to its abilities), its tasks destroyed; its orders stay.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F296C40",
+      "name": "Unit_ScaleCircles",
+      "conv": "thiscall",
+      "about": "(the unit; a scale, -1 its type's): +0x44, +0x48, +0x278.",
       "status": "replaced",
       "source": "manual"
     },
@@ -661,6 +709,14 @@
       "name": "Types_Find",
       "conv": "thiscall",
       "about": "(the units' types, 0x6fab445c; the hash, a pointer to the type): its record: +0x19c the collision's size, +0x1f0 the occluder's height.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F29B700",
+      "name": "Unit_SetModel",
+      "conv": "thiscall",
+      "about": "Widget_SetModel, then the circles.",
       "status": "replaced",
       "source": "manual"
     },
@@ -701,6 +757,14 @@
       "conv": "thiscall",
       "about": "An order put at the end of the unit's list (+0x19C the first, +0x1A8 the last, +0x1B4 how many: 0 after a load), begun if it does nothing. Not for a dead one (+0x5C 0x100) nor with more than 500.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2A1F20",
+      "name": "Unit_ChangeType",
+      "conv": "thiscall",
+      "about": "(the unit; the type, 9 more): a morph, an upgrade.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -755,6 +819,14 @@
       "at": "0x6F2AB130",
       "name": "Room_SameLevel",
       "about": "Cells_Room's callback: is the cliff's level there that of the place asked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2AE260",
+      "name": "Widget_ChangeType",
+      "conv": "thiscall",
+      "about": "The part of both: the model, colour, scale, blend, tint, pathing.",
       "status": "replaced",
       "source": "manual"
     },
@@ -819,6 +891,22 @@
       "name": "Item_RemoveAbilities",
       "conv": "thiscall",
       "about": "(this: an item): dropped, its abilities taken off the unit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B88A0",
+      "name": "ItemTypes_Find",
+      "conv": "thiscall",
+      "about": "(the items' types, 0x6fab4bcc; the hash, a pointer to the type): its record: +0x84 the model, +0x90 the scale, +0x94 the tint.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B91D0",
+      "name": "Item_ChangeType",
+      "conv": "thiscall",
+      "about": "(the item; the type).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1840,6 +1928,21 @@
       "source": "manual"
     },
     {
+      "at": "0x6F31B4B0",
+      "name": "Skin_Find",
+      "conv": "fastcall",
+      "about": "(a race's name): its table of war3skins.txt.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F31B800",
+      "name": "Type_Sounds",
+      "about": "(EAX the type): its set of sounds, by the table 0x6fab582c.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F31CD00",
       "name": "TypeUI_Clear",
       "about": "The tables of both records emptied: as a map is loaded (by 0x6F24F1A0), and by 0x6F332690.",
@@ -1863,10 +1966,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F31F4C0",
+      "name": "Skin_Now",
+      "conv": "fastcall",
+      "about": "The race's table of war3skins.txt, 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F31F510",
+      "name": "Skin_Set",
+      "conv": "fastcall",
+      "about": "(a race's name in war3skins.txt, kept by its pointer in 0x6fab5100): 0 for one unknown.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F31F530",
       "name": "Skin_Text",
       "conv": "fastcall",
-      "about": "A name of war3skins.txt, the map's own first.",
+      "about": "A name of war3skins.txt, the map's own first. (a key of war3skins.txt, a race's name or 0 for the interface's): CustomSkin's, the race's, Default's; 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F31F660",
+      "name": "Skin_Number",
+      "conv": "fastcall",
+      "about": "As Skin_Path, a number.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1890,7 +2017,7 @@
       "at": "0x6F32C880",
       "name": "Object_UI",
       "conv": "fastcall",
-      "about": "The same of another type (UnitUIDef: a unit's, an item's, an upgrade's).",
+      "about": "The same of another type (UnitUIDef: a unit's, an item's, an upgrade's). A type's record of looks and texts, units' and items' alike, 0 for one unknown: +0x34 the model, +0x38 the portrait's, +0x48 uberSplat, +0x4c the shadow, +0x50 a building's, +0x54 the circle's scale, +0x58 its height, +0x80 the shadow's x, y, w, h, +0x98 maxPitch, maxRoll, elevPts, elevRad, +0xac the tint, +0xb0 the scale, +0xb4 a building, +0xcc the pathing's footprint, +0xfc Animprops, +0x238 Specialart, +0x244 Art, +0x258 Tip, +0x264 Ubertip, +0x270 Hotkey.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1903,10 +2030,83 @@
       "source": "manual"
     },
     {
+      "at": "0x6F32CFD0",
+      "name": "Type_Model",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32CFF0",
+      "name": "Type_PortraitModel",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F32D010",
       "name": "UnitType_UberSplat",
       "conv": "fastcall",
       "about": "(a type) its uberSplat's name, of unitUI.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D030",
+      "name": "Type_Shadow",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D050",
+      "name": "Type_BuildingShadow",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D070",
+      "name": "Type_CircleScale",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D090",
+      "name": "Type_CircleHeight",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D0B0",
+      "name": "Type_Footprint",
+      "conv": "fastcall",
+      "about": "The pathing texture's, not the model's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D0F0",
+      "name": "Type_Description",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D250",
+      "name": "Type_ShadowPlace",
+      "conv": "fastcall",
+      "about": "(where, the type): x, y.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D2A0",
+      "name": "Type_ShadowSize",
+      "conv": "fastcall",
+      "about": "(where, the type): w, h.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1927,10 +2127,33 @@
       "source": "manual"
     },
     {
+      "at": "0x6F32D390",
+      "name": "Type_Tint",
+      "conv": "fastcall",
+      "about": "(where, the type).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32D3C0",
+      "name": "Type_Scale",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F32DBE0",
       "name": "Type_Name",
       "conv": "fastcall",
       "about": "(a unit's type, which of its names).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F32DC30",
+      "name": "Type_SpecialArt",
+      "conv": "fastcall",
+      "about": "(the type, which).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1946,7 +2169,7 @@
       "at": "0x6F32DCB0",
       "name": "Type_Icon",
       "conv": "fastcall",
-      "about": "(a type, which level's icon).",
+      "about": "(a type, which level's icon). (the type, which): Art.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1954,7 +2177,7 @@
       "at": "0x6F32DCF0",
       "name": "Type_Tip",
       "conv": "fastcall",
-      "about": "(a type, the level).",
+      "about": "(a type, the level). (the type, which).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1962,7 +2185,7 @@
       "at": "0x6F32DD30",
       "name": "Type_Ubertip",
       "conv": "fastcall",
-      "about": "(a type, the level).",
+      "about": "(a type, the level). (the type, which; 1).",
       "status": "replaced",
       "source": "manual"
     },
@@ -2031,10 +2254,33 @@
       "source": "manual"
     },
     {
+      "at": "0x6F330820",
+      "name": "Skin_Load",
+      "about": "war3skins.txt's races (`Skins`) read into the table.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F330AF0",
+      "name": "Unit_PlaySound",
+      "conv": "fastcall",
+      "about": "(the unit, which of its set's, 0 to 5).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F331D00",
       "name": "Sound_WaitSilent",
       "conv": "fastcall",
       "about": "Before a map loads: the menu's sounds waited out, 25 ms a time (5 of 127 off the music each), at most 2.5 s, then stopped.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F332700",
+      "name": "UI_ShowAgain",
+      "conv": "fastcall",
+      "about": "(flags, 0): what's chosen is shown anew.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2118,6 +2364,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F34E680",
+      "name": "CargoPlace_Show",
+      "conv": "thiscall",
+      "about": "(a unit's place in a transport's panel; the unit, 3 more): the icon only where the type +0x128 is another.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F355540",
+      "name": "UnitPlace_Show",
+      "conv": "thiscall",
+      "about": "(one's place among many chosen; the unit, whether it's the one whose commands are shown): the icon only where the type +0x128 is another.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3558B0",
+      "name": "ItemPanel_Show",
+      "conv": "fastcall",
+      "about": "The panel of an item chosen, +0x124: its name and description.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F357770",
+      "name": "Portrait_ShowType",
+      "conv": "thiscall",
+      "about": "(the portrait; a type, ...): one who speaks.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3579B0",
       "name": "Portrait_Animate",
       "about": "The portrait's animation by words (\"Portrait\", \"Portrait Talk\").",
@@ -2136,6 +2414,14 @@
       "name": "UnitHint_Show",
       "conv": "thiscall",
       "about": "(the hint over what's under the mouse; that).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3625F0",
+      "name": "Portrait_ShowUnit",
+      "conv": "thiscall",
+      "about": "(the portrait, the interface's +0x3f4; the unit, whether anew): anew where the unit +0x238 or the type +0x23c is another.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2159,7 +2445,7 @@
       "at": "0x6F369930",
       "name": "ItemsPanel_Show",
       "conv": "fastcall",
-      "about": "The six places of the items; the type each shows kept (+0x130, 8 bytes each): its icon is changed with that only.",
+      "about": "The six places of the items; the type each shows kept (+0x130, 8 bytes each): its icon is changed with that only. (the bar; its unit +0x124; slots, how many +0x12c, each the type shown and the button +0x130): an icon only where the type is another.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2190,7 +2476,7 @@
       "at": "0x6F370A90",
       "name": "HeroIcons_Show",
       "conv": "thiscall",
-      "about": "(whether to) The heroes' icons at the left; the type each shows kept in its button (+0x1C8).",
+      "about": "(whether to) The heroes' icons at the left; the type each shows kept in its button (+0x1C8). (the heroes' bar, the interface's +0x3dc; whether when hidden too): an icon only where the button's type +0x1c8 is another.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2229,6 +2515,14 @@
       "name": "HealthBar_Name",
       "conv": "cdecl",
       "about": "The one text with a name and level over a bar, made when first asked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3798B0",
+      "name": "Unit_UpdateBar",
+      "conv": "fastcall",
+      "about": "The unit's bar of life.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2358,6 +2652,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3A2840",
+      "name": "Game_SetOwnSkin",
+      "conv": "fastcall",
+      "about": "(the game): the interface by the local player's race, +0x260. At a game's start and a save's load.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3A8060",
       "name": "Game_ScriptState",
       "conv": "fastcall",
@@ -2370,6 +2672,14 @@
       "name": "Script_Evaluate",
       "conv": "thiscall",
       "about": "A filter's or a condition's function run: this [0x6FAB65F4]; the code's number, where its value goes, where its thread's number is (0: one is made for it and, when it has ended, destroyed), two flags, the trigger; pops 24. 1: done. One that only looks runs with no thread: src/jass/game.rs (on_evaluate).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3B0B70",
+      "name": "Game_Load",
+      "conv": "thiscall",
+      "about": "(the game; the save's stream): a save's game loaded, its interface made on the way, before the map script's part is read.",
       "status": "replaced",
       "source": "manual"
     },
@@ -12698,6 +13008,22 @@
       "name": "Sprite_MeetsSegment",
       "conv": "thiscall",
       "about": "(EDX the first end; the second, 0, where the part goes) its model's sphere, then its triangles.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3070",
+      "name": "Sprite_SetBlend",
+      "conv": "thiscall",
+      "about": "(the sprite; a real): the seconds between two animations.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3190",
+      "name": "Sprite_SetScale",
+      "conv": "thiscall",
+      "about": "(the sprite; a real).",
       "status": "replaced",
       "source": "manual"
     },
