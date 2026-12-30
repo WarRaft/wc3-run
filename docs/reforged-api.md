@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 552
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 114 (110 of them UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 177 (166 of them UjAPI's
 too).
 
 ## The stand
@@ -20,7 +20,7 @@ written by `Preload` files and compared:
 | Side | How | For |
 |---|---|---|
 | ours | wc3-run | every native |
-| UjAPI | its original DLLs in the emulator (`WC3RUN_MODS`, [host.md](host.md)), or `../ujapi-test` in the VM | the 384 it has |
+| UjAPI | its original DLLs in the emulator (`WC3RUN_MODS`, [host.md](host.md)); where it's in doubt, its own launcher in the VM (`tests/windows/ujapi.sh <map>`) | the 384 it has |
 | Reforged | the user runs the same map; never disassembled | what UjAPI lacks, and where UjAPI is in doubt |
 
 Then ours by itself, with every group of natives: its replay (the same lines,
@@ -85,6 +85,35 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   - the player's events lost their data in UjAPI from some point of the test
     on (after types out of range were set); ours refuse such types;
   - `Get`/`SetPlayerHandicapDamage` did nothing in UjAPI (always 0).
+- Queued orders (`tests/maps/reforged-orders`), UjAPI 1.1.42.428's against
+  ours, which are the game's own Shift:
+  - of three moves queued its unit does the first and stops; ours all;
+  - a target order (`smart`) after a move, a hold between two moves aren't in
+    its count, an item isn't given; its `BlzQueueBuildOrderById` answers
+    false and nothing's built;
+  - it answers true for an order the unit hasn't, a dead unit, a null target;
+    ours what `Issue...` answers;
+  - its order events come for each call, and again as an order begins; ours as
+    one begins;
+  - `BlzUnitForceStopOrder` leaves its unit standing with the order still
+    counted; ours goes on to the next;
+  - `BlzUnitInterruptAttack` cuts the swing in both; UjAPI's unit then stands,
+    its order still the attack, ours swings again (jassdoc: "interrupts
+    unit's current attack"; Reforged not tried).
+- Command events: UjAPI's two natives return null, so nothing to compare with
+  (`tests/maps/reforged-commands`). Ours by their use in Reforged's Blizzard.j
+  (the ability `AHbu`, `Aque`, 0) and jassdoc's "button click". What Reforged
+  gives for `GetTriggerEventId`, for a button that can't be paid for and for
+  one shut isn't known.
+- Units and players (`tests/maps/reforged-units`; UjAPI's lines the same by its
+  own launcher). Ours by the site's posts, that say what Reforged does:
+  - `BlzUnitCancelTimedLife` kills; UjAPI's unit lives on;
+  - `BlzGetUnitZ` has the type's occluder's height; UjAPI's hasn't;
+  - `BlzGetPlayerTownHallCount` counts by tiers; UjAPI gave 0 for a town
+    hall and a castle.
+  Ours by what the name says: `BlzSetUnitName` changes `GetUnitName` (not in
+  UjAPI), a unit with `Aloc` or hidden isn't selectable (it is in UjAPI),
+  `SetPlayerHandicapReviveTime` works (0 always in UjAPI).
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -104,7 +133,8 @@ from what the game already has to what it hasn't at all.
    59 constants wait for their natives, being of 1.26a's own types, whose
    natives take them and don't know them: events (17), 13 players' colours,
    the camera's fields (7), volume groups (7), a race; and 14 of the frames'.
-2. **Units and events:** damage (12 natives) done; units (26), players (3), triggers (7), queued orders (9).
+2. **Units and events.** Done: units (30), players (11), damage events (8),
+   triggers (9), queued orders. Of units left `BlzUnitEnableAuras`.
 3. **Abilities and items:** a unit's ability by its handle, its cooldown, cost
    (34); items (10), tooltips, icons and their places; skins (7).
 4. **Fields** (80 natives, some 1000 constants): one table of a field's code,

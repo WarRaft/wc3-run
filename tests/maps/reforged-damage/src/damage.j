@@ -105,7 +105,7 @@ library DamageTests initializer Init requires HealTests
             call Say("  nested", B(Hit(a, b, 30.0, false, ATTACK_TYPE_PIERCE, DAMAGE_TYPE_COLD)))
             call Say("  after it", Event())
         elseif what == WAIT then
-            call TriggerSleepAction(0.5)
+            call TriggerSleepAction(2.0)
             set waited = Event()
             call BlzSetEventDamage(5.0)
             set waited = waited + " set " + R2S(GetEventDamage())

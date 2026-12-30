@@ -4837,13 +4837,13 @@ about = "(as 0x6f4773a0; a pointer to a real): the least it may be."
 
 [[function]]
 at = 0x6F2A6440
-name = "Unit_Stop"
+name = "Unit_Suspend"
 conv = "thiscall"
 about = "(the unit, 0) +0x54 one more; the first time its orders stop: a stun, a pause."
 
 [[function]]
 at = 0x6F282B30
-name = "Unit_GoOn"
+name = "Unit_Resume"
 conv = "fastcall"
 about = "+0x54 one less."
 
@@ -5124,12 +5124,6 @@ conv = "thiscall"
 about = "(the agent; pops 4) the agent's id (two words, -1 -1 none) written at ECX."
 
 [[function]]
-at = 0x6F4786B0
-name = "AgentId_Agent"
-conv = "thiscall"
-about = "The agent of the id at ECX, 0 if it's gone."
-
-[[function]]
 at = 0x6F430C80
 name = "Script_HandleOf"
 conv = "thiscall"
@@ -5140,3 +5134,189 @@ at = 0x6F3C8850
 name = "jass_UnitDamageTarget"
 conv = "cdecl"
 about = "The attack's type below 8 (the table has 7), the weapon's below 25; the flags 0x100 (an attack), 1 (ranged)."
+
+# Orders, the command card, a trigger's executions
+
+[[function]]
+at = 0x6F0CCB00
+name = "Attack_End"
+conv = "thiscall"
+about = "An attack's swing over or cut (this the ability): its target (+0x6C), timers and its flag 4 of +0x20 (it swings) off; then what the unit has to do next."
+
+[[function]]
+at = 0x6F0D16E0
+name = "Attack_Event"
+conv = "thiscall"
+about = "CAbilityAttack's events (vtable +0xC): 0xD000F an attack order, 0xD0144 what the unit does ended, 0xD0168 a swing."
+
+[[function]]
+at = 0x6F2831A0
+name = "Unit_DropQueuedOrders"
+conv = "thiscall"
+about = "Every order of a unit's after the current one destroyed."
+
+[[function]]
+at = 0x6F283340
+name = "Unit_DropOrder"
+conv = "thiscall"
+about = "The current order destroyed, the next the current."
+
+[[function]]
+at = 0x6F2840A0
+name = "Unit_DropTask"
+conv = "thiscall"
+about = "The first of what the unit has to do (+0x174, its tasks) done with."
+
+[[function]]
+at = 0x6F2844D0
+name = "Unit_CanImmediate"
+conv = "thiscall"
+about = "(an order, a player, flags): 0 or 0xDC if one of its abilities takes it; else a reason (0xDD none). For a point 0x6F279560, a target 0x6F279630, an instant point 0x6F279720, an instant target 0x6F279800 (the inventory's alone)."
+
+[[function]]
+at = 0x6F28CB70
+name = "Unit_OrderHolds"
+conv = "thiscall"
+about = "Whether a queued order can still be begun (its target there, seen ...)."
+
+[[function]]
+at = 0x6F294A40
+name = "Order_NewImmediate"
+about = "An order made (its number, 0xD0000 + n, at +0x24; +0x20 its flags: 4 given with Shift; +0x2C the next). With a point 0x6F294B30, with a target and a point 0x6F294D40, an instant one 0x6F294E40."
+
+[[function]]
+at = 0x6F2964E0
+name = "Unit_EndTasks"
+conv = "thiscall"
+about = "What the unit does ended (0xD0144 told to its abilities), its tasks destroyed; its orders stay."
+
+[[function]]
+at = 0x6F29DFF0
+name = "Unit_BeginOrder"
+conv = "thiscall"
+about = "(an order of its list, 1 to go on): its abilities given the order, its tasks set."
+
+[[function]]
+at = 0x6F29E110
+name = "Unit_NextOrder"
+conv = "thiscall"
+about = "Unit_DropOrder, then the first order that holds (Unit_OrderHolds) begun."
+
+[[function]]
+at = 0x6F29ED60
+name = "Unit_GoOn"
+conv = "thiscall"
+about = "The unit's tasks done one by one till one takes time; none left: Unit_NextOrder."
+
+[[function]]
+at = 0x6F2A0510
+name = "Unit_AppendOrder"
+conv = "thiscall"
+about = "An order put at the end of the unit's list (+0x19C the first, +0x1A8 the last, +0x1B4 how many: 0 after a load), begun if it does nothing. Not for a dead one (+0x5C 0x100) nor with more than 500."
+
+[[function]]
+at = 0x6F2A4A10
+name = "Unit_DropOrders"
+conv = "thiscall"
+about = "Every order destroyed, the current too, what it does ended."
+
+[[function]]
+at = 0x6F2A4AB0
+name = "Unit_GiveOrder"
+conv = "thiscall"
+about = "(an order, 1 in place of all others or 0 before them, 1 to tell the triggers). Pops 12."
+
+[[function]]
+at = 0x6F2A4B80
+name = "Unit_Stop"
+conv = "thiscall"
+about = "Given an order 0 (Unit_GiveOrder)."
+
+[[function]]
+at = 0x6F2CA800
+name = "Command_ToUnits"
+about = "A player's order for what's selected, unit by unit: with Shift the order's flag 4 and Unit_AppendOrder, else Unit_GiveOrder."
+
+[[function]]
+at = 0x6F37C420
+name = "CommandCard_Do"
+conv = "thiscall"
+about = "A command of the card (its ability or object, its order, its kind, a target, another, flags): carried out, or the mode of choosing a target or a place set. Called as a button's pressed (0x6F380CA0 the mouse, 0x6F382150 a key, 0x6F380E30 an item's) and as the target (0x6F3658B0), the place (0x6F39CB20) is chosen. 1 done. Never in a replay. Pops 24."
+
+[[function]]
+at = 0x6F380CA0
+name = "CommandCard_Clicked"
+conv = "thiscall"
+about = "A button's click (event +0xC the button: +0x190 its data: +4 the ability, +8 the orders, +0x10 their kinds by the mouse's button)."
+
+[[function]]
+at = 0x6F3658B0
+name = "TargetMode_Clicked"
+conv = "thiscall"
+about = "The target of a command chosen."
+
+[[function]]
+at = 0x6F39CB20
+name = "BuildMode_Clicked"
+conv = "thiscall"
+about = "The place to build at chosen."
+
+[[function]]
+at = 0x6F41FA00
+name = "Selection_Shown"
+conv = "thiscall"
+about = "The unit shown of a player's selection (the player's +0x34): [this+0x1E0]."
+
+[[function]]
+at = 0x6F42A610
+name = "Response_PushNumber"
+conv = "thiscall"
+about = "(which, a number): an event response that's not an agent (6: GetTriggerEventId, the event less 0x80200); popped with Response_Pop(which, 0)."
+
+[[function]]
+at = 0x6F4472F0
+name = "TriggerExecution_End"
+conv = "fastcall"
+about = "An execution's timer, actions and thread (+0x50) destroyed."
+
+[[function]]
+at = 0x6F447340
+name = "TriggerExecution_Run"
+conv = "thiscall"
+about = "A trigger's execution run or gone on with: its actions (+0x60) from the one that slept (+0x54); not while it waits for others (+0x80 how many); +0x78 set: no more of them. At the end 0x80274 told, itself destroyed."
+
+[[function]]
+at = 0x6F4481A0
+name = "Trigger_Start"
+conv = "thiscall"
+about = "An execution (CTriggerExecution) made and run: +0x60 of the trigger how many run or wait, less one as each tells its end (0x80274, Trigger_Event)."
+
+[[function]]
+at = 0x6F448360
+name = "Trigger_Event"
+conv = "thiscall"
+about = "CTriggerWar3's events (vtable +0xC): 0x80274 an execution's end, else the trigger's own, with its responses."
+
+[[function]]
+at = 0x6F4786B0
+name = "Agent_Referred"
+conv = "thiscall"
+about = "The agent a reference in another is to (two numbers, -1 both: none)."
+
+[[function]]
+at = 0x6F43F620
+name = "TriggerExecution_SendWake"
+conv = "fastcall"
+about = "ECX an execution, EDX its count of wakes (+0x90): the player's command 0x62 that wakes its thread a turn later (its sleep's timer went off). In no save: a sleep that ends as the game's saved is lost."
+
+[[function]]
+at = 0x6F447700
+name = "TriggerExecution_Wake"
+conv = "thiscall"
+about = "Command 0x62 come: run on (TriggerExecution_Run) if its count is still the execution's, one more then."
+
+[[function]]
+at = 0x6F445870
+name = "TriggerExecution_SoundTick"
+conv = "fastcall"
+about = "The timer of one that waits for a sound (+0x94, till +0x98 ms before its end): goes off again, or wakes it (TriggerExecution_SendWake)."

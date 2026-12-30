@@ -36,6 +36,17 @@ The game's `S2I` is MSVCR80's `atoi`. Visual C++ 2005's CRT saturates
 `tests/wine/atoi.c`, built with VC8's static CRT (`/MT`: the same code as
 MSVCR80, Wine's own msvcr80 not in the way) and run under Wine.
 
+## A sleep that ends at the save
+
+A thread's sleep is timed by the clock, not the game's time, and its timer
+doesn't wake it: a command of the player (0x62, 0x6F43F620: the execution's
+two ids and its count of wakes, +0x90) does, a turn later (0x6F447700). A
+save made between the two has neither, and the thread, loaded, sleeps for
+good: the game on Windows lost 4 of 200 sleeps ending 1.9-2.7 s with a save
+at 2 s. With the computer busy the game's time falls behind the clock and the
+sleeps catch up at once: all 200 lost then. So the tests with a sleep across
+a save (`reforged.sh`, `execute.sh`) are run one at a time.
+
 ## Checked
 
 `tests/maps/saveload.sh`: the map `tests/maps/saveload` saves itself and

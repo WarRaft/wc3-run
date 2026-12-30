@@ -3,7 +3,7 @@
 A Windows VM (Parallels, Windows 11 x64; any will do) runs the original
 game for what neither wc3-run nor Wine can settle: replays recorded on
 Windows, played in wc3-run turn by turn (`WC3RUN_DESYNC=1`, with
-`WC3RUN_REPLACE=1 WC3RUN_SHADOW=1`).
+`WC3RUN_REPLACE=1`; `SHADOW=1 check.sh`: shadowed too).
 
 Set up once (PowerShell as administrator in the VM): OpenSSH's server
 (`Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0`, the

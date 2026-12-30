@@ -1,0 +1,34 @@
+# What the player presses (WC3RUN_SCRIPT, a step a line): the right arrow has
+# the map show the next unit, the up one write its lines (src/commands.j).
+# The peasant: Build, a farm, its place, another given up.
++7000ms:key 27
++7400ms:key 42
++7600ms:key 46
++7800ms:click 0.5 0.3
++8000ms:key 42
++8200ms:key 46
++8400ms:key 1B
+# Two footmen: Stop by the mouse and by its key, Move and where to, Hold
+# Position; the ground by the right button.
++8800ms:key 27
++9200ms:click 0.846 0.812
++9400ms:key 53
++9600ms:key 4D
++9800ms:click 0.4 0.3
++10000ms:key 48
++10200ms:rclick 0.5 0.4
+# The barracks: a footman.
++10600ms:key 27
++11000ms:key 46
+# The blacksmith: an upgrade.
++11400ms:key 27
++11800ms:key 53
+# The hero: Thunder Clap, Storm Bolt given up.
++12200ms:key 27
++12600ms:key 43
++12800ms:key 54
++13000ms:key 1B
+# The barracks again, nothing to pay with.
++13400ms:key 27
++13800ms:key 46
++14200ms:key 26

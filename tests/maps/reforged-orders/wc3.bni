@@ -1,0 +1,13 @@
+// Reforged's orders and triggers in jvm (MAP=reforged-orders tests/maps/reforged.sh), ours: what they give, written to Logs.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src,ours
+
+[build]
+script=jvm
+out=build/reforged-orders.w3x

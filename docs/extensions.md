@@ -68,7 +68,7 @@ Without them they're off, being slower.
 - **Shadow** (`WC3RUN_SHADOW=1`, with `WC3RUN_REPLACE`): on the live game,
   every call of a pure replacement (one with a check; not those of
   `NOT_PURE`, as the string natives, which make strings in the JASS
-  machine, nor one taking EAX).
+  machine, nor one taking EAX, nor Storm's: files, the registry, a heap).
   - Ours runs with its writes to the guest's memory journaled
     (`mem::journal_begin`/`end`: what each write overwrote, frames nesting)
     and undone, then the original on the same registers and stack, whose
@@ -78,6 +78,8 @@ Without them they're off, being slower.
   - Unlike a replay's checksum, a difference here is the call that made it.
     It also catches what no caller reads: what the original leaves in EAX.
   - The undoing knows writes, not a heap's state or the x87's.
+  - Behind the replacements now: seen to again before it's relied on.
+    `Normals_Compute`'s EAX (no result, never read) differs on each call.
 - **Live** (`WC3RUN_LIVE=1`, or a file of addresses: only those; with
   `WC3RUN_REPLACE`; `src/game/live.rs`): the same for any function made of
   ops (`native_calls.py`), pure or not. The original runs once, recorded
@@ -490,6 +492,33 @@ order, [reforged-api.md](reforged-api.md). A null or a bad index does nothing
   after it's gone, null at its place). `BlzGroupAddGroupFast(a, b)` puts
   b's units in a, `BlzGroupRemoveGroupFast(a, b)` takes b's out of a; how many
   went in or out. A group with itself: adds none, removes all.
+- Queued orders (`src/game/reforged_orders.rs`): `BlzQueueImmediateOrderById`,
+  `...Point...`, `...Target...`, `...InstantPoint...`, `...InstantTarget...`,
+  `...Build...`, `...NeutralImmediate...`, `...NeutralPoint...`,
+  `...NeutralTarget...` give the order as their `Issue...` does, its checks
+  and answer (false: not given), but at the end of the unit's orders, as a
+  player's with Shift: begun at once if the unit does nothing. At most 501; a
+  unit paused takes none, as with `Issue...`. A shop sells and a barracks trains
+  at once. The instant ones are the inventory's alone in 1.26a (`dropitem`,
+  852001: an item put down, given).
+- `BlzGetUnitOrderCount`: the current one too. `BlzUnitClearOrders(u, true)`
+  drops all after the current one, `(u, false)` all. `BlzUnitForceStopOrder(u,
+  clearQueue)` ends the current one: the next begins, or with `true` none.
+  What holds a unit paused stays. `BlzUnitInterruptAttack`: a swing cut
+  before it strikes; the unit swings again, its order kept.
+- `TriggerRegisterCommandEvent(t, ability, order)`: a player pressed a button of
+  the command card by the mouse or its key, before the order's given (nor needs
+  it be: a target not chosen, no gold). The ability is the button's: `AHbu` ...
+  with a building's name (`UnitId2String`), `Aque` with a unit's, a spell's with
+  its order; 0 any button of that order (`move`, `stop`: the game's have no
+  ability). `TriggerRegisterUpgradeCommandEvent(t, upgrade)`: an upgrade's
+  button. `GetTriggerPlayer`, `GetTriggerUnit` (the one shown, of many
+  selected); `GetTriggerEventId` 0. In every player's game, in a replay; what's
+  registered is saved.
+- `BlzTriggerIsRunning`: an execution of the trigger's actions runs or waits.
+  `BlzTriggerInterrupt` ends each: one waiting at once, one running (the
+  trigger's own thread) as the native returns; no other action is run. A trigger
+  waiting for it (`TriggerExecuteWait`) goes on; one it waits for isn't touched.
 - `ITEM_TYPE_EQUIPMENT`: a type of ours, 9; no item of the game's is of it.
 - Damage (`src/game/reforged_damage.rs`): `EVENT_UNIT_DAMAGING`,
   `EVENT_PLAYER_UNIT_DAMAGING` before the armour and all else,

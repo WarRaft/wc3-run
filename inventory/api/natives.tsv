@@ -19,8 +19,8 @@ abilities	BlzGetUnitAbilityCooldown	(unit, integer, integer) real		same			0
 abilities	BlzGetUnitAbilityCooldownPercent	(unit, integer) real					0
 abilities	BlzGetUnitAbilityCooldownRemaining	(unit, integer) real		same			0
 abilities	BlzGetUnitAbilityManaCost	(unit, integer, integer) integer		same			0
-abilities	BlzGetUnitAttackCooldown	(unit, integer) real		same			0
-abilities	BlzGetUnitMaxMana	(unit) integer		same			0
+abilities	BlzGetUnitAttackCooldown	(unit, integer) real		same	same		0
+abilities	BlzGetUnitMaxMana	(unit) integer		same	same		0
 abilities	BlzItemAddAbility	(item, integer) boolean		same			1
 abilities	BlzItemRemoveAbility	(item, integer) boolean		same			1
 abilities	BlzResetUnitTalents	(unit) nothing					0
@@ -34,8 +34,8 @@ abilities	BlzSetUnitAbilityCooldown	(unit, integer, integer, real) nothing		same
 abilities	BlzSetUnitAbilityCooldownPercent	(unit, integer, real) nothing					0
 abilities	BlzSetUnitAbilityCooldownRemaining	(unit, integer, real) nothing		near		SetAbilityRemainingCooldown (ability, real) nothing	0
 abilities	BlzSetUnitAbilityManaCost	(unit, integer, integer, integer) nothing		same			0
-abilities	BlzSetUnitAttackCooldown	(unit, real, integer) nothing		same			0
-abilities	BlzSetUnitMaxMana	(unit, integer) nothing		same			0
+abilities	BlzSetUnitAttackCooldown	(unit, real, integer) nothing		same	same		0
+abilities	BlzSetUnitMaxMana	(unit, integer) nothing		same	same		0
 abilities	BlzStartUnitAbilityCooldown	(unit, integer, real) nothing		same			0
 abilities	BlzUnitDisableAbility	(unit, integer, boolean, boolean) nothing		same			0
 abilities	BlzUnitHideAbility	(unit, integer, boolean) nothing		same			0
@@ -69,14 +69,14 @@ conversions	ConvertRegenType	(integer) regentype		same	same		0
 conversions	ConvertSubAnimType	(integer) subanimtype		same	same		0
 conversions	ConvertTargetFlag	(integer) targetflag		same	same		0
 conversions	ConvertTextAlignType	(integer) textaligntype		same	same		0
-damage events	BlzGetEventDamageTarget	() unit		same			0
-damage events	BlzGetEventDamageType	() damagetype		same			0
-damage events	BlzGetUnitBaseDamage	(unit, integer) integer		same			0
-damage events	BlzSetEventDamage	(real) nothing		same			0
-damage events	BlzSetEventDamageType	(damagetype) boolean		same			0
-damage events	BlzSetUnitBaseDamage	(unit, integer, integer) nothing		same			0
-damage events	GetPlayerHandicapDamage	(player) real		same			1
-damage events	SetPlayerHandicapDamage	(player, real) nothing		same			1
+damage events	BlzGetEventDamageTarget	() unit		same	same		0
+damage events	BlzGetEventDamageType	() damagetype		same	same		0
+damage events	BlzGetUnitBaseDamage	(unit, integer) integer		same	same		0
+damage events	BlzSetEventDamage	(real) nothing		same	same		0
+damage events	BlzSetEventDamageType	(damagetype) boolean		same	same		0
+damage events	BlzSetUnitBaseDamage	(unit, integer, integer) nothing		same	same		0
+damage events	GetPlayerHandicapDamage	(player) real		same	same		1
+damage events	SetPlayerHandicapDamage	(player, real) nothing		same	same		1
 destructables	BlzCreateDeadDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable					0
 destructables	BlzCreateDeadDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable					0
 destructables	BlzCreateDeadDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable					0
@@ -439,15 +439,15 @@ other	BlzIsSelectionCircleEnabled	() boolean		same			0
 other	BlzIsSelectionEnabled	() boolean		same			0
 other	BlzIsTargetIndicatorEnabled	() boolean		same			0
 other	BlzIsTerrainPathableEx	(real, real, pathingtype) boolean					0
-other	BlzQueueBuildOrderById	(unit, integer, real, real) boolean		same			0
-other	BlzQueueImmediateOrderById	(unit, integer) boolean		same			0
-other	BlzQueueInstantPointOrderById	(unit, integer, real, real, widget) boolean		same			0
-other	BlzQueueInstantTargetOrderById	(unit, integer, widget, widget) boolean		same			0
-other	BlzQueueNeutralImmediateOrderById	(player, unit, integer) boolean		same			0
-other	BlzQueueNeutralPointOrderById	(player, unit, integer, real, real) boolean		same			0
-other	BlzQueueNeutralTargetOrderById	(player, unit, integer, widget) boolean		same			0
-other	BlzQueuePointOrderById	(unit, integer, real, real) boolean		same			0
-other	BlzQueueTargetOrderById	(unit, integer, widget) boolean		same			0
+other	BlzQueueBuildOrderById	(unit, integer, real, real) boolean		same	same		0
+other	BlzQueueImmediateOrderById	(unit, integer) boolean		same	same		0
+other	BlzQueueInstantPointOrderById	(unit, integer, real, real, widget) boolean		same	same		0
+other	BlzQueueInstantTargetOrderById	(unit, integer, widget, widget) boolean		same	same		0
+other	BlzQueueNeutralImmediateOrderById	(player, unit, integer) boolean		same	same		0
+other	BlzQueueNeutralPointOrderById	(player, unit, integer, real, real) boolean		same	same		0
+other	BlzQueueNeutralTargetOrderById	(player, unit, integer, widget) boolean		same	same		0
+other	BlzQueuePointOrderById	(unit, integer, real, real) boolean		same	same		0
+other	BlzQueueTargetOrderById	(unit, integer, widget) boolean		same	same		0
 other	BlzSetMinShadowCastingPointLightCount	(integer) nothing					0
 other	BlzShowSkyBox	(boolean) nothing		same			0
 other	BlzShowTerrain	(boolean) nothing		same			0
@@ -467,17 +467,17 @@ other	SetEnemyStartLocPrioCount	(integer, integer) nothing		same			0
 other	SetMinimapIconOrphanDestroy	(minimapicon, boolean) nothing		same			1
 other	SetMinimapIconVisible	(minimapicon, boolean) nothing		same			0
 other	SetPortraitLight	(string) nothing		same			0
-players	BlzDecPlayerTechResearched	(player, integer, integer) nothing		same			0
-players	BlzForceHasPlayer	(force, player) boolean		same			0
-players	BlzGetPlayerTownHallCount	(player) integer		same			2
+players	BlzDecPlayerTechResearched	(player, integer, integer) nothing		same	same		0
+players	BlzForceHasPlayer	(force, player) boolean		same	same		0
+players	BlzGetPlayerTownHallCount	(player) integer		same	same		2
 players	GetBJMaxPlayerSlots	() integer		same	same		0
 players	GetBJMaxPlayers	() integer		same	same		0
 players	GetBJPlayerNeutralExtra	() integer		same	same		0
 players	GetBJPlayerNeutralVictim	() integer		same	same		0
-players	GetPlayerHandicapReviveTime	(player) real		same			1
+players	GetPlayerHandicapReviveTime	(player) real		same	same		1
 players	GetPlayerNeutralAggressive	() integer		same	same		0
 players	GetPlayerNeutralPassive	() integer		same	same		0
-players	SetPlayerHandicapReviveTime	(player, real) nothing		same			1
+players	SetPlayerHandicapReviveTime	(player, real) nothing		same	same		1
 skins	BlzCreateItemWithSkin	(integer, real, real, integer) item		same			0
 skins	BlzCreateUnitWithSkin	(player, integer, real, real, real, integer) unit		same			0
 skins	BlzGetItemSkin	(item) integer		same			0
@@ -500,44 +500,44 @@ sync and saving	BlzSendSyncData	(string, string) boolean		same			0
 sync and saving	BlzTriggerRegisterPlayerSyncEvent	(trigger, player, string, boolean) event		same			0
 sync and saving	SaveGameCheckpoint	(string, boolean) nothing		same			1
 sync and saving	SetMaxCheckpointSaves	(integer) nothing		same			0
-triggers	BlzGetEventAttackType	() attacktype		same			0
-triggers	BlzGetEventIsAttack	() boolean		same			0
-triggers	BlzGetEventWeaponType	() weapontype		same			0
-triggers	BlzSetEventAttackType	(attacktype) boolean		same			0
-triggers	BlzSetEventWeaponType	(weapontype) boolean		same			0
-triggers	BlzTriggerInterrupt	(trigger) nothing					0
-triggers	BlzTriggerIsRunning	(trigger) boolean					0
-triggers	TriggerRegisterCommandEvent	(trigger, integer, string) event		same			3
-triggers	TriggerRegisterUpgradeCommandEvent	(trigger, integer) event		same			1
-units	BlzGetLocalUnitZ	(unit) real		same			0
-units	BlzGetUnitAnimationDuration	(unit, string) real					0
-units	BlzGetUnitAnimationDurationByIndex	(unit, integer) real					0
-units	BlzGetUnitArmor	(unit) real		same			0
-units	BlzGetUnitCollisionSize	(unit) real		same			0
-units	BlzGetUnitDiceNumber	(unit, integer) integer		same			0
-units	BlzGetUnitDiceSides	(unit, integer) integer		same			0
-units	BlzGetUnitMaxHP	(unit) integer		same			0
-units	BlzGetUnitOrderCount	(unit) integer		same			0
-units	BlzGetUnitZ	(unit) real		same			0
-units	BlzIsUnitInvulnerable	(unit) boolean		same			0
-units	BlzIsUnitSelectable	(unit) boolean		same			0
-units	BlzPauseUnitEx	(unit, boolean) nothing		same			0
-units	BlzResetUnitAttack	(unit, integer) nothing					0
-units	BlzSetHeroProperName	(unit, string) nothing		same			0
-units	BlzSetUnitArmor	(unit, real) nothing		same			0
-units	BlzSetUnitDiceNumber	(unit, integer, integer) nothing		same			0
-units	BlzSetUnitDiceSides	(unit, integer, integer) nothing		same			0
-units	BlzSetUnitFacingEx	(unit, real) nothing		same			0
-units	BlzSetUnitMaxHP	(unit, integer) nothing		same			0
-units	BlzSetUnitName	(unit, string) nothing		same			0
-units	BlzShowUnitTeamGlow	(unit, boolean) nothing		same			0
-units	BlzUnitCancelTimedLife	(unit) nothing		same			0
-units	BlzUnitClearOrders	(unit, boolean) nothing		same			0
+triggers	BlzGetEventAttackType	() attacktype		same	same		0
+triggers	BlzGetEventIsAttack	() boolean		same	same		0
+triggers	BlzGetEventWeaponType	() weapontype		same	same		0
+triggers	BlzSetEventAttackType	(attacktype) boolean		same	same		0
+triggers	BlzSetEventWeaponType	(weapontype) boolean		same	same		0
+triggers	BlzTriggerInterrupt	(trigger) nothing			same		0
+triggers	BlzTriggerIsRunning	(trigger) boolean			same		0
+triggers	TriggerRegisterCommandEvent	(trigger, integer, string) event		same	same		3
+triggers	TriggerRegisterUpgradeCommandEvent	(trigger, integer) event		same	same		1
+units	BlzGetLocalUnitZ	(unit) real		same	same		0
+units	BlzGetUnitAnimationDuration	(unit, string) real			same		0
+units	BlzGetUnitAnimationDurationByIndex	(unit, integer) real			same		0
+units	BlzGetUnitArmor	(unit) real		same	same		0
+units	BlzGetUnitCollisionSize	(unit) real		same	same		0
+units	BlzGetUnitDiceNumber	(unit, integer) integer		same	same		0
+units	BlzGetUnitDiceSides	(unit, integer) integer		same	same		0
+units	BlzGetUnitMaxHP	(unit) integer		same	same		0
+units	BlzGetUnitOrderCount	(unit) integer		same	same		0
+units	BlzGetUnitZ	(unit) real		same	same		0
+units	BlzIsUnitInvulnerable	(unit) boolean		same	same		0
+units	BlzIsUnitSelectable	(unit) boolean		same	same		0
+units	BlzPauseUnitEx	(unit, boolean) nothing		same	same		0
+units	BlzResetUnitAttack	(unit, integer) nothing			same		0
+units	BlzSetHeroProperName	(unit, string) nothing		same	same		0
+units	BlzSetUnitArmor	(unit, real) nothing		same	same		0
+units	BlzSetUnitDiceNumber	(unit, integer, integer) nothing		same	same		0
+units	BlzSetUnitDiceSides	(unit, integer, integer) nothing		same	same		0
+units	BlzSetUnitFacingEx	(unit, real) nothing		same	same		0
+units	BlzSetUnitMaxHP	(unit, integer) nothing		same	same		0
+units	BlzSetUnitName	(unit, string) nothing		same	same		0
+units	BlzShowUnitTeamGlow	(unit, boolean) nothing		same	same		0
+units	BlzUnitCancelTimedLife	(unit) nothing		same	same		0
+units	BlzUnitClearOrders	(unit, boolean) nothing		same	same		0
 units	BlzUnitEnableAuras	(unit, boolean, boolean) nothing					2
-units	BlzUnitForceStopOrder	(unit, boolean) nothing		same			0
-units	BlzUnitHeal	(unit, unit, real, boolean, boolean) real					2
-units	BlzUnitInterruptAttack	(unit) nothing		same			0
-units	BlzUnitIsAlive	(unit) boolean		near		IsUnitAlive (unit) boolean	2
+units	BlzUnitForceStopOrder	(unit, boolean) nothing		same	same		0
+units	BlzUnitHeal	(unit, unit, real, boolean, boolean) real			same		2
+units	BlzUnitInterruptAttack	(unit) nothing		same	same		0
+units	BlzUnitIsAlive	(unit) boolean		near	same	IsUnitAlive (unit) boolean	2
 units	ConvertHeroAttribute	(integer) heroattribute		same	same		0
 units	ConvertUnitCategory	(integer) unitcategory		same	same		0
 units	CreateMinimapIconOnUnit	(unit, integer, integer, integer, string, fogstate) minimapicon		same			1

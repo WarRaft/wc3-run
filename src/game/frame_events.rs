@@ -22,7 +22,7 @@
 //! the native returns, the trigger's as any.
 
 use crate::cpu::{Call, Cpu, Handler};
-use crate::game::frames;
+use crate::game::{frames, reforged_orders};
 use crate::{hook, mem};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -117,6 +117,10 @@ const SCRIPT_OF: u32 = 0x6F3A_8060;
 const PUSH_RESPONSE: u32 = 0x6F43_0DB0;
 const POP_RESPONSE: u32 = 0x6F42_DEE0;
 const TRIGGER_PLAYER: u32 = 3;
+/// `GetTriggerEventId`'s number (not an agent) and its pushing (thiscall:
+/// which, the number).
+const TRIGGER_EVENT_ID: u32 = 6;
+const PUSH_NUMBER: u32 = 0x6F42_A610;
 
 /// A trigger registered: its handle and its agent's id (another trigger
 /// got the handle after this one's destroyed: not it), the frame's number,
@@ -317,7 +321,13 @@ fn read(numbers: &str, text: &str) -> Option<Event> {
 fn send(cpu: &mut dyn Cpu, e: &Event) {
     let (numbers, text) = written(e);
     log::debug!("frames: an event sent: {e:?}");
-    let s = [OURS, &numbers, &text].map(frames::guest_cstr);
+    send_as(cpu, OURS, &numbers, &text);
+}
+
+/// The command sent to every player's game: a cache's name (whose it is),
+/// its two strings (255 bytes at most).
+pub fn send_as(cpu: &mut dyn Cpu, ours: &str, numbers: &str, text: &str) {
+    let s = [ours, numbers, text].map(frames::guest_cstr);
     hook::call_fast(cpu, SEND, s[0], s[1], &[s[2]]);
     for a in s {
         crate::win::heap::free(a);
@@ -327,28 +337,41 @@ fn send(cpu: &mut dyn Cpu, e: &Event) {
 /// The command comes to every player's game: its triggers run.
 fn fire(cpu: &mut dyn Cpu, player: u32, e: Event) {
     let all: Vec<Registered> = REGISTERED.lock().unwrap().iter().filter(|r| r.frame == e.frame && r.event == e.event).cloned().collect();
-    let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
-    let who = cpu.call(PLAYER, &[player]);
-    let who = hook::call_fast(cpu, PLAYER_OF, who, 0, &[]);
-    if script == 0 || who == 0 {
-        return;
-    }
     for r in all {
         // One before may have destroyed it, or turned it off.
         if agent(cpu, r.trigger) != Some(r.agent) {
             REGISTERED.lock().unwrap().retain(|x| (x.trigger, x.agent) != (r.trigger, r.agent));
             continue;
         }
-        if cpu.call(IS_TRIGGER_ENABLED, &[r.trigger]) == 0 {
-            continue;
-        }
         NOW.lock().unwrap().push(e.clone());
-        hook::call_fast(cpu, PUSH_RESPONSE, script, 0, &[TRIGGER_PLAYER, who, 0]);
-        if cpu.call(TRIGGER_EVALUATE, &[r.trigger]) != 0 {
-            cpu.call(TRIGGER_EXECUTE, &[r.trigger]);
-        }
-        hook::call_fast(cpu, POP_RESPONSE, script, 0, &[TRIGGER_PLAYER, 1]);
+        run(cpu, player, r.trigger, &[]);
         NOW.lock().unwrap().pop();
+    }
+}
+
+/// A trigger (its handle) run, if it's on and its conditions hold, for an
+/// event of a player's: `GetTriggerPlayer` it, and more responses (which,
+/// its agent; 0 left out). `GetTriggerEventId` is 0: not what an event
+/// before left, another one in a game loaded.
+pub fn run(cpu: &mut dyn Cpu, player: u32, trigger: u32, responses: &[(u32, u32)]) {
+    let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
+    let who = cpu.call(PLAYER, &[player]);
+    let who = hook::call_fast(cpu, PLAYER_OF, who, 0, &[]);
+    if script == 0 || who == 0 || cpu.call(IS_TRIGGER_ENABLED, &[trigger]) == 0 {
+        return;
+    }
+    let mut all = vec![(TRIGGER_PLAYER, who)];
+    all.extend(responses.iter().filter(|r| r.1 != 0));
+    for &(which, agent) in &all {
+        hook::call_fast(cpu, PUSH_RESPONSE, script, 0, &[which, agent, 0]);
+    }
+    hook::call_fast(cpu, PUSH_NUMBER, script, 0, &[TRIGGER_EVENT_ID, 0]);
+    if cpu.call(TRIGGER_EVALUATE, &[trigger]) != 0 {
+        cpu.call(TRIGGER_EXECUTE, &[trigger]);
+    }
+    hook::call_fast(cpu, POP_RESPONSE, script, 0, &[TRIGGER_EVENT_ID, 0]);
+    for &(which, _) in &all {
+        hook::call_fast(cpu, POP_RESPONSE, script, 0, &[which, 1]);
     }
 }
 
@@ -360,7 +383,15 @@ pub fn install(cpu: &mut dyn Cpu) {
         let (ecx, command) = (c.ecx, c.edx);
         let [a, b, d, ..] = c.args();
         let [name, numbers, text] = COMMAND_NAMES.map(|at| command + at);
-        if cstr(name) != OURS {
+        let whose = cstr(name);
+        if whose == reforged_orders::OURS {
+            let player = rd(command + COMMAND_PLAYER) & 0xFF;
+            if player < 16 {
+                reforged_orders::came(c.cpu, player, &cstr(numbers));
+            }
+            return 0;
+        }
+        if whose != OURS {
             return hook::call_fast(c.cpu, o.load(Ordering::Relaxed), ecx, command, &[a, b, d]) as u64;
         }
         let player = rd(command + COMMAND_PLAYER) & 0xFF;

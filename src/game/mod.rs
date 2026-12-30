@@ -628,7 +628,12 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         // ours run and undone, the original run (what the game gets), the
         // two compared.
         // Not one taking EAX (the shadow's original call gives it none).
-        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some() && r.check.is_some() && !NOT_PURE.contains(&r.name) && !r.eax;
+        // Nor Storm's: files, the registry, its own heap; its check does.
+        let shadow = std::env::var_os("WC3RUN_SHADOW").is_some()
+            && r.check.is_some()
+            && !NOT_PURE.contains(&r.name)
+            && !r.eax
+            && loader::base_of(r.at) != loader::find("storm.dll");
         let name = r.name;
         let at = r.at;
         let handler = std::sync::Arc::new(move |c: &mut crate::cpu::Call| {

@@ -95,15 +95,15 @@ GetLastCreatedCommandButtonEffectBJ	() commandbuttoneffect	new
 GetLastCreatedMinimapIcon	() minimapicon	new		
 GetLastEquippedItem	() item	new		
 GetLastUnequippedItem	() item	new		
-GetPlayerHandicapDamageBJ	(player) real	new	GetPlayerHandicapDamage	GetPlayerHandicapDamage
-GetPlayerHandicapReviveTimeBJ	(player) real	new	GetPlayerHandicapReviveTime	GetPlayerHandicapReviveTime
+GetPlayerHandicapDamageBJ	(player) real	new	GetPlayerHandicapDamage	
+GetPlayerHandicapReviveTimeBJ	(player) real	new	GetPlayerHandicapReviveTime	
 GetWantDestroyGroupBJ	() boolean	new		
 HeroGlowIsAllowedOnUnitBJ	(unit) boolean	new	HeroGlowIsAllowedOnUnit	HeroGlowIsAllowedOnUnit
 IsKeyPressedBJ	(oskeytype) boolean	new	BlzIsKeyPressed	BlzIsKeyPressed
 IsMetaKeyPressedBJ	(integer) boolean	new	BlzIsMetaKeyPressed	BlzIsMetaKeyPressed
 IsMouseButtonPressedBJ	(mousebuttontype) boolean	new	BlzIsMouseButtonPressed	BlzIsMouseButtonPressed
-MeleeGetAllyKeyStructureCount	(player) integer	calls	BlzGetPlayerTownHallCount	BlzGetPlayerTownHallCount
-MeleePlayerIsCrippled	(player) boolean	calls	BlzGetPlayerTownHallCount	BlzGetPlayerTownHallCount
+MeleeGetAllyKeyStructureCount	(player) integer	calls	BlzGetPlayerTownHallCount	
+MeleePlayerIsCrippled	(player) boolean	calls	BlzGetPlayerTownHallCount	
 PercentToInt	(real, integer) integer	calls	MathRound	
 PlayDialogueFromSpeakerEx	(force, unit, integer, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
 PlayDialogueFromSpeakerTypeEx	(force, player, integer, location, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
@@ -120,8 +120,8 @@ SetDestructableVertexColorBJ	(destructable, real, real, real, real) nothing	new	
 SetDoodadColorBJ	(playercolor, integer, real, location) nothing	new	SetDoodadColor	SetDoodadColor
 SetDoodadColorRectBJ	(playercolor, integer, rect) nothing	new	SetDoodadColorRect	SetDoodadColorRect
 SetHDWaterParamsExBJ	(real, real, real, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing	new	SetHDWaterParamsEx	SetHDWaterParamsEx
-SetPlayerHandicapDamageBJ	(player, real) nothing	new	SetPlayerHandicapDamage	SetPlayerHandicapDamage
-SetPlayerHandicapReviveTimeBJ	(player, real) nothing	new	SetPlayerHandicapReviveTime	SetPlayerHandicapReviveTime
+SetPlayerHandicapDamageBJ	(player, real) nothing	new	SetPlayerHandicapDamage	
+SetPlayerHandicapReviveTimeBJ	(player, real) nothing	new	SetPlayerHandicapReviveTime	
 SetTerrainFogExVBJ	(integer, real, real, real, real, real, real, real, real, real, real) nothing	new	SetTerrainFogExV	SetTerrainFogExV
 SetThematicMusicVolumeBJ	(real) nothing	new	SetThematicMusicVolume	SetThematicMusicVolume
 SetWantDestroyGroupBJ	() nothing	new		
@@ -129,11 +129,11 @@ SmartCameraPanBJ	(player, location, real) nothing	calls
 ToggleHeroGlowOnAllUnitsBJ	(boolean) nothing	new		
 ToggleHeroGlowOnAllUnitsBJEnum	() nothing	new	AllowHeroGlowOnUnit DisallowHeroGlowOnUnit	AllowHeroGlowOnUnit DisallowHeroGlowOnUnit
 TransmissionFromUnitWithNameBJ	(force, unit, string, sound, string, integer, real, boolean) nothing	calls		
-TriggerRegisterBuildCommandEventBJ	(trigger, integer) event	new	TriggerRegisterCommandEvent	TriggerRegisterCommandEvent
-TriggerRegisterCommonCommandEventBJ	(trigger, string) event	new	TriggerRegisterCommandEvent	TriggerRegisterCommandEvent
+TriggerRegisterBuildCommandEventBJ	(trigger, integer) event	new	TriggerRegisterCommandEvent	
+TriggerRegisterCommonCommandEventBJ	(trigger, string) event	new	TriggerRegisterCommandEvent	
 TriggerRegisterPlayerMouseEventBJ	(trigger, player, integer) event	new		
-TriggerRegisterTrainCommandEventBJ	(trigger, integer) event	new	TriggerRegisterCommandEvent	TriggerRegisterCommandEvent
-TriggerRegisterUpgradeCommandEventBJ	(trigger, integer) event	new	TriggerRegisterUpgradeCommandEvent	TriggerRegisterUpgradeCommandEvent
+TriggerRegisterTrainCommandEventBJ	(trigger, integer) event	new	TriggerRegisterCommandEvent	
+TriggerRegisterUpgradeCommandEventBJ	(trigger, integer) event	new	TriggerRegisterUpgradeCommandEvent	
 UnitEquipItemByIdSwapped	(integer, unit) item	new	BlzUnitEquipItem	BlzUnitEquipItem
 UnitEquipItemSwapped	(item, unit) boolean	new	BlzUnitEquipItem	BlzUnitEquipItem
 UnitEquipmentCount	(unit) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
@@ -141,10 +141,10 @@ UnitExtendedInventoryCount	(unit) integer	new	BlzUnitItemInBagSlot	BlzUnitItemIn
 UnitExtendedInventorySizeBJ	(unit) integer	new	BlzUnitExtendedInventorySize	BlzUnitExtendedInventorySize
 UnitHasItemOfTypeBaggedBJ	(unit, integer) boolean	new		
 UnitHasItemOfTypeEquippedBJ	(unit, integer) boolean	new		
-UnitHealBJ	(unit, real) real	new	BlzUnitHeal	BlzUnitHeal
-UnitHealFromOtherBJ	(unit, unit, real) real	new	BlzUnitHeal	BlzUnitHeal
-UnitIsAliveBJ	(unit) boolean	new	BlzUnitIsAlive	BlzUnitIsAlive
-UnitIsDeadBJ	(unit) boolean	new	BlzUnitIsAlive	BlzUnitIsAlive
+UnitHealBJ	(unit, real) real	new	BlzUnitHeal	
+UnitHealFromOtherBJ	(unit, unit, real) real	new	BlzUnitHeal	
+UnitIsAliveBJ	(unit) boolean	new	BlzUnitIsAlive	
+UnitIsDeadBJ	(unit) boolean	new	BlzUnitIsAlive	
 UnitItemInBagSlotBJ	(unit, integer) item	new	BlzUnitItemInBagSlot	BlzUnitItemInBagSlot
 UnitItemInEquipmentSlotBJ	(unit, loadoutslot) item	new	BlzUnitItemInEquipmentSlot	BlzUnitItemInEquipmentSlot
 UnitUnequipItemFromSlotSwapped	(unit, loadoutslot) item	new	BlzUnitUnequipItemFromSlot	BlzUnitUnequipItemFromSlot
