@@ -2450,7 +2450,7 @@ about = "The table of animations' words: 0 birth, 1 death, 2 stand ... 25."
 at = 0x6F4D4340
 name = "SpriteUber_Animate"
 conv = "thiscall"
-about = "CSpriteUber's own at its vtable's +0xC: by it one is told from other sprites. Not read through."
+about = "CSpriteUber's own at its vtable's +0xC: by it one is told from other sprites. Not read through. Fields: +0x20 its model's instance, +0x28 flags (0x10000 attached), +0x2C the animation (16 bits: -1 none, -2 not begun yet), +0xC0 the place, +0xE8 the scale, +0x108 the axes (9 floats: where x, y, z go), +0x148 the colour (ARGB), +0x190 the speed, +0x1B0 the alpha. Methods: +0x14 the colours brought up to the instance, +0x18 the axes (a pointer), +0x1C the place (a pointer), +0x24 the scale, +0x28 the speed, +0x30 the colour (a pointer), +0x34 the alpha."
 
 [[function]]
 at = 0x6F4D3220
@@ -6611,3 +6611,93 @@ at = 0x6F2F8A10
 name = "HeroBar_Anew"
 conv = "thiscall"
 about = "(the GameUI): the heroes' icons on the left filled anew. Crashes while a save's being loaded: the game does it itself later."
+
+# Special effects
+
+[[function]]
+at = 0x6F3C0710
+name = "Effect_FromHandle"
+conv = "fastcall"
+about = "An effect by its handle (ECX), 0 for none. +0x20 flags, +0x24 its player's colour, +0x28 the sprite, +0x2C the timer, +0x94, +0x98, +0x9C the place of one at a point. Methods: +0x5C gone at once, +0x8C an animation, +0x90 one queued, +0x9C destroyed."
+
+[[function]]
+at = 0x6F2AAC60
+name = "Effect_AtPoint"
+about = "`AddSpecialEffect`'s: a CEffectImagePos (vtable 0x6F8786CC), at the ground's height, turned to 0."
+
+[[function]]
+at = 0x6F2AAC40
+name = "Effect_Attached"
+about = "`AddSpecialEffectTarget`'s: a CEffectImage (vtable 0x6F87854C), or a CEffectImageFogged (0x6F931E14)."
+
+[[function]]
+at = 0x6F2A9820
+name = "Effect_Destroy"
+conv = "thiscall"
+about = "`DestroyEffect`'s, a method (+0x9C): the animation of death, gone after the timer."
+
+[[function]]
+at = 0x6F2A8700
+name = "EffectPos_Move"
+conv = "thiscall"
+about = "One at a point to another x, y (pointers); its z (+0x9C) stays, the sprite's place is set."
+
+[[function]]
+at = 0x6F2AB790
+name = "Widget_SetBlendTime"
+conv = "thiscall"
+about = "The seconds between two animations of its sprite, 0 to 1."
+
+[[function]]
+at = 0x6F26BAF0
+name = "Widget_SaveSprite"
+about = "The sprite in a save: its model, flags, animation and queue, time, speed, scale, colour, alpha, blend; not its axes."
+
+[[function]]
+at = 0x6F26BB20
+name = "Widget_LoadSprite"
+about = "What Widget_SaveSprite wrote."
+
+[[function]]
+at = 0x6F4D3170
+name = "Sprite_SetAxes"
+about = "CSpriteUber's axes."
+
+[[function]]
+at = 0x6F4D3180
+name = "Sprite_SetPlace"
+about = "CSpriteUber's place."
+
+[[function]]
+at = 0x6F4D31B0
+name = "Sprite_SetSpeed"
+about = "CSpriteUber's speed."
+
+[[function]]
+at = 0x6F4D53C0
+name = "SpriteUber_ApplyColors"
+conv = "thiscall"
+about = "A method (+0x14): the colour and alpha brought up to the model's instance."
+
+[[function]]
+at = 0x6F4D3F80
+name = "Sprite_BeginAnimation"
+conv = "fastcall"
+about = "The animation chosen and not begun yet (-2) begun."
+
+[[function]]
+at = 0x6F50D560
+name = "Instance_SetTime"
+conv = "fastcall"
+about = "ECX a model's instance, EDX the animation; the time in it, in milliseconds."
+
+[[function]]
+at = 0x6F50D480
+name = "Instance_SetSpeed"
+conv = "fastcall"
+about = "ECX a model's instance, EDX whether what's attached to it gets it too (only of an instance with the flag 0x10 at +0x94: a unit's hadn't it); the speed."
+
+[[function]]
+at = 0x6F50CD40
+name = "Instance_PlaceAttached"
+about = "One attached placed: EAX its place's number in the matrices at [0x6FACBC88] (0x30 bytes each; [0x6FACBC84] how many there's room for), EBX its instance; whether it's scaled (4), two colours. Pops 0xc."

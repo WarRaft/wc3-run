@@ -1,0 +1,15 @@
+// The same code for UjAPI, whose common.j declares the natives.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../../features/map
+
+[code]
+sources=../src,src
+
+[build]
+out=../build/reforged-effects-ujapi.w3x
+
+[test]
+ujapi=1

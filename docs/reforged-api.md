@@ -208,6 +208,21 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   regeneration that a set does nothing, and that an item's flags change one
   another: ours work, each alone. UjAPI hasn't `UNIT_BF_FORCE_DISPLAY_HP`,
   `UNIT_BF_SHOW_AIR_TO_GROUND`, `UNIT_RF_FLY_MAX_HEIGHT`.
+- Effects (`tests/maps/reforged-effects`). Places and scales read the same.
+  Ours against UjAPI's:
+  - angles are degrees there, radians in Reforged's posts and ours; its pitch
+    and roll lean the other way than ours, which go by the right hand about
+    the axes the posts name (Reforged not tried);
+  - an attached one's place is a number there, 0 in ours (the posts); its scale and
+    matrix aren't seen there, in ours they are;
+  - a colour out of 0 to 255 is taken there, refused in ours (the posts); a
+    colour set after the alpha makes it opaque there;
+  - a death held at speed 0, its time set, isn't seen there; a tag added
+    and removed, then a walk: it was dead there, walks in ours.
+  Of Reforged's bugs by its posts ours has none: the matrix's reset leaves the
+  turn, `...PositionLoc` the height, `...Height` of an attached one doesn't
+  crash. UjAPI hasn't `BlzRemoveEffect`, `...AnimationBlendTime`, the glow's
+  three. What those do has no post: ours is by the names.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -237,11 +252,12 @@ from what the game already has to what it hasn't at all.
    type's data for the one ability), units', their weapons' and items' (24
    natives, 130 constants, one table). A constant of what 1.26a hasn't answers
    zero, false.
-5. **Effects** (27), minimap icons, command buttons' effects.
+5. **Effects.** Done: effects (31), a hero's glow (3). Minimap icons, command
+   buttons' effects.
 6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (5),
    the camera's (5), what stays of the frames (HUD, tooltips).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
-   colour and turned (26), fog (13), the camera (16), effects (7),
+   colour and turned (26), fog (13), the camera (16),
    abilities (6), units (6), input (5), frames (9), triggers (2).
 8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
    system of its own, state saved, an interface), Reforged's water (12: on our
