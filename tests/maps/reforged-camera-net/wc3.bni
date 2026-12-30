@@ -1,0 +1,16 @@
+// Two players, a camera each (MAP=reforged-camera-net
+// tests/maps/frame-events-net.sh). Its program alone is run (war3map.jvm);
+// host/Scripts/war3map.j is only for the host, that reads the slots in it.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../frame-events/map
+root=../frame-events-net/map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/map.w3x

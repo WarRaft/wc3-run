@@ -860,8 +860,12 @@ tests/maps/reforged.sh`, what's played by the mixer's log
 ### The camera, what's drawn of the world
 
 `src/game/reforged_camera.rs`; checked by `MAP=reforged-camera
-tests/maps/reforged.sh`, its looks by pictures. The camera is each player's own:
-all of this may be done for one player. Saved.
+tests/maps/reforged.sh`, its looks by pictures; two players, a camera each, by
+`tests/maps/reforged-camera-net/build.sh`, then `MAP=reforged-camera-net
+tests/maps/frame-events-net.sh`. The camera is each player's own: all of this
+may be done for one player, whose clicks go by their own view. Saved, what's on
+its way too. Its hooks are on only as a map uses them: 0.15 ms a frame with all
+of it, the game's own code in them counted.
 
 - **`CAMERA_FIELD_NEARZ`** is 1.26a's own field. The next six are ours, by the
   same natives (`SetCameraField`, `AdjustCameraField`, `GetCameraField`,
@@ -875,7 +879,10 @@ all of this may be done for one player. Saved.
   `CAMERA_FIELD_ZOFFSET` is added. 0: off.
 - **`DEPTH_OF_FIELD_DISTANCE`, `_SCALE`** (`CameraSetFocalDistance`,
   `CameraSetDepthOfFieldScale`; not under 0) and **the camera's type** (a
-  setup's too) are kept, nothing drawn by them.
+  setup's too) are kept, nothing drawn by them. The renderer has no blur to use:
+  the ambient occlusion's (`fs_blur`, `src/win/d3d8/gpu.rs`) is 3x3, of the
+  occlusion alone; depth of field needs passes of its own over the world's
+  picture, before the interface.
 - **`BlzCameraSetupApplyForceDurationSmooth`**: the fields and the target gain
   speed for the ease in, lose it for the ease out, both cut to fit the
   duration; without them it's even. Speed over an ease, 0 to 1:
@@ -884,9 +891,9 @@ all of this may be done for one player. Saved.
 - **`SetCameraFieldControlledByInput`**: whether the wheel, Insert and Delete
   change the field. True at first for 0 to 6; one of ours made true goes to 0
   with them. `NEARZ` they never change.
-- **`BlzSetCameraAllowsHotkeyTargetLock(false)`**: a group's, a hero's, an idle
-  worker's key (their icons' second click too) doesn't bring the camera to the
-  unit.
+- **`BlzSetCameraAllowsHotkeyTargetLock(false)`**: a group's, a hero's key
+  pressed twice, an idle worker's pressed once, and clicks on the icons of the
+  two, don't bring the camera to the unit.
 - **`AddCameraBlocker(rect)`**: the camera's target is put out of the rect at its
   nearest edge within the bounds, by whatever moves it. The rect moved, the
   blocker moves; removed, it's gone. `EnableCameraBlocker` turns one off and on, and

@@ -1,0 +1,9 @@
+# One of the games' (WC3RUN_SCRIPT); the host says which player it is.
++4000ms:rclick 0.3 0.55
++4300ms:shot net1a.bmp
++12000ms:rclick 0.55 0.6
++12300ms:shot net1b.bmp
++18000ms:key 70
++18100ms:key 70
++18500ms:wheel 0.5 0.4 120
++22000ms:shot net1c.bmp

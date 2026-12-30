@@ -563,10 +563,12 @@ fn place(cpu: &mut dyn Cpu, camera: u32) -> [f32; 3] {
 
 /// The eased way's fields as they are by now.
 fn go(cpu: &mut dyn Cpu) {
+    // (Before what's kept is read: after a load it changes the times there.)
+    let now = now();
     let Some(s) = kept(|k| k.smooth.clone()) else { return };
     let Some(camera) = camera() else { return };
     let Some(set) = original(SET) else { return };
-    let t = (now() - s.since) as f32;
+    let t = (now - s.since) as f32;
     let done = s.ease.at(t);
     ours(|| {
         for (i, f) in s.fields.iter().enumerate() {

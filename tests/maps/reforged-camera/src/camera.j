@@ -155,6 +155,11 @@ library ReforgedCamera initializer Init requires ReforgedLines, ReforgedOwn
         call SaveGame("reforged-camera.w3z")
     endfunction
 
+    // A load doesn't end it, whatever clock it goes by.
+    private function OnItsWay takes nothing returns nothing
+        call Between("over the save, on its way still", GetCameraField(CAMERA_FIELD_TARGET_DISTANCE), 0.0, CameraSetupGetField(far, CAMERA_FIELD_TARGET_DISTANCE) - 10.0)
+    endfunction
+
     private function After takes nothing returns nothing
         call Say("over the save, a label", BlzCameraSetupGetLabel(setup))
         call Say("local yaw of the setup", R(CameraSetupGetField(setup, fields[9])))
@@ -210,6 +215,7 @@ library ReforgedCamera initializer Init requires ReforgedLines, ReforgedOwn
         call At(6.5, function SmoothSet)
         call At(7.0, function Stopped)
         call At(8.5, function Save)
+        call At(9.5, function OnItsWay)
         call At(13.0, function After)
         call At(15.0, function Write)
         call At(18.0, function End)
