@@ -114,6 +114,24 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   Ours by what the name says: `BlzSetUnitName` changes `GetUnitName` (not in
   UjAPI), a unit with `Aloc` or hidden isn't selectable (it is in UjAPI),
   `SetPlayerHandicapReviveTime` works (0 always in UjAPI).
+- Abilities (`tests/maps/reforged-abilities`; UjAPI's lines the same by its own
+  launcher). Costs
+  and cooldowns, set, cast and across a change of shape, are the same. What
+  differs:
+  - `BlzGetUnitAbilityByIndex` in UjAPI leaves out buffs, `AHer`, `Aatk`,
+    `Amov`; ours gives the whole list. Which Reforged gives isn't known;
+  - a removed ability's handle still has its id in UjAPI, 0 in ours; for the id
+    0 it finds an ability, ours none;
+  - `BlzItemAddAbility` works on the ground in UjAPI, and what's added stays
+    after a drop, but the item's own then didn't come with the unit; its fifth
+    is answered true and isn't among the four. Ours needs the item
+    carried, as the site's post says;
+  - disabled and enabled again, an ability is still refused in UjAPI; in ours
+    it works after as many enablings.
+  UjAPI hasn't `...CooldownPercent`: 0 to 1 is by the defaults Reforged 3.0's
+  own editor has for them (1.00, 0.50); that it's the share left, not the one
+  gone by, is a guess. Not known of Reforged either: whether a hidden ability
+  can be ordered, whether an item's added ability outlives a drop.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -134,9 +152,10 @@ from what the game already has to what it hasn't at all.
    natives take them and don't know them: events (17), 13 players' colours,
    the camera's fields (7), volume groups (7), a race; and 14 of the frames'.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
-   triggers (9), queued orders. Of units left `BlzUnitEnableAuras`.
-3. **Abilities and items:** a unit's ability by its handle, its cooldown, cost
-   (34); items (10), tooltips, icons and their places; skins (7).
+   triggers (9), queued orders.
+3. **Abilities and items.** Done: a unit's ability by its handle, its cooldown,
+   cost, hidden, disabled, its auras (24). Left: items (10), tooltips, icons
+   and their places; skins (7).
 4. **Fields** (80 natives, some 1000 constants): one table of a field's code,
    its place in the object and type, as `inventory` has it, not a function
    each. A constant of an ability 1.26a hasn't answers zero, false.
