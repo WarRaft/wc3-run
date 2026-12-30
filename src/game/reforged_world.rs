@@ -62,8 +62,9 @@ const SAVE_PATH: u32 = 0x6F3B_BC70;
 const LONGEST: u32 = 0x104;
 /// 1.26a's natives the words on the screen are by.
 const LOCAL_PLAYER: u32 = 0x6F3B_BB60;
-const LOCALIZED: u32 = 0x6F3B_ACF0;
 const SHOW_TEXT: u32 = 0x6F3C_B900;
+/// A text of the interface's (fastcall: its name, where to; its size).
+const LOCALIZED: u32 = 0x6F5C_9650;
 
 /// Reforged's `bj_MAX_CHECKPOINTS`.
 const CHECKPOINTS: u32 = 5;
@@ -317,14 +318,34 @@ fn note(folder: &Path, name: &str, most: usize) {
     }
 }
 
+/// A string's object as a native of the game's takes it, for one call: its
+/// node at +8, the characters at the node's +0x1C.
+fn with_string<R>(cpu: &mut dyn Cpu, text: &[u8], f: impl FnOnce(&mut dyn Cpu, u32) -> R) -> R {
+    let (chars, object) = (frames::guest_cstr(text), heap::alloc(0x30));
+    (0..12).for_each(|n| wr(object + 4 * n, 0));
+    wr(object + 8, object + 0x10);
+    wr(object + 0x10 + 0x1C, chars);
+    let r = f(cpu, object);
+    heap::free(object);
+    heap::free(chars);
+    r
+}
+
 /// The game's "Saving Game..." among its messages.
 fn say_saving(cpu: &mut dyn Cpu) {
-    let key = frames::give_string(cpu, "SAVING_GAME") as u32;
-    let text = cpu.call(LOCALIZED, &[key]);
+    let (key, to) = (frames::guest_cstr("SAVING_GAME"), heap::alloc(0x200));
+    wr(to, 0);
+    hook::call_fast(cpu, LOCALIZED, key, to, &[0x200]);
+    let text = unsafe { mem::read_bytes(to) };
+    heap::free(key);
+    heap::free(to);
+    if text.is_empty() {
+        return;
+    }
     let player = cpu.call(LOCAL_PLAYER, &[]);
     let zero = heap::alloc(4);
     wr(zero, 0);
-    cpu.call(SHOW_TEXT, &[player, zero, zero, text]);
+    with_string(cpu, &text, |cpu, text| cpu.call(SHOW_TEXT, &[player, zero, zero, text]));
     heap::free(zero);
 }
 
@@ -356,12 +377,11 @@ fn checkpoint(c: &mut Call) -> u64 {
         say_saving(c.cpu);
     }
     let before = Made::of(folder, file_name);
-    let name = frames::give_string(c.cpu, &name) as u32;
     // (The mark's as it was after: `SaveGame` itself still saves once.)
     let mark = rd(GAME) + SAVED;
     let was = rd(mark);
     wr(mark, 0);
-    c.cpu.call(SAVE_GAME, &[name]);
+    with_string(c.cpu, &name, |cpu, name| cpu.call(SAVE_GAME, &[name]));
     wr(mark, was);
     let now = Made::of(folder, file_name);
     if now.is_none() || now == before {

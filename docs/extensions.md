@@ -969,6 +969,54 @@ of it, the game's own code in them counted.
 - **`BlzHideCinematicPanels(true)`**: the frame of the cinematic mode (its bars,
   portrait, text) isn't shown; the world isn't drawn wider.
 
+### The fog, checkpoints, the rest
+
+`src/game/reforged_world.rs`; checked by `MAP=reforged-world
+tests/maps/reforged.sh`, the checkpoints' files by `tests/maps/checkpoints.sh`,
+the fog's looks by pictures (`tests/maps/reforged-fog/shots.sh`), a game of two
+by `tests/maps/reforged-world-net/build.sh`, then `MAP=reforged-world-net
+tests/maps/frame-events-net.sh`.
+
+- **`BlzSetTerrainFogStyle`, `...ZStart`, `...ZEnd`, `...Density`, `...Color`**
+  each change one value of the game's own fog, that of `SetTerrainFogEx`. A
+  density under 0 is 0, a colour's part is cut to 0..1.
+- Ours over it, by our shaders alone (`src/win/d3d8/terrain_fog.rs`; the OpenGL
+  renderer draws the game's five values, the new styles as style 1):
+  - **`...HeightStart`, `...HeightEnd`**: a layer, whole up to the first height
+    of the world, none from the second on. Not above the first (0 and 0 at
+    first): everywhere.
+  - **`...LinearStart`, `...LinearEnd`, `...MaxLinearDensity`**: a second linear
+    fog over any style, of the same colour, not more than the last (0 at first:
+    none; 1 hides all).
+  - **`...DrawOverSky(true)`**: the sky under the fog as if far off. A layer
+    fogs it up to about the horizon.
+  - Styles 3 (`HEIGHT`: the fog between the eye and the place is summed up
+    through the layer, so a layer is seen from above and inside), 4 and 5 (as 1
+    and 2, from the start's distance on). `SetTerrainFogEx` takes them too.
+- **`SetTerrainFogExV`** sets all but the second fog's most and the sky.
+- `SetTerrainFogEx` leaves the layer, the second fog and the sky as they are;
+  **`ResetTerrainFog`** takes all away: the game's own fog is back, not the
+  map's.
+- The fog is a player's own: it may be set for one. Saved.
+- **`BlzIsTerrainPathableEx`** is `IsTerrainPathable` that sees buildings, units
+  and destructables too: like it, true where one can **not** go.
+- **`SaveGameCheckpoint(name, show)`** is `SaveGame` as often as wanted
+  (1.26a's saves once a game): a game of one only, not in a replay. `.w3z` is
+  added when it isn't there; `show` writes the game's "Saving Game..." among the
+  messages. Loaded, the game goes on after the call. The next checkpoint past
+  **`SetMaxCheckpointSaves`** (5 at first, not under 1) deletes the oldest.
+  Which files are checkpoints is in `checkpoints.txt` beside them (their size
+  and time): only those are ever deleted, none changed since.
+- **`ParseTags`** gives a text with its `<AHhb,DataA1>` worked out, as in a
+  tooltip.
+- `BlzSetMinShadowCastingPointLightCount` keeps its number, nothing drawn by it:
+  whose lamps cast shadows is the player's settings.
+- Doing nothing, 1.26a having nothing for them (the log says so once):
+  `SetEnemyStartLocPrio`, `SetEnemyStartLocPrioCount`, `BlzResetUnitTalents` (a
+  hero's skills stay), `SetCinematicAudio`, `BlzSetCinematicEnabledDE`,
+  `BlzStartRecording`, `BlzEndRecording`, `AutomationSetTestType`,
+  `AutomationTestStart`, `AutomationTestEnd`, `AutomationTestingFinished`.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

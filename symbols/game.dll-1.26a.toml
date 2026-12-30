@@ -7409,3 +7409,71 @@ at = 0x6F4C6480
 name = "Screen_FromParts"
 conv = "fastcall"
 about = "(where x goes, where y goes; parts of the screen 0 to 1): x by 0.8, y by 0.6."
+
+[[function]]
+at = 0x6F38BE00
+name = "WorldFrame_SetFog"
+conv = "thiscall"
+about = "(style, start, end, density, the colour's address; pops 0x14): SetTerrainFogEx's. The frame is the interface's +0x3BC, its fog +0x334; the style's Direct3D one by a table at 0x6FA88F7C: 0 linear, 1 exp, 2 exp2, none past them."
+
+[[function]]
+at = 0x6F38BE80
+name = "WorldFrame_ResetFog"
+conv = "fastcall"
+about = "(the world's frame): the fog of UI\\MiscData.txt's [TerrainZFog], not the map's own. ResetTerrainFog's; the frame's made with it too."
+
+[[function]]
+at = 0x6F391A30
+name = "WorldFrame_LoadFog"
+about = "A save's fog and sky read."
+
+[[function]]
+at = 0x6F38DF00
+name = "WorldFrame_SaveFog"
+about = "The fog's five values and the sky written to a save."
+
+[[function]]
+at = 0x6F4E8370
+name = "Fog_SetByte"
+conv = "fastcall"
+about = "(the fog, which; the value; pops 4). A fog's values are its +0x10's array of objects, each value at +0x1C: 0 colour, 1 style, 2 density, 3 start, 4 end."
+
+[[function]]
+at = 0x6F4E8380
+name = "Fog_SetReal"
+conv = "fastcall"
+about = "(the fog, which; the value; pops 4): Fog_SetByte's of a real."
+
+[[function]]
+at = 0x6F4E82B0
+name = "Fog_SetColor"
+conv = "fastcall"
+about = "(the fog, which; the colour's address; pops 4): Fog_SetByte's of a colour."
+
+[[function]]
+at = 0x6F468F60
+name = "Pathing_OffWithAll"
+conv = "fastcall"
+about = "(x's address, y's; the pathing types' bits, an agent left out or 0; pops 8): whether it's off there for the ground, buildings, units or destructables. IsPointBlighted's."
+
+[[function]]
+at = 0x6F468F90
+name = "Pathing_Off"
+conv = "fastcall"
+about = "(x's address, y's; the pathing types' bits, 0): whether the ground's pathing is off there. IsTerrainPathable's."
+
+[[function]]
+at = 0x6F3B4280
+name = "Pathing_Bits"
+about = "A pathingtype's bits: 0xFF for 0 (any), 2 to 0x80 for 1 to 7, else 0."
+
+[[function]]
+at = 0x6F3B28C0
+name = "Game_MaySave"
+about = "Whether it's a game of one and not a replay: SaveGame does nothing else."
+
+[[function]]
+at = 0x6F5C9650
+name = "Interface_Text"
+conv = "fastcall"
+about = "(a name, to; the size; pops 4): an interface's text (GlobalStrings.fdf) by its name, \"\" for none. GetLocalizedString's."
