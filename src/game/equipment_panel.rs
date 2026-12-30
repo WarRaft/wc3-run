@@ -18,7 +18,8 @@ use crate::game::features::Native;
 use crate::game::{frame_events, frame_hud, frames, inspector, reforged_input, reforged_interface, reforged_items, reforged_units};
 use crate::win::{heap, host, window::Msg};
 use crate::{hook, mem};
-use stand_in::{Move, act, bag_size, bagged, can_wear, kind, worn};
+use stand_in::{Move, act, bag_size, bagged, can_wear, cooldown, kind, worn};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -76,13 +77,15 @@ const DEAD: u32 = 0x100;
 const COMMANDED_BY: u32 = 0x6F28_5D10;
 const COMMANDED: u32 = 0x6F28_5DC0;
 const LEVEL: u32 = 0x6F2A_0210;
-/// An item: its type, flags (0x200 it can be used), charges, its ability
-/// (thiscall: which).
+/// An item: its type, flags (0x200 it can be used), charges, its order of use
+/// (thiscall: 1), what it's used on (thiscall: a command's `how`).
 const TYPE: u32 = 0x30;
 const ITEM_FLAGS: u32 = 0x20;
 const USABLE: u32 = 0x200;
 const CHARGES: u32 = 0x84;
-const ITEM_ABILITY: u32 = 0x6F2B_6520;
+const USE_ORDER: u32 = 0x6F2B_6CC0;
+const USE_HOW: u32 = 0x6F2B_6E20;
+const NO_ORDER: u32 = 0xD_0142;
 
 /// Storm's memory, which the game gives back with the frame.
 const ALLOC: u32 = 0x6F6E_B5B2;
@@ -102,8 +105,8 @@ const BUTTON_ON: u32 = 0x6F60_2FE0;
 const BUTTON_TOLD: u32 = 0x6F60_3040;
 /// A command's button: its pictures (one pressed), its data; its icon
 /// (fastcall: the file), charges (thiscall: how many; whether shown), its
-/// tooltip (thiscall: title, text, gold, lumber, 0), the clock's scale and
-/// the clock shown, taken off.
+/// tooltip (thiscall: title, text, gold, lumber, 0), the clock's scale, the
+/// clock taken off.
 const PICTURES: [u32; 2] = [0x158, 0x15C];
 const DATA: u32 = 0x190;
 const ICON: u32 = 0x6F32_28E0;
@@ -111,14 +114,18 @@ const SET_CHARGES: u32 = 0x6F34_21E0;
 const SHOW_CHARGES: u32 = 0x6F34_2230;
 const TOOLTIP: u32 = 0x6F34_F5F0;
 const CLOCK_SCALE: u32 = 0x6F33_7380;
-const CLOCK: u32 = 0x6F36_8850;
 const NO_CLOCK: u32 = 0x6F35_E610;
-/// The data (thiscall): made nothing, its target (an object, which), the
-/// ability whose cooldown it shows; its order, its hotkey.
+/// The clock's frame of a button (its simple frame after it), made
+/// (thiscall); a frame's sprite (thiscall), what it asks how far it is each
+/// time it's drawn (fastcall: it, 0; what to call, with what, a real).
+const CLOCK_FRAME: u32 = 0x19C;
+const MAKE_CLOCK: u32 = 0x6F33_7660;
+const SPRITE_OF: u32 = 0x6F60_EDE0;
+const SPRITE_ASKS: u32 = 0x6F4E_8720;
+/// The data (thiscall): made nothing, its target (an object, which); its
+/// hotkey.
 const DATA_NONE: u32 = 0x6F34_22F0;
 const DATA_TARGET: u32 = 0x6F33_7990;
-const DATA_ABILITY: u32 = 0x6F34_F920;
-const DATA_ORDER: u32 = 8;
 const DATA_HOTKEY: u32 = 0x5AC;
 /// The inventory's slots: their size, their clock's scale (reals there).
 const SLOT_SIZE: u32 = 0x6F93_9F28;
@@ -241,6 +248,8 @@ static MINE: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
 static HOOK: Mutex<Option<hook::Switch>> = Mutex::new(None);
 /// The item of the bag or the equipment picked up.
 static CARRIED: Mutex<Option<Id>> = Mutex::new(None);
+/// How far each slot's clock is, by its button.
+static CLOCKS: Mutex<BTreeMap<u32, f32>> = Mutex::new(BTreeMap::new());
 
 fn rd(at: u32) -> u32 {
     if at < 0x1_0000 { 0 } else { unsafe { mem::read_u32(at) } }
@@ -453,7 +462,6 @@ fn fill(cpu: &mut dyn Cpu, s: &mut Slot, item: u32, empty: usize, own: bool, now
     let l = language(cpu);
     if item == 0 {
         fast(cpu, DATA_NONE, data, &[]);
-        fast(cpu, NO_CLOCK, b, &[]);
         fast(cpu, SHOW_CHARGES, b, &[0]);
         let file = if empty == 0 { BAG_ICON.to_string() } else { format!("ReplaceableTextures\\CommandButtons\\BTN{}.blp", KIND_ICONS[empty]) };
         with_text(cpu, &file, |cpu, at| hook::call_fast(cpu, ICON, b, at, &[]));
@@ -467,7 +475,6 @@ fn fill(cpu: &mut dyn Cpu, s: &mut Slot, item: u32, empty: usize, own: bool, now
     let [title, text, icon] = reforged_items::shown_as(cpu, item);
     if another {
         fast(cpu, DATA_NONE, data, &[]);
-        fast(cpu, NO_CLOCK, b, &[]);
         fast(cpu, DATA_TARGET, data, &[item, 0]);
         fast(cpu, DATA_TARGET, data, &[item, 1]);
         let charges = rd(item + CHARGES);
@@ -488,12 +495,52 @@ fn fill(cpu: &mut dyn Cpu, s: &mut Slot, item: u32, empty: usize, own: bool, now
         _ => text,
     };
     tooltip(cpu, b, &title, &text);
-    let ability = fast(cpu, ITEM_ABILITY, item, &[0]);
-    if ability != 0 {
-        wr(data + DATA_ORDER, 0);
-        fast(cpu, DATA_ABILITY, data, &[ability]);
-        fast(cpu, CLOCK, b, &[]);
+}
+
+/// The clock over a slot whose item cools, as it goes.
+fn clock(cpu: &mut dyn Cpu, s: &Slot, unit: u32, item: u32) {
+    let (left, whole) = if item == 0 { (0.0, 0.0) } else { cooldown(cpu, unit, item) };
+    let b = s.button;
+    let part = (left > 0.0 && whole > 0.0).then(|| (1.0 - left / whole).clamp(0.001, 1.0));
+    let was = {
+        let mut all = CLOCKS.lock().unwrap();
+        match part {
+            Some(p) => all.insert(b, p),
+            None => all.remove(&b),
+        }
+    };
+    if part.is_none() && was.is_some() {
+        fast(cpu, NO_CLOCK, b, &[]);
     }
+    if part.is_some() && was.is_none() {
+        let Some(asked) = clock_asked(cpu) else { return };
+        if rd(b + CLOCK_FRAME) == 0 {
+            fast(cpu, MAKE_CLOCK, b, &[]);
+        }
+        let sprite = fast(cpu, SPRITE_OF, rd(b + CLOCK_FRAME), &[]);
+        if sprite != 0 {
+            fast(cpu, SPRITE_ASKS, sprite, &[asked, b, 0]);
+            show(cpu, rd(b + CLOCK_FRAME + 4), true);
+        }
+    }
+}
+
+/// What a clock's sprite asks how far it is (fastcall: the button, where to;
+/// a real).
+fn clock_asked(cpu: &mut dyn Cpu) -> Option<u32> {
+    static AT: AtomicU32 = AtomicU32::new(0);
+    if AT.load(Ordering::Relaxed) == 0 {
+        let asked: Handler = Arc::new(|c: &mut Call| {
+            let part = CLOCKS.lock().unwrap().get(&c.ecx).copied().unwrap_or(0.0);
+            wr(c.edx, part.to_bits());
+            0
+        });
+        match cpu.thunk(4, asked) {
+            Ok(t) => AT.store(t, Ordering::Relaxed),
+            Err(e) => log::error!("the bag: the slots' clock: {e}"),
+        }
+    }
+    Some(AT.load(Ordering::Relaxed)).filter(|t| *t != 0)
 }
 
 fn say(cpu: &mut dyn Cpu, p: &mut Panel, unit: u32, wears: bool) {
@@ -552,6 +599,7 @@ pub fn frame(cpu: &mut dyn Cpu) {
     let mut kept = PANEL.lock().unwrap();
     if kept.as_ref().is_some_and(|p| p.ui != ui) {
         // (Gone with the interface.)
+        CLOCKS.lock().unwrap().clear();
         *kept = None;
     }
     if unit == 0 {
@@ -585,11 +633,13 @@ pub fn frame(cpu: &mut dyn Cpu) {
         for (i, s) in p.worn.iter_mut().enumerate() {
             let item = worn(cpu, unit, i as u32);
             fill(cpu, s, item, WORN_KIND[i], own, now);
+            clock(cpu, s, unit, item);
         }
     }
     for (i, s) in p.slots.iter_mut().take(size_).enumerate() {
         let item = bagged(cpu, unit, i as u32);
         fill(cpu, s, item, 0, own, now);
+        clock(cpu, s, unit, item);
     }
     show(cpu, p.root, true);
 }
@@ -709,6 +759,13 @@ fn carry(cpu: &mut dyn Cpu, unit: u32, item: u32) {
     with_text(cpu, &icon, |cpu, at| fast(cpu, CURSOR, world, &[9, at, 1]));
 }
 
+fn aim(cpu: &mut dyn Cpu, item: u32) {
+    let (order, how) = (fast(cpu, USE_ORDER, item, &[1]), fast(cpu, USE_HOW, item, &[]));
+    if order != NO_ORDER {
+        fast(cpu, DO, rd(rd(GAME_UI) + SELECT_MODE), &[0, order, how, item, 0, 1]);
+    }
+}
+
 /// A slot of the inventory clicked while a target's asked for: with an item
 /// of the bag or the equipment picked up, it goes there.
 fn on_slot_clicked(c: &mut Call, original: u32) -> u32 {
@@ -766,7 +823,16 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, numbers: &str) {
         (4, Some(i)) => Move::Use(i),
         _ => return,
     };
-    act(cpu, unit, m);
+    let done = act(cpu, unit, m);
+    // Not used: it wants a target, or can't be now. The game's own command
+    // asks for the one, tells of the other.
+    if let (false, Move::Use(i)) = (done, m)
+        && player == rd(rd(GAME) + LOCAL_PLAYER) & 0xFFFF
+        && chosen(cpu) == unit
+        && may(cpu, unit)
+    {
+        aim(cpu, i);
+    }
     if let Some(p) = PANEL.lock().unwrap().as_mut() {
         p.at = 0;
     }
@@ -794,6 +860,7 @@ pub fn forget() {
     // (The frames go with the interface.)
     *PANEL.lock().unwrap() = None;
     *CARRIED.lock().unwrap() = None;
+    CLOCKS.lock().unwrap().clear();
     MINE.iter().for_each(|m| m.store(0, Ordering::Relaxed));
 }
 
@@ -822,6 +889,8 @@ pub const NATIVES: &[Native] = &[];
 /// Until the system's own calls.
 mod stand_in {
     use super::*;
+    pub fn cooldown(_: &mut dyn Cpu, _: u32, i: u32) -> (f32, f32) { let t = 20.0; let w = (host::ticks() % 20000) as f32 / 1000.0; if rd(i + TYPE) & 1 == 0 { (t - w, t) } else { (0.0, 0.0) } }
+    #[derive(Clone, Copy)]
     pub enum Move { Equip(u32), Unequip(u32), ToBag(u32, u32), ToSlot(u32, u32), #[allow(dead_code)] Drop(u32, f32, f32), Use(u32) }
     pub fn bag_size(_: &mut dyn Cpu, u: u32) -> u32 { if (rd(u + TYPE) >> 24) as u8 == b'H' { 14 } else { 0 } }
     pub fn can_wear(_: &mut dyn Cpu, u: u32) -> bool { (rd(u + TYPE) >> 24) as u8 == b'H' }
