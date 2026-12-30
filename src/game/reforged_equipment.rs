@@ -224,7 +224,8 @@ fn fast(cpu: &mut dyn Cpu, f: u32, ecx: u32, args: &[u32]) -> u32 {
     hook::call_fast(cpu, f, ecx, 0, args)
 }
 
-fn on() -> bool {
+/// Whether the map has any bag, slots or equipment.
+pub(super) fn on() -> bool {
     ON.load(Ordering::Relaxed)
 }
 
