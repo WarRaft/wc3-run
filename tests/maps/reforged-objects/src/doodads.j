@@ -7,7 +7,7 @@ library ReforgedDoodads requires ReforgedLines
         local string s = I2S(BlzGetDoodadId(i)) + " " + I2S(BlzGetDoodadVariation(i))
         set s = s + ", " + R2S(BlzGetDoodadX(i)) + " " + R2S(BlzGetDoodadY(i)) + " " + R2S(BlzGetDoodadZ(i))
         set s = s + ", " + R2S(BlzGetDoodadScaleX(i)) + " " + R2S(BlzGetDoodadScaleY(i)) + " " + R2S(BlzGetDoodadScaleZ(i))
-        set s = s + ", " + R2SW(BlzGetDoodadYaw(i), 1, 5) + " " + R2S(BlzGetDoodadPitch(i)) + " " + R2S(BlzGetDoodadRoll(i))
+        set s = s + ", " + R2SW(BlzGetDoodadYaw(i), 1, 2) + " " + R2S(BlzGetDoodadPitch(i)) + " " + R2S(BlzGetDoodadRoll(i))
         if BlzGetDoodadIsUsingModelAxes(i) then
             set s = s + ", axes"
         endif

@@ -7575,3 +7575,21 @@ at = 0x6F771870
 name = "Doodad_ModelMade"
 conv = "thiscall"
 about = "(the doodad): Doodad_MakeModel's, its model just made: flag 0x20 what method +0x9C says of it."
+
+[[function]]
+at = 0x6F2C64D0
+name = "GhostImage_Light"
+conv = "thiscall"
+about = "(whether it's shown): the light of its place put into its sprite's colour, its shadow shown or not."
+
+[[function]]
+at = 0x6F2C66B0
+name = "GhostImage_Loaded"
+conv = "fastcall"
+about = "After a save's load: its shadow, texture, light, player's colour."
+
+[[function]]
+at = 0x6F38EA30
+name = "WorldFrame_ShowGhostImage"
+conv = "thiscall"
+about = "(the world's frame; the image): shown while those the screen looks for (+0x1F4, players' bits; whom each sees by: +0x1FC, 2 bytes each) don't see its place."

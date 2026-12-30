@@ -64,7 +64,8 @@ const NOTHING: u32 = u32::from_be_bytes(*b"YTpb");
 /// time's place, whether at once), the still or dead one put back, its
 /// texture (1: the blight looked at first), its tint by the ground's light,
 /// its shadow shown (thiscall: whether); all of it after a save's load. A
-/// type's name (fastcall).
+/// type's name (fastcall), and where the mouse's hint has it from (the
+/// destructable in EAX).
 const MOVES: u32 = 0x6F26_9EA0;
 const STILL: u32 = 0x6F26_A010;
 const TEXTURE: u32 = 0x6F26_9750;
@@ -72,9 +73,30 @@ const LIT: u32 = 0x6F26_9120;
 const SHADOW: u32 = 0x6F26_8F90;
 const LOADED: u32 = 0x6F26_A170;
 const NAME: u32 = 0x6F26_8DF0;
-/// The image left in the fog of one that's seen no more (thiscall: it; the
-/// destructable, 4 more).
-const GHOST: u32 = 0x6F2C_6E20;
+const HINT: u32 = 0x6F35_BD16;
+/// The image left in the fog of one that has died or gone there (thiscall:
+/// it; the destructable, 4 more), its light put on it (thiscall: whether
+/// it's shown), all of it after a save's load; its sprite.
+const IMAGE: u32 = 0x6F2C_6E20;
+const IMAGE_LIT: u32 = 0x6F2C_64D0;
+const IMAGE_LOADED: u32 = 0x6F2C_66B0;
+const IMAGE_SPRITE: u32 = 0x2C;
+/// A destructable made, by a script or the map (fastcall: the type, its
+/// place's; 6 more).
+const MADE: u32 = 0x6F26_A830;
+/// The clocks: the game's, its time.
+const CLOCKS: u32 = 0x6FAB_73D8;
+const TIME_NOW: u32 = 0x14 + 0x40;
+/// What's looked through: the GameUI's frame of the world; there the players
+/// it looks for (bits), whom each of the 12 sees by (bits each). The game,
+/// its fog, whether a place is seen (thiscall: the fog; 3 reals, bits).
+const GAME_UI: u32 = 0x6FAB_4F80;
+const WORLD_FRAME: u32 = 0x3BC;
+const LOOKS_FOR: u32 = 0x1F4;
+const SEES_BY: u32 = 0x1FC;
+const GAME: u32 = 0x6FAB_65F4;
+const FOG: u32 = 0x34;
+const IS_VISIBLE: u32 = 0x6F3B_A430;
 /// The axes of a destructable on the ground (fastcall: where to, EAX its
 /// facing's place; its x's and y's places, the radius, the most it leans).
 const ON_GROUND: u32 = 0x6F26_7690;
@@ -86,6 +108,11 @@ const M_AXES: u32 = 0x18;
 const TIME: u32 = 0x6F4D_3010;
 const HELD: u32 = 0x6F4D_31D0;
 const STEP: u32 = 0x6F4D_2CF0;
+/// A sprite's colour asked (fastcall: where to), put (fastcall: 0; the
+/// colour), its alpha (fastcall; 0).
+const COLOR_OF: u32 = 0x6F4D_4BB0;
+const COLOR: u32 = 0x6F4D_3220;
+const ALPHA: u32 = 0x6F4D_3250;
 const DEATH_TIME: u32 = 0x6F92_ED00;
 const DEATH_STEP: u32 = 0x6F92_ED04;
 const WIDGET_COLOR: u32 = 0x6F26_B890;
@@ -151,6 +178,11 @@ impl Look {
 #[derive(Default)]
 struct Kept {
     looks: BTreeMap<Id, Look>,
+    /// Those changed out of sight, as this machine's player last saw them:
+    /// drawn so till they're seen again.
+    last: BTreeMap<Id, Look>,
+    /// The images in the fog, as what they are of was.
+    images: BTreeMap<Id, Look>,
     /// Those by where they are.
     at: HashMap<u32, Id>,
     /// Doodads' colours by their numbers.
@@ -158,8 +190,8 @@ struct Kept {
 }
 
 static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
-/// Those of destructables, those of doodads.
-static HOOKS: Mutex<[Vec<hook::Switch>; 2]> = Mutex::new([Vec::new(), Vec::new()]);
+/// Those of destructables, those of doodads, the one always on.
+static HOOKS: Mutex<[Vec<hook::Switch>; 3]> = Mutex::new([const { Vec::new() }; 3]);
 
 fn kept<R>(f: impl FnOnce(&mut Kept) -> R) -> R {
     f(KEPT.lock().unwrap().get_or_insert_default())
@@ -194,8 +226,70 @@ fn destructable(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
     if d == 0 { None } else { agent(cpu, id_of(d)) }
 }
 
+/// How it's drawn.
 fn look_at(d: u32) -> Option<Look> {
-    kept(|k| k.at.get(&d).copied().filter(|id| id_of(d) == *id).and_then(|id| k.looks.get(&id).cloned()))
+    kept(|k| k.at.get(&d).copied().filter(|id| id_of(d) == *id).and_then(|id| k.last.get(&id).or_else(|| k.looks.get(&id)).cloned()))
+}
+
+/// Whether it's seen by whom the screen looks for, not in the fog.
+fn in_sight(cpu: &mut dyn Cpu, d: u32) -> bool {
+    let world = match rd(GAME_UI) {
+        0 => 0,
+        ui => rd(ui + WORLD_FRAME),
+    };
+    let fog = rd(rd(GAME) + FOG);
+    if world == 0 || fog == 0 {
+        return true;
+    }
+    let two = |at: u32| unsafe { mem::read_u16(at) } as u32;
+    let of = two(world + LOOKS_FOR);
+    let by = (0..12).filter(|p| of >> p & 1 != 0).fold(0, |by, p| by | two(world + SEES_BY + p * 2));
+    let [x, y] = with(&[0; 3], |at| {
+        hook::call_fast(cpu, PLACE, d + POSITION, 0, &[at]);
+        [rd(at), rd(at + 4)]
+    });
+    by == 0 || hook::call_fast(cpu, IS_VISIBLE, fog, 0, &[x, y, 0, by]) != 0
+}
+
+/// Those made at the time that is now: changed in the fog at once, no one
+/// has seen them otherwise.
+static NEW: Mutex<(u32, Vec<Id>)> = Mutex::new((0, Vec::new()));
+
+fn time_now() -> u32 {
+    let clocks = rd(CLOCKS);
+    if clocks == 0 { 0 } else { rd(clocks + TIME_NOW) }
+}
+
+fn on_made(c: &mut Call, original: u32) -> u32 {
+    let (of, edx) = (c.ecx, c.edx);
+    let args = [0, 1, 2, 3, 4, 5].map(|n| c.arg(n));
+    let d = hook::call_fast(c.cpu, original, of, edx, &args);
+    if d != 0 {
+        let now = time_now();
+        let mut new = NEW.lock().unwrap();
+        if new.0 != now {
+            *new = (now, Vec::new());
+        }
+        new.1.push(id_of(d));
+    }
+    d
+}
+
+/// One changed: whether that's drawn now, or it stays as it was seen.
+fn redress(cpu: &mut dyn Cpu, d: u32, f: impl FnOnce(&mut Look)) -> Option<Look> {
+    let id = id_of(d);
+    let new = {
+        let new = NEW.lock().unwrap();
+        new.0 == time_now() && new.1.contains(&id)
+    };
+    if new || in_sight(cpu, d) {
+        kept(|k| k.last.remove(&id));
+        return Some(change(cpu, d, f));
+    }
+    let was = look_at(d).unwrap_or_default();
+    change(cpu, d, f);
+    kept(|k| k.last.insert(id, was));
+    None
 }
 
 /// The type whose looks a skin gives: none is none to be seen.
@@ -224,6 +318,7 @@ fn change(cpu: &mut dyn Cpu, d: u32, f: impl FnOnce(&mut Look)) -> Look {
         if agent(cpu, old).is_none() {
             kept(|k| {
                 k.looks.remove(&old);
+                k.last.remove(&old);
                 k.at.retain(|_, i| *i != old);
             });
         }
@@ -237,10 +332,11 @@ fn change(cpu: &mut dyn Cpu, d: u32, f: impl FnOnce(&mut Look)) -> Look {
     })
 }
 
-/// How it stands on the ground, by its own type.
-fn on_ground(cpu: &mut dyn Cpu, d: u32) -> [f32; 9] {
-    let own = rd(d + TYPE);
-    let r = record(cpu, TYPES, own);
+/// How it stands on the ground: by its skin's type, as the game with its
+/// model put.
+fn on_ground(cpu: &mut dyn Cpu, d: u32, look: &Look) -> [f32; 9] {
+    let of = if look.skin != 0 { seen(cpu, look.skin) } else { rd(d + TYPE) };
+    let r = record(cpu, TYPES, of);
     if r == 0 {
         return [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0];
     }
@@ -259,7 +355,7 @@ fn lean(cpu: &mut dyn Cpu, d: u32, look: &Look) {
     if s == 0 || look.lean == [0.0; 2] {
         return;
     }
-    let axes = look.axes(on_ground(cpu, d)).map(f32::to_bits);
+    let axes = look.axes(on_ground(cpu, d, look)).map(f32::to_bits);
     with(&axes, |at| method(cpu, s, M_AXES, &[at]));
 }
 
@@ -355,8 +451,9 @@ fn create<const DEAD: bool, const Z: bool, const LEAN: bool, const SKIN: bool, c
 fn set_color(c: &mut Call) -> u64 {
     let (handle, to) = (c.arg(0), c.arg(1));
     if let Some(d) = destructable(c.cpu, handle).filter(|_| to < 16) {
-        let look = change(c.cpu, d, |l| l.color = Some(to));
-        color(c.cpu, d, &look);
+        if let Some(look) = redress(c.cpu, d, |l| l.color = Some(to)) {
+            color(c.cpu, d, &look);
+        }
     }
     0
 }
@@ -370,8 +467,9 @@ fn set_tint(c: &mut Call) -> u64 {
     let handle = c.arg(0);
     let [r, g, b, a] = [1, 2, 3, 4].map(|n| part(c.arg(n)));
     if let Some(d) = destructable(c.cpu, handle) {
-        change(c.cpu, d, |l| l.tint = Some(a << 24 | r << 16 | g << 8 | b));
-        tint(c.cpu, d);
+        if redress(c.cpu, d, |l| l.tint = Some(a << 24 | r << 16 | g << 8 | b)).is_some() {
+            tint(c.cpu, d);
+        }
     }
     0
 }
@@ -414,9 +512,17 @@ fn on_part(c: &mut Call, original: u32) -> u32 {
     as_skin(c.cpu, d, &look, |cpu| hook::call_fast(cpu, original, d, edx, &[arg]))
 }
 
-/// Its tint in place of its type's (the game sets a tint's alpha too).
+/// Its tint in place of its type's (the game sets a tint's alpha too). The
+/// light changes as the fog goes: one changed there is seen as it is now.
 fn on_lit(c: &mut Call, original: u32) -> u32 {
     let (d, edx) = (c.ecx, c.edx);
+    let id = id_of(d);
+    if kept(|k| k.last.contains_key(&id)) && in_sight(c.cpu, d) {
+        kept(|k| k.last.remove(&id));
+        if let Some(look) = look_at(d) {
+            color(c.cpu, d, &look);
+        }
+    }
     let look = look_at(d).unwrap_or_default();
     as_skin(c.cpu, d, &look, |cpu| {
         let r = if look.tint.is_some() { record(cpu, TYPES, rd(d + TYPE)) } else { 0 };
@@ -431,21 +537,69 @@ fn on_lit(c: &mut Call, original: u32) -> u32 {
     })
 }
 
-/// The image left in the fog: the skin's texture and shadow after a load.
-fn on_ghost(c: &mut Call, original: u32) -> u32 {
-    let (ghost, edx) = (c.ecx, c.edx);
+/// The image left in the fog: the game gives it a model and axes, not a
+/// colour or a tint.
+fn on_image(c: &mut Call, original: u32) -> u32 {
+    let (image, edx) = (c.ecx, c.edx);
     let args = [0, 1, 2, 3, 4].map(|n| c.arg(n));
-    let look = look_at(args[0]).unwrap_or_default();
-    as_skin(c.cpu, args[0], &look, |cpu| hook::call_fast(cpu, original, ghost, edx, &args))
+    let Some(look) = look_at(args[0]) else { return hook::call_fast(c.cpu, original, image, edx, &args) };
+    let r = as_skin(c.cpu, args[0], &look, |cpu| hook::call_fast(cpu, original, image, edx, &args));
+    let many: Vec<Id> = kept(|k| if k.images.len() % 256 == 255 { k.images.keys().copied().collect() } else { Vec::new() });
+    for old in many {
+        if agent(c.cpu, old).is_none() {
+            kept(|k| k.images.remove(&old));
+        }
+    }
+    kept(|k| k.images.insert(id_of(image), look.clone()));
+    color_image(c.cpu, image, &look);
+    r
 }
 
-/// A skin gives its name too (Reforged's post: "skin and hover name, but not
-/// portrait"). The type alone is told here; the one asked of is in a
-/// register, where all who ask have it.
+fn image_look(image: u32) -> Option<Look> {
+    let id = id_of(image);
+    kept(|k| k.images.get(&id).cloned())
+}
+
+fn color_image(cpu: &mut dyn Cpu, image: u32, look: &Look) {
+    let s = rd(image + IMAGE_SPRITE);
+    if let Some(c) = look.color.filter(|_| s != 0) {
+        hook::call_fast(cpu, SPRITE_COLOR, s, u32::MAX, &[c]);
+    }
+}
+
+fn on_image_loaded(c: &mut Call, original: u32) -> u32 {
+    let (image, edx) = (c.ecx, c.edx);
+    let r = hook::call_fast(c.cpu, original, image, edx, &[]);
+    if let Some(look) = image_look(image) {
+        color_image(c.cpu, image, &look);
+    }
+    r
+}
+
+/// The game has put the light alone.
+fn on_image_lit(c: &mut Call, original: u32) -> u32 {
+    let (image, edx, shown) = (c.ecx, c.edx, c.arg(0));
+    let r = hook::call_fast(c.cpu, original, image, edx, &[shown]);
+    let s = rd(image + IMAGE_SPRITE);
+    if let Some(t) = image_look(image).and_then(|l| l.tint).filter(|_| s != 0) {
+        let light = with(&[0], |at| {
+            hook::call_fast(c.cpu, COLOR_OF, s, at, &[]);
+            rd(at)
+        });
+        let of = |shift: u32| (light >> shift & 0xFF) * (t >> shift & 0xFF) / 0xFF;
+        hook::call_fast(c.cpu, COLOR, s, 0, &[t & 0xFF00_0000 | of(16) << 16 | of(8) << 8 | of(0)]);
+        hook::call_fast(c.cpu, ALPHA, s, t >> 24, &[0]);
+    }
+    r
+}
+
+/// The name in the hint over one the mouse is on is its skin's (Reforged's
+/// post: "skin and hover name, but not portrait"). Elsewhere it stays its
+/// own type's: a skin may be one player's, what a script reads may not.
 fn on_name(c: &mut Call, original: u32) -> u32 {
     let (of, edx) = (c.ecx, c.edx);
-    let skin = [c.eax, c.edi, c.esi, c.ebx].into_iter().find_map(|d| look_at(d).filter(|l| l.skin != 0 && rd(d + TYPE) == of)).map_or(of, |l| l.skin);
-    let of = if skin != of && record(c.cpu, TYPES, skin) == 0 { of } else { skin };
+    let skin = if rd(c.esp) == HINT { look_at(c.eax).map_or(0, |l| l.skin) } else { 0 };
+    let of = if skin != 0 && record(c.cpu, TYPES, skin) != 0 { skin } else { of };
     hook::call_fast(c.cpu, original, of, edx, &[])
 }
 
@@ -483,8 +637,10 @@ fn doodad_scale<const AXIS: u32>(c: &mut Call) -> u64 {
     field(c, D_SCALE + AXIS * 4)
 }
 
+/// In degrees, 0 to 360: the file's and the game's is in radians.
 fn doodad_yaw(c: &mut Call) -> u64 {
-    field(c, D_ANGLE)
+    let angle = f32::from_bits(field(c, D_ANGLE) as u32);
+    angle.to_degrees().rem_euclid(360.0).to_bits() as u64
 }
 
 /// 1.26a's war3map.doo has an angle alone: no pitch, no roll, not by the
@@ -582,7 +738,8 @@ fn on_instance(c: &mut Call, original: u32) -> u32 {
 
 type Around = fn(&mut Call, u32) -> u32;
 
-/// Off till something is kept: a destructable's, a doodad's (1).
+/// Off till something is kept: a destructable's, a doodad's (1). Always on:
+/// one made (2).
 const AROUND: &[(u32, u16, Around, usize)] = &[
     (MOVES, 8, on_moves, 0),
     (STILL, 0, on_still, 0),
@@ -590,9 +747,12 @@ const AROUND: &[(u32, u16, Around, usize)] = &[
     (SHADOW, 4, on_part, 0),
     (LIT, 0, on_lit, 0),
     (LOADED, 0, on_loaded, 0),
-    (GHOST, 20, on_ghost, 0),
+    (IMAGE, 20, on_image, 0),
+    (IMAGE_LIT, 4, on_image_lit, 0),
+    (IMAGE_LOADED, 0, on_image_loaded, 0),
     (NAME, 0, on_name, 0),
     (INSTANCE_MADE, 4, on_instance, 1),
+    (MADE, 24, on_made, 2),
 ];
 
 pub fn install(cpu: &mut dyn Cpu) {
@@ -600,7 +760,7 @@ pub fn install(cpu: &mut dyn Cpu) {
         let original = std::sync::Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed)) as u64);
-        match hook::switchable(cpu, at, pop, handler, false) {
+        match hook::switchable(cpu, at, pop, handler, which == 2) {
             Ok(sw) => {
                 original.store(sw.original, Ordering::Relaxed);
                 HOOKS.lock().unwrap()[which].push(sw);
@@ -624,11 +784,13 @@ pub fn forget() {
 
 pub fn save(w: &mut Vec<u8>) {
     kept(|k| {
-        saved::u32(w, k.looks.len() as u32);
-        for (id, l) in &k.looks {
-            let of = |v: Option<u32>| [v.is_some() as u32, v.unwrap_or(0)];
-            let ([t, tint], [c, color]) = (of(l.tint), of(l.color));
-            [id.0, id.1, l.skin, t, tint, c, color, l.lean[0].to_bits(), l.lean[1].to_bits()].into_iter().for_each(|v| saved::u32(w, v));
+        for looks in [&k.looks, &k.last, &k.images] {
+            saved::u32(w, looks.len() as u32);
+            for (id, l) in looks {
+                let of = |v: Option<u32>| [v.is_some() as u32, v.unwrap_or(0)];
+                let ([t, tint], [c, color]) = (of(l.tint), of(l.color));
+                [id.0, id.1, l.skin, t, tint, c, color, l.lean[0].to_bits(), l.lean[1].to_bits()].into_iter().for_each(|v| saved::u32(w, v));
+            }
         }
         saved::u32(w, k.doodads.len() as u32);
         for (&i, &color) in &k.doodads {
@@ -638,27 +800,36 @@ pub fn save(w: &mut Vec<u8>) {
     });
 }
 
-pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
-    forget();
-    let mut looks = Vec::new();
+fn read_looks(r: &mut saved::Reader) -> Result<BTreeMap<Id, Look>, String> {
+    let mut looks = BTreeMap::new();
     for _ in 0..r.u32()? {
         let id = (r.u32()?, r.u32()?);
         let skin = r.u32()?;
         let mut of = || Ok::<_, String>((r.u32()? != 0, r.u32()?)).map(|(is, v)| is.then_some(v));
         let (tint, color) = (of()?, of()?);
-        looks.push((id, Look { skin, tint, color, lean: [f32::from_bits(r.u32()?), f32::from_bits(r.u32()?)] }));
+        looks.insert(id, Look { skin, tint, color, lean: [f32::from_bits(r.u32()?), f32::from_bits(r.u32()?)] });
     }
+    Ok(looks)
+}
+
+pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
+    forget();
+    let (looks, last, images) = (read_looks(r)?, read_looks(r)?, read_looks(r)?);
     let mut doodads = Vec::new();
     for _ in 0..r.u32()? {
         doodads.push((r.u32()?, r.u32()?));
     }
     // The model and its animation are the save's, the rest is brought up
-    // after this (`on_loaded`).
+    // after this (`on_loaded`, `on_image_loaded`).
     for (id, look) in looks {
         if let Some(d) = agent(cpu, id) {
             change(cpu, d, |l| *l = look);
         }
     }
+    if !images.is_empty() {
+        switch(0, true);
+    }
+    kept(|k| (k.last, k.images) = (last, images));
     let many = if rd(WORLD) == 0 { 0 } else { rd(rd(WORLD) + COUNT) };
     doodads.into_iter().filter(|d| d.0 < many).for_each(|(i, color)| color_doodad(cpu, i, color));
     Ok(())
