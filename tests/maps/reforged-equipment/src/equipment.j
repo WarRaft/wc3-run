@@ -11,6 +11,8 @@ library ReforgedEquipment initializer Init
         private unit foot
         private unit dying
         private unit kept
+        private unit shaped
+        private unit alone
         private item array own
         private item potion
         private item far
@@ -194,6 +196,7 @@ library ReforgedEquipment initializer Init
         call Has("full", hero)
         call SayB("no place for the ring worn", BlzUnitEquipItem(hero, own[2]))
         call Has("the second ring", hero)
+        call BlzUnitEquipItem(hero, CreateItem('I001', 500.0, 0.0))
         call SayB("no room, not changed", BlzUnitEquipItem(hero, CreateItem('I001', 500.0, 0.0)))
         call BlzUnitUnequipItem(hero, own[2])
         call SayB("off to the ground", IsItemVisible(own[2]))
@@ -208,13 +211,14 @@ library ReforgedEquipment initializer Init
         call Has("the bag alone", foot)
         call SayB("an inventory more", UnitAddAbility(foot, 'AInv'))
         call Has("with it", foot)
+        call Say("one at once", I2S(GetUnitAbilityLevel(foot, 'AInv')))
         call SayB("and less", UnitRemoveAbility(foot, 'AInv'))
         call Has("without it", foot)
         call SayB("the slots off", UnitRemoveAbility(foot, 'AEqu'))
         call Has("no slots", foot)
         call SayB("the bag off", UnitRemoveAbility(foot, 'A000'))
         call Has("no bag", foot)
-        call Say("an inventory left", I2S(UnitInventorySize(foot)) + " " + I2S(GetUnitAbilityLevel(foot, 'AInw')))
+        call Say("an inventory left", I2S(GetUnitAbilityLevel(foot, 'AInv')) + " " + I2S(UnitInventorySize(foot)) + " " + I2S(GetUnitAbilityLevel(foot, 'AInw')))
         call Told("the bag alone")
     endfunction
 
@@ -243,6 +247,8 @@ library ReforgedEquipment initializer Init
         call Has("alive", dying)
         call Stats("alive", dying)
         set own[7] = BlzUnitItemInEquipmentSlot(dying, EQUIPMENT_LOADOUT_SLOT_BOOTS)
+        set own[8] = CreateItem('I005', 0.0, -900.0)
+        call UnitAddItem(dying, own[8])
         call RemoveUnit(dying)
     endfunction
 
@@ -268,16 +274,16 @@ library ReforgedEquipment initializer Init
     // other shape.
     private function Orders takes nothing returns nothing
         call Told("two seconds")
-        call SayB("gone with the unit", GetItemName(own[7]) == null or GetItemName(own[7]) == "")
+        call Say("with the unit", Name(own[7]) + R2S(GetWidgetLife(own[7])) + ", " + Name(own[8]) + R2S(GetWidgetLife(own[8])))
         call SetUnitState(hero, UNIT_STATE_LIFE, 100.0)
-        set potion = BlzUnitItemInBagSlot(hero, 1)
+        set potion = BlzUnitItemInBagSlot(hero, 2)
         call SayB("used from the bag", UnitUseItem(hero, potion))
     endfunction
 
     private function Used takes nothing returns nothing
         call Say("life", R2S(GetUnitState(hero, UNIT_STATE_LIFE)))
         call Has("a potion less", hero)
-        call SayB("the next cools down", UnitUseItem(hero, BlzUnitItemInBagSlot(hero, 2)))
+        call SayB("the next cools down", UnitUseItem(hero, BlzUnitItemInBagSlot(hero, 3)))
         call Told("used")
         call SayB("dropped at a point", UnitDropItemPoint(hero, BlzUnitItemInBagSlot(hero, 0), 100.0, 100.0))
     endfunction
@@ -289,16 +295,26 @@ library ReforgedEquipment initializer Init
         call UnitAddItem(hero, CreateItem('I000', 0.0, 0.0))
         call UnitAddItem(hero, CreateItem('I002', 0.0, 0.0))
         call Has("before its shape", hero)
-        call SayB("may change", UnitAddAbility(hero, 'AEme'))
         call BlzUnitEquipItem(hero, UnitItemInSlot(hero, 3))
-        call SetUnitState(hero, UNIT_STATE_MANA, 200.0)
-        call IssueImmediateOrder(hero, "metamorphosis")
+        set shaped = CreateUnit(Player(0), 'H001', -900.0, 0.0, 0.0)
+        call UnitAddAbility(shaped, 'AEme')
+        call BlzUnitEquipItem(shaped, CreateItem('I000', -900.0, 0.0))
+        call UnitAddItem(shaped, CreateItem('I002', -900.0, 0.0))
+        call BlzUnitEquipItem(shaped, CreateItem('I002', -900.0, 0.0))
+        call BlzUnitEquipItem(shaped, UnitItemInSlot(shaped, 0))
+        call BlzUnitUnequipItemFromSlot(shaped, EQUIPMENT_LOADOUT_SLOT_RING)
+        call Has("before its shape", shaped)
+        call SetUnitState(shaped, UNIT_STATE_MANA, 200.0)
+        call IssueImmediateOrder(shaped, "metamorphosis")
+        call SayB("a worn one to a slot", UnitDropItemSlot(hero, BlzUnitItemInEquipmentSlot(hero, EQUIPMENT_LOADOUT_SLOT_BOOTS), 1))
         set far = CreateItem('I004', 300.0, 0.0)
     endfunction
 
     private function Shape takes nothing returns nothing
-        call Say("its shape", GetUnitName(hero))
-        call Has("its shape", hero)
+        call Say("its shape", I2S(GetUnitTypeId(shaped) - 'Edmm') + " " + I2S(GetUnitAbilityLevel(shaped, 'A000')))
+        call Has("its shape", shaped)
+        call Stats("its shape", shaped)
+        call Has("to a slot", hero)
         call Told("its shape")
         call SayB("sent for the claws", IssueTargetOrder(hero, "smart", far))
     endfunction
@@ -307,7 +323,7 @@ library ReforgedEquipment initializer Init
         call Has(when, kept)
         call Stats(when, kept)
         call SayB(when + ": boots", UnitHasItem(kept, own[0]) and BlzIsItemEquipped(own[0]))
-        call Has(when + ": the bag alone", foot)
+        call Has(when + ": the bag alone", alone)
     endfunction
 
     private function Save takes nothing returns nothing
@@ -319,6 +335,9 @@ library ReforgedEquipment initializer Init
         call BlzUnitEquipItem(kept, CreateItem('I004', 300.0, 900.0))
         call BlzUnitEquipItem(kept, CreateItem('I002', 300.0, 900.0))
         call BlzUnitUnequipItemFromSlot(kept, EQUIPMENT_LOADOUT_SLOT_RING)
+        set alone = CreateUnit(Player(0), 'h002', 500.0, 900.0, 0.0)
+        call UnitAddItem(alone, CreateItem('I005', 500.0, 900.0))
+        call BlzUnitEquipItem(alone, CreateItem('I004', 500.0, 900.0))
         call Told("kept")
         call Again("before the save")
         call SaveGame("reforged-equipment.w3z")
