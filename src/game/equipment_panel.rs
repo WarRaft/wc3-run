@@ -55,11 +55,16 @@ const MODE_END: u32 = 0x6F2F_B920;
 /// A click on the inventory's slot in it (thiscall: the event; the button
 /// at its +0xC); a button's slot (thiscall: the bar; -1 for none).
 const MODE_SLOT_CLICKED: u32 = 0x6F37_7080;
+/// A click on a widget in it (thiscall: the widget, the mouse's button, the
+/// event).
+const WIDGET_CLICKED: u32 = 0x6F37_3FE0;
 /// A click on the card in the one that chooses (thiscall: the event).
 const CARD_CLICKED: u32 = 0x6F38_0CA0;
 const BAR_SLOT: u32 = 0x6F34_70A0;
-/// How many slots a unit's inventory has (thiscall: the unit); the inventory.
+/// How many slots a unit's inventory has (thiscall: the unit), the item in one
+/// (thiscall: the slot); the inventory.
 const SLOTS: u32 = 0x6F26_EC60;
+const IN_SLOT: u32 = 0x6F26_EC20;
 const UNIT_INVENTORY: u32 = 0x1F8;
 /// The item the bar's drag took, its unit's.
 const BAR_CARRIED: u32 = 0x138;
@@ -75,6 +80,8 @@ const CURSOR: u32 = 0x6F39_5EB0;
 const ABILITY: u32 = 0x6F07_87D0;
 const INVENTORY_ID: u32 = u32::from_be_bytes(*b"AInv");
 const M_ABILITY_AS: u32 = 0xA0;
+/// Where a widget is (thiscall: where to, 0, -1, 0): x, y, z.
+const M_PLACE: u32 = 0xE0;
 
 /// A unit: its flags (0x100 dead), whether a player may command it
 /// (thiscall: the player's number), the local one (thiscall), its level.
@@ -596,6 +603,19 @@ fn chosen(cpu: &mut dyn Cpu) -> u32 {
     if selection == 0 { 0 } else { fast(cpu, SELECTION_SHOWN, selection, &[]) }
 }
 
+/// The item picked up isn't the chosen unit's any more: no longer on the
+/// mouse, as one of the inventory.
+fn lost(cpu: &mut dyn Cpu, unit: u32) {
+    if CARRIED.lock().unwrap().is_none() {
+        return;
+    }
+    let item = carried(cpu);
+    if CARRIED.lock().unwrap().is_some() && (unit == 0 || item == 0 || !has(cpu, unit, item)) {
+        *CARRIED.lock().unwrap() = None;
+        fast(cpu, MODE_END, rd(GAME_UI), &[]);
+    }
+}
+
 /// Each frame presented: the button by a unit with a bag, the panel as it is.
 pub fn frame(cpu: &mut dyn Cpu) {
     let ui = rd(GAME_UI);
@@ -603,6 +623,7 @@ pub fn frame(cpu: &mut dyn Cpu) {
         return;
     }
     let mut unit = chosen(cpu);
+    lost(cpu, unit);
     let (mut size_, mut wears) = (0, false);
     if unit != 0 && rd(unit + FLAGS) & DEAD == 0 && !frame_hud::hidden() {
         size_ = (bag_size(cpu, unit) as usize).min(MOST);
@@ -722,7 +743,7 @@ fn carried(cpu: &mut dyn Cpu) -> u32 {
     // (The mode's own item: ours too.)
     let item = fast(cpu, MODE_ITEM, mode, &[]);
     let mut ours = CARRIED.lock().unwrap();
-    if *ours != Some(id_of(item)) {
+    if item != 0 && *ours != Some(id_of(item)) {
         *ours = None;
     }
     item
@@ -810,6 +831,25 @@ fn on_slot_clicked(c: &mut Call, original: u32) -> u32 {
     hook::call_fast(c.cpu, original, mode, edx, &[ev])
 }
 
+/// A unit clicked with an item of the bag or the equipment picked up: given
+/// to it, pawned. (The game's own order takes the inventory's only.)
+fn on_widget_clicked(c: &mut Call, original: u32) -> u32 {
+    let (mode, edx, args) = (c.ecx, c.edx, [c.arg(0), c.arg(1), c.arg(2)]);
+    let [widget, button, _] = args;
+    if button == 1 && widget != 0 && inspector::class(widget) == "CUnit" {
+        let item = carried(c.cpu);
+        if item != 0 && CARRIED.lock().unwrap().is_some() {
+            let unit = chosen(c.cpu);
+            if unit != 0 && may(c.cpu, unit) {
+                send(c.cpu, unit, &Move::Give(item, widget));
+            }
+            fast(c.cpu, MODE_END, rd(GAME_UI), &[]);
+            return 1;
+        }
+    }
+    hook::call_fast(c.cpu, original, mode, edx, &args)
+}
+
 /// A button of the card clicked: the bag's opens the panel.
 fn on_card_clicked(c: &mut Call, original: u32) -> u32 {
     let (mode, edx, ev) = (c.ecx, c.edx, c.arg(0));
@@ -844,6 +884,7 @@ fn toggle() {
 /// The command: the unit, what, the item, a slot.
 fn send(cpu: &mut dyn Cpu, unit: u32, m: &Move) {
     let (what, item, slot) = match *m {
+        Move::Give(i, to) => (5, i, to),
         Move::Equip(i) => (0, i, 0),
         Move::Unequip(s) => (1, 0, s),
         Move::ToBag(i, s) => (2, i, s),
@@ -852,32 +893,55 @@ fn send(cpu: &mut dyn Cpu, unit: u32, m: &Move) {
         Move::Drop(..) | Move::UseTarget(..) | Move::UsePoint(..) => return,
     };
     let (u, i) = (id_of(unit), id_of(item));
-    let numbers = format!("{:x} {:x} {what:x} {:x} {:x} {slot:x}", u.0, u.1, i.0, i.1);
+    let (a, b) = if what == 5 { id_of(slot) } else { (slot, 0) };
+    let numbers = format!("{:x} {:x} {what:x} {:x} {:x} {a:x} {b:x}", u.0, u.1, i.0, i.1);
     frame_events::send_as(cpu, OURS, numbers.as_bytes(), b"");
 }
 
-fn read(numbers: &str) -> Option<[u32; 6]> {
+fn read(numbers: &str) -> Option<[u32; 7]> {
     let n: Vec<u32> = numbers.split(' ').map(|x| u32::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
     n.try_into().ok()
 }
 
+/// Whether the item's the unit's, wherever it has it.
+fn has(cpu: &mut dyn Cpu, unit: u32, item: u32) -> bool {
+    (0..WORN as u32).any(|i| worn(cpu, unit, i) == item)
+        || (0..bag_size(cpu, unit)).any(|i| bagged(cpu, unit, i) == item)
+        || (0..fast(cpu, SLOTS, unit, &[])).any(|i| fast(cpu, IN_SLOT, unit, &[i]) == item)
+}
+
 /// The command comes to every player's game, in the same turn.
 pub fn came(cpu: &mut dyn Cpu, player: u32, numbers: &str) {
-    let Some([u, v, what, i, j, slot]) = read(numbers) else { return };
+    let Some([u, v, what, i, j, slot, more]) = read(numbers) else { return };
     let Some(unit) = object(cpu, (u, v), "CUnit") else { return };
     if rd(unit + FLAGS) & DEAD != 0 || fast(cpu, COMMANDED_BY, unit, &[player]) == 0 {
         return;
     }
-    let item = object(cpu, (i, j), "CItem");
+    // (Its own items alone: none from the ground afar.)
+    let item = object(cpu, (i, j), "CItem").filter(|i| has(cpu, unit, *i));
     let m = match (what, item) {
         (0, Some(i)) => Move::Equip(i),
         (1, _) => Move::Unequip(slot),
         (2, Some(i)) => Move::ToBag(i, slot),
         (3, Some(i)) => Move::ToSlot(i, slot),
         (4, Some(i)) => Move::Use(i),
+        (5, Some(i)) => match object(cpu, (slot, more), "CUnit") {
+            Some(to) => Move::Give(i, to),
+            None => return,
+        },
         _ => return,
     };
-    let done = act(cpu, unit, m);
+    let mut done = act(cpu, unit, m);
+    // (One that takes none: on the ground there, as the game does.)
+    if let Move::Give(i, to) = m
+        && !done
+    {
+        let at = heap::alloc(12);
+        super::reforged_abilities::method(cpu, to, M_PLACE, &[at, 0, u32::MAX, 0]);
+        let (x, y) = (f32::from_bits(rd(at)), f32::from_bits(rd(at + 4)));
+        heap::free(at);
+        done = act(cpu, unit, Move::Drop(i, x, y));
+    }
     log::debug!("the bag: player {player}: {m:?}: {done}");
     // Its spell is made now in every game: one that wants a target has its
     // command asked by the player's own, one not used is told why not.
@@ -928,14 +992,14 @@ pub fn forget() {
 }
 
 type Around = fn(&mut Call, u32) -> u32;
-const AROUND: &[(u32, Around)] = &[(MODE_SLOT_CLICKED, on_slot_clicked), (CARD_CLICKED, on_card_clicked)];
+const AROUND: &[(u32, u16, Around)] = &[(MODE_SLOT_CLICKED, 4, on_slot_clicked), (CARD_CLICKED, 4, on_card_clicked), (WIDGET_CLICKED, 12, on_widget_clicked)];
 
 pub fn install(cpu: &mut dyn Cpu) {
-    for &(at, f) in AROUND {
+    for &(at, pop, f) in AROUND {
         let original = Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: Handler = Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed)) as u64);
-        match hook::switchable(cpu, at, 4, handler, false) {
+        match hook::switchable(cpu, at, pop, handler, false) {
             Ok(sw) => {
                 original.store(sw.original, Ordering::Relaxed);
                 HOOKS.lock().unwrap().push(sw);
