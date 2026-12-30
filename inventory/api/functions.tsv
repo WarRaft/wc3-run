@@ -42,19 +42,19 @@ BlzSetItemBooleanFieldBJ	(item, itembooleanfield, boolean) nothing	new	BlzSetIte
 BlzSetItemIntegerFieldBJ	(item, itemintegerfield, integer) nothing	new	BlzSetItemIntegerField	
 BlzSetItemRealFieldBJ	(item, itemrealfield, real) nothing	new	BlzSetItemRealField	
 BlzSetItemStringFieldBJ	(item, itemstringfield, string) nothing	new	BlzSetItemStringField	
-BlzSetSingleDoodadAnimationBJ	(string, integer) nothing	new	BlzSetSingleDoodadAnimation	BlzSetSingleDoodadAnimation
-BlzSetSingleDoodadColorBJ	(playercolor, integer) nothing	new	BlzSetSingleDoodadColor	BlzSetSingleDoodadColor
-BlzSetTerrainFogColorBJ	(real, real, real) nothing	new	BlzSetTerrainFogColor	BlzSetTerrainFogColor
-BlzSetTerrainFogDensityBJ	(real) nothing	new	BlzSetTerrainFogDensity	BlzSetTerrainFogDensity
-BlzSetTerrainFogDrawOverSkyBJ	(boolean) nothing	new	BlzSetTerrainFogDrawOverSky	BlzSetTerrainFogDrawOverSky
-BlzSetTerrainFogHeightEndBJ	(real) nothing	new	BlzSetTerrainFogHeightEnd	BlzSetTerrainFogHeightEnd
-BlzSetTerrainFogHeightStartBJ	(real) nothing	new	BlzSetTerrainFogHeightStart	BlzSetTerrainFogHeightStart
-BlzSetTerrainFogLinearEndBJ	(real) nothing	new	BlzSetTerrainFogLinearEnd	BlzSetTerrainFogLinearEnd
-BlzSetTerrainFogLinearStartBJ	(real) nothing	new	BlzSetTerrainFogLinearStart	BlzSetTerrainFogLinearStart
-BlzSetTerrainFogMaxLinearDensityBJ	(real) nothing	new	BlzSetTerrainFogMaxLinearDensity	BlzSetTerrainFogMaxLinearDensity
-BlzSetTerrainFogStyleBJ	(integer) nothing	new	BlzSetTerrainFogStyle ConvertFogStyle	BlzSetTerrainFogStyle
-BlzSetTerrainFogZEndBJ	(real) nothing	new	BlzSetTerrainFogZEnd	BlzSetTerrainFogZEnd
-BlzSetTerrainFogZStartBJ	(real) nothing	new	BlzSetTerrainFogZStart	BlzSetTerrainFogZStart
+BlzSetSingleDoodadAnimationBJ	(string, integer) nothing	new	BlzSetSingleDoodadAnimation	
+BlzSetSingleDoodadColorBJ	(playercolor, integer) nothing	new	BlzSetSingleDoodadColor	
+BlzSetTerrainFogColorBJ	(real, real, real) nothing	new	BlzSetTerrainFogColor	
+BlzSetTerrainFogDensityBJ	(real) nothing	new	BlzSetTerrainFogDensity	
+BlzSetTerrainFogDrawOverSkyBJ	(boolean) nothing	new	BlzSetTerrainFogDrawOverSky	
+BlzSetTerrainFogHeightEndBJ	(real) nothing	new	BlzSetTerrainFogHeightEnd	
+BlzSetTerrainFogHeightStartBJ	(real) nothing	new	BlzSetTerrainFogHeightStart	
+BlzSetTerrainFogLinearEndBJ	(real) nothing	new	BlzSetTerrainFogLinearEnd	
+BlzSetTerrainFogLinearStartBJ	(real) nothing	new	BlzSetTerrainFogLinearStart	
+BlzSetTerrainFogMaxLinearDensityBJ	(real) nothing	new	BlzSetTerrainFogMaxLinearDensity	
+BlzSetTerrainFogStyleBJ	(integer) nothing	new	BlzSetTerrainFogStyle ConvertFogStyle	
+BlzSetTerrainFogZEndBJ	(real) nothing	new	BlzSetTerrainFogZEnd	
+BlzSetTerrainFogZStartBJ	(real) nothing	new	BlzSetTerrainFogZStart	
 BlzSetUnitBooleanFieldBJ	(unit, unitbooleanfield, boolean) nothing	new	BlzSetUnitBooleanField	
 BlzSetUnitIntegerFieldBJ	(unit, unitintegerfield, integer) nothing	new	BlzSetUnitIntegerField	
 BlzSetUnitRealFieldBJ	(unit, unitrealfield, real) nothing	new	BlzSetUnitRealField	
@@ -68,7 +68,7 @@ CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath
 CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	
 ChooseRandomItemExWithFilterAndIncludesBJ	(integer, itemtype, equipmentType, itemTag, boolean, boolean) integer	new	ChooseRandomItemExWithFilterAndIncludes	ChooseRandomItemExWithFilterAndIncludes
 ChooseRandomItemExWithFilterBJ	(integer, itemtype, equipmentType, itemTag) integer	new	ChooseRandomItemExWithFilter	ChooseRandomItemExWithFilter
-CinematicModeExBJ	(boolean, force, real) nothing	calls	SetCinematicAudio	SetCinematicAudio
+CinematicModeExBJ	(boolean, force, real) nothing	calls	SetCinematicAudio	
 ClearWantDestroyGroupBJ	() nothing	new		
 CreateBuildCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateCommandButtonEffect	
 CreateCommandButtonEffectBJ	(integer, string) commandbuttoneffect	new	CreateCommandButtonEffect	
@@ -111,18 +111,18 @@ RemoveEffectAfterTimeBJ	(effect, real) nothing	new
 RemoveEffectAsyncBJ	() nothing	new	BlzRemoveEffect	
 RemoveEffectBJ	(effect) nothing	new	BlzRemoveEffect	
 ResetToGameCameraForPlayer	(player, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	
-SaveGameCheckPointBJ	(string, boolean) nothing	new	SaveGameCheckpoint	SaveGameCheckpoint
+SaveGameCheckPointBJ	(string, boolean) nothing	new	SaveGameCheckpoint	
 SetCameraBlockerForPlayerBJ	(rect, boolean, player) nothing	new	EnableCameraBlocker	
 SetCameraFieldControlledByInputForPlayer	(player, camerafield, boolean) nothing	new	SetCameraFieldControlledByInput	
 SetCameraOrientControllerForPlayerBJ	(player, unit, real, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	
 SetCameraTargetControllerNoZForPlayer	(player, unit, real, real, boolean) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	
-SetDestructableVertexColorBJ	(destructable, real, real, real, real) nothing	new	SetDestructableVertexColor	SetDestructableVertexColor
-SetDoodadColorBJ	(playercolor, integer, real, location) nothing	new	SetDoodadColor	SetDoodadColor
-SetDoodadColorRectBJ	(playercolor, integer, rect) nothing	new	SetDoodadColorRect	SetDoodadColorRect
+SetDestructableVertexColorBJ	(destructable, real, real, real, real) nothing	new	SetDestructableVertexColor	
+SetDoodadColorBJ	(playercolor, integer, real, location) nothing	new	SetDoodadColor	
+SetDoodadColorRectBJ	(playercolor, integer, rect) nothing	new	SetDoodadColorRect	
 SetHDWaterParamsExBJ	(real, real, real, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing	new	SetHDWaterParamsEx	SetHDWaterParamsEx
 SetPlayerHandicapDamageBJ	(player, real) nothing	new	SetPlayerHandicapDamage	
 SetPlayerHandicapReviveTimeBJ	(player, real) nothing	new	SetPlayerHandicapReviveTime	
-SetTerrainFogExVBJ	(integer, real, real, real, real, real, real, real, real, real, real) nothing	new	SetTerrainFogExV	SetTerrainFogExV
+SetTerrainFogExVBJ	(integer, real, real, real, real, real, real, real, real, real, real) nothing	new	SetTerrainFogExV	
 SetThematicMusicVolumeBJ	(real) nothing	new	SetThematicMusicVolume	
 SetWantDestroyGroupBJ	() nothing	new		
 SmartCameraPanBJ	(player, location, real) nothing	calls		

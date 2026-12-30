@@ -1,0 +1,16 @@
+// B000 as in reforged-objects; B001 leans as the ground under it does.
+[w3b]
+version=2
+
+[B000]
+_parent=LTbr
+file="units\human\Footman\Footman"
+Name="Statue"
+
+[B001]
+_parent=LTbr
+file="units\human\Footman\Footman"
+Name="Leaning statue"
+maxPitch=1.0
+maxRoll=1.0
+radius=40

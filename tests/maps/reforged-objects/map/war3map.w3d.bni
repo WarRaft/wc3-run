@@ -1,0 +1,8 @@
+// A doodad with a player's colours and animations.
+[w3d]
+version=2
+
+[D000]
+_parent=BOct
+file="units\human\Footman\Footman"
+numVar=1

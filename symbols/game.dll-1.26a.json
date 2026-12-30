@@ -151,6 +151,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F015570",
+      "name": "Doodads_Animate",
+      "conv": "fastcall",
+      "about": "(where x and y are, the type; the radius, nearestOnly, the name, animRandom): SetDoodadAnimation.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F015640",
+      "name": "Doodads_AnimateRect",
+      "conv": "fastcall",
+      "about": "(4 floats' place, the type; the name, animRandom): SetDoodadAnimationRect.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F016BA0",
       "name": "Stage_Draw",
       "conv": "fastcall",
@@ -170,6 +186,14 @@
       "at": "0x6F01F510",
       "name": "Data_PickFolder",
       "about": "Which tables a map has: its war3map.w3i's set (1 custom: Custom_V1, 2 melee: none), else by whether it's a melee map; Custom_V0, Melee_V0 before The Frozen Throne.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F01F620",
+      "name": "World_Get",
+      "conv": "fastcall",
+      "about": "The world's drawing (CDoodads, 0x6FAAE794): +0x10 how many doodads, +0x14 where they are, 0x188 bytes each: +0 its number, +4 its type, bytes the other way, +8 its variation, +0xC x, y, z, +0x18 its angle, +0x1C three scales, +0x58 its model (0 out of view), +0x84 flags. Those of war3map.doo in its order; trees and other destructables aren't there.",
       "status": "replaced",
       "source": "manual"
     },
@@ -743,6 +767,110 @@
       "name": "Color_Multiply",
       "conv": "fastcall",
       "about": "(out, a, b): each channel a * b / 255.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F267690",
+      "name": "Destructable_Axes",
+      "conv": "fastcall",
+      "about": "(where to, the facing's place in EAX; the places of x and y, the radius, maxPitch, maxRoll): 9 floats, its axes on the ground's slope.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2686C0",
+      "name": "DestructableTypes_Find",
+      "conv": "thiscall",
+      "about": "(the types' table 0x6FAB4218; the hash, where the type is): a type of destructables' record, 0 for none: +0x44 a tree's models (still S, moving, dead D), +0x50 the radius it leans by, +0x58 its variations, +0x5C, +0x60, +0x64 the texture's number, the blighted one, the texture, +0x6C its life, +0x74 its tint, +0x94 maxRoll, +0x98 maxPitch, +0xB4 its name.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F268DF0",
+      "name": "DestructableType_Name",
+      "conv": "fastcall",
+      "about": "(the type): its name, for hints and GetDestructableName.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F268E20",
+      "name": "DestructableType_Model",
+      "conv": "fastcall",
+      "about": "(where to, how much room; the type, the variation, whether the moving one, whether dead): its model's path.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F268F90",
+      "name": "Destructable_ShowShadow",
+      "conv": "thiscall",
+      "about": "(whether): its shadow on the ground (+0x84: -2 shown, -3 hidden, -1 not made).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F269120",
+      "name": "Destructable_Tint",
+      "conv": "fastcall",
+      "about": "Its type's tint by the ground's light put into its sprite, its alpha with it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F269750",
+      "name": "Destructable_Texture",
+      "conv": "thiscall",
+      "about": "(whether the blight is looked at first): its type's replaceable texture put into its sprite.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F269EA0",
+      "name": "Destructable_PutMoving",
+      "conv": "thiscall",
+      "about": "(where the seconds are, a flag): a tree's still model changed for the one that moves; whether it was.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26A010",
+      "name": "Destructable_PutStill",
+      "conv": "fastcall",
+      "about": "A tree's moving model changed back for the still or the dead one; whether it was.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26A170",
+      "name": "Destructable_Loaded",
+      "conv": "fastcall",
+      "about": "After a save's load: its axes, tint, shadow, texture by its type.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26A330",
+      "name": "Destructable_Raise",
+      "conv": "thiscall",
+      "about": "(where the life is): a dead one alive again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26A780",
+      "name": "Destructable_Die",
+      "conv": "fastcall",
+      "about": "Its death: the moving model, animation 1, the shadow off.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26A830",
+      "name": "Destructable_Create",
+      "conv": "fastcall",
+      "about": "(the type, where the life is; the places of x, y, z, the facing, the scale, the variation): a new one, 0 for a type unknown.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1615,6 +1743,30 @@
       "name": "ItemTypes_Fill",
       "conv": "thiscall",
       "about": "An item's type's record.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C64D0",
+      "name": "GhostImage_Light",
+      "conv": "thiscall",
+      "about": "(whether it's shown): the light of its place put into its sprite's colour, its shadow shown or not.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C66B0",
+      "name": "GhostImage_Loaded",
+      "conv": "fastcall",
+      "about": "After a save's load: its shadow, texture, light, player's colour.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C6E20",
+      "name": "GhostImage_Make",
+      "conv": "thiscall",
+      "about": "(the widget, 4 more): the image left in the fog of what's seen no more.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3984,6 +4136,14 @@
       "at": "0x6F38DF00",
       "name": "WorldFrame_SaveFog",
       "about": "The fog's five values and the sky written to a save.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F38EA30",
+      "name": "WorldFrame_ShowGhostImage",
+      "conv": "thiscall",
+      "about": "(the world's frame; the image): shown while those the screen looks for (+0x1F4, players' bits; whom each sees by: +0x1FC, 2 bytes each) don't see its place.",
       "status": "replaced",
       "source": "manual"
     },
@@ -6830,6 +6990,14 @@
       "name": "Trigger_Of",
       "conv": "fastcall",
       "about": "A trigger's agent by its handle, 0 none; its ids at +0xC, +0x10.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3BE010",
+      "name": "Destructable_Of",
+      "conv": "fastcall",
+      "about": "A destructable by its handle, 0 for none (Unit_Of's kind).",
       "status": "replaced",
       "source": "manual"
     },
@@ -14649,6 +14817,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D3010",
+      "name": "Sprite_SetTime",
+      "conv": "thiscall",
+      "about": "(seconds, a real): its animation there.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D3070",
       "name": "Sprite_SetBlend",
       "conv": "thiscall",
@@ -14686,10 +14862,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D31D0",
+      "name": "Sprite_HoldEvents",
+      "conv": "fastcall",
+      "about": "(the sprite, whether): flag 0x80000.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D3220",
       "name": "Sprite_SetColor",
       "conv": "fastcall",
       "about": "EDX: whether to bring it up to it now; the colour.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3250",
+      "name": "Sprite_SetAlpha",
+      "conv": "fastcall",
+      "about": "(the sprite, the alpha; whether brought up to its model at once).",
       "status": "replaced",
       "source": "manual"
     },
@@ -14910,15 +15102,7 @@
       "at": "0x6F4E8380",
       "name": "Light_SetNumber",
       "conv": "fastcall",
-      "about": "EDX 2 its ambient's strength, 3 its own.",
-      "status": "replaced",
-      "source": "manual"
-    },
-    {
-      "at": "0x6F4E8380",
-      "name": "Fog_SetReal",
-      "conv": "fastcall",
-      "about": "(the fog, which; the value; pops 4): Fog_SetByte's of a real.",
+      "about": "EDX 2 its ambient's strength, 3 its own. The fog's reals too (its start, end, density), as Fog_SetByte.",
       "status": "replaced",
       "source": "manual"
     },
@@ -18370,6 +18554,60 @@
       "name": "UberSplat_New",
       "conv": "thiscall",
       "about": "(the terrain; the row, where) a splat made (UberSplat_Init), its number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F771870",
+      "name": "Doodad_ModelMade",
+      "conv": "thiscall",
+      "about": "(the doodad): Doodad_MakeModel's, its model just made: flag 0x20 what method +0x9C says of it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F771960",
+      "name": "Doodad_FreeModel",
+      "about": "Its model let go, long out of view.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7791B0",
+      "name": "Doodad_Animate",
+      "conv": "thiscall",
+      "about": "(its number, the animation's name, whether by chance, 0): also show, hide, soundon, soundoff; kept in the save.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7798F0",
+      "name": "Doodads_InCircle",
+      "conv": "thiscall",
+      "about": "(where x and y are, the radius, the list to, the type, -1 any, whether the nearest first): their numbers.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F779BD0",
+      "name": "Doodads_InRect",
+      "conv": "thiscall",
+      "about": "(4 floats' place, the list to, the type, -1 any): their numbers.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F77D9D0",
+      "name": "Doodad_MakeModel",
+      "conv": "thiscall",
+      "about": "(the doodad, whether placed at once): its model made, as it comes into view.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F784040",
+      "name": "Doodads_Read",
+      "about": "war3map.doo read: in the game destructables' types go to the game, not into the list.",
       "status": "replaced",
       "source": "manual"
     },

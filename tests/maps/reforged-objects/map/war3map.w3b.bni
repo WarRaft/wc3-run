@@ -1,0 +1,8 @@
+// A destructable with a player's colours, a stand and a death.
+[w3b]
+version=2
+
+[B000]
+_parent=LTbr
+file="units\human\Footman\Footman"
+Name="Statue"

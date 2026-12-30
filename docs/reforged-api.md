@@ -2,8 +2,8 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 554
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 421 (368 of them UjAPI's
-too).
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 497 (all of UjAPI's
+among them).
 
 ## The stand
 
@@ -305,6 +305,18 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   known of Reforged: the fog's exact curves, what `ResetTerrainFog` leaves of the new
   values, `showWindow`'s window, what else `ParseTags` reads.
 
+- Destructables, doodads (`tests/maps/reforged-objects`), UjAPI by its own
+  launcher too: the same. The doodads' count, order, codes, places and scales
+  agree. Else:
+  - `BlzCreate...WithSkin` give null there for any skin; ours make one. The other
+    26 it hasn't: pitch and roll are set there after, by natives of its own, and
+    lean the other way (as with effects);
+  - its tint puts the colour's parts in other places (255, 60, 60, 255 is drawn
+    see-through);
+  - it has no variation.
+  Not known of Reforged: the unit of the yaw (ours: degrees, as there), and of the
+  roll and pitch a destructable is made with (ours: degrees), which way they lean.
+
 ## The plan
 
 274 natives have UjAPI to compare with and come first; the 164 it lacks after,
@@ -333,9 +345,8 @@ from what the game already has to what it hasn't at all.
    events); sounds done (11);
    the camera's done (18, its 7 fields); the interface done (24: HUD, tooltips,
    chosen units).
-7. **What UjAPI lacks and the game has:** doodads (17), destructables with
-   colour and turned (26), fog done (12),
-   abilities (6), units (6), input (5), triggers (2).
+7. **What UjAPI lacks and the game has.** Done: doodads (17), destructables (30),
+   the fog (12), checkpoints and the rest (17, 11 of them doing nothing here).
 8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
    system of its own, state saved, an interface), Reforged's water (12: on our
    water), cinematics by a model. To be agreed on one by one; until then

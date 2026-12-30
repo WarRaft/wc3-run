@@ -1,0 +1,15 @@
+// Reforged's looks of destructables on a slope and in the fog of war: looked
+// at by pictures, at the times said in src/main.j.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-objects-fog.w3x

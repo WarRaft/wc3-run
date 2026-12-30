@@ -1,0 +1,14 @@
+// Reforged's natives of destructables and doodads in jvm (MAP=reforged-objects tests/maps/reforged.sh), ours.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-objects.w3x

@@ -23,7 +23,7 @@ abilities	BlzGetUnitAttackCooldown	(unit, integer) real		same	same		0
 abilities	BlzGetUnitMaxMana	(unit) integer		same	same		0
 abilities	BlzItemAddAbility	(item, integer) boolean		same	same		1
 abilities	BlzItemRemoveAbility	(item, integer) boolean		same	same		1
-abilities	BlzResetUnitTalents	(unit) nothing					0
+abilities	BlzResetUnitTalents	(unit) nothing			same		0
 abilities	BlzSetAbilityActivatedIcon	(integer, string) nothing		same	same		0
 abilities	BlzSetAbilityActivatedPosX	(integer, integer) nothing		same	same		0
 abilities	BlzSetAbilityActivatedPosY	(integer, integer) nothing		same	same		0
@@ -54,7 +54,7 @@ camera	BlzGetModelCinematicGameShotCount	() integer					0
 camera	BlzPlayModelCinematicGameAtPosition	(string, real, real, real, real) nothing					0
 camera	BlzPreloadModelCinematicGame	(string) boolean					0
 camera	BlzSetCameraAllowsHotkeyTargetLock	(boolean) nothing			same		3
-camera	BlzSetCinematicEnabledDE	(boolean) nothing					0
+camera	BlzSetCinematicEnabledDE	(boolean) nothing			same		0
 camera	CameraSetDepthOfFieldScale	(real) nothing		same	same		0
 camera	CameraSetFocalDistance	(real) nothing		same	same		0
 camera	EnableCameraBlocker	(rect, boolean) nothing			same		1
@@ -77,53 +77,53 @@ damage events	BlzSetEventDamageType	(damagetype) boolean		same	same		0
 damage events	BlzSetUnitBaseDamage	(unit, integer, integer) nothing		same	same		0
 damage events	GetPlayerHandicapDamage	(player) real		same	same		1
 damage events	SetPlayerHandicapDamage	(player, real) nothing		same	same		1
-destructables	BlzCreateDeadDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable					0
-destructables	BlzCreateDeadDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableWithSkin	(integer, real, real, real, real, integer, integer) destructable		same			0
-destructables	BlzCreateDeadDestructableWithSkinColor	(integer, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableWithSkinPitchRoll	(integer, real, real, real, real, real, real, integer, integer) destructable					0
-destructables	BlzCreateDeadDestructableWithSkinPitchRollColor	(integer, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableZPitchRoll	(integer, real, real, real, real, real, real, real, integer) destructable					0
-destructables	BlzCreateDeadDestructableZPitchRollWithColor	(integer, real, real, real, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableZWithColor	(integer, real, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableZWithSkin	(integer, real, real, real, real, real, integer, integer) destructable		same			0
-destructables	BlzCreateDeadDestructableZWithSkinColor	(integer, real, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDeadDestructableZWithSkinPitchRoll	(integer, real, real, real, real, real, real, real, integer, integer) destructable					0
-destructables	BlzCreateDeadDestructableZWithSkinPitchRollColor	(integer, real, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable					0
-destructables	BlzCreateDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableWithSkin	(integer, real, real, real, real, integer, integer) destructable		same			0
-destructables	BlzCreateDestructableWithSkinColor	(integer, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableWithSkinPitchRoll	(integer, real, real, real, real, real, real, integer, integer) destructable					0
-destructables	BlzCreateDestructableWithSkinPitchRollColor	(integer, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableZPitchRoll	(integer, real, real, real, real, real, real, real, integer) destructable					0
-destructables	BlzCreateDestructableZPitchRollWithColor	(integer, real, real, real, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableZWithColor	(integer, real, real, real, real, real, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableZWithSkin	(integer, real, real, real, real, real, integer, integer) destructable		same			0
-destructables	BlzCreateDestructableZWithSkinColor	(integer, real, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	BlzCreateDestructableZWithSkinPitchRoll	(integer, real, real, real, real, real, real, real, integer, integer) destructable					0
-destructables	BlzCreateDestructableZWithSkinPitchRollColor	(integer, real, real, real, real, real, real, real, integer, integer, playercolor) destructable					0
-destructables	SetDestructableColor	(destructable, playercolor) nothing					0
-destructables	SetDestructableVertexColor	(destructable, integer, integer, integer, integer) nothing					1
-doodads	BlzGetDoodadId	(integer) integer		near		GetDoodadTypeId (doodad) integer	0
-doodads	BlzGetDoodadIsUsingModelAxes	(integer) boolean					0
-doodads	BlzGetDoodadPitch	(integer) real		near		GetDoodadPitch (doodad) real	0
-doodads	BlzGetDoodadRoll	(integer) real		near		GetDoodadRoll (doodad) real	0
-doodads	BlzGetDoodadScaleX	(integer) real		near		GetDoodadMatrixScaleX (doodad) real	0
-doodads	BlzGetDoodadScaleY	(integer) real		near		GetDoodadMatrixScaleY (doodad) real	0
-doodads	BlzGetDoodadScaleZ	(integer) real		near		GetDoodadMatrixScaleZ (doodad) real	0
-doodads	BlzGetDoodadVariation	(integer) integer					0
-doodads	BlzGetDoodadX	(integer) real		near		GetDoodadX (doodad) real	0
-doodads	BlzGetDoodadY	(integer) real		near		GetDoodadY (doodad) real	0
-doodads	BlzGetDoodadYaw	(integer) real		near		GetDoodadYaw (doodad) real	0
-doodads	BlzGetDoodadZ	(integer) real		near		GetDoodadZ (doodad) real	0
-doodads	BlzGetNumDoodads	() integer					0
-doodads	BlzSetSingleDoodadAnimation	(integer, string, boolean) nothing		near		SetDoodadAnimationEx (doodad, string) nothing	1
-doodads	BlzSetSingleDoodadColor	(integer, playercolor) nothing					1
-doodads	SetDoodadColor	(real, real, real, integer, boolean, playercolor) nothing					1
-doodads	SetDoodadColorRect	(rect, integer, playercolor) nothing					1
+destructables	BlzCreateDeadDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable			same		0
+destructables	BlzCreateDeadDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableWithSkin	(integer, real, real, real, real, integer, integer) destructable		same	same		0
+destructables	BlzCreateDeadDestructableWithSkinColor	(integer, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableWithSkinPitchRoll	(integer, real, real, real, real, real, real, integer, integer) destructable			same		0
+destructables	BlzCreateDeadDestructableWithSkinPitchRollColor	(integer, real, real, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableZPitchRoll	(integer, real, real, real, real, real, real, real, integer) destructable			same		0
+destructables	BlzCreateDeadDestructableZPitchRollWithColor	(integer, real, real, real, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableZWithColor	(integer, real, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableZWithSkin	(integer, real, real, real, real, real, integer, integer) destructable		same	same		0
+destructables	BlzCreateDeadDestructableZWithSkinColor	(integer, real, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDeadDestructableZWithSkinPitchRoll	(integer, real, real, real, real, real, real, real, integer, integer) destructable			same		0
+destructables	BlzCreateDeadDestructableZWithSkinPitchRollColor	(integer, real, real, real, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructablePitchRoll	(integer, real, real, real, real, real, real, integer) destructable			same		0
+destructables	BlzCreateDestructablePitchRollWithColor	(integer, real, real, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableWithColor	(integer, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableWithSkin	(integer, real, real, real, real, integer, integer) destructable		same	same		0
+destructables	BlzCreateDestructableWithSkinColor	(integer, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableWithSkinPitchRoll	(integer, real, real, real, real, real, real, integer, integer) destructable			same		0
+destructables	BlzCreateDestructableWithSkinPitchRollColor	(integer, real, real, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableZPitchRoll	(integer, real, real, real, real, real, real, real, integer) destructable			same		0
+destructables	BlzCreateDestructableZPitchRollWithColor	(integer, real, real, real, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableZWithColor	(integer, real, real, real, real, real, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableZWithSkin	(integer, real, real, real, real, real, integer, integer) destructable		same	same		0
+destructables	BlzCreateDestructableZWithSkinColor	(integer, real, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	BlzCreateDestructableZWithSkinPitchRoll	(integer, real, real, real, real, real, real, real, integer, integer) destructable			same		0
+destructables	BlzCreateDestructableZWithSkinPitchRollColor	(integer, real, real, real, real, real, real, real, integer, integer, playercolor) destructable			same		0
+destructables	SetDestructableColor	(destructable, playercolor) nothing			same		0
+destructables	SetDestructableVertexColor	(destructable, integer, integer, integer, integer) nothing			same		1
+doodads	BlzGetDoodadId	(integer) integer		near	same	GetDoodadTypeId (doodad) integer	0
+doodads	BlzGetDoodadIsUsingModelAxes	(integer) boolean			same		0
+doodads	BlzGetDoodadPitch	(integer) real		near	same	GetDoodadPitch (doodad) real	0
+doodads	BlzGetDoodadRoll	(integer) real		near	same	GetDoodadRoll (doodad) real	0
+doodads	BlzGetDoodadScaleX	(integer) real		near	same	GetDoodadMatrixScaleX (doodad) real	0
+doodads	BlzGetDoodadScaleY	(integer) real		near	same	GetDoodadMatrixScaleY (doodad) real	0
+doodads	BlzGetDoodadScaleZ	(integer) real		near	same	GetDoodadMatrixScaleZ (doodad) real	0
+doodads	BlzGetDoodadVariation	(integer) integer			same		0
+doodads	BlzGetDoodadX	(integer) real		near	same	GetDoodadX (doodad) real	0
+doodads	BlzGetDoodadY	(integer) real		near	same	GetDoodadY (doodad) real	0
+doodads	BlzGetDoodadYaw	(integer) real		near	same	GetDoodadYaw (doodad) real	0
+doodads	BlzGetDoodadZ	(integer) real		near	same	GetDoodadZ (doodad) real	0
+doodads	BlzGetNumDoodads	() integer			same		0
+doodads	BlzSetSingleDoodadAnimation	(integer, string, boolean) nothing		near	same	SetDoodadAnimationEx (doodad, string) nothing	1
+doodads	BlzSetSingleDoodadColor	(integer, playercolor) nothing			same		1
+doodads	SetDoodadColor	(real, real, real, integer, boolean, playercolor) nothing			same		1
+doodads	SetDoodadColorRect	(rect, integer, playercolor) nothing			same		1
 effects	AllowHeroGlowOnUnit	(unit) nothing			same		2
 effects	BlzGetLocalSpecialEffectX	(effect) real		same	same		0
 effects	BlzGetLocalSpecialEffectY	(effect) real		same	same		0
@@ -271,19 +271,19 @@ fields	ConvertUnitWeaponBooleanField	(integer) unitweaponbooleanfield		same	same
 fields	ConvertUnitWeaponIntegerField	(integer) unitweaponintegerfield		same	same		0
 fields	ConvertUnitWeaponRealField	(integer) unitweaponrealfield		same	same		0
 fields	ConvertUnitWeaponStringField	(integer) unitweaponstringfield		same	same		0
-fog	BlzSetTerrainFogColor	(real, real, real) nothing					1
-fog	BlzSetTerrainFogDensity	(real) nothing					1
-fog	BlzSetTerrainFogDrawOverSky	(boolean) nothing					1
-fog	BlzSetTerrainFogHeightEnd	(real) nothing					1
-fog	BlzSetTerrainFogHeightStart	(real) nothing					1
-fog	BlzSetTerrainFogLinearEnd	(real) nothing					1
-fog	BlzSetTerrainFogLinearStart	(real) nothing					1
-fog	BlzSetTerrainFogMaxLinearDensity	(real) nothing					1
-fog	BlzSetTerrainFogStyle	(fogstyle) nothing					1
-fog	BlzSetTerrainFogZEnd	(real) nothing					1
-fog	BlzSetTerrainFogZStart	(real) nothing					1
+fog	BlzSetTerrainFogColor	(real, real, real) nothing			same		1
+fog	BlzSetTerrainFogDensity	(real) nothing			same		1
+fog	BlzSetTerrainFogDrawOverSky	(boolean) nothing			same		1
+fog	BlzSetTerrainFogHeightEnd	(real) nothing			same		1
+fog	BlzSetTerrainFogHeightStart	(real) nothing			same		1
+fog	BlzSetTerrainFogLinearEnd	(real) nothing			same		1
+fog	BlzSetTerrainFogLinearStart	(real) nothing			same		1
+fog	BlzSetTerrainFogMaxLinearDensity	(real) nothing			same		1
+fog	BlzSetTerrainFogStyle	(fogstyle) nothing			same		1
+fog	BlzSetTerrainFogZEnd	(real) nothing			same		1
+fog	BlzSetTerrainFogZStart	(real) nothing			same		1
 fog	ConvertFogStyle	(integer) fogstyle			same		1
-fog	SetTerrainFogExV	(integer, real, real, real, real, real, real, real, real, real, real) nothing					1
+fog	SetTerrainFogExV	(integer, real, real, real, real, real, real, real, real, real, real) nothing			same		1
 frames	BlzCreateFrame	(string, framehandle, integer, integer) framehandle		same	same		0
 frames	BlzCreateFrameByType	(string, string, framehandle, string, integer) framehandle		same	same		0
 frames	BlzCreateSimpleFrame	(string, framehandle, integer) framehandle		same	same		0
@@ -414,10 +414,10 @@ items	GetUnequippedItem	() item					0
 items	SetItemColor	(item, playercolor) nothing			same		0
 items	UnitUnequipItem	(unit, item) nothing					0
 items	UnitUnequipItemFromSlot	(unit, loadoutslot) item					0
-other	AutomationSetTestType	(string) nothing		same			0
-other	AutomationTestEnd	() nothing		same			0
-other	AutomationTestStart	(string) nothing		same			0
-other	AutomationTestingFinished	() nothing		same			0
+other	AutomationSetTestType	(string) nothing		same	same		0
+other	AutomationTestEnd	() nothing		same	same		0
+other	AutomationTestStart	(string) nothing		same	same		0
+other	AutomationTestingFinished	() nothing		same	same		0
 other	BlzBitAnd	(integer, integer) integer		same	same		0
 other	BlzBitOr	(integer, integer) integer		same	same		0
 other	BlzBitXor	(integer, integer) integer		same	same		0
@@ -427,18 +427,18 @@ other	BlzDisplayChatMessage	(player, integer, string) nothing		same	same		0
 other	BlzEnableSelections	(boolean, boolean) nothing		same	same		0
 other	BlzEnableTargetIndicator	(boolean) nothing		same	same		0
 other	BlzEnableUIAutoPosition	(boolean) nothing		same	same		0
-other	BlzEndRecording	() nothing		same			0
+other	BlzEndRecording	() nothing		same	same		0
 other	BlzGetAnimName	(animtype) string		same	same		0
 other	BlzGetLocalClientHeight	() integer		same	same		0
 other	BlzGetLocalClientWidth	() integer		same	same		0
 other	BlzGetLocale	() string		same	same		0
-other	BlzGetMinShadowCastingPointLightCount	() integer					0
+other	BlzGetMinShadowCastingPointLightCount	() integer			same		0
 other	BlzHideCinematicPanels	(boolean) nothing		same	same		0
 other	BlzIsLocalClientActive	() boolean		same	same		0
 other	BlzIsSelectionCircleEnabled	() boolean		same	same		0
 other	BlzIsSelectionEnabled	() boolean		same	same		0
 other	BlzIsTargetIndicatorEnabled	() boolean		same	same		0
-other	BlzIsTerrainPathableEx	(real, real, pathingtype) boolean					0
+other	BlzIsTerrainPathableEx	(real, real, pathingtype) boolean			same		0
 other	BlzQueueBuildOrderById	(unit, integer, real, real) boolean		same	same		0
 other	BlzQueueImmediateOrderById	(unit, integer) boolean		same	same		0
 other	BlzQueueInstantPointOrderById	(unit, integer, real, real, widget) boolean		same	same		0
@@ -448,10 +448,10 @@ other	BlzQueueNeutralPointOrderById	(player, unit, integer, real, real) boolean	
 other	BlzQueueNeutralTargetOrderById	(player, unit, integer, widget) boolean		same	same		0
 other	BlzQueuePointOrderById	(unit, integer, real, real) boolean		same	same		0
 other	BlzQueueTargetOrderById	(unit, integer, widget) boolean		same	same		0
-other	BlzSetMinShadowCastingPointLightCount	(integer) nothing					0
+other	BlzSetMinShadowCastingPointLightCount	(integer) nothing			same		0
 other	BlzShowSkyBox	(boolean) nothing		same	same		0
 other	BlzShowTerrain	(boolean) nothing		same	same		0
-other	BlzStartRecording	(integer) nothing		same			0
+other	BlzStartRecording	(integer) nothing		same	same		0
 other	CreateCommandButtonEffect	(integer, string) commandbuttoneffect		same	same		4
 other	CreateLearnCommandButtonEffect	(integer) commandbuttoneffect		same	same		1
 other	CreateMinimapIcon	(real, real, integer, integer, integer, string, fogstate) minimapicon		same	same		1
@@ -460,10 +460,10 @@ other	CreateUpgradeCommandButtonEffect	(integer) commandbuttoneffect		same	same	
 other	DestroyCommandButtonEffect	(commandbuttoneffect) nothing		same	same		0
 other	DestroyMinimapIcon	(minimapicon) nothing		same	same		0
 other	MathRound	(real) integer		same	same		1
-other	ParseTags	(string) string		same			0
-other	SetCinematicAudio	(boolean) nothing		same			1
-other	SetEnemyStartLocPrio	(integer, integer, integer, startlocprio) nothing		same			0
-other	SetEnemyStartLocPrioCount	(integer, integer) nothing		same			0
+other	ParseTags	(string) string		same	same		0
+other	SetCinematicAudio	(boolean) nothing		same	same		1
+other	SetEnemyStartLocPrio	(integer, integer, integer, startlocprio) nothing		same	same		0
+other	SetEnemyStartLocPrioCount	(integer, integer) nothing		same	same		0
 other	SetMinimapIconOrphanDestroy	(minimapicon, boolean) nothing		same	same		1
 other	SetMinimapIconVisible	(minimapicon, boolean) nothing		same	same		0
 other	SetPortraitLight	(string) nothing		same	same		0
@@ -498,8 +498,8 @@ sync and saving	BlzGetTriggerSyncPrefix	() string		same	same		0
 sync and saving	BlzLoadTOCFile	(string) boolean		same	same		0
 sync and saving	BlzSendSyncData	(string, string) boolean		same	same		0
 sync and saving	BlzTriggerRegisterPlayerSyncEvent	(trigger, player, string, boolean) event		same	same		0
-sync and saving	SaveGameCheckpoint	(string, boolean) nothing		same			1
-sync and saving	SetMaxCheckpointSaves	(integer) nothing		same			0
+sync and saving	SaveGameCheckpoint	(string, boolean) nothing		same	same		1
+sync and saving	SetMaxCheckpointSaves	(integer) nothing		same	same		0
 triggers	BlzGetEventAttackType	() attacktype		same	same		0
 triggers	BlzGetEventIsAttack	() boolean		same	same		0
 triggers	BlzGetEventWeaponType	() weapontype		same	same		0
