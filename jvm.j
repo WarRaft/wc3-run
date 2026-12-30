@@ -217,6 +217,84 @@ native TriggerRegisterUpgradeCommandEvent takes trigger whichTrigger, integer wh
 native BlzTriggerInterrupt takes trigger whichTrigger returns nothing
 native BlzTriggerIsRunning takes trigger whichTrigger returns boolean
 
+// Reforged's: abilities.
+native BlzGetUnitAbility takes unit whichUnit, integer abilId returns ability
+native BlzGetUnitAbilityByIndex takes unit whichUnit, integer index returns ability
+native BlzGetAbilityId takes ability whichAbility returns integer
+native BlzGetItemAbility takes item whichItem, integer abilCode returns ability
+native BlzGetItemAbilityByIndex takes item whichItem, integer index returns ability
+native BlzItemAddAbility takes item whichItem, integer abilCode returns boolean
+native BlzItemRemoveAbility takes item whichItem, integer abilCode returns boolean
+native BlzGetAbilityCooldown takes integer abilId, integer level returns real
+native BlzGetAbilityManaCost takes integer abilId, integer level returns integer
+native BlzGetUnitAbilityCooldown takes unit whichUnit, integer abilId, integer level returns real
+native BlzSetUnitAbilityCooldown takes unit whichUnit, integer abilId, integer level, real cooldown returns nothing
+native BlzGetUnitAbilityCooldownRemaining takes unit whichUnit, integer abilId returns real
+native BlzSetUnitAbilityCooldownRemaining takes unit whichUnit, integer abilId, real duration returns nothing
+native BlzAdjustUnitAbilityCooldownRemaining takes unit whichUnit, integer abilId, real duration returns nothing
+native BlzGetUnitAbilityCooldownPercent takes unit whichUnit, integer abilId returns real
+native BlzSetUnitAbilityCooldownPercent takes unit whichUnit, integer abilId, real percent returns nothing
+native BlzAdjustUnitAbilityCooldownPercent takes unit whichUnit, integer abilId, real percent returns nothing
+native BlzStartUnitAbilityCooldown takes unit whichUnit, integer abilCode, real cooldown returns nothing
+native BlzEndUnitAbilityCooldown takes unit whichUnit, integer abilCode returns nothing
+native BlzGetUnitAbilityManaCost takes unit whichUnit, integer abilId, integer level returns integer
+native BlzSetUnitAbilityManaCost takes unit whichUnit, integer abilId, integer level, integer manaCost returns nothing
+native BlzUnitDisableAbility takes unit whichUnit, integer abilId, boolean flag, boolean hideUI returns nothing
+native BlzUnitHideAbility takes unit whichUnit, integer abilId, boolean flag returns nothing
+native BlzUnitEnableAuras takes unit whichUnit, boolean enable, boolean affectsUI returns nothing
+
+// Reforged's: abilities' texts, icons, places.
+native BlzGetAbilityActivatedIcon takes integer abilCode returns string
+native BlzGetAbilityActivatedPosX takes integer abilCode returns integer
+native BlzGetAbilityActivatedPosY takes integer abilCode returns integer
+native BlzGetAbilityIcon takes integer abilCode returns string
+native BlzGetAbilityPosX takes integer abilCode returns integer
+native BlzGetAbilityPosY takes integer abilCode returns integer
+native BlzSetAbilityActivatedIcon takes integer abilCode, string iconPath returns nothing
+native BlzSetAbilityActivatedPosX takes integer abilCode, integer x returns nothing
+native BlzSetAbilityActivatedPosY takes integer abilCode, integer y returns nothing
+native BlzSetAbilityIcon takes integer abilCode, string iconPath returns nothing
+native BlzSetAbilityPosX takes integer abilCode, integer x returns nothing
+native BlzSetAbilityPosY takes integer abilCode, integer y returns nothing
+native BlzGetAbilityActivatedExtendedTooltip takes integer abilCode, integer level returns string
+native BlzGetAbilityActivatedTooltip takes integer abilCode, integer level returns string
+native BlzGetAbilityExtendedTooltip takes integer abilCode, integer level returns string
+native BlzGetAbilityResearchExtendedTooltip takes integer abilCode, integer level returns string
+native BlzGetAbilityResearchTooltip takes integer abilCode, integer level returns string
+native BlzGetAbilityTooltip takes integer abilCode, integer level returns string
+native BlzSetAbilityActivatedExtendedTooltip takes integer abilCode, string extendedTooltip, integer level returns nothing
+native BlzSetAbilityActivatedTooltip takes integer abilCode, string tooltip, integer level returns nothing
+native BlzSetAbilityExtendedTooltip takes integer abilCode, string extendedTooltip, integer level returns nothing
+native BlzSetAbilityResearchExtendedTooltip takes integer abilCode, string researchExtendedTooltip, integer level returns nothing
+native BlzSetAbilityResearchTooltip takes integer abilCode, string researchTooltip, integer level returns nothing
+native BlzSetAbilityTooltip takes integer abilCode, string tooltip, integer level returns nothing
+
+// Reforged's: items and skins.
+native BlzGetItemExtendedTooltip takes item whichItem returns string
+native BlzGetItemTooltip takes item whichItem returns string
+native BlzSetItemExtendedTooltip takes item whichItem, string extendedTooltip returns nothing
+native BlzSetItemTooltip takes item whichItem, string tooltip returns nothing
+constant native BlzGetAbsorbingItem takes nothing returns item
+native BlzGetItemDescription takes item whichItem returns string
+native BlzGetItemIconPath takes item whichItem returns string
+constant native BlzGetManipulatedItemWasAbsorbed takes nothing returns boolean
+constant native BlzGetStackingItemSource takes nothing returns item
+constant native BlzGetStackingItemTarget takes nothing returns item
+constant native BlzGetStackingItemTargetPreviousCharges takes nothing returns integer
+native BlzSetItemColor takes item whichItem, playercolor whichColor returns nothing
+native BlzSetItemDescription takes item whichItem, string description returns nothing
+native BlzSetItemIconPath takes item whichItem, string iconPath returns nothing
+native BlzSetItemName takes item whichItem, string name returns nothing
+native SetItemColor takes item whichItem, playercolor whichColor returns nothing
+native BlzCreateItemWithSkin takes integer itemid, real x, real y, integer skinId returns item
+native BlzCreateUnitWithSkin takes player id, integer unitid, real x, real y, real face, integer skinId returns unit
+native BlzGetItemSkin takes item whichItem returns integer
+native BlzGetUnitSkin takes unit whichUnit returns integer
+native BlzSetItemSkin takes item whichItem, integer skinId returns nothing
+native BlzSetUnitSkin takes unit whichUnit, integer skinId returns nothing
+native SetPlayerRaceSkin takes player whichPlayer, racepreference whichRacePreference returns nothing
+native SkinManagerGetLocalPath takes string key returns string
+
 // Reforged's types' values: a number (or a field's code) as it is.
 constant native ConvertMouseButtonType takes integer i returns mousebuttontype
 constant native ConvertAnimType takes integer i returns animtype

@@ -166,6 +166,9 @@ pub fn map_opened(path: &std::path::Path) {
     super::screen::forget();
     super::reforged_units::forget();
     super::reforged_damage::forget();
+    super::reforged_abilities::forget();
+    super::reforged_texts::forget();
+    super::reforged_items::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -243,4 +246,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::screen::install(cpu);
     super::reforged_units::install(cpu);
     super::reforged_damage::install(cpu);
+    super::reforged_abilities::install(cpu);
+    super::reforged_texts::install(cpu);
+    super::reforged_items::install(cpu);
 }
