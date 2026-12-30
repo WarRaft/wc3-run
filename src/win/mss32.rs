@@ -256,13 +256,15 @@ struct Miles {
     banks: Vec<(u32, Arc<midi::Bank>)>,
     /// The XMIDI driver's master volume, 0..127.
     midi_volume: u32,
+    /// The voice standing still ([`HELD`]).
+    held: u32,
 }
 
 static MILES: Mutex<Option<Miles>> = Mutex::new(None);
 
 fn with<R>(f: impl FnOnce(&mut Miles) -> R) -> R {
     let mut m = MILES.lock().unwrap();
-    f(m.get_or_insert_with(|| Miles { voices: HashMap::new(), fading: Vec::new(), listener: 0, files: [0; 4], ends: None, out_rate: 48000.0, banks: Vec::new(), midi_volume: 127 }))
+    f(m.get_or_insert_with(|| Miles { voices: HashMap::new(), fading: Vec::new(), listener: 0, files: [0; 4], ends: None, out_rate: 48000.0, banks: Vec::new(), midi_volume: 127, held: 0 }))
 }
 
 fn voice<R>(h: u32, f: impl FnOnce(&mut Voice) -> R) -> Option<R> {
@@ -404,9 +406,28 @@ impl Fading {
 /// Nothing heard (the game mixes on): a host's (`host::set_muted`).
 pub static MUTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// The voice that stands still while the window is in the background (0:
+/// none): the thematic music's, a map having asked (`game/reforged_sounds.rs`).
+pub static HELD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+/// What a voice is told, for a look at what's played with nothing heard
+/// (`RUST_LOG=wc3_run::win::mss32=debug`).
+fn told(h: u32, what: &str, value: u32) {
+    if log::log_enabled!(log::Level::Debug) {
+        log::debug!("voice {h:#x}: {what} {value}");
+    }
+}
+
 /// Fills `out` (`channels` interleaved): every voice playing, mixed.
 fn mix(m: &mut Miles, out: &mut [f32], channels: usize) {
     out.fill(0.0);
+    let held = if super::host::active() { 0 } else { HELD.load(std::sync::atomic::Ordering::Relaxed) };
+    let was = std::mem::replace(&mut m.held, held);
+    for (h, what) in [(was, "goes on at"), (held, "held at")] {
+        if was != held && let Some(v) = m.voices.get(&h) {
+            told(h, what, v.pos as u32);
+        }
+    }
     let listener = m.voices.get(&m.listener).map(ears);
     let out_rate = m.out_rate;
     let mut ends = Vec::new();
@@ -415,7 +436,7 @@ fn mix(m: &mut Miles, out: &mut [f32], channels: usize) {
     let midi_gain = m.midi_volume.min(127) as f32 / 127.0;
     m.fading.retain_mut(|f| f.mix(out, channels, out_rate, midi_gain, &banks));
     for (&h, v) in m.voices.iter_mut() {
-        if v.status != SMP_PLAYING {
+        if v.status != SMP_PLAYING || h == held {
             continue;
         }
         if let Some(p) = v.player.as_mut() {
@@ -833,7 +854,9 @@ pub fn get(decorated: &str) -> Imp {
             0
         }),
         "AIL_set_named_sample_file" => f(|c| {
-            let e = ext(&unsafe { mem::read_cstr(c.arg(1)) });
+            let name = unsafe { mem::read_cstr(c.arg(1)) };
+            log::debug!("voice {:#x}: the file {name}", c.arg(0));
+            let e = ext(&name);
             let data = unsafe { std::slice::from_raw_parts(c.arg(2) as usize as *const u8, c.arg(3) as usize) };
             match decode_all(data, &e) {
                 Ok((rate, frames)) => {
@@ -854,6 +877,7 @@ pub fn get(decorated: &str) -> Imp {
             }
         }),
         "AIL_start_sample" | "AIL_start_3D_sample" => f(|c| {
+            told(c.arg(0), "started", 0);
             voice(c.arg(0), |v| {
                 v.pos = 0.0;
                 v.status = SMP_PLAYING;
@@ -890,6 +914,7 @@ pub fn get(decorated: &str) -> Imp {
         }
         "AIL_set_sample_volume" | "AIL_set_3D_sample_volume" | "AIL_set_stream_volume" => f(|c| {
             let vol = c.arg(1);
+            told(c.arg(0), "volume", vol);
             voice(c.arg(0), |v| v.volume = vol);
             0
         }),
@@ -952,6 +977,7 @@ pub fn get(decorated: &str) -> Imp {
                         v.status = SMP_STOPPED;
                         v.source = Some(Source::Stream(Box::new(d)));
                     });
+                    log::debug!("voice {h:#x}: the stream {name}");
                     h as u64
                 }
                 Err(e) => {
@@ -963,6 +989,7 @@ pub fn get(decorated: &str) -> Imp {
         "AIL_close_stream" => f(|c| release(c.arg(0))),
         "AIL_pause_stream" => f(|c| {
             let pause = c.arg(1) != 0;
+            told(c.arg(0), "paused", pause as u32);
             voice(c.arg(0), |v| {
                 v.status = if pause {
                     SMP_STOPPED
@@ -1181,6 +1208,23 @@ pub fn get(decorated: &str) -> Imp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The voice held stands still with the window in the background, the
+    /// others play on.
+    #[test]
+    fn held_unfocused() {
+        let voice = || Voice { source: Some(Source::Memory { rate: 1000, frames: Arc::new(vec![[0.5, 0.5]; 100]) }), status: SMP_PLAYING, ..Voice::new(Kind::Sample) };
+        let mut m = Miles { voices: HashMap::from([(1, voice()), (2, voice())]), fading: Vec::new(), listener: 0, files: [0; 4], ends: None, out_rate: 1000.0, banks: Vec::new(), midi_volume: 127, held: 0 };
+        let mut out = vec![0f32; 2 * 10];
+        HELD.store(1, std::sync::atomic::Ordering::Relaxed);
+        super::super::host::ACTIVE.store(false, std::sync::atomic::Ordering::Relaxed);
+        mix(&mut m, &mut out, 2);
+        super::super::host::ACTIVE.store(true, std::sync::atomic::Ordering::Relaxed);
+        assert_eq!((m.voices[&1].pos, m.voices[&2].pos), (0.0, 10.0));
+        mix(&mut m, &mut out, 2);
+        HELD.store(0, std::sync::atomic::Ordering::Relaxed);
+        assert_eq!((m.voices[&1].pos, m.voices[&2].pos), (10.0, 20.0));
+    }
 
     /// A voice taken over and ended by the game fades to nothing in the
     /// game's time; one it left playing goes on where it was.

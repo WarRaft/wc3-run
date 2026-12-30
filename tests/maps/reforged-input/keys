@@ -18,9 +18,10 @@
 +6050ms:up 11
 +6080ms:down A1
 +6100ms:up A1
-# Held as the window's left: let go.
+# Held as the window goes to the background: let go.
 +6110ms:down 45
-+6130ms:leave
++6130ms:focus 0
++6140ms:focus 1
 # The mouse: over the ground, its buttons.
 +6150ms:move 0.5 0.4
 +6250ms:move 0.4 0.3

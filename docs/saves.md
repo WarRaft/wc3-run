@@ -24,6 +24,9 @@ nothing copied. Tests load saves this way, not by keys.
   +0x3E4, set by the native, 0x6F3BBEE0): a map calling it twice has the first
   file alone, with the game's VM and with ours. A game loaded from a save
   writes one again.
+- A save with a string of 1280 characters in the script doesn't load: the
+  game reads on from the wrong place, its memory grows and it hangs or falls.
+  One of 640 loads; where between is the limit isn't looked for.
 - The save is written by overlapped writes on a completion port: with
   ReadFile and WriteFile not telling it they're done, the game hangs after
   saving.
