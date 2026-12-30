@@ -122,6 +122,9 @@ const PLAYER_NUMBER: u32 = 0x30;
 const TYPE_NAME: u32 = 0x6F32_DBE0;
 const N_UNIT_NAME: u32 = 0x6F3C_5950;
 const HERO_NAME: u32 = 0x6F20_7BB0;
+/// A unit's hero's ability (0 without one); a name's most bytes.
+const HERO: u32 = 0x1F0;
+const LONGEST_NAME: u32 = 0x100;
 const ABILITY_UNIT: u32 = 0x30;
 /// Where a unit's name is shown: the panel of one chosen (fastcall: the
 /// unit), of its icon among many (thiscall; the unit in it), the hint over
@@ -495,6 +498,25 @@ pub fn name_it(cpu: &mut dyn Cpu, u: u32, to: &str, proper: bool) -> bool {
     switch(true);
     show_again(cpu, u);
     true
+}
+
+/// A unit's name, a hero's own ("" for another).
+pub(super) fn names(cpu: &mut dyn Cpu, u: u32) -> [String; 2] {
+    let chars = |at: u32| if at == 0 { String::new() } else { unsafe { mem::read_text(at) } };
+    let name = match kept(|k| k.names.get(&id_of(u)).copied()) {
+        Some(t) => t,
+        None => hook::call_fast(cpu, TYPE_NAME, rd(u + TYPE), 0, &[]),
+    };
+    let hero = rd(u + HERO);
+    let mut proper = String::new();
+    if is_hero(u) && hero != 0 {
+        let to = heap::alloc(LONGEST_NAME);
+        unsafe { mem::write_u32(to, 0) };
+        hook::call_fast(cpu, HERO_NAME, hero, 0, &[to, LONGEST_NAME]);
+        proper = chars(to);
+        heap::free(to);
+    }
+    [chars(name), proper]
 }
 
 fn set_name(c: &mut Call) -> u64 {

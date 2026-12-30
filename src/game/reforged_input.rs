@@ -380,7 +380,7 @@ fn hears(cpu: &mut dyn Cpu, what: impl Fn(&What) -> bool) -> bool {
 }
 
 /// Whether what's typed goes to a field (the chat's, one of the map's).
-fn typing() -> bool {
+pub(super) fn typing() -> bool {
     let f = rd(FOCUS);
     f != 0 && crate::game::inspector::class(f).contains("EditBox")
 }

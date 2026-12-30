@@ -367,15 +367,20 @@ pub(super) fn locale_of(text: &str) -> &'static str {
 
 /// The locale of the game's files: its hints' language.
 fn locale(c: &mut Call) -> u64 {
+    let l = locale_now(c.cpu);
+    frames::give_string(c.cpu, l)
+}
+
+/// The language of the game's files.
+pub(super) fn locale_now(cpu: &mut dyn Cpu) -> &'static str {
     static FOUND: Mutex<Option<&'static str>> = Mutex::new(None);
     let had = *FOUND.lock().unwrap();
-    let l = had.unwrap_or_else(|| {
-        let l = file(c.cpu, "UI\\TipStrings.txt").map_or("enUS", |t| locale_of(&String::from_utf8_lossy(&t)));
+    had.unwrap_or_else(|| {
+        let l = file(cpu, "UI\\TipStrings.txt").map_or("enUS", |t| locale_of(&String::from_utf8_lossy(&t)));
         *FOUND.lock().unwrap() = Some(l);
         log::info!("the game's files are {l}");
         l
-    });
-    frames::give_string(c.cpu, l)
+    })
 }
 
 /// A file of the game's, whole (Storm's SFileLoadFile, SFileUnloadFile).
