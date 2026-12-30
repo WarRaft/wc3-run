@@ -261,6 +261,22 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   whether a Shift's own press has Shift in the meta keys (it has, in ours),
   the number `EVENT_PLAYER_KEY` gives (that of down or up), keys in a dialog and
   without control (told).
+- The camera (`tests/maps/reforged-camera`), UjAPI by `WC3RUN_MODS` only:
+  - its fields 8 and 9 are the game's own two inside (the distance and the angle
+    the wheel goes back to): 100 at least, nothing seen; 10 nothing (its post
+    says so), 11 to 13 it hasn't. Ours are Reforged's;
+  - its `BlzCameraSetupApplyForceDurationSmooth` moves nothing, whatever the
+    eases, nor at once in no time; its labels are always "";
+  - `BlzHideCinematicPanels` changes nothing there;
+  - `BlzShowTerrain(false)` leaves there the dark past the map's edge and the
+    marks under buildings; ours hides them. `BlzShowSkyBox(false)` is the same.
+
+  By the names and the texts of Reforged's editor: the smooth factor's curve
+  ("the ratio between the primary and quadratic coefficient in the velocity
+  equation"), which way the local angles turn and in what order, `ZABSOLUTE`,
+  which fields the input changes at first, the type (only kept), a blocker's
+  edge. `BlzHideCinematicPanels` in Reforged 1.32.10 also shifts the view north
+  (its post, a bug): not in ours.
 
 ## The plan
 
@@ -271,9 +287,9 @@ from what the game already has to what it hasn't at all.
    `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
    `Convert...`s and 1345 constants, held to the tables by a test
    (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
-   45 constants wait for their natives, being of 1.26a's own types, whose
+   38 constants wait for their natives, being of 1.26a's own types, whose
    natives take them and don't know them: events (10), 13 players' colours,
-   the camera's fields (7), a race; and 14 of the frames'.
+   a race; and 14 of the frames'.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
    triggers (9), queued orders.
 3. **Abilities and items.** Done: a unit's ability by its handle, its cooldown,
@@ -288,9 +304,10 @@ from what the game already has to what it hasn't at all.
    effects on command buttons (4).
 6. **Input and the rest:** keys, mouse, synced data done (19 natives, 7
    events); sounds done (11);
-   the camera's (5), what stays of the frames (HUD, tooltips).
+   the camera's done (18 with 7's, 7 fields); what stays of the frames (HUD,
+   tooltips).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
-   colour and turned (26), fog (13), the camera (16),
+   colour and turned (26), fog (13),
    abilities (6), units (6), input (5), frames (9), triggers (2).
 8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
    system of its own, state saved, an interface), Reforged's water (12: on our

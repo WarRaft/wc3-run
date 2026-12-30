@@ -2565,10 +2565,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F5ED0",
+      "name": "GameUI_Camera",
+      "conv": "thiscall",
+      "about": "The player's camera (CCameraWar3, +0x254).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F6530",
       "name": "GameUI_MakeDialogs",
       "conv": "thiscall",
       "about": "Its vtable's +0x70, as it's first shown: Alliances and the other dialogs.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2F6C10",
+      "name": "GameUI_CameraTo",
+      "conv": "thiscall",
+      "about": "(x, y): the minimap's clicks, unless a unit's followed.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2585,6 +2601,14 @@
       "name": "HeroBar_Anew",
       "conv": "thiscall",
       "about": "(the GameUI): the heroes' icons on the left filled anew. Crashes while a save's being loaded: the game does it itself later.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2F8EF0",
+      "name": "GameUI_CameraToUnit",
+      "conv": "thiscall",
+      "about": "(a unit): a group's (0x6F382150), a hero's (0x6F376910) key pressed twice, an idle worker's (0x6F3575F0), the portrait (0x6F346FF0); unless a unit's followed.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2609,6 +2633,238 @@
       "name": "GameUI_Constructor",
       "conv": "thiscall",
       "about": "CGameUI's: the game's own frames made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F300710",
+      "name": "GameUI_Get",
+      "conv": "fastcall",
+      "about": "(1: made if there's none; 0): the interface, the pointer at 0x6FAB4F80.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3027B0",
+      "name": "Camera_GetField",
+      "conv": "thiscall",
+      "about": "(the field, 0 to 9): its value in ST0, radians for an angle; 7 the near side, 8 and 9 the game's own distance and angle (misc data), not a script's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F302980",
+      "name": "Camera_View",
+      "conv": "thiscall",
+      "about": "(the seconds, the rectangle): the view and the projection told the device, before the world's drawn.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F303070",
+      "name": "Camera_Bound",
+      "conv": "thiscall",
+      "about": "(where to, a place): within the camera's bounds (+0x4CC the least y, x, the most, along the axes at +0x528), on the ground. Each move of the target and each frame go by it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F303350",
+      "name": "Camera_FollowUnit",
+      "conv": "thiscall",
+      "about": "(a unit, x, y, its facing taken ...): SetCameraTargetController's; 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F303790",
+      "name": "Camera_Save",
+      "conv": "thiscall",
+      "about": "Into a save.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F303DF0",
+      "name": "Camera_SetBounds",
+      "conv": "thiscall",
+      "about": "SetCameraBounds's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F304190",
+      "name": "Camera_StopField",
+      "conv": "thiscall",
+      "about": "(the field): its way in time ended where it is.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3046D0",
+      "name": "Camera_AnimateField",
+      "conv": "thiscall",
+      "about": "(the field, the seconds, how much a second).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F304AA0",
+      "name": "Camera_Target",
+      "conv": "fastcall",
+      "about": "(the camera, where to; 1): asked for by the engine's camera each frame: the place (+0x1A4) or the unit's, bounded, the height over the ground (+0x1B4) added, the shaking.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F305030",
+      "name": "Camera_TargetStill",
+      "conv": "fastcall",
+      "about": "The same, without the shaking: while the mode changes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F305580",
+      "name": "Camera_Scroll",
+      "conv": "thiscall",
+      "about": "(which ways, a bit each; on; the speed; the pointer's too).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F305A60",
+      "name": "Camera_SetField",
+      "conv": "thiscall",
+      "about": "(the field, the value, in how many seconds, 1: degrees), linear.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F305F70",
+      "name": "Camera_AdjustField",
+      "conv": "thiscall",
+      "about": "The same by a value.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F306360",
+      "name": "Camera_FollowsUnit",
+      "conv": "thiscall",
+      "about": "1 while it does: the player's own ways to move it do nothing.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3063D0",
+      "name": "Camera_Update",
+      "conv": "thiscall",
+      "about": "(the seconds): each frame, from the interface's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F306980",
+      "name": "Camera_SetMode",
+      "conv": "thiscall",
+      "about": "(+0x38): 0 the game's, 1 a model's camera (SetCinematicCamera), 2 turning about a place (SetCameraRotateMode).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3069F0",
+      "name": "Camera_StopPan",
+      "conv": "thiscall",
+      "about": "The target's way ended (+0x464, the height's +0x1E0).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F306B00",
+      "name": "Camera_Stop",
+      "conv": "thiscall",
+      "about": "(1: its target too): all its fields'. StopCamera's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F306B80",
+      "name": "Camera_ToDefaults",
+      "conv": "thiscall",
+      "about": "(the seconds, 1: its target stopped): the game's distance, angles ... for the wheel's step (+0x20) and the turn (+0x24).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F306D80",
+      "name": "Camera_Reset",
+      "conv": "thiscall",
+      "about": "(the seconds): ResetToGameCamera's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F306E40",
+      "name": "Camera_PanTo",
+      "conv": "thiscall",
+      "about": "(x, y, z, 1: with it): by the game's speed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F307140",
+      "name": "Camera_PanTimed",
+      "conv": "thiscall",
+      "about": "(x, y, the seconds, z, 1: with it).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3078B0",
+      "name": "Camera_Put",
+      "conv": "thiscall",
+      "about": "(x, y): there at once, no unit followed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F308810",
+      "name": "Camera_Load",
+      "conv": "thiscall",
+      "about": "From one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F308B60",
+      "name": "Camera_Destroy",
+      "conv": "thiscall",
+      "about": "All stopped and let go of; the last game's, as a save is loaded.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F308C60",
+      "name": "Camera_Wheel",
+      "conv": "thiscall",
+      "about": "(a step, 0 to 5): kept at +0x20, all the fields to the defaults in a second.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F308CA0",
+      "name": "Camera_Turn",
+      "conv": "thiscall",
+      "about": "(0, 1, 2: not, Insert, Delete; the seconds): kept at +0x24, as the wheel.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F308E70",
+      "name": "Camera_OnEvent",
+      "conv": "thiscall",
+      "about": "The mouse's wheel (0x400500CD), Page Up and Down, Insert and Delete (0x208, 0x209), Backspace, the edges and arrows.",
       "status": "replaced",
       "source": "manual"
     },
@@ -6446,6 +6702,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3BDB90",
+      "name": "Rect_Of",
+      "conv": "fastcall",
+      "about": "A rect by its handle, 0 for none: +0x24 its least y, x, its most.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3BDCB0",
       "name": "Script_UnitOf",
       "conv": "fastcall",
@@ -6498,6 +6762,14 @@
       "name": "Effect_FromHandle",
       "conv": "fastcall",
       "about": "An effect by its handle (ECX), 0 for none. +0x20 flags, +0x24 its player's colour, +0x28 the sprite, +0x2C the timer, +0x94, +0x98, +0x9C the place of one at a point. Methods: +0x5C gone at once, +0x8C an animation, +0x90 one queued, +0x9C destroyed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3C0830",
+      "name": "CameraSetup_Of",
+      "conv": "fastcall",
+      "about": "A camera setup by its handle, 0 for none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -12127,6 +12399,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3DF840",
+      "name": "CameraSetup_SetField",
+      "conv": "thiscall",
+      "about": "(the field, 0 to 7, the value, in how many seconds), degrees.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3DF990",
+      "name": "CameraSetup_GetField",
+      "conv": "thiscall",
+      "about": "(where to, the field).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3DFAC0",
+      "name": "CameraSetup_Apply",
+      "conv": "thiscall",
+      "about": "(the target too, in time, the height, with it, 1: all in one time, that time); its target at +0xA4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3DFFC0",
       "name": "Force_Has",
       "conv": "thiscall",
@@ -12898,6 +13194,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4743A0",
+      "name": "Position_Now",
+      "conv": "thiscall",
+      "about": "(where to): three reals.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4743C0",
+      "name": "Position_Set",
+      "conv": "thiscall",
+      "about": "(three reals).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F476250",
       "name": "Mover_SetInTheWay",
       "conv": "thiscall",
@@ -12974,6 +13286,22 @@
       "name": "Agent_Referred",
       "conv": "thiscall",
       "about": "The agent a reference in another is to (two numbers, -1 both: none).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47C4D0",
+      "name": "Angle_Now",
+      "conv": "thiscall",
+      "about": "(where to): as Value_Now, an angle's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47C4F0",
+      "name": "Angle_Set",
+      "conv": "thiscall",
+      "about": "(a real).",
       "status": "replaced",
       "source": "manual"
     },
@@ -14375,6 +14703,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4E6C80",
+      "name": "SceneCamera_Set",
+      "conv": "thiscall",
+      "about": "(an engine's camera; the rectangle, 0): its projection and view told the device: before the world's drawn, and for the line of sight of a place (SceneFrame_Sight). Pops 8.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4E82C0",
       "name": "Light_SetColor",
       "conv": "fastcall",
@@ -15137,6 +15473,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F526630",
+      "name": "Device_SetProjection",
+      "conv": "fastcall",
+      "about": "(4 by 4 reals).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F526650",
+      "name": "Device_SetView",
+      "conv": "fastcall",
+      "about": "(4 rows of 3 reals: to the right, up, ahead of x, y, z, then of the place).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F526670",
       "name": "Gx_SetWorld",
       "conv": "fastcall",
@@ -15149,6 +15501,22 @@
       "name": "Gx_SetBones",
       "conv": "fastcall",
       "about": "(how many: the geoset's +0xF0; the matrices, from the piece's on) the device's +0x58.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F526700",
+      "name": "Device_Projection",
+      "conv": "fastcall",
+      "about": "(where to): as last set; what's on the screen and under the pointer is found by these two.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F526710",
+      "name": "Device_View",
+      "conv": "fastcall",
+      "about": "(where to).",
       "status": "replaced",
       "source": "manual"
     },

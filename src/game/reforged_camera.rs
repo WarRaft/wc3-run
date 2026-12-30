@@ -40,6 +40,9 @@ const STOP_FIELD: u32 = 0x6F30_4190;
 const STOP_PAN: u32 = 0x6F30_69F0;
 const STOP: u32 = 0x6F30_6B00;
 const RESET: u32 = 0x6F30_6D80;
+/// Where a camera done with (the last game's, as a save's loaded) is stopped
+/// from.
+const DONE_WITH: u32 = 0x6F30_8B6B;
 /// The target moved (x, y, the seconds, z, 1: with it).
 const PAN: u32 = 0x6F30_7140;
 /// A step of the wheel, a turn by Insert and Delete.
@@ -85,15 +88,9 @@ const STRING_TEXT: u32 = 0x6F3B_AA40;
 /// An object's two numbers, that a save keeps.
 const NUMBERS: u32 = 0xC;
 
-/// The clocks: the game's, the one of what's each player's own; which one a
-/// value of the camera's goes by (its distance) its agent's flags say.
+/// The clocks: the one of what's each player's own.
 const CLOCKS: u32 = 0x6FAB_73D8;
-const GAME_CLOCK: u32 = 0x14;
 const OWN_CLOCK: u32 = 0x68;
-const DISTANCE: u32 = 0xFC;
-const AGENT: u32 = 0x6F03_FA30;
-const AGENT_FLAGS: u32 = 0x14;
-const NOT_IN_STEP: u32 = 0x8000_0000;
 const TIME: u32 = 0x40;
 
 /// The game's own fields, then ours: turned in the view (degrees in, radians
@@ -191,8 +188,8 @@ struct Setup {
 }
 
 struct Kept {
-    /// The clock these go by, 0 for none yet.
-    clock: u32,
+    /// The times are from the loaded save's, 0 when it was saved.
+    loaded: bool,
     extras: [Way; EXTRAS],
     smooth: Option<Smooth>,
     setups: BTreeMap<Id, Setup>,
@@ -209,7 +206,7 @@ struct Kept {
 
 impl Kept {
     const NEW: Kept = Kept {
-        clock: 0,
+        loaded: false,
         extras: [Way { from: 0.0, by: 0.0, since: 0.0, takes: 0.0 }; EXTRAS],
         smooth: None,
         setups: BTreeMap::new(),
@@ -259,30 +256,24 @@ fn camera() -> Option<u32> {
     (ui != 0).then(|| rd(ui + CAMERA)).filter(|c| *c != 0)
 }
 
-/// A clock's time (0 for none).
-fn time(clock: u32) -> f64 {
+/// The time the camera's fields go by, whatever the game's does.
+fn clock() -> f64 {
     let clocks = rd(CLOCKS);
-    if clocks == 0 || clock == 0 {
+    if clocks == 0 {
         return 0.0;
     }
-    let at = clocks + clock + TIME;
+    let at = clocks + OWN_CLOCK + TIME;
     f32::from_bits(rd(at)) as f64 + rd(at + 4) as f64 * f32::from_bits(rd(at + 8)) as f64
 }
 
-/// The time the camera's own fields go by: a clock of the player's own, in a
-/// game loaded the game's; ours goes on by the new one from where it was.
-fn now(cpu: &mut dyn Cpu) -> f64 {
-    let clock = camera().map_or(OWN_CLOCK, |c| {
-        let a = hook::call_fast(cpu, AGENT, rd(c + DISTANCE + 8), rd(c + DISTANCE + 12), &[]);
-        if a != 0 && rd(a + AGENT_FLAGS) & NOT_IN_STEP == 0 { GAME_CLOCK } else { OWN_CLOCK }
-    });
-    let now = time(clock);
+/// That, what a save had on its way put on this clock (it was by when it
+/// began before the save).
+fn now() -> f64 {
+    let now = clock();
     kept(|k| {
-        if k.clock != clock {
-            let by = now - time(k.clock);
-            k.extras.iter_mut().for_each(|w| w.since += by);
-            k.smooth.iter_mut().for_each(|s| s.since += by);
-            k.clock = clock;
+        if std::mem::take(&mut k.loaded) {
+            k.extras.iter_mut().for_each(|w| w.since += now);
+            k.smooth.iter_mut().for_each(|s| s.since += now);
         }
     });
     now
@@ -354,8 +345,8 @@ fn turn_by(from: f32, to: f32) -> f32 {
 }
 
 /// One of ours to go to a value (degrees), or by one.
-fn extra_goes(cpu: &mut dyn Cpu, i: usize, value: f32, takes: f32, adjust: bool) {
-    let now = now(cpu);
+fn extra_goes(i: usize, value: f32, takes: f32, adjust: bool) {
+    let now = now();
     kept(|k| {
         let from = k.extras[i].at(now);
         let value = if i < TURNS { value.to_radians() } else { value };
@@ -373,8 +364,8 @@ fn extra_goes(cpu: &mut dyn Cpu, i: usize, value: f32, takes: f32, adjust: bool)
 }
 
 /// Those of ours the camera has stopped where they are.
-fn extras_stop(cpu: &mut dyn Cpu) {
-    let now = now(cpu);
+fn extras_stop() {
+    let now = now();
     kept(|k| k.extras.iter_mut().for_each(|w| *w = Way { from: w.at(now), ..Way::default() }));
 }
 
@@ -395,7 +386,7 @@ fn set_or_adjust(c: &mut Call, original: u32, adjust: bool) -> u32 {
         return c.cpu.call(original, &args);
     }
     if let Some(i) = extra(args[0]) {
-        extra_goes(c.cpu, i, real(args[1]), real(args[2]), adjust);
+        extra_goes(i, real(args[1]), real(args[2]), adjust);
     }
     0
 }
@@ -406,7 +397,7 @@ fn get_field(c: &mut Call, original: u32) -> u32 {
     if field < FIRST {
         return c.cpu.call(original, &[field]);
     }
-    let now = now(c.cpu);
+    let now = now();
     extra(field).map_or(0, |i| kept(|k| k.extras[i].at(now)).to_bits())
 }
 
@@ -452,7 +443,7 @@ fn apply(c: &mut Call, original: u32) -> u32 {
     let forced = (args[4] != 0).then(|| real(args[5]));
     let fields = kept(|k| k.setups.get(&numbers(s)).map(|s| s.fields)).unwrap_or_default();
     for (i, (value, takes)) in fields.into_iter().enumerate() {
-        extra_goes(c.cpu, i, value, forced.unwrap_or(takes), false);
+        extra_goes(i, value, forced.unwrap_or(takes), false);
     }
     r
 }
@@ -536,7 +527,7 @@ fn apply_smooth(c: &mut Call) -> u64 {
         return 0;
     };
     let extras = kept(|k| k.setups.get(&id).map(|s| s.fields)).unwrap_or_default();
-    let now = now(c.cpu);
+    let now = now();
     let mut fields = [None; OWN + EXTRAS];
     for (i, to) in fields.iter_mut().enumerate() {
         let (from, there) = if i < OWN {
@@ -575,7 +566,7 @@ fn go(cpu: &mut dyn Cpu) {
     let Some(s) = kept(|k| k.smooth.clone()) else { return };
     let Some(camera) = camera() else { return };
     let Some(set) = original(SET) else { return };
-    let t = (now(cpu) - s.since) as f32;
+    let t = (now() - s.since) as f32;
     let done = s.ease.at(t);
     ours(|| {
         for (i, f) in s.fields.iter().enumerate() {
@@ -649,19 +640,22 @@ fn on_stop_pan(c: &mut Call, original: u32) -> u32 {
 
 /// All stopped (`StopCamera`, a reset): ours too.
 fn on_stop(c: &mut Call, original: u32) -> u32 {
-    let target = c.arg(0);
+    let (camera, target) = (c.ecx, c.arg(0));
+    if rd(c.esp) == DONE_WITH {
+        return ours(|| hook::call_fast(c.cpu, original, camera, 0, &[target]));
+    }
     if !INPUT.load(Ordering::Relaxed) && !OURS.load(Ordering::Relaxed) {
-        extras_stop(c.cpu);
+        extras_stop();
         kept(|k| k.smooth.iter_mut().for_each(|s| s.fields[OWN..].fill(None)));
     }
-    hook::call_fast(c.cpu, original, c.ecx, c.edx, &[target])
+    hook::call_fast(c.cpu, original, camera, 0, &[target])
 }
 
 fn on_reset(c: &mut Call, original: u32) -> u32 {
     let takes = c.arg(0);
     let r = hook::call_fast(c.cpu, original, c.ecx, c.edx, &[takes]);
     let takes = f32::from_bits(takes);
-    (0..EXTRAS).for_each(|i| extra_goes(c.cpu, i, 0.0, takes, false));
+    (0..EXTRAS).for_each(|i| extra_goes(i, 0.0, takes, false));
     r
 }
 
@@ -671,14 +665,14 @@ fn on_wheel(c: &mut Call, original: u32) -> u32 {
     let step = c.arg(0);
     let was = camera().map(|c| rd(c + 0x20));
     let r = by_input(c, original, &[step]);
-    ours_by_input(c, was != camera().map(|c| rd(c + 0x20)));
+    ours_by_input(was != camera().map(|c| rd(c + 0x20)));
     r
 }
 
 fn on_turn(c: &mut Call, original: u32) -> u32 {
     let args = [c.arg(0), c.arg(1)];
     let r = by_input(c, original, &args);
-    ours_by_input(c, true);
+    ours_by_input(true);
     r
 }
 
@@ -690,10 +684,10 @@ fn by_input(c: &mut Call, original: u32, args: &[u32]) -> u32 {
 }
 
 /// Ours the input may change go back to 0, as the game's own do.
-fn ours_by_input(c: &mut Call, did: bool) {
+fn ours_by_input(did: bool) {
     let input = kept(|k| k.input);
     for i in (0..EXTRAS).filter(|i| did && input >> (OWN + i) & 1 != 0) {
-        extra_goes(c.cpu, i, 0.0, INPUT_TIME, false);
+        extra_goes(i, 0.0, INPUT_TIME, false);
     }
 }
 
@@ -788,7 +782,7 @@ fn out_of(blockers: &[Box2], x: f32, y: f32, mut allowed: impl FnMut(f32, f32) -
 fn on_bound(c: &mut Call, original: u32) -> u32 {
     let to = c.arg(0);
     let r = out_of_blockers(c, original);
-    let now = now(c.cpu);
+    let now = now();
     if let Some(z) = kept(|k| k.raised().then(|| k.extras[HEIGHT].at(now))) {
         wr(to + 8, z.to_bits());
     }
@@ -852,7 +846,7 @@ fn on_view(c: &mut Call, original: u32) -> u32 {
     if camera().is_none_or(|c| rd(c + ENGINES) != engines) {
         return r;
     }
-    let now = now(c.cpu);
+    let now = now();
     let by = turned(kept(|k| [0, 1, 2].map(|i| k.extras[i].at(now))));
     with_room(48, |at| {
         hook::call_fast(c.cpu, GET_VIEW, at, 0, &[]);
@@ -868,13 +862,13 @@ fn on_view(c: &mut Call, original: u32) -> u32 {
 /// The depth of field's: kept, nothing drawn by them.
 fn focus(c: &mut Call) -> u64 {
     let v = real(c.arg(0)).max(0.0);
-    extra_goes(c.cpu, FOCUS, v, 0.0, false);
+    extra_goes(FOCUS, v, 0.0, false);
     0
 }
 
 fn blur(c: &mut Call) -> u64 {
     let v = real(c.arg(0)).max(0.0);
-    extra_goes(c.cpu, BLUR, v, 0.0, false);
+    extra_goes(BLUR, v, 0.0, false);
     0
 }
 
@@ -979,8 +973,8 @@ fn take_f(r: &mut saved::Reader) -> Result<f32, String> {
 }
 
 pub fn save(w: &mut Vec<u8>) {
+    let now = now();
     kept(|k| {
-        let now = time(k.clock);
         for e in &k.extras {
             put_f(w, &[e.from, e.by, (now - e.since) as f32, e.takes]);
         }
@@ -1015,8 +1009,7 @@ pub fn save(w: &mut Vec<u8>) {
 
 pub fn load(_cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
     forget();
-    // (By no clock yet: 0 is now.)
-    let mut k = Kept::NEW;
+    let mut k = Kept { loaded: true, ..Kept::NEW };
     for e in &mut k.extras {
         *e = Way { from: take_f(r)?, by: take_f(r)?, since: -take_f(r)? as f64, takes: take_f(r)? };
     }

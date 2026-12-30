@@ -856,6 +856,45 @@ tests/maps/reforged.sh`, what's played by the mixer's log
   channels, 0 to 7. A number past 14 does nothing (1.26a's own native writes
   past its table for any from 8).
 
+### The camera, what's drawn of the world
+
+`src/game/reforged_camera.rs`; checked by `MAP=reforged-camera
+tests/maps/reforged.sh`, its looks by pictures. The camera is each player's own:
+all of this may be done for one player. Saved.
+
+- **`CAMERA_FIELD_NEARZ`** is 1.26a's own field. The next six are ours, by the
+  same natives (`SetCameraField`, `AdjustCameraField`, `GetCameraField`,
+  `CameraSetupSetField` ...), in time too. A setup applied sets them all: 0 when
+  it says nothing of them. `ResetToGameCamera` puts them to 0.
+- **`LOCAL_PITCH`, `LOCAL_YAW`, `LOCAL_ROLL`** turn the camera where it stands,
+  after its own angles: up, to its left, and as `CAMERA_FIELD_ROLL` leans. What's
+  under the pointer goes with the picture. Degrees in, radians by
+  `GetCameraField`, as the other angles.
+- **`ZABSOLUTE`**: the target's height itself in place of the ground's;
+  `CAMERA_FIELD_ZOFFSET` is added. 0: off.
+- **`DEPTH_OF_FIELD_DISTANCE`, `_SCALE`** (`CameraSetFocalDistance`,
+  `CameraSetDepthOfFieldScale`; not under 0) and **the camera's type** (a
+  setup's too) are kept, nothing drawn by them.
+- **`BlzCameraSetupApplyForceDurationSmooth`**: the fields and the target gain
+  speed for the ease in, lose it for the ease out, both cut to fit the
+  duration; without them it's even. Speed over an ease, 0 to 1:
+  `(1 + f) u - f u²`, `f` the smooth factor, not under -1. A field set on the way,
+  a pan, `StopCamera` end it, for that field or for all.
+- **`SetCameraFieldControlledByInput`**: whether the wheel, Insert and Delete
+  change the field. True at first for 0 to 6; one of ours made true goes to 0
+  with them. `NEARZ` they never change.
+- **`BlzSetCameraAllowsHotkeyTargetLock(false)`**: a group's, a hero's, an idle
+  worker's key (their icons' second click too) doesn't bring the camera to the
+  unit.
+- **`AddCameraBlocker(rect)`**: the camera's target is put out of the rect at its
+  nearest edge within the bounds, by whatever moves it. The rect moved, the
+  blocker moves; removed, it's gone. `EnableCameraBlocker` turns one off and on, and
+  adds one there isn't.
+- **`BlzShowTerrain(false)`**: no ground, water, shadows on them, tracks, nor the
+  marks under buildings. **`BlzShowSkyBox(false)`**: black in the sky's place.
+- **`BlzHideCinematicPanels(true)`**: the frame of the cinematic mode (its bars,
+  portrait, text) isn't shown; the world isn't drawn wider.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

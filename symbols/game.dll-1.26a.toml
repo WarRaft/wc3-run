@@ -7207,6 +7207,12 @@ conv = "thiscall"
 about = "Into a save."
 
 [[function]]
+at = 0x6F308B60
+name = "Camera_Destroy"
+conv = "thiscall"
+about = "All stopped and let go of; the last game's, as a save is loaded."
+
+[[function]]
 at = 0x6F308810
 name = "Camera_Load"
 conv = "thiscall"
