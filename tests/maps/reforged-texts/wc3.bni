@@ -1,0 +1,14 @@
+// Reforged's natives of abilities' texts, icons and places in jvm (MAP=reforged-texts tests/maps/reforged.sh), ours.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-texts.w3x

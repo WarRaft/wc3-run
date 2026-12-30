@@ -132,6 +132,22 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   own editor has for them (1.00, 0.50); that it's the share left, not the one
   gone by, is a guess. Not known of Reforged either: whether a hidden ability
   can be ordered, whether an item's added ability outlives a drop.
+- Abilities' texts, icons, places (`tests/maps/reforged-texts`). Levels are
+  counted from 0 in both, a set changes its own level. Ours against UjAPI's:
+  - `""` for a level the type hasn't, no such type, none set; UjAPI's
+    "Default String", and `BTNTemp.blp` for a missing activated icon;
+  - a unit's, item's, upgrade's icon (the posts say the natives take them);
+    UjAPI's "Default String";
+  - the marks of an extended tooltip that's set (`<AHhb,DataA1>`) worked out
+    for the getter too; UjAPI's gives them as written;
+  - fewer texts than levels: the last one's for the rest, as the game shows;
+    UjAPI's none until something's set;
+  - activated texts of a type without any, set at one level: at every level;
+    UjAPI's at that one;
+  - the texts of learning set of an ability that has none (not a hero's) are
+    kept; UjAPI's getter gives "Default String" still;
+  - an activated icon or place set of a unit, an item, an upgrade, anything
+    of no type: nothing; UjAPI's getter gives back what was set.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same

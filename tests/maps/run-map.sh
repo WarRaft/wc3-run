@@ -11,7 +11,7 @@ mkdir -p "$game/Maps/Test"
 cp "$map" "$game/Maps/Test/$name"
 logfile="$game/$(printf '%s' "$log" | tr '\\' /)"
 rm -f "$logfile"
-WC3RUN_ACTIVE=1 "$release/wc3-run" "$game/War3.exe" -window -loadfile "Maps\\Test\\$name" > /dev/null 2>&1 &
+WC3RUN_BACKGROUND=${WC3RUN_BACKGROUND:-1} WC3RUN_ACTIVE=1 "$release/wc3-run" "$game/War3.exe" -window -loadfile "Maps\\Test\\$name" > /dev/null 2>&1 &
 pid=$!
 i=0
 while [ ! -f "$logfile" ] && [ $i -lt 60 ]; do sleep 1; i=$((i + 1)); done

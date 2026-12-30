@@ -5447,7 +5447,7 @@ about = "(this: an aura): its timer begun (virtual +0xE4)."
 at = 0x6F265ED0
 name = "AbilityType_Record"
 conv = "fastcall"
-about = "(id, 0): an ability type's record, made if there is none: +0x2C 0 for an unknown type, +0x3C its levels, +0x50 how many levels at +0x54, of 0x68 bytes: +0 targets, +4 cast time, +8 +0xC durations, +0x10 cost, +0x14 cooldown, +0x18 area, +0x1C range, +0x20 the data A to I."
+about = "(id, 0): an ability type's record, made if there is none: +0x28 its record of the interface (Ability_UI's), +0x2C 0 for an unknown type, +0x3C its levels, +0x50 how many levels at +0x54, of 0x68 bytes: +0 targets, +4 cast time, +8 +0xC durations, +0x10 cost, +0x14 cooldown, +0x18 area, +0x1C range, +0x20 the data A to I."
 
 [[function]]
 at = 0x6F428050
@@ -5526,3 +5526,241 @@ at = 0x6F477D30
 name = "Timer_Stop"
 conv = "thiscall"
 about = "(this: a timer)."
+
+[[function]]
+at = 0x6F32C8E0
+name = "Ability_UI"
+conv = "fastcall"
+about = "An ability type's record of its profile (AbilityUIDef: icons, texts, places on the command card), made as it's first asked for."
+
+[[function]]
+at = 0x6F32C880
+name = "Object_UI"
+conv = "fastcall"
+about = "The same of another type (UnitUIDef: a unit's, an item's, an upgrade's)."
+
+[[function]]
+at = 0x6F3222C0
+name = "AbilityUIDef_Fill"
+conv = "thiscall"
+about = "(the id) The profile's keys of an ability read into its record."
+
+[[function]]
+at = 0x6F321CC0
+name = "UnitUIDef_Fill"
+conv = "fastcall"
+about = "The profile's keys of a type read into its record."
+
+[[function]]
+at = 0x6F31CD00
+name = "TypeUI_Clear"
+about = "The tables of both records emptied: as a map is loaded (by 0x6F24F1A0), and by 0x6F332690."
+
+[[function]]
+at = 0x6F2657A0
+name = "Ability_DataMake"
+conv = "fastcall"
+about = "An ability type's data read of its table."
+
+[[function]]
+at = 0x6F25F5C0
+name = "Ability_DataAt"
+conv = "thiscall"
+about = "4 words filled, (the id): where an ability's data is; the 2nd and 3rd not 0: the game's; the 4th: the map's."
+
+[[function]]
+at = 0x6F02E640
+name = "Ability_OwnUI"
+conv = "fastcall"
+about = "An ability's record of its type (Ability_UI's), 0 without its type's data."
+
+[[function]]
+at = 0x6F30B340
+name = "Text_Marks"
+conv = "fastcall"
+about = "ECX a text, EDX how long the result may be, (where to): its <id,field> marks worked out. A mark without a comma in 64 characters overruns its buffer."
+
+[[function]]
+at = 0x6F31CDF0
+name = "Profile_Texts"
+conv = "fastcall"
+about = "ECX an id, EDX a key, (a list, which level's): the key's texts put in the list."
+
+[[function]]
+at = 0x6F31CE80
+name = "Profile_TextsMarked"
+conv = "fastcall"
+about = "The same, each a copy with its marks worked out (Text_Marks)."
+
+[[function]]
+at = 0x6F31F530
+name = "Skin_Text"
+conv = "fastcall"
+about = "A name of war3skins.txt, the map's own first."
+
+[[function]]
+at = 0x6F32DCB0
+name = "Type_Icon"
+conv = "fastcall"
+about = "(a type, which level's icon)."
+
+[[function]]
+at = 0x6F32DCF0
+name = "Type_Tip"
+conv = "fastcall"
+about = "(a type, the level)."
+
+[[function]]
+at = 0x6F32DD30
+name = "Type_Ubertip"
+conv = "fastcall"
+about = "(a type, the level)."
+
+[[function]]
+at = 0x6F32DC70
+name = "Type_ButtonPlace"
+conv = "fastcall"
+about = "ECX where to, EDX a type: its place on the command card."
+
+[[function]]
+at = 0x6F32E680
+name = "AbilityType_Icon"
+conv = "fastcall"
+about = "(an ability type, the level)."
+
+[[function]]
+at = 0x6F32E530
+name = "AbilityType_ActivatedIcon"
+conv = "fastcall"
+about = "UnArt of an ability type."
+
+[[function]]
+at = 0x6F32E5F0
+name = "AbilityType_ButtonPlace"
+conv = "fastcall"
+about = "ECX where to, EDX an ability type."
+
+[[function]]
+at = 0x6F32E620
+name = "AbilityType_ActivatedPlace"
+conv = "fastcall"
+about = "ECX where to, EDX an ability type."
+
+[[function]]
+at = 0x6F32E780
+name = "AbilityType_ActivatedTip"
+conv = "fastcall"
+about = "(an ability type, the level)."
+
+[[function]]
+at = 0x6F32E880
+name = "AbilityType_ActivatedUbertip"
+conv = "fastcall"
+about = "(an ability type, the level)."
+
+[[function]]
+at = 0x6F32E7C0
+name = "AbilityType_ResearchTip"
+conv = "fastcall"
+about = "(an ability type, the level)."
+
+[[function]]
+at = 0x6F32E840
+name = "AbilityType_ResearchUbertip"
+conv = "fastcall"
+about = "(an ability type, the level)."
+
+[[function]]
+at = 0x6F031FB0
+name = "Ability_Buttons"
+conv = "fastcall"
+about = "The buttons of an ability that can be turned on: its icon and place."
+
+[[function]]
+at = 0x6F032210
+name = "Ability_ActivatedButtons"
+conv = "fastcall"
+about = "The same and the buttons that turn it off (0xD0031, 0xD0034)."
+
+[[function]]
+at = 0x6F032290
+name = "Ability_ActivatedHint"
+conv = "thiscall"
+about = "(the order) The hint of the button that turns an ability off: the first level's texts."
+
+[[function]]
+at = 0x6F208D70
+name = "HeroAbilities_Hint"
+conv = "thiscall"
+about = "(the order) The hint of the learn menu: the first level's texts, the level to learn put for %d."
+
+[[function]]
+at = 0x6F207B10
+name = "HeroAbilities_LearnButton"
+conv = "fastcall"
+about = "A button of the learn menu: Researchart, Researchbuttonpos."
+
+[[function]]
+at = 0x6F332A10
+name = "CommandCard_Button"
+conv = "fastcall"
+about = "ECX an id, EDX the order, (x, y, the icon, the kind, 0): CommandCard_ButtonOf by the interface there is."
+
+[[function]]
+at = 0x6F332B50
+name = "CommandCard_Hint"
+conv = "fastcall"
+about = "ECX an id, EDX the order, (the tip, what's required, the text, gold, lumber, food): copied into the button."
+
+[[function]]
+at = 0x6F3327F0
+name = "GameUI_ShowAgain"
+about = "What the interface shows of the one chosen made anew at the next frame."
+
+[[function]]
+at = 0x6F369930
+name = "ItemsPanel_Show"
+conv = "fastcall"
+about = "The six places of the items; the type each shows kept (+0x130, 8 bytes each): its icon is changed with that only."
+
+[[function]]
+at = 0x6F370A90
+name = "HeroIcons_Show"
+conv = "thiscall"
+about = "(whether to) The heroes' icons at the left; the type each shows kept in its button (+0x1C8)."
+
+[[function]]
+at = 0x6F372C60
+name = "CommandCard_Known"
+conv = "thiscall"
+about = "The button made already of an id and an order, 0 if none."
+
+[[function]]
+at = 0x6F2F4330
+name = "CommandCard_Register"
+conv = "thiscall"
+about = "CommandCard_ButtonOf unless there is one: a button keeps the icon and the place it was first made with."
+
+[[function]]
+at = 0x6F372F50
+name = "CommandCard_Refill"
+conv = "fastcall"
+about = "The card emptied, its abilities asked for their buttons, CommandCard_Fill. At the frame after the interface's +0x27C is set."
+
+[[function]]
+at = 0x6F2F3290
+name = "UI_PanelChanged"
+conv = "fastcall"
+about = "The interface's +0x278 set: the panel of the one chosen made anew at the next frame."
+
+[[function]]
+at = 0x6F2F8500
+name = "UI_Refresh"
+conv = "fastcall"
+about = "The card, the panel, the portrait: at the frame after the interface's +0x26C is set."
+
+[[function]]
+at = 0x6F3379D0
+name = "CommandCard_SetIcon"
+conv = "thiscall"
+about = "A button's icon's path (+0x5C8, 0x104 bytes) copied."
