@@ -6097,12 +6097,6 @@ conv = "thiscall"
 about = "The same of mana."
 
 [[function]]
-at = 0x6F27A4E0
-name = "Unit_AddSight"
-conv = "thiscall"
-about = "(the unit; a real by pointer)."
-
-[[function]]
 at = 0x6F20A1E0
 name = "Hero_AddAgility"
 conv = "thiscall"

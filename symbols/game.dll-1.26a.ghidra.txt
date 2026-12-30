@@ -85,7 +85,6 @@ Widget_SetModel 0x6f26b9e0 f
 Unit_ShowAgain 0x6f26fe20 f
 Unit_MoveImages 0x6f278d40 f
 Unit_AddMaxMana 0x6f278f50 f
-Unit_AddSight 0x6f27a4e0 f
 Portrait_Model 0x6f27a950 f
 Unit_StandOnGround 0x6f282160 f
 Unit_Resume 0x6f282b30 f

@@ -175,8 +175,6 @@ static main() {
   set_func_cmt(0x6f278d40, "fastcall: The unit's selection circles and shadow put where it is, at a platform's height. [replaced in wc3-run]", 1);
   set_name(0x6f278f50, "Unit_AddMaxMana", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f278f50, "thiscall: The same of mana. [replaced in wc3-run]", 1);
-  set_name(0x6f27a4e0, "Unit_AddSight", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f27a4e0, "thiscall: (the unit; a real by pointer). [replaced in wc3-run]", 1);
   set_name(0x6f27a950, "Portrait_Model", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f27a950, "A unit's portrait: <its file>_portrait.mdx, else the model itself. [replaced in wc3-run]", 1);
   set_name(0x6f282160, "Unit_StandOnGround", SN_NOWARN | SN_FORCE);

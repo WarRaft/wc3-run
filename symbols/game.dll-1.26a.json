@@ -691,14 +691,6 @@
       "source": "manual"
     },
     {
-      "at": "0x6F27A4E0",
-      "name": "Unit_AddSight",
-      "conv": "thiscall",
-      "about": "(the unit; a real by pointer).",
-      "status": "replaced",
-      "source": "manual"
-    },
-    {
       "at": "0x6F27A950",
       "name": "Portrait_Model",
       "about": "A unit's portrait: <its file>_portrait.mdx, else the model itself.",
