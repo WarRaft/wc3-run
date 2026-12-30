@@ -1,0 +1,13 @@
+// Reforged's icons on the minimap and effects on command buttons in jvm (MAP=reforged-marks tests/maps/reforged.sh), ours.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-marks.w3x
