@@ -14436,7 +14436,7 @@
       "at": "0x6F50D480",
       "name": "Instance_SetSpeed",
       "conv": "fastcall",
-      "about": "ECX a model's instance, EDX 1; the speed: what's attached to it gets it too, each frame.",
+      "about": "ECX a model's instance, EDX whether what's attached to it gets it too (only of an instance with the flag 0x10 at +0x94: a unit's hadn't it); the speed.",
       "status": "replaced",
       "source": "manual"
     },

@@ -259,7 +259,7 @@ fn set_position_loc(c: &mut Call) -> u64 {
 /// it's placed.
 fn dress(cpu: &mut dyn Cpu, e: u32, s: u32, look: &Look) {
     if !at_point(e) {
-        return attach(e, s);
+        return attach(cpu, e, s);
     }
     let at = heap::alloc(36);
     look.axes().iter().zip(0..).for_each(|(v, i)| wr(at + i * 4, v.to_bits()));
@@ -319,19 +319,22 @@ fn set_scale(c: &mut Call) -> u64 {
 fn set_number(c: &mut Call, m: u32) -> u64 {
     if let (Some((e, s)), Some(v)) = (sprite(c), number(c, 1)) {
         method(c.cpu, s, m, &[v.to_bits()]);
-        attach(e, s);
+        attach(c.cpu, e, s);
     }
     0
 }
 
 // One attached.
 
-/// Its scale and speed put in from now, for one that's attached.
-fn attach(e: u32, s: u32) {
+/// Its scale and speed put in from now, for one that's attached: the game
+/// steps it with what it's on, and gives it a speed only where that passes
+/// its own on (the hook puts both together).
+fn attach(cpu: &mut dyn Cpu, e: u32, s: u32) {
     let instance = rd(s + INSTANCE);
     if !at_point(e) && instance != 0 {
         kept(|k| k.attached.insert(instance, id_of(e)));
         switch(true);
+        hook::call_fast(cpu, INSTANCE_SPEED, instance, 1, &[1.0f32.to_bits()]);
     }
 }
 
@@ -483,7 +486,7 @@ fn play_at_speed(c: &mut Call) -> u64 {
     play(c);
     if let (Some((e, s)), Some(v)) = (sprite(c), number(c, 2)) {
         method(c.cpu, s, M_SPEED, &[v.to_bits()]);
-        attach(e, s);
+        attach(c.cpu, e, s);
     }
     0
 }
@@ -653,7 +656,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
     }
     for id in attached {
         if let Some((e, s)) = agent(cpu, id).and_then(|e| sprite_of(e).map(|s| (e, s))) {
-            attach(e, s);
+            attach(cpu, e, s);
         }
     }
     Ok(())

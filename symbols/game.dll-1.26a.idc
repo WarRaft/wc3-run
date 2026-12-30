@@ -3962,7 +3962,7 @@ static main() {
   set_name(0x6f50d240, "Instance_Place", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50d240, "fastcall: (the instance, its matrix, its scale, two colours): its matrix kept, its bones and what's attached placed. [replaced in wc3-run]", 1);
   set_name(0x6f50d480, "Instance_SetSpeed", SN_NOWARN | SN_FORCE);
-  set_func_cmt(0x6f50d480, "fastcall: ECX a model's instance, EDX 1; the speed: what's attached to it gets it too, each frame. [replaced in wc3-run]", 1);
+  set_func_cmt(0x6f50d480, "fastcall: ECX a model's instance, EDX whether what's attached to it gets it too (only of an instance with the flag 0x10 at +0x94: a unit's hadn't it); the speed. [replaced in wc3-run]", 1);
   set_name(0x6f50d560, "Instance_SetTime", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f50d560, "fastcall: ECX a model's instance, EDX the animation; the time in it, in milliseconds. [replaced in wc3-run]", 1);
   set_name(0x6f50dbd0, "Model_MakeLight", SN_NOWARN | SN_FORCE);
