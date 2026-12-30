@@ -1,0 +1,15 @@
+// What becomes of bagged and worn items (MAP=reforged-equipment-held
+// tests/maps/reforged.sh). Its objects are reforged-equipment's.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=../reforged-equipment/map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-equipment-held.w3x

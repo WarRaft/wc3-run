@@ -253,7 +253,11 @@ fn ability_id(c: &mut Call) -> u64 {
 // An item's.
 
 /// Where the references to an item's abilities are, and those that are.
+/// (One in a bag has none, though its spell is made to be used.)
 fn slots(cpu: &mut dyn Cpu, item: u32) -> Vec<(u32, Option<u32>)> {
+    if super::reforged_equipment::is_bagged(item) {
+        return Vec::new();
+    }
     (0..rd(item + SLOTS).min(4)).map(|i| item + SLOT + i * SLOT_SIZE).map(|at| (at, referred(cpu, at))).collect()
 }
 
