@@ -739,6 +739,35 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 - The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
   the model, with no image. Pitch and roll are in degrees.
 
+### Icons on the minimap, effects on buttons
+
+`src/game/reforged_marks.rs`; checked by `MAP=reforged-marks
+tests/maps/reforged.sh`, its looks by pictures. Only pictures, nothing of the
+game's state: they may be made, hidden, destroyed for one player. Their handles
+are numbers of ours; saved.
+
+- **An icon** is a model as the game's pings are, over them and the camps'
+  marks. It takes no clicks. Off the map it's held at the edge, as a ping.
+- **`pingPath`**: a model (its `Stand` played), `.mdl` or `.mdx`, or a texture
+  (drawn 0.012 by 0.012, as the game's own marks). Null or `""`: the game's
+  ping, so Reforged's `CampaignMinimapIcon...BJ` show one (1.26a hasn't the marks
+  they ask `SkinManagerGetLocalPath` for). A file there isn't: a handle, nothing
+  seen, said in the log.
+- **The colour** multiplies the picture's: a white one takes it whole. A part's
+  lowest byte is taken, as `PingMinimapEx`.
+- **`fogVisibility`**: the least the player must know of the place:
+  `FOG_OF_WAR_MASKED` always seen, `_FOGGED` once explored, `_VISIBLE` while seen.
+  By the place, on a unit too: an invisible one's icon is seen.
+- **On a unit**: goes with it, hidden or not. Dead or removed: gone with
+  `SetMinimapIconOrphanDestroy(icon, true)`, else it stays (at first).
+- **`CreateCommandButtonEffect(id, order)`**: the light round a button whose
+  autocast is on (the skin's `CommandButtonAutocast`), on every button of that
+  ability and order while it's on the card, for whichever unit's selected. The
+  two are named as in `TriggerRegisterCommandEvent`; 0 any ability. With the
+  autocast on too, nothing more is seen. No such order: null.
+- **`CreateLearnCommandButtonEffect`** is on a skill's button in the hero's menu
+  of learning, `CreateUpgradeCommandButtonEffect` on an upgrade's.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

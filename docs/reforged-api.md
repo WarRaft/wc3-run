@@ -208,6 +208,12 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   regeneration that a set does nothing, and that an item's flags change one
   another: ours work, each alone. UjAPI hasn't `UNIT_BF_FORCE_DISPLAY_HP`,
   `UNIT_BF_SHOW_AIR_TO_GROUND`, `UNIT_RF_FLY_MAX_HEIGHT`.
+- Icons on the minimap, effects on command buttons (`tests/maps/reforged-marks`):
+  UjAPI's natives of both return null and show nothing by `WC3RUN_MODS` (its own
+  launcher not tried), so nothing to compare with; the posts only declare them.
+  Ours by the names and Reforged's Blizzard.j. Not known of Reforged: the
+  picture of a button's effect, whether an icon's unit is gone as it dies or as
+  it's removed (ours: dies), what an empty path shows.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same

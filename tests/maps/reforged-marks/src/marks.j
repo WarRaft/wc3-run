@@ -14,6 +14,7 @@ library ReforgedMarks initializer Init requires ReforgedLines
         private unit goes
         private unit dies
         private unit stays
+        private unit gone
         private constant string ITEM = "UI\\Minimap\\MiniMap-Item.mdl"
     endglobals
 
@@ -74,6 +75,9 @@ library ReforgedMarks initializer Init requires ReforgedLines
         set icons[26] = CreateMinimapIconOnUnit(dies, 255, 128, 0, ITEM, FOG_OF_WAR_MASKED)
         call SetMinimapIconOrphanDestroy(icons[26], true)
         set icons[27] = CreateMinimapIconOnUnit(stays, 255, 128, 0, ITEM, FOG_OF_WAR_MASKED)
+        set gone = CreateUnit(Player(1), 'hfoo', -450.0, 550.0, 0.0)
+        set icons[29] = CreateMinimapIconOnUnit(gone, 255, 128, 0, ITEM, FOG_OF_WAR_MASKED)
+        call SetMinimapIconOrphanDestroy(icons[29], true)
         set icons[28] = CreateMinimapIconOnUnit(null, 255, 128, 0, ITEM, FOG_OF_WAR_MASKED)
         call SayB("on no unit", icons[28] != null)
         call SayB("two are two", GetHandleId(icons[1]) != GetHandleId(icons[2]))
@@ -143,7 +147,8 @@ library ReforgedMarks initializer Init requires ReforgedLines
         call DestroyMinimapIcon(icons[3])
         call SetMinimapIconVisible(icons[3], true)
         call SetUnitPosition(goes, 600.0, 550.0)
-        call RemoveUnit(dies)
+        call KillUnit(dies)
+        call RemoveUnit(gone)
         call RemoveUnit(stays)
         call DestroyCommandButtonEffect(effects[2])
         call DestroyCommandButtonEffect(effects[2])
