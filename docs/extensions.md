@@ -993,11 +993,18 @@ tests/maps/frame-events-net.sh`.
   - Styles 3 (`HEIGHT`: the fog between the eye and the place is summed up
     through the layer, so a layer is seen from above and inside), 4 and 5 (as 1
     and 2, from the start's distance on). `SetTerrainFogEx` takes them too.
+  Water is fogged as the ground beside it, its reflections and what's seen
+  through it (the sky past the map's edge) too. Units, trees and effects the
+  same, but for what 1.26a never fogs, by any fog: particles that add
+  light (`Additive`: a fire) and what its model says is `Unfogged` (a fire's
+  smoke, the waves at a shore).
 - **`SetTerrainFogExV`** sets all but the second fog's most and the sky.
 - `SetTerrainFogEx` leaves the layer, the second fog and the sky as they are;
   **`ResetTerrainFog`** takes all away: the game's own fog is back, not the
   map's.
-- The fog is a player's own: it may be set for one. Saved.
+- The fog is a player's own: it may be set for one. Saved. All of ours costs
+  0.2 to 0.4 ms of the GPU a picture (8.2 to 8.5 without; 2880x2160, all ground,
+  a Radeon Pro 5500 XT); a map with none of it, nothing measured.
 - **`BlzIsTerrainPathableEx`** is `IsTerrainPathable` that sees buildings, units
   and destructables too: like it, true where one can **not** go.
 - **`SaveGameCheckpoint(name, show)`** is `SaveGame` as often as wanted
@@ -1012,7 +1019,8 @@ tests/maps/frame-events-net.sh`.
 - `BlzSetMinShadowCastingPointLightCount` keeps its number, nothing drawn by it:
   whose lamps cast shadows is the player's settings.
 - Doing nothing, 1.26a having nothing for them (the log says so once):
-  `SetEnemyStartLocPrio`, `SetEnemyStartLocPrioCount`, `BlzResetUnitTalents` (a
+  `SetEnemyStartLocPrio`, `SetEnemyStartLocPrioCount` (in `config` too: players
+  start as without them), `BlzResetUnitTalents` (a
   hero's skills stay), `SetCinematicAudio`, `BlzSetCinematicEnabledDE`,
   `BlzStartRecording`, `BlzEndRecording`, `AutomationSetTestType`,
   `AutomationTestStart`, `AutomationTestEnd`, `AutomationTestingFinished`.
