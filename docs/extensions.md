@@ -751,8 +751,9 @@ are ([Events](#events)): every player at the same turn, a replay too. Checked by
 - **Keys**: the meta keys are to be exactly those asked (Shift 1, Ctrl 2, Alt
   4; Cmd is Ctrl; the Windows key never comes). Shift's own press has 1. A held
   key repeats. `OSKEY_LSHIFT` and the like tell the side; an event of any key
-  gives `OSKEY_SHIFT`. `EVENT_PLAYER_KEY` is both down and up,
-  `GetTriggerEventId` 312 or 313.
+  gives `OSKEY_SHIFT`. `EVENT_PLAYER_KEY` is both down and up
+  (`BlzGetTriggerPlayerIsKeyDown` tells which); `BlzTriggerRegisterPlayerKeyEvent`'s
+  `GetTriggerEventId` is `EVENT_PLAYER_KEY_DOWN` or `_UP`.
 - What's typed in a chat or a map's field isn't an event; the release of a key
   pressed before it is. In a dialog and with `EnableUserControl(false)` keys and
   buttons are. The window left, all held is let go.

@@ -3,7 +3,9 @@
 # Windows VM (some of UjAPI works only so, docs/reforged-api.md); its lines
 # (Logs\wc3run-<map>.txt) on the screen: into the map's ujapi/lines.txt, if
 # they differ from the emulator's.
-#   tests/windows/ujapi.sh <map> [<seconds, 60>]
+# A map with a file `keys` has the player's steps from it (play.ps1), counted
+# from KEYS_AT ms (10000) after the game's window: when the map is seen there.
+#   [KEYS_AT=<ms>] tests/windows/ujapi.sh <map> [<seconds, 60>]
 # The game is ujapi-test's copy (C:\Games\ujapi-test\WC3); ours there:
 # C:\Games\ujapi-lines, taken away after.
 set -eu
@@ -17,9 +19,16 @@ if vm 'tasklist /fi "imagename eq war3.exe"' | grep -qi war3.exe; then echo "the
 to=$(mktemp -d)
 cp -R "$rel/UjAPIFiles" "$rel/UjAPILauncher.exe" "$to/"
 cp "$file" "$to/map.w3x"
+play=
+if [ -f "tests/maps/$map/keys" ]; then
+    cp "tests/maps/$map/keys" "$to/keys.txt"
+    cp tests/windows/play.ps1 "$to/"
+    play="@start /b powershell -NoProfile -ExecutionPolicy Bypass -File play.ps1 keys.txt ${KEYS_AT:-10000}"
+fi
 cat > "$to/run.cmd" <<C
 @cd /d %~dp0
 @copy /y map.w3x C:\\Games\\ujapi-test\\WC3\\Maps\\Test\\$map-ujapi.w3x >nul
+$play
 @UjAPILauncher.exe -launch -gamepath C:\\Games\\ujapi-test\\WC3\\War3.exe -window -loadfile Maps\\Test\\$map-ujapi.w3x
 C
 vm "mkdir C:\\Games\\ujapi-lines 2>nul & del C:\\Games\\ujapi-test\\WC3\\Logs\\wc3run-$map.txt 2>nul & exit 0"
