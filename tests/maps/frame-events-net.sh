@@ -34,7 +34,7 @@ keys() { [ -f "$of/keys$1" ] && grep -v '^#' "$of/keys$1" | tr '\n' ';'; }
 start One 6112 "${SCRIPT1:-$(keys 1)}"
 start Two 6114 "${SCRIPT2:-$(keys 2)}"
 i=0
-while [ $i -lt 90 ]; do
+while [ $i -lt 150 ]; do
     [ -f "$logs/wc3run-$map-0.txt" ] && [ -f "$logs/wc3run-$map-1.txt" ] && break
     sleep 1
     i=$((i + 1))

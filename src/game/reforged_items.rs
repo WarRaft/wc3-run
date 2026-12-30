@@ -294,6 +294,20 @@ fn set_text(c: &mut Call, which: usize) -> u64 {
     0
 }
 
+/// What a slot shows of an item: its title, its text, its icon's file; as
+/// the inventory's.
+pub(super) fn shown_as(cpu: &mut dyn Cpu, item: u32) -> [String; 3] {
+    let id = id_of(item);
+    let own = |which| own(id, which).map(chars);
+    let title = own(OWN_TITLE).or_else(|| own(OWN_NAME));
+    let (text, icon) = (own(OWN_TEXT), own(OWN_ICON));
+    [
+        title.unwrap_or_else(|| of_type(cpu, item, OWN_NAME)),
+        text.unwrap_or_else(|| of_type(cpu, item, OWN_TEXT)),
+        icon.unwrap_or_else(|| of_type(cpu, item, OWN_ICON)),
+    ]
+}
+
 fn item_title(c: &mut Call) -> u64 {
     text(c, OWN_TITLE)
 }

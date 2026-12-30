@@ -22,7 +22,7 @@
 //! the native returns, the trigger's as any.
 
 use crate::cpu::{Call, Cpu, Handler};
-use crate::game::{frames, reforged_input, reforged_orders};
+use crate::game::{equipment_panel, frames, reforged_input, reforged_orders};
 use crate::{hook, mem};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -171,14 +171,20 @@ pub fn agent(cpu: &mut dyn Cpu, trigger: u32) -> Option<(u32, u32)> {
 /// Our listener (made once): any event told it looked up by its frame.
 fn listener(cpu: &mut dyn Cpu) -> Option<u32> {
     static AT: AtomicU32 = AtomicU32::new(0);
-    let at = AT.load(Ordering::Relaxed);
-    if at != 0 {
-        return Some(at);
+    listener_of(cpu, &AT, told)
+}
+
+/// The game's listener's object (made once, kept at `at`) that tells `told`
+/// of any event (ECX it, the stack the event).
+pub(super) fn listener_of(cpu: &mut dyn Cpu, at: &AtomicU32, told: fn(&mut Call) -> u64) -> Option<u32> {
+    let made = at.load(Ordering::Relaxed);
+    if made != 0 {
+        return Some(made);
     }
     let vtable = crate::win::heap::alloc(16 * 4);
     for slot in 0..16u32 {
         let (pop, h): (u16, Handler) = if slot == 3 {
-            (4, Arc::new(|c: &mut Call| told(c)))
+            (4, Arc::new(move |c: &mut Call| told(c)))
         } else {
             (0, Arc::new(|_: &mut Call| 0))
         };
@@ -197,7 +203,7 @@ fn listener(cpu: &mut dyn Cpu) -> Option<u32> {
         // Counted references: never the last.
         mem::write_u32(l + 4, 0x4000_0000);
     }
-    AT.store(l, Ordering::Relaxed);
+    at.store(l, Ordering::Relaxed);
     Some(l)
 }
 
@@ -411,6 +417,13 @@ pub fn install(cpu: &mut dyn Cpu) {
             if player < 16 {
                 let (a, b) = unsafe { (mem::read_bytes(numbers), mem::read_bytes(text)) };
                 reforged_input::came(c.cpu, player, &whose, a, b);
+            }
+            return 0;
+        }
+        if whose == equipment_panel::OURS {
+            let player = rd(command + COMMAND_PLAYER) & 0xFF;
+            if player < 16 {
+                equipment_panel::came(c.cpu, player, &cstr(numbers));
             }
             return 0;
         }

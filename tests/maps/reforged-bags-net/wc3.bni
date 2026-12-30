@@ -1,0 +1,16 @@
+// The bag's panel of two players (MAP=reforged-bags-net
+// tests/maps/frame-events-net.sh); its script plain JASS, that the host reads,
+// its objects reforged-bags'.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../frame-events/map
+root=../frame-events-net/map
+root=../reforged-bags/map
+
+[code]
+sources=src
+
+[build]
+out=build/map.w3x

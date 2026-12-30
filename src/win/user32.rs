@@ -411,6 +411,9 @@ pub fn get(name: &str) -> Imp {
                 return c.cpu.call(m.lparam, &[m.hwnd, m.msg, m.wparam, super::host::ticks() as u32]) as u64;
             }
             crate::game::reforged_input::message(c.cpu, &m);
+            if crate::game::equipment_panel::message(c.cpu, &m) {
+                return 0;
+            }
             c.send(m.hwnd, m.msg, m.wparam, m.lparam) as u64
         }),
         "SendMessageA" => stdcall(4, |c| c.send(c.arg(0), c.arg(1), c.arg(2), c.arg(3)) as u64),

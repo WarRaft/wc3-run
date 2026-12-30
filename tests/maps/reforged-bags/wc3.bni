@@ -1,0 +1,14 @@
+// The bag's and equipment's panel in jvm (MAP=reforged-bags tests/maps/reforged.sh), its clicks in `keys`.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-bags.w3x

@@ -55,6 +55,11 @@ pub fn keeps_places() -> bool {
     KEEP.load(Ordering::Relaxed)
 }
 
+/// Whether the script has hidden the game's interface.
+pub fn hidden() -> bool {
+    HIDE.load(Ordering::Relaxed)
+}
+
 /// All of it put on the interface there is: as it's made.
 pub fn settle(cpu: &mut dyn Cpu) {
     if let Some((map, complex)) = frames::origin(MINIMAP, 0)

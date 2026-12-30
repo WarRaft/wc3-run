@@ -1073,6 +1073,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F26EC20",
+      "name": "Unit_ItemInSlot",
+      "conv": "thiscall",
+      "about": "(this: a unit; a slot): Inventory_ItemIn of its inventory (+0x1F8), 0 without one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26EC60",
+      "name": "Unit_InventorySize",
+      "conv": "thiscall",
+      "about": "(this: a unit): Inventory_Size of its inventory (+0x1F8), 0 without one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F26F190",
       "name": "MoveType_Pathing",
       "conv": "fastcall",
@@ -1268,6 +1284,22 @@
       "name": "Unit_RemoveTypeWords",
       "conv": "thiscall",
       "about": "(the unit; a type).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F285D10",
+      "name": "Unit_CommandedBy",
+      "conv": "thiscall",
+      "about": "(a player's number): may the player command it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F285DC0",
+      "name": "Unit_Commanded",
+      "conv": "thiscall",
+      "about": "May this machine's player command it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1654,6 +1686,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2A0210",
+      "name": "Unit_LevelNow",
+      "conv": "thiscall",
+      "about": "GetUnitLevel's, GetHeroLevel's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2A0330",
       "name": "Unit_AtDawn",
       "conv": "thiscall",
@@ -1871,6 +1911,14 @@
       "name": "Item_UseOrder",
       "conv": "thiscall",
       "about": "(this: an item; one of its spells or 0): its slot and 0xD0028.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B6E20",
+      "name": "Item_UseHow",
+      "conv": "thiscall",
+      "about": "(this: an item): how its ability is used, the bits of a command; 1: with no target.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3013,6 +3061,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F4200",
+      "name": "GameUI_IsMode",
+      "conv": "thiscall",
+      "about": "(a mode): is it the one now.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F4330",
       "name": "CommandCard_Register",
       "conv": "thiscall",
@@ -3077,6 +3133,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F8C30",
+      "name": "GameUI_Error",
+      "conv": "thiscall",
+      "about": "(why, a sound, 0): the red line of an order not taken.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F8EF0",
       "name": "GameUI_CameraToUnit",
       "conv": "thiscall",
@@ -3097,6 +3161,22 @@
       "name": "GameUI_ChatLine",
       "conv": "thiscall",
       "about": "A line of the chat: the player's number, the text, to whom (0 all, 1 allies, 2 observers, 3 one: the prefix; any other none), its seconds. 159 bytes with the prefix and the name. Needs +0x1AC, +0x3EC (the chat's frame).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2FB7E0",
+      "name": "GameUI_SetMode",
+      "conv": "thiscall",
+      "about": "(a mode, 1): how the mouse and keys are taken (+0x1B4 the one now; +0x210 a target asked for, +0x214 choosing).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2FB920",
+      "name": "GameUI_EndMode",
+      "conv": "thiscall",
+      "about": "The mode before the one now (a target no longer asked for).",
       "status": "replaced",
       "source": "manual"
     },
@@ -3567,6 +3647,14 @@
       "name": "AbilityUIDef_Fill",
       "conv": "thiscall",
       "about": "(the id) The profile's keys of an ability read into its record.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3228E0",
+      "name": "CommandButton_SetIcon",
+      "conv": "fastcall",
+      "about": "(the button, a file): the disabled one by its name.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4061,6 +4149,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F337320",
+      "name": "CommandButton_OnMouseAway",
+      "conv": "thiscall",
+      "about": "The big tooltip gone.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F337380",
+      "name": "CommandButton_ClockScale",
+      "conv": "thiscall",
+      "about": "(a real): its cooldown's clock.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F337660",
+      "name": "CommandButton_MakeClock",
+      "conv": "thiscall",
+      "about": "The cooldown's clock: +0x19C its sprite's frame, +0x1A0 the frame it's in.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3377A0",
       "name": "CommandButton_MakeAutocastLight",
       "conv": "fastcall",
@@ -4077,10 +4189,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F337930",
+      "name": "CommandButtonData_Which",
+      "conv": "thiscall",
+      "about": "(the mouse's button): which of its two orders it is, -1 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F337990",
+      "name": "CommandButtonData_SetTarget",
+      "conv": "thiscall",
+      "about": "(an object, which of the two).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3379D0",
       "name": "CommandCard_SetIcon",
       "conv": "thiscall",
       "about": "A button's icon's path (+0x5C8, 0x104 bytes) copied.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F339D50",
+      "name": "Mode_SendTarget",
+      "conv": "stdcall",
+      "about": "(the order, the ability, the target, how, flags): the order sent.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4093,10 +4229,42 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3421E0",
+      "name": "CommandButton_SetCharges",
+      "conv": "thiscall",
+      "about": "(how many).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F342230",
+      "name": "CommandButton_ShowCharges",
+      "conv": "thiscall",
+      "about": "(whether).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3422F0",
+      "name": "CommandButtonData_Clear",
+      "conv": "thiscall",
+      "about": "Nothing in it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F346A20",
       "name": "Panel_ShowName",
       "conv": "fastcall",
       "about": "The name of the unit chosen, in its panel.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3470A0",
+      "name": "InventoryBar_SlotOf",
+      "conv": "thiscall",
+      "about": "(a button): its slot, -1 for none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4122,6 +4290,38 @@
       "conv": "thiscall",
       "about": "(a unit's place in a transport's panel; the unit, 3 more): the icon only where the type +0x128 is another.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F34F5F0",
+      "name": "CommandButton_SetTooltip",
+      "conv": "thiscall",
+      "about": "(the title, the text, gold, lumber, 0).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F34F740",
+      "name": "CommandButton_OnMouseOver",
+      "conv": "thiscall",
+      "about": "The big tooltip by its data.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F34F850",
+      "name": "CommandButtonData_Construct",
+      "conv": "thiscall",
+      "about": "0x6D8 bytes: +4 the ability's id, +8 two orders by the mouse's button, +0x10 how, +0x18 two targets, +0x28 the tooltip's kind, +0x2C its texts, +0x5AC the hotkey, +0x5C0 charges, +0x6D4 the spell that cools.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F34F920",
+      "name": "CommandButtonData_SetSpell",
+      "conv": "thiscall",
+      "about": "(a spell, 0 for none): one with a longer cooldown stays.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -4163,10 +4363,66 @@
       "source": "manual"
     },
     {
+      "at": "0x6F35AA20",
+      "name": "TargetMode_First",
+      "conv": "thiscall",
+      "about": "The object of its first pair of numbers, 0 for none: the command's own.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F35AA40",
+      "name": "TargetMode_Second",
+      "conv": "thiscall",
+      "about": "The object of its second pair: the item picked up.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F35B970",
       "name": "UnitHint_Show",
       "conv": "thiscall",
       "about": "(the hint over what's under the mouse; that).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F35E4E0",
+      "name": "CommandButton_Construct",
+      "conv": "thiscall",
+      "about": "(its parent, 1 with data of its own): 0x1B8 bytes; +0x158, +0x15C its pictures, +0x190 its data, +0x194 its charges' frame, +0x19C its clock's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F35E610",
+      "name": "CommandButton_NoClock",
+      "conv": "fastcall",
+      "about": "No spell in its data, the clock hidden.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F35E630",
+      "name": "CommandButton_ClockAsked",
+      "conv": "fastcall",
+      "about": "(the button, where to; a real, pops 4): how far the cooldown is, for the clock's sprite.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3606D0",
+      "name": "InventoryBar_Construct",
+      "conv": "thiscall",
+      "about": "(the info bar): six buttons (+0x130, 8 bytes each: the type shown, the button), a unit at +0x124; +0x138 the item picked up, +0x13C whose.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3609E0",
+      "name": "InventoryBar_Fill",
+      "conv": "thiscall",
+      "about": "(this: the bar; a unit): its items on the buttons, the slots it hasn't covered; hidden with no slots.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4199,6 +4455,14 @@
       "name": "TargetMode_Clicked",
       "conv": "thiscall",
       "about": "The target of a command chosen.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F368850",
+      "name": "CommandButton_ShowClock",
+      "conv": "fastcall",
+      "about": "The clock by the cooldown of its data's spell, if one goes.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4297,6 +4561,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F373980",
+      "name": "TargetMode_PointClicked",
+      "conv": "thiscall",
+      "about": "(the event: +0x1C, +0x20 the place, +0x28 the mouse's button) The ground.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F373FE0",
+      "name": "TargetMode_WidgetClicked",
+      "conv": "thiscall",
+      "about": "(a unit, an item, a destructable; the mouse's button; the event or 0).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F377080",
+      "name": "TargetMode_SlotClicked",
+      "conv": "thiscall",
+      "about": "(the event) An inventory's slot: an item picked up put there by the order 0xD0022 and the slot, else the item is the target.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F377410",
+      "name": "TargetMode_Told",
+      "conv": "thiscall",
+      "about": "As SelectMode_Told, a target asked for (+0xC the ability's id, +0x10 the order, +0x14 how, +0x18 two targets' numbers).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3777D0",
       "name": "CommandCard_ButtonOf",
       "about": "The buttons' table by object and order: one added at its end as it's first met in the whole game, and kept.",
@@ -4379,6 +4675,22 @@
       "name": "CommandCard_Clicked",
       "conv": "thiscall",
       "about": "A button's click (event +0xC the button: +0x190 its data: +4 the ability, +8 the orders, +0x10 their kinds by the mouse's button).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F380E30",
+      "name": "SelectMode_ItemClicked",
+      "conv": "thiscall",
+      "about": "(the event: +0xC the button, +0x10 the mouse's: 1, 4): used, or picked up to the cursor (order 0xD0021).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F383360",
+      "name": "SelectMode_Told",
+      "conv": "thiscall",
+      "about": "(the event: +8 what): a card's button 0x30064, an item's 0x30065, a key 0x40060064 and the rest.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4491,6 +4803,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F395EB0",
+      "name": "WorldFrame_Cursor",
+      "conv": "thiscall",
+      "about": "(which, a picture, 1): the cursor: 9 an item's with its icon.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3965C0",
       "name": "WorldFrame_PickOn",
       "conv": "thiscall",
@@ -4527,6 +4847,14 @@
       "name": "BuildMode_Clicked",
       "conv": "thiscall",
       "about": "The place to build at chosen.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3A1650",
+      "name": "Game_Player",
+      "conv": "thiscall",
+      "about": "(the game; a player's number): the player's object, its selection at +0x34.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13200,6 +13528,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F421E50",
+      "name": "Selection_Main",
+      "conv": "thiscall",
+      "about": "A player's selection: the unit whose commands and items are shown.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F428050",
       "name": "Script_OfHandle",
       "conv": "thiscall",
@@ -15037,6 +15373,14 @@
       "name": "String_Chars",
       "conv": "thiscall",
       "about": "A string object's characters: [this+8] ? [[this+8]+0x1c] : 0.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4C5CF0",
+      "name": "String_Set",
+      "conv": "thiscall",
+      "about": "(a text): a counted string of the engine's.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17017,10 +17361,50 @@
       "source": "manual"
     },
     {
+      "at": "0x6F602FE0",
+      "name": "SimpleButton_Enable",
+      "conv": "thiscall",
+      "about": "(whether).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F603030",
+      "name": "SimpleButton_Takes",
+      "conv": "thiscall",
+      "about": "(the mouse's buttons: 0x10 left, 0x40 right).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F603040",
+      "name": "SimpleButton_ClickTold",
+      "conv": "thiscall",
+      "about": "(a number, whom).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6030E0",
+      "name": "SimpleButton_Construct",
+      "conv": "thiscall",
+      "about": "(its parent). +0x124 whom its click's told, +0x128 by what number, +0x12C the mouse's the same.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F603220",
       "name": "SimpleButton_SetTexture",
       "conv": "thiscall",
       "about": "A state's texture (the state, a file), at +0x158 + state * 4: 0 disabled, 1 normal, 3 pushed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F603440",
+      "name": "SimpleButton_Clicked",
+      "conv": "thiscall",
+      "about": "(the mouse's button): told as an event: +8 the number, +0xC the button, +0x10 the mouse's.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17161,6 +17545,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F608550",
+      "name": "SimpleFrame_SetBackdrop",
+      "conv": "thiscall",
+      "about": "(a backdrop's generator).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F608570",
       "name": "SimpleFrame_SetName",
       "conv": "thiscall",
@@ -17200,6 +17592,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F609C70",
+      "name": "SimpleFrame_Construct",
+      "conv": "thiscall",
+      "about": "(its parent): 0x124 bytes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F60A6E0",
       "name": "ScreenFrame_Cursor",
       "conv": "thiscall",
@@ -17234,6 +17634,14 @@
       "name": "SimpleTop_DrawBatch",
       "about": "A batch's items drawn, one draw each; then its texts.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60D580",
+      "name": "FontString_Construct",
+      "conv": "thiscall",
+      "about": "(its frame, the layer, 1): 0xC4 bytes.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -17319,6 +17727,14 @@
       "name": "SpriteFrame_Draw",
       "conv": "thiscall",
       "about": "CSpriteFrame's draw (its vtable's +0x30; CCursorFrame's too, vtable 0x6F97063C): its models flushed.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60EDE0",
+      "name": "SpriteFrame_Sprite",
+      "conv": "thiscall",
+      "about": "The sprite of a frame of a model, 0 for none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -17439,6 +17855,14 @@
       "name": "SimpleFrame_ByName",
       "conv": "fastcall",
       "about": "A CSimpleFrame by name and context.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F61D5A0",
+      "name": "Backdrop_Construct",
+      "conv": "thiscall",
+      "about": "A backdrop's generator, 0x50 bytes: +0x14 the background, +0x20 the edge (strings); +0x2C corners, +0x30 tiled, +0x38 the edge's size, +0x40 insets.",
       "status": "replaced",
       "source": "manual"
     },

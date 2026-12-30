@@ -802,6 +802,39 @@ units fighting, about 24 ms a step with a hundred bags as with none.
   those of the type and the tag, 0 for none. `ITEM_TYPE_EQUIPMENT` there: any
   item with a type.
 
+### The bag's panel
+
+`src/game/equipment_panel.rs`; checked by `MAP=reforged-bags
+tests/maps/reforged.sh` (clicks, their replay, a save loaded); games of two by
+`MAP=reforged-bags-net tests/maps/frame-events-net.sh`, `reforged-bags-control`
+(an ally, an observer), `reforged-bags-life` (its unit dies, is another's,
+turns, loses its bag; items given, pawned); its looks by pictures.
+Reforged's own panel is told of only in words, so the layout and the clicks are
+ours, the art is 1.26a's of the player's race. Its three hooks are off till a
+unit with a bag is chosen. A frame costs 17 µs with a bag, 51 with the panel
+open and 30 places full, nothing in a map with no bags.
+
+- **Opened** by the bag's button on the unit's card or by the one over the
+  inventory; closed by them, by Esc, by another unit chosen. The 9 slots (only
+  of a unit with `AEqu`), an empty one with a dim picture of its kind, around
+  the name, the class and the level; under them the bag's places, 6 a row: 30
+  fit, so nothing scrolls.
+- **Left click** uses an item, puts on one with a type, takes off a worn one (a
+  worn one that can be used is used). An item that wants a target asks for it as
+  from the inventory.
+- **Right click** picks an item up, as in the inventory, from there too; the
+  next click puts it in a place of the bag, on the unit, in the inventory, on
+  the ground, gives it to a hero or pawns it at a shop (the unit goes there).
+  Two items change places. Esc puts it back, the panel stays. One that's gone,
+  or whose unit is, leaves the mouse.
+- The tooltip is the item's with its kind; charges and the cooldown's clock as
+  in the inventory.
+- **Who**: the unit's owner and an ally with full control. Others look at it
+  where the game shows them the inventory, their clicks do nothing.
+- Each deed is a command of the game, done by all in the same turn: a replay
+  repeats it. The panel itself is the player's own, not saved, in no checksum.
+  `BlzHideOriginFrames`, `ShowInterface` hide it, `BlzSetHUDScale` scales it.
+
 ### Destructables, doodads
 
 `src/game/reforged_objects.rs`; checked by `MAP=reforged-objects

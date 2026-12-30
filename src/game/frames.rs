@@ -409,14 +409,15 @@ fn parent_of(p: u32, complex: bool) -> u32 {
 /// the first node the terminator's next, a node's next its link's): a
 /// CFrame's (+0x1C; the node's next at +8, the child at +0xC), a
 /// CSimpleFrame's (+0x120; +4, +8). A simple frame's Strings and Textures
-/// aren't among them.
+/// aren't among them, nor is what's ours, not the map's (the bag's panel:
+/// made for one player, so it'd be in one player's numbers alone).
 pub fn children_of(p: u32, complex: bool) -> Vec<u32> {
     let (head, next, child) = if complex { (0x1C, 8, 0xC) } else { (0x120, 4, 8) };
     let mut out = Vec::new();
     let mut node = rd(p + head);
     while (node as i32) > 0 && out.len() < 10_000 {
         let c = rd(node + child);
-        if c != 0 {
+        if c != 0 && !crate::game::equipment_panel::is_ours(c) {
             out.push(c);
         }
         node = rd(node + next);
