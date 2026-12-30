@@ -114,6 +114,17 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   Ours by what the name says: `BlzSetUnitName` changes `GetUnitName` (not in
   UjAPI), a unit with `Aloc` or hidden isn't selectable (it is in UjAPI),
   `SetPlayerHandicapReviveTime` works (0 always in UjAPI).
+- Items and skins (`tests/maps/reforged-items`). Items' texts the same, but:
+  - of a null item UjAPI gives "Default String", ours "";
+  - `BlzSetItemTooltip(i, "")` leaves UjAPI's as it was; ours is then empty;
+  - its eight natives of skins do nothing by `WC3RUN_MODS` (a null unit, a null
+    item, 0; by its own launcher not tried), its `SkinManagerGetLocalPath` gives
+    "" for every key.
+  Reforged's `BlzSetItemName` and `BlzSetItemTooltip` "don't work" by the
+  posts; ours do. The posts of skins name the model, scale and sound set, and
+  that attached effects are lost; that the shadow, circle, tint, icon and
+  portrait are the skin's too, and the missiles the type's, is ours, not known of
+  Reforged. `SetPlayerRaceSkin`, `SetItemColor` UjAPI hasn't.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same

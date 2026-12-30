@@ -5320,3 +5320,292 @@ at = 0x6F445870
 name = "TriggerExecution_SoundTick"
 conv = "fastcall"
 about = "The timer of one that waits for a sound (+0x94, till +0x98 ms before its end): goes off again, or wakes it (TriggerExecution_SendWake)."
+
+[[function]]
+at = 0x6F32C880
+name = "Type_Look"
+conv = "fastcall"
+about = "A type's record of looks and texts, units' and items' alike, 0 for one unknown: +0x34 the model, +0x38 the portrait's, +0x48 uberSplat, +0x4c the shadow, +0x50 a building's, +0x54 the circle's scale, +0x58 its height, +0x80 the shadow's x, y, w, h, +0x98 maxPitch, maxRoll, elevPts, elevRad, +0xac the tint, +0xb0 the scale, +0xb4 a building, +0xcc the pathing's footprint, +0xfc Animprops, +0x238 Specialart, +0x244 Art, +0x258 Tip, +0x264 Ubertip, +0x270 Hotkey."
+
+[[function]]
+at = 0x6F32CFD0
+name = "Type_Model"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32CFF0
+name = "Type_PortraitModel"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32D030
+name = "Type_Shadow"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32D050
+name = "Type_BuildingShadow"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32D070
+name = "Type_CircleScale"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32D090
+name = "Type_CircleHeight"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32D0B0
+name = "Type_Footprint"
+conv = "fastcall"
+about = "The pathing texture's, not the model's."
+
+[[function]]
+at = 0x6F32D0F0
+name = "Type_Description"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32D250
+name = "Type_ShadowPlace"
+conv = "fastcall"
+about = "(where, the type): x, y."
+
+[[function]]
+at = 0x6F32D2A0
+name = "Type_ShadowSize"
+conv = "fastcall"
+about = "(where, the type): w, h."
+
+[[function]]
+at = 0x6F32D390
+name = "Type_Tint"
+conv = "fastcall"
+about = "(where, the type)."
+
+[[function]]
+at = 0x6F32D3C0
+name = "Type_Scale"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F32DC30
+name = "Type_SpecialArt"
+conv = "fastcall"
+about = "(the type, which)."
+
+[[function]]
+at = 0x6F32DCB0
+name = "Type_Icon"
+conv = "fastcall"
+about = "(the type, which): Art."
+
+[[function]]
+at = 0x6F32DCF0
+name = "Type_Tip"
+conv = "fastcall"
+about = "(the type, which)."
+
+[[function]]
+at = 0x6F32DD30
+name = "Type_Ubertip"
+conv = "fastcall"
+about = "(the type, which; 1)."
+
+[[function]]
+at = 0x6F31B800
+name = "Type_Sounds"
+about = "(EAX the type): its set of sounds, by the table 0x6fab582c."
+
+[[function]]
+at = 0x6F330AF0
+name = "Unit_PlaySound"
+conv = "fastcall"
+about = "(the unit, which of its set's, 0 to 5)."
+
+[[function]]
+at = 0x6F283830
+name = "Unit_SetShadow"
+conv = "thiscall"
+about = "(the unit; whether, 0): its shadow's images, +0x25c, +0x260."
+
+[[function]]
+at = 0x6F285910
+name = "Unit_AddTypeWords"
+conv = "thiscall"
+about = "(the unit; a type): the type's words of animations (Animprops) with the unit's."
+
+[[function]]
+at = 0x6F285950
+name = "Unit_RemoveTypeWords"
+conv = "thiscall"
+about = "(the unit; a type)."
+
+[[function]]
+at = 0x6F28E170
+name = "Unit_PlaceUberSplat"
+conv = "fastcall"
+about = "By its type, +0x2d0; the one before taken off."
+
+[[function]]
+at = 0x6F296C40
+name = "Unit_ScaleCircles"
+conv = "thiscall"
+about = "(the unit; a scale, -1 its type's): +0x44, +0x48, +0x278."
+
+[[function]]
+at = 0x6F3798B0
+name = "Unit_UpdateBar"
+conv = "fastcall"
+about = "The unit's bar of life."
+
+[[function]]
+at = 0x6F2A1F20
+name = "Unit_ChangeType"
+conv = "thiscall"
+about = "(the unit; the type, 9 more): a morph, an upgrade."
+
+[[function]]
+at = 0x6F2B91D0
+name = "Item_ChangeType"
+conv = "thiscall"
+about = "(the item; the type)."
+
+[[function]]
+at = 0x6F2AE260
+name = "Widget_ChangeType"
+conv = "thiscall"
+about = "The part of both: the model, colour, scale, blend, tint, pathing."
+
+[[function]]
+at = 0x6F26B9E0
+name = "Widget_SetModel"
+conv = "thiscall"
+about = "(the widget; the file, 1: what's attached taken off): method +0x88."
+
+[[function]]
+at = 0x6F29B700
+name = "Unit_SetModel"
+conv = "thiscall"
+about = "Widget_SetModel, then the circles."
+
+[[function]]
+at = 0x6F4D3190
+name = "Sprite_SetScale"
+conv = "thiscall"
+about = "(the sprite; a real)."
+
+[[function]]
+at = 0x6F4D3070
+name = "Sprite_SetBlend"
+conv = "thiscall"
+about = "(the sprite; a real): the seconds between two animations."
+
+[[function]]
+at = 0x6F2B88A0
+name = "ItemTypes_Find"
+conv = "thiscall"
+about = "(the items' types, 0x6fab4bcc; the hash, a pointer to the type): its record: +0x84 the model, +0x90 the scale, +0x94 the tint."
+
+[[function]]
+at = 0x6F3BEB50
+name = "Item_ByHandle"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F332700
+name = "UI_ShowAgain"
+conv = "fastcall"
+about = "(flags, 0): what's chosen is shown anew."
+
+[[function]]
+at = 0x6F34E680
+name = "CargoPlace_Show"
+conv = "thiscall"
+about = "(a unit's place in a transport's panel; the unit, 3 more): the icon only where the type +0x128 is another."
+
+[[function]]
+at = 0x6F355540
+name = "UnitPlace_Show"
+conv = "thiscall"
+about = "(one's place among many chosen; the unit, whether it's the one whose commands are shown): the icon only where the type +0x128 is another."
+
+[[function]]
+at = 0x6F370A90
+name = "HeroBar_Show"
+conv = "thiscall"
+about = "(the heroes' bar, the interface's +0x3dc; whether when hidden too): an icon only where the button's type +0x1c8 is another."
+
+[[function]]
+at = 0x6F369930
+name = "InventoryBar_Show"
+conv = "fastcall"
+about = "(the bar; its unit +0x124; slots, how many +0x12c, each the type shown and the button +0x130): an icon only where the type is another."
+
+[[function]]
+at = 0x6F3558B0
+name = "ItemPanel_Show"
+conv = "fastcall"
+about = "The panel of an item chosen, +0x124: its name and description."
+
+[[function]]
+at = 0x6F3625F0
+name = "Portrait_ShowUnit"
+conv = "thiscall"
+about = "(the portrait, the interface's +0x3f4; the unit, whether anew): anew where the unit +0x238 or the type +0x23c is another."
+
+[[function]]
+at = 0x6F357770
+name = "Portrait_ShowType"
+conv = "thiscall"
+about = "(the portrait; a type, ...): one who speaks."
+
+[[function]]
+at = 0x6F3A2840
+name = "Game_SetOwnSkin"
+conv = "fastcall"
+about = "(the game): the interface by the local player's race, +0x260. At a game's start and a save's load."
+
+[[function]]
+at = 0x6F31F510
+name = "Skin_Set"
+conv = "fastcall"
+about = "(a race's name in war3skins.txt, kept by its pointer in 0x6fab5100): 0 for one unknown."
+
+[[function]]
+at = 0x6F31F4C0
+name = "Skin_Now"
+conv = "fastcall"
+about = "The race's table of war3skins.txt, 0 for none."
+
+[[function]]
+at = 0x6F31B4B0
+name = "Skin_Find"
+conv = "fastcall"
+about = "(a race's name): its table of war3skins.txt."
+
+[[function]]
+at = 0x6F31F530
+name = "Skin_Path"
+conv = "fastcall"
+about = "(a key of war3skins.txt, a race's name or 0 for the interface's): CustomSkin's, the race's, Default's; 0 for none."
+
+[[function]]
+at = 0x6F31F660
+name = "Skin_Number"
+conv = "fastcall"
+about = "As Skin_Path, a number."
+
+[[function]]
+at = 0x6F330820
+name = "Skin_Load"
+about = "war3skins.txt's races (`Skins`) read into the table."
+
+[[function]]
+at = 0x6F3B0B70
+name = "Game_Load"
+conv = "thiscall"
+about = "(the game; the save's stream): a save's game loaded, its interface made on the way, before the map script's part is read."

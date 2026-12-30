@@ -519,7 +519,7 @@ fn on_panel(c: &mut Call, original: u32) -> u32 {
 }
 
 fn on_icon(c: &mut Call, original: u32) -> u32 {
-    let (icon, edx, args) = (c.ecx, c.edx, [c.arg(0), c.arg(1)]);
+    let (icon, edx, args) = (c.ecx, c.edx, [c.arg(0), c.arg(1), c.arg(2)]);
     naming(c.cpu, rd(icon + ICON_UNIT), |cpu| hook::call_fast(cpu, original, icon, edx, &args))
 }
 
@@ -728,7 +728,7 @@ const AROUND: &[(u32, u16, Around)] = &[
     (N_UNIT_NAME, 0, on_unit_name),
     (HERO_NAME, 8, on_hero_name),
     (PANEL, 0, on_panel),
-    (ICON, 8, on_icon),
+    (ICON, 12, on_icon),
     (HINT, 4, on_hint),
     (PLAYER_COLOR, 4, on_player_color),
     (REVIVE_TIME, 0, on_revive_time),
