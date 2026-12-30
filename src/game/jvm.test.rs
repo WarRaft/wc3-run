@@ -53,7 +53,7 @@ fn jvm_j_is_what_wc3_run_gives() {
 /// Reforged's constants of 1.26a's own types that jvm.j leaves out: the
 /// game's natives take them and don't know them (docs/reforged-api.md); the
 /// frames' ones frames.rs has nothing for.
-const LEFT_OUT: &[&str] = &["playercolor", "volumegroup", "camerafield", "playerevent", "playerunitevent", "unitevent", "gameevent", "racepreference", "originframetype", "frameeventtype"];
+const LEFT_OUT: &[&str] = &["playercolor", "volumegroup", "camerafield", "playerunitevent", "unitevent", "gameevent", "racepreference", "originframetype", "frameeventtype"];
 
 /// Where jvm.j's isn't Reforged's: said in docs/reforged-api.md.
 const OTHERWISE: &[&str] = &["ITEM_TYPE_EQUIPMENT"];

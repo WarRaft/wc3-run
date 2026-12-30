@@ -1074,7 +1074,7 @@ fn find_replay(frame: u64) {
 /// n milliseconds after the map is seen (its loading over, however long;
 /// no key is waited for then: no one's there to press it). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `mclick x y`, `drag x0 y0 x1
-/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held; `down A1`: the right Shift), `type <text>`, `shot <file.bmp>`, `close` (the
+/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held; `down A1`: the right Shift), `leave` (what's held let go, as the window left), `type <text>`, `shot <file.bmp>`, `close` (the
 /// window's close button).
 ///
 /// A place's numbers with a point in them are parts of the window (`click
@@ -1193,6 +1193,7 @@ fn script(frame: u64) {
                     window::post(Msg { hwnd, msg: 0x102, wparam: w, lparam: 1 }, None);
                 }
             }
+            Some("leave") => let_go(hwnd),
             Some("close") => {
                 window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
             }
@@ -1626,6 +1627,18 @@ fn key(hwnd: u32, k: u32, pressed: bool, text: Option<&str>) {
         }
 }
 
+/// What's held, let go: the window left, the game wouldn't be told of it.
+fn let_go(hwnd: u32) {
+    for vk in (0..KEYS.len()).filter(|&vk| key_down(vk as u32)) {
+        match vk {
+            1 => mouse_button(hwnd, 0, false),
+            2 => mouse_button(hwnd, 1, false),
+            4 => mouse_button(hwnd, 2, false),
+            _ => key(hwnd, vk as u32, false, None),
+        }
+    }
+}
+
 /// The window came to the front or left it.
 fn focused(hwnd: u32, f: bool) {
     log::info!("host window {hwnd:#x} focused: {f}");
@@ -1634,16 +1647,8 @@ fn focused(hwnd: u32, f: bool) {
     if !f && (background() || std::env::var_os("WC3RUN_ACTIVE").is_some()) {
         return;
     }
-    // What's held is let go elsewhere, and the game not told of it: now.
     if !f {
-        for vk in (0..KEYS.len()).filter(|&vk| key_down(vk as u32)) {
-            match vk {
-                1 => mouse_button(hwnd, 0, false),
-                2 => mouse_button(hwnd, 1, false),
-                4 => mouse_button(hwnd, 2, false),
-                _ => key(hwnd, vk as u32, false, None),
-            }
-        }
+        let_go(hwnd);
     }
     ACTIVE.store(f, Ordering::Relaxed);
     window::post(Msg { hwnd, msg: 0x1C, wparam: f as u32, lparam: 0 }, None);

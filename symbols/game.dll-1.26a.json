@@ -3404,6 +3404,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3965C0",
+      "name": "WorldFrame_PickOn",
+      "conv": "thiscall",
+      "about": "(the world's frame; a line of sight's two ends, the answer, 1, the flag): what WorldFrame_PickAt does with the line. Pops 0x14.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F397900",
+      "name": "WorldFrame_PickAt",
+      "conv": "thiscall",
+      "about": "WorldFrame_GroundAt's, for anything: x, y, the answer (+0 the kinds looked for, 2 the ground; its place +0x10), 1, the flag. Pops 0x14.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F398EA0",
+      "name": "WorldFrame_GroundAt",
+      "conv": "thiscall",
+      "about": "(the world's frame; x, y of the picture, 0.8 by 0.6 from the bottom left, where to, 1: past the map's edge the nearest place in it): the ground there, 1; 0 from y 0.577 up and out of the frame's rectangle (+0x12C bottom, left, top, right). Pops 0x10.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F39B990",
+      "name": "WorldFrame_SetUnderMouse",
+      "conv": "thiscall",
+      "about": "(the world's frame): what's under the mouse at +0x244, its kind at +0x240.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F39CB20",
       "name": "BuildMode_Clicked",
       "conv": "thiscall",
@@ -14984,6 +15016,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F5516E0",
+      "name": "Net_TurnDone",
+      "about": "A turn done: the net game's +0x1C68 one more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F552C69",
       "name": "Game_OnChecksumMessage",
       "about": "The handler of message 0x22 (a checksum) in the game's message dispatcher: the message's 4 bytes at [esp+0x51] once read; compared with [game+0x1c64] only in some modes, and a mismatch does nothing.",
@@ -15434,6 +15473,13 @@
       "source": "manual"
     },
     {
+      "at": "0x6F5FFF20",
+      "name": "UI_Input",
+      "about": "The UI's: 0x40060064 a key down, 0x40060065 up, 0x400500C9 a button down, 0x400500CA the mouse moved. The mouse's place on the UI at 0x6FACE690, the frame under it at 0x6FACE670, the one with the keyboard at 0x6FACE67C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F600270",
       "name": "Frame_OnMouseAway",
       "conv": "thiscall",
@@ -15566,6 +15612,14 @@
       "name": "Frame_SetName",
       "conv": "thiscall",
       "about": "A CFrame's name (copied) and context: unregistered by the last, registered by this.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6072E0",
+      "name": "SceneFrame_Sight",
+      "conv": "thiscall",
+      "about": "(a frame with a 3D scene; x, y, the two ends to write): the line of sight of a place; 0 out of its rectangle. Pops 0x10.",
       "status": "replaced",
       "source": "manual"
     },
@@ -16039,6 +16093,42 @@
       "conv": "fastcall",
       "about": "lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C6040",
+      "name": "Input_Put",
+      "about": "An event in the queue of 16 at 0x6FAD1490: 1 a character, 5 close, 6 active, 7 a key down, 8 up, 9 a button down, 0xA the mouse moved, 0xB the wheel, 0xD a button up.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C60B0",
+      "name": "Input_Take",
+      "about": "The next event of Input_Put's queue.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C6160",
+      "name": "Input_KeyOf",
+      "about": "Windows' virtual key as the game's own key.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C6720",
+      "name": "Input_Next",
+      "about": "The next event; the window's messages taken one at a time while there's none.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C6AA0",
+      "name": "Window_Procedure",
+      "conv": "stdcall",
+      "about": "(window, message, wParam, lParam): the game's; its input put in a queue by Input_Put.",
+      "status": "known",
       "source": "manual"
     },
     {

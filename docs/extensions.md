@@ -739,6 +739,35 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 - The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
   the model, with no image. Pitch and roll are in degrees.
 
+### Keys, the mouse, synced data
+
+`src/game/reforged_input.rs`: the window's messages, sent as the frames' events
+are ([Events](#events)): every player at the same turn, a replay too. Checked by
+`MAP=reforged-input tests/maps/reforged.sh` and, of two players,
+`MAP=reforged-input-net tests/maps/frame-events-net.sh`.
+
+- Sent only if a trigger is registered for that player and that event; of the
+  mouse's moves the last, once a turn, and before a button or key after it.
+- **Keys**: the meta keys are to be exactly those asked (Shift 1, Ctrl 2, Alt
+  4; Cmd is Ctrl; the Windows key never comes). Shift's own press has 1. A held
+  key repeats. `OSKEY_LSHIFT` and the like tell the side; an event of any key
+  gives `OSKEY_SHIFT`. `EVENT_PLAYER_KEY` is both down and up,
+  `GetTriggerEventId` 312 or 313.
+- What's typed in a chat or a map's field isn't an event; the release of a key
+  pressed before it is. In a dialog and with `EnableUserControl(false)` keys and
+  buttons are. The window left, all held is let go.
+- **The mouse's place**: the ground under it, by the camera of the player who
+  moved it; under the panel too; 0, 0 at the bar at the top.
+- **Synced data**: prefix and data 255 bytes each, the rest cut; bytes, so a
+  character split between two is whole again when joined. In the order sent.
+  Sent but not come yet when a game is saved: not in the save.
+- An event's data stays through waits, and in a save.
+- The player's own, never for the game's state: `BlzIsKeyPressed`,
+  `...MetaKeyPressed` (all of those asked), `...MouseButtonPressed`,
+  `BlzGetMouseScreenPosX`, `Y` (the game's pixels, from the top left),
+  `BlzGetMouseFocusUnit`. `BlzSetMousePos` moves the system's pointer only of an
+  active window.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

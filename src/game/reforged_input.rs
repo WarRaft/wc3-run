@@ -400,7 +400,6 @@ fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 2] {
     let to = crate::win::heap::alloc(0x60);
     unsafe { mem::write(to, &[0; 0x60]) };
     let [bottom, _, top, _] = [0, 4, 8, 12].map(|o| f32::from_bits(rd(world + RECTANGLE + o)));
-    log::debug!("input: ground at {x} {y}, the world's {bottom} to {top}");
     let mut at = to;
     let there = if y >= bottom || top <= bottom {
         hook::call_fast(cpu, PLACE_AT, world, 0, &[x.to_bits(), y.to_bits(), to, 1]) != 0

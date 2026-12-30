@@ -891,6 +891,14 @@ static main() {
   set_func_cmt(0x6f395620, "thiscall: (the stage, the light's and the fog's preset, in a menu; pops 16): 0 the sky, 1 the ground, 2 the fog of war drawn, the rest's models put in the scene's lists.", 1);
   set_name(0x6f395900, "World_Draw", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f395900, "fastcall: (ECX the world's frame) its stages in order; +0x31c in a menu (paused): light preset 3, no selection boxes or floating text. [replaced in wc3-run]", 1);
+  set_name(0x6f3965c0, "WorldFrame_PickOn", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3965c0, "thiscall: (the world's frame; a line of sight's two ends, the answer, 1, the flag): what WorldFrame_PickAt does with the line. Pops 0x14. [replaced in wc3-run]", 1);
+  set_name(0x6f397900, "WorldFrame_PickAt", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f397900, "thiscall: WorldFrame_GroundAt's, for anything: x, y, the answer (+0 the kinds looked for, 2 the ground; its place +0x10), 1, the flag. Pops 0x14. [replaced in wc3-run]", 1);
+  set_name(0x6f398ea0, "WorldFrame_GroundAt", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f398ea0, "thiscall: (the world's frame; x, y of the picture, 0.8 by 0.6 from the bottom left, where to, 1: past the map's edge the nearest place in it): the ground there, 1; 0 from y 0.577 up and out of the frame's rectangle (+0x12C bottom, left, top, right). Pops 0x10. [replaced in wc3-run]", 1);
+  set_name(0x6f39b990, "WorldFrame_SetUnderMouse", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f39b990, "thiscall: (the world's frame): what's under the mouse at +0x244, its kind at +0x240. [replaced in wc3-run]", 1);
   set_name(0x6f39cb20, "BuildMode_Clicked", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f39cb20, "thiscall: The place to build at chosen. [replaced in wc3-run]", 1);
   set_name(0x6f3a2840, "Game_SetOwnSkin", SN_NOWARN | SN_FORCE);
@@ -4099,6 +4107,8 @@ static main() {
   set_func_cmt(0x6f545840, "thiscall: The checksum of the game's state after a turn (Random_Next's state xor 0x17ab, counters, objects' fields, mixed with xor and rol 3) into [game+0x1c64]: what replays (block 0x22) and the network compare. Called from the turn at +0x551818 only when time went by in it, not when viewing a replay. [replaced in wc3-run]", 1);
   set_name(0x6f54f1b0, "Net_SelectProvider", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f54f1b0, "fastcall: ECX the provider's name ('TCPN' LAN, 'LOOP', 'BNET'), EDX 0: makes and sets it (0x6f6532e0); the main menu's LAN button (0x6f57db80) calls it. [replaced in wc3-run]", 1);
+  set_name(0x6f5516e0, "Net_TurnDone", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5516e0, "A turn done: the net game's +0x1C68 one more. [replaced in wc3-run]", 1);
   set_name(0x6f552c69, "Game_OnChecksumMessage", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f552c69, "The handler of message 0x22 (a checksum) in the game's message dispatcher: the message's 4 bytes at [esp+0x51] once read; compared with [game+0x1c64] only in some modes, and a mismatch does nothing.", 1);
   set_name(0x6f56d320, "MapList_AddEntry", SN_NOWARN | SN_FORCE);
@@ -4215,6 +4225,8 @@ static main() {
   set_func_cmt(0x6f5fe6f0, "thiscall: A CLayer's hidden. [replaced in wc3-run]", 1);
   set_name(0x6f5ff6d0, "Frame_SetParent", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5ff6d0, "thiscall: (the parent, 0, whether it's taken out of the last one's children); its count at +4 raised for the call. [replaced in wc3-run]", 1);
+  set_name(0x6f5fff20, "UI_Input", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5fff20, "The UI's: 0x40060064 a key down, 0x40060065 up, 0x400500C9 a button down, 0x400500CA the mouse moved. The mouse's place on the UI at 0x6FACE690, the frame under it at 0x6FACE670, the one with the keyboard at 0x6FACE67C. [replaced in wc3-run]", 1);
   set_name(0x6f600270, "Frame_OnMouseAway", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f600270, "thiscall: +0x38's frame hidden. [replaced in wc3-run]", 1);
   set_name(0x6f601d60, "Control_StyleOn", SN_NOWARN | SN_FORCE);
@@ -4249,6 +4261,8 @@ static main() {
   set_func_cmt(0x6f6067f0, "thiscall: All as another frame's. [replaced in wc3-run]", 1);
   set_name(0x6f6068a0, "Frame_SetName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6068a0, "thiscall: A CFrame's name (copied) and context: unregistered by the last, registered by this. [replaced in wc3-run]", 1);
+  set_name(0x6f6072e0, "SceneFrame_Sight", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6072e0, "thiscall: (a frame with a 3D scene; x, y, the two ends to write): the line of sight of a place; 0 out of its rectangle. Pops 0x10. [replaced in wc3-run]", 1);
   set_name(0x6f607930, "Frame_SetScale", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f607930, "thiscall: CFrame's layout's scale (+0x60), its children's too; nothing done when it's the same. [replaced in wc3-run]", 1);
   set_name(0x6f607e80, "Frame_AddLight", SN_NOWARN | SN_FORCE);
@@ -4369,6 +4383,16 @@ static main() {
   set_func_cmt(0x6f6c40a0, "fastcall: lock xchg [ECX], EDX: the old value. [replaced in wc3-run]", 1);
   set_name(0x6f6c40b0, "Atomic_CompareExchange", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6c40b0, "fastcall: lock cmpxchg [ECX]: EDX if it holds the stack's value (popped); the old value. [replaced in wc3-run]", 1);
+  set_name(0x6f6c6040, "Input_Put", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6c6040, "An event in the queue of 16 at 0x6FAD1490: 1 a character, 5 close, 6 active, 7 a key down, 8 up, 9 a button down, 0xA the mouse moved, 0xB the wheel, 0xD a button up. [replaced in wc3-run]", 1);
+  set_name(0x6f6c60b0, "Input_Take", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6c60b0, "The next event of Input_Put's queue. [replaced in wc3-run]", 1);
+  set_name(0x6f6c6160, "Input_KeyOf", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6c6160, "Windows' virtual key as the game's own key. [replaced in wc3-run]", 1);
+  set_name(0x6f6c6720, "Input_Next", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6c6720, "The next event; the window's messages taken one at a time while there's none.", 1);
+  set_name(0x6f6c6aa0, "Window_Procedure", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f6c6aa0, "stdcall: (window, message, wParam, lParam): the game's; its input put in a queue by Input_Put.", 1);
   set_name(0x6f6c73e0, "Mpeg_ReadHeader", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6c73e0, "An MPEG frame's header read.", 1);
   set_name(0x6f6cdea0, "Sleep_ECX", SN_NOWARN | SN_FORCE);

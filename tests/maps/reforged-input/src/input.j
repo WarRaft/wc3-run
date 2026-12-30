@@ -248,6 +248,7 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call OnKey("left Shift down", $A0, 0, true)
         call OnKey("left Shift down, itself held", $A0, 1, true)
         call OnKey("right Shift down, itself held", $A1, 1, true)
+        call OnKey("E up", $45, 0, false)
         call OnKey("Escape down", $1B, 0, true)
         call OnKey("Enter down", $0D, 0, true)
         call OnKey("Space down", $20, 0, true)

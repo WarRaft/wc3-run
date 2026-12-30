@@ -443,6 +443,10 @@ World_LightPreset 0x6f38c470 f
 World_SetSky 0x6f390590 f
 World_DrawStage 0x6f395620 f
 World_Draw 0x6f395900 f
+WorldFrame_PickOn 0x6f3965c0 f
+WorldFrame_PickAt 0x6f397900 f
+WorldFrame_GroundAt 0x6f398ea0 f
+WorldFrame_SetUnderMouse 0x6f39b990 f
 BuildMode_Clicked 0x6f39cb20 f
 Game_SetOwnSkin 0x6f3a2840 f
 Game_ScriptState 0x6f3a8060 f
@@ -2047,6 +2051,7 @@ Net_RegisterEvent 0x6f53f350 f
 Net_UnregisterEvent 0x6f53f390 f
 Game_StateChecksum 0x6f545840 f
 Net_SelectProvider 0x6f54f1b0 f
+Net_TurnDone 0x6f5516e0 f
 Game_OnChecksumMessage 0x6f552c69 f
 MapList_AddEntry 0x6f56d320 f
 MapCache_ScanEntry 0x6f57b610 f
@@ -2105,6 +2110,7 @@ Frame_SetAlpha 0x6f5fdec0 f
 Layer_Show 0x6f5fe690 f
 Layer_Hide 0x6f5fe6f0 f
 Frame_SetParent 0x6f5ff6d0 f
+UI_Input 0x6f5fff20 f
 Frame_OnMouseAway 0x6f600270 f
 Control_StyleOn 0x6f601d60 f
 Control_StyleOff 0x6f601d90 f
@@ -2122,6 +2128,7 @@ Layout_ClearAllPoints 0x6f606270 f
 Layout_SetPoint 0x6f606770 f
 Layout_SetAllPoints 0x6f6067f0 f
 Frame_SetName 0x6f6068a0 f
+SceneFrame_Sight 0x6f6072e0 f
 Frame_SetScale 0x6f607930 f
 Frame_AddLight 0x6f607e80 f
 Frame_BeforeDraw 0x6f608100 f
@@ -2182,6 +2189,11 @@ Atomic_Add 0x6f6c4080 f
 Atomic_Sub 0x6f6c4090 f
 Atomic_Exchange 0x6f6c40a0 f
 Atomic_CompareExchange 0x6f6c40b0 f
+Input_Put 0x6f6c6040 f
+Input_Take 0x6f6c60b0 f
+Input_KeyOf 0x6f6c6160 f
+Input_Next 0x6f6c6720 f
+Window_Procedure 0x6f6c6aa0 f
 Mpeg_ReadHeader 0x6f6c73e0 f
 Sleep_ECX 0x6f6cdea0 f
 Thread_Yield 0x6f6cdef0 f

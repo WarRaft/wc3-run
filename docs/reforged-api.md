@@ -215,6 +215,25 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   `QueueSpecialEffectAnimation`); a doodad's by its handle, Reforged's by its
   number.
 
+- Keys, the mouse, synced data (`tests/maps/reforged-input`). By `WC3RUN_MODS`
+  UjAPI tells no key, no button, no move, no synced data (its site's post calls
+  `EVENT_PLAYER_SYNC_DATA` not active); by its own launcher not tried: the
+  events themselves aren't compared. What its natives answer:
+  - `BlzSendSyncData` with an empty or null prefix false, ours true and sent;
+  - a key null or past 255 is registered there, null in ours;
+  - `TriggerRegisterPlayerEvent` of `EVENT_PLAYER_SYNC_DATA` null there, any
+    prefix's in ours;
+  - `BlzGetTriggerPlayerMousePosition` out of an event a location there, null
+    in ours.
+  Ours by the posts of Reforged's: a held key repeated (1.32.10; 1.31.1 told
+  one press), nothing under the bar at the top, the ground under the panel.
+  Two things there aren't in ours: a move told as a button is let go with the
+  mouse still (a bug, by the post), and the map's greatest x and y for a place
+  past its edge (ours the nearest place in it). Not known of Reforged:
+  whether a Shift's own press has Shift in the meta keys (it has, in ours),
+  the number `EVENT_PLAYER_KEY` gives (that of down or up), keys in a dialog and
+  without control (told).
+
 ## The plan
 
 274 natives have UjAPI to compare with and come first; the 164 it lacks after,
@@ -224,8 +243,8 @@ from what the game already has to what it hasn't at all.
    `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
    `Convert...`s and 1345 constants, held to the tables by a test
    (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
-   59 constants wait for their natives, being of 1.26a's own types, whose
-   natives take them and don't know them: events (17), 13 players' colours,
+   52 constants wait for their natives, being of 1.26a's own types, whose
+   natives take them and don't know them: events (10), 13 players' colours,
    the camera's fields (7), volume groups (7), a race; and 14 of the frames'.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
    triggers (9), queued orders.
@@ -238,7 +257,8 @@ from what the game already has to what it hasn't at all.
    natives, 130 constants, one table). A constant of what 1.26a hasn't answers
    zero, false.
 5. **Effects** (27), minimap icons, command buttons' effects.
-6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (5),
+6. **Input and the rest:** keys, mouse, synced data done (19 natives, 7
+   events); sounds (5),
    the camera's (5), what stays of the frames (HUD, tooltips).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
    colour and turned (26), fog (13), the camera (16), effects (7),
