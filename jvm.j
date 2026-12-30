@@ -714,6 +714,10 @@ globals
     constant playerunitevent EVENT_PLAYER_UNIT_DAMAGED = ConvertPlayerUnitEvent(308)
     constant playerunitevent EVENT_PLAYER_UNIT_DAMAGING = ConvertPlayerUnitEvent(315)
     constant unitevent EVENT_UNIT_DAMAGING = ConvertUnitEvent(314)
+    constant unitevent EVENT_UNIT_EQUIP_ITEM = ConvertUnitEvent(320)
+    constant playerunitevent EVENT_PLAYER_UNIT_EQUIP_ITEM = ConvertPlayerUnitEvent(321)
+    constant unitevent EVENT_UNIT_UNEQUIP_ITEM = ConvertUnitEvent(322)
+    constant playerunitevent EVENT_PLAYER_UNIT_UNEQUIP_ITEM = ConvertPlayerUnitEvent(323)
     // Reforged's of its types.
     constant mousebuttontype MOUSE_BUTTON_TYPE_LEFT = ConvertMouseButtonType(1)
     constant mousebuttontype MOUSE_BUTTON_TYPE_MIDDLE = ConvertMouseButtonType(2)

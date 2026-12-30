@@ -84,10 +84,10 @@ const COOLED: u32 = 0xD01BE;
 /// ability), one made for a unit (fastcall: the unit, the id; the item or
 /// 0, 0, the item's slot): these before and after it (fastcall: the unit).
 pub(super) const ABILITY: u32 = 0x6F07_87D0;
-const TAKE: u32 = 0x6F07_9CC0;
-const MAKE: u32 = 0x6F24_CDF0;
-const MAKING: u32 = 0x6F2B_34D0;
-const MADE: u32 = 0x6F2B_34A0;
+pub(super) const TAKE: u32 = 0x6F07_9CC0;
+pub(super) const MAKE: u32 = 0x6F24_CDF0;
+pub(super) const MAKING: u32 = 0x6F2B_34D0;
+pub(super) const MADE: u32 = 0x6F2B_34A0;
 /// The commands of a unit shown anew (fastcall: the unit), an ability's
 /// button (fastcall: the ability).
 const SHOW_COMMANDS: u32 = 0x6F33_2830;
@@ -180,7 +180,7 @@ pub(super) fn agent(cpu: &mut dyn Cpu, id: Id) -> Option<u32> {
 }
 
 /// The agent the reference at `at` is to.
-fn referred(cpu: &mut dyn Cpu, at: u32) -> Option<u32> {
+pub(super) fn referred(cpu: &mut dyn Cpu, at: u32) -> Option<u32> {
     if rd(at) & rd(at + 4) == NONE {
         return None;
     }
@@ -188,7 +188,7 @@ fn referred(cpu: &mut dyn Cpu, at: u32) -> Option<u32> {
 }
 
 /// The native's first argument, not one removed.
-fn first(c: &mut Call, of: u32) -> Option<u32> {
+pub(super) fn first(c: &mut Call, of: u32) -> Option<u32> {
     let handle = c.arg(0);
     let o = Some(hook::call_fast(c.cpu, of, handle, 0, &[])).filter(|o| *o != 0)?;
     agent(c.cpu, id_of(o))
@@ -216,7 +216,7 @@ fn spell(c: &mut Call) -> Option<u32> {
 }
 
 /// A unit's abilities, the last added first.
-fn abilities(cpu: &mut dyn Cpu, unit: u32) -> Vec<u32> {
+pub(super) fn abilities(cpu: &mut dyn Cpu, unit: u32) -> Vec<u32> {
     let mut all = Vec::new();
     let mut at = unit + ABILITIES;
     while let Some(a) = referred(cpu, at) {

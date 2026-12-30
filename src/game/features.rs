@@ -179,7 +179,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_interface::forget();
     super::reforged_objects::forget();
     super::reforged_world::forget();
-    super::reforged_equipment::forget();
+    super::reforged_equipment::map_opened(path);
     super::equipment_panel::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {

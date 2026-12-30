@@ -50,7 +50,22 @@ const PLAYER_DAMAGED: u32 = 279;
 const PLAYER_DAMAGING: u32 = 280;
 const DAMAGING: u32 = 281;
 /// Reforged's numbers and the game's for them.
-const NUMBERS: [(u32, u32); 3] = [(308, PLAYER_DAMAGED), (315, PLAYER_DAMAGING), (314, DAMAGING)];
+const NUMBERS: [(u32, u32); 7] = [
+    (308, PLAYER_DAMAGED),
+    (315, PLAYER_DAMAGING),
+    (314, DAMAGING),
+    (320, EQUIP.0),
+    (321, EQUIP.1),
+    (322, UNEQUIP.0),
+    (323, UNEQUIP.1),
+];
+/// An item worn, no more worn (`reforged_equipment.rs`): the unit's, the
+/// player's.
+pub(super) const EQUIP: (u32, u32) = (282, 278);
+pub(super) const UNEQUIP: (u32, u32) = (283, 285);
+/// Where a player's event is asked to be under 0x119 (`cmp ecx, 0xB`): 285
+/// is over it.
+const PLAYER_EVENTS: u32 = 0x6F3D_1E34;
 
 /// The game's natives (cdecl).
 const REGISTER_UNIT_EVENT: u32 = 0x6F3D_23B0;
@@ -430,7 +445,10 @@ fn event(cpu: &mut dyn Cpu) -> Option<(u32, u32)> {
     }
     Some((id, cpu.call(EVENT_DATA, &[]))).filter(|(_, data)| *data != 0)
 }
-/// GetTriggerEventId's own.
+/// GetTriggerEventId's own number of the event running.
+pub(super) fn event_id() -> u32 {
+    HOOKS_EVENT_ID.load(Ordering::Relaxed)
+}
 static HOOKS_EVENT_ID: AtomicU32 = AtomicU32::new(GET_TRIGGER_EVENT_ID);
 
 fn now(data: u32) -> Option<Now> {
@@ -572,7 +590,11 @@ fn event_source(c: &mut Call, original: u32) -> u64 {
 /// The game's number of a new event, its hooks on.
 fn number(event: u32) -> u32 {
     let Some((_, ours)) = NUMBERS.into_iter().find(|(theirs, _)| *theirs == event) else { return event };
-    hear(if ours == PLAYER_DAMAGED { HEARD_PLAYER_DAMAGED } else { HEARD_DAMAGING });
+    match ours {
+        PLAYER_DAMAGED => hear(HEARD_PLAYER_DAMAGED),
+        PLAYER_DAMAGING | DAMAGING => hear(HEARD_DAMAGING),
+        _ => {}
+    }
     ours
 }
 
@@ -631,6 +653,11 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
         return Err(none());
     }
     unsafe { mem::write(SCRIPT_ATTACK + 1, &(IS_ATTACK | BY_SCRIPT).to_le_bytes()) };
+    // cmp ecx, 0xB
+    if unsafe { mem::slice(PLAYER_EVENTS, 3) } != [0x83, 0xF9, 0x0B] {
+        return Err(none());
+    }
+    unsafe { mem::write(PLAYER_EVENTS + 2, &[(UNEQUIP.1 - 0x10D) as u8]) };
     let id = native(cpu, GET_TRIGGER_EVENT_ID, true, |c, original| {
         let id = c.cpu.call(original, &[]);
         NUMBERS.into_iter().find(|(_, ours)| *ours == id).map_or(id, |(theirs, _)| theirs) as u64
@@ -642,6 +669,10 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     })?;
     native(cpu, REGISTER_PLAYER_UNIT_EVENT, true, |c, original| {
         let [trigger, player, event, filter, ..] = c.args();
+        // (One the game itself takes for none.)
+        if (0x119..=UNEQUIP.1).contains(&event) {
+            return 0;
+        }
         c.cpu.call(original, &[trigger, player, number(event), filter]) as u64
     })?;
     let h = Hooks {
