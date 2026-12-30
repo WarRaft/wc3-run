@@ -127,7 +127,7 @@ enum Event {
 }
 
 impl Event {
-    /// The number GetTriggerEventId gives.
+    /// Its own number: GetTriggerEventId's, but for EVENT_PLAYER_KEY.
     fn number(&self) -> u32 {
         match self {
             Event::Key { down: true, .. } => KEY_DOWN,
@@ -467,7 +467,9 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>)
             told.prune();
             told.keep(mine)
         };
-        frame_events::run(cpu, player, r.trigger, &[], &[(frame_events::TRIGGER_EVENT_ID, e.number()), (EVENT, number)]);
+        // EVENT_PLAYER_KEY's trigger is told of that event, down or up (as UjAPI's).
+        let id = if r.what == What::Any(KEY) { KEY } else { e.number() };
+        frame_events::run(cpu, player, r.trigger, &[], &[(frame_events::TRIGGER_EVENT_ID, id), (EVENT, number)]);
     }
 }
 
