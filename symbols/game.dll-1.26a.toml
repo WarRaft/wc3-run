@@ -7949,3 +7949,267 @@ at = 0x6F34F920
 name = "CommandButtonData_SetSpell"
 conv = "thiscall"
 about = "(a spell, 0 for none): one with a longer cooldown stays."
+
+[[function]]
+at = 0x6F0F8E80
+name = "Inventory_Has"
+conv = "thiscall"
+about = "(this: an inventory; an item): is it in one of its slots."
+
+[[function]]
+at = 0x6F0F0F80
+name = "Inventory_Remove"
+conv = "thiscall"
+about = "(this: an inventory; an item): out of its slot, its abilities taken (Item_RemoveAbilities), its cooldown kept in it; 0 if it hasn't it."
+
+[[function]]
+at = 0x6F0F8C10
+name = "Inventory_Put"
+conv = "thiscall"
+about = "(this: an inventory; an item, a slot, 1 for its sound): in a free slot, its abilities made, its cooldown going on; 1 if it was."
+
+[[function]]
+at = 0x6F0FD040
+name = "Inventory_PutFree"
+conv = "thiscall"
+about = "(this: an inventory; an item, 1 for its sound): in the first free slot."
+
+[[function]]
+at = 0x6F0F0E80
+name = "Inventory_Full"
+conv = "thiscall"
+about = "(this: an inventory)."
+
+[[function]]
+at = 0x6F0E4050
+name = "Inventory_Size"
+conv = "thiscall"
+about = "(this: an inventory): its slots, +0x6C."
+
+[[function]]
+at = 0x6F0F0F00
+name = "Inventory_ItemIn"
+conv = "thiscall"
+about = "(this: an inventory; a slot)."
+
+[[function]]
+at = 0x6F0F0F40
+name = "Inventory_SlotOf"
+conv = "thiscall"
+about = "(this: an inventory; an item): -1 if it hasn't it."
+
+[[function]]
+at = 0x6F0F0EA0
+name = "Inventory_UsePowerup"
+conv = "thiscall"
+about = "(this: an inventory; an item, 1 for its sound)."
+
+[[function]]
+at = 0x6F0F0CE0
+name = "Inventory_Died"
+conv = "fastcall"
+about = "Its unit died: the items fall, all by data B, else those that drop at death; not an illusion's, not of one about to reincarnate."
+
+[[function]]
+at = 0x6F0F0900
+name = "Inventory_TakenOff"
+conv = "fastcall"
+about = "(virtual +0xA4): its items fall, or go with a unit that goes (flag 0x100 of +0x20)."
+
+[[function]]
+at = 0x6F0F0B60
+name = "Inventory_Resized"
+conv = "fastcall"
+about = "Its level or type changed: the items over the size fall."
+
+[[function]]
+at = 0x6F0F1810
+name = "Inventory_ToSlot"
+conv = "thiscall"
+about = "(this: an inventory; the event): the orders 0xD0022 to 0xD0027, an item to a slot, done."
+
+[[function]]
+at = 0x6F0F8F60
+name = "Inventory_MayDrop"
+conv = "thiscall"
+about = "(this: an inventory; an item): 0 if it may be dropped, else why not."
+
+[[function]]
+at = 0x6F0F8EC0
+name = "Inventory_MayTake"
+conv = "thiscall"
+about = "(this: an inventory; an item): 0 if it may be picked up, else why not."
+
+[[function]]
+at = 0x6F0F9750
+name = "Inventory_DropAt"
+conv = "thiscall"
+about = "(this: an inventory; an item, where x is, where y)."
+
+[[function]]
+at = 0x6F0F9A20
+name = "Inventory_Give"
+conv = "thiscall"
+about = "(this: an inventory): an item given to another unit, the order done."
+
+[[function]]
+at = 0x6F0FD1B0
+name = "Inventory_PickUp"
+conv = "thiscall"
+about = "(this: an inventory; an item): the order done, the unit there."
+
+[[function]]
+at = 0x6F282CA0
+name = "Unit_MayTakeItem"
+conv = "thiscall"
+about = "(this: a unit; 1 for any, is it a powerup, x): 0, or why not: 0x11 full, 0x12 no inventory, 0x98 dead."
+
+[[function]]
+at = 0x6F282D30
+name = "Unit_AddItem"
+conv = "thiscall"
+about = "(this: a unit; an item, 1 for any): UnitAddItem's."
+
+[[function]]
+at = 0x6F282E40
+name = "Unit_ItemToFeet"
+conv = "thiscall"
+about = "(this: a unit; an item): out of its inventory, on the ground where the unit is; 0 if it hasn't it."
+
+[[function]]
+at = 0x6F299610
+name = "Unit_TellPickUp"
+conv = "thiscall"
+about = "(this: a unit; an item): the events of an item come to it, its player's first."
+
+[[function]]
+at = 0x6F2994D0
+name = "Unit_TellDrop"
+conv = "thiscall"
+about = "(this: a unit; an item): the events of an item gone from it, its player's first."
+
+[[function]]
+at = 0x6F41D410
+name = "Player_TellPickUp"
+conv = "thiscall"
+about = "(this: a player; the unit, the item): EVENT_PLAYER_UNIT_PICKUP_ITEM."
+
+[[function]]
+at = 0x6F2B8270
+name = "Item_Destroy"
+conv = "fastcall"
+about = "Its end: put at its holder's feet and gone after its death's time, or at once if hidden."
+
+[[function]]
+at = 0x6F2B6AE0
+name = "Item_ToGround"
+conv = "thiscall"
+about = "(this: an item; where x is, where y, -1)."
+
+[[function]]
+at = 0x6F2B5CC0
+name = "Item_KeepCooldown"
+conv = "thiscall"
+about = "(this: an item; left, whole): its own timer (+0xE4) begun, for one on the ground."
+
+[[function]]
+at = 0x6F2B7EF0
+name = "Item_CooldownLeft"
+conv = "thiscall"
+about = "(this: an item; where): its own timer's."
+
+[[function]]
+at = 0x6F2B7F40
+name = "Item_CooldownWhole"
+conv = "thiscall"
+about = "(this: an item; where): its own timer's."
+
+[[function]]
+at = 0x6F2B6CC0
+name = "Item_UseOrder"
+conv = "thiscall"
+about = "(this: an item; one of its spells or 0): its slot and 0xD0028."
+
+[[function]]
+at = 0x6F2B9020
+name = "ItemType_Abilities"
+conv = "fastcall"
+about = "(a type): the string of its abilities."
+
+[[function]]
+at = 0x6F2B8CB0
+name = "ItemType_Class"
+conv = "fastcall"
+about = "(a type)."
+
+[[function]]
+at = 0x6F2B8CE0
+name = "ItemType_Morphs"
+conv = "fastcall"
+about = "(a type): may an item turn into it."
+
+[[function]]
+at = 0x6F2B8D10
+name = "ItemType_PickRandom"
+conv = "fastcall"
+about = "(a type): may it be picked at random."
+
+[[function]]
+at = 0x6F2B9E10
+name = "ItemType_Random"
+conv = "fastcall"
+about = "(a class, a level; the one it mustn't be, those not to turn into too, those not picked at random too): ChooseRandomItemEx's, 0 for none."
+
+[[function]]
+at = 0x6F079F40
+name = "Unit_RemoveAbilities"
+conv = "fastcall"
+about = "All of them, as the unit goes."
+
+[[function]]
+at = 0x6F286390
+name = "Order_Item"
+conv = "fastcall"
+about = "(an order): the item it is of (+0x58)."
+
+[[function]]
+at = 0x6F1DB690
+name = "Unit_HasWorking"
+conv = "fastcall"
+about = "(a unit, a class): has it an ability of the class."
+
+[[function]]
+at = 0x6F415BF0
+name = "Player_Save"
+conv = "thiscall"
+about = "(this: a player; the stream): each event's triggers (0x8020B to 0x80233, 0x80305 to 0x80318, 0x80260, 0x80261; virtual +0x50), then its state."
+
+[[function]]
+at = 0x6F419720
+name = "Player_Load"
+conv = "thiscall"
+about = "(this: a player; the stream): what Player_Save wrote; the events from 0x80305 by the save's version, 0x178C."
+
+[[function]]
+at = 0x6F26EC60
+name = "Unit_InventorySize"
+conv = "thiscall"
+about = "(this: a unit): Inventory_Size of its inventory (+0x1F8), 0 without one."
+
+[[function]]
+at = 0x6F26EC20
+name = "Unit_ItemInSlot"
+conv = "thiscall"
+about = "(this: a unit; a slot): Inventory_ItemIn of its inventory (+0x1F8), 0 without one."
+
+[[function]]
+at = 0x6F3609E0
+name = "InventoryBar_Fill"
+conv = "thiscall"
+about = "(this: the bar; a unit): its items on the buttons, the slots it hasn't covered; hidden with no slots."
+
+[[function]]
+at = 0x6F2B6E20
+name = "Item_UseHow"
+conv = "thiscall"
+about = "(this: an item): how its ability is used, the bits of a command; 1: with no target."

@@ -64,8 +64,9 @@ const NUMBERS: [(u32, u32); 7] = [
 pub(super) const EQUIP: (u32, u32) = (282, 278);
 pub(super) const UNEQUIP: (u32, u32) = (283, 285);
 /// Where a player's event is asked to be under 0x119 (`cmp ecx, 0xB`): 285
-/// is over it.
+/// is over it. And as one's told, whether it's of a unit (`mov edx, 0xB`).
 const PLAYER_EVENTS: u32 = 0x6F3D_1E34;
+const PLAYER_EVENTS_TOLD: u32 = 0x6F43_7125;
 
 /// The game's natives (cdecl).
 const REGISTER_UNIT_EVENT: u32 = 0x6F3D_23B0;
@@ -653,11 +654,12 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
         return Err(none());
     }
     unsafe { mem::write(SCRIPT_ATTACK + 1, &(IS_ATTACK | BY_SCRIPT).to_le_bytes()) };
-    // cmp ecx, 0xB
-    if unsafe { mem::slice(PLAYER_EVENTS, 3) } != [0x83, 0xF9, 0x0B] {
+    // cmp ecx, 0xB; mov edx, 0xB
+    if unsafe { mem::slice(PLAYER_EVENTS, 3) } != [0x83, 0xF9, 0x0B] || unsafe { mem::slice(PLAYER_EVENTS_TOLD, 5) } != [0xBA, 0x0B, 0, 0, 0] {
         return Err(none());
     }
     unsafe { mem::write(PLAYER_EVENTS + 2, &[(UNEQUIP.1 - 0x10D) as u8]) };
+    unsafe { mem::write(PLAYER_EVENTS_TOLD + 1, &[(UNEQUIP.1 - 0x10D) as u8]) };
     let id = native(cpu, GET_TRIGGER_EVENT_ID, true, |c, original| {
         let id = c.cpu.call(original, &[]);
         NUMBERS.into_iter().find(|(_, ours)| *ours == id).map_or(id, |(theirs, _)| theirs) as u64

@@ -15,7 +15,7 @@
 //! with no slots of its own is given (`COMPANION`).
 
 use super::equipment_data::{self as data, Ability};
-use super::reforged_abilities::{FLAGS, LEVEL, MADE, MAKE, MAKING, T_DATA, T_LEVEL, TAKE, TYPE, abilities, agent, first, id_of, is, method, referred, type_record, with_word};
+use super::reforged_abilities::{ABILITY, FLAGS, LEVEL, MADE, MAKE, MAKING, T_DATA, T_LEVEL, TAKE, TYPE, abilities, agent, first, id_of, is, method, referred, type_record, with_word};
 use crate::cpu::{Call, Cpu};
 use crate::game::features::Native;
 use crate::{hook, mem, win::heap};
@@ -71,8 +71,8 @@ const NONE: u32 = 0xFFFF_FFFF;
 /// The inventory's functions (thiscall: the inventory): has it the item, the
 /// item taken out, one put in a slot (item, slot, sound), in the first free
 /// one (item, sound), is it full, its size, the item in a slot, the unit's
-/// death, it's taken off, a cooldown begun (item, left, whole), an order to
-/// put an item in a slot done (the event).
+/// death, a cooldown begun (item, left, whole), an order to put an item in a
+/// slot done (the event).
 const HAS: u32 = 0x6F0F_8E80;
 const REMOVE: u32 = 0x6F0F_0F80;
 const PUT: u32 = 0x6F0F_8C10;
@@ -81,7 +81,6 @@ const FULL: u32 = 0x6F0F_0E80;
 const SIZE: u32 = 0x6F0E_4050;
 const IN_SLOT: u32 = 0x6F0F_0F00;
 const DIED: u32 = 0x6F0F_0CE0;
-const TAKEN_OFF: u32 = 0x6F0F_0900;
 const COOL: u32 = 0x6F0E_3F30;
 const TO_SLOT_DONE: u32 = 0x6F0F_1810;
 /// An inventory's data B of a level: does it drop all at death (thiscall:
@@ -118,6 +117,16 @@ const TELL_PICK: u32 = 0x6F29_9610;
 const PICK_EVENT: u32 = 0x8_0256;
 const PLAYER_PICK_EVENT: u32 = 0x8_0231;
 const PLAYER_TELL_PICK: u32 = 0x6F41_D410;
+/// All of a unit's abilities taken off as it goes (fastcall).
+const STRIP: u32 = 0x6F07_9F40;
+/// A player written to a save, read from one (thiscall: the stream): each of
+/// its events' triggers by a method (thiscall: the stream, the event, 1024),
+/// up to the game's own last. The player's of an item taken off is past it.
+const SAVE_PLAYER: u32 = 0x6F41_5BF0;
+const LOAD_PLAYER: u32 = 0x6F41_9720;
+const M_SAVE_EVENT: u32 = 0x50;
+const M_LOAD_EVENT: u32 = 0x54;
+const PLAYER_UNEQUIP: u32 = 0x8_0200 + super::reforged_damage::UNEQUIP.1;
 /// A unit's type changed (thiscall, 40 bytes); its inventory and commands
 /// shown anew (fastcall).
 const CHANGE_TYPE: u32 = 0x6F2A_1F20;
@@ -125,7 +134,13 @@ const SHOW_ITEMS: u32 = 0x6F33_29B0;
 const SHOW_COMMANDS: u32 = 0x6F33_2830;
 /// The natives that change a unit's ability's level.
 const LEVELS: [u32; 3] = [0x6F3C_71B0, 0x6F3C_70B0, 0x6F3C_7130];
-/// The game's natives of a unit's items.
+/// The natives that add a unit an ability, take one off, tell its level.
+const ADD_ABILITY: u32 = 0x6F3C_82A0;
+const REMOVE_ABILITY: u32 = 0x6F3C_8310;
+const ABILITY_LEVEL: u32 = 0x6F3C_7290;
+/// The item an order is of (fastcall: the order); the game's natives of a
+/// unit's items.
+const ORDER_ITEM: u32 = 0x6F28_6390;
 const DROP_POINT: u32 = 0x6F3C_8F30;
 const USE_ITEM: u32 = 0x6F3C_9090;
 const USE_POINT: u32 = 0x6F3C_9100;
@@ -154,6 +169,9 @@ pub const BAG_MOST: u32 = 30;
 const RING: u8 = 5;
 const ANY_TYPE: u32 = 9;
 const ANY_TAG: u32 = 8;
+/// The game's any class of items; jvm's own of equipment.
+const CLASS_ANY: u32 = 8;
+const CLASS_EQUIPMENT: u32 = 9;
 
 type Id = (u32, u32);
 
@@ -874,7 +892,7 @@ fn on_make(c: &mut Call, original: u32) -> u32 {
     let (unit, id) = (c.ecx, c.edx);
     let was = inventory(unit);
     let r = as_was(c, original, 3);
-    if r != 0 && id != data::COMPANION && (of_type(id) == Some(Ability::Bag) || inventory(unit) != was) {
+    if r != 0 && id != data::COMPANION && CHANGING.load(Ordering::Relaxed) == 0 && (of_type(id) == Some(Ability::Bag) || inventory(unit) != was) {
         companion(c.cpu, unit);
     }
     r
@@ -889,6 +907,47 @@ fn on_level(c: &mut Call, original: u32) -> u32 {
         settle(c.cpu, u);
     }
     r
+}
+
+fn on_save_player(c: &mut Call, original: u32) -> u32 {
+    let (player, stream) = (c.ecx, c.arg(0));
+    let r = as_was(c, original, 1);
+    method(c.cpu, player, M_SAVE_EVENT, &[stream, PLAYER_UNEQUIP, 0x400]);
+    r
+}
+
+fn on_load_player(c: &mut Call, original: u32) -> u32 {
+    let (player, stream) = (c.ecx, c.arg(0));
+    let r = as_was(c, original, 1);
+    method(c.cpu, player, M_LOAD_EVENT, &[stream, PLAYER_UNEQUIP, 0x400]);
+    r
+}
+
+/// Whether what a native's second argument finds is the inventory of ours
+/// that a bag alone has: the script never sees it.
+fn hidden_one(c: &mut Call) -> Option<u32> {
+    let id = c.arg(1);
+    let u = first(c, UNIT_OF).filter(|_| id != data::COMPANION)?;
+    let a = hook::call_fast(c.cpu, ABILITY, u, 0, &[id, 0, 1, 1, 1]);
+    (a != 0 && rd(a + TYPE) == data::COMPANION).then_some(u)
+}
+
+fn on_add_ability(c: &mut Call, original: u32) -> u32 {
+    let args = [c.arg(0), c.arg(1)];
+    let Some(u) = hidden_one(c) else { return c.cpu.call(original, &args) };
+    // (Out of the way of the real one; there again if none comes.)
+    let i = inventory(u);
+    CHANGING.fetch_add(1, Ordering::Relaxed);
+    fast(c.cpu, TAKE, u, &[i]);
+    let r = c.cpu.call(original, &args);
+    CHANGING.fetch_sub(1, Ordering::Relaxed);
+    settle(c.cpu, u);
+    r
+}
+
+fn on_remove_ability(c: &mut Call, original: u32) -> u32 {
+    let args = [c.arg(0), c.arg(1)];
+    if hidden_one(c).is_some() { 0 } else { c.cpu.call(original, &args) }
 }
 
 /// A hero keeps its bag and slots with its inventory when its new type has
@@ -947,19 +1006,26 @@ fn on_died(c: &mut Call, original: u32) -> u32 {
     as_was(c, original, 0)
 }
 
-/// The inventory goes with its unit: so do the items.
-fn on_taken_off(c: &mut Call, original: u32) -> u32 {
-    let i = c.ecx;
-    let unit = unit_of(i);
-    if unit != 0 && rd(i + FLAGS) & GOING != 0 {
-        CHANGING.fetch_add(1, Ordering::Relaxed);
-        for item in all_of(c.cpu, unit) {
-            quietly(|| fast(c.cpu, REMOVE_ABILITIES, item, &[]));
+/// All of a unit's abilities taken off: it goes, its items with it, as those
+/// of an inventory do.
+fn on_strip(c: &mut Call, original: u32) -> u32 {
+    let unit = c.ecx;
+    CHANGING.fetch_add(1, Ordering::Relaxed);
+    let u = id_of(unit);
+    for item in all_of(c.cpu, unit) {
+        let i = id_of(item);
+        if matches!(kept_by(unit, item), Some(Place::Worn(_))) {
+            tell(c.cpu, u, i, Tell::Unequip);
+        }
+        if kept_by(unit, item).is_some() {
+            // (No more of ours, so not put on the ground first.)
+            forget_item(unit, item);
             fast(c.cpu, DESTROY, item, &[]);
         }
-        CHANGING.fetch_sub(1, Ordering::Relaxed);
     }
-    as_was(c, original, 0)
+    let r = as_was(c, original, 0);
+    CHANGING.fetch_sub(1, Ordering::Relaxed);
+    r
 }
 
 /// A cooldown is of all the unit's items of the group.
@@ -1000,10 +1066,11 @@ fn on_use(c: &mut Call, original: u32) -> u32 {
 /// slot), one of ours.
 fn on_to_slot(c: &mut Call, original: u32) -> u32 {
     let (unit, event) = (unit_of(c.ecx), c.arg(0));
-    if unit != 0 && event != 0 {
-        let item = fast(c.cpu, 0x6F28_6390, event, &[]);
+    let order = if event == 0 { 0 } else { rd(event + 0xC) };
+    if unit != 0 && order != 0 {
+        let item = fast(c.cpu, ORDER_ITEM, order, &[]);
         if item != 0 && kept_by(unit, item).is_some() {
-            change(c.cpu, unit, item, Place::Slot(rd(event + 0x24).wrapping_sub(0xD_0022)));
+            change(c.cpu, unit, item, Place::Slot(rd(order + 0x24).wrapping_sub(0xD_0022)));
             return 0;
         }
     }
@@ -1023,9 +1090,12 @@ const AROUND: &[(u32, u16, Around)] = &[
     (LEVELS[0], 0, on_level),
     (LEVELS[1], 0, on_level),
     (LEVELS[2], 0, on_level),
+    (ADD_ABILITY, 0, on_add_ability),
+    (REMOVE_ABILITY, 0, on_remove_ability),
+    (ABILITY_LEVEL, 0, on_remove_ability),
     (CHANGE_TYPE, 40, on_change_type),
     (DIED, 0, on_died),
-    (TAKEN_OFF, 0, on_taken_off),
+    (STRIP, 0, on_strip),
     (COOL, 12, on_cool),
     (SLOT_OF, 0, on_slot_of),
     (USE_ITEM, 0, on_use),
@@ -1033,6 +1103,8 @@ const AROUND: &[(u32, u16, Around)] = &[
     (USE_TARGET, 0, on_use),
     (TO_SLOT_DONE, 4, on_to_slot),
     (MORPHS, 0, on_morphs),
+    (SAVE_PLAYER, 4, on_save_player),
+    (LOAD_PLAYER, 4, on_load_player),
 ];
 
 pub fn install(cpu: &mut dyn Cpu) {
@@ -1275,27 +1347,31 @@ fn n_unequipped(c: &mut Call) -> u64 {
 
 /// The types and tags asked for while an item is chosen: the game counts
 /// only those its `MORPHS` says yes to.
-static ASKED: Mutex<Option<(u32, u32, bool)>> = Mutex::new(None);
+static ASKED: Mutex<Option<(u32, u32, bool, bool)>> = Mutex::new(None);
 
 fn on_morphs(c: &mut Call, original: u32) -> u32 {
     let id = c.ecx;
     let asked = *ASKED.lock().unwrap();
     let was = as_was(c, original, 0);
-    let Some((kind, tag, all)) = asked else { return was };
+    let Some((kind, tag, all, equipment)) = asked else { return was };
     let (k, t) = traits_of(id);
-    ((was != 0 || all) && (kind == ANY_TYPE || kind == k as u32) && (tag == ANY_TAG || tag == t as u32)) as u32
+    ((was != 0 || all) && (!equipment || k != 0) && (kind == ANY_TYPE || kind == k as u32) && (tag == ANY_TAG || tag == t as u32)) as u32
 }
 
 fn choose(c: &mut Call, morphs: bool, unpicked: bool) -> u64 {
     let [class, level, kind, tag, ..] = c.args();
+    // `ITEM_TYPE_EQUIPMENT`: any class (the game has no such one), the item
+    // of some equipment type.
+    let equipment = class == CLASS_EQUIPMENT;
+    let class = if equipment { CLASS_ANY } else { class };
     if on() {
-        *ASKED.lock().unwrap() = Some((kind, tag, morphs));
+        *ASKED.lock().unwrap() = Some((kind, tag, morphs, equipment));
         let r = hook::call_fast(c.cpu, CHOOSE, class, level, &[0, 0, unpicked as u32]);
         *ASKED.lock().unwrap() = None;
         return r as u64;
     }
     // (A map with neither field: every item's type is none, its tag none.)
-    if (kind != ANY_TYPE && kind != 0) || (tag != ANY_TAG && tag != 0) {
+    if equipment || (kind != ANY_TYPE && kind != 0) || (tag != ANY_TAG && tag != 0) {
         return 0;
     }
     hook::call_fast(c.cpu, CHOOSE, class, level, &[0, morphs as u32, unpicked as u32]) as u64

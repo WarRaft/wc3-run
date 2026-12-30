@@ -35,6 +35,6 @@ write("war3map.w3t", [
 ])
 write("war3map.w3u", [
     ("H000", "Hpal", [("uabi", "AInv,A000,AEqu")]),
-    ("H001", "Hmkg", []),
+    ("H001", "Edem", [("uabi", "AInv,A000,AEqu")]),
     ("h002", "hfoo", [("uabi", "A000,AEqu")]),
 ])

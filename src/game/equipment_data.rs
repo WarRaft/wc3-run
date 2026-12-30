@@ -140,16 +140,17 @@ const TEXT: &str = "
 Name=Bag
 Tip=Bag
 Ubertip=\"Holds the items that don't fit in the inventory. They give nothing while they are in it.\"
-Art=ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp
+Art=ReplaceableTextures\\CommandButtons\\BTNDust.blp
 Buttonpos=0,2
 [AIni]
 Name=Bag
 Tip=Bag
 Ubertip=\"Holds the items that don't fit in the inventory. They give nothing while they are in it.\"
-Art=ReplaceableTextures\\CommandButtons\\BTNPackBeast.blp
+Art=ReplaceableTextures\\CommandButtons\\BTNDust.blp
 Buttonpos=0,2
 [AEqu]
 Name=Equipment
+Buttonpos=0,-11
 ";
 
 /// A table with cells and rows of ours: by the columns' names.

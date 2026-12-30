@@ -58,6 +58,9 @@ const MODE_SLOT_CLICKED: u32 = 0x6F37_7080;
 /// A click on the card in the one that chooses (thiscall: the event).
 const CARD_CLICKED: u32 = 0x6F38_0CA0;
 const BAR_SLOT: u32 = 0x6F34_70A0;
+/// How many slots a unit's inventory has (thiscall: the unit); the inventory.
+const SLOTS: u32 = 0x6F26_EC60;
+const UNIT_INVENTORY: u32 = 0x1F8;
 /// The item the bar's drag took, its unit's.
 const BAR_CARRIED: u32 = 0x138;
 /// A command's done (thiscall: the mode that chooses; an ability's id, the
@@ -640,6 +643,11 @@ pub fn frame(cpu: &mut dyn Cpu) {
         with_text(cpu, if art.is_empty() { BAG_ICON } else { &art }, |cpu, at| hook::call_fast(cpu, ICON, p.bag, at, &[]));
     }
     show(cpu, p.bag, true);
+    // (The game hides the slots of a bag's alone inventory, of none: they stay,
+    // covered.)
+    if rd(unit + UNIT_INVENTORY) != 0 && fast(cpu, SLOTS, unit, &[]) == 0 {
+        show(cpu, rd(rd(ui + INFO_BAR) + INVENTORY), true);
+    }
     if ability != 0 {
         card_takes(cpu, ui, ability);
     }
