@@ -479,6 +479,52 @@ native SetSoundFacialAnimationSetFilepath takes sound soundHandle, string animat
 native SetThematicMusicVolume takes integer volume returns nothing
 native StartSoundEx takes sound soundHandle, boolean fadeIn returns nothing
 
+// Reforged's: the camera, what's drawn of the world.
+native AddCameraBlocker takes rect where returns nothing
+native BlzCameraGetCameraType takes nothing returns integer
+native BlzCameraSetCameraType takes integer cameraType returns nothing
+native BlzCameraSetupApplyForceDurationSmooth takes camerasetup whichSetup, boolean doPan, real forcedDuration, real easeInDuration, real easeOutDuration, real smoothFactor returns nothing
+native BlzCameraSetupGetCameraType takes camerasetup whichSetup returns integer
+native BlzCameraSetupGetLabel takes camerasetup whichSetup returns string
+native BlzCameraSetupSetCameraType takes camerasetup whichSetup, integer cameraType returns nothing
+native BlzCameraSetupSetLabel takes camerasetup whichSetup, string label returns nothing
+native BlzGetCameraAllowsHotkeyTargetLock takes nothing returns boolean
+native BlzHideCinematicPanels takes boolean enable returns nothing
+native BlzSetCameraAllowsHotkeyTargetLock takes boolean allows returns nothing
+native BlzShowSkyBox takes boolean show returns nothing
+native BlzShowTerrain takes boolean show returns nothing
+native CameraSetDepthOfFieldScale takes real scale returns nothing
+native CameraSetFocalDistance takes real distance returns nothing
+native EnableCameraBlocker takes rect r, boolean flag returns nothing
+native GetCameraFieldControlledByInput takes camerafield whichField returns boolean
+native SetCameraFieldControlledByInput takes camerafield whichField, boolean controlled returns nothing
+
+// Reforged's: the interface.
+native BlzChangeMinimapTerrainTex takes string texFile returns boolean
+native BlzDisplayChatMessage takes player whichPlayer, integer recipient, string message returns nothing
+native BlzEnableSelections takes boolean enableSelection, boolean enableSelectionCircle returns nothing
+native BlzEnableTargetIndicator takes boolean enable returns nothing
+native BlzEnableUIAutoPosition takes boolean enable returns nothing
+native BlzFrameToPixelX takes real frameX returns integer
+native BlzFrameToPixelY takes real frameY returns integer
+native BlzGetAnimName takes animtype whichAnim returns string
+native BlzGetHUDScale takes nothing returns real
+native BlzGetLocale takes nothing returns string
+native BlzHideOriginFrames takes boolean enable returns nothing
+native BlzIsLocalClientActive takes nothing returns boolean
+native BlzIsSelectionCircleEnabled takes nothing returns boolean
+native BlzIsSelectionEnabled takes nothing returns boolean
+native BlzIsTargetIndicatorEnabled takes nothing returns boolean
+native BlzLockHUDScale takes nothing returns nothing
+native BlzPixelToFrameX takes integer pixelX returns real
+native BlzPixelToFrameY takes integer pixelY returns real
+native BlzSetHUDScale takes integer percentage returns nothing
+native BlzTextAreaFrameSetAutoScroll takes framehandle frame, boolean value returns nothing
+native BlzUnlockHUDScale takes nothing returns nothing
+native LoadFrameHandle takes hashtable table, integer parentKey, integer childKey returns framehandle
+native SaveFrameHandle takes hashtable table, integer parentKey, integer childKey, framehandle whichFrameHandle returns boolean
+native SetPortraitLight takes string portraitDNCFile returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
@@ -1897,4 +1943,11 @@ globals
     constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_SOUND_EFFECTS_1 = ConvertVolumeGroup(12)
     constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_SOUND_EFFECTS_2 = ConvertVolumeGroup(13)
     constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_SOUND_EFFECTS_3 = ConvertVolumeGroup(14)
+    constant camerafield CAMERA_FIELD_NEARZ = ConvertCameraField(7)
+    constant camerafield CAMERA_FIELD_LOCAL_PITCH = ConvertCameraField(8)
+    constant camerafield CAMERA_FIELD_LOCAL_YAW = ConvertCameraField(9)
+    constant camerafield CAMERA_FIELD_LOCAL_ROLL = ConvertCameraField(10)
+    constant camerafield CAMERA_FIELD_DEPTH_OF_FIELD_DISTANCE = ConvertCameraField(11)
+    constant camerafield CAMERA_FIELD_DEPTH_OF_FIELD_SCALE = ConvertCameraField(12)
+    constant camerafield CAMERA_FIELD_ZABSOLUTE = ConvertCameraField(13)
 endglobals
