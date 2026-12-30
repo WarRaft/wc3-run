@@ -4,7 +4,7 @@
 game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
 
 [map]
-root=../features/map
+root=map
 
 [code]
 sources=src

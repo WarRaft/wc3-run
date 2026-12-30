@@ -2522,7 +2522,9 @@ fn water(i: Out) -> vec4f {
     if (rw.z <= 0.0) { return base; }
     let hit = wreflect(i.wpos + vec3f(0.0, 0.0, 1.0), rw);
     let fres = 0.25 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
-    let k = clamp(fres * hit.a, 0.0, 1.0);
+    var k = clamp(fres * hit.a, 0.0, 1.0);
+    // Under a map's own fog as much as the water itself is.
+    if ((u.flags.x & 64u) != 0u) { k *= fog_more(i.fog, i.wpos); }
     if (k <= 0.001) { return base; }
     // Blended as the game's (its alpha over what's there) with the
     // mirrored over it: the same picture as the game's, k of it the
@@ -2767,6 +2769,8 @@ fn ffp(i: Out) -> vec4f {
         if ((u.flags.x & 64u) != 0u) { f = fog_more(i.fog, i.wpos); }
         f = clamp(f, 0.0, 1.0);
         cur = vec4f(mix(u.fog_color.rgb, cur.rgb, f), cur.a);
+        // Fog before it hides what's behind too.
+        if ((u.flags.x & 256u) != 0u) { cur.a = 1.0 - (1.0 - cur.a) * f; }
     }
     if (edged) {
         if (!ONE) { cover = coverage(cur.a); }
@@ -3507,6 +3511,8 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     let stage = crate::game::stages::current();
     let sky = stage == crate::game::stages::Stage::Sky as u32;
     let more = super::terrain_fog::now().filter(|m| world && stage != crate::game::stages::NONE && if sky { m.sky } else { fog_on });
+    // The game's water over what isn't fogged as it is: the sky.
+    let seen_through = more.is_some() && stage == crate::game::stages::Stage::Water as u32 && [rs(27), rs(19), rs(20)] == [1, 5, 6];
     let (mut fog_on, mut fog_mode) = (fog_on, fog_mode);
     if let Some(game) = more.filter(|_| sky).and_then(|_| crate::game::reforged_world::game_fog()) {
         fog_on = true;
@@ -3519,7 +3525,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         u[FOG_AT..FOG_AT + v.len()].copy_from_slice(&v);
     }
     let Lit { l: lb, count, sun, px, all } = self::lit(d, lit, world);
-    let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5 | (more.is_some() as u32) << 6 | ((more.is_some() && sky) as u32) << 7;
+    let flags = lit as u32 | (fog_on as u32) << 1 | ((rs(29) != 0) as u32) << 2 | ((rs(143) != 0) as u32) << 3 | ((rs(142) != 0) as u32) << 4 | ((rs(15) != 0) as u32) << 5 | (more.is_some() as u32) << 6 | ((more.is_some() && sky) as u32) << 7 | (seen_through as u32) << 8;
     words(&mut u, &[flags, rs(25) & 0xFF | (rs(24) & 0xFF) << 8, fog_mode | ((rs(48) != 0) as u32) << 8, count]);
     let source = |s: u32| -> u32 {
         let has = match s {
@@ -3685,7 +3691,7 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 .collect();
             let wid = d.world == [1.0, 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.];
             log::info!(
-                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?} amb{:#x} mat{:?} view{:?} proj{:?} world{:?} from {}",
+                "DRAW k{kind} n{count} fvf {:#x} st{} lit{} L[{}] tex{:?} blend{} {}/{} z{}/{} aref{}:{} fog{} {:#x} cull{} vp{:?} p34 {:.2} w{} wpos({:.0},{:.0},{:.0}) op{:?} amb{:#x} mat{:?} view{:?} proj{:?} world{:?} from {}",
                 d.fvf,
                 s.key.stride,
                 rs(137),
@@ -3698,6 +3704,8 @@ pub fn draw(kind: u32, count: u32, src: Src) {
                 rs(14),
                 rs(15),
                 rs(24),
+                rs(28),
+                rs(34),
                 rs(22),
                 &d.viewport[..4],
                 d.proj[11],

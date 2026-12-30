@@ -30,6 +30,16 @@ library ReforgedWorldNet initializer Init
         call Say(what + ": " + B(BlzIsTerrainPathableEx(GetUnitX(farm), GetUnitY(farm), PATHING_TYPE_WALKABILITY)) + " " + B(BlzIsTerrainPathableEx(GetUnitX(footmen[0]), GetUnitY(footmen[0]), PATHING_TYPE_WALKABILITY)) + " " + B(BlzIsTerrainPathableEx(0.0, 700.0, PATHING_TYPE_WALKABILITY)))
     endfunction
 
+    // By their numbers: where each player starts, 1.26a's priorities kept.
+    private function Starts takes nothing returns nothing
+        local integer p = 0
+        loop
+            exitwhen p == 2
+            call Say("start of " + I2S(p) + ": " + I2S(GetPlayerStartLocation(Player(p))) + " at " + R2S(GetStartLocationX(GetPlayerStartLocation(Player(p)))) + " " + R2S(GetStartLocationY(GetPlayerStartLocation(Player(p)))) + ", prio " + I2S(GetStartLocPrioSlot(p, 0)) + " " + I2S(GetHandleId(GetStartLocPrio(p, 0))))
+            set p = p + 1
+        endloop
+    endfunction
+
     private function Write takes nothing returns nothing
         local integer i = 0
         call PreloadGenClear()
@@ -50,6 +60,7 @@ library ReforgedWorldNet initializer Init
             call BlzSetTerrainFogDrawOverSky(true)
             call BlzSetMinShadowCastingPointLightCount(4)
         endif
+        call Starts()
         call Paths("paths")
         call Say(ParseTags("<AHhb,DataA1>"))
         call IssuePointOrder(footmen[0], "move", 300.0, 300.0)

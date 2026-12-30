@@ -1,5 +1,5 @@
-// A way of the fog each second, from one place low over the ground; its name
-// on the screen.
+// A way of the fog each second, from one place low over the ground, shallow
+// water to the left, deep to the right, up to the sky; its name on the screen.
 library ReforgedFog initializer Init
 
     globals
@@ -83,15 +83,19 @@ library ReforgedFog initializer Init
         call FogEnable(false)
         call FogMaskEnable(false)
         call SetSkyModel("Environment\\Sky\\LordaeronSummerSky\\LordaeronSummerSky.mdl")
-        call SetCameraField(CAMERA_FIELD_ANGLE_OF_ATTACK, 352.0, 0.0)
+        call SetCameraField(CAMERA_FIELD_ANGLE_OF_ATTACK, 350.0, 0.0)
         call SetCameraField(CAMERA_FIELD_FARZ, 10000.0, 0.0)
         call SetCameraField(CAMERA_FIELD_ZOFFSET, 150.0, 0.0)
-        call SetCameraPosition(0.0, -1500.0)
+        call SetCameraPosition(64.0, -900.0)
+        // On the ground between the waters, a footman, a tree, a fire in a
+        // row; on the deep water a ship, over it a gryphon.
         loop
-            exitwhen i == 8
-            call CreateUnit(Player(0), 'hfoo', -300.0, -1200.0 + 500.0 * i, 270.0)
-            call CreateDestructable('LTlt', 300.0, -1200.0 + 500.0 * i, 0.0, 1.0, 0)
-            call SetUnitFlyHeight(CreateUnit(Player(0), 'hgry', 0.0, -1000.0 + 500.0 * i, 270.0), 400.0, 0.0)
+            exitwhen i == 9
+            call CreateUnit(Player(0), 'hfoo', -30.0, -1000.0 + 500.0 * i, 270.0)
+            call CreateDestructable('LTlt', 210.0, -1000.0 + 500.0 * i, 0.0, 1.0, 0)
+            call AddSpecialEffect("Environment\\SmallBuildingFire\\SmallBuildingFire0.mdl", -170.0, -1000.0 + 500.0 * i)
+            call SetUnitFlyHeight(CreateUnit(Player(0), 'hgry', 650.0, -1000.0 + 500.0 * i, 270.0), 400.0, 0.0)
+            call CreateUnit(Player(0), 'hbot', 1000.0, -800.0 + 700.0 * i, 270.0)
             set i = i + 1
         endloop
         call TimerStart(CreateTimer(), 1.0, true, function Step)

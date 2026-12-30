@@ -21,6 +21,16 @@ library ReforgedWorld initializer Init requires ReforgedLines, ReforgedWorldMore
         call Say("tags: colours", ParseTags("|cffff0000red|r"))
     endfunction
 
+    // By their numbers: where each player starts, 1.26a's priorities kept.
+    private function Starts takes nothing returns nothing
+        local integer p = 0
+        loop
+            exitwhen p == 2
+            call Say("start of " + I2S(p), I2S(GetPlayerStartLocation(Player(p))) + " at " + R2S(GetStartLocationX(GetPlayerStartLocation(Player(p)))) + " " + R2S(GetStartLocationY(GetPlayerStartLocation(Player(p)))) + ", prio " + I2S(GetStartLocPrioSlot(p, 0)) + " " + I2S(GetHandleId(GetStartLocPrio(p, 0))))
+            set p = p + 1
+        endloop
+    endfunction
+
     // Nothing on 1.26a: called, nothing happens.
     private function Nothings takes nothing returns nothing
         local integer level = GetHeroSkillPoints(hero)
@@ -55,6 +65,7 @@ library ReforgedWorld initializer Init requires ReforgedLines, ReforgedWorldMore
     endfunction
 
     private function Lines takes nothing returns nothing
+        call Starts()
         call Tags()
         call Nothings()
     endfunction
