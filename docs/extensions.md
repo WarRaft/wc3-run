@@ -521,7 +521,8 @@ order, [reforged-api.md](reforged-api.md). A null or a bad index does nothing
   `BlzTriggerInterrupt` ends each: one waiting at once, one running (the
   trigger's own thread) as the native returns; no other action is run. A trigger
   waiting for it (`TriggerExecuteWait`) goes on; one it waits for isn't touched.
-- `ITEM_TYPE_EQUIPMENT`: a type of ours, 9; no item of the game's is of it.
+- `ITEM_TYPE_EQUIPMENT`: a type of ours, 9; no item of the game's is of it,
+  `GetItemType` never gives it ("Bags and equipment").
 - Damage (`src/game/reforged_damage.rs`): `EVENT_UNIT_DAMAGING`,
   `EVENT_PLAYER_UNIT_DAMAGING` before the armour and all else,
   `EVENT_PLAYER_UNIT_DAMAGED` with 1.26a's `EVENT_UNIT_DAMAGED` after it,
@@ -740,6 +741,54 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 - `ITEM_IF_COOLDOWN_GROUP`: an item cooling down goes on.
 - The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
   the model, with no image. Pitch and roll are in degrees.
+
+### Bags and equipment
+
+`src/game/reforged_equipment.rs`, the tables `src/game/equipment_data.rs`;
+checked by `MAP=reforged-equipment tests/maps/reforged.sh` (the lines, a
+replay, a save loaded), a game of two by `MAP=reforged-equipment-net
+tests/maps/frame-events-net.sh`. 1.26a has neither: UjAPI has none of it to
+compare with, so how it acts is ours, by the names and Reforged's data. On only
+for a map whose script or objects name what's below; the game's tables are
+untouched for any other.
+
+- **The abilities**: `AInx` a bag (`AIni` the same, of an item), `AEqu` the
+  slots; those codes themselves (a unit's abilities, `UnitAddAbility`) or
+  objects made of them. Real abilities: found, taken off, saved.
+  `inv6`: how many places the bag has, 1 to 30; not set, the data A of its level
+  (30). `equ1` isn't used: nothing tells what it does.
+- **An item's fields** (object data, or the columns of a map's own
+  `Units\ItemData.slk`): `iequ` (`equipment`), its type: None, Head, Chest,
+  Gloves, Boots, Ring, Primary, Offhand, Trinket; `itag` (`tag`): Undefined,
+  Droppable, Quest Reward, Boss Drop, Secret, Puzzle, World, Shop.
+- **What an item gives**: worn, what it does in the inventory, its passive
+  abilities and bonuses; in a bag nothing, but it can be used from there
+  (`UnitUseItem`). Its charges and cooldown stay its own.
+- **9 slots**, two of them rings. They work only with a bag. The bag works with
+  no inventory too; `UnitInventorySize` is then 0.
+- **`BlzUnitEquipItem`** takes an item from the ground, the inventory or the
+  bag. The one worn there goes to the bag, or to a free slot of the inventory. A
+  ring takes the free slot, else the first. False, nothing moved: no slots or no
+  bag, an item with no type, another unit's, a dead unit, no room for the one
+  worn.
+- **Taken off** (`BlzUnitUnequipItem`, `...FromSlot`): to the bag, else to the
+  inventory, else to the ground at the unit's feet.
+- **An item taken** (`UnitAddItem`, picked up) goes to the inventory, when it's
+  full to the bag. None is put on by itself.
+- The game's natives know them all: `UnitHasItem`, `UnitRemoveItem`, the drops,
+  `RemoveItem`. `UnitItemInSlot`, `UnitInventorySize`: the inventory only.
+  `UnitDropItemSlot` moves one from a bag or off the unit to that slot.
+- **Events**: `EVENT_UNIT_EQUIP_ITEM`, `EVENT_PLAYER_UNIT_EQUIP_ITEM`,
+  `EVENT_UNIT_UNEQUIP_ITEM`, `EVENT_PLAYER_UNIT_UNEQUIP_ITEM`, with
+  `GetTriggerUnit`, `BlzGetEquippedItem`, `BlzGetUnequippedItem`. An item picked
+  up or dropped is told only when it comes to the unit or leaves it.
+- **Death**: a hero keeps all but what drops at death; another type
+  (metamorphosis) keeps all; a unit removed takes them with it. The bag taken
+  off: what's in it and worn goes to the inventory or falls; the slots taken
+  off: what's worn goes to the bag.
+- `ChooseRandomItemExWithFilter`, `...AndIncludes`: the game's own choice among
+  those of the type and the tag, 0 for none. `ITEM_TYPE_EQUIPMENT` there: any
+  item with a type.
 
 ### Destructables, doodads
 

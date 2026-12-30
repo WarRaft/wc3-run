@@ -231,6 +231,14 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   it's removed (ours: dies), what an empty path shows.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
+- Bags and equipment (`tests/maps/reforged-equipment`): UjAPI has none; the
+  posts only declare them. Ours by the names, Reforged's data and Blizzard.j,
+  where those are silent as decided here (extensions.md "Bags and equipment").
+  - Map makers say that in Reforged a hero with no bag can't pick up an item
+    with an equipment type; ours takes it, as 1.26a does.
+  - Not known of Reforged, ours chosen: where the worn item goes when another
+    takes its slot, which of two rings goes, where one goes with no room, the
+    order of the events, what `equ1` does.
 - UjAPI has 4 of the 168 under another name, types the same
   (`IsKeyPressed`, `IsUnitAlive`, `SetSpecialEffectAnimation`,
   `QueueSpecialEffectAnimation`); a doodad's by its handle, Reforged's by its
@@ -326,8 +334,8 @@ from what the game already has to what it hasn't at all.
    `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
    `Convert...`s and 1363 constants, held to the tables by a test
    (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
-   24 constants wait for their natives, being of 1.26a's own types, whose
-   natives take them and don't know them: events (10), 13 players' colours,
+   20 constants wait for their natives, being of 1.26a's own types, whose
+   natives take them and don't know them: events (6), 13 players' colours,
    a race. 3 of the frames' events are left out: 1.26a's frames don't tell them.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
    triggers (9), queued orders.
@@ -347,8 +355,8 @@ from what the game already has to what it hasn't at all.
    chosen units).
 7. **What UjAPI lacks and the game has.** Done: doodads (17), destructables (30),
    the fog (12), checkpoints and the rest (17, 11 of them doing nothing here).
-8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
-   system of its own, state saved, an interface), Reforged's water (12: on our
+8. **What the game hasn't.** Done: bags and equipment (38 natives, 4 events, two
+   abilities, two fields of an item). Left: Reforged's water (12: on our
    water), cinematics by a model. To be agreed on one by one; until then
    declared, doing nothing, said in the log once.
 9. **Reforged's Blizzard.j** (150 functions new or changed, 130 of them on
