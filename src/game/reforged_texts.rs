@@ -19,7 +19,7 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 /// A type's record, made of its profile when there's none (fastcall: the
 /// id).
-const ABILITY_UI: u32 = 0x6F32_C8E0;
+pub(super) const ABILITY_UI: u32 = 0x6F32_C8E0;
 const OBJECT_UI: u32 = 0x6F32_C880;
 /// Where an ability's data is (thiscall: 4 words filled; the id): one of
 /// the game's by the 2nd and 3rd, of the map's by the 4th, else none.
@@ -40,7 +40,7 @@ const OBJECT_ICONS: u32 = 0x244;
 const OBJECT_PLACE: u32 = 0x250;
 const OBJECT_TIPS: u32 = 0x258;
 /// The icon the game gives an ability that has none.
-const NO_ICON: u32 = 0x6F93_7630;
+pub(super) const NO_ICON: u32 = 0x6F93_7630;
 
 /// A list given room (thiscall: the list; how many): of the profile's
 /// texts, of texts the record owns (Storm's, freed with it).
@@ -66,7 +66,7 @@ const ABILITY_LEVEL: u32 = 0x50;
 /// The panel of the one chosen made anew at the next frame (no
 /// arguments; nothing without an interface).
 const SHOW_AGAIN: u32 = 0x6F33_27F0;
-const GAME_UI: u32 = 0x6FAB_4F80;
+pub(super) const GAME_UI: u32 = 0x6FAB_4F80;
 /// The items' panel shown (fastcall): it keeps the type each place shows
 /// (how many places, where: 8 bytes each), its icon changed with that only.
 const ITEMS_SHOWN: u32 = 0x6F36_9930;
@@ -109,7 +109,7 @@ const STRING_OF: u32 = 0x6F3B_AA20;
 /// What a type has.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 #[repr(u32)]
-enum What {
+pub(super) enum What {
     Icon,
     ActivatedIcon,
     X,
@@ -123,7 +123,7 @@ enum What {
     ResearchTip,
     ResearchExtended,
 }
-use What::*;
+pub(super) use What::*;
 
 const WHATS: [What; 12] = [Icon, ActivatedIcon, X, Y, ActivatedX, ActivatedY, Tip, Extended, ActivatedTip, ActivatedExtended, ResearchTip, ResearchExtended];
 
@@ -175,17 +175,17 @@ fn guest(text: &[u8]) -> u32 {
 }
 
 /// The guest's one copy of a text.
-fn lasting(text: &[u8]) -> u32 {
+pub(super) fn lasting(text: &[u8]) -> u32 {
     kept(|k| *k.texts.entry(text.to_vec()).or_insert_with(|| guest(text)))
 }
 
 /// A type's record.
 #[derive(Clone, Copy)]
-enum Record {
+pub(super) enum Record {
     Ability { at: u32, levels: u32 },
     Object(u32),
 }
-use Record::*;
+pub(super) use Record::*;
 
 fn record(cpu: &mut dyn Cpu, id: u32) -> Option<Record> {
     if id == 0 {
@@ -244,7 +244,7 @@ fn number_at(r: Record, what: What) -> Option<u32> {
 }
 
 /// The text of a type, by the guest's pointer, 0 for none.
-fn text_of(r: Record, what: What, level: u32) -> u32 {
+pub(super) fn text_of(r: Record, what: What, level: u32) -> u32 {
     if what == ActivatedIcon {
         let Ability { at, .. } = r else { return 0 };
         return Some(rd(at + ACTIVATED_ICON)).filter(|p| *p != NO_ICON).unwrap_or(0);
@@ -288,7 +288,7 @@ fn parts(text: &[u8]) -> Vec<(bool, &[u8])> {
 }
 
 /// A text with its marks worked out, as the game does making a record.
-fn worked_out(cpu: &mut dyn Cpu, text: &[u8]) -> Vec<u8> {
+pub(super) fn worked_out(cpu: &mut dyn Cpu, text: &[u8]) -> Vec<u8> {
     const LONGEST: u32 = 64;
     let mut out = Vec::new();
     for (mark, part) in parts(text) {
@@ -443,13 +443,14 @@ fn put(cpu: &mut dyn Cpu, id: u32, what: What, level: u32, value: &Value) -> boo
             ICON_CHANGED.store(true, Ordering::Relaxed);
         }
         switch(true);
+        super::reforged_fields::type_changed(cpu, id);
     }
     done
 }
 
 /// What's on the screen now shown again: the command card, the items, the
 /// heroes' icons.
-fn show_again(cpu: &mut dyn Cpu, what: What) {
+pub(super) fn show_again(cpu: &mut dyn Cpu, what: What) {
     hook::call_fast(cpu, SHOW_AGAIN, 0, 0, &[]);
     let ui = rd(GAME_UI);
     if ui != 0 {
@@ -522,9 +523,10 @@ fn on_activated_hint(c: &mut Call, original: u32) -> u32 {
     let (ability, edx, order) = (c.ecx, c.edx, c.arg(0));
     let r = hook::call_fast(c.cpu, original, ability, edx, &[order]);
     let (id, level) = (rd(ability + ABILITY_ID), rd(ability + ABILITY_LEVEL));
+    let own = super::reforged_fields::record_of(ability).is_some();
     if order != ANOTHER_HINT
-        && level != 0
-        && let Some(record @ Ability { .. }) = record(c.cpu, id)
+        && (level != 0 || own)
+        && let Some(record @ Ability { .. }) = super::reforged_fields::record_of(ability).or_else(|| record(c.cpu, id))
     {
         let (tip, extended) = (text_of(record, ActivatedTip, level), text_of(record, ActivatedExtended, level));
         if tip != 0 {
@@ -572,7 +574,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     }
 }
 
-fn switch(on: bool) {
+pub(super) fn switch(on: bool) {
     HOOKS.lock().unwrap().iter().for_each(|s| hook::set_switch(s, on));
 }
 

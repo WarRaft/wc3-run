@@ -691,7 +691,12 @@ impl Host for GameHost<'_> {
         Ok(v)
     }
 
+    /// (Not a field's of an object, `ConvertUnitIntegerField`: its code,
+    /// far over any handle, as `unitintegerfield` is a kind of one.)
     fn handle(&mut self, id: u32, hold: bool) {
+        if id >= 0x2000_0000 {
+            return;
+        }
         let f = rd(self.t + 0x28A0);
         if f != 0 {
             hook::call_fast(self.cpu, f, id, !hold as u32, &[rd(self.t + 0x28A4)]);
