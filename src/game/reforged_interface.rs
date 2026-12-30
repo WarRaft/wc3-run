@@ -27,7 +27,7 @@ const PORTRAIT: u32 = 0x3F4;
 
 /// A line of the chat (thiscall: the player's number, the text, to whom: 0
 /// all, 1 allies, 2 observers, 3 one; the seconds), the seconds the chat's
-/// own stay; its frames, needed; the bytes it has for the line.
+/// own stay; its frames, needed. (The game cuts the line at 159 bytes.)
 const CHAT_LINE: u32 = 0x6F2F_B480;
 const CHAT_SECONDS: u32 = 0x6F93_4218;
 const CHAT_NEEDS: [u32; 2] = [0x1AC, 0x3EC];

@@ -182,7 +182,7 @@ pub(super) fn origin(kind: u32, i: u32) -> Option<(u32, bool)> {
         16 => (w(253), true),
         17 => (w(239), true),
         18 => (rd(ui + SIMPLE_ROOT), false),
-        // The console's lines by the portrait.
+        // The console's lines by the portrait, made as the first unit is in it.
         19 | 20 => (rd(w(253) + 0x240 + 4 * (kind - 19)), false),
         21 => (buffs(), false),
         22 => (rd(buffs() + 87 * 4), false),

@@ -415,6 +415,8 @@ static main() {
   set_func_cmt(0x6f2c74e0, "thiscall: (whether, by which player) its circle (+0x48; none in a replay) and its bar. [replaced in wc3-run]", 1);
   set_name(0x6f2c7600, "Widget_MoveImages", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2c7600, "fastcall: The widget's circles (+0x44, +0x48) put where it is. [replaced in wc3-run]", 1);
+  set_name(0x6f2c8270, "Sprite_Words", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2c8270, "cdecl: The animations' words (stand, walk ...), made when first asked for. [replaced in wc3-run]", 1);
   set_name(0x6f2ca800, "Command_ToUnits", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ca800, "A player's order for what's selected, unit by unit: with Shift the order's flag 4 and Unit_AppendOrder, else Unit_GiveOrder. [replaced in wc3-run]", 1);
   set_name(0x6f2db0f0, "Ai_LoadScript", SN_NOWARN | SN_FORCE);
@@ -677,12 +679,20 @@ static main() {
   set_func_cmt(0x6f2f3290, "fastcall: The interface's +0x278 set: the panel of the one chosen made anew at the next frame. [replaced in wc3-run]", 1);
   set_name(0x6f2f4330, "CommandCard_Register", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f4330, "thiscall: CommandCard_ButtonOf unless there is one: a button keeps the icon and the place it was first made with. [replaced in wc3-run]", 1);
+  set_name(0x6f2f4790, "GameUI_Tooltip", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2f4790, "fastcall: The interface's tooltip (+0x1C8), made if it isn't yet. [replaced in wc3-run]", 1);
+  set_name(0x6f2f4820, "GameUI_UberTooltip", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2f4820, "fastcall: The interface's big tooltip (+0x1CC), made if it isn't yet. [replaced in wc3-run]", 1);
   set_name(0x6f2f6530, "GameUI_MakeDialogs", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f6530, "thiscall: Its vtable's +0x70, as it's first shown: Alliances and the other dialogs. [replaced in wc3-run]", 1);
   set_name(0x6f2f8500, "UI_Refresh", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f8500, "fastcall: The card, the panel, the portrait: at the frame after the interface's +0x26C is set. [replaced in wc3-run]", 1);
   set_name(0x6f2f8a10, "HeroBar_Anew", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f8a10, "thiscall: (the GameUI): the heroes' icons on the left filled anew. Crashes while a save's being loaded: the game does it itself later. [replaced in wc3-run]", 1);
+  set_name(0x6f2f9290, "GameUI_EnableSelect", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2f9290, "thiscall: Units chosen by the player (+0x2A0), their circles shown (+0x2A4): the two; off, what's chosen is let go. EnableSelect's. [replaced in wc3-run]", 1);
+  set_name(0x6f2fb480, "GameUI_ChatLine", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2fb480, "thiscall: A line of the chat: the player's number, the text, to whom (0 all, 1 allies, 2 observers, 3 one: the prefix; any other none), its seconds. 159 bytes with the prefix and the name. Needs +0x1AC, +0x3EC (the chat's frame). [replaced in wc3-run]", 1);
   set_name(0x6f2fc0f0, "GameUI_EnableUserControl", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2fc0f0, "thiscall: (on, and two more): EnableUserControl's: the cursor shown or hidden; off: what the mouse was at let go. [replaced in wc3-run]", 1);
   set_name(0x6f2fd5c0, "GameUI_ShowInterface", SN_NOWARN | SN_FORCE);
@@ -919,6 +929,8 @@ static main() {
   set_func_cmt(0x6f36d3e0, "Where a button goes: its place, the first free after it, else the first before. [replaced in wc3-run]", 1);
   set_name(0x6f36d9f0, "Minimap_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36d9f0, "thiscall: CMinimap (the interface's +0x3C0): 16 pings (+0x5D8, 0x28 bytes each), 256 waypoints (+0x5EC), the camps' sprites (+0x19C, +0x1AC), its colours from MiscData. [replaced in wc3-run]", 1);
+  set_name(0x6f36e8b0, "Minimap_Make", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f36e8b0, "thiscall: CMinimap's pictures and measures (+0x644 its rectangle, +0x654 on the ways between it, the world and the pixels) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1.", 1);
   set_name(0x6f36f8d0, "PortraitButton_Constructor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f36f8d0, "thiscall: CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1).", 1);
   set_name(0x6f370a90, "HeroIcons_Show", SN_NOWARN | SN_FORCE);
@@ -959,8 +971,12 @@ static main() {
   set_func_cmt(0x6f38b0b0, "thiscall: (this, out, &s): out = this's origin (+0x78, +0x7c) + this's direction (+0x80, +0x84) * s. Pops 8. The most called of the simulation's vector work (900,000 SoftFloat_Mul calls in a game of 1500 turns). [replaced in wc3-run]", 1);
   set_name(0x6f38c470, "World_LightPreset", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f38c470, "(the preset, on) 0 the sky's (the lights of its own model, +0x354), 1 the ground's (+0x338), 2 the units' (+0x33c), 3 a menu's: grey ambient, no sun. [replaced in wc3-run]", 1);
+  set_name(0x6f3903f0, "WorldFrame_DayPart", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3903f0, "fastcall: (the world's frame, where it goes): the time of the day over its length, what the day's light models are animated by. [replaced in wc3-run]", 1);
   set_name(0x6f390590, "World_SetSky", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f390590, "thiscall: (the model's path; 0 none) SetSkyModel's: the sky's sprite, +0x354, its animation going through the day. [replaced in wc3-run]", 1);
+  set_name(0x6f390ee0, "WorldFrame_TargetArrows", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f390ee0, "thiscall: The arrows where units are sent: the place, the colour. [replaced in wc3-run]", 1);
   set_name(0x6f395620, "World_DrawStage", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f395620, "thiscall: (the stage, the light's and the fog's preset, in a menu; pops 16): 0 the sky, 1 the ground, 2 the fog of war drawn, the rest's models put in the scene's lists.", 1);
   set_name(0x6f395900, "World_Draw", SN_NOWARN | SN_FORCE);
@@ -3891,6 +3907,8 @@ static main() {
   set_func_cmt(0x6f4d2230, "A field put in a table (EAX the section; the table, the key, the field, 0, 1). [replaced in wc3-run]", 1);
   set_name(0x6f4d23e0, "Table_Parse", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d23e0, "A profile's text (Units\\*.txt) read into a table. [replaced in wc3-run]", 1);
+  set_name(0x6f4d2cf0, "Sprite_Frame", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4d2cf0, "fastcall: (a sprite, the scene; the seconds, 0): animated. [replaced in wc3-run]", 1);
   set_name(0x6f4d2d70, "Sprite_MeetsSegment", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d2d70, "thiscall: (EDX the first end; the second, 0, where the part goes) its model's sphere, then its triangles. [replaced in wc3-run]", 1);
   set_name(0x6f4d3070, "Sprite_SetBlend", SN_NOWARN | SN_FORCE);
@@ -3909,6 +3927,8 @@ static main() {
   set_func_cmt(0x6f4d32e0, "fastcall: ECX the sprite, EDX a texture; its number. [replaced in wc3-run]", 1);
   set_name(0x6f4d3380, "Sprite_Unplace", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d3380, "fastcall: Its mark of being placed (+0x28 & 0x200000) taken off: what asks of it next places it. [replaced in wc3-run]", 1);
+  set_name(0x6f4d3500, "Sprite_Lights", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4d3500, "fastcall: (a sprite, on): its model's lights turned on or off. [replaced in wc3-run]", 1);
   set_name(0x6f4d3f80, "Sprite_BeginAnimation", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d3f80, "fastcall: The animation chosen and not begun yet (-2) begun. [replaced in wc3-run]", 1);
   set_name(0x6f4d4100, "SpriteSmall_Animate", SN_NOWARN | SN_FORCE);
@@ -3933,6 +3953,8 @@ static main() {
   set_func_cmt(0x6f4ddfb0, "stdcall: (in, out width; in, out how many levels passed by), EBX the height: halved till both sides fit the device's largest (512). [replaced in wc3-run]", 1);
   set_name(0x6f4de020, "Blp_Levels", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4de020, "A BLP's mips to read; EAX, when not 0, where to say it has no alpha's bits. [replaced in wc3-run]", 1);
+  set_name(0x6f4de1b0, "Picture_Free", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4de1b0, "thiscall: Picture_Load's let go. [replaced in wc3-run]", 1);
   set_name(0x6f4df230, "Texture_LoadTga", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4df230, "thiscall: (the file; flags): a CTgaTexture; its size as it is (no Blp_FitDevice), its smaller levels made by the game. [replaced in wc3-run]", 1);
   set_name(0x6f4df3a0, "BlpTexture_Level", SN_NOWARN | SN_FORCE);
@@ -3951,6 +3973,8 @@ static main() {
   set_func_cmt(0x6f4e82d0, "fastcall: EDX 4 its direction; three floats, 0. [replaced in wc3-run]", 1);
   set_name(0x6f4e8380, "Light_SetNumber", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e8380, "fastcall: EDX 2 its ambient's strength, 3 its own. [replaced in wc3-run]", 1);
+  set_name(0x6f4e8720, "Sprite_TimeBy", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4e8720, "thiscall: A sprite's time in its animation given by a function: it, what it's told, 0. [replaced in wc3-run]", 1);
   set_name(0x6f4ea030, "Light_On", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4ea030, "fastcall: ECX the light. [replaced in wc3-run]", 1);
   set_name(0x6f4ea040, "Light_Off", SN_NOWARN | SN_FORCE);
@@ -4365,6 +4389,8 @@ static main() {
   set_func_cmt(0x6f606770, "thiscall: CLayoutFrame's point to another frame's. [replaced in wc3-run]", 1);
   set_name(0x6f6067f0, "Layout_SetAllPoints", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6067f0, "thiscall: All as another frame's. [replaced in wc3-run]", 1);
+  set_name(0x6f606890, "Frame_Scene", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f606890, "thiscall: The scene a frame's models are drawn in (+0x140). [replaced in wc3-run]", 1);
   set_name(0x6f6068a0, "Frame_SetName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6068a0, "thiscall: A CFrame's name (copied) and context: unregistered by the last, registered by this. [replaced in wc3-run]", 1);
   set_name(0x6f6072e0, "SceneFrame_Sight", SN_NOWARN | SN_FORCE);
@@ -4677,6 +4703,8 @@ static main() {
   set_func_cmt(0x6f71c410, "The game's own layer of ids (no arguments). [replaced in wc3-run]", 1);
   set_name(0x6f71d9d0, "Jass_NativeStub", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f71d9d0, "What every native of the script checking table points to. [replaced in wc3-run]", 1);
+  set_name(0x6f727c00, "Picture_Load", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f727c00, "fastcall: (a path without its extension, where the width goes; where the height goes): .tga, then .blp; an object with its pixels' address first, 4 bytes each, or 0. [replaced in wc3-run]", 1);
   set_name(0x6f72b330, "Terrain_SetLook", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f72b330, "fastcall: (a texture, 0, how it's blended) the look of the ground's next draws. [replaced in wc3-run]", 1);
   set_name(0x6f72f5d0, "Terrain_Triangles", SN_NOWARN | SN_FORCE);

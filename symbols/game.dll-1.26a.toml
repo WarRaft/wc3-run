@@ -7023,3 +7023,90 @@ about = "(the engine's sound, the volume; where it is, who's told of errors, -1)
 at = 0x6FAB5324
 name = "g_ThematicMusic"
 about = "What plays the thematic music (Playing_Make's), 0 for none."
+
+# The interface as Reforged's natives use it (src/game/reforged_interface.rs,
+# frame_hud.rs, frame_light.rs)
+
+[[function]]
+at = 0x6F2F9290
+name = "GameUI_EnableSelect"
+conv = "thiscall"
+about = "Units chosen by the player (+0x2A0), their circles shown (+0x2A4): the two; off, what's chosen is let go. EnableSelect's."
+
+[[function]]
+at = 0x6F2FB480
+name = "GameUI_ChatLine"
+conv = "thiscall"
+about = "A line of the chat: the player's number, the text, to whom (0 all, 1 allies, 2 observers, 3 one: the prefix; any other none), its seconds. 159 bytes with the prefix and the name. Needs +0x1AC, +0x3EC (the chat's frame)."
+
+[[function]]
+at = 0x6F2F4790
+name = "GameUI_Tooltip"
+conv = "fastcall"
+about = "The interface's tooltip (+0x1C8), made if it isn't yet."
+
+[[function]]
+at = 0x6F2F4820
+name = "GameUI_UberTooltip"
+conv = "fastcall"
+about = "The interface's big tooltip (+0x1CC), made if it isn't yet."
+
+[[function]]
+at = 0x6F36E8B0
+name = "Minimap_Make"
+conv = "thiscall"
+about = "CMinimap's pictures and measures (+0x644 its rectangle, +0x654 on the ways between it, the world and the pixels) let go and made by where it is now (its vtable's 57th). The ground's picture +0x17C, 256 by 256, drawn anew by +0x61C = 1."
+
+[[function]]
+at = 0x6F390EE0
+name = "WorldFrame_TargetArrows"
+conv = "thiscall"
+about = "The arrows where units are sent: the place, the colour."
+
+[[function]]
+at = 0x6F3903F0
+name = "WorldFrame_DayPart"
+conv = "fastcall"
+about = "(the world's frame, where it goes): the time of the day over its length, what the day's light models are animated by."
+
+[[function]]
+at = 0x6F2C8270
+name = "Sprite_Words"
+conv = "cdecl"
+about = "The animations' words (stand, walk ...), made when first asked for."
+
+[[function]]
+at = 0x6F4D2CF0
+name = "Sprite_Frame"
+conv = "fastcall"
+about = "(a sprite, the scene; the seconds, 0): animated."
+
+[[function]]
+at = 0x6F4D3500
+name = "Sprite_Lights"
+conv = "fastcall"
+about = "(a sprite, on): its model's lights turned on or off."
+
+[[function]]
+at = 0x6F4E8720
+name = "Sprite_TimeBy"
+conv = "thiscall"
+about = "A sprite's time in its animation given by a function: it, what it's told, 0."
+
+[[function]]
+at = 0x6F606890
+name = "Frame_Scene"
+conv = "thiscall"
+about = "The scene a frame's models are drawn in (+0x140)."
+
+[[function]]
+at = 0x6F727C00
+name = "Picture_Load"
+conv = "fastcall"
+about = "(a path without its extension, where the width goes; where the height goes): .tga, then .blp; an object with its pixels' address first, 4 bytes each, or 0."
+
+[[function]]
+at = 0x6F4DE1B0
+name = "Picture_Free"
+conv = "thiscall"
+about = "Picture_Load's let go."

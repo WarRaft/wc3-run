@@ -205,6 +205,7 @@ ItemTypes_Fill 0x6f2ba930 f
 Widget_ShowBar 0x6f2c7460 f
 Widget_Select 0x6f2c74e0 f
 Widget_MoveImages 0x6f2c7600 f
+Sprite_Words 0x6f2c8270 f
 Command_ToUnits 0x6f2ca800 f
 Ai_LoadScript 0x6f2db0f0 f
 jass_DebugBreak 0x6f2dc050 f
@@ -336,9 +337,13 @@ jass_SetSlowChopping 0x6f2e32e0 f
 jass_GetCreepCamp 0x6f2e3d50 f
 UI_PanelChanged 0x6f2f3290 f
 CommandCard_Register 0x6f2f4330 f
+GameUI_Tooltip 0x6f2f4790 f
+GameUI_UberTooltip 0x6f2f4820 f
 GameUI_MakeDialogs 0x6f2f6530 f
 UI_Refresh 0x6f2f8500 f
 HeroBar_Anew 0x6f2f8a10 f
+GameUI_EnableSelect 0x6f2f9290 f
+GameUI_ChatLine 0x6f2fb480 f
 GameUI_EnableUserControl 0x6f2fc0f0 f
 GameUI_ShowInterface 0x6f2fd5c0 f
 GameUI_Constructor 0x6f2fe9f0 f
@@ -457,6 +462,7 @@ TimeOfDay_Constructor 0x6f36beb0 f
 CommandCard_PutButton 0x6f36d2a0 f
 CommandCard_FreePlace 0x6f36d3e0 f
 Minimap_Constructor 0x6f36d9f0 f
+Minimap_Make 0x6f36e8b0 f
 PortraitButton_Constructor 0x6f36f8d0 f
 HeroIcons_Show 0x6f370a90 f
 CommandCard_Known 0x6f372c60 f
@@ -477,7 +483,9 @@ Pref_MaxFps_Register 0x6f383670 f
 Collision_SizeClass 0x6f38ada0 f
 Ray_PointAt 0x6f38b0b0 f
 World_LightPreset 0x6f38c470 f
+WorldFrame_DayPart 0x6f3903f0 f
 World_SetSky 0x6f390590 f
+WorldFrame_TargetArrows 0x6f390ee0 f
 World_DrawStage 0x6f395620 f
 World_Draw 0x6f395900 f
 WorldFrame_PickOn 0x6f3965c0 f
@@ -1943,6 +1951,7 @@ Table_New 0x6f4d18d0 f
 Table_Get 0x6f4d1eb0 f
 Table_Insert 0x6f4d2230 f
 Table_Parse 0x6f4d23e0 f
+Sprite_Frame 0x6f4d2cf0 f
 Sprite_MeetsSegment 0x6f4d2d70 f
 Sprite_SetBlend 0x6f4d3070 f
 Sprite_SetAxes 0x6f4d3170 f
@@ -1952,6 +1961,7 @@ Sprite_SetSpeed 0x6f4d31b0 f
 Sprite_SetColor 0x6f4d3220 f
 Sprite_SetReplaceable 0x6f4d32e0 f
 Sprite_Unplace 0x6f4d3380 f
+Sprite_Lights 0x6f4d3500 f
 Sprite_BeginAnimation 0x6f4d3f80 f
 SpriteSmall_Animate 0x6f4d4100 f
 SpriteUber_Animate 0x6f4d4340 f
@@ -1964,6 +1974,7 @@ Texture_KindByExt 0x6f4dde80 f
 Mips_Blank 0x6f4ddf90 f
 Blp_FitDevice 0x6f4ddfb0 f
 Blp_Levels 0x6f4de020 f
+Picture_Free 0x6f4de1b0 f
 Texture_LoadTga 0x6f4df230 f
 BlpTexture_Level 0x6f4df3a0 f
 Texture_LoadBlp 0x6f4df470 f
@@ -1973,6 +1984,7 @@ Emitters_Pass 0x6f4e45a0 f
 Light_SetColor 0x6f4e82c0 f
 Light_SetVector 0x6f4e82d0 f
 Light_SetNumber 0x6f4e8380 f
+Sprite_TimeBy 0x6f4e8720 f
 Light_On 0x6f4ea030 f
 Light_Off 0x6f4ea040 f
 Light_SetTime 0x6f4ea050 f
@@ -2180,6 +2192,7 @@ Layout_SetAbsPoint 0x6f6061b0 f
 Layout_ClearAllPoints 0x6f606270 f
 Layout_SetPoint 0x6f606770 f
 Layout_SetAllPoints 0x6f6067f0 f
+Frame_Scene 0x6f606890 f
 Frame_SetName 0x6f6068a0 f
 SceneFrame_Sight 0x6f6072e0 f
 Frame_SetScale 0x6f607930 f
@@ -2336,6 +2349,7 @@ Object_TextAtLayered 0x6f714840 f
 WEString_Resolve 0x6f71a610 f
 Objects_GameLayer 0x6f71c410 f
 Jass_NativeStub 0x6f71d9d0 f
+Picture_Load 0x6f727c00 f
 Terrain_SetLook 0x6f72b330 f
 Terrain_Triangles 0x6f72f5d0 f
 GameTexture_Get 0x6f732360 f

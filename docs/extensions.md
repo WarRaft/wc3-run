@@ -739,6 +739,56 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 - The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
   the model, with no image. Pitch and roll are in degrees.
 
+### The interface: hidden, scaled, chosen units
+
+`src/game/reforged_interface.rs`, `frame_hud.rs` (hidden, points, the scale),
+`frame_light.rs` (the portrait), `frame_scroll.rs` (text areas). Checked by
+`tests/maps/reforged-interface`. Each is the player's own: nothing of the
+game's state, so `GetLocalPlayer()` is safe. What's set is saved.
+
+- **`BlzHideOriginFrames(true)`** hides the minimap and its buttons, the
+  portrait, the clock, the hero bar, the info and resource bars, the upper
+  buttons, the idle workers, the console's pictures. The command buttons, the
+  chat and the messages stay, as in UjAPI; where the console was it's black (the
+  world's frame isn't made bigger). A frame shown by the script while hidden is
+  shown. `false`: all as it was. Hiding also
+  keeps the script's places, as `BlzEnableUIAutoPosition(false)` does.
+- **`BlzEnableUIAutoPosition(false)`**: the game's frames the script has placed
+  aren't moved back by the game.
+- **`BlzSetHUDScale(n)`**: hundredths, 50 to 100 (others the nearest);
+  `BlzGetHUDScale` 0.5 to 1. The console, the bars at the top, the minimap, the
+  portrait and the clock are smaller and nearer the middle, the world has the
+  whole window. The hero bar and the idle workers stay at the left edge. A frame
+  the script has placed stays where it is. `BlzLockHUDScale`,
+  `BlzUnlockHUDScale` do nothing: 1.26a's options have no such setting.
+- `BlzEnableSelections(select, circles)` is 1.26a's `EnableSelect`; the two
+  getters see that one's too. `BlzEnableTargetIndicator(false)`: no arrows where
+  units are sent.
+- `BlzChangeMinimapTerrainTex(path)`: any size, made 256 by 256; true if there
+  is such a file.
+- `BlzDisplayChatMessage(player, to, text)`: 0 all, 1 allies, 2 observers, 3
+  one; any other no prefix. 159 bytes with the prefix and the name. No player or
+  a null text: nothing.
+- `SetPortraitLight(model)`: the portrait lit by a light model, as the
+  `DNC...Unit` ones, by the time of the day; `""` the game's own again.
+- `SaveFrameHandle`, `LoadFrameHandle`: the game's hashtable, in the place of a
+  text tag's (`HaveSavedHandle` sees it, `RemoveSavedHandle` takes it out).
+- `BlzFrameToPixelX`/`Y`, `BlzPixelToFrameX`/`Y`: the pixels of
+  `BlzGetLocalClientWidth`/`Height`, from the window's top left, as the
+  mouse's. A frame's y goes up, so 0.6 is pixel 0.
+- `BlzTextAreaFrameSetAutoScroll(f, false)`: a text added leaves the area where
+  it is.
+- `BlzGetLocale`: `enUS`, `ruRU` ..., by the language of the game's texts
+  (`UI\TipStrings.txt`). `BlzIsLocalClientActive`: the window has the
+  keyboard. The two differ from player to player.
+- `BlzGetAnimName`: `birth`, `stand` ..., small letters; `""` for one there
+  isn't.
+- **Origin frames** new here: a hero button's light (6), the two tooltips (11,
+  12), the chat (13), the messages (14), the message above the panel (15), the
+  simple frames' parent (18), the portrait's texts (19, 20: null until this
+  player has had a unit in the portrait, so not the same for every player), the
+  buffs' bar and its label (21, 22).
+
 ### Keys, the mouse, synced data
 
 `src/game/reforged_input.rs`: the window's messages, sent as the frames' events

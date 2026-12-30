@@ -18,10 +18,12 @@ library ReforgedInterfaceMore requires ReforgedLines
     // (The frames by their numbers, as the common part's.)
     function MoreFrames takes nothing returns nothing
         local framehandle f = BlzGetOriginFrame(ConvertOriginFrameType(18), 0)
+        local boolean chosen = BlzFrameIsVisible(BlzGetOriginFrame(ORIGIN_FRAME_COMMAND_BUTTON, 0))
         call SayB("the simple frames' parent", f != null)
         call SayB("the console by its name", f == BlzGetFrameByName("ConsoleUI", 0))
-        call SayB("the portrait's health", BlzGetOriginFrame(ConvertOriginFrameType(19), 0) != null)
-        call SayB("the portrait's mana", BlzGetOriginFrame(ConvertOriginFrameType(20), 0) != null)
+        // (None till somebody's in the portrait: nobody is in a replay.)
+        call SayB("the portrait's health", BlzGetOriginFrame(ConvertOriginFrameType(19), 0) != null or not chosen)
+        call SayB("the portrait's mana", BlzGetOriginFrame(ConvertOriginFrameType(20), 0) != null or not chosen)
         call SayB("the buffs' bar", BlzGetOriginFrame(ConvertOriginFrameType(21), 0) != null)
         call Say("the buffs' label", BlzFrameGetText(BlzGetOriginFrame(ConvertOriginFrameType(22), 0)))
         // Pixels.

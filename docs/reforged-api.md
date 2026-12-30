@@ -261,6 +261,20 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   whether a Shift's own press has Shift in the meta keys (it has, in ours),
   the number `EVENT_PLAYER_KEY` gives (that of down or up), keys in a dialog and
   without control (told).
+- The interface (`tests/maps/reforged-interface`), UjAPI by `WC3RUN_MODS` only.
+  The same: hiding and showing the origin frames, the selection, the arrows,
+  hashtables, the chat's prefixes. Else:
+  - `BlzChangeMinimapTerrainTex` answers false there and changes nothing, true
+    and drawn in ours;
+  - a hero button's light and the two tooltips are null there till the game makes
+    them; ours makes the tooltips as they're asked for;
+  - an animation there isn't: 11 is `alternate` there, "" in ours;
+  - `BlzDisplayChatMessage` with a null player writes a line there, nothing in
+    ours; its observers are `[Referees]` there, `[Observers]` in ours.
+  - `BlzIsLocalClientActive` is false there with the window told it's active.
+  It hasn't the HUD's scale, the pixels, a text area's scrolling. Not known of
+  Reforged: the scale's least and whether the hero bar goes with it, which way a
+  pixel's y goes (ours: the mouse's), the names for numbers past `portrait`.
 
 ## The plan
 
@@ -269,11 +283,12 @@ from what the game already has to what it hasn't at all.
 
 1. **The ground.** Done: the comparing map and its runner, the bits,
    `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
-   `Convert...`s and 1345 constants, held to the tables by a test
+   `Convert...`s and 1356 constants, held to the tables by a test
    (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
-   45 constants wait for their natives, being of 1.26a's own types, whose
+   31 constants wait for their natives, being of 1.26a's own types, whose
    natives take them and don't know them: events (10), 13 players' colours,
-   the camera's fields (7), a race; and 14 of the frames'.
+   the camera's fields (7), a race. 3 of the frames' events are left out: 1.26a's
+   frames don't tell them.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
    triggers (9), queued orders.
 3. **Abilities and items.** Done: a unit's ability by its handle, its cooldown,
@@ -288,10 +303,10 @@ from what the game already has to what it hasn't at all.
    effects on command buttons (4).
 6. **Input and the rest:** keys, mouse, synced data done (19 natives, 7
    events); sounds done (11);
-   the camera's (5), what stays of the frames (HUD, tooltips).
+   the interface done (24: HUD, tooltips, chosen units); the camera's (5).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
    colour and turned (26), fog (13), the camera (16),
-   abilities (6), units (6), input (5), frames (9), triggers (2).
+   abilities (6), units (6), input (5), triggers (2).
 8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
    system of its own, state saved, an interface), Reforged's water (12: on our
    water), cinematics by a model. To be agreed on one by one; until then
