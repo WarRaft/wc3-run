@@ -514,10 +514,14 @@ CommandCard_Clicked 0x6f380ca0 f
 Pref_MaxFps_Register 0x6f383670 f
 Collision_SizeClass 0x6f38ada0 f
 Ray_PointAt 0x6f38b0b0 f
+WorldFrame_SetFog 0x6f38be00 f
+WorldFrame_ResetFog 0x6f38be80 f
 World_LightPreset 0x6f38c470 f
+WorldFrame_SaveFog 0x6f38df00 f
 WorldFrame_DayPart 0x6f3903f0 f
 World_SetSky 0x6f390590 f
 WorldFrame_TargetArrows 0x6f390ee0 f
+WorldFrame_LoadFog 0x6f391a30 f
 World_DrawStage 0x6f395620 f
 World_Draw 0x6f395900 f
 WorldFrame_PickOn 0x6f3965c0 f
@@ -575,6 +579,7 @@ jass_ConvertDamageType 0x6f3b2880 f
 jass_ConvertWeaponType 0x6f3b2890 f
 jass_ConvertSoundType 0x6f3b28a0 f
 jass_ConvertPathingType 0x6f3b28b0 f
+Game_MaySave 0x6f3b28c0 f
 jass_Deg2Rad 0x6f3b29d0 f
 jass_Rad2Deg 0x6f3b29f0 f
 jass_Sin 0x6f3b2a10 f
@@ -684,6 +689,7 @@ jass_DestroyLightning 0x6f3b4150 f
 jass_GetTerrainCliffLevel 0x6f3b4190 f
 jass_SetWaterDeforms 0x6f3b4240 f
 jass_GetTerrainVariance 0x6f3b4250 f
+Pathing_Bits 0x6f3b4280 f
 jass_IsTerrainPathable 0x6f3b42d0 f
 jass_SetTerrainPathable 0x6f3b42f0 f
 jass_CreateImage 0x6f3b4320 f
@@ -1819,6 +1825,8 @@ JassLex_Hex 0x6f4663b0 f
 JassLex_Rawcode 0x6f466450 f
 JassLex_Real 0x6f466690 f
 JassLex_String 0x6f466770 f
+Pathing_OffWithAll 0x6f468f60 f
+Pathing_Off 0x6f468f90 f
 Agents_Walk 0x6f46d0b0 f
 Agents_WalkClass 0x6f46d1b0 f
 Class_Is 0x6f471910 f
@@ -2025,8 +2033,10 @@ Texture_FindKept 0x6f4e1410 f
 Texture_Load 0x6f4e3be0 f
 Emitters_Pass 0x6f4e45a0 f
 SceneCamera_Set 0x6f4e6c80 f
+Fog_SetColor 0x6f4e82b0 f
 Light_SetColor 0x6f4e82c0 f
 Light_SetVector 0x6f4e82d0 f
+Fog_SetByte 0x6f4e8370 f
 Light_SetNumber 0x6f4e8380 f
 Sprite_TimeBy 0x6f4e8720 f
 Light_On 0x6f4ea030 f
@@ -2198,6 +2208,7 @@ Fdf_Definition 0x6f5c7920 f
 Fdf_LoadFirstToc 0x6f5c8510 f
 Frame_Create 0x6f5c9560 f
 SimpleFrame_Create 0x6f5c9610 f
+Interface_Text 0x6f5c9650 f
 Fdf_Register 0x6f5d8370 f
 Fdf_LoadFile 0x6f5d8ca0 f
 Fdf_LoadToc 0x6f5d8de0 f

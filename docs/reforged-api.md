@@ -291,6 +291,19 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   It hasn't the HUD's scale, the pixels, a text area's scrolling. Not known of
   Reforged: the scale's least and whether the hero bar goes with it, which way a
   pixel's y goes (ours: the mouse's), the names for numbers past `portrait`.
+- The fog, checkpoints, the rest (`tests/maps/reforged-world`; UjAPI's lines the
+  same by its own launcher). It hasn't the fog's 12, `BlzIsTerrainPathableEx`,
+  the talents, the cinematics' switch, the lamps' two. Else:
+  - `ParseTags` there gives 0 for an ability's data and cost, a unit's tag as it's
+    written, an unknown field as it's written; ours the numbers of a tooltip, 0 for
+    an unknown field;
+  - `SaveGameCheckpoint` writes no file there.
+
+  By the names and the texts of Reforged's editor: the fog's styles 3 ("Volumetric",
+  `HEIGHT`) to 5, the layer, the second linear fog and its most ("Max Opacity"),
+  5 checkpoints at first (`bj_MAX_CHECKPOINTS`), pathing's true for off. Not
+  known of Reforged: the fog's exact curves, what `ResetTerrainFog` leaves of the new
+  values, `showWindow`'s window, what else `ParseTags` reads.
 
 ## The plan
 
@@ -321,7 +334,7 @@ from what the game already has to what it hasn't at all.
    the camera's done (18, its 7 fields); the interface done (24: HUD, tooltips,
    chosen units).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
-   colour and turned (26), fog (13),
+   colour and turned (26), fog done (12),
    abilities (6), units (6), input (5), triggers (2).
 8. **What the game hasn't:** equipment and bags (33 and 10 of the items: a
    system of its own, state saved, an interface), Reforged's water (12: on our

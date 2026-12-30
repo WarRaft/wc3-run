@@ -3958,9 +3958,32 @@
       "source": "manual"
     },
     {
+      "at": "0x6F38BE00",
+      "name": "WorldFrame_SetFog",
+      "conv": "thiscall",
+      "about": "(style, start, end, density, the colour's address; pops 0x14): SetTerrainFogEx's. The frame is the interface's +0x3BC, its fog +0x334; the style's Direct3D one by a table at 0x6FA88F7C: 0 linear, 1 exp, 2 exp2, none past them.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F38BE80",
+      "name": "WorldFrame_ResetFog",
+      "conv": "fastcall",
+      "about": "(the world's frame): the fog of UI\\MiscData.txt's [TerrainZFog], not the map's own. ResetTerrainFog's; the frame's made with it too.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F38C470",
       "name": "World_LightPreset",
       "about": "(the preset, on) 0 the sky's (the lights of its own model, +0x354), 1 the ground's (+0x338), 2 the units' (+0x33c), 3 a menu's: grey ambient, no sun.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F38DF00",
+      "name": "WorldFrame_SaveFog",
+      "about": "The fog's five values and the sky written to a save.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3985,6 +4008,13 @@
       "name": "WorldFrame_TargetArrows",
       "conv": "thiscall",
       "about": "The arrows where units are sent: the place, the colour.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F391A30",
+      "name": "WorldFrame_LoadFog",
+      "about": "A save's fog and sky read.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4398,6 +4428,13 @@
       "conv": "(I)Hpathingtype;",
       "status": "replaced",
       "source": "native"
+    },
+    {
+      "at": "0x6F3B28C0",
+      "name": "Game_MaySave",
+      "about": "Whether it's a game of one and not a replay: SaveGame does nothing else.",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F3B29D0",
@@ -5161,6 +5198,13 @@
       "conv": "(RR)I",
       "status": "replaced",
       "source": "native"
+    },
+    {
+      "at": "0x6F3B4280",
+      "name": "Pathing_Bits",
+      "about": "A pathingtype's bits: 0xFF for 0 (any), 2 to 0x80 for 1 to 7, else 0.",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F3B42D0",
@@ -13219,6 +13263,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F468F60",
+      "name": "Pathing_OffWithAll",
+      "conv": "fastcall",
+      "about": "(x's address, y's; the pathing types' bits, an agent left out or 0; pops 8): whether it's off there for the ground, buildings, units or destructables. IsPointBlighted's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F468F90",
+      "name": "Pathing_Off",
+      "conv": "fastcall",
+      "about": "(x's address, y's; the pathing types' bits, 0): whether the ground's pathing is off there. IsTerrainPathable's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F46D0B0",
       "name": "Agents_Walk",
       "conv": "fastcall",
@@ -14815,6 +14875,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4E82B0",
+      "name": "Fog_SetColor",
+      "conv": "fastcall",
+      "about": "(the fog, which; the colour's address; pops 4): Fog_SetByte's of a colour.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4E82C0",
       "name": "Light_SetColor",
       "conv": "fastcall",
@@ -14831,10 +14899,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4E8370",
+      "name": "Fog_SetByte",
+      "conv": "fastcall",
+      "about": "(the fog, which; the value; pops 4). A fog's values are its +0x10's array of objects, each value at +0x1C: 0 colour, 1 style, 2 density, 3 start, 4 end.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4E8380",
       "name": "Light_SetNumber",
       "conv": "fastcall",
       "about": "EDX 2 its ambient's strength, 3 its own.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E8380",
+      "name": "Fog_SetReal",
+      "conv": "fastcall",
+      "about": "(the fog, which; the value; pops 4): Fog_SetByte's of a real.",
       "status": "replaced",
       "source": "manual"
     },
@@ -16162,6 +16246,14 @@
       "name": "SimpleFrame_Create",
       "conv": "fastcall",
       "about": "A CSimpleFrame made of its definition by name: (name, parent; context).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5C9650",
+      "name": "Interface_Text",
+      "conv": "fastcall",
+      "about": "(a name, to; the size; pops 4): an interface's text (GlobalStrings.fdf) by its name, \"\" for none. GetLocalizedString's.",
       "status": "replaced",
       "source": "manual"
     },

@@ -7,9 +7,10 @@ here=$(cd "$(dirname "$0")/../../.." && pwd)
 . "$here/tests/release.sh"
 mkdir -p "$game/Maps/Test" "$to"
 cp "$here/tests/maps/reforged-fog/build/reforged-fog.w3x" "$game/Maps/Test/"
+to=$(cd "$to" && pwd)
 script= i=0
 while [ $i -lt 14 ]; do script="$script+$((i + 1))600ms:shot $to/fog-$i.bmp;"; i=$((i + 1)); done
-cd "$to" && WC3RUN_ACTIVE=1 RUST_LOG=${RUST_LOG:-wc3_run=info} WC3RUN_SCRIPT="$script" "$(release_of "$here")/wc3-run" "$game/War3.exe" -window -loadfile 'Maps\Test\reforged-fog.w3x' > "$to/fog.log" 2>&1 &
+WC3RUN_ACTIVE=1 RUST_LOG=${RUST_LOG:-wc3_run=info} WC3RUN_SCRIPT="$script" "$(release_of "$here")/wc3-run" "$game/War3.exe" -window -loadfile 'Maps\Test\reforged-fog.w3x' > "$to/fog.log" 2>&1 &
 pid=$!
 i=0
 while kill -0 $pid 2>/dev/null && [ $i -lt 60 ] && [ ! -f "$to/fog-13.bmp" ]; do sleep 1; i=$((i + 1)); done
