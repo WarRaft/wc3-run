@@ -4,5 +4,5 @@ version=2
 
 [D000]
 _parent=BOct
-file="units\\human\\Footman\\Footman"
+file="units\human\Footman\Footman"
 numVar=1

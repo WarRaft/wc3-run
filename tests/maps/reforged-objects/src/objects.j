@@ -55,6 +55,8 @@ library ReforgedObjects initializer Init requires ReforgedFamily, ReforgedRows, 
     private function Init takes nothing returns nothing
         call FogEnable(false)
         call FogMaskEnable(false)
+        call SetTimeOfDay(12.0)
+        call SetTimeOfDayScale(0.0)
         call At(0.0, false, function Run)
         call At(0.25, true, function Camera)
         call At(2.0, false, function ReforgedRows_Die)

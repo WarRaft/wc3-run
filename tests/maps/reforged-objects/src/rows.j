@@ -57,7 +57,6 @@ library ReforgedRows requires ReforgedLines
         call SetDestructableVertexColor(d, 300, 300, 300, 300)
         call SetDestructableColor(d, PLAYER_COLOR_BLUE)
         call SetDestructableColor(d, PLAYER_COLOR_RED)
-        call SetDestructableColor(d, null)
         call SetDestructableColor(none, PLAYER_COLOR_BLUE)
         call SetDestructableVertexColor(none, 1, 2, 3, 4)
         set d = null

@@ -7444,7 +7444,7 @@ about = "(whether): its shadow on the ground (+0x84: -2 shown, -3 hidden, -1 not
 at = 0x6F269120
 name = "Destructable_Tint"
 conv = "fastcall"
-about = "Its type's tint by the ground's light put into its sprite, the alpha as it is."
+about = "Its type's tint by the ground's light put into its sprite, its alpha with it."
 
 [[function]]
 at = 0x6F269750
@@ -7569,3 +7569,9 @@ about = "Its model let go, long out of view."
 at = 0x6F784040
 name = "Doodads_Read"
 about = "war3map.doo read: in the game destructables' types go to the game, not into the list."
+
+[[function]]
+at = 0x6F771870
+name = "Doodad_ModelMade"
+conv = "thiscall"
+about = "(the doodad): Doodad_MakeModel's, its model just made: flag 0x20 what method +0x9C says of it."

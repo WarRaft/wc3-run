@@ -62,12 +62,14 @@ const NOTHING: u32 = u32::from_be_bytes(*b"YTpb");
 /// A destructable's look brought up: the model that moves put (thiscall: a
 /// time's place, whether at once), the still or dead one put back, its
 /// texture (1: the blight looked at first), its tint by the ground's light,
-/// its shadow shown (thiscall: whether). A type's name (fastcall).
+/// its shadow shown (thiscall: whether); all of it after a save's load. A
+/// type's name (fastcall).
 const MOVES: u32 = 0x6F26_9EA0;
 const STILL: u32 = 0x6F26_A010;
 const TEXTURE: u32 = 0x6F26_9750;
 const LIT: u32 = 0x6F26_9120;
 const SHADOW: u32 = 0x6F26_8F90;
+const LOADED: u32 = 0x6F26_A170;
 const NAME: u32 = 0x6F26_8DF0;
 /// The image left in the fog of one that's seen no more (thiscall: it; the
 /// destructable, 4 more).
@@ -75,13 +77,11 @@ const GHOST: u32 = 0x6F2C_6E20;
 /// The axes of a destructable on the ground (fastcall: where to, EAX its
 /// facing's place; its x's and y's places, the radius, the most it leans).
 const ON_GROUND: u32 = 0x6F26_7690;
-/// A sprite's axes (a method: 9 floats' place), its alpha (fastcall: the
-/// sprite, the alpha; 1: brought up to it), its time (thiscall: a real),
+/// A sprite's axes (a method: 9 floats' place), its time (thiscall: a real),
 /// whether what the animation fires is held (fastcall), its step (fastcall:
 /// the sprite, 0; the seconds, 0). A widget's colour of a player (thiscall:
 /// the player, -1 for none; the colour).
 const M_AXES: u32 = 0x18;
-const ALPHA: u32 = 0x6F4D_3250;
 const TIME: u32 = 0x6F4D_3010;
 const HELD: u32 = 0x6F4D_31D0;
 const STEP: u32 = 0x6F4D_2CF0;
@@ -109,11 +109,11 @@ const D_INSTANCE: u32 = 0x58;
 /// Theirs (thiscall: the world): those in a circle (where its x and y are,
 /// the radius, the list to, the type, whether by how near), in a rect (4
 /// floats' place, the list to, the type), one's animation (its number, the
-/// name, whether by chance, 0), one's model made (the doodad, 1).
+/// name, whether by chance, 0), one's model just made (the doodad).
 const IN_CIRCLE: u32 = 0x6F77_98F0;
 const IN_RECT: u32 = 0x6F77_9BD0;
 const ANIMATE: u32 = 0x6F77_91B0;
-const INSTANCE_MADE: u32 = 0x6F77_D9D0;
+const INSTANCE_MADE: u32 = 0x6F77_1870;
 /// A sprite's colour of a player (fastcall: the sprite, the player; the
 /// colour): of a sprite it takes its instance alone.
 const SPRITE_COLOR: u32 = 0x6F31_4C80;
@@ -263,13 +263,8 @@ fn lean(cpu: &mut dyn Cpu, d: u32, look: &Look) {
 }
 
 fn tint(cpu: &mut dyn Cpu, d: u32) {
-    let s = rd(d + SPRITE);
-    if s == 0 {
-        return;
-    }
-    hook::call_fast(cpu, LIT, d, 0, &[]);
-    if let Some(t) = look_at(d).and_then(|l| l.tint) {
-        hook::call_fast(cpu, ALPHA, s, t >> 24, &[1]);
+    if rd(d + SPRITE) != 0 {
+        hook::call_fast(cpu, LIT, d, 0, &[]);
     }
 }
 
@@ -402,6 +397,15 @@ fn on_still(c: &mut Call, original: u32) -> u32 {
     on_model(c, original, &[])
 }
 
+/// The game brings each up when ours is read already.
+fn on_loaded(c: &mut Call, original: u32) -> u32 {
+    let (d, edx) = (c.ecx, c.edx);
+    let look = look_at(d).unwrap_or_default();
+    let r = as_skin(c.cpu, d, &look, |cpu| hook::call_fast(cpu, original, d, edx, &[]));
+    again(c.cpu, d);
+    r
+}
+
 /// Its texture, its shadow: its skin's.
 fn on_part(c: &mut Call, original: u32) -> u32 {
     let (d, edx, arg) = (c.ecx, c.edx, c.arg(0));
@@ -409,7 +413,7 @@ fn on_part(c: &mut Call, original: u32) -> u32 {
     as_skin(c.cpu, d, &look, |cpu| hook::call_fast(cpu, original, d, edx, &[arg]))
 }
 
-/// Its tint in place of its type's.
+/// Its tint in place of its type's (the game sets a tint's alpha too).
 fn on_lit(c: &mut Call, original: u32) -> u32 {
     let (d, edx) = (c.ecx, c.edx);
     let look = look_at(d).unwrap_or_default();
@@ -419,7 +423,7 @@ fn on_lit(c: &mut Call, original: u32) -> u32 {
             return hook::call_fast(cpu, original, d, edx, &[]);
         }
         let own = rd(r + TINT);
-        wr(r + TINT, 0xFF00_0000 | look.tint.unwrap_or(own));
+        wr(r + TINT, look.tint.unwrap_or(own));
         let v = hook::call_fast(cpu, original, d, edx, &[]);
         wr(r + TINT, own);
         v
@@ -562,11 +566,11 @@ fn set_doodads_color_rect(c: &mut Call) -> u64 {
 }
 
 fn on_instance(c: &mut Call, original: u32) -> u32 {
-    let (world, edx, args) = (c.ecx, c.edx, [c.arg(0), c.arg(1)]);
-    let r = hook::call_fast(c.cpu, original, world, edx, &args);
-    let i = rd(args[0] + D_INDEX);
+    let (world, edx, d) = (c.ecx, c.edx, c.arg(0));
+    let r = hook::call_fast(c.cpu, original, world, edx, &[d]);
+    let i = rd(d + D_INDEX);
     if let Some(color) = kept(|k| k.doodads.get(&i).copied()) {
-        paint(c.cpu, args[0], color);
+        paint(c.cpu, d, color);
     }
     r
 }
@@ -582,9 +586,10 @@ const AROUND: &[(u32, u16, Around, usize)] = &[
     (TEXTURE, 4, on_part, 0),
     (SHADOW, 4, on_part, 0),
     (LIT, 0, on_lit, 0),
+    (LOADED, 0, on_loaded, 0),
     (GHOST, 20, on_ghost, 0),
     (NAME, 0, on_name, 0),
-    (INSTANCE_MADE, 8, on_instance, 1),
+    (INSTANCE_MADE, 4, on_instance, 1),
 ];
 
 pub fn install(cpu: &mut dyn Cpu) {
@@ -645,15 +650,10 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
         doodads.push((r.u32()?, r.u32()?));
     }
     // The model and its animation are the save's, the rest is brought up
-    // by the type before this is read.
+    // after this (`on_loaded`).
     for (id, look) in looks {
         if let Some(d) = agent(cpu, id) {
-            let look = change(cpu, d, |l| *l = look);
-            if look.skin != 0 && rd(d + SPRITE) != 0 {
-                hook::call_fast(cpu, TEXTURE, d, 0, &[0]);
-                shadow(cpu, d);
-            }
-            again(cpu, d);
+            change(cpu, d, |l| *l = look);
         }
     }
     let many = if rd(WORLD) == 0 { 0 } else { rd(rd(WORLD) + COUNT) };
