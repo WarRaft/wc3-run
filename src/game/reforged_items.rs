@@ -456,7 +456,7 @@ fn set_item_color(c: &mut Call) -> u64 {
 // Skins.
 
 /// A type's record in `table`, 0 without one.
-fn record(cpu: &mut dyn Cpu, table: (u32, u32), of: u32) -> u32 {
+pub(super) fn record(cpu: &mut dyn Cpu, table: (u32, u32), of: u32) -> u32 {
     let at = heap::alloc(4);
     wr(at, of);
     let hash = hook::call_fast(cpu, HASH, at, 0, &[]);
@@ -485,9 +485,9 @@ fn look(cpu: &mut dyn Cpu, unit: bool, of: u32) -> Option<(u32, u32, u32)> {
     (!chars(l.0).is_empty()).then_some(l)
 }
 
-/// An animation played on: its method gives a number in the FPU, to be
-/// taken off it.
-fn animate(cpu: &mut dyn Cpu, unit: u32, animation: u32) {
+/// A widget's animation played on (its number, flags, 1): its method gives a
+/// number in the FPU, to be taken off it.
+pub(super) fn animate(cpu: &mut dyn Cpu, unit: u32, animation: u32, flags: u32, last: u32) {
     static STUB: AtomicU32 = AtomicU32::new(0);
     let mut stub = STUB.load(Ordering::Relaxed);
     if stub == 0 {
@@ -501,7 +501,7 @@ fn animate(cpu: &mut dyn Cpu, unit: u32, animation: u32) {
         STUB.store(page, Ordering::Relaxed);
         stub = page;
     }
-    cpu.call(stub, &[rd(rd(unit) + M_ANIMATE), unit, animation, 0, 1]);
+    cpu.call(stub, &[rd(rd(unit) + M_ANIMATE), unit, animation, flags, last]);
 }
 
 fn skin_of(widget: u32) -> u32 {
@@ -565,7 +565,7 @@ fn dress(cpu: &mut dyn Cpu, widget: u32, skin: u32) {
             hook::call_fast(cpu, SHADOW, widget, 0, &[1, 0]);
         }
     }
-    animate(cpu, widget, animation);
+    animate(cpu, widget, animation, 0, 1);
     if !dead {
         hook::call_fast(cpu, CIRCLES, widget, 0, &[u32::MAX]);
         hook::call_fast(cpu, LIFE_BAR, widget, 0, &[]);
