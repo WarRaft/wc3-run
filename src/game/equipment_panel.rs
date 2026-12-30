@@ -618,6 +618,10 @@ fn lost(cpu: &mut dyn Cpu, unit: u32) {
 
 /// Each frame presented: the button by a unit with a bag, the panel as it is.
 pub fn frame(cpu: &mut dyn Cpu) {
+    // (No bags in this map: nothing to do.)
+    if !super::reforged_equipment::on() {
+        return;
+    }
     let ui = rd(GAME_UI);
     if ui == 0 || host::is_loading() {
         return;

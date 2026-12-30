@@ -805,11 +805,14 @@ units fighting, about 24 ms a step with a hundred bags as with none.
 ### The bag's panel
 
 `src/game/equipment_panel.rs`; checked by `MAP=reforged-bags
-tests/maps/reforged.sh` (clicks, their replay, a save loaded), a game of two by
-`MAP=reforged-bags-net tests/maps/frame-events-net.sh`, its looks by pictures.
+tests/maps/reforged.sh` (clicks, their replay, a save loaded); games of two by
+`MAP=reforged-bags-net tests/maps/frame-events-net.sh`, `reforged-bags-control`
+(an ally, an observer), `reforged-bags-life` (its unit dies, is another's,
+turns, loses its bag; items given, pawned); its looks by pictures.
 Reforged's own panel is told of only in words, so the layout and the clicks are
-ours, the art is 1.26a's of the player's race. Its two hooks are off till a unit
-with a bag is chosen.
+ours, the art is 1.26a's of the player's race. Its three hooks are off till a
+unit with a bag is chosen. A frame costs 17 µs with a bag, 51 with the panel
+open and 30 places full, nothing in a map with no bags.
 
 - **Opened** by the bag's button on the unit's card or by the one over the
   inventory; closed by them, by Esc, by another unit chosen. The 9 slots (only
@@ -820,8 +823,10 @@ with a bag is chosen.
   worn one that can be used is used). An item that wants a target asks for it as
   from the inventory.
 - **Right click** picks an item up, as in the inventory, from there too; the
-  next click puts it in a place of the bag, on the unit, in the inventory or on
-  the ground. Two items change places. Esc puts it back, the panel stays.
+  next click puts it in a place of the bag, on the unit, in the inventory, on
+  the ground, gives it to a hero or pawns it at a shop (the unit goes there).
+  Two items change places. Esc puts it back, the panel stays. One that's gone,
+  or whose unit is, leaves the mouse.
 - The tooltip is the item's with its kind; charges and the cooldown's clock as
   in the inventory.
 - **Who**: the unit's owner and an ally with full control. Others look at it
