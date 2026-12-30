@@ -1,0 +1,12 @@
+# The first player: the panel opened, a ring put on, the shield of the bag
+# carried to its slot, the claws of the inventory to the bag, the potion drunk.
++4000ms:click 0.725 0.795
++5000ms:click 0.425 0.561
++6000ms:rclick 0.515 0.561
++6600ms:click 0.56 0.491
++7500ms:rclick 0.713 0.902
++8100ms:click 0.425 0.621
++9000ms:click 0.56 0.561
+# The other's hero.
++14500ms:click 0.725 0.795
++15200ms:click 0.47 0.561

@@ -1,0 +1,37 @@
+# What the player clicks (WC3RUN_SCRIPT, a step a line). The panel opened by
+# its button; both rings put on, the potion drunk.
++3000ms:click 0.725 0.795
++3800ms:click 0.425 0.561
++4600ms:click 0.47 0.561
++5400ms:click 0.56 0.561
+# The boots of the inventory carried to their slot; the shield of the bag to
+# its; the claws carried to the wrong slot: they go to their own.
++6200ms:rclick 0.665 0.902
++6800ms:click 0.425 0.491
++7600ms:rclick 0.515 0.561
++8200ms:click 0.56 0.491
++9000ms:rclick 0.713 0.902
++9600ms:click 0.425 0.312
+# The wand of the bag at a place of the ground.
++10400ms:click 0.605 0.561
++11000ms:click 0.3 0.4
+# The circlet of the bag to a slot of the inventory; the inventory's gloves to
+# a place of the bag; the boots taken off by a click.
++12800ms:rclick 0.65 0.561
++13400ms:click 0.665 0.902
++14200ms:rclick 0.665 0.966
++14800ms:click 0.47 0.681
++15600ms:click 0.425 0.491
+# A ring carried to the ground; the worn wand used at a place.
++16400ms:rclick 0.65 0.312
++17000ms:click 0.35 0.45
++18600ms:click 0.56 0.491
++19000ms:click 0.3 0.5
+# Closed by Esc, opened by the card's button; an item picked up and given up
+# by Esc, then by the right button.
++21000ms:key 1B
++21600ms:click 0.851 0.957
++22400ms:rclick 0.605 0.561
++23000ms:key 1B
++23600ms:rclick 0.605 0.561
++24200ms:rclick 0.425 0.621

@@ -1,0 +1,10 @@
+# The second player: opened by the card's button, both rings put on, one
+# carried to the ground.
++4000ms:click 0.851 0.957
++5000ms:click 0.425 0.561
++5700ms:click 0.47 0.561
++6600ms:rclick 0.65 0.312
++7200ms:click 0.35 0.45
+# The other's hero.
++14500ms:click 0.725 0.795
++15200ms:click 0.47 0.561

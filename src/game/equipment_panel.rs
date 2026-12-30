@@ -18,7 +18,7 @@ use crate::game::features::Native;
 use crate::game::{frame_events, frame_hud, frames, inspector, reforged_input, reforged_interface, reforged_items, reforged_units};
 use crate::win::{heap, host, window::Msg};
 use crate::{hook, mem};
-use stand_in::{Move, act, bag_size, bagged, can_wear, cooldown, kind, worn};
+use super::reforged_equipment::{Move, act, bag_ability, bag_size, bagged, can_wear, cooldown, kind, worn};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -36,12 +36,13 @@ const SELECTION_SHOWN: u32 = 0x6F41_FA00;
 const IN_REPLAY: u32 = 0x6F53_F160;
 
 /// The interface: its world's frame, info bar (its inventory's bar), the
-/// console; the mode of the mouse now, the one that asks for a target, the
+/// commands' card, the console; the mode of the mouse now, the one that asks for a target, the
 /// one that chooses.
 const GAME_UI: u32 = 0x6FAB_4F80;
 const WORLD_FRAME: u32 = 0x3BC;
 const INFO_BAR: u32 = 0x3C4;
 const INVENTORY: u32 = 0x148;
+const CARD: u32 = 0x3C8;
 const CONSOLE: u32 = 0x428;
 const MODE: u32 = 0x1B4;
 const TARGET_MODE: u32 = 0x210;
@@ -54,6 +55,8 @@ const MODE_END: u32 = 0x6F2F_B920;
 /// A click on the inventory's slot in it (thiscall: the event; the button
 /// at its +0xC); a button's slot (thiscall: the bar; -1 for none).
 const MODE_SLOT_CLICKED: u32 = 0x6F37_7080;
+/// A click on the card in the one that chooses (thiscall: the event).
+const CARD_CLICKED: u32 = 0x6F38_0CA0;
 const BAR_SLOT: u32 = 0x6F34_70A0;
 /// The item the bar's drag took, its unit's.
 const BAR_CARRIED: u32 = 0x138;
@@ -78,14 +81,19 @@ const COMMANDED_BY: u32 = 0x6F28_5D10;
 const COMMANDED: u32 = 0x6F28_5DC0;
 const LEVEL: u32 = 0x6F2A_0210;
 /// An item: its type, flags (0x200 it can be used), charges, its order of use
-/// (thiscall: 1), what it's used on (thiscall: a command's `how`).
+/// (thiscall: 1), how it's used (thiscall: a command's `how`; 1: with no
+/// target).
 const TYPE: u32 = 0x30;
 const ITEM_FLAGS: u32 = 0x20;
 const USABLE: u32 = 0x200;
 const CHARGES: u32 = 0x84;
 const USE_ORDER: u32 = 0x6F2B_6CC0;
 const USE_HOW: u32 = 0x6F2B_6E20;
+const AT_ONCE: u32 = 1;
 const NO_ORDER: u32 = 0xD_0142;
+
+/// A type's icon (fastcall: the type, 0).
+const ART: u32 = 0x6F32_DCB0;
 
 /// Storm's memory, which the game gives back with the frame.
 const ALLOC: u32 = 0x6F6E_B5B2;
@@ -93,6 +101,7 @@ const ALLOC: u32 = 0x6F6E_B5B2;
 /// with its data), a text (the parent, its layer, 1), a picture (the same).
 const BUTTON: u32 = 0x6F60_30E0;
 const COMMAND_BUTTON: u32 = 0x6F35_E4E0;
+const COMMAND_BUTTON_KIND: u32 = 0x6F93_EBC4;
 const COMMAND_BUTTON_SIZE: u32 = 0x1B8;
 const STRING: u32 = 0x6F60_D580;
 const STRING_SIZE: u32 = 0xC4;
@@ -101,6 +110,7 @@ const TEXTURE_SIZE: u32 = 0xE8;
 /// A button's (thiscall): the mouse's buttons it takes (0x10 left, 0x40
 /// right), turned on or off, its click told (a number, whom).
 const BUTTON_TAKES: u32 = 0x6F60_3030;
+const TAKES: u32 = 0x140;
 const BUTTON_ON: u32 = 0x6F60_2FE0;
 const BUTTON_TOLD: u32 = 0x6F60_3040;
 /// A command's button: its pictures (one pressed), its data; its icon
@@ -123,9 +133,10 @@ const MAKE_CLOCK: u32 = 0x6F33_7660;
 const SPRITE_OF: u32 = 0x6F60_EDE0;
 const SPRITE_ASKS: u32 = 0x6F4E_8720;
 /// The data (thiscall): made nothing, its target (an object, which); its
-/// hotkey.
+/// ability's id, its hotkey.
 const DATA_NONE: u32 = 0x6F34_22F0;
 const DATA_TARGET: u32 = 0x6F33_7990;
+const DATA_ID: u32 = 4;
 const DATA_HOTKEY: u32 = 0x5AC;
 /// The inventory's slots: their size, their clock's scale (reals there).
 const SLOT_SIZE: u32 = 0x6F93_9F28;
@@ -180,7 +191,7 @@ const BAG_SIZE: f32 = 0.0165;
 const WORN_AT: [(usize, usize); WORN] = [(0, 0), (0, 1), (0, 2), (0, 3), (5, 0), (5, 1), (2, 3), (3, 3), (5, 2)];
 /// Which kind goes in each (`EQUIPMENT_TYPE_...`), its picture while empty.
 const WORN_KIND: [usize; WORN] = [1, 2, 3, 4, 5, 5, 6, 7, 8];
-const KIND_ICONS: [&str; 9] = ["", "HelmutPurple", "SteelArmor", "Glove", "Boots", "GoldRing", "SteelMelee", "HumanArmorUpOne", "Talisman"];
+const KIND_ICONS: [&str; 9] = ["", "HelmutPurple", "MoonArmor", "Glove", "Boots", "GoldRing", "SteelMelee", "HumanArmorUpOne", "Talisman"];
 const BAG_ICON: &str = "ReplaceableTextures\\CommandButtons\\BTNDust.blp";
 /// Their names: English, Russian.
 const KINDS: [[&str; 9]; 2] = [
@@ -234,6 +245,8 @@ struct Panel {
     worn: Vec<Slot>,
     slots: Vec<Slot>,
     unit: Id,
+    /// Whose icon the bag's button has.
+    ability: u32,
     open: bool,
     laid: (usize, bool),
     said: [String; 3],
@@ -244,8 +257,8 @@ struct Panel {
 static PANEL: Mutex<Option<Panel>> = Mutex::new(None);
 /// Ours in the console: the panel, the bag's button.
 static MINE: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
-/// The original of what a click on the inventory does while a target's asked.
-static HOOK: Mutex<Option<hook::Switch>> = Mutex::new(None);
+/// On from the first unit with a bag the player chooses.
+static HOOKS: Mutex<Vec<hook::Switch>> = Mutex::new(Vec::new());
 /// The item of the bag or the equipment picked up.
 static CARRIED: Mutex<Option<Id>> = Mutex::new(None);
 /// How far each slot's clock is, by its button.
@@ -377,7 +390,6 @@ fn make(cpu: &mut dyn Cpu, ui: u32) -> Panel {
     });
     let bag = slot_button(cpu, console, BAG_BUTTON, BAG_SIZE);
     put(cpu, bag, BOTTOM_RIGHT, bar, TOP_RIGHT, BAG_AT);
-    with_text(cpu, BAG_ICON, |cpu, at| hook::call_fast(cpu, ICON, bag, at, &[]));
     let l = language(cpu);
     tooltip(cpu, bag, BAG_NAME[l], "");
     fast(cpu, BUTTON_ON, bag, &[1]);
@@ -611,13 +623,26 @@ pub fn frame(cpu: &mut dyn Cpu) {
         }
         return;
     }
-    let p = kept.get_or_insert_with(|| make(cpu, ui));
+    let p = kept.get_or_insert_with(|| {
+        switch(true);
+        make(cpu, ui)
+    });
     let id = id_of(unit);
     if p.unit != id {
         p.unit = id;
         p.open = false;
     }
+    let ability = bag_ability(cpu, unit);
+    if p.ability != ability {
+        p.ability = ability;
+        let art = if ability == 0 { 0 } else { fast(cpu, ART, ability, &[]) };
+        let art = if art == 0 { String::new() } else { unsafe { mem::read_text(art) } };
+        with_text(cpu, if art.is_empty() { BAG_ICON } else { &art }, |cpu, at| hook::call_fast(cpu, ICON, p.bag, at, &[]));
+    }
     show(cpu, p.bag, true);
+    if ability != 0 {
+        card_takes(cpu, ui, ability);
+    }
     if !p.open {
         show(cpu, p.root, false);
         return;
@@ -656,16 +681,11 @@ fn listener(cpu: &mut dyn Cpu) -> Option<u32> {
 fn told(c: &mut Call) -> u64 {
     let ev = c.arg(0);
     let (number, right) = (rd(ev + 8), rd(ev + 0x10) == 4);
-    let (unit, open) = {
-        let mut kept = PANEL.lock().unwrap();
-        let Some(p) = kept.as_mut() else { return 0 };
-        if number == BAG_BUTTON {
-            p.open = !p.open;
-            p.at = 0;
-            return 1;
-        }
-        (p.unit, p.open)
-    };
+    if number == BAG_BUTTON {
+        toggle();
+        return 1;
+    }
+    let Some((unit, open)) = PANEL.lock().unwrap().as_ref().map(|p| (p.unit, p.open)) else { return 0 };
     let place = match number {
         FIRST..BAG_FIRST => Place::Worn(number - FIRST),
         BAG_FIRST..BAG_BUTTON => Place::Bag(number - BAG_FIRST),
@@ -691,11 +711,13 @@ fn carried(cpu: &mut dyn Cpu) -> u32 {
         *CARRIED.lock().unwrap() = None;
         return 0;
     }
-    let ours = *CARRIED.lock().unwrap();
-    match ours {
-        Some(id) => object(cpu, id, "CItem").unwrap_or(0),
-        None => fast(cpu, MODE_ITEM, mode, &[]),
+    // (The mode's own item: ours too.)
+    let item = fast(cpu, MODE_ITEM, mode, &[]);
+    let mut ours = CARRIED.lock().unwrap();
+    if *ours != Some(id_of(item)) {
+        *ours = None;
     }
+    item
 }
 
 /// The local player may do something with the unit.
@@ -759,19 +781,12 @@ fn carry(cpu: &mut dyn Cpu, unit: u32, item: u32) {
     with_text(cpu, &icon, |cpu, at| fast(cpu, CURSOR, world, &[9, at, 1]));
 }
 
-fn aim(cpu: &mut dyn Cpu, item: u32) {
-    let (order, how) = (fast(cpu, USE_ORDER, item, &[1]), fast(cpu, USE_HOW, item, &[]));
-    if order != NO_ORDER {
-        fast(cpu, DO, rd(rd(GAME_UI) + SELECT_MODE), &[0, order, how, item, 0, 1]);
-    }
-}
-
 /// A slot of the inventory clicked while a target's asked for: with an item
 /// of the bag or the equipment picked up, it goes there.
 fn on_slot_clicked(c: &mut Call, original: u32) -> u32 {
     let (mode, edx, ev) = (c.ecx, c.edx, c.arg(0));
+    let item = carried(c.cpu);
     if CARRIED.lock().unwrap().is_some() {
-        let item = carried(c.cpu);
         let unit = chosen(c.cpu);
         if item != 0 && unit != 0 {
             let ui = rd(GAME_UI);
@@ -787,6 +802,37 @@ fn on_slot_clicked(c: &mut Call, original: u32) -> u32 {
     hook::call_fast(c.cpu, original, mode, edx, &[ev])
 }
 
+/// A button of the card clicked: the bag's opens the panel.
+fn on_card_clicked(c: &mut Call, original: u32) -> u32 {
+    let (mode, edx, ev) = (c.ecx, c.edx, c.arg(0));
+    let button = rd(ev + 0xC);
+    let of = if button == 0 { 0 } else { rd(rd(button + DATA) + DATA_ID) };
+    if of != 0 && rd(ev + 0x10) != 4 {
+        let unit = chosen(c.cpu);
+        if unit != 0 && bag_ability(c.cpu, unit) == of {
+            toggle();
+            return 1;
+        }
+    }
+    hook::call_fast(c.cpu, original, mode, edx, &[ev])
+}
+
+/// The bag's button on the card takes a click: a passive ability's doesn't.
+fn card_takes(cpu: &mut dyn Cpu, ui: u32, ability: u32) {
+    for b in frames::children_of(rd(ui + CARD), false) {
+        if rd(b) == COMMAND_BUTTON_KIND && rd(rd(b + DATA) + DATA_ID) == ability && rd(b + TAKES) & 0x10 == 0 {
+            fast(cpu, BUTTON_TAKES, b, &[0x10]);
+        }
+    }
+}
+
+fn toggle() {
+    if let Some(p) = PANEL.lock().unwrap().as_mut() {
+        p.open = !p.open;
+        p.at = 0;
+    }
+}
+
 /// The command: the unit, what, the item, a slot.
 fn send(cpu: &mut dyn Cpu, unit: u32, m: &Move) {
     let (what, item, slot) = match *m {
@@ -795,7 +841,7 @@ fn send(cpu: &mut dyn Cpu, unit: u32, m: &Move) {
         Move::ToBag(i, s) => (2, i, s),
         Move::ToSlot(i, s) => (3, i, s),
         Move::Use(i) => (4, i, 0),
-        Move::Drop(..) => return,
+        Move::Drop(..) | Move::UseTarget(..) | Move::UsePoint(..) => return,
     };
     let (u, i) = (id_of(unit), id_of(item));
     let numbers = format!("{:x} {:x} {what:x} {:x} {:x} {slot:x}", u.0, u.1, i.0, i.1);
@@ -824,14 +870,22 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, numbers: &str) {
         _ => return,
     };
     let done = act(cpu, unit, m);
-    // Not used: it wants a target, or can't be now. The game's own command
-    // asks for the one, tells of the other.
-    if let (false, Move::Use(i)) = (done, m)
+    log::debug!("the bag: player {player}: {m:?}: {done}");
+    // Its spell is made now in every game: one that wants a target has its
+    // command asked by the player's own, one not used is told why not.
+    if let Move::Use(_) = m
         && player == rd(rd(GAME) + LOCAL_PLAYER) & 0xFFFF
         && chosen(cpu) == unit
         && may(cpu, unit)
+        && let Some(i) = object(cpu, (i, j), "CItem")
     {
-        aim(cpu, i);
+        let how = fast(cpu, USE_HOW, i, &[]);
+        if how & AT_ONCE == 0 || !done {
+            let order = fast(cpu, USE_ORDER, i, &[1]);
+            if order != NO_ORDER {
+                fast(cpu, DO, rd(rd(GAME_UI) + SELECT_MODE), &[0, order, how, i, 0, 1]);
+            }
+        }
     }
     if let Some(p) = PANEL.lock().unwrap().as_mut() {
         p.at = 0;
@@ -858,23 +912,33 @@ pub fn message(cpu: &mut dyn Cpu, m: &Msg) -> bool {
 /// Nothing of the last game's carried into the next.
 pub fn forget() {
     // (The frames go with the interface.)
+    switch(false);
     *PANEL.lock().unwrap() = None;
     *CARRIED.lock().unwrap() = None;
     CLOCKS.lock().unwrap().clear();
     MINE.iter().for_each(|m| m.store(0, Ordering::Relaxed));
 }
 
+type Around = fn(&mut Call, u32) -> u32;
+const AROUND: &[(u32, Around)] = &[(MODE_SLOT_CLICKED, on_slot_clicked), (CARD_CLICKED, on_card_clicked)];
+
 pub fn install(cpu: &mut dyn Cpu) {
-    let original = Arc::new(AtomicU32::new(0));
-    let o = original.clone();
-    let handler: Handler = Arc::new(move |c: &mut Call| on_slot_clicked(c, o.load(Ordering::Relaxed)) as u64);
-    match hook::switchable(cpu, MODE_SLOT_CLICKED, 4, handler, true) {
-        Ok(sw) => {
-            original.store(sw.original, Ordering::Relaxed);
-            *HOOK.lock().unwrap() = Some(sw);
+    for &(at, f) in AROUND {
+        let original = Arc::new(AtomicU32::new(0));
+        let o = original.clone();
+        let handler: Handler = Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed)) as u64);
+        match hook::switchable(cpu, at, 4, handler, false) {
+            Ok(sw) => {
+                original.store(sw.original, Ordering::Relaxed);
+                HOOKS.lock().unwrap().push(sw);
+            }
+            Err(e) => log::error!("the bag: the hook at {at:#x}: {e}"),
         }
-        Err(e) => log::error!("the bag: the hook at {MODE_SLOT_CLICKED:#x}: {e}"),
     }
+}
+
+fn switch(on: bool) {
+    HOOKS.lock().unwrap().iter().for_each(|s| hook::set_switch(s, on));
 }
 
 pub fn save(_w: &mut Vec<u8>) {}
@@ -885,21 +949,3 @@ pub fn load(_cpu: &mut dyn Cpu, _r: &mut jass_vm::vm::saved::Reader) -> Result<(
 }
 
 pub const NATIVES: &[Native] = &[];
-
-/// Until the system's own calls.
-mod stand_in {
-    use super::*;
-    pub fn cooldown(_: &mut dyn Cpu, _: u32, i: u32) -> (f32, f32) { let t = 20.0; let w = (host::ticks() % 20000) as f32 / 1000.0; if rd(i + TYPE) & 1 == 0 { (t - w, t) } else { (0.0, 0.0) } }
-    #[derive(Clone, Copy)]
-    pub enum Move { Equip(u32), Unequip(u32), ToBag(u32, u32), ToSlot(u32, u32), #[allow(dead_code)] Drop(u32, f32, f32), Use(u32) }
-    pub fn bag_size(_: &mut dyn Cpu, u: u32) -> u32 { if (rd(u + TYPE) >> 24) as u8 == b'H' { 14 } else { 0 } }
-    pub fn can_wear(_: &mut dyn Cpu, u: u32) -> bool { (rd(u + TYPE) >> 24) as u8 == b'H' }
-    pub fn bagged(cpu: &mut dyn Cpu, u: u32, i: u32) -> u32 { if (2..5).contains(&i) { fast(cpu, 0x6F26_EC20, u, &[i - 2]) } else { 0 } }
-    pub fn worn(cpu: &mut dyn Cpu, u: u32, i: u32) -> u32 { if i == 1 { fast(cpu, 0x6F26_EC20, u, &[3]) } else { 0 } }
-    pub fn kind(_: &mut dyn Cpu, i: u32) -> u8 { (rd(i + TYPE) % 9) as u8 }
-    pub fn act(_: &mut dyn Cpu, u: u32, m: Move) -> bool {
-        let (n, a, b) = match m { Move::Equip(i) => ("equip", i, 0), Move::Unequip(s) => ("unequip", s, 0), Move::ToBag(i, s) => ("bag", i, s), Move::ToSlot(i, s) => ("slot", i, s), Move::Drop(i, ..) => ("drop", i, 0), Move::Use(i) => ("use", i, 0) };
-        log::info!("stand-in: {u:x} {n} {a:x} {b}");
-        true
-    }
-}
