@@ -139,6 +139,8 @@ library ReforgedEquipment initializer Init
         call SayB("a random one of a shop", tags)
         call SayB("a random one as the game's", same)
         call Say("none such", I2S(ChooseRandomItemExWithFilter(ITEM_TYPE_ANY, -1, EQUIPMENT_TYPE_HEAD, ITEMTAG_TYPE_ANY)))
+        set a = ChooseRandomItemExWithFilter(ITEM_TYPE_EQUIPMENT, -1, EQUIPMENT_TYPE_ANY, ITEMTAG_TYPE_ANY)
+        call SayB("of equipment", a >= 'I000' and a <= 'I00Z' and a != 'I005')
     endfunction
 
     private function Wears takes nothing returns nothing

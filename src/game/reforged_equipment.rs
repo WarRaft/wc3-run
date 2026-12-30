@@ -71,8 +71,8 @@ const NONE: u32 = 0xFFFF_FFFF;
 /// The inventory's functions (thiscall: the inventory): has it the item, the
 /// item taken out, one put in a slot (item, slot, sound), in the first free
 /// one (item, sound), is it full, its size, the item in a slot, the unit's
-/// death, a cooldown begun (item, left, whole), an order to
-/// put an item in a slot done (the event).
+/// death, a cooldown begun (item, left, whole), an order to put an item in a
+/// slot done (the event).
 const HAS: u32 = 0x6F0F_8E80;
 const REMOVE: u32 = 0x6F0F_0F80;
 const PUT: u32 = 0x6F0F_8C10;
@@ -161,6 +161,9 @@ pub const BAG_MOST: u32 = 30;
 const RING: u8 = 5;
 const ANY_TYPE: u32 = 9;
 const ANY_TAG: u32 = 8;
+/// The game's any class of items; jvm's own of equipment.
+const CLASS_ANY: u32 = 8;
+const CLASS_EQUIPMENT: u32 = 9;
 
 type Id = (u32, u32);
 
@@ -1320,27 +1323,31 @@ fn n_unequipped(c: &mut Call) -> u64 {
 
 /// The types and tags asked for while an item is chosen: the game counts
 /// only those its `MORPHS` says yes to.
-static ASKED: Mutex<Option<(u32, u32, bool)>> = Mutex::new(None);
+static ASKED: Mutex<Option<(u32, u32, bool, bool)>> = Mutex::new(None);
 
 fn on_morphs(c: &mut Call, original: u32) -> u32 {
     let id = c.ecx;
     let asked = *ASKED.lock().unwrap();
     let was = as_was(c, original, 0);
-    let Some((kind, tag, all)) = asked else { return was };
+    let Some((kind, tag, all, equipment)) = asked else { return was };
     let (k, t) = traits_of(id);
-    ((was != 0 || all) && (kind == ANY_TYPE || kind == k as u32) && (tag == ANY_TAG || tag == t as u32)) as u32
+    ((was != 0 || all) && (!equipment || k != 0) && (kind == ANY_TYPE || kind == k as u32) && (tag == ANY_TAG || tag == t as u32)) as u32
 }
 
 fn choose(c: &mut Call, morphs: bool, unpicked: bool) -> u64 {
     let [class, level, kind, tag, ..] = c.args();
+    // `ITEM_TYPE_EQUIPMENT`: any class (the game has no such one), the item
+    // of some equipment type.
+    let equipment = class == CLASS_EQUIPMENT;
+    let class = if equipment { CLASS_ANY } else { class };
     if on() {
-        *ASKED.lock().unwrap() = Some((kind, tag, morphs));
+        *ASKED.lock().unwrap() = Some((kind, tag, morphs, equipment));
         let r = hook::call_fast(c.cpu, CHOOSE, class, level, &[0, 0, unpicked as u32]);
         *ASKED.lock().unwrap() = None;
         return r as u64;
     }
     // (A map with neither field: every item's type is none, its tag none.)
-    if (kind != ANY_TYPE && kind != 0) || (tag != ANY_TAG && tag != 0) {
+    if equipment || (kind != ANY_TYPE && kind != 0) || (tag != ANY_TAG && tag != 0) {
         return 0;
     }
     hook::call_fast(c.cpu, CHOOSE, class, level, &[0, morphs as u32, unpicked as u32]) as u64

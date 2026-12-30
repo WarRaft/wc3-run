@@ -477,6 +477,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F079F40",
+      "name": "Unit_RemoveAbilities",
+      "conv": "fastcall",
+      "about": "All of them, as the unit goes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F07B870",
       "name": "Vec2_ScaleTo",
       "about": "A vector scaled to a length.",
@@ -580,6 +588,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0E4050",
+      "name": "Inventory_Size",
+      "conv": "thiscall",
+      "about": "(this: an inventory): its slots, +0x6C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0E4300",
       "name": "AbilityMorph_Shapes",
       "conv": "thiscall",
@@ -588,10 +604,146 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0F0900",
+      "name": "Inventory_TakenOff",
+      "conv": "fastcall",
+      "about": "(virtual +0xA4): its items fall, or go with a unit that goes (flag 0x100 of +0x20).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0B60",
+      "name": "Inventory_Resized",
+      "conv": "fastcall",
+      "about": "Its level or type changed: the items over the size fall.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0CE0",
+      "name": "Inventory_Died",
+      "conv": "fastcall",
+      "about": "Its unit died: the items fall, all by data B, else those that drop at death; not an illusion's, not of one about to reincarnate.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0E80",
+      "name": "Inventory_Full",
+      "conv": "thiscall",
+      "about": "(this: an inventory).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0EA0",
+      "name": "Inventory_UsePowerup",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item, 1 for its sound).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0F00",
+      "name": "Inventory_ItemIn",
+      "conv": "thiscall",
+      "about": "(this: an inventory; a slot).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0F40",
+      "name": "Inventory_SlotOf",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item): -1 if it hasn't it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F0F80",
+      "name": "Inventory_Remove",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item): out of its slot, its abilities taken (Item_RemoveAbilities), its cooldown kept in it; 0 if it hasn't it.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F1810",
+      "name": "Inventory_ToSlot",
+      "conv": "thiscall",
+      "about": "(this: an inventory; the event): the orders 0xD0022 to 0xD0027, an item to a slot, done.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0F1B10",
       "name": "AbilityMorph_KeepShapes",
       "conv": "thiscall",
       "about": "(the ability; the two types) kept in it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F8C10",
+      "name": "Inventory_Put",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item, a slot, 1 for its sound): in a free slot, its abilities made, its cooldown going on; 1 if it was.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F8E80",
+      "name": "Inventory_Has",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item): is it in one of its slots.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F8EC0",
+      "name": "Inventory_MayTake",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item): 0 if it may be picked up, else why not.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F8F60",
+      "name": "Inventory_MayDrop",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item): 0 if it may be dropped, else why not.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F9750",
+      "name": "Inventory_DropAt",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item, where x is, where y).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F9A20",
+      "name": "Inventory_Give",
+      "conv": "thiscall",
+      "about": "(this: an inventory): an item given to another unit, the order done.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0FD040",
+      "name": "Inventory_PutFree",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item, 1 for its sound): in the first free slot.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0FD1B0",
+      "name": "Inventory_PickUp",
+      "conv": "thiscall",
+      "about": "(this: an inventory; an item): the order done, the unit there.",
       "status": "replaced",
       "source": "manual"
     },
@@ -623,6 +775,14 @@
       "name": "AbilityChannel_Added",
       "conv": "thiscall",
       "about": "ANcl added: its order (DataF1) found by its text, kept at +0x124; `channel` if none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1DB690",
+      "name": "Unit_HasWorking",
+      "conv": "fastcall",
+      "about": "(a unit, a class): has it an ability of the class.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1008,6 +1168,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F282CA0",
+      "name": "Unit_MayTakeItem",
+      "conv": "thiscall",
+      "about": "(this: a unit; 1 for any, is it a powerup, x): 0, or why not: 0x11 full, 0x12 no inventory, 0x98 dead.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F282D30",
+      "name": "Unit_AddItem",
+      "conv": "thiscall",
+      "about": "(this: a unit; an item, 1 for any): UnitAddItem's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F282E40",
+      "name": "Unit_ItemToFeet",
+      "conv": "thiscall",
+      "about": "(this: a unit; an item): out of its inventory, on the ground where the unit is; 0 if it hasn't it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F282FC0",
       "name": "Unit_SetLifeRegen",
       "conv": "thiscall",
@@ -1096,6 +1280,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F286390",
+      "name": "Order_Item",
+      "conv": "fastcall",
+      "about": "(an order): the item it is of (+0x58).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F28B1D0",
       "name": "Unit_Owner",
       "conv": "fastcall",
@@ -1179,6 +1371,22 @@
       "name": "Unit_FireDamaged",
       "conv": "thiscall",
       "about": "(the amount's place, the source; pops 8) EVENT_UNIT_DAMAGED (0x80234) told, if a trigger is there for it: its data (class 'udad': +0x30 the amount, +0x34 the source's id, +0x3C the unit's). Copied for DAMAGING of ours, its call of Unit_FireEvent hooked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2994D0",
+      "name": "Unit_TellDrop",
+      "conv": "thiscall",
+      "about": "(this: a unit; an item): the events of an item gone from it, its player's first.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F299610",
+      "name": "Unit_TellPickUp",
+      "conv": "thiscall",
+      "about": "(this: a unit; an item): the events of an item come to it, its player's first.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1635,10 +1843,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2B5CC0",
+      "name": "Item_KeepCooldown",
+      "conv": "thiscall",
+      "about": "(this: an item; left, whole): its own timer (+0xE4) begun, for one on the ground.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2B64D0",
       "name": "Item_Slot",
       "conv": "fastcall",
       "about": "(item): its slot in the inventory of the unit that carries it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B6AE0",
+      "name": "Item_ToGround",
+      "conv": "thiscall",
+      "about": "(this: an item; where x is, where y, -1).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B6CC0",
+      "name": "Item_UseOrder",
+      "conv": "thiscall",
+      "about": "(this: an item; one of its spells or 0): its slot and 0xD0028.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1655,6 +1887,30 @@
       "name": "Item_RemoveAbilities",
       "conv": "thiscall",
       "about": "(this: an item): dropped, its abilities taken off the unit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B7EF0",
+      "name": "Item_CooldownLeft",
+      "conv": "thiscall",
+      "about": "(this: an item; where): its own timer's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B7F40",
+      "name": "Item_CooldownWhole",
+      "conv": "thiscall",
+      "about": "(this: an item; where): its own timer's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B8270",
+      "name": "Item_Destroy",
+      "conv": "fastcall",
+      "about": "Its end: put at its holder's feet and gone after its death's time, or at once if hidden.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1691,6 +1947,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2B8CB0",
+      "name": "ItemType_Class",
+      "conv": "fastcall",
+      "about": "(a type).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B8CE0",
+      "name": "ItemType_Morphs",
+      "conv": "fastcall",
+      "about": "(a type): may an item turn into it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B8D10",
+      "name": "ItemType_PickRandom",
+      "conv": "fastcall",
+      "about": "(a type): may it be picked at random.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2B8D70",
       "name": "ItemType_CooldownGroup",
       "conv": "fastcall",
@@ -1703,6 +1983,14 @@
       "name": "ItemType_Tint",
       "conv": "fastcall",
       "about": "(ECX where to, EDX the type): its colour, 0xAARRGGBB.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B9020",
+      "name": "ItemType_Abilities",
+      "conv": "fastcall",
+      "about": "(a type): the string of its abilities.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1727,6 +2015,14 @@
       "name": "Item_SetLight",
       "conv": "thiscall",
       "about": "A method: the item's sprite tinted by its type's colour and by the light where it lies.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B9E10",
+      "name": "ItemType_Random",
+      "conv": "fastcall",
+      "about": "(a class, a level; the one it mustn't be, those not to turn into too, those not picked at random too): ChooseRandomItemEx's, 0 for none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -12836,6 +13132,14 @@
       "name": "Player_FireUnitLoaded",
       "conv": "thiscall",
       "about": "(the unit, the transport; pops 8) EVENT_PLAYER_UNIT_LOADED (0x80233) told, if a trigger is there for it; its data +0x20 the player's id, +0x2C the unit's, +0x38 the other's. Copied for the player's DAMAGING and DAMAGED of ours.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F41D410",
+      "name": "Player_TellPickUp",
+      "conv": "thiscall",
+      "about": "(this: a player; the unit, the item): EVENT_PLAYER_UNIT_PICKUP_ITEM.",
       "status": "replaced",
       "source": "manual"
     },
