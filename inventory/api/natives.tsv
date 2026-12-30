@@ -373,27 +373,27 @@ groups	BlzGroupRemoveGroupFast	(group, group) integer		same	same		0
 groups	BlzGroupUnitAt	(group, integer) unit		same	same		0
 groups	GroupAddUnit	(group, unit) boolean	(group, unit) nothing	other			6
 groups	GroupRemoveUnit	(group, unit) boolean	(group, unit) nothing	other			2
-input	BlzGetMouseFocusUnit	() unit		same			0
-input	BlzGetMouseScreenPosX	() integer					0
-input	BlzGetMouseScreenPosY	() integer					0
-input	BlzGetTriggerPlayerIsKeyDown	() boolean		same			0
-input	BlzGetTriggerPlayerKey	() oskeytype		same			0
-input	BlzGetTriggerPlayerMetaKey	() integer		same			0
-input	BlzGetTriggerPlayerMouseButton	() mousebuttontype		same			0
-input	BlzGetTriggerPlayerMousePosition	() location		same			0
-input	BlzGetTriggerPlayerMouseX	() real		same			0
-input	BlzGetTriggerPlayerMouseY	() real		same			0
-input	BlzIsKeyPressed	(oskeytype) boolean		near		IsKeyPressed (oskeytype) boolean	1
-input	BlzIsMetaKeyPressed	(integer) boolean					1
-input	BlzIsMouseButtonPressed	(mousebuttontype) boolean					1
-input	BlzSetMousePos	(integer, integer) nothing		same			0
-input	BlzTriggerRegisterPlayerKeyEvent	(trigger, player, oskeytype, integer, boolean) event		same			0
+input	BlzGetMouseFocusUnit	() unit		same	same		0
+input	BlzGetMouseScreenPosX	() integer			same		0
+input	BlzGetMouseScreenPosY	() integer			same		0
+input	BlzGetTriggerPlayerIsKeyDown	() boolean		same	same		0
+input	BlzGetTriggerPlayerKey	() oskeytype		same	same		0
+input	BlzGetTriggerPlayerMetaKey	() integer		same	same		0
+input	BlzGetTriggerPlayerMouseButton	() mousebuttontype		same	same		0
+input	BlzGetTriggerPlayerMousePosition	() location		same	same		0
+input	BlzGetTriggerPlayerMouseX	() real		same	same		0
+input	BlzGetTriggerPlayerMouseY	() real		same	same		0
+input	BlzIsKeyPressed	(oskeytype) boolean		near	same	IsKeyPressed (oskeytype) boolean	1
+input	BlzIsMetaKeyPressed	(integer) boolean			same		1
+input	BlzIsMouseButtonPressed	(mousebuttontype) boolean			same		1
+input	BlzSetMousePos	(integer, integer) nothing		same	same		0
+input	BlzTriggerRegisterPlayerKeyEvent	(trigger, player, oskeytype, integer, boolean) event		same	same		0
 input	ConvertMouseButtonType	(integer) mousebuttontype		same	same		0
 input	ConvertOsKeyType	(integer) oskeytype		same	same		0
-input	GetDialogueSpeakerNameKey	(sound) string		same			2
-input	GetDialogueTextKey	(sound) string		same			2
-input	SetDialogueSpeakerNameKey	(sound, string) boolean		same			0
-input	SetDialogueTextKey	(sound, string) boolean		same			0
+input	GetDialogueSpeakerNameKey	(sound) string		same	same		2
+input	GetDialogueTextKey	(sound) string		same	same		2
+input	SetDialogueSpeakerNameKey	(sound, string) boolean		same	same		0
+input	SetDialogueTextKey	(sound, string) boolean		same	same		0
 items	BlzGetAbsorbingItem	() item		same	same		0
 items	BlzGetItemDescription	(item) string		same	same		0
 items	BlzGetItemIconPath	(item) string		same	same		0
@@ -486,18 +486,18 @@ skins	BlzSetItemSkin	(item, integer) nothing		same	same		0
 skins	BlzSetUnitSkin	(unit, integer) nothing		same	same		0
 skins	SetPlayerRaceSkin	(player, racepreference) nothing			same		0
 skins	SkinManagerGetLocalPath	(string) string		same	same		2
-sounds	BlzPauseThematicMusicOnFocusLost	(boolean) nothing					0
-sounds	BlzSetThematicMusicAbsoluteVolume	(integer) nothing					0
-sounds	SetSoundFacialAnimationGroupLabel	(sound, string) boolean		same			0
-sounds	SetSoundFacialAnimationLabel	(sound, string) boolean		same			0
-sounds	SetSoundFacialAnimationSetFilepath	(sound, string) boolean		same			0
-sounds	SetThematicMusicVolume	(integer) nothing		same			1
-sounds	StartSoundEx	(sound, boolean) nothing		same			0
-sync and saving	BlzGetTriggerSyncData	() string		same			0
-sync and saving	BlzGetTriggerSyncPrefix	() string		same			0
+sounds	BlzPauseThematicMusicOnFocusLost	(boolean) nothing			same		0
+sounds	BlzSetThematicMusicAbsoluteVolume	(integer) nothing			same		0
+sounds	SetSoundFacialAnimationGroupLabel	(sound, string) boolean		same	same		0
+sounds	SetSoundFacialAnimationLabel	(sound, string) boolean		same	same		0
+sounds	SetSoundFacialAnimationSetFilepath	(sound, string) boolean		same	same		0
+sounds	SetThematicMusicVolume	(integer) nothing		same	same		1
+sounds	StartSoundEx	(sound, boolean) nothing		same	same		0
+sync and saving	BlzGetTriggerSyncData	() string		same	same		0
+sync and saving	BlzGetTriggerSyncPrefix	() string		same	same		0
 sync and saving	BlzLoadTOCFile	(string) boolean		same	same		0
-sync and saving	BlzSendSyncData	(string, string) boolean		same			0
-sync and saving	BlzTriggerRegisterPlayerSyncEvent	(trigger, player, string, boolean) event		same			0
+sync and saving	BlzSendSyncData	(string, string) boolean		same	same		0
+sync and saving	BlzTriggerRegisterPlayerSyncEvent	(trigger, player, string, boolean) event		same	same		0
 sync and saving	SaveGameCheckpoint	(string, boolean) nothing		same			1
 sync and saving	SetMaxCheckpointSaves	(integer) nothing		same			0
 triggers	BlzGetEventAttackType	() attacktype		same	same		0

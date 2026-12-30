@@ -99,14 +99,14 @@ GetPlayerHandicapDamageBJ	(player) real	new	GetPlayerHandicapDamage
 GetPlayerHandicapReviveTimeBJ	(player) real	new	GetPlayerHandicapReviveTime	
 GetWantDestroyGroupBJ	() boolean	new		
 HeroGlowIsAllowedOnUnitBJ	(unit) boolean	new	HeroGlowIsAllowedOnUnit	
-IsKeyPressedBJ	(oskeytype) boolean	new	BlzIsKeyPressed	BlzIsKeyPressed
-IsMetaKeyPressedBJ	(integer) boolean	new	BlzIsMetaKeyPressed	BlzIsMetaKeyPressed
-IsMouseButtonPressedBJ	(mousebuttontype) boolean	new	BlzIsMouseButtonPressed	BlzIsMouseButtonPressed
+IsKeyPressedBJ	(oskeytype) boolean	new	BlzIsKeyPressed	
+IsMetaKeyPressedBJ	(integer) boolean	new	BlzIsMetaKeyPressed	
+IsMouseButtonPressedBJ	(mousebuttontype) boolean	new	BlzIsMouseButtonPressed	
 MeleeGetAllyKeyStructureCount	(player) integer	calls	BlzGetPlayerTownHallCount	
 MeleePlayerIsCrippled	(player) boolean	calls	BlzGetPlayerTownHallCount	
 PercentToInt	(real, integer) integer	calls	MathRound	
-PlayDialogueFromSpeakerEx	(force, unit, integer, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
-PlayDialogueFromSpeakerTypeEx	(force, player, integer, location, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
+PlayDialogueFromSpeakerEx	(force, unit, integer, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	
+PlayDialogueFromSpeakerTypeEx	(force, player, integer, location, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	
 RemoveEffectAfterTimeBJ	(effect, real) nothing	new		
 RemoveEffectAsyncBJ	() nothing	new	BlzRemoveEffect	
 RemoveEffectBJ	(effect) nothing	new	BlzRemoveEffect	
@@ -123,7 +123,7 @@ SetHDWaterParamsExBJ	(real, real, real, boolean, integer, integer, integer, inte
 SetPlayerHandicapDamageBJ	(player, real) nothing	new	SetPlayerHandicapDamage	
 SetPlayerHandicapReviveTimeBJ	(player, real) nothing	new	SetPlayerHandicapReviveTime	
 SetTerrainFogExVBJ	(integer, real, real, real, real, real, real, real, real, real, real) nothing	new	SetTerrainFogExV	SetTerrainFogExV
-SetThematicMusicVolumeBJ	(real) nothing	new	SetThematicMusicVolume	SetThematicMusicVolume
+SetThematicMusicVolumeBJ	(real) nothing	new	SetThematicMusicVolume	
 SetWantDestroyGroupBJ	() nothing	new		
 SmartCameraPanBJ	(player, location, real) nothing	calls		
 ToggleHeroGlowOnAllUnitsBJ	(boolean) nothing	new		

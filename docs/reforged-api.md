@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 554
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 349 (322 of them UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 379 (345 of them UjAPI's
 too).
 
 ## The stand
