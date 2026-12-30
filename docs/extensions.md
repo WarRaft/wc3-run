@@ -210,10 +210,12 @@ The one list of what jvm gives: types, natives, constants (the frames',
 `ConvertOriginFrameType`, `ConvertFramePointType`,
 `BlzGetLocalClientWidth`/`Height`.
 
-- `BlzGetLocalClientWidth`/`Height` are the window's size in the game's pixels
-  (its GetClientRect; `frames::window`): the display's own (2880 for a window of
-  1440 points at a scale of 2), one with `BlzGetMouseScreenPosX`,
-  `BlzSetMousePos`, `BlzFrameToPixelX`.
+- `BlzGetLocalClientWidth`/`Height` are the window's size in the system's
+  pixels, points (`frames::client`; the author's choice: an interface laid out
+  by them comes out as big as it's meant): 1440, not 2880, for a window of 1440
+  points on a display of a scale of 2. All a map is told or gives in pixels is in
+  the same: `BlzGetMouseScreenPosX`, `BlzSetMousePos`, `BlzFrameToPixelX`. The
+  game itself has the display's (`frames::window`).
 
 ### Text, textures, models
 
@@ -787,7 +789,7 @@ safe. What's set is saved.
   `DNC...Unit` ones, by the time of the day; `""` the game's own again.
 - `SaveFrameHandle`, `LoadFrameHandle`: the game's hashtable, in the place of a
   text tag's (`HaveSavedHandle` sees it).
-- `BlzFrameToPixelX`/`Y`, `BlzPixelToFrameX`/`Y`: the game's pixels, as
+- `BlzFrameToPixelX`/`Y`, `BlzPixelToFrameX`/`Y`: pixels as
   `BlzGetLocalClientWidth`'s and the mouse's, from the window's top left. The
   whole width is 0.8, a wide window's too. A frame's y goes up: 0.6 is pixel 0.
 - `BlzTextAreaFrameSetAutoScroll(f, false)`: a text added leaves the area where
@@ -829,7 +831,7 @@ are ([Events](#events)): every player at the same turn, a replay too. Checked by
 - An event's data stays through waits, and in a save.
 - The player's own, never for the game's state: `BlzIsKeyPressed`,
   `...MetaKeyPressed` (all of those asked), `...MouseButtonPressed`,
-  `BlzGetMouseScreenPosX`, `Y` (the game's pixels, from the top left),
+  `BlzGetMouseScreenPosX`, `Y` (pixels as `BlzGetLocalClientWidth`'s, from the top left),
   `BlzGetMouseFocusUnit`. `BlzSetMousePos` moves the system's pointer only of an
   active window.
 

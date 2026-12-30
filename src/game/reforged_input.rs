@@ -614,16 +614,17 @@ fn is_button(c: &mut Call) -> u64 {
 }
 
 fn screen_x(_: &mut Call) -> u64 {
-    host::cursor().0 as u32 as u64
+    frames::told_pixels(host::cursor()).0 as u32 as u64
 }
 
 fn screen_y(_: &mut Call) -> u64 {
-    host::cursor().1 as u32 as u64
+    frames::told_pixels(host::cursor()).1 as u32 as u64
 }
 
 fn set_mouse(c: &mut Call) -> u64 {
     let [x, y, ..] = c.args();
-    host::put_mouse(x as i32, y as i32);
+    let (x, y) = frames::game_pixels((x as i32, y as i32));
+    host::put_mouse(x, y);
     0
 }
 

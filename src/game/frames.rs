@@ -2070,14 +2070,38 @@ fn enable_cursor(c: &mut Call) -> u64 {
     0
 }
 
-/// The window's size as the game has it (its GetClientRect): the pixels of the
-/// mouse's natives and of `BlzFrameToPixelX` too, the display's own.
+/// How much of the system's own pixel (a point) one of the game's is.
+fn point() -> f64 {
+    // The window's pixels to a game's, over the display's to a point.
+    crate::win::host::scale() / crate::win::host::display().scale.max(0.1)
+}
+
+/// The window's size as a map is told it: in the system's own pixels
+/// (points), not the display's (a Retina window of 1440 points: 1440, not
+/// 2880): what it lays out by it comes out as big as it's meant. The mouse's
+/// natives and `BlzFrameToPixelX`'s are in the same.
+pub fn client() -> (f32, f32) {
+    let ((w, h), p) = (window(), point());
+    ((w as f64 * p).round() as f32, (h as f64 * p).round() as f32)
+}
+
+/// A place in the game's pixels as a map is told it, and back.
+pub fn told_pixels((x, y): (i32, i32)) -> (i32, i32) {
+    let p = point();
+    ((x as f64 * p).round() as i32, (y as f64 * p).round() as i32)
+}
+
+pub fn game_pixels((x, y): (i32, i32)) -> (i32, i32) {
+    let p = point();
+    ((x as f64 / p).round() as i32, (y as f64 / p).round() as i32)
+}
+
 fn client_width(_: &mut Call) -> u64 {
-    window().0 as u32 as u64
+    client().0 as u32 as u64
 }
 
 fn client_height(_: &mut Call) -> u64 {
-    window().1 as u32 as u64
+    client().1 as u32 as u64
 }
 
 pub const NATIVES: &[Native] = &[

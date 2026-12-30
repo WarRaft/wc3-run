@@ -274,20 +274,20 @@ fn pixel(v: f32, size: f32) -> u64 {
 }
 
 fn to_pixel_x(c: &mut Call) -> u64 {
-    pixel(f32::from_bits(rd(c.arg(0))) / 0.8, frames::window().0)
+    pixel(f32::from_bits(rd(c.arg(0))) / 0.8, frames::client().0)
 }
 
 fn to_pixel_y(c: &mut Call) -> u64 {
-    pixel(1.0 - f32::from_bits(rd(c.arg(0))) / 0.6, frames::window().1)
+    pixel(1.0 - f32::from_bits(rd(c.arg(0))) / 0.6, frames::client().1)
 }
 
 fn from_pixel_x(c: &mut Call) -> u64 {
-    let w = frames::window().0;
+    let w = frames::client().0;
     (if w > 0.0 { c.arg(0) as i32 as f32 / w * 0.8 } else { 0.0 }).to_bits() as u64
 }
 
 fn from_pixel_y(c: &mut Call) -> u64 {
-    let h = frames::window().1;
+    let h = frames::client().1;
     (if h > 0.0 { (1.0 - c.arg(0) as i32 as f32 / h) * 0.6 } else { 0.0 }).to_bits() as u64
 }
 
