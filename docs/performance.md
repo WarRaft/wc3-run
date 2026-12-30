@@ -22,6 +22,9 @@ what was tried. What's to do next is the [README](../README.md)'s plan alone.
   beta: 164 walkable models, hundreds of lamps). Its map,
   `ours-diablo-dungeon.w3x` beside it, goes into the game's folder as
   `Maps\Test\WorldEditTestMap.w3x` first: another build isn't the replay's.
+  Its checksums are of 2026-12-30, by the game's own VM (`WC3RUN_JASS=0`;
+  ours gives the same): as recorded it had our VM's reals of before, not
+  quite the game's, and differed from turn 175.
   `../tools` is in no repo: the files are only on the disk. The melee ones:
   `win-*-ai.w3g`, each needing its map in `Maps\Melee`.
 - **A game of links to the install**, never the user's folder: tests write.

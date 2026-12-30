@@ -233,7 +233,7 @@ replaced and what's next: game-dll.md, storm-dll.md.
 | `WC3RUN_ORIGINAL=1` | the original's everywhere |
 | `WC3RUN_SELFTEST=1` | each first run against the original on the same inputs; `=<names>` those only |
 | `WC3RUN_SHADOW=1` | each call of a pure one also run by the original, the results and the memory compared |
-| `WC3RUN_DESYNC=1` | with a replay: the whole game checked |
+| `WC3RUN_DESYNC=1` | with a replay: the whole game checked; `=2`: ours of each turn said, to compare two runs |
 | `WC3RUN_COUNTS=<s>` | each one's calls logged every that many seconds (one calling another in Rust isn't counted) |
 | `WC3RUN_CALLERS=SoftFloat_Mul,...` | where those are called from, the most first: how to find what to replace next |
 

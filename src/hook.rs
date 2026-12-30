@@ -781,7 +781,9 @@ pub fn desync_check_once(cpu: &mut dyn Cpu) {
     SET.store(true, Ordering::Relaxed);
     static SAME: AtomicU64 = AtomicU64::new(0);
     static DIFF: AtomicU64 = AtomicU64::new(0);
-    let r = probe(cpu, AT, 6, |r| {
+    // =2: ours of each turn said, to compare two runs.
+    let every = std::env::var("WC3RUN_DESYNC").is_ok_and(|v| v == "2");
+    let r = probe(cpu, AT, 6, move |r| {
         if unsafe { *((r.esp + 0x50) as usize as *const u8) } != 4 {
             return;
         }
@@ -795,6 +797,9 @@ pub fn desync_check_once(cpu: &mut dyn Cpu) {
             log::debug!("desync check: the game's flags 0x610={:#x} 0x2270={:#x} 0x226c={:#x}, turn {:#x}", f(0x610), f(0x2270), f(0x226c), f(0x1c68));
         }
         let n = SAME.load(Ordering::Relaxed) + DIFF.load(Ordering::Relaxed) + 1;
+        if every {
+            log::info!("desync check: turn {n}: {ours:#010x}");
+        }
         if theirs == ours {
             let s = SAME.fetch_add(1, Ordering::Relaxed) + 1;
             if s == 1 || s.is_multiple_of(100) {
