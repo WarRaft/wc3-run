@@ -772,10 +772,10 @@ game's state, so `GetLocalPlayer()` is safe. What's set is saved.
 - `SetPortraitLight(model)`: the portrait lit by a light model, as the
   `DNC...Unit` ones, by the time of the day; `""` the game's own again.
 - `SaveFrameHandle`, `LoadFrameHandle`: the game's hashtable, in the place of a
-  text tag's (`HaveSavedHandle` sees it, `RemoveSavedHandle` takes it out).
-- `BlzFrameToPixelX`/`Y`, `BlzPixelToFrameX`/`Y`: the pixels of
-  `BlzGetLocalClientWidth`/`Height`, from the window's top left, as the
-  mouse's. A frame's y goes up, so 0.6 is pixel 0.
+  text tag's (`HaveSavedHandle` sees it).
+- `BlzFrameToPixelX`/`Y`, `BlzPixelToFrameX`/`Y`: the game's pixels, as
+  `BlzGetMouseScreenPosX`'s, from the window's top left (on a display of a scale
+  of 2 twice `BlzGetLocalClientWidth`'s). A frame's y goes up, so 0.6 is pixel 0.
 - `BlzTextAreaFrameSetAutoScroll(f, false)`: a text added leaves the area where
   it is.
 - `BlzGetLocale`: `enUS`, `ruRU` ..., by the language of the game's texts
