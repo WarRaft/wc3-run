@@ -159,6 +159,34 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   that attached effects are lost; that the shadow, circle, tint, icon and
   portrait are the skin's too, and the missiles the type's, is ours, not known of
   Reforged. `SetPlayerRaceSkin`, `SetItemColor` UjAPI hasn't.
+- Fields of units, weapons, items (`tests/maps/reforged-unit-fields`). Where
+  the two differ, by the lines:
+  - UjAPI's set is the whole type's (the other unit of it gives the new value
+    too) of levels, bounties, regeneration's type, targeted as,
+    classification, cast point and backswing, death time, fog radius, priority,
+    turn rate, formation, orientation, run speed, pitch, roll, elevation,
+    scale, circle, shadow's sizes, the hidden marks, the building's flag, and
+    items' level, priority, armour, cooldown group. Ours: the one's.
+  - UjAPI answers false to sets it does (armour's sound, the hidden marks,
+    fades, scale, circle, shadow's sizes) and true to `UNIT_SF_NAME`, which
+    stays; `UNIT_SF_PROPER_NAMES` gives all the type's names, ours the hero's.
+  - Areas of effect and `UNIT_RF_PRIORITY` come from UjAPI as an integer's
+    bits, pitch and roll in radians, sight 650 whatever's set (what's seen
+    does change), a second weapon's missile as nothing.
+  - UjAPI sets classification with no effect on `IsUnitType`, takes 99 for a
+    defence type, sets a footman's strength; ours don't.
+  - `_WITH_BONUS` set 100 gives 106 there with a belt on, 100 here; an
+    attribute a level changes nothing there at a level already had.
+  - Of regeneration UjAPI gives the whole with the attributes' part (1.4 of an
+    archmage), ours the unit's own (0.25).
+  - A farm's weapon is set there with true and read 0; a unit not raisable is
+    raised all the same; what can't be built on is 0 of a farm, ours 8.
+  - The fade's rates can be set there (of the type); they do nothing after the
+    unit's made: ours refuses.
+  Reforged's posts say of the range, the missile's speed and the type of
+  regeneration that a set does nothing, and that an item's flags change one
+  another: ours work, each alone. UjAPI hasn't `UNIT_BF_FORCE_DISPLAY_HP`,
+  `UNIT_BF_SHOW_AIR_TO_GROUND`, `UNIT_RF_FLY_MAX_HEIGHT`.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same

@@ -6008,3 +6008,477 @@ at = 0x6F3B0B70
 name = "Game_Load"
 conv = "thiscall"
 about = "(the game; the save's stream): a save's game loaded, its interface made on the way, before the map script's part is read."
+
+[[function]]
+at = 0x6F29B8C0
+name = "UnitType_BountyDice"
+conv = "fastcall"
+about = "(the type): how many dice of gold its killer gets (`ubdi`)."
+
+[[function]]
+at = 0x6F29B8F0
+name = "UnitType_BountySides"
+conv = "fastcall"
+about = "(the type): `ubsi`."
+
+[[function]]
+at = 0x6F29B920
+name = "UnitType_BountyPlus"
+conv = "fastcall"
+about = "(the type): `ubba`."
+
+[[function]]
+at = 0x6F29B950
+name = "UnitType_LumberDice"
+conv = "fastcall"
+about = "(the type): `ulbd`."
+
+[[function]]
+at = 0x6F29B980
+name = "UnitType_LumberSides"
+conv = "fastcall"
+about = "(the type): `ulbs`."
+
+[[function]]
+at = 0x6F29B9B0
+name = "UnitType_LumberPlus"
+conv = "fastcall"
+about = "(the type): `ulba`."
+
+[[function]]
+at = 0x6F29BB80
+name = "UnitType_Level"
+conv = "fastcall"
+about = "(the type): `ulev`."
+
+[[function]]
+at = 0x6F29BD30
+name = "UnitType_CastPoint"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): `ucpt`."
+
+[[function]]
+at = 0x6F29BD70
+name = "UnitType_CastBackswing"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): `ucbs`."
+
+[[function]]
+at = 0x6F29BDB0
+name = "UnitType_DeathTime"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): `udtm`."
+
+[[function]]
+at = 0x6F29BDF0
+name = "UnitType_RegenType"
+conv = "fastcall"
+about = "(the type): when its life grows (`uhrt`): 0 never, 1 always, 2 on blight, 3 by day, 4 by night."
+
+[[function]]
+at = 0x6F29C010
+name = "UnitType_DaySight"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): `usid`."
+
+[[function]]
+at = 0x6F29C050
+name = "UnitType_NightSight"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): `usin`."
+
+[[function]]
+at = 0x6F29C150
+name = "UnitType_FogRadius"
+conv = "fastcall"
+about = "(the type; in the FPU): `ufrd`."
+
+[[function]]
+at = 0x6F29C2D0
+name = "UnitType_TargetedAs"
+conv = "fastcall"
+about = "(the type): `utar`, the bits of targets."
+
+[[function]]
+at = 0x6F29C370
+name = "UnitType_Priority"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): `upri`."
+
+[[function]]
+at = 0x6F29DCA0
+name = "Unit_Level"
+conv = "thiscall"
+about = "A hero's own, another's type's."
+
+[[function]]
+at = 0x6F29DD30
+name = "Unit_BountyGold"
+conv = "thiscall"
+about = "What its killer gets, by its type's dice."
+
+[[function]]
+at = 0x6F29DDD0
+name = "Unit_BountyLumber"
+conv = "thiscall"
+about = "As Unit_BountyGold, of lumber."
+
+[[function]]
+at = 0x6F29DF40
+name = "Unit_RegenByType"
+conv = "thiscall"
+about = "Its life's growth begun or stopped by its type's (or its mount's) type of it and by the time of day."
+
+[[function]]
+at = 0x6F2A0330
+name = "Unit_AtDawn"
+conv = "thiscall"
+about = "The day's sight for the night's, a growth by day begun, one by night stopped."
+
+[[function]]
+at = 0x6F2A0420
+name = "Unit_AtDusk"
+conv = "thiscall"
+about = "Unit_AtDawn's opposite."
+
+[[function]]
+at = 0x6F28CAF0
+name = "Unit_BeginRegen"
+conv = "thiscall"
+about = "Its life grows."
+
+[[function]]
+at = 0x6F28CB00
+name = "Unit_StopRegen"
+conv = "thiscall"
+about = "Its life grows no more."
+
+[[function]]
+at = 0x6F282FC0
+name = "Unit_SetLifeRegen"
+conv = "thiscall"
+about = "The life's growth a second anew, from the unit's own and what's added."
+
+[[function]]
+at = 0x6F283F60
+name = "Unit_SetManaRegen"
+conv = "thiscall"
+about = "The mana's."
+
+[[function]]
+at = 0x6F29F000
+name = "Unit_DaySight"
+conv = "thiscall"
+about = "(where to): its type's."
+
+[[function]]
+at = 0x6F29F020
+name = "Unit_NightSight"
+conv = "thiscall"
+about = "(where to): its type's."
+
+[[function]]
+at = 0x6F29F040
+name = "Unit_Sight"
+conv = "thiscall"
+about = "(where to): what it sees now: the value at +0xFC; a computer's at least as far as it acquires."
+
+[[function]]
+at = 0x6F29F150
+name = "Unit_SeesAnew"
+conv = "thiscall"
+about = "Its sight in the fog's cells kept at +0x10C, which what it sees is counted by. The game asks it only while the sight changes (+0x110)."
+
+[[function]]
+at = 0x6F29F180
+name = "Unit_BeginSight"
+conv = "thiscall"
+about = "A new unit's sight, by the time of day."
+
+[[function]]
+at = 0x6F27A4E0
+name = "Unit_ChangeSight"
+conv = "thiscall"
+about = "(by how much): over a second."
+
+[[function]]
+at = 0x6F29F360
+name = "Unit_DeathTime"
+conv = "thiscall"
+about = "(where to): its type's."
+
+[[function]]
+at = 0x6F281600
+name = "Unit_SetTargetedAs"
+conv = "thiscall"
+about = "(the bits): what it is for others' orders and weapons."
+
+[[function]]
+at = 0x6F2769B0
+name = "Unit_ArmorSound"
+conv = "thiscall"
+about = "A method: its armour's kind, for the sound of a blow."
+
+[[function]]
+at = 0x6F03FD80
+name = "Unit_CastPoint"
+conv = "thiscall"
+about = "A method (where to): its type's."
+
+[[function]]
+at = 0x6F03FDA0
+name = "Unit_CastBackswing"
+conv = "thiscall"
+about = "A method (where to): its type's."
+
+[[function]]
+at = 0x6F26DD30
+name = "Unit_SetWalkSpeed"
+conv = "thiscall"
+about = "How fast it walks as it's shown, by its speed and what its animation is made for."
+
+[[function]]
+at = 0x6F29F3E0
+name = "Unit_CreateData"
+conv = "thiscall"
+about = "A unit's parts of its own, made by its type."
+
+[[function]]
+at = 0x6F2A6750
+name = "UnitTypes_Fill"
+conv = "thiscall"
+about = "A type's record from its rows of the tables."
+
+[[function]]
+at = 0x6F2BA930
+name = "ItemTypes_Fill"
+conv = "thiscall"
+about = "An item's type's record."
+
+[[function]]
+at = 0x6F2B8C50
+name = "ItemType_Level"
+conv = "fastcall"
+about = "(the type): `ilev`."
+
+[[function]]
+at = 0x6F2B8C20
+name = "ItemType_Priority"
+conv = "fastcall"
+about = "(the type): `ipri`."
+
+[[function]]
+at = 0x6F2B8D70
+name = "ItemType_CooldownGroup"
+conv = "fastcall"
+about = "(the type): `icid`."
+
+[[function]]
+at = 0x6F2B8AE0
+name = "ItemType_Armor"
+conv = "fastcall"
+about = "(the type): `iarm`."
+
+[[function]]
+at = 0x6F2B8FE0
+name = "ItemType_Tint"
+conv = "fastcall"
+about = "(ECX where to, EDX the type): its colour, 0xAARRGGBB."
+
+[[function]]
+at = 0x6F2B9BE0
+name = "Item_SetLight"
+conv = "thiscall"
+about = "A method: the item's sprite tinted by its type's colour and by the light where it lies."
+
+[[function]]
+at = 0x6F2BA0A0
+name = "Item_ArmorSound"
+conv = "thiscall"
+about = "A method: its type's."
+
+[[function]]
+at = 0x6F32CBE0
+name = "Look_ShadowOnWater"
+conv = "fastcall"
+about = "(the type): `ushr`."
+
+[[function]]
+at = 0x6F32CC20
+name = "Look_CircleOnWater"
+conv = "fastcall"
+about = "(the type): `usew`."
+
+[[function]]
+at = 0x6F32CCC0
+name = "Look_NeutralIcon"
+conv = "fastcall"
+about = "(the type): whether a neutral building has its icon on the minimap (`unbm`)."
+
+[[function]]
+at = 0x6F32CD00
+name = "Look_HideHeroBar"
+conv = "fastcall"
+about = "(the type): `uhhb`."
+
+[[function]]
+at = 0x6F32CD40
+name = "Look_HideHeroMinimap"
+conv = "fastcall"
+about = "(the type): `uhhm`: a dot as any unit's, not a hero's mark."
+
+[[function]]
+at = 0x6F32CD80
+name = "Look_HideHeroDeath"
+conv = "fastcall"
+about = "(the type): `uhhd`."
+
+[[function]]
+at = 0x6F32CDC0
+name = "Look_HideMinimap"
+conv = "fastcall"
+about = "(the type): `uhom`."
+
+[[function]]
+at = 0x6F32CEE0
+name = "Look_SetPlacePrevented"
+conv = "fastcall"
+about = "(the type, the bits): what of the ground (`upar`) a building can't be on: 2 unwalkable, 4 unflyable, 8 unbuildable, 0x20 blighted."
+
+[[function]]
+at = 0x6F32CF00
+name = "Look_SetPlaceRequired"
+conv = "fastcall"
+about = "(the type, the bits)."
+
+[[function]]
+at = 0x6F32D150
+name = "Look_MissileArt"
+conv = "fastcall"
+about = "(the type, the weapon): `ua1m`, `ua2m`."
+
+[[function]]
+at = 0x6F32D180
+name = "Look_MissileArc"
+conv = "fastcall"
+about = "(the type, the weapon)."
+
+[[function]]
+at = 0x6F32D1D0
+name = "Look_MissileSpeed"
+conv = "fastcall"
+about = "(the type, the weapon)."
+
+[[function]]
+at = 0x6F32D220
+name = "Look_MissileHoming"
+conv = "fastcall"
+about = "(the type, the weapon)."
+
+[[function]]
+at = 0x6F32D330
+name = "Look_ElevationPoints"
+conv = "fastcall"
+about = "(the type): `uept`."
+
+[[function]]
+at = 0x6F32D350
+name = "Look_ElevationRadius"
+conv = "fastcall"
+about = "(the type; in the FPU): `uerd`."
+
+[[function]]
+at = 0x6F32D370
+name = "Look_Armor"
+conv = "fastcall"
+about = "(the type): `uarm`."
+
+[[function]]
+at = 0x6F0C68C0
+name = "Attack_MissileSpeed"
+conv = "thiscall"
+about = "A method (where to): the weapon in use's, of the look."
+
+[[function]]
+at = 0x6F0C68F0
+name = "Attack_MissileArc"
+conv = "thiscall"
+about = "A method (where to)."
+
+[[function]]
+at = 0x6F0C6920
+name = "Attack_MissileHoming"
+conv = "thiscall"
+about = "A method."
+
+[[function]]
+at = 0x6F0D0EA0
+name = "Attack_Begin"
+conv = "thiscall"
+about = "An attack's data from its unit's type."
+
+[[function]]
+at = 0x6F0D0D70
+name = "Attack_Enable"
+conv = "thiscall"
+about = "(the weapon)."
+
+[[function]]
+at = 0x6F0D0DA0
+name = "Attack_Disable"
+conv = "thiscall"
+about = "(the weapon)."
+
+[[function]]
+at = 0x6F20A350
+name = "Hero_ByAttributes"
+conv = "thiscall"
+about = "What a hero has by strength, agility and intelligence, anew by the difference."
+
+[[function]]
+at = 0x6F2087B0
+name = "Hero_AttackPlus"
+conv = "thiscall"
+about = "A hero's damage by the main attribute."
+
+[[function]]
+at = 0x6F26F230
+name = "MoveType_InTheWay"
+conv = "fastcall"
+about = "(the type of movement): which kind of an obstacle it is for others."
+
+[[function]]
+at = 0x6F26F190
+name = "MoveType_Pathing"
+conv = "fastcall"
+about = "(the type of movement, 1 what it can't go over, 0 what it must be on): the ground's bits."
+
+[[function]]
+at = 0x6F476250
+name = "Mover_SetInTheWay"
+conv = "thiscall"
+about = "(the kind)."
+
+[[function]]
+at = 0x6F494460
+name = "Mover_SetOrientation"
+conv = "thiscall"
+about = "(how it leans to the ground): the bits 8 to 11 at +0xD8."
+
+[[function]]
+at = 0x6F494480
+name = "Mover_SetFormation"
+conv = "thiscall"
+about = "(its rank in a group's formation): the bits 12 to 15 at +0xD8."
+
+[[function]]
+at = 0x6F473170
+name = "Clock_IsDay"
+conv = "thiscall"
+about = "The script's state's clock (+0x80)."
+
+[[function]]
+at = 0x6F2F8A10
+name = "HeroBar_Anew"
+conv = "thiscall"
+about = "(the GameUI): the heroes' icons on the left filled anew. Crashes while a save's being loaded: the game does it itself later."
