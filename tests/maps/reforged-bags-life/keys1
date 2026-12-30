@@ -3,58 +3,58 @@
 # the bag's second place and on the ground. From the ninth on: put on a shop, a
 # hero (the ring worn), a footman, the shop (the ring).
 # killed
-+2000ms:click 0.725 0.795
++2000ms:click 0.651 0.793
 +2800ms:rclick 0.425 0.561
 +5200ms:click 0.47 0.561
 +5700ms:click 0.3 0.6
 # removed
-+8500ms:click 0.725 0.795
++8500ms:click 0.651 0.793
 +9300ms:rclick 0.425 0.561
 +11700ms:click 0.47 0.561
 +12200ms:click 0.3 0.6
 # another's
-+15000ms:click 0.725 0.795
++15000ms:click 0.651 0.793
 +15800ms:rclick 0.425 0.561
 +18200ms:click 0.47 0.561
 +18700ms:click 0.3 0.6
 # turned
-+21500ms:click 0.725 0.795
++21500ms:click 0.651 0.793
 +22300ms:rclick 0.425 0.561
 +24700ms:click 0.47 0.561
 +25200ms:click 0.3 0.6
 # no bag
-+28000ms:click 0.725 0.795
++28000ms:click 0.651 0.793
 +28800ms:rclick 0.425 0.561
 +31200ms:click 0.47 0.561
 +31700ms:click 0.3 0.6
 # no item
-+34500ms:click 0.725 0.795
++34500ms:click 0.651 0.793
 +35300ms:rclick 0.425 0.561
 +37700ms:click 0.47 0.561
 +38200ms:click 0.3 0.6
 # another chosen
-+41000ms:click 0.725 0.795
++41000ms:click 0.651 0.793
 +41800ms:rclick 0.425 0.561
 +44200ms:click 0.47 0.561
 +44700ms:click 0.3 0.6
 # no backpack
-+47500ms:click 0.725 0.795
++47500ms:click 0.651 0.793
 +48300ms:rclick 0.425 0.561
 +50700ms:click 0.47 0.561
 +51200ms:click 0.3 0.6
 # pawned
-+54000ms:click 0.725 0.795
++54000ms:click 0.651 0.793
 +54800ms:rclick 0.425 0.561
 +55400ms:click 0.2 0.4
 # given
-+60500ms:click 0.725 0.795
++60500ms:click 0.651 0.793
 +61300ms:rclick 0.65 0.312
 +61900ms:click 0.18 0.18
 # to a footman
-+67000ms:click 0.725 0.795
++67000ms:click 0.651 0.793
 +67800ms:rclick 0.425 0.561
 +68400ms:click 0.165 0.645
 # pawned, worn
-+73500ms:click 0.725 0.795
++73500ms:click 0.651 0.793
 +74300ms:rclick 0.65 0.312
 +74900ms:click 0.2 0.4

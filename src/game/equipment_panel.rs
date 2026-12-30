@@ -193,10 +193,11 @@ const ACROSS_SLOTS: usize = 6;
 const STEP: f32 = 0.036;
 const EDGE: f32 = 0.014;
 /// The panel's bottom right corner, the bag's button's, from the info bar's
-/// top right one; the button's size.
+/// top right one; the button's size: left of the inventory's title, clear of
+/// its letters.
 const PANEL_AT: (f32, f32) = (0.055, 0.045);
-const BAG_AT: (f32, f32) = (0.0905, 0.001);
-const BAG_SIZE: f32 = 0.0165;
+const BAG_AT: (f32, f32) = (0.0308, 0.003);
+const BAG_SIZE: f32 = 0.015;
 /// Where each slot of the equipment stands: its column, its row.
 const WORN_AT: [(usize, usize); WORN] = [(0, 0), (0, 1), (0, 2), (0, 3), (5, 0), (5, 1), (2, 3), (3, 3), (5, 2)];
 /// Which kind goes in each (`EQUIPMENT_TYPE_...`), its picture while empty.

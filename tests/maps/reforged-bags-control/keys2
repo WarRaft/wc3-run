@@ -1,6 +1,6 @@
 # The ally with full control: the panel opened, a ring put on, the shield
 # carried to its slot, the potion drunk, the wand used at a place.
-+3000ms:click 0.725 0.795
++3000ms:click 0.651 0.793
 +3800ms:click 0.425 0.561
 +4600ms:rclick 0.515 0.561
 +5300ms:click 0.56 0.491
@@ -13,8 +13,8 @@
 +12300ms:click 0.25 0.5
 +12900ms:click 0.65 0.312
 # An observer: closed, opened, the same clicks.
-+14600ms:click 0.725 0.795
-+15000ms:click 0.725 0.795
++14600ms:click 0.651 0.793
++15000ms:click 0.651 0.793
 +15700ms:click 0.47 0.561
 +16300ms:rclick 0.47 0.561
 +16800ms:click 0.25 0.5
