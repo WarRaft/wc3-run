@@ -332,7 +332,7 @@ from what the game already has to what it hasn't at all.
 
 1. **The ground.** Done: the comparing map and its runner, the bits,
    `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
-   `Convert...`s and 1363 constants, held to the tables by a test
+   `Convert...`s and 1367 constants, held to the tables by a test
    (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
    20 constants wait for their natives, being of 1.26a's own types, whose
    natives take them and don't know them: events (6), 13 players' colours,
