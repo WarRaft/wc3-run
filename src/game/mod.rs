@@ -106,6 +106,8 @@ pub mod reforged;
 pub mod reforged_abilities;
 pub mod reforged_camera;
 pub mod reforged_damage;
+pub mod equipment_panel;
+pub mod reforged_equipment;
 pub mod reforged_effects;
 pub mod reforged_fields;
 pub mod reforged_input;

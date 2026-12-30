@@ -179,6 +179,8 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_interface::forget();
     super::reforged_objects::forget();
     super::reforged_world::forget();
+    super::reforged_equipment::forget();
+    super::equipment_panel::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -269,4 +271,6 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::reforged_interface::install(cpu);
     super::reforged_objects::install(cpu);
     super::reforged_world::install(cpu);
+    super::reforged_equipment::install(cpu);
+    super::equipment_panel::install(cpu);
 }

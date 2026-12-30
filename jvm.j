@@ -605,6 +605,46 @@ native SetEnemyStartLocPrioCount takes integer whichStartLoc, integer prioSlotCo
 native SetMaxCheckpointSaves takes integer maxCheckpointSaves returns nothing
 native SetTerrainFogExV takes integer style, real zstart, real zend, real density, real heightStart, real heightEnd, real linearStart, real linearEnd, real red, real green, real blue returns nothing
 
+// Reforged's: bags, equipment.
+constant native BlzGetEquippedItem takes nothing returns item
+native BlzGetItemEquipmentType takes item whichItem returns equipmentType
+native BlzGetItemTag takes item whichItem returns itemTag
+constant native BlzGetUnequippedItem takes nothing returns item
+native BlzIsItemEquipped takes item whichItem returns boolean
+native BlzIsItemInBag takes item whichItem returns boolean
+native BlzUnitCanEquipItemOfEquipmentType takes unit whichUnit, equipmentType equipmentId returns boolean
+native BlzUnitEquipItem takes unit whichUnit, item whichItem returns boolean
+native BlzUnitExtendedInventorySize takes unit whichUnit returns integer
+native BlzUnitHasAnyItemEquipped takes unit whichUnit returns boolean
+native BlzUnitHasItemBagged takes unit whichUnit, item whichItem returns boolean
+native BlzUnitHasItemEquipmentOfType takes unit whichUnit, equipmentType equipmentId returns boolean
+native BlzUnitHasItemEquipped takes unit whichUnit, item whichItem returns boolean
+native BlzUnitHasLoadoutSlotEmpty takes unit whichUnit, loadoutslot itemSlot returns boolean
+native BlzUnitItemInBagSlot takes unit whichUnit, integer itemSlot returns item
+native BlzUnitItemInEquipmentSlot takes unit whichUnit, loadoutslot itemSlot returns item
+native BlzUnitUnequipItem takes unit whichUnit, item whichItem returns nothing
+native BlzUnitUnequipItemFromSlot takes unit whichUnit, loadoutslot slot returns item
+native ChooseRandomItemExWithFilter takes itemtype whichType, integer level, equipmentType whichEquipmentType, itemTag whichTag returns integer
+native ChooseRandomItemExWithFilterAndIncludes takes itemtype whichType, integer level, equipmentType whichEquipmentType, itemTag whichTag, boolean includeInvalidMorphs, boolean includeNonPickRandom returns integer
+constant native GetEquippedItem takes nothing returns item
+native GetItemEquipmentType takes item whichItem returns equipmentType
+native GetItemTag takes item whichItem returns itemTag
+constant native GetUnequippedItem takes nothing returns item
+native IsItemEquipped takes item whichItem returns boolean
+native IsItemInBag takes item whichItem returns boolean
+native UnitCanEquipItemOfEquipmentType takes unit whichUnit, equipmentType equipmentId returns boolean
+native UnitEquipItem takes unit whichUnit, item whichItem returns boolean
+native UnitExtendedInventorySize takes unit whichUnit returns integer
+native UnitHasAnyItemEquiped takes unit whichUnit returns boolean
+native UnitHasItemBagged takes unit whichUnit, item whichItem returns boolean
+native UnitHasItemEquipmentOfType takes unit whichUnit, equipmentType equipmentId returns boolean
+native UnitHasItemEquipped takes unit whichUnit, item whichItem returns boolean
+native UnitHasLoadoutSlotEmpty takes unit whichUnit, loadoutslot itemSlot returns boolean
+native UnitItemInBagSlot takes unit whichUnit, integer itemSlot returns item
+native UnitItemInEquipmentSlot takes unit whichUnit, loadoutslot itemSlot returns item
+native UnitUnequipItem takes unit whichUnit, item whichItem returns nothing
+native UnitUnequipItemFromSlot takes unit whichUnit, loadoutslot slot returns item
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
