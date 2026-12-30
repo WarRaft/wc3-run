@@ -1050,6 +1050,8 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::reforged_unit_fields::save(&mut w);
     crate::game::reforged_effects::save(&mut w);
     crate::game::reforged_marks::save(&mut w);
+    crate::game::reforged_input::save(&mut w);
+    crate::game::reforged_sounds::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1172,9 +1174,13 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     if version >= 12 {
         crate::game::reforged_effects::load(cpu, &mut r)?;
         crate::game::reforged_marks::load(cpu, &mut r)?;
+        crate::game::reforged_input::load(cpu, &mut r)?;
+        crate::game::reforged_sounds::load(cpu, &mut r)?;
     } else {
         crate::game::reforged_effects::forget();
         crate::game::reforged_marks::forget();
+        crate::game::reforged_input::forget();
+        crate::game::reforged_sounds::forget();
     }
     Ok(waiting)
 }

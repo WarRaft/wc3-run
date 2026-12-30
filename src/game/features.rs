@@ -173,6 +173,8 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_unit_fields::forget();
     super::reforged_effects::forget();
     super::reforged_marks::forget();
+    super::reforged_input::forget();
+    super::reforged_sounds::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -257,4 +259,6 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::reforged_unit_fields::install(cpu);
     super::reforged_effects::install(cpu);
     super::reforged_marks::install(cpu);
+    super::reforged_input::install(cpu);
+    super::reforged_sounds::install(cpu);
 }

@@ -445,6 +445,40 @@ native DestroyMinimapIcon takes minimapicon pingId returns nothing
 native SetMinimapIconOrphanDestroy takes minimapicon whichMinimapIcon, boolean doDestroy returns nothing
 native SetMinimapIconVisible takes minimapicon whichMinimapIcon, boolean visible returns nothing
 
+// Reforged's: keys, the mouse, synced data.
+native BlzGetMouseFocusUnit takes nothing returns unit
+native BlzGetMouseScreenPosX takes nothing returns integer
+native BlzGetMouseScreenPosY takes nothing returns integer
+native BlzGetTriggerPlayerIsKeyDown takes nothing returns boolean
+native BlzGetTriggerPlayerKey takes nothing returns oskeytype
+native BlzGetTriggerPlayerMetaKey takes nothing returns integer
+native BlzGetTriggerPlayerMouseButton takes nothing returns mousebuttontype
+native BlzGetTriggerPlayerMousePosition takes nothing returns location
+native BlzGetTriggerPlayerMouseX takes nothing returns real
+native BlzGetTriggerPlayerMouseY takes nothing returns real
+native BlzGetTriggerSyncData takes nothing returns string
+native BlzGetTriggerSyncPrefix takes nothing returns string
+native BlzIsKeyPressed takes oskeytype key returns boolean
+native BlzIsMetaKeyPressed takes integer metakey returns boolean
+native BlzIsMouseButtonPressed takes mousebuttontype mouseButtonType returns boolean
+native BlzSendSyncData takes string prefix, string data returns boolean
+native BlzSetMousePos takes integer x, integer y returns nothing
+native BlzTriggerRegisterPlayerKeyEvent takes trigger whichTrigger, player whichPlayer, oskeytype key, integer metaKey, boolean keyDown returns event
+native BlzTriggerRegisterPlayerSyncEvent takes trigger whichTrigger, player whichPlayer, string prefix, boolean fromServer returns event
+
+// Reforged's: sounds, music, dialogue.
+native BlzPauseThematicMusicOnFocusLost takes boolean pause returns nothing
+native BlzSetThematicMusicAbsoluteVolume takes integer volume returns nothing
+native GetDialogueSpeakerNameKey takes sound soundHandle returns string
+native GetDialogueTextKey takes sound soundHandle returns string
+native SetDialogueSpeakerNameKey takes sound soundHandle, string speakerName returns boolean
+native SetDialogueTextKey takes sound soundHandle, string dialogueText returns boolean
+native SetSoundFacialAnimationGroupLabel takes sound soundHandle, string groupLabel returns boolean
+native SetSoundFacialAnimationLabel takes sound soundHandle, string animationLabel returns boolean
+native SetSoundFacialAnimationSetFilepath takes sound soundHandle, string animationSetFilepath returns boolean
+native SetThematicMusicVolume takes integer volume returns nothing
+native StartSoundEx takes sound soundHandle, boolean fadeIn returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
@@ -1849,4 +1883,18 @@ globals
     constant pathingflag PATHING_FLAG_UNFLOATABLE = ConvertPathingFlag(64)
     constant pathingflag PATHING_FLAG_UNAMPHIBIOUS = ConvertPathingFlag(128)
     constant pathingflag PATHING_FLAG_UNITEMPLACABLE = ConvertPathingFlag(256)
+    constant playerevent EVENT_PLAYER_MOUSE_DOWN = ConvertPlayerEvent(305)
+    constant playerevent EVENT_PLAYER_MOUSE_UP = ConvertPlayerEvent(306)
+    constant playerevent EVENT_PLAYER_MOUSE_MOVE = ConvertPlayerEvent(307)
+    constant playerevent EVENT_PLAYER_SYNC_DATA = ConvertPlayerEvent(309)
+    constant playerevent EVENT_PLAYER_KEY = ConvertPlayerEvent(311)
+    constant playerevent EVENT_PLAYER_KEY_DOWN = ConvertPlayerEvent(312)
+    constant playerevent EVENT_PLAYER_KEY_UP = ConvertPlayerEvent(313)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_GENERAL = ConvertVolumeGroup(8)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_AMBIENT = ConvertVolumeGroup(9)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_MUSIC = ConvertVolumeGroup(10)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_DIALOGUE = ConvertVolumeGroup(11)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_SOUND_EFFECTS_1 = ConvertVolumeGroup(12)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_SOUND_EFFECTS_2 = ConvertVolumeGroup(13)
+    constant volumegroup SOUND_VOLUMEGROUP_CINEMATIC_SOUND_EFFECTS_3 = ConvertVolumeGroup(14)
 endglobals
