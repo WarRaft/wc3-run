@@ -1,0 +1,15 @@
+// Reforged's bags and equipment in jvm (MAP=reforged-equipment tests/maps/reforged.sh);
+// UjAPI has none of it. Its objects are made by objects.py.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-equipment.w3x

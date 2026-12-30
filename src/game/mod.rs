@@ -107,6 +107,7 @@ pub mod reforged_abilities;
 pub mod reforged_camera;
 pub mod reforged_damage;
 pub mod equipment_panel;
+pub mod equipment_data;
 pub mod reforged_equipment;
 pub mod reforged_effects;
 pub mod reforged_fields;

@@ -165,20 +165,31 @@ fn open(c: &mut Call) -> u64 {
         return ok as u64;
     }
     let map = unsafe { mem::read_u32(args[3]) };
-    if let Some(ours) = made(&fs::host(&name)) {
-        let (path, out) = (new_cstr(&fs::guest(&ours)), heap::alloc(4));
-        let opened = super::sfile::open_archive(c.cpu, path, args[1].saturating_sub(1), 0, out);
-        let handle = unsafe { mem::read_u32(out) };
-        heap::free(path);
-        heap::free(out);
-        if opened == 0 || handle == 0 {
-            log::error!("{FILE}: Storm can't open {}", ours.display());
-        } else {
-            log::info!("{name}: its {FILE} over the game's files (priority {} under the map's {})", args[1].saturating_sub(1), args[1]);
-            OPEN.lock().unwrap().push((map, handle));
-        }
+    if let Some(ours) = made(&fs::host(&name))
+        && beside(c, map, &ours, args[1].saturating_sub(1))
+    {
+        log::info!("{name}: its {FILE} over the game's files (priority {} under the map's {})", args[1].saturating_sub(1), args[1]);
+    }
+    // The tables with Reforged's bags and equipment, over the map's own.
+    if let Some(ours) = super::equipment_data::archive(&fs::host(&name)) {
+        beside(c, map, &ours, args[1] + 1);
     }
     ok as u64
+}
+
+/// An archive of ours opened with a map's, closed with it.
+fn beside(c: &mut Call, map: u32, ours: &Path, priority: u32) -> bool {
+    let (path, out) = (new_cstr(&fs::guest(ours)), heap::alloc(4));
+    let opened = super::sfile::open_archive(c.cpu, path, priority, 0, out);
+    let handle = unsafe { mem::read_u32(out) };
+    heap::free(path);
+    heap::free(out);
+    if opened == 0 || handle == 0 {
+        log::error!("Storm can't open {}", ours.display());
+        return false;
+    }
+    OPEN.lock().unwrap().push((map, handle));
+    true
 }
 
 /// `SFileCloseArchive(HANDLE)` (Storm's steps in Rust, `sfile`; a null
@@ -191,9 +202,11 @@ fn close(c: &mut Call) -> u64 {
     }
     let ours = {
         let mut open = OPEN.lock().unwrap();
-        open.iter().position(|(m, _)| *m == h).map(|i| open.remove(i).1)
+        let ours: Vec<u32> = open.iter().filter(|(m, _)| *m == h).map(|(_, o)| *o).collect();
+        open.retain(|(m, _)| *m != h);
+        ours
     };
-    if let Some(o) = ours {
+    for o in ours {
         super::mpq::forget(o);
         super::sfile::close_archive(c.cpu, o);
     }

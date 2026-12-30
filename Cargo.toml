@@ -33,6 +33,8 @@ jass-vm = { path = "../jass-vm" }
 wc3-build = { path = "../wc3-build" }
 # The game's tables (Units\AbilityMetaData.slk).
 slk-rs = { path = "../slk-rs" }
+# A map's object data (its items' equipment, game/equipment_data.rs).
+w3abdhqtu-rs = { path = "../w3abdhqtu-rs" }
 # WC3RUN_STATE: the map's script's state as the game leaves it, as
 # jass_state gives it of a script with no game.
 jass-state = { path = "../jass-state" }
