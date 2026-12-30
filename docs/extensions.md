@@ -567,6 +567,35 @@ the unit's numbers that a save keeps, and saved.
   begun after it (1 at first).
 - `BlzGetUnitAnimationDuration`: the first animation the words suit.
 
+### Abilities' texts, icons, places
+
+`src/game/reforged_texts.rs`; checked by `MAP=reforged-texts
+tests/maps/reforged.sh`. By a type's rawcode: an ability's, and for the icon,
+the place, the tooltip and the extended one a unit's, item's or upgrade's too.
+The game reads a type's profile once into a record that all of the interface
+reads (`Ability_UI`, `Object_UI` in the symbols); what's set is written there,
+seen at once, for every unit of the type. The command card makes a button once
+a game, of the type's icon and place then (`CommandCard_Register`): a set
+changes the buttons made too. The record is the player's own: a set
+under `GetLocalPlayer` is safe. What's set is kept in the save, of the player
+who saves.
+
+- **Levels** are counted from 0: 0 is the first. One the type hasn't: `""`,
+  nothing set. Fewer texts than levels: the last one is the rest's; a set
+  changes its own level alone.
+- **An icon and the texts of learning** are one for all levels: the game shows
+  the first at any.
+- **`<AHhb,DataA1>`** in an extended tooltip is worked out as it's set, so the
+  getter gives the number; what isn't such a mark stays as written.
+- **The activated tooltip** of an ability of several levels: the game shows the
+  first level's always; once something is set, the ability's own level's.
+- **A place** outside the card's 4 by 3 (0, -11) hides the button; two at one
+  place: the later takes the next free one, as in the game.
+- **The learn menu** has its own icon (`Researchart`) and place, which these
+  natives don't set.
+- `null` is `""`: an empty text, a button with no picture. No such type,
+  none for it (a unit's activated icon): `""`, 0, nothing set.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

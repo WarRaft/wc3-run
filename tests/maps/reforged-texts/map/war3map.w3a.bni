@@ -1,0 +1,24 @@
+// The map's own ability: a text a level, its marks its own.
+[w3a]
+version=2
+
+[A000]
+_parent=AHhb
+Name="Own"
+levels=3
+hero=1
+Art="ReplaceableTextures\\CommandButtons\\BTNHeal.blp"
+Tip[1]="Own one"
+Tip[2]="Own two"
+Tip[3]="Own three"
+Ubertip[1]="Heals <A000,DataA1>."
+Ubertip[2]="Heals <A000,DataA2>."
+Ubertip[3]="Heals <A000,DataA3>."
+DataA[1]=111.0
+DataA[2]=222.0
+DataA[3]=333.0
+
+[A001]
+_parent=Adef
+Name="One for all"
+levels=3
