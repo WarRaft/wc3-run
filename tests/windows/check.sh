@@ -2,7 +2,8 @@
 # A replay played in wc3-run, every replacement on, checked turn by turn:
 #   [SHADOW=1] check.sh <game folder> <replay.w3g>
 # Prints the last desync line (and shadow's: each call of a pure one compared
-# too); exits 1 on a difference.
+# too); exits 1 on a difference. Its map must be where the replay says, else
+# no turn comes: given up after 5 minutes and a second a turn.
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
 . "$here/tests/release.sh"
@@ -16,7 +17,7 @@ WC3RUN_REPLACE=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=400x300 WC3RUN_ACTIVE=1 \
     "$release/wc3-run" "$game/War3.exe" -window -loadfile "Replay\\wc3run-check-$$.w3g" > "$log" 2>&1 &
 pid=$!
 i=0
-while kill -0 $pid 2>/dev/null && [ $i -lt 7200 ]; do
+while kill -0 $pid 2>/dev/null && [ $i -lt $((300 + ${turns:-0})) ]; do
     grep -qE "turns the same, [0-9]+ different|differs|shadow [A-Z]" "$log" && break
     sleep 2; i=$((i + 2))
 done
