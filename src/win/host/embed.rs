@@ -238,10 +238,14 @@ unsafe fn take(hwnd: u32, v: *mut AnyObject, ev: *mut AnyObject) -> bool {
                 let flags: usize = msg_send![ev, modifierFlags];
                 let code: u16 = msg_send![ev, keyCode];
                 let (k, bit) = match code {
-                    0x38 | 0x3C => (0x10, SHIFT),
-                    0x3B | 0x3E => (0x11, CONTROL),
-                    0x37 | 0x36 => (0x11, COMMAND),
-                    0x3A | 0x3D => (0x12, OPTION),
+                    0x38 => (0xA0, SHIFT),
+                    0x3C => (0xA1, SHIFT),
+                    0x3B => (0xA2, CONTROL),
+                    0x3E => (0xA3, CONTROL),
+                    0x37 => (0xA2, COMMAND),
+                    0x36 => (0xA3, COMMAND),
+                    0x3A => (0xA4, OPTION),
+                    0x3D => (0xA5, OPTION),
                     _ => return false,
                 };
                 key(hwnd, k, flags & bit != 0, None);

@@ -88,8 +88,6 @@ pub const OURS: &str = "wc3run\\command";
 /// (`frame_events`).
 const ORDER_ID: u32 = 0x6F3B_B590;
 const UNIT_ID: u32 = 0x6F3B_B650;
-const TRIGGER_REGISTER_GAME_EVENT: u32 = 0x6F3D_1960;
-const NEVER: u32 = 4;
 const TRIGGER_OF: u32 = 0x6F3B_DEF0;
 const TRIGGER_UNIT: u32 = 0;
 
@@ -102,6 +100,8 @@ const AGENT_TAG: u32 = 0x2B61_676C;
 /// CTriggerExecution's vtable; how many of a trigger's run or wait.
 const EXECUTION: u32 = 0x6F95_0C14;
 const RUNNING: u32 = 0x60;
+/// The game's responses it has (15 numbers and handles).
+const ANSWERS: u32 = 0x2C;
 /// Its thread's number, its actions, 1 to run none of them, those it waits
 /// for (a list); its end told as this event.
 const THREAD: u32 = 0x50;
@@ -313,7 +313,7 @@ fn agent(cpu: &mut dyn Cpu, handle: u32) -> Option<(u32, u32)> {
 fn register(c: &mut Call, command: Command) -> u64 {
     let handle = c.arg(0);
     let Some(agent) = agent(c.cpu, handle) else { return 0 };
-    let e = c.cpu.call(TRIGGER_REGISTER_GAME_EVENT, &[handle, NEVER]);
+    let e = frame_events::never(c.cpu, handle);
     if e != 0 {
         REGISTERED.lock().unwrap().push(Registered { trigger: handle, agent, command });
     }
@@ -376,7 +376,7 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, numbers: &str) {
             REGISTERED.lock().unwrap().retain(|x| (x.trigger, x.agent) != (r.trigger, r.agent));
             continue;
         }
-        frame_events::run(cpu, player, r.trigger, &[(TRIGGER_UNIT, unit)]);
+        frame_events::run(cpu, player, r.trigger, &[(TRIGGER_UNIT, unit)], &[(frame_events::TRIGGER_EVENT_ID, 0)]);
     }
 }
 
@@ -451,9 +451,8 @@ fn listens(agent: u32, event: u32, listener: u32) -> bool {
     false
 }
 
-/// A trigger's executions that run or wait now, the oldest first: their
-/// ids.
-fn executions(trigger: u32) -> Vec<(u32, u32)> {
+/// Every trigger's executions that run or wait now.
+fn all_executions() -> Vec<u32> {
     let agents = rd(AGENTS);
     let mut out = Vec::new();
     for (rows, count) in [(0xC, 0x1C), (0x2C, 0x3C)] {
@@ -467,11 +466,24 @@ fn executions(trigger: u32) -> Vec<(u32, u32)> {
                 continue;
             }
             let x = rd(a + 0x54);
-            if x != 0 && rd(x) == EXECUTION && listens(x, ENDED, trigger) {
-                out.push((rd(x + 0xC), rd(x + 0x10)));
+            if x != 0 && rd(x) == EXECUTION {
+                out.push(x);
             }
         }
     }
+    out
+}
+
+/// What each of them has as one of the game's responses (its number of
+/// 15: `JassSleep_PushEvents`).
+pub fn responses(which: u32) -> Vec<u32> {
+    all_executions().into_iter().map(|x| rd(x + ANSWERS)).filter(|a| *a != 0).map(|a| rd(a + which * 4)).collect()
+}
+
+/// A trigger's executions that run or wait now, the oldest first: their
+/// ids.
+fn executions(trigger: u32) -> Vec<(u32, u32)> {
+    let mut out: Vec<(u32, u32)> = all_executions().into_iter().filter(|&x| listens(x, ENDED, trigger)).map(|x| (rd(x + 0xC), rd(x + 0x10))).collect();
     out.sort_by_key(|&(lo, hi)| (hi, lo));
     out
 }

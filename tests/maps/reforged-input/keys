@@ -1,0 +1,45 @@
+# What the player presses (WC3RUN_SCRIPT, a step a line), by the time since
+# the map's seen (src/input.j).
++4400ms:down 57
++4600ms:down 57
++4700ms:up 57
++4800ms:key 51
+# Shift, Ctrl, both, held.
++5200ms:down 10
++5300ms:down 57
++5400ms:up 57
++5500ms:down 11
++5600ms:down 57
++5700ms:up 57
++5800ms:up 10
++5900ms:down 57
++6000ms:up 57
++6050ms:up 11
+# The mouse: over the ground, its buttons.
++6100ms:move 0.5 0.4
++6200ms:move 0.4 0.3
++6300ms:move 0.6 0.35
++7200ms:click 0.5 0.4
++7500ms:rclick 0.3 0.3
++7800ms:mclick 0.6 0.5
+# Over the interface: the bar above, the panel below, the minimap.
++8100ms:click 0.5 0.01
++8400ms:click 0.5 0.95
++8700ms:click 0.08 0.88
+# The chat: its letters aren't keys.
++9100ms:key 0D
++9400ms:key 57
++9600ms:type w
++9800ms:key 1B
++10200ms:key 1B
++10300ms:key 20
++10400ms:key 27
++10500ms:key 71
++10600ms:key 65
+# A dialog.
++11400ms:key 57
++11800ms:click 0.5 0.2
+# No control.
++14000ms:key 57
++14300ms:click 0.5 0.4
++15500ms:key 57

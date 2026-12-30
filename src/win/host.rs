@@ -1073,8 +1073,8 @@ fn find_replay(frame: u64) {
 /// machine's, uncapped: times, not frames, for menus); `+<n>ms:<action>`
 /// n milliseconds after the map is seen (its loading over, however long;
 /// no key is waited for then: no one's there to press it). Actions (the game's pixels:
-/// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
-/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held), `type <text>`, `shot <file.bmp>`, `close` (the
+/// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `mclick x y`, `drag x0 y0 x1
+/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held; `down A1`: the right Shift), `type <text>`, `shot <file.bmp>`, `close` (the
 /// window's close button).
 ///
 /// A place's numbers with a point in them are parts of the window (`click
@@ -1141,8 +1141,12 @@ fn script(frame: u64) {
         log::info!("script at frame {frame}: {}", a.join(" "));
         match a.first().map(|s| s.as_str()) {
             Some("move") => mv(n(1), n(2), 0),
-            Some("click") | Some("rclick") | Some("dclick") => {
-                let (down, up, bit) = if a[0] == "rclick" { (0x204, 0x205, 2) } else { (0x201, 0x202, 1) };
+            Some("click") | Some("rclick") | Some("mclick") | Some("dclick") => {
+                let (down, up, bit) = match a[0].as_str() {
+                    "rclick" => (0x204, 0x205, 2),
+                    "mclick" => (0x207, 0x208, 0x10),
+                    _ => (0x201, 0x202, 1),
+                };
                 mv(n(1), n(2), 0);
                 // Some frames after it's there: a button takes a press only
                 // once the mouse is over it, seen at a frame of its own.
@@ -1520,6 +1524,28 @@ fn warp(w: &Window, x: i32, y: i32) {
     }
 }
 
+/// The mouse put at `(x, y)` by the game's map (`BlzSetMousePos`), in the
+/// window: the system's too while the window has the keyboard; nothing
+/// while the game is in the background. A game run out of sight
+/// ([`background`]) has its own cursor alone moved.
+pub fn put_mouse(x: i32, y: i32) {
+    let hwnd = shown_window();
+    if hwnd == 0 || !ACTIVE.load(Ordering::Relaxed) {
+        return;
+    }
+    let (w, h) = display().game;
+    let (x, y) = caged(x.clamp(0, w as i32 - 1), y.clamp(0, h as i32 - 1));
+    LIVE.store(false, Ordering::Relaxed);
+    mouse_moved(hwnd, x, y);
+    if !background() {
+        HOST.with_borrow(|h| {
+            if let Some(w) = h.as_ref().and_then(|h| h.app.windows.get(&hwnd)) {
+                warp(w, x, y);
+            }
+        });
+    }
+}
+
 /// The cursor moved to `(x, y)`, the game's pixels.
 fn mouse_moved(hwnd: u32, x: i32, y: i32) {
     let (x, y) = caged(x, y);
@@ -1553,9 +1579,25 @@ fn mouse_wheel(hwnd: u32, d: i32) {
     }
 }
 
+/// Shift, Ctrl, Alt by the side (0xA0 to 0xA5): the key Windows tells of,
+/// and what of the message's LPARAM says which one it was (Shift's scan
+/// code; the extended key's bit).
+fn sided(k: u32) -> Option<(u32, u32)> {
+    Some(match k {
+        0xA0 => (0x10, 0x2A_0000),
+        0xA1 => (0x10, 0x36_0000),
+        0xA2 => (0x11, 0x1D_0000),
+        0xA3 => (0x11, 0x11D_0000),
+        0xA4 => (0x12, 0x38_0000),
+        0xA5 => (0x12, 0x138_0000),
+        _ => return None,
+    })
+}
+
 /// A virtual key pressed or let go, with the text it typed.
 fn key(hwnd: u32, k: u32, pressed: bool, text: Option<&str>) {
     let post = |msg: u32, wparam: u32, lparam: u32| window::post(Msg { hwnd, msg, wparam, lparam }, None);
+    let (k, side) = sided(k).unwrap_or((k, 0));
     let was = KEYS[k as usize].swap(pressed, Ordering::Relaxed);
     // Alt+Enter: the whole screen, or the window back; not the game's.
     if k == 0x0D && key_down(0x12) {
@@ -1564,7 +1606,7 @@ fn key(hwnd: u32, k: u32, pressed: bool, text: Option<&str>) {
         }
         return;
     }
-    let lparam = 1 | if pressed { if was { 0x4000_0000 } else { 0 } } else { 0xC000_0000 };
+    let lparam = 1 | side | if pressed { if was { 0x4000_0000 } else { 0 } } else { 0xC000_0000 };
     let alt = key_down(0x12);
     let msg = match (pressed, alt || k == 0x12 || k == 0x79) {
         (true, false) => 0x100,
@@ -1588,6 +1630,17 @@ fn focused(hwnd: u32, f: bool) {
     // (runs started from a terminal that keeps the focus: tests).
     if !f && (background() || std::env::var_os("WC3RUN_ACTIVE").is_some()) {
         return;
+    }
+    // What's held is let go elsewhere, and the game not told of it: now.
+    if !f {
+        for vk in (0..KEYS.len()).filter(|&vk| key_down(vk as u32)) {
+            match vk {
+                1 => mouse_button(hwnd, 0, false),
+                2 => mouse_button(hwnd, 1, false),
+                4 => mouse_button(hwnd, 2, false),
+                _ => key(hwnd, vk as u32, false, None),
+            }
+        }
     }
     ACTIVE.store(f, Ordering::Relaxed);
     window::post(Msg { hwnd, msg: 0x1C, wparam: f as u32, lparam: 0 }, None);
@@ -1618,7 +1671,7 @@ fn vk(code: KeyCode) -> Option<u32> {
         F10 => 0x79, F11 => 0x7A, F12 => 0x7B,
         Escape => 0x1B, Enter | NumpadEnter => 0x0D, Space => 0x20, Tab => 0x09, Backspace => 0x08,
         ArrowLeft => 0x25, ArrowUp => 0x26, ArrowRight => 0x27, ArrowDown => 0x28,
-        ShiftLeft | ShiftRight => 0x10, ControlLeft | ControlRight | SuperLeft | SuperRight => 0x11, AltLeft | AltRight => 0x12,
+        ShiftLeft => 0xA0, ShiftRight => 0xA1, ControlLeft | SuperLeft => 0xA2, ControlRight | SuperRight => 0xA3, AltLeft => 0xA4, AltRight => 0xA5,
         Insert => 0x2D, Delete => 0x2E, Home => 0x24, End => 0x23, PageUp => 0x21, PageDown => 0x22,
         Numpad0 => 0x60, Numpad1 => 0x61, Numpad2 => 0x62, Numpad3 => 0x63, Numpad4 => 0x64, Numpad5 => 0x65,
         Numpad6 => 0x66, Numpad7 => 0x67, Numpad8 => 0x68, Numpad9 => 0x69,

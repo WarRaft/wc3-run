@@ -1,0 +1,13 @@
+// Reforged's keys, mouse and synced data in jvm (MAP=reforged-input tests/maps/reforged.sh), ours.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src,reforged
+
+[build]
+script=jvm
+out=build/reforged-input.w3x

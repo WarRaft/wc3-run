@@ -22,7 +22,7 @@
 //! the native returns, the trigger's as any.
 
 use crate::cpu::{Call, Cpu, Handler};
-use crate::game::{frames, reforged_orders};
+use crate::game::{frames, reforged_input, reforged_orders};
 use crate::{hook, mem};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -119,7 +119,7 @@ const POP_RESPONSE: u32 = 0x6F42_DEE0;
 const TRIGGER_PLAYER: u32 = 3;
 /// `GetTriggerEventId`'s number (not an agent) and its pushing (thiscall:
 /// which, the number).
-const TRIGGER_EVENT_ID: u32 = 6;
+pub const TRIGGER_EVENT_ID: u32 = 6;
 const PUSH_NUMBER: u32 = 0x6F42_A610;
 
 /// A trigger registered: its handle and its agent's id (another trigger
@@ -159,7 +159,11 @@ fn cstr(at: u32) -> String {
     if at == 0 { String::new() } else { unsafe { mem::read_text(at) } }
 }
 
-fn agent(cpu: &mut dyn Cpu, trigger: u32) -> Option<(u32, u32)> {
+/// The agent's id of a trigger (its handle); none: not one.
+pub fn agent(cpu: &mut dyn Cpu, trigger: u32) -> Option<(u32, u32)> {
+    if trigger == 0 {
+        return None;
+    }
     let t = hook::call_fast(cpu, TRIGGER_OF, trigger, 0, &[]);
     (t != 0).then(|| (rd(t + 0xC), rd(t + 0x10)))
 }
@@ -344,16 +348,17 @@ fn fire(cpu: &mut dyn Cpu, player: u32, e: Event) {
             continue;
         }
         NOW.lock().unwrap().push(e.clone());
-        run(cpu, player, r.trigger, &[]);
+        run(cpu, player, r.trigger, &[], &[(TRIGGER_EVENT_ID, 0)]);
         NOW.lock().unwrap().pop();
     }
 }
 
 /// A trigger (its handle) run, if it's on and its conditions hold, for an
 /// event of a player's: `GetTriggerPlayer` it, and more responses (which,
-/// its agent; 0 left out). `GetTriggerEventId` is 0: not what an event
-/// before left, another one in a game loaded.
-pub fn run(cpu: &mut dyn Cpu, player: u32, trigger: u32, responses: &[(u32, u32)]) {
+/// its agent; 0 left out), those that are numbers, not agents.
+/// `GetTriggerEventId` is always one of them, 0 for an event with no number:
+/// not what an event before left, another one in a game loaded.
+pub fn run(cpu: &mut dyn Cpu, player: u32, trigger: u32, responses: &[(u32, u32)], numbers: &[(u32, u32)]) {
     let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
     let who = cpu.call(PLAYER, &[player]);
     let who = hook::call_fast(cpu, PLAYER_OF, who, 0, &[]);
@@ -365,14 +370,24 @@ pub fn run(cpu: &mut dyn Cpu, player: u32, trigger: u32, responses: &[(u32, u32)
     for &(which, agent) in &all {
         hook::call_fast(cpu, PUSH_RESPONSE, script, 0, &[which, agent, 0]);
     }
-    hook::call_fast(cpu, PUSH_NUMBER, script, 0, &[TRIGGER_EVENT_ID, 0]);
+    for &(which, n) in numbers {
+        hook::call_fast(cpu, PUSH_NUMBER, script, 0, &[which, n]);
+    }
     if cpu.call(TRIGGER_EVALUATE, &[trigger]) != 0 {
         cpu.call(TRIGGER_EXECUTE, &[trigger]);
     }
-    hook::call_fast(cpu, POP_RESPONSE, script, 0, &[TRIGGER_EVENT_ID, 0]);
+    for &(which, _) in numbers {
+        hook::call_fast(cpu, POP_RESPONSE, script, 0, &[which, 0]);
+    }
     for &(which, _) in &all {
         hook::call_fast(cpu, POP_RESPONSE, script, 0, &[which, 1]);
     }
+}
+
+/// The event a native returns for a trigger of ours: one of the game's that
+/// nothing fires, the trigger's as any.
+pub fn never(cpu: &mut dyn Cpu, trigger: u32) -> u32 {
+    cpu.call(TRIGGER_REGISTER_GAME_EVENT, &[trigger, NEVER])
 }
 
 /// Hooks the command's coming (once Game.dll is loaded).
@@ -388,6 +403,13 @@ pub fn install(cpu: &mut dyn Cpu) {
             let player = rd(command + COMMAND_PLAYER) & 0xFF;
             if player < 16 {
                 reforged_orders::came(c.cpu, player, &cstr(numbers));
+            }
+            return 0;
+        }
+        if whose == reforged_input::INPUT || whose == reforged_input::SYNC {
+            let player = rd(command + COMMAND_PLAYER) & 0xFF;
+            if player < 16 {
+                reforged_input::came(c.cpu, player, &whose, &cstr(numbers), &cstr(text));
             }
             return 0;
         }
@@ -488,7 +510,7 @@ pub fn register(c: &mut Call) -> u64 {
         None if frames::no_ui() => {}
         None => return 0,
     }
-    let e = c.cpu.call(TRIGGER_REGISTER_GAME_EVENT, &[trigger, NEVER]);
+    let e = never(c.cpu, trigger);
     if e != 0 {
         REGISTERED.lock().unwrap().push(Registered { trigger, agent, frame, event });
     }

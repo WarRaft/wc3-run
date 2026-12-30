@@ -1,18 +1,702 @@
 //! Reforged's natives of keys, the mouse, synced data (docs/reforged-api.md).
+//!
+//! - Heard: the window's messages, as the game's own loop hands them to its
+//!   window (`message`, from user32's DispatchMessage): nothing of the
+//!   game's hooked, one flag looked at while no map asks.
+//! - Sent: as the frames' events are (`frame_events::send_as`), if a trigger
+//!   is registered for it: so in the turns of every player's game, replays
+//!   and all. Of the mouse's moves the last one, once a turn.
+//! - Run: as the command comes, each trigger registered for the player and
+//!   the event, by `frame_events::run`.
+//! - An event's data is kept while an action that waits may ask for it: the
+//!   event's number is pushed as the game's response 4 (the event: a handle;
+//!   ours below any), which the game keeps with each execution, through its
+//!   waits and in a save.
+//!
+//! TriggerRegisterPlayerEvent takes the new events here; what's registered is
+//! ours, the event returned one of the game's that nothing fires.
 
-use crate::cpu::Cpu;
+use crate::cpu::{Call, Cpu, Handler};
 use crate::game::features::Native;
+use crate::game::{frame_events, frames, reforged_orders};
+use crate::win::host;
+use crate::win::window::Msg;
+use crate::{hook, mem};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
 
-/// Nothing of the last game's carried into the next.
-pub fn forget() {}
+/// Reforged's numbers of the events.
+const MOUSE_DOWN: u32 = 305;
+const MOUSE_UP: u32 = 306;
+const MOUSE_MOVE: u32 = 307;
+const SYNC_DATA: u32 = 309;
+const KEY: u32 = 311;
+const KEY_DOWN: u32 = 312;
+const KEY_UP: u32 = 313;
+const EVENTS: [u32; 7] = [MOUSE_DOWN, MOUSE_UP, MOUSE_MOVE, SYNC_DATA, KEY, KEY_DOWN, KEY_UP];
+/// `MOUSE_BUTTON_TYPE_*`: left, middle, right.
+const BUTTONS: [u32; 3] = [1, 2, 3];
+/// The meta keys' bits: Shift, Ctrl, Alt, Windows'.
+const SHIFT: u32 = 1;
+const CTRL: u32 = 2;
+const ALT: u32 = 4;
+const WINDOWS: u32 = 8;
 
-pub fn install(_cpu: &mut dyn Cpu) {}
+/// The commands' caches (no map's): a key or the mouse; synced data (its
+/// prefix, its data).
+pub const INPUT: &str = "wc3run\\input";
+pub const SYNC: &str = "wc3run\\sync";
+/// A command's string, at most.
+const LONGEST: usize = 255;
 
-pub fn save(_w: &mut Vec<u8>) {}
+/// The game's natives (cdecl).
+const REGISTER_PLAYER_EVENT: u32 = 0x6F3D_1C90;
+const LOCATION: u32 = 0x6F3D_03B0;
+/// A player by its handle (fastcall; 0 none), its number (a byte).
+const PLAYER_OF: u32 = 0x6F3B_D4D0;
+const PLAYER_NUMBER: u32 = 0x30;
+/// The game (its +0x28 the player of this machine); the script's state
+/// (fastcall), its responses' stacks (+0x94, 16 bytes each: +4 how many, +8
+/// them); a handle of an agent (thiscall: the agent, 0).
+const GAME: u32 = 0x6FAB_65F4;
+const SCRIPT_OF: u32 = 0x6F3A_8060;
+const RESPONSES: u32 = 0x94;
+const HANDLE_OF: u32 = 0x6F43_0C80;
+const UNIT_OF: u32 = 0x6F3B_DCB0;
+/// The response our event's number is (the game's own: the event).
+const EVENT: u32 = 4;
 
-pub fn load(_cpu: &mut dyn Cpu, _r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+/// The GameUI, its frame of the world, what's under the mouse there (an
+/// agent, 0 none); the ground at a place of the picture (thiscall: x and y,
+/// 0.8 by 0.6 up from the bottom left, where to, 1 the nearest place of the
+/// map for one past its edges; 0: none, as under the bar at the top).
+const GAME_UI: u32 = 0x6FAB_4F80;
+const WORLD_FRAME: u32 = 0x3BC;
+const UNDER_MOUSE: u32 = 0x244;
+const PLACE_AT: u32 = 0x6F39_8EA0;
+/// The frame that has the keyboard.
+const FOCUS: u32 = 0x6FAC_E67C;
+/// The net's object (fastcall: 0xD), its game's turns: how many so far;
+/// whether a replay plays.
+const NET_GLOBAL: u32 = 0x6F4C_34D0;
+const TURNS: u32 = 0x1C68;
+const IN_REPLAY: u32 = 0x6F53_F160;
+
+fn rd(at: u32) -> u32 {
+    unsafe { mem::read_u32(at) }
+}
+
+/// What a trigger is registered for.
+#[derive(Clone, Debug, PartialEq)]
+enum What {
+    /// One of `EVENTS`, whichever key, button, prefix.
+    Any(u32),
+    Key { key: u32, meta: u32, down: bool },
+    Prefix(String),
+}
+
+/// A trigger registered: its handle, its agent's id (another trigger may
+/// get the handle), the player.
+#[derive(Clone, Debug, PartialEq)]
+struct Registered {
+    trigger: u32,
+    agent: (u32, u32),
+    player: u32,
+    what: What,
+}
+
+static REGISTERED: Mutex<Vec<Registered>> = Mutex::new(Vec::new());
+
+/// An event of a player's.
+#[derive(Clone, Debug, PartialEq)]
+enum Event {
+    /// `side`: 0xA0 to 0xA5 of a Shift, Ctrl, Alt; else the key.
+    Key { key: u32, side: u32, meta: u32, down: bool },
+    /// MOUSE_DOWN, MOUSE_UP, MOUSE_MOVE; the button, 0 of a move; the place's
+    /// bits.
+    Mouse { event: u32, button: u32, at: [u32; 2] },
+    Sync { prefix: String, data: String },
+}
+
+impl Event {
+    /// The number GetTriggerEventId gives.
+    fn number(&self) -> u32 {
+        match self {
+            Event::Key { down: true, .. } => KEY_DOWN,
+            Event::Key { .. } => KEY_UP,
+            Event::Mouse { event, .. } => *event,
+            Event::Sync { .. } => SYNC_DATA,
+        }
+    }
+
+    /// Whether it's `what`'s.
+    fn is(&self, what: &What) -> bool {
+        match (what, self) {
+            (What::Any(KEY), Event::Key { .. }) => true,
+            (What::Any(n), e) => *n == e.number(),
+            (What::Key { key: k, meta: m, down: d }, Event::Key { key, side, meta, down }) => (k == key || k == side) && m == meta && d == down,
+            (What::Prefix(p), Event::Sync { prefix, .. }) => p == prefix,
+            _ => false,
+        }
+    }
+
+    /// The command's two strings.
+    fn written(&self) -> (String, String) {
+        match self {
+            Event::Key { key, side, meta, down } => (format!("k {key:x} {side:x} {meta:x} {:x}", *down as u32), String::new()),
+            Event::Mouse { event, button, at } => (format!("m {event:x} {button:x} {:x} {:x}", at[0], at[1]), String::new()),
+            Event::Sync { prefix, data } => (cut(prefix).into(), cut(data).into()),
+        }
+    }
+
+    fn read(numbers: &str) -> Option<Event> {
+        let (kind, rest) = numbers.split_once(' ')?;
+        let n: Vec<u32> = rest.split(' ').map(|x| u32::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
+        match (kind, &n[..]) {
+            ("k", &[key, side, meta, down]) => Some(Event::Key { key, side, meta, down: down != 0 }),
+            ("m", &[event, button, x, y]) if (MOUSE_DOWN..=MOUSE_MOVE).contains(&event) => Some(Event::Mouse { event, button, at: [x, y] }),
+            _ => None,
+        }
+    }
+}
+
+/// A string as a command holds it: whole characters.
+fn cut(s: &str) -> &str {
+    let mut end = s.len().min(LONGEST);
+    while !s.is_char_boundary(end) {
+        end -= 1;
+    }
+    &s[..end]
+}
+
+/// The events told whose data an action may still ask for, by their
+/// numbers; the next's; how many are kept before those no one waits with
+/// are dropped.
+struct Told {
+    next: u32,
+    all: BTreeMap<u32, Event>,
+    most: usize,
+}
+
+const FEW: usize = 64;
+/// A handle is from here on: ours below.
+const HANDLES: u32 = 0x10_0000;
+static TOLD: Mutex<Told> = Mutex::new(Told { next: 1, all: BTreeMap::new(), most: FEW });
+
+impl Told {
+    fn keep(&mut self, e: Event) -> u32 {
+        while self.all.contains_key(&self.next) {
+            self.next = self.next % (HANDLES - 1) + 1;
+        }
+        let n = self.next;
+        self.all.insert(n, e);
+        self.next = n % (HANDLES - 1) + 1;
+        n
+    }
+
+    /// Too many kept: those no execution has, dropped.
+    fn prune(&mut self) {
+        if self.all.len() >= self.most {
+            let waits = reforged_orders::responses(EVENT);
+            self.all.retain(|n, _| waits.contains(n));
+            self.most = FEW.max(self.all.len() * 2);
+        }
+    }
+}
+
+/// Whether the messages are looked at: the map asked for an event, or for
+/// what's held.
+static LISTENS: AtomicBool = AtomicBool::new(false);
+/// What's held now as the game's messages say: the keys by their numbers
+/// (Shift, Ctrl, Alt by the sides too), the mouse's buttons by Windows'.
+static HELD: Mutex<[bool; 256]> = Mutex::new([false; 256]);
+/// Where the mouse moved to, the game's pixels, not sent yet; where the last
+/// move was; the turn one was sent in.
+static MOVED: Mutex<Option<(i32, i32)>> = Mutex::new(None);
+static LAST: Mutex<(i32, i32)> = Mutex::new((-1, -1));
+static SENT_IN: AtomicU32 = AtomicU32::new(u32::MAX);
+
+fn listen() {
+    if !LISTENS.load(Ordering::Relaxed) {
+        let mut held = HELD.lock().unwrap();
+        for (k, h) in held.iter_mut().enumerate() {
+            *h = host::key_down(k as u32);
+        }
+        LISTENS.store(true, Ordering::Relaxed);
+    }
+}
+
+fn held(k: u32) -> bool {
+    HELD.lock().unwrap().get(k as usize).copied().unwrap_or(false)
+}
+
+fn meta() -> u32 {
+    let held = HELD.lock().unwrap();
+    let on = |k: usize, bit: u32| if held[k] { bit } else { 0 };
+    on(0x10, SHIFT) | on(0x11, CTRL) | on(0x12, ALT) | on(0x5B, WINDOWS) | on(0x5C, WINDOWS)
+}
+
+/// The mouse's button of a message, whether it's pressed.
+fn button(msg: u32) -> Option<(u32, bool)> {
+    Some(match msg {
+        0x201 | 0x203 => (BUTTONS[0], true),
+        0x202 => (BUTTONS[0], false),
+        0x207 | 0x209 => (BUTTONS[1], true),
+        0x208 => (BUTTONS[1], false),
+        0x204 | 0x206 => (BUTTONS[2], true),
+        0x205 => (BUTTONS[2], false),
+        _ => return None,
+    })
+}
+
+/// Windows' key of a button.
+fn button_key(button: u32) -> u32 {
+    match button {
+        1 => 1,
+        2 => 4,
+        3 => 2,
+        _ => 0,
+    }
+}
+
+/// Which of a Shift, Ctrl, Alt a key's message is of; else the key.
+fn side(key: u32, lparam: u32) -> u32 {
+    let extended = lparam >> 24 & 1;
+    match key {
+        0x10 => 0xA0 + (lparam >> 16 & 0xFF == 0x36) as u32,
+        0x11 => 0xA2 + extended,
+        0x12 => 0xA4 + extended,
+        _ => key,
+    }
+}
+
+/// A message about to be handled by the game's window.
+pub fn message(cpu: &mut dyn Cpu, m: &Msg) {
+    if !LISTENS.load(Ordering::Relaxed) || m.hwnd != host::shown_window() {
+        return;
+    }
+    let place = (m.lparam as i16 as i32, (m.lparam >> 16) as i16 as i32);
+    match m.msg {
+        0x100 | 0x101 | 0x104 | 0x105 => {
+            let key = m.wparam & 0xFF;
+            let down = m.msg & 1 == 0;
+            let side = side(key, m.lparam);
+            {
+                let mut held = HELD.lock().unwrap();
+                held[side as usize] = down;
+                // (A Shift of either side.)
+                held[key as usize] = down || side != key && held[side as usize ^ 1];
+            }
+            if hears(cpu, |w| matches!(w, What::Key { .. } | What::Any(KEY | KEY_DOWN | KEY_UP))) && !typing() {
+                moved(cpu, true);
+                send(cpu, Event::Key { key, side, meta: meta(), down });
+            }
+        }
+        0x200 => {
+            if std::mem::replace(&mut *LAST.lock().unwrap(), place) != place {
+                *MOVED.lock().unwrap() = Some(place);
+            }
+        }
+        _ => {
+            let Some((button, down)) = button(m.msg) else { return };
+            HELD.lock().unwrap()[button_key(button) as usize] = down;
+            let event = if down { MOUSE_DOWN } else { MOUSE_UP };
+            if hears(cpu, |w| *w == What::Any(event)) {
+                moved(cpu, true);
+                let at = ground(cpu, place);
+                send(cpu, Event::Mouse { event, button, at });
+            }
+        }
+    }
+}
+
+/// Each frame presented: the mouse's last move sent, once a turn.
+pub fn frame(cpu: &mut dyn Cpu) {
+    if LISTENS.load(Ordering::Relaxed) {
+        moved(cpu, false);
+    }
+}
+
+/// The mouse's move not sent yet, sent: once a turn, or `now` (before what
+/// came after it).
+fn moved(cpu: &mut dyn Cpu, now: bool) {
+    let Some(place) = *MOVED.lock().unwrap() else { return };
+    if !hears(cpu, |w| *w == What::Any(MOUSE_MOVE)) {
+        *MOVED.lock().unwrap() = None;
+        return;
+    }
+    let turn = turns(cpu);
+    if !now && turn == SENT_IN.load(Ordering::Relaxed) {
+        return;
+    }
+    SENT_IN.store(turn, Ordering::Relaxed);
+    *MOVED.lock().unwrap() = None;
+    let at = ground(cpu, place);
+    send(cpu, Event::Mouse { event: MOUSE_MOVE, button: 0, at });
+}
+
+/// How many turns the game has had.
+fn turns(cpu: &mut dyn Cpu) -> u32 {
+    let net = hook::call_fast(cpu, NET_GLOBAL, 0xD, 0, &[]);
+    if net == 0 { 0 } else { rd(rd(rd(net + 0x10) + 8) + TURNS) }
+}
+
+/// The player of this machine.
+fn local() -> u32 {
+    rd(rd(GAME) + 0x28) & 0xFFFF
+}
+
+/// Whether this player's game sends such an event: a game played (no
+/// replay), a trigger registered for it.
+fn hears(cpu: &mut dyn Cpu, what: impl Fn(&What) -> bool) -> bool {
+    if rd(GAME) == 0 || frames::no_ui() || host::is_loading() {
+        return false;
+    }
+    let me = local();
+    REGISTERED.lock().unwrap().iter().any(|r| r.player == me && what(&r.what)) && hook::call_fast(cpu, IN_REPLAY, 0, 0, &[]) == 0
+}
+
+/// Whether what's typed goes to a field (the chat's, one of the map's).
+fn typing() -> bool {
+    let f = rd(FOCUS);
+    f != 0 && crate::game::inspector::class(f).contains("EditBox")
+}
+
+/// The ground under a pixel of the game's, its bits; 0, 0 where the game has
+/// none (the bar at the top).
+fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 2] {
+    let world = match rd(GAME_UI) {
+        0 => 0,
+        ui => rd(ui + WORLD_FRAME),
+    };
+    let (w, h) = frames::window();
+    if world == 0 || w <= 0.0 || h <= 0.0 {
+        return [0; 2];
+    }
+    let (x, y) = (x as f32 / w * 0.8, (1.0 - y as f32 / h) * 0.6);
+    let to = crate::win::heap::alloc(12);
+    unsafe { mem::write(to, &[0; 12]) };
+    let there = hook::call_fast(cpu, PLACE_AT, world, 0, &[x.to_bits(), y.to_bits(), to, 1]) != 0;
+    let at = [rd(to), rd(to + 4)];
+    crate::win::heap::free(to);
+    if there && at.iter().all(|v| f32::from_bits(*v).is_finite()) { at } else { [0; 2] }
+}
+
+fn send(cpu: &mut dyn Cpu, e: Event) {
+    // A key no trigger waits for isn't sent.
+    let me = local();
+    if !REGISTERED.lock().unwrap().iter().any(|r| r.player == me && e.is(&r.what)) {
+        return;
+    }
+    log::debug!("input: sent: {e:?}");
+    let (a, b) = e.written();
+    frame_events::send_as(cpu, if matches!(e, Event::Sync { .. }) { SYNC } else { INPUT }, &a, &b);
+}
+
+/// The command comes to every player's game: the triggers run.
+pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: &str, b: &str) {
+    let e = if cache == SYNC { Some(Event::Sync { prefix: a.into(), data: b.into() }) } else { Event::read(a) };
+    let Some(e) = e else {
+        log::warn!("input: an event of player {player} not read: {a}");
+        return;
+    };
+    let all: Vec<Registered> = REGISTERED.lock().unwrap().iter().filter(|r| r.player == player && e.is(&r.what)).cloned().collect();
+    for r in all {
+        // One before may have destroyed it.
+        if frame_events::agent(cpu, r.trigger) != Some(r.agent) {
+            REGISTERED.lock().unwrap().retain(|x| (x.trigger, x.agent) != (r.trigger, r.agent));
+            continue;
+        }
+        let mut mine = e.clone();
+        if let (What::Key { key: asked, .. }, Event::Key { key, .. }) = (&r.what, &mut mine) {
+            *key = *asked;
+        }
+        let number = {
+            let mut told = TOLD.lock().unwrap();
+            told.prune();
+            told.keep(mine)
+        };
+        frame_events::run(cpu, player, r.trigger, &[], &[(frame_events::TRIGGER_EVENT_ID, e.number()), (EVENT, number)]);
+    }
+}
+
+/// The event whose action or condition runs, if it's ours.
+fn now(cpu: &mut dyn Cpu) -> Option<Event> {
+    let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
+    if script == 0 {
+        return None;
+    }
+    let stack = script + RESPONSES + EVENT * 16;
+    let n = rd(stack + 4);
+    if n == 0 {
+        return None;
+    }
+    TOLD.lock().unwrap().all.get(&rd(rd(stack + 8) + (n - 1) * 4)).cloned()
+}
+
+/// A trigger registered: the event, null for no trigger or no player.
+fn register(c: &mut Call, trigger: u32, player: u32, what: What) -> u64 {
+    let player = if player == 0 { 0 } else { hook::call_fast(c.cpu, PLAYER_OF, player, 0, &[]) };
+    let Some(agent) = frame_events::agent(c.cpu, trigger) else { return 0 };
+    if player == 0 {
+        return 0;
+    }
+    let player = rd(player + PLAYER_NUMBER) & 0xFF;
+    let e = frame_events::never(c.cpu, trigger);
+    if e != 0 {
+        REGISTERED.lock().unwrap().push(Registered { trigger, agent, player, what });
+        listen();
+    }
+    e as u64
+}
+
+fn register_key(c: &mut Call) -> u64 {
+    let [trigger, player, key, meta, down, ..] = c.args();
+    if !(1..=0xFF).contains(&key) {
+        return 0;
+    }
+    register(c, trigger, player, What::Key { key, meta, down: down != 0 })
+}
+
+fn register_sync(c: &mut Call) -> u64 {
+    let [trigger, player, prefix, ..] = c.args();
+    let prefix = frames::text(c.cpu, prefix);
+    register(c, trigger, player, What::Prefix(cut(&prefix).into()))
+}
+
+/// Sent in the player's own game that calls it; in a replay it's there.
+fn send_sync(c: &mut Call) -> u64 {
+    let [prefix, data, ..] = c.args();
+    let (prefix, data) = (frames::text(c.cpu, prefix), frames::text(c.cpu, data));
+    if hook::call_fast(c.cpu, IN_REPLAY, 0, 0, &[]) == 0 {
+        frame_events::send_as(c.cpu, SYNC, cut(&prefix), cut(&data));
+    }
+    1
+}
+
+fn sync_prefix(c: &mut Call) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Sync { prefix, .. }) => frames::give_string(c.cpu, &prefix),
+        _ => 0,
+    }
+}
+
+fn sync_data(c: &mut Call) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Sync { data, .. }) => frames::give_string(c.cpu, &data),
+        _ => 0,
+    }
+}
+
+fn trigger_key(c: &mut Call) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Key { key, .. }) => key as u64,
+        _ => 0,
+    }
+}
+
+fn trigger_meta(c: &mut Call) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Key { meta, .. }) => meta as u64,
+        _ => 0,
+    }
+}
+
+fn trigger_down(c: &mut Call) -> u64 {
+    matches!(now(c.cpu), Some(Event::Key { down: true, .. })) as u64
+}
+
+fn trigger_button(c: &mut Call) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Mouse { button, .. }) => button as u64,
+        _ => 0,
+    }
+}
+
+fn mouse_at(cpu: &mut dyn Cpu) -> Option<[u32; 2]> {
+    match now(cpu)? {
+        Event::Mouse { at, .. } => Some(at),
+        _ => None,
+    }
+}
+
+fn trigger_x(c: &mut Call) -> u64 {
+    mouse_at(c.cpu).map_or(0, |at| at[0]) as u64
+}
+
+fn trigger_y(c: &mut Call) -> u64 {
+    mouse_at(c.cpu).map_or(0, |at| at[1]) as u64
+}
+
+/// A location of its own each time, the script's to remove.
+fn trigger_place(c: &mut Call) -> u64 {
+    let Some(at) = mouse_at(c.cpu) else { return 0 };
+    let reals = crate::win::heap::alloc(8);
+    unsafe {
+        mem::write_u32(reals, at[0]);
+        mem::write_u32(reals + 4, at[1]);
+    }
+    let l = c.cpu.call(LOCATION, &[reals, reals + 4]);
+    crate::win::heap::free(reals);
+    l as u64
+}
+
+fn is_key(c: &mut Call) -> u64 {
+    listen();
+    let k = c.arg(0);
+    // (The first ones are the mouse's.)
+    (k > 6 && held(k)) as u64
+}
+
+/// Every meta key of the number held; none named: no.
+fn is_meta(c: &mut Call) -> u64 {
+    listen();
+    let keys = c.arg(0);
+    (keys != 0 && meta() & keys == keys) as u64
+}
+
+fn is_button(c: &mut Call) -> u64 {
+    listen();
+    held(button_key(c.arg(0))) as u64
+}
+
+fn screen_x(_: &mut Call) -> u64 {
+    host::cursor().0 as u32 as u64
+}
+
+fn screen_y(_: &mut Call) -> u64 {
+    host::cursor().1 as u32 as u64
+}
+
+fn set_mouse(c: &mut Call) -> u64 {
+    let [x, y, ..] = c.args();
+    host::put_mouse(x as i32, y as i32);
+    0
+}
+
+/// The unit the game has under the mouse (its name and bar shown), null over
+/// the interface or anything else.
+fn focus_unit(c: &mut Call) -> u64 {
+    let world = match rd(GAME_UI) {
+        0 => 0,
+        ui => rd(ui + WORLD_FRAME),
+    };
+    let what = if world == 0 { 0 } else { rd(world + UNDER_MOUSE) };
+    if what == 0 || !crate::game::inspector::class(what).starts_with("CUnit") {
+        return 0;
+    }
+    let script = hook::call_fast(c.cpu, SCRIPT_OF, rd(GAME), 0, &[]);
+    let h = hook::call_fast(c.cpu, HANDLE_OF, script, 0, &[what, 0]);
+    if hook::call_fast(c.cpu, UNIT_OF, h, 0, &[]) == 0 { 0 } else { h as u64 }
+}
+
+/// The last game's not carried into the next.
+pub fn forget() {
+    REGISTERED.lock().unwrap().clear();
+    *TOLD.lock().unwrap() = Told { next: 1, all: BTreeMap::new(), most: FEW };
+    LISTENS.store(false, Ordering::Relaxed);
+    *MOVED.lock().unwrap() = None;
+    SENT_IN.store(u32::MAX, Ordering::Relaxed);
+}
+
+pub fn install(cpu: &mut dyn Cpu) {
+    let original = Arc::new(AtomicU32::new(0));
+    let o = original.clone();
+    let handler: Handler = Arc::new(move |c: &mut Call| {
+        let [trigger, player, event, ..] = c.args();
+        if EVENTS.contains(&event) {
+            return register(c, trigger, player, What::Any(event));
+        }
+        c.cpu.call(o.load(Ordering::Relaxed), &[trigger, player, event]) as u64
+    });
+    match hook::switchable(cpu, REGISTER_PLAYER_EVENT, 0, handler, true) {
+        Ok(sw) => original.store(sw.original, Ordering::Relaxed),
+        Err(e) => log::error!("input: TriggerRegisterPlayerEvent at {REGISTER_PLAYER_EVENT:#x}: {e}"),
+    }
+}
+
+pub fn save(w: &mut Vec<u8>) {
+    use jass_vm::vm::saved;
+    let all = REGISTERED.lock().unwrap();
+    saved::u32(w, all.len() as u32);
+    for r in all.iter() {
+        for x in [r.trigger, r.agent.0, r.agent.1, r.player] {
+            saved::u32(w, x);
+        }
+        match &r.what {
+            What::Any(n) => [0, *n].iter().for_each(|x| saved::u32(w, *x)),
+            What::Key { key, meta, down } => [1, *key, *meta, *down as u32].iter().for_each(|x| saved::u32(w, *x)),
+            What::Prefix(p) => {
+                saved::u32(w, 2);
+                saved::bytes(w, p.as_bytes());
+            }
+        }
+    }
+    let told = TOLD.lock().unwrap();
+    saved::u32(w, told.next);
+    saved::u32(w, told.all.len() as u32);
+    for (n, e) in &told.all {
+        saved::u32(w, *n);
+        saved::u32(w, matches!(e, Event::Sync { .. }) as u32);
+        let (a, b) = e.written();
+        saved::bytes(w, a.as_bytes());
+        saved::bytes(w, b.as_bytes());
+    }
+}
+
+pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     forget();
+    let mut all = Vec::new();
+    for _ in 0..r.u32()? {
+        let (trigger, agent, player) = (r.u32()?, (r.u32()?, r.u32()?), r.u32()?);
+        let what = match r.u32()? {
+            0 => What::Any(r.u32()?),
+            1 => What::Key { key: r.u32()?, meta: r.u32()?, down: r.u32()? != 0 },
+            2 => What::Prefix(String::from_utf8_lossy(r.bytes()?).into_owned()),
+            k => return Err(format!("an event of kind {k}")),
+        };
+        all.push(Registered { trigger, agent, player, what });
+    }
+    let next = r.u32()?;
+    let mut told = BTreeMap::new();
+    for _ in 0..r.u32()? {
+        let (n, sync) = (r.u32()?, r.u32()? != 0);
+        let a = String::from_utf8_lossy(r.bytes()?).into_owned();
+        let b = String::from_utf8_lossy(r.bytes()?).into_owned();
+        let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a).ok_or("an event not read")? };
+        told.insert(n, e);
+    }
+    if !all.is_empty() {
+        listen();
+    }
+    *REGISTERED.lock().unwrap() = all;
+    *TOLD.lock().unwrap() = Told { next, all: told, most: FEW };
     Ok(())
 }
 
-pub const NATIVES: &[Native] = &[];
+pub const NATIVES: &[Native] = &[
+    Native { name: "BlzTriggerRegisterPlayerKeyEvent", signature: "(Htrigger;Hplayer;Hoskeytype;IB)Hevent;", handler: register_key },
+    Native { name: "BlzGetTriggerPlayerKey", signature: "()Hoskeytype;", handler: trigger_key },
+    Native { name: "BlzGetTriggerPlayerMetaKey", signature: "()I", handler: trigger_meta },
+    Native { name: "BlzGetTriggerPlayerIsKeyDown", signature: "()B", handler: trigger_down },
+    Native { name: "BlzGetTriggerPlayerMouseButton", signature: "()Hmousebuttontype;", handler: trigger_button },
+    Native { name: "BlzGetTriggerPlayerMouseX", signature: "()R", handler: trigger_x },
+    Native { name: "BlzGetTriggerPlayerMouseY", signature: "()R", handler: trigger_y },
+    Native { name: "BlzGetTriggerPlayerMousePosition", signature: "()Hlocation;", handler: trigger_place },
+    Native { name: "BlzTriggerRegisterPlayerSyncEvent", signature: "(Htrigger;Hplayer;SB)Hevent;", handler: register_sync },
+    Native { name: "BlzSendSyncData", signature: "(SS)B", handler: send_sync },
+    Native { name: "BlzGetTriggerSyncPrefix", signature: "()S", handler: sync_prefix },
+    Native { name: "BlzGetTriggerSyncData", signature: "()S", handler: sync_data },
+    Native { name: "BlzIsKeyPressed", signature: "(Hoskeytype;)B", handler: is_key },
+    Native { name: "BlzIsMetaKeyPressed", signature: "(I)B", handler: is_meta },
+    Native { name: "BlzIsMouseButtonPressed", signature: "(Hmousebuttontype;)B", handler: is_button },
+    Native { name: "BlzGetMouseScreenPosX", signature: "()I", handler: screen_x },
+    Native { name: "BlzGetMouseScreenPosY", signature: "()I", handler: screen_y },
+    Native { name: "BlzGetMouseFocusUnit", signature: "()Hunit;", handler: focus_unit },
+    Native { name: "BlzSetMousePos", signature: "(II)V", handler: set_mouse },
+];
+
+#[cfg(test)]
+#[path = "reforged_input.test.rs"]
+mod tests;
