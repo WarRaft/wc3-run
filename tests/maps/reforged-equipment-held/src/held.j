@@ -43,7 +43,7 @@ library ReforgedHeld initializer Init
             set s = s + " " + Name(UnitItemInSlot(u, i))
             set i = i + 1
         endloop
-        set s = s + " | bag"
+        set s = s + " | bag of " + I2S(BlzUnitExtendedInventorySize(u)) + ":"
         set i = 0
         loop
             exitwhen i >= BlzUnitExtendedInventorySize(u)

@@ -746,15 +746,19 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 
 `src/game/reforged_equipment.rs`, the tables `src/game/equipment_data.rs`;
 checked by `MAP=reforged-equipment tests/maps/reforged.sh` (the lines, a
-replay, a save loaded), a game of two by `MAP=reforged-equipment-net
-tests/maps/frame-events-net.sh`. 1.26a has neither: UjAPI has none of it to
-compare with, so how it acts is ours, by the names and Reforged's data. On only
-for a map whose script or objects name what's below; the game's tables are
-untouched for any other.
+replay, a save loaded), what becomes of the items by
+`MAP=reforged-equipment-held`, a map's own table by `reforged-equipment-table`,
+a game of two by `MAP=reforged-equipment-net tests/maps/frame-events-net.sh`.
+1.26a has neither: UjAPI has none of it to compare with, so how it acts is ours,
+by the names and Reforged's data. On only for a map whose script or objects name
+what's below; the game's tables are untouched for any other. No cost seen: 240
+units fighting, about 24 ms a step with a hundred bags as with none.
 
 - **The abilities**: `AInx` a bag (`AIni` the same, of an item), `AEqu` the
   slots; those codes themselves (a unit's abilities, `UnitAddAbility`) or
-  objects made of them. Real abilities: found, taken off, saved.
+  objects made of them. Real abilities: found, taken off, saved. An item with
+  `AIni` (a backpack) gives the bag while it's in the inventory or worn; it
+  can't be put in the bag it gives. Of two bags the largest counts.
   `inv6`: how many places the bag has, 1 to 30; not set, the data A of its level
   (30). `equ1` isn't used: nothing tells what it does.
 - **An item's fields** (object data, or the columns of a map's own
@@ -763,7 +767,11 @@ untouched for any other.
   Droppable, Quest Reward, Boss Drop, Secret, Puzzle, World, Shop.
 - **What an item gives**: worn, what it does in the inventory, its passive
   abilities and bonuses; in a bag nothing, but it can be used from there
-  (`UnitUseItem`). Its charges and cooldown stay its own.
+  (`UnitUseItem`). Its charges and cooldown stay its own. `BlzGetItemAbility`
+  is null there, `BlzItemAddAbility` false.
+- **An item that becomes another where it is** (the ability `AIri`): a bagged
+  one still gives nothing; a worn one what its new type does, and if that's not
+  of the slot it's taken off.
 - **9 slots**, two of them rings. They work only with a bag. The bag works with
   no inventory too; `UnitInventorySize` is then 0.
 - **`BlzUnitEquipItem`** takes an item from the ground, the inventory or the
@@ -782,10 +790,14 @@ untouched for any other.
   `EVENT_UNIT_UNEQUIP_ITEM`, `EVENT_PLAYER_UNIT_UNEQUIP_ITEM`, with
   `GetTriggerUnit`, `BlzGetEquippedItem`, `BlzGetUnequippedItem`. An item picked
   up or dropped is told only when it comes to the unit or leaves it.
-- **Death**: a hero keeps all but what drops at death; another type
-  (metamorphosis) keeps all; a unit removed takes them with it. The bag taken
-  off: what's in it and worn goes to the inventory or falls; the slots taken
-  off: what's worn goes to the bag.
+- **Given, pawned**: `UnitDropItemTarget` to a hero or a shop, from any place.
+- **Death**: a hero keeps all but what drops at death (all, by the inventory's
+  `inv2`). Another type (metamorphosis) and back, another owner: all is kept. A
+  unit removed takes them with it.
+- **The bag gone** (its ability taken off, the backpack dropped, given, sold,
+  destroyed): what was worn, then what was in it, goes to the free slots of the
+  inventory, the rest to the ground at the unit. The slots alone taken off: what
+  was worn goes to the bag.
 - `ChooseRandomItemExWithFilter`, `...AndIncludes`: the game's own choice among
   those of the type and the tag, 0 for none. `ITEM_TYPE_EQUIPMENT` there: any
   item with a type.
