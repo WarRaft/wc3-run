@@ -182,7 +182,8 @@ source file's `//!` comment has its own details; here is what spans them.
   machine's), or `+<n>ms` after the map is seen (no key is waited for
   then). Actions: `move`, `click`, `rclick`, `dclick`, `drag`, `wheel`,
   `key`, `chord 11 56` (keys held together: Ctrl+V), `type <text>`, `shot`,
-  `dump` (the next frame's draws as `WC3RUN_DRAWDUMP`'s), `close`. Places are
+  `dump` (the next frame's draws as `WC3RUN_DRAWDUMP`'s), `focus 0`
+  and `focus 1` (the window to the background, to the front), `close`. Places are
   logical pixels of the client area, or parts of it (`click 0.5 0.25`). A
   press comes 3 frames after the cursor, its release 3 later: a button
   takes it only once the cursor's over it. A launcher gives steps as the

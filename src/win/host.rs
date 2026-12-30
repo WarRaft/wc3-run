@@ -1074,7 +1074,8 @@ fn find_replay(frame: u64) {
 /// n milliseconds after the map is seen (its loading over, however long;
 /// no key is waited for then: no one's there to press it). Actions (the game's pixels:
 /// the client area's): `move x y`, `click x y`, `dclick x y`, `rclick x y`, `drag x0 y0 x1
-/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held), `type <text>`, `shot <file.bmp>`, `close` (the
+/// y1`, `wheel x y <delta>` (120 a notch), `key <VK hex>`, `down <VK hex>` and `up <VK hex>` (held), `type <text>`, `shot <file.bmp>`, `focus <0 or 1>`
+/// (the window to the background, to the front), `close` (the
 /// window's close button).
 ///
 /// A place's numbers with a point in them are parts of the window (`click
@@ -1189,6 +1190,8 @@ fn script(frame: u64) {
                     window::post(Msg { hwnd, msg: 0x102, wparam: w, lparam: 1 }, None);
                 }
             }
+            // The window to the background (`focus 0`) and to the front again.
+            Some("focus") => tell_active(hwnd, n(1) != 0),
             Some("close") => {
                 window::post(Msg { hwnd, msg: 0x10, wparam: 0, lparam: 0 }, None);
             }
@@ -1245,7 +1248,12 @@ pub fn act_words(step: Vec<String>) {
 }
 
 /// Whether the game was last told its window is active.
-static ACTIVE: AtomicBool = AtomicBool::new(true);
+pub(super) static ACTIVE: AtomicBool = AtomicBool::new(true);
+
+/// Whether the game's window is the one in front (as the game was told).
+pub fn active() -> bool {
+    ACTIVE.load(Ordering::Relaxed)
+}
 
 /// A map loading: from its file opened (`game::features::map_opened`) to
 /// the first frame drawing a world in perspective (a menu's 3D scene too:
@@ -1589,6 +1597,10 @@ fn focused(hwnd: u32, f: bool) {
     if !f && (background() || std::env::var_os("WC3RUN_ACTIVE").is_some()) {
         return;
     }
+    tell_active(hwnd, f);
+}
+
+fn tell_active(hwnd: u32, f: bool) {
     ACTIVE.store(f, Ordering::Relaxed);
     window::post(Msg { hwnd, msg: 0x1C, wparam: f as u32, lparam: 0 }, None);
     window::post(Msg { hwnd, msg: 0x06, wparam: f as u32, lparam: 0 }, None);
