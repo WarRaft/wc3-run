@@ -20,10 +20,8 @@ const NUMBERS: u32 = 0xC;
 /// A script's string's body, its characters.
 const STRING_BODY: u32 = 8;
 const BODY_CHARS: u32 = 0x1C;
-/// `StartSound`; a sound's playing begun (fastcall: the playing; whether it
-/// fades in).
+/// `StartSound`.
 const N_START: u32 = 0x6F3C_CE80;
-const START: u32 = 0x6F31_80F0;
 
 /// The thematic music (0: none), what plays it; a new one played (fastcall:
 /// the file, from which millisecond).
@@ -90,7 +88,7 @@ impl Kept {
 static KEPT: Mutex<Kept> = Mutex::new(Kept::NONE);
 
 /// The hooks that are off till a native asks: a new thematic music's, a
-/// volume's, the look at the sounds, a sound started to fade in.
+/// volume's, the look at the sounds.
 static HOOKS: Mutex<Vec<(u32, hook::Switch)>> = Mutex::new(Vec::new());
 
 fn kept<R>(f: impl FnOnce(&mut Kept) -> R) -> R {
@@ -149,18 +147,11 @@ fn get_text<const W: usize>(c: &mut Call) -> u64 {
     super::frames::give_string(c.cpu, &text.unwrap_or_default())
 }
 
+/// `fadeIn` isn't used, as in Reforged: the site's post.
 fn start(c: &mut Call) -> u64 {
-    let (handle, fade) = (c.arg(0), c.arg(1) != 0);
-    switch(START, fade);
+    let handle = c.arg(0);
     c.cpu.call(N_START, &[handle]);
-    switch(START, false);
     0
-}
-
-/// (On only within [`start`].)
-fn on_start(c: &mut Call, original: u32) -> u32 {
-    let playing = c.ecx;
-    hook::call_fast(c.cpu, original, playing, 1, &[])
 }
 
 // The thematic music.
@@ -260,7 +251,6 @@ const AROUND: &[(u32, u16, Around, bool)] = &[
     (PLAY_THEMATIC, 0, on_play, false),
     (SET_VOLUME, 12, on_volume, false),
     (TICK, 0, on_tick, false),
-    (START, 0, on_start, false),
 ];
 
 pub fn install(cpu: &mut dyn Cpu) {

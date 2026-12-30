@@ -2537,6 +2537,80 @@
       "source": "manual"
     },
     {
+      "at": "0x6F30A150",
+      "name": "VolumeGroup_Apply",
+      "about": "(EAX the group; a real): the volume of its channels (its bits at 0x6fa76058: 0 movement 9, 1 units 1-4 and 12, 2 combat 5, 3 spells 11, 4 interface 8, 5 music 7, 6 ambient 10, 7 fire 14; 0, 6, 13, 15 of none). Pops 4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A1E0",
+      "name": "VolumeGroup_Tick",
+      "about": "The groups on their way to a volume, moved.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A610",
+      "name": "Playing_Release",
+      "conv": "fastcall",
+      "about": "Let go now, or when it's done.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A650",
+      "name": "Music_SetOption",
+      "about": "(a real): the player's volume of music, channel 7's times its group's. Pops 4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A6B0",
+      "name": "Music_SetVolume",
+      "conv": "fastcall",
+      "about": "(0..127, above it 127): kept for the next (0x6fa76054), not saved; the thematic music isn't touched.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A7A0",
+      "name": "Sound_SetOption",
+      "about": "(a real): the player's volume of all channels but the music's. Pops 4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A8F0",
+      "name": "VolumeGroup_Set",
+      "conv": "fastcall",
+      "about": "(the group 0..7, unchecked; in how many ms; a real).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30A940",
+      "name": "VolumeGroup_ResetAll",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30ABF0",
+      "name": "Playing_SetState",
+      "conv": "thiscall",
+      "about": "(the state, 1).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30AC80",
+      "name": "Playing_FadeIn",
+      "conv": "fastcall",
+      "about": "A tick of it: its rate louder, playing (2) at its volume.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F30B050",
       "name": "AnimationWords_Init",
       "about": "The table of animations' words: 0 birth, 1 death, 2 stand ... 25.",
@@ -2552,10 +2626,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F30F4D0",
+      "name": "Playing_Set",
+      "conv": "fastcall",
+      "about": "(the playing, the volume 0..127; where the pitch is, the place in ms): -1, 0, -1 leave each as it is.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F30F560",
+      "name": "Playing_Stop",
+      "conv": "fastcall",
+      "about": "(the playing, whether it fades out).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F314C80",
       "name": "Sprite_SetPlayerColor",
       "conv": "fastcall",
       "about": "(the sprite, the player; the colour): its replaceable textures 1, 2 (the team's glow).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3180F0",
+      "name": "Playing_Start",
+      "conv": "fastcall",
+      "about": "(the playing; whether it fades in, from 0 by its rate a tick).",
       "status": "replaced",
       "source": "manual"
     },
@@ -2642,6 +2740,12 @@
       "name": "AbilityUIDef_Fill",
       "conv": "thiscall",
       "about": "(the id) The profile's keys of an ability read into its record.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F324860",
+      "name": "Music_EndThematic",
       "status": "replaced",
       "source": "manual"
     },
@@ -3025,6 +3129,28 @@
       "name": "Unit_PlaySound",
       "conv": "fastcall",
       "about": "(the unit, which of its set's, 0 to 5).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F330D20",
+      "name": "Playing_Make",
+      "about": "A sound to be played (LOOPSNDOBJECT) of a file or a label: +8 the engine's (SndCreate), +0xC and +0x10 its rates of fading in and out, +0x18 its state (0 being read, 1 fading in, 2 playing, 3 done, 4 fading out), +0x138 its definition (+0x2C the volume, +0x3C the channel, taken as it's made: another later does nothing).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3310A0",
+      "name": "Music_PlayThematic",
+      "conv": "fastcall",
+      "about": "(the file, from which ms): the one there fades out, the new one at 127, into g_ThematicMusic.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F331C30",
+      "name": "Sound_Tick",
+      "about": "The sounds read, faded, done; the volume groups.",
       "status": "replaced",
       "source": "manual"
     },
@@ -6145,6 +6271,14 @@
       "name": "Widget_Of",
       "conv": "fastcall",
       "about": "A widget by its handle, 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3BE910",
+      "name": "Sound_OfHandle",
+      "conv": "fastcall",
+      "about": "The script's sound (`+snd`) by its handle, 0 for none or one removed. In it: +0x24 its playing (a file's), +0x28 a MIDI's, +0x30 its duration.",
       "status": "replaced",
       "source": "manual"
     },
@@ -11774,6 +11908,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3DBD00",
+      "name": "Sound_Make",
+      "conv": "thiscall",
+      "about": "CreateSound's: its playing made (Playing_Make), at +0x24.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3DC060",
+      "name": "Sound_Stop",
+      "conv": "thiscall",
+      "about": "(whether it's done with after, whether it fades out).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3DFFC0",
       "name": "Force_Has",
       "conv": "thiscall",
@@ -11785,6 +11935,14 @@
       "at": "0x6F3E01C0",
       "name": "Group_EnumInit",
       "about": "An enumeration's fields set: its filter, the type, the player, how many.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3E13C0",
+      "name": "Sound_Start",
+      "conv": "fastcall",
+      "about": "Its timer to its end started, its playing begun, never fading in (Playing_Start, 0).",
       "status": "replaced",
       "source": "manual"
     },
@@ -16049,6 +16207,36 @@
       "source": "manual"
     },
     {
+      "at": "0x6F6C79E0",
+      "name": "SndSetVolume",
+      "conv": "fastcall",
+      "about": "(the engine's sound, 0..127): kept at +0x144, told to Miles (Snd_TellVolume).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6C8950",
+      "name": "SndSetChannelVolume",
+      "conv": "fastcall",
+      "about": "(the channel; a real 0..1): all its sounds told.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6CA710",
+      "name": "SndCreate",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6CB4D0",
+      "name": "SndPlay",
+      "conv": "fastcall",
+      "about": "(the engine's sound, the volume; where it is, who's told of errors, -1): 3 when there's no voice for it now.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F6CDEA0",
       "name": "Sleep_ECX",
       "conv": "fastcall",
@@ -16069,6 +16257,14 @@
       "name": "Sound_KindOf",
       "about": "A sound file's kind by its name.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6CFB90",
+      "name": "Snd_TellVolume",
+      "conv": "thiscall",
+      "about": "(the volume, 0, 0): times its channel's (+0x178), by the distance, to its sequence (+0x168), stream (+0x164), 3D sample (+0x15C) or sample (+0x160) of Miles.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -17611,6 +17807,13 @@
       "at": "0x6FAAE614",
       "name": "g_RandomEpsilon",
       "about": "2e-7: GetRandomReal's bounds nearer than this give the low one.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6FAB5324",
+      "name": "g_ThematicMusic",
+      "about": "What plays the thematic music (Playing_Make's), 0 for none.",
       "status": "known",
       "source": "manual"
     },

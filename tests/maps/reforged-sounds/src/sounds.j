@@ -54,11 +54,13 @@ library ReforgedSounds initializer Init requires ReforgedLines, ReforgedExtra
         call Truth(what + ", face's file", SetSoundFacialAnimationSetFilepath(s, label))
     endfunction
 
+    // (640: a save with a string of 1280 in the script doesn't load, the
+    // game's own: docs/saves.md.)
     private function Long takes nothing returns string
         local string s = "0123456789"
         local integer i = 0
         loop
-            exitwhen i >= 7
+            exitwhen i >= 6
             set s = s + s
             set i = i + 1
         endloop
@@ -90,7 +92,7 @@ library ReforgedSounds initializer Init requires ReforgedLines, ReforgedExtra
         call Groups(0.5)
     endfunction
 
-    // The fade: what the mixer's told of it.
+    // Both start whole: what the mixer's told.
     private function Fade takes nothing returns nothing
         set faded = Make()
         call StartSoundEx(faded, true)

@@ -739,6 +739,34 @@ item has now; the setters change it alone, not its type. What's kept is saved.
 - The game draws `UNIT_SF_SHADOW_IMAGE_UNIT` and its sizes; our shadows are of
   the model, with no image. Pitch and roll are in degrees.
 
+### Sounds, music, dialogue
+
+`src/game/reforged_sounds.rs`; checked by `MAP=reforged-sounds
+tests/maps/reforged.sh`, what's played by the mixer's log
+(`tests/maps/reforged-sounds/played.sh`, no sound made).
+
+- `StartSoundEx` is `StartSound`: `fadeIn` does nothing, as in Reforged (its
+  post). A sound's own fade is asked of `CreateSound`.
+- **A sound's dialogue and face** (`SetDialogueSpeakerNameKey`,
+  `SetDialogueTextKey`, the three `SetSoundFacialAnimation...`): kept with the
+  sound and saved, nothing shown: 1.26a has no such talk nor faces. True for a
+  sound, false for null. The getters give the text as it was set, a `TRIGSTR_`
+  one too; none set, "".
+- `SetThematicMusicVolume`: 0 to 127 (past them the nearest), for the thematic
+  music playing and each one after; saved.
+- `BlzSetThematicMusicAbsoluteVolume`: the same, but the volume groups don't
+  change it; the player's own volume of music does. A later
+  `SetThematicMusicVolume` ends that. Reforged's post says nothing of it: this
+  is by the name.
+- `BlzPauseThematicMusicOnFocusLost(true)`: the thematic music stands still
+  while the game's window is in the background, and goes on from there. Not
+  asked, it plays on, as in 1.26a. By the name too.
+- **Volume groups 8 to 14** (`SOUND_VOLUMEGROUP_CINEMATIC_...`): their volumes
+  are kept and saved, and nothing's heard of them: no channel of 1.26a is of
+  these groups. A cinematic's sounds are made quieter by the groups of their
+  channels, 0 to 7. A number past 14 does nothing (1.26a's own native writes
+  past its table for any from 8).
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

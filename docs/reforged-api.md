@@ -214,6 +214,13 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   (`IsKeyPressed`, `IsUnitAlive`, `SetSpecialEffectAnimation`,
   `QueueSpecialEffectAnimation`); a doodad's by its handle, Reforged's by its
   number.
+- Sounds (`tests/maps/reforged-sounds`), UjAPI by `WC3RUN_MODS` only:
+  - its setters of the dialogue's keys and the face's labels answer false for
+    any sound, the getters ""; ours keep them;
+  - its `StartSoundEx` plays nothing (`StartSound` there does); ours plays, with
+    no fade, as the site's post says of Reforged;
+  - its `SetThematicMusicVolume` changes nothing heard, of the music playing
+    nor of the next; ours does.
 
 ## The plan
 
@@ -224,9 +231,9 @@ from what the game already has to what it hasn't at all.
    `MathRound`, the players' numbers, the groups (14 natives); 43 types, 40
    `Convert...`s and 1345 constants, held to the tables by a test
    (`src/game/jvm.test.rs`). A build takes of `jvm.j` only what its code names.
-   59 constants wait for their natives, being of 1.26a's own types, whose
+   52 constants wait for their natives, being of 1.26a's own types, whose
    natives take them and don't know them: events (17), 13 players' colours,
-   the camera's fields (7), volume groups (7), a race; and 14 of the frames'.
+   the camera's fields (7), a race; and 14 of the frames'.
 2. **Units and events.** Done: units (30), players (11), damage events (8),
    triggers (9), queued orders.
 3. **Abilities and items.** Done: a unit's ability by its handle, its cooldown,
@@ -238,7 +245,7 @@ from what the game already has to what it hasn't at all.
    natives, 130 constants, one table). A constant of what 1.26a hasn't answers
    zero, false.
 5. **Effects** (27), minimap icons, command buttons' effects.
-6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (5),
+6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (11, done),
    the camera's (5), what stays of the frames (HUD, tooltips).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
    colour and turned (26), fog (13), the camera (16), effects (7),

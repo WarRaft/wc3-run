@@ -37,8 +37,7 @@ def check(what, ok, seen):
     print(('ok: ' if ok else 'WRONG: ') + what, seen)
     bad |= not ok
 fade, whole = [v[1] for v in voices if v[0].endswith('QuestNew.wav')][:2]
-check('faded in', fade[0] == 0 and fade[-1] == 127 and len(fade) > 5 and fade == sorted(fade), fade)
-check('not faded in', whole[0] == 127, whole)
+check('fadeIn not used, as in Reforged', fade[0] == whole[0] == 127, (fade, whole))
 first, second = [v for v in voices if v[0].endswith('ArthasTheme.mp3')][:2]
 v = first[1]
 # 127 as it's made, 100 at once; 40; the music's group to a half; 60
