@@ -155,7 +155,7 @@ fn rd(at: u32) -> u32 {
     unsafe { mem::read_u32(at) }
 }
 
-fn cstr(at: u32) -> String {
+pub(super) fn cstr(at: u32) -> String {
     if at == 0 { String::new() } else { unsafe { mem::read_text(at) } }
 }
 

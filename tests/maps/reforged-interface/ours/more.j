@@ -28,6 +28,8 @@ library ReforgedInterfaceMore requires ReforgedLines
         call Say("the buffs' label", BlzFrameGetText(BlzGetOriginFrame(ConvertOriginFrameType(22), 0)))
         // Pixels.
         call Say("pixels of 0", I2S(BlzFrameToPixelX(0.0)) + " " + I2S(BlzFrameToPixelY(0.6)))
+        call SayB("the whole width", BlzFrameToPixelX(0.8) == BlzGetLocalClientWidth())
+        call SayB("the whole height", BlzFrameToPixelY(0.0) == BlzGetLocalClientHeight())
         call SayR("the middle there and back", BlzPixelToFrameX(BlzFrameToPixelX(0.4)))
         call SayR("the middle's height", BlzPixelToFrameY(BlzFrameToPixelY(0.3)))
         call Near("twice as far", BlzFrameToPixelX(0.8), 2 * BlzFrameToPixelX(0.4))

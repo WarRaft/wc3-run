@@ -34,6 +34,11 @@ pub const TEXTURE: u32 = 2;
 pub const MODEL: u32 = 4;
 pub const POINTS: u32 = 8;
 pub const VISIBLE: u32 = 16;
+/// Of POINTS the points alone, its size the game's (`frames::hold_places`): not
+/// a script's to ask for.
+pub const PLACE: u32 = 32;
+/// What's held of its layout (a CFrame's at +0xB4), not of itself.
+const LAYOUT: u32 = POINTS | PLACE;
 pub const ALL: u32 = TEXT | TEXTURE | MODEL | POINTS | VISIBLE;
 
 /// CTextFrame's SetText and CSimpleFontString's (thiscall, the text).
@@ -81,6 +86,11 @@ impl Kind {
             Kind::Model => MODEL,
             _ => POINTS,
         }
+    }
+
+    /// What holds it: `what`, or a part of it.
+    fn held_by(self) -> u32 {
+        self.what() | if matches!(self, Kind::Point | Kind::AbsPoint | Kind::ClearPoints | Kind::AllPoints) { PLACE } else { 0 }
     }
 
     /// Its stack arguments (thiscall: `this` in ECX).
@@ -220,7 +230,7 @@ fn install(cpu: &mut dyn Cpu, at: u32, kind: Kind) {
         // this one, but one held hidden stays so.
         let child = back == SIMPLE_SHOW_CHILD || back == SIMPLE_HIDE_CHILD;
         let kept_hidden = back == SIMPLE_SHOW_CHILD && HIDDEN.lock().unwrap().as_ref().is_some_and(|h| h.contains(&this));
-        if OURS.load(Ordering::Relaxed) == 0 && (!child || kept_hidden) && held(this, kind.what()) {
+        if OURS.load(Ordering::Relaxed) == 0 && (!child || kept_hidden) && held(this, kind.held_by()) {
             log::debug!("FrameHold: {this:#x}'s {kind:?} from {back:#x} not made");
             let mut all = WANTED.lock().unwrap();
             let w = all.get_or_insert_default().entry(this).or_default();
@@ -284,16 +294,16 @@ pub fn hold(cpu: &mut dyn Cpu, f: u32, complex: bool, what: u32) {
         install(cpu, unsafe { mem::read_u32(vt + hide) }, Kind::Hide);
     }
     for k in [Kind::Texture, Kind::Backdrop, Kind::Button, Kind::Model, Kind::Point, Kind::AbsPoint, Kind::ClearPoints, Kind::AllPoints, Kind::Width, Kind::Height] {
-        if what & k.what() != 0 {
+        if what & k.held_by() != 0 {
             install(cpu, k.at(), k);
         }
     }
     log::debug!("FrameHold: {f:#x} ({}) held: {what}", crate::game::inspector::class(f));
     let mut h = HELD.lock().unwrap();
     let h = h.get_or_insert_default();
-    *h.entry(f).or_default() |= what & !POINTS;
-    if what & POINTS != 0 {
-        *h.entry(layout(f, complex)).or_default() |= POINTS;
+    *h.entry(f).or_default() |= what & !LAYOUT;
+    if what & LAYOUT != 0 {
+        *h.entry(layout(f, complex)).or_default() |= what & LAYOUT;
     }
 }
 
@@ -308,7 +318,7 @@ pub fn release(f: u32, complex: bool, what: u32) -> Wanted {
     let h = h.get_or_insert_default();
     let mut w = WANTED.lock().unwrap();
     let w = w.get_or_insert_default();
-    let parts = if what & POINTS != 0 && complex { vec![(f, what & !POINTS), (layout(f, true), POINTS)] } else { vec![(f, what)] };
+    let parts = if what & LAYOUT != 0 && complex { vec![(f, what & !LAYOUT), (layout(f, true), what & LAYOUT)] } else { vec![(f, what)] };
     for (o, what) in parts {
         let left = h.get(&o).copied().unwrap_or(0) & !what;
         if left == 0 {
@@ -323,7 +333,7 @@ pub fn release(f: u32, complex: bool, what: u32) -> Wanted {
         if what & VISIBLE != 0 {
             out.visible = had.visible.take().or(out.visible);
         }
-        out.calls.extend(had.calls.extract_if(.., |c| what & c.kind.what() != 0));
+        out.calls.extend(had.calls.extract_if(.., |c| what & c.kind.held_by() != 0));
         if *had == Wanted::default() {
             w.remove(&o);
         }

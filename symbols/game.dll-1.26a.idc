@@ -3891,6 +3891,8 @@ static main() {
   set_func_cmt(0x6f4c4630, "thiscall: A string object's characters: [this+8] ? [[this+8]+0x1c] : 0. [replaced in wc3-run]", 1);
   set_name(0x6f4c60b0, "String_Sub", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4c60b0, "thiscall: SubString's: start and end as 16-bit numbers; start past the length, or an empty string: empty; the end at most the length; a 0 put at the end for the copy and taken back (a negative start reads before the characters). [replaced in wc3-run]", 1);
+  set_name(0x6f4c6480, "Screen_FromParts", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4c6480, "fastcall: (where x goes, where y goes; parts of the screen 0 to 1): x by 0.8, y by 0.6. [replaced in wc3-run]", 1);
   set_name(0x6f4cb300, "Slk_Columns", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4cb300, "A table's (SLK) columns. [replaced in wc3-run]", 1);
   set_name(0x6f4cb310, "Slk_Rows", SN_NOWARN | SN_FORCE);
@@ -3899,6 +3901,8 @@ static main() {
   set_func_cmt(0x6f4cb320, "An SLK cell's value. [replaced in wc3-run]", 1);
   set_name(0x6f4cb3f0, "Slk_Cell", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4cb3f0, "An SLK cell, its place checked. [replaced in wc3-run]", 1);
+  set_name(0x6f4cc3f0, "Font_File", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4cc3f0, "fastcall: (the font): its file's path. [replaced in wc3-run]", 1);
   set_name(0x6f4d18d0, "Table_New", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4d18d0, "A table of sections and fields made. [replaced in wc3-run]", 1);
   set_name(0x6f4d1eb0, "Table_Get", SN_NOWARN | SN_FORCE);
@@ -4377,6 +4381,8 @@ static main() {
   set_func_cmt(0x6f6036b0, "thiscall: CSimpleButton's. [replaced in wc3-run]", 1);
   set_name(0x6f603720, "SimpleButton_OnMouseAway", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f603720, "thiscall: CSimpleButton's. [replaced in wc3-run]", 1);
+  set_name(0x6f605cc0, "Layout_Invalidate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f605cc0, "thiscall: (now): a layout's rectangle is to be worked out again. [replaced in wc3-run]", 1);
   set_name(0x6f605d90, "Layout_SetWidth", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f605d90, "thiscall: A float. [replaced in wc3-run]", 1);
   set_name(0x6f605db0, "Layout_SetHeight", SN_NOWARN | SN_FORCE);
@@ -4433,6 +4439,8 @@ static main() {
   set_func_cmt(0x6f60daf0, "thiscall: 1, 2, 4. [replaced in wc3-run]", 1);
   set_name(0x6f60db50, "FontString_SetAlignDown", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60db50, "thiscall: 8, 0x10, 0x20. [replaced in wc3-run]", 1);
+  set_name(0x6f60dcd0, "SimpleFontString_SetScale", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f60dcd0, "thiscall: (the scale): a simple frame's text. Its font's height (+0x90) becomes 0.6 of itself each time: a bug of 1.26a's. [replaced in wc3-run]", 1);
   set_name(0x6f60def0, "TextureRegion_Item", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60def0, "A picture's piece of a batch: its vertices (+0x94), its coordinates (+0xC4). [replaced in wc3-run]", 1);
   set_name(0x6f60e090, "SimpleTexture_Set", SN_NOWARN | SN_FORCE);

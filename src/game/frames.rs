@@ -915,14 +915,14 @@ pub(super) fn placed_by_script(cpu: &mut dyn Cpu, p: u32, complex: bool) -> bool
 /// Every frame the script has placed held there, or no more (not one it
 /// holds itself): the game's own placing meanwhile isn't made up for.
 pub(super) fn hold_places(cpu: &mut dyn Cpu, on: bool) {
-    use crate::game::holds::{self, POINTS};
+    use crate::game::holds::{self, PLACE, POINTS};
     let all: Vec<u32> = STATES.lock().unwrap().iter().filter(|(_, s)| s.placed() && s.hold & POINTS == 0).map(|(&h, _)| h).collect();
     for h in all {
         let Some((p, complex)) = frame(cpu, h) else { continue };
         if on {
-            holds::hold(cpu, p, complex, POINTS);
+            holds::hold(cpu, p, complex, PLACE);
         } else {
-            holds::release(p, complex, POINTS);
+            holds::release(p, complex, PLACE);
         }
     }
 }
@@ -1080,8 +1080,13 @@ fn change(cpu: &mut dyn Cpu, h: u32, f: impl FnOnce(&mut State)) {
         one.looks = s.looks.iter().filter(|(k, v)| before.looks.get(k) != Some(v)).map(|(k, v)| (*k, *v)).collect();
     }
     put(cpu, h, &one);
-    if one.placed() && crate::game::frame_hud::keeps_places() {
-        hold_again(cpu, h, crate::game::holds::POINTS);
+    if one.placed() {
+        if let Some((p, _)) = frame(cpu, h) {
+            crate::game::frame_hud::placed(p);
+        }
+        if crate::game::frame_hud::keeps_places() {
+            hold_again(cpu, h, crate::game::holds::PLACE);
+        }
     }
 }
 
@@ -2065,21 +2070,14 @@ fn enable_cursor(c: &mut Call) -> u64 {
     0
 }
 
-/// The window's size as a map is told it: in the system's own pixels
-/// (points), not the display's (a Retina window of 1440 points: 1440, not
-/// 2880): what it lays out by it comes out as big as it's meant.
-fn logical(pixels: f32) -> u64 {
-    // The window's pixels to a game's, over the display's to a point.
-    let points = crate::win::host::scale() / crate::win::host::display().scale.max(0.1);
-    (pixels as f64 * points).round() as i32 as u32 as u64
-}
-
+/// The window's size as the game has it (its GetClientRect): the pixels of the
+/// mouse's natives and of `BlzFrameToPixelX` too, the display's own.
 fn client_width(_: &mut Call) -> u64 {
-    logical(window().0)
+    window().0 as u32 as u64
 }
 
 fn client_height(_: &mut Call) -> u64 {
-    logical(window().1)
+    window().1 as u32 as u64
 }
 
 pub const NATIVES: &[Native] = &[

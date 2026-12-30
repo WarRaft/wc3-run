@@ -43,6 +43,8 @@ static HIDE: AtomicBool = AtomicBool::new(false);
 static KEEP: AtomicBool = AtomicBool::new(false);
 /// The scale, hundredths.
 static SCALE: AtomicU32 = AtomicU32::new(100);
+/// The minimap's placed by the script, its picture not yet.
+static MOVED: AtomicBool = AtomicBool::new(false);
 
 fn rd(at: u32) -> u32 {
     if at < 0x1_0000 || !mem::readable(at, 4) { 0 } else { unsafe { mem::read_u32(at) } }
@@ -55,6 +57,11 @@ pub fn keeps_places() -> bool {
 
 /// All of it put on the interface there is: as it's made.
 pub fn settle(cpu: &mut dyn Cpu) {
+    if let Some((map, complex)) = frames::origin(MINIMAP, 0)
+        && frames::placed_by_script(cpu, map, complex)
+    {
+        MOVED.store(true, Ordering::Relaxed);
+    }
     if SCALE.load(Ordering::Relaxed) != 100 {
         put_scale(cpu);
     }
@@ -154,6 +161,7 @@ type Points = &'static [(u32, u32, f32, f32)];
 const TOP_LEFT: u32 = 0;
 const TOP_RIGHT: u32 = 2;
 const BOTTOM_LEFT: u32 = 6;
+const BOTTOM_RIGHT: u32 = 8;
 
 /// The frames that stand by the screen's sides, not the console's, and where
 /// the game has them (`BOTTOM_LEFT`'s: from the left bottom of the screen): the
@@ -173,7 +181,10 @@ const HERO_LIGHTS: u32 = 7;
 const PORTRAIT: u32 = 16;
 /// The minimap and its method (thiscall) that makes its picture by its place.
 const MINIMAP: u32 = 8;
-const MINIMAP_MAKE: usize = 57;
+const MINIMAP_MAKE: u32 = 57;
+/// The info bar; the right side of the cover of an inventory there isn't.
+const INFO_BAR: u32 = 26;
+const COVER_RIGHT: f32 = 0.6;
 /// The clock, that stands by the screen's top.
 const CLOCK: u32 = 23;
 /// The world's frame, its bottom and top as the game has it.
@@ -233,20 +244,53 @@ fn put_scale(cpu: &mut dyn Cpu) {
             };
             place(cpu, p, complex, &points.iter().map(of).collect::<Vec<_>>());
         }
-        if let Some((map, _)) = frames::origin(MINIMAP, 0) {
-            let make = rd(rd(map) + 4 * MINIMAP_MAKE as u32);
-            hook::call_fast(cpu, make, map, 0, &[]);
+        for bar in frames::origin(INFO_BAR, 0).into_iter().map(|b| b.0) {
+            // The inventory's cover, by the screen in it.
+            for c in frames::children_of(bar, false) {
+                if inspector::class(c) == "CSimpleFrame" {
+                    place(cpu, c, false, &[(BOTTOM_RIGHT, across(COVER_RIGHT), 0.0)]);
+                }
+            }
         }
         put_world(cpu);
         backing(cpu, ui, s < 1.0);
     });
-    super::reforged_interface::ground_again(cpu);
+    make_minimap(cpu);
+}
+
+/// A layout to be worked out again (thiscall: 1).
+const LAY_OUT: u32 = 0x6F60_5CC0;
+
+/// The minimap's picture made where it is now.
+fn make_minimap(cpu: &mut dyn Cpu) {
+    MOVED.store(false, Ordering::Relaxed);
+    let Some((map, _)) = frames::origin(MINIMAP, 0) else { return };
+    // Its place worked out (thiscall: where it goes); none, or empty: as it was.
+    let l = map + 0xB4;
+    let to = crate::win::heap::alloc(16);
+    unsafe { mem::write(to, &[0; 16]) };
+    hook::call_fast(cpu, LAY_OUT, l, 0, &[1]);
+    let there = hook::call_fast(cpu, rd(rd(l) + 0x10), l, 0, &[to]) != 0;
+    let [bottom, left, top, right] = [0, 4, 8, 12].map(|o| f32::from_bits(rd(to + o)));
+    crate::win::heap::free(to);
+    if there && top - bottom > 0.005 && right - left > 0.005 {
+        hook::call_fast(cpu, rd(rd(map) + 4 * MINIMAP_MAKE), map, 0, &[]);
+        super::reforged_interface::ground_again(cpu);
+    }
+}
+
+/// The script has placed a frame: the minimap's picture is made again before
+/// the next frame's drawn, if it was that.
+pub fn placed(p: u32) {
+    if frames::origin(MINIMAP, 0).is_some_and(|m| m.0 == p) {
+        MOVED.store(true, Ordering::Relaxed);
+    }
 }
 
 /// What's black behind the console's holes (the commands) while the world has
-/// the whole window, by the console's left bottom: not the portrait's, drawn
-/// before the console and with its own black.
-const BACKING: [[f32; 4]; 4] = [[0.0, 0.0, 0.2, 0.112], [0.2, 0.0, 0.305, 0.029], [0.305, 0.0, 0.79, 0.112], [0.61, 0.112, 0.79, 0.133]];
+/// the whole window, by the console's left bottom; the last the portrait's,
+/// drawn before the console: only while there's none.
+const BACKING: [[f32; 4]; 6] = [[0.0, 0.0, 0.155, 0.145], [0.155, 0.0, 0.2, 0.112], [0.2, 0.0, 0.305, 0.029], [0.305, 0.0, 0.79, 0.112], [0.61, 0.112, 0.79, 0.133], [0.2, 0.029, 0.305, 0.112]];
 const BLACK: &str = "Textures\\Black32.blp";
 /// The game's memory (stdcall: how much, a file, a line, 0) for a picture; one
 /// made (thiscall: a simple frame, its layer, shown).
@@ -255,6 +299,16 @@ const PICTURE_SIZE: u32 = 0xE8;
 const PICTURE_NEW: u32 = 0x6F60_D900;
 /// The lowest layer, BACKGROUND.
 const BEHIND: u32 = 0;
+
+/// The portrait's unit, 0 with nobody chosen; whether it's not drawn.
+const PORTRAIT_OF: u32 = 0x238;
+const PORTRAIT_OFF: u32 = 0x260;
+/// Whether the portrait was so when the pictures were last put.
+static EMPTY: AtomicBool = AtomicBool::new(false);
+
+fn no_portrait() -> bool {
+    frames::origin(PORTRAIT, 0).is_none_or(|(p, _)| rd(p + PORTRAIT_OF) == 0 || rd(p + PORTRAIT_OFF) != 0)
+}
 
 /// The interface they are of, the pictures.
 static BACKINGS: Mutex<(u32, Vec<u32>)> = Mutex::new((0, Vec::new()));
@@ -282,8 +336,10 @@ fn backing(cpu: &mut dyn Cpu, ui: u32, on: bool) {
     }
     // (With the console hidden, hidden till it's shown.)
     let mut was = WAS.lock().unwrap();
-    for &p in &b.1 {
-        let alpha = if on { 255 } else { 0 };
+    let empty = no_portrait();
+    EMPTY.store(empty, Ordering::Relaxed);
+    for (i, &p) in b.1.iter().enumerate() {
+        let alpha = if on && (empty || i + 1 < BACKING.len()) { 255 } else { 0 };
         match was.as_mut().filter(|w| w.ui == ui) {
             Some(w) => {
                 w.art.retain(|a| a.0 != p);
@@ -306,13 +362,20 @@ fn put_world(cpu: &mut dyn Cpu) {
     place(cpu, world, true, &[(BOTTOM_LEFT, 0.0, bottom), (TOP_RIGHT, 0.8, top)]);
 }
 
-/// Each frame presented: after a cinematic the game puts the world's frame
-/// back as it has it.
+/// Each frame presented: a minimap moved is drawn there; the scale's: after a
+/// cinematic the game puts the world's frame back as it has it, the portrait
+/// comes and goes.
 pub fn frame(cpu: &mut dyn Cpu) {
+    if MOVED.load(Ordering::Relaxed) {
+        make_minimap(cpu);
+    }
     if SCALE.load(Ordering::Relaxed) == 100 {
         return;
     }
     let ui = rd(GAME_UI);
+    if ui != 0 && no_portrait() != EMPTY.load(Ordering::Relaxed) {
+        backing(cpu, ui, true);
+    }
     let Some((world, _)) = frames::origin(WORLD, 0) else { return };
     let cinematic = rd(ui + CINEMATIC);
     let theirs = (f32::from_bits(rd(world + RECTANGLE)) - WORLD_BOTTOM).abs() < 0.001;
@@ -347,6 +410,7 @@ pub fn forget() {
     HIDE.store(false, Ordering::Relaxed);
     KEEP.store(false, Ordering::Relaxed);
     SCALE.store(100, Ordering::Relaxed);
+    MOVED.store(false, Ordering::Relaxed);
 }
 
 pub fn save(w: &mut Vec<u8>) {

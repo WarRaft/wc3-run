@@ -7110,3 +7110,27 @@ at = 0x6F4DE1B0
 name = "Picture_Free"
 conv = "thiscall"
 about = "Picture_Load's let go."
+
+[[function]]
+at = 0x6F60DCD0
+name = "SimpleFontString_SetScale"
+conv = "thiscall"
+about = "(the scale): a simple frame's text. Its font's height (+0x90) becomes 0.6 of itself each time: a bug of 1.26a's."
+
+[[function]]
+at = 0x6F605CC0
+name = "Layout_Invalidate"
+conv = "thiscall"
+about = "(now): a layout's rectangle is to be worked out again."
+
+[[function]]
+at = 0x6F4CC3F0
+name = "Font_File"
+conv = "fastcall"
+about = "(the font): its file's path."
+
+[[function]]
+at = 0x6F4C6480
+name = "Screen_FromParts"
+conv = "fastcall"
+about = "(where x goes, where y goes; parts of the screen 0 to 1): x by 0.8, y by 0.6."

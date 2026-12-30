@@ -1943,10 +1943,12 @@ Object_Unref 0x6f4c40a0 f
 Object_Ref 0x6f4c40e0 f
 String_Chars 0x6f4c4630 f
 String_Sub 0x6f4c60b0 f
+Screen_FromParts 0x6f4c6480 f
 Slk_Columns 0x6f4cb300 f
 Slk_Rows 0x6f4cb310 f
 Slk_Value 0x6f4cb320 f
 Slk_Cell 0x6f4cb3f0 f
+Font_File 0x6f4cc3f0 f
 Table_New 0x6f4d18d0 f
 Table_Get 0x6f4d1eb0 f
 Table_Insert 0x6f4d2230 f
@@ -2186,6 +2188,7 @@ Control_Clicked 0x6f601f20 f
 SimpleButton_SetTexture 0x6f603220 f
 SimpleButton_OnMouseOver 0x6f6036b0 f
 SimpleButton_OnMouseAway 0x6f603720 f
+Layout_Invalidate 0x6f605cc0 f
 Layout_SetWidth 0x6f605d90 f
 Layout_SetHeight 0x6f605db0 f
 Layout_SetAbsPoint 0x6f6061b0 f
@@ -2214,6 +2217,7 @@ CSimpleTexture_Construct 0x6f60d900 f
 FontString_SetFont 0x6f60da20 f
 FontString_SetAlignAcross 0x6f60daf0 f
 FontString_SetAlignDown 0x6f60db50 f
+SimpleFontString_SetScale 0x6f60dcd0 f
 TextureRegion_Item 0x6f60def0 f
 SimpleTexture_Set 0x6f60e090 f
 SimpleStatusBar_SetTexture 0x6f60e610 f

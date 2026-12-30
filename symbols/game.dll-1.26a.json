@@ -14173,6 +14173,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4C6480",
+      "name": "Screen_FromParts",
+      "conv": "fastcall",
+      "about": "(where x goes, where y goes; parts of the screen 0 to 1): x by 0.8, y by 0.6.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4CB300",
       "name": "Slk_Columns",
       "about": "A table's (SLK) columns.",
@@ -14197,6 +14205,14 @@
       "at": "0x6F4CB3F0",
       "name": "Slk_Cell",
       "about": "An SLK cell, its place checked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4CC3F0",
+      "name": "Font_File",
+      "conv": "fastcall",
+      "about": "(the font): its file's path.",
       "status": "replaced",
       "source": "manual"
     },
@@ -16061,6 +16077,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F605CC0",
+      "name": "Layout_Invalidate",
+      "conv": "thiscall",
+      "about": "(now): a layout's rectangle is to be worked out again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F605D90",
       "name": "Layout_SetWidth",
       "conv": "thiscall",
@@ -16276,6 +16300,14 @@
       "name": "FontString_SetAlignDown",
       "conv": "thiscall",
       "about": "8, 0x10, 0x20.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60DCD0",
+      "name": "SimpleFontString_SetScale",
+      "conv": "thiscall",
+      "about": "(the scale): a simple frame's text. Its font's height (+0x90) becomes 0.6 of itself each time: a bug of 1.26a's.",
       "status": "replaced",
       "source": "manual"
     },
