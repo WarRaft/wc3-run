@@ -1,9 +1,8 @@
 #!/bin/sh
 # A replay played in wc3-run, every replacement on, checked turn by turn:
 #   [SHADOW=1] check.sh <game folder> <replay.w3g>
-# Out of sight (WC3RUN_BACKGROUND=0 shows it). Prints the last desync line
-# (and shadow's: each call of a pure one compared too); exits 1 on a
-# difference. Its map must be where the replay says, else no turn comes:
+# Prints the last desync line (and shadow's: each call of a pure one
+# compared too); exits 1 on a difference. Its map must be where the replay says, else no turn comes:
 # given up after 5 minutes and a second a turn.
 game=$1
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -14,7 +13,7 @@ mkdir -p "$game/Replay"
 cp "$2" "$game/Replay/wc3run-check-$$.w3g"
 turns=$("$release/wc3-run" replay "$2" 2>/dev/null | head -1 | sed -n 's/.* \([0-9]*\) turns,.*/\1/p')
 [ -n "$SHADOW" ] && export WC3RUN_SHADOW=1
-WC3RUN_BACKGROUND=${WC3RUN_BACKGROUND:-1} WC3RUN_REPLACE=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=400x300 WC3RUN_ACTIVE=1 \
+WC3RUN_REPLACE=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=400x300 WC3RUN_ACTIVE=1 \
     "$release/wc3-run" "$game/War3.exe" -window -loadfile "Replay\\wc3run-check-$$.w3g" > "$log" 2>&1 &
 pid=$!
 i=0

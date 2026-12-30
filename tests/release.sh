@@ -4,3 +4,5 @@
 release_of() {
     (cd "$1" && cargo metadata --no-deps --format-version 1 < /dev/null) | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["target_directory"] + "/release")'
 }
+# The tests' game out of sight, on nobody's screen (WC3RUN_BACKGROUND=0 shows it).
+export WC3RUN_BACKGROUND="${WC3RUN_BACKGROUND:-1}"
