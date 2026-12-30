@@ -124,40 +124,40 @@ doodads	BlzSetSingleDoodadAnimation	(integer, string, boolean) nothing		near		Se
 doodads	BlzSetSingleDoodadColor	(integer, playercolor) nothing					1
 doodads	SetDoodadColor	(real, real, real, integer, boolean, playercolor) nothing					1
 doodads	SetDoodadColorRect	(rect, integer, playercolor) nothing					1
-effects	AllowHeroGlowOnUnit	(unit) nothing					2
-effects	BlzGetLocalSpecialEffectX	(effect) real		same			0
-effects	BlzGetLocalSpecialEffectY	(effect) real		same			0
-effects	BlzGetLocalSpecialEffectZ	(effect) real		same			0
-effects	BlzGetSpecialEffectScale	(effect) real		same			0
-effects	BlzPlaySpecialEffect	(effect, animtype) nothing		same			0
-effects	BlzPlaySpecialEffectWithTimeScale	(effect, animtype, real) nothing		same			0
-effects	BlzQueueSpecialEffectAnimation	(effect, string) nothing		near		QueueSpecialEffectAnimation (effect, string) nothing	0
-effects	BlzRemoveEffect	(effect) nothing					2
-effects	BlzResetSpecialEffectMatrix	(effect) nothing		same			0
-effects	BlzSetSpecialEffectAlpha	(effect, integer) nothing		same			0
-effects	BlzSetSpecialEffectAnimation	(effect, string) nothing		near		SetSpecialEffectAnimation (effect, string) nothing	0
-effects	BlzSetSpecialEffectAnimationBlendTime	(effect, real) nothing					0
-effects	BlzSetSpecialEffectColor	(effect, integer, integer, integer) nothing		same			0
-effects	BlzSetSpecialEffectColorByPlayer	(effect, player) nothing		same			0
-effects	BlzSetSpecialEffectHeight	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectMatrixScale	(effect, real, real, real) nothing		same			0
-effects	BlzSetSpecialEffectOrientation	(effect, real, real, real) nothing		same			0
-effects	BlzSetSpecialEffectPitch	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectPosition	(effect, real, real, real) nothing		same			0
-effects	BlzSetSpecialEffectPositionLoc	(effect, location) nothing		same			0
-effects	BlzSetSpecialEffectRoll	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectScale	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectTime	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectTimeScale	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectX	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectY	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectYaw	(effect, real) nothing		same			0
-effects	BlzSetSpecialEffectZ	(effect, real) nothing		same			0
-effects	BlzSpecialEffectAddSubAnimation	(effect, subanimtype) nothing		same			0
-effects	BlzSpecialEffectClearSubAnimations	(effect) nothing		same			0
-effects	BlzSpecialEffectRemoveSubAnimation	(effect, subanimtype) nothing		same			0
-effects	DisallowHeroGlowOnUnit	(unit) nothing					2
-effects	HeroGlowIsAllowedOnUnit	(unit) boolean					1
+effects	AllowHeroGlowOnUnit	(unit) nothing			same		2
+effects	BlzGetLocalSpecialEffectX	(effect) real		same	same		0
+effects	BlzGetLocalSpecialEffectY	(effect) real		same	same		0
+effects	BlzGetLocalSpecialEffectZ	(effect) real		same	same		0
+effects	BlzGetSpecialEffectScale	(effect) real		same	same		0
+effects	BlzPlaySpecialEffect	(effect, animtype) nothing		same	same		0
+effects	BlzPlaySpecialEffectWithTimeScale	(effect, animtype, real) nothing		same	same		0
+effects	BlzQueueSpecialEffectAnimation	(effect, string) nothing		near	same	QueueSpecialEffectAnimation (effect, string) nothing	0
+effects	BlzRemoveEffect	(effect) nothing			same		2
+effects	BlzResetSpecialEffectMatrix	(effect) nothing		same	same		0
+effects	BlzSetSpecialEffectAlpha	(effect, integer) nothing		same	same		0
+effects	BlzSetSpecialEffectAnimation	(effect, string) nothing		near	same	SetSpecialEffectAnimation (effect, string) nothing	0
+effects	BlzSetSpecialEffectAnimationBlendTime	(effect, real) nothing			same		0
+effects	BlzSetSpecialEffectColor	(effect, integer, integer, integer) nothing		same	same		0
+effects	BlzSetSpecialEffectColorByPlayer	(effect, player) nothing		same	same		0
+effects	BlzSetSpecialEffectHeight	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectMatrixScale	(effect, real, real, real) nothing		same	same		0
+effects	BlzSetSpecialEffectOrientation	(effect, real, real, real) nothing		same	same		0
+effects	BlzSetSpecialEffectPitch	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectPosition	(effect, real, real, real) nothing		same	same		0
+effects	BlzSetSpecialEffectPositionLoc	(effect, location) nothing		same	same		0
+effects	BlzSetSpecialEffectRoll	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectScale	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectTime	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectTimeScale	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectX	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectY	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectYaw	(effect, real) nothing		same	same		0
+effects	BlzSetSpecialEffectZ	(effect, real) nothing		same	same		0
+effects	BlzSpecialEffectAddSubAnimation	(effect, subanimtype) nothing		same	same		0
+effects	BlzSpecialEffectClearSubAnimations	(effect) nothing		same	same		0
+effects	BlzSpecialEffectRemoveSubAnimation	(effect, subanimtype) nothing		same	same		0
+effects	DisallowHeroGlowOnUnit	(unit) nothing			same		2
+effects	HeroGlowIsAllowedOnUnit	(unit) boolean			same		1
 equipment and bags	BlzGetEquippedItem	() item					0
 equipment and bags	BlzGetItemEquipmentType	(item) equipmentType					2
 equipment and bags	BlzGetItemTag	(item) itemTag					0
@@ -452,20 +452,20 @@ other	BlzSetMinShadowCastingPointLightCount	(integer) nothing					0
 other	BlzShowSkyBox	(boolean) nothing		same			0
 other	BlzShowTerrain	(boolean) nothing		same			0
 other	BlzStartRecording	(integer) nothing		same			0
-other	CreateCommandButtonEffect	(integer, string) commandbuttoneffect		same			4
-other	CreateLearnCommandButtonEffect	(integer) commandbuttoneffect		same			1
-other	CreateMinimapIcon	(real, real, integer, integer, integer, string, fogstate) minimapicon		same			1
-other	CreateMinimapIconAtLoc	(location, integer, integer, integer, string, fogstate) minimapicon		same			1
-other	CreateUpgradeCommandButtonEffect	(integer) commandbuttoneffect		same			1
-other	DestroyCommandButtonEffect	(commandbuttoneffect) nothing		same			0
-other	DestroyMinimapIcon	(minimapicon) nothing		same			0
+other	CreateCommandButtonEffect	(integer, string) commandbuttoneffect		same	same		4
+other	CreateLearnCommandButtonEffect	(integer) commandbuttoneffect		same	same		1
+other	CreateMinimapIcon	(real, real, integer, integer, integer, string, fogstate) minimapicon		same	same		1
+other	CreateMinimapIconAtLoc	(location, integer, integer, integer, string, fogstate) minimapicon		same	same		1
+other	CreateUpgradeCommandButtonEffect	(integer) commandbuttoneffect		same	same		1
+other	DestroyCommandButtonEffect	(commandbuttoneffect) nothing		same	same		0
+other	DestroyMinimapIcon	(minimapicon) nothing		same	same		0
 other	MathRound	(real) integer		same	same		1
 other	ParseTags	(string) string		same			0
 other	SetCinematicAudio	(boolean) nothing		same			1
 other	SetEnemyStartLocPrio	(integer, integer, integer, startlocprio) nothing		same			0
 other	SetEnemyStartLocPrioCount	(integer, integer) nothing		same			0
-other	SetMinimapIconOrphanDestroy	(minimapicon, boolean) nothing		same			1
-other	SetMinimapIconVisible	(minimapicon, boolean) nothing		same			0
+other	SetMinimapIconOrphanDestroy	(minimapicon, boolean) nothing		same	same		1
+other	SetMinimapIconVisible	(minimapicon, boolean) nothing		same	same		0
 other	SetPortraitLight	(string) nothing		same			0
 players	BlzDecPlayerTechResearched	(player, integer, integer) nothing		same	same		0
 players	BlzForceHasPlayer	(force, player) boolean		same	same		0
@@ -540,7 +540,7 @@ units	BlzUnitInterruptAttack	(unit) nothing		same	same		0
 units	BlzUnitIsAlive	(unit) boolean		near	same	IsUnitAlive (unit) boolean	2
 units	ConvertHeroAttribute	(integer) heroattribute		same	same		0
 units	ConvertUnitCategory	(integer) unitcategory		same	same		0
-units	CreateMinimapIconOnUnit	(unit, integer, integer, integer, string, fogstate) minimapicon		same			1
+units	CreateMinimapIconOnUnit	(unit, integer, integer, integer, string, fogstate) minimapicon		same	same		1
 water	BlzSetHDWaterColor	(integer, integer, integer) nothing					1
 water	BlzSetHDWaterColorOverride	(boolean) nothing					3
 water	BlzSetHDWaterEdgeSoftness	(integer) nothing					1

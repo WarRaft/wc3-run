@@ -226,8 +226,6 @@ pub fn set_color(cpu: &mut dyn Cpu, f: u32, complex: bool, color: u32) -> Result
 /// A model's animation by its name's word, played now or after those it
 /// has to play ([`ANIMATE`]); a model with none of that name goes on.
 pub fn animate(cpu: &mut dyn Cpu, f: u32, word: u32, flags: u32) -> Result<(), String> {
-    /// `(sprite, word's pointer, flags)`: the float it returns dropped.
-    static STUB: AtomicU32 = AtomicU32::new(0);
     if !is_a(f, "CSpriteFrame") {
         return Err(format!("a {} has no model of its own", class(f)));
     }
@@ -238,6 +236,13 @@ pub fn animate(cpu: &mut dyn Cpu, f: u32, word: u32, flags: u32) -> Result<(), S
     if s == 0 || rd(rd(s) + 0xC) != SPRITE_UBER {
         return Err("the frame has no model yet".into());
     }
+    animate_sprite(cpu, s, word, flags)
+}
+
+/// A sprite's animation by its name's word ([`ANIMATE`]).
+pub(super) fn animate_sprite(cpu: &mut dyn Cpu, s: u32, word: u32, flags: u32) -> Result<(), String> {
+    /// `(sprite, word's pointer, flags)`: the float it returns dropped.
+    static STUB: AtomicU32 = AtomicU32::new(0);
     if STUB.load(Ordering::Relaxed) == 0 {
         // mov ecx, [esp+4]; mov edx, [esp+8]; push [esp+12]; push 1
         // mov eax, ANIMATE; call eax; fstp st(0); ret 12

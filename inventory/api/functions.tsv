@@ -1,6 +1,6 @@
 function	reforged	what	new natives	jvm lacks
 AllowHeroGlowOnAllUnitsBJ	() nothing	new		
-AllowHeroGlowOnUnitBJ	(unit) nothing	new	AllowHeroGlowOnUnit	AllowHeroGlowOnUnit
+AllowHeroGlowOnUnitBJ	(unit) nothing	new	AllowHeroGlowOnUnit	
 BlzAddAbilityBooleanLevelArrayFieldBJ	(ability, abilitybooleanlevelarrayfield, integer, boolean) nothing	new	BlzAddAbilityBooleanLevelArrayField	
 BlzAddAbilityIntegerLevelArrayFieldBJ	(ability, abilityintegerlevelarrayfield, integer, integer) nothing	new	BlzAddAbilityIntegerLevelArrayField	
 BlzAddAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer, real) nothing	new	BlzAddAbilityRealLevelArrayField	
@@ -65,24 +65,24 @@ BlzSetUnitWeaponRealFieldBJ	(unit, unitweaponrealfield, integer, real) nothing	n
 BlzSetUnitWeaponStringFieldBJ	(unit, unitweaponstringfield, integer, string) nothing	new	BlzSetUnitWeaponStringField	
 CameraSetupApplyForPlayerSmooth	(boolean, camerasetup, player, real, real, real, real) nothing	new	BlzCameraSetupApplyForceDurationSmooth	BlzCameraSetupApplyForceDurationSmooth
 CampaignMinimapIconLocBJ	(location, integer) nothing	new	SkinManagerGetLocalPath	
-CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	SetMinimapIconOrphanDestroy
+CampaignMinimapIconUnitBJ	(unit, integer) nothing	new	SetMinimapIconOrphanDestroy SkinManagerGetLocalPath	
 ChooseRandomItemExWithFilterAndIncludesBJ	(integer, itemtype, equipmentType, itemTag, boolean, boolean) integer	new	ChooseRandomItemExWithFilterAndIncludes	ChooseRandomItemExWithFilterAndIncludes
 ChooseRandomItemExWithFilterBJ	(integer, itemtype, equipmentType, itemTag) integer	new	ChooseRandomItemExWithFilter	ChooseRandomItemExWithFilter
 CinematicModeExBJ	(boolean, force, real) nothing	calls	SetCinematicAudio	SetCinematicAudio
 ClearWantDestroyGroupBJ	() nothing	new		
-CreateBuildCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateCommandButtonEffect	CreateCommandButtonEffect
-CreateCommandButtonEffectBJ	(integer, string) commandbuttoneffect	new	CreateCommandButtonEffect	CreateCommandButtonEffect
-CreateCommonCommandButtonEffectBJ	(string) commandbuttoneffect	new	CreateCommandButtonEffect	CreateCommandButtonEffect
-CreateLearnCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateLearnCommandButtonEffect	CreateLearnCommandButtonEffect
-CreateMinimapIconAtLocBJ	(location, integer, integer, integer, string, fogstate) minimapicon	new	CreateMinimapIconAtLoc	CreateMinimapIconAtLoc
-CreateMinimapIconBJ	(real, real, integer, integer, integer, string, fogstate) minimapicon	new	CreateMinimapIcon	CreateMinimapIcon
-CreateMinimapIconOnUnitBJ	(unit, integer, integer, integer, string, fogstate) minimapicon	new	CreateMinimapIconOnUnit	CreateMinimapIconOnUnit
-CreateTrainCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateCommandButtonEffect	CreateCommandButtonEffect
-CreateUpgradeCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateUpgradeCommandButtonEffect	CreateUpgradeCommandButtonEffect
+CreateBuildCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateCommandButtonEffect	
+CreateCommandButtonEffectBJ	(integer, string) commandbuttoneffect	new	CreateCommandButtonEffect	
+CreateCommonCommandButtonEffectBJ	(string) commandbuttoneffect	new	CreateCommandButtonEffect	
+CreateLearnCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateLearnCommandButtonEffect	
+CreateMinimapIconAtLocBJ	(location, integer, integer, integer, string, fogstate) minimapicon	new	CreateMinimapIconAtLoc	
+CreateMinimapIconBJ	(real, real, integer, integer, integer, string, fogstate) minimapicon	new	CreateMinimapIcon	
+CreateMinimapIconOnUnitBJ	(unit, integer, integer, integer, string, fogstate) minimapicon	new	CreateMinimapIconOnUnit	
+CreateTrainCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateCommandButtonEffect	
+CreateUpgradeCommandButtonEffectBJ	(integer) commandbuttoneffect	new	CreateUpgradeCommandButtonEffect	
 DestroyEffectAfterTimeBJ	(effect, real) nothing	new		
 DestroyEffectAsyncBJ	() nothing	new		
 DisallowHeroGlowOnAllUnitsBJ	() nothing	new		
-DisallowHeroGlowOnUnitBJ	(unit) nothing	new	DisallowHeroGlowOnUnit	DisallowHeroGlowOnUnit
+DisallowHeroGlowOnUnitBJ	(unit) nothing	new	DisallowHeroGlowOnUnit	
 GetEquipmentInventoryIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzGetItemEquipmentType BlzUnitItemInEquipmentSlot
 GetEquipmentInventoryIndexOfItemTypeBJ	(unit, integer) integer	new	BlzUnitItemInEquipmentSlot ConvertLoadoutSlot	BlzUnitItemInEquipmentSlot
 GetInventoryBagIndexOfEquipmentTypeBJ	(unit, equipmentType) integer	new	BlzGetItemEquipmentType BlzUnitItemInBagSlot	BlzGetItemEquipmentType BlzUnitItemInBagSlot
@@ -98,7 +98,7 @@ GetLastUnequippedItem	() item	new
 GetPlayerHandicapDamageBJ	(player) real	new	GetPlayerHandicapDamage	
 GetPlayerHandicapReviveTimeBJ	(player) real	new	GetPlayerHandicapReviveTime	
 GetWantDestroyGroupBJ	() boolean	new		
-HeroGlowIsAllowedOnUnitBJ	(unit) boolean	new	HeroGlowIsAllowedOnUnit	HeroGlowIsAllowedOnUnit
+HeroGlowIsAllowedOnUnitBJ	(unit) boolean	new	HeroGlowIsAllowedOnUnit	
 IsKeyPressedBJ	(oskeytype) boolean	new	BlzIsKeyPressed	BlzIsKeyPressed
 IsMetaKeyPressedBJ	(integer) boolean	new	BlzIsMetaKeyPressed	BlzIsMetaKeyPressed
 IsMouseButtonPressedBJ	(mousebuttontype) boolean	new	BlzIsMouseButtonPressed	BlzIsMouseButtonPressed
@@ -108,8 +108,8 @@ PercentToInt	(real, integer) integer	calls	MathRound
 PlayDialogueFromSpeakerEx	(force, unit, integer, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
 PlayDialogueFromSpeakerTypeEx	(force, player, integer, location, sound, integer, real, boolean) boolean	new	GetDialogueSpeakerNameKey GetDialogueTextKey	GetDialogueSpeakerNameKey GetDialogueTextKey
 RemoveEffectAfterTimeBJ	(effect, real) nothing	new		
-RemoveEffectAsyncBJ	() nothing	new	BlzRemoveEffect	BlzRemoveEffect
-RemoveEffectBJ	(effect) nothing	new	BlzRemoveEffect	BlzRemoveEffect
+RemoveEffectAsyncBJ	() nothing	new	BlzRemoveEffect	
+RemoveEffectBJ	(effect) nothing	new	BlzRemoveEffect	
 ResetToGameCameraForPlayer	(player, real) nothing	calls	BlzSetCameraAllowsHotkeyTargetLock	BlzSetCameraAllowsHotkeyTargetLock
 SaveGameCheckPointBJ	(string, boolean) nothing	new	SaveGameCheckpoint	SaveGameCheckpoint
 SetCameraBlockerForPlayerBJ	(rect, boolean, player) nothing	new	EnableCameraBlocker	EnableCameraBlocker
@@ -127,7 +127,7 @@ SetThematicMusicVolumeBJ	(real) nothing	new	SetThematicMusicVolume	SetThematicMu
 SetWantDestroyGroupBJ	() nothing	new		
 SmartCameraPanBJ	(player, location, real) nothing	calls		
 ToggleHeroGlowOnAllUnitsBJ	(boolean) nothing	new		
-ToggleHeroGlowOnAllUnitsBJEnum	() nothing	new	AllowHeroGlowOnUnit DisallowHeroGlowOnUnit	AllowHeroGlowOnUnit DisallowHeroGlowOnUnit
+ToggleHeroGlowOnAllUnitsBJEnum	() nothing	new	AllowHeroGlowOnUnit DisallowHeroGlowOnUnit	
 TransmissionFromUnitWithNameBJ	(force, unit, string, sound, string, integer, real, boolean) nothing	calls		
 TriggerRegisterBuildCommandEventBJ	(trigger, integer) event	new	TriggerRegisterCommandEvent	
 TriggerRegisterCommonCommandEventBJ	(trigger, string) event	new	TriggerRegisterCommandEvent	

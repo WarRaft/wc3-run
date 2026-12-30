@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 554
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 305 (285 of them UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 349 (322 of them UjAPI's
 too).
 
 ## The stand
@@ -223,6 +223,12 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   turn, `...PositionLoc` the height, `...Height` of an attached one doesn't
   crash. UjAPI hasn't `BlzRemoveEffect`, `...AnimationBlendTime`, the glow's
   three. What those do has no post: ours is by the names.
+- Icons on the minimap, effects on command buttons (`tests/maps/reforged-marks`):
+  UjAPI's natives of both return null and show nothing by `WC3RUN_MODS` (its own
+  launcher not tried), so nothing to compare with; the posts only declare them.
+  Ours by the names and Reforged's Blizzard.j. Not known of Reforged: the
+  picture of a button's effect, whether an icon's unit is gone as it dies or as
+  it's removed (ours: dies), what an empty path shows.
 - 18 of the natives UjAPI lacks are there twice (`BlzUnitEquipItem`,
   `UnitEquipItem`): one implementation.
 - UjAPI has 4 of the 168 under another name, types the same
@@ -252,8 +258,8 @@ from what the game already has to what it hasn't at all.
    type's data for the one ability), units', their weapons' and items' (24
    natives, 130 constants, one table). A constant of what 1.26a hasn't answers
    zero, false.
-5. **Effects.** Done: effects (31), a hero's glow (3). Minimap icons, command
-   buttons' effects.
+5. **Effects.** Done: effects (31), a hero's glow (3), icons on the minimap (6),
+   effects on command buttons (4).
 6. **Input and the rest:** keys and mouse (16), synced data (7), sounds (5),
    the camera's (5), what stays of the frames (HUD, tooltips).
 7. **What UjAPI lacks and the game has:** doodads (17), destructables with
