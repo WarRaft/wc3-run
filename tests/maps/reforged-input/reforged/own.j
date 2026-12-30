@@ -34,6 +34,8 @@ library ReforgedOwn
         call Say("put at 200 100", I2S(BlzGetMouseScreenPosX()) + " " + I2S(BlzGetMouseScreenPosY()))
         call BlzSetMousePos(-5, 100000)
         call Say("put out of the window", I2S(BlzGetMouseScreenPosX()) + " " + I2S(BlzGetMouseScreenPosY()))
+        // (Away from the edge, that would scroll the camera.)
+        call BlzSetMousePos(BlzGetLocalClientWidth() / 2, BlzGetLocalClientHeight() / 2)
         call Say("null", B(BlzIsKeyPressed(null)) + B(BlzIsKeyPressed(ConvertOsKeyType(999))) + B(BlzIsMouseButtonPressed(null)))
     endfunction
 

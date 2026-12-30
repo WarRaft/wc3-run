@@ -801,7 +801,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<(),
     for names in [&mut k.names, &mut k.proper] {
         for _ in 0..r.u32()? {
             let id = (r.u32()?, r.u32()?);
-            names.insert(id, super::frames::guest_cstr(&String::from_utf8_lossy(r.bytes()?)));
+            names.insert(id, super::frames::guest_cstr(r.bytes()?));
         }
     }
     for _ in 0..r.u32()? {

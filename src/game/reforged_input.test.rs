@@ -8,11 +8,14 @@ fn an_event_written_is_read() {
         assert_eq!(Event::read(&e.written().0), Some(e));
     }
     for bad in ["", "k", "k 1 2 3", "m 1 2 3 4", "x 1 2 3 4", "k 1 2 3 4 5"] {
-        assert_eq!(Event::read(bad), None, "{bad}");
+        assert_eq!(Event::read(bad.as_bytes()), None, "{bad}");
     }
     // 255 bytes at most, no character cut.
-    let long = Event::Sync { prefix: "p".into(), data: "я".repeat(200) };
-    assert_eq!(long.written(), ("p".into(), "я".repeat(127)));
+    let long = Event::Sync { prefix: "p".into(), data: "я".repeat(200).into() };
+    assert_eq!(long.written(), (b"p".to_vec(), "я".repeat(127).into_bytes()));
+    // Cut in a character by the script: its bytes.
+    let half = Event::Sync { prefix: "p".into(), data: vec![b'a', 0xD1] };
+    assert_eq!(half.written().1, [b'a', 0xD1]);
 }
 
 #[test]
@@ -22,12 +25,12 @@ fn an_event_is_its_registrations() {
     for w in [key(0x10, SHIFT, true), key(0xA1, SHIFT, true), What::Any(KEY), What::Any(KEY_DOWN)] {
         assert!(e.is(&w), "{w:?}");
     }
-    for w in [key(0xA0, SHIFT, true), key(0x10, 0, true), key(0x10, SHIFT, false), What::Any(KEY_UP), What::Prefix(String::new())] {
+    for w in [key(0xA0, SHIFT, true), key(0x10, 0, true), key(0x10, SHIFT, false), What::Any(KEY_UP), What::Prefix(vec![])] {
         assert!(!e.is(&w), "{w:?}");
     }
-    let e = Event::Sync { prefix: "one".into(), data: String::new() };
+    let e = Event::Sync { prefix: "one".into(), data: vec![] };
     assert!(e.is(&What::Prefix("one".into())) && e.is(&What::Any(SYNC_DATA)));
-    assert!(!e.is(&What::Prefix("one more".into())) && !e.is(&What::Prefix(String::new())));
+    assert!(!e.is(&What::Prefix("one more".into())) && !e.is(&What::Prefix(vec![])));
 }
 
 #[test]

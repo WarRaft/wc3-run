@@ -853,7 +853,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<(),
         let mut texts = [0; TEXTS];
         for t in &mut texts {
             if r.u32()? != 0 {
-                *t = super::frames::guest_cstr(&String::from_utf8_lossy(r.bytes()?));
+                *t = super::frames::guest_cstr(r.bytes()?);
             }
         }
         k.texts.insert(id, texts);

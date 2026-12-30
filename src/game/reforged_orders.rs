@@ -348,7 +348,7 @@ fn pressed(c: &mut Call, original: u32) -> u64 {
             let selected = if player == 0 { 0 } else { rd(player + 0x34) };
             let unit = if selected == 0 { 0 } else { hook::call_fast(c.cpu, SHOWN, selected, 0, &[]) };
             let id = if unit == 0 { (u32::MAX, u32::MAX) } else { (rd(unit + 0xC), rd(unit + 0x10)) };
-            frame_events::send_as(c.cpu, OURS, &format!("{ability:x} {order:x} {:x} {:x}", id.0, id.1), "");
+            frame_events::send_as(c.cpu, OURS, format!("{ability:x} {order:x} {:x} {:x}", id.0, id.1).as_bytes(), &[]);
         }
     }
     let args = c.args();

@@ -200,21 +200,27 @@ pub(super) fn origin_name(kind: u32) -> Option<&'static str> {
 
 /// A script's string.
 pub(super) fn text(cpu: &mut dyn Cpu, id: u32) -> String {
-    let p = cpu.call(STRING_TEXT, &[id]);
-    if p == 0 { String::new() } else { unsafe { mem::read_text(p) } }
+    String::from_utf8_lossy(&bytes(cpu, id)).into_owned()
 }
 
-pub fn guest_cstr(s: &str) -> u32 {
+/// Its bytes: a script may cut a string inside a character.
+pub(super) fn bytes(cpu: &mut dyn Cpu, id: u32) -> Vec<u8> {
+    let p = cpu.call(STRING_TEXT, &[id]);
+    unsafe { mem::read_bytes(p) }
+}
+
+pub fn guest_cstr(s: impl AsRef<[u8]>) -> u32 {
+    let s = s.as_ref();
     let a = crate::win::heap::alloc(s.len() as u32 + 1);
     unsafe {
-        mem::write(a, s.as_bytes());
+        mem::write(a, s);
         mem::write(a + s.len() as u32, &[0]);
     }
     a
 }
 
 /// A string returned to the script.
-pub fn give_string(cpu: &mut dyn Cpu, s: &str) -> u64 {
+pub fn give_string(cpu: &mut dyn Cpu, s: impl AsRef<[u8]>) -> u64 {
     let s = guest_cstr(s);
     let id = hook::call_fast(cpu, STRING_OF, s, 0, &[]);
     crate::win::heap::free(s);

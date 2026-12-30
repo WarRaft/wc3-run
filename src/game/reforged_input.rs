@@ -75,6 +75,13 @@ const GAME_UI: u32 = 0x6FAB_4F80;
 const WORLD_FRAME: u32 = 0x3BC;
 const UNDER_MOUSE: u32 = 0x244;
 const PLACE_AT: u32 = 0x6F39_8EA0;
+/// The same of a line of sight (thiscall: its two ends, what's looked for,
+/// 1, the 1 above; the answer's kind there: 2 the ground, its place after
+/// 16 bytes); the line of a place of the picture (thiscall: x, y, the two
+/// ends), none out of the frame's rectangle, its bottom, left, top, right.
+const PLACE_ON: u32 = 0x6F39_65C0;
+const SIGHT: u32 = 0x6F60_72E0;
+const RECTANGLE: u32 = 0x12C;
 /// The frame that has the keyboard.
 const FOCUS: u32 = 0x6FAC_E67C;
 /// The net's object (fastcall: 0xD), its game's turns: how many so far;
@@ -93,7 +100,7 @@ enum What {
     /// One of `EVENTS`, whichever key, button, prefix.
     Any(u32),
     Key { key: u32, meta: u32, down: bool },
-    Prefix(String),
+    Prefix(Vec<u8>),
 }
 
 /// A trigger registered: its handle, its agent's id (another trigger may
@@ -116,7 +123,7 @@ enum Event {
     /// MOUSE_DOWN, MOUSE_UP, MOUSE_MOVE; the button, 0 of a move; the place's
     /// bits.
     Mouse { event: u32, button: u32, at: [u32; 2] },
-    Sync { prefix: String, data: String },
+    Sync { prefix: Vec<u8>, data: Vec<u8> },
 }
 
 impl Event {
@@ -142,15 +149,16 @@ impl Event {
     }
 
     /// The command's two strings.
-    fn written(&self) -> (String, String) {
+    fn written(&self) -> (Vec<u8>, Vec<u8>) {
         match self {
-            Event::Key { key, side, meta, down } => (format!("k {key:x} {side:x} {meta:x} {:x}", *down as u32), String::new()),
-            Event::Mouse { event, button, at } => (format!("m {event:x} {button:x} {:x} {:x}", at[0], at[1]), String::new()),
+            Event::Key { key, side, meta, down } => (format!("k {key:x} {side:x} {meta:x} {:x}", *down as u32).into(), Vec::new()),
+            Event::Mouse { event, button, at } => (format!("m {event:x} {button:x} {:x} {:x}", at[0], at[1]).into(), Vec::new()),
             Event::Sync { prefix, data } => (cut(prefix).into(), cut(data).into()),
         }
     }
 
-    fn read(numbers: &str) -> Option<Event> {
+    fn read(numbers: &[u8]) -> Option<Event> {
+        let numbers = std::str::from_utf8(numbers).ok()?;
         let (kind, rest) = numbers.split_once(' ')?;
         let n: Vec<u32> = rest.split(' ').map(|x| u32::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
         match (kind, &n[..]) {
@@ -161,10 +169,14 @@ impl Event {
     }
 }
 
-/// A string as a command holds it: whole characters.
-fn cut(s: &str) -> &str {
-    let mut end = s.len().min(LONGEST);
-    while !s.is_char_boundary(end) {
+/// A string as a command holds it: one too long to its last whole
+/// character; else as it is, cut in a character by the script or not.
+fn cut(s: &[u8]) -> &[u8] {
+    if s.len() <= LONGEST {
+        return s;
+    }
+    let mut end = LONGEST;
+    while end > LONGEST - 3 && s[end] & 0xC0 == 0x80 {
         end -= 1;
     }
     &s[..end]
@@ -211,6 +223,9 @@ static LISTENS: AtomicBool = AtomicBool::new(false);
 /// What's held now as the game's messages say: the keys by their numbers
 /// (Shift, Ctrl, Alt by the sides too), the mouse's buttons by Windows'.
 static HELD: Mutex<[bool; 256]> = Mutex::new([false; 256]);
+/// The keys whose press was an event: their release is one too, a chat opened
+/// between; one pressed in the chat isn't, let go after it.
+static PRESSED: Mutex<[bool; 256]> = Mutex::new([false; 256]);
 /// Where the mouse moved to, the game's pixels, not sent yet; where the last
 /// move was; the turn one was sent in.
 static MOVED: Mutex<Option<(i32, i32)>> = Mutex::new(None);
@@ -223,6 +238,7 @@ fn listen() {
         for (k, h) in held.iter_mut().enumerate() {
             *h = host::key_down(k as u32);
         }
+        *PRESSED.lock().unwrap() = *held;
         LISTENS.store(true, Ordering::Relaxed);
     }
 }
@@ -288,7 +304,13 @@ pub fn message(cpu: &mut dyn Cpu, m: &Msg) {
                 // (A Shift of either side.)
                 held[key as usize] = down || side != key && held[side as usize ^ 1];
             }
-            if hears(cpu, |w| matches!(w, What::Key { .. } | What::Any(KEY | KEY_DOWN | KEY_UP))) && !typing() {
+            let told = {
+                let mut pressed = PRESSED.lock().unwrap();
+                let typed = down && typing();
+                let was = std::mem::replace(&mut pressed[side as usize], down && !typed);
+                if down { !typed } else { was }
+            };
+            if told && hears(cpu, |w| matches!(w, What::Key { .. } | What::Any(KEY | KEY_DOWN | KEY_UP))) {
                 moved(cpu, true);
                 send(cpu, Event::Key { key, side, meta: meta(), down });
             }
@@ -375,12 +397,41 @@ fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 2] {
         return [0; 2];
     }
     let (x, y) = (x as f32 / w * 0.8, (1.0 - y as f32 / h) * 0.6);
-    let to = crate::win::heap::alloc(12);
-    unsafe { mem::write(to, &[0; 12]) };
-    let there = hook::call_fast(cpu, PLACE_AT, world, 0, &[x.to_bits(), y.to_bits(), to, 1]) != 0;
-    let at = [rd(to), rd(to + 4)];
+    let to = crate::win::heap::alloc(0x60);
+    unsafe { mem::write(to, &[0; 0x60]) };
+    let [bottom, _, top, _] = [0, 4, 8, 12].map(|o| f32::from_bits(rd(world + RECTANGLE + o)));
+    log::debug!("input: ground at {x} {y}, the world's {bottom} to {top}");
+    let mut at = to;
+    let there = if y >= bottom || top <= bottom {
+        hook::call_fast(cpu, PLACE_AT, world, 0, &[x.to_bits(), y.to_bits(), to, 1]) != 0
+    } else {
+        below(cpu, world, x, y, [bottom, top], to) && {
+            at = to + 0x30 + 0x10;
+            unsafe { mem::write_u32(to + 0x30, 2) };
+            hook::call_fast(cpu, PLACE_ON, world, 0, &[to, to + 12, to + 0x30, 1, 1]) != 0
+        }
+    };
+    let at = [rd(at), rd(at + 4)];
     crate::win::heap::free(to);
     if there && at.iter().all(|v| f32::from_bits(*v).is_finite()) { at } else { [0; 2] }
+}
+
+/// The line of sight under the frame of the world, where the panel is
+/// (Reforged's goes on there): two of the frame's, their ends' way on.
+fn below(cpu: &mut dyn Cpu, world: u32, x: f32, y: f32, [bottom, top]: [f32; 2], to: u32) -> bool {
+    let (low, high) = (bottom + (top - bottom) * 0.25, bottom + (top - bottom) * 0.75);
+    let mut ends = [[0f32; 6]; 2];
+    for (e, y) in ends.iter_mut().zip([low, high]) {
+        if hook::call_fast(cpu, SIGHT, world, 0, &[x.to_bits(), y.to_bits(), to, to + 12]) == 0 {
+            return false;
+        }
+        *e = std::array::from_fn(|i| f32::from_bits(rd(to + i as u32 * 4)));
+    }
+    let k = (y - low) / (high - low);
+    for (i, (a, b)) in ends[0].iter().zip(ends[1]).enumerate() {
+        unsafe { mem::write_u32(to + i as u32 * 4, (a + (b - a) * k).to_bits()) };
+    }
+    true
 }
 
 fn send(cpu: &mut dyn Cpu, e: Event) {
@@ -395,10 +446,10 @@ fn send(cpu: &mut dyn Cpu, e: Event) {
 }
 
 /// The command comes to every player's game: the triggers run.
-pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: &str, b: &str) {
-    let e = if cache == SYNC { Some(Event::Sync { prefix: a.into(), data: b.into() }) } else { Event::read(a) };
+pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>) {
+    let e = if cache == SYNC { Some(Event::Sync { prefix: a, data: b }) } else { Event::read(&a) };
     let Some(e) = e else {
-        log::warn!("input: an event of player {player} not read: {a}");
+        log::warn!("input: an event of player {player} not read");
         return;
     };
     let all: Vec<Registered> = REGISTERED.lock().unwrap().iter().filter(|r| r.player == player && e.is(&r.what)).cloned().collect();
@@ -461,14 +512,14 @@ fn register_key(c: &mut Call) -> u64 {
 
 fn register_sync(c: &mut Call) -> u64 {
     let [trigger, player, prefix, ..] = c.args();
-    let prefix = frames::text(c.cpu, prefix);
+    let prefix = frames::bytes(c.cpu, prefix);
     register(c, trigger, player, What::Prefix(cut(&prefix).into()))
 }
 
 /// Sent in the player's own game that calls it; in a replay it's there.
 fn send_sync(c: &mut Call) -> u64 {
     let [prefix, data, ..] = c.args();
-    let (prefix, data) = (frames::text(c.cpu, prefix), frames::text(c.cpu, data));
+    let (prefix, data) = (frames::bytes(c.cpu, prefix), frames::bytes(c.cpu, data));
     if hook::call_fast(c.cpu, IN_REPLAY, 0, 0, &[]) == 0 {
         frame_events::send_as(c.cpu, SYNC, cut(&prefix), cut(&data));
     }
@@ -629,7 +680,7 @@ pub fn save(w: &mut Vec<u8>) {
             What::Key { key, meta, down } => [1, *key, *meta, *down as u32].iter().for_each(|x| saved::u32(w, *x)),
             What::Prefix(p) => {
                 saved::u32(w, 2);
-                saved::bytes(w, p.as_bytes());
+                saved::bytes(w, p);
             }
         }
     }
@@ -640,8 +691,8 @@ pub fn save(w: &mut Vec<u8>) {
         saved::u32(w, *n);
         saved::u32(w, matches!(e, Event::Sync { .. }) as u32);
         let (a, b) = e.written();
-        saved::bytes(w, a.as_bytes());
-        saved::bytes(w, b.as_bytes());
+        saved::bytes(w, &a);
+        saved::bytes(w, &b);
     }
 }
 
@@ -653,7 +704,7 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<()
         let what = match r.u32()? {
             0 => What::Any(r.u32()?),
             1 => What::Key { key: r.u32()?, meta: r.u32()?, down: r.u32()? != 0 },
-            2 => What::Prefix(String::from_utf8_lossy(r.bytes()?).into_owned()),
+            2 => What::Prefix(r.bytes()?.to_vec()),
             k => return Err(format!("an event of kind {k}")),
         };
         all.push(Registered { trigger, agent, player, what });
@@ -662,8 +713,7 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<()
     let mut told = BTreeMap::new();
     for _ in 0..r.u32()? {
         let (n, sync) = (r.u32()?, r.u32()? != 0);
-        let a = String::from_utf8_lossy(r.bytes()?).into_owned();
-        let b = String::from_utf8_lossy(r.bytes()?).into_owned();
+        let (a, b) = (r.bytes()?.to_vec(), r.bytes()?.to_vec());
         let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a).ok_or("an event not read")? };
         told.insert(n, e);
     }

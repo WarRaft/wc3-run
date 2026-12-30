@@ -365,6 +365,17 @@ pub unsafe fn read_text(at: u32) -> String {
     String::from_utf8_lossy(s.to_bytes()).into_owned()
 }
 
+/// Its bytes as they are; none at 0.
+///
+/// # Safety
+/// As `read_text`'s.
+pub unsafe fn read_bytes(at: u32) -> Vec<u8> {
+    if at == 0 {
+        return Vec::new();
+    }
+    unsafe { std::ffi::CStr::from_ptr(at as usize as *const libc::c_char) }.to_bytes().to_vec()
+}
+
 /// A guest slice.
 ///
 /// # Safety

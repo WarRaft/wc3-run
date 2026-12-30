@@ -325,13 +325,13 @@ fn read(numbers: &str, text: &str) -> Option<Event> {
 fn send(cpu: &mut dyn Cpu, e: &Event) {
     let (numbers, text) = written(e);
     log::debug!("frames: an event sent: {e:?}");
-    send_as(cpu, OURS, &numbers, &text);
+    send_as(cpu, OURS, numbers.as_bytes(), text.as_bytes());
 }
 
 /// The command sent to every player's game: a cache's name (whose it is),
 /// its two strings (255 bytes at most).
-pub fn send_as(cpu: &mut dyn Cpu, ours: &str, numbers: &str, text: &str) {
-    let s = [ours, numbers, text].map(frames::guest_cstr);
+pub fn send_as(cpu: &mut dyn Cpu, ours: &str, numbers: &[u8], text: &[u8]) {
+    let s = [ours.as_bytes(), numbers, text].map(frames::guest_cstr);
     hook::call_fast(cpu, SEND, s[0], s[1], &[s[2]]);
     for a in s {
         crate::win::heap::free(a);
@@ -409,7 +409,8 @@ pub fn install(cpu: &mut dyn Cpu) {
         if whose == reforged_input::INPUT || whose == reforged_input::SYNC {
             let player = rd(command + COMMAND_PLAYER) & 0xFF;
             if player < 16 {
-                reforged_input::came(c.cpu, player, &whose, &cstr(numbers), &cstr(text));
+                let (a, b) = unsafe { (mem::read_bytes(numbers), mem::read_bytes(text)) };
+                reforged_input::came(c.cpu, player, &whose, a, b);
             }
             return 0;
         }

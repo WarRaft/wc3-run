@@ -9,11 +9,10 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         private trigger array of
         private string array names
         private integer registered = 0
-        private trigger moved = null
         private integer moves = 0
         private real x = 0.0
         private real y = 0.0
-        private string got = ""
+        private string halves = ""
         private integer chunks = 0
         private integer ordered = 0
         private dialog menu = null
@@ -105,6 +104,13 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         return Who() + ", prefix " + BlzGetTriggerSyncPrefix() + ", data " + BlzGetTriggerSyncData()
     endfunction
 
+    // (Of any prefix: the chunks' and the long ones have triggers of theirs.)
+    private function SyncAny takes nothing returns nothing
+        if BlzGetTriggerSyncPrefix() != "chunk" and BlzGetTriggerSyncPrefix() != "long" and BlzGetTriggerSyncPrefix() != "half" then
+            call Say(Name(GetTriggeringTrigger()), Synced())
+        endif
+    endfunction
+
     private function Sync takes nothing returns nothing
         call Say(Name(GetTriggeringTrigger()), Synced())
     endfunction
@@ -123,6 +129,13 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
 
     private function Long takes nothing returns nothing
         call Say("long", "prefix " + I2S(StringLength(BlzGetTriggerSyncPrefix())) + ", data " + I2S(StringLength(BlzGetTriggerSyncData())) + ", its end " + SubString(BlzGetTriggerSyncData(), StringLength(BlzGetTriggerSyncData()) - 6, StringLength(BlzGetTriggerSyncData())))
+    endfunction
+
+    private function Half takes nothing returns nothing
+        set halves = halves + BlzGetTriggerSyncData()
+        if StringLength(halves) == 3 then
+            call Say("halves", halves)
+        endif
     endfunction
 
     private function New takes string name, code f returns trigger
@@ -176,6 +189,9 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call Say("sent, long", B(BlzSendSyncData("long", Times("0123456789", 24) + "abcdef")))
         call Say("sent, 255", B(BlzSendSyncData("long", Times("0123456789", 24) + "abcdefghijklmno")))
         call Say("sent, too long", B(BlzSendSyncData("long", Times("0123456789", 40))))
+        // A character cut in two: whole again when joined.
+        call BlzSendSyncData("half", SubString("aя", 0, 2))
+        call BlzSendSyncData("half", SubString("aя", 2, 3))
         loop
             exitwhen i == 40
             call BlzSendSyncData("chunk", I2S(i) + " " + Times("0123456789", 20))
@@ -253,9 +269,10 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call OnSync("sync late", "late", function SyncAndWait)
         call OnSync("chunk", "chunk", function Chunk)
         call OnSync("long", "long", function Long)
+        call OnSync("half", "half", function Half)
         set t = New("sync of another player", function Sync)
         call BlzTriggerRegisterPlayerSyncEvent(t, Player(1), "one", false)
-        call On("sync any", EVENT_PLAYER_SYNC_DATA, function Sync)
+        call On("sync any", EVENT_PLAYER_SYNC_DATA, function SyncAny)
         set t = null
     endfunction
 
@@ -272,17 +289,13 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call BlzSendSyncData("one", "after the save")
     endfunction
 
+    // (Alone the game stops, till its button is clicked.)
     private function Menu takes nothing returns nothing
         call Say("a dialog", "shown")
         set menu = DialogCreate()
         call DialogSetMessage(menu, "A dialog")
         call DialogAddButton(menu, "Go on", $4F)
         call DialogDisplay(Player(0), menu, true)
-    endfunction
-
-    private function NoMenu takes nothing returns nothing
-        call Say("a dialog", "hidden")
-        call DialogDisplay(Player(0), menu, false)
     endfunction
 
     private function Off takes nothing returns nothing
@@ -328,17 +341,16 @@ library ReforgedInput initializer Init requires ReforgedLines, ReforgedOwn
         call Outside()
         call Register()
         call At(0.1, function Send)
-        call At(0.8, function Sent)
+        call At(1.3, function Sent)
         call At(0.9, function Late)
         call At(1.5, function Save)
         call At(2.5, function After)
-        call At(7.0, function Moves)
-        call At(11.0, function Menu)
-        call At(13.0, function NoMenu)
-        call At(13.5, function Off)
-        call At(15.0, function On2)
-        call At(18.0, function Write)
-        call At(21.0, function End)
+        call At(9.6, function Moves)
+        call At(17.2, function Menu)
+        call At(19.2, function Off)
+        call At(20.8, function On2)
+        call At(22.6, function Write)
+        call At(24.6, function End)
     endfunction
 
 endlibrary

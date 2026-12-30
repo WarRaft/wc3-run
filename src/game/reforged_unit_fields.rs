@@ -1247,7 +1247,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<(),
         let mut values = Vec::new();
         for _ in 0..r.u32()? {
             let at = (r.u32()?, r.u32()?);
-            let v = if is_text(at.0) { super::frames::guest_cstr(&String::from_utf8_lossy(r.bytes()?)) } else { r.u32()? };
+            let v = if is_text(at.0) { super::frames::guest_cstr(r.bytes()?) } else { r.u32()? };
             values.push((at, v));
         }
         all.push((id, values));

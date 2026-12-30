@@ -32,6 +32,8 @@ library ReforgedOwn
         call Say("moves", I2S(n))
         call BlzSetMousePos(200, 100)
         call BlzSetMousePos(-5, 100000)
+        // (Away from the edge, that would scroll the camera.)
+        call BlzSetMousePos(BlzGetLocalClientWidth() / 2, BlzGetLocalClientHeight() / 2)
     endfunction
 
     public function Write takes nothing returns nothing
