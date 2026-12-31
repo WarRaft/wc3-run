@@ -6,6 +6,14 @@
   },
   "function": [
     {
+      "at": "0x6F001EC0",
+      "name": "Class_Entry",
+      "conv": "thiscall",
+      "about": "(this: the table, [0x6FAB7368]+0xC; the number, a pointer to the letters): the class's entry, +0x70 what makes one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F006750",
       "name": "IntroMovie_Play",
       "about": "The intro played unless seen (seenintromovie), then marked as seen.",
@@ -213,6 +221,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F02E260",
+      "name": "MissileRecord_Fill",
+      "conv": "fastcall",
+      "about": "A missile's record filled with a weapon's numbers.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F02E4B0",
       "name": "Ability_FindType",
       "conv": "thiscall",
@@ -221,10 +237,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F02E570",
+      "name": "Ability_Levels",
+      "conv": "fastcall",
+      "about": "(ECX: an ability): how many levels its type has, 1 with no data.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F02E640",
       "name": "Ability_OwnUI",
       "conv": "fastcall",
       "about": "An ability's record of its type (Ability_UI's), 0 without its type's data.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F02E760",
+      "name": "Ability_Time",
+      "conv": "thiscall",
+      "about": "(this: an ability; where to, a level from 0): its type's `dur`, 0 past its levels.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F02E7D0",
+      "name": "Ability_HeroTime",
+      "conv": "thiscall",
+      "about": "(this: an ability; where to, a level from 0): its type's `herodur`, 0 past its levels.",
       "status": "replaced",
       "source": "manual"
     },
@@ -241,6 +281,22 @@
       "name": "Ability_Cooldown",
       "conv": "thiscall",
       "about": "(this: an ability; out real*, int level): its type's cooldown of the level (virtual +0x2EC; pops 8).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F02E900",
+      "name": "Ability_Area",
+      "conv": "thiscall",
+      "about": "(this: an ability; where to, a level from 0): its type's `area`, 0 past its levels.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F02E9E0",
+      "name": "Ability_DataA",
+      "conv": "thiscall",
+      "about": "(this: an ability; where to, a level from 0): its type's data A; B to F are asked by the like ones up to 0x6F02EC10.",
       "status": "replaced",
       "source": "manual"
     },
@@ -373,6 +429,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F042B20",
+      "name": "BuffParams_Of",
+      "conv": "thiscall",
+      "about": "(this: eight words; an ability or a buff, a place in the list of its buffs): what a buff of it is told: Buff_Tell's words.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F050880",
       "name": "Spell_WhyNot",
       "conv": "thiscall",
@@ -461,10 +525,50 @@
       "source": "manual"
     },
     {
+      "at": "0x6F076700",
+      "name": "Unit_EachAbility",
+      "conv": "thiscall",
+      "about": "(this: a unit; a fastcall function): each of its abilities given to it while it answers other than 0.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0767F0",
+      "name": "Unit_DisableAbilities",
+      "conv": "thiscall",
+      "about": "(this: a unit; hidden too, disabled or enabled again, only the magical, only the physical): its abilities, and those it gets later (counts from +0x1B8).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F076E60",
+      "name": "Unit_CountBuffs",
+      "conv": "thiscall",
+      "about": "(this: a unit; as Unit_RemoveBuffs): how many it would take off.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0787D0",
       "name": "Unit_Ability",
       "conv": "thiscall",
       "about": "(the unit; the id, of its kind too, by its base's id, 1, 1): an ability or a buff of the unit's, 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F079990",
+      "name": "Unit_AttachAbility",
+      "conv": "thiscall",
+      "about": "(this: a unit; an ability or a buff): it's told it's the unit's, the attack, the move, the hero, the building and the bag kept at +0x1E8 to +0x1F8, disabled and hidden as many times as the unit's others are. A negative one on a unit no spell takes: taken off.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F079CA0",
+      "name": "Unit_GiveBuff",
+      "conv": "thiscall",
+      "about": "(this: a unit; a buff): the buff put in its list.",
       "status": "replaced",
       "source": "manual"
     },
@@ -481,6 +585,14 @@
       "name": "Unit_RemoveAbilities",
       "conv": "fastcall",
       "about": "All of them, as the unit goes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F079FE0",
+      "name": "Unit_RemoveBuffs",
+      "conv": "thiscall",
+      "about": "(this: a unit; physical, magical, those of a timed life, of auras, only those dispelled by themselves, positive, negative, what +0x330 is asked, heroes' too): its buffs of these kinds taken off: how many.",
       "status": "replaced",
       "source": "manual"
     },
@@ -505,6 +617,14 @@
       "conv": "thiscall",
       "about": "Defend lowered: its speeds given back.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F09B6C0",
+      "name": "BuffEnsnare_Begin",
+      "conv": "thiscall",
+      "about": "(this: a net or a web; the unit, 0, the owner, pointers to the time, the time a flyer comes down in, the height, the melee's range).",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -576,6 +696,174 @@
       "name": "Attack_Event",
       "conv": "thiscall",
       "about": "CAbilityAttack's events (vtable +0xC): 0xD000F an attack order, 0xD0144 what the unit does ended, 0xD0168 a swing.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D1B90",
+      "name": "Buff_ShowAll",
+      "conv": "fastcall",
+      "about": "(ECX: a buff): its unit's buffs shown anew in the panel.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D30D0",
+      "name": "Buff_SetTime",
+      "conv": "thiscall",
+      "about": "(this: a buff; a pointer to the time, 0): its timer (+0x84) set. +0x34C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D3170",
+      "name": "Buff_Pause",
+      "conv": "thiscall",
+      "about": "(this: a buff): its timer stopped, what's left of it kept (+0xAC). +0xE8.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D31D0",
+      "name": "Buff_GoOn",
+      "conv": "thiscall",
+      "about": "(this: a buff): the timer begun with what was left. +0xEC.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D3740",
+      "name": "BuffDamage_Pause",
+      "conv": "thiscall",
+      "about": "(this: a buff of damage over time): Buff_Pause, its damage's timer too.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D3760",
+      "name": "BuffDamage_GoOn",
+      "conv": "thiscall",
+      "about": "(this: a buff of damage over time): Buff_GoOn, its damage's timer too.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D4CB0",
+      "name": "Buff_Begin",
+      "conv": "thiscall",
+      "about": "(this: a buff; the unit, a pointer to the time, shown): put on, its timer begun. +0x320.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D4D60",
+      "name": "Buff_Tell",
+      "conv": "thiscall",
+      "about": "(this: a buff; a pointer to eight words): its type, targets, level, the ability's type, whether it has levels, whether it's a hero's, the time, a hero's time. Its table's +0x324.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D4EF0",
+      "name": "Buff_BeginAgain",
+      "conv": "thiscall",
+      "about": "(this: a buff; its words, a pointer to the time): told anew, its timer set. +0x350.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D5010",
+      "name": "BuffAura_Begin",
+      "conv": "thiscall",
+      "about": "(this: an aura's buff; the unit, the source): 4 seconds, begun again by the aura.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D5250",
+      "name": "BuffDamage_Begin",
+      "conv": "thiscall",
+      "about": "(this: a buff of damage over time; the unit, the source, pointers to the time and the damage a second): Buff_Begin, the damage's object (+0xE8) made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D53C0",
+      "name": "BuffDamage_BeginAgain",
+      "conv": "thiscall",
+      "about": "(this: a buff of damage over time; its words, pointers to the time and the damage a second).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D59A0",
+      "name": "BuffSpeed_PutAttack",
+      "conv": "thiscall",
+      "about": "(this: a buff of speed; a pointer to the change): the attack's change put on its unit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D59F0",
+      "name": "BuffSpeed_PutWalk",
+      "conv": "thiscall",
+      "about": "(this: a buff of speed; a pointer to the change): the walk's change put on its unit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D5A40",
+      "name": "BuffSpeed_UndoAttack",
+      "conv": "thiscall",
+      "about": "(this: a buff of speed): its change of the attack taken off its unit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D5AA0",
+      "name": "BuffSpeed_UndoWalk",
+      "conv": "thiscall",
+      "about": "(this: a buff of speed): its change of the walk taken off its unit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D5B00",
+      "name": "BuffStun_Begin",
+      "conv": "thiscall",
+      "about": "(this: a stun; the unit, the source, a pointer to the time, four flags): the unit stopped.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D6460",
+      "name": "BuffSpeed_Begin",
+      "conv": "thiscall",
+      "about": "(this: a buff of speed; the unit, a pointer to the time, the source, pointers to the walk's and the attack's change): Buff_Begin, the changes put.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D6500",
+      "name": "BuffSpeed_BeginAgain",
+      "conv": "thiscall",
+      "about": "(this: a buff of speed; its words, pointers to the time, the walk's and the attack's change): the old changes undone, the new put.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D66E0",
+      "name": "BuffPause_Begin",
+      "conv": "thiscall",
+      "about": "(this: a BPSE; the unit, a pointer to the time, the source): Buff_Begin, the unit stopped. +0x358.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0D6750",
+      "name": "BuffPause_BeginAgain",
+      "conv": "thiscall",
+      "about": "(this: a BPSE; its words, a pointer to the time). +0x354.",
       "status": "replaced",
       "source": "manual"
     },
@@ -684,6 +972,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0F3A20",
+      "name": "BuffCorruption_Begin",
+      "conv": "thiscall",
+      "about": "(this: an orb of corruption's; the unit, pointers to the time and the armor taken, the ability's data B).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0F8C10",
       "name": "Inventory_Put",
       "conv": "thiscall",
@@ -732,6 +1028,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0FB560",
+      "name": "BuffVampirePotion_Begin",
+      "conv": "thiscall",
+      "about": "(this: a BIpv; the unit, pointers to the time, the life stolen (data B) and the damage (data A)).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0FD040",
       "name": "Inventory_PutFree",
       "conv": "thiscall",
@@ -755,10 +1059,89 @@
       "source": "manual"
     },
     {
+      "at": "0x6F127DB0",
+      "name": "Ability_EnableOfIllusion",
+      "conv": "fastcall",
+      "about": "(ECX: an ability): enabled and shown, if it's neither a buff nor hidden: for Unit_EachAbility.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F127E00",
+      "name": "Illusion_Of",
+      "about": "(EAX: a unit; the player's number, a pointer to the place, shown, the mirror ability): an illusion made of it with its life, mana, skills and items.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1281A0",
+      "name": "BuffIllusion_Begin",
+      "conv": "thiscall",
+      "about": "(this: a BIil; the illusion, pointers to the time, the share it deals (+0xD4), the share it takes (+0xDC), the source).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F128C20",
+      "name": "BuffPoison_Begin",
+      "conv": "thiscall",
+      "about": "(this: a poison; the unit, the source, pointers to the time, the damage a second, the walk's and the attack's change): BuffDamage_Begin with the slowness.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F12CA40",
+      "name": "BuffInnerFire_Begin",
+      "conv": "thiscall",
+      "about": "(this: an inner fire; the unit, a pointer to the time, four pointers to its changes: +0xCC, +0xD4, +0xF0, +0xF8).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F12CAF0",
+      "name": "BuffInnerFire_BeginAgain",
+      "conv": "thiscall",
+      "about": "(this: an inner fire; its words, a pointer to the time, the four pointers of BuffInnerFire_Begin).",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F13A670",
+      "name": "BuffIllusion_Make",
+      "conv": "cdecl",
+      "about": "A BIil made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F13DFD0",
+      "name": "WandOfIllusion_Do",
+      "conv": "thiscall",
+      "about": "(this: the wand's ability; the unit): Illusion_Of it, a BIil on that.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F15B460",
+      "name": "BuffFreezingBreath_Begin",
+      "conv": "thiscall",
+      "about": "(this: a Bfrz; the unit, the source, a pointer to the time): BuffStun_Begin, its ability ANpA told too.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F192620",
       "name": "Grid_CellOf",
       "conv": "thiscall",
       "about": "(this, &a, &b, out a, out b): ((a - this+0x48) * this+0x70, (b - this+0x44) * this+0x74) as integers (SoftFloat_ToInt), each written, then clamped to [0, this+0x60 - 1], [0, this+0x6c - 1] (a negative 0). Pops 16.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F199FF0",
+      "name": "BuffFreeze_Begin",
+      "conv": "thiscall",
+      "about": "(this: a Bfre; the unit, a pointer to the time, the source): BuffStun_Begin.",
       "status": "replaced",
       "source": "manual"
     },
@@ -779,10 +1162,42 @@
       "source": "manual"
     },
     {
+      "at": "0x6F1B7FD0",
+      "name": "BuffCripple_Begin",
+      "conv": "thiscall",
+      "about": "(this: a cripple; BuffSpeed_Begin's five, the walk's and the attack's change with their signs turned, a pointer to the damage's (+0xF0)).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1B8040",
+      "name": "BuffCripple_BeginAgain",
+      "conv": "thiscall",
+      "about": "(this: a cripple; its words, a pointer to the time, the source, the three pointers of BuffCripple_Begin).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1D2660",
+      "name": "Unit_IsHero",
+      "conv": "thiscall",
+      "about": "(this: a unit): whether it's a hero.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F1DB690",
       "name": "Unit_HasWorking",
       "conv": "fastcall",
       "about": "(a unit, a class): has it an ability of the class.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1DDAF0",
+      "name": "BuffSilence_Begin",
+      "conv": "thiscall",
+      "about": "(this: a silence; BuffSpeed_Begin's five, what it's kept from doing (+0xF0), a pointer to the chance to miss (+0xF4)).",
       "status": "replaced",
       "source": "manual"
     },
@@ -875,10 +1290,34 @@
       "source": "manual"
     },
     {
+      "at": "0x6F25A760",
+      "name": "Words_Room",
+      "conv": "thiscall",
+      "about": "(this: a growing list of words, one kept in itself; how many): room made for them.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F25F5C0",
       "name": "Ability_DataAt",
       "conv": "thiscall",
       "about": "4 words filled, (the id): where an ability's data is; the 2nd and 3rd not 0: the game's; the 4th: the map's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F260DF0",
+      "name": "UnitRow_Abilities",
+      "conv": "thiscall",
+      "about": "(this: the columns of units' tables; a row): abilList's text. A type's record has it at +0x274.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F260E10",
+      "name": "UnitRow_HeroAbilities",
+      "conv": "thiscall",
+      "about": "(as UnitRow_Abilities): heroAbilList's. A type's record has it at +0x280.",
       "status": "replaced",
       "source": "manual"
     },
@@ -927,6 +1366,14 @@
       "name": "Color_Multiply",
       "conv": "fastcall",
       "about": "(out, a, b): each channel a * b / 255.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F266A30",
+      "name": "Widget_FlyHeight",
+      "conv": "thiscall",
+      "about": "(this): 0 of what doesn't fly; the method +0xE8 of all but units.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1035,6 +1482,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F26B860",
+      "name": "Widget_PlayerColor",
+      "conv": "fastcall",
+      "about": "(a widget's look): the player's colour of its sprite.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F26B890",
       "name": "Widget_SetColor",
       "conv": "thiscall",
@@ -1065,11 +1520,27 @@
       "source": "manual"
     },
     {
+      "at": "0x6F26BCD0",
+      "name": "Bullet_MakeSprite",
+      "conv": "thiscall",
+      "about": "(this: a missile's look; a record): its sprite made: the model (none: an empty one), place, facing, scale, colour.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F26DD30",
       "name": "Unit_SetWalkSpeed",
       "conv": "thiscall",
       "about": "How fast it walks as it's shown, by its speed and what its animation is made for.",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26DD90",
+      "name": "Unit_TurnNow",
+      "conv": "fastcall",
+      "about": "(a unit, where to): its look's axes in a frame (set by Sprite_TurnedBy).",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -1129,6 +1600,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2781F0",
+      "name": "Unit_StandNow",
+      "conv": "thiscall",
+      "about": "(this: a unit; where to; 1 anew): its look's place by where it is, its axes kept at +0x294 made anew if it moved or turned (+0x284 to +0x290: the last).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2783F0",
+      "name": "Unit_CirclePlace",
+      "conv": "thiscall",
+      "about": "(this: a unit; ...): how high its circle is, by its height.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F278D40",
       "name": "Unit_MoveImages",
       "conv": "fastcall",
@@ -1164,6 +1651,22 @@
       "name": "Unit_SetTargetedAs",
       "conv": "thiscall",
       "about": "(the bits): what it is for others' orders and weapons.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F281F20",
+      "name": "Unit_PlaceNow",
+      "conv": "fastcall",
+      "about": "(a unit, where to): its look's place in a frame (set by Sprite_PlacedBy).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F281F50",
+      "name": "Unit_HeightAt",
+      "conv": "thiscall",
+      "about": "(this: a unit; where: x, y; the layer, a second place, 1 not what's kept): how high it stands there, in the FPU; its method +0xE4.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1236,6 +1739,14 @@
       "name": "Unit_OwnerPlayer",
       "conv": "thiscall",
       "about": "The unit's CPlayer.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2835E0",
+      "name": "Unit_SetFlyHeight",
+      "conv": "thiscall",
+      "about": "(this: a unit; the height, how fast): only of one that flies, or with the widget's flag 0x800 (+0x20: what Amrf leaves).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1403,6 +1914,22 @@
       "name": "Unit_FireDamaged",
       "conv": "thiscall",
       "about": "(the amount's place, the source; pops 8) EVENT_UNIT_DAMAGED (0x80234) told, if a trigger is there for it: its data (class 'udad': +0x30 the amount, +0x34 the source's id, +0x3C the unit's). Copied for DAMAGING of ours, its call of Unit_FireEvent hooked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F297520",
+      "name": "Unit_FireDeath",
+      "conv": "thiscall",
+      "about": "(this: a unit; its killer, 0 none): Player_FireDeath of its owner, then its own, 0x80235.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F299390",
+      "name": "Unit_TellSummoned",
+      "conv": "thiscall",
+      "about": "(this: the one who summons; the unit summoned): the event EVENT_PLAYER_UNIT_SUMMON, if anyone listens.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1622,6 +2149,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F29E850",
+      "name": "Unit_FlyHeight",
+      "conv": "thiscall",
+      "about": "(this: a unit): its fly height now, in the FPU; its method +0xE8.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F29E930",
+      "name": "Unit_ShowLook",
+      "conv": "fastcall",
+      "about": "(a unit): its look put where it is; of one that moves (+0x1EC) its place, turn and size given in each frame from here.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F29ED60",
       "name": "Unit_GoOn",
       "conv": "thiscall",
@@ -1682,6 +2225,14 @@
       "name": "Unit_CreateData",
       "conv": "thiscall",
       "about": "A unit's parts of its own, made by its type.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F29F990",
+      "name": "Unit_Make",
+      "conv": "fastcall",
+      "about": "(ECX: the owner, EDX: the type; pointers to x, y and the facing, 0x10000, 1, 0): the unit made.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1758,6 +2309,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2A60F0",
+      "name": "Unit_DieAtOnce",
+      "conv": "fastcall",
+      "about": "(a unit): dead with no decay of a hero's: its death told, its orders dropped.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2A6440",
       "name": "Unit_Suspend",
       "conv": "thiscall",
@@ -1819,6 +2378,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2AB2D0",
+      "name": "Agent_TellEnd",
+      "conv": "thiscall",
+      "about": "(this: an agent; who, whether): who is told of the agent's end (0xD01A4), or no more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2AB680",
+      "name": "Widget_HeightAt",
+      "conv": "thiscall",
+      "about": "(this: an item, a destructable; as Unit_HeightAt): how high it stands there; its method +0xE4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2AB790",
       "name": "Widget_SetBlendTime",
       "conv": "thiscall",
@@ -1832,6 +2407,14 @@
       "conv": "thiscall",
       "about": "(the unit; a real by pointer, 1): its most life more, the life by the share.",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2AD4D0",
+      "name": "Widget_FireDeath",
+      "conv": "fastcall",
+      "about": "(a widget): its death told, TriggerRegisterDeathEvent's (Widget_FireDeathEvent), then those it's referred to by (0xD01A0). Every widget's comes here, an item's taken away too.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -2087,6 +2670,350 @@
       "name": "ItemTypes_Fill",
       "conv": "thiscall",
       "about": "An item's type's record.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BB4A0",
+      "name": "Bullet_PlaceNow",
+      "conv": "fastcall",
+      "about": "A sprite's place in a frame, of its missile (set by Sprite_PlacedBy).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BB4F0",
+      "name": "Bullet_Message",
+      "conv": "thiscall",
+      "about": "(this: a missile; an event): 0xD0196, 0xD019C it arrived (vt+0xB4), 0xD0198, 0xD019F gone (vt+0x5C), 0xD01A4 an agent it's of is (vt+0xB8).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BB570",
+      "name": "Bullet_Hit",
+      "conv": "fastcall",
+      "about": "(a missile): its hit, whatever its class: vt+0xBC. Every arrival comes here but one turned back.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BBA80",
+      "name": "Missile_Target",
+      "conv": "fastcall",
+      "about": "(a CMissile): the widget it flies at (+0xA0), 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BBAC0",
+      "name": "MissilePath_Target",
+      "conv": "fastcall",
+      "about": "(a CMissilePath): its target.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BC540",
+      "name": "Artillery_Target",
+      "conv": "fastcall",
+      "about": "(a CArtillery): its target (+0x94), 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BC560",
+      "name": "Artillery_Area",
+      "conv": "fastcall",
+      "about": "(a CArtillery): its damage to all around where it is, by the three areas.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BC9F0",
+      "name": "Bullet_Source",
+      "conv": "fastcall",
+      "about": "(a missile): the unit it's of (+0x2C), 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BCAC0",
+      "name": "Bullet_Damage",
+      "conv": "thiscall",
+      "about": "(this: a missile; where to; the widget; a part): the damage's record of its numbers.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BCBF0",
+      "name": "Bullet_DieNow",
+      "conv": "fastcall",
+      "about": "(a missile): its death's animation, gone after BulletDeathTime; its source's end isn't told it more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BCC50",
+      "name": "Bullet_Fly",
+      "conv": "thiscall",
+      "about": "(this: a missile; from what height, where to (x, y, z), the target's place it follows or 0): a flight begun by its speed and arc (Flight_Begin), its end told as 0xD019C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BCCC0",
+      "name": "Bullet_Die",
+      "conv": "fastcall",
+      "about": "(a missile): its flight stopped, then Bullet_DieNow.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BCCE0",
+      "name": "Bullet_AxesNow",
+      "conv": "fastcall",
+      "about": "A sprite's axes in a frame, by where its missile flies.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BCF40",
+      "name": "BulletPath_AxesNow",
+      "conv": "fastcall",
+      "about": "The same of one along the ground.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BD010",
+      "name": "Missile_Die",
+      "conv": "fastcall",
+      "about": "(a CMissile): Bullet_Die, its target's end isn't told it more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BE2D0",
+      "name": "Artillery_Hit",
+      "conv": "fastcall",
+      "about": "(a CArtillery): dies, then Artillery_Area.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BE2F0",
+      "name": "MissileSplash_Spares",
+      "conv": "thiscall",
+      "about": "(this: a CMissileSplash; a widget): whom its splash doesn't hurt.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BE620",
+      "name": "Artillery_Spares",
+      "conv": "thiscall",
+      "about": "(this: a CArtillery; a widget): whom it doesn't hurt.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BE7B0",
+      "name": "Bullet_Removed",
+      "conv": "fastcall",
+      "about": "(a missile) as it goes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BE8B0",
+      "name": "Bullet_Deal",
+      "conv": "thiscall",
+      "about": "(this: a missile; a widget; a part): its damage dealt to one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BEC80",
+      "name": "Missile_TargetGone",
+      "conv": "fastcall",
+      "about": "(a CMissile): its target's end isn't told it more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BECB0",
+      "name": "Missile_Hit",
+      "conv": "fastcall",
+      "about": "(a CMissile): its damage to its target, then its death.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BF3E0",
+      "name": "MissileLine_Hit",
+      "conv": "fastcall",
+      "about": "(a CMissileLine): its target, then those on the line after.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2BF640",
+      "name": "MissileLine_Spares",
+      "conv": "thiscall",
+      "about": "(this: a CMissileLine; a widget): whom it doesn't hurt.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C10E0",
+      "name": "Artillery_TargetGone",
+      "conv": "fastcall",
+      "about": "(a CArtillery): its target's end isn't told it more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C1360",
+      "name": "ArtilleryLine_Hit",
+      "conv": "fastcall",
+      "about": "(a CArtilleryLine): its hit, on along the line.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C1B20",
+      "name": "Bullet_SourceGone",
+      "conv": "fastcall",
+      "about": "(a missile): its source's end isn't told it more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C1B50",
+      "name": "Missile_SetTarget",
+      "conv": "thiscall",
+      "about": "(this: a CMissile; a widget or 0): the target, whose end it's told of. 0 leaves the numbers at +0xA0.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C29F0",
+      "name": "Artillery_SetTarget",
+      "conv": "thiscall",
+      "about": "(this: a CArtillery; a widget or 0): the same at +0x94.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C2AC0",
+      "name": "Bullet_SetSource",
+      "conv": "thiscall",
+      "about": "(this: a missile; a unit or 0): whose it is, whose end it's told of. 0 leaves the numbers at +0x2C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C2C80",
+      "name": "MissileSplash_Hit",
+      "conv": "fastcall",
+      "about": "(a CMissileSplash): its damage to its target, the splash around, its death.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C3C40",
+      "name": "Bullet_Init",
+      "conv": "thiscall",
+      "about": "(this: a missile; its record): its look, place, source, numbers of the record: x, y, z, +0xC facing, +0x10 scale, +0x14 colour, +0x2C model, +0x38 source, +0x3C, +0x40 1 << damage type, +0x44, +0x48 damages, +0x4C speed, +0x50 arc, +0x54 weapon type, +0x58 attack type, +0x60 damage flags, +0x6C target.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C3CF0",
+      "name": "Bullet_Launch",
+      "conv": "thiscall",
+      "about": "(this: a missile; its record, where to): Bullet_Init, then it flies.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C3DC0",
+      "name": "MissilePath_LaunchAt",
+      "conv": "thiscall",
+      "about": "A missile along the ground launched at a widget.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C3E90",
+      "name": "BulletPath_Launch",
+      "conv": "thiscall",
+      "about": "A missile along the ground launched.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C3F70",
+      "name": "Missile_Launch",
+      "conv": "thiscall",
+      "about": "A CMissile's numbers, target set, launched at it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C42D0",
+      "name": "Missile_Arrived",
+      "conv": "fastcall",
+      "about": "(a CMissile): turned back by a unit that turns missiles, or Bullet_Hit.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C4520",
+      "name": "MissilePath_Arrived",
+      "conv": "fastcall",
+      "about": "(a CMissilePath): the same.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C4680",
+      "name": "MissileSplash_Launch",
+      "conv": "thiscall",
+      "about": "A CMissileSplash's areas, parts, then as Missile_Launch.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C4A40",
+      "name": "Ability_MissileAt",
+      "conv": "fastcall",
+      "about": "An ability's missile made and launched.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C50C0",
+      "name": "Artillery_Launch",
+      "conv": "thiscall",
+      "about": "A CArtillery's areas, parts, target, launched.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C5420",
+      "name": "Artillery_Arrived",
+      "conv": "fastcall",
+      "about": "(a CArtillery): the same.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2C5ED0",
+      "name": "MissileBounce_Hit",
+      "conv": "fastcall",
+      "about": "(a CMissileBounce): its hit, the next target.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3549,6 +4476,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F310E90",
+      "name": "List_RoomOfWords",
+      "conv": "thiscall",
+      "about": "(this: a growing list of words; how many): room made for them.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F314C80",
       "name": "Sprite_SetPlayerColor",
       "conv": "fastcall",
@@ -4895,6 +5830,14 @@
       "name": "OrderNames_Find",
       "conv": "thiscall",
       "about": "(the table, *0x6FAB65F4; a text): the order's id, -1 if none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3AF140",
+      "name": "Game_Hashtables",
+      "conv": "fastcall",
+      "about": "(the game): what all hashtables are kept in.",
       "status": "replaced",
       "source": "manual"
     },
@@ -7151,6 +8094,14 @@
       "source": "native"
     },
     {
+      "at": "0x6F3BB9D0",
+      "name": "EnumItemsInRect_Each",
+      "conv": "fastcall",
+      "about": "An item of EnumItemsInRect: answered by GetFilterItem, the filter asked, by GetEnumItem, the code run.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3BBAA0",
       "name": "ClearSelection",
       "conv": "()V",
@@ -7602,6 +8553,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3BD710",
+      "name": "Timer_Of",
+      "conv": "fastcall",
+      "about": "(a handle): the timer, 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3BD950",
+      "name": "Script_BoolExpr",
+      "conv": "fastcall",
+      "about": "(a handle): the boolexpr, 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3BDB90",
       "name": "Rect_Of",
       "conv": "fastcall",
@@ -7662,6 +8629,14 @@
       "name": "Script_ItemOf",
       "conv": "fastcall",
       "about": "(handle): an item by its handle, 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3BED90",
+      "name": "Script_Hashtable",
+      "conv": "fastcall",
+      "about": "(a handle): the hashtable, 0 none; [+0x24] its number.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13370,6 +14345,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F3E7C70",
+      "name": "Group_EnumInRange",
+      "conv": "thiscall",
+      "about": "(this: a group; x, y, how far, a filter, how many).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3E8E30",
+      "name": "Timer_Remaining",
+      "conv": "thiscall",
+      "about": "(this: a timer; where to).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3E8F00",
+      "name": "Timer_Pause",
+      "conv": "thiscall",
+      "about": "(this: a timer): what's left kept at +0x4C, out of the clock.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3E8F30",
+      "name": "Timer_Resume",
+      "conv": "thiscall",
+      "about": "(this: a timer).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F3EFCC0",
       "name": "Group_EachOf",
       "conv": "thiscall",
@@ -13382,6 +14389,14 @@
       "name": "Group_PointOrder",
       "conv": "thiscall",
       "about": "A point order for a group: its first 12 units, as one move request (CMoveReq).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3F6890",
+      "name": "Timer_Start",
+      "conv": "thiscall",
+      "about": "(this: a timer; the timeout, again and again, the code): +0x44 the timeout, +0x34 bit 2 again and again.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13406,6 +14421,62 @@
       "name": "Techs_Remove",
       "conv": "thiscall",
       "about": "(a player's technologies, +0x2d0; the id): +0x28 of its record one less; +0x1c, those done, not.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4050E0",
+      "name": "Hashtables_PutInteger",
+      "conv": "thiscall",
+      "about": "(this: Game_Hashtables; a table's number, parent key, child key; the value).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F405110",
+      "name": "Hashtables_PutReal",
+      "conv": "thiscall",
+      "about": "(as Hashtables_PutInteger).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F405140",
+      "name": "Hashtables_PutBoolean",
+      "conv": "thiscall",
+      "about": "(as Hashtables_PutInteger).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F405170",
+      "name": "Hashtables_PutHandle",
+      "conv": "thiscall",
+      "about": "(this: Game_Hashtables; a table's number, parent key, child key, a handle, 1): 1 when put.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4051A0",
+      "name": "Hashtables_PutString",
+      "conv": "thiscall",
+      "about": "(as Hashtables_PutInteger; the characters).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F405270",
+      "name": "Hashtables_String",
+      "conv": "thiscall",
+      "about": "(this: Game_Hashtables; a table's number, parent key, child key): the characters, 0 none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4052A0",
+      "name": "Hashtables_Handle",
+      "conv": "thiscall",
+      "about": "(this: Game_Hashtables; a table's number, parent key, child key): the handle, 0 none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13436,6 +14507,14 @@
       "name": "Techs_Count",
       "conv": "thiscall",
       "about": "(the player; the id, 1 done ones, 8 those that stand for it, 0x10).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F40B5A0",
+      "name": "Widget_FireDeathEvent",
+      "conv": "thiscall",
+      "about": "(the player; the widget): event 0x80259 given to it.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13476,6 +14555,14 @@
       "name": "Player_Load",
       "conv": "thiscall",
       "about": "(this: a player; the stream): what Player_Save wrote; the events from 0x80305 by the save's version, 0x178C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F41CA40",
+      "name": "Player_FireDeath",
+      "conv": "thiscall",
+      "about": "(this: a player; the unit, its killer): EVENT_PLAYER_UNIT_DEATH, 0x80214.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13559,6 +14646,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4280B0",
+      "name": "Response_Top",
+      "conv": "thiscall",
+      "about": "(this: the script's state; which): what the innermost event or enumeration answers, a handle: 13 GetEnum..., 14 GetFilter...",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F42A610",
       "name": "Response_PushNumber",
       "conv": "thiscall",
@@ -13578,6 +14673,14 @@
       "name": "Response_Pop",
       "conv": "fastcall",
       "about": "Response_Push undone: (state; which, 1).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4309A0",
+      "name": "Script_CodeObject",
+      "conv": "thiscall",
+      "about": "(this: the script's state; a `code`): the object BoolExpr_Run runs.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14126,6 +15229,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F467570",
+      "name": "Widgets_InRange",
+      "conv": "stdcall",
+      "about": "(where, 0 by places, 1 by sizes; which kinds, 0, 0, a function, whose): a walk over those round a point.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F468F60",
       "name": "Pathing_OffWithAll",
       "conv": "fastcall",
@@ -14138,6 +15249,14 @@
       "name": "Pathing_Off",
       "conv": "fastcall",
       "about": "(x's address, y's; the pathing types' bits, 0): whether the ground's pathing is off there. IsTerrainPathable's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4693D0",
+      "name": "Widgets_InRect",
+      "conv": "fastcall",
+      "about": "(a rect, EDX which kinds; a function, whose): a walk over those there.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14157,6 +15276,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4716D0",
+      "name": "Class_Register",
+      "conv": "fastcall",
+      "about": "A class put in the table of classes: its letters, its parent's, what makes one.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F471910",
       "name": "Class_Is",
       "conv": "fastcall",
@@ -14165,10 +15292,42 @@
       "source": "manual"
     },
     {
+      "at": "0x6F471AB0",
+      "name": "Mover_TellEnd",
+      "conv": "thiscall",
+      "about": "(this: a mover; an event, who): told of when its flight ends (0x40190065). Each call is one telling more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F471AD0",
+      "name": "Mover_TellEndNot",
+      "conv": "thiscall",
+      "about": "(this: a mover; who): told no more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F472890",
       "name": "Agent_Unit",
       "conv": "fastcall",
       "about": "(ability): its unit by the agents, 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F472990",
+      "name": "Agent_Remove",
+      "conv": "fastcall",
+      "about": "(an agent): gone at once (vt+0x5C).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F472C20",
+      "name": "AgentMaking_Fill",
+      "conv": "fastcall",
+      "about": "(ECX: a struct of 0x2C, EDX: the class's letters; what makes one): what an agent is made by.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14261,6 +15420,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F477A80",
+      "name": "Clock_Put",
+      "conv": "thiscall",
+      "about": "(this: a clock's part, a timer's at +0x24; ...): told of at a time; its entry at +0xC.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F477D30",
       "name": "Timer_Stop",
       "conv": "thiscall",
@@ -14273,6 +15440,78 @@
       "name": "Agent_Referred",
       "conv": "thiscall",
       "about": "The agent a reference in another is to (two numbers, -1 both: none).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A540",
+      "name": "Flight_Row",
+      "conv": "fastcall",
+      "about": "(a flight's place in its owner): the flight, 0 none: +0x1C flies, +0x4C the height it stands at, in 32nds.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A560",
+      "name": "Flight_Put",
+      "conv": "thiscall",
+      "about": "(this: a flight's place; where (x, y used)): put at a point.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A580",
+      "name": "Flight_Place",
+      "conv": "thiscall",
+      "about": "(this: a flight's place; where to): where it is, x, y, z.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A650",
+      "name": "Flight_Begin",
+      "conv": "thiscall",
+      "about": "(this: a flight's place; from what height, x, y, z, speed, an event, who, arc, the target's place or 0): flies there, or after the target; the end told to who.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A840",
+      "name": "Flight_Flies",
+      "conv": "fastcall",
+      "about": "(a flight's place): whether it flies.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A860",
+      "name": "Flight_Stop",
+      "conv": "fastcall",
+      "about": "(a flight's place): stopped; those told of its end are told.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A880",
+      "name": "Flight_Followed",
+      "conv": "fastcall",
+      "about": "(a flight's place): the target's place it follows.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A8A0",
+      "name": "Flight_Direction",
+      "conv": "thiscall",
+      "about": "(this: a flight's place; where to, how long ago): where it goes, a direction.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F47A990",
+      "name": "Flight_OffPaths",
+      "conv": "thiscall",
+      "about": "(this: a flight's place; whether): not on the map's paths (the mover's flag 0x2000000).",
       "status": "replaced",
       "source": "manual"
     },
@@ -14335,6 +15574,14 @@
       "at": "0x6F4885A0",
       "name": "Clock_Since",
       "about": "How long since a stamp, by the agent's clock.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F48AB80",
+      "name": "Agent_Make",
+      "conv": "fastcall",
+      "about": "(ECX: AgentMaking_Fill's struct, EDX: 1; 1): the agent made, its object at +0x54.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14729,6 +15976,30 @@
       "at": "0x6F496630",
       "name": "Angle_Difference",
       "about": "The shorter way from an angle to another.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F496980",
+      "name": "FlightRow_Stop",
+      "conv": "fastcall",
+      "about": "(a flight): Flight_Stop's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F497080",
+      "name": "FlightRow_To",
+      "conv": "thiscall",
+      "about": "(this: a flight; from what height, speed, where to, ..., arc): begun at a point.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F497260",
+      "name": "FlightRow_After",
+      "conv": "thiscall",
+      "about": "(this: a flight; from what height, speed, a target's place, its height, ..., arc): begun at a target it follows.",
       "status": "replaced",
       "source": "manual"
     },
@@ -15266,6 +16537,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4AA510",
+      "name": "FlightRow_NoEnd",
+      "conv": "fastcall",
+      "about": "(a flight): the timer of its end (+0x1C) dropped: it doesn't fly, none is told of an end. FlightRow_Stop does it, then posts the end at once.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4B15E0",
       "name": "Matrix33_FromQuat",
       "conv": "thiscall",
@@ -15440,6 +16719,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4C8520",
+      "name": "Class_Number",
+      "conv": "fastcall",
+      "about": "(ECX: a pointer to a class's four letters): its number in the table of classes.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4CB300",
       "name": "Slk_Columns",
       "about": "A table's (SLK) columns.",
@@ -15573,6 +16860,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D3200",
+      "name": "Sprite_SetLayers",
+      "conv": "fastcall",
+      "about": "(a sprite, a mask of its flags' low 16 bits, on the stack whether): 7 all shown.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4D3220",
       "name": "Sprite_SetColor",
       "conv": "fastcall",
@@ -15593,6 +16888,22 @@
       "name": "Sprite_SetReplaceable",
       "conv": "fastcall",
       "about": "ECX the sprite, EDX a texture; its number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3340",
+      "name": "Sprite_SetFlag40000",
+      "conv": "fastcall",
+      "about": "(a sprite, whether): the flag 0x40000.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D3360",
+      "name": "Sprite_SetFlags",
+      "conv": "fastcall",
+      "about": "(a sprite, flags, on the stack whether).",
       "status": "replaced",
       "source": "manual"
     },
@@ -15649,6 +16960,14 @@
       "name": "Sprite_ChooseAnimations",
       "conv": "thiscall",
       "about": "(the model's data +0x18; how many words, the words, 0, a list): those of a model that suit the words best.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D7C00",
+      "name": "Sprite_AnimateByIndex",
+      "conv": "fastcall",
+      "about": "(a sprite, an animation's number; 0): begun; how long it lasts, on the FPU.",
       "status": "replaced",
       "source": "manual"
     },
@@ -15806,6 +17125,30 @@
       "name": "Light_SetNumber",
       "conv": "fastcall",
       "about": "EDX 2 its ambient's strength, 3 its own. The fog's reals too (its start, end, density), as Fog_SetByte.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E86C0",
+      "name": "Sprite_PlacedBy",
+      "conv": "fastcall",
+      "about": "(a sprite, 1; a function, whose, 0): its place in every frame is the function's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E86E0",
+      "name": "Sprite_TurnedBy",
+      "conv": "fastcall",
+      "about": "(a sprite, 4; a function, whose, 0): its axes in every frame are the function's.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E8700",
+      "name": "Sprite_SizedBy",
+      "conv": "fastcall",
+      "about": "(a sprite, 8; a function, whose, 0): its size in every frame is the function's.",
       "status": "replaced",
       "source": "manual"
     },

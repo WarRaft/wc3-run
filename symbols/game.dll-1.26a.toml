@@ -9092,3 +9092,198 @@ at = 0x6F4AA510
 name = "FlightRow_NoEnd"
 conv = "fastcall"
 about = "(a flight): the timer of its end (+0x1C) dropped: it doesn't fly, none is told of an end. FlightRow_Stop does it, then posts the end at once."
+
+# Where a widget and its look are, its death, timers, hashtables:
+# src/game/war3images.rs, handles.rs, handlelists.rs, deaths.rs.
+
+[[function]]
+at = 0x6F281F50
+name = "Unit_HeightAt"
+conv = "thiscall"
+about = "(this: a unit; where: x, y; the layer, a second place, 1 not what's kept): how high it stands there, in the FPU; its method +0xE4."
+
+[[function]]
+at = 0x6F2AB680
+name = "Widget_HeightAt"
+conv = "thiscall"
+about = "(this: an item, a destructable; as Unit_HeightAt): how high it stands there; its method +0xE4."
+
+[[function]]
+at = 0x6F29E850
+name = "Unit_FlyHeight"
+conv = "thiscall"
+about = "(this: a unit): its fly height now, in the FPU; its method +0xE8."
+
+[[function]]
+at = 0x6F266A30
+name = "Widget_FlyHeight"
+conv = "thiscall"
+about = "(this): 0 of what doesn't fly; the method +0xE8 of all but units."
+
+[[function]]
+at = 0x6F2781F0
+name = "Unit_StandNow"
+conv = "thiscall"
+about = "(this: a unit; where to; 1 anew): its look's place by where it is, its axes kept at +0x294 made anew if it moved or turned (+0x284 to +0x290: the last)."
+
+[[function]]
+at = 0x6F281F20
+name = "Unit_PlaceNow"
+conv = "fastcall"
+about = "(a unit, where to): its look's place in a frame (set by Sprite_PlacedBy)."
+
+[[function]]
+at = 0x6F26DD90
+name = "Unit_TurnNow"
+conv = "fastcall"
+about = "(a unit, where to): its look's axes in a frame (set by Sprite_TurnedBy)."
+
+[[function]]
+at = 0x6F4E8700
+name = "Sprite_SizedBy"
+conv = "fastcall"
+about = "(a sprite, 8; a function, whose, 0): its size in every frame is the function's."
+
+[[function]]
+at = 0x6F29E930
+name = "Unit_ShowLook"
+conv = "fastcall"
+about = "(a unit): its look put where it is; of one that moves (+0x1EC) its place, turn and size given in each frame from here."
+
+[[function]]
+at = 0x6F2835E0
+name = "Unit_SetFlyHeight"
+conv = "thiscall"
+about = "(this: a unit; the height, how fast): only of one that flies, or with the widget's flag 0x800 (+0x20: what Amrf leaves)."
+
+[[function]]
+at = 0x6F2783F0
+name = "Unit_CirclePlace"
+conv = "thiscall"
+about = "(this: a unit; ...): how high its circle is, by its height."
+
+[[function]]
+at = 0x6F3BD710
+name = "Timer_Of"
+conv = "fastcall"
+about = "(a handle): the timer, 0 none."
+
+[[function]]
+at = 0x6F3E8E30
+name = "Timer_Remaining"
+conv = "thiscall"
+about = "(this: a timer; where to)."
+
+[[function]]
+at = 0x6F3E8F00
+name = "Timer_Pause"
+conv = "thiscall"
+about = "(this: a timer): what's left kept at +0x4C, out of the clock."
+
+[[function]]
+at = 0x6F3E8F30
+name = "Timer_Resume"
+conv = "thiscall"
+about = "(this: a timer)."
+
+[[function]]
+at = 0x6F3F6890
+name = "Timer_Start"
+conv = "thiscall"
+about = "(this: a timer; the timeout, again and again, the code): +0x44 the timeout, +0x34 bit 2 again and again."
+
+[[function]]
+at = 0x6F477A80
+name = "Clock_Put"
+conv = "thiscall"
+about = "(this: a clock's part, a timer's at +0x24; ...): told of at a time; its entry at +0xC."
+
+[[function]]
+at = 0x6F4693D0
+name = "Widgets_InRect"
+conv = "fastcall"
+about = "(a rect, EDX which kinds; a function, whose): a walk over those there."
+
+[[function]]
+at = 0x6F467570
+name = "Widgets_InRange"
+conv = "stdcall"
+about = "(where, 0 by places, 1 by sizes; which kinds, 0, 0, a function, whose): a walk over those round a point."
+
+[[function]]
+at = 0x6F3E7C70
+name = "Group_EnumInRange"
+conv = "thiscall"
+about = "(this: a group; x, y, how far, a filter, how many)."
+
+[[function]]
+at = 0x6F2AD4D0
+name = "Widget_FireDeath"
+conv = "fastcall"
+about = "(a widget): its death told, TriggerRegisterDeathEvent's (Widget_FireDeathEvent), then those it's referred to by (0xD01A0). Every widget's comes here, an item's taken away too."
+
+[[function]]
+at = 0x6F40B5A0
+name = "Widget_FireDeathEvent"
+conv = "thiscall"
+about = "(the player; the widget): event 0x80259 given to it."
+
+[[function]]
+at = 0x6F297520
+name = "Unit_FireDeath"
+conv = "thiscall"
+about = "(this: a unit; its killer, 0 none): Player_FireDeath of its owner, then its own, 0x80235."
+
+[[function]]
+at = 0x6F41CA40
+name = "Player_FireDeath"
+conv = "thiscall"
+about = "(this: a player; the unit, its killer): EVENT_PLAYER_UNIT_DEATH, 0x80214."
+
+[[function]]
+at = 0x6F2A60F0
+name = "Unit_DieAtOnce"
+conv = "fastcall"
+about = "(a unit): dead with no decay of a hero's: its death told, its orders dropped."
+
+[[function]]
+at = 0x6F260DF0
+name = "UnitRow_Abilities"
+conv = "thiscall"
+about = "(this: the columns of units' tables; a row): abilList's text. A type's record has it at +0x274."
+
+[[function]]
+at = 0x6F260E10
+name = "UnitRow_HeroAbilities"
+conv = "thiscall"
+about = "(as UnitRow_Abilities): heroAbilList's. A type's record has it at +0x280."
+
+[[function]]
+at = 0x6F4050E0
+name = "Hashtables_PutInteger"
+conv = "thiscall"
+about = "(this: Game_Hashtables; a table's number, parent key, child key; the value)."
+
+[[function]]
+at = 0x6F405110
+name = "Hashtables_PutReal"
+conv = "thiscall"
+about = "(as Hashtables_PutInteger)."
+
+[[function]]
+at = 0x6F405140
+name = "Hashtables_PutBoolean"
+conv = "thiscall"
+about = "(as Hashtables_PutInteger)."
+
+[[function]]
+at = 0x6F4051A0
+name = "Hashtables_PutString"
+conv = "thiscall"
+about = "(as Hashtables_PutInteger; the characters)."
+
+[[function]]
+at = 0x6F405270
+name = "Hashtables_String"
+conv = "thiscall"
+about = "(this: Game_Hashtables; a table's number, parent key, child key): the characters, 0 none."
