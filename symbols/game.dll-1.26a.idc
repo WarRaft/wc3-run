@@ -5157,8 +5157,12 @@ static main() {
   set_func_cmt(0x6f751ee0, "a piece's texture of 16 by 16 cells: the fog of war and the shadows. [replaced in wc3-run]", 1);
   set_name(0x6f7523c0, "Terrain_PointHeight", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f7523c0, "thiscall: A point's height: 1 its layer, 2 the ramp's rise, 4 the deformations over it. [replaced in wc3-run]", 1);
+  set_name(0x6f7526b0, "Terrain_PointHasWater", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f7526b0, "thiscall: (a point, which water, how deep) whether it's marked with water (its +0xC, 0x10) and the ground is lower than that under it. [replaced in wc3-run]", 1);
   set_name(0x6f752ab0, "Terrain_FillWaterColors", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f752ab0, "thiscall: A piece's water vertices' colours: by depth times the base (+0x324). [replaced in wc3-run]", 1);
+  set_name(0x6f752c60, "Terrain_FreeShore", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f752c60, "stdcall: (a piece) its shores' wave models let go (its water's +0x44 how many, +0x48, 0x14 each). [replaced in wc3-run]", 1);
   set_name(0x6f754fc0, "Terrain_CellHasNoGround", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f754fc0, "thiscall: Is a cell under a cliff, a ramp's side or a special doodad. [replaced in wc3-run]", 1);
   set_name(0x6f75a7b0, "Terrain_MakeCover", SN_NOWARN | SN_FORCE);
@@ -5187,6 +5191,8 @@ static main() {
   set_func_cmt(0x6f7686c0, "thiscall: Puts a cliff's model, its layers no more than two apart. [replaced in wc3-run]", 1);
   set_name(0x6f768ae0, "Terrain_PlaceRampSide", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f768ae0, "thiscall: Puts a ramp side's model (CliffTrans). [replaced in wc3-run]", 1);
+  set_name(0x6f76aca0, "Terrain_MakeShore", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f76aca0, "thiscall: (a piece) its shores' wave models made: a cell's by which of its corners have water (their paths by Water.slk's shoreDir), 0x14 each: the model, its place, its turn. [replaced in wc3-run]", 1);
   set_name(0x6f76b240, "Terrain_CliffGrounds", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f76b240, "thiscall: The corners' ground textures beside cliffs and ramps. [replaced in wc3-run]", 1);
   set_name(0x6f76b4e0, "Terrain_BrushRamp", SN_NOWARN | SN_FORCE);

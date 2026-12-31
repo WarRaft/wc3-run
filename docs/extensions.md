@@ -1184,6 +1184,8 @@ nothing. All but the colour are 0 to 100, cut to it.
 - A shore's foam is models of the game's: none of it changes them, nor what's
   under the water.
 - The player's reflections off (`WC3RUN_REFLECTIONS=0`): those three do nothing.
+- All of it at once costs no more of the GPU than was measured without (about 12
+  ms a picture either way, runs differing by 1 to 3; 2880x2160, a view over water).
 - The OpenGL renderer has what the vertices can: the colour, the opacity, the
   fade (coarser), the waves (with no light on them).
 

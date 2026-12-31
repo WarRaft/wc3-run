@@ -19145,10 +19145,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F7526B0",
+      "name": "Terrain_PointHasWater",
+      "conv": "thiscall",
+      "about": "(a point, which water, how deep) whether it's marked with water (its +0xC, 0x10) and the ground is lower than that under it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F752AB0",
       "name": "Terrain_FillWaterColors",
       "conv": "thiscall",
       "about": "A piece's water vertices' colours: by depth times the base (+0x324).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F752C60",
+      "name": "Terrain_FreeShore",
+      "conv": "stdcall",
+      "about": "(a piece) its shores' wave models let go (its water's +0x44 how many, +0x48, 0x14 each).",
       "status": "replaced",
       "source": "manual"
     },
@@ -19260,6 +19276,14 @@
       "name": "Terrain_PlaceRampSide",
       "conv": "thiscall",
       "about": "Puts a ramp side's model (CliffTrans).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F76ACA0",
+      "name": "Terrain_MakeShore",
+      "conv": "thiscall",
+      "about": "(a piece) its shores' wave models made: a cell's by which of its corners have water (their paths by Water.slk's shoreDir), 0x14 each: the model, its place, its turn.",
       "status": "replaced",
       "source": "manual"
     },

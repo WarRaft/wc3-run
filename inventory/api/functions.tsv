@@ -7,7 +7,7 @@ BlzAddAbilityRealLevelArrayFieldBJ	(ability, abilityreallevelarrayfield, integer
 BlzAddAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, string) nothing	new	BlzAddAbilityStringLevelArrayField	
 BlzAllUnitsEnableAurasBJ	(boolean, boolean) nothing	new		
 BlzAllUnitsEnableAurasBJEnum	() nothing	new	BlzUnitEnableAuras	
-BlzClearHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	BlzSetHDWaterColorOverride
+BlzClearHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	
 BlzEnableAuras	(unit, boolean) nothing	new	BlzUnitEnableAuras	
 BlzIsLastInstanceObjectFunctionSuccessful	() boolean	new		
 BlzItemAddAbilityBJ	(item, integer) nothing	new	BlzItemAddAbility	
@@ -28,16 +28,16 @@ BlzSetAbilityRealLevelFieldBJ	(ability, abilityreallevelfield, integer, real) no
 BlzSetAbilityStringFieldBJ	(ability, abilitystringfield, string) nothing	new	BlzSetAbilityStringField	
 BlzSetAbilityStringLevelArrayFieldBJ	(ability, abilitystringlevelarrayfield, integer, integer, string) nothing	new	BlzSetAbilityStringLevelArrayField	
 BlzSetAbilityStringLevelFieldBJ	(ability, abilitystringlevelfield, integer, string) nothing	new	BlzSetAbilityStringLevelField	
-BlzSetHDWaterColorBJ	(real, real, real) nothing	new	BlzSetHDWaterColor BlzSetHDWaterColorOverride	BlzSetHDWaterColor BlzSetHDWaterColorOverride
-BlzSetHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	BlzSetHDWaterColorOverride
-BlzSetHDWaterEdgeSoftnessBJ	(integer) nothing	new	BlzSetHDWaterEdgeSoftness	BlzSetHDWaterEdgeSoftness
-BlzSetHDWaterEmissivityBJ	(integer) nothing	new	BlzSetHDWaterEmissivity	BlzSetHDWaterEmissivity
-BlzSetHDWaterEnvMapStrengthBJ	(integer) nothing	new	BlzSetHDWaterEnvMapStrength	BlzSetHDWaterEnvMapStrength
-BlzSetHDWaterMaxOpacityBJ	(integer) nothing	new	BlzSetHDWaterMaxOpacity	BlzSetHDWaterMaxOpacity
-BlzSetHDWaterMinOpacityBJ	(integer) nothing	new	BlzSetHDWaterMinOpacity	BlzSetHDWaterMinOpacity
-BlzSetHDWaterReflectivityBJ	(integer) nothing	new	BlzSetHDWaterReflectivity	BlzSetHDWaterReflectivity
-BlzSetHDWaterVertexDisplacementBJ	(integer) nothing	new	BlzSetHDWaterVertexDisplacement	BlzSetHDWaterVertexDisplacement
-BlzSetHDWaterWaveStrengthBJ	(integer) nothing	new	BlzSetHDWaterWaveStrength	BlzSetHDWaterWaveStrength
+BlzSetHDWaterColorBJ	(real, real, real) nothing	new	BlzSetHDWaterColor BlzSetHDWaterColorOverride	
+BlzSetHDWaterColorOverrideBJ	() nothing	new	BlzSetHDWaterColorOverride	
+BlzSetHDWaterEdgeSoftnessBJ	(integer) nothing	new	BlzSetHDWaterEdgeSoftness	
+BlzSetHDWaterEmissivityBJ	(integer) nothing	new	BlzSetHDWaterEmissivity	
+BlzSetHDWaterEnvMapStrengthBJ	(integer) nothing	new	BlzSetHDWaterEnvMapStrength	
+BlzSetHDWaterMaxOpacityBJ	(integer) nothing	new	BlzSetHDWaterMaxOpacity	
+BlzSetHDWaterMinOpacityBJ	(integer) nothing	new	BlzSetHDWaterMinOpacity	
+BlzSetHDWaterReflectivityBJ	(integer) nothing	new	BlzSetHDWaterReflectivity	
+BlzSetHDWaterVertexDisplacementBJ	(integer) nothing	new	BlzSetHDWaterVertexDisplacement	
+BlzSetHDWaterWaveStrengthBJ	(integer) nothing	new	BlzSetHDWaterWaveStrength	
 BlzSetItemBooleanFieldBJ	(item, itembooleanfield, boolean) nothing	new	BlzSetItemBooleanField	
 BlzSetItemIntegerFieldBJ	(item, itemintegerfield, integer) nothing	new	BlzSetItemIntegerField	
 BlzSetItemRealFieldBJ	(item, itemrealfield, real) nothing	new	BlzSetItemRealField	
@@ -119,7 +119,7 @@ SetCameraTargetControllerNoZForPlayer	(player, unit, real, real, boolean) nothin
 SetDestructableVertexColorBJ	(destructable, real, real, real, real) nothing	new	SetDestructableVertexColor	
 SetDoodadColorBJ	(playercolor, integer, real, location) nothing	new	SetDoodadColor	
 SetDoodadColorRectBJ	(playercolor, integer, rect) nothing	new	SetDoodadColorRect	
-SetHDWaterParamsExBJ	(real, real, real, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing	new	SetHDWaterParamsEx	SetHDWaterParamsEx
+SetHDWaterParamsExBJ	(real, real, real, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing	new	SetHDWaterParamsEx	
 SetPlayerHandicapDamageBJ	(player, real) nothing	new	SetPlayerHandicapDamage	
 SetPlayerHandicapReviveTimeBJ	(player, real) nothing	new	SetPlayerHandicapReviveTime	
 SetTerrainFogExVBJ	(integer, real, real, real, real, real, real, real, real, real, real) nothing	new	SetTerrainFogExV	

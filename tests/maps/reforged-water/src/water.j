@@ -106,7 +106,7 @@ library ReforgedWater initializer Init
                 call Look(340.0, 1650.0, 0.0, 0.0, -700.0)
             elseif view == 3 then
                 call SetTimeOfDay(12.0)
-                call Look(304.0, 700.0, 0.0, 960.0, 0.0)
+                call Look(304.0, 550.0, 0.0, 900.0, 0.0)
             elseif view == 4 then
                 call Look(304.0, 700.0, 0.0, -768.0, 0.0)
             else

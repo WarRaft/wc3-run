@@ -541,15 +541,15 @@ units	BlzUnitIsAlive	(unit) boolean		near	same	IsUnitAlive (unit) boolean	2
 units	ConvertHeroAttribute	(integer) heroattribute		same	same		0
 units	ConvertUnitCategory	(integer) unitcategory		same	same		0
 units	CreateMinimapIconOnUnit	(unit, integer, integer, integer, string, fogstate) minimapicon		same	same		1
-water	BlzSetHDWaterColor	(integer, integer, integer) nothing					1
-water	BlzSetHDWaterColorOverride	(boolean) nothing					3
-water	BlzSetHDWaterEdgeSoftness	(integer) nothing					1
-water	BlzSetHDWaterEmissivity	(integer) nothing					1
-water	BlzSetHDWaterEnvMapStrength	(integer) nothing					1
-water	BlzSetHDWaterMaxOpacity	(integer) nothing					1
-water	BlzSetHDWaterMinOpacity	(integer) nothing					1
-water	BlzSetHDWaterReflectivity	(integer) nothing					1
-water	BlzSetHDWaterVertexDisplacement	(integer) nothing					1
-water	BlzSetHDWaterWaveStrength	(integer) nothing					1
-water	SetHDWaterParams	(integer, integer, integer, boolean, integer, integer, integer, integer, integer, integer, integer) nothing					0
-water	SetHDWaterParamsEx	(integer, integer, integer, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing					1
+water	BlzSetHDWaterColor	(integer, integer, integer) nothing			same		1
+water	BlzSetHDWaterColorOverride	(boolean) nothing			same		3
+water	BlzSetHDWaterEdgeSoftness	(integer) nothing			same		1
+water	BlzSetHDWaterEmissivity	(integer) nothing			same		1
+water	BlzSetHDWaterEnvMapStrength	(integer) nothing			same		1
+water	BlzSetHDWaterMaxOpacity	(integer) nothing			same		1
+water	BlzSetHDWaterMinOpacity	(integer) nothing			same		1
+water	BlzSetHDWaterReflectivity	(integer) nothing			same		1
+water	BlzSetHDWaterVertexDisplacement	(integer) nothing			same		1
+water	BlzSetHDWaterWaveStrength	(integer) nothing			same		1
+water	SetHDWaterParams	(integer, integer, integer, boolean, integer, integer, integer, integer, integer, integer, integer) nothing			same		0
+water	SetHDWaterParamsEx	(integer, integer, integer, boolean, integer, integer, integer, integer, integer, integer, integer, integer) nothing			same		1
