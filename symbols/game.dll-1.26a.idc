@@ -1177,6 +1177,8 @@ static main() {
   set_func_cmt(0x6f36f8d0, "thiscall: CPortraitButton's: its light too (direction -1, 0.8, -1; strengths 0.33 and 1).", 1);
   set_name(0x6f370a90, "HeroIcons_Show", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f370a90, "thiscall: (whether to) The heroes' icons at the left; the type each shows kept in its button (+0x1C8). (the heroes' bar, the interface's +0x3dc; whether when hidden too): an icon only where the button's type +0x1c8 is another. [replaced in wc3-run]", 1);
+  set_name(0x6f371390, "InfoBar_Construct", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f371390, "thiscall: CInfoBar: +0x148 the inventory's bar, +0x14c its cover, +0x150 its title (a CSimpleFontString, INVENTORY's text, in the middle). [replaced in wc3-run]", 1);
   set_name(0x6f372c60, "CommandCard_Known", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f372c60, "thiscall: The button made already of an id and an order, 0 if none. [replaced in wc3-run]", 1);
   set_name(0x6f372cb0, "CommandCard_Fill", SN_NOWARN | SN_FORCE);
@@ -4769,6 +4771,10 @@ static main() {
   set_func_cmt(0x6f60c580, "CSimpleTop's frames put in 50 batches (10 strata by 5 layers) at +0x2CC, 0x1C each.", 1);
   set_name(0x6f60ca10, "FontString_SetText", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60ca10, "thiscall: CSimpleFontString's text. [replaced in wc3-run]", 1);
+  set_name(0x6f60cee0, "FontString_Height", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f60cee0, "thiscall: How high its text is as drawn (a real on the FPU; kept at +0xa8 till another text or font). [replaced in wc3-run]", 1);
+  set_name(0x6f60cfb0, "FontString_Width", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f60cfb0, "thiscall: How wide its text is on a line (a real on the FPU; kept at +0xa4 till another text or font). [replaced in wc3-run]", 1);
   set_name(0x6f60d0e0, "SimpleTop_Compare", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f60d0e0, "The order of a batch's items: their +4 (qsort's). [replaced in wc3-run]", 1);
   set_name(0x6f60d1b0, "SimpleTop_DrawBatch", SN_NOWARN | SN_FORCE);
