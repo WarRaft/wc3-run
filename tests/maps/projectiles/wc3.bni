@@ -1,0 +1,20 @@
+// UjAPI's projectiles on ours and on its own (tests/maps/reforged.sh,
+// MAP=projectiles).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/projectiles.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/projectiles-ujapi.w3x

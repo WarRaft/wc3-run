@@ -109,13 +109,7 @@ impl Look {
             let (sy, cy) = libm::sincosf(self.turn[0]);
             return self.over([cy, sy, 0.0, -sy, cy, 0.0, 0.0, 0.0, 1.0]);
         }
-        let [(sy, cy), (sp, cp), (sr, cr)] = self.turn.map(f32::sin_cos);
-        let [x, y, z] = self.size;
-        [
-            x * cp * cy, x * cp * sy, -x * sp,
-            y * (sr * sp * cy - cr * sy), y * (sr * sp * sy + cr * cy), y * sr * cp,
-            z * (cr * sp * cy + sr * sy), z * (cr * sp * sy - sr * cy), z * cr * cp,
-        ]
+        axes(self.turn, self.size)
     }
 
     /// Axes one has already, tilted by the pitch and the roll about the
@@ -130,6 +124,16 @@ impl Look {
         }
         out
     }
+}
+
+/// The axes of something turned (yaw, pitch, roll in radians), of this size.
+pub(super) fn axes(turn: [f32; 3], [x, y, z]: [f32; 3]) -> [f32; 9] {
+    let [(sy, cy), (sp, cp), (sr, cr)] = turn.map(f32::sin_cos);
+    [
+        x * cp * cy, x * cp * sy, -x * sp,
+        y * (sr * sp * cy - cr * sy), y * (sr * sp * sy + cr * cy), y * sr * cp,
+        z * (cr * sp * cy + sr * sy), z * (cr * sp * sy - sr * cy), z * cr * cp,
+    ]
 }
 
 #[derive(Default)]

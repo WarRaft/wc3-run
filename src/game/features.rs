@@ -188,6 +188,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_equipment::map_opened(path);
     super::equipment_panel::forget();
     super::reforged_water::forget();
+    super::projectiles::forget();
     let known: Vec<&Feature> = FEATURES.iter().filter(|f| asked.iter().any(|a| a == f.name)).collect();
     for a in &asked {
         if !FEATURES.iter().any(|f| f.name == a) {
@@ -264,6 +265,8 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::frames::install(cpu);
     super::screen::install(cpu);
     super::reforged_units::install(cpu);
+    // (Its copies are of what the next hooks.)
+    super::projectiles::install(cpu);
     super::reforged_damage::install(cpu);
     super::reforged_abilities::install(cpu);
     super::reforged_texts::install(cpu);

@@ -115,6 +115,7 @@ pub mod reforged_damage;
 pub mod equipment_panel;
 pub mod equipment_data;
 pub mod reforged_equipment;
+pub mod projectiles;
 pub mod reforged_effects;
 pub mod reforged_fields;
 pub mod reforged_input;

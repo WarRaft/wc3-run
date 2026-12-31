@@ -62,6 +62,8 @@ type effect extends war3image
 type trackable extends war3image
 type projectile extends war3image
 type handlelist extends agent
+// A missile in flight, or made by the script and not launched yet; its class.
+type projectiletype extends handle
 
 constant native ConvertOriginFrameType takes integer i returns originframetype
 constant native ConvertFramePointType takes integer i returns framepointtype
@@ -1400,6 +1402,120 @@ native GetIllusionDamageDealt takes unit whichUnit returns real
 native SetIllusionDamageDealt takes unit whichUnit, real multiplier returns nothing
 native GetIllusionDamageReceived takes unit whichUnit returns real
 native SetIllusionDamageReceived takes unit whichUnit, real multiplier returns nothing
+// UjAPI's: projectiles (angles in degrees, colours ARGB).
+native CreateProjectile takes integer projectileTypeId, real x, real y, real z, real facing returns projectile
+native CopyProjectile takes projectile whichProjectile returns projectile
+native CopyProjectileStats takes projectile toProjectile, projectile fromProjectile returns nothing
+native SetProjectileUnitData takes projectile whichProjectile, unit owner, integer attackIndex returns nothing
+native KillProjectile takes projectile whichProjectile returns nothing
+native RemoveProjectile takes projectile whichProjectile returns nothing
+native LaunchProjectile takes projectile whichProjectile returns nothing
+native LaunchProjectileTarget takes projectile whichProjectile, widget whichWidget returns nothing
+native LaunchProjectileAt takes projectile whichProjectile, real x, real y, real z returns nothing
+native GetProjectileTypeId takes projectile whichProjectile returns integer
+native IsProjectileType takes projectile whichProjectile, projectiletype whichType returns boolean
+native IsProjectileAlive takes projectile whichProjectile returns boolean
+native IsProjectileVisible takes projectile whichProjectile returns boolean
+native SetProjectileVisible takes projectile whichProjectile, boolean visibility returns nothing
+native GetProjectileX takes projectile whichProjectile returns real
+native SetProjectileX takes projectile whichProjectile, real x returns nothing
+native GetProjectileY takes projectile whichProjectile returns real
+native SetProjectileY takes projectile whichProjectile, real y returns nothing
+native GetProjectileZ takes projectile whichProjectile returns real
+native SetProjectileZ takes projectile whichProjectile, real z returns nothing
+native GetProjectileHeight takes projectile whichProjectile returns real
+native SetProjectileHeight takes projectile whichProjectile, real height returns nothing
+native GetProjectilePositionLoc takes projectile whichProjectile returns location
+native SetProjectilePosition takes projectile whichProjectile, real x, real y returns nothing
+native SetProjectilePositionWithZ takes projectile whichProjectile, real x, real y, real z returns nothing
+native SetProjectilePositionLoc takes projectile whichProjectile, location loc returns nothing
+native GetProjectileScale takes projectile whichProjectile returns real
+native SetProjectileScale takes projectile whichProjectile, real scale returns nothing
+native GetProjectileTimeScale takes projectile whichProjectile returns real
+native SetProjectileTimeScale takes projectile whichProjectile, real timescale returns nothing
+native GetProjectilePlayerColour takes projectile whichProjectile returns playercolor
+native SetProjectilePlayerColour takes projectile whichProjectile, playercolor color returns nothing
+native GetProjectileColour takes projectile whichProjectile returns integer
+native SetProjectileColour takes projectile whichProjectile, integer colour returns nothing
+native SetProjectileAlpha takes projectile whichProjectile, integer alpha returns nothing
+native SetProjectileVertexColour takes projectile whichProjectile, integer red, integer green, integer blue, integer alpha returns nothing
+native GetProjectileMatrixScaleX takes projectile whichProjectile returns real
+native GetProjectileMatrixScaleY takes projectile whichProjectile returns real
+native GetProjectileMatrixScaleZ takes projectile whichProjectile returns real
+native SetProjectileMatrixScale takes projectile whichProjectile, real x, real y, real z returns nothing
+native ResetProjectileMatrix takes projectile whichProjectile returns nothing
+native GetProjectileYaw takes projectile whichProjectile returns real
+native SetProjectileYaw takes projectile whichProjectile, real yaw returns nothing
+native GetProjectileFacing takes projectile whichProjectile returns real
+native SetProjectileFacing takes projectile whichProjectile, real facing returns nothing
+native GetProjectilePitch takes projectile whichProjectile returns real
+native SetProjectilePitch takes projectile whichProjectile, real pitch returns nothing
+native GetProjectileRoll takes projectile whichProjectile returns real
+native SetProjectileRoll takes projectile whichProjectile, real roll returns nothing
+native SetProjectileOrientation takes projectile whichProjectile, real yaw, real pitch, real roll returns nothing
+native GetProjectileModel takes projectile whichProjectile returns string
+native SetProjectileModel takes projectile whichProjectile, string modelName returns nothing
+native SetProjectileModelEx takes projectile whichProjectile, string modelName, integer playerColour returns nothing
+native SetProjectileAnimationWithRarity takes projectile whichProjectile, string animationName, raritycontrol rarity returns nothing
+native SetProjectileAnimationByIndex takes projectile whichProjectile, integer animIndex returns nothing
+native SetProjectileAnimation takes projectile whichProjectile, string animationName returns nothing
+native QueueProjectileAnimation takes projectile whichProjectile, string animationName returns nothing
+native GetProjectileSource takes projectile whichProjectile returns unit
+native SetProjectileSource takes projectile whichProjectile, unit whichUnit returns nothing
+native GetProjectileSourceAbility takes projectile whichProjectile returns ability
+native SetProjectileSourceAbility takes projectile whichProjectile, ability whichAbility returns nothing
+native GetProjectileTargetX takes projectile whichProjectile returns real
+native SetProjectileTargetX takes projectile whichProjectile, real x returns nothing
+native GetProjectileTargetY takes projectile whichProjectile returns real
+native SetProjectileTargetY takes projectile whichProjectile, real y returns nothing
+native GetProjectileTargetZ takes projectile whichProjectile returns real
+native SetProjectileTargetZ takes projectile whichProjectile, real z returns nothing
+native GetProjectileTargetPositionLoc takes projectile whichProjectile returns location
+native SetProjectileTargetPositionLoc takes projectile whichProjectile, location loc returns nothing
+native SetProjectileTargetPosition takes projectile whichProjectile, real x, real y returns nothing
+native SetProjectileTargetPositionWithZ takes projectile whichProjectile, real x, real y, real z returns nothing
+native GetProjectileTarget takes projectile whichProjectile returns widget
+native GetProjectileTargetUnit takes projectile whichProjectile returns unit
+native GetProjectileTargetItem takes projectile whichProjectile returns item
+native GetProjectileTargetDestructable takes projectile whichProjectile returns destructable
+native SetProjectileTarget takes projectile whichProjectile, widget whichWidget returns nothing
+native GetProjectileAttackType takes projectile whichProjectile returns attacktype
+native SetProjectileAttackType takes projectile whichProjectile, attacktype whichAttackType returns nothing
+native GetProjectileDamage takes projectile whichProjectile, integer index returns real
+native SetProjectileDamage takes projectile whichProjectile, integer index, real damage returns nothing
+native GetProjectileAreaOfEffectFullDamage takes projectile whichProjectile returns real
+native SetProjectileAreaOfEffectFullDamage takes projectile whichProjectile, real area returns nothing
+native GetProjectileAreaOfEffectMediumDamage takes projectile whichProjectile returns real
+native SetProjectileAreaOfEffectMediumDamage takes projectile whichProjectile, real area returns nothing
+native GetProjectileAreaOfEffectSmallDamage takes projectile whichProjectile returns real
+native SetProjectileAreaOfEffectSmallDamage takes projectile whichProjectile, real area returns nothing
+native GetProjectileAreaOfEffectMediumDamageFactor takes projectile whichProjectile returns real
+native SetProjectileAreaOfEffectMediumDamageFactor takes projectile whichProjectile, real factor returns nothing
+native GetProjectileAreaOfEffectSmallDamageFactor takes projectile whichProjectile returns real
+native SetProjectileAreaOfEffectSmallDamageFactor takes projectile whichProjectile, real factor returns nothing
+native GetProjectileSpeed takes projectile whichProjectile returns real
+native SetProjectileSpeed takes projectile whichProjectile, real speed returns nothing
+native GetProjectileArc takes projectile whichProjectile returns real
+native SetProjectileArc takes projectile whichProjectile, real arc returns nothing
+native GetProjectileWeaponType takes projectile whichProjectile returns weapontype
+native SetProjectileWeaponType takes projectile whichProjectile, weapontype whichWeaponType returns nothing
+native GetProjectileDamageType takes projectile whichProjectile, integer index returns damagetype
+native SetProjectileDamageType takes projectile whichProjectile, integer index, damagetype whichDamageType returns nothing
+native GetProjectileDamageFlags takes projectile whichProjectile returns integer
+native SetProjectileDamageFlags takes projectile whichProjectile, integer flags returns nothing
+native GetTriggerProjectile takes nothing returns projectile
+native GetFilterProjectile takes nothing returns projectile
+native GetEnumProjectile takes nothing returns projectile
+native GetTriggerProjectileSource takes nothing returns unit
+native GetTriggerProjectileTarget takes nothing returns widget
+native GetTriggerProjectileTargetUnit takes nothing returns unit
+native GetTriggerProjectileTargetItem takes nothing returns item
+native GetTriggerProjectileTargetDestructable takes nothing returns destructable
+native EnumProjectilesInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
+native EnumProjectilesInRect takes rect whichRect, boolexpr filter, code handlerFunc returns nothing
+native SaveProjectileHandle takes hashtable whichHashtable, integer parentKey, integer childKey, projectile whichProjectile returns boolean
+native LoadProjectileHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns projectile
+constant native ConvertProjectileType takes integer i returns projectiletype
 
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
@@ -1474,6 +1590,15 @@ globals
     constant playerunitevent EVENT_PLAYER_UNIT_EQUIP_ITEM = ConvertPlayerUnitEvent(321)
     constant unitevent EVENT_UNIT_UNEQUIP_ITEM = ConvertUnitEvent(322)
     constant playerunitevent EVENT_PLAYER_UNIT_UNEQUIP_ITEM = ConvertPlayerUnitEvent(323)
+    constant playerunitevent EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH = ConvertPlayerUnitEvent(600)
+    constant playerunitevent EVENT_PLAYER_UNIT_PROJECTILE_HIT = ConvertPlayerUnitEvent(601)
+    constant unitevent EVENT_UNIT_PROJECTILE_LAUNCH = ConvertUnitEvent(610)
+    constant unitevent EVENT_UNIT_PROJECTILE_HIT = ConvertUnitEvent(611)
+    constant projectiletype PROJECTILE_TYPE_BULLET = ConvertProjectileType(0)
+    constant projectiletype PROJECTILE_TYPE_MISSILE = ConvertProjectileType(1)
+    constant projectiletype PROJECTILE_TYPE_ARTILLERY = ConvertProjectileType(2)
+    constant projectiletype PROJECTILE_TYPE_VISIBLE = ConvertProjectileType(4)
+    constant projectiletype PROJECTILE_TYPE_DEAD = ConvertProjectileType(5)
     // Reforged's of its types.
     constant mousebuttontype MOUSE_BUTTON_TYPE_LEFT = ConvertMouseButtonType(1)
     constant mousebuttontype MOUSE_BUTTON_TYPE_MIDDLE = ConvertMouseButtonType(2)
