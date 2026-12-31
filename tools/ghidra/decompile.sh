@@ -3,14 +3,15 @@
 # The DLL is imported and analysed once (a project per DLL in
 # ~/Library/Caches/wc3-ghidra, Game.dll's names from symbols/*.ghidra.txt put in).
 # GHIDRA (the unpacked release) and JAVA_HOME (a JDK 25) from the
-# environment, else ~/Tools.
+# environment, else ~/Tools. WC3_GHIDRA: another folder of projects (two at
+# work at once: a project opens once).
 set -e
 DLL=$1; shift
 HERE=$(cd "$(dirname "$0")" && pwd)
 GHIDRA=${GHIDRA:-$(ls -d ~/Tools/ghidra_*_PUBLIC | tail -1)}
 export JAVA_HOME=${JAVA_HOME:-$(ls -d ~/Tools/jdk-*/Contents/Home | tail -1)}
 NAME=$(basename "$DLL" | tr 'A-Z' 'a-z')
-PROJ=~/Library/Caches/wc3-ghidra; mkdir -p "$PROJ"
+PROJ=${WC3_GHIDRA:-~/Library/Caches/wc3-ghidra}; mkdir -p "$PROJ"
 H="$GHIDRA/support/analyzeHeadless"
 if [ ! -d "$PROJ/$NAME.rep" ]; then
     SYMS=$(ls "$HERE"/../../symbols/${NAME%.dll}.dll-*.ghidra.txt 2>/dev/null | head -1)
