@@ -586,6 +586,7 @@ Minimap_Constructor 0x6f36d9f0 f
 Minimap_Make 0x6f36e8b0 f
 PortraitButton_Constructor 0x6f36f8d0 f
 HeroIcons_Show 0x6f370a90 f
+InfoBar_Construct 0x6f371390 f
 CommandCard_Known 0x6f372c60 f
 CommandCard_Fill 0x6f372cb0 f
 CommandCard_Refill 0x6f372f50 f
@@ -2382,6 +2383,8 @@ SimpleFrame_Construct 0x6f609c70 f
 ScreenFrame_Cursor 0x6f60a6e0 f
 SimpleTop_Batch 0x6f60c580 f
 FontString_SetText 0x6f60ca10 f
+FontString_Height 0x6f60cee0 f
+FontString_Width 0x6f60cfb0 f
 SimpleTop_Compare 0x6f60d0e0 f
 SimpleTop_DrawBatch 0x6f60d1b0 f
 FontString_Construct 0x6f60d580 f

@@ -193,11 +193,21 @@ const ACROSS_SLOTS: usize = 6;
 const STEP: f32 = 0.036;
 const EDGE: f32 = 0.014;
 /// The panel's bottom right corner, the bag's button's, from the info bar's
-/// top right one; the button's size: left of the inventory's title, clear of
-/// its letters.
+/// top right one; the button's size: left of the inventory's title, smaller by
+/// a longer word (its left edge stays), above one too long for the least size.
 const PANEL_AT: (f32, f32) = (0.055, 0.045);
 const BAG_AT: (f32, f32) = (0.0308, 0.003);
+const BAG_ABOVE: f32 = 0.0175;
 const BAG_SIZE: f32 = 0.015;
+const BAG_LEAST: f32 = 0.0115;
+/// The title (a text of the info bar's), its middle from the bar's top right
+/// corner, the least between it and the button; how wide a text is (thiscall,
+/// a real on the FPU: kept there till another text or font, 0 till asked).
+const TITLE: u32 = 0x150;
+const TITLE_MIDDLE: f32 = 0.0541;
+const TITLE_GAP: f32 = 0.0005;
+const TEXT_WIDTH: u32 = 0x6F60_CFB0;
+const TEXT_WIDE: u32 = 0xA4;
 /// Where each slot of the equipment stands: its column, its row.
 const WORN_AT: [(usize, usize); WORN] = [(0, 0), (0, 1), (0, 2), (0, 3), (5, 0), (5, 1), (2, 3), (3, 3), (5, 2)];
 /// Which kind goes in each (`EQUIPMENT_TYPE_...`), its picture while empty.
@@ -258,6 +268,8 @@ struct Panel {
     unit: Id,
     /// Whose icon the bag's button has.
     ability: u32,
+    /// How wide the inventory's title was when the button was put by it.
+    title: f32,
     open: bool,
     laid: (usize, bool),
     said: [String; 3],
@@ -371,6 +383,40 @@ fn slot(cpu: &mut dyn Cpu, root: u32, number: u32, edge: &str) -> Slot {
     let button = slot_button(cpu, root, number, side);
     put(cpu, button, CENTER, picture, CENTER, (0.0, 0.0));
     Slot { button, edge: picture, has: None }
+}
+
+/// The bag's button by a title so wide: its place, its size.
+fn bag_at(title: f32) -> ((f32, f32), f32) {
+    let right = (TITLE_MIDDLE - title / 2.0 - TITLE_GAP).min(BAG_AT.0);
+    let side = BAG_SIZE - (BAG_AT.0 - right);
+    if side < BAG_LEAST {
+        return ((BAG_AT.0, BAG_ABOVE), BAG_SIZE);
+    }
+    ((right, BAG_AT.1 + (BAG_SIZE - side) / 2.0), side)
+}
+
+/// The inventory's title's width as it's drawn: its word is the language's,
+/// or a map's, its font too.
+fn title_width(cpu: &mut dyn Cpu, bar: u32) -> f32 {
+    /// Its real dropped: the text keeps it.
+    static STUB: AtomicU32 = AtomicU32::new(0);
+    let title = rd(bar + TITLE);
+    if title == 0 {
+        return 0.0;
+    }
+    if f32::from_bits(rd(title + TEXT_WIDE)) == 0.0 {
+        if STUB.load(Ordering::Relaxed) == 0 {
+            // mov eax, TEXT_WIDTH; call eax; fstp st(0); ret
+            let mut c = vec![0xB8];
+            c.extend(TEXT_WIDTH.to_le_bytes());
+            c.extend([0xFF, 0xD0, 0xDD, 0xD8, 0xC3]);
+            let Ok(at) = mem::map(0, 0x1000, true) else { return 0.0 };
+            unsafe { mem::write(at, &c) };
+            STUB.store(at, Ordering::Relaxed);
+        }
+        fast(cpu, STUB.load(Ordering::Relaxed), title, &[]);
+    }
+    f32::from_bits(rd(title + TEXT_WIDE))
 }
 
 /// The panel and the bag's button, hidden, on the interface there is.
@@ -667,6 +713,14 @@ pub fn frame(cpu: &mut dyn Cpu) {
         let art = if ability == 0 { 0 } else { fast(cpu, ART, ability, &[]) };
         let art = if art == 0 { String::new() } else { unsafe { mem::read_text(art) } };
         with_text(cpu, if art.is_empty() { BAG_ICON } else { &art }, |cpu, at| hook::call_fast(cpu, ICON, p.bag, at, &[]));
+    }
+    let title = title_width(cpu, rd(ui + INFO_BAR));
+    if p.title != title {
+        p.title = title;
+        let (at, side) = bag_at(title);
+        log::debug!("the bag: the inventory's title {title} wide, the button {side} at {at:?}");
+        size(cpu, p.bag, (side, side));
+        put(cpu, p.bag, BOTTOM_RIGHT, rd(ui + INFO_BAR), TOP_RIGHT, at);
     }
     show(cpu, p.bag, true);
     // (The game hides the slots of a bag's alone inventory, of none: they stay,
@@ -1026,3 +1080,7 @@ pub fn load(_cpu: &mut dyn Cpu, _r: &mut jass_vm::vm::saved::Reader) -> Result<(
 }
 
 pub const NATIVES: &[Native] = &[];
+
+#[cfg(test)]
+#[path = "equipment_panel.test.rs"]
+mod tests;

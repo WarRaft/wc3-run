@@ -814,8 +814,9 @@ ours, the art is 1.26a's of the player's race. Its three hooks are off till a
 unit with a bag is chosen. A frame costs 17 µs with a bag, 51 with the panel
 open and 30 places full, nothing in a map with no bags.
 
-- **Opened** by the bag's button on the unit's card or by the one over the
-  inventory; closed by them, by Esc, by another unit chosen. The 9 slots (only
+- **Opened** by the bag's button on the unit's card or by the one by the
+  inventory's title (left of the word by its width as drawn, smaller by a
+  longer one, above one too long: "Gegenstandsliste"); closed by them, by Esc, by another unit chosen. The 9 slots (only
   of a unit with `AEqu`), an empty one with a dim picture of its kind, around
   the name, the class and the level; under them the bag's places, 6 a row: 30
   fit, so nothing scrolls.

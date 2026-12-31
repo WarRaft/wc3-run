@@ -4538,6 +4538,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F371390",
+      "name": "InfoBar_Construct",
+      "conv": "thiscall",
+      "about": "CInfoBar: +0x148 the inventory's bar, +0x14c its cover, +0x150 its title (a CSimpleFontString, INVENTORY's text, in the middle).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F372C60",
       "name": "CommandCard_Known",
       "conv": "thiscall",
@@ -17619,6 +17627,22 @@
       "name": "FontString_SetText",
       "conv": "thiscall",
       "about": "CSimpleFontString's text.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60CEE0",
+      "name": "FontString_Height",
+      "conv": "thiscall",
+      "about": "How high its text is as drawn (a real on the FPU; kept at +0xa8 till another text or font).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F60CFB0",
+      "name": "FontString_Width",
+      "conv": "thiscall",
+      "about": "How wide its text is on a line (a real on the FPU; kept at +0xa4 till another text or font).",
       "status": "replaced",
       "source": "manual"
     },
