@@ -2,7 +2,7 @@
 
 The aim: a map written on Reforged's `common.j` (its natives, types,
 constants) runs on ours, UjAPI's coverage passed. Reforged 3.0.1 has 554
-natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 535 (all of UjAPI's
+natives 1.26a hasn't: UjAPI has 384 of them, `jvm.j` 547 (all of UjAPI's
 among them).
 
 ## The stand
@@ -324,6 +324,11 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   - it has no variation.
   Not known of Reforged: the unit of the yaw (ours: degrees, as there), and of the
   roll and pitch a destructable is made with (ours: degrees), which way they lean.
+- The water (`tests/maps/reforged-water`): UjAPI has none of the 12; the posts
+  only declare them. Ours by the names and World Editor's texts, its first values
+  being 1.26a's picture. Not known of Reforged: whether the colour's override
+  takes `SetWaterBaseColor`'s away (ours: multiplies), what each number looks
+  like there.
 
 ## The plan
 
@@ -356,10 +361,10 @@ from what the game already has to what it hasn't at all.
 7. **What UjAPI lacks and the game has.** Done: doodads (17), destructables (30),
    the fog (12), checkpoints and the rest (17, 11 of them doing nothing here).
 8. **What the game hasn't.** Done: bags and equipment (38 natives, 4 events, two
-   abilities, two fields of an item). Left: Reforged's water (12: on our
-   water), cinematics by a model. To be agreed on one by one; until then
+   abilities, two fields of an item), Reforged's water (12, on 1.26a's). Left:
+   cinematics by a model. To be agreed on one by one; until then
    declared, doing nothing, said in the log once.
-9. **Reforged's Blizzard.j** (150 functions new or changed, 12 of them on
+9. **Reforged's Blizzard.j** (150 functions new or changed, none of them on
    natives jvm lacks): each as its natives come.
 
 ## To be decided

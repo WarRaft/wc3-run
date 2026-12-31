@@ -15,6 +15,7 @@ pub mod layers;
 mod lights;
 mod res;
 pub mod terrain_fog;
+pub mod water_look;
 
 use super::*;
 use std::sync::atomic::{AtomicU32, Ordering};

@@ -15,7 +15,7 @@ the game's state, so replays play turn for turn the same.
 | pictures at a beat of the render thread's own, what moves put farther between the game's frames; the camera a frame behind, the cursor where the system has it | `src/win/d3d8/between.rs` | `WC3RUN_BETWEEN=0`, a rate instead of the screen's (`host::refresh_rate`), `=check` (the moves at the frame's own time against its uniforms, what they foretell against the next frame; `<shot>.between.bmp` beside a shot) |
 | copies of models: one drawn by the game, the rest by its draw | `src/game/scene.rs` | `WC3RUN_SCENE=0`, `=check` |
 | the ground, its cliffs, the fog of war: the triangles of one texture in one draw | `src/game/ground.rs`, `draw_parts` in `src/win/d3d8/gpu.rs` | `WC3RUN_GROUND=0`, `=check` (every draw against the game's: triangles, texture, uniforms; the layers' order) |
-| the water's vertices | `src/game/water.rs` | by `WC3RUN_GROUND` |
+| the water's vertices, the look a map gives it | `src/game/water.rs`, `src/win/d3d8/water_look.rs` | by `WC3RUN_GROUND` (the vertices) |
 | copies next to one another in one instanced draw, up to 64 (their matrices where a skinned draw's bones are) | `draw_run` in `src/win/d3d8/gpu.rs`, gathered by `src/game/scene.rs` | `WC3RUN_INSTANCES=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | a pixel's light only where it's seen: the depth of what's whole first, the alpha test before the light ([performance](performance.md)) | `Spare`, `First` in `src/win/d3d8/gpu.rs`, `render.rs` | `WC3RUN_SPARE=0`, `=check` (a frame in 100 drawn both ways, the pixels compared) |
 | bones by the GPU | `src/win/d3d8/skin.rs` | `WC3RUN_SKIN=0`, `=check` |
@@ -157,6 +157,14 @@ window's (else reflections slide and take the bar's text). Ripples are a tile
 of sharp waves in two layers; Fresnel says how much. About 2 ms at Retina. The
 game's camera looks down at 56 degrees, so only what's tall and near the edge
 shows; a low camera shows it whole.
+
+A map's look of the water (`water_look.rs`: Reforged's natives,
+[extensions](extensions.md)) is another fragment shader (`fs_look`): the colour,
+the opacity by the vertices' alpha (they've the depth: 10 at the shore, 219 to
+250 in the deep, `TerrainArt\Water.slk`), a light of its own, then the same
+reflections (`mirrored`) by their numbers. Its waves are put in the vertices
+(`src/game/water.rs`). None asked, or World Editor's first values: the game's
+draws and `fs_water` as they are. Mirroring 0: no depth or picture is taken for it.
 
 Tried and dropped (a water of our own): soft noise for ripples reads as mist;
 clear water shows the maps' bottoms, never made to be seen; refraction splits

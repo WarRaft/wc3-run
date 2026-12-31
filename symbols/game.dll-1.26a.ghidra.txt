@@ -2579,7 +2579,9 @@ Terrain_OrderLayers 0x6f751c70 f
 Terrain_DrawTiles 0x6f751d20 f
 Terrain_FillPieceFog 0x6f751ee0 f
 Terrain_PointHeight 0x6f7523c0 f
+Terrain_PointHasWater 0x6f7526b0 f
 Terrain_FillWaterColors 0x6f752ab0 f
+Terrain_FreeShore 0x6f752c60 f
 Terrain_CellHasNoGround 0x6f754fc0 f
 Terrain_MakeCover 0x6f75a7b0 f
 Terrain_ReadyCovers 0x6f75abd0 f
@@ -2594,6 +2596,7 @@ Terrain_DrawFog 0x6f762720 f
 Splats_Copy 0x6f762790 f
 Terrain_PlaceCliff 0x6f7686c0 f
 Terrain_PlaceRampSide 0x6f768ae0 f
+Terrain_MakeShore 0x6f76aca0 f
 Terrain_CliffGrounds 0x6f76b240 f
 Terrain_BrushRamp 0x6f76b4e0 f
 Terrain_LayShadow 0x6f76de70 f

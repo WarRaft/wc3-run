@@ -115,6 +115,7 @@ pub mod reforged_input;
 pub mod reforged_interface;
 pub mod reforged_items;
 pub mod reforged_objects;
+pub mod reforged_water;
 pub mod reforged_world;
 pub mod reforged_marks;
 pub mod reforged_orders;
