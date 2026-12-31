@@ -1157,6 +1157,36 @@ tests/maps/frame-events-net.sh`.
   `BlzStartRecording`, `BlzEndRecording`, `AutomationSetTestType`,
   `AutomationTestStart`, `AutomationTestEnd`, `AutomationTestingFinished`.
 
+### The water
+
+`src/game/reforged_water.rs`, drawn by `src/win/d3d8/water_look.rs`; checked by
+pictures (`tests/maps/reforged-water/shots.sh`: what changes nothing is compared
+to the byte, the save loaded).
+
+Reforged's 12 natives of its HD water work on 1.26a's. World Editor writes
+`SetHDWaterParamsEx` in every map's `main`: with its first values (white, on,
+20, 0, 100, 10, 0, 50, 100, 100) the picture is the game's to the byte, and costs
+nothing. All but the colour are 0 to 100, cut to it.
+
+| What | First | Does |
+|---|---|---|
+| `...Color`, `...ColorOverride` | white, on | multiplies the water's colour, with `SetWaterBaseColor`'s: white changes nothing, the water's own blue by depth stays under it; off: not used |
+| `...MinOpacity`, `...MaxOpacity` | 0, 100 | the opacity of the shallowest and of the deepest, what's between as the game's depth has it; the greatest wins over a least above it. `SetWaterBaseColor`'s alpha is over both |
+| `...EdgeSoftness` | 50 | the shore's fade: less, the water is dense nearer the shore; more, later. By the depth the game keeps at the ground's points, 128 apart: a wide shallow changes whole |
+| `...Reflectivity` | 10 | 0 nothing mirrored, 100 a mirror from any angle |
+| `...EnvMapStrength` | 100 | how much of the same: ours mirrors what's on the screen, not the sky, so it can only weaken it |
+| `...WaveStrength` | 100 | how much the ripples bend what's mirrored, 0 smooth. The water's own moving picture stays |
+| `...Emissivity` | 0 | the water's own light, day and night; darkened by the fog of war |
+| `...VertexDisplacement` | 20 | 1.26a's water is flat: to 20 it stays so, above long waves, up to 28 up and down, lower where it's shallow |
+
+- The picture alone, a player's own: may be set for one. The water's height for
+  units, depth and pathing stays. Saved; a new game begins with the first values.
+- A shore's foam is models of the game's: none of it changes them, nor what's
+  under the water.
+- The player's reflections off (`WC3RUN_REFLECTIONS=0`): those three do nothing.
+- The OpenGL renderer has what the vertices can: the colour, the opacity, the
+  fade (coarser), the waves (with no light on them).
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

@@ -18,9 +18,11 @@
 //! point it's at is found as the game does (+0x747450).
 //!
 //! Only the picture. By the switch of `ground`: `WC3RUN_GROUND=0`: the
-//! game's; `=check`: both, compared to the bit.
+//! game's; `=check`: both, compared to the bit. What a map's look of the
+//! water changes (`water_look`) goes over either.
 
 use crate::cpu::{Call, Cpu};
+use crate::win::d3d8::water_look::{self, Look};
 use crate::{hook, mem};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
@@ -38,6 +40,14 @@ const HALF: u32 = 0x6FAA_1744;
 static ORIGINALS: [AtomicU32; 2] = [const { AtomicU32::new(0) }; 2];
 /// The check's: compared, not the same.
 static SEEN: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
+
+/// Whose vertices (`WC3RUN_GROUND`).
+#[derive(Clone, Copy, PartialEq)]
+enum How {
+    Ours,
+    Games,
+    Check,
+}
 
 #[inline]
 fn rd(a: u32) -> u32 {
@@ -68,16 +78,23 @@ fn put(to: u32, v: &[u32]) {
     }
 }
 
-fn fill(c: &mut Call, check: bool) -> u64 {
+fn fill(c: &mut Call, how: How) -> u64 {
+    let check = how == How::Check;
     let (view, piece, n, picture) = (c.ecx, c.arg(0), c.arg(1), c.arg(2));
     // (+0x73C: the ground itself moves; the game's then.)
-    let Some(w) = water(piece, n).filter(|_| rd(view + 0x73C) == 0) else {
-        return hook::call_fast(c.cpu, ORIGINALS[0].load(Ordering::Relaxed), view, c.edx, &[piece, n, picture]) as u64;
+    let Some(w) = water(piece, n).filter(|_| rd(view + 0x73C) == 0 && how != How::Games) else {
+        let r = hook::call_fast(c.cpu, ORIGINALS[0].load(Ordering::Relaxed), view, c.edx, &[piece, n, picture]) as u64;
+        if let Some(w) = water(piece, n) {
+            raise(view, w);
+        }
+        return r;
     };
     let look = rd(view + 0x310) + 0x17C * n + 0x110;
     let count = rd(w + 4);
     let (from, uv) = (rd(w + 8), rd(w + 0x18));
+    let still = water_look::still() && !check;
     let (up, u, v) = (real(look + 0x54), real(look + 0x4C), real(look + 0x50));
+    let (u, v) = if still { (0.0, 0.0) } else { (u, v) };
     let mut positions = Vec::with_capacity(3 * count as usize);
     let mut coordinates = Vec::with_capacity(2 * count as usize);
     for i in 0..count {
@@ -90,14 +107,30 @@ fn fill(c: &mut Call, check: bool) -> u64 {
         hook::call_fast(c.cpu, ORIGINALS[0].load(Ordering::Relaxed), view, c.edx, &[piece, n, picture]);
         same("positions", rd(view + 0x748), &positions);
         same("coordinates", rd(view + 0x758), &coordinates);
+        raise(view, w);
         return 0;
     }
     let to = array(c.cpu, view + 0x740, count, GROW_12);
     put(to, &positions);
     let to = array(c.cpu, view + 0x750, count, GROW_8);
     put(to, &coordinates);
-    unsafe { mem::write_u32(picture, rd(rd(look + 0x34) + 4 * rd(look + 0x68))) };
+    raise(view, w);
+    unsafe { mem::write_u32(picture, rd(rd(look + 0x34) + if still { 0 } else { 4 * rd(look + 0x68) })) };
     0
+}
+
+/// The waves a map asked for (`water_look`) put in the places made. (What
+/// else asks for the water's height has the game's.)
+fn raise(view: u32, w: u32) {
+    let Some(look) = water_look::now().filter(Look::waving) else { return };
+    let (count, own) = (rd(w + 4).min(rd(w + 0x24)).min(rd(view + 0x744)), rd(w + 0x28));
+    let places = rd(view + 0x748);
+    crate::cpu::emu::written(places, 12 * count);
+    for i in 0..count {
+        let p = places + 12 * i;
+        let z = real(p + 8) + look.rise(real(p), real(p + 4), rd(own + 4 * i));
+        unsafe { mem::write_u32(p + 8, z.to_bits()) };
+    }
 }
 
 /// Two colours by one another.
@@ -162,19 +195,36 @@ impl Fog {
     }
 }
 
-fn colours(c: &mut Call, check: bool) -> u64 {
+fn colours(c: &mut Call, how: How) -> u64 {
+    let check = how == How::Check;
     let (view, piece, n) = (c.ecx, c.arg(0), c.arg(1));
     let game = |c: &mut Call| hook::call_fast(c.cpu, ORIGINALS[1].load(Ordering::Relaxed), view, c.edx, &[piece, n]) as u64;
     // (+0x21E4: 16-bit fog, never in 1.26a.)
     let Some(w) = water(piece, n).filter(|_| rd(view + 0x21E4) == 0) else { return game(c) };
+    let look = water_look::now();
+    if look.is_some() {
+        water_look::based(rd(view + 0x324));
+    }
+    // (By our shaders the vertices have the game's.)
+    let look = look.filter(|_| !water_look::by_shaders());
+    if how == How::Games && look.is_none() {
+        return game(c);
+    }
     let count = rd(w + 0x24);
     let (from, own, base, table) = (rd(w + 8), rd(w + 0x28), rd(view + 0x324), view + 0x9DC);
     let fog = Fog::new(view);
-    let out: Vec<u32> = (0..count).map(|i| by(by(rd(own + 4 * i), base), rd(table + 4 * fog.at(from + 12 * i)) | 0xFF00_0000)).collect();
+    let mut out: Vec<u32> = (0..count).map(|i| by(by(rd(own + 4 * i), base), rd(table + 4 * fog.at(from + 12 * i)) | 0xFF00_0000)).collect();
     if check {
         game(c);
         same("colours", rd(view + 0x768), &out);
-        return 0;
+        if look.is_none() {
+            return 0;
+        }
+    }
+    if let Some(look) = look {
+        for (i, v) in out.iter_mut().enumerate() {
+            *v = look.vertex(rd(own + 4 * i as u32), base, *v);
+        }
     }
     let to = array(c.cpu, view + 0x760, count, GROW_4);
     put(to, &out);
@@ -195,11 +245,12 @@ fn same(what: &str, at: u32, ours: &[u32]) {
 
 pub fn install(cpu: &mut dyn Cpu) {
     let how = std::env::var("WC3RUN_GROUND").unwrap_or_default();
-    if how == "0" {
-        return;
-    }
-    let check = how == "check";
-    type Ours = fn(&mut Call, bool) -> u64;
+    let how = match how.as_str() {
+        "0" => How::Games,
+        "check" => How::Check,
+        _ => How::Ours,
+    };
+    type Ours = fn(&mut Call, How) -> u64;
     let hooks: [((u32, [u8; 8]), u16, Ours); 2] = [(FILL, 12, fill), (COLOURS, 8, colours)];
     for (((at, starts), pop, ours), original) in hooks.into_iter().zip(&ORIGINALS) {
         let now = unsafe { mem::slice(at, starts.len() as u32) };
@@ -208,7 +259,7 @@ pub fn install(cpu: &mut dyn Cpu) {
             log::error!("water: Game.dll's {at:#x} isn't what's expected");
             continue;
         }
-        match hook::switchable(cpu, at, pop, Arc::new(move |c: &mut Call| ours(c, check)), true) {
+        match hook::switchable(cpu, at, pop, Arc::new(move |c: &mut Call| ours(c, how)), true) {
             Ok(s) => original.store(s.original, Ordering::Relaxed),
             Err(e) => log::error!("water: {at:#x}: {e}"),
         }

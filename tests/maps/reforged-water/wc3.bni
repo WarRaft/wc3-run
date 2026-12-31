@@ -1,0 +1,14 @@
+// The look of the water by Reforged's natives, a way each second (by shots:
+// tests/maps/reforged-water/shots.sh).
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../reforged-fog/map
+
+[code]
+sources=src
+
+[build]
+script=jvm
+out=build/reforged-water.w3x

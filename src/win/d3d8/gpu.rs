@@ -78,6 +78,8 @@ use std::sync::OnceLock;
 const U_SIZE: u64 = 1024;
 /// Where in them the fog is: its colour, then its numbers.
 const FOG_AT: usize = 480;
+/// Where the water's look is (`U.look`).
+const LOOK_AT: usize = 880;
 const L_SIZE: u64 = 1024;
 /// Where the flags are in it (`U.flags`).
 const FLAGS: usize = 128 + 256 + 9 * 16 + 8 * 16;
@@ -308,6 +310,8 @@ struct PipeKey {
     wire: bool,
     /// The water's fragment shader (`fs_water`: its reflections).
     water: bool,
+    /// The water with a look a map gave it (`water_look`: `fs_look`).
+    look: bool,
     /// Alpha to coverage: the alpha test's edge spread over the pixel's
     /// samples (`ffp`, `u.ex.x & 16`).
     a2c: bool,
@@ -1394,6 +1398,7 @@ impl Gpu {
                     PipeKey { first: First::Solid, .. } => "fs_solid",
                     PipeKey { first: First::Whole, .. } => "fs_first",
                     PipeKey { first: First::Veil, .. } => "fs_veil",
+                    PipeKey { look: true, .. } => "fs_look",
                     PipeKey { water: true, .. } => "fs_water",
                     _ => "fs",
                 }),
@@ -2266,6 +2271,7 @@ struct U {
     world: mat4x4f,
     ex: vec4u,
     more: array<vec4f, 3>, // `terrain_fog`'s
+    look: array<vec4f, 4>, // `water_look`'s
 }
 struct S { light: mat4x4f, params: vec4f, on: vec4u }
 struct Light { d: vec4f, s: vec4f, a: vec4f, p: vec4f, dir: vec4f, att: vec4f, spot: vec4f }
@@ -2507,14 +2513,15 @@ fn wreflect(p: vec3f, r: vec3f) -> vec4f {
     }
     return vec4f(0.0);
 }
-fn water(i: Out) -> vec4f {
-    let base = ffp(i);
+// `base`: the water itself; `waves`: how much its ripples bend; `slopes`: its
+// own waves'; `amount`: of what's by the angle, and whatever it is.
+fn mirrored(i: Out, base: vec4f, waves: f32, slopes: vec2f, amount: vec2f) -> vec4f {
     let t = f32(u.ex.y) / 1000.0;
     let p = i.wpos.xy;
     let l1 = textureSampleLevel(wtex, wsamp, p / 512.0 + vec2f(t * 0.016, t * 0.009), 0.0);
     let l2 = textureSampleLevel(wtex, wsamp, mat2x2f(0.8, 0.6, -0.6, 0.8) * p / 290.0 - vec2f(t * 0.011, -t * 0.021), 0.0);
     let g = ((l1.xy - 0.5) + (l2.xy - 0.5) * 0.6) * 0.5;
-    let n = normalize((u.wv * vec4f(normalize(vec3f(-g, 1.0)), 0.0)).xyz);
+    let n = normalize((u.wv * vec4f(normalize(vec3f(-g * waves - slopes, 1.0)), 0.0)).xyz);
     let pe = (u.wv * vec4f(i.wpos, 1.0)).xyz;
     let v = normalize(-pe);
     let inv = transpose(mat3x3f(u.wv[0].xyz, u.wv[1].xyz, u.wv[2].xyz));
@@ -2522,7 +2529,7 @@ fn water(i: Out) -> vec4f {
     if (rw.z <= 0.0) { return base; }
     let hit = wreflect(i.wpos + vec3f(0.0, 0.0, 1.0), rw);
     let fres = 0.25 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
-    var k = clamp(fres * hit.a, 0.0, 1.0);
+    var k = clamp((fres * amount.x + amount.y) * hit.a, 0.0, 1.0);
     // Under a map's own fog as much as the water itself is.
     if ((u.flags.x & 64u) != 0u) { k *= fog_more(i.fog, i.wpos); }
     if (k <= 0.001) { return base; }
@@ -2535,7 +2542,7 @@ fn water(i: Out) -> vec4f {
 
 @fragment
 fn fs_water(i: Out) -> @location(0) vec4f {
-    return water(i);
+    return mirrored(i, ffp(i), 1.0, vec2f(0.0), vec2f(1.0, 0.0));
 }
 
 @fragment
@@ -2825,6 +2832,7 @@ fn shader_source(ShaderKey { fvf, flat, by, spare, one }: ShaderKey) -> String {
     let _ = writeln!(s, "const SPARE: bool = {spare};\nconst ONE: bool = {};\nconst A0 = vec4u({}u, {}u, {}u, {}u);\nconst B0 = vec2u({}u, {}u);", one.is_some(), o[0], o[1], o[2], o[3], o[4], o[5]);
     s.push_str(COMMON_WGSL);
     s.push_str(super::terrain_fog::WGSL);
+    s.push_str(&super::water_look::wgsl());
     // The vertex moved by its bone (`skin`).
     let (arg, moved) = if skinned {
         s.push_str("struct Bones { m: array<vec4f, 768> }\n@group(0) @binding(2) var<uniform> bones: Bones;\n");
@@ -3440,6 +3448,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
         mask: rs(168) as u8,
         wire: rs(8) == 2,
         water: false,
+        look: false,
         a2c: false,
         skinned: false,
         copies: false,
@@ -3544,7 +3553,9 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     }
     // Reflections over it: blended as the game's water is (its alpha over
     // what's there), no depth written.
-    let water = world && water_on() && crate::game::stages::is(crate::game::stages::Stage::Water) && !key.zwrite && key.blend[..3] == [1, 5, 6];
+    let surface = world && crate::game::stages::is(crate::game::stages::Stage::Water) && !key.zwrite && key.blend[..3] == [1, 5, 6];
+    let look = super::water_look::now().filter(|_| surface);
+    let water = surface && water_on() && look.is_none_or(|l| l.mirrors());
     // Leaves, grass, fences: the world's alpha-tested (passing what's at
     // least as opaque as a high reference: the models' "transparent"
     // layers, 192), not blended or blended over what's there by their
@@ -3558,7 +3569,7 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // the whole shader's.)
     let stage = [sa[0][0], sa[0][1], sa[0][2], sa[0][3], sb[0][0], sb[0][1]];
     let one = (spare() != Spare::Off && sb[0][3] & 1 != 0 && sa[0][0] != 1 && sa[1][0] == 1 && sa[0][0] < 25 && sa[0][3] < 24 && stage.iter().all(|&x| x < 256)).then(|| stage.map(|x| x as u8));
-    let key = PipeKey { water, a2c, blend, one, ..key };
+    let key = PipeKey { water, look: look.is_some(), a2c, blend, one, ..key };
     // Ambient occlusion on the world's opaque things: the ground, doodads,
     // units, destructibles, buildings.
     let ao = world && lit && key.zwrite && (ssao_on() || contact_on()) && matches!(crate::game::stages::current(), 1 | 10 | 11 | 13 | 18);
@@ -3567,14 +3578,16 @@ fn snap(d: &Dev, topology: u8, strip: u8) -> Snap {
     // ex: receives the sun's shadow (1), blended (2), the water's
     // reflections (4), ambient occlusion (8), alpha to coverage (16), the
     // point and spot lights by the pixel (32), all the world's (64); the time in ms (its ripples).
-    static START: OnceLock<std::time::Instant> = OnceLock::new();
-    let ms = START.get_or_init(std::time::Instant::now).elapsed().as_millis() as u32;
     // The water: the projection's _33 and _43 (the depth buffer's values to
     // distances).
     let (a, b) = if water { (d.proj[10].to_bits(), d.proj[14].to_bits()) } else { (0, 0) };
-    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5 | (all as u32) << 6, if water { ms } else { 0 }, a, b]);
+    words(&mut u, &[(world && lit) as u32 | ((rs(27) != 0) as u32) << 1 | (water as u32) << 2 | (ao as u32) << 3 | (a2c as u32) << 4 | (px as u32) << 5 | (all as u32) << 6, if water { super::water_look::time() } else { 0 }, a, b]);
     if let Some(m) = &more {
         floats(&mut u, &m.words(&d.view));
+    }
+    if let Some(l) = &look {
+        u.resize(LOOK_AT, 0);
+        floats(&mut u, &l.words());
     }
     let tested = rs(15) != 0;
     // Drawn whole where its alpha is 1: not blended, or by that alpha. Its

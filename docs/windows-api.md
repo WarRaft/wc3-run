@@ -174,6 +174,7 @@ source file's `//!` comment has its own details; here is what spans them.
 | `WC3RUN_SCRIPT=<when>:<action>;...` | input as the host window gives it (below) |
 | `WC3RUN_ACTIVE=1` | the game never told it's in the background (a terminal keeps the focus) |
 | `WC3RUN_BACKGROUND=1` | out of sight: no window, Dock icon or sound, focus and mouse left alone, `WC3RUN_ACTIVE` with it; `shot` works |
+| `WC3RUN_WATER_STILL=1` | the water's picture and ripples held: two runs' pictures compared to the byte (`tests/maps/reforged-water/shots.sh`) |
 | `WC3RUN_FPS=1` | frames a second, and the main thread's `Sleep`s (asked, slept) |
 | `WC3RUN_GLCHECK=1`, `WC3RUN_TEXLOG=1`, `WC3RUN_DRAWLOG=<texture>` | the OpenGL reference (`WC3RUN_RENDERER=gl`): errors after draws, texture uploads, the whole state when that texture is drawn |
 
