@@ -51,6 +51,12 @@ type fogstyle extends handle
 type equipmentType extends handle
 type itemTag extends handle
 type loadoutslot extends handle
+// UjAPI's: what has a place in the world. The game's own go between it and
+// an agent (the editor, AngelScript know it: wc3-rs's jvm.rs).
+type war3image extends agent
+type widget extends war3image
+type effect extends war3image
+type trackable extends war3image
 
 constant native ConvertOriginFrameType takes integer i returns originframetype
 constant native ConvertFramePointType takes integer i returns framepointtype
