@@ -58,6 +58,17 @@ const UNIT_TINT: u32 = 0x2D4;
 const HEIGHTS: [u32; 2] = [0x6F28_1F50, 0x6F2A_B680];
 const STAND: u32 = 0x6F28_2160;
 
+/// What moves a unit (0: it doesn't move); a sprite's place, its turn, given
+/// each frame by a function (fastcall: the sprite, which; the function,
+/// whose, 0), a unit's.
+const MOVER: u32 = 0x1EC;
+const PLACED_BY: u32 = 0x6F4E_86C0;
+const PLACED: u32 = 1;
+const TURNED_BY: u32 = 0x6F4E_86E0;
+const TURNED: u32 = 4;
+const UNIT_PLACE_NOW: u32 = 0x6F28_1F20;
+const UNIT_TURN_NOW: u32 = 0x6F26_DD90;
+
 /// Where a place is (thiscall: where to), put (thiscall: x, y, z); a sprite's (thiscall: x, y, z), drawn or
 /// not (fastcall: 1; whether), an animation by its number (fastcall: which;
 /// how); an animation not begun yet begun.
@@ -314,6 +325,12 @@ fn place(cpu: &mut dyn Cpu, o: u32) {
             method(cpu, o, M_STAND, &[m, m + 36]);
             method(cpu, s, M_AXES, &[m]);
         });
+        // Put by hand, it's no longer put each frame where the unit is: one
+        // that can move left its look behind.
+        if rd(o + MOVER) != 0 {
+            hook::call_fast(cpu, PLACED_BY, s, PLACED, &[UNIT_PLACE_NOW, o, 0]);
+            hook::call_fast(cpu, TURNED_BY, s, TURNED, &[UNIT_TURN_NOW, o, 0]);
+        }
     } else if let Some(look) = effects::look_of(o) {
         dress(cpu, s, &look);
     }
