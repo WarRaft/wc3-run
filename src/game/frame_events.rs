@@ -32,6 +32,7 @@ const CLICK: u32 = 1;
 const ENTER: u32 = 2;
 const LEAVE: u32 = 3;
 const UP: u32 = 4;
+const DOWN: u32 = 5;
 const WHEEL: u32 = 6;
 const CHECKED: u32 = 7;
 const UNCHECKED: u32 = 8;
@@ -41,6 +42,12 @@ const VALUE_CHANGED: u32 = 13;
 const CANCEL: u32 = 14;
 const ACCEPT: u32 = 15;
 const TEXT_ENTER: u32 = 16;
+/// UjAPI's: a check box checked or not, a control let go, dragged.
+const CHECK_CHANGED: u32 = 17;
+const RELEASE: u32 = 18;
+const DRAG: u32 = 19;
+/// A drag's told no oftener: each is a command to every player.
+const DRAG_EVERY: std::time::Duration = std::time::Duration::from_millis(50);
 
 /// The game's event for one of ours (None: it has none). Its 0x4009006A
 /// comes with a single click too: the game tells no double click. A release
@@ -48,13 +55,14 @@ const TEXT_ENTER: u32 = 16;
 fn game_event(event: u32) -> Option<u32> {
     Some(match event {
         CLICK => 0x4009_0064,
-        UP => 0x4009_0065,
+        UP | RELEASE => 0x4009_0065,
+        DRAG => 0x4009_0067,
         // Over it (+0x10: 1) and away (0).
         ENTER | LEAVE => 0x4009_0066,
         WHEEL => 0x4009_006B,
         TEXT_ENTER => 0x400B_0064,
         TEXT_CHANGED => 0x400B_0065,
-        CHECKED | UNCHECKED => 0x400C_0064,
+        CHECKED | UNCHECKED | CHECK_CHANGED => 0x400C_0064,
         VALUE_CHANGED => 0x4010_0064,
         CANCEL => 0x4012_0064,
         ACCEPT => 0x4012_0065,
@@ -76,6 +84,9 @@ const SIMPLE_MOUSE_TO: u32 = 0x12C;
 
 /// CFrame's mouse press (its vtable's +0x38), a CControl's another.
 const FRAME_PRESS: u32 = 0x6F5F_AE00;
+/// CControl's and CSimpleButton's press (thiscall: the mouse's event, its
+/// button at +0x14; whether taken): no event of the game's own.
+const PRESSES: [(u32, bool); 2] = [(0x6F60_23B0, true), (0x6F60_3300, false)];
 /// CControl's style (thiscall, its bits added): 4 tells a release.
 const CONTROL_STYLE: u32 = 0x6F60_1D60;
 /// CControl's state (thiscall, a bit: 0x20 checked).
@@ -141,6 +152,8 @@ struct Event {
     frame: u32,
     event: u32,
     value: f32,
+    /// The mouse's button (the game's bit; 0: none told).
+    button: u32,
     text: String,
 }
 
@@ -210,6 +223,10 @@ pub(super) fn listener_of(cpu: &mut dyn Cpu, at: &AtomicU32, told: fn(&mut Call)
 /// Whether the frame tells the event; then it's told to our listener.
 fn listen(cpu: &mut dyn Cpu, f: u32, complex: bool, event: u32) -> bool {
     let Some(l) = listener(cpu) else { return false };
+    // (Told by our hook of the press.)
+    if event == DOWN {
+        return crate::game::inspector::is_a(f, if complex { "CControl" } else { "CSimpleButton" });
+    }
     if !complex {
         if !crate::game::inspector::class(f).contains("Button") || !matches!(event, CLICK | ENTER | LEAVE) {
             return false;
@@ -237,8 +254,10 @@ fn listen(cpu: &mut dyn Cpu, f: u32, complex: bool, event: u32) -> bool {
     if !(if matches!(event, CANCEL | ACCEPT) { dialog } else { control }) {
         return false;
     }
-    if event == UP {
-        hook::call_fast(cpu, CONTROL_STYLE, f, 0, &[4]);
+    match event {
+        UP | RELEASE => _ = hook::call_fast(cpu, CONTROL_STYLE, f, 0, &[4]),
+        DRAG => _ = hook::call_fast(cpu, CONTROL_STYLE, f, 0, &[8]),
+        _ => {}
     }
     hook::call_fast(cpu, rd(vt + 8), f, 0, &[id, id, l]);
     true
@@ -271,6 +290,7 @@ fn told(c: &mut Call) -> u64 {
         SIMPLE_LEAVE => (LEAVE, 0.0, String::new()),
         0x4009_0064 => (CLICK, 0.0, String::new()),
         0x4009_0065 => (UP, 0.0, String::new()),
+        0x4009_0067 => (DRAG, 0.0, String::new()),
         0x4009_0066 => (if rd(ev + 0x10) != 0 { ENTER } else { LEAVE }, 0.0, String::new()),
         0x4009_006B => (WHEEL, rd(ev + 0x2C) as i32 as f32, String::new()),
         0x400B_0064 => (TEXT_ENTER, 0.0, cstr(rd(f + EDIT_TEXT))),
@@ -288,14 +308,16 @@ fn told(c: &mut Call) -> u64 {
         }
         _ => return 0,
     };
-    let mut wanted: Vec<u32> = REGISTERED.lock().unwrap().iter().filter(|r| r.event == event).map(|r| r.frame).collect();
-    wanted.sort();
-    wanted.dedup();
-    wanted.retain(|&h| frames::frame(c.cpu, h) == Some((f, complex)));
-    if !wanted.is_empty() && hook::call_fast(c.cpu, IN_REPLAY, 0, 0, &[]) == 0 {
-        for h in wanted {
-            send(c.cpu, &Event { frame: h, event, value, text: text.clone() });
-        }
+    // (A click's: a control's own event says it, a simple button's ours.)
+    let button = match id {
+        SIMPLE_CLICK | 0x4009_0064 | 0x4009_0065 => rd(ev + 0x10),
+        _ => 0,
+    };
+    tell(c.cpu, (f, complex), &Event { frame: 0, event, value, button, text: text.clone() });
+    match event {
+        CHECKED | UNCHECKED => tell(c.cpu, (f, complex), &Event { event: CHECK_CHANGED, value: (event == CHECKED) as u32 as f32, ..Event::default() }),
+        UP => tell(c.cpu, (f, complex), &Event { event: RELEASE, button, ..Event::default() }),
+        _ => {}
     }
     if complex {
         return 0;
@@ -312,6 +334,49 @@ fn told(c: &mut Call) -> u64 {
     }
 }
 
+/// An event of a frame's sent for each number of it registered for that.
+fn tell(cpu: &mut dyn Cpu, f: (u32, bool), e: &Event) {
+    let mut wanted: Vec<u32> = REGISTERED.lock().unwrap().iter().filter(|r| r.event == e.event).map(|r| r.frame).collect();
+    wanted.sort();
+    wanted.dedup();
+    wanted.retain(|&h| frames::frame(cpu, h) == Some(f));
+    if wanted.is_empty() || hook::call_fast(cpu, IN_REPLAY, 0, 0, &[]) != 0 {
+        return;
+    }
+    if e.event == DRAG {
+        static LAST: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+        let mut last = LAST.lock().unwrap();
+        if last.is_some_and(|t| t.elapsed() < DRAG_EVERY) {
+            return;
+        }
+        *last = Some(std::time::Instant::now());
+    }
+    for h in wanted {
+        send(cpu, &Event { frame: h, ..e.clone() });
+    }
+}
+
+/// A press hooked: the game's own first, then told if it was taken.
+fn hook_presses(cpu: &mut dyn Cpu) {
+    for (at, complex) in PRESSES {
+        let original = Arc::new(AtomicU32::new(0));
+        let o = original.clone();
+        let handler: Handler = Arc::new(move |c: &mut Call| {
+            let (f, ev) = (c.ecx, c.arg(0));
+            let button = rd(ev + 0x14);
+            let taken = hook::call_fast(c.cpu, o.load(Ordering::Relaxed), f, 0, &[ev]);
+            if taken != 0 {
+                tell(c.cpu, (f, complex), &Event { event: DOWN, button, ..Event::default() });
+            }
+            taken as u64
+        });
+        match hook::switchable(cpu, at, 4, handler, true) {
+            Ok(sw) => original.store(sw.original, Ordering::Relaxed),
+            Err(e) => log::error!("frames: a press at {at:#x}: {e}"),
+        }
+    }
+}
+
 /// An event in the command's strings: its numbers, its text (255 bytes at
 /// most, whole characters).
 fn written(e: &Event) -> (String, String) {
@@ -319,12 +384,12 @@ fn written(e: &Event) -> (String, String) {
     while !e.text.is_char_boundary(end) {
         end -= 1;
     }
-    (format!("{:x} {:x} {:x}", e.frame, e.event, e.value.to_bits()), e.text[..end].to_string())
+    (format!("{:x} {:x} {:x} {:x}", e.frame, e.event, e.value.to_bits(), e.button), e.text[..end].to_string())
 }
 
 fn read(numbers: &str, text: &str) -> Option<Event> {
     let mut n = numbers.split(' ').map(|x| u32::from_str_radix(x, 16).ok());
-    let e = Event { frame: n.next()??, event: n.next()??, value: f32::from_bits(n.next()??), text: text.to_string() };
+    let e = Event { frame: n.next()??, event: n.next()??, value: f32::from_bits(n.next()??), button: n.next()??, text: text.to_string() };
     n.next().is_none().then_some(e)
 }
 
@@ -445,6 +510,7 @@ pub fn install(cpu: &mut dyn Cpu) {
         }
         0
     });
+    hook_presses(cpu);
     match hook::switchable(cpu, DONE, 12, handler, true) {
         Ok(sw) => original.store(sw.original, Ordering::Relaxed),
         Err(e) => log::error!("frames: their events' command at {DONE:#x}: {e}"),
@@ -518,7 +584,7 @@ pub fn register(c: &mut Call) -> u64 {
     if frame == 0 {
         return 0;
     }
-    if game_event(event).is_none() {
+    if event != DOWN && game_event(event).is_none() {
         log::warn!("frames: BlzTriggerRegisterFrameEvent: the game's frames have no event {event}");
         return 0;
     }
@@ -559,9 +625,46 @@ pub fn trigger_text(c: &mut Call) -> u64 {
     frames::give_string(c.cpu, &now().map(|e| e.text).unwrap_or_default())
 }
 
+/// `GetTriggerFrameMouseButton`: a click's.
+pub fn trigger_button(_: &mut Call) -> u64 {
+    now().map_or(0, |e| super::frame_more::button_of(e.button)) as u64
+}
+
+/// What an event has told, as a number, a yes or no, its kind
+/// (`VARIABLE_TYPE_*`).
+pub fn trigger_integer(_: &mut Call) -> u64 {
+    now().map_or(0, |e| e.value as i32) as u32 as u64
+}
+
+pub fn trigger_boolean(_: &mut Call) -> u64 {
+    now().is_some_and(|e| e.event == CHECKED || e.value != 0.0) as u64
+}
+
+pub fn trigger_kind(_: &mut Call) -> u64 {
+    match now().map_or(0, |e| e.event) {
+        VALUE_CHANGED | WHEEL => 5,
+        TEXT_CHANGED | TEXT_ENTER => 6,
+        CHECKED | UNCHECKED | CHECK_CHANGED => 8,
+        ITEM_CHANGED => 4,
+        _ => 0,
+    }
+}
+
 /// `BlzFrameClick`: clicked as by the game's own shortcut to it (a check
 /// box checked, a button's event told), shown or not, not if disabled.
 pub fn click(c: &mut Call) -> u64 {
+    clicked(c, 1)
+}
+
+/// `ClickFrameEx`: by a button of the mouse's.
+pub fn click_by(c: &mut Call) -> u64 {
+    match c.arg(1) {
+        b @ 1..=3 => clicked(c, 1 << (b - 1)),
+        _ => 0,
+    }
+}
+
+fn clicked(c: &mut Call, button: u32) -> u64 {
     let h = c.arg(0);
     frames::settle(c.cpu);
     let Some((f, complex)) = frames::frame(c.cpu, h) else { return 0 };
@@ -573,9 +676,9 @@ pub fn click(c: &mut Call) -> u64 {
     }
     if !complex {
         if class.contains("Button") {
-            hook::call_fast(c.cpu, rd(vt + 0x6C), f, 0, &[1]);
+            hook::call_fast(c.cpu, rd(vt + 0x6C), f, 0, &[button]);
         }
-    } else if class.contains("Button") || class.contains("CheckBox") {
+    } else if button == 1 && (class.contains("Button") || class.contains("CheckBox")) {
         // Its shortcut's event, handled as it comes.
         let ev = crate::win::heap::alloc(0x40);
         unsafe {
@@ -586,7 +689,7 @@ pub fn click(c: &mut Call) -> u64 {
         hook::call_fast(c.cpu, rd(vt + 0xC), f, 0, &[ev]);
         crate::win::heap::free(ev);
     } else if rd(vt + 0x38) != FRAME_PRESS {
-        hook::call_fast(c.cpu, CONTROL_CLICKED, f, 0, &[1]);
+        hook::call_fast(c.cpu, CONTROL_CLICKED, f, 0, &[button]);
     }
     0
 }

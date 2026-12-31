@@ -1518,6 +1518,168 @@ native SaveProjectileHandle takes hashtable whichHashtable, integer parentKey, i
 native LoadProjectileHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns projectile
 constant native ConvertProjectileType takes integer i returns projectiletype
 
+// UjAPI's: frames.
+type layoutstyleflag extends handle
+type gridstyleflag extends handle
+type layerstyleflag extends handle
+type controlstyleflag extends handle
+type framestate extends handle
+constant native ConvertLayoutStyleFlag takes integer i returns layoutstyleflag
+constant native ConvertGridStyleFlag takes integer i returns gridstyleflag
+constant native ConvertLayerStyleFlag takes integer i returns layerstyleflag
+constant native ConvertControlStyleFlag takes integer i returns controlstyleflag
+constant native ConvertFrameState takes integer i returns framestate
+native IsFrameRegion takes framehandle whichFrame returns boolean
+native IsFrameSimple takes framehandle whichFrame returns boolean
+native IsFrameComplex takes framehandle whichFrame returns boolean
+native GetFrameTypeName takes framehandle whichFrame returns string
+native GetFrameContext takes framehandle whichFrame returns integer
+native SetFrameName takes framehandle whichFrame, string contextName returns nothing
+native SetFrameContext takes framehandle whichFrame, integer createContext returns nothing
+native SetFrameContextName takes framehandle whichFrame, string contextName, integer createContext returns nothing
+native GetCFrameByName takes string frameName, integer createContext returns framehandle
+native GetCSimpleFrameByName takes string frameName, integer createContext returns framehandle
+native GetCSimpleFontStringByName takes string frameName, integer createContext returns framehandle
+native GetCSimpleTextureByName takes string frameName, integer createContext returns framehandle
+native GetFrameUnderCursor takes nothing returns framehandle
+native GetFrameParent takes framehandle whichFrame returns framehandle
+native GetFrameChildrenCountEx takes framehandle whichFrame, integer listId returns integer
+native GetFrameChildEx takes framehandle whichFrame, integer listId, integer index returns framehandle
+native GetFramePriority takes framehandle whichFrame returns integer
+native GetFrameScreenX takes framehandle whichFrame returns real
+native GetFrameScreenY takes framehandle whichFrame returns real
+native GetFrameRelativePointParent takes framehandle whichFrame, framepointtype point returns framehandle
+native GetFrameRelativePointType takes framehandle whichFrame, framepointtype point returns framepointtype
+native GetFrameRelativePointX takes framehandle whichFrame, framepointtype point returns real
+native GetFrameRelativePointY takes framehandle whichFrame, framepointtype point returns real
+native GetFrameAbsolutePointX takes framehandle whichFrame, framepointtype point returns real
+native GetFrameAbsolutePointY takes framehandle whichFrame, framepointtype point returns real
+native SetFrameAllPoints takes framehandle whichFrame, framehandle relativeFrame returns boolean
+native SetFrameWidth takes framehandle whichFrame, real width returns nothing
+native SetFrameHeight takes framehandle whichFrame, real height returns nothing
+native IsFrameEnabled takes framehandle whichFrame returns boolean
+native IsFrameFocused takes framehandle whichFrame returns boolean
+native SetFrameFocus takes framehandle whichFrame, boolean isFocus returns boolean
+native GetFrameState takes framehandle whichFrame returns framestate
+native SetFrameState takes framehandle whichFrame, framestate whichFrameState returns nothing
+native GetFrameCheckState takes framehandle whichFrame returns boolean
+native SetFrameCheckState takes framehandle whichFrame, boolean isCheck returns nothing
+native IsFrameControlFlag takes framehandle whichFrame, controlstyleflag whichControlStyle returns boolean
+native SetFrameControlFlag takes framehandle whichFrame, controlstyleflag whichControlStyle, boolean isSet returns nothing
+native IsFrameLayerFlag takes framehandle whichFrame, layerstyleflag whichLayerStyle returns boolean
+native SetFrameLayerFlag takes framehandle whichFrame, layerstyleflag whichLayerStyle, boolean isSet returns nothing
+native IsFrameLayoutFlag takes framehandle whichFrame, layoutstyleflag whichLayoutStyle returns boolean
+native SetFrameLayoutFlag takes framehandle whichFrame, layoutstyleflag whichLayoutStyle, boolean isSet returns nothing
+native IsFrameGridFlag takes framehandle whichFrame, gridstyleflag whichGridStyle returns boolean
+native SetFrameGridFlag takes framehandle whichFrame, gridstyleflag whichGridStyle, boolean isSet returns nothing
+native GetFrameTexture takes framehandle whichFrame, integer textureId returns string
+native SetFrameTexture takes framehandle whichFrame, string textureFile, integer textureId, boolean blend returns nothing
+native SetFrameTextureEx takes framehandle whichFrame, integer textureId, string backgroundTextureFile, boolean blend, string borderTextureFile, integer borderFlags returns nothing
+native SetFrameBackdropTexture takes framehandle whichFrame, integer textureId, string backgroundTextureFile, boolean tileBackground, boolean blend, string borderTextureFile, integer borderFlags, boolean isControlBackdrop returns nothing
+native GetFrameBlendMode takes framehandle whichFrame, integer textureId returns blendmode
+native SetFrameBlendMode takes framehandle whichFrame, integer textureId, blendmode whichMode returns nothing
+native GetFrameBackdrop takes framehandle whichFrame, integer backdropId returns framehandle
+native IsFrameBorderEnabled takes framehandle whichFrame, integer backdropId returns boolean
+native SetFrameBorderEnabled takes framehandle whichFrame, integer backdropId, boolean isEnable returns nothing
+native GetFrameBorderFlags takes framehandle whichFrame, integer backdropId returns integer
+native SetFrameBorderFlags takes framehandle whichFrame, integer backdropId, integer borderFlag returns nothing
+native GetFrameBorderSize takes framehandle whichFrame, integer backdropId returns real
+native SetFrameBorderSize takes framehandle whichFrame, integer backdropId, real value returns nothing
+native GetFrameBackgroundSize takes framehandle whichFrame, integer backdropId returns real
+native SetFrameBackgroundSize takes framehandle whichFrame, integer backdropId, real value returns nothing
+native GetFrameBackgroundInsetById takes framehandle whichFrame, integer backdropId, integer insetId returns real
+native SetFrameBackgroundInsetById takes framehandle whichFrame, integer backdropId, integer insetId, real value returns nothing
+native SetFrameBackgroundInsets takes framehandle whichFrame, integer backdropId, real minX, real minY, real maxX, real maxY returns nothing
+native GetFrameHighlight takes framehandle whichFrame, integer highlightId returns framehandle
+native GetFrameHighlightTexture takes framehandle whichFrame, integer highlightId returns string
+native SetFrameHighlightTexture takes framehandle whichFrame, integer highlightId, string texturePath, blendmode blendMode returns nothing
+native GetFrameModel takes framehandle whichFrame returns string
+native GetFrameTextColour takes framehandle whichFrame returns integer
+native GetFrameTextColourEx takes framehandle whichFrame, integer stateId returns integer
+native SetFrameTextColourEx takes framehandle whichFrame, integer stateId, integer colour returns nothing
+native GetFrameColour takes framehandle whichFrame returns integer
+native GetFrameColourEx takes framehandle whichFrame, integer textureId returns integer
+native SetFrameColourEx takes framehandle whichFrame, integer textureId, integer colour returns nothing
+native SetFrameVertexColour takes framehandle whichFrame, integer alpha, integer red, integer green, integer blue returns nothing
+native SetFrameVertexColourEx takes framehandle whichFrame, integer textureId, integer alpha, integer red, integer green, integer blue returns nothing
+native GetFrameAlphaEx takes framehandle whichFrame, integer textureId returns integer
+native SetFrameAlphaEx takes framehandle whichFrame, integer textureId, integer alpha returns nothing
+native SetFrameValueEx takes framehandle whichFrame, real value, boolean isFireEvent returns nothing
+native GetFrameMinMaxValues takes framehandle whichFrame, integer valueId returns real
+native GetFrameStepSize takes framehandle whichFrame returns real
+native GetFrameTextAlignmentValue takes framehandle whichFrame, integer id returns real
+native SetFrameTextAlignmentValue takes framehandle whichFrame, integer id, real offset returns nothing
+native SetFrameTextVerticalAlignment takes framehandle whichFrame, textaligntype verticalAlign returns nothing
+native SetFrameTextHorizontalAlignment takes framehandle whichFrame, textaligntype horizontalAlign returns nothing
+native GetFrameSlider takes framehandle whichFrame returns framehandle
+native AddFrameSlider takes framehandle whichFrame returns framehandle
+native GetFrameMenu takes framehandle whichFrame returns framehandle
+native GetFrameItemsBorder takes framehandle whichFrame returns real
+native SetFrameItemsBorder takes framehandle whichFrame, real value returns nothing
+native GetFrameItemsHeight takes framehandle whichFrame returns real
+native SetFrameItemsHeight takes framehandle whichFrame, real value returns nothing
+native AddFrameListItem takes framehandle whichFrame, string text, framehandle frameToAdd returns framehandle
+native GetFrameListItemCount takes framehandle whichFrame returns integer
+native GetFrameListItemById takes framehandle whichFrame, integer id returns framehandle
+native SetFrameListItemById takes framehandle whichFrame, integer id, framehandle listBoxItem returns nothing
+native GetFrameListItemByFrame takes framehandle whichFrame, framehandle frameToFind returns framehandle
+native SetFrameListItemByFrame takes framehandle whichFrame, framehandle frameToFind, framehandle listBoxItem returns nothing
+native RemoveFrameListItem takes framehandle whichFrame, framehandle listBoxItem returns nothing
+native RemoveFrameListItemById takes framehandle whichFrame, integer id returns nothing
+native RemoveFrameListItemByFrame takes framehandle whichFrame, framehandle listBoxItem returns nothing
+native GetFrameItemOwner takes framehandle listBoxItem returns framehandle
+native SetFrameItemOwner takes framehandle listBoxItem, framehandle whichFrame returns nothing
+native GetFrameGridRows takes framehandle grid returns integer
+native GetFrameGridColumns takes framehandle grid returns integer
+native SetFrameGridSize takes framehandle grid, integer row, integer column returns nothing
+native GetFrameGridFrame takes framehandle grid, integer row, integer column returns framehandle
+native GetFrameGridFrameById takes framehandle grid, integer id returns framehandle
+native SetFrameGridFrame takes framehandle grid, integer row, integer column, framehandle whichFrame returns nothing
+native GetFrameGridFrameRow takes framehandle grid, framehandle whichFrame returns integer
+native GetFrameGridFrameColumn takes framehandle grid, framehandle whichFrame returns integer
+native RegisterFrameMouseButton takes framehandle whichFrame, mousebuttontype whichMouseButton, boolean isAdd returns nothing
+native ClickFrameEx takes framehandle whichFrame, mousebuttontype whichMouseButton returns nothing
+native GetTriggerFrameMouseButton takes nothing returns mousebuttontype
+native GetTriggerFrameInteger takes nothing returns integer
+native GetTriggerFrameBoolean takes nothing returns boolean
+native GetTriggerFrameVariableType takes nothing returns variabletype
+native ClearFrameAllPoints takes framehandle whichFrame returns nothing
+native SetFrameRelativePoint takes framehandle whichFrame, framepointtype point, framehandle relativeFrame, framepointtype relativePoint, real x, real y returns nothing
+native SetFrameAbsolutePoint takes framehandle whichFrame, framepointtype point, real x, real y returns nothing
+native ShowFrame takes framehandle whichFrame, boolean isShow returns nothing
+native IsFrameVisible takes framehandle whichFrame returns boolean
+native GetFrameChildrenCount takes framehandle whichFrame returns integer
+native GetFrameChild takes framehandle whichFrame, integer index returns framehandle
+native GetFrameName takes framehandle whichFrame returns string
+native ClickFrame takes framehandle whichFrame returns nothing
+native SetFrameText takes framehandle whichFrame, string text returns nothing
+native GetFrameText takes framehandle whichFrame returns string
+native AddFrameText takes framehandle whichFrame, string text returns nothing
+native SetFrameTextSizeLimit takes framehandle whichFrame, integer textSize returns nothing
+native GetFrameTextSizeLimit takes framehandle whichFrame returns integer
+native SetFrameTextColour takes framehandle whichFrame, integer colour returns nothing
+native SetFrameModel takes framehandle whichFrame, string model, integer cameraIndex returns nothing
+native SetFrameEnabled takes framehandle whichFrame, boolean enabled returns nothing
+native SetFrameColour takes framehandle whichFrame, integer colour returns nothing
+native SetFrameAlpha takes framehandle whichFrame, integer alpha returns nothing
+native GetFrameAlpha takes framehandle whichFrame returns integer
+native SetFrameTooltip takes framehandle whichFrame, framehandle tooltipFrame returns nothing
+native SetFrameMouseCaged takes framehandle whichFrame, boolean enable returns nothing
+native SetFrameValue takes framehandle whichFrame, real value returns nothing
+native GetFrameValue takes framehandle whichFrame returns real
+native SetFrameMinMaxValues takes framehandle whichFrame, real minVal, real maxVal returns nothing
+native SetFrameStepSize takes framehandle whichFrame, real stepSize returns nothing
+native SetFrameSize takes framehandle whichFrame, real width, real height returns nothing
+native GetFrameWidth takes framehandle whichFrame returns real
+native GetFrameHeight takes framehandle whichFrame returns real
+native SetFrameScale takes framehandle whichFrame, real scale returns nothing
+native SetFramePriority takes framehandle whichFrame, integer priority returns nothing
+native SetFrameParent takes framehandle whichFrame, framehandle whichParent returns nothing
+native SetFrameFont takes framehandle whichFrame, string fontName, real size, integer flags returns nothing
+native SetFrameTextAlignment takes framehandle whichFrame, textaligntype verticalAlign, textaligntype horizontalAlign returns nothing
+native GetTriggerFrameReal takes nothing returns real
+native GetTriggerFrameString takes nothing returns string
+
 // Hashtables synced, whose the data is
 constant native ConvertVariableType takes integer i returns variabletype
 native GetSyncSavedChildKey takes nothing returns integer
@@ -1585,6 +1747,12 @@ globals
     constant frameeventtype FRAMEEVENT_DIALOG_CANCEL = ConvertFrameEventType(14)
     constant frameeventtype FRAMEEVENT_DIALOG_ACCEPT = ConvertFrameEventType(15)
     constant frameeventtype FRAMEEVENT_EDITBOX_ENTER = ConvertFrameEventType(16)
+    // UjAPI's.
+    constant frameeventtype FRAMEEVENT_MOUSE_DOWN = ConvertFrameEventType(5)
+    constant frameeventtype FRAMEEVENT_FRAME_ITEM_CHANGED = ConvertFrameEventType(10)
+    constant frameeventtype FRAMEEVENT_CHECKBOX_CHANGED = ConvertFrameEventType(17)
+    constant frameeventtype FRAMEEVENT_CONTROL_RELEASE = ConvertFrameEventType(18)
+    constant frameeventtype FRAMEEVENT_CONTROL_DRAG = ConvertFrameEventType(19)
     constant textaligntype TEXT_JUSTIFY_TOP = ConvertTextAlignType(0)
     constant textaligntype TEXT_JUSTIFY_MIDDLE = ConvertTextAlignType(1)
     constant textaligntype TEXT_JUSTIFY_BOTTOM = ConvertTextAlignType(2)
@@ -2998,6 +3166,55 @@ globals
     constant camerafield CAMERA_FIELD_DEPTH_OF_FIELD_DISTANCE = ConvertCameraField(11)
     constant camerafield CAMERA_FIELD_DEPTH_OF_FIELD_SCALE = ConvertCameraField(12)
     constant camerafield CAMERA_FIELD_ZABSOLUTE = ConvertCameraField(13)
+
+    // UjAPI's: frames' styles and states.
+    constant integer BORDER_FLAG_UPPER_LEFT = 1
+    constant integer BORDER_FLAG_UPPER_RIGHT = 2
+    constant integer BORDER_FLAG_BOTTOM_LEFT = 4
+    constant integer BORDER_FLAG_BOTTOM_RIGHT = 8
+    constant integer BORDER_FLAG_TOP = 16
+    constant integer BORDER_FLAG_LEFT = 32
+    constant integer BORDER_FLAG_BOTTOM = 64
+    constant integer BORDER_FLAG_RIGHT = 128
+    constant integer BORDER_FLAG_ALL = 255
+    constant layoutstyleflag LAYOUT_STYLE_BOUNDING_FRAME_POSITION = ConvertLayoutStyleFlag(1)
+    constant layoutstyleflag LAYOUT_STYLE_ALWAYS_TRACK = ConvertLayoutStyleFlag(2)
+    constant layoutstyleflag LAYOUT_STYLE_NO_ENV = ConvertLayoutStyleFlag(4)
+    constant gridstyleflag GRID_STYLE_JUSTIFY_LEFT = ConvertGridStyleFlag(8)
+    constant gridstyleflag GRID_STYLE_JUSTIFY_RIGHT = ConvertGridStyleFlag(16)
+    constant gridstyleflag GRID_STYLE_JUSTIFY_TOP = ConvertGridStyleFlag(32)
+    constant gridstyleflag GRID_STYLE_JUSTIFY_BOTTOM = ConvertGridStyleFlag(64)
+    constant gridstyleflag GRID_STYLE_JUSTIFY_MIDDLE = ConvertGridStyleFlag(128)
+    constant gridstyleflag GRID_STYLE_JUSTIFY_CENTER = ConvertGridStyleFlag(256)
+    constant gridstyleflag GRID_STYLE_PACK_ITEMS = ConvertGridStyleFlag(512)
+    constant layerstyleflag LAYER_STYLE_SVIEWPOINT = ConvertLayerStyleFlag(1)
+    constant layerstyleflag LAYER_STYLE_IGNORE_TRACK_EVENTS = ConvertLayerStyleFlag(2)
+    constant layerstyleflag LAYER_STYLE_SHADING = ConvertLayerStyleFlag(4)
+    constant layerstyleflag LAYER_STYLE_SCROLL = ConvertLayerStyleFlag(8)
+    constant layerstyleflag LAYER_STYLE_NO_DEPTH_SET = ConvertLayerStyleFlag(16)
+    constant layerstyleflag LAYER_STYLE_NO_DEPTH_TEST = ConvertLayerStyleFlag(32)
+    constant controlstyleflag CONTROL_STYLE_AUTOTRACK = ConvertControlStyleFlag(1)
+    constant controlstyleflag CONTROL_STYLE_CLICK_MOUSE_DOWN = ConvertControlStyleFlag(2)
+    constant controlstyleflag CONTROL_STYLE_RELEASE_NOTIFY = ConvertControlStyleFlag(4)
+    constant controlstyleflag CONTROL_STYLE_DRAG = ConvertControlStyleFlag(8)
+    constant controlstyleflag CONTROL_STYLE_HIGHLIGHT_ON_FOCUS = ConvertControlStyleFlag(16)
+    constant controlstyleflag CONTROL_STYLE_DRAW = ConvertControlStyleFlag(32)
+    constant controlstyleflag CONTROL_STYLE_HIGHLIGHT_FOCUS = ConvertControlStyleFlag(32)
+    constant controlstyleflag CONTROL_STYLE_HIGHLIGHT_ON_MOUSE_OVER = ConvertControlStyleFlag(64)
+    constant controlstyleflag CONTROL_STYLE_SLIDER_STEP = ConvertControlStyleFlag(128)
+    constant controlstyleflag CONTROL_STYLE_HIGHLIGHT = ConvertControlStyleFlag(256)
+    constant controlstyleflag CONTROL_STYLE_EXCLUSIVE = ConvertControlStyleFlag(512)
+    constant controlstyleflag CONTROL_STYLE_AT_LEAST_ONE = ConvertControlStyleFlag(1024)
+    constant framestate FRAME_STATE_SIMPLE_BUTTON_DISABLED = ConvertFrameState(0)
+    constant framestate FRAME_STATE_SIMPLE_BUTTON_ENABLED = ConvertFrameState(1)
+    constant framestate FRAME_STATE_SIMPLE_BUTTON_PUSHED = ConvertFrameState(2)
+    constant framestate FRAME_STATE_SIMPLE_BUTTON_CURRENT = ConvertFrameState(3)
+    constant framestate FRAME_STATE_CONTROL_CURRENT = ConvertFrameState(0)
+    constant framestate FRAME_STATE_CONTROL_ENABLED = ConvertFrameState(1)
+    constant framestate FRAME_STATE_CONTROL_PUSHED = ConvertFrameState(2)
+    constant framestate FRAME_STATE_CONTROL_DISABLED = ConvertFrameState(3)
+    constant framestate FRAME_STATE_CONTROL_CHECK_ENABLED = ConvertFrameState(5)
+    constant framestate FRAME_STATE_CONTROL_CHECK_DISABLED = ConvertFrameState(6)
 
     // UjAPI's: abilities, buffs.
     constant abilitybooleanfield ABILITY_BF_HOMING = ConvertAbilityBooleanField('amho')

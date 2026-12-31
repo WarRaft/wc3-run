@@ -1,0 +1,20 @@
+// UjAPI's natives of frames (src/game/frame_more.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=panels tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/panels.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/panels-ujapi.w3x

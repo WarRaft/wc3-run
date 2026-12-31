@@ -2,9 +2,9 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-839 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+994 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
-Reforged's natives are by UjAPI's names too (`SAME` in `src/game/jvm.rs`).
+Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
 ## Rules
 
@@ -31,6 +31,25 @@ Reforged's natives are by UjAPI's names too (`SAME` in `src/game/jvm.rs`).
 | `EVENT_GAME_WIDGET_DEATH` | `deaths.rs` | `events` | below |
 | hashtables synced | `reforged_input.rs` | `events` | below |
 | a type's lists of abilities (`UNIT_SF_ABILITY_LIST`, `UNIT_SF_HERO_ABILITY_LIST`) | `reforged_unit_fields.rs` | `events` | below |
+| frames: points read, names, styles, backdrops, highlights, lists' items, grids | `frame_more.rs` | `panels` | below |
+
+**Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
+the order it was set); an item, a name are among what the script made
+(`frames.rs`, `Made`).
+
+- A control's backdrops: 0 the one drawn now (set: the enabled's), 1 enabled's,
+  2 pushed's, 3 disabled's, 4 disabled and pushed's; a check box's 5 its check,
+  6 disabled. Highlights: 0 the keyboard's, 1 the mouse's. A simple button's
+  pictures: 0 disabled, 1 enabled, 2 and 3 pushed.
+- `GetFrameChildEx`'s lists of a simple frame: 0 its Strings and Textures, 1 to 5
+  those of a layer, from 6 on its frames; a CFrame's: 0.
+- Text's colours: 0 its own, 1 highlighted, 2 disabled, 3 its shadow. Its shifts
+  (`GetFrameTextAlignmentValue`): 0, 1 the text's, 2, 3 the shadow's, 4 the
+  lines after the first; a String's 0, 1 and 2, 3 the same.
+- Events more than Reforged's: `FRAMEEVENT_MOUSE_DOWN`, `_CHECKBOX_CHANGED`,
+  `_CONTROL_RELEASE`, `_CONTROL_DRAG` (20 a second at most: each is a command to
+  every player); `RegisterFrameMouseButton` for the middle and right buttons,
+  `GetTriggerFrameMouseButton`.
 
 **`EVENT_GAME_WIDGET_DEATH`** (`TriggerRegisterGameEvent`): any widget's death,
 an item's by `RemoveItem` too (the game tells it as a death). `GetTriggerWidget`
@@ -60,6 +79,15 @@ handle is put only where there's one of that number.
   class there isn't gives nothing (its: a crash); all of a unit's abilities
   (its: one).
 - **`GroupForEachUnit`**: the walk is kept by the group (its: one for all).
+- **Frames.** The frame a point is by is that frame (its: a nameless one);
+  `GetFrameScreenX`, `Y` are where it is (its: 0); a text's, a String's colour
+  and a backdrop's blending are what they are (its: 0); an item's text is its
+  own (its: ""); a pushed state reads as pushed, a disabled check box as
+  disabled; a frame of no colour is of alpha 255 (its: 0 of a simple button).
+  A dialog by its type, a backdrop's number a control hasn't, `CONTROL` by
+  type: no crash. A text area not drawn yet is of value 0 (its: 1). What a frame has nothing to put on (a colour with no picture) isn't
+  kept for later. `SHRINKINGBUTTON` isn't made by type (the game's FDF hasn't
+  it). A grid has no styles in 1.26a: `IsFrameGridFlag` is always no.
 - **Fields' texts**: what isn't there is "" (its: "Default String"). A type's
   lists of abilities can't be set: false (its: the type's changed, for the units
   made after).
@@ -70,7 +98,7 @@ player until `SyncSelections`.
 
 ## Left
 
-1569, by subject: frames 205, sprites 113, conversions and `HandleTo...` 92,
+1414, by subject: models in frames 40, frames 10, sprites 113, conversions and `HandleTo...` 92,
 doodads 79, trackables 73, effects and lightnings 55, the camera 53, items 49,
 triggers (`GetEventDamageExtra`, flags) 45, types' fields 40, text tags 37,
 buffs' arrays 35, abilities made and cast 32, orders 29, destructables 25,

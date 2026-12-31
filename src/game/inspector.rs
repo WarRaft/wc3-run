@@ -134,7 +134,7 @@ fn utf8(at: u32) -> Option<String> {
 
 /// A sprite's model: its handle's entry at +0x178, the CSpriteUber
 /// there, its model at +0x30, the model's file at +0x14.
-fn model(f: u32) -> Option<String> {
+pub(crate) fn model(f: u32) -> Option<String> {
     let file = utf8(rd(rd(rd(rd(f + 0x178)) + 0x30) + 0x14))?;
     let low = file.to_ascii_lowercase();
     (low.ends_with(".mdl") || low.ends_with(".mdx")).then_some(file)
@@ -178,7 +178,7 @@ fn points(layout: u32, ids: &HashMap<u32, u32>) -> Vec<Point> {
 
 /// A texture's file (a CBlpTexture's name at its +0x20), or what it is
 /// (`CTexTexture`: made by the game).
-fn texture(t: u32) -> Option<String> {
+pub(crate) fn texture(t: u32) -> Option<String> {
     if t == 0 {
         return None;
     }
@@ -613,7 +613,7 @@ pub(crate) fn set_text(cpu: &mut dyn Cpu, f: u32, text: &str) -> Result<(), Stri
         return super::frame_looks::set_area_text(cpu, f, text);
     }
     let func = match class(f).as_str() {
-        "CTextFrame" => TEXT_FRAME_SET_TEXT,
+        "CTextFrame" | "CListBoxItem" => TEXT_FRAME_SET_TEXT,
         "CSimpleFontString" => FONT_STRING_SET_TEXT,
         c => return Err(format!("a {c} has no text of its own")),
     };
@@ -636,7 +636,7 @@ pub(crate) fn button_text(f: u32) -> u32 {
 pub(crate) fn text_of(f: u32) -> Option<String> {
     let f = button_text(f);
     match class(f).as_str() {
-        "CTextFrame" => utf8(rd(f + 0x1E8)),
+        "CTextFrame" | "CListBoxItem" => utf8(rd(f + 0x1E8)),
         _ if is_a(f, "CEditBox") => Some(utf8(rd(f + 0x1E4)).unwrap_or_default()),
         "CSimpleFontString" => utf8(rd(f + 0x9C)),
         _ => None,
@@ -753,6 +753,46 @@ pub(crate) fn set_textures(cpu: &mut dyn Cpu, id: u32, want: &[(&str, &str)], bl
             }
         }
         c => return Err(format!("a {c}'s textures aren't changed here (a CSimpleTexture's File, a CBackdropFrame's background and edge, a button's NormalTexture, a CSimpleStatusBar's BarTexture)")),
+    }
+    Ok(())
+}
+
+/// A simple button's picture of a state (0 to 3); a missing file refused.
+pub(crate) fn set_state_texture(cpu: &mut dyn Cpu, f: u32, state: u32, file: &str) -> Result<(), String> {
+    if state > 3 {
+        return Err(format!("a {} has no picture {state}", class(f)));
+    }
+    if !file.is_empty() {
+        let t = load_texture(cpu, file)?;
+        call(cpu, TEXTURE_UNREF, t, &[]);
+    }
+    let at = guest_str(file)?;
+    call(cpu, BUTTON_SET_STATE_TEXTURE, f, &[state, at]);
+    crate::win::heap::free(at);
+    Ok(())
+}
+
+/// A CBackdropFrame's background and edge, its border's pieces, whether
+/// tiled, blended; a missing file refused, nothing changed.
+pub(crate) fn set_backdrop(cpu: &mut dyn Cpu, b: u32, file: &str, edge: &str, flags: u32, tiled: bool, blend: bool) -> Result<(), String> {
+    let mut set = [0; 2];
+    for (i, file) in [file, edge].into_iter().enumerate() {
+        if file.is_empty() {
+            continue;
+        }
+        match load_texture(cpu, file) {
+            Ok(t) => set[i] = t,
+            Err(e) => {
+                if set[0] != 0 {
+                    call(cpu, TEXTURE_UNREF, set[0], &[]);
+                }
+                return Err(e);
+            }
+        }
+    }
+    call(cpu, BACKDROP_SET, b, &[set[0], if set[1] == 0 { 0 } else { flags }, tiled as u32, set[1], blend as u32]);
+    for t in set.into_iter().filter(|&t| t != 0) {
+        call(cpu, TEXTURE_UNREF, t, &[]);
     }
     Ok(())
 }

@@ -9287,3 +9287,191 @@ at = 0x6F405270
 name = "Hashtables_String"
 conv = "thiscall"
 about = "(this: Game_Hashtables; a table's number, parent key, child key): the characters, 0 none."
+
+[[function]]
+at = 0x6F601800
+name = "Control_MouseButtonsOn"
+conv = "thiscall"
+about = "CControl's +0x1E0: the mouse's buttons it takes."
+
+[[function]]
+at = 0x6F601F60
+name = "Control_Released"
+conv = "thiscall"
+about = "Tells 0x40090065 (the mouse's button)."
+
+[[function]]
+at = 0x6F601FA0
+name = "Control_Dragged"
+conv = "thiscall"
+about = "Tells 0x40090067 (style 8)."
+
+[[function]]
+at = 0x6F6023B0
+name = "Control_OnPress"
+conv = "thiscall"
+about = "CControl's +0x38: the mouse's press (its button at the event's +0x14); 1: taken."
+
+[[function]]
+at = 0x6F602710
+name = "Control_Highlight"
+conv = "thiscall"
+about = "CControl's +0x104: its highlight (0 the keyboard's, 1 the mouse's), made if none."
+
+[[function]]
+at = 0x6F602910
+name = "Control_Backdrop"
+conv = "thiscall"
+about = "Its backdrop (made?, which: 0 enabled's, 1 pushed's, 2 disabled's, 3 disabled and pushed's), +0x1BC on."
+
+[[function]]
+at = 0x6F602B90
+name = "Control_LayOut"
+conv = "thiscall"
+about = "CControl's +0x108: the backdrop and the highlights by its styles and states."
+
+[[function]]
+at = 0x6F602DE0
+name = "Control_Constructor"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F603300
+name = "SimpleButton_OnPress"
+conv = "thiscall"
+about = "The mouse's press (its button at the event's +0x14); 1: taken."
+
+[[function]]
+at = 0x6F6033A0
+name = "SimpleButton_OnRelease"
+conv = "thiscall"
+about = "The mouse's release: clicked if its button's bit << 4 is in +0x140."
+
+[[function]]
+at = 0x6F60C8D0
+name = "SimpleTexture_SetBlend"
+conv = "thiscall"
+about = "+0x90."
+
+[[function]]
+at = 0x6F60FE50
+name = "CheckBox_Check"
+conv = "thiscall"
+about = "Its check's picture (1 enabled's, +0x1E4; 0 disabled's, +0x1E8), made if none."
+
+[[function]]
+at = 0x6F610D20
+name = "Menu_Clear"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F610D90
+name = "Menu_InsertItem"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F610EC0
+name = "Menu_AddItem"
+conv = "thiscall"
+about = "An item (its text, after which: -2 the last); returns it."
+
+[[function]]
+at = 0x6F610F50
+name = "Menu_Constructor"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F612000
+name = "TextFrame_Constructor"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F6125F0
+name = "SimpleGrid_LayOut"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F612E50
+name = "SimpleGrid_SetSize"
+conv = "thiscall"
+about = "Its rows (+0x124) and columns (+0x128), its places (+0x154) emptied."
+
+[[function]]
+at = 0x6F6136D0
+name = "PopupMenu_Constructor"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F61F720
+name = "Backdrop_LayOut"
+conv = "fastcall"
+about = "CBackdropFrame's pictures laid out; falls with no background (+0x178)."
+
+[[function]]
+at = 0x6F620ED0
+name = "BackdropFrame_Constructor"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F624610
+name = "HighlightFrame_Constructor"
+conv = "thiscall"
+about = "0x2A4 bytes; +0x170 what it's by (1, 2 a colour, 3 a file at +0x188), +0x294 its blending."
+
+[[function]]
+at = 0x6F625B30
+name = "RadioGroup_DropNode"
+conv = "fastcall"
+about = "A node of its boxes (+0 the last, +4 the next, +8 the box)."
+
+[[function]]
+at = 0x6F625E40
+name = "RadioGroup_Add"
+conv = "thiscall"
+about = "A CCheckBox."
+
+[[function]]
+at = 0x6F626250
+name = "ListBoxItem_Constructor"
+conv = "thiscall"
+about = "0x250 bytes; +0x24C the frame in it."
+
+[[function]]
+at = 0x6F626790
+name = "ListBox_Place"
+conv = "thiscall"
+about = "Its items placed (+0x1FC their height, +0x200 the border)."
+
+[[function]]
+at = 0x6F626970
+name = "ListBox_UpdateSlider"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F626A70
+name = "ListBox_Choose"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F626F80
+name = "ListBox_Clear"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F627020
+name = "ListBox_InsertItem"
+conv = "thiscall"
+about = "An item (its text, the frame in it, after which: -2 the last)."
+
+[[function]]
+at = 0x6F6271D0
+name = "ListBox_AddItem"
+conv = "thiscall"
+about = "An item last (its text, the frame in it)."
+
+[[function]]
+at = 0x6F6271F0
+name = "ListBox_RemoveItem"
+conv = "thiscall"
+about = "By its number."
+

@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 14;
+const VERSION: u32 = 15;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1567,7 +1567,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         }
         GAMES.with(|g| g.borrow_mut().insert(rd(t + 0x285C), Rc::new(game)));
     }
-    crate::game::frames::load(&mut r)?;
+    crate::game::frames::load(&mut r, version >= 15)?;
     if version >= 7 {
         crate::game::screen::load(&mut r)?;
     } else {

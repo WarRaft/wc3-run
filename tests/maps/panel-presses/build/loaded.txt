@@ -1,0 +1,23 @@
+TheBUTTON: event 5 button 1 integer 0 no by 0
+TheBUTTON: event 4 button 1 integer 0 no by 0
+TheBUTTON: event 18 button 1 integer 0 no by 0
+TheBUTTON: event 1 button 1 integer 0 no by 0
+TheBUTTON: event 5 button 2 integer 0 no by 0
+TheBUTTON: event 4 button 2 integer 0 no by 0
+TheBUTTON: event 18 button 2 integer 0 no by 0
+TheBUTTON: event 1 button 2 integer 0 no by 0
+== the left button only
+TheBUTTON: event 4 button 3 integer 0 no by 0
+TheBUTTON: event 18 button 3 integer 0 no by 0
+TheCHECKBOX: event 5 button 1 integer 0 no by 0
+TheCHECKBOX: event 4 button 1 integer 0 no by 0
+TheCHECKBOX: event 18 button 1 integer 0 no by 0
+TheCHECKBOX: event 17 button 0 integer 1 yes by 0
+TheCHECKBOX: event 5 button 1 integer 0 no by 0
+TheCHECKBOX: event 4 button 1 integer 0 no by 0
+TheCHECKBOX: event 18 button 1 integer 0 no by 0
+TheCHECKBOX: event 17 button 0 integer 0 no by 0
+TheSIMPLEBUTTON: event 5 button 1 integer 0 no by 0
+TheSIMPLEBUTTON: event 1 button 1 integer 0 no by 0
+TheSIMPLEBUTTON: event 5 button 3 integer 0 no by 0
+TheSIMPLEBUTTON: event 1 button 3 integer 0 no by 0

@@ -233,6 +233,21 @@ pub fn set_align(cpu: &mut dyn Cpu, f: u32, down: u32, across: u32) -> Result<()
     Ok(())
 }
 
+/// One of [`set_align`]'s two, the other left.
+pub fn set_align_one(cpu: &mut dyn Cpu, f: u32, down: bool, v: u32) -> Result<(), String> {
+    for t in texts(f)? {
+        if is_a(t, "CTextFrame") {
+            hook::call_fast(cpu, if down { TEXT_DOWN } else { TEXT_ACROSS }, t, 0, &[v]);
+            unsafe { mem::write_u32(t + 0x23C, 1) };
+        } else if down {
+            hook::call_fast(cpu, STRING_DOWN, t, 0, &[8 << v]);
+        } else {
+            hook::call_fast(cpu, STRING_ACROSS, t, 0, &[1 << v]);
+        }
+    }
+    Ok(())
+}
+
 /// A model's colour, a simple frame's Strings' and Textures'.
 pub fn set_color(cpu: &mut dyn Cpu, f: u32, complex: bool, color: u32) -> Result<(), String> {
     if complex {

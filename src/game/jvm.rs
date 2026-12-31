@@ -14,7 +14,7 @@ pub fn natives() -> impl Iterator<Item = &'static super::features::Native> {
 }
 
 fn natives_named() -> impl Iterator<Item = &'static super::features::Native> {
-    [super::frames::NATIVES, super::screen::NATIVES, super::loading::NATIVES, super::reforged::NATIVES, super::reforged_damage::NATIVES, super::reforged_orders::NATIVES, super::reforged_units::NATIVES, super::reforged_abilities::NATIVES, super::reforged_texts::NATIVES, super::reforged_items::NATIVES, super::reforged_fields::NATIVES, super::reforged_unit_fields::NATIVES, super::reforged_effects::NATIVES, super::reforged_marks::NATIVES, super::reforged_input::NATIVES, super::reforged_sounds::NATIVES, super::reforged_camera::NATIVES, super::reforged_interface::NATIVES, super::reforged_objects::NATIVES, super::reforged_world::NATIVES, super::reforged_equipment::NATIVES, super::reforged_water::NATIVES, super::projectiles::NATIVES, super::buffs::NATIVES, super::illusions::NATIVES, super::maths::NATIVES, super::handles::NATIVES].into_iter().chain(super::war3images::NATIVES.iter().copied()).chain(super::handlelists::NATIVES.iter().copied()).flatten()
+    [super::frames::NATIVES, super::screen::NATIVES, super::loading::NATIVES, super::reforged::NATIVES, super::reforged_damage::NATIVES, super::reforged_orders::NATIVES, super::reforged_units::NATIVES, super::reforged_abilities::NATIVES, super::reforged_texts::NATIVES, super::reforged_items::NATIVES, super::reforged_fields::NATIVES, super::reforged_unit_fields::NATIVES, super::reforged_effects::NATIVES, super::reforged_marks::NATIVES, super::reforged_input::NATIVES, super::reforged_sounds::NATIVES, super::reforged_camera::NATIVES, super::reforged_interface::NATIVES, super::reforged_objects::NATIVES, super::reforged_world::NATIVES, super::reforged_equipment::NATIVES, super::reforged_water::NATIVES, super::projectiles::NATIVES, super::buffs::NATIVES, super::illusions::NATIVES, super::maths::NATIVES, super::handles::NATIVES, super::frame_more::NATIVES].into_iter().chain(super::war3images::NATIVES.iter().copied()).chain(super::handlelists::NATIVES.iter().copied()).flatten()
 }
 
 /// UjAPI's names of natives that are Reforged's but for the `Blz` before
@@ -37,6 +37,45 @@ const SAME: &[&str] = &[
     "UnitClearOrders", "UnitForceStopOrder",
 ];
 
+/// UjAPI's names of frames' natives, and Reforged's they are.
+const SAME_AS: &[(&str, &str)] = &[
+    ("ClearFrameAllPoints", "BlzFrameClearAllPoints"),
+    ("SetFrameRelativePoint", "BlzFrameSetPoint"),
+    ("SetFrameAbsolutePoint", "BlzFrameSetAbsPoint"),
+    ("ShowFrame", "BlzFrameSetVisible"),
+    ("IsFrameVisible", "BlzFrameIsVisible"),
+    ("GetFrameChildrenCount", "BlzFrameGetChildrenCount"),
+    ("GetFrameChild", "BlzFrameGetChild"),
+    ("GetFrameName", "BlzFrameGetName"),
+    ("ClickFrame", "BlzFrameClick"),
+    ("SetFrameText", "BlzFrameSetText"),
+    ("GetFrameText", "BlzFrameGetText"),
+    ("SetFrameTextSizeLimit", "BlzFrameSetTextSizeLimit"),
+    ("GetFrameTextSizeLimit", "BlzFrameGetTextSizeLimit"),
+    ("SetFrameTextColour", "BlzFrameSetTextColor"),
+    ("SetFrameModel", "BlzFrameSetModel"),
+    ("SetFrameEnabled", "BlzFrameSetEnable"),
+    ("SetFrameColour", "BlzFrameSetVertexColor"),
+    ("SetFrameAlpha", "BlzFrameSetAlpha"),
+    ("GetFrameAlpha", "BlzFrameGetAlpha"),
+    ("SetFrameTooltip", "BlzFrameSetTooltip"),
+    ("SetFrameMouseCaged", "BlzFrameCageMouse"),
+    ("SetFrameValue", "BlzFrameSetValue"),
+    ("GetFrameValue", "BlzFrameGetValue"),
+    ("SetFrameMinMaxValues", "BlzFrameSetMinMaxValue"),
+    ("SetFrameStepSize", "BlzFrameSetStepSize"),
+    ("SetFrameSize", "BlzFrameSetSize"),
+    ("GetFrameWidth", "BlzFrameGetWidth"),
+    ("GetFrameHeight", "BlzFrameGetHeight"),
+    ("SetFrameScale", "BlzFrameSetScale"),
+    ("SetFramePriority", "BlzFrameSetLevel"),
+    ("SetFrameParent", "BlzFrameSetParent"),
+    ("SetFrameFont", "BlzFrameSetFont"),
+    ("SetFrameTextAlignment", "BlzFrameSetTextAlignment"),
+    ("GetTriggerFrameReal", "BlzGetTriggerFrameValue"),
+    ("GetTriggerFrameString", "BlzGetTriggerFrameText"),
+];
+
 fn same() -> &'static [super::features::Native] {
     static ALL: std::sync::OnceLock<Vec<super::features::Native>> = std::sync::OnceLock::new();
     ALL.get_or_init(|| {
@@ -44,7 +83,11 @@ fn same() -> &'static [super::features::Native] {
             let its = natives_named().find(|n| n.name.strip_prefix("Blz") == Some(name)).unwrap_or_else(|| panic!("no Blz{name}"));
             super::features::Native { name, signature: its.signature, handler: its.handler }
         };
-        SAME.iter().map(of).collect()
+        let as_that = |&(name, blz): &(&'static str, &str)| {
+            let its = natives_named().find(|n| n.name == blz).unwrap_or_else(|| panic!("no {blz}"));
+            super::features::Native { name, signature: its.signature, handler: its.handler }
+        };
+        SAME.iter().map(of).chain(SAME_AS.iter().map(as_that)).collect()
     })
 }
 

@@ -83,6 +83,9 @@ enum Ref {
     /// A frame neither an origin frame nor found by its name: its
     /// parent's number, its place among the parent's children.
     Child(u32, u32),
+    /// A nameless String or Texture: its simple frame's number, its place
+    /// among those of it.
+    Region(u32, u32),
 }
 
 /// Frames by number. A number is what the frame is, not when it was
@@ -120,6 +123,7 @@ fn number(r: Ref) -> u64 {
         Ref::Made(name, ctx, k) => hash(&mut name.bytes().chain([0]).chain(ctx.to_le_bytes()).chain(k.to_le_bytes())),
         Ref::In(made, name) => hash(&mut [0, 0].into_iter().chain(made.to_le_bytes()).chain(name.bytes())),
         // Its parent's number and its place.
+        Ref::Region(parent, i) => hash(&mut [0, 1].into_iter().chain(parent.to_le_bytes()).chain(i.to_le_bytes())),
         Ref::Child(parent, i) => hash(&mut [0].into_iter().chain(parent.to_le_bytes()).chain(i.to_le_bytes())),
     };
     loop {
@@ -277,6 +281,8 @@ struct Born {
     /// Strings and Textures found: by their frames made (0: the game's),
     /// their name, the context.
     regions: std::collections::HashMap<(u32, String, u32), u32>,
+    /// Those the script renamed, by their numbers (found by them still).
+    renamed: std::collections::HashMap<u32, (u32, bool)>,
 }
 
 static BORN: std::sync::LazyLock<std::sync::Mutex<Born>> = std::sync::LazyLock::new(Default::default);
@@ -308,6 +314,7 @@ impl Born {
                 all.1.iter_mut().filter(|x| x.0 == f).for_each(|x| x.0 = 0);
             }
             self.shadowed.retain(|_, s| s.0 != f);
+            self.renamed.retain(|_, s| s.0 != f);
         }
         self.regions.clear();
     }
@@ -384,6 +391,9 @@ fn within(made: u32, name: &str) -> Option<(u32, bool)> {
 pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
     // An origin frame's number says which (a save's too, the table empty).
     let r = if (1..NAMED).contains(&h) { Ref::Origin((h - 1) / 256, (h - 1) % 256) } else { FRAMES.lock().unwrap().get(&h)?.clone() };
+    if let (Ref::Name(..) | Ref::In(..), Some(&f)) = (&r, BORN.lock().unwrap().renamed.get(&h)) {
+        return Some(f);
+    }
     match r {
         Ref::Origin(k, i) => {
             made_by_now(cpu, k);
@@ -392,6 +402,10 @@ pub fn frame(cpu: &mut dyn Cpu, h: u32) -> Option<(u32, bool)> {
         Ref::Name(n, ctx) => by_name(cpu, &n, ctx),
         Ref::Made(..) => BORN.lock().unwrap().made.get(&h).map(|m| m.1[0]).filter(|f| f.0 != 0),
         Ref::In(made, n) => within(made, &n),
+        Ref::Region(parent, i) => {
+            let (p, _) = frame(cpu, parent)?;
+            crate::game::frame_values::regions_of(p).get(i as usize).map(|&r| (r, false))
+        }
         Ref::Child(parent, i) => {
             let (p, complex) = frame(cpu, parent)?;
             places(p, complex).get(i as usize).filter(|&&c| c != 0).map(|&c| (c, complex))
@@ -489,7 +503,13 @@ fn first_parent(p: u32) -> Option<u32> {
 /// A frame's own name and context (a CFrame's +0x160, +0x164; a
 /// CSimpleFrame's +0x7C, +0x80; a String's or Texture's its FDF name,
 /// +0x84, context 0), "" none.
-fn name_of(p: u32, complex: bool) -> (String, u32) {
+pub(super) fn name_of(p: u32, complex: bool) -> (String, u32) {
+    let (name, ctx) = given_name(p, complex);
+    // One by its type, of no name: our definition's isn't its.
+    (if name.starts_with("wc3run:") { String::new() } else { name }, ctx)
+}
+
+fn given_name(p: u32, complex: bool) -> (String, u32) {
     let (at, ctx) = if complex {
         (rd(p + 0x160), rd(p + 0x164))
     } else if region(p) {
@@ -512,6 +532,10 @@ fn canon(cpu: &mut dyn Cpu, p: u32, complex: bool) -> Option<Ref> {
             }
         }
     }
+    let renamed = BORN.lock().unwrap().renamed.iter().find(|r| r.1.0 == p).map(|r| *r.0);
+    if let Some(h) = renamed {
+        return FRAMES.lock().unwrap().get(&h).cloned();
+    }
     let (name, ctx) = name_of(p, complex);
     let whose = BORN.lock().unwrap().whose.get(&p).copied();
     if let Some(made) = whose {
@@ -525,7 +549,11 @@ fn canon(cpu: &mut dyn Cpu, p: u32, complex: bool) -> Option<Ref> {
         return Some(Ref::Name(name, ctx));
     }
     if region(p) {
-        return None;
+        // (+0x74 the simple frame it's drawn by.)
+        let of = rd(p + 0x74);
+        let i = crate::game::frame_values::regions_of(of).iter().position(|&r| r == p)?;
+        let r = canon(cpu, of, false)?;
+        return Some(Ref::Region(number(r) as u32, i as u32));
     }
     let parent = first_parent(p).unwrap_or_else(|| parent_of(p, complex));
     if parent == 0 {
@@ -588,6 +616,8 @@ struct State {
     hold: u32,
     /// The light on the models in it (`FrameSetLight`, `frame_light`).
     light: Option<crate::game::frame_light::Light>,
+    /// The rest (`frame_more`), in the order it was set.
+    more: Vec<crate::game::frame_more::Set>,
 }
 
 impl State {
@@ -597,10 +627,10 @@ impl State {
     }
 }
 
-const ALPHA: u32 = 0;
+pub(super) const ALPHA: u32 = 0;
 const SCALE: u32 = 1;
-const TEXT_COLOR: u32 = 2;
-const COLOR: u32 = 3;
+pub(super) const TEXT_COLOR: u32 = 2;
+pub(super) const COLOR: u32 = 3;
 /// When a look was last set (a count).
 static LOOKED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
@@ -623,6 +653,12 @@ enum Made {
     /// A frame put under another (`BlzFrameSetParent`): among the others
     /// in their order (a child taken out of a frame destroyed after).
     Parent(u32, u32),
+    /// A frame's name and context set.
+    Named(u32, String, u32),
+    /// An item added to a list: its number (0: the frame given it is its
+    /// item), the list, its text, the frame in it (0 none); taken out.
+    Item { number: u32, list: u32, text: String, inside: u32 },
+    ItemGone(u32, u32),
 }
 
 static MADE: std::sync::Mutex<Vec<Made>> = std::sync::Mutex::new(Vec::new());
@@ -728,12 +764,47 @@ fn make(cpu: &mut dyn Cpu, m: &Made) -> bool {
             // Its deleting destructor (as a frame failed is deleted).
             let d = rd(rd(p) + if complex { 0xD8 } else { 0x08 });
             if d != 0 {
+                let all = with_children(p, complex);
+                crate::game::frame_more::leaving(cpu, &all);
+                unname(cpu, &all);
                 BORN.lock().unwrap().gone(p, complex);
                 hook::call_fast(cpu, d, p, 0, &[1]);
             }
             d != 0
         }
         Made::Parent(h, parent) => set_parent_of(cpu, *h, *parent),
+        Made::Named(h, name, ctx) => {
+            let Some((p, complex)) = frame(cpu, *h) else { return false };
+            if region(p) {
+                log::warn!("frames: a {} isn't renamed", crate::game::inspector::class(p));
+                return false;
+            }
+            unname(cpu, &[(p, complex)]);
+            let s = guest_cstr(name);
+            hook::call_fast(cpu, if complex { RENAME } else { SIMPLE_RENAME }, p, 0, &[s, *ctx]);
+            crate::win::heap::free(s);
+            BORN.lock().unwrap().renamed.insert(*h, (p, complex));
+            true
+        }
+        Made::Item { number, list, text, inside } => {
+            let Some((l, true)) = frame(cpu, *list) else { return false };
+            let inside = frame(cpu, *inside).filter(|f| f.1).map_or(0, |f| f.0);
+            let item = crate::game::frame_more::add_item(cpu, l, text, inside);
+            if item == 0 {
+                log::warn!("frames: a {} takes no items", crate::game::inspector::class(l));
+            } else if *number != 0 {
+                BORN.lock().unwrap().add(*number, item, true);
+            }
+            item != 0
+        }
+        Made::ItemGone(list, item) => {
+            let (Some((l, true)), Some((i, true))) = (frame(cpu, *list), frame(cpu, *item)) else { return false };
+            let all = with_children(i, true);
+            crate::game::frame_more::leaving(cpu, &all);
+            unname(cpu, &all);
+            BORN.lock().unwrap().gone(i, true);
+            crate::game::frame_more::remove_item(cpu, l, i)
+        }
     }
 }
 
@@ -819,6 +890,9 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
         if let Some(n) = s.level {
             said(looks::set_level(cpu, p, complex, n as i32), "BlzFrameSetLevel");
         }
+        for one in &s.more {
+            crate::game::frame_more::put(cpu, h, one);
+        }
     }
     if let (Some(l), Some((p, true))) = (&s.light, frame(cpu, h)) {
         crate::game::frame_light::set(cpu, p, l);
@@ -834,18 +908,22 @@ fn put_ours(cpu: &mut dyn Cpu, h: u32, s: &State) {
 }
 
 /// One of a frame's [`State::looks`] put on it.
-fn put_look(cpu: &mut dyn Cpu, h: u32, what: u32, v: u32) {
+fn put_look(cpu: &mut dyn Cpu, h: u32, what: u32, v: u32) -> bool {
     use crate::game::frame_looks as looks;
-    let Some((p, complex)) = frame(cpu, h) else { return };
+    let Some((p, complex)) = frame(cpu, h) else { return true };
+    // (One picture's of it: its number after.)
+    if what > 0xFF {
+        return crate::game::frame_more::put_look(cpu, h, what & 0xFF == ALPHA, (what >> 8) - 1, v);
+    }
     let (r, native) = match what {
+        // (A simple button of no picture has nothing to be seen through.)
+        ALPHA if !complex && !crate::game::frame_values::has_alpha(p) => return false,
         ALPHA => (Ok(crate::game::frame_values::set_alpha(cpu, p, complex, v)), "BlzFrameSetAlpha"),
         SCALE => (looks::set_scale(cpu, p, complex, f32::from_bits(v)), "BlzFrameSetScale"),
         TEXT_COLOR => (looks::set_text_color(cpu, p, v), "BlzFrameSetTextColor"),
         _ => (looks::set_color(cpu, p, complex, v), "BlzFrameSetVertexColor"),
     };
-    if let Err(e) = r {
-        log::warn!("frames: {native}: {e}");
-    }
+    r.inspect_err(|e| log::warn!("frames: {native}: {e}")).is_ok()
 }
 
 /// A frame's tooltip put on it.
@@ -954,6 +1032,7 @@ pub fn settle(cpu: &mut dyn Cpu) {
     // What the script made, made again on another UI first.
     if MADE_ON.swap(ui, std::sync::atomic::Ordering::Relaxed) != ui {
         *BORN.lock().unwrap() = Born::default();
+        crate::game::frame_more::forget();
         let made = MADE.lock().unwrap().clone();
         for m in &made {
             make(cpu, m);
@@ -1007,6 +1086,7 @@ const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 /// put on it as it's made (after its constructor; again, all of them,
 /// after its dialogs are), before the game draws or changes it.
 pub fn install(cpu: &mut dyn Cpu) {
+    crate::game::frame_more::install(cpu);
     crate::game::holds::install_traced(cpu);
     crate::game::frame_events::install(cpu);
     crate::game::reforged_orders::install(cpu);
@@ -1120,6 +1200,11 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, made);
                 saved::bytes(w, name.as_bytes());
             }
+            Ref::Region(parent, i) => {
+                saved::u32(w, 4);
+                saved::u32(w, parent);
+                saved::u32(w, i);
+            }
             Ref::Origin(..) => unreachable!("origin frames aren't in the table"),
         }
     }
@@ -1192,6 +1277,7 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, v);
             }
         }
+        crate::game::frame_more::save(w, &s.more);
     }
     saved::u32(w, CURSOR.load(std::sync::atomic::Ordering::Relaxed));
     saved::u32(w, crate::game::frame_cage::CAGE.load(std::sync::atomic::Ordering::Relaxed));
@@ -1226,13 +1312,32 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, *h);
                 saved::u32(w, *parent);
             }
+            Made::Named(h, name, ctx) => {
+                saved::u32(w, 5);
+                saved::u32(w, *h);
+                saved::bytes(w, name.as_bytes());
+                saved::u32(w, *ctx);
+            }
+            Made::Item { number, list, text, inside } => {
+                saved::u32(w, 6);
+                saved::u32(w, *number);
+                saved::u32(w, *list);
+                saved::bytes(w, text.as_bytes());
+                saved::u32(w, *inside);
+            }
+            Made::ItemGone(list, item) => {
+                saved::u32(w, 7);
+                saved::u32(w, *list);
+                saved::u32(w, *item);
+            }
         }
     }
     crate::game::frame_events::save(w);
 }
 
 /// The frames of a save: put on the game's UI as the script next runs.
-pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+/// (`more`: with what `frame_more` sets, from the save's version 15 on.)
+pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool) -> Result<(), String> {
     let mut names = std::collections::BTreeMap::new();
     for _ in 0..r.u32()? {
         let n = r.u32()?;
@@ -1244,6 +1349,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             1 => Ref::Child(r.u32()?, r.u32()?),
             2 => Ref::Made(String::from_utf8_lossy(r.bytes()?).into_owned(), r.u32()?, r.u32()?),
             3 => Ref::In(r.u32()?, String::from_utf8_lossy(r.bytes()?).into_owned()),
+            4 => Ref::Region(r.u32()?, r.u32()?),
             k => return Err(format!("frames: a frame found by a way of number {k}")),
         };
         names.insert(n, f);
@@ -1297,6 +1403,9 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
         if has & 0x4000 != 0 {
             s.light = Some(crate::game::frame_light::Light { along: [r.u32()?, r.u32()?, r.u32()?], color: r.u32()?, ambient: r.u32()? });
         }
+        if more {
+            s.more = crate::game::frame_more::load(r)?;
+        }
         states.insert(h, s);
     }
     let cursor = r.u32()?;
@@ -1317,6 +1426,9 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             }
             3 => Made::Destroyed(r.u32()?),
             4 => Made::Parent(r.u32()?, r.u32()?),
+            5 => Made::Named(r.u32()?, String::from_utf8_lossy(r.bytes()?).into_owned(), r.u32()?),
+            6 => Made::Item { number: r.u32()?, list: r.u32()?, text: String::from_utf8_lossy(r.bytes()?).into_owned(), inside: r.u32()? },
+            7 => Made::ItemGone(r.u32()?, r.u32()?),
             k => return Err(format!("frames: a thing made of kind {k}")),
         });
     }
@@ -1351,6 +1463,7 @@ pub fn forget() {
     MADE.lock().unwrap().clear();
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     crate::game::holds::clear();
+    crate::game::frame_more::forget();
     crate::game::frame_events::forget();
     crate::game::reforged_orders::forget();
     crate::game::frame_looks::forget();
@@ -1373,7 +1486,7 @@ fn get_origin_frame(c: &mut Call) -> u64 {
     number(Ref::Origin(kind, i))
 }
 
-fn get_frame_by_name(c: &mut Call) -> u64 {
+pub(super) fn get_frame_by_name(c: &mut Call) -> u64 {
     let (id, ctx) = (c.arg(0), c.arg(1));
     let name = text(c.cpu, id);
     settle(c.cpu);
@@ -1438,7 +1551,7 @@ fn clear_all_points(c: &mut Call) -> u64 {
     0
 }
 
-fn set_all_points(c: &mut Call) -> u64 {
+pub(super) fn set_all_points(c: &mut Call) -> u64 {
     let [f, rel, ..] = c.args();
     if rel != 0 {
         change(c.cpu, f, |s| {
@@ -1452,9 +1565,89 @@ fn set_all_points(c: &mut Call) -> u64 {
 fn set_size(c: &mut Call) -> u64 {
     let [f, w, h, ..] = c.args();
     let size = (rd(w), rd(h));
-    STATES.lock().unwrap().entry(f).or_default().size = None;
-    change(c.cpu, f, |s| s.size = Some(size));
+    set_size_of(c.cpu, f, size);
     0
+}
+
+pub(super) fn set_size_of(cpu: &mut dyn Cpu, f: u32, size: (u32, u32)) {
+    STATES.lock().unwrap().entry(f).or_default().size = None;
+    change(cpu, f, |s| s.size = Some(size));
+}
+
+/// Something of `frame_more`'s set: the last of its kind and number, put
+/// each time (the game may have changed it).
+pub(super) fn set_more(cpu: &mut dyn Cpu, h: u32, one: crate::game::frame_more::Set) {
+    if h == 0 {
+        return;
+    }
+    settle(cpu);
+    // What the frame didn't take isn't kept.
+    let mut took = true;
+    crate::game::holds::ours(|| took = crate::game::frame_more::put(cpu, h, &one));
+    if took {
+        let mut states = STATES.lock().unwrap();
+        let more = &mut states.entry(h).or_default().more;
+        more.retain(|s| (s.what, s.which) != (one.what, one.which));
+        more.push(one);
+    }
+}
+
+/// One of `frame_more`'s forgotten: another native set it after.
+fn unset(h: u32, is: impl Fn(&crate::game::frame_more::Set) -> bool) {
+    if let Some(s) = STATES.lock().unwrap().get_mut(&h) {
+        s.more.retain(|s| !is(s));
+    }
+}
+
+/// A frame's own number (0: none).
+pub(super) fn handle_of(cpu: &mut dyn Cpu, p: u32, complex: bool) -> u64 {
+    canon(cpu, p, complex).map_or(0, number)
+}
+
+/// The model the script gave a frame.
+pub(super) fn model_of(h: u32) -> Option<String> {
+    STATES.lock().unwrap().get(&h)?.model.as_ref().map(|m| m.0.clone())
+}
+
+/// A frame's name and context set: found by them, no more by the old.
+pub(super) fn rename(cpu: &mut dyn Cpu, h: u32, name: String, ctx: u32) {
+    if h != 0 {
+        made(cpu, Made::Named(h, name, ctx));
+    }
+}
+
+/// An item added to a list: its number.
+pub(super) fn item_made(cpu: &mut dyn Cpu, list: u32, text: String, inside: u32) -> u64 {
+    settle(cpu);
+    let is = |f: Option<(u32, bool)>, class: &str| f.is_some_and(|f| crate::game::inspector::is_a(f.0, class));
+    // A group's box is its item itself.
+    if is(frame(cpu, inside), "CCheckBox") && is(frame(cpu, list), "CRadioGroup") {
+        return if made(cpu, Made::Item { number: 0, list, text, inside }) { inside as u64 } else { 0 };
+    }
+    let name = format!("wc3run:item:{list}");
+    let number = next(&name, 0);
+    if list == 0 || number == 0 || !made(cpu, Made::Item { number, list, text, inside }) {
+        return 0;
+    }
+    *TIMES.lock().unwrap().entry((name, 0)).or_insert(0) += 1;
+    number as u64
+}
+
+/// An item taken out of its list and gone, its state and events with it.
+pub(super) fn item_gone(cpu: &mut dyn Cpu, list: u32, item: u32) {
+    let there = crate::game::frame_events::there(cpu);
+    if made(cpu, Made::ItemGone(list, item)) {
+        STATES.lock().unwrap().remove(&item);
+        crate::game::frame_events::prune(cpu, there);
+    }
+}
+
+/// A frame of a definition's, nobody's yet, of no name.
+pub(super) fn created(cpu: &mut dyn Cpu, def: &str, parent: u32) -> u32 {
+    let s = guest_cstr(def);
+    let f = hook::call_fast(cpu, CREATE_FRAME, s, parent, &[0, 0, 0]);
+    crate::win::heap::free(s);
+    f
 }
 
 fn get_width(c: &mut Call) -> u64 {
@@ -1478,6 +1671,11 @@ fn set_visible(c: &mut Call) -> u64 {
 fn set_text(c: &mut Call) -> u64 {
     let [f, id, ..] = c.args();
     let t = text(c.cpu, id);
+    set_text_of(c.cpu, f, t);
+    0
+}
+
+pub(super) fn set_text_of(cpu: &mut dyn Cpu, f: u32, t: String) {
     // Put each time (the game may change it itself: a count, a name).
     {
         let mut states = STATES.lock().unwrap();
@@ -1485,13 +1683,19 @@ fn set_text(c: &mut Call) -> u64 {
         s.text = None;
         s.added.clear();
     }
-    change(c.cpu, f, |s| s.text = Some(t));
-    0
+    change(cpu, f, |s| s.text = Some(t));
+    // Cut by the limit an edit box has now, not the next.
+    if let Some((p, _)) = frame(cpu, f)
+        && crate::game::inspector::is_a(p, "CEditBox")
+        && let Some(s) = STATES.lock().unwrap().get_mut(&f)
+    {
+        s.text = crate::game::inspector::text_of(p);
+    }
 }
 
 /// `BlzFrameAddText`: a line more in a text area, as many kept as it
 /// shows (its FDF's TextAreaMaxLines).
-fn add_text(c: &mut Call) -> u64 {
+pub(super) fn add_text(c: &mut Call) -> u64 {
     let [f, id, ..] = c.args();
     let t = text(c.cpu, id);
     settle(c.cpu);
@@ -1536,6 +1740,9 @@ fn set_texture(c: &mut Call) -> u64 {
     // (Its flag, Reforged's tiling, not had here.)
     let [f, id, _flag, blend, ..] = c.args();
     let file = text(c.cpu, id);
+    if frame(c.cpu, f).is_some_and(|x| !crate::game::inspector::is_a(x.0, "CControl")) {
+        unset(f, |s| s.what == crate::game::frame_more::BACKDROP && s.which <= 1);
+    }
     STATES.lock().unwrap().entry(f).or_default().texture = None;
     change(c.cpu, f, |s| s.texture = Some((file, blend != 0)));
     0
@@ -1615,7 +1822,7 @@ pub(super) fn is_shown(p: u32, complex: bool) -> bool {
 
 /// What a native sets, put each time (the player, the game change it
 /// too): `State`'s field forgotten, then set.
-fn set_value(c: &mut Call) -> u64 {
+pub(super) fn set_value(c: &mut Call) -> u64 {
     let [f, v, ..] = c.args();
     let v = rd(v);
     STATES.lock().unwrap().entry(f).or_default().value = None;
@@ -1683,6 +1890,7 @@ fn get_limit(c: &mut Call) -> u64 {
 
 fn set_enable(c: &mut Call) -> u64 {
     let [f, on, ..] = c.args();
+    unset(f, |s| s.what == crate::game::frame_more::STATE);
     STATES.lock().unwrap().entry(f).or_default().enabled = None;
     change(c.cpu, f, |s| s.enabled = Some(on != 0));
     0
@@ -1695,7 +1903,7 @@ fn get_enable(c: &mut Call) -> u64 {
 }
 
 /// (Not kept: the keyboard is the player's.)
-fn set_focus(c: &mut Call) -> u64 {
+pub(super) fn set_focus(c: &mut Call) -> u64 {
     let [f, on, ..] = c.args();
     settle(c.cpu);
     if let Some((p, _)) = frame(c.cpu, f)
@@ -1714,11 +1922,18 @@ fn set_alpha(c: &mut Call) -> u64 {
 }
 
 /// One of [`State::looks`] set now.
-fn look(cpu: &mut dyn Cpu, h: u32, what: u32, v: u32) {
+pub(super) fn look(cpu: &mut dyn Cpu, h: u32, what: u32, v: u32) {
     let when = LOOKED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
-    change(cpu, h, |s| {
-        s.looks.insert(what, (when, v));
-    });
+    if h == 0 {
+        return;
+    }
+    settle(cpu);
+    // What the frame didn't take isn't kept.
+    let mut took = true;
+    crate::game::holds::ours(|| took = put_look(cpu, h, what, v));
+    if took {
+        STATES.lock().unwrap().entry(h).or_default().looks.insert(what, (when, v));
+    }
 }
 
 fn set_scale(c: &mut Call) -> u64 {
@@ -1762,6 +1977,7 @@ fn set_align(c: &mut Call) -> u64 {
         log::warn!("frames: BlzFrameSetTextAlignment: {down} down (0 to 2), {across} across (3 to 5)");
         return 0;
     }
+    unset(f, |s| s.what == crate::game::frame_more::ALIGN);
     STATES.lock().unwrap().entry(f).or_default().align = None;
     change(c.cpu, f, |s| s.align = Some((down, across - 3)));
     0
@@ -1885,6 +2101,23 @@ fn clear_light(c: &mut Call) -> u64 {
     0
 }
 
+/// Frames about to go (or to be renamed) that the game's tables of names
+/// haven't: their names taken off them. The table keeps the last of a name,
+/// forgets it with any of them, and the game falls taking out one it hasn't.
+fn unname(cpu: &mut dyn Cpu, all: &[(u32, bool)]) {
+    let mut seen = std::collections::HashSet::new();
+    for &(f, complex) in all {
+        let (name, ctx) = given_name(f, complex);
+        if name.is_empty() {
+            continue;
+        }
+        let there = tabled(cpu, &name, ctx).is_some_and(|t| t.1 == complex);
+        if !seen.insert((name, ctx, complex)) || !there {
+            unsafe { mem::write(rd(f + if complex { 0x160 } else { 0x7C }), &[0]) };
+        }
+    }
+}
+
 /// Something made now, and kept to be made again (a load) if it was.
 fn made(cpu: &mut dyn Cpu, m: Made) -> bool {
     settle(cpu);
@@ -1901,6 +2134,11 @@ fn made(cpu: &mut dyn Cpu, m: Made) -> bool {
             if h == last {
                 all.pop();
             }
+        }
+        if let (Made::Named(h, ..), Some(Made::Named(last, ..))) = (&m, all.last())
+            && h == last
+        {
+            all.pop();
         }
         all.push(m);
     }

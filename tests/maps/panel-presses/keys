@@ -1,0 +1,11 @@
+# The button: left, middle, right (it takes all three); then the check box,
+# the simple button, and the button with the right one taken off again.
++7000ms:click 0.25 0.5
++7600ms:mclick 0.25 0.5
++8200ms:rclick 0.25 0.5
++8800ms:click 0.5 0.5
++9400ms:click 0.5 0.5
++10000ms:click 0.75 0.5
++10600ms:rclick 0.75 0.5
++12600ms:rclick 0.25 0.5
++13200ms:click 0.25 0.5

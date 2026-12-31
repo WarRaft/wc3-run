@@ -15,6 +15,7 @@ pub mod frame_cage;
 pub mod frame_scroll;
 pub mod frame_events;
 pub mod frame_looks;
+pub mod frame_more;
 pub mod frame_values;
 pub mod frames;
 pub mod ground;

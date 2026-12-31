@@ -69,6 +69,9 @@ pub fn value(cpu: &mut dyn Cpu, f: u32) -> f32 {
     match () {
         _ if is_a(f, "CSlider") => real(f + 0x1F4),
         // (Its bar's: `frame_scroll`.)
+        // (One of no lines, +0x1F8, or not laid out yet, its layout's +0x54,
+        // has 1 till it's drawn, which isn't at the same time for each player.)
+        _ if is_a(f, "CTextArea") && (rd(f + 0x1F8) == 0 || rd(f + 0xB4 + 0x54) == 0) => 0.0,
         _ if is_a(f, "CTextArea") => real(rd(f + 0x20C) + 0x1F4),
         _ if is_a(f, "CStatusBar") => real(f + 0x1BC),
         _ if is_a(f, "CSimpleStatusBar") => real(f + 0x130),
@@ -208,6 +211,11 @@ pub fn alpha(f: u32, complex: bool) -> u32 {
     } else {
         regions_of(f).first().map_or(255, |&r| rd(r + 0x68) & 0xFF)
     }
+}
+
+/// Whether a simple frame has anything an alpha is of.
+pub fn has_alpha(f: u32) -> bool {
+    is_a(f, "CSimpleRegion") || !regions_of(f).is_empty() || !super::frames::children_of(f, false).is_empty()
 }
 
 /// How opaque a frame is, its children too.
