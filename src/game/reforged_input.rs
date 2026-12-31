@@ -18,7 +18,7 @@
 
 use crate::cpu::{Call, Cpu, Handler};
 use crate::game::features::Native;
-use crate::game::{frame_events, frames, reforged_orders};
+use crate::game::{frame_events, frames, handlelists, reforged_orders};
 use crate::win::host;
 use crate::win::window::Msg;
 use crate::{hook, mem};
@@ -47,12 +47,23 @@ const WINDOWS: u32 = 8;
 /// prefix, its data).
 pub const INPUT: &str = "wc3run\\input";
 pub const SYNC: &str = "wc3run\\sync";
+/// A value of a hashtable synced (UjAPI's `SyncSaved...`).
+pub const TABLE: &str = "wc3run\\table";
 /// A command's string, at most.
 const LONGEST: usize = 255;
 
 /// The game's natives (cdecl).
 const REGISTER_PLAYER_EVENT: u32 = 0x6F3D_1C90;
 const LOCATION: u32 = 0x6F3D_03B0;
+const TRIGGER_PLAYER: u32 = 0x6F3B_B280;
+const SAVE_INTEGER: u32 = 0x6F3C_A200;
+const SAVE_REAL: u32 = 0x6F3C_A240;
+const SAVE_BOOLEAN: u32 = 0x6F3C_A280;
+const LOAD_INTEGER: u32 = 0x6F3C_AA90;
+const LOAD_REAL: u32 = 0x6F3C_AAD0;
+const LOAD_BOOLEAN: u32 = 0x6F3C_AB10;
+/// A hashtable by its handle (fastcall; 0 none).
+const TABLE_OF: u32 = 0x6F3B_ED90;
 /// A player by its handle (fastcall; 0 none), its number (a byte).
 const PLAYER_OF: u32 = 0x6F3B_D4D0;
 const PLAYER_NUMBER: u32 = 0x30;
@@ -101,6 +112,8 @@ enum What {
     Any(u32),
     Key { key: u32, meta: u32, down: bool },
     Prefix(Vec<u8>),
+    /// A hashtable (its handle) a value came to.
+    Table(u32),
 }
 
 /// A trigger registered: its handle, its agent's id (another trigger may
@@ -124,6 +137,10 @@ enum Event {
     /// bits.
     Mouse { event: u32, button: u32, at: [u32; 2] },
     Sync { prefix: Vec<u8>, data: Vec<u8> },
+    /// A value of a hashtable: of which type (UjAPI's `variabletype`: 4
+    /// integer, 5 real, 6 string, 7 handle, 8 boolean), the hashtable's
+    /// handle, the keys; the value's bits, or the string.
+    Table { kind: u32, table: u32, keys: [u32; 2], value: u32, text: Vec<u8> },
 }
 
 impl Event {
@@ -133,7 +150,7 @@ impl Event {
             Event::Key { down: true, .. } => KEY_DOWN,
             Event::Key { .. } => KEY_UP,
             Event::Mouse { event, .. } => *event,
-            Event::Sync { .. } => SYNC_DATA,
+            Event::Sync { .. } | Event::Table { .. } => SYNC_DATA,
         }
     }
 
@@ -141,9 +158,11 @@ impl Event {
     fn is(&self, what: &What) -> bool {
         match (what, self) {
             (What::Any(KEY), Event::Key { .. }) => true,
+            (What::Any(_), Event::Table { .. }) => false,
             (What::Any(n), e) => *n == e.number(),
             (What::Key { key: k, meta: m, down: d }, Event::Key { key, side, meta, down }) => (k == key || k == side) && m == meta && d == down,
             (What::Prefix(p), Event::Sync { prefix, .. }) => p == prefix,
+            (What::Table(h), Event::Table { table, .. }) => h == table,
             _ => false,
         }
     }
@@ -154,16 +173,18 @@ impl Event {
             Event::Key { key, side, meta, down } => (format!("k {key:x} {side:x} {meta:x} {:x}", *down as u32).into(), Vec::new()),
             Event::Mouse { event, button, at } => (format!("m {event:x} {button:x} {:x} {:x}", at[0], at[1]).into(), Vec::new()),
             Event::Sync { prefix, data } => (cut(prefix).into(), cut(data).into()),
+            Event::Table { kind, table, keys: [a, b], value, text } => (format!("t {kind:x} {table:x} {a:x} {b:x} {value:x}").into(), cut(text).into()),
         }
     }
 
-    fn read(numbers: &[u8]) -> Option<Event> {
+    fn read(numbers: &[u8], text: &[u8]) -> Option<Event> {
         let numbers = std::str::from_utf8(numbers).ok()?;
         let (kind, rest) = numbers.split_once(' ')?;
         let n: Vec<u32> = rest.split(' ').map(|x| u32::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
         match (kind, &n[..]) {
             ("k", &[key, side, meta, down]) => Some(Event::Key { key, side, meta, down: down != 0 }),
             ("m", &[event, button, x, y]) if (MOUSE_DOWN..=MOUSE_MOVE).contains(&event) => Some(Event::Mouse { event, button, at: [x, y] }),
+            ("t", &[kind @ 4..=8, table, a, b, value]) => Some(Event::Table { kind, table, keys: [a, b], value, text: text.into() }),
             _ => None,
         }
     }
@@ -446,11 +467,14 @@ fn send(cpu: &mut dyn Cpu, e: Event) {
 
 /// The command comes to every player's game: the triggers run.
 pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>) {
-    let e = if cache == SYNC { Some(Event::Sync { prefix: a, data: b }) } else { Event::read(&a) };
+    let e = if cache == SYNC { Some(Event::Sync { prefix: a, data: b }) } else { Event::read(&a, &b) };
     let Some(e) = e else {
         log::warn!("input: an event of player {player} not read");
         return;
     };
+    if let Event::Table { .. } = e {
+        put(cpu, &e);
+    }
     let all: Vec<Registered> = REGISTERED.lock().unwrap().iter().filter(|r| r.player == player && e.is(&r.what)).cloned().collect();
     for r in all {
         // One before may have destroyed it.
@@ -537,6 +561,82 @@ fn sync_prefix(c: &mut Call) -> u64 {
 fn sync_data(c: &mut Call) -> u64 {
     match now(c.cpu) {
         Some(Event::Sync { data, .. }) => frames::give_string(c.cpu, &data),
+        _ => 0,
+    }
+}
+
+/// UjAPI's: whose data it is.
+fn sync_player(c: &mut Call) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Sync { .. } | Event::Table { .. }) => c.cpu.call(TRIGGER_PLAYER, &[]) as u64,
+        _ => 0,
+    }
+}
+
+// UjAPI's hashtables synced: what this player's holds sent to every player's
+// game, kept there under the same keys, the triggers told then.
+
+/// A hashtable's value of a type (`Event::Table`'s), not a string.
+fn value(cpu: &mut dyn Cpu, kind: u32, table: u32, [a, b]: [u32; 2]) -> u32 {
+    let of = match kind {
+        4 => LOAD_INTEGER,
+        5 => LOAD_REAL,
+        7 => return crate::game::projectiles::loaded(cpu, table, a, b),
+        _ => LOAD_BOOLEAN,
+    };
+    cpu.call(of, &[table, a, b])
+}
+
+/// One that came, put in the hashtable.
+fn put(cpu: &mut dyn Cpu, e: &Event) {
+    let Event::Table { kind, table, keys: [a, b], value, text } = e else { return };
+    if hook::call_fast(cpu, TABLE_OF, *table, 0, &[]) == 0 {
+        return;
+    }
+    match kind {
+        4 => _ = cpu.call(SAVE_INTEGER, &[*table, *a, *b, *value]),
+        5 => {
+            let at = crate::win::heap::alloc(4);
+            unsafe { mem::write_u32(at, *value) };
+            cpu.call(SAVE_REAL, &[*table, *a, *b, at]);
+            crate::win::heap::free(at);
+        }
+        6 => crate::game::projectiles::save_text(cpu, *table, *a, *b, text),
+        // (One of this player's alone isn't another's.)
+        7 if handlelists::object(cpu, *value).is_some() => _ = crate::game::projectiles::save_in(cpu, *table, *a, *b, *value),
+        7 => {}
+        _ => _ = cpu.call(SAVE_BOOLEAN, &[*table, *a, *b, *value]),
+    }
+}
+
+/// `kind`'s value sent; one the hashtable hasn't is sent as it's read: 0, "".
+fn send_saved(c: &mut Call, kind: u32) -> u64 {
+    let [table, a, b, ..] = c.args();
+    if hook::call_fast(c.cpu, TABLE_OF, table, 0, &[]) == 0 || hook::call_fast(c.cpu, IN_REPLAY, 0, 0, &[]) != 0 {
+        return 0;
+    }
+    let (value, text) = match kind {
+        6 => (0, crate::game::projectiles::loaded_text(c.cpu, table, a, b)),
+        _ => (value(c.cpu, kind, table, [a, b]), Vec::new()),
+    };
+    let e = Event::Table { kind, table, keys: [a, b], value, text };
+    let (a, b) = e.written();
+    frame_events::send_as(c.cpu, TABLE, &a, &b);
+    0
+}
+
+fn register_table(c: &mut Call) -> u64 {
+    let [trigger, player, table, ..] = c.args();
+    if hook::call_fast(c.cpu, TABLE_OF, table, 0, &[]) == 0 {
+        return 0;
+    }
+    register(c, trigger, player, What::Table(table))
+}
+
+/// Of the value told of.
+fn of_table(c: &mut Call, f: fn(u32, u32, [u32; 2]) -> u32) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Table { kind, table, keys, .. }) => f(kind, table, keys) as u64,
         _ => 0,
     }
 }
@@ -684,6 +784,7 @@ pub fn save(w: &mut Vec<u8>) {
                 saved::u32(w, 2);
                 saved::bytes(w, p);
             }
+            What::Table(h) => [3, *h].iter().for_each(|x| saved::u32(w, *x)),
         }
     }
     let told = TOLD.lock().unwrap();
@@ -707,6 +808,7 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<()
             0 => What::Any(r.u32()?),
             1 => What::Key { key: r.u32()?, meta: r.u32()?, down: r.u32()? != 0 },
             2 => What::Prefix(r.bytes()?.to_vec()),
+            3 => What::Table(r.u32()?),
             k => return Err(format!("an event of kind {k}")),
         };
         all.push(Registered { trigger, agent, player, what });
@@ -716,7 +818,7 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<()
     for _ in 0..r.u32()? {
         let (n, sync) = (r.u32()?, r.u32()? != 0);
         let (a, b) = (r.bytes()?.to_vec(), r.bytes()?.to_vec());
-        let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a).ok_or("an event not read")? };
+        let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a, &b).ok_or("an event not read")? };
         told.insert(n, e);
     }
     if !all.is_empty() {
@@ -747,6 +849,18 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzGetMouseScreenPosY", signature: "()I", handler: screen_y },
     Native { name: "BlzGetMouseFocusUnit", signature: "()Hunit;", handler: focus_unit },
     Native { name: "BlzSetMousePos", signature: "(II)V", handler: set_mouse },
+    // UjAPI's.
+    Native { name: "GetTriggerSyncPlayer", signature: "()Hplayer;", handler: sync_player },
+    Native { name: "TriggerRegisterPlayerHashtableDataSyncEvent", signature: "(Htrigger;Hplayer;Hhashtable;)Hevent;", handler: register_table },
+    Native { name: "SyncSavedInteger", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 4) },
+    Native { name: "SyncSavedReal", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 5) },
+    Native { name: "SyncSavedString", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 6) },
+    Native { name: "SyncSavedHandle", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 7) },
+    Native { name: "SyncSavedBoolean", signature: "(Hhashtable;II)V", handler: |c| send_saved(c, 8) },
+    Native { name: "GetSyncSavedVariableType", signature: "()Hvariabletype;", handler: |c| of_table(c, |kind, _, _| kind) },
+    Native { name: "GetSyncSavedHashtable", signature: "()Hhashtable;", handler: |c| of_table(c, |_, table, _| table) },
+    Native { name: "GetSyncSavedParentKey", signature: "()I", handler: |c| of_table(c, |_, _, keys| keys[0]) },
+    Native { name: "GetSyncSavedChildKey", signature: "()I", handler: |c| of_table(c, |_, _, keys| keys[1]) },
 ];
 
 #[cfg(test)]

@@ -336,6 +336,9 @@ const FIELDS: &[Field] = &[
     field(b"usew", Unit, Bool, Seen(0x94), Any, circles),
     field(b"uatg", Unit, Bool, Nothing, Any, nothing),
     field(b"ufhp", Unit, Bool, Nothing, Any, nothing),
+    // (UjAPI's: the type's, not to be set.)
+    field(b"uabi", Unit, Text, Nothing, Any, nothing),
+    field(b"uhab", Unit, Text, Nothing, Any, nothing),
     field(b"unam", Unit, Text, Nothing, Any, nothing),
     field(b"upro", Unit, Text, Nothing, Any, nothing),
     field(b"uubs", Unit, Text, Seen(0x48), Any, ubersplat),
@@ -932,6 +935,14 @@ fn set_field(c: &mut Call, of: Of, kind: Kind) -> u64 {
 
 const NAME: u32 = id(b"unam");
 const PROPER_NAME: u32 = id(b"upro");
+/// The lists of a type's abilities, where its record has them.
+const LISTS: [(u32, u32); 2] = [(id(b"uabi"), 0x274), (id(b"uhab"), 0x280)];
+
+/// The type's list of abilities, `uabi` or a hero's, `uhab`: "AInv,Ahar".
+fn list(cpu: &mut dyn Cpu, unit: u32, at: u32) -> String {
+    let r = record(cpu, UNITS, rd(unit + TYPE));
+    if r == 0 { String::new() } else { chars(fast(cpu, CHARS, r + at, 0)) }
+}
 
 fn get_text(c: &mut Call, of: Of) -> u64 {
     let s = match asked(c, of, Text) {
@@ -941,13 +952,19 @@ fn get_text(c: &mut Call, of: Of) -> u64 {
         Some((f, on)) if f.code == NAME || f.code == PROPER_NAME => {
             return c.cpu.call(if f.code == NAME { N_NAME } else { N_PROPER_NAME }, &[on.handle]) as u64;
         }
-        Some((f, on)) => chars(get(c.cpu, f, on)),
+        Some((f, on)) => match LISTS.iter().find(|l| l.0 == f.code) {
+            Some(l) => list(c.cpu, on.object, l.1),
+            None => chars(get(c.cpu, f, on)),
+        },
     };
     super::frames::give_string(c.cpu, &s)
 }
 
 fn set_text(c: &mut Call, of: Of) -> u64 {
     let Some((f, on)) = asked(c, of, Text) else { return 0 };
+    if LISTS.iter().any(|l| l.0 == f.code) {
+        return 0;
+    }
     let s = c.arg(if of == Weapon { 3 } else { 2 });
     let s = super::frames::text(c.cpu, s);
     if f.code == NAME || f.code == PROPER_NAME {

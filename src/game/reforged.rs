@@ -150,6 +150,8 @@ pub const NATIVES: &[Native] = &[
     Native { name: "ConvertMouseButtonType", signature: "(I)Hmousebuttontype;", handler: convert },
     Native { name: "ConvertAnimType", signature: "(I)Hanimtype;", handler: convert },
     Native { name: "ConvertSubAnimType", signature: "(I)Hsubanimtype;", handler: convert },
+    // (UjAPI's.)
+    Native { name: "ConvertVariableType", signature: "(I)Hvariabletype;", handler: convert },
     Native { name: "ConvertOsKeyType", signature: "(I)Hoskeytype;", handler: convert },
     Native { name: "ConvertAbilityIntegerField", signature: "(I)Habilityintegerfield;", handler: convert },
     Native { name: "ConvertAbilityRealField", signature: "(I)Habilityrealfield;", handler: convert },

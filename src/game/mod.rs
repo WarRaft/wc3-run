@@ -66,6 +66,7 @@ mod frees;
 mod frees_sites;
 pub mod war3images;
 pub mod handlelists;
+pub mod deaths;
 pub mod handles;
 mod water;
 mod wrappers;

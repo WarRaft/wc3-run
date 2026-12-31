@@ -1458,6 +1458,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::handles::save(&mut w);
     crate::game::buffs::save(&mut w);
     crate::game::projectiles::save(&mut w);
+    crate::game::deaths::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1641,8 +1642,10 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     }
     if version >= 14 {
         crate::game::projectiles::load(cpu, &mut r)?;
+        crate::game::deaths::load(&mut r)?;
     } else {
         crate::game::projectiles::forget();
+        crate::game::deaths::forget();
     }
     Ok(waiting)
 }

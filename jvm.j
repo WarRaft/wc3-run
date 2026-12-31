@@ -60,6 +60,7 @@ type war3image extends agent
 type widget extends war3image
 type effect extends war3image
 type trackable extends war3image
+type variabletype extends handle
 type projectile extends war3image
 type handlelist extends agent
 // A missile in flight, or made by the script and not launched yet; its class.
@@ -1517,6 +1518,20 @@ native SaveProjectileHandle takes hashtable whichHashtable, integer parentKey, i
 native LoadProjectileHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns projectile
 constant native ConvertProjectileType takes integer i returns projectiletype
 
+// Hashtables synced, whose the data is
+constant native ConvertVariableType takes integer i returns variabletype
+native GetSyncSavedChildKey takes nothing returns integer
+native GetSyncSavedHashtable takes nothing returns hashtable
+native GetSyncSavedParentKey takes nothing returns integer
+native GetSyncSavedVariableType takes nothing returns variabletype
+native GetTriggerSyncPlayer takes nothing returns player
+native SyncSavedBoolean takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
+native SyncSavedHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
+native SyncSavedInteger takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
+native SyncSavedReal takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
+native SyncSavedString takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
+native TriggerRegisterPlayerHashtableDataSyncEvent takes trigger whichTrigger, player whichPlayer, hashtable whichHashtable returns event
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
@@ -2854,6 +2869,8 @@ globals
     constant unitbooleanfield UNIT_BF_HAS_WATER_SHADOW = ConvertUnitBooleanField('ushr')
     constant unitbooleanfield UNIT_BF_SHOW_AIR_TO_GROUND = ConvertUnitBooleanField('uatg')
     constant unitbooleanfield UNIT_BF_FORCE_DISPLAY_HP = ConvertUnitBooleanField('ufhp')
+    constant unitstringfield UNIT_SF_ABILITY_LIST = ConvertUnitStringField('uabi')
+    constant unitstringfield UNIT_SF_HERO_ABILITY_LIST = ConvertUnitStringField('uhab')
     constant unitstringfield UNIT_SF_NAME = ConvertUnitStringField('unam')
     constant unitstringfield UNIT_SF_PROPER_NAMES = ConvertUnitStringField('upro')
     constant unitstringfield UNIT_SF_GROUND_TEXTURE = ConvertUnitStringField('uubs')
@@ -2945,6 +2962,21 @@ globals
     constant pathingflag PATHING_FLAG_UNFLOATABLE = ConvertPathingFlag(64)
     constant pathingflag PATHING_FLAG_UNAMPHIBIOUS = ConvertPathingFlag(128)
     constant pathingflag PATHING_FLAG_UNITEMPLACABLE = ConvertPathingFlag(256)
+    constant gameevent EVENT_GAME_WIDGET_DEATH = ConvertGameEvent(807)
+    constant variabletype VARIABLE_TYPE_NOTHING = ConvertVariableType(0)
+    constant variabletype VARIABLE_TYPE_UNKNOWN = ConvertVariableType(1)
+    constant variabletype VARIABLE_TYPE_NULL = ConvertVariableType(2)
+    constant variabletype VARIABLE_TYPE_CODE = ConvertVariableType(3)
+    constant variabletype VARIABLE_TYPE_INTEGER = ConvertVariableType(4)
+    constant variabletype VARIABLE_TYPE_REAL = ConvertVariableType(5)
+    constant variabletype VARIABLE_TYPE_STRING = ConvertVariableType(6)
+    constant variabletype VARIABLE_TYPE_HANDLE = ConvertVariableType(7)
+    constant variabletype VARIABLE_TYPE_BOOLEAN = ConvertVariableType(8)
+    constant variabletype VARIABLE_TYPE_INTEGER_ARRAY = ConvertVariableType(9)
+    constant variabletype VARIABLE_TYPE_REAL_ARRAY = ConvertVariableType(10)
+    constant variabletype VARIABLE_TYPE_STRING_ARRAY = ConvertVariableType(11)
+    constant variabletype VARIABLE_TYPE_HANDLE_ARRAY = ConvertVariableType(12)
+    constant variabletype VARIABLE_TYPE_BOOLEAN_ARRAY = ConvertVariableType(13)
     constant playerevent EVENT_PLAYER_MOUSE_DOWN = ConvertPlayerEvent(305)
     constant playerevent EVENT_PLAYER_MOUSE_UP = ConvertPlayerEvent(306)
     constant playerevent EVENT_PLAYER_MOUSE_MOVE = ConvertPlayerEvent(307)

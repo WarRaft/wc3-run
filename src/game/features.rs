@@ -178,6 +178,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::war3images::forget();
     super::handlelists::forget();
     super::handles::forget();
+    super::deaths::forget();
     super::reforged_marks::forget();
     super::reforged_input::forget();
     super::reforged_sounds::forget();
@@ -267,6 +268,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::reforged_units::install(cpu);
     // (Its copies are of what the next hooks.)
     super::projectiles::install(cpu);
+    super::deaths::install(cpu);
     super::reforged_damage::install(cpu);
     super::reforged_abilities::install(cpu);
     super::reforged_texts::install(cpu);

@@ -116,7 +116,7 @@ const GAME: u32 = 0x6FAB_65F4;
 const SCRIPT_OF: u32 = 0x6F3A_8060;
 const PUSH_RESPONSE: u32 = 0x6F43_0DB0;
 const POP_RESPONSE: u32 = 0x6F42_DEE0;
-const TRIGGER_PLAYER: u32 = 3;
+pub const TRIGGER_PLAYER: u32 = 3;
 /// `GetTriggerEventId`'s number (not an agent) and its pushing (thiscall:
 /// which, the number).
 pub const TRIGGER_EVENT_ID: u32 = 6;
@@ -365,14 +365,22 @@ fn fire(cpu: &mut dyn Cpu, player: u32, e: Event) {
 /// `GetTriggerEventId` is always one of them, 0 for an event with no number:
 /// not what an event before left, another one in a game loaded.
 pub fn run(cpu: &mut dyn Cpu, player: u32, trigger: u32, responses: &[(u32, u32)], numbers: &[(u32, u32)]) {
-    let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
     let who = cpu.call(PLAYER, &[player]);
     let who = hook::call_fast(cpu, PLAYER_OF, who, 0, &[]);
-    if script == 0 || who == 0 || cpu.call(IS_TRIGGER_ENABLED, &[trigger]) == 0 {
+    if who != 0 {
+        let mut all = vec![(TRIGGER_PLAYER, who)];
+        all.extend(responses);
+        run_of(cpu, trigger, &all, numbers);
+    }
+}
+
+/// `run`, of an event that may be no player's.
+pub fn run_of(cpu: &mut dyn Cpu, trigger: u32, responses: &[(u32, u32)], numbers: &[(u32, u32)]) {
+    let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
+    if script == 0 || cpu.call(IS_TRIGGER_ENABLED, &[trigger]) == 0 {
         return;
     }
-    let mut all = vec![(TRIGGER_PLAYER, who)];
-    all.extend(responses.iter().filter(|r| r.1 != 0));
+    let all: Vec<(u32, u32)> = responses.iter().filter(|r| r.1 != 0).copied().collect();
     for &(which, agent) in &all {
         hook::call_fast(cpu, PUSH_RESPONSE, script, 0, &[which, agent, 0]);
     }
@@ -412,7 +420,7 @@ pub fn install(cpu: &mut dyn Cpu) {
             }
             return 0;
         }
-        if whose == reforged_input::INPUT || whose == reforged_input::SYNC {
+        if whose == reforged_input::INPUT || whose == reforged_input::SYNC || whose == reforged_input::TABLE {
             let player = rd(command + COMMAND_PLAYER) & 0xFF;
             if player < 16 {
                 let (a, b) = unsafe { (mem::read_bytes(numbers), mem::read_bytes(text)) };
