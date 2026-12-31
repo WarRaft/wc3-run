@@ -101,14 +101,18 @@ impl Look {
     /// Its axes in the world, one after another: turned about its own x by
     /// the roll, then about y by the pitch, z by the yaw.
     fn axes(&self) -> [f32; 9] {
-        let [(sy, cy), (sp, cp), (sr, cr)] = self.turn.map(f32::sin_cos);
-        let [x, y, z] = self.size;
-        [
-            x * cp * cy, x * cp * sy, -x * sp,
-            y * (sr * sp * cy - cr * sy), y * (sr * sp * sy + cr * cy), y * sr * cp,
-            z * (cr * sp * cy + sr * sy), z * (cr * sp * sy - sr * cy), z * cr * cp,
-        ]
+        axes(self.turn, self.size)
     }
+}
+
+/// The axes of something turned (yaw, pitch, roll in radians), of this size.
+pub(super) fn axes(turn: [f32; 3], [x, y, z]: [f32; 3]) -> [f32; 9] {
+    let [(sy, cy), (sp, cp), (sr, cr)] = turn.map(f32::sin_cos);
+    [
+        x * cp * cy, x * cp * sy, -x * sp,
+        y * (sr * sp * cy - cr * sy), y * (sr * sp * sy + cr * cy), y * sr * cp,
+        z * (cr * sp * cy + sr * sy), z * (cr * sp * sy - sr * cy), z * cr * cp,
+    ]
 }
 
 #[derive(Default)]

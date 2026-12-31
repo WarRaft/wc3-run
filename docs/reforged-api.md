@@ -324,6 +324,30 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   - it has no variation.
   Not known of Reforged: the unit of the yaw (ours: degrees, as there), and of the
   roll and pitch a destructable is made with (ours: degrees), which way they lean.
+- Projectiles (`tests/maps/projectiles`) are UjAPI's alone (1.1.42.428). By
+  `WC3RUN_MODS` it tells none of their events; by its launcher on Windows the
+  order and what they tell are ours. Different:
+  - `GetProjectileX`, `...Y` are always -99999 there, the colour's getter
+    something else each time, a splash's (`'B-Ms'`) areas 0;
+  - `IsProjectileType` answers for "visible" at 3, not at
+    `PROJECTILE_TYPE_VISIBLE` (4);
+  - each setter of an angle turns on from the last there; ours set the angle;
+  - in flight its angles aren't where it goes: 234.7 and 330 of one flying at
+    225 and 45 up, the old ones after a new target;
+  - `SetProjectileHeight` sets z there; `SetProjectilePosition` zeroes z, ours
+    keeps it; a place or a target set in
+    flight doesn't change when it arrives there;
+  - a weapon's sound is the kind of its missile there;
+  - an artillery's launched at a point hurt nobody there, a splash its target
+    alone; ours hurt those around;
+  - in the player's events `GetTriggerUnit` is null there, the source in ours;
+    `GetTriggerProjectileTarget` is null of the script's projectiles there;
+  - `GetProjectileSourceAbility` of an attack is no ability, null in ours;
+  - a null projectile, a class there's none of: a crash there, nothing in ours;
+  - killed, removed, launched again within its HIT: not tried there.
+  Not taken: those of `handlelist` and `sprite`; the flags, the textures, the
+  model's parts, the current animation, its offset, freezing, a queue by index;
+  `GetProjectileScreen...`; `SetProjectileOrientationEx`.
 - The water (`tests/maps/reforged-water`): UjAPI has none of the 12; the posts
   only declare them. Ours by the names and World Editor's texts, its first values
   being 1.26a's picture. Not known of Reforged: whether the colour's override

@@ -1190,6 +1190,39 @@ nothing. All but the colour are 0 to 100, cut to it.
 - The OpenGL renderer has what the vertices can: the colour, the opacity, the
   fade (coarser), the waves (with no light on them).
 
+### Projectiles
+
+UjAPI's (`src/game/projectiles.rs`), on the game's own missiles: `projectile`
+(a `war3image`), 113 natives, four events. Checked by
+`MAP=projectiles tests/maps/reforged.sh`. A null projectile or one gone:
+nothing, 0. Everything is every player's the same, and saved.
+
+- **Made**: `CreateProjectile(class, x, y, z, facing)` stands at its place,
+  seen, till it's launched. Its class is the game's: `'B-Mi'` hits its target,
+  `'B-Ms'` with a splash, `'B-Ar'` where it falls (artillery), a spell's
+  (`'MHtb'`), a line's, a bouncing one as `'B-Mi'` or `'B-Ar'`, with nothing more; `'+wbu'`
+  (`PROJECTILE_TYPE_BULLET`) only flies. Those along the ground (`'+wbp'`'s: a
+  shockwave) can't be made: null; ones of the game's are told of and read.
+- **Of a weapon**: `SetProjectileUnitData(p, unit, 0 or 1)` gives the unit as the
+  source, its damage (the most, with no green bonus), types, speed, arc, model,
+  areas. Each has a setter.
+- **Launched** at a widget it follows, at a point, or (`LaunchProjectile`) at what
+  was set. `SetProjectileTarget`, `...TargetPosition...`, speed, arc, place in
+  flight: it flies on by that from where it is. At speed 0 it's there at once.
+  What it does then is the game's: damage with the source's events, armour, the
+  death's animation. At a point a `'B-Mi'` hits nobody.
+- `KillProjectile`: dies where it is, hits nobody, no event. `RemoveProjectile`:
+  gone at once.
+- **Place**: z is absolute, `...Height` over the ground. **Turn**: degrees, a
+  pitch over 0 nose up; in flight by where it goes. Colours are ARGB.
+- **Events**: `EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH`, `..._HIT`,
+  `EVENT_UNIT_PROJECTILE_...`, of the source's owner and the source, the
+  player's first; of attacks and spells too. HIT is before the damage: killed,
+  removed or launched again in it, the projectile does none. One with no source
+  is told to nobody. After a wait `GetTriggerProjectile...` answer as before it.
+- `EnumProjectilesInRange`, `...InRect`: the filter, then the code, for each, in
+  the order made; those standing and flying, the game's too.
+
 ## The game's reading of its files
 
 ### `.txt` tables (BNI)

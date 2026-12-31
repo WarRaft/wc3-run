@@ -8272,3 +8272,492 @@ at = 0x6F2B6E20
 name = "Item_UseHow"
 conv = "thiscall"
 about = "(this: an item): how its ability is used, the bits of a command; 1: with no target."
+
+# Missiles (agents, base class +w3B): made of a record, flying by a mover,
+# what their hit does. src/game/projectiles.rs.
+
+[[function]]
+at = 0x6F2BB4F0
+name = "Bullet_Message"
+conv = "thiscall"
+about = "(this: a missile; an event): 0xD0196, 0xD019C it arrived (vt+0xB4), 0xD0198, 0xD019F gone (vt+0x5C), 0xD01A4 an agent it's of is (vt+0xB8)."
+
+[[function]]
+at = 0x6F2BB570
+name = "Bullet_Hit"
+conv = "fastcall"
+about = "(a missile): its hit, whatever its class: vt+0xBC. Every arrival comes here but one turned back."
+
+[[function]]
+at = 0x6F2BB4A0
+name = "Bullet_PlaceNow"
+conv = "fastcall"
+about = "A sprite's place in a frame, of its missile (set by Sprite_PlacedBy)."
+
+[[function]]
+at = 0x6F2BBA80
+name = "Missile_Target"
+conv = "fastcall"
+about = "(a CMissile): the widget it flies at (+0xA0), 0 none."
+
+[[function]]
+at = 0x6F2BBAC0
+name = "MissilePath_Target"
+conv = "fastcall"
+about = "(a CMissilePath): its target."
+
+[[function]]
+at = 0x6F2BC540
+name = "Artillery_Target"
+conv = "fastcall"
+about = "(a CArtillery): its target (+0x94), 0 none."
+
+[[function]]
+at = 0x6F2BC9F0
+name = "Bullet_Source"
+conv = "fastcall"
+about = "(a missile): the unit it's of (+0x2C), 0 none."
+
+[[function]]
+at = 0x6F2BCAC0
+name = "Bullet_Damage"
+conv = "thiscall"
+about = "(this: a missile; where to; the widget; a part): the damage's record of its numbers."
+
+[[function]]
+at = 0x6F2BCBF0
+name = "Bullet_DieNow"
+conv = "fastcall"
+about = "(a missile): its death's animation, gone after BulletDeathTime; its source's end isn't told it more."
+
+[[function]]
+at = 0x6F2BCCC0
+name = "Bullet_Die"
+conv = "fastcall"
+about = "(a missile): its flight stopped, then Bullet_DieNow."
+
+[[function]]
+at = 0x6F2BD010
+name = "Missile_Die"
+conv = "fastcall"
+about = "(a CMissile): Bullet_Die, its target's end isn't told it more."
+
+[[function]]
+at = 0x6F2BCC50
+name = "Bullet_Fly"
+conv = "thiscall"
+about = "(this: a missile; from what height, where to (x, y, z), the target's place it follows or 0): a flight begun by its speed and arc (Flight_Begin), its end told as 0xD019C."
+
+[[function]]
+at = 0x6F2BCCE0
+name = "Bullet_AxesNow"
+conv = "fastcall"
+about = "A sprite's axes in a frame, by where its missile flies."
+
+[[function]]
+at = 0x6F2BCF40
+name = "BulletPath_AxesNow"
+conv = "fastcall"
+about = "The same of one along the ground."
+
+[[function]]
+at = 0x6F2BC560
+name = "Artillery_Area"
+conv = "fastcall"
+about = "(a CArtillery): its damage to all around where it is, by the three areas."
+
+[[function]]
+at = 0x6F2BE2D0
+name = "Artillery_Hit"
+conv = "fastcall"
+about = "(a CArtillery): dies, then Artillery_Area."
+
+[[function]]
+at = 0x6F2BE2F0
+name = "MissileSplash_Spares"
+conv = "thiscall"
+about = "(this: a CMissileSplash; a widget): whom its splash doesn't hurt."
+
+[[function]]
+at = 0x6F2BE620
+name = "Artillery_Spares"
+conv = "thiscall"
+about = "(this: a CArtillery; a widget): whom it doesn't hurt."
+
+[[function]]
+at = 0x6F2BF640
+name = "MissileLine_Spares"
+conv = "thiscall"
+about = "(this: a CMissileLine; a widget): whom it doesn't hurt."
+
+[[function]]
+at = 0x6F2BE7B0
+name = "Bullet_Removed"
+conv = "fastcall"
+about = "(a missile) as it goes."
+
+[[function]]
+at = 0x6F2BE8B0
+name = "Bullet_Deal"
+conv = "thiscall"
+about = "(this: a missile; a widget; a part): its damage dealt to one."
+
+[[function]]
+at = 0x6F2BEC80
+name = "Missile_TargetGone"
+conv = "fastcall"
+about = "(a CMissile): its target's end isn't told it more."
+
+[[function]]
+at = 0x6F2BECB0
+name = "Missile_Hit"
+conv = "fastcall"
+about = "(a CMissile): its damage to its target, then its death."
+
+[[function]]
+at = 0x6F2BF3E0
+name = "MissileLine_Hit"
+conv = "fastcall"
+about = "(a CMissileLine): its target, then those on the line after."
+
+[[function]]
+at = 0x6F2C10E0
+name = "Artillery_TargetGone"
+conv = "fastcall"
+about = "(a CArtillery): its target's end isn't told it more."
+
+[[function]]
+at = 0x6F2C1360
+name = "ArtilleryLine_Hit"
+conv = "fastcall"
+about = "(a CArtilleryLine): its hit, on along the line."
+
+[[function]]
+at = 0x6F2C1B20
+name = "Bullet_SourceGone"
+conv = "fastcall"
+about = "(a missile): its source's end isn't told it more."
+
+[[function]]
+at = 0x6F2C1B50
+name = "Missile_SetTarget"
+conv = "thiscall"
+about = "(this: a CMissile; a widget or 0): the target, whose end it's told of. 0 leaves the numbers at +0xA0."
+
+[[function]]
+at = 0x6F2C29F0
+name = "Artillery_SetTarget"
+conv = "thiscall"
+about = "(this: a CArtillery; a widget or 0): the same at +0x94."
+
+[[function]]
+at = 0x6F2C2AC0
+name = "Bullet_SetSource"
+conv = "thiscall"
+about = "(this: a missile; a unit or 0): whose it is, whose end it's told of. 0 leaves the numbers at +0x2C."
+
+[[function]]
+at = 0x6F2C2C80
+name = "MissileSplash_Hit"
+conv = "fastcall"
+about = "(a CMissileSplash): its damage to its target, the splash around, its death."
+
+[[function]]
+at = 0x6F2C3C40
+name = "Bullet_Init"
+conv = "thiscall"
+about = "(this: a missile; its record): its look, place, source, numbers of the record: x, y, z, +0xC facing, +0x10 scale, +0x14 colour, +0x2C model, +0x38 source, +0x3C, +0x40 1 << damage type, +0x44, +0x48 damages, +0x4C speed, +0x50 arc, +0x54 weapon type, +0x58 attack type, +0x60 damage flags, +0x6C target."
+
+[[function]]
+at = 0x6F2C3CF0
+name = "Bullet_Launch"
+conv = "thiscall"
+about = "(this: a missile; its record, where to): Bullet_Init, then it flies."
+
+[[function]]
+at = 0x6F2C3DC0
+name = "MissilePath_LaunchAt"
+conv = "thiscall"
+about = "A missile along the ground launched at a widget."
+
+[[function]]
+at = 0x6F2C3E90
+name = "BulletPath_Launch"
+conv = "thiscall"
+about = "A missile along the ground launched."
+
+[[function]]
+at = 0x6F2C3F70
+name = "Missile_Launch"
+conv = "thiscall"
+about = "A CMissile's numbers, target set, launched at it."
+
+[[function]]
+at = 0x6F2C42D0
+name = "Missile_Arrived"
+conv = "fastcall"
+about = "(a CMissile): turned back by a unit that turns missiles, or Bullet_Hit."
+
+[[function]]
+at = 0x6F2C4520
+name = "MissilePath_Arrived"
+conv = "fastcall"
+about = "(a CMissilePath): the same."
+
+[[function]]
+at = 0x6F2C5420
+name = "Artillery_Arrived"
+conv = "fastcall"
+about = "(a CArtillery): the same."
+
+[[function]]
+at = 0x6F2C4680
+name = "MissileSplash_Launch"
+conv = "thiscall"
+about = "A CMissileSplash's areas, parts, then as Missile_Launch."
+
+[[function]]
+at = 0x6F2C4A40
+name = "Ability_MissileAt"
+conv = "fastcall"
+about = "An ability's missile made and launched."
+
+[[function]]
+at = 0x6F2C50C0
+name = "Artillery_Launch"
+conv = "thiscall"
+about = "A CArtillery's areas, parts, target, launched."
+
+[[function]]
+at = 0x6F2C5ED0
+name = "MissileBounce_Hit"
+conv = "fastcall"
+about = "(a CMissileBounce): its hit, the next target."
+
+[[function]]
+at = 0x6F2AB2D0
+name = "Agent_TellEnd"
+conv = "thiscall"
+about = "(this: an agent; who, whether): who is told of the agent's end (0xD01A4), or no more."
+
+[[function]]
+at = 0x6F02E260
+name = "MissileRecord_Fill"
+conv = "fastcall"
+about = "A missile's record filled with a weapon's numbers."
+
+[[function]]
+at = 0x6F26B860
+name = "Widget_PlayerColor"
+conv = "fastcall"
+about = "(a widget's look): the player's colour of its sprite."
+
+[[function]]
+at = 0x6F26BCD0
+name = "Bullet_MakeSprite"
+conv = "thiscall"
+about = "(this: a missile's look; a record): its sprite made: the model (none: an empty one), place, facing, scale, colour."
+
+[[function]]
+at = 0x6F3AF140
+name = "Game_Hashtables"
+conv = "fastcall"
+about = "(the game): what all hashtables are kept in."
+
+[[function]]
+at = 0x6F3BB9D0
+name = "EnumItemsInRect_Each"
+conv = "fastcall"
+about = "An item of EnumItemsInRect: answered by GetFilterItem, the filter asked, by GetEnumItem, the code run."
+
+[[function]]
+at = 0x6F3BD950
+name = "Script_BoolExpr"
+conv = "fastcall"
+about = "(a handle): the boolexpr, 0 none."
+
+[[function]]
+at = 0x6F3BED90
+name = "Script_Hashtable"
+conv = "fastcall"
+about = "(a handle): the hashtable, 0 none; [+0x24] its number."
+
+[[function]]
+at = 0x6F405170
+name = "Hashtables_PutHandle"
+conv = "thiscall"
+about = "(this: Game_Hashtables; a table's number, parent key, child key, a handle, 1): 1 when put."
+
+[[function]]
+at = 0x6F4052A0
+name = "Hashtables_Handle"
+conv = "thiscall"
+about = "(this: Game_Hashtables; a table's number, parent key, child key): the handle, 0 none."
+
+[[function]]
+at = 0x6F4280B0
+name = "Response_Top"
+conv = "thiscall"
+about = "(this: the script's state; which): what the innermost event or enumeration answers, a handle: 13 GetEnum..., 14 GetFilter..."
+
+[[function]]
+at = 0x6F4309A0
+name = "Script_CodeObject"
+conv = "thiscall"
+about = "(this: the script's state; a `code`): the object BoolExpr_Run runs."
+
+[[function]]
+at = 0x6F001EC0
+name = "Classes_Row"
+conv = "thiscall"
+about = "(this: [[0x6FAB7368]+0xC]; a class's hash, where its name is): what's known of an agent's class, 0 of none; [+0x70] how it's made."
+
+[[function]]
+at = 0x6F4C8520
+name = "Class_Hash"
+conv = "fastcall"
+about = "(where a class's name of 4 letters is): its hash."
+
+[[function]]
+at = 0x6F472C20
+name = "AgentMaking_Init"
+conv = "fastcall"
+about = "(0x2C bytes, a class, [row+0x70]): what Agent_Make takes."
+
+[[function]]
+at = 0x6F48AB80
+name = "Agent_Make"
+conv = "fastcall"
+about = "(AgentMaking_Init's, 1, 1): a new agent, the thing at +0x54."
+
+[[function]]
+at = 0x6F472990
+name = "Agent_Remove"
+conv = "fastcall"
+about = "(an agent): gone at once (vt+0x5C)."
+
+[[function]]
+at = 0x6F471AB0
+name = "Mover_TellEnd"
+conv = "thiscall"
+about = "(this: a mover; an event, who): told of when its flight ends (0x40190065). Each call is one telling more."
+
+[[function]]
+at = 0x6F471AD0
+name = "Mover_TellEndNot"
+conv = "thiscall"
+about = "(this: a mover; who): told no more."
+
+[[function]]
+at = 0x6F47A540
+name = "Flight_Row"
+conv = "fastcall"
+about = "(a flight's place in its owner): the flight, 0 none: +0x1C flies, +0x4C the height it stands at, in 32nds."
+
+[[function]]
+at = 0x6F47A560
+name = "Flight_Put"
+conv = "thiscall"
+about = "(this: a flight's place; where (x, y used)): put at a point."
+
+[[function]]
+at = 0x6F47A580
+name = "Flight_Place"
+conv = "thiscall"
+about = "(this: a flight's place; where to): where it is, x, y, z."
+
+[[function]]
+at = 0x6F47A650
+name = "Flight_Begin"
+conv = "thiscall"
+about = "(this: a flight's place; from what height, x, y, z, speed, an event, who, arc, the target's place or 0): flies there, or after the target; the end told to who."
+
+[[function]]
+at = 0x6F47A840
+name = "Flight_Flies"
+conv = "fastcall"
+about = "(a flight's place): whether it flies."
+
+[[function]]
+at = 0x6F47A860
+name = "Flight_Stop"
+conv = "fastcall"
+about = "(a flight's place): stopped; those told of its end are told."
+
+[[function]]
+at = 0x6F47A880
+name = "Flight_Followed"
+conv = "fastcall"
+about = "(a flight's place): the target's place it follows."
+
+[[function]]
+at = 0x6F47A8A0
+name = "Flight_Direction"
+conv = "thiscall"
+about = "(this: a flight's place; where to, how long ago): where it goes, a direction."
+
+[[function]]
+at = 0x6F47A990
+name = "Flight_OffPaths"
+conv = "thiscall"
+about = "(this: a flight's place; whether): not on the map's paths (the mover's flag 0x2000000)."
+
+[[function]]
+at = 0x6F496980
+name = "FlightRow_Stop"
+conv = "fastcall"
+about = "(a flight): Flight_Stop's."
+
+[[function]]
+at = 0x6F497080
+name = "FlightRow_To"
+conv = "thiscall"
+about = "(this: a flight; from what height, speed, where to, ..., arc): begun at a point."
+
+[[function]]
+at = 0x6F497260
+name = "FlightRow_After"
+conv = "thiscall"
+about = "(this: a flight; from what height, speed, a target's place, its height, ..., arc): begun at a target it follows."
+
+[[function]]
+at = 0x6F4D3200
+name = "Sprite_SetLayers"
+conv = "fastcall"
+about = "(a sprite, a mask of its flags' low 16 bits, on the stack whether): 7 all shown."
+
+[[function]]
+at = 0x6F4D3340
+name = "Sprite_SetFlag40000"
+conv = "fastcall"
+about = "(a sprite, whether): the flag 0x40000."
+
+[[function]]
+at = 0x6F4D3360
+name = "Sprite_SetFlags"
+conv = "fastcall"
+about = "(a sprite, flags, on the stack whether)."
+
+[[function]]
+at = 0x6F4D7C00
+name = "Sprite_AnimateByIndex"
+conv = "fastcall"
+about = "(a sprite, an animation's number; 0): begun; how long it lasts, on the FPU."
+
+[[function]]
+at = 0x6F4E86C0
+name = "Sprite_PlacedBy"
+conv = "fastcall"
+about = "(a sprite, 1; a function, whose, 0): its place in every frame is the function's."
+
+[[function]]
+at = 0x6F4E86E0
+name = "Sprite_TurnedBy"
+conv = "fastcall"
+about = "(a sprite, 4; a function, whose, 0): its axes in every frame are the function's."
+
+[[function]]
+at = 0x6F4AA510
+name = "FlightRow_NoEnd"
+conv = "fastcall"
+about = "(a flight): the timer of its end (+0x1C) dropped: it doesn't fly, none is told of an end. FlightRow_Stop does it, then posts the end at once."

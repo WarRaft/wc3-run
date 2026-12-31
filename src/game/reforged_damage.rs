@@ -33,24 +33,24 @@ use std::sync::{Arc, Mutex, OnceLock};
 const TAKE: u32 = 0x6F2A_40D0;
 /// EVENT_UNIT_DAMAGED told, if a trigger is there for it (thiscall: the
 /// amount's place, the source; pops 8; the caller's EDI the record).
-const TOLD: u32 = 0x6F29_6D10;
+pub(super) const TOLD: u32 = 0x6F29_6D10;
 /// Its call that tells the unit's triggers (`UNIT_TELL`).
 const TOLD_CALL: u32 = 0x6F29_6DF2;
 /// EVENT_PLAYER_UNIT_LOADED told (thiscall: the player; the unit, another).
-const LOADED: u32 = 0x6F41_D1D0;
+pub(super) const LOADED: u32 = 0x6F41_D1D0;
 /// A unit's, a player's event told (thiscall: the number, its data; pops 8).
-const UNIT_TELL: u32 = 0x6F28_5E10;
-const PLAYER_TELL: u32 = 0x6F41_6BA0;
+pub(super) const UNIT_TELL: u32 = 0x6F28_5E10;
+pub(super) const PLAYER_TELL: u32 = 0x6F41_6BA0;
 /// The numbers these events have in the game (its own from 0x80200): the
 /// game's own events, and the free ones ours take.
 const EVENTS: u32 = 0x8_0200;
-const LOADED_EVENT: u32 = 51;
-const DAMAGED: u32 = 52;
+pub(super) const LOADED_EVENT: u32 = 51;
+pub(super) const DAMAGED: u32 = 52;
 const PLAYER_DAMAGED: u32 = 279;
 const PLAYER_DAMAGING: u32 = 280;
 const DAMAGING: u32 = 281;
 /// Reforged's numbers and the game's for them.
-const NUMBERS: [(u32, u32); 7] = [
+const NUMBERS: [(u32, u32); 11] = [
     (308, PLAYER_DAMAGED),
     (315, PLAYER_DAMAGING),
     (314, DAMAGING),
@@ -58,13 +58,29 @@ const NUMBERS: [(u32, u32); 7] = [
     (321, EQUIP.1),
     (322, UNEQUIP.0),
     (323, UNEQUIP.1),
+    // UjAPI's.
+    (610, PROJECTILES[0]),
+    (611, PROJECTILES[1]),
+    (600, PROJECTILES[2]),
+    (601, PROJECTILES[3]),
 ];
 /// An item worn, no more worn (`reforged_equipment.rs`): the unit's, the
 /// player's.
 pub(super) const EQUIP: (u32, u32) = (282, 278);
 pub(super) const UNEQUIP: (u32, u32) = (283, 285);
-/// Where a player's event is asked to be under 0x119 (`cmp ecx, 0xB`): 285
-/// is over it. And as one's told, whether it's of a unit (`mov edx, 0xB`).
+/// A projectile launched, its hit (`projectiles.rs`): its source's, the
+/// source's player's.
+pub(super) const PROJECTILES: [u32; 4] = [296, 297, 298, 299];
+const LAST_OF_PLAYER: u32 = 299;
+/// The players' events saved with them (thiscall: the stream), as far as the
+/// game knows of any: ours over that go after its own, on our VM.
+const SAVE_PLAYER: u32 = 0x6F41_5BF0;
+const LOAD_PLAYER: u32 = 0x6F41_9720;
+const M_SAVE_EVENT: u32 = 0x50;
+const M_LOAD_EVENT: u32 = 0x54;
+const PLAYERS_OWN: [u32; 3] = [UNEQUIP.1, PROJECTILES[2], PROJECTILES[3]];
+/// Where a player's event is asked to be under 0x119 (`cmp ecx, 0xB`): ours
+/// are over it. And as one's told, whether it's of a unit (`mov edx, 0xB`).
 const PLAYER_EVENTS: u32 = 0x6F3D_1E34;
 const PLAYER_EVENTS_TOLD: u32 = 0x6F43_7125;
 
@@ -80,7 +96,7 @@ const EVENT_DATA: u32 = 0x6F3C_1D60;
 /// A unit, a player by its handle (fastcall; 0 none); a unit's owner.
 const UNIT_OF: u32 = 0x6F3B_DCB0;
 const PLAYER_OF: u32 = 0x6F3B_D4D0;
-const OWNER_OF: u32 = 0x6F28_34E0;
+pub(super) const OWNER_OF: u32 = 0x6F28_34E0;
 /// The script's state (fastcall: the game, `[GAME]`), a script's handle of
 /// an agent by it (thiscall: the agent, 0).
 const SCRIPT_STATE: u32 = 0x6F3A_8060;
@@ -106,14 +122,14 @@ mod record {
 /// Its flag of an attack; ours of UnitDamageTarget's, whose damage is no
 /// attack for BlzGetEventIsAttack though the game counts it as one (its
 /// instruction that sets the flag has both: a bit the game has no use of).
-const IS_ATTACK: u32 = 0x100;
+pub(super) const IS_ATTACK: u32 = 0x100;
 const BY_SCRIPT: u32 = 0x4000_0000;
 const SCRIPT_ATTACK: u32 = 0x6F3C_889F;
 /// How many attack's, damage's, weapon's types there are. (UnitDamageTarget
 /// takes an eighth attack's, for which the game reads past its table.)
-const ATTACKS: u32 = 7;
-const DAMAGES: u32 = 32;
-const WEAPONS: u32 = 25;
+pub(super) const ATTACKS: u32 = 7;
+pub(super) const DAMAGES: u32 = 32;
+pub(super) const WEAPONS: u32 = 25;
 
 /// CUnit's flags: 0x100 dead or gone. Life added to it (its vtable's,
 /// thiscall: how much it got (a real's place), how much).
@@ -304,13 +320,13 @@ fn tell(cpu: &mut dyn Cpu, tell: u32, who: u32, event: u32, now: Now) -> u32 {
 }
 
 /// An object kept while its event is told: a trigger may remove it.
-fn keep(object: u32) {
+pub(super) fn keep(object: u32) {
     if object != 0 {
         wr(object + 4, rd(object + 4) + 1);
     }
 }
 
-fn let_go(cpu: &mut dyn Cpu, object: u32) {
+pub(super) fn let_go(cpu: &mut dyn Cpu, object: u32) {
     if object != 0 {
         let n = rd(object + 4) - 1;
         wr(object + 4, n);
@@ -594,6 +610,7 @@ fn number(event: u32) -> u32 {
     match ours {
         PLAYER_DAMAGED => hear(HEARD_PLAYER_DAMAGED),
         PLAYER_DAMAGING | DAMAGING => hear(HEARD_DAMAGING),
+        p if PROJECTILES.contains(&p) => super::projectiles::hear(),
         _ => {}
     }
     ours
@@ -601,7 +618,7 @@ fn number(event: u32) -> u32 {
 
 /// A copy of the game's `f`, that tells event `was`, telling `event`: its
 /// call of `tell` to `by`.
-fn copy(f: u32, was: u32, event: u32, tell: u32, by: u32) -> Option<u32> {
+pub(super) fn copy(f: u32, was: u32, event: u32, tell: u32, by: u32) -> Option<u32> {
     let at = hook::moved_whole_calling(f, None)?;
     let code = hook::of_copy(at);
     let mut left = 3;
@@ -658,8 +675,8 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     if unsafe { mem::slice(PLAYER_EVENTS, 3) } != [0x83, 0xF9, 0x0B] || unsafe { mem::slice(PLAYER_EVENTS_TOLD, 5) } != [0xBA, 0x0B, 0, 0, 0] {
         return Err(none());
     }
-    unsafe { mem::write(PLAYER_EVENTS + 2, &[(UNEQUIP.1 - 0x10D) as u8]) };
-    unsafe { mem::write(PLAYER_EVENTS_TOLD + 1, &[(UNEQUIP.1 - 0x10D) as u8]) };
+    unsafe { mem::write(PLAYER_EVENTS + 2, &[(LAST_OF_PLAYER - 0x10D) as u8]) };
+    unsafe { mem::write(PLAYER_EVENTS_TOLD + 1, &[(LAST_OF_PLAYER - 0x10D) as u8]) };
     let id = native(cpu, GET_TRIGGER_EVENT_ID, true, |c, original| {
         let id = c.cpu.call(original, &[]);
         NUMBERS.into_iter().find(|(_, ours)| *ours == id).map_or(id, |(theirs, _)| theirs) as u64
@@ -672,11 +689,26 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     native(cpu, REGISTER_PLAYER_UNIT_EVENT, true, |c, original| {
         let [trigger, player, event, filter, ..] = c.args();
         // (One the game itself takes for none.)
-        if (0x119..=UNEQUIP.1).contains(&event) {
+        if (0x119..=LAST_OF_PLAYER).contains(&event) {
             return 0;
         }
         c.cpu.call(original, &[trigger, player, number(event), filter]) as u64
     })?;
+    for (at, m) in [(SAVE_PLAYER, M_SAVE_EVENT), (LOAD_PLAYER, M_LOAD_EVENT)] {
+        let original = Arc::new(AtomicU32::new(0));
+        let o = original.clone();
+        let handler: Handler = Arc::new(move |c: &mut Call| {
+            let (player, edx, stream) = (c.ecx, c.edx, c.arg(0));
+            let r = hook::call_fast(c.cpu, o.load(Ordering::Relaxed), player, edx, &[stream]);
+            if super::features::vm() {
+                for event in PLAYERS_OWN {
+                    hook::call_fast(c.cpu, rd(rd(player) + m), player, 0, &[stream, EVENTS + event, 0x400]);
+                }
+            }
+            r as u64
+        });
+        original.store(hook::switchable(cpu, at, 4, handler, true)?.original, Ordering::Relaxed);
+    }
     let h = Hooks {
         take: hook::switchable(cpu, TAKE, 16, with(taken), false)?,
         told: hook::switchable(cpu, TOLD, 8, with(told), false)?,

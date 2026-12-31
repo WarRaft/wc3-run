@@ -844,6 +844,11 @@ fn get(cpu: &mut dyn Cpu, f: &Field, on: On) -> u32 {
     }
 }
 
+/// A weapon's field of a unit, by its code (a text's place).
+pub(super) fn of_weapon(cpu: &mut dyn Cpu, unit: u32, handle: u32, weapon: u32, code: u32) -> u32 {
+    FIELDS.iter().find(|f| f.of == Weapon && f.code == code).map_or(0, |f| get(cpu, f, On { object: unit, handle, weapon }))
+}
+
 fn set(cpu: &mut dyn Cpu, f: &Field, on: On, to: u32) -> bool {
     let done = match f.at {
         Word(_) | HeroWord(_) | WeaponWord(_) | Splash(_) => place(on, f.at).map(|at| wr(at, to)).is_some(),
