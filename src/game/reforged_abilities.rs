@@ -72,6 +72,7 @@ pub(super) const UNIT_FOUND: u32 = 0x6F47_2890;
 /// Whether a class is another's (fastcall), the classes.
 const IS_CLASS: u32 = 0x6F47_1910;
 pub(super) const AN_ABILITY: u32 = u32::from_be_bytes(*b"abil");
+pub(super) const A_BUFF: u32 = u32::from_be_bytes(*b"buff");
 const A_SPELL: u32 = u32::from_be_bytes(*b"AAsp");
 const AN_AURA: u32 = u32::from_be_bytes(*b"aura");
 /// A timer begun (thiscall: the timer; where the time is, the event, whom

@@ -1,0 +1,20 @@
+// UjAPI's lists of handles, small natives of groups, units, timers, the same AngelScript run by ours and by UjAPI
+// (MAP=lists tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/lists.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/lists-ujapi.w3x

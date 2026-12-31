@@ -153,6 +153,11 @@ void Next() {
     step++;
     text = "";
     if (step <= int(all.length())) all[step - 1]();
-    else { Write(); Jass::DestroyTimer(Jass::GetExpiredTimer()); }
+    else {
+        Write();
+        Jass::DestroyTimer(Jass::GetExpiredTimer());
+        // (The replay's written at the game's end.)
+        Jass::TimerStart(Jass::CreateTimer(), 0.5f, false, function() { Jass::EndGame(false); });
+    }
 }
 void main() { Jass::TimerStart(Jass::CreateTimer(), 0.05f, true, @Next); }

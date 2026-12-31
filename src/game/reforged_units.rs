@@ -41,8 +41,8 @@ const SPRITE: u32 = 0x28;
 const TYPE: u32 = 0x30;
 const STOPPED: u32 = 0x54;
 const FLAGS: u32 = 0x5C;
-const LIFE: u32 = 0x98;
-const MANA: u32 = 0xB8;
+pub(super) const LIFE: u32 = 0x98;
+pub(super) const MANA: u32 = 0xB8;
 const ARMOR: u32 = 0xDC;
 const ARMOR_NOW: u32 = 0xE0;
 const ATTACK: u32 = 0x1E8;
@@ -247,20 +247,29 @@ fn show_again(cpu: &mut dyn Cpu, unit: u32) {
 
 fn limit(c: &mut Call, of: u32) -> u64 {
     let Some(u) = unit(c) else { return 0 };
+    most(c.cpu, u, of) as i32 as u32 as u64
+}
+
+/// The most of a unit's life or mana.
+pub(super) fn most(cpu: &mut dyn Cpu, u: u32, of: u32) -> f32 {
     with_room(1, |at| {
-        hook::call_fast(c.cpu, LIMIT, u + of, 0, &[at]);
-        real(at) as i32 as u32 as u64
+        hook::call_fast(cpu, LIMIT, u + of, 0, &[at]);
+        real(at)
     })
+}
+
+pub(super) fn set_most(cpu: &mut dyn Cpu, u: u32, of: u32, to: f32) {
+    with_room(1, |at| {
+        wr(at, to.to_bits());
+        hook::call_fast(cpu, SET_LIMIT, u + of, 0, &[at]);
+    });
+    show_again(cpu, u);
 }
 
 fn set_limit(c: &mut Call, of: u32) -> u64 {
     let Some(u) = unit(c) else { return 0 };
     let to = c.arg(1) as i32 as f32;
-    with_room(1, |at| {
-        wr(at, to.to_bits());
-        hook::call_fast(c.cpu, SET_LIMIT, u + of, 0, &[at]);
-    });
-    show_again(c.cpu, u);
+    set_most(c.cpu, u, of, to);
     0
 }
 
@@ -432,7 +441,7 @@ pub(super) fn ground(cpu: &mut dyn Cpu, at: u32) -> f32 {
     real(at + 8)
 }
 
-fn face_now(c: &mut Call) -> u64 {
+pub(super) fn face_now(c: &mut Call) -> u64 {
     if let Some(u) = unit(c) {
         let degrees = c.arg(1);
         face(c.cpu, u, degrees);

@@ -304,13 +304,13 @@ fn tell(cpu: &mut dyn Cpu, tell: u32, who: u32, event: u32, now: Now) -> u32 {
 }
 
 /// An object kept while its event is told: a trigger may remove it.
-fn keep(object: u32) {
+pub(super) fn keep(object: u32) {
     if object != 0 {
         wr(object + 4, rd(object + 4) + 1);
     }
 }
 
-fn let_go(cpu: &mut dyn Cpu, object: u32) {
+pub(super) fn let_go(cpu: &mut dyn Cpu, object: u32) {
     if object != 0 {
         let n = rd(object + 4) - 1;
         wr(object + 4, n);

@@ -57,6 +57,8 @@ type war3image extends agent
 type widget extends war3image
 type effect extends war3image
 type trackable extends war3image
+type projectile extends war3image
+type handlelist extends agent
 
 constant native ConvertOriginFrameType takes integer i returns originframetype
 constant native ConvertFramePointType takes integer i returns framepointtype
@@ -1018,6 +1020,253 @@ native SetWidgetX takes widget whichWidget, real x returns nothing
 native SetWidgetY takes widget whichWidget, real y returns nothing
 native SetWidgetYaw takes widget whichWidget, real yaw returns nothing
 native SetWidgetZ takes widget whichWidget, real z returns nothing
+
+// UjAPI's: lists of handles.
+native HandleListAddHandle takes handlelist whichHandleList, handle whichHandle returns nothing
+native HandleListAddList takes handlelist destHandleList, handlelist sourceHandleList returns integer
+native HandleListClear takes handlelist whichHandleList returns nothing
+native HandleListContainsHandle takes handlelist whichHandleList, handle whichHandle returns boolean
+native HandleListContainsTypeId takes handlelist whichHandleList, integer typeId returns boolean
+native HandleListCreate takes nothing returns handlelist
+native HandleListDestroy takes handlelist whichHandleList returns nothing
+native HandleListEnumAgentsInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumAgentsInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumAgentsInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumById takes handlelist whichHandleList, integer handleTypeId, boolexpr filter returns nothing
+native HandleListEnumByIdEx takes handlelist whichHandleList, integer handleTypeId, integer typeId, boolexpr filter returns nothing
+native HandleListEnumDestructablesInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumDestructablesInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumDestructablesInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumInRangeEx takes handlelist whichHandleList, real x, real y, real radius, integer handleTypeId, boolexpr filter returns nothing
+native HandleListEnumInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumInRangeOfLocEx takes handlelist whichHandleList, location whichLocation, real radius, integer handleTypeId, boolexpr filter returns nothing
+native HandleListEnumInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumInRectEx takes handlelist whichHandleList, rect whichRect, integer handleTypeId, boolexpr filter returns nothing
+native HandleListEnumItemsInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumItemsInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumItemsInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumProjectilesInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumProjectilesInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumProjectilesInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumSpecialEffectsInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumSpecialEffectsInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumSpecialEffectsInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumUnitAbilities takes handlelist whichHandleList, unit whichUnit, boolexpr filter returns nothing
+native HandleListEnumUnitBuffs takes handlelist whichHandleList, unit whichUnit, boolexpr filter returns nothing
+native HandleListEnumUnitsInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumUnitsInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumUnitsInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListEnumWidgetsInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumWidgetsInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumWidgetsInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native HandleListForEach takes handlelist whichHandleList, code c returns nothing
+native HandleListForEachById takes handlelist whichHandleList, integer handleTypeId, code c returns nothing
+native HandleListForEachByIdEx takes handlelist whichHandleList, integer handleTypeId, integer typeId, code c returns nothing
+native HandleListGetAbilityByIndex takes handlelist whichHandleList, integer index returns ability
+native HandleListGetAbilityCount takes handlelist whichHandleList returns integer
+native HandleListGetAgentByIndex takes handlelist whichHandleList, integer index returns agent
+native HandleListGetAgentCount takes handlelist whichHandleList returns integer
+native HandleListGetBuffByIndex takes handlelist whichHandleList, integer index returns buff
+native HandleListGetBuffCount takes handlelist whichHandleList returns integer
+native HandleListGetCount takes handlelist whichHandleList returns integer
+native HandleListGetCountEx takes handlelist whichHandleList, integer handleTypeId returns integer
+native HandleListGetDestructableByIndex takes handlelist whichHandleList, integer index returns destructable
+native HandleListGetDestructableCount takes handlelist whichHandleList returns integer
+native HandleListGetEffectByIndex takes handlelist whichHandleList, integer index returns effect
+native HandleListGetEffectCount takes handlelist whichHandleList returns integer
+native HandleListGetEnumAbility takes nothing returns ability
+native HandleListGetEnumAgent takes nothing returns agent
+native HandleListGetEnumBuff takes nothing returns buff
+native HandleListGetEnumDestructable takes nothing returns destructable
+native HandleListGetEnumEffect takes nothing returns effect
+native HandleListGetEnumHandle takes nothing returns handle
+native HandleListGetEnumItem takes nothing returns item
+native HandleListGetEnumProjectile takes nothing returns projectile
+native HandleListGetEnumUnit takes nothing returns unit
+native HandleListGetEnumWidget takes nothing returns widget
+native HandleListGetFilterAbility takes nothing returns ability
+native HandleListGetFilterAgent takes nothing returns agent
+native HandleListGetFilterBuff takes nothing returns buff
+native HandleListGetFilterDestructable takes nothing returns destructable
+native HandleListGetFilterEffect takes nothing returns effect
+native HandleListGetFilterHandle takes nothing returns handle
+native HandleListGetFilterItem takes nothing returns item
+native HandleListGetFilterProjectile takes nothing returns projectile
+native HandleListGetFilterUnit takes nothing returns unit
+native HandleListGetFilterWidget takes nothing returns widget
+native HandleListGetHandleById takes handlelist whichHandleList, integer typeId, integer index returns handle
+native HandleListGetHandleByIndex takes handlelist whichHandleList, integer index returns handle
+native HandleListGetHandleByIndexEx takes handlelist whichHandleList, integer handleTypeId, integer index returns handle
+native HandleListGetItemByIndex takes handlelist whichHandleList, integer index returns item
+native HandleListGetItemCount takes handlelist whichHandleList returns integer
+native HandleListGetProjectileByIndex takes handlelist whichHandleList, integer index returns projectile
+native HandleListGetProjectileCount takes handlelist whichHandleList returns integer
+native HandleListGetUnitByIndex takes handlelist whichHandleList, integer index returns unit
+native HandleListGetUnitCount takes handlelist whichHandleList returns integer
+native HandleListGetWidgetByIndex takes handlelist whichHandleList, integer index returns widget
+native HandleListGetWidgetCount takes handlelist whichHandleList returns integer
+native HandleListRemoveEmpty takes handlelist whichHandleList returns integer
+native HandleListRemoveHandle takes handlelist whichHandleList, handle whichHandle returns nothing
+native HandleListRemoveList takes handlelist destHandleList, handlelist sourceHandleList returns integer
+native LoadHandleList takes hashtable whichHashtable, integer parentKey, integer childKey returns handlelist
+native SaveHandleList takes hashtable whichHashtable, integer parentKey, integer childKey, handlelist whichHandleList returns boolean
+
+// UjAPI's: small ones, of handles, groups, units, items, timers.
+constant native GetTriggerItem takes nothing returns item
+native GetHandleBaseTypeId takes handle whichHandle returns integer
+native GetHandleBaseTypeName takes handle whichHandle returns string
+native GetItemLife takes item whichItem returns real
+native GetItemMaxLife takes item whichItem returns real
+native GetUnitCurrentLife takes unit whichUnit returns real
+native GetUnitCurrentMana takes unit whichUnit returns real
+native GetUnitMaxLife takes unit whichUnit returns real
+native GetUnitMaxMana takes unit whichUnit returns real
+native GetUnitSelected takes player whichPlayer returns unit
+native GroupAddGroupEx takes group destGroup, group sourceGroup returns integer
+native GroupContainsUnit takes group whichGroup, unit whichUnit returns boolean
+native GroupForEachUnit takes group whichGroup returns unit
+native GroupGetCount takes group whichGroup returns integer
+native GroupGetUnitByIndex takes group whichGroup, integer index returns unit
+native GroupRemoveGroupEx takes group destGroup, group sourceGroup returns integer
+native IsHandleDestroyed takes handle whichHandle returns boolean
+native IsUnitAlive takes unit whichUnit returns boolean
+native IsUnitDead takes unit whichUnit returns boolean
+native IsUnitFlyHeightEnabled takes unit whichUnit returns boolean
+native IsUnitHero takes unit whichUnit returns boolean
+native RemoveSound takes sound whichSound returns nothing
+native SetItemLife takes item whichItem, real life returns nothing
+native SetItemMaxLife takes item whichItem, real maxLife returns nothing
+native SetUnitCurrentLife takes unit whichUnit, real life returns nothing
+native SetUnitCurrentMana takes unit whichUnit, real mana returns nothing
+native SetUnitFacingInstant takes unit whichUnit, real facing returns nothing
+native SetUnitFlyHeightEnabled takes unit whichUnit, boolean enable returns nothing
+native SetUnitMaxLife takes unit whichUnit, real maxLife returns nothing
+native SetUnitMaxMana takes unit whichUnit, real maxMana returns nothing
+native TimerIsPaused takes timer whichTimer returns boolean
+native TimerIsPeriodic takes timer whichTimer returns boolean
+native TimerRestart takes timer whichTimer returns nothing
+native TimerSetPeriodic takes timer whichTimer, boolean isPeriodic returns nothing
+native TimerSetRemaining takes timer whichTimer, real remaining returns nothing
+native TimerSetTimeout takes timer whichTimer, real timeout returns nothing
+
+// Reforged's by UjAPI's names.
+constant native DecPlayerTechResearched takes player whichPlayer, integer techid, integer levels returns nothing
+constant native GetAbsorbingItem takes nothing returns item
+constant native GetStackingItemSource takes nothing returns item
+constant native GetStackingItemTarget takes nothing returns item
+constant native GetStackingItemTargetPreviousCharges takes nothing returns integer
+native AddAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
+native AddAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
+native AddAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
+native AddAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
+native CreateFrame takes string templateName, framehandle whichParent, integer priority, integer createContext returns framehandle
+native CreateFrameByType takes string frameType, string contextName, framehandle whichParent, string templateName, integer createContext returns framehandle
+native CreateSimpleFrame takes string templateName, framehandle whichParent, integer createContext returns framehandle
+native DestroyFrame takes framehandle whichFrame returns nothing
+native DisplayChatMessage takes player whichPlayer, integer recipient, string message returns nothing
+native EnableTargetIndicator takes boolean enable returns nothing
+native ForceHasPlayer takes force whichForce, player whichPlayer returns boolean
+native GetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField returns boolean
+native GetAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, integer index returns boolean
+native GetAbilityBooleanLevelField takes ability whichAbility, abilitybooleanlevelfield whichField, integer level returns boolean
+native GetAbilityIntegerField takes ability whichAbility, abilityintegerfield whichField returns integer
+native GetAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer index returns integer
+native GetAbilityIntegerLevelField takes ability whichAbility, abilityintegerlevelfield whichField, integer level returns integer
+native GetAbilityRealField takes ability whichAbility, abilityrealfield whichField returns real
+native GetAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, integer index returns real
+native GetAbilityRealLevelField takes ability whichAbility, abilityreallevelfield whichField, integer level returns real
+native GetAbilityStringField takes ability whichAbility, abilitystringfield whichField returns string
+native GetAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, integer index returns string
+native GetAbilityStringLevelField takes ability whichAbility, abilitystringlevelfield whichField, integer level returns string
+native GetEventAttackType takes nothing returns attacktype
+native GetEventDamageTarget takes nothing returns unit
+native GetEventDamageType takes nothing returns damagetype
+native GetEventIsAttack takes nothing returns boolean
+native GetEventWeaponType takes nothing returns weapontype
+native GetFrameByName takes string frameName, integer createContext returns framehandle
+native GetItemAbilityByIndex takes item whichItem, integer index returns ability
+native GetItemBooleanField takes item whichItem, itembooleanfield whichField returns boolean
+native GetItemIntegerField takes item whichItem, itemintegerfield whichField returns integer
+native GetItemRealField takes item whichItem, itemrealfield whichField returns real
+native GetItemStringField takes item whichItem, itemstringfield whichField returns string
+native GetLocale takes nothing returns string
+native GetOriginFrame takes originframetype whichType, integer index returns framehandle
+native GetTriggerFrame takes nothing returns framehandle
+native GetTriggerFrameEvent takes nothing returns frameeventtype
+native GetTriggerPlayerIsKeyDown takes nothing returns boolean
+native GetTriggerPlayerKey takes nothing returns oskeytype
+native GetTriggerPlayerMetaKey takes nothing returns integer
+native GetTriggerPlayerMouseButton takes nothing returns mousebuttontype
+native GetTriggerSyncData takes nothing returns string
+native GetTriggerSyncPrefix takes nothing returns string
+native GetUnitAbility takes unit whichUnit, integer abilityTypeId returns ability
+native GetUnitAbilityByIndex takes unit whichUnit, integer index returns ability
+native GetUnitBooleanField takes unit whichUnit, unitbooleanfield whichField returns boolean
+native GetUnitIntegerField takes unit whichUnit, unitintegerfield whichField returns integer
+native GetUnitOrderCount takes unit whichUnit returns integer
+native GetUnitRealField takes unit whichUnit, unitrealfield whichField returns real
+native GetUnitStringField takes unit whichUnit, unitstringfield whichField returns string
+native GetUnitWeaponBooleanField takes unit whichUnit, unitweaponbooleanfield whichField, integer index returns boolean
+native GetUnitWeaponIntegerField takes unit whichUnit, unitweaponintegerfield whichField, integer index returns integer
+native GetUnitWeaponRealField takes unit whichUnit, unitweaponrealfield whichField, integer index returns real
+native GetUnitWeaponStringField takes unit whichUnit, unitweaponstringfield whichField, integer index returns string
+native HideOriginFrames takes boolean flag returns nothing
+native IsKeyPressed takes oskeytype whichKey returns boolean
+native IsSelectionCircleEnabled takes nothing returns boolean
+native IsSelectionEnabled takes nothing returns boolean
+native IsTargetIndicatorEnabled takes nothing returns boolean
+native IsUnitSelectable takes unit whichUnit returns boolean
+native LoadTOCFile takes string TOCFile returns boolean
+native PauseUnitEx takes unit whichUnit, boolean pause returns nothing
+native QueueBuildOrderById takes unit whichPeon, integer unitTypeId, real x, real y returns boolean
+native QueueImmediateOrderById takes unit whichUnit, integer orderId returns boolean
+native QueueInstantPointOrderById takes unit whichUnit, integer orderId, real x, real y, widget instantTargetWidget returns boolean
+native QueueInstantTargetOrderById takes unit whichUnit, integer orderId, widget targetWidget, widget instantTargetWidget returns boolean
+native QueueNeutralImmediateOrderById takes player whichPlayer, unit neutralStructure, integer unitTypeId returns boolean
+native QueueNeutralPointOrderById takes player whichPlayer, unit neutralStructure, integer unitTypeId, real x, real y returns boolean
+native QueueNeutralTargetOrderById takes player whichPlayer, unit neutralStructure, integer unitTypeId, widget target returns boolean
+native QueuePointOrderById takes unit whichUnit, integer orderId, real x, real y returns boolean
+native QueueTargetOrderById takes unit whichUnit, integer orderId, widget targetWidget returns boolean
+native RemoveAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
+native RemoveAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
+native RemoveAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
+native RemoveAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
+native SendSyncData takes string prefix, string data returns boolean
+native SetAbilityBooleanField takes ability whichAbility, abilitybooleanfield whichField, boolean value returns boolean
+native SetAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, integer index, boolean value returns boolean
+native SetAbilityBooleanLevelField takes ability whichAbility, abilitybooleanlevelfield whichField, integer level, boolean value returns boolean
+native SetAbilityIntegerField takes ability whichAbility, abilityintegerfield whichField, integer value returns boolean
+native SetAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer index, integer value returns boolean
+native SetAbilityIntegerLevelField takes ability whichAbility, abilityintegerlevelfield whichField, integer level, integer value returns boolean
+native SetAbilityRealField takes ability whichAbility, abilityrealfield whichField, real value returns boolean
+native SetAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, integer index, real value returns boolean
+native SetAbilityRealLevelField takes ability whichAbility, abilityreallevelfield whichField, integer level, real value returns boolean
+native SetAbilityStringField takes ability whichAbility, abilitystringfield whichField, string value returns boolean
+native SetAbilityStringLevelArrayField takes ability whichAbility, abilitystringlevelarrayfield whichField, integer level, integer index, string value returns boolean
+native SetAbilityStringLevelField takes ability whichAbility, abilitystringlevelfield whichField, integer level, string value returns boolean
+native SetEventAttackType takes attacktype attackType returns boolean
+native SetEventDamage takes real damage returns nothing
+native SetEventDamageType takes damagetype whichDamageType returns boolean
+native SetEventWeaponType takes weapontype weaponType returns boolean
+native SetItemBooleanField takes item whichItem, itembooleanfield whichField, boolean value returns boolean
+native SetItemIntegerField takes item whichItem, itemintegerfield whichField, integer value returns boolean
+native SetItemRealField takes item whichItem, itemrealfield whichField, real value returns boolean
+native SetItemStringField takes item whichItem, itemstringfield whichField, string value returns boolean
+native SetUnitBooleanField takes unit whichUnit, unitbooleanfield whichField, boolean value returns boolean
+native SetUnitIntegerField takes unit whichUnit, unitintegerfield whichField, integer value returns boolean
+native SetUnitRealField takes unit whichUnit, unitrealfield whichField, real value returns boolean
+native SetUnitStringField takes unit whichUnit, unitstringfield whichField, string value returns boolean
+native SetUnitWeaponBooleanField takes unit whichUnit, unitweaponbooleanfield whichField, integer index, boolean value returns boolean
+native SetUnitWeaponIntegerField takes unit whichUnit, unitweaponintegerfield whichField, integer index, integer value returns boolean
+native SetUnitWeaponRealField takes unit whichUnit, unitweaponrealfield whichField, integer index, real value returns boolean
+native SetUnitWeaponStringField takes unit whichUnit, unitweaponstringfield whichField, integer index, string value returns boolean
+native TriggerRegisterFrameEvent takes trigger whichTrigger, framehandle whichFrame, frameeventtype eventId returns event
+native TriggerRegisterPlayerKeyEvent takes trigger whichTrigger, player whichPlayer, oskeytype whichKey, integer whichMetaKey, boolean isKeyDown returns event
+native TriggerRegisterPlayerSyncEvent takes trigger whichTrigger, player whichPlayer, string prefix, boolean fromServer returns event
+native UnitCancelTimedLife takes unit whichUnit returns nothing
+native UnitClearOrders takes unit whichUnit, boolean onlyQueued returns nothing
+native UnitForceStopOrder takes unit whichUnit, boolean clearQueue returns nothing
 
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)

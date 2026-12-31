@@ -245,7 +245,7 @@ fn with_real(c: &mut Call, f: u32, v: f32) -> u32 {
 
 // Where it is.
 
-fn at_place(cpu: &mut dyn Cpu, o: u32) -> [f32; 2] {
+pub(super) fn at_place(cpu: &mut dyn Cpu, o: u32) -> [f32; 2] {
     if is_effect(o) {
         return effects::place_of(o).map_or([0.0; 2], |[x, y, _]| [x, y]);
     }
@@ -620,7 +620,9 @@ fn set_matrix(c: &mut Call) -> u64 {
 
 /// Its turns and size all as they were (a unit keeps its way).
 fn reset_matrix(c: &mut Call) -> u64 {
-    turn(c, |l| *l = Look { tags: std::mem::take(&mut l.tags), ..Look::default() })
+    // (An item, a tree stands turned of itself: to be turned none is kept.)
+    let turned = first(c).is_some_and(|o| [AN_ITEM, A_DESTRUCTABLE].contains(&kind(o)));
+    turn(c, |l| *l = Look { tags: std::mem::take(&mut l.tags), uj: turned, ..Look::default() })
 }
 
 fn on_stand(c: &mut Call, original: u32) -> u32 {

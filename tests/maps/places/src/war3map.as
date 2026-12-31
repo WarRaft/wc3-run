@@ -29,10 +29,10 @@ void Asked(war3image w, const string &in at) {
     R("MatrixScaleY", Jass::GetWar3ImageMatrixScaleY(w));
     R("MatrixScaleZ", Jass::GetWar3ImageMatrixScaleZ(w));
     R("TimeScale", Jass::GetWar3ImageTimeScale(w));
-    R("AnimationOffsetPercent", Jass::GetWar3ImageAnimationOffsetPercent(w));
+    if (SCREEN) R("AnimationOffsetPercent", Jass::GetWar3ImageAnimationOffsetPercent(w));
     End(at); // (a line of Preload's is 259 characters)
-    I("CurrentAnimationId", Jass::GetWar3ImageCurrentAnimationId(w));
-    S("CurrentAnimationName", Jass::GetWar3ImageCurrentAnimationName(w));
+    if (SCREEN) I("CurrentAnimationId", Jass::GetWar3ImageCurrentAnimationId(w));
+    if (SCREEN) S("CurrentAnimationName", Jass::GetWar3ImageCurrentAnimationName(w));
     S("Model", Jass::GetWar3ImageModel(w));
     I("PlayerColour", Jass::GetHandleId(Jass::GetWar3ImagePlayerColour(w)));
     B("frozen", Jass::IsWar3ImageAnimationFrozen(w)); B("visible", Jass::IsWar3ImageVisible(w)); B("invulnerable", Jass::IsWar3ImageInvulnerable(w));
@@ -40,7 +40,10 @@ void Asked(war3image w, const string &in at) {
 // (UjAPI falls on an item's and a destructable's.)
 void Colour(uint i) { if (i != 2 && i != 3) I("colour", Jass::GetWar3ImageVertexColour(things[i])); }
 // Written before what it's of: where UjAPI falls is seen.
-void Doing(const string &in what) { lines.insertLast("doing: " + what); Write(); lines.removeLast(); }
+// (Where UjAPI falls: `lines.insertLast("doing: " + what); Write(); lines.removeLast();`.)
+void Doing(const string &in what) {}
+// What the screen has now (which animation, how far): another in a replay.
+const bool SCREEN = false;
 void All(const string &in what) { for (uint i = 0; i < things.length(); i++) { Doing(what + ", asked of " + names[i]); Asked(things[i], what + ", " + names[i]); Colour(i); End("  " + what + ", " + names[i]); } }
 
 void Make() {
@@ -180,7 +183,8 @@ void Model() {
 }
 // On ground that's 200 up: which heights are over it.
 void Raised() {
-    Jass::TerrainDeformCrater(300, 300, 1024, -200, 0, true);
+    // (How deep the ground is now is the screen's in the game too.)
+    if (SCREEN) Jass::TerrainDeformCrater(300, 300, 1024, -200, 0, true);
     for (uint i = 0; i < things.length(); i++) if (i != 5) { Doing("raised " + names[i]); Jass::SetWar3ImagePosition(things[i], 300, 300); }
     All("raised");
 }
@@ -203,6 +207,9 @@ void Ranges() {
         End("range, " + names[i]);
     }
 }
+void Saved() { Jass::SaveGame("places.w3z"); }
+void Wait() {}
+void Loaded() { All("after the save"); for (uint i = 0; i < things.length(); i++) if (i != 5) Jass::SetWar3ImageX(things[i], 100); All("moved after it"); }
 void Write() {
     Jass::PreloadGenClear();
     Jass::PreloadGenStart();
@@ -210,11 +217,16 @@ void Write() {
     Jass::PreloadGenEnd("Logs\\wc3run-places.txt");
 }
 int step = 0;
-array<CallbackFunc@> all = {@Make, @Moved, @MovedX, @MovedY, @Height, @Z, @MovedAfterZ, @ResetZ, @WithZ, @ResetZAgain, @FacingAtOnce, @Facing, @Yaw, @Pitch, @Roll, @Orientation, @Scale, @Matrix, @ResetMatrix, @Speed, @Vertex, @Player, @Hidden, @Shown, @Invulnerable, @Vulnerable, @Animation, @AnimationByIndex, @Offset, @Frozen, @Thawed, @Model, @Raised, @Still, @RaisedHeight, @Still, @RaisedZ, @Still, @Ranges};
+array<CallbackFunc@> all = {@Make, @Moved, @MovedX, @MovedY, @Height, @Z, @MovedAfterZ, @ResetZ, @WithZ, @ResetZAgain, @FacingAtOnce, @Facing, @Yaw, @Pitch, @Roll, @Orientation, @Scale, @Matrix, @ResetMatrix, @Speed, @Vertex, @Player, @Hidden, @Shown, @Invulnerable, @Vulnerable, @Animation, @AnimationByIndex, @Offset, @Frozen, @Thawed, @Model, @Raised, @Still, @RaisedHeight, @Still, @RaisedZ, @Still, @Ranges, @Saved, @Wait, @Wait, @Loaded};
 void Next() {
     step++;
     text = "";
     if (step <= int(all.length())) all[step - 1]();
-    else { Write(); Jass::DestroyTimer(Jass::GetExpiredTimer()); }
+    else {
+        Write();
+        Jass::DestroyTimer(Jass::GetExpiredTimer());
+        // (The replay's written at the game's end.)
+        Jass::TimerStart(Jass::CreateTimer(), 0.5f, false, function() { Jass::EndGame(false); });
+    }
 }
 void main() { Jass::TimerStart(Jass::CreateTimer(), 0.05f, true, @Next); }

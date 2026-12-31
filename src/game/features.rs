@@ -175,6 +175,8 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_unit_fields::forget();
     super::reforged_effects::forget();
     super::war3images::forget();
+    super::handlelists::forget();
+    super::handles::forget();
     super::reforged_marks::forget();
     super::reforged_input::forget();
     super::reforged_sounds::forget();

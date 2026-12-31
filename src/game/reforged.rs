@@ -78,7 +78,7 @@ fn neutral_passive(_: &mut Call) -> u64 {
     15
 }
 
-fn group_of(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
+pub(super) fn group_of(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
     Some(hook::call_fast(cpu, GROUP_OF, handle, 0, &[])).filter(|g| *g != 0)
 }
 
@@ -87,7 +87,7 @@ fn count(group: u32) -> u32 {
 }
 
 /// The units of a group, in its order.
-fn units(group: u32) -> Vec<u32> {
+pub(super) fn units(group: u32) -> Vec<u32> {
     let mut out = Vec::new();
     let mut node = unsafe { mem::read_u32(group + LIST + FIRST) };
     while (node as i32) > 0 && out.len() < count(group) as usize {
@@ -97,12 +97,12 @@ fn units(group: u32) -> Vec<u32> {
     out
 }
 
-fn group_size(c: &mut Call) -> u64 {
+pub(super) fn group_size(c: &mut Call) -> u64 {
     let group = c.arg(0);
     group_of(c.cpu, group).map_or(0, count) as u64
 }
 
-fn group_unit_at(c: &mut Call) -> u64 {
+pub(super) fn group_unit_at(c: &mut Call) -> u64 {
     let (group, index) = (c.arg(0), c.arg(1) as usize);
     let Some(unit) = group_of(c.cpu, group).and_then(|g| units(g).get(index).copied()).filter(|u| *u != 0) else { return 0 };
     let state = hook::call_fast(c.cpu, SCRIPT_STATE, unsafe { mem::read_u32(GAME) }, 0, &[]);
@@ -124,11 +124,11 @@ fn each_of(c: &mut Call, f: u32, had: bool) -> u64 {
     n
 }
 
-fn add_group(c: &mut Call) -> u64 {
+pub(super) fn add_group(c: &mut Call) -> u64 {
     each_of(c, GROUP_ADD, false)
 }
 
-fn remove_group(c: &mut Call) -> u64 {
+pub(super) fn remove_group(c: &mut Call) -> u64 {
     each_of(c, GROUP_REMOVE, true)
 }
 

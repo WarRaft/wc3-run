@@ -65,6 +65,8 @@ mod tiny_sites;
 mod frees;
 mod frees_sites;
 pub mod war3images;
+pub mod handlelists;
+pub mod handles;
 mod water;
 mod wrappers;
 mod ctors;
