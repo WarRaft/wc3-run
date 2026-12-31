@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 13;
+const VERSION: u32 = 14;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1452,6 +1452,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::reforged_equipment::save(&mut w);
     crate::game::equipment_panel::save(&mut w);
     crate::game::reforged_water::save(&mut w);
+    crate::game::war3images::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1593,7 +1594,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_fields::forget();
         crate::game::reforged_unit_fields::forget();
     }
-    if version >= 12 {
+    if version >= 14 {
         crate::game::reforged_effects::load(cpu, &mut r)?;
         crate::game::reforged_marks::load(cpu, &mut r)?;
         crate::game::reforged_input::load(cpu, &mut r)?;
@@ -1605,6 +1606,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_equipment::load(cpu, &mut r)?;
         crate::game::equipment_panel::load(cpu, &mut r)?;
         crate::game::reforged_water::load(cpu, &mut r)?;
+        crate::game::war3images::load(cpu, &mut r)?;
     } else {
         crate::game::reforged_effects::forget();
         crate::game::reforged_marks::forget();
@@ -1617,6 +1619,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_equipment::forget();
         crate::game::equipment_panel::forget();
         crate::game::reforged_water::forget();
+        crate::game::war3images::forget();
     }
     Ok(waiting)
 }

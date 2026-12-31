@@ -466,12 +466,21 @@ fn part(v: u32) -> u32 {
 fn set_tint(c: &mut Call) -> u64 {
     let handle = c.arg(0);
     let [r, g, b, a] = [1, 2, 3, 4].map(|n| part(c.arg(n)));
-    if let Some(d) = destructable(c.cpu, handle) {
-        if redress(c.cpu, d, |l| l.tint = Some(a << 24 | r << 16 | g << 8 | b)).is_some() {
-            tint(c.cpu, d);
+    paint_as(c.cpu, handle, a << 24 | r << 16 | g << 8 | b);
+    0
+}
+
+pub(super) fn tint_of(d: u32) -> Option<u32> {
+    look_at(d).and_then(|l| l.tint)
+}
+
+/// ARGB.
+pub(super) fn paint_as(cpu: &mut dyn Cpu, handle: u32, argb: u32) {
+    if let Some(d) = destructable(cpu, handle) {
+        if redress(cpu, d, |l| l.tint = Some(argb)).is_some() {
+            tint(cpu, d);
         }
     }
-    0
 }
 
 // Around the game's own.

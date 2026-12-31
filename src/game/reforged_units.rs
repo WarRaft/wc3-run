@@ -376,7 +376,7 @@ fn alive(c: &mut Call) -> u64 {
     unit(c).is_some_and(|u| rd(u + FLAGS) & 0x100 == 0) as u64
 }
 
-fn invulnerable(c: &mut Call) -> u64 {
+pub(super) fn invulnerable(c: &mut Call) -> u64 {
     let Some(u) = unit(c) else { return 0 };
     (rd(u + WIDGET) & 8 != 0 || method(c.cpu, u, M_INVULNERABLE, &[]) != 0) as u64
 }
@@ -413,7 +413,7 @@ fn z(c: &mut Call) -> u64 {
 
 /// The ground's height at the point whose x, y are at `at`: a function's
 /// result is in the FPU, so `fstp dword [out]` after it.
-fn ground(cpu: &mut dyn Cpu, at: u32) -> f32 {
+pub(super) fn ground(cpu: &mut dyn Cpu, at: u32) -> f32 {
     const HEIGHT: u32 = 0x6F24_F3E0;
     static STUB: AtomicU32 = AtomicU32::new(0);
     let mut stub = STUB.load(Ordering::Relaxed);
@@ -433,14 +433,20 @@ fn ground(cpu: &mut dyn Cpu, at: u32) -> f32 {
 }
 
 fn face_now(c: &mut Call) -> u64 {
-    let Some(u) = unit(c) else { return 0 };
-    let degrees = c.arg(1);
-    let mover = method(c.cpu, u, M_MOVER, &[]);
-    with_room(1, |at| {
-        hook::call_fast(c.cpu, MUL, at, degrees, &[DEG_TO_RAD]);
-        hook::call_fast(c.cpu, TURN, mover, 0, &[at, 1]);
-    });
+    if let Some(u) = unit(c) {
+        let degrees = c.arg(1);
+        face(c.cpu, u, degrees);
+    }
     0
+}
+
+/// Turned at once (`degrees`: where the real is).
+pub(super) fn face(cpu: &mut dyn Cpu, u: u32, degrees: u32) {
+    let mover = method(cpu, u, M_MOVER, &[]);
+    with_room(1, |at| {
+        hook::call_fast(cpu, MUL, at, degrees, &[DEG_TO_RAD]);
+        hook::call_fast(cpu, TURN, mover, 0, &[at, 1]);
+    });
 }
 
 /// Stopped or let go on, `IsUnitPaused` not told: a count, as a stun's.

@@ -3769,6 +3769,7 @@ dependencies = [
  "jass-state",
  "jass-vm",
  "libc",
+ "libm",
  "log",
  "md-5",
  "memmap2",

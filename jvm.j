@@ -665,6 +665,360 @@ native BlzSetHDWaterWaveStrength takes integer waveStrength returns nothing
 native SetHDWaterParams takes integer red, integer green, integer blue, boolean useColor, integer vertexDisplacement, integer minOpacity, integer maxOpacity, integer reflectivity, integer emissivity, integer edgeSoftness, integer waveStrength returns nothing
 native SetHDWaterParamsEx takes integer red, integer green, integer blue, boolean override, integer vertexDisplacement, integer minOpacity, integer maxOpacity, integer reflectivity, integer emissivity, integer edgeSoftness, integer waveStrength, integer envMapStrength returns nothing
 
+// UjAPI's: numbers, bits, rawcodes.
+native BitwiseAND takes integer a, integer b returns integer
+native BitwiseGetBit takes integer i, integer bitIndex returns integer
+native BitwiseGetByte takes integer i, integer byteIndex returns integer
+native BitwiseNOT takes integer i returns integer
+native BitwiseOR takes integer a, integer b returns integer
+native BitwiseSetBit takes integer i, integer bitIndex, integer bitValue returns integer
+native BitwiseSetByte takes integer i, integer byteIndex, integer byteValue returns integer
+native BitwiseShiftLeft takes integer i, integer bitsToShift returns integer
+native BitwiseShiftLeftLogical takes integer i, integer bitsToShift returns integer
+native BitwiseShiftRight takes integer i, integer bitsToShift returns integer
+native BitwiseShiftRightLogical takes integer i, integer bitsToShift returns integer
+native BitwiseToInteger takes integer byte1, integer byte2, integer byte3, integer byte4 returns integer
+native BitwiseXOR takes integer a, integer b returns integer
+native HexToInt takes string hex returns integer
+native Id2String takes integer i returns string
+native IntToChar takes integer i returns string
+native IntToHex takes integer i returns string
+native IntToRoman takes integer i returns string
+native MathAngleBetweenLocations takes location fromLoc, location toLoc returns real
+native MathAngleBetweenPoints takes real fromX, real fromY, real toX, real toY returns real
+native MathCosDeg takes real r returns real
+native MathDistanceBetweenLocations takes location fromLoc, location toLoc returns real
+native MathDistanceBetweenPoints takes real fromX, real fromY, real toX, real toY returns real
+native MathIntegerAbs takes integer i returns integer
+native MathIntegerClamp takes integer value, integer min, integer max returns integer
+native MathIntegerLn takes integer i returns real
+native MathIntegerLog takes integer i, integer base returns real
+native MathIntegerMax takes integer a, integer b returns integer
+native MathIntegerMin takes integer a, integer b returns integer
+native MathIntegerModulo takes integer dividend, integer divisor returns integer
+native MathIntegerSign takes integer i returns integer
+native MathPointProjectionX takes real x, real angle, real distance returns real
+native MathPointProjectionY takes real y, real angle, real distance returns real
+native MathRealAbs takes real r returns real
+native MathRealCeil takes real r returns real
+native MathRealClamp takes real value, real min, real max returns real
+native MathRealFloor takes real r returns real
+native MathRealLerp takes real a, real b, real t returns real
+native MathRealLn takes real r returns real
+native MathRealLog takes real r, integer base returns real
+native MathRealMax takes real a, real b returns real
+native MathRealMin takes real a, real b returns real
+native MathRealModulo takes real dividend, real divisor returns real
+native MathRealRound takes real r returns real
+native MathRealSign takes real r returns integer
+native MathSinDeg takes real r returns real
+native MathTanDeg takes real r returns real
+native String2Id takes string idString returns integer
+
+// UjAPI's: what has a place in the world.
+native GetDestructableAnimationOffsetPercent takes destructable whichDestructable returns real
+native GetDestructableCurrentAnimationId takes destructable whichDestructable returns integer
+native GetDestructableCurrentAnimationName takes destructable whichDestructable returns string
+native GetDestructableFacing takes destructable whichDestructable returns real
+native GetDestructableHeight takes destructable whichDestructable returns real
+native GetDestructableMatrixScaleX takes destructable whichDestructable returns real
+native GetDestructableMatrixScaleY takes destructable whichDestructable returns real
+native GetDestructableMatrixScaleZ takes destructable whichDestructable returns real
+native GetDestructableModel takes destructable whichDestructable returns string
+native GetDestructablePitch takes destructable whichDestructable returns real
+native GetDestructablePlayerColour takes destructable whichDestructable returns playercolor
+native GetDestructablePositionLoc takes destructable whichDestructable returns location
+native GetDestructableRoll takes destructable whichDestructable returns real
+native GetDestructableScale takes destructable whichDestructable returns real
+native GetDestructableTimeScale takes destructable whichDestructable returns real
+native GetDestructableVertexColour takes destructable whichDestructable returns integer
+native GetDestructableYaw takes destructable whichDestructable returns real
+native GetDestructableZ takes destructable whichDestructable returns real
+native GetItemAnimationOffsetPercent takes item whichItem returns real
+native GetItemCurrentAnimationId takes item whichItem returns integer
+native GetItemCurrentAnimationName takes item whichItem returns string
+native GetItemFacing takes item whichItem returns real
+native GetItemHeight takes item whichItem returns real
+native GetItemMatrixScaleX takes item whichItem returns real
+native GetItemMatrixScaleY takes item whichItem returns real
+native GetItemMatrixScaleZ takes item whichItem returns real
+native GetItemModel takes item whichItem returns string
+native GetItemPitch takes item whichItem returns real
+native GetItemPlayerColour takes item whichItem returns playercolor
+native GetItemRoll takes item whichItem returns real
+native GetItemScale takes item whichItem returns real
+native GetItemTimeScale takes item whichItem returns real
+native GetItemVertexColour takes item whichItem returns integer
+native GetItemYaw takes item whichItem returns real
+native GetItemZ takes item whichItem returns real
+native GetSpecialEffectAnimationOffsetPercent takes effect whichEffect returns real
+native GetSpecialEffectColour takes effect whichEffect returns integer
+native GetSpecialEffectCurrentAnimationId takes effect whichEffect returns integer
+native GetSpecialEffectCurrentAnimationName takes effect whichEffect returns string
+native GetSpecialEffectFacing takes effect whichEffect returns real
+native GetSpecialEffectHeight takes effect whichEffect returns real
+native GetSpecialEffectMatrixScaleX takes effect whichEffect returns real
+native GetSpecialEffectMatrixScaleY takes effect whichEffect returns real
+native GetSpecialEffectMatrixScaleZ takes effect whichEffect returns real
+native GetSpecialEffectModel takes effect whichEffect returns string
+native GetSpecialEffectPitch takes effect whichEffect returns real
+native GetSpecialEffectPlayerColour takes effect whichEffect returns playercolor
+native GetSpecialEffectPositionLoc takes effect whichEffect returns location
+native GetSpecialEffectRoll takes effect whichEffect returns real
+native GetSpecialEffectScale takes effect whichEffect returns real
+native GetSpecialEffectTimeScale takes effect whichEffect returns real
+native GetSpecialEffectX takes effect whichEffect returns real
+native GetSpecialEffectY takes effect whichEffect returns real
+native GetSpecialEffectYaw takes effect whichEffect returns real
+native GetSpecialEffectZ takes effect whichEffect returns real
+native GetUnitAnimationOffsetPercent takes unit whichUnit returns real
+native GetUnitCurrentAnimationId takes unit whichUnit returns integer
+native GetUnitCurrentAnimationName takes unit whichUnit returns string
+native GetUnitHeight takes unit whichUnit returns real
+native GetUnitMatrixScaleX takes unit whichUnit returns real
+native GetUnitMatrixScaleY takes unit whichUnit returns real
+native GetUnitMatrixScaleZ takes unit whichUnit returns real
+native GetUnitModel takes unit whichUnit returns string
+native GetUnitPitch takes unit whichUnit returns real
+native GetUnitPlayerColour takes unit whichUnit returns playercolor
+native GetUnitRoll takes unit whichUnit returns real
+native GetUnitScale takes unit whichUnit returns real
+native GetUnitTimeScale takes unit whichUnit returns real
+native GetUnitVertexColour takes unit whichUnit returns integer
+native GetUnitYaw takes unit whichUnit returns real
+native GetUnitZ takes unit whichUnit returns real
+native GetWar3ImageAnimationOffsetPercent takes war3image whichWar3Image returns real
+native GetWar3ImageCurrentAnimationId takes war3image whichWar3Image returns integer
+native GetWar3ImageCurrentAnimationName takes war3image whichWar3Image returns string
+native GetWar3ImageFacing takes war3image whichWar3Image returns real
+native GetWar3ImageHeight takes war3image whichWar3Image returns real
+native GetWar3ImageMatrixScaleX takes war3image whichWar3Image returns real
+native GetWar3ImageMatrixScaleY takes war3image whichWar3Image returns real
+native GetWar3ImageMatrixScaleZ takes war3image whichWar3Image returns real
+native GetWar3ImageModel takes war3image whichWar3Image returns string
+native GetWar3ImagePitch takes war3image whichWar3Image returns real
+native GetWar3ImagePlayerColour takes war3image whichWar3Image returns playercolor
+native GetWar3ImagePositionLoc takes war3image whichWar3Image returns location
+native GetWar3ImageRoll takes war3image whichWar3Image returns real
+native GetWar3ImageScale takes war3image whichWar3Image returns real
+native GetWar3ImageTimeScale takes war3image whichWar3Image returns real
+native GetWar3ImageVertexColour takes war3image whichWar3Image returns integer
+native GetWar3ImageX takes war3image whichWar3Image returns real
+native GetWar3ImageY takes war3image whichWar3Image returns real
+native GetWar3ImageYaw takes war3image whichWar3Image returns real
+native GetWar3ImageZ takes war3image whichWar3Image returns real
+native GetWidgetAnimationOffsetPercent takes widget whichWidget returns real
+native GetWidgetCurrentAnimationId takes widget whichWidget returns integer
+native GetWidgetCurrentAnimationName takes widget whichWidget returns string
+native GetWidgetFacing takes widget whichWidget returns real
+native GetWidgetHeight takes widget whichWidget returns real
+native GetWidgetMatrixScaleX takes widget whichWidget returns real
+native GetWidgetMatrixScaleY takes widget whichWidget returns real
+native GetWidgetMatrixScaleZ takes widget whichWidget returns real
+native GetWidgetModel takes widget whichWidget returns string
+native GetWidgetPitch takes widget whichWidget returns real
+native GetWidgetPlayerColour takes widget whichWidget returns playercolor
+native GetWidgetPositionLoc takes widget whichWidget returns location
+native GetWidgetRoll takes widget whichWidget returns real
+native GetWidgetScale takes widget whichWidget returns real
+native GetWidgetTimeScale takes widget whichWidget returns real
+native GetWidgetVertexColour takes widget whichWidget returns integer
+native GetWidgetYaw takes widget whichWidget returns real
+native GetWidgetZ takes widget whichWidget returns real
+native IsDestructableAnimationFrozen takes destructable whichDestructable returns boolean
+native IsDestructableInRange takes destructable whichDestructable, destructable otherDestructable, real distance returns boolean
+native IsDestructableInRangeLoc takes destructable whichDestructable, location whichLocation, real distance returns boolean
+native IsDestructableInRangeXY takes destructable whichDestructable, real x, real y, real distance returns boolean
+native IsItemAnimationFrozen takes item whichItem returns boolean
+native IsItemInRange takes item whichItem, item otherItem, real distance returns boolean
+native IsItemInRangeLoc takes item whichItem, location whichLocation, real distance returns boolean
+native IsItemInRangeXY takes item whichItem, real x, real y, real distance returns boolean
+native IsSpecialEffectAnimationFrozen takes effect whichEffect returns boolean
+native IsSpecialEffectInRange takes effect whichEffect, effect otherEffect, real distance returns boolean
+native IsSpecialEffectInRangeLoc takes effect whichEffect, location whichLocation, real distance returns boolean
+native IsSpecialEffectInRangeXY takes effect whichEffect, real x, real y, real distance returns boolean
+native IsSpecialEffectVisible takes effect whichEffect returns boolean
+native IsUnitAnimationFrozen takes unit whichUnit returns boolean
+native IsUnitInvulnerable takes unit whichUnit returns boolean
+native IsWar3ImageAnimationFrozen takes war3image whichWar3Image returns boolean
+native IsWar3ImageInRange takes war3image whichWar3Image, war3image otherWar3Image, real distance returns boolean
+native IsWar3ImageInRangeLoc takes war3image whichWar3Image, location whichLocation, real distance returns boolean
+native IsWar3ImageInRangeXY takes war3image whichWar3Image, real x, real y, real distance returns boolean
+native IsWar3ImageInvulnerable takes war3image whichWar3Image returns boolean
+native IsWar3ImageVisible takes war3image whichWar3Image returns boolean
+native IsWidgetAnimationFrozen takes widget whichWidget returns boolean
+native IsWidgetInRange takes widget whichWidget, widget otherWidget, real distance returns boolean
+native IsWidgetInRangeLoc takes widget whichWidget, location whichLocation, real distance returns boolean
+native IsWidgetInRangeXY takes widget whichWidget, real x, real y, real distance returns boolean
+native IsWidgetInvulnerable takes widget whichWidget returns boolean
+native IsWidgetVisible takes widget whichWidget returns boolean
+native LoadWar3ImageHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns war3image
+native QueueDestructableAnimationByIndex takes destructable whichDestructable, integer animIndex returns nothing
+native QueueItemAnimation takes item whichItem, string animationName returns nothing
+native QueueItemAnimationByIndex takes item whichItem, integer animIndex returns nothing
+native QueueSpecialEffectAnimation takes effect whichEffect, string animationName returns nothing
+native QueueSpecialEffectAnimationByIndex takes effect whichEffect, integer animIndex returns nothing
+native QueueUnitAnimationByIndex takes unit whichUnit, integer animIndex returns nothing
+native QueueWar3ImageAnimation takes war3image whichWar3Image, string animationName returns nothing
+native QueueWar3ImageAnimationByIndex takes war3image whichWar3Image, integer animIndex returns nothing
+native QueueWidgetAnimation takes widget whichWidget, string animationName returns nothing
+native QueueWidgetAnimationByIndex takes widget whichWidget, integer animIndex returns nothing
+native ResetDestructableMatrix takes destructable whichDestructable returns nothing
+native ResetDestructableZ takes destructable whichDestructable returns nothing
+native ResetItemMatrix takes item whichItem returns nothing
+native ResetItemZ takes item whichItem returns nothing
+native ResetSpecialEffectMatrix takes effect whichEffect returns nothing
+native ResetUnitMatrix takes unit whichUnit returns nothing
+native ResetUnitZ takes unit whichUnit returns nothing
+native ResetWar3ImageMatrix takes war3image whichWar3Image returns nothing
+native ResetWar3ImageZ takes war3image whichWar3Image returns nothing
+native ResetWidgetMatrix takes widget whichWidget returns nothing
+native ResetWidgetZ takes widget whichWidget returns nothing
+native SaveWar3ImageHandle takes hashtable whichHashtable, integer parentKey, integer childKey, war3image whichWar3Image returns boolean
+native SetDestructableAnimationByIndex takes destructable whichDestructable, integer animIndex returns nothing
+native SetDestructableAnimationFrozen takes destructable whichDestructable, boolean isFreeze returns nothing
+native SetDestructableAnimationOffsetPercent takes destructable whichDestructable, real percent returns nothing
+native SetDestructableAnimationWithRarity takes destructable whichDestructable, string animationName, raritycontrol rarity returns nothing
+native SetDestructableAnimationWithRarityByIndex takes destructable whichDestructable, integer animIndex, raritycontrol rarity returns nothing
+native SetDestructableFacing takes destructable whichDestructable, real facing, boolean isInstant returns nothing
+native SetDestructableHeight takes destructable whichDestructable, real height returns nothing
+native SetDestructableMatrixScale takes destructable whichDestructable, real x, real y, real z returns nothing
+native SetDestructableModel takes destructable whichDestructable, string modelFile returns nothing
+native SetDestructableModelEx takes destructable whichDestructable, string modelFile, integer playerId returns nothing
+native SetDestructableOrientation takes destructable whichDestructable, real yaw, real pitch, real roll returns nothing
+native SetDestructablePitch takes destructable whichDestructable, real pitch returns nothing
+native SetDestructablePlayerColour takes destructable whichDestructable, playercolor color returns nothing
+native SetDestructablePosition takes destructable whichDestructable, real x, real y returns nothing
+native SetDestructablePositionLoc takes destructable whichDestructable, location whichLocation returns nothing
+native SetDestructablePositionWithZ takes destructable whichDestructable, real x, real y, real z returns nothing
+native SetDestructableRoll takes destructable whichDestructable, real roll returns nothing
+native SetDestructableScale takes destructable whichDestructable, real scale returns nothing
+native SetDestructableTimeScale takes destructable whichDestructable, real timeScale returns nothing
+native SetDestructableVertexColour takes destructable whichDestructable, integer red, integer green, integer blue, integer alpha returns nothing
+native SetDestructableX takes destructable whichDestructable, real x returns nothing
+native SetDestructableY takes destructable whichDestructable, real y returns nothing
+native SetDestructableYaw takes destructable whichDestructable, real yaw returns nothing
+native SetDestructableZ takes destructable whichDestructable, real z returns nothing
+native SetItemAnimation takes item whichItem, string animationName returns nothing
+native SetItemAnimationByIndex takes item whichItem, integer animIndex returns nothing
+native SetItemAnimationFrozen takes item whichItem, boolean isFreeze returns nothing
+native SetItemAnimationOffsetPercent takes item whichItem, real percent returns nothing
+native SetItemAnimationWithRarity takes item whichItem, string animationName, raritycontrol rarity returns nothing
+native SetItemAnimationWithRarityByIndex takes item whichItem, integer animIndex, raritycontrol rarity returns nothing
+native SetItemFacing takes item whichItem, real facing, boolean isInstant returns nothing
+native SetItemHeight takes item whichItem, real height returns nothing
+native SetItemMatrixScale takes item whichItem, real x, real y, real z returns nothing
+native SetItemModel takes item whichItem, string modelFile returns nothing
+native SetItemModelEx takes item whichItem, string modelFile, integer playerColourId returns nothing
+native SetItemOrientation takes item whichItem, real yaw, real pitch, real roll returns nothing
+native SetItemPitch takes item whichItem, real pitch returns nothing
+native SetItemPlayerColour takes item whichItem, playercolor color returns nothing
+native SetItemPositionWithZ takes item whichItem, real x, real y, real z returns nothing
+native SetItemRoll takes item whichItem, real roll returns nothing
+native SetItemScale takes item whichItem, real scale returns nothing
+native SetItemTimeScale takes item whichItem, real timeScale returns nothing
+native SetItemVertexColour takes item whichItem, integer red, integer green, integer blue, integer alpha returns nothing
+native SetItemX takes item whichItem, real x returns nothing
+native SetItemY takes item whichItem, real y returns nothing
+native SetItemYaw takes item whichItem, real yaw returns nothing
+native SetItemZ takes item whichItem, real z returns nothing
+native SetSpecialEffectAlpha takes effect whichEffect, integer alpha returns nothing
+native SetSpecialEffectAnimation takes effect whichEffect, string animationName returns nothing
+native SetSpecialEffectAnimationByIndex takes effect whichEffect, integer animIndex returns nothing
+native SetSpecialEffectAnimationFrozen takes effect whichEffect, boolean isFreeze returns nothing
+native SetSpecialEffectAnimationOffsetPercent takes effect whichEffect, real percent returns nothing
+native SetSpecialEffectAnimationWithRarity takes effect whichEffect, string animationName, raritycontrol rarity returns nothing
+native SetSpecialEffectAnimationWithRarityByIndex takes effect whichEffect, integer animIndex, raritycontrol rarity returns nothing
+native SetSpecialEffectColour takes effect whichEffect, integer colour returns nothing
+native SetSpecialEffectFacing takes effect whichEffect, real facing returns nothing
+native SetSpecialEffectHeight takes effect whichEffect, real height returns nothing
+native SetSpecialEffectMatrixScale takes effect whichEffect, real x, real y, real z returns nothing
+native SetSpecialEffectModel takes effect whichEffect, string modelName returns nothing
+native SetSpecialEffectModelEx takes effect whichEffect, string modelName, integer playerColour returns nothing
+native SetSpecialEffectOrientation takes effect whichEffect, real yaw, real pitch, real roll returns nothing
+native SetSpecialEffectPitch takes effect whichEffect, real pitch returns nothing
+native SetSpecialEffectPlayerColour takes effect whichEffect, playercolor color returns nothing
+native SetSpecialEffectPosition takes effect whichEffect, real x, real y returns nothing
+native SetSpecialEffectPositionLoc takes effect whichEffect, location loc returns nothing
+native SetSpecialEffectPositionWithZ takes effect whichEffect, real x, real y, real z returns nothing
+native SetSpecialEffectRoll takes effect whichEffect, real roll returns nothing
+native SetSpecialEffectScale takes effect whichEffect, real scale returns nothing
+native SetSpecialEffectTimeScale takes effect whichEffect, real timescale returns nothing
+native SetSpecialEffectVertexColour takes effect whichEffect, integer red, integer green, integer blue, integer alpha returns nothing
+native SetSpecialEffectVisible takes effect whichEffect, boolean visibility returns nothing
+native SetSpecialEffectX takes effect whichEffect, real x returns nothing
+native SetSpecialEffectY takes effect whichEffect, real y returns nothing
+native SetSpecialEffectYaw takes effect whichEffect, real yaw returns nothing
+native SetSpecialEffectZ takes effect whichEffect, real z returns nothing
+native SetUnitAnimationFrozen takes unit whichUnit, boolean isFreeze returns nothing
+native SetUnitAnimationOffsetPercent takes unit whichUnit, real percent returns nothing
+native SetUnitAnimationWithRarityByIndex takes unit whichUnit, integer animIndex, raritycontrol rarity returns nothing
+native SetUnitHeight takes unit whichUnit, real height returns nothing
+native SetUnitMatrixScale takes unit whichUnit, real x, real y, real z returns nothing
+native SetUnitModel takes unit whichUnit, string modelName returns nothing
+native SetUnitModelEx takes unit whichUnit, string modelName, integer playercolourId returns nothing
+native SetUnitOrientation takes unit whichUnit, real yaw, real pitch, real roll returns nothing
+native SetUnitPitch takes unit whichUnit, real pitch returns nothing
+native SetUnitPlayerColour takes unit whichUnit, playercolor color returns nothing
+native SetUnitPositionWithZ takes unit whichUnit, real x, real y, real z returns nothing
+native SetUnitRoll takes unit whichUnit, real roll returns nothing
+native SetUnitYaw takes unit whichUnit, real yaw returns nothing
+native SetUnitZ takes unit whichUnit, real z returns nothing
+native SetWar3ImageAnimation takes war3image whichWar3Image, string animationName returns nothing
+native SetWar3ImageAnimationByIndex takes war3image whichWar3Image, integer animIndex returns nothing
+native SetWar3ImageAnimationFrozen takes war3image whichWar3Image, boolean isFreeze returns nothing
+native SetWar3ImageAnimationOffsetPercent takes war3image whichWar3Image, real percent returns nothing
+native SetWar3ImageAnimationWithRarity takes war3image whichWar3Image, string animationName, raritycontrol rarity returns nothing
+native SetWar3ImageAnimationWithRarityByIndex takes war3image whichWar3Image, integer animIndex, raritycontrol rarity returns nothing
+native SetWar3ImageFacing takes war3image whichWar3Image, real facing, boolean isInstant returns nothing
+native SetWar3ImageHeight takes war3image whichWar3Image, real height returns nothing
+native SetWar3ImageInvulnerable takes war3image whichWar3Image, boolean invulnerable returns nothing
+native SetWar3ImageMatrixScale takes war3image whichWar3Image, real x, real y, real z returns nothing
+native SetWar3ImageModel takes war3image whichWar3Image, string modelFile returns nothing
+native SetWar3ImageModelEx takes war3image whichWar3Image, string modelFile, integer playerId returns nothing
+native SetWar3ImageOrientation takes war3image whichWar3Image, real yaw, real pitch, real roll returns nothing
+native SetWar3ImagePitch takes war3image whichWar3Image, real pitch returns nothing
+native SetWar3ImagePlayerColour takes war3image whichWar3Image, playercolor color returns nothing
+native SetWar3ImagePosition takes war3image whichWar3Image, real x, real y returns nothing
+native SetWar3ImagePositionLoc takes war3image whichWar3Image, location whichLocation returns nothing
+native SetWar3ImagePositionWithZ takes war3image whichWar3Image, real x, real y, real z returns nothing
+native SetWar3ImageRoll takes war3image whichWar3Image, real roll returns nothing
+native SetWar3ImageScale takes war3image whichWar3Image, real scale returns nothing
+native SetWar3ImageTimeScale takes war3image whichWar3Image, real timeScale returns nothing
+native SetWar3ImageVertexColour takes war3image whichWar3Image, integer red, integer green, integer blue, integer alpha returns nothing
+native SetWar3ImageVisible takes war3image whichWar3Image, boolean visible returns nothing
+native SetWar3ImageX takes war3image whichWar3Image, real x returns nothing
+native SetWar3ImageY takes war3image whichWar3Image, real y returns nothing
+native SetWar3ImageYaw takes war3image whichWar3Image, real yaw returns nothing
+native SetWar3ImageZ takes war3image whichWar3Image, real z returns nothing
+native SetWidgetAnimation takes widget whichWidget, string animationName returns nothing
+native SetWidgetAnimationByIndex takes widget whichWidget, integer animIndex returns nothing
+native SetWidgetAnimationFrozen takes widget whichWidget, boolean isFreeze returns nothing
+native SetWidgetAnimationOffsetPercent takes widget whichWidget, real percent returns nothing
+native SetWidgetAnimationWithRarity takes widget whichWidget, string animationName, raritycontrol rarity returns nothing
+native SetWidgetAnimationWithRarityByIndex takes widget whichWidget, integer animIndex, raritycontrol rarity returns nothing
+native SetWidgetFacing takes widget whichWidget, real facing, boolean isInstant returns nothing
+native SetWidgetHeight takes widget whichWidget, real height returns nothing
+native SetWidgetInvulnerable takes widget whichWidget, boolean invulnerable returns nothing
+native SetWidgetMatrixScale takes widget whichWidget, real x, real y, real z returns nothing
+native SetWidgetModel takes widget whichWidget, string modelFile returns nothing
+native SetWidgetModelEx takes widget whichWidget, string modelFile, integer playerId returns nothing
+native SetWidgetOrientation takes widget whichWidget, real yaw, real pitch, real roll returns nothing
+native SetWidgetPitch takes widget whichWidget, real pitch returns nothing
+native SetWidgetPlayerColour takes widget whichWidget, playercolor color returns nothing
+native SetWidgetPosition takes widget whichWidget, real x, real y returns nothing
+native SetWidgetPositionLoc takes widget whichWidget, location whichLocation returns nothing
+native SetWidgetPositionWithZ takes widget whichWidget, real x, real y, real z returns nothing
+native SetWidgetRoll takes widget whichWidget, real roll returns nothing
+native SetWidgetScale takes widget whichWidget, real scale returns nothing
+native SetWidgetTimeScale takes widget whichWidget, real timeScale returns nothing
+native SetWidgetVertexColour takes widget whichWidget, integer red, integer green, integer blue, integer alpha returns nothing
+native SetWidgetVisible takes widget whichWidget, boolean visible returns nothing
+native SetWidgetX takes widget whichWidget, real x returns nothing
+native SetWidgetY takes widget whichWidget, real y returns nothing
+native SetWidgetYaw takes widget whichWidget, real yaw returns nothing
+native SetWidgetZ takes widget whichWidget, real z returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)

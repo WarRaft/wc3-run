@@ -1046,7 +1046,7 @@ fn whose(c: &Call, of: u32, code: u32, weapon: u32) -> Option<u32> {
 }
 
 /// A value left in the FPU, as the game's functions of reals do.
-fn in_fpu(cpu: &mut dyn Cpu, v: u32) {
+pub(super) fn in_fpu(cpu: &mut dyn Cpu, v: u32) {
     static STUB: AtomicU32 = AtomicU32::new(0);
     let mut stub = STUB.load(Ordering::Relaxed);
     if stub == 0 {

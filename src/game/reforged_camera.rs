@@ -449,7 +449,7 @@ fn apply(c: &mut Call, original: u32) -> u32 {
 }
 
 /// A script's string (a `TRIGSTR_` one looked up); nothing for none.
-fn text(cpu: &mut dyn Cpu, string: u32) -> String {
+pub(super) fn text(cpu: &mut dyn Cpu, string: u32) -> String {
     let at = if string == 0 { 0 } else { cpu.call(STRING_TEXT, &[string]) };
     if at == 0 { String::new() } else { unsafe { mem::read_text(at) } }
 }

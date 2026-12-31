@@ -81,26 +81,34 @@ const INSTANCE_SPEED: u32 = 0x6F50_D480;
 
 type Id = (u32, u32);
 
-/// What's kept of an effect.
+/// What's kept of an effect; of a unit, an item, a destructable turned by
+/// UjAPI's natives too (`war3images`).
 #[derive(Clone, PartialEq, Debug)]
-struct Look {
+pub(super) struct Look {
     /// Yaw, pitch, roll, in radians.
-    turn: [f32; 3],
+    pub(super) turn: [f32; 3],
     /// Its size by its own axes.
-    size: [f32; 3],
-    tags: Vec<u32>,
+    pub(super) size: [f32; 3],
+    pub(super) tags: Vec<u32>,
+    /// Turned as UjAPI does: by the yaw, then by the pitch and the roll about
+    /// the world's own axes, whichever way it looks.
+    pub(super) uj: bool,
 }
 
 impl Default for Look {
     fn default() -> Self {
-        Look { turn: [0.0; 3], size: [1.0; 3], tags: Vec::new() }
+        Look { turn: [0.0; 3], size: [1.0; 3], tags: Vec::new(), uj: false }
     }
 }
 
 impl Look {
     /// Its axes in the world, one after another: turned about its own x by
     /// the roll, then about y by the pitch, z by the yaw.
-    fn axes(&self) -> [f32; 9] {
+    pub(super) fn axes(&self) -> [f32; 9] {
+        if self.uj {
+            let (sy, cy) = libm::sincosf(self.turn[0]);
+            return self.over([cy, sy, 0.0, -sy, cy, 0.0, 0.0, 0.0, 1.0]);
+        }
         let [(sy, cy), (sp, cp), (sr, cr)] = self.turn.map(f32::sin_cos);
         let [x, y, z] = self.size;
         [
@@ -108,6 +116,19 @@ impl Look {
             y * (sr * sp * cy - cr * sy), y * (sr * sp * sy + cr * cy), y * sr * cp,
             z * (cr * sp * cy + sr * sy), z * (cr * sp * sy - sr * cy), z * cr * cp,
         ]
+    }
+
+    /// Axes one has already, tilted by the pitch and the roll about the
+    /// world's axes, sized by its own.
+    pub(super) fn over(&self, own: [f32; 9]) -> [f32; 9] {
+        let ((sp, cp), (sr, cr)) = (libm::sincosf(self.turn[1]), libm::sincosf(self.turn[2]));
+        let mut out = [0.0; 9];
+        for (i, a) in own.chunks_exact(3).enumerate() {
+            let (x, z) = (a[0] * cp - a[2] * sp, a[0] * sp + a[2] * cp);
+            let (y, z) = (a[1] * cr - z * sr, a[1] * sr + z * cr);
+            [x, y, z].iter().zip(0..).for_each(|(v, k)| out[i * 3 + k] = v * self.size[i]);
+        }
+        out
     }
 }
 
@@ -145,13 +166,18 @@ fn effect(c: &mut Call) -> Option<u32> {
     if e == 0 { None } else { agent(c.cpu, id_of(e)) }
 }
 
-fn sprite_of(effect: u32) -> Option<u32> {
+pub(super) fn sprite_of(effect: u32) -> Option<u32> {
     Some(rd(effect + SPRITE)).filter(|&s| s != 0 && rd(rd(s) + M_STEP) == SPRITE_STEP)
 }
 
 fn sprite(c: &mut Call) -> Option<(u32, u32)> {
     let e = effect(c)?;
     sprite_of(e).map(|s| (e, s))
+}
+
+/// Not a unit, an item, a destructable (told by their methods).
+pub(super) fn is_effect(o: u32) -> bool {
+    ![0x6F93_1934, 0x6F93_20B4, 0x6F92_EAF4].contains(&rd(o))
 }
 
 fn at_point(effect: u32) -> bool {
@@ -166,7 +192,7 @@ fn number(c: &mut Call, n: u32) -> Option<f32> {
 
 /// What's kept of an effect changed; those of effects gone let go first,
 /// now and then.
-fn change(cpu: &mut dyn Cpu, id: Id, f: impl FnOnce(&mut Look)) -> Look {
+pub(super) fn change(cpu: &mut dyn Cpu, id: Id, f: impl FnOnce(&mut Look)) -> Look {
     let many = kept(|k| if !k.looks.contains_key(&id) && k.looks.len() % 256 == 255 { k.looks.keys().copied().collect() } else { Vec::new() });
     sweep(cpu, many);
     kept(|k| {
@@ -188,7 +214,29 @@ fn sweep(cpu: &mut dyn Cpu, ids: Vec<Id>) {
     }
 }
 
+/// How one of ours is turned, if it is.
+pub(super) fn look_of(o: u32) -> Option<Look> {
+    let id = id_of(o);
+    kept(|k| k.looks.get(&id).cloned())
+}
+
+pub(super) fn all_looks() -> Vec<Id> {
+    kept(|k| k.looks.keys().copied().collect())
+}
+
 // Its place.
+
+/// Where one at a point is; none for one that's attached.
+pub(super) fn place_of(e: u32) -> Option<[f32; 3]> {
+    at_point(e).then(|| [X, Y, Z].map(|p| real(e + p)))
+}
+
+/// Moved there, its height as it was for none.
+pub(super) fn move_to_point(cpu: &mut dyn Cpu, e: u32, [x, y]: [f32; 2], z: Option<f32>) {
+    if at_point(e) {
+        move_to(cpu, e, [x, y, z.unwrap_or(real(e + Z))]);
+    }
+}
 
 fn move_to(cpu: &mut dyn Cpu, e: u32, [x, y, z]: [f32; 3]) {
     let at = heap::alloc(8);
@@ -257,7 +305,7 @@ fn set_position_loc(c: &mut Call) -> u64 {
 
 /// Its axes given to its sprite; one attached has its size alone, put in as
 /// it's placed.
-fn dress(cpu: &mut dyn Cpu, e: u32, s: u32, look: &Look) {
+pub(super) fn dress(cpu: &mut dyn Cpu, e: u32, s: u32, look: &Look) {
     if !at_point(e) {
         return attach(cpu, e, s);
     }
@@ -277,7 +325,7 @@ fn set_look(c: &mut Call, turns: bool, f: impl FnOnce(&mut Look)) -> u64 {
 
 fn set_turn(c: &mut Call, axis: usize) -> u64 {
     let Some(v) = number(c, 1) else { return 0 };
-    set_look(c, true, |l| l.turn[axis] = v)
+    set_look(c, true, |l| (l.turn[axis], l.uj) = (v, false))
 }
 
 fn set_yaw(c: &mut Call) -> u64 {
@@ -294,7 +342,7 @@ fn set_roll(c: &mut Call) -> u64 {
 
 fn set_orientation(c: &mut Call) -> u64 {
     let (Some(yaw), Some(pitch), Some(roll)) = (number(c, 1), number(c, 2), number(c, 3)) else { return 0 };
-    set_look(c, true, |l| l.turn = [yaw, pitch, roll])
+    set_look(c, true, |l| (l.turn, l.uj) = ([yaw, pitch, roll], false))
 }
 
 fn set_matrix(c: &mut Call) -> u64 {
@@ -329,7 +377,7 @@ fn set_number(c: &mut Call, m: u32) -> u64 {
 /// Its scale and speed put in from now, for one that's attached: the game
 /// steps it with what it's on, and gives it a speed only where that passes
 /// its own on (the hook puts both together).
-fn attach(cpu: &mut dyn Cpu, e: u32, s: u32) {
+pub(super) fn attach(cpu: &mut dyn Cpu, e: u32, s: u32) {
     let instance = rd(s + INSTANCE);
     if !at_point(e) && instance != 0 {
         kept(|k| k.attached.insert(instance, id_of(e)));
@@ -403,6 +451,13 @@ fn set_alpha(c: &mut Call) -> u64 {
     0
 }
 
+/// ARGB.
+pub(super) fn paint(cpu: &mut dyn Cpu, s: u32, argb: u32) {
+    hook::call_fast(cpu, SET_COLOR, s, 1, &[rd(s + COLOR) & 0xFF00_0000 | argb & 0xFF_FFFF]);
+    method(cpu, s, M_ALPHA, &[argb >> 24]);
+    method(cpu, s, M_COLORS, &[]);
+}
+
 fn set_player_color(c: &mut Call) -> u64 {
     let player = c.arg(1);
     if let Some((e, _)) = sprite(c)
@@ -440,7 +495,7 @@ fn set_time(c: &mut Call) -> u64 {
     0
 }
 
-fn animate(cpu: &mut dyn Cpu, s: u32, words: &[u32], how: u32) {
+pub(super) fn animate(cpu: &mut dyn Cpu, s: u32, words: &[u32], how: u32) {
     if words.is_empty() {
         return;
     }
@@ -610,6 +665,7 @@ pub fn save(w: &mut Vec<u8>) {
             saved::u32(w, id.0);
             saved::u32(w, id.1);
             l.turn.iter().chain(&l.size).for_each(|v| saved::u32(w, v.to_bits()));
+            saved::u32(w, l.uj as u32);
             saved::u32(w, l.tags.len() as u32);
             l.tags.iter().for_each(|&t| saved::u32(w, t));
         }
@@ -631,6 +687,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
         for v in l.turn.iter_mut().chain(&mut l.size) {
             *v = f32::from_bits(r.u32()?);
         }
+        l.uj = r.u32()? != 0;
         for _ in 0..r.u32()? {
             l.tags.push(r.u32()?);
         }
@@ -648,7 +705,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
     for (id, l) in &looks {
         match agent(cpu, *id) {
             Some(e) => {
-                if let Some(s) = sprite_of(e) {
+                if let Some(s) = sprite_of(e).filter(|_| is_effect(e)) {
                     dress(cpu, e, s, l);
                 }
             }

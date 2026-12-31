@@ -174,6 +174,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_fields::forget();
     super::reforged_unit_fields::forget();
     super::reforged_effects::forget();
+    super::war3images::forget();
     super::reforged_marks::forget();
     super::reforged_input::forget();
     super::reforged_sounds::forget();
@@ -267,6 +268,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::reforged_fields::install(cpu);
     super::reforged_unit_fields::install(cpu);
     super::reforged_effects::install(cpu);
+    super::war3images::install(cpu);
     super::reforged_marks::install(cpu);
     super::reforged_input::install(cpu);
     super::reforged_sounds::install(cpu);
