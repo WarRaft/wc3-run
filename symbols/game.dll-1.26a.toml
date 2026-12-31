@@ -8272,3 +8272,358 @@ at = 0x6F2B6E20
 name = "Item_UseHow"
 conv = "thiscall"
 about = "(this: an item): how its ability is used, the bits of a command; 1: with no target."
+
+# Buffs, their beginnings, illusions
+
+[[function]]
+at = 0x6F4C8520
+name = "Class_Number"
+conv = "fastcall"
+about = "(ECX: a pointer to a class's four letters): its number in the table of classes."
+
+[[function]]
+at = 0x6F001EC0
+name = "Class_Entry"
+conv = "thiscall"
+about = "(this: the table, [0x6FAB7368]+0xC; the number, a pointer to the letters): the class's entry, +0x70 what makes one."
+
+[[function]]
+at = 0x6F472C20
+name = "AgentMaking_Fill"
+conv = "fastcall"
+about = "(ECX: a struct of 0x2C, EDX: the class's letters; what makes one): what an agent is made by."
+
+[[function]]
+at = 0x6F48AB80
+name = "Agent_Make"
+conv = "fastcall"
+about = "(ECX: AgentMaking_Fill's struct, EDX: 1; 1): the agent made, its object at +0x54."
+
+[[function]]
+at = 0x6F4716D0
+name = "Class_Register"
+conv = "fastcall"
+about = "A class put in the table of classes: its letters, its parent's, what makes one."
+
+[[function]]
+at = 0x6F079CA0
+name = "Unit_GiveBuff"
+conv = "thiscall"
+about = "(this: a unit; a buff): the buff put in its list."
+
+[[function]]
+at = 0x6F079990
+name = "Unit_AttachAbility"
+conv = "thiscall"
+about = "(this: a unit; an ability or a buff): it's told it's the unit's, the attack, the move, the hero, the building and the bag kept at +0x1E8 to +0x1F8, disabled and hidden as many times as the unit's others are. A negative one on a unit no spell takes: taken off."
+
+[[function]]
+at = 0x6F0D1B90
+name = "Buff_ShowAll"
+conv = "fastcall"
+about = "(ECX: a buff): its unit's buffs shown anew in the panel."
+
+[[function]]
+at = 0x6F079FE0
+name = "Unit_RemoveBuffs"
+conv = "thiscall"
+about = "(this: a unit; physical, magical, those of a timed life, of auras, only those dispelled by themselves, positive, negative, what +0x330 is asked, heroes' too): its buffs of these kinds taken off: how many."
+
+[[function]]
+at = 0x6F076E60
+name = "Unit_CountBuffs"
+conv = "thiscall"
+about = "(this: a unit; as Unit_RemoveBuffs): how many it would take off."
+
+[[function]]
+at = 0x6F042B20
+name = "BuffParams_Of"
+conv = "thiscall"
+about = "(this: eight words; an ability or a buff, a place in the list of its buffs): what a buff of it is told: Buff_Tell's words."
+
+[[function]]
+at = 0x6F0D4D60
+name = "Buff_Tell"
+conv = "thiscall"
+about = "(this: a buff; a pointer to eight words): its type, targets, level, the ability's type, whether it has levels, whether it's a hero's, the time, a hero's time. Its table's +0x324."
+
+[[function]]
+at = 0x6F0D4CB0
+name = "Buff_Begin"
+conv = "thiscall"
+about = "(this: a buff; the unit, a pointer to the time, shown): put on, its timer begun. +0x320."
+
+[[function]]
+at = 0x6F0D4EF0
+name = "Buff_BeginAgain"
+conv = "thiscall"
+about = "(this: a buff; its words, a pointer to the time): told anew, its timer set. +0x350."
+
+[[function]]
+at = 0x6F0D30D0
+name = "Buff_SetTime"
+conv = "thiscall"
+about = "(this: a buff; a pointer to the time, 0): its timer (+0x84) set. +0x34C."
+
+[[function]]
+at = 0x6F0D3170
+name = "Buff_Pause"
+conv = "thiscall"
+about = "(this: a buff): its timer stopped, what's left of it kept (+0xAC). +0xE8."
+
+[[function]]
+at = 0x6F0D31D0
+name = "Buff_GoOn"
+conv = "thiscall"
+about = "(this: a buff): the timer begun with what was left. +0xEC."
+
+[[function]]
+at = 0x6F0D3740
+name = "BuffDamage_Pause"
+conv = "thiscall"
+about = "(this: a buff of damage over time): Buff_Pause, its damage's timer too."
+
+[[function]]
+at = 0x6F0D3760
+name = "BuffDamage_GoOn"
+conv = "thiscall"
+about = "(this: a buff of damage over time): Buff_GoOn, its damage's timer too."
+
+[[function]]
+at = 0x6F0D6460
+name = "BuffSpeed_Begin"
+conv = "thiscall"
+about = "(this: a buff of speed; the unit, a pointer to the time, the source, pointers to the walk's and the attack's change): Buff_Begin, the changes put."
+
+[[function]]
+at = 0x6F0D6500
+name = "BuffSpeed_BeginAgain"
+conv = "thiscall"
+about = "(this: a buff of speed; its words, pointers to the time, the walk's and the attack's change): the old changes undone, the new put."
+
+[[function]]
+at = 0x6F0D5AA0
+name = "BuffSpeed_UndoWalk"
+conv = "thiscall"
+about = "(this: a buff of speed): its change of the walk taken off its unit."
+
+[[function]]
+at = 0x6F0D5A40
+name = "BuffSpeed_UndoAttack"
+conv = "thiscall"
+about = "(this: a buff of speed): its change of the attack taken off its unit."
+
+[[function]]
+at = 0x6F0D59F0
+name = "BuffSpeed_PutWalk"
+conv = "thiscall"
+about = "(this: a buff of speed; a pointer to the change): the walk's change put on its unit."
+
+[[function]]
+at = 0x6F0D59A0
+name = "BuffSpeed_PutAttack"
+conv = "thiscall"
+about = "(this: a buff of speed; a pointer to the change): the attack's change put on its unit."
+
+[[function]]
+at = 0x6F0D5250
+name = "BuffDamage_Begin"
+conv = "thiscall"
+about = "(this: a buff of damage over time; the unit, the source, pointers to the time and the damage a second): Buff_Begin, the damage's object (+0xE8) made."
+
+[[function]]
+at = 0x6F0D53C0
+name = "BuffDamage_BeginAgain"
+conv = "thiscall"
+about = "(this: a buff of damage over time; its words, pointers to the time and the damage a second)."
+
+[[function]]
+at = 0x6F128C20
+name = "BuffPoison_Begin"
+conv = "thiscall"
+about = "(this: a poison; the unit, the source, pointers to the time, the damage a second, the walk's and the attack's change): BuffDamage_Begin with the slowness."
+
+[[function]]
+at = 0x6F0D5B00
+name = "BuffStun_Begin"
+conv = "thiscall"
+about = "(this: a stun; the unit, the source, a pointer to the time, four flags): the unit stopped."
+
+[[function]]
+at = 0x6F0D66E0
+name = "BuffPause_Begin"
+conv = "thiscall"
+about = "(this: a BPSE; the unit, a pointer to the time, the source): Buff_Begin, the unit stopped. +0x358."
+
+[[function]]
+at = 0x6F0D6750
+name = "BuffPause_BeginAgain"
+conv = "thiscall"
+about = "(this: a BPSE; its words, a pointer to the time). +0x354."
+
+[[function]]
+at = 0x6F09B6C0
+name = "BuffEnsnare_Begin"
+conv = "thiscall"
+about = "(this: a net or a web; the unit, 0, the owner, pointers to the time, the time a flyer comes down in, the height, the melee's range)."
+
+[[function]]
+at = 0x6F0D5010
+name = "BuffAura_Begin"
+conv = "thiscall"
+about = "(this: an aura's buff; the unit, the source): 4 seconds, begun again by the aura."
+
+[[function]]
+at = 0x6F12CA40
+name = "BuffInnerFire_Begin"
+conv = "thiscall"
+about = "(this: an inner fire; the unit, a pointer to the time, four pointers to its changes: +0xCC, +0xD4, +0xF0, +0xF8)."
+
+[[function]]
+at = 0x6F12CAF0
+name = "BuffInnerFire_BeginAgain"
+conv = "thiscall"
+about = "(this: an inner fire; its words, a pointer to the time, the four pointers of BuffInnerFire_Begin)."
+
+[[function]]
+at = 0x6F1DDAF0
+name = "BuffSilence_Begin"
+conv = "thiscall"
+about = "(this: a silence; BuffSpeed_Begin's five, what it's kept from doing (+0xF0), a pointer to the chance to miss (+0xF4))."
+
+[[function]]
+at = 0x6F1B7FD0
+name = "BuffCripple_Begin"
+conv = "thiscall"
+about = "(this: a cripple; BuffSpeed_Begin's five, the walk's and the attack's change with their signs turned, a pointer to the damage's (+0xF0))."
+
+[[function]]
+at = 0x6F1B8040
+name = "BuffCripple_BeginAgain"
+conv = "thiscall"
+about = "(this: a cripple; its words, a pointer to the time, the source, the three pointers of BuffCripple_Begin)."
+
+[[function]]
+at = 0x6F0F3A20
+name = "BuffCorruption_Begin"
+conv = "thiscall"
+about = "(this: an orb of corruption's; the unit, pointers to the time and the armor taken, the ability's data B)."
+
+[[function]]
+at = 0x6F0FB560
+name = "BuffVampirePotion_Begin"
+conv = "thiscall"
+about = "(this: a BIpv; the unit, pointers to the time, the life stolen (data B) and the damage (data A))."
+
+[[function]]
+at = 0x6F199FF0
+name = "BuffFreeze_Begin"
+conv = "thiscall"
+about = "(this: a Bfre; the unit, a pointer to the time, the source): BuffStun_Begin."
+
+[[function]]
+at = 0x6F15B460
+name = "BuffFreezingBreath_Begin"
+conv = "thiscall"
+about = "(this: a Bfrz; the unit, the source, a pointer to the time): BuffStun_Begin, its ability ANpA told too."
+
+[[function]]
+at = 0x6F1D2660
+name = "Unit_IsHero"
+conv = "thiscall"
+about = "(this: a unit): whether it's a hero."
+
+[[function]]
+at = 0x6F02E760
+name = "Ability_Time"
+conv = "thiscall"
+about = "(this: an ability; where to, a level from 0): its type's `dur`, 0 past its levels."
+
+[[function]]
+at = 0x6F02E7D0
+name = "Ability_HeroTime"
+conv = "thiscall"
+about = "(this: an ability; where to, a level from 0): its type's `herodur`, 0 past its levels."
+
+[[function]]
+at = 0x6F02E9E0
+name = "Ability_DataA"
+conv = "thiscall"
+about = "(this: an ability; where to, a level from 0): its type's data A; B to F are asked by the like ones up to 0x6F02EC10."
+
+[[function]]
+at = 0x6F02E900
+name = "Ability_Area"
+conv = "thiscall"
+about = "(this: an ability; where to, a level from 0): its type's `area`, 0 past its levels."
+
+[[function]]
+at = 0x6F02E570
+name = "Ability_Levels"
+conv = "fastcall"
+about = "(ECX: an ability): how many levels its type has, 1 with no data."
+
+[[function]]
+at = 0x6F127E00
+name = "Illusion_Of"
+about = "(EAX: a unit; the player's number, a pointer to the place, shown, the mirror ability): an illusion made of it with its life, mana, skills and items."
+
+[[function]]
+at = 0x6F29F990
+name = "Unit_Make"
+conv = "fastcall"
+about = "(ECX: the owner, EDX: the type; pointers to x, y and the facing, 0x10000, 1, 0): the unit made."
+
+[[function]]
+at = 0x6F13DFD0
+name = "WandOfIllusion_Do"
+conv = "thiscall"
+about = "(this: the wand's ability; the unit): Illusion_Of it, a BIil on that."
+
+[[function]]
+at = 0x6F1281A0
+name = "BuffIllusion_Begin"
+conv = "thiscall"
+about = "(this: a BIil; the illusion, pointers to the time, the share it deals (+0xD4), the share it takes (+0xDC), the source)."
+
+[[function]]
+at = 0x6F13A670
+name = "BuffIllusion_Make"
+conv = "cdecl"
+about = "A BIil made."
+
+[[function]]
+at = 0x6F299390
+name = "Unit_TellSummoned"
+conv = "thiscall"
+about = "(this: the one who summons; the unit summoned): the event EVENT_PLAYER_UNIT_SUMMON, if anyone listens."
+
+[[function]]
+at = 0x6F25A760
+name = "Words_Room"
+conv = "thiscall"
+about = "(this: a growing list of words, one kept in itself; how many): room made for them."
+
+[[function]]
+at = 0x6F310E90
+name = "List_RoomOfWords"
+conv = "thiscall"
+about = "(this: a growing list of words; how many): room made for them."
+
+[[function]]
+at = 0x6F076700
+name = "Unit_EachAbility"
+conv = "thiscall"
+about = "(this: a unit; a fastcall function): each of its abilities given to it while it answers other than 0."
+
+[[function]]
+at = 0x6F0767F0
+name = "Unit_DisableAbilities"
+conv = "thiscall"
+about = "(this: a unit; hidden too, disabled or enabled again, only the magical, only the physical): its abilities, and those it gets later (counts from +0x1B8)."
+
+[[function]]
+at = 0x6F127DB0
+name = "Ability_EnableOfIllusion"
+conv = "fastcall"
+about = "(ECX: an ability): enabled and shown, if it's neither a buff nor hidden: for Unit_EachAbility."

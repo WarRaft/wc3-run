@@ -10,6 +10,10 @@
 //! the unit, a range's trigger) is put right as the field is set
 //! ([`Taken`]). What was set is kept here by the ability's numbers, saved,
 //! and gone with the ability.
+//!
+//! UjAPI's natives of the same beside them, and its own of a type's fields
+//! (`...BaseFieldById`): set in the type's own record, which every ability
+//! of it without copies has, the ones made later too.
 
 use super::reforged_abilities as abilities;
 use super::reforged_texts as texts;
@@ -31,6 +35,7 @@ const RECORD: u32 = 0x54;
 /// `COLUMN_TEXT` takes), the interface's record, its base's id, how many
 /// levels, how many rows, where they are (one's size).
 const R_SIZE: u32 = 0x1FC;
+const R_ID: u32 = 0x14;
 const R_DATA_AT: u32 = 0x18;
 const R_UI: u32 = 0x28;
 const R_BASE: u32 = 0x30;
@@ -39,6 +44,7 @@ const R_LEARNED_AT: u32 = 0x40;
 const R_SKIP: u32 = 0x44;
 /// A row's: the cost, the cooldown, the first of the numbers A to I, the
 /// unit's id, the buffs', the effects' ids (room, how many, where).
+const L_CAST: u32 = 4;
 const L_COST: u32 = 0x10;
 const L_COOLDOWN: u32 = 0x14;
 const L_DATA: u32 = 0x20;
@@ -52,6 +58,8 @@ const UI_SIZE: u32 = 0x240;
 /// column's name with the level, the first 1).
 const COLUMN_TEXT: u32 = 0x6F26_28E0;
 const COLUMN_NUMBER: u32 = 0x6F26_25F0;
+/// A row's list of ids given room (thiscall: the list; how many).
+const CODES_ROOM: u32 = 0x6F25_A760;
 
 /// An ability's methods: as it's added, a level up, stopped, begun, works
 /// not, works; an item's lasting bonus put on, taken off.
@@ -87,6 +95,7 @@ const SKILL_AT: u32 = 0x124;
 /// field; those the game shows the first of at any level (the name, the
 /// icon, the texts of learning).
 const MODELS: std::ops::RangeInclusive<u32> = 0xB8..=0x100;
+const ICON: Place = UiList(0xAC);
 const OF_ANY_LEVEL: [u32; 4] = [0xA0, 0xAC, 0x124, 0x148];
 
 /// Where a thing is in an ability's data.
@@ -115,8 +124,18 @@ enum Place {
 }
 use Place::*;
 
+impl Place {
+    /// Where in the interface's record it is.
+    fn of_ui(self) -> Option<u32> {
+        match self {
+            UiWhole(at) | UiReal(at) | UiText(at) | UiList(at) | UiCount(at) => Some(at),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Kind {
+pub(super) enum Kind {
     Number,
     Decimal,
     Flag,
@@ -160,6 +179,8 @@ struct Own {
 struct State {
     own: BTreeMap<(u32, u32), Own>,
     by_record: HashMap<u32, (u32, u32)>,
+    /// What was set of the types.
+    types: BTreeMap<(u32, Place, u32), Value>,
     /// The guest's memory of the copies; the last game's, freed a game later:
     /// something may read it still.
     made: Vec<u32>,
@@ -172,6 +193,13 @@ static HOOKS: Mutex<Vec<hook::Switch>> = Mutex::new(Vec::new());
 /// The ability whose method runs that asks the interface's record by its
 /// type: the type, its own record.
 static ASKING: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
+
+/// Whose data is meant: an ability's, a type's.
+#[derive(Clone, Copy)]
+enum Whose {
+    One(u32),
+    Type(u32),
+}
 
 fn state<R>(f: impl FnOnce(&mut State) -> R) -> R {
     f(STATE.lock().unwrap().get_or_insert_default())
@@ -209,6 +237,9 @@ fn profile_place(key: &str, index: u32) -> Option<Place> {
         "missilearc" => UiReal(0x6C),
         "missilehoming" => UiWhole(0x70),
         "spelldetail" => UiWhole(0x74),
+        "buffart" => UiText(0x28),
+        "bufftip" => UiList(0x10C),
+        "buffubertip" => UiList(0x118),
         "effectsound" => UiText(0x30),
         "effectsoundlooped" => UiText(0x34),
         "unart" => UiText(0x38),
@@ -301,18 +332,28 @@ fn fields_of(slk: &str) -> HashMap<u32, Field> {
     all
 }
 
+/// A field by its code: an ability's, a buff's, UjAPI's of the numbers A to
+/// I whatever they mean (`adfA` ...).
 fn field(cpu: &mut dyn Cpu, code: u32) -> Option<&'static Field> {
     if FIELDS.get().is_none() {
-        let name = texts::lasting(b"Units\\AbilityMetaData.slk");
-        let file = crate::win::mss32::read_file(cpu, name).unwrap_or_default();
-        let all = fields_of(&String::from_utf8_lossy(&file));
+        let mut all = HashMap::new();
+        for name in [&b"Units\\AbilityMetaData.slk"[..], b"Units\\AbilityBuffMetaData.slk"] {
+            let file = crate::win::mss32::read_file(cpu, texts::lasting(name)).unwrap_or_default();
+            all.extend(fields_of(&String::from_utf8_lossy(&file)));
+        }
         if all.is_empty() {
             log::error!("fields: no Units\\AbilityMetaData.slk");
+        }
+        for i in 0..9 {
+            let place = Real(L_DATA + 4 * i);
+            all.insert(DATA_FIELD + i, Field { place, kind: Kind::Decimal, level: true, codes: false, list: false, of: Vec::new() });
         }
         let _ = FIELDS.set(all);
     }
     FIELDS.get()?.get(&code)
 }
+
+const DATA_FIELD: u32 = u32::from_be_bytes(*b"adfA");
 
 // An ability's data.
 
@@ -330,7 +371,7 @@ fn row(record: u32, level: u32) -> Option<u32> {
 
 fn ui(cpu: &mut dyn Cpu, record: u32) -> u32 {
     match rd(record + R_UI) {
-        0 => hook::call_fast(cpu, texts::ABILITY_UI, rd(record + 0x14), 0, &[]),
+        0 => hook::call_fast(cpu, texts::ABILITY_UI, rd(record + R_ID), 0, &[]),
         ui => ui,
     }
 }
@@ -343,20 +384,31 @@ pub(super) fn record_of(ability: u32) -> Option<texts::Record> {
     })
 }
 
-/// The field of a native's first two arguments, its ability with it.
-fn asked(c: &mut Call) -> Option<(u32, u32, &'static Field)> {
-    let a = abilities::of_handle(c)?;
+/// The field of a native's first two arguments, its ability (of `T` its
+/// type) with it.
+fn asked<const T: bool>(c: &mut Call) -> Option<(Whose, u32, &'static Field)> {
+    let (whose, id, r) = if T {
+        let id = c.arg(0);
+        (Whose::Type(id), id, type_record(c.cpu, id)?)
+    } else {
+        let a = abilities::of_handle(c)?;
+        (Whose::One(a), rd(a + TYPE), record(c.cpu, a)?)
+    };
     let code = c.arg(1);
     let f = field(c.cpu, code)?;
-    let r = record(c.cpu, a)?;
-    (f.of.is_empty() || f.of.contains(&rd(a + TYPE)) || f.of.contains(&rd(r + R_BASE))).then_some((a, r, f))
+    (f.of.is_empty() || f.of.contains(&id) || f.of.contains(&rd(r + R_BASE))).then_some((whose, r, f))
 }
 
-/// The same with the level, the third argument, of a field by levels.
-fn asked_at(c: &mut Call) -> Option<(u32, u32, &'static Field, u32)> {
-    let (a, r, f) = asked(c)?;
+/// The same of a field that's one for all levels, or with the level, the
+/// third argument, of one by levels.
+fn asked_at<const T: bool, const LEVELS: bool>(c: &mut Call) -> Option<(Whose, u32, &'static Field, u32)> {
+    let (whose, r, f) = asked::<T>(c)?;
+    if !LEVELS {
+        // (UjAPI has the icon among these.)
+        return (!f.level_field() || f.place == ICON).then_some((whose, r, f, 0));
+    }
     let level = c.arg(2);
-    (f.level_field() && row(r, level).is_some()).then_some((a, r, f, level))
+    (f.level_field() && row(r, level).is_some()).then_some((whose, r, f, level))
 }
 
 impl Field {
@@ -393,14 +445,15 @@ fn at_level<T: Clone>(list: &[T], level: u32) -> Option<T> {
     list.get((level as usize).min(list.len().wrapping_sub(1))).cloned()
 }
 
-fn get(cpu: &mut dyn Cpu, a: u32, r: u32, f: &Field, level: u32) -> Option<Value> {
+fn get(cpu: &mut dyn Cpu, whose: Whose, r: u32, f: &Field, level: u32) -> Option<Value> {
     let row = row(r, level);
+    let one = if let Whose::One(a) = whose { a } else { 0 };
     Some(match f.place {
         Levels => Value::Word(rd(r + R_LEVELS)),
         Word(at) => Value::Word(rd(r + at)),
-        Real(L_COOLDOWN) => Value::Word(abilities::cooldown_at(cpu, a, level)),
+        Real(L_COOLDOWN) if one != 0 => Value::Word(abilities::cooldown_at(cpu, one, level)),
         Real(at) => Value::Word(rd(row? + at)),
-        Whole(L_COST) => Value::Word(hook::call_fast(cpu, abilities::COST_OF, a, 0, &[level])),
+        Whole(L_COST) if one != 0 => Value::Word(hook::call_fast(cpu, abilities::COST_OF, one, 0, &[level])),
         Whole(at) => Value::Word(rd(row? + at)),
         Code => Value::Codes(vec![rd(row? + L_CODE)]),
         Codes(at) => {
@@ -838,6 +891,70 @@ fn change(cpu: &mut dyn Cpu, a: u32, f: &Field, level: u32, v: Value) -> bool {
     true
 }
 
+/// A field of a type set, in its own record: whether it could be. (How many
+/// levels it has, how many places a model is put to can't.)
+fn change_type(cpu: &mut dyn Cpu, id: u32, f: &Field, level: u32, v: Value) -> bool {
+    let any = matches!(f.place, UiList(at) if MODELS.contains(&at) || OF_ANY_LEVEL.contains(&at));
+    let level = if any || !f.level_field() { 0 } else { level };
+    if !put_type(cpu, id, f.place, level, &v) {
+        return false;
+    }
+    // (Its texts, icons, places are kept with the natives of them.)
+    if texts::what_of(f.place.of_ui()).is_none() {
+        state(|s| s.types.insert((id, f.place, level), v));
+    }
+    true
+}
+
+fn put_type(cpu: &mut dyn Cpu, id: u32, place: Place, level: u32, v: &Value) -> bool {
+    if let Some(what) = texts::what_of(place.of_ui()) {
+        return texts::set_type(cpu, id, what, level, if let Value::Text(t) = v { texts::Value::Text(t.clone()) } else { texts::Value::Number(if let Value::Word(n) = v { *n } else { 0 }) });
+    }
+    let look = place.of_ui().is_some();
+    let r = type_record(cpu, id);
+    let row = r.and_then(|r| row(r, level));
+    // A buff has no data, a look alone.
+    let at = if look { hook::call_fast(cpu, texts::ABILITY_UI, id, 0, &[]) } else { r.unwrap_or(0) };
+    if at == 0 {
+        return false;
+    }
+    match (place, v) {
+        (Word(to), Value::Word(v)) => wr(at + to, *v),
+        (Real(to) | Whole(to), Value::Word(v)) => {
+            let Some(row) = row else { return false };
+            let v = if to == L_COOLDOWN { f32::from_bits(*v).max(0.0).to_bits() } else { *v };
+            wr(row + to, v);
+        }
+        (Code, Value::Codes(c)) => {
+            let Some(row) = row else { return false };
+            wr(row + L_CODE, c.first().copied().unwrap_or(0));
+        }
+        (Codes(to), Value::Codes(c)) => {
+            let Some(row) = row else { return false };
+            let (list, n) = (row + to, c.len() as u32);
+            if n > rd(list) {
+                hook::call_fast(cpu, CODES_ROOM, list, 0, &[n]);
+            }
+            wr(list + 4, n);
+            c.iter().enumerate().for_each(|(i, c)| wr(rd(list + 8) + 4 * i as u32, *c));
+        }
+        // (Asked of the table each time: `on_column_text`.)
+        (Text(_), Value::Text(_)) if row.is_some() => switch(true),
+        (UiWhole(to) | UiReal(to), Value::Word(v)) => wr(at + to, *v),
+        (UiText(to), Value::Text(t)) => wr(at + to, texts::lasting(t)),
+        (UiList(to), Value::Text(t)) => {
+            let all: Vec<&[u8]> = if !MODELS.contains(&to) { vec![t] } else if t.is_empty() { Vec::new() } else { t.split(|c| *c == b',').collect() };
+            texts::put_list(cpu, at + to, &all);
+        }
+        _ => return false,
+    }
+    if look {
+        texts::show_again(cpu, texts::Tip);
+        type_changed(cpu, id);
+    }
+    true
+}
+
 /// The levels a hero may learn of a skill: the hero's own number of them.
 fn skill_levels(cpu: &mut dyn Cpu, a: u32, n: u32) {
     let unit = unit_of(cpu, a);
@@ -925,74 +1042,75 @@ fn give(c: &mut Call, text: Option<Vec<u8>>) -> u64 {
 }
 
 /// The value a getter asks for.
-fn value<const LEVELS: bool>(c: &mut Call) -> Option<(&'static Field, Value)> {
-    let (a, r, f, level) = if LEVELS {
-        asked_at(c)?
-    } else {
-        let (a, r, f) = asked(c).filter(|a| !a.2.level_field())?;
-        (a, r, f, 0)
-    };
-    Some((f, get(c.cpu, a, r, f, level)?))
+fn value<const T: bool, const L: bool>(c: &mut Call) -> Option<(&'static Field, Value)> {
+    let (whose, r, f, level) = asked_at::<T, L>(c)?;
+    Some((f, get(c.cpu, whose, r, f, level)?))
 }
 
-fn set<const LEVELS: bool>(c: &mut Call, v: impl FnOnce(&Field, &mut Call) -> Option<Value>) -> u64 {
-    let found = if LEVELS { asked_at(c).map(|(a, _, f, level)| (a, f, level)) } else { asked(c).filter(|a| !a.2.level_field()).map(|(a, _, f)| (a, f, 0)) };
-    let Some((a, f, level)) = found else { return 0 };
+fn put_to(cpu: &mut dyn Cpu, whose: Whose, f: &Field, level: u32, v: Value) -> u64 {
+    match whose {
+        Whose::One(a) => change(cpu, a, f, level, v) as u64,
+        Whose::Type(id) => change_type(cpu, id, f, level, v) as u64,
+    }
+}
+
+fn set<const T: bool, const L: bool>(c: &mut Call, v: impl FnOnce(&Field, &mut Call) -> Option<Value>) -> u64 {
+    let Some((whose, _, f, level)) = asked_at::<T, L>(c) else { return 0 };
     let Some(v) = v(f, c) else { return 0 };
-    change(c.cpu, a, f, level, v) as u64
+    put_to(c.cpu, whose, f, level, v)
 }
 
-fn get_number<const L: bool>(c: &mut Call) -> u64 {
-    value::<L>(c).and_then(|(f, v)| number(f, v, 0)).unwrap_or(0) as u64
+fn get_number<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    value::<T, L>(c).and_then(|(f, v)| number(f, v, 0)).unwrap_or(0) as u64
 }
 
-fn get_decimal<const L: bool>(c: &mut Call) -> u64 {
-    value::<L>(c).and_then(|(f, v)| decimal(f, v)).unwrap_or(0) as u64
+fn get_decimal<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    value::<T, L>(c).and_then(|(f, v)| decimal(f, v)).unwrap_or(0) as u64
 }
 
-fn get_truth<const L: bool>(c: &mut Call) -> u64 {
-    value::<L>(c).and_then(|(f, v)| truth(f, v)).unwrap_or(false) as u64
+fn get_truth<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    value::<T, L>(c).and_then(|(f, v)| truth(f, v)).unwrap_or(false) as u64
 }
 
-fn get_text<const L: bool>(c: &mut Call) -> u64 {
-    let t = value::<L>(c).and_then(|(f, v)| text(f, v));
+fn get_text<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    let t = value::<T, L>(c).and_then(|(f, v)| text(f, v));
     give(c, t)
 }
 
-fn set_number<const L: bool>(c: &mut Call) -> u64 {
-    set::<L>(c, |f, c| from_number(f, c.arg(2 + L as u32)))
+fn set_number<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    set::<T, L>(c, |f, c| from_number(f, c.arg(2 + L as u32)))
 }
 
-fn set_decimal<const L: bool>(c: &mut Call) -> u64 {
-    set::<L>(c, |f, c| from_decimal(f, rd(c.arg(2 + L as u32))))
+fn set_decimal<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    set::<T, L>(c, |f, c| from_decimal(f, rd(c.arg(2 + L as u32))))
 }
 
-fn set_truth<const L: bool>(c: &mut Call) -> u64 {
-    set::<L>(c, |f, c| if f.kind == Kind::Flag { from_number(f, (c.arg(2 + L as u32) != 0) as u32) } else { None })
+fn set_truth<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    set::<T, L>(c, |f, c| if f.kind == Kind::Flag { from_number(f, (c.arg(2 + L as u32) != 0) as u32) } else { None })
 }
 
-fn set_text<const L: bool>(c: &mut Call) -> u64 {
-    set::<L>(c, |f, c| from_text(f, argument(c, 2 + L as u32)))
+fn set_text<const T: bool, const L: bool>(c: &mut Call) -> u64 {
+    set::<T, L>(c, |f, c| from_text(f, argument(c, 2 + L as u32)))
 }
 
 // The lists: a field that isn't one is a list of the one value.
 
-fn array_number(c: &mut Call) -> u64 {
+fn array_number<const T: bool>(c: &mut Call) -> u64 {
     let at = c.arg(3) as usize;
-    value::<true>(c).and_then(|(f, v)| number(f, v, at)).unwrap_or(0) as u64
+    value::<T, true>(c).and_then(|(f, v)| number(f, v, at)).unwrap_or(0) as u64
 }
 
-fn array_decimal(c: &mut Call) -> u64 {
-    if c.arg(3) == 0 { get_decimal::<true>(c) } else { 0 }
+fn array_decimal<const T: bool>(c: &mut Call) -> u64 {
+    if c.arg(3) == 0 { get_decimal::<T, true>(c) } else { 0 }
 }
 
-fn array_truth(c: &mut Call) -> u64 {
-    if c.arg(3) == 0 { get_truth::<true>(c) } else { 0 }
+fn array_truth<const T: bool>(c: &mut Call) -> u64 {
+    if c.arg(3) == 0 { get_truth::<T, true>(c) } else { 0 }
 }
 
-fn array_text(c: &mut Call) -> u64 {
+fn array_text<const T: bool>(c: &mut Call) -> u64 {
     let at = c.arg(3) as usize;
-    let t = value::<true>(c).and_then(|(f, v)| if f.kind == Kind::Words { parts(f, v).into_iter().nth(at) } else { None });
+    let t = value::<T, true>(c).and_then(|(f, v)| if f.kind == Kind::Words { parts(f, v).into_iter().nth(at) } else { None });
     give(c, t)
 }
 
@@ -1003,13 +1121,13 @@ enum Edit {
 }
 
 /// A list changed: one of it set, one more, the first such less.
-fn edit(c: &mut Call, how: Edit, one: impl FnOnce(&Field, &mut Call) -> Option<Vec<u8>>) -> u64 {
-    let Some((a, r, f, level)) = asked_at(c) else { return 0 };
+fn edit<const T: bool>(c: &mut Call, how: Edit, one: impl FnOnce(&Field, &mut Call) -> Option<Vec<u8>>) -> u64 {
+    let Some((whose, r, f, level)) = asked_at::<T, true>(c) else { return 0 };
     if f.kind != Kind::Words {
         return 0;
     }
     let Some(one) = one(f, c) else { return 0 };
-    let Some(v) = get(c.cpu, a, r, f, level) else { return 0 };
+    let Some(v) = get(c.cpu, whose, r, f, level) else { return 0 };
     let mut all = parts(f, v);
     match how {
         Edit::At(i) if i < all.len() || i == 0 && !f.list => {
@@ -1024,56 +1142,110 @@ fn edit(c: &mut Call, how: Edit, one: impl FnOnce(&Field, &mut Call) -> Option<V
         _ => return 0,
     }
     let Some(v) = from_text(f, all.join(&b","[..])) else { return 0 };
-    change(c.cpu, a, f, level, v) as u64
+    put_to(c.cpu, whose, f, level, v)
 }
 
 fn code_argument(f: &Field, c: &mut Call, n: u32) -> Option<Vec<u8>> {
     (f.codes && c.arg(n) != 0).then(|| c.arg(n).to_be_bytes().to_vec())
 }
 
-fn set_array_number(c: &mut Call) -> u64 {
+fn set_array_number<const T: bool>(c: &mut Call) -> u64 {
     let at = c.arg(3) as usize;
     if at == 0
-        && let Some((.., f, _)) = asked_at(c)
+        && let Some((.., f, _)) = asked_at::<T, true>(c)
         && !f.codes
     {
-        return set::<true>(c, |f, c| from_number(f, c.arg(4)));
+        return set::<T, true>(c, |f, c| from_number(f, c.arg(4)));
     }
-    edit(c, Edit::At(at), |f, c| code_argument(f, c, 4))
+    edit::<T>(c, Edit::At(at), |f, c| code_argument(f, c, 4))
 }
 
-fn set_array_decimal(c: &mut Call) -> u64 {
-    if c.arg(3) == 0 { set::<true>(c, |f, c| from_decimal(f, rd(c.arg(4)))) } else { 0 }
+fn set_array_decimal<const T: bool>(c: &mut Call) -> u64 {
+    if c.arg(3) == 0 { set::<T, true>(c, |f, c| from_decimal(f, rd(c.arg(4)))) } else { 0 }
 }
 
-fn set_array_truth(c: &mut Call) -> u64 {
-    if c.arg(3) == 0 { set::<true>(c, |f, c| if f.kind == Kind::Flag { from_number(f, (c.arg(4) != 0) as u32) } else { None }) } else { 0 }
+fn set_array_truth<const T: bool>(c: &mut Call) -> u64 {
+    if c.arg(3) == 0 { set::<T, true>(c, |f, c| if f.kind == Kind::Flag { from_number(f, (c.arg(4) != 0) as u32) } else { None }) } else { 0 }
 }
 
-fn set_array_text(c: &mut Call) -> u64 {
+fn set_array_text<const T: bool>(c: &mut Call) -> u64 {
     let at = c.arg(3) as usize;
-    edit(c, Edit::At(at), |_, c| Some(argument(c, 4)))
+    edit::<T>(c, Edit::At(at), |_, c| Some(argument(c, 4)))
 }
 
-fn add_number(c: &mut Call) -> u64 {
-    edit(c, Edit::Add, |f, c| code_argument(f, c, 3))
+fn add_number<const T: bool>(c: &mut Call) -> u64 {
+    edit::<T>(c, Edit::Add, |f, c| code_argument(f, c, 3))
 }
 
-fn add_text(c: &mut Call) -> u64 {
-    edit(c, Edit::Add, |_, c| Some(argument(c, 3)))
+fn add_text<const T: bool>(c: &mut Call) -> u64 {
+    edit::<T>(c, Edit::Add, |_, c| Some(argument(c, 3)))
 }
 
-fn remove_number(c: &mut Call) -> u64 {
-    edit(c, Edit::Remove, |f, c| code_argument(f, c, 3))
+fn remove_number<const T: bool>(c: &mut Call) -> u64 {
+    edit::<T>(c, Edit::Remove, |f, c| code_argument(f, c, 3))
 }
 
-fn remove_text(c: &mut Call) -> u64 {
-    edit(c, Edit::Remove, |_, c| Some(argument(c, 3)))
+fn remove_text<const T: bool>(c: &mut Call) -> u64 {
+    edit::<T>(c, Edit::Remove, |_, c| Some(argument(c, 3)))
 }
 
 /// No list of reals, of truths is there.
 fn no_list(_: &mut Call) -> u64 {
     0
+}
+
+/// The cast time of its level.
+fn cast_time(c: &mut Call) -> u64 {
+    let Some(a) = abilities::of_handle(c) else { return 0 };
+    record(c.cpu, a).and_then(|r| row(r, rd(a + LEVEL))).map_or(0, |r| rd(r + L_CAST)) as u64
+}
+
+fn set_cast_time(c: &mut Call) -> u64 {
+    let v = rd(c.arg(1));
+    if let Some(a) = abilities::of_handle(c)
+        && let Some(f) = field(c.cpu, u32::from_be_bytes(*b"acas"))
+        && let Some(v) = from_decimal(f, v)
+    {
+        change(c.cpu, a, f, rd(a + LEVEL), v);
+    }
+    0
+}
+
+/// All that was set of one ability undone; whether there was any.
+fn reset_one(c: &mut Call) -> u64 {
+    let Some(a) = abilities::of_handle(c) else { return 0 };
+    let mut any = abilities::reset(a);
+    let (id, kind) = (id_of(a), rd(a + TYPE));
+    let set = state(|s| s.own.get(&id).filter(|o| o.id == kind).map(|o| o.set.clone()));
+    if let (Some(set), Some(r)) = (set, type_record(c.cpu, kind)) {
+        any = true;
+        // What its class took of its level's data, taken of the type's.
+        let now = rd(a + LEVEL);
+        for (place, level) in set.into_keys() {
+            if level == now && matches!(place, Real(_) | Whole(_) | Code | Codes(_) | Text(_)) {
+                let f = Field { place, kind: Kind::Decimal, level: true, codes: false, list: false, of: Vec::new() };
+                if let Some(v) = get(c.cpu, Whose::Type(kind), r, &f, level) {
+                    change(c.cpu, a, &f, level, v);
+                }
+            } else if place == Levels {
+                skill_levels(c.cpu, a, rd(r + R_LEVELS));
+            }
+        }
+        state(|s| {
+            if let Some(o) = s.own.remove(&id) {
+                s.by_record.remove(&o.record);
+            }
+        });
+        wr(a + RECORD, r);
+        if let Some(row) = row(r, now) {
+            wr(a + TARGETS, rd(row));
+        }
+        texts::show_again(c.cpu, texts::Tip);
+    }
+    if any {
+        hook::call_fast(c.cpu, abilities::SHOW_BUTTON, a, 0, &[]);
+    }
+    any as u64
 }
 
 // The hooks.
@@ -1135,23 +1307,27 @@ fn on_column_text(c: &mut Call, h: Hook) -> u32 {
     let digits = text.iter().rev().take_while(|b| b.is_ascii_digit()).count();
     let (column, level) = text.split_at(text.len() - digits);
     let level: Option<u32> = std::str::from_utf8(level).ok().and_then(|l| l.parse().ok()).filter(|l| *l > 0);
+    let place = match column.to_ascii_lowercase().as_slice() {
+        [b'd', b'a', b't', b'a', c @ b'a'..=b'i'] => Some(Text((c - b'a') as u32 + 1)),
+        b"unitid" => Some(Code),
+        b"buffid" => Some(Codes(L_BUFFS)),
+        b"efctid" => Some(Codes(L_EFFECTS)),
+        _ => None,
+    };
+    let (Some(place), Some(level)) = (place, level.map(|l| l - 1)) else { return hook::call_fast(c.cpu, h.original, at, edx, &[name]) };
     let own = state(|s| {
         let o = s.own.get(s.by_record.get(&at.wrapping_sub(R_DATA_AT))?)?;
-        let level = level? - 1;
-        let place = match column.to_ascii_lowercase().as_slice() {
-            [b'd', b'a', b't', b'a', c @ b'a'..=b'i'] => Text((c - b'a') as u32 + 1),
-            b"unitid" => Code,
-            b"buffid" => Codes(L_BUFFS),
-            b"efctid" => Codes(L_EFFECTS),
-            _ => return None,
-        };
-        Some((o.set.get(&(place, level)).cloned(), o.id, level))
+        Some((o.set.get(&(place, level)).cloned(), o.id))
     });
-    let last = match own {
-        Some((Some(Value::Text(t)), ..)) => return texts::lasting(&t),
-        Some((Some(Value::Codes(codes)), ..)) => return texts::lasting(&codes_text(&codes)),
-        Some((_, id, level)) => type_record(c.cpu, id).map(|r| rd(r + abilities::T_LEVELS)).filter(|n| *n > 0 && level >= *n),
-        None => None,
+    // What's set of its type: asked of the type's record, or of a copy's.
+    let id = own.as_ref().map_or_else(|| rd(at - R_DATA_AT + R_ID), |o| o.1);
+    let of_type = state(|s| s.types.get(&(id, place, level)).cloned());
+    let of_type = of_type.filter(|_| own.is_some() || type_record(c.cpu, id) == Some(at.wrapping_sub(R_DATA_AT)));
+    let last = match (own, of_type) {
+        (Some((Some(Value::Text(t)), _)), _) | (_, Some(Value::Text(t))) => return texts::lasting(&t),
+        (Some((Some(Value::Codes(codes)), _)), _) | (_, Some(Value::Codes(codes))) => return texts::lasting(&codes_text(&codes)),
+        (Some((_, id)), _) => type_record(c.cpu, id).map(|r| rd(r + abilities::T_LEVELS)).filter(|n| *n > 0 && level >= *n),
+        _ => None,
     };
     let name = last.map_or(name, |n| texts::lasting(&[column, n.to_string().as_bytes()].concat()));
     hook::call_fast(c.cpu, h.original, at, edx, &[name])
@@ -1298,8 +1474,9 @@ fn switch(on: bool) {
 pub fn forget() {
     let mut s = STATE.lock().unwrap();
     let Some(s) = s.as_mut() else { return };
-    let on = !s.own.is_empty();
+    let on = !s.own.is_empty() || !s.types.is_empty();
     s.own.clear();
+    s.types.clear();
     s.by_record.clear();
     let now = std::mem::take(&mut s.made);
     for at in std::mem::replace(&mut s.last, now) {
@@ -1350,42 +1527,48 @@ fn place_of(kind: u32, at: u32) -> Option<Place> {
     })
 }
 
+fn save_value(w: &mut Vec<u8>, place: Place, level: u32, v: &Value) {
+    let (kind, at) = number_of(place);
+    [kind, at, level].into_iter().for_each(|v| saved::u32(w, v));
+    let (kind, b) = match v {
+        Value::Word(v) => (0, v.to_le_bytes().to_vec()),
+        Value::Text(t) => (1, t.clone()),
+        Value::Codes(c) => (2, c.iter().flat_map(|c| c.to_le_bytes()).collect()),
+    };
+    saved::u32(w, kind);
+    saved::bytes(w, &b);
+}
+
+fn load_value(r: &mut saved::Reader) -> Result<(Place, u32, Value), String> {
+    let place = place_of(r.u32()?, r.u32()?).ok_or("an ability's field of an unknown place")?;
+    let level = r.u32()?;
+    let (what, b) = (r.u32()?, r.bytes()?);
+    let words = || b.chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
+    let v = match what {
+        0 => Value::Word(words().next().ok_or("an ability's field cut")?),
+        1 => Value::Text(b.to_vec()),
+        _ => Value::Codes(words().collect()),
+    };
+    Ok((place, level, v))
+}
+
 pub fn save(w: &mut Vec<u8>) {
     state(|s| {
         saved::u32(w, s.own.len() as u32);
         for (id, o) in &s.own {
             [id.0, id.1, o.id, o.set.len() as u32].into_iter().for_each(|v| saved::u32(w, v));
-            for ((place, level), v) in &o.set {
-                let (kind, at) = number_of(*place);
-                [kind, at, *level].into_iter().for_each(|v| saved::u32(w, v));
-                let (kind, b) = match v {
-                    Value::Word(v) => (0, v.to_le_bytes().to_vec()),
-                    Value::Text(t) => (1, t.clone()),
-                    Value::Codes(c) => (2, c.iter().flat_map(|c| c.to_le_bytes()).collect()),
-                };
-                saved::u32(w, kind);
-                saved::bytes(w, &b);
-            }
+            o.set.iter().for_each(|((place, level), v)| save_value(w, *place, *level, v));
         }
     })
 }
 
 /// What the game took of the fields is in its own save.
 pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
-    forget();
     for _ in 0..r.u32()? {
         let (id, kind) = ((r.u32()?, r.u32()?), r.u32()?);
         let mut set = BTreeMap::new();
         for _ in 0..r.u32()? {
-            let place = place_of(r.u32()?, r.u32()?).ok_or("an ability's field of an unknown place")?;
-            let level = r.u32()?;
-            let (what, b) = (r.u32()?, r.bytes()?);
-            let words = || b.chunks_exact(4).map(|b| u32::from_le_bytes(b.try_into().unwrap()));
-            let v = match what {
-                0 => Value::Word(words().next().ok_or("an ability's field cut")?),
-                1 => Value::Text(b.to_vec()),
-                _ => Value::Codes(words().collect()),
-            };
+            let (place, level, v) = load_value(r)?;
             if level < 10_000 && !matches!((place, &v), (Levels, Value::Word(n)) if *n > 100) {
                 set.insert((place, level), v);
             }
@@ -1403,39 +1586,163 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
     Ok(())
 }
 
+/// The types' fields, read before the abilities' own: a copy is of its type
+/// as it's set.
+pub fn save_types(w: &mut Vec<u8>) {
+    state(|s| {
+        saved::u32(w, s.types.len() as u32);
+        for ((id, place, level), v) in &s.types {
+            saved::u32(w, *id);
+            save_value(w, *place, *level, v);
+        }
+    })
+}
+
+pub fn load_types(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
+    for _ in 0..r.u32()? {
+        let id = r.u32()?;
+        let (place, level, v) = load_value(r)?;
+        if level < 10_000 && put_type(cpu, id, place, level, &v) {
+            state(|s| s.types.insert((id, place, level), v));
+        }
+    }
+    Ok(())
+}
+
+// A buff's (`buffs`).
+
+/// Where in a row of an ability's data a field is that a buff has too, and
+/// its kind.
+pub(super) fn data_field(cpu: &mut dyn Cpu, code: u32) -> Option<(u32, Kind)> {
+    let f = field(cpu, code)?;
+    if let Real(at) = f.place { Some((at, f.kind)) } else { None }
+}
+
+/// The first level's row of a type.
+pub(super) fn first_row(cpu: &mut dyn Cpu, id: u32) -> Option<u32> {
+    type_record(cpu, id).and_then(|r| row(r, 0))
+}
+
+pub(super) fn give_look(c: &mut Call, id: u32) -> u64 {
+    let code = c.arg(1);
+    let ui = hook::call_fast(c.cpu, texts::ABILITY_UI, id, 0, &[]);
+    let t = match field(c.cpu, code).map(|f| f.place) {
+        Some(UiText(at)) if ui != 0 => Some(rd(ui + at)).filter(|t| *t != 0 && *t != texts::NO_ICON).map(|t| bytes(t).to_vec()),
+        Some(UiList(at)) if ui != 0 => ui_list(ui + at).into_iter().next(),
+        _ => None,
+    };
+    give(c, t)
+}
+
+pub(super) fn set_look(c: &mut Call, id: u32) -> bool {
+    let (code, t) = (c.arg(1), argument(c, 2));
+    match field(c.cpu, code) {
+        Some(f) if matches!(f.place, UiText(_) | UiList(_)) => change_type(c.cpu, id, f, 0, Value::Text(t)),
+        _ => false,
+    }
+}
+
 pub const NATIVES: &[Native] = &[
-    Native { name: "BlzGetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;)B", handler: get_truth::<false> },
-    Native { name: "BlzGetAbilityIntegerField", signature: "(Hability;Habilityintegerfield;)I", handler: get_number::<false> },
-    Native { name: "BlzGetAbilityRealField", signature: "(Hability;Habilityrealfield;)R", handler: get_decimal::<false> },
-    Native { name: "BlzGetAbilityStringField", signature: "(Hability;Habilitystringfield;)S", handler: get_text::<false> },
-    Native { name: "BlzGetAbilityBooleanLevelField", signature: "(Hability;Habilitybooleanlevelfield;I)B", handler: get_truth::<true> },
-    Native { name: "BlzGetAbilityIntegerLevelField", signature: "(Hability;Habilityintegerlevelfield;I)I", handler: get_number::<true> },
-    Native { name: "BlzGetAbilityRealLevelField", signature: "(Hability;Habilityreallevelfield;I)R", handler: get_decimal::<true> },
-    Native { name: "BlzGetAbilityStringLevelField", signature: "(Hability;Habilitystringlevelfield;I)S", handler: get_text::<true> },
-    Native { name: "BlzGetAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;II)B", handler: array_truth },
-    Native { name: "BlzGetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)I", handler: array_number },
-    Native { name: "BlzGetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;II)R", handler: array_decimal },
-    Native { name: "BlzGetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;II)S", handler: array_text },
-    Native { name: "BlzSetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;B)B", handler: set_truth::<false> },
-    Native { name: "BlzSetAbilityIntegerField", signature: "(Hability;Habilityintegerfield;I)B", handler: set_number::<false> },
-    Native { name: "BlzSetAbilityRealField", signature: "(Hability;Habilityrealfield;R)B", handler: set_decimal::<false> },
-    Native { name: "BlzSetAbilityStringField", signature: "(Hability;Habilitystringfield;S)B", handler: set_text::<false> },
-    Native { name: "BlzSetAbilityBooleanLevelField", signature: "(Hability;Habilitybooleanlevelfield;IB)B", handler: set_truth::<true> },
-    Native { name: "BlzSetAbilityIntegerLevelField", signature: "(Hability;Habilityintegerlevelfield;II)B", handler: set_number::<true> },
-    Native { name: "BlzSetAbilityRealLevelField", signature: "(Hability;Habilityreallevelfield;IR)B", handler: set_decimal::<true> },
-    Native { name: "BlzSetAbilityStringLevelField", signature: "(Hability;Habilitystringlevelfield;IS)B", handler: set_text::<true> },
-    Native { name: "BlzSetAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IIB)B", handler: set_array_truth },
-    Native { name: "BlzSetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;III)B", handler: set_array_number },
-    Native { name: "BlzSetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IIR)B", handler: set_array_decimal },
-    Native { name: "BlzSetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IIS)B", handler: set_array_text },
+    Native { name: "BlzGetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;)B", handler: get_truth::<false, false> },
+    Native { name: "BlzGetAbilityIntegerField", signature: "(Hability;Habilityintegerfield;)I", handler: get_number::<false, false> },
+    Native { name: "BlzGetAbilityRealField", signature: "(Hability;Habilityrealfield;)R", handler: get_decimal::<false, false> },
+    Native { name: "BlzGetAbilityStringField", signature: "(Hability;Habilitystringfield;)S", handler: get_text::<false, false> },
+    Native { name: "BlzGetAbilityBooleanLevelField", signature: "(Hability;Habilitybooleanlevelfield;I)B", handler: get_truth::<false, true> },
+    Native { name: "BlzGetAbilityIntegerLevelField", signature: "(Hability;Habilityintegerlevelfield;I)I", handler: get_number::<false, true> },
+    Native { name: "BlzGetAbilityRealLevelField", signature: "(Hability;Habilityreallevelfield;I)R", handler: get_decimal::<false, true> },
+    Native { name: "BlzGetAbilityStringLevelField", signature: "(Hability;Habilitystringlevelfield;I)S", handler: get_text::<false, true> },
+    Native { name: "BlzGetAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;II)B", handler: array_truth::<false> },
+    Native { name: "BlzGetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)I", handler: array_number::<false> },
+    Native { name: "BlzGetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;II)R", handler: array_decimal::<false> },
+    Native { name: "BlzGetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;II)S", handler: array_text::<false> },
+    Native { name: "BlzSetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;B)B", handler: set_truth::<false, false> },
+    Native { name: "BlzSetAbilityIntegerField", signature: "(Hability;Habilityintegerfield;I)B", handler: set_number::<false, false> },
+    Native { name: "BlzSetAbilityRealField", signature: "(Hability;Habilityrealfield;R)B", handler: set_decimal::<false, false> },
+    Native { name: "BlzSetAbilityStringField", signature: "(Hability;Habilitystringfield;S)B", handler: set_text::<false, false> },
+    Native { name: "BlzSetAbilityBooleanLevelField", signature: "(Hability;Habilitybooleanlevelfield;IB)B", handler: set_truth::<false, true> },
+    Native { name: "BlzSetAbilityIntegerLevelField", signature: "(Hability;Habilityintegerlevelfield;II)B", handler: set_number::<false, true> },
+    Native { name: "BlzSetAbilityRealLevelField", signature: "(Hability;Habilityreallevelfield;IR)B", handler: set_decimal::<false, true> },
+    Native { name: "BlzSetAbilityStringLevelField", signature: "(Hability;Habilitystringlevelfield;IS)B", handler: set_text::<false, true> },
+    Native { name: "BlzSetAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IIB)B", handler: set_array_truth::<false> },
+    Native { name: "BlzSetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;III)B", handler: set_array_number::<false> },
+    Native { name: "BlzSetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IIR)B", handler: set_array_decimal::<false> },
+    Native { name: "BlzSetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IIS)B", handler: set_array_text::<false> },
     Native { name: "BlzAddAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
-    Native { name: "BlzAddAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: add_number },
+    Native { name: "BlzAddAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: add_number::<false> },
     Native { name: "BlzAddAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
-    Native { name: "BlzAddAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: add_text },
+    Native { name: "BlzAddAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: add_text::<false> },
     Native { name: "BlzRemoveAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
-    Native { name: "BlzRemoveAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: remove_number },
+    Native { name: "BlzRemoveAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: remove_number::<false> },
     Native { name: "BlzRemoveAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
-    Native { name: "BlzRemoveAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: remove_text },
+    Native { name: "BlzRemoveAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: remove_text::<false> },
+    // UjAPI's.
+    Native { name: "GetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;)B", handler: get_truth::<false, false> },
+    Native { name: "GetAbilityIntegerField", signature: "(Hability;Habilityintegerfield;)I", handler: get_number::<false, false> },
+    Native { name: "GetAbilityRealField", signature: "(Hability;Habilityrealfield;)R", handler: get_decimal::<false, false> },
+    Native { name: "GetAbilityStringField", signature: "(Hability;Habilitystringfield;)S", handler: get_text::<false, false> },
+    Native { name: "GetAbilityBooleanLevelField", signature: "(Hability;Habilitybooleanlevelfield;I)B", handler: get_truth::<false, true> },
+    Native { name: "GetAbilityIntegerLevelField", signature: "(Hability;Habilityintegerlevelfield;I)I", handler: get_number::<false, true> },
+    Native { name: "GetAbilityRealLevelField", signature: "(Hability;Habilityreallevelfield;I)R", handler: get_decimal::<false, true> },
+    Native { name: "GetAbilityStringLevelField", signature: "(Hability;Habilitystringlevelfield;I)S", handler: get_text::<false, true> },
+    Native { name: "GetAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;II)B", handler: array_truth::<false> },
+    Native { name: "GetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)I", handler: array_number::<false> },
+    Native { name: "GetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;II)R", handler: array_decimal::<false> },
+    Native { name: "GetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;II)S", handler: array_text::<false> },
+    Native { name: "SetAbilityBooleanField", signature: "(Hability;Habilitybooleanfield;B)B", handler: set_truth::<false, false> },
+    Native { name: "SetAbilityIntegerField", signature: "(Hability;Habilityintegerfield;I)B", handler: set_number::<false, false> },
+    Native { name: "SetAbilityRealField", signature: "(Hability;Habilityrealfield;R)B", handler: set_decimal::<false, false> },
+    Native { name: "SetAbilityStringField", signature: "(Hability;Habilitystringfield;S)B", handler: set_text::<false, false> },
+    Native { name: "SetAbilityBooleanLevelField", signature: "(Hability;Habilitybooleanlevelfield;IB)B", handler: set_truth::<false, true> },
+    Native { name: "SetAbilityIntegerLevelField", signature: "(Hability;Habilityintegerlevelfield;II)B", handler: set_number::<false, true> },
+    Native { name: "SetAbilityRealLevelField", signature: "(Hability;Habilityreallevelfield;IR)B", handler: set_decimal::<false, true> },
+    Native { name: "SetAbilityStringLevelField", signature: "(Hability;Habilitystringlevelfield;IS)B", handler: set_text::<false, true> },
+    Native { name: "SetAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IIB)B", handler: set_array_truth::<false> },
+    Native { name: "SetAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;III)B", handler: set_array_number::<false> },
+    Native { name: "SetAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IIR)B", handler: set_array_decimal::<false> },
+    Native { name: "SetAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IIS)B", handler: set_array_text::<false> },
+    Native { name: "AddAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
+    Native { name: "AddAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: add_number::<false> },
+    Native { name: "AddAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
+    Native { name: "AddAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: add_text::<false> },
+    Native { name: "RemoveAbilityBooleanLevelArrayField", signature: "(Hability;Habilitybooleanlevelarrayfield;IB)B", handler: no_list },
+    Native { name: "RemoveAbilityIntegerLevelArrayField", signature: "(Hability;Habilityintegerlevelarrayfield;II)B", handler: remove_number::<false> },
+    Native { name: "RemoveAbilityRealLevelArrayField", signature: "(Hability;Habilityreallevelarrayfield;IR)B", handler: no_list },
+    Native { name: "RemoveAbilityStringLevelArrayField", signature: "(Hability;Habilitystringlevelarrayfield;IS)B", handler: remove_text::<false> },
+    Native { name: "GetAbilityBaseBooleanFieldById", signature: "(IHabilitybooleanfield;)B", handler: get_truth::<true, false> },
+    Native { name: "GetAbilityBaseIntegerFieldById", signature: "(IHabilityintegerfield;)I", handler: get_number::<true, false> },
+    Native { name: "GetAbilityBaseRealFieldById", signature: "(IHabilityrealfield;)R", handler: get_decimal::<true, false> },
+    Native { name: "GetAbilityBaseStringFieldById", signature: "(IHabilitystringfield;)S", handler: get_text::<true, false> },
+    Native { name: "GetAbilityBaseBooleanLevelFieldById", signature: "(IHabilitybooleanlevelfield;I)B", handler: get_truth::<true, true> },
+    Native { name: "GetAbilityBaseIntegerLevelFieldById", signature: "(IHabilityintegerlevelfield;I)I", handler: get_number::<true, true> },
+    Native { name: "GetAbilityBaseRealLevelFieldById", signature: "(IHabilityreallevelfield;I)R", handler: get_decimal::<true, true> },
+    Native { name: "GetAbilityBaseStringLevelFieldById", signature: "(IHabilitystringlevelfield;I)S", handler: get_text::<true, true> },
+    Native { name: "GetAbilityBaseBooleanLevelArrayFieldById", signature: "(IHabilitybooleanlevelarrayfield;II)B", handler: array_truth::<true> },
+    Native { name: "GetAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;II)I", handler: array_number::<true> },
+    Native { name: "GetAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;II)R", handler: array_decimal::<true> },
+    Native { name: "GetAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;II)S", handler: array_text::<true> },
+    Native { name: "SetAbilityBaseBooleanFieldById", signature: "(IHabilitybooleanfield;B)B", handler: set_truth::<true, false> },
+    Native { name: "SetAbilityBaseIntegerFieldById", signature: "(IHabilityintegerfield;I)B", handler: set_number::<true, false> },
+    Native { name: "SetAbilityBaseRealFieldById", signature: "(IHabilityrealfield;R)B", handler: set_decimal::<true, false> },
+    Native { name: "SetAbilityBaseStringFieldById", signature: "(IHabilitystringfield;S)B", handler: set_text::<true, false> },
+    Native { name: "SetAbilityBaseBooleanLevelFieldById", signature: "(IHabilitybooleanlevelfield;IB)B", handler: set_truth::<true, true> },
+    Native { name: "SetAbilityBaseIntegerLevelFieldById", signature: "(IHabilityintegerlevelfield;II)B", handler: set_number::<true, true> },
+    Native { name: "SetAbilityBaseRealLevelFieldById", signature: "(IHabilityreallevelfield;IR)B", handler: set_decimal::<true, true> },
+    Native { name: "SetAbilityBaseStringLevelFieldById", signature: "(IHabilitystringlevelfield;IS)B", handler: set_text::<true, true> },
+    Native { name: "SetAbilityBaseBooleanLevelArrayFieldById", signature: "(IHabilitybooleanlevelarrayfield;IIB)B", handler: set_array_truth::<true> },
+    Native { name: "SetAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;III)B", handler: set_array_number::<true> },
+    Native { name: "SetAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;IIR)B", handler: set_array_decimal::<true> },
+    Native { name: "SetAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;IIS)B", handler: set_array_text::<true> },
+    Native { name: "AddAbilityBaseBooleanLevelArrayFieldById", signature: "(IHabilitybooleanlevelarrayfield;IB)B", handler: no_list },
+    Native { name: "AddAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;II)B", handler: add_number::<true> },
+    Native { name: "AddAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;IR)B", handler: no_list },
+    Native { name: "AddAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;IS)B", handler: add_text::<true> },
+    Native { name: "RemoveAbilityBaseBooleanLevelArrayFieldById", signature: "(IHabilitybooleanlevelarrayfield;IB)B", handler: no_list },
+    Native { name: "RemoveAbilityBaseIntegerLevelArrayFieldById", signature: "(IHabilityintegerlevelarrayfield;II)B", handler: remove_number::<true> },
+    Native { name: "RemoveAbilityBaseRealLevelArrayFieldById", signature: "(IHabilityreallevelarrayfield;IR)B", handler: no_list },
+    Native { name: "RemoveAbilityBaseStringLevelArrayFieldById", signature: "(IHabilitystringlevelarrayfield;IS)B", handler: remove_text::<true> },
+    Native { name: "ResetAbilityFieldData", signature: "(Hability;)B", handler: reset_one },
+    Native { name: "GetAbilityCastTime", signature: "(Hability;)R", handler: cast_time },
+    Native { name: "SetAbilityCastTime", signature: "(Hability;R)V", handler: set_cast_time },
 ];
 
 #[cfg(test)]

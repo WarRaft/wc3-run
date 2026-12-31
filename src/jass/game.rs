@@ -1439,6 +1439,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::reforged_abilities::save(&mut w);
     crate::game::reforged_texts::save(&mut w);
     crate::game::reforged_items::save(&mut w);
+    crate::game::reforged_fields::save_types(&mut w);
     crate::game::reforged_fields::save(&mut w);
     crate::game::reforged_unit_fields::save(&mut w);
     crate::game::reforged_effects::save(&mut w);
@@ -1455,6 +1456,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::war3images::save(&mut w);
     crate::game::handlelists::save(&mut w);
     crate::game::handles::save(&mut w);
+    crate::game::buffs::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1590,6 +1592,10 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_items::forget();
     }
     if version >= 11 {
+        crate::game::reforged_fields::forget();
+        if version >= 14 {
+            crate::game::reforged_fields::load_types(cpu, &mut r)?;
+        }
         crate::game::reforged_fields::load(cpu, &mut r)?;
         crate::game::reforged_unit_fields::load(cpu, &mut r)?;
     } else {
@@ -1626,6 +1632,11 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::war3images::forget();
         crate::game::handlelists::forget();
         crate::game::handles::forget();
+    }
+    if version >= 14 {
+        crate::game::buffs::load(cpu, &mut r)?;
+    } else {
+        crate::game::buffs::forget();
     }
     Ok(waiting)
 }

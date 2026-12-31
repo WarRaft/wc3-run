@@ -35,6 +35,9 @@ fn jvm_j_is_what_wc3_run_gives() {
         .chain(natives())
         .map(|n| (n.name.to_string(), n.signature.to_string()))
         .collect();
+    let mut seen = std::collections::BTreeSet::new();
+    let twice: Vec<_> = natives().map(|n| n.name).filter(|n| !seen.insert(*n)).collect();
+    assert!(twice.is_empty(), "registered twice: {twice:?}");
     assert_eq!(declared, registered, "jvm.j's natives (left) and wc3-run's (right)");
     kinds.sort();
     assert_eq!(kinds, crate::game::frames::ORIGIN_KINDS, "jvm.j's origin frames' kinds and those frames.rs finds");
@@ -57,6 +60,9 @@ const LEFT_OUT: &[&str] = &["playercolor", "playerunitevent", "unitevent", "game
 
 /// Where jvm.j's isn't Reforged's: said in docs/reforged-api.md.
 const OTHERWISE: &[&str] = &["ITEM_TYPE_EQUIPMENT"];
+
+/// The same of types: UjAPI's, whose natives of buffs take a field by levels.
+const TYPES_OTHERWISE: &[&str] = &["abilityintegerlevelfield", "abilityreallevelfield", "abilitybooleanlevelfield", "abilitystringlevelfield"];
 
 /// jvm.j against the comparison's tables (tools/api.py): a type, a native,
 /// a constant of Reforged's is declared as Reforged declares it, and what
@@ -82,6 +88,9 @@ fn jvm_j_is_reforgeds() {
     }
     for row in include_str!("../../inventory/api/types.tsv").lines().skip(1) {
         let c: Vec<&str> = row.split('\t').collect();
+        if TYPES_OTHERWISE.contains(&c[0]) {
+            continue;
+        }
         assert_eq!(types.get(c[0]).map(String::as_str), Some(c[1]), "type {}", c[0]);
     }
     for row in include_str!("../../inventory/api/globals.tsv").lines().skip(1) {

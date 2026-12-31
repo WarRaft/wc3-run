@@ -18,14 +18,17 @@ type abilityintegerfield extends handle
 type abilityrealfield extends handle
 type abilitybooleanfield extends handle
 type abilitystringfield extends handle
-type abilityintegerlevelfield extends handle
-type abilityreallevelfield extends handle
-type abilitybooleanlevelfield extends handle
-type abilitystringlevelfield extends handle
+type abilityintegerlevelfield extends abilityintegerfield
+type abilityreallevelfield extends abilityrealfield
+type abilitybooleanlevelfield extends abilitybooleanfield
+type abilitystringlevelfield extends abilitystringfield
 type abilityintegerlevelarrayfield extends handle
 type abilityreallevelarrayfield extends handle
 type abilitybooleanlevelarrayfield extends handle
 type abilitystringlevelarrayfield extends handle
+// UjAPI's.
+type buff extends ability
+type abilitytype extends handle
 type unitintegerfield extends handle
 type unitrealfield extends handle
 type unitbooleanfield extends handle
@@ -1156,6 +1159,47 @@ constant native GetAbsorbingItem takes nothing returns item
 constant native GetStackingItemSource takes nothing returns item
 constant native GetStackingItemTarget takes nothing returns item
 constant native GetStackingItemTargetPreviousCharges takes nothing returns integer
+// UjAPI's: abilities.
+native GetUnitAbilityEx takes unit whichUnit, integer abilityTypeId, integer id returns ability
+native CountUnitAbilities takes unit whichUnit, boolean alsoCountBuffs returns integer
+native CountUnitAbilitiesWithTypeId takes unit whichUnit, boolean alsoCountBuffs, integer abilityTypeId returns integer
+native UnitAddAbilityEx takes unit whichUnit, integer abilityTypeId, boolean checkForDuplicates returns ability
+native UnitRemoveAbilityEx takes unit whichUnit, integer abilityTypeId, boolean removeDuplicates returns boolean
+native IsUnitAbilityVisible takes unit whichUnit, integer abilityTypeId returns boolean
+native ShowUnitAbility takes unit whichUnit, integer abilityTypeId, boolean show returns nothing
+native ShowUnitAbilityEx takes unit whichUnit, integer abilityTypeId, boolean show, boolean checkDuplicates returns nothing
+native DisableUnitAbility takes unit whichUnit, integer abilityTypeId, boolean hide, boolean disable returns nothing
+native DisableUnitAbilityEx takes unit whichUnit, integer abilityTypeId, boolean hide, boolean disable, boolean checkDuplicates returns nothing
+native EnableUnitAbility takes unit whichUnit, integer abilityTypeId, boolean show, boolean enable returns nothing
+native EnableUnitAbilityEx takes unit whichUnit, integer abilityTypeId, boolean show, boolean enable, boolean checkDuplicates returns nothing
+native HandleToAbility takes handle whichHandle returns ability
+native GetTriggerAbility takes nothing returns ability
+native GetAbilityTypeId takes ability whichAbility returns integer
+native GetAbilityBaseTypeId takes ability whichAbility returns integer
+native GetAbilityOwner takes ability whichAbility returns unit
+native GetAbilityLevel takes ability whichAbility returns integer
+native SetAbilityLevel takes ability whichAbility, integer level returns integer
+native GetAbilityCooldown takes ability whichAbility returns real
+native SetAbilityCooldown takes ability whichAbility, real cooldown returns nothing
+native GetAbilityRemainingCooldown takes ability whichAbility returns real
+native SetAbilityRemainingCooldown takes ability whichAbility, real cooldown returns nothing
+native StartAbilityCooldown takes ability whichAbility, real cooldown returns nothing
+native IsAbilityOnCooldown takes ability whichAbility returns boolean
+native IsAbilityEnabled takes ability whichAbility returns boolean
+native SetAbilityEnabled takes ability whichAbility, boolean enable returns nothing
+native IsAbilityVisible takes ability whichAbility returns boolean
+native ShowAbility takes ability whichAbility, boolean show returns nothing
+native DisableAbility takes ability whichAbility, boolean hide, boolean disable returns nothing
+native EnableAbility takes ability whichAbility, boolean show, boolean enable returns nothing
+native RemoveAbility takes ability whichAbility returns nothing
+native GetItemAbilityById takes item whichItem, integer abilityTypeId returns ability
+native GetItemAbilityByIdEx takes item whichItem, integer abilityTypeId, integer index returns ability
+native ItemAddAbilityById takes item whichItem, integer abilityTypeId returns ability
+native ItemAddAbilityByIdEx takes item whichItem, integer abilityTypeId, boolean checkDuplicates returns ability
+native ItemRemoveAbilityById takes item whichItem, integer abilityTypeId returns boolean
+native ItemRemoveAbilityByIdEx takes item whichItem, integer abilityTypeId, boolean checkDuplicates returns boolean
+
+// UjAPI's: the fields of an ability, of a type.
 native AddAbilityBooleanLevelArrayField takes ability whichAbility, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
 native AddAbilityIntegerLevelArrayField takes ability whichAbility, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
 native AddAbilityRealLevelArrayField takes ability whichAbility, abilityreallevelarrayfield whichField, integer level, real value returns boolean
@@ -1267,6 +1311,95 @@ native TriggerRegisterPlayerSyncEvent takes trigger whichTrigger, player whichPl
 native UnitCancelTimedLife takes unit whichUnit returns nothing
 native UnitClearOrders takes unit whichUnit, boolean onlyQueued returns nothing
 native UnitForceStopOrder takes unit whichUnit, boolean clearQueue returns nothing
+native GetAbilityBaseBooleanFieldById takes integer abilityTypeId, abilitybooleanfield whichField returns boolean
+native GetAbilityBaseIntegerFieldById takes integer abilityTypeId, abilityintegerfield whichField returns integer
+native GetAbilityBaseRealFieldById takes integer abilityTypeId, abilityrealfield whichField returns real
+native GetAbilityBaseStringFieldById takes integer abilityTypeId, abilitystringfield whichField returns string
+native GetAbilityBaseBooleanLevelFieldById takes integer abilityTypeId, abilitybooleanlevelfield whichField, integer level returns boolean
+native GetAbilityBaseIntegerLevelFieldById takes integer abilityTypeId, abilityintegerlevelfield whichField, integer level returns integer
+native GetAbilityBaseRealLevelFieldById takes integer abilityTypeId, abilityreallevelfield whichField, integer level returns real
+native GetAbilityBaseStringLevelFieldById takes integer abilityTypeId, abilitystringlevelfield whichField, integer level returns string
+native GetAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abilitybooleanlevelarrayfield whichField, integer level, integer index returns boolean
+native GetAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer index returns integer
+native GetAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, integer index returns real
+native GetAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, integer index returns string
+native SetAbilityBaseBooleanFieldById takes integer abilityTypeId, abilitybooleanfield whichField, boolean value returns boolean
+native SetAbilityBaseIntegerFieldById takes integer abilityTypeId, abilityintegerfield whichField, integer value returns boolean
+native SetAbilityBaseRealFieldById takes integer abilityTypeId, abilityrealfield whichField, real value returns boolean
+native SetAbilityBaseStringFieldById takes integer abilityTypeId, abilitystringfield whichField, string value returns boolean
+native SetAbilityBaseBooleanLevelFieldById takes integer abilityTypeId, abilitybooleanlevelfield whichField, integer level, boolean value returns boolean
+native SetAbilityBaseIntegerLevelFieldById takes integer abilityTypeId, abilityintegerlevelfield whichField, integer level, integer value returns boolean
+native SetAbilityBaseRealLevelFieldById takes integer abilityTypeId, abilityreallevelfield whichField, integer level, real value returns boolean
+native SetAbilityBaseStringLevelFieldById takes integer abilityTypeId, abilitystringlevelfield whichField, integer level, string value returns boolean
+native SetAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abilitybooleanlevelarrayfield whichField, integer level, integer index, boolean value returns boolean
+native SetAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer index, integer value returns boolean
+native SetAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, integer index, real value returns boolean
+native SetAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, integer index, string value returns boolean
+native AddAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
+native AddAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
+native AddAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, real value returns boolean
+native AddAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
+native RemoveAbilityBaseBooleanLevelArrayFieldById takes integer abilityTypeId, abilitybooleanlevelarrayfield whichField, integer level, boolean value returns boolean
+native RemoveAbilityBaseIntegerLevelArrayFieldById takes integer abilityTypeId, abilityintegerlevelarrayfield whichField, integer level, integer value returns boolean
+native RemoveAbilityBaseRealLevelArrayFieldById takes integer abilityTypeId, abilityreallevelarrayfield whichField, integer level, real value returns boolean
+native RemoveAbilityBaseStringLevelArrayFieldById takes integer abilityTypeId, abilitystringlevelarrayfield whichField, integer level, string value returns boolean
+native ResetAbilityFieldData takes ability whichAbility returns boolean
+native GetAbilityCastTime takes ability whichAbility returns real
+native SetAbilityCastTime takes ability whichAbility, real castTime returns nothing
+
+// UjAPI's: buffs.
+constant native ConvertAbilityType takes integer i returns abilitytype
+native HandleToBuff takes handle whichHandle returns buff
+native SaveBuffHandle takes hashtable whichHashtable, integer parentKey, integer childKey, buff whichBuff returns boolean
+native LoadBuffHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns buff
+native UnitAddBuffById takes unit whichUnit, integer buffTypeId returns buff
+native UnitAddBuffByIdEx takes unit whichUnit, integer buffTypeId, boolean checkForDuplicates returns buff
+native GetUnitBuff takes unit whichUnit, integer buffTypeId returns buff
+native GetUnitBuffEx takes unit whichUnit, integer buffTypeId, integer id returns buff
+native GetUnitBuffByIndex takes unit whichUnit, integer index returns buff
+native GetUnitBuffLevel takes unit whichUnit, integer buffTypeId returns integer
+native CountUnitBuffs takes unit whichUnit returns integer
+native CountUnitBuffsWithTypeId takes unit whichUnit, integer buffTypeId returns integer
+native RemoveBuff takes buff whichBuff returns nothing
+native GetBuffTypeId takes buff whichBuff returns integer
+native GetBuffBaseTypeId takes buff whichBuff returns integer
+native GetBuffOwner takes buff whichbuff returns unit
+native IsBuffType takes buff whichBuff, abilitytype whichAbilityType returns boolean
+native GetBuffLevel takes buff whichBuff returns integer
+native SetBuffLevel takes buff whichBuff, integer level returns nothing
+native IsBuffDrawEnabled takes buff whichBuff returns boolean
+native SetBuffDrawEnabled takes buff whichBuff, boolean isSet returns nothing
+native GetBuffRemainingDuration takes buff whichBuff returns real
+native SetBuffRemainingDuration takes buff whichBuff, real duration returns nothing
+native RefreshBuff takes buff whichBuff returns nothing
+native IsBuffPaused takes buff whichBuff returns boolean
+native PauseBuff takes buff whichBuff, boolean pause returns nothing
+native GetBuffRealField takes buff whichBuff, abilityrealfield whichField returns real
+native SetBuffRealField takes buff whichBuff, abilityrealfield whichField, real value returns boolean
+native GetBuffIntegerField takes buff whichBuff, abilityintegerfield whichField returns integer
+native SetBuffIntegerField takes buff whichBuff, abilityintegerfield whichField, integer value returns boolean
+native GetBuffBooleanField takes buff whichBuff, abilitybooleanfield whichField returns boolean
+native SetBuffBooleanField takes buff whichBuff, abilitybooleanfield whichField, boolean value returns boolean
+native GetBuffStringField takes buff whichBuff, abilitystringfield whichField returns string
+native ResetBuffFieldData takes buff whichBuff returns boolean
+native GetBuffBaseRealFieldById takes integer buffTypeId, abilityrealfield whichField returns real
+native SetBuffBaseRealFieldById takes integer buffTypeId, abilityrealfield whichField, real value returns boolean
+native GetBuffBaseIntegerFieldById takes integer buffTypeId, abilityintegerfield whichField returns integer
+native SetBuffBaseIntegerFieldById takes integer buffTypeId, abilityintegerfield whichField, integer value returns boolean
+native GetBuffBaseBooleanFieldById takes integer buffTypeId, abilitybooleanfield whichField returns boolean
+native SetBuffBaseBooleanFieldById takes integer buffTypeId, abilitybooleanfield whichField, boolean value returns boolean
+native GetBuffBaseStringFieldById takes integer buffTypeId, abilitystringfield whichField returns string
+native SetBuffBaseStringFieldById takes integer buffTypeId, abilitystringfield whichField, string value returns boolean
+
+// UjAPI's: illusions.
+native CreateIllusion takes player whichPlayer, integer unitTypeId, real x, real y, real facing returns unit
+native CreateIllusionAtLoc takes player whichPlayer, integer unitTypeId, location whichLocation, real facing returns unit
+native CreateIllusionFromUnit takes unit whichUnit returns unit
+native CreateIllusionFromUnitEx takes unit whichUnit, boolean copyPassives returns unit
+native GetIllusionDamageDealt takes unit whichUnit returns real
+native SetIllusionDamageDealt takes unit whichUnit, real multiplier returns nothing
+native GetIllusionDamageReceived takes unit whichUnit returns real
+native SetIllusionDamageReceived takes unit whichUnit, real multiplier returns nothing
 
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
@@ -2708,4 +2841,30 @@ globals
     constant camerafield CAMERA_FIELD_DEPTH_OF_FIELD_DISTANCE = ConvertCameraField(11)
     constant camerafield CAMERA_FIELD_DEPTH_OF_FIELD_SCALE = ConvertCameraField(12)
     constant camerafield CAMERA_FIELD_ZABSOLUTE = ConvertCameraField(13)
+
+    // UjAPI's: abilities, buffs.
+    constant abilitybooleanfield ABILITY_BF_HOMING = ConvertAbilityBooleanField('amho')
+    constant abilitystringfield ABILITY_SF_ICON_NORMAL = ConvertAbilityStringField('aart')
+    constant abilityintegerlevelfield ABILITY_ILF_TARGETS_ALLOWED = ConvertAbilityIntegerLevelField('atar')
+    constant abilityintegerlevelfield ABILITY_ILF_RESTORED_MANA_1_FOR_CURRENT = ConvertAbilityIntegerLevelField('irc3')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_A = ConvertAbilityRealLevelField('adfA')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_B = ConvertAbilityRealLevelField('adfB')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_C = ConvertAbilityRealLevelField('adfC')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_D = ConvertAbilityRealLevelField('adfD')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_E = ConvertAbilityRealLevelField('adfE')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_F = ConvertAbilityRealLevelField('adfF')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_G = ConvertAbilityRealLevelField('adfG')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_H = ConvertAbilityRealLevelField('adfH')
+    constant abilityreallevelfield ABILITY_RLF_DATA_FIELD_I = ConvertAbilityRealLevelField('adfI')
+    constant abilitystringfield BUFF_SF_ICON_NORMAL = ConvertAbilityStringField('fart')
+    constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL = ConvertAbilityStringField('ftip')
+    constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL_EXTENDED = ConvertAbilityStringField('fube')
+    constant abilitytype ABILITY_TYPE_POSITIVE = ConvertAbilityType(0)
+    constant abilitytype ABILITY_TYPE_NEGATIVE = ConvertAbilityType(1)
+    constant abilitytype ABILITY_TYPE_AURA = ConvertAbilityType(2)
+    constant abilitytype ABILITY_TYPE_BUFF = ConvertAbilityType(3)
+    constant abilitytype ABILITY_TYPE_TIMED_LIFE = ConvertAbilityType(4)
+    constant abilitytype ABILITY_TYPE_PHYSICAL = ConvertAbilityType(5)
+    constant abilitytype ABILITY_TYPE_MAGICAL = ConvertAbilityType(6)
+    constant abilitytype ABILITY_TYPE_AUTODISPEL = ConvertAbilityType(7)
 endglobals

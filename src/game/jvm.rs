@@ -14,35 +14,27 @@ pub fn natives() -> impl Iterator<Item = &'static super::features::Native> {
 }
 
 fn natives_named() -> impl Iterator<Item = &'static super::features::Native> {
-    [super::frames::NATIVES, super::screen::NATIVES, super::loading::NATIVES, super::reforged::NATIVES, super::reforged_damage::NATIVES, super::reforged_orders::NATIVES, super::reforged_units::NATIVES, super::reforged_abilities::NATIVES, super::reforged_texts::NATIVES, super::reforged_items::NATIVES, super::reforged_fields::NATIVES, super::reforged_unit_fields::NATIVES, super::reforged_effects::NATIVES, super::reforged_marks::NATIVES, super::reforged_input::NATIVES, super::reforged_sounds::NATIVES, super::reforged_camera::NATIVES, super::reforged_interface::NATIVES, super::reforged_objects::NATIVES, super::reforged_world::NATIVES, super::reforged_equipment::NATIVES, super::reforged_water::NATIVES, super::maths::NATIVES, super::handles::NATIVES].into_iter().chain(super::war3images::NATIVES.iter().copied()).chain(super::handlelists::NATIVES.iter().copied()).flatten()
+    [super::frames::NATIVES, super::screen::NATIVES, super::loading::NATIVES, super::reforged::NATIVES, super::reforged_damage::NATIVES, super::reforged_orders::NATIVES, super::reforged_units::NATIVES, super::reforged_abilities::NATIVES, super::reforged_texts::NATIVES, super::reforged_items::NATIVES, super::reforged_fields::NATIVES, super::reforged_unit_fields::NATIVES, super::reforged_effects::NATIVES, super::reforged_marks::NATIVES, super::reforged_input::NATIVES, super::reforged_sounds::NATIVES, super::reforged_camera::NATIVES, super::reforged_interface::NATIVES, super::reforged_objects::NATIVES, super::reforged_world::NATIVES, super::reforged_equipment::NATIVES, super::reforged_water::NATIVES, super::buffs::NATIVES, super::illusions::NATIVES, super::maths::NATIVES, super::handles::NATIVES].into_iter().chain(super::war3images::NATIVES.iter().copied()).chain(super::handlelists::NATIVES.iter().copied()).flatten()
 }
 
 /// UjAPI's names of natives that are Reforged's but for the `Blz` before
 /// them: the same natives, by both.
 const SAME: &[&str] = &[
-    "AddAbilityBooleanLevelArrayField", "AddAbilityIntegerLevelArrayField", "AddAbilityRealLevelArrayField", "AddAbilityStringLevelArrayField",
     "CreateFrame", "CreateFrameByType", "CreateSimpleFrame", "DecPlayerTechResearched", "DestroyFrame", "DisplayChatMessage", "EnableTargetIndicator",
-    "ForceHasPlayer", "GetAbilityBooleanField", "GetAbilityBooleanLevelArrayField", "GetAbilityBooleanLevelField", "GetAbilityIntegerField",
-    "GetAbilityIntegerLevelArrayField", "GetAbilityIntegerLevelField", "GetAbilityRealField", "GetAbilityRealLevelArrayField",
-    "GetAbilityRealLevelField", "GetAbilityStringField", "GetAbilityStringLevelArrayField", "GetAbilityStringLevelField", "GetAbsorbingItem",
-    "GetEventAttackType", "GetEventDamageTarget", "GetEventDamageType", "GetEventIsAttack", "GetEventWeaponType", "GetFrameByName",
-    "GetItemAbilityByIndex", "GetItemBooleanField", "GetItemIntegerField", "GetItemRealField", "GetItemStringField", "GetLocale", "GetOriginFrame",
-    "GetStackingItemSource", "GetStackingItemTarget", "GetStackingItemTargetPreviousCharges", "GetTriggerFrame", "GetTriggerFrameEvent",
-    "GetTriggerPlayerIsKeyDown", "GetTriggerPlayerKey", "GetTriggerPlayerMetaKey", "GetTriggerPlayerMouseButton", "GetTriggerSyncData",
-    "GetTriggerSyncPrefix", "GetUnitAbility", "GetUnitAbilityByIndex", "GetUnitBooleanField", "GetUnitIntegerField", "GetUnitOrderCount",
-    "GetUnitRealField", "GetUnitStringField", "GetUnitWeaponBooleanField", "GetUnitWeaponIntegerField", "GetUnitWeaponRealField",
-    "GetUnitWeaponStringField", "HideOriginFrames", "IsKeyPressed", "IsSelectionCircleEnabled", "IsSelectionEnabled", "IsTargetIndicatorEnabled",
-    "IsUnitSelectable", "LoadTOCFile", "PauseUnitEx", "QueueBuildOrderById", "QueueImmediateOrderById", "QueueInstantPointOrderById",
-    "QueueInstantTargetOrderById", "QueueNeutralImmediateOrderById", "QueueNeutralPointOrderById", "QueueNeutralTargetOrderById",
-    "QueuePointOrderById", "QueueTargetOrderById", "RemoveAbilityBooleanLevelArrayField", "RemoveAbilityIntegerLevelArrayField",
-    "RemoveAbilityRealLevelArrayField", "RemoveAbilityStringLevelArrayField", "SendSyncData", "SetAbilityBooleanField",
-    "SetAbilityBooleanLevelArrayField", "SetAbilityBooleanLevelField", "SetAbilityIntegerField", "SetAbilityIntegerLevelArrayField",
-    "SetAbilityIntegerLevelField", "SetAbilityRealField", "SetAbilityRealLevelArrayField", "SetAbilityRealLevelField", "SetAbilityStringField",
-    "SetAbilityStringLevelArrayField", "SetAbilityStringLevelField", "SetEventAttackType", "SetEventDamage", "SetEventDamageType",
-    "SetEventWeaponType", "SetItemBooleanField", "SetItemIntegerField", "SetItemRealField", "SetItemStringField", "SetUnitBooleanField",
-    "SetUnitIntegerField", "SetUnitRealField", "SetUnitStringField", "SetUnitWeaponBooleanField", "SetUnitWeaponIntegerField",
-    "SetUnitWeaponRealField", "SetUnitWeaponStringField", "TriggerRegisterFrameEvent", "TriggerRegisterPlayerKeyEvent",
-    "TriggerRegisterPlayerSyncEvent", "UnitCancelTimedLife", "UnitClearOrders", "UnitForceStopOrder",
+    "ForceHasPlayer", "GetAbsorbingItem", "GetEventAttackType", "GetEventDamageTarget", "GetEventDamageType", "GetEventIsAttack",
+    "GetEventWeaponType", "GetFrameByName", "GetItemBooleanField", "GetItemIntegerField", "GetItemRealField", "GetItemStringField", "GetLocale",
+    "GetOriginFrame", "GetStackingItemSource", "GetStackingItemTarget", "GetStackingItemTargetPreviousCharges", "GetTriggerFrame",
+    "GetTriggerFrameEvent", "GetTriggerPlayerIsKeyDown", "GetTriggerPlayerKey", "GetTriggerPlayerMetaKey", "GetTriggerPlayerMouseButton",
+    "GetTriggerSyncData", "GetTriggerSyncPrefix", "GetUnitBooleanField", "GetUnitIntegerField", "GetUnitOrderCount", "GetUnitRealField",
+    "GetUnitStringField", "GetUnitWeaponBooleanField", "GetUnitWeaponIntegerField", "GetUnitWeaponRealField", "GetUnitWeaponStringField",
+    "HideOriginFrames", "IsKeyPressed", "IsSelectionCircleEnabled", "IsSelectionEnabled", "IsTargetIndicatorEnabled", "IsUnitSelectable",
+    "LoadTOCFile", "PauseUnitEx", "QueueBuildOrderById", "QueueImmediateOrderById", "QueueInstantPointOrderById", "QueueInstantTargetOrderById",
+    "QueueNeutralImmediateOrderById", "QueueNeutralPointOrderById", "QueueNeutralTargetOrderById", "QueuePointOrderById", "QueueTargetOrderById",
+    "SendSyncData", "SetEventAttackType", "SetEventDamage", "SetEventDamageType", "SetEventWeaponType",
+    "SetItemBooleanField", "SetItemIntegerField", "SetItemRealField", "SetItemStringField", "SetUnitBooleanField", "SetUnitIntegerField",
+    "SetUnitRealField", "SetUnitStringField", "SetUnitWeaponBooleanField", "SetUnitWeaponIntegerField", "SetUnitWeaponRealField",
+    "SetUnitWeaponStringField", "TriggerRegisterFrameEvent", "TriggerRegisterPlayerKeyEvent", "TriggerRegisterPlayerSyncEvent", "UnitCancelTimedLife",
+    "UnitClearOrders", "UnitForceStopOrder",
 ];
 
 fn same() -> &'static [super::features::Native] {

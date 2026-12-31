@@ -7,6 +7,10 @@
 //! ability is disabled and hidden is the game's own count, with others' in
 //! it (a polymorph, a spell book): what of it is the script's is kept here,
 //! so the script never takes off another's.
+//!
+//! UjAPI's natives of the same beside them: by an ability's handle too, and
+//! of a unit's (an item's) several abilities of one type, which only its
+//! natives make.
 
 use crate::cpu::{Call, Cpu};
 use crate::game::features::Native;
@@ -17,7 +21,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// Game.dll's: a unit, an item by its handle, 0 for none (fastcall).
-const UNIT_OF: u32 = 0x6F3B_DCB0;
+pub(super) const UNIT_OF: u32 = 0x6F3B_DCB0;
 const ITEM_OF: u32 = 0x6F3B_EB50;
 /// The script's state (fastcall: the game), an agent's handle, made if it
 /// has none (thiscall: the state; the agent, 0), a handle's agent (thiscall:
@@ -67,6 +71,10 @@ const M_COOLDOWN: u32 = 0x2EC;
 const M_LEFT: u32 = 0x2DC;
 const M_COOL: u32 = 0x3A4;
 const M_COOLED: u32 = 0x3A8;
+/// Its level one up, one down; how many its type has (fastcall).
+const M_LEVEL_UP: u32 = 0x2E4;
+const M_LEVEL_DOWN: u32 = 0x2E8;
+const LEVELS_OF: u32 = 0x6F02_E570;
 /// An ability's unit where it isn't kept in it yet (fastcall).
 pub(super) const UNIT_FOUND: u32 = 0x6F47_2890;
 /// Whether a class is another's (fastcall), the classes.
@@ -91,7 +99,7 @@ pub(super) const MAKING: u32 = 0x6F2B_34D0;
 pub(super) const MADE: u32 = 0x6F2B_34A0;
 /// The commands of a unit shown anew (fastcall: the unit), an ability's
 /// button (fastcall: the ability).
-const SHOW_COMMANDS: u32 = 0x6F33_2830;
+pub(super) const SHOW_COMMANDS: u32 = 0x6F33_2830;
 pub(super) const SHOW_BUTTON: u32 = 0x6F02_1270;
 /// A spell that waits for its mana, or for what it would lack, set to do so
 /// again (fastcall).
@@ -106,6 +114,7 @@ pub(super) const T_DATA: u32 = 0x54;
 pub(super) const T_LEVEL: u32 = 0x68;
 pub(super) const T_COST: u32 = 0x10;
 pub(super) const T_COOLDOWN: u32 = 0x14;
+const T_BASE: u32 = 0x30;
 /// An ability's cost (thiscall: the ability; the level), its cooldown
 /// (thiscall; where, the level): all of the game asks these.
 pub(super) const COST_OF: u32 = 0x6F02_E840;
@@ -144,15 +153,15 @@ impl Own {
 static KEPT: Mutex<BTreeMap<Id, Own>> = Mutex::new(BTreeMap::new());
 static HOOKS: Mutex<Vec<hook::Switch>> = Mutex::new(Vec::new());
 
-fn rd(at: u32) -> u32 {
+pub(super) fn rd(at: u32) -> u32 {
     unsafe { mem::read_u32(at) }
 }
 
-fn wr(at: u32, v: u32) {
+pub(super) fn wr(at: u32, v: u32) {
     unsafe { mem::write_u32(at, v) }
 }
 
-fn real(at: u32) -> f32 {
+pub(super) fn real(at: u32) -> f32 {
     f32::from_bits(rd(at))
 }
 
@@ -200,7 +209,7 @@ pub(super) fn is(cpu: &mut dyn Cpu, ability: u32, class: u32) -> bool {
     hook::call_fast(cpu, IS_CLASS, own, class, &[]) != 0
 }
 
-fn handle(cpu: &mut dyn Cpu, ability: u32) -> u64 {
+pub(super) fn handle(cpu: &mut dyn Cpu, ability: u32) -> u64 {
     let state = hook::call_fast(cpu, SCRIPT_STATE, rd(GAME), 0, &[]);
     hook::call_fast(cpu, HANDLE_OF, state, 0, &[ability, 0]) as u64
 }
@@ -278,39 +287,59 @@ fn item_ability_at(c: &mut Call) -> u64 {
 
 /// As the game gives a unit the abilities of an item it takes: they're the
 /// unit's, there is none on the ground.
-fn item_add(c: &mut Call) -> u64 {
-    let Some(item) = first(c, ITEM_OF) else { return 0 };
-    let id = c.arg(1);
-    let Some(u) = referred(c.cpu, item + CARRIER) else { return 0 };
+fn item_give(c: &mut Call, once: bool) -> Option<u32> {
+    let (item, id) = (first(c, ITEM_OF)?, c.arg(1));
+    let u = referred(c.cpu, item + CARRIER)?;
     let all = slots(c.cpu, item);
-    if type_record(c.cpu, id).is_none() {
-        return 0;
+    type_record(c.cpu, id)?;
+    if once && all.iter().any(|s| s.1.is_some_and(|a| rd(a + TYPE) == id)) {
+        return None;
     }
-    let Some(at) = all.iter().find(|s| s.1.is_none()).map(|s| s.0) else { return 0 };
+    let at = all.iter().find(|s| s.1.is_none())?.0;
     let slot = hook::call_fast(c.cpu, ITEM_SLOT, item, 0, &[]);
-    hook::call_fast(c.cpu, MAKING, u, 0, &[]);
-    let a = hook::call_fast(c.cpu, MAKE, u, id, &[item, 0, slot]);
-    hook::call_fast(c.cpu, MADE, u, 0, &[]);
-    if a == 0 {
-        return 0;
-    }
+    let a = give(c.cpu, u, id, item, slot)?;
     let n = id_of(a);
     wr(at, n.0);
     wr(at + 4, n.1);
-    hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
-    1
+    Some(a)
 }
 
-fn item_remove(c: &mut Call) -> u64 {
+/// An ability made for a unit, an item's or its own.
+fn give(cpu: &mut dyn Cpu, unit: u32, id: u32, item: u32, slot: u32) -> Option<u32> {
+    hook::call_fast(cpu, MAKING, unit, 0, &[]);
+    let a = hook::call_fast(cpu, MAKE, unit, id, &[item, 0, slot]);
+    hook::call_fast(cpu, MADE, unit, 0, &[]);
+    if a == 0 {
+        return None;
+    }
+    hook::call_fast(cpu, SHOW_COMMANDS, unit, 0, &[]);
+    Some(a)
+}
+
+fn item_add(c: &mut Call) -> u64 {
+    item_give(c, false).is_some() as u64
+}
+
+fn item_take(c: &mut Call, all: bool) -> u64 {
     let Some(item) = first(c, ITEM_OF) else { return 0 };
     let id = c.arg(1);
     let Some(u) = referred(c.cpu, item + CARRIER) else { return 0 };
-    let Some((at, Some(a))) = slots(c.cpu, item).into_iter().find(|s| s.1.is_some_and(|a| rd(a + TYPE) == id)) else { return 0 };
-    hook::call_fast(c.cpu, TAKE, u, 0, &[a]);
-    wr(at, NONE);
-    wr(at + 4, NONE);
-    hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
-    1
+    let mut taken = 0;
+    for (at, a) in slots(c.cpu, item) {
+        let Some(a) = a.filter(|a| rd(a + TYPE) == id && (all || taken == 0)) else { continue };
+        hook::call_fast(c.cpu, TAKE, u, 0, &[a]);
+        wr(at, NONE);
+        wr(at + 4, NONE);
+        taken = 1;
+    }
+    if taken != 0 {
+        hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
+    }
+    taken
+}
+
+fn item_remove(c: &mut Call) -> u64 {
+    item_take(c, false)
 }
 
 // The cost, the cooldown.
@@ -607,6 +636,284 @@ fn enable_auras(c: &mut Call) -> u64 {
     0
 }
 
+// UjAPI's: by the handle.
+
+fn ability_level(c: &mut Call) -> u64 {
+    of_handle(c).map_or(0, |a| rd(a + LEVEL) + 1) as u64
+}
+
+/// As `SetUnitAbilityLevel`: a level at a time, within the type's; the
+/// level after it.
+fn set_ability_level(c: &mut Call) -> u64 {
+    let Some(a) = of_handle(c) else { return 0 };
+    let most = hook::call_fast(c.cpu, LEVELS_OF, a, 0, &[]) as i32;
+    let to = (c.arg(1) as i32).max(1).min(most.max(1));
+    for _ in 0..100 {
+        let now = rd(a + LEVEL) as i32 + 1;
+        let m = match to.cmp(&now) {
+            std::cmp::Ordering::Greater => M_LEVEL_UP,
+            std::cmp::Ordering::Less => M_LEVEL_DOWN,
+            _ => break,
+        };
+        method(c.cpu, a, m, &[]);
+    }
+    (rd(a + LEVEL) + 1) as u64
+}
+
+fn base_id(c: &mut Call) -> u64 {
+    let Some(a) = of_handle(c) else { return 0 };
+    let id = rd(a + TYPE);
+    type_record(c.cpu, id).map_or(id, |r| rd(r + T_BASE)) as u64
+}
+
+pub(super) fn unit_of(cpu: &mut dyn Cpu, ability: u32) -> u32 {
+    match rd(ability + UNIT) {
+        0 => hook::call_fast(cpu, UNIT_FOUND, ability, 0, &[]),
+        u => u,
+    }
+}
+
+pub(super) fn owner(c: &mut Call) -> u64 {
+    let Some(a) = of_handle(c) else { return 0 };
+    let u = unit_of(c.cpu, a);
+    if u == 0 { 0 } else { handle(c.cpu, u) }
+}
+
+fn spell_of_handle(c: &mut Call) -> Option<u32> {
+    let a = of_handle(c)?;
+    is(c.cpu, a, A_SPELL).then_some(a)
+}
+
+fn cooldown(c: &mut Call) -> u64 {
+    of_handle(c).map_or(0, |a| cooldown_at(c.cpu, a, rd(a + LEVEL))) as u64
+}
+
+fn set_own_cooldown(c: &mut Call) -> u64 {
+    if let Some(a) = of_handle(c) {
+        set_cooldown(a, rd(a + LEVEL), real(c.arg(1)));
+    }
+    0
+}
+
+fn remaining(c: &mut Call) -> u64 {
+    spell_of_handle(c).map_or(0, |a| left(c.cpu, a).to_bits()) as u64
+}
+
+fn set_remaining(c: &mut Call) -> u64 {
+    if let Some(a) = spell_of_handle(c) {
+        let (to, w) = (real(c.arg(1)), whole(c.cpu, a));
+        cool(c.cpu, a, to, w);
+    }
+    0
+}
+
+fn start(c: &mut Call) -> u64 {
+    if let Some(a) = spell_of_handle(c) {
+        let to = real(c.arg(1));
+        cool(c.cpu, a, to, to);
+    }
+    0
+}
+
+fn on_its_cooldown(c: &mut Call) -> u64 {
+    spell_of_handle(c).is_some_and(|a| rd(a + FLAGS) & COOLING != 0) as u64
+}
+
+fn enabled(c: &mut Call) -> u64 {
+    of_handle(c).is_some_and(|a| rd(a + DISABLED) as i32 <= 0) as u64
+}
+
+/// On or off, not counted: all the script disabled it by is undone.
+fn set_enabled(c: &mut Call) -> u64 {
+    let Some(a) = of_handle(c) else { return 0 };
+    if c.arg(1) != 0 {
+        (0..kept(a).disabled).for_each(|_| count_disabled(c.cpu, a, false));
+    } else if kept(a).disabled == 0 {
+        count_disabled(c.cpu, a, true);
+    }
+    0
+}
+
+fn is_shown(ability: u32) -> bool {
+    rd(ability + HIDDEN) as i32 <= 0
+}
+
+fn shown(c: &mut Call) -> u64 {
+    of_handle(c).is_some_and(is_shown) as u64
+}
+
+fn show(c: &mut Call) -> u64 {
+    if let Some(a) = of_handle(c) {
+        let on = c.arg(1) != 0;
+        count_hidden(c.cpu, a, !on);
+    }
+    0
+}
+
+/// `DisableAbility` (hide, disable) or `EnableAbility` (show, enable) of
+/// one: each counted by itself.
+fn turn(cpu: &mut dyn Cpu, a: u32, button: bool, works: bool, off: bool) {
+    if button {
+        count_hidden(cpu, a, off);
+    }
+    if works {
+        count_disabled(cpu, a, off);
+    }
+}
+
+fn turn_one<const OFF: bool>(c: &mut Call) -> u64 {
+    if let Some(a) = of_handle(c) {
+        let (button, works) = (c.arg(1) != 0, c.arg(2) != 0);
+        turn(c.cpu, a, button, works, OFF);
+    }
+    0
+}
+
+fn remove(c: &mut Call) -> u64 {
+    if let Some(a) = of_handle(c) {
+        let u = unit_of(c.cpu, a);
+        if u != 0 {
+            hook::call_fast(c.cpu, TAKE, u, 0, &[a]);
+            hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
+        }
+    }
+    0
+}
+
+/// A handle that's an ability's of the class, else null.
+pub(super) fn to<const CLASS: u32>(c: &mut Call) -> u64 {
+    let h = c.arg(0);
+    if of_handle(c).is_some_and(|a| is(c.cpu, a, CLASS)) { h as u64 } else { 0 }
+}
+
+fn spell_ability(c: &mut Call) -> u64 {
+    const GET_SPELL_ABILITY: u32 = 0x6F3C_3380;
+    c.cpu.call(GET_SPELL_ABILITY, &[]) as u64
+}
+
+// Of a unit's, several of one type among them.
+
+/// A unit's abilities or its buffs, the last added first.
+pub(super) fn of_unit(c: &mut Call, buffs: bool) -> Vec<u32> {
+    let Some(u) = first(c, UNIT_OF) else { return Vec::new() };
+    abilities(c.cpu, u).into_iter().filter(|a| is(c.cpu, *a, A_BUFF) == buffs).collect()
+}
+
+/// Those of the id that's the second argument.
+fn of_id(c: &mut Call) -> Vec<u32> {
+    let id = c.arg(1);
+    of_unit(c, false).into_iter().filter(|a| rd(a + TYPE) == id).collect()
+}
+
+/// All of them, or the last added alone.
+fn some_of_id(c: &mut Call, all: bool) -> Vec<u32> {
+    let mut found = of_id(c);
+    found.truncate(if all { found.len() } else { 1 });
+    found
+}
+
+fn unit_ability_of(c: &mut Call) -> u64 {
+    let i = c.arg(2) as usize;
+    of_id(c).get(i).map_or(0, |a| handle(c.cpu, *a))
+}
+
+/// Those a script goes through: not what every unit has of the game's (the
+/// attack, the move, the hero, the building).
+fn listed(c: &mut Call) -> Vec<u32> {
+    of_unit(c, false).into_iter().filter(|a| !matches!(&rd(a + TYPE).to_be_bytes(), b"Aatk" | b"Amov" | b"AHer" | [b'A', _, b'b', b'u'])).collect()
+}
+
+fn unit_ability_listed(c: &mut Call) -> u64 {
+    let i = c.arg(1) as usize;
+    listed(c).get(i).map_or(0, |a| handle(c.cpu, *a))
+}
+
+fn count(c: &mut Call) -> u64 {
+    let more = if c.arg(1) != 0 { of_unit(c, true).len() } else { 0 };
+    (listed(c).len() + more) as u64
+}
+
+fn count_of_id(c: &mut Call) -> u64 {
+    let id = c.arg(2);
+    let mut all = of_unit(c, false);
+    if c.arg(1) != 0 {
+        all.extend(of_unit(c, true));
+    }
+    all.into_iter().filter(|a| rd(a + TYPE) == id).count() as u64
+}
+
+fn unit_add(c: &mut Call) -> u64 {
+    let Some(u) = first(c, UNIT_OF) else { return 0 };
+    let (id, once) = (c.arg(1), c.arg(2) != 0);
+    if type_record(c.cpu, id).is_none() || once && hook::call_fast(c.cpu, ABILITY, u, 0, &[id, 0, 1, 1, 1]) != 0 {
+        return 0;
+    }
+    give(c.cpu, u, id, 0, 0).map_or(0, |a| handle(c.cpu, a))
+}
+
+fn unit_remove(c: &mut Call) -> u64 {
+    let Some(u) = first(c, UNIT_OF) else { return 0 };
+    let all = c.arg(2) != 0;
+    let mut taken = 0;
+    for a in some_of_id(c, all) {
+        // (One may go with another: a spell book's.)
+        if agent(c.cpu, id_of(a)) == Some(a) {
+            hook::call_fast(c.cpu, TAKE, u, 0, &[a]);
+            taken = 1;
+        }
+    }
+    if taken != 0 {
+        hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
+    }
+    taken
+}
+
+fn unit_shown(c: &mut Call) -> u64 {
+    ability(c).is_some_and(is_shown) as u64
+}
+
+/// EX: whether all of the type is the last argument, else the last added.
+fn unit_show<const EX: bool>(c: &mut Call) -> u64 {
+    let (on, all) = (c.arg(2) != 0, EX && c.arg(3) != 0);
+    some_of_id(c, all).into_iter().for_each(|a| count_hidden(c.cpu, a, !on));
+    0
+}
+
+fn unit_turn<const OFF: bool, const EX: bool>(c: &mut Call) -> u64 {
+    let (button, works, all) = (c.arg(2) != 0, c.arg(3) != 0, EX && c.arg(4) != 0);
+    some_of_id(c, all).into_iter().for_each(|a| turn(c.cpu, a, button, works, OFF));
+    0
+}
+
+// Of an item's.
+
+fn item_ability_of(c: &mut Call) -> u64 {
+    let Some(item) = first(c, ITEM_OF) else { return 0 };
+    let (id, i) = (c.arg(1), c.arg(2) as usize);
+    let a = slots(c.cpu, item).into_iter().filter_map(|s| s.1).filter(|a| rd(a + TYPE) == id).nth(i);
+    a.map_or(0, |a| handle(c.cpu, a))
+}
+
+fn item_add_ability<const EX: bool>(c: &mut Call) -> u64 {
+    let once = EX && c.arg(2) != 0;
+    item_give(c, once).map_or(0, |a| handle(c.cpu, a))
+}
+
+fn item_remove_ability<const EX: bool>(c: &mut Call) -> u64 {
+    let all = !EX || c.arg(2) != 0;
+    item_take(c, all)
+}
+
+/// The cost, the cooldown set of one again its type's; whether any was.
+pub(super) fn reset(ability: u32) -> bool {
+    let was = kept(ability);
+    own(ability, |o| {
+        o.cost.clear();
+        o.cooldown.clear();
+    });
+    !was.cost.is_empty() || !was.cooldown.is_empty()
+}
+
 // The hooks, the save.
 
 type Around = fn(&mut Call, u32) -> u32;
@@ -711,4 +1018,46 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzUnitDisableAbility", signature: "(Hunit;IBB)V", handler: unit_disable },
     Native { name: "BlzUnitHideAbility", signature: "(Hunit;IB)V", handler: unit_hide },
     Native { name: "BlzUnitEnableAuras", signature: "(Hunit;BB)V", handler: enable_auras },
+    // UjAPI's.
+    Native { name: "GetUnitAbility", signature: "(Hunit;I)Hability;", handler: unit_ability },
+    Native { name: "GetUnitAbilityEx", signature: "(Hunit;II)Hability;", handler: unit_ability_of },
+    Native { name: "GetUnitAbilityByIndex", signature: "(Hunit;I)Hability;", handler: unit_ability_listed },
+    Native { name: "CountUnitAbilities", signature: "(Hunit;B)I", handler: count },
+    Native { name: "CountUnitAbilitiesWithTypeId", signature: "(Hunit;BI)I", handler: count_of_id },
+    Native { name: "UnitAddAbilityEx", signature: "(Hunit;IB)Hability;", handler: unit_add },
+    Native { name: "UnitRemoveAbilityEx", signature: "(Hunit;IB)B", handler: unit_remove },
+    Native { name: "IsUnitAbilityVisible", signature: "(Hunit;I)B", handler: unit_shown },
+    Native { name: "ShowUnitAbility", signature: "(Hunit;IB)V", handler: unit_show::<false> },
+    Native { name: "ShowUnitAbilityEx", signature: "(Hunit;IBB)V", handler: unit_show::<true> },
+    Native { name: "DisableUnitAbility", signature: "(Hunit;IBB)V", handler: unit_turn::<true, false> },
+    Native { name: "DisableUnitAbilityEx", signature: "(Hunit;IBBB)V", handler: unit_turn::<true, true> },
+    Native { name: "EnableUnitAbility", signature: "(Hunit;IBB)V", handler: unit_turn::<false, false> },
+    Native { name: "EnableUnitAbilityEx", signature: "(Hunit;IBBB)V", handler: unit_turn::<false, true> },
+    Native { name: "HandleToAbility", signature: "(Hhandle;)Hability;", handler: to::<AN_ABILITY> },
+    Native { name: "GetTriggerAbility", signature: "()Hability;", handler: spell_ability },
+    Native { name: "GetAbilityTypeId", signature: "(Hability;)I", handler: ability_id },
+    Native { name: "GetAbilityBaseTypeId", signature: "(Hability;)I", handler: base_id },
+    Native { name: "GetAbilityOwner", signature: "(Hability;)Hunit;", handler: owner },
+    Native { name: "GetAbilityLevel", signature: "(Hability;)I", handler: ability_level },
+    Native { name: "SetAbilityLevel", signature: "(Hability;I)I", handler: set_ability_level },
+    Native { name: "GetAbilityCooldown", signature: "(Hability;)R", handler: cooldown },
+    Native { name: "SetAbilityCooldown", signature: "(Hability;R)V", handler: set_own_cooldown },
+    Native { name: "GetAbilityRemainingCooldown", signature: "(Hability;)R", handler: remaining },
+    Native { name: "SetAbilityRemainingCooldown", signature: "(Hability;R)V", handler: set_remaining },
+    Native { name: "StartAbilityCooldown", signature: "(Hability;R)V", handler: start },
+    Native { name: "IsAbilityOnCooldown", signature: "(Hability;)B", handler: on_its_cooldown },
+    Native { name: "IsAbilityEnabled", signature: "(Hability;)B", handler: enabled },
+    Native { name: "SetAbilityEnabled", signature: "(Hability;B)V", handler: set_enabled },
+    Native { name: "IsAbilityVisible", signature: "(Hability;)B", handler: shown },
+    Native { name: "ShowAbility", signature: "(Hability;B)V", handler: show },
+    Native { name: "DisableAbility", signature: "(Hability;BB)V", handler: turn_one::<true> },
+    Native { name: "EnableAbility", signature: "(Hability;BB)V", handler: turn_one::<false> },
+    Native { name: "RemoveAbility", signature: "(Hability;)V", handler: remove },
+    Native { name: "GetItemAbilityById", signature: "(Hitem;I)Hability;", handler: item_ability },
+    Native { name: "GetItemAbilityByIdEx", signature: "(Hitem;II)Hability;", handler: item_ability_of },
+    Native { name: "GetItemAbilityByIndex", signature: "(Hitem;I)Hability;", handler: item_ability_at },
+    Native { name: "ItemAddAbilityById", signature: "(Hitem;I)Hability;", handler: item_add_ability::<false> },
+    Native { name: "ItemAddAbilityByIdEx", signature: "(Hitem;IB)Hability;", handler: item_add_ability::<true> },
+    Native { name: "ItemRemoveAbilityById", signature: "(Hitem;I)B", handler: item_remove_ability::<false> },
+    Native { name: "ItemRemoveAbilityByIdEx", signature: "(Hitem;IB)B", handler: item_remove_ability::<true> },
 ];

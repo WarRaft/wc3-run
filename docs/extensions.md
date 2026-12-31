@@ -701,6 +701,53 @@ unit takes another shape, in a save; gone with the ability.
   the columns again); an orb's ability at its present level, a ward's duration:
   taken as it's added, before a script has the ability.
 
+### Abilities by UjAPI's names
+
+In `reforged_abilities.rs` and `reforged_fields.rs` beside their Reforged twins;
+checked by `MAP=buffs tests/maps/reforged.sh`. The same handles, the same values:
+one set by a name is read by the other.
+
+- **Found**: `GetUnitAbility` is the last added, `...Ex` the one so many before it.
+  `GetUnitAbilityByIndex`, `CountUnitAbilities` leave out buffs (unless asked for)
+  and what every unit has: `Amov`, `Aatk`, `AHer`, `A?bu`.
+- `UnitAddAbilityEx`, `ItemAddAbilityByIdEx` with `true`: null where there's one
+  already. `GetAbilityLevel` is from 1, `SetAbilityLevel` answers the level after.
+- **Shown, enabled**: `ShowAbility`, `ShowUnitAbility`, `Disable`..., `Enable`... are
+  the counts of `BlzUnitHideAbility`, `BlzUnitDisableAbility`. `SetAbilityEnabled`
+  isn't counted.
+- **A type's fields** (`...AbilityBase...FieldById`): what every ability of the type
+  has where nothing is set of its own, those there are and those to come; for the
+  whole game, saved. `ABILITY_IF_LEVELS`, how many models: not set (false).
+- `ResetAbilityFieldData` takes away all that's set of one ability.
+- `ABILITY_RLF_DATA_FIELD_A` to `I`: a column by its letter, whatever ability.
+
+### Buffs
+
+`src/game/buffs.rs`; `buff` is an `ability`: its natives take it too. Checked by
+`MAP=buffs tests/maps/reforged.sh`.
+
+- **Put on**: `UnitAddBuffById` begins the buff as the game does, by its class's own
+  method, with the first level's numbers of the ability it's named after (`Bslo` of
+  `Aslo`; one of the map's by the buff it's made of); a hero has the hero's time. Null
+  if the unit has one; `UnitAddBuffByIdEx(..., false)` puts on another. An aura's
+  goes in 4 seconds. `BPSE`, `BSTN`, `Bfro`, `Bfre`, `Binv`, `Bvul` have no end till
+  given a time. Null for a class not in the table (`STARTS`): those that are but a
+  mark of something else (a transformation, a carried unit).
+- **Found**: the last put on is 0. `GetUnitBuffLevel` is 0 without one.
+- **Time**: `SetBuffRemainingDuration` with 0 ends it. `RefreshBuff` begins the time
+  anew from its field. Paused, it keeps what's left, in a save too.
+- **Fields** are the ability's constants. A slower or a faster walk and attack follow
+  data A and B at once; the rest is taken as the buff is put on. `...BuffBase...ById`
+  is for all put on after.
+- **`SetBuffDrawEnabled`**: whether its picture is among the unit's.
+
+### Illusions
+
+`src/game/illusions.rs`. `CreateIllusionFromUnit` is the game's own of the wand: life,
+mana, skills, items; `CreateIllusion` one of a type, the facing in degrees. They
+deal and take nothing of damage until `SetIllusionDamageDealt`, `...Received` (1: as
+the unit). Not an illusion: 0, nothing set.
+
 ### Fields of units, their weapons and items
 
 `src/game/reforged_unit_fields.rs`, one table of the 130 fields; checked by

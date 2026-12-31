@@ -1,0 +1,17 @@
+// B000: a poison an ability of the map's gives (A000), B001: a slow no
+// ability has, B002: an aura's.
+[w3h]
+version=2
+
+[B000]
+_parent=Bpoi
+Bufftip="Own poison"
+Buffart="ReplaceableTextures\\CommandButtons\\BTNHeal.blp"
+
+[B001]
+_parent=Bslo
+Bufftip="Own slow"
+
+[B002]
+_parent=BUau
+Bufftip="Own aura"

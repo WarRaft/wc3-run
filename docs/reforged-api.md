@@ -329,6 +329,26 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   being 1.26a's picture. Not known of Reforged: whether the colour's override
   takes `SetWaterBaseColor`'s away (ours: multiplies), what each number looks
   like there.
+- UjAPI's own natives of buffs, of abilities by its names, of illusions
+  (`tests/maps/buffs`, AngelScript on both sides). The abilities' natives are
+  Reforged's by other names (`GetUnitAbility` = `BlzGetUnitAbility`, `Get`/`Set...Field`
+  = `Blz...`, levels from 0, `GetAbilityLevel` from 1); its fields' level types
+  extend its fields' types, and so do ours (the test's `TYPES_OTHERWISE`). Its
+  faults, done right in ours:
+  - a buff taken off leaves the unit's speed and armor wrong, a second one of the
+    kind and a reset too; `BHbn`, `BNeg`, `Bens` and 18 more crash it, a few get
+    a time of garbage (`BNso`);
+  - `PauseBuff` loses what's left; one ended by a time of 0 stays; `BPSE` given a
+    time never ends; a buff taken off keeps its id; `IsBuffType` never says it's a
+    buff; `HandleToBuff` answers any handle;
+  - `SetBuffBase...FieldById` says true and changes nothing;
+  - `Bfro` doesn't slow, `BUau` doesn't speed up (the game's own do);
+  - a cooldown set to 0 stays on; `DisableAbility` with hiding only,
+    `Disable`/`EnableUnitAbility` do nothing; lists of a type aren't read; a type
+    is no hero's; a text past the levels is `Default String` ("" in ours);
+  - `ItemAddAbilityByIdEx` takes a second one where asked not to;
+  - `CreateIllusion` takes the facing in radians (degrees in ours); asked of a real
+    unit's damage, it makes the unit an illusion's buff (nothing in ours).
 
 ## The plan
 
