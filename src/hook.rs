@@ -344,7 +344,8 @@ pub struct Regs {
 /// Runs `handler` with the guest's registers whenever the guest gets to
 /// `addr`, then goes on as if nothing happened. `len`: the bytes of whole
 /// instructions at `addr` (at least 5, none relative: no call, jmp, jcc),
-/// moved to the probe's own code.
+/// moved to the probe's own code. (A hook's jump there already, a switch's
+/// say, is relative: it's followed instead, only its 5 bytes written over.)
 pub fn probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&Regs) + Send + Sync + 'static) -> io::Result<()> {
     probe_cpu(cpu, addr, len, move |r, _| handler(r))
 }
@@ -382,10 +383,17 @@ fn install_probe(cpu: &mut dyn Cpu, addr: u32, len: u32, handler: impl Fn(&mut R
     let code = mem::map(0, 0x1000, true)?;
     let mut p = vec![0x60, 0x9C, 0xE8, 0, 0, 0, 0, 0x9D, 0x61]; // pushad; pushfd; call t; popfd; popad
     p[3..7].copy_from_slice(&t.wrapping_sub(code + 7).to_le_bytes());
-    p.extend(unsafe { mem::slice(addr, len) });
+    let there = unsafe { mem::slice(addr, len) };
+    let (len, on) = if there[0] == 0xE9 {
+        let to = i32::from_le_bytes([there[1], there[2], there[3], there[4]]);
+        (5, (addr + 5).wrapping_add_signed(to))
+    } else {
+        p.extend(there);
+        (len, addr + len)
+    };
     let back = code + p.len() as u32 + 5;
     p.push(0xE9);
-    p.extend((addr + len).wrapping_sub(back).to_le_bytes());
+    p.extend(on.wrapping_sub(back).to_le_bytes());
     unsafe { mem::write(code, &p) };
     let mut j = vec![0x90; len as usize];
     j[0] = 0xE9;

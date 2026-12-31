@@ -372,7 +372,8 @@ All of these, then commit and push:
    without it the menu stays, which looks like a pass, so look for "turns the
    same" (HillsOfGlory: 698).
 3. `WC3RUN_REPLACE=1` with `tests/maps/jass.sh`, `execute.sh`,
-   `saveload.sh`: the same. Saveload's random lines differ from run to run,
+   `saveload.sh`: the same; `quit.sh` (a game quit to the score screen, the
+   menu, the end clean). Saveload's random lines differ from run to run,
    and Wine as the reference may fail its save (its files empty).
 4. `tests/player.sh` on several maps, not one alone (the dungeon's, one with
    an interface of its own, one with destructables that block sight), for the
