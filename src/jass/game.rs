@@ -1058,6 +1058,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::reforged_world::save(&mut w);
     crate::game::reforged_equipment::save(&mut w);
     crate::game::equipment_panel::save(&mut w);
+    crate::game::reforged_water::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1188,6 +1189,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_world::load(cpu, &mut r)?;
         crate::game::reforged_equipment::load(cpu, &mut r)?;
         crate::game::equipment_panel::load(cpu, &mut r)?;
+        crate::game::reforged_water::load(cpu, &mut r)?;
     } else {
         crate::game::reforged_effects::forget();
         crate::game::reforged_marks::forget();
@@ -1199,6 +1201,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_world::forget();
         crate::game::reforged_equipment::forget();
         crate::game::equipment_panel::forget();
+        crate::game::reforged_water::forget();
     }
     Ok(waiting)
 }

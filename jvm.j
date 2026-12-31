@@ -645,6 +645,20 @@ native UnitItemInEquipmentSlot takes unit whichUnit, loadoutslot itemSlot return
 native UnitUnequipItem takes unit whichUnit, item whichItem returns nothing
 native UnitUnequipItemFromSlot takes unit whichUnit, loadoutslot slot returns item
 
+// Reforged's: the water.
+native BlzSetHDWaterColor takes integer red, integer green, integer blue returns nothing
+native BlzSetHDWaterColorOverride takes boolean override returns nothing
+native BlzSetHDWaterEdgeSoftness takes integer edgeSoftness returns nothing
+native BlzSetHDWaterEmissivity takes integer emissivity returns nothing
+native BlzSetHDWaterEnvMapStrength takes integer envMapStrengthy returns nothing
+native BlzSetHDWaterMaxOpacity takes integer maxOpacity returns nothing
+native BlzSetHDWaterMinOpacity takes integer minOpacity returns nothing
+native BlzSetHDWaterReflectivity takes integer reflectivity returns nothing
+native BlzSetHDWaterVertexDisplacement takes integer vertexDisplacement returns nothing
+native BlzSetHDWaterWaveStrength takes integer waveStrength returns nothing
+native SetHDWaterParams takes integer red, integer green, integer blue, boolean useColor, integer vertexDisplacement, integer minOpacity, integer maxOpacity, integer reflectivity, integer emissivity, integer edgeSoftness, integer waveStrength returns nothing
+native SetHDWaterParamsEx takes integer red, integer green, integer blue, boolean override, integer vertexDisplacement, integer minOpacity, integer maxOpacity, integer reflectivity, integer emissivity, integer edgeSoftness, integer waveStrength, integer envMapStrength returns nothing
+
 globals
     constant originframetype ORIGIN_FRAME_GAME_UI = ConvertOriginFrameType(0)
     constant originframetype ORIGIN_FRAME_COMMAND_BUTTON = ConvertOriginFrameType(1)
