@@ -112,6 +112,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F00F560",
+      "name": "World_Bounds",
+      "conv": "fastcall",
+      "about": "(where, 0) four reals: the least y, x, the most y, x.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F011390",
       "name": "Random_Next",
       "conv": "thiscall",
@@ -217,6 +225,22 @@
       "name": "Ability_ShowButton",
       "conv": "fastcall",
       "about": "(ability): the commands shown anew if its unit is selected.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0239B0",
+      "name": "Work_SetProgress",
+      "conv": "thiscall",
+      "about": "(percent, over 99 is 100) what's left (+0x7C) by the whole time (+0x78). Virtual +0x2FC of what builds, upgrades, trains.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F023A30",
+      "name": "Work_Begin",
+      "conv": "thiscall",
+      "about": "(a time's place; 0 does nothing) the whole time (+0x74 the value) and what's left (+0x7C, it grows by its agent's rate) set.",
       "status": "replaced",
       "source": "manual"
     },
@@ -413,6 +437,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F040000",
+      "name": "Ability_Refuse",
+      "conv": "fastcall",
+      "about": "+0x44 one more: its orders refused, the button shown anew.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F040020",
+      "name": "Ability_Accept",
+      "conv": "fastcall",
+      "about": "Ability_Refuse undone.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F041700",
       "name": "Ability_LevelUp",
       "conv": "thiscall",
@@ -433,6 +473,14 @@
       "name": "BuffParams_Of",
       "conv": "thiscall",
       "about": "(this: eight words; an ability or a buff, a place in the list of its buffs): what a buff of it is told: Buff_Tell's words.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F04AAA0",
+      "name": "Queue_BeginFirst",
+      "conv": "thiscall",
+      "about": "Its first place begun: food asked (0xD01C1 to ask again), the time by the type (Unit_Time, Upgrade_Time, Hero_ReviveTime).",
       "status": "replaced",
       "source": "manual"
     },
@@ -493,6 +541,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0542F0",
+      "name": "Queue_Idle",
+      "conv": "fastcall",
+      "about": "Nothing in work: the time gone.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F058EE0",
+      "name": "Rally_Place",
+      "conv": "thiscall",
+      "about": "(two reals' place) the rally point's, or its unit's: 0 with none set (ARal).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F05C7D0",
       "name": "Spell_WatchMana",
       "conv": "fastcall",
@@ -505,6 +569,38 @@
       "name": "Spell_EffectBegun",
       "conv": "thiscall",
       "about": "(this: a spell): the mana taken, the cooldown begun: an item's by Item_BeginCooldown.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F061D20",
+      "name": "Queue_TakeOut",
+      "conv": "thiscall",
+      "about": "(which place) those after it moved up. The queue (Aque): +0xA0 how many places, 7, +0xA4 types, +0xC4 the heroes' agents, 12 bytes each, +0x11C levels.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F062320",
+      "name": "Queue_Cancel",
+      "conv": "thiscall",
+      "about": "(which place, 1 to tell the triggers, the player or 0) paid back, taken out, the next begun (pops 12).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F062670",
+      "name": "Queue_CancelLast",
+      "conv": "thiscall",
+      "about": "The last place that holds something cancelled.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0626B0",
+      "name": "Queue_CancelAll",
+      "conv": "thiscall",
+      "about": "Every place cancelled.",
       "status": "replaced",
       "source": "manual"
     },
@@ -561,6 +657,46 @@
       "name": "Unit_Ability",
       "conv": "thiscall",
       "about": "(the unit; the id, of its kind too, by its base's id, 1, 1): an ability or a buff of the unit's, 0 for none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F078D50",
+      "name": "Unit_SetBuilt",
+      "conv": "thiscall",
+      "about": "(percent) its construction's progress (its ability ABnP, Work_SetProgress).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F078DF0",
+      "name": "Unit_SetUpgraded",
+      "conv": "thiscall",
+      "about": "(percent) its being made another (AUnP), as Unit_SetBuilt.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F078E90",
+      "name": "Unit_PauseTimedLife",
+      "conv": "thiscall",
+      "about": "(on) each timed life of its abilities stopped (+0xE8) or let go on (+0xEC).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0796F0",
+      "name": "Unit_Protect",
+      "conv": "thiscall",
+      "about": "(1: told) invulnerable once more (+0xE8; +0x20 | 8 at the first).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F079730",
+      "name": "Unit_Expose",
+      "conv": "thiscall",
+      "about": "(1: told) Unit_Protect undone; vulnerable at 0.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2096,6 +2232,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F29B7A0",
+      "name": "Unit_Time",
+      "conv": "fastcall",
+      "about": "(the type) how long it takes to train or build, whole seconds.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F29B8C0",
       "name": "UnitType_BountyDice",
       "conv": "fastcall",
@@ -2228,6 +2372,14 @@
       "name": "UnitType_Priority",
       "conv": "fastcall",
       "about": "(ECX where to, EDX the type): `upri`.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F29D2F0",
+      "name": "Type_IsUnit",
+      "conv": "fastcall",
+      "about": "(the type).",
       "status": "replaced",
       "source": "manual"
     },
@@ -2577,6 +2729,22 @@
       "name": "Widget_ChangeType",
       "conv": "thiscall",
       "about": "The part of both: the model, colour, scale, blend, tint, pathing.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B0000",
+      "name": "Type_IsUpgrade",
+      "conv": "fastcall",
+      "about": "(the type).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2B02A0",
+      "name": "Upgrade_Time",
+      "conv": "fastcall",
+      "about": "(the type, the level) how long it takes, whole seconds.",
       "status": "replaced",
       "source": "manual"
     },
@@ -14786,6 +14954,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4219B0",
+      "name": "UnitList_Has",
+      "conv": "thiscall",
+      "about": "(a unit) whether it's in the list.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F421A20",
       "name": "UnitList_At",
       "conv": "thiscall",
@@ -14798,6 +14974,14 @@
       "name": "UnitList_ToArray",
       "conv": "thiscall",
       "about": "A group's list as an array.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F421E20",
+      "name": "Selection_HasOther",
+      "conv": "thiscall",
+      "about": "(a unit) UnitList_Has of the selection's second list (+0x1E8).",
       "status": "replaced",
       "source": "manual"
     },

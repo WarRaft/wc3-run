@@ -79,7 +79,7 @@ const PLACE: u32 = 0x6F47_43A0;
 /// too, by its base, 1, 1), and one taken off (thiscall).
 const ABILITY: u32 = 0x6F07_87D0;
 const TAKE_ABILITY: u32 = 0x6F07_9CC0;
-const TIMED_LIFE: u32 = u32::from_be_bytes(*b"BTLF");
+pub(super) const TIMED_LIFE: u32 = u32::from_be_bytes(*b"BTLF");
 /// A unit stopped and let go on (thiscall: the unit, 0; fastcall), a
 /// building at work with it.
 const STOP: u32 = 0x6F2A_6440;

@@ -168,6 +168,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::screen::forget();
     super::reforged_units::forget();
     super::unit_stats::forget();
+    super::unit_work::forget();
     super::reforged_damage::forget();
     super::reforged_abilities::forget();
     super::reforged_texts::forget();

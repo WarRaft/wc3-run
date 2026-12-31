@@ -169,7 +169,7 @@ source file's `//!` comment has its own details; here is what spans them.
 | `WC3RUN_STOP=<addr>` | stops there with the registers |
 | `WC3RUN_PROBE=<addr>:<len>` | prints the registers each time and goes on (`len`: the bytes of whole, non-relative instructions moved out) |
 | `WC3RUN_DUMP=<ptr>:<n>` | with a probe: the words a pointer points to |
-| `WC3RUN_PROBE_MEM=ebx+c:180,esp+0:20` | with a probe: the bytes at a register plus an offset (hex) |
+| `WC3RUN_PROBE_MEM=ebx+c:180,esp+0:20` | with a probe: the bytes at a register plus an offset (hex); `esi+1ec>20:40` at 0x20 of what the word there points to |
 | `WC3RUN_SHOT=<file.bmp>` | frame 100 (`WC3RUN_SHOT_FRAME`) written there |
 | `WC3RUN_SCRIPT=<when>:<action>;...` | input as the host window gives it (below) |
 | `WC3RUN_ACTIVE=1` | the game never told it's in the background (a terminal keeps the focus) |

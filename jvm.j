@@ -1727,6 +1727,69 @@ native GetFogHeartbeat takes nothing returns real
 native StartFogHeartbeat takes boolean isStart, real time returns nothing
 native GetPathingHeartbeat takes nothing returns real
 native StartPathingHeartbeat takes boolean isStart, real time returns nothing
+
+// UjAPI's: what a unit is at (src/game/unit_work.rs).
+native IsUnitIdle takes unit whichUnit returns boolean
+native IsUnitMoving takes unit whichUnit returns boolean
+native IsUnitStunned takes unit whichUnit returns boolean
+native SetUnitStunned takes unit whichUnit, boolean state returns nothing
+native IsUnitSnared takes unit whichUnit returns boolean
+native IsUnitTower takes unit whichUnit returns boolean
+native IsUnitShop takes unit whichUnit returns boolean
+native IsUnitPeon takes unit whichUnit returns boolean
+native IsUnitGatherer takes unit whichUnit returns boolean
+native IsUnitConstructing takes unit whichUnit returns boolean
+native IsUnitFlying takes unit whichUnit returns boolean
+native IsUnitStateNormal takes unit whichUnit, boolean additionalCheck returns boolean
+native IsUnitTargetable takes unit whichUnit returns boolean
+native GetUnitControlCount takes unit whichUnit, integer index returns integer
+native SetUnitControlCount takes unit whichUnit, integer index, integer count returns nothing
+native IsUnitMovable takes unit whichUnit, boolean checkHoldPosition, boolean checkSleeping returns boolean
+native IsUnitMovementEnabled takes unit whichUnit returns boolean
+native UnitEnableMovement takes unit whichUnit, boolean enable, boolean fullDisable returns nothing
+native IsUnitAttackEnabled takes unit whichUnit returns boolean
+native UnitEnableAttack takes unit whichUnit, boolean enable, boolean extraFlag returns nothing
+native IsUnitInventoryEnabled takes unit whichUnit returns boolean
+native UnitEnableInventory takes unit whichUnit, boolean enable, boolean ignoreErrorMessages returns nothing
+native UnitApplySilence takes unit whichUnit, boolean state returns nothing
+native UnitDisableAbilities takes unit whichUnit, boolean state returns nothing
+native GetUnitRemainingTimedLife takes unit whichUnit returns real
+native SetUnitRemainingTimedLife takes unit whichUnit, real duration returns nothing
+native UnitRestartTimedLife takes unit whichUnit returns nothing
+native SetUnitKiller takes unit whichUnit, unit killer returns nothing
+native KillUnitEx takes unit whichUnit, unit killer returns nothing
+native GetUnitTarget takes unit whichUnit returns widget
+native GetUnitTargetUnit takes unit whichUnit returns unit
+native GetUnitTargetItem takes unit whichUnit returns item
+native GetUnitTargetDestructable takes unit whichUnit returns destructable
+native GetUnitRallyPointX takes unit whichUnit returns real
+native GetUnitRallyPointY takes unit whichUnit returns real
+native GetUnitMinimapX takes unit whichUnit returns real
+native GetUnitMinimapY takes unit whichUnit returns real
+native GetUnitSelectedCountByPlayer takes player whichPlayer returns integer
+native GetUnitInSelectionByIndex takes player whichPlayer, integer index returns unit
+native GetFirstUnitInSelection takes player whichPlayer returns unit
+native GetLastUnitInSelection takes player whichPlayer returns unit
+native UnitGetConstructionProgress takes unit whichUnit returns real
+native UnitGetConstructionRemainingTime takes unit whichUnit returns real
+native UnitSetConstructionRemainingTime takes unit whichUnit, real time returns nothing
+native UnitGetUpgradeProgress takes unit whichUnit returns real
+native UnitGetUpgradeRemainingTime takes unit whichUnit returns real
+native UnitSetUpgradeRemainingTime takes unit whichUnit, real time returns nothing
+native UnitGetTrainingProgress takes unit whichUnit returns real
+native UnitSetTrainingProgress takes unit whichUnit, integer trainingPercentage returns nothing
+native UnitGetTrainingRemainingTime takes unit whichUnit returns real
+native UnitSetTrainingRemainingTime takes unit whichUnit, real time returns nothing
+native UnitGetTrainingTypeIdAt takes unit whichUnit, integer index returns integer
+native UnitCancelTrainingAt takes unit whichUnit, integer index returns nothing
+native UnitSetTrainingTypeIdAt takes unit whichUnit, integer index, integer typeId returns nothing
+native UnitGetResearchProgress takes unit whichUnit returns real
+native UnitSetResearchProgress takes unit whichUnit, integer trainingPercentage returns nothing
+native UnitGetResearchRemainingTime takes unit whichUnit returns real
+native UnitSetResearchRemainingTime takes unit whichUnit, real time returns nothing
+native UnitGetResearchTypeIdAt takes unit whichUnit, integer index returns integer
+native UnitCancelResearchAt takes unit whichUnit, integer index returns nothing
+native UnitSetResearchTypeIdAt takes unit whichUnit, integer index, integer typeId returns nothing
 native ClearFrameAllPoints takes framehandle whichFrame returns nothing
 native SetFrameRelativePoint takes framehandle whichFrame, framepointtype point, framehandle relativeFrame, framepointtype relativePoint, real x, real y returns nothing
 native SetFrameAbsolutePoint takes framehandle whichFrame, framepointtype point, real x, real y returns nothing

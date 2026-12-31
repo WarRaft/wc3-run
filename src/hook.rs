@@ -744,8 +744,14 @@ pub fn probes_from_env_once(cpu: &mut dyn Cpu) {
                         "esp" => r.esp, "ebp" => r.ebp, "esi" => r.esi, "edi" => r.edi,
                         _ => continue,
                     };
-                    let (Ok(off), Ok(n)) = (u32::from_str_radix(off, 16), u32::from_str_radix(n, 16)) else { continue };
-                    let a = base.wrapping_add(off);
+                    // `esi+1ec>20`: what's at 0x20 of what the word at 0x1ec points to.
+                    let mut steps = off.split('>').map(|x| u32::from_str_radix(x, 16));
+                    let (Some(Ok(off)), Ok(n)) = (steps.next(), u32::from_str_radix(n, 16)) else { continue };
+                    let mut a = base.wrapping_add(off);
+                    for step in steps {
+                        let Ok(step) = step else { break };
+                        a = if mem::readable(a, 4) { unsafe { mem::read_u32(a) }.wrapping_add(step) } else { 0 };
+                    }
                     if !mem::readable(a, n) {
                         continue;
                     }

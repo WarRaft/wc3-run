@@ -427,7 +427,7 @@ fn is_paused(b: u32) -> bool {
     state(|s| s.own.get(&id_of(b)).is_some_and(|o| o.paused))
 }
 
-fn left(cpu: &mut dyn Cpu, b: u32) -> f32 {
+pub(super) fn left(cpu: &mut dyn Cpu, b: u32) -> f32 {
     if is_paused(b) {
         return real(b + REST_NOW);
     }
@@ -442,7 +442,7 @@ fn left(cpu: &mut dyn Cpu, b: u32) -> f32 {
 }
 
 /// `to` seconds left; none: it ends.
-fn set_left(cpu: &mut dyn Cpu, b: u32, to: f32) {
+pub(super) fn set_left(cpu: &mut dyn Cpu, b: u32, to: f32) {
     if to.is_nan() || to <= 0.0 {
         return end(cpu, b);
     }

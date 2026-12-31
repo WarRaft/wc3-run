@@ -9650,3 +9650,141 @@ at = 0x6F2F32F0
 name = "Error_Name"
 conv = "fastcall"
 about = "An error's name in the skin."
+
+[[function]]
+at = 0x6F078D50
+name = "Unit_SetBuilt"
+conv = "thiscall"
+about = "(percent) its construction's progress (its ability ABnP, Work_SetProgress)."
+
+[[function]]
+at = 0x6F078DF0
+name = "Unit_SetUpgraded"
+conv = "thiscall"
+about = "(percent) its being made another (AUnP), as Unit_SetBuilt."
+
+[[function]]
+at = 0x6F078E90
+name = "Unit_PauseTimedLife"
+conv = "thiscall"
+about = "(on) each timed life of its abilities stopped (+0xE8) or let go on (+0xEC)."
+
+[[function]]
+at = 0x6F0239B0
+name = "Work_SetProgress"
+conv = "thiscall"
+about = "(percent, over 99 is 100) what's left (+0x7C) by the whole time (+0x78). Virtual +0x2FC of what builds, upgrades, trains."
+
+[[function]]
+at = 0x6F023A30
+name = "Work_Begin"
+conv = "thiscall"
+about = "(a time's place; 0 does nothing) the whole time (+0x74 the value) and what's left (+0x7C, it grows by its agent's rate) set."
+
+[[function]]
+at = 0x6F0542F0
+name = "Queue_Idle"
+conv = "fastcall"
+about = "Nothing in work: the time gone."
+
+[[function]]
+at = 0x6F062320
+name = "Queue_Cancel"
+conv = "thiscall"
+about = "(which place, 1 to tell the triggers, the player or 0) paid back, taken out, the next begun (pops 12)."
+
+[[function]]
+at = 0x6F061D20
+name = "Queue_TakeOut"
+conv = "thiscall"
+about = "(which place) those after it moved up. The queue (Aque): +0xA0 how many places, 7, +0xA4 types, +0xC4 the heroes' agents, 12 bytes each, +0x11C levels."
+
+[[function]]
+at = 0x6F0626B0
+name = "Queue_CancelAll"
+conv = "thiscall"
+about = "Every place cancelled."
+
+[[function]]
+at = 0x6F062670
+name = "Queue_CancelLast"
+conv = "thiscall"
+about = "The last place that holds something cancelled."
+
+[[function]]
+at = 0x6F04AAA0
+name = "Queue_BeginFirst"
+conv = "thiscall"
+about = "Its first place begun: food asked (0xD01C1 to ask again), the time by the type (Unit_Time, Upgrade_Time, Hero_ReviveTime)."
+
+[[function]]
+at = 0x6F0796F0
+name = "Unit_Protect"
+conv = "thiscall"
+about = "(1: told) invulnerable once more (+0xE8; +0x20 | 8 at the first)."
+
+[[function]]
+at = 0x6F079730
+name = "Unit_Expose"
+conv = "thiscall"
+about = "(1: told) Unit_Protect undone; vulnerable at 0."
+
+[[function]]
+at = 0x6F4219B0
+name = "UnitList_Has"
+conv = "thiscall"
+about = "(a unit) whether it's in the list."
+
+[[function]]
+at = 0x6F421E20
+name = "Selection_HasOther"
+conv = "thiscall"
+about = "(a unit) UnitList_Has of the selection's second list (+0x1E8)."
+
+[[function]]
+at = 0x6F058EE0
+name = "Rally_Place"
+conv = "thiscall"
+about = "(two reals' place) the rally point's, or its unit's: 0 with none set (ARal)."
+
+[[function]]
+at = 0x6F00F560
+name = "World_Bounds"
+conv = "fastcall"
+about = "(where, 0) four reals: the least y, x, the most y, x."
+
+[[function]]
+at = 0x6F040000
+name = "Ability_Refuse"
+conv = "fastcall"
+about = "+0x44 one more: its orders refused, the button shown anew."
+
+[[function]]
+at = 0x6F040020
+name = "Ability_Accept"
+conv = "fastcall"
+about = "Ability_Refuse undone."
+
+[[function]]
+at = 0x6F2B0000
+name = "Type_IsUpgrade"
+conv = "fastcall"
+about = "(the type)."
+
+[[function]]
+at = 0x6F29D2F0
+name = "Type_IsUnit"
+conv = "fastcall"
+about = "(the type)."
+
+[[function]]
+at = 0x6F29B7A0
+name = "Unit_Time"
+conv = "fastcall"
+about = "(the type) how long it takes to train or build, whole seconds."
+
+[[function]]
+at = 0x6F2B02A0
+name = "Upgrade_Time"
+conv = "fastcall"
+about = "(the type, the level) how long it takes, whole seconds."
