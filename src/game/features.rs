@@ -149,6 +149,8 @@ pub fn map_opened(path: &std::path::Path) {
     crate::win::host::loading(true);
     let t = std::time::Instant::now();
     let Asked { vm, press_key, program } = map_asks(path);
+    // Its AngelScript runs beside our VM: whatever `vm=` says.
+    let vm = crate::jass::angelscript::map_opened(path) || vm;
     // The state asked for (`WC3RUN_STATE`), or played by a script: no one
     // there to press a key.
     super::loading::set_press_key(press_key, crate::jass::record::path().is_some() || crate::win::host::scripted());

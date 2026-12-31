@@ -54,11 +54,13 @@
 //!   can't go on with our threads); one without by the game's.
 
 use jass_vm::vm::{Fault, Host, Outcome, Program, Reals, Stop, Thread, Ty, Value, Vm};
+use super::angelscript;
 use crate::cpu::{Call, Cpu};
 use crate::{hook, mem};
+use as_cpp::run as ascript;
 use jass_vm::vm::saved::{self, Reader};
 use std::cell::{Cell, RefCell};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Arc;
@@ -103,6 +105,10 @@ const NATIVE: u32 = 0x6F44_EA00;
 const INTERN: u32 = 0x6F45_D210;
 /// A `code` argument made of a bytecode address: thiscall, the address.
 const CODE_ARG: u32 = 0x6F45_CE50;
+/// A `code`'s number by its address: a record made in the thread's
+/// (`[t+0x2890]`: thiscall, the address, 0, 0), +0 the address, +0x18 the
+/// number (its address at `[[t+0x2888]+8][number]`, `+4` how many).
+const CODE_NEW: u32 = 0x6F45_C590;
 /// A frame let go: thiscall (the frame), the thread; then back to the
 /// pool (ECX `FRAMES`), the frame.
 const FRAME_RELEASE: u32 = 0x6F45_B720;
@@ -127,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 12;
+const VERSION: u32 = 13;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -185,9 +191,22 @@ struct Game {
     paused: Cell<bool>,
     /// Functions that only look ([`super::plain`]), those asked of.
     looks: RefCell<HashMap<u32, bool>>,
+    /// The map's AngelScript beside it ([`angelscript`]), and its threads
+    /// waiting, their numbers as `waiting`'s.
+    script: Option<angelscript::Running>,
+    script_waiting: RefCell<HashMap<u32, ascript::Thread>>,
+    /// Its threads waiting by a timer, by their places.
+    turns: RefCell<BTreeMap<u32, angelscript::Turns>>,
+    /// The running one's, and coroutines it made.
+    now: Cell<angelscript::Now>,
+    born: RefCell<Vec<ascript::Thread>>,
+    /// The game's natives the threads need, found.
+    timers: RefCell<HashMap<&'static str, u32>>,
 }
 
 thread_local! {
+    /// The program whose map has AngelScript, and its `common.j`.
+    static SCRIPTED: RefCell<Option<(u32, String)>> = const { RefCell::new(None) };
     /// Programs compiled, by the game's program.
     static PROGRAMS: RefCell<HashMap<u32, (Rc<Program>, Texts)>> = RefCell::new(HashMap::new());
     /// Ours, by their globals table.
@@ -196,6 +215,7 @@ thread_local! {
 
 /// What was ours of the map before goes.
 fn forget() {
+    SCRIPTED.with(|s| *s.borrow_mut() = None);
     PROGRAMS.with(|p| p.borrow_mut().clear());
     GAMES.with(|g| g.borrow_mut().clear());
 }
@@ -346,6 +366,10 @@ fn on_compile(c: &mut Call) -> u64 {
         }
         log::info!("jass: {what} ({name}) {how} ({} functions): its VMs ours", program.functions.len());
         PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (program, texts)));
+        if what == MAP_SCRIPT && let Some((_, common)) = names.iter().zip(&pairs).find(|(n, _)| n.ends_with("common.j")) {
+            let common = String::from_utf8_lossy(&cbytes(common.1)).into_owned();
+            SCRIPTED.with(|s| *s.borrow_mut() = Some((r, common)));
+        }
     }
     r as u64
 }
@@ -457,6 +481,31 @@ fn new_game(program: Rc<Program>, texts: Texts) -> Game {
         }),
         paused: Cell::new(false),
         looks: RefCell::default(),
+        script: None,
+        script_waiting: RefCell::default(),
+        turns: RefCell::default(),
+        now: Cell::default(),
+        born: RefCell::default(),
+        timers: RefCell::default(),
+    }
+}
+
+/// The map's AngelScript built for a VM of its own; one that doesn't build
+/// is said (the map goes on without it).
+fn scripted(cpu: &mut dyn Cpu, t: u32, game: &Game, program: u32) -> Option<angelscript::Running> {
+    let common = SCRIPTED.with(|s| s.borrow().as_ref().filter(|(p, _)| *p == program).map(|(_, c)| c.clone()))?;
+    match angelscript::of_map(&common)? {
+        Ok(mut r) => {
+            let mut host = GameHost { cpu, t, game, looks: false };
+            if let Err(e) = constants(&mut host, &mut r) {
+                log::error!("angelscript: {e}");
+            }
+            Some(r)
+        }
+        Err(e) => {
+            log::error!("angelscript: the map's script doesn't build: {e}");
+            None
+        }
     }
 }
 
@@ -479,7 +528,9 @@ fn on_new_vm(c: &mut Call) -> u64 {
         let mut g = g.borrow_mut();
         g.remove(&key);
         if let Some((p, texts)) = ours {
-            g.insert(key, Rc::new(new_game(p, texts)));
+            let mut game = new_game(p, texts);
+            game.script = scripted(c.cpu, t, &game, program);
+            g.insert(key, Rc::new(game));
             log::debug!("jass: VM {id} ours");
         }
     });
@@ -602,6 +653,299 @@ impl GameHost<'_> {
     }
 }
 
+impl GameHost<'_> {
+    /// Native `name`'s function in the game's, `known[n]` once it's found.
+    fn found(&mut self, known: &RefCell<Vec<Option<u32>>>, n: usize, name: &str) -> Option<u32> {
+        if let Some(f) = known.borrow()[n] {
+            return Some(f);
+        }
+        let at = guest_bytes(name.as_bytes());
+        let rec = hook::call_fast(self.cpu, NATIVE, at, 0, &[]);
+        crate::win::heap::free(at);
+        let f = if rec != 0 { rd(rec + 0x1C) } else { 0 };
+        if f == 0 {
+            log::warn!("jass: native {name} not registered: the thread ends");
+            return None;
+        }
+        known.borrow_mut()[n] = Some(f);
+        Some(f)
+    }
+
+    /// A native's function called as the game's `CALLNATIVE` calls it; what
+    /// it gives, as the game keeps it.
+    fn call(&mut self, func: u32, args: &[Value]) -> u32 {
+        let reals = args.iter().filter(|a| matches!(a, Value::Real(_))).count() as u32;
+        let block = if reals > 0 { crate::win::heap::alloc(4 * reals) } else { 0 };
+        let mut at = block;
+        let mut raw = Vec::with_capacity(args.len());
+        for a in args {
+            raw.push(match a {
+                Value::Real(r) => {
+                    unsafe { mem::write_u32(at, *r) };
+                    at += 4;
+                    at - 4
+                }
+                Value::Str(_) => {
+                    let id = self.raw(a);
+                    self.string_object(id)
+                }
+                Value::Code(Some(_)) => {
+                    let ip = self.raw(a);
+                    self.code(ip)
+                }
+                a => self.raw(a),
+            });
+        }
+        let r = hook::call_regs(self.cpu, func, hook::Regs32::default(), &raw);
+        if block != 0 {
+            crate::win::heap::free(block);
+        }
+        r
+    }
+
+    /// A `code` argument made of a function's address.
+    fn code(&mut self, ip: u32) -> u32 {
+        hook::call_fast(self.cpu, CODE_ARG, self.t, 0, &[ip])
+    }
+
+    /// The bytecode's base, before which our own addresses are.
+    fn base(&self) -> u32 {
+        rd(rd(self.t + 0x2858))
+    }
+}
+
+/// The map's AngelScript running: its natives the game's.
+impl ascript::Host for GameHost<'_> {
+    fn native(&mut self, script: &ascript::Script, id: usize, args: Vec<ascript::Value>) -> Result<ascript::Value, ascript::Stop> {
+        use ascript::{Stop as S, Value as V};
+        let game = self.game;
+        let running = game.script.as_ref().ok_or(S::Abort)?;
+        let native = &script.native(id).native;
+        if let ("TriggerSleepAction", [V::Real(r)]) = (native.name.as_str(), args.as_slice()) {
+            self.sleep(script, f32::from_bits(*r) as f64)?;
+            return Ok(V::Nothing);
+        }
+        let func = self.found(&running.natives, id, &native.name).ok_or_else(|| S::Exception(format!("native {} isn't in the game", native.name)))?;
+        let args: Vec<Value> = args
+            .into_iter()
+            .map(|a| match a {
+                V::Int(i) => Value::Int(i),
+                V::Real(r) => Value::Real(r),
+                V::Bool(b) => Value::Bool(b),
+                V::Str(s) => Value::Str(Some(s.into())),
+                V::Handle(h) => Value::Handle(h),
+                V::Code(0) | V::Nothing => Value::Int(0),
+                V::Code(c) => {
+                    let ip = self.base().wrapping_sub(4 * (OWN + angelscript::CODE + c as u32));
+                    Value::Int(self.code(ip) as i32)
+                }
+            })
+            .collect();
+        let r = self.call(func, &args);
+        let v = match native.returns.as_str() {
+            "nothing" | "code" => V::Nothing,
+            "integer" => V::Int(r as i32),
+            "real" => V::Real(r),
+            "boolean" => V::Bool(r != 0),
+            "string" => angelscript::given(&self.string_of(r)),
+            _ => V::Handle(r),
+        };
+        if rd(self.t + 0x34) != 0 {
+            return Err(S::Sleep(v));
+        }
+        if rd(self.t + 0x3C) != 0 {
+            return Err(S::Abort);
+        }
+        Ok(v)
+    }
+
+    fn print(&mut self, text: &str) {
+        log::info!("angelscript: {text}");
+    }
+
+    fn string_hash(&mut self, text: &[u8]) -> i32 {
+        crate::game::strings::str_hash(text) as i32
+    }
+
+    fn sleep(&mut self, _: &ascript::Script, seconds: f64) -> Result<(), ascript::Stop> {
+        let now = self.game.now.get();
+        if now.sleeps {
+            self.timer("TriggerSleepAction", &[Value::Real((seconds as f32).to_bits())]);
+        } else {
+            self.game.now.set(angelscript::Now { wait: Some(angelscript::Wait::Seconds(seconds)), ..now });
+        }
+        Err(ascript::Stop::Sleep(ascript::Value::Nothing))
+    }
+
+    fn create(&mut self, _: &ascript::Script, thread: ascript::Thread, beside: bool) -> bool {
+        if !beside {
+            self.wait(angelscript::Turns::one(true, thread), 0.0);
+        } else if self.game.now.get().group {
+            self.game.born.borrow_mut().push(thread);
+        } else {
+            log::warn!("angelscript: createCoRoutine outside createThread's thread: nothing is made");
+        }
+        true
+    }
+
+    fn yields(&mut self) -> bool {
+        let now = self.game.now.get();
+        self.game.now.set(angelscript::Now { wait: now.group.then_some(angelscript::Wait::Turn), ..now });
+        now.group
+    }
+
+    fn time(&mut self) -> i64 {
+        crate::game::smooth::game_time().map_or(0, |t| (t * 1e9) as i64)
+    }
+}
+
+impl GameHost<'_> {
+    /// One of the natives the threads need, called.
+    fn timer(&mut self, name: &'static str, args: &[Value]) -> u32 {
+        let known = self.game.timers.borrow().get(name).copied();
+        let func = known.or_else(|| {
+            let found = RefCell::new(vec![None]);
+            let f = self.found(&found, 0, name)?;
+            self.game.timers.borrow_mut().insert(name, f);
+            Some(f)
+        });
+        func.map_or(0, |f| self.call(f, args))
+    }
+
+    /// Threads put to wait by a timer.
+    fn wait(&mut self, mut turns: angelscript::Turns, seconds: f64) {
+        let place = {
+            let all = self.game.turns.borrow();
+            (0..).find(|n| !all.contains_key(n)).unwrap()
+        };
+        turns.timer = self.timer("CreateTimer", &[]);
+        let timer = Value::Handle(turns.timer);
+        self.game.turns.borrow_mut().insert(place, turns);
+        let ip = self.base().wrapping_sub(4 * (angelscript::TIMED + place));
+        let code = self.code(ip);
+        self.timer("TimerStart", &[timer, Value::Real((seconds.max(0.0) as f32).to_bits()), Value::Bool(false), Value::Int(code as i32)]);
+    }
+}
+
+/// `common.j`'s and `jvm.j`'s constants made: their natives called, nothing
+/// of the game's program told.
+struct Constants<'a, 'b> {
+    host: &'a mut GameHost<'b>,
+    natives: RefCell<Vec<Option<u32>>>,
+}
+
+impl Host for Constants<'_, '_> {
+    fn native(&mut self, vm: &Vm, n: u32, args: Vec<Value>) -> Result<Value, Stop> {
+        let native = &vm.program.natives[n as usize];
+        let func = self.host.found(&self.natives, n as usize, &native.name).ok_or(Stop::Abort)?;
+        let r = self.host.call(func, &args);
+        Ok(self.host.value(native.returns, r))
+    }
+    fn execute(&mut self, _: &Vm, _: u32) -> Result<(), Stop> {
+        Err(Stop::Abort)
+    }
+    fn handle(&mut self, _: u32, _: bool) {}
+    fn global_changed(&mut self, _: &Vm, _: u32, _: &Value) {}
+}
+
+/// `Jass::`'s constants in the script; their handles are held.
+fn constants(host: &mut GameHost, running: &mut angelscript::Running) -> Result<(), String> {
+    let program = angelscript::constants(&running.common)?;
+    let vm = Vm::new(program.clone(), REALS);
+    let mut c = Constants { natives: RefCell::new(vec![None; program.natives.len()]), host };
+    let mut th = vm.thread(program.init, Vec::new(), &mut c);
+    let r = vm.run(&mut th, &mut c, u32::MAX);
+    if r != Outcome::Done(Value::Unset) {
+        return Err(format!("the constants' values: {r:?}"));
+    }
+    let at: HashMap<&str, u32> = program.globals.iter().enumerate().map(|(i, g)| (g.name.as_str(), i as u32)).collect();
+    let common = running.common.clone();
+    let none = running.set_constants(|name| at.get(name).map(|&g| angelscript::given(&vm.global(g))).or_else(|| angelscript::literal(&common, name)));
+    for (_, v) in &running.constants {
+        if let ascript::Value::Handle(h @ 1..) = v {
+            Host::handle(host, *h, true);
+        }
+    }
+    if !none.is_empty() {
+        log::warn!("angelscript: {} constants with no value: {}", none.len(), none.join(", "));
+    }
+    Ok(())
+}
+
+/// The script's thread run by the game's (`sleeps`: the game can have it
+/// asleep): what the interpreter gives back, as `on_interpret`.
+fn run_script(host: &mut GameHost, th: ascript::Thread, limit: u32, sleeps: bool) -> Result<u32, u64> {
+    let game = host.game;
+    let running = game.script.as_ref().ok_or(4u64)?;
+    if !running.ready.replace(true) {
+        let before = game.now.replace(angelscript::Now::default());
+        if let Err(e) = running.script.globals(host, 100_000_000) {
+            log::error!("angelscript: the globals' values: {e}");
+        }
+        game.now.set(before);
+    }
+    run_turn(host, angelscript::Turns::one(false, th), limit, sleeps)
+}
+
+/// The turn of the one whose it is.
+fn run_turn(host: &mut GameHost, mut turns: angelscript::Turns, limit: u32, sleeps: bool) -> Result<u32, u64> {
+    use ascript::Outcome as O;
+    let (game, t) = (host.game, host.t);
+    let running = game.script.as_ref().ok_or(4u64)?;
+    if turns.timer != 0 {
+        host.timer("DestroyTimer", &[Value::Handle(turns.timer)]);
+    }
+    // (A native of it may run others: theirs is theirs.)
+    let before = (game.now.replace(angelscript::Now { sleeps, group: turns.group, wait: None }), game.born.take());
+    let mut th = turns.threads.remove(turns.current);
+    let r = running.script.run(&mut th, host, limit as usize * angelscript::STATEMENTS);
+    turns.threads.append(&mut game.born.replace(before.1));
+    let wait = game.now.replace(before.0).wait;
+    log::trace!("angelscript: {t:x} ran: {r:?}, {wait:?}, {:?}", running.script.stack(&th));
+    for f in running.script.undone() {
+        log::warn!("angelscript: {f}: not here, it does nothing");
+    }
+    let r = match r {
+        O::Done(v) => Ok(v),
+        O::Slept => match wait {
+            Some(wait) => {
+                turns.threads.insert(turns.current, th);
+                let seconds = match wait {
+                    angelscript::Wait::Seconds(s) => s,
+                    angelscript::Wait::Turn => {
+                        turns.next();
+                        0.0
+                    }
+                };
+                host.wait(turns, seconds);
+                return Ok(0);
+            }
+            None => {
+                let n = game.next.get() + 1;
+                game.next.set(n);
+                unsafe { mem::write_u32(t + 0x20, host.base().wrapping_sub(4 * n)) };
+                game.script_waiting.borrow_mut().insert(n, th);
+                return Err(3);
+            }
+        },
+        O::Limit => {
+            log::warn!("angelscript: a thread over its limit: {}", running.script.stack(&th).join(" < "));
+            Err(2)
+        }
+        O::Aborted if rd(t + 0x3C) == INTERRUPTED => Err(6),
+        O::Aborted => Err(4),
+        O::Exception(e) => {
+            log::warn!("angelscript: a thread ended: {e}");
+            Err(7)
+        }
+    };
+    if !turns.threads.is_empty() {
+        turns.ended();
+        host.wait(turns, 0.0);
+    }
+    r
+}
+
 impl Host for GameHost<'_> {
     fn line(&mut self, vm: &Vm, t: &jass_vm::vm::Thread) {
         super::debug::line(vm, t);
@@ -633,48 +977,8 @@ impl Host for GameHost<'_> {
     fn native(&mut self, vm: &Vm, n: u32, args: Vec<Value>) -> Result<Value, Stop> {
         let _times = super::times::begin(vm, super::times::What::Native(n));
         let native = &vm.program.natives[n as usize];
-        let found = self.game.natives.borrow()[n as usize];
-        let func = match found {
-            Some(f) => f,
-            None => {
-                let name = guest_bytes(native.name.as_bytes());
-                let rec = hook::call_fast(self.cpu, NATIVE, name, 0, &[]);
-                crate::win::heap::free(name);
-                let f = if rec != 0 { rd(rec + 0x1C) } else { 0 };
-                if f == 0 {
-                    log::warn!("jass: native {} not registered: the thread ends", native.name);
-                    return Err(Stop::Abort);
-                }
-                self.game.natives.borrow_mut()[n as usize] = Some(f);
-                f
-            }
-        };
-        let reals = args.iter().filter(|a| matches!(a, Value::Real(_))).count() as u32;
-        let block = if reals > 0 { crate::win::heap::alloc(4 * reals) } else { 0 };
-        let mut at = block;
-        let mut raw = Vec::with_capacity(args.len());
-        for a in &args {
-            raw.push(match a {
-                Value::Real(r) => {
-                    unsafe { mem::write_u32(at, *r) };
-                    at += 4;
-                    at - 4
-                }
-                Value::Str(_) => {
-                    let id = self.raw(a);
-                    self.string_object(id)
-                }
-                Value::Code(Some(_)) => {
-                    let ip = self.raw(a);
-                    hook::call_fast(self.cpu, CODE_ARG, self.t, 0, &[ip])
-                }
-                a => self.raw(a),
-            });
-        }
-        let r = hook::call_regs(self.cpu, func, hook::Regs32::default(), &raw);
-        if block != 0 {
-            crate::win::heap::free(block);
-        }
+        let func = self.found(&self.game.natives, n as usize, &native.name).ok_or(Stop::Abort)?;
+        let r = self.call(func, &args);
         let v = self.value(native.returns, r);
         if let Some(rec) = self.game.record.as_ref().filter(|_| !self.game.paused.get()) {
             rec.borrow_mut().native(vm, &native.name, native.returns, &args, &v);
@@ -818,7 +1122,7 @@ fn on_interpret(c: &mut Call) -> u64 {
     let start = game.by_ip.borrow().get(&ip).copied();
     // Before the bytecode, not a function of ours: a thread waiting.
     let before = ip.wrapping_sub(rd(rd(t + 0x2858))) as i32 >> 2;
-    let waiting = if start.is_none() && before < 0 {
+    let waiting = if start.is_none() && before < 0 && !(game.script.is_some() && (before.unsigned_abs() >= angelscript::TIMED || game.script_waiting.borrow().contains_key(&before.unsigned_abs()))) {
         let th = game.waiting.borrow_mut().remove(&before.unsigned_abs());
         if th.is_none() {
             log::warn!("jass: thread {} waiting isn't known: it ends", before.unsigned_abs());
@@ -829,6 +1133,30 @@ fn on_interpret(c: &mut Call) -> u64 {
     } else {
         None
     };
+    // The script's function, or its threads waiting.
+    let own = before.unsigned_abs();
+    // A trigger's action: the game goes on with it once it wakes.
+    let sleeps = flag == 0 && rd(t + 0x18) != 0;
+    if let Some(running) = game.script.as_ref().filter(|_| start.is_none() && before < 0) {
+        let turns = own.checked_sub(angelscript::TIMED).and_then(|n| game.turns.borrow_mut().remove(&n));
+        let r = if let Some(turns) = turns {
+            Some(run_turn(&mut host, turns, limit, false))
+        } else if own >= OWN + angelscript::CODE {
+            running.script.thread((own - OWN - angelscript::CODE) as i32).map(|th| run_script(&mut host, th, limit, sleeps))
+        } else {
+            let th = game.script_waiting.borrow_mut().remove(&own);
+            th.map(|th| run_script(&mut host, th, limit, sleeps))
+        };
+        if let Some(r) = r {
+            return match r {
+                Ok(v) => finish(&mut host, out, Value::Int(v as i32)),
+                Err(code) => {
+                    pop_thread(host.cpu);
+                    code
+                }
+            };
+        }
+    }
     let named = start.map(|f| vm.program.functions[f as usize].name.as_str());
     // The state's time come (`WC3RUN_STATE`): written, wc3-run ends.
     if let Some(rec) = game.record.as_ref().filter(|_| named == Some(super::record::STATE)) {
@@ -868,6 +1196,14 @@ fn on_interpret(c: &mut Call) -> u64 {
         Outcome::Done(v) => {
             if named == Some("main") {
                 after_main(&mut host);
+            }
+            // The script's of the name, after the JASS's.
+            if let (Some(running), Some(name @ ("main" | "config"))) = (&game.script, named)
+                && let Some(th) = running.script.find(name).and_then(|f| running.script.thread(f))
+                && let Err(code) = run_script(&mut host, th, limit, false)
+            {
+                pop_thread(host.cpu);
+                return code;
             }
             finish(&mut host, out, v)
         }
@@ -977,7 +1313,34 @@ fn waiting_number(t: u32) -> Option<u32> {
         return None;
     }
     let before = rd(t + 0x20).wrapping_sub(rd(code)) as i32 >> 2;
-    (before < 0 && before.unsigned_abs() < OWN).then_some(before.unsigned_abs())
+    (before < 0 && before.unsigned_abs() < angelscript::TIMED).then_some(before.unsigned_abs())
+}
+
+/// The thread's `code` numbers of functions of ours, and how far each is
+/// before the bytecode: a save has a function by its name in the game's
+/// program, ours as `<null>`.
+fn own_codes(t: u32) -> Vec<(u32, u32)> {
+    let (base, codes) = (rd(rd(t + 0x2858)), rd(t + 0x2888));
+    let far = |n: u32| base.wrapping_sub(rd(rd(codes + 8) + 4 * n)) as i32 >> 2;
+    (1..rd(codes + 4)).map(|n| (n, far(n))).filter(|&(n, d)| d >= angelscript::TIMED as i32 && rd(rd(codes + 8) + 4 * n) != 0).map(|(n, d)| (n, d as u32)).collect()
+}
+
+/// Those given back after a load.
+fn give_codes(cpu: &mut dyn Cpu, t: u32, own: &[(u32, u32)]) -> Result<(), String> {
+    let (base, codes) = (rd(rd(t + 0x2858)), rd(t + 0x2888));
+    for &(n, far) in own {
+        if n >= rd(codes + 4) {
+            return Err(format!("the game has no code {n}"));
+        }
+        let ip = base.wrapping_sub(4 * far);
+        unsafe { mem::write_u32(rd(codes + 8) + 4 * n, ip) };
+        let record = hook::call_fast(cpu, CODE_NEW, rd(t + 0x2890), 0, &[ip, 0, 0]);
+        unsafe {
+            mem::write_u32(record, ip);
+            mem::write_u32(record + 0x18, n);
+        }
+    }
+    Ok(())
 }
 
 /// The game's state saved, then ours: each VM of ours (its id, the
@@ -990,7 +1353,9 @@ fn on_save(c: &mut Call) -> u64 {
     // there: a load finds the VM by it), and their threads waiting.
     let all = threads(c.cpu);
     let mut ids: HashMap<u32, u32> = HashMap::new();
+    let mut codes: HashMap<u32, Vec<(u32, u32)>> = HashMap::new();
     for &t in &all {
+        codes.entry(rd(t + 0x285C)).or_insert_with(|| own_codes(t));
         let id = rd(t + 0x2850);
         if rd(t + 0x18) == 0 {
             ids.insert(rd(t + 0x285C), id);
@@ -1035,6 +1400,33 @@ fn on_save(c: &mut Call) -> u64 {
         numbers.iter().for_each(|&n| saved::u32(&mut w, n));
         g.vm.save(&threads, &mut w);
         kept += waiting.len();
+        let own = &codes[key];
+        saved::u32(&mut w, own.len() as u32);
+        for &(n, far) in own {
+            saved::u32(&mut w, n);
+            saved::u32(&mut w, far);
+        }
+        // Its AngelScript; one that can't be kept is said, the save without.
+        let mut asleep = g.script_waiting.borrow_mut();
+        asleep.retain(|n, _| live.contains(&(*key, *n)));
+        let (numbers, mut threads): (Vec<u32>, Vec<&ascript::Thread>) = asleep.iter().map(|(n, t)| (*n, t)).unzip();
+        let turns = g.turns.borrow();
+        threads.extend(turns.values().flat_map(|t| &t.threads));
+        let mut state = Vec::new();
+        let there = g.script.as_ref().is_some_and(|s| s.save(&threads, &mut state).inspect_err(|e| log::error!("angelscript: the script isn't saved: {e}")).is_ok());
+        saved::u32(&mut w, there as u32);
+        if there {
+            saved::u32(&mut w, numbers.len() as u32);
+            numbers.iter().for_each(|&n| saved::u32(&mut w, n));
+            saved::u32(&mut w, turns.len() as u32);
+            for (place, t) in turns.iter() {
+                for v in [*place, t.timer, t.group as u32, t.current as u32, t.threads.len() as u32] {
+                    saved::u32(&mut w, v);
+                }
+            }
+            w.append(&mut state);
+            kept += threads.len();
+        }
     }
     // The UI's frames the script made (ours, not the game's).
     crate::game::frames::save(&mut w);
@@ -1115,7 +1507,8 @@ fn read_ours(cpu: &mut dyn Cpu, stream: u32) -> Option<Result<(u32, Vec<u8>), St
 /// Ours made again of what a save had: the script compiled, the globals
 /// and threads waiting set; each VM found by its id.
 fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, String> {
-    let ids: HashMap<u32, u32> = threads(cpu).into_iter().map(|t| (rd(t + 0x2850), rd(t + 0x285C))).collect();
+    let all = threads(cpu);
+    let ids: HashMap<u32, u32> = all.into_iter().map(|t| (rd(t + 0x2850), t)).collect();
     let mut r = Reader(bytes);
     let mut waiting = 0;
     for _ in 0..r.u32()? {
@@ -1142,8 +1535,29 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         }
         waiting += threads.len();
         game.waiting.borrow_mut().extend(numbers.into_iter().zip(threads));
-        let key = *ids.get(&id).ok_or(format!("the game has no VM {id}"))?;
-        GAMES.with(|g| g.borrow_mut().insert(key, Rc::new(game)));
+        let t = *ids.get(&id).ok_or(format!("the game has no VM {id}"))?;
+        if version >= 13 {
+            let own = (0..r.u32()?).map(|_| Ok((r.u32()?, r.u32()?))).collect::<Result<Vec<_>, String>>()?;
+            give_codes(cpu, t, &own)?;
+        }
+        let mut game = game;
+        if version >= 13 && r.u32()? != 0 {
+            let numbers = (0..r.u32()?).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;
+            let turns = (0..r.u32()?).map(|_| Ok([r.u32()?, r.u32()?, r.u32()?, r.u32()?, r.u32()?])).collect::<Result<Vec<_>, String>>()?;
+            let (running, mut threads) = angelscript::Running::load(&mut r).map_err(|e| format!("its AngelScript: {e}"))?;
+            waiting += threads.len();
+            if threads.len() as u64 != numbers.len() as u64 + turns.iter().map(|t| t[4] as u64).sum::<u64>() {
+                return Err("its AngelScript's threads aren't those saved".into());
+            }
+            let mut rest = threads.split_off(numbers.len()).into_iter();
+            for [place, timer, group, current, n] in turns {
+                let threads = rest.by_ref().take(n as usize).collect();
+                game.turns.get_mut().insert(place, angelscript::Turns { timer, group: group != 0, threads, current: current as usize });
+            }
+            game.script_waiting.borrow_mut().extend(numbers.into_iter().zip(threads));
+            game.script = Some(running);
+        }
+        GAMES.with(|g| g.borrow_mut().insert(rd(t + 0x285C), Rc::new(game)));
     }
     crate::game::frames::load(&mut r)?;
     if version >= 7 {
@@ -1257,17 +1671,22 @@ fn on_load_file(c: &mut Call) -> u64 {
     crate::win::heap::free(jvm);
     let (buf, size) = (rd(out), rd(out + 4));
     crate::win::heap::free(out);
-    if read == 0 || buf == 0 {
-        return 0;
-    }
-    let bytes = unsafe { mem::slice(buf, size) }.to_vec();
-    hook::call_fast(c.cpu, UNLOAD_FILE, buf, 1, &[]);
-    let script = match Program::read(&bytes) {
-        Ok(p) if !p.script.is_empty() => p.script,
-        Ok(_) => return 0,
-        Err(e) => {
-            log::warn!("jass: the map has no war3map.j, and its war3map.jvm isn't a program: {e}");
+    let (script, of) = if read == 0 || buf == 0 {
+        // Its script AngelScript's alone: an empty one for the game.
+        if !angelscript::has() || crate::mods::on() {
             return 0;
+        }
+        (angelscript::STUB.as_bytes().to_vec(), "empty, its script is war3map.as")
+    } else {
+        let bytes = unsafe { mem::slice(buf, size) }.to_vec();
+        hook::call_fast(c.cpu, UNLOAD_FILE, buf, 1, &[]);
+        match Program::read(&bytes) {
+            Ok(p) if !p.script.is_empty() => (p.script, "its war3map.jvm's declarations"),
+            Ok(_) => return 0,
+            Err(e) => {
+                log::warn!("jass: the map has no war3map.j, and its war3map.jvm isn't a program: {e}");
+                return 0;
+            }
         }
     };
     let Some(alloc) = crate::loader::find("storm.dll").and_then(|s| crate::loader::export(s, "#401")) else { return 0 };
@@ -1283,7 +1702,7 @@ fn on_load_file(c: &mut Call) -> u64 {
             mem::write_u32(args[0], script.len() as u32);
         }
     }
-    log::info!("jass: the map's {name}: its war3map.jvm's declarations ({} bytes)", script.len());
+    log::info!("jass: the map's {name}: {of} ({} bytes)", script.len());
     1
 }
 

@@ -64,18 +64,18 @@ export WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info
 [ '$3' = - ] || export WC3RUN_SCRIPT="\$(cat '$3')"
 ./$name $sub ~/Games/WC3/War3.exe -window -loadfile '$2' > '$1.log' 2>&1 < /dev/null &
 p=\$! i=0
-while kill -0 \$p 2>/dev/null && [ \$i -lt $4 ]; do sleep 1; i=\$((i + 1)); [ '$5' != - ] && [ -s "\$HOME/Games/WC3/$(echo "$5" | tr '\\' /)" ] && { sleep $6; break; }; done
+while kill -0 \$p 2>/dev/null && [ \$i -lt $4 ]; do sleep 1; i=\$((i + 1)); [ '$5' != - ] && [ -s "\$HOME/Games/WC3/$(printf %s "$5" | tr '\\' /)" ] && { sleep $6; break; }; done
 if kill -0 \$p 2>/dev/null; then kill \$p; wait \$p; echo "stopped after \$i s"; else wait \$p; echo "exit \$? after \$i s"; fi > '$1.end' 2>/dev/null
 P
     ssh -o BatchMode=yes wc3linux 'cat > ~/vm-maps/run.sh; sh ~/vm-maps/run.sh' < "$to/run.sh"
 }
 play() { if [ "$os" = windows ]; then play_windows "$@"; else play_linux "$@"; fi; }
 # <a file of the game's folder, \ in it>: to stdout; taken away; there and not empty
-get() { if [ "$os" = windows ]; then vm "type \"C:\\Games\\WC3\\$1\" 2>nul" || :; else vm "cat ~/Games/WC3/'$(echo "$1" | tr '\\' /)' 2>/dev/null" || :; fi; }
-drop() { if [ "$os" = windows ]; then vm "del \"C:\\Games\\WC3\\$1\" 2>nul & exit 0"; else vm "rm -f ~/Games/WC3/'$(echo "$1" | tr '\\' /)'"; fi; }
+get() { if [ "$os" = windows ]; then vm "type \"C:\\Games\\WC3\\$1\" 2>nul" || :; else vm "cat ~/Games/WC3/'$(printf %s "$1" | tr '\\' /)' 2>/dev/null" || :; fi; }
+drop() { if [ "$os" = windows ]; then vm "del \"C:\\Games\\WC3\\$1\" 2>nul & exit 0"; else vm "rm -f ~/Games/WC3/'$(printf %s "$1" | tr '\\' /)'"; fi; }
 ours() { if [ "$os" = windows ]; then vm "type \"C:\\Games\\vm-maps\\$1\" 2>nul" | tr -d '\r' || :; else vm "cat ~/vm-maps/'$1' 2>/dev/null" || :; fi; }
 put() { if [ "$os" = windows ]; then vm "mkdir C:\\Games\\WC3\\Maps\\Test 2>nul & copy /y C:\\Games\\vm-maps\\$1 C:\\Games\\WC3\\Maps\\Test\\ >nul"; else vm "mkdir -p ~/Games/WC3/Maps/Test && cp ~/vm-maps/$1 ~/Games/WC3/Maps/Test/"; fi; }
-move() { if [ "$os" = windows ]; then vm "move /y \"C:\\Games\\WC3\\$1\" \"C:\\Games\\WC3\\$2\" >nul 2>&1 & exit 0"; else vm "mv ~/Games/WC3/'$(echo "$1" | tr '\\' /)' ~/Games/WC3/'$(echo "$2" | tr '\\' /)' 2>/dev/null || :"; fi; }
+move() { if [ "$os" = windows ]; then vm "move /y \"C:\\Games\\WC3\\$1\" \"C:\\Games\\WC3\\$2\" >nul 2>&1 & exit 0"; else vm "mv ~/Games/WC3/'$(printf %s "$1" | tr '\\' /)' ~/Games/WC3/'$(printf %s "$2" | tr '\\' /)' 2>/dev/null || :"; fi; }
 
 last='Replay\LastReplay.w3g'
 move "$last" 'Replay\vm-maps-was.w3g'
