@@ -661,6 +661,8 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     // loaded): the hook's jump would be the original's way, and ours on
     // would never get to it (a family's sites have no `starts` to tell).
     let hooked: std::collections::HashSet<u32> = hook::jumps().into_iter().collect();
+    // The functions done by their ops, or as Rust ones made of them.
+    let mut straight: Vec<u32> = Vec::new();
     for r in all(selftest) {
         if broken.contains(&r.at) {
             log::error!("{}: its contract with the rest of the code isn't kept (wc3-run contract): left as it is", r.name);
@@ -721,6 +723,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
                 original.store(sw.original, std::sync::atomic::Ordering::Relaxed);
                 if native_calls::ops_of(r.handler) {
                     sw.native = native::of(r.at);
+                    straight.push(r.at);
                 }
                 SWITCHES.lock().unwrap().push((r.name, r.at, sw, r.check))
             }
@@ -796,6 +799,7 @@ pub fn install_once(cpu: &mut dyn Cpu) {
         }
     }
     *FAILED.lock().unwrap() = failed;
+    let code = game_code();
     features::install(cpu);
     loading::install(cpu);
     trigger_strings::install(cpu);
@@ -823,6 +827,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     typing::install(cpu);
     glyphs::install(cpu);
     sounds::install(cpu);
+    if let Some((base, before)) = code {
+        leave_patched(base, &before, &straight);
+    }
     log::info!("{} functions switchable, {on} replaced (WC3RUN_REPLACE; {} by default)", SWITCHES.lock().unwrap().len(), ON_BY_DEFAULT.join(", "));
     // WC3RUN_STORM_REACHED=<file>: Storm's code that still runs from here
     // (its .text watched), for leaving Storm.dll behind.
@@ -839,6 +846,51 @@ pub fn install_once(cpu: &mut dyn Cpu) {
     for (_, c) in COUNTS.lock().unwrap().iter() {
         c.store(0, std::sync::atomic::Ordering::Relaxed);
     }
+}
+
+/// Game.dll's code (its first section) as it is now, and where.
+fn game_code() -> Option<(u32, Vec<u8>)> {
+    let base = loader::find("game.dll")?;
+    unsafe {
+        let pe = base + mem::read_u32(base + 0x3C);
+        let first = pe + 0x18 + mem::read_u16(pe + 0x14) as u32;
+        let (at, len) = (base + mem::read_u32(first + 12), mem::read_u32(first + 8));
+        Some((at, mem::slice(at, len).to_vec()))
+    }
+}
+
+/// The functions whose code one of ours has changed since `before` (a limit
+/// raised, a call to another), not only hooked at their start: `straight`'s
+/// are of the game's own code, the change isn't in them. The original, with
+/// the change, is run instead.
+fn leave_patched(base: u32, before: &[u8], straight: &[u32]) {
+    let mut sites = straight.to_vec();
+    sites.sort_unstable();
+    let starts: std::collections::HashSet<u32> = hook::jumps().into_iter().filter(|j| j % 16 == 0).collect();
+    let now = unsafe { mem::slice(base, before.len() as u32) };
+    let mut left = std::collections::BTreeSet::new();
+    for (i, (a, b)) in before.chunks(4096).zip(now.chunks(4096)).enumerate() {
+        if a == b {
+            continue;
+        }
+        for (k, _) in a.iter().zip(b).enumerate().filter(|(_, (a, b))| a != b) {
+            left.extend(patched(&sites, &starts, base + (i * 4096 + k) as u32));
+        }
+    }
+    for (_, at, sw, _) in SWITCHES.lock().unwrap().iter().filter(|s| left.contains(&s.1)) {
+        log::debug!("{at:#x}: its code is changed: the original's");
+        hook::set_switch(sw, false);
+    }
+}
+
+/// The one of `sites` (sorted) a changed byte is inside; none for the jump
+/// of a hook at a function's start (`starts`: functions are at sixteens).
+fn patched(sites: &[u32], starts: &std::collections::HashSet<u32>, at: u32) -> Option<u32> {
+    if (at - 4..=at).any(|s| starts.contains(&s)) {
+        return None;
+    }
+    let site = *sites[..sites.partition_point(|s| *s <= at)].last()?;
+    (at - site >= 5).then_some(site)
 }
 
 thread_local! {
@@ -1053,4 +1105,19 @@ fn sfile_error() -> u32 {
 
 fn sfile_error_set(v: u32) {
     unsafe { crate::mem::write_u32(sfile::ERROR, v) }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_change_inside_a_function_leaves_it() {
+        let sites = [0x100, 0x140];
+        let starts = [0x120].into();
+        let of = |at| super::patched(&sites, &starts, at);
+        assert_eq!(of(0x90), None);
+        // Its own hook, another function's, the change inside.
+        assert_eq!((of(0x100), of(0x104), of(0x105)), (None, None, Some(0x100)));
+        assert_eq!((of(0x120), of(0x124), of(0x125)), (None, None, Some(0x100)));
+        assert_eq!(of(0x19F), Some(0x140));
+    }
 }

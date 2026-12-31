@@ -11,6 +11,8 @@
 # Logs\wc3run-<map>.txt, its save <map>.w3z).
 # A map with a file `keys` has the player's: a step of WC3RUN_SCRIPT a line,
 # pressed in every run but the replay's.
+# OTHER=<another build's wc3-run>: the replay by it too, the same lines and
+# turns: the release's kind (`--features native`) and the plain one.
 #   [MAP=<map>] tests/maps/reforged.sh <the game's folder> [<UjAPI.dll>]
 # Build both maps first (wc3 build --project ...).
 # One at a time: the computer busy, a sleep across the save may be lost
@@ -37,13 +39,13 @@ run() {
     name=$1 file=$2 want=$3
     shift 3
     rm -f "$lines"
-    [ -n "$keys" ] && [ "$name" != replayed ] && set -- "$@" WC3RUN_SCRIPT="$keys"
-    env WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info "$@" "$release/wc3-run" "$game/War3.exe" -window -loadfile "$file" > "$out/$name.log" 2>&1 &
+    [ -n "$keys" ] && [ "$name" != replayed ] && [ "$name" != other ] && set -- "$@" WC3RUN_SCRIPT="$keys"
+    env WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info "$@" "${binary:-$release/wc3-run}" "$game/War3.exe" -window -loadfile "$file" > "$out/$name.log" 2>&1 &
     pid=$!
     i=0
     while kill -0 $pid 2>/dev/null && [ $i -lt 60 ] && ! { [ -s "$lines" ] && { [ "$want" = - ] || [ -s "$want" ]; }; }; do sleep 1; i=$((i + 1)); done
     # (A replay to its end: its turns checked.)
-    [ "$name" = replayed ] && sleep 10
+    case $name in replayed | other) sleep 10 ;; esac
     sleep 2
     kill $pid 2>/dev/null
     wait $pid 2>/dev/null
@@ -53,16 +55,20 @@ run ours "Maps\\Test\\$map.w3x" "$last"
 if [ -s "$last" ]; then mv "$last" "$replay"; else echo "no replay written"; fi
 [ -s "$saves/$map.w3z" ] || echo "no save written"
 run replayed "Replay\\wc3run-$map.w3g" -
+[ -n "$OTHER" ] && binary=$OTHER run other "Replay\\wc3run-$map.w3g" -
+binary=
 run loaded "Save\\Profile1\\CustomSaves\\$map\\$map.w3z" -
 if [ -f "$out/../ujapi/lines.txt" ]; then cp "$out/../ujapi/lines.txt" "$out/ujapi.txt"; else run ujapi "Maps\\Test\\$map-ujapi.w3x" - WC3RUN_MODS="$ujapi"; fi
 [ -f "$out/LastReplay.was" ] && mv "$out/LastReplay.was" "$last"
 bad=0
 cat "$out/ours.txt"
 [ -s "$out/ours.txt" ] || bad=1
-for s in replayed loaded; do
+for s in replayed loaded ${OTHER:+other}; do
     if diff "$out/ours.txt" "$out/$s.txt" > "$out/$s.diff"; then echo "$s: the same lines"; else echo "$s: NOT the same"; cat "$out/$s.diff"; bad=1; fi
 done
-grep -a "desync check" "$out/replayed.log" | tail -1 | grep -E " [1-9][0-9]* turns the same, 0 different|: [1-9][0-9]* turns the same$" || { echo "the replay's turns: not the same (see its build/replayed.log)"; bad=1; }
+for s in replayed ${OTHER:+other}; do
+    grep -a "desync check" "$out/$s.log" | tail -1 | grep -E " [1-9][0-9]* turns the same, 0 different|: [1-9][0-9]* turns the same$" || { echo "the replay's turns: not the same (see its build/$s.log)"; bad=1; }
+done
 grep -ahE "ERROR|panicked|turn .* differs" "$out"/ours.log "$out"/replayed.log "$out"/loaded.log && bad=1
 echo "== ours (<) and UjAPI's (>)"
 diff "$out/ours.txt" "$out/ujapi.txt" && echo "the same"

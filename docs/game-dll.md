@@ -267,6 +267,11 @@ original's code alone.
   of the program), so without their self-test: how the extension's and the
   launcher's releases are built (their own feature `native`). There all the
   replacements are on (`WC3RUN_REPLACE=0`: not), a mod's DLLs aside.
+- **A function whose code ours changes** (a limit raised for new events, a
+  call to another: `reforged_damage.rs`) isn't its native or its ops, which
+  are of the game's own: once everything's installed the code is compared
+  with what it was before, and these are left to the original
+  (`leave_patched`).
 - **The x87 in variables** through a stretch of a block with no call in it
   (`guest`'s `fast`), where the registers are full and empty as it needs and
   the control word is the game's: **53 bits**, to nearest (0x27F: its device

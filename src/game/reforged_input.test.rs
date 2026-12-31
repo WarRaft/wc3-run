@@ -5,10 +5,10 @@ fn an_event_written_is_read() {
     let key = Event::Key { key: 0x10, side: 0xA1, meta: SHIFT, down: true };
     let up = Event::Mouse { event: MOUSE_UP, button: 3, at: [1.5f32.to_bits(), (-8.0f32).to_bits()] };
     for e in [key, up] {
-        assert_eq!(Event::read(&e.written().0), Some(e));
+        assert_eq!(Event::read(&e.written().0, &e.written().1), Some(e));
     }
     for bad in ["", "k", "k 1 2 3", "m 1 2 3 4", "x 1 2 3 4", "k 1 2 3 4 5"] {
-        assert_eq!(Event::read(bad.as_bytes()), None, "{bad}");
+        assert_eq!(Event::read(bad.as_bytes(), b""), None, "{bad}");
     }
     // 255 bytes at most, no character cut.
     let long = Event::Sync { prefix: "p".into(), data: "я".repeat(200).into() };
