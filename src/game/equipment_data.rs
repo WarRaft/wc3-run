@@ -156,7 +156,8 @@ Buttonpos=0,-11
 /// A table with cells and rows of ours: by the columns' names.
 struct Sheet {
     table: slk_rs::Table,
-    columns: HashMap<String, u32>,
+    /// (In order: the same table gives the same text.)
+    columns: std::collections::BTreeMap<String, u32>,
     rows: u32,
     added: String,
     text: String,
@@ -302,6 +303,7 @@ fn made(files: &[(&str, Vec<u8>)]) -> Result<PathBuf, String> {
     if std::fs::File::options().append(true).open(&to).is_ok_and(|f| f.set_modified(SystemTime::now()).is_ok() || to.is_file()) {
         return Ok(to);
     }
+    super::assets::old_gone(&dir);
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let part = to.with_extension(format!("{}.part", std::process::id()));
     let mut b = storm_rs::archive::MpqArchiveBuilder::new(&part).options(storm_rs::archive::create::MpqCreateOptions::v1().max_files(64));

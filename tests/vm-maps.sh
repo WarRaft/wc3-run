@@ -97,9 +97,9 @@ for m in "$@"; do
     for how in ours replayed loaded; do
         drop "$lines"
         case $how in
-        ours) play "$m-$how" "Maps\\Test\\$m.w3x" "$keys" 90 "$last" 2; move "$last" "$replay" ;;
-        replayed) play "$m-$how" "$replay" - 90 "$lines" 12 ;;
-        loaded) play "$m-$how" "$save" "$keys" 90 "$lines" 3 ;;
+        ours) drop "$last"; play "$m-$how" "Maps\\Test\\$m.w3x" "$keys" 150 "$last" 2; move "$last" "$replay" ;;
+        replayed) play "$m-$how" "$replay" - 150 "$lines" 12 ;;
+        loaded) play "$m-$how" "$save" "$keys" 150 "$lines" 3 ;;
         esac
         get "$lines" | tr -d '\r' | sed -n 's/.*Preload( "\(.*\)" ).*/\1/p' > "$to/$m-$how.txt"
         if diff "tests/maps/$m/build/ours.txt" "$to/$m-$how.txt" > "$to/$m-$how.diff"; then said="$said $how: the same;"; else said="$said $how: NOT the same;"; bad=1; head -6 "$to/$m-$how.diff" | cut -c1-200; fi

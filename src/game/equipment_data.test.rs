@@ -6,6 +6,8 @@ const TABLE: &str = "ID;PWXL;N;E\r\nB;X5;Y4;D0\r\nC;X1;Y1;K\"alias\"\r\nC;X2;K\"
 fn the_tables_rows() {
     let mut ours = HashMap::new();
     let text = abilities(TABLE, &mut ours);
+    // (Else each start of the game would make its archive anew.)
+    assert!((0..8).all(|_| abilities(TABLE, &mut HashMap::new()) == text));
     let s = Sheet::new(&text);
     let of = |alias: &str, column: &str| s.get(s.row(alias).unwrap(), column);
     // A map's own keeps its values, its code the game's.

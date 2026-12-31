@@ -120,12 +120,7 @@ fn made(map: &Path) -> Option<PathBuf> {
     if std::fs::File::options().append(true).open(&to).is_ok_and(|f| f.set_modified(now).is_ok() || to.is_file()) {
         return Some(to);
     }
-    // Those of games long gone.
-    for old in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
-        if old.metadata().and_then(|m| m.modified()).is_ok_and(|m| now.duration_since(m).is_ok_and(|d| d > KEPT_FOR)) {
-            let _ = std::fs::remove_file(old.path());
-        }
-    }
+    old_gone(&dir);
     let (game, errors) = storm_rs::archive::Layers::open(&[fs::game()], &storm_rs::archive::WAR3_ARCHIVES);
     for e in errors {
         log::warn!("{FILE}: {e}");
@@ -150,6 +145,16 @@ fn made(map: &Path) -> Option<PathBuf> {
     }
     log::info!("{}: {n} files of its {FILE} made in {:?}", map.display(), t.elapsed());
     Some(to)
+}
+
+/// The archives in our temporary folder of games long gone removed.
+pub fn old_gone(dir: &Path) {
+    let now = std::time::SystemTime::now();
+    for old in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        if old.metadata().and_then(|m| m.modified()).is_ok_and(|m| now.duration_since(m).is_ok_and(|d| d > KEPT_FOR)) {
+            let _ = std::fs::remove_file(old.path());
+        }
+    }
 }
 
 /// `SFileOpenArchive(name, priority, flags, HANDLE*)` (Storm's steps in

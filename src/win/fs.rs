@@ -82,7 +82,7 @@ pub fn host(path: &str) -> PathBuf {
         return h.clone();
     }
     if f.len() >= 2 && f[..2].eq_ignore_ascii_case("Z:") {
-        return PathBuf::from(format!("/{}", f[2..].trim_start_matches('\\').replace('\\', "/")));
+        return PathBuf::from(host_of_z(&f[2..], cfg!(windows)));
     }
     let (mut at, rest) = match f.get(..ROOT.len()) {
         Some(r) if r.eq_ignore_ascii_case(ROOT) && matches!(f.as_bytes().get(ROOT.len()), None | Some(b'\\')) => (game(), &f[ROOT.len()..]),
@@ -227,15 +227,44 @@ pub fn attributes(m: &fs::Metadata) -> u32 {
     }
 }
 
-/// A host path as the guest names it (`Z:\Users\...`).
+/// A host path as the guest names it (`Z:\Users\...`; on Windows with its
+/// drive: `Z:\C:\Users\...`, a share's `Z:\UNC\server\...`).
 pub fn guest(path: &Path) -> String {
     let abs = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    format!("Z:{}", abs.to_string_lossy().replace('/', "\\"))
+    z_of_host(&abs.to_string_lossy())
+}
+
+/// (Windows' `canonicalize` gives `\\?\C:\...`, `\\?\UNC\server\...`.)
+fn z_of_host(path: &str) -> String {
+    let p = path.replace('/', "\\");
+    format!("Z:\\{}", p.strip_prefix("\\\\?\\").unwrap_or(&p).trim_start_matches('\\'))
+}
+
+/// What's after `Z:` as the host has it.
+fn host_of_z(rest: &str, windows: bool) -> String {
+    let p = rest.trim_start_matches('\\');
+    match p.strip_prefix("UNC\\") {
+        _ if !windows => format!("/{}", p.replace('\\', "/")),
+        Some(share) => format!("\\\\{share}"),
+        None => p.into(),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_hosts_paths() {
+        let there = |p: &str, windows| host_of_z(&full(&z_of_host(p))[2..], windows);
+        assert_eq!(z_of_host("/Users/x/a.mpq"), "Z:\\Users\\x\\a.mpq");
+        assert_eq!(there("/Users/x/a.mpq", false), "/Users/x/a.mpq");
+        assert_eq!(z_of_host(r"\\?\C:\Users\x\a.mpq"), r"Z:\C:\Users\x\a.mpq");
+        assert_eq!(there(r"\\?\C:\Users\x\a.mpq", true), r"C:\Users\x\a.mpq");
+        assert_eq!(there(r"\\?\UNC\server\share\a.mpq", true), r"\\server\share\a.mpq");
+        let here = std::env::temp_dir();
+        assert_eq!(std::fs::canonicalize(host(&guest(&here))).unwrap(), std::fs::canonicalize(&here).unwrap());
+    }
 
     #[test]
     fn writes() {
@@ -248,6 +277,7 @@ mod tests {
         ] {
             assert!(to_write(no).is_none(), "{no}");
         }
+        assert!(to_write(&guest(&std::env::temp_dir())).is_none());
         // Never out of a drive.
         for p in ["C:..\\..\\x", "C:\\..\\..\\x", "..\\..\\..\\x", "\\..\\x"] {
             assert_eq!(full(p), "C:\\x", "{p}");
