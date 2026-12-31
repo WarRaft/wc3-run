@@ -70,6 +70,7 @@ void Others() {
 }
 void Off() { Jass::DisableTrigger(told); Jass::KillUnit(Jass::CreateUnit(Jass::Player(1), 'hfoo', 0, 300, 0)); End("off"); Jass::EnableTrigger(told); }
 void Came() {
+    came++;
     hashtable h = Jass::GetSyncSavedHashtable(); int a = Jass::GetSyncSavedParentKey(); int b = Jass::GetSyncSavedChildKey();
     B("the table", h == kept); I("type", Jass::GetHandleId(Jass::GetSyncSavedVariableType())); I("a", a); I("b", b); I("player", Jass::GetTriggerPlayer() == nil ? -1 : Jass::GetPlayerId(Jass::GetTriggerPlayer())); I("sent by", Jass::GetTriggerSyncPlayer() == nil ? -1 : Jass::GetPlayerId(Jass::GetTriggerSyncPlayer())); I("event", Jass::GetHandleId(Jass::GetTriggerEventId())); S("prefix", Jass::GetTriggerSyncPrefix());
     I("integer", Jass::LoadInteger(kept, a, b)); R("real", Jass::LoadReal(kept, a, b)); S("string", Jass::LoadStr(kept, a, b)); B("boolean", Jass::LoadBoolean(kept, a, b)); S("unit", U(Jass::LoadUnitHandle(kept, a, b))); End("  came");
@@ -78,12 +79,16 @@ void Sync() {
     kept = Jass::InitHashtable(); hashtable other = Jass::InitHashtable(); trigger t = Jass::CreateTrigger(); B("event", Jass::TriggerRegisterPlayerHashtableDataSyncEvent(t, Jass::Player(0), kept) != nil); B("no table", Jass::TriggerRegisterPlayerHashtableDataSyncEvent(t, Jass::Player(0), nil) != nil); Jass::TriggerAddAction(t, @Came); End("registered");
     Jass::SaveInteger(kept, 1, -2, -77); Jass::SaveReal(kept, 1, 3, 1.25f); Jass::SaveStr(kept, 1, 4, "words, of any kind"); Jass::SaveBoolean(kept, 1, 5, true); Jass::SaveUnitHandle(kept, 1, 6, made[1]); Jass::SaveInteger(other, 1, 1, 5);
     Jass::SyncSavedInteger(kept, 1, -2); Jass::SyncSavedReal(kept, 1, 3); Jass::SyncSavedString(kept, 1, 4); Jass::SyncSavedBoolean(kept, 1, 5); Jass::SyncSavedHandle(kept, 1, 6); Jass::SyncSavedInteger(other, 1, 1); Jass::SyncSavedInteger(kept, 9, 9); Jass::SyncSavedInteger(nil, 1, 1);
-    Jass::SaveInteger(kept, 1, -2, 5); End("sent");
+    Jass::SaveInteger(kept, 1, -2, 5); want = 6; End("sent");
 }
 void Wait() {}
+// What's sent comes by the net's turns, not by the map's clock: waited for (5 s
+// at the most: UjAPI's don't come in the emulator).
+int came = 0, want = 0, tries = 0;
+void Arrive() { if (came < want && ++tries < 100) step--; }
 void Synced() { I("integer", Jass::LoadInteger(kept, 1, -2)); End("after"); }
 void Saved() { Jass::SaveGame("events.w3z"); }
-void Loaded() { Jass::KillUnit(made[2]); Jass::SyncSavedReal(kept, 1, 3); End("after the save"); }
+void Loaded() { Jass::KillUnit(made[2]); Jass::SyncSavedReal(kept, 1, 3); want = 7; End("after the save"); }
 void Write() {
     Jass::PreloadGenClear();
     Jass::PreloadGenStart();
@@ -91,7 +96,7 @@ void Write() {
     Jass::PreloadGenEnd("Logs\\wc3run-events.txt");
 }
 int step = 0;
-array<CallbackFunc@> all = {@Make, @Texts, @AbilityLists, @Deaths, @Others, @Off, @Sync, @Wait, @Wait, @Wait, @Wait, @Wait, @Wait, @Wait, @Wait, @Synced, @Saved, @Wait, @Wait, @Loaded, @Wait, @Wait, @Wait, @Wait, @Wait, @Wait};
+array<CallbackFunc@> all = {@Make, @Texts, @AbilityLists, @Deaths, @Others, @Off, @Sync, @Arrive, @Synced, @Saved, @Wait, @Wait, @Loaded, @Arrive, @Wait};
 void Next() {
     step++;
     text = "";
