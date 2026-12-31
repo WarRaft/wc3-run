@@ -5522,15 +5522,15 @@ about = "(handle): an item by its handle, 0 for none."
 
 [[function]]
 at = 0x6F2B34D0
-name = "Unit_AddingAbility"
+name = "Unit_UpgradesOff"
 conv = "fastcall"
-about = "(unit): before an ability is made for it."
+about = "(unit): all its owner's upgrades taken off it."
 
 [[function]]
 at = 0x6F2B34A0
-name = "Unit_AddedAbility"
+name = "Unit_UpgradesOn"
 conv = "fastcall"
-about = "(unit): after it."
+about = "(unit): all its owner's upgrades put on it."
 
 [[function]]
 at = 0x6F24CDF0
@@ -6643,9 +6643,9 @@ about = "(the type of movement, 1 what it can't go over, 0 what it must be on): 
 
 [[function]]
 at = 0x6F476250
-name = "Mover_SetInTheWay"
+name = "Mover_SetWay"
 conv = "thiscall"
-about = "(the kind)."
+about = "(0 to 3): its way of going, its path begun anew."
 
 [[function]]
 at = 0x6F494460
@@ -9788,3 +9788,210 @@ at = 0x6F2B02A0
 name = "Upgrade_Time"
 conv = "fastcall"
 about = "(the type, the level) how long it takes, whole seconds."
+
+[[function]]
+at = 0x6F0CC770
+name = "Attack_TargetTask"
+conv = "thiscall"
+about = "(event): the task 0xD0168: its target and weapon, the swing begun or awaited."
+
+[[function]]
+at = 0x6F0CC620
+name = "Attack_PointTask"
+conv = "thiscall"
+about = "(event): the task 0xD0169, at a point."
+
+[[function]]
+at = 0x6F0CC090
+name = "Attack_Order"
+conv = "thiscall"
+about = "An order to attack: its tasks, each put before the last (0xD016F near it, 0xD0163 wait, 0xD0168 attack, the ends 0xD014C, 14E, 178, 144)."
+
+[[function]]
+at = 0x6F0C8D70
+name = "Attack_Between"
+conv = "thiscall"
+about = "(out, weapon): the time between its blows now."
+
+[[function]]
+at = 0x6F0C6B30
+name = "Attack_Reach"
+conv = "thiscall"
+about = "(out, weapon): how far it reaches."
+
+[[function]]
+at = 0x6F0C93E0
+name = "Attack_WeaponFor"
+conv = "thiscall"
+about = "(target, out): which of its two weapons."
+
+[[function]]
+at = 0x6F0CB9E0
+name = "Attack_BeginSwing"
+conv = "thiscall"
+about = "(real*, 1): the cooldown and the damage point begun."
+
+[[function]]
+at = 0x6F0C8930
+name = "Attack_Animate"
+conv = "thiscall"
+about = "(unit)"
+
+[[function]]
+at = 0x6F0D0D30
+name = "Attack_Blow"
+conv = "fastcall"
+about = "(attack): at its target, by its weapon."
+
+[[function]]
+at = 0x6F0CF660
+name = "Attack_BlowAt"
+conv = "thiscall"
+about = "(target, weapon, ...): the blow's body."
+
+[[function]]
+at = 0x6F0C8B90
+name = "Attack_StopAll"
+conv = "thiscall"
+about = "Its timers ended."
+
+[[function]]
+at = 0x6F0CD350
+name = "Attack_Swing"
+conv = "fastcall"
+about = "(attack): near and turned enough it swings, else goes nearer or ends."
+
+[[function]]
+at = 0x6F0CD7B0
+name = "Attack_BackswingOver"
+conv = "fastcall"
+about = "(attack)"
+
+[[function]]
+at = 0x6F0D0C70
+name = "Attack_CooldownOver"
+conv = "fastcall"
+about = "(attack)"
+
+[[function]]
+at = 0x6F0C8E90
+name = "Attack_GoNearer"
+conv = "thiscall"
+about = "(target, only turn)"
+
+[[function]]
+at = 0x6F0C7160
+name = "Attack_AtGround"
+conv = "thiscall"
+about = "(weapon or -1, 1): whether it strikes the ground."
+
+[[function]]
+at = 0x6F0C66F0
+name = "Attack_DropTasks"
+conv = "fastcall"
+about = "(attack): its three tasks dropped as it ends; the unit must have one."
+
+[[function]]
+at = 0x6F0D0710
+name = "Attack_TargetGone"
+conv = "fastcall"
+about = "(attack): it still has one, or ends."
+
+[[function]]
+at = 0x6F2B3270
+name = "Upgrade_On"
+about = "An upgrade put on one unit, if it's its owner's and for its type."
+
+[[function]]
+at = 0x6F2B32E0
+name = "Upgrade_Off"
+about = "An upgrade taken off one unit."
+
+[[function]]
+at = 0x6F077FA0
+name = "Unit_Bonuses"
+conv = "thiscall"
+about = "What's added to a unit and taken: two records of 0x5C; the armour at +0x24."
+
+[[function]]
+at = 0x6F2A3EA0
+name = "Units_CallForHelp"
+conv = "fastcall"
+about = "(attacker, victims[16]; x*, y*, range*)"
+
+[[function]]
+at = 0x6F296A40
+name = "Unit_FlashFog"
+conv = "thiscall"
+about = "(players' bits, real*): it's seen through the fog for so long."
+
+[[function]]
+at = 0x6F282D90
+name = "Inventory_PutInSlot"
+about = "(item, slot, sound, 0)"
+
+[[function]]
+at = 0x6F02EA50
+name = "Ability_DataB"
+conv = "thiscall"
+about = "(out, level)"
+
+[[function]]
+at = 0x6F02EAC0
+name = "Ability_DataC"
+conv = "thiscall"
+about = "(out, level)"
+
+[[function]]
+at = 0x6F02EB30
+name = "Ability_DataD"
+conv = "thiscall"
+about = "(out, level)"
+
+[[function]]
+at = 0x6F02EBA0
+name = "Ability_DataE"
+conv = "thiscall"
+about = "(out, level)"
+
+[[function]]
+at = 0x6F474830
+name = "Mover_Face"
+conv = "thiscall"
+about = "(angle*, 1 at once)"
+
+[[function]]
+at = 0x6F49DFF0
+name = "Path_SetWay"
+conv = "thiscall"
+about = "(0 to 3): the way of going at +0x88, the path begun anew."
+
+[[function]]
+at = 0x6F009EE0
+name = "GameConstant_Real"
+conv = "fastcall"
+about = "(out, section; name, 0): a real of the game's constants, a map's own first."
+
+[[function]]
+at = 0x6F295EE0
+name = "Unit_AddTaskAt"
+conv = "thiscall"
+about = "(which, target, how near*, 0): a task put before the others."
+
+[[function]]
+at = 0x6F295CC0
+name = "Unit_AddTaskAtPoint"
+conv = "thiscall"
+about = "(which, x*, y*, how near*, 0)"
+
+[[function]]
+at = 0x6F295AC0
+name = "Unit_AddTask"
+conv = "thiscall"
+about = "(which): one of nothing, before the others."
+
+[[function]]
+at = 0x6F26F8E0
+name = "Unit_Task"
+conv = "fastcall"
+about = "(unit): the first of its tasks, 0 none."

@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1137 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1197 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -34,6 +34,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | frames: points read, names, styles, backdrops, highlights, lists' items, grids | `frame_more.rs` | `panels` | below |
 | a unit's weapons by index, armour, speed, growth, items, hero's part; `ReviveUnit`; widgets; `IsUnitPlaceableAtById`; time stamps, the fog's and pathing's beats | `unit_stats.rs` | `unit-stats` | below |
 | a unit's states, what it's kept from doing, its orders' target, timed life, rally point, killer; the selection; construction, upgrade, training, research | `unit_work.rs` | `unit-work` | below |
+| how a unit takes and gives items, what resists magic, what it gathers, its attack's timers, attacks with no order, its way of going, its orders' list, its type changed | `unit_ways.rs` | `unit-ways` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
 
 **Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
@@ -132,20 +133,32 @@ handle is put only where there's one of that number.
   nothing (its: -1 takes gold). A place's type is changed for one of its kind.
 - **`UnitGetTraining..` and `..Research..`** read one queue, as its: only
   `UnitGetResearchTypeIdAt` leaves units out.
+- **Elune's Grace** takes off 0.2, as its data says (its: 0.8).
+- **What a unit gathers** is what it does (its: 0 always); a wisp's too.
+- **`UnitInventorySetRange`** holds for taking an item too (its: the unit stands
+  in range and doesn't take it). A range is of that unit alone, saved with the game.
+- **`UnitAddItemToSlot`** of an item it holds moves it (its: in both places).
+- **`UnitAttackTarget`** isn't an order, as its: the target's attacked till it's
+  gone, then the orders go on (its: one blow, if there are orders). At a
+  point: by whoever strikes the ground, by an order to (its: the order's 0).
+- **A queue of orders** is as given (its: put by the orders' numbers, some
+  lost); reversed, removed from: as its list. `UnitRemoveOrderByIndex` 0 ends
+  the current one (its falls under our emulator).
+- **`GetUnitMagicResistByType`** isn't made: its is always 0.
 
 `GetUnitSelected` is what this computer has selected, as its: another for each
 player until `SyncSelections`.
 
 ## Left
 
-1271, by subject: models in frames 40, frames 10, sprites 113, conversions and `HandleTo...` 92,
+1211, by subject: models in frames 40, frames 10, sprites 113, conversions and `HandleTo...` 92,
 doodads 79, trackables 73, effects and lightnings 55, the camera 53, items 49,
 triggers (`GetEventDamageExtra`, its extra types, `GetEventIsCritical`) 36, types' fields 40, text tags 37,
 buffs' arrays 35, abilities made and cast 32, orders 29, destructables 25,
 projectiles 20, text files 15, a variable synced by its name 12, units and
-heroes 91 (an inventory's ranges, the reductions apart, resources, textures,
-attacks ordered), the rest 274. By what maps use first: `jvm.j` hasn't it, the build
-names it.
+heroes 31 (base fields by id, textures and models, what it's hidden from,
+`UnitReportContact`, `UpdateUnitInvisibilityAlpha`), the rest 274. By what maps
+use first: `jvm.j` hasn't it, the build names it.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,
 `HandleToAddress`): a map stays in its sandbox.

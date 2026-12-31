@@ -46,6 +46,8 @@ type targetflag extends handle
 type armortype extends handle
 type heroattribute extends handle
 type defensetype extends handle
+type collisiontype extends handle
+type pathingaitype extends handle
 type regentype extends handle
 type unitcategory extends handle
 type pathingflag extends handle
@@ -403,6 +405,8 @@ constant native ConvertTargetFlag takes integer i returns targetflag
 constant native ConvertArmorType takes integer i returns armortype
 constant native ConvertHeroAttribute takes integer i returns heroattribute
 constant native ConvertDefenseType takes integer i returns defensetype
+constant native ConvertCollisionType takes integer i returns collisiontype
+constant native ConvertPathingAIType takes integer i returns pathingaitype
 constant native ConvertRegenType takes integer i returns regentype
 constant native ConvertUnitCategory takes integer i returns unitcategory
 constant native ConvertPathingFlag takes integer i returns pathingflag
@@ -1827,6 +1831,67 @@ native SetFrameTextAlignment takes framehandle whichFrame, textaligntype vertica
 native GetTriggerFrameReal takes nothing returns real
 native GetTriggerFrameString takes nothing returns string
 
+// UjAPI's: how a unit fights, goes, gathers, its orders' list
+// (src/game/unit_ways.rs).
+native UnitInventoryGetRange takes unit whichUnit, integer rangeType returns real
+native UnitInventorySetRange takes unit whichUnit, integer rangeType, real range returns nothing
+native UnitAddItemToSlot takes unit whichUnit, item whichItem, integer itemSlot returns boolean
+native GetUnitBaseDamageReduction takes unit whichUnit returns real
+native GetUnitBonusDamageReduction takes unit whichUnit returns real
+native GetUnitEluneMagicResist takes unit whichUnit returns real
+native GetUnitRunicMagicResist takes unit whichUnit returns real
+native GetUnitTotalMagicResist takes unit whichUnit returns real
+native GetUnitResourceCurrent takes unit whichUnit returns integer
+native SetUnitResourceCurrent takes unit whichUnit, integer amount returns nothing
+native GetUnitResourceCapacity takes unit whichUnit, integer resourceType returns integer
+native SetUnitResourceCapacity takes unit whichUnit, integer resourceType, integer amount returns nothing
+native GetUnitResourcePerGather takes unit whichUnit, integer resourceType returns integer
+native SetUnitResourcePerGather takes unit whichUnit, integer resourceType, integer amount returns nothing
+native GetUnitResourceGatherInterval takes unit whichUnit returns real
+native SetUnitResourceGatherInterval takes unit whichUnit, real interval returns nothing
+native SetUnitAttackRemainingCooldown takes unit whichUnit, real time returns nothing
+native SetUnitAttackRemainingDamagePoint takes unit whichUnit, real time returns nothing
+native SetUnitAttackRemainingBackswing takes unit whichUnit, real time returns nothing
+native SetUnitAttackTimerTimeByIndex takes unit whichUnit, integer timerIndex, integer timeType, real time returns nothing
+native UnitAttackTarget takes unit whichUnit, widget whichTarget, boolean ignoreDistance, boolean isInstant returns nothing
+native UnitAttackTargetPoint takes unit whichUnit, real x, real y, boolean ignoreDistance, boolean isInstant returns nothing
+native UnitAttackTargetPointZ takes unit whichUnit, real x, real y, real z, boolean ignoreDistance, boolean isInstant returns nothing
+native UnitAttackTargetPointLoc takes unit whichUnit, location whichLocation, boolean ignoreDistance, boolean isInstant returns nothing
+native UnitAttackCancel takes unit whichUnit returns boolean
+native UnitAttackRestart takes unit whichUnit returns boolean
+native UnitAttackFinish takes unit whichUnit returns boolean
+native IsUnitTurningOnly takes unit whichUnit returns boolean
+native UnitAllowMove takes unit whichUnit returns nothing
+native UnitAllowTurningOnly takes unit whichUnit returns nothing
+native GetUnitPathingLimit takes unit whichUnit, integer level returns integer
+native SetUnitPathingLimit takes unit whichUnit, integer level, integer limit returns nothing
+native GetUnitCollisionType takes unit whichUnit returns collisiontype
+native SetUnitCollisionType takes unit whichUnit, collisiontype collisionType returns nothing
+native GetUnitPathingAIType takes unit whichUnit returns pathingaitype
+native SetUnitPathingAIType takes unit whichUnit, pathingaitype pathingAIType returns nothing
+native GetUnitPathingType takes unit whichUnit returns pathingtype
+native SetUnitPathingType takes unit whichUnit, pathingtype pathingType returns nothing
+native GetUnitOverheadOffset takes unit whichUnit returns real
+native SetUnitOverheadOffset takes unit whichUnit, real height returns nothing
+native SetUnitFacingEx takes unit whichUnit, real facing, boolean isInstant returns nothing
+native SetUnitPositionEx takes unit whichUnit, boolean breakOrder, boolean checkPathing, real x, real y, real z returns nothing
+native ReviveUnitLoc takes unit whichUnit, location loc returns boolean
+native GetUnitScreenX takes unit whichUnit returns real
+native GetUnitScreenY takes unit whichUnit returns real
+native GetUnitOrderIdByIndex takes unit whichUnit, integer index returns integer
+native UnitRemoveOrderByIndex takes unit whichUnit, integer index returns boolean
+native UnitRemoveOrderByOrderId takes unit whichUnit, integer orderId, boolean eraseAllSimilar returns boolean
+native UnitReverseOrders takes unit whichUnit returns nothing
+native MorphUnitToTypeId takes unit whichUnit, integer unitTypeId returns nothing
+native MorphUnitToTypeIdEx takes unit whichUnit, integer unitTypeId, integer unitFlags, boolean updateHealthState, boolean updateManaState, integer healthStateId, integer manaStateId, boolean updateScale, boolean replaceAbilities, ability whichAbility, boolean resetBuildingAnimation returns nothing
+native SetUnitTypeId takes unit whichUnit, integer newId returns nothing
+native UnitApplyUpgrades takes unit whichUnit returns nothing
+native UnitUnapplyUpgrades takes unit whichUnit returns nothing
+native ChangeUnitTimeCycle takes unit whichUnit, boolean isDayTime returns nothing
+native UnitCallForHelp takes unit whichUnit, unit attacker, boolean updateNotification returns nothing
+native UnitFlashFog takes unit whichUnit, integer playerMask, real minDuration returns nothing
+native UpdateUnitInfoBar takes unit whichUnit returns nothing
+
 // Hashtables synced, whose the data is
 constant native ConvertVariableType takes integer i returns variabletype
 native GetSyncSavedChildKey takes nothing returns integer
@@ -3235,6 +3300,20 @@ globals
     constant targetflag TARGET_FLAG_DEBRIS = ConvertTargetFlag(256)
     constant targetflag TARGET_FLAG_DECORATION = ConvertTargetFlag(512)
     constant targetflag TARGET_FLAG_BRIDGE = ConvertTargetFlag(1024)
+    constant pathingaitype PATHING_AI_TYPE_FOOT = ConvertPathingAIType(0)
+    constant pathingaitype PATHING_AI_TYPE_AMPHIBIOUS = ConvertPathingAIType(64)
+    constant pathingaitype PATHING_AI_TYPE_FLOAT = ConvertPathingAIType(128)
+    constant pathingaitype PATHING_AI_TYPE_FLY = ConvertPathingAIType(192)
+    constant collisiontype COLLISION_TYPE_NONE = ConvertCollisionType(0)
+    constant collisiontype COLLISION_TYPE_ANY = ConvertCollisionType(1)
+    constant collisiontype COLLISION_TYPE_FOOT = ConvertCollisionType(2)
+    constant collisiontype COLLISION_TYPE_AIR = ConvertCollisionType(4)
+    constant collisiontype COLLISION_TYPE_BUILDING = ConvertCollisionType(8)
+    constant collisiontype COLLISION_TYPE_HARVESTER = ConvertCollisionType(16)
+    constant collisiontype COLLISION_TYPE_BLIGHTED = ConvertCollisionType(32)
+    constant collisiontype COLLISION_TYPE_FLOAT = ConvertCollisionType(64)
+    constant collisiontype COLLISION_TYPE_AMPHIBIOUS = ConvertCollisionType(128)
+    constant collisiontype COLLISION_TYPE_GROUND = ConvertCollisionType(202)
     constant defensetype DEFENSE_TYPE_LIGHT = ConvertDefenseType(0)
     constant defensetype DEFENSE_TYPE_MEDIUM = ConvertDefenseType(1)
     constant defensetype DEFENSE_TYPE_LARGE = ConvertDefenseType(2)

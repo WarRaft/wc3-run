@@ -525,7 +525,7 @@ pub(super) fn attack(unit: u32) -> Option<u32> {
 }
 
 /// (The agent itself: it stands for no other.)
-fn mover(cpu: &mut dyn Cpu, unit: u32) -> Option<u32> {
+pub(super) fn mover(cpu: &mut dyn Cpu, unit: u32) -> Option<u32> {
     Some(fast(cpu, AGENT, rd(unit + MOVER + 8), rd(unit + MOVER + 12))).filter(|a| *a != 0)
 }
 

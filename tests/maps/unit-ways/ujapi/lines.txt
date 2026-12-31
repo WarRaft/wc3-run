@@ -1,0 +1,139 @@
+  footman ranges: -1 -99999.000; 0 150.000; 1 100.000; 2 150.000; 3 300.000; 4 -99999.000; 
+  footman armour: base 10.714; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  footman gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  peasant ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  peasant armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  peasant gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  peasant goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 107.661; 
+  wisp ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  wisp armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  wisp gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 191.210; 
+  ghoul ranges: -1 -99999.000; 0 150.000; 1 100.000; 2 150.000; 3 300.000; 4 -99999.000; 
+  ghoul armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  ghoul gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 79.536; 
+  paladin ranges: -1 -99999.000; 0 150.000; 1 100.000; 2 150.000; 3 300.000; 4 -99999.000; 
+  paladin armour: base 18.963; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  paladin gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  paladin goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 160.371; 
+  gryphon ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  gryphon armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  gryphon gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  gryphon goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 0; ai 192; path 2; over 112.018; 
+  ship ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  ship armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  ship gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ship goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 128; path 6; over 266.159; 
+  elune ranges: -1 -99999.000; 0 150.000; 1 100.000; 2 150.000; 3 300.000; 4 -99999.000; 
+  elune armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  elune gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  elune goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 162.928; 
+  runic ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  runic armour: base 10.714; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  runic gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  runic goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 251.153; 
+  hall ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  hall armour: base 23.077; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  hall gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  hall goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 0; ai 0; path 0; over 355.314; 
+  null ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  null armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  null gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  null goes: turns only no; limit-1 0; limit0 0; limit1 0; limit2 0; collision 0; ai 0; path 0; over 0.000; 
+  grace armour: base 0.000; bonus 0.000; elune 0.800; runic 0.000; all 0.200; 
+  grace and bracers armour: base 0.000; bonus 0.000; elune 0.800; runic 0.330; all 0.464; 
+  bracers armour: base 0.000; bonus 0.000; elune 0.000; runic 0.330; all 0.330; 
+  skin armour: base 0.000; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  ring of 5 armour: base 10.714; bonus 18.863; elune 0.000; runic 0.000; all 0.000; 
+  armour -5 armour: base -26.609; bonus 0.000; elune 0.000; runic 0.000; all 0.000; 
+  set 0 ranges: -1 -99999.000; 0 300.000; 1 100.000; 2 150.000; 3 300.000; 4 -99999.000; 
+  set 1 ranges: -1 -99999.000; 0 300.000; 1 400.000; 2 150.000; 3 300.000; 4 -99999.000; 
+  set 2 ranges: -1 -99999.000; 0 300.000; 1 400.000; 2 500.000; 3 300.000; 4 -99999.000; 
+  set 3 ranges: -1 -99999.000; 0 300.000; 1 400.000; 2 500.000; 3 600.000; 4 -99999.000; 
+  no bag ranges: -1 -99999.000; 0 -99999.000; 1 -99999.000; 2 -99999.000; 3 -99999.000; 4 -99999.000; 
+  peasant has 7 gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  peasant holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  peasant a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  peasant holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  peasant a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  peasant each gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp has 7 gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  wisp each gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul has 7 gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  ghoul each gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman has 7 gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman holds more gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman a time gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  footman each gathers: has 0; holds-1 0; a time-1 0; holds0 0; a time0 0; holds1 0; a time1 0; holds2 0; a time2 0; each 0.000; 
+  turning goes: turns only yes; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  moving goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  limit 0 goes: turns only no; limit-1 0; limit0 200; limit1 400; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  no limit 0 goes: turns only no; limit-1 0; limit0 65531; limit1 400; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  limit 0 goes: turns only no; limit-1 0; limit0 0; limit1 400; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  limit 1 goes: turns only no; limit-1 0; limit0 700; limit1 201; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  no limit 1 goes: turns only no; limit-1 0; limit0 700; limit1 65531; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  limit 0 goes: turns only no; limit-1 0; limit0 700; limit1 0; limit2 0; collision 202; ai 0; path 1; over 115.157; 
+  collides in the air goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 4; ai 0; path 1; over 115.157; 
+  collides afoot goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 2; ai 0; path 1; over 115.157; 
+  ai flies goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 2; ai 192; path 1; over 115.157; 
+  ai afoot goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 2; ai 0; path 1; over 115.157; 
+  path flies goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 2; ai 0; path 2; over 115.157; 
+  path walks goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 2; ai 0; path 1; over 115.157; 
+paths: path0 0; path1 1; path2 2; path3 3; path4 4; path5 5; path6 6; path7 7; 
+  over 50 goes: turns only no; limit-1 0; limit0 700; limit1 400; limit2 0; collision 2; ai 0; path 1; over 50.000; 
+  placed: x 100.000; y 700.000; fly 0.000; face 270.000; 
+  placed again: order 851986; x 200.000; y 700.000; fly 0.000; face 270.000; 
+  placed in a mine: order 0; x 1328.000; y 976.000; fly 0.000; face 270.000; 
+  placed in it all the same: x 1200.000; y 1100.000; fly 0.000; face 270.000; 
+  faces 30: x 0.000; y 700.000; fly 0.000; face 30.000; 
+  turns to 120: x 0.000; y 700.000; fly 0.000; face 30.000; 
+  turned: x 0.000; y 700.000; fly 0.000; face 120.000; 
+  four orders: count 4; 0 851983; 1 851986; 2 851983; 3 851986; 
+  reversed orders: count 4; 0 851986; 1 851983; 2 851986; 3 851983; 
+  before timers: [0 0.00 0.00 0.00 0.00] [1 0.00 0.00 0.00 0.00] [2 0.00 0.00 0.00 0.00] [3 0.00 0.00 0.00 0.00] [4 0.00 0.00 0.00 0.00] [5 0.01 0.01 0.01 0.00] [6 0.00 0.00 0.00 0.00] 
+  attacks timers: [0 0.00 0.00 0.00 0.00] [1 1.35 1.35 1.35 0.00] [2 0.50 0.50 0.50 0.00] [3 0.00 0.00 0.00 0.00] [4 0.00 0.00 0.00 0.00] [5 0.01 0.01 0.01 0.00] [6 3.00 3.00 3.00 0.00] 
+strikes: order 0; target 1751674741; 
+  struck timers: [0 0.00 0.00 0.00 0.00] [1 1.35 1.35 0.35 1.00] [2 0.00 0.00 0.00 0.00] [3 0.50 0.50 0.00 0.50] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  cooldown 5 timers: prey 490.308; [0 0.00 0.00 0.00 0.00] [1 5.00 5.00 5.00 0.00] [2 0.00 0.00 0.00 0.00] [3 0.50 0.50 0.00 0.50] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  point 4 timers: [0 0.00 0.00 0.00 0.00] [1 5.00 5.00 5.00 0.00] [2 0.00 0.00 0.00 0.00] [3 0.50 0.50 0.00 0.50] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  backswing 3 timers: [0 0.00 0.00 0.00 0.00] [1 5.00 5.00 5.00 0.00] [2 0.00 0.00 0.00 0.00] [3 3.00 3.00 3.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  cooldown's 0 timers: [0 0.00 0.00 0.00 0.00] [1 2.00 2.00 2.00 0.00] [2 0.00 0.00 0.00 0.00] [3 3.00 3.00 3.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  cooldown's 1 timers: [0 0.00 0.00 0.00 0.00] [1 3.00 3.00 3.00 0.00] [2 0.00 0.00 0.00 0.00] [3 3.00 3.00 3.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  cooldown's 2 timers: [0 0.00 0.00 0.00 0.00] [1 4.00 4.00 4.00 0.00] [2 0.00 0.00 0.00 0.00] [3 3.00 3.00 3.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  cooldown's 3 timers: [0 0.00 0.00 0.00 0.00] [1 4.00 4.00 4.00 0.00] [2 0.00 0.00 0.00 0.00] [3 3.00 3.00 3.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.01 0.99] [6 3.00 3.00 2.00 1.00] 
+  later timers: [0 0.00 0.00 0.00 0.00] [1 4.00 4.00 2.50 1.50] [2 0.00 0.00 0.00 0.00] [3 3.00 3.00 1.50 1.50] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.51 0.49] [6 3.00 3.00 0.50 2.50] 
+  restarted timers: prey 490.308; restart yes; [0 0.00 0.00 0.00 0.00] [1 1.35 1.35 1.35 0.00] [2 0.50 0.50 0.50 0.00] [3 0.00 0.00 0.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.51 0.49] [6 3.00 3.00 3.00 0.00] 
+  finished timers: finish yes; [0 0.00 0.00 0.00 0.00] [1 0.02 0.02 0.02 0.00] [2 0.00 0.00 0.00 0.00] [3 0.01 0.01 0.01 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.51 0.49] [6 3.00 3.00 3.00 0.00] 
+  cancelled timers: prey 480.615; cancel yes; [0 0.00 0.00 0.00 0.00] [1 0.00 0.00 0.00 0.00] [2 0.00 0.00 0.00 0.00] [3 0.00 0.00 0.00 0.00] [4 0.00 0.00 0.00 0.00] [5 1.00 1.00 0.51 0.49] [6 3.00 3.00 3.00 0.00] 
+cut: order 0; null no; none yes; none yes; none yes; 
+instant: prey 480.615; prey 480.615; order 851983; 
+instant then: prey 466.346; 
+instant then: prey 466.346; 
+slots: to 3 yes; 0 0; 1 0; 2 0; 3 1918989369; 4 0; 5 0; to 3 again no; to 9 no; none no; to a peasant no; the same to 0 yes; 0 1918989369; 1 0; 2 0; 3 1918989369; 4 0; 5 0; 
+morphed: was 1752196449; is 1751871081; life 690.000; of 800.000; harvests 1; Knight
+typed: is 1969316463; of 330.000; Abomination
+  raised: raised yes; x 700.000; y -900.000; fly 0.000; face 0.000; 
+upgrades: armour 6.000; unapplied 2.000; applied 6.000; twice 10.000; 
+rest: sight 800.000; 
+shot far now: 0 378.462; 1 389.231; 2 378.462; 3 389.231; 
+shot now: 0 378.462; 1 400.000; 2 400.000; 3 389.231; 
+shot : 0 400.000; 1 400.000; 2 400.000; 3 400.000; 
+hit: 0 378.462; 1 400.000; 2 400.000; 3 400.000; 
+ground: house 400.000; order 0; 
+grounded: hurt yes; order 0; 
+grounded: hurt no; order 0; 
+reached: has it no; x 1500.000; drops from 700.000; 
+dropped: has it no; y 1500.000; its y 1500.000; 
+the end: 

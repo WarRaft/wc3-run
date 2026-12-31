@@ -464,7 +464,7 @@ fn place_of(cpu: &mut dyn Cpu, p: u32) -> [f32; 3] {
     })
 }
 
-fn position_of(cpu: &mut dyn Cpu, widget: u32) -> [f32; 3] {
+pub(super) fn position_of(cpu: &mut dyn Cpu, widget: u32) -> [f32; 3] {
     let mover = method_of(cpu, widget, M_MOVER);
     room(3, |at| {
         fast(cpu, POSITION, mover, &[at]);

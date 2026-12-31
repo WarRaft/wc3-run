@@ -60,8 +60,9 @@ const A_RANGE: (u32, u32) = (0x254, 8);
 const A_SPEED: u32 = 0x1AC;
 const A_ENABLED: u32 = 0x8_0000;
 /// Its timers, as UjAPI counts them: until it reacts, it may strike again,
-/// the blow lands, the arm's back, it guards, it looks for a target.
-const A_TIMERS: [u32; 6] = [0x1C4, 0x1D8, 0x1EC, 0x200, 0x280, 0x294];
+/// the blow lands, the arm's back, it guards, it looks for a
+/// target, it's out of a fight.
+const A_TIMERS: [u32; 7] = [0x1C4, 0x1D8, 0x1EC, 0x200, 0x280, 0x294, 0x3D8];
 /// A timer's methods (thiscall: where): how long it is, again, what's left,
 /// how long it's been.
 const TIMER_TIMES: [u32; 4] = [0x10, 0x14, 0x18, 0x1C];
@@ -417,6 +418,12 @@ fn set_slots(c: &mut Call) -> u64 {
     0
 }
 
+/// The item in a slot of the native's unit.
+pub(super) fn in_slot(c: &mut Call, slot: u32) -> u32 {
+    let handle = c.arg(0);
+    c.cpu.call(N_SLOT, &[handle, slot])
+}
+
 /// The item of a type a unit carries, the `n`th of them.
 fn carried(c: &mut Call, n: u32) -> u64 {
     let (handle, kind) = (c.arg(0), c.arg(1));
@@ -462,7 +469,12 @@ fn needs(c: &mut Call) -> u64 {
 // A corpse raised, a hero revived, one that lives moved there.
 
 fn revive(c: &mut Call) -> u64 {
-    let (handle, x, y) = (c.arg(0), given(c, 1), given(c, 2));
+    let (x, y) = (given(c, 1), given(c, 2));
+    raise(c, x, y)
+}
+
+pub(super) fn raise(c: &mut Call, x: Option<u32>, y: Option<u32>) -> u64 {
+    let handle = c.arg(0);
     let (Some(u), Some(x), Some(y)) = (unit(c), x, y) else { return 0 };
     if rd(u + STATE) & DEAD == 0 {
         with(&[x, y], |at| c.cpu.call(N_POSITION, &[handle, at, at + 4]));
