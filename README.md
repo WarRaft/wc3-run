@@ -153,6 +153,6 @@ its code as the **guest**:
 | [docs/storm-dll.md](docs/storm-dll.md) | the game without Storm.dll, each of its modules, Storm as the reference MPQ reader |
 | [docs/extensions.md](docs/extensions.md) | what the original never did: natives, frames, transitions, a map's features; the game's reading of tables, FDF, JPEG |
 | [docs/reforged-api.md](docs/reforged-api.md) | Reforged's natives in jvm: the comparison with UjAPI, the plan |
-| [docs/jass-vm.md](docs/jass-vm.md) | our JASS VM in the game, the debugger, a script's state |
+| [docs/jass-vm.md](docs/jass-vm.md) | our JASS VM in the game, a map's AngelScript, the debugger, a script's state |
 | [docs/saves.md](docs/saves.md) | saving and loading |
 | [docs/host.md](docs/host.md) | in another program's window, a mod's DLLs, the display |

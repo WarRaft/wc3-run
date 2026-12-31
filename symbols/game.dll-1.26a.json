@@ -13890,6 +13890,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F459B90",
+      "name": "JassCodes_Grow",
+      "conv": "fastcall",
+      "about": "A place more in the array of codes' addresses ([t+0x2888]: +4 how many, +8 where).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F45A040",
       "name": "JassRegister_Destructor",
       "conv": "fastcall",
@@ -13914,10 +13922,25 @@
       "source": "manual"
     },
     {
+      "at": "0x6F45AFA0",
+      "name": "JassCodes_Find",
+      "conv": "thiscall",
+      "about": "A code's record by its bytecode address in [t+0x2890]; pops 8. 0: none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F45B1A0",
       "name": "JassVM_ReleaseString",
       "conv": "thiscall",
       "about": "A string's reference let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F45B2B0",
+      "name": "JassFunctions_NameAt",
+      "about": "The name of the function that starts at a bytecode address (what a save has for a code), <null> for none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -13949,6 +13972,14 @@
       "at": "0x6F45C0D0",
       "name": "JassFrame_New",
       "about": "A frame from the pool (0x6FAB728C).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F45C590",
+      "name": "JassCodes_Add",
+      "conv": "thiscall",
+      "about": "(the table [t+0x2890]; a bytecode address, 0, 0): a record for a code's number by its address: +0 the address, +0x18 the number (both the caller's to set).",
       "status": "replaced",
       "source": "manual"
     },

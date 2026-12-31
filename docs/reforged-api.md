@@ -34,7 +34,7 @@ lines). `tests/maps/reforged.sh` does all of it but Reforged.
   stays; a constant that's new gets a number of ours if Reforged's is taken.
   What a map means is the constant's name, not the number.
 - **They're jvm's**: declared only for a build for jvm (`[build] script=jvm`),
-  and for AngelScript of ours once it runs here. Another map of 1.26a doesn't
+  and for AngelScript run by us (`script=as`, no UjAPI). Another map of 1.26a doesn't
   see them.
 - **Lua** goes by Reforged, which has it (not a must); **AngelScript** is
   ours to support, as near UjAPI's as can be.
@@ -364,8 +364,8 @@ from what the game already has to what it hasn't at all.
    abilities, two fields of an item), Reforged's water (12, on 1.26a's). Left:
    cinematics by a model. To be agreed on one by one; until then
    declared, doing nothing, said in the log once.
-9. **Reforged's Blizzard.j** (150 functions new or changed, none of them on
-   natives jvm lacks): each as its natives come.
+
+Not taken: Reforged's Blizzard.j (the user, 2026-12-30): functions, not natives.
 
 ## To be decided
 

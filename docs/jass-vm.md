@@ -38,6 +38,26 @@ functions and waiting threads, natives called, the save) is said in
   `ExecuteCode`) is the game's own `ExecuteFunc` of the function's name: a
   thread of its own, with what the game gives it.
 
+## AngelScript
+
+A map's `war3map.as` (else `Scripts\war3map.as`) and what it includes run by
+AngelScript's own compiler and VM ([as-cpp](../../as-cpp)) beside the map's
+JASS, UjAPI's way; how, in `src/jass/angelscript.rs`'s comment. With UjAPI
+(`-mod`) it's UjAPI's to run.
+
+- `Jass::` has the game's `common.j`, `common.ai`'s natives and `jvm.j`. A
+  script calling UjAPI's own natives (`Jass::IsUnitAlive`) doesn't build.
+- One that doesn't build: said in the log with its lines, the map runs with its
+  JASS alone (an editor's build says it before).
+- The game saves a `code` by its function's name, which ours haven't: a save
+  keeps them by number (`own_codes`, `give_codes`), the jvm's own too.
+- Sleeps in a trigger's action are the game's (by the clock); all others a
+  timer's, the same on every machine and over a save.
+- Checked by `MAP=angelscript tests/maps/reforged.sh`: the same map under UjAPI,
+  the replay turn for turn, the save.
+- Left: built twice as a game starts (`config`'s VM and the map's, ~0.15 s
+  each); no debugger for it.
+
 ## What the game's interpreter does, kept
 
 - Integers wrap; reals are the game's softfloat.
