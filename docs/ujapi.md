@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-994 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1076 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -32,6 +32,8 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | hashtables synced | `reforged_input.rs` | `events` | below |
 | a type's lists of abilities (`UNIT_SF_ABILITY_LIST`, `UNIT_SF_HERO_ABILITY_LIST`) | `reforged_unit_fields.rs` | `events` | below |
 | frames: points read, names, styles, backdrops, highlights, lists' items, grids | `frame_more.rs` | `panels` | below |
+| a unit's weapons by index, armour, speed, growth, items, hero's part; `ReviveUnit`; widgets; `IsUnitPlaceableAtById`; time stamps, the fog's and pathing's beats | `unit_stats.rs` | `unit-stats` | below |
+| a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
 
 **Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
 the order it was set); an item, a name are among what the script made
@@ -91,6 +93,25 @@ handle is put only where there's one of that number.
 - **Fields' texts**: what isn't there is "" (its: "Default String"). A type's
   lists of abilities can't be set: false (its: the type's changed, for the units
   made after).
+- **A weapon by its index**: 0 and 1; another is 0 and sets nothing (its: the
+  memory beside). `SetUnitBonusDamageByIndex` leaves the base (its: added to it
+  too). `GetUnitAttacksEnabledIndex`: 1 the first, 2 the second, 3 both (its:
+  always 3).
+- **Growth off**: the unit's own part goes, a hero's attributes' stays, and one
+  set meanwhile is ignored, as its; on again it's what it was (its: the type's).
+  A unit of no mana has none.
+  A house's life doesn't grow, and its flag says so (its: yes).
+- **An inventory** has six places in 1.26a: more slots are six (its: past the
+  array). An inventory's size is of those who can carry, as the game's.
+- **`SetHeroPrimaryAttribute`** gives the damage the new one's (its: the old's
+  stays).
+- **`GetWidgetName`** of a destructable is its name (its: "Default String").
+- **A damage's record** is the game's (its, under our emulator: the memory
+  beside); outside a damage's event 0 and no (its: a crash). `GetEventPreDamage`
+  is what the armour and the types were given; set in DAMAGING it's the damage,
+  later only what's said.
+- **`GetTimeStamp`** is the player's own clock, as its: another for each, only
+  to be shown. After a load `GetGameTimeStamp(true)` is when it was loaded.
 - **`CreateIllusion...`**: the facing in degrees, as everywhere (its: radians).
 
 `GetUnitSelected` is what this computer has selected, as its: another for each
@@ -98,12 +119,13 @@ player until `SyncSelections`.
 
 ## Left
 
-1414, by subject: models in frames 40, frames 10, sprites 113, conversions and `HandleTo...` 92,
+1332, by subject: models in frames 40, frames 10, sprites 113, conversions and `HandleTo...` 92,
 doodads 79, trackables 73, effects and lightnings 55, the camera 53, items 49,
-triggers (`GetEventDamageExtra`, flags) 45, types' fields 40, text tags 37,
+triggers (`GetEventDamageExtra`, its extra types, `GetEventIsCritical`) 36, types' fields 40, text tags 37,
 buffs' arrays 35, abilities made and cast 32, orders 29, destructables 25,
 projectiles 20, text files 15, a variable synced by its name 12, units and
-heroes 215, the rest 284. By what maps use first: `jvm.j` hasn't it, the build
+heroes 148 (an inventory's ranges, the reductions apart, resources, textures,
+attacks ordered), the rest 278. By what maps use first: `jvm.j` hasn't it, the build
 names it.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,

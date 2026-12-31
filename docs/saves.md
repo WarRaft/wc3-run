@@ -50,12 +50,22 @@ at 2 s. With the computer busy the game's time falls behind the clock and the
 sleeps catch up at once: all 200 lost then. So the tests with a sleep across
 a save (`reforged.sh`, `execute.sh`) are run one at a time.
 
+## Not the same after a load
+
+The game's own, found so with its own code (`WC3RUN_REPLACE=0`) as with ours:
+
+- The game draws a new seed when it loads: `GetRandomInt` and an attack's dice
+  give others each time, and an attack begun after it lands up to 0.15 s later.
+- A periodic timer whose function calls `SaveGame` runs that turn again: its
+  function is called once more at once. So a test saves by a timer of its own,
+  once, between its steps, with no fight on.
+
 ## Checked
 
 `tests/maps/saveload.sh`: the map `tests/maps/saveload` saves itself and
 writes its state at 3 s, its save loaded writes it again: globals, a
 hashtable, an array, a unit walking, a timer, a thread asleep across the
-save, the generator's next numbers, Player 2's AI counting into its gold
+save, Player 2's AI counting into its gold
 (`map/wc3run-saveload.ai`; the map is melee in `war3map.w3i` so a computer
 gets an AI). Game.dll's own functions, ours, our JASS VM (`WC3RUN_JASS=1`)
 and the game on Windows give the same files (the VM of `tests/windows`, when

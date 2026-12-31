@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 15;
+const VERSION: u32 = 16;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1578,7 +1578,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     }
     if version >= 9 {
         crate::game::reforged_units::load(cpu, &mut r)?;
-        crate::game::reforged_damage::load(&mut r)?;
+        crate::game::reforged_damage::load(&mut r, version >= 16)?;
         crate::game::reforged_orders::load(&mut r)?;
     } else {
         crate::game::reforged_damage::forget();

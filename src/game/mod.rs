@@ -65,6 +65,7 @@ mod tiny;
 mod tiny_sites;
 mod frees;
 mod frees_sites;
+pub mod unit_stats;
 pub mod war3images;
 pub mod handlelists;
 pub mod deaths;

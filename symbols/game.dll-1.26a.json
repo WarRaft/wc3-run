@@ -549,6 +549,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F077590",
+      "name": "Unit_SpeedAdded",
+      "conv": "thiscall",
+      "about": "The most its abilities add (where).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0787D0",
       "name": "Unit_Ability",
       "conv": "thiscall",
@@ -956,6 +964,21 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0F10E0",
+      "name": "Inventory_OrderPick",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F1220",
+      "name": "Inventory_WhyNotGive",
+      "conv": "thiscall",
+      "about": "0 or the error.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0F1810",
       "name": "Inventory_ToSlot",
       "conv": "thiscall",
@@ -1008,6 +1031,14 @@
       "name": "Inventory_MayDrop",
       "conv": "thiscall",
       "about": "(this: an inventory; an item): 0 if it may be dropped, else why not.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F9450",
+      "name": "Inventory_OrderDrop",
+      "conv": "thiscall",
+      "about": "An item dropped, given, pawned: the ranges are the game's constants.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1202,6 +1233,36 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2019F0",
+      "name": "Move_SpeedAsk",
+      "conv": "thiscall",
+      "about": "(Base + added) * percent, within the bounds (where).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F201C60",
+      "name": "Move_Speed",
+      "conv": "thiscall",
+      "about": "Move_SpeedAsk, or 0 of one that can't move.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F201D50",
+      "name": "Move_SpeedAnew",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F202F30",
+      "name": "Move_SetBase",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F207B10",
       "name": "HeroAbilities_LearnButton",
       "conv": "fastcall",
@@ -1286,6 +1347,14 @@
       "name": "Damage_Init",
       "conv": "thiscall",
       "about": "(the amount's place, 1 << the damage's type, the source, the flags, the weapon's type; pops 20) a damage's record (Unit_TakeDamage) made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F255800",
+      "name": "Damage_Scale",
+      "conv": "thiscall",
+      "about": "Both a record's amounts by a factor.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1528,6 +1597,21 @@
       "source": "manual"
     },
     {
+      "at": "0x6F26D270",
+      "name": "Armour_Reduction",
+      "conv": "fastcall",
+      "about": "The part an armour takes off (where, the armour).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26D300",
+      "name": "Damage_TypeFactor",
+      "conv": "fastcall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F26DD30",
       "name": "Unit_SetWalkSpeed",
       "conv": "thiscall",
@@ -1541,6 +1625,21 @@
       "conv": "fastcall",
       "about": "(a unit, where to): its look's axes in a frame (set by Sprite_TurnedBy).",
       "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26DE00",
+      "name": "Unit_SetMoveSpeed",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26EB50",
+      "name": "Unit_ExperienceFor",
+      "conv": "thiscall",
+      "about": "What a hero needs for the level after this one; 0 of others.",
+      "status": "replaced",
       "source": "manual"
     },
     {
@@ -1596,6 +1695,14 @@
       "name": "Unit_ArmorSound",
       "conv": "thiscall",
       "about": "A method: its armour's kind, for the sound of a blow.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F277E90",
+      "name": "Building_CellTest",
+      "conv": "thiscall",
+      "about": "A cell of a footprint, for Building_WhyNotOnGround.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1894,6 +2001,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F295350",
+      "name": "Building_WhyNotOnGround",
+      "conv": "fastcall",
+      "about": "Building_WhyNot's look at the units and the ground (edx its record).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2964E0",
       "name": "Unit_EndTasks",
       "conv": "thiscall",
@@ -1914,6 +2029,14 @@
       "name": "Unit_FireDamaged",
       "conv": "thiscall",
       "about": "(the amount's place, the source; pops 8) EVENT_UNIT_DAMAGED (0x80234) told, if a trigger is there for it: its data (class 'udad': +0x30 the amount, +0x34 the source's id, +0x3C the unit's). Copied for DAMAGING of ours, its call of Unit_FireEvent hooked.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F297400",
+      "name": "Unit_Raised",
+      "conv": "fastcall",
+      "about": "The end of a raising told.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2057,6 +2180,14 @@
       "name": "UnitType_RegenType",
       "conv": "fastcall",
       "about": "(the type): when its life grows (`uhrt`): 0 never, 1 always, 2 on blight, 3 by day, 4 by night.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F29BE60",
+      "name": "UnitType_Life",
+      "conv": "fastcall",
+      "about": "Where, the type.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2309,6 +2440,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2A50C0",
+      "name": "Building_WhyNot",
+      "conv": "fastcall",
+      "about": "Whether a type may stand somewhere: 0 or the error (0x44, 0x43, 0xBA). The type, x; y, synced, fog, builder, player, units unseen, own, moved away, 4 masks, a footprint more, one made.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2A60F0",
       "name": "Unit_DieAtOnce",
       "conv": "fastcall",
@@ -2325,6 +2464,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2A64A0",
+      "name": "Unit_Healed",
+      "conv": "thiscall",
+      "about": "Told of life given (by whose, how much).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2A6750",
       "name": "UnitTypes_Fill",
       "conv": "thiscall",
@@ -2337,6 +2484,14 @@
       "name": "Unit_Pause",
       "conv": "fastcall",
       "about": "PauseUnit's: its flag (+0x5c, 0x200000), then 0x6f2a6440.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2A81F0",
+      "name": "Hero_Revive",
+      "conv": "thiscall",
+      "about": "A dead hero back (the place, its effect); 0 with no food.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3988,6 +4143,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F32F0",
+      "name": "Error_Name",
+      "conv": "fastcall",
+      "about": "An error's name in the skin.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F4200",
       "name": "GameUI_IsMode",
       "conv": "thiscall",
@@ -5256,6 +5419,14 @@
       "name": "CommandButtonData_SetSpell",
       "conv": "thiscall",
       "about": "(a spell, 0 for none): one with a longer cooldown stays.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F353E10",
+      "name": "InfoPanel_Armour",
+      "conv": "thiscall",
+      "about": "The armour's card (the unit, what's added and taken).",
       "status": "replaced",
       "source": "manual"
     },
@@ -14519,6 +14690,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F40FAD0",
+      "name": "Player_OwnsAgain",
+      "conv": "thiscall",
+      "about": "A unit raised is its owner's again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F40FD30",
       "name": "Player_AddTech",
       "conv": "thiscall",
@@ -14627,6 +14806,22 @@
       "name": "Selection_Main",
       "conv": "thiscall",
       "about": "A player's selection: the unit whose commands and items are shown.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F426BF0",
+      "name": "World_BeatPathing",
+      "conv": "thiscall",
+      "about": "Its timer (+0x294, event 0x8026A) begun or stopped: 0.03 s.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F426C50",
+      "name": "World_BeatFog",
+      "conv": "thiscall",
+      "about": "Its timer (+0x280, event 0x80269) begun or stopped: 0.4 s.",
       "status": "replaced",
       "source": "manual"
     },
@@ -15364,6 +15559,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F477180",
+      "name": "Value_At",
+      "conv": "thiscall",
+      "about": "A growing value after a time, within its least and most (where, the time).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F477350",
       "name": "Value_Set",
       "conv": "thiscall",
@@ -15412,10 +15615,38 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4775D0",
+      "name": "GameTimer_Elapsed",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4776B0",
+      "name": "GameTimer_Timeout",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4776E0",
+      "name": "GameTimer_Period",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4778F0",
       "name": "Timer_Begin",
       "conv": "thiscall",
       "about": "(this: a timer; real* time, int event, the agent told, 0, 0) (pops 20).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4779F0",
+      "name": "GameTimer_Remaining",
+      "conv": "thiscall",
       "status": "replaced",
       "source": "manual"
     },
@@ -15440,6 +15671,13 @@
       "name": "Agent_Referred",
       "conv": "thiscall",
       "about": "The agent a reference in another is to (two numbers, -1 both: none).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F478C80",
+      "name": "Value_SetRate",
+      "conv": "thiscall",
       "status": "replaced",
       "source": "manual"
     },

@@ -2042,3 +2042,30 @@ mod tests {
         }
     }
 }
+
+/// How far the player's clock is from UTC at that time (Unix seconds),
+/// seconds.
+#[cfg(unix)]
+pub fn utc_offset(at: i64) -> i64 {
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    let at = at as libc::time_t;
+    if unsafe { libc::localtime_r(&at, &mut tm) }.is_null() { 0 } else { tm.tm_gmtoff as i64 }
+}
+
+#[cfg(windows)]
+pub fn utc_offset(_: i64) -> i64 {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        fn GetTimeZoneInformation(to: *mut i32) -> u32;
+    }
+    // Minutes: UTC's less the clock's; more of the standard time, of the
+    // daylight one (its answer: 1, 2).
+    let mut zone = [0i32; 43];
+    let now = unsafe { GetTimeZoneInformation(zone.as_mut_ptr()) };
+    let more = match now {
+        1 => zone[21],
+        2 => zone[42],
+        _ => 0,
+    };
+    -60 * (zone[0] + more) as i64
+}

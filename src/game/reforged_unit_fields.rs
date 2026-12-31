@@ -117,10 +117,10 @@ const IN_THE_WAY: u32 = 0x6F26_F230;
 const SET_IN_THE_WAY: u32 = 0x6F47_6250;
 const PATHING: u32 = 0x6F26_F190;
 /// A value now (thiscall: where to), set (thiscall: where from).
-const NOW: u32 = 0x6F47_73A0;
-const SET_NOW: u32 = 0x6F47_7350;
+pub(super) const NOW: u32 = 0x6F47_73A0;
+pub(super) const SET_NOW: u32 = 0x6F47_7350;
 /// How far a unit's seen to see, by its sight now (thiscall: the unit).
-const SEES: u32 = 0x6F29_F150;
+pub(super) const SEES: u32 = 0x6F29_F150;
 /// The script's state (fastcall: the game), at 0x80 whether it's day
 /// (fastcall).
 const GAME: u32 = 0x6FAB_65F4;
@@ -136,8 +136,8 @@ const N_SPEED: u32 = 0x6F3C_5810;
 const N_SET_SPEED: u32 = 0x6F3C_5C40;
 const N_HEIGHT: u32 = 0x6F3C_5DA0;
 const N_SET_HEIGHT: u32 = 0x6F3C_5C60;
-const N_TURN: u32 = 0x6F3C_5D40;
-const N_SET_TURN: u32 = 0x6F3C_5CB0;
+pub(super) const N_TURN: u32 = 0x6F3C_5D40;
+pub(super) const N_SET_TURN: u32 = 0x6F3C_5CB0;
 const N_ACQUIRE: u32 = 0x6F3C_5D10;
 const N_SET_ACQUIRE: u32 = 0x6F3C_5CF0;
 const N_SET_SCALE: u32 = 0x6F3C_62D0;
@@ -464,7 +464,7 @@ fn method(cpu: &mut dyn Cpu, object: u32, m: u32, args: &[u32]) -> u32 {
 }
 
 /// A real of an object's, by its first method.
-fn set_real(cpu: &mut dyn Cpu, at: u32, to: u32) {
+pub(super) fn set_real(cpu: &mut dyn Cpu, at: u32, to: u32) {
     with_word(to, |w| method(cpu, at, 0, &[w, 1]));
 }
 
@@ -516,11 +516,11 @@ fn seen_list(cpu: &mut dyn Cpu, unit: u32, at: u32, weapon: u32) -> u32 {
     if many == 0 { 0 } else { rd(list + 4 * weapon.min(many - 1)) }
 }
 
-fn hero(unit: u32) -> Option<u32> {
+pub(super) fn hero(unit: u32) -> Option<u32> {
     Some(rd(unit + HERO)).filter(|h| *h != 0 && ((rd(unit + TYPE) >> 24) as u8).is_ascii_uppercase())
 }
 
-fn attack(unit: u32) -> Option<u32> {
+pub(super) fn attack(unit: u32) -> Option<u32> {
     Some(rd(unit + ATTACK)).filter(|a| *a != 0)
 }
 
@@ -533,7 +533,7 @@ fn mover(cpu: &mut dyn Cpu, unit: u32) -> Option<u32> {
 
 fn nothing(_: &mut dyn Cpu, _: u32) {}
 
-fn show(cpu: &mut dyn Cpu, unit: u32) {
+pub(super) fn show(cpu: &mut dyn Cpu, unit: u32) {
     fast(cpu, SHOW_AGAIN, unit, 0);
 }
 
@@ -546,15 +546,15 @@ fn grows(cpu: &mut dyn Cpu, unit: u32) {
     fast(cpu, GROWTH, unit, 0);
 }
 
-fn life_grows(cpu: &mut dyn Cpu, unit: u32) {
+pub(super) fn life_grows(cpu: &mut dyn Cpu, unit: u32) {
     fast(cpu, LIFE_GROWS, unit, 0);
 }
 
-fn mana_grows(cpu: &mut dyn Cpu, unit: u32) {
+pub(super) fn mana_grows(cpu: &mut dyn Cpu, unit: u32) {
     fast(cpu, MANA_GROWS, unit, 0);
 }
 
-fn attributes(cpu: &mut dyn Cpu, unit: u32) {
+pub(super) fn attributes(cpu: &mut dyn Cpu, unit: u32) {
     if let Some(h) = hero(unit) {
         fast(cpu, BY_ATTRIBUTES, h, 0);
         show(cpu, unit);

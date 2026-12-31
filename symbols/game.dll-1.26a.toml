@@ -9475,3 +9475,178 @@ name = "ListBox_RemoveItem"
 conv = "thiscall"
 about = "By its number."
 
+[[function]]
+at = 0x6F426C50
+name = "World_BeatFog"
+conv = "thiscall"
+about = "Its timer (+0x280, event 0x80269) begun or stopped: 0.4 s."
+
+[[function]]
+at = 0x6F426BF0
+name = "World_BeatPathing"
+conv = "thiscall"
+about = "Its timer (+0x294, event 0x8026A) begun or stopped: 0.03 s."
+
+[[function]]
+at = 0x6F2A50C0
+name = "Building_WhyNot"
+conv = "fastcall"
+about = "Whether a type may stand somewhere: 0 or the error (0x44, 0x43, 0xBA). The type, x; y, synced, fog, builder, player, units unseen, own, moved away, 4 masks, a footprint more, one made."
+
+[[function]]
+at = 0x6F295350
+name = "Building_WhyNotOnGround"
+conv = "fastcall"
+about = "Building_WhyNot's look at the units and the ground (edx its record)."
+
+[[function]]
+at = 0x6F277E90
+name = "Building_CellTest"
+conv = "thiscall"
+about = "A cell of a footprint, for Building_WhyNotOnGround."
+
+[[function]]
+at = 0x6F26D270
+name = "Armour_Reduction"
+conv = "fastcall"
+about = "The part an armour takes off (where, the armour)."
+
+[[function]]
+at = 0x6F2A81F0
+name = "Hero_Revive"
+conv = "thiscall"
+about = "A dead hero back (the place, its effect); 0 with no food."
+
+[[function]]
+at = 0x6F40FAD0
+name = "Player_OwnsAgain"
+conv = "thiscall"
+about = "A unit raised is its owner's again."
+
+[[function]]
+at = 0x6F29BE60
+name = "UnitType_Life"
+conv = "fastcall"
+about = "Where, the type."
+
+[[function]]
+at = 0x6F2A64A0
+name = "Unit_Healed"
+conv = "thiscall"
+about = "Told of life given (by whose, how much)."
+
+[[function]]
+at = 0x6F297400
+name = "Unit_Raised"
+conv = "fastcall"
+about = "The end of a raising told."
+
+[[function]]
+at = 0x6F26EB50
+name = "Unit_ExperienceFor"
+conv = "thiscall"
+about = "What a hero needs for the level after this one; 0 of others."
+
+[[function]]
+at = 0x6F077590
+name = "Unit_SpeedAdded"
+conv = "thiscall"
+about = "The most its abilities add (where)."
+
+[[function]]
+at = 0x6F2019F0
+name = "Move_SpeedAsk"
+conv = "thiscall"
+about = "(Base + added) * percent, within the bounds (where)."
+
+[[function]]
+at = 0x6F201C60
+name = "Move_Speed"
+conv = "thiscall"
+about = "Move_SpeedAsk, or 0 of one that can't move."
+
+[[function]]
+at = 0x6F201D50
+name = "Move_SpeedAnew"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F202F30
+name = "Move_SetBase"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F26DE00
+name = "Unit_SetMoveSpeed"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F477180
+name = "Value_At"
+conv = "thiscall"
+about = "A growing value after a time, within its least and most (where, the time)."
+
+[[function]]
+at = 0x6F353E10
+name = "InfoPanel_Armour"
+conv = "thiscall"
+about = "The armour's card (the unit, what's added and taken)."
+
+[[function]]
+at = 0x6F4776B0
+name = "GameTimer_Timeout"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F4776E0
+name = "GameTimer_Period"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F4779F0
+name = "GameTimer_Remaining"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F4775D0
+name = "GameTimer_Elapsed"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F0F9450
+name = "Inventory_OrderDrop"
+conv = "thiscall"
+about = "An item dropped, given, pawned: the ranges are the game's constants."
+
+[[function]]
+at = 0x6F0F10E0
+name = "Inventory_OrderPick"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F0F1220
+name = "Inventory_WhyNotGive"
+conv = "thiscall"
+about = "0 or the error."
+
+[[function]]
+at = 0x6F26D300
+name = "Damage_TypeFactor"
+conv = "fastcall"
+
+[[function]]
+at = 0x6F255800
+name = "Damage_Scale"
+conv = "thiscall"
+about = "Both a record's amounts by a factor."
+
+[[function]]
+at = 0x6F478C80
+name = "Value_SetRate"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F2F32F0
+name = "Error_Name"
+conv = "fastcall"
+about = "An error's name in the skin."

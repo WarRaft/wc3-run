@@ -123,6 +123,7 @@ mod record {
 /// attack for BlzGetEventIsAttack though the game counts it as one (its
 /// instruction that sets the flag has both: a bit the game has no use of).
 pub(super) const IS_ATTACK: u32 = 0x100;
+const IS_RANGED: u32 = 1;
 const BY_SCRIPT: u32 = 0x4000_0000;
 const SCRIPT_ATTACK: u32 = 0x6F3C_889F;
 /// How many attack's, damage's, weapon's types there are. (UnitDamageTarget
@@ -160,6 +161,11 @@ struct Damage {
     damage: u32,
     weapon: u32,
     is_attack: bool,
+    /// The record's: 1 << each type, its flags; the amount before the
+    /// armour and the types.
+    types: u32,
+    flags: u32,
+    before: u32,
 }
 
 /// An event being told: its data, its damage's record and the place of its
@@ -180,6 +186,10 @@ impl Now {
             damage: rd(r + record::DAMAGE).trailing_zeros() % 32,
             weapon: rd(r + record::WEAPON),
             is_attack: rd(r + record::FLAGS) & (IS_ATTACK | BY_SCRIPT) == IS_ATTACK,
+            types: rd(r + record::DAMAGE),
+            flags: rd(r + record::FLAGS),
+            // (As the armour's told of it, nothing has been taken off.)
+            before: BEFORE.lock().unwrap().iter().rev().find(|b| b.0 == r).map_or(rd(self.amount), |b| b.1),
         }
     }
 }
@@ -194,12 +204,33 @@ static AFTER: Mutex<Vec<((u32, u32), Damage)>> = Mutex::new(Vec::new());
 /// told of them.
 static SILENT: Mutex<Vec<u32>> = Mutex::new(Vec::new());
 
+/// The damages past `TAKE`'s start: the record, the amount it was given.
+static BEFORE: Mutex<Vec<(u32, u32)>> = Mutex::new(Vec::new());
+
+/// One of `BEFORE`, till the damage is done (or an exception caught past it).
+struct Given;
+
+impl Given {
+    fn new(record: u32) -> Given {
+        BEFORE.lock().unwrap().push((record, rd(record + record::AMOUNT)));
+        Given
+    }
+}
+
+impl Drop for Given {
+    fn drop(&mut self) {
+        BEFORE.lock().unwrap().pop();
+    }
+}
+
 /// The players' handicaps of damage, their bits.
 const ONE: u32 = 0x3F80_0000;
 static HANDICAPS: Mutex<[u32; 16]> = Mutex::new([ONE; 16]);
 /// What the map has triggers of: these bits.
 const HEARD_DAMAGING: u32 = 1;
 const HEARD_PLAYER_DAMAGED: u32 = 2;
+/// EVENT_UNIT_DAMAGED on our VM: for the amount before the armour.
+const HEARD_DAMAGED: u32 = 4;
 static HEARD: AtomicU32 = AtomicU32::new(0);
 
 struct Hooks {
@@ -221,10 +252,11 @@ fn switch() {
     let Some(h) = HOOKS.get() else { return };
     let heard = HEARD.load(Ordering::Relaxed);
     let handicapped = HANDICAPS.lock().unwrap().iter().any(|x| *x != ONE);
-    hook::set_switch(&h.take, heard & HEARD_DAMAGING != 0 || handicapped);
-    hook::set_switch(&h.told, heard != 0);
+    hook::set_switch(&h.take, heard & (HEARD_DAMAGING | HEARD_DAMAGED) != 0 || handicapped);
+    let heard = heard & (HEARD_DAMAGING | HEARD_PLAYER_DAMAGED) != 0;
+    hook::set_switch(&h.told, heard);
     for s in &h.natives {
-        hook::set_switch(s, heard != 0);
+        hook::set_switch(s, heard);
     }
 }
 
@@ -239,6 +271,7 @@ pub fn forget() {
     NOW.lock().unwrap().clear();
     AFTER.lock().unwrap().clear();
     SILENT.lock().unwrap().clear();
+    BEFORE.lock().unwrap().clear();
     *HANDICAPS.lock().unwrap() = [ONE; 16];
     HEARD.store(0, Ordering::Relaxed);
     switch();
@@ -251,13 +284,14 @@ pub fn save(w: &mut Vec<u8>) {
     let after = AFTER.lock().unwrap();
     saved::u32(w, after.len() as u32);
     for ((a, b), d) in after.iter() {
-        for x in [*a, *b, d.amount, d.attack, d.damage, d.weapon, d.is_attack as u32] {
+        for x in [*a, *b, d.amount, d.attack, d.damage, d.weapon, d.is_attack as u32, d.types, d.flags, d.before] {
             saved::u32(w, x);
         }
     }
 }
 
-pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+/// `whole`: with the record's own (since a save's version 16).
+pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), String> {
     forget();
     HEARD.store(r.u32()?, Ordering::Relaxed);
     for i in 0..16 {
@@ -266,7 +300,11 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
     }
     for _ in 0..r.u32()? {
         let id = (r.u32()?, r.u32()?);
-        let d = Damage { amount: r.u32()?, attack: r.u32()?, damage: r.u32()?, weapon: r.u32()?, is_attack: r.u32()? != 0 };
+        let mut d = Damage { amount: r.u32()?, attack: r.u32()?, damage: r.u32()?, weapon: r.u32()?, is_attack: r.u32()? != 0, ..Default::default() };
+        (d.types, d.before) = (1 << (d.damage % 32), d.amount);
+        if whole {
+            (d.types, d.flags, d.before) = (r.u32()?, r.u32()?, r.u32()?);
+        }
         AFTER.lock().unwrap().push((id, d));
     }
     switch();
@@ -380,7 +418,9 @@ fn taken(c: &mut Call, h: &Hooks) -> u64 {
             wr(amount, 0);
             SILENT.lock().unwrap().push(record);
         }
+        let given = Given::new(record);
         let r = hook::call_fast(c.cpu, original, unit, 0, &[out, record, a, b]);
+        drop(given);
         if silent {
             SILENT.lock().unwrap().pop();
             if left < 0.0 && rd(unit + UNIT_FLAGS) & DEAD == 0 {
@@ -391,6 +431,7 @@ fn taken(c: &mut Call, h: &Hooks) -> u64 {
         let_go(c.cpu, unit);
         return r as u64;
     }
+    let _given = Given::new(record);
     hook::call_fast(c.cpu, original, unit, 0, &[out, record, a, b]) as u64
 }
 
@@ -563,6 +604,83 @@ fn set_weapon_type(c: &mut Call) -> u64 {
     set_type(c, WEAPONS, record::WEAPON, |t| t)
 }
 
+// The record's own, as UjAPI names it. Its flags are the game's, and an
+// attack that is one (not UnitDamageTarget's) has UjAPI's
+// DAMAGE_FLAG_ACTUAL_ATTACK: the bit that's the other way round here.
+
+fn flags(c: &mut Call) -> u64 {
+    damage(c.cpu).map_or(0, |d| shown_flags(d.flags)) as u64
+}
+
+pub(super) fn shown_flags(kept: u32) -> u32 {
+    let attack = kept & (IS_ATTACK | BY_SCRIPT) == IS_ATTACK;
+    kept & !BY_SCRIPT | if attack { BY_SCRIPT } else { 0 }
+}
+
+fn is_flag(c: &mut Call) -> u64 {
+    let flag = c.arg(0);
+    (flag != 0 && damage(c.cpu).is_some_and(|d| shown_flags(d.flags) & flag == flag)) as u64
+}
+
+fn set_flag(c: &mut Call) -> u64 {
+    let (flag, on) = (c.arg(0), c.arg(1) != 0);
+    let Some((_, n)) = changed(c.cpu) else { return 0 };
+    let at = n.record + record::FLAGS;
+    let mut to = if on { rd(at) | flag & !BY_SCRIPT } else { rd(at) & !(flag & !BY_SCRIPT) };
+    if flag & BY_SCRIPT != 0 {
+        to = if on { to & !BY_SCRIPT } else { to | BY_SCRIPT };
+    }
+    wr(at, to);
+    1
+}
+
+fn type_flags(c: &mut Call) -> u64 {
+    damage(c.cpu).map_or(0, |d| d.types) as u64
+}
+
+fn set_type_flags(c: &mut Call) -> u64 {
+    let to = c.arg(0);
+    if to == 0 {
+        return 0;
+    }
+    changed(c.cpu).is_some_and(|(_, n)| {
+        wr(n.record + record::DAMAGE, to);
+        true
+    }) as u64
+}
+
+/// With `false`: what UnitDamageTarget was told counts too.
+fn is_attack_ex(c: &mut Call) -> u64 {
+    let actual = c.arg(0) != 0;
+    damage(c.cpu).is_some_and(|d| if actual { d.is_attack } else { d.flags & IS_ATTACK != 0 }) as u64
+}
+
+fn is_ranged(c: &mut Call) -> u64 {
+    damage(c.cpu).is_some_and(|d| d.flags & IS_RANGED != 0) as u64
+}
+
+fn before(c: &mut Call) -> u64 {
+    damage(c.cpu).map_or(0, |d| d.before) as u64
+}
+
+/// Before the armour it's the damage; after it, only what's said of it.
+fn set_before(c: &mut Call) -> u64 {
+    let to = rd(c.arg(0));
+    if !f32::from_bits(to).is_finite() {
+        return 0;
+    }
+    match changed(c.cpu) {
+        Some((DAMAGING | PLAYER_DAMAGING, _)) => return set_damage(c),
+        Some((_, n)) => {
+            if let Some(b) = BEFORE.lock().unwrap().iter_mut().rev().find(|b| b.0 == n.record) {
+                b.1 = to;
+            }
+        }
+        None => {}
+    }
+    0
+}
+
 /// The life added, at most to the unit's whole; how much it was. (Reforged
 /// 3.0.1's, no word of it anywhere but its name: the source, `isItem` and
 /// `applyStatBonuses` are for bonuses of healing, which 1.26a hasn't, so they
@@ -606,6 +724,9 @@ fn event_source(c: &mut Call, original: u32) -> u64 {
 
 /// The game's number of a new event, its hooks on.
 fn number(event: u32) -> u32 {
+    if event == DAMAGED && super::features::vm() {
+        hear(HEARD_DAMAGED);
+    }
     let Some((_, ours)) = NUMBERS.into_iter().find(|(theirs, _)| *theirs == event) else { return event };
     match ours {
         PLAYER_DAMAGED => hear(HEARD_PLAYER_DAMAGED),
@@ -734,5 +855,14 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzGetEventWeaponType", signature: "()Hweapontype;", handler: weapon_type },
     Native { name: "BlzSetEventWeaponType", signature: "(Hweapontype;)B", handler: set_weapon_type },
     Native { name: "BlzGetEventIsAttack", signature: "()B", handler: is_attack },
+    Native { name: "GetEventDamageFlags", signature: "()I", handler: flags },
+    Native { name: "GetEventDamageIsFlag", signature: "(I)B", handler: is_flag },
+    Native { name: "SetEventDamageFlag", signature: "(IB)B", handler: set_flag },
+    Native { name: "GetEventDamageTypeFlags", signature: "()I", handler: type_flags },
+    Native { name: "SetEventDamageTypeFlags", signature: "(I)B", handler: set_type_flags },
+    Native { name: "GetEventIsAttackEx", signature: "(B)B", handler: is_attack_ex },
+    Native { name: "GetEventIsRanged", signature: "()B", handler: is_ranged },
+    Native { name: "GetEventPreDamage", signature: "()R", handler: before },
+    Native { name: "SetEventPreDamage", signature: "(R)V", handler: set_before },
     Native { name: "BlzUnitHeal", signature: "(Hunit;Hunit;RBB)R", handler: heal },
 ];

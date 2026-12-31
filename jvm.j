@@ -1643,6 +1643,90 @@ native GetTriggerFrameMouseButton takes nothing returns mousebuttontype
 native GetTriggerFrameInteger takes nothing returns integer
 native GetTriggerFrameBoolean takes nothing returns boolean
 native GetTriggerFrameVariableType takes nothing returns variabletype
+
+// UjAPI's: a damage's record, a unit's numbers, widgets, places, time.
+native GetEventDamageFlags takes nothing returns integer
+native GetEventDamageIsFlag takes integer flag returns boolean
+native SetEventDamageFlag takes integer flag, boolean isSet returns boolean
+native GetEventDamageTypeFlags takes nothing returns integer
+native SetEventDamageTypeFlags takes integer damageFlags returns boolean
+native GetEventIsAttackEx takes boolean checkActual returns boolean
+native GetEventIsRanged takes nothing returns boolean
+native GetEventPreDamage takes nothing returns real
+native SetEventPreDamage takes real damage returns nothing
+native UnitInventorySetSize takes unit whichUnit, integer size returns nothing
+native GetUnitItemSlots takes unit whichUnit returns integer
+native SetUnitItemSlots takes unit whichUnit, integer itemSlots returns nothing
+native GetUnitItem takes unit whichUnit, integer itemTypeId returns item
+native GetUnitItemEx takes unit whichUnit, integer itemTypeId, integer index returns item
+native GetUnitTotalDamageReduction takes unit whichUnit returns real
+native GetUnitCurrentSight takes unit whichUnit returns real
+native SetUnitCurrentSight takes unit whichUnit, real realValue returns nothing
+native GetUnitAttackRemainingCooldown takes unit whichUnit returns real
+native GetUnitAttackRemainingDamagePoint takes unit whichUnit returns real
+native GetUnitAttackRemainingBackswing takes unit whichUnit returns real
+native GetUnitAttackTypeByIndex takes unit whichUnit, integer attackIndex returns attacktype
+native SetUnitAttackTypeByIndex takes unit whichUnit, integer attackIndex, attacktype whichAttackType returns nothing
+native GetUnitWeaponTypeByIndex takes unit whichUnit, integer attackIndex returns weapontype
+native SetUnitWeaponTypeByIndex takes unit whichUnit, integer attackIndex, weapontype whichWeaponType returns nothing
+native GetUnitWeaponSoundByIndex takes unit whichUnit, integer attackIndex returns integer
+native SetUnitWeaponSoundByIndex takes unit whichUnit, integer attackIndex, integer weaponSound returns nothing
+native GetUnitBaseDamageByIndex takes unit whichUnit, integer attackIndex returns integer
+native SetUnitBaseDamageByIndex takes unit whichUnit, integer attackIndex, integer damage returns nothing
+native GetUnitBonusDamageByIndex takes unit whichUnit, integer attackIndex returns integer
+native SetUnitBonusDamageByIndex takes unit whichUnit, integer attackIndex, integer bonusDamage returns nothing
+native GetUnitDamageDicesSideByIndex takes unit whichUnit, integer attackIndex returns integer
+native SetUnitDamageDicesSideByIndex takes unit whichUnit, integer attackIndex, integer dicesSides returns nothing
+native GetUnitDamageDicesByIndex takes unit whichUnit, integer attackIndex returns integer
+native SetUnitDamageDicesByIndex takes unit whichUnit, integer attackIndex, integer dices returns nothing
+native GetUnitMinimumDamageByIndex takes unit whichUnit, integer attackIndex returns integer
+native GetUnitMaximumDamageByIndex takes unit whichUnit, integer attackIndex returns integer
+native GetUnitAttackRangeByIndex takes unit whichUnit, integer attackIndex returns real
+native SetUnitAttackRangeByIndex takes unit whichUnit, integer attackIndex, real range returns nothing
+native GetUnitAttackSpeed takes unit whichUnit returns real
+native SetUnitAttackSpeed takes unit whichUnit, real attackSpeed returns nothing
+native GetUnitAttackCooldownByIndex takes unit whichUnit, integer attackIndex returns real
+native SetUnitAttackCooldownByIndex takes unit whichUnit, integer attackIndex, real attackCooldown returns nothing
+native GetUnitBackswingPointByIndex takes unit whichUnit, integer attackIndex returns real
+native SetUnitBackswingPointByIndex takes unit whichUnit, integer attackIndex, real backswing returns nothing
+native GetUnitDamagePointByIndex takes unit whichUnit, integer attackIndex returns real
+native SetUnitDamagePointByIndex takes unit whichUnit, integer attackIndex, real damagePoint returns nothing
+native GetUnitAttackTimerTimeByIndex takes unit whichUnit, integer timerIndex, integer timeType returns real
+native GetUnitAttacksEnabledIndex takes unit whichUnit returns integer
+native GetUnitArmourType takes unit whichUnit returns defensetype
+native SetUnitArmourType takes unit whichUnit, defensetype whichArmour returns nothing
+native GetUnitArmour takes unit whichUnit returns real
+native SetUnitArmour takes unit whichUnit, real armour returns nothing
+native GetUnitBonusMoveSpeed takes unit whichUnit returns real
+native GetUnitTotalMoveSpeed takes unit whichUnit returns real
+native GetUnitBaseMoveSpeed takes unit whichUnit returns real
+native SetUnitBaseMoveSpeed takes unit whichUnit, real baseMoveSpeed returns nothing
+native GetUnitBonusMoveSpeedPercent takes unit whichUnit returns real
+native SetUnitBonusMoveSpeedPercent takes unit whichUnit, real bonusMoveSpeedPercent returns nothing
+native GetUnitTurnRate takes unit whichUnit returns real
+native SetUnitTurnRate takes unit whichUnit, real turnRate returns nothing
+native ReviveUnit takes unit whichUnit, real x, real y returns boolean
+native GetUnitLifeRegen takes unit whichUnit returns real
+native SetUnitLifeRegen takes unit whichUnit, real lifeRegen returns nothing
+native IsUnitLifeRegenEnabled takes unit whichUnit returns boolean
+native SetUnitLifeRegenEnabled takes unit whichUnit, boolean enable returns nothing
+native GetUnitManaRegen takes unit whichUnit returns real
+native SetUnitManaRegen takes unit whichUnit, real manaRegen returns nothing
+native IsUnitManaRegenEnabled takes unit whichUnit returns boolean
+native SetUnitManaRegenEnabled takes unit whichUnit, boolean enable returns nothing
+native GetHeroPrimaryAttribute takes unit whichUnit returns heroattribute
+native SetHeroPrimaryAttribute takes unit whichUnit, heroattribute whichHeroAttribute returns nothing
+native GetHeroExperienceCurrent takes unit whichUnit returns integer
+native GetHeroExperienceRequiredAt takes unit whichUnit, integer level returns integer
+native GetWidgetTypeId takes widget whichWidget returns integer
+native GetWidgetName takes widget whichWidget returns string
+native IsUnitPlaceableAtById takes integer unitTypeId, player whichPlayer, real x, real y, integer ignorePreventMask, integer extraPreventMask, integer ignoreRequiresMask, integer extraRequiresMask, boolean syncTest, boolean testFog, boolean ignoreInvisWidget, boolean ignoreOwnUnits, boolean moveBlockingUnits, boolean createFakeFootprint returns boolean
+native GetTimeStamp takes boolean isLocalTime, integer mode returns string
+native GetGameTimeStamp takes boolean isStart, integer mode returns string
+native GetFogHeartbeat takes nothing returns real
+native StartFogHeartbeat takes boolean isStart, real time returns nothing
+native GetPathingHeartbeat takes nothing returns real
+native StartPathingHeartbeat takes boolean isStart, real time returns nothing
 native ClearFrameAllPoints takes framehandle whichFrame returns nothing
 native SetFrameRelativePoint takes framehandle whichFrame, framepointtype point, framehandle relativeFrame, framepointtype relativePoint, real x, real y returns nothing
 native SetFrameAbsolutePoint takes framehandle whichFrame, framepointtype point, real x, real y returns nothing

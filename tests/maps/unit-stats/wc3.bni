@@ -1,0 +1,20 @@
+// UjAPI's natives of what a unit is and does (src/game/unit_stats.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=unit-stats tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/unit-stats.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/unit-stats-ujapi.w3x
