@@ -205,8 +205,8 @@ struct Game {
 }
 
 thread_local! {
-    /// The program whose map has AngelScript, and its `common.j`.
-    static SCRIPTED: RefCell<Option<(u32, String)>> = const { RefCell::new(None) };
+    /// The program whose map has AngelScript, and the game's scripts.
+    static SCRIPTED: RefCell<Option<(u32, angelscript::GameScripts)>> = const { RefCell::new(None) };
     /// Programs compiled, by the game's program.
     static PROGRAMS: RefCell<HashMap<u32, (Rc<Program>, Texts)>> = RefCell::new(HashMap::new());
     /// Ours, by their globals table.
@@ -367,8 +367,9 @@ fn on_compile(c: &mut Call) -> u64 {
         log::info!("jass: {what} ({name}) {how} ({} functions): its VMs ours", program.functions.len());
         PROGRAMS.with(|ps| ps.borrow_mut().insert(r, (program, texts)));
         if what == MAP_SCRIPT && let Some((_, common)) = names.iter().zip(&pairs).find(|(n, _)| n.ends_with("common.j")) {
-            let common = String::from_utf8_lossy(&cbytes(common.1)).into_owned();
-            SCRIPTED.with(|s| *s.borrow_mut() = Some((r, common)));
+            let ai = if angelscript::has() { game_file(c.cpu, "Scripts\\common.ai").unwrap_or_default() } else { Vec::new() };
+            let game = angelscript::GameScripts::new(&String::from_utf8_lossy(&cbytes(common.1)), &String::from_utf8_lossy(&ai));
+            SCRIPTED.with(|s| *s.borrow_mut() = Some((r, game)));
         }
     }
     r as u64
@@ -850,7 +851,7 @@ impl Host for Constants<'_, '_> {
 
 /// `Jass::`'s constants in the script; their handles are held.
 fn constants(host: &mut GameHost, running: &mut angelscript::Running) -> Result<(), String> {
-    let program = angelscript::constants(&running.common)?;
+    let program = angelscript::constants(&running.game)?;
     let vm = Vm::new(program.clone(), REALS);
     let mut c = Constants { natives: RefCell::new(vec![None; program.natives.len()]), host };
     let mut th = vm.thread(program.init, Vec::new(), &mut c);
@@ -859,8 +860,8 @@ fn constants(host: &mut GameHost, running: &mut angelscript::Running) -> Result<
         return Err(format!("the constants' values: {r:?}"));
     }
     let at: HashMap<&str, u32> = program.globals.iter().enumerate().map(|(i, g)| (g.name.as_str(), i as u32)).collect();
-    let common = running.common.clone();
-    let none = running.set_constants(|name| at.get(name).map(|&g| angelscript::given(&vm.global(g))).or_else(|| angelscript::literal(&common, name)));
+    let literals = angelscript::literals(&running.game);
+    let none = running.set_constants(|name| at.get(name).map(|&g| angelscript::given(&vm.global(g))).or_else(|| literals.get(name).cloned()));
     for (_, v) in &running.constants {
         if let ascript::Value::Handle(h @ 1..) = v {
             Host::handle(host, *h, true);
@@ -1651,6 +1652,20 @@ fn on_load(c: &mut Call) -> u64 {
     r as u64
 }
 
+/// A file as the game reads one (the map's, else the game's).
+fn game_file(cpu: &mut dyn Cpu, name: &str) -> Option<Vec<u8>> {
+    let (name, out) = (crate::win::new_cstr(name), crate::win::heap::alloc(8));
+    let read = hook::call_fast(cpu, ORIGINAL_LOAD_FILE.load(Ordering::Relaxed), name, out, &[out + 4, 0]);
+    crate::win::heap::free(name);
+    let (buf, size) = (rd(out), rd(out + 4));
+    crate::win::heap::free(out);
+    (read != 0 && buf != 0).then(|| {
+        let bytes = unsafe { mem::slice(buf, size) }.to_vec();
+        hook::call_fast(cpu, UNLOAD_FILE, buf, 1, &[]);
+        bytes
+    })
+}
+
 /// A map's script the game loads and the map hasn't (`[build]
 /// script=jvm`: its program `war3map.jvm` alone): the program's
 /// declarations (`Program::script`), read through the same loading from
@@ -1666,20 +1681,8 @@ fn on_load_file(c: &mut Call) -> u64 {
     if found != 0 || !(name == "war3map.j" || name == "scripts\\war3map.j") {
         return found as u64;
     }
-    let (jvm, out) = (crate::win::new_cstr("war3map.jvm"), crate::win::heap::alloc(8));
-    let read = hook::call_fast(c.cpu, original, jvm, out, &[out + 4, 0]);
-    crate::win::heap::free(jvm);
-    let (buf, size) = (rd(out), rd(out + 4));
-    crate::win::heap::free(out);
-    let (script, of) = if read == 0 || buf == 0 {
-        // Its script AngelScript's alone: an empty one for the game.
-        if !angelscript::has() || crate::mods::on() {
-            return 0;
-        }
-        (angelscript::STUB.as_bytes().to_vec(), "empty, its script is war3map.as")
-    } else {
-        let bytes = unsafe { mem::slice(buf, size) }.to_vec();
-        hook::call_fast(c.cpu, UNLOAD_FILE, buf, 1, &[]);
+    let jvm = game_file(c.cpu, "war3map.jvm");
+    let (script, of) = if let Some(bytes) = jvm {
         match Program::read(&bytes) {
             Ok(p) if !p.script.is_empty() => (p.script, "its war3map.jvm's declarations"),
             Ok(_) => return 0,
@@ -1688,6 +1691,12 @@ fn on_load_file(c: &mut Call) -> u64 {
                 return 0;
             }
         }
+    } else {
+        // Its script AngelScript's alone: an empty one for the game.
+        if !angelscript::has() || crate::mods::on() {
+            return 0;
+        }
+        (angelscript::STUB.as_bytes().to_vec(), "empty, its script is war3map.as")
     };
     let Some(alloc) = crate::loader::find("storm.dll").and_then(|s| crate::loader::export(s, "#401")) else { return 0 };
     let at = c.cpu.call(alloc, &[script.len() as u32 + 1, 0, 0, 0]) as u32;

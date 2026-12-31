@@ -10,7 +10,8 @@ fn where_an_include_is() {
 #[test]
 fn constants_put_in_place_have_their_values() {
     let common = "constant integer A = 1 // one\n    constant integer   B  =  0x10\nconstant integer C = 'hfoo'\nconstant integer D = A + 1\ninteger E = 5\n";
-    let of = |n| literal(common, n);
+    let all = literals(&GameScripts { common: common.into(), ai: String::new() });
+    let of = |n| all.get(n).cloned();
     assert_eq!((of("A"), of("B"), of("C")), (Some(V::Int(1)), Some(V::Int(16)), Some(V::Int(0x68666F6F))));
     assert_eq!((of("D"), of("E"), of("F")), (None, None, None));
 }
@@ -43,10 +44,10 @@ fn common() -> String {
 /// Texts, constants' values and state: a script goes on from a save.
 #[test]
 fn a_save_is_built_again() {
-    let common = &common();
-    let files = Sources { root: "war3map.as".into(), files: BTreeMap::from([("war3map.as".into(), b"#include \"lib\\\\a.as\"\nint n = Jass::MAX;".to_vec()), ("LIB\\A.as".into(), b"string s = \"x\";".to_vec())]) };
-    let mut one = of_save(common, &files).unwrap();
-    let none = one.set_constants(|n| literal(common, n));
+    let game = GameScripts { common: common(), ai: "native UnitAlive takes unit id returns boolean\n".into() };
+    let files = Sources { root: "war3map.as".into(), files: BTreeMap::from([("war3map.as".into(), b"#include \"lib\\\\a.as\"\nint n = Jass::MAX; bool f(unit u) { return Jass::UnitAlive(u); }".to_vec()), ("LIB\\A.as".into(), b"string s = \"x\";".to_vec())]) };
+    let mut one = of_save(&game, &files).unwrap();
+    let none = one.set_constants(|n| literals(&game).get(n).cloned());
     assert!(!none.contains(&"MAX".to_string()), "{none:?}");
     let mut w = Vec::new();
     one.save(&[], &mut w).unwrap();
