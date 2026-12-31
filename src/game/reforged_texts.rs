@@ -128,7 +128,7 @@ pub(super) use What::*;
 const WHATS: [What; 12] = [Icon, ActivatedIcon, X, Y, ActivatedX, ActivatedY, Tip, Extended, ActivatedTip, ActivatedExtended, ResearchTip, ResearchExtended];
 
 #[derive(Clone, PartialEq, Debug)]
-enum Value {
+pub(super) enum Value {
     Text(Vec<u8>),
     Number(u32),
 }
@@ -473,12 +473,37 @@ pub(super) fn show_again(cpu: &mut dyn Cpu, what: What) {
 /// A native's set: the type its first argument.
 fn set(c: &mut Call, what: What, level: u32, value: Value) -> u64 {
     let id = c.arg(0);
-    if put(c.cpu, id, what, level, &value) {
+    set_type(c.cpu, id, what, level, value);
+    0
+}
+
+pub(super) fn set_type(cpu: &mut dyn Cpu, id: u32, what: What, level: u32, value: Value) -> bool {
+    let done = put(cpu, id, what, level, &value);
+    if done {
         let level = if of_any_level(what) { 0 } else { level };
         kept(|k| k.set.insert((id, what, level), value));
-        show_again(c.cpu, what);
+        show_again(cpu, what);
     }
-    0
+    done
+}
+
+/// What of an ability's these natives have, by its place in the record.
+pub(super) fn what_of(at: Option<u32>) -> Option<What> {
+    let r = Ability { at: 0, levels: 1 };
+    let at = at?;
+    WHATS.into_iter().find(|w| list(r, *w).map(|l| l.0).or(number_at(r, *w)).or((*w == ActivatedIcon).then_some(ACTIVATED_ICON)) == Some(at))
+}
+
+/// The whole of a record's list of the profile's texts (not one it owns).
+pub(super) fn put_list(cpu: &mut dyn Cpu, list: u32, all: &[&[u8]]) {
+    let n = all.len() as u32;
+    if n > rd(list) || rd(list + 8) == 0 {
+        hook::call_fast(cpu, ROOM, list, 0, &[n.max(1)]);
+    }
+    if rd(list + 8) != 0 {
+        wr(list + 4, n);
+        all.iter().enumerate().for_each(|(i, t)| wr(rd(list + 8) + 4 * i as u32, lasting(t)));
+    }
 }
 
 fn argument(c: &mut Call, n: u32) -> Value {

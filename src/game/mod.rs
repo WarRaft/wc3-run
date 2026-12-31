@@ -103,6 +103,8 @@ pub mod triangles;
 mod trigger_strings;
 pub mod platforms;
 pub mod reforged;
+pub mod buffs;
+pub mod illusions;
 pub mod reforged_abilities;
 pub mod reforged_camera;
 pub mod reforged_damage;

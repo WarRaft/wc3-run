@@ -1,0 +1,11 @@
+// B000's.
+[w3a]
+version=2
+
+[A000]
+_parent=Apoi
+Name="Own poison"
+BuffID[1]="B000"
+DataA[1]=9.0
+Dur[1]=7.0
+HeroDur[1]=3.0

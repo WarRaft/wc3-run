@@ -45,7 +45,7 @@ fn jvm_j_is_what_wc3_run_gives() {
     // Its types: each handle type a signature names declared in it (or the game's).
     for sig in registered.values() {
         for t in sig.split('H').skip(1).map(|s| s.split(';').next().unwrap()) {
-            assert!(["trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect", "hashtable", "pathingtype", "startlocprio", "destructable", "itemtype"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
+            assert!(["handle", "trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect", "hashtable", "pathingtype", "startlocprio", "destructable", "itemtype"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
         }
     }
 }
@@ -57,6 +57,9 @@ const LEFT_OUT: &[&str] = &["playercolor", "playerunitevent", "unitevent", "game
 
 /// Where jvm.j's isn't Reforged's: said in docs/reforged-api.md.
 const OTHERWISE: &[&str] = &["ITEM_TYPE_EQUIPMENT"];
+
+/// The same of types: UjAPI's, whose natives of buffs take a field by levels.
+const TYPES_OTHERWISE: &[&str] = &["abilityintegerlevelfield", "abilityreallevelfield", "abilitybooleanlevelfield", "abilitystringlevelfield"];
 
 /// jvm.j against the comparison's tables (tools/api.py): a type, a native,
 /// a constant of Reforged's is declared as Reforged declares it, and what
@@ -82,6 +85,9 @@ fn jvm_j_is_reforgeds() {
     }
     for row in include_str!("../../inventory/api/types.tsv").lines().skip(1) {
         let c: Vec<&str> = row.split('\t').collect();
+        if TYPES_OTHERWISE.contains(&c[0]) {
+            continue;
+        }
         assert_eq!(types.get(c[0]).map(String::as_str), Some(c[1]), "type {}", c[0]);
     }
     for row in include_str!("../../inventory/api/globals.tsv").lines().skip(1) {
