@@ -1,6 +1,6 @@
 # What the player clicks (WC3RUN_SCRIPT, a step a line). The panel opened by
 # its button; both rings put on, the potion drunk.
-+3000ms:click 0.725 0.795
++3000ms:click 0.651 0.793
 +3800ms:click 0.425 0.561
 +4600ms:click 0.47 0.561
 +5400ms:click 0.56 0.561
