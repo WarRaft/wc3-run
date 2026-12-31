@@ -171,6 +171,12 @@ pub fn moved_whole_calling(addr: u32, self_to: Option<u32>) -> Option<u32> {
     Some(at)
 }
 
+/// What's at a copy of [`moved_whole_calling`]'s, no further than its page:
+/// the next one may not be there.
+pub fn of_copy(at: u32) -> Vec<u8> {
+    unsafe { mem::slice(at, (0x1000 - (at & 0xFFF)).min(0x200)) }.to_vec()
+}
+
 /// The first branch of the function at `addr` (read on from its start till
 /// it ends) that goes into (addr, addr + len).
 fn jumps_into(addr: u32, len: u32) -> Option<u32> {

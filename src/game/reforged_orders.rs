@@ -73,8 +73,8 @@ const ISSUE_NEUTRAL_TARGET: u32 = 0x6F3C_8D30;
 /// button's press, or from the two modes that wait for a target or a place
 /// to build (those calls return here).
 const PRESSED: u32 = 0x6F37_C420;
-const TARGET_CHOSEN: u32 = 0x6F36_5995;
-const PLACE_CHOSEN: u32 = 0x6F39_CBD3;
+pub const TARGET_CHOSEN: u32 = 0x6F36_5995;
+pub const PLACE_CHOSEN: u32 = 0x6F39_CBD3;
 /// The game (its +0x28 the player of this machine), a player (thiscall:
 /// its number), what it has selected (+0x34), the unit shown (thiscall).
 const GAME: u32 = 0x6FAB_65F4;

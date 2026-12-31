@@ -39,7 +39,8 @@ in its own window (macOS) or as a process.
   `seh.rs`); in-game maps
   `tests/maps/*.sh` (`assets`, `literals`, `jass`, `execute`, `features`, `leak`,
   `saveload`, `sounds`, `strings`; `run-map.sh`, `compare.sh`); Windows
-  VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); Wine as a
+  VM `tests/windows/` (`record.sh`, `check.sh`; ssh `wc3vm`); our binary in the
+  Windows and Linux VMs `tests/vm-maps.sh` (before a release); Wine as a
   reference `tests/wine/`; replays `../tools/replays`; a replay's frames a
   second and profile `tests/bench.sh`, `tools/profile.py`;
   a player's random input on a map `tests/player.sh` (before a release: the

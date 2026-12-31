@@ -57,8 +57,8 @@ const TEXTURE_REF: u32 = 0x6F4C_40E0;
 const TEXTURE_UNREF: u32 = 0x6F4C_40A0;
 /// A simple frame's Show and Hide calling its children's (the returns
 /// from those calls): not the game's will about the child.
-const SIMPLE_SHOW_CHILD: u32 = 0x6F60_9BEA;
-const SIMPLE_HIDE_CHILD: u32 = 0x6F60_9B40;
+pub const SIMPLE_SHOW_CHILD: u32 = 0x6F60_9BEA;
+pub const SIMPLE_HIDE_CHILD: u32 = 0x6F60_9B40;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Kind {

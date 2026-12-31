@@ -42,7 +42,7 @@ const STOP: u32 = 0x6F30_6B00;
 const RESET: u32 = 0x6F30_6D80;
 /// Where a camera done with (the last game's, as a save's loaded) is stopped
 /// from.
-const DONE_WITH: u32 = 0x6F30_8B6B;
+pub const DONE_WITH: u32 = 0x6F30_8B6B;
 /// The target moved (x, y, the seconds, z, 1: with it).
 const PAN: u32 = 0x6F30_7140;
 /// A step of the wheel, a turn by Insert and Delete.
@@ -66,7 +66,7 @@ const SET_VIEW: u32 = 0x6F52_6650;
 /// The camera on a unit, by its key pressed twice; where that's called from
 /// for a group's key, a hero's, an idle worker's.
 const TO_UNIT: u32 = 0x6F2F_8EF0;
-const BY_KEYS: [u32; 3] = [0x6F38_27B3, 0x6F37_6C96, 0x6F35_7706];
+pub const BY_KEYS: [u32; 3] = [0x6F38_27B3, 0x6F37_6C96, 0x6F35_7706];
 
 /// The natives there are of the fields.
 const N_SET: u32 = 0x6F3B_48B0;

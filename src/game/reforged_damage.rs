@@ -603,7 +603,7 @@ fn number(event: u32) -> u32 {
 /// call of `tell` to `by`.
 fn copy(f: u32, was: u32, event: u32, tell: u32, by: u32) -> Option<u32> {
     let at = hook::moved_whole_calling(f, None)?;
-    let code = unsafe { mem::slice(at, 0x200) }.to_vec();
+    let code = hook::of_copy(at);
     let mut left = 3;
     for i in 0..code.len() - 5 {
         let word = u32::from_le_bytes(code[i + 1..i + 5].try_into().unwrap());

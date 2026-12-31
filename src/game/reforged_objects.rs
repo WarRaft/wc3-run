@@ -73,7 +73,7 @@ const LIT: u32 = 0x6F26_9120;
 const SHADOW: u32 = 0x6F26_8F90;
 const LOADED: u32 = 0x6F26_A170;
 const NAME: u32 = 0x6F26_8DF0;
-const HINT: u32 = 0x6F35_BD16;
+pub const HINT: u32 = 0x6F35_BD16;
 /// The image left in the fog of one that has died or gone there (thiscall:
 /// it; the destructable, 4 more), its light put on it (thiscall: whether
 /// it's shown), all of it after a save's load; its sprite.

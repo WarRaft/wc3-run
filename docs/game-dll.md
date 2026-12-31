@@ -238,7 +238,9 @@ original's code alone.
   machine with little memory. `WC3_NATIVE_MOST=6000`: so many alone, spread
   over the DLL, to try the generator.
 - **The same stack**: arguments, locals and pushes where the original has
-  them. Not so: the return address's word, left as it is.
+  them. Not so: the return address's word, left as it is. A hook that asks
+  where it was called from (`rd(c.esp)`) has its callers in `KNOWN_CALLERS`
+  (`src/game/mod.rs`), which stay the original's.
 - **Calls**: a site calls another through `TABLE`: its function while its
   switch is on and nothing else is hooked there (`hook::set_switch`,
   `hook::hooked`), else `go`, `emu::enter`, which follows our jumps from any
@@ -381,6 +383,13 @@ All of these, then commit and push:
    minute for four seeds.
 5. `WC3RUN_SELFTEST_LOG=<the self-test's log> wc3-run inventory <game.dll>
    <listing.tsv>` again (and Storm.dll's), `inventory/` committed.
+
+**Before a release** the same on what it ships, not on `cargo build
+--release` alone: built `--no-default-features --features native` (other code
+is replaced, the memory lies otherwise: a read past a page's end crashed
+there at once, 2026-12-31, and nowhere else), the maps, replays, `quit.sh`,
+`player.sh`; then `tests/vm-maps.sh windows|linux <the shipped binary> quit
+<map>...` in both virtual machines.
 
 A script running these must not `pkill -f` a pattern its own parent shell's
 command line holds (it kills itself).

@@ -407,6 +407,9 @@ fn all(families: bool) -> Vec<Replacement> {
             k <= made || native_calls::ops_of(r.handler) || !native::takes(r.at)
         });
     }
+    if !families {
+        v.retain(|r| !KNOWN_CALLERS.iter().any(|c| c.0 == r.at));
+    }
     let mut seen = std::collections::HashSet::new();
     v.retain(|r| {
         let first = seen.insert(r.at);
@@ -416,6 +419,43 @@ fn all(families: bool) -> Vec<Replacement> {
         first
     });
     v
+}
+
+/// The game's functions a hook of ours knows as its caller, by the return
+/// address on the stack: (the function, the address). They stay the
+/// original's: ours leave that word unwritten.
+const KNOWN_CALLERS: &[(u32, u32)] = &[
+    (0x6F30_8B60, reforged_camera::DONE_WITH),
+    (0x6F38_2150, reforged_camera::BY_KEYS[0]),
+    (0x6F37_6910, reforged_camera::BY_KEYS[1]),
+    (0x6F35_75F0, reforged_camera::BY_KEYS[2]),
+    (0x6F35_B970, reforged_objects::HINT),
+    (0x6F36_58B0, reforged_orders::TARGET_CHOSEN),
+    (0x6F39_CB20, reforged_orders::PLACE_CHOSEN),
+    (0x6F33_4180, smooth::ASKED_FROM),
+    (0x6F60_9B50, holds::SIMPLE_SHOW_CHILD),
+    (0x6F60_9AD0, holds::SIMPLE_HIDE_CHILD),
+];
+
+/// Those of [`KNOWN_CALLERS`] that aren't so in the game loaded: the address isn't
+/// after a call in the function.
+fn callers_wrong() -> Vec<u32> {
+    use iced_x86::{Decoder, DecoderOptions, FlowControl};
+    let calls = |f: u32, back: u32| {
+        let code = unsafe { mem::slice(f, 0x1000) };
+        let mut d = Decoder::with_ip(32, code, f as u64, DecoderOptions::NONE);
+        let mut last = FlowControl::Next;
+        while d.can_decode() && (d.ip() as u32) < back {
+            let i = d.decode();
+            // (The next function: padding between.)
+            if i.mnemonic() == iced_x86::Mnemonic::Int3 {
+                return false;
+            }
+            last = i.flow_control();
+        }
+        d.ip() as u32 == back && matches!(last, FlowControl::Call | FlowControl::IndirectCall)
+    };
+    KNOWN_CALLERS.iter().filter(|c| !calls(c.0, c.1)).map(|c| c.1).collect()
 }
 
 thread_local! {
@@ -714,6 +754,9 @@ pub fn install_once(cpu: &mut dyn Cpu) {
                 }
             }
         }
+    }
+    for at in callers_wrong() {
+        log::error!("{at:#x}: not where its function of KNOWN_CALLERS calls from");
     }
     // On: WC3RUN_REPLACE=1 (or all) every one, or names (a comma between);
     // 0 only ON_BY_DEFAULT's; WC3RUN_ORIGINAL=1 none. Unsaid: every one
