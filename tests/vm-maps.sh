@@ -7,6 +7,7 @@
 # wc3-linux.
 #   tests/vm-maps.sh windows|linux <binary (wc3 or wc3-run)> <map>...
 # `quit` for a map: F10, End Game, Quit Mission, the menu's Quit: a clean end.
+# KEEP=1 leaves its logs there.
 # Ours there: C:\Games\vm-maps, ~/vm-maps; the game's copy is the machine's,
 # what's put in it is taken away after.
 set -eu
@@ -112,5 +113,6 @@ for m in "$@"; do
 done
 drop "$last"
 move 'Replay\vm-maps-was.w3g' "$last"
+[ -n "${KEEP:-}" ] && exit $bad
 if [ "$os" = windows ]; then vm 'schtasks /delete /tn vmmaps /f >nul 2>&1 & rmdir /s /q C:\Games\vm-maps & exit 0'; else vm 'rm -r ~/vm-maps'; fi
 exit $bad
