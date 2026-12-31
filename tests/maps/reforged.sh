@@ -10,7 +10,9 @@
 # Another map of the same make by MAP=reforged-units ... (its lines in
 # Logs\wc3run-<map>.txt, its save <map>.w3z).
 # A map with a file `keys` has the player's: a step of WC3RUN_SCRIPT a line,
-# pressed in every run but the replay's.
+# pressed in every run but the replay's, in a window of 1024x768 pixels (the
+# virtual machines' too, tests/vm-maps.sh: what the mouse is on is by its size;
+# SIZE=512x384 points, a Retina screen's).
 # OTHER=<another build's wc3-run>: the replay by it too, the same lines and
 # turns: the release's kind (`--features native`) and the plain one.
 #   [MAP=<map>] tests/maps/reforged.sh <the game's folder> [<UjAPI.dll>]
@@ -39,7 +41,7 @@ run() {
     name=$1 file=$2 want=$3
     shift 3
     rm -f "$lines"
-    [ -n "$keys" ] && [ "$name" != replayed ] && [ "$name" != other ] && set -- "$@" WC3RUN_SCRIPT="$keys"
+    [ -n "$keys" ] && [ "$name" != replayed ] && [ "$name" != other ] && set -- "$@" WC3RUN_SIZE="${SIZE:-512x384}" WC3RUN_SCRIPT="$keys"
     env WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info "$@" "${binary:-$release/wc3-run}" "$game/War3.exe" -window -loadfile "$file" > "$out/$name.log" 2>&1 &
     pid=$!
     i=0

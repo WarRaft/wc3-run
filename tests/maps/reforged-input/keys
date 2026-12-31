@@ -22,16 +22,17 @@
 +6110ms:down 45
 +6130ms:focus 0
 +6140ms:focus 1
-# The mouse: over the ground, its buttons.
-+6150ms:move 0.5 0.4
-+6250ms:move 0.4 0.3
-+6350ms:move 0.6 0.35
-+11200ms:click 0.5 0.4
-+11700ms:rclick 0.3 0.3
-+12200ms:mclick 0.6 0.5
+# The mouse: over the ground, its buttons. (Whole pixels of a window of
+# 1024x768, two by two: the same place in each system's.)
++6150ms:move 0.5 0.4010417
++6250ms:move 0.4003906 0.2994792
++6350ms:move 0.5996094 0.3489583
++11200ms:click 0.5 0.4010417
++11700ms:rclick 0.3007812 0.2994792
++12200ms:mclick 0.5996094 0.5
 # Over the interface: the bar above, the panel below.
-+12700ms:click 0.5 0.01
-+13200ms:click 0.5 0.95
++12700ms:click 0.5 0.0104167
++13200ms:click 0.5 0.9505208
 # The chat: its letters aren't keys.
 +13900ms:key 0D
 +14200ms:key 57
@@ -42,10 +43,10 @@
 +15200ms:key 27
 +15300ms:key 71
 +15400ms:key 65
-# A dialog, its button.
+# A dialog, its button (its middle: in a small window it begins below 0.4).
 +19700ms:key 57
-+20200ms:click 0.5 0.4
++20200ms:click 0.5 0.4296875
 # No control.
 +22800ms:key 57
-+23100ms:click 0.5 0.4
++23100ms:click 0.5 0.4010417
 +24400ms:key 57

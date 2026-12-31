@@ -8,6 +8,13 @@
 #   tests/vm-maps.sh windows|linux <binary (wc3 or wc3-run)> <map>...
 # `quit` for a map: F10, End Game, Quit Mission, the menu's Quit: a clean end.
 # KEEP=1 leaves its logs there.
+# Linux draws by llvmpipe's Vulkan: by the machine's OpenGL (virgl, the Mac's
+# driver behind it) Parallels itself was brought down (2026-12-31).
+# Drawn there by the processor, so plainly (no smoothing, no shadows): a press
+# of `keys` takes six frames.
+# BACKEND=gl to try it all the same. DISPLAY_OF=wayland-9: another screen than
+# the desktop's, one with no monitor (nobody signed in there):
+#   LIBGL_ALWAYS_SOFTWARE=1 dbus-run-session -- gnome-shell --headless --no-x11 --wayland --virtual-monitor 1280x1024 --wayland-display wayland-9
 # Ours there: C:\Games\vm-maps, ~/vm-maps; the game's copy is the machine's,
 # what's put in it is taken away after.
 set -eu
@@ -44,7 +51,7 @@ COPYFILE_DISABLE=1 tar -C "$to" -cf - . | ssh -o BatchMode=yes -o LogLevel=ERROR
 play_windows() {
     cat > "$to/run.ps1" <<P
 Set-Location C:\Games\vm-maps
-\$env:WC3RUN_BACKGROUND='1'; \$env:WC3RUN_ACTIVE='1'; \$env:WC3RUN_DESYNC='1'; \$env:RUST_LOG='wc3_run=info'
+\$env:WC3RUN_BACKGROUND='1'; \$env:WC3RUN_ACTIVE='1'; \$env:WC3RUN_DESYNC='1'; \$env:WC3RUN_SIZE='1024x768'; \$env:RUST_LOG='wc3_run=info'
 if ('$3' -ne '-') { \$env:WC3RUN_SCRIPT = (Get-Content -Raw '$3').Trim() }
 \$p = Start-Process -PassThru -NoNewWindow -FilePath 'C:\Games\vm-maps\\$name' -ArgumentList '$sub "C:\Games\WC3\War3.exe" -window -loadfile "$2"' -RedirectStandardError '$1.log' -RedirectStandardOutput '$1.out'
 \$null = \$p.Handle
@@ -57,10 +64,16 @@ P
     i=0
     until vm "type C:\\Games\\vm-maps\\$1.end 2>nul" | grep -q s; do i=$((i + 2)); [ $i -lt $(($4 + 30)) ] || break; sleep 2; done
 }
+if [ -n "${DISPLAY_OF:-}" ]; then
+    # (Its bus isn't the desktop's: the game asks none.)
+    screen="WAYLAND_DISPLAY=$DISPLAY_OF DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent"
+else
+    screen="WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus"
+fi
 play_linux() {
     cat > "$to/run.sh" <<P
 cd ~/vm-maps
-export WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 RUST_LOG=wc3_run=info XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0 DISPLAY=:0 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+export WC3RUN_BACKGROUND=1 WC3RUN_ACTIVE=1 WC3RUN_DESYNC=1 WC3RUN_SIZE=1024x768 WC3RUN_MSAA=1 WC3RUN_ANISO=1 WC3RUN_SHADOWS=0 WC3RUN_SSAO=0 WC3RUN_CONTACT=0 WC3RUN_REFLECTIONS=0 RUST_LOG=wc3_run=info WGPU_BACKEND=${BACKEND:-vulkan} XDG_RUNTIME_DIR=/run/user/1000 $screen
 [ '$3' = - ] || export WC3RUN_SCRIPT="\$(cat '$3')"
 ./$name $sub ~/Games/WC3/War3.exe -window -loadfile '$2' > '$1.log' 2>&1 < /dev/null &
 p=\$! i=0
