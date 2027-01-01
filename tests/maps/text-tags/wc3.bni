@@ -1,0 +1,20 @@
+// UjAPI's natives of text tags (src/game/text_tags.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=text-tags tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/text-tags.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/text-tags-ujapi.w3x

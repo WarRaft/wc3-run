@@ -30,6 +30,7 @@ type abilitybooleanlevelarrayfield extends handle
 type abilitystringlevelarrayfield extends handle
 // UjAPI's.
 type buff extends ability
+type itemdisableflag extends handle
 type abilitytype extends handle
 type unitintegerfield extends handle
 type unitrealfield extends handle
@@ -1488,6 +1489,82 @@ native GetLightningDuration takes lightning whichBolt returns real
 native SetLightningDuration takes lightning whichBolt, real value returns nothing
 native GetLightningTexture takes lightning whichBolt returns string
 native SetLightningTexture takes lightning whichBolt, string textureName returns nothing
+// UjAPI's: text tags.
+constant native GetTextTagLimit takes nothing returns integer
+native GetBaseTextTagFont takes nothing returns string
+native SetBaseTextTagFont takes string fontName, real size, integer flags returns nothing
+native IsTextTagVisible takes texttag whichTextTag returns boolean
+native IsTextTagSuspended takes texttag whichTextTag returns boolean
+native IsTextTagPermanent takes texttag whichTextTag returns real
+native GetTextTagX takes texttag whichTextTag returns real
+native SetTextTagX takes texttag whichTextTag, real x returns nothing
+native GetTextTagY takes texttag whichTextTag returns real
+native SetTextTagY takes texttag whichTextTag, real y returns nothing
+native GetTextTagZ takes texttag whichTextTag returns real
+native SetTextTagZ takes texttag whichTextTag, real z returns nothing
+native GetTextTagScreenX takes texttag whichTextTag returns real
+native GetTextTagScreenY takes texttag whichTextTag returns real
+native GetTextTagHeight takes texttag whichTextTag returns real
+native SetTextTagHeight takes texttag whichTextTag, real height returns nothing
+native GetTextTagPositionLoc takes texttag whichTextTag returns location
+native SetTextTagPositionLoc takes texttag whichTextTag, location whichLocation returns nothing
+native GetTextTagColour takes texttag whichTextTag returns integer
+native GetTextTagAlpha takes texttag whichTextTag returns integer
+native SetTextTagAlpha takes texttag whichTextTag, integer alpha returns nothing
+native GetTextTagVelocityX takes texttag whichTextTag returns real
+native SetTextTagVelocityX takes texttag whichTextTag, real velX returns nothing
+native GetTextTagVelocityY takes texttag whichTextTag returns real
+native SetTextTagVelocityY takes texttag whichTextTag, real velY returns nothing
+native GetTextTagVelocityZ takes texttag whichTextTag returns real
+native SetTextTagVelocityZ takes texttag whichTextTag, real velZ returns nothing
+native GetTextTagAge takes texttag whichTextTag returns real
+native GetTextTagLifespan takes texttag whichTextTag returns real
+native GetTextTagFadepoint takes texttag whichTextTag returns real
+native GetTextTagShadowColour takes texttag whichTextTag returns integer
+native SetTextTagShadowColour takes texttag whichTextTag, integer colour returns nothing
+native GetTextTagShadowAlpha takes texttag whichTextTag returns integer
+native SetTextTagShadowAlpha takes texttag whichTextTag, integer alpha returns nothing
+native GetTextTagText takes texttag whichTextTag returns string
+native GetTextTagFont takes texttag whichTextTag returns string
+native SetTextTagFont takes texttag whichTextTag, string fontName, real size, integer flags returns nothing
+// UjAPI's: items, one put over another, their types' fields.
+constant native ConvertItemDisableFlag takes integer i returns itemdisableflag
+native DestroyQuestItem takes questitem whichQuestItem returns nothing
+native GetAbilityOwningItem takes ability whichAbility returns item
+native SetAbilityOwningItem takes ability whichAbility, item whichItem returns nothing
+native GetBaseItemIntegerFieldById takes integer itemTypeId, itemintegerfield whichField returns integer
+native SetBaseItemIntegerFieldById takes integer itemTypeId, itemintegerfield whichField, integer value returns boolean
+native GetBaseItemBooleanFieldById takes integer itemTypeId, itembooleanfield whichField returns boolean
+native SetBaseItemBooleanFieldById takes integer itemTypeId, itembooleanfield whichField, boolean value returns boolean
+native GetBaseItemRealFieldById takes integer itemTypeId, itemrealfield whichField returns real
+native SetBaseItemRealFieldById takes integer itemTypeId, itemrealfield whichField, real value returns boolean
+native GetBaseItemStringFieldById takes integer itemTypeId, itemstringfield whichField returns string
+native SetBaseItemStringFieldById takes integer itemTypeId, itemstringfield whichField, string value returns boolean
+native GetItemOwner takes item whichItem returns unit
+native IsItemDroppable takes item whichItem returns boolean
+native GetItemMaxCharges takes item whichItem returns integer
+native SetItemMaxCharges takes item whichItem, integer charges returns nothing
+native ItemAddAbility takes item whichItem, ability whichAbility returns boolean
+native ItemRemoveAbility takes item whichItem, ability whichAbility returns boolean
+native IsItemDisabled takes item whichItem returns boolean
+native GetItemDisableFlags takes item whichItem returns integer
+native DisableItem takes item whichItem, boolean hideUI, boolean disable, integer extraFlags returns nothing
+native EnableItem takes item whichItem, boolean showUI, boolean enable, integer extraFlags returns nothing
+native GetItemCooldown takes item whichItem returns real
+native SetItemCooldown takes item whichItem, real cooldown returns nothing
+native StartItemCooldown takes item whichItem, real cooldown returns nothing
+native GetItemRemainingCooldown takes item whichItem returns real
+native SetItemRemainingCooldown takes item whichItem, real cooldown returns nothing
+native EnumItemsInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
+constant native GetTriggerItemTargetItem takes nothing returns item
+constant native GetTriggerItemSourceSlot takes nothing returns integer
+constant native GetTriggerItemTargetSlot takes nothing returns integer
+constant native GetAbsorbedItem takes nothing returns item
+constant native GetAbsorbedItemWasAbsorbed takes nothing returns boolean
+constant native GetStackingItemSourcePreviousCharges takes nothing returns integer
+constant native GetStackingItemTargetAddedCharges takes nothing returns integer
+native SetTriggerItemAllowMoveSlot takes boolean isMove returns nothing
+native SetTriggerItemAllowStack takes boolean isStack returns nothing
 native GetFilterSpecialEffect takes nothing returns effect
 native GetEnumSpecialEffect takes nothing returns effect
 native GetTriggerSpecialEffect takes nothing returns effect
@@ -2559,6 +2636,10 @@ globals
     constant unitevent EVENT_UNIT_EQUIP_ITEM = ConvertUnitEvent(320)
     constant playerunitevent EVENT_PLAYER_UNIT_EQUIP_ITEM = ConvertPlayerUnitEvent(321)
     constant unitevent EVENT_UNIT_UNEQUIP_ITEM = ConvertUnitEvent(322)
+    constant playerunitevent EVENT_PLAYER_UNIT_MOVE_ITEM_SLOT = ConvertPlayerUnitEvent(280)
+    constant playerunitevent EVENT_PLAYER_UNIT_STACK_ITEM = ConvertPlayerUnitEvent(319)
+    constant unitevent EVENT_UNIT_MOVE_ITEM_SLOT = ConvertUnitEvent(297)
+    constant unitevent EVENT_UNIT_STACK_ITEM = ConvertUnitEvent(318)
     constant playerunitevent EVENT_PLAYER_UNIT_UNEQUIP_ITEM = ConvertPlayerUnitEvent(323)
     constant playerunitevent EVENT_PLAYER_UNIT_PROJECTILE_LAUNCH = ConvertPlayerUnitEvent(600)
     constant playerunitevent EVENT_PLAYER_UNIT_PROJECTILE_HIT = ConvertPlayerUnitEvent(601)
@@ -4119,6 +4200,31 @@ globals
     constant bonusattribute BONUS_ATTRIBUTE_MOVE_SPEED = ConvertBonusAttribute(5)
     constant bonusattribute BONUS_ATTRIBUTE_LIFE_FROM_STRENGTH = ConvertBonusAttribute(7)
     constant bonusattribute BONUS_ATTRIBUTE_MANA_FROM_INTELLIGENCE = ConvertBonusAttribute(8)
+    constant itemintegerfield ITEM_IF_TINTING_COLOR = ConvertItemIntegerField('iclt')
+    constant itemintegerfield ITEM_IF_GOLD_COST = ConvertItemIntegerField('igol')
+    constant itemintegerfield ITEM_IF_LEVEL_UNCLASSIFIED = ConvertItemIntegerField('ilvo')
+    constant itemintegerfield ITEM_IF_LUMBER_COST = ConvertItemIntegerField('ilum')
+    constant itemintegerfield ITEM_IF_STOCK_MAXIMUM = ConvertItemIntegerField('isto')
+    constant itemintegerfield ITEM_IF_STOCK_REPLENISH_INTERVAL = ConvertItemIntegerField('istr')
+    constant itemintegerfield ITEM_IF_STOCK_START_DELAY = ConvertItemIntegerField('isst')
+    constant itemintegerfield ITEM_IF_HOTKEY = ConvertItemIntegerField('ihot')
+    constant itemrealfield ITEM_RF_SELECTION_SIZE = ConvertItemRealField('issc')
+    constant itembooleanfield ITEM_BF_IGNORE_COOLDOWN = ConvertItemBooleanField('iicd')
+    constant itembooleanfield ITEM_BF_VALID_FOR_TRANSFORMATION = ConvertItemBooleanField('imor')
+    constant itemstringfield ITEM_SF_ABILITY_LIST = ConvertItemStringField('iabi')
+    constant itemstringfield ITEM_SF_ICON = ConvertItemStringField('iico')
+    constant itemstringfield ITEM_SF_DESCRIPTION = ConvertItemStringField('ides')
+    constant itemstringfield ITEM_SF_NAME = ConvertItemStringField('unam')
+    constant itemstringfield ITEM_SF_TOOLTIP_NORMAL = ConvertItemStringField('utip')
+    constant itemstringfield ITEM_SF_TOOLTIP_EXTENDED = ConvertItemStringField('utub')
+    constant itemdisableflag ITEM_DISABLE_FLAG_BASIC = ConvertItemDisableFlag(1)
+    constant itemdisableflag ITEM_DISABLE_FLAG_SPELLBOOK = ConvertItemDisableFlag(2)
+    constant itemdisableflag ITEM_DISABLE_FLAG_BONUSES = ConvertItemDisableFlag(4)
+    constant itemdisableflag ITEM_DISABLE_FLAG_ORDERS = ConvertItemDisableFlag(8)
+    constant itemdisableflag ITEM_DISABLE_FLAG_DIRECT_BONUSES = ConvertItemDisableFlag(16)
+    constant itemdisableflag ITEM_DISABLE_FLAG_AFFECT_UI = ConvertItemDisableFlag(32)
+    constant itemdisableflag ITEM_DISABLE_FLAG_COUNT = ConvertItemDisableFlag(64)
+    constant integer TEXT_TAG_MAX_SIZE = 1024
 endglobals
 
 // UjAPI's: doodads.

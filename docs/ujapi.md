@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1905 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1979 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -30,6 +30,10 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a buff received, begun again, ended, removed, stolen: 10 events | `buff_events.rs` | `buff-events` | below |
 | lightnings: places, colour, width, length, noise, texture | `lightnings.rs` | `lightnings` | below |
 | effects round a place | `handlelists.rs` | `lightnings` | below |
+| text tags: fonts, shadows, sizes, places, numbers past 100 | `text_tags.rs` | `text-tags` | below |
+| an item's owner, abilities, cooldown, turned off; items round a place; `DestroyQuestItem` | `item_ways.rs` | `items` | below |
+| items put one over another and moved between slots: 4 events | `item_stacks.rs` | `item-stacks` | below |
+| an item's type's fields by its rawcode (`...BaseItem...FieldById`) | `type_fields.rs` | `items` | below |
 | buffs, abilities, illusions | `buffs.rs`, `illusions.rs` | `buffs` | [reforged-api](reforged-api.md), [extensions](extensions.md) |
 | projectiles, their 4 events | `projectiles.rs` | `projectiles` | [extensions](extensions.md) |
 | `EVENT_GAME_WIDGET_DEATH` | `deaths.rs` | `events` | below |
@@ -217,6 +221,32 @@ handle is put only where there's one of that number.
   attached aren't there.
 - **Where on the screen** a unit, a doodad, a sprite, a lightning is goes by the
   world's camera at any moment; 0 out of the world's rectangle or behind.
+- **Text tags**: 1024 at once (1.26a: 100), numbered as the game numbers them;
+  past them 0. `IsTextTagPermanent` is what was set (its: always 0). A font is
+  the tag's own or `SetBaseTextTagFont`'s; of a file that isn't there nothing
+  changes (its: texts are empty from then on). Z is
+  the world's, a height is over the ground (its getter: z and the ground added).
+  `GetTextTagAge` is this computer's: a tag ages as it's drawn. Their
+  fonts and shadows are kept in a save; the hidden ones 1.26a itself leaves out.
+  `GetTextTagColour`'s alpha is the one the script gave (a permanent tag's: the
+  tag's own) and a new text's shadow goes by it; its: what the last frame
+  drew, another at another player's.
+- **Items turned off** (`DisableItem`): the flags are kept and say what goes:
+  alone, hide and disable only mark the item. `BASIC` its abilities, with hide
+  their buttons too; `ORDERS` its spells; `DIRECT_BONUSES` what it adds. It holds
+  when the item is dropped and taken again. `EnableItem` gives all back whatever
+  its flags.
+- **`GetAbilityOwningItem`** is the item whose ability it is (its: none always),
+  or the one the script said. `ItemAddAbility` takes an ability the item's
+  carrier has, once (its: again each time). An item on the ground has no
+  abilities, so no cooldown: 0 till it's set.
+- **Items one over another**: only what the script gave a most of charges
+  (`SetItemMaxCharges`) takes others of its type. The player's event, then the
+  unit's, come before the charges go over, one for each slot; the charges before
+  and added are right (its: not). One put over whole is then told as picked up,
+  absorbed (`BlzGetManipulatedItemWasAbsorbed`), and `UnitAddItem` gives false.
+  One made by `UnitAddItemById` is put over none: the script is given it. `SetTriggerItemAllowStack(false)`,
+  `SetTriggerItemAllowMoveSlot(false)` are for the event told now.
 - **`HandleToUnit`** and the rest, of what isn't one: null (its: the handle).
   Types that are numbers (a texttag, an image, a lightning) are given as they are.
   `UnitReportContact` isn't made: its does nothing seen.
@@ -250,7 +280,7 @@ player until `SyncSelections`.
 
 ## Left
 
-503, by subject: items 37, text tags 37, triggers and events 32, types converted 30,
+429, by subject: triggers and events 32, types converted 30,
 abilities 23, players 20, text files 15, variables synced 13, destructables 9,
 projectiles 8, frames 6, units 2, the rest 271. By what maps use first:
 `jvm.j` hasn't it, the build names it.

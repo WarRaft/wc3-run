@@ -945,8 +945,8 @@ fn may(may: May, kind: Kind, to: u32) -> bool {
 /// A unit's type and its weapon, for a field that's the type's alone.
 fn its_type(c: &mut Call, of: Of) -> Option<(u32, u32)> {
     let h = c.arg(0);
-    let object = fast(c.cpu, UNIT_OF, h, 0);
-    if of == Item || object == 0 {
+    let object = fast(c.cpu, if of == Item { ITEM_OF } else { UNIT_OF }, h, 0);
+    if object == 0 {
         return None;
     }
     agent(c.cpu, id_of(object))?;

@@ -158,9 +158,12 @@ BuffSpeed_Begin 0x6f0d6460 f
 BuffSpeed_BeginAgain 0x6f0d6500 f
 BuffPause_Begin 0x6f0d66e0 f
 BuffPause_BeginAgain 0x6f0d6750 f
+ItemAttributes_Gone 0x6f0ddd50 f
+ItemLasting_Added 0x6f0de0a0 f
 Inventory_BeginCooldown 0x6f0e3f30 f
 Inventory_Size 0x6f0e4050 f
 AbilityMorph_Shapes 0x6f0e4300 f
+ItemAttributes_Added 0x6f0e57e0 f
 Inventory_TakenOff 0x6f0f0900 f
 Inventory_Resized 0x6f0f0b60 f
 Inventory_Died 0x6f0f0ce0 f
@@ -174,6 +177,8 @@ Inventory_WhyNotGive 0x6f0f1220 f
 Inventory_ToSlot 0x6f0f1810 f
 AbilityMorph_KeepShapes 0x6f0f1b10 f
 BuffCorruption_Begin 0x6f0f3a20 f
+ItemArmour_On 0x6f0f4340 f
+ItemArmour_Off 0x6f0f4390 f
 Inventory_Put 0x6f0f8c10 f
 Inventory_Has 0x6f0f8e80 f
 Inventory_MayTake 0x6f0f8ec0 f
@@ -181,6 +186,7 @@ Inventory_MayDrop 0x6f0f8f60 f
 Inventory_OrderDrop 0x6f0f9450 f
 Inventory_DropAt 0x6f0f9750 f
 Inventory_Give 0x6f0f9a20 f
+ItemArmour_Added 0x6f0faca0 f
 BuffVampirePotion_Begin 0x6f0fb560 f
 Inventory_PutFree 0x6f0fd040 f
 Inventory_PickUp 0x6f0fd1b0 f
@@ -270,6 +276,7 @@ Unit_ArmorSound 0x6f2769b0 f
 Building_CellTest 0x6f277e90 f
 Unit_StandNow 0x6f2781f0 f
 Unit_CirclePlace 0x6f2783f0 f
+Unit_Save 0x6f278660 f
 Unit_MoveImages 0x6f278d40 f
 Unit_AddMaxMana 0x6f278f50 f
 Unit_CanPoint 0x6f279560 f
@@ -320,6 +327,7 @@ Unit_OrderHolds 0x6f28cb70 f
 Unit_FadeOut 0x6f28d7d0 f
 Unit_FadeIn 0x6f28d9c0 f
 Unit_PlaceUberSplat 0x6f28e170 f
+Unit_Load 0x6f290850 f
 Order_NewImmediate 0x6f294a40 f
 Order_NewPoint 0x6f294b30 f
 Order_NewTarget 0x6f294d40 f
@@ -750,6 +758,7 @@ AbilityType_ActivatedTip 0x6f32e780 f
 AbilityType_ResearchTip 0x6f32e7c0 f
 AbilityType_ResearchUbertip 0x6f32e840 f
 AbilityType_ActivatedUbertip 0x6f32e880 f
+Ui_PlaySound 0x6f32f980 f
 Skin_Load 0x6f330820 f
 Unit_PlaySound 0x6f330af0 f
 Playing_Make 0x6f330d20 f
@@ -810,6 +819,7 @@ CommandButton_ShowClock 0x6f368850 f
 ItemsPanel_Show 0x6f369930 f
 Minimap_BeforeDraw 0x6f36a660 f
 TimeOfDay_Constructor 0x6f36beb0 f
+List_TakeOut 0x6f36cb60 f
 CommandCard_PutButton 0x6f36d2a0 f
 CommandCard_FreePlace 0x6f36d3e0 f
 Minimap_Constructor 0x6f36d9f0 f
@@ -1268,6 +1278,7 @@ Sound_OfHandle 0x6f3be910 f
 Group_Of 0x6f3bea30 f
 Script_ItemOf 0x6f3beb50 f
 Script_Hashtable 0x6f3bed90 f
+Script_QuestItem 0x6f3c0050 f
 Effect_FromHandle 0x6f3c0710 f
 CameraSetup_Of 0x6f3c0830 f
 AnimationWords_Parse 0x6f3c0ce0 f
@@ -2466,6 +2477,18 @@ Texture_LoadBlp 0x6f4df470 f
 Texture_FindKept 0x6f4e1410 f
 Texture_Load 0x6f4e3be0 f
 Emitters_Pass 0x6f4e45a0 f
+TextTags_NoFree 0x6f4e4a30 f
+TextTags_PutFree 0x6f4e4d50 f
+TextTag_Fade 0x6f4e4e30 f
+TextTags_At 0x6f4e4ec0 f
+TextTags_Destroy 0x6f4e4ef0 f
+TextTags_Update 0x6f4e50c0 f
+TextTags_Make 0x6f4e5760 f
+TextTags_SetText 0x6f4e5910 f
+TextTags_Realloc 0x6f4e5d70 f
+TextTags_Load 0x6f4e66a0 f
+TextTags_Resize 0x6f4e68f0 f
+TextTags_Grow 0x6f4e6a00 f
 SceneCamera_Set 0x6f4e6c80 f
 Camera_Construct 0x6f4e7790 f
 Camera_New 0x6f4e7c40 f
@@ -3027,6 +3050,12 @@ Sphere_InView 0x6f7b7510 f
 Triangle_MeetsRay 0x6f7b75a0 f
 Matrix_LookAt 0x6f7b8120 f
 Triangles_MeetSegment 0x6f7b86c0 f
+GxFont_File 0x6f7b8c30 f
+GxText_SetShadow 0x6f7b8fe0 f
+GxText_Chars 0x6f7b9030 f
+GxFont_Make 0x6f7ba460 f
+GxText_Destroy 0x6f7ba4f0 f
+GxText_Make 0x6f7ba790 f
 Font_DrawStrings 0x6f7c60e0 f
 Glyph_Render 0x6f7c7cc0 f
 Fonts_Find 0x6f7c8430 f

@@ -1,5 +1,5 @@
-//! UjAPI's natives of a unit's type's fields by its rawcode
-//! (`...BaseFieldById`, docs/ujapi.md): read and set where the game keeps the
+//! UjAPI's natives of the fields of a unit's type and an item's by its rawcode
+//! (`...BaseFieldById`, `...BaseItem...FieldById`, docs/ujapi.md): read and set where the game keeps the
 //! type, its record of the tables or its look. What the game asks of the type
 //! each time (a name, a level, a price) is another at once for the units
 //! there are; what a unit took of it when it was made (its life, its damage)
@@ -26,14 +26,15 @@ const fn id(c: &[u8; 4]) -> u32 {
     u32::from_be_bytes(*c)
 }
 
-/// A type's record of the tables (`UnitTypes_Fill`), its look
+/// A type's record of the tables (`UnitTypes_Fill`, `ItemTypes_Fill`), its look
 /// (`UnitUIDef_Fill`).
 const HASH: u32 = 0x6F4C_8520;
-const FIND: u32 = 0x6F29_A8C0;
-const TYPES: u32 = 0x6FAB_445C;
+const UNITS: (u32, u32) = (0x6FAB_445C, 0x6F29_A8C0);
+const ITEMS: (u32, u32) = (0x6FAB_4BCC, 0x6F2B_88A0);
 const LOOK: u32 = 0x6F32_C880;
-/// A string object's text.
+/// A string object's text, it given another (thiscall: the object; the text).
 const CHARS: u32 = 0x6F4C_4660;
+const SET_STRING: u32 = 0x6F4C_5CF0;
 /// A list's room made for so many (thiscall: the list; how many): of texts,
 /// of reals, of numbers. The list: +4 how many, +8 where.
 const ROOM: [u32; 3] = [0x6F31_0E90, 0x6F31_1030, 0x6F00_A740];
@@ -61,19 +62,25 @@ enum At {
     /// (set: the one there is).
     Count(u32),
     All(u32),
-    /// A string object of the record, read only.
+    /// A string object of the record: read only, one that may be set.
     Own(u32),
+    Held(u32),
+    /// A byte of an item's tint, which is the record's.
+    Dyed(u32),
     /// Both: of a building.
     Building,
 }
 use At::*;
 
+/// An item's charges when it's made.
+const USES: u32 = 0x6C;
 const POINTS: &[u8; 4] = b"upoi";
 /// The heroes' names.
 const NAMES: At = List(0xF0, 0);
 const LOOK_BUILDING: u32 = 0xB4;
 const BUILDING: u32 = 0x28C;
 const TINT: u32 = 0xAC;
+const ITEM_TINT: u32 = 0x94;
 
 type Row = (&'static [u8; 4], Of, Kind, At);
 
@@ -219,6 +226,43 @@ const FIELDS: &[Row] = &[
     (b"uaen", Weapon, Bool, WeaponBit(0x9C)),
     (b"umh1", Weapon, Bool, List(0x74, 2)),
     (b"ua1m", Weapon, Text, List(0x3C, 0)),
+    (b"iclt", Item, Int, Data(ITEM_TINT)),
+    (b"iclr", Item, Int, Dyed(16)),
+    (b"iclg", Item, Int, Dyed(8)),
+    (b"iclb", Item, Int, Dyed(0)),
+    (b"ical", Item, Int, Dyed(24)),
+    (b"iarm", Item, Int, Data(0x1C)),
+    (b"icid", Item, Int, Data(0x70)),
+    (b"igol", Item, Int, Data(0x20)),
+    (b"ihpc", Item, Int, Rounded(0xA4)),
+    (b"ihtp", Item, Int, Rounded(0xA4)),
+    (b"ilvo", Item, Int, Data(0x40)),
+    (b"ilev", Item, Int, Data(0x38)),
+    (b"ilum", Item, Int, Data(0x24)),
+    (b"iuse", Item, Int, Data(USES)),
+    (b"ipri", Item, Int, Data(0x34)),
+    (b"isto", Item, Int, Data(0x28)),
+    (b"istr", Item, Int, Rounded(0x2C)),
+    (b"isst", Item, Int, Rounded(0x30)),
+    (b"ihot", Item, Int, List(0x270, 2)),
+    (b"isca", Item, Real, Data(0x90)),
+    (b"issc", Item, Real, Seen(0x54)),
+    (b"iusa", Item, Bool, Data(0x58)),
+    (b"idro", Item, Bool, Data(0x60)),
+    (b"ipaw", Item, Bool, Data(0x54)),
+    (b"idrp", Item, Bool, Data(0x64)),
+    (b"iicd", Item, Bool, Data(0x74)),
+    (b"iprn", Item, Bool, Data(0x48)),
+    (b"iper", Item, Bool, Data(0x5C)),
+    (b"ipow", Item, Bool, Data(0x4C)),
+    (b"imor", Item, Bool, Data(0x44)),
+    (b"iabi", Item, Text, Held(0x98)),
+    (b"ifil", Item, Text, Held(0x84)),
+    (b"iico", Item, Text, List(0x244, 0)),
+    (b"ides", Item, Text, Seen(0x30)),
+    (b"unam", Item, Text, List(0x24, 0)),
+    (b"utip", Item, Text, List(0x258, 0)),
+    (b"utub", Item, Text, List(0x264, 0)),
 ];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -249,11 +293,12 @@ fn wr(at: u32, v: u32) {
     unsafe { mem::write_u32(at, v) }
 }
 
-/// The type's record and look, `None` for no unit's type.
-fn type_of(cpu: &mut dyn Cpu, ty: u32) -> Option<(u32, u32)> {
+/// The type's record and look, `None` for none of its kind.
+fn type_of(cpu: &mut dyn Cpu, of: Of, ty: u32) -> Option<(u32, u32)> {
+    let (types, find) = if of == Item { ITEMS } else { UNITS };
     let record = super::reforged_abilities::with_word(ty, |at| {
         let hash = hook::call_fast(cpu, HASH, at, 0, &[]);
-        hook::call_fast(cpu, FIND, TYPES, 0, &[hash, at])
+        hook::call_fast(cpu, find, types, 0, &[hash, at])
     });
     let look = if record == 0 { 0 } else { hook::call_fast(cpu, LOOK, ty, 0, &[]) };
     (look != 0).then_some((record, look))
@@ -262,7 +307,8 @@ fn type_of(cpu: &mut dyn Cpu, ty: u32) -> Option<(u32, u32)> {
 /// The word a field's in, `None` where the list has none for the weapon.
 fn word((record, look): (u32, u32), at: At, weapon: u32) -> Option<u32> {
     Some(match at {
-        Data(o) | Bits(o, _) | WeaponBit(o) | Own(o) => record + o,
+        Data(o) | Bits(o, _) | WeaponBit(o) | Own(o) | Held(o) => record + o,
+        Dyed(_) => record + ITEM_TINT,
         ByWeapon(o) | Rounded(o) => record + o + weapon * 4,
         Seen(o) | Angle(o) => look + o,
         Count(o) => look + o + 4,
@@ -281,13 +327,13 @@ fn read(cpu: &mut dyn Cpu, on: (u32, u32), kind: Kind, at: At, weapon: u32) -> V
             let all: Vec<Vec<u8>> = (0..n).map(|i| rd(texts + i * 4)).filter(|p| *p != 0).map(|p| unsafe { mem::read_bytes(p) }).collect();
             Value::Text(all.join(&b' '))
         }
-        (Own(o), _) => chars(hook::call_fast(cpu, CHARS, on.0 + o, 0, &[])),
+        (Own(o) | Held(o), _) => chars(hook::call_fast(cpu, CHARS, on.0 + o, 0, &[])),
         (_, v) if kind == Text => chars(v.unwrap_or(0)),
         (_, None) => Value::Word(0),
         (_, Some(v)) => Value::Word(match at {
             Bits(_, bits) => v & bits,
             WeaponBit(_) => v >> weapon & 1,
-            Tint(shift) => v >> shift & 0xFF,
+            Tint(shift) | Dyed(shift) => v >> shift & 0xFF,
             Angle(_) => f32::from_bits(v).to_degrees().to_bits(),
             Rounded(_) => f32::from_bits(v).round() as i32 as u32,
             _ => v,
@@ -316,16 +362,20 @@ fn write(cpu: &mut dyn Cpu, on: (u32, u32), at: At, weapon: u32, to: &Value) -> 
         wr(list + 4, weapon + 1);
     }
     let Some(place) = word(on, at, weapon) else { return false };
+    if let (Held(_), Value::Text(t)) = (at, to) {
+        hook::call_fast(cpu, SET_STRING, place, 0, &[given(t)]);
+        return true;
+    }
     let v = match to {
         Value::Text(t) => given(t),
         Value::Word(v) => *v,
     };
     let bits = |bits: u32, v: u32| rd(place) & !bits | v;
     let v = match at {
-        Own(_) | Count(_) => return false,
+        Own(_) | Held(_) | Count(_) => return false,
         Bits(_, b) => bits(b, if v != 0 { b } else { 0 }),
         WeaponBit(_) => bits(1 << weapon, ((v != 0) as u32) << weapon),
-        Tint(shift) => bits(0xFF << shift, (v & 0xFF) << shift),
+        Tint(shift) | Dyed(shift) => bits(0xFF << shift, (v & 0xFF) << shift),
         Angle(_) => f32::from_bits(v).to_radians().to_bits(),
         Rounded(_) => (v as i32 as f32).to_bits(),
         Building => {
@@ -345,10 +395,15 @@ fn field(of: Of, kind: Kind, code: u32) -> Option<(usize, At)> {
     FIELDS.iter().position(|f| f.1 == of && f.2 == kind && id(f.0) == code).map(|i| (i, FIELDS[i].3))
 }
 
-/// The value of a unit's type's field, for one a unit has none of its own.
+/// How many charges an item of the type is made with.
+pub(super) fn charges(cpu: &mut dyn Cpu, ty: u32) -> u32 {
+    type_of(cpu, Item, ty).map_or(0, |on| rd(on.0 + USES))
+}
+
+/// The value of a unit's or an item's type's field, for one a unit has none of its own.
 pub(super) fn of_type(cpu: &mut dyn Cpu, ty: u32, of: Of, kind: Kind, code: u32, weapon: u32) -> Option<u32> {
     let (_, at) = field(of, kind, code)?;
-    let on = type_of(cpu, ty)?;
+    let on = type_of(cpu, of, ty)?;
     match read(cpu, on, kind, at, weapon) {
         Value::Word(v) => Some(v),
         Value::Text(_) => None,
@@ -357,7 +412,7 @@ pub(super) fn of_type(cpu: &mut dyn Cpu, ty: u32, of: Of, kind: Kind, code: u32,
 
 pub(super) fn text_of_type(cpu: &mut dyn Cpu, ty: u32, of: Of, code: u32, weapon: u32) -> Option<Vec<u8>> {
     let (_, at) = field(of, Text, code)?;
-    let on = type_of(cpu, ty)?;
+    let on = type_of(cpu, of, ty)?;
     match read(cpu, on, Text, at, weapon) {
         Value::Text(t) => Some(t),
         Value::Word(_) => None,
@@ -368,7 +423,7 @@ fn asked(c: &mut Call, of: Of, kind: Kind) -> Option<((u32, u32), usize, At, u32
     let weapon = if of == Weapon { c.arg(2) } else { 0 };
     let (i, at) = field(of, kind, c.arg(1)).filter(|_| weapon < 2)?;
     let ty = c.arg(0);
-    Some((type_of(c.cpu, ty)?, i, at, weapon))
+    Some((type_of(c.cpu, of, ty)?, i, at, weapon))
 }
 
 fn get(c: &mut Call, of: Of, kind: Kind) -> u64 {
@@ -386,7 +441,7 @@ fn get(c: &mut Call, of: Of, kind: Kind) -> u64 {
 fn set_points(c: &mut Call) -> u64 {
     let (ty, to) = (c.arg(0), Value::Word(c.arg(1)));
     let Some((i, at)) = field(Unit, Int, id(POINTS)) else { return 0 };
-    if let Some(on) = type_of(c.cpu, ty) {
+    if let Some(on) = type_of(c.cpu, Unit, ty) {
         write(c.cpu, on, at, 0, &to);
         KEPT.lock().unwrap().set.insert((ty, id(POINTS), i as u32, 0), to);
     }
@@ -437,8 +492,9 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
     for _ in 0..r.u32()? {
         let (ty, code, kind, weapon) = (r.u32()?, r.u32()?, r.u32()?, r.u32()?);
         let to = if kind == Text as u32 { Value::Text(r.bytes()?.to_vec()) } else { Value::Word(r.u32()?) };
-        let Some(i) = FIELDS.iter().position(|f| id(f.0) == code && f.2 as u32 == kind) else { continue };
-        let Some(on) = type_of(cpu, ty) else { continue };
+        // (A name is a unit's field and an item's: whose type it is.)
+        let its = FIELDS.iter().enumerate().filter(|(_, f)| id(f.0) == code && f.2 as u32 == kind);
+        let Some((i, on)) = its.into_iter().find_map(|(i, f)| Some((i, type_of(cpu, f.1, ty)?))) else { continue };
         if write(cpu, on, FIELDS[i].3, weapon, &to) {
             KEPT.lock().unwrap().set.insert((ty, code, i as u32, weapon), to);
         }
@@ -447,11 +503,15 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
 }
 
 macro_rules! natives {
-    ($($of:ident $kind:ident $letter:literal $handle:literal $index:literal $name:literal;)*) => {
+    ($($of:ident $kind:ident $letter:literal $handle:literal $index:literal $name:literal;)* => $($item:ident $item_letter:literal $item_handle:literal $item_name:literal;)*) => {
         pub const NATIVES: &[Native] = &[
             $(
                 Native { name: concat!("GetUnitBase", $name, "FieldById"), signature: concat!("(IHunit", $handle, "field;", $index, ")", $letter), handler: |c| get(c, $of, $kind) },
                 Native { name: concat!("SetUnitBase", $name, "FieldById"), signature: concat!("(IHunit", $handle, "field;", $index, $letter, ")B"), handler: |c| set(c, $of, $kind) },
+            )*
+            $(
+                Native { name: concat!("GetBaseItem", $item_name, "FieldById"), signature: concat!("(IHitem", $item_handle, "field;)", $item_letter), handler: |c| get(c, Item, $item) },
+                Native { name: concat!("SetBaseItem", $item_name, "FieldById"), signature: concat!("(IHitem", $item_handle, "field;", $item_letter, ")B"), handler: |c| set(c, Item, $item) },
             )*
             Native { name: "SetUnitPointValueByType", signature: "(II)V", handler: set_points },
         ];
@@ -467,6 +527,11 @@ natives! {
     Weapon Real "R" "weaponreal" "I" "WeaponReal";
     Weapon Bool "B" "weaponboolean" "I" "WeaponBoolean";
     Weapon Text "S" "weaponstring" "I" "WeaponString";
+    =>
+    Int "I" "integer" "Integer";
+    Real "R" "real" "Real";
+    Bool "B" "boolean" "Boolean";
+    Text "S" "string" "String";
 }
 
 #[cfg(test)]

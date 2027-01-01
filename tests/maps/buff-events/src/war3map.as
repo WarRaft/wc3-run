@@ -67,10 +67,10 @@ void Dup() { B("dup", Jass::IsBuffBarRenderDuplicates()); Jass::SetBuffBarRender
 // What a save has to keep.
 buff kept, other;
 void KeepB() {
-    Jass::RemoveUnit(sorc); Jass::RemoveUnit(breaker); Jass::RemoveUnit(priest); foot = Jass::CreateUnit(me, 'hfoo', 0.0f, 0.0f, 90.0f); foot2 = Jass::CreateUnit(me, 'hfoo', 200.0f, 0.0f, 90.0f);
+    Jass::RemoveUnit(sorc); Jass::RemoveUnit(breaker); Jass::RemoveUnit(priest); foot = Jass::CreateUnit(me, 'hfoo', 0.0f, 0.0f, 90.0f); foot2 = Jass::CreateUnit(me, 'hfoo', 200.0f, 0.0f, 90.0f); Jass::TriggerRegisterUnitEvent(tr, foot, Jass::EVENT_UNIT_BUFF_REMOVED);
     kept = Jass::UnitAddBuffById(foot, 'Bslo'); other = Jass::UnitAddBuffById(foot, 'Bblo'); Jass::SetBuffDispellable(kept, false); Jass::SetBuffStringField(kept, Jass::BUFF_SF_TOOLTIP_NORMAL, "kept"); Jass::UnitAddAbility(pal, 'Aslo'); Jass::SetBuffOwningAbility(kept, Jass::GetUnitAbility(pal, 'Aslo')); Jass::SetBuffOwner(other, foot2); Say("keep"); D("kept", kept); D("other", other);
 }
-void LaterB() { D("later", kept); D("later other", other); T("its", Jass::GetBuffStringField(kept, Jass::BUFF_SF_TOOLTIP_NORMAL)); T("type's", Jass::GetBuffBaseStringFieldById('Bslo', Jass::BUFF_SF_TOOLTIP_NORMAL)); B("dup", Jass::IsBuffBarRenderDuplicates()); Jass::UnitRemoveBuffs(foot, true, true); Jass::UnitRemoveBuffs(foot2, true, true); I("left", Jass::CountUnitBuffs(foot)); I("left", Jass::CountUnitBuffs(foot2)); End("later removed"); Say("later told"); Jass::TriggerRegisterUnitEvent(tr, foot, Jass::EVENT_UNIT_BUFF_REMOVED); Jass::SetBuffOwner(kept, foot2); Say("moved later"); Jass::UnitAddBuffById(foot, 'Bblo'); Say("added later"); }
+void LaterB() { D("later", kept); D("later other", other); T("its", Jass::GetBuffStringField(kept, Jass::BUFF_SF_TOOLTIP_NORMAL)); T("type's", Jass::GetBuffBaseStringFieldById('Bslo', Jass::BUFF_SF_TOOLTIP_NORMAL)); B("dup", Jass::IsBuffBarRenderDuplicates()); Jass::UnitRemoveBuffs(foot, true, true); Jass::UnitRemoveBuffs(foot2, true, true); I("left", Jass::CountUnitBuffs(foot)); I("left", Jass::CountUnitBuffs(foot2)); End("later removed"); Say("later told"); Jass::SetBuffOwner(kept, foot2); Say("moved later"); Jass::UnitAddBuffById(foot, 'Bblo'); Say("added later"); }
 void LaterB2() { Jass::RemoveBuff(kept); Jass::UnitRemoveBuffs(foot, true, true); Say("ended later"); }
 // (By a timer of its own: one that saves runs its turn again once loaded.)
 bool saved = false;

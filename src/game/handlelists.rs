@@ -518,7 +518,7 @@ fn places(cpu: &mut dyn Cpu, base: u32, within: impl Fn(f32, f32) -> bool) -> Ve
     all
 }
 
-fn round(cpu: &mut dyn Cpu, base: u32, [x, y, r]: [f32; 3]) -> Vec<u32> {
+pub(super) fn round(cpu: &mut dyn Cpu, base: u32, [x, y, r]: [f32; 3]) -> Vec<u32> {
     if ![x, y, r].iter().all(|v| v.is_finite()) || r < 0.0 {
         return Vec::new();
     }

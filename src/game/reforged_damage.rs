@@ -50,7 +50,7 @@ const PLAYER_DAMAGED: u32 = 279;
 const PLAYER_DAMAGING: u32 = 280;
 const DAMAGING: u32 = 281;
 /// Reforged's numbers and the game's for them.
-const NUMBERS: [(u32, u32); 21] = [
+const NUMBERS: [(u32, u32); 25] = [
     (308, PLAYER_DAMAGED),
     (315, PLAYER_DAMAGING),
     (314, DAMAGING),
@@ -58,6 +58,10 @@ const NUMBERS: [(u32, u32); 21] = [
     (321, EQUIP.1),
     (322, UNEQUIP.0),
     (323, UNEQUIP.1),
+    (297, MOVE.0),
+    (280, MOVE.1),
+    (318, STACK.0),
+    (319, STACK.1),
     // UjAPI's.
     (610, PROJECTILES[0]),
     (611, PROJECTILES[1]),
@@ -85,15 +89,23 @@ pub(super) const PROJECTILES: [u32; 4] = [296, 297, 298, 299];
 /// (`buff_events.rs`): its unit's, the unit's player's. (Apart from Reforged's
 /// own numbers over 300.)
 pub(super) const BUFFS: [u32; 10] = [340, 341, 342, 343, 344, 345, 346, 347, 348, 349];
-const LAST_OF_PLAYER: u32 = 349;
-const LAST_OF_UNIT: u32 = 344;
+/// An item moved to another slot, put over another (`item_stacks.rs`): the
+/// unit's, the player's.
+pub(super) const MOVE: (u32, u32) = (350, 351);
+pub(super) const STACK: (u32, u32) = (352, 353);
+const LAST_OF_PLAYER: u32 = STACK.1;
+const LAST_OF_UNIT: u32 = STACK.0;
 /// The players' events saved with them (thiscall: the stream), as far as the
 /// game knows of any: ours over that go after its own, on our VM.
 const SAVE_PLAYER: u32 = 0x6F41_5BF0;
 const LOAD_PLAYER: u32 = 0x6F41_9720;
 const M_SAVE_EVENT: u32 = 0x50;
 const M_LOAD_EVENT: u32 = 0x54;
-const PLAYERS_OWN: [u32; 8] = [UNEQUIP.1, PROJECTILES[2], PROJECTILES[3], BUFFS[5], BUFFS[6], BUFFS[7], BUFFS[8], BUFFS[9]];
+const PLAYERS_OWN: [u32; 10] = [UNEQUIP.1, PROJECTILES[2], PROJECTILES[3], BUFFS[5], BUFFS[6], BUFFS[7], BUFFS[8], BUFFS[9], MOVE.1, STACK.1];
+/// The units' the same: the game knows of those to 297.
+const SAVE_UNIT: u32 = 0x6F27_8660;
+const LOAD_UNIT: u32 = 0x6F29_0850;
+const UNITS_OWN: [u32; 7] = [BUFFS[0], BUFFS[1], BUFFS[2], BUFFS[3], BUFFS[4], MOVE.0, STACK.0];
 /// Where a player's event is asked to be under 0x119 (`cmp ecx, 0xB`): ours
 /// are over it. And as one's told, whether it's of a unit (`mov edx, 0xB`).
 const PLAYER_EVENTS: u32 = 0x6F3D_1E34;
@@ -752,6 +764,7 @@ fn number(event: u32) -> u32 {
         PLAYER_DAMAGING | DAMAGING => hear(HEARD_DAMAGING),
         p if PROJECTILES.contains(&p) => super::projectiles::hear(),
         b if BUFFS.contains(&b) => super::buff_events::hear(),
+        i if [MOVE.0, MOVE.1, STACK.0, STACK.1].contains(&i) => super::item_stacks::hear(),
         _ => {}
     }
     ours
@@ -840,15 +853,16 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
         }
         c.cpu.call(original, &[trigger, player, number(event), filter]) as u64
     })?;
-    for (at, m) in [(SAVE_PLAYER, M_SAVE_EVENT), (LOAD_PLAYER, M_LOAD_EVENT)] {
+    let own: [(u32, u32, &'static [u32]); 4] = [(SAVE_PLAYER, M_SAVE_EVENT, &PLAYERS_OWN), (LOAD_PLAYER, M_LOAD_EVENT, &PLAYERS_OWN), (SAVE_UNIT, M_SAVE_EVENT, &UNITS_OWN), (LOAD_UNIT, M_LOAD_EVENT, &UNITS_OWN)];
+    for (at, m, events) in own {
         let original = Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: Handler = Arc::new(move |c: &mut Call| {
-            let (player, edx, stream) = (c.ecx, c.edx, c.arg(0));
-            let r = hook::call_fast(c.cpu, o.load(Ordering::Relaxed), player, edx, &[stream]);
+            let (who, edx, stream) = (c.ecx, c.edx, c.arg(0));
+            let r = hook::call_fast(c.cpu, o.load(Ordering::Relaxed), who, edx, &[stream]);
             if super::features::vm() {
-                for event in PLAYERS_OWN {
-                    hook::call_fast(c.cpu, rd(rd(player) + m), player, 0, &[stream, EVENTS + event, 0x400]);
+                for event in events {
+                    hook::call_fast(c.cpu, rd(rd(who) + m), who, 0, &[stream, EVENTS + event, 0x400]);
                 }
             }
             r as u64

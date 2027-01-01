@@ -344,11 +344,6 @@ fn set_item_icon(c: &mut Call) -> u64 {
     set_text(c, OWN_ICON)
 }
 
-/// 1.26a's items don't stack: no item, no charges, not absorbed.
-fn no_stack(_: &mut Call) -> u64 {
-    0
-}
-
 /// Whose texts and looks are asked for: the unit or item of ours of that
 /// type that's in a register, in the bar's stack `up` words above.
 fn whose(c: &Call, of: u32, up: u32) -> Option<Id> {
@@ -917,13 +912,8 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzGetItemTooltip", signature: "(Hitem;)S", handler: item_title },
     Native { name: "BlzSetItemExtendedTooltip", signature: "(Hitem;S)V", handler: set_item_text },
     Native { name: "BlzSetItemTooltip", signature: "(Hitem;S)V", handler: set_item_title },
-    Native { name: "BlzGetAbsorbingItem", signature: "()Hitem;", handler: no_stack },
     Native { name: "BlzGetItemDescription", signature: "(Hitem;)S", handler: item_description },
     Native { name: "BlzGetItemIconPath", signature: "(Hitem;)S", handler: item_icon },
-    Native { name: "BlzGetManipulatedItemWasAbsorbed", signature: "()B", handler: no_stack },
-    Native { name: "BlzGetStackingItemSource", signature: "()Hitem;", handler: no_stack },
-    Native { name: "BlzGetStackingItemTarget", signature: "()Hitem;", handler: no_stack },
-    Native { name: "BlzGetStackingItemTargetPreviousCharges", signature: "()I", handler: no_stack },
     Native { name: "BlzSetItemColor", signature: "(Hitem;Hplayercolor;)V", handler: set_item_color },
     Native { name: "BlzSetItemDescription", signature: "(Hitem;S)V", handler: set_item_description },
     Native { name: "BlzSetItemIconPath", signature: "(Hitem;S)V", handler: set_item_icon },

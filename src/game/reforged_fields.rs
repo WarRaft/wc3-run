@@ -666,6 +666,11 @@ const ORDER: u32 = 0x124;
 const ORDER_OF: u32 = 0x6F3A_8DF0;
 const ORDERS: u32 = 0x6FAB_65F4;
 const NO_ORDER: u32 = 0xD0278;
+/// An armour's, and it put on, taken off (thiscall: a flag tells whether
+/// it is).
+const ADD_ARMOUR: u32 = 0x6F0F_ACA0;
+const ARMOUR_ON: u32 = 0x6F0F_4340;
+const ARMOUR_OFF: u32 = 0x6F0F_4390;
 /// A bonus's value (its own object: set by its first method), the rest of
 /// the attributes'.
 const BONUS: u32 = 0x88;
@@ -833,6 +838,42 @@ fn bonus(cpu: &mut dyn Cpu, a: u32, added: u32, t: &Taken, row: u32) {
     if more != 0.0 {
         with_word(more.to_bits(), |p| hook::call_fast(cpu, add, unit, 0, &[&[p], args].concat()));
     }
+}
+
+/// What an ability adds to its unit taken off it, or put on again; whether
+/// it's one of those (of the others: it works no more). Its number is none
+/// meanwhile: what the game takes off as it's gone.
+pub(super) fn bonus_off(cpu: &mut dyn Cpu, a: u32, yes: bool) -> bool {
+    let added = rd(rd(a) + M_ADDED);
+    match added {
+        ADD_ARMOUR => drop(hook::call_fast(cpu, if yes { ARMOUR_OFF } else { ARMOUR_ON }, a, 0, &[])),
+        ADD_LASTING => drop(method(cpu, a, if yes { M_NO_BONUS } else { M_BONUS }, &[])),
+        ADD_ATTRIBUTES | ADD_LIFE | ADD_MANA | ADD_SIGHT => {
+            let (unit, level) = (unit_of(cpu, a), rd(a + LEVEL));
+            let Some(row) = record(cpu, a).and_then(|r| row(r, level)) else { return true };
+            if unit == 0 {
+                return true;
+            }
+            if added == ADD_ATTRIBUTES {
+                let hero = rd(unit + HERO);
+                for (i, add) in ADD_HERO.into_iter().enumerate() {
+                    let (at, i) = (a + ATTRIBUTES + 4 * i as u32, i as u32);
+                    let now = if yes { 0 } else { whole(row + L_DATA + 4 * i) };
+                    let more = now.wrapping_sub(rd(at));
+                    wr(at, now);
+                    if hero != 0 && more != 0 {
+                        hook::call_fast(cpu, add, hero, 0, &[more, 0]);
+                    }
+                }
+                return true;
+            }
+            let was = [rd(a + BONUS), 0, 0, 0];
+            with_word(if yes { 0 } else { rd(row + L_DATA) }, |p| put_real(cpu, a + BONUS, p));
+            bonus(cpu, a, added, &Taken { was, ..Default::default() }, row);
+        }
+        _ => return false,
+    }
+    true
 }
 
 /// A field set: whether it could be.

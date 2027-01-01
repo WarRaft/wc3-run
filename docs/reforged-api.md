@@ -390,8 +390,8 @@ from what the game already has to what it hasn't at all.
    triggers (9), queued orders.
 3. **Abilities and items.** Done: a unit's ability by its handle, its cooldown,
    cost, hidden, disabled, its auras (24); its texts, icons and places (24);
-   items' texts, skins, the interface's race (24). Items don't stack in 1.26a:
-   its natives of that answer null, 0, false.
+   items' texts, skins, the interface's race (24). Items stack
+   where a script gave them a most of charges ([ujapi](ujapi.md)).
 4. **Fields.** Done: an ability's (32 natives, 860 constants, a copy of the
    type's data for the one ability), units', their weapons' and items' (24
    natives, 130 constants, one table). A constant of what 1.26a hasn't answers

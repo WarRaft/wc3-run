@@ -474,7 +474,7 @@ fn place(i: u32) -> [f32; 3] {
     std::array::from_fn(|n| real(d + D_PLACE + n as u32 * 4))
 }
 
-fn ground(cpu: &mut dyn Cpu, [x, y]: [f32; 2]) -> f32 {
+pub(super) fn ground(cpu: &mut dyn Cpu, [x, y]: [f32; 2]) -> f32 {
     with(&[x.to_bits(), y.to_bits(), 0], |at| units::ground(cpu, at))
 }
 

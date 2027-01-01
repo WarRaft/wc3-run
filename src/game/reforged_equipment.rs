@@ -191,7 +191,7 @@ static KEPT: Mutex<Kept> = Mutex::new(Kept { items: BTreeMap::new(), lent: BTree
 /// What the map has of ours; whether it has.
 static DATA: Mutex<Option<Arc<data::Data>>> = Mutex::new(None);
 static ON: AtomicBool = AtomicBool::new(false);
-static HOOKS: Mutex<Vec<hook::Switch>> = Mutex::new(Vec::new());
+static HOOKS: Mutex<Vec<(u32, hook::Switch)>> = Mutex::new(Vec::new());
 /// Items change places: they don't come and go, nothing's told.
 static MOVING: AtomicU32 = AtomicU32::new(0);
 /// A step isn't done yet (`whole`); the units to be looked at after.
@@ -909,11 +909,14 @@ fn on_remove_abilities(c: &mut Call, original: u32) -> u32 {
 
 fn on_full(c: &mut Call, original: u32) -> u32 {
     let unit = unit_of(c.ecx);
-    (as_was(c, original, 0) != 0 && (unit == 0 || free_bag(c.cpu, unit, 0).is_none())) as u32
+    (as_was(c, original, 0) != 0 && (unit == 0 || free_bag(c.cpu, unit, 0).is_none() && !(super::item_stacks::on() && super::item_stacks::fits(c.cpu, unit)))) as u32
 }
 
 fn on_put_free(c: &mut Call, original: u32) -> u32 {
-    let (unit, item) = (unit_of(c.ecx), c.arg(0));
+    let (unit, item, sound) = (unit_of(c.ecx), c.arg(0), c.arg(1) != 0);
+    if unit != 0 && item != 0 && super::item_stacks::on() && super::item_stacks::comes(c.cpu, unit, item, sound) {
+        return 0;
+    }
     let r = as_was(c, original, 2);
     if r != 0 || unit == 0 || item == 0 {
         return r;
@@ -1159,6 +1162,9 @@ fn on_to_slot(c: &mut Call, original: u32) -> u32 {
             change(c.cpu, unit, item, Place::Slot(rd(order + 0x24).wrapping_sub(0xD_0022)));
             return 0;
         }
+        if item != 0 && super::item_stacks::on() && !super::item_stacks::moves(c.cpu, unit, item, rd(order + 0x24).wrapping_sub(0xD_0022)) {
+            return 0;
+        }
     }
     // (Out of one slot, then in another: a bag it gives isn't gone.)
     as_a_whole(c, original, 1)
@@ -1195,7 +1201,7 @@ const AROUND: &[(u32, u16, Around)] = &[
 
 pub fn install(cpu: &mut dyn Cpu) {
     // (Before its hook: the copies are of the game's own code.)
-    match (tells(super::reforged_damage::EQUIP), tells(super::reforged_damage::UNEQUIP)) {
+    match (tells(super::reforged_damage::EQUIP, None), tells(super::reforged_damage::UNEQUIP, None)) {
         (Some(equip), Some(unequip)) => *TELLS.lock().unwrap() = [equip, unequip],
         _ => log::error!("equipment: its events: the game's code isn't as known"),
     }
@@ -1206,7 +1212,7 @@ pub fn install(cpu: &mut dyn Cpu) {
         match hook::switchable(cpu, at, pop, handler, false) {
             Ok(sw) => {
                 original.store(sw.original, Ordering::Relaxed);
-                HOOKS.lock().unwrap().push(sw);
+                HOOKS.lock().unwrap().push((at, sw));
             }
             Err(e) => log::error!("equipment: the hook at {at:#x}: {e}"),
         }
@@ -1214,21 +1220,21 @@ pub fn install(cpu: &mut dyn Cpu) {
 }
 
 /// The game's functions that tell of an item picked up (the unit's, its
-/// player's in it), telling of `events` (the unit's, the player's).
-fn tells(events: (u32, u32)) -> Option<u32> {
-    let copy = |f: u32, was: u32, event: u32, calls: Option<(u32, u32)>| -> Option<u32> {
+/// player's in it), telling of `events` (the unit's, the player's), their
+/// triggers told by `told` (a unit's, a player's) if given.
+pub(super) fn tells(events: (u32, u32), told: Option<(u32, u32)>) -> Option<u32> {
+    let copy = |f: u32, was: u32, event: u32, calls: &[(u32, u32)]| -> Option<u32> {
         let at = hook::moved_whole_calling(f, None)?;
         let code = hook::of_copy(at);
-        let mut left = if calls.is_some() { 3 } else { 2 };
+        let mut left = 2 + calls.len();
         for i in 0..code.len() - 5 {
             let word = u32::from_le_bytes(code[i + 1..i + 5].try_into().unwrap());
             let next = at + i as u32 + 5;
             if code[i] == 0x68 && word == was {
                 wr(next - 4, 0x8_0200 + event);
                 left -= 1;
-            } else if let Some((of, by)) = calls
-                && code[i] == 0xE8
-                && next.wrapping_add(word) == of
+            } else if code[i] == 0xE8
+                && let Some((_, by)) = calls.iter().find(|c| c.0 == next.wrapping_add(word))
             {
                 wr(next - 4, by.wrapping_sub(next));
                 left -= 1;
@@ -1239,8 +1245,20 @@ fn tells(events: (u32, u32)) -> Option<u32> {
         }
         None
     };
-    let player = copy(PLAYER_TELL_PICK, PLAYER_PICK_EVENT, events.1, None)?;
-    copy(TELL_PICK, PICK_EVENT, events.0, Some((PLAYER_TELL_PICK, player)))
+    use super::reforged_damage::{PLAYER_TELL, UNIT_TELL};
+    let player = copy(PLAYER_TELL_PICK, PLAYER_PICK_EVENT, events.1, told.map(|t| (PLAYER_TELL, t.1)).as_slice())?;
+    let calls: Vec<(u32, u32)> = [(PLAYER_TELL_PICK, player)].into_iter().chain(told.map(|t| (UNIT_TELL, t.0))).collect();
+    copy(TELL_PICK, PICK_EVENT, events.0, &calls)
+}
+
+/// Those of `AROUND` items put over items need too (`item_stacks`).
+const STACKS: [u32; 3] = [FULL, PUT_FREE, TO_SLOT_DONE];
+
+pub(super) fn switch() {
+    let (on, stacks) = (on(), super::item_stacks::on());
+    for (at, s) in HOOKS.lock().unwrap().iter() {
+        hook::set_switch(s, on || stacks && STACKS.contains(at));
+    }
 }
 
 /// A map's file opened: whether it has anything of ours.
@@ -1250,7 +1268,7 @@ pub fn map_opened(path: &Path) {
     let on = d.is_some();
     *DATA.lock().unwrap() = d;
     if on != ON.swap(on, Ordering::Relaxed) {
-        HOOKS.lock().unwrap().iter().for_each(|s| hook::set_switch(s, on));
+        switch();
     }
 }
 

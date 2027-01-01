@@ -643,9 +643,10 @@ unit's numbers, and saved.
   type's again). They may differ between players. The getter of the tooltip
   gives till then the type's "Purchase ...", which the shop has. The hint takes
   63 bytes of a title, 511 of a text: the game's own room.
-- **Stacking**: 1.26a's items don't stack: `BlzGetAbsorbingItem`,
-  `BlzGetStackingItemSource`, `BlzGetStackingItemTarget` null, the charges 0, not
-  absorbed.
+- **Stacking**: 1.26a's items don't stack by themselves; those given a most of
+  charges do (`SetItemMaxCharges`, `item_stacks.rs`, [ujapi](ujapi.md)).
+  `BlzGetAbsorbingItem`, `BlzGetStackingItemSource` and the rest tell of those,
+  in the stacking's events and in the picking up of an item absorbed.
 - **`SetItemColor`**, `BlzSetItemColor`: the team's colour in the model of the
   item on the ground (`flag`); a colour out of 0 to 15 does nothing.
 - **`BlzSetUnitSkin`**, `BlzCreateUnitWithSkin`: another type's model, scale,

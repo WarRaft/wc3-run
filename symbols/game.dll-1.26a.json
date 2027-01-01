@@ -1276,6 +1276,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0DDD50",
+      "name": "ItemAttributes_Gone",
+      "conv": "thiscall",
+      "about": "A method of AIab: as it's taken away.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0DE0A0",
+      "name": "ItemLasting_Added",
+      "conv": "thiscall",
+      "about": "A method of regeneration's and the like: as it's added.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0E3F30",
       "name": "Inventory_BeginCooldown",
       "conv": "thiscall",
@@ -1296,6 +1312,14 @@
       "name": "AbilityMorph_Shapes",
       "conv": "thiscall",
       "about": "(the ability; where to, where to): the two unit types an ability of another shape goes between, by its data.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0E57E0",
+      "name": "ItemAttributes_Added",
+      "conv": "thiscall",
+      "about": "A method of AIab: as it's added; what it gave is at +0x8C (agility, intelligence, strength).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1403,6 +1427,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F0F4340",
+      "name": "ItemArmour_On",
+      "conv": "thiscall",
+      "about": "An item's armour put on its unit, if it isn't (+0x20 & 0x80).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0F4390",
+      "name": "ItemArmour_Off",
+      "conv": "thiscall",
+      "about": "An item's armour taken off its unit, if it's on.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0F8C10",
       "name": "Inventory_Put",
       "conv": "thiscall",
@@ -1455,6 +1495,14 @@
       "name": "Inventory_Give",
       "conv": "thiscall",
       "about": "(this: an inventory): an item given to another unit, the order done.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F0FACA0",
+      "name": "ItemArmour_Added",
+      "conv": "thiscall",
+      "about": "A method of AIde: as it's added.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2163,6 +2211,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F278660",
+      "name": "Unit_Save",
+      "conv": "thiscall",
+      "about": "(this: a unit; the stream): each event's triggers (0x80234 to 0x80258, 0x80319 to 0x80329; virtual +0x50), then its state. Ours over them go after, on our VM.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F278D40",
       "name": "Unit_MoveImages",
       "conv": "fastcall",
@@ -2558,6 +2614,14 @@
       "name": "Unit_PlaceUberSplat",
       "conv": "fastcall",
       "about": "By its type, +0x2d0; the one before taken off.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F290850",
+      "name": "Unit_Load",
+      "conv": "thiscall",
+      "about": "(this: a unit; the stream): what Unit_Save wrote; the events from 0x80319 by the save's version, 0x1785.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3502,7 +3566,7 @@
       "at": "0x6F2BA930",
       "name": "ItemTypes_Fill",
       "conv": "thiscall",
-      "about": "An item's type's record.",
+      "about": "An item's type's record: +0x1C armour, +0x20 gold, +0x24 lumber, +0x28 stock, +0x2C its time, +0x30 its start, +0x34 priority, +0x38 level, +0x40 old level, +0x6C charges, +0x70 cooldown group, +0x84 model, +0x90 scale, +0x94 tint, +0x98 abilities, +0xA4 life; the rest by src/game/type_fields.rs.",
       "status": "replaced",
       "source": "manual"
     },
@@ -5849,6 +5913,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F32F980",
+      "name": "Ui_PlaySound",
+      "conv": "fastcall",
+      "about": "An interface's sound by its name.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F330820",
       "name": "Skin_Load",
       "about": "war3skins.txt's races (`Skins`) read into the table.",
@@ -6319,6 +6391,14 @@
       "name": "TimeOfDay_Constructor",
       "conv": "thiscall",
       "about": "CTimeOfDayIndicator's (a CSpriteFrame): the skin's TimeOfDayIndicator model.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F36CB60",
+      "name": "List_TakeOut",
+      "conv": "fastcall",
+      "about": "A node out of its list.",
       "status": "replaced",
       "source": "manual"
     },
@@ -9598,6 +9678,14 @@
       "name": "Script_Hashtable",
       "conv": "fastcall",
       "about": "(a handle): the hashtable, 0 none; [+0x24] its number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3C0050",
+      "name": "Script_QuestItem",
+      "conv": "fastcall",
+      "about": "A quest's item by its handle.",
       "status": "replaced",
       "source": "manual"
     },
@@ -18325,6 +18413,102 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4E4A30",
+      "name": "TextTags_NoFree",
+      "conv": "thiscall",
+      "about": "Whether no number's to be had (this: the list of them).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E4D50",
+      "name": "TextTags_PutFree",
+      "conv": "thiscall",
+      "about": "A number put among those to be had.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E4E30",
+      "name": "TextTag_Fade",
+      "conv": "fastcall",
+      "about": "(a tag): past its fade point, its colour's alpha is so much of its own.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E4EC0",
+      "name": "TextTags_At",
+      "conv": "thiscall",
+      "about": "A number's tag, null of one over 100 or gone (this: the tags, Game_ScriptState's +0x2C8: +8 how many there's room for, +0xC where, +0x18 the numbers to be had, +0x30 the font). A tag, 0x34: place, +0xC velocity, +0x18 age, +0x1C lifespan, +0x20 fade point, +0x24 colour, +0x28 its alpha, +0x2C text, +0x30 flags (2 suspended, 4 hidden, 8 permanent, 0x10 gone). src/game/text_tags.rs.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E4EF0",
+      "name": "TextTags_Destroy",
+      "conv": "thiscall",
+      "about": "A number's tag gone.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E50C0",
+      "name": "TextTags_Update",
+      "conv": "thiscall",
+      "about": "(this: the tags; the time gone by): each older, gone at its lifespan; its colour's alpha made what's seen: a permanent one's its own, else TextTag_Fade.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E5760",
+      "name": "TextTags_Make",
+      "conv": "thiscall",
+      "about": "A tag made: its colour, text, place, height, velocity, lifespan, fade point, where its number goes, seen, permanent, the number (-1: any).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E5910",
+      "name": "TextTags_SetText",
+      "conv": "thiscall",
+      "about": "A tag's text made anew in the font of them all (the number, the text, its height), with a black shadow.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E5D70",
+      "name": "TextTags_Realloc",
+      "conv": "thiscall",
+      "about": "The list moved for so many; where it can't grow in place the texts of those moved are destroyed though they still have them (the game grows it but when it's empty).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E66A0",
+      "name": "TextTags_Load",
+      "conv": "thiscall",
+      "about": "The tags of a save.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E68F0",
+      "name": "TextTags_Resize",
+      "conv": "thiscall",
+      "about": "The list of so many tags.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4E6A00",
+      "name": "TextTags_Grow",
+      "conv": "thiscall",
+      "about": "Room for as many as [0x6FA86C28] says, the new numbers put among those to be had.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4E6C80",
       "name": "SceneCamera_Set",
       "conv": "thiscall",
@@ -22712,6 +22896,54 @@
       "name": "Triangles_MeetSegment",
       "conv": "fastcall",
       "about": "A geoset's vertices moved by their matrices, then its triangles (a list, a strip or a fan) tried: the nearest, and which.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B8C30",
+      "name": "GxFont_File",
+      "conv": "fastcall",
+      "about": "A font's file, null of none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B8FE0",
+      "name": "GxText_SetShadow",
+      "conv": "fastcall",
+      "about": "A drawn text's shadow (the text, its colour; how far).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7B9030",
+      "name": "GxText_Chars",
+      "conv": "fastcall",
+      "about": "A drawn text's characters.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7BA460",
+      "name": "GxFont_Make",
+      "conv": "fastcall",
+      "about": "A font (the file, where to; the height, the flags).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7BA4F0",
+      "name": "GxText_Destroy",
+      "conv": "fastcall",
+      "about": "A drawn text gone.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F7BA790",
+      "name": "GxText_Make",
+      "conv": "fastcall",
+      "about": "A drawn text of a font.",
       "status": "replaced",
       "source": "manual"
     },

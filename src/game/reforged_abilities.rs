@@ -264,7 +264,7 @@ fn ability_id(c: &mut Call) -> u64 {
 
 /// Where the references to an item's abilities are, and those that are.
 /// (One in a bag has none, though its spell is made to be used.)
-fn slots(cpu: &mut dyn Cpu, item: u32) -> Vec<(u32, Option<u32>)> {
+pub(super) fn slots(cpu: &mut dyn Cpu, item: u32) -> Vec<(u32, Option<u32>)> {
     if super::reforged_equipment::is_bagged(item) {
         return Vec::new();
     }
@@ -460,7 +460,7 @@ fn on_cooldown(c: &mut Call, original: u32) -> u32 {
 
 // The cooldown now.
 
-fn left(cpu: &mut dyn Cpu, ability: u32) -> f32 {
+pub(super) fn left(cpu: &mut dyn Cpu, ability: u32) -> f32 {
     with_word(0, |at| {
         method(cpu, ability, M_LEFT, &[at]);
         real(at)
@@ -468,12 +468,12 @@ fn left(cpu: &mut dyn Cpu, ability: u32) -> f32 {
 }
 
 /// The whole of the cooldown that goes on, or of the one there would be.
-fn whole(cpu: &mut dyn Cpu, spell: u32) -> f32 {
+pub(super) fn whole(cpu: &mut dyn Cpu, spell: u32) -> f32 {
     if rd(spell + FLAGS) & COOLING != 0 { real(spell + WHOLE) } else { f32::from_bits(cooldown_at(cpu, spell, rd(spell + LEVEL))) }
 }
 
 /// `left` seconds left of a cooldown of `whole` (no less than what's left).
-fn cool(cpu: &mut dyn Cpu, spell: u32, left: f32, whole: f32) {
+pub(super) fn cool(cpu: &mut dyn Cpu, spell: u32, left: f32, whole: f32) {
     let cooling = rd(spell + FLAGS) & COOLING != 0;
     if left.is_nan() || left <= 0.0 {
         if cooling {
@@ -586,15 +586,45 @@ fn hide(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
     hook::call_fast(cpu, SHOW_BUTTON, ability, 0, &[]);
 }
 
+/// But counted so: it works as it did.
+pub(super) fn tell_disabled(ability: u32, yes: bool) {
+    let was = rd(ability + DISABLED);
+    wr(ability + DISABLED, if yes { was.wrapping_add(1) } else { was.wrapping_sub(1) });
+}
+
+/// One that always works adds nothing and works no more, or again, and isn't
+/// counted so.
+pub(super) fn idle(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
+    if super::reforged_fields::bonus_off(cpu, ability, yes) {
+        return;
+    }
+    let works = rd(ability + FLAGS) & WORKS != 0;
+    if yes && works {
+        wr(ability + FLAGS, rd(ability + FLAGS) & !WORKS);
+        method(cpu, ability, M_WORKS_NOT, &[]);
+    } else if !yes && !works {
+        let unit = unit_of(cpu, ability);
+        if unit != 0 && rd(unit + UNIT_FLAGS) & 4 != 0 {
+            wr(ability + FLAGS, rd(ability + FLAGS) | WORKS);
+            method(cpu, ability, M_WORKS, &[]);
+        }
+    }
+}
+
+pub(super) fn base_of(cpu: &mut dyn Cpu, ability: u32) -> u32 {
+    let id = rd(ability + TYPE);
+    type_record(cpu, id).map_or(id, |r| rd(r + T_BASE))
+}
+
 /// Counted, never under none.
-fn count_disabled(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
+pub(super) fn count_disabled(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
     if yes || kept(ability).disabled > 0 {
         own(ability, |o| o.disabled = if yes { o.disabled + 1 } else { o.disabled - 1 });
         disable(cpu, ability, yes);
     }
 }
 
-fn count_hidden(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
+pub(super) fn count_hidden(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
     if yes || kept(ability).hidden > 0 {
         own(ability, |o| o.hidden = if yes { o.hidden + 1 } else { o.hidden - 1 });
         hide(cpu, ability, yes);
@@ -662,8 +692,7 @@ fn set_ability_level(c: &mut Call) -> u64 {
 
 fn base_id(c: &mut Call) -> u64 {
     let Some(a) = of_handle(c) else { return 0 };
-    let id = rd(a + TYPE);
-    type_record(c.cpu, id).map_or(id, |r| rd(r + T_BASE)) as u64
+    base_of(c.cpu, a) as u64
 }
 
 pub(super) fn unit_of(cpu: &mut dyn Cpu, ability: u32) -> u32 {
