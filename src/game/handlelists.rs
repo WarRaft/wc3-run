@@ -33,6 +33,7 @@ pub(super) const WIDGET: u32 = id(b"+w3w");
 const PROJECTILE: u32 = id(b"+w3B");
 pub(super) const EFFECT: u32 = 0;
 const ANY: u32 = 1;
+pub(super) const ORDER: u32 = id(b"+ord");
 pub(super) const LIST: u32 = id(b"+lst");
 
 /// Whether a class is another or comes of it (fastcall); an object's class,
@@ -590,6 +591,15 @@ fn of_unit<const BASE: u32>(c: &mut Call) -> u64 {
     0
 }
 
+fn orders_of_unit(c: &mut Call) -> u64 {
+    let (u, filter) = (c.arg(1), c.arg(2));
+    if let Some(u) = object(c.cpu, u).filter(|&u| is_a(c.cpu, u, UNIT)) {
+        let all = super::unit_ways::orders(c.cpu, u);
+        put(c, all, filter);
+    }
+    0
+}
+
 // In a hashtable, in a save.
 
 fn save_handle(c: &mut Call) -> u64 {
@@ -691,6 +701,7 @@ pub const NATIVES: &[&[Native]] = &[
         Native { name: "HandleListEnumInRectEx", signature: "(Hhandlelist;Hrect;IHboolexpr;)V", handler: in_rect_ex },
         Native { name: "HandleListEnumUnitAbilities", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: of_unit::<AN_ABILITY> },
         Native { name: "HandleListEnumUnitBuffs", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: of_unit::<A_BUFF> },
+        Native { name: "HandleListEnumUnitOrders", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: orders_of_unit },
         Native { name: "SaveHandleList", signature: "(Hhashtable;IIHhandlelist;)B", handler: save_handle },
         Native { name: "LoadHandleList", signature: "(Hhashtable;II)Hhandlelist;", handler: load_handle },
     ],
@@ -704,6 +715,7 @@ pub const NATIVES: &[&[Native]] = &[
         "Projectile" "projectile" PROJECTILE;
         "Ability" "ability" AN_ABILITY;
         "Buff" "buff" A_BUFF;
+        "Order" "orderhandle" ORDER;
     },
     enums! {
         "" ANY;

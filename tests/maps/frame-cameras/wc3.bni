@@ -1,0 +1,20 @@
+// UjAPI's natives of the cameras of frames and a handle as another type's (src/game/frame_cameras.rs, src/game/conversions.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=frame-cameras tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/frame-cameras.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/frame-cameras-ujapi.w3x

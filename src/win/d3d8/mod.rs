@@ -7,7 +7,7 @@
 //! The game's vertex and index buffers, textures' pixels, stay in guest
 //! memory: GL reads them where they are.
 
-mod device;
+pub(crate) mod device;
 mod gpu;
 pub use gpu::between;
 pub use gpu::LAST_DRAWS;

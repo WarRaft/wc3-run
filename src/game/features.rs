@@ -182,6 +182,8 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_effects::forget();
     super::war3images::forget();
     super::sprites::forget();
+    super::ability_orders::forget();
+    super::frame_cameras::forget();
     super::handlelists::forget();
     super::handles::forget();
     super::deaths::forget();

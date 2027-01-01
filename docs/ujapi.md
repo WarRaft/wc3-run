@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1499 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1665 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -39,6 +39,10 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a model's textures, materials, replaceables, its points' places (`Get...ModelObjectX`) | `model_parts.rs`, `bones.rs` | `sprites` | below |
 | a unit's portrait, images on the ground, splat, standing by the slope; ghosted, revealed, hidden, not detected, selectable, targetable; what its attributes and items add; what's under the mouse | `unit_looks.rs` | `unit-looks` | below |
 | a unit's type's fields by its rawcode (`...BaseFieldById`), its points | `type_fields.rs` | `unit-looks` | below |
+| a unit's orders, each by a handle (`orderhandle`), a trigger's, a list of them | `order_handles.rs` | `order-handles` | below |
+| a spell's order: another, its own again, taken away | `ability_orders.rs` | `order-handles` | below |
+| what a frame's models are seen by (`camerahandle`) | `frame_cameras.rs` | `frame-cameras` | below |
+| a handle as another type's (`HandleTo...`), a colour of its parts | `conversions.rs` | `frame-cameras` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
 
 **Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
@@ -58,6 +62,14 @@ the order it was set); an item, a name are among what the script made
   `_CONTROL_RELEASE`, `_CONTROL_DRAG` (20 a second at most: each is a command to
   every player); `RegisterFrameMouseButton` for the middle and right buttons,
   `GetTriggerFrameMouseButton`.
+
+**Cameras.** One of the script's, put on any number of frames
+(`SetFrameCamera`); kept in a save, on the UI a load makes too. An angle
+(`FieldOfView`, `Roll`, `Rotation`, `AngleOfAttack`) is three numbers as the
+engine has them: x in radians, y its cosine, z its sine, all given by the script. Models seen by one are drawn over the world, whatever stands there.
+
+**A spell's order.** Given another, it answers to that and no more to its
+own; enabling and disabling count. It's of that ability alone, not of its type.
 
 **`EVENT_GAME_WIDGET_DEATH`** (`TriggerRegisterGameEvent`): any widget's death,
 an item's by `RemoveItem` too (the game tells it as a death). `GetTriggerWidget`
@@ -179,20 +191,32 @@ handle is put only where there's one of that number.
   that were). A list of abilities can't be set.
 - **A buff put on a second unit** is another such: the first keeps its own (its:
   one of both).
-- **`HandleToUnit`** of what isn't a unit: null (its: the handle).
+- **`HandleToUnit`** and the rest, of what isn't one: null (its: the handle).
+  Types that are numbers (a texttag, an image, a lightning) are given as they are.
   `UnitReportContact` isn't made: its does nothing seen.
+
+- **Order handles**: a filter of `HandleListEnumUnitOrders` is asked of the order
+  (its: of one with the number 0); `OrderGetNext`'s is the same handle as by its
+  index; an index out of them, a unit with no orders or null gives null (its: a
+  crash). One carried out gives 0 for all.
+- **`GetAbilityOrderId`** is the order that was set (its: the class's still). An
+  aura, an inventory, the attack have none (its: a crash).
+- **A camera's `...Z` set alone** is z (its: x). One destroyed is off its frames
+  and gives 0 (its: a new one's numbers).
+- **A model in a frame has no light** of its own, with a camera too: what light
+  falls on is black till `FrameSetLight` (its: lit always). As the game does it
+  ([extensions](extensions.md#light-framesetlight)).
 
 `GetUnitSelected` is what this computer has selected, as its: another for each
 player until `SyncSelections`.
 
 ## Left
 
-909, by subject: conversions and `HandleTo...` 100, doodads 79, trackables 77,
-the camera 50, buffs 45, effects and lightnings 40, text tags 37, items 32,
-triggers and events 31, abilities 28, orders 24, players 20, text files 15,
-variables synced 12, frames 9, destructables 9, projectiles 8, units and
-heroes 2, the rest 291. By what maps use first: `jvm.j` hasn't it, the build
-names it.
+743, by subject: doodads 79, trackables 76, buffs 45, effects and lightnings
+40, items 37, text tags 37, triggers and events 32, types converted 30,
+abilities 23, players 20, text files 15, variables synced 13, destructables 9,
+projectiles 8, frames 6, units 2, the rest 271. By what maps use first:
+`jvm.j` hasn't it, the build names it.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,
 `HandleToAddress`): a map stays in its sandbox.

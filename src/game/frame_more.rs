@@ -100,6 +100,8 @@ const MOUSE_BUTTON: u32 = 19;
 const OWNER: u32 = 20;
 pub const ALIGN: u32 = 21;
 const ITEM_AT: u32 = 22;
+/// The camera its models are seen by (`frame_cameras`): its numbers.
+pub const CAMERA: u32 = 23;
 
 fn rd(at: u32) -> u32 {
     if at < 0x1_0000 || !mem::readable(at, 4) { 0 } else { unsafe { mem::read_u32(at) } }
@@ -449,6 +451,8 @@ fn put_on(cpu: &mut dyn Cpu, f: u32, complex: bool, s: &Set) -> Result<(), Strin
             }
             hook::call_fast(cpu, if on { STATE_ON } else { STATE_OFF }, f, 0, &[0x20]);
         }
+        CAMERA if !complex => return none(f, "camera"),
+        CAMERA => super::frame_cameras::put(cpu, f, (v, s.numbers.get(1).copied().unwrap_or(0))),
         BACKDROP => return set_backdrop(cpu, f, s.which, s),
         BORDER_FLAGS | BORDER_SIZE | TILE_SIZE | INSET => {
             if b == 0 {

@@ -686,21 +686,36 @@ fn gl_check(at: &str) {
     }
 }
 
+/// The depth of the whole viewport made the farthest (`frame_cameras`: a
+/// model over the world, whatever's nearer there).
+pub(crate) fn clear_depth() {
+    clear_rects(&[whole_viewport()], 2, 0, 1.0, 0);
+}
+
+fn whole_viewport() -> (i32, i32, i32, i32) {
+    let v = with(|d| d.viewport);
+    (v[0] as i32, v[1] as i32, (v[0] + v[2]) as i32, (v[1] + v[3]) as i32)
+}
+
 fn clear(c: &mut Call) -> u64 {
     // (count, rects, flags, color, z, stencil)
     let (n, rects, flags, argb, z, stencil) = (c.arg(1), c.arg(2), c.arg(3), c.arg(4), f32_of(c.arg(5)), c.arg(6));
+    let rects: Vec<(i32, i32, i32, i32)> = if n == 0 || rects == 0 {
+        vec![whole_viewport()]
+    } else {
+        (0..n).map(|i| {
+            let r = |k: u32| unsafe { mem::read_u32(rects + 16 * i + 4 * k) } as i32;
+            (r(0), r(1), r(2), r(3))
+        }).collect()
+    };
+    clear_rects(&rects, flags, argb, z, stencil);
+    D3D_OK
+}
+
+fn clear_rects(rects: &[(i32, i32, i32, i32)], flags: u32, argb: u32, z: f32, stencil: u32) {
     if super::gpu::on() {
-        let rects: Vec<(i32, i32, i32, i32)> = if n == 0 || rects == 0 {
-            let v = with(|d| d.viewport);
-            vec![(v[0] as i32, v[1] as i32, (v[0] + v[2]) as i32, (v[1] + v[3]) as i32)]
-        } else {
-            (0..n).map(|i| {
-                let r = |k: u32| unsafe { mem::read_u32(rects + 16 * i + 4 * k) } as i32;
-                (r(0), r(1), r(2), r(3))
-            }).collect()
-        };
-        super::gpu::clear(&rects, flags, argb, z);
-        return D3D_OK;
+        super::gpu::clear(rects, flags, argb, z);
+        return;
     }
     let (h, s) = (with(|d| d.height), host::scale());
     let col = color(argb);
@@ -719,22 +734,12 @@ fn clear(c: &mut Call) -> u64 {
     if flags & 4 != 0 {
         mask |= 0x400;
     }
-    let one = |x0: i32, y0: i32, x1: i32, y1: i32| {
+    for &(x0, y0, x1, y1) in rects {
         gl::Enable(0x0C11);
         gl::Scissor((x0 as f64 * s) as i32, ((h as i32 - y1) as f64 * s) as i32, ((x1 - x0) as f64 * s) as i32, ((y1 - y0) as f64 * s) as i32);
         gl::Clear(mask);
         gl::Disable(0x0C11);
-    };
-    if n == 0 || rects == 0 {
-        let v = with(|d| d.viewport);
-        one(v[0] as i32, v[1] as i32, (v[0] + v[2]) as i32, (v[1] + v[3]) as i32);
-    } else {
-        for i in 0..n {
-            let r = |k: u32| unsafe { mem::read_u32(rects + 16 * i + 4 * k) } as i32;
-            one(r(0), r(1), r(2), r(3));
-        }
     }
-    D3D_OK
 }
 
 fn methods() -> Vec<Method> {

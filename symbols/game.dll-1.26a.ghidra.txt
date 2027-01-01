@@ -266,6 +266,8 @@ Unit_StandNow 0x6f2781f0 f
 Unit_CirclePlace 0x6f2783f0 f
 Unit_MoveImages 0x6f278d40 f
 Unit_AddMaxMana 0x6f278f50 f
+Unit_CanPoint 0x6f279560 f
+Unit_CanTarget 0x6f279630 f
 Detected_Less 0x6f27a2b0 f
 Unit_DetectedBy 0x6f27a320 f
 Unit_Detectors 0x6f27a380 f
@@ -300,6 +302,8 @@ Unit_DropUberSplat 0x6f2859f0 f
 Unit_CommandedBy 0x6f285d10 f
 Unit_Commanded 0x6f285dc0 f
 Unit_FireEvent 0x6f285e10 f
+PointOrder_Set 0x6f2860b0 f
+TargetOrder_Set 0x6f286180 f
 Order_Item 0x6f286390 f
 Unit_Owner 0x6f28b1d0 f
 Unit_AddLife 0x6f28b230 f
@@ -311,6 +315,9 @@ Unit_FadeOut 0x6f28d7d0 f
 Unit_FadeIn 0x6f28d9c0 f
 Unit_PlaceUberSplat 0x6f28e170 f
 Order_NewImmediate 0x6f294a40 f
+Order_NewPoint 0x6f294b30 f
+Order_NewTarget 0x6f294d40 f
+Order_NewTargetItem 0x6f294e40 f
 Building_WhyNotOnGround 0x6f295350 f
 Unit_AddTask 0x6f295ac0 f
 Unit_AddTaskAtPoint 0x6f295cc0 f
@@ -924,6 +931,9 @@ jass_GetFoodMade 0x6f3b2e00 f
 jass_GetFoodUsed 0x6f3b2e10 f
 jass_GetUnitPointValueByType 0x6f3b2e20 f
 jass_IsHeroUnitId 0x6f3b2e90 f
+Script_IssueImmediate 0x6f3b2ef0 f
+Script_IssuePoint 0x6f3b2f30 f
+Script_IssueTarget 0x6f3b3090 f
 jass_AddItemToAllStock 0x6f3b3270 f
 jass_AddUnitToAllStock 0x6f3b3290 f
 jass_RemoveItemFromAllStock 0x6f3b32b0 f
@@ -2435,6 +2445,9 @@ Texture_FindKept 0x6f4e1410 f
 Texture_Load 0x6f4e3be0 f
 Emitters_Pass 0x6f4e45a0 f
 SceneCamera_Set 0x6f4e6c80 f
+Camera_Construct 0x6f4e7790 f
+Camera_New 0x6f4e7c40 f
+Camera_Copy 0x6f4e7cd0 f
 Fog_SetColor 0x6f4e82b0 f
 Light_SetColor 0x6f4e82c0 f
 Light_SetVector 0x6f4e82d0 f
@@ -2635,6 +2648,7 @@ Fdf_ParseBlockA 0x6f5eed50 f
 Fdf_ParseBlockB 0x6f5ef570 f
 Fdf_ParseBlockC 0x6f5eff40 f
 Fdf_ParseFrame 0x6f5f0490 f
+FrameNames_Forget 0x6f5fa790 f
 Frame_ByName 0x6f5fa970 f
 Frame_SetFontObject 0x6f5fad60 f
 Frame_PlaceTooltip 0x6f5fade0 f
@@ -2681,6 +2695,7 @@ Layout_SetAbsPoint 0x6f6061b0 f
 Layout_ClearAllPoints 0x6f606270 f
 Layout_SetPoint 0x6f606770 f
 Layout_SetAllPoints 0x6f6067f0 f
+Frame_SetCamera 0x6f606850 f
 Frame_Scene 0x6f606890 f
 Frame_SetName 0x6f6068a0 f
 SceneFrame_Sight 0x6f6072e0 f
@@ -2740,6 +2755,7 @@ PopupMenu_Take 0x6f613340 f
 PopupMenu_Constructor 0x6f6136d0 f
 EditBox_SetText 0x6f615b50 f
 EditBox_SetMost 0x6f616250 f
+SimpleFrameNames_Forget 0x6f61c1b0 f
 SimpleFrame_ByName 0x6f61c770 f
 Backdrop_Construct 0x6f61d5a0 f
 TextArea_Add 0x6f61d640 f

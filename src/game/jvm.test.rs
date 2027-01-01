@@ -48,10 +48,25 @@ fn jvm_j_is_what_wc3_run_gives() {
     // Its types: each handle type a signature names declared in it (or the game's).
     for sig in registered.values() {
         for t in sig.split('H').skip(1).map(|s| s.split(';').next().unwrap()) {
-            assert!(["trigger", "event", "group", "unit", "player", "force", "widget", "damagetype", "attacktype", "weapontype", "ability", "item", "playercolor", "racepreference", "effect", "location", "fogstate", "sound", "camerasetup", "camerafield", "rect", "hashtable", "pathingtype", "startlocprio", "destructable", "itemtype", "timer", "buff", "boolexpr", "handle", "agent", "raritycontrol", "blendmode", "image", "ubersplat", "unitstate", "unitevent", "unittype"].contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
+            assert!(GAMES_TYPES.contains(&t) || JVM_J.contains(&format!("type {t} extends")), "{t} isn't declared in jvm.j");
         }
     }
 }
+
+/// The types of the game's common.j.
+const GAMES_TYPES: &[&str] = &[
+    "agent", "event", "player", "widget", "unit", "destructable", "item", "ability", "buff", "force", "group", "trigger",
+    "triggercondition", "triggeraction", "timer", "location", "region", "rect", "boolexpr", "sound", "conditionfunc",
+    "filterfunc", "unitpool", "itempool", "race", "alliancetype", "racepreference", "gamestate", "igamestate", "fgamestate",
+    "playerstate", "playerscore", "playergameresult", "unitstate", "aidifficulty", "eventid", "gameevent", "playerevent",
+    "playerunitevent", "unitevent", "limitop", "widgetevent", "dialogevent", "unittype", "gamespeed", "gamedifficulty",
+    "gametype", "mapflag", "mapvisibility", "mapsetting", "mapdensity", "mapcontrol", "playerslotstate", "volumegroup",
+    "camerafield", "camerasetup", "playercolor", "placement", "startlocprio", "raritycontrol", "blendmode", "texmapflags",
+    "effect", "effecttype", "weathereffect", "terraindeformation", "fogstate", "fogmodifier", "dialog", "button", "quest",
+    "questitem", "defeatcondition", "timerdialog", "leaderboard", "multiboard", "multiboarditem", "trackable", "gamecache",
+    "version", "itemtype", "texttag", "attacktype", "damagetype", "weapontype", "soundtype", "lightning", "pathingtype", "image",
+    "ubersplat", "hashtable", "handle",
+];
 
 /// Reforged's constants of 1.26a's own types that jvm.j leaves out: the
 /// game's natives take them and don't know them (docs/reforged-api.md); the

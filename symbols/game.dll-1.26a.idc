@@ -537,6 +537,10 @@ static main() {
   set_func_cmt(0x6f278d40, "fastcall: The unit's selection circles and shadow put where it is, at a platform's height. [replaced in wc3-run]", 1);
   set_name(0x6f278f50, "Unit_AddMaxMana", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f278f50, "thiscall: The same of mana. [replaced in wc3-run]", 1);
+  set_name(0x6f279560, "Unit_CanPoint", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f279560, "thiscall: (an order, whom at the point, a player, flags ...): as Unit_CanImmediate, of an order to a point. [replaced in wc3-run]", 1);
+  set_name(0x6f279630, "Unit_CanTarget", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f279630, "thiscall: As Unit_CanImmediate, of an order to a target. [replaced in wc3-run]", 1);
   set_name(0x6f27a2b0, "Detected_Less", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f27a2b0, "thiscall: (a player's number) One detector less. [replaced in wc3-run]", 1);
   set_name(0x6f27a320, "Unit_DetectedBy", SN_NOWARN | SN_FORCE);
@@ -605,6 +609,10 @@ static main() {
   set_func_cmt(0x6f285dc0, "thiscall: May this machine's player command it. [replaced in wc3-run]", 1);
   set_name(0x6f285e10, "Unit_FireEvent", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f285e10, "thiscall: (the event's number from 0x80200, its data; pops 8) a unit's triggers told of an event. [replaced in wc3-run]", 1);
+  set_name(0x6f2860b0, "PointOrder_Set", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2860b0, "thiscall: A point's order filled: +0x24 its number, +0x44 and +0x4C where to. [replaced in wc3-run]", 1);
+  set_name(0x6f286180, "TargetOrder_Set", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f286180, "thiscall: A target's order filled: as a point's, its target's at +0x58. [replaced in wc3-run]", 1);
   set_name(0x6f286390, "Order_Item", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f286390, "fastcall: (an order): the item it is of (+0x58). [replaced in wc3-run]", 1);
   set_name(0x6f28b1d0, "Unit_Owner", SN_NOWARN | SN_FORCE);
@@ -627,6 +635,12 @@ static main() {
   set_func_cmt(0x6f28e170, "fastcall: By its type, +0x2d0; the one before taken off. [replaced in wc3-run]", 1);
   set_name(0x6f294a40, "Order_NewImmediate", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f294a40, "An order made (its number, 0xD0000 + n, at +0x24; +0x20 its flags: 4 given with Shift; +0x2C the next). With a point 0x6F294B30, with a target and a point 0x6F294D40, an instant one 0x6F294E40. [replaced in wc3-run]", 1);
+  set_name(0x6f294b30, "Order_NewPoint", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f294b30, "fastcall: (the order, where to ...): an order to a point made. [replaced in wc3-run]", 1);
+  set_name(0x6f294d40, "Order_NewTarget", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f294d40, "fastcall: (the order, whom, where it is ...): an order to a target made. [replaced in wc3-run]", 1);
+  set_name(0x6f294e40, "Order_NewTargetItem", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f294e40, "fastcall: An order to a target with an item of the inventory made. [replaced in wc3-run]", 1);
   set_name(0x6f295350, "Building_WhyNotOnGround", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f295350, "fastcall: Building_WhyNot's look at the units and the ground (edx its record). [replaced in wc3-run]", 1);
   set_name(0x6f295ac0, "Unit_AddTask", SN_NOWARN | SN_FORCE);
@@ -1853,6 +1867,12 @@ static main() {
   set_func_cmt(0x6f3b2e20, "(I)I [replaced in wc3-run]", 1);
   set_name(0x6f3b2e90, "jass_IsHeroUnitId", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b2e90, "(I)B [replaced in wc3-run]", 1);
+  set_name(0x6f3b2ef0, "Script_IssueImmediate", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3b2ef0, "registers: (esi the unit, edi the order, ebx the player): given if it can be: 1, else 0. [replaced in wc3-run]", 1);
+  set_name(0x6f3b2f30, "Script_IssuePoint", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3b2f30, "registers: The same to a point; an order that takes targets too is made a target's with none. [replaced in wc3-run]", 1);
+  set_name(0x6f3b3090, "Script_IssueTarget", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3b3090, "registers: The same to a target: a point's where the order takes points, or the target isn't seen. [replaced in wc3-run]", 1);
   set_name(0x6f3b3270, "jass_AddItemToAllStock", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b3270, "(III)V [replaced in wc3-run]", 1);
   set_name(0x6f3b3290, "jass_AddUnitToAllStock", SN_NOWARN | SN_FORCE);
@@ -4875,6 +4895,12 @@ static main() {
   set_func_cmt(0x6f4e45a0, "thiscall: (the time passed, ..) every emitter's, those of models gone till their particles are. [replaced in wc3-run]", 1);
   set_name(0x6f4e6c80, "SceneCamera_Set", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e6c80, "thiscall: (an engine's camera; the rectangle, 0): its projection and view told the device: before the world's drawn, and for the line of sight of a place (SceneFrame_Sight). Pops 8. [replaced in wc3-run]", 1);
+  set_name(0x6f4e7790, "Camera_Construct", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4e7790, "thiscall: HCAMERA, 0x170 bytes: +0x3C where it is, +0x64 what it looks at, +0x8C the distance, +0xAC how far and +0xCC how near it sees, +0xEC the angle of attack, +0x114 the field of view, +0x13C the roll, +0x164 the rotation: each angle with its cosine and sine after it. [replaced in wc3-run]", 1);
+  set_name(0x6f4e7c40, "Camera_New", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4e7c40, "cdecl: An HCAMERA with one reference. [replaced in wc3-run]", 1);
+  set_name(0x6f4e7cd0, "Camera_Copy", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f4e7cd0, "fastcall: Another with its numbers. [replaced in wc3-run]", 1);
   set_name(0x6f4e82b0, "Fog_SetColor", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f4e82b0, "fastcall: (the fog, which; the colour's address; pops 4): Fog_SetByte's of a colour. [replaced in wc3-run]", 1);
   set_name(0x6f4e82c0, "Light_SetColor", SN_NOWARN | SN_FORCE);
@@ -5275,6 +5301,8 @@ static main() {
   set_func_cmt(0x6f5eff40, "As Fdf_ParseBlockA, another kind.", 1);
   set_name(0x6f5f0490, "Fdf_ParseFrame", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5f0490, "The Frame block: its type, name, INHERITS, then Fdf_ParseStatements. [replaced in wc3-run]", 1);
+  set_name(0x6f5fa790, "FrameNames_Forget", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5fa790, "fastcall: (a name, its context): out of the table as its frame goes. Falls if the table hasn't it: of two frames of one name it has the last. [replaced in wc3-run]", 1);
   set_name(0x6f5fa970, "Frame_ByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5fa970, "fastcall: A CFrame by name and context. [replaced in wc3-run]", 1);
   set_name(0x6f5fad60, "Frame_SetFontObject", SN_NOWARN | SN_FORCE);
@@ -5367,6 +5395,8 @@ static main() {
   set_func_cmt(0x6f606770, "thiscall: CLayoutFrame's point to another frame's. [replaced in wc3-run]", 1);
   set_name(0x6f6067f0, "Layout_SetAllPoints", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f6067f0, "thiscall: All as another frame's. [replaced in wc3-run]", 1);
+  set_name(0x6f606850, "Frame_SetCamera", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f606850, "thiscall: (an HCAMERA) at +0x140: what the models in the frame are seen by. [replaced in wc3-run]", 1);
   set_name(0x6f606890, "Frame_Scene", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f606890, "thiscall: The scene a frame's models are drawn in (+0x140). [replaced in wc3-run]", 1);
   set_name(0x6f6068a0, "Frame_SetName", SN_NOWARN | SN_FORCE);
@@ -5485,6 +5515,8 @@ static main() {
   set_func_cmt(0x6f615b50, "thiscall: The text, whether to tell of it. [replaced in wc3-run]", 1);
   set_name(0x6f616250, "EditBox_SetMost", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f616250, "thiscall: CEditBox's most bytes; a longer text cut (0xFFFFFF00: none). [replaced in wc3-run]", 1);
+  set_name(0x6f61c1b0, "SimpleFrameNames_Forget", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f61c1b0, "fastcall: The same for simple frames. [replaced in wc3-run]", 1);
   set_name(0x6f61c770, "SimpleFrame_ByName", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f61c770, "fastcall: A CSimpleFrame by name and context. [replaced in wc3-run]", 1);
   set_name(0x6f61d5a0, "Backdrop_Construct", SN_NOWARN | SN_FORCE);

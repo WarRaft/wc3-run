@@ -41,8 +41,8 @@ const FIRST: u32 = 0x19C;
 const LAST: u32 = 0x1A8;
 const ORDERS: u32 = 0x1B4;
 const O_FLAGS: u32 = 0x20;
-const O_ID: u32 = 0x24;
-const O_NEXT: u32 = 0x2C;
+pub(super) const O_ID: u32 = 0x24;
+pub(super) const O_NEXT: u32 = 0x2C;
 /// Waits its turn.
 const O_QUEUED: u32 = 4;
 /// What holds a paused one.
@@ -832,7 +832,7 @@ pub(super) fn point_on_screen(cpu: &mut dyn Cpu, place: [f32; 3], side: u32) -> 
 
 // Orders.
 
-fn orders(cpu: &mut dyn Cpu, u: u32) -> Vec<u32> {
+pub(super) fn orders(cpu: &mut dyn Cpu, u: u32) -> Vec<u32> {
     let mut all = Vec::new();
     let mut next = referred(cpu, u + FIRST);
     while let Some(o) = next.filter(|o| all.len() < 1000 && !all.contains(o)) {

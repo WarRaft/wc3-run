@@ -4,6 +4,8 @@
 // warraft.org's posts describe it (tools/jvm-site.sh: which differ).
 
 type framehandle extends agent
+type orderhandle extends agent
+type camerahandle extends agent
 type originframetype extends handle
 type framepointtype extends handle
 type frameeventtype extends handle
@@ -1908,6 +1910,179 @@ native SyncSavedInteger takes hashtable whichHashtable, integer parentKey, integ
 native SyncSavedReal takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
 native SyncSavedString takes hashtable whichHashtable, integer parentKey, integer childKey returns nothing
 native TriggerRegisterPlayerHashtableDataSyncEvent takes trigger whichTrigger, player whichPlayer, hashtable whichHashtable returns event
+
+// UjAPI's: a unit's orders by handles (src/game/order_handles.rs), those
+// abilities answer to (src/game/ability_orders.rs).
+native HandleListGetOrderCount takes handlelist whichHandleList returns integer
+native HandleListGetOrderByIndex takes handlelist whichHandleList, integer index returns orderhandle
+native HandleListGetFilterOrder takes nothing returns orderhandle
+native HandleListGetEnumOrder takes nothing returns orderhandle
+native HandleListEnumUnitOrders takes handlelist whichHandleList, unit whichUnit, boolexpr filter returns nothing
+native GetAbilityOrderId takes ability whichAbility returns integer
+native SetAbilityOrderId takes ability whichAbility, integer orderId returns nothing
+native ResetAbilityOrder takes ability whichAbility returns nothing
+native IsAbilityOrderEnabled takes ability whichAbility returns boolean
+native SetAbilityOrderEnabled takes ability whichAbility, boolean enable returns nothing
+native GetUnitOrderByIndex takes unit whichUnit, integer index returns orderhandle
+native GetUnitOrderByOrderId takes unit whichUnit, integer orderId, integer index returns orderhandle
+native GetTriggerOrder takes nothing returns orderhandle
+native OrderGetNext takes orderhandle whichOrder returns orderhandle
+native OrderGetId takes orderhandle whichOrder returns integer
+native OrderGetTargetX takes orderhandle whichOrder returns real
+native OrderGetTargetY takes orderhandle whichOrder returns real
+native OrderGetTargetLoc takes orderhandle whichOrder returns location
+native OrderGetSourceX takes orderhandle whichOrder returns real
+native OrderGetSourceY takes orderhandle whichOrder returns real
+native OrderGetSourceLoc takes orderhandle whichOrder returns location
+native OrderGetTarget takes orderhandle whichOrder returns widget
+native OrderGetTargetDestructable takes orderhandle whichOrder returns destructable
+native OrderGetTargetItem takes orderhandle whichOrder returns item
+native OrderGetTargetUnit takes orderhandle whichOrder returns unit
+
+// UjAPI's: what a frame's models are seen by (src/game/frame_cameras.rs).
+native CameraCreate takes nothing returns camerahandle
+native CameraDestroy takes camerahandle whichCameraHandle returns nothing
+native CameraGetPositionX takes camerahandle whichCameraHandle returns real
+native CameraSetPositionX takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetPositionY takes camerahandle whichCameraHandle returns real
+native CameraSetPositionY takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetPositionZ takes camerahandle whichCameraHandle returns real
+native CameraSetPositionZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraSetPosition takes camerahandle whichCameraHandle, real x, real y, real z returns nothing
+native CameraGetTargetPositionX takes camerahandle whichCameraHandle returns real
+native CameraSetTargetPositionX takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetTargetPositionY takes camerahandle whichCameraHandle returns real
+native CameraSetTargetPositionY takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetTargetPositionZ takes camerahandle whichCameraHandle returns real
+native CameraSetTargetPositionZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraSetTargetPosition takes camerahandle whichCameraHandle, real x, real y, real z returns nothing
+native CameraGetDistance takes camerahandle whichCameraHandle returns real
+native CameraSetDistance takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetFarZ takes camerahandle whichCameraHandle returns real
+native CameraSetFarZ takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetNearZ takes camerahandle whichCameraHandle returns real
+native CameraSetNearZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraGetAngleOfAttackX takes camerahandle whichCameraHandle returns real
+native CameraSetAngleOfAttackX takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetAngleOfAttackY takes camerahandle whichCameraHandle returns real
+native CameraSetAngleOfAttackY takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetAngleOfAttackZ takes camerahandle whichCameraHandle returns real
+native CameraSetAngleOfAttackZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraSetAngleOfAttack takes camerahandle whichCameraHandle, real x, real y, real z returns nothing
+native CameraGetFieldOfViewX takes camerahandle whichCameraHandle returns real
+native CameraSetFieldOfViewX takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetFieldOfViewY takes camerahandle whichCameraHandle returns real
+native CameraSetFieldOfViewY takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetFieldOfViewZ takes camerahandle whichCameraHandle returns real
+native CameraSetFieldOfViewZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraSetFieldOfView takes camerahandle whichCameraHandle, real x, real y, real z returns nothing
+native CameraGetRollX takes camerahandle whichCameraHandle returns real
+native CameraSetRollX takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetRollY takes camerahandle whichCameraHandle returns real
+native CameraSetRollY takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetRollZ takes camerahandle whichCameraHandle returns real
+native CameraSetRollZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraSetRoll takes camerahandle whichCameraHandle, real x, real y, real z returns nothing
+native CameraGetRotationX takes camerahandle whichCameraHandle returns real
+native CameraSetRotationX takes camerahandle whichCameraHandle, real x returns nothing
+native CameraGetRotationY takes camerahandle whichCameraHandle returns real
+native CameraSetRotationY takes camerahandle whichCameraHandle, real y returns nothing
+native CameraGetRotationZ takes camerahandle whichCameraHandle returns real
+native CameraSetRotationZ takes camerahandle whichCameraHandle, real z returns nothing
+native CameraSetRotation takes camerahandle whichCameraHandle, real x, real y, real z returns nothing
+native GetFrameCamera takes framehandle whichFrame returns camerahandle
+native SetFrameCamera takes framehandle whichFrame, camerahandle whichCameraHandle returns nothing
+
+// UjAPI's: a handle as another type's (src/game/conversions.rs).
+native ConvertColour takes integer alpha, integer red, integer green, integer blue returns integer
+native HandleToHandle takes handle whichHandle returns handle
+native HandleToAgent takes handle whichHandle returns agent
+native HandleToEvent takes handle whichHandle returns event
+native HandleToWidget takes handle whichHandle returns widget
+native HandleToDestructable takes handle whichHandle returns destructable
+native HandleToItem takes handle whichHandle returns item
+native HandleToForce takes handle whichHandle returns force
+native HandleToGroup takes handle whichHandle returns group
+native HandleToTrigger takes handle whichHandle returns trigger
+native HandleToTriggercondition takes handle whichHandle returns triggercondition
+native HandleToTriggeraction takes handle whichHandle returns triggeraction
+native HandleToTimer takes handle whichHandle returns timer
+native HandleToLocation takes handle whichHandle returns location
+native HandleToRegion takes handle whichHandle returns region
+native HandleToRect takes handle whichHandle returns rect
+native HandleToBoolexpr takes handle whichHandle returns boolexpr
+native HandleToSound takes handle whichHandle returns sound
+native HandleToConditionfunc takes handle whichHandle returns conditionfunc
+native HandleToFilterfunc takes handle whichHandle returns filterfunc
+native HandleToUnitpool takes handle whichHandle returns unitpool
+native HandleToItempool takes handle whichHandle returns itempool
+native HandleToRace takes handle whichHandle returns race
+native HandleToAlliancetype takes handle whichHandle returns alliancetype
+native HandleToRacepreference takes handle whichHandle returns racepreference
+native HandleToGamestate takes handle whichHandle returns gamestate
+native HandleToIGamestate takes handle whichHandle returns igamestate
+native HandleToFGamestate takes handle whichHandle returns fgamestate
+native HandleToPlayerstate takes handle whichHandle returns playerstate
+native HandleToPlayerscore takes handle whichHandle returns playerscore
+native HandleToPlayergameresult takes handle whichHandle returns playergameresult
+native HandleToAIDifficulty takes handle whichHandle returns aidifficulty
+native HandleToEventid takes handle whichHandle returns eventid
+native HandleToGameevent takes handle whichHandle returns gameevent
+native HandleToPlayerevent takes handle whichHandle returns playerevent
+native HandleToPlayerunitevent takes handle whichHandle returns playerunitevent
+native HandleToLimitop takes handle whichHandle returns limitop
+native HandleToWidgetevent takes handle whichHandle returns widgetevent
+native HandleToDialogevent takes handle whichHandle returns dialogevent
+native HandleToGamespeed takes handle whichHandle returns gamespeed
+native HandleToGamedifficulty takes handle whichHandle returns gamedifficulty
+native HandleToGametype takes handle whichHandle returns gametype
+native HandleToMapflag takes handle whichHandle returns mapflag
+native HandleToMapvisibility takes handle whichHandle returns mapvisibility
+native HandleToMapsetting takes handle whichHandle returns mapsetting
+native HandleToMapdensity takes handle whichHandle returns mapdensity
+native HandleToMapcontrol takes handle whichHandle returns mapcontrol
+native HandleToPlayerslotstate takes handle whichHandle returns playerslotstate
+native HandleToVolumegroup takes handle whichHandle returns volumegroup
+native HandleToCamerafield takes handle whichHandle returns camerafield
+native HandleToCamerasetup takes handle whichHandle returns camerasetup
+native HandleToPlayercolor takes handle whichHandle returns playercolor
+native HandleToPlacement takes handle whichHandle returns placement
+native HandleToStartlocprio takes handle whichHandle returns startlocprio
+native HandleToRaritycontrol takes handle whichHandle returns raritycontrol
+native HandleToBlendmode takes handle whichHandle returns blendmode
+native HandleToTexmapflags takes handle whichHandle returns texmapflags
+native HandleToEffect takes handle whichHandle returns effect
+native HandleToEffecttype takes handle whichHandle returns effecttype
+native HandleToWeathereffect takes handle whichHandle returns weathereffect
+native HandleToTerraindeformation takes handle whichHandle returns terraindeformation
+native HandleToFogstate takes handle whichHandle returns fogstate
+native HandleToFogmodifier takes handle whichHandle returns fogmodifier
+native HandleToDialog takes handle whichHandle returns dialog
+native HandleToButton takes handle whichHandle returns button
+native HandleToQuest takes handle whichHandle returns quest
+native HandleToQuestitem takes handle whichHandle returns questitem
+native HandleToDefeatcondition takes handle whichHandle returns defeatcondition
+native HandleToTimerdialog takes handle whichHandle returns timerdialog
+native HandleToLeaderboard takes handle whichHandle returns leaderboard
+native HandleToMultiboard takes handle whichHandle returns multiboard
+native HandleToMultiboarditem takes handle whichHandle returns multiboarditem
+native HandleToTrackable takes handle whichHandle returns trackable
+native HandleToGamecache takes handle whichHandle returns gamecache
+native HandleToVersion takes handle whichHandle returns version
+native HandleToItemtype takes handle whichHandle returns itemtype
+native HandleToTexttag takes handle whichHandle returns texttag
+native HandleToAttacktype takes handle whichHandle returns attacktype
+native HandleToDamagetype takes handle whichHandle returns damagetype
+native HandleToWeapontype takes handle whichHandle returns weapontype
+native HandleToSoundtype takes handle whichHandle returns soundtype
+native HandleToLightning takes handle whichHandle returns lightning
+native HandleToPathingtype takes handle whichHandle returns pathingtype
+native HandleToImage takes handle whichHandle returns image
+native HandleToUbersplat takes handle whichHandle returns ubersplat
+native HandleToHashtable takes handle whichHandle returns hashtable
+native HandleToAnimType takes handle whichHandle returns animtype
+native HandleToSubAnimType takes handle whichHandle returns subanimtype
+native HandleToCameraHandle takes handle whichHandle returns camerahandle
 
 // UjAPI's: sprites, what a model draws and has (src/game/sprites.rs).
 constant native ConvertSpriteFlag takes integer i returns spriteflag

@@ -38,6 +38,9 @@ pub(crate) const SET_HEIGHT: u32 = 0x6F60_5DB0;
 /// A CFrame's (fastcall: the name, the context) and a CSimpleFrame's.
 const FRAME_BY_NAME: u32 = 0x6F5F_A970;
 const SIMPLE_FRAME_BY_NAME: u32 = 0x6F61_C770;
+/// A name taken out of their tables as its frame goes (fastcall: the same).
+const FORGET_NAME: u32 = 0x6F5F_A790;
+const SIMPLE_FORGET_NAME: u32 = 0x6F61_C1B0;
 /// CLayer's (a CFrame's) and CSimpleFrame's (thiscall).
 pub(crate) const LAYER_SHOW: u32 = 0x6F5F_E690;
 pub(crate) const LAYER_HIDE: u32 = 0x6F5F_E6F0;
@@ -1083,10 +1086,34 @@ pub fn settle(cpu: &mut dyn Cpu) {
 const GAME_UI_NEW: u32 = 0x6F2F_E9F0;
 const GAME_UI_DIALOGS: u32 = 0x6F2F_6530;
 
+/// The table has one frame of a name, the last made, and forgets the name with
+/// any of them: the game fell as the next one went, so as the UI did, at the
+/// game's end, with two frames of a script's called the same. A name it hasn't
+/// isn't taken out.
+fn install_names(cpu: &mut dyn Cpu) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    for (at, find) in [(FORGET_NAME, FRAME_BY_NAME), (SIMPLE_FORGET_NAME, SIMPLE_FRAME_BY_NAME)] {
+        let original = std::sync::Arc::new(AtomicU32::new(0));
+        let o = original.clone();
+        let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| {
+            let (name, ctx) = (c.ecx, c.edx);
+            if name == 0 || hook::call_fast(c.cpu, find, name, ctx, &[]) == 0 {
+                return 0;
+            }
+            hook::call_fast(c.cpu, o.load(Ordering::Relaxed), name, ctx, &[]) as u64
+        });
+        match hook::switchable(cpu, at, 0, handler, true) {
+            Ok(sw) => original.store(sw.original, Ordering::Relaxed),
+            Err(e) => log::error!("frames: the names at {at:#x}: {e}"),
+        }
+    }
+}
+
 /// Hooks the UI's making (once Game.dll is loaded): the script's frames
 /// put on it as it's made (after its constructor; again, all of them,
 /// after its dialogs are), before the game draws or changes it.
 pub fn install(cpu: &mut dyn Cpu) {
+    install_names(cpu);
     crate::game::frame_more::install(cpu);
     crate::game::holds::install_traced(cpu);
     crate::game::frame_events::install(cpu);
@@ -1593,6 +1620,22 @@ pub(super) fn set_more(cpu: &mut dyn Cpu, h: u32, one: crate::game::frame_more::
     }
 }
 
+/// The camera a frame's models are seen by (`frame_cameras`): (0, 0) none.
+pub(super) fn set_camera(cpu: &mut dyn Cpu, h: u32, id: (u32, u32)) {
+    use crate::game::frame_more as more;
+    set_more(cpu, h, more::Set { what: more::CAMERA, numbers: vec![id.0, id.1], ..Default::default() });
+}
+
+/// A camera's about to go: off the frames it's the script's of.
+pub(super) fn camera_gone(cpu: &mut dyn Cpu, id: (u32, u32)) {
+    use crate::game::frame_more::CAMERA;
+    let its: Vec<u32> = STATES.lock().unwrap().iter().filter(|(_, s)| s.more.iter().any(|m| m.what == CAMERA && m.numbers == [id.0, id.1])).map(|(h, _)| *h).collect();
+    for h in its {
+        set_camera(cpu, h, (0, 0));
+        unset(h, |m| m.what == CAMERA);
+    }
+}
+
 /// One of `frame_more`'s forgotten: another native set it after.
 fn unset(h: u32, is: impl Fn(&crate::game::frame_more::Set) -> bool) {
     if let Some(s) = STATES.lock().unwrap().get_mut(&h) {
@@ -1759,6 +1802,12 @@ fn set_model(c: &mut Call) -> u64 {
         s.animations.clear();
     }
     change(c.cpu, f, |s| s.model = Some((file, camera)));
+    // (Its model's camera in the place of the script's.)
+    if let Some((p, true)) = frame(c.cpu, f)
+        && crate::game::frame_cameras::of(p).is_none()
+    {
+        unset(f, |m| m.what == crate::game::frame_more::CAMERA);
+    }
     0
 }
 

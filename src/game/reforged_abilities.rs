@@ -81,7 +81,7 @@ pub(super) const UNIT_FOUND: u32 = 0x6F47_2890;
 const IS_CLASS: u32 = 0x6F47_1910;
 pub(super) const AN_ABILITY: u32 = u32::from_be_bytes(*b"abil");
 pub(super) const A_BUFF: u32 = u32::from_be_bytes(*b"buff");
-const A_SPELL: u32 = u32::from_be_bytes(*b"AAsp");
+pub(super) const A_SPELL: u32 = u32::from_be_bytes(*b"AAsp");
 const AN_AURA: u32 = u32::from_be_bytes(*b"aura");
 /// A timer begun (thiscall: the timer; where the time is, the event, whom
 /// it's told, 0, 0), the event of a cooldown's end.
@@ -129,7 +129,7 @@ const SLOT_SIZE: u32 = 12;
 const ITEM_SLOT: u32 = 0x6F2B_64D0;
 
 /// An ability by what a save keeps of it.
-type Id = (u32, u32);
+pub(super) type Id = (u32, u32);
 
 /// What the script made of one ability.
 #[derive(Default, Clone)]

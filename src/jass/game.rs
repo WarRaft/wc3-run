@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 19;
+const VERSION: u32 = 20;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1464,6 +1464,8 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::sprites::save(&mut w);
     crate::game::unit_looks::save(&mut w);
     crate::game::type_fields::save(&mut w);
+    crate::game::ability_orders::save(&mut w);
+    crate::game::frame_cameras::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1670,6 +1672,13 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::sprites::forget();
         crate::game::unit_looks::forget();
         crate::game::type_fields::forget();
+    }
+    if version >= 20 {
+        crate::game::ability_orders::load(cpu, &mut r)?;
+        crate::game::frame_cameras::load(cpu, &mut r)?;
+    } else {
+        crate::game::ability_orders::forget();
+        crate::game::frame_cameras::forget();
     }
     Ok(waiting)
 }

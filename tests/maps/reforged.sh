@@ -65,6 +65,10 @@ if [ -f "$out/../ujapi/lines.txt" ]; then cp "$out/../ujapi/lines.txt" "$out/uja
 bad=0
 cat "$out/ours.txt"
 [ -s "$out/ours.txt" ] || bad=1
+# (A fall after the lines are written, at the game's end, too.)
+for s in ours replayed loaded ${OTHER:+other}; do
+    if grep -a -m1 -E 'wc3-run: (SIG|EXCEPTION)|panicked at' "$out/$s.log"; then echo "$s: fell"; bad=1; fi
+done
 for s in replayed loaded ${OTHER:+other}; do
     if diff "$out/ours.txt" "$out/$s.txt" > "$out/$s.diff"; then echo "$s: the same lines"; else echo "$s: NOT the same"; cat "$out/$s.diff"; bad=1; fi
 done

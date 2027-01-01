@@ -10266,3 +10266,99 @@ at = 0x6F50D8C0
 name = "Animation_Stop"
 conv = "thiscall"
 about = "(whether) An instance's animation held."
+
+[[function]]
+at = 0x6F279560
+name = "Unit_CanPoint"
+conv = "thiscall"
+about = "(an order, whom at the point, a player, flags ...): as Unit_CanImmediate, of an order to a point."
+
+[[function]]
+at = 0x6F279630
+name = "Unit_CanTarget"
+conv = "thiscall"
+about = "As Unit_CanImmediate, of an order to a target."
+
+[[function]]
+at = 0x6F294B30
+name = "Order_NewPoint"
+conv = "fastcall"
+about = "(the order, where to ...): an order to a point made."
+
+[[function]]
+at = 0x6F294D40
+name = "Order_NewTarget"
+conv = "fastcall"
+about = "(the order, whom, where it is ...): an order to a target made."
+
+[[function]]
+at = 0x6F294E40
+name = "Order_NewTargetItem"
+conv = "fastcall"
+about = "An order to a target with an item of the inventory made."
+
+[[function]]
+at = 0x6F2860B0
+name = "PointOrder_Set"
+conv = "thiscall"
+about = "A point's order filled: +0x24 its number, +0x44 and +0x4C where to."
+
+[[function]]
+at = 0x6F286180
+name = "TargetOrder_Set"
+conv = "thiscall"
+about = "A target's order filled: as a point's, its target's at +0x58."
+
+[[function]]
+at = 0x6F3B2EF0
+name = "Script_IssueImmediate"
+conv = "registers"
+about = "(esi the unit, edi the order, ebx the player): given if it can be: 1, else 0."
+
+[[function]]
+at = 0x6F3B2F30
+name = "Script_IssuePoint"
+conv = "registers"
+about = "The same to a point; an order that takes targets too is made a target's with none."
+
+[[function]]
+at = 0x6F3B3090
+name = "Script_IssueTarget"
+conv = "registers"
+about = "The same to a target: a point's where the order takes points, or the target isn't seen."
+
+[[function]]
+at = 0x6F4E7790
+name = "Camera_Construct"
+conv = "thiscall"
+about = "HCAMERA, 0x170 bytes: +0x3C where it is, +0x64 what it looks at, +0x8C the distance, +0xAC how far and +0xCC how near it sees, +0xEC the angle of attack, +0x114 the field of view, +0x13C the roll, +0x164 the rotation: each angle with its cosine and sine after it."
+
+[[function]]
+at = 0x6F4E7C40
+name = "Camera_New"
+conv = "cdecl"
+about = "An HCAMERA with one reference."
+
+[[function]]
+at = 0x6F4E7CD0
+name = "Camera_Copy"
+conv = "fastcall"
+about = "Another with its numbers."
+
+[[function]]
+at = 0x6F606850
+name = "Frame_SetCamera"
+conv = "thiscall"
+about = "(an HCAMERA) at +0x140: what the models in the frame are seen by."
+
+[[function]]
+at = 0x6F5FA790
+name = "FrameNames_Forget"
+conv = "fastcall"
+about = "(a name, its context): out of the table as its frame goes. Falls if the table hasn't it: of two frames of one name it has the last."
+
+[[function]]
+at = 0x6F61C1B0
+name = "SimpleFrameNames_Forget"
+conv = "fastcall"
+about = "The same for simple frames."
