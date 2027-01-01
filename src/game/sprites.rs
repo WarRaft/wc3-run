@@ -423,7 +423,7 @@ fn set_position_loc(c: &mut Call) -> u64 {
     move_to(c, [Some(x), Some(y), None])
 }
 
-fn location(cpu: &mut dyn Cpu, [x, y, _]: [f32; 3]) -> u64 {
+pub(super) fn location(cpu: &mut dyn Cpu, [x, y, _]: [f32; 3]) -> u64 {
     with(&[x.to_bits(), y.to_bits()], |at| cpu.call(N_LOCATION, &[at, at + 4])) as u64
 }
 

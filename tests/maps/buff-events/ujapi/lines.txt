@@ -1,0 +1,118 @@
+slow: type 1114860655; lv 1; left 60.000; disp yes; foot's yes; pal's no; nobody's no; 
+ab of slow: no ab yes; ab 0; 
+lust: type 1113746543; lv 1; left 60.000; disp yes; foot's yes; pal's no; nobody's no; 
+ab of lust: no ab yes; ab 0; 
+string: was "Slow"; set yes; its "one"; type's "Slow"; another's "Slow"; other yes; name "Default String"; 
+before: type 1114860655; lv 1; left 59.500; disp yes; foot's yes; pal's no; nobody's no; 
+ab of before: no ab yes; ab 0; 
+not: type 1114860655; lv 1; left 59.500; disp no; foot's yes; pal's no; nobody's no; 
+ab of not: no ab yes; ab 0; 
+removed: left 1; 
+yes: type 1114860655; lv 1; left 59.250; disp yes; foot's yes; pal's no; nobody's no; 
+ab of yes: no ab yes; ab 0; 
+removed 2: left 0; 
+slow: type 1114860655; lv 1; left 60.000; disp yes; foot's yes; pal's no; nobody's no; 
+ab of slow: no ab yes; ab 0; 
+lust: type 1113746543; lv 1; left 60.000; disp yes; foot's yes; pal's no; nobody's no; 
+ab of lust: no ab yes; ab 0; 
+owner set: type 1113746543; lv 1; left 59.750; disp yes; foot's no; pal's yes; nobody's no; 
+ab of owner set: no ab yes; ab 0; 
+counts: foot's 1; pal's 1; 
+ab set: type 1114860655; lv 1; left 59.500; disp yes; foot's yes; pal's no; nobody's no; 
+ab of ab set: no ab no; ab 1098083439; 
+slow: type 1114860655; lv 1; left 60.000; disp yes; foot's yes; pal's no; nobody's no; 
+ab of slow: no ab yes; ab 0; 
+lust: type 1113746543; lv 1; left 60.000; disp yes; foot's yes; pal's no; nobody's no; 
+ab of lust: no ab yes; ab 0; 
+copy: none no; same no; type 1113746543; lv 1; left 0.000; disp yes; foot's no; pal's no; nobody's yes; 
+ab of copy: no ab yes; ab 0; 
+copy put: put yes; type 1113746543; lv 1; left 60.000; disp yes; foot's no; pal's yes; nobody's no; 
+ab of copy put: no ab yes; ab 0; 
+to: type 1112896364; lv 1; left 5.000; disp yes; foot's no; pal's yes; nobody's no; 
+ab of to: no ab yes; ab 0; 
+stats: type 1112896364; lv 1; left 5.000; disp yes; foot's no; pal's yes; nobody's no; 
+ab of stats: no ab yes; ab 0; 
+from none: 
+out: b yes; t yes; sb yes; sa yes; 
+null: type 0; lv 0; left 0.000; disp yes; foot's no; pal's no; nobody's yes; 
+ab of null: no ab yes; ab 0; 
+null set: c yes; 
+Boolean T 0: 0 no; 1 no; 2 no; 
+Boolean T 0 set: set no; 0 no; 1 no; 2 no; 
+Boolean T 0 add: add no; 0 no; 1 no; 2 no; 
+Boolean T 0 set 1: set1 no; 0 no; 1 no; 2 no; 
+Boolean T 0 rem: rem no; 0 no; 1 no; 2 no; 
+Boolean T 1: 0 no; 1 no; 2 no; 
+Boolean T 1 set: set yes; 0 yes; 1 yes; 2 yes; 
+Boolean T 1 add: add no; 0 yes; 1 yes; 2 yes; 
+Boolean T 1 set 1: set1 yes; 0 yes; 1 yes; 2 yes; 
+Boolean T 1 rem: rem no; 0 yes; 1 yes; 2 yes; 
+Real O 0: 0 0.000; 1 0.000; 2 0.000; 
+Real O 0 set: set yes; 0 0.000; 1 0.000; 2 0.000; 
+Real O 0 add: add no; 0 0.000; 1 0.000; 2 0.000; 
+Real O 0 set 1: set1 yes; 0 0.000; 1 0.000; 2 0.000; 
+Real O 0 rem: rem no; 0 0.000; 1 0.000; 2 0.000; 
+Real O 1: 0 0.000; 1 0.000; 2 0.000; 
+Real O 1 set: set yes; 0 0.000; 1 0.000; 2 0.000; 
+Real O 1 add: add no; 0 0.000; 1 0.000; 2 0.000; 
+Real O 1 set 1: set1 yes; 0 0.000; 1 0.000; 2 0.000; 
+Real O 1 rem: rem no; 0 0.000; 1 0.000; 2 0.000; 
+String T 0: 0 "ReplaceableTextures\\CommandButtons\\BTNSlow.blp"; 1 "ReplaceableTextures\\CommandButtons\\BTNSlow.blp"; 2 "ReplaceableTextures\\CommandButtons\\BTNSlow.blp"; 
+String T 0 set: set yes; 0 "aa"; 1 "aa"; 2 "aa"; 
+String T 0 add: add no; 0 "aa"; 1 "aa"; 2 "aa"; 
+String T 0 set 1: set1 yes; 0 "bb"; 1 "bb"; 2 "bb"; 
+String T 0 rem: rem no; 0 "bb"; 1 "bb"; 2 "bb"; 
+String T 1: 0 "Slow"; 1 "Default String"; 2 "Default String"; 
+String T 1 set: set yes; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String T 1 add: add no; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String T 1 set 1: set1 yes; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String T 1 rem: rem no; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String O 0: 0 "ReplaceableTextures\\CommandButtons\\BTNSlow.blp"; 1 "ReplaceableTextures\\CommandButtons\\BTNSlow.blp"; 2 "ReplaceableTextures\\CommandButtons\\BTNSlow.blp"; 
+String O 0 set: set yes; 0 "aa"; 1 "aa"; 2 "aa"; 
+String O 0 add: add no; 0 "aa"; 1 "aa"; 2 "aa"; 
+String O 0 set 1: set1 yes; 0 "bb"; 1 "bb"; 2 "bb"; 
+String O 0 rem: rem no; 0 "bb"; 1 "bb"; 2 "bb"; 
+String O 1: 0 "Slow"; 1 "Default String"; 2 "Default String"; 
+String O 1 set: set yes; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String O 1 add: add no; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String O 1 set 1: set1 yes; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+String O 1 rem: rem no; 0 "aa"; 1 "Default String"; 2 "Default String"; 
+bar: dup no; dup yes; 
+made: 
+added by script: 
+short: 
+then: 
+removed by script: 508 unit foot buff 1113746543 lv 1 owner foot target foot left 60.0 st 0 sa 0
+removed by script: 518 unit foot buff 1113746543 lv 1 owner foot target foot left 60.0 st 0 sa 0
+removed by script: 
+ordered: slow yes; 
+cast: 
+ordered again: slow yes; 
+cast again: 
+breaker: 
+ordered to steal: steal yes; 
+stolen: 
+more: 
+ordered to dispel: dispel yes; 
+dispelled: 
+killed: 
+then: 
+killed then: 
+unit removed: 
+then: 
+keep: 
+kept: type 1114860655; lv 1; left 9998.999; disp no; foot's yes; pal's no; nobody's no; 
+ab of kept: no ab no; ab 1098083439; 
+other: type 1113746543; lv 1; left 60.000; disp yes; foot's no; pal's no; nobody's no; 
+ab of other: no ab yes; ab 0; 
+later: type 1114860655; lv 1; left 9997.999; disp no; foot's yes; pal's no; nobody's no; 
+ab of later: no ab no; ab 1098083439; 
+later other: type 1113746543; lv 1; left 59.000; disp yes; foot's no; pal's no; nobody's no; 
+ab of later other: no ab yes; ab 0; 
+later removed: its "kept"; type's "aa"; dup yes; left 1; left 0; 
+later told: 
+moved later: 
+added later: 
+ended later: 508 unit foot2 buff 1114860655 lv 1 owner foot2 target foot2 left 9997.5 st 0 sa 0
+ended later: 
+the end: 

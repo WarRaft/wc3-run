@@ -1403,6 +1403,95 @@ native GetBuffBaseBooleanFieldById takes integer buffTypeId, abilitybooleanfield
 native SetBuffBaseBooleanFieldById takes integer buffTypeId, abilitybooleanfield whichField, boolean value returns boolean
 native GetBuffBaseStringFieldById takes integer buffTypeId, abilitystringfield whichField returns string
 native SetBuffBaseStringFieldById takes integer buffTypeId, abilitystringfield whichField, string value returns boolean
+native SetBuffStringField takes buff whichBuff, abilitystringfield whichField, string value returns boolean
+native CopyBuff takes buff whichBuff returns buff
+native CopyBuffStats takes buff toBuff, buff fromBuff returns nothing
+native SetBuffOwner takes buff whichBuff, unit whichUnit returns nothing
+native GetBuffOwningAbility takes buff whichbuff returns ability
+native SetBuffOwningAbility takes buff whichBuff, ability whichAbility returns nothing
+native IsBuffDispellable takes buff whichBuff returns boolean
+native SetBuffDispellable takes buff whichBuff, boolean isSet returns nothing
+native IsBuffBarRenderDuplicates takes nothing returns boolean
+native SetBuffBarRenderDuplicates takes boolean allow returns nothing
+native GetBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer index returns integer
+native SetBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer index, integer value returns boolean
+native AddBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer value returns boolean
+native RemoveBuffBaseIntegerArrayFieldById takes integer buffTypeId, abilityintegerfield whichField, integer value returns boolean
+native GetBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, integer index returns boolean
+native SetBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, integer index, boolean value returns boolean
+native AddBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, boolean value returns boolean
+native RemoveBuffBaseBooleanArrayFieldById takes integer buffTypeId, abilitybooleanfield whichField, boolean value returns boolean
+native GetBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, integer index returns real
+native SetBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, integer index, real value returns boolean
+native AddBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, real value returns boolean
+native RemoveBuffBaseRealArrayFieldById takes integer buffTypeId, abilityrealfield whichField, real value returns boolean
+native GetBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, integer index returns string
+native SetBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, integer index, string value returns boolean
+native AddBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, string value returns boolean
+native RemoveBuffBaseStringArrayFieldById takes integer buffTypeId, abilitystringfield whichField, string value returns boolean
+native GetBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer index returns integer
+native SetBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer index, integer value returns boolean
+native AddBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer value returns boolean
+native RemoveBuffIntegerArrayField takes buff whichBuff, abilityintegerfield whichField, integer value returns boolean
+native GetBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, integer index returns boolean
+native SetBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, integer index, boolean value returns boolean
+native AddBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, boolean value returns boolean
+native RemoveBuffBooleanArrayField takes buff whichBuff, abilitybooleanfield whichField, boolean value returns boolean
+native GetBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, integer index returns real
+native SetBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, integer index, real value returns boolean
+native AddBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, real value returns boolean
+native RemoveBuffRealArrayField takes buff whichBuff, abilityrealfield whichField, real value returns boolean
+native GetBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, integer index returns string
+native SetBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, integer index, string value returns boolean
+native AddBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, string value returns boolean
+native RemoveBuffStringArrayField takes buff whichBuff, abilitystringfield whichField, string value returns boolean
+native GetTriggerBuff takes nothing returns buff
+native GetTriggerBuffTarget takes nothing returns unit
+native GetSpellTargetBuff takes nothing returns buff
+native GetSpellTargetAbility takes nothing returns ability
+
+// UjAPI's: lightnings, effects round a place.
+
+native GetLightningSourceX takes lightning whichBolt returns real
+native SetLightningSourceX takes lightning whichBolt, real value returns nothing
+native GetLightningSourceY takes lightning whichBolt returns real
+native SetLightningSourceY takes lightning whichBolt, real value returns nothing
+native GetLightningSourceZ takes lightning whichBolt returns real
+native SetLightningSourceZ takes lightning whichBolt, real value returns nothing
+native GetLightningSourcePositionLoc takes lightning whichBolt returns location
+native SetLightningSourcePositionLoc takes lightning whichBolt, location whichLocation returns nothing
+native GetLightningTargetX takes lightning whichBolt returns real
+native SetLightningTargetX takes lightning whichBolt, real value returns nothing
+native GetLightningTargetY takes lightning whichBolt returns real
+native SetLightningTargetY takes lightning whichBolt, real value returns nothing
+native GetLightningTargetZ takes lightning whichBolt returns real
+native SetLightningTargetZ takes lightning whichBolt, real value returns nothing
+native GetLightningTargetPositionLoc takes lightning whichBolt returns location
+native SetLightningTargetPositionLoc takes lightning whichBolt, location whichLocation returns nothing
+native GetLightningScreenX takes lightning whichBolt returns real
+native GetLightningScreenY takes lightning whichBolt returns real
+native GetLightningColour takes lightning whichBolt returns integer
+native GetLightningColourA takes lightning whichBolt returns integer
+native GetLightningColourR takes lightning whichBolt returns integer
+native GetLightningColourG takes lightning whichBolt returns integer
+native GetLightningColourB takes lightning whichBolt returns integer
+native SetLightningColour takes lightning whichBolt, integer red, integer green, integer blue, integer alpha returns boolean
+native GetLightningLength takes lightning whichBolt returns real
+native SetLightningLength takes lightning whichBolt, real value returns nothing
+native GetLightningWidth takes lightning whichBolt returns real
+native SetLightningWidth takes lightning whichBolt, real value returns nothing
+native GetLightningNoiseScaling takes lightning whichBolt returns real
+native SetLightningNoiseScaling takes lightning whichBolt, real value returns nothing
+native GetLightningTextureCoordinates takes lightning whichBolt returns real
+native SetLightningTextureCoordinates takes lightning whichBolt, real value returns nothing
+native GetLightningDuration takes lightning whichBolt returns real
+native SetLightningDuration takes lightning whichBolt, real value returns nothing
+native GetLightningTexture takes lightning whichBolt returns string
+native SetLightningTexture takes lightning whichBolt, string textureName returns nothing
+native GetFilterSpecialEffect takes nothing returns effect
+native GetEnumSpecialEffect takes nothing returns effect
+native GetTriggerSpecialEffect takes nothing returns effect
+native EnumSpecialEffectsInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
 
 // UjAPI's: illusions.
 native CreateIllusion takes player whichPlayer, integer unitTypeId, real x, real y, real facing returns unit
@@ -2475,6 +2564,16 @@ globals
     constant playerunitevent EVENT_PLAYER_UNIT_PROJECTILE_HIT = ConvertPlayerUnitEvent(601)
     constant unitevent EVENT_UNIT_PROJECTILE_LAUNCH = ConvertUnitEvent(610)
     constant unitevent EVENT_UNIT_PROJECTILE_HIT = ConvertUnitEvent(611)
+    constant playerunitevent EVENT_PLAYER_UNIT_BUFF_RECEIVED = ConvertPlayerUnitEvent(500)
+    constant playerunitevent EVENT_PLAYER_UNIT_BUFF_REFRESHED = ConvertPlayerUnitEvent(501)
+    constant playerunitevent EVENT_PLAYER_UNIT_BUFF_ENDED = ConvertPlayerUnitEvent(502)
+    constant playerunitevent EVENT_PLAYER_UNIT_BUFF_REMOVED = ConvertPlayerUnitEvent(508)
+    constant playerunitevent EVENT_PLAYER_UNIT_BUFF_STOLEN = ConvertPlayerUnitEvent(520)
+    constant unitevent EVENT_UNIT_BUFF_RECEIVED = ConvertUnitEvent(510)
+    constant unitevent EVENT_UNIT_BUFF_REFRESHED = ConvertUnitEvent(511)
+    constant unitevent EVENT_UNIT_BUFF_ENDED = ConvertUnitEvent(512)
+    constant unitevent EVENT_UNIT_BUFF_REMOVED = ConvertUnitEvent(518)
+    constant unitevent EVENT_UNIT_BUFF_STOLEN = ConvertUnitEvent(522)
     constant projectiletype PROJECTILE_TYPE_BULLET = ConvertProjectileType(0)
     constant projectiletype PROJECTILE_TYPE_MISSILE = ConvertProjectileType(1)
     constant projectiletype PROJECTILE_TYPE_ARTILLERY = ConvertProjectileType(2)

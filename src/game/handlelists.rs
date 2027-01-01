@@ -536,6 +536,22 @@ fn range(c: &mut Call, base: u32, filter: u32) -> u64 {
     0
 }
 
+/// The effects round a place through a filter to a code: not those attached,
+/// which have no place of their own.
+fn effects_in_range(c: &mut Call) -> u64 {
+    let (at, filter, code) = (reals(c, 0), c.arg(3), c.arg(4));
+    let mut all = round(c.cpu, EFFECT, at);
+    all.retain(|&e| super::reforged_effects::place_of(e).is_some());
+    let lets = let_through(c, all, filter);
+    run(c, lets, code);
+    0
+}
+
+/// No event is an effect's (UjAPI has none either).
+fn no_effect(_: &mut Call) -> u64 {
+    0
+}
+
 fn range_of(c: &mut Call, base: u32, filter: u32) -> u64 {
     let loc = c.arg(1);
     if loc != 0 {
@@ -727,6 +743,10 @@ pub const NATIVES: &[&[Native]] = &[
         Native { name: "HandleListEnumUnitBuffs", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: of_unit::<A_BUFF> },
         Native { name: "HandleListEnumUnitOrders", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: orders_of_unit },
         Native { name: "GetTriggerTrackable", signature: "()Htrackable;", handler: triggering_trackable },
+        Native { name: "GetFilterSpecialEffect", signature: "()Heffect;", handler: filtered::<EFFECT> },
+        Native { name: "GetEnumSpecialEffect", signature: "()Heffect;", handler: enumerated::<EFFECT> },
+        Native { name: "GetTriggerSpecialEffect", signature: "()Heffect;", handler: no_effect },
+        Native { name: "EnumSpecialEffectsInRange", signature: "(RRRHboolexpr;C)V", handler: effects_in_range },
         Native { name: "GetFilterTrackable", signature: "()Htrackable;", handler: filtered::<TRACKABLE> },
         Native { name: "GetEnumTrackable", signature: "()Htrackable;", handler: enumerated::<TRACKABLE> },
         Native { name: "EnumTrackablesInRange", signature: "(RRRHboolexpr;C)V", handler: trackables_in_range },

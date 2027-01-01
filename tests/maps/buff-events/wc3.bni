@@ -1,0 +1,20 @@
+// UjAPI's natives and events of buffs (src/game/buffs.rs, src/game/buff_events.rs; the rest in the map buffs), the same AngelScript run by ours and by UjAPI
+// (MAP=buff-events tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/buff-events.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/buff-events-ujapi.w3x

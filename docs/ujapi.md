@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1820 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1905 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -26,6 +26,10 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | places, turns, sizes, animations of a `war3image` (units, items, destructables, effects, trackables) | `war3images.rs` | `places`, `trackables` | below |
 | `handlelist` | `handlelists.rs` | `lists` | |
 | handles, groups, a unit's life and flight, items, timers | `handles.rs` | `lists` | |
+| a buff's own texts, owner, copy, whether it's dispelled, its fields' lists, the bar's duplicates | `buffs.rs` | `buff-events` | below |
+| a buff received, begun again, ended, removed, stolen: 10 events | `buff_events.rs` | `buff-events` | below |
+| lightnings: places, colour, width, length, noise, texture | `lightnings.rs` | `lightnings` | below |
+| effects round a place | `handlelists.rs` | `lightnings` | below |
 | buffs, abilities, illusions | `buffs.rs`, `illusions.rs` | `buffs` | [reforged-api](reforged-api.md), [extensions](extensions.md) |
 | projectiles, their 4 events | `projectiles.rs` | `projectiles` | [extensions](extensions.md) |
 | `EVENT_GAME_WIDGET_DEATH` | `deaths.rs` | `events` | below |
@@ -192,6 +196,27 @@ handle is put only where there's one of that number.
   that were). A list of abilities can't be set.
 - **A buff put on a second unit** is another such: the first keeps its own (its:
   one of both).
+- **Buffs.** A copy has its level (its: 1) and its own texts. A name set is read
+  back (its: "Default String"). A field a buff hasn't is not set, past the one
+  value of a list there's nothing (its: yes, the same value at any index). One
+  moved by `SetBuffOwner` keeps its time and goes with its effects.
+  `SetBuffDispellable(false)` is for dispels and `UnitRemoveBuffs`.
+- **Buffs' events** are ours: its don't come in the emulator, so they weren't
+  compared. 500 to 502, 508, 520 a player's, 510 to 512, 518, 522 a unit's: put
+  on, put on again, its time over, taken before it, stolen
+  (`GetSpellTargetBuff`, `GetSpellTargetAbility` the spell steal's). A buff taken by
+  the unit's death or removal is told too.
+- **A buff's own icon and texts** are on the bar where that one is shown; with one
+  place for a type (`SetBuffBarRenderDuplicates(false)`, as the game) it's that of
+  the one shown there.
+- **Lightnings**: a length is 1 at least (its: what was set, drawn as 1); on the
+  screen it's where its middle is (its: half the difference of its ends). A part
+  of the colour past 255 wraps, as its. One gone gives 0, its colour -1. A save
+  keeps the script's with their numbers, a spell's are the spell's.
+- **Effects round a place** are in the order they were made (its: another); those
+  attached aren't there.
+- **Where on the screen** a unit, a doodad, a sprite, a lightning is goes by the
+  world's camera at any moment; 0 out of the world's rectangle or behind.
 - **`HandleToUnit`** and the rest, of what isn't one: null (its: the handle).
   Types that are numbers (a texttag, an image, a lightning) are given as they are.
   `UnitReportContact` isn't made: its does nothing seen.
@@ -225,8 +250,7 @@ player until `SyncSelections`.
 
 ## Left
 
-588, by subject: buffs 45, effects and lightnings
-40, items 37, text tags 37, triggers and events 32, types converted 30,
+503, by subject: items 37, text tags 37, triggers and events 32, types converted 30,
 abilities 23, players 20, text files 15, variables synced 13, destructables 9,
 projectiles 8, frames 6, units 2, the rest 271. By what maps use first:
 `jvm.j` hasn't it, the build names it.

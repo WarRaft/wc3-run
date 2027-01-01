@@ -15,6 +15,7 @@ Image_SetHeight 0x6f00d9a0 f
 Image_SetPlace 0x6f00d9c0 f
 Image_Make 0x6f00da40 f
 Image_New 0x6f00da90 f
+Lightning_End 0x6f00e120 f
 World_CloseTilesetArchive 0x6f00e640 f
 Fog_StateAt 0x6f00e7a0 f
 World_Bounds 0x6f00f560 f
@@ -24,13 +25,17 @@ Platforms_Unplace 0x6f0116a0 f
 Platforms_Meet 0x6f0116e0 f
 Platforms_HeightAt 0x6f011780 f
 Ground_HeightOver 0x6f0126f0 f
+Terrain_FirstBetween 0x6f012790 f
 Doodads_Animate 0x6f015570 f
 Doodads_AnimateRect 0x6f015640 f
 Stage_Draw 0x6f016ba0 f
+Lightning_AddByName 0x6f01d800 f
+Lightning_AddByNameOf 0x6f01d8a0 f
 World_OpenTilesetArchive 0x6f01ddd0 f
 Data_PickFolder 0x6f01f510 f
 World_Get 0x6f01f620 f
 Platforms_List 0x6f01f760 f
+Buff_End 0x6f021250 f
 Ability_ShowButton 0x6f021270 f
 Work_SetProgress 0x6f0239b0 f
 Work_Begin 0x6f023a30 f
@@ -198,6 +203,7 @@ BuffCripple_BeginAgain 0x6f1b8040 f
 Unit_IsHero 0x6f1d2660 f
 Unit_HasWorking 0x6f1db690 f
 BuffSilence_Begin 0x6f1ddaf0 f
+SpellSteal_Hit 0x6f1e9300 f
 Move_SpeedAsk 0x6f2019f0 f
 Move_Speed 0x6f201c60 f
 Move_SpeedAnew 0x6f201d50 f
@@ -621,6 +627,7 @@ GameUI_UberTooltip 0x6f2f4820 f
 GameUI_Camera 0x6f2f5ed0 f
 GameUI_MakeDialogs 0x6f2f6530 f
 GameUI_CameraTo 0x6f2f6c10 f
+BuffLook_Need 0x6f2f7630 f
 UI_Refresh 0x6f2f8500 f
 HeroBar_Anew 0x6f2f8a10 f
 GameUI_Error 0x6f2f8c30 f
@@ -810,6 +817,8 @@ Minimap_Make 0x6f36e8b0 f
 PortraitButton_Constructor 0x6f36f8d0 f
 HeroIcons_Show 0x6f370a90 f
 InfoBar_Construct 0x6f371390 f
+BuffLook_Find 0x6f372600 f
+BuffBar_Show 0x6f372ad0 f
 CommandCard_Known 0x6f372c60 f
 CommandCard_Fill 0x6f372cb0 f
 CommandCard_Refill 0x6f372f50 f
@@ -817,6 +826,7 @@ TargetMode_PointClicked 0x6f373980 f
 TargetMode_WidgetClicked 0x6f373fe0 f
 TargetMode_SlotClicked 0x6f377080 f
 TargetMode_Told 0x6f377410 f
+BuffLook_Set 0x6f377750 f
 CommandCard_ButtonOf 0x6f3777d0 f
 HealthBar_Name 0x6f378c80 f
 Unit_UpdateBar 0x6f3798b0 f
@@ -858,6 +868,7 @@ Script_Evaluate 0x6f3a8340 f
 OrderNames_Find 0x6f3a8df0 f
 Game_Hashtables 0x6f3af140 f
 Game_Load 0x6f3b0b70 f
+UnitEvent_Register 0x6f3b11f0 f
 Map_LoadScript 0x6f3b1970 f
 jass_ConvertRace 0x6f3b2600 f
 jass_ConvertAllianceType 0x6f3b2610 f
@@ -2435,6 +2446,15 @@ Sprite_SetModel 0x6f4d8d60 f
 Sprite_Copy 0x6f4d9350 f
 Sprite_Create 0x6f4d9830 f
 Sprite_Load 0x6f4d9940 f
+Lightning_SetTexture 0x6f4d9d20 f
+Lightning_Move 0x6f4d9f30 f
+Lightning_GetColor 0x6f4d9fc0 f
+Lightning_Construct 0x6f4da070 f
+Lightning_Destruct 0x6f4da0f0 f
+Lightning_Draw 0x6f4da1a0 f
+Lightning_SetColor 0x6f4daaa0 f
+Lightnings_Add 0x6f4dac20 f
+Lightnings_Remove 0x6f4dada0 f
 Texture_KindByExt 0x6f4dde80 f
 Mips_Blank 0x6f4ddf90 f
 Blp_FitDevice 0x6f4ddfb0 f
@@ -2571,6 +2591,7 @@ Gx_SetWorld 0x6f526670 f
 Gx_SetBones 0x6f526690 f
 Device_Projection 0x6f526700 f
 Device_View 0x6f526710 f
+Gx_ViewProjection 0x6f526a40 f
 GxMovie_Play 0x6f526f10 f
 Gx_SetMipLevel 0x6f527160 f
 Gx_PushStates 0x6f529130 f
@@ -2702,6 +2723,7 @@ Layout_SetAllPoints 0x6f6067f0 f
 Frame_SetCamera 0x6f606850 f
 Frame_Scene 0x6f606890 f
 Frame_SetName 0x6f6068a0 f
+WorldFrame_TellDevice 0x6f6072c0 f
 SceneFrame_Sight 0x6f6072e0 f
 Frame_SetScale 0x6f607930 f
 Frame_AddLight 0x6f607e80 f

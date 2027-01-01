@@ -199,7 +199,18 @@ const M_OWNER: u32 = 0xEC;
 /// long at least).
 const FLASH: u32 = 0x6F29_6A40;
 const PANEL: u32 = 0x6F26_FE50;
-const ON_SCREEN: u32 = 0x6F33_3CB0;
+/// The interface (fastcall: 0, 0), its world's frame: that one's rectangle
+/// (the least y, x, the most). Its camera told the device (fastcall), what
+/// was told last and by what it's told (fastcall: 16 reals, 12), the two in
+/// one (fastcall: where to). The game's own of a place on the screen goes by
+/// what the device was told last: right as the world is drawn, and then not.
+const INTERFACE: u32 = 0x6F30_0710;
+const WORLD: u32 = 0x3BC;
+const RECTANGLE: u32 = 0x12C;
+const TELL_CAMERA: u32 = 0x6F60_72C0;
+const PROJECTION: [u32; 2] = [0x6F52_6700, 0x6F52_6630];
+const VIEW: [u32; 2] = [0x6F52_6710, 0x6F52_6650];
+const MATRIX: u32 = 0x6F52_6A40;
 
 fn rd(at: u32) -> u32 {
     unsafe { mem::read_u32(at) }
@@ -823,11 +834,33 @@ fn on_screen(c: &mut Call, side: u32) -> u64 {
     point_on_screen(c.cpu, place, side)
 }
 
+/// A place's on the interface's screen, by its world's camera as it's now;
+/// 0 out of the world's rectangle, and behind the camera.
 pub(super) fn point_on_screen(cpu: &mut dyn Cpu, place: [f32; 3], side: u32) -> u64 {
-    with(&[0; 4], |at| {
-        let [x, y, z] = place.map(f32::to_bits);
-        if hook::call_fast(cpu, ON_SCREEN, at, 0, &[x, y, z]) == 0 { 0 } else { rd(at + side * 4) }
-    }) as u64
+    let ui = hook::call_fast(cpu, INTERFACE, 0, 0, &[]);
+    let world = if ui == 0 { 0 } else { rd(ui + WORLD) };
+    if world == 0 {
+        return 0;
+    }
+    let m = with(&[0; 44], |at| {
+        let (view, matrix) = (at + 64, at + 112);
+        hook::call_fast(cpu, PROJECTION[0], at, 0, &[]);
+        hook::call_fast(cpu, VIEW[0], view, 0, &[]);
+        hook::call_fast(cpu, TELL_CAMERA, world, 0, &[]);
+        hook::call_fast(cpu, MATRIX, matrix, 0, &[]);
+        hook::call_fast(cpu, PROJECTION[1], at, 0, &[]);
+        hook::call_fast(cpu, VIEW[1], view, 0, &[]);
+        std::array::from_fn(|i| real(rd(matrix + 4 * i as u32)))
+    });
+    let rectangle = std::array::from_fn(|i| real(rd(world + RECTANGLE + 4 * i as u32)));
+    projected(&m, rectangle, place).map_or(0, |at| at[side as usize].to_bits() as u64)
+}
+
+fn projected(m: &[f32; 16], [bottom, left, top, right]: [f32; 4], [x, y, z]: [f32; 3]) -> Option<[f32; 2]> {
+    let by = |c: usize| x * m[c] + y * m[c + 4] + z * m[c + 8] + m[c + 12];
+    let w = by(3);
+    let [a, b] = [0, 1].map(|c| by(c) / w);
+    (w > 0.0 && a.abs() < 1.0 && b.abs() < 1.0).then(|| [left + (right - left) * (a + 1.0) / 2.0, bottom + (top - bottom) * (b + 1.0) / 2.0])
 }
 
 // Orders.
@@ -1115,3 +1148,7 @@ pub const NATIVES: &[Native] = &[
     Native { name: "UnitFlashFog", signature: "(Hunit;IR)V", handler: flash },
     Native { name: "UpdateUnitInfoBar", signature: "(Hunit;)V", handler: panel },
 ];
+
+#[cfg(test)]
+#[path = "unit_ways.test.rs"]
+mod tests;

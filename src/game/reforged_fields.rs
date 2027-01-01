@@ -1024,7 +1024,7 @@ fn from_text(f: &Field, t: Vec<u8>) -> Option<Value> {
     }
 }
 
-fn argument(c: &mut Call, n: u32) -> Vec<u8> {
+pub(super) fn argument(c: &mut Call, n: u32) -> Vec<u8> {
     const STRING_TEXT: u32 = 0x6F3B_AA40;
     let id = c.arg(n);
     let at = c.cpu.call(STRING_TEXT, &[id]);
@@ -1623,19 +1623,36 @@ pub(super) fn first_row(cpu: &mut dyn Cpu, id: u32) -> Option<u32> {
     type_record(cpu, id).and_then(|r| row(r, 0))
 }
 
+/// Where the interface's record of a type has a text of its look: where a
+/// pointer to it is.
+fn look_at(cpu: &mut dyn Cpu, id: u32, code: u32) -> Option<u32> {
+    let ui = Some(hook::call_fast(cpu, texts::ABILITY_UI, id, 0, &[])).filter(|ui| *ui != 0)?;
+    match field(cpu, code)?.place {
+        UiText(at) => Some(ui + at),
+        UiList(at) if rd(ui + at + 4) != 0 => Some(rd(ui + at + 8)),
+        _ => None,
+    }
+}
+
+/// Whether a field is a text of the look.
+pub(super) fn is_look(cpu: &mut dyn Cpu, code: u32) -> bool {
+    field(cpu, code).is_some_and(|f| matches!(f.place, UiText(_) | UiList(_)))
+}
+
 pub(super) fn give_look(c: &mut Call, id: u32) -> u64 {
     let code = c.arg(1);
-    let ui = hook::call_fast(c.cpu, texts::ABILITY_UI, id, 0, &[]);
-    let t = match field(c.cpu, code).map(|f| f.place) {
-        Some(UiText(at)) if ui != 0 => Some(rd(ui + at)).filter(|t| *t != 0 && *t != texts::NO_ICON).map(|t| bytes(t).to_vec()),
-        Some(UiList(at)) if ui != 0 => ui_list(ui + at).into_iter().next(),
-        _ => None,
-    };
+    let t = look_of(c.cpu, id, code);
     give(c, t)
 }
 
-pub(super) fn set_look(c: &mut Call, id: u32) -> bool {
-    let (code, t) = (c.arg(1), argument(c, 2));
+/// A text of a type's look, where it has one.
+pub(super) fn look_of(cpu: &mut dyn Cpu, id: u32, code: u32) -> Option<Vec<u8>> {
+    look_at(cpu, id, code).map(rd).filter(|t| *t != 0 && *t != texts::NO_ICON).map(|t| bytes(t).to_vec())
+}
+
+/// A type's look set by a text, the native's argument `n`.
+pub(super) fn set_look(c: &mut Call, id: u32, n: u32) -> bool {
+    let (code, t) = (c.arg(1), argument(c, n));
     match field(c.cpu, code) {
         Some(f) if matches!(f.place, UiText(_) | UiList(_)) => change_type(c.cpu, id, f, 0, Value::Text(t)),
         _ => false,

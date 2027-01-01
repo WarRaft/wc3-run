@@ -137,6 +137,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F00E120",
+      "name": "Lightning_End",
+      "conv": "fastcall",
+      "about": "One by its number ends.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F00E640",
       "name": "World_CloseTilesetArchive",
       "about": "The tileset's archive (0x6FAAE654) closed.",
@@ -207,6 +215,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F012790",
+      "name": "Terrain_FirstBetween",
+      "conv": "fastcall",
+      "about": "What's first on the way between two points.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F015570",
       "name": "Doodads_Animate",
       "conv": "fastcall",
@@ -227,6 +243,22 @@
       "name": "Stage_Draw",
       "conv": "fastcall",
       "about": "What a stage of the world draws itself or puts in the lists, by its number (World_DrawStage gives another).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F01D800",
+      "name": "Lightning_AddByName",
+      "conv": "fastcall",
+      "about": "(the type's name in Splats\\LightningData.slk, the source; the target): its number.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F01D8A0",
+      "name": "Lightning_AddByNameOf",
+      "conv": "fastcall",
+      "about": "(source, target; the type's name): its number; the natives' way.",
       "status": "replaced",
       "source": "manual"
     },
@@ -257,6 +289,14 @@
       "at": "0x6F01F760",
       "name": "Platforms_List",
       "about": "The map's walkable models (0x6FAAE79C), made when first asked: the destructables with walkable, no doodads.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F021250",
+      "name": "Buff_End",
+      "conv": "fastcall",
+      "about": "A buff undone (+0xA4) and destroyed (+0x5C).",
       "status": "replaced",
       "source": "manual"
     },
@@ -1589,6 +1629,14 @@
       "name": "BuffSilence_Begin",
       "conv": "thiscall",
       "about": "(this: a silence; BuffSpeed_Begin's five, what it's kept from doing (+0xF0), a pointer to the chance to miss (+0xF4)).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1E9300",
+      "name": "SpellSteal_Hit",
+      "conv": "thiscall",
+      "about": "Spell steal's missile come: the buff taken put on another.",
       "status": "replaced",
       "source": "manual"
     },
@@ -4837,6 +4885,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F7630",
+      "name": "BuffLook_Need",
+      "conv": "stdcall",
+      "about": "(the type): the panel's record of it made of the interface's (+0x28, +0x114, +0x120) where there's none.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F8500",
       "name": "UI_Refresh",
       "conv": "fastcall",
@@ -6322,6 +6378,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F372600",
+      "name": "BuffLook_Find",
+      "conv": "thiscall",
+      "about": "(the table 0x6FAB61E8: a type, its key): what the panel has of a buff's type: +0x18 the icon's path (0x104), +0x11C the name (0x40), +0x15C the text (0x400).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F372AD0",
+      "name": "BuffBar_Show",
+      "conv": "thiscall",
+      "about": "A place of the unit's panel shows a buff: the icon, the name, the text of BuffLook_Find's record.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F372C60",
       "name": "CommandCard_Known",
       "conv": "thiscall",
@@ -6373,6 +6445,14 @@
       "name": "TargetMode_Told",
       "conv": "thiscall",
       "about": "As SelectMode_Told, a target asked for (+0xC the ability's id, +0x10 the order, +0x14 how, +0x18 two targets' numbers).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F377750",
+      "name": "BuffLook_Set",
+      "conv": "fastcall",
+      "about": "(the type, the icon's path; the name, the text): the panel's record of it, made where there's none; a null text is left.",
       "status": "replaced",
       "source": "manual"
     },
@@ -6695,6 +6775,14 @@
       "name": "Game_Load",
       "conv": "thiscall",
       "about": "(the game; the save's stream): a save's game loaded, its interface made on the way, before the map script's part is read.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F3B11F0",
+      "name": "UnitEvent_Register",
+      "conv": "thiscall",
+      "about": "A trigger's event of a unit: the numbers from 286, 12 of them (the count at 0x6F3B120E).",
       "status": "replaced",
       "source": "manual"
     },
@@ -18080,6 +18168,78 @@
       "source": "manual"
     },
     {
+      "at": "0x6F4D9D20",
+      "name": "Lightning_SetTexture",
+      "conv": "thiscall",
+      "about": "A lightning's texture by its file: +0x80.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D9F30",
+      "name": "Lightning_Move",
+      "conv": "thiscall",
+      "about": "(the manager's: a number, the source, the target): +0 and +0xC of it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4D9FC0",
+      "name": "Lightning_GetColor",
+      "conv": "thiscall",
+      "about": "(the manager's: a number, where to): its colour, ARGB, +0x38.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4DA070",
+      "name": "Lightning_Construct",
+      "conv": "thiscall",
+      "about": "+0 source, +0xC target, +0x18 a segment's length, +0x1C width, +0x38 colour, +0x3C noise, +0x40 the texture's step, +0x44 duration, +0x48 changed, +0x80 texture, +0x84 what moves it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4DA0F0",
+      "name": "Lightning_Destruct",
+      "conv": "thiscall",
+      "about": "Undoes Lightning_Construct.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4DA1A0",
+      "name": "Lightning_Draw",
+      "conv": "thiscall",
+      "about": "One drawn.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4DAAA0",
+      "name": "Lightning_SetColor",
+      "conv": "thiscall",
+      "about": "(the manager's: a number, a colour): its colour, ARGB, +0x38.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4DAC20",
+      "name": "Lightnings_Add",
+      "conv": "thiscall",
+      "about": "The manager's new one: a free number or the next.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4DADA0",
+      "name": "Lightnings_Remove",
+      "conv": "thiscall",
+      "about": "The manager's one by its number ends: the number's free again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4DDE80",
       "name": "Texture_KindByExt",
       "about": "An image's kind by its path's extension.",
@@ -19143,6 +19303,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F526A40",
+      "name": "Gx_ViewProjection",
+      "conv": "fastcall",
+      "about": "The device's view by its projection.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F526F10",
       "name": "GxMovie_Play",
       "conv": "fastcall",
@@ -20166,6 +20334,14 @@
       "name": "Frame_SetName",
       "conv": "thiscall",
       "about": "A CFrame's name (copied) and context: unregistered by the last, registered by this.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F6072C0",
+      "name": "WorldFrame_TellDevice",
+      "conv": "thiscall",
+      "about": "The world frame's camera told to the device; its rectangle at +0x12C: bottom, left, top, right.",
       "status": "replaced",
       "source": "manual"
     },

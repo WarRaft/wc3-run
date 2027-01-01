@@ -50,7 +50,7 @@ const PLAYER_DAMAGED: u32 = 279;
 const PLAYER_DAMAGING: u32 = 280;
 const DAMAGING: u32 = 281;
 /// Reforged's numbers and the game's for them.
-const NUMBERS: [(u32, u32); 11] = [
+const NUMBERS: [(u32, u32); 21] = [
     (308, PLAYER_DAMAGED),
     (315, PLAYER_DAMAGING),
     (314, DAMAGING),
@@ -63,6 +63,16 @@ const NUMBERS: [(u32, u32); 11] = [
     (611, PROJECTILES[1]),
     (600, PROJECTILES[2]),
     (601, PROJECTILES[3]),
+    (510, BUFFS[0]),
+    (511, BUFFS[1]),
+    (512, BUFFS[2]),
+    (518, BUFFS[3]),
+    (522, BUFFS[4]),
+    (500, BUFFS[5]),
+    (501, BUFFS[6]),
+    (502, BUFFS[7]),
+    (508, BUFFS[8]),
+    (520, BUFFS[9]),
 ];
 /// An item worn, no more worn (`reforged_equipment.rs`): the unit's, the
 /// player's.
@@ -71,18 +81,27 @@ pub(super) const UNEQUIP: (u32, u32) = (283, 285);
 /// A projectile launched, its hit (`projectiles.rs`): its source's, the
 /// source's player's.
 pub(super) const PROJECTILES: [u32; 4] = [296, 297, 298, 299];
-const LAST_OF_PLAYER: u32 = 299;
+/// A buff received, refreshed, at its time's end, removed, stolen
+/// (`buff_events.rs`): its unit's, the unit's player's. (Apart from Reforged's
+/// own numbers over 300.)
+pub(super) const BUFFS: [u32; 10] = [340, 341, 342, 343, 344, 345, 346, 347, 348, 349];
+const LAST_OF_PLAYER: u32 = 349;
+const LAST_OF_UNIT: u32 = 344;
 /// The players' events saved with them (thiscall: the stream), as far as the
 /// game knows of any: ours over that go after its own, on our VM.
 const SAVE_PLAYER: u32 = 0x6F41_5BF0;
 const LOAD_PLAYER: u32 = 0x6F41_9720;
 const M_SAVE_EVENT: u32 = 0x50;
 const M_LOAD_EVENT: u32 = 0x54;
-const PLAYERS_OWN: [u32; 3] = [UNEQUIP.1, PROJECTILES[2], PROJECTILES[3]];
+const PLAYERS_OWN: [u32; 8] = [UNEQUIP.1, PROJECTILES[2], PROJECTILES[3], BUFFS[5], BUFFS[6], BUFFS[7], BUFFS[8], BUFFS[9]];
 /// Where a player's event is asked to be under 0x119 (`cmp ecx, 0xB`): ours
 /// are over it. And as one's told, whether it's of a unit (`mov edx, 0xB`).
 const PLAYER_EVENTS: u32 = 0x6F3D_1E34;
 const PLAYER_EVENTS_TOLD: u32 = 0x6F43_7125;
+/// The same of a unit's, those from 0x11E (`mov edx, 0xB`), and the last the
+/// game itself takes.
+const UNIT_EVENTS: u32 = 0x6F3B_120E;
+const UNIT_EVENTS_END: u32 = 0x129;
 
 /// The game's natives (cdecl).
 const REGISTER_UNIT_EVENT: u32 = 0x6F3D_23B0;
@@ -732,6 +751,7 @@ fn number(event: u32) -> u32 {
         PLAYER_DAMAGED => hear(HEARD_PLAYER_DAMAGED),
         PLAYER_DAMAGING | DAMAGING => hear(HEARD_DAMAGING),
         p if PROJECTILES.contains(&p) => super::projectiles::hear(),
+        b if BUFFS.contains(&b) => super::buff_events::hear(),
         _ => {}
     }
     ours
@@ -793,9 +813,10 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     }
     unsafe { mem::write(SCRIPT_ATTACK + 1, &(IS_ATTACK | BY_SCRIPT).to_le_bytes()) };
     // cmp ecx, 0xB; mov edx, 0xB
-    if unsafe { mem::slice(PLAYER_EVENTS, 3) } != [0x83, 0xF9, 0x0B] || unsafe { mem::slice(PLAYER_EVENTS_TOLD, 5) } != [0xBA, 0x0B, 0, 0, 0] {
+    if unsafe { mem::slice(PLAYER_EVENTS, 3) } != [0x83, 0xF9, 0x0B] || unsafe { mem::slice(PLAYER_EVENTS_TOLD, 5) } != [0xBA, 0x0B, 0, 0, 0] || unsafe { mem::slice(UNIT_EVENTS, 5) } != [0xBA, 0x0B, 0, 0, 0] {
         return Err(none());
     }
+    unsafe { mem::write(UNIT_EVENTS + 1, &[(LAST_OF_UNIT - 0x11E) as u8]) };
     unsafe { mem::write(PLAYER_EVENTS + 2, &[(LAST_OF_PLAYER - 0x10D) as u8]) };
     unsafe { mem::write(PLAYER_EVENTS_TOLD + 1, &[(LAST_OF_PLAYER - 0x10D) as u8]) };
     let id = native(cpu, GET_TRIGGER_EVENT_ID, true, |c, original| {
@@ -805,12 +826,16 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     HOOKS_EVENT_ID.store(id.original, Ordering::Relaxed);
     native(cpu, REGISTER_UNIT_EVENT, true, |c, original| {
         let [trigger, unit, event, ..] = c.args();
+        // (One the game itself takes for none.)
+        if (UNIT_EVENTS_END + 1..=LAST_OF_UNIT).contains(&event) && !NUMBERS.iter().any(|n| n.0 == event) {
+            return 0;
+        }
         c.cpu.call(original, &[trigger, unit, number(event)]) as u64
     })?;
     native(cpu, REGISTER_PLAYER_UNIT_EVENT, true, |c, original| {
         let [trigger, player, event, filter, ..] = c.args();
         // (One the game itself takes for none.)
-        if (0x119..=LAST_OF_PLAYER).contains(&event) {
+        if (0x119..=LAST_OF_PLAYER).contains(&event) && !NUMBERS.iter().any(|n| n.0 == event) {
             return 0;
         }
         c.cpu.call(original, &[trigger, player, number(event), filter]) as u64

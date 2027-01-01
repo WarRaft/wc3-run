@@ -1,0 +1,61 @@
+a: SourceX 1.000; SourceY 2.000; SourceZ 103.000; TargetX 400.000; TargetY 500.000; TargetZ 206.000; 
+a numbers: Length 100.000; Width 50.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+a colour: c -1; ca 255; cr 255; cg 255; cb 255; 
+b: SourceX -300.000; SourceY 0.000; SourceZ 0.000; TargetX 300.000; TargetY 10.000; TargetZ 0.000; 
+b numbers: Length 50.000; Width 40.000; NoiseScaling 0.010; TextureCoordinates -0.800; Duration 2.000; tex "ReplaceableTextures\\Weather\\DrainLightning.blp"; 
+b colour: c -1; ca 255; cr 255; cg 255; cb 255; 
+loc: x 1.000; y 2.000; x 400.000; y 500.000; 
+sx: SourceX 11.000; SourceY 2.000; SourceZ 103.000; TargetX 400.000; TargetY 500.000; TargetZ 206.000; 
+sx numbers: Length 100.000; Width 50.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+sx colour: c -1; ca 255; cr 255; cg 255; cb 255; 
+set: SourceX 11.000; SourceY 12.000; SourceZ 13.000; TargetX 21.000; TargetY 22.000; TargetZ 23.000; 
+set numbers: Length 100.000; Width 50.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+set colour: c -1; ca 255; cr 255; cg 255; cb 255; 
+loc set: SourceX 31.000; SourceY 32.000; SourceZ 13.000; TargetX 41.000; TargetY 42.000; TargetZ 23.000; 
+loc set numbers: Length 100.000; Width 50.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+loc set colour: c -1; ca 255; cr 255; cg 255; cb 255; 
+coloured: set yes; SourceX 31.000; SourceY 32.000; SourceZ 13.000; TargetX 41.000; TargetY 42.000; TargetZ 23.000; 
+coloured numbers: Length 100.000; Width 50.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+coloured colour: c 671749150; ca 40; cr 10; cg 20; cb 30; 
+over: set yes; SourceX 31.000; SourceY 32.000; SourceZ 13.000; TargetX 41.000; TargetY 42.000; TargetZ 23.000; 
+over numbers: Length 100.000; Width 50.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+over colour: c 674037534; ca 40; cr 44; cg 255; cb 30; 
+colored: set yes; SourceX -300.000; SourceY 0.000; SourceZ 0.000; TargetX 300.000; TargetY 10.000; TargetZ 0.000; 
+colored numbers: Length 50.000; Width 40.000; NoiseScaling 0.010; TextureCoordinates -0.800; Duration 2.000; tex "ReplaceableTextures\\Weather\\DrainLightning.blp"; 
+colored colour: c -1082179585; ca 191; cr 127; cg 63; cb 255; 
+numbers: SourceX 31.000; SourceY 32.000; SourceZ 13.000; TargetX 41.000; TargetY 42.000; TargetZ 23.000; 
+numbers numbers: Length 77.000; Width 33.000; NoiseScaling 0.300; TextureCoordinates 0.010; Duration 0.500; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+numbers colour: c 674037534; ca 40; cr 44; cg 255; cb 30; 
+negative: SourceX -300.000; SourceY 0.000; SourceZ 0.000; TargetX 300.000; TargetY 10.000; TargetZ 0.000; 
+negative numbers: Length -5.000; Width -3.000; NoiseScaling -1.000; TextureCoordinates -0.800; Duration 0.000; tex "ReplaceableTextures\\Weather\\DrainLightning.blp"; 
+negative colour: c -1082179585; ca 191; cr 127; cg 63; cb 255; 
+textured: SourceX 31.000; SourceY 32.000; SourceZ 13.000; TargetX 41.000; TargetY 42.000; TargetZ 23.000; 
+textured numbers: Length 77.000; Width 33.000; NoiseScaling 0.300; TextureCoordinates 0.010; Duration 0.500; tex "ReplaceableTextures\\Weather\\LightningForked.blp"; 
+textured colour: c 674037534; ca 40; cr 44; cg 255; cb 30; 
+null: SourceX 0.000; SourceY 0.000; SourceZ 0.000; TargetX 0.000; TargetY 0.000; TargetZ 0.000; 
+null numbers: Length 0.000; Width 0.000; NoiseScaling 0.000; TextureCoordinates 0.000; Duration 0.000; tex ""; 
+null colour: c -1; ca 255; cr 255; cg 255; cb 255; 
+null set: set no; 
+made: 
+range 0.000: a 
+range 50.000: a 
+range 99.000: a 
+range 100.000: b a 
+range 101.000: b a 
+range 150.000: b a 
+range 200.000: b a 
+range 299.000: b a 
+range 301.000: b a c 
+range 500.000: b a c 
+range 601.000: b a c 
+range -5.000: 
+filter: fb fa a fc c 
+out: enum yes; filter yes; trigger yes; 
+attached too: b a c w no; 
+one gone: b a c 
+kept c: SourceX -500.000; SourceY -300.000; SourceZ 50.000; TargetX -100.000; TargetY -300.000; TargetZ 50.000; 
+kept c numbers: Length 100.000; Width 90.000; NoiseScaling 0.050; TextureCoordinates 0.500; Duration 2.000; tex "ReplaceableTextures\\Weather\\Lightning.blp"; 
+kept c colour: c -922779648; ca 200; cr 255; cg 128; cb 0; 
+kept e: SourceX 100.000; SourceY -300.000; SourceZ 50.000; TargetX 500.000; TargetY -300.000; TargetZ 50.000; 
+kept e numbers: Length 50.000; Width 40.000; NoiseScaling 0.010; TextureCoordinates -0.800; Duration 2.000; tex "ReplaceableTextures\\Weather\\LightningForked.blp"; 
+kept e colour: c -1; ca 255; cr 255; cg 255; cb 255; 
