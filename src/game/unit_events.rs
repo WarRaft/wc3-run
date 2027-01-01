@@ -8,7 +8,7 @@
 //! while a trigger of the map's asks for such.
 
 use super::features::Native;
-use super::reforged_abilities::{A_BUFF, FLAGS, Id, LEVEL, MAKE, TAKE, agent, handle, id_of, is, method, rd, unit_of, wr};
+use super::reforged_abilities::{A_BUFF, AN_ABILITY, FLAGS, Id, LEVEL, MAKE, TAKE, abilities, agent, handle, id_of, is, method, rd, unit_of, wr};
 use super::reforged_damage::{self as damage, LOADED, LOADED_EVENT, PLAYER_TELL, TOLD, UNIT_TELL};
 use super::{buffs, handlelists, item_ways};
 use crate::cpu::{Call, Cpu};
@@ -33,14 +33,15 @@ enum What {
     Cooled,
     Acquired,
     InRange,
+    Blocked,
 }
 use What::*;
-const COUNT: usize = 13;
+const COUNT: usize = 14;
 
 /// The numbers of each: UjAPI's of a unit's and of a player's (0: the game's
 /// own), ours in the game.
 const NUMBERS: [(u32, u32); COUNT] =
-    [(316, 317), (331, 332), (326, 325), (328, 327), (330, 329), (513, 503), (514, 504), (515, 505), (516, 506), (517, 507), (519, 509), (0, 278), (0, 279)];
+    [(316, 317), (331, 332), (326, 325), (328, 327), (330, 329), (513, 503), (514, 504), (515, 505), (516, 506), (517, 507), (519, 509), (0, 278), (0, 279), (523, 521)];
 const OURS: u32 = 354;
 pub(super) const LAST: u32 = OURS + 2 * COUNT as u32 - 1;
 
@@ -107,6 +108,13 @@ const IS_ON: u32 = 0x80;
 /// A unit's target acquired, in range told (thiscall: the target).
 const ACQUIRED: u32 = 0x6F29_7C80;
 const IN_RANGE: u32 = 0x6F29_7DA0;
+/// Whether a unit has what blocks a spell (thiscall: the unit; the caster's
+/// number, the order, the spell), which is used up; the methods of those: in
+/// which turn one's asked, asked.
+const BLOCKS: u32 = 0x6F07_7110;
+const M_TURN: u32 = 0x17C;
+const TURNS: std::ops::RangeInclusive<u32> = 0x2B..=0x32;
+const M_BLOCKS: u32 = 0x180;
 const N_TARGET: u32 = 0x6F3C_3D00;
 const EVENT_DATA: u32 = 0x6F3C_1D60;
 
@@ -303,6 +311,13 @@ fn on_make(c: &mut Call, original: u32) -> u64 {
     ability as u64
 }
 
+/// One given to a unit by the script, not made for it.
+pub(super) fn added(cpu: &mut dyn Cpu, unit: u32, ability: u32) {
+    if its_own(cpu, unit, ability) {
+        tell(cpu, Added, unit, ability, 0, 0);
+    }
+}
+
 /// A unit that goes loses all it had: that's its end, no event.
 fn on_take_all(c: &mut Call, original: u32) -> u64 {
     let unit = c.ecx;
@@ -350,7 +365,7 @@ fn on_cooled(c: &mut Call, original: u32) -> u64 {
 /// Whether a spell can cast by itself (Slow, Heal, arrows): it has an order
 /// of its own besides those that switch it. A toggle's (Immolation) is the
 /// one that switches it on; Defend has none.
-fn casts_by_itself(cpu: &mut dyn Cpu, spell: u32) -> bool {
+pub(super) fn casts_by_itself(cpu: &mut dyn Cpu, spell: u32) -> bool {
     let cast = method(cpu, spell, M_CAST, &[]);
     cast != 0 && cast != method(cpu, spell, M_ON, &[])
 }
@@ -371,6 +386,30 @@ fn on_switch(c: &mut Call, original: u32) -> u64 {
     r as u64
 }
 
+/// The game's own, but that it's known which blocks it: told as the unit's
+/// that blocked, the one that did, and the spell.
+fn on_blocks(c: &mut Call, _: u32) -> u64 {
+    let unit = c.ecx;
+    let args = [c.arg(0), c.arg(1), c.arg(2)];
+    for turn in TURNS {
+        for a in abilities(c.cpu, unit) {
+            if method(c.cpu, a, M_TURN, &[]) != turn {
+                continue;
+            }
+            damage::keep(a);
+            let blocks = method(c.cpu, a, M_BLOCKS, &args) != 0;
+            if blocks {
+                tell(c.cpu, Blocked, unit, a, args[2], 0);
+            }
+            damage::let_go(c.cpu, a);
+            if blocks {
+                return 1;
+            }
+        }
+    }
+    0
+}
+
 fn on_target(c: &mut Call, original: u32, what: What) -> u64 {
     let (unit, edx, target) = (c.ecx, c.edx, c.arg(0));
     damage::keep(unit);
@@ -388,6 +427,12 @@ fn on_target(c: &mut Call, original: u32, what: What) -> u64 {
 pub(super) fn ability(cpu: &mut dyn Cpu) -> Option<u64> {
     let e = event(cpu)?;
     Some(agent(cpu, e.ability).map_or(0, |a| handle(cpu, a)))
+}
+
+/// `GetSpellTargetAbility` of one blocked.
+pub(super) fn blocked(cpu: &mut dyn Cpu) -> Option<u64> {
+    let e = event(cpu)?;
+    Some(agent(cpu, e.target).filter(|t| handlelists::is_a(cpu, *t, AN_ABILITY)).map_or(0, |a| handle(cpu, a)))
 }
 
 /// `GetEventTargetUnit` of one of ours; the game's own else.
@@ -440,6 +485,7 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     }
     all.push((of(&[Acquired]), buffs::before(cpu, ACQUIRED, 4, |c, o| on_target(c, o, Acquired))?));
     all.push((of(&[InRange]), buffs::before(cpu, IN_RANGE, 4, |c, o| on_target(c, o, InRange))?));
+    all.push((of(&[Blocked]), buffs::before(cpu, BLOCKS, 12, on_blocks)?));
     all.push((of(&[Swung, Acquired, InRange]), buffs::before(cpu, N_TARGET, 0, target)?));
     *HOOKS.lock().unwrap() = all;
     Ok(())

@@ -145,11 +145,12 @@ fn second(c: &mut Call) -> Option<u32> {
     handlelists::object(c.cpu, h).filter(|a| handlelists::is_a(c.cpu, *a, abilities::AN_ABILITY))
 }
 
-/// One the item's carrier has of its own is the item's from now on, and goes
-/// with it.
+/// One the item's carrier has of its own, or one on no one, is the item's from
+/// now on, and goes with it.
 fn add_ability(c: &mut Call) -> u64 {
     let (Some(i), Some(a)) = (its(c), second(c)) else { return 0 };
-    let Some(u) = referred(c.cpu, i + CARRIER).filter(|u| unit_of(c.cpu, a) == *u) else { return 0 };
+    let whose = unit_of(c.cpu, a);
+    let Some(u) = referred(c.cpu, i + CARRIER).filter(|u| whose == 0 || whose == *u) else { return 0 };
     if carried(c.cpu, u).into_iter().any(|i| all(c.cpu, i).contains(&a)) {
         return 0;
     }
@@ -157,6 +158,9 @@ fn add_ability(c: &mut Call) -> u64 {
     let n = id_of(a);
     wr(at, n.0);
     wr(at + 4, n.1);
+    if whose == 0 {
+        super::ability_ways::on(c.cpu, a, u);
+    }
     hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
     1
 }

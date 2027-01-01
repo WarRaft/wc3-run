@@ -149,9 +149,14 @@ fn is_on(c: &mut Call) -> u64 {
 fn set_on(c: &mut Call) -> u64 {
     let on = c.arg(1) != 0;
     if let Some(a) = spell(c) {
-        change(c.cpu, a, |o| o.off = if on { o.off.saturating_sub(1) } else { o.off + 1 });
+        count_off(c.cpu, a, !on);
     }
     0
+}
+
+/// A spell's order taken away once more, or once less.
+pub(super) fn count_off(cpu: &mut dyn Cpu, a: u32, off: bool) {
+    change(cpu, a, |o| o.off = if off { o.off + 1 } else { o.off.saturating_sub(1) });
 }
 
 /// Another game: nothing kept.

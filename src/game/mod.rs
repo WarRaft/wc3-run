@@ -74,6 +74,7 @@ mod model_parts;
 pub mod sprites;
 pub mod order_handles;
 pub mod ability_orders;
+pub mod ability_ways;
 pub mod frame_cameras;
 pub mod conversions;
 pub mod war3images;

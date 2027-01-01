@@ -2085,6 +2085,28 @@ native HandleListGetOrderByIndex takes handlelist whichHandleList, integer index
 native HandleListGetFilterOrder takes nothing returns orderhandle
 native HandleListGetEnumOrder takes nothing returns orderhandle
 native HandleListEnumUnitOrders takes handlelist whichHandleList, unit whichUnit, boolexpr filter returns nothing
+native CreateAbility takes integer abilityTypeId returns ability
+native CopyAbility takes ability whichAbility returns ability
+native CopyAbilityStats takes ability toAbility, ability fromAbility returns nothing
+native SetAbilityOwner takes ability whichAbility, unit whichUnit returns nothing
+native GetAbilityOwningAbility takes ability whichAbility returns ability
+native SetAbilityOwningAbility takes ability whichAbility, ability whichSpellbook returns nothing
+native IsAbilityType takes ability whichAbility, abilitytype whichAbilityType returns boolean
+native IsAbilityPassive takes ability whichAbility returns boolean
+native SetAbilityPassive takes ability whichAbility, boolean enable returns nothing
+native IsAbilityUsable takes ability whichAbility returns boolean
+native IsAbilityAutocastEnabled takes ability whichAbility returns boolean
+native GetAbilityCastPoint takes ability whichAbility returns real
+native SetAbilityCastPoint takes ability whichAbility, real castPoint returns nothing
+native GetAbilityBackswing takes ability whichAbility returns real
+native SetAbilityBackswing takes ability whichAbility, real backswing returns nothing
+native IsAbilityTargetAllowed takes ability whichAbility, widget whichWidget returns boolean
+native IsAbilityBaseTargetAllowed takes integer abilityTypeId, widget source, widget target returns boolean
+native CastAbility takes ability whichAbility returns boolean
+native CastAbilityGround takes ability whichAbility, real targX, real targY returns boolean
+native CastAbilityTarget takes ability whichAbility, widget target returns boolean
+native ParseAbilityTooltip takes ability whichAbility, string text, integer level returns string
+native ParseAbilityTooltipByField takes ability whichAbility, abilitystringfield whichField, integer level returns string
 native GetAbilityOrderId takes ability whichAbility returns integer
 native SetAbilityOrderId takes ability whichAbility, integer orderId returns nothing
 native ResetAbilityOrder takes ability whichAbility returns nothing
@@ -2650,11 +2672,13 @@ globals
     constant playerunitevent EVENT_PLAYER_UNIT_BUFF_ENDED = ConvertPlayerUnitEvent(502)
     constant playerunitevent EVENT_PLAYER_UNIT_BUFF_REMOVED = ConvertPlayerUnitEvent(508)
     constant playerunitevent EVENT_PLAYER_UNIT_BUFF_STOLEN = ConvertPlayerUnitEvent(520)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_BLOCKED = ConvertPlayerUnitEvent(521)
     constant unitevent EVENT_UNIT_BUFF_RECEIVED = ConvertUnitEvent(510)
     constant unitevent EVENT_UNIT_BUFF_REFRESHED = ConvertUnitEvent(511)
     constant unitevent EVENT_UNIT_BUFF_ENDED = ConvertUnitEvent(512)
     constant unitevent EVENT_UNIT_BUFF_REMOVED = ConvertUnitEvent(518)
     constant unitevent EVENT_UNIT_BUFF_STOLEN = ConvertUnitEvent(522)
+    constant unitevent EVENT_UNIT_ABILITY_BLOCKED = ConvertUnitEvent(523)
     constant projectiletype PROJECTILE_TYPE_BULLET = ConvertProjectileType(0)
     constant projectiletype PROJECTILE_TYPE_MISSILE = ConvertProjectileType(1)
     constant projectiletype PROJECTILE_TYPE_ARTILLERY = ConvertProjectileType(2)
@@ -3180,6 +3204,8 @@ globals
     constant abilityintegerlevelfield ABILITY_ILF_MAX_CHARGES_UWF1 = ConvertAbilityIntegerLevelField('uwf1')
     constant abilityintegerlevelfield ABILITY_ILF_TARGET_ARMOR_REDUCTION = ConvertAbilityIntegerLevelField('uwf4')
     constant abilityreallevelfield ABILITY_RLF_CASTING_TIME = ConvertAbilityRealLevelField('acas')
+    constant abilityreallevelfield ABILITY_RLF_CAST_POINT = ConvertAbilityRealLevelField('acpt')
+    constant abilityreallevelfield ABILITY_RLF_CAST_BACK_SWING = ConvertAbilityRealLevelField('acbs')
     constant abilityreallevelfield ABILITY_RLF_DURATION_NORMAL = ConvertAbilityRealLevelField('adur')
     constant abilityreallevelfield ABILITY_RLF_DURATION_HERO = ConvertAbilityRealLevelField('ahdu')
     constant abilityreallevelfield ABILITY_RLF_COOLDOWN = ConvertAbilityRealLevelField('acdn')

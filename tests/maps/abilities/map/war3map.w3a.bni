@@ -1,0 +1,9 @@
+[w3a]
+version=2
+
+[A0SB]
+_parent=Aspb
+Name="Own book"
+DataA[1]="AHtc,AHbz"
+DataC[1]=1
+DataD[1]=11

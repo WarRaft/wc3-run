@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 24;
+const VERSION: u32 = 25;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1484,6 +1484,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::item_stacks::save(c.cpu, &mut w);
     crate::game::item_ways::save(c.cpu, &mut w);
     crate::game::unit_events::save(&mut w);
+    crate::game::ability_ways::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1723,6 +1724,11 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::unit_events::load(&mut r)?;
     } else {
         crate::game::unit_events::forget();
+    }
+    if version >= 25 {
+        crate::game::ability_ways::load(&mut r)?;
+    } else {
+        crate::game::ability_ways::forget();
     }
     Ok(waiting)
 }

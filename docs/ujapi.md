@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-2005 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+2027 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -38,7 +38,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | projectiles, their 4 events | `projectiles.rs` | `projectiles` | [extensions](extensions.md) |
 | a widget's damage and death: `TriggerRegisterWidgetEvent`, 3 events of the game | `widget_events.rs` | `widget-damage`, `events` | below |
 | a trigger's events, conditions, actions counted and taken away, the event running; a timer's function | `triggers.rs` | `triggers` | below |
-| units' and abilities' events: 24; `GetTriggerAbilityPreviousLevel` | `unit_events.rs` | `unit-events` | below |
+| units' and abilities' events: 26; `GetTriggerAbilityPreviousLevel` | `unit_events.rs` | `unit-events` | below |
 | the mouse's moves: where in the world and on the screen, how often | `reforged_input.rs` | `mouse-events` | below |
 | hashtables synced | `reforged_input.rs` | `events` | below |
 | a type's lists of abilities (`UNIT_SF_ABILITY_LIST`, `UNIT_SF_HERO_ABILITY_LIST`) | `reforged_unit_fields.rs` | `events` | below |
@@ -52,6 +52,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a unit's type's fields by its rawcode (`...BaseFieldById`), its points | `type_fields.rs` | `unit-looks` | below |
 | a unit's orders, each by a handle (`orderhandle`), a trigger's, a list of them | `order_handles.rs` | `order-handles` | below |
 | a spell's order: another, its own again, taken away | `ability_orders.rs` | `order-handles` | below |
+| an ability by itself: made, given, moved, copied, in a spell book, cast at once, whom it can be cast at, its cast point and backswing, passive, a text's marks | `ability_ways.rs` | `abilities` | below |
 | what a frame's models are seen by (`camerahandle`) | `frame_cameras.rs` | `frame-cameras` | below |
 | a handle as another type's (`HandleTo...`), a colour of its parts | `conversions.rs` | `frame-cameras` | below |
 | doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
@@ -83,6 +84,17 @@ engine has them: x in radians, y its cosine, z its sine, all given by the script
 **A spell's order.** Given another, it answers to that and no more to its
 own; enabling and disabling count. It's of that ability alone, not of its type.
 
+**An ability by itself.** `CreateAbility`'s is on no one till `SetAbilityOwner`
+(null takes it off again, its handle the same); `ItemAddAbility` takes it too.
+`CastAbility...` is the effect alone, at once: no order, mana, cooldown, range,
+animation or event, by a paused or dead one too (a lasting one: its first wave;
+one that loads, devours or calls: not by a unit with no hold); what an order is
+casting meanwhile goes on. A spell book has 11 places; its own list comes back
+as its level changes, what the script put in goes. The game fills every book
+anew as a save is read, so handles of what's in one are gone; a book the script
+changed is left as it was saved. 1.26a itself falls if `AHav` is removed while
+its hero grows.
+
 **`EVENT_GAME_WIDGET_DEATH`** (`TriggerRegisterGameEvent`): any widget's death,
 an item's by `RemoveItem` too (the game tells it as a death). `GetTriggerWidget`
 it; of a unit `GetTriggerUnit`, `GetDyingUnit`, `GetKillingUnit`,
@@ -108,9 +120,10 @@ never told.
 | autocast on, off | a spell that casts by itself; not a toggle (Immolation, Defend) |
 | level | with the one before, `GetTriggerAbilityPreviousLevel` |
 | cooldown finished | as it ends, by `BlzEndUnitAbilityCooldown` too |
+| ability blocked | the unit's whose shield stopped a spell; the blocked spell is `GetSpellTargetAbility` |
 | a player's: target acquired, in range | with the game's events of a unit |
 
-`GetTriggerAbility` is the ability; both hold after a wait.
+`GetTriggerAbility` is the ability (of one blocked: what blocked it); both hold after a wait.
 
 **A trigger's events.** Those counted are the ones the game keeps with the
 trigger: not a timer's, a dialog's, a trackable's (as UjAPI's). `GetTriggerHackId` and the rest are 0:
@@ -294,6 +307,20 @@ handle is put only where there's one of that number.
   crash). One carried out gives 0 for all.
 - **`GetAbilityOrderId`** is the order that was set (its: the class's still). An
   aura, an inventory, the attack have none (its: a crash).
+- **Abilities.** `CastAbility` says whether it was cast (its: no for those of no
+  target, though they are); a spell that needs a target isn't cast without one
+  (its: at what was in memory), one of no one isn't (its: a crash).
+  `IsAbilityUsable` is no while it lacks mana, cools, is disabled or its unit
+  paused, silenced, stunned (its: yes for any spell). `IsAbilityPassive`: one
+  with no order, till the script says another (its: garbage for some auras);
+  one passive takes no orders. Times of what's no spell: 0 (its: memory).
+  `IsAbilityTargetAllowed` of null: no (its: yes); a tree only for what may be
+  cast at trees. `CopyAbility`, `CopyAbilityStats` give the level and what was
+  set of one of the same type (its: nothing). `SetAbilityOwningAbility` with null
+  takes it out (its: nothing); a book removed takes what's in it, no more.
+  `RemoveAbility` ends one that's on no one (its: nothing).
+  `ParseAbilityTooltip` works out other types' marks too (its: left as they are);
+  a level past the last is the last one's (its: the first's), no "Default String".
 - **A camera's `...Z` set alone** is z (its: x). One destroyed is off its frames
   and gives 0 (its: a new one's numbers).
 - **A model in a frame has no light** of its own, with a camera too: what light
@@ -317,7 +344,7 @@ player until `SyncSelections`.
 
 ## Left
 
-403, by subject: types converted 30, abilities 23, players 20,
+381, by subject: types converted 30, players 20,
 text files 15, variables synced 13, destructables 9, triggers and events 8,
 projectiles 8, frames 6, units 2, the rest 269. By what maps use first:
 `jvm.j` hasn't it, the build names it.
@@ -325,7 +352,11 @@ projectiles 8, frames 6, units 2, the rest 269. By what maps use first:
 Of events: a damage's critical part (`GetEventDamageExtra`, `GetEventIsCritical`
 ...: where the game adds it isn't found yet, UjAPI's never come here to compare),
 `GetTriggerFrameTargetFrame`, agents' 800-804, a widget's track and click, a
-trade, the minimap's ping, frames' 11 and 12, an ability blocked.
+trade, the minimap's ping, frames' 11 and 12.
+
+Of an ability's fields, UjAPI's own beyond the cast point and backswing: `ahky`,
+`auhk`, `arhk`, `ahtk`, `asbx`, `asby`, `areq`, `arec`, `abip`, `bhip`, `bmip`,
+`artm`, `Impr`, `Ihrp`.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,
 `HandleToAddress`): a map stays in its sandbox.

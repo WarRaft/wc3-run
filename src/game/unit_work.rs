@@ -232,7 +232,11 @@ fn idle(c: &mut Call) -> u64 {
 
 /// Held by more than a script's `PauseUnit`.
 fn stunned(c: &mut Call) -> u64 {
-    unit(c).is_some_and(|u| count(u + HELD) > by_pause(u)) as u64
+    unit(c).is_some_and(is_stunned) as u64
+}
+
+pub(super) fn is_stunned(u: u32) -> bool {
+    count(u + HELD) > by_pause(u)
 }
 
 fn by_pause(u: u32) -> i32 {

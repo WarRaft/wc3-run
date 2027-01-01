@@ -114,7 +114,7 @@ pub(super) const T_DATA: u32 = 0x54;
 pub(super) const T_LEVEL: u32 = 0x68;
 pub(super) const T_COST: u32 = 0x10;
 pub(super) const T_COOLDOWN: u32 = 0x14;
-const T_BASE: u32 = 0x30;
+pub(super) const T_BASE: u32 = 0x30;
 /// An ability's cost (thiscall: the ability; the level), its cooldown
 /// (thiscall; where, the level): all of the game asks these.
 pub(super) const COST_OF: u32 = 0x6F02_E840;
@@ -562,6 +562,10 @@ fn disable(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
     let was = rd(ability + DISABLED) as i32;
     let now = if yes { was + 1 } else { was - 1 };
     wr(ability + DISABLED, now as u32);
+    // (On no one it isn't begun: counted for when it's given.)
+    if unit_of(cpu, ability) == 0 {
+        return;
+    }
     if was <= 0 && now > 0 {
         method(cpu, ability, M_STOP, &[]);
         wr(ability + FLAGS, rd(ability + FLAGS) & !WORKS);
@@ -583,7 +587,29 @@ fn disable(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
 fn hide(cpu: &mut dyn Cpu, ability: u32, yes: bool) {
     let was = rd(ability + HIDDEN);
     wr(ability + HIDDEN, if yes { was.wrapping_add(1) } else { was.wrapping_sub(1) });
+    if unit_of(cpu, ability) == 0 {
+        return;
+    }
     hook::call_fast(cpu, SHOW_BUTTON, ability, 0, &[]);
+}
+
+/// On no unit it's disabled and hidden as often as the script did it: what its
+/// unit's had it by is left with that unit.
+pub(super) fn own_counts(ability: u32) {
+    let k = kept(ability);
+    wr(ability + DISABLED, k.disabled + k.shut as u32);
+    wr(ability + HIDDEN, k.hidden + k.veiled as u32);
+}
+
+/// Put on a unit by `f`, which begins it as one enabled and adds the unit's
+/// own; then disabled by what's the script's.
+pub(super) fn begun(cpu: &mut dyn Cpu, ability: u32, f: impl FnOnce(&mut dyn Cpu)) {
+    let (disabled, hidden) = (rd(ability + DISABLED), rd(ability + HIDDEN));
+    wr(ability + DISABLED, 0);
+    wr(ability + HIDDEN, 0);
+    f(cpu);
+    (0..disabled).for_each(|_| disable(cpu, ability, true));
+    (0..hidden).for_each(|_| hide(cpu, ability, true));
 }
 
 /// But counted so: it works as it did.
@@ -676,8 +702,18 @@ fn ability_level(c: &mut Call) -> u64 {
 /// level after it.
 fn set_ability_level(c: &mut Call) -> u64 {
     let Some(a) = of_handle(c) else { return 0 };
-    let most = hook::call_fast(c.cpu, LEVELS_OF, a, 0, &[]) as i32;
-    let to = (c.arg(1) as i32).max(1).min(most.max(1));
+    let to = c.arg(1) as i32;
+    to_level(c.cpu, a, to)
+}
+
+pub(super) fn to_level(cpu: &mut dyn Cpu, a: u32, to: i32) -> u64 {
+    let most = hook::call_fast(cpu, LEVELS_OF, a, 0, &[]) as i32;
+    let to = to.max(1).min(most.max(1));
+    // On no one nothing's begun by its level yet.
+    if unit_of(cpu, a) == 0 {
+        wr(a + LEVEL, to as u32 - 1);
+        return to as u64;
+    }
     for _ in 0..100 {
         let now = rd(a + LEVEL) as i32 + 1;
         let m = match to.cmp(&now) {
@@ -685,7 +721,7 @@ fn set_ability_level(c: &mut Call) -> u64 {
             std::cmp::Ordering::Less => M_LEVEL_DOWN,
             _ => break,
         };
-        method(c.cpu, a, m, &[]);
+        method(cpu, a, m, &[]);
     }
     (rd(a + LEVEL) + 1) as u64
 }
@@ -804,6 +840,8 @@ fn remove(c: &mut Call) -> u64 {
         if u != 0 {
             hook::call_fast(c.cpu, TAKE, u, 0, &[a]);
             hook::call_fast(c.cpu, SHOW_COMMANDS, u, 0, &[]);
+        } else {
+            super::ability_ways::end(c.cpu, a);
         }
     }
     0
@@ -931,6 +969,16 @@ fn item_add_ability<const EX: bool>(c: &mut Call) -> u64 {
 fn item_remove_ability<const EX: bool>(c: &mut Call) -> u64 {
     let all = !EX || c.arg(2) != 0;
     item_take(c, all)
+}
+
+/// The costs and the cooldowns set of one given to another.
+pub(super) fn copy_own(from: u32, to: u32) {
+    let of = kept(from);
+    let on = !of.cost.is_empty() || !of.cooldown.is_empty();
+    own(to, |o| (o.cost, o.cooldown) = (of.cost, of.cooldown));
+    if on {
+        switch(true);
+    }
 }
 
 /// The cost, the cooldown set of one again its type's; whether any was.

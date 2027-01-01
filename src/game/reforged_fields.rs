@@ -21,7 +21,7 @@ use crate::cpu::{Call, Cpu};
 use crate::game::features::Native;
 use crate::win::msvcr80::bytes;
 use crate::{hook, mem, win::heap};
-use abilities::{DISABLED, FLAGS, LEVEL, TYPE, UNIT, WORKS, agent, id_of, method, type_record, with_word};
+use abilities::{DISABLED, FLAGS, LEVEL, TYPE, UNIT, WORKS, agent, id_of, method, is, type_record, with_word};
 use jass_vm::vm::saved;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -121,6 +121,8 @@ enum Place {
     UiCount(u32),
     /// A column the game never reads.
     Unread(&'static str),
+    /// A spell's own, by no level: where its object is (UjAPI's: no column).
+    Time(u32),
 }
 use Place::*;
 
@@ -348,11 +350,17 @@ fn field(cpu: &mut dyn Cpu, code: u32) -> Option<&'static Field> {
             let place = Real(L_DATA + 4 * i);
             all.insert(DATA_FIELD + i, Field { place, kind: Kind::Decimal, level: true, codes: false, list: false, of: Vec::new() });
         }
+        for (code, at) in [(b"acpt", CAST_POINT), (b"acbs", BACKSWING)] {
+            all.insert(u32::from_be_bytes(*code), Field { place: Time(at), kind: Kind::Decimal, level: true, codes: false, list: false, of: Vec::new() });
+        }
         let _ = FIELDS.set(all);
     }
     FIELDS.get()?.get(&code)
 }
 
+/// A spell's objects of its cast point and its backswing: the value at 4.
+pub(super) const CAST_POINT: u32 = 0x88;
+pub(super) const BACKSWING: u32 = 0x90;
 const DATA_FIELD: u32 = u32::from_be_bytes(*b"adfA");
 
 // An ability's data.
@@ -471,6 +479,7 @@ fn get(cpu: &mut dyn Cpu, whose: Whose, r: u32, f: &Field, level: u32) -> Option
             if f.list { Value::Text(all.join(&b","[..])) } else { Value::Text(at_level(&all, level).unwrap_or_default()) }
         }
         UiCount(at) => Value::Word(rd(ui(cpu, r) + at + 4)),
+        Time(at) => Value::Word(if one != 0 && is(cpu, one, abilities::A_SPELL) { rd(one + at + 4) } else { 0 }),
         Unread(column) => {
             let name = texts::lasting(column.as_bytes());
             Value::Word(hook::call_fast(cpu, COLUMN_NUMBER, r + R_DATA_AT, 0, &[name]))
@@ -885,6 +894,13 @@ fn change(cpu: &mut dyn Cpu, a: u32, f: &Field, level: u32, v: Value) -> bool {
     };
     match (f.place, &v) {
         (Unread(_), _) => return false,
+        (Time(at), Value::Word(v)) => {
+            let spell = is(cpu, a, abilities::A_SPELL);
+            if spell {
+                super::ability_ways::set_time_of(cpu, a, at, f32::from_bits(*v));
+            }
+            return spell;
+        }
         (Whole(L_COST), Value::Word(v)) => {
             abilities::set_cost(cpu, a, level, *v);
             return true;
@@ -948,6 +964,9 @@ fn change_type(cpu: &mut dyn Cpu, id: u32, f: &Field, level: u32, v: Value) -> b
 }
 
 fn put_type(cpu: &mut dyn Cpu, id: u32, place: Place, level: u32, v: &Value) -> bool {
+    if let Time(_) = place {
+        return false;
+    }
     if let Some(what) = texts::what_of(place.of_ui()) {
         return texts::set_type(cpu, id, what, level, if let Value::Text(t) = v { texts::Value::Text(t.clone()) } else { texts::Value::Number(if let Value::Word(n) = v { *n } else { 0 }) });
     }
@@ -1072,7 +1091,7 @@ pub(super) fn argument(c: &mut Call, n: u32) -> Vec<u8> {
     if at == 0 { Vec::new() } else { bytes(at).to_vec() }
 }
 
-fn give(c: &mut Call, text: Option<Vec<u8>>) -> u64 {
+pub(super) fn give(c: &mut Call, text: Option<Vec<u8>>) -> u64 {
     const STRING_OF: u32 = 0x6F3B_AA20;
     let text = [&text.unwrap_or_default()[..], &[0]].concat();
     let at = heap::alloc(text.len() as u32);
@@ -1545,7 +1564,7 @@ fn number_of(p: Place) -> (u32, u32) {
         UiText(at) => (9, at),
         UiList(at) => (10, at),
         UiCount(at) => (11, at),
-        Unread(_) => (12, 0),
+        Unread(_) | Time(_) => (12, 0),
     }
 }
 
@@ -1657,6 +1676,24 @@ pub fn load_types(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String
 pub(super) fn data_field(cpu: &mut dyn Cpu, code: u32) -> Option<(u32, Kind)> {
     let f = field(cpu, code)?;
     if let Real(at) = f.place { Some((at, f.kind)) } else { None }
+}
+
+/// An ability's text of a field at a level.
+pub(super) fn text_at(cpu: &mut dyn Cpu, a: u32, code: u32, level: u32) -> Option<Vec<u8>> {
+    let r = record(cpu, a)?;
+    let f = field(cpu, code)?;
+    let v = get(cpu, Whose::One(a), r, f, if f.level_field() { level } else { 0 })?;
+    text(f, v)
+}
+
+/// What was set of one's fields given to another of its type.
+pub(super) fn copy_own(cpu: &mut dyn Cpu, from: u32, to: u32) {
+    let kind = rd(from + TYPE);
+    let Some(set) = state(|s| s.own.get(&id_of(from)).filter(|o| o.id == kind).map(|o| o.set.clone())) else { return };
+    if let Some(own) = made(cpu, kind, set) {
+        keep(to, own);
+        again(to);
+    }
 }
 
 /// The first level's row of a type.

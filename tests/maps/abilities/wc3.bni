@@ -1,0 +1,21 @@
+// UjAPI's natives of an ability by itself (src/game/ability_ways.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=abilities tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/abilities.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/abilities-ujapi.w3x

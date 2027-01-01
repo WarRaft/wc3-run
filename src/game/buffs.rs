@@ -369,13 +369,7 @@ fn move_to(cpu: &mut dyn Cpu, b: u32, unit: u32) {
             method(cpu, b, M_GO_ON, &[]);
             own(b, |o| o.paused = false);
         }
-        let on = |on| {
-            MOVED.store(if on { b } else { 0 }, Ordering::Relaxed);
-            HOOKS.lock().unwrap().iter().flat_map(|h| &h.done_with).for_each(|s| hook::set_switch(s, on));
-        };
-        on(true);
-        hook::call_fast(cpu, TAKE, was, 0, &[b]);
-        on(false);
+        moved(b, || hook::call_fast(cpu, TAKE, was, 0, &[b]));
         hook::call_fast(cpu, SHOW_COMMANDS, was, 0, &[]);
         // (Its event's trigger may have ended it.)
         if agent(cpu, id) != Some(b) {
@@ -394,6 +388,19 @@ fn move_to(cpu: &mut dyn Cpu, b: u32, unit: u32) {
         own(b, |o| o.paused = true);
     }
     hook::call_fast(cpu, SHOW_BUFFS, b, 0, &[]);
+}
+
+/// What `f` takes off a unit isn't ended: what it does is undone, it's there
+/// still.
+pub(super) fn moved<R>(a: u32, f: impl FnOnce() -> R) -> R {
+    let on = |on| {
+        MOVED.store(if on { a } else { 0 }, Ordering::Relaxed);
+        HOOKS.lock().unwrap().iter().flat_map(|h| &h.done_with).for_each(|s| hook::set_switch(s, on));
+    };
+    on(true);
+    let r = f();
+    on(false);
+    r
 }
 
 /// One of a type, on no one yet.

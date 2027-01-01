@@ -6103,6 +6103,168 @@ conv = "thiscall"
 about = "The ability's type's record found anew, kept at +0x54."
 
 [[function]]
+at = 0x6F052A60
+name = "Ability_Begin"
+conv = "thiscall"
+about = "(the ability; its unit): it is the unit's, begun (+0xE4), works if the unit's abilities do."
+
+[[function]]
+at = 0x6F05C6C0
+name = "Spell_Added"
+conv = "thiscall"
+about = "(the spell; its unit, its type's data): its cast time, cast point (+0x88) and backswing (+0x90) from the unit's type, then AbilityButton_Added. Most spells' +0x80."
+
+[[function]]
+at = 0x6F054860
+name = "AbilityButton_Added"
+conv = "thiscall"
+about = "(the ability; its unit, its type's data): its button in no book (+0x6C the book's order, +0x70 and +0x78 its place), then Ability_Added."
+
+[[function]]
+at = 0x6F05C680
+name = "Spell_EffectNow"
+conv = "fastcall"
+about = "(spell): what its caster shows and sounds, its effect (+0x3C0): no mana, no cooldown, no order."
+
+[[function]]
+at = 0x6F0634F0
+name = "Spell_CastOn"
+conv = "thiscall"
+about = "(the spell; a unit): its caster or its place told as the target, then Spell_EffectNow."
+
+[[function]]
+at = 0x6F05C3A0
+name = "Spell_Effect"
+conv = "fastcall"
+about = "(spell): its effect by what its target is: a unit +0x424 (+0x414 a missile, else what blocks it asked), a destructable +0x420, an item +0x41C, a place +0x418, none +0x428. The base's +0x3C0."
+
+[[function]]
+at = 0x6F06C180
+name = "Spell_CastPoint"
+conv = "thiscall"
+about = "(the spell; whether checked): the cast's animation, the timer 0xD01BC of its cast point."
+
+[[function]]
+at = 0x6F063760
+name = "Spell_CastNow"
+conv = "thiscall"
+about = "(the spell; whether checked): the cast point over: Spell_EffectBegun, then the backswing (0xD01BD)."
+
+[[function]]
+at = 0x6F05C020
+name = "Spell_Order"
+conv = "thiscall"
+about = "(the spell; an order): the target of the order told to it (+0x3A0)."
+
+[[function]]
+at = 0x6F05BCD0
+name = "Spell_End"
+conv = "thiscall"
+about = "(the spell; whether it was cast): the cast over, its target forgotten, or the order begun again (+0x39C)."
+
+[[function]]
+at = 0x6F077110
+name = "Unit_BlocksSpell"
+conv = "thiscall"
+about = "(the unit; the caster's number, the order, the spell): whether one of its abilities or buffs stops the spell: those of turn (+0x17C) 0x2B to 0x32, asked and used up by +0x180."
+
+[[function]]
+at = 0x6F02E000
+name = "Ability_TargetWrong"
+conv = "thiscall"
+about = "(the ability; the target): 0 it can be cast at it by its data, else the error's number. No range, no mana."
+
+[[function]]
+at = 0x6F26D590
+name = "Target_Wrong"
+conv = "fastcall"
+about = "(the caster or 0; the target, the targets allowed): the same by the targets of any data."
+
+[[function]]
+at = 0x6F25D6F0
+name = "Target_WrongFor"
+conv = "fastcall"
+about = "(the target, the targets allowed; the caster, a player or -1): the same."
+
+[[function]]
+at = 0x6F25D280
+name = "Widget_TargetBits"
+conv = "fastcall"
+about = "(widget): what it is as a target."
+
+[[function]]
+at = 0x6F25D560
+name = "Target_WrongBits"
+conv = "fastcall"
+about = "(what it is, the targets allowed; a player, the unit): the error by bits."
+
+[[function]]
+at = 0x6F1ED300
+name = "SpellBook_Fill"
+conv = "thiscall"
+about = "(the book; its unit, its data): the abilities of DataA made, each in a place: its type at +0xE8, its reference at +0x118 (11 places)."
+
+[[function]]
+at = 0x6F1E8B90
+name = "SpellBook_Empty"
+conv = "fastcall"
+about = "(book): all in it removed."
+
+[[function]]
+at = 0x6F069180
+name = "Spell_SetBook"
+conv = "thiscall"
+about = "(the spell; the book): the book it's in, a reference at +0xA0 (+0x360)."
+
+[[function]]
+at = 0x6F4728D0
+name = "Agent_SetOwner"
+conv = "thiscall"
+about = "(the agent; the one it's of or 0)."
+
+[[function]]
+at = 0x6F050850
+name = "Spell_ManaEnough"
+conv = "fastcall"
+about = "(spell): the event 0xD01B6, its unit has the mana for it: its button shown, the watch for too little set (0xD01B7)."
+
+[[function]]
+at = 0x6F050820
+name = "Spell_ManaShort"
+conv = "fastcall"
+about = "(spell): the event 0xD01B7, its unit has too little mana: its button shown, the watch for enough set."
+
+[[function]]
+at = 0x6F1EFE50
+name = "SpellBook_Refill"
+conv = "fastcall"
+about = "(book): SpellBook_Empty, then SpellBook_Fill; its +0x1B0: as it's put on a unit and for every book as a save is read."
+
+[[function]]
+at = 0x6F485110
+name = "Agents_Loaded"
+conv = "thiscall"
+about = "(a table of agents): +0x38 of each read from a save, which calls +0x40 of what it stands for."
+
+[[function]]
+at = 0x6F063740
+name = "Spell_LevelDown"
+conv = "fastcall"
+about = "(spell): a level taken, its mana watched anew. Most spells' +0x2E8."
+
+[[function]]
+at = 0x6F1592E0
+name = "Voodoo_Lasts"
+conv = "fastcall"
+about = "(big bad voodoo): the event 0xD01C1, half a second after its effect: the timer of its time (+0x138) marked; falls if that's gone."
+
+[[function]]
+at = 0x6F18C340
+name = "Voodoo_Effect"
+conv = "fastcall"
+about = "(big bad voodoo): its +0x3C0: the time's timer at +0x138, the aura's buff on its caster."
+
+[[function]]
 at = 0x6F03FF40
 name = "Ability_TypeChanged"
 conv = "thiscall"
@@ -10561,7 +10723,7 @@ about = "One by its number ends."
 at = 0x6F021250
 name = "Buff_End"
 conv = "fastcall"
-about = "A buff undone (+0xA4) and destroyed (+0x5C)."
+about = "A buff, an ability undone (+0xA4) and destroyed (+0x5C)."
 
 [[function]]
 at = 0x6F1E9300

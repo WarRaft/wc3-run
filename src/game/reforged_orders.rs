@@ -225,6 +225,14 @@ fn order_count(c: &mut Call) -> u64 {
     n
 }
 
+/// The number of the order it carries out, 0 for none.
+pub(super) fn current_id(cpu: &mut dyn Cpu, unit: u32) -> u32 {
+    match current(cpu, unit) {
+        0 => 0,
+        o => rd(o + ORDER),
+    }
+}
+
 /// Whether the unit has an order that's a player's or a script's to end
 /// (not what holds one paused).
 fn ends(cpu: &mut dyn Cpu, unit: u32) -> bool {

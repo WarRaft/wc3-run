@@ -278,7 +278,7 @@ pub const NATIVES: &[Native] = &[
     Native { name: "GetTriggerBuff", signature: "()Hbuff;", handler: |c| give(c, |e| e.buff) },
     Native { name: "GetTriggerBuffTarget", signature: "()Hunit;", handler: target },
     Native { name: "GetSpellTargetBuff", signature: "()Hbuff;", handler: |c| give(c, |e| e.stolen) },
-    Native { name: "GetSpellTargetAbility", signature: "()Hability;", handler: |c| give(c, |e| e.stolen) },
+    Native { name: "GetSpellTargetAbility", signature: "()Hability;", handler: |c| super::unit_events::blocked(c.cpu).unwrap_or_else(|| give(c, |e| e.stolen)) },
 ];
 
 // The hooks, the save.
