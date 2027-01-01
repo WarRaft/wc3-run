@@ -2323,6 +2323,8 @@ static main() {
   set_func_cmt(0x6f3b5310, "(S)V [replaced in wc3-run]", 1);
   set_name(0x6f3b5470, "Map_RunConfig", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b5470, "Runs the map's \"config\" by JassVM_RunByName. [replaced in wc3-run]", 1);
+  set_name(0x6f3b76e0, "Fog_Rect", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3b76e0, "thiscall: (the state, the players, the rect): its cells set so. [replaced in wc3-run]", 1);
   set_name(0x6f3b7f60, "jass_IsUnitIdType", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3b7f60, "(IHunittype;)B [replaced in wc3-run]", 1);
   set_name(0x6f3b81b0, "jass_SetTerrainFogEx", SN_NOWARN | SN_FORCE);
@@ -2349,6 +2351,8 @@ static main() {
   set_func_cmt(0x6f3b86f0, "(RRRRRRRR)V [replaced in wc3-run]", 1);
   set_name(0x6f3ba430, "Fog_IsVisible", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3ba430, "thiscall: (the game's +0x34; 3 reals, players' bits; pops 16): whether the place is seen by any of them. [replaced in wc3-run]", 1);
+  set_name(0x6f3ba480, "Fog_Radius", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3ba480, "thiscall: (the state, the players, x y z, the radius): its cells set so, a row at a time in room taken for the radius. [replaced in wc3-run]", 1);
   set_name(0x6f3ba890, "BoolExpr_Run", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3ba890, "Script_Evaluate for a condition or a filter (its only caller). [replaced in wc3-run]", 1);
   set_name(0x6f3baa20, "Jass_MakeString", SN_NOWARN | SN_FORCE);
@@ -2639,6 +2643,8 @@ static main() {
   set_func_cmt(0x6f3bcf20, "(RRIIII)V [replaced in wc3-run]", 1);
   set_name(0x6f3bcf80, "jass_SetCinematicScene", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bcf80, "(IHplayercolor;SSRR)V [replaced in wc3-run]", 1);
+  set_name(0x6f3bd3b0, "Location_Of", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3bd3b0, "fastcall: A location by its handle, 0 for none: +0x24 x, y. [replaced in wc3-run]", 1);
   set_name(0x6f3bd4d0, "Player_Of", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bd4d0, "fastcall: A player's agent by the handle, 0 none. [replaced in wc3-run]", 1);
   set_name(0x6f3bd5f0, "Force_Of", SN_NOWARN | SN_FORCE);
@@ -2651,6 +2657,8 @@ static main() {
   set_func_cmt(0x6f3bdb90, "fastcall: A rect by its handle, 0 for none: +0x24 its least y, x, its most. [replaced in wc3-run]", 1);
   set_name(0x6f3bdcb0, "Script_UnitOf", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bdcb0, "fastcall: (a handle) its CUnit, 0 if none. [replaced in wc3-run]", 1);
+  set_name(0x6f3bddd0, "FogModifier_Of", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3bddd0, "fastcall: A fog modifier ('+fgm') by its handle, 0 for none: +0x20 its state (the script's fogstate bits: 7 what it does, 8 by a rect, 0x10 by a radius, 0x20 by a location, 0x40 started, 0x80 shared vision, 0x100 after the units), +0x24 its players (a word), +0x2C the radius, +0x30 the rect (least y, x, most), +0x40 x, y, z, +0x4C the location, held. [replaced in wc3-run]", 1);
   set_name(0x6f3bdef0, "Trigger_Of", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bdef0, "fastcall: A trigger's agent by its handle, 0 none; its ids at +0xC, +0x10. [replaced in wc3-run]", 1);
   set_name(0x6f3be010, "Destructable_Of", SN_NOWARN | SN_FORCE);
@@ -4291,6 +4299,10 @@ static main() {
   set_func_cmt(0x6f3e01c0, "An enumeration's fields set: its filter, the type, the player, how many. [replaced in wc3-run]", 1);
   set_name(0x6f3e13c0, "Sound_Start", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3e13c0, "fastcall: Its timer to its end started, its playing begun, never fading in (Playing_Start, 0). [replaced in wc3-run]", 1);
+  set_name(0x6f3e6d40, "FogModifier_Destroy", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3e6d40, "fastcall: A modifier's end: lets its location go. [replaced in wc3-run]", 1);
+  set_name(0x6f3e6ee0, "FogModifier_Save", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3e6ee0, "thiscall: A modifier's place written: the numbers, the location's agent (0 once it's removed: painting one loaded so falls). [replaced in wc3-run]", 1);
   set_name(0x6f3e7610, "Group_EnumUnit", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3e7610, "fastcall: Agents_Walk's callback for a group: (the unit, the enumeration: +0x38 the filter, +0x40 the type or -1, +0x44 the player or -1, +0x48 the most wanted or 0, +0x4c how many so far). One that fits is pushed as response 7 (GetFilterUnit), the filter asked, the unit added. [replaced in wc3-run]", 1);
   set_name(0x6f3e7c30, "Group_EnumOfPlayer", SN_NOWARN | SN_FORCE);
@@ -4335,6 +4347,10 @@ static main() {
   set_func_cmt(0x6f405660, "CPathingFootprint.cpp, beside Footprint_A. Not read through. [replaced in wc3-run]", 1);
   set_name(0x6f409e00, "Sight_Cells", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f409e00, "thiscall: What a unit sees: cells from the middle out, each past two nearer ones; trees and cliffs hide (wc3-rs's moves.sight.rs). [replaced in wc3-run]", 1);
+  set_name(0x6f40a7b0, "Fog_Modifier", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f40a7b0, "thiscall: (the modifier, its players, those who share with them in): one painted over the fog, by a rect, a radius, a location; of two kinds at once: nothing. [replaced in wc3-run]", 1);
+  set_name(0x6f40a8f0, "Fog_WorkOut", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f40a8f0, "fastcall: The whole fog anew (ecx the fog, the game's +0x34): the modifiers before the units, what each unit sees, those after. [replaced in wc3-run]", 1);
   set_name(0x6f40b340, "Techs_Count", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f40b340, "thiscall: (the player; the id, 1 done ones, 8 those that stand for it, 0x10). [replaced in wc3-run]", 1);
   set_name(0x6f40b5a0, "Widget_FireDeathEvent", SN_NOWARN | SN_FORCE);

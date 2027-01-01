@@ -1,0 +1,20 @@
+// UjAPI's natives of fog modifiers (src/game/fog_modifiers.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=fog-modifiers tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/fog-modifiers.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/fog-modifiers-ujapi.w3x

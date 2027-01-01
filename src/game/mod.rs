@@ -77,6 +77,7 @@ pub mod ability_orders;
 pub mod ability_ways;
 pub mod destructable_ways;
 pub mod player_ways;
+pub mod fog_modifiers;
 pub mod frame_cameras;
 pub mod conversions;
 pub mod war3images;

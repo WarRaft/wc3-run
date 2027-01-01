@@ -4182,6 +4182,12 @@ globals
     constant abilitystringfield BUFF_SF_ICON_NORMAL = ConvertAbilityStringField('fart')
     constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL = ConvertAbilityStringField('ftip')
     constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL_EXTENDED = ConvertAbilityStringField('fube')
+    constant fogstate FOG_OF_WAR_RECT = ConvertFogState(8)
+    constant fogstate FOG_OF_WAR_RADIUS = ConvertFogState(16)
+    constant fogstate FOG_OF_WAR_RADIUS_LOCATION = ConvertFogState(32)
+    constant fogstate FOG_OF_WAR_STARTED = ConvertFogState(64)
+    constant fogstate FOG_OF_WAR_USE_SHARED_VISION = ConvertFogState(128)
+    constant fogstate FOG_OF_WAR_AFTER_UNITS = ConvertFogState(256)
     constant playerevent EVENT_PLAYER_TRADE_RESOURCE = ConvertPlayerEvent(350)
     constant destructablestringfield DESTRUCTABLE_SF_NAME = ConvertDestructableStringField('bnam')
     constant destructablestringfield DESTRUCTABLE_SF_MODEL = ConvertDestructableStringField('bfil')
@@ -4528,3 +4534,30 @@ native SetDestructableBlighted takes destructable whichDestructable, boolean fla
 native GetDestructableStringField takes destructable whichDestructable, destructablestringfield whichField returns string
 native SetDestructableStringField takes destructable whichDestructable, destructablestringfield whichField, string value returns boolean
 native EnumDestructablesInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
+
+// UjAPI's of fog modifiers (src/game/fog_modifiers.rs).
+native FogUpdate takes nothing returns nothing
+native IsFogModifierPlayerMask takes fogmodifier whichFogModifier, integer playerMask returns boolean
+native GetFogModifierPlayerMask takes fogmodifier whichFogModifier returns integer
+native SetFogModifierPlayerMask takes fogmodifier whichFogModifier, integer playerMask returns nothing
+native GetFogModifierForPlayer takes fogmodifier whichFogModifier returns player
+native SetFogModifierForPlayer takes fogmodifier whichFogModifier, player whichPlayer returns nothing
+native AddFogModifierPlayer takes fogmodifier whichFogModifier, player whichPlayer returns nothing
+native RemoveFogModifierPlayer takes fogmodifier whichFogModifier, player whichPlayer returns nothing
+native IsFogModifierFogState takes fogmodifier whichFogModifier, fogstate whichState returns boolean
+native SetFogModifierFogState takes fogmodifier whichFogModifier, fogstate whichState, boolean isSet returns nothing
+native GetFogModifierX takes fogmodifier whichFogModifier returns real
+native SetFogModifierX takes fogmodifier whichFogModifier, real x returns nothing
+native GetFogModifierY takes fogmodifier whichFogModifier returns real
+native SetFogModifierY takes fogmodifier whichFogModifier, real y returns nothing
+native GetFogModifierZ takes fogmodifier whichFogModifier returns real
+native SetFogModifierZ takes fogmodifier whichFogModifier, real z returns nothing
+native GetFogModifierRadius takes fogmodifier whichFogModifier returns real
+native SetFogModifierRadius takes fogmodifier whichFogModifier, real radius returns nothing
+native SetFogModifierRadiusEx takes fogmodifier whichFogModifier, real x, real y, real radius returns nothing
+native SetFogModifierPosition takes fogmodifier whichFogModifier, real x, real y returns nothing
+native SetFogModifierPositionWithZ takes fogmodifier whichFogModifier, real x, real y, real z returns nothing
+native SetFogModifierPositionLoc takes fogmodifier whichFogModifier, location whichLocation returns nothing
+native GetFogModifierRect takes fogmodifier whichFogModifier returns rect
+native SetFogModifierRect takes fogmodifier whichFogModifier, rect whichRect returns nothing
+native SetFogModifierRectEx takes fogmodifier whichFogModifier, real minX, real minY, real maxX, real maxY returns nothing

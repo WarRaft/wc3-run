@@ -1159,6 +1159,7 @@ jass_PreloadGenClear 0x6f3b52b0 f
 jass_PreloadGenEnd 0x6f3b52d0 f
 jass_Preloader 0x6f3b5310 f
 Map_RunConfig 0x6f3b5470 f
+Fog_Rect 0x6f3b76e0 f
 jass_IsUnitIdType 0x6f3b7f60 f
 jass_SetTerrainFogEx 0x6f3b81b0 f
 jass_GetLightningColorA 0x6f3b8310 f
@@ -1172,6 +1173,7 @@ jass_CreateUbersplat 0x6f3b85f0 f
 jass_PingMinimapEx 0x6f3b8660 f
 jass_SetCameraBounds 0x6f3b86f0 f
 Fog_IsVisible 0x6f3ba430 f
+Fog_Radius 0x6f3ba480 f
 BoolExpr_Run 0x6f3ba890 f
 Jass_MakeString 0x6f3baa20 f
 Jass_StringChars 0x6f3baa40 f
@@ -1317,12 +1319,14 @@ jass_GetAbilitySoundById 0x6f3bcea0 f
 jass_GetTerrainType 0x6f3bced0 f
 jass_SetTerrainType 0x6f3bcf20 f
 jass_SetCinematicScene 0x6f3bcf80 f
+Location_Of 0x6f3bd3b0 f
 Player_Of 0x6f3bd4d0 f
 Force_Of 0x6f3bd5f0 f
 Timer_Of 0x6f3bd710 f
 Script_BoolExpr 0x6f3bd950 f
 Rect_Of 0x6f3bdb90 f
 Script_UnitOf 0x6f3bdcb0 f
+FogModifier_Of 0x6f3bddd0 f
 Trigger_Of 0x6f3bdef0 f
 Destructable_Of 0x6f3be010 f
 Widget_Of 0x6f3be5b0 f
@@ -2143,6 +2147,8 @@ CameraSetup_Apply 0x6f3dfac0 f
 Force_Has 0x6f3dffc0 f
 Group_EnumInit 0x6f3e01c0 f
 Sound_Start 0x6f3e13c0 f
+FogModifier_Destroy 0x6f3e6d40 f
+FogModifier_Save 0x6f3e6ee0 f
 Group_EnumUnit 0x6f3e7610 f
 Group_EnumOfPlayer 0x6f3e7c30 f
 Group_EnumInRange 0x6f3e7c70 f
@@ -2165,6 +2171,8 @@ Hashtables_Handle 0x6f4052a0 f
 Footprint_ByName 0x6f405540 f
 Footprint_B 0x6f405660 f
 Sight_Cells 0x6f409e00 f
+Fog_Modifier 0x6f40a7b0 f
+Fog_WorkOut 0x6f40a8f0 f
 Techs_Count 0x6f40b340 f
 Widget_FireDeathEvent 0x6f40b5a0 f
 Player_OwnsAgain 0x6f40fad0 f

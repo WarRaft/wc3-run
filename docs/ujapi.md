@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-2060 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+2085 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -358,6 +358,18 @@ handle is put only where there's one of that number.
   set says yes (its: no, though it's set); null, an unknown field: "" (its:
   "Default String"). `EnumDestructablesInRange` goes by where they stand on the
   map, its own order is another.
+- **Fog modifiers.** One made with a radius can be destroyed and saved (its: a
+  crash), and its radius set (its: what was). By a location: made so, it stays so
+  and goes after the location moved, as 1.26a has it; set a place, it's by a point
+  of its own, the script's location left where it is (its: by a point at once). A
+  rect's place is its middle, and moving it keeps its size; `GetFogModifierRect`
+  is a new rect, the script's to remove (its: null, sets of a rect wrong by the
+  middle taken for an edge); its z and radius are 0 and aren't set. One isn't
+  painted after the units unless asked (its: a rect always). The mask is 16
+  players (its: any number), the players of none: null (its: the first). Several
+  states at once are the game's: what its fog does of them. A radius is 100000 at
+  most: the game falls of one too great. The game itself falls once loaded of a
+  save with one whose location is removed (`RemoveLocation`), ours or not.
 - **Doodads** (its: a crash at most sets, at removal, at showing). A number stays
   its doodad's: one removed leaves it empty (`GetDoodadByIndex` null, the count
   whole). `GetDoodadScale` is over the doodad's own size, 1 till it's set (its: 0
@@ -375,9 +387,9 @@ player until `SyncSelections`.
 
 ## Left
 
-348, by subject: types converted 28, text files 15, variables synced 13,
+323, by subject: types converted 28, text files 15, variables synced 13,
 triggers and events 8, projectiles 8, frames 6, units 2, abilities 1, the rest
-267. By what maps use first:
+242. By what maps use first:
 `jvm.j` hasn't it, the build names it.
 
 Of events: a damage's critical part (`GetEventDamageExtra`, `GetEventIsCritical`
