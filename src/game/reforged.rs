@@ -188,5 +188,8 @@ pub const NATIVES: &[Native] = &[
     Native { name: "ConvertFogStyle", signature: "(I)Hfogstyle;", handler: convert },
     Native { name: "ConvertEquipmentType", signature: "(I)HequipmentType;", handler: convert },
     Native { name: "ConvertItemTag", signature: "(I)HitemTag;", handler: convert },
+    // (UjAPI's.)
+    Native { name: "ConvertTradeState", signature: "(I)Htradestate;", handler: convert },
+    Native { name: "ConvertDestructableStringField", signature: "(I)Hdestructablestringfield;", handler: convert },
     Native { name: "ConvertLoadoutSlot", signature: "(I)Hloadoutslot;", handler: convert },
 ];

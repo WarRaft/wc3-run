@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 25;
+const VERSION: u32 = 26;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1179,6 +1179,9 @@ fn on_interpret(c: &mut Call) -> u64 {
         None => match start {
             Some(f) => {
                 let func = &vm.program.functions[f as usize];
+                if named == Some("main") {
+                    crate::game::player_ways::started(host.cpu);
+                }
                 let n = func.params.len() as u32;
                 let mut args = Vec::new();
                 if n > 0 {
@@ -1485,6 +1488,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::item_ways::save(c.cpu, &mut w);
     crate::game::unit_events::save(&mut w);
     crate::game::ability_ways::save(&mut w);
+    crate::game::player_ways::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1637,7 +1641,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_sounds::load(cpu, &mut r)?;
         crate::game::reforged_camera::load(cpu, &mut r)?;
         crate::game::reforged_interface::load(cpu, &mut r)?;
-        let colours = crate::game::reforged_objects::load(cpu, &mut r, version < 21)?;
+        let colours = crate::game::reforged_objects::load(cpu, &mut r, version < 21, version >= 26)?;
         crate::game::doodads::forget();
         crate::game::doodads::load_colours(cpu, colours);
         crate::game::reforged_world::load(cpu, &mut r)?;
@@ -1729,6 +1733,11 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::ability_ways::load(&mut r)?;
     } else {
         crate::game::ability_ways::forget();
+    }
+    if version >= 26 {
+        crate::game::player_ways::load(&mut r)?;
+    } else {
+        crate::game::player_ways::forget();
     }
     Ok(waiting)
 }

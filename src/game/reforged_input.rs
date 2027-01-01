@@ -540,16 +540,20 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>)
 
 /// The event whose action or condition runs, if it's ours.
 fn now(cpu: &mut dyn Cpu) -> Option<Event> {
+    let n = response(cpu, EVENT)?;
+    TOLD.lock().unwrap().all.get(&n).cloned()
+}
+
+/// What the event whose action or condition runs has as one of the game's
+/// responses.
+pub(super) fn response(cpu: &mut dyn Cpu, which: u32) -> Option<u32> {
     let script = hook::call_fast(cpu, SCRIPT_OF, rd(GAME), 0, &[]);
     if script == 0 {
         return None;
     }
-    let stack = script + RESPONSES + EVENT * 16;
+    let stack = script + RESPONSES + which * 16;
     let n = rd(stack + 4);
-    if n == 0 {
-        return None;
-    }
-    TOLD.lock().unwrap().all.get(&rd(rd(stack + 8) + (n - 1) * 4)).cloned()
+    (n != 0).then(|| rd(rd(stack + 8) + (n - 1) * 4))
 }
 
 /// A trigger registered: the event, null for no trigger or no player.
@@ -835,6 +839,9 @@ pub fn install(cpu: &mut dyn Cpu) {
         let [trigger, player, event, ..] = c.args();
         if EVENTS.contains(&event) {
             return register(c, trigger, player, What::Any(event));
+        }
+        if let Some(r) = super::player_ways::register(c) {
+            return r;
         }
         c.cpu.call(o.load(Ordering::Relaxed), &[trigger, player, event]) as u64
     });

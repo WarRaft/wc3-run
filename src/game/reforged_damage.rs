@@ -802,7 +802,7 @@ fn event_source(c: &mut Call, original: u32) -> u64 {
 
 /// The script's number of an event the game keeps by `event`.
 pub(super) fn number_for_script(event: u32) -> u32 {
-    unit_events::theirs(event).unwrap_or_else(|| NUMBERS.into_iter().find(|(_, ours)| *ours == event).map_or(event, |(theirs, _)| theirs))
+    unit_events::theirs(event).or_else(|| super::player_ways::number_for_script(event)).unwrap_or_else(|| NUMBERS.into_iter().find(|(_, ours)| *ours == event).map_or(event, |(theirs, _)| theirs))
 }
 
 /// Whether a new event is one of ours.

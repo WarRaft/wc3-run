@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-2027 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+2060 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -53,6 +53,8 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a unit's orders, each by a handle (`orderhandle`), a trigger's, a list of them | `order_handles.rs` | `order-handles` | below |
 | a spell's order: another, its own again, taken away | `ability_orders.rs` | `order-handles` | below |
 | an ability by itself: made, given, moved, copied, in a spell book, cast at once, whom it can be cast at, its cast point and backswing, passive, a text's marks | `ability_ways.rs` | `abilities` | below |
+| players: bits of them and of a force's, the host, what one does a minute, how far their units look for a way, whose chat isn't shown, gold and lumber given (`EVENT_PLAYER_TRADE_RESOURCE`) | `player_ways.rs` | `players`, `players-net` | below |
+| a destructable's variation, blight, a name and a model of its own, those round a place | `destructable_ways.rs` | `destructables` | below |
 | what a frame's models are seen by (`camerahandle`) | `frame_cameras.rs` | `frame-cameras` | below |
 | a handle as another type's (`HandleTo...`), a colour of its parts | `conversions.rs` | `frame-cameras` | below |
 | doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
@@ -94,6 +96,18 @@ as its level changes, what the script put in goes. The game fills every book
 anew as a save is read, so handles of what's in one are gone; a book the script
 changed is left as it was saved. 1.26a itself falls if `AHav` is removed while
 its hero grows.
+
+**Gold and lumber given** (`TradePlayerResources`, the allies' menu). The event
+is told to the one's triggers who gives, before anything's moved and before the
+map's own locks are asked: what the trigger sets is done. Not told when there's
+nothing to give. At first the source's upkeep, tax and loss and the target's tax
+and loss are ignored, the target's upkeep isn't (as the game does it). More than
+there is: what there is. Over the map's locks by `IGNORE_TRADING_LOCK`,
+`IGNORE_TRADING_ALLIES_ONLY`; among allies only, it's who it was to at first that's
+asked about.
+
+**How far a way is looked for** (`SetPlayerPathingLimit`): the looks a search may
+take, of each of the player's four queues: 800, 300, 900, 1100.
 
 **`EVENT_GAME_WIDGET_DEATH`** (`TriggerRegisterGameEvent`): any widget's death,
 an item's by `RemoveItem` too (the game tells it as a death). `GetTriggerWidget`
@@ -327,6 +341,23 @@ handle is put only where there's one of that number.
   falls on is black till `FrameSetLight` (its: lit always). As the game does it
   ([extensions](extensions.md#light-framesetlight)).
 
+- **Gold and lumber given.** `GetTrade...` outside of the event give null, 0, no,
+  `SetTrade...` nothing (its: a crash, and when one's given after its trigger's
+  events were taken away); after a wait they still tell. `IsTradeState`
+  tells of 256 and 512 too (its: no always). With the source's upkeep or tax not
+  ignored that part doesn't reach the target, and the tax goes to whom it's due
+  (its: the source loses nothing, the target has it all).
+- **`GetPlayerAPM`** is orders, selections, groups, Esc and menus a minute of the
+  game's time, the same for all (its: 0 in our emulator, so not compared).
+- **`GetHostPlayer`** is the first by the net's numbers as the game began who still
+  plays. Alone: player 0.
+- **A muted player's** chat and pings aren't shown; its triggers are told of them.
+- **Destructables.** `GetDestructableVariation` is the one it has (its: the one it
+  was made with), past the last is the last, as `CreateDestructable` has it (its: a
+  model that isn't there). One that dies keeps it (its: the first again). A model
+  set says yes (its: no, though it's set); null, an unknown field: "" (its:
+  "Default String"). `EnumDestructablesInRange` goes by where they stand on the
+  map, its own order is another.
 - **Doodads** (its: a crash at most sets, at removal, at showing). A number stays
   its doodad's: one removed leaves it empty (`GetDoodadByIndex` null, the count
   whole). `GetDoodadScale` is over the doodad's own size, 1 till it's set (its: 0
@@ -344,15 +375,15 @@ player until `SyncSelections`.
 
 ## Left
 
-381, by subject: types converted 30, players 20,
-text files 15, variables synced 13, destructables 9, triggers and events 8,
-projectiles 8, frames 6, units 2, the rest 269. By what maps use first:
+348, by subject: types converted 28, text files 15, variables synced 13,
+triggers and events 8, projectiles 8, frames 6, units 2, abilities 1, the rest
+267. By what maps use first:
 `jvm.j` hasn't it, the build names it.
 
 Of events: a damage's critical part (`GetEventDamageExtra`, `GetEventIsCritical`
 ...: where the game adds it isn't found yet, UjAPI's never come here to compare),
-`GetTriggerFrameTargetFrame`, agents' 800-804, a widget's track and click, a
-trade, the minimap's ping, frames' 11 and 12.
+`GetTriggerFrameTargetFrame`, agents' 800-804, a widget's track and click,
+the minimap's ping, frames' 11 and 12.
 
 Of an ability's fields, UjAPI's own beyond the cast point and backswing: `ahky`,
 `auhk`, `arhk`, `ahtk`, `asbx`, `asby`, `areq`, `arec`, `abip`, `bhip`, `bmip`,

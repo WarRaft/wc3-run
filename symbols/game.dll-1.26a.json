@@ -4330,6 +4330,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2CCE10",
+      "name": "Command_Order",
+      "conv": "fastcall",
+      "about": "ECX the command, +0x15 whose.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2CEC70",
+      "name": "Command_Select",
+      "conv": "fastcall",
+      "about": "+0x18: 1 these selected, 2 no more.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2DB0F0",
       "name": "Ai_LoadScript",
       "about": "A computer player's AI: common.j, common.ai and its script compiled, a machine of its own.",
@@ -5245,6 +5261,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2F40A0",
+      "name": "GameUI_IsIgnored",
+      "conv": "thiscall",
+      "about": "Whether nothing of a player (below 12) is shown: their chat, their pings. The interface +0x1E0, a word each.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2F4200",
       "name": "GameUI_IsMode",
       "conv": "thiscall",
@@ -5349,11 +5373,27 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2FB360",
+      "name": "GameUI_TellGiven",
+      "conv": "thiscall",
+      "about": "The interface; gold, lumber, whose: the line of what one gave.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2FB480",
       "name": "GameUI_ChatLine",
       "conv": "thiscall",
       "about": "A line of the chat: the player's number, the text, to whom (0 all, 1 allies, 2 observers, 3 one: the prefix; any other none), its seconds. 159 bytes with the prefix and the name. Needs +0x1AC, +0x3EC (the chat's frame).",
       "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2FB690",
+      "name": "GameUI_ChatCame",
+      "conv": "thiscall",
+      "about": "The interface; the message: +0x15 whose, +0x18 the text, +0x98 to whom.",
+      "status": "known",
       "source": "manual"
     },
     {
@@ -6473,6 +6513,20 @@
       "name": "Portrait_SetModel",
       "conv": "thiscall",
       "about": "(the model's file, ...) The portrait frame's model.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F340A60",
+      "name": "Player_Gold",
+      "conv": "thiscall",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F340A80",
+      "name": "Player_Lumber",
+      "conv": "thiscall",
       "status": "replaced",
       "source": "manual"
     },
@@ -9478,6 +9532,14 @@
       "conv": "(IRRRRRI)Hdestructable;",
       "status": "replaced",
       "source": "native"
+    },
+    {
+      "at": "0x6F3BB8F0",
+      "name": "EnumDestructable_One",
+      "conv": "fastcall",
+      "about": "ECX the widget, EDX what is asked: +4 the filter, +8 the state of the script, +0xC the object of the code. Passes by all but destructables.",
+      "status": "replaced",
+      "source": "manual"
     },
     {
       "at": "0x6F3BB9A0",
@@ -15968,6 +16030,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F416A00",
+      "name": "Player_AddGold",
+      "conv": "thiscall",
+      "about": "The player; how much, whether the upkeep, the taxes are taken, whether it is counted as gathered.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F416A40",
+      "name": "Player_AddLumber",
+      "conv": "thiscall",
+      "about": "As Player_AddGold.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F416BA0",
       "name": "Player_FireEvent",
       "conv": "thiscall",
@@ -16266,6 +16344,14 @@
       "name": "RegionEvent_Tell",
       "conv": "thiscall",
       "about": "0x6F95081C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43EB60",
+      "name": "Command_TradeResources",
+      "conv": "fastcall",
+      "about": "ECX the command: +0x15 whose, +0x18 to whom, +0x1C gold, +0x20 lumber. Nothing if the map locks trading (flag 0x100), or has it among allies only (0x200) and the other is none.",
       "status": "replaced",
       "source": "manual"
     },
@@ -20254,6 +20340,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F53EDD0",
+      "name": "Net_PlayerOf",
+      "conv": "fastcall",
+      "about": "Which player a user of this computer (0) is.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F53F090",
+      "name": "Net_IsThere",
+      "conv": "fastcall",
+      "about": "Whether a user of this computer (0) is in a game.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F53F160",
       "name": "Net_InReplay",
       "about": "Does a replay play.",
@@ -20283,10 +20385,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F5496A0",
+      "name": "Net_SetPlayer",
+      "conv": "fastcall",
+      "about": "One of the net's list given the number of their player; pops 4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F54F1B0",
       "name": "Net_SelectProvider",
       "conv": "fastcall",
       "about": "ECX the provider's name ('TCPN' LAN, 'LOOP', 'BNET'), EDX 0: makes and sets it (0x6f6532e0); the main menu's LAN button (0x6f57db80) calls it.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F54F3F0",
+      "name": "Net_PlayerByPid",
+      "conv": "fastcall",
+      "about": "Which player one of the net is (the net's number, a user of this computer 0); 0xFF none. Once the game began; before, their number in the list.",
       "status": "replaced",
       "source": "manual"
     },
@@ -20498,6 +20616,13 @@
       "at": "0x6F5BD1B0",
       "name": "Net_Settings",
       "about": "The settings: +0x404 a byte Net_JoinGame is given.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F5C0EE0",
+      "name": "Game_PlayersOfSlots",
+      "about": "As a game begins: each slot's player, their name, the net's numbers told which player is whose.",
       "status": "replaced",
       "source": "manual"
     },

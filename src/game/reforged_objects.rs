@@ -31,7 +31,9 @@ const N_CREATE_DEAD_Z: u32 = 0x6F3B_B890;
 /// place), its facing (a method: the float's place).
 const SPRITE: u32 = 0x28;
 const TYPE: u32 = 0x30;
-const VARIATION: u32 = 0x54;
+pub(super) const VARIATION: u32 = 0x54;
+/// A tree's: whether its model is the one that moves (a byte).
+const MOVING: u32 = 0x55;
 const POSITION: u32 = 0x70;
 const SHADOW_STATE: u32 = 0x84;
 const SHADOW_SHOWN: u32 = -2i32 as u32;
@@ -153,6 +155,8 @@ struct Kept {
     last: BTreeMap<Id, Look>,
     /// The images in the fog, as what they are of was.
     images: BTreeMap<Id, Look>,
+    /// Names of their own (`destructable_ways`).
+    names: BTreeMap<Id, Vec<u8>>,
     /// Those by where they are.
     at: HashMap<u32, Id>,
 }
@@ -189,7 +193,7 @@ fn with<R>(words: &[u32], f: impl FnOnce(u32) -> R) -> R {
 // Destructables.
 
 /// The destructable of a handle, not one removed.
-fn destructable(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
+pub(super) fn destructable(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
     let d = hook::call_fast(cpu, DESTRUCTABLE_OF, handle, 0, &[]);
     if d == 0 { None } else { agent(cpu, id_of(d)) }
 }
@@ -359,22 +363,51 @@ fn shadow(cpu: &mut dyn Cpu, d: u32) {
 
 /// The skin put on one just made, as the game makes one of that type.
 fn dress(cpu: &mut dyn Cpu, d: u32, look: &Look, variation: u32) {
-    if look.skin == 0 || rd(d + SPRITE) == 0 {
+    if look.skin != 0 && rd(d + SPRITE) != 0 {
+        let skin = seen(cpu, look.skin);
+        put_on(cpu, d, skin, variation, false);
+    }
+}
+
+/// Another of its type's models (one past the last is the last, as the
+/// natives that make one have it); a tree's that moves, if asked.
+pub(super) fn vary(cpu: &mut dyn Cpu, d: u32, variation: u32, moves: bool) {
+    if rd(d + SPRITE) != 0 {
+        let skin = look_at(d).map_or(0, |l| l.skin);
+        let of = if skin != 0 { seen(cpu, skin) } else { rd(d + TYPE) };
+        put_on(cpu, d, of, variation, moves);
+        again(cpu, d);
+    }
+}
+
+pub(super) fn texture(cpu: &mut dyn Cpu, d: u32) {
+    if rd(d + SPRITE) != 0 {
+        hook::call_fast(cpu, TEXTURE, d, 0, &[0]);
+    }
+}
+
+/// A model of a type's.
+fn put_on(cpu: &mut dyn Cpu, d: u32, of: u32, variation: u32, moves: bool) {
+    let r = record(cpu, TYPES, of);
+    if r == 0 {
         return;
     }
-    let skin = seen(cpu, look.skin);
-    let r = record(cpu, TYPES, skin);
     let dead = method(cpu, d, M_DEAD, &[]) != 0;
+    let tree = rd(r + LIGHT) != 0;
+    let moves = moves && tree;
     let variation = variation.min(rd(r + VARIATIONS).max(1) - 1);
     unsafe { mem::write(d + VARIATION, &[variation as u8]) };
+    if tree {
+        unsafe { mem::write(d + MOVING, &[moves as u8]) };
+    }
     let path = heap::alloc(0x104);
     wr(path, 0);
-    hook::call_fast(cpu, MODEL, path, 0x104, &[skin, variation, 0, dead as u32]);
+    hook::call_fast(cpu, MODEL, path, 0x104, &[of, variation, moves as u32, dead as u32]);
     method(cpu, d, M_MODEL, &[path, 1]);
     heap::free(path);
     hook::call_fast(cpu, TEXTURE, d, 0, &[0]);
     shadow(cpu, d);
-    if !dead || rd(r + LIGHT) != 0 {
+    if !dead || tree && !moves {
         animate(cpu, d, STAND, 0, 0);
         return;
     }
@@ -575,9 +608,42 @@ fn on_image_lit(c: &mut Call, original: u32) -> u32 {
 /// own type's: a skin may be one player's, what a script reads may not.
 fn on_name(c: &mut Call, original: u32) -> u32 {
     let (of, edx) = (c.ecx, c.edx);
+    // (The native and the hint have the destructable in EAX, the line under
+    // its portrait in EDI.)
+    let own = [c.eax, c.edi].into_iter().filter(|d| kept(|k| k.at.contains_key(d)) && rd(d + TYPE) == of).find_map(own_name);
+    if let Some(name) = own {
+        return super::type_fields::given(&name);
+    }
     let skin = if rd(c.esp) == HINT { look_at(c.eax).map_or(0, |l| l.skin) } else { 0 };
     let of = if skin != 0 && record(c.cpu, TYPES, skin) != 0 { skin } else { of };
     hook::call_fast(c.cpu, original, of, edx, &[])
+}
+
+fn own_name(d: u32) -> Option<Vec<u8>> {
+    let id = id_of(d);
+    kept(|k| k.names.get(&id).cloned())
+}
+
+/// Its own, else its type's.
+pub(super) fn name_of(cpu: &mut dyn Cpu, d: u32) -> Vec<u8> {
+    own_name(d).unwrap_or_else(|| match hook::call_fast(cpu, NAME, rd(d + TYPE), 0, &[]) {
+        0 => Vec::new(),
+        at => unsafe { mem::read_bytes(at) },
+    })
+}
+
+/// None: its type's again.
+pub(super) fn set_name(d: u32, name: Vec<u8>) {
+    let id = id_of(d);
+    kept(|k| {
+        if name.is_empty() {
+            k.names.remove(&id);
+        } else {
+            k.names.insert(id, name);
+            k.at.insert(d, id);
+        }
+    });
+    switch(0, true);
 }
 
 // The hooks, the save.
@@ -635,6 +701,12 @@ pub fn save(w: &mut Vec<u8>) {
                 [id.0, id.1, l.skin, t, tint, c, color, l.lean[0].to_bits(), l.lean[1].to_bits()].into_iter().for_each(|v| saved::u32(w, v));
             }
         }
+        k.names.retain(|id, _| super::handlelists::live(*id).is_some());
+        saved::u32(w, k.names.len() as u32);
+        for (id, name) in &k.names {
+            [id.0, id.1].into_iter().for_each(|v| saved::u32(w, v));
+            saved::bytes(w, name);
+        }
     });
 }
 
@@ -650,10 +722,18 @@ fn read_looks(r: &mut saved::Reader) -> Result<BTreeMap<Id, Look>, String> {
     Ok(looks)
 }
 
-/// (`doodads`: a save from before has their colours after these, given back.)
-pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader, doodads: bool) -> Result<Vec<(u32, u32)>, String> {
+/// (`doodads`: a save from before has their colours after these, given back.
+/// `names`: a save from before has none.)
+pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader, doodads: bool, names: bool) -> Result<Vec<(u32, u32)>, String> {
     forget();
     let (looks, last, images) = (read_looks(r)?, read_looks(r)?, read_looks(r)?);
+    for _ in 0..if names { r.u32()? } else { 0 } {
+        let id = (r.u32()?, r.u32()?);
+        let name = r.bytes()?;
+        if let Some(d) = agent(cpu, id) {
+            set_name(d, name.to_vec());
+        }
+    }
     let colours = if doodads { (0..r.u32()?).map(|_| Ok((r.u32()?, r.u32()?))).collect::<Result<_, String>>()? } else { Vec::new() };
     // The model and its animation are the save's, the rest is brought up
     // after this (`on_loaded`, `on_image_loaded`).

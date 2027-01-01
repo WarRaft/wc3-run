@@ -886,10 +886,21 @@ pub(super) fn set_model(c: &mut Call) -> u64 {
     let file = c.arg(1);
     let file = text(c.cpu, file);
     if let Some(o) = first(c).filter(|_| !file.is_empty()) {
-        put_model(c.cpu, o, &file);
-        change(c.cpu, o, |p| p.model = file);
+        set_model_by(c.cpu, o, &file);
     }
     0
+}
+
+pub(super) fn set_model_by(cpu: &mut dyn Cpu, o: u32, file: &str) {
+    put_model(cpu, o, file);
+    change(cpu, o, |p| p.model = file.into());
+}
+
+/// The one the script gave it is no more its: another's put.
+pub(super) fn no_model(cpu: &mut dyn Cpu, o: u32) {
+    if !put_of(id_of(o)).model.is_empty() {
+        change(cpu, o, |p| p.model.clear());
+    }
 }
 
 /// With a player's colour, for one that is.

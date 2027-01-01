@@ -247,7 +247,7 @@ fn take(list: Id, o: u32) -> bool {
     l.len() != was
 }
 
-fn with<R>(words: &[u32], f: impl FnOnce(u32) -> R) -> R {
+pub(super) fn with<R>(words: &[u32], f: impl FnOnce(u32) -> R) -> R {
     let at = heap::alloc(words.len() as u32 * 4);
     words.iter().zip(0..).for_each(|(&w, i)| unsafe { mem::write_u32(at + i * 4, w) });
     let r = f(at);
@@ -525,7 +525,7 @@ pub(super) fn round(cpu: &mut dyn Cpu, base: u32, [x, y, r]: [f32; 3]) -> Vec<u3
     places(cpu, base, |a, b| (a - x) * (a - x) + (b - y) * (b - y) <= r * r)
 }
 
-fn reals<const N: usize>(c: &mut Call, from: u32) -> [f32; N] {
+pub(super) fn reals<const N: usize>(c: &mut Call, from: u32) -> [f32; N] {
     std::array::from_fn(|i| f32::from_bits(rd(c.arg(from + i as u32))))
 }
 

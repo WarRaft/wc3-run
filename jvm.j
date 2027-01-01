@@ -32,6 +32,8 @@ type abilitystringlevelarrayfield extends handle
 type buff extends ability
 type itemdisableflag extends handle
 type abilitytype extends handle
+type tradestate extends handle
+type destructablestringfield extends handle
 type unitintegerfield extends handle
 type unitrealfield extends handle
 type unitbooleanfield extends handle
@@ -4180,6 +4182,19 @@ globals
     constant abilitystringfield BUFF_SF_ICON_NORMAL = ConvertAbilityStringField('fart')
     constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL = ConvertAbilityStringField('ftip')
     constant abilitystringfield BUFF_SF_TOOLTIP_NORMAL_EXTENDED = ConvertAbilityStringField('fube')
+    constant playerevent EVENT_PLAYER_TRADE_RESOURCE = ConvertPlayerEvent(350)
+    constant destructablestringfield DESTRUCTABLE_SF_NAME = ConvertDestructableStringField('bnam')
+    constant destructablestringfield DESTRUCTABLE_SF_MODEL = ConvertDestructableStringField('bfil')
+    constant tradestate TRADE_STATE_CANCELLED = ConvertTradeState(1)
+    constant tradestate TRADE_STATE_IGNORE_TRADING_LOCK = ConvertTradeState(2)
+    constant tradestate TRADE_STATE_IGNORE_TRADING_ALLIES_ONLY = ConvertTradeState(4)
+    constant tradestate TRADE_STATE_IGNORE_SOURCE_UPKEEP = ConvertTradeState(8)
+    constant tradestate TRADE_STATE_IGNORE_SOURCE_TAX = ConvertTradeState(16)
+    constant tradestate TRADE_STATE_IGNORE_SOURCE_LOSS = ConvertTradeState(32)
+    constant tradestate TRADE_STATE_IGNORE_TARGET_UPKEEP = ConvertTradeState(64)
+    constant tradestate TRADE_STATE_IGNORE_TARGET_TAX = ConvertTradeState(128)
+    constant tradestate TRADE_STATE_IGNORE_TARGET_LOSS = ConvertTradeState(256)
+    constant tradestate TRADE_STATE_IGNORE_NOTIFICATION = ConvertTradeState(512)
     constant abilitytype ABILITY_TYPE_POSITIVE = ConvertAbilityType(0)
     constant abilitytype ABILITY_TYPE_NEGATIVE = ConvertAbilityType(1)
     constant abilitytype ABILITY_TYPE_AURA = ConvertAbilityType(2)
@@ -4476,3 +4491,40 @@ native GetTriggerAbilityPreviousLevel takes nothing returns integer
 
 // UjAPI's events of widgets (src/game/widget_events.rs).
 native TriggerRegisterWidgetEvent takes trigger whichTrigger, widget whichWidget, widgetevent whichWidgetEvent returns event
+
+// UjAPI's of players (src/game/player_ways.rs).
+constant native ConvertTradeState takes integer i returns tradestate
+native GetPlayerMask takes player whichPlayer returns integer
+native ForceGetPlayerMask takes force whichForce returns integer
+native ForceCountPlayers takes force whichForce returns integer
+native GetHostPlayer takes nothing returns player
+native GetPlayerAPM takes player whichPlayer returns real
+native GetPlayerPathingLimit takes player whichPlayer, integer queueType returns integer
+native SetPlayerPathingLimit takes player whichPlayer, integer value returns nothing
+native SetPlayerPathingLimitEx takes player whichPlayer, integer queueType, integer value returns nothing
+native IsPlayerMuted takes player whichPlayer returns boolean
+native SetPlayerMuted takes player whichPlayer, boolean isMute returns nothing
+native IsPlayerMutedForPlayer takes player whichPlayer, player toPlayer returns boolean
+native SetPlayerMutedForPlayer takes player whichPlayer, player toPlayer, boolean isMute returns nothing
+native TradePlayerResources takes player fromPlayer, player toPlayer, integer gold, integer lumber returns nothing
+native GetTradeSource takes nothing returns player
+native SetTradeSource takes player whichPlayer returns nothing
+native GetTradeTarget takes nothing returns player
+native SetTradeTarget takes player whichPlayer returns nothing
+native GetTradeGold takes nothing returns integer
+native SetTradeGold takes integer amount returns nothing
+native GetTradeLumber takes nothing returns integer
+native SetTradeLumber takes integer amount returns nothing
+native IsTradeState takes tradestate whichTradeState returns boolean
+native SetTradeState takes tradestate whichTradeState, boolean isSet returns nothing
+
+// UjAPI's of destructables (src/game/destructable_ways.rs).
+constant native ConvertDestructableStringField takes integer i returns destructablestringfield
+native GetDestructableVariation takes destructable whichDestructable returns integer
+native SetDestructableVariation takes destructable whichDestructable, integer variation returns nothing
+native SetDestructableVariationEx takes destructable whichDestructable, integer variation, boolean ignoreStateCheck returns nothing
+native IsDestructableBlighted takes destructable whichDestructable returns boolean
+native SetDestructableBlighted takes destructable whichDestructable, boolean flag returns nothing
+native GetDestructableStringField takes destructable whichDestructable, destructablestringfield whichField returns string
+native SetDestructableStringField takes destructable whichDestructable, destructablestringfield whichField, string value returns boolean
+native EnumDestructablesInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing

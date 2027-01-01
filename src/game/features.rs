@@ -190,6 +190,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::sprites::forget();
     super::ability_orders::forget();
     super::ability_ways::forget();
+    super::player_ways::forget();
     super::frame_cameras::forget();
     super::handlelists::forget();
     super::handles::forget();
@@ -301,6 +302,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::buffs::install(cpu);
     super::unit_ways::install(cpu);
     super::ability_ways::install(cpu);
+    super::player_ways::install(cpu);
     super::unit_looks::install(cpu);
     super::widget_events::install(cpu);
     super::reforged_damage::install(cpu);

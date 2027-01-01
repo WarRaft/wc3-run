@@ -11174,3 +11174,96 @@ at = 0x6F436A00
 name = "GameStateEvent_Tell"
 conv = "thiscall"
 about = "0x6F950714."
+
+[[function]]
+at = 0x6F43EB60
+name = "Command_TradeResources"
+conv = "fastcall"
+about = "ECX the command: +0x15 whose, +0x18 to whom, +0x1C gold, +0x20 lumber. Nothing if the map locks trading (flag 0x100), or has it among allies only (0x200) and the other is none."
+
+[[function]]
+at = 0x6F416A00
+name = "Player_AddGold"
+conv = "thiscall"
+about = "The player; how much, whether the upkeep, the taxes are taken, whether it is counted as gathered."
+
+[[function]]
+at = 0x6F416A40
+name = "Player_AddLumber"
+conv = "thiscall"
+about = "As Player_AddGold."
+
+[[function]]
+at = 0x6F340A60
+name = "Player_Gold"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F340A80
+name = "Player_Lumber"
+conv = "thiscall"
+
+[[function]]
+at = 0x6F2FB360
+name = "GameUI_TellGiven"
+conv = "thiscall"
+about = "The interface; gold, lumber, whose: the line of what one gave."
+
+[[function]]
+at = 0x6F2FB690
+name = "GameUI_ChatCame"
+conv = "thiscall"
+about = "The interface; the message: +0x15 whose, +0x18 the text, +0x98 to whom."
+
+[[function]]
+at = 0x6F2F40A0
+name = "GameUI_IsIgnored"
+conv = "thiscall"
+about = "Whether nothing of a player (below 12) is shown: their chat, their pings. The interface +0x1E0, a word each."
+
+[[function]]
+at = 0x6F53F090
+name = "Net_IsThere"
+conv = "fastcall"
+about = "Whether a user of this computer (0) is in a game."
+
+[[function]]
+at = 0x6F53EDD0
+name = "Net_PlayerOf"
+conv = "fastcall"
+about = "Which player a user of this computer (0) is."
+
+[[function]]
+at = 0x6F3BB8F0
+name = "EnumDestructable_One"
+conv = "fastcall"
+about = "ECX the widget, EDX what is asked: +4 the filter, +8 the state of the script, +0xC the object of the code. Passes by all but destructables."
+
+[[function]]
+at = 0x6F2CCE10
+name = "Command_Order"
+conv = "fastcall"
+about = "ECX the command, +0x15 whose."
+
+[[function]]
+at = 0x6F2CEC70
+name = "Command_Select"
+conv = "fastcall"
+about = "+0x18: 1 these selected, 2 no more."
+
+[[function]]
+at = 0x6F54F3F0
+name = "Net_PlayerByPid"
+conv = "fastcall"
+about = "Which player one of the net is (the net's number, a user of this computer 0); 0xFF none. Once the game began; before, their number in the list."
+
+[[function]]
+at = 0x6F5496A0
+name = "Net_SetPlayer"
+conv = "fastcall"
+about = "One of the net's list given the number of their player; pops 4."
+
+[[function]]
+at = 0x6F5C0EE0
+name = "Game_PlayersOfSlots"
+about = "As a game begins: each slot's player, their name, the net's numbers told which player is whose."

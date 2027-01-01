@@ -1,0 +1,13 @@
+# The first player's (WC3RUN_SCRIPT): chat, the allies' menu.
++6000ms:key D
++6500ms:type One early
++7000ms:key D
++8000ms:key 1B
++8200ms:key 1B
++10000ms:key D
++10500ms:type One late
++11000ms:key D
++13000ms:key 7A
++14200ms:click 0.707 0.21
++14600ms:click 0.78 0.21
++15500ms:click 0.414 0.789

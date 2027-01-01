@@ -10,6 +10,8 @@
 //! `GetTriggerPlayer`, its owner, too. A unit's is told with the game's own
 //! events of its death, the others' where the game tells
 //! `TriggerRegisterDeathEvent`'s.
+//!
+//! A player's event of ours is kept with them too (`player_ways` tells it).
 
 use super::frame_events;
 use super::features::Native;
@@ -169,22 +171,31 @@ fn register_widget(c: &mut Call) -> u64 {
     }
 }
 
-/// The triggers run (`unit`: the widget, if it's one).
-fn tell(cpu: &mut dyn Cpu, widget: u32, unit: u32, killer: u32) {
-    tell_of(cpu, &[WIDGET_DEATH], widget, unit, killer);
+/// A player's: whose, in place of a widget's id.
+fn of_player(player: u32) -> (u32, u32) {
+    (u32::MAX, player)
 }
 
-/// Those of `numbers` run.
-fn tell_of(cpu: &mut dyn Cpu, numbers: &[u32], widget: u32, unit: u32, killer: u32) {
-    let id = id_of(widget);
-    let hears = |r: &One| numbers.contains(&r.number) && (r.of == ANY || r.of == id);
+pub(super) fn add_player(cpu: &mut dyn Cpu, trigger: u32, number: u32, player: u32) -> u64 {
+    add(cpu, trigger, number, of_player(player))
+}
+
+/// Whether there's a trigger for a player's event.
+pub(super) fn heard(number: u32, player: u32) -> bool {
+    REGISTERED.lock().unwrap().iter().any(|r| r.number == number && r.of == of_player(player))
+}
+
+/// A player's event told, with its number for the game and what it has as the
+/// game's responses.
+pub(super) fn tell_player(cpu: &mut dyn Cpu, number: u32, player: u32, responses: &[(u32, u32)]) {
+    each(cpu, |r| r.number == number && r.of == of_player(player), |cpu, r| {
+        frame_events::run(cpu, player, r.trigger, &[], responses);
+    });
+}
+
+/// Each trigger registered that's asked for, if it's still there.
+fn each(cpu: &mut dyn Cpu, hears: impl Fn(&One) -> bool, run: impl Fn(&mut dyn Cpu, &One)) {
     let all: Vec<One> = REGISTERED.lock().unwrap().iter().filter(|r| hears(r)).copied().collect();
-    if all.is_empty() {
-        return;
-    }
-    for &o in &[widget, killer] {
-        super::reforged_damage::keep(o);
-    }
     for r in all {
         // One before may have destroyed it.
         if frame_events::agent(cpu, r.trigger) != Some(r.agent) {
@@ -195,12 +206,32 @@ fn tell_of(cpu: &mut dyn Cpu, numbers: &[u32], widget: u32, unit: u32, killer: u
         if !REGISTERED.lock().unwrap().contains(&r) {
             continue;
         }
+        super::triggers::during(r.event, || run(cpu, &r));
+    }
+}
+
+/// The triggers run (`unit`: the widget, if it's one).
+fn tell(cpu: &mut dyn Cpu, widget: u32, unit: u32, killer: u32) {
+    tell_of(cpu, &[WIDGET_DEATH], widget, unit, killer);
+}
+
+/// Those of `numbers` run.
+fn tell_of(cpu: &mut dyn Cpu, numbers: &[u32], widget: u32, unit: u32, killer: u32) {
+    let id = id_of(widget);
+    let hears = |r: &One| numbers.contains(&r.number) && (r.of == ANY || r.of == id);
+    if !REGISTERED.lock().unwrap().iter().any(hears) {
+        return;
+    }
+    for &o in &[widget, killer] {
+        super::reforged_damage::keep(o);
+    }
+    each(cpu, hears, |cpu, r| {
         let owner = if unit == 0 { 0 } else { hook::call_fast(cpu, OWNER, unit, 0, &[]) };
         let of = [(frame_events::TRIGGER_PLAYER, owner), (R_UNIT, unit), (R_WIDGET, widget), (R_KILLER, killer)];
         // (No killer is said: else it's an event's around this one.)
         let numbers = [(frame_events::TRIGGER_EVENT_ID, r.number), (R_KILLER, 0)];
-        super::triggers::during(r.event, || frame_events::run_of(cpu, r.trigger, &of, if killer == 0 { &numbers } else { &numbers[..1] }));
-    }
+        frame_events::run_of(cpu, r.trigger, &of, if killer == 0 { &numbers } else { &numbers[..1] });
+    });
     for o in [widget, killer] {
         super::reforged_damage::let_go(cpu, o);
     }

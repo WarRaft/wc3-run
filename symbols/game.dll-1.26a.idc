@@ -1089,6 +1089,10 @@ static main() {
   set_func_cmt(0x6f2c8270, "cdecl: The animations' words (stand, walk ...), made when first asked for. [replaced in wc3-run]", 1);
   set_name(0x6f2ca800, "Command_ToUnits", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2ca800, "A player's order for what's selected, unit by unit: with Shift the order's flag 4 and Unit_AppendOrder, else Unit_GiveOrder. [replaced in wc3-run]", 1);
+  set_name(0x6f2cce10, "Command_Order", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2cce10, "fastcall: ECX the command, +0x15 whose. [replaced in wc3-run]", 1);
+  set_name(0x6f2cec70, "Command_Select", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2cec70, "fastcall: +0x18: 1 these selected, 2 no more. [replaced in wc3-run]", 1);
   set_name(0x6f2db0f0, "Ai_LoadScript", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2db0f0, "A computer player's AI: common.j, common.ai and its script compiled, a machine of its own. [replaced in wc3-run]", 1);
   set_name(0x6f2dc050, "jass_DebugBreak", SN_NOWARN | SN_FORCE);
@@ -1349,6 +1353,8 @@ static main() {
   set_func_cmt(0x6f2f3290, "fastcall: The interface's +0x278 set: the panel of the one chosen made anew at the next frame. [replaced in wc3-run]", 1);
   set_name(0x6f2f32f0, "Error_Name", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f32f0, "fastcall: An error's name in the skin. [replaced in wc3-run]", 1);
+  set_name(0x6f2f40a0, "GameUI_IsIgnored", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2f40a0, "thiscall: Whether nothing of a player (below 12) is shown: their chat, their pings. The interface +0x1E0, a word each. [replaced in wc3-run]", 1);
   set_name(0x6f2f4200, "GameUI_IsMode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f4200, "thiscall: (a mode): is it the one now. [replaced in wc3-run]", 1);
   set_name(0x6f2f4330, "CommandCard_Register", SN_NOWARN | SN_FORCE);
@@ -1375,8 +1381,12 @@ static main() {
   set_func_cmt(0x6f2f8ef0, "thiscall: (a unit): a group's (0x6F382150), a hero's (0x6F376910) key pressed twice, an idle worker's (0x6F3575F0), the portrait (0x6F346FF0); unless a unit's followed. [replaced in wc3-run]", 1);
   set_name(0x6f2f9290, "GameUI_EnableSelect", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2f9290, "thiscall: Units chosen by the player (+0x2A0), their circles shown (+0x2A4): the two; off, what's chosen is let go. EnableSelect's. [replaced in wc3-run]", 1);
+  set_name(0x6f2fb360, "GameUI_TellGiven", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2fb360, "thiscall: The interface; gold, lumber, whose: the line of what one gave. [replaced in wc3-run]", 1);
   set_name(0x6f2fb480, "GameUI_ChatLine", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2fb480, "thiscall: A line of the chat: the player's number, the text, to whom (0 all, 1 allies, 2 observers, 3 one: the prefix; any other none), its seconds. 159 bytes with the prefix and the name. Needs +0x1AC, +0x3EC (the chat's frame). [replaced in wc3-run]", 1);
+  set_name(0x6f2fb690, "GameUI_ChatCame", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f2fb690, "thiscall: The interface; the message: +0x15 whose, +0x18 the text, +0x98 to whom.", 1);
   set_name(0x6f2fb7e0, "GameUI_SetMode", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f2fb7e0, "thiscall: (a mode, 1): how the mouse and keys are taken (+0x1B4 the one now; +0x210 a target asked for, +0x214 choosing). [replaced in wc3-run]", 1);
   set_name(0x6f2fb920, "GameUI_EndMode", SN_NOWARN | SN_FORCE);
@@ -1663,6 +1673,10 @@ static main() {
   set_func_cmt(0x6f33a960, "thiscall: (a texture's path): what UnitSetUsesAltIcon's units are drawn by. [replaced in wc3-run]", 1);
   set_name(0x6f33adc0, "Portrait_SetModel", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f33adc0, "thiscall: (the model's file, ...) The portrait frame's model. [replaced in wc3-run]", 1);
+  set_name(0x6f340a60, "Player_Gold", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f340a60, "thiscall [replaced in wc3-run]", 1);
+  set_name(0x6f340a80, "Player_Lumber", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f340a80, "thiscall [replaced in wc3-run]", 1);
   set_name(0x6f3421e0, "CommandButton_SetCharges", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3421e0, "thiscall: (how many). [replaced in wc3-run]", 1);
   set_name(0x6f342230, "CommandButton_ShowCharges", SN_NOWARN | SN_FORCE);
@@ -2495,6 +2509,8 @@ static main() {
   set_func_cmt(0x6f3bb840, "(IRRRRI)Hdestructable; [replaced in wc3-run]", 1);
   set_name(0x6f3bb890, "jass_CreateDeadDestructableZ", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bb890, "(IRRRRRI)Hdestructable; [replaced in wc3-run]", 1);
+  set_name(0x6f3bb8f0, "EnumDestructable_One", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f3bb8f0, "fastcall: ECX the widget, EDX what is asked: +4 the filter, +8 the state of the script, +0xC the object of the code. Passes by all but destructables. [replaced in wc3-run]", 1);
   set_name(0x6f3bb9a0, "jass_CreateItem", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f3bb9a0, "(IRR)Hitem; [replaced in wc3-run]", 1);
   set_name(0x6f3bb9d0, "EnumItemsInRect_Each", SN_NOWARN | SN_FORCE);
@@ -4331,6 +4347,10 @@ static main() {
   set_func_cmt(0x6f40fdf0, "thiscall: (the player; the id): one less, the player's told. [replaced in wc3-run]", 1);
   set_name(0x6f415bf0, "Player_Save", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f415bf0, "thiscall: (this: a player; the stream): each event's triggers (0x8020B to 0x80233, 0x80305 to 0x80318, 0x80260, 0x80261; virtual +0x50), then its state. [replaced in wc3-run]", 1);
+  set_name(0x6f416a00, "Player_AddGold", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f416a00, "thiscall: The player; how much, whether the upkeep, the taxes are taken, whether it is counted as gathered. [replaced in wc3-run]", 1);
+  set_name(0x6f416a40, "Player_AddLumber", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f416a40, "thiscall: As Player_AddGold. [replaced in wc3-run]", 1);
   set_name(0x6f416ba0, "Player_FireEvent", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f416ba0, "thiscall: (the event's number from 0x80200, its data; pops 8) a player's triggers told of an event. [replaced in wc3-run]", 1);
   set_name(0x6f419720, "Player_Load", SN_NOWARN | SN_FORCE);
@@ -4407,6 +4427,8 @@ static main() {
   set_func_cmt(0x6f43c200, "thiscall: 0x6F950404. [replaced in wc3-run]", 1);
   set_name(0x6f43cc60, "RegionEvent_Tell", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f43cc60, "thiscall: 0x6F95081C. [replaced in wc3-run]", 1);
+  set_name(0x6f43eb60, "Command_TradeResources", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f43eb60, "fastcall: ECX the command: +0x15 whose, +0x18 to whom, +0x1C gold, +0x20 lumber. Nothing if the map locks trading (flag 0x100), or has it among allies only (0x200) and the other is none. [replaced in wc3-run]", 1);
   set_name(0x6f43f620, "TriggerExecution_SendWake", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f43f620, "fastcall: ECX an execution, EDX its count of wakes (+0x90): the player's command 0x62 that wakes its thread a turn later (its sleep's timer went off). In no save: a sleep that ends as the game's saved is lost. [replaced in wc3-run]", 1);
   set_name(0x6f43fef0, "Sync_Send", SN_NOWARN | SN_FORCE);
@@ -5425,6 +5447,10 @@ static main() {
   set_func_cmt(0x6f53c510, "fastcall: EDX the command (+0x15 the player's slot, +0x18, +0x118, +0x218 the strings); pops 12. [replaced in wc3-run]", 1);
   set_name(0x6f53e670, "Net_IsRemote", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f53e670, "Is the net's provider (+0x2288) another than LOOP and NONE: a game by the net. [replaced in wc3-run]", 1);
+  set_name(0x6f53edd0, "Net_PlayerOf", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f53edd0, "fastcall: Which player a user of this computer (0) is. [replaced in wc3-run]", 1);
+  set_name(0x6f53f090, "Net_IsThere", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f53f090, "fastcall: Whether a user of this computer (0) is in a game. [replaced in wc3-run]", 1);
   set_name(0x6f53f160, "Net_InReplay", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f53f160, "Does a replay play. [replaced in wc3-run]", 1);
   set_name(0x6f53f350, "Net_RegisterEvent", SN_NOWARN | SN_FORCE);
@@ -5433,8 +5459,12 @@ static main() {
   set_func_cmt(0x6f53f390, "Net_RegisterEvent undone. [replaced in wc3-run]", 1);
   set_name(0x6f545840, "Game_StateChecksum", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f545840, "thiscall: The checksum of the game's state after a turn (Random_Next's state xor 0x17ab, counters, objects' fields, mixed with xor and rol 3) into [game+0x1c64]: what replays (block 0x22) and the network compare. Called from the turn at +0x551818 only when time went by in it, not when viewing a replay. [replaced in wc3-run]", 1);
+  set_name(0x6f5496a0, "Net_SetPlayer", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5496a0, "fastcall: One of the net's list given the number of their player; pops 4. [replaced in wc3-run]", 1);
   set_name(0x6f54f1b0, "Net_SelectProvider", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f54f1b0, "fastcall: ECX the provider's name ('TCPN' LAN, 'LOOP', 'BNET'), EDX 0: makes and sets it (0x6f6532e0); the main menu's LAN button (0x6f57db80) calls it. [replaced in wc3-run]", 1);
+  set_name(0x6f54f3f0, "Net_PlayerByPid", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f54f3f0, "fastcall: Which player one of the net is (the net's number, a user of this computer 0); 0xFF none. Once the game began; before, their number in the list. [replaced in wc3-run]", 1);
   set_name(0x6f5516e0, "Net_TurnDone", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5516e0, "A turn done: the net game's +0x1C68 one more. [replaced in wc3-run]", 1);
   set_name(0x6f552c69, "Game_OnChecksumMessage", SN_NOWARN | SN_FORCE);
@@ -5489,6 +5519,8 @@ static main() {
   set_func_cmt(0x6f5bc900, "fastcall: Its captions' path: UI\\Captions\\<name>.txt. [replaced in wc3-run]", 1);
   set_name(0x6f5bd1b0, "Net_Settings", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5bd1b0, "The settings: +0x404 a byte Net_JoinGame is given. [replaced in wc3-run]", 1);
+  set_name(0x6f5c0ee0, "Game_PlayersOfSlots", SN_NOWARN | SN_FORCE);
+  set_func_cmt(0x6f5c0ee0, "As a game begins: each slot's player, their name, the net's numbers told which player is whose. [replaced in wc3-run]", 1);
   set_name(0x6f5c49c0, "Menu_StartMap", SN_NOWARN | SN_FORCE);
   set_func_cmt(0x6f5c49c0, "-loadfile's map started, from inside the main menu's check. [replaced in wc3-run]", 1);
   set_name(0x6f5c5040, "Net_CreateGame", SN_NOWARN | SN_FORCE);

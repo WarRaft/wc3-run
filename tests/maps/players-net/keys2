@@ -1,0 +1,8 @@
+# The second player's.
++6000ms:key D
++6500ms:type Two early
++7000ms:key D
++8000ms:key 1B
++10000ms:key D
++10500ms:type Two late
++11000ms:key D

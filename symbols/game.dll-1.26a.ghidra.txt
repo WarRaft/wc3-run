@@ -542,6 +542,8 @@ Widget_Select 0x6f2c74e0 f
 Widget_MoveImages 0x6f2c7600 f
 Sprite_Words 0x6f2c8270 f
 Command_ToUnits 0x6f2ca800 f
+Command_Order 0x6f2cce10 f
+Command_Select 0x6f2cec70 f
 Ai_LoadScript 0x6f2db0f0 f
 jass_DebugBreak 0x6f2dc050 f
 jass_DisplayText 0x6f2dc060 f
@@ -672,6 +674,7 @@ jass_SetSlowChopping 0x6f2e32e0 f
 jass_GetCreepCamp 0x6f2e3d50 f
 UI_PanelChanged 0x6f2f3290 f
 Error_Name 0x6f2f32f0 f
+GameUI_IsIgnored 0x6f2f40a0 f
 GameUI_IsMode 0x6f2f4200 f
 CommandCard_Register 0x6f2f4330 f
 GameUI_Tooltip 0x6f2f4790 f
@@ -685,7 +688,9 @@ HeroBar_Anew 0x6f2f8a10 f
 GameUI_Error 0x6f2f8c30 f
 GameUI_CameraToUnit 0x6f2f8ef0 f
 GameUI_EnableSelect 0x6f2f9290 f
+GameUI_TellGiven 0x6f2fb360 f
 GameUI_ChatLine 0x6f2fb480 f
+GameUI_ChatCame 0x6f2fb690 f
 GameUI_SetMode 0x6f2fb7e0 f
 GameUI_EndMode 0x6f2fb920 f
 GameUI_EnableUserControl 0x6f2fc0f0 f
@@ -829,6 +834,8 @@ CommandCard_SetIcon 0x6f3379d0 f
 Mode_SendTarget 0x6f339d50 f
 Minimap_SetAltIcon 0x6f33a960 f
 Portrait_SetModel 0x6f33adc0 f
+Player_Gold 0x6f340a60 f
+Player_Lumber 0x6f340a80 f
 CommandButton_SetCharges 0x6f3421e0 f
 CommandButton_ShowCharges 0x6f342230 f
 CommandButtonData_Clear 0x6f3422f0 f
@@ -1245,6 +1252,7 @@ jass_CreateDestructable 0x6f3bb790 f
 jass_CreateDestructableZ 0x6f3bb7e0 f
 jass_CreateDeadDestructable 0x6f3bb840 f
 jass_CreateDeadDestructableZ 0x6f3bb890 f
+EnumDestructable_One 0x6f3bb8f0 f
 jass_CreateItem 0x6f3bb9a0 f
 EnumItemsInRect_Each 0x6f3bb9d0 f
 jass_ClearSelection 0x6f3bbaa0 f
@@ -2163,6 +2171,8 @@ Player_OwnsAgain 0x6f40fad0 f
 Player_AddTech 0x6f40fd30 f
 Player_RemoveTech 0x6f40fdf0 f
 Player_Save 0x6f415bf0 f
+Player_AddGold 0x6f416a00 f
+Player_AddLumber 0x6f416a40 f
 Player_FireEvent 0x6f416ba0 f
 Player_Load 0x6f419720 f
 Player_FireDeath 0x6f41ca40 f
@@ -2201,6 +2211,7 @@ PlayerStateEvent_Tell 0x6f43bd40 f
 TriggerEvent284_Tell 0x6f43c030 f
 UnitStateEvent_Tell 0x6f43c200 f
 RegionEvent_Tell 0x6f43cc60 f
+Command_TradeResources 0x6f43eb60 f
 TriggerExecution_SendWake 0x6f43f620 f
 Sync_Send 0x6f43fef0 f
 Save_ReadInfo 0x6f443860 f
@@ -2710,11 +2721,15 @@ NetGameLoadFile_Constructor 0x6f5341d0 f
 Replay_RecordMessage 0x6f537aa0 f
 Sync_Arrived 0x6f53c510 f
 Net_IsRemote 0x6f53e670 f
+Net_PlayerOf 0x6f53edd0 f
+Net_IsThere 0x6f53f090 f
 Net_InReplay 0x6f53f160 f
 Net_RegisterEvent 0x6f53f350 f
 Net_UnregisterEvent 0x6f53f390 f
 Game_StateChecksum 0x6f545840 f
+Net_SetPlayer 0x6f5496a0 f
 Net_SelectProvider 0x6f54f1b0 f
+Net_PlayerByPid 0x6f54f3f0 f
 Net_TurnDone 0x6f5516e0 f
 Game_OnChecksumMessage 0x6f552c69 f
 MapList_AddEntry 0x6f56d320 f
@@ -2742,6 +2757,7 @@ Movie_Play 0x6f5bc750 f
 Movie_File 0x6f5bc8a0 f
 Movie_Captions 0x6f5bc900 f
 Net_Settings 0x6f5bd1b0 f
+Game_PlayersOfSlots 0x6f5c0ee0 f
 Menu_StartMap 0x6f5c49c0 f
 Net_CreateGame 0x6f5c5040 f
 Net_JoinGame 0x6f5c5130 f

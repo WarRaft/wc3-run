@@ -1,0 +1,14 @@
+// Players' natives of two (MAP=players-net tests/maps/frame-events-net.sh): whose game it is,
+// a player's chat not shown, what the allies' menu gives told. Its script's JASS, that the host reads.
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../frame-events/map
+root=../frame-events-net/map
+
+[code]
+sources=src
+
+[build]
+out=build/map.w3x
