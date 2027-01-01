@@ -31,6 +31,7 @@ pub(super) const ITEM: u32 = id(b"item");
 pub(super) const DESTRUCTABLE: u32 = id(b"+w3d");
 pub(super) const WIDGET: u32 = id(b"+w3w");
 const PROJECTILE: u32 = id(b"+w3B");
+pub(super) const TRACKABLE: u32 = id(b"+trk");
 pub(super) const EFFECT: u32 = 0;
 const ANY: u32 = 1;
 pub(super) const ORDER: u32 = id(b"+ord");
@@ -67,6 +68,7 @@ const N_REMOVE_LOCATION: u32 = 0x6F3C_0DD0;
 const N_SAVE_LOCATION: u32 = 0x6F3C_A4A0;
 const N_LOAD_LOCATION: u32 = 0x6F3C_AD30;
 const N_LOCATION_AT: [u32; 2] = [0x6F3C_0E10, 0x6F3C_0E30];
+const N_TRIGGERING_TRACKABLE: u32 = 0x6F3C_3DA0;
 const N_SIDES: [u32; 4] = [0x6F3C_1940, 0x6F3C_1960, 0x6F3C_1980, 0x6F3C_19A0];
 
 static LISTS: Mutex<BTreeMap<Id, Vec<Id>>> = Mutex::new(BTreeMap::new());
@@ -335,7 +337,7 @@ pub(super) fn asked_now(by: usize) -> Option<u32> {
 
 /// What of the world a sprite's of.
 pub(super) fn with_sprite(cpu: &mut dyn Cpu, sprite: u32) -> Option<u32> {
-    every(cpu, ANY).into_iter().find(|&o| [WIDGET, EFFECT, PROJECTILE].into_iter().any(|k| is_a(cpu, o, k)) && rd(o + 0x28) == sprite)
+    every(cpu, ANY).into_iter().find(|&o| [WIDGET, EFFECT, PROJECTILE, TRACKABLE].into_iter().any(|k| is_a(cpu, o, k)) && rd(o + 0x28) == sprite)
 }
 
 /// Those a list holds of a class; of a type, if one's given.
@@ -403,7 +405,7 @@ fn let_by(c: &mut Call, all: Vec<u32>, filter: u32) -> Vec<Id> {
     let filter = if filter == 0 { 0 } else { hook::call_fast(c.cpu, FILTER_OF, filter, 0, &[]) };
     keep(filter);
     let mut lets = Vec::new();
-    for id in all.into_iter().map(id_of).collect::<Vec<_>>() {
+    for id in all.into_iter().map(numbers_of).collect::<Vec<_>>() {
         // (A filter may take some away.)
         let Some(o) = live(id) else { continue };
         if filter != 0 {
@@ -420,8 +422,13 @@ fn let_by(c: &mut Call, all: Vec<u32>, filter: u32) -> Vec<Id> {
     lets
 }
 
+/// The same as they are.
+pub(super) fn let_through(c: &mut Call, all: Vec<u32>, filter: u32) -> Vec<u32> {
+    let_by(c, all, filter).into_iter().filter_map(live).collect()
+}
+
 /// These, those the filter lets, put in the native's list.
-fn put(c: &mut Call, all: Vec<u32>, filter: u32) {
+pub(super) fn put(c: &mut Call, all: Vec<u32>, filter: u32) {
     let Some(l) = list(c, 0) else { return };
     for id in let_by(c, all, filter) {
         if let Some(o) = live(id) {
@@ -435,20 +442,20 @@ fn put(c: &mut Call, all: Vec<u32>, filter: u32) {
 fn through<const BUFFS: bool>(c: &mut Call) -> u64 {
     let all = if BUFFS { super::reforged_abilities::of_unit(c, true) } else { super::reforged_abilities::listed(c) };
     let (filter, code) = (c.arg(1), c.arg(2));
-    let lets: Vec<u32> = let_by(c, all, filter).into_iter().filter_map(live).collect();
+    let lets = let_through(c, all, filter);
     let any = !lets.is_empty();
     run(c, lets, code);
     any as u64
 }
 
-fn run(c: &mut Call, all: Vec<u32>, code: u32) {
+pub(super) fn run(c: &mut Call, all: Vec<u32>, code: u32) {
     if code == 0 {
         return;
     }
     let state = state(c.cpu);
     let code = hook::call_fast(c.cpu, OF_CODE, state, 0, &[code]);
     keep(code);
-    for id in all.into_iter().map(id_of).collect::<Vec<_>>() {
+    for id in all.into_iter().map(numbers_of).collect::<Vec<_>>() {
         let Some(o) = live(id).filter(|_| code != 0) else { continue };
         ASKED.lock().unwrap()[BY_CODE].push(o);
         with(&[0, 0], |r| {
@@ -503,7 +510,7 @@ fn enum_by_type(c: &mut Call) -> u64 {
 fn places(cpu: &mut dyn Cpu, base: u32, within: impl Fn(f32, f32) -> bool) -> Vec<u32> {
     let mut all = every(cpu, base);
     all.retain(|&o| {
-        (is_a(cpu, o, EFFECT) || comes_of(cpu, o, WIDGET) || comes_of(cpu, o, PROJECTILE)) && {
+        (is_a(cpu, o, EFFECT) || [WIDGET, PROJECTILE, TRACKABLE].into_iter().any(|k| comes_of(cpu, o, k))) && {
             let [x, y] = at_place(cpu, o);
             within(x, y)
         }
@@ -540,10 +547,14 @@ fn range_of(c: &mut Call, base: u32, filter: u32) -> u64 {
     0
 }
 
+/// A rect's: left, bottom, right, top.
+pub(super) fn sides(c: &mut Call, rect: u32) -> Option<[f32; 4]> {
+    (rect != 0).then(|| N_SIDES.map(|n| f32::from_bits(c.cpu.call(n, &[rect]))))
+}
+
 fn rect(c: &mut Call, base: u32, filter: u32) -> u64 {
     let r = c.arg(1);
-    if r != 0 {
-        let [left, bottom, right, top] = N_SIDES.map(|n| f32::from_bits(c.cpu.call(n, &[r])));
+    if let Some([left, bottom, right, top]) = sides(c, r) {
         let all = places(c.cpu, base, |x, y| (left..=right).contains(&x) && (bottom..=top).contains(&y));
         put(c, all, filter);
     }
@@ -666,6 +677,19 @@ macro_rules! enums {
     };
 }
 
+/// UjAPI's: trackables round a point, to a code.
+fn trackables_in_range(c: &mut Call) -> u64 {
+    let (at, filter, code) = (reals(c, 0), c.arg(3), c.arg(4));
+    let all = round(c.cpu, TRACKABLE, at);
+    let lets = let_through(c, all, filter);
+    run(c, lets, code);
+    0
+}
+
+fn triggering_trackable(c: &mut Call) -> u64 {
+    c.cpu.call(N_TRIGGERING_TRACKABLE, &[]) as u64
+}
+
 pub const NATIVES: &[&[Native]] = &[
     &[
         Native { name: "EnumUnitAbilities", signature: "(Hunit;Hboolexpr;C)B", handler: through::<false> },
@@ -702,6 +726,10 @@ pub const NATIVES: &[&[Native]] = &[
         Native { name: "HandleListEnumUnitAbilities", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: of_unit::<AN_ABILITY> },
         Native { name: "HandleListEnumUnitBuffs", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: of_unit::<A_BUFF> },
         Native { name: "HandleListEnumUnitOrders", signature: "(Hhandlelist;Hunit;Hboolexpr;)V", handler: orders_of_unit },
+        Native { name: "GetTriggerTrackable", signature: "()Htrackable;", handler: triggering_trackable },
+        Native { name: "GetFilterTrackable", signature: "()Htrackable;", handler: filtered::<TRACKABLE> },
+        Native { name: "GetEnumTrackable", signature: "()Htrackable;", handler: enumerated::<TRACKABLE> },
+        Native { name: "EnumTrackablesInRange", signature: "(RRRHboolexpr;C)V", handler: trackables_in_range },
         Native { name: "SaveHandleList", signature: "(Hhashtable;IIHhandlelist;)B", handler: save_handle },
         Native { name: "LoadHandleList", signature: "(Hhashtable;II)Hhandlelist;", handler: load_handle },
     ],

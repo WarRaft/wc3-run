@@ -1,0 +1,21 @@
+// UjAPI's natives of doodads (src/game/doodads.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=doodads tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=../reforged-objects/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/doodads.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/doodads-ujapi.w3x

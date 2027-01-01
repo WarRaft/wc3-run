@@ -121,6 +121,7 @@ pub mod platforms;
 pub mod maths;
 pub mod reforged;
 pub mod buffs;
+pub mod doodads;
 pub mod illusions;
 pub mod reforged_abilities;
 pub mod reforged_camera;

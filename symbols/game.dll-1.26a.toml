@@ -7644,7 +7644,7 @@ about = "(the sprite, whether): flag 0x80000."
 at = 0x6F01F620
 name = "World_Get"
 conv = "fastcall"
-about = "The world's drawing (CDoodads, 0x6FAAE794): +0x10 how many doodads, +0x14 where they are, 0x188 bytes each: +0 its number, +4 its type, bytes the other way, +8 its variation, +0xC x, y, z, +0x18 its angle, +0x1C three scales, +0x58 its model (0 out of view), +0x84 flags. Those of war3map.doo in its order; trees and other destructables aren't there."
+about = "The world's drawing (CDoodads, 0x6FAAE794): +0x10 how many doodads, +0x14 where they are, 0x188 bytes each: +0 its number, +4 its type, bytes the other way, +8 its variation, +0xC x, y, z, +0x18 its angle, +0x1C three scales, +0x28 its matrix, +0x58 its model (0 out of view), +0x80 its colour (ARGB), +0x84 flags (8 its own height, 0x10 no file, 0x8000000 hidden), +0x150 what its animation does, +0x154 which named one. Those of war3map.doo in its order; trees and other destructables aren't there."
 
 [[function]]
 at = 0x6F015570
@@ -10362,3 +10362,111 @@ at = 0x6F61C1B0
 name = "SimpleFrameNames_Forget"
 conv = "fastcall"
 about = "The same for simple frames."
+
+[[function]]
+at = 0x6F7833D0
+name = "Doodads_Add"
+conv = "thiscall"
+about = "(the world; its type with the bytes the other way, variation, x, y, z, angle, three scales; 0, 0, 0, flags 0x10, 8: its own height): one more, where it is; 0 for none. A variation its type has not, a scale of 0: by chance."
+
+[[function]]
+at = 0x6F77F3F0
+name = "Doodad_TakeOut"
+conv = "thiscall"
+about = "(the world; the doodad, what's to change: 1 its place, 2 and 4 its cover, 8 its looks, 0x10 its model): before a change."
+
+[[function]]
+at = 0x6F77F4E0
+name = "Doodad_PutBack"
+conv = "thiscall"
+about = "(the same as Doodad_TakeOut): after it, its matrix made anew."
+
+[[function]]
+at = 0x6F775510
+name = "Doodad_Matrix"
+conv = "thiscall"
+about = "(the world; the doodad, where 12 reals go): by its place, angle, scales. Pops 8."
+
+[[function]]
+at = 0x6F777870
+name = "Doodad_BeginAnimation"
+conv = "thiscall"
+about = "(the world; the doodad): as its model is made, as an animation is given, as the last has ended, by +0x150. Pops 4."
+
+[[function]]
+at = 0x6F771CC0
+name = "Doodad_Listen"
+conv = "thiscall"
+about = "(the world; the doodad): told when its instance's animation ends, by where the doodad is in memory."
+
+[[function]]
+at = 0x6F7717F0
+name = "Doodad_ModelFile"
+conv = "thiscall"
+about = "(the world; the doodad, where to, how much room): its model's file by its type. Pops 12."
+
+[[function]]
+at = 0x6F777D00
+name = "Doodad_Color"
+conv = "thiscall"
+about = "(the world; the doodad): each frame in view, its instance's colour: its own (+0x80) by the fog and the water. Pops 4."
+
+[[function]]
+at = 0x6F778390
+name = "Doodads_Frame"
+conv = "thiscall"
+about = "The doodads in view coloured and placed, each frame."
+
+[[function]]
+at = 0x6F77C680
+name = "Doodad_PutReplaceables"
+conv = "thiscall"
+about = "(the world; the doodad): no player's colour and its type's own texture on a model just made. Pops 4."
+
+[[function]]
+at = 0x6F779370
+name = "Doodads_Save"
+conv = "thiscall"
+about = "(the world; the save): those with a named animation by number, then a byte for each: sound, hidden. Pops 4."
+
+[[function]]
+at = 0x6F779590
+name = "Doodads_Load"
+conv = "thiscall"
+about = "(the world; the save): what Doodads_Save wrote; as many as it says, whatever the list."
+
+[[function]]
+at = 0x6F6FEFB0
+name = "TypeTable_Has"
+conv = "thiscall"
+about = "(a table of types, the world's +0xF4 doodads', +0xF8 destructables'; the type with the bytes the other way, 1, 0): whether it has it."
+
+[[function]]
+at = 0x6F3DC6E0
+name = "Trackable_Set"
+conv = "thiscall"
+about = "(a trackable; its model, where x, y, facing are): its values +0x30 x, +0x38 y, +0x40 facing (radians), its sprite +0x28."
+
+[[function]]
+at = 0x6F3DC740
+name = "Trackable_Place"
+conv = "thiscall"
+about = "(a trackable): its sprite on the ground at x, y, turned by its facing, its stand begun."
+
+[[function]]
+at = 0x6F507900
+name = "Instance_SetColor"
+conv = "fastcall"
+about = "(an instance, DL red; green, blue, whether what's on it too)."
+
+[[function]]
+at = 0x6F507740
+name = "Instance_SetAlpha"
+conv = "fastcall"
+about = "(an instance, DL alpha; whether what's on it too)."
+
+[[function]]
+at = 0x6F736110
+name = "Instance_SetPlayerColor"
+conv = "fastcall"
+about = "(an instance, a player's colour): its replaceables 1 and 2, the world editor's side."

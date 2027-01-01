@@ -523,6 +523,15 @@ pub(super) fn load_texture(cpu: &mut dyn Cpu, file: &str) -> Result<u32, String>
     Ok(t)
 }
 
+/// Whether the game can load one.
+pub(super) fn is_texture(cpu: &mut dyn Cpu, file: &str) -> bool {
+    let t = load_texture(cpu, file);
+    if let Ok(t) = t {
+        hook::call_fast(cpu, TEXTURE_UNREF, t, 0, &[]);
+    }
+    t.is_ok()
+}
+
 /// One change (`{"cmd": "set", "id", "points"?, "size"?, "visible"?,
 /// "text"?, "textures"?}`) made by the game's own functions: the points
 /// cleared and set again (`SetPoint`, `SetAbsPoint`), the size

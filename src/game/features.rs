@@ -193,6 +193,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_camera::forget();
     super::reforged_interface::forget();
     super::reforged_objects::forget();
+    super::doodads::forget();
     super::reforged_world::forget();
     super::reforged_equipment::map_opened(path);
     super::equipment_panel::forget();
@@ -247,8 +248,16 @@ fn register_native(cpu: &mut dyn Cpu, n: &Native) {
     let (f, name, sig) = match found {
         Some(x) => x,
         None => {
-            let h = n.handler;
-            let Ok(f) = cpu.thunk(0, std::sync::Arc::new(h)) else { return };
+            let (h, name) = (n.handler, n.name);
+            let handler = move |c: &mut Call| {
+                let was = crate::cpu::emu::fpu_held();
+                let r = h(c);
+                if crate::cpu::emu::fpu_back(was) {
+                    log::debug!("native {name}: a real left in the FPU");
+                }
+                r
+            };
+            let Ok(f) = cpu.thunk(0, std::sync::Arc::new(handler)) else { return };
             let x = (f, guest_str(n.name), guest_str(n.signature));
             THUNKS.lock().unwrap().push((n.name, x.0, x.1, x.2));
             x
@@ -293,6 +302,7 @@ pub fn install(cpu: &mut dyn Cpu) {
     super::reforged_camera::install(cpu);
     super::reforged_interface::install(cpu);
     super::reforged_objects::install(cpu);
+    super::doodads::install(cpu);
     super::reforged_world::install(cpu);
     super::reforged_equipment::install(cpu);
     super::equipment_panel::install(cpu);

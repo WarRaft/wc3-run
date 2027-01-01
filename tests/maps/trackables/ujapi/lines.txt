@@ -1,0 +1,9 @@
+a: is yes; x -99999.000; y -99999.000; z 0.000; h 0.000; s 1.000; ts 1.000; c 273454447; pc 15; 
+a turn: mx -0.448; my -0.448; mz 1.000; yaw 116.620; face 116.620; pitch 0.000; roll 0.000; vis yes; frozen no; 
+a model: model 'units\\human\\Footman\\Footman.mdl'; t0 'Textures\\Footman.blp'; t1 ''; t2 ''; m00 'Textures\\Footman.blp'; an 0; name 'Stand - 1'; px 100.000; pz -0.178; 
+b: is yes; x -99999.000; y -99999.000; z 0.000; h 0.000; s 1.000; ts 1.000; c 273454447; pc 15; 
+b turn: mx 0.525; my 0.525; mz 1.000; yaw 58.310; face 58.310; pitch 0.000; roll 0.000; vis yes; frozen no; 
+b model: model 'units\\human\\Peasant\\Peasant.mdl'; t0 'Textures\\Peasant.blp'; t1 ''; t2 ''; m00 'Textures\\Peasant.blp'; an 0; name 'Stand'; px 295.538; pz -0.148; 
+no model: is yes; x -99999.000; y -99999.000; z 0.000; h 0.000; s 1.000; ts 1.000; c 273454447; pc 15; 
+no model turn: mx 1.000; my 1.000; mz 1.000; yaw 0.000; face 0.000; pitch 0.000; roll 0.000; vis yes; frozen no; 
+no model model: model 'nothing.mdl'; t0 ''; t1 ''; t2 ''; m00 ''; an 0; name ''; px 700.000; pz 0.000; 

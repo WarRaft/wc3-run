@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1665 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+1820 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -23,7 +23,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | Natives | Module | Map | More |
 |---|---|---|---|
 | numbers, angles, bits, rawcodes | `maths.rs` | `maths` | |
-| places, turns, sizes, animations of a `war3image` (units, items, destructables, effects) | `war3images.rs` | `places` | |
+| places, turns, sizes, animations of a `war3image` (units, items, destructables, effects, trackables) | `war3images.rs` | `places`, `trackables` | below |
 | `handlelist` | `handlelists.rs` | `lists` | |
 | handles, groups, a unit's life and flight, items, timers | `handles.rs` | `lists` | |
 | buffs, abilities, illusions | `buffs.rs`, `illusions.rs` | `buffs` | [reforged-api](reforged-api.md), [extensions](extensions.md) |
@@ -43,6 +43,7 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | a spell's order: another, its own again, taken away | `ability_orders.rs` | `order-handles` | below |
 | what a frame's models are seen by (`camerahandle`) | `frame_cameras.rs` | `frame-cameras` | below |
 | a handle as another type's (`HandleTo...`), a colour of its parts | `conversions.rs` | `frame-cameras` | below |
+| doodads: made, removed, moved, turned, coloured, their models, textures, animations; round a place | `doodads.rs` | `doodads` | below |
 | a damage's flags, types, the amount before the armour | `reforged_damage.rs` | `unit-stats` | below |
 
 **Frames.** What's set is kept and put again on the UI a load makes (`Set`, in
@@ -207,12 +208,24 @@ handle is put only where there's one of that number.
   falls on is black till `FrameSetLight` (its: lit always). As the game does it
   ([extensions](extensions.md#light-framesetlight)).
 
+- **Doodads** (its: a crash at most sets, at removal, at showing). A number stays
+  its doodad's: one removed leaves it empty (`GetDoodadByIndex` null, the count
+  whole). `GetDoodadScale` is over the doodad's own size, 1 till it's set (its: 0
+  for the map's). One made stands on the game's cells for its type, its z its own
+  by `CreateDoodadZ`; of a destructable's type or none: null. Not frozen till set
+  (its: yes). Round a point by the radius (its: half of it), `nearestOnly` is the
+  nearest the filter lets (its: nothing).
+- **Trackables**: x, y are theirs (its: -99999), colours, flags, sizes what they
+  are (its: what was in memory). `CreateTrackable`'s facing the game takes for
+  radians: 90 is 116.62 degrees, as it's drawn and read; `SetTrackableFacing` is in
+  degrees. Once loaded they keep their player's colour (the game's: white).
+
 `GetUnitSelected` is what this computer has selected, as its: another for each
 player until `SyncSelections`.
 
 ## Left
 
-743, by subject: doodads 79, trackables 76, buffs 45, effects and lightnings
+588, by subject: buffs 45, effects and lightnings
 40, items 37, text tags 37, triggers and events 32, types converted 30,
 abilities 23, players 20, text files 15, variables synced 13, destructables 9,
 projectiles 8, frames 6, units 2, the rest 271. By what maps use first:

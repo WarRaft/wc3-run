@@ -38,6 +38,11 @@ fn a_model_is_read() {
         b
     };
     mdx.extend(chunk(b"MTLS", [material(&[0]), material(&[1, 0])].concat()));
+    let mut stand = b"Stand - 2".to_vec();
+    stand.resize(80, 0);
+    stand.extend(words(&[0, 1000, 0, 0, 2.5f32.to_bits()]));
+    stand.resize(132, 0);
+    mdx.extend(chunk(b"SEQS", stand));
     let mut bone = named_node("Bone_Head", 1);
     bone.extend(words(&[0, 0]));
     mdx.extend(chunk(b"BONE", bone));
@@ -56,6 +61,7 @@ fn a_model_is_read() {
     let p = parse(&mdx).unwrap();
     assert_eq!(p.textures, ["Textures\\Footman.blp", ""]);
     assert_eq!(p.materials, [vec![0], vec![1, 0]]);
+    assert_eq!(p.animations, [("Stand - 2".to_string(), 2.5)]);
     assert_eq!(p.nodes.iter().map(|n| (n.0, n.1.as_str())).collect::<Vec<_>>(), [(0, "Root"), (1, "Bone_Head"), (2, "Hand Right Ref"), (3, "SNDXABCD"), (4, "Sphere")]);
     assert_eq!(p.points, [(5, "Hand Right Ref".to_string())]);
 }

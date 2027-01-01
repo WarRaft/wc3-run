@@ -1,6 +1,6 @@
 //! UjAPI's natives of what has a place in the world: its `war3image` (a unit,
-//! an item, a destructable, an effect), and the same ones by the names of
-//! each (`SetSpecialEffectPitch`, `GetItemZ`); docs/ujapi.md says where ours
+//! an item, a destructable, an effect, a trackable), and the same ones by the
+//! names of each (`SetSpecialEffectPitch`, `GetItemZ`); docs/ujapi.md says where ours
 //! differ. One way of doing each for all: `place!` gives the names out.
 //!
 //! What the game has no place for is kept here by the agent's number and goes
@@ -58,6 +58,11 @@ const UNIT_TINT: u32 = 0x2D4;
 /// axes (`M_STAND`).
 const HEIGHTS: [u32; 2] = [0x6F28_1F50, 0x6F2A_B680];
 const STAND: u32 = 0x6F28_2160;
+/// A sprite's player's colour (fastcall: the sprite, -1; the colour).
+const SPRITE_COLOR: u32 = 0x6F31_4C80;
+/// A trackable's model put where it is: on the ground, turned by its facing
+/// alone (thiscall; once loaded too).
+const TRACKABLE_PUT: u32 = 0x6F3D_C740;
 
 /// What moves a unit (0: it doesn't move); a sprite's place, its turn, given
 /// each frame by a function (fastcall: the sprite, which; the function,
@@ -212,7 +217,10 @@ pub(super) fn thing(cpu: &mut dyn Cpu, handle: u32) -> Option<u32> {
         0 => hook::call_fast(cpu, EFFECT_OF, handle, 0, &[]),
         o => o,
     };
-    if o == 0 { None } else { agent(cpu, id_of(o)) }
+    if o == 0 {
+        return super::handlelists::object(cpu, handle).filter(|&o| effects::is_trackable(o));
+    }
+    agent(cpu, id_of(o))
 }
 
 fn first(c: &mut Call) -> Option<u32> {
@@ -388,6 +396,13 @@ fn move_to(c: &mut Call, x: Option<f32>, y: Option<f32>) {
             to.iter().zip(0..).for_each(|(v, i)| wr(at + i * 4, v.to_bits()));
             hook::call_fast(c.cpu, PUT, place, 0, &[at]);
         }),
+        _ if effects::is_trackable(o) => {
+            let z = match put_of(id_of(o)).z {
+                Some(z) => z,
+                None => with(&[to[0].to_bits(), to[1].to_bits(), 0], |at| units::ground(c.cpu, at)),
+            };
+            return effects::move_to_point(c.cpu, o, to, Some(z));
+        }
         _ => return effects::move_to_point(c.cpu, o, to, None),
     }
     place(c.cpu, o);
@@ -460,6 +475,9 @@ fn z(c: &mut Call) -> u64 {
 
 fn put_z(c: &mut Call, z: f32) {
     let Some(o) = first(c) else { return };
+    if effects::is_trackable(o) {
+        change(c.cpu, o, |p| p.z = Some(z));
+    }
     if is_effect(o) {
         return effects::move_to_point(c.cpu, o, effects::place_of(o).map_or([0.0; 2], |[x, y, _]| [x, y]), Some(z));
     }
@@ -526,8 +544,7 @@ fn in_range(a: Option<[f32; 2]>, b: Option<[f32; 2]>, far: Option<f32>) -> u64 {
 
 fn point(c: &mut Call, n: u32) -> Option<[f32; 2]> {
     let h = c.arg(n);
-    let o = thing(c.cpu, h)?;
-    Some(at_place(c.cpu, o))
+    super::doodads::place_of(h).or_else(|| thing(c.cpu, h).map(|o| at_place(c.cpu, o)))
 }
 
 fn is_in_range(c: &mut Call) -> u64 {
@@ -554,6 +571,9 @@ fn is_in_range_loc(c: &mut Call) -> u64 {
 fn look(cpu: &mut dyn Cpu, o: u32) -> Look {
     effects::look_of(o).unwrap_or_else(|| {
         let mut l = Look { uj: true, ..Look::default() };
+        if effects::is_trackable(o) {
+            l.turn[0] = effects::facing_of(o);
+        }
         if let (AN_ITEM | A_DESTRUCTABLE, Some(s)) = (kind(o), sprite(o)) {
             l.turn[0] = with(&[0; 9], |m| {
                 method(cpu, s, M_AXES_NOW, &[m]);
@@ -573,6 +593,9 @@ fn turn(c: &mut Call, f: impl FnOnce(&mut Look)) -> u64 {
         f(l);
     });
     if is_effect(o) {
+        if effects::is_trackable(o) {
+            effects::face_trackable(c.cpu, o, now.turn[0]);
+        }
         effects::dress(c.cpu, o, s, &now);
     } else {
         if kind(o) == A_UNIT {
@@ -1010,6 +1033,9 @@ pub(super) fn set_frozen(c: &mut Call) -> u64 {
 // In a hashtable.
 
 fn save_handle(c: &mut Call) -> u64 {
+    if sprites::key_of(c.arg(3)).is_some() {
+        return super::reforged_interface::save_frame(c);
+    }
     let args = [0, 1, 2, 3].map(|n| c.arg(n));
     native(c, N_SAVE_AGENT, &args) as u64
 }
@@ -1017,24 +1043,50 @@ fn save_handle(c: &mut Call) -> u64 {
 /// (Whatever's saved there: the game's own don't ask what it is.)
 fn load_handle(c: &mut Call) -> u64 {
     let args = [0, 1, 2].map(|n| c.arg(n));
-    native(c, N_LOAD_EFFECT, &args) as u64
+    // (A number of ours the game would take for an agent's.)
+    let ours = super::reforged_interface::load_frame(c);
+    if sprites::key_of(ours as u32).is_some() { ours } else { native(c, N_LOAD_EFFECT, &args) as u64 }
 }
 
 // The hooks, the save.
 
+fn on_trackable_put(c: &mut Call, original: u32) -> u32 {
+    let o = c.ecx;
+    let r = hook::call_fast(c.cpu, original, o, c.edx, &[]);
+    put_trackable(c.cpu, o);
+    r
+}
+
+/// Its own height, its turn and size, which the game doesn't know of.
+fn put_trackable(cpu: &mut dyn Cpu, o: u32) {
+    if let (Some([x, y, _]), Some(z)) = (effects::place_of(o), put_of(id_of(o)).z) {
+        effects::move_to_point(cpu, o, [x, y], Some(z));
+    }
+    let Some(s) = sprite(o) else { return };
+    // (Loaded, its model has no player's textures.)
+    hook::call_fast(cpu, SPRITE_COLOR, s, u32::MAX, &[rd(o + COLOR) & 0xFF]);
+    if let Some(look) = effects::look_of(o) {
+        effects::dress(cpu, o, s, &look);
+    }
+}
+
 type Around = fn(&mut Call, u32) -> u32;
 
-const AROUND: &[(u32, u16, Around)] = &[(HEIGHTS[0], 16, on_height), (HEIGHTS[1], 16, on_height), (STAND, 8, on_stand)];
+/// Off till something's kept; always on: a trackable's, whose player's colour
+/// a load leaves out.
+const AROUND: &[(u32, u16, Around)] = &[(HEIGHTS[0], 16, on_height), (HEIGHTS[1], 16, on_height), (STAND, 8, on_stand), (TRACKABLE_PUT, 0, on_trackable_put)];
 
 pub fn install(cpu: &mut dyn Cpu) {
     for &(at, pop, f) in AROUND {
         let original = std::sync::Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed)) as u64);
-        match hook::switchable(cpu, at, pop, handler, false) {
+        match hook::switchable(cpu, at, pop, handler, at == TRACKABLE_PUT) {
             Ok(sw) => {
                 original.store(sw.original, Ordering::Relaxed);
-                HOOKS.lock().unwrap().push(sw);
+                if at != TRACKABLE_PUT {
+                    HOOKS.lock().unwrap().push(sw);
+                }
             }
             Err(e) => log::error!("war3images: the hook at {at:#x}: {e}"),
         }
@@ -1094,8 +1146,10 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
         }
     }
     for id in all.keys().chain(turned.iter().filter(|id| !all.contains_key(id))) {
-        if let Some(o) = agent(cpu, *id).filter(|&o| !is_effect(o)) {
-            place(cpu, o);
+        match agent(cpu, *id) {
+            Some(o) if !is_effect(o) => place(cpu, o),
+            Some(o) if effects::is_trackable(o) => put_trackable(cpu, o),
+            _ => {}
         }
     }
     Ok(())
@@ -1107,7 +1161,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
 /// before the name and after it, the arguments (`$` the type), the result.
 macro_rules! place {
     ($name:literal, $type:literal, $($before:literal $after:literal ($($arg:literal)*) $ret:tt $f:expr;)+) => {
-        &[$(Native { name: concat!($before, $name, $after), signature: concat!("(", $($arg,)* ")", $ret), handler: $f }),+]
+        &[$(Native { name: concat!($before, $name, $after), signature: concat!("(", $($arg,)* ")", $ret), handler: |c| super::doodads::or_own(c, concat!($before, "Doodad", $after), $f) }),+]
     };
 }
 
@@ -1261,19 +1315,23 @@ macro_rules! in_hashtables {
 pub const NATIVES: &[&[Native]] = &[
     points!("War3Image", "war3image"),
     points!("SpecialEffect", "effect"),
+    points!("Trackable", "trackable"),
     all!("War3Image", "war3image"),
     all!("SpecialEffect", "effect"),
+    all!("Trackable", "trackable"),
     all!("Widget", "widget"),
     all!("Unit", "unit"),
     all!("Item", "item"),
     all!("Destructable", "destructable"),
     but_units!("War3Image", "war3image"),
     but_units!("SpecialEffect", "effect"),
+    but_units!("Trackable", "trackable"),
     but_units!("Widget", "widget"),
     but_units!("Item", "item"),
     but_units!("Destructable", "destructable"),
     settable_points!("War3Image", "war3image"),
     settable_points!("SpecialEffect", "effect"),
+    settable_points!("Trackable", "trackable"),
     settable_points!("Widget", "widget"),
     settable_points!("Destructable", "destructable"),
     over_ground!("War3Image", "war3image"),
@@ -1286,8 +1344,10 @@ pub const NATIVES: &[&[Native]] = &[
     faced!("Item", "item"),
     faced!("Destructable", "destructable"),
     effects_own!("SpecialEffect", "effect"),
+    effects_own!("Trackable", "trackable"),
     seen!("War3Image", "war3image"),
     seen!("SpecialEffect", "effect"),
+    seen!("Trackable", "trackable"),
     seen!("Widget", "widget"),
     safe!("War3Image", "war3image"),
     safe!("Widget", "widget"),
@@ -1296,6 +1356,7 @@ pub const NATIVES: &[&[Native]] = &[
     made_safe!("Widget", "widget"),
     animated!("War3Image", "war3image"),
     animated!("SpecialEffect", "effect"),
+    animated!("Trackable", "trackable"),
     animated!("Widget", "widget"),
     animated!("Item", "item"),
     in_hashtables!("War3Image", "war3image"),

@@ -346,6 +346,22 @@ pub fn state() -> Option<&'static mut State> {
     unsafe { p.as_mut() }
 }
 
+/// The FPU's stack as it is: its top, which are empty. (None: no guest's
+/// processor here.)
+pub fn fpu_held() -> Option<(u32, u32)> {
+    state().map(|s| (s.fpu.top as u32, s.fpu.empty as u32))
+}
+
+/// The FPU's stack as it was: what the guest's functions a handler called
+/// left there (a real it gives that no one took; eight such and the next
+/// real is no number). Whether there was something.
+pub fn fpu_back(was: Option<(u32, u32)>) -> bool {
+    let (Some((top, empty)), Some(s)) = (was, state()) else { return false };
+    let now = (s.fpu.top as u32, s.fpu.empty as u32);
+    (s.fpu.top, s.fpu.empty) = (top as _, empty as _);
+    now != (top, empty)
+}
+
 /// A handler's call of the guest that won't return: the guest went on past
 /// the handler (an exception caught above it). Thrown by [`Cpu::call`] and
 /// caught by [`thunk`], so only the handler's own Rust frames are unwound

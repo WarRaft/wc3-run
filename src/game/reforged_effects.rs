@@ -32,6 +32,13 @@ const Y: u32 = 0x98;
 const Z: u32 = 0x9C;
 const M_GONE: u32 = 0x5C;
 const STOP_TIMER: u32 = 0x6F47_7D30;
+/// A trackable (its methods): a sprite as an effect's, its x, y and facing
+/// (radians) each a value with its own method to put it (where the real is, 1). On the
+/// ground, whatever height's put.
+const A_TRACKABLE: u32 = 0x6F94_C33C;
+const TRACKABLE_VALUES: [u32; 3] = [0x2C, 0x34, 0x3C];
+const SPRITE_PLACE: u32 = 0xC0;
+const SPRITE_PUT: u32 = 0x6F4D_3180;
 /// A widget's: its colour of a player (thiscall: the player, -1 for none;
 /// the colour), the seconds between two animations (thiscall: a real).
 const WIDGET_COLOR: u32 = 0x6F26_B890;
@@ -188,6 +195,32 @@ fn at_point(effect: u32) -> bool {
     rd(effect) == AT_POINT
 }
 
+pub(super) fn is_trackable(o: u32) -> bool {
+    rd(o) == A_TRACKABLE
+}
+
+/// Not on something: in the world by itself.
+fn by_itself(o: u32) -> bool {
+    at_point(o) || is_trackable(o)
+}
+
+/// A trackable's facing, in radians.
+pub(super) fn facing_of(trackable: u32) -> f32 {
+    real(trackable + TRACKABLE_VALUES[2] + 4)
+}
+
+fn put_value(cpu: &mut dyn Cpu, trackable: u32, which: usize, v: f32) {
+    let value = trackable + TRACKABLE_VALUES[which];
+    let at = heap::alloc(4);
+    wr(at, v.to_bits());
+    hook::call_fast(cpu, rd(rd(value)), value, 0, &[at, 1]);
+    heap::free(at);
+}
+
+pub(super) fn face_trackable(cpu: &mut dyn Cpu, trackable: u32, radians: f32) {
+    put_value(cpu, trackable, 2, radians);
+}
+
 /// A native's real, None for one that's no number.
 fn number(c: &mut Call, n: u32) -> Option<f32> {
     let at = c.arg(n);
@@ -232,13 +265,23 @@ pub(super) fn all_looks() -> Vec<Id> {
 
 /// Where one at a point is; none for one that's attached.
 pub(super) fn place_of(e: u32) -> Option<[f32; 3]> {
+    if is_trackable(e) {
+        let [x, y, _] = TRACKABLE_VALUES.map(|v| real(e + v + 4));
+        return Some([x, y, sprite_of(e).map_or(0.0, |s| real(s + SPRITE_PLACE + 8))]);
+    }
     at_point(e).then(|| [X, Y, Z].map(|p| real(e + p)))
 }
 
 /// Moved there, its height as it was for none.
 pub(super) fn move_to_point(cpu: &mut dyn Cpu, e: u32, [x, y]: [f32; 2], z: Option<f32>) {
     if at_point(e) {
-        move_to(cpu, e, [x, y, z.unwrap_or(real(e + Z))]);
+        return move_to(cpu, e, [x, y, z.unwrap_or(real(e + Z))]);
+    }
+    if let Some(s) = sprite_of(e).filter(|_| is_trackable(e)) {
+        put_value(cpu, e, 0, x);
+        put_value(cpu, e, 1, y);
+        let z = z.unwrap_or(real(s + SPRITE_PLACE + 8));
+        hook::call_fast(cpu, SPRITE_PUT, s, 0, &[x, y, z].map(f32::to_bits));
     }
 }
 
@@ -310,7 +353,7 @@ fn set_position_loc(c: &mut Call) -> u64 {
 /// Its axes given to its sprite; one attached has its size alone, put in as
 /// it's placed.
 pub(super) fn dress(cpu: &mut dyn Cpu, e: u32, s: u32, look: &Look) {
-    if !at_point(e) {
+    if !by_itself(e) {
         return attach(cpu, e, s);
     }
     let at = heap::alloc(36);
@@ -383,7 +426,7 @@ fn set_number(c: &mut Call, m: u32) -> u64 {
 /// its own on (the hook puts both together).
 pub(super) fn attach(cpu: &mut dyn Cpu, e: u32, s: u32) {
     let instance = rd(s + INSTANCE);
-    if !at_point(e) && instance != 0 {
+    if !by_itself(e) && instance != 0 {
         kept(|k| k.attached.insert(instance, id_of(e)));
         switch(true);
         hook::call_fast(cpu, INSTANCE_SPEED, instance, 1, &[1.0f32.to_bits()]);

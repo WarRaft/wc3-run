@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 20;
+const VERSION: u32 = 21;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -1466,6 +1466,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::type_fields::save(&mut w);
     crate::game::ability_orders::save(&mut w);
     crate::game::frame_cameras::save(&mut w);
+    crate::game::doodads::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1618,7 +1619,9 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_sounds::load(cpu, &mut r)?;
         crate::game::reforged_camera::load(cpu, &mut r)?;
         crate::game::reforged_interface::load(cpu, &mut r)?;
-        crate::game::reforged_objects::load(cpu, &mut r)?;
+        let colours = crate::game::reforged_objects::load(cpu, &mut r, version < 21)?;
+        crate::game::doodads::forget();
+        crate::game::doodads::load_colours(cpu, colours);
         crate::game::reforged_world::load(cpu, &mut r)?;
         crate::game::reforged_equipment::load(cpu, &mut r)?;
         crate::game::equipment_panel::load(cpu, &mut r)?;
@@ -1634,6 +1637,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::reforged_camera::forget();
         crate::game::reforged_interface::forget();
         crate::game::reforged_objects::forget();
+        crate::game::doodads::forget();
         crate::game::reforged_world::forget();
         crate::game::reforged_equipment::forget();
         crate::game::equipment_panel::forget();
@@ -1679,6 +1683,9 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     } else {
         crate::game::ability_orders::forget();
         crate::game::frame_cameras::forget();
+    }
+    if version >= 21 {
+        crate::game::doodads::load(cpu, &mut r)?;
     }
     Ok(waiting)
 }

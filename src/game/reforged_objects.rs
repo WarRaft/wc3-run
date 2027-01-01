@@ -1,13 +1,11 @@
-//! Reforged's natives of destructables, doodads (docs/reforged-api.md). A
+//! Reforged's natives of destructables (docs/reforged-api.md). A
 //! destructable is made by the game's own native, then given its looks: a
 //! skin, a player's colour, a tint, a lean. The game brings a destructable's
 //! look up by its type in few places, the same ones when it dies, is raised
 //! and is loaded: around them the skin's type stands for its own, and the
 //! rest is put again. Its pathing, life, sounds stay its type's. What's
 //! given is kept here, by the number that a save keeps, and goes in the save
-//! with ours. A doodad is one of the map's (war3map.doo) by its place in the
-//! game's list; its animation the game saves itself, its colour is kept here.
-//! A null destructable, one removed, an index out of the list: nothing (0).
+//! with ours. A null destructable, one removed: nothing (0).
 
 use super::reforged_abilities::{agent, id_of, method};
 use super::reforged_items::{animate, record};
@@ -120,36 +118,8 @@ const WIDGET_COLOR: u32 = 0x6F26_B890;
 const DEATH: u32 = 1;
 const STAND: u32 = 4;
 
-/// The map's doodads: how many, where they are, one's size; one's number,
-/// type (its bytes the other way), variation, place, angle, scales, its
-/// model's instance.
-const WORLD: u32 = 0x6FAA_E794;
-const COUNT: u32 = 0x10;
-const LIST: u32 = 0x14;
-const DOODAD: u32 = 0x188;
-const D_INDEX: u32 = 0;
-const D_TYPE: u32 = 4;
-const D_VARIATION: u32 = 8;
-const D_PLACE: u32 = 0xC;
-const D_ANGLE: u32 = 0x18;
-const D_SCALE: u32 = 0x1C;
-const D_INSTANCE: u32 = 0x58;
-/// Theirs (thiscall: the world): those in a circle (where its x and y are,
-/// the radius, the list to, the type, whether by how near), in a rect (4
-/// floats' place, the list to, the type), one's animation (its number, the
-/// name, whether by chance, 0), one's model just made (the doodad).
-const IN_CIRCLE: u32 = 0x6F77_98F0;
-const IN_RECT: u32 = 0x6F77_9BD0;
-const ANIMATE: u32 = 0x6F77_91B0;
-const INSTANCE_MADE: u32 = 0x6F77_1870;
-/// A sprite's colour of a player (fastcall: the sprite, the player; the
-/// colour): of a sprite it takes its instance alone.
+/// A sprite's player's colour (fastcall: the sprite, -1; the colour).
 const SPRITE_COLOR: u32 = 0x6F31_4C80;
-const SPRITE_INSTANCE: u32 = 0x20;
-/// A rect by its handle (fastcall), its 4 floats; storm's `SMemFree`.
-const RECT_OF: u32 = 0x6F3B_DB90;
-const RECT: u32 = 0x24;
-const FREE: u32 = 0x6F6E_B558;
 
 type Id = (u32, u32);
 
@@ -185,13 +155,11 @@ struct Kept {
     images: BTreeMap<Id, Look>,
     /// Those by where they are.
     at: HashMap<u32, Id>,
-    /// Doodads' colours by their numbers.
-    doodads: BTreeMap<u32, u32>,
 }
 
 static KEPT: Mutex<Option<Kept>> = Mutex::new(None);
-/// Those of destructables, those of doodads, the one always on.
-static HOOKS: Mutex<[Vec<hook::Switch>; 3]> = Mutex::new([const { Vec::new() }; 3]);
+/// Those of what's kept, the one always on.
+static HOOKS: Mutex<[Vec<hook::Switch>; 2]> = Mutex::new([const { Vec::new() }; 2]);
 
 fn kept<R>(f: impl FnOnce(&mut Kept) -> R) -> R {
     f(KEPT.lock().unwrap().get_or_insert_default())
@@ -612,143 +580,11 @@ fn on_name(c: &mut Call, original: u32) -> u32 {
     hook::call_fast(c.cpu, original, of, edx, &[])
 }
 
-// Doodads.
-
-/// The map's doodad by its number, 0 for none.
-fn doodad(c: &Call) -> u32 {
-    let (world, i) = (rd(WORLD), c.arg(0));
-    if world == 0 || i as i32 >= 0 && i >= rd(world + COUNT) || (i as i32) < 0 { 0 } else { rd(world + LIST) + i * DOODAD }
-}
-
-fn field(c: &Call, at: u32) -> u64 {
-    let d = doodad(c);
-    if d == 0 { 0 } else { rd(d + at) as u64 }
-}
-
-fn doodads(_: &mut Call) -> u64 {
-    let world = rd(WORLD);
-    if world == 0 { 0 } else { rd(world + COUNT) as u64 }
-}
-
-fn doodad_id(c: &mut Call) -> u64 {
-    (field(c, D_TYPE) as u32).swap_bytes() as u64
-}
-
-fn doodad_variation(c: &mut Call) -> u64 {
-    field(c, D_VARIATION)
-}
-
-fn doodad_place<const AXIS: u32>(c: &mut Call) -> u64 {
-    field(c, D_PLACE + AXIS * 4)
-}
-
-fn doodad_scale<const AXIS: u32>(c: &mut Call) -> u64 {
-    field(c, D_SCALE + AXIS * 4)
-}
-
-/// In degrees, 0 to 360: the file's and the game's is in radians.
-fn doodad_yaw(c: &mut Call) -> u64 {
-    let angle = f32::from_bits(field(c, D_ANGLE) as u32);
-    angle.to_degrees().rem_euclid(360.0).to_bits() as u64
-}
-
-/// 1.26a's war3map.doo has an angle alone: no pitch, no roll, not by the
-/// model's axes.
-fn none(_: &mut Call) -> u64 {
-    0
-}
-
-fn animate_doodad(c: &mut Call) -> u64 {
-    let (d, name, by_chance) = (doodad(c), c.arg(1), c.arg(2));
-    let name = super::frames::text(c.cpu, name);
-    if d != 0 && !name.is_empty() {
-        let at = super::frames::guest_cstr(&name);
-        hook::call_fast(c.cpu, ANIMATE, rd(WORLD), 0, &[rd(d + D_INDEX), at, by_chance, 0]);
-        heap::free(at);
-    }
-    0
-}
-
-fn paint(cpu: &mut dyn Cpu, d: u32, color: u32) {
-    if rd(d + D_INSTANCE) != 0 {
-        hook::call_fast(cpu, SPRITE_COLOR, d + D_INSTANCE - SPRITE_INSTANCE, u32::MAX, &[color]);
-    }
-}
-
-/// Kept for the model made anew when it's in view again.
-fn color_doodad(cpu: &mut dyn Cpu, i: u32, color: u32) {
-    if color < 16 {
-        switch(1, true);
-        kept(|k| k.doodads.insert(i, color));
-        paint(cpu, rd(rd(WORLD) + LIST) + i * DOODAD, color);
-    }
-}
-
-fn set_doodad_color(c: &mut Call) -> u64 {
-    if doodad(c) != 0 {
-        let (i, color) = (c.arg(0), c.arg(1));
-        color_doodad(c.cpu, i, color);
-    }
-    0
-}
-
-/// Those the game finds (`f` with where its list goes), as `SetDoodadAnimation` does.
-fn found(cpu: &mut dyn Cpu, f: impl FnOnce(&mut dyn Cpu, u32)) -> Vec<u32> {
-    with(&[0; 4], |list| {
-        f(cpu, list);
-        let at = rd(list + 8);
-        let all = (0..rd(list + 4)).map(|i| rd(at + i * 4)).collect();
-        if at != 0 {
-            hook::call_fast(cpu, FREE, 0, 0, &[at, 0x6F87_5C68, 0xA29, 0]);
-        }
-        all
-    })
-}
-
-fn set_doodads_color(c: &mut Call) -> u64 {
-    let [x, y, radius] = [0, 1, 2].map(|n| rd(c.arg(n)));
-    let (of, nearest, color) = (c.arg(3), c.arg(4), c.arg(5));
-    let world = rd(WORLD);
-    if world == 0 {
-        return 0;
-    }
-    let all = with(&[x, y], |at| found(c.cpu, |cpu, list| {
-        hook::call_fast(cpu, IN_CIRCLE, world, 0, &[at, radius, list, of, nearest]);
-    }));
-    let many = if nearest != 0 { 1 } else { all.len() };
-    all.into_iter().take(many).for_each(|i| color_doodad(c.cpu, i, color));
-    0
-}
-
-fn set_doodads_color_rect(c: &mut Call) -> u64 {
-    let (rect, of, color) = (c.arg(0), c.arg(1), c.arg(2));
-    let (r, world) = (hook::call_fast(c.cpu, RECT_OF, rect, 0, &[]), rd(WORLD));
-    if r == 0 || world == 0 {
-        return 0;
-    }
-    let all = found(c.cpu, |cpu, list| {
-        hook::call_fast(cpu, IN_RECT, world, 0, &[r + RECT, list, of]);
-    });
-    all.into_iter().for_each(|i| color_doodad(c.cpu, i, color));
-    0
-}
-
-fn on_instance(c: &mut Call, original: u32) -> u32 {
-    let (world, edx, d) = (c.ecx, c.edx, c.arg(0));
-    let r = hook::call_fast(c.cpu, original, world, edx, &[d]);
-    let i = rd(d + D_INDEX);
-    if let Some(color) = kept(|k| k.doodads.get(&i).copied()) {
-        paint(c.cpu, d, color);
-    }
-    r
-}
-
 // The hooks, the save.
 
 type Around = fn(&mut Call, u32) -> u32;
 
-/// Off till something is kept: a destructable's, a doodad's (1). Always on:
-/// one made (2).
+/// Off till something is kept. Always on: one made (1).
 const AROUND: &[(u32, u16, Around, usize)] = &[
     (MOVES, 8, on_moves, 0),
     (STILL, 0, on_still, 0),
@@ -760,8 +596,7 @@ const AROUND: &[(u32, u16, Around, usize)] = &[
     (IMAGE_LIT, 4, on_image_lit, 0),
     (IMAGE_LOADED, 0, on_image_loaded, 0),
     (NAME, 0, on_name, 0),
-    (INSTANCE_MADE, 4, on_instance, 1),
-    (MADE, 24, on_made, 2),
+    (MADE, 24, on_made, 1),
 ];
 
 pub fn install(cpu: &mut dyn Cpu) {
@@ -769,7 +604,7 @@ pub fn install(cpu: &mut dyn Cpu) {
         let original = std::sync::Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: crate::cpu::Handler = std::sync::Arc::new(move |c: &mut Call| f(c, o.load(Ordering::Relaxed)) as u64);
-        match hook::switchable(cpu, at, pop, handler, which == 2) {
+        match hook::switchable(cpu, at, pop, handler, which == 1) {
             Ok(sw) => {
                 original.store(sw.original, Ordering::Relaxed);
                 HOOKS.lock().unwrap()[which].push(sw);
@@ -787,7 +622,6 @@ fn switch(which: usize, on: bool) {
 pub fn forget() {
     if KEPT.lock().unwrap().take().is_some() {
         switch(0, false);
-        switch(1, false);
     }
 }
 
@@ -800,11 +634,6 @@ pub fn save(w: &mut Vec<u8>) {
                 let ([t, tint], [c, color]) = (of(l.tint), of(l.color));
                 [id.0, id.1, l.skin, t, tint, c, color, l.lean[0].to_bits(), l.lean[1].to_bits()].into_iter().for_each(|v| saved::u32(w, v));
             }
-        }
-        saved::u32(w, k.doodads.len() as u32);
-        for (&i, &color) in &k.doodads {
-            saved::u32(w, i);
-            saved::u32(w, color);
         }
     });
 }
@@ -821,13 +650,11 @@ fn read_looks(r: &mut saved::Reader) -> Result<BTreeMap<Id, Look>, String> {
     Ok(looks)
 }
 
-pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
+/// (`doodads`: a save from before has their colours after these, given back.)
+pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader, doodads: bool) -> Result<Vec<(u32, u32)>, String> {
     forget();
     let (looks, last, images) = (read_looks(r)?, read_looks(r)?, read_looks(r)?);
-    let mut doodads = Vec::new();
-    for _ in 0..r.u32()? {
-        doodads.push((r.u32()?, r.u32()?));
-    }
+    let colours = if doodads { (0..r.u32()?).map(|_| Ok((r.u32()?, r.u32()?))).collect::<Result<_, String>>()? } else { Vec::new() };
     // The model and its animation are the save's, the rest is brought up
     // after this (`on_loaded`, `on_image_loaded`).
     for (id, look) in looks {
@@ -839,9 +666,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
         switch(0, true);
     }
     kept(|k| (k.last, k.images) = (last, images));
-    let many = if rd(WORLD) == 0 { 0 } else { rd(rd(WORLD) + COUNT) };
-    doodads.into_iter().filter(|d| d.0 < many).for_each(|(i, color)| color_doodad(cpu, i, color));
-    Ok(())
+    Ok(colours)
 }
 
 pub const NATIVES: &[Native] = &[
@@ -875,21 +700,4 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzCreateDeadDestructableZWithSkinPitchRollColor", signature: "(IRRRRRRRIIHplayercolor;)Hdestructable;", handler: create::<true, true, true, true, true> },
     Native { name: "SetDestructableColor", signature: "(Hdestructable;Hplayercolor;)V", handler: set_color },
     Native { name: "SetDestructableVertexColor", signature: "(Hdestructable;IIII)V", handler: set_tint },
-    Native { name: "BlzGetNumDoodads", signature: "()I", handler: doodads },
-    Native { name: "BlzGetDoodadId", signature: "(I)I", handler: doodad_id },
-    Native { name: "BlzGetDoodadVariation", signature: "(I)I", handler: doodad_variation },
-    Native { name: "BlzGetDoodadX", signature: "(I)R", handler: doodad_place::<0> },
-    Native { name: "BlzGetDoodadY", signature: "(I)R", handler: doodad_place::<1> },
-    Native { name: "BlzGetDoodadZ", signature: "(I)R", handler: doodad_place::<2> },
-    Native { name: "BlzGetDoodadScaleX", signature: "(I)R", handler: doodad_scale::<0> },
-    Native { name: "BlzGetDoodadScaleY", signature: "(I)R", handler: doodad_scale::<1> },
-    Native { name: "BlzGetDoodadScaleZ", signature: "(I)R", handler: doodad_scale::<2> },
-    Native { name: "BlzGetDoodadYaw", signature: "(I)R", handler: doodad_yaw },
-    Native { name: "BlzGetDoodadPitch", signature: "(I)R", handler: none },
-    Native { name: "BlzGetDoodadRoll", signature: "(I)R", handler: none },
-    Native { name: "BlzGetDoodadIsUsingModelAxes", signature: "(I)B", handler: none },
-    Native { name: "BlzSetSingleDoodadAnimation", signature: "(ISB)V", handler: animate_doodad },
-    Native { name: "BlzSetSingleDoodadColor", signature: "(IHplayercolor;)V", handler: set_doodad_color },
-    Native { name: "SetDoodadColor", signature: "(RRRIBHplayercolor;)V", handler: set_doodads_color },
-    Native { name: "SetDoodadColorRect", signature: "(Hrect;IHplayercolor;)V", handler: set_doodads_color_rect },
 ];

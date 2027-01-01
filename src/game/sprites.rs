@@ -1,5 +1,5 @@
 //! UjAPI's natives of a `sprite`: the model the game draws for a unit, an
-//! item, a destructable, an effect, a projectile, a frame; one the script
+//! item, a destructable, an effect, a trackable, a projectile, a frame; one the script
 //! makes and attaches to another; and what of a model all of them ask by
 //! their own names (`SetUnitTexture`, `GetItemModelObjectX`, `Is...SpriteFlag`).
 //! docs/ujapi.md says where ours differ.
@@ -114,6 +114,8 @@ pub(super) enum Key {
     Frame(u32),
     /// The script's own, by when it was made.
     Made(u32),
+    /// No sprite: a doodad's handle, by its number (`doodads`).
+    Doodad(u32),
 }
 
 /// One the script made: which of the two, its model, what it's on and where.
@@ -127,7 +129,7 @@ struct Made {
 /// A texture of a model's: by its number there, a material's layer's, the
 /// one the game puts in by its number.
 #[derive(Clone, Copy, PartialEq, Debug)]
-enum Which {
+pub(super) enum Which {
     Texture(u32),
     Layer(u32, u32),
     Replaced(u32),
@@ -195,11 +197,12 @@ fn with<R>(words: &[u32], f: impl FnOnce(u32) -> R) -> R {
 const NUMBERS: u32 = 0x4000_0000;
 
 /// A sprite's handle.
-fn handle(key: &Key) -> u64 {
+pub(super) fn handle(key: &Key) -> u64 {
     let words = match key {
         Key::Of((row, serial)) => [0, *row, *serial],
         Key::Frame(h) => [1, *h, 0],
         Key::Made(n) => [2, *n, 0],
+        Key::Doodad(n) => [3, *n, 0],
     };
     let hash = words.iter().flat_map(|w| w.to_le_bytes()).fold(0x811C_9DC5u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193));
     let mut n = NUMBERS | hash & 0x0FFF_FFFE | 1;
@@ -220,9 +223,12 @@ pub(super) fn key_of(handle: u32) -> Option<Key> {
     kept(|k| k.numbers.get(&handle).cloned())
 }
 
-/// Whether a handle's a sprite there is still (`handlelists`).
+/// Whether a handle's a sprite, a doodad there is still (`handlelists`).
 pub(super) fn is_there(cpu: &mut dyn Cpu, handle: u32) -> bool {
-    key_of(handle).is_some_and(|k| find(cpu, &k).is_some())
+    match key_of(handle) {
+        Some(Key::Doodad(i)) => super::doodads::is_there(i),
+        k => k.is_some_and(|k| find(cpu, &k).is_some()),
+    }
 }
 
 /// The same with nothing of the game's called: its owner's there.
@@ -231,6 +237,7 @@ pub(super) fn is_left(handle: u32) -> bool {
         Some(Key::Of(id)) => handlelists::live(id).is_some(),
         Some(Key::Made(n)) => kept(|k| k.made.contains_key(&n)),
         Some(Key::Frame(_)) => true,
+        Some(Key::Doodad(i)) => super::doodads::is_there(i),
         None => false,
     }
 }
@@ -239,7 +246,7 @@ pub(super) fn is_left(handle: u32) -> bool {
 pub(super) fn thing_of(cpu: &mut dyn Cpu, key: &Key) -> Option<u32> {
     let Key::Of(id) = key else { return None };
     let o = agent(cpu, *id)?;
-    [handlelists::WIDGET, handlelists::EFFECT].into_iter().any(|k| handlelists::is_a(cpu, o, k)).then_some(o)
+    [handlelists::WIDGET, handlelists::EFFECT, handlelists::TRACKABLE].into_iter().any(|k| handlelists::is_a(cpu, o, k)).then_some(o)
 }
 
 /// The sprite, if there's one now.
@@ -251,6 +258,7 @@ fn find(cpu: &mut dyn Cpu, key: &Key) -> Option<u32> {
             (complex && inspector::is_a(f, "CSpriteFrame") && rd(f + 0x174) != 0).then(|| rd(rd(f + 0x178))).filter(|&s| s != 0)
         }
         Key::Made(n) => kept(|k| k.made.get(n).map(|m| m.sprite)).filter(|&s| s != 0),
+        Key::Doodad(_) => None,
     }
 }
 
@@ -482,7 +490,7 @@ fn drawn(s: u32, m: u32, l: u32) -> String {
 }
 
 /// The layers that draw a texture of the model's.
-fn drawing(parts: &Parts, texture: u32) -> Vec<(u32, u32)> {
+pub(super) fn drawing(parts: &Parts, texture: u32) -> Vec<(u32, u32)> {
     let layers = |(m, ls): (usize, &Vec<u32>)| {
         ls.iter().enumerate().filter(|(_, t)| **t == texture).map(|(l, _)| (m as u32, l as u32)).collect::<Vec<_>>()
     };
@@ -512,10 +520,11 @@ fn texture<const W: u8>(c: &mut Call) -> u64 {
 
 /// A texture put in: a layer's into a copy of the material of the sprite's
 /// own (others of the model draw by the same).
-fn put_texture(cpu: &mut dyn Cpu, s: u32, which: Which, file: &str) -> bool {
+/// (Of the sprite its instance alone is asked: a doodad has no more.)
+pub(super) fn put_texture(cpu: &mut dyn Cpu, s: u32, parts: &Parts, which: Which, file: &str) -> bool {
     let layers = match which {
         Which::Layer(m, l) => vec![(m, l)],
-        Which::Texture(n) => drawing(&parts(cpu, s), n),
+        Which::Texture(n) => drawing(parts, n),
         Which::Replaced(_) => Vec::new(),
     };
     let layers: Vec<_> = layers.into_iter().filter(|&(m, l)| layer(s, m, l).is_some()).collect();
@@ -560,7 +569,8 @@ fn set_texture_of<const W: u8>(c: &mut Call, which: Which) -> u64 {
     let file = c.arg(1);
     let file = text(c.cpu, file);
     let Some((key, s)) = target::<W>(c).filter(|_| !file.is_empty()) else { return 0 };
-    if put_texture(c.cpu, s, which, &file) {
+    let parts = parts(c.cpu, s);
+    if put_texture(c.cpu, s, &parts, which, &file) {
         let of = images::file_of(s);
         keep(c.cpu, &key, |k| {
             if k.of != of {
@@ -773,7 +783,7 @@ pub(super) fn in_order(turn: [f32; 3], order: u32) -> Option<[f32; 3]> {
     Some([libm::atan2f(x[1], x[0]), libm::asinf(x[2].clamp(-1.0, 1.0)), libm::atan2f(y[2], z[2])].map(f32::to_degrees))
 }
 
-fn angles(c: &mut Call) -> Option<[f32; 3]> {
+pub(super) fn angles(c: &mut Call) -> Option<[f32; 3]> {
     let turn = [number(c, 1)?, number(c, 2)?, number(c, 3)?];
     in_order(turn, c.arg(4))
 }
@@ -1104,8 +1114,12 @@ fn remove(c: &mut Call) -> u64 {
 
 // Lists of handles.
 
+fn is_sprite(handle: u32) -> bool {
+    key_of(handle).is_some_and(|k| !matches!(k, Key::Doodad(_)))
+}
+
 fn listed(c: &mut Call) -> Vec<u32> {
-    handlelists::held_by(c).into_iter().filter(|&o| key_of(o).is_some()).collect()
+    handlelists::held_by(c).into_iter().filter(|&o| is_sprite(o)).collect()
 }
 
 fn list_count(c: &mut Call) -> u64 {
@@ -1118,7 +1132,7 @@ fn list_at(c: &mut Call) -> u64 {
 }
 
 fn list_now<const BY: usize>(_: &mut Call) -> u64 {
-    handlelists::asked_now(BY).filter(|&o| key_of(o).is_some()).unwrap_or(0) as u64
+    handlelists::asked_now(BY).filter(|&o| is_sprite(o)).unwrap_or(0) as u64
 }
 
 // The save.
@@ -1139,9 +1153,10 @@ fn put(cpu: &mut dyn Cpu, s: u32, k: &State) {
     if let Some(p) = k.player {
         hook::call_fast(cpu, PLAYER_COLOR, s, u32::MAX, &[p]);
     }
-    if k.of == images::file_of(s) {
+    if k.of == images::file_of(s) && !k.textures.is_empty() {
+        let parts = parts(cpu, s);
         for (which, file) in &k.textures {
-            put_texture(cpu, s, *which, file);
+            put_texture(cpu, s, &parts, *which, file);
         }
     }
     if let Some(argb) = k.tint {
@@ -1189,6 +1204,7 @@ fn save_key(w: &mut Vec<u8>, key: &Key) {
         Key::Of((a, b)) => [0, *a, *b],
         Key::Frame(h) => [1, *h, 0],
         Key::Made(n) => [2, *n, 0],
+        Key::Doodad(n) => [3, *n, 0],
     };
     words.iter().for_each(|&v| saved::u32(w, v));
 }
@@ -1198,38 +1214,56 @@ fn load_key(r: &mut saved::Reader) -> Result<Key, String> {
         (0, a, b) => Key::Of((a, b)),
         (1, h, _) => Key::Frame(h),
         (2, n, _) => Key::Made(n),
+        (3, n, _) => Key::Doodad(n),
         (k, ..) => return Err(format!("a sprite of no kind known ({k})")),
     })
 }
 
-fn maybe(w: &mut Vec<u8>, v: Option<u32>) {
+pub(super) fn maybe(w: &mut Vec<u8>, v: Option<u32>) {
     saved::u32(w, v.is_some() as u32);
     saved::u32(w, v.unwrap_or(0));
 }
 
-fn load_maybe(r: &mut saved::Reader) -> Result<Option<u32>, String> {
+pub(super) fn load_maybe(r: &mut saved::Reader) -> Result<Option<u32>, String> {
     let there = r.u32()? != 0;
     let v = r.u32()?;
     Ok(there.then_some(v))
 }
 
-fn load_text(r: &mut saved::Reader) -> Result<String, String> {
+pub(super) fn load_text(r: &mut saved::Reader) -> Result<String, String> {
     Ok(String::from_utf8_lossy(r.bytes()?).into_owned())
+}
+
+pub(super) fn save_textures(w: &mut Vec<u8>, all: &[(Which, String)]) {
+    saved::u32(w, all.len() as u32);
+    for (which, file) in all {
+        let words = match which {
+            Which::Texture(n) => [0, *n, 0],
+            Which::Layer(m, l) => [1, *m, *l],
+            Which::Replaced(n) => [2, *n, 0],
+        };
+        words.iter().for_each(|&v| saved::u32(w, v));
+        saved::bytes(w, file.as_bytes());
+    }
+}
+
+pub(super) fn load_textures(r: &mut saved::Reader) -> Result<Vec<(Which, String)>, String> {
+    let mut all = Vec::new();
+    for _ in 0..r.u32()? {
+        let which = match (r.u32()?, r.u32()?, r.u32()?) {
+            (0, n, _) => Which::Texture(n),
+            (1, m, l) => Which::Layer(m, l),
+            (_, n, _) => Which::Replaced(n),
+        };
+        all.push((which, load_text(r)?));
+    }
+    Ok(all)
 }
 
 impl State {
     fn save(&self, w: &mut Vec<u8>) {
         saved::bytes(w, self.of.as_bytes());
-        saved::u32(w, self.textures.len() as u32);
-        for (which, file) in &self.textures {
-            let words = match which {
-                Which::Texture(n) => [0, *n, 0],
-                Which::Layer(m, l) => [1, *m, *l],
-                Which::Replaced(n) => [2, *n, 0],
-            };
-            words.iter().for_each(|&v| saved::u32(w, v));
-            saved::bytes(w, file.as_bytes());
-        }
+        save_textures(w, &self.textures);
         saved::bytes(w, self.model.as_bytes());
         let turn = self.turn.map(|(a, b)| [a, b].concat());
         let reals = self.place.iter().flatten().chain(turn.iter().flatten());
@@ -1242,15 +1276,7 @@ impl State {
     }
 
     fn load(r: &mut saved::Reader) -> Result<State, String> {
-        let mut s = State { of: load_text(r)?, ..State::default() };
-        for _ in 0..r.u32()? {
-            let which = match (r.u32()?, r.u32()?, r.u32()?) {
-                (0, n, _) => Which::Texture(n),
-                (1, m, l) => Which::Layer(m, l),
-                (_, n, _) => Which::Replaced(n),
-            };
-            s.textures.push((which, load_text(r)?));
-        }
+        let mut s = State { of: load_text(r)?, textures: load_textures(r)?, ..State::default() };
         s.model = load_text(r)?;
         let there = r.u32()?;
         let mut three = || -> Result<[f32; 3], String> { Ok([r.u32()?, r.u32()?, r.u32()?].map(f32::from_bits)) };
@@ -1349,7 +1375,7 @@ pub fn load(cpu: &mut dyn Cpu, r: &mut saved::Reader) -> Result<(), String> {
 
 macro_rules! place {
     ($name:literal, $type:literal, $($before:literal $after:literal ($($arg:literal)*) $ret:tt $f:expr;)+) => {
-        &[$(Native { name: concat!($before, $name, $after), signature: concat!("(", $($arg,)* ")", $ret), handler: $f }),+]
+        &[$(Native { name: concat!($before, $name, $after), signature: concat!("(", $($arg,)* ")", $ret), handler: |c| super::doodads::or_own(c, concat!($before, "Doodad", $after), $f) }),+]
     };
 }
 
@@ -1484,6 +1510,7 @@ pub const NATIVES: &[&[Native]] = &[
     ITS,
     models!("War3Image", "war3image", THING),
     models!("SpecialEffect", "effect", THING),
+    models!("Trackable", "trackable", THING),
     models!("Widget", "widget", THING),
     models!("Destructable", "destructable", THING),
     models!("Item", "item", THING),
@@ -1493,6 +1520,7 @@ pub const NATIVES: &[&[Native]] = &[
     models!("FrameSprite", "framehandle", FRAME),
     in_world!("War3Image", "war3image", THING),
     in_world!("SpecialEffect", "effect", THING),
+    in_world!("Trackable", "trackable", THING),
     in_world!("Widget", "widget", THING),
     in_world!("Destructable", "destructable", THING),
     in_world!("Item", "item", THING),
@@ -1501,6 +1529,7 @@ pub const NATIVES: &[&[Native]] = &[
     in_world!("Sprite", "sprite", SPRITE),
     flagged!("War3Image", "war3image", THING),
     flagged!("SpecialEffect", "effect", THING),
+    flagged!("Trackable", "trackable", THING),
     flagged!("Widget", "widget", THING),
     flagged!("Destructable", "destructable", THING),
     flagged!("Item", "item", THING),
@@ -1508,6 +1537,7 @@ pub const NATIVES: &[&[Native]] = &[
     flagged!("Projectile", "projectile", PROJECTILE),
     screened!("War3Image", "war3image", THING),
     screened!("SpecialEffect", "effect", THING),
+    screened!("Trackable", "trackable", THING),
     screened!("Widget", "widget", THING),
     screened!("Destructable", "destructable", THING),
     screened!("Item", "item", THING),

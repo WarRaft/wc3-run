@@ -1,6 +1,6 @@
 //! What a model's file says of it that the game's own model, once loaded,
 //! has no names for: its textures, which of them each material's layers
-//! draw, its nodes. Read of the game's files by the name its sprite has.
+//! draw, its nodes, its animations. Read of the game's files by the name its sprite has.
 
 use crate::cpu::Cpu;
 use std::collections::HashMap;
@@ -14,6 +14,8 @@ pub(super) struct Parts {
     pub materials: Vec<Vec<u32>>,
     /// Their numbers and names, by the numbers.
     pub nodes: Vec<(u32, String)>,
+    /// Its animations: their names, how seldom each comes.
+    pub animations: Vec<(String, f32)>,
     /// The points things are attached at: their numbers and names.
     pub points: Vec<(u32, String)>,
 }
@@ -72,6 +74,10 @@ fn parse(b: &[u8]) -> Option<Parts> {
                 b"TEXS" => {
                     p.textures.push(text(c.get(i + 4..i + 264)?));
                     268
+                }
+                b"SEQS" => {
+                    p.animations.push((text(c.get(i..i + 80)?), f32::from_bits(u32_at(c, i + 96)?)));
+                    132
                 }
                 b"MTLS" => {
                     let size = u32_at(c, i)? as usize;

@@ -64,6 +64,7 @@ type war3image extends agent
 type widget extends war3image
 type effect extends war3image
 type trackable extends war3image
+type doodad extends war3image
 type variabletype extends handle
 type projectile extends war3image
 type sprite extends war3image
@@ -4020,3 +4021,162 @@ globals
     constant bonusattribute BONUS_ATTRIBUTE_LIFE_FROM_STRENGTH = ConvertBonusAttribute(7)
     constant bonusattribute BONUS_ATTRIBUTE_MANA_FROM_INTELLIGENCE = ConvertBonusAttribute(8)
 endglobals
+
+// UjAPI's: doodads.
+native HandleToDoodad takes handle whichHandle returns doodad
+native SaveDoodadHandle takes hashtable whichHashtable, integer parentKey, integer childKey, doodad whichDoodad returns boolean
+native LoadDoodadHandle takes hashtable whichHashtable, integer parentKey, integer childKey returns doodad
+native HandleListGetDoodadCount takes handlelist whichHandleList returns integer
+native HandleListGetDoodadByIndex takes handlelist whichHandleList, integer index returns doodad
+native HandleListGetFilterDoodad takes nothing returns doodad
+native HandleListGetEnumDoodad takes nothing returns doodad
+native HandleListEnumDoodadsInRange takes handlelist whichHandleList, real x, real y, real radius, boolexpr filter returns nothing
+native HandleListEnumDoodadsInRangeOfLoc takes handlelist whichHandleList, location whichLocation, real radius, boolexpr filter returns nothing
+native HandleListEnumDoodadsInRect takes handlelist whichHandleList, rect whichRect, boolexpr filter returns nothing
+native CreateDoodad takes integer objectTypeId, real x, real y, real facing, real scale, integer variation returns doodad
+native CreateDoodadZ takes integer objectTypeId, real x, real y, real z, real facing, real scale, integer variation returns doodad
+native RemoveDoodad takes doodad whichDoodad returns nothing
+native GetDoodadCount takes nothing returns integer
+native GetDoodadByIndex takes integer index returns doodad
+native GetDoodadIndex takes doodad whichDoodad returns integer
+native GetDoodadTypeId takes doodad whichDoodad returns integer
+native GetDoodadColour takes doodad whichDoodad returns integer
+native SetDoodadColour takes doodad whichDoodad, integer colour returns nothing
+native SetDoodadVertexColour takes doodad whichDoodad, integer red, integer green, integer blue, integer alpha returns nothing
+native GetDoodadScale takes doodad whichDoodad returns real
+native SetDoodadScale takes doodad whichDoodad, real scale returns nothing
+native GetDoodadTimeScale takes doodad whichDoodad returns real
+native SetDoodadTimeScale takes doodad whichDoodad, real timeScale returns nothing
+native GetDoodadX takes doodad whichDoodad returns real
+native SetDoodadX takes doodad whichDoodad, real x returns nothing
+native GetDoodadY takes doodad whichDoodad returns real
+native SetDoodadY takes doodad whichDoodad, real y returns nothing
+native GetDoodadZ takes doodad whichDoodad returns real
+native SetDoodadZ takes doodad whichDoodad, real z returns nothing
+native SetDoodadPosition takes doodad whichDoodad, real x, real y returns nothing
+native SetDoodadPositionWithZ takes doodad whichDoodad, real x, real y, real z returns nothing
+native GetDoodadPositionLoc takes doodad whichDoodad returns location
+native SetDoodadPositionLoc takes doodad whichDoodad, location whichLocation returns nothing
+native GetDoodadScreenX takes doodad whichDoodad returns real
+native GetDoodadScreenY takes doodad whichDoodad returns real
+native GetDoodadMatrixScaleX takes doodad whichDoodad returns real
+native GetDoodadMatrixScaleY takes doodad whichDoodad returns real
+native GetDoodadMatrixScaleZ takes doodad whichDoodad returns real
+native SetDoodadMatrixScale takes doodad whichDoodad, real x, real y, real z returns nothing
+native ResetDoodadMatrix takes doodad whichDoodad returns nothing
+native SetDoodadOrientationEx takes doodad whichDoodad, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetDoodadYaw takes doodad whichDoodad returns real
+native SetDoodadYaw takes doodad whichDoodad, real yaw returns nothing
+native GetDoodadFacing takes doodad whichDoodad returns real
+native SetDoodadFacing takes doodad whichDoodad, real facing returns nothing
+native GetDoodadPitch takes doodad whichDoodad returns real
+native SetDoodadPitch takes doodad whichDoodad, real pitch returns nothing
+native GetDoodadRoll takes doodad whichDoodad returns real
+native SetDoodadRoll takes doodad whichDoodad, real roll returns nothing
+native SetDoodadOrientation takes doodad whichDoodad, real yaw, real pitch, real roll returns nothing
+native GetDoodadPlayerColour takes doodad whichDoodad returns playercolor
+native SetDoodadPlayerColour takes doodad whichDoodad, playercolor color returns nothing
+native GetDoodadModel takes doodad whichDoodad returns string
+native SetDoodadModel takes doodad whichDoodad, string modelFile returns nothing
+native SetDoodadModelEx takes doodad whichDoodad, string modelFile, integer playerId returns nothing
+native GetDoodadMaterialTexture takes doodad whichDoodad, integer materialId, integer textureIndex returns string
+native SetDoodadMaterialTexture takes doodad whichDoodad, string textureName, integer materialId, integer textureIndex returns nothing
+native GetDoodadTexture takes doodad whichDoodad, integer textureIndex returns string
+native SetDoodadTexture takes doodad whichDoodad, string textureName, integer textureIndex returns nothing
+native SetDoodadReplaceableTexture takes doodad whichDoodad, string textureName, integer textureIndex returns nothing
+native IsDoodadVisible takes doodad whichDoodad returns boolean
+native ShowDoodad takes doodad whichDoodad, boolean isShow returns nothing
+native SetDoodadAnimationWithRarityByIndex takes doodad whichDoodad, integer animIndex, raritycontrol rarity returns nothing
+native SetDoodadAnimationWithRarity takes doodad whichDoodad, string animationName, raritycontrol rarity returns nothing
+native SetDoodadAnimationByIndex takes doodad whichDoodad, integer animIndex returns nothing
+native SetDoodadAnimationEx takes doodad whichDoodad, string animationName returns nothing
+native QueueDoodadAnimationByIndex takes doodad whichDoodad, integer animIndex returns nothing
+native QueueDoodadAnimation takes doodad whichDoodad, string animationName returns nothing
+native GetDoodadAnimationOffsetPercent takes doodad whichDoodad returns real
+native SetDoodadAnimationOffsetPercent takes doodad whichDoodad, real percent returns nothing
+native IsDoodadAnimationFrozen takes doodad whichDoodad returns boolean
+native SetDoodadAnimationFrozen takes doodad whichDoodad, boolean isFreeze returns nothing
+native GetFilterDoodad takes nothing returns doodad
+native GetEnumDoodad takes nothing returns doodad
+native EnumDoodadsInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
+native EnumDoodadsInRangeEx takes real x, real y, real radius, integer typeId, boolean nearestOnly, boolexpr filter, code handlerFunc returns nothing
+native EnumDoodadsInRect takes rect whichRect, boolexpr filter, code handlerFunc returns nothing
+native EnumDoodadsInRectEx takes rect whichRect, integer typeId, boolean nearestOnly, boolexpr filter, code handlerFunc returns nothing
+
+// UjAPI's: trackables.
+native GetTrackableSprite takes trackable whichTrackable returns sprite
+native GetTrackableSpriteFlag takes trackable whichTrackable returns spriteflag
+native SetTrackableSpriteFlag takes trackable whichTrackable, spriteflag whichDrawFlag, boolean isSet returns nothing
+native IsTrackableSpriteFlag takes trackable whichTrackable, spriteflag whichDrawFlag returns boolean
+native IsTrackableVisible takes trackable whichTrackable returns boolean
+native SetTrackableVisible takes trackable whichTrackable, boolean visibility returns nothing
+native GetTrackableX takes trackable whichTrackable returns real
+native GetTrackableY takes trackable whichTrackable returns real
+native GetTrackableZ takes trackable whichTrackable returns real
+native GetTrackableHeight takes trackable whichTrackable returns real
+native GetTrackablePositionLoc takes trackable whichTrackable returns location
+native SetTrackablePosition takes trackable whichTrackable, real x, real y returns nothing
+native SetTrackablePositionWithZ takes trackable whichTrackable, real x, real y, real z returns nothing
+native SetTrackablePositionLoc takes trackable whichTrackable, location loc returns nothing
+native SetTrackableX takes trackable whichTrackable, real x returns nothing
+native SetTrackableY takes trackable whichTrackable, real y returns nothing
+native SetTrackableZ takes trackable whichTrackable, real z returns nothing
+native SetTrackableHeight takes trackable whichTrackable, real height returns nothing
+native GetTrackableScreenX takes trackable whichTrackable returns real
+native GetTrackableScreenY takes trackable whichTrackable returns real
+native GetTrackableScale takes trackable whichTrackable returns real
+native SetTrackableScale takes trackable whichTrackable, real scale returns nothing
+native GetTrackableTimeScale takes trackable whichTrackable returns real
+native SetTrackableTimeScale takes trackable whichTrackable, real timescale returns nothing
+native GetTrackablePlayerColour takes trackable whichTrackable returns playercolor
+native SetTrackablePlayerColour takes trackable whichTrackable, playercolor color returns nothing
+native GetTrackableColour takes trackable whichTrackable returns integer
+native SetTrackableColour takes trackable whichTrackable, integer colour returns nothing
+native SetTrackableAlpha takes trackable whichTrackable, integer alpha returns nothing
+native SetTrackableVertexColour takes trackable whichTrackable, integer red, integer green, integer blue, integer alpha returns nothing
+native GetTrackableMatrixScaleX takes trackable whichTrackable returns real
+native GetTrackableMatrixScaleY takes trackable whichTrackable returns real
+native GetTrackableMatrixScaleZ takes trackable whichTrackable returns real
+native SetTrackableMatrixScale takes trackable whichTrackable, real x, real y, real z returns nothing
+native ResetTrackableMatrix takes trackable whichTrackable returns nothing
+native SetTrackableOrientationEx takes trackable whichTrackable, real yaw, real pitch, real roll, integer eulerOrder returns nothing
+native GetTrackableYaw takes trackable whichTrackable returns real
+native SetTrackableYaw takes trackable whichTrackable, real yaw returns nothing
+native GetTrackableFacing takes trackable whichTrackable returns real
+native SetTrackableFacing takes trackable whichTrackable, real facing returns nothing
+native GetTrackablePitch takes trackable whichTrackable returns real
+native SetTrackablePitch takes trackable whichTrackable, real pitch returns nothing
+native GetTrackableRoll takes trackable whichTrackable returns real
+native SetTrackableRoll takes trackable whichTrackable, real roll returns nothing
+native SetTrackableOrientation takes trackable whichTrackable, real yaw, real pitch, real roll returns nothing
+native GetTrackableMaterialTexture takes trackable whichTrackable, integer materialId, integer textureIndex returns string
+native SetTrackableMaterialTexture takes trackable whichTrackable, string textureName, integer materialId, integer textureIndex returns nothing
+native GetTrackableTexture takes trackable whichTrackable, integer textureIndex returns string
+native SetTrackableTexture takes trackable whichTrackable, string textureName, integer textureIndex returns nothing
+native SetTrackableReplaceableTexture takes trackable whichTrackable, string textureName, integer textureIndex returns nothing
+native GetTrackableModel takes trackable whichTrackable returns string
+native SetTrackableModel takes trackable whichTrackable, string modelName returns nothing
+native SetTrackableModelEx takes trackable whichTrackable, string modelName, integer playerColour returns nothing
+native GetTrackableModelObjectX takes trackable whichTrackable, string whichObject returns real
+native GetTrackableModelObjectY takes trackable whichTrackable, string whichObject returns real
+native GetTrackableModelObjectZ takes trackable whichTrackable, string whichObject returns real
+native GetTrackableModelObjectPositionLoc takes trackable whichTrackable, string whichObject returns location
+native GetTrackableCurrentAnimationId takes trackable whichTrackable returns integer
+native GetTrackableCurrentAnimationName takes trackable whichTrackable returns string
+native SetTrackableAnimationWithRarityByIndex takes trackable whichTrackable, integer animIndex, raritycontrol rarity returns nothing
+native SetTrackableAnimationWithRarity takes trackable whichTrackable, string animationName, raritycontrol rarity returns nothing
+native SetTrackableAnimationByIndex takes trackable whichTrackable, integer animIndex returns nothing
+native SetTrackableAnimation takes trackable whichTrackable, string animationName returns nothing
+native QueueTrackableAnimationByIndex takes trackable whichTrackable, integer animIndex returns nothing
+native QueueTrackableAnimation takes trackable whichTrackable, string animationName returns nothing
+native GetTrackableAnimationOffsetPercent takes trackable whichTrackable returns real
+native SetTrackableAnimationOffsetPercent takes trackable whichTrackable, real percent returns nothing
+native IsTrackableAnimationFrozen takes trackable whichTrackable returns boolean
+native SetTrackableAnimationFrozen takes trackable whichTrackable, boolean isFreeze returns nothing
+native GetTriggerTrackable takes nothing returns trackable
+native GetFilterTrackable takes nothing returns trackable
+native GetEnumTrackable takes nothing returns trackable
+native EnumTrackablesInRange takes real x, real y, real radius, boolexpr filter, code handlerFunc returns nothing
+native IsTrackableInRange takes trackable whichtrackable, trackable otherTrackable, real distance returns boolean
+native IsTrackableInRangeXY takes trackable whichtrackable, real x, real y, real distance returns boolean
+native IsTrackableInRangeLoc takes trackable whichtrackable, location whichLocation, real distance returns boolean
