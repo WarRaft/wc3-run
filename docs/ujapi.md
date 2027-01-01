@@ -2,7 +2,7 @@
 
 UjAPI has 2408 natives neither 1.26a nor Reforged has. Ours are being made by
 their names, so that a map written for UjAPI's AngelScript runs without it:
-1979 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
+2005 are here, and the author's AnimeCharacterFight runs on them (2026-12-31:
 the same pictures, a hero's spells, its replay with no turn different).
 Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.rs`).
 
@@ -36,7 +36,10 @@ Reforged's natives are by UjAPI's names too (`SAME`, `SAME_AS` in `src/game/jvm.
 | an item's type's fields by its rawcode (`...BaseItem...FieldById`) | `type_fields.rs` | `items` | below |
 | buffs, abilities, illusions | `buffs.rs`, `illusions.rs` | `buffs` | [reforged-api](reforged-api.md), [extensions](extensions.md) |
 | projectiles, their 4 events | `projectiles.rs` | `projectiles` | [extensions](extensions.md) |
-| `EVENT_GAME_WIDGET_DEATH` | `deaths.rs` | `events` | below |
+| a widget's damage and death: `TriggerRegisterWidgetEvent`, 3 events of the game | `widget_events.rs` | `widget-damage`, `events` | below |
+| a trigger's events, conditions, actions counted and taken away, the event running; a timer's function | `triggers.rs` | `triggers` | below |
+| units' and abilities' events: 24; `GetTriggerAbilityPreviousLevel` | `unit_events.rs` | `unit-events` | below |
+| the mouse's moves: where in the world and on the screen, how often | `reforged_input.rs` | `mouse-events` | below |
 | hashtables synced | `reforged_input.rs` | `events` | below |
 | a type's lists of abilities (`UNIT_SF_ABILITY_LIST`, `UNIT_SF_HERO_ABILITY_LIST`) | `reforged_unit_fields.rs` | `events` | below |
 | frames: points read, names, styles, backdrops, highlights, lists' items, grids | `frame_more.rs` | `panels` | below |
@@ -86,6 +89,37 @@ it; of a unit `GetTriggerUnit`, `GetDyingUnit`, `GetKillingUnit`,
 `GetTriggerPlayer` (its owner) too. UjAPI's isn't registered in the emulator:
 what it gives was taken from how its author's map uses it.
 
+**A widget's damage** (`EVENT_WIDGET_DAMAGING`, `_DAMAGED`, any's by
+`EVENT_GAME_WIDGET_...`): a unit's with its own events, after them; an item's and
+a destructable's too, one after the other, as they have no armour. What's asked
+and changed of a unit's damage is of these too, while they're told (not after a
+wait). UjAPI's never come in the emulator. `EVENT_GAME_HACK_DETECTED` is taken and
+never told.
+
+**Units' and abilities' events** (a unit's and a player's number each):
+
+| told | when |
+|---|---|
+| attack finished | the swing's over, its target `GetEventTargetUnit` |
+| decay finished | the bones are gone, the unit about to be |
+| reincarnation begun, finished | by a hero's ability or an ankh; the end as it's alive again |
+| revived | by a spell or `ReviveUnit`; not a hero's (it has its own) |
+| ability added, removed | the unit's own: not a buff, not an item's, not as the unit's made or goes |
+| autocast on, off | a spell that casts by itself; not a toggle (Immolation, Defend) |
+| level | with the one before, `GetTriggerAbilityPreviousLevel` |
+| cooldown finished | as it ends, by `BlzEndUnitAbilityCooldown` too |
+| a player's: target acquired, in range | with the game's events of a unit |
+
+`GetTriggerAbility` is the ability; both hold after a wait.
+
+**A trigger's events.** Those counted are the ones the game keeps with the
+trigger: not a timer's, a dialog's, a trackable's (as UjAPI's). `GetTriggerHackId` and the rest are 0:
+nothing here looks for a cheat.
+
+**The mouse's moves** are told with the place on the screen at first, the
+world's turned on by its native; with both off none are told. Clicks always say
+both. The delay (ms, 10 at first) is between two moves; a turn has one at most.
+
 **`SyncSavedInteger`** and the rest: what this player's hashtable holds is sent,
 put under the same keys in every player's, and
 `TriggerRegisterPlayerHashtableDataSyncEvent`'s triggers run
@@ -107,6 +141,9 @@ handle is put only where there's one of that number.
   yes); an index of -1 gives null; adding and removing a list loses none; a
   class there isn't gives nothing (its: a crash); all of a unit's abilities
   (its: one).
+- **Triggers.** `TriggerRemoveEventId(..., true)` takes all of that number (its:
+  the first). `GetTriggerEvent` of a timer's event gives it (its: null),
+  `TimerGetCallback` the function in AngelScript too (its: null).
 - **`GroupForEachUnit`**: the walk is kept by the group (its: one for all).
 - **Frames.** The frame a point is by is that frame (its: a nameless one);
   `GetFrameScreenX`, `Y` are where it is (its: 0); a text's, a String's colour
@@ -280,10 +317,15 @@ player until `SyncSelections`.
 
 ## Left
 
-429, by subject: triggers and events 32, types converted 30,
-abilities 23, players 20, text files 15, variables synced 13, destructables 9,
-projectiles 8, frames 6, units 2, the rest 271. By what maps use first:
+403, by subject: types converted 30, abilities 23, players 20,
+text files 15, variables synced 13, destructables 9, triggers and events 8,
+projectiles 8, frames 6, units 2, the rest 269. By what maps use first:
 `jvm.j` hasn't it, the build names it.
+
+Of events: a damage's critical part (`GetEventDamageExtra`, `GetEventIsCritical`
+...: where the game adds it isn't found yet, UjAPI's never come here to compare),
+`GetTriggerFrameTargetFrame`, agents' 800-804, a widget's track and click, a
+trade, the minimap's ping, frames' 11 and 12, an ability blocked.
 
 Not to be made: what reaches the program's memory (`AddressToHandle`,
 `HandleToAddress`): a map stays in its sandbox.

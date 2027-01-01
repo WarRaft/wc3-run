@@ -22,6 +22,7 @@
 //! new events (or a player's handicap); else only an EVENT_UNIT_DAMAGED
 //! that's told to a trigger comes by here.
 
+use super::{unit_events, widget_events};
 use crate::cpu::{Call, Cpu, Handler};
 use crate::game::features::Native;
 use crate::{hook, mem};
@@ -93,8 +94,8 @@ pub(super) const BUFFS: [u32; 10] = [340, 341, 342, 343, 344, 345, 346, 347, 348
 /// unit's, the player's.
 pub(super) const MOVE: (u32, u32) = (350, 351);
 pub(super) const STACK: (u32, u32) = (352, 353);
-const LAST_OF_PLAYER: u32 = STACK.1;
-const LAST_OF_UNIT: u32 = STACK.0;
+const LAST_OF_PLAYER: u32 = unit_events::LAST;
+const LAST_OF_UNIT: u32 = unit_events::LAST - 1;
 /// The players' events saved with them (thiscall: the stream), as far as the
 /// game knows of any: ours over that go after its own, on our VM.
 const SAVE_PLAYER: u32 = 0x6F41_5BF0;
@@ -262,6 +263,8 @@ const HEARD_DAMAGING: u32 = 1;
 const HEARD_PLAYER_DAMAGED: u32 = 2;
 /// EVENT_UNIT_DAMAGED on our VM: for the amount before the armour.
 const HEARD_DAMAGED: u32 = 4;
+/// Widgets' damages (`widget_events`).
+const HEARD_WIDGETS: u32 = 8;
 static HEARD: AtomicU32 = AtomicU32::new(0);
 
 struct Hooks {
@@ -283,8 +286,8 @@ fn switch() {
     let Some(h) = HOOKS.get() else { return };
     let heard = HEARD.load(Ordering::Relaxed);
     let handicapped = HANDICAPS.lock().unwrap().iter().any(|x| *x != ONE);
-    hook::set_switch(&h.take, heard & (HEARD_DAMAGING | HEARD_DAMAGED) != 0 || handicapped);
-    let heard = heard & (HEARD_DAMAGING | HEARD_PLAYER_DAMAGED) != 0;
+    hook::set_switch(&h.take, heard & (HEARD_DAMAGING | HEARD_DAMAGED | HEARD_WIDGETS) != 0 || handicapped);
+    let heard = heard & (HEARD_DAMAGING | HEARD_PLAYER_DAMAGED | HEARD_WIDGETS) != 0;
     hook::set_switch(&h.told, heard);
     for s in &h.natives {
         hook::set_switch(s, heard);
@@ -295,6 +298,39 @@ fn hear(bits: u32) {
     if HEARD.fetch_or(bits, Ordering::Relaxed) & bits != bits {
         switch();
     }
+}
+
+/// Whether the map has triggers of widgets' damages.
+pub(super) fn hear_widgets(on: bool) {
+    let was = if on { HEARD.fetch_or(HEARD_WIDGETS, Ordering::Relaxed) } else { HEARD.fetch_and(!HEARD_WIDGETS, Ordering::Relaxed) };
+    if (was & HEARD_WIDGETS != 0) != on {
+        switch();
+    }
+}
+
+/// A widget's damage told to `widget_events`' triggers. (No data of the
+/// game's: 0, the natives' answer while it's told only.)
+fn tell_widget(cpu: &mut dyn Cpu, before: bool, widget: u32, record: u32, amount: u32) {
+    if HEARD.load(Ordering::Relaxed) & HEARD_WIDGETS != 0 {
+        NOW.lock().unwrap().push(Now { data: 0, record, amount });
+        let told = Told;
+        widget_events::damage(cpu, before, widget, rd(record + record::SOURCE));
+        drop(told);
+    }
+}
+
+/// An item's, a destructable's damage: before it's taken, and as it is if
+/// something's left of it.
+pub(super) fn widget_taken(cpu: &mut dyn Cpu, widget: u32, record: u32) {
+    let amount = record + record::AMOUNT;
+    let source = rd(record + record::SOURCE);
+    keep(source);
+    let _given = Given::new(record);
+    tell_widget(cpu, true, widget, record, amount);
+    if f32::from_bits(rd(amount)) > 0.0 {
+        tell_widget(cpu, false, widget, record, amount);
+    }
+    let_go(cpu, source);
 }
 
 /// A new game: nothing of the last's.
@@ -434,7 +470,7 @@ fn taken(c: &mut Call, h: &Hooks) -> u64 {
             }
         }
     }
-    if HEARD.load(Ordering::Relaxed) & HEARD_DAMAGING != 0 {
+    if HEARD.load(Ordering::Relaxed) & (HEARD_DAMAGING | HEARD_WIDGETS) != 0 {
         let before = f32::from_bits(rd(amount));
         keep(unit);
         keep(source);
@@ -443,6 +479,7 @@ fn taken(c: &mut Call, h: &Hooks) -> u64 {
             call_copy(c.cpu, h.player_damaging, owner, &[unit, source], (record, amount));
         }
         call_copy(c.cpu, h.damaging, unit, &[amount, source], (record, amount));
+        tell_widget(c.cpu, true, unit, record, amount);
         let left = f32::from_bits(rd(amount));
         let silent = left <= 0.0 && left != before;
         if silent {
@@ -488,6 +525,7 @@ fn told(c: &mut Call, h: &Hooks) -> u64 {
     }
     let regs = hook::Regs32 { ecx: unit, edx: c.edx, ebx: amount, esi: c.esi, edi: record };
     let r = hook::call_regs(c.cpu, h.told.original, regs, &[amount, source]);
+    tell_widget(c.cpu, false, unit, record, amount);
     if own != 0 {
         crate::win::heap::free(own);
     }
@@ -529,6 +567,9 @@ fn told_by_copy(c: &mut Call, original: u32) -> u64 {
 /// number of the game's, its data.
 fn event(cpu: &mut dyn Cpu) -> Option<(u32, u32)> {
     let id = cpu.call(HOOKS_EVENT_ID.load(Ordering::Relaxed), &[]);
+    if widget_events::of_damage(id) {
+        return now(0).map(|_| (id, 0));
+    }
     if ![DAMAGED, DAMAGING, PLAYER_DAMAGED, PLAYER_DAMAGING].contains(&id) {
         return None;
     }
@@ -549,6 +590,9 @@ fn damage(cpu: &mut dyn Cpu) -> Option<Damage> {
     let (_, data) = event(cpu)?;
     if let Some(n) = now(data) {
         return Some(n.read());
+    }
+    if data == 0 {
+        return None;
     }
     let scratch = HOOKS.get()?.scratch;
     let id = id_of(cpu, scratch, data);
@@ -701,7 +745,7 @@ fn set_before(c: &mut Call) -> u64 {
         return 0;
     }
     match changed(c.cpu) {
-        Some((DAMAGING | PLAYER_DAMAGING, _)) => return set_damage(c),
+        Some((id, _)) if matches!(id, DAMAGING | PLAYER_DAMAGING) || widget_events::before_damage(id) => return set_damage(c),
         Some((_, n)) => {
             if let Some(b) = BEFORE.lock().unwrap().iter_mut().rev().find(|b| b.0 == n.record) {
                 b.1 = to;
@@ -743,9 +787,12 @@ fn event_damage(c: &mut Call, original: u32) -> u64 {
 }
 
 fn event_source(c: &mut Call, original: u32) -> u64 {
-    let Some((PLAYER_DAMAGED | PLAYER_DAMAGING, data)) = event(c.cpu) else { return c.cpu.call(original, &[]) as u64 };
     let Some(h) = HOOKS.get() else { return 0 };
-    let unit = agent_of(c.cpu, h.scratch, (rd(data + PLAYER_DATA_SOURCE), rd(data + PLAYER_DATA_SOURCE + 4)));
+    let unit = match event(c.cpu) {
+        Some((PLAYER_DAMAGED | PLAYER_DAMAGING, data)) => agent_of(c.cpu, h.scratch, (rd(data + PLAYER_DATA_SOURCE), rd(data + PLAYER_DATA_SOURCE + 4))),
+        Some((id, 0)) if widget_events::of_damage(id) => now(0).map_or(0, |n| rd(n.record + record::SOURCE)),
+        _ => return c.cpu.call(original, &[]) as u64,
+    };
     if unit == 0 {
         return 0;
     }
@@ -753,10 +800,24 @@ fn event_source(c: &mut Call, original: u32) -> u64 {
     hook::call_fast(c.cpu, HANDLE_OF, state, 0, &[unit, 0]) as u64
 }
 
+/// The script's number of an event the game keeps by `event`.
+pub(super) fn number_for_script(event: u32) -> u32 {
+    unit_events::theirs(event).unwrap_or_else(|| NUMBERS.into_iter().find(|(_, ours)| *ours == event).map_or(event, |(theirs, _)| theirs))
+}
+
+/// Whether a new event is one of ours.
+fn known(event: u32) -> bool {
+    unit_events::ours(event).is_some() || NUMBERS.iter().any(|n| n.0 == event)
+}
+
 /// The game's number of a new event, its hooks on.
 fn number(event: u32) -> u32 {
     if event == DAMAGED && super::features::vm() {
         hear(HEARD_DAMAGED);
+    }
+    if let Some(ours) = unit_events::ours(event) {
+        unit_events::hear(ours);
+        return ours;
     }
     let Some((_, ours)) = NUMBERS.into_iter().find(|(theirs, _)| *theirs == event) else { return event };
     match ours {
@@ -834,13 +895,13 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     unsafe { mem::write(PLAYER_EVENTS_TOLD + 1, &[(LAST_OF_PLAYER - 0x10D) as u8]) };
     let id = native(cpu, GET_TRIGGER_EVENT_ID, true, |c, original| {
         let id = c.cpu.call(original, &[]);
-        NUMBERS.into_iter().find(|(_, ours)| *ours == id).map_or(id, |(theirs, _)| theirs) as u64
+        number_for_script(id) as u64
     })?;
     HOOKS_EVENT_ID.store(id.original, Ordering::Relaxed);
     native(cpu, REGISTER_UNIT_EVENT, true, |c, original| {
         let [trigger, unit, event, ..] = c.args();
         // (One the game itself takes for none.)
-        if (UNIT_EVENTS_END + 1..=LAST_OF_UNIT).contains(&event) && !NUMBERS.iter().any(|n| n.0 == event) {
+        if (UNIT_EVENTS_END + 1..=LAST_OF_UNIT).contains(&event) && !known(event) {
             return 0;
         }
         c.cpu.call(original, &[trigger, unit, number(event)]) as u64
@@ -848,20 +909,21 @@ fn hooks(cpu: &mut dyn Cpu) -> std::io::Result<()> {
     native(cpu, REGISTER_PLAYER_UNIT_EVENT, true, |c, original| {
         let [trigger, player, event, filter, ..] = c.args();
         // (One the game itself takes for none.)
-        if (0x119..=LAST_OF_PLAYER).contains(&event) && !NUMBERS.iter().any(|n| n.0 == event) {
+        if (0x119..=LAST_OF_PLAYER).contains(&event) && !known(event) {
             return 0;
         }
         c.cpu.call(original, &[trigger, player, number(event), filter]) as u64
     })?;
-    let own: [(u32, u32, &'static [u32]); 4] = [(SAVE_PLAYER, M_SAVE_EVENT, &PLAYERS_OWN), (LOAD_PLAYER, M_LOAD_EVENT, &PLAYERS_OWN), (SAVE_UNIT, M_SAVE_EVENT, &UNITS_OWN), (LOAD_UNIT, M_LOAD_EVENT, &UNITS_OWN)];
-    for (at, m, events) in own {
+    let players: Vec<u32> = PLAYERS_OWN.into_iter().chain(unit_events::of_players()).collect();
+    let units: Vec<u32> = UNITS_OWN.into_iter().chain(unit_events::of_units()).collect();
+    for (at, m, events) in [(SAVE_PLAYER, M_SAVE_EVENT, players.clone()), (LOAD_PLAYER, M_LOAD_EVENT, players), (SAVE_UNIT, M_SAVE_EVENT, units.clone()), (LOAD_UNIT, M_LOAD_EVENT, units)] {
         let original = Arc::new(AtomicU32::new(0));
         let o = original.clone();
         let handler: Handler = Arc::new(move |c: &mut Call| {
             let (who, edx, stream) = (c.ecx, c.edx, c.arg(0));
             let r = hook::call_fast(c.cpu, o.load(Ordering::Relaxed), who, edx, &[stream]);
             if super::features::vm() {
-                for event in events {
+                for event in &events {
                     hook::call_fast(c.cpu, rd(rd(who) + m), who, 0, &[stream, EVENTS + event, 0x400]);
                 }
             }

@@ -1,4 +1,4 @@
-// UjAPI's EVENT_GAME_WIDGET_DEATH (src/game/deaths.rs), its hashtables synced
+// UjAPI's EVENT_GAME_WIDGET_DEATH (src/game/widget_events.rs), its hashtables synced
 // (src/game/reforged_input.rs), a unit's texts: the lines of
 // Logs\\wc3run-events.txt, ours and UjAPI's compared.
 array<string> lines;

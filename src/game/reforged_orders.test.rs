@@ -13,14 +13,14 @@ fn a_command_is_the_buttons() {
 #[test]
 fn whats_registered_is_saved() {
     let all = vec![
-        Registered { trigger: 0x10_0001, agent: (5, 6), command: Command::Order { ability: 0, order: 851972 } },
-        Registered { trigger: 0x10_0002, agent: (7, 8), command: Command::Upgrade(0x5268_6D65) },
+        Registered { trigger: 0x10_0001, agent: (5, 6), command: Command::Order { ability: 0, order: 851972 }, its: 9 },
+        Registered { trigger: 0x10_0002, agent: (7, 8), command: Command::Upgrade(0x5268_6D65), its: 10 },
     ];
     *REGISTERED.lock().unwrap() = all.clone();
     let mut w = Vec::new();
     save(&mut w);
     forget();
-    load(&mut jass_vm::vm::saved::Reader(&w)).unwrap();
+    load(&mut jass_vm::vm::saved::Reader(&w), true).unwrap();
     assert_eq!(*REGISTERED.lock().unwrap(), all);
     forget();
 }

@@ -133,7 +133,7 @@ const TABLES: u32 = 0x6F4C_34D0;
 const THREAD: u32 = 0x6F44_9D10;
 /// Ours after the game's in a save: "WC3J", then the bytes' count.
 const MAGIC: u32 = u32::from_le_bytes(*b"WC3J");
-const VERSION: u32 = 23;
+const VERSION: u32 = 24;
 /// The oldest read: 6 has no screen's transition, 7 no loading screen's
 /// key (players' saves of the releases before them).
 const OLDEST: u32 = 6;
@@ -709,6 +709,12 @@ impl GameHost<'_> {
         hook::call_fast(self.cpu, CODE_ARG, self.t, 0, &[ip])
     }
 
+    /// The function's address a `code` argument is made of.
+    fn of_code(&self, code: u32) -> u32 {
+        let all = rd(self.t + 0x2888);
+        if code == 0 || all == 0 || code >= rd(all + 4) { 0 } else { rd(rd(all + 8) + code * 4) }
+    }
+
     /// The bytecode's base, before which our own addresses are.
     fn base(&self) -> u32 {
         rd(rd(self.t + 0x2858))
@@ -744,7 +750,11 @@ impl ascript::Host for GameHost<'_> {
             .collect();
         let r = self.call(func, &args);
         let v = match native.returns.as_str() {
-            "nothing" | "code" => V::Nothing,
+            "nothing" => V::Nothing,
+            "code" => match self.base().wrapping_sub(self.of_code(r)) / 4 {
+                n if r != 0 && n >= OWN + angelscript::CODE => V::Code((n - OWN - angelscript::CODE) as _),
+                _ => V::Nothing,
+            },
             "integer" => V::Int(r as i32),
             "real" => V::Real(r),
             "boolean" => V::Bool(r != 0),
@@ -980,6 +990,7 @@ impl Host for GameHost<'_> {
         let native = &vm.program.natives[n as usize];
         let func = self.found(&self.game.natives, n as usize, &native.name).ok_or(Stop::Abort)?;
         let r = self.call(func, &args);
+        let r = if native.returns == Ty::Code { self.of_code(r) } else { r };
         let v = self.value(native.returns, r);
         if let Some(rec) = self.game.record.as_ref().filter(|_| !self.game.paused.get()) {
             rec.borrow_mut().native(vm, &native.name, native.returns, &args, &v);
@@ -1458,7 +1469,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::handles::save(&mut w);
     crate::game::buffs::save(&mut w);
     crate::game::projectiles::save(&mut w);
-    crate::game::deaths::save(&mut w);
+    crate::game::widget_events::save(&mut w);
     crate::game::unit_work::save(&mut w);
     crate::game::unit_ways::save(&mut w);
     crate::game::sprites::save(&mut w);
@@ -1472,6 +1483,7 @@ fn on_save(c: &mut Call) -> u64 {
     crate::game::text_tags::save(c.cpu, &mut w);
     crate::game::item_stacks::save(c.cpu, &mut w);
     crate::game::item_ways::save(c.cpu, &mut w);
+    crate::game::unit_events::save(&mut w);
     let len = w.len() as u32;
     w.resize(w.len().next_multiple_of(4), 0);
     for v in [MAGIC, VERSION, len] {
@@ -1580,7 +1592,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         }
         GAMES.with(|g| g.borrow_mut().insert(rd(t + 0x285C), Rc::new(game)));
     }
-    crate::game::frames::load(&mut r, version >= 15)?;
+    crate::game::frames::load(&mut r, version >= 15, version >= 24)?;
     if version >= 7 {
         crate::game::screen::load(&mut r)?;
     } else {
@@ -1592,7 +1604,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     if version >= 9 {
         crate::game::reforged_units::load(cpu, &mut r)?;
         crate::game::reforged_damage::load(&mut r, version >= 16)?;
-        crate::game::reforged_orders::load(&mut r)?;
+        crate::game::reforged_orders::load(&mut r, version >= 24)?;
     } else {
         crate::game::reforged_damage::forget();
         crate::game::reforged_orders::forget();
@@ -1620,7 +1632,7 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     if version >= 14 {
         crate::game::reforged_effects::load(cpu, &mut r)?;
         crate::game::reforged_marks::load(cpu, &mut r)?;
-        crate::game::reforged_input::load(cpu, &mut r)?;
+        crate::game::reforged_input::load(cpu, &mut r, version >= 24)?;
         crate::game::reforged_sounds::load(cpu, &mut r)?;
         crate::game::reforged_camera::load(cpu, &mut r)?;
         crate::game::reforged_interface::load(cpu, &mut r)?;
@@ -1658,10 +1670,10 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
     }
     if version >= 14 {
         crate::game::projectiles::load(cpu, &mut r)?;
-        crate::game::deaths::load(&mut r)?;
+        crate::game::widget_events::load(&mut r, version >= 24)?;
     } else {
         crate::game::projectiles::forget();
-        crate::game::deaths::forget();
+        crate::game::widget_events::forget();
     }
     if version >= 17 {
         crate::game::unit_work::load(cpu, &mut r)?;
@@ -1706,6 +1718,11 @@ fn restore(cpu: &mut dyn Cpu, version: u32, bytes: &[u8]) -> Result<usize, Strin
         crate::game::text_tags::forget();
         crate::game::item_stacks::forget();
         crate::game::item_ways::forget();
+    }
+    if version >= 24 {
+        crate::game::unit_events::load(&mut r)?;
+    } else {
+        crate::game::unit_events::forget();
     }
     Ok(waiting)
 }

@@ -1365,7 +1365,7 @@ pub fn save(w: &mut Vec<u8>) {
 
 /// The frames of a save: put on the game's UI as the script next runs.
 /// (`more`: with what `frame_more` sets, from the save's version 15 on.)
-pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool) -> Result<(), String> {
+pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool, whole_events: bool) -> Result<(), String> {
     let mut names = std::collections::BTreeMap::new();
     for _ in 0..r.u32()? {
         let n = r.u32()?;
@@ -1460,7 +1460,7 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader, more: bool) -> Result<(), String
             k => return Err(format!("frames: a thing made of kind {k}")),
         });
     }
-    crate::game::frame_events::load(r)?;
+    crate::game::frame_events::load(r, whole_events)?;
     *MADE.lock().unwrap() = made;
     MADE_ON.store(0, std::sync::atomic::Ordering::Relaxed);
     let mut times = std::collections::BTreeMap::new();

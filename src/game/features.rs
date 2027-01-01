@@ -179,9 +179,11 @@ pub fn map_opened(path: &std::path::Path) {
     super::reforged_fields::forget();
     super::buffs::map_opened(path);
     super::buff_events::forget();
+    super::unit_events::forget();
     super::text_tags::forget();
     super::item_stacks::forget();
     super::item_ways::forget();
+    super::triggers::forget();
     super::reforged_unit_fields::forget();
     super::reforged_effects::forget();
     super::war3images::forget();
@@ -190,7 +192,7 @@ pub fn map_opened(path: &std::path::Path) {
     super::frame_cameras::forget();
     super::handlelists::forget();
     super::handles::forget();
-    super::deaths::forget();
+    super::widget_events::forget();
     super::reforged_marks::forget();
     super::reforged_input::forget();
     super::reforged_sounds::forget();
@@ -290,13 +292,15 @@ pub fn install(cpu: &mut dyn Cpu) {
     // (Its copies are of what the next hooks.)
     super::projectiles::install(cpu);
     super::buff_events::install(cpu);
+    super::unit_events::install(cpu);
     super::text_tags::install(cpu);
     super::item_stacks::install(cpu);
     super::item_ways::install(cpu);
+    super::triggers::install(cpu);
     super::buffs::install(cpu);
     super::unit_ways::install(cpu);
     super::unit_looks::install(cpu);
-    super::deaths::install(cpu);
+    super::widget_events::install(cpu);
     super::reforged_damage::install(cpu);
     super::reforged_abilities::install(cpu);
     super::reforged_texts::install(cpu);

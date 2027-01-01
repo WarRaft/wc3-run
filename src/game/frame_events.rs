@@ -142,6 +142,8 @@ struct Registered {
     agent: (u32, u32),
     frame: u32,
     event: u32,
+    /// What the script was given (`never`).
+    its: u32,
 }
 
 static REGISTERED: Mutex<Vec<Registered>> = Mutex::new(Vec::new());
@@ -418,8 +420,12 @@ fn fire(cpu: &mut dyn Cpu, player: u32, e: Event) {
             REGISTERED.lock().unwrap().retain(|x| (x.trigger, x.agent) != (r.trigger, r.agent));
             continue;
         }
+        // (Or taken this event from it.)
+        if !REGISTERED.lock().unwrap().iter().any(|x| x.its == r.its) {
+            continue;
+        }
         NOW.lock().unwrap().push(e.clone());
-        run(cpu, player, r.trigger, &[], &[(TRIGGER_EVENT_ID, 0)]);
+        super::triggers::during(r.its, || run(cpu, player, r.trigger, &[], &[(TRIGGER_EVENT_ID, 0)]));
         NOW.lock().unwrap().pop();
     }
 }
@@ -546,6 +552,11 @@ pub fn prune(cpu: &mut dyn Cpu, there: Vec<u32>) {
     STOOD_FOR.lock().unwrap().retain(|(f, _), _| !crate::game::inspector::class(*f).is_empty());
 }
 
+/// Of those of its events (their handles, `never`'s) nothing's told any more.
+pub(super) fn gone(events: &[u32]) {
+    REGISTERED.lock().unwrap().retain(|r| !events.contains(&r.its));
+}
+
 pub fn forget() {
     REGISTERED.lock().unwrap().clear();
     NOW.lock().unwrap().clear();
@@ -557,16 +568,17 @@ pub fn save(w: &mut Vec<u8>) {
     let all = REGISTERED.lock().unwrap();
     saved::u32(w, all.len() as u32);
     for r in all.iter() {
-        for x in [r.trigger, r.agent.0, r.agent.1, r.frame, r.event] {
+        for x in [r.trigger, r.agent.0, r.agent.1, r.frame, r.event, r.its] {
             saved::u32(w, x);
         }
     }
 }
 
-pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+/// `whole`: with the events' handles (since a save's version 24).
+pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), String> {
     let mut all = Vec::new();
     for _ in 0..r.u32()? {
-        all.push(Registered { trigger: r.u32()?, agent: (r.u32()?, r.u32()?), frame: r.u32()?, event: r.u32()? });
+        all.push(Registered { trigger: r.u32()?, agent: (r.u32()?, r.u32()?), frame: r.u32()?, event: r.u32()?, its: if whole { r.u32()? } else { 0 } });
     }
     *REGISTERED.lock().unwrap() = all;
     NOW.lock().unwrap().clear();
@@ -600,7 +612,7 @@ pub fn register(c: &mut Call) -> u64 {
     }
     let e = never(c.cpu, trigger);
     if e != 0 {
-        REGISTERED.lock().unwrap().push(Registered { trigger, agent, frame, event });
+        REGISTERED.lock().unwrap().push(Registered { trigger, agent, frame, event, its: e });
     }
     e as u64
 }

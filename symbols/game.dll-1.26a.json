@@ -573,6 +573,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F041720",
+      "name": "Ability_LevelDown",
+      "conv": "fastcall",
+      "about": "The base of each ability's vtable +0x2E8: a level less.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F0419C0",
       "name": "AgentId_Of",
       "conv": "thiscall",
@@ -657,6 +665,22 @@
       "name": "Queue_Idle",
       "conv": "fastcall",
       "about": "Nothing in work: the time gone.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F054880",
+      "name": "Spell_SwitchOn",
+      "conv": "fastcall",
+      "about": "Spells' vtable +0x338: on (+0x20 & 0x80), its order +0x308; the order given first if the unit isn't free to.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F054950",
+      "name": "Spell_SwitchOff",
+      "conv": "fastcall",
+      "about": "Spells' vtable +0x33C: off, its order +0x318.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1641,6 +1665,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F1B5A60",
+      "name": "Resurrect_Units",
+      "conv": "fastcall",
+      "about": "A resurrection spell: each dead one back (Unit_BackToLife).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F1B7FD0",
       "name": "BuffCripple_Begin",
       "conv": "thiscall",
@@ -1665,6 +1697,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F1D2F20",
+      "name": "Reincarnating_Id",
+      "conv": "fastcall",
+      "about": "XOre.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F1DB690",
       "name": "Unit_HasWorking",
       "conv": "fastcall",
@@ -1685,6 +1725,38 @@
       "name": "SpellSteal_Hit",
       "conv": "thiscall",
       "about": "Spell steal's missile come: the buff taken put on another.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1EBE30",
+      "name": "Reincarnating_Begin",
+      "conv": "thiscall",
+      "about": "What works on a unit that will come back by itself (XOre): begun. Pops 4.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1F0110",
+      "name": "ItemReincarnation_Put",
+      "conv": "thiscall",
+      "about": "What works on a unit an item brings back (XOre) put on it. Pops 12.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1F1C10",
+      "name": "Reincarnation_Begin",
+      "conv": "thiscall",
+      "about": "A hero's ability (AOre) as its unit dies (the unit): XOre put on it, its orders ended. Pops 4.",
+      "status": "known",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F1F1D50",
+      "name": "ItemReincarnation_Begin",
+      "conv": "fastcall",
+      "about": "An item's (ankh), if nothing else brings the unit back already.",
       "status": "replaced",
       "source": "manual"
     },
@@ -1995,6 +2067,14 @@
       "name": "Destructable_Raise",
       "conv": "thiscall",
       "about": "(where the life is): a dead one alive again.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F26A4C0",
+      "name": "Destructable_TakeDamage",
+      "conv": "thiscall",
+      "about": "A destructable's +0x120: nothing if it can't be hurt, Widget_TakeDamage, its shaking.",
       "status": "replaced",
       "source": "manual"
     },
@@ -2737,6 +2817,30 @@
       "source": "manual"
     },
     {
+      "at": "0x6F297660",
+      "name": "Unit_TellDecay",
+      "conv": "fastcall",
+      "about": "EVENT_UNIT_DECAY and the player's told.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F297C80",
+      "name": "Unit_TellAcquired",
+      "conv": "thiscall",
+      "about": "EVENT_UNIT_ACQUIRED_TARGET told (the target).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F297DA0",
+      "name": "Unit_TellInRange",
+      "conv": "thiscall",
+      "about": "EVENT_UNIT_TARGET_IN_RANGE told (the target).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F299390",
       "name": "Unit_TellSummoned",
       "conv": "thiscall",
@@ -2936,6 +3040,14 @@
       "source": "manual"
     },
     {
+      "at": "0x6F29D570",
+      "name": "Unit_BonesBegin",
+      "conv": "fastcall",
+      "about": "The flesh gone: the bones' time begins.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F29DCA0",
       "name": "Unit_Level",
       "conv": "thiscall",
@@ -3104,6 +3216,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2A0650",
+      "name": "Unit_TakeOrder",
+      "conv": "thiscall",
+      "about": "An order (Order_New...) taken by the unit: at once or after those it has.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2A0E30",
+      "name": "Unit_MakeOfType",
+      "conv": "thiscall",
+      "about": "A unit of its type: its type's abilities given it. Pops 16.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2A1F20",
       "name": "Unit_ChangeType",
       "conv": "thiscall",
@@ -3177,9 +3305,9 @@
     },
     {
       "at": "0x6F2A64A0",
-      "name": "Unit_Healed",
+      "name": "Unit_BackToLife",
       "conv": "thiscall",
-      "about": "Told of life given (by whose, how much).",
+      "about": "A dead one back: its player's number, how much life it got, its life, what's counted of its food and technology (0x502), 1. Pops 20.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3188,6 +3316,14 @@
       "name": "UnitTypes_Fill",
       "conv": "thiscall",
       "about": "A type's record from its rows of the tables.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2A7E60",
+      "name": "Unit_Event",
+      "conv": "thiscall",
+      "about": "CUnit's messages (the message: +8 its number: 0xD019D a timer over), pops 4.",
       "status": "replaced",
       "source": "manual"
     },
@@ -3285,10 +3421,26 @@
       "source": "manual"
     },
     {
+      "at": "0x6F2ADA80",
+      "name": "Widget_Damaged",
+      "conv": "thiscall",
+      "about": "What a damage does besides the life (the record).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F2AE260",
       "name": "Widget_ChangeType",
       "conv": "thiscall",
       "about": "The part of both: the model, colour, scale, blend, tint, pathing.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F2AE8D0",
+      "name": "Widget_TakeDamage",
+      "conv": "thiscall",
+      "about": "A widget's +0x120 but a unit's (Unit_TakeDamage): the record's amount off its life by +0x128 (how much it was, a real's place; the record; two more). Pops 16.",
       "status": "replaced",
       "source": "manual"
     },
@@ -15806,6 +15958,118 @@
       "source": "manual"
     },
     {
+      "at": "0x6F433800",
+      "name": "RegionEvent_Made",
+      "conv": "thiscall",
+      "about": "An event of a region entered or left: what it listens to (0x80205 entering, 0x80206 leaving).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F435AF0",
+      "name": "UnitEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950384.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F436A00",
+      "name": "GameStateEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950714.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F436C40",
+      "name": "GameEvent_Tell",
+      "conv": "thiscall",
+      "about": "(Each event's vtable +0xC: what it listens to came; its trigger evaluated and run if it's its.) The game's, 0x6F94FE04.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4370D0",
+      "name": "PlayerEvent_Tell",
+      "conv": "thiscall",
+      "about": "A player's, a player's unit's: 0x6F94FE84.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F437570",
+      "name": "InRangeEvent_Tell",
+      "conv": "thiscall",
+      "about": "A unit in range of one: 0x6F94FF04.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F439C70",
+      "name": "ChatEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950104.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43B670",
+      "name": "WidgetDeathEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F94FF84.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43BA20",
+      "name": "TriggerEvent4_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950004.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43BC30",
+      "name": "TriggerEvent84_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950084.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43BD40",
+      "name": "PlayerStateEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950184.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43C030",
+      "name": "TriggerEvent284_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950284.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43C200",
+      "name": "UnitStateEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F950404.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F43CC60",
+      "name": "RegionEvent_Tell",
+      "conv": "thiscall",
+      "about": "0x6F95081C.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F43F620",
       "name": "TriggerExecution_SendWake",
       "conv": "fastcall",
@@ -15869,6 +16133,22 @@
       "source": "manual"
     },
     {
+      "at": "0x6F445D60",
+      "name": "TriggerEvents_Out",
+      "conv": "thiscall",
+      "about": "A node out of a trigger's list of events.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F446E40",
+      "name": "Trigger_AddEvent",
+      "conv": "thiscall",
+      "about": "An event put among a trigger's (+0x24/+0x2C).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
       "at": "0x6F4472F0",
       "name": "TriggerExecution_End",
       "conv": "fastcall",
@@ -15889,6 +16169,38 @@
       "name": "TriggerExecution_Wake",
       "conv": "thiscall",
       "about": "Command 0x62 come: run on (TriggerExecution_Run) if its count is still the execution's, one more then.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F447940",
+      "name": "Trigger_ClearEvents",
+      "conv": "thiscall",
+      "about": "Its events (+0x24) taken out and let go.",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F447AD0",
+      "name": "Trigger_ClearConditions",
+      "conv": "thiscall",
+      "about": "Its conditions (+0x30).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F447D30",
+      "name": "Trigger_ClearActions",
+      "conv": "thiscall",
+      "about": "Its actions (+0x3C).",
+      "status": "replaced",
+      "source": "manual"
+    },
+    {
+      "at": "0x6F4480D0",
+      "name": "Trigger_Clear",
+      "conv": "thiscall",
+      "about": "Its events, conditions and actions, as it goes.",
       "status": "replaced",
       "source": "manual"
     },

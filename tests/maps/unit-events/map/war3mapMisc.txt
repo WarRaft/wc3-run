@@ -1,0 +1,3 @@
+[Misc]
+DecayTime=1
+BoneDecayTime=1

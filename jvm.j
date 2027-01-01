@@ -4023,6 +4023,35 @@ globals
     constant pathingflag PATHING_FLAG_UNAMPHIBIOUS = ConvertPathingFlag(128)
     constant pathingflag PATHING_FLAG_UNITEMPLACABLE = ConvertPathingFlag(256)
     constant gameevent EVENT_GAME_WIDGET_DEATH = ConvertGameEvent(807)
+    constant playerunitevent EVENT_PLAYER_UNIT_ATTACK_FINISHED = ConvertPlayerUnitEvent(317)
+    constant playerunitevent EVENT_PLAYER_UNIT_DECAY_FINISHED = ConvertPlayerUnitEvent(332)
+    constant playerunitevent EVENT_PLAYER_UNIT_REINCARNATION_START = ConvertPlayerUnitEvent(325)
+    constant playerunitevent EVENT_PLAYER_UNIT_REINCARNATION_END = ConvertPlayerUnitEvent(327)
+    constant playerunitevent EVENT_PLAYER_UNIT_REVIVED = ConvertPlayerUnitEvent(329)
+    constant unitevent EVENT_UNIT_ATTACK_FINISHED = ConvertUnitEvent(316)
+    constant unitevent EVENT_UNIT_DECAY_FINISHED = ConvertUnitEvent(331)
+    constant unitevent EVENT_UNIT_REINCARNATION_START = ConvertUnitEvent(326)
+    constant unitevent EVENT_UNIT_REINCARNATION_END = ConvertUnitEvent(328)
+    constant unitevent EVENT_UNIT_REVIVED = ConvertUnitEvent(330)
+    constant widgetevent EVENT_WIDGET_DAMAGING = ConvertWidgetEvent(400)
+    constant widgetevent EVENT_WIDGET_DAMAGED = ConvertWidgetEvent(401)
+    constant gameevent EVENT_GAME_WIDGET_DAMAGING = ConvertGameEvent(805)
+    constant gameevent EVENT_GAME_WIDGET_DAMAGED = ConvertGameEvent(806)
+    constant gameevent EVENT_GAME_HACK_DETECTED = ConvertGameEvent(850)
+    constant playerunitevent EVENT_PLAYER_UNIT_ACQUIRED_TARGET = ConvertPlayerUnitEvent(278)
+    constant playerunitevent EVENT_PLAYER_UNIT_TARGET_IN_RANGE = ConvertPlayerUnitEvent(279)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_ADDED = ConvertPlayerUnitEvent(503)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_REMOVED = ConvertPlayerUnitEvent(504)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_AUTOCAST_ON = ConvertPlayerUnitEvent(505)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_AUTOCAST_OFF = ConvertPlayerUnitEvent(506)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_LEVEL_CHANGED = ConvertPlayerUnitEvent(507)
+    constant playerunitevent EVENT_PLAYER_UNIT_ABILITY_COOLDOWN_FINISHED = ConvertPlayerUnitEvent(509)
+    constant unitevent EVENT_UNIT_ABILITY_ADDED = ConvertUnitEvent(513)
+    constant unitevent EVENT_UNIT_ABILITY_REMOVED = ConvertUnitEvent(514)
+    constant unitevent EVENT_UNIT_ABILITY_AUTOCAST_ON = ConvertUnitEvent(515)
+    constant unitevent EVENT_UNIT_ABILITY_AUTOCAST_OFF = ConvertUnitEvent(516)
+    constant unitevent EVENT_UNIT_ABILITY_LEVEL_CHANGED = ConvertUnitEvent(517)
+    constant unitevent EVENT_UNIT_ABILITY_COOLDOWN_FINISHED = ConvertUnitEvent(519)
     constant variabletype VARIABLE_TYPE_NOTHING = ConvertVariableType(0)
     constant variabletype VARIABLE_TYPE_UNKNOWN = ConvertVariableType(1)
     constant variabletype VARIABLE_TYPE_NULL = ConvertVariableType(2)
@@ -4385,3 +4414,39 @@ native EnumTrackablesInRange takes real x, real y, real radius, boolexpr filter,
 native IsTrackableInRange takes trackable whichtrackable, trackable otherTrackable, real distance returns boolean
 native IsTrackableInRangeXY takes trackable whichtrackable, real x, real y, real distance returns boolean
 native IsTrackableInRangeLoc takes trackable whichtrackable, location whichLocation, real distance returns boolean
+
+// UjAPI's natives of triggers and timers (src/game/triggers.rs).
+native TriggerCountEvents takes trigger whichTrigger returns integer
+native TriggerCountConditions takes trigger whichTrigger returns integer
+native TriggerCountActions takes trigger whichTrigger returns integer
+native GetTriggerEvent takes nothing returns event
+native TriggerRemoveEventId takes trigger whichTrigger, eventid whichEventId, boolean removeAllOccurences returns nothing
+native TriggerRemoveEvent takes trigger whichTrigger, event whichEvent returns nothing
+native TriggerClearEvents takes trigger whichTrigger returns nothing
+native TriggerClear takes trigger whichTrigger returns nothing
+native TimerGetCallback takes timer whichTimer returns code
+native TimerSetCallback takes timer whichTimer, code whichFunction returns nothing
+
+// UjAPI's of the mouse's events (src/game/reforged_input.rs).
+native GetMouseMoveEventScreenAxisEnabled takes nothing returns boolean
+native SetMouseMoveEventScreenAxisEnabled takes boolean enable returns nothing
+native GetMouseMoveEventWorldAxisEnabled takes nothing returns boolean
+native SetMouseMoveEventWorldAxisEnabled takes boolean enable returns nothing
+native GetMouseMoveEventDelay takes nothing returns integer
+native SetMouseMoveEventDelay takes integer delay returns nothing
+native GetTriggerPlayerMouseWorldX takes nothing returns real
+native GetTriggerPlayerMouseWorldY takes nothing returns real
+native GetTriggerPlayerMouseWorldZ takes nothing returns real
+native GetTriggerPlayerMouseScreenX takes nothing returns real
+native GetTriggerPlayerMouseScreenY takes nothing returns real
+
+// UjAPI's of its guard against hacks: there's none here (src/game/triggers.rs).
+native GetTriggerHackId takes nothing returns integer
+native GetTriggerHackType takes nothing returns integer
+native GetTriggerHackLine takes nothing returns integer
+
+// UjAPI's of units' and abilities' events (src/game/unit_events.rs).
+native GetTriggerAbilityPreviousLevel takes nothing returns integer
+
+// UjAPI's events of widgets (src/game/widget_events.rs).
+native TriggerRegisterWidgetEvent takes trigger whichTrigger, widget whichWidget, widgetevent whichWidgetEvent returns event

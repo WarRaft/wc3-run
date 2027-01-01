@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn an_event_written_is_read() {
     let key = Event::Key { key: 0x10, side: 0xA1, meta: SHIFT, down: true };
-    let up = Event::Mouse { event: MOUSE_UP, button: 3, at: [1.5f32.to_bits(), (-8.0f32).to_bits()] };
+    let up = Event::Mouse { event: MOUSE_UP, button: 3, at: [1.5f32.to_bits(), (-8.0f32).to_bits(), 64f32.to_bits()], screen: [0.4f32.to_bits(), 0.3f32.to_bits()] };
     for e in [key, up] {
         assert_eq!(Event::read(&e.written().0, &e.written().1), Some(e));
     }
@@ -36,6 +36,6 @@ fn an_event_is_its_registrations() {
 #[test]
 fn an_events_number_is_never_a_handle() {
     let mut told = Told { next: HANDLES - 1, all: BTreeMap::new(), most: FEW };
-    let e = Event::Mouse { event: MOUSE_MOVE, button: 0, at: [0; 2] };
+    let e = Event::Mouse { event: MOUSE_MOVE, button: 0, at: [0; 3], screen: [0; 2] };
     assert_eq!([told.keep(e.clone()), told.keep(e.clone()), told.keep(e)], [HANDLES - 1, 1, 2]);
 }

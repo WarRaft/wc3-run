@@ -1,0 +1,20 @@
+// UjAPI's natives of the mouse's events (src/game/reforged_input.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=mouse-events tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/mouse-events.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/mouse-events-ujapi.w3x

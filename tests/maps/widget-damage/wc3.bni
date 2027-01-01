@@ -1,0 +1,20 @@
+// UjAPI's events of widgets' damage (src/game/widget_events.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=widget-damage tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/widget-damage.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/widget-damage-ujapi.w3x

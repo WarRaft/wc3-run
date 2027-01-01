@@ -817,7 +817,7 @@ pub(super) fn to<const CLASS: u32>(c: &mut Call) -> u64 {
 
 fn spell_ability(c: &mut Call) -> u64 {
     const GET_SPELL_ABILITY: u32 = 0x6F3C_3380;
-    c.cpu.call(GET_SPELL_ABILITY, &[]) as u64
+    super::unit_events::ability(c.cpu).unwrap_or_else(|| c.cpu.call(GET_SPELL_ABILITY, &[]) as u64)
 }
 
 // Of a unit's, several of one type among them.

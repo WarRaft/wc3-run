@@ -1,0 +1,1 @@
+first: screen yes; world no; delay 10; 

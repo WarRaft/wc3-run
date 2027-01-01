@@ -1,0 +1,20 @@
+// UjAPI's natives of triggers and timers (src/game/triggers.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=triggers tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/triggers.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/triggers-ujapi.w3x

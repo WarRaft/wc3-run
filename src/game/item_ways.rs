@@ -114,12 +114,17 @@ fn carried(cpu: &mut dyn Cpu, unit: u32) -> Vec<u32> {
 
 fn owning(c: &mut Call) -> u64 {
     let Some(a) = of_handle(c) else { return 0 };
-    let said = kept(|k| k.owning.get(&id_of(a)).copied()).and_then(|i| agent(c.cpu, i));
-    let item = said.or_else(|| {
-        let u = unit_of(c.cpu, a);
-        carried(c.cpu, u).into_iter().find(|i| all(c.cpu, *i).contains(&a))
-    });
-    item.map_or(0, |i| handle(c.cpu, i))
+    item_of(c.cpu, a).map_or(0, |i| handle(c.cpu, i))
+}
+
+/// The item an ability is of: as the script said, else the one carried that
+/// has it.
+pub(super) fn item_of(cpu: &mut dyn Cpu, a: u32) -> Option<u32> {
+    let said = kept(|k| k.owning.get(&id_of(a)).copied()).and_then(|i| agent(cpu, i));
+    said.or_else(|| {
+        let u = unit_of(cpu, a);
+        carried(cpu, u).into_iter().find(|i| all(cpu, *i).contains(&a))
+    })
 }
 
 fn set_owning(c: &mut Call) -> u64 {

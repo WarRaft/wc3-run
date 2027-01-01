@@ -25,6 +25,7 @@ use crate::{hook, mem};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 /// Reforged's numbers of the events.
 const MOUSE_DOWN: u32 = 305;
@@ -124,6 +125,8 @@ struct Registered {
     agent: (u32, u32),
     player: u32,
     what: What,
+    /// What the script was given (`frame_events::never`).
+    its: u32,
 }
 
 static REGISTERED: Mutex<Vec<Registered>> = Mutex::new(Vec::new());
@@ -134,8 +137,8 @@ enum Event {
     /// `side`: 0xA0 to 0xA5 of a Shift, Ctrl, Alt; else the key.
     Key { key: u32, side: u32, meta: u32, down: bool },
     /// MOUSE_DOWN, MOUSE_UP, MOUSE_MOVE; the button, 0 of a move; the place's
-    /// bits.
-    Mouse { event: u32, button: u32, at: [u32; 2] },
+    /// bits (x, y, z); on the screen (0.8 by 0.6, from its lower left).
+    Mouse { event: u32, button: u32, at: [u32; 3], screen: [u32; 2] },
     Sync { prefix: Vec<u8>, data: Vec<u8> },
     /// A value of a hashtable: of which type (UjAPI's `variabletype`: 4
     /// integer, 5 real, 6 string, 7 handle, 8 boolean), the hashtable's
@@ -171,7 +174,9 @@ impl Event {
     fn written(&self) -> (Vec<u8>, Vec<u8>) {
         match self {
             Event::Key { key, side, meta, down } => (format!("k {key:x} {side:x} {meta:x} {:x}", *down as u32).into(), Vec::new()),
-            Event::Mouse { event, button, at } => (format!("m {event:x} {button:x} {:x} {:x}", at[0], at[1]).into(), Vec::new()),
+            Event::Mouse { event, button, at, screen } => {
+                (format!("m {event:x} {button:x} {:x} {:x} {:x} {:x} {:x}", at[0], at[1], at[2], screen[0], screen[1]).into(), Vec::new())
+            }
             Event::Sync { prefix, data } => (cut(prefix).into(), cut(data).into()),
             Event::Table { kind, table, keys: [a, b], value, text } => (format!("t {kind:x} {table:x} {a:x} {b:x} {value:x}").into(), cut(text).into()),
         }
@@ -183,7 +188,11 @@ impl Event {
         let n: Vec<u32> = rest.split(' ').map(|x| u32::from_str_radix(x, 16)).collect::<Result<_, _>>().ok()?;
         match (kind, &n[..]) {
             ("k", &[key, side, meta, down]) => Some(Event::Key { key, side, meta, down: down != 0 }),
-            ("m", &[event, button, x, y]) if (MOUSE_DOWN..=MOUSE_MOVE).contains(&event) => Some(Event::Mouse { event, button, at: [x, y] }),
+            ("m", &[event, button, x, y, ref rest @ ..]) if (MOUSE_DOWN..=MOUSE_MOVE).contains(&event) => {
+                // (A replay's or a save's of before: no more than the place.)
+                let of = |i: usize| rest.get(i).copied().unwrap_or(0);
+                Some(Event::Mouse { event, button, at: [x, y, of(0)], screen: [of(1), of(2)] })
+            }
             ("t", &[kind @ 4..=8, table, a, b, value]) => Some(Event::Table { kind, table, keys: [a, b], value, text: text.into() }),
             _ => None,
         }
@@ -252,6 +261,20 @@ static PRESSED: Mutex<[bool; 256]> = Mutex::new([false; 256]);
 static MOVED: Mutex<Option<(i32, i32)>> = Mutex::new(None);
 static LAST: Mutex<(i32, i32)> = Mutex::new((-1, -1));
 static SENT_IN: AtomicU32 = AtomicU32::new(u32::MAX);
+static SENT_AT: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// UjAPI's settings of the moves: whether its natives of the place on the
+/// screen, on the ground answer for them; how many ms are between two sent
+/// (never more than one a turn).
+#[derive(Clone, Copy)]
+struct Moves {
+    screen: bool,
+    world: bool,
+    delay: i32,
+}
+
+const MOVES_FIRST: Moves = Moves { screen: true, world: false, delay: 10 };
+static MOVES: Mutex<Moves> = Mutex::new(MOVES_FIRST);
 
 fn listen() {
     if !LISTENS.load(Ordering::Relaxed) {
@@ -347,8 +370,8 @@ pub fn message(cpu: &mut dyn Cpu, m: &Msg) {
             let event = if down { MOUSE_DOWN } else { MOUSE_UP };
             if hears(cpu, |w| *w == What::Any(event)) {
                 moved(cpu, true);
-                let at = ground(cpu, place);
-                send(cpu, Event::Mouse { event, button, at });
+                let (at, screen) = (ground(cpu, place), on_screen(place));
+                send(cpu, Event::Mouse { event, button, at, screen });
             }
         }
     }
@@ -373,10 +396,18 @@ fn moved(cpu: &mut dyn Cpu, now: bool) {
     if !now && turn == SENT_IN.load(Ordering::Relaxed) {
         return;
     }
+    let moves = *MOVES.lock().unwrap();
+    {
+        let mut sent = SENT_AT.lock().unwrap();
+        if !now && sent.is_some_and(|t| (t.elapsed().as_millis() as i64) < moves.delay as i64) {
+            return;
+        }
+        *sent = Some(Instant::now());
+    }
     SENT_IN.store(turn, Ordering::Relaxed);
     *MOVED.lock().unwrap() = None;
-    let at = ground(cpu, place);
-    send(cpu, Event::Mouse { event: MOUSE_MOVE, button: 0, at });
+    let (at, screen) = (ground(cpu, place), on_screen(place));
+    send(cpu, Event::Mouse { event: MOUSE_MOVE, button: 0, at, screen });
 }
 
 /// How many turns the game has had.
@@ -408,14 +439,14 @@ pub(super) fn typing() -> bool {
 
 /// The ground under a pixel of the game's, its bits; 0, 0 where the game has
 /// none (the bar at the top).
-fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 2] {
+fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 3] {
     let world = match rd(GAME_UI) {
         0 => 0,
         ui => rd(ui + WORLD_FRAME),
     };
     let (w, h) = frames::window();
     if world == 0 || w <= 0.0 || h <= 0.0 {
-        return [0; 2];
+        return [0; 3];
     }
     let (x, y) = (x as f32 / w * 0.8, (1.0 - y as f32 / h) * 0.6);
     let to = crate::win::heap::alloc(0x60);
@@ -431,9 +462,15 @@ fn ground(cpu: &mut dyn Cpu, (x, y): (i32, i32)) -> [u32; 2] {
             hook::call_fast(cpu, PLACE_ON, world, 0, &[to, to + 12, to + 0x30, 1, 1]) != 0
         }
     };
-    let at = [rd(at), rd(at + 4)];
+    let at = [rd(at), rd(at + 4), rd(at + 8)];
     crate::win::heap::free(to);
-    if there && at.iter().all(|v| f32::from_bits(*v).is_finite()) { at } else { [0; 2] }
+    if there && at.iter().all(|v| f32::from_bits(*v).is_finite()) { at } else { [0; 3] }
+}
+
+/// A pixel of the game's on the screen: 0.8 by 0.6, from its lower left.
+fn on_screen((x, y): (i32, i32)) -> [u32; 2] {
+    let (w, h) = frames::window();
+    if w <= 0.0 || h <= 0.0 { [0; 2] } else { [(x as f32 / w * 0.8).to_bits(), ((1.0 - y as f32 / h) * 0.6).to_bits()] }
 }
 
 /// The line of sight under the frame of the world, where the panel is
@@ -482,6 +519,10 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>)
             REGISTERED.lock().unwrap().retain(|x| (x.trigger, x.agent) != (r.trigger, r.agent));
             continue;
         }
+        // (Or taken this event from it.)
+        if !REGISTERED.lock().unwrap().iter().any(|x| x.its == r.its) {
+            continue;
+        }
         let mut mine = e.clone();
         if let (What::Key { key: asked, .. }, Event::Key { key, .. }) = (&r.what, &mut mine) {
             *key = *asked;
@@ -493,7 +534,7 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, cache: &str, a: Vec<u8>, b: Vec<u8>)
         };
         // EVENT_PLAYER_KEY's trigger is told of that event, down or up (as UjAPI's).
         let id = if r.what == What::Any(KEY) { KEY } else { e.number() };
-        frame_events::run(cpu, player, r.trigger, &[], &[(frame_events::TRIGGER_EVENT_ID, id), (EVENT, number)]);
+        super::triggers::during(r.its, || frame_events::run(cpu, player, r.trigger, &[], &[(frame_events::TRIGGER_EVENT_ID, id), (EVENT, number)]));
     }
 }
 
@@ -521,7 +562,7 @@ fn register(c: &mut Call, trigger: u32, player: u32, what: What) -> u64 {
     let player = rd(player + PLAYER_NUMBER) & 0xFF;
     let e = frame_events::never(c.cpu, trigger);
     if e != 0 {
-        REGISTERED.lock().unwrap().push(Registered { trigger, agent, player, what });
+        REGISTERED.lock().unwrap().push(Registered { trigger, agent, player, what, its: e });
         listen();
     }
     e as u64
@@ -666,11 +707,33 @@ fn trigger_button(c: &mut Call) -> u64 {
     }
 }
 
-fn mouse_at(cpu: &mut dyn Cpu) -> Option<[u32; 2]> {
+fn mouse_at(cpu: &mut dyn Cpu) -> Option<[u32; 3]> {
     match now(cpu)? {
         Event::Mouse { at, .. } => Some(at),
         _ => None,
     }
+}
+
+/// UjAPI's: the event's place on the ground, on the screen, one number of it;
+/// of a move only what's asked for.
+fn world_of(c: &mut Call, i: usize) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Mouse { event, at, .. }) if event != MOUSE_MOVE || MOVES.lock().unwrap().world => at[i] as u64,
+        _ => 0,
+    }
+}
+
+fn screen_of(c: &mut Call, i: usize) -> u64 {
+    match now(c.cpu) {
+        Some(Event::Mouse { event, screen, .. }) if event != MOUSE_MOVE || MOVES.lock().unwrap().screen => screen[i] as u64,
+        _ => 0,
+    }
+}
+
+fn set_moves(c: &mut Call, f: impl Fn(&mut Moves, u32)) -> u64 {
+    let v = c.arg(0);
+    f(&mut MOVES.lock().unwrap(), v);
+    0
 }
 
 fn trigger_x(c: &mut Call) -> u64 {
@@ -745,7 +808,19 @@ fn focus_unit(c: &mut Call) -> u64 {
 }
 
 /// The last game's not carried into the next.
+/// The number of an event of ours (its handle), if it's one of these.
+pub(super) fn number_of(event: u32) -> Option<u32> {
+    REGISTERED.lock().unwrap().iter().find(|r| r.its == event).and_then(|r| if let What::Any(n) = r.what { Some(n) } else { None })
+}
+
+/// Of those of its events (their handles, `never`'s) nothing's told any more.
+pub(super) fn gone(events: &[u32]) {
+    REGISTERED.lock().unwrap().retain(|r| !events.contains(&r.its));
+}
+
 pub fn forget() {
+    *MOVES.lock().unwrap() = MOVES_FIRST;
+    *SENT_AT.lock().unwrap() = None;
     REGISTERED.lock().unwrap().clear();
     *TOLD.lock().unwrap() = Told { next: 1, all: BTreeMap::new(), most: FEW };
     LISTENS.store(false, Ordering::Relaxed);
@@ -774,7 +849,7 @@ pub fn save(w: &mut Vec<u8>) {
     let all = REGISTERED.lock().unwrap();
     saved::u32(w, all.len() as u32);
     for r in all.iter() {
-        for x in [r.trigger, r.agent.0, r.agent.1, r.player] {
+        for x in [r.trigger, r.agent.0, r.agent.1, r.player, r.its] {
             saved::u32(w, x);
         }
         match &r.what {
@@ -797,13 +872,17 @@ pub fn save(w: &mut Vec<u8>) {
         saved::bytes(w, &a);
         saved::bytes(w, &b);
     }
+    let m = *MOVES.lock().unwrap();
+    [m.screen as u32, m.world as u32, m.delay as u32].iter().for_each(|x| saved::u32(w, *x));
 }
 
-pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+/// `whole`: with the events' handles (since a save's version 24).
+pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), String> {
     forget();
     let mut all = Vec::new();
     for _ in 0..r.u32()? {
         let (trigger, agent, player) = (r.u32()?, (r.u32()?, r.u32()?), r.u32()?);
+        let its = if whole { r.u32()? } else { 0 };
         let what = match r.u32()? {
             0 => What::Any(r.u32()?),
             1 => What::Key { key: r.u32()?, meta: r.u32()?, down: r.u32()? != 0 },
@@ -811,7 +890,7 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<()
             3 => What::Table(r.u32()?),
             k => return Err(format!("an event of kind {k}")),
         };
-        all.push(Registered { trigger, agent, player, what });
+        all.push(Registered { trigger, agent, player, what, its });
     }
     let next = r.u32()?;
     let mut told = BTreeMap::new();
@@ -820,6 +899,9 @@ pub fn load(_cpu: &mut dyn Cpu, r: &mut jass_vm::vm::saved::Reader) -> Result<()
         let (a, b) = (r.bytes()?.to_vec(), r.bytes()?.to_vec());
         let e = if sync { Event::Sync { prefix: a, data: b } } else { Event::read(&a, &b).ok_or("an event not read")? };
         told.insert(n, e);
+    }
+    if whole {
+        *MOVES.lock().unwrap() = Moves { screen: r.u32()? != 0, world: r.u32()? != 0, delay: r.u32()? as i32 };
     }
     if !all.is_empty() {
         listen();
@@ -834,6 +916,17 @@ pub const NATIVES: &[Native] = &[
     Native { name: "BlzGetTriggerPlayerKey", signature: "()Hoskeytype;", handler: trigger_key },
     Native { name: "BlzGetTriggerPlayerMetaKey", signature: "()I", handler: trigger_meta },
     Native { name: "BlzGetTriggerPlayerIsKeyDown", signature: "()B", handler: trigger_down },
+    Native { name: "GetMouseMoveEventScreenAxisEnabled", signature: "()B", handler: |_| MOVES.lock().unwrap().screen as u64 },
+    Native { name: "SetMouseMoveEventScreenAxisEnabled", signature: "(B)V", handler: |c| set_moves(c, |m, v| m.screen = v != 0) },
+    Native { name: "GetMouseMoveEventWorldAxisEnabled", signature: "()B", handler: |_| MOVES.lock().unwrap().world as u64 },
+    Native { name: "SetMouseMoveEventWorldAxisEnabled", signature: "(B)V", handler: |c| set_moves(c, |m, v| m.world = v != 0) },
+    Native { name: "GetMouseMoveEventDelay", signature: "()I", handler: |_| MOVES.lock().unwrap().delay as u32 as u64 },
+    Native { name: "SetMouseMoveEventDelay", signature: "(I)V", handler: |c| set_moves(c, |m, v| m.delay = v as i32) },
+    Native { name: "GetTriggerPlayerMouseWorldX", signature: "()R", handler: |c| world_of(c, 0) },
+    Native { name: "GetTriggerPlayerMouseWorldY", signature: "()R", handler: |c| world_of(c, 1) },
+    Native { name: "GetTriggerPlayerMouseWorldZ", signature: "()R", handler: |c| world_of(c, 2) },
+    Native { name: "GetTriggerPlayerMouseScreenX", signature: "()R", handler: |c| screen_of(c, 0) },
+    Native { name: "GetTriggerPlayerMouseScreenY", signature: "()R", handler: |c| screen_of(c, 1) },
     Native { name: "BlzGetTriggerPlayerMouseButton", signature: "()Hmousebuttontype;", handler: trigger_button },
     Native { name: "BlzGetTriggerPlayerMouseX", signature: "()R", handler: trigger_x },
     Native { name: "BlzGetTriggerPlayerMouseY", signature: "()R", handler: trigger_y },

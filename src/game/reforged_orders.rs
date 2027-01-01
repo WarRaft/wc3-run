@@ -299,6 +299,8 @@ struct Registered {
     trigger: u32,
     agent: (u32, u32),
     command: Command,
+    /// What the script was given (`frame_events::never`).
+    its: u32,
 }
 
 static REGISTERED: Mutex<Vec<Registered>> = Mutex::new(Vec::new());
@@ -316,7 +318,7 @@ fn register(c: &mut Call, command: Command) -> u64 {
     let Some(agent) = agent(c.cpu, handle) else { return 0 };
     let e = frame_events::never(c.cpu, handle);
     if e != 0 {
-        REGISTERED.lock().unwrap().push(Registered { trigger: handle, agent, command });
+        REGISTERED.lock().unwrap().push(Registered { trigger: handle, agent, command, its: e });
     }
     e as u64
 }
@@ -381,7 +383,11 @@ pub fn came(cpu: &mut dyn Cpu, player: u32, numbers: &str) {
             REGISTERED.lock().unwrap().retain(|x| (x.trigger, x.agent) != (r.trigger, r.agent));
             continue;
         }
-        frame_events::run(cpu, player, r.trigger, &[(TRIGGER_UNIT, unit)], &[(frame_events::TRIGGER_EVENT_ID, 0)]);
+        // (Or taken this event from it.)
+        if !REGISTERED.lock().unwrap().iter().any(|x| x.its == r.its) {
+            continue;
+        }
+        super::triggers::during(r.its, || frame_events::run(cpu, player, r.trigger, &[(TRIGGER_UNIT, unit)], &[(frame_events::TRIGGER_EVENT_ID, 0)]));
     }
 }
 
@@ -400,6 +406,11 @@ pub fn install(cpu: &mut dyn Cpu) {
     }
 }
 
+/// Of those of its events (their handles, `never`'s) nothing's told any more.
+pub(super) fn gone(events: &[u32]) {
+    REGISTERED.lock().unwrap().retain(|r| !events.contains(&r.its));
+}
+
 pub fn forget() {
     REGISTERED.lock().unwrap().clear();
 }
@@ -413,13 +424,14 @@ pub fn save(w: &mut Vec<u8>) {
             Command::Order { ability, order } => (0, ability, order),
             Command::Upgrade(code) => (1, code, 0),
         };
-        for x in [r.trigger, r.agent.0, r.agent.1, kind, a, b] {
+        for x in [r.trigger, r.agent.0, r.agent.1, kind, a, b, r.its] {
             saved::u32(w, x);
         }
     }
 }
 
-pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
+/// `whole`: with the events' handles (since a save's version 24).
+pub fn load(r: &mut jass_vm::vm::saved::Reader, whole: bool) -> Result<(), String> {
     let mut all = Vec::new();
     for _ in 0..r.u32()? {
         let (trigger, agent) = (r.u32()?, (r.u32()?, r.u32()?));
@@ -428,7 +440,8 @@ pub fn load(r: &mut jass_vm::vm::saved::Reader) -> Result<(), String> {
             (1, code, _) => Command::Upgrade(code),
             (k, ..) => return Err(format!("a command event of kind {k}")),
         };
-        all.push(Registered { trigger, agent, command });
+        let its = if whole { r.u32()? } else { 0 };
+        all.push(Registered { trigger, agent, command, its });
     }
     *REGISTERED.lock().unwrap() = all;
     Ok(())

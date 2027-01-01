@@ -1,0 +1,21 @@
+// UjAPI's events of units and abilities (src/game/unit_events.rs), the same AngelScript run by ours and by UjAPI
+// (MAP=unit-events tests/maps/reforged.sh).
+
+[project]
+game="/Volumes/TrascendSSD/Warcraft III (Vanilla)/Warcraft III 1.26a Full (EN)"
+
+[map]
+root=../features/map
+root=map
+
+[code]
+sources=src
+
+[build]
+script=as
+out=build/unit-events.w3x
+
+[build]
+name=ujapi
+script=as
+out=build/unit-events-ujapi.w3x

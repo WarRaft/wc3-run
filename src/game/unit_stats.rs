@@ -94,6 +94,8 @@ const OWNER_OF: u32 = 0x6F28_34E0;
 const OWNED: u32 = 0x6F40_FAD0;
 const LIFE_BY_TYPE: u32 = 0x6F29_BE60;
 const HEALED: u32 = 0x6F2A_64A0;
+/// What's counted of the owner's again: the type, its upkeep.
+const RAISED_AS: u32 = 0x502;
 const LOOK: u32 = 0x6F33_3A60;
 const PANEL: u32 = 0x6F26_FE50;
 const ACTS: u32 = 0x6F28_58B0;
@@ -493,9 +495,9 @@ pub(super) fn raise(c: &mut Call, x: Option<u32>, y: Option<u32>) -> u64 {
         let owner = hook::call_fast(cpu, OWNER_OF, u, 0, &[]);
         hook::call_fast(cpu, OWNED, owner, 0, &[u]);
         hook::call_fast(cpu, LIFE_BY_TYPE, life, rd(u + TYPE), &[]);
-        let gained = method(cpu, u, M_LIFE, &[got, life, 0x502, 1]);
+        let gained = method(cpu, u, M_LIFE, &[got]);
         let number = method(cpu, u, M_OWNER, &[]);
-        hook::call_fast(cpu, HEALED, u, 0, &[number, gained]);
+        hook::call_fast(cpu, HEALED, u, 0, &[number, gained, life, RAISED_AS, 1]);
         hook::call_fast(cpu, LOOK, u, 0, &[0, 1, 0]);
         hook::call_fast(cpu, PANEL, u, 0, &[0]);
         hook::call_fast(cpu, ACTS, u, 0, &[]);
